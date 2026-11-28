@@ -454,6 +454,7 @@ export function RevisionConductor({
   identidad,
   alCambiar,
   enFicha = false,
+  soloServicios = false,
 }: {
   id: string;
   base: string;
@@ -463,6 +464,11 @@ export function RevisionConductor({
   alCambiar?: () => void;
   /** Dentro de la ficha del conductor (que ya trae «Cambiar ciudad» en sus tres puntos). */
   enFicha?: boolean;
+  /**
+   * C-KYC-SIMPLE: debajo de la ficha única (la luz y la lista de documentos ya van arriba), solo sus
+   * servicios y el WhatsApp de «te falta». Nada repetido: ni otra barra ni otra lista de vehículos.
+   */
+  soloServicios?: boolean;
 }) {
   const t = enIdioma(T_ACTIVACION, idioma);
   const tm = enIdioma(T_MOTO, idioma);
@@ -486,6 +492,8 @@ export function RevisionConductor({
     alCambiar?.();
   }, [alCambiar]);
   useEffect(() => {
+    // C-KYC-SIMPLE: con la ficha única arriba, sus vehículos y papeles ya están en la lista.
+    if (soloServicios) return;
     const q = encodeURIComponent(id);
     pedir<{ vehiculos: Moto[] }>('GET', `/datos/admin/vehiculos?estado=en_revision&conductor=${q}`)
       .then((r) =>
@@ -521,7 +529,7 @@ export function RevisionConductor({
     )
       .then((r) => setPapeles(Array.isArray(r?.documentos) ? r.documentos : []))
       .catch((x: unknown) => setError(mensaje(x)));
-  }, [id, vuelta]);
+  }, [id, vuelta, soloServicios]);
 
   /** Lo que «Aprobar todo» aprobaría, en orden: identidad, papeles, papeles del vehículo, vehículo. */
   const tareas: (() => Promise<unknown>)[] = [
@@ -567,6 +575,23 @@ export function RevisionConductor({
   const aprobables = (sinEnviar ?? []).filter(
     (m) => (m.faltaParaAprobar ?? faltaParaAprobarSinEnviar(m, m.documentos)).length === 0,
   );
+  if (soloServicios)
+    return (
+      <>
+        <MandarWhatsappFalta id={id} idioma={idioma} alEnviar={alCambiar} />
+        <section id="revision-servicios" data-testid="revision-servicios">
+          <h2>{t.servicios_}</h2>
+          <Conductor
+            key={`${id}-${vuelta}`}
+            id={id}
+            base={base}
+            idioma={idioma}
+            t={tm}
+            conCambiarCiudad={!enFicha}
+          />
+        </section>
+      </>
+    );
   return (
     <>
       <BarraActivacion id={id} base={base} idioma={idioma} vuelta={vuelta} />

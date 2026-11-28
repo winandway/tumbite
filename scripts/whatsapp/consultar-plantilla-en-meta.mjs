@@ -8,12 +8,12 @@
 // El servidor solo manda la plantilla cuando su estado guardado es APPROVED y su categoría UTILITY.
 // Ese estado llega solo con el aviso de Meta (webhook); si no llegó, se marca a mano en el panel
 // (Recordatorios de registro → WhatsApp «te falta»), y queda en la auditoría.
-import { PLANTILLAS_FALTA } from '../../apps/servidor/src/whatsappPlantillaFalta.ts';
+import { TODAS_LAS_PLANTILLAS } from '../../apps/servidor/src/whatsappPlantillaFalta.ts';
 import { credenciales, errorEnPalabras, meta } from './meta-comun.mjs';
 
 const { token, waba } = credenciales();
 let fallas = 0;
-for (const def of Object.values(PLANTILLAS_FALTA).filter(Boolean)) {
+for (const def of TODAS_LAS_PLANTILLAS) {
   const r = await meta(
     `${waba}/message_templates?name=${encodeURIComponent(def.nombre)}&fields=name,language,status,category,rejected_reason,quality_score`,
     { token },

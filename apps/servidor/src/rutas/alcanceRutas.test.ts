@@ -292,6 +292,8 @@ const LISTAS_DE_NUMEROS = [
   // C-WHATSAPP-FALTA: «a todos los trabados de una zona» exige alcance total (prueba de abajo).
   'GET /admin/camila/whatsapp/zona/:zona',
   'POST /admin/camila/whatsapp/zona/:zona',
+  // C-KYC-SIMPLE: la luz de una página de la lista; los ids fuera de su alcance se filtran en la consulta.
+  'GET /admin/conductores/luces',
 ];
 
 const conIds = (patron: string, valor: (param: string) => string) =>

@@ -1124,7 +1124,7 @@ verificacionConductor.get('/admin/verificacion/:id', async (c) => {
  * el seguro pueden haber llegado por otro camino que el asistente de fotos: la verificación de
  * identidad (`kyc`), «Tus papeles» (`conductor_documentos`) o los papeles del vehículo. Solo lee.
  */
-async function fotosDeOtrosCaminos(db: D1Database, id: string) {
+export async function fotosDeOtrosCaminos(db: D1Database, id: string) {
   const [k, papeles, seguro] = await db.batch([
     db
       .prepare(

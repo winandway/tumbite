@@ -464,6 +464,20 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
           hechos: 0,
           total: 0,
         };
+      // C-KYC-SIMPLE: la ficha única (la luz y la lista de documentos) arriba.
+      if (url.endsWith(`/conductores/${ID}/kyc`))
+        return {
+          pais: 'US',
+          luz: {
+            puede: false,
+            recibiendo: false,
+            servicios: [],
+            faltan: [{ clave: 'identidad', quien: 'equipo' }],
+            enEspera: false,
+          },
+          plazo: { estado: 'sin_plazo', venceEn: null },
+          documentos: [],
+        };
       return {};
     });
   }
@@ -501,21 +515,20 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
   // C-FICHA-SE-REFRESCA-AL-DECIDIR (ensayo general, 24 nov 2026): se aprobó la identidad y la misma
   // ficha seguía diciendo «7 de 12 · falta identidad aprobada» y «Documento de identidad: En revisión»
   // hasta recargar. Al decidir, la barra y los papeles se vuelven a leer.
-  it('al aprobar la identidad, la barra de activación y los papeles se vuelven a leer', async () => {
+  it('al aprobar la identidad, la ficha única (luz y documentos) y los papeles se vuelven a leer', async () => {
     const llamadas = ficha();
     render(<SuperKyc base={BASE} idioma="es" id={ID} />);
     const boton = await screen.findByRole('button', { name: 'Aprobar' });
+    // C-KYC-SIMPLE: la barra vieja ya no se dibuja aparte; la luz sale de la ficha única.
     await waitFor(() =>
-      expect(llamadas.filter((l) => l.url.endsWith('/activacion')).length).toBeGreaterThan(0),
+      expect(llamadas.filter((l) => l.url.endsWith('/kyc')).length).toBeGreaterThan(0),
     );
-    const barraAntes = llamadas.filter((l) => l.url.endsWith('/activacion')).length;
+    const barraAntes = llamadas.filter((l) => l.url.endsWith('/kyc')).length;
     const papelesAntes = llamadas.filter((l) => l.url.includes('/admin/verificacion/')).length;
     await userEvent.click(boton);
     await waitFor(() => expect(llamadas.some((l) => l.metodo === 'PATCH')).toBe(true));
     await waitFor(() =>
-      expect(llamadas.filter((l) => l.url.endsWith('/activacion')).length).toBeGreaterThan(
-        barraAntes,
-      ),
+      expect(llamadas.filter((l) => l.url.endsWith('/kyc')).length).toBeGreaterThan(barraAntes),
     );
     await waitFor(() =>
       expect(llamadas.filter((l) => l.url.includes('/admin/verificacion/')).length).toBeGreaterThan(

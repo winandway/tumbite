@@ -10,13 +10,13 @@
 // message_template_status_update) guarda solo su estado en el sitio; también se puede mirar con
 // consultar-plantilla-en-meta.mjs y marcar a mano en el panel (Recordatorios de registro → WhatsApp).
 import {
-  PLANTILLAS_FALTA,
+  TODAS_LAS_PLANTILLAS,
   creacionEnMeta,
 } from '../../apps/servidor/src/whatsappPlantillaFalta.ts';
 import { credenciales, errorEnPalabras, meta } from './meta-comun.mjs';
 
 const enviar = process.argv.includes('--enviar');
-const defs = Object.values(PLANTILLAS_FALTA).filter(Boolean);
+const defs = TODAS_LAS_PLANTILLAS;
 
 if (!enviar) {
   for (const def of defs) {

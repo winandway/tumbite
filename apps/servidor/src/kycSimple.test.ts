@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest';
+import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
+import { abrirCaracas, subirA } from './pruebas/motoVe';
+import { mundo } from './pruebas/ayuda';
+import { barraActivacion } from './activacion';
+import { type FichaKyc, fichaKyc } from './kycSimple';
+
+/**
+ * C-KYC-SIMPLE (28 nov 2026, Richard con la ficha de un conductor de Venezuela) — todos los países.
+ * Tres candados:
+ * - C-KYC-LUZ-PERMISO: la luz «Puede trabajar» es exactamente lo que el reparto haría.
+ * - C-KYC-SIN-BOTON: nada que le toque al equipo se queda sin su acción.
+ * - C-KYC-IGUAL-ARRIBA-Y-ABAJO: lo que la luz dice que falta es lo mismo que la lista muestra.
+ */
+async function escenario({ conSaldo = true }: { conSaldo?: boolean } = {}) {
+  const m = mundo({}, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const cliente = await m.cuenta('cliente', 'Pasajero de ejemplo');
+  const e = { m, admin, cliente };
+  expect((await abrirCaracas(e)).estado).toBe(201);
+  const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+    m.llamar(metodo, ruta, cuerpo, admin.token);
+  const rep = await m.cuenta('repartidor', 'Conductor de ejemplo');
+  const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+    m.llamar(metodo, ruta, cuerpo, rep.token);
+  expect((await yo('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id })).estado).toBe(200);
+  await yo('GET', '/datos/conductor/verificacion');
+  // Su identidad ya aprobada: lo único por decidir es la moto (el caso real de Tucaní).
+  await m.DB.prepare(
+    "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en, revisado_en) VALUES (?, 'aprobado', 'kyc/doc', 'kyc/cara', datetime('now', '-2 hours'), datetime('now'))",
+  )
+    .bind(rep.id)
+    .run();
+  const v = await yo('POST', '/datos/conductor/vehiculos', {
+    tipo: 'moto',
+    marca: 'Motos Divoox',
+    modelo: 'M150',
+    anio: 2023,
+    color: 'Negro',
+    placa: `AB${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`,
+    placaEstado: 'FL',
+  });
+  const id = v.datos.id as string;
+  // Un conductor listo de verdad tiene saldo para la comisión (C-SALDO-OFERTAS, C-BARRA-SALDO).
+  if (conSaldo)
+    await m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES (?, ?, 'prepago', 'VE', 'USD', 10000, 'recarga', ?)",
+    )
+      .bind(`rec-${rep.id}`, rep.id, `rec-${rep.id}`)
+      .run();
+  await subirA(e, `/datos/conductor/vehiculos/${id}/documentos?tipo=registro`, rep.token);
+  const aprobarMoto = async () => {
+    const cola = await equipo('GET', '/datos/admin/vehiculos?estado=en_revision');
+    const fila = cola.datos.vehiculos.find((x: { id: string }) => x.id === id);
+    for (const d of fila.documentos)
+      await equipo('PUT', `/datos/admin/vehiculos/${id}/documentos/${d.id}`, {
+        estado: 'aprobado',
+        venceEn: '2030-01-01',
+      });
+    expect(
+      (await equipo('PUT', `/datos/admin/vehiculos/${id}`, { estado: 'aprobado' })).estado,
+    ).toBe(200);
+  };
+  /** Lo que haría el reparto si se conectara ahora mismo (la vista real, conectado). */
+  const elegibleConectado = async () => {
+    await m.DB.prepare(
+      "UPDATE repartidores SET conectado = 1, lat = 10.5, lng = -66.9, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(rep.id)
+      .run();
+    const f = await m.DB.prepare('SELECT 1 AS si FROM conductores_elegibles WHERE conductor_id = ?')
+      .bind(rep.id)
+      .first<{ si: number }>();
+    await m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
+      .bind(rep.id)
+      .run();
+    return Boolean(f);
+  };
+  const menu = async () => {
+    const r = await equipo('GET', '/datos/panel/avisos');
+    return (
+      (r.datos.menu as { clave: string; cantidad: number }[]).find(
+        (x) => x.clave === 'verifications',
+      )?.cantidad ?? 0
+    );
+  };
+  return { m, rep, id, equipo, aprobarMoto, elegibleConectado, menu };
+}
+
+/** Las reglas que valen en CUALQUIER estado de la ficha. */
+function revisarFicha(f: FichaKyc) {
+  // C-KYC-SIN-BOTON
+  for (const d of f.documentos) {
+    if (d.quien === 'equipo') expect(d.accion, `${d.clave} sin acción`).not.toBeNull();
+    if (d.estado === 'revision') expect(d.quien, d.clave).toBe('equipo');
+    if (d.estado === 'aprobado') expect(d.frena, d.clave).toBe(false);
+  }
+  // C-KYC-IGUAL-ARRIBA-Y-ABAJO
+  if (f.luz.puede) {
+    expect(f.luz.faltan).toEqual([]);
+    expect(f.documentos.filter((d) => d.frena)).toEqual([]);
+  }
+  const falta = new Set(f.luz.faltan.map((x) => x.clave));
+  const doc = (c: string) => f.documentos.find((d) => d.clave === c)!;
+  if (!falta.has('identidad')) {
+    expect(doc('cedula').estado).toBe('aprobado');
+    expect(doc('cara').estado).toBe('aprobado');
+  }
+  if (f.luz.faltan.some((x) => x.clave === 'identidad' && x.quien === 'equipo')) {
+    expect(doc('cedula').estado).toBe('revision');
+    expect(doc('cara').estado).toBe('revision');
+  }
+  if (f.luz.faltan.some((x) => x.clave === 'vehiculo_aprobado' && x.quien === 'equipo'))
+    expect(doc('vehiculo')).toMatchObject({ estado: 'revision', quien: 'equipo', frena: true });
+  if (!falta.has('vehiculo') && !falta.has('vehiculo_aprobado') && !f.luz.puede)
+    expect(doc('vehiculo').frena).toBe(false);
+}
+
+describe('C-KYC-SIMPLE: una ficha, una luz, el mismo cálculo que el reparto', () => {
+  it('moto en revisión: luz roja, «le falta» la moto y le toca al equipo; abajo la moto en revisión con su botón', async () => {
+    const s = await escenario();
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.luz.puede).toBe(false);
+    expect(f.luz.puede).toBe(await s.elegibleConectado());
+    expect(f.luz.faltan).toContainEqual({ clave: 'vehiculo_aprobado', quien: 'equipo' });
+    const moto = f.documentos.find((d) => d.clave === 'vehiculo')!;
+    expect(moto).toMatchObject({ estado: 'revision', quien: 'equipo', frena: true });
+    expect(moto.accion).toEqual({ tipo: 'vehiculo', vehiculoId: s.id });
+    // El vehículo va DENTRO de la lista, en orden: cédula, cara, licencia, seguro, vehículo, fotos y título.
+    expect(f.documentos.map((d) => d.clave)).toEqual([
+      'cedula',
+      'cara',
+      'licencia',
+      'seguro',
+      'vehiculo',
+      'foto_frente',
+      'foto_placa',
+      'registro',
+    ]);
+    const titulo = f.documentos.find((d) => d.clave === 'registro')!;
+    expect(titulo).toMatchObject({ estado: 'revision', quien: 'equipo' });
+    expect(titulo.accion?.tipo).toBe('vehiculo_doc');
+    expect(titulo.fotos).toHaveLength(1);
+    revisarFicha(f);
+  });
+
+  it('al aprobar la moto: luz verde «Puede trabajar», igual que el reparto, y nada frena', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.luz.puede).toBe(true);
+    expect(await s.elegibleConectado()).toBe(true);
+    expect(f.luz.puede).toBe((await barraActivacion(s.m.DB, s.rep.id)).listo);
+    expect(f.documentos.find((d) => d.clave === 'vehiculo')?.estado).toBe('aprobado');
+    revisarFicha(f);
+  });
+
+  it('sin saldo: la luz sigue roja aunque todo esté aprobado (el reparto lo salta), y dice que le toca a él', async () => {
+    const s = await escenario({ conSaldo: false });
+    await s.aprobarMoto();
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.luz.puede).toBe(false);
+    expect(f.luz.faltan).toContainEqual({ clave: 'saldo', quien: 'conductor' });
+    revisarFicha(f);
+  });
+
+  it('identidad por decidir: arriba «le toca al equipo» y abajo cédula y cara en revisión, con su botón', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare("UPDATE kyc SET estado = 'pendiente' WHERE usuario_id = ?")
+      .bind(s.rep.id)
+      .run();
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.luz.faltan).toContainEqual({ clave: 'identidad', quien: 'equipo' });
+    const cedula = f.documentos.find((d) => d.clave === 'cedula')!;
+    expect(cedula).toMatchObject({ estado: 'revision', quien: 'equipo', frena: true });
+    expect(cedula.accion?.tipo).toBe('identidad');
+    revisarFicha(f);
+  });
+
+  it('sin vehículo: «le toca al conductor: enviar su moto», dentro de la misma lista', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare("UPDATE vehiculos SET estado = 'retirado' WHERE id = ?").bind(s.id).run();
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.luz.puede).toBe(false);
+    const moto = f.documentos.find((d) => d.clave === 'vehiculo')!;
+    expect(moto).toMatchObject({ estado: 'falta', quien: 'conductor', frena: true });
+    revisarFicha(f);
+  });
+
+  it('las rutas: la ficha y las luces de la lista salen del mismo cálculo; un conductor no las ve', async () => {
+    const s = await escenario();
+    const r = await s.equipo('GET', `/datos/admin/conductores/${s.rep.id}/kyc`);
+    expect(r.estado).toBe(200);
+    expect(r.datos.luz.puede).toBe(false);
+    const l = await s.equipo('GET', `/datos/admin/conductores/luces?ids=${s.rep.id}`);
+    expect(l.estado).toBe(200);
+    expect(l.datos.luces[s.rep.id]).toEqual(r.datos.luz);
+    await s.aprobarMoto();
+    const l2 = await s.equipo('GET', `/datos/admin/conductores/luces?ids=${s.rep.id}`);
+    expect(l2.datos.luces[s.rep.id].puede).toBe(true);
+    const ajeno = await s.m.llamar(
+      'GET',
+      `/datos/admin/conductores/${s.rep.id}/kyc`,
+      undefined,
+      s.rep.token,
+    );
+    expect(ajeno.estado).toBe(403);
+  });
+
+  it('«Pedir de nuevo» le llega al conductor con su motivo (C-KYC-PEDIR-LLEGA)', async () => {
+    const s = await escenario();
+    const r = await s.equipo('POST', `/datos/admin/conductores/${s.rep.id}/kyc/pedido`, {
+      clave: 'registro',
+      motivo: 'La foto salió borrosa',
+    });
+    expect(r.estado).toBe(200);
+    const aviso = await s.m.DB.prepare(
+      "SELECT cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND cuerpo_es LIKE '%borrosa%'",
+    )
+      .bind(s.rep.id)
+      .first<{ cuerpo_es: string }>();
+    expect(aviso?.cuerpo_es).toContain('el título o registro del vehículo');
+  });
+
+  it('al aprobar lo último: «Tu cuenta fue activada, ya puedes trabajar», una sola vez (C-KYC-ACTIVADO)', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    const { results } = await s.m.DB.prepare(
+      "SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'conductor_activado'",
+    )
+      .bind(s.rep.id)
+      .all<{ titulo_es: string; cuerpo_es: string }>();
+    expect(results).toHaveLength(1);
+    expect(results[0]?.titulo_es).toBe('Tu cuenta fue activada');
+    expect(results[0]?.cuerpo_es).toContain('Ya puedes trabajar');
+  });
+});

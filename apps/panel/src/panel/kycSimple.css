@@ -1,0 +1,168 @@
+/*
+ * C-KYC-SIMPLE (28 nov 2026) — todos los países. La luz «Puede trabajar» / «Le falta» y la lista de
+ * documentos. Colores del sistema de diseño (verde para el éxito, rojo solo para lo que falta), borde
+ * fino y sombra suave, sin franjas. Se ve bien desde 375 px.
+ */
+.luz-trabajo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  margin: 8px 0 16px;
+}
+.luz-trabajo p {
+  margin: 2px 0 0;
+}
+.luz-verde {
+  background: var(--pd-exito-suave, #e6f4ec);
+  color: var(--pd-exito, #0d7a3a);
+}
+.luz-roja {
+  background: var(--pd-problema-suave, #fdecee);
+  color: var(--pd-problema, #c20a1a);
+}
+.luz-icono {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+  background: currentColor;
+}
+.luz-verde .luz-icono {
+  background: var(--pd-exito, #0d7a3a);
+}
+.luz-roja .luz-icono {
+  background: var(--pd-problema, #c20a1a);
+}
+.luz-trabajo strong {
+  font-size: 1.05rem;
+}
+.luz-lista {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: grid;
+  gap: 6px;
+  color: var(--pd-negro, #101010);
+}
+.luz-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.luz-chica {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  gap: 8px;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+.luz-chica .luz-icono {
+  width: 20px;
+  height: 20px;
+  font-size: 0.75rem;
+}
+.luz-chica strong {
+  font-size: 0.85rem;
+}
+.luz-chica .luz-falta {
+  color: var(--pd-negro, #101010);
+  overflow-wrap: anywhere;
+}
+
+.kyc-docs {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 20px;
+  display: grid;
+  gap: 12px;
+}
+.kyc-doc {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  border-radius: 12px;
+  box-shadow: var(--pd-sombra, 0 1px 2px rgb(16 16 16 / 5%));
+  min-width: 0;
+}
+.kyc-doc p {
+  margin: 4px 0;
+}
+.kyc-doc-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.kyc-doc-cabeza h3 {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.kyc-doc-quien {
+  font-size: 0.85rem;
+  color: var(--pd-gris, #666b73);
+}
+.kyc-doc-falta {
+  font-weight: 600;
+}
+.kyc-doc-motivo {
+  color: var(--pd-problema, #c20a1a);
+}
+.kyc-doc-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+.kyc-doc-foto {
+  padding: 0;
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--pd-fondo, #f4f5f7);
+  cursor: zoom-in;
+  width: min(260px, 100%);
+}
+.kyc-doc-foto img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+}
+.kyc-doc-foto img.redonda {
+  object-fit: cover;
+}
+.kyc-doc-ia {
+  margin: 6px 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.kyc-doc-ia[data-color='verde'] strong {
+  color: var(--pd-exito, #0d7a3a);
+}
+.kyc-doc-ia[data-color='rojo'] strong {
+  color: var(--pd-problema, #c20a1a);
+}
+.kyc-doc-pedir {
+  margin-top: 8px;
+}
+.kyc-doc-pedir textarea {
+  width: 100%;
+}
+.kyc-detalles {
+  margin: 16px 0;
+}
+.kyc-detalles > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}

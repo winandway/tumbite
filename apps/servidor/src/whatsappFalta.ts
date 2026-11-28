@@ -12,7 +12,9 @@ import { esMenor, minimosDe } from './versionApp';
 import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
   type DefinicionPlantillaFalta,
+  PLANTILLAS_ACTIVADO,
   PLANTILLAS_FALTA,
+  TODAS_LAS_PLANTILLAS,
   PLANTILLA_FALTA_CATEGORIA,
   envioEnMeta,
   textoDePlantilla,
@@ -449,10 +451,15 @@ export const SQL_CUENTA_INTERNA = (u = 'u') =>
 export async function consentimientos(
   db: D1Database,
   ids: readonly string[],
-): Promise<Map<string, { ok: boolean; motivo: MotivoConsentimiento | null; para: string | null }>> {
+): Promise<
+  Map<
+    string,
+    { ok: boolean; motivo: MotivoConsentimiento | null; para: string | null; pais?: string | null }
+  >
+> {
   const r = new Map<
     string,
-    { ok: boolean; motivo: MotivoConsentimiento | null; para: string | null }
+    { ok: boolean; motivo: MotivoConsentimiento | null; para: string | null; pais?: string | null }
   >();
   const lista = [...new Set(ids)];
   for (let i = 0; i < lista.length; i += 80) {
@@ -490,7 +497,12 @@ export async function consentimientos(
                   : f.entrega === 'failed'
                     ? 'whatsapp_fallo'
                     : null;
-      r.set(f.id, { ok: motivo === null, motivo, para: motivo === null ? para : null });
+      r.set(f.id, {
+        ok: motivo === null,
+        motivo,
+        para: motivo === null ? para : null,
+        pais: f.pais,
+      });
     }
   }
   return r;
@@ -1080,13 +1092,9 @@ export async function anotarAvisoFalta(db: D1Database, aviso: AvisoMeta): Promis
       const nombre = v.message_template_name;
       const idioma = v.message_template_language;
       if (!nombre || !idioma) continue;
-      const conocida = Object.values(PLANTILLAS_FALTA).some(
-        (d) => d && d.nombre === nombre && d.idioma === idioma,
-      );
-      if (!conocida) continue;
-      const def = Object.values(PLANTILLAS_FALTA).find(
-        (d) => d?.nombre === nombre && d.idioma === idioma,
-      )!;
+      // C-KYC-ACTIVADO: también la de «tu cuenta fue activada».
+      const def = TODAS_LAS_PLANTILLAS.find((d) => d.nombre === nombre && d.idioma === idioma);
+      if (!def) continue;
       const antes = await estadoDePlantilla(db, def);
       if (cambio.field === 'message_template_status_update' && v.event) {
         const estado = (ESTADOS_PLANTILLA as readonly string[]).includes(v.event)
@@ -1132,4 +1140,93 @@ export async function saludWhatsappFalta(
   const a = canal.ajustes;
   if (!cabeOtro(g, a)) return 'tope';
   return g.mensajes >= a.topeDiario * 0.8 || g.usd >= a.presupuestoDiaUsd * 0.8 ? 'atrasado' : 'ok';
+}
+
+// ───────────────────────── C-KYC-ACTIVADO: «tu cuenta fue activada» ─────────────────────────
+
+const SERVICIO_EN_PALABRAS: Record<string, { es: string; en: string }> = {
+  moto: { es: 'Moto', en: 'Moto' },
+  carro: { es: 'Carro', en: 'Car' },
+  comida: { es: 'Comida', en: 'Food' },
+  envios: { es: 'Envíos', en: 'Deliveries' },
+  flex: { es: 'Flex', en: 'Flex' },
+};
+
+/** Los servicios en palabras («Moto y Comida»). */
+export function serviciosEnPalabras(servicios: readonly string[], idioma: Idioma): string {
+  const nombres = servicios.map((s) => SERVICIO_EN_PALABRAS[s]?.[idioma] ?? s);
+  if (!nombres.length) return idioma === 'en' ? 'Divoox' : 'Divoox';
+  if (nombres.length === 1) return nombres[0]!;
+  return `${nombres.slice(0, -1).join(', ')} ${idioma === 'en' ? 'and' : 'y'} ${nombres.at(-1)}`;
+}
+
+export type MotivoActivado = MotivoCanal | MotivoConsentimiento | 'pais_apagado' | 'tope_diario';
+
+/**
+ * El WhatsApp «Tu cuenta fue activada, ya puedes trabajar», UNA vez (lo llama el aviso único de
+ * activación, que ya tomó su marca). Los MISMOS candados que «te falta»: plantilla aprobada y de
+ * utilidad, consentimiento por WhatsApp, interruptor del país, cuentas nuestras fuera y tope diario.
+ * Nunca lanza: un fallo queda en su fila y en errores_servidor, y la activación sigue.
+ */
+export async function avisarActivadoPorWhatsapp(
+  env: Env,
+  db: D1Database,
+  id: string,
+  servicios: readonly string[],
+): Promise<{ enviado: boolean; motivo: MotivoActivado | 'fallo' | null }> {
+  try {
+    const sinBase = motivoSinBase(env);
+    if (sinBase) return { enviado: false, motivo: sinBase };
+    const [u, ajustes, plantillas, consentimiento] = await Promise.all([
+      db
+        .prepare('SELECT nombre, idioma FROM usuarios WHERE id = ?')
+        .bind(id)
+        .first<{ nombre: string; idioma: string | null }>(),
+      leerAjustesWhatsappFalta(db),
+      leerPlantillas(db),
+      consentimientos(db, [id]),
+    ]);
+    if (!u) return { enviado: false, motivo: 'sin_celular' };
+    const usable = (i: Idioma) => {
+      const def = PLANTILLAS_ACTIVADO[i];
+      const e = plantillas[llavePlantilla(def.nombre, def.idioma)] ?? SIN_CREAR;
+      return plantillaUsable(e) ? def : null;
+    };
+    const idioma: Idioma = u.idioma === 'en' ? 'en' : 'es';
+    // En inglés, si la suya todavía espera a Meta, va la española (nunca se queda sin aviso).
+    const def = usable(idioma) ?? usable('es');
+    if (!def) return { enviado: false, motivo: 'plantilla_no_aprobada' };
+    const c = consentimiento.get(id);
+    if (!c?.ok || !c.para)
+      return { enviado: false, motivo: c?.motivo ?? 'no_confirmo_por_whatsapp' };
+    if (!c.pais || !ajustes.paises[c.pais]) return { enviado: false, motivo: 'pais_apagado' };
+    if (!cabeOtro(await gastoDelDia(db, ajustes), ajustes))
+      return { enviado: false, motivo: 'tope_diario' };
+    const i: Idioma = def.idioma === 'es' ? 'es' : 'en';
+    const nombre = primerNombre(u.nombre);
+    const que = serviciosEnPalabras(servicios, i);
+    let estado: 'enviado' | 'fallido' = 'enviado';
+    let detalle = 'meta';
+    let referencia: string | null = null;
+    try {
+      referencia = await mandarPorMeta(env, def, c.para, nombre, que);
+    } catch (e) {
+      estado = 'fallido';
+      detalle = `meta: ${String(e instanceof Error ? e.message : e)}`.slice(0, 200);
+      await guardarError(db, 'WHATSAPP', 'whatsapp/activado', new Error(detalle)).catch(
+        (x: unknown) => console.error('whatsapp activado: no se pudo anotar el error', String(x)),
+      );
+    }
+    await db
+      .prepare(
+        `INSERT INTO rezagados_mensajes (id, usuario_id, paso, canal, origen, numero, estado, detalle, referencia, texto)
+         VALUES (?, ?, 'activado', 'whatsapp', 'auto', 1, ?, ?, ?, ?)`,
+      )
+      .bind(nuevoId(), id, estado, detalle, referencia, textoDePlantilla(def, nombre, que))
+      .run();
+    return { enviado: estado === 'enviado', motivo: estado === 'enviado' ? null : 'fallo' };
+  } catch (e) {
+    console.error('whatsapp activado', String(e));
+    return { enviado: false, motivo: 'fallo' };
+  }
 }

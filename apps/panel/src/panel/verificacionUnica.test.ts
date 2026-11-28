@@ -25,6 +25,8 @@ const PERMITIDOS = [
   'SuperKycFicha.tsx',
   'SuperMoto.tsx',
   'VehiculoSinEnviar.tsx',
+  // C-KYC-SIMPLE (28 nov 2026): la ficha única (luz y lista de documentos con sus dos botones).
+  'KycSimple.tsx',
 ];
 /** Las piezas de revisión solo se dibujan desde la pieza de Verificaciones. */
 const PIEZAS = [/<FilaMoto\b/, /<FilaPapel\b/, /<Conductor\b/, /<VehiculoSinEnviar\b/];
@@ -65,6 +67,14 @@ describe('C-VERIFICACION-UNICA: un solo lugar para aprobar lo de un conductor (c
   it('la pieza de Verificaciones es la misma en Verificaciones y en la ficha del conductor', () => {
     const usan = todas
       .filter((r) => /<RevisionConductor\b/.test(readFileSync(r, 'utf8')))
+      .map(nombre)
+      .sort();
+    expect(usan).toEqual(['SuperFichas.tsx', 'SuperKycFicha.tsx']);
+  });
+
+  it('C-KYC-SIMPLE: la ficha única es la misma en Verificaciones y en Repartidores', () => {
+    const usan = todas
+      .filter((r) => /<FichaKycSimple\b/.test(readFileSync(r, 'utf8')))
       .map(nombre)
       .sort();
     expect(usan).toEqual(['SuperFichas.tsx', 'SuperKycFicha.tsx']);

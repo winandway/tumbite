@@ -60,6 +60,38 @@ export const PLANTILLAS_FALTA: Readonly<Record<'es' | 'en', DefinicionPlantillaF
   },
 };
 
+/**
+ * C-KYC-ACTIVADO (28 nov 2026, Richard: «al aprobar lo último que faltaba, aviso al conductor por
+ * notificación y WhatsApp: tu cuenta fue activada, ya puedes trabajar») — todos los países. Otra
+ * plantilla de UTILIDAD (habla del estado de SU cuenta), con las mismas dos variables: {{1}} = primer
+ * nombre y {{2}} = los servicios con que ya puede trabajar, en palabras. Mismas reglas de arriba.
+ */
+export const PLANTILLA_ACTIVADO_NOMBRE = 'divoox_driver_activado';
+export const PLANTILLAS_ACTIVADO: Readonly<Record<'es' | 'en', DefinicionPlantillaFalta>> = {
+  es: {
+    nombre: PLANTILLA_ACTIVADO_NOMBRE,
+    idioma: 'es',
+    categoria: PLANTILLA_FALTA_CATEGORIA,
+    cuerpo:
+      'Hola {{1}} 👋 Tu cuenta de Divoox Driver fue activada: ya puedes trabajar con {{2}}. Abre la app y desliza para conectarte. Si tienes dudas, responde a este mensaje.',
+    ejemplos: ['María', 'Moto'],
+  },
+  en: {
+    nombre: PLANTILLA_ACTIVADO_NOMBRE,
+    idioma: 'en_US',
+    categoria: PLANTILLA_FALTA_CATEGORIA,
+    cuerpo:
+      'Hi {{1}} 👋 Your Divoox Driver account is now active: you can start working with {{2}}. Open the app and swipe to go online. If you have any questions, reply to this message.',
+    ejemplos: ['Maria', 'Moto'],
+  },
+};
+
+/** Todas las plantillas que conoce el servidor (el aviso de Meta guarda el estado de estas). */
+export const TODAS_LAS_PLANTILLAS: readonly DefinicionPlantillaFalta[] = [
+  ...Object.values(PLANTILLAS_FALTA).filter((d): d is DefinicionPlantillaFalta => Boolean(d)),
+  ...Object.values(PLANTILLAS_ACTIVADO),
+];
+
 /** El texto exacto que verá la persona (la vista previa del panel y lo que se guarda en su historial). */
 export function textoDePlantilla(def: DefinicionPlantillaFalta, nombre: string, falta: string) {
   return def.cuerpo.replace('{{1}}', nombre).replace('{{2}}', falta);

@@ -25,6 +25,7 @@ import { usePreferencias } from './usePreferencias';
 import { ControlesAvisos } from './avisosEnVivo';
 import { EVENTO_CAMBIO } from './sonarEvento';
 import { T_VEHICULOS, VerificacionesVehiculos, useTotalVehiculos } from './VerificacionesVehiculos';
+import { LuzTrabajo, useLuces } from './KycSimple';
 import './verificaciones.css';
 
 /** Las iniciales de un nombre («María José Pérez» → «MP»), para el círculo sin foto. */
@@ -295,6 +296,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   };
   const totales = new Map(Object.entries(r?.totales ?? {}));
   const lista = r?.solicitudes ?? [];
+  // C-KYC-SIMPLE: la luz «Puede trabajar» / «Le falta» de cada conductor de la página (una petición).
+  const luces = useLuces(lista.filter((s) => s.rol === 'repartidor').map((s) => s.id));
   const verdes = lista.filter((s) => s.enVerde && elegidos.has(s.id));
   // C-VERIFICACION-UNICA: aprobar varias identidades en verde sin entrar una por una (decide una
   // persona, con su confirmación; la IA nunca aprueba). Lo que falla se dice y lo demás queda.
@@ -546,6 +549,9 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   {s.restaurante ? <span>{s.restaurante}</span> : null}
                   <span className="kyc-fila-correo">{s.correo}</span>
                 </p>
+                {s.rol === 'repartidor' ? (
+                  <LuzTrabajo luz={luces.get(s.id)} idioma={idioma} chica />
+                ) : null}
                 <InsigniasComprobacion
                   comprobaciones={s.comprobaciones ?? []}
                   cara={s.cara ?? null}

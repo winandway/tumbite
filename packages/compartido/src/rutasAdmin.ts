@@ -84,6 +84,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores/:id/pasajeros': 'repartidores.ver',
   // C-BARRA-ACTIVACION: la barra de activación del conductor (solo lee).
   'GET /admin/conductores/:id/activacion': 'repartidores.ver',
+  // C-KYC-SIMPLE (28 nov 2026): la ficha única, la luz de las listas y sus decisiones.
+  'GET /admin/conductores/:id/kyc': 'repartidores.ver',
+  'GET /admin/conductores/luces': 'repartidores.ver',
+  'POST /admin/conductores/:id/kyc/enviar': 'repartidores.gestionar',
+  'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -605,6 +610,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   ),
   'GET /admin/conductores/:id/pasajeros': ficha('repartidor'),
   'GET /admin/conductores/:id/activacion': ficha('repartidor'),
+  'GET /admin/conductores/:id/kyc': ficha('repartidor'),
+  // La ruta filtra sola los ids que no son de su alcance.
+  'GET /admin/conductores/luces': CONSULTA,
+  'POST /admin/conductores/:id/kyc/enviar': ficha('repartidor'),
+  'POST /admin/conductores/:id/kyc/pedido': ficha('repartidor'),
   'PUT /admin/conductores/:id/ciudad': ficha('repartidor'),
   'GET /admin/espera-ciudades': CONSULTA,
   'GET /admin/espera-ciudades/personas': CONSULTA,

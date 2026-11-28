@@ -37,6 +37,7 @@ import { AvisoNoElegibles } from './AvisoNoElegibles';
 import { usePreferencias } from './usePreferencias';
 import { FiltroPapeles, InsigniaPapeles, PapelesConductor } from './SuperPapeles';
 import { EsperaAlEquipo, RevisionConductor } from './RevisionConductor';
+import { FichaKycSimple, LuzTrabajo, useLuces } from './KycSimple';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { palabra } from './diseno/palabras';
 
@@ -824,6 +825,7 @@ type FilaRep = {
 export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const b = useBuscador<FilaRep>('/datos/admin/repartidores', 'repartidores');
+  const luces = useLuces((b.filas ?? []).map((r) => r.id));
   return (
     <section className="super">
       <h1>{t.repartidores}</h1>
@@ -917,9 +919,12 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
                     />
                   </td>
                   <td>
-                    <Insignia tono={r.listo ? 'hecho' : 'apagado'}>
-                      {r.listo ? t.listo : t.todaviaNo}
-                    </Insignia>
+                    {/* C-KYC-SIMPLE: la luz de su ficha (la misma barra que decide el reparto). */}
+                    {luces.get(r.id) ? (
+                      <LuzTrabajo luz={luces.get(r.id)} idioma={idioma} chica />
+                    ) : (
+                      <span className="suave">…</span>
+                    )}
                   </td>
                   <td>{r.entregas}</td>
                 </tr>
@@ -1190,24 +1195,15 @@ export function SuperRepartidor({
         {!r.sinZona && !r.enEspera && r.lugar ? ` · ${t.vive}: ${lugarCorto(r.lugar)}` : ''}
         {r.linea ? ` · ${(r.linea.rol === 'lider' ? t.liderDe : t.miembroDe)(r.linea.nombre)}` : ''}
       </p>
-      {r.recibeViajes === false && r.falta ? (
-        <p className="pista" data-testid="ficha-falta">
-          {palabra(t.faltas, r.falta)}
-          {(r.faltas ?? []).length > 1
-            ? ` ${t.tambien} ${(r.faltas ?? [])
-                .slice(1)
-                .map((x) => palabra(t.faltas, x.clave))
-                .join(' ')}`
-            : ''}
-        </p>
-      ) : null}
       <p className="pista">
         {t.contrato}: {palabra(t.tipos, r.tipo)}
       </p>
+      {/* C-KYC-SIMPLE (28 nov 2026): la MISMA ficha única que en Verificaciones: la luz «Puede
+          trabajar» / «Le falta» y la lista de documentos con sus dos botones (vehículo incluido). */}
+      <FichaKycSimple id={id} idioma={idioma} />
+      <RevisionConductor id={id} base={base} idioma={idioma} enFicha soloServicios />
       <KycFicha base={base} kyc={r.kyc} idioma={idioma} />
       <PapelesConductor id={id} idioma={idioma} />
-      {/* C-VERIFICACION-UNICA: la misma pieza que en Verificaciones (barra, vehículo, papeles). */}
-      <RevisionConductor id={id} base={base} idioma={idioma} enFicha />
       <ul className="super-tarjetas">
         <li className="super-tarjeta">
           <span>{t.entregas}</span>

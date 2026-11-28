@@ -1,0 +1,896 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { pedir } from './api';
+import { Insignia } from './diseno/Insignia';
+import { palabra } from './diseno/palabras';
+import { fechaSuper } from './horario';
+import { FotoGrande } from './KycPiezas';
+import { avisarDecision } from './sonarEvento';
+import './kycSimple.css';
+
+/**
+ * C-KYC-SIMPLE (28 nov 2026, Richard: «para saber qué falta hay que subir y bajar… la licencia y el
+ * seguro salen a mano sin botón… no hay ninguna señal de si ya puede trabajar») — todos los países.
+ *
+ * Una sola pantalla por conductor:
+ * 1. Arriba, UNA luz: verde «Puede trabajar» o roja con X «Le falta: …», con quién lo hace.
+ * 2. Debajo, UNA lista de documentos en orden (cédula, cara, licencia, seguro, vehículo, sus fotos y su
+ *    título), cada uno con su foto grande, lo que leyó la IA, su estado y «Aprobar» / «Pedir de nuevo».
+ * Todo sale del servidor (`/datos/admin/conductores/:id/kyc`), del MISMO cálculo que decide si el
+ * reparto lo toma: la pantalla no decide nada por su cuenta.
+ */
+
+export type ClavePasoLuz =
+  | 'telefono'
+  | 'cara'
+  | 'documento'
+  | 'identidad'
+  | 'vehiculo'
+  | 'vehiculo_aprobado'
+  | 'vehiculo_activo'
+  | 'servicio'
+  | 'zona'
+  | 'saldo'
+  | 'papeles'
+  | 'papeles_pais'
+  | 'requisitos'
+  | 'conectado'
+  | 'pago_movil';
+
+export type Luz = {
+  puede: boolean;
+  recibiendo: boolean;
+  servicios: string[];
+  faltan: { clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
+  enEspera: boolean;
+};
+
+export type ClaveDoc =
+  | 'cedula'
+  | 'cara'
+  | 'licencia'
+  | 'seguro'
+  | 'vehiculo'
+  | 'foto_frente'
+  | 'foto_placa'
+  | 'foto_interior'
+  | 'registro';
+
+export type AccionDoc =
+  | { tipo: 'identidad'; paso: string }
+  | { tipo: 'papel'; id: string }
+  | { tipo: 'vehiculo_doc'; vehiculoId: string; docId: string }
+  | { tipo: 'vehiculo'; vehiculoId: string }
+  | { tipo: 'foto'; paso: string };
+
+export type DocKyc = {
+  clave: ClaveDoc;
+  estado: 'aprobado' | 'revision' | 'falta' | 'pedido';
+  quien: 'conductor' | 'equipo' | null;
+  opcional: boolean;
+  frena: boolean;
+  fotos: { url: string; paso?: string }[];
+  ia: {
+    color: string;
+    clase: string | null;
+    nombre: string | null;
+    numero: string | null;
+    vence: string | null;
+    vencido: boolean;
+    confianza: number | null;
+  } | null;
+  motivo: string;
+  accion: AccionDoc | null;
+  vehiculo?: {
+    id: string;
+    tipo: string;
+    estado: string;
+    placa: string | null;
+    marca: string;
+    modelo: string;
+    falta: string[];
+  };
+};
+
+export type FichaKyc = {
+  pais?: string;
+  luz: Luz;
+  plazo: { estado: string; venceEn: string | null };
+  documentos: DocKyc[];
+};
+
+export const T_KYC = {
+  es: {
+    puede: 'Puede trabajar',
+    recibiendo: 'Puede trabajar · conectado ahora',
+    noPuede: 'Todavía no puede trabajar',
+    leFalta: 'Le falta',
+    conServicios: (s: string) => `Con ${s}`,
+    enEspera: 'Su ciudad todavía no abre: recibirá viajes en cuanto abra.',
+    quien: { conductor: 'el conductor', equipo: 'el equipo', sistema: 'se hace solo' } as Record<
+      string,
+      string
+    >,
+    leToca: { conductor: 'Le toca al conductor', equipo: 'Le toca al equipo' } as Record<
+      string,
+      string
+    >,
+    falta: {
+      telefono: 'confirmar su celular',
+      cara: 'tomarse la foto de la cara',
+      documento: 'subir su documento de identidad',
+      identidad: 'aprobar su identidad',
+      vehiculo: 'enviar su vehículo',
+      vehiculo_aprobado: 'aprobar su vehículo',
+      vehiculo_activo: 'elegir su vehículo en la app',
+      servicio: 'habilitarlo para su servicio',
+      zona: 'abrir el servicio en su ciudad',
+      saldo: 'recargar saldo',
+      papeles: 'enviar sus papeles',
+      papeles_pais: 'subir los papeles de su país',
+      requisitos: 'aprobar un requisito de su servicio',
+      conectado: 'conectarse en la app',
+      pago_movil: 'agregar su pago móvil',
+    } as Record<string, string>,
+    faltaConductor: {
+      identidad: 'enviar su identidad',
+      vehiculo_aprobado: 'enviar su vehículo a revisión',
+    } as Record<string, string>,
+    titulo: {
+      cedula: 'Documento de identidad',
+      cedulaVe: 'Cédula',
+      cara: 'Foto de la cara',
+      licencia: 'Licencia de conducir',
+      seguro: 'Seguro',
+      vehiculo: 'Vehículo',
+      moto: 'Moto',
+      carro: 'Carro',
+      foto_frente: 'Foto del frente',
+      foto_placa: 'Foto de la placa',
+      foto_interior: 'Foto del interior',
+      registro: 'Título o registro',
+    } as Record<string, string>,
+    estados: {
+      aprobado: 'Aprobado',
+      revision: 'Por revisar',
+      falta: 'Falta',
+      pedido: 'Pedido de nuevo',
+    } as Record<string, string>,
+    subir: {
+      cedula: 'subir su documento',
+      cara: 'tomarse la foto de la cara',
+      licencia: 'subir su licencia',
+      seguro: 'subir su seguro',
+      vehiculo: 'enviar su vehículo',
+      foto_frente: 'tomar la foto del frente',
+      foto_placa: 'tomar la foto de la placa',
+      foto_interior: 'tomar la foto del interior',
+      registro: 'subir el título o registro',
+    } as Record<string, string>,
+    enPlazo: (f: string) => `No lo frena: tiene plazo hasta el ${f}`,
+    noFrena: 'No lo frena para trabajar',
+    juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
+    ia: 'Lo que vio la comprobación automática',
+    colores: {
+      verde: 'Lo ve bien',
+      amarillo: 'Tiene dudas: míralo con cuidado',
+      rojo: 'No cuadra',
+      sin_ia: 'Sin lectura automática: decide mirando la foto',
+    } as Record<string, string>,
+    clases: {
+      coincide: 'Es la misma persona del documento',
+      no_coincide: 'No parece la misma persona del documento',
+    } as Record<string, string>,
+    nombre: 'Nombre',
+    numero: 'Número',
+    vence: 'Vence',
+    vencido: 'Parece vencido',
+    sinFoto: 'Todavía no hay foto',
+    ampliar: (n: string) => `Ver en grande: ${n}`,
+    aprobar: 'Aprobar',
+    pedir: 'Pedir de nuevo',
+    motivo: 'Motivo (le llega al conductor)',
+    motivos: [
+      'La foto salió borrosa',
+      'No se ve completo',
+      'Está vencido',
+      'No es el documento que pedimos',
+    ],
+    enviarPedido: 'Pedírselo',
+    cancelar: 'Cancelar',
+    faltaMotivo: 'Escribe el motivo para que sepa qué corregir.',
+    aprobado: 'Aprobado.',
+    pedido: 'Listo: se lo pedimos de nuevo.',
+    activado: 'Listo: su cuenta quedó activa y le avisamos que ya puede trabajar.',
+    confirmarIdentidad: 'Esto aprueba su identidad: la cédula y la cara juntas. ¿Seguro?',
+    vehiculoFalta: 'Le falta para aprobarlo',
+    piezasVehiculo: {
+      placa: 'la placa',
+      placa_estado: 'dónde está registrada la placa',
+      foto_frente: 'la foto del frente',
+      foto_placa: 'la foto de la placa',
+      foto_interior: 'la foto del interior',
+      registro: 'el título o registro',
+      seguro: 'el seguro',
+    } as Record<string, string>,
+    sinEnviar: 'Lo registró y todavía no lo envía.',
+    cargando: 'Cargando…',
+    error: 'No pudimos cargar sus documentos.',
+    reintentar: 'Reintentar',
+    documentos: 'Sus documentos',
+    hacerlo: 'Hacerlo aquí',
+    noLlego:
+      'Esa foto todavía no pudo llegar a revisión: le falta algo de su verificación. Pídesela de nuevo o espera a que la envíe.',
+  },
+  en: {
+    puede: 'Can work',
+    recibiendo: 'Can work · online now',
+    noPuede: 'Cannot work yet',
+    leFalta: 'Still needs to',
+    conServicios: (s: string) => `With ${s}`,
+    enEspera: 'Their city is not open yet: they will get trips as soon as it opens.',
+    quien: { conductor: 'the driver', equipo: 'the team', sistema: 'automatic' } as Record<
+      string,
+      string
+    >,
+    leToca: { conductor: 'The driver’s turn', equipo: 'The team’s turn' } as Record<string, string>,
+    falta: {
+      telefono: 'confirm their phone',
+      cara: 'take their face photo',
+      documento: 'upload their ID',
+      identidad: 'approve their identity',
+      vehiculo: 'send their vehicle',
+      vehiculo_aprobado: 'approve their vehicle',
+      vehiculo_activo: 'choose their vehicle in the app',
+      servicio: 'be approved for their service',
+      zona: 'have the service open in their city',
+      saldo: 'add balance',
+      papeles: 'send their documents',
+      papeles_pais: 'upload their country’s documents',
+      requisitos: 'have a service requirement approved',
+      conectado: 'go online in the app',
+      pago_movil: 'add their mobile payment account',
+    } as Record<string, string>,
+    faltaConductor: {
+      identidad: 'send their identity',
+      vehiculo_aprobado: 'send their vehicle for review',
+    } as Record<string, string>,
+    titulo: {
+      cedula: 'ID document',
+      cedulaVe: 'ID card (cédula)',
+      cara: 'Face photo',
+      licencia: 'Driver’s license',
+      seguro: 'Insurance',
+      vehiculo: 'Vehicle',
+      moto: 'Motorcycle',
+      carro: 'Car',
+      foto_frente: 'Front photo',
+      foto_placa: 'License plate photo',
+      foto_interior: 'Interior photo',
+      registro: 'Title or registration',
+    } as Record<string, string>,
+    estados: {
+      aprobado: 'Approved',
+      revision: 'To review',
+      falta: 'Missing',
+      pedido: 'Requested again',
+    } as Record<string, string>,
+    subir: {
+      cedula: 'upload their ID',
+      cara: 'take their face photo',
+      licencia: 'upload their license',
+      seguro: 'upload their insurance',
+      vehiculo: 'send their vehicle',
+      foto_frente: 'take the front photo',
+      foto_placa: 'take the plate photo',
+      foto_interior: 'take the interior photo',
+      registro: 'upload the title or registration',
+    } as Record<string, string>,
+    enPlazo: (f: string) => `Not blocking: they have until ${f}`,
+    noFrena: 'Not blocking them from working',
+    juntas: 'The ID and the face are approved together: it is one identity check.',
+    ia: 'What the automatic check saw',
+    colores: {
+      verde: 'Looks good',
+      amarillo: 'Unsure: look carefully',
+      rojo: 'Does not match',
+      sin_ia: 'No automatic reading: decide by looking at the photo',
+    } as Record<string, string>,
+    clases: {
+      coincide: 'Same person as the ID',
+      no_coincide: 'Does not look like the person on the ID',
+    } as Record<string, string>,
+    nombre: 'Name',
+    numero: 'Number',
+    vence: 'Expires',
+    vencido: 'Looks expired',
+    sinFoto: 'No photo yet',
+    ampliar: (n: string) => `View larger: ${n}`,
+    aprobar: 'Approve',
+    pedir: 'Ask again',
+    motivo: 'Reason (the driver gets it)',
+    motivos: [
+      'The photo is blurry',
+      'It is not fully visible',
+      'It is expired',
+      'Not the document we asked for',
+    ],
+    enviarPedido: 'Ask for it',
+    cancelar: 'Cancel',
+    faltaMotivo: 'Write the reason so they know what to fix.',
+    aprobado: 'Approved.',
+    pedido: 'Done: we asked them for it again.',
+    activado: 'Done: their account is active and we told them they can start working.',
+    confirmarIdentidad: 'This approves their identity: the ID and the face together. Are you sure?',
+    vehiculoFalta: 'Still missing to approve it',
+    piezasVehiculo: {
+      placa: 'the plate',
+      placa_estado: 'where the plate is registered',
+      foto_frente: 'the front photo',
+      foto_placa: 'the plate photo',
+      foto_interior: 'the interior photo',
+      registro: 'the title or registration',
+      seguro: 'the insurance',
+    } as Record<string, string>,
+    sinEnviar: 'They registered it and have not sent it yet.',
+    cargando: 'Loading…',
+    error: 'We could not load their documents.',
+    reintentar: 'Retry',
+    documentos: 'Their documents',
+    hacerlo: 'Do it here',
+    noLlego:
+      'That photo could not reach review yet: something in their verification is missing. Ask for it again or wait for them to send it.',
+  },
+};
+
+type TKyc = (typeof T_KYC)['es'];
+
+/** Lo que le falta, en palabras («aprobar su vehículo»), según quién lo hace. */
+export function textoFalta(t: TKyc, f: Luz['faltan'][number]): string {
+  if (f.quien === 'conductor') {
+    const propio = new Map(Object.entries(t.faltaConductor)).get(f.clave);
+    if (propio) return propio;
+  }
+  return palabra(t.falta, f.clave);
+}
+
+/**
+ * La luz: verde «Puede trabajar» o roja con X «Le falta: …». `chica` = la de las listas (debajo de
+ * la foto); la grande va arriba de la ficha con quién hace cada cosa.
+ */
+export function LuzTrabajo({
+  luz,
+  idioma,
+  chica = false,
+}: {
+  luz: Luz | null | undefined;
+  idioma: Idioma;
+  chica?: boolean;
+}) {
+  const t = enIdioma(T_KYC, idioma);
+  if (!luz) return null;
+  if (luz.puede)
+    return (
+      <div
+        className={`luz-trabajo luz-verde${chica ? ' luz-chica' : ''}`}
+        data-testid="luz-trabajo"
+        data-puede="si"
+        role="status"
+      >
+        <span className="luz-icono" aria-hidden="true">
+          <Check size={16} strokeWidth={3} />
+        </span>
+        <div>
+          <strong>{luz.recibiendo ? t.recibiendo : t.puede}</strong>
+          {!chica && luz.servicios.length ? (
+            <p className="suave">{t.conServicios(luz.servicios.map(nombreServicio).join(', '))}</p>
+          ) : null}
+        </div>
+      </div>
+    );
+  const visibles = chica ? luz.faltan.slice(0, 2) : luz.faltan;
+  return (
+    <div
+      className={`luz-trabajo luz-roja${chica ? ' luz-chica' : ''}`}
+      data-testid="luz-trabajo"
+      data-puede="no"
+      role="status"
+    >
+      <span className="luz-icono" aria-hidden="true">
+        <X size={16} strokeWidth={3} />
+      </span>
+      <div>
+        <strong>{chica ? t.noPuede : t.noPuede}</strong>
+        {visibles.length ? (
+          chica ? (
+            <p className="luz-falta">
+              {t.leFalta}: {visibles.map((f) => textoFalta(t, f)).join(', ')}
+              {luz.faltan.length > visibles.length
+                ? ` +${luz.faltan.length - visibles.length}`
+                : ''}
+            </p>
+          ) : (
+            <>
+              <p className="luz-falta">{t.leFalta}:</p>
+              <ul className="luz-lista">
+                {luz.faltan.map((f) => (
+                  <li key={f.clave} data-testid={`falta-${f.clave}`}>
+                    <span>{textoFalta(t, f)}</span>{' '}
+                    <Insignia tono={f.quien === 'equipo' ? 'problema' : 'pendiente'}>
+                      {palabra(t.quien, f.quien)}
+                    </Insignia>
+                    {f.quien === 'equipo' && EN_SERVICIOS.has(f.clave) ? (
+                      <a className="boton secundario chico" href="#revision-servicios">
+                        {t.hacerlo}
+                      </a>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )
+        ) : null}
+        {!chica && luz.enEspera ? <p className="suave">{t.enEspera}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Lo que le toca al equipo y no es un documento: se hace en «Servicios», debajo de la lista. */
+const EN_SERVICIOS = new Set<string>(['servicio', 'requisitos', 'zona']);
+
+const SERVICIOS: Record<string, string> = {
+  moto: 'Moto',
+  carro: 'Carro',
+  comida: 'Comida',
+  envios: 'Envíos',
+  flex: 'Flex',
+};
+const nombreServicio = (s: string) => palabra(SERVICIOS, s);
+
+/** Las luces de una página de una lista (Verificaciones, Repartidores): una sola petición. */
+export function useLuces(ids: readonly string[]): Map<string, Luz> {
+  const clave = [...ids].sort().join(',');
+  const [luces, setLuces] = useState<Map<string, Luz>>(new Map());
+  useEffect(() => {
+    const lista = clave ? clave.split(',') : [];
+    if (!lista.length) return;
+    let vivo = true;
+    const vuelta = () =>
+      pedir<{ luces?: Record<string, Luz> }>(
+        'GET',
+        `/datos/admin/conductores/luces?ids=${encodeURIComponent(lista.slice(0, 50).join(','))}`,
+      )
+        .then((r) => {
+          if (vivo && r?.luces && typeof r.luces === 'object')
+            setLuces(new Map(Object.entries(r.luces)));
+        })
+        .catch((e: unknown) => console.error('luces de la lista', e));
+    void vuelta();
+    return () => {
+      vivo = false;
+    };
+  }, [clave]);
+  return luces;
+}
+
+/** Aprobar la identidad (con la miniatura de la cara que verá el pasajero). */
+async function aprobarIdentidad(id: string) {
+  const { aprobarIdentidad: aprobar } = await import('./SuperKycFicha');
+  await aprobar(id);
+}
+
+async function aprobarAccion(id: string, a: AccionDoc) {
+  switch (a.tipo) {
+    case 'identidad':
+      return aprobarIdentidad(id);
+    case 'papel':
+      return pedir('PUT', `/datos/admin/papeles-conductor/${a.id}`, { estado: 'aprobado' });
+    case 'vehiculo_doc':
+      return pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}/documentos/${a.docId}`, {
+        estado: 'aprobado',
+        venceEn: null,
+      });
+    case 'vehiculo':
+      return pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}`, { estado: 'aprobado' });
+    case 'foto':
+      return pedir('POST', `/datos/admin/conductores/${id}/kyc/enviar`, {});
+  }
+}
+
+const FOTOS_VEHICULO = new Set(['foto_frente', 'foto_placa', 'foto_interior', 'registro']);
+
+/** La ficha: la luz grande y la lista de documentos con sus dos botones. */
+export function FichaKycSimple({
+  id,
+  idioma,
+  alCambiar,
+  pais,
+}: {
+  id: string;
+  idioma: Idioma;
+  alCambiar?: () => void;
+  /** El país del conductor (dos letras), para nombrar su documento como se llama allá. */
+  pais?: string | null;
+}) {
+  const t = enIdioma(T_KYC, idioma);
+  const [f, setF] = useState<FichaKyc | null>(null);
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [vuelta, setVuelta] = useState(0);
+  const leer = useCallback(
+    () =>
+      pedir<FichaKyc>('GET', `/datos/admin/conductores/${id}/kyc`).then((r) => {
+        if (!r?.luz || !Array.isArray(r.documentos)) throw new Error(t.error);
+        return r;
+      }),
+    [id, t.error],
+  );
+  useEffect(() => {
+    let vivo = true;
+    leer()
+      .then((r) => vivo && (setF(r), setError('')))
+      .catch(() => vivo && setError(t.error));
+    return () => {
+      vivo = false;
+    };
+  }, [leer, vuelta, t.error]);
+  const cambio = useCallback(() => {
+    setVuelta((v) => v + 1);
+    avisarDecision();
+    alCambiar?.();
+  }, [alCambiar]);
+
+  async function aprobar(d: DocKyc) {
+    if (!d.accion) return;
+    if (d.accion.tipo === 'identidad' && !window.confirm(t.confirmarIdentidad)) return;
+    setAviso('');
+    const antes = f?.luz.puede ?? false;
+    await aprobarAccion(id, d.accion);
+    let ahora = await leer();
+    // La foto tomada que no había llegado a revisión: ya se envió; se aprueba con su fila nueva.
+    if (d.accion.tipo === 'foto') {
+      const nuevo = ahora.documentos.find((x) => x.clave === d.clave);
+      if (nuevo?.accion && nuevo.accion.tipo !== 'foto' && nuevo.estado !== 'aprobado') {
+        await aprobarAccion(id, nuevo.accion);
+        ahora = await leer();
+      }
+    }
+    // Aprobada la última foto de su vehículo: el vehículo entero queda aprobado en el mismo toque.
+    if (FOTOS_VEHICULO.has(d.clave)) {
+      const v = ahora.documentos.find((x) => x.clave === 'vehiculo');
+      const fotos = ahora.documentos.filter(
+        (x) => FOTOS_VEHICULO.has(x.clave) && x.clave !== 'registro',
+      );
+      if (
+        v?.accion?.tipo === 'vehiculo' &&
+        v.estado === 'revision' &&
+        !v.vehiculo?.falta.length &&
+        fotos.every((x) => x.estado === 'aprobado')
+      ) {
+        await aprobarAccion(id, v.accion);
+        ahora = await leer();
+      }
+    }
+    setF(ahora);
+    cambio();
+    // Nunca «Aprobado» si no quedó aprobado de verdad (la foto que no pudo llegar a revisión).
+    if (ahora.documentos.find((x) => x.clave === d.clave)?.estado !== 'aprobado')
+      throw new Error(t.noLlego);
+    setAviso(!antes && ahora.luz.puede ? t.activado : t.aprobado);
+  }
+
+  async function pedirDeNuevo(d: DocKyc, motivo: string) {
+    setAviso('');
+    try {
+      await rechazarFila(d, motivo);
+    } catch (x) {
+      // Ya estaba decidido (409) o se guardó a medias: se vuelve a leer y el aviso sale igual.
+      if (!(x instanceof ErrorApi && x.estado === 409)) {
+        cambio();
+        throw x;
+      }
+    }
+    await pedir('POST', `/datos/admin/conductores/${id}/kyc/pedido`, { clave: d.clave, motivo });
+    setAviso(t.pedido);
+    cambio();
+  }
+
+  async function rechazarFila(d: DocKyc, motivo: string) {
+    const a = d.accion;
+    if (a?.tipo === 'identidad' && d.estado === 'revision')
+      await pedir('PATCH', `/datos/admin/kyc/${id}`, { estado: 'rechazado', motivo });
+    else if (a?.tipo === 'papel')
+      await pedir('PUT', `/datos/admin/papeles-conductor/${a.id}`, { estado: 'rechazado', motivo });
+    else if (a?.tipo === 'vehiculo_doc') {
+      await pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}/documentos/${a.docId}`, {
+        estado: 'rechazado',
+        motivo,
+        venceEn: null,
+      });
+      // Una foto del vehículo pedida de nuevo devuelve el vehículo al conductor (lo vuelve a enviar).
+      const v = f?.documentos.find((x) => x.clave === 'vehiculo')?.vehiculo;
+      if (FOTOS_VEHICULO.has(d.clave) && v?.estado === 'en_revision')
+        await pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}`, {
+          estado: 'rechazado',
+          motivo,
+        });
+    } else if (a?.tipo === 'vehiculo')
+      await pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}`, { estado: 'rechazado', motivo });
+  }
+
+  if (error)
+    return (
+      <p className="error-general" role="alert">
+        {error}{' '}
+        <button type="button" className="enlace" onClick={() => setVuelta((v) => v + 1)}>
+          {t.reintentar}
+        </button>
+      </p>
+    );
+  if (!f) return <p role="status">{t.cargando}</p>;
+  const venceEn = f.plazo.estado === 'en_plazo' ? f.plazo.venceEn : null;
+  return (
+    <section className="kyc-simple" data-testid="kyc-simple">
+      <LuzTrabajo luz={f.luz} idioma={idioma} />
+      {aviso ? (
+        <p className="texto-exito" role="status">
+          {aviso}
+        </p>
+      ) : null}
+      <h2>{t.documentos}</h2>
+      <ol className="kyc-docs">
+        {f.documentos.map((d) => (
+          <TarjetaDoc
+            key={`${d.clave}-${d.estado}-${d.accion ? JSON.stringify(d.accion) : ''}`}
+            d={d}
+            t={t}
+            idioma={idioma}
+            pais={f.pais ?? pais}
+            venceEn={venceEn}
+            aprobar={() => aprobar(d)}
+            pedirDeNuevo={(m) => pedirDeNuevo(d, m)}
+          />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null) {
+  if (d.clave === 'cedula') return palabra(t.titulo, pais === 'VE' ? 'cedulaVe' : 'cedula');
+  if (d.clave === 'vehiculo') {
+    const tipo = d.vehiculo?.tipo ?? 'vehiculo';
+    const base = palabra(t.titulo, tipo === 'moto' || tipo === 'carro' ? tipo : 'vehiculo');
+    return d.vehiculo?.placa ? `${base} · ${d.vehiculo.placa}` : base;
+  }
+  return palabra(t.titulo, d.clave);
+}
+
+function TarjetaDoc({
+  d,
+  t,
+  idioma,
+  pais,
+  venceEn,
+  aprobar,
+  pedirDeNuevo,
+}: {
+  d: DocKyc;
+  t: TKyc;
+  idioma: Idioma;
+  pais?: string | null;
+  venceEn: string | null;
+  aprobar: () => Promise<void>;
+  pedirDeNuevo: (motivo: string) => Promise<void>;
+}) {
+  const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
+  const [pidiendo, setPidiendo] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const titulo = tituloDoc(d, t, pais);
+  const tono =
+    d.estado === 'aprobado'
+      ? 'hecho'
+      : d.estado === 'revision'
+        ? 'problema'
+        : d.frena
+          ? 'pendiente'
+          : 'apagado';
+  // C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae «Aprobar»; todo lo que tiene foto o ya se
+  // decidió puede pedirse de nuevo.
+  const puedeAprobar = Boolean(d.accion) && d.estado === 'revision';
+  // La identidad ya aprobada no se reabre desde aquí (se suspende desde la ficha, con su motivo).
+  const puedePedir =
+    Boolean(d.accion) &&
+    (d.fotos.length > 0 || d.estado !== 'falta') &&
+    !(d.accion?.tipo === 'identidad' && d.estado === 'aprobado');
+  async function hacer(fn: () => Promise<void>) {
+    setError('');
+    setOcupado(true);
+    try {
+      await fn();
+    } catch (x) {
+      setError(x instanceof Error ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <li className="kyc-doc" data-testid={`doc-${d.clave}`} data-estado={d.estado}>
+      <div className="kyc-doc-cabeza">
+        <h3>{titulo}</h3>
+        <Insignia tono={tono} testId={`doc-estado-${d.clave}`}>
+          {palabra(t.estados, d.estado)}
+        </Insignia>
+        {d.quien && d.estado !== 'aprobado' ? (
+          <span className="kyc-doc-quien">{palabra(t.leToca, d.quien)}</span>
+        ) : null}
+      </div>
+      {d.estado !== 'aprobado' && !d.frena ? (
+        <p className="suave">
+          {venceEn ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' })) : t.noFrena}
+        </p>
+      ) : null}
+      {d.quien === 'conductor' && d.estado === 'falta' ? (
+        <p className="kyc-doc-falta">
+          {palabra(t.leToca, 'conductor')}: {palabra(t.subir, d.clave)}
+        </p>
+      ) : null}
+      {d.motivo ? <p className="kyc-doc-motivo">{d.motivo}</p> : null}
+      {d.vehiculo ? (
+        <p className="suave">
+          {[d.vehiculo.marca, d.vehiculo.modelo].filter(Boolean).join(' ')}
+          {d.vehiculo.estado === 'registrado' ? ` · ${t.sinEnviar}` : ''}
+          {d.vehiculo.falta.length && d.estado !== 'aprobado'
+            ? ` · ${t.vehiculoFalta}: ${d.vehiculo.falta.map((x) => palabra(t.piezasVehiculo, x)).join(', ')}`
+            : ''}
+        </p>
+      ) : null}
+      {d.clave === 'cedula' || d.clave === 'cara' ? (
+        d.estado === 'revision' ? (
+          <p className="suave">{t.juntas}</p>
+        ) : null
+      ) : null}
+      {d.fotos.length ? (
+        <div className="kyc-doc-fotos">
+          {d.fotos.map((foto) => (
+            <button
+              key={foto.url}
+              type="button"
+              className="kyc-doc-foto"
+              aria-label={t.ampliar(titulo)}
+              onClick={() => setGrande({ src: foto.url, titulo })}
+            >
+              <img
+                src={foto.url}
+                alt={titulo}
+                loading="lazy"
+                className={d.clave === 'cara' ? 'redonda' : undefined}
+              />
+            </button>
+          ))}
+        </div>
+      ) : d.clave !== 'vehiculo' ? (
+        <p className="suave">{t.sinFoto}</p>
+      ) : null}
+      {d.ia ? (
+        <div className="kyc-doc-ia" data-color={d.ia.color}>
+          <span className="suave">{t.ia}:</span> <strong>{palabra(t.colores, d.ia.color)}</strong>
+          {d.ia.clase && new Map(Object.entries(t.clases)).has(d.ia.clase) ? (
+            <span> · {palabra(t.clases, d.ia.clase)}</span>
+          ) : null}
+          {d.ia.nombre ? (
+            <span>
+              {' '}
+              · {t.nombre}: {d.ia.nombre}
+            </span>
+          ) : null}
+          {d.ia.numero ? (
+            <span>
+              {' '}
+              · {t.numero}: {d.ia.numero}
+            </span>
+          ) : null}
+          {d.ia.vence ? (
+            <span>
+              {' '}
+              · {t.vence}: {d.ia.vence}
+            </span>
+          ) : null}
+          {d.ia.vencido ? <span className="kyc-doc-motivo"> · {t.vencido}</span> : null}
+        </div>
+      ) : null}
+      {pidiendo ? (
+        <div className="kyc-doc-pedir" role="group" aria-label={t.pedir}>
+          <div className="kyc-motivos">
+            {t.motivos.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`kyc-motivo${motivo === m ? ' activo' : ''}`}
+                aria-pressed={motivo === m}
+                onClick={() => setMotivo(m)}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <label className="campo">
+            <span>{t.motivo}</span>
+            <textarea
+              rows={2}
+              maxLength={200}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+          </label>
+          <div className="fila-botones">
+            <button
+              type="button"
+              className="boton"
+              disabled={ocupado}
+              onClick={() => {
+                if (motivo.trim().length < 3) {
+                  setError(t.faltaMotivo);
+                  return;
+                }
+                void hacer(async () => {
+                  await pedirDeNuevo(motivo.trim());
+                  setPidiendo(false);
+                  setMotivo('');
+                });
+              }}
+              data-testid={`pedir-enviar-${d.clave}`}
+            >
+              {t.enviarPedido}
+            </button>
+            <button
+              type="button"
+              className="boton terciario"
+              onClick={() => {
+                setPidiendo(false);
+                setError('');
+              }}
+            >
+              {t.cancelar}
+            </button>
+          </div>
+        </div>
+      ) : puedeAprobar || puedePedir ? (
+        <div className="fila-botones">
+          {puedeAprobar ? (
+            <button
+              type="button"
+              className="boton exito"
+              disabled={ocupado}
+              onClick={() => void hacer(aprobar)}
+              data-testid={`aprobar-${d.clave}`}
+            >
+              {t.aprobar}
+            </button>
+          ) : null}
+          {puedePedir ? (
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={ocupado}
+              onClick={() => setPidiendo(true)}
+              data-testid={`pedir-${d.clave}`}
+            >
+              {t.pedir}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <FotoGrande foto={grande} cerrar={() => setGrande(null)} idioma={idioma} />
+    </li>
+  );
+}

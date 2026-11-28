@@ -1,0 +1,481 @@
+import {
+  type PasoVerificacion,
+  faltaParaAprobarSinEnviar,
+  fotosParaAprobar,
+} from '@tumbite/compartido';
+import { type Activacion, type ClavePaso, type Quien, barraActivacion } from './activacion';
+import type { Env } from './env';
+import { graciaDe, seguroEnPlazo } from './plazoPapeles';
+import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
+
+/**
+ * C-KYC-SIMPLE (28 nov 2026, Richard con la ficha de un conductor de Venezuela: «para saber qué falta
+ * hay que subir y bajar… arriba dice en revisión y abajo la cara sale verde… la licencia y el seguro
+ * salen a mano sin botón… el vehículo está en otra sección… no hay ninguna señal de si ya puede
+ * trabajar») — todos los países.
+ *
+ * UNA sola ficha por conductor, armada en el servidor:
+ * - `luz`: verde «Puede trabajar» o roja «Le falta: …» con quién lo hace. Sale de `barraActivacion`,
+ *   la MISMA pieza que decide si el reparto lo toma (`listo`). Nunca otro cálculo.
+ * - `documentos`: la lista en orden (cédula, cara, licencia, seguro, vehículo, sus fotos y su título),
+ *   cada uno con su foto, lo que leyó la IA, su estado, de quién depende y la acción que lo decide.
+ *   Lo que le toca al equipo SIEMPRE trae su acción (candado C-KYC-SIN-BOTON).
+ * - El estado de cada documento y la luz dicen lo mismo: lo que la luz nombra como «le toca al
+ *   equipo» es justo lo que abajo está «en revisión» (candado C-KYC-IGUAL-ARRIBA-Y-ABAJO).
+ *
+ * Solo LEE (mirar no escribe). Lo deja listo para el robot que aprueba solo (0.5): `luz.puede` y
+ * `documentos[].ia` son lo que ese robot necesita, sin volver a llamar a la IA.
+ */
+
+export type ClaveDoc =
+  | 'cedula'
+  | 'cara'
+  | 'licencia'
+  | 'seguro'
+  | 'vehiculo'
+  | 'foto_frente'
+  | 'foto_placa'
+  | 'foto_interior'
+  | 'registro';
+
+/** `revision` = le toca al equipo; `falta` y `pedido` = le toca al conductor. */
+export type EstadoDoc = 'aprobado' | 'revision' | 'falta' | 'pedido';
+
+export type AccionDoc =
+  /** La identidad (cédula y cara se aprueban juntas: es UNA verificación). */
+  | { tipo: 'identidad'; paso: PasoVerificacion }
+  /** Un papel del conductor (la licencia). */
+  | { tipo: 'papel'; id: string }
+  /** Un papel o una foto de su vehículo (el seguro, el frente, la placa, el título). */
+  | { tipo: 'vehiculo_doc'; vehiculoId: string; docId: string }
+  /** El vehículo entero. */
+  | { tipo: 'vehiculo'; vehiculoId: string }
+  /** La foto ya está tomada y todavía no llegó a revisión: el equipo la envía y la aprueba. */
+  | { tipo: 'foto'; paso: PasoVerificacion };
+
+export type LecturaDoc = {
+  color: string;
+  clase: string | null;
+  nombre: string | null;
+  numero: string | null;
+  vence: string | null;
+  vencido: boolean;
+  confianza: number | null;
+};
+
+export type DocKyc = {
+  clave: ClaveDoc;
+  estado: EstadoDoc;
+  quien: 'conductor' | 'equipo' | null;
+  /** No se pide en su país o no frena (el reverso opcional de Venezuela). */
+  opcional: boolean;
+  /** Hoy le impide trabajar. Lo que no frena va dentro de su plazo. */
+  frena: boolean;
+  fotos: { url: string; paso?: string }[];
+  ia: LecturaDoc | null;
+  motivo: string;
+  accion: AccionDoc | null;
+  /** El vehículo: placa, marca y lo que le falta para aprobarlo. */
+  vehiculo?: {
+    id: string;
+    tipo: string;
+    estado: string;
+    placa: string | null;
+    marca: string;
+    modelo: string;
+    falta: string[];
+  };
+};
+
+export type FichaKyc = {
+  /** Su país (dos letras), para nombrar su documento como se llama allá. */
+  pais: string;
+  luz: {
+    puede: boolean;
+    recibiendo: boolean;
+    servicios: string[];
+    /** Lo que le falta para trabajar, en orden, con quién lo hace. Vacío si puede. */
+    faltan: { clave: ClavePaso; quien: Quien }[];
+    enEspera: boolean;
+  };
+  plazo: { estado: string; venceEn: string | null };
+  documentos: DocKyc[];
+};
+
+type Lectura = {
+  nombre?: string;
+  numero?: string;
+  vence?: string;
+  vencido?: string;
+};
+
+function leer(texto: string | undefined): Lectura | null {
+  if (!texto) return null;
+  try {
+    const v = JSON.parse(texto) as unknown;
+    return v && typeof v === 'object' ? (v as Lectura) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Los pasos de la barra que frenan cada documento. */
+const FRENA: Record<ClaveDoc, readonly ClavePaso[]> = {
+  cedula: ['documento', 'identidad'],
+  cara: ['cara', 'identidad'],
+  licencia: ['papeles', 'requisitos'],
+  seguro: ['papeles', 'requisitos'],
+  registro: ['papeles', 'requisitos'],
+  vehiculo: ['vehiculo', 'vehiculo_aprobado', 'vehiculo_activo'],
+  foto_frente: ['vehiculo', 'vehiculo_aprobado'],
+  foto_placa: ['vehiculo', 'vehiculo_aprobado'],
+  foto_interior: ['vehiculo', 'vehiculo_aprobado'],
+};
+
+/** Lo que le falta para trabajar (la luz): los pasos de la barra que de verdad lo frenan. */
+export function faltanDeBarra(b: Activacion): FichaKyc['luz']['faltan'] {
+  if (b.listo) return [];
+  return b.pasos
+    .filter((p) => p.estado !== 'hecho' && !p.opcional && p.clave !== 'conectado')
+    .map((p) => ({ clave: p.clave, quien: p.quien }));
+}
+
+export function luzDeBarra(b: Activacion): FichaKyc['luz'] {
+  return {
+    puede: b.listo,
+    recibiendo: b.recibiendo,
+    servicios: b.servicios,
+    faltan: faltanDeBarra(b),
+    enEspera: Boolean(b.enEspera),
+  };
+}
+
+const MOTOR = new Set(['moto', 'carro']);
+
+export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<FichaKyc> {
+  const [barra, e, kyc, cara, otras, g] = await Promise.all([
+    barraActivacion(db, id, env),
+    estadoVerificacion(db, id),
+    db
+      .prepare('SELECT estado, motivo FROM kyc WHERE usuario_id = ?')
+      .bind(id)
+      .first<{ estado: string; motivo: string }>(),
+    db
+      .prepare('SELECT resultado, confianza, color FROM verificacion_caras WHERE conductor_id = ?')
+      .bind(id)
+      .first<{ resultado: string; confianza: number | null; color: string }>(),
+    fotosDeOtrosCaminos(db, id),
+    graciaDe(db, id),
+  ]);
+  const vId = barra.vehiculo?.id ?? e.vehiculo?.id ?? null;
+  const [veh, docsV, lic] = await Promise.all([
+    vId
+      ? db
+          .prepare(
+            'SELECT id, tipo, estado, placa, placa_estado, marca, modelo FROM vehiculos WHERE id = ?',
+          )
+          .bind(vId)
+          .first<{
+            id: string;
+            tipo: string;
+            estado: string;
+            placa: string | null;
+            placa_estado: string | null;
+            marca: string;
+            modelo: string;
+          }>()
+      : null,
+    vId
+      ? db
+          .prepare(
+            `SELECT id, tipo, estado, motivo FROM vehiculo_documentos
+              WHERE vehiculo_id = ? AND estado != 'reemplazado' ORDER BY creado_en DESC`,
+          )
+          .bind(vId)
+          .all<{ id: string; tipo: string; estado: string; motivo: string }>()
+      : null,
+    db
+      .prepare(
+        `SELECT id, estado, motivo FROM conductor_documentos WHERE conductor_id = ? AND tipo = ?
+            AND estado != 'reemplazado' ORDER BY creado_en DESC LIMIT 1`,
+      )
+      .bind(id, e.tipoLicencia)
+      .first<{ id: string; estado: string; motivo: string }>(),
+  ]);
+  const docV = new Map<string, { id: string; tipo: string; estado: string; motivo: string }>();
+  for (const d of docsV?.results ?? []) if (!docV.has(d.tipo)) docV.set(d.tipo, d);
+
+  const pendienteEnBarra = (pasos: readonly ClavePaso[]) =>
+    !barra.listo &&
+    barra.pasos.some((p) => pasos.includes(p.clave) && p.estado !== 'hecho' && !p.opcional);
+
+  /** Las fotos de un paso del asistente (o, si no, la que llegó por otro camino). */
+  const fotosDe = (pasos: readonly PasoVerificacion[]) =>
+    pasos.flatMap((paso) => {
+      const f = e.fotos.get(paso);
+      if (f)
+        return [
+          {
+            url: `/datos/admin/verificacion/${encodeURIComponent(id)}/foto/${encodeURIComponent(f.id)}`,
+            paso,
+          },
+        ];
+      const o = otraFotoDe(paso, e.tipoLicencia, otras, e.vehiculo?.id ?? null, id).otraFoto;
+      return o ? [{ url: o.url, paso }] : [];
+    });
+  const iaDe = (paso: PasoVerificacion): LecturaDoc | null => {
+    const f = e.fotos.get(paso);
+    if (!f) return null;
+    const l = leer(f.ia_json);
+    return {
+      color: f.ia_color || 'sin_ia',
+      clase: f.ia_clase || null,
+      nombre: l?.nombre ?? null,
+      numero: l?.numero ?? null,
+      vence: l?.vence ?? null,
+      vencido: l?.vencido === 'si',
+      confianza: f.ia_confianza,
+    };
+  };
+  const pedidaDe = (pasos: readonly PasoVerificacion[]) =>
+    pasos.map((p) => e.fotos.get(p)).find((f) => f?.estado === 'repetir');
+  const todosPasos = [...e.pasos, ...e.opcionales];
+  const enPais = (...pasos: PasoVerificacion[]) => pasos.filter((p) => todosPasos.includes(p));
+
+  const docs: DocKyc[] = [];
+  const poner = (d: Omit<DocKyc, 'frena'>) =>
+    docs.push({
+      ...d,
+      frena: d.estado !== 'aprobado' && !d.opcional && pendienteEnBarra(FRENA[d.clave]),
+    });
+
+  // 1 y 2. La cédula y la cara: UNA verificación (la tabla kyc). Su estado es el de la barra.
+  const estadoKyc = kyc?.estado ?? 'sin_enviar';
+  for (const [clave, pasos] of [
+    ['cedula', enPais('doc_frente', 'doc_reverso')],
+    ['cara', enPais('cara')],
+  ] as const) {
+    const fotos = fotosDe(pasos);
+    const pedida = pedidaDe(pasos);
+    const estado: EstadoDoc =
+      estadoKyc === 'aprobado'
+        ? 'aprobado'
+        : estadoKyc === 'pendiente'
+          ? 'revision'
+          : estadoKyc === 'rechazado' || pedida
+            ? 'pedido'
+            : 'falta';
+    const principal = pasos[0] ?? (clave === 'cara' ? 'cara' : 'doc_frente');
+    poner({
+      clave,
+      estado,
+      quien: estado === 'aprobado' ? null : estado === 'revision' ? 'equipo' : 'conductor',
+      opcional: false,
+      fotos,
+      ia:
+        clave === 'cara'
+          ? cara
+            ? {
+                color: cara.color || 'sin_ia',
+                clase: cara.resultado || null,
+                nombre: null,
+                numero: null,
+                vence: null,
+                vencido: false,
+                confianza: cara.confianza,
+              }
+            : iaDe('cara')
+          : iaDe('doc_frente'),
+      motivo: pedida?.motivo || (estadoKyc === 'rechazado' ? kyc?.motivo || '' : ''),
+      accion: estado === 'revision' || fotos.length ? { tipo: 'identidad', paso: principal } : null,
+    });
+  }
+
+  // 3 y 4. La licencia y el seguro (solo con moto o carro).
+  const papel = (p: 'licencia' | 'seguro') => e.papeles.find((x) => x.papel === p);
+  const conMotor = e.pasos.includes('licencia_frente');
+  if (conMotor) {
+    const pasosLic = enPais('licencia_frente', 'licencia_reverso');
+    const pl = papel('licencia');
+    const fotosLic = lic
+      ? [{ url: `/datos/admin/papeles-conductor/${encodeURIComponent(lic.id)}/archivo` }]
+      : fotosDe(pasosLic);
+    // La foto del asistente se ve aunque la licencia ya haya llegado por «Tus papeles».
+    for (const f of fotosDe(pasosLic)) if (!fotosLic.some((x) => x.url === f.url)) fotosLic.push(f);
+    docs.push(
+      docDePapel('licencia', pl?.estado, pl?.motivo ?? '', fotosLic, iaDe('licencia_frente'), {
+        fila: lic ? { tipo: 'papel', id: lic.id } : null,
+        paso: 'licencia_frente',
+        frena: pendienteEnBarra(FRENA.licencia),
+      }),
+    );
+    const ps = papel('seguro');
+    const seg = docV.get('seguro');
+    const fotosSeg = seg
+      ? [
+          {
+            url: `/datos/admin/vehiculos/${encodeURIComponent(vId ?? '')}/documentos/${encodeURIComponent(seg.id)}/archivo`,
+          },
+        ]
+      : fotosDe(enPais('seguro'));
+    docs.push(
+      docDePapel('seguro', ps?.estado, ps?.motivo ?? seg?.motivo ?? '', fotosSeg, iaDe('seguro'), {
+        fila: seg && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: seg.id } : null,
+        paso: 'seguro',
+        frena: pendienteEnBarra(FRENA.seguro),
+        // Sin vehículo el seguro no tiene dónde quedar: llega con su moto (le toca al conductor).
+        sinDonde: !vId,
+      }),
+    );
+  }
+
+  // 5. El vehículo, dentro de la misma lista. Su estado es el de la barra.
+  const docsLista = [...docV.values()];
+  const faltaVeh = veh
+    ? faltaParaAprobarSinEnviar(
+        veh,
+        docsLista,
+        seguroEnPlazo(g) ? ['registro'] : ['registro', 'seguro'],
+      )
+    : [];
+  const estadoVeh: EstadoDoc = !veh
+    ? 'falta'
+    : veh.estado === 'aprobado'
+      ? 'aprobado'
+      : veh.estado === 'en_revision'
+        ? 'revision'
+        : veh.estado === 'registrado'
+          ? !faltaVeh.length
+            ? 'revision'
+            : 'falta'
+          : 'pedido';
+  const fotosVeh = veh ? fotosParaAprobar(veh.tipo) : [];
+  poner({
+    clave: 'vehiculo',
+    estado: estadoVeh,
+    quien: estadoVeh === 'aprobado' ? null : estadoVeh === 'revision' ? 'equipo' : 'conductor',
+    opcional: false,
+    fotos: [],
+    ia: null,
+    motivo: veh && estadoVeh === 'pedido' ? await motivoVehiculo(db, veh.id) : '',
+    // Aprobar la moto entera solo cuando ya tiene sus fotos y su placa (el servidor lo vuelve a
+    // comprobar al aprobar); pedirla de nuevo siempre que exista.
+    accion: veh && veh.estado !== 'aprobado' ? { tipo: 'vehiculo', vehiculoId: veh.id } : null,
+    ...(veh
+      ? {
+          vehiculo: {
+            id: veh.id,
+            tipo: veh.tipo,
+            estado: veh.estado,
+            placa: veh.placa,
+            marca: veh.marca,
+            modelo: veh.modelo,
+            falta: faltaVeh,
+          },
+        }
+      : {}),
+  });
+  // 6. Las fotos del vehículo y su título (registro).
+  const conTitulo = veh ? MOTOR.has(veh.tipo) : conMotor;
+  const clavesFoto = (veh ? fotosVeh : conMotor ? ['foto_frente', 'foto_placa'] : []) as ClaveDoc[];
+  for (const clave of [...clavesFoto, ...(conTitulo ? (['registro'] as const) : [])]) {
+    const d = docV.get(clave);
+    const estado: EstadoDoc = !d
+      ? 'falta'
+      : d.estado === 'aprobado'
+        ? 'aprobado'
+        : d.estado === 'rechazado'
+          ? 'pedido'
+          : 'revision';
+    poner({
+      clave,
+      estado,
+      quien: estado === 'aprobado' ? null : estado === 'revision' ? 'equipo' : 'conductor',
+      // El título va dentro de su plazo: no frena mientras el plazo corra.
+      opcional: false,
+      fotos:
+        d && vId
+          ? [
+              {
+                url: `/datos/admin/vehiculos/${encodeURIComponent(vId)}/documentos/${encodeURIComponent(d.id)}/archivo`,
+              },
+            ]
+          : [],
+      ia: null,
+      motivo: d?.estado === 'rechazado' ? d.motivo : '',
+      accion: d && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: d.id } : null,
+    });
+  }
+  return {
+    pais: e.pais,
+    luz: luzDeBarra(barra),
+    plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
+    documentos: docs,
+  };
+}
+
+async function motivoVehiculo(db: D1Database, id: string) {
+  const f = await db
+    .prepare('SELECT motivo FROM vehiculos WHERE id = ?')
+    .bind(id)
+    .first<{ motivo: string | null }>();
+  return f?.motivo ?? '';
+}
+
+/** La licencia o el seguro, con el estado de su papel (el mismo que lee la barra). */
+function docDePapel(
+  clave: 'licencia' | 'seguro',
+  estadoPapel: string | undefined,
+  motivo: string,
+  fotos: DocKyc['fotos'],
+  ia: LecturaDoc | null,
+  o: { fila: AccionDoc | null; paso: PasoVerificacion; frena: boolean; sinDonde?: boolean },
+): DocKyc {
+  const estado: EstadoDoc =
+    estadoPapel === 'aprobado'
+      ? 'aprobado'
+      : estadoPapel === 'en_revision'
+        ? 'revision'
+        : estadoPapel === 'por_enviar'
+          ? o.sinDonde
+            ? 'falta'
+            : 'revision'
+          : estadoPapel === 'repetir'
+            ? 'pedido'
+            : 'falta';
+  // C-KYC-SIN-BOTON: en revisión siempre hay con qué decidir. Si la foto se tomó y todavía no llegó a
+  // revisión, el equipo la envía y la aprueba en el mismo toque.
+  const accion: AccionDoc | null =
+    o.fila ??
+    (estado === 'revision' || (fotos.length && !o.sinDonde)
+      ? { tipo: 'foto', paso: o.paso }
+      : null);
+  return {
+    clave,
+    estado,
+    quien: estado === 'aprobado' ? null : estado === 'revision' ? 'equipo' : 'conductor',
+    opcional: false,
+    frena: estado !== 'aprobado' && o.frena,
+    fotos,
+    ia,
+    motivo: estado === 'pedido' ? motivo : '',
+    accion,
+  };
+}
+
+/** La luz de varios (las listas de Verificaciones y Repartidores): la MISMA barra de cada uno. */
+export async function lucesDeVarios(
+  db: D1Database,
+  ids: readonly string[],
+  env?: Env,
+): Promise<Record<string, FichaKyc['luz']>> {
+  const lista = [...new Set(ids)].slice(0, 50);
+  const r = new Map<string, FichaKyc['luz']>();
+  // De a diez, para no abrir cincuenta lecturas a la vez.
+  for (let i = 0; i < lista.length; i += 10) {
+    const lote = lista.slice(i, i + 10);
+    const barras = await Promise.all(lote.map((id) => barraActivacion(db, id, env)));
+    lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!)));
+  }
+  return Object.fromEntries(r);
+}

@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { FichaKycSimple, LuzTrabajo, type DocKyc, type FichaKyc } from './KycSimple';
+
+/**
+ * C-KYC-SIMPLE (28 nov 2026, Richard) — todos los países. La pantalla solo pinta lo que dice el
+ * servidor: la luz, la lista y, en cada documento que le toca al equipo, sus DOS botones.
+ */
+type Llamada = { url: string; metodo: string; cuerpo: unknown };
+const ID = 'cond-1';
+
+function servidor(ficha: () => FichaKyc) {
+  const llamadas: Llamada[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const cuerpo = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
+    llamadas.push({ url, metodo: init?.method ?? 'GET', cuerpo });
+    const r = url.endsWith(`/conductores/${ID}/kyc`) ? ficha() : { ok: true };
+    return new Response(JSON.stringify(r), { status: 200 });
+  });
+  return llamadas;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+const doc = (x: Partial<DocKyc> & Pick<DocKyc, 'clave'>): DocKyc => ({
+  estado: 'falta',
+  quien: 'conductor',
+  opcional: false,
+  frena: true,
+  fotos: [],
+  ia: null,
+  motivo: '',
+  accion: null,
+  ...x,
+});
+
+const FICHA: FichaKyc = {
+  pais: 'VE',
+  luz: {
+    puede: false,
+    recibiendo: false,
+    servicios: [],
+    faltan: [
+      { clave: 'vehiculo_aprobado', quien: 'equipo' },
+      { clave: 'saldo', quien: 'conductor' },
+    ],
+    enEspera: false,
+  },
+  plazo: { estado: 'en_plazo', venceEn: '2026-12-28 00:00:00' },
+  documentos: [
+    doc({
+      clave: 'cedula',
+      estado: 'aprobado',
+      quien: null,
+      frena: false,
+      fotos: [{ url: '/f/1' }],
+      accion: { tipo: 'identidad', paso: 'doc_frente' },
+    }),
+    doc({
+      clave: 'licencia',
+      estado: 'revision',
+      quien: 'equipo',
+      frena: false,
+      fotos: [{ url: '/f/2' }],
+      ia: {
+        color: 'sin_ia',
+        clase: null,
+        nombre: null,
+        numero: null,
+        vence: null,
+        vencido: false,
+        confianza: null,
+      },
+      accion: { tipo: 'papel', id: 'lic-1' },
+    }),
+    doc({ clave: 'vehiculo', estado: 'falta', quien: 'conductor' }),
+    doc({
+      clave: 'foto_placa',
+      estado: 'revision',
+      quien: 'equipo',
+      fotos: [{ url: '/f/3' }],
+      accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd1' },
+    }),
+  ],
+};
+
+describe('C-KYC-SIMPLE: la luz', () => {
+  it('verde «Puede trabajar»', () => {
+    render(<LuzTrabajo luz={{ ...FICHA.luz, puede: true, faltan: [] }} idioma="es" />);
+    expect(screen.getByTestId('luz-trabajo')).toHaveAttribute('data-puede', 'si');
+    expect(screen.getByTestId('luz-trabajo')).toHaveTextContent('Puede trabajar');
+  });
+  it('roja con X y «Le falta», con quién lo hace; en la lista, corta', () => {
+    const { unmount } = render(<LuzTrabajo luz={FICHA.luz} idioma="es" />);
+    const luz = screen.getByTestId('luz-trabajo');
+    expect(luz).toHaveAttribute('data-puede', 'no');
+    expect(
+      within(screen.getByTestId('falta-vehiculo_aprobado')).getByText('el equipo'),
+    ).toBeTruthy();
+    expect(screen.getByTestId('falta-saldo')).toHaveTextContent('recargar saldo');
+    unmount();
+    render(<LuzTrabajo luz={FICHA.luz} idioma="es" chica />);
+    expect(screen.getByTestId('luz-trabajo')).toHaveTextContent(
+      'Le falta: aprobar su vehículo, recargar saldo',
+    );
+  });
+});
+
+describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir de nuevo', () => {
+  it('cada documento por revisar tiene sus dos botones; lo del conductor dice que le toca a él', async () => {
+    servidor(() => FICHA);
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    await screen.findByTestId('kyc-simple');
+    for (const d of FICHA.documentos.filter((x) => x.quien === 'equipo')) {
+      expect(screen.getByTestId(`aprobar-${d.clave}`)).toBeEnabled();
+      expect(screen.getByTestId(`pedir-${d.clave}`)).toBeEnabled();
+    }
+    expect(screen.getByText('Cédula')).toBeTruthy();
+    expect(screen.queryByTestId('aprobar-cedula')).toBeNull();
+    expect(screen.getByTestId('doc-vehiculo')).toHaveTextContent(
+      'Le toca al conductor: enviar su vehículo',
+    );
+    // La licencia sin lectura automática ya no es «A mano» sin botón: dice qué hacer y tiene botón.
+    expect(screen.getByTestId('doc-licencia')).toHaveTextContent('decide mirando la foto');
+    expect(screen.getByTestId('doc-licencia')).toHaveTextContent('No lo frena');
+  });
+
+  it('Aprobar decide con la fila del servidor; Pedir de nuevo exige motivo y le llega al conductor', async () => {
+    let aprobada = false;
+    const llamadas = servidor(() => ({
+      ...FICHA,
+      documentos: FICHA.documentos.map((d) =>
+        d.clave === 'licencia' && aprobada ? { ...d, estado: 'aprobado', quien: null } : d,
+      ),
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    aprobada = true;
+    await userEvent.click(await screen.findByTestId('aprobar-licencia'));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'PUT')).toMatchObject({
+        url: '/datos/admin/papeles-conductor/lic-1',
+        cuerpo: { estado: 'aprobado' },
+      }),
+    );
+    await userEvent.click(await screen.findByTestId('pedir-foto_placa'));
+    await userEvent.click(screen.getByTestId('pedir-enviar-foto_placa'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe el motivo');
+    await userEvent.click(screen.getByRole('button', { name: 'La foto salió borrosa' }));
+    await userEvent.click(screen.getByTestId('pedir-enviar-foto_placa'));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.endsWith('/kyc/pedido'))?.cuerpo).toEqual({
+        clave: 'foto_placa',
+        motivo: 'La foto salió borrosa',
+      }),
+    );
+    expect(
+      llamadas.find((l) => l.url === '/datos/admin/vehiculos/v1/documentos/d1')?.cuerpo,
+    ).toMatchObject({ estado: 'rechazado', motivo: 'La foto salió borrosa' });
+  });
+});

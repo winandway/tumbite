@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { palabra } from './diseno/palabras';
 import {
   CONFIANZA_NACIMIENTO,
@@ -30,7 +30,8 @@ import { MenuTresPuntos } from './MenuTresPuntos';
 import { miniaturaWebp } from './SubirFoto';
 import { caraEnNegro } from './fotoEnNegro';
 import { PapelesConductor } from './SuperPapeles';
-import { EsperaAlEquipo, RevisionConductor } from './RevisionConductor';
+import { RevisionConductor } from './RevisionConductor';
+import { FichaKycSimple } from './KycSimple';
 
 /**
  * C-VERIFICACION-UNICA: aprobar la identidad desde «Aprobar todo lo que está en verde» o desde la lista
@@ -92,6 +93,7 @@ export const MOTIVOS_FRECUENTES = {
 const T = {
   es: {
     volver: '← Verificaciones',
+    masDetalles: 'Más detalles: lo leído frente a lo escrito, el plazo y los controles',
     compara:
       'Compara la cara con la foto del documento, el nombre y la fecha de nacimiento, y que el documento no esté vencido.',
     fotos: 'Fotos',
@@ -182,6 +184,7 @@ const T = {
   },
   en: {
     volver: '← Verifications',
+    masDetalles: 'More details: what was read versus what was typed, the deadline and the checks',
     compara:
       'Compare the face with the ID photo, the name and date of birth, and check the ID isn’t expired.',
     fotos: 'Photos',
@@ -447,305 +450,316 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         ) : null}
         {opciones.length ? <MenuTresPuntos etiqueta={t.masOpciones} opciones={opciones} /> : null}
       </EncabezadoPagina>
-      {/* C-FICHA-VEHICULO-SIN-ENVIAR: lo que espera al equipo, arriba y en rojo. */}
+      {/* C-KYC-SIMPLE (28 nov 2026): del conductor, arriba UNA luz y UNA lista de documentos con sus
+          dos botones, del mismo cálculo que el reparto; debajo, sus servicios. Lo demás, en «Más
+          detalles». Para un restaurante, la ficha de siempre. */}
       {p.rol === 'repartidor' ? (
-        <EsperaAlEquipo
-          id={id}
-          idioma={idioma}
-          identidad={d.kyc.estado === 'pendiente' ? '#kyc-decision' : null}
-        />
-      ) : null}
-
-      <p className="kyc-ficha-datos">
-        <span className="suave">{t.datos}:</span> {p.correo} · {p.telefono || '—'} ·{' '}
-        {p.fecha_nacimiento ?? '—'}
-        {p.restaurante ? ` · ${p.restaurante} · ${p.direccion ?? ''}` : ''}
-      </p>
-
-      <h2>{t.fotos}</h2>
-      <p className="suave">{t.compara}</p>
-      <div className="kyc-fotos-grandes" data-testid="kyc-fotos">
-        {PIEZAS_FOTO.filter((pz) => tiene.get(pz)).map((pz) => {
-          const nombre = deTabla(t.piezas, pz);
-          const src = `/datos/admin/kyc/${id}/foto/${pz}`;
-          const c = comprobacion.get(pz);
-          return (
-            <figure key={pz} className="kyc-foto">
-              <button
-                type="button"
-                className="kyc-foto-boton"
-                aria-label={t.ampliar(nombre)}
-                onClick={() => setGrande({ src, titulo: nombre })}
-              >
-                <img src={src} alt={nombre} loading="lazy" />
-              </button>
-              <figcaption>
-                <strong>{nombre}</strong>
-                {c ? (
-                  <Insignia tono={c.tono} testId={`ficha-comprobacion-${pz}`}>
-                    {textoComprobacion(c, idioma).replace(/^[^:]+:\s*/, '')}
-                  </Insignia>
-                ) : null}
-              </figcaption>
-            </figure>
-          );
-        })}
-      </div>
-      <InsigniasComprobacion comprobaciones={[]} cara={d.cara ?? null} idioma={idioma} />
-      {d.kyc.localDistanciaM != null ? (
-        <p>
-          <Insignia tono={d.kyc.lejos ? 'pendiente' : 'hecho'}>
-            {t.distancia}: {d.kyc.localDistanciaM} {t.metros}
-          </Insignia>
-        </p>
-      ) : null}
-
-      <h2>{t.tabla}</h2>
-      {filas.length ? (
         <>
-          <p className="suave">{t.tablaNota}</p>
-          <div className="tabla-ancha">
-            <table className="tabla kyc-comparar" data-testid="kyc-comparar">
-              <thead>
-                <tr>
-                  <th>{t.dato}</th>
-                  <th>{t.leyo}</th>
-                  <th>{t.escribio}</th>
-                  <th>{t.resultado}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((f) => (
-                  <tr
-                    key={f.clave}
-                    className={
-                      f.estado === 'no_coincide' || f.estado === 'vencido'
-                        ? 'kyc-no-coincide'
-                        : undefined
-                    }
-                    data-estado={f.estado}
-                  >
-                    <th scope="row">{palabra(t.claves, f.clave)}</th>
-                    <td>
-                      {f.leido || '—'}
-                      {f.confianza != null ? (
-                        <small className="suave" data-testid={`confianza-${f.clave}`}>
-                          {' '}
-                          · {t.confianzaLeida(f.confianza)}
-                        </small>
-                      ) : null}
-                      {f.clave === 'nacimiento' && f.leido && !f.escrito ? (
-                        <small className="suave" data-testid="nacimiento-propuesta">
-                          <br />
-                          {f.confianza != null && f.confianza >= CONFIANZA_NACIMIENTO
-                            ? t.nacimientoSeGuarda
-                            : t.nacimientoDudosa}
-                        </small>
-                      ) : null}
-                    </td>
-                    <td>{f.escrito || '—'}</td>
-                    <td>
-                      <Insignia
-                        tono={
-                          f.estado === 'coincide'
-                            ? 'hecho'
-                            : f.estado === 'sin_dato'
-                              ? 'apagado'
-                              : 'pendiente'
-                        }
-                      >
-                        {palabra(t.estadosComparacion, f.estado)}
-                      </Insignia>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : (
-        <p className="suave">{t.sinLectura}</p>
-      )}
-
-      {aviso ? (
-        <p className="exito-general" role="status">
-          {aviso}
-        </p>
-      ) : null}
-      {d.kyc.estado === 'pendiente' ? (
-        <form
-          className="formulario tarjeta-form kyc-decision"
-          onSubmit={(e) => e.preventDefault()}
-          noValidate
-          data-testid="kyc-decision"
-          id="kyc-decision"
-        >
-          <h2>{t.decision}</h2>
-          <AvisoBorrador
-            visible={b.recuperado}
+          <FichaKycSimple
+            key={`kyc-${vueltaFicha}`}
+            id={id}
             idioma={idioma}
-            empezar={() => void b.empezarDeNuevo()}
+            pais={p.zona_id ? p.zona_id.slice(0, 2) : null}
+            alCambiar={cargar}
           />
-          <p className="suave">{t.decisionNota}</p>
-          {rechazando ? (
-            <fieldset className="kyc-rechazo">
-              <legend>{t.motivosFrecuentes}</legend>
-              <div className="kyc-motivos">
-                {motivos.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={`kyc-motivo${b.valores.motivo === m ? ' activo' : ''}`}
-                    aria-pressed={b.valores.motivo === m}
-                    onClick={() => b.cambiar('motivo', m)}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <label className="campo">
-                <span>{t.motivo}</span>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={b.valores.motivo}
-                  onChange={(e) => b.cambiar('motivo', e.target.value)}
-                />
-              </label>
-              <p className="suave">{t.enIdiomaPersona(idiomaPersona)}</p>
-            </fieldset>
-          ) : null}
-          {error ? (
-            <p className="error-general" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="fila-botones">
-            {rechazando ? (
-              <>
-                <button
-                  type="button"
-                  className="boton secundario"
-                  onClick={() => void decidir('rechazado')}
-                >
-                  {t.confirmarRechazo}
-                </button>
-                <button
-                  type="button"
-                  className="boton terciario"
-                  onClick={() => {
-                    setRechazando(false);
-                    setError('');
-                  }}
-                >
-                  {t.cancelar}
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="boton" onClick={() => void decidir('aprobado')}>
-                  {t.aprobar}
-                </button>
-                <button
-                  type="button"
-                  className="boton secundario"
-                  onClick={() => {
-                    setRechazando(true);
-                    setError('');
-                  }}
-                >
-                  {t.rechazar}
-                </button>
-              </>
-            )}
-          </div>
-        </form>
-      ) : error ? (
-        <p className="error-general" role="alert">
-          {error}
-        </p>
+          <RevisionConductor id={id} base={base} idioma={idioma} soloServicios />
+        </>
       ) : null}
+      <Detalles conductor={p.rol === 'repartidor'} titulo={t.masDetalles}>
+        <p className="kyc-ficha-datos">
+          <span className="suave">{t.datos}:</span> {p.correo} · {p.telefono || '—'} ·{' '}
+          {p.fecha_nacimiento ?? '—'}
+          {p.restaurante ? ` · ${p.restaurante} · ${p.direccion ?? ''}` : ''}
+        </p>
 
-      {/* Las fotos grandes ya están arriba: aquí la tarjeta «Papeles» va en miniatura (plazo, licencia,
-          seguro y «Pedir de nuevo» una sola foto). */}
-      {p.rol === 'repartidor' ? (
-        <PapelesConductor key={`papeles-${vueltaFicha}`} id={id} idioma={idioma} />
-      ) : null}
-      {/* C-VERIFICACION-UNICA: todo lo demás que se decide de él (vehículo, papeles, servicios) y su
-          barra de activación, aquí mismo: la misma pieza que en su ficha. */}
-      {p.rol === 'repartidor' ? (
-        <RevisionConductor
-          key={`revision-${vueltaFicha}`}
-          id={id}
-          base={base}
-          idioma={idioma}
-          identidad={{
-            enVerde: identidadEnVerde(d.kyc.estado, d.comprobaciones, d.cara),
-            aprobar: async () => {
-              await aprobarIdentidad(id);
-              cargar();
-            },
-          }}
-        />
-      ) : null}
-      {d.antecedentes ? (
-        <p>
-          <strong>{t.antecedentes}:</strong> {palabra(t.antecedentesEstados, d.antecedentes.estado)}
-        </p>
-      ) : null}
-      {d.selfiesControl ? (
-        <div className="kyc-controles">
-          <h2>{t.controles}</h2>
-          {d.selfiesControl.length === 0 ? <p className="suave">{t.sinControles}</p> : null}
-          <div className="kyc-fotos">
-            {d.selfiesControl.map((c) => (
-              <figure key={c.id}>
-                {c.conFoto ? (
-                  <img
-                    src={`/datos/admin/kyc/${id}/control/${c.id}`}
-                    alt={t.controles}
-                    loading="lazy"
-                  />
-                ) : null}
-                {c.conGiro ? (
-                  <img
-                    src={`/datos/admin/kyc/${id}/control/${c.id}?pose=giro`}
-                    alt={t.giroDerecha}
-                    loading="lazy"
-                  />
-                ) : null}
+        <h2>{t.fotos}</h2>
+        <p className="suave">{t.compara}</p>
+        <div className="kyc-fotos-grandes" data-testid="kyc-fotos">
+          {PIEZAS_FOTO.filter((pz) => tiene.get(pz)).map((pz) => {
+            const nombre = deTabla(t.piezas, pz);
+            const src = `/datos/admin/kyc/${id}/foto/${pz}`;
+            const c = comprobacion.get(pz);
+            return (
+              <figure key={pz} className="kyc-foto">
+                <button
+                  type="button"
+                  className="kyc-foto-boton"
+                  aria-label={t.ampliar(nombre)}
+                  onClick={() => setGrande({ src, titulo: nombre })}
+                >
+                  <img src={src} alt={nombre} loading="lazy" />
+                </button>
                 <figcaption>
-                  {t.pedida} {c.pedidaEn}
-                  {c.conGiro ? ` · ${t.conPruebaVida}` : ''}
-                  {c.tomadaEn ? '' : ` · ${t.sinTomar}`}
-                  {c.resultado
-                    ? ` · ${c.resultado === 'coincide' ? t.coincide : t.noCoincide}`
-                    : ''}
+                  <strong>{nombre}</strong>
+                  {c ? (
+                    <Insignia tono={c.tono} testId={`ficha-comprobacion-${pz}`}>
+                      {textoComprobacion(c, idioma).replace(/^[^:]+:\s*/, '')}
+                    </Insignia>
+                  ) : null}
                 </figcaption>
-                {c.tomadaEn && !c.resultado ? (
-                  <div className="fila-botones">
-                    <button
-                      type="button"
-                      className="boton secundario chico"
-                      onClick={() => void calificar(c.id, 'coincide')}
-                    >
-                      {t.coincide}
-                    </button>
-                    <button
-                      type="button"
-                      className="boton terciario chico"
-                      onClick={() => void calificar(c.id, 'no_coincide')}
-                    >
-                      {t.noCoincide}
-                    </button>
-                  </div>
-                ) : null}
               </figure>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      ) : null}
+        <InsigniasComprobacion comprobaciones={[]} cara={d.cara ?? null} idioma={idioma} />
+        {d.kyc.localDistanciaM != null ? (
+          <p>
+            <Insignia tono={d.kyc.lejos ? 'pendiente' : 'hecho'}>
+              {t.distancia}: {d.kyc.localDistanciaM} {t.metros}
+            </Insignia>
+          </p>
+        ) : null}
+
+        <h2>{t.tabla}</h2>
+        {filas.length ? (
+          <>
+            <p className="suave">{t.tablaNota}</p>
+            <div className="tabla-ancha">
+              <table className="tabla kyc-comparar" data-testid="kyc-comparar">
+                <thead>
+                  <tr>
+                    <th>{t.dato}</th>
+                    <th>{t.leyo}</th>
+                    <th>{t.escribio}</th>
+                    <th>{t.resultado}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((f) => (
+                    <tr
+                      key={f.clave}
+                      className={
+                        f.estado === 'no_coincide' || f.estado === 'vencido'
+                          ? 'kyc-no-coincide'
+                          : undefined
+                      }
+                      data-estado={f.estado}
+                    >
+                      <th scope="row">{palabra(t.claves, f.clave)}</th>
+                      <td>
+                        {f.leido || '—'}
+                        {f.confianza != null ? (
+                          <small className="suave" data-testid={`confianza-${f.clave}`}>
+                            {' '}
+                            · {t.confianzaLeida(f.confianza)}
+                          </small>
+                        ) : null}
+                        {f.clave === 'nacimiento' && f.leido && !f.escrito ? (
+                          <small className="suave" data-testid="nacimiento-propuesta">
+                            <br />
+                            {f.confianza != null && f.confianza >= CONFIANZA_NACIMIENTO
+                              ? t.nacimientoSeGuarda
+                              : t.nacimientoDudosa}
+                          </small>
+                        ) : null}
+                      </td>
+                      <td>{f.escrito || '—'}</td>
+                      <td>
+                        <Insignia
+                          tono={
+                            f.estado === 'coincide'
+                              ? 'hecho'
+                              : f.estado === 'sin_dato'
+                                ? 'apagado'
+                                : 'pendiente'
+                          }
+                        >
+                          {palabra(t.estadosComparacion, f.estado)}
+                        </Insignia>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p className="suave">{t.sinLectura}</p>
+        )}
+
+        {aviso ? (
+          <p className="exito-general" role="status">
+            {aviso}
+          </p>
+        ) : null}
+        {d.kyc.estado === 'pendiente' ? (
+          <form
+            className="formulario tarjeta-form kyc-decision"
+            onSubmit={(e) => e.preventDefault()}
+            noValidate
+            data-testid="kyc-decision"
+            id="kyc-decision"
+          >
+            <h2>{t.decision}</h2>
+            <AvisoBorrador
+              visible={b.recuperado}
+              idioma={idioma}
+              empezar={() => void b.empezarDeNuevo()}
+            />
+            <p className="suave">{t.decisionNota}</p>
+            {rechazando ? (
+              <fieldset className="kyc-rechazo">
+                <legend>{t.motivosFrecuentes}</legend>
+                <div className="kyc-motivos">
+                  {motivos.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`kyc-motivo${b.valores.motivo === m ? ' activo' : ''}`}
+                      aria-pressed={b.valores.motivo === m}
+                      onClick={() => b.cambiar('motivo', m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <label className="campo">
+                  <span>{t.motivo}</span>
+                  <textarea
+                    rows={3}
+                    maxLength={500}
+                    value={b.valores.motivo}
+                    onChange={(e) => b.cambiar('motivo', e.target.value)}
+                  />
+                </label>
+                <p className="suave">{t.enIdiomaPersona(idiomaPersona)}</p>
+              </fieldset>
+            ) : null}
+            {error ? (
+              <p className="error-general" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="fila-botones">
+              {rechazando ? (
+                <>
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    onClick={() => void decidir('rechazado')}
+                  >
+                    {t.confirmarRechazo}
+                  </button>
+                  <button
+                    type="button"
+                    className="boton terciario"
+                    onClick={() => {
+                      setRechazando(false);
+                      setError('');
+                    }}
+                  >
+                    {t.cancelar}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="boton" onClick={() => void decidir('aprobado')}>
+                    {t.aprobar}
+                  </button>
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    onClick={() => {
+                      setRechazando(true);
+                      setError('');
+                    }}
+                  >
+                    {t.rechazar}
+                  </button>
+                </>
+              )}
+            </div>
+          </form>
+        ) : error ? (
+          <p className="error-general" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        {/* Las fotos grandes ya están arriba: aquí la tarjeta «Papeles» va en miniatura (plazo, licencia,
+          seguro y «Pedir de nuevo» una sola foto). */}
+        {p.rol === 'repartidor' ? (
+          <PapelesConductor key={`papeles-${vueltaFicha}`} id={id} idioma={idioma} />
+        ) : null}
+        {d.antecedentes ? (
+          <p>
+            <strong>{t.antecedentes}:</strong>{' '}
+            {palabra(t.antecedentesEstados, d.antecedentes.estado)}
+          </p>
+        ) : null}
+        {d.selfiesControl ? (
+          <div className="kyc-controles">
+            <h2>{t.controles}</h2>
+            {d.selfiesControl.length === 0 ? <p className="suave">{t.sinControles}</p> : null}
+            <div className="kyc-fotos">
+              {d.selfiesControl.map((c) => (
+                <figure key={c.id}>
+                  {c.conFoto ? (
+                    <img
+                      src={`/datos/admin/kyc/${id}/control/${c.id}`}
+                      alt={t.controles}
+                      loading="lazy"
+                    />
+                  ) : null}
+                  {c.conGiro ? (
+                    <img
+                      src={`/datos/admin/kyc/${id}/control/${c.id}?pose=giro`}
+                      alt={t.giroDerecha}
+                      loading="lazy"
+                    />
+                  ) : null}
+                  <figcaption>
+                    {t.pedida} {c.pedidaEn}
+                    {c.conGiro ? ` · ${t.conPruebaVida}` : ''}
+                    {c.tomadaEn ? '' : ` · ${t.sinTomar}`}
+                    {c.resultado
+                      ? ` · ${c.resultado === 'coincide' ? t.coincide : t.noCoincide}`
+                      : ''}
+                  </figcaption>
+                  {c.tomadaEn && !c.resultado ? (
+                    <div className="fila-botones">
+                      <button
+                        type="button"
+                        className="boton secundario chico"
+                        onClick={() => void calificar(c.id, 'coincide')}
+                      >
+                        {t.coincide}
+                      </button>
+                      <button
+                        type="button"
+                        className="boton terciario chico"
+                        onClick={() => void calificar(c.id, 'no_coincide')}
+                      >
+                        {t.noCoincide}
+                      </button>
+                    </div>
+                  ) : null}
+                </figure>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Detalles>
       <FotoGrande foto={grande} cerrar={() => setGrande(null)} idioma={idioma} />
     </section>
+  );
+}
+
+/** C-KYC-SIMPLE: del conductor, lo que no es la lista va plegado en «Más detalles». */
+function Detalles({
+  conductor,
+  titulo,
+  children,
+}: {
+  conductor: boolean;
+  titulo: string;
+  children: ReactNode;
+}) {
+  if (!conductor) return <>{children}</>;
+  return (
+    <details className="kyc-detalles" data-testid="kyc-mas-detalles">
+      <summary>{titulo}</summary>
+      {children}
+    </details>
   );
 }

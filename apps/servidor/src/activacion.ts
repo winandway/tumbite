@@ -1,6 +1,7 @@
 import { sqlAptos } from './aprobadosNoElegibles';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
+import { avisarActivadoPorWhatsapp } from './whatsappFalta';
 import { type ClaveFalta, type Falta, queTeFalta } from './queTeFalta';
 import { type PapelQueFalta, papelesPaisQueFaltan } from './papelesPais';
 
@@ -323,7 +324,9 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
       .bind(id)
       .first<{ en: string | null }>();
     if (!ya || ya.en) return false;
-    if (!(await serviciosAptos(db, id)).length) return false;
+    // C-KYC-SIMPLE: el MISMO veredicto que la luz del panel (la barra, con el saldo incluido).
+    const barra = await barraActivacion(db, id, env);
+    if (!barra.listo) return false;
     const marca = await db
       .prepare(
         "UPDATE repartidores SET activacion_avisada_en = datetime('now') WHERE usuario_id = ? AND activacion_avisada_en IS NULL",
@@ -331,20 +334,20 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
       .bind(id)
       .run();
     if (!Number(marca.meta?.changes ?? 0)) return false;
-    const soloEfectivo = (await queTeFalta(db, id)).faltas.some(
-      (f) => f.clave === 'sin_pago_movil',
-    );
+    const soloEfectivo = barra.pasos.some((p) => p.clave === 'pago_movil' && p.estado !== 'hecho');
+    // C-KYC-ACTIVADO (28 nov 2026, Richard): «Tu cuenta fue activada, ya puedes trabajar».
     await notificar(env, db, { id: id, app: 'repartidor' }, (i) => ({
-      titulo: i === 'en' ? 'You can now receive trips' : 'Ya puedes recibir carreras',
+      titulo: i === 'en' ? 'Your account is active' : 'Tu cuenta fue activada',
       cuerpo: soloEfectivo
         ? i === 'en'
-          ? 'Open Divoox Driver and swipe to go online. For now you only get cash trips: add your mobile payment account to get more.'
-          : 'Abre Divoox Driver y desliza para conectarte. Por ahora solo recibes carreras en efectivo: agrega tu pago móvil para recibir más.'
+          ? 'You can start working now. Open Divoox Driver and swipe to go online. For now you only get cash trips: add your mobile payment account to get more.'
+          : 'Ya puedes trabajar. Abre Divoox Driver y desliza para conectarte. Por ahora solo recibes carreras en efectivo: agrega tu pago móvil para recibir más.'
         : i === 'en'
-          ? 'Open Divoox Driver and swipe to go online.'
-          : 'Abre Divoox Driver y desliza para conectarte.',
+          ? 'You can start working now. Open Divoox Driver and swipe to go online.'
+          : 'Ya puedes trabajar. Abre Divoox Driver y desliza para conectarte.',
       datos: { tipo: 'conductor_activado' },
     }));
+    await avisarActivadoPorWhatsapp(env, db, id, barra.servicios);
     return true;
   } catch (e) {
     console.error('activación: aviso al conductor', String(e));
