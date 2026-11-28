@@ -241,7 +241,7 @@ export async function darRegaloConductorNuevo(
       .bind(cuenta.zonaId),
   ]);
   if (!ins?.meta.changes) return 0;
-  await avisarSaldoRecargado(env, db, conductorId, monto, cuenta.moneda);
+  await avisarSaldoRecargado(env, db, conductorId, monto, cuenta.moneda, true);
   return monto;
 }
 

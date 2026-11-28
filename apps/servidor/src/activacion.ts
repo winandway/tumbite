@@ -2,6 +2,7 @@ import { sqlAptos } from './aprobadosNoElegibles';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { avisarActivadoPorWhatsapp } from './whatsappFalta';
+import { darRegaloConductorNuevo } from './saldoConductores';
 import { type ClaveFalta, type Falta, queTeFalta } from './queTeFalta';
 import { type PapelQueFalta, papelesPaisQueFaltan } from './papelesPais';
 
@@ -72,6 +73,11 @@ export type Activacion = {
   vehiculo: { id: string; tipo: string; estado: string; activo?: boolean } | null;
   /** C-REGISTRO-TODO-EL-PAIS: su ciudad todavía no abre (no recibe viajes aunque lo termine todo). */
   enEspera?: boolean;
+  /**
+   * C-REGALO-ARRANQUE-SIN-SALDO: el reparto lo tomaría si tuviera saldo (la vista sin el saldo). Es la
+   * condición del regalo de arranque: exigir saldo para regalar saldo no se cumple nunca.
+   */
+  listoSinSaldo: boolean;
 };
 
 /** El paso de la barra al que corresponde cada falta de «qué te falta». */
@@ -308,7 +314,57 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     total: cuentan.length,
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
+    listoSinSaldo: aptos.length > 0,
   };
+}
+
+/**
+ * C-REGALO-ARRANQUE-SIN-SALDO (28 nov 2026, orden de Richard: en El Vigía, encendido desde el 27 nov,
+ * «Entregado: 0») — todos los países. El regalo de arranque se entregaba al aprobar una habilitación a
+ * mano o al conectarse, y conectarse exige saldo: a quien su servicio se le encendió solo nunca le
+ * llegaba. Ahora se entrega cuando el reparto lo tomaría si tuviera saldo (todo lo demás listo). Una vez
+ * en la vida, con el presupuesto y el tope del día de su ciudad (darRegaloConductorNuevo). Nunca lanza.
+ */
+export async function regaloSiSoloFaltaSaldo(
+  env: Env | undefined,
+  db: D1Database,
+  id: string,
+  barra?: Activacion,
+): Promise<number> {
+  try {
+    const b = barra ?? (await barraActivacion(db, id, env));
+    if (b.listo || !b.listoSinSaldo) return 0;
+    return await darRegaloConductorNuevo(db, id, env);
+  } catch (e) {
+    console.error('regalo de arranque sin saldo', String(e));
+    return 0;
+  }
+}
+
+/** Cuántos revisa la vuelta de cada hora (cada uno cuesta una barra). */
+export const LOTE_REGALOS_ATRASADOS = 25;
+
+/**
+ * La vuelta de cada hora y la reparación de lo que quedó atrás: los conductores NUEVOS de una ciudad
+ * con el regalo encendido (cuentas creadas desde que se encendió) que todavía no lo tienen y ya
+ * cumplen. Solo lee si no hay nadie; escribe solo lo que entrega.
+ */
+export async function regalosAtrasados(env: Env | undefined, db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT u.id FROM usuarios u
+         JOIN repartidores r ON r.usuario_id = u.id
+         JOIN regalo_conductor_nuevo g ON g.zona_id = r.zona_id AND g.activo = 1
+        WHERE u.rol = 'repartidor' AND u.activo = 1 AND COALESCE(u.es_prueba, 0) = 0
+          AND u.creado_en >= COALESCE(g.encendido_en, g.actualizado_en)
+          AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c
+                           WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
+        ORDER BY u.creado_en LIMIT ${LOTE_REGALOS_ATRASADOS}`,
+    )
+    .all<{ id: string }>();
+  const dados: string[] = [];
+  for (const f of results) if ((await regaloSiSoloFaltaSaldo(env, db, f.id)) > 0) dados.push(f.id);
+  return dados;
 }
 
 /**
@@ -323,9 +379,18 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
       .prepare('SELECT activacion_avisada_en AS en FROM repartidores WHERE usuario_id = ?')
       .bind(id)
       .first<{ en: string | null }>();
-    if (!ya || ya.en) return false;
+    if (!ya) return false;
+    if (ya.en) {
+      // Ya se le avisó la activación: el regalo, si le toca, igual se le da.
+      await regaloSiSoloFaltaSaldo(env, db, id);
+      return false;
+    }
     // C-KYC-SIMPLE: el MISMO veredicto que la luz del panel (la barra, con el saldo incluido).
-    const barra = await barraActivacion(db, id, env);
+    let barra = await barraActivacion(db, id, env);
+    // C-REGALO-ARRANQUE-SIN-SALDO: solo le falta el saldo y su ciudad regala el arranque: se le da
+    // ahora, y con eso queda activo.
+    if (await regaloSiSoloFaltaSaldo(env, db, id, barra))
+      barra = await barraActivacion(db, id, env);
     if (!barra.listo) return false;
     const marca = await db
       .prepare(

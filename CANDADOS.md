@@ -7910,3 +7910,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - C-KYC-PEDIR-LLEGA y C-KYC-ACTIVADO (`kycSimple.test.ts`): el pedido de nuevo le llega con su motivo; el aviso de activación sale una sola vez con el texto nuevo.
 - **Cómo comprobar.** Verificaciones → abrir un conductor: arriba la luz; cada tarjeta «Por revisar» con «Aprobar» y «Pedir de nuevo». Repartidores: columna «Activación» con la luz.
 - **Qué NO tocar.** No calcular la luz en el panel ni con `aptosDeVarios` solo (le falta el saldo). No pintar un estado de documento que no salga de `fichaKyc`. No renombrar la plantilla `divoox_driver_activado` (es la llave en Meta). El robot que aprueba solo (punto 0.5) debe usar `fichaKyc` / `luz.puede`, nunca otro cálculo.
+
+## C-REGALO-ARRANQUE-SIN-SALDO — el regalo de arranque no exige saldo para regalar saldo (28 nov 2026, orden de Richard por Gerencia) — todos los países
+
+- **Qué se rompió.** En El Vigía el regalo de arranque estaba encendido desde el 27 nov (5 USD, presupuesto 300, tope diario 50) y decía «Entregado: 0». Un conductor aprobado el 27 nov seguía con saldo cero y el WhatsApp de «te falta» le pedía recargar saldo.
+- **Causa real.** El regalo se daba solo al aprobar una habilitación a mano (`PUT /admin/habilitaciones`) o al conectarse, y conectarse exige saldo. Cuando el servicio se encendía solo al aprobar el vehículo, nadie pasaba por esas puertas.
+- **Qué se hizo.** `regaloSiSoloFaltaSaldo` (en `activacion.ts`) da el regalo cuando el reparto lo tomaría si tuviera saldo (`listoSinSaldo` de la barra, la vista sin el saldo). Lo llama `avisarSiQuedoActivo` en cada decisión del equipo (identidad, vehículo, papeles), antes de mirar si quedó activo. La tarea del reloj `regalos_atrasados` (cada hora, hasta 25) se lo da a quien ya cumplía y quedó atrás: es también la reparación de todo lo no entregado desde que cada ciudad lo encendió (El Vigía, Tucaní y Bolívar incluidos). Siempre por `darRegaloConductorNuevo`: una vez en la vida, presupuesto y tope del día de la ciudad, solo cuentas nuevas. El aviso dice «Te regalamos 5 US$ de saldo».
+- **Candado.** `kycSimple.test.ts` («C-REGALO-ARRANQUE-SIN-SALDO»). Rojo: volver a exigir que esté listo (con saldo) → fallan dos.
+- **Qué NO tocar.** No volver a condicionar el regalo a `barra.listo` ni a pasar la puerta de conectarse.

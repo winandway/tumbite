@@ -24,13 +24,24 @@ export async function avisarSaldoRecargado(
   conductorId: string,
   monto: number,
   moneda: string,
+  /** C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque se dice como regalo. */
+  regalo = false,
 ) {
   if (!env || !(monto > 0)) return;
   try {
     await notificar(env, db, { id: conductorId, app: 'repartidor' }, (i) => ({
-      titulo: i === 'en' ? 'Balance added' : 'Te recargamos saldo',
-      cuerpo:
-        i === 'en'
+      titulo: regalo
+        ? i === 'en'
+          ? `We gave you ${formatearMonto(monto, moneda, 'en')} in balance`
+          : `Te regalamos ${formatearMonto(monto, moneda, 'es')} de saldo`
+        : i === 'en'
+          ? 'Balance added'
+          : 'Te recargamos saldo',
+      cuerpo: regalo
+        ? i === 'en'
+          ? 'It is your Divoox starter gift. Use it for your first trips: open Divoox Driver and swipe to go online.'
+          : 'Es tu regalo de arranque de Divoox. Úsalo en tus primeras carreras: abre Divoox Driver y desliza para conectarte.'
+        : i === 'en'
           ? `${formatearMonto(monto, moneda, 'en')} was added to your balance. You can now get trips.`
           : `Se acreditaron ${formatearMonto(monto, moneda, 'es')} a tu saldo. Ya puedes recibir carreras.`,
       datos: { tipo: 'saldo_recargado' },

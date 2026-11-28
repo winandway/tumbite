@@ -145,6 +145,7 @@ import { rellenarDatosDocumento } from '../edadYDocumento';
 import { releerCedula } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
+import { regalosAtrasados } from '../activacion';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
 import {
@@ -3467,6 +3468,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   { nombre: 'operaciones', critica: true, correr: (env, db) => repartirOperaciones(env, db) },
   // C-PLAZO-PAPELES: recordatorios y vencimientos del plazo de papeles. Corre en la vuelta de cada
   // hora y solo trabaja una vez al día; escribe una fila por conductor al que hoy le toca aviso.
+  // C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque a quien ya cumple y quedó atrás (la reparación
+  // de lo que no se entregó desde que cada ciudad lo encendió). Hasta 25 por hora; escribe solo lo que
+  // entrega (la carga, su línea del libro y el aviso).
+  {
+    nombre: 'regalos_atrasados',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 100,
+    correr: (env, db) => regalosAtrasados(env, db),
+  },
   {
     nombre: 'plazo_papeles',
     critica: false,

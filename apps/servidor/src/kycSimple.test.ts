@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
-import { barraActivacion } from './activacion';
+import { barraActivacion, regalosAtrasados } from './activacion';
 import { type FichaKyc, fichaKyc } from './kycSimple';
 
 /**
@@ -233,5 +233,60 @@ describe('C-KYC-SIMPLE: una ficha, una luz, el mismo cálculo que el reparto', (
     expect(results).toHaveLength(1);
     expect(results[0]?.titulo_es).toBe('Tu cuenta fue activada');
     expect(results[0]?.cuerpo_es).toContain('Ya puedes trabajar');
+  });
+});
+
+describe('C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque no exige saldo para regalar saldo', () => {
+  const encender = (s: Awaited<ReturnType<typeof escenario>>) =>
+    s.m.DB.prepare(
+      `INSERT INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, tope_diario, encendido_en)
+       VALUES (?, 500, 30000, 1, 5000, datetime('now', '-1 day'))`,
+    )
+      .bind(CCS.id)
+      .run();
+  const regalo = (s: Awaited<ReturnType<typeof escenario>>) =>
+    s.m.DB.prepare(
+      "SELECT monto FROM cargas_saldo_conductor WHERE conductor_id = ? AND tipo = 'regalo_nuevo'",
+    )
+      .bind(s.rep.id)
+      .first<{ monto: number }>();
+
+  it('al aprobar lo último, sin saldo: recibe el regalo, queda activo y le llega «Te regalamos…»', async () => {
+    const s = await escenario({ conSaldo: false });
+    await encender(s);
+    await s.aprobarMoto();
+    expect((await regalo(s))?.monto).toBe(500);
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.luz.puede).toBe(true);
+    expect(await s.elegibleConectado()).toBe(true);
+    const aviso = await s.m.DB.prepare(
+      "SELECT titulo_es FROM avisos_enviados WHERE usuario_id = ? AND titulo_es LIKE 'Te regalamos%'",
+    )
+      .bind(s.rep.id)
+      .first<{ titulo_es: string }>();
+    expect(aviso?.titulo_es).toContain('de saldo');
+  });
+
+  it('la vuelta de cada hora se lo da a quien ya cumplía y quedó atrás, una sola vez', async () => {
+    const s = await escenario({ conSaldo: false });
+    await s.aprobarMoto();
+    expect(await regalo(s)).toBeNull();
+    await encender(s);
+    // La cuenta se creó antes de encenderlo en esta prueba: se corre la fecha para que cuente como nueva.
+    await s.m.DB.prepare(
+      "UPDATE regalo_conductor_nuevo SET encendido_en = datetime('now', '-2 days') WHERE zona_id = ?",
+    )
+      .bind(CCS.id)
+      .run();
+    expect(await regalosAtrasados(undefined, s.m.DB)).toEqual([s.rep.id]);
+    expect((await regalo(s))?.monto).toBe(500);
+    expect(await regalosAtrasados(undefined, s.m.DB)).toEqual([]);
+  });
+
+  it('a quien le falta algo más que el saldo, no se le regala todavía', async () => {
+    const s = await escenario({ conSaldo: false });
+    await encender(s);
+    expect(await regalosAtrasados(undefined, s.m.DB)).toEqual([]);
+    expect(await regalo(s)).toBeNull();
   });
 });
