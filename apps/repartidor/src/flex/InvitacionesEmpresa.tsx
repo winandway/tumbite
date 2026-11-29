@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
-import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
+import { ErrorApi, enIdioma, esEnlaceDeEmpresa } from '@tumbite/compartido';
+import { Boton, C, e, useEnlaceEntrante, useSesion, Text } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
 /**
@@ -41,6 +41,17 @@ export function InvitacionesEmpresa({ alAceptar }: { alAceptar: (aviso: string) 
   const [error, setError] = useState('');
   const [conEnlace, setConEnlace] = useState(false);
   const [enlace, setEnlace] = useState('');
+  // C-ENLACES-ABREN-APP: Driver abierto con el enlace de la empresa o del restaurante (WhatsApp,
+  // correo, SMS): el recuadro ya abierto con el enlace puesto, para aceptar con un toque.
+  const entrante = useEnlaceEntrante();
+  const [enlaceVisto, setEnlaceVisto] = useState<string | null>(null);
+  if (entrante !== enlaceVisto) {
+    setEnlaceVisto(entrante);
+    if (entrante && esEnlaceDeEmpresa(entrante)) {
+      setConEnlace(true);
+      setEnlace(entrante);
+    }
+  }
   const cargar = useCallback(() => {
     api
       .pedir<{ invitaciones: Invitacion[] }>('GET', '/datos/v1/flex/conductor/invitaciones')

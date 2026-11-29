@@ -29,6 +29,7 @@ import {
   type CasillaRegistro,
   type FalloCasilla,
   type PasoDeFormulario,
+  codigoDeEquipo,
 } from '@tumbite/compartido';
 import { FormularioPorPasos, type PasoVisible } from './FormularioPorPasos';
 import { alSalirTelefono, almacenTelefono } from './almacen';
@@ -49,6 +50,7 @@ import { EncabezadoVolver, useVolverDelSistema } from './VolverAEntrar';
 import { RevisaTusDatos } from './RevisaTusDatos';
 import { SelectorPaisTelefono, usePaisSugerido } from './SelectorPaisTelefono';
 import { useInvitacionLider } from './invitacionLider';
+import { useEnlaceEntrante } from './enlaceEntrante';
 import { ActivarPapel } from './ActivarPapel';
 import { SelectorLugar } from './SelectorLugar';
 import { marcarOtroPais } from './LugarCuenta';
@@ -179,6 +181,19 @@ export function Acceso({
     setError((e) => (e?.campo === campo ? null : e));
     setFallos((f) => f.filter((x) => x.campo !== campo));
   };
+  // C-ENLACES-ABREN-APP: abierto desde divoox.com/join/<código> (equipo o línea): directo a «Crear
+  // cuenta» con el código de invitación ya puesto.
+  const enlace = useEnlaceEntrante();
+  const [codigoDelEnlace, setCodigoDelEnlace] = useState<string | null>(null);
+  const codigoEntrante = codigoDeEquipo(enlace);
+  if (codigoEntrante && codigoEntrante !== codigoDelEnlace) {
+    setCodigoDelEnlace(codigoEntrante);
+    setModo('registro');
+  }
+  useEffect(() => {
+    if (codigoDelEnlace && !v.invitacion) b.cambiar('invitacion', codigoDelEnlace);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por enlace
+  }, [codigoDelEnlace]);
   // Con la invitación, el correo ya puesto (si la persona todavía no escribió otro).
   useEffect(() => {
     if (modo === 'registro' && invitacionLider?.correo && !v.correo)

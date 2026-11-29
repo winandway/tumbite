@@ -28,6 +28,8 @@ import {
   enIdiomaDireccion,
   panelNuevo,
 } from '@tumbite/compartido';
+import { asociacionAndroid, asociacionApple } from '@tumbite/compartido';
+import { conAbrirEnApp } from './abrirEnApp';
 import { type Env, revisarEnv } from './env';
 import { usarStripeLocal } from './stripe';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
@@ -844,6 +846,22 @@ export function raizDeApp(ruta: string): string {
   return '/';
 }
 
+/**
+ * C-ENLACES-ABREN-APP (29 nov 2026): los archivos con que iPhone y Android comprueban que divoox.com
+ * es de nuestras apps (Universal Links y App Links verificados). JSON, sin redirecciones y sin
+ * extensión en el de Apple, como piden los dos. Salen de la pieza única `enlacesApp`.
+ */
+const CABECERAS_ASOCIACION = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'public, max-age=3600',
+  'Access-Control-Allow-Origin': '*',
+};
+for (const ruta of ['/.well-known/apple-app-site-association', '/apple-app-site-association'])
+  app.get(ruta, (c) => c.body(JSON.stringify(asociacionApple()), 200, CABECERAS_ASOCIACION));
+app.get('/.well-known/assetlinks.json', (c) =>
+  c.body(JSON.stringify(asociacionAndroid()), 200, CABECERAS_ASOCIACION),
+);
+
 app.notFound(async (c) => {
   if (c.req.path.startsWith('/datos/'))
     return c.json(
@@ -913,6 +931,8 @@ app.notFound(async (c) => {
     // para todas; sin esto Google cree que privacidad y términos son copias de la portada).
     respuesta = conCanonica(respuesta, urlCanonica(c.req.path));
   }
+  // C-ENLACES-ABREN-APP: en el celular, la página de un enlace de la app ofrece abrirla ahí mismo.
+  if (res.ok) respuesta = conAbrirEnApp(respuesta, c.req.path, c.req.url);
   return respuesta;
 });
 

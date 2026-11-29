@@ -154,3 +154,4 @@ export * from './lugarCuenta';
 export * from './lugarEnSuEstado';
 export * from './catalogoLugares';
 export * from './selectorLugar';
+export * from './enlacesApp';

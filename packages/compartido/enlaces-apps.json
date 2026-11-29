@@ -1,0 +1,158 @@
+{
+  "cliente": {
+    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "intentFilters": [
+      {
+        "action": "VIEW",
+        "autoVerify": true,
+        "category": ["BROWSABLE", "DEFAULT"],
+        "data": [
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "path": "/app"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/app/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/order-status/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/ride/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/driver-trip/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/track/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/deliver/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "path": "/app"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/app/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/order-status/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/ride/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/driver-trip/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/track/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/deliver/"
+          }
+        ]
+      }
+    ]
+  },
+  "repartidor": {
+    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "intentFilters": [
+      {
+        "action": "VIEW",
+        "autoVerify": true,
+        "category": ["BROWSABLE", "DEFAULT"],
+        "data": [
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "path": "/driver"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/driver/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/join/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "path": "/driver"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/driver/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/join/"
+          }
+        ]
+      }
+    ]
+  },
+  "restaurante": {
+    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "intentFilters": [
+      {
+        "action": "VIEW",
+        "autoVerify": true,
+        "category": ["BROWSABLE", "DEFAULT"],
+        "data": [
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "path": "/restaurant"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
+            "pathPrefix": "/restaurant/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "path": "/restaurant"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/restaurant/"
+          }
+        ]
+      }
+    ]
+  }
+}

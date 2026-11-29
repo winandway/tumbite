@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tokenDeEnlace } from './invitacionEnlace';
+import { codigoDeEquipo, esEnlaceDeEmpresa, tokenDeEnlace } from './invitacionEnlace';
 
 // C-INVITAR-LIDER-UN-PASO: Driver reconoce el enlace personal del líder invitado.
 describe('tokenDeEnlace', () => {
@@ -15,5 +15,18 @@ describe('tokenDeEnlace', () => {
     expect(tokenDeEnlace(null)).toBeNull();
     expect(tokenDeEnlace('https://divoox.com/driver/')).toBeNull();
     expect(tokenDeEnlace('https://divoox.com/driver/?invitacion=corto')).toBeNull();
+  });
+
+  // C-ENLACES-ABREN-APP: los enlaces de los correos y mensajes abren Driver con su dato puesto.
+  it('el enlace del correo del líder, el código de equipo y el enlace de la empresa', () => {
+    expect(tokenDeEnlace('https://divoox.com/driver/lead/EJEMPLO01EJEMPLO01EJ')).toBe(
+      'EJEMPLO01EJEMPLO01EJ',
+    );
+    expect(codigoDeEquipo('https://divoox.com/join/ejemplo01')).toBe('EJEMPLO01');
+    expect(codigoDeEquipo('https://divoox.com/driver/')).toBeNull();
+    expect(codigoDeEquipo(null)).toBeNull();
+    expect(esEnlaceDeEmpresa(`https://divoox.com/driver/join/${'E'.repeat(40)}`)).toBe(true);
+    expect(esEnlaceDeEmpresa(`https://divoox.com/driver/fleet/${'E'.repeat(40)}`)).toBe(true);
+    expect(esEnlaceDeEmpresa('https://divoox.com/driver/')).toBe(false);
   });
 });

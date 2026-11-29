@@ -6,6 +6,11 @@
 // «PRUEBAS» en el nombre visible para no confundirlas con las de la tienda. Producción no cambia.
 const esPruebas = process.env.EAS_BUILD_PROFILE === 'pruebas';
 
+// C-ENLACES-ABREN-APP (29 nov 2026): los enlaces de divoox.com que son de esta app la abren en su
+// pantalla (Universal Links en iPhone, App Links verificados en Android). Sale de la pieza única
+// packages/compartido/src/enlacesApp.ts (archivo generado enlaces-apps.json).
+const enlaces = require('../../packages/compartido/enlaces-apps.json').restaurante;
+
 // C-VERSION-VISIBLE (18 nov 2026): la versión visible de la tienda es 0.1.<número de compilación>
 // (0.1.47 para la compilación 47), con el MISMO número que versionCode / buildNumber. Ese número lo
 // pone EAS al compilar (appVersionSource «remote» + autoIncrement); los guiones de compilar
@@ -23,8 +28,13 @@ module.exports = ({ config }) => ({
   ...config,
   version: versionDeCompilacion(config.version),
   name: esPruebas ? `${config.name} PRUEBAS` : config.name,
+  ios: {
+    ...config.ios,
+    associatedDomains: enlaces.associatedDomains,
+  },
   android: {
     ...config.android,
+    intentFilters: enlaces.intentFilters,
     ...(process.env.GOOGLE_SERVICES_JSON
       ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
       : {}),

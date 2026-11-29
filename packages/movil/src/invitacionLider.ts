@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
 import { tokenDeEnlace } from '@tumbite/compartido';
 import { URL_SERVIDOR } from './sesion';
+import { useEnlaceEntrante } from './enlaceEntrante';
 
 /**
  * C-INVITAR-LIDER-UN-PASO (21 nov 2026): Driver abierto desde el enlace personal de un líder invitado
@@ -16,17 +16,17 @@ export function useInvitacionLider(
   alLlegar?: (inv: InvitacionLiderApp) => void,
 ): InvitacionLiderApp | null {
   const [inv, setInv] = useState<InvitacionLiderApp | null>(null);
+  // C-ENLACES-ABREN-APP: también el enlace que llega con Driver ya abierto (/driver/lead/<token>).
+  const enlace = useEnlaceEntrante();
   useEffect(() => {
     if (!activa) return;
+    const token = tokenDeEnlace(enlace);
+    if (!token) return;
     let vivo = true;
-    Linking.getInitialURL()
-      .then((url) => {
-        const token = tokenDeEnlace(url);
-        if (!token) return null;
-        return fetch(`${URL_SERVIDOR}/datos/lineas/invitacion/${token}`).then(async (r) =>
-          r.ok ? ((await r.json()) as { invitacion: InvitacionLiderApp }).invitacion : null,
-        );
-      })
+    fetch(`${URL_SERVIDOR}/datos/lineas/invitacion/${token}`)
+      .then(async (r) =>
+        r.ok ? ((await r.json()) as { invitacion: InvitacionLiderApp }).invitacion : null,
+      )
       .then((x) => {
         if (vivo && x) {
           setInv(x);
@@ -39,7 +39,7 @@ export function useInvitacionLider(
     return () => {
       vivo = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- se lee una vez al abrir
-  }, [activa]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por enlace
+  }, [activa, enlace]);
   return inv;
 }

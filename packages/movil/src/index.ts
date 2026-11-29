@@ -29,6 +29,8 @@ export * from './PuertaTelefono';
 export * from './MisCasos';
 export * from './elegirCapturas';
 export * from './PaginaEnApp';
+export * from './enlaceEntrante';
+export * from './PantallaEnlace';
 export * from './PantallaConFallo';
 export * from './fotoLiviana';
 export * from './CasillaSms';
