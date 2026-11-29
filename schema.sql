@@ -715,6 +715,21 @@ CREATE TABLE IF NOT EXISTS kyc (
 );
 CREATE INDEX IF NOT EXISTS kyc_estado ON kyc(estado, enviado_en);
 
+-- C-MERCHANT-POR-FOTO (29 nov 2026, Richard): la decisión del equipo sobre CADA foto de la verificación
+-- de un negocio (documento del dueño, cara y local). «aprobado» o «repetir» (pedida de nuevo, con su
+-- motivo). Cuando todas las fotos están aprobadas y el negocio tiene zona, la verificación queda
+-- aprobada sola. Una foto nueva del negocio borra su decisión vieja (vuelve a revisión).
+CREATE TABLE IF NOT EXISTS kyc_piezas (
+  -- Sin REFERENCES a propósito: borrar una cuenta no debe leer una tabla más (se borra con su kyc).
+  usuario_id TEXT NOT NULL,
+  pieza TEXT NOT NULL CHECK (pieza IN ('doc_frente', 'doc_reverso', 'selfie', 'local')),
+  estado TEXT NOT NULL CHECK (estado IN ('aprobado', 'repetir')),
+  motivo TEXT NOT NULL DEFAULT '',
+  decidido_por TEXT NOT NULL,
+  decidido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (usuario_id, pieza)
+);
+
 -- Pruebas de recogida y de entrega. El repartidor toma la foto del pedido en el restaurante y el
 -- restaurante la confirma en su pantalla: recién ahí el pedido sale «en camino». Al entregar, la
 -- foto se toma en la puerta (a menos de 200 m de la dirección). Las fotos van al almacén en
