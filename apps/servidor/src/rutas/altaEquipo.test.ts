@@ -283,6 +283,64 @@ describe('C-ENTRAR-CON-CELULAR: entrar con el celular y un código por WhatsApp'
     expect(otra.estado).toBe(409);
   });
 
+  it('C-ALTA-EQUIPO-PUENTE: «¿Olvidaste tu contraseña?» con el celular dice con qué entrar en la Driver de hoy, y entra', async () => {
+    // La Driver publicada solo entra con correo y contraseña. El registrado por el equipo no tiene
+    // correo: la recuperación le dice el correo de su cuenta (sale de su celular) para escribirlo.
+    const salidas = simularMeta();
+    const s = await escenario(META);
+    expect((await s.alta(forma())).estado).toBe(201);
+    const pedir = await s.m.llamar('POST', '/datos/cuentas/recuperar/codigo', {
+      identificador: '04241234567',
+      paisTelefono: 'VE',
+      canal: 'whatsapp',
+    });
+    expect(pedir.estado, JSON.stringify(pedir.datos)).toBe(200);
+    const msj = salidas.find((x) => x.para.replace('+', '') === '584241234567');
+    const codigo = msj!.textos.find((t) => /^\d{6}$/.test(t))!;
+    const v = await s.m.llamar('POST', '/datos/cuentas/recuperar/verificar', {
+      identificador: '04241234567',
+      paisTelefono: 'VE',
+      codigo,
+    });
+    expect(v.estado, JSON.stringify(v.datos)).toBe(200);
+    const cuenta = (v.datos as { cuentas: { pase: string; entrarCon?: string | null }[] })
+      .cuentas[0]!;
+    expect(cuenta.entrarCon).toBe('584241234567@celular.divoox.invalid');
+    const r = await s.m.llamar('POST', '/datos/cuentas/restablecer', {
+      token: cuenta.pase,
+      clave: 'Clave-Nueva-2026',
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const entrar = await s.m.crudo('/datos/cuentas/entrar', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-tumbite-app': 'repartidor' },
+      body: JSON.stringify({ correo: cuenta.entrarCon, clave: 'Clave-Nueva-2026' }),
+    });
+    expect(entrar.status, await entrar.clone().text()).toBe(200);
+  });
+
+  it('una cuenta con correo de verdad no recibe «entrarCon» (su correo sigue tapado)', async () => {
+    const salidas = simularMeta();
+    const s = await escenario(META);
+    expect((await s.alta(forma({ correo: 'carlos.ejemplo@ejemplo.com' }))).estado).toBe(201);
+    await s.m.llamar('POST', '/datos/cuentas/recuperar/codigo', {
+      identificador: '04241234567',
+      paisTelefono: 'VE',
+      canal: 'whatsapp',
+    });
+    const msj = salidas.find((x) => x.para.replace('+', '') === '584241234567');
+    const codigo = msj!.textos.find((t) => /^\d{6}$/.test(t))!;
+    const v = await s.m.llamar('POST', '/datos/cuentas/recuperar/verificar', {
+      identificador: '04241234567',
+      paisTelefono: 'VE',
+      codigo,
+    });
+    const cuenta = (v.datos as { cuentas: { correo: string; entrarCon?: string | null }[] })
+      .cuentas[0]!;
+    expect(cuenta.entrarCon ?? null).toBeNull();
+    expect(cuenta.correo).toContain('•••');
+  });
+
   it('un celular sin confirmar de una cuenta normal no recibe código (la puerta no se abre)', async () => {
     const salidas = simularMeta();
     const s = await escenario(META);

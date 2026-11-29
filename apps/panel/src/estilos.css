@@ -8051,6 +8051,29 @@ body.modo-tableta .cabecera {
   display: grid;
   gap: 8px;
 }
+/* C-ALTA-EQUIPO-PUENTE: el correo para escribir en Divoox Driver, entero y sin partirse mal. */
+.olvide-entrar-driver {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  text-align: left;
+}
+.olvide-entrar-driver p {
+  margin: 0;
+}
+.olvide-correo-driver {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.12);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow-x: auto;
+  user-select: all;
+}
 .olvide-cuenta {
   font: inherit;
   text-align: left;

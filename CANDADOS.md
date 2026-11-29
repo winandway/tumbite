@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-ALTA-EQUIPO-PUENTE · El conductor sin correo sabe con qué entrar en la Driver de hoy, y «Ver su ficha» abre la ficha (29 nov 2026, prueba piloto) — todos los países · servidor y panel
+
+- **Qué se rompió:** (1) el conductor registrado por el equipo no tiene correo y la Driver publicada solo entra con correo y contraseña: aunque creara su contraseña por «¿Olvidaste tu contraseña?», no sabía qué escribir. (2) «Ver su ficha» y «Abrir esa cuenta» del alta llevaban a `/super/repartidores/<id>`, que no existe («Esta página no existe»). (3) A 375 px el formulario se desbordaba (fieldset con ancho mínimo).
+- **Causa real:** (1) la recuperación devolvía el correo tapado y nada más. (2) la dirección se escribió a mano; el candado de enlaces solo miraba direcciones de un tramo. (3) un fieldset no se encoge por debajo de su contenido sin `min-width: 0`.
+- **Qué se hizo:** `verificarCodigoRecuperar` devuelve `entrarCon` (el correo entero `<números>@celular.divoox.invalid`) SOLO para esas cuentas y con el código bueno; la página web lo enseña con «Copiar» al terminar (`EntrarConDriver` en Restablecer.tsx). Los botones van a `/drivers/<id>`. El candado de enlaces mira direcciones de varios tramos. CSS del formulario sin desborde. Guía interna «Registrar un conductor desde el panel» (`register-driver-team`) con «?» al lado del título y capturas reales del servidor local.
+- **Pruebas:** altaEquipo.test.ts › C-ALTA-EQUIPO-PUENTE (recupera, crea la contraseña y entra con ese correo) y su contraria; Restablecer.test.tsx › «al terminar, la cuenta sin correo ve con qué entrar»; enlacesSuperadmin.test.tsx (rojo con `super/repartidores`). Recorrido: `node scripts/recorrido/capturas-registrar-conductor.mjs` (registra por el navegador, comprueba identidad y moto aprobadas, la ficha y los 375 px).
+- **Qué NO tocar:** `entrarCon` nunca para un correo de verdad (sigue tapado). No escribir direcciones del panel a mano fuera de PREFIJOS_FICHA.
+
 ## C-ALTA-EQUIPO-PLANTILLA · La bienvenida del alta por WhatsApp no habla de códigos (29 nov 2026, prueba piloto) — todos los países · servidor
 
 - **Qué se rompió:** la plantilla de Meta `divoox_driver_alta_equipo` salió RECHAZADA con motivo INCORRECT_CATEGORY en los dos idiomas. Sin ella, el conductor registrado por el equipo recibía la de «tu cuenta fue activada» y no sabía que podía entrar con su celular.

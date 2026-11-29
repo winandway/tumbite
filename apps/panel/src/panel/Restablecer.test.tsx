@@ -90,6 +90,45 @@ describe('recuperar la contraseña', () => {
     });
   });
 
+  // C-ALTA-EQUIPO-PUENTE: el conductor que registró el equipo no tiene correo; la Driver publicada
+  // entra con correo y contraseña. Al terminar se le dice cuál escribir, con botón de copiar.
+  it('al terminar, la cuenta sin correo ve con qué entrar en Divoox Driver', async () => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const u = String(url);
+      if (u.endsWith('/verificar'))
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            cuentas: [
+              {
+                pase: 'pase-de-prueba-largo',
+                rol: 'repartidor',
+                nombre: 'Carlos',
+                correo: null,
+                entrarCon: '584241234567@celular.divoox.invalid',
+              },
+            ],
+          }),
+        );
+      return new Response(JSON.stringify({ ok: true }));
+    });
+    render(<Olvide idioma="es" />);
+    await userEvent.selectOptions(screen.getByTestId('pais-telefono'), 'VE');
+    await userEvent.type(screen.getByLabelText('Celular'), '04241234567');
+    await userEvent.click(screen.getByRole('button', { name: 'Mandarme el código' }));
+    await userEvent.type(await screen.findByLabelText('Código de 6 números'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar el código' }));
+    await userEvent.type(await screen.findByLabelText('Contraseña nueva'), 'nueva-clave-99');
+    await userEvent.type(screen.getByLabelText('Repite la contraseña'), 'nueva-clave-99');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    const listo = await screen.findByTestId('recuperar-listo');
+    const entrar = screen.getByTestId('entrar-con-driver');
+    expect(listo).toContainElement(entrar);
+    expect(entrar).toHaveTextContent('Divoox Driver');
+    expect(entrar).toHaveTextContent('584241234567@celular.divoox.invalid');
+    expect(screen.getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
+  });
+
   it('si el celular abre varias cuentas, la persona elige cuál', async () => {
     vi.stubGlobal('fetch', async (url: string) =>
       String(url).endsWith('/verificar')

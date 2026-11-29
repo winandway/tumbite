@@ -6,7 +6,21 @@
   margin: 12px 0 20px;
   background: var(--fondo, #fff);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  max-width: 920px;
+  max-width: min(920px, 100%);
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* A 375 px no se desborda: el fieldset no se queda en su ancho mínimo y las casillas se encogen. */
+.registrar-conductor input:not([type='file']):not([type='checkbox']),
+.registrar-conductor select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 480px) {
+  .registrar-conductor {
+    padding: 14px;
+  }
 }
 .registrar-conductor h2 {
   margin: 0 0 6px;
@@ -15,8 +29,9 @@
   border: 0;
   padding: 0;
   margin: 16px 0 0;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 12px;
 }
 .registrar-conductor legend {
@@ -36,7 +51,7 @@
 .registrar-fotos {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 12px;
 }
 .registrar-foto {
@@ -88,4 +103,5 @@
 }
 .super-titulo-acciones > .registrar-conductor {
   flex-basis: 100%;
+  width: 100%;
 }

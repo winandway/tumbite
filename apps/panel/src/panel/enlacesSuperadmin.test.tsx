@@ -71,7 +71,8 @@ describe('C-SUPERADMIN-ENLACES · cada enlace de una lista abre su ficha', () =>
     const listas = new Set<string>();
     for (const f of archivos) {
       const s = readFileSync(join(carpeta, f), 'utf8');
-      for (const m of s.matchAll(/\$\{base\}\/([a-z-]+)\/\$\{/g)) fichas.add(m[1] ?? '');
+      // C-ALTA-EQUIPO: con varios tramos también («super/repartidores/${id}» no existía y pasaba).
+      for (const m of s.matchAll(/\$\{base\}\/([a-z/-]+?)\/\$\{/g)) fichas.add(m[1] ?? '');
       for (const m of s.matchAll(/\$\{base\}\/([a-z-]+)[`?]/g)) listas.add(m[1] ?? '');
     }
     expect(fichas.size).toBeGreaterThan(5);

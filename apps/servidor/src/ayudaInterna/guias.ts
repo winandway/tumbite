@@ -16,6 +16,7 @@
 import { papelesDelPais, plazoPapeles } from './papeles';
 import { menuPorUso, verificacionUnica } from './activacion';
 import { fichaConductor } from './fichaConductor';
+import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { esperaCiudad } from './esperaCiudad';
 import { lugaresCiudad } from './lugaresCiudad';
@@ -3737,6 +3738,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(papelesDelPais),
         de(verificacionUnica),
         de(fichaConductor),
+        // C-ALTA-EQUIPO: el equipo registra al conductor desde el panel (prueba piloto).
+        de(registrarConductor),
       ],
     },
     {

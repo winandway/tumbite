@@ -66,6 +66,10 @@ const T = {
     listoCodigo:
       'Contraseña cambiada. Cerramos las sesiones que estaban abiertas y te avisamos por tu otro canal. Ya puedes entrar con la nueva.',
     entrar: 'Ir a entrar',
+    driverTitulo: 'Para entrar en Divoox Driver',
+    driverTexto: 'En «Correo» escribe esto y, en «Contraseña», la que acabas de crear:',
+    copiar: 'Copiar',
+    copiado: 'Copiado',
     sinToken: 'Este enlace está incompleto. Pide uno nuevo.',
     volver: 'Volver a entrar',
     sinCuenta: '¿Todavía no tienes cuenta?',
@@ -122,6 +126,10 @@ const T = {
     listoCodigo:
       'Password changed. We signed out the sessions that were open and let you know on your other channel. You can sign in with the new one.',
     entrar: 'Go to sign in',
+    driverTitulo: 'To sign in to Divoox Driver',
+    driverTexto: 'In “Email” type this and, in “Password”, the one you just created:',
+    copiar: 'Copy',
+    copiado: 'Copied',
     sinToken: 'This link is incomplete. Request a new one.',
     volver: 'Back to sign in',
     sinCuenta: 'Don’t have an account yet?',
@@ -135,7 +143,14 @@ const T = {
 
 type Canal = 'whatsapp' | 'sms' | 'correo';
 type Paso = 'inicio' | 'codigo';
-type CuentaAbierta = { pase: string; rol: string; nombre: string; correo: string | null };
+type CuentaAbierta = {
+  pase: string;
+  rol: string;
+  nombre: string;
+  correo: string | null;
+  /** C-ALTA-EQUIPO-PUENTE: el correo de la cuenta sin correo (la registró el equipo), para Driver. */
+  entrarCon?: string | null;
+};
 
 /**
  * C-RECUPERAR-WHATSAPP (27 nov 2026, orden de Richard por Gerencia) — todos los países. «¿Olvidaste tu
@@ -250,9 +265,13 @@ export function Olvide({ idioma }: { idioma: Idioma }) {
         <div className="ld-form ld-form-listo" role="status" data-testid="recuperar-listo">
           <Icono nombre="listo" tamano={40} />
           <p>{t.listoCodigo}</p>
-          <button type="button" className="boton ancho" onClick={() => ir('/panel')}>
-            {t.entrar}
-          </button>
+          {elegida?.entrarCon ? (
+            <EntrarConDriver correo={elegida.entrarCon} idioma={idioma} />
+          ) : (
+            <button type="button" className="boton ancho" onClick={() => ir('/panel')}>
+              {t.entrar}
+            </button>
+          )}
         </div>
       </main>
     );
@@ -585,5 +604,32 @@ export function Restablecer({ idioma }: { idioma: Idioma }) {
         </form>
       )}
     </main>
+  );
+}
+
+/**
+ * C-ALTA-EQUIPO-PUENTE (29 nov 2026, prueba piloto) — todos los países. El conductor que registró el
+ * equipo no tiene correo y la Driver publicada entra con correo y contraseña: aquí ve, entero y con
+ * botón de copiar, el correo de su cuenta (sale de su celular). Cuando Driver traiga «Entrar con mi
+ * celular», esto sigue sirviendo para la versión vieja.
+ */
+function EntrarConDriver({ correo, idioma }: { correo: string; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <div className="olvide-entrar-driver" data-testid="entrar-con-driver">
+      <strong>{t.driverTitulo}</strong>
+      <p>{t.driverTexto}</p>
+      <code className="olvide-correo-driver">{correo}</code>
+      <button
+        type="button"
+        className="boton ancho"
+        onClick={() => {
+          void navigator.clipboard?.writeText(correo).then(() => setCopiado(true));
+        }}
+      >
+        {copiado ? t.copiado : t.copiar}
+      </button>
+    </div>
   );
 }

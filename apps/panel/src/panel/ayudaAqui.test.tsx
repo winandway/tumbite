@@ -14,6 +14,8 @@ import { AyudaAqui, BaseAyudaInterna, olvidarAyuda } from './AyudaAqui';
 const AQUI = __dirname;
 const MAPA: [archivo: string, guia: string][] = [
   ['BuscadorSuper.tsx', 'search-orders-rides-people'],
+  // C-ALTA-EQUIPO: «Registrar conductor» (prueba piloto).
+  ['RegistrarConductor.tsx', 'register-driver-team'],
   ['SuperPedido.tsx', 'monitor-live-orders-rides'],
   ['SuperPedido.tsx', 'traffic-light-stuck'],
   ['FichaPiezas.tsx', 'read-order-ride-file'],

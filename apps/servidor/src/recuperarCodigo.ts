@@ -419,7 +419,17 @@ export type CuentaRecuperada = {
   nombre: string;
   /** El correo con letras tapadas (r•••@gmail.com): solo para elegir entre varias cuentas. */
   correo: string | null;
+  /**
+   * C-ALTA-EQUIPO-PUENTE: la cuenta que registró el equipo no tiene correo (el suyo sale del celular,
+   * `<números>@celular.divoox.invalid`). La Driver publicada solo entra con correo y contraseña: aquí
+   * va ese correo entero para escribirlo. Sale solo con el código bueno, que prueba que el celular es
+   * suyo, y nunca para un correo de verdad.
+   */
+  entrarCon: string | null;
 };
+
+/** El correo de una cuenta sin correo (la registró el equipo): nunca recibe nada y se puede escribir. */
+export const DOMINIO_CORREO_ALTA = 'celular.divoox.invalid';
 
 const tapar = (correo: string | null) => {
   if (!correo) return null;
@@ -451,7 +461,14 @@ export async function verificarCodigoRecuperar(
       )
       .bind(await sha256(pase), k.id, `+${MINUTOS_PASE_RECUPERAR} minutes`)
       .run();
-    salida.push({ pase, rol: k.rol, nombre: primerNombre(k.nombre), correo: tapar(k.correo) });
+    const deCelular = Boolean(k.correo?.endsWith(`@${DOMINIO_CORREO_ALTA}`));
+    salida.push({
+      pase,
+      rol: k.rol,
+      nombre: primerNombre(k.nombre),
+      correo: deCelular ? null : tapar(k.correo),
+      entrarCon: deCelular ? k.correo : null,
+    });
   }
   return salida;
 }

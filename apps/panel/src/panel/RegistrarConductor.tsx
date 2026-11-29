@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
+import { AyudaAqui } from './AyudaAqui';
 import { BotonCamara } from './camara';
 import { LuzTrabajo, type Luz } from './KycSimple';
 import { SelectorCiudad } from './SuperFichas';
@@ -59,6 +60,8 @@ const T = {
     otro: 'Registrar otro',
     yaExiste: 'Abrir esa cuenta',
     codigo: 'ID del conductor',
+    noSe: 'No se pudo registrar. Inténtalo otra vez.',
+    sinConexion: 'Sin conexión. Revisa tu internet e inténtalo otra vez.',
   },
   en: {
     abrir: 'Register driver',
@@ -106,6 +109,8 @@ const T = {
     otro: 'Register another',
     yaExiste: 'Open that account',
     codigo: 'Driver ID',
+    noSe: 'We couldn’t register them. Try again.',
+    sinConexion: 'No connection. Check your internet and try again.',
   },
 };
 
@@ -208,7 +213,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
       if (!r.ok) {
         const cuenta = (j.cuenta as { id?: string } | undefined)?.id;
         setError({
-          texto: String(j.error ?? 'No se pudo registrar.'),
+          texto: typeof j.error === 'string' && j.error ? j.error : t.noSe,
           campo: typeof j.campo === 'string' ? j.campo : undefined,
           cuenta,
         });
@@ -217,7 +222,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
       setHecho(j as unknown as Resultado);
       void b.limpiar();
     } catch {
-      setError({ texto: 'Sin conexión. Revisa tu internet e inténtalo otra vez.' });
+      setError({ texto: t.sinConexion });
     } finally {
       setEnviando(false);
     }
@@ -280,7 +285,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
           <button
             type="button"
             className="boton secundario"
-            onClick={() => ir(`${base}/super/repartidores/${hecho.id}`)}
+            onClick={() => ir(`${base}/drivers/${hecho.id}`)}
           >
             {t.verFicha}
           </button>
@@ -296,7 +301,9 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
   const faltaFoto = FOTOS.some(([c, obligatoria]) => obligatoria && !fotos[c]);
   return (
     <form className="registrar-conductor" onSubmit={(e) => void enviar(e)} noValidate>
-      <h2>{t.titulo}</h2>
+      <h2>
+        {t.titulo} <AyudaAqui guia="register-driver-team" idioma={idioma} />
+      </h2>
       <p className="suave">{t.intro}</p>
       <fieldset>
         <legend>{t.persona}</legend>
@@ -351,7 +358,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
             <button
               type="button"
               className="enlace"
-              onClick={() => ir(`${base}/super/repartidores/${error.cuenta}`)}
+              onClick={() => ir(`${base}/drivers/${error.cuenta}`)}
             >
               {t.yaExiste}
             </button>

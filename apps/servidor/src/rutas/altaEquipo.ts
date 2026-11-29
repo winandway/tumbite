@@ -23,6 +23,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { celularEnPalabras } from '../whatsappFalta';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
+import { DOMINIO_CORREO_ALTA } from '../recuperarCodigo';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { decidirKyc } from './kyc';
 import { conPlacaDelPais, decidirVehiculo, exigirPlaca } from './servicios';
@@ -52,7 +53,7 @@ import { conPlacaDelPais, decidirVehiculo, exigirPlaca } from './servicios';
 export const altaEquipo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 /** El correo de una cuenta sin correo: nunca recibe nada (`.invalid`) y se puede escribir. */
-export const DOMINIO_CORREO_ALTA = 'celular.divoox.invalid';
+export { DOMINIO_CORREO_ALTA };
 export const correoDeCelular = (canonico: string) =>
   `${canonico.replace(/\D/g, '')}@${DOMINIO_CORREO_ALTA}`;
 
@@ -63,8 +64,8 @@ export const correoDeCelular = (canonico: string) =>
 export function textoAvisoAltaEquipo(nombre: string, celular: string, idioma: 'es' | 'en') {
   const primero = nombre.trim().split(/\s+/)[0] ?? nombre;
   return idioma === 'en'
-    ? `Hi ${primero} 👋 You are now on Divoox Driver and your account is active.\n\n1. Install Divoox Driver from Google Play.\n2. Tap «Sign in with my phone» (or «Forgot your password?») and enter ${celular}.\n3. Type the code we send you on WhatsApp and you are in.\n\nThen swipe to go online.`
-    : `Hola ${primero} 👋 Ya estás en Divoox Driver y tu cuenta está activa.\n\n1. Instala Divoox Driver desde Google Play.\n2. Toca «Entrar con mi celular» (o «¿Olvidaste tu contraseña?») y escribe ${celular}.\n3. Escribe el código que te llega por WhatsApp y listo.\n\nDespués desliza para conectarte.`;
+    ? `Hi ${primero} 👋 You are now on Divoox Driver and your account is active.\n\n1. Install Divoox Driver from Google Play.\n2. Tap «Sign in with my phone» (or «Forgot your password?») and enter ${celular}.\n3. Type the code we send you on WhatsApp. If you went through «Forgot your password?», create your password and the screen shows you what to type to sign in.\n\nThen swipe to go online.`
+    : `Hola ${primero} 👋 Ya estás en Divoox Driver y tu cuenta está activa.\n\n1. Instala Divoox Driver desde Google Play.\n2. Toca «Entrar con mi celular» (o «¿Olvidaste tu contraseña?») y escribe ${celular}.\n3. Escribe el código que te llega por WhatsApp. Si entraste por «¿Olvidaste tu contraseña?», crea tu contraseña y la pantalla te dice qué escribir para entrar.\n\nDespués desliza para conectarte.`;
 }
 
 const FOTOS_OBLIGATORIAS = ['doc_frente', 'cara', 'moto_frente', 'moto_placa', 'registro'] as const;
