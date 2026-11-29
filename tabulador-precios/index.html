@@ -17,15 +17,52 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="Referencia" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media = 'all'"
-    />
     <style>
+      @font-face {
+        font-family: Montserrat;
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url(letras/montserrat.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url(letras/poppins-600.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url(letras/poppins-700.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 800;
+        font-display: swap;
+        src: url(letras/poppins-800.woff2) format('woff2');
+      }
+      /* letras de respaldo con las mismas medidas: la pantalla no salta cuando llegan las de la marca */
+      @font-face {
+        font-family: MontserratRespaldo;
+        src: local(Arial), local(Helvetica), local('Helvetica Neue');
+        size-adjust: 112.8%;
+        ascent-override: 85.8%;
+        descent-override: 22.3%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: PoppinsRespaldo;
+        src: local(Arial), local(Helvetica), local('Helvetica Neue');
+        size-adjust: 112.2%;
+        ascent-override: 93.6%;
+        descent-override: 31.2%;
+        line-gap-override: 8.9%;
+      }
       :root {
         --rojo: #f20d20;
         --rojo2: #c20a1a;
@@ -53,6 +90,7 @@
         color: var(--negro);
         font:
           14px/1.45 Montserrat,
+          MontserratRespaldo,
           system-ui,
           -apple-system,
           sans-serif;
@@ -69,7 +107,7 @@
       h2,
       h3,
       .p {
-        font-family: Poppins, system-ui, sans-serif;
+        font-family: Poppins, PoppinsRespaldo, system-ui, sans-serif;
       }
       .aviso {
         background: var(--negro);
@@ -100,6 +138,7 @@
       .logo {
         font:
           800 22px Poppins,
+          PoppinsRespaldo,
           sans-serif;
         letter-spacing: -0.5px;
       }
@@ -109,6 +148,7 @@
       .titulo {
         font:
           600 14px Poppins,
+          PoppinsRespaldo,
           sans-serif;
         color: var(--gris);
         border-left: 1px solid var(--borde);
@@ -198,6 +238,7 @@
         min-height: 44px;
         font:
           700 15px Poppins,
+          PoppinsRespaldo,
           sans-serif;
       }
       .uso summary::-webkit-details-marker {
@@ -206,12 +247,14 @@
       .uso summary small {
         font:
           500 12px Montserrat,
+          MontserratRespaldo,
           sans-serif;
         color: var(--gris);
       }
       .uso summary .mas {
         font:
           600 13px Montserrat,
+          MontserratRespaldo,
           sans-serif;
         color: var(--gris);
         white-space: nowrap;
@@ -248,6 +291,7 @@
         display: block;
         font:
           700 22px Poppins,
+          PoppinsRespaldo,
           sans-serif;
       }
       .cifra span {
@@ -292,6 +336,7 @@
         color: #fff;
         font:
           600 14px Poppins,
+          PoppinsRespaldo,
           sans-serif;
         cursor: pointer;
         white-space: nowrap;
@@ -392,6 +437,7 @@
         padding: 0 16px;
         font:
           600 14px Poppins,
+          PoppinsRespaldo,
           sans-serif;
         cursor: pointer;
         display: inline-flex;
@@ -443,6 +489,7 @@
         text-align: left;
         font:
           600 11px Poppins,
+          PoppinsRespaldo,
           sans-serif;
         text-transform: uppercase;
         letter-spacing: 0.4px;
@@ -716,6 +763,7 @@
         color: var(--verde);
         font:
           700 16px Poppins,
+          PoppinsRespaldo,
           sans-serif;
         margin-bottom: 4px;
       }
@@ -884,99 +932,314 @@
           font-size: 12.5px;
         }
       }
+      /* recorridos (de A a B) */
+      .salida {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 16px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #33363b;
+        line-height: 1.3;
+      }
+      .salida .pa {
+        flex: none;
+      }
+      .salida b {
+        font-weight: 700;
+        color: var(--negro);
+      }
+      .tasa {
+        font-size: 12px;
+        color: var(--gris);
+        margin: 2px 2px 6px;
+      }
+      .grupo {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 18px 2px 8px;
+        font:
+          700 15px/1.3 Poppins,
+          PoppinsRespaldo,
+          sans-serif;
+      }
+      .grupo small {
+        font:
+          500 12px Montserrat,
+          MontserratRespaldo,
+          sans-serif;
+        color: var(--gris);
+        white-space: nowrap;
+      }
+      .rutas {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 7px;
+      }
+      .ruta {
+        background: #fff;
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        box-shadow: var(--sombra);
+        padding: 8px 8px 8px 12px;
+        display: grid;
+        grid-template-columns: 12px minmax(0, 1fr) auto;
+        column-gap: 10px;
+        row-gap: 6px;
+        align-items: center;
+        cursor: pointer;
+      }
+      .ruta:hover {
+        border-color: #c9cbd0;
+      }
+      .trazo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 36px;
+        padding-top: 3px;
+      }
+      .pa {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid var(--verde);
+        flex: none;
+        display: inline-block;
+      }
+      .linea {
+        flex: 1;
+        width: 0;
+        border-left: 2px dotted #a9adb4;
+        margin: 2px 0;
+      }
+      .pb {
+        flex: none;
+        width: 12px;
+        height: 15px;
+        color: var(--rojo);
+      }
+      .pts {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .pts .a {
+        font-size: 12px;
+        color: var(--gris);
+        line-height: 1.3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-width: 0;
+      }
+      .pts .a .o {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .pts .b {
+        font:
+          600 15px/1.3 Poppins,
+          PoppinsRespaldo,
+          sans-serif;
+        min-width: 0;
+      }
+      .etq {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font:
+          600 10px/1 Montserrat,
+          MontserratRespaldo,
+          sans-serif;
+        border-radius: 999px;
+        padding: 3px 6px;
+        white-space: nowrap;
+        flex: none;
+      }
+      .editar {
+        position: relative;
+        height: 36px;
+        min-width: 64px;
+        border: 1px solid var(--borde);
+        background: #fff;
+        border-radius: 10px;
+        padding: 0 12px;
+        font:
+          600 13px Poppins,
+          PoppinsRespaldo,
+          sans-serif;
+        cursor: pointer;
+        align-self: center;
+      }
+      .editar::after {
+        content: '';
+        position: absolute;
+        inset: -5px -5px;
+      }
+      .editar:hover {
+        border-color: var(--negro);
+      }
+      .precios {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: #f4f4f6;
+        border-radius: 10px;
+        padding: 5px 9px;
+        min-width: 0;
+      }
+      .chip svg {
+        flex: none;
+      }
+      .chip .t {
+        min-width: 0;
+        line-height: 1.2;
+      }
+      .chip .l {
+        font-size: 12px;
+        color: #33363b;
+      }
+      .chip b {
+        font:
+          700 16px/1.2 Poppins,
+          PoppinsRespaldo,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .chip small {
+        display: block;
+        font-size: 11px;
+        line-height: 1.25;
+        color: var(--gris);
+        font-variant-numeric: tabular-nums;
+      }
+      .chip.sin {
+        background: var(--ambarSuave);
+      }
+      .chip.sin .l,
+      .chip.sin b {
+        color: var(--ambar);
+      }
+      .chip.sin b {
+        font:
+          600 12px/1.2 Montserrat,
+          MontserratRespaldo,
+          sans-serif;
+      }
+      .conteo {
+        color: var(--gris);
+        font-size: 12px;
+        margin: 12px 2px 0;
+      }
+      .vaciolista {
+        background: #fff;
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 26px;
+        text-align: center;
+        color: var(--gris);
+      }
+      /* hoja de editar */
+      .eRuta {
+        display: grid;
+        grid-template-columns: 12px 1fr;
+        column-gap: 10px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .eRuta .pts .b {
+        font-size: 18px;
+      }
+      .bsv {
+        font-size: 12px;
+        color: var(--gris);
+        min-height: 16px;
+      }
+      .det {
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 0 12px;
+        margin: 2px 0 12px;
+      }
+      .det summary {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        cursor: pointer;
+        list-style: none;
+      }
+      .det summary::-webkit-details-marker {
+        display: none;
+      }
+      .det summary::after {
+        content: '+';
+        margin-left: auto;
+        font-weight: 700;
+        color: var(--gris);
+      }
+      .det[open] summary::after {
+        content: '–';
+      }
+      .det dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        margin: 0 0 12px;
+        font-size: 13px;
+      }
+      .det dt {
+        color: var(--gris);
+      }
+      .det dd {
+        margin: 0;
+        font-weight: 600;
+      }
       @media (max-width: 640px) {
-        table,
-        tbody {
+        .resumen {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 6px;
+          margin-bottom: 10px;
+        }
+        .cifra {
+          padding: 8px 8px;
+          border-radius: 10px;
+        }
+        .cifra b {
+          font-size: 17px;
+        }
+        .cifra span {
+          font-size: 11px;
+          line-height: 1.25;
           display: block;
-          min-width: 0 !important;
-          width: 100%;
         }
-        thead {
-          display: none;
-        }
-        .desliza {
-          overflow: visible;
-        }
-        tbody tr {
+        .herr {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 8px 12px;
-          padding: 14px;
-          border-bottom: 1px solid var(--borde);
+          gap: 8px;
         }
-        tbody tr:last-child {
-          border-bottom: 0;
-        }
-        td {
-          display: block;
-          padding: 0;
-          border: 0 !important;
-          box-shadow: none !important;
-          position: static !important;
-          min-width: 0 !important;
-          max-width: none !important;
-          background: none !important;
-        }
-        td[data-l]::before {
-          content: attr(data-l);
-          display: block;
-          font:
-            600 10px Poppins,
-            sans-serif;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-          color: var(--gris);
-          margin-bottom: 2px;
-        }
-        tbody tr {
-          grid-auto-flow: dense;
-        }
-        td.lugar {
-          grid-column: 1;
-          grid-row: 1;
-          font-size: 16px;
-          align-self: center;
-        }
-        td.est {
-          grid-row: 1;
-          grid-column: 2;
-          justify-self: end;
-          align-self: center;
-        }
-        td.via {
-          grid-column: 1/-1;
-          color: var(--gris);
-          font-size: 13px;
-          white-space: normal !important;
-          margin-top: -6px;
-        }
-        td.num {
-          font-size: 18px;
-        }
-        td.quien {
-          grid-column: 1;
-        }
-        td.prueba {
-          grid-column: 2;
-          justify-self: end;
-        }
-        td.ir {
-          grid-column: 1/-1;
-        }
-        td.ir:empty {
-          display: none;
-        }
-        td.ir .acc {
+        .herr .f,
+        .herr .chk,
+        .herr .btn {
           width: 100%;
-        }
-        input.precio {
-          width: 100%;
-        }
-        .pie span:last-child {
-          display: none;
-        }
-        .resumen {
-          grid-template-columns: repeat(2, 1fr);
+          min-width: 0;
         }
         .titulo {
           display: none;
@@ -987,14 +1250,29 @@
         .rol button {
           padding: 7px 11px;
         }
-        .herr .btn.rojo {
-          flex: 1 1 100%;
-        }
         .cola {
           grid-template-columns: 1fr;
         }
-        .ciu {
-          display: none;
+        .rutas {
+          grid-template-columns: 1fr;
+        }
+        .salida {
+          font-size: 12px;
+          padding-bottom: 8px;
+        }
+        .barra {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        .zonas button {
+          min-height: 44px;
+          padding: 6px 4px 8px;
+        }
+        .busca {
+          padding-bottom: 8px;
+        }
+        .grupo {
+          margin: 14px 2px 7px;
         }
       }
     </style>
@@ -1037,6 +1315,7 @@
         /></label>
         <button class="instalar" id="instalar">Instalar</button>
       </div>
+      <div class="salida" id="salida"></div>
       <div class="sinred" id="sinred">Sin conexión · ves lo último que se cargó</div>
     </header>
     <div id="arranque" aria-hidden="true"><img src="iconos/icono-192.png" alt="" /></div>
@@ -1086,38 +1365,17 @@
         <div class="herr">
           <select class="f" id="fVia" aria-label="Vía o zona"></select>
           <select class="f" id="fEstado" aria-label="Estado">
-            <option value="">Todos los estados</option>
+            <option value="">Todos</option>
             <option value="propuesto">Propuesto</option>
             <option value="aprobado">Aprobado</option>
             <option value="cerrado">Cerrado</option>
           </select>
-          <label class="chk"><input type="checkbox" id="noche" /> Referencia de noche</label>
-          <button class="btn rojo" id="agregar">+ Agregar lugar</button>
+          <label class="chk"><input type="checkbox" id="noche" /> Precio de noche</label>
+          <button class="btn rojo" id="agregar">+ Agregar</button>
         </div>
-        <div class="hoja">
-          <div class="desliza">
-            <table>
-              <thead>
-                <tr>
-                  <th class="lugar">Lugar</th>
-                  <th class="ciu">Ciudad</th>
-                  <th>Vía o zona</th>
-                  <th>Referencia moto USD</th>
-                  <th>Referencia carro USD</th>
-                  <th>Quién lo cargó y cuándo</th>
-                  <th>Prueba</th>
-                  <th>Estado</th>
-                  <th><span class="sr">Acción</span></th>
-                </tr>
-              </thead>
-              <tbody id="filas"></tbody>
-            </table>
-          </div>
-          <div class="pie">
-            <span id="conteo"></span
-            ><span>Desliza la hoja hacia los lados para ver todas las columnas</span>
-          </div>
-        </div>
+        <p class="tasa" id="tasa"></p>
+        <div id="lista"></div>
+        <p class="conteo" id="conteo"></p>
         <div class="nota" id="notaZona"></div>
       </section>
 
@@ -1135,7 +1393,7 @@
     <!-- hoja: agregar o proponer -->
     <div class="velo" id="velo">
       <form class="panel" id="form" novalidate>
-        <h2 id="fTitulo">Agregar lugar</h2>
+        <h2 id="fTitulo">Agregar recorrido</h2>
         <p class="ayuda" id="fAyuda">
           La referencia entra como propuesta. Divoox la revisa y, si la aprueba, queda cerrada.
         </p>
@@ -1148,16 +1406,16 @@
           ><input id="iViaNueva" maxlength="60" />
         </div>
         <div class="campo">
-          <label for="iLugar">Lugar</label
-          ><input id="iLugar" maxlength="60" placeholder="Nombre del sector o punto" />
+          <label for="iLugar">Destino (sector o punto)</label
+          ><input id="iLugar" maxlength="60" placeholder="Por ejemplo: Castillito" />
         </div>
         <div class="dos">
           <div class="campo">
-            <label for="iMoto">Referencia moto (USD)</label
+            <label for="iMoto">Moto desde (USD)</label
             ><input id="iMoto" inputmode="decimal" placeholder="0,00" />
           </div>
           <div class="campo">
-            <label for="iCarro">Referencia carro (USD)</label
+            <label for="iCarro">Carro desde (USD)</label
             ><input id="iCarro" inputmode="decimal" placeholder="0,00" />
           </div>
         </div>
@@ -1209,6 +1467,74 @@
         <div class="dos">
           <button type="button" class="btn claro" id="rCancelar">Cancelar</button
           ><button class="btn negro">Rechazar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- hoja: editar un recorrido -->
+    <div class="velo" id="veloE">
+      <form class="panel" id="formE" novalidate aria-labelledby="eTitulo">
+        <div class="eRuta" aria-hidden="true">
+          <div class="trazo">
+            <i class="pa"></i><i class="linea"></i
+            ><svg class="pb" viewBox="0 0 12 15">
+              <path
+                fill="currentColor"
+                d="M6 0a6 6 0 0 0-6 6c0 4.2 6 9 6 9s6-4.8 6-9a6 6 0 0 0-6-6Zm0 8.2A2.2 2.2 0 1 1 6 3.8a2.2 2.2 0 0 1 0 4.4Z"
+              />
+            </svg>
+          </div>
+          <div class="pts"><span class="a" id="eA"></span><span class="b" id="eB"></span></div>
+        </div>
+        <h2 class="sr" id="eTitulo"></h2>
+        <p class="ayuda" id="eAyuda"></p>
+        <div class="dos">
+          <div class="campo">
+            <label for="eMoto">Moto desde (USD)</label
+            ><input id="eMoto" inputmode="decimal" placeholder="0,00" autocomplete="off" /><span
+              class="bsv"
+              id="eMotoBs"
+            ></span>
+          </div>
+          <div class="campo">
+            <label for="eCarro">Carro desde (USD)</label
+            ><input id="eCarro" inputmode="decimal" placeholder="0,00" autocomplete="off" /><span
+              class="bsv"
+              id="eCarroBs"
+            ></span>
+          </div>
+        </div>
+        <details class="det" id="eExtra">
+          <summary>Agregar nota o foto para Gerencia</summary>
+          <div class="campo">
+            <label for="eNota">Nota para Divoox (opcional)</label
+            ><textarea
+              id="eNota"
+              maxlength="240"
+              placeholder="Por ejemplo: subió la gasolina en la zona"
+            ></textarea>
+          </div>
+          <div class="campo">
+            <span style="font-weight: 600; font-size: 13px"
+              >Foto o prueba del recorrido (opcional)</span
+            >
+            <div class="camara">
+              <div class="prev" id="ePrev"></div>
+              <label class="btn claro" style="height: 44px; flex: 1"
+                ><input type="file" id="eFoto" accept="image/*" capture="environment" hidden />Tomar
+                foto</label
+              >
+            </div>
+          </div>
+        </details>
+        <details class="det">
+          <summary>Ver detalle</summary>
+          <dl id="eDet"></dl>
+        </details>
+        <div class="err" id="eErr"></div>
+        <div class="dos">
+          <button type="button" class="btn claro" id="eCancelar">Cancelar</button
+          ><button class="btn rojo" id="eGuardar">Guardar</button>
         </div>
       </form>
     </div>
@@ -2442,12 +2768,30 @@
           nombre: 'El Vigía',
           estado: 'Mérida',
           redondeo: 0.1,
+          salida: {
+            corto: 'Centro de El Vigía',
+            largo: 'Centro de El Vigía',
+            lugar: 'Centro',
+            dentro: 'Dentro del centro',
+          },
+          grupos: { 'Carreras cortas': 'Carreras cortas en la ciudad' },
           nota: '<b>Tabulador de El Vigía:</b> ochenta y tres puntos en cinco vías, cargados por el equipo local y ya en vivo en la app (moto). Carreras cortas a 1 dólar. <b>Noche:</b> de 9 pm a 6 am se suma 30 %. Carro todavía no tiene tabulador: esa casilla está vacía y marcada para que el equipo la llene.',
         },
         guayana: {
           nombre: 'Puerto Ordaz y San Félix',
           estado: 'Bolívar',
           redondeo: 0.5,
+          salida: {
+            corto: 'Alta Vista (centro)',
+            largo: 'Alta Vista, centro de Puerto Ordaz',
+            lugar: 'Alta Vista',
+            dentro: 'Dentro de Alta Vista',
+          },
+          grupos: {
+            'Zona 1 · hasta 4 km': 'Zona 1 · hasta 4 km de Alta Vista',
+            'Zona 2 · 4 a 8 km': 'Zona 2 · de 4 a 8 km',
+            'Zona 3 · 8 a 14 km': 'Zona 3 · de 8 a 14 km',
+          },
           nota: '<b>Ciudad Guayana:</b> veintiséis sectores desde Alta Vista, en cinco zonas. Es la propuesta de Divoox del 27 de noviembre: el Gerente de Zona la confirma en la calle y Gerencia la aprueba. <b>Noche:</b> de 9 pm a 6 am se suma 30 %, redondeado a 0,50.',
         },
       };
@@ -2604,7 +2948,7 @@
         $('zonas').innerHTML = Object.entries(ZONAS)
           .map(
             ([k, z]) =>
-              `<button data-z="${k}" class="${S.zona === k ? 'on' : ''}">${z.nombre}<small>${z.estado} · ${S.filas[k].filter((f) => f.estado !== 'rechazado' && f.estado !== 'reemplazado' && !f.reemplaza).length} lugares</small></button>`,
+              `<button data-z="${k}" class="${S.zona === k ? 'on' : ''}">${z.nombre}<small>${z.estado} · ${S.filas[k].filter((f) => f.estado !== 'rechazado' && f.estado !== 'reemplazado' && !f.reemplaza).length} recorridos</small></button>`,
           )
           .join('');
         $('zonas')
@@ -2632,19 +2976,97 @@
       function vias(z) {
         return [...new Set(S.filas[z].map((f) => f.via))];
       }
+      // ---------- tasa del BCV del día (bolívares debajo de cada precio) ----------
+      const TASA_BASE = { v: 926.36, f: '2026-11-27' };
+      let T = TASA_BASE;
+      try {
+        const t = JSON.parse(localStorage.getItem('divoox-tab-tasa') || 'null');
+        if (t && t.v > 100 && t.v < 100000 && /^\d{4}-\d\d-\d\d$/.test(t.f) && t.f >= TASA_BASE.f)
+          T = t;
+      } catch (e) {}
+      function diaCorto(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString('es-VE', {
+          day: 'numeric',
+          month: 'short',
+        });
+      }
+      function bs(v) {
+        return v == null ? '' : '≈ ' + Math.round(v * T.v).toLocaleString('es-VE') + ' Bs';
+      }
+      function dol(v) {
+        return v == null
+          ? '—'
+          : (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' $';
+      }
+      async function tasaDelDia() {
+        try {
+          const c = new AbortController(),
+            tm = setTimeout(() => c.abort(), 7000);
+          const r = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', {
+            signal: c.signal,
+            cache: 'no-store',
+          });
+          clearTimeout(tm);
+          if (!r.ok) return;
+          const j = await r.json();
+          const v = Math.round(Number(j.promedio) * 100) / 100,
+            f = String(j.fechaActualizacion || '').slice(0, 10);
+          if (!(v > 100 && v < 100000) || !/^\d{4}-\d\d-\d\d$/.test(f) || f < T.f) return;
+          if (Math.abs(v / T.v - 1) > 0.5) return; // cordura: nunca una tasa que se aparte a la mitad de la última buena
+          if (v === T.v && f === T.f) return;
+          T = { v, f };
+          try {
+            localStorage.setItem('divoox-tab-tasa', JSON.stringify(T));
+          } catch (e) {}
+          pintar();
+        } catch (e) {}
+      }
+      // ---------- piezas de la tarjeta ----------
+      const PIN =
+        '<svg class="pb" viewBox="0 0 12 15" aria-hidden="true"><path fill="currentColor" d="M6 0a6 6 0 0 0-6 6c0 4.2 6 9 6 9s6-4.8 6-9a6 6 0 0 0-6-6Zm0 8.2A2.2 2.2 0 1 1 6 3.8a2.2 2.2 0 0 1 0 4.4Z"/></svg>';
+      const TRAZO = `<div class="trazo" aria-hidden="true"><i class="pa"></i><i class="linea"></i>${PIN}</div>`;
+      const IMOTO =
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M8.5 16.5h5l3-6h-4l-2.5 3.5H6.5"/><path d="M14 6h2.5l2 4.5"/></svg>';
+      const ICARRO =
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16.5H3.5v-4l2-5h13l2 5v4H19"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/><path d="M9.5 16.5h5"/></svg>';
+      function destino(f, z) {
+        return f.lugar === ZONAS[z].salida.lugar ? ZONAS[z].salida.dentro : f.lugar;
+      }
+      function grupo(via, z) {
+        return (ZONAS[z].grupos || {})[via] || via;
+      }
+      const ETQ = {
+        propuesto: '<span class="etq e-propuesto">Propuesto</span>',
+        aprobado: '<span class="etq e-aprobado">✓ Aprobado</span>',
+        cerrado:
+          '<span class="etq e-cerrado"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Cerrado</span>',
+      };
+      function chip(nombre, ico, v) {
+        if (v == null)
+          return `<div class="chip sin">${ico}<div class="t"><span class="l">${nombre}</span><br><b>Falta referencia</b></div></div>`;
+        return `<div class="chip">${ico}<div class="t"><span class="l">${nombre} desde</span> <b>${dol(v)}</b><small>${bs(v)}</small></div></div>`;
+      }
       function pintarEquipo() {
         const z = S.zona,
           todas = S.filas[z].filter((f) => f.estado !== 'reemplazado' && f.estado !== 'rechazado');
         const unicas = todas.filter((f) => !f.reemplaza);
         const cuenta = (e) => todas.filter((f) => f.estado === e).length;
         const sinCarro = unicas.filter((f) => f.carro == null).length;
+        $('salida').innerHTML =
+          `<i class="pa" aria-hidden="true"></i><span>Salida de referencia: <b>${esc(ZONAS[z].salida.largo)}</b></span>`;
+        $('tasa').textContent =
+          `Bolívares a la tasa del BCV del ${diaCorto(T.f)}: ${T.v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs por dólar.`;
         $('resumen').innerHTML =
-          `<div class="cifra"><b>${unicas.length}</b><span>Lugares</span></div><div class="cifra"><b style="color:var(--ambar)">${cuenta('propuesto')}</b><span>Por revisar</span></div><div class="cifra"><b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b><span>Aprobados y cerrados</span></div><div class="cifra"><b>${sinCarro}</b><span>Sin referencia de carro</span></div>`;
+          `<div class="cifra"><b>${unicas.length}</b><span>Recorridos</span></div><div class="cifra"><b style="color:var(--ambar)">${cuenta('propuesto')}</b><span>Por revisar</span></div><div class="cifra"><b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b><span>Aprobados</span></div><div class="cifra"><b>${sinCarro}</b><span>Sin precio de carro</span></div>`;
         const vSel = $('fVia').value;
         $('fVia').innerHTML =
-          `<option value="">Todas las vías o zonas</option>` +
+          `<option value="">Todas las zonas</option>` +
           vias(z)
-            .map((v) => `<option ${v === vSel ? 'selected' : ''}>${esc(v)}</option>`)
+            .map(
+              (v) =>
+                `<option value="${esc(v)}" ${v === vSel ? 'selected' : ''}>${esc(grupo(v, z))}</option>`,
+            )
             .join('');
         const q = $('q').value.trim().toLowerCase(),
           fe = $('fEstado').value,
@@ -2655,74 +3077,169 @@
             (!vSel || f.via === vSel) &&
             (!fe || f.estado === fe),
         );
-        const ET = { propuesto: 'Propuesto', aprobado: 'Aprobado', cerrado: 'Cerrado' };
-        const ICO = {
-          propuesto: '●',
-          aprobado: '✓',
-          cerrado:
-            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+        const sal = esc(ZONAS[z].salida.corto);
+        const tarjeta = (f) => {
+          const m = nn ? noche(f.moto, z) : f.moto,
+            c = nn ? noche(f.carro, z) : f.carro,
+            d = esc(destino(f, z));
+          return `<article class="ruta" data-ed="${f.id}">${TRAZO}<div class="pts"><span class="a"><span class="o"><span class="sr">De </span>${sal}</span>${f.reemplaza ? '<span class="etq e-propuesto">Cambio</span>' : ETQ[f.estado] || ''}</span><span class="b"><span class="sr">a </span>${d}</span></div><button class="editar" type="button" data-ed="${f.id}" aria-label="Editar ${sal} a ${d}">Editar</button><div class="precios">${chip(nn ? 'Moto noche' : 'Moto', IMOTO, m)}${chip(nn ? 'Carro noche' : 'Carro', ICARRO, c)}</div></article>`;
         };
-        $('filas').innerHTML =
-          lista
-            .map((f) => {
-              const editable = f.estado === 'propuesto' && !f.reemplaza && !nn;
-              const celda = (campo) => {
-                const v = nn ? noche(f[campo], z) : f[campo];
-                if (editable)
-                  return `<input class="precio" data-id="${f.id}" data-c="${campo}" value="${f[campo] == null ? '' : String(f[campo].toFixed(2)).replace('.', ',')}" inputmode="decimal" placeholder="—" aria-label="Precio ${campo} de ${esc(f.lugar)}">`;
-                return v == null
-                  ? campo === 'carro'
-                    ? '<span class="falta">Falta referencia</span>'
-                    : '<span class="vacio">—</span>'
-                  : '<span class="desde">desde</span> ' + usd(v);
-              };
-              const ft = fotoDe(f);
-              return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td class="via" style="white-space:nowrap">${esc(f.via)}</td><td class="num" data-l="Ref. moto${nn ? ' · noche' : ''}">${celda('moto')}</td><td class="num" data-l="Ref. carro${nn ? ' · noche' : ''}">${celda('carro')}</td><td class="quien" data-l="Cargó">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td class="prueba" data-l="Prueba">${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" tabindex="0" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td class="est"><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td class="ir">${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
-            })
-            .join('') ||
-          `<tr><td colspan="9" style="text-align:center;color:var(--gris);padding:26px">No hay lugares con ese filtro.</td></tr>`;
+        const porGrupo = new Map();
+        for (const f of lista) {
+          if (!porGrupo.has(f.via)) porGrupo.set(f.via, []);
+          porGrupo.get(f.via).push(f);
+        }
+        $('lista').innerHTML =
+          [...porGrupo]
+            .map(
+              ([via, fs]) =>
+                `<section><h2 class="grupo"><span>${esc(grupo(via, z))}</span><small>${fs.length} ${fs.length === 1 ? 'recorrido' : 'recorridos'}</small></h2><div class="rutas">${fs.map(tarjeta).join('')}</div></section>`,
+            )
+            .join('') || `<div class="vaciolista">No hay recorridos con ese filtro.</div>`;
         $('conteo').textContent =
-          `${lista.length} filas · ${unicas.length} lugares${nn ? ' · referencia de noche (+30 %)' : ''}`;
+          `${lista.length} de ${todas.length} recorridos${nn ? ' · precio de noche (+30 %)' : ''}`;
         $('notaZona').innerHTML =
           ZONAS[z].nota +
-          '<br><br><b>Reglas de la hoja:</b> una fila aprobada queda cerrada con candado y nadie la edita. Para cambiarla se toca «Proponer cambio»: entra como propuesta nueva y Gerencia ve el antes y el después.';
-        $('filas')
-          .querySelectorAll('input.precio')
+          '<br><br><b>Reglas:</b> un recorrido aprobado queda cerrado con candado. Para cambiarlo se toca «Editar»: el cambio entra como propuesta y Gerencia ve el antes y el después.';
+        $('lista')
+          .querySelectorAll('article.ruta')
           .forEach(
-            (i) =>
-              (i.onchange = () => {
-                const f = S.filas[z].find((x) => x.id === i.dataset.id),
-                  n = num(i.value);
-                if (Number.isNaN(n)) {
-                  toast('Escribe solo el número en dólares, por ejemplo 2,50');
-                  i.value = f[i.dataset.c] == null ? '' : f[i.dataset.c];
-                  return;
-                }
-                const antes = f[i.dataset.c];
-                f[i.dataset.c] = n;
-                f.quien = 'Tú · Gerente de zona';
-                f.cuando = new Date().toISOString();
-                S.registro.unshift({
-                  t: f.cuando,
-                  txt: `<b>Tú</b> cambiaste la propuesta de ${esc(f.lugar)}: ${i.dataset.c} ${usd(antes)} → ${usd(n)}.`,
-                  zona: z,
-                });
-                guardar();
-                toast('Guardado. Sigue como propuesta hasta que Gerencia la apruebe.', true);
-                pintar();
+            (a) =>
+              (a.onclick = (e) => {
+                abrirEditar(S.filas[z].find((f) => f.id === a.dataset.ed));
               }),
           );
-        $('filas')
-          .querySelectorAll('[data-cambiar]')
-          .forEach(
-            (b) =>
-              (b.onclick = () => abrirForm(S.filas[z].find((f) => f.id === b.dataset.cambiar))),
-          );
-        $('filas')
-          .querySelectorAll('[data-foto]')
-          .forEach(
-            (b) => (b.onclick = () => verFoto(S.filas[z].find((f) => f.id === b.dataset.foto))),
-          );
+      }
+      // ---------- hoja de editar ----------
+      let editE = null,
+        fotoE = null;
+      const fmt = (v) =>
+        v == null ? '' : Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',');
+      function vistaBs() {
+        for (const [i, o] of [
+          ['eMoto', 'eMotoBs'],
+          ['eCarro', 'eCarroBs'],
+        ]) {
+          const n = num($(i).value);
+          $(o).textContent = n == null || Number.isNaN(n) ? '' : bs(n);
+        }
+      }
+      function abrirEditar(f) {
+        if (!f) return;
+        editE = f;
+        fotoE = null;
+        const z = S.zona,
+          prop = f.estado === 'propuesto';
+        const base = f.reemplaza ? S.filas[z].find((x) => x.id === f.reemplaza) : null;
+        $('eA').textContent = ZONAS[z].salida.corto;
+        $('eB').textContent = destino(f, z);
+        $('eTitulo').textContent = `Editar ${ZONAS[z].salida.corto} a ${destino(f, z)}`;
+        $('eAyuda').textContent = prop
+          ? `${grupo(f.via, z)}. Es una propuesta: cambia el precio y queda esperando a Gerencia.`
+          : `${grupo(f.via, z)}. Está cerrado: tu precio entra como propuesta y, mientras tanto, sigue valiendo el actual.`;
+        $('eMoto').value = fmt(f.moto);
+        $('eCarro').value = fmt(f.carro);
+        vistaBs();
+        $('eExtra').classList.toggle('ocultar', prop);
+        $('eExtra').open = false;
+        document.querySelector('#formE .det:not(#eExtra)').open = false;
+        $('eNota').value = '';
+        $('ePrev').style.backgroundImage = '';
+        const ft = fotoDe(f),
+          nm = noche(f.moto, z),
+          nc = noche(f.carro, z);
+        $('eDet').innerHTML =
+          `<dt>Zona</dt><dd>${esc(grupo(f.via, z))}</dd><dt>Estado</dt><dd>${f.reemplaza ? 'Cambio propuesto' : { propuesto: 'Propuesto', aprobado: 'Aprobado', cerrado: 'Cerrado' }[f.estado]}</dd>${base ? `<dt>Precio actual</dt><dd>Moto ${dol(base.moto)} · Carro ${dol(base.carro)}</dd>` : ''}<dt>De noche</dt><dd>Moto ${dol(nm)} · Carro ${dol(nc)}</dd><dt>Cargó</dt><dd>${esc(f.quien)}</dd><dt>Cuándo</dt><dd>${fecha(f.cuando)}</dd><dt>Prueba</dt><dd>${ft ? `<button type="button" class="acc" id="eVerFoto">Ver foto</button>` : 'Sin prueba'}</dd>${f.nota ? `<dt>Nota</dt><dd>«${esc(f.nota)}»</dd>` : ''}`;
+        const vf = $('eVerFoto');
+        if (vf) vf.onclick = () => verFoto(f);
+        $('eGuardar').textContent = prop ? 'Guardar' : 'Enviar propuesta';
+        $('eErr').textContent = '';
+        $('veloE').classList.add('on');
+        setTimeout(() => $('eMoto').focus(), 60);
+      }
+      $('eMoto').addEventListener('input', vistaBs);
+      $('eCarro').addEventListener('input', vistaBs);
+      $('eCancelar').onclick = () => $('veloE').classList.remove('on');
+      $('eFoto').onchange = (e) =>
+        leerFoto(e.target.files[0], (u) => {
+          fotoE = u;
+          $('ePrev').style.backgroundImage = `url(${u})`;
+        });
+      $('formE').onsubmit = (e) => {
+        e.preventDefault();
+        const z = S.zona,
+          f = editE;
+        if (!f) return;
+        const m = num($('eMoto').value),
+          c = num($('eCarro').value);
+        if (Number.isNaN(m) || Number.isNaN(c))
+          return ($('eErr').textContent = 'Los precios van solo con números, por ejemplo 2,50.');
+        if (m == null && c == null)
+          return ($('eErr').textContent = 'Pon al menos un precio: moto o carro.');
+        if (m === f.moto && c === f.carro)
+          return ($('eErr').textContent = 'El precio es igual al actual. Cambia al menos uno.');
+        const ahora = new Date().toISOString(),
+          ruta = `${ZONAS[z].salida.corto} → ${destino(f, z)}`;
+        if (f.estado === 'propuesto') {
+          S.registro.unshift({
+            t: ahora,
+            txt: `<b>Tú</b> cambiaste la propuesta ${esc(ruta)}: moto ${usd(f.moto)} → ${usd(m)}, carro ${usd(f.carro)} → ${usd(c)}.`,
+            zona: z,
+          });
+          f.moto = m;
+          f.carro = c;
+          f.quien = 'Tú · Gerente de zona';
+          f.cuando = ahora;
+          guardar();
+          $('veloE').classList.remove('on');
+          toast('Guardado. Sigue como propuesta hasta que Gerencia la apruebe.', true);
+          pintar();
+          return;
+        }
+        if (S.filas[z].some((x) => x.reemplaza === f.id && x.estado === 'propuesto'))
+          return ($('eErr').textContent =
+            'Ya hay un cambio de este recorrido esperando a Gerencia. Edita ese.');
+        S.filas[z].push({
+          id: 'n' + Date.now(),
+          via: f.via,
+          lugar: f.lugar,
+          ciudad: f.ciudad,
+          moto: m,
+          carro: c,
+          quien: 'Tú · Gerente de zona',
+          cuando: ahora,
+          foto: false,
+          fotoUrl: fotoE,
+          estado: 'propuesto',
+          reemplaza: f.id,
+          nota: $('eNota').value.trim(),
+        });
+        S.registro.unshift({
+          t: ahora,
+          txt: `<b>Tú</b> propusiste cambiar ${esc(ruta)}: moto ${usd(f.moto)} → ${usd(m)}, carro ${usd(f.carro)} → ${usd(c)}.`,
+          zona: z,
+        });
+        guardar();
+        $('veloE').classList.remove('on');
+        toast('Propuesta enviada. Gerencia la ve con el antes y el después.', true);
+        pintar();
+      };
+      function leerFoto(a, cb) {
+        if (!a) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas'),
+              k = Math.min(1, 480 / Math.max(img.width, img.height));
+            c.width = img.width * k;
+            c.height = img.height * k;
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            cb(c.toDataURL('image/jpeg', 0.7));
+          };
+          img.src = r.result;
+        };
+        r.readAsDataURL(a);
       }
       function diff(a, b) {
         if (a == null && b == null) return '<span class="vacio">sin referencia</span>';
@@ -2755,8 +3272,8 @@
               .map((f) => {
                 const vieja = f.reemplaza ? S.filas[z].find((x) => x.id === f.reemplaza) : null,
                   ft = fotoDe(f);
-                return `<article class="tarjeta"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h3>${esc(f.lugar)}</h3><div class="via">${esc(f.ciudad)} · ${esc(f.via)}</div></div><span class="estado e-propuesto">${vieja ? 'Cambio de precio' : 'Lugar nuevo'}</span></div>
-      <div class="cambio"><span class="s">Ref. moto</span><span class="flecha">${diff(vieja ? vieja.moto : null, f.moto)}</span><span class="s">Ref. carro</span><span class="flecha">${diff(vieja ? vieja.carro : null, f.carro)}</span></div>
+                return `<article class="tarjeta"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h3>${esc(ZONAS[z].salida.corto)} → ${esc(destino(f, z))}</h3><div class="via">${esc(f.ciudad)} · ${esc(grupo(f.via, z))}</div></div><span class="estado e-propuesto">${vieja ? 'Cambio de precio' : 'Lugar nuevo'}</span></div>
+      <div class="cambio"><span class="s">Moto</span><span class="flecha">${diff(vieja ? vieja.moto : null, f.moto)}</span><span class="s">Carro</span><span class="flecha">${diff(vieja ? vieja.carro : null, f.carro)}</span></div>
       <div class="meta">${ft ? `<span class="prueba" data-foto="${f.id}" style="background-image:url('${ft}')"></span>` : '<span class="prueba" style="display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;cursor:default">Sin prueba</span>'}<div><b style="color:var(--negro)">${esc(f.quien)}</b><br>${fecha(f.cuando)}${f.nota ? `<br>«${esc(f.nota)}»` : ''}${f.ejemplo ? ' <span class="tagej">ejemplo</span>' : ''}</div></div>
       <div class="botones"><button class="btn claro" data-rech="${f.id}">Rechazar</button><button class="btn verde" data-apr="${f.id}">Aprobar</button></div></article>`;
               })
@@ -2848,7 +3365,7 @@
         editando = base || null;
         fotoNueva = null;
         const z = S.zona;
-        $('fTitulo').textContent = base ? 'Proponer cambio' : 'Agregar lugar';
+        $('fTitulo').textContent = base ? 'Proponer cambio' : 'Agregar recorrido';
         $('fAyuda').textContent = base
           ? `${base.lugar} está cerrado. Tu referencia entra como propuesta nueva; mientras tanto sigue valiendo la actual.`
           : 'La referencia entra como propuesta. Divoox la revisa y, si la aprueba, queda cerrada.';
@@ -2873,25 +3390,11 @@
       }
       $('iVia').onchange = () =>
         $('campoViaNueva').classList.toggle('ocultar', $('iVia').value !== '__nueva');
-      $('iFoto').onchange = (e) => {
-        const a = e.target.files[0];
-        if (!a) return;
-        const r = new FileReader();
-        r.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const c = document.createElement('canvas'),
-              k = Math.min(1, 480 / Math.max(img.width, img.height));
-            c.width = img.width * k;
-            c.height = img.height * k;
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            fotoNueva = c.toDataURL('image/jpeg', 0.7);
-            $('prev').style.backgroundImage = `url(${fotoNueva})`;
-          };
-          img.src = r.result;
-        };
-        r.readAsDataURL(a);
-      };
+      $('iFoto').onchange = (e) =>
+        leerFoto(e.target.files[0], (u) => {
+          fotoNueva = u;
+          $('prev').style.backgroundImage = `url(${u})`;
+        });
       $('cancelar').onclick = () => $('velo').classList.remove('on');
       $('form').onsubmit = (e) => {
         e.preventDefault();
@@ -2913,7 +3416,7 @@
           )
         )
           return ($('fErr').textContent =
-            'Ese lugar ya está en la hoja. Usa «Proponer cambio» en su fila.');
+            'Ese destino ya está en la lista. Toca «Editar» en su tarjeta.');
         if (Number.isNaN(m) || Number.isNaN(c))
           return ($('fErr').textContent = 'Los precios van solo con números, por ejemplo 2,50.');
         if (m == null && c == null)
@@ -2949,7 +3452,7 @@
         toast(
           editando
             ? 'Propuesta enviada. Gerencia la ve con el antes y el después.'
-            : 'Lugar agregado como propuesta.',
+            : 'Recorrido agregado como propuesta.',
           true,
         );
         pintar();
@@ -3005,6 +3508,7 @@
         $('vEquipo').classList.toggle('ocultar', S.rol === 'gerencia');
         $('vGerencia').classList.toggle('ocultar', S.rol !== 'gerencia');
         $('busca').style.display = S.rol === 'gerencia' ? 'none' : '';
+        $('salida').style.display = S.rol === 'gerencia' ? 'none' : '';
         pintarZonas();
         S.rol === 'gerencia' ? pintarGerencia() : pintarEquipo();
       }
@@ -3049,6 +3553,7 @@
       addEventListener('online', red);
       addEventListener('offline', red);
       red();
+      addEventListener('load', () => setTimeout(tasaDelDia, 400));
       if ('serviceWorker' in navigator)
         addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     </script>
