@@ -1,0 +1,1 @@
+export{r as aprobarIdentidad}from"./PanelApp-jS8tGtHW.js";
