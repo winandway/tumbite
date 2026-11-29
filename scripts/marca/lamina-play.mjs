@@ -59,11 +59,12 @@ export const LAMINAS = [
     app: 'restaurante',
     carpeta: 'Divoox Restaurants (restaurante)',
     paquete: 'com.windoce.tumbite.restaurants',
-    nombre: 'Divoox Restaurants',
-    etiqueta: ['FOR RESTAURANTS', 'PARA RESTAURANTES'],
+    nombre: 'Divoox Merchant',
+    // Divoox Merchant (27 nov 2026): la app de todos los comercios, texto aprobado por Gerencia.
+    etiqueta: ['FOR BUSINESSES', 'PARA NEGOCIOS'],
     resalte: '#F20D20',
     rotulo: '#F20D20',
-    frase: ['Orders for *your restaurant*', 'Pedidos para *tu restaurante*'],
+    frase: ['Sell more, *right from your store*', 'Vende más, *sin salir de tu local*'],
   },
 ];
 

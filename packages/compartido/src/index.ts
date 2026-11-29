@@ -60,6 +60,7 @@ export * from './flexCobro';
 export * from './lugares';
 export * from './medicionLugares';
 export * from './tiendas';
+export * from './palabrasComercio';
 export * from './entregaMostrada';
 export * from './programado';
 export * from './rendimiento';

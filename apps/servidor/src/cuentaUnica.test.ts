@@ -138,7 +138,7 @@ describe('C-CUENTA-UNICA: la misma cuenta en la app de clientes y en Driver', ()
     expect(r.datos.error).toContain('usa tu misma contraseña');
   });
 
-  it('Divoox Restaurants no cambia: una cuenta de cliente sigue sin entrar ahí, y la del restaurante entra como hoy', async () => {
+  it('Divoox Merchant no cambia: una cuenta de cliente sigue sin entrar ahí, y la del restaurante entra como hoy', async () => {
     const p = await preparar();
     const cliente = await p.nueva('cliente');
     const r = await p.entrar(cliente.correo, app('restaurante'), {
@@ -703,7 +703,7 @@ describe('C-CUENTA-UNICA-CELULAR: mismo correo y mismo celular, nunca una cuenta
     const p = await preparar();
     const tel = '+584241234568';
     const cliente = await p.nueva('cliente', tel);
-    // En Divoox Restaurants, el correo de cliente no abre otra cuenta: lo manda a «Mis restaurantes».
+    // En Divoox Merchant, el correo de cliente no abre otra cuenta: lo manda a «Mis restaurantes».
     const enRestaurants = await p.m.llamar(
       'POST',
       '/datos/cuentas/registro',
