@@ -163,6 +163,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/kyc/negocio/:id/perfil': 'kyc.ver',
   'GET /admin/kyc/negocio/:id/productos': 'kyc.ver',
   'GET /admin/kyc/negocio/:id/pedidos': 'kyc.ver',
+  // C-QRBOTT-SYNC: la conexión de la tienda con QRBott (crear y revocar la llave).
+  'GET /admin/kyc/negocio/:id/conexiones': 'kyc.ver',
+  'POST /admin/kyc/negocio/:id/conexiones/qrbott': 'kyc.decidir',
+  'POST /admin/kyc/negocio/:id/conexiones/qrbott/desconectar': 'kyc.decidir',
   // C-ALTA-EQUIPO: «Registrar conductor» (crea la cuenta y aprueba su identidad y su moto).
   'POST /admin/kyc/alta-conductor': 'kyc.decidir',
   'PATCH /admin/kyc/:id/control/:cid': 'kyc.decidir',
@@ -687,6 +691,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/kyc/negocio/:id/perfil': ficha('persona'),
   'GET /admin/kyc/negocio/:id/productos': ficha('persona'),
   'GET /admin/kyc/negocio/:id/pedidos': ficha('persona'),
+  'GET /admin/kyc/negocio/:id/conexiones': ficha('persona'),
+  'POST /admin/kyc/negocio/:id/conexiones/qrbott': ficha('persona'),
+  'POST /admin/kyc/negocio/:id/conexiones/qrbott/desconectar': ficha('persona'),
   // C-ALTA-EQUIPO: la ruta comprueba la ciudad elegida con `dentroDelAlcance` (404 fuera de su alcance).
   'POST /admin/kyc/alta-conductor': CONSULTA,
   'PATCH /admin/kyc/:id/control/:cid': ficha('persona'),

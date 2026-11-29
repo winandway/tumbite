@@ -3615,6 +3615,23 @@ CREATE TABLE IF NOT EXISTS catalogo_origen (
   sincronizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (comercio_id, origen, externo_id)
 );
+-- C-QRBOTT-SYNC: la conexión de una tienda con su sistema (hoy QRBott). La llave vive en
+-- claves_restaurante (solo su huella); aquí, el estado y la última sincronización que ve el equipo.
+CREATE TABLE IF NOT EXISTS conexiones_comercio (
+  id TEXT PRIMARY KEY,
+  restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
+  sistema TEXT NOT NULL CHECK (sistema IN ('qrbott')),
+  estado TEXT NOT NULL DEFAULT 'esperando' CHECK (estado IN ('esperando', 'conectada', 'desconectada')),
+  clave_id TEXT REFERENCES claves_restaurante(id),
+  tienda_externa_id TEXT,
+  productos INTEGER NOT NULL DEFAULT 0,
+  ultima_sync_en TEXT,
+  ultimo_resumen TEXT,
+  ultimo_error TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (restaurante_id, sistema)
+);
 
 -- C-VIAJE-TARJETA (29 oct 2026), como Uber: el viaje con tarjeta se AUTORIZA al pedir por el precio
 -- fijo y se CAPTURA al terminar (nunca más de lo autorizado). Cancelar libera la autorización o cobra

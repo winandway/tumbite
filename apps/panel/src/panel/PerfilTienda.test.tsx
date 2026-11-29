@@ -107,7 +107,7 @@ function servidor(productos: unknown = PRODUCTOS) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('C-PERFIL-TIENDA: el perfil de la tienda en Divoox Merchant', () => {
-  it('muestra la cabecera, los contadores y las cuatro pestañas', async () => {
+  it('muestra la cabecera, los contadores y las cinco pestañas', async () => {
     servidor();
     render(<PerfilTienda id={ID} base="/panel/admin" idioma="es" />);
     expect(await screen.findByTestId('perfil-nombre')).toHaveTextContent('Tienda Ejemplo');
@@ -117,7 +117,7 @@ describe('C-PERFIL-TIENDA: el perfil de la tienda en Divoox Merchant', () => {
     const contadores = screen.getByTestId('perfil-contadores');
     expect(within(contadores).getByText('Agotados')).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab').map((x) => x.textContent?.replace(/\d+$/, ''));
-    expect(tabs).toEqual(['Resumen', 'Productos', 'Pedidos', 'Documentos']);
+    expect(tabs).toEqual(['Resumen', 'Productos', 'Pedidos', 'Documentos', 'Conexiones']);
   });
 
   it('Productos: foto, precio en USD y Bs, existencia y estado; la categoría y el estado filtran', async () => {

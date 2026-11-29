@@ -2269,6 +2269,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "externo_id",
     "sincronizado_en"
   ],
+  "conexiones_comercio": [
+    "id",
+    "restaurante_id",
+    "sistema",
+    "estado",
+    "clave_id",
+    "tienda_externa_id",
+    "productos",
+    "ultima_sync_en",
+    "ultimo_resumen",
+    "ultimo_error",
+    "creado_por",
+    "creado_en"
+  ],
   "cobros_viaje": [
     "operacion_id",
     "stripe_pago",

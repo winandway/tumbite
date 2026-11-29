@@ -18,7 +18,7 @@ export const apiPos = new Hono<{ Bindings: Env; Variables: Variables }>();
 const LIMITE = 120;
 const uso = new Map<string, { n: number; desde: number }>();
 
-async function restauranteDeLaLlave(c: Parameters<typeof base>[0]) {
+export async function restauranteDeLaLlave(c: Parameters<typeof base>[0]) {
   const llave = c.req.header('x-api-key');
   if (!llave) throw new ErrorDatos('Missing x-api-key header.', undefined, 401);
   const db = base(c);

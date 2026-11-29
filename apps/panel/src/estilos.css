@@ -8385,3 +8385,27 @@ body.modo-tableta .cabecera {
     text-align: right;
   }
 }
+/* C-QRBOTT-SYNC: la llave de conexión se muestra una vez, entera y fácil de copiar. */
+.perfil-tienda-conexiones {
+  display: grid;
+  gap: 12px;
+}
+.perfil-tienda-llave {
+  border: 1px solid #101010;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  display: grid;
+  gap: 6px;
+}
+.perfil-tienda-llave code {
+  overflow-wrap: anywhere;
+  background: #f6f6f6;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+.perfil-tienda-llave ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}

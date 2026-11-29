@@ -4,12 +4,13 @@ import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
 import type { Tono } from './diseno/estados';
 import { FichaNegocioKyc } from './FichaNegocioKyc';
+import { ConexionQrbott } from './ConexionQrbott';
 
 /**
  * C-PERFIL-TIENDA (29 nov 2026, Richard; caso Villa Recarga) — todos los países. El perfil de una
  * tienda en Verificaciones → «Divoox Merchant», con el estándar de Uber Eats Manager y DoorDash
  * Merchant: cabecera (logo, nombre, tipo, zona, dueño y estado), contadores, y pestañas Resumen /
- * Productos / Pedidos / Documentos. Productos tiene buscador, filtros por categoría y
+ * Productos / Pedidos / Documentos / Conexiones. Productos tiene buscador, filtros por categoría y
  * estado, foto, precio en dólares y bolívares, existencia y estado. Ficha de estudio:
  * `docs/investigaciones-rea/2026-11-29-perfil-tienda-merchant.md`.
  */
@@ -76,8 +77,8 @@ type Pedido = {
   creadoEn: string;
   articulos: number;
 };
-type Pestana = 'resumen' | 'productos' | 'pedidos' | 'documentos';
-const PESTANAS: Pestana[] = ['resumen', 'productos', 'pedidos', 'documentos'];
+type Pestana = 'resumen' | 'productos' | 'pedidos' | 'documentos' | 'conexiones';
+const PESTANAS: Pestana[] = ['resumen', 'productos', 'pedidos', 'documentos', 'conexiones'];
 const ESTADOS_FILTRO = ['todos', 'disponible', 'agotado', 'sin_foto'] as const;
 
 const T = {
@@ -87,6 +88,7 @@ const T = {
       productos: 'Productos',
       pedidos: 'Pedidos',
       documentos: 'Documentos',
+      conexiones: 'Conexiones',
     } as Record<Pestana, string>,
     tienda: {
       aprobado: 'Tienda aprobada',
@@ -141,7 +143,7 @@ const T = {
     deQrbott: 'De QRBott',
     sinProductos: 'Esta tienda todavía no tiene productos.',
     sinProductosAyuda:
-      'El negocio los carga desde la app Divoox Merchant (con foto, código de barras o una planilla de Excel).',
+      'El negocio los carga desde la app Divoox Merchant (con foto, código de barras o una planilla de Excel) o conectando su QRBott en la pestaña Conexiones.',
     nadaConFiltro: 'Ningún producto coincide con la búsqueda.',
     verMas: 'Ver más productos',
     cargando: 'Cargando…',
@@ -177,6 +179,7 @@ const T = {
       productos: 'Products',
       pedidos: 'Orders',
       documentos: 'Documents',
+      conexiones: 'Connections',
     } as Record<Pestana, string>,
     tienda: {
       aprobado: 'Store approved',
@@ -231,7 +234,7 @@ const T = {
     deQrbott: 'From QRBott',
     sinProductos: 'This store has no products yet.',
     sinProductosAyuda:
-      'The business adds them from the Divoox Merchant app (with a photo, a barcode or an Excel sheet).',
+      'The business adds them from the Divoox Merchant app (with a photo, a barcode or an Excel sheet) or by connecting its QRBott in the Connections tab.',
     nadaConFiltro: 'No product matches the search.',
     verMas: 'See more products',
     cargando: 'Loading…',
@@ -455,6 +458,9 @@ export function PerfilTienda({
             alCambiar={recargar}
             vista="documentos"
           />
+        ) : null}
+        {pestana === 'conexiones' ? (
+          <ConexionQrbott id={id} idioma={idioma} alSincronizar={recargar} />
         ) : null}
       </div>
     </section>
