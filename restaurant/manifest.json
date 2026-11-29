@@ -1,6 +1,6 @@
 {
-  "name": "Divoox Restaurants",
-  "short_name": "Divoox Restaurants",
+  "name": "Divoox Merchant",
+  "short_name": "Divoox Merchant",
   "start_url": "/restaurant/",
   "scope": "/restaurant/",
   "display": "standalone",
