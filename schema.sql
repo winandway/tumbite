@@ -4911,6 +4911,14 @@ CREATE TABLE IF NOT EXISTS camila_casos (
   cerrado_por TEXT
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS camila_casos_abiertos ON camila_casos(estado, creado_en);
+-- C-CAMILA-CIERRE-ROBOT (29 nov 2026): el aviso «si no nos escribes, cerramos tu caso mañana» y el
+-- cierre por el robot de un caso sin noticias de la persona. Una fila por caso (tabla nueva: ninguna
+-- columna nueva en tablas viejas).
+CREATE TABLE IF NOT EXISTS camila_casos_cierre (
+  caso_id TEXT PRIMARY KEY,
+  avisado_en TEXT,
+  cerrado_en TEXT
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS camila_sin_respuesta (
   id TEXT PRIMARY KEY,
   persona_id TEXT NOT NULL,

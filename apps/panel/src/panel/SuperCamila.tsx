@@ -8,6 +8,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
+import { Insignia } from './diseno/Insignia';
 import { FallosReportados, PreguntasDiagnostico } from './SuperCamilaFallos';
 import { pedir } from './api';
 import { palabra } from './diseno/palabras';
@@ -62,10 +63,9 @@ const T = {
     hiloDeCorreo: (asunto: string) => `Hilo de correo: ${asunto}`,
     porCorreo: 'Correo',
     hasta: (h: string) => `Tomada hasta ${h}`,
-    buscar: 'Buscar por nombre o correo',
     conversaciones: 'Conversaciones',
-    sinConversaciones: 'Todavía no hay conversaciones.',
-    sinResultados: 'Ninguna conversación coincide con esa búsqueda.',
+    sinConversaciones: 'Nadie espera respuesta ahora.',
+    esperandoSoporte: 'Esperando soporte',
     elige: 'Elige una conversación de la lista o de la bandeja.',
     mensajes: (n: number) => (n === 1 ? '1 mensaje' : `${n} mensajes`),
     autor: {
@@ -178,10 +178,9 @@ const T = {
     hiloDeCorreo: (asunto: string) => `Email thread: ${asunto}`,
     porCorreo: 'Email',
     hasta: (h: string) => `Taken until ${h}`,
-    buscar: 'Search by name or email',
     conversaciones: 'Conversations',
-    sinConversaciones: 'No conversations yet.',
-    sinResultados: 'No conversation matches that search.',
+    sinConversaciones: 'Nobody is waiting for an answer right now.',
+    esperandoSoporte: 'Waiting for support',
     elige: 'Pick a conversation from the list or the inbox.',
     mensajes: (n: number) => (n === 1 ? '1 message' : `${n} messages`),
     autor: { persona: 'Person', camila: 'Camila', equipo: 'Team' } as Record<string, string>,
@@ -292,6 +291,9 @@ type HiloLista = {
   humano_hasta: string | null;
   actualizado_en: string;
   usuario_id: string | null;
+  /** C-CAMILA-ESPERANDO: la persona espera respuesta del equipo. */
+  esperando?: boolean;
+  casoAbierto?: boolean;
 };
 type MensajeEquipo = {
   id: string;
@@ -556,37 +558,28 @@ function Conversaciones({
   persona: string;
   elegir: (p: string) => void;
 }) {
-  const [q, setQ] = useState('');
+  // C-CAMILA-ESPERANDO: sin buscador; solo quien tiene caso abierto o habló de último, y los que
+  // esperan respuesta primero (el orden lo da el servidor).
   const [hilos, setHilos] = useState<HiloLista[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let vivo = true;
-    const espera = window.setTimeout(() => {
-      pedir<{ hilos: HiloLista[] }>(
-        'GET',
-        `/datos/admin/camila/hilos${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`,
-      )
-        .then((d) => vivo && setHilos(d.hilos))
-        .catch((x: unknown) => vivo && setError(mensajeDe(x)));
-    }, 250);
+    pedir<{ hilos: HiloLista[] }>('GET', '/datos/admin/camila/hilos')
+      .then((d) => vivo && setHilos(d.hilos))
+      .catch((x: unknown) => vivo && setError(mensajeDe(x)));
     return () => {
       vivo = false;
-      window.clearTimeout(espera);
     };
-  }, [q]);
+  }, []);
   return (
     <div className="camila-conversaciones" data-testid="camila-conversaciones">
       <aside className="flex-tarjeta camila-hilos">
         <h3>{t.conversaciones}</h3>
-        <label className="campo">
-          {t.buscar}
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
         <Mensajes error={error} ok="" />
         {hilos === null ? (
           <p className="pista">{t.cargando}</p>
         ) : hilos.length === 0 ? (
-          <p className="pista">{q.trim() ? t.sinResultados : t.sinConversaciones}</p>
+          <p className="pista">{t.sinConversaciones}</p>
         ) : (
           <ul className="camila-lista">
             {hilos.map((h) => (
@@ -599,6 +592,11 @@ function Conversaciones({
                 >
                   <span className="camila-fila-cabeza">
                     <strong>{h.nombre || h.correo || t.sinCuenta}</strong>
+                    {h.esperando ? (
+                      <Insignia tono="hecho" testId="camila-esperando">
+                        {t.esperandoSoporte}
+                      </Insignia>
+                    ) : null}
                     <small className="pista">
                       {t.canal[h.canal_ultimo] ?? h.canal_ultimo} · {t.mensajes(h.mensajes)} ·{' '}
                       {fechaCamila(h.actualizado_en, idioma)}

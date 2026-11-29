@@ -193,6 +193,7 @@ import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
+import { PRESUPUESTO_CIERRE_CASOS, cerrarCasosSinNoticias } from '../camila/cierreCasos';
 import {
   abrirPase,
   enviarSms,
@@ -3497,6 +3498,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (env, db) => {
       await repararCiudades(env, db, { produccion: env.SITIO_DE_PRUEBAS !== 'si' });
     },
+  },
+  // C-CAMILA-CIERRE-ROBOT: el caso sin noticias de la persona recibe su aviso a los 4 días y se cierra
+  // a los 5 (con 24 h de gracia desde el aviso). De a 25 casos por hora.
+  {
+    nombre: 'cierre_casos_camila',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
+    correr: (env, db) => cerrarCasosSinNoticias(env, db),
   },
   {
     nombre: 'regalos_atrasados',

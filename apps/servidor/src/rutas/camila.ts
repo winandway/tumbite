@@ -494,19 +494,40 @@ camila.get('/admin/camila/bandeja', async (c) => {
   });
 });
 
+/**
+ * C-CAMILA-ESPERANDO (29 nov 2026, orden de Richard por Gerencia) — todos los países. La lista de la
+ * izquierda solo trae a quien hay que atender: un caso abierto, o la persona habló de último. Sin
+ * buscador. `esperando` = la última palabra es de la persona, o su caso está abierto y escribió
+ * después de la última respuesta del equipo. Los que esperan van primero.
+ */
 camila.get('/admin/camila/hilos', async (c) => {
   exigir(c, 'admin');
-  const q = (c.req.query('q') ?? '').trim().slice(0, 60);
   const { results } = await base(c)
     .prepare(
-      `SELECT p.id, p.nombre, p.correo, p.canal_ultimo, p.mensajes, p.humano_hasta, p.actualizado_en, p.usuario_id
-         FROM camila_personas p
-        WHERE p.mensajes > 0 AND (? = '' OR p.nombre LIKE '%' || ? || '%' OR p.correo LIKE '%' || ? || '%')${alcance(c).sql}
-        ORDER BY p.actualizado_en DESC LIMIT 60`,
+      `SELECT * FROM (
+         SELECT p.id, p.nombre, p.correo, p.canal_ultimo, p.mensajes, p.humano_hasta, p.actualizado_en, p.usuario_id,
+           (SELECT m.autor FROM camila_mensajes m WHERE m.persona_id = p.id ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 1) AS ultimo_autor,
+           (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'persona') AS ultimo_persona,
+           (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'equipo') AS ultimo_equipo,
+           EXISTS (SELECT 1 FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto') AS caso_abierto
+         FROM camila_personas p WHERE p.mensajes > 0${alcance(c).sql}
+       ) WHERE caso_abierto = 1 OR ultimo_autor = 'persona'
+       ORDER BY (ultimo_autor = 'persona' OR (caso_abierto = 1 AND ultimo_persona > COALESCE(ultimo_equipo, ''))) DESC,
+         actualizado_en DESC LIMIT 60`,
     )
-    .bind(q, q, q, ...alcance(c).valores)
-    .all();
-  return c.json({ hilos: results });
+    .bind(...alcance(c).valores)
+    .all<Record<string, unknown>>();
+  return c.json({
+    hilos: results.map(({ ultimo_autor, ultimo_persona, ultimo_equipo, caso_abierto, ...h }) => ({
+      ...h,
+      casoAbierto: Number(caso_abierto) === 1,
+      esperando:
+        ultimo_autor === 'persona' ||
+        (Number(caso_abierto) === 1 &&
+          Boolean(ultimo_persona) &&
+          String(ultimo_persona) > String(ultimo_equipo ?? '')),
+    })),
+  });
 });
 
 camila.get('/admin/camila/hilos/:persona', async (c) => {
