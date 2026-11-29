@@ -57,13 +57,16 @@ async function escenario() {
     .bind(id)
     .first<{ id: string }>();
   const subir = (tipo: string, token = e.admin.token, bytes: Uint8Array = JPEG) =>
-    m
-      .crudo(`/datos/admin/vehiculos/${veh!.id}/fotos?tipo=${tipo}`, {
+    Promise.resolve(
+      m.crudo(`/datos/admin/vehiculos/${veh!.id}/fotos?tipo=${tipo}`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'image/jpeg' },
         body: bytes,
-      })
-      .then(async (x) => ({ estado: x.status, datos: (await x.json()) as Record<string, any> }));
+      }),
+    ).then(async (x: Response) => ({
+      estado: x.status,
+      datos: (await x.json()) as Record<string, any>,
+    }));
   return { ...e, alta, id, vehiculoId: veh!.id, subir };
 }
 
