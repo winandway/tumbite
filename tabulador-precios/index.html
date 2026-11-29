@@ -5,10 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Tabulador de precios</title>
     <meta name="robots" content="noindex" />
+    <meta name="description" content="Divoox · tabulador de precios de moto y carro por zona" />
+    <meta name="theme-color" content="#101010" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png" />
+    <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Tabulador" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
     <style>
       :root {
@@ -109,7 +121,8 @@
       .rol button {
         border: 0;
         background: transparent;
-        padding: 7px 14px;
+        min-height: 44px;
+        padding: 0 14px;
         border-radius: 999px;
         font-weight: 600;
         font-size: 13px;
@@ -132,6 +145,7 @@
       .zonas button {
         border: 0;
         background: none;
+        min-height: 48px;
         padding: 10px 4px 12px;
         margin-right: 14px;
         font-weight: 600;
@@ -194,7 +208,91 @@
         border: 1px solid var(--borde);
         border-radius: 10px;
         padding: 0 12px;
-        height: 42px;
+        height: 44px;
+      }
+      .buscar input {
+        font-size: 16px;
+      }
+      .busca {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 16px 10px;
+        display: flex;
+        gap: 8px;
+      }
+      .instalar {
+        display: none;
+        height: 44px;
+        border: 0;
+        border-radius: 10px;
+        padding: 0 14px;
+        background: var(--rojo2);
+        color: #fff;
+        font:
+          600 14px Poppins,
+          sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .instalar.on {
+        display: inline-flex;
+        align-items: center;
+      }
+      .ios {
+        display: none;
+        max-width: 1180px;
+        margin: 0 auto 10px;
+        padding: 0 16px;
+        font-size: 13px;
+        color: #33363b;
+      }
+      .ios.on {
+        display: block;
+      }
+      .ios div {
+        background: #fff;
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .ios button {
+        margin-left: auto;
+        border: 0;
+        background: none;
+        font-weight: 700;
+        min-height: 44px;
+        min-width: 44px;
+        cursor: pointer;
+      }
+      .sinred {
+        display: none;
+        background: var(--ambarSuave);
+        color: var(--ambar);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        padding: 6px 16px;
+      }
+      .sinred.on {
+        display: block;
+      }
+      #arranque {
+        position: fixed;
+        inset: 0;
+        background: #101010;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 99;
+        transition: opacity 0.25s;
+      }
+      #arranque img {
+        width: 96px;
+        height: 96px;
+        border-radius: 22px;
       }
       .buscar input {
         border: 0;
@@ -204,7 +302,7 @@
         min-width: 0;
       }
       select.f {
-        height: 42px;
+        height: 44px;
         border: 1px solid var(--borde);
         border-radius: 10px;
         background: var(--blanco);
@@ -221,12 +319,12 @@
         border: 1px solid var(--borde);
         border-radius: 10px;
         padding: 0 12px;
-        height: 42px;
+        height: 44px;
         cursor: pointer;
         user-select: none;
       }
       .btn {
-        height: 42px;
+        min-height: 44px;
         border: 0;
         border-radius: 10px;
         padding: 0 16px;
@@ -241,11 +339,11 @@
         white-space: nowrap;
       }
       .btn.rojo {
-        background: var(--rojo);
+        background: var(--rojo2);
         color: #fff;
       }
       .btn.rojo:hover {
-        background: var(--rojo2);
+        background: #a00816;
       }
       .btn.negro {
         background: var(--negro);
@@ -327,7 +425,7 @@
         white-space: nowrap;
       }
       .vacio {
-        color: #b0b3b8;
+        color: #8a8e94;
         font-weight: 500;
       }
       .falta {
@@ -340,8 +438,8 @@
         padding: 2px 6px;
       }
       input.precio {
-        width: 78px;
-        height: 34px;
+        width: 84px;
+        height: 44px;
         border: 1px solid var(--borde);
         border-radius: 8px;
         padding: 0 8px;
@@ -387,8 +485,8 @@
         color: var(--rojo2);
       }
       .foto {
-        width: 38px;
-        height: 38px;
+        width: 44px;
+        height: 44px;
         border-radius: 8px;
         border: 1px solid var(--borde);
         background: #eceef0 center/cover;
@@ -400,13 +498,21 @@
       }
       .sinfoto {
         font-size: 12px;
-        color: #b0b3b8;
+        color: var(--gris);
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
       .acc {
         border: 1px solid var(--borde);
         background: #fff;
         border-radius: 8px;
-        height: 34px;
+        min-height: 44px;
         padding: 0 10px;
         font-weight: 600;
         font-size: 12px;
@@ -555,7 +661,8 @@
         border: 1px solid var(--borde);
         background: #fff;
         border-radius: 999px;
-        padding: 7px 14px;
+        min-height: 44px;
+        padding: 0 16px;
         font-weight: 600;
         font-size: 13px;
         cursor: pointer;
@@ -694,7 +801,112 @@
       .ocultar {
         display: none !important;
       }
+      td.ciu {
+        white-space: nowrap;
+      }
+      @media (max-width: 400px) {
+        .barra {
+          gap: 8px;
+        }
+        .logo {
+          font-size: 20px;
+        }
+        .rol button {
+          padding: 0 10px;
+          font-size: 12.5px;
+        }
+      }
       @media (max-width: 640px) {
+        table,
+        tbody {
+          display: block;
+          min-width: 0 !important;
+          width: 100%;
+        }
+        thead {
+          display: none;
+        }
+        .desliza {
+          overflow: visible;
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px 12px;
+          padding: 14px;
+          border-bottom: 1px solid var(--borde);
+        }
+        tbody tr:last-child {
+          border-bottom: 0;
+        }
+        td {
+          display: block;
+          padding: 0;
+          border: 0 !important;
+          box-shadow: none !important;
+          position: static !important;
+          min-width: 0 !important;
+          max-width: none !important;
+          background: none !important;
+        }
+        td[data-l]::before {
+          content: attr(data-l);
+          display: block;
+          font:
+            600 10px Poppins,
+            sans-serif;
+          text-transform: uppercase;
+          letter-spacing: 0.4px;
+          color: var(--gris);
+          margin-bottom: 2px;
+        }
+        tbody tr {
+          grid-auto-flow: dense;
+        }
+        td.lugar {
+          grid-column: 1;
+          grid-row: 1;
+          font-size: 16px;
+          align-self: center;
+        }
+        td.est {
+          grid-row: 1;
+          grid-column: 2;
+          justify-self: end;
+          align-self: center;
+        }
+        td.via {
+          grid-column: 1/-1;
+          color: var(--gris);
+          font-size: 13px;
+          white-space: normal !important;
+          margin-top: -6px;
+        }
+        td.num {
+          font-size: 18px;
+        }
+        td.quien {
+          grid-column: 1;
+        }
+        td.prueba {
+          grid-column: 2;
+          justify-self: end;
+        }
+        td.ir {
+          grid-column: 1/-1;
+        }
+        td.ir:empty {
+          display: none;
+        }
+        td.ir .acc {
+          width: 100%;
+        }
+        input.precio {
+          width: 100%;
+        }
+        .pie span:last-child {
+          display: none;
+        }
         .resumen {
           grid-template-columns: repeat(2, 1fr);
         }
@@ -716,13 +928,6 @@
         .ciu {
           display: none;
         }
-        table {
-          min-width: 860px;
-        }
-        td.lugar {
-          min-width: 140px;
-          max-width: 150px;
-        }
       }
     </style>
   </head>
@@ -735,34 +940,60 @@
       <div class="barra">
         <div class="logo">Divoo<span>x</span></div>
         <div class="titulo">Tabulador de precios por zona</div>
-        <div class="rol" role="tablist" aria-label="Quién mira">
+        <div class="rol" role="group" aria-label="Quién mira">
           <button id="rolEquipo" class="on">Equipo local</button>
           <button id="rolGerencia">Gerencia <span id="pendG"></span></button>
         </div>
       </div>
       <nav class="zonas" id="zonas"></nav>
+      <div class="busca" id="busca">
+        <label class="buscar"
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#666B73"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" /></svg
+          ><input
+            id="q"
+            type="search"
+            placeholder="Buscar un sector"
+            autocomplete="off"
+            enterkeyhint="search"
+            aria-label="Buscar un sector"
+        /></label>
+        <button class="instalar" id="instalar">Instalar</button>
+      </div>
+      <div class="sinred" id="sinred">Sin conexión · ves lo último que se cargó</div>
     </header>
+    <div id="arranque" aria-hidden="true"><img src="iconos/icono-192.png" alt="" /></div>
 
+    <div class="ios" id="ios">
+      <div>
+        <img
+          src="iconos/apple-touch-icon.png"
+          width="36"
+          height="36"
+          alt=""
+          style="border-radius: 8px"
+        /><span
+          >Para instalarla en el iPhone: toca <b>Compartir</b> y luego
+          <b>Agregar a pantalla de inicio</b>.</span
+        ><button id="iosCerrar" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
     <main>
       <!-- EQUIPO LOCAL -->
       <section id="vEquipo">
         <div class="resumen" id="resumen"></div>
         <div class="herr">
-          <label class="buscar"
-            ><svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#666B73"
-              stroke-width="2"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" /></svg
-            ><input id="q" placeholder="Buscar un lugar" autocomplete="off"
-          /></label>
-          <select class="f" id="fVia"></select>
-          <select class="f" id="fEstado">
+          <select class="f" id="fVia" aria-label="Vía o zona"></select>
+          <select class="f" id="fEstado" aria-label="Estado">
             <option value="">Todos los estados</option>
             <option value="propuesto">Propuesto</option>
             <option value="aprobado">Aprobado</option>
@@ -784,7 +1015,7 @@
                   <th>Quién lo cargó y cuándo</th>
                   <th>Prueba</th>
                   <th>Estado</th>
-                  <th></th>
+                  <th><span class="sr">Acción</span></th>
                 </tr>
               </thead>
               <tbody id="filas"></tbody>
@@ -2337,7 +2568,7 @@
                   : usd(v);
               };
               const ft = fotoDe(f);
-              return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td style="white-space:nowrap">${esc(f.via)}</td><td class="num">${celda('moto')}</td><td class="num">${celda('carro')}</td><td class="quien">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td>${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td>${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
+              return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td class="via" style="white-space:nowrap">${esc(f.via)}</td><td class="num" data-l="Moto${nn ? ' · noche' : ''}">${celda('moto')}</td><td class="num" data-l="Carro${nn ? ' · noche' : ''}">${celda('carro')}</td><td class="quien" data-l="Cargó">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td class="prueba" data-l="Prueba">${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" tabindex="0" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td class="est"><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td class="ir">${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
             })
             .join('') ||
           `<tr><td colspan="9" style="text-align:center;color:var(--gris);padding:26px">No hay lugares con ese filtro.</td></tr>`;
@@ -2655,10 +2886,53 @@
         $('rolGerencia').classList.toggle('on', S.rol === 'gerencia');
         $('vEquipo').classList.toggle('ocultar', S.rol === 'gerencia');
         $('vGerencia').classList.toggle('ocultar', S.rol !== 'gerencia');
+        $('busca').style.display = S.rol === 'gerencia' ? 'none' : '';
         pintarZonas();
         S.rol === 'gerencia' ? pintarGerencia() : pintarEquipo();
       }
       pintar();
+      // arranque, instalación y sin conexión
+      setTimeout(() => {
+        const a = $('arranque');
+        if (!a) return;
+        a.style.opacity = 0;
+        setTimeout(() => a.remove(), 260);
+      }, 120);
+      let aviso = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        aviso = e;
+        $('instalar').classList.add('on');
+      });
+      $('instalar').onclick = async () => {
+        if (!aviso) return;
+        aviso.prompt();
+        const r = await aviso.userChoice;
+        aviso = null;
+        $('instalar').classList.remove('on');
+        if (r.outcome === 'accepted')
+          toast('Listo: el tabulador quedó en tu pantalla de inicio.', true);
+      };
+      window.addEventListener('appinstalled', () => $('instalar').classList.remove('on'));
+      const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream,
+        instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      let iosVisto = false;
+      try {
+        iosVisto = localStorage.getItem('divoox-tab-ios') === '1';
+      } catch (e) {}
+      if (esIOS && !instalada && !iosVisto) $('ios').classList.add('on');
+      $('iosCerrar').onclick = () => {
+        $('ios').classList.remove('on');
+        try {
+          localStorage.setItem('divoox-tab-ios', '1');
+        } catch (e) {}
+      };
+      const red = () => $('sinred').classList.toggle('on', !navigator.onLine);
+      addEventListener('online', red);
+      addEventListener('offline', red);
+      red();
+      if ('serviceWorker' in navigator)
+        addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     </script>
   </body>
 </html>
