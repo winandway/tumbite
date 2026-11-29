@@ -803,7 +803,10 @@ const datosVehiculo = z.object({
  * C-PAPELES-CONDUCTOR: donde la placa es nacional (Venezuela) no hay «estado que la emitió»: se
  * guarda con el código del país, así la placa sigue siendo única y el envío no la pide.
  */
-function conPlacaDelPais<T extends { placaEstado: string }>(d: T, donde: { pais: string }): T {
+export function conPlacaDelPais<T extends { placaEstado: string }>(
+  d: T,
+  donde: { pais: string },
+): T {
   return perfilPasajeros(donde.pais).placaNacional ? { ...d, placaEstado: donde.pais } : d;
 }
 
@@ -812,7 +815,7 @@ function conPlacaDelPais<T extends { placaEstado: string }>(d: T, donde: { pais:
  * donde aplica). Antes se guardaba sin placa y «Enviar a revisión» fallaba después; un conductor de
  * Venezuela quedó con su moto sin placa y sin poder corregirla.
  */
-function exigirPlaca(
+export function exigirPlaca(
   d: { tipo: string; placa: string; placaEstado: string },
   pais: string,
   idioma: 'es' | 'en' = 'es',
@@ -1970,6 +1973,38 @@ servicios.put('/admin/vehiculos/:id', async (c) => {
   );
   if (d.estado !== 'aprobado' && !d.motivo)
     throw new ErrorDatos('Escribe el motivo para que la persona sepa qué corregir.', 'motivo', 422);
+  const r = await decidirVehiculo(c.env, db, admin.id, id, d);
+  if ('faltaParaAprobar' in r)
+    return c.json(
+      {
+        error:
+          'Este vehículo todavía no tiene completos sus fotos, su placa y sus papeles: no se puede aprobar sin ellos.',
+        faltaParaAprobar: r.faltaParaAprobar,
+      },
+      422,
+    );
+  return c.json(r);
+});
+
+/**
+ * La decisión del equipo sobre un vehículo. Una sola pieza para el botón de la ficha y para el alta
+ * hecha por el equipo (C-ALTA-EQUIPO): las mismas fotos y papeles exigidos, la misma transición por
+ * «en revisión», el vehículo activo solo, sus servicios encendidos y el aviso de cuenta activa.
+ */
+export async function decidirVehiculo(
+  env: Env,
+  db: Db,
+  adminId: string,
+  id: string,
+  d: {
+    estado: 'aprobado' | 'rechazado' | 'suspendido';
+    motivo: string;
+    categoria?: (typeof CATEGORIAS_CARRO)[number] | undefined;
+  },
+): Promise<
+  { faltaParaAprobar: string[] } | { estado: string; categoria: string; activo: boolean }
+> {
+  const admin = { id: adminId };
   const antes = await db.prepare('SELECT * FROM vehiculos WHERE id = ?').bind(id).first<{
     conductor_id: string;
     tipo: string;
@@ -1995,15 +2030,7 @@ servicios.put('/admin/vehiculos/:id', async (c) => {
       docsAntes,
       seguroEnPlazo(await graciaDe(db, antes.conductor_id)) ? ['registro'] : ['registro', 'seguro'],
     );
-    if (falta.length)
-      return c.json(
-        {
-          error:
-            'Este vehículo todavía no tiene completos sus fotos, su placa y sus papeles: no se puede aprobar sin ellos.',
-          faltaParaAprobar: falta,
-        },
-        422,
-      );
+    if (falta.length) return { faltaParaAprobar: falta };
   }
   const pais = d.estado === 'aprobado' ? (await paisDelConductor(db, antes.conductor_id)).pais : '';
   const categoria =
@@ -2051,9 +2078,9 @@ servicios.put('/admin/vehiculos/:id', async (c) => {
       SERVICIOS_SIN_SEGUNDO_REGISTRO,
     ).catch((e: unknown) => console.error('vehículos: encender los servicios del vehículo', e));
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
-  if (d.estado === 'aprobado') await avisarSiQuedoActivo(c.env, db, antes.conductor_id);
-  return c.json({ estado: d.estado, categoria, activo: activo.activo });
-});
+  if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, antes.conductor_id);
+  return { estado: d.estado, categoria, activo: activo.activo };
+}
 
 servicios.get('/admin/habilitaciones', async (c) => {
   exigir(c, 'admin');

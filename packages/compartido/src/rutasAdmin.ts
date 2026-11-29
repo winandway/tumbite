@@ -155,6 +155,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/kyc/:id/control/:cid': 'kyc.ver',
   'GET /admin/kyc/:id/foto/:pieza': 'repartidores.documentos',
   'PATCH /admin/kyc/:id': 'kyc.decidir',
+  // C-ALTA-EQUIPO: «Registrar conductor» (crea la cuenta y aprueba su identidad y su moto).
+  'POST /admin/kyc/alta-conductor': 'kyc.decidir',
   'PATCH /admin/kyc/:id/control/:cid': 'kyc.decidir',
   'POST /admin/kyc/:id/liberar-foto': 'kyc.decidir',
   'POST /admin/kyc/:id/miniatura': 'kyc.decidir',
@@ -668,6 +670,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/kyc/:id/control/:cid': ficha('persona'),
   'GET /admin/kyc/:id/foto/:pieza': ficha('persona'),
   'PATCH /admin/kyc/:id': ficha('persona'),
+  // C-ALTA-EQUIPO: la ruta comprueba la ciudad elegida con `dentroDelAlcance` (404 fuera de su alcance).
+  'POST /admin/kyc/alta-conductor': CONSULTA,
   'PATCH /admin/kyc/:id/control/:cid': ficha('persona'),
   'POST /admin/kyc/:id/liberar-foto': ficha('persona'),
   'POST /admin/kyc/:id/miniatura': ficha('persona'),

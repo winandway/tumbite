@@ -38,6 +38,7 @@ import { usePreferencias } from './usePreferencias';
 import { FiltroPapeles, InsigniaPapeles, PapelesConductor } from './SuperPapeles';
 import { EsperaAlEquipo, RevisionConductor } from './RevisionConductor';
 import { FichaKycSimple, LuzTrabajo, useLuces } from './KycSimple';
+import { RegistrarConductor } from './RegistrarConductor';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { palabra } from './diseno/palabras';
 
@@ -826,9 +827,14 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
   const t = enIdioma(T, idioma);
   const b = useBuscador<FilaRep>('/datos/admin/repartidores', 'repartidores');
   const luces = useLuces((b.filas ?? []).map((r) => r.id));
+  // C-ALTA-EQUIPO: «Registrar conductor» arriba de la lista, para quien decide verificaciones.
+  const puedeRegistrar = usePermisos().puedeVer('kyc.decidir');
   return (
     <section className="super">
-      <h1>{t.repartidores}</h1>
+      <div className="super-titulo-acciones">
+        <h1>{t.repartidores}</h1>
+        {puedeRegistrar && <RegistrarConductor base={base} idioma={idioma} />}
+      </div>
       <div className="super-busqueda" role="search">
         <SelectorCiudad zona={b.zona} cambiar={b.setZona} idioma={idioma} conSinZona />
         <FiltroLugar

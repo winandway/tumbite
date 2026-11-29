@@ -1,0 +1,91 @@
+/* C-ALTA-EQUIPO: «Registrar conductor». Tarjeta con borde fino gris, sin franjas de color. */
+.registrar-conductor {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 12px 0 20px;
+  background: var(--fondo, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  max-width: 920px;
+}
+.registrar-conductor h2 {
+  margin: 0 0 6px;
+}
+.registrar-conductor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.registrar-conductor legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.registrar-conductor .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.registrar-conductor .con-error input,
+.registrar-conductor .con-error select,
+.registrar-foto.con-error .registrar-foto-vista {
+  border-color: #f20d20;
+}
+.registrar-fotos {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.registrar-foto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.registrar-foto-vista {
+  height: 120px;
+  border: 1px solid #d0d3d8;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f6f7;
+}
+.registrar-foto-vista img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.registrar-conductor .casilla {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 16px 0 8px;
+}
+.registrar-conductor .fila-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.registrar-mensaje {
+  white-space: pre-wrap;
+  background: #f5f6f7;
+  border: 1px solid #d0d3d8;
+  border-radius: 8px;
+  padding: 12px;
+  font-family: inherit;
+}
+.super-titulo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.super-titulo-acciones > .registrar-conductor {
+  flex-basis: 100%;
+}

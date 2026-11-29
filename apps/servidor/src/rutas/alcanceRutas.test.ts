@@ -294,6 +294,9 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/camila/whatsapp/zona/:zona',
   // C-KYC-SIMPLE: la luz de una página de la lista; los ids fuera de su alcance se filtran en la consulta.
   'GET /admin/conductores/luces',
+  // C-ALTA-EQUIPO: crea una cuenta en la ciudad elegida; la ciudad se comprueba con dentroDelAlcance
+  // (404 fuera de su alcance; prueba propia en altaEquipo.test.ts).
+  'POST /admin/kyc/alta-conductor',
 ];
 
 const conIds = (patron: string, valor: (param: string) => string) =>

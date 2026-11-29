@@ -13,6 +13,7 @@ import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
   type DefinicionPlantillaFalta,
   PLANTILLAS_ACTIVADO,
+  PLANTILLAS_ALTA_EQUIPO,
   PLANTILLAS_FALTA,
   TODAS_LAS_PLANTILLAS,
   PLANTILLA_FALTA_CATEGORIA,
@@ -432,6 +433,8 @@ type FilaConsentimiento = {
   pais: string | null;
   zona: string | null;
   interna: number;
+  /** C-ALTA-EQUIPO: quién del equipo la registró (con el consentimiento de WhatsApp marcado). */
+  alta: string | null;
 };
 
 /**
@@ -468,6 +471,7 @@ export async function consentimientos(
       .prepare(
         `WITH ids AS MATERIALIZED (SELECT value AS id FROM json_each(?))
          SELECT u.id, u.telefono, u.telefono_verificado_en AS verificado, ct.canal, ct.telefono AS tel_codigo,
+                u.alta_equipo_por AS alta,
                 (SELECT s.entrega FROM sms_enviados s WHERE s.referencia = ct.referencia AND ct.referencia IS NOT NULL LIMIT 1) AS entrega,
                 EXISTS (SELECT 1 FROM rezagados_bajas b WHERE b.usuario_id = u.id) AS baja,
                 -- C-WHATSAPP-PAIS: el país con la misma regla de sus papeles (para escribir su número).
@@ -490,13 +494,17 @@ export async function consentimientos(
             ? 'baja'
             : !para
               ? 'sin_celular'
-              : !f.verificado || f.canal !== 'whatsapp'
-                ? 'no_confirmo_por_whatsapp'
-                : f.tel_codigo !== para
-                  ? 'celular_cambio'
-                  : f.entrega === 'failed'
-                    ? 'whatsapp_fallo'
-                    : null;
+              : // C-ALTA-EQUIPO: la registró el equipo con su «sí» a WhatsApp; mientras no confirme
+                // por WhatsApp, vale su celular de la cuenta (el que escribió el equipo).
+                f.alta && !(f.verificado && f.canal === 'whatsapp')
+                ? null
+                : !f.verificado || f.canal !== 'whatsapp'
+                  ? 'no_confirmo_por_whatsapp'
+                  : f.tel_codigo !== para
+                    ? 'celular_cambio'
+                    : f.entrega === 'failed'
+                      ? 'whatsapp_fallo'
+                      : null;
       r.set(f.id, {
         ok: motivo === null,
         motivo,
@@ -1243,6 +1251,14 @@ export function serviciosEnPalabras(servicios: readonly string[], idioma: Idioma
   return `${nombres.slice(0, -1).join(', ')} ${idioma === 'en' ? 'and' : 'y'} ${nombres.at(-1)}`;
 }
 
+/** «+584241234567» → «+58 424 123 4567» (como lo lee la persona en el mensaje). */
+export function celularEnPalabras(numero: string) {
+  const e164 = `+${numero.replace(/\D/g, '')}`;
+  const m =
+    /^\+(58|57|51)(\d{3})(\d{3})(\d{4})$/.exec(e164) ?? /^\+(1)(\d{3})(\d{3})(\d{4})$/.exec(e164);
+  return m ? `+${m[1]} ${m[2]} ${m[3]} ${m[4]}` : e164;
+}
+
 export type MotivoActivado = MotivoCanal | MotivoConsentimiento | 'pais_apagado' | 'tope_diario';
 
 /**
@@ -1262,15 +1278,24 @@ export async function avisarActivadoPorWhatsapp(
     if (sinBase) return { enviado: false, motivo: sinBase };
     const [u, ajustes, plantillas, consentimiento] = await Promise.all([
       db
-        .prepare('SELECT nombre, idioma FROM usuarios WHERE id = ?')
+        .prepare('SELECT nombre, idioma, alta_equipo_por AS alta FROM usuarios WHERE id = ?')
         .bind(id)
-        .first<{ nombre: string; idioma: string | null }>(),
+        .first<{ nombre: string; idioma: string | null; alta: string | null }>(),
       leerAjustesWhatsappFalta(db),
       leerPlantillas(db),
       consentimientos(db, [id]),
     ]);
     if (!u) return { enviado: false, motivo: 'sin_celular' };
+    // C-ALTA-EQUIPO: a quien registró el equipo le va la bienvenida que dice con qué entrar (su
+    // celular), en lugar de «tu cuenta fue activada». Si esa plantilla espera a Meta, va la de siempre.
+    const usableAlta = (i: Idioma) => {
+      const def = PLANTILLAS_ALTA_EQUIPO[i];
+      const e = plantillas[llavePlantilla(def.nombre, def.idioma)] ?? SIN_CREAR;
+      return u.alta && plantillaUsable(e) ? def : null;
+    };
     const usable = (i: Idioma) => {
+      const alta = usableAlta(i);
+      if (alta) return alta;
       const def = PLANTILLAS_ACTIVADO[i];
       const e = plantillas[llavePlantilla(def.nombre, def.idioma)] ?? SIN_CREAR;
       return plantillaUsable(e) ? def : null;
@@ -1287,7 +1312,10 @@ export async function avisarActivadoPorWhatsapp(
       return { enviado: false, motivo: 'tope_diario' };
     const i: Idioma = def.idioma === 'es' ? 'es' : 'en';
     const nombre = primerNombre(u.nombre);
-    const que = serviciosEnPalabras(servicios, i);
+    const que =
+      def.nombre === PLANTILLAS_ALTA_EQUIPO.es.nombre
+        ? celularEnPalabras(c.para)
+        : serviciosEnPalabras(servicios, i);
     let estado: 'enviado' | 'fallido' = 'enviado';
     let detalle = 'meta';
     let referencia: string | null = null;

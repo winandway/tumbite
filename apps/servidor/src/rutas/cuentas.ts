@@ -125,6 +125,7 @@ import {
   MINUTOS_CODIGO_RECUPERAR,
   avisarClaveCambiada,
   pedirCodigoRecuperar,
+  verificarCodigoParaEntrar,
   verificarCodigoRecuperar,
 } from '../recuperarCodigo';
 
@@ -1123,6 +1124,141 @@ cuentas.post('/recuperar/verificar', async (c) => {
     ipPais: c.req.header('cf-ipcountry'),
   });
   return c.json({ ok: true, cuentas: cuentasAbiertas });
+});
+
+/**
+ * C-ENTRAR-CON-CELULAR (29 nov 2026, prueba piloto) — todos los países. «Entrar con mi celular»: la
+ * persona escribe su celular, le llega un código de 6 números por WhatsApp (SMS de respaldo) y con él
+ * entra, sin correo ni contraseña. Son las MISMAS piezas de recuperar la cuenta (topes, código de un
+ * solo uso que vence a los 5 minutos, respuesta igual exista o no la cuenta), y también le llega al
+ * conductor que registró el equipo aunque nunca haya confirmado su celular (C-ALTA-EQUIPO). Entrar con
+ * el código confirma el celular por ese canal (deja pasar los avisos por WhatsApp).
+ */
+const esquemaEntrarCodigo = z.object({
+  telefono: z.string().trim().min(7, { error: 'Escribe tu número de celular.' }).max(20),
+  paisTelefono: z.string().trim().toUpperCase().length(2).optional(),
+  canal: z.enum(['whatsapp', 'sms']).default('whatsapp'),
+  idioma: z.enum(['es', 'en']).default('es'),
+});
+const esquemaEntrarVerificar = z.object({
+  telefono: z.string().trim().min(7).max(20),
+  paisTelefono: z.string().trim().toUpperCase().length(2).optional(),
+  codigo: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, { error: 'El código tiene 6 números.' }),
+  idioma: z.enum(['es', 'en']).default('es'),
+});
+const sinArroba = (t: string, idioma: 'es' | 'en') => {
+  if (t.includes('@'))
+    throw new ErrorDatos(
+      idioma === 'en' ? 'Enter your cell phone number.' : 'Escribe tu número de celular.',
+      'telefono',
+      422,
+    );
+};
+
+cuentas.post('/entrar/codigo', async (c) => {
+  await escudo(c);
+  const d = await leerCuerpo(c, esquemaEntrarCodigo);
+  sinArroba(d.telefono, d.idioma);
+  const db = base(c);
+  await exigirRedSinPausa(db, c.req.header('cf-connecting-ip'));
+  let segundoPlano: ((p: Promise<unknown>) => void) | undefined;
+  try {
+    const ctx = c.executionCtx;
+    segundoPlano = (p) => ctx.waitUntil(p);
+  } catch {
+    // Sin contexto (pruebas): se manda en la misma petición.
+  }
+  await pedirCodigoRecuperar(
+    c.env,
+    db,
+    { identificador: d.telefono, paisTelefono: d.paisTelefono, canal: d.canal, idioma: d.idioma },
+    { ip: c.req.header('cf-connecting-ip'), ipPais: c.req.header('cf-ipcountry') },
+    segundoPlano,
+  );
+  return c.json({
+    ok: true,
+    mensaje:
+      d.idioma === 'en'
+        ? 'If the number has an account, we sent you a code.'
+        : 'Si el número tiene cuenta, te enviamos un código.',
+    venceEnMinutos: MINUTOS_CODIGO_RECUPERAR,
+  });
+});
+
+cuentas.post('/entrar/verificar', async (c) => {
+  const d = await leerCuerpo(c, esquemaEntrarVerificar);
+  sinArroba(d.telefono, d.idioma);
+  const db = base(c);
+  const r = await verificarCodigoParaEntrar(
+    db,
+    { identificador: d.telefono, paisTelefono: d.paisTelefono, codigo: d.codigo, idioma: d.idioma },
+    { ip: c.req.header('cf-connecting-ip'), ipPais: c.req.header('cf-ipcountry') },
+  );
+  // La cuenta del papel de esta app (Driver → conductor; clientes → cliente). Si el celular abre otra
+  // de persona, se entra con esa (la cuenta única); nunca una del equipo ni de un negocio.
+  const papelApp = papelDeLaApp(c.req.header('x-tumbite-app'));
+  const elegida =
+    r.cuentas.find((k) => k.rol === papelApp) ??
+    r.cuentas.find((k) => esPapelDePersona(k.rol)) ??
+    null;
+  if (!elegida)
+    throw new ErrorDatos(
+      'Ese número no tiene una cuenta de conductor ni de cliente. Entra con tu correo.',
+      'telefono',
+      409,
+    );
+  const fila = await db
+    .prepare('SELECT id, nombre, correo, rol, idioma, activo FROM usuarios WHERE id = ?')
+    .bind(elegida.id)
+    .first<Usuario & { activo: number }>();
+  if (!fila || !Number(fila.activo))
+    throw new ErrorDatos(MENSAJE_CUENTA_CERRADA, undefined, 403, CODIGO_CUENTA_CERRADA);
+  // El código llegó a ese celular: queda confirmado por ese canal (como el código del registro).
+  const e164 = telefonoE164(elegida.telefono);
+  if (r.canal === 'whatsapp' || r.canal === 'sms')
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE usuarios SET telefono_verificado_en = COALESCE(telefono_verificado_en, datetime('now')) WHERE id = ?",
+        )
+        .bind(fila.id),
+      db
+        .prepare(
+          `INSERT INTO codigos_telefono (usuario_id, telefono, codigo_hash, intentos, canal)
+           VALUES (?1, ?2, '-', 0, ?3)
+           ON CONFLICT(usuario_id) DO UPDATE SET telefono = excluded.telefono, canal = excluded.canal,
+             codigo_hash = '-'`,
+        )
+        .bind(fila.id, e164 ?? elegida.telefono ?? '', r.canal),
+    ]);
+  const rolSesion: Usuario['rol'] = fila.rol;
+  if (rolSesion === 'repartidor') {
+    await db
+      .prepare(
+        "DELETE FROM sesiones WHERE usuario_id = ? AND (papel IS NULL OR papel = 'repartidor')",
+      )
+      .bind(fila.id)
+      .run();
+    await unirLineaQueEspera(db, fila.id).catch((e: unknown) =>
+      console.error('entrar con celular: equipo del líder', e),
+    );
+  }
+  const token = await abrirSesion(db, fila.id, null, rolSesion);
+  await anotarRastro(db, fila.id, 'entrada', origenDePeticion(c.req)).catch((e: unknown) =>
+    console.error('entrar con celular: rastro', e),
+  );
+  const usuario: Usuario = {
+    id: fila.id,
+    nombre: fila.nombre,
+    correo: fila.correo,
+    rol: rolSesion,
+    idioma: fila.idioma,
+  };
+  c.header('Set-Cookie', cookie(token));
+  return c.json({ token, usuario });
 });
 
 cuentas.post('/salir', async (c) => {

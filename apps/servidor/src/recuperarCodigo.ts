@@ -59,8 +59,11 @@ type Cuenta = {
 
 type Identificado = { huella: string; tipo: 'correo' | 'telefono'; cuentas: Cuenta[] };
 
+// C-ALTA-EQUIPO: el celular que escribió el equipo al registrar al conductor cuenta como su medio
+// (la persona dio su «sí» y no tiene otro): el código llega ahí aunque nunca lo haya confirmado.
+const CELULAR_SIRVE = '(telefono_verificado_en IS NOT NULL OR alta_equipo_por IS NOT NULL)';
 const COLUMNAS = `id, nombre, idioma, rol, correo, telefono,
-  correo_confirmado_en IS NOT NULL AS correo_ok, telefono_verificado_en IS NOT NULL AS telefono_ok`;
+  correo_confirmado_en IS NOT NULL AS correo_ok, ${CELULAR_SIRVE} AS telefono_ok`;
 
 /** Lee lo que la persona escribió (celular o correo) y busca la cuenta. La huella nunca guarda el dato. */
 export async function identificar(
@@ -105,7 +108,7 @@ export async function identificar(
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNAS} FROM usuarios
-        WHERE telefono_canonico = ? AND telefono_verificado_en IS NOT NULL AND activo = 1`,
+        WHERE telefono_canonico = ? AND ${CELULAR_SIRVE} AND activo = 1`,
     )
     .bind(canonico)
     .all<Cuenta>();
@@ -438,6 +441,58 @@ export async function verificarCodigoRecuperar(
   },
   red: { ip: string | null | undefined; ipPais: string | null | undefined },
 ): Promise<CuentaRecuperada[]> {
+  const r = await codigoBueno(db, d, red);
+  const salida: CuentaRecuperada[] = [];
+  for (const k of r.cuentas) {
+    const pase = nuevoToken();
+    await db
+      .prepare(
+        `INSERT INTO recuperaciones (id, usuario_id, expira_en) VALUES (?, ?, datetime('now', ?))`,
+      )
+      .bind(await sha256(pase), k.id, `+${MINUTOS_PASE_RECUPERAR} minutes`)
+      .run();
+    salida.push({ pase, rol: k.rol, nombre: primerNombre(k.nombre), correo: tapar(k.correo) });
+  }
+  return salida;
+}
+
+/**
+ * C-ENTRAR-CON-CELULAR (29 nov 2026): el mismo código de un solo uso, pero para ENTRAR (lo pide Driver
+ * con «Entrar con mi celular»). Devuelve las cuentas que abre y por dónde llegó el código; quien llama
+ * abre la sesión. Malo o vencido: lo mismo que al recuperar.
+ */
+export async function verificarCodigoParaEntrar(
+  db: D1Database,
+  d: {
+    identificador: string;
+    paisTelefono?: string | undefined;
+    codigo: string;
+    idioma: 'es' | 'en';
+  },
+  red: { ip: string | null | undefined; ipPais: string | null | undefined },
+): Promise<{
+  canal: string | null;
+  tipo: 'correo' | 'telefono';
+  cuentas: { id: string; rol: string; telefono: string | null }[];
+}> {
+  const r = await codigoBueno(db, d, red);
+  return {
+    canal: r.canal,
+    tipo: r.tipo,
+    cuentas: r.cuentas.map((k) => ({ id: k.id, rol: k.rol, telefono: k.telefono })),
+  };
+}
+
+async function codigoBueno(
+  db: D1Database,
+  d: {
+    identificador: string;
+    paisTelefono?: string | undefined;
+    codigo: string;
+    idioma: 'es' | 'en';
+  },
+  red: { ip: string | null | undefined; ipPais: string | null | undefined },
+): Promise<{ canal: string | null; tipo: 'correo' | 'telefono'; cuentas: Cuenta[] }> {
   const id = await identificar(db, d, red.ipPais, d.idioma);
   const { results: vivos } = await db
     .prepare(
@@ -484,15 +539,8 @@ export async function verificarCodigoRecuperar(
     .bind(id.huella, bueno.id)
     .run();
   const ids = new Set((JSON.parse(bueno.usuarios) as string[]).filter(Boolean));
-  const salida: CuentaRecuperada[] = [];
-  for (const k of id.cuentas.filter((x) => ids.has(x.id))) {
-    const pase = nuevoToken();
-    await db
-      .prepare(
-        `INSERT INTO recuperaciones (id, usuario_id, expira_en) VALUES (?, ?, datetime('now', ?))`,
-      )
-      .bind(await sha256(pase), k.id, `+${MINUTOS_PASE_RECUPERAR} minutes`)
-      .run();
+  const abre = id.cuentas.filter((x) => ids.has(x.id));
+  for (const k of abre)
     await auditar(db, {
       usuarioId: k.id,
       huella: id.huella,
@@ -500,10 +548,8 @@ export async function verificarCodigoRecuperar(
       evento: 'codigo_bueno',
       ip: red.ip,
     });
-    salida.push({ pase, rol: k.rol, nombre: primerNombre(k.nombre), correo: tapar(k.correo) });
-  }
-  if (!salida.length) throw new ErrorDatos(mensajeMalo, 'codigo', 409);
-  return salida;
+  if (!abre.length) throw new ErrorDatos(mensajeMalo, 'codigo', 409);
+  return { canal: bueno.canal, tipo: id.tipo, cuentas: abre };
 }
 
 /**

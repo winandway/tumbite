@@ -20,6 +20,66 @@
   },
   "ciudades": {
     "VE": {
+      "angostura-ciudad-piar-y-la-paragua": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "caicara-del-orinoco": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "ciudad-bolivar": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "el-callao": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "el-palmar": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
       "el-vigia": [
         {
           "id": "moto",
@@ -37,6 +97,54 @@
           "en": "Delivery"
         }
       ],
+      "guasipati": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "maripa": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "puerto-ordaz-y-san-felix-ciudad-guayana": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "santa-elena-de-uairen": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
       "tucani": [
         {
           "id": "moto",
@@ -47,6 +155,30 @@
           "id": "envios",
           "es": "Envíos",
           "en": "Delivery"
+        }
+      ],
+      "tumeremo": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
+        }
+      ],
+      "upata": [
+        {
+          "id": "moto",
+          "es": "Moto",
+          "en": "Moto"
+        },
+        {
+          "id": "carro",
+          "es": "Carro",
+          "en": "Car"
         }
       ]
     }

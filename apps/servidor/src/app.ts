@@ -53,6 +53,7 @@ import { pedidos } from './rutas/pedidos';
 import { esRevisor, operacion } from './rutas/operacion';
 import { rutasPractica } from './entregaPractica';
 import { regalos } from './rutas/regalos';
+import { altaEquipo } from './rutas/altaEquipo';
 import { zonas } from './rutas/zonas';
 import { espera } from './rutas/espera';
 import { flota } from './rutas/flota';
@@ -332,6 +333,9 @@ app.use('/datos/cuentas/recuperar', limiteIntentosPersistente(5, 60_000));
 // C-RECUPERAR-WHATSAPP: pedir el código y escribirlo también llevan su límite por red.
 app.use('/datos/cuentas/recuperar/codigo', limiteIntentosPersistente(5, 60_000));
 app.use('/datos/cuentas/recuperar/verificar', limiteIntentosPersistente(10, 60_000));
+// C-ENTRAR-CON-CELULAR: pedir el código para entrar y escribirlo, con el mismo límite por red.
+app.use('/datos/cuentas/entrar/codigo', limiteIntentosPersistente(5, 60_000));
+app.use('/datos/cuentas/entrar/verificar', limiteIntentosPersistente(10, 60_000));
 // C-INTENTOS-ACCESO: el aviso de un fallo que pasó en el teléfono (en memoria: el límite no escribe).
 app.use('/datos/cuentas/intento', limiteIntentos(10, 60_000));
 app.use('/datos/cuentas/confirmar/reenviar', limiteIntentos(3, 60_000));
@@ -973,6 +977,7 @@ app.route('/datos', pagoComidaRutas);
 app.route('/datos', pedidos);
 app.route('/datos', operacion);
 app.route('/datos', regalos);
+app.route('/datos', altaEquipo);
 app.route('/datos', zonas);
 app.route('/datos', espera);
 app.route('/datos', flota);

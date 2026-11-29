@@ -486,6 +486,9 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   // C-SALDO-CLIENTE (25 nov 2026, Venezuela): cuánto del viaje cubre el Saldo Divoox del pasajero
   // (apartado al pedir, ajustado al terminar, 0 si el viaje no se hizo). Todas las pantallas lo leen.
   ['viajes', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-ALTA-EQUIPO (29 nov 2026): quién del equipo registró al conductor desde el panel. Con ella, el
+  // código para entrar llega a su celular aunque nunca lo haya confirmado.
+  ['usuarios', 'alta_equipo_por', 'TEXT'],
 ];
 
 /**

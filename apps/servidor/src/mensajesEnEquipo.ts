@@ -3,6 +3,40 @@
  * inglés. Viven aparte y se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_EQUIPO: [string, string][] = [
+  // C-ALTA-EQUIPO y C-ENTRAR-CON-CELULAR (29 nov 2026).
+  [
+    'El almacén de fotos no está disponible en este momento. Intenta en un rato.',
+    'The photo storage isn’t available right now. Try again in a while.',
+  ],
+  ['No llegaron los datos del conductor.', 'The driver’s details didn’t arrive.'],
+  ['Revisa los datos.', 'Check the details.'],
+  ['No encontramos esa ciudad.', 'We couldn’t find that city.'],
+  ['Escribe el celular.', 'Enter the cell phone number.'],
+  [
+    'Ese celular no puede abrir una cuenta en Divoox.',
+    'That cell phone can’t open a Divoox account.',
+  ],
+  [
+    'Ese correo ya tiene una cuenta. Déjalo vacío o usa otro.',
+    'That email already has an account. Leave it empty or use another one.',
+  ],
+  ['Revisa la fecha de nacimiento.', 'Check the date of birth.'],
+  ['Elige el estado que emitió la placa.', 'Choose the state that issued the plate.'],
+  ['Elige la ciudad.', 'Choose the city.'],
+  ['Escribe la fecha de nacimiento.', 'Enter the date of birth.'],
+  ['Escribe el número de cédula.', 'Enter the ID number.'],
+  ['Ese correo no es válido.', 'That email isn’t valid.'],
+  ['Escribe la marca de la moto.', 'Enter the motorcycle make.'],
+  ['Escribe el color de la moto.', 'Enter the motorcycle color.'],
+  ['Escribe la placa de la moto.', 'Enter the motorcycle plate.'],
+  [
+    'Marca la casilla: la persona tiene que haber aceptado que la registremos y recibir mensajes de Divoox por WhatsApp.',
+    'Check the box: the person must have agreed to be registered and to get messages from Divoox on WhatsApp.',
+  ],
+  [
+    'Ese número no tiene una cuenta de conductor ni de cliente. Entra con tu correo.',
+    'This number has no driver or customer account. Sign in with your email.',
+  ],
   ['Esa ciudad no está en tu zona de trabajo.', 'That city isn’t in your work area.'],
   ['Ese dato no está en tu zona de trabajo.', 'That information isn’t in your work area.'],
   [

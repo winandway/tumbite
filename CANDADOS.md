@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-ALTA-EQUIPO y C-ENTRAR-CON-CELULAR · El equipo registra al conductor desde el panel y él entra con su celular y un código por WhatsApp (29 nov 2026, prueba piloto, prioridad uno de Richard) — todos los países · servidor y panel
+
+- **Qué faltaba.** En 15 días de piloto nadie lograba crear su cuenta solo en Driver; no había alta hecha por el equipo ni forma de entrar sin correo y contraseña.
+- **Qué se hizo.** `POST /datos/admin/kyc/alta-conductor` (rutas/altaEquipo.ts, permiso «Decidir verificaciones», ciudad dentro del alcance): comprueba TODO antes de escribir (alcance, celular repetido → 409 con la cuenta, consentimiento → 422, edad del país, placa, fotos obligatorias: cédula, cara, moto de frente, placa y título), crea la cuenta con `usuarios.alta_equipo_por` (columna nueva en COLUMNAS), guarda las fotos en las claves y tablas de Driver y aprueba con `decidirKyc` y `decidirVehiculo` (las mismas piezas de los botones, sacadas de sus rutas). Correo opcional: sin correo queda `<celular>@celular.divoox.invalid`. `POST /datos/cuentas/entrar/codigo` y `/entrar/verificar`: el código de un solo uso de recuperar la cuenta, que llega también al celular sin confirmar de una cuenta del equipo, abre la sesión y confirma el celular por ese canal. El consentimiento de WhatsApp de la cuenta del equipo vale para los avisos (`consentimientos`), así que «tu cuenta fue activada» sale solo. Panel: botón «Registrar conductor» arriba de Repartidores, con borrador, «Tomar foto», luz «Puede trabajar» al terminar y el botón «Mandarle el aviso por WhatsApp».
+- **Candado.** `rutas/altaEquipo.test.ts` (11 pruebas). Rojo comprobado: quitar `alta_equipo_por` de `CELULAR_SIRVE` en recuperarCodigo.ts → falla «entra con su celular».
+- **Qué NO tocar.** La comprobación previa (sin ella quedan cuentas a medias); el 409 del celular repetido; que el código para entrar solo llegue a celulares confirmados o de cuentas del equipo.
+- **Abierto.** La plantilla `divoox_driver_alta_equipo` salió RECHAZADA por Meta al crearla (29 nov); mientras tanto va la de «activado». Falta el botón «Entrar con mi celular» en Driver (va en la próxima compilación, después de que Google apruebe la 0.1.82).
+
 ## C-CASILLA-CON-SU-TIPO · Ninguna casilla acepta lo que no le corresponde: una sola pieza de validación por tipo de dato, en el servidor y en las apps (27 nov 2026, Richard en su Android escribió su correo en «Nombre y apellido» del alta de conductor y pasó) — todos los países · compartido, servidor, apps y web
 
 - **Qué fallaba:** «Nombre y apellido» solo pedía 2 letras: un correo, números o símbolos pasaban, en la app y en el servidor. El celular y la placa tenían reglas sueltas por pantalla; «Tu moto» tenía casillas sin nombre (solo el texto de fondo, que desaparece al escribir) y el año aceptaba 1980.

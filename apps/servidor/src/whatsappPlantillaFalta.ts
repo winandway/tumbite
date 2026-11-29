@@ -86,10 +86,35 @@ export const PLANTILLAS_ACTIVADO: Readonly<Record<'es' | 'en', DefinicionPlantil
   },
 };
 
+/**
+ * C-ALTA-EQUIPO (29 nov 2026): la bienvenida del conductor que registró el equipo desde el panel. Va
+ * EN LUGAR de «tu cuenta fue activada» (un solo mensaje) y le dice con qué entrar: su celular ({{2}}).
+ */
+export const PLANTILLA_ALTA_EQUIPO_NOMBRE = 'divoox_driver_alta_equipo';
+export const PLANTILLAS_ALTA_EQUIPO: Readonly<Record<'es' | 'en', DefinicionPlantillaFalta>> = {
+  es: {
+    nombre: PLANTILLA_ALTA_EQUIPO_NOMBRE,
+    idioma: 'es',
+    categoria: PLANTILLA_FALTA_CATEGORIA,
+    cuerpo:
+      'Hola {{1}} 👋 Ya estás en Divoox Driver y tu cuenta está activa. Para entrar, abre la app y usa tu número de celular {{2}}: te mandamos un código por WhatsApp. Si tienes dudas, responde a este mensaje.',
+    ejemplos: ['María', '+58 424 000 0000'],
+  },
+  en: {
+    nombre: PLANTILLA_ALTA_EQUIPO_NOMBRE,
+    idioma: 'en_US',
+    categoria: PLANTILLA_FALTA_CATEGORIA,
+    cuerpo:
+      'Hi {{1}} 👋 You are now on Divoox Driver and your account is active. To sign in, open the app and use your cell phone number {{2}}: we will send you a code on WhatsApp. If you have any questions, reply to this message.',
+    ejemplos: ['Maria', '+1 248 000 0000'],
+  },
+};
+
 /** Todas las plantillas que conoce el servidor (el aviso de Meta guarda el estado de estas). */
 export const TODAS_LAS_PLANTILLAS: readonly DefinicionPlantillaFalta[] = [
   ...Object.values(PLANTILLAS_FALTA).filter((d): d is DefinicionPlantillaFalta => Boolean(d)),
   ...Object.values(PLANTILLAS_ACTIVADO),
+  ...Object.values(PLANTILLAS_ALTA_EQUIPO),
 ];
 
 /** El texto exacto que verá la persona (la vista previa del panel y lo que se guarda en su historial). */

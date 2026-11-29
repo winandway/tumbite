@@ -1269,8 +1269,23 @@ kyc.patch('/admin/kyc/:id', async (c) => {
   const d = await leerCuerpo(c, esquemaRevision);
   if (d.estado === 'rechazado' && !d.motivo)
     throw new ErrorDatos('Escribe el motivo: le llega a la persona para que lo corrija.', 'motivo');
-  const db = base(c);
-  const id = c.req.param('id');
+  const r = await decidirKyc(c.env, base(c), admin.id, c.req.param('id'), d);
+  return c.json({ ok: true, nacimiento: r.nacimiento });
+});
+
+/**
+ * La decisión del equipo sobre una verificación de identidad (aprobar o rechazar). Una sola pieza para
+ * el botón de Verificaciones y para el alta hecha por el equipo (C-ALTA-EQUIPO): mismas reglas de edad,
+ * mismo lote con el requisito de identidad (el disparador de la base lo vuelve a exigir) y mismos avisos.
+ */
+export async function decidirKyc(
+  env: Env,
+  db: D1Database,
+  adminId: string,
+  id: string,
+  d: { estado: 'aprobado' | 'rechazado'; motivo: string },
+): Promise<{ nacimiento: { fecha: boolean; edad: boolean } }> {
+  const admin = { id: adminId };
   const u = await db
     .prepare('SELECT nombre, correo, idioma, rol FROM usuarios WHERE id = ?')
     .bind(id)
@@ -1326,7 +1341,7 @@ kyc.patch('/admin/kyc/:id', async (c) => {
   if (!r[0]?.meta.changes)
     throw new ErrorDatos('Esa verificación no está pendiente.', undefined, 409);
   const en = u.idioma === 'en';
-  await enviarCorreo(c.env, {
+  await enviarCorreo(env, {
     de: 'soporte',
     para: u.correo,
     asunto:
@@ -1348,7 +1363,7 @@ kyc.patch('/admin/kyc/:id', async (c) => {
   });
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (u.rol === 'repartidor')
-    await anotarDecisionHumana(c.env, db, {
+    await anotarDecisionHumana(env, db, {
       conductorId: id,
       papel: ['identidad', 'cara'],
       decision: d.estado,
@@ -1363,6 +1378,6 @@ kyc.patch('/admin/kyc/:id', async (c) => {
   if (u.rol === 'repartidor' && d.estado === 'aprobado')
     await confirmarDatosLeidos(db, id, admin.id);
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
-  if (u.rol === 'repartidor' && d.estado === 'aprobado') await avisarSiQuedoActivo(c.env, db, id);
-  return c.json({ ok: true, nacimiento });
-});
+  if (u.rol === 'repartidor' && d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, id);
+  return { nacimiento };
+}
