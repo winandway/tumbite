@@ -10,7 +10,16 @@ export type RespuestaLugarCuenta = {
   enEspera: boolean;
   /** «Maracaibo, Zulia» (el servidor lo escribe; null sin lugar). */
   lugarEscrito?: string | null;
+  /**
+   * C-SIN-CIUDAD-NO-EXISTE: la cuenta no tiene ciudad (ni zona ni lugar): se le pide al entrar y no
+   * se la deja pasar sin elegirla. Un servidor viejo no la manda: entonces cuenta `lugar === null`.
+   */
+  falta?: boolean;
 };
+
+/** C-SIN-CIUDAD-NO-EXISTE: ¿a esta cuenta le falta su ciudad? (con la regla de un servidor viejo). */
+export const faltaCiudad = (r: RespuestaLugarCuenta | null | undefined) =>
+  Boolean(r) && (typeof r?.falta === 'boolean' ? r.falta : r?.lugar === null);
 
 /** Error del servidor contado en palabras claras, con el campo que falló si lo hay. */
 export class ErrorApi extends Error {

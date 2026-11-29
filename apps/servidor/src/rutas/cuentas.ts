@@ -510,7 +510,16 @@ cuentas.post('/registro', async (c) => {
               db,
               (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
             )))
-      : null;
+      : // C-SIN-CIUDAD-NO-EXISTE: el cliente y el negocio también nacen con la zona de su ciudad (la
+        // de su lugar; sin lugar, la de la ubicación del registro). Sin ninguna, la app y la web se la
+        // piden al entrar y no lo dejan pasar sin elegirla.
+        (zonaLugar?.id ??
+        (lugar
+          ? null
+          : await zonaPorUbicacionDelRegistro(
+              db,
+              (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
+            )));
   const espera =
     lugar &&
     (rol === 'repartidor' || rol === 'cliente') &&

@@ -300,7 +300,11 @@ describe('C-REGISTRO-TODO-EL-PAIS · (c) al abrir una zona, los que esperan pasa
       lugar_espera: null,
     });
     expect(String(f?.codigo)).toMatch(/^VE-[A-Z]{3}-\d{6}$/);
-    expect(await fila(e.m, cli.id)).toMatchObject({ lugar_espera: null, zona_id: null });
+    // C-SIN-CIUDAD-NO-EXISTE: el cliente también recibe la zona de su ciudad (antes quedaba «Sin ciudad»).
+    expect(await fila(e.m, cli.id)).toMatchObject({
+      lugar_espera: null,
+      zona_id: 'VE-ZUL-MARACAIBO',
+    });
     expect(await fila(e.m, lejos.id)).toMatchObject({ lugar_espera: 1, zona_id: null });
     const avisos = async (id: string) =>
       Number(

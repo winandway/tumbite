@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { crearApi } from './api';
+import { crearApi, faltaCiudad } from './api';
 import { textosSelectorLugar } from './selectorLugar';
 import type { LugarCuenta } from './lugarCuenta';
 
@@ -90,6 +90,24 @@ describe('C-REGISTRO-TODO-EL-PAIS: las pantallas de las apps', () => {
     expect(leer('apps/cliente/src/app/_layout.tsx')).toMatch(/<PreguntaLugar rol="cliente"/);
     expect(leer('apps/repartidor/src/Inicio.tsx')).toMatch(/<AvisoLugarCuenta rol="repartidor"/);
     expect(leer('apps/cliente/src/Inicio.tsx')).toMatch(/<AvisoLugarCuenta rol="cliente"/);
+  });
+
+  // C-SIN-CIUDAD-NO-EXISTE (29 nov 2026): la cuenta sin ciudad no puede cerrar la pregunta.
+  it('sin ciudad la pregunta no se cierra: sin «Ahora no», sin cerrar y sin el gesto de atrás', () => {
+    const p = leer('packages/movil/src/LugarCuenta.tsx');
+    expect(p).toMatch(/const sinCiudad = faltaCiudad\(datos\)/);
+    expect(p).toMatch(/onRequestClose=\{sinCiudad \? \(\) => undefined : cerrar\}/);
+    expect(p).toMatch(/alCerrar=\{sinCiudad \? undefined : cerrar\}/);
+    expect(p).toMatch(/\{sinCiudad \? null : \(\s+<Pressable/);
+  });
+
+  it('faltaCiudad: con la marca del servidor manda ella; sin ella, la regla vieja (sin lugar)', () => {
+    expect(
+      faltaCiudad({ lugar: null, zona: { id: 'z', nombre: 'Z' }, enEspera: false, falta: false }),
+    ).toBe(false);
+    expect(faltaCiudad({ lugar: null, zona: null, enEspera: false, falta: true })).toBe(true);
+    expect(faltaCiudad({ lugar: null, zona: null, enEspera: false })).toBe(true);
+    expect(faltaCiudad(null)).toBe(false);
   });
 });
 

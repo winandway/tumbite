@@ -1,3 +1,4 @@
+import { PuertaCiudad } from './PuertaCiudad';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
 import { BarraNegocio, MisRestaurantes } from './MisRestaurantes';
@@ -592,6 +593,13 @@ export function PanelApp({ ruta }: { ruta: string }) {
         <BarraNegocio idioma={idioma} />
         {contenido}
       </>
+    );
+  // C-SIN-CIUDAD-NO-EXISTE: la cuenta de cliente, conductor o negocio sin ciudad no pasa sin elegirla.
+  if (!esAdmin)
+    contenido = (
+      <PuertaCiudad activa negocio={esRestaurante} idioma={idioma}>
+        {contenido}
+      </PuertaCiudad>
     );
 
   return (
