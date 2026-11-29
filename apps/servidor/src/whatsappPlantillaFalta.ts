@@ -88,25 +88,29 @@ export const PLANTILLAS_ACTIVADO: Readonly<Record<'es' | 'en', DefinicionPlantil
 
 /**
  * C-ALTA-EQUIPO (29 nov 2026): la bienvenida del conductor que registró el equipo desde el panel. Va
- * EN LUGAR de «tu cuenta fue activada» (un solo mensaje) y le dice con qué entrar: su celular ({{2}}).
+ * EN LUGAR de «tu cuenta fue activada» (un solo mensaje). C-ALTA-EQUIPO-PLANTILLA: la primera versión
+ * (`divoox_driver_alta_equipo`) decía «te mandamos un código» y llevaba el celular como variable, y
+ * Meta la rechazó con INCORRECT_CATEGORY (la leyó como de verificación). Esta habla solo del estado
+ * de la cuenta, con las mismas dos variables que «activado»: {{1}} = primer nombre, {{2}} = servicios.
+ * Prohibido volver a meter «código», «contraseña» o un número.
  */
-export const PLANTILLA_ALTA_EQUIPO_NOMBRE = 'divoox_driver_alta_equipo';
+export const PLANTILLA_ALTA_EQUIPO_NOMBRE = 'divoox_driver_alta_equipo_2';
 export const PLANTILLAS_ALTA_EQUIPO: Readonly<Record<'es' | 'en', DefinicionPlantillaFalta>> = {
   es: {
     nombre: PLANTILLA_ALTA_EQUIPO_NOMBRE,
     idioma: 'es',
     categoria: PLANTILLA_FALTA_CATEGORIA,
     cuerpo:
-      'Hola {{1}} 👋 Ya estás en Divoox Driver y tu cuenta está activa. Para entrar, abre la app y usa tu número de celular {{2}}: te mandamos un código por WhatsApp. Si tienes dudas, responde a este mensaje.',
-    ejemplos: ['María', '+58 424 000 0000'],
+      'Hola {{1}} 👋 El equipo de Divoox registró tu cuenta de Divoox Driver y ya está activa para trabajar con {{2}}. Abre la app y entra con este mismo número de celular. Si tienes dudas, responde a este mensaje.',
+    ejemplos: ['María', 'Moto'],
   },
   en: {
     nombre: PLANTILLA_ALTA_EQUIPO_NOMBRE,
     idioma: 'en_US',
     categoria: PLANTILLA_FALTA_CATEGORIA,
     cuerpo:
-      'Hi {{1}} 👋 You are now on Divoox Driver and your account is active. To sign in, open the app and use your cell phone number {{2}}: we will send you a code on WhatsApp. If you have any questions, reply to this message.',
-    ejemplos: ['Maria', '+1 248 000 0000'],
+      'Hi {{1}} 👋 The Divoox team registered your Divoox Driver account and it is now active to work with {{2}}. Open the app and sign in with this same cell phone number. If you have any questions, reply to this message.',
+    ejemplos: ['Maria', 'Moto'],
   },
 };
 

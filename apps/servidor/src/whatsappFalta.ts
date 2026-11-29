@@ -1312,10 +1312,8 @@ export async function avisarActivadoPorWhatsapp(
       return { enviado: false, motivo: 'tope_diario' };
     const i: Idioma = def.idioma === 'es' ? 'es' : 'en';
     const nombre = primerNombre(u.nombre);
-    const que =
-      def.nombre === PLANTILLAS_ALTA_EQUIPO.es.nombre
-        ? celularEnPalabras(c.para)
-        : serviciosEnPalabras(servicios, i);
+    // C-ALTA-EQUIPO-PLANTILLA: las dos plantillas llevan nombre y servicios (nunca el celular).
+    const que = serviciosEnPalabras(servicios, i);
     let estado: 'enviado' | 'fallido' = 'enviado';
     let detalle = 'meta';
     let referencia: string | null = null;

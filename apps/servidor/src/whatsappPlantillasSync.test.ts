@@ -12,7 +12,11 @@ import {
   plantillaUsable,
   sincronizarPlantillasMeta,
 } from './whatsappFalta';
-import { PLANTILLAS_ACTIVADO, TODAS_LAS_PLANTILLAS } from './whatsappPlantillaFalta';
+import {
+  PLANTILLAS_ACTIVADO,
+  PLANTILLAS_ALTA_EQUIPO,
+  TODAS_LAS_PLANTILLAS,
+} from './whatsappPlantillaFalta';
 import { TAREAS_RELOJ } from './rutas/operacion';
 
 /**
@@ -179,5 +183,64 @@ describe('C-WHATSAPP-PLANTILLAS-SYNC', () => {
     expect(enviados).toEqual(['divoox_driver_activado']);
     expect(await activadosSinWhatsapp(env, m.DB)).toBe(0);
     expect(enviados).toHaveLength(1);
+  });
+  it('C-ALTA-EQUIPO-PLANTILLA: la bienvenida del alta no habla de códigos (Meta la rechazó como de verificación) y va con nombre y servicios', async () => {
+    // Meta rechazó «divoox_driver_alta_equipo» con INCORRECT_CATEGORY: decía «te mandamos un código»
+    // y llevaba el celular como variable. La nueva tiene otro nombre y las mismas dos variables que
+    // «activado» (nombre y servicios).
+    for (const def of Object.values(PLANTILLAS_ALTA_EQUIPO)) {
+      expect(def.nombre).toBe('divoox_driver_alta_equipo_2');
+      expect(def.cuerpo).not.toMatch(/c[oó]digo|code|contrase|password|verific/i);
+      expect(def.cuerpo).not.toMatch(/\+\d/);
+      expect(def.ejemplos).toHaveLength(2);
+      expect(def.ejemplos[1]).not.toMatch(/\d/);
+    }
+    const m = mundo(META, { host: 'staging.tumbite.com' });
+    const env = { DB: m.DB, ...m.extra } as unknown as Env;
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const cliente = await m.cuenta('cliente', 'Pasajero de ejemplo');
+    expect((await abrirCaracas({ m, admin, cliente })).estado).toBe(201);
+    const rep = await m.cuenta('repartidor', 'Marina Ejemplo');
+    expect(
+      (await m.llamar('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id }, rep.token)).estado,
+    ).toBe(200);
+    await m.DB.prepare(
+      "UPDATE usuarios SET idioma = 'es', telefono = '+584121234567', alta_equipo_por = ? WHERE id = ?",
+    )
+      .bind(admin.id, rep.id)
+      .run();
+    await guardarAjustesWhatsappFalta(m.DB, {
+      ...AJUSTES_WHATSAPP_FALTA_DE_FABRICA,
+      paises: { VE: true },
+    });
+    await m.DB.prepare(
+      "UPDATE repartidores SET activacion_avisada_en = datetime('now', '-2 hours') WHERE usuario_id = ?",
+    )
+      .bind(rep.id)
+      .run();
+    const enviados: { name: string; params: string[] }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('/message_templates'))
+        return new Response(JSON.stringify({ data: aprobadasEnMeta }), { status: 200 });
+      if (u.includes('/messages') && init?.method === 'POST') {
+        const t = (
+          JSON.parse(String(init.body)) as {
+            template: { name: string; components: { parameters: { text: string }[] }[] };
+          }
+        ).template;
+        enviados.push({ name: t.name, params: t.components[0]!.parameters.map((p) => p.text) });
+        return new Response(JSON.stringify({ messages: [{ id: 'wamid.alta1' }] }), {
+          status: 200,
+        });
+      }
+      return new Response('{}', { status: 200 });
+    });
+    await sincronizarPlantillasMeta(env, m.DB);
+    expect(await activadosSinWhatsapp(env, m.DB)).toBe(1);
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]!.name).toBe('divoox_driver_alta_equipo_2');
+    expect(enviados[0]!.params[0]).toBe('Marina');
+    expect(enviados[0]!.params[1]).not.toMatch(/\d/);
   });
 });
