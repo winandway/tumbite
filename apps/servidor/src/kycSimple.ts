@@ -5,7 +5,7 @@ import {
 } from '@tumbite/compartido';
 import { type Activacion, type ClavePaso, type Quien, barraActivacion } from './activacion';
 import type { Env } from './env';
-import { graciaDe, seguroEnPlazo } from './plazoPapeles';
+import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
 
 /**
@@ -331,13 +331,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
 
   // 5. El vehículo, dentro de la misma lista. Su estado es el de la barra.
   const docsLista = [...docV.values()];
-  const faltaVeh = veh
-    ? faltaParaAprobarSinEnviar(
-        veh,
-        docsLista,
-        seguroEnPlazo(g) ? ['registro'] : ['registro', 'seguro'],
-      )
-    : [];
+  const faltaVeh = veh ? faltaParaAprobarSinEnviar(veh, docsLista, papelesParaAprobar(g)) : [];
   const estadoVeh: EstadoDoc = !veh
     ? 'falta'
     : veh.estado === 'aprobado'

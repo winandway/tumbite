@@ -44,6 +44,8 @@ export type Gracia = {
   exigidos: ReadonlySet<string>;
   /** Requisitos que su país no exige nunca. */
   exentos: ReadonlySet<string>;
+  /** C-CIUDAD-PILOTO: su ciudad está en modo piloto (dentro del plazo, la moto sin título ni póliza). */
+  piloto: boolean;
 };
 
 const esquemaGuardado = z
@@ -89,10 +91,12 @@ type FilaGracia = {
   estado: string | null;
   vence_en: string | null;
   cfg: string | null;
+  piloto?: number | null;
 };
 
 const SQL_GRACIA = `SELECT u.id, ${paisConLugarSql()} AS pais, p.estado, p.vence_en,
-        (SELECT valor FROM config WHERE clave = 'pais:' || ${paisConLugarSql()}) AS cfg
+        (SELECT valor FROM config WHERE clave = 'pais:' || ${paisConLugarSql()}) AS cfg,
+        EXISTS (SELECT 1 FROM ciudades_piloto cp WHERE cp.zona_id = r.zona_id) AS piloto
    FROM usuarios u
    LEFT JOIN repartidores r ON r.usuario_id = u.id
    LEFT JOIN zonas z ON z.id = COALESCE(${ZONA_REAL_SQL}, r.zona_id, 'US-FL-MIAMI')
@@ -119,6 +123,7 @@ export function graciaDeFila(f: FilaGracia | null, ahora: string): Gracia {
     activa: estado === 'en_plazo',
     exigidos: requisitosParaEmpezar(politica),
     exentos: new Set(politica.exentos),
+    piloto: Number(f?.piloto) === 1,
   };
 }
 
@@ -153,6 +158,21 @@ export async function graciasDe(db: D1Database, ids: string[]): Promise<Map<stri
  */
 export const seguroEnPlazo = (g: Pick<Gracia, 'activa' | 'politica'> | undefined) =>
   Boolean(g?.activa && !g.politica.paraEmpezar.includes('seguro'));
+
+/**
+ * C-CIUDAD-PILOTO (29 nov 2026, prueba piloto de Richard): los papeles del vehículo que pide la base
+ * para aprobarlo. Es la MISMA regla del disparador `vehiculos_aprobar_exige_documentos`:
+ * - ciudad en modo piloto y plazo vigente: ninguno (basta la moto con su placa y sus fotos);
+ * - plazo vigente y su país no pide el seguro para empezar: solo el registro (C-SEGURO-EN-PLAZO);
+ * - lo demás: el registro y el seguro.
+ * Al vencer el plazo rige lo de siempre: sin los dos papeles no se conecta (vista conductores_elegibles).
+ */
+export function papelesParaAprobar(
+  g: Pick<Gracia, 'activa' | 'politica' | 'piloto'> | undefined,
+): ('registro' | 'seguro')[] {
+  if (g?.activa && g.piloto) return [];
+  return seguroEnPlazo(g) ? ['registro'] : ['registro', 'seguro'];
+}
 
 export function requisitosConGracia(faltan: readonly string[], g: Gracia | undefined): string[] {
   if (!g) return [...faltan];

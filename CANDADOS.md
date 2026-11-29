@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CIUDAD-PILOTO · En una ciudad en modo piloto, dentro del plazo de papeles, la moto se aprueba sin título ni póliza (29 nov 2026, prueba piloto, encargo de Gerencia P2) — por ciudad, en todo país con plazo (hoy Venezuela y Perú) · base, servidor y panel
+
+- **Qué faltaba:** para la prueba piloto el equipo registra conductores con la cédula, la cara y la moto con su placa. El alta pedía la foto del título y la base no dejaba aprobar la moto sin él (`vehiculos_aprobar_exige_documentos`).
+- **Qué se hizo:** tabla `ciudades_piloto` (una fila por ciudad, con motivo y quién). La regla vive en tres lugares con la MISMA condición —ciudad del conductor (`repartidores.zona_id`) en `ciudades_piloto` Y plazo de papeles vigente—: el disparador (schema.sql y `DISPARADOR_APROBAR_VEHICULO`; `rehacerAprobarVehiculo` lo cambia una vez en las bases que no lo conocen, buscando la marca `ciudades_piloto`), `papelesParaAprobar` (plazoPapeles.ts; la usan la aprobación, la cola de Verificaciones, la ficha sencilla y el envío desde Driver) y `tituloOpcionalEn` (el alta del equipo; además exige que el país tenga plazo). Panel: «Encender / Apagar modo piloto» en Sistema → Ciudades, con motivo obligatorio (`PUT /admin/viajes/ciudades/:id/piloto`, permiso `viajes.configurar`, auditoría `ciudad.piloto_encender/apagar`); «Registrar conductor» marca el título «(opcional en ciudad piloto)».
+- **Al vencer el plazo:** rige lo de siempre. La vista `conductores_elegibles` sin plazo exige registro y seguro aprobados; C-PLAZO-PAPELES pide los papeles. Apagar el modo piloto no desaprueba nada.
+- **Pruebas:** `apps/servidor/src/rutas/ciudadPiloto.test.ts` (fuera de piloto pide el título; en piloto queda aprobado y auditado; al apagar vuelve a pedirlo; la base no aprueba sin papeles con el plazo vencido; motivo obligatorio). Rojo comprobado: con `tituloOpcionalEn` en falso y `papelesParaAprobar` sin el piloto, fallan dos.
+- **Qué NO tocar:** las tres piezas van juntas; cambiar una sola deja al equipo aprobando algo que la base rechaza (o al revés). No quitar el motivo ni la auditoría.
+
 ## C-ALTA-EQUIPO-PUENTE · El conductor sin correo sabe con qué entrar en la Driver de hoy, y «Ver su ficha» abre la ficha (29 nov 2026, prueba piloto) — todos los países · servidor y panel
 
 - **Qué se rompió:** (1) el conductor registrado por el equipo no tiene correo y la Driver publicada solo entra con correo y contraseña: aunque creara su contraseña por «¿Olvidaste tu contraseña?», no sabía qué escribir. (2) «Ver su ficha» y «Abrir esa cuenta» del alta llevaban a `/super/repartidores/<id>`, que no existe («Esta página no existe»). (3) A 375 px el formulario se desbordaba (fieldset con ancho mínimo).

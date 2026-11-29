@@ -3,7 +3,7 @@ import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/c
 import { AyudaAqui } from './AyudaAqui';
 import { BotonCamara } from './camara';
 import { LuzTrabajo, type Luz } from './KycSimple';
-import { SelectorCiudad } from './SuperFichas';
+import { SelectorCiudad, useCiudadesPiloto } from './SuperFichas';
 import { ir } from '../ruta';
 import './registrarConductor.css';
 
@@ -41,6 +41,7 @@ const T = {
     moto_frente: 'Moto de frente',
     moto_placa: 'Placa de la moto',
     registro: 'Título o carnet de circulación',
+    registroPiloto: 'Título o carnet de circulación (opcional en ciudad piloto)',
     seguro: 'Seguro (opcional)',
     elegir: 'Elegir foto',
     cambiar: 'Cambiar',
@@ -90,6 +91,7 @@ const T = {
     moto_frente: 'Motorcycle, front',
     moto_placa: 'Motorcycle plate',
     registro: 'Title or registration card',
+    registroPiloto: 'Title or registration card (optional in a pilot city)',
     seguro: 'Insurance (optional)',
     elegir: 'Choose photo',
     cambiar: 'Change',
@@ -181,6 +183,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
     null,
   );
   const [hecho, setHecho] = useState<Resultado | null>(null);
+  const pilotos = useCiudadesPiloto();
   const [copiado, setCopiado] = useState(false);
 
   const cambiar = (c: Campo, v: string) => b.cambiar(c, v);
@@ -297,8 +300,14 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
     );
   }
 
-  // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
-  const faltaFoto = FOTOS.some(([c, obligatoria]) => obligatoria && !fotos[c]);
+  // C-CIUDAD-PILOTO: en una ciudad en modo piloto (de un país con plazo) el título queda para el plazo.
+  const tituloOpcional = pilotos.ciudades.some((p) => p.zonaId === zona && p.tituloOpcional);
+  const obligatoriaAqui = (c: CampoFoto, obligatoria: boolean) =>
+    obligatoria && !(c === 'registro' && tituloOpcional);
+  const faltaFoto = FOTOS.some(
+    // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
+    ([c, obligatoria]) => obligatoriaAqui(c, obligatoria) && !fotos[c],
+  );
   return (
     <form className="registrar-conductor" onSubmit={(e) => void enviar(e)} noValidate>
       <h2>
@@ -333,8 +342,12 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
           {FOTOS.map(([c, , camara]) => (
             <CasillaFoto
               key={c}
-              // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
-              etiqueta={t[c]}
+              etiqueta={
+                c === 'registro' && tituloOpcional
+                  ? t.registroPiloto
+                  : // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
+                    t[c]
+              }
               // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
               archivo={fotos[c]}
               conError={error?.campo === c}

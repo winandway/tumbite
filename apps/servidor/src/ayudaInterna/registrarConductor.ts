@@ -19,7 +19,7 @@ export const registrarConductor: Record<IdiomaAyuda, GuiaAyuda> = {
       'Si una persona no logra crear su cuenta en Driver, la registras tú con lo que te mande por WhatsApp: sus datos, sus fotos y las de su moto. Al terminar, la cuenta queda aprobada y lista para trabajar, y le llega un WhatsApp para entrar con su celular.',
     explicacion: [
       'El botón «Registrar conductor» está arriba de la lista de Repartidores. Lo ve quien puede decidir Verificaciones. Un gerente de ciudad solo registra en sus ciudades.',
-      'Pídele por WhatsApp: nombre y apellido como en la cédula, celular, fecha de nacimiento, número de cédula, marca, color, año y placa de la moto. Y estas fotos: la cédula de frente, su cara, la moto de frente, la placa y el título o carnet de circulación. La cédula por detrás y el seguro son opcionales.',
+      'Pídele por WhatsApp: nombre y apellido como en la cédula, celular, fecha de nacimiento, número de cédula, marca, color, año y placa de la moto. Y estas fotos: la cédula de frente, su cara, la moto de frente, la placa y el título o carnet de circulación. La cédula por detrás y el seguro son opcionales. En una ciudad con «Modo piloto» encendido (Sistema → Ciudades), el título también es opcional: lo sube dentro de su plazo de papeles.',
       'El correo es opcional. Si no tiene, déjalo vacío: su cuenta queda con su celular.',
       'Marca la casilla solo si la persona aceptó por WhatsApp los términos de Divoox, que la registremos con esos datos y recibir mensajes. Sin la casilla no se crea nada.',
       'Lo que escribes se guarda solo en ese navegador, por si se cierra la pestaña. Las fotos se vuelven a elegir.',
@@ -68,7 +68,7 @@ export const registrarConductor: Record<IdiomaAyuda, GuiaAyuda> = {
       'If someone can’t create their account in Driver, you register them with what they send you on WhatsApp: their details, their photos and their motorcycle’s. When you finish, the account is approved and ready to work, and they get a WhatsApp message to sign in with their phone.',
     explicacion: [
       'The “Register driver” button sits at the top of the Drivers list. People who can decide Verifications see it. A city manager can only register in their own cities.',
-      'Ask them on WhatsApp for: first and last name as on their ID, cell phone, date of birth, ID number, and the motorcycle’s make, color, year and plate. And these photos: the front of the ID, their face, the motorcycle from the front, the plate and the title or registration card. The back of the ID and the insurance are optional.',
+      'Ask them on WhatsApp for: first and last name as on their ID, cell phone, date of birth, ID number, and the motorcycle’s make, color, year and plate. And these photos: the front of the ID, their face, the motorcycle from the front, the plate and the title or registration card. The back of the ID and the insurance are optional. In a city with «Pilot mode» on (System → Cities), the title is optional too: they upload it within their document deadline.',
       'Email is optional. If they have none, leave it empty: their account goes with their phone.',
       'Check the box only if the person accepted on WhatsApp the Divoox terms, being registered with those details and getting messages. Without the box, nothing is created.',
       'What you type is saved in that browser, in case the tab closes. Photos are chosen again.',

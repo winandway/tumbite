@@ -23,6 +23,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { celularEnPalabras } from '../whatsappFalta';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
+import { politicaPlazo } from '../plazoPapeles';
 import { DOMINIO_CORREO_ALTA } from '../recuperarCodigo';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { decidirKyc } from './kyc';
@@ -71,6 +72,19 @@ export function textoAvisoAltaEquipo(nombre: string, celular: string, idioma: 'e
 const FOTOS_OBLIGATORIAS = ['doc_frente', 'cara', 'moto_frente', 'moto_placa', 'registro'] as const;
 const FOTOS_OPCIONALES = ['doc_reverso', 'seguro'] as const;
 type CampoFoto = (typeof FOTOS_OBLIGATORIAS)[number] | (typeof FOTOS_OPCIONALES)[number];
+
+/**
+ * C-CIUDAD-PILOTO: en una ciudad en modo piloto de un país con plazo de papeles, el título es un papel
+ * más del plazo (la moto se aprueba con la cédula, la cara, sus fotos y su placa). La misma condición
+ * del disparador `vehiculos_aprobar_exige_documentos` y de `papelesParaAprobar`.
+ */
+export async function tituloOpcionalEn(db: D1Database, zonaId: string, pais: string) {
+  const piloto = await db
+    .prepare('SELECT 1 FROM ciudades_piloto WHERE zona_id = ?')
+    .bind(zonaId)
+    .first();
+  return Boolean(piloto) && (await politicaPlazo(db, pais)).dias > 0;
+}
 const NOMBRE_FOTO: Record<CampoFoto, string> = {
   doc_frente: 'la cédula (frente)',
   doc_reverso: 'la cédula (reverso)',
@@ -245,13 +259,17 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
   exigirPlaca(moto, pais, d.idioma);
   if (!perfilPasajeros(pais).placaNacional && !moto.placaEstado)
     throw new ErrorDatos('Elige el estado que emitió la placa.', 'placaEstado', 422);
-  // 5. Las fotos: todas las obligatorias, cada una de su tipo.
+  // 5. Las fotos: todas las obligatorias, cada una de su tipo (el título no, en una ciudad piloto).
+  const sinTitulo = await tituloOpcionalEn(db, zona.id, pais);
   const fotos = new Map<CampoFoto, FotoLista>();
   for (const campo of [...FOTOS_OBLIGATORIAS, ...FOTOS_OPCIONALES]) {
     // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
     const f = await leerFoto(forma[campo], campo);
     if (f) fotos.set(campo, f);
-    else if ((FOTOS_OBLIGATORIAS as readonly string[]).includes(campo))
+    else if (
+      (FOTOS_OBLIGATORIAS as readonly string[]).includes(campo) &&
+      !(campo === 'registro' && sinTitulo)
+    )
       // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
       throw new ErrorDatos(`Falta la foto de ${NOMBRE_FOTO[campo]}.`, campo, 422);
   }
@@ -376,6 +394,7 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
             zona: zona.id,
             vehiculo: vehiculoId,
             fotos: [...claves.keys()],
+            ...(sinTitulo && !claves.has('registro') ? { ciudadPiloto: true } : {}),
             consentimiento: 'whatsapp_y_registro',
             correoPropio: Boolean(d.correo),
           }),

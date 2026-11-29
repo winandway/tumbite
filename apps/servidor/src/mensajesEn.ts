@@ -970,6 +970,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Escribe el motivo.', 'Enter the reason.'],
   [
+    'Escribe el motivo (por ejemplo: prueba piloto con el equipo).',
+    'Enter the reason (for example: pilot test with the team).',
+  ],
+  [
     'Este pedido no tiene repartidor asignado o ya salió.',
     'This order has no driver assigned or already left.',
   ],

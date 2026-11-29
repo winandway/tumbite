@@ -3470,6 +3470,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "origen",
     "actualizado_en"
   ],
+  "ciudades_piloto": [
+    "zona_id",
+    "desde",
+    "motivo",
+    "por"
+  ],
   "verificacion_fotos": [
     "id",
     "conductor_id",

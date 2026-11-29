@@ -7,9 +7,11 @@ import {
   ErrorApi,
   type Idioma,
   type LugarCuenta,
+  almacenNavegador,
   enIdioma,
   formatearMonto,
   formatearTotales,
+  useBorrador,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { VerDato } from './DatoProtegido';
@@ -56,6 +58,23 @@ const T = {
     conectados: 'conectados',
     clientes: 'Clientes',
     pedidos30: 'Pedidos (30 días)',
+    piloto: 'Modo piloto',
+    pilotoEncendido: 'Modo piloto encendido',
+    pilotoAyuda:
+      'Mientras está encendido, el conductor dentro de su plazo de papeles se aprueba con la cédula, la cara y la moto con su placa. El título y la póliza los sube dentro del plazo; al vencer, se le piden como siempre.',
+    pilotoSinPlazo:
+      'Este país no tiene plazo de papeles: el modo piloto no cambia nada aquí hasta que tenga uno.',
+    pilotoDesde: (fecha: string, por: string, motivo: string) =>
+      `Desde ${fecha}${por ? `, por ${por}` : ''}. Motivo: ${motivo}`,
+    encenderPiloto: 'Encender modo piloto',
+    apagarPiloto: 'Apagar modo piloto',
+    motivoPiloto: 'Motivo',
+    motivoPilotoEjemplo: 'Por ejemplo: prueba piloto con el equipo',
+    confirmarEncender: 'Encender',
+    confirmarApagar: 'Apagar',
+    cancelar: 'Cancelar',
+    pilotoListo: 'Listo, el modo piloto quedó encendido.',
+    pilotoApagado: 'Listo, el modo piloto quedó apagado.',
     todas: 'Todas las ciudades',
     buscarRep: 'Buscar por ID (US-MIA-000123 o el número), nombre o correo',
     buscarCli: 'Buscar por nombre, correo, teléfono o ID',
@@ -212,6 +231,23 @@ const T = {
     conectados: 'online',
     clientes: 'Customers',
     pedidos30: 'Orders (30 days)',
+    piloto: 'Pilot mode',
+    pilotoEncendido: 'Pilot mode on',
+    pilotoAyuda:
+      'While it is on, a driver within their document deadline is approved with their ID, a face photo and the motorcycle with its plate. They upload the title and the insurance within the deadline; when it ends, they are asked for them as usual.',
+    pilotoSinPlazo:
+      'This country has no document deadline: pilot mode changes nothing here until it has one.',
+    pilotoDesde: (fecha: string, por: string, motivo: string) =>
+      `Since ${fecha}${por ? `, by ${por}` : ''}. Reason: ${motivo}`,
+    encenderPiloto: 'Turn on pilot mode',
+    apagarPiloto: 'Turn off pilot mode',
+    motivoPiloto: 'Reason',
+    motivoPilotoEjemplo: 'For example: pilot test with the team',
+    confirmarEncender: 'Turn on',
+    confirmarApagar: 'Turn off',
+    cancelar: 'Cancel',
+    pilotoListo: 'Done, pilot mode is on.',
+    pilotoApagado: 'Done, pilot mode is off.',
     todas: 'All cities',
     buscarRep: 'Search by ID (US-MIA-000123 or the number), name, or email',
     buscarCli: 'Search by name, email, phone, or ID',
@@ -612,9 +648,132 @@ type Ciudad = {
   pedidos30: number;
 };
 
+/** C-CIUDAD-PILOTO: una ciudad en modo piloto, como la devuelve el servidor. */
+export type CiudadEnPiloto = {
+  zonaId: string;
+  desde: string;
+  motivo: string;
+  por: string;
+  tituloOpcional: boolean;
+};
+
+/** Las ciudades en modo piloto (lista corta; la usan Ciudades y «Registrar conductor»). */
+export function useCiudadesPiloto() {
+  const { x, recargar } = useCargar<{ ciudades: CiudadEnPiloto[] }>('/datos/admin/ciudades/piloto');
+  return { ciudades: x?.ciudades ?? [], recargar };
+}
+
+/**
+ * C-CIUDAD-PILOTO (29 nov 2026, prueba piloto de Richard): el interruptor «Modo piloto» de una ciudad,
+ * con su motivo obligatorio. Lo ve quien puede configurar los viajes; los demás solo leen el estado.
+ */
+function ModoPilotoCiudad({
+  zonaId,
+  piloto,
+  idioma,
+  alCambiar,
+}: {
+  zonaId: string;
+  piloto: CiudadEnPiloto | undefined;
+  idioma: Idioma;
+  alCambiar: () => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const puede = usePermisos().puedeVer('viajes.configurar');
+  const [abierto, setAbierto] = useState(false);
+  // Lo escrito no se pierde si se cierra la ventana (regla de los formularios).
+  const b = useBorrador({
+    formulario: `modo-piloto-${zonaId}`,
+    cuenta: 'superadmin',
+    inicial: { motivo: '' },
+    almacen: almacenNavegador,
+  });
+  const motivo = b.valores.motivo;
+  const setMotivo = (v: string) => b.cambiar('motivo', v);
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
+  const encender = !piloto;
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    setAviso(null);
+    try {
+      await pedir('PUT', `/datos/admin/viajes/ciudades/${encodeURIComponent(zonaId)}/piloto`, {
+        activo: encender,
+        motivo,
+      });
+      setAviso({ texto: encender ? t.pilotoListo : t.pilotoApagado });
+      setAbierto(false);
+      await b.limpiar();
+      alCambiar();
+    } catch (err) {
+      setAviso({ texto: err instanceof ErrorApi ? err.message : String(err), error: true });
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <div className="modo-piloto" data-testid={`modo-piloto-${zonaId}`}>
+      {piloto ? (
+        <>
+          <p>
+            <Insignia tono="hecho">{t.pilotoEncendido}</Insignia>
+          </p>
+          <p className="suave">
+            {t.pilotoDesde(fechaSuper(piloto.desde, idioma), piloto.por, piloto.motivo)}
+          </p>
+          <p className="suave">{piloto.tituloOpcional ? t.pilotoAyuda : t.pilotoSinPlazo}</p>
+        </>
+      ) : null}
+      {puede && !abierto && (
+        <button type="button" className="boton-secundario" onClick={() => setAbierto(true)}>
+          {encender ? t.encenderPiloto : t.apagarPiloto}
+        </button>
+      )}
+      {puede && abierto && (
+        <form onSubmit={(e) => void guardar(e)} className="modo-piloto-form">
+          {encender && <p className="suave">{t.pilotoAyuda}</p>}
+          <label className="campo">
+            <span>{t.motivoPiloto}</span>
+            <input
+              value={motivo}
+              maxLength={200}
+              placeholder={t.motivoPilotoEjemplo}
+              onChange={(e) => setMotivo(e.target.value)}
+              required
+            />
+          </label>
+          <div className="acciones">
+            <button
+              type="submit"
+              className="boton"
+              disabled={enviando || motivo.trim().length < 3}
+              title={motivo.trim().length < 3 ? t.motivoPilotoEjemplo : undefined}
+            >
+              {encender ? t.confirmarEncender : t.confirmarApagar}
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setAbierto(false)}>
+              {t.cancelar}
+            </button>
+          </div>
+        </form>
+      )}
+      {aviso && (
+        <p
+          role={aviso.error ? 'alert' : 'status'}
+          className={aviso.error ? 'error-campo' : 'exito'}
+        >
+          {aviso.texto}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SuperCiudades({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const { x, error } = useCargar<{ ciudades: Ciudad[] }>('/datos/admin/ciudades');
+  const piloto = useCiudadesPiloto();
   if (!x) return <p role={error ? 'alert' : 'status'}>{error || '…'}</p>;
   return (
     <section className="super">
@@ -648,6 +807,12 @@ export function SuperCiudades({ base, idioma }: { base: string; idioma: Idioma }
                 {t.pedidos30}: {z.pedidos30}
               </li>
             </ul>
+            <ModoPilotoCiudad
+              zonaId={z.id}
+              piloto={piloto.ciudades.find((p) => p.zonaId === z.id)}
+              idioma={idioma}
+              alCambiar={piloto.recargar}
+            />
           </li>
         ))}
       </ul>
