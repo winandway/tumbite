@@ -344,6 +344,11 @@ for (const idioma of ['en', 'es'] as const) {
     await panel.getByTestId('crear-mi-cuenta').click();
 
     await panel.getByRole('link', { name: L.miRestaurante, exact: true }).click();
+    // C-MERCHANT (29 nov 2026): el comercio nuevo elige primero su tipo; con «Restaurante» la ficha
+    // usa las palabras de restaurante («Nombre del restaurante»…).
+    await panel
+      .getByRole('radio', { name: idioma === 'en' ? 'Restaurant' : 'Restaurante', exact: true })
+      .check();
     await (await enPaso(panel, panel.getByLabel(L.nombreRest))).fill(restaurante);
     await (await enPaso(panel, panel.getByLabel(L.tipo))).fill('Pizza');
     await (await enPaso(panel, panel.getByLabel(L.telRest))).fill('3055550101');
