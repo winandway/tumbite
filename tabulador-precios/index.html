@@ -379,6 +379,79 @@
       .instalar.on {
         display: inline-flex;
         align-items: center;
+        gap: 6px;
+      }
+      .rol + .instalar {
+        margin-left: 0;
+      }
+      .buscar input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      .buscar {
+        min-width: 0;
+      }
+      .buscar input {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+      }
+      .busca > .btn {
+        flex: none;
+      }
+      .limpiar {
+        flex: none;
+        width: 44px;
+        height: 42px;
+        margin-right: -12px;
+        border: 0;
+        background: none;
+        color: var(--negro);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 10px;
+      }
+      .limpiar[hidden] {
+        display: none;
+      }
+      @media (max-width: 480px) {
+        .barra.conIns {
+          gap: 6px;
+        }
+        .barra.conIns .rl {
+          display: none;
+        }
+        .barra.conIns .logo {
+          font-size: 18px;
+        }
+        .barra.conIns .rol button {
+          padding: 0 8px;
+          font-size: 12px;
+        }
+        .barra.conIns .instalar {
+          padding: 0 8px;
+          gap: 4px;
+          font-size: 11.5px;
+          line-height: 1.05;
+          text-align: left;
+        }
+        .barra.conIns .instalar span {
+          max-width: 44px;
+          white-space: normal;
+        }
+        .barra.conIns .instalar svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
+      .faltaP {
+        flex: 1;
+        align-self: center;
+        text-align: right;
+        font-size: 12.5px;
+        color: var(--gris);
       }
       .ios {
         display: none;
@@ -1284,9 +1357,13 @@
         .herr .chk {
           padding: 0 10px;
         }
-        .busca .btn,
-        .instalar {
+        .busca .btn {
           padding: 0 12px;
+        }
+        .instalar {
+          padding: 0 10px;
+          font-size: 13px;
+          height: 40px;
         }
         .herr .f,
         .herr .chk,
@@ -1337,9 +1414,27 @@
         <div class="logo">Divoo<span>x</span></div>
         <div class="titulo">Tabulador de referencia de precios</div>
         <div class="rol" role="group" aria-label="Quién mira">
-          <button id="rolEquipo" class="on">Equipo local</button>
+          <button id="rolEquipo" class="on">Equipo<span class="rl"> local</span></button>
           <button id="rolGerencia">Gerencia <span id="pendG"></span></button>
         </div>
+        <button class="instalar" id="instalar" type="button">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          <span>Instalar app</span>
+        </button>
       </div>
       <nav class="zonas" id="zonas"></nav>
       <div class="busca" id="busca">
@@ -1361,10 +1456,27 @@
             placeholder="Buscar un sector"
             autocomplete="off"
             enterkeyhint="search"
-            aria-label="Buscar un sector"
-        /></label>
+            aria-label="Buscar un sector" /><button
+            class="limpiar"
+            id="qBorrar"
+            type="button"
+            aria-label="Borrar lo escrito"
+            hidden
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg></button
+        ></label>
         <button class="btn rojo" id="agregar">+ Agregar</button>
-        <button class="instalar" id="instalar">Instalar</button>
       </div>
       <div class="salida" id="salida"></div>
       <div class="sinred" id="sinred">Sin conexión · ves lo último que se cargó</div>
@@ -1608,7 +1720,7 @@
             via: 'Carreras cortas',
             lugar: '23 de Enero',
             moto: 1.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1619,7 +1731,7 @@
             via: 'Carreras cortas',
             lugar: 'Av. 15',
             moto: 1.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1630,7 +1742,7 @@
             via: 'Carreras cortas',
             lugar: 'Buenos Aires (Asodega)',
             moto: 1.0,
-            carro: null,
+            carro: 3.9,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1641,7 +1753,7 @@
             via: 'Carreras cortas',
             lugar: 'Cementerio Onia',
             moto: 1.0,
-            carro: null,
+            carro: 4.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1652,7 +1764,7 @@
             via: 'Carreras cortas',
             lugar: 'Centro',
             moto: 1.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1663,7 +1775,7 @@
             via: 'Carreras cortas',
             lugar: 'El Bosque',
             moto: 1.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1674,7 +1786,7 @@
             via: 'Carreras cortas',
             lugar: 'La Páez',
             moto: 1.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1685,7 +1797,7 @@
             via: 'Carreras cortas',
             lugar: 'La Pedregosa (Redoma)',
             moto: 1.0,
-            carro: null,
+            carro: 4.2,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1696,7 +1808,7 @@
             via: 'Carreras cortas',
             lugar: 'La Playita',
             moto: 1.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1707,7 +1819,7 @@
             via: 'Carreras cortas',
             lugar: 'Las Primicias',
             moto: 1.0,
-            carro: null,
+            carro: 4.4,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1718,7 +1830,7 @@
             via: 'Carreras cortas',
             lugar: 'Paraíso',
             moto: 1.0,
-            carro: null,
+            carro: 3.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1729,7 +1841,7 @@
             via: 'Carreras cortas',
             lugar: 'Campo Alegre',
             moto: 2.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1740,7 +1852,7 @@
             via: 'Carreras cortas',
             lugar: 'Colinas de Buenos Aires',
             moto: 2.0,
-            carro: null,
+            carro: 4.4,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1751,7 +1863,7 @@
             via: 'Carreras cortas',
             lugar: 'La Motoza',
             moto: 2.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1762,7 +1874,7 @@
             via: 'Carreras cortas',
             lugar: 'La Pedregosa ULA',
             moto: 2.0,
-            carro: null,
+            carro: 6.2,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1773,7 +1885,7 @@
             via: 'Vía El Zulia',
             lugar: 'Pedeca',
             moto: 2.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1784,7 +1896,7 @@
             via: 'Vía El Zulia',
             lugar: 'Caño Frío',
             moto: 3.0,
-            carro: null,
+            carro: 5.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1795,7 +1907,7 @@
             via: 'Vía El Zulia',
             lugar: 'El Taparo',
             moto: 3.0,
-            carro: null,
+            carro: 3.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1806,7 +1918,7 @@
             via: 'Vía El Zulia',
             lugar: 'Los Pozones',
             moto: 3.0,
-            carro: null,
+            carro: 5.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1817,7 +1929,7 @@
             via: 'Vía El Zulia',
             lugar: 'Parque Chama',
             moto: 3.0,
-            carro: null,
+            carro: 4.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1828,7 +1940,7 @@
             via: 'Vía El Zulia',
             lugar: 'Parque Chama II',
             moto: 4.0,
-            carro: null,
+            carro: 5.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1839,7 +1951,7 @@
             via: 'Vía El Zulia',
             lugar: 'Alcabala Vera Agua',
             moto: 5.0,
-            carro: null,
+            carro: 7.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1850,7 +1962,7 @@
             via: 'Vía El Zulia',
             lugar: 'Cañito',
             moto: 5.0,
-            carro: null,
+            carro: 6.9,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1861,7 +1973,7 @@
             via: 'Vía El Zulia',
             lugar: 'Caracolí',
             moto: 10.0,
-            carro: null,
+            carro: 11.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1872,7 +1984,7 @@
             via: 'Vía El Zulia',
             lugar: 'KM 35',
             moto: 15.0,
-            carro: null,
+            carro: 15.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1883,7 +1995,7 @@
             via: 'Vía El Zulia',
             lugar: 'Moralito',
             moto: 15.0,
-            carro: null,
+            carro: 17.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1894,7 +2006,7 @@
             via: 'Vía El Zulia',
             lugar: 'El Ubito',
             moto: 17.0,
-            carro: null,
+            carro: 21.2,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1905,7 +2017,7 @@
             via: 'Vía El Zulia',
             lugar: 'Santa Bárbara',
             moto: 25.0,
-            carro: null,
+            carro: 29.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1916,7 +2028,7 @@
             via: 'Vía El Zulia',
             lugar: 'Santa Cruz Zulia',
             moto: 40.0,
-            carro: null,
+            carro: 40.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1927,7 +2039,7 @@
             via: 'Vía El Zulia',
             lugar: 'Encontrado',
             moto: 45.0,
-            carro: null,
+            carro: 51.4,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1938,7 +2050,7 @@
             via: 'Vía El Zulia',
             lugar: 'El Guayabo',
             moto: 60.0,
-            carro: null,
+            carro: 65.2,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1949,7 +2061,7 @@
             via: 'Vía El Zulia',
             lugar: 'Casigua El Cubo',
             moto: 90.0,
-            carro: null,
+            carro: 75.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1960,7 +2072,7 @@
             via: 'Vía Mérida',
             lugar: 'La Vega I',
             moto: 2.0,
-            carro: null,
+            carro: 4.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -1971,7 +2083,7 @@
             via: 'Vía Mérida',
             lugar: 'La Vega II',
             moto: 3.0,
-            carro: null,
+            carro: 3.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1982,7 +2094,7 @@
             via: 'Vía Mérida',
             lugar: 'Peaje Vía Mérida',
             moto: 3.0,
-            carro: null,
+            carro: 4.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -1993,7 +2105,7 @@
             via: 'Vía Mérida',
             lugar: 'Palmita',
             moto: 7.0,
-            carro: null,
+            carro: 8.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2004,7 +2116,7 @@
             via: 'Vía Mérida',
             lugar: 'El Anís',
             moto: 12.0,
-            carro: null,
+            carro: 16.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2015,7 +2127,7 @@
             via: 'Vía Mérida',
             lugar: 'La Providencia',
             moto: 15.0,
-            carro: null,
+            carro: 13.4,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2026,7 +2138,7 @@
             via: 'Vía Mérida',
             lugar: 'Mesa Bolívar',
             moto: 15.0,
-            carro: null,
+            carro: 14.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2037,7 +2149,7 @@
             via: 'Vía Mérida',
             lugar: 'Alcabala La Victoria',
             moto: 20.0,
-            carro: null,
+            carro: 19.9,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2048,7 +2160,7 @@
             via: 'Vía Mérida',
             lugar: 'La Lagunillas',
             moto: 20.0,
-            carro: null,
+            carro: 25.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2059,7 +2171,7 @@
             via: 'Vía Mérida',
             lugar: 'Santa Cruz',
             moto: 20.0,
-            carro: null,
+            carro: 25.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2070,7 +2182,7 @@
             via: 'Vía Mérida',
             lugar: 'Ejido',
             moto: 25.0,
-            carro: null,
+            carro: 33.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2081,7 +2193,7 @@
             via: 'Vía Mérida',
             lugar: 'Mesa de las Palmas',
             moto: 25.0,
-            carro: null,
+            carro: 20.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2092,7 +2204,7 @@
             via: 'Vía Mérida',
             lugar: 'Tovar',
             moto: 25.0,
-            carro: null,
+            carro: 31.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2103,7 +2215,7 @@
             via: 'Vía Mérida',
             lugar: 'Mérida',
             moto: 30.0,
-            carro: null,
+            carro: 38.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2114,7 +2226,7 @@
             via: 'Vía Mérida',
             lugar: 'Tabay',
             moto: 35.0,
-            carro: null,
+            carro: 49.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2125,7 +2237,7 @@
             via: 'Vía Mérida',
             lugar: 'Bailadores',
             moto: 40.0,
-            carro: null,
+            carro: 38.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2136,7 +2248,7 @@
             via: 'Vía Mérida',
             lugar: 'Apartadero',
             moto: 60.0,
-            carro: null,
+            carro: 73.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2147,7 +2259,7 @@
             via: 'Vía Panamericana',
             lugar: 'Redoma de la Blanca',
             moto: 2.0,
-            carro: null,
+            carro: 4.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2158,7 +2270,7 @@
             via: 'Vía Panamericana',
             lugar: 'Alta Vista',
             moto: 3.0,
-            carro: null,
+            carro: 5.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2169,7 +2281,7 @@
             via: 'Vía Panamericana',
             lugar: 'Aroa II',
             moto: 3.0,
-            carro: null,
+            carro: 5.4,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2180,7 +2292,7 @@
             via: 'Vía Panamericana',
             lugar: 'Blanca Universidad',
             moto: 3.0,
-            carro: null,
+            carro: 5.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2191,7 +2303,7 @@
             via: 'Vía Panamericana',
             lugar: 'Las Delicias',
             moto: 3.0,
-            carro: null,
+            carro: 5.3,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2202,7 +2314,7 @@
             via: 'Vía Panamericana',
             lugar: 'Prado Hermoso',
             moto: 3.0,
-            carro: null,
+            carro: 5.2,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2213,7 +2325,7 @@
             via: 'Vía Panamericana',
             lugar: 'Los Robles',
             moto: 4.0,
-            carro: null,
+            carro: 6.0,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2224,7 +2336,7 @@
             via: 'Vía Panamericana',
             lugar: 'Aroa I',
             moto: 5.0,
-            carro: null,
+            carro: 6.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2235,7 +2347,7 @@
             via: 'Vía Panamericana',
             lugar: 'Mucujepe',
             moto: 5.0,
-            carro: null,
+            carro: 7.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2246,7 +2358,7 @@
             via: 'Vía Panamericana',
             lugar: 'Villa los Ángeles',
             moto: 5.0,
-            carro: null,
+            carro: 5.9,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2257,7 +2369,7 @@
             via: 'Vía Panamericana',
             lugar: 'Los Naranjos',
             moto: 12.0,
-            carro: null,
+            carro: 11.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2268,7 +2380,7 @@
             via: 'Vía Panamericana',
             lugar: '4 Esquinas',
             moto: 15.0,
-            carro: null,
+            carro: 18.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2279,7 +2391,7 @@
             via: 'Vía Panamericana',
             lugar: 'Guayabones',
             moto: 15.0,
-            carro: null,
+            carro: 13.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2290,7 +2402,7 @@
             via: 'Vía Panamericana',
             lugar: 'Santa Elena',
             moto: 20.0,
-            carro: null,
+            carro: 20.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2301,7 +2413,7 @@
             via: 'Vía Panamericana',
             lugar: 'El Chivo',
             moto: 25.0,
-            carro: null,
+            carro: 26.9,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2312,7 +2424,7 @@
             via: 'Vía Panamericana',
             lugar: 'Tucaní',
             moto: 30.0,
-            carro: null,
+            carro: 35.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2323,7 +2435,7 @@
             via: 'Vía Panamericana',
             lugar: 'Caja Seca',
             moto: 45.0,
-            carro: null,
+            carro: 53.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2334,7 +2446,7 @@
             via: 'Vía Táchira',
             lugar: 'Puente de Onia',
             moto: 2.0,
-            carro: null,
+            carro: 5.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2345,7 +2457,7 @@
             via: 'Vía Táchira',
             lugar: 'KM 9',
             moto: 3.0,
-            carro: null,
+            carro: 6.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2356,7 +2468,7 @@
             via: 'Vía Táchira',
             lugar: 'KM 12',
             moto: 4.0,
-            carro: null,
+            carro: 8.3,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2367,7 +2479,7 @@
             via: 'Vía Táchira',
             lugar: 'Carlos Andrés',
             moto: 5.0,
-            carro: null,
+            carro: 7.9,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2378,7 +2490,7 @@
             via: 'Vía Táchira',
             lugar: 'KM 15',
             moto: 6.0,
-            carro: null,
+            carro: 9.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2389,7 +2501,7 @@
             via: 'Vía Táchira',
             lugar: 'Culebria',
             moto: 10.0,
-            carro: null,
+            carro: 12.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2400,7 +2512,7 @@
             via: 'Vía Táchira',
             lugar: 'Peaje Zea',
             moto: 10.0,
-            carro: null,
+            carro: 13.1,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2411,7 +2523,7 @@
             via: 'Vía Táchira',
             lugar: 'Caño Tigre',
             moto: 15.0,
-            carro: null,
+            carro: 17.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2422,7 +2534,7 @@
             via: 'Vía Táchira',
             lugar: 'La Tendida',
             moto: 15.0,
-            carro: null,
+            carro: 17.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2433,7 +2545,7 @@
             via: 'Vía Táchira',
             lugar: 'Los Giros',
             moto: 15.0,
-            carro: null,
+            carro: 27.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2444,7 +2556,7 @@
             via: 'Vía Táchira',
             lugar: 'Coloncito',
             moto: 20.0,
-            carro: null,
+            carro: 36.8,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2455,7 +2567,7 @@
             via: 'Vía Táchira',
             lugar: 'Zea',
             moto: 20.0,
-            carro: null,
+            carro: 23.7,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2466,7 +2578,7 @@
             via: 'Vía Táchira',
             lugar: 'La Fría',
             moto: 30.0,
-            carro: null,
+            carro: 48.4,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2477,7 +2589,7 @@
             via: 'Vía Táchira',
             lugar: 'El Puerto',
             moto: 35.0,
-            carro: null,
+            carro: 52.5,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2488,7 +2600,7 @@
             via: 'Vía Táchira',
             lugar: 'Aguas Clara',
             moto: 45.0,
-            carro: null,
+            carro: 60.2,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: false,
@@ -2499,7 +2611,7 @@
             via: 'Vía Táchira',
             lugar: 'San Juan de Colón',
             moto: 45.0,
-            carro: null,
+            carro: 62.3,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2510,7 +2622,7 @@
             via: 'Vía Táchira',
             lugar: 'San Cristóbal',
             moto: 70.0,
-            carro: null,
+            carro: 87.6,
             quien: 'Gerente de zona · El Vigía',
             cuando: '2026-11-25T18:40',
             foto: true,
@@ -2805,11 +2917,206 @@
             estado: 'propuesto',
           },
         ],
+        tucani: [
+          {
+            id: 't1',
+            via: 'En Tucaní',
+            lugar: 'Centro',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't2',
+            via: 'Alrededores',
+            lugar: 'Agua Caliente',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't3',
+            via: 'Alrededores',
+            lugar: 'El Pinar',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't4',
+            via: 'Alrededores',
+            lugar: 'Chimomo',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't5',
+            via: 'Alrededores',
+            lugar: 'El Charal',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't6',
+            via: 'Alrededores',
+            lugar: 'La Esmeralda',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't7',
+            via: 'Alrededores',
+            lugar: 'El Tesoro Alto',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't8',
+            via: 'Alrededores',
+            lugar: 'Playa Grande',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't9',
+            via: 'Alrededores',
+            lugar: 'La Gran Parada',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't10',
+            via: 'Alrededores',
+            lugar: 'El Bijao',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't11',
+            via: 'Alrededores',
+            lugar: 'La Victoria',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't12',
+            via: 'Alrededores',
+            lugar: 'Mata de Coco',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't13',
+            via: 'Alrededores',
+            lugar: 'Agua Colorada',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't14',
+            via: 'Alrededores',
+            lugar: 'Costa Rica',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't15',
+            via: 'Alrededores',
+            lugar: 'El Oso',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+          {
+            id: 't16',
+            via: 'Alrededores',
+            lugar: 'Las Mesitas',
+            moto: null,
+            carro: null,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-29T17:00',
+            foto: false,
+            estado: 'propuesto',
+            nota: 'Sector de Tucaní: el equipo local confirma el nombre y pone el precio.',
+          },
+        ],
       };
       const ZONAS = {
         vigia: {
           nombre: 'El Vigía',
           estado: 'Mérida',
+          hash: '#el-vigia',
           redondeo: 0.1,
           salida: {
             corto: 'Centro de El Vigía',
@@ -2818,11 +3125,12 @@
             dentro: 'Dentro del centro',
           },
           grupos: { 'Carreras cortas': 'Carreras cortas en la ciudad' },
-          nota: '<b>Tabulador de El Vigía:</b> ochenta y tres puntos en cinco vías, cargados por el equipo local y ya en vivo en la app (moto). Carreras cortas a 1 dólar. <b>Noche:</b> de 9 pm a 6 am se suma 30 %. Carro todavía no tiene tabulador: esa casilla está vacía y marcada para que el equipo la llene.',
+          nota: '<b>Tabulador de El Vigía:</b> ochenta y tres puntos en cinco vías, cargados por el equipo local y ya en vivo en la app (moto). Carreras cortas a 1 dólar. <b>Noche:</b> de 9 pm a 6 am se suma 30 %. <b>Carro:</b> calculado por Divoox con la tarifa de carro (1,50 $ de arranque, 0,45 $ por km y 0,06 $ por minuto, mínimo 3,50 $) sobre la misma distancia y el mismo tiempo por carretera de cada recorrido de moto.',
         },
         guayana: {
           nombre: 'Puerto Ordaz y San Félix',
           estado: 'Bolívar',
+          hash: '#puerto-ordaz',
           redondeo: 0.5,
           salida: {
             corto: 'Alta Vista (centro)',
@@ -2837,6 +3145,23 @@
           },
           nota: '<b>Ciudad Guayana:</b> veintiséis sectores desde Alta Vista, en cinco zonas. Es la propuesta de Divoox del 27 de noviembre: el Gerente de Zona la confirma en la calle y Gerencia la aprueba. <b>Noche:</b> de 9 pm a 6 am se suma 30 %, redondeado a 0,50.',
         },
+        tucani: {
+          nombre: 'Tucaní',
+          estado: 'Mérida',
+          hash: '#tucani',
+          redondeo: 0.1,
+          salida: {
+            corto: 'Centro de Tucaní',
+            largo: 'Centro de Tucaní',
+            lugar: 'Centro',
+            dentro: 'Dentro de Tucaní',
+          },
+          grupos: {
+            'En Tucaní': 'Carreras cortas en Tucaní',
+            Alrededores: 'Sectores de los alrededores',
+          },
+          nota: '<b>Tucaní:</b> los sectores ya están cargados desde el catálogo de lugares de Divoox y esperan su precio. El equipo de Tucaní confirma cada nombre en la calle, pone el precio de moto y de carro con «Editar», y Gerencia lo aprueba. Si falta un sector, se suma con «+ Agregar». <b>Noche:</b> de 9 pm a 6 am se suma 30 %.',
+        },
       };
       // Propuestas de ejemplo para ver la revisión (solo en la maqueta)
       const EJEMPLOS = [
@@ -2844,7 +3169,7 @@
           zona: 'vigia',
           base: 'KM 9',
           moto: 3.5,
-          carro: null,
+          carro: 6.8,
           quien: 'Gerente de zona · El Vigía',
           cuando: '2026-11-29T10:12',
           foto: true,
@@ -2864,7 +3189,7 @@
           zona: 'vigia',
           base: 'Palmita',
           moto: 6.5,
-          carro: null,
+          carro: 8.8,
           quien: 'Coordinador · El Vigía',
           cuando: '2026-11-29T12:05',
           foto: false,
@@ -2884,6 +3209,11 @@
             txt: `<b>${f.quien}</b> propuso ${f.lugar} (${f.via}): moto ${usd(f.moto)}, carro ${usd(f.carro)}.`,
             zona: 'guayana',
           });
+        s.registro.push({
+          t: '2026-11-29T17:00',
+          txt: `<b>Soporte Divoox</b> cargó ${s.filas.tucani.length} sectores de Tucaní, sin precio, para que el equipo local los revise.`,
+          zona: 'tucani',
+        });
         s.registro.push({
           t: '2026-11-25T18:40',
           txt: '<b>Gerencia</b> aprobó y cerró el tabulador de El Vigía: ochenta y tres puntos de moto.',
@@ -2927,10 +3257,39 @@
         S = null;
       }
       if (!S || !S.filas || !S.filas.vigia) S = nuevoEstado();
+      // Lo que ya estaba guardado en el celular recibe lo nuevo sin perder nada (misma llave):
+      // el carro calculado de El Vigía donde seguía vacío y las ciudades que se sumaron después.
+      (function ponerAlDia() {
+        const fresco = nuevoEstado();
+        for (const z in fresco.filas) {
+          if (!S.filas[z]) {
+            S.filas[z] = fresco.filas[z];
+            S.registro.push(...fresco.registro.filter((r) => r.zona === z));
+            continue;
+          }
+          const base = {};
+          for (const f of fresco.filas[z]) if (!f.ejemplo) base[f.lugar] = f;
+          for (const f of S.filas[z]) {
+            const b = base[f.lugar];
+            if (f.carro == null && b && b.carro != null && (f.id === b.id || f.ejemplo))
+              f.carro = b.carro;
+          }
+        }
+        if (!S.carroVigia) {
+          S.carroVigia = true;
+          S.registro.push({
+            t: '2026-11-29T17:00',
+            txt: '<b>Soporte Divoox</b> calculó el carro de los ochenta y tres recorridos de El Vigía con la tarifa de carro, sobre la misma distancia y tiempo de la moto.',
+            zona: 'vigia',
+          });
+        }
+        guardar();
+      })();
       function zonaDelEnlace() {
         const h = (location.hash || '').toLowerCase();
         if (/puerto-ordaz|san-felix|guayana/.test(h)) S.zona = 'guayana';
         else if (/el-vigia|vigia/.test(h)) S.zona = 'vigia';
+        else if (/tucani/.test(h)) S.zona = 'tucani';
       }
       zonaDelEnlace();
       addEventListener('hashchange', () => {
@@ -3002,17 +3361,21 @@
                 S.zona = b.dataset.z;
                 guardar();
                 try {
-                  history.replaceState(
-                    null,
-                    '',
-                    b.dataset.z === 'guayana' ? '#puerto-ordaz' : '#el-vigia',
-                  );
+                  history.replaceState(null, '', ZONAS[b.dataset.z].hash);
                 } catch (e) {}
                 $('q').value = '';
+                $('qBorrar').hidden = true;
                 $('fVia').value = '';
                 pintar();
               }),
           );
+        const activa = $('zonas').querySelector('button.on');
+        if (activa) {
+          const zn = $('zonas'),
+            fin = activa.offsetLeft + activa.offsetWidth + 16;
+          if (fin > zn.scrollLeft + zn.clientWidth) zn.scrollLeft = fin - zn.clientWidth;
+          else if (activa.offsetLeft - 16 < zn.scrollLeft) zn.scrollLeft = activa.offsetLeft - 16;
+        }
         const tot = Object.keys(ZONAS).reduce((a, z) => a + pendientes(z).length, 0);
         $('pendG').textContent = tot ? `(${tot})` : '';
       }
@@ -3085,9 +3448,9 @@
         cerrado:
           '<span class="etq e-cerrado"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Cerrado</span>',
       };
-      function chip(nombre, ico, v) {
+      function chip(nombre, ico, v, revisar) {
         if (v == null)
-          return `<div class="chip sin">${ico}<div class="t"><span class="l">${nombre}</span><br><b>Falta referencia</b></div></div>`;
+          return `<div class="chip sin">${ico}<div class="t"><span class="l">${nombre}</span><br><b>${revisar ? 'Por revisar' : 'Falta referencia'}</b></div></div>`;
         return `<div class="chip">${ico}<div class="t"><span class="l">${nombre} desde</span> <b>${dol(v)}</b><small>${bs(v)}</small></div></div>`;
       }
       function pintarEquipo() {
@@ -3095,7 +3458,7 @@
           todas = S.filas[z].filter((f) => f.estado !== 'reemplazado' && f.estado !== 'rechazado');
         const unicas = todas.filter((f) => !f.reemplaza);
         const cuenta = (e) => todas.filter((f) => f.estado === e).length;
-        const sinCarro = unicas.filter((f) => f.carro == null).length;
+        const sinCarro = unicas.filter((f) => f.carro == null && f.moto != null).length;
         $('salida').innerHTML =
           `<i class="pa" aria-hidden="true"></i><span><span class="lg">Salida de referencia</span><span class="ct">Salida</span>: <b>${esc(ZONAS[z].salida.largo)}</b></span>`;
         $('tasa').innerHTML =
@@ -3125,7 +3488,7 @@
           const m = nn ? noche(f.moto, z) : f.moto,
             c = nn ? noche(f.carro, z) : f.carro,
             d = esc(destino(f, z));
-          return `<article class="ruta" data-ed="${f.id}">${TRAZO}<div class="pts"><span class="a"><span class="o"><span class="sr">De </span>${sal}</span>${f.reemplaza ? '<span class="etq e-propuesto">Cambio</span>' : ETQ[f.estado] || ''}</span><span class="b"><span class="sr">a </span>${d}</span></div><button class="editar" type="button" data-ed="${f.id}" aria-label="Editar ${sal} a ${d}">Editar</button><div class="precios">${chip(nn ? 'Moto noche' : 'Moto', IMOTO, m)}${chip(nn ? 'Carro noche' : 'Carro', ICARRO, c)}</div></article>`;
+          return `<article class="ruta" data-ed="${f.id}">${TRAZO}<div class="pts"><span class="a"><span class="o"><span class="sr">De </span>${sal}</span>${f.reemplaza ? '<span class="etq e-propuesto">Cambio</span>' : ETQ[f.estado] || ''}</span><span class="b"><span class="sr">a </span>${d}</span></div><button class="editar" type="button" data-ed="${f.id}" aria-label="Editar ${sal} a ${d}">Editar</button><div class="precios">${chip(nn ? 'Moto noche' : 'Moto', IMOTO, m, f.estado === 'propuesto')}${chip(nn ? 'Carro noche' : 'Carro', ICARRO, c, f.estado === 'propuesto')}</div></article>`;
         };
         const porGrupo = new Map();
         for (const f of lista) {
@@ -3310,7 +3673,7 @@
             `<div class="vaciocola"><b>✓ Todo revisado en ${ZONAS[z].nombre}</b>No hay propuestas esperando.</div>`;
         } else {
           $('gCola').innerHTML =
-            `<div class="herr"><span style="color:var(--gris);font-size:13px;flex:1">${cola.length} propuestas en ${ZONAS[z].nombre}. Lo aprobado queda cerrado como referencia de la ciudad.</span>${cola.filter((f) => !f.reemplaza).length > 1 ? `<button class="btn claro" id="aprobarTodo">Aprobar las ${cola.filter((f) => !f.reemplaza).length} nuevas</button>` : ''}</div><div class="cola">` +
+            `<div class="herr"><span style="color:var(--gris);font-size:13px;flex:1">${cola.length} propuestas en ${ZONAS[z].nombre}. Lo aprobado queda cerrado como referencia de la ciudad.</span>${cola.filter((f) => !f.reemplaza && conPrecio(f)).length > 1 ? `<button class="btn claro" id="aprobarTodo">Aprobar las ${cola.filter((f) => !f.reemplaza && conPrecio(f)).length} nuevas</button>` : ''}</div><div class="cola">` +
             cola
               .map((f) => {
                 const vieja = f.reemplaza ? S.filas[z].find((x) => x.id === f.reemplaza) : null,
@@ -3318,7 +3681,7 @@
                 return `<article class="tarjeta"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h3>${esc(ZONAS[z].salida.corto)} → ${esc(destino(f, z))}</h3><div class="via">${esc(f.ciudad)} · ${esc(grupo(f.via, z))}</div></div><span class="estado e-propuesto">${vieja ? 'Cambio de precio' : 'Lugar nuevo'}</span></div>
       <div class="cambio"><span class="s">Moto</span><span class="flecha">${diff(vieja ? vieja.moto : null, f.moto)}</span><span class="s">Carro</span><span class="flecha">${diff(vieja ? vieja.carro : null, f.carro)}</span></div>
       <div class="meta">${ft ? `<span class="prueba" data-foto="${f.id}" style="background-image:url('${ft}')"></span>` : '<span class="prueba" style="display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;cursor:default">Sin prueba</span>'}<div><b style="color:var(--negro)">${esc(f.quien)}</b><br>${fecha(f.cuando)}${f.nota ? `<br>«${esc(f.nota)}»` : ''}${f.ejemplo ? ' <span class="tagej">ejemplo</span>' : ''}</div></div>
-      <div class="botones"><button class="btn claro" data-rech="${f.id}">Rechazar</button><button class="btn verde" data-apr="${f.id}">Aprobar</button></div></article>`;
+      <div class="botones"><button class="btn claro" data-rech="${f.id}">Rechazar</button>${conPrecio(f) ? `<button class="btn verde" data-apr="${f.id}">Aprobar</button>` : '<span class="faltaP">Se aprueba cuando el equipo ponga el precio</span>'}</div></article>`;
               })
               .join('') +
             `</div>`;
@@ -3336,7 +3699,7 @@
           const t = $('aprobarTodo');
           if (t)
             t.onclick = () => {
-              cola.filter((f) => !f.reemplaza).forEach((f) => aprobar(f.id, true));
+              cola.filter((f) => !f.reemplaza && conPrecio(f)).forEach((f) => aprobar(f.id, true));
               toast('Aprobados y cerrados.', true);
               pintar();
             };
@@ -3345,10 +3708,13 @@
         $('gRegistro').innerHTML =
           `<div class="hoja"><ul class="reg">${reg.map((r) => `<li><time>${fecha(r.t)}</time><span>${r.txt}</span></li>`).join('')}</ul></div><p style="color:var(--gris);font-size:12px">El registro no se borra: guarda quién cambió qué y a qué hora.</p>`;
       }
+      function conPrecio(f) {
+        return f.moto != null || f.carro != null;
+      }
       function aprobar(id, callado) {
         const z = S.zona,
           f = S.filas[z].find((x) => x.id === id);
-        if (!f) return;
+        if (!f || !conPrecio(f)) return;
         const ahora = new Date().toISOString();
         if (f.reemplaza) {
           const v = S.filas[z].find((x) => x.id === f.reemplaza);
@@ -3540,6 +3906,14 @@
       ['q', 'fEstado', 'noche', 'fVia'].forEach((i) =>
         $(i).addEventListener('input', pintarEquipo),
       );
+      const verBorrar = () => ($('qBorrar').hidden = !$('q').value);
+      $('q').addEventListener('input', verBorrar);
+      $('qBorrar').onclick = () => {
+        $('q').value = '';
+        verBorrar();
+        pintarEquipo();
+        $('q').focus();
+      };
       $('agregar').onclick = () => abrirForm(null);
       function pintar() {
         $('rolEquipo').classList.toggle('on', S.rol !== 'gerencia');
@@ -3564,6 +3938,7 @@
         e.preventDefault();
         aviso = e;
         $('instalar').classList.add('on');
+        document.querySelector('.barra').classList.add('conIns');
       });
       $('instalar').onclick = async () => {
         if (!aviso) return;
@@ -3571,10 +3946,14 @@
         const r = await aviso.userChoice;
         aviso = null;
         $('instalar').classList.remove('on');
+        document.querySelector('.barra').classList.remove('conIns');
         if (r.outcome === 'accepted')
           toast('Listo: la referencia quedó en tu pantalla de inicio.', true);
       };
-      window.addEventListener('appinstalled', () => $('instalar').classList.remove('on'));
+      window.addEventListener('appinstalled', () => {
+        $('instalar').classList.remove('on');
+        document.querySelector('.barra').classList.remove('conIns');
+      });
       const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream,
         instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
       let iosVisto = false;
