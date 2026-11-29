@@ -76,8 +76,8 @@ describe('C-FICHA-VEHICULO-EQUIPO: el equipo corrige el vehículo y sus fotos de
     const cambiar = (cuerpo: Record<string, unknown>) =>
       s.m.llamar('PUT', `/datos/admin/vehiculos/${s.vehiculoId}/datos`, cuerpo, s.admin.token);
     const r = await cambiar({
-      marca: 'Bera',
-      modelo: 'SBR',
+      marca: 'Motos Divoox',
+      modelo: 'M150',
       anio: 2022,
       color: 'Rojo',
       placa: 'ab9x87y',
@@ -86,7 +86,7 @@ describe('C-FICHA-VEHICULO-EQUIPO: el equipo corrige el vehículo y sus fotos de
     const v = await s.m.DB.prepare('SELECT marca, color, placa, anio FROM vehiculos WHERE id = ?')
       .bind(s.vehiculoId)
       .first<Record<string, unknown>>();
-    expect(v).toMatchObject({ marca: 'Bera', color: 'Rojo', placa: 'AB9X87Y', anio: 2022 });
+    expect(v).toMatchObject({ marca: 'Motos Divoox', color: 'Rojo', placa: 'AB9X87Y', anio: 2022 });
     const a = await s.m.DB.prepare(
       "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'vehiculo.datos_equipo' AND objeto = ?",
     )
@@ -94,14 +94,14 @@ describe('C-FICHA-VEHICULO-EQUIPO: el equipo corrige el vehículo y sus fotos de
       .first<{ n: number }>();
     expect(Number(a?.n)).toBe(1);
     expect(
-      (await cambiar({ marca: 'Bera', color: 'Rojo', placa: '1' })).estado,
+      (await cambiar({ marca: 'Motos Divoox', color: 'Rojo', placa: '1' })).estado,
     ).toBeGreaterThanOrEqual(400);
     // Otra cuenta con otra moto: no puede quedarse con la misma placa.
     const otra = await escenarioOtro(s);
     const rep = await s.m.llamar(
       'PUT',
       `/datos/admin/vehiculos/${otra}/datos`,
-      { marca: 'Bera', color: 'Rojo', placa: 'AB9X87Y' },
+      { marca: 'Motos Divoox', color: 'Rojo', placa: 'AB9X87Y' },
       s.admin.token,
     );
     expect(rep.estado).toBe(409);
@@ -168,7 +168,7 @@ describe('C-FICHA-VEHICULO-EQUIPO: el equipo corrige el vehículo y sus fotos de
     const r = await s.m.llamar(
       'PUT',
       `/datos/admin/vehiculos/${s.vehiculoId}/datos`,
-      { marca: 'Bera', color: 'Rojo', placa: 'AB9X87Y' },
+      { marca: 'Motos Divoox', color: 'Rojo', placa: 'AB9X87Y' },
       rep.token,
     );
     expect(r.estado).toBe(403);
