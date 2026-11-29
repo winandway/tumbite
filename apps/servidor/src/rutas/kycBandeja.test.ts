@@ -200,8 +200,9 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     expect(fila.comprobaciones).toEqual([
       { pieza: 'doc_frente', tono: 'hecho', motivo: 'cuadra' },
       { pieza: 'doc_reverso', tono: 'pendiente', motivo: 'ilegible' },
-      // La foto de la cara que miró la comprobación no es la que está en la verificación: a mano.
-      { pieza: 'selfie', tono: 'apagado', motivo: 'a_mano' },
+      // La foto de la cara que miró la comprobación no es la que está en la verificación: por
+      // revisar, en ámbar (C-FOTO-ESTADO-REAL: nunca «a mano» en gris).
+      { pieza: 'selfie', tono: 'pendiente', motivo: 'por_revisar' },
     ]);
   });
 

@@ -70,8 +70,10 @@
     abrir.href = destino;
     abrir.textContent = es ? 'Abrir' : 'Open';
     abrir.setAttribute('data-testid', 'abrir-en-app');
+    // C-ENLACES-ABREN-APP · contraste AA: el rojo oscuro de apoyo de Divoox (#C20A1A, 5,9:1 con el
+    // blanco); el rojo principal #F20D20 con letra blanca no llega a 4,5:1.
     abrir.style.cssText =
-      'flex:none;background:#F20D20;color:#FFFFFF;text-decoration:none;font-family:Poppins,system-ui,sans-serif;' +
+      'flex:none;background:#C20A1A;color:#FFFFFF;text-decoration:none;font-family:Poppins,system-ui,sans-serif;' +
       'font-weight:600;font-size:15px;padding:9px 18px;border-radius:999px;white-space:nowrap';
     cerrar.onclick = function () {
       barra.remove();

@@ -127,8 +127,10 @@ export const T_VERIFICACIONES = {
       confianza_baja: 'poca confianza, míralo',
       repetir: 'se le pidió repetirla',
       a_mano: 'a mano',
-      aprobada: 'aprobada',
+      aprobada: 'Aprobada',
       por_revisar: 'por revisar',
+      rechazada: 'Rechazada',
+      falta: 'falta',
       cerca: 'en su dirección',
       lejos: 'lejos de su dirección',
     } as Record<string, string>,
@@ -266,8 +268,10 @@ export const T_VERIFICACIONES = {
       confianza_baja: 'low confidence, check it',
       repetir: 'asked to retake',
       a_mano: 'by hand',
-      aprobada: 'approved',
+      aprobada: 'Approved',
       por_revisar: 'to review',
+      rechazada: 'Rejected',
+      falta: 'missing',
       cerca: 'at its address',
       lejos: 'far from its address',
     } as Record<string, string>,
@@ -297,7 +301,7 @@ export const deTabla = (tabla: Record<string, string>, clave: string, porDefecto
 
 export type Comprobacion = {
   pieza: string;
-  tono: 'hecho' | 'pendiente' | 'apagado';
+  tono: 'hecho' | 'pendiente' | 'apagado' | 'problema';
   motivo: string;
   clase?: string;
 };

@@ -72,6 +72,7 @@ import {
   leerEstadoBandeja,
   leerTipoBandeja,
   resumenCara,
+  comprobacionReal,
   resumenComprobacion,
   ZONA_BANDEJA_SQL,
 } from './kycBandeja';
@@ -751,6 +752,14 @@ kyc.get('/admin/kyc/:id', async (c) => {
       return null;
     }
   };
+  const decididasFicha = new Map(
+    (
+      await db
+        .prepare('SELECT pieza, estado FROM kyc_piezas WHERE usuario_id = ?')
+        .bind(id)
+        .all<{ pieza: string; estado: string }>()
+    ).results.map((x) => [x.pieza, x.estado]),
+  );
   return c.json({
     persona: u,
     kyc: {
@@ -765,15 +774,29 @@ kyc.get('/admin/kyc/:id', async (c) => {
         ['local', f?.local],
       ] as const
     )
-      .filter(([, clave]) => Boolean(clave))
+      // C-FOTO-ESTADO-REAL: la misma pieza que la lista (lo decidido por foto, o de la verificación).
+      .filter(
+        ([p, clave]) =>
+          Boolean(clave) ||
+          p === 'doc_frente' ||
+          p === 'selfie' ||
+          (p === 'local' && u.rol === 'restaurante'),
+      )
       .map(([p, clave]) =>
-        resumenComprobacion(
-          p,
-          p === 'local' ? null : deClave(clave),
-          p === 'local'
-            ? { distanciaM: f?.local_distancia_m ?? null, lejos: lejosLocal }
-            : undefined,
-        ),
+        comprobacionReal(p, {
+          tiene: Boolean(clave),
+          decidida: decididasFicha.get(p),
+          estado: String(f?.estado ?? 'pendiente'),
+          rol: String(u.rol),
+          automatica: () =>
+            resumenComprobacion(
+              p,
+              p === 'local' ? null : deClave(clave),
+              p === 'local'
+                ? { distanciaM: f?.local_distancia_m ?? null, lejos: lejosLocal }
+                : undefined,
+            ),
+        }),
       ),
     lecturas: fotosIa.map((x) => ({
       paso: x.paso,

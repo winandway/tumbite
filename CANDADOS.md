@@ -8048,3 +8048,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Costos en código.** Tope diario global `TOPE_CATALOGO_IA_CENTAVOS` (200 de fábrica, nunca sobre 500) y 300 lecturas por tienda al día, en `catalogo_ia_gasto`, mirados ANTES de llamar. Sin llave o con el tope: 503 «Escribe los datos a mano». El precio leído en otra moneda solo se convierte con la tasa vigente; si no, queda vacío (nunca inventado).
 - **Candados.** `apps/servidor/src/rutas/catalogoFoto.test.ts`. Rojo comprobado: sin montar la ruta caen cuatro pruebas; la foto de otra tienda da 422; con el cupo gastado no se llama a la IA.
 - **Falta en la app Divoox Merchant** (`apps/restaurante/src/Catalogo.tsx`): los mismos dos botones; va en la próxima compilación de Merchant.
+
+## C-FOTO-ESTADO-REAL — cada etiqueta de foto en Verificaciones dice su estado real, nunca «a mano» (29 nov 2026, orden de Richard por Gerencia, caso Villa Recarga) — conductores y negocios
+
+- **Qué se rompió.** En Verificaciones → Divoox Merchant → Aprobadas, la tarjeta de Villa Recarga decía en gris «Documento (frente): a mano», «Reverso: a mano», «Cara: a mano» y «Local: a mano», con las cuatro fotos aprobadas dentro de la ficha. A los conductores aprobados sin comprobación automática les pasaba lo mismo.
+- **Causa real.** La etiqueta solo mostraba la comprobación automática de la foto; cuando no había, decía «a mano» aunque una persona ya hubiera decidido. El arreglo del mismo día (C-MERCHANT-POR-FOTO) cubría solo a los negocios, y la ficha seguía con la regla vieja.
+- **Qué se hizo.** Una sola pieza, `comprobacionReal` (`rutas/kycBandeja.ts`), para la lista y la ficha, conductores y negocios: la foto obligatoria que no llegó, ámbar «falta»; lo decidido con su botón (`kyc_piezas`); lo decidido de la verificación entera, verde «Aprobada» o rojo «Rechazada»; si sigue pendiente, la comprobación automática, y sin ella ámbar «por revisar».
+- **Candados.** `fotoEstadoReal.test.ts`. Rojo comprobado quitando la regla de la verificación aprobada.
+- **Qué NO tocar.** No volver a mostrar «a mano» en una etiqueta. La comprobación automática nunca aprueba: solo se ve mientras la foto espera a una persona.
+
+## C-ENLACES-ABREN-APP · contraste del botón «Abrir» (29 nov 2026) — todos los países
+
+- El botón «Abrir» de la franja «Abrir en la app» era blanco sobre el rojo principal (4,0:1) y la revisión de accesibilidad frenaba la publicación. Ahora usa el rojo oscuro de apoyo de Divoox (#C20A1A, 5,9:1). Candado `apps/panel/src/abrirAppContraste.test.ts` (rojo comprobado con el color de antes). La lógica de los enlaces no se tocó.

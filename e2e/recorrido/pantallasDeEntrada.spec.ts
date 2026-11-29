@@ -130,9 +130,8 @@ for (const idioma of ['es', 'en'] as const) {
     await p.goto('/restaurant/');
     const crear = p.getByTestId('ir-a-crear-cuenta');
     await expect(crear).toBeVisible({ timeout: 30_000 });
-    await expect(crear).toHaveText(
-      en ? 'Create a restaurant account' : 'Crear cuenta de restaurante',
-    );
+    // C-MERCHANT (29 nov 2026): Divoox Merchant es de todos los comercios.
+    await expect(crear).toHaveText(en ? 'Create a business account' : 'Crear cuenta de comercio');
     await expect(p.getByText(/solo entras|created at divoox\.com/i)).toHaveCount(0);
     await expect(p.getByTestId('acceso-ayuda')).toBeVisible();
     await guardar(p, 'app-restaurante-app-entrar', true);
@@ -171,7 +170,7 @@ for (const idioma of ['es', 'en'] as const) {
     await p.getByTestId('crear-mi-cuenta').click();
     // Ya dentro: la app le ofrece completar su restaurante ahí mismo, sin pedirle una computadora.
     await expect(
-      p.getByRole('button', { name: en ? 'Complete my restaurant' : 'Completar mi restaurante' }),
+      p.getByRole('button', { name: en ? 'Complete my business' : 'Completar mi negocio' }),
     ).toBeVisible({ timeout: 30_000 });
     await guardar(p, 'app-restaurante-app-completar', true);
     if (!STAGING)

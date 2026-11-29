@@ -96,7 +96,8 @@ for (const idioma of ['es', 'en'] as const)
       .getByLabel(idioma === 'en' ? 'Category' : 'Categoría')
       .last()
       .fill(idioma === 'en' ? 'Household' : 'Hogar');
-    await p.getByLabel(idioma === 'en' ? 'Price' : 'Precio').fill('2.50');
+    // Nombre exacto: «Foto de una lista de precios» también contiene «precio» (C-CATALOGO-FOTO).
+    await p.getByLabel(idioma === 'en' ? 'Price' : 'Precio', { exact: true }).fill('2.50');
     await img.scrollIntoViewIfNeeded();
     if (CAPTURAS) await p.screenshot({ path: join(dir, `web-tienda-foto-producto-${idioma}.png`) });
     await p

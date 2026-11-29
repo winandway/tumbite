@@ -36,7 +36,7 @@ export const PIEZAS_BANDEJA = ['doc_frente', 'doc_reverso', 'selfie', 'local'] a
 export type PiezaBandeja = (typeof PIEZAS_BANDEJA)[number];
 
 /** El tono del sistema de diseño del panel (verde hecho, ámbar pendiente, gris apagado). */
-export type TonoComprobacion = 'hecho' | 'pendiente' | 'apagado';
+export type TonoComprobacion = 'hecho' | 'pendiente' | 'apagado' | 'problema';
 
 /**
  * Por qué, en una palabra que el panel traduce: «cuadra» (verde), «otra_clase», «vencido»,
@@ -56,7 +56,10 @@ export type MotivoComprobacion =
   | 'lejos'
   // C-MERCHANT-POR-FOTO: la foto de un negocio, decidida con su botón o por revisar (nunca «a mano»).
   | 'aprobada'
-  | 'por_revisar';
+  | 'por_revisar'
+  // C-FOTO-ESTADO-REAL: la verificación se rechazó (rojo) o la foto obligatoria no llegó (ámbar).
+  | 'rechazada'
+  | 'falta';
 
 export type Comprobacion = {
   pieza: PiezaBandeja;
@@ -542,8 +545,34 @@ export type FilaBandeja = {
   cfg_pais?: string | null;
 };
 
+/**
+ * C-FOTO-ESTADO-REAL: el estado de UNA foto, igual en la lista y en la ficha (conductores y negocios).
+ * Orden: no llegó (ámbar «falta») → lo que decidió una persona con su botón → lo decidido de la
+ * verificación entera (verde «aprobada», rojo «rechazada») → por revisar: el negocio «por revisar»;
+ * el conductor, su comprobación automática, y sin ella «por revisar» (nunca «a mano»).
+ */
+export function comprobacionReal(
+  p: PiezaBandeja,
+  o: {
+    tiene: boolean;
+    decidida: string | undefined;
+    estado: string;
+    rol: string;
+    automatica: () => Comprobacion;
+  },
+): Comprobacion {
+  if (!o.tiene) return { pieza: p, tono: 'pendiente', motivo: 'falta' };
+  if (o.decidida === 'aprobado') return { pieza: p, tono: 'hecho', motivo: 'aprobada' };
+  if (o.decidida === 'repetir') return { pieza: p, tono: 'pendiente', motivo: 'repetir' };
+  if (o.estado === 'aprobado') return { pieza: p, tono: 'hecho', motivo: 'aprobada' };
+  if (o.estado === 'rechazado') return { pieza: p, tono: 'problema', motivo: 'rechazada' };
+  if (o.rol === 'restaurante') return { pieza: p, tono: 'pendiente', motivo: 'por_revisar' };
+  const c = o.automatica();
+  return c.motivo === 'a_mano' ? { pieza: p, tono: 'pendiente', motivo: 'por_revisar' } : c;
+}
+
 /** Lo que la bandeja manda de cada fila. */
-function leerPiezasNegocio(json: string | null | undefined): Map<string, string> {
+export function leerPiezasNegocio(json: string | null | undefined): Map<string, string> {
   try {
     const o: unknown = JSON.parse(json || '{}');
     return new Map(
@@ -580,22 +609,32 @@ export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
     ['selfie', Number(r.con_selfie) === 1],
     ['local', Number(r.con_local) === 1],
   ]);
-  // C-MERCHANT-POR-FOTO: la foto de un negocio dice lo que decidió el equipo con su botón.
-  const decididas = r.rol === 'restaurante' ? leerPiezasNegocio(r.piezas_negocio) : null;
-  const comprobaciones = PIEZAS_BANDEJA.filter((p) => tiene.get(p)).map((p): Comprobacion => {
-    if (decididas) {
-      const d = decididas.get(p);
-      if (d === 'aprobado' || (!d && r.estado === 'aprobado'))
-        return { pieza: p, tono: 'hecho', motivo: 'aprobada' };
-      if (d === 'repetir') return { pieza: p, tono: 'pendiente', motivo: 'repetir' };
-      return { pieza: p, tono: 'pendiente', motivo: 'por_revisar' };
-    }
-    return resumenComprobacion(
-      p,
-      porPaso.get(PASO_DE_PIEZA.get(p) ?? '') ?? null,
-      p === 'local' ? { distanciaM: r.distancia, lejos } : undefined,
-    );
-  });
+  // C-MERCHANT-POR-FOTO y C-FOTO-ESTADO-REAL (29 nov 2026, caso Villa Recarga: «Cara: a mano» con la
+  // foto aprobada) — conductores y negocios. Cada etiqueta dice el estado REAL de su foto: lo que
+  // decidió una persona con su botón; si no, lo que se decidió de la verificación entera (aprobada en
+  // verde, rechazada en rojo); la foto obligatoria que no llegó, en ámbar. Solo lo pendiente muestra
+  // la comprobación automática, y sin ella dice «por revisar» (ámbar), nunca «a mano».
+  const decididas = leerPiezasNegocio(r.piezas_negocio);
+  const obligatorias = new Set<PiezaBandeja>([
+    'doc_frente',
+    'selfie',
+    ...(r.rol === 'restaurante' ? (['local'] as const) : []),
+  ]);
+  const comprobaciones = PIEZAS_BANDEJA.filter((p) => tiene.get(p) || obligatorias.has(p)).map(
+    (p): Comprobacion =>
+      comprobacionReal(p, {
+        tiene: Boolean(tiene.get(p)),
+        decidida: decididas.get(p),
+        estado: r.estado,
+        rol: r.rol,
+        automatica: () =>
+          resumenComprobacion(
+            p,
+            porPaso.get(PASO_DE_PIEZA.get(p) ?? '') ?? null,
+            p === 'local' ? { distanciaM: r.distancia, lejos } : undefined,
+          ),
+      }),
+  );
   return {
     id: r.id,
     estado: r.estado,
