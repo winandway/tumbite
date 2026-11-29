@@ -2262,6 +2262,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "agotado_hasta",
     "actualizado_en"
   ],
+  "catalogo_origen": [
+    "producto_id",
+    "comercio_id",
+    "origen",
+    "externo_id",
+    "sincronizado_en"
+  ],
   "cobros_viaje": [
     "operacion_id",
     "stripe_pago",

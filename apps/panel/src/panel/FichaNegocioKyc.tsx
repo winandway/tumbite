@@ -174,11 +174,14 @@ export function FichaNegocioKyc({
   base,
   idioma,
   alCambiar,
+  vista = 'todo',
 }: {
   id: string;
   base: string;
   idioma: Idioma;
   alCambiar?: () => void;
+  /** C-PERFIL-TIENDA: en el perfil, «resumen» (pasos, zona y dueño) y «documentos» (las fotos). */
+  vista?: 'todo' | 'resumen' | 'documentos';
 }) {
   const t = enIdioma(T, idioma);
   const [f, setF] = useState<Ficha | null>(null);
@@ -224,71 +227,90 @@ export function FichaNegocioKyc({
     ? enlaceFicha(base, { id, rol: 'restaurante', restauranteId: n.tienda.id })
     : null;
   const m = f.verificacion.distanciaLocalM;
+  const verResumen = vista !== 'documentos';
+  const verFotos = vista !== 'resumen';
   return (
     <section className="kyc-simple kyc-negocio" data-testid="ficha-negocio">
-      <h2>{t.pasosTitulo}</h2>
-      <ol className="kyc-pasos" data-testid="negocio-pasos">
-        {f.pasos.map((p) => (
-          <li key={p.clave} data-hecho={p.hecho ? '1' : '0'}>
-            <Insignia tono={p.hecho ? 'hecho' : 'pendiente'}>
-              {p.hecho ? '✓' : '•'} {palabra(t.pasos, p.clave)}
-            </Insignia>{' '}
-            {p.hecho ? null : <small className="suave">({palabra(t.quien, p.quien)})</small>}
-          </li>
-        ))}
-      </ol>
-      {aviso ? (
-        <p className="texto-exito" role="status">
-          {aviso}
-        </p>
-      ) : null}
-
-      <ZonaNegocio id={id} zona={n.zona} t={t} alGuardar={decidido} />
-
-      {n.dueno ? (
-        <p className="kyc-ficha-datos">
-          <span className="suave">{t.dueno}:</span> {n.dueno.nombre}
-          {n.dueno.telefono ? ` · ${n.dueno.telefono}` : ''}{' '}
-          <Insignia tono={n.dueno.verificado ? 'hecho' : 'pendiente'}>
-            {n.dueno.verificado ? t.duenoVerificado : t.duenoSinVerificar}
-          </Insignia>
-        </p>
-      ) : null}
-
-      <h2>{t.fotos}</h2>
-      <ol className="kyc-docs" data-testid="negocio-fotos">
-        {f.piezas.map((p) => (
-          <TarjetaFoto
-            key={`${p.pieza}-${p.estado}`}
-            id={id}
-            p={p}
-            t={t}
-            ampliar={(src, titulo) => setGrande({ src, titulo })}
-            alDecidir={decidido}
-          />
-        ))}
-      </ol>
-      {f.piezas.some((p) => p.pieza === 'local' && p.estado !== 'falta') ? (
-        <p>
-          {m != null ? (
-            <Insignia tono={m > DISTANCIA_MAXIMA_M ? 'pendiente' : 'hecho'}>
-              {(m > DISTANCIA_MAXIMA_M ? t.lejos : t.cerca)(m)}
-            </Insignia>
-          ) : !f.verificacion.localConUbicacion ? (
-            <span className="suave">{t.sinUbicacion}</span>
+      {verResumen ? (
+        <>
+          <h2>{t.pasosTitulo}</h2>
+          <ol className="kyc-pasos" data-testid="negocio-pasos">
+            {f.pasos.map((p) => (
+              <li key={p.clave} data-hecho={p.hecho ? '1' : '0'}>
+                <Insignia tono={p.hecho ? 'hecho' : 'pendiente'}>
+                  {p.hecho ? '✓' : '•'} {palabra(t.pasos, p.clave)}
+                </Insignia>{' '}
+                {p.hecho ? null : <small className="suave">({palabra(t.quien, p.quien)})</small>}
+              </li>
+            ))}
+          </ol>
+          {aviso ? (
+            <p className="texto-exito" role="status">
+              {aviso}
+            </p>
           ) : null}
-        </p>
+        </>
+      ) : null}
+      {verResumen ? (
+        <>
+          <ZonaNegocio id={id} zona={n.zona} t={t} alGuardar={decidido} />
+
+          {n.dueno ? (
+            <p className="kyc-ficha-datos">
+              <span className="suave">{t.dueno}:</span> {n.dueno.nombre}
+              {n.dueno.telefono ? ` · ${n.dueno.telefono}` : ''}{' '}
+              <Insignia tono={n.dueno.verificado ? 'hecho' : 'pendiente'}>
+                {n.dueno.verificado ? t.duenoVerificado : t.duenoSinVerificar}
+              </Insignia>
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      {verFotos ? (
+        <>
+          {vista === 'documentos' && aviso ? (
+            <p className="texto-exito" role="status">
+              {aviso}
+            </p>
+          ) : null}
+          <h2>{t.fotos}</h2>
+          <ol className="kyc-docs" data-testid="negocio-fotos">
+            {f.piezas.map((p) => (
+              <TarjetaFoto
+                key={`${p.pieza}-${p.estado}`}
+                id={id}
+                p={p}
+                t={t}
+                ampliar={(src, titulo) => setGrande({ src, titulo })}
+                alDecidir={decidido}
+              />
+            ))}
+          </ol>
+          {f.piezas.some((p) => p.pieza === 'local' && p.estado !== 'falta') ? (
+            <p>
+              {m != null ? (
+                <Insignia tono={m > DISTANCIA_MAXIMA_M ? 'pendiente' : 'hecho'}>
+                  {(m > DISTANCIA_MAXIMA_M ? t.lejos : t.cerca)(m)}
+                </Insignia>
+              ) : !f.verificacion.localConUbicacion ? (
+                <span className="suave">{t.sinUbicacion}</span>
+              ) : null}
+            </p>
+          ) : null}
+        </>
       ) : null}
 
-      <p>
-        {tienda ? (
-          <Enlace a={tienda} className="boton secundario chico">
-            {t.tienda}
-          </Enlace>
-        ) : (
-          <span className="suave">{t.sinTienda}</span>
-        )}
-      </p>
+      {verResumen ? (
+        <p>
+          {tienda ? (
+            <Enlace a={tienda} className="boton secundario chico">
+              {t.tienda}
+            </Enlace>
+          ) : (
+            <span className="suave">{t.sinTienda}</span>
+          )}
+        </p>
+      ) : null}
       <FotoGrande foto={grande} cerrar={() => setGrande(null)} idioma={idioma} />
     </section>
   );

@@ -159,6 +159,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/kyc/negocio/:id': 'kyc.ver',
   'PUT /admin/kyc/negocio/:id/zona': 'kyc.decidir',
   'POST /admin/kyc/negocio/:id/pieza': 'kyc.decidir',
+  // C-PERFIL-TIENDA: el perfil de la tienda (cabecera, productos y pedidos), solo lectura.
+  'GET /admin/kyc/negocio/:id/perfil': 'kyc.ver',
+  'GET /admin/kyc/negocio/:id/productos': 'kyc.ver',
+  'GET /admin/kyc/negocio/:id/pedidos': 'kyc.ver',
   // C-ALTA-EQUIPO: «Registrar conductor» (crea la cuenta y aprueba su identidad y su moto).
   'POST /admin/kyc/alta-conductor': 'kyc.decidir',
   'PATCH /admin/kyc/:id/control/:cid': 'kyc.decidir',
@@ -677,6 +681,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/kyc/negocio/:id': ficha('persona'),
   'PUT /admin/kyc/negocio/:id/zona': ficha('persona'),
   'POST /admin/kyc/negocio/:id/pieza': ficha('persona'),
+  'GET /admin/kyc/negocio/:id/perfil': ficha('persona'),
+  'GET /admin/kyc/negocio/:id/productos': ficha('persona'),
+  'GET /admin/kyc/negocio/:id/pedidos': ficha('persona'),
   // C-ALTA-EQUIPO: la ruta comprueba la ciudad elegida con `dentroDelAlcance` (404 fuera de su alcance).
   'POST /admin/kyc/alta-conductor': CONSULTA,
   'PATCH /admin/kyc/:id/control/:cid': ficha('persona'),

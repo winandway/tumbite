@@ -31,7 +31,7 @@ import { miniaturaWebp } from './SubirFoto';
 import { caraEnNegro } from './fotoEnNegro';
 import { PapelesConductor } from './SuperPapeles';
 import { RevisionConductor } from './RevisionConductor';
-import { FichaNegocioKyc } from './FichaNegocioKyc';
+import { PerfilTienda } from './PerfilTienda';
 import { FichaKycSimple } from './KycSimple';
 
 /**
@@ -466,9 +466,11 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
           <RevisionConductor id={id} base={base} idioma={idioma} soloServicios />
         </>
       ) : null}
-      {/* C-MERCHANT-POR-FOTO (29 nov 2026): un negocio se verifica foto por foto, con su zona. */}
+      {/* C-MERCHANT-POR-FOTO (29 nov 2026): un negocio se verifica foto por foto, con su zona.
+          C-PERFIL-TIENDA (29 nov 2026): dentro del perfil de la tienda (Resumen, Productos, Pedidos,
+          Documentos). */}
       {p.rol === 'restaurante' ? (
-        <FichaNegocioKyc
+        <PerfilTienda
           key={`negocio-${vueltaFicha}`}
           id={id}
           base={base}

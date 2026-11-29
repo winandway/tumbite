@@ -3599,6 +3599,17 @@ CREATE TABLE IF NOT EXISTS catalogo_ofertas (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (comercio_id, producto_id)
 );
+-- C-QRBOTT-SYNC (29 nov 2026): de dónde salió cada producto de una tienda que se conecta con su sistema
+-- (hoy QRBott). Sin fila = lo cargó la tienda en Divoox. `externo_id` es el id del producto en el otro
+-- sistema: la sincronización actualiza por él y nunca duplica.
+CREATE TABLE IF NOT EXISTS catalogo_origen (
+  producto_id TEXT PRIMARY KEY REFERENCES catalogo_productos(id),
+  comercio_id TEXT NOT NULL REFERENCES restaurantes(id),
+  origen TEXT NOT NULL CHECK (origen IN ('qrbott')),
+  externo_id TEXT NOT NULL,
+  sincronizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (comercio_id, origen, externo_id)
+);
 
 -- C-VIAJE-TARJETA (29 oct 2026), como Uber: el viaje con tarjeta se AUTORIZA al pedir por el precio
 -- fijo y se CAPTURA al terminar (nunca más de lo autorizado). Cancelar libera la autorización o cobra
