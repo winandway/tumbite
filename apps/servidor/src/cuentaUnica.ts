@@ -1,4 +1,9 @@
-import { type PapelDePersona, VERSION_TERMINOS, esPapelDePersona } from '@tumbite/compartido';
+import {
+  type LugarCuenta,
+  type PapelDePersona,
+  VERSION_TERMINOS,
+  esPapelDePersona,
+} from '@tumbite/compartido';
 import { hashClave, nuevoId, nuevoToken } from './cripto';
 import { ErrorDatos } from './validar';
 
@@ -238,6 +243,8 @@ export async function crearNegocio(
   db: D1Database,
   persona: { id: string; nombre: string; idioma: 'es' | 'en' },
   nombre: string,
+  /** C-NEGOCIO-CON-CIUDAD: la ciudad ya resuelta (`ciudadDelNegocio`); nunca un negocio sin ella. */
+  ciudad: { zonaId: string | null; lugar: LugarCuenta | null },
 ): Promise<string> {
   const ya = await db
     .prepare('SELECT COUNT(*) AS n FROM duenos_negocio WHERE persona_id = ?')
@@ -249,15 +256,33 @@ export async function crearNegocio(
       undefined,
       409,
     );
+  if (!ciudad.zonaId && !ciudad.lugar)
+    throw new ErrorDatos('Elige la ciudad de tu negocio.', 'lugar', 422, 'falta_ciudad');
   const id = nuevoId();
   await db.batch([
     db
       .prepare(
-        `INSERT INTO usuarios (id, correo, nombre, rol, idioma, clave_hash, correo_confirmado_en)
-         VALUES (?, ?, ?, 'restaurante', ?, ?, datetime('now'))`,
+        `INSERT INTO usuarios (id, correo, nombre, rol, idioma, clave_hash, correo_confirmado_en, zona_id,
+           lugar_pais, lugar_estado, lugar_municipio, lugar_ciudad, lugar_id, lugar_lat, lugar_lng, lugar_en, lugar_espera)
+         VALUES (?, ?, ?, 'restaurante', ?, ?, datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)`,
       )
       // La cuenta de negocio no tiene contraseña propia: se entra con la de su dueño.
-      .bind(id, `r-${id}${DOMINIO_NEGOCIO}`, nombre, persona.idioma, await hashClave(nuevoToken())),
+      .bind(
+        id,
+        `r-${id}${DOMINIO_NEGOCIO}`,
+        nombre,
+        persona.idioma,
+        await hashClave(nuevoToken()),
+        ciudad.zonaId,
+        ciudad.lugar?.pais ?? null,
+        ciudad.lugar?.estado ?? null,
+        ciudad.lugar?.municipio ?? null,
+        ciudad.lugar?.ciudad ?? null,
+        ciudad.lugar?.lugarId ?? null,
+        ciudad.lugar?.lat ?? null,
+        ciudad.lugar?.lng ?? null,
+        ciudad.zonaId ? null : 1,
+      ),
     db
       .prepare('INSERT INTO duenos_negocio (negocio_id, persona_id) VALUES (?, ?)')
       .bind(id, persona.id),

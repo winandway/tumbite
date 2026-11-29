@@ -37,6 +37,7 @@ import {
   sincronizarEdad,
 } from '../edadYDocumento';
 import { graciaDe } from '../plazoPapeles';
+import { exigirNegocioCompleto } from '../negocioVerificacion';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { enviarCorreo } from '../correo';
@@ -69,6 +70,7 @@ import {
   filaSinEnviar,
   juntarSinEnviar,
   leerEstadoBandeja,
+  leerTipoBandeja,
   resumenCara,
   resumenComprobacion,
   ZONA_BANDEJA_SQL,
@@ -342,6 +344,12 @@ kyc.post('/kyc/foto/:pieza', async (c) => {
       u.id,
     )
     .run();
+  // C-MERCHANT-POR-FOTO: la foto nueva de un negocio vuelve a revisión (su decisión vieja se borra).
+  if (u.rol === 'restaurante')
+    await db
+      .prepare('DELETE FROM kyc_piezas WHERE usuario_id = ? AND pieza = ?')
+      .bind(u.id, pieza)
+      .run();
   // C-IA-TODA-FOTO: con el permiso del conductor, la IA también mira la foto que llega por aquí.
   if (u.rol === 'repartidor')
     await revisarFotoKycConIa(c.env, db, u, pieza, { bytes, mime: tipo }, clave).catch(
@@ -516,6 +524,7 @@ kyc.get('/admin/kyc', async (c) => {
     zona: /^[A-Za-z0-9_-]{1,40}$/.test(zona) ? zona : '',
     cuentas: c.req.query('cuentas'),
     q: c.req.query('q') ?? '',
+    tipo: leerTipoBandeja(c.req.query('tipo')),
     // C-PERMISOS-FINOS: las verificaciones de las personas de su alcance (también los totales).
     alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'k.usuario_id'),
   };
@@ -1297,6 +1306,9 @@ export async function decidirKyc(
     d.estado === 'aprobado' && u.rol === 'repartidor' ? await nacimientoLeidoDe(db, id) : null;
   const leida = nacimientoSeGuardaSolo(leido) ? leido.fecha : null;
   if (d.estado === 'aprobado' && u.rol === 'repartidor') await exigirEdadRepartidor(db, id, leida);
+  // C-MERCHANT-POR-FOTO (29 nov 2026): un negocio solo se aprueba con su zona y con CADA foto aprobada
+  // con su botón (nunca «a mano» de un solo golpe, como entró Villa Recarga).
+  if (d.estado === 'aprobado' && u.rol === 'restaurante') await exigirNegocioCompleto(db, id);
   // Los restaurantes se vuelven a verificar cada año (¿sigue el local ahí?).
   const proxima =
     d.estado === 'aprobado' && u.rol === 'restaurante'
@@ -1340,6 +1352,13 @@ export async function decidirKyc(
   }
   if (!r[0]?.meta.changes)
     throw new ErrorDatos('Esa verificación no está pendiente.', undefined, 409);
+  // Quién decidió queda en el registro del equipo (antes solo quedaba en la verificación).
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(admin.id, 'kyc.decision', `usuario:${id}`, '{}', JSON.stringify(d))
+    .run();
   const en = u.idioma === 'en';
   await enviarCorreo(env, {
     de: 'soporte',

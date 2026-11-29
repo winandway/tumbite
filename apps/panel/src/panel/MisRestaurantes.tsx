@@ -5,8 +5,10 @@ import {
   almacenNavegador,
   enIdioma,
   enIdiomaDireccion,
+  leerLugarCuenta,
   useBorrador,
 } from '@tumbite/compartido';
+import { SelectorLugar } from '../SelectorLugar';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Campo } from './CampoClave';
@@ -50,6 +52,8 @@ const T = {
     } as Record<string, string>,
     cerrado: 'Cerrado por el equipo',
     falta: 'Para seguir, marca la casilla de los términos.',
+    ciudad: 'Ciudad de tu negocio',
+    faltaCiudad: 'Elige la ciudad de tu negocio.',
     trabajandoCon: 'Estás trabajando con',
     volver: 'Volver a mi cuenta personal',
     otro: 'Cambiar de restaurante',
@@ -77,6 +81,8 @@ const T = {
     } as Record<string, string>,
     cerrado: 'Closed by our team',
     falta: 'To continue, check the terms box.',
+    ciudad: 'City of your business',
+    faltaCiudad: 'Choose the city of your business.',
     trabajandoCon: 'You are working with',
     volver: 'Back to my personal account',
     otro: 'Switch restaurant',
@@ -146,20 +152,31 @@ function RegistrarRestaurante({ idioma, cerrar }: { idioma: Idioma; cerrar: () =
   const t = enIdioma(T, idioma);
   const b = useBorrador({
     formulario: 'registrar-mi-restaurante',
-    inicial: { nombre: '', acepto: false },
+    // C-NEGOCIO-CON-CIUDAD: la ciudad del negocio es obligatoria (la misma pieza del registro).
+    inicial: { nombre: '', acepto: false, lugar: '' },
     almacen: almacenNavegador,
   });
   const v = b.valores;
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const lugarElegido = (() => {
+    try {
+      return v.lugar ? leerLugarCuenta(JSON.parse(v.lugar)) : null;
+    } catch {
+      return null; // un borrador viejo o dañado: se vuelve a elegir
+    }
+  })();
   async function enviar() {
     setError('');
+    const lugar = lugarElegido;
+    if (!lugar) return setError(t.faltaCiudad);
     if (!v.acepto) return setError(t.falta);
     setOcupado(true);
     try {
       await pedir('POST', '/datos/cuentas/mis-restaurantes', {
         nombre: v.nombre.trim(),
         aceptaTerminos: true,
+        lugar,
       });
       await b.limpiar();
       // La sesión ya actúa como el restaurante nuevo: se completa la ficha.
@@ -194,6 +211,12 @@ function RegistrarRestaurante({ idioma, cerrar }: { idioma: Idioma; cerrar: () =
         cambiar={(x) => b.cambiar('nombre', x)}
         autoComplete="organization"
         placeholder={t.nombre}
+      />
+      <SelectorLugar
+        valor={lugarElegido}
+        alElegir={(l) => b.cambiar('lugar', JSON.stringify(l))}
+        idioma={idioma}
+        etiqueta={t.ciudad}
       />
       <label className="casilla">
         <input

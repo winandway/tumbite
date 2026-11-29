@@ -276,6 +276,8 @@ export const CLAVES_PREFERENCIAS = [
   // C-REGISTRO-TODO-EL-PAIS: el país («VE», «US») y el estado del país («V», «CA») del lugar donde vive.
   'pais',
   'region',
+  // C-MERCHANT-PESTANA: «conductores» (Divoox Driver) o «negocios» (Divoox Merchant) en Verificaciones.
+  'tipo',
 ] as const;
 export type ClavePreferencia = (typeof CLAVES_PREFERENCIAS)[number];
 export type Preferencias = Partial<Record<ClavePreferencia, string>>;

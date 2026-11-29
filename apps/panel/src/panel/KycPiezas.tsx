@@ -13,6 +13,20 @@ export const T_VERIFICACIONES = {
     detalle:
       'La comprobación automática de cada foto solo adelanta trabajo: siempre decide una persona.',
     configuracion: 'Configuración',
+    // C-MERCHANT-PESTANA: conductores y negocios, cada uno en su pestaña.
+    tipos: { conductores: 'Divoox Driver', negocios: 'Divoox Merchant' } as Record<string, string>,
+    tipoDetalle: {
+      conductores: 'Conductores: identidad, vehículo y papeles.',
+      negocios:
+        'Negocios (restaurantes, ferreterías, supermercados, farmacias): zona, documento del dueño, cara y local, foto por foto.',
+    } as Record<string, string>,
+    comercios: {
+      restaurante: 'Negocio',
+      supermercado: 'Supermercado',
+      farmacia: 'Farmacia',
+      ferreteria: 'Ferretería',
+      tienda: 'Tienda',
+    } as Record<string, string>,
     pendientes: 'Pendientes',
     aprobadas: 'Aprobadas',
     rechazadas: 'Rechazadas',
@@ -138,6 +152,19 @@ export const T_VERIFICACIONES = {
     titulo: 'Verifications',
     detalle: 'The automatic check of each photo only saves work: a person always decides.',
     configuracion: 'Settings',
+    tipos: { conductores: 'Divoox Driver', negocios: 'Divoox Merchant' } as Record<string, string>,
+    tipoDetalle: {
+      conductores: 'Drivers: identity, vehicle and documents.',
+      negocios:
+        'Businesses (restaurants, hardware stores, supermarkets, pharmacies): area, owner ID, face and storefront, photo by photo.',
+    } as Record<string, string>,
+    comercios: {
+      restaurante: 'Business',
+      supermercado: 'Supermarket',
+      farmacia: 'Pharmacy',
+      ferreteria: 'Hardware store',
+      tienda: 'Store',
+    } as Record<string, string>,
     pendientes: 'Pending',
     aprobadas: 'Approved',
     rechazadas: 'Rejected',

@@ -93,6 +93,7 @@ import { saludServicios, saludTarifas, servicios } from './rutas/servicios';
 import { avisameServicio } from './rutas/avisameServicio';
 import { conductorPapeles } from './rutas/conductorPapeles';
 import { activacion } from './rutas/activacion';
+import { negocioKyc } from './rutas/negocioKyc';
 import { verificacionConductor } from './rutas/verificacionConductor';
 import { saludVerificacionIa } from './verificacionIa';
 import { serviciosConectados } from './rutas/serviciosConectados';
@@ -937,6 +938,7 @@ app.route('/datos', conductorPapeles);
 // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la cuenta y la lista de espera por ciudad.
 app.route('/datos', lugarCuenta);
 app.route('/datos', activacion);
+app.route('/datos', negocioKyc);
 app.route('/datos', verificacionConductor);
 app.route('/datos', serviciosConectados);
 app.route('/datos', tasasReferencia);

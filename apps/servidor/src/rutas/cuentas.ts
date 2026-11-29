@@ -108,6 +108,7 @@ import {
 import { unirLineaQueEspera } from '../lineas';
 import { asignarCiudadElegida } from '../ciudadConductor';
 import { leerLugarDeFuera, zonaSegunRol } from '../lugarEspera';
+import { ciudadDelNegocio } from '../negocioCiudad';
 import {
   algunSmsEncendido,
   anularCodigoAnterior,
@@ -1467,10 +1468,24 @@ cuentas.post('/mis-restaurantes', limiteIntentos(10, 60_000), async (c) => {
     z.object({
       nombre: z.string().trim().min(2, { error: 'Escribe el nombre de tu restaurante.' }).max(80),
       aceptaTerminos: z.literal(true, { error: 'Para seguir, marca la casilla de los términos.' }),
+      // C-NEGOCIO-CON-CIUDAD: la ciudad del negocio (País → Estado → Ciudad). Sin ella, la de su dueño.
+      lugar: z.unknown().optional(),
     }),
   );
   const db = base(c);
-  const id = await crearNegocio(db, persona, d.nombre);
+  const lugar = d.lugar == null ? null : leerLugarDeFuera(d.lugar);
+  if (d.lugar != null && !lugar)
+    throw new ErrorDatos(
+      'Elige la ciudad de tu negocio de la lista.',
+      'lugar',
+      422,
+      'falta_ciudad',
+    );
+  const ciudad = await ciudadDelNegocio(db, persona.id, {
+    lugar,
+    produccion: entornoDeHost(new URL(c.req.url).host) === 'produccion',
+  });
+  const id = await crearNegocio(db, persona, d.nombre, ciudad);
   await fijarActuaComo(c, id);
   return c.json({ negocioId: id }, 201);
 });

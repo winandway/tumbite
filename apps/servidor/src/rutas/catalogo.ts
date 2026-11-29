@@ -850,7 +850,16 @@ catalogo.put('/mi-restaurante', async (c) => {
   exigirFotoPropia(d.imagen, actual ? String(actual.id) : null);
   // Zona y celda del mapa salen de la ubicación del restaurante.
   const zona = d.lat != null && d.lng != null ? await zonaPara(db, d.lat, d.lng, false) : null;
-  const zonaId = zona?.id ?? (actual?.zona_id as string | undefined) ?? ZONA_INICIAL;
+  // C-NEGOCIO-CON-CIUDAD: fuera de cobertura, la zona de la cuenta del negocio (la de su ciudad),
+  // nunca Miami por defecto; Miami queda solo para una cuenta vieja sin ninguna.
+  const zonaCuenta = actual
+    ? null
+    : await db
+        .prepare('SELECT zona_id FROM usuarios WHERE id = ?')
+        .bind(u.id)
+        .first<{ zona_id: string | null }>();
+  const zonaId =
+    zona?.id ?? (actual?.zona_id as string | undefined) ?? zonaCuenta?.zona_id ?? ZONA_INICIAL;
   const celda = d.lat != null && d.lng != null ? geohash(d.lat, d.lng) : null;
   // Área de cobertura en la que cae el local (C-TERRITORIO): define qué franquicia lo ve.
   const areaId = d.lat != null && d.lng != null ? await areaPara(db, d.lat, d.lng) : null;

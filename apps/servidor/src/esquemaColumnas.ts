@@ -520,6 +520,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revisado_por",
     "proxima_revision"
   ],
+  "kyc_piezas": [
+    "usuario_id",
+    "pieza",
+    "estado",
+    "motivo",
+    "decidido_por",
+    "decidido_en"
+  ],
   "evidencias": [
     "pedido_id",
     "tipo",

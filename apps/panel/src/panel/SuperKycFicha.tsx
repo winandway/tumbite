@@ -31,6 +31,7 @@ import { miniaturaWebp } from './SubirFoto';
 import { caraEnNegro } from './fotoEnNegro';
 import { PapelesConductor } from './SuperPapeles';
 import { RevisionConductor } from './RevisionConductor';
+import { FichaNegocioKyc } from './FichaNegocioKyc';
 import { FichaKycSimple } from './KycSimple';
 
 /**
@@ -465,7 +466,20 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
           <RevisionConductor id={id} base={base} idioma={idioma} soloServicios />
         </>
       ) : null}
-      <Detalles conductor={p.rol === 'repartidor'} titulo={t.masDetalles}>
+      {/* C-MERCHANT-POR-FOTO (29 nov 2026): un negocio se verifica foto por foto, con su zona. */}
+      {p.rol === 'restaurante' ? (
+        <FichaNegocioKyc
+          key={`negocio-${vueltaFicha}`}
+          id={id}
+          base={base}
+          idioma={idioma}
+          alCambiar={cargar}
+        />
+      ) : null}
+      <Detalles
+        conductor={p.rol === 'repartidor' || p.rol === 'restaurante'}
+        titulo={t.masDetalles}
+      >
         <p className="kyc-ficha-datos">
           <span className="suave">{t.datos}:</span> {p.correo} · {p.telefono || '—'} ·{' '}
           {p.fecha_nacimiento ?? '—'}
@@ -582,7 +596,8 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             {aviso}
           </p>
         ) : null}
-        {d.kyc.estado === 'pendiente' ? (
+        {/* Un negocio no se aprueba de un golpe: cada foto tiene su botón arriba (C-MERCHANT-POR-FOTO). */}
+        {d.kyc.estado === 'pendiente' && p.rol !== 'restaurante' ? (
           <form
             className="formulario tarjeta-form kyc-decision"
             onSubmit={(e) => e.preventDefault()}

@@ -198,7 +198,18 @@ export type FiltrosBandeja = {
   cuentas: string | undefined;
   q: string;
   alcance: { sql: string; valores: unknown[] };
+  /**
+   * C-MERCHANT-PESTANA (29 nov 2026, Richard): «Divoox Driver» (conductores) o «Divoox Merchant»
+   * (negocios: restaurantes, ferreterías, supermercados, farmacias). Vacío = las dos (lo de antes).
+   */
+  tipo?: TipoBandeja;
 };
+
+export const TIPOS_BANDEJA = ['conductores', 'negocios'] as const;
+export type TipoBandeja = (typeof TIPOS_BANDEJA)[number] | '';
+export const leerTipoBandeja = (v: string | undefined | null): TipoBandeja =>
+  (TIPOS_BANDEJA as readonly string[]).includes(v ?? '') ? (v as TipoBandeja) : '';
+const ROL_DE_TIPO = { conductores: 'repartidor', negocios: 'restaurante' } as const;
 
 /** Los filtros comunes (sin la pestaña): los usan la página y los totales de cada pestaña. */
 export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 'k.usuario_id') {
@@ -206,6 +217,10 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
   const valores: unknown[] = [];
   const cuentas = sqlFiltroCuentas(f.cuentas);
   if (cuentas) sql.push(cuentas);
+  if (f.tipo) {
+    sql.push('u.rol = ?');
+    valores.push(ROL_DE_TIPO[f.tipo]);
+  }
   if (f.zona) {
     sql.push(`${ZONA_BANDEJA_SQL} = ?`);
     valores.push(f.zona);
@@ -289,7 +304,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
       k.selfie IS NOT NULL AS con_selfie, k.local IS NOT NULL AS con_local,
       k.selfie_miniatura IS NOT NULL AS con_miniatura,
       u.nombre, u.correo, u.telefono, u.rol, COALESCE(u.es_prueba, 0) AS es_prueba,
-      d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre,
+      d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, rs.tipo_comercio, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre,
       z.pais AS pais, (SELECT valor FROM config WHERE clave = 'pais:' || z.pais) AS cfg_pais,
       vc.resultado AS cara,
       ${VEHICULO_POR_DECIDIR('k.usuario_id')} AS por_vehiculo, ${PAPEL_POR_DECIDIR('k.usuario_id')} AS por_papeles,
@@ -360,11 +375,14 @@ export function consultasSinEnviar(f: Omit<FiltrosBandeja, 'estado'>, despues: s
       k.local IS NOT NULL AS con_local, k.consentimiento_en IS NOT NULL AS con_consentimiento,
       z.pais AS pais, (SELECT valor FROM config WHERE clave = 'pais:' || z.pais) AS cfg_pais,
       u.nombre, u.correo, u.telefono, u.rol, COALESCE(u.es_prueba, 0) AS es_prueba,
-      d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre
+      d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, rs.tipo_comercio, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre
     ${DESDE_SIN_ENVIAR}
     WHERE ${donde.join(' AND ')}
     ORDER BY u.creado_en DESC, u.id DESC LIMIT ${POR_PAGINA_BANDEJA + 1}`;
-  return ROLES_SIN_ENVIAR.map((rol) => ({ sql, valores: [rol, ...valores] }));
+  return ROLES_SIN_ENVIAR.filter((rol) => !f.tipo || ROL_DE_TIPO[f.tipo] === rol).map((rol) => ({
+    sql,
+    valores: [rol, ...valores],
+  }));
 }
 
 /**
@@ -407,6 +425,7 @@ export type FilaSinEnviar = {
   codigo: string | null;
   restaurante: string | null;
   restaurante_id: string | null;
+  tipo_comercio?: string | null;
   zona_id: string | null;
   zona_nombre: string | null;
 };
@@ -459,6 +478,7 @@ export function filaSinEnviar(r: FilaSinEnviar) {
     codigo: r.codigo ?? null,
     restaurante: r.restaurante ?? null,
     restauranteId: r.restaurante_id ?? null,
+    tipoComercio: r.rol === 'restaurante' ? (r.tipo_comercio ?? 'restaurante') : null,
     enviado: '',
     revisado: null,
     motivo: '',
@@ -504,6 +524,7 @@ export type FilaBandeja = {
   codigo: string | null;
   restaurante: string | null;
   restaurante_id: string | null;
+  tipo_comercio?: string | null;
   zona_id: string | null;
   zona_nombre: string | null;
   cara: string | null;
@@ -558,6 +579,7 @@ export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
     restaurante: r.restaurante ?? null,
     /** El restaurante del dueño (para abrir su ficha completa). */
     restauranteId: r.restaurante_id ?? null,
+    tipoComercio: r.rol === 'restaurante' ? (r.tipo_comercio ?? 'restaurante') : null,
     enviado: r.enviado ?? '',
     revisado: r.revisado ?? null,
     motivo: r.estado === 'rechazado' ? r.motivo : '',

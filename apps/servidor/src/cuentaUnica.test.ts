@@ -9,6 +9,16 @@ import { mundo } from './pruebas/ayuda';
  * Ficha: docs/investigaciones-rea/2026-11-24-cuenta-unica.md.
  */
 const CLAVE = 'clave-segura-1';
+/** C-NEGOCIO-CON-CIUDAD: el negocio nuevo de una persona sin ciudad la elige en el formulario. */
+const LUGAR_NEGOCIO = {
+  pais: 'VE',
+  estado: 'A',
+  municipio: 'Libertador',
+  ciudad: 'Caracas',
+  lugarId: 'gn:3646738',
+  lat: 10.4806,
+  lng: -66.9036,
+};
 const app = (a: string, nueva = true) => ({
   'x-tumbite-app': `${a}/0.1.70 ios`,
   'x-idioma': 'es',
@@ -406,7 +416,7 @@ describe('C-CUENTA-UNICA-RESTAURANTE: la misma persona es dueña de uno o varios
     const uno = await p.m.llamar(
       'POST',
       '/datos/cuentas/mis-restaurantes',
-      { nombre: 'Pizzería Uno', aceptaTerminos: true },
+      { nombre: 'Pizzería Uno', aceptaTerminos: true, lugar: LUGAR_NEGOCIO },
       t,
     );
     expect(uno.estado).toBe(201);
@@ -433,7 +443,7 @@ describe('C-CUENTA-UNICA-RESTAURANTE: la misma persona es dueña de uno o varios
     const dos = await p.m.llamar(
       'POST',
       '/datos/cuentas/mis-restaurantes',
-      { nombre: 'Pizzería Dos', aceptaTerminos: true },
+      { nombre: 'Pizzería Dos', aceptaTerminos: true, lugar: LUGAR_NEGOCIO },
       t,
     );
     expect(dos.estado).toBe(201);
@@ -463,7 +473,7 @@ describe('C-CUENTA-UNICA-RESTAURANTE: la misma persona es dueña de uno o varios
     const r = await p.m.llamar(
       'POST',
       '/datos/cuentas/mis-restaurantes',
-      { nombre: 'Otro local', aceptaTerminos: true },
+      { nombre: 'Otro local', aceptaTerminos: true, lugar: LUGAR_NEGOCIO },
       cocina.token,
     );
     expect(r.estado).toBe(403);
@@ -476,7 +486,7 @@ describe('C-CUENTA-UNICA-RESTAURANTE: la misma persona es dueña de uno o varios
     const uno = await p.m.llamar(
       'POST',
       '/datos/cuentas/mis-restaurantes',
-      { nombre: 'Local', aceptaTerminos: true },
+      { nombre: 'Local', aceptaTerminos: true, lugar: LUGAR_NEGOCIO },
       cliente.token,
     );
     await p.m.llamar('POST', '/datos/cuentas/actuar-como', { negocioId: null }, cliente.token);
@@ -549,7 +559,7 @@ describe('C-CUENTA-UNICA-SUSPENSION: lo que pidió el revisor de calidad', () =>
         await p.m.llamar(
           'POST',
           '/datos/cuentas/mis-restaurantes',
-          { nombre, aceptaTerminos: true },
+          { nombre, aceptaTerminos: true, lugar: LUGAR_NEGOCIO },
           cliente.token,
         )
       ).datos.negocioId as string;
@@ -710,7 +720,7 @@ describe('C-CUENTA-UNICA-CELULAR: mismo correo y mismo celular, nunca una cuenta
     const negocio = await p.m.llamar(
       'POST',
       '/datos/cuentas/mis-restaurantes',
-      { nombre: 'Cocina Uno', aceptaTerminos: true },
+      { nombre: 'Cocina Uno', aceptaTerminos: true, lugar: LUGAR_NEGOCIO },
       web.datos.token as string,
     );
     expect(negocio.estado).toBe(201);

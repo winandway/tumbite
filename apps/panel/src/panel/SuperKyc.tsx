@@ -61,6 +61,8 @@ type Solicitud = {
   codigo: string | null;
   restaurante: string | null;
   restauranteId?: string | null;
+  /** C-MERCHANT-PESTANA: restaurante, supermercado, farmacia, ferretería… */
+  tipoComercio?: string | null;
   enviado: string;
   revisado: string | null;
   motivo: string;
@@ -152,6 +154,8 @@ export async function repararMiniaturas(): Promise<number> {
 function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T_VERIFICACIONES, idioma);
   const pref = usePreferencias('verificaciones', {
+    // C-MERCHANT-PESTANA: «Divoox Driver» (conductores) o «Divoox Merchant» (negocios).
+    tipo: 'conductores',
     estado: 'pendiente',
     zona: '',
     cuentas: 'reales',
@@ -162,7 +166,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [aprobando, setAprobando] = useState(false);
   const [avisoVerde, setAvisoVerde] = useState<{ ok: boolean; texto: string } | null>(null);
-  const pestana = leerEstado(pref.valores.estado);
+  const tipo = pref.valores.tipo === 'negocios' ? 'negocios' : 'conductores';
+  const pestanaGuardada = leerEstado(pref.valores.estado);
+  // Los negocios no tienen vehículos: en Merchant esa pestaña no existe.
+  const pestana =
+    tipo === 'negocios' && pestanaGuardada === 'vehiculos' ? 'pendiente' : pestanaGuardada;
   const enVehiculos = pestana === 'vehiculos';
   // En «Vehículos» la consulta de identidad sigue trayendo los totales de las otras pestañas.
   const estado: Estado = enVehiculos ? 'pendiente' : pestana;
@@ -200,14 +208,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
 
   const parametros = useCallback(
     (despues?: string) => {
-      const p = new URLSearchParams({ estado, cuentas });
+      const p = new URLSearchParams({ estado, cuentas, tipo });
       if (estado === 'pendiente' && orden === 'cerca') p.set('orden', 'cerca');
       if (zona) p.set('zona', zona);
       if (q) p.set('q', q);
       if (despues) p.set('despues', despues);
       return p.toString();
     },
-    [estado, cuentas, zona, q, orden],
+    [estado, cuentas, zona, q, orden, tipo],
   );
 
   const consulta = parametros();
@@ -336,6 +344,23 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         </Enlace>
       </EncabezadoPagina>
 
+      <div className="super-filtros kyc-tipos" role="tablist" aria-label={t.titulo}>
+        {(['conductores', 'negocios'] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            role="tab"
+            aria-selected={tipo === x}
+            className={tipo === x ? 'activa' : undefined}
+            onClick={() => pref.cambiar('tipo', x)}
+            data-testid={`tipo-${x}`}
+          >
+            {enPalabras(t.tipos, x)}
+          </button>
+        ))}
+      </div>
+      <p className="suave">{enPalabras(t.tipoDetalle, tipo)}</p>
+
       <div className="super-filtros" role="tablist" aria-label={t.titulo}>
         {ESTADOS.map((e) => (
           <button
@@ -350,17 +375,19 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             {totales.has(e) ? ` (${cuantas(e)})` : ''}
           </button>
         ))}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={enVehiculos}
-          className={enVehiculos ? 'activa' : undefined}
-          onClick={() => pref.cambiar('estado', 'vehiculos')}
-          data-testid="pestana-vehiculos"
-        >
-          {tv.pestana}
-          {totalVehiculos !== null ? ` (${totalVehiculos})` : ''}
-        </button>
+        {tipo === 'negocios' ? null : (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={enVehiculos}
+            className={enVehiculos ? 'activa' : undefined}
+            onClick={() => pref.cambiar('estado', 'vehiculos')}
+            data-testid="pestana-vehiculos"
+          >
+            {tv.pestana}
+            {totalVehiculos !== null ? ` (${totalVehiculos})` : ''}
+          </button>
+        )}
       </div>
 
       {pestana === 'sin_enviar' ? <p className="suave">{t.sinEnviarDetalle}</p> : null}
@@ -544,7 +571,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                       <Resaltado texto={s.codigo} q={q} />
                     </span>
                   ) : null}
-                  <span>{s.rol === 'restaurante' ? t.restaurante : t.repartidor}</span>
+                  <span>
+                    {s.rol === 'restaurante'
+                      ? enPalabras(t.comercios, s.tipoComercio ?? 'restaurante')
+                      : t.repartidor}
+                  </span>
                   <span>{s.zona || s.zonaId || t.sinZona}</span>
                   {s.restaurante ? <span>{s.restaurante}</span> : null}
                   <span className="kyc-fila-correo">{s.correo}</span>

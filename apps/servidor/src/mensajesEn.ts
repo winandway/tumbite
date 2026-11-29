@@ -15,6 +15,20 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-NEGOCIO-CON-CIUDAD y C-MERCHANT-POR-FOTO (29 nov 2026): la ciudad del negocio y su verificación.
+  ['Elige la ciudad de tu negocio.', 'Choose the city of your business.'],
+  ['Elige la ciudad de tu negocio de la lista.', 'Choose the city of your business from the list.'],
+  ['No encontramos ese negocio.', 'We couldn’t find that business.'],
+  ['Ponle la zona al negocio antes de aprobarlo.', 'Set the business area before approving it.'],
+  [
+    'Aprueba cada foto con su botón antes de aprobar el negocio.',
+    'Approve each photo with its button before approving the business.',
+  ],
+  ['Esa foto todavía no llegó.', 'That photo hasn’t arrived yet.'],
+  [
+    'Escribe el motivo: le llega al negocio para que lo corrija.',
+    'Write the reason: the business gets it so they can fix it.',
+  ],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026): el lugar donde vive la cuenta y la espera de su ciudad.
   [
     'Tu cuenta quedó creada. En tu ciudad todavía no hay viajes; te avisamos apenas abramos. Mientras tanto, ya puedes subir tus papeles.',
