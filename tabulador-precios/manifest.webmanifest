@@ -1,8 +1,8 @@
 {
   "id": "/tabulador-precios/",
-  "name": "Divoox · Tabulador de precios",
-  "short_name": "Tabulador",
-  "description": "Precios de moto y carro por zona, cargados por el equipo local y aprobados por Divoox.",
+  "name": "Divoox · Tabulador de referencia de precios",
+  "short_name": "Referencia",
+  "description": "Referencia de lo que cuesta ir en moto o carro de un sector a otro (Price reference guide). La app cobra por el recorrido real.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "/tabulador-precios/",

@@ -3,9 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Tabulador de precios</title>
+    <title>Tabulador de referencia de precios</title>
     <meta name="robots" content="noindex" />
-    <meta name="description" content="Divoox · tabulador de precios de moto y carro por zona" />
+    <meta
+      name="description"
+      content="Divoox · tabulador de referencia de precios de moto y carro por zona (Price reference guide)"
+    />
     <meta name="theme-color" content="#101010" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png" />
@@ -13,7 +16,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="apple-mobile-web-app-title" content="Tabulador" />
+    <meta name="apple-mobile-web-app-title" content="Referencia" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -174,6 +177,65 @@
         grid-template-columns: repeat(4, 1fr);
         gap: 10px;
         margin-bottom: 14px;
+      }
+      .uso {
+        background: #fff;
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        box-shadow: var(--sombra);
+      }
+      .uso summary {
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 44px;
+        font:
+          700 15px Poppins,
+          sans-serif;
+      }
+      .uso summary::-webkit-details-marker {
+        display: none;
+      }
+      .uso summary small {
+        font:
+          500 12px Montserrat,
+          sans-serif;
+        color: var(--gris);
+      }
+      .uso summary .mas {
+        font:
+          600 13px Montserrat,
+          sans-serif;
+        color: var(--gris);
+        white-space: nowrap;
+      }
+      .uso[open] summary .mas::after {
+        content: 'Ocultar';
+      }
+      .uso:not([open]) summary .mas::after {
+        content: 'Ver';
+      }
+      .uso ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+      }
+      .uso li {
+        margin: 4px 0;
+      }
+      .uso .ej {
+        background: #fafafb;
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin-top: 8px;
+        font-variant-numeric: tabular-nums;
       }
       .cifra {
         background: var(--blanco);
@@ -939,7 +1001,7 @@
     <header>
       <div class="barra">
         <div class="logo">Divoo<span>x</span></div>
-        <div class="titulo">Tabulador de precios por zona</div>
+        <div class="titulo">Tabulador de referencia de precios</div>
         <div class="rol" role="group" aria-label="Quién mira">
           <button id="rolEquipo" class="on">Equipo local</button>
           <button id="rolGerencia">Gerencia <span id="pendG"></span></button>
@@ -989,6 +1051,31 @@
     </div>
     <main>
       <!-- EQUIPO LOCAL -->
+      <details class="uso" id="uso" open>
+        <summary>
+          <span>Cómo se usa esta referencia<br /><small>Price reference guide</small></span
+          ><span class="mas"></span>
+        </summary>
+        <ul>
+          <li>
+            <b>No es el precio fijo.</b> Es lo que cuesta, más o menos, ir de un sector a otro de la
+            ciudad.
+          </li>
+          <li>
+            Sirve para que la app no se aleje de la realidad: que un viaje de 4 dólares no se cobre
+            8.
+          </li>
+          <li>
+            La app cobra por el recorrido real: arranque, kilómetros y minutos, desde donde está el
+            cliente hasta su destino.
+          </li>
+        </ul>
+        <div class="ej">
+          Referencia 3,00 → si el cliente sale de una punta de la ciudad y llega al final del
+          barrio, paga unos céntimos más (3,30 o 3,40). Si el viaje es más corto, unos céntimos
+          menos.
+        </div>
+      </details>
       <section id="vEquipo">
         <div class="resumen" id="resumen"></div>
         <div class="herr">
@@ -999,7 +1086,7 @@
             <option value="aprobado">Aprobado</option>
             <option value="cerrado">Cerrado</option>
           </select>
-          <label class="chk"><input type="checkbox" id="noche" /> Precio de noche</label>
+          <label class="chk"><input type="checkbox" id="noche" /> Referencia de noche</label>
           <button class="btn rojo" id="agregar">+ Agregar lugar</button>
         </div>
         <div class="hoja">
@@ -1010,8 +1097,8 @@
                   <th class="lugar">Lugar</th>
                   <th class="ciu">Ciudad</th>
                   <th>Vía o zona</th>
-                  <th>Moto USD</th>
-                  <th>Carro USD</th>
+                  <th>Referencia moto USD</th>
+                  <th>Referencia carro USD</th>
                   <th>Quién lo cargó y cuándo</th>
                   <th>Prueba</th>
                   <th>Estado</th>
@@ -1045,7 +1132,7 @@
       <form class="panel" id="form" novalidate>
         <h2 id="fTitulo">Agregar lugar</h2>
         <p class="ayuda" id="fAyuda">
-          El precio entra como propuesta. Divoox lo revisa y, si lo aprueba, queda cerrado.
+          La referencia entra como propuesta. Divoox la revisa y, si la aprueba, queda cerrada.
         </p>
         <div class="campo">
           <label for="iVia">Vía o zona</label
@@ -1061,11 +1148,11 @@
         </div>
         <div class="dos">
           <div class="campo">
-            <label for="iMoto">Precio moto (USD)</label
+            <label for="iMoto">Referencia moto (USD)</label
             ><input id="iMoto" inputmode="decimal" placeholder="0,00" />
           </div>
           <div class="campo">
-            <label for="iCarro">Precio carro (USD)</label
+            <label for="iCarro">Referencia carro (USD)</label
             ><input id="iCarro" inputmode="decimal" placeholder="0,00" />
           </div>
         </div>
@@ -2379,7 +2466,7 @@
           quien: 'Gerente de zona · El Vigía',
           cuando: '2026-11-29T11:47',
           foto: true,
-          nota: 'Primer precio de carro en el centro.',
+          nota: 'Primera referencia de carro en el centro.',
         },
         {
           zona: 'vigia',
@@ -2530,7 +2617,7 @@
         const cuenta = (e) => todas.filter((f) => f.estado === e).length;
         const sinCarro = unicas.filter((f) => f.carro == null).length;
         $('resumen').innerHTML =
-          `<div class="cifra"><b>${unicas.length}</b><span>Lugares</span></div><div class="cifra"><b style="color:var(--ambar)">${cuenta('propuesto')}</b><span>Por revisar</span></div><div class="cifra"><b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b><span>Aprobados y cerrados</span></div><div class="cifra"><b>${sinCarro}</b><span>Sin precio de carro</span></div>`;
+          `<div class="cifra"><b>${unicas.length}</b><span>Lugares</span></div><div class="cifra"><b style="color:var(--ambar)">${cuenta('propuesto')}</b><span>Por revisar</span></div><div class="cifra"><b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b><span>Aprobados y cerrados</span></div><div class="cifra"><b>${sinCarro}</b><span>Sin referencia de carro</span></div>`;
         const vSel = $('fVia').value;
         $('fVia').innerHTML =
           `<option value="">Todas las vías o zonas</option>` +
@@ -2563,17 +2650,17 @@
                   return `<input class="precio" data-id="${f.id}" data-c="${campo}" value="${f[campo] == null ? '' : String(f[campo].toFixed(2)).replace('.', ',')}" inputmode="decimal" placeholder="—" aria-label="Precio ${campo} de ${esc(f.lugar)}">`;
                 return v == null
                   ? campo === 'carro'
-                    ? '<span class="falta">Falta precio</span>'
+                    ? '<span class="falta">Falta referencia</span>'
                     : '<span class="vacio">—</span>'
                   : usd(v);
               };
               const ft = fotoDe(f);
-              return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td class="via" style="white-space:nowrap">${esc(f.via)}</td><td class="num" data-l="Moto${nn ? ' · noche' : ''}">${celda('moto')}</td><td class="num" data-l="Carro${nn ? ' · noche' : ''}">${celda('carro')}</td><td class="quien" data-l="Cargó">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td class="prueba" data-l="Prueba">${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" tabindex="0" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td class="est"><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td class="ir">${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
+              return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td class="via" style="white-space:nowrap">${esc(f.via)}</td><td class="num" data-l="Ref. moto${nn ? ' · noche' : ''}">${celda('moto')}</td><td class="num" data-l="Ref. carro${nn ? ' · noche' : ''}">${celda('carro')}</td><td class="quien" data-l="Cargó">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td class="prueba" data-l="Prueba">${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" tabindex="0" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td class="est"><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td class="ir">${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
             })
             .join('') ||
           `<tr><td colspan="9" style="text-align:center;color:var(--gris);padding:26px">No hay lugares con ese filtro.</td></tr>`;
         $('conteo').textContent =
-          `${lista.length} filas · ${unicas.length} lugares${nn ? ' · precios de noche (+30 %)' : ''}`;
+          `${lista.length} filas · ${unicas.length} lugares${nn ? ' · referencia de noche (+30 %)' : ''}`;
         $('notaZona').innerHTML =
           ZONAS[z].nota +
           '<br><br><b>Reglas de la hoja:</b> una fila aprobada queda cerrada con candado y nadie la edita. Para cambiarla se toca «Proponer cambio»: entra como propuesta nueva y Gerencia ve el antes y el después.';
@@ -2616,7 +2703,7 @@
           );
       }
       function diff(a, b) {
-        if (a == null && b == null) return '<span class="vacio">sin precio</span>';
+        if (a == null && b == null) return '<span class="vacio">sin referencia</span>';
         if (a == null)
           return `<span class="antes" style="text-decoration:none">—</span> → <span class="nuevo">${usd(b)}</span>`;
         if (a === b)
@@ -2647,7 +2734,7 @@
                 const vieja = f.reemplaza ? S.filas[z].find((x) => x.id === f.reemplaza) : null,
                   ft = fotoDe(f);
                 return `<article class="tarjeta"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h3>${esc(f.lugar)}</h3><div class="via">${esc(f.ciudad)} · ${esc(f.via)}</div></div><span class="estado e-propuesto">${vieja ? 'Cambio de precio' : 'Lugar nuevo'}</span></div>
-      <div class="cambio"><span class="s">Moto</span><span class="flecha">${diff(vieja ? vieja.moto : null, f.moto)}</span><span class="s">Carro</span><span class="flecha">${diff(vieja ? vieja.carro : null, f.carro)}</span></div>
+      <div class="cambio"><span class="s">Ref. moto</span><span class="flecha">${diff(vieja ? vieja.moto : null, f.moto)}</span><span class="s">Ref. carro</span><span class="flecha">${diff(vieja ? vieja.carro : null, f.carro)}</span></div>
       <div class="meta">${ft ? `<span class="prueba" data-foto="${f.id}" style="background-image:url('${ft}')"></span>` : '<span class="prueba" style="display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;cursor:default">Sin prueba</span>'}<div><b style="color:var(--negro)">${esc(f.quien)}</b><br>${fecha(f.cuando)}${f.nota ? `<br>«${esc(f.nota)}»` : ''}${f.ejemplo ? ' <span class="tagej">ejemplo</span>' : ''}</div></div>
       <div class="botones"><button class="btn claro" data-rech="${f.id}">Rechazar</button><button class="btn verde" data-apr="${f.id}">Aprobar</button></div></article>`;
               })
@@ -2705,7 +2792,7 @@
       function abrirRechazo(id) {
         rechazando = id;
         const f = S.filas[S.zona].find((x) => x.id === id);
-        $('rAyuda').textContent = `${f.lugar} · ${f.via}. El precio anterior sigue igual.`;
+        $('rAyuda').textContent = `${f.lugar} · ${f.via}. La referencia anterior sigue igual.`;
         $('rMotivo').value = '';
         $('rErr').textContent = '';
         $('veloR').classList.add('on');
@@ -2741,8 +2828,8 @@
         const z = S.zona;
         $('fTitulo').textContent = base ? 'Proponer cambio' : 'Agregar lugar';
         $('fAyuda').textContent = base
-          ? `${base.lugar} está cerrado. Tu precio entra como propuesta nueva; mientras tanto se sigue cobrando el actual.`
-          : 'El precio entra como propuesta. Divoox lo revisa y, si lo aprueba, queda cerrado.';
+          ? `${base.lugar} está cerrado. Tu referencia entra como propuesta nueva; mientras tanto sigue valiendo la actual.`
+          : 'La referencia entra como propuesta. Divoox la revisa y, si la aprueba, queda cerrada.';
         $('iVia').innerHTML =
           vias(z)
             .map((v) => `<option ${base && base.via === v ? 'selected' : ''}>${esc(v)}</option>`)
@@ -2808,9 +2895,10 @@
         if (Number.isNaN(m) || Number.isNaN(c))
           return ($('fErr').textContent = 'Los precios van solo con números, por ejemplo 2,50.');
         if (m == null && c == null)
-          return ($('fErr').textContent = 'Pon al menos un precio: moto o carro.');
+          return ($('fErr').textContent = 'Pon al menos una referencia: moto o carro.');
         if (editando && m === editando.moto && c === editando.carro)
-          return ($('fErr').textContent = 'El precio es igual al actual. Cambia al menos uno.');
+          return ($('fErr').textContent =
+            'La referencia es igual a la actual. Cambia al menos una.');
         const ahora = new Date().toISOString();
         S.filas[z].push({
           id: 'n' + Date.now(),
@@ -2858,6 +2946,14 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape')
           document.querySelectorAll('.velo.on').forEach((v) => v.classList.remove('on'));
+      });
+      try {
+        if (localStorage.getItem('divoox-tab-uso') === '0') $('uso').open = false;
+      } catch (e) {}
+      $('uso').addEventListener('toggle', () => {
+        try {
+          localStorage.setItem('divoox-tab-uso', $('uso').open ? '1' : '0');
+        } catch (e) {}
       });
       $('rolEquipo').onclick = () => {
         S.rol = 'equipo';
@@ -2911,7 +3007,7 @@
         aviso = null;
         $('instalar').classList.remove('on');
         if (r.outcome === 'accepted')
-          toast('Listo: el tabulador quedó en tu pantalla de inicio.', true);
+          toast('Listo: la referencia quedó en tu pantalla de inicio.', true);
       };
       window.addEventListener('appinstalled', () => $('instalar').classList.remove('on'));
       const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream,
