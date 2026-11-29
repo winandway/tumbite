@@ -141,6 +141,9 @@ export function usarModeloVerificacion(f: LlamadaIa | null) {
   llamada = f ?? llamarGemini;
 }
 
+/** C-CATALOGO-FOTO: la misma llamada (y el mismo modelo de mentira en las pruebas) para leer productos. */
+export const llamarModeloIa: LlamadaIa = (env, p) => llamada(env, p);
+
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 export async function gastoVerificacionHoy(db: D1Database) {

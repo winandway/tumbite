@@ -2283,6 +2283,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_por",
     "creado_en"
   ],
+  "catalogo_ia_gasto": [
+    "dia",
+    "comercio_id",
+    "microdolares",
+    "llamadas"
+  ],
   "cobros_viaje": [
     "operacion_id",
     "stripe_pago",

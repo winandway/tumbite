@@ -3632,6 +3632,15 @@ CREATE TABLE IF NOT EXISTS conexiones_comercio (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (restaurante_id, sistema)
 );
+-- C-CATALOGO-FOTO (29 nov 2026): lo gastado al leer productos con IA (millonésimas de dólar), por día
+-- y por tienda. El tope del día se mira ANTES de cada llamada.
+CREATE TABLE IF NOT EXISTS catalogo_ia_gasto (
+  dia TEXT NOT NULL,
+  comercio_id TEXT NOT NULL,
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  llamadas INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, comercio_id)
+);
 
 -- C-VIAJE-TARJETA (29 oct 2026), como Uber: el viaje con tarjeta se AUTORIZA al pedir por el precio
 -- fijo y se CAPTURA al terminar (nunca más de lo autorizado). Cancelar libera la autorización o cobra

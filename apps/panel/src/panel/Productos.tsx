@@ -58,6 +58,12 @@ const T = {
     sku: 'SKU (tu código interno)',
     codigo: 'Código de barras (opcional)',
     rellenar: 'Rellenar con el código',
+    leerFoto: 'Leer la foto',
+    leida: 'Listo: leímos la foto. Revisa el nombre y el precio antes de guardar.',
+    noLeida: 'No encontramos un producto en la foto. Escribe los datos a mano.',
+    fotoLista: 'Foto de una lista de precios',
+    fotoListaAyuda:
+      'Tómale una foto a tu lista de precios, cartel o factura: leemos cada producto y te mostramos la planilla para revisar antes de guardar.',
     rellenado: 'Listo: revisa los datos y guarda. Datos de Open Food Facts.',
     noEncontrado: 'No encontramos ese código. Escribe los datos a mano.',
     nombre: 'Nombre del producto',
@@ -105,6 +111,12 @@ const T = {
     sku: 'SKU (your internal code)',
     codigo: 'Barcode (optional)',
     rellenar: 'Fill in from the barcode',
+    leerFoto: 'Read the photo',
+    leida: 'Done: we read the photo. Check the name and price before saving.',
+    noLeida: 'We didn’t find a product in the photo. Type the details.',
+    fotoLista: 'Photo of a price list',
+    fotoListaAyuda:
+      'Take a photo of your price list, sign or invoice: we read each product and show you the sheet to check before saving.',
     rellenado: 'Done: check the details and save. Data from Open Food Facts.',
     noEncontrado: 'We couldn’t find that barcode. Type the details in by hand.',
     nombre: 'Product name',
@@ -183,6 +195,16 @@ function descargarPlantilla() {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+type ProductoLeido = {
+  nombre: string;
+  marca: string;
+  tamano: number | null;
+  unidad: string;
+  precio: number | null;
+  codigoBarras: string;
+  categoria: string;
+};
 
 export function Productos({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
@@ -307,6 +329,44 @@ export function Productos({ idioma }: { idioma: Idioma }) {
       setAviso(t.rellenado);
     });
 
+  // C-CATALOGO-FOTO: la foto del producto rellena lo que esté vacío (la tienda revisa y guarda).
+  const leerFoto = () =>
+    hacer(async () => {
+      const r = await pedir<{ productos: ProductoLeido[] }>(
+        'POST',
+        '/datos/mi-restaurante/productos/leer-foto',
+        { imagen: v.imagen, modo: 'uno' },
+      );
+      const p = r.productos[0];
+      if (!p) return setAviso(t.noLeida);
+      if (p.nombre && !v.nombre) b.cambiar('nombre', p.nombre);
+      if (p.marca && !v.marca) b.cambiar('marca', p.marca);
+      if (p.categoria && !v.categoria1) b.cambiar('categoria1', p.categoria);
+      if (p.precio != null && !v.precio) b.cambiar('precio', (p.precio / 100).toFixed(2));
+      if (p.tamano && !v.tamano) b.cambiar('tamano', String(p.tamano));
+      if (p.unidad) b.cambiar('unidadTamano', p.unidad);
+      if (p.codigoBarras && !v.codigoBarras) b.cambiar('codigoBarras', p.codigoBarras);
+      setAviso(t.leida);
+    });
+  // C-CATALOGO-FOTO: la foto de una lista de precios se vuelve la planilla de siempre (vista previa).
+  const leerLista = (imagen: string) =>
+    hacer(async () => {
+      if (!imagen) return;
+      const r = await pedir<{ productos: ProductoLeido[]; csv: string | null }>(
+        'POST',
+        '/datos/mi-restaurante/productos/leer-foto',
+        { imagen, modo: 'lista' },
+      );
+      if (!r.productos.length || !r.csv) return setAviso(t.noLeida);
+      setCsv(r.csv);
+      setPrevia(
+        await pedir<Previa>('POST', '/datos/mi-restaurante/productos/importar', {
+          csv: r.csv,
+          confirmar: false,
+        }),
+      );
+    });
+
   async function leerArchivo(f: File | undefined) {
     if (!f) return;
     setPrevia(null);
@@ -392,6 +452,14 @@ export function Productos({ idioma }: { idioma: Idioma }) {
           {t.revisar}
         </button>
       </div>
+      <p className="pista">{t.fotoListaAyuda}</p>
+      <SubirFoto
+        etiqueta={t.fotoLista}
+        valor=""
+        cambiar={(url) => void leerLista(url)}
+        idioma={idioma}
+        formato="cuadrado"
+      />
       {previa && !previa.guardado ? (
         <div className="flex-tarjeta" data-testid="previa-planilla">
           <p>{t.previa(previa.nuevos, previa.actualizados, previa.totalErrores)}</p>
@@ -500,6 +568,16 @@ export function Productos({ idioma }: { idioma: Idioma }) {
           idioma={idioma}
           formato="cuadrado"
         />
+        {v.imagen.startsWith('/media/fotos/') ? (
+          <button
+            type="button"
+            className="boton secundario chico"
+            onClick={() => void leerFoto()}
+            data-testid="leer-foto"
+          >
+            {t.leerFoto}
+          </button>
+        ) : null}
         <Campo
           etiqueta={t.nombre}
           valor={v.nombre}

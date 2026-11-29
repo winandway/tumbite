@@ -90,6 +90,11 @@ export const esquemaEnv = z.object({
     .string()
     .regex(/^\d{1,4}$/)
     .optional(),
+  /** C-CATALOGO-FOTO: tope diario de la lectura de productos con IA, en centavos (200; máximo 500). */
+  TOPE_CATALOGO_IA_CENTAVOS: z
+    .string()
+    .regex(/^\d{1,4}$/)
+    .optional(),
   /** C-BANNERS: tope propio de imágenes con IA por día (por defecto y como máximo 30). */
   TOPE_BANNERS_IA_DIA: z
     .string()

@@ -47,6 +47,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   camila_preguntas: 'sin_persona',
   campanas_anuncio: 'sin_persona',
   catalogo_ofertas: 'sin_persona',
+  catalogo_ia_gasto: 'sin_persona',
   catalogo_origen: 'sin_persona',
   conexiones_comercio: 'sin_persona',
   catalogo_productos: 'sin_persona',
