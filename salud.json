@@ -31,7 +31,7 @@
     "tarifas": "ok",
     "viajes": "ok",
     "tabuladorVigia": "ok",
-    "panicoZonas": "ok",
+    "panicoZonas": "error",
     "comidaPaises": "ok",
     "pagoComida": "ok",
     "tiempoReal": "pendiente",
@@ -56,5 +56,5 @@
     "llegada": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-11-27T20:33:56.521406+00:00"
+  "medido": "2026-11-29T20:59:03.800531+00:00"
 }
