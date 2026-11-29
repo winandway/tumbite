@@ -16,6 +16,9 @@ import { SesionArmazon } from './armazon/Armazon';
  * - Mirar no escribe. Un cambio se guarda en el servidor 1,5 s después del último (una escritura por
  *   ajuste, no una por tecla), y solo si quedó distinto de lo guardado.
  * - Nunca el texto buscado ni datos personales: solo las claves de `CLAVES_PREFERENCIAS`.
+ * C-FILTROS-AL-ENTRAR (29 nov 2026, orden de Richard por Gerencia): las claves de `alEntrar` (la ciudad
+ * de las listas) arrancan SIEMPRE en su valor de fábrica («Todas las ciudades») y nunca se guardan:
+ * quien entra ve a todos y no se queda pegado en «Sin ciudad» ni en una ciudad de la vez pasada.
  */
 export const ESPERA_GUARDAR_MS = 1_500;
 
@@ -40,16 +43,28 @@ function escribirLocal(llave: string, v: Preferencias | null) {
 const iguales = (a: Preferencias, b: Preferencias) =>
   JSON.stringify(limpiarPreferencias(a)) === JSON.stringify(limpiarPreferencias(b));
 
+/** Lo guardable: sin las claves que arrancan siempre de fábrica. */
+function sinClaves(p: Preferencias, fuera: readonly ClavePreferencia[]): Preferencias {
+  if (!fuera.length) return p;
+  return Object.fromEntries(
+    Object.entries(p).filter(([k]) => !(fuera as readonly string[]).includes(k)),
+  ) as Preferencias;
+}
+
 export function usePreferencias<V extends Preferencias>(
   pantalla: PantallaPreferencias,
   porDefecto: V,
+  opciones: { alEntrar?: readonly ClavePreferencia[] } = {},
 ) {
   const usuario = useContext(SesionArmazon).usuario?.id ?? 'sin-sesion';
   const llave = llaveLocal(usuario, pantalla);
   const defecto = useRef(porDefecto);
+  // Fijas desde que se abre la pantalla (como los valores de fábrica).
+  const [fuera] = useState<readonly ClavePreferencia[]>(() => opciones.alEntrar ?? []);
+  const guardable = useCallback((p: Preferencias) => sinClaves(p, fuera), [fuera]);
   const [valores, setValores] = useState<V>(() => ({
     ...porDefecto,
-    ...(leerLocal(llave) ?? {}),
+    ...sinClaves(leerLocal(llave) ?? {}, opciones.alEntrar ?? []),
   }));
   /** Lo último que el servidor tiene guardado (para no escribir lo mismo otra vez). */
   const enServidor = useRef<Preferencias | null>(null);
@@ -67,7 +82,7 @@ export function usePreferencias<V extends Preferencias>(
     )
       .then((r) => {
         if (!vivo) return;
-        const del = limpiarPreferencias(r.valor);
+        const del = guardable(limpiarPreferencias(r.valor));
         enServidor.current = r.guardada ? del : {};
         // Si la persona ya tocó un filtro mientras llegaba la respuesta, manda lo que tocó.
         if (!tocado.current) {
@@ -82,7 +97,7 @@ export function usePreferencias<V extends Preferencias>(
     return () => {
       vivo = false;
     };
-  }, [pantalla, llave]);
+  }, [pantalla, llave, guardable]);
 
   const enviar = useCallback(() => {
     reloj.current = null;
@@ -113,13 +128,13 @@ export function usePreferencias<V extends Preferencias>(
       const v = { ...actuales.current, [clave]: valor } as V;
       actuales.current = v;
       setValores(v);
-      const limpio = limpiarPreferencias(v);
+      const limpio = limpiarPreferencias(guardable(v));
       escribirLocal(llave, limpio);
       pendiente.current = limpio;
       if (reloj.current) clearTimeout(reloj.current);
       reloj.current = setTimeout(enviar, ESPERA_GUARDAR_MS);
     },
-    [llave, enviar],
+    [llave, enviar, guardable],
   );
 
   const restablecer = useCallback(() => {

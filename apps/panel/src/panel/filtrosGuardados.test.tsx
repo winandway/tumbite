@@ -135,6 +135,63 @@ describe('C-FILTROS-GUARDADOS · usePreferencias', () => {
   });
 });
 
+function PruebaAlEntrar() {
+  const p = usePreferencias(
+    'repartidores',
+    { zona: '', cuentas: 'reales' },
+    { alEntrar: ['zona'] },
+  );
+  return (
+    <div>
+      <output aria-label="zona">{p.valores.zona}</output>
+      <output aria-label="cuentas">{p.valores.cuentas}</output>
+      <button type="button" onClick={() => p.cambiar('zona', 'sin_zona')}>
+        sin ciudad
+      </button>
+      <button type="button" onClick={() => p.cambiar('cuentas', 'prueba')}>
+        solo de prueba
+      </button>
+    </div>
+  );
+}
+
+/**
+ * C-FILTROS-AL-ENTRAR (29 nov 2026, orden de Richard por Gerencia) — todos los países. La ciudad de
+ * las listas arranca siempre en «Todas las ciudades»: ni la copia del navegador, ni lo guardado en el
+ * servidor, ni el último cambio la dejan pegada (antes «Sin ciudad» quedaba elegido para la próxima
+ * vez). Comprobado en ROJO sin la opción `alEntrar`.
+ */
+describe('C-FILTROS-AL-ENTRAR · la ciudad arranca en «Todas»', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('lo guardado con ciudad (servidor y navegador) no se aplica, y elegirla no se guarda', async () => {
+    localStorage.setItem(
+      'tumbite.filtros.emp-1.repartidores',
+      JSON.stringify({ zona: 'sin_zona', cuentas: 'prueba' }),
+    );
+    const llamadas = servidor({ zona: 'US-MI-NOVI', cuentas: 'prueba' });
+    const { unmount } = render(
+      <SesionArmazon.Provider value={SESION}>
+        <PruebaAlEntrar />
+      </SesionArmazon.Provider>,
+    );
+    expect(screen.getByLabelText('zona').textContent).toBe('');
+    expect(screen.getByLabelText('cuentas').textContent).toBe('prueba');
+    await waitFor(() => expect(llamadas).toHaveLength(1));
+    expect(screen.getByLabelText('zona').textContent).toBe('');
+    await userEvent.click(screen.getByText('sin ciudad'));
+    expect(screen.getByLabelText('zona').textContent).toBe('sin_zona');
+    await userEvent.click(screen.getByText('solo de prueba'));
+    unmount();
+    for (const e of escrituras(llamadas)) expect(JSON.stringify(e.cuerpo)).not.toMatch(/zona/);
+    expect(localStorage.getItem('tumbite.filtros.emp-1.repartidores') ?? '').not.toMatch(/zona/);
+  });
+});
+
 const ID = '407f2f00-0000-4000-8000-000000000001';
 const fila = (id: string, estado: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -193,7 +250,8 @@ describe('C-BUSCADOR-SERIO · «Pedidos en curso»', () => {
             metodo: 'PUT',
             url: '/datos/admin/preferencias/pedidos',
             // C-MONITOREO-SERVICIOS: la pestaña de servicio también se guarda (aquí, «todos»).
-            cuerpo: { valor: { zona: '', estado: 'cerrados', orden: '', servicio: 'todos' } },
+            // C-FILTROS-AL-ENTRAR: la ciudad no se guarda (arranca siempre en «Todas»).
+            cuerpo: { valor: { estado: 'cerrados', orden: '', servicio: 'todos' } },
           },
         ]),
       { timeout: 3000 },

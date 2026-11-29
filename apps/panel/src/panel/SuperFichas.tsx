@@ -664,13 +664,19 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
   // «estado» guarda el filtro de papeles de la lista de conductores (C-PLAZO-PAPELES).
   // C-CUENTA-PRUEBA: «Cuentas: reales» por defecto, recordado como los demás filtros.
   // C-REGISTRO-TODO-EL-PAIS: «pais» y «region» son el país y el estado donde VIVE la persona.
-  const pref = usePreferencias(clave, {
-    zona: '',
-    estado: '',
-    cuentas: 'reales',
-    pais: '',
-    region: '',
-  });
+  // C-FILTROS-AL-ENTRAR: la ciudad, el país y el estado arrancan siempre en «Todos» (no se recuerdan);
+  // «Sin ciudad» sigue como opción, pero nunca queda pegada para la próxima vez.
+  const pref = usePreferencias(
+    clave,
+    {
+      zona: '',
+      estado: '',
+      cuentas: 'reales',
+      pais: '',
+      region: '',
+    },
+    { alEntrar: ['zona', 'pais', 'region'] },
+  );
   const cuentas = pref.valores.cuentas || 'reales';
   const lugarPais =
     pref.valores.pais === 'VE' || pref.valores.pais === 'US' ? pref.valores.pais : '';

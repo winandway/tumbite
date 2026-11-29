@@ -208,7 +208,12 @@ function textoDias(dias: number[], idioma: Idioma): string {
 
 export function SuperViajesFijos({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const pref = usePreferencias('viajes-fijos', { zona: '', estado: 'vigentes', menores: '' });
+  // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas» (no se recuerda).
+  const pref = usePreferencias(
+    'viajes-fijos',
+    { zona: '', estado: 'vigentes', menores: '' },
+    { alEntrar: ['zona'] },
+  );
   const { zona = '', estado = 'vigentes', menores = '' } = pref.valores;
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState('');

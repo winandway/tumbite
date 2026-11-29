@@ -192,7 +192,8 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     );
   });
 
-  it('los filtros de zona y cuentas se piden al servidor y se recuerdan', async () => {
+  // C-FILTROS-AL-ENTRAR (29 nov 2026): «cuentas» se recuerda; la ciudad arranca siempre en «Todas».
+  it('los filtros de zona y cuentas se piden al servidor; cuentas se recuerda y la zona no', async () => {
     const llamadas = bandeja();
     const { unmount } = render(<SuperKyc base={BASE} idioma="es" id={null} />);
     await screen.findByText('Persona Uno');
@@ -207,12 +208,21 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
       ).toBe(true),
     );
     unmount();
+    // Lo guardado al salir (en el servidor y en el navegador) lleva «cuentas» pero nunca la ciudad.
+    const guardado = llamadas.filter((l) => l.metodo === 'PUT' && l.url.includes('/preferencias/'));
+    expect(guardado.length).toBeGreaterThan(0);
+    for (const g of guardado) {
+      expect(JSON.stringify(g.cuerpo)).toMatch(/prueba/);
+      expect(JSON.stringify(g.cuerpo)).not.toMatch(/US-ZZ-NORTE/);
+    }
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/US-ZZ-NORTE/);
     llamadas.length = 0;
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     await screen.findByText('Persona Uno');
-    expect(llamadas.find((l) => l.url.startsWith('/datos/admin/kyc?'))?.url).toMatch(
-      /cuentas=prueba.*zona=US-ZZ-NORTE|zona=US-ZZ-NORTE.*cuentas=prueba/,
-    );
+    const primera = llamadas.find((l) => l.url.startsWith('/datos/admin/kyc?'))?.url ?? '';
+    expect(primera).toMatch(/cuentas=prueba/);
+    expect(primera).not.toMatch(/zona=/);
+    expect(screen.getByTestId('filtro-zona')).toHaveValue('');
   });
 });
 

@@ -1213,12 +1213,17 @@ function servicioDeDireccion(): ServicioMonitoreo | null {
 export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(TL, idioma);
   const te = enIdioma(T, idioma);
-  const pref = usePreferencias('pedidos', {
-    zona: '',
-    estado: 'vivos',
-    orden: '',
-    servicio: 'todos',
-  });
+  // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas» (no se recuerda).
+  const pref = usePreferencias(
+    'pedidos',
+    {
+      zona: '',
+      estado: 'vivos',
+      orden: '',
+      servicio: 'todos',
+    },
+    { alEntrar: ['zona'] },
+  );
   // Un enlace con ?zona= (desde Ciudades) manda en esta visita, sin cambiar lo guardado.
   const [zonaDeEnlace, setZonaDeEnlace] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get('zona') || null,
