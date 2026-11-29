@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
-import { precioDeSocio } from './socios';
+import { firmaSocio, precioDeSocio } from './socios';
 
 /**
  * C-QRBOTT-SYNC (29 nov 2026, Richard; caso Villa Recarga) — todos los países. Una tienda con QRBott
@@ -182,5 +182,44 @@ describe('C-QRBOTT-SYNC: la tienda con QRBott sincroniza sola', () => {
       .bind(s.negocio.id)
       .run();
     expect((await s.conectar()).estado).toBe(409);
+  });
+
+  it('cursor del catálogo, estados con el nombre de QRBott y el cambio de estado firmado', async () => {
+    const s = await preparar();
+    const { llave } = (await s.conectar()).datos as { llave: string };
+    await s.socio('PUT', 'productos', llave, {
+      productos: PRODUCTOS.slice(0, 1),
+      cursor: '2026-11-29T20:00:00Z',
+    });
+    const t = (await (await s.socio('GET', 'tienda', llave)).json()) as { catalogCursor: string };
+    expect(t.catalogCursor).toBe('2026-11-29T20:00:00Z');
+    const rid = (await s.m.DB.prepare('SELECT id FROM restaurantes WHERE dueno_id = ?')
+      .bind(s.negocio.id)
+      .first<{ id: string }>())!.id;
+    const cliente = await s.m.cuenta('cliente');
+    await s.m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion)
+       VALUES ('pedido-socio-2', ?, ?, 'pagado', '[]', 150, 0, 0, 0, 0, 150, 0, 150, 0, 0, 0, 'inicial', 'Calle Ejemplo')`,
+    )
+      .bind(cliente.id, rid)
+      .run();
+    const lista = (await (await s.socio('GET', 'pedidos', llave)).json()) as {
+      orders: { statusQrbott: string }[];
+    };
+    expect(lista.orders[0]!.statusQrbott).toBe('nuevo');
+    const cuerpo = JSON.stringify({ estado: 'en_proceso', prepMinutes: 10 });
+    const enviar = (firma: string) =>
+      s.m.crudo('/datos/v1/socios/pedidos/pedido-socio-2/estado', {
+        method: 'POST',
+        headers: { 'x-api-key': llave, 'x-firma': firma, 'content-type': 'application/json' },
+        body: cuerpo,
+      });
+    expect((await enviar('firma-falsa')).status).toBe(401);
+    const bien = await enviar(await firmaSocio(cuerpo, llave));
+    expect(bien.status).toBe(200);
+    const p = await s.m.DB.prepare("SELECT estado FROM pedidos WHERE id = 'pedido-socio-2'").first<{
+      estado: string;
+    }>();
+    expect(p?.estado).toBe('aceptado');
   });
 });

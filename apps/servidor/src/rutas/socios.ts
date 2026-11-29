@@ -32,7 +32,7 @@ import { tasaVigente } from './tasasReferencia';
  * - `POST /datos/admin/kyc/negocio/:id/conexiones/qrbott/desconectar` → revoca la llave.
  *
  * API v1 (cabecera `x-api-key`, 120 llamadas por minuto por llave; documento
- * `docs/API-SOCIOS-COMERCIOS-V1.md`):
+ * `docs/API-SOCIOS-QRBOTT-V1.md`):
  * - `GET  /datos/v1/socios/tienda`
  * - `PUT  /datos/v1/socios/productos` (hasta 500 por llamada; actualiza por el id del socio, nunca duplica)
  * - `POST /datos/v1/socios/productos/bajas` (se agotan; nunca se borran)
@@ -221,6 +221,8 @@ async function tiendaDeLaLlave(c: Parameters<typeof base>[0]) {
 socios.get('/v1/socios/tienda', async (c) => {
   const s = await tiendaDeLaLlave(c);
   const cuenta = await cuentaRestauranteVigente(s.db, s.r.id, s.pais);
+  const x = await conexionDe(s.db, s.r.id);
+  const resumen = x?.ultimo_resumen ? (JSON.parse(x.ultimo_resumen) as { cursor?: string }) : {};
   return c.json({
     store: {
       id: s.r.id,
@@ -232,6 +234,7 @@ socios.get('/v1/socios/tienda', async (c) => {
     },
     rate: s.tasa ? { bsPerUsd: s.tasa.tasa, date: s.tasa.fecha } : null,
     pagoMovil: cuenta ? { configured: true, bank: cuenta.banco } : { configured: false },
+    catalogCursor: resumen.cursor ?? null,
   });
 });
 
@@ -373,6 +376,8 @@ socios.put('/v1/socios/productos', async (c) => {
     c,
     z.object({
       tiendaId: z.string().trim().max(64).optional(),
+      /** El `updated_at` más nuevo de este lote en QRBott: de ahí sigue la próxima vez. */
+      cursor: z.string().trim().max(40).optional(),
       productos: z.array(z.unknown()).min(1).max(MAX_PRODUCTOS),
     }),
   );
@@ -408,6 +413,7 @@ socios.put('/v1/socios/productos', async (c) => {
     creados: buenos.filter((p) => !existentes.has(p.id)).length,
     actualizados: buenos.filter((p) => existentes.has(p.id)).length,
     errores: errores.length,
+    ...(d.cursor ? { cursor: d.cursor } : {}),
   };
   await anotarSync(
     s.db,
@@ -438,7 +444,9 @@ socios.post('/v1/socios/productos/bajas', async (c) => {
       .run();
     agotados += r.meta.changes ?? 0;
   }
-  await anotarSync(s.db, s.r.id, { bajas: agotados }, null);
+  const previo = await conexionDe(s.db, s.r.id);
+  const antes = previo?.ultimo_resumen ? (JSON.parse(previo.ultimo_resumen) as object) : {};
+  await anotarSync(s.db, s.r.id, { ...antes, bajas: agotados }, null);
   return c.json({ agotados });
 });
 
@@ -451,6 +459,43 @@ function lineasDe(json: string): Record<string, unknown>[] {
     console.error('socios: pedido con líneas ilegibles');
     return [];
   }
+}
+
+/** Los estados de Divoox con el nombre que usa QRBott en su caja. */
+export const ESTADO_QRBOTT: Record<string, string> = {
+  pagado: 'nuevo',
+  aceptado: 'en_proceso',
+  listo: 'listo',
+  en_camino: 'enviado',
+  entregado: 'completado',
+  cancelado: 'cancelado',
+};
+const PAGO_QRBOTT: Record<string, string> = {
+  esperando_conductor: 'esperando',
+  por_pagar: 'esperando',
+  reportado: 'por_confirmar',
+  confirmado: 'confirmado',
+  no_llego: 'no_llego',
+};
+const nombreDe = (tabla: Record<string, string>, clave: string) =>
+  new Map(Object.entries(tabla)).get(clave) ?? clave;
+
+/**
+ * C-QRBOTT-FIRMA: lo que QRBott cambia en un pedido va firmado. Firma = HMAC-SHA256 del cuerpo crudo
+ * con la huella SHA-256 (hex) de la llave como secreto: QRBott la calcula con su llave; Divoox solo
+ * guarda esa huella. Cabecera `x-firma` en hexadecimal.
+ */
+export async function firmaSocio(cuerpo: string, llave: string) {
+  const secreto = await sha256(llave);
+  const k = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secreto),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const f = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(cuerpo));
+  return [...new Uint8Array(f)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 type FilaPedidoSocio = {
@@ -492,6 +537,7 @@ socios.get('/v1/socios/pedidos', async (c) => {
       id: f.id,
       code: f.id.slice(0, 8).toUpperCase(),
       status: f.estado,
+      statusQrbott: nombreDe(ESTADO_QRBOTT, f.estado),
       total: Number(f.total),
       currency: s.moneda,
       notes: f.notas ?? '',
@@ -509,6 +555,7 @@ socios.get('/v1/socios/pedidos', async (c) => {
         ? {
             method: 'pago_movil',
             status: pago.estado,
+            statusQrbott: nombreDe(PAGO_QRBOTT, pago.estado),
             reference: pago.referencia ?? '',
             amount: Number(pago.monto),
             currency: pago.moneda,
@@ -539,6 +586,44 @@ socios.post('/v1/socios/pedidos/:id/listo', async (c) => {
   const s = await tiendaDeLaLlave(c);
   await marcarListo(c.env, s.db, c.req.param('id'), s.r.id);
   return c.json({ ok: true });
+});
+
+/**
+ * QRBott devuelve el estado del pedido con su nombre, firmado (C-QRBOTT-FIRMA): `en_proceso` lo acepta,
+ * `listo` lo deja listo para el conductor; `enviado` y `completado` los marca el reparto de Divoox
+ * (se reciben sin cambiar nada). Cancelar un pedido de Divoox se pide al equipo, nunca desde afuera.
+ */
+socios.post('/v1/socios/pedidos/:id/estado', async (c) => {
+  const s = await tiendaDeLaLlave(c);
+  const crudo = await c.req.text();
+  const firma = c.req.header('x-firma') ?? '';
+  if (!firma || firma !== (await firmaSocio(crudo, c.req.header('x-api-key') ?? '')))
+    throw new ErrorDatos('Invalid signature.', undefined, 401);
+  let cuerpo: unknown;
+  try {
+    cuerpo = JSON.parse(crudo) as unknown;
+  } catch {
+    throw new ErrorDatos('Invalid JSON.', undefined, 400);
+  }
+  const d = z
+    .object({
+      estado: z.enum(['nuevo', 'en_proceso', 'listo', 'enviado', 'completado', 'cancelado']),
+      prepMinutes: z.number().int().min(5).max(120).default(15),
+    })
+    .safeParse(cuerpo);
+  if (!d.success) throw new ErrorDatos('Invalid estado.', 'estado', 400);
+  const id = c.req.param('id');
+  const { estado, prepMinutes } = d.data;
+  if (estado === 'cancelado')
+    throw new ErrorDatos(
+      'Divoox orders are canceled by the Divoox team: write to support with the order code.',
+      'estado',
+      409,
+    );
+  if (estado === 'en_proceso') await aceptarPedido(c.env, s.db, id, s.r.id, prepMinutes);
+  else if (estado === 'listo') await marcarListo(c.env, s.db, id, s.r.id);
+  else return c.json({ ok: true, cambio: false });
+  return c.json({ ok: true, cambio: true });
 });
 
 /** El cajero confirma en su sistema si le llegó el pago móvil (la misma regla que «Me llegó»). */
