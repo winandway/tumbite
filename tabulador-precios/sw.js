@@ -1,6 +1,6 @@
 /* global self, caches, URL, fetch, location */
 /* Divoox · Tabulador de precios: funciona sin conexión con lo ya visto. */
-const VERSION = 'tabulador-v5';
+const VERSION = 'tabulador-v6';
 const BASE = [
   './',
   'index.html',
@@ -10,6 +10,10 @@ const BASE = [
   'iconos/icono-maskable-512.png',
   'iconos/apple-touch-icon.png',
   'iconos/favicon-32.png',
+  'letras/montserrat.woff2',
+  'letras/poppins-600.woff2',
+  'letras/poppins-700.woff2',
+  'letras/poppins-800.woff2',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -44,7 +48,7 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // Íconos y letras: lo guardado primero y se renueva por detrás.
+  // Íconos y letras (servidas desde aquí): lo guardado primero y se renueva por detrás.
   const propio = url.origin === location.origin && url.pathname.startsWith('/tabulador-precios/');
   const letras = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!propio && !letras) return;
