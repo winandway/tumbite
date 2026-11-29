@@ -1,0 +1,2664 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tabulador de precios</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --rojo: #f20d20;
+        --rojo2: #c20a1a;
+        --negro: #101010;
+        --gris: #666b73;
+        --borde: #e2e3e6;
+        --fondo: #f6f6f7;
+        --blanco: #ffffff;
+        --verde: #127a3a;
+        --verdeSuave: #e7f5ec;
+        --ambar: #8a5a00;
+        --ambarSuave: #fff4db;
+        --grisSuave: #eeeff1;
+        --sombra: 0 1px 2px rgba(16, 16, 16, 0.06), 0 4px 14px rgba(16, 16, 16, 0.05);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--fondo);
+        color: var(--negro);
+        font:
+          14px/1.45 Montserrat,
+          system-ui,
+          -apple-system,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      h1,
+      h2,
+      h3,
+      .p {
+        font-family: Poppins, system-ui, sans-serif;
+      }
+      .aviso {
+        background: var(--negro);
+        color: #fff;
+        font-size: 12px;
+        text-align: center;
+        padding: 6px 16px;
+      }
+      .aviso b {
+        color: #ff6b77;
+      }
+      header {
+        background: var(--blanco);
+        border-bottom: 1px solid var(--borde);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .barra {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .logo {
+        font:
+          800 22px Poppins,
+          sans-serif;
+        letter-spacing: -0.5px;
+      }
+      .logo span {
+        color: var(--rojo);
+      }
+      .titulo {
+        font:
+          600 14px Poppins,
+          sans-serif;
+        color: var(--gris);
+        border-left: 1px solid var(--borde);
+        padding-left: 12px;
+      }
+      .rol {
+        margin-left: auto;
+        display: flex;
+        background: var(--grisSuave);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .rol button {
+        border: 0;
+        background: transparent;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .rol button.on {
+        background: var(--negro);
+        color: #fff;
+      }
+      .zonas {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 16px;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .zonas button {
+        border: 0;
+        background: none;
+        padding: 10px 4px 12px;
+        margin-right: 14px;
+        font-weight: 600;
+        color: var(--gris);
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .zonas button.on {
+        color: var(--negro);
+        border-bottom-color: var(--rojo);
+      }
+      .zonas small {
+        display: block;
+        font-weight: 500;
+        font-size: 11px;
+        color: var(--gris);
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      .resumen {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .cifra {
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 12px 14px;
+        box-shadow: var(--sombra);
+      }
+      .cifra b {
+        display: block;
+        font:
+          700 22px Poppins,
+          sans-serif;
+      }
+      .cifra span {
+        color: var(--gris);
+        font-size: 12px;
+      }
+      .herr {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .buscar {
+        flex: 1 1 220px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 0 12px;
+        height: 42px;
+      }
+      .buscar input {
+        border: 0;
+        outline: 0;
+        flex: 1;
+        background: transparent;
+        min-width: 0;
+      }
+      select.f {
+        height: 42px;
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        background: var(--blanco);
+        padding: 0 10px;
+        max-width: 100%;
+      }
+      .chk {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 0 12px;
+        height: 42px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .btn {
+        height: 42px;
+        border: 0;
+        border-radius: 10px;
+        padding: 0 16px;
+        font:
+          600 14px Poppins,
+          sans-serif;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        justify-content: center;
+        white-space: nowrap;
+      }
+      .btn.rojo {
+        background: var(--rojo);
+        color: #fff;
+      }
+      .btn.rojo:hover {
+        background: var(--rojo2);
+      }
+      .btn.negro {
+        background: var(--negro);
+        color: #fff;
+      }
+      .btn.verde {
+        background: var(--verde);
+        color: #fff;
+      }
+      .btn.claro {
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+      }
+      .hoja {
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        box-shadow: var(--sombra);
+        overflow: hidden;
+      }
+      .desliza {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        min-width: 980px;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: #fafafb;
+        text-align: left;
+        font:
+          600 11px Poppins,
+          sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--gris);
+        padding: 10px;
+        border-bottom: 1px solid var(--borde);
+        white-space: nowrap;
+      }
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--borde);
+        vertical-align: middle;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td.lugar,
+      th.lugar {
+        position: sticky;
+        left: 0;
+        background: #fff;
+        z-index: 1;
+      }
+      th.lugar {
+        background: #fafafb;
+        z-index: 2;
+      }
+      tbody tr {
+        background: var(--blanco);
+      }
+      tbody tr:hover {
+        background: #fbfbfc;
+      }
+      td.lugar {
+        font-weight: 600;
+        min-width: 170px;
+        box-shadow: 1px 0 0 var(--borde);
+      }
+      td.num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .vacio {
+        color: #b0b3b8;
+        font-weight: 500;
+      }
+      .falta {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ambar);
+        background: var(--ambarSuave);
+        border-radius: 6px;
+        padding: 2px 6px;
+      }
+      input.precio {
+        width: 78px;
+        height: 34px;
+        border: 1px solid var(--borde);
+        border-radius: 8px;
+        padding: 0 8px;
+        font-weight: 600;
+        background: #fff;
+      }
+      input.precio:focus {
+        outline: 2px solid var(--negro);
+        outline-offset: -1px;
+      }
+      .quien {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .quien small {
+        display: block;
+        color: var(--gris);
+      }
+      .estado {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 3px 10px;
+        white-space: nowrap;
+      }
+      .e-propuesto {
+        background: var(--ambarSuave);
+        color: var(--ambar);
+      }
+      .e-aprobado {
+        background: var(--verdeSuave);
+        color: var(--verde);
+      }
+      .e-cerrado {
+        background: var(--grisSuave);
+        color: #3b3e44;
+      }
+      .e-rechazado {
+        background: #fdecee;
+        color: var(--rojo2);
+      }
+      .foto {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        border: 1px solid var(--borde);
+        background: #eceef0 center/cover;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--gris);
+      }
+      .sinfoto {
+        font-size: 12px;
+        color: #b0b3b8;
+      }
+      .acc {
+        border: 1px solid var(--borde);
+        background: #fff;
+        border-radius: 8px;
+        height: 34px;
+        padding: 0 10px;
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .pie {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--borde);
+        color: var(--gris);
+        font-size: 12px;
+        flex-wrap: wrap;
+      }
+      .nota {
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-top: 14px;
+        font-size: 13px;
+        color: #33363b;
+      }
+      .nota b {
+        color: var(--negro);
+      }
+      /* revisión */
+      .cola {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 12px;
+      }
+      .tarjeta {
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        box-shadow: var(--sombra);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tarjeta h3 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .tarjeta .via {
+        font-size: 12px;
+        color: var(--gris);
+      }
+      .cambio {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        align-items: center;
+        background: #fafafb;
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .cambio .s {
+        font-size: 12px;
+        color: var(--gris);
+        font-weight: 600;
+      }
+      .flecha {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .flecha .antes {
+        color: var(--gris);
+        text-decoration: line-through;
+        font-weight: 600;
+      }
+      .flecha .nuevo {
+        color: var(--negro);
+      }
+      .flecha .sube {
+        color: var(--rojo2);
+        font-size: 12px;
+        margin-left: 4px;
+      }
+      .flecha .baja {
+        color: var(--verde);
+        font-size: 12px;
+        margin-left: 4px;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--gris);
+      }
+      .prueba {
+        width: 56px;
+        height: 56px;
+        border-radius: 10px;
+        border: 1px solid var(--borde);
+        background: #eceef0 center/cover;
+        flex: none;
+        cursor: pointer;
+      }
+      .botones {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .tagej {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        color: var(--gris);
+        border: 1px solid var(--borde);
+        border-radius: 6px;
+        padding: 1px 6px;
+      }
+      .vaciocola {
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 28px;
+        text-align: center;
+        color: var(--gris);
+      }
+      .vaciocola b {
+        display: block;
+        color: var(--verde);
+        font:
+          700 16px Poppins,
+          sans-serif;
+        margin-bottom: 4px;
+      }
+      .sub {
+        display: flex;
+        gap: 8px;
+        margin: 4px 0 14px;
+        flex-wrap: wrap;
+      }
+      .sub button {
+        border: 1px solid var(--borde);
+        background: #fff;
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .sub button.on {
+        background: var(--negro);
+        border-color: var(--negro);
+        color: #fff;
+      }
+      .reg {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .reg li {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--borde);
+        font-size: 13px;
+      }
+      .reg li:last-child {
+        border-bottom: 0;
+      }
+      .reg time {
+        color: var(--gris);
+        font-size: 12px;
+      }
+      /* hoja inferior */
+      .velo {
+        position: fixed;
+        inset: 0;
+        background: rgba(16, 16, 16, 0.45);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        z-index: 50;
+      }
+      .velo.on {
+        display: flex;
+      }
+      .panel {
+        background: #fff;
+        width: 100%;
+        max-width: 520px;
+        border-radius: 16px 16px 0 0;
+        padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+        max-height: 92vh;
+        overflow: auto;
+      }
+      @media (min-width: 700px) {
+        .velo {
+          align-items: center;
+        }
+        .panel {
+          border-radius: 16px;
+        }
+      }
+      .panel h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      .panel p.ayuda {
+        margin: 0 0 14px;
+        color: var(--gris);
+        font-size: 13px;
+      }
+      .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+      .campo label {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .campo input,
+      .campo select,
+      .campo textarea {
+        height: 44px;
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 0 12px;
+        background: #fff;
+        width: 100%;
+      }
+      .campo textarea {
+        height: 70px;
+        padding: 10px 12px;
+        resize: vertical;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .camara {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .camara .prev {
+        width: 64px;
+        height: 64px;
+        border-radius: 10px;
+        border: 1px dashed #c9cbd0;
+        background: #fafafb center/cover;
+        flex: none;
+      }
+      .err {
+        color: var(--rojo2);
+        font-size: 12px;
+        font-weight: 600;
+        min-height: 16px;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        background: var(--negro);
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 13px;
+        z-index: 60;
+        display: none;
+        max-width: calc(100% - 32px);
+      }
+      .toast.ok {
+        background: var(--verde);
+      }
+      .ocultar {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        .resumen {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .titulo {
+          display: none;
+        }
+        .rol {
+          margin-left: auto;
+        }
+        .rol button {
+          padding: 7px 11px;
+        }
+        .herr .btn.rojo {
+          flex: 1 1 100%;
+        }
+        .cola {
+          grid-template-columns: 1fr;
+        }
+        .ciu {
+          display: none;
+        }
+        table {
+          min-width: 860px;
+        }
+        td.lugar {
+          min-width: 140px;
+          max-width: 150px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="aviso">
+      <b>Maqueta para aprobar</b> · nada de esto está en la app todavía · los cambios se guardan
+      solo en este celular
+    </div>
+    <header>
+      <div class="barra">
+        <div class="logo">Divoo<span>x</span></div>
+        <div class="titulo">Tabulador de precios por zona</div>
+        <div class="rol" role="tablist" aria-label="Quién mira">
+          <button id="rolEquipo" class="on">Equipo local</button>
+          <button id="rolGerencia">Gerencia <span id="pendG"></span></button>
+        </div>
+      </div>
+      <nav class="zonas" id="zonas"></nav>
+    </header>
+
+    <main>
+      <!-- EQUIPO LOCAL -->
+      <section id="vEquipo">
+        <div class="resumen" id="resumen"></div>
+        <div class="herr">
+          <label class="buscar"
+            ><svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#666B73"
+              stroke-width="2"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" /></svg
+            ><input id="q" placeholder="Buscar un lugar" autocomplete="off"
+          /></label>
+          <select class="f" id="fVia"></select>
+          <select class="f" id="fEstado">
+            <option value="">Todos los estados</option>
+            <option value="propuesto">Propuesto</option>
+            <option value="aprobado">Aprobado</option>
+            <option value="cerrado">Cerrado</option>
+          </select>
+          <label class="chk"><input type="checkbox" id="noche" /> Precio de noche</label>
+          <button class="btn rojo" id="agregar">+ Agregar lugar</button>
+        </div>
+        <div class="hoja">
+          <div class="desliza">
+            <table>
+              <thead>
+                <tr>
+                  <th class="lugar">Lugar</th>
+                  <th class="ciu">Ciudad</th>
+                  <th>Vía o zona</th>
+                  <th>Moto USD</th>
+                  <th>Carro USD</th>
+                  <th>Quién lo cargó y cuándo</th>
+                  <th>Prueba</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="filas"></tbody>
+            </table>
+          </div>
+          <div class="pie">
+            <span id="conteo"></span
+            ><span>Desliza la hoja hacia los lados para ver todas las columnas</span>
+          </div>
+        </div>
+        <div class="nota" id="notaZona"></div>
+      </section>
+
+      <!-- GERENCIA -->
+      <section id="vGerencia" class="ocultar">
+        <div class="sub" id="subG">
+          <button data-s="cola" class="on">Por revisar</button>
+          <button data-s="registro">Registro de cambios</button>
+        </div>
+        <div id="gCola"></div>
+        <div id="gRegistro" class="ocultar"></div>
+      </section>
+    </main>
+
+    <!-- hoja: agregar o proponer -->
+    <div class="velo" id="velo">
+      <form class="panel" id="form" novalidate>
+        <h2 id="fTitulo">Agregar lugar</h2>
+        <p class="ayuda" id="fAyuda">
+          El precio entra como propuesta. Divoox lo revisa y, si lo aprueba, queda cerrado.
+        </p>
+        <div class="campo">
+          <label for="iVia">Vía o zona</label
+          ><select id="iVia"></select>
+        </div>
+        <div class="campo ocultar" id="campoViaNueva">
+          <label for="iViaNueva">Nombre de la vía o zona nueva</label
+          ><input id="iViaNueva" maxlength="60" />
+        </div>
+        <div class="campo">
+          <label for="iLugar">Lugar</label
+          ><input id="iLugar" maxlength="60" placeholder="Nombre del sector o punto" />
+        </div>
+        <div class="dos">
+          <div class="campo">
+            <label for="iMoto">Precio moto (USD)</label
+            ><input id="iMoto" inputmode="decimal" placeholder="0,00" />
+          </div>
+          <div class="campo">
+            <label for="iCarro">Precio carro (USD)</label
+            ><input id="iCarro" inputmode="decimal" placeholder="0,00" />
+          </div>
+        </div>
+        <div class="campo">
+          <label>Foto o prueba del recorrido</label>
+          <div class="camara">
+            <div class="prev" id="prev"></div>
+            <div style="display: flex; flex-direction: column; gap: 6px; flex: 1">
+              <label class="btn claro" style="height: 40px"
+                ><input type="file" id="iFoto" accept="image/*" capture="environment" hidden />Tomar
+                foto</label
+              >
+              <span style="font-size: 12px; color: var(--gris)"
+                >Foto del taxímetro, del recibo o de la pantalla del mapa con la ruta.</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="iNota">Nota para Divoox (opcional)</label
+          ><textarea
+            id="iNota"
+            maxlength="240"
+            placeholder="Por ejemplo: subió la gasolina en la zona"
+          ></textarea>
+        </div>
+        <div class="err" id="fErr"></div>
+        <div class="dos">
+          <button type="button" class="btn claro" id="cancelar">Cancelar</button
+          ><button class="btn rojo" id="enviar">Enviar propuesta</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- hoja: rechazar -->
+    <div class="velo" id="veloR">
+      <form class="panel" id="formR" novalidate>
+        <h2>Rechazar propuesta</h2>
+        <p class="ayuda" id="rAyuda"></p>
+        <div class="campo">
+          <label for="rMotivo">Motivo (lo ve el equipo local)</label
+          ><textarea
+            id="rMotivo"
+            maxlength="240"
+            placeholder="Por ejemplo: falta la foto del recorrido"
+          ></textarea>
+        </div>
+        <div class="err" id="rErr"></div>
+        <div class="dos">
+          <button type="button" class="btn claro" id="rCancelar">Cancelar</button
+          ><button class="btn negro">Rechazar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="velo" id="veloF">
+      <div class="panel" style="text-align: center">
+        <div
+          id="fotoGrande"
+          style="
+            width: 100%;
+            aspect-ratio: 4/3;
+            border-radius: 12px;
+            background: #eceef0 center/cover;
+            margin-bottom: 12px;
+          "
+        ></div>
+        <p class="ayuda" id="fotoTxt"></p>
+        <button class="btn claro" id="fCerrar" style="width: 100%">Cerrar</button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const BASE = {
+        vigia: [
+          {
+            id: 'v1',
+            via: 'Carreras cortas',
+            lugar: '23 de Enero',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v2',
+            via: 'Carreras cortas',
+            lugar: 'Av. 15',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v3',
+            via: 'Carreras cortas',
+            lugar: 'Buenos Aires (Asodega)',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v4',
+            via: 'Carreras cortas',
+            lugar: 'Cementerio Onia',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v5',
+            via: 'Carreras cortas',
+            lugar: 'Centro',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v6',
+            via: 'Carreras cortas',
+            lugar: 'El Bosque',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v7',
+            via: 'Carreras cortas',
+            lugar: 'La Páez',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v8',
+            via: 'Carreras cortas',
+            lugar: 'La Pedregosa (Redoma)',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v9',
+            via: 'Carreras cortas',
+            lugar: 'La Playita',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v10',
+            via: 'Carreras cortas',
+            lugar: 'Las Primicias',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v11',
+            via: 'Carreras cortas',
+            lugar: 'Paraíso',
+            moto: 1.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v12',
+            via: 'Carreras cortas',
+            lugar: 'Campo Alegre',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v13',
+            via: 'Carreras cortas',
+            lugar: 'Colinas de Buenos Aires',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v14',
+            via: 'Carreras cortas',
+            lugar: 'La Motoza',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v15',
+            via: 'Carreras cortas',
+            lugar: 'La Pedregosa ULA',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v16',
+            via: 'Vía El Zulia',
+            lugar: 'Pedeca',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v17',
+            via: 'Vía El Zulia',
+            lugar: 'Caño Frío',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v18',
+            via: 'Vía El Zulia',
+            lugar: 'El Taparo',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v19',
+            via: 'Vía El Zulia',
+            lugar: 'Los Pozones',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v20',
+            via: 'Vía El Zulia',
+            lugar: 'Parque Chama',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v21',
+            via: 'Vía El Zulia',
+            lugar: 'Parque Chama II',
+            moto: 4.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v22',
+            via: 'Vía El Zulia',
+            lugar: 'Alcabala Vera Agua',
+            moto: 5.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v23',
+            via: 'Vía El Zulia',
+            lugar: 'Cañito',
+            moto: 5.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v24',
+            via: 'Vía El Zulia',
+            lugar: 'Caracolí',
+            moto: 10.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v25',
+            via: 'Vía El Zulia',
+            lugar: 'KM 35',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v26',
+            via: 'Vía El Zulia',
+            lugar: 'Moralito',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v27',
+            via: 'Vía El Zulia',
+            lugar: 'El Ubito',
+            moto: 17.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v28',
+            via: 'Vía El Zulia',
+            lugar: 'Santa Bárbara',
+            moto: 25.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v29',
+            via: 'Vía El Zulia',
+            lugar: 'Santa Cruz Zulia',
+            moto: 40.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v30',
+            via: 'Vía El Zulia',
+            lugar: 'Encontrado',
+            moto: 45.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v31',
+            via: 'Vía El Zulia',
+            lugar: 'El Guayabo',
+            moto: 60.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v32',
+            via: 'Vía El Zulia',
+            lugar: 'Casigua El Cubo',
+            moto: 90.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v33',
+            via: 'Vía Mérida',
+            lugar: 'La Vega I',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v34',
+            via: 'Vía Mérida',
+            lugar: 'La Vega II',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v35',
+            via: 'Vía Mérida',
+            lugar: 'Peaje Vía Mérida',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v36',
+            via: 'Vía Mérida',
+            lugar: 'Palmita',
+            moto: 7.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v37',
+            via: 'Vía Mérida',
+            lugar: 'El Anís',
+            moto: 12.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v38',
+            via: 'Vía Mérida',
+            lugar: 'La Providencia',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v39',
+            via: 'Vía Mérida',
+            lugar: 'Mesa Bolívar',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v40',
+            via: 'Vía Mérida',
+            lugar: 'Alcabala La Victoria',
+            moto: 20.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v41',
+            via: 'Vía Mérida',
+            lugar: 'La Lagunillas',
+            moto: 20.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v42',
+            via: 'Vía Mérida',
+            lugar: 'Santa Cruz',
+            moto: 20.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v43',
+            via: 'Vía Mérida',
+            lugar: 'Ejido',
+            moto: 25.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v44',
+            via: 'Vía Mérida',
+            lugar: 'Mesa de las Palmas',
+            moto: 25.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v45',
+            via: 'Vía Mérida',
+            lugar: 'Tovar',
+            moto: 25.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v46',
+            via: 'Vía Mérida',
+            lugar: 'Mérida',
+            moto: 30.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v47',
+            via: 'Vía Mérida',
+            lugar: 'Tabay',
+            moto: 35.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v48',
+            via: 'Vía Mérida',
+            lugar: 'Bailadores',
+            moto: 40.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v49',
+            via: 'Vía Mérida',
+            lugar: 'Apartadero',
+            moto: 60.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v50',
+            via: 'Vía Panamericana',
+            lugar: 'Redoma de la Blanca',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v51',
+            via: 'Vía Panamericana',
+            lugar: 'Alta Vista',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v52',
+            via: 'Vía Panamericana',
+            lugar: 'Aroa II',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v53',
+            via: 'Vía Panamericana',
+            lugar: 'Blanca Universidad',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v54',
+            via: 'Vía Panamericana',
+            lugar: 'Las Delicias',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v55',
+            via: 'Vía Panamericana',
+            lugar: 'Prado Hermoso',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v56',
+            via: 'Vía Panamericana',
+            lugar: 'Los Robles',
+            moto: 4.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v57',
+            via: 'Vía Panamericana',
+            lugar: 'Aroa I',
+            moto: 5.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v58',
+            via: 'Vía Panamericana',
+            lugar: 'Mucujepe',
+            moto: 5.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v59',
+            via: 'Vía Panamericana',
+            lugar: 'Villa los Ángeles',
+            moto: 5.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v60',
+            via: 'Vía Panamericana',
+            lugar: 'Los Naranjos',
+            moto: 12.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v61',
+            via: 'Vía Panamericana',
+            lugar: '4 Esquinas',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v62',
+            via: 'Vía Panamericana',
+            lugar: 'Guayabones',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v63',
+            via: 'Vía Panamericana',
+            lugar: 'Santa Elena',
+            moto: 20.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v64',
+            via: 'Vía Panamericana',
+            lugar: 'El Chivo',
+            moto: 25.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v65',
+            via: 'Vía Panamericana',
+            lugar: 'Tucaní',
+            moto: 30.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v66',
+            via: 'Vía Panamericana',
+            lugar: 'Caja Seca',
+            moto: 45.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v67',
+            via: 'Vía Táchira',
+            lugar: 'Puente de Onia',
+            moto: 2.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v68',
+            via: 'Vía Táchira',
+            lugar: 'KM 9',
+            moto: 3.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v69',
+            via: 'Vía Táchira',
+            lugar: 'KM 12',
+            moto: 4.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v70',
+            via: 'Vía Táchira',
+            lugar: 'Carlos Andrés',
+            moto: 5.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v71',
+            via: 'Vía Táchira',
+            lugar: 'KM 15',
+            moto: 6.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v72',
+            via: 'Vía Táchira',
+            lugar: 'Culebria',
+            moto: 10.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v73',
+            via: 'Vía Táchira',
+            lugar: 'Peaje Zea',
+            moto: 10.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v74',
+            via: 'Vía Táchira',
+            lugar: 'Caño Tigre',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v75',
+            via: 'Vía Táchira',
+            lugar: 'La Tendida',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v76',
+            via: 'Vía Táchira',
+            lugar: 'Los Giros',
+            moto: 15.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v77',
+            via: 'Vía Táchira',
+            lugar: 'Coloncito',
+            moto: 20.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v78',
+            via: 'Vía Táchira',
+            lugar: 'Zea',
+            moto: 20.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v79',
+            via: 'Vía Táchira',
+            lugar: 'La Fría',
+            moto: 30.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v80',
+            via: 'Vía Táchira',
+            lugar: 'El Puerto',
+            moto: 35.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v81',
+            via: 'Vía Táchira',
+            lugar: 'Aguas Clara',
+            moto: 45.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: false,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v82',
+            via: 'Vía Táchira',
+            lugar: 'San Juan de Colón',
+            moto: 45.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+          {
+            id: 'v83',
+            via: 'Vía Táchira',
+            lugar: 'San Cristóbal',
+            moto: 70.0,
+            carro: null,
+            quien: 'Gerente de zona · El Vigía',
+            cuando: '2026-11-25T18:40',
+            foto: true,
+            estado: 'cerrado',
+          },
+        ],
+        guayana: [
+          {
+            id: 'p1',
+            via: 'Zona 1 · hasta 4 km',
+            lugar: 'Alta Vista',
+            moto: 2,
+            carro: 4,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p2',
+            via: 'Zona 1 · hasta 4 km',
+            lugar: 'Castillito',
+            moto: 2,
+            carro: 4,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p3',
+            via: 'Zona 1 · hasta 4 km',
+            lugar: 'Villa Asia',
+            moto: 2,
+            carro: 4,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p4',
+            via: 'Zona 1 · hasta 4 km',
+            lugar: 'Los Olivos',
+            moto: 2,
+            carro: 4,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p5',
+            via: 'Zona 1 · hasta 4 km',
+            lugar: 'Campo B',
+            moto: 2,
+            carro: 4,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p6',
+            via: 'Zona 1 · hasta 4 km',
+            lugar: 'Villa Colombia',
+            moto: 2,
+            carro: 4,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p7',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Unare I',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p8',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Unare II',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p9',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Puerto Ordaz centro (Cuchivero)',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p10',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Villa Alianza',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p11',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Campo A',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p12',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Cachamay',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p13',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Chilemex',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p14',
+            via: 'Zona 2 · 4 a 8 km',
+            lugar: 'Las Américas',
+            moto: 3,
+            carro: 5,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p15',
+            via: 'Zona 3 · 8 a 14 km',
+            lugar: 'Core 8',
+            moto: 4,
+            carro: 7,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p16',
+            via: 'Zona 3 · 8 a 14 km',
+            lugar: 'Guaiparo',
+            moto: 4,
+            carro: 7,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p17',
+            via: 'Zona 3 · 8 a 14 km',
+            lugar: 'Vista al Sol',
+            moto: 4,
+            carro: 7,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p18',
+            via: 'Zona 3 · 8 a 14 km',
+            lugar: 'Matanzas',
+            moto: 4,
+            carro: 7,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p19',
+            via: 'Zona 4 · San Félix',
+            lugar: 'San Félix centro',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p20',
+            via: 'Zona 4 · San Félix',
+            lugar: 'El Roble',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p21',
+            via: 'Zona 4 · San Félix',
+            lugar: 'Dalla Costa',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p22',
+            via: 'Zona 4 · San Félix',
+            lugar: 'UD-145',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p23',
+            via: 'Zona 4 · San Félix',
+            lugar: 'Moscú',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p24',
+            via: 'Zona 4 · San Félix',
+            lugar: 'Las Malvinas',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p25',
+            via: 'Zona 4 · San Félix',
+            lugar: 'Chirica',
+            moto: 5,
+            carro: 9,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+          {
+            id: 'p26',
+            via: 'Zona 5 · Upata',
+            lugar: 'Upata',
+            moto: 16,
+            carro: 32,
+            quien: 'Soporte Divoox',
+            cuando: '2026-11-27T21:08',
+            foto: false,
+            estado: 'propuesto',
+          },
+        ],
+      };
+      const ZONAS = {
+        vigia: {
+          nombre: 'El Vigía',
+          estado: 'Mérida',
+          redondeo: 0.1,
+          nota: '<b>Tabulador de El Vigía:</b> ochenta y tres puntos en cinco vías, cargados por el equipo local y ya en vivo en la app (moto). Carreras cortas a 1 dólar. <b>Noche:</b> de 9 pm a 6 am se suma 30 %. Carro todavía no tiene tabulador: esa casilla está vacía y marcada para que el equipo la llene.',
+        },
+        guayana: {
+          nombre: 'Puerto Ordaz y San Félix',
+          estado: 'Bolívar',
+          redondeo: 0.5,
+          nota: '<b>Ciudad Guayana:</b> veintiséis sectores desde Alta Vista, en cinco zonas. Es la propuesta de Divoox del 27 de noviembre: el Gerente de Zona la confirma en la calle y Gerencia la aprueba. <b>Noche:</b> de 9 pm a 6 am se suma 30 %, redondeado a 0,50.',
+        },
+      };
+      // Propuestas de ejemplo para ver la revisión (solo en la maqueta)
+      const EJEMPLOS = [
+        {
+          zona: 'vigia',
+          base: 'KM 9',
+          moto: 3.5,
+          carro: null,
+          quien: 'Gerente de zona · El Vigía',
+          cuando: '2026-11-29T10:12',
+          foto: true,
+          nota: 'Subió el pasaje en la vía Táchira.',
+        },
+        {
+          zona: 'vigia',
+          base: 'Centro',
+          moto: 1,
+          carro: 2.5,
+          quien: 'Gerente de zona · El Vigía',
+          cuando: '2026-11-29T11:47',
+          foto: true,
+          nota: 'Primer precio de carro en el centro.',
+        },
+        {
+          zona: 'vigia',
+          base: 'Palmita',
+          moto: 6.5,
+          carro: null,
+          quien: 'Coordinador · El Vigía',
+          cuando: '2026-11-29T12:05',
+          foto: false,
+          nota: '',
+        },
+      ];
+      const LLAVE = 'divoox-tabulador-maqueta-v1';
+      let S;
+      function nuevoEstado() {
+        const s = { zona: 'vigia', rol: 'equipo', filas: {}, registro: [] };
+        for (const z in BASE) {
+          s.filas[z] = BASE[z].map((f) => ({ ...f, ciudad: ZONAS[z].nombre }));
+        }
+        for (const f of s.filas.guayana)
+          s.registro.push({
+            t: f.cuando,
+            txt: `<b>${f.quien}</b> propuso ${f.lugar} (${f.via}): moto ${usd(f.moto)}, carro ${usd(f.carro)}.`,
+            zona: 'guayana',
+          });
+        s.registro.push({
+          t: '2026-11-25T18:40',
+          txt: '<b>Gerencia</b> aprobó y cerró el tabulador de El Vigía: ochenta y tres puntos de moto.',
+          zona: 'vigia',
+        });
+        let k = 0;
+        for (const e of EJEMPLOS) {
+          const b = s.filas[e.zona].find((f) => f.lugar === e.base);
+          if (!b) continue;
+          s.filas[e.zona].push({
+            id: 'e' + ++k,
+            via: b.via,
+            lugar: b.lugar,
+            ciudad: b.ciudad,
+            moto: e.moto,
+            carro: e.carro,
+            quien: e.quien,
+            cuando: e.cuando,
+            foto: e.foto,
+            estado: 'propuesto',
+            reemplaza: b.id,
+            nota: e.nota,
+            ejemplo: true,
+          });
+          s.registro.push({
+            t: e.cuando,
+            txt: `<b>${e.quien}</b> propuso cambiar ${b.lugar}: moto ${usd(b.moto)} → ${usd(e.moto)}, carro ${usd(b.carro)} → ${usd(e.carro)}.`,
+            zona: e.zona,
+          });
+        }
+        return s;
+      }
+      function guardar() {
+        try {
+          localStorage.setItem(LLAVE, JSON.stringify(S));
+        } catch (e) {}
+      }
+      try {
+        S = JSON.parse(localStorage.getItem(LLAVE) || 'null');
+      } catch (e) {
+        S = null;
+      }
+      if (!S || !S.filas || !S.filas.vigia) S = nuevoEstado();
+
+      const $ = (id) => document.getElementById(id);
+      function usd(v) {
+        return v == null || v === '' ? '—' : '$' + Number(v).toFixed(2).replace('.', ',');
+      }
+      function noche(v, z) {
+        if (v == null) return null;
+        const r = ZONAS[z].redondeo;
+        return Math.round((v * 1.3) / r) * r;
+      }
+      function fecha(t) {
+        const d = new Date(t);
+        return (
+          d.toLocaleDateString('es-VE', { day: 'numeric', month: 'short' }) +
+          ' · ' +
+          d.toLocaleTimeString('es-VE', { hour: 'numeric', minute: '2-digit' })
+        );
+      }
+      function esc(s) {
+        return String(s ?? '').replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+        );
+      }
+      function num(s) {
+        s = String(s || '')
+          .trim()
+          .replace(',', '.');
+        if (s === '') return null;
+        const n = Number(s);
+        return isFinite(n) && n >= 0 && n <= 500 ? Math.round(n * 100) / 100 : NaN;
+      }
+      function toast(t, ok) {
+        const e = $('toast');
+        e.textContent = t;
+        e.className = 'toast' + (ok ? ' ok' : '');
+        e.style.display = 'block';
+        clearTimeout(e._t);
+        e._t = setTimeout(() => (e.style.display = 'none'), 2600);
+      }
+      const FOTO =
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#E4E6E9"/><path d="M0 70 L35 40 L60 60 L85 35 L120 65 V90 H0Z" fill="#C9CCD1"/><circle cx="92" cy="22" r="9" fill="#D5D8DC"/><path d="M14 80 C40 60 70 74 106 46" stroke="#F20D20" stroke-width="3" fill="none" stroke-dasharray="5 4"/><circle cx="14" cy="80" r="4" fill="#101010"/><circle cx="106" cy="46" r="4" fill="#F20D20"/></svg>',
+        );
+      function fotoDe(f) {
+        return f.fotoUrl || (f.foto ? FOTO : null);
+      }
+      const pendientes = (z) => S.filas[z].filter((f) => f.estado === 'propuesto');
+
+      function pintarZonas() {
+        $('zonas').innerHTML = Object.entries(ZONAS)
+          .map(
+            ([k, z]) =>
+              `<button data-z="${k}" class="${S.zona === k ? 'on' : ''}">${z.nombre}<small>${z.estado} · ${S.filas[k].filter((f) => f.estado !== 'rechazado' && f.estado !== 'reemplazado' && !f.reemplaza).length} lugares</small></button>`,
+          )
+          .join('');
+        $('zonas')
+          .querySelectorAll('button')
+          .forEach(
+            (b) =>
+              (b.onclick = () => {
+                S.zona = b.dataset.z;
+                guardar();
+                $('q').value = '';
+                $('fVia').value = '';
+                pintar();
+              }),
+          );
+        const tot = Object.keys(ZONAS).reduce((a, z) => a + pendientes(z).length, 0);
+        $('pendG').textContent = tot ? `(${tot})` : '';
+      }
+      function vias(z) {
+        return [...new Set(S.filas[z].map((f) => f.via))];
+      }
+      function pintarEquipo() {
+        const z = S.zona,
+          todas = S.filas[z].filter((f) => f.estado !== 'reemplazado' && f.estado !== 'rechazado');
+        const unicas = todas.filter((f) => !f.reemplaza);
+        const cuenta = (e) => todas.filter((f) => f.estado === e).length;
+        const sinCarro = unicas.filter((f) => f.carro == null).length;
+        $('resumen').innerHTML =
+          `<div class="cifra"><b>${unicas.length}</b><span>Lugares</span></div><div class="cifra"><b style="color:var(--ambar)">${cuenta('propuesto')}</b><span>Por revisar</span></div><div class="cifra"><b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b><span>Aprobados y cerrados</span></div><div class="cifra"><b>${sinCarro}</b><span>Sin precio de carro</span></div>`;
+        const vSel = $('fVia').value;
+        $('fVia').innerHTML =
+          `<option value="">Todas las vías o zonas</option>` +
+          vias(z)
+            .map((v) => `<option ${v === vSel ? 'selected' : ''}>${esc(v)}</option>`)
+            .join('');
+        const q = $('q').value.trim().toLowerCase(),
+          fe = $('fEstado').value,
+          nn = $('noche').checked;
+        const lista = todas.filter(
+          (f) =>
+            (!q || f.lugar.toLowerCase().includes(q)) &&
+            (!vSel || f.via === vSel) &&
+            (!fe || f.estado === fe),
+        );
+        const ET = { propuesto: 'Propuesto', aprobado: 'Aprobado', cerrado: 'Cerrado' };
+        const ICO = {
+          propuesto: '●',
+          aprobado: '✓',
+          cerrado:
+            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+        };
+        $('filas').innerHTML =
+          lista
+            .map((f) => {
+              const editable = f.estado === 'propuesto' && !f.reemplaza && !nn;
+              const celda = (campo) => {
+                const v = nn ? noche(f[campo], z) : f[campo];
+                if (editable)
+                  return `<input class="precio" data-id="${f.id}" data-c="${campo}" value="${f[campo] == null ? '' : String(f[campo].toFixed(2)).replace('.', ',')}" inputmode="decimal" placeholder="—" aria-label="Precio ${campo} de ${esc(f.lugar)}">`;
+                return v == null
+                  ? campo === 'carro'
+                    ? '<span class="falta">Falta precio</span>'
+                    : '<span class="vacio">—</span>'
+                  : usd(v);
+              };
+              const ft = fotoDe(f);
+              return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td style="white-space:nowrap">${esc(f.via)}</td><td class="num">${celda('moto')}</td><td class="num">${celda('carro')}</td><td class="quien">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td>${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td>${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
+            })
+            .join('') ||
+          `<tr><td colspan="9" style="text-align:center;color:var(--gris);padding:26px">No hay lugares con ese filtro.</td></tr>`;
+        $('conteo').textContent =
+          `${lista.length} filas · ${unicas.length} lugares${nn ? ' · precios de noche (+30 %)' : ''}`;
+        $('notaZona').innerHTML =
+          ZONAS[z].nota +
+          '<br><br><b>Reglas de la hoja:</b> una fila aprobada queda cerrada con candado y nadie la edita. Para cambiarla se toca «Proponer cambio»: entra como propuesta nueva y Gerencia ve el antes y el después.';
+        $('filas')
+          .querySelectorAll('input.precio')
+          .forEach(
+            (i) =>
+              (i.onchange = () => {
+                const f = S.filas[z].find((x) => x.id === i.dataset.id),
+                  n = num(i.value);
+                if (Number.isNaN(n)) {
+                  toast('Escribe solo el número en dólares, por ejemplo 2,50');
+                  i.value = f[i.dataset.c] == null ? '' : f[i.dataset.c];
+                  return;
+                }
+                const antes = f[i.dataset.c];
+                f[i.dataset.c] = n;
+                f.quien = 'Tú · Gerente de zona';
+                f.cuando = new Date().toISOString();
+                S.registro.unshift({
+                  t: f.cuando,
+                  txt: `<b>Tú</b> cambiaste la propuesta de ${esc(f.lugar)}: ${i.dataset.c} ${usd(antes)} → ${usd(n)}.`,
+                  zona: z,
+                });
+                guardar();
+                toast('Guardado. Sigue como propuesta hasta que Gerencia la apruebe.', true);
+                pintar();
+              }),
+          );
+        $('filas')
+          .querySelectorAll('[data-cambiar]')
+          .forEach(
+            (b) =>
+              (b.onclick = () => abrirForm(S.filas[z].find((f) => f.id === b.dataset.cambiar))),
+          );
+        $('filas')
+          .querySelectorAll('[data-foto]')
+          .forEach(
+            (b) => (b.onclick = () => verFoto(S.filas[z].find((f) => f.id === b.dataset.foto))),
+          );
+      }
+      function diff(a, b) {
+        if (a == null && b == null) return '<span class="vacio">sin precio</span>';
+        if (a == null)
+          return `<span class="antes" style="text-decoration:none">—</span> → <span class="nuevo">${usd(b)}</span>`;
+        if (a === b)
+          return `<span class="nuevo">${usd(b)}</span> <span style="color:var(--gris);font-size:12px;font-weight:500">sin cambio</span>`;
+        const d = b - a;
+        return `<span class="antes">${usd(a)}</span> → <span class="nuevo">${usd(b)}</span><span class="${d > 0 ? 'sube' : 'baja'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round((d / a) * 100))} %</span>`;
+      }
+      function pintarGerencia() {
+        const sub = S.subG || 'cola';
+        document
+          .querySelectorAll('#subG button')
+          .forEach((b) => b.classList.toggle('on', b.dataset.s === sub));
+        $('gCola').classList.toggle('ocultar', sub !== 'cola');
+        $('gRegistro').classList.toggle('ocultar', sub !== 'registro');
+        const z = S.zona,
+          cola = pendientes(z).sort(
+            (a, b) =>
+              (b.reemplaza ? 1 : 0) - (a.reemplaza ? 1 : 0) || b.cuando.localeCompare(a.cuando),
+          );
+        if (!cola.length) {
+          $('gCola').innerHTML =
+            `<div class="vaciocola"><b>✓ Todo revisado en ${ZONAS[z].nombre}</b>No hay propuestas esperando.</div>`;
+        } else {
+          $('gCola').innerHTML =
+            `<div class="herr"><span style="color:var(--gris);font-size:13px;flex:1">${cola.length} propuestas en ${ZONAS[z].nombre}. Lo aprobado queda cerrado y es lo que cobra la app.</span>${cola.filter((f) => !f.reemplaza).length > 1 ? `<button class="btn claro" id="aprobarTodo">Aprobar las ${cola.filter((f) => !f.reemplaza).length} nuevas</button>` : ''}</div><div class="cola">` +
+            cola
+              .map((f) => {
+                const vieja = f.reemplaza ? S.filas[z].find((x) => x.id === f.reemplaza) : null,
+                  ft = fotoDe(f);
+                return `<article class="tarjeta"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h3>${esc(f.lugar)}</h3><div class="via">${esc(f.ciudad)} · ${esc(f.via)}</div></div><span class="estado e-propuesto">${vieja ? 'Cambio de precio' : 'Lugar nuevo'}</span></div>
+      <div class="cambio"><span class="s">Moto</span><span class="flecha">${diff(vieja ? vieja.moto : null, f.moto)}</span><span class="s">Carro</span><span class="flecha">${diff(vieja ? vieja.carro : null, f.carro)}</span></div>
+      <div class="meta">${ft ? `<span class="prueba" data-foto="${f.id}" style="background-image:url('${ft}')"></span>` : '<span class="prueba" style="display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;cursor:default">Sin prueba</span>'}<div><b style="color:var(--negro)">${esc(f.quien)}</b><br>${fecha(f.cuando)}${f.nota ? `<br>«${esc(f.nota)}»` : ''}${f.ejemplo ? ' <span class="tagej">ejemplo</span>' : ''}</div></div>
+      <div class="botones"><button class="btn claro" data-rech="${f.id}">Rechazar</button><button class="btn verde" data-apr="${f.id}">Aprobar</button></div></article>`;
+              })
+              .join('') +
+            `</div>`;
+          $('gCola')
+            .querySelectorAll('[data-apr]')
+            .forEach((b) => (b.onclick = () => aprobar(b.dataset.apr)));
+          $('gCola')
+            .querySelectorAll('[data-rech]')
+            .forEach((b) => (b.onclick = () => abrirRechazo(b.dataset.rech)));
+          $('gCola')
+            .querySelectorAll('[data-foto]')
+            .forEach(
+              (b) => (b.onclick = () => verFoto(S.filas[z].find((f) => f.id === b.dataset.foto))),
+            );
+          const t = $('aprobarTodo');
+          if (t)
+            t.onclick = () => {
+              cola.filter((f) => !f.reemplaza).forEach((f) => aprobar(f.id, true));
+              toast('Aprobados y cerrados.', true);
+              pintar();
+            };
+        }
+        const reg = S.registro.filter((r) => r.zona === z).sort((a, b) => b.t.localeCompare(a.t));
+        $('gRegistro').innerHTML =
+          `<div class="hoja"><ul class="reg">${reg.map((r) => `<li><time>${fecha(r.t)}</time><span>${r.txt}</span></li>`).join('')}</ul></div><p style="color:var(--gris);font-size:12px">El registro no se borra: guarda quién cambió qué y a qué hora.</p>`;
+      }
+      function aprobar(id, callado) {
+        const z = S.zona,
+          f = S.filas[z].find((x) => x.id === id);
+        if (!f) return;
+        const ahora = new Date().toISOString();
+        if (f.reemplaza) {
+          const v = S.filas[z].find((x) => x.id === f.reemplaza);
+          if (v) {
+            v.estado = 'reemplazado';
+          }
+          f.reemplaza = null;
+        }
+        f.estado = 'aprobado';
+        f.ejemplo = false;
+        S.registro.unshift({
+          t: ahora,
+          txt: `<b>Gerencia</b> aprobó ${esc(f.lugar)}: moto ${usd(f.moto)}, carro ${usd(f.carro)}. Queda cerrado.`,
+          zona: z,
+        });
+        guardar();
+        if (!callado) {
+          toast('Aprobado. La fila quedó cerrada.', true);
+          pintar();
+        }
+      }
+      let rechazando = null;
+      function abrirRechazo(id) {
+        rechazando = id;
+        const f = S.filas[S.zona].find((x) => x.id === id);
+        $('rAyuda').textContent = `${f.lugar} · ${f.via}. El precio anterior sigue igual.`;
+        $('rMotivo').value = '';
+        $('rErr').textContent = '';
+        $('veloR').classList.add('on');
+        setTimeout(() => $('rMotivo').focus(), 50);
+      }
+      $('rCancelar').onclick = () => $('veloR').classList.remove('on');
+      $('formR').onsubmit = (e) => {
+        e.preventDefault();
+        const m = $('rMotivo').value.trim();
+        if (m.length < 4) {
+          $('rErr').textContent = 'Escribe el motivo para que el equipo sepa qué corregir.';
+          return;
+        }
+        const z = S.zona,
+          f = S.filas[z].find((x) => x.id === rechazando);
+        f.estado = 'rechazado';
+        S.registro.unshift({
+          t: new Date().toISOString(),
+          txt: `<b>Gerencia</b> rechazó la propuesta de ${esc(f.lugar)} (moto ${usd(f.moto)}, carro ${usd(f.carro)}). Motivo: «${esc(m)}».`,
+          zona: z,
+        });
+        guardar();
+        $('veloR').classList.remove('on');
+        toast('Rechazada. El equipo local ve el motivo.');
+        pintar();
+      };
+
+      let editando = null,
+        fotoNueva = null;
+      function abrirForm(base) {
+        editando = base || null;
+        fotoNueva = null;
+        const z = S.zona;
+        $('fTitulo').textContent = base ? 'Proponer cambio' : 'Agregar lugar';
+        $('fAyuda').textContent = base
+          ? `${base.lugar} está cerrado. Tu precio entra como propuesta nueva; mientras tanto se sigue cobrando el actual.`
+          : 'El precio entra como propuesta. Divoox lo revisa y, si lo aprueba, queda cerrado.';
+        $('iVia').innerHTML =
+          vias(z)
+            .map((v) => `<option ${base && base.via === v ? 'selected' : ''}>${esc(v)}</option>`)
+            .join('') + `<option value="__nueva">+ Vía o zona nueva</option>`;
+        $('iVia').disabled = !!base;
+        $('iLugar').disabled = !!base;
+        $('iLugar').value = base ? base.lugar : '';
+        $('iMoto').value =
+          base && base.moto != null ? String(base.moto.toFixed(2)).replace('.', ',') : '';
+        $('iCarro').value =
+          base && base.carro != null ? String(base.carro.toFixed(2)).replace('.', ',') : '';
+        $('iNota').value = '';
+        $('prev').style.backgroundImage = '';
+        $('fErr').textContent = '';
+        $('campoViaNueva').classList.add('ocultar');
+        $('iViaNueva').value = '';
+        $('velo').classList.add('on');
+        setTimeout(() => (base ? $('iMoto') : $('iLugar')).focus(), 50);
+      }
+      $('iVia').onchange = () =>
+        $('campoViaNueva').classList.toggle('ocultar', $('iVia').value !== '__nueva');
+      $('iFoto').onchange = (e) => {
+        const a = e.target.files[0];
+        if (!a) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas'),
+              k = Math.min(1, 480 / Math.max(img.width, img.height));
+            c.width = img.width * k;
+            c.height = img.height * k;
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            fotoNueva = c.toDataURL('image/jpeg', 0.7);
+            $('prev').style.backgroundImage = `url(${fotoNueva})`;
+          };
+          img.src = r.result;
+        };
+        r.readAsDataURL(a);
+      };
+      $('cancelar').onclick = () => $('velo').classList.remove('on');
+      $('form').onsubmit = (e) => {
+        e.preventDefault();
+        const z = S.zona;
+        const via = $('iVia').value === '__nueva' ? $('iViaNueva').value.trim() : $('iVia').value;
+        const lugar = $('iLugar').value.trim(),
+          m = num($('iMoto').value),
+          c = num($('iCarro').value);
+        if (!via) return ($('fErr').textContent = 'Escribe el nombre de la vía o zona nueva.');
+        if (lugar.length < 2) return ($('fErr').textContent = 'Escribe el nombre del lugar.');
+        if (
+          !editando &&
+          S.filas[z].some(
+            (f) =>
+              f.lugar.toLowerCase() === lugar.toLowerCase() &&
+              f.via === via &&
+              f.estado !== 'rechazado' &&
+              f.estado !== 'reemplazado',
+          )
+        )
+          return ($('fErr').textContent =
+            'Ese lugar ya está en la hoja. Usa «Proponer cambio» en su fila.');
+        if (Number.isNaN(m) || Number.isNaN(c))
+          return ($('fErr').textContent = 'Los precios van solo con números, por ejemplo 2,50.');
+        if (m == null && c == null)
+          return ($('fErr').textContent = 'Pon al menos un precio: moto o carro.');
+        if (editando && m === editando.moto && c === editando.carro)
+          return ($('fErr').textContent = 'El precio es igual al actual. Cambia al menos uno.');
+        const ahora = new Date().toISOString();
+        S.filas[z].push({
+          id: 'n' + Date.now(),
+          via,
+          lugar,
+          ciudad: ZONAS[z].nombre,
+          moto: m,
+          carro: c,
+          quien: 'Tú · Gerente de zona',
+          cuando: ahora,
+          foto: false,
+          fotoUrl: fotoNueva,
+          estado: 'propuesto',
+          reemplaza: editando ? editando.id : null,
+          nota: $('iNota').value.trim(),
+        });
+        S.registro.unshift({
+          t: ahora,
+          txt: editando
+            ? `<b>Tú</b> propusiste cambiar ${esc(lugar)}: moto ${usd(editando.moto)} → ${usd(m)}, carro ${usd(editando.carro)} → ${usd(c)}.`
+            : `<b>Tú</b> agregaste ${esc(lugar)} (${esc(via)}): moto ${usd(m)}, carro ${usd(c)}.`,
+          zona: z,
+        });
+        guardar();
+        $('velo').classList.remove('on');
+        toast(
+          editando
+            ? 'Propuesta enviada. Gerencia la ve con el antes y el después.'
+            : 'Lugar agregado como propuesta.',
+          true,
+        );
+        pintar();
+      };
+      function verFoto(f) {
+        $('fotoGrande').style.backgroundImage = `url("${fotoDe(f)}")`;
+        $('fotoTxt').textContent = `Prueba de ${f.lugar} · ${f.quien} · ${fecha(f.cuando)}`;
+        $('veloF').classList.add('on');
+      }
+      $('fCerrar').onclick = () => $('veloF').classList.remove('on');
+      document.querySelectorAll('.velo').forEach((v) =>
+        v.addEventListener('click', (e) => {
+          if (e.target === v) v.classList.remove('on');
+        }),
+      );
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape')
+          document.querySelectorAll('.velo.on').forEach((v) => v.classList.remove('on'));
+      });
+      $('rolEquipo').onclick = () => {
+        S.rol = 'equipo';
+        guardar();
+        pintar();
+      };
+      $('rolGerencia').onclick = () => {
+        S.rol = 'gerencia';
+        guardar();
+        pintar();
+      };
+      document.querySelectorAll('#subG button').forEach(
+        (b) =>
+          (b.onclick = () => {
+            S.subG = b.dataset.s;
+            guardar();
+            pintar();
+          }),
+      );
+      ['q', 'fEstado', 'noche', 'fVia'].forEach((i) =>
+        $(i).addEventListener('input', pintarEquipo),
+      );
+      $('agregar').onclick = () => abrirForm(null);
+      function pintar() {
+        $('rolEquipo').classList.toggle('on', S.rol !== 'gerencia');
+        $('rolGerencia').classList.toggle('on', S.rol === 'gerencia');
+        $('vEquipo').classList.toggle('ocultar', S.rol === 'gerencia');
+        $('vGerencia').classList.toggle('ocultar', S.rol !== 'gerencia');
+        pintarZonas();
+        S.rol === 'gerencia' ? pintarGerencia() : pintarEquipo();
+      }
+      pintar();
+    </script>
+  </body>
+</html>
