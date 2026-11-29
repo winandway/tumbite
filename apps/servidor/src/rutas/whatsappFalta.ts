@@ -27,6 +27,7 @@ import {
   gastoDelDia,
   guardarAjustesWhatsappFalta,
   guardarEstadoPlantilla,
+  sincronizarPlantillasMeta,
 } from '../whatsappFalta';
 import { PLANTILLAS_FALTA, PLANTILLA_FALTA_CATEGORIA } from '../whatsappPlantillaFalta';
 
@@ -89,10 +90,23 @@ const vistaDe = (e: Evaluacion) => ({
   idiomas: e.idiomas,
 });
 
+/** C-WHATSAPP-PLANTILLAS-SYNC: el botón «Sincronizar con Meta» del panel. */
+whatsappFaltaRutas.post('/admin/camila/whatsapp/plantillas/sincronizar', async (c) => {
+  exigir(c, 'admin');
+  const r = await sincronizarPlantillasMeta(c.env, base(c));
+  return c.json(r, r.error && r.error !== 'sin_credenciales' ? 502 : 200);
+});
+
 whatsappFaltaRutas.get('/admin/camila/whatsapp', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  const canales = await estadosCanal(c.env, db);
+  // C-WHATSAPP-PLANTILLAS-SYNC: si alguna plantilla todavía no está lista, se le pregunta a Meta antes
+  // de mostrarla (una lectura; nunca frena la pantalla).
+  let canales = await estadosCanal(c.env, db);
+  if (canales.es.motivo?.startsWith('plantilla') || canales.en.motivo?.startsWith('plantilla')) {
+    const r = await sincronizarPlantillasMeta(c.env, db);
+    if (r.cambiadas) canales = await estadosCanal(c.env, db);
+  }
   const canal = canales.es;
   const gasto = await gastoDelDia(db, canal.ajustes);
   const { results: zonas } = await db

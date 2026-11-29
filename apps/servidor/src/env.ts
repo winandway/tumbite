@@ -171,6 +171,8 @@ export const esquemaEnv = z.object({
   WHATSAPP_PRESUPUESTO_DIA_USD: z.string().optional(),
   META_WHATSAPP_TOKEN: z.string().optional(),
   META_WHATSAPP_PHONE_ID: z.string().optional(),
+  /** C-WHATSAPP-PLANTILLAS-SYNC: la cuenta de WhatsApp Business (no es secreta; hay una por defecto). */
+  META_WHATSAPP_WABA_ID: z.string().optional(),
   META_WHATSAPP_VERSION: z.string().optional(),
   META_WHATSAPP_PLANTILLA: z.string().optional(),
   /** C-RECUPERAR-WHATSAPP: plantilla de autenticación propia para recuperar la cuenta (vacía = la de siempre). */

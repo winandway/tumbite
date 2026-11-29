@@ -709,6 +709,89 @@ function baseMeta(env: Env) {
   }
 }
 
+/**
+ * C-WHATSAPP-PLANTILLAS-SYNC (29 nov 2026, caso Ruben Mendoza): el estado de TODAS nuestras plantillas
+ * se lee de Meta, no solo del aviso (webhook). El aviso de Meta no llegó cuando se aprobaron
+ * `divoox_driver_activado` (es y en_US) y la base siguió en PENDING: el conductor activado no recibió
+ * su WhatsApp. Ahora el reloj lo pregunta cada hora y el panel al abrirse, con UNA lectura a Meta, y
+ * solo escribe si algo cambió. La cuenta de WhatsApp Business (WABA) no es secreta.
+ */
+export const WABA_DIVOOX = '2670238166742449';
+
+export type ResultadoSyncPlantillas = {
+  consultadas: number;
+  cambiadas: number;
+  faltan: string[];
+  error: string | null;
+};
+
+export async function sincronizarPlantillasMeta(
+  env: Env,
+  db: D1Database,
+): Promise<ResultadoSyncPlantillas> {
+  const r: ResultadoSyncPlantillas = { consultadas: 0, cambiadas: 0, faltan: [], error: null };
+  if (motivoSinBase(env)) return { ...r, error: 'sin_credenciales' };
+  const waba = /^\d{5,25}$/.test(env.META_WHATSAPP_WABA_ID ?? '')
+    ? env.META_WHATSAPP_WABA_ID!
+    : WABA_DIVOOX;
+  const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
+    ? env.META_WHATSAPP_VERSION!
+    : 'v25.0';
+  let lista: {
+    name?: string;
+    language?: string;
+    status?: string;
+    category?: string;
+    rejected_reason?: string;
+  }[];
+  try {
+    const res = await fetch(
+      `${baseMeta(env)}/${version}/${waba}/message_templates?fields=name,language,status,category,rejected_reason&limit=200`,
+      {
+        headers: { authorization: `Bearer ${env.META_WHATSAPP_TOKEN}` },
+        signal: AbortSignal.timeout(TIEMPO_MS),
+      },
+    );
+    const j = (await res.json().catch(() => null)) as {
+      data?: typeof lista;
+      error?: { message?: string; code?: number };
+    } | null;
+    if (!res.ok || !Array.isArray(j?.data))
+      throw new Error(
+        `${j?.error?.code ?? res.status} ${j?.error?.message ?? 'respuesta sin lista'}`,
+      );
+    lista = j.data;
+  } catch (e) {
+    const motivo = `meta: ${String(e instanceof Error ? e.message : e)}`.slice(0, 200);
+    await guardarError(db, 'WHATSAPP', 'whatsapp/plantillas-sync', new Error(motivo)).catch(
+      (x: unknown) => console.error('whatsapp plantillas: no se pudo anotar el error', String(x)),
+    );
+    return { ...r, error: motivo };
+  }
+  for (const def of TODAS_LAS_PLANTILLAS) {
+    const t = lista.find((x) => x.name === def.nombre && x.language === def.idioma);
+    if (!t) {
+      r.faltan.push(`${def.nombre}:${def.idioma}`);
+      continue;
+    }
+    r.consultadas++;
+    const estado = (ESTADOS_PLANTILLA as readonly string[]).includes(String(t.status))
+      ? (t.status as EstadoMetaPlantilla)
+      : 'PENDING';
+    const cambio = await guardarEstadoPlantilla(db, def.nombre, def.idioma, {
+      estado,
+      categoria: t.category ? String(t.category).toUpperCase().slice(0, 40) : null,
+      motivo:
+        t.rejected_reason && t.rejected_reason !== 'NONE'
+          ? String(t.rejected_reason).slice(0, 300)
+          : null,
+      fuente: 'meta',
+    });
+    if (cambio) r.cambiadas++;
+  }
+  return r;
+}
+
 /** Manda la plantilla por la API de Meta. Devuelve el wamid o lanza con el motivo. */
 async function mandarPorMeta(
   env: Env,

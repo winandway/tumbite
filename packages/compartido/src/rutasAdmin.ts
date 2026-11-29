@@ -179,6 +179,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-WHATSAPP-FALTA: el mensaje «te falta» por WhatsApp (estado del canal, ajustes, uno y la zona).
   'GET /admin/camila/whatsapp': 'tickets.ver',
   'PUT /admin/camila/whatsapp': 'tickets.configurar',
+  'POST /admin/camila/whatsapp/plantillas/sincronizar': 'tickets.configurar',
   'POST /admin/camila/whatsapp/:id': 'tickets.responder',
   'GET /admin/camila/whatsapp/zona/:zona': 'tickets.ver',
   'POST /admin/camila/whatsapp/zona/:zona': 'tickets.responder',
@@ -689,6 +690,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/camila/recordatorios/:id/mensaje': ficha('persona'),
   'GET /admin/camila/whatsapp': CONFIG,
   'PUT /admin/camila/whatsapp': CONFIG,
+  'POST /admin/camila/whatsapp/plantillas/sincronizar': CONFIG,
   'POST /admin/camila/whatsapp/:id': ficha('repartidor'),
   // La zona entera exige alcance total en la ruta (como «Recordatorios de registro»).
   'GET /admin/camila/whatsapp/zona/:zona': CONSULTA,

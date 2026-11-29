@@ -186,10 +186,18 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     queTeFalta(db, id, env),
     db
       .prepare(
-        'SELECT estado, motivo, doc_frente IS NOT NULL AS documento FROM kyc WHERE usuario_id = ?',
+        // C-CELULAR-HONESTO: el celular confirmado sale de la misma lectura (LEFT JOIN: sin fila de kyc).
+        `SELECT k.estado, k.motivo, k.doc_frente IS NOT NULL AS documento,
+                u.telefono_verificado_en IS NOT NULL AS celular
+           FROM usuarios u LEFT JOIN kyc k ON k.usuario_id = u.id WHERE u.id = ?`,
       )
       .bind(id)
-      .first<{ estado: string; motivo: string; documento: number }>(),
+      .first<{
+        estado: string | null;
+        motivo: string | null;
+        documento: number;
+        celular: number;
+      }>(),
     serviciosAptos(db, id),
     papelesPaisQueFaltan(db, id),
   ]);
@@ -217,7 +225,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     });
   }
   // La verificación de identidad: el documento lo sube él; aprobarla es del equipo.
-  const estadoKyc = kyc?.estado ?? 'sin_enviar';
+  const estadoKyc = kyc?.estado || 'sin_enviar';
   if (estadoKyc !== 'aprobado') {
     if (!Number(kyc?.documento))
       poner({ clave: 'documento', estado: 'pendiente', quien: 'conductor', opcional: false });
@@ -294,6 +302,10 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
             opcional: false,
             falta: 'desconectado',
           });
+    // C-CELULAR-HONESTO (29 nov 2026): donde hoy no se exige el código, el celular nunca confirmado ya
+    // no sale «Celular confirmado» en verde: sale pendiente y sin frenar (opcional).
+    if (!p && c === 'telefono' && !Number(kyc?.celular))
+      return { clave: c, estado: 'pendiente', quien: 'conductor', opcional: true };
     if (!p) return { clave: c, estado: 'hecho', quien: quienBase(c), opcional: c === 'pago_movil' };
     // El reparto ya lo toma (p. ej. dentro del plazo de papeles): lo pendiente no lo frena.
     return listo && bloquea(p) ? { ...p, opcional: true } : p;
@@ -418,4 +430,31 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
     console.error('activación: aviso al conductor', String(e));
     return false;
   }
+}
+
+/**
+ * C-WHATSAPP-PLANTILLAS-SYNC (29 nov 2026, caso Ruben Mendoza): quien quedó activado mientras la
+ * plantilla «tu cuenta fue activada» figuraba como pendiente se quedó sin su WhatsApp (la notificación
+ * sí salió). Cada hora, después de leer las plantillas de Meta, se le manda a los activados de los
+ * últimos 7 días que no tienen su fila de WhatsApp. Hasta 10 por vuelta; los mismos candados de
+ * siempre (consentimiento, país, tope). Solo escribe la fila del mensaje que sale.
+ */
+export async function activadosSinWhatsapp(env: Env, db: D1Database): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT r.usuario_id AS id FROM repartidores r
+        WHERE r.activacion_avisada_en > datetime('now', '-7 days')
+          AND NOT EXISTS (SELECT 1 FROM rezagados_mensajes m
+                           WHERE m.usuario_id = r.usuario_id AND m.paso = 'activado' AND m.canal = 'whatsapp')
+        ORDER BY r.activacion_avisada_en DESC LIMIT 10`,
+    )
+    .all<{ id: string }>();
+  let enviados = 0;
+  for (const { id } of results) {
+    const barra = await barraActivacion(db, id, env);
+    const r = await avisarActivadoPorWhatsapp(env, db, id, barra.servicios);
+    if (r.motivo === 'plantilla_no_aprobada' || r.motivo === 'sin_credenciales') break;
+    if (r.enviado) enviados++;
+  }
+  return enviados;
 }

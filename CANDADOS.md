@@ -7918,3 +7918,19 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** `regaloSiSoloFaltaSaldo` (en `activacion.ts`) da el regalo cuando el reparto lo tomaría si tuviera saldo (`listoSinSaldo` de la barra, la vista sin el saldo). Lo llama `avisarSiQuedoActivo` en cada decisión del equipo (identidad, vehículo, papeles), antes de mirar si quedó activo. La tarea del reloj `regalos_atrasados` (cada hora, hasta 25) se lo da a quien ya cumplía y quedó atrás: es también la reparación de todo lo no entregado desde que cada ciudad lo encendió (El Vigía, Tucaní y Bolívar incluidos). Siempre por `darRegaloConductorNuevo`: una vez en la vida, presupuesto y tope del día de la ciudad, solo cuentas nuevas. El aviso dice «Te regalamos 5 US$ de saldo».
 - **Candado.** `kycSimple.test.ts` («C-REGALO-ARRANQUE-SIN-SALDO»). Rojo: volver a exigir que esté listo (con saldo) → fallan dos.
 - **Qué NO tocar.** No volver a condicionar el regalo a `barra.listo` ni a pasar la puerta de conectarse.
+
+## C-WHATSAPP-PLANTILLAS-SYNC — el estado de las plantillas de WhatsApp se lee de Meta, no solo de su aviso (29 nov 2026, orden de Richard por Gerencia) — todos los países
+
+- **Qué se rompió.** Ruben Mendoza (El Vigía) quedó activado el 28 nov y no le llegó el WhatsApp «Tu cuenta fue activada». En Meta, `divoox_driver_activado` (es y en_US) y `divoox_driver_te_falta` estaban APROBADAS y de UTILIDAD; en la base seguían PENDING.
+- **Causa real.** El estado de cada plantilla solo entraba por el aviso de Meta (webhook `message_template_status_update`). Ese aviso no llegó al aprobarse, y nada más lo preguntaba: el servidor creía que la plantilla no servía y no mandaba nada.
+- **Qué se hizo.** `sincronizarPlantillasMeta` (en `whatsappFalta.ts`) lee de Meta, en UNA consulta, todas las plantillas de la cuenta de WhatsApp Business (`WABA_DIVOOX`, o la variable `META_WHATSAPP_WABA_ID`) y guarda el estado y la categoría de las nuestras; solo escribe si algo cambió. Corre en la tarea del reloj `plantillas_whatsapp` (cada hora), al abrir el panel de WhatsApp si alguna no está lista, y con `POST /admin/camila/whatsapp/plantillas/sincronizar`. Después, `activadosSinWhatsapp` (en `activacion.ts`) le manda su WhatsApp a quien se activó en los últimos 7 días y se quedó sin él (hasta 10 por vuelta, mismos candados de consentimiento, país y tope).
+- **Candado.** `whatsappPlantillasSync.test.ts`. Rojo: no guardar lo que dice Meta → fallan tres.
+- **Qué NO tocar.** No volver a depender solo del aviso de Meta. No suponer UTILIDAD: la categoría es la que dice Meta.
+
+## C-CELULAR-HONESTO — un celular nunca confirmado no sale «Celular confirmado» (29 nov 2026, orden de Richard por Gerencia) — todos los países
+
+- **Qué se rompió.** La barra de activación del panel mostraba «Celular confirmado» en verde a conductores que nunca escribieron el código.
+- **Causa real.** El paso del celular salía de la puerta del código: donde hoy no se exige (cuentas de antes del código, o sin canal para ese número), no había falta y el paso se daba por hecho.
+- **Qué se hizo.** `barraActivacion` lee `telefono_verificado_en` en la misma consulta del KYC. Sin confirmar, el paso queda pendiente y opcional (no frena a nadie); confirmado, en verde. El texto del panel dice «Celular confirmado por código».
+- **Candado.** `celularHonesto.test.ts`. Rojo: dar el paso por hecho sin mirar la fecha → falla.
+- **Qué NO tocar.** No hacerlo obligatorio: frenaría a cuentas viejas que hoy trabajan.

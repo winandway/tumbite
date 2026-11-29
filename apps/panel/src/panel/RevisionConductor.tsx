@@ -70,7 +70,7 @@ export const T_ACTIVACION = {
     titulo: 'Barra de activación',
     progreso: (h: number, t: number) => `${h} de ${t} pasos`,
     pasos: {
-      telefono: 'Celular confirmado',
+      telefono: 'Celular confirmado por código',
       cara: 'Foto de la cara',
       documento: 'Documento de identidad subido',
       identidad: 'Identidad aprobada',
@@ -149,7 +149,7 @@ export const T_ACTIVACION = {
     titulo: 'Activation bar',
     progreso: (h: number, t: number) => `${h} of ${t} steps`,
     pasos: {
-      telefono: 'Phone confirmed',
+      telefono: 'Phone confirmed with a code',
       cara: 'Face photo',
       documento: 'ID document uploaded',
       identidad: 'Identity approved',

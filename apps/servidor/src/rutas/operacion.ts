@@ -145,7 +145,7 @@ import { rellenarDatosDocumento } from '../edadYDocumento';
 import { releerCedula } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
-import { regalosAtrasados } from '../activacion';
+import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
 import {
@@ -191,6 +191,7 @@ import { conciliarAyer, depurarFotos } from '../conciliacion';
 import { crearTicket } from './tickets';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
+import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import {
   abrirPase,
   enviarSms,
@@ -3471,6 +3472,20 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque a quien ya cumple y quedó atrás (la reparación
   // de lo que no se entregó desde que cada ciudad lo encendió). Hasta 25 por hora; escribe solo lo que
   // entrega (la carga, su línea del libro y el aviso).
+  // C-WHATSAPP-PLANTILLAS-SYNC: el estado de nuestras plantillas de WhatsApp se lee de Meta cada hora
+  // (el aviso de Meta no siempre llega). Una lectura a Meta; escribe una fila solo si algo cambió.
+  {
+    nombre: 'plantillas_whatsapp',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 12,
+    correr: async (env, db) => {
+      const r = await sincronizarPlantillasMeta(env, db);
+      if (r.error === 'sin_credenciales') return;
+      if (r.error) throw new Error(r.error);
+      await activadosSinWhatsapp(env, db);
+    },
+  },
   {
     nombre: 'regalos_atrasados',
     critica: false,
