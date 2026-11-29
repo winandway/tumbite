@@ -53,7 +53,10 @@ export type MotivoComprobacion =
   | 'repetir'
   | 'a_mano'
   | 'cerca'
-  | 'lejos';
+  | 'lejos'
+  // C-MERCHANT-POR-FOTO: la foto de un negocio, decidida con su botón o por revisar (nunca «a mano»).
+  | 'aprobada'
+  | 'por_revisar';
 
 export type Comprobacion = {
   pieza: PiezaBandeja;
@@ -312,7 +315,8 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
                 'color', f.ia_color, 'clase', f.ia_clase, 'lectura', f.ia_json))
          FROM verificacion_fotos f
         WHERE f.conductor_id = k.usuario_id AND f.estado IN ('vigente', 'repetir')
-          AND f.clave IN (k.doc_frente, k.doc_reverso, k.selfie)) AS fotos
+          AND f.clave IN (k.doc_frente, k.doc_reverso, k.selfie)) AS fotos,
+      (SELECT json_group_object(kp.pieza, kp.estado) FROM kyc_piezas kp WHERE kp.usuario_id = k.usuario_id) AS piezas_negocio
     ${DESDE_BANDEJA}
     LEFT JOIN verificacion_caras vc ON vc.conductor_id = k.usuario_id
     WHERE ${donde.join(' AND ')}
@@ -426,6 +430,7 @@ export type FilaSinEnviar = {
   restaurante: string | null;
   restaurante_id: string | null;
   tipo_comercio?: string | null;
+  piezas_negocio?: string | null;
   zona_id: string | null;
   zona_nombre: string | null;
 };
@@ -525,6 +530,7 @@ export type FilaBandeja = {
   restaurante: string | null;
   restaurante_id: string | null;
   tipo_comercio?: string | null;
+  piezas_negocio?: string | null;
   zona_id: string | null;
   zona_nombre: string | null;
   cara: string | null;
@@ -537,6 +543,20 @@ export type FilaBandeja = {
 };
 
 /** Lo que la bandeja manda de cada fila. */
+function leerPiezasNegocio(json: string | null | undefined): Map<string, string> {
+  try {
+    const o: unknown = JSON.parse(json || '{}');
+    return new Map(
+      Object.entries(o && typeof o === 'object' ? o : {}).filter(
+        (e): e is [string, string] => typeof e[1] === 'string',
+      ),
+    );
+  } catch (e) {
+    console.error('bandeja: decisiones del negocio ilegibles', e);
+    return new Map();
+  }
+}
+
 export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
   const fotos = ((): FilaFotoIa[] => {
     try {
@@ -560,13 +580,22 @@ export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
     ['selfie', Number(r.con_selfie) === 1],
     ['local', Number(r.con_local) === 1],
   ]);
-  const comprobaciones = PIEZAS_BANDEJA.filter((p) => tiene.get(p)).map((p) =>
-    resumenComprobacion(
+  // C-MERCHANT-POR-FOTO: la foto de un negocio dice lo que decidió el equipo con su botón.
+  const decididas = r.rol === 'restaurante' ? leerPiezasNegocio(r.piezas_negocio) : null;
+  const comprobaciones = PIEZAS_BANDEJA.filter((p) => tiene.get(p)).map((p): Comprobacion => {
+    if (decididas) {
+      const d = decididas.get(p);
+      if (d === 'aprobado' || (!d && r.estado === 'aprobado'))
+        return { pieza: p, tono: 'hecho', motivo: 'aprobada' };
+      if (d === 'repetir') return { pieza: p, tono: 'pendiente', motivo: 'repetir' };
+      return { pieza: p, tono: 'pendiente', motivo: 'por_revisar' };
+    }
+    return resumenComprobacion(
       p,
       porPaso.get(PASO_DE_PIEZA.get(p) ?? '') ?? null,
       p === 'local' ? { distanciaM: r.distancia, lejos } : undefined,
-    ),
-  );
+    );
+  });
   return {
     id: r.id,
     estado: r.estado,

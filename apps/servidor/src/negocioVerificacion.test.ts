@@ -212,4 +212,26 @@ describe('C-MERCHANT-PESTANA: Divoox Merchant tiene su propia pestaña en Verifi
     expect(conductores).toContain(rep.id);
     expect(conductores).not.toContain(negocio);
   });
+
+  it('la fila del negocio dice «por revisar» o «aprobada» por foto, nunca «a mano»', async () => {
+    const s = await preparar();
+    const { negocio } = await s.enRevision();
+    const motivos = async () =>
+      (
+        await s.m.llamar(
+          'GET',
+          '/datos/admin/kyc?estado=pendiente&cuentas=todas&tipo=negocios',
+          undefined,
+          s.admin.token,
+        )
+      ).datos.solicitudes[0].comprobaciones.map((c: { motivo: string }) => c.motivo) as string[];
+    expect(await motivos()).toEqual(['por_revisar', 'por_revisar', 'por_revisar', 'por_revisar']);
+    await s.m.llamar(
+      'POST',
+      `/datos/admin/kyc/negocio/${negocio}/pieza`,
+      { pieza: 'selfie', decision: 'aprobado' },
+      s.admin.token,
+    );
+    expect(await motivos()).toEqual(['por_revisar', 'por_revisar', 'aprobada', 'por_revisar']);
+  });
 });
