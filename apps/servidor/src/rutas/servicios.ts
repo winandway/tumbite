@@ -1900,6 +1900,157 @@ const DOC_A_REQUISITO = new Map([
   ['inspeccion', 'inspeccion_vehiculo'],
 ]);
 
+/**
+ * C-FICHA-VEHICULO-EQUIPO (29 nov 2026, prueba piloto, encargo de Gerencia P3) — todos los países.
+ * Desde la ficha del conductor el equipo corrige los datos de su vehículo (lo que la persona le mandó
+ * por WhatsApp) y sube sus fotos. Mismas reglas que Driver: la placa con la regla de su país y única,
+ * el año de 1990 al año que viene, los archivos JPG, PNG, WebP o PDF de hasta 5 MB. Lo que sube el
+ * equipo queda aprobado por quien lo subió (lo miró), como en «Registrar conductor»; la foto anterior
+ * del mismo tipo queda «reemplazada» (no se borra). Todo deja su línea de auditoría.
+ * Qué NO tocar: un vehículo retirado no se edita; la placa nunca se guarda sin `exigirPlaca`.
+ */
+const datosVehiculoEquipo = z.object({
+  marca: z.string().trim().min(2, { error: 'Escribe la marca.' }).max(40),
+  modelo: z.string().trim().max(40).default(''),
+  anio: zAnioVehiculo().nullable().optional(),
+  color: z.string().trim().min(3, { error: 'Escribe el color.' }).max(30),
+  placa: zPlaca(),
+  placaEstado: z
+    .string()
+    .trim()
+    .max(2)
+    .regex(/^[A-Za-z]{0,2}$/, 'El estado de la placa son dos letras (por ejemplo, FL).')
+    .default(''),
+});
+
+async function vehiculoParaEquipo(db: Db, id: string) {
+  const v = await db
+    .prepare(
+      'SELECT id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado, estado FROM vehiculos WHERE id = ?',
+    )
+    .bind(id)
+    .first<{
+      id: string;
+      conductor_id: string;
+      tipo: string;
+      marca: string;
+      modelo: string;
+      anio: number | null;
+      color: string;
+      placa: string | null;
+      placa_estado: string | null;
+      estado: string;
+    }>();
+  if (!v) throw new ErrorDatos('No encontramos ese vehículo.', undefined, 404);
+  if (v.estado === 'retirado')
+    throw new ErrorDatos('Este vehículo está retirado; no se puede cambiar.', undefined, 409);
+  return v;
+}
+
+servicios.put('/admin/vehiculos/:id/datos', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const antes = await vehiculoParaEquipo(db, c.req.param('id'));
+  const donde = await paisDelConductor(db, antes.conductor_id);
+  const d = conPlacaDelPais(
+    { tipo: antes.tipo, ...(await leerCuerpo(c, datosVehiculoEquipo)) },
+    donde,
+  );
+  exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
+  await conRestricciones(
+    db
+      .prepare(
+        "UPDATE vehiculos SET marca = ?, modelo = ?, anio = ?, color = ?, placa = ?, placa_estado = ?, actualizado_en = datetime('now') WHERE id = ?",
+      )
+      .bind(
+        d.marca,
+        d.modelo,
+        d.anio ?? null,
+        d.color,
+        d.placa.toUpperCase(),
+        d.placaEstado.toUpperCase(),
+        antes.id,
+      )
+      .run(),
+  );
+  await auditar(db, admin.id, 'vehiculo.datos_equipo', `vehiculo:${antes.id}`, antes, d);
+  return c.json({ ok: true });
+});
+
+/** Las fotos y papeles que el equipo sube desde la ficha (los mismos tipos de Driver). */
+const FOTOS_EQUIPO = z.enum(['foto_frente', 'foto_lado', 'foto_placa', 'registro', 'seguro']);
+
+servicios.post('/admin/vehiculos/:id/fotos', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const v = await vehiculoParaEquipo(db, c.req.param('id'));
+  const q = z
+    .object({
+      tipo: FOTOS_EQUIPO,
+      vence: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    })
+    .safeParse(c.req.query());
+  if (!q.success) throw new ErrorDatos('Elige qué foto estás subiendo.', 'tipo', 400);
+  if (Number(c.req.header('content-length') ?? 0) > MAX_DOC_BYTES)
+    throw new ErrorDatos('El archivo pesa demasiado. El máximo es 5 MB.', 'archivo', 413);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (!bytes.byteLength) throw new ErrorDatos('No llegó ningún archivo.', 'archivo', 400);
+  if (bytes.byteLength > MAX_DOC_BYTES)
+    throw new ErrorDatos('El archivo pesa demasiado. El máximo es 5 MB.', 'archivo', 413);
+  const tipo = tipoDeArchivo(bytes);
+  if (!tipo) throw new ErrorDatos('Sube el documento en JPG, PNG, WebP o PDF.', 'archivo', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const id = nuevoId();
+  const clave = `vehiculos/${v.conductor_id}/${v.id}/${id}.${tipo[1]}`;
+  await guardarFoto(c.env.BUCKET, clave, bytes, tipo[0], {
+    cacheControl: 'private, no-store',
+    conservarOriginal: 'evidencia',
+  });
+  const vence = q.data.vence ?? null;
+  const requisito = DOC_A_REQUISITO.get(q.data.tipo);
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE vehiculo_documentos SET estado = 'reemplazado' WHERE vehiculo_id = ? AND tipo = ? AND estado IN ('pendiente', 'aprobado', 'rechazado')",
+      )
+      .bind(v.id, q.data.tipo),
+    db
+      .prepare(
+        `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, estado, revisado_por, revisado_en)
+         VALUES (?, ?, ?, ?, ?, 'aprobado', ?, datetime('now'))`,
+      )
+      .bind(id, v.id, q.data.tipo, clave, vence, admin.id),
+    ...(requisito
+      ? [
+          db
+            .prepare(
+              `INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, fuente_id, vence_en, aprobado_por)
+               VALUES (?, ?, ?, 'aprobado', 'documento_vehiculo', ?, ?, ?)
+               ON CONFLICT(conductor_id, vehiculo_id, requisito) DO UPDATE SET estado = excluded.estado,
+                 fuente = excluded.fuente, fuente_id = excluded.fuente_id, vence_en = excluded.vence_en,
+                 aprobado_por = excluded.aprobado_por, actualizado_en = datetime('now')`,
+            )
+            .bind(v.conductor_id, v.id, requisito, id, vence, admin.id),
+        ]
+      : []),
+  ]);
+  await auditar(db, admin.id, 'vehiculo.foto_equipo', `vehiculo:${v.id}:${id}`, null, {
+    tipo: q.data.tipo,
+    venceEn: vence,
+  });
+  // C-BARRA-ACTIVACION: si con esta foto quedó listo para recibir carreras, se le avisa (una vez).
+  await avisarSiQuedoActivo(c.env, db, v.conductor_id);
+  return c.json({ id, tipo: q.data.tipo, estado: 'aprobado' }, 201);
+});
+
 servicios.put('/admin/vehiculos/:id/documentos/:doc', async (c) => {
   const admin = exigir(c, 'admin');
   const db = base(c);

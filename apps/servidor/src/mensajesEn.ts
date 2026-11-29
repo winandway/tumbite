@@ -970,6 +970,13 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Escribe el motivo.', 'Enter the reason.'],
   [
+    'Este vehículo está retirado; no se puede cambiar.',
+    'This vehicle is retired; it can’t be changed.',
+  ],
+  ['Elige qué foto estás subiendo.', 'Choose which photo you are uploading.'],
+  ['Escribe la marca.', 'Enter the make.'],
+  ['Escribe el color.', 'Enter the color.'],
+  [
     'Escribe el motivo (por ejemplo: prueba piloto con el equipo).',
     'Enter the reason (for example: pilot test with the team).',
   ],

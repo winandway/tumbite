@@ -40,7 +40,7 @@ describe('C-FICHA-TODOS-LOS-SERVICIOS: la ficha dice la verdad de todos los serv
       expect.objectContaining({ moneda: 'USD', entregas: 1, ganado: v.total - comision }),
     ]);
     expect(f.ganado).toBe(v.total - comision);
-    expect(f.saldoPrepago).toEqual({ monto: 300 - comision, moneda: 'USD' });
+    expect(f.saldoPrepago).toMatchObject({ monto: 300 - comision, moneda: 'USD' });
     expect(f.calificacion).toBe(5);
     expect(f.calificaciones).toBe(1);
   });

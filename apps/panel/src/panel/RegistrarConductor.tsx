@@ -4,6 +4,8 @@ import { AyudaAqui } from './AyudaAqui';
 import { BotonCamara } from './camara';
 import { LuzTrabajo, type Luz } from './KycSimple';
 import { SelectorCiudad, useCiudadesPiloto } from './SuperFichas';
+import { CargarSaldoConductor } from './SuperSaldoConductores';
+import { usePermisos } from './permisosPanel';
 import { ir } from '../ruta';
 import './registrarConductor.css';
 
@@ -52,6 +54,7 @@ const T = {
     cancelar: 'Cancelar',
     borrador: 'Lo escrito se guarda solo en este navegador.',
     listo: 'Cuenta creada y aprobada',
+    cargarSaldo: 'Cargar saldo',
     whatsappSalio: 'Le llegó el WhatsApp para entrar con su celular.',
     whatsappNo: 'Mándale el aviso desde tu WhatsApp con el botón de abajo.',
     mandar: 'Mandarle el aviso por WhatsApp',
@@ -102,6 +105,7 @@ const T = {
     cancelar: 'Cancel',
     borrador: 'What you type is saved in this browser.',
     listo: 'Account created and approved',
+    cargarSaldo: 'Top up balance',
     whatsappSalio: 'They got the WhatsApp to sign in with their phone.',
     whatsappNo: 'Send them the message from your WhatsApp with the button below.',
     mandar: 'Send the message on WhatsApp',
@@ -161,6 +165,10 @@ type Resultado = {
   codigo: string | null;
   luz: Luz;
   aviso: { whatsappEnviado: boolean; texto: string; telefono: string };
+  /** C-FICHA-CARGAR-SALDO: la moneda de su ciudad y lo máximo que se carga de una vez. */
+  saldo?: { moneda: string; cargaMaxima: number };
+  /** El nombre que se escribió (el borrador se limpia al terminar). */
+  nombre?: string;
 };
 
 export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idioma }) {
@@ -184,6 +192,9 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
   );
   const [hecho, setHecho] = useState<Resultado | null>(null);
   const pilotos = useCiudadesPiloto();
+  const puedeCargar = usePermisos().puedeVer('dinero.reembolsar');
+  const [cargando, setCargando] = useState(false);
+  const [avisoSaldo, setAvisoSaldo] = useState('');
   const [copiado, setCopiado] = useState(false);
 
   const cambiar = (c: Campo, v: string) => b.cambiar(c, v);
@@ -222,7 +233,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
         });
         return;
       }
-      setHecho(j as unknown as Resultado);
+      setHecho({ ...(j as unknown as Resultado), nombre: datos.nombre.trim() });
       void b.limpiar();
     } catch {
       setError({ texto: t.sinConexion });
@@ -292,10 +303,42 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
           >
             {t.verFicha}
           </button>
+          {hecho.saldo && puedeCargar && !cargando ? (
+            <button
+              type="button"
+              className="boton secundario"
+              data-testid="registro-cargar-saldo"
+              onClick={() => {
+                setAvisoSaldo('');
+                setCargando(true);
+              }}
+            >
+              {t.cargarSaldo}
+            </button>
+          ) : null}
           <button type="button" className="boton secundario" onClick={reiniciar}>
             {t.otro}
           </button>
         </div>
+        {/* C-FICHA-CARGAR-SALDO: «Le falta: recargar saldo» se resuelve aquí mismo. */}
+        {cargando && hecho.saldo ? (
+          <CargarSaldoConductor
+            conductor={{ id: hecho.id, nombre: hecho.nombre ?? '' }}
+            moneda={hecho.saldo.moneda}
+            tope={hecho.saldo.cargaMaxima}
+            idioma={idioma}
+            alTerminar={(m) => {
+              setCargando(false);
+              setAvisoSaldo(m);
+            }}
+            alCancelar={() => setCargando(false)}
+          />
+        ) : null}
+        {avisoSaldo ? (
+          <p className="texto-exito" role="status">
+            {avisoSaldo}
+          </p>
+        ) : null}
       </section>
     );
   }

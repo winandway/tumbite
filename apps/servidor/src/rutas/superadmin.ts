@@ -68,6 +68,7 @@ const POR_PAGINA = 50;
 export { asegurarCodigoRepartidor, codigoCiudad } from '../cuentaPais';
 import { asegurarCodigoRepartidor, codigoCiudad, zonaRealDe, zonaRealSql } from '../cuentaPais';
 import { saldoLibro } from '../internacional/libro';
+import { topesSaldoDe } from '../saldoConductores';
 import { paisDelRepartidor } from './internacional';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -650,7 +651,13 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
   // Su saldo prepago (el bolsillo «prepago» del libro, en la moneda de su país).
   const prepago = await (async () => {
     const { pais, moneda } = await paisDelRepartidor(db, id);
-    return { monto: await saldoLibro(db, id, 'prepago', pais, moneda), moneda };
+    return {
+      monto: await saldoLibro(db, id, 'prepago', pais, moneda),
+      moneda,
+      pais,
+      // C-FICHA-CARGAR-SALDO: lo máximo que se carga de una vez en su moneda (el mismo tope de la ruta).
+      cargaMaxima: topesSaldoDe(moneda).cargaMaxima,
+    };
   })();
   const saldo = await db
     .prepare('SELECT COALESCE(SUM(monto),0) AS s FROM movimientos WHERE usuario_id = ?')
@@ -758,6 +765,24 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
           .bind(id)
           .all<Record<string, string | number | null>>()
       ).results.map((v) => ({ ...v, activo: Number(v.activo) === 1 })),
+      // C-FICHA-VEHICULO-EQUIPO: las fotos y papeles vigentes de cada vehículo (para verlos y cambiarlos).
+      documentosVehiculo: (
+        await db
+          .prepare(
+            `SELECT d.id, d.vehiculo_id AS vehiculoId, d.tipo, d.estado, d.vence_en AS venceEn
+               FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+              WHERE v.conductor_id = ? AND v.estado != 'retirado' AND d.estado != 'reemplazado'
+              ORDER BY d.creado_en LIMIT 100`,
+          )
+          .bind(id)
+          .all<{
+            id: string;
+            vehiculoId: string;
+            tipo: string;
+            estado: string;
+            venceEn: string | null;
+          }>()
+      ).results,
       // C-FICHA-SIN-CONTRADICCION: la línea que lidera (o a la que pertenece), aparte del contrato.
       linea: await db
         .prepare(
