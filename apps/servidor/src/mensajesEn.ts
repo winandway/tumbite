@@ -15,6 +15,22 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-CATALOGO-FOTO y C-QRBOTT-SYNC (29 nov 2026): leer productos con una foto y conectar QRBott.
+  ['Esa foto no es de tu tienda. Tómala otra vez.', 'That photo isn’t from your store. Take it again.'],
+  [
+    'No pudimos leer la foto ahora. Escribe los datos a mano.',
+    'We couldn’t read the photo right now. Type the details.',
+  ],
+  ['No encontramos esa foto. Tómala otra vez.', 'We couldn’t find that photo. Take it again.'],
+  [
+    'Ponle la zona al negocio antes de conectar QRBott.',
+    'Set the business area before connecting QRBott.',
+  ],
+  [
+    'QRBott se conecta con tiendas (mercado, farmacia, ferretería…). Este negocio es un restaurante.',
+    'QRBott connects with stores (grocery, pharmacy, hardware…). This business is a restaurant.',
+  ],
+  ['Esta tienda no tiene QRBott conectado.', 'This store doesn’t have QRBott connected.'],
   // C-NEGOCIO-CON-CIUDAD y C-MERCHANT-POR-FOTO (29 nov 2026): la ciudad del negocio y su verificación.
   ['Elige la ciudad de tu negocio.', 'Choose the city of your business.'],
   ['Elige la ciudad de tu negocio de la lista.', 'Choose the city of your business from the list.'],
