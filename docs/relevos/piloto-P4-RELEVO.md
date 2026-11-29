@@ -1,12 +1,25 @@
 # Relevo: PRUEBA PILOTO — P4 (29 nov 2026)
 
-Sesión de origen: worktree `strange-dhawan-0a98eb`. Se releva por tamaño con P2 y P3 cerrados. Cortar la rama nueva de origin/main y `npm ci`.
+Sesión de origen: worktree `strange-dhawan-0a98eb`. Se releva por tamaño con P2 y P3 en main. Todavía NO están en vivo: main estaba en rojo por las tandas tres y cuatro del recorrido, que ya fallaban en e4d8390e32. Comprobar en vivo P2 y P3 cuando publique. Cortar la rama nueva de origin/main y `npm ci`.
 
 ## HECHO (en main)
 
 - **P2 modo piloto por ciudad** (commit 0bb85dbdf3, candado C-CIUDAD-PILOTO). Tabla `ciudades_piloto`; disparador `vehiculos_aprobar_exige_documentos` con excepción «ciudad piloto + plazo vigente» (rehecho una vez por la marca `ciudades_piloto`); `papelesParaAprobar` (plazoPapeles.ts) y `tituloOpcionalEn` (altaEquipo.ts) con la misma condición. Panel: Sistema → Ciudades, «Encender / Apagar modo piloto» con motivo y auditoría (`PUT /admin/viajes/ciudades/:id/piloto`, permiso viajes.configurar; `GET /admin/ciudades/piloto`). «Registrar conductor» marca el título «(opcional en ciudad piloto)». Prueba: `rutas/ciudadPiloto.test.ts` (rojo comprobado).
 - **P3 ficha del conductor** (commit d4936bbd84, candados C-FICHA-VEHICULO-EQUIPO y C-FICHA-CARGAR-SALDO). `PUT /admin/vehiculos/:id/datos` y `POST /admin/vehiculos/:id/fotos?tipo=` (aprobadas por quien sube, la anterior reemplazada). Panel `FichaVehiculoEquipo.tsx`; «Cargar saldo» en la ficha y en «Cuenta creada» (`CargarSaldoConductor`, misma ruta de siempre). Prueba: `rutas/fichaVehiculoEquipo.test.ts` (rojo comprobado).
 - **Falta encender:** el modo piloto en El Vigía, Tucaní y Puerto Ordaz/San Félix se enciende desde Ciudades (con motivo). No se encendió por código: es una decisión de operación que queda en la auditoría con nombre.
+
+
+## PRIMER PUNTO, URGENTE DE RICHARD: la cámara en la Driver WEB (antes que P4)
+
+Caso Yuswaldo, 28 nov: en la Driver web, en un celular sin la app, al verificar la cara y los documentos, «Permitir la cámara» se cuelga o se sale sin explicar nada.
+- **Estado al relevar:** NO está arreglado. No hay commit ni candado de este caso; lo comprobé en el historial de main de tres días y en CANDADOS.md.
+- **Qué pide (con la corrección de Richard):**
+  1. Cada foto de verificación en la web usa la cámara nativa del celular con «Tomar foto» por archivo (`<input type="file" accept="image/*" capture="environment">`, y `capture="user"` para la cara). Funciona en Safari de iPhone y en Chrome de Android sin pedir permisos que se cuelgan. La cámara en vivo queda solo como opción si funciona.
+  2. Si algo falla, nunca una pantalla colgada. En Android, un mensaje amable: «Para verificar más rápido, usa la app Divoox Driver», con el botón de Google Play. En iPhone se toman las fotos ahí mismo, SIN mencionar a Apple ni ninguna revisión, y sin explicar por qué.
+  3. El resto del flujo web sigue igual para quien no tiene la app.
+- **Ojo con C-PAPELES-SOLO-CAMARA** (CANDADOS.md, 20 nov, orden de Richard): en los países con asistente, la foto de verificación tiene que ser en vivo, y el servidor rechaza todo lo que no traiga `origen=camara`. El campo con `capture` abre la cámara del teléfono, no la galería, así que cuenta como «en vivo» y debe subir con `origen=camara`. Nunca agregar «Subir desde archivos». Ojo: algunos navegadores de Android ignoran `capture` y ofrecen la galería; anótalo en el candado como límite conocido.
+- **Dónde mirar:** en la web, el asistente de papeles de Driver (`apps/repartidor/src/papeles/`, la pieza de cámara web) y `apps/panel/src/panel/camara.tsx`, que es el patrón del panel con input y cámara.
+- **Cierre:** prueba en rojo, candado nuevo (por ejemplo C-CAMARA-WEB-NATIVA), publicar, comprobar en vivo a 375 px con iPhone y Android emulados, y reportar a la Gerencia nueva (local_9e0feb9f-1086-41c6-8898-a0dd4bcf9e24). Después, P4.
 
 ## P4 — clientes de prueba por ciudad con saldo de regalo y tablero en vivo (SIN EMPEZAR)
 
