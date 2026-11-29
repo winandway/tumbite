@@ -113,8 +113,12 @@
         background: var(--negro);
         color: #fff;
         font-size: 12px;
+        line-height: 16px;
         text-align: center;
-        padding: 6px 16px;
+        padding: 5px 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .aviso b {
         color: #ff6b77;
@@ -213,20 +217,30 @@
         padding: 16px;
       }
       .resumen {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
-        margin-bottom: 14px;
+        font-size: 12.5px;
+        color: var(--gris);
+        margin: 0 2px 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .resumen b {
+        color: var(--negro);
+        font-weight: 700;
       }
       .uso {
         background: #fff;
         border: 1px solid var(--borde);
         border-radius: 12px;
         padding: 12px 14px;
-        margin-bottom: 12px;
+        margin-bottom: 8px;
         font-size: 13.5px;
         line-height: 1.5;
         box-shadow: var(--sombra);
+      }
+      .uso:not([open]) {
+        padding-top: 0;
+        padding-bottom: 0;
       }
       .uso summary {
         cursor: pointer;
@@ -235,9 +249,9 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        min-height: 44px;
+        min-height: 40px;
         font:
-          700 15px Poppins,
+          600 14px Poppins,
           PoppinsRespaldo,
           sans-serif;
       }
@@ -264,6 +278,45 @@
       }
       .uso:not([open]) summary .mas::after {
         content: 'Ver';
+        color: var(--rojo2);
+      }
+      .usoPie {
+        margin-top: 14px;
+        background: var(--blanco);
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: #33363b;
+      }
+      .usoPie h2 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        color: var(--negro);
+      }
+      .usoPie h2 small {
+        display: block;
+        font:
+          500 12px Montserrat,
+          MontserratRespaldo,
+          sans-serif;
+        color: var(--gris);
+      }
+      .usoPie ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+      }
+      .usoPie li {
+        margin: 4px 0;
+      }
+      .usoPie .ej {
+        background: #fafafb;
+        border: 1px solid var(--borde);
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin-top: 8px;
+        font-variant-numeric: tabular-nums;
       }
       .uso ul {
         margin: 4px 0 0;
@@ -279,24 +332,6 @@
         padding: 8px 10px;
         margin-top: 8px;
         font-variant-numeric: tabular-nums;
-      }
-      .cifra {
-        background: var(--blanco);
-        border: 1px solid var(--borde);
-        border-radius: 12px;
-        padding: 12px 14px;
-        box-shadow: var(--sombra);
-      }
-      .cifra b {
-        display: block;
-        font:
-          700 22px Poppins,
-          PoppinsRespaldo,
-          sans-serif;
-      }
-      .cifra span {
-        color: var(--gris);
-        font-size: 12px;
       }
       .herr {
         display: flex;
@@ -347,31 +382,33 @@
       }
       .ios {
         display: none;
-        max-width: 1180px;
-        margin: 0 auto 10px;
-        padding: 0 16px;
-        font-size: 13px;
-        color: #33363b;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 8px;
+        padding-left: 2px;
+        font-size: 12px;
+        color: var(--gris);
+        min-height: 32px;
       }
       .ios.on {
-        display: block;
-      }
-      .ios div {
-        background: #fff;
-        border: 1px solid var(--borde);
-        border-radius: 10px;
-        padding: 10px 12px;
         display: flex;
-        gap: 10px;
-        align-items: center;
+      }
+      .ios span {
+        flex: 1;
+        min-width: 0;
+        line-height: 15px;
+      }
+      .ios b {
+        color: #33363b;
       }
       .ios button {
-        margin-left: auto;
+        flex: none;
         border: 0;
         background: none;
+        color: var(--gris);
         font-weight: 700;
-        min-height: 44px;
-        min-width: 44px;
+        height: 32px;
+        width: 36px;
         cursor: pointer;
       }
       .sinred {
@@ -1212,28 +1249,44 @@
         margin: 0;
         font-weight: 600;
       }
+      .ct {
+        display: none;
+      }
       @media (max-width: 640px) {
-        .resumen {
-          grid-template-columns: repeat(4, 1fr);
-          gap: 6px;
-          margin-bottom: 10px;
+        .lg {
+          display: none;
         }
-        .cifra {
-          padding: 8px 8px;
-          border-radius: 10px;
+        .ct {
+          display: inline;
         }
-        .cifra b {
-          font-size: 17px;
+        main {
+          padding-top: 10px;
         }
-        .cifra span {
-          font-size: 11px;
-          line-height: 1.25;
-          display: block;
+        .aviso {
+          font-size: 11.5px;
+          padding: 4px 12px;
+        }
+        .salida span {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .herr {
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
+          grid-template-columns: minmax(0, 1fr) auto auto;
+          gap: 6px;
+          margin-bottom: 6px;
+        }
+        .herr .f {
+          font-size: 13px;
+          padding: 0 6px;
+        }
+        .herr .chk {
+          padding: 0 10px;
+        }
+        .busca .btn,
+        .instalar {
+          padding: 0 12px;
         }
         .herr .f,
         .herr .chk,
@@ -1261,8 +1314,8 @@
           padding-bottom: 8px;
         }
         .barra {
-          padding-top: 8px;
-          padding-bottom: 8px;
+          padding-top: 5px;
+          padding-bottom: 5px;
         }
         .zonas button {
           min-height: 44px;
@@ -1278,10 +1331,7 @@
     </style>
   </head>
   <body>
-    <div class="aviso">
-      <b>Maqueta para aprobar</b> · nada de esto está en la app todavía · los cambios se guardan
-      solo en este celular
-    </div>
+    <div class="aviso"><b>Maqueta para aprobar</b> · se guarda solo en este celular</div>
     <header>
       <div class="barra">
         <div class="logo">Divoo<span>x</span></div>
@@ -1313,6 +1363,7 @@
             enterkeyhint="search"
             aria-label="Buscar un sector"
         /></label>
+        <button class="btn rojo" id="agregar">+ Agregar</button>
         <button class="instalar" id="instalar">Instalar</button>
       </div>
       <div class="salida" id="salida"></div>
@@ -1320,27 +1371,14 @@
     </header>
     <div id="arranque" aria-hidden="true"><img src="iconos/icono-192.png" alt="" /></div>
 
-    <div class="ios" id="ios">
-      <div>
-        <img
-          src="iconos/apple-touch-icon.png"
-          width="36"
-          height="36"
-          alt=""
-          style="border-radius: 8px"
-        /><span
-          >Para instalarla en el iPhone: toca <b>Compartir</b> y luego
-          <b>Agregar a pantalla de inicio</b>.</span
-        ><button id="iosCerrar" aria-label="Cerrar">✕</button>
-      </div>
-    </div>
     <main>
+      <div class="ios" id="ios">
+        <span>Instalar: <b>Compartir</b> → <b>Agregar a pantalla de inicio</b></span
+        ><button id="iosCerrar" aria-label="Cerrar el aviso de instalar">✕</button>
+      </div>
       <!-- EQUIPO LOCAL -->
-      <details class="uso" id="uso" open>
-        <summary>
-          <span>Cómo se usa esta referencia<br /><small>Price reference guide</small></span
-          ><span class="mas"></span>
-        </summary>
+      <details class="uso" id="uso">
+        <summary><span>¿Cómo se usa esta referencia?</span><span class="mas"></span></summary>
         <ul>
           <li>
             <b>No es el precio fijo.</b> Cada monto es lo <b>mínimo</b> que cuesta ir de un sector a
@@ -1370,13 +1408,18 @@
             <option value="aprobado">Aprobado</option>
             <option value="cerrado">Cerrado</option>
           </select>
-          <label class="chk"><input type="checkbox" id="noche" /> Precio de noche</label>
-          <button class="btn rojo" id="agregar">+ Agregar</button>
+          <label class="chk"
+            ><input type="checkbox" id="noche" /> <span class="lg">Precio de noche</span
+            ><span class="ct">Noche</span></label
+          >
         </div>
         <p class="tasa" id="tasa"></p>
         <div id="lista"></div>
         <p class="conteo" id="conteo"></p>
         <div class="nota" id="notaZona"></div>
+        <section class="usoPie" id="usoPie" aria-labelledby="usoPieT">
+          <h2 id="usoPieT">Cómo se usa esta referencia<small>Price reference guide</small></h2>
+        </section>
       </section>
 
       <!-- GERENCIA -->
@@ -3054,11 +3097,11 @@
         const cuenta = (e) => todas.filter((f) => f.estado === e).length;
         const sinCarro = unicas.filter((f) => f.carro == null).length;
         $('salida').innerHTML =
-          `<i class="pa" aria-hidden="true"></i><span>Salida de referencia: <b>${esc(ZONAS[z].salida.largo)}</b></span>`;
-        $('tasa').textContent =
-          `Bolívares a la tasa del BCV del ${diaCorto(T.f)}: ${T.v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs por dólar.`;
+          `<i class="pa" aria-hidden="true"></i><span><span class="lg">Salida de referencia</span><span class="ct">Salida</span>: <b>${esc(ZONAS[z].salida.largo)}</b></span>`;
+        $('tasa').innerHTML =
+          `<span class="lg">Bolívares a la tasa del BCV del</span><span class="ct">Tasa BCV del</span> ${esc(diaCorto(T.f))}: ${T.v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs por dólar.`;
         $('resumen').innerHTML =
-          `<div class="cifra"><b>${unicas.length}</b><span>Recorridos</span></div><div class="cifra"><b style="color:var(--ambar)">${cuenta('propuesto')}</b><span>Por revisar</span></div><div class="cifra"><b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b><span>Aprobados</span></div><div class="cifra"><b>${sinCarro}</b><span>Sin precio de carro</span></div>`;
+          `<span class="lg"><b>${unicas.length}</b> recorridos · </span><b style="color:var(--ambar)">${cuenta('propuesto')}</b> por revisar · <b style="color:var(--verde)">${cuenta('aprobado') + cuenta('cerrado')}</b> aprobados${sinCarro ? ` · <b>${sinCarro}</b> sin <span class="lg">precio de </span>carro` : ''}`;
         const vSel = $('fVia').value;
         $('fVia').innerHTML =
           `<option value="">Todas las zonas</option>` +
@@ -3472,14 +3515,10 @@
         if (e.key === 'Escape')
           document.querySelectorAll('.velo.on').forEach((v) => v.classList.remove('on'));
       });
-      try {
-        if (localStorage.getItem('divoox-tab-uso') === '0') $('uso').open = false;
-      } catch (e) {}
-      $('uso').addEventListener('toggle', () => {
-        try {
-          localStorage.setItem('divoox-tab-uso', $('uso').open ? '1' : '0');
-        } catch (e) {}
-      });
+      // El texto completo de «Cómo se usa» también va al pie de la página.
+      $('usoPie').append(
+        ...[...$('uso').querySelectorAll('ul, .ej')].map((n) => n.cloneNode(true)),
+      );
       $('rolEquipo').onclick = () => {
         S.rol = 'equipo';
         guardar();
