@@ -2540,6 +2540,16 @@
         S = null;
       }
       if (!S || !S.filas || !S.filas.vigia) S = nuevoEstado();
+      function zonaDelEnlace() {
+        const h = (location.hash || '').toLowerCase();
+        if (/puerto-ordaz|san-felix|guayana/.test(h)) S.zona = 'guayana';
+        else if (/el-vigia|vigia/.test(h)) S.zona = 'vigia';
+      }
+      zonaDelEnlace();
+      addEventListener('hashchange', () => {
+        zonaDelEnlace();
+        pintar();
+      });
 
       const $ = (id) => document.getElementById(id);
       function usd(v) {
@@ -2604,6 +2614,13 @@
               (b.onclick = () => {
                 S.zona = b.dataset.z;
                 guardar();
+                try {
+                  history.replaceState(
+                    null,
+                    '',
+                    b.dataset.z === 'guayana' ? '#puerto-ordaz' : '#el-vigia',
+                  );
+                } catch (e) {}
                 $('q').value = '';
                 $('fVia').value = '';
                 pintar();
@@ -2733,7 +2750,7 @@
             `<div class="vaciocola"><b>✓ Todo revisado en ${ZONAS[z].nombre}</b>No hay propuestas esperando.</div>`;
         } else {
           $('gCola').innerHTML =
-            `<div class="herr"><span style="color:var(--gris);font-size:13px;flex:1">${cola.length} propuestas en ${ZONAS[z].nombre}. Lo aprobado queda cerrado y es lo que cobra la app.</span>${cola.filter((f) => !f.reemplaza).length > 1 ? `<button class="btn claro" id="aprobarTodo">Aprobar las ${cola.filter((f) => !f.reemplaza).length} nuevas</button>` : ''}</div><div class="cola">` +
+            `<div class="herr"><span style="color:var(--gris);font-size:13px;flex:1">${cola.length} propuestas en ${ZONAS[z].nombre}. Lo aprobado queda cerrado como referencia de la ciudad.</span>${cola.filter((f) => !f.reemplaza).length > 1 ? `<button class="btn claro" id="aprobarTodo">Aprobar las ${cola.filter((f) => !f.reemplaza).length} nuevas</button>` : ''}</div><div class="cola">` +
             cola
               .map((f) => {
                 const vieja = f.reemplaza ? S.filas[z].find((x) => x.id === f.reemplaza) : null,
