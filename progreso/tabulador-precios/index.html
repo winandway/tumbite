@@ -486,6 +486,12 @@
         font-weight: 600;
         white-space: nowrap;
       }
+      .desde {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--gris);
+        text-transform: lowercase;
+      }
       .vacio {
         color: #8a8e94;
         font-weight: 500;
@@ -1058,8 +1064,8 @@
         </summary>
         <ul>
           <li>
-            <b>No es el precio fijo.</b> Es lo que cuesta, más o menos, ir de un sector a otro de la
-            ciudad.
+            <b>No es el precio fijo.</b> Cada monto es lo <b>mínimo</b> que cuesta ir de un sector a
+            otro de la ciudad: por eso dice «desde».
           </li>
           <li>
             Sirve para que la app no se aleje de la realidad: que un viaje de 4 dólares no se cobre
@@ -1071,9 +1077,8 @@
           </li>
         </ul>
         <div class="ej">
-          Referencia 3,00 → si el cliente sale de una punta de la ciudad y llega al final del
-          barrio, paga unos céntimos más (3,30 o 3,40). Si el viaje es más corto, unos céntimos
-          menos.
+          Desde 3 $ → si el recorrido es más largo (de una punta de la ciudad hasta el final del
+          barrio), la carrera sale unos céntimos más: 3,30 o 3,40.
         </div>
       </details>
       <section id="vEquipo">
@@ -2652,7 +2657,7 @@
                   ? campo === 'carro'
                     ? '<span class="falta">Falta referencia</span>'
                     : '<span class="vacio">—</span>'
-                  : usd(v);
+                  : '<span class="desde">desde</span> ' + usd(v);
               };
               const ft = fotoDe(f);
               return `<tr><td class="lugar">${esc(f.lugar)}${f.reemplaza ? ' <span class="tagej">cambio</span>' : ''}</td><td class="ciu">${esc(f.ciudad)}</td><td class="via" style="white-space:nowrap">${esc(f.via)}</td><td class="num" data-l="Ref. moto${nn ? ' · noche' : ''}">${celda('moto')}</td><td class="num" data-l="Ref. carro${nn ? ' · noche' : ''}">${celda('carro')}</td><td class="quien" data-l="Cargó">${esc(f.quien)}<small>${fecha(f.cuando)}</small></td><td class="prueba" data-l="Prueba">${ft ? `<span class="foto" data-foto="${f.id}" style="background-image:url('${ft}')" role="button" tabindex="0" aria-label="Ver prueba"></span>` : '<span class="sinfoto">Sin prueba</span>'}</td><td class="est"><span class="estado e-${f.estado}">${ICO[f.estado]} ${ET[f.estado]}</span></td><td class="ir">${f.estado === 'propuesto' ? '' : `<button class="acc" data-cambiar="${f.id}">Proponer cambio</button>`}</td></tr>`;
@@ -2705,11 +2710,11 @@
       function diff(a, b) {
         if (a == null && b == null) return '<span class="vacio">sin referencia</span>';
         if (a == null)
-          return `<span class="antes" style="text-decoration:none">—</span> → <span class="nuevo">${usd(b)}</span>`;
+          return `<span class="antes" style="text-decoration:none">—</span> → <span class="nuevo"><span class="desde">desde</span> ${usd(b)}</span>`;
         if (a === b)
-          return `<span class="nuevo">${usd(b)}</span> <span style="color:var(--gris);font-size:12px;font-weight:500">sin cambio</span>`;
+          return `<span class="nuevo"><span class="desde">desde</span> ${usd(b)}</span> <span style="color:var(--gris);font-size:12px;font-weight:500">sin cambio</span>`;
         const d = b - a;
-        return `<span class="antes">${usd(a)}</span> → <span class="nuevo">${usd(b)}</span><span class="${d > 0 ? 'sube' : 'baja'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round((d / a) * 100))} %</span>`;
+        return `<span class="antes">${usd(a)}</span> → <span class="nuevo"><span class="desde">desde</span> ${usd(b)}</span><span class="${d > 0 ? 'sube' : 'baja'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round((d / a) * 100))} %</span>`;
       }
       function pintarGerencia() {
         const sub = S.subG || 'cola';
