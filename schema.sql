@@ -1479,6 +1479,11 @@ WHEN NEW.estado = 'aprobado' AND OLD.estado = 'en_revision'
                               AND NOT EXISTS (SELECT 1 FROM politica_requisitos x
                                                WHERE x.pais = pp.pais AND x.requisito = 'seguro_vehiculo'
                                                  AND x.regla = 'para_empezar'))))
+  AND NOT EXISTS (SELECT 1 FROM plazo_papeles pp
+                    JOIN repartidores r ON r.usuario_id = pp.conductor_id
+                    JOIN ciudades_piloto cp ON cp.zona_id = r.zona_id
+                   WHERE pp.conductor_id = NEW.conductor_id AND pp.estado = 'en_plazo'
+                     AND pp.vence_en > datetime('now'))
 BEGIN
   SELECT RAISE(ABORT, 'vehiculo_sin_documentos_aprobados');
 END;
@@ -4917,6 +4922,14 @@ CREATE TABLE IF NOT EXISTS camila_casos (
   cerrado_por TEXT
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS camila_casos_abiertos ON camila_casos(estado, creado_en);
+-- C-CAMILA-CIERRE-ROBOT (29 nov 2026): el aviso «si no nos escribes, cerramos tu caso mañana» y el
+-- cierre por el robot de un caso sin noticias de la persona. Una fila por caso (tabla nueva: ninguna
+-- columna nueva en tablas viejas).
+CREATE TABLE IF NOT EXISTS camila_casos_cierre (
+  caso_id TEXT PRIMARY KEY,
+  avisado_en TEXT,
+  cerrado_en TEXT
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS camila_sin_respuesta (
   id TEXT PRIMARY KEY,
   persona_id TEXT NOT NULL,
@@ -5314,6 +5327,16 @@ CREATE TABLE IF NOT EXISTS plazo_papeles (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS plazo_papeles_vence ON plazo_papeles(estado, vence_en);
+
+-- C-CIUDAD-PILOTO (29 nov 2026, prueba piloto de Richard): ciudades donde, dentro del plazo de papeles,
+-- la moto se aprueba sin título ni póliza (cédula, cara y moto con placa). Encendida y apagada por el
+-- equipo en Ciudades, con motivo y auditoría. Al vencer el plazo rige lo de siempre.
+CREATE TABLE IF NOT EXISTS ciudades_piloto (
+  zona_id TEXT PRIMARY KEY REFERENCES zonas(id),
+  desde TEXT NOT NULL DEFAULT (datetime('now')),
+  motivo TEXT NOT NULL,
+  por TEXT NOT NULL
+);
 
 -- C-VERIFICACION-ASISTENTE y C-VERIFICACION-IA (19 nov 2026): una fila por foto del asistente de
 -- verificación (documento por delante y por detrás, licencia por delante y por detrás, seguro y

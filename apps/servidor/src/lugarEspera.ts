@@ -136,10 +136,12 @@ const COLUMNAS_LUGAR_SQL =
 
 export async function leerLugar(db: D1Database, usuarioId: string) {
   const f = await db
-    .prepare(`SELECT rol, ${COLUMNAS_LUGAR_SQL}, lugar_en FROM usuarios WHERE id = ?`)
+    .prepare(`SELECT rol, ${COLUMNAS_LUGAR_SQL}, lugar_en, zona_id FROM usuarios WHERE id = ?`)
     .bind(usuarioId)
-    .first<FilaLugar & { lugar_en: string | null }>();
-  return f ? { rol: f.rol, lugar: lugarDeFila(f), lugarEn: f.lugar_en } : null;
+    .first<FilaLugar & { lugar_en: string | null; zona_id: string | null }>();
+  return f
+    ? { rol: f.rol, lugar: lugarDeFila(f), lugarEn: f.lugar_en, zonaCuenta: f.zona_id }
+    : null;
 }
 
 /** La sentencia que guarda el lugar (una fila). `espera`: 1 = en espera de su ciudad; null = no. */
@@ -173,6 +175,11 @@ export type RespuestaLugar = {
   enEspera: boolean;
   /** «Maracaibo, Zulia» / «Novi, Michigan (MI)»: como se le muestra a la persona. */
   lugarEscrito: string | null;
+  /**
+   * C-SIN-CIUDAD-NO-EXISTE: la cuenta no tiene ciudad (ni zona ni lugar). La app y la web le piden
+   * dónde vive al entrar y no la dejan pasar sin elegirlo.
+   */
+  falta: boolean;
 };
 
 /**
@@ -187,18 +194,29 @@ export async function respuestaLugar(
   const l = await leerLugar(db, usuarioId);
   const lugar = l?.lugar ?? null;
   let zona: RespuestaLugar['zona'] = null;
+  let conZona: boolean;
   if (l?.rol === 'repartidor') {
     const real = await zonaRealDe(db, usuarioId);
     zona = real ? { id: real.zonaId, nombre: real.nombre } : null;
-  } else if (lugar) {
-    const z = await zonaSegunRol(db, l?.rol ?? 'cliente', lugar, produccion);
-    zona = z ? { id: z.id, nombre: z.nombre } : null;
+    conZona = Boolean(real);
+  } else {
+    if (lugar) {
+      const z = await zonaSegunRol(db, l?.rol ?? 'cliente', lugar, produccion);
+      zona = z ? { id: z.id, nombre: z.nombre } : null;
+    }
+    conZona =
+      Boolean(zona) ||
+      Boolean(
+        l?.zonaCuenta &&
+        (await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(l.zonaCuenta).first()),
+      );
   }
   return {
     lugar,
     zona,
     enEspera: Boolean(lugar) && !zona,
     lugarEscrito: lugar ? lugarEscrito(lugar) : null,
+    falta: Boolean(l) && !lugar && !conZona,
   };
 }
 
@@ -226,7 +244,26 @@ export async function aplicarLugar(
     await sentenciaLugar(db, usuario.id, lugar, real || zona ? null : 1).run();
     return zona;
   }
-  await sentenciaLugar(db, usuario.id, lugar, zona ? null : 1).run();
+  // C-SIN-CIUDAD-NO-EXISTE: el cliente y el negocio también guardan la zona de su ciudad (el panel la
+  // muestra y el alcance del equipo la usa); sin zona abierta allí, quedan en espera de su ciudad.
+  await db.batch([
+    sentenciaLugar(db, usuario.id, lugar, zona ? null : 1),
+    // El negocio no pierde la zona que ya tenía si su ciudad nueva todavía no abre.
+    db
+      .prepare(
+        `UPDATE usuarios SET zona_id = ${usuario.rol === 'restaurante' ? 'COALESCE(?, zona_id)' : '?'} WHERE id = ?`,
+      )
+      .bind(zona?.id ?? null, usuario.id),
+    ...(usuario.rol === 'restaurante' && zona
+      ? [
+          db
+            .prepare(
+              "UPDATE restaurantes SET zona_id = ? WHERE dueno_id = ? AND zona_id = 'US-FL-MIAMI' AND lat IS NULL",
+            )
+            .bind(zona.id, usuario.id),
+        ]
+      : []),
+  ]);
   return zona;
 }
 
@@ -422,9 +459,9 @@ async function pasarUna(env: Env, db: D1Database, zonaId: string, cand: Candidat
   if (cand.rol !== 'repartidor') {
     const r = await db
       .prepare(
-        `UPDATE usuarios SET lugar_espera = NULL, lugar_paso_en = datetime('now') WHERE id = ? AND ${espera}`,
+        `UPDATE usuarios SET zona_id = ?, lugar_espera = NULL, lugar_paso_en = datetime('now') WHERE id = ? AND ${espera}`,
       )
-      .bind(cand.id)
+      .bind(zonaId, cand.id)
       .run();
     return Boolean(r.meta.changes);
   }

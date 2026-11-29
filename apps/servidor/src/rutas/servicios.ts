@@ -78,6 +78,7 @@ import {
   type Gracia,
   graciaDe,
   graciasDe,
+  papelesParaAprobar,
   requisitosConGracia,
   seguroEnPlazo,
 } from '../plazoPapeles';
@@ -1202,9 +1203,9 @@ async function faltaAlVehiculo(
     return { mensaje: 'Escribe la placa y el estado que la emitió.', campo: 'placa' };
   // C-SEGURO-EN-PLAZO: dentro de su plazo (y si su país no pide el seguro para empezar) basta el
   // registro; la póliza queda pendiente dentro del plazo. Fuera de plazo, los dos como siempre.
-  const pide = seguroEnPlazo(await graciaDe(db, conductorId))
-    ? ['registro']
-    : ['registro', 'seguro'];
+  // C-CIUDAD-PILOTO: en una ciudad en modo piloto, dentro del plazo, ninguno.
+  const pide = papelesParaAprobar(await graciaDe(db, conductorId));
+  if (!pide.length) return null;
   const docs = await db
     .prepare(
       `SELECT COUNT(DISTINCT tipo) AS n FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo IN (${pide.map(() => '?').join(',')}) AND estado IN ('pendiente', 'aprobado')`,
@@ -1859,7 +1860,7 @@ servicios.get('/admin/vehiculos', async (c) => {
               faltaParaAprobar: faltaParaAprobarSinEnviar(
                 v as unknown as { tipo: string; placa: string | null; placa_estado: string | null },
                 documentos as unknown as { tipo: string; estado: string }[],
-                seguroEnPlazo(g) ? ['registro'] : ['registro', 'seguro'],
+                papelesParaAprobar(g),
               ),
             }
           : {}),
@@ -2028,7 +2029,7 @@ export async function decidirVehiculo(
     const falta = faltaParaAprobarSinEnviar(
       antes,
       docsAntes,
-      seguroEnPlazo(await graciaDe(db, antes.conductor_id)) ? ['registro'] : ['registro', 'seguro'],
+      papelesParaAprobar(await graciaDe(db, antes.conductor_id)),
     );
     if (falta.length) return { faltaParaAprobar: falta };
   }

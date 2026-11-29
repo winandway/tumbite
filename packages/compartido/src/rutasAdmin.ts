@@ -397,6 +397,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // ─── Territorio, servicios y configuración
   'GET /admin/zonas': LIBRE,
   'GET /admin/ciudades': LIBRE,
+  // C-CIUDAD-PILOTO: qué ciudades están en modo piloto (lista corta) y encenderlo o apagarlo.
+  'GET /admin/ciudades/piloto': LIBRE,
+  'PUT /admin/viajes/ciudades/:id/piloto': 'viajes.configurar',
   'PUT /admin/zonas': 'config.editar',
   'PATCH /admin/zonas/:id': 'config.editar',
   'GET /admin/zonas/:id/areas': 'config.ver',
@@ -894,6 +897,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/horario/ciudades': PROPIO,
   'GET /admin/zonas': PROPIO,
   'GET /admin/ciudades': PROPIO,
+  'GET /admin/ciudades/piloto': PROPIO,
+  'PUT /admin/viajes/ciudades/:id/piloto': CONFIG,
   'PUT /admin/zonas': CONFIG,
   'PATCH /admin/zonas/:id': CONFIG,
   'GET /admin/zonas/:id/areas': CONFIG,

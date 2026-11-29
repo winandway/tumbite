@@ -104,18 +104,38 @@ WHEN NEW.estado = 'aprobado' AND OLD.estado = 'en_revision'
                               AND NOT EXISTS (SELECT 1 FROM politica_requisitos x
                                                WHERE x.pais = pp.pais AND x.requisito = 'seguro_vehiculo'
                                                  AND x.regla = 'para_empezar'))))
+  AND NOT EXISTS (SELECT 1 FROM plazo_papeles pp
+                    JOIN repartidores r ON r.usuario_id = pp.conductor_id
+                    JOIN ciudades_piloto cp ON cp.zona_id = r.zona_id
+                   WHERE pp.conductor_id = NEW.conductor_id AND pp.estado = 'en_plazo'
+                     AND pp.vence_en > datetime('now'))
 BEGIN
   SELECT RAISE(ABORT, 'vehiculo_sin_documentos_aprobados');
 END`;
 
-/** Cambia el disparador viejo de aprobar vehículos por el que conoce el plazo. ¿Cambió algo? */
+/**
+ * C-CIUDAD-PILOTO (29 nov 2026, prueba piloto de Richard): las ciudades donde, dentro del plazo de
+ * papeles, la moto se aprueba sin el título ni la póliza (basta la cédula, la cara y la moto con su
+ * placa). La enciende y la apaga el equipo en Ciudades, con motivo y auditoría. Al vencer el plazo
+ * rige lo de siempre. Es la misma tabla de schema.sql; aquí va por si el arranque llega antes.
+ */
+export const TABLA_CIUDADES_PILOTO = `CREATE TABLE IF NOT EXISTS ciudades_piloto (
+  zona_id TEXT PRIMARY KEY REFERENCES zonas(id),
+  desde TEXT NOT NULL DEFAULT (datetime('now')),
+  motivo TEXT NOT NULL,
+  por TEXT NOT NULL
+)`;
+
+/** Cambia el disparador viejo de aprobar vehículos por el que conoce el plazo y la ciudad piloto. */
 export async function rehacerAprobarVehiculo(db: D1Database): Promise<boolean> {
   const f = await db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?")
     .bind('vehiculos_aprobar_exige_documentos')
     .first<{ sql: string | null }>();
-  if (f && String(f.sql).includes('plazo_papeles')) return false;
+  // C-CIUDAD-PILOTO: el que no conoce la ciudad piloto también se rehace (una sola vez).
+  if (f && String(f.sql).includes('ciudades_piloto')) return false;
   await db.batch([
+    db.prepare(TABLA_CIUDADES_PILOTO),
     db.prepare('DROP TRIGGER IF EXISTS vehiculos_aprobar_exige_documentos'),
     db.prepare(DISPARADOR_APROBAR_VEHICULO),
   ]);

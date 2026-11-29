@@ -400,6 +400,12 @@ export function sentenciasBorrarDeCamila(
       .bind(usuarioId, correo, canonico, tel);
   return [
     de('camila_mensajes'),
+    // C-CAMILA-CIERRE-ROBOT: la marca de aviso y cierre de sus casos (antes que los casos).
+    db
+      .prepare(
+        `DELETE FROM camila_casos_cierre WHERE caso_id IN (SELECT id FROM camila_casos WHERE persona_id IN (${mias}))`,
+      )
+      .bind(usuarioId, correo, canonico, tel),
     de('camila_casos'),
     de('camila_sin_respuesta'),
     // C-CAMILA-FALLOS: sus reportes de fallo (las capturas se borran del almacén aparte).

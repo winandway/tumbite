@@ -3,6 +3,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ErrorApi,
+  faltaCiudad,
   lugarEscrito,
   textosSelectorLugar,
   type Api,
@@ -128,9 +129,12 @@ function useMarca(llave: string) {
 }
 
 /**
- * La pregunta «¿Dónde vives?» para las cuentas sin lugar (las de antes de esta versión). Se
- * muestra UNA vez por cuenta, encima de la app, y se puede dejar para después: la tarjeta de su
- * ciudad (AvisoLugarCuenta) la sigue ofreciendo sin estorbar. Va junto a la pantalla, no la envuelve.
+ * La pregunta «¿Dónde vives?» para las cuentas sin lugar (las de antes de esta versión), encima de
+ * la app. Va junto a la pantalla, no la envuelve.
+ * C-SIN-CIUDAD-NO-EXISTE (29 nov 2026): a la cuenta SIN CIUDAD (ni zona ni lugar: `faltaCiudad`) no
+ * se la deja pasar: la ventana no se cierra, no tiene «Ahora no» y vuelve cada vez que abre la app,
+ * hasta que elige su ciudad (o dice que vive en otro país, fuera del catálogo: su ciudad sale de la
+ * ubicación, C-REGISTRO-OTRO-PAIS). La cuenta con ciudad y sin lugar la ve UNA vez y puede dejarla.
  */
 export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
   const { idioma, usuario } = useSesion();
@@ -142,9 +146,14 @@ export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
   const [despues, setDespues] = useState<RespuestaLugarCuenta | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const sinCiudad = faltaCiudad(datos) && otroPais === false;
   const abierta =
     Boolean(usuario) &&
-    ((datos !== null && datos.lugar === null && preguntado.valor === false && otroPais === false) ||
+    (sinCiudad ||
+      (datos !== null &&
+        datos.lugar === null &&
+        preguntado.valor === false &&
+        otroPais === false) ||
       despues !== null);
   const cerrar = () => {
     preguntado.poner();
@@ -155,7 +164,8 @@ export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
       visible={abierta}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={cerrar}
+      // Sin ciudad, el gesto de atrás no la cierra (el sistema exige la función: no hace nada).
+      onRequestClose={sinCiudad ? () => undefined : cerrar}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: COLOR.fondo }} testID="pregunta-lugar">
         {despues ? (
@@ -184,7 +194,7 @@ export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
               idioma={idioma}
               paisSugerido={paisSugerido}
               titulo={t.preguntaTitulo}
-              alCerrar={cerrar}
+              alCerrar={sinCiudad ? undefined : cerrar}
               // C-REGISTRO-OTRO-PAIS: quien vive en otro país lo dice y no se le vuelve a preguntar.
               alElegirOtroPais={() => {
                 if (usuario) marcarOtroPais(usuario.id);
@@ -205,14 +215,16 @@ export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
                   .finally(() => setGuardando(false));
               }}
             />
-            <Pressable
-              onPress={cerrar}
-              accessibilityRole="button"
-              testID="pregunta-lugar-ahora-no"
-              style={{ padding: 16 }}
-            >
-              <Text style={e.enlace}>{t.ahoraNo}</Text>
-            </Pressable>
+            {sinCiudad ? null : (
+              <Pressable
+                onPress={cerrar}
+                accessibilityRole="button"
+                testID="pregunta-lugar-ahora-no"
+                style={{ padding: 16 }}
+              >
+                <Text style={e.enlace}>{t.ahoraNo}</Text>
+              </Pressable>
+            )}
           </View>
         ) : null}
       </SafeAreaView>

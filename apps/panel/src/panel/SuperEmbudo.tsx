@@ -154,7 +154,12 @@ export function SuperEmbudo({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   // La app y la zona elegidas se recuerdan por empleado (C-FILTROS-GUARDADOS).
   // C-REGISTRO-TODO-EL-PAIS: «region» es el estado donde VIVE (solo con Venezuela o Estados Unidos).
-  const pref = usePreferencias('embudo', { servicio: 'repartidor', zona: '', region: '' });
+  // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas» (no se recuerda).
+  const pref = usePreferencias(
+    'embudo',
+    { servicio: 'repartidor', zona: '', region: '' },
+    { alEntrar: ['zona', 'region'] },
+  );
   const app = pref.valores.servicio === 'cliente' ? 'cliente' : 'repartidor';
   const zona = pref.valores.zona ?? '';
   const [desde, setDesde] = useState(() => iso(new Date(Date.now() - 29 * 86_400_000)));

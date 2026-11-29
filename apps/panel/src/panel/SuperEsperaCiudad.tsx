@@ -119,7 +119,12 @@ const T = {
 
 export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const pref = usePreferencias('espera-ciudades', { pais: '', region: '', servicio: '' });
+  // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas» (no se recuerda).
+  const pref = usePreferencias(
+    'espera-ciudades',
+    { pais: '', region: '', servicio: '' },
+    { alEntrar: ['pais', 'region'] },
+  );
   const pais = pref.valores.pais === 'VE' || pref.valores.pais === 'US' ? pref.valores.pais : '';
   const estado = pais ? (pref.valores.region ?? '') : '';
   const rol = leerRolEspera(pref.valores.servicio);

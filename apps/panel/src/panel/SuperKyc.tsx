@@ -153,15 +153,20 @@ export async function repararMiniaturas(): Promise<number> {
 
 function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T_VERIFICACIONES, idioma);
-  const pref = usePreferencias('verificaciones', {
-    // C-MERCHANT-PESTANA: «Divoox Driver» (conductores) o «Divoox Merchant» (negocios).
-    tipo: 'conductores',
-    estado: 'pendiente',
-    zona: '',
-    cuentas: 'reales',
-    orden: 'llegada',
-    lista: 'en_revision',
-  });
+  const pref = usePreferencias(
+    'verificaciones',
+    {
+      // C-MERCHANT-PESTANA: «Divoox Driver» (conductores) o «Divoox Merchant» (negocios).
+      tipo: 'conductores',
+      estado: 'pendiente',
+      zona: '',
+      cuentas: 'reales',
+      orden: 'llegada',
+      lista: 'en_revision',
+    },
+    // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas las ciudades» (no se recuerda).
+    { alEntrar: ['zona'] },
+  );
   const orden = pref.valores.orden === 'cerca' ? 'cerca' : 'llegada';
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [aprobando, setAprobando] = useState(false);

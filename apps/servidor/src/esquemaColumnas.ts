@@ -3201,6 +3201,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cerrado_en",
     "cerrado_por"
   ],
+  "camila_casos_cierre": [
+    "caso_id",
+    "avisado_en",
+    "cerrado_en"
+  ],
   "camila_sin_respuesta": [
     "id",
     "persona_id",
@@ -3476,6 +3481,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ultimo_aviso",
     "origen",
     "actualizado_en"
+  ],
+  "ciudades_piloto": [
+    "zona_id",
+    "desde",
+    "motivo",
+    "por"
   ],
   "verificacion_fotos": [
     "id",

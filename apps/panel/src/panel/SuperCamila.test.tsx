@@ -270,6 +270,48 @@ describe('C-CAMILA-BUZON: el buzón de Camila', () => {
     });
   });
 
+  // C-CAMILA-ESPERANDO (29 nov 2026): sin buscador y con la insignia verde de quien espera.
+  it('la lista de conversaciones no tiene buscador y marca en verde «Esperando soporte»', async () => {
+    window.history.replaceState(null, '', '/?view=conversacion');
+    servidor({
+      'GET /datos/admin/camila/hilos': {
+        hilos: [
+          {
+            id: 'per-9',
+            nombre: 'Rosa Espera',
+            correo: null,
+            canal_ultimo: 'web',
+            mensajes: 2,
+            humano_hasta: null,
+            actualizado_en: '2026-11-29 10:00:00',
+            usuario_id: null,
+            esperando: true,
+          },
+          {
+            id: 'per-8',
+            nombre: 'Caso Abierto',
+            correo: null,
+            canal_ultimo: 'web',
+            mensajes: 2,
+            humano_hasta: null,
+            actualizado_en: '2026-11-29 09:00:00',
+            usuario_id: null,
+            esperando: false,
+          },
+        ],
+      },
+    });
+    render(<SuperCamila idioma="es" />);
+    const lista = await screen.findByTestId('camila-conversaciones');
+    await within(lista).findByText('Rosa Espera');
+    expect(within(lista).queryByRole('searchbox')).toBeNull();
+    const chips = within(lista).getAllByTestId('camila-esperando');
+    expect(chips).toHaveLength(1);
+    expect(chips[0]!.textContent).toBe('Esperando soporte');
+    expect(chips[0]!.getAttribute('data-tono')).toBe('hecho');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('en inglés también', async () => {
     servidor();
     render(<SuperCamila idioma="en" />);

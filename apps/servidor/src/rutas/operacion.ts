@@ -192,6 +192,8 @@ import { crearTicket } from './tickets';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
+import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
+import { PRESUPUESTO_CIERRE_CASOS, cerrarCasosSinNoticias } from '../camila/cierreCasos';
 import {
   abrirPase,
   enviarSms,
@@ -3485,6 +3487,26 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       if (r.error) throw new Error(r.error);
       await activadosSinWhatsapp(env, db);
     },
+  },
+  // C-SIN-CIUDAD-NO-EXISTE: le da su ciudad, UNA vez por base y de a 25 por hora, a cada cuenta que
+  // quedó sin ella y cuya ciudad ya se sabe (su lugar, su restaurante, su dueño o su otra cuenta).
+  {
+    nombre: 'reparacion_ciudad',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_REPARACION_CIUDAD,
+    correr: async (env, db) => {
+      await repararCiudades(env, db, { produccion: env.SITIO_DE_PRUEBAS !== 'si' });
+    },
+  },
+  // C-CAMILA-CIERRE-ROBOT: el caso sin noticias de la persona recibe su aviso a los 4 días y se cierra
+  // a los 5 (con 24 h de gracia desde el aviso). De a 25 casos por hora.
+  {
+    nombre: 'cierre_casos_camila',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
+    correr: (env, db) => cerrarCasosSinNoticias(env, db),
   },
   {
     nombre: 'regalos_atrasados',
