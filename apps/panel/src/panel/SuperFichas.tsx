@@ -29,6 +29,12 @@ import {
   HistorialCorreo,
 } from './CorregirCorreo';
 import { CambiarCiudadConductor } from './CambiarCiudadConductor';
+import { CargarSaldoConductor } from './SuperSaldoConductores';
+import {
+  type DocumentoFicha,
+  EditarVehiculoEquipo,
+  FotosVehiculoEquipo,
+} from './FichaVehiculoEquipo';
 import { PonerCiudadCuenta } from './PonerCiudadCuenta';
 import { FiltroLugar, InsigniaLugar, lugarCorto } from './LugarCuentaPanel';
 import { CiudadBaseConductor } from './CiudadBaseConductor';
@@ -182,6 +188,7 @@ const T = {
     verMapa: 'Ver en el mapa',
     entregas: 'Viajes y entregas',
     saldoPrepago: 'Saldo prepago',
+    cargarSaldo: 'Cargar saldo',
     datosReparto: 'Datos de reparto declarados',
     ganado: 'Ganado',
     propinas: 'Propinas',
@@ -353,6 +360,7 @@ const T = {
     verMapa: 'See on map',
     entregas: 'Rides and deliveries',
     saldoPrepago: 'Prepaid balance',
+    cargarSaldo: 'Top up balance',
     datosReparto: 'Declared delivery details',
     ganado: 'Earned',
     propinas: 'Tips',
@@ -1202,10 +1210,13 @@ type Repartidor = {
     anio: number | null;
     color: string;
     placa: string;
+    placaEstado?: string | null;
     estado: string;
     motivo: string;
     activo: boolean;
   }[];
+  /** C-FICHA-VEHICULO-EQUIPO: las fotos y papeles vigentes de sus vehículos. */
+  documentosVehiculo?: DocumentoFicha[];
   linea?: { nombre: string; rol: 'lider' | 'miembro' } | null;
   /** C-ID-DEL-PAIS: los ID que tuvo antes. */
   codigosAnteriores?: string[];
@@ -1241,7 +1252,7 @@ type Repartidor = {
   porMoneda?: { moneda: string; entregas: number; ganado: number; propinas: number }[];
   saldo: number;
   /** C-FICHA-TODOS-LOS-SERVICIOS: su saldo prepago (libro), en la moneda de su país. */
-  saldoPrepago?: { monto: number; moneda: string };
+  saldoPrepago?: { monto: number; moneda: string; pais?: string; cargaMaxima?: number };
   calificacion: number | null;
   calificaciones: number;
   /** C-ELOGIOS-MOTIVOS: conteo de elogios y de motivos de las malas notas. */
@@ -1304,6 +1315,10 @@ export function SuperRepartidor({
   );
   // C-REZAGADOS: después de «Enviar mensaje» la actividad se vuelve a leer.
   const [vueltaActividad, setVueltaActividad] = useState(0);
+  // C-FICHA-CARGAR-SALDO: «Cargar saldo» abre el formulario de siempre dentro de la ficha.
+  const puedeCargar = usePermisos().puedeVer('dinero.reembolsar');
+  const [cargando, setCargando] = useState(false);
+  const [avisoSaldo, setAvisoSaldo] = useState('');
   async function revisar(cambios: Record<string, unknown>) {
     await pedir('PATCH', `/datos/admin/repartidores/${id}`, cambios);
     recargar();
@@ -1398,6 +1413,19 @@ export function SuperRepartidor({
           <li className="super-tarjeta" data-testid="ficha-saldo-prepago">
             <span>{t.saldoPrepago}</span>
             <strong>{formatearMonto(r.saldoPrepago.monto, r.saldoPrepago.moneda, idioma)}</strong>
+            {puedeCargar && r.saldoPrepago.cargaMaxima && !cargando ? (
+              <button
+                type="button"
+                className="boton secundario"
+                data-testid="ficha-cargar-saldo"
+                onClick={() => {
+                  setAvisoSaldo('');
+                  setCargando(true);
+                }}
+              >
+                {t.cargarSaldo}
+              </button>
+            ) : null}
           </li>
         ) : null}
         {/* La billetera de Stripe (pedidos con tarjeta, en dólares): solo si tiene algo. */}
@@ -1413,6 +1441,26 @@ export function SuperRepartidor({
           <small>({r.calificaciones})</small>
         </li>
       </ul>
+      {/* C-FICHA-CARGAR-SALDO: el mismo formulario de «Saldo de conductores», aquí mismo. */}
+      {cargando && r.saldoPrepago?.cargaMaxima ? (
+        <CargarSaldoConductor
+          conductor={{ id: r.id, nombre: r.nombre }}
+          moneda={r.saldoPrepago.moneda}
+          tope={r.saldoPrepago.cargaMaxima}
+          idioma={idioma}
+          alTerminar={(m) => {
+            setCargando(false);
+            setAvisoSaldo(m);
+            recargar();
+          }}
+          alCancelar={() => setCargando(false)}
+        />
+      ) : null}
+      {avisoSaldo ? (
+        <p className="texto-exito" role="status" data-testid="ficha-saldo-aviso">
+          {avisoSaldo}
+        </p>
+      ) : null}
       {[
         { k: 'elogios', titulo: t.elogios, lista: r.elogios ?? [] },
         { k: 'motivos', titulo: t.motivos, lista: r.motivos ?? [] },
@@ -1502,6 +1550,21 @@ export function SuperRepartidor({
                       <dd>{v.motivo}</dd>
                     </>
                   ) : null}
+                  {/* C-FICHA-VEHICULO-EQUIPO: corregir sus datos y ver o cambiar sus fotos. */}
+                  <dd className="ancho-completo">
+                    <EditarVehiculoEquipo
+                      v={v}
+                      pais={r.saldoPrepago?.pais ?? ''}
+                      idioma={idioma}
+                      alCambiar={recargar}
+                    />
+                    <FotosVehiculoEquipo
+                      v={v}
+                      documentos={r.documentosVehiculo ?? []}
+                      idioma={idioma}
+                      alCambiar={recargar}
+                    />
+                  </dd>
                 </dl>
               ))
             ) : (

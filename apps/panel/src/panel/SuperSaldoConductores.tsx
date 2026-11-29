@@ -348,6 +348,40 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   );
 }
 
+/**
+ * C-FICHA-CARGAR-SALDO (29 nov 2026, prueba piloto, P3): «Cargar saldo» fuera de esta pantalla (la ficha
+ * del conductor y «Cuenta creada» de Registrar conductor). Es el MISMO formulario y la MISMA ruta, con su
+ * revisión, su confirmación y la firma de otra persona por encima del límite.
+ */
+export function CargarSaldoConductor({
+  conductor,
+  moneda,
+  tope,
+  idioma,
+  alTerminar,
+  alCancelar,
+}: {
+  conductor: { id: string; nombre: string };
+  moneda: string;
+  tope: number;
+  idioma: Idioma;
+  alTerminar: (mensaje: string) => void;
+  alCancelar: () => void;
+}) {
+  const t = enIdioma(T, idioma);
+  return (
+    <FormCarga
+      c={conductor}
+      t={t}
+      idioma={idioma}
+      dinero={(n) => formatearMonto(n, moneda, idioma)}
+      tope={tope}
+      alTerminar={alTerminar}
+      alCancelar={alCancelar}
+    />
+  );
+}
+
 function FormCarga({
   c,
   t,
@@ -357,7 +391,7 @@ function FormCarga({
   alTerminar,
   alCancelar,
 }: {
-  c: Conductor;
+  c: Pick<Conductor, 'id' | 'nombre'>;
   t: (typeof T)['es'];
   idioma: Idioma;
   dinero: (n: number) => string;

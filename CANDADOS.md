@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-FICHA-VEHICULO-EQUIPO y C-FICHA-CARGAR-SALDO · Desde la ficha del conductor el equipo corrige su vehículo, cambia sus fotos y le carga saldo (29 nov 2026, prueba piloto, encargo de Gerencia P3) — todos los países · servidor y panel
+
+- **Qué faltaba:** el equipo registra conductores por WhatsApp; si un dato de la moto venía mal o la foto había que cambiarla, no había cómo desde la ficha. La luz del alta en Venezuela dice «Le falta: recargar saldo» y había que irse a otra pantalla a buscar al conductor.
+- **Qué se hizo:** `PUT /admin/vehiculos/:id/datos` (marca, modelo, año, color y placa con `conPlacaDelPais` + `exigirPlaca`; placa única por la base) y `POST /admin/vehiculos/:id/fotos?tipo=` (foto de frente, de lado, placa, título y seguro; JPG, PNG, WebP o PDF de hasta 5 MB). Lo que sube el equipo queda `aprobado` con `revisado_por` = quien lo subió, la foto anterior del mismo tipo queda `reemplazado` (no se borra) y el seguro deja su cumplimiento. Auditoría `vehiculo.datos_equipo` y `vehiculo.foto_equipo`; permiso `repartidores.editar`, alcance por la ficha del vehículo. La ficha (`GET /admin/repartidores/:id`) trae `documentosVehiculo` y `saldoPrepago.{pais, cargaMaxima}`; el alta trae `saldo.{moneda, cargaMaxima}`. Panel: `FichaVehiculoEquipo.tsx` («Editar datos» y la lista de fotos con «Subir / Cambiar / Tomar foto») y «Cargar saldo» en la ficha y en «Cuenta creada», que abre `CargarSaldoConductor` (el MISMO formulario y la MISMA ruta de «Saldo de conductores», con su revisión, confirmación y firma por encima del límite).
+- **Pruebas:** `apps/servidor/src/rutas/fichaVehiculoEquipo.test.ts` (corrige con auditoría; placa mala y repetida rechazadas; la foto queda aprobada y la anterior reemplazada; seguro con su cumplimiento; archivo que no es foto, 415; la ficha trae fotos y tope; el conductor recibe 403). Rojo comprobado: con la foto en «pendiente», sin reemplazar la anterior y sin tope, fallan dos.
+- **Qué NO tocar:** un vehículo retirado no se edita; la placa nunca se guarda sin `exigirPlaca`; la carga de saldo no tiene otra ruta que `POST /admin/conductores-ciudad/:id/saldo` (sus topes y su segunda firma).
+
 ## C-CIUDAD-PILOTO · En una ciudad en modo piloto, dentro del plazo de papeles, la moto se aprueba sin título ni póliza (29 nov 2026, prueba piloto, encargo de Gerencia P2) — por ciudad, en todo país con plazo (hoy Venezuela y Perú) · base, servidor y panel
 
 - **Qué faltaba:** para la prueba piloto el equipo registra conductores con la cédula, la cara y la moto con su placa. El alta pedía la foto del título y la base no dejaba aprobar la moto sin él (`vehiculos_aprobar_exige_documentos`).

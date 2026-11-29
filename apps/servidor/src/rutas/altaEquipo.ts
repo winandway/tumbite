@@ -24,6 +24,7 @@ import { ErrorDatos } from '../validar';
 import { celularEnPalabras } from '../whatsappFalta';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { politicaPlazo } from '../plazoPapeles';
+import { topesSaldoDe } from '../saldoConductores';
 import { DOMINIO_CORREO_ALTA } from '../recuperarCodigo';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { decidirKyc } from './kyc';
@@ -415,6 +416,11 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
       )
       .bind(id)
       .first<{ estado: string }>();
+    // C-FICHA-CARGAR-SALDO: con qué moneda y hasta cuánto se le carga saldo desde «Cuenta creada».
+    const moneda = await db
+      .prepare('SELECT moneda FROM zonas WHERE id = ?')
+      .bind(zona.id)
+      .first<{ moneda: string | null }>();
     const codigo = await db
       .prepare('SELECT codigo FROM repartidores WHERE usuario_id = ?')
       .bind(id)
@@ -425,6 +431,10 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
         id,
         codigo: codigo?.codigo ?? null,
         luz,
+        saldo: {
+          moneda: moneda?.moneda ?? 'USD',
+          cargaMaxima: topesSaldoDe(moneda?.moneda).cargaMaxima,
+        },
         vehiculo: 'faltaParaAprobar' in v ? { falta: v.faltaParaAprobar } : { estado: v.estado },
         aviso: {
           whatsappEnviado: salio?.estado === 'enviado',
