@@ -1,6 +1,6 @@
 /* global self, caches, URL, fetch, location */
 /* Divoox · Tabulador de precios: funciona sin conexión con lo ya visto. */
-const VERSION = 'tabulador-v6';
+const VERSION = 'tabulador-v8';
 const BASE = [
   './',
   'index.html',
