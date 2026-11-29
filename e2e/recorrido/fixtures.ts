@@ -5,6 +5,7 @@ import {
   type Page,
   test as base,
 } from '@playwright/test';
+import { LUGAR_MIAMI } from './registroPorPasos';
 
 /**
  * C-RECORRIDO-REINTENTA-RED (22 oct 2026): en el sitio de pruebas, las llamadas a la API del
@@ -16,6 +17,25 @@ import {
 const REINTENTOS = 3;
 const METODOS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
 
+/**
+ * C-SIN-CIUDAD-NO-EXISTE (29 nov 2026): una cuenta sin ciudad ya no pasa de «¿En qué ciudad
+ * estás?» (web y apps), como una persona real que no la eligió. El registro de la web siempre la
+ * manda; los guiones que crean cuentas por la API sin `lugar` reciben Miami (la ciudad del
+ * recorrido), igual que si la hubieran elegido. Un guion que manda su propio `lugar` (o «Otro país»)
+ * se respeta.
+ */
+function conCiudad(url: unknown, opciones: Record<string, unknown>) {
+  const datos = opciones.data as Record<string, unknown> | undefined;
+  if (
+    !String(url).includes('/datos/cuentas/registro') ||
+    !datos ||
+    typeof datos !== 'object' ||
+    'lugar' in datos
+  )
+    return opciones;
+  return { ...opciones, data: { ...datos, lugar: LUGAR_MIAMI } };
+}
+
 function conReintentos(request: APIRequestContext): APIRequestContext {
   return new Proxy(request, {
     get(destino, prop, receptor) {
@@ -24,7 +44,7 @@ function conReintentos(request: APIRequestContext): APIRequestContext {
         return (url: unknown, opciones: Record<string, unknown> = {}) =>
           (valor as (u: unknown, o: Record<string, unknown>) => unknown).call(destino, url, {
             maxRetries: REINTENTOS,
-            ...opciones,
+            ...(prop === 'post' ? conCiudad(url, opciones) : opciones),
           });
       }
       return typeof valor === 'function'
