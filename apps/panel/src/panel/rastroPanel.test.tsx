@@ -338,7 +338,8 @@ describe('C-RASTRO · el embudo del registro', () => {
     expect(pedidas.at(-1)).not.toContain('zona=');
     await userEvent.selectOptions(screen.getByLabelText('App'), 'cliente');
     await waitFor(() => expect(pedidas.at(-1)).toContain('app=cliente'));
-    await userEvent.selectOptions(screen.getByLabelText('Zona'), 'Z1');
+    await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Zona de ejemplo' }));
     await waitFor(() => expect(pedidas.at(-1)).toContain('zona=Z1'));
     expect(screen.getByText(/VE:/)).toBeTruthy();
   });

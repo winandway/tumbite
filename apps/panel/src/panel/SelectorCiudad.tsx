@@ -351,3 +351,14 @@ export function SelectorCiudad({
     </div>
   );
 }
+
+/** Zonas que no traen `pais`: se saca de la primera parte de su id («VE-MER-ELVIGIA» → «VE»). */
+export function zonasConPais<T extends { id: string; nombre: string; pais?: string }>(
+  zonas: readonly T[],
+): ZonaLugar[] {
+  return zonas.map((z) => ({
+    id: z.id,
+    nombre: z.nombre,
+    pais: z.pais ?? z.id.split('-')[0] ?? '',
+  }));
+}

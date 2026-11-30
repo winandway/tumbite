@@ -64,6 +64,11 @@ const ficha = (x: Record<string, unknown> = {}) => ({
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
+async function elegirCiudad(nombre: string) {
+  await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+  await userEvent.click(await screen.findByRole('option', { name: nombre }));
+}
+
 describe('C-MERCHANT-PESTANA · Divoox Merchant en Verificaciones', () => {
   it('la pestaña Merchant pide solo negocios y no tiene «Vehículos»', async () => {
     const llamadas = servidor(ficha());
@@ -109,8 +114,7 @@ describe('C-MERCHANT-POR-FOTO · la ficha del negocio', () => {
     const llamadas = servidor(ficha());
     render(<FichaNegocioKyc id={ID} base="/panel/x" idioma="es" />);
     expect(await screen.findByText('Sin zona: elige la zona antes de aprobar.')).toBeTruthy();
-    await screen.findByRole('option', { name: 'Ciudad Sur (VE)' });
-    await userEvent.selectOptions(screen.getByTestId('negocio-elegir-zona'), 'VE-ZZ-SUR');
+    await elegirCiudad('Ciudad Sur');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar la zona' }));
     await waitFor(() =>
       expect(llamadas.find((l) => l.metodo === 'PUT' && l.url.endsWith('/zona'))?.cuerpo).toEqual({

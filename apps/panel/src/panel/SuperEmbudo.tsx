@@ -14,6 +14,7 @@ import { FiltroEstadoLugar } from './LugarCuentaPanel';
 import { ciudadEscrita } from './esperaCiudad';
 import { CampoFecha } from './CampoFecha';
 import { pedir } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { Insignia } from './diseno/Insignia';
 import { IntentosAcceso } from './IntentosAcceso';
 import { usePreferencias } from './usePreferencias';
@@ -228,14 +229,14 @@ export function SuperEmbudo({ idioma }: { idioma: Idioma }) {
         </label>
         <label>
           {t.zona}
-          <select value={zona} onChange={(e) => pref.cambiar('zona', e.target.value)}>
-            <option value="">{t.todas}</option>
-            {zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={zona || null}
+            alCambiar={(id) => pref.cambiar('zona', id ?? '')}
+            idioma={idioma}
+            pantalla="embudo"
+            todas
+          />
         </label>
         {pais === 'VE' || pais === 'US' ? (
           <FiltroEstadoLugar

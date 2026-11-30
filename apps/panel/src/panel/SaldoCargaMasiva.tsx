@@ -8,6 +8,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
@@ -402,14 +403,14 @@ function FormMasiva({
       >
         <label className="campo">
           {t.ciudad}
-          <select value={v.zonaId} onChange={(e) => b.cambiar('zonaId', e.target.value)}>
-            <option value="">{t.todas}</option>
-            {zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={v.zonaId || null}
+            alCambiar={(id) => b.cambiar('zonaId', id ?? '')}
+            idioma={idioma}
+            pantalla="saldo-carga-masiva"
+            todas
+          />
         </label>
         <div className="fila-campos">
           <label className="campo">

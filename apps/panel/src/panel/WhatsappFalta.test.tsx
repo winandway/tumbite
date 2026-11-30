@@ -194,7 +194,8 @@ describe('C-WHATSAPP-FALTA: los ajustes y la zona', () => {
     expect(await screen.findByTestId('whatsapp-falta-estado')).toHaveTextContent(
       'La plantilla todavía no está aprobada por Meta',
     );
-    await userEvent.selectOptions(screen.getByTestId('whatsapp-falta-zona'), 'ZZ-EJEMPLO-A');
+    await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Zona de ejemplo A' }));
     await userEvent.click(screen.getByRole('button', { name: 'Ver a quién se le manda' }));
     expect(await screen.findByTestId('whatsapp-falta-tabla')).toHaveTextContent(
       'Pidió no recibir más recordatorios.',

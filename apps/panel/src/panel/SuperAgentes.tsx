@@ -9,6 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
@@ -757,13 +758,14 @@ function FormAgente({
         {texto('telefono', t.telefono, 'tel')}
         <label className="campo">
           {t.ciudad}
-          <select value={v.zonaId} onChange={(e) => b.cambiar('zonaId', e.target.value)}>
-            {ciudades.map((c) => (
-              <option key={c.zonaId} value={c.zonaId}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectorCiudad
+            zonas={zonasConPais(ciudades.map((c) => ({ id: c.zonaId, nombre: c.nombre })))}
+            valor={v.zonaId || null}
+            alCambiar={(id) => b.cambiar('zonaId', id ?? '')}
+            idioma={idioma}
+            pantalla="agentes-alta"
+            recordar={false}
+          />
         </label>
         {texto('direccion', t.direccion)}
         {texto('horario', t.horario)}

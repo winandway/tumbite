@@ -9,6 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { EtiquetaPrueba, FiltroCuentas } from './CuentasPrueba';
@@ -692,18 +693,16 @@ export function SuperLineas({ idioma }: { idioma: Idioma }) {
         </label>
         <label className="campo" style={{ flex: '1 1 180px' }}>
           {t.ciudad}
-          <select
-            value={zona}
-            onChange={(e) => setZona(e.target.value)}
-            data-testid="lineas-ciudad"
-          >
-            <option value="">{t.todas}</option>
-            {zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
+          <div data-testid="lineas-ciudad">
+            <SelectorCiudad
+              zonas={zonasConPais(zonas)}
+              valor={zona || null}
+              alCambiar={(id) => setZona(id ?? '')}
+              idioma={idioma}
+              pantalla="lineas"
+              todas
+            />
+          </div>
         </label>
       </div>
       <p className="pista">{t.arrastra}</p>
@@ -930,13 +929,14 @@ function CrearLinea({
         </label>
         <label className="campo">
           {t.ciudad}
-          <select value={b.valores.zonaId} onChange={(e) => b.cambiar('zonaId', e.target.value)}>
-            {zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={b.valores.zonaId || null}
+            alCambiar={(id) => b.cambiar('zonaId', id ?? '')}
+            idioma={idioma}
+            pantalla="lineas-alta"
+            recordar={false}
+          />
         </label>
         <label className="campo">
           {t.tipo}

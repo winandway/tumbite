@@ -8,6 +8,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
 import { usePermisos } from './permisosPanel';
@@ -823,22 +824,20 @@ export function WhatsappFaltaAjustes({ idioma }: { idioma: Idioma }) {
       <div className="wa-fila">
         <label className="campo">
           <span>{t.zona}</span>
-          <select
-            value={zona}
-            data-testid="whatsapp-falta-zona"
-            onChange={(x) => {
-              setZona(x.target.value);
-              setFilas(null);
-              setResultado('');
-            }}
-          >
-            <option value="">{t.elegir}</option>
-            {e.zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre} ({z.pais})
-              </option>
-            ))}
-          </select>
+          <div data-testid="whatsapp-falta-zona">
+            <SelectorCiudad
+              zonas={zonasConPais(e.zonas)}
+              valor={zona || null}
+              alCambiar={(id) => {
+                setZona(id ?? '');
+                setFilas(null);
+                setResultado('');
+              }}
+              idioma={idioma}
+              pantalla="whatsapp-falta"
+              recordar={false}
+            />
+          </div>
         </label>
         <button
           type="button"

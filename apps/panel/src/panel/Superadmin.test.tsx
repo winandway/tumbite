@@ -304,10 +304,8 @@ describe('superadmin', () => {
     });
     render(<SuperFranquicias usuario={usuario} idioma="es" />);
     await screen.findByText(/Miami Norte/, { selector: 'h2' });
-    await userEvent.selectOptions(
-      await screen.findByRole('combobox', { name: 'Ciudad (zona)' }),
-      'US-FL-TAMPA',
-    );
+    await userEvent.click(await screen.findByTestId('selector-ciudad-ciudad'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Tampa' }));
     await userEvent.click(screen.getByRole('button', { name: 'Crear franquicia' }));
     await waitFor(() =>
       expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({

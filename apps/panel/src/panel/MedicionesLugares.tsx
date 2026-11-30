@@ -12,6 +12,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { api } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { MapaFicha } from './FichaPiezas';
@@ -527,23 +528,20 @@ export function MedicionesLugares({
       )}
       <label className="campo">
         <span>{t.ciudad}</span>
-        <select
-          data-testid="medicion-ciudad"
-          value={zona}
-          onChange={(e) => {
-            setZona(e.target.value);
-            setTareas(null);
-            setBusca('');
-            setEditando(null);
-          }}
-        >
-          <option value="">{t.elegirCiudad}</option>
-          {zonas.map((z) => (
-            <option key={z.id} value={z.id}>
-              {z.nombre}
-            </option>
-          ))}
-        </select>
+        <div data-testid="medicion-ciudad">
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={zona || null}
+            alCambiar={(id) => {
+              setZona(id ?? '');
+              setTareas(null);
+              setBusca('');
+              setEditando(null);
+            }}
+            idioma={idioma}
+            pantalla="mediciones-lugares"
+          />
+        </div>
       </label>
 
       {zona && tareas ? (

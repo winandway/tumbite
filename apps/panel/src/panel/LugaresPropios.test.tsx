@@ -66,10 +66,15 @@ function servidor() {
 
 const ZONAS = [{ id: 'VE-MER-ELVIGIA', nombre: 'El Vigía' }];
 
+async function elegirCiudad(nombre: string) {
+  await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+  await userEvent.click(await screen.findByRole('option', { name: nombre }));
+}
+
 async function abrir() {
   const llamadas = servidor();
   render(<LugaresPropios idioma="es" zonas={ZONAS} />);
-  await userEvent.selectOptions(screen.getByTestId('lugar-propio-ciudad'), 'VE-MER-ELVIGIA');
+  await elegirCiudad('El Vigía');
   await screen.findAllByTestId('lugar-propio-linea');
   return llamadas;
 }

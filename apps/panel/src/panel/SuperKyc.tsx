@@ -8,6 +8,7 @@ import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { EtiquetaPrueba, FiltroCuentas } from './CuentasPrueba';
 import { EncabezadoPagina } from './armazon/Piezas';
 import { pedir } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
 import { Insignia } from './diseno/Insignia';
 import { fechaSuper } from './horario';
@@ -406,19 +407,16 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           aria-label={t.buscar}
           autoComplete="off"
         />
-        <select
-          value={zona}
-          onChange={(e) => pref.cambiar('zona', e.target.value)}
-          aria-label={t.zona}
-          data-testid="filtro-zona"
-        >
-          <option value="">{t.todasZonas}</option>
-          {ciudades.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre} ({c.pais})
-            </option>
-          ))}
-        </select>
+        <div data-testid="filtro-zona">
+          <SelectorCiudad
+            zonas={zonasConPais(ciudades)}
+            valor={zona || null}
+            alCambiar={(id) => pref.cambiar('zona', id ?? '')}
+            idioma={idioma}
+            pantalla="kyc"
+            todas
+          />
+        </div>
         <FiltroCuentas
           valor={cuentas}
           cambiar={(v) => pref.cambiar('cuentas', v)}

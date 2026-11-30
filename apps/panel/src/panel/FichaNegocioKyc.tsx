@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { Insignia } from './diseno/Insignia';
 import type { Tono } from './diseno/estados';
 import { FotoGrande, enlaceFicha } from './KycPiezas';
@@ -253,7 +254,7 @@ export function FichaNegocioKyc({
       ) : null}
       {verResumen ? (
         <>
-          <ZonaNegocio id={id} zona={n.zona} t={t} alGuardar={decidido} />
+          <ZonaNegocio id={id} zona={n.zona} t={t} idioma={idioma} alGuardar={decidido} />
 
           {n.dueno ? (
             <p className="kyc-ficha-datos">
@@ -320,11 +321,13 @@ function ZonaNegocio({
   id,
   zona,
   t,
+  idioma,
   alGuardar,
 }: {
   id: string;
   zona: { id: string; nombre: string } | null;
   t: TT;
+  idioma: Idioma;
   alGuardar: (f: Ficha) => void;
 }) {
   const [abierta, setAbierta] = useState(!zona);
@@ -370,19 +373,16 @@ function ZonaNegocio({
       </p>
       {abierta ? (
         <div className="fila-botones">
-          <select
-            value={elegida}
-            onChange={(e) => setElegida(e.target.value)}
-            aria-label={t.elegirZona}
-            data-testid="negocio-elegir-zona"
-          >
-            <option value="">{t.elegirZona}</option>
-            {ciudades.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre} ({c.pais})
-              </option>
-            ))}
-          </select>
+          <div data-testid="negocio-elegir-zona">
+            <SelectorCiudad
+              zonas={zonasConPais(ciudades)}
+              valor={elegida || null}
+              alCambiar={(id) => setElegida(id ?? '')}
+              idioma={idioma}
+              pantalla="negocio-kyc"
+              recordar={false}
+            />
+          </div>
           <input
             type="text"
             value={motivo}

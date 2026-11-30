@@ -87,12 +87,17 @@ afterEach(() => {
 
 const ZONAS = [{ id: 'VE-MER-ELVIGIA', nombre: 'El Vigía' }];
 
+async function elegirCiudad(nombre: string) {
+  await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+  await userEvent.click(await screen.findByRole('option', { name: nombre }));
+}
+
 describe('C-ESTOY-AQUI en el panel', () => {
   it('muestra la medición nueva con cuánto se movió y la aprueba solo al confirmar', async () => {
     const llamadas = servidor();
     const confirmar = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     render(<MedicionesLugares idioma="es" zonas={ZONAS} />);
-    await userEvent.selectOptions(screen.getByTestId('medicion-ciudad'), 'VE-MER-ELVIGIA');
+    await elegirCiudad('El Vigía');
     const tarjeta = await screen.findByTestId('medicion-pendiente');
     expect(tarjeta.textContent).toContain('Medición nueva: KM 9, movido 140 m');
     expect(tarjeta.textContent).toContain('precisión 6 m');
@@ -117,7 +122,7 @@ describe('C-ESTOY-AQUI en el panel', () => {
       const llamadas = servidor();
       vi.spyOn(window, 'confirm').mockReturnValue(true);
       render(<MedicionesLugares idioma="es" zonas={ZONAS} />);
-      await userEvent.selectOptions(screen.getByTestId('medicion-ciudad'), 'VE-MER-ELVIGIA');
+      await elegirCiudad('El Vigía');
       const tarjeta = await screen.findByTestId('medicion-pendiente');
       expect(within(tarjeta).getByTestId('medicion-faltan-fotos').textContent).toContain(
         'letrero o algo reconocible, vista desde la calle',
@@ -135,7 +140,7 @@ describe('C-ESTOY-AQUI en el panel', () => {
   it('crea una tarea con los lugares y los conductores elegidos', async () => {
     const llamadas = servidor();
     render(<MedicionesLugares idioma="es" zonas={ZONAS} />);
-    await userEvent.selectOptions(screen.getByTestId('medicion-ciudad'), 'VE-MER-ELVIGIA');
+    await elegirCiudad('El Vigía');
     await screen.findByTestId('medicion-nueva');
     await userEvent.type(screen.getByTestId('medicion-titulo'), 'Medir Pedeca');
     await userEvent.click(within(screen.getByTestId('medicion-lugares')).getByText('Pedeca'));

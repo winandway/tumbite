@@ -19,6 +19,7 @@ import {
 import { Enlace } from '../Enlace';
 import { VerDato } from './DatoProtegido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { GestionFranquicia, SolicitudesFranquicia } from './GestionFranquicia';
 import { pedir } from './api';
 import { EncabezadoPagina, Pastilla } from './armazon/Piezas';
@@ -1287,14 +1288,14 @@ export function SuperFranquicias({ usuario, idioma }: { usuario: Usuario; idioma
         />
         <label className="campo">
           <span>{t.zona}</span>
-          <select value={b.valores.zonaId} onChange={(e) => b.cambiar('zonaId', e.target.value)}>
-            <option value="">{t.elegir}</option>
-            {zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={b.valores.zonaId || null}
+            alCambiar={(id) => b.cambiar('zonaId', id ?? '')}
+            idioma={idioma}
+            pantalla="franquicia-alta"
+            recordar={false}
+          />
         </label>
         <label className="campo">
           <span>{t.nombreFranquicia}</span>

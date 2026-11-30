@@ -9,6 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
 
@@ -257,18 +258,16 @@ export function SuperReferidosEquipos({ idioma }: { idioma: Idioma }) {
       />
       <label className="campo">
         {t.ciudad}
-        <select
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-          data-testid="equipos-filtro"
-        >
-          <option value="">{t.todas}</option>
-          {zonas.map((z) => (
-            <option key={z.id} value={z.id}>
-              {z.nombre}
-            </option>
-          ))}
-        </select>
+        <div data-testid="equipos-filtro">
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={filtro || null}
+            alCambiar={(id) => setFiltro(id ?? '')}
+            idioma={idioma}
+            pantalla="equipos-filtro"
+            todas
+          />
+        </div>
       </label>
       {equipos.length === 0 ? (
         <p className="pista">{t.sinEquipos}</p>
@@ -496,13 +495,14 @@ function CrearEquipo({
         </label>
         <label className="campo">
           {t.ciudad}
-          <select value={b.valores.zonaId} onChange={(e) => b.cambiar('zonaId', e.target.value)}>
-            {zonas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={b.valores.zonaId || null}
+            alCambiar={(id) => b.cambiar('zonaId', id ?? '')}
+            idioma={idioma}
+            pantalla="equipos-alta"
+            recordar={false}
+          />
         </label>
         <label className="campo">
           {t.lider}

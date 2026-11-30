@@ -9,6 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
 import { Campo } from './CampoClave';
@@ -474,17 +475,14 @@ export function SolicitudesFranquicia({
               <>
                 <label className="campo">
                   <span>{t.ciudad}</span>
-                  <select
-                    value={ciudadDe(s.id)}
-                    onChange={(e) => setCiudad({ ...ciudad, [s.id]: e.target.value })}
-                  >
-                    <option value="">{t.elegir}</option>
-                    {zonas.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.nombre}
-                      </option>
-                    ))}
-                  </select>
+                  <SelectorCiudad
+                    zonas={zonasConPais(zonas)}
+                    valor={ciudadDe(s.id) || null}
+                    alCambiar={(id) => setCiudad({ ...ciudad, [s.id]: id ?? '' })}
+                    idioma={idioma}
+                    pantalla="franquicia-convertir"
+                    recordar={false}
+                  />
                 </label>
                 <button
                   type="button"

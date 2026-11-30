@@ -77,6 +77,11 @@ function bandeja(filas: unknown[] = [fila()], totales: Record<string, number> = 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
+async function elegirCiudad(nombre: string) {
+  await userEvent.click(screen.getByTestId('selector-ciudad-ciudad'));
+  await userEvent.click(await screen.findByRole('option', { name: nombre }));
+}
+
 describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
   it('lo primero es la lista de personas; las reglas ya no están en la pantalla principal', async () => {
     const llamadas = bandeja();
@@ -197,8 +202,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     const llamadas = bandeja();
     const { unmount } = render(<SuperKyc base={BASE} idioma="es" id={null} />);
     await screen.findByText('Persona Uno');
-    await screen.findByRole('option', { name: 'Ciudad Norte (US)' });
-    await userEvent.selectOptions(screen.getByTestId('filtro-zona'), 'US-ZZ-NORTE');
+    await elegirCiudad('Ciudad Norte');
     await userEvent.selectOptions(screen.getByTestId('filtro-cuentas'), 'prueba');
     await waitFor(() =>
       expect(
@@ -215,14 +219,18 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
       expect(JSON.stringify(g.cuerpo)).toMatch(/prueba/);
       expect(JSON.stringify(g.cuerpo)).not.toMatch(/US-ZZ-NORTE/);
     }
-    expect(JSON.stringify({ ...localStorage })).not.toMatch(/US-ZZ-NORTE/);
+    // («Mis ciudades» del selector es un atajo aparte, no el recuerdo del filtro: no cuenta.)
+    const recuerdos = Object.entries({ ...localStorage }).filter(
+      ([llave]) => !llave.startsWith('divoox.misCiudades.'),
+    );
+    expect(JSON.stringify(recuerdos)).not.toMatch(/US-ZZ-NORTE/);
     llamadas.length = 0;
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     await screen.findByText('Persona Uno');
     const primera = llamadas.find((l) => l.url.startsWith('/datos/admin/kyc?'))?.url ?? '';
     expect(primera).toMatch(/cuentas=prueba/);
     expect(primera).not.toMatch(/zona=/);
-    expect(screen.getByTestId('filtro-zona')).toHaveValue('');
+    expect(screen.getByTestId('selector-ciudad-ciudad')).toHaveTextContent('Todas las ciudades');
   });
 });
 

@@ -9,6 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { api } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { ElegirPunto } from '../sitio/ElegirPunto';
@@ -261,21 +262,18 @@ export function LugaresPropios({
       {aviso && <p role="status">{aviso}</p>}
       <label className="campo">
         <span>{t.ciudad}</span>
-        <select
-          data-testid="lugar-propio-ciudad"
-          value={zona}
-          onChange={(e) => {
-            setZona(e.target.value);
-            setBusca('');
-          }}
-        >
-          <option value="">{t.elegirCiudad}</option>
-          {zonas.map((z) => (
-            <option key={z.id} value={z.id}>
-              {z.nombre}
-            </option>
-          ))}
-        </select>
+        <div data-testid="lugar-propio-ciudad">
+          <SelectorCiudad
+            zonas={zonasConPais(zonas)}
+            valor={zona || null}
+            alCambiar={(id) => {
+              setZona(id ?? '');
+              setBusca('');
+            }}
+            idioma={idioma}
+            pantalla="lugares-propios"
+          />
+        </div>
       </label>
 
       {zona && datos && datos.ciudad.id === zona ? (
