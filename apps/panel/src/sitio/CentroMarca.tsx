@@ -1,5 +1,6 @@
 import { type Idioma, MARCA, enIdioma } from '@tumbite/compartido';
 import ARCHIVOS from './centroMarcaArchivos.json';
+import { Icono } from './Icono';
 
 /**
  * C-CENTRO-MARCA (30 nov 2026, orden de Richard por Gerencia, roadmap 0.49): el centro de marca
@@ -445,7 +446,9 @@ export function CentroMarca({ idioma }: { idioma: Idioma }) {
                   alt=""
                 />
               </div>
-              <span>✕ {nombre}</span>
+              <span>
+                <Icono nombre="rechazar" tamano={16} /> {nombre}
+              </span>
             </li>
           ))}
         </ul>
