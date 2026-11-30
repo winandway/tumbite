@@ -493,3 +493,20 @@
 .agente-anular {
   min-width: 14rem;
 }
+
+/* Paquete E: con «Mi caja» son cuatro pestañas. En el celular van en cuatro columnas iguales, el
+   ícono arriba y la palabra abajo, como las barras de pestañas de las apps grandes (nada se sale). */
+@media (max-width: 560px) {
+  .agente-pestanas {
+    gap: 0;
+  }
+  .agente-pestanas button {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 2px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}

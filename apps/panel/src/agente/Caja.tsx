@@ -91,6 +91,7 @@ export function CrearPin({ idioma, alListo }: { idioma: Idioma; alListo: () => v
           <button
             type="button"
             className="boton"
+            data-testid="agente-pin-guardar"
             disabled={ocupado || pin.length !== 4 || otra.length !== 4}
             onClick={() => void guardar()}
           >

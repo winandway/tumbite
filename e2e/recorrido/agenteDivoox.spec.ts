@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { nombrePais } from '@tumbite/compartido';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import type { Page } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
@@ -154,7 +155,13 @@ for (const idioma of ['es', 'en'] as const) {
     await campos.nth(0).fill(C.agente);
     await campos.nth(1).fill(correoAgente);
     await campos.nth(2).fill(idioma === 'es' ? '+584145550199' : '+12485550199');
-    // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige con la pieza País → Estado → Ciudad.
+    // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige con la pieza País → Estado → Ciudad. El país sigue
+    // a la ciudad que ya trae el formulario (puede ser de otro país): primero el país de la ciudad de
+    // ejemplo, después la ciudad.
+    const paisEjemplo = nombrePais(z.pais, idioma);
+    await crear.getByTestId('selector-ciudad-pais').click();
+    await crear.locator('.selector-ciudad-pop').getByRole('combobox').fill(paisEjemplo);
+    await crear.getByRole('option', { name: paisEjemplo, exact: true }).click();
     await crear.getByTestId('selector-ciudad-ciudad').click();
     await crear.locator('.selector-ciudad-pop').getByRole('combobox').fill(z.nombre);
     await crear.getByRole('option', { name: z.nombre, exact: true }).click();
@@ -214,7 +221,7 @@ for (const idioma of ['es', 'en'] as const) {
     await pa.getByTestId('agente-pin-nuevo').fill(PIN);
     await pa.getByTestId('agente-pin-repite').fill(PIN);
     await foto(pa, 'agente-pin');
-    await pa.getByTestId('agente-crear-pin').locator('button[type="submit"]').click();
+    await pa.getByTestId('agente-pin-guardar').click();
     await expect(pa.getByTestId('agente-fondo')).toContainText('$200.00', { timeout: 30_000 });
     // La dirección del selector de idioma queda en su idioma y el panel no se desborda.
     expect(new URL(pa.url()).pathname).toBe(`${pre}/agent`);
