@@ -486,6 +486,14 @@ for (const idioma of ['es', 'en'] as const) {
       await sp.goto(`/panel${ruta ? `/${ruta}` : ''}/driver-balance`);
       // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige en el selector País → Estado → Ciudad (ya no hay
       // una fila de pestañas: el recorrido se quedaba esperando la pestaña hasta agotar el tiempo).
+      // El país y el estado van primero: la lista de ciudades solo trae las del estado elegido
+      // (en inglés Novi quedaba fuera y el recorrido esperaba la opción hasta agotar el tiempo).
+      const [paisCiudad, estadoCiudad] =
+        z.pais === 'US' ? [/United States|Estados Unidos/, /Michigan/] : [/Venezuela/, /Mérida/];
+      await sp.getByTestId('selector-ciudad-pais').click();
+      await sp.getByRole('option', { name: paisCiudad }).first().click();
+      await sp.getByTestId('selector-ciudad-estado').click();
+      await sp.getByRole('option', { name: estadoCiudad }).first().click();
       await sp.getByTestId('selector-ciudad-ciudad').click();
       await sp.getByRole('option', { name: z.nombre, exact: true }).click();
       const tabla = sp.getByTestId('saldo-tabla');
