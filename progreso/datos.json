@@ -569,6 +569,11 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "Divoox Driver: una sola hoja a la vez al entrar",
+      "texto": "Todos los países. Un conductor nuevo veía dos hojas a la vez: «¿Dónde vives?» encima y el aviso de IA debajo, y en la web no podía marcar la casilla del permiso. Ahora va una sola hoja a la vez, siempre en el mismo orden: primero la ciudad y después el aviso. El diseño de las dos no cambió. Comprobado en vivo a 375 píxeles con una cuenta nueva de prueba."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "La portada de divoox.com, lista para la campaña",
       "texto": "Portada nueva en español y en inglés con veinte capturas reales tomadas hoy de las apps (datos de ejemplo, sin marcas ajenas), livianas para un celular de Venezuela. Módulo Lanzamientos: Ciudad Guayana, Puerto Ordaz y San Félix, 12 de diciembre, con el botón «¿Quieres ser el próximo Gerente de Zona de tu ciudad? Escríbenos» que lleva al formulario. Las ciudades nuevas se agregan en un archivo, sin programar. Carrusel de videos cortos que se mueve solo y toma cada video nuevo del catálogo de redes. Bloque de los 5 dólares de bienvenida y sus condiciones. Se quitó una foto con logos de otra marca y la repartidora en bicicleta pasó a moto."
     },
