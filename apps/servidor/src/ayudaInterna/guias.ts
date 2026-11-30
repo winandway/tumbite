@@ -22,6 +22,7 @@ import { esperaCiudad } from './esperaCiudad';
 import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
+import { enVivo } from './enVivo';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -3883,6 +3884,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(registrarConductor),
         // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona.
         de(postulacionesGerente),
+        // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: el tablero en vivo y la prueba piloto.
+        de(enVivo),
       ],
     },
     {

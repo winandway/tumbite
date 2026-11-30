@@ -93,6 +93,8 @@ export function usePermisos(): ValorPermisos {
  */
 const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> = {
   inicio: 'monitoreo.ver',
+  // C-EN-VIVO-ZONA: el tablero en vivo y la prueba piloto de cada zona.
+  live: 'monitoreo.ver',
   orders: 'pedidos.ver',
   tickets: 'tickets.ver',
   // C-CAMILA-BUZON: el buzón de Camila es parte del soporte.

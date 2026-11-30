@@ -1,4 +1,5 @@
 import { PuertaCiudad } from './PuertaCiudad';
+import { EnVivo } from './EnVivo';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
@@ -229,6 +230,7 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/camila') return <SuperCamila idioma={idioma} />;
   // C-REZAGADOS: Camila le recuerda su paso a quien se quedó a medio registro (por zona).
   if (sub === '/signup-reminders') return <SuperRezagados base={base} idioma={idioma} />;
+  if (sub === '/live') return <EnVivo idioma={idioma} />;
   if (sub === '/reports') return <SuperInformes idioma={idioma} />;
   // C-RASTRO: el embudo del registro.
   if (sub === '/signups') return <SuperEmbudo idioma={idioma} />;

@@ -18,6 +18,10 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 export const MENSAJES_EN = new Map<string, string>([
   // C-VIDEOS-AYUDA: faltaba su traducción en main (30 nov 2026, la marcaba mensajesEn.test.ts).
   ['Ese video está retirado y no se puede usar.', 'That video is retired and can’t be used.'],
+  [
+    'Marca que la persona aceptó participar en la prueba.',
+    'Check that the person agreed to take part in the pilot.',
+  ],
   // C-REVISION-AISLADA (30 nov 2026): el restaurante de revisión no recibe pedidos de cuentas normales.
   [
     'Este restaurante es solo para la revisión de las tiendas de apps y no recibe pedidos.',

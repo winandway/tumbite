@@ -1,4 +1,5 @@
 import {
+  Activity,
   BellRing,
   Flag,
   BadgePercent,
@@ -99,6 +100,8 @@ export const ICONOS_MENU = {
   camila: MessagesSquare,
   // C-REZAGADOS: los recordatorios de registro que manda Camila.
   'signup-reminders': BellRing,
+  // C-EN-VIVO-ZONA: el tablero en vivo por zona.
+  live: Activity,
   approvals: ClipboardCheck,
   rides: Navigation,
   // C-MENU-POR-USO: abre y cierra países y servicios (antes «Moto · Abrir y aprobar»).
@@ -310,6 +313,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     [
       'inicio',
       'verifications',
+      // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): cada zona ahora, con su semáforo y su prueba.
+      'live',
       'orders',
       'tickets',
       'camila',

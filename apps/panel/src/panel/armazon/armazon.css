@@ -2672,3 +2672,32 @@ body.modo-tableta .pd .pd-contenido {
   gap: 10px;
   padding: 12px 0;
 }
+
+/* C-EN-VIVO-ZONA (30 nov 2026): los datos de cada zona en vivo, en dos columnas que bajan a una en
+   el celular. */
+.en-vivo-semaforo {
+  margin: 0 0 12px;
+}
+.en-vivo-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 12px;
+}
+.en-vivo-datos dt {
+  font-size: 0.82rem;
+  color: var(--pd-suave, #666b73);
+}
+.en-vivo-datos dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+.en-vivo-datos dd small {
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.en-vivo-alta {
+  max-width: 520px;
+  margin-top: 16px;
+}

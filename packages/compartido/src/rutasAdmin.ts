@@ -23,6 +23,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // ─── Monitoreo, pedidos y buscador
   'GET /admin/resumen': 'monitoreo.ver',
   'GET /admin/tablero': 'monitoreo.ver',
+  // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): el tablero en vivo y la prueba piloto.
+  'GET /admin/en-vivo': 'monitoreo.ver',
+  'GET /admin/piloto/clientes': 'monitoreo.ver',
+  'GET /admin/piloto/tablero': 'monitoreo.ver',
+  // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
+  'POST /admin/saldo-clientes/piloto': 'dinero.reembolsar',
   // C-RASTRO: el embudo del registro (contadores, sin personas).
   'GET /admin/embudo': 'monitoreo.ver',
   // C-INTENTOS-ACCESO: los intentos de crear cuenta, entrar y recuperar (llevan el correo escrito).
@@ -595,6 +601,10 @@ const PROPIO_DINERO = sinCiudad(
 
 export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
+  'GET /admin/en-vivo': CONSULTA,
+  'GET /admin/piloto/clientes': CONSULTA,
+  'GET /admin/piloto/tablero': CONSULTA,
+  'POST /admin/saldo-clientes/piloto': CONSULTA,
   'GET /admin/tablero': CONSULTA,
   'GET /admin/embudo': CONSULTA,
   'GET /admin/accesos': CONSULTA,
