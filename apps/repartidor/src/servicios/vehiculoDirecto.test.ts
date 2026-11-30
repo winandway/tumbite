@@ -18,7 +18,9 @@ describe('C-VEHICULO-DIRECTO', () => {
     );
     expect(caso).toContain('setPedirAgregar((n) => n + 1)');
     expect(inicio).toMatch(/<PerfilAcordeon\s+abrirAgregar=\{pedirAgregar\}/);
-    expect(inicio).toContain('scrollLienzo.current?.scrollTo({ y: yPerfil.current');
+    expect(inicio).toContain(
+      'scrollLienzo.current?.scrollTo({ y: Math.max(0, yPerfil.current - 120)',
+    );
     const acordeon = leer('servicios/PerfilAcordeon.tsx');
     expect(acordeon).toMatch(/if \(!abrirAgregar\) return;[\s\S]*setAbierto\('agregar'\)/);
   });

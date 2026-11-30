@@ -697,7 +697,11 @@ export function Inicio() {
   const yPerfil = useRef(0);
   const alAbrirAgregar = useCallback(() => {
     setPedirAgregar(0);
-    setTimeout(() => scrollLienzo.current?.scrollTo({ y: yPerfil.current, animated: true }), 150);
+    setTimeout(
+      () =>
+        scrollLienzo.current?.scrollTo({ y: Math.max(0, yPerfil.current - 120), animated: true }),
+      150,
+    );
   }, []);
   // El cierre (cobro en efectivo y calificación) aparece desde arriba, no donde quedó el deslizador.
   const cierreRespondido = Boolean(cierreViaje?.respondido);
