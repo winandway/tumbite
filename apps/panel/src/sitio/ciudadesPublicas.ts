@@ -6,7 +6,6 @@ import {
   type ServicioAbierto,
   estadoDeCiudad,
   fraseServicios,
-  listaHumana,
 } from './paisesAbiertos';
 import {
   TARIFAS_PUBLICADAS,
@@ -41,8 +40,6 @@ export const TEXTOS_CIUDAD = {
       '{ciudad} ({estado}): aún no hay conductores de Divoox en la ciudad, así que todavía no se pueden pedir viajes aquí. Sé de los primeros: regístrate como conductor en Divoox Driver. Divoox es la app para pedir viajes en moto y en carro, comida y envíos.',
     sobre: 'Sobre {ciudad}',
     primerosTitulo: 'Sé de los primeros conductores de Divoox en {ciudad}',
-    dondeHoy: 'Hoy Divoox funciona en',
-    dondeHoyFin: 'La app te dice si llega a tu zona antes de pedir.',
     comoPedir: 'Cómo se pide un viaje',
     // En una ciudad sin servicio, el mismo paso a paso sin afirmar que ya existe ahí.
     comoPedirCerrada: 'Así funciona Divoox donde ya está activo',
@@ -62,10 +59,6 @@ export const TEXTOS_CIUDAD = {
     datos: 'Datos de {ciudad}',
     estadoRegion: 'Estado',
     pais: 'País',
-    otras: 'Más ciudades de {pais}',
-    ciudadesPais: 'Divoox en las ciudades de {pais}',
-    ciudadesAbiertas: 'Ya funciona en',
-    ciudadesMas: 'Más ciudades',
     preguntas: 'Preguntas frecuentes',
   },
   en: {
@@ -78,8 +71,6 @@ export const TEXTOS_CIUDAD = {
       '{ciudad} ({estado}): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Divoox Driver. Divoox is the app for motorbike and car rides, food and package delivery.',
     sobre: 'About {ciudad}',
     primerosTitulo: 'Be one of the first Divoox drivers in {ciudad}',
-    dondeHoy: 'Today Divoox runs in',
-    dondeHoyFin: 'The app tells you whether it covers your area before you request.',
     comoPedir: 'How to request a ride',
     comoPedirCerrada: 'How Divoox works where it is already live',
     pasosPedir: [
@@ -98,10 +89,6 @@ export const TEXTOS_CIUDAD = {
     datos: '{ciudad} at a glance',
     estadoRegion: 'State',
     pais: 'Country',
-    otras: 'More cities in {pais}',
-    ciudadesPais: 'Divoox in the cities of {pais}',
-    ciudadesAbiertas: 'Now live in',
-    ciudadesMas: 'More cities',
     preguntas: 'Frequently asked questions',
   },
 };
@@ -251,10 +238,7 @@ export function preguntasPais(
   const servicios = [
     ...new Map(abiertas.flatMap((x) => x.estado.servicios).map((s) => [s.id, s])).values(),
   ];
-  const nombres = listaHumana(
-    abiertas.map((x) => enIdioma(x.ciudad.nombre, idioma)),
-    idioma,
-  );
+  // C-WEB-SIN-LISTA-DE-CIUDADES: la respuesta nombra el país, nunca la lista de ciudades.
   const conTarifas = ciudadConTarifas(pais.slug, datos.tarifas);
   const t = conTarifas?.clave ? (datos.tarifas ?? TARIFAS_PUBLICADAS)[conTarifas.clave] : null;
   const rango = t ? rangoDe(t) : null;
@@ -268,11 +252,11 @@ export function preguntasPais(
       es
         ? [
             `¿Divoox ya funciona en ${nombre}?`,
-            `Sí. Divoox ya funciona en ${nombres} con ${fraseServicios(servicios, idioma)}. Descarga la app, crea tu cuenta con tu celular y pide: la app te dice si llega a tu zona y te muestra el precio antes de pedir.`,
+            `Sí. Divoox ya funciona en ${nombre} con ${fraseServicios(servicios, idioma)}. Descarga la app, crea tu cuenta con tu celular y pide: la app te dice si llega a tu zona y te muestra el precio antes de pedir.`,
           ]
         : [
             `Is Divoox already available in ${nombre}?`,
-            `Yes. Divoox is live in ${nombres} with ${fraseServicios(servicios, idioma)}. Download the app, create your account with your phone, and request: the app tells you whether it covers your area and shows the price before you request.`,
+            `Yes. Divoox is live in ${nombre} with ${fraseServicios(servicios, idioma)}. Download the app, create your account with your phone, and request: the app tells you whether it covers your area and shows the price before you request.`,
           ],
     );
   if (t && rango && conTarifas)

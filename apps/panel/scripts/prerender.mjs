@@ -70,6 +70,7 @@ try {
     }),
   );
   const ciudadesQueAfirman = [];
+  const paginasProvisionales = [];
 
   // Datos estructurados (schema.org) que leen Google y los buscadores de IA.
   const ORGANIZACION = {
@@ -532,6 +533,17 @@ try {
         )
           ciudadesQueAfirman.push(url);
       }
+      // Candado C-WEB-SIN-LISTA-DE-CIUDADES (30 nov 2026): NINGUNA página pública dice «muy pronto»
+      // ni «coming soon» (título, descripción, tarjeta social ni contenido, pie incluido), y el pie no
+      // lista ciudades ni países.
+      {
+        const cabeza = pagina.slice(0, pagina.indexOf('</head>'));
+        if (/muy pronto|pr[oó]ximamente|coming soon|llega pronto/i.test(`${cabeza} ${html}`))
+          paginasProvisionales.push(url);
+        const pie = html.slice(html.lastIndexOf('<footer'));
+        if (/href="\/(?:es\/)?(?:city|country)\//.test(pie))
+          paginasProvisionales.push(`${url} (pie)`);
+      }
       paginas.push({ ruta: url, base: ruta, lengua, titulo, descripcion });
       // Se escribe «ruta.html» (no «ruta/index.html»): así el servidor de estáticos sirve /country/colombia
       // tal cual, sin redirigir a /country/colombia/ (una barra de más rompe la canónica y el SEO).
@@ -548,6 +560,10 @@ try {
   if (paginasConPronto.length)
     throw new Error(
       `Un país abierto sale con «muy pronto» (C-PAIS-ABIERTO-SIN-PRONTO):\n${paginasConPronto.join('\n')}`,
+    );
+  if (paginasProvisionales.length)
+    throw new Error(
+      `Una página pública dice «muy pronto» o lista ciudades en el pie (C-WEB-SIN-LISTA-DE-CIUDADES):\n${paginasProvisionales.join('\n')}`,
     );
   if (espanolEnIngles.length) {
     throw new Error(

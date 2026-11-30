@@ -10,14 +10,13 @@ import {
   type Lugar as DatosLugar,
   ciudadDe,
   cocinaDe,
-  ciudadEnIdioma,
   paisDe,
   paisEnFrase,
 } from './cobertura';
 import { TEXTOS_SITIO } from './textos';
 import { useCiudadesEnVivo } from './ciudadesEnVivo';
-import { fraseServicios, listaHumana, useMapaCiudades, usePaisesAbiertos } from './paisesAbiertos';
-import { CiudadesDelPais, PaginaCiudadPublica, PaginaTarifas, Preguntas } from './CiudadPublica';
+import { fraseServicios, useMapaCiudades, usePaisesAbiertos } from './paisesAbiertos';
+import { PaginaCiudadPublica, PaginaTarifas, Preguntas } from './CiudadPublica';
 import { TEXTOS_CIUDAD, ciudadConTarifas, preguntasPais } from './ciudadesPublicas';
 import { type TarifasPublicas, useTarifas } from './tarifasCiudades';
 
@@ -102,18 +101,12 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
   const abierto = ep?.abierto ?? false;
   const serviciosAbiertos = ep?.servicios ?? [];
   const activo = (ciudad ? estadoCiudad(ciudad) : (ep?.estado ?? lugar.estado)) === 'activo';
-  // Las ciudades con clave van en su propia sección (CiudadesDelPais), sin «muy pronto».
-  const ciudadesDelPais = pais ? CIUDADES.filter((c) => c.pais === pais.slug && !c.clave) : [];
   const tc = enIdioma(TEXTOS_CIUDAD, idioma);
   const tarifasDelPais: Record<string, TarifasPublicas> =
     primeraAbierta?.clave && tarifasPais ? { [primeraAbierta.clave]: tarifasPais } : {};
   const conTarifas = pais ? ciudadConTarifas(pais.slug, tarifasDelPais) : null;
   const paisDeCiudad = ciudad ? PAISES.find((p) => p.slug === ciudad.pais) : null;
   const region = pais?.region ? (REGIONES.find((r) => r.id === pais.region) ?? null) : null;
-  // Enlaces internos a los países de la misma región (ayudan a Google a recorrer el sitio).
-  const vecinos = pais
-    ? PAISES.filter((p) => p.region === pais.region && p.slug !== pais.slug)
-    : [];
 
   return (
     <>
@@ -131,11 +124,14 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
         <Enlace a="/" className="docs-volver">
           {t.volver}
         </Enlace>
-        <span className={`ld-etiqueta ${activo ? 'lugar-activo' : 'lugar-pronto'}`}>
-          <Icono nombre={activo ? 'listo' : 'reloj'} tamano={14} /> {activo ? t.activo : t.pronto}
-        </span>
+        {/* C-WEB-SIN-LISTA-DE-CIUDADES: la etiqueta solo dice lo que funciona; nunca «muy pronto». */}
+        {activo ? (
+          <span className="ld-etiqueta lugar-activo">
+            <Icono nombre="listo" tamano={14} /> {t.activo}
+          </span>
+        ) : null}
         <h1>
-          {(abierto ? t.tituloAbierto : activo ? t.tituloActivo : t.tituloPronto).replace(
+          {(abierto ? t.tituloAbierto : activo ? t.tituloActivo : t.tituloLugar).replace(
             '{lugar}',
             frase,
           )}
@@ -145,7 +141,7 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
             ? t.textoAbierto
                 .replace(/\{lugar\}/g, frase)
                 .replace('{servicios}', fraseServicios(serviciosAbiertos, idioma))
-            : (activo ? t.textoActivo : t.textoPronto).replace(/\{lugar\}/g, frase)}
+            : (activo ? t.textoActivo : t.textoLugar).replace(/\{lugar\}/g, frase)}
           {paisDeCiudad ? ` ${t.enPais.replace('{pais}', paisEnFrase(paisDeCiudad, idioma))}` : ''}
         </p>
         {abierto && (
@@ -159,7 +155,6 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
           // C-CIUDAD-ABIERTA-SIN-PRONTO (25 nov 2026, orden nueva de Richard): la web pública SÍ
           // enlaza las páginas de ciudad del país (las apps siguen sin listar ciudades).
           <>
-            <CiudadesDelPais pais={pais} idioma={idioma} />
             {conTarifas ? (
               <p>
                 <Enlace a={`/city/${conTarifas.slug}/prices`} className="lugar-tarifas">
@@ -179,34 +174,6 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
               })}
             />
           </>
-        )}
-        {!abierto && pais?.primerasCiudades && pais.primerasCiudades.length > 0 && (
-          <section className="lugar-datos">
-            <h2>{t.primerasCiudades.replace('{lugar}', frase)}</h2>
-            <p>
-              {t.primerasCiudadesTexto.replace('{lugar}', frase).replace(
-                '{ciudades}',
-                listaHumana(
-                  pais.primerasCiudades.map((c) => ciudadEnIdioma(c, idioma)),
-                  idioma,
-                ),
-              )}
-            </p>
-            <DatosPais pais={pais} idioma={idioma} region={region} t={t} />
-          </section>
-        )}
-        {ciudadesDelPais.length > 0 && (
-          <section className="lugar-ciudades">
-            <h2>{t.ciudadesDe.replace('{lugar}', frase)}</h2>
-            <ul>
-              {ciudadesDelPais.map((c) => (
-                <li key={c.slug} className={estadoCiudad(c)}>
-                  <Enlace a={`/city/${c.slug}`}>{enIdioma(c.nombre, idioma)}</Enlace>
-                  <span>{estadoCiudad(c) === 'activo' ? t.activo : t.pronto}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
         )}
         {!abierto && (
           <section className="lugar-publicos">
@@ -231,18 +198,6 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
             <FormEspera tipo="restaurante" idioma={idioma} titulo={t.quieroRestaurante} />
             <FormEspera tipo="repartidor" idioma={idioma} titulo={t.quieroRepartir} />
           </>
-        )}
-        {vecinos.length > 0 && region && (
-          <nav className="lugar-vecinos" aria-label={t.otrosPaises.replace('{region}', '')}>
-            <h2>{t.otrosPaises.replace('{region}', enIdioma(region.nombre, idioma))}</h2>
-            <ul>
-              {vecinos.map((v) => (
-                <li key={v.slug}>
-                  <Enlace a={`/country/${v.slug}`}>{enIdioma(v.nombre, idioma)}</Enlace>
-                </li>
-              ))}
-            </ul>
-          </nav>
         )}
       </main>
     </>

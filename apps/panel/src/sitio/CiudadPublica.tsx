@@ -42,7 +42,6 @@ export function PaginaCiudadPublica({ ciudad, idioma }: { ciudad: Lugar; idioma:
   const abiertasDelPais = CIUDADES.filter(
     (c) => c.pais === ciudad.pais && c.clave && estadoCiudad(c, pais?.codigo).abierta,
   );
-  const otras = CIUDADES.filter((c) => c.pais === ciudad.pais && c.clave && c.slug !== ciudad.slug);
   // C-TARIFAS-PUBLICAS: el enlace a los precios y «De El Vigía a Tucaní» solo con lo que confirme
   // producción (lo guardado al publicar o, en el navegador, el servidor); una ciudad cerrada no pregunta.
   const propias = useTarifas(estado.abierta && ciudad.clave ? ciudad.clave : '');
@@ -82,26 +81,7 @@ export function PaginaCiudadPublica({ ciudad, idioma }: { ciudad: Lugar; idioma:
               })
             : r(t.entradaCerrada, { ciudad: nombre, estado: ciudad.estadoRegion ?? nombrePais })}
         </p>
-        {!estado.abierta && abiertasDelPais.length > 0 ? (
-          <p className="lugar-donde-hoy">
-            {t.dondeHoy}{' '}
-            {abiertasDelPais.map((c, k) => (
-              <span key={c.slug}>
-                {k === 0
-                  ? ''
-                  : k === abiertasDelPais.length - 1
-                    ? idioma === 'en'
-                      ? ' and '
-                      : ' y '
-                    : ', '}
-                <Enlace a={`/city/${c.slug}`} className="lugar-enlace-ciudad">
-                  {enIdioma(c.nombre, idioma)}
-                </Enlace>
-              </span>
-            ))}
-            . {t.dondeHoyFin}
-          </p>
-        ) : null}
+        {/* C-WEB-SIN-LISTA-DE-CIUDADES: una ciudad nunca enumera dónde más funciona Divoox. */}
         <section className="lugar-abierto">
           <Enlace a="/download" className="lugar-descargar">
             <Icono nombre="moto" tamano={18} /> {t.descargar}
@@ -164,66 +144,8 @@ export function PaginaCiudadPublica({ ciudad, idioma }: { ciudad: Lugar; idioma:
             ) : null}
           </dl>
         </section>
-        {otras.length > 0 && pais ? (
-          <nav className="lugar-vecinos" aria-label={r(t.otras, { pais: nombrePais })}>
-            <h2>{r(t.otras, { pais: nombrePais })}</h2>
-            <ul>
-              {otras.map((c) => (
-                <li key={c.slug}>
-                  <Enlace a={`/city/${c.slug}`}>{enIdioma(c.nombre, idioma)}</Enlace>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
       </main>
     </>
-  );
-}
-
-/** La lista de ciudades de un país abierto, en su página: las abiertas en verde y el resto sin etiqueta. */
-export function CiudadesDelPais({ pais, idioma }: { pais: Lugar; idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_CIUDAD, idioma);
-  const estadoCiudad = useCiudadesAbiertas();
-  const xs = CIUDADES.filter((c) => c.pais === pais.slug && c.clave).map((c) => ({
-    c,
-    abierta: estadoCiudad(c, pais.codigo).abierta,
-  }));
-  if (!xs.length) return null;
-  const abiertas = xs.filter((x) => x.abierta);
-  const resto = xs.filter((x) => !x.abierta);
-  const nombrePais = enIdioma(pais.nombre, idioma);
-  return (
-    <section className="lugar-ciudades lugar-ciudades-pais">
-      <h2>{r(t.ciudadesPais, { pais: nombrePais })}</h2>
-      {abiertas.length > 0 ? (
-        <>
-          <h3>{t.ciudadesAbiertas}</h3>
-          <ul>
-            {abiertas.map(({ c }) => (
-              <li key={c.slug} className="activo">
-                <Enlace a={`/city/${c.slug}`}>{enIdioma(c.nombre, idioma)}</Enlace>
-                <span>
-                  <Icono nombre="listo" tamano={12} /> {t.etiquetaAbierta}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {resto.length > 0 ? (
-        <>
-          <h3>{t.ciudadesMas}</h3>
-          <ul>
-            {resto.map(({ c }) => (
-              <li key={c.slug}>
-                <Enlace a={`/city/${c.slug}`}>{enIdioma(c.nombre, idioma)}</Enlace>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-    </section>
   );
 }
 

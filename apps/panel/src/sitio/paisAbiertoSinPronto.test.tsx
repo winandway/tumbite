@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { PAISES } from './cobertura';
 import { olvidarCiudadesEnVivo } from './ciudadesEnVivo';
@@ -66,34 +65,19 @@ describe('C-PAIS-ABIERTO-SIN-PRONTO: un país abierto no dice «muy pronto»', (
         idioma === 'en' ? /motorbike rides/ : /viajes en moto/,
       );
       expect(main!.textContent).not.toMatch(/comida|food|restaurant/i);
-      // Cambio de regla (25 nov 2026, orden de Richard): la WEB PÚBLICA sí enlaza las páginas de
-      // ciudad desde la página del país (las apps siguen sin listar ciudades, C-SIN-LISTA-DE-CIUDADES).
-      // Lo que se prueba ahora es que cada ciudad vaya a su página (C-CIUDAD-ABIERTA-SIN-PRONTO).
-      expect(main!.querySelector('a[href$="/city/el-vigia"]')).not.toBeNull();
-      expect(main!.querySelector('a[href$="/city/caracas"]')).not.toBeNull();
+      // C-WEB-SIN-LISTA-DE-CIUDADES (30 nov 2026, orden de Richard por Gerencia; reemplaza la del
+      // 25 nov): la página del país ya NO lista sus ciudades.
+      expect(main!.querySelector('a[href$="/city/el-vigia"]')).toBeNull();
+      expect(main!.querySelector('a[href$="/city/caracas"]')).toBeNull();
     });
   }
-
-  it('el pie muestra Venezuela en verde, no «muy pronto»', async () => {
-    servidor(VENEZUELA);
-    window.history.pushState(null, '', '/');
-    render(<App />);
-    await userEvent.click(screen.getByRole('tab', { name: /Países|Countries/ }));
-    const ve = screen
-      .getByRole('tabpanel')
-      .querySelector('a[href="/country/venezuela"]')?.parentElement;
-    await waitFor(() => expect(ve).toHaveClass('activo'));
-    expect(ve?.textContent).not.toMatch(PRONTO);
-  });
 
   it('manda el servidor: si Venezuela se cierra, vuelve a su página de siempre', async () => {
     servidor({});
     window.history.pushState(null, '', '/country/venezuela');
     render(<App />);
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-        'Divoox is coming soon to Venezuela',
-      ),
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Divoox in Venezuela'),
     );
   });
 

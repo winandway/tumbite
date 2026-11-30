@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { CIUDADES, COCINAS, PAISES } from './cobertura';
 import { DOCS } from './docs/guias';
@@ -15,17 +14,14 @@ describe('pie de página y páginas por lugar', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('el pie trae todos los países, ciudades y comidas como enlaces reales, y Estados Unidos es el único activo', () => {
+  it('C-WEB-SIN-LISTA-DE-CIUDADES: el pie no lista países, ciudades ni comidas, y lleva el crédito de Windoce', () => {
     window.history.pushState(null, '', '/');
     render(<App />);
     const pie = screen.getByRole('contentinfo');
-    for (const p of PAISES)
-      expect(pie.querySelector(`a[href="/country/${p.slug}"]`)).not.toBeNull();
-    for (const c of CIUDADES) expect(pie.querySelector(`a[href="/city/${c.slug}"]`)).not.toBeNull();
-    for (const c of COCINAS) expect(pie.querySelector(`a[href="/food/${c.slug}"]`)).not.toBeNull();
-    expect(PAISES.filter((p) => p.estado === 'activo').map((p) => p.slug)).toEqual([
-      'united-states',
-    ]);
+    expect(
+      pie.querySelector('a[href^="/country/"], a[href^="/city/"], a[href^="/food/"]'),
+    ).toBeNull();
+    expect(pie).not.toHaveTextContent(/Muy pronto|Coming soon/);
     expect(pie.querySelector('a[href="https://windoce.com"]')).not.toBeNull();
   });
 
@@ -59,18 +55,6 @@ describe('pie de página y páginas por lugar', () => {
     window.history.pushState(null, '', '/es/city/miami');
     render(<App />);
     expect(await screen.findByRole('img', { name: /Ya estamos en Miami/ })).toBeInTheDocument();
-  });
-
-  it('la pestaña de países muestra «muy pronto» en los que no están activos', async () => {
-    window.history.pushState(null, '', '/');
-    render(<App />);
-    await userEvent.click(screen.getByRole('tab', { name: /Países|Countries/ }));
-    const panel = screen.getByRole('tabpanel');
-    const rumania = panel.querySelector('a[href="/country/romania"]')?.parentElement;
-    expect(rumania).toHaveClass('pronto');
-    expect(rumania).toHaveTextContent(/Muy pronto|Coming soon/);
-    const eeuu = panel.querySelector('a[href="/country/united-states"]')?.parentElement;
-    expect(eeuu).toHaveClass('activo');
   });
 
   // La franquicia vive en UNA sola página (/franchise, Richard 25 oct): el país solo la enlaza.
@@ -138,7 +122,7 @@ describe('pie de página y páginas por lugar', () => {
     const internos = [...pie.querySelectorAll('a[href^="/"]')].map(
       (a) => (a.getAttribute('href') ?? '').split('#')[0],
     );
-    expect(internos.length).toBeGreaterThan(60);
+    expect(internos.length).toBeGreaterThan(20);
     const rotos = internos.filter((h) => !existen.has(h || '/'));
     expect(rotos).toEqual([]);
   });

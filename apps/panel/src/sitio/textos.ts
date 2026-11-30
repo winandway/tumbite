@@ -175,14 +175,6 @@ const es = {
     ],
     form: 'Quiero repartir con Divoox',
   },
-  mapa: {
-    etiqueta: 'Dónde estamos',
-    titulo: 'Abrimos ciudad por ciudad. La tuya puede ser la siguiente.',
-    texto:
-      'Divoox crece pueblo a pueblo. Cada ciudad tiene sus restaurantes y sus repartidores, con soporte en tu idioma. Anótate y cuando haya suficientes vecinos en tu zona, llegamos.',
-    activa: 'Activa',
-    proxima: 'Próximamente',
-  },
   preguntas: {
     titulo: 'Preguntas frecuentes',
     lista: [
@@ -266,15 +258,9 @@ const es = {
     docs: 'Docs',
     derechos: 'Todos los derechos reservados.',
     desarrollo: 'Desarrollado por',
-    cobertura: 'Dónde está Divoox',
-    ciudades: 'Ciudades',
-    paises: 'Países',
-    cocinas: 'Tipos de comida',
     activo: 'Activo',
-    pronto: 'Muy pronto',
     conocenos: 'Conócenos',
     sobre: 'Cómo funciona Divoox',
-    ciudadesTodas: 'Todas las ciudades',
     contacto: 'Escríbenos',
     ayuda: 'Te ayudamos',
     comoPedir: 'Cómo hacer un pedido',
@@ -297,10 +283,9 @@ const es = {
   lugar: {
     volver: '← Volver al inicio',
     activo: 'Activo',
-    pronto: 'Muy pronto',
     comida: 'Tipo de comida',
     tituloActivo: 'Comida a domicilio en {lugar} con Divoox',
-    tituloPronto: 'Divoox llega muy pronto a {lugar}',
+    tituloLugar: 'Divoox en {lugar}',
     // C-PAIS-ABIERTO-SIN-PRONTO: país con un servicio abierto (sale del servidor, no de este texto).
     tituloAbierto: 'Ya estamos en {lugar}',
     textoAbierto:
@@ -308,10 +293,9 @@ const es = {
     descargar: 'Descarga la app',
     textoActivo:
       'Pide de los restaurantes de {lugar}, síguelo en el mapa y recíbelo en tu puerta. Comisiones justas para los restaurantes y el 100 % de la propina para el repartidor.',
-    textoPronto:
-      'Estamos preparando el lanzamiento en {lugar}: restaurantes, repartidores y vecinos con hambre. Anótate y te avisamos primero cuando abramos.',
+    textoLugar:
+      'Divoox une a los vecinos de {lugar} con sus restaurantes y sus conductores, con soporte en tu idioma. Descarga la app: te dice qué servicios llegan a tu dirección.',
     enPais: 'Forma parte de nuestra red en {pais}.',
-    ciudadesDe: 'Ciudades en {lugar}',
     tresPublicos: 'Divoox en tu ciudad es para tres',
     paraComensales:
       'Para los vecinos: pides comida en segundos y la sigues en vivo hasta tu puerta.',
@@ -327,9 +311,6 @@ const es = {
       'Los mejores lugares de {comida} de tu zona, con el menú en español e inglés y el pedido seguido en vivo hasta tu puerta.',
     restauranteCocina: '¿Tienes un restaurante de {comida}?',
     noExiste: 'Esta página no existe.',
-    primerasCiudades: 'Las primeras ciudades de {lugar}',
-    primerasCiudadesTexto:
-      'Abrimos ciudad por ciudad, con restaurantes, repartidores y soporte locales. En {lugar} empezaríamos por {ciudades}.',
     datos: 'Divoox en {lugar}',
     idioma: 'Idioma de la app',
     moneda: 'Precios en',
@@ -338,7 +319,6 @@ const es = {
     franquiciaTexto:
       'Cada ciudad nueva arranca con una franquicia local: con ella se compran las motos, se entrena a los repartidores, cada restaurante recibe su tablet y salimos a buscar a los primeros clientes. Así lo hacemos en cualquier país.',
     franquiciaEnlace: 'Información para inversionistas →',
-    otrosPaises: 'Otros países de {region}',
   },
   volver: '← Volver al inicio',
 };
@@ -508,14 +488,6 @@ const en: Textos = {
     ],
     form: 'I want to drive with Divoox',
   },
-  mapa: {
-    etiqueta: 'Where we are',
-    titulo: 'We open city by city. Yours could be next.',
-    texto:
-      'Divoox grows town by town. Each city has its own restaurants and its own drivers, with support in your language. Sign up, and once enough neighbors in your area join, we’ll be there.',
-    activa: 'Live',
-    proxima: 'Coming soon',
-  },
   preguntas: {
     titulo: 'Frequently asked questions',
     lista: [
@@ -599,15 +571,9 @@ const en: Textos = {
     docs: 'Docs',
     derechos: 'All rights reserved.',
     desarrollo: 'Developed by',
-    cobertura: 'Where Divoox is',
-    ciudades: 'Cities',
-    paises: 'Countries',
-    cocinas: 'Cuisines',
     activo: 'Live',
-    pronto: 'Coming soon',
     conocenos: 'Get to know us',
     sobre: 'How Divoox works',
-    ciudadesTodas: 'All cities',
     contacto: 'Write to us',
     ayuda: 'Let us help you',
     comoPedir: 'How to place an order',
@@ -630,20 +596,18 @@ const en: Textos = {
   lugar: {
     volver: '← Back to home',
     activo: 'Live',
-    pronto: 'Coming soon',
     comida: 'Cuisine',
     tituloActivo: 'Food delivery in {lugar} with Divoox',
-    tituloPronto: 'Divoox is coming soon to {lugar}',
+    tituloLugar: 'Divoox in {lugar}',
     tituloAbierto: 'Now in {lugar}',
     textoAbierto:
       'Divoox is now live in {lugar} with {servicios}. Download the app and request it from your phone.',
     descargar: 'Get the app',
     textoActivo:
       'Order from {lugar} restaurants, track it on the map, and get it at your door. Fair commissions for restaurants and 100% of the tip for the driver.',
-    textoPronto:
-      'We’re getting ready to launch in {lugar}: restaurants, drivers, and hungry neighbors. Sign up and we’ll tell you first when we open.',
+    textoLugar:
+      'Divoox connects neighbors in {lugar} with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach your address.',
     enPais: 'Part of our network in {pais}.',
-    ciudadesDe: 'Cities in {lugar}',
     tresPublicos: 'Divoox in your city is for three',
     paraComensales: 'For neighbors: order food in seconds and track it live to your door.',
     paraRestaurantes: 'For restaurants: up to half the commission, no lock-in contracts.',
@@ -657,9 +621,6 @@ const en: Textos = {
       'The best {comida} spots in your area, with menus in English and Spanish and your order tracked live to your door.',
     restauranteCocina: 'Do you run a {comida} restaurant?',
     noExiste: 'This page doesn’t exist.',
-    primerasCiudades: 'First cities in {lugar}',
-    primerasCiudadesTexto:
-      'We open city by city, with local restaurants, drivers, and support. In {lugar} we would start with {ciudades}.',
     datos: 'Divoox in {lugar}',
     idioma: 'App language',
     moneda: 'Prices in',
@@ -668,7 +629,6 @@ const en: Textos = {
     franquiciaTexto:
       'Every new city launches with a local franchise: it pays for the motorbikes, driver training, a tablet for every restaurant, and the hunt for the first customers. We do it the same way in any country.',
     franquiciaEnlace: 'Information for investors →',
-    otrosPaises: 'Other countries in {region}',
   },
   volver: '← Back to home',
 };

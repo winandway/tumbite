@@ -55,9 +55,8 @@ export function BannerArriba({
         ? idioma === 'en'
           ? `Now in ${lugar}`
           : `Ya estamos en ${lugar}`
-        : idioma === 'en'
-          ? `Coming soon to ${lugar}`
-          : `Muy pronto en ${lugar}`;
+        : // C-WEB-SIN-LISTA-DE-CIUDADES: nunca «muy pronto» ni «coming soon».
+          `Divoox ${idioma === 'en' ? 'in' : 'en'} ${lugar}`;
   const servicios = serviciosDados || (idioma === 'en' ? 'Food delivery' : 'Comida a domicilio');
   if (estilo === 'desfile') return <DesfileFlota lema={lema} servicios={servicios} />;
   return (

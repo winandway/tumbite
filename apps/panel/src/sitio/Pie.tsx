@@ -1,14 +1,9 @@
-import { useState } from 'react';
 import { VersionPublicada } from '../VersionPublicada';
 import { MARCA, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
-import { Icono } from './Icono';
 import { SiguenosPie } from './RedesSociales';
 import { BotonGooglePlay } from './Tiendas';
-import { CIUDADES, COCINAS, PAISES, REGIONES } from './cobertura';
 import { TEXTOS_SITIO } from './textos';
-import { useCiudadesEnVivo } from './ciudadesEnVivo';
-import { useCiudadesAbiertas, usePaisesAbiertos } from './paisesAbiertos';
 import {
   CANAL_YOUTUBE,
   TEXTOS_VIDEO,
@@ -19,9 +14,10 @@ import {
 } from './docs/videos';
 
 /**
- * Pie de página: fondo oscuro con muchos enlaces reales (estilo DoorDash, bueno para el SEO)
- * y arriba el bloque de cobertura de Uber Eats: ciudades, países y tipos de comida, cada uno
- * con su propia página. Lo activo va en verde; lo que viene, «muy pronto».
+ * Pie de página: fondo oscuro con muchos enlaces reales (estilo DoorDash).
+ * C-WEB-SIN-LISTA-DE-CIUDADES (30 nov 2026, orden de Richard por Gerencia): el pie NO lista ciudades,
+ * países ni dónde funciona o no Divoox, y nunca dice «muy pronto». Dónde funciona lo dicen Camila y
+ * los correos, no una lista pública.
  */
 export function Pie({
   idioma,
@@ -34,121 +30,8 @@ export function Pie({
   const t = enIdioma(TEXTOS_SITIO, idioma).pie;
   const tv = enIdioma(TEXTOS_VIDEO, idioma);
   const videos = videosEnIdioma(todosLosVideos, idioma);
-  const [pestana, setPestana] = useState<'ciudades' | 'paises' | 'cocinas'>('ciudades');
-  const pronto = (
-    <span className="pie-pronto">
-      <Icono nombre="reloj" tamano={12} /> {t.pronto}
-    </span>
-  );
-  const estadoCiudad = useCiudadesEnVivo();
-  // C-PAIS-ABIERTO-SIN-PRONTO: un país abierto (Venezuela con Moto) va en verde, nunca «muy pronto».
-  const estadoPais = usePaisesAbiertos();
-  // C-CIUDAD-ABIERTA-SIN-PRONTO: una ciudad con clave (Venezuela) va en verde si tiene algo abierto;
-  // si no, sin etiqueta: nunca «muy pronto».
-  const ciudadAbierta = useCiudadesAbiertas();
-  const estadoDeLaCiudad = (c: (typeof CIUDADES)[number]) =>
-    c.clave
-      ? ciudadAbierta(c, PAISES.find((p) => p.slug === c.pais)?.codigo).abierta
-        ? ('activo' as const)
-        : null
-      : estadoCiudad(c);
-  const activo = (
-    <span className="pie-activo">
-      <Icono nombre="listo" tamano={12} /> {t.activo}
-    </span>
-  );
-  const lista =
-    pestana === 'ciudades'
-      ? CIUDADES.map((c) => ({
-          a: `/city/${c.slug}`,
-          nombre: enIdioma(c.nombre, idioma),
-          estado: estadoDeLaCiudad(c),
-        }))
-      : pestana === 'paises'
-        ? PAISES.map((p) => ({
-            a: `/country/${p.slug}`,
-            nombre: enIdioma(p.nombre, idioma),
-            estado: estadoPais(p).estado,
-          }))
-        : COCINAS.map((c) => ({
-            a: `/food/${c.slug}`,
-            nombre: enIdioma(c.nombre, idioma),
-            estado: null,
-          }));
-
   return (
     <footer className="pie">
-      <section className="pie-cobertura" aria-labelledby="pie-cobertura-titulo">
-        <h2 id="pie-cobertura-titulo">{t.cobertura}</h2>
-        <div className="pie-pestanas" role="tablist">
-          {(['ciudades', 'paises', 'cocinas'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={pestana === k}
-              className={pestana === k ? 'activa' : undefined}
-              onClick={() => setPestana(k)}
-            >
-              {k === 'ciudades' ? t.ciudades : k === 'paises' ? t.paises : t.cocinas}
-            </button>
-          ))}
-        </div>
-        {pestana === 'paises' ? (
-          // Los países, agrupados por región (son muchos: así se encuentran rápido).
-          <div className="pie-regiones" role="tabpanel">
-            {REGIONES.map((r) => {
-              const deRegion = PAISES.filter((p) => p.region === r.id);
-              if (deRegion.length === 0) return null;
-              return (
-                <section key={r.id} className="pie-region">
-                  <h3>{enIdioma(r.nombre, idioma)}</h3>
-                  <ul className="pie-lugares">
-                    {deRegion.map((p) => (
-                      <li key={p.slug} className={estadoPais(p).estado}>
-                        <Enlace a={`/country/${p.slug}`}>{enIdioma(p.nombre, idioma)}</Enlace>
-                        {estadoPais(p).estado === 'activo' ? activo : pronto}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          // C-ACCESIBILIDAD-WEB: el panel de la pestaña envuelve la lista (con role en la <ul>,
-          // los <li> quedaban fuera de una lista para los lectores de pantalla).
-          <div role="tabpanel">
-            <ul className="pie-lugares">
-              {lista.map((l) => (
-                <li key={l.a} className={l.estado ?? undefined}>
-                  <Enlace a={l.a}>{l.nombre}</Enlace>
-                  {l.estado === 'activo' ? activo : l.estado === 'pronto' ? pronto : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {/* Para el SEO, las tres listas van completas en el HTML aunque solo una se vea. */}
-        <nav className="pie-oculto" aria-label={t.cobertura}>
-          {CIUDADES.map((c) => (
-            <a key={c.slug} href={`/city/${c.slug}`}>
-              {enIdioma(c.nombre, idioma)}
-            </a>
-          ))}
-          {PAISES.map((p) => (
-            <a key={p.slug} href={`/country/${p.slug}`}>
-              {enIdioma(p.nombre, idioma)}
-            </a>
-          ))}
-          {COCINAS.map((c) => (
-            <a key={c.slug} href={`/food/${c.slug}`}>
-              {enIdioma(c.nombre, idioma)}
-            </a>
-          ))}
-        </nav>
-      </section>
-
       <div className="pie-columnas">
         <nav aria-label={idioma === 'en' ? 'Company' : 'Empresa'}>
           <h3>{idioma === 'en' ? 'Company' : 'Empresa'}</h3>
@@ -163,7 +46,6 @@ export function Pie({
           ) : null}
           <Enlace a="/support">{t.soporte}</Enlace>
           <Enlace a="/how-it-works">{t.sobre}</Enlace>
-          <Enlace a="/country/united-states">{t.ciudadesTodas}</Enlace>
         </nav>
         <nav aria-label={t.ayuda}>
           <h3>{t.ayuda}</h3>

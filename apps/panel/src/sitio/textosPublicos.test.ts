@@ -54,8 +54,6 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
     const portada = JSON.stringify([
       TEXTOS_SITIO.es.hero,
       TEXTOS_SITIO.en.hero,
-      TEXTOS_SITIO.es.mapa,
-      TEXTOS_SITIO.en.mapa,
       TEXTOS_SITIO.es.preguntas,
       TEXTOS_SITIO.en.preguntas,
     ]);
