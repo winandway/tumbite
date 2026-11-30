@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { pedir } from './api';
+import { ir } from '../ruta';
 import { PlanillaPedidos } from './PlanillaPedidos';
 import {
   Dona,
@@ -17,6 +18,10 @@ const T = {
   es: {
     hola: 'Hola',
     detalle: 'Así va tu restaurante en Divoox.',
+    sinNegocio: 'Completa los datos de tu negocio',
+    sinNegocioTexto:
+      'Elige el tipo de negocio, su nombre, dirección y horario. Con eso lo revisamos para abrirlo en Divoox.',
+    completar: 'Completar mis datos',
     sinDatos: 'Aparece con tus primeros pedidos entregados.',
     sinCocina: 'Todavía no hay pedidos para medirlo.',
     ahora: 'Pedidos esperando ahora',
@@ -40,6 +45,10 @@ const T = {
   en: {
     hola: 'Hi',
     detalle: 'How your restaurant is doing on Divoox.',
+    sinNegocio: 'Finish your business details',
+    sinNegocioTexto:
+      'Choose your business type, name, address and hours. Then we review it to open it on Divoox.',
+    completar: 'Finish my details',
     sinDatos: 'It shows up with your first delivered orders.',
     sinCocina: 'No orders to measure yet.',
     ahora: 'Orders waiting now',
@@ -118,10 +127,16 @@ export function TableroRestaurante({ nombre, idioma }: { nombre: string; idioma:
   const tr = enIdioma(TR, idioma);
   const [x, setX] = useState<Tablero | null>(null);
   const [error, setError] = useState('');
+  // C-NEGOCIO-SIN-DATOS (30 nov 2026, prueba real de los 5 $): la cuenta de comercio recién creada no
+  // tiene negocio todavía. Antes se veía en rojo «Primero completa los datos…» sin ningún botón.
+  const [sinNegocio, setSinNegocio] = useState(false);
   useEffect(() => {
     pedir<{ tablero: Tablero }>('GET', '/datos/restaurante/tablero')
       .then((r) => setX(r.tablero))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => {
+        if (e instanceof ErrorApi && e.estado === 404) setSinNegocio(true);
+        else setError(e instanceof ErrorApi ? e.message : String(e));
+      });
   }, []);
   const d = (c: number) => formatearMonto(c, x?.moneda ?? 'USD', idioma);
   const periodo = (titulo: string, p: Periodo) => (
@@ -147,6 +162,13 @@ export function TableroRestaurante({ nombre, idioma }: { nombre: string; idioma:
   return (
     <section className="super tablero">
       <EncabezadoPagina titulo={`${t.hola}, ${nombre}`} detalle={t.detalle} />
+      {sinNegocio && (
+        <EstadoVacio titulo={t.sinNegocio} texto={t.sinNegocioTexto}>
+          <button type="button" className="boton" onClick={() => ir('/panel/restaurant')}>
+            {t.completar}
+          </button>
+        </EstadoVacio>
+      )}
       {error && (
         <p className="error-general" role="alert">
           {error}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TableroRestaurante } from './TableroRestaurante';
 
 // C-RENDIMIENTO-REST: el tablero del restaurante muestra horas, días y clientes.
@@ -44,5 +44,21 @@ describe('C-RENDIMIENTO-REST en el panel', () => {
     expect(screen.getByText('Nuevos').nextSibling?.textContent).toBe('2');
     expect(screen.getByText('Repiten').nextSibling?.textContent).toBe('2');
     expect(screen.getByText('Cancelados').nextSibling?.textContent).toBe('1');
+  });
+
+  it('C-NEGOCIO-SIN-DATOS: la cuenta sin negocio ve qué hacer y un botón, no un error en rojo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ error: 'Primero completa los datos de tu restaurante.' }), {
+          status: 404,
+        }),
+    );
+    window.history.pushState(null, '', '/panel');
+    render(<TableroRestaurante nombre="Prueba" idioma="es" />);
+    expect(await screen.findByText('Completa los datos de tu negocio')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Completar mis datos' }));
+    expect(window.location.pathname).toBe('/panel/restaurant');
   });
 });
