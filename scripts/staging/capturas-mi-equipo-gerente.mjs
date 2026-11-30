@@ -8,6 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { pedirConReintento } from './pedirConReintento.mjs';
 
 const URL = process.env.URL_PRUEBAS ?? 'https://staging.tumbite.com';
 const CLAVE = process.env.CLAVE_DEMO ?? 'Demo2026!';
@@ -16,7 +17,7 @@ mkdirSync(ENTREGA, { recursive: true });
 const vuelta = Date.now().toString(36);
 
 async function api(metodo, ruta, cuerpo, token) {
-  const r = await fetch(`${URL}${ruta}`, {
+  const r = await pedirConReintento(`${URL}${ruta}`, {
     method: metodo,
     headers: {
       'content-type': 'application/json',
