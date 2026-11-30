@@ -5880,6 +5880,37 @@ CREATE TABLE IF NOT EXISTS saldo_cargas_masivas (
 CREATE INDEX IF NOT EXISTS saldo_cargas_masivas_en_curso ON saldo_cargas_masivas(creado_en) WHERE estado = 'en_curso';
 CREATE INDEX IF NOT EXISTS saldo_cargas_masivas_fecha ON saldo_cargas_masivas(creado_en);
 
+-- C-POSTULACION-GERENTE (30 nov 2026): «Postúlate como Gerente de Zona» (divoox.com/zone-managers).
+-- Estados: nueva, en_revision, aprobada, rechazada. Aprobar NO nombra a nadie: el cargo se da desde
+-- «Equipos de zona». es_prueba = 1 no cuenta en el número del menú.
+CREATE TABLE IF NOT EXISTS postulaciones_gerente (
+  id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  documento TEXT NOT NULL,
+  celular TEXT NOT NULL,
+  correo TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  zona TEXT NOT NULL,
+  tiene_local INTEGER NOT NULL DEFAULT 0,
+  local_direccion TEXT NOT NULL DEFAULT '',
+  dedicacion TEXT NOT NULL DEFAULT '',
+  experiencia TEXT NOT NULL DEFAULT '',
+  horas TEXT NOT NULL DEFAULT '',
+  como_consigue TEXT NOT NULL DEFAULT '',
+  conoce_lineas INTEGER NOT NULL DEFAULT 0,
+  lineas_detalle TEXT NOT NULL DEFAULT '',
+  redes TEXT NOT NULL DEFAULT '',
+  porque TEXT NOT NULL DEFAULT '',
+  idioma TEXT NOT NULL DEFAULT 'es',
+  estado TEXT NOT NULL DEFAULT 'nueva',
+  es_prueba INTEGER NOT NULL DEFAULT 0,
+  nota TEXT NOT NULL DEFAULT '',
+  revisada_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_estado ON postulaciones_gerente(estado, creado_en);
+
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
 -- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada
