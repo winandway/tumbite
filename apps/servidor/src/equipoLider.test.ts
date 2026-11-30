@@ -276,3 +276,36 @@ describe('C-EQUIPO-CODIGO-NO-SE-PIERDE · el código nunca se pierde en silencio
     expect(MENSAJE_CODIGO_EQUIPO_EN_CLIENTES).toContain('Divoox Driver');
   });
 });
+
+describe('C-FICHA-FALTA · «Mi equipo» del Gerente: contadores y la ficha de lo que falta', () => {
+  it('cuenta conectados, trabajando, registrados y directos; cada falta trae su detalle', async () => {
+    const { m, lider, codigo, registrar, verEquipo, equipoId, conductor } = await conLinea();
+    // Entró con su código (directo).
+    expect((await registrar(codigo)).estado).toBe(201);
+    // Lo puso el equipo de Divoox desde su ficha (no es directo) y está en una carrera ahora.
+    const puesto = await conductor('Pedro Puesto', '+13055550303');
+    await m.DB.prepare('INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
+      .bind(puesto.id, equipoId)
+      .run();
+    await m.DB.prepare("INSERT INTO vehiculos (id, conductor_id, tipo) VALUES ('v-ahora', ?, 'moto')")
+      .bind(puesto.id)
+      .run();
+    await m.DB.prepare(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, conductor_id, vehiculo_id, zona_id, estado_general)
+       VALUES ('op-ahora', 'moto', 'viaje_pasajero', ?, ?, 'v-ahora', ?, 'en_curso')`,
+    )
+      .bind(lider.id, puesto.id, MIAMI)
+      .run();
+    const eq = await verEquipo(lider.token);
+    expect(eq.contadores).toMatchObject({ registrados: 2, directos: 1, trabajando: 1 });
+    const nico = eq.personas.find((p: { nombre: string }) => p.nombre === 'Nico Nuevo');
+    expect(nico).toMatchObject({ directo: true, trabajando: false });
+    expect(
+      eq.personas.find((p: { nombre: string }) => p.nombre === 'Pedro Puesto'),
+    ).toMatchObject({ directo: false, trabajando: true });
+    // La falta detallada (la misma que ve el conductor en Driver) viaja con el paso.
+    expect(
+      nico.faltan.some((f: { falta?: string }) => typeof f.falta === 'string' && f.falta.length),
+    ).toBe(true);
+  });
+});

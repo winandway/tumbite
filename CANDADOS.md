@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-FICHA-FALTA · «Mi equipo» del Gerente de Zona: cuatro contadores, «Pueden trabajar» y «Le falta a mi equipo» con la ficha única de lo que falta (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
+
+- **Qué se pedía.** Arriba: conectados, trabajando, registrados y directos. Una sección «Le falta a mi equipo» que al tocarla muestra solo a quienes todavía no pueden trabajar, cada uno con el DETALLE de lo que le falta (nada de «+5»): qué es, en qué pantalla de Driver se hace y la frase lista para decírsela, con WhatsApp y llamar. Quien pasa a verde sube solo a «Pueden trabajar». Solo su equipo, sin datos sensibles. Mismo cálculo que la luz «Puede trabajar» del panel.
+- **Pieza única.** `packages/compartido/src/fichaFalta.ts`: `fichaFalta`, `fichasDe` y `mensajeFaltas`. Las claves son las de la barra (`barraActivacion` + `faltanDeBarra`) y la falta detallada de `queTeFalta`; los botones nombrados son los de Inicio de Driver (`queTeFaltaLogica.ts`). La usará también el buscador público (sesión divoox-cinco-vehiculos, avisada).
+- **Servidor.** `equipoLider.ts`: cada persona trae `trabajando` (carrera asignada o en curso), `directo` (entró con el código: `referidos_conductor` o `pedidos_linea` de ese equipo) y en cada falta su `falta` detallada; contadores `trabajando` y `directos`. La luz del panel (`faltanDeBarra`) no cambia de forma.
+- **Driver.** `EquipoDelLider.tsx` con `seccionesEquipo.ts`: contadores nuevos, «Pueden trabajar», «Le falta a mi equipo» plegable con la ficha numerada y el WhatsApp con las frases.
+- **Candados.** `packages/compartido/src/fichaFalta.test.ts` (todo paso y falta con qué, dónde y frase en es y en; botón exacto; sin «+N»; mensaje numerado), `apps/servidor/src/equipoLider.test.ts` («C-FICHA-FALTA»: trabajando, directos y la falta detallada) y `apps/repartidor/src/grandes/equipoDelLider.test.ts` (contadores, orden de las secciones, la ficha única, quien pasa a verde sube). Rojo comprobado en las tres (módulo inexistente y contadores sin los campos).
+- **Qué NO tocar.** No escribir otra lista de textos de lo que falta: se agrega en `fichaFalta.ts`. No volver a «+N». No mostrar documentos, fotos, correo ni montos.
+
 ## C-GERENTE-ZONA · Gerentes de Zona: «Hacer Gerente de Zona», su sección del panel, el chulito azul y sus ganancias (30 nov 2026, roadmap 0.42 y 1c, orden de Richard por Gerencia) — todos los países · base, servidor, panel y Driver
 
 - **Qué se pedía.** Nombrar a un Gerente de Zona con un toque desde su ficha (eligiendo la zona), que nazca con su equipo, su código y su QR, que solo se le pida identidad, verlo en su propia sección con su equipo, caja y ganancias, reconocerlo en todas las listas, y pagarle el 10 % del saldo que vende más el 15 % de lo que Divoox gana con su equipo durante 12 meses, liquidado cada semana, con un acuerdo corto que acepta en la app. Manda `~/Gerencia/MODELO-GERENTE-DE-ZONA.md`: UN Gerente por zona, nada de líneas ni franquicias.

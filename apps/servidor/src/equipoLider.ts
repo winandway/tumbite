@@ -37,12 +37,19 @@ export type PersonaEquipo = {
   aprobado: boolean;
   /** Conectado y recibiendo carreras ahora mismo. */
   conectado: boolean;
+  /** C-FICHA-FALTA: en una carrera ahora mismo (asignada o en curso). */
+  trabajando: boolean;
+  /** C-FICHA-FALTA: entró al equipo con el código del Gerente (no lo puso el equipo de Divoox). */
+  directo: boolean;
   /** La luz verde «Puede trabajar». */
   puede: boolean;
   /** Su ciudad todavía no abre. */
   enEspera: boolean;
-  /** Lo que le falta para trabajar, en orden, y quién lo hace (el conductor o el equipo de Divoox). */
-  faltan: { clave: string; quien: string }[];
+  /**
+   * Lo que le falta para trabajar, en orden, y quién lo hace (el conductor o el equipo de Divoox). Con
+   * `falta`, la falta detallada que ve el conductor en Driver (la ficha de `fichaFalta` la usa).
+   */
+  faltan: { clave: string; quien: string; falta?: string }[];
   /** En qué paso va: los pasos hechos de los que cuentan. */
   hechos: number;
   total: number;
@@ -56,6 +63,10 @@ export type ContadoresEquipo = {
   aprobados: number;
   listos: number;
   conectados: number;
+  /** C-FICHA-FALTA: en una carrera ahora mismo. */
+  trabajando: number;
+  /** C-FICHA-FALTA: entraron con su código. */
+  directos: number;
   lesFalta: number;
   solicitudes: number;
   activos: number;
@@ -121,7 +132,12 @@ export async function equipoDelLider(
          EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = g.id AND h.estado = 'aprobada') AS aprobado,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada') AS carreras,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada'
-            AND o.actualizado_en > datetime('now', '-7 days')) AS carreras_7d
+            AND o.actualizado_en > datetime('now', '-7 days')) AS carreras_7d,
+         -- C-FICHA-FALTA: en una carrera ahora mismo, y si entró con el código del Gerente.
+         EXISTS (SELECT 1 FROM operaciones o WHERE o.conductor_id = g.id
+            AND o.estado_general IN ('asignada', 'en_curso')) AS trabajando,
+         (EXISTS (SELECT 1 FROM referidos_conductor rc WHERE rc.invitado_id = g.id AND rc.equipo_id = ?1)
+          OR EXISTS (SELECT 1 FROM pedidos_linea pl WHERE pl.usuario_id = g.id AND pl.equipo_id = ?1)) AS directo
          FROM gente g JOIN usuarios u ON u.id = g.id
         WHERE g.id <> ?2
         ORDER BY g.desde DESC LIMIT ${TOPE_PERSONAS_EQUIPO}`,
@@ -136,6 +152,8 @@ export async function equipoDelLider(
       aprobado: number;
       carreras: number;
       carreras_7d: number;
+      trabajando: number;
+      directo: number;
     }>();
   // La luz de cada uno: la MISMA barra del superadmin y del reparto, de a diez a la vez.
   const barras = new Map<string, Awaited<ReturnType<typeof barraActivacion>>>();
@@ -155,9 +173,15 @@ export async function equipoDelLider(
       desde: r.desde,
       aprobado: Number(r.aprobado) === 1,
       conectado: b.recibiendo,
+      trabajando: Number(r.trabajando) === 1,
+      directo: Number(r.directo) === 1,
       puede: b.listo,
       enEspera: Boolean(b.enEspera),
-      faltan: faltanDeBarra(b),
+      // C-FICHA-FALTA: con la falta detallada que ve el conductor en Driver (la ficha la usa).
+      faltan: faltanDeBarra(b).map((f) => {
+        const falta = b.pasos.find((x) => x.clave === f.clave)?.falta;
+        return falta ? { ...f, falta } : f;
+      }),
       hechos: b.hechos,
       total: b.total,
       carreras: Number(r.carreras),
@@ -177,6 +201,8 @@ export async function equipoDelLider(
       aprobados: cuantos((p) => p.aprobado),
       listos: cuantos((p) => p.puede),
       conectados: cuantos((p) => p.conectado),
+      trabajando: cuantos((p) => p.trabajando),
+      directos: cuantos((p) => p.directo),
       lesFalta: cuantos((p) => !p.puede),
       solicitudes: cuantos((p) => p.estado === 'solicitud'),
       activos: cuantos((p) => p.activo),

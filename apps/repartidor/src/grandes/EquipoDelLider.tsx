@@ -1,19 +1,29 @@
 import { useState } from 'react';
 import { Linking, Pressable, Share, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
-import { Boton, C, CodigoQR, Text } from '@tumbite/movil';
-import { type Falta, mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  fichasDe,
+  mensajeFaltas,
+} from '@tumbite/compartido';
+import { Boton, C, CodigoQR, Icono, Text } from '@tumbite/movil';
+import { type Falta, soloDigitos } from './equipoLiderTextos';
+import { seccionesEquipo } from './seccionesEquipo';
 import { AcuerdoGerente, GananciasGerente, useGerenteZona } from './GerenteZonaDriver';
 
 /**
  * C-EQUIPO-LIDER-REYES (29 nov 2026, Richard: «que vean todo lo de su gente… como reyes») — todos los
  * países. Lo que ve el líder de un equipo en «Mi equipo» (Driver en el celular y en la web, el mismo
  * código):
- * - arriba, los contadores: registrados, listos para trabajar, conectados ahora y les falta algo
- *   (y debajo aprobados, activos de 7 días y carreras);
- * - su gente, cada uno con su luz «Puede trabajar» / «Le falta…» (la MISMA del superadmin), si está
- *   conectado, en qué paso va, qué tiene que hacer él y qué revisa Divoox, y WhatsApp y llamar;
- * - quien se registró con el código de una línea espera que lo acepten: «Aceptar» o «Rechazar» ahí mismo;
+ * - arriba, los contadores: conectados, trabajando, registrados y directos (C-FICHA-FALTA, 30 nov 2026),
+ *   y debajo aprobados, activos de 7 días y carreras;
+ * - «Pueden trabajar»: quien tiene la luz verde (la MISMA del superadmin y del reparto);
+ * - «Le falta a mi equipo»: al tocarla, solo los pendientes, cada uno con la ficha ÚNICA de lo que le
+ *   falta (`fichasDe` del paquete compartido: qué es, dónde se hace en Driver y la frase para decírsela;
+ *   nunca «+5»), y WhatsApp con ese mensaje listo y llamar. Quien pasa a verde sube solo;
+ * - las solicitudes del modelo viejo, si quedara alguna: «Aceptar» o «Rechazar» ahí mismo;
  * - el código, el QR y compartir, para sumar más gente.
  * Nada sensible: ni documentos, ni fotos, ni correo, ni saldo. Solo su propio equipo (lo decide el
  * servidor).
@@ -22,6 +32,19 @@ const T = {
   es: {
     equipo: 'Tu equipo',
     registrados: 'Registrados',
+    trabajando: 'Trabajando',
+    directos: 'Directos',
+    pueden: (n: number) => `Pueden trabajar (${n})`,
+    lesFaltaTitulo: (n: number) => `Le falta a mi equipo (${n})`,
+    verLista: 'Toca para ver quién y qué le falta',
+    ocultar: 'Ocultar la lista',
+    nadiePendiente: 'Todo tu equipo puede trabajar.',
+    nadieVerde: 'Todavía nadie de tu equipo puede trabajar.',
+    porAceptar: 'Por aceptar',
+    trabajandoAhora: 'Trabajando ahora',
+    donde: 'Dónde:',
+    dile: 'Dile:',
+    loHaceDivoox: 'No tiene que hacer nada: lo revisa Divoox.',
     listos: 'Listos para trabajar',
     conectados: 'Conectados ahora',
     lesFalta: 'Les falta algo',
@@ -60,6 +83,19 @@ const T = {
   en: {
     equipo: 'Your team',
     registrados: 'Signed up',
+    trabajando: 'Working',
+    directos: 'Direct',
+    pueden: (n: number) => `Can work (${n})`,
+    lesFaltaTitulo: (n: number) => `What my team is missing (${n})`,
+    verLista: 'Tap to see who and what they’re missing',
+    ocultar: 'Hide the list',
+    nadiePendiente: 'Your whole team can work.',
+    nadieVerde: 'No one on your team can work yet.',
+    porAceptar: 'To accept',
+    trabajandoAhora: 'Working now',
+    donde: 'Where:',
+    dile: 'Tell them:',
+    loHaceDivoox: 'Nothing to do: Divoox is reviewing it.',
     listos: 'Ready to work',
     conectados: 'Online now',
     lesFalta: 'Missing something',
@@ -105,6 +141,10 @@ export type PersonaEquipo = {
   desde: string;
   aprobado: boolean;
   conectado: boolean;
+  /** C-FICHA-FALTA: en una carrera ahora mismo. */
+  trabajando?: boolean;
+  /** C-FICHA-FALTA: entró con el código del Gerente. */
+  directo?: boolean;
   puede: boolean;
   enEspera: boolean;
   faltan: Falta[];
@@ -119,6 +159,8 @@ export type ContadoresEquipo = {
   aprobados: number;
   listos: number;
   conectados: number;
+  trabajando?: number;
+  directos?: number;
   lesFalta: number;
   solicitudes: number;
   activos: number;
@@ -176,7 +218,7 @@ export function EquipoDelLider({
   alCambiar: () => void;
 }) {
   const t = enIdioma(T, idioma);
-  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [abierta, setAbierta] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState('');
   const personas = equipo.personas ?? [];
@@ -190,7 +232,8 @@ export function EquipoDelLider({
     activos: 0,
     carreras: 0,
   };
-  const visibles = personas.filter((p) => enFiltro(p, filtro));
+  // C-FICHA-FALTA: arriba «Pueden trabajar», abajo solo los pendientes (el mismo cálculo de la luz).
+  const { solicitudes, pueden, pendientes } = seccionesEquipo(personas);
   // C-GERENTE-ZONA: su cargo, su acuerdo y sus ganancias (null si no es Gerente de Zona).
   const gerente = useGerenteZona(api);
   async function resolver(id: string, aceptar: boolean) {
@@ -208,12 +251,50 @@ export function EquipoDelLider({
   const cifra = (etiqueta: string, n: number, color: string, testID: string) => (
     <View style={{ flexBasis: '47%', flexGrow: 1, ...tarjeta, gap: 2 }} testID={testID}>
       <Text style={{ fontSize: 26, fontWeight: '800', color }}>{n}</Text>
-      <Text style={{ color: GRIS, fontSize: 13 }}>{etiqueta}</Text>
+      <Text style={{ color: GRIS, fontSize: 13 }} numberOfLines={1}>
+        {etiqueta}
+      </Text>
     </View>
   );
-  const filtros: Filtro[] = k.solicitudes
-    ? ['todos', 'aceptar', 'falta', 'listos', 'conectados']
-    : ['todos', 'falta', 'listos', 'conectados'];
+  /** WhatsApp y llamar (con el mensaje listo), o «sin celular». */
+  const contacto = (p: PersonaEquipo, mensaje: string) => {
+    const digitos = p.telefono ? soloDigitos(p.telefono) : '';
+    if (!digitos) return <Text style={{ color: GRIS, fontSize: 12 }}>{t.sinCelular}</Text>;
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
+        <Boton
+          texto={t.whatsapp}
+          exito
+          enFila
+          icono="logo-whatsapp"
+          alTocar={() =>
+            void Linking.openURL(`https://wa.me/${digitos}?text=${encodeURIComponent(mensaje)}`)
+          }
+          testID={`equipo-whatsapp-${p.id}`}
+        />
+        <Boton
+          texto={t.llamar}
+          secundario
+          enFila
+          icono="call-outline"
+          alTocar={() => void Linking.openURL(`tel:+${digitos}`)}
+          testID={`equipo-llamar-${p.id}`}
+        />
+      </View>
+    );
+  };
+  const punto = (p: PersonaEquipo) => (
+    <View
+      style={{
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: p.conectado || p.trabajando ? C.exito : '#C4C7CC',
+      }}
+    />
+  );
+  const estadoDe = (p: PersonaEquipo) =>
+    p.trabajando ? t.trabajandoAhora : p.conectado ? t.conectado : t.desconectado;
   return (
     <View style={{ gap: 12 }} testID="mi-equipo-lider">
       {/* C-GERENTE-ZONA: el acuerdo que falta aceptar va arriba de todo. */}
@@ -225,158 +306,171 @@ export function EquipoDelLider({
         </Text>
         {equipo.ciudad ? <Text style={{ color: GRIS }}>{equipo.ciudad}</Text> : null}
       </View>
+      {/* C-FICHA-FALTA: conectados, trabajando, registrados y directos. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {cifra(t.registrados, k.registrados, C.secundario, 'equipo-registrados')}
-        {cifra(t.listos, k.listos, C.exito, 'equipo-listos')}
         {cifra(t.conectados, k.conectados, C.exito, 'equipo-conectados')}
-        {cifra(t.lesFalta, k.lesFalta, k.lesFalta ? C.primario : C.secundario, 'equipo-falta')}
+        {cifra(t.trabajando, k.trabajando ?? 0, C.exito, 'equipo-trabajando')}
+        {cifra(t.registrados, k.registrados, C.secundario, 'equipo-registrados')}
+        {cifra(t.directos, k.directos ?? 0, C.secundario, 'equipo-directos')}
       </View>
       <Text style={{ color: GRIS }} testID="equipo-resumen">
         {t.aprobados(k.aprobados)} · {t.activos(k.activos)} · {t.carreras(k.carreras)}
       </Text>
       <GananciasGerente estado={gerente} idioma={idioma} />
-      {personas.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {filtros.map((f) => (
-            <Pressable
-              key={f}
-              accessibilityRole="button"
-              accessibilityState={{ selected: filtro === f }}
-              onPress={() => setFiltro(f)}
-              testID={`equipo-filtro-${f}`}
-              style={{
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: filtro === f ? C.secundario : '#D0D2D6',
-                backgroundColor: filtro === f ? C.secundario : '#fff',
-              }}
-            >
-              <Text
-                style={{ color: filtro === f ? '#fff' : C.secundario, fontWeight: '700' }}
-                numberOfLines={1}
-              >
-                {new Map(Object.entries(t.filtros)).get(f)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : (
+      {!personas.length ? (
         <Text style={{ color: GRIS }} testID="equipo-vacio">
           {t.sinGente}
         </Text>
-      )}
-      {personas.length && !visibles.length ? (
-        <Text style={{ color: GRIS }}>{t.sinFiltro}</Text>
       ) : null}
       {error ? (
         <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
           {error}
         </Text>
       ) : null}
-      {visibles.map((p) => {
-        const falta = queLeFalta(p.faltan, idioma);
-        const digitos = p.telefono ? soloDigitos(p.telefono) : '';
-        return (
-          <View key={p.id} style={tarjeta} testID={`equipo-persona-${p.id}`}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: 5,
-                  backgroundColor: p.conectado ? C.exito : '#C4C7CC',
-                }}
-              />
-              <Text style={{ flex: 1, fontWeight: '800', fontSize: 16, color: C.secundario }}>
+      {solicitudes.length ? (
+        <View style={{ gap: 8 }} testID="equipo-por-aceptar">
+          <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+            {t.porAceptar}
+          </Text>
+          {solicitudes.map((p) => (
+            <View key={p.id} style={tarjeta} testID={`equipo-persona-${p.id}`}>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
                 {p.nombre}
               </Text>
-            </View>
-            <Text style={{ color: p.conectado ? C.exito : GRIS, fontSize: 13 }}>
-              {p.conectado ? t.conectado : t.desconectado} · {t.paso(p.hechos, p.total)} ·{' '}
-              {t.carrerasDe(p.carreras)}
-            </Text>
-            {p.estado === 'solicitud' ? (
-              <View style={{ gap: 6 }}>
-                <Text style={{ color: C.secundario }}>{t.solicitud}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
-                  <Boton
-                    texto={t.aceptar}
-                    exito
-                    enFila
-                    cargando={ocupado === p.id}
-                    alTocar={() => void resolver(p.id, true)}
-                    testID={`equipo-aceptar-${p.id}`}
-                  />
-                  <Boton
-                    texto={t.rechazar}
-                    secundario
-                    enFila
-                    alTocar={() => void resolver(p.id, false)}
-                    testID={`equipo-rechazar-${p.id}`}
-                  />
-                </View>
+              <Text style={{ color: C.secundario }}>{t.solicitud}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
+                <Boton
+                  texto={t.aceptar}
+                  exito
+                  enFila
+                  cargando={ocupado === p.id}
+                  alTocar={() => void resolver(p.id, true)}
+                  testID={`equipo-aceptar-${p.id}`}
+                />
+                <Boton
+                  texto={t.rechazar}
+                  secundario
+                  enFila
+                  alTocar={() => void resolver(p.id, false)}
+                  testID={`equipo-rechazar-${p.id}`}
+                />
               </View>
-            ) : null}
-            <View
-              style={{
-                borderRadius: 8,
-                padding: 8,
-                gap: 2,
-                backgroundColor: p.puede ? '#E8F4EC' : p.enEspera ? '#FFF6E0' : '#FDECEE',
-              }}
-              testID={`equipo-luz-${p.id}`}
-            >
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {personas.length ? (
+        <View style={{ gap: 8 }} testID="equipo-pueden">
+          <Text style={{ fontWeight: '800', fontSize: 16, color: C.exito }}>
+            {t.pueden(pueden.length)}
+          </Text>
+          {!pueden.length ? <Text style={{ color: GRIS }}>{t.nadieVerde}</Text> : null}
+          {pueden.map((p) => (
+            <View key={p.id} style={tarjeta} testID={`equipo-persona-${p.id}`}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {punto(p)}
+                <Text style={{ flex: 1, fontWeight: '800', fontSize: 16, color: C.secundario }}>
+                  {p.nombre}
+                </Text>
+              </View>
+              <Text style={{ color: p.conectado || p.trabajando ? C.exito : GRIS, fontSize: 13 }}>
+                {estadoDe(p)} · {t.puede} · {t.carrerasDe(p.carreras)}
+              </Text>
+              {contacto(p, mensajeFaltas(p.nombre, [], idioma))}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {personas.length ? (
+        <View style={{ gap: 8 }} testID="equipo-le-falta">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: abierta }}
+            onPress={() => setAbierta((a) => !a)}
+            testID="equipo-le-falta-abrir"
+            style={[tarjeta, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
               <Text
                 style={{
                   fontWeight: '800',
-                  color: p.puede ? C.exito : p.enEspera ? '#8A5A00' : C.primario,
+                  fontSize: 16,
+                  color: pendientes.length ? C.primario : C.secundario,
                 }}
               >
-                {p.puede ? t.puede : p.enEspera ? t.enEspera : t.leFalta}
+                {t.lesFaltaTitulo(pendientes.length)}
               </Text>
-              {!p.puede && falta.tieneQue ? (
-                <Text style={{ color: C.secundario }}>{falta.tieneQue}</Text>
-              ) : null}
-              {!p.puede && falta.revisaDivoox ? (
-                <Text style={{ color: GRIS }}>{falta.revisaDivoox}</Text>
-              ) : null}
+              <Text style={{ color: GRIS, fontSize: 13 }}>
+                {!pendientes.length ? t.nadiePendiente : abierta ? t.ocultar : t.verLista}
+              </Text>
             </View>
-            <Text style={{ color: GRIS, fontSize: 12 }}>
-              {t.desde(fechaCorta(p.desde, idioma))}
-            </Text>
-            {digitos ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
-                <Boton
-                  texto={t.whatsapp}
-                  exito
-                  enFila
-                  icono="logo-whatsapp"
-                  alTocar={() =>
-                    void Linking.openURL(
-                      `https://wa.me/${digitos}?text=${encodeURIComponent(
-                        mensajeWhatsApp(p.nombre, p.puede ? '' : falta.tieneQue, idioma),
-                      )}`,
-                    )
-                  }
-                  testID={`equipo-whatsapp-${p.id}`}
-                />
-                <Boton
-                  texto={t.llamar}
-                  secundario
-                  enFila
-                  icono="call-outline"
-                  alTocar={() => void Linking.openURL(`tel:+${digitos}`)}
-                  testID={`equipo-llamar-${p.id}`}
-                />
-              </View>
-            ) : (
-              <Text style={{ color: GRIS, fontSize: 12 }}>{t.sinCelular}</Text>
-            )}
-          </View>
-        );
-      })}
+            {pendientes.length ? (
+              <Icono
+                nombre={abierta ? 'chevron-up' : 'chevron-down'}
+                tamano={20}
+                color={C.secundario}
+              />
+            ) : null}
+          </Pressable>
+          {abierta
+            ? pendientes.map((p) => {
+                const fichas = fichasDe(p.faltan, idioma);
+                return (
+                  <View key={p.id} style={tarjeta} testID={`equipo-persona-${p.id}`}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      {punto(p)}
+                      <Text
+                        style={{ flex: 1, fontWeight: '800', fontSize: 16, color: C.secundario }}
+                      >
+                        {p.nombre}
+                      </Text>
+                    </View>
+                    <Text style={{ color: GRIS, fontSize: 13 }}>
+                      {estadoDe(p)} · {t.paso(p.hechos, p.total)} ·{' '}
+                      {t.desde(fechaCorta(p.desde, idioma))}
+                    </Text>
+                    {p.enEspera ? (
+                      <Text style={{ color: '#8A5A00', fontWeight: '700' }}>{t.enEspera}</Text>
+                    ) : null}
+                    <View style={{ gap: 8 }} testID={`equipo-ficha-${p.id}`}>
+                      {fichas.map((f, n) => (
+                        <View
+                          key={`${f.clave}-${n}`}
+                          style={{
+                            borderRadius: 8,
+                            padding: 8,
+                            gap: 2,
+                            backgroundColor: f.loHaceDivoox ? '#F2F3F5' : '#FDECEE',
+                          }}
+                        >
+                          <Text style={{ fontWeight: '800', color: C.secundario }}>
+                            {n + 1}. {f.que}
+                          </Text>
+                          {f.loHaceDivoox ? (
+                            <Text style={{ color: GRIS }}>{t.loHaceDivoox}</Text>
+                          ) : (
+                            <>
+                              <Text style={{ color: C.secundario }}>
+                                <Text style={{ fontWeight: '700' }}>{t.donde}</Text> {f.donde}
+                              </Text>
+                              <Text style={{ color: GRIS }}>
+                                <Text style={{ fontWeight: '700', color: C.secundario }}>
+                                  {t.dile}
+                                </Text>{' '}
+                                {f.frase}
+                              </Text>
+                            </>
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                    {contacto(p, mensajeFaltas(p.nombre, fichas, idioma))}
+                  </View>
+                );
+              })
+            : null}
+        </View>
+      ) : null}
       <View style={[tarjeta, { alignItems: 'center' }]} testID="equipo-invitar">
         <Text style={{ color: GRIS }}>{t.codigo}</Text>
         <CodigoQR texto={equipo.enlace} numero={equipo.codigo} tamano={180} />

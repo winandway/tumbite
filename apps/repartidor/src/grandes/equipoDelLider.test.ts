@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
+import { seccionesEquipo } from './seccionesEquipo';
 
 /**
  * C-EQUIPO-LIDER-REYES (29 nov 2026) — todos los países. «Mi equipo» del líder en Driver (celular y
@@ -37,10 +38,24 @@ describe('C-EQUIPO-LIDER-REYES · qué le falta, en palabras', () => {
 describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
   const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
   const equipo = readFileSync(join(import.meta.dirname, 'MiEquipo.tsx'), 'utf8');
-  it('los cuatro contadores arriba y el resumen', () => {
-    for (const id of ['equipo-registrados', 'equipo-listos', 'equipo-conectados', 'equipo-falta'])
+  it('C-FICHA-FALTA: los cuatro contadores arriba (conectados, trabajando, registrados, directos) y el resumen', () => {
+    for (const id of [
+      'equipo-conectados',
+      'equipo-trabajando',
+      'equipo-registrados',
+      'equipo-directos',
+    ])
       expect(s).toContain(`'${id}'`);
     expect(s).toContain('testID="equipo-resumen"');
+  });
+  it('C-FICHA-FALTA: «Pueden trabajar» arriba y «Le falta a mi equipo» abajo, con la ficha única y sin «+N»', () => {
+    expect(s).toContain('testID="equipo-pueden"');
+    expect(s).toContain('testID="equipo-le-falta"');
+    expect(s.indexOf('testID="equipo-pueden"')).toBeLessThan(s.indexOf('testID="equipo-le-falta"'));
+    // La ficha es la pieza única del paquete compartido (la misma del buscador público).
+    expect(s).toMatch(/fichasDe\(/);
+    expect(s).toMatch(/mensajeFaltas\(/);
+    expect(s).not.toMatch(/`\+\$\{/);
   });
   it('cada persona: conectado, luz, WhatsApp y llamar; aceptar o rechazar la solicitud', () => {
     expect(s).toMatch(/https:\/\/wa\.me\/\$\{digitos\}/);
@@ -62,5 +77,26 @@ describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
   it('«Mi equipo» usa la vista del líder', () => {
     expect(equipo).toMatch(/<EquipoDelLider/);
     expect(equipo).toMatch(/ayudaLider:\s+'Tu gente desde que se registra/);
+  });
+});
+
+describe('C-FICHA-FALTA · las secciones de «Mi equipo»', () => {
+  const p = (id: string, puede: boolean, estado: 'miembro' | 'solicitud' = 'miembro') => ({
+    id,
+    puede,
+    estado,
+  });
+  it('quien pasa a verde sale de «Le falta» y sube a «Pueden trabajar»; abajo solo los pendientes', () => {
+    const antes = seccionesEquipo([p('a', false), p('b', true), p('c', false)]);
+    expect(antes.pueden.map((x) => x.id)).toEqual(['b']);
+    expect(antes.pendientes.map((x) => x.id)).toEqual(['a', 'c']);
+    const despues = seccionesEquipo([p('a', true), p('b', true), p('c', false)]);
+    expect(despues.pueden.map((x) => x.id)).toEqual(['a', 'b']);
+    expect(despues.pendientes.map((x) => x.id)).toEqual(['c']);
+  });
+  it('las solicitudes (modelo viejo) van aparte y no se cuentan dos veces', () => {
+    const s = seccionesEquipo([p('a', false, 'solicitud'), p('b', false)]);
+    expect(s.solicitudes.map((x) => x.id)).toEqual(['a']);
+    expect(s.pendientes.map((x) => x.id)).toEqual(['b']);
   });
 });
