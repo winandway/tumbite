@@ -304,7 +304,7 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         ),
       ],
       preguntas: [
-        '¿Cómo me registro como taxista en Divoox?',
+        '¿Cómo me registro como Autodriver en Divoox?',
         '¿Qué papeles piden para Divoox Carro?',
         '¿Cómo sé si ya me aprobaron para Carro?',
       ],
@@ -750,7 +750,7 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         ),
       ],
       preguntas: [
-        'How do I sign up as a taxi driver on Divoox?',
+        'How do I sign up as an Autodriver on Divoox?',
         'What documents does Divoox Car require?',
         'How do I know I’m approved for Car?',
       ],

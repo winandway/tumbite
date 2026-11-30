@@ -109,6 +109,8 @@ describe('pie de página y páginas por lugar', () => {
       '/track',
       // C-POSTULACION-GERENTE: el cargo de Gerente de Zona.
       '/zone-managers',
+      // C-CENTRO-MARCA: el centro de marca.
+      '/brand',
       // C-DESCARGAS (4 nov 2026): la zona de descarga de las tres apps.
       '/download',
       '/docs',

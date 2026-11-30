@@ -207,7 +207,7 @@ export function rolDeLaConversacion(
 }
 
 const HABLA_DE_CONDUCIR =
-  /\b(conductor\w*|conducir|manejar|manejo|trabajar|trabajo|repartir|repartidor\w*|mototaxista|taxista|driver|drive|driving|courier)\b/;
+  /\b(conductor\w*|conducir|manejar|manejo|trabajar|trabajo|repartir|repartidor\w*|mototaxista|taxista|motodriver|autodriver|driver|drive|driving|courier)\b/;
 
 /**
  * C-CAMILA-PAPEL: las guías de Docs para quien pregunta. A un pasajero no se le contesta con las

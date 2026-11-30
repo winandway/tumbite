@@ -1,6 +1,6 @@
 /**
  * C-CARRO-PAPELES-PAIS (13 nov 2026) — Venezuela. `conductor_documentos` nació (C-PAPELES-CONDUCTOR) con
- * una lista cerrada de tipos (CHECK) que solo conocía los papeles del mototaxista. El taxista sube
+ * una lista cerrada de tipos (CHECK) que solo conocía los papeles del Motodriver. El Autodriver sube
  * también su licencia de conducir (`licencia_conducir`). SQLite no cambia un CHECK: si la tabla es la
  * vieja, se rehace con la lista nueva sin perder filas (una sola vez; después ya no coincide).
  *

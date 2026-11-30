@@ -30,7 +30,7 @@ import { cotizarParaCliente } from './viajesPasajero';
 
 /**
  * C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS (16 nov 2026, todos los países). Nacen del piloto de El
- * Vigía y Tucaní: mototaxistas con clientes fijos (la niña a la escuela cada mañana, el trabajo a la
+ * Vigía y Tucaní: Motodrivers con clientes fijos (la niña a la escuela cada mañana, el trabajo a la
  * misma hora, «siempre el mismo conductor»). Ficha con las fuentes:
  * docs/investigaciones-rea/2026-11-16-conductor-de-confianza-y-viajes-fijos.md.
  *

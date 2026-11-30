@@ -42,7 +42,7 @@ const ES: Guias = {
     resumen:
       'Elige al conductor con quien ya viajaste y te gustó: cuando pidas Moto, Carro o un envío, tu viaje le llega primero a él.',
     explicacion: [
-      'Muchas personas tienen «su» conductor: el mototaxista que las lleva siempre, el que conoce la casa y la familia. En Divoox puedes marcarlo como tu conductor de confianza y seguir pidiéndolo por la app, con el precio fijo, el viaje compartido en vivo y la ayuda de siempre.',
+      'Muchas personas tienen «su» conductor: el Motodriver que las lleva siempre, el que conoce la casa y la familia. En Divoox puedes marcarlo como tu conductor de confianza y seguir pidiéndolo por la app, con el precio fijo, el viaje compartido en vivo y la ayuda de siempre.',
       'Puedes tener hasta 3 conductores de confianza. Solo puedes elegir a alguien con quien ya hiciste un viaje completo en Divoox.',
       'Cuando pides, si tu conductor de confianza está conectado y cerca, el viaje le llega primero a él, solo a él, durante 1 minuto. Si lo acepta, va por ti. Si no puede o no responde, el viaje pasa enseguida a los demás conductores: nunca te quedas esperando sin respuesta.',
       'Al pedir ves «Pedir primero a» con el nombre de tu conductor. Puedes cambiarlo por otro de los tuyos o elegir «Cualquier conductor».',

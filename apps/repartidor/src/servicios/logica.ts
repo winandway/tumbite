@@ -147,7 +147,7 @@ const ORDEN: Record<EstadoTarjetaServidor, number> = {
   en_revision: 5,
   agregar: 6,
 };
-// Tramo 1 (registro real, 23 nov 2026): los viajes con pasajero primero (el trabajo del mototaxista).
+// Tramo 1 (registro real, 23 nov 2026): los viajes con pasajero primero (el trabajo del Motodriver).
 const ORDEN_SERVICIO = ['moto', 'carro', 'comida', 'envios'];
 export function ordenarServicios(servicios: ServicioPanel[]): ServicioPanel[] {
   const rango = (s: ServicioPanel) => new Map(Object.entries(ORDEN)).get(s.estado) ?? 9;

@@ -267,6 +267,29 @@ describe('NXT-7 · C-FOTOS-LIVIANAS: tres tamaños en WebP', () => {
     expect((await ver('/docs/presentaciones/Con-Mayuscula.PDF')).status).toBe(404);
   });
 
+  // C-CENTRO-MARCA (30 nov 2026): el kit del centro de marca sale del almacén y siempre se descarga.
+  it('sirve el kit de marca desde el almacén como descarga, y nada con nombres raros', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await r2.bucket.put('marca-kit/divoox-marca.zip', new Uint8Array([80, 75, 3, 4]));
+    await r2.bucket.put('marca-kit/divoox-logo.svg', new TextEncoder().encode('<svg/>'));
+    const ver = (url: string, method = 'GET') =>
+      app.request(url, { method }, { DB: m.DB, BUCKET: r2.bucket });
+    const zip = await ver('/media/marca/divoox-marca.zip');
+    expect(zip.status).toBe(200);
+    expect(zip.headers.get('content-type')).toBe('application/zip');
+    expect(zip.headers.get('content-disposition')).toBe('attachment; filename="divoox-marca.zip"');
+    const svg = await ver('/media/marca/divoox-logo.svg');
+    expect(svg.headers.get('content-type')).toBe('image/svg+xml');
+    expect(svg.headers.get('content-disposition')).toMatch(/^attachment/);
+    expect((await ver('/media/marca/divoox-marca.zip', 'HEAD')).headers.get('content-length')).toBe(
+      '4',
+    );
+    expect((await ver('/media/marca/divoox-otro.zip')).status).toBe(404);
+    expect((await ver('/media/marca/..%2Fsecreto.zip')).status).toBe(404);
+    expect((await ver('/media/marca/divoox-logo.html')).status).toBe(404);
+  });
+
   // C-DOCS-VIDEO (19 nov 2026): el video de Docs se sirve por partes desde el almacén.
   describe('el video de Docs', () => {
     const VIDEO = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
@@ -305,7 +328,13 @@ describe('NXT-7 · C-FOTOS-LIVIANAS: tres tamaños en WebP', () => {
         await r2.bucket.put(`docs-video/${n}`, VIDEO);
         for (const method of ['GET', 'HEAD'])
           expect(
-            (await app.request(`/media/docs-video/${n}`, { method }, { DB: m.DB, BUCKET: r2.bucket })).status,
+            (
+              await app.request(
+                `/media/docs-video/${n}`,
+                { method },
+                { DB: m.DB, BUCKET: r2.bucket },
+              )
+            ).status,
             n,
           ).toBe(404);
       }

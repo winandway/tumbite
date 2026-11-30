@@ -253,7 +253,7 @@ try {
         clave,
         tipo: 'pago_movil',
         banco: 'Banco de pruebas',
-        titular: 'Taxista de prueba',
+        titular: 'Autodriver de prueba',
         identificador: '0412-0000000 · V-00000000',
       }),
       'cargar el pago móvil',
@@ -294,7 +294,7 @@ try {
       'iniciar',
     );
     if (metodoPago === 'pago_movil') {
-      exigir(vista.pagoMovil?.datos?.titular === 'Taxista de prueba', 'no se ve el pago móvil');
+      exigir(vista.pagoMovil?.datos?.titular === 'Autodriver de prueba', 'no se ve el pago móvil');
       const pm = ok(
         await paso(tokens.conductorVe, v.id, 'pago-movil', {
           recibido: true,

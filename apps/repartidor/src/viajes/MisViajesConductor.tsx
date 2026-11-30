@@ -4,7 +4,7 @@ import { ErrorApi, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 
 /**
- * C-VIAJES-HISTORIAL (13 nov 2026) — todos los países. «Mis viajes» del conductor de Moto y Carro: la
+ * C-VIAJES-HISTORIAL (13 nov 2026) — todos los países. «Mis viajes» del Motodriver y del Autodriver: la
  * lista por páginas, el recibo de cada viaje y, arriba, los objetos que un pasajero olvidó en su
  * vehículo la última semana (el contacto es por soporte: no se muestran teléfonos).
  */

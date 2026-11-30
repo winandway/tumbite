@@ -194,6 +194,48 @@ media.on(['GET', 'HEAD'], '/docs/presentaciones/:archivo', async (c) => {
 });
 
 /**
+ * C-CENTRO-MARCA (30 nov 2026, roadmap 0.49): los archivos del centro de marca (divoox.com/brand):
+ * logotipo, isotipo y emblemas en SVG, PNG y PDF, los paquetes de publicidad y los .zip. Viven en el
+ * almacén del sitio (`marca-kit/<archivo>`), nunca en el paquete (C-PAQUETE-DIETA). Los arma
+ * `scripts/marca/generar-centro-marca.mjs` y los sube `subir-centro-marca.mjs`. Solo lee.
+ */
+export const ARCHIVO_MARCA = /^(divoox-[a-z0-9-]{1,80}\.(svg|png|pdf|zip)|LEEME\.txt)$/;
+const TIPO_MARCA: Record<string, string> = {
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  pdf: 'application/pdf',
+  zip: 'application/zip',
+  txt: 'text/plain; charset=utf-8',
+};
+
+media.on(['GET', 'HEAD'], '/media/marca/:archivo', async (c) => {
+  const { archivo } = c.req.param();
+  if (!ARCHIVO_MARCA.test(archivo)) return c.text('No encontrado', 404);
+  const clave = `marca-kit/${archivo}`;
+  const extension = archivo.slice(archivo.lastIndexOf('.') + 1);
+  const headers = new Headers({
+    'content-type':
+      new Map(Object.entries(TIPO_MARCA)).get(extension) ?? 'application/octet-stream',
+    // Se descarga con su nombre (el .zip y el «Descargar» de cada pieza); un SVG nunca corre como página.
+    'content-disposition': `attachment; filename="${archivo}"`,
+    'x-content-type-options': 'nosniff',
+    // El nombre no lleva huella: una hora de caché y la etiqueta para revalidar.
+    'cache-control': 'public, max-age=3600',
+  });
+  if (c.req.method === 'HEAD') {
+    const dato = await almacen(c.env).head(clave);
+    if (!dato) return c.text('No encontrado', 404);
+    if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
+    headers.set('etag', dato.httpEtag);
+    return new Response(null, { headers });
+  }
+  const obj = await almacen(c.env).get(clave);
+  if (!obj) return c.text('No encontrado', 404);
+  headers.set('etag', obj.httpEtag);
+  return new Response(obj.body, { headers });
+});
+
+/**
  * C-DOCS-VIDEO (19 nov 2026): los videos de Docs. Viven en el almacén del sitio
  * (`docs-video/<nombre>-<huella>.mp4`), nunca en el paquete; los sube `scripts/docs/subir-video.mjs`.
  * Se sirven por PARTES (cabecera Range): el iPhone no reproduce un video si el servidor no las

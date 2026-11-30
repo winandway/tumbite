@@ -1,4 +1,5 @@
 import { LINEAS_CON_JEFE_ACTIVAS, enIdioma } from '@tumbite/compartido';
+import { CentroMarca } from './sitio/CentroMarca';
 import { GerentesZona } from './sitio/GerentesZona';
 import { Olvide, Restablecer } from './panel/Restablecer';
 import { AceptarInvitacion } from './panel/AceptarInvitacion';
@@ -253,6 +254,13 @@ export function App() {
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
         <GerentesZona idioma={idioma} />
+      </Sitio>
+    );
+  // C-CENTRO-MARCA: el centro de marca (/marca, /es/marca y /en/brand llevan aquí).
+  if (ruta === '/brand')
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <CentroMarca idioma={idioma} />
       </Sitio>
     );
   if (ruta === '/calculator')

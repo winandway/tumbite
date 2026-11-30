@@ -47,7 +47,7 @@ export async function subirA(e: EscenarioVe, ruta: string, token: string) {
 }
 
 /**
- * Lo que el equipo revisa y aprueba de un conductor de moto (papeles de la moto, licencia, identidad,
+ * Lo que el equipo revisa y aprueba de un Motodriver (papeles de la moto, licencia, identidad,
  * edad, casco y la habilitación de Moto). Sirve para el conductor que nace aprobado y para el que
  * completa sus papeles después (C-PLAZO-PAPELES).
  */

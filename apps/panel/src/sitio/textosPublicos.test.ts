@@ -93,4 +93,51 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
     );
     expect(conStartup).toEqual([]);
   });
+  /**
+   * C-MOTODRIVER (30 nov 2026, orden de Richard por Gerencia, roadmap 1e): los que trabajan en moto se
+   * ofenden con «mototaxista». En todo lo visible (apps, web, panel, Camila, Docs y guías) al que
+   * maneja una moto se le dice «Motodriver» y al que maneja un carro, «Autodriver». Se revisa todo el
+   * código de las apps, el servidor y las piezas comunes, fuera de los comentarios. Solo se exceptúan
+   * los reconocedores de lo que ESCRIBE la persona (Camila y el buscador de Docs entienden la palabra
+   * vieja, pero nunca la dicen).
+   */
+  it('C-MOTODRIVER: nada visible dice «mototaxista» ni «taxista»; se dice Motodriver y Autodriver', () => {
+    const raiz = join(__dirname, '..', '..', '..', '..');
+    const fuentes = (d: string): string[] =>
+      readdirSync(join(raiz, d)).flatMap((n) => {
+        const r = `${d}/${n}`;
+        if (['node_modules', 'dist', 'dist-web', '.dist-worker'].includes(n)) return [];
+        if (statSync(join(raiz, r)).isDirectory()) return fuentes(r);
+        return /\.(tsx?|mjs|json)$/.test(n) && !/\.(test|spec)\./.test(n) ? [r] : [];
+      });
+    const reconocedores = [
+      'apps/panel/src/sitio/docs/sinonimos.ts',
+      'apps/servidor/src/camila/papeles.ts',
+      'apps/servidor/src/camila/herramientas.ts',
+    ];
+    const prohibido =
+      /mototaxistas?|\btaxistas?\b|\bconductor(es)? de (moto|carro)\b|\bmoto drivers?\b|\btaxi drivers?\b/i;
+    const todas = [
+      'apps/cliente/src',
+      'apps/repartidor/src',
+      'apps/restaurante/src',
+      'apps/panel/src',
+      'apps/servidor/src',
+      'packages/compartido/src',
+      'packages/movil/src',
+    ].flatMap(fuentes);
+    expect(todas.length).toBeGreaterThan(500);
+    const malos = todas
+      .filter((f) => !reconocedores.includes(f))
+      .flatMap((f) =>
+        sinComentarios(readFileSync(join(raiz, f), 'utf8'))
+          .split('\n')
+          .filter((l) => prohibido.test(l))
+          .map((l) => `${f}: ${l.trim().slice(0, 120)}`),
+      );
+    expect(malos).toEqual([]);
+    // Y se dice el nombre nuevo donde se habla del alta y de la espera del pasajero.
+    expect(JSON.stringify(DOCS)).toMatch(/Autodriver/);
+    expect(JSON.stringify(DOCS)).toMatch(/Motodriver/);
+  });
 });

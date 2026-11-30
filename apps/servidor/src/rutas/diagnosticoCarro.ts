@@ -10,12 +10,12 @@ import { ErrorDatos } from '../validar';
  * EE. UU. El guion scripts/staging/probar-carro.mjs pide viajes por la API como las apps: Carro en
  * El Vigía (efectivo y pago móvil, comisión del saldo prepago) y en Detroit (tarjeta de prueba y
  * propina). Estas rutas viven detrás de la puerta del diagnóstico (solo pruebas o local, con el
- * secreto del reloj) y hacen solo lo que no se prueba aquí (el alta del taxista ya la prueba
+ * secreto del reloj) y hacen solo lo que no se prueba aquí (el alta del Autodriver ya la prueba
  * probar-moto-venezuela.mjs y C-CARRO-PAPELES-PAIS):
  *
  * - pases de sesión de 30 minutos para cuentas FIJAS que se reutilizan (zz-car-…): el saldo y el
- *   libro del taxista venezolano no se borran nunca (borrar dinero a mano descuadra la conciliación);
- * - el taxista de cada país con su carro aprobado, sus requisitos de Carro cumplidos, conectado en
+ *   libro del Autodriver venezolano no se borran nunca (borrar dinero a mano descuadra la conciliación);
+ * - el Autodriver de cada país con su carro aprobado, sus requisitos de Carro cumplidos, conectado en
  *   la recogida, y los demás conductores de esa ciudad desconectados (nadie más se lleva la oferta);
  * - Detroit abierta para Carro con una tarifa DE PRUEBA si todavía no tiene (solo en este sitio).
  */
@@ -58,8 +58,8 @@ export function rutasCarroGuion(diagnostico: App) {
     await db.batch([
       usuario(equipo, 'admin', 'Soporte de pruebas'),
       usuario(cliente, 'cliente', 'Pasajero de prueba'),
-      usuario(conductorVe, 'repartidor', 'Taxista de prueba'),
-      usuario(conductorUs, 'repartidor', 'Taxista de prueba EE. UU.'),
+      usuario(conductorVe, 'repartidor', 'Autodriver de prueba'),
+      usuario(conductorUs, 'repartidor', 'Autodriver de prueba EE. UU.'),
       db.prepare('DELETE FROM sesiones WHERE usuario_id IN (?, ?, ?, ?)').bind(...ids),
       ...ids.map((id, i) =>
         db
@@ -114,7 +114,7 @@ export function rutasCarroGuion(diagnostico: App) {
     });
   });
 
-  /** El taxista de `quien` (ve | us) listo para Carro y conectado en la recogida de su ciudad. */
+  /** El Autodriver de `quien` (ve | us) listo para Carro y conectado en la recogida de su ciudad. */
   diagnostico.post('/interno/diagnostico/carro/conductor', async (c) => {
     const db = base(c);
     const cuerpo = (await c.req.json().catch(() => ({}))) as {
@@ -125,7 +125,7 @@ export function rutasCarroGuion(diagnostico: App) {
     };
     const quien = cuerpo.quien === 'us' ? 'us' : 've';
     const conductor = quien === 'us' ? CARRO_GUION.conductorUs : CARRO_GUION.conductorVe;
-    // C-CARRO-GUION-ZONA: el taxista va a la zona que de verdad cotizó el viaje (el guion la manda).
+    // C-CARRO-GUION-ZONA: el Autodriver va a la zona que de verdad cotizó el viaje (el guion la manda).
     // En el sitio de pruebas otra zona puede cubrir el mismo punto (Novi cubre Detroit): ponerlo en
     // la zona fija dejaba la oferta sin candidatos.
     const pedida =
@@ -152,7 +152,7 @@ export function rutasCarroGuion(diagnostico: App) {
       .first();
     if (abierto)
       throw new ErrorDatos(
-        'El taxista de pruebas tiene un viaje abierto: ciérralo primero.',
+        'El Autodriver de pruebas tiene un viaje abierto: ciérralo primero.',
         undefined,
         409,
       );
@@ -232,7 +232,7 @@ export function rutasCarroGuion(diagnostico: App) {
   });
 
   /**
-   * C-VIAJE-PARADAS: el taxista de prueba «maneja» hasta un punto con el viaje ya en curso (el guion no
+   * C-VIAJE-PARADAS: el Autodriver de prueba «maneja» hasta un punto con el viaje ya en curso (el guion no
    * puede mandarlo por la app: un salto de cientos de metros en segundos se descarta como GPS falso, y
    * está bien que así sea). Solo mueve las dos cuentas fijas del guion.
    */

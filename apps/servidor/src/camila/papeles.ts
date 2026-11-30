@@ -16,12 +16,12 @@ import type { IdiomaCamila } from './identidad';
 const PREGUNTA_PAPELES =
   /\b(papel|papeles|documento|documentos|requisito|requisitos|licencia|cedula|reverso|por detras|por delante|los dos lados|ambos lados|que necesito|que piden|que me piden|documents?|paperwork|requirements?|license|both sides)\b/;
 const DE_CONDUCTOR =
-  /\b(conductor|conducir|manejar|mototaxi\w*|taxista|repartidor|repartir|trabajar|driver|drive|rider|courier|moto|carro|licencia|license|papeles|reverso)\b/;
+  /\b(conductor|conducir|manejar|mototaxi\w*|taxista|motodriver|autodriver|repartidor|repartir|trabajar|driver|drive|rider|courier|moto|carro|licencia|license|papeles|reverso)\b/;
 
 const servicioDe = (t: string) =>
-  /\b(moto|mototaxi\w*|motorizado)\b/.test(t)
+  /\b(moto|mototaxi\w*|motorizado|motodriver)\b/.test(t)
     ? 'moto'
-    : /\b(carro|taxi|taxista|car)\b/.test(t)
+    : /\b(carro|taxi|taxista|autodriver|car)\b/.test(t)
       ? 'carro'
       : null;
 

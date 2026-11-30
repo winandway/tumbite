@@ -1055,7 +1055,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "La próxima vez que pidas, revisa la línea «Pedir primero a»: ahí está tu conductor.",
    "Para ver o quitar a tus conductores, entra a «Conductores de confianza» en tu cuenta y usa los tres puntos."
   ],
-  "cuerpo": "Muchas personas tienen «su» conductor: el mototaxista que las lleva siempre, el que conoce la casa y la familia. En Divoox puedes marcarlo como tu conductor de confianza y seguir pidiéndolo por la app, con el precio fijo, el viaje compartido en vivo y la ayuda de siempre. Puedes tener hasta 3 conductores de confianza. Solo puedes elegir a alguien con quien ya hiciste un viaje completo en Divoox. Cuando pides, si tu conductor de confianza está conectado y cerca, el viaje le llega primero a él, solo a él, durante 1 minuto. Si lo acepta, va por ti. Si no puede o no responde, el viaje pasa enseguida a los demás conductores: nunca te quedas esperando sin respuesta. Al pedir ves «Pedir primero a» con el nombre de tu conductor. Puedes cambiarlo por otro de los tuyos o elegir «Cualquier conductor». Tu teléfono y el del conductor siguen protegidos: se hablan por el chat del viaje, como en cualquier viaje de Divoox."
+  "cuerpo": "Muchas personas tienen «su» conductor: el Motodriver que las lleva siempre, el que conoce la casa y la familia. En Divoox puedes marcarlo como tu conductor de confianza y seguir pidiéndolo por la app, con el precio fijo, el viaje compartido en vivo y la ayuda de siempre. Puedes tener hasta 3 conductores de confianza. Solo puedes elegir a alguien con quien ya hiciste un viaje completo en Divoox. Cuando pides, si tu conductor de confianza está conectado y cerca, el viaje le llega primero a él, solo a él, durante 1 minuto. Si lo acepta, va por ti. Si no puede o no responde, el viaje pasa enseguida a los demás conductores: nunca te quedas esperando sin respuesta. Al pedir ves «Pedir primero a» con el nombre de tu conductor. Puedes cambiarlo por otro de los tuyos o elegir «Cualquier conductor». Tu teléfono y el del conductor siguen protegidos: se hablan por el chat del viaje, como en cualquier viaje de Divoox."
  },
  {
   "idioma": "es",
@@ -1830,7 +1830,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "titulo": "Registrarte para Divoox Carro: tu carro y tus papeles",
   "resumen": "Registra tu carro con sus plazas, sube los papeles del carro y los tuyos, y sigue la aprobación desde la app.",
   "preguntas": [
-   "¿Cómo me registro como taxista en Divoox?",
+   "¿Cómo me registro como Autodriver en Divoox?",
    "¿Qué papeles piden para Divoox Carro?",
    "¿Cómo sé si ya me aprobaron para Carro?"
   ],
@@ -4641,7 +4641,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "titulo": "Sign up for Divoox Car: your car and your documents",
   "resumen": "Register your car with its seats, upload the car’s documents and your own, and track your approval in the app.",
   "preguntas": [
-   "How do I sign up as a taxi driver on Divoox?",
+   "How do I sign up as an Autodriver on Divoox?",
    "What documents does Divoox Car require?",
    "How do I know I’m approved for Car?"
   ],

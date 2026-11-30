@@ -1001,7 +1001,7 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   await rehacerFlex(db);
   // C-CONTROL-DUAL (SIG-4x): los tipos nuevos de la segunda firma (excedente devuelto, límite).
   await rehacerAprobacionesDinero(db);
-  // C-CARRO-PAPELES-PAIS: la licencia de conducir del taxista en los papeles del conductor.
+  // C-CARRO-PAPELES-PAIS: la licencia de conducir del Autodriver en los papeles del conductor.
   await rehacerConductorDocumentos(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).
   await rehacerCuentasCobro(db);

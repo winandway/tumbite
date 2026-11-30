@@ -16,6 +16,7 @@ export const PAGINAS = {
   howItWorks: '/how-it-works',
   calculator: '/calculator',
   zoneManagers: '/zone-managers',
+  brand: '/brand',
   flex: '/flex',
   download: '/download',
   track: '/track',
@@ -45,6 +46,8 @@ const PAGINAS_VIEJAS = new Map<string, string>([
   ['/billetera/conectar', PAGINAS.walletConnect],
   // C-POSTULACION-GERENTE: la dirección corta que se dice en los videos y en la calle.
   ['/gerentes', PAGINAS.zoneManagers],
+  // C-CENTRO-MARCA: la dirección que se dice en español (divoox.com/es/marca) lleva al centro de marca.
+  ['/marca', PAGINAS.brand],
 ]);
 
 /** Partes de dirección que antes iban en español: países, comidas y Docs. */

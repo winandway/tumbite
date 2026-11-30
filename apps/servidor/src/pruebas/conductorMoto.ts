@@ -5,7 +5,7 @@ let seq = 0;
 const id = (p: string) => `${p}-${++seq}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**
- * Un conductor de Moto con todo en regla (vehículo aprobado, documentos vigentes, habilitado,
+ * Un Motodriver con todo en regla (vehículo aprobado, documentos vigentes, habilitado,
  * conectado y ubicado en `donde`), para las pruebas de viajes de punta a punta. Los requisitos de
  * Moto se quitan de ESA base de prueba: aquí se prueba el viaje, no el alta del conductor.
  */

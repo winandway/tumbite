@@ -8268,3 +8268,17 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** `apps/panel/public/abrir-app.js` vigila las ventanas abiertas (`aria-modal="true"`, como las dibuja la app web) y esconde la franja (y su espacio) mientras haya una; al cerrarla vuelve.
 - **Prueba (rojo comprobado sin el cambio):** `apps/panel/src/franjaNoTapa.test.ts`.
 - **Qué NO tocar:** no volver a poner la franja encima de una ventana; si se cambia su posición, que nunca tape el encabezado de una pantalla.
+
+## C-MOTODRIVER — al que maneja una moto se le dice «Motodriver» y al de carro, «Autodriver» (30 nov 2026, orden de Richard por Gerencia, roadmap 1e) — todos los países
+
+- **Qué se rompió:** en Docs, en la web, en un aviso de la app de clientes y en mensajes del panel se le decía «mototaxista» y «taxista» al conductor. Los conductores de moto se ofenden con esa palabra.
+- **Qué se hizo:** en todo lo visible (apps, web, panel, Camila, Docs y guías) se dice «Motodriver» y «Autodriver», en español y en inglés («Moto drivers» y «taxi driver» también se cambiaron). Camila tiene la instrucción de usar solo esos nombres, y entiende las palabras nuevas cuando la persona las escribe. Los comentarios del código también se cambiaron.
+- **Prueba (rojo comprobado devolviendo la pregunta vieja de la guía de Carro):** `C-MOTODRIVER` en `apps/panel/src/sitio/textosPublicos.test.ts`. Revisa todo el código de las apps, el servidor y las piezas comunes, fuera de los comentarios.
+- **Qué NO tocar:** solo pueden decir la palabra vieja los tres reconocedores de lo que ESCRIBE la persona: `sinonimos.ts` del buscador de Docs, y `papeles.ts` y `herramientas.ts` de Camila. Ahí sirve para entenderla, nunca para decirla. «Mototaxi» como nombre del servicio no entra en esta regla.
+
+## C-CENTRO-MARCA — el centro de marca en /brand y /es/brand (30 nov 2026, orden de Richard por Gerencia, roadmap 0.49) — todos los países
+
+- **Qué se hizo:** una página pública con logotipo, isotipo y los tres emblemas de las apps. Cada pieza se baja en SVG, PNG y PDF. También muestra los colores con su código y un botón para copiarlo, las tipografías Poppins y Montserrat, qué sí y qué no con ejemplos, y los paquetes de publicidad: cuadrado, historia y banner, en rojo y en negro, en los dos idiomas. Tiene «Descargar todo» en .zip. Va enlazada en el pie. /marca, /es/marca y /en/brand llevan ahí.
+- **Dónde viven los archivos:** en el ALMACÉN del sitio (`marca-kit/<archivo>`). El servidor los sirve en `/media/marca/<archivo>` siempre como descarga. Nunca van en el paquete, porque C-PAQUETE-DIETA prohíbe ahí los PDF y los .zip. Se arman con `node scripts/marca/generar-centro-marca.mjs`, que parte de los vectores aprobados sin redibujarlos, y se suben con `node scripts/marca/subir-centro-marca.mjs`. Si cambia el logo, se corren los dos guiones.
+- **Prueba (rojo comprobado quitando el enlace del pie):** `apps/panel/src/sitio/CentroMarca.test.tsx` exige que cada archivo que ofrece la página esté en el kit (`centroMarcaArchivos.json`). La ruta se prueba en `apps/servidor/src/rutas/fotos.test.ts`.
+- **Qué NO tocar:** no meter los PDF ni los .zip en `apps/panel/public`. No redibujar ni recolorear el logo para el kit.

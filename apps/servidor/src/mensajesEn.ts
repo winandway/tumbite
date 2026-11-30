@@ -2435,7 +2435,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'The delivery photo is taken with the package on board.',
   ],
   [
-    'El taxista de pruebas tiene un viaje abierto: ciérralo primero.',
+    'El Autodriver de pruebas tiene un viaje abierto: ciérralo primero.',
     'The test driver has an open ride: close it first.',
   ],
   // C-MOTO-VENEZUELA (13 nov 2026).

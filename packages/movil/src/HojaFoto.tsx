@@ -7,7 +7,7 @@ import { COLOR, FUENTE } from './tokens';
 import { Boton } from './ui';
 
 /**
- * Tramo 1 (registro real de un mototaxista en Android, 23 nov 2026): la pregunta «Tomar foto / Subir
+ * Tramo 1 (registro real de un Motodriver en Android, 23 nov 2026): la pregunta «Tomar foto / Subir
  * desde archivos» es una hoja PROPIA de Divoox (antes era la ventana gris del sistema, con letras
  * verdes sueltas). Lleva un consejo corto para fotografiar un documento. Una sola pieza para las tres
  * apps: cada una monta `<HojaFoto />` una vez en su raíz; si no está montada, se usa la del sistema.

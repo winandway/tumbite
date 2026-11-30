@@ -68,3 +68,4 @@ repaso-pantallas/
 # Simulador de compras: servidor armado en local y reportes de cada corrida
 /.simulador/
 simulador/reportes/
+.marca-kit/

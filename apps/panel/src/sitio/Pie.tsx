@@ -46,6 +46,8 @@ export function Pie({
           ) : null}
           <Enlace a="/support">{t.soporte}</Enlace>
           <Enlace a="/how-it-works">{t.sobre}</Enlace>
+          {/* C-CENTRO-MARCA: logotipos, colores y paquetes de publicidad para descargar. */}
+          <Enlace a="/brand">{idioma === 'en' ? 'Brand center' : 'Centro de marca'}</Enlace>
         </nav>
         <nav aria-label={t.ayuda}>
           <h3>{t.ayuda}</h3>

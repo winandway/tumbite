@@ -81,7 +81,7 @@ export function estadoTarjeta(e: {
   const { s } = e;
   if (s.estadoServicio !== 'disponible') return null; // no funciona aquí: no se dibuja
   if (s.motivo === 'actualizar_app') return 'en_revision';
-  // Tramo 1 (registro real de un mototaxista, 23 nov 2026): sin pedirlo pero ya activable (dentro del
+  // Tramo 1 (registro real de un Motodriver, 23 nov 2026): sin pedirlo pero ya activable (dentro del
   // plazo de papeles, la misma regla de `conductores_elegibles`) viene listo para deslizar.
   if (s.habilitacion === 'rechazada' || (s.habilitacion === 'sin_solicitar' && !s.puedeActivar))
     return 'agregar';

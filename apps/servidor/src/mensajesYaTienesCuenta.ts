@@ -1,7 +1,7 @@
 import type { AppDeCelular } from '@tumbite/compartido';
 
 /**
- * C-CUENTA-UNICA (27 nov 2026, mototaxista real de Tucaní): quien ya tiene su cuenta de Divoox y se
+ * C-CUENTA-UNICA (27 nov 2026, Motodriver real de Tucaní): quien ya tiene su cuenta de Divoox y se
  * registra en la otra app entra con ELLA. Si no recuerda la contraseña, «¿Olvidaste tu contraseña?» le
  * manda un código al celular confirmado (C-RECUPERAR-POR-CELULAR). Lo dice el servidor: sirve también
  * en las apps ya publicadas.

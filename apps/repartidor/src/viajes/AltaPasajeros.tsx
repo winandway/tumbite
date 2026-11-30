@@ -32,8 +32,8 @@ import {
 
 /**
  * Alta del conductor de pasajeros (Divoox Moto y Divoox Carro) — Venezuela y todos los países.
- * C-PAPELES-CONDUCTOR (13 nov 2026) y C-CARRO-ALTA-DRIVER (13 nov 2026): lo que el mototaxista o el
- * taxista necesita para llevar pasajeros, en una sola pantalla, como el alta de Uber o inDrive: su
+ * C-PAPELES-CONDUCTOR (13 nov 2026) y C-CARRO-ALTA-DRIVER (13 nov 2026): lo que el Motodriver o el
+ * Autodriver necesita para llevar pasajeros, en una sola pantalla, como el alta de Uber o inDrive: su
  * ciudad, su vehículo con sus papeles, sus papeles de conductor (los que pide su país para ESE
  * servicio) y en qué está su aprobación. Toda foto pasa por la pieza común «Tomar foto» o «Subir desde
  * archivos», y el formulario del vehículo guarda lo escrito (borrador). Una sola pieza para los dos
@@ -707,7 +707,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
               </View>
             ) : null}
             {(servicio === 'moto' || servicio === 'carro') && vehiculo.estado === 'aprobado' ? (
-              // C-VIAJES-FIJOS: el conductor de Moto decide si lleva menores (viajes fijos con PIN).
+              // C-VIAJES-FIJOS: el Motodriver decide si lleva menores (viajes fijos con PIN).
               <View testID="moto-menores" style={{ gap: 2 }}>
                 <View
                   style={{

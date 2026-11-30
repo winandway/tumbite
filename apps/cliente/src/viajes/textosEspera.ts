@@ -29,7 +29,7 @@ export const TEXTOS_ESPERA: Record<'es' | 'en', TextosEspera> = {
     calma: {
       carro: 'Les avisamos a los conductores más cerca de ti. Suele tardar menos de un minuto.',
       'moto-pasajero':
-        'Les avisamos a los conductores de moto más cerca de ti. Suele tardar menos de un minuto.',
+        'Les avisamos a los Motodrivers más cerca de ti. Suele tardar menos de un minuto.',
       'moto-envio':
         'Les avisamos a los repartidores más cerca de ti. Suele tardar menos de un minuto.',
       'carro-envio':

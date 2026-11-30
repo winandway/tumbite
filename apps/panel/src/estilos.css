@@ -8637,3 +8637,184 @@ body.modo-tableta .cabecera {
   border-radius: 22px;
   font-weight: 600;
 }
+
+/* C-CENTRO-MARCA (30 nov 2026): el centro de marca (/brand). Tarjetas con borde fino, sin franjas. */
+.marca .inv-hero .boton {
+  margin-top: 8px;
+}
+.marca-piezas,
+.marca-colores,
+.marca-tipos,
+.marca-errores,
+.marca-publicidad {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.marca-piezas > li,
+.marca-colores > li,
+.marca-tipos > li {
+  border: 1px solid #d9dbe0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.marca-vista {
+  height: 140px;
+  border-radius: 8px;
+  border: 1px solid #e6e7ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  box-sizing: border-box;
+}
+.marca-vista img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.marca-vista-emblema {
+  border: 0;
+}
+.marca-emblema {
+  width: 112px;
+  height: 112px;
+  border-radius: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.marca-emblema img {
+  width: 62%;
+  height: 62%;
+}
+.marca-formatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.marca-formatos a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #101010;
+  border-radius: 999px;
+  color: #101010;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  min-height: 24px;
+}
+.marca-formatos a:hover,
+.marca-formatos a:focus-visible {
+  background: #101010;
+  color: #fff;
+}
+.marca-formatos small {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.marca-color-muestra {
+  height: 72px;
+  border-radius: 8px;
+  border: 1px solid #d9dbe0;
+}
+.marca-color code {
+  font-size: 1.05rem;
+}
+.marca-color p {
+  margin: 0;
+  color: #666b73;
+  font-size: 0.92rem;
+}
+.marca-copiar {
+  align-self: flex-start;
+  padding: 6px 14px;
+  min-height: 32px;
+  border: 1px solid #101010;
+  border-radius: 999px;
+  background: #fff;
+  color: #101010;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.marca-copiar:hover,
+.marca-copiar:focus-visible {
+  background: #101010;
+  color: #fff;
+}
+.marca-tipo-muestra {
+  font-size: 2.2rem;
+  line-height: 1.1;
+}
+.marca-tipos p {
+  margin: 0;
+}
+.marca-sino {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.marca-sino ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.marca-si {
+  color: #0d7a3a;
+}
+.marca-no {
+  color: #c20a1a;
+}
+.marca-errores > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  color: #c20a1a;
+}
+.marca-error-0 img {
+  transform: scaleX(1.6) scaleY(0.7);
+}
+.marca-error-1 img {
+  filter: drop-shadow(6px 8px 4px rgba(0, 0, 0, 0.55));
+}
+.marca-error-2 img {
+  filter: hue-rotate(110deg) saturate(1.6);
+}
+.marca-publicidad {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  align-items: end;
+}
+.marca-publicidad li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.marca-publicidad img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid #d9dbe0;
+}
+.marca-publicidad .marca-pub-historia {
+  max-width: 160px;
+}
+.marca-paquetes {
+  margin-top: 16px;
+}
+.marca-legal {
+  color: #666b73;
+  font-size: 0.9rem;
+}

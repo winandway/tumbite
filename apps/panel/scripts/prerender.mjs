@@ -386,6 +386,7 @@ try {
     '/how-it-works',
     '/calculator',
     '/zone-managers',
+    '/brand',
     '/flex',
     '/download',
     '/track',

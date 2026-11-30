@@ -93,9 +93,9 @@ export type PerfilPasajeros = {
   saldoDivoox: boolean;
   /** La placa es nacional (no hay «estado que la emitió»): se guarda con el código del país. */
   placaNacional: boolean;
-  /** Papeles del conductor de MOTO que se piden en ese país. */
+  /** Papeles del Motodriver que se piden en ese país. */
   documentosConductor: readonly DocumentoConductor[];
-  /** C-CARRO-PAPELES-PAIS: papeles del conductor de CARRO que se piden en ese país. */
+  /** C-CARRO-PAPELES-PAIS: papeles del Autodriver que se piden en ese país. */
   documentosCarro: readonly DocumentoConductor[];
   /** Qué requisitos DE PASAJEROS cumple cada papel cuando el equipo lo aprueba. */
   requisitosDeDocumento: Readonly<Partial<Record<DocumentoConductor, readonly string[]>>>;
@@ -189,7 +189,7 @@ const VENEZUELA: PerfilPasajeros = {
   // C-PLAZO-PAPELES (Richard, 19 nov 2026): en Venezuela NO se piden antecedentes penales ni se
   // muestran como requisito. Quien ya subió su certificado lo conserva (el mapa de abajo sigue).
   documentosConductor: ['licencia_moto'],
-  // C-CARRO-PAPELES-PAIS: el taxista sube su licencia de conducir;
+  // C-CARRO-PAPELES-PAIS: el Autodriver sube su licencia de conducir;
   // los papeles del carro (título o carnet de circulación, RCV, revisión) van con el vehículo.
   // Ficha: docs/investigaciones-rea/2026-11-13-carro-venezuela.md.
   documentosCarro: ['licencia_conducir'],

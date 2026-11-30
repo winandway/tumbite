@@ -237,7 +237,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Accessibility (couriers), optional information you provide: if you turn on the hearing accessibility option, we store it so customers are asked to text you instead of calling. It’s deleted with your account.',
           'Package deliveries for businesses (Divoox Flex): we store where and when each package was scanned or delivered, and by which driver, as proof for the business that sent it. That record can’t be changed and is kept for up to seven years, even if you delete your account; once you do, it no longer carries your name.',
           'Destination mode (couriers): if you use it, we store the destination address and point you chose (for example, your home) to offer you orders heading that way. It stays saved until you change it or delete your account.',
-          'Helmet selfie and identity check selfies (drivers): in cities that require it, Divoox Moto drivers take a selfie with their helmet on before going online; it’s valid for 12 hours. We may also ask for a selfie at random to confirm it’s you driving. A person on our team may review them; we don’t create biometric templates. They’re stored privately and deleted when you delete your account.',
+          'Helmet selfie and identity check selfies (drivers): in cities that require it, Divoox Motodrivers take a selfie with their helmet on before going online; it’s valid for 12 hours. We may also ask for a selfie at random to confirm it’s you driving. A person on our team may review them; we don’t create biometric templates. They’re stored privately and deleted when you delete your account.',
           'Location: only with your permission. See section 4.',
           'Card payments: processed by Stripe. We never receive or store your full card number or security code. Stripe only sends us a payment ID, the card brand, and its last four digits. Payouts to restaurants and drivers in the United States go through Stripe Connect, where bank details are entered on Stripe’s screen.',
           'Technical information: your device token and its language, to send you notifications in your language (if you allow them); the app you use and its version, whether you sign in from Android, iPhone or a browser, and the time of each sign-in. We use your IP address to protect your account and prevent abuse, and to estimate the approximate country and city you sign up and sign in from, which we store with each sign-in.',
@@ -712,7 +712,7 @@ export const TERMINOS_REPARTIDORES: Record<Idioma, DocumentoLegal> = {
         titulo: '2. Requirements',
         parrafos: [
           'You must be at least 18, legally able to work in the country where you drive, and, if you use a motor vehicle, hold a valid driver’s license and insurance as local law requires. You must follow traffic laws and handle food hygienically.',
-          'In cities that require it, Divoox Moto drivers take a selfie with their helmet on before going online (valid for 12 hours), and we may ask for a selfie at random to confirm it’s you driving.',
+          'In cities that require it, Divoox Motodrivers take a selfie with their helmet on before going online (valid for 12 hours), and we may ask for a selfie at random to confirm it’s you driving.',
         ],
       },
       {

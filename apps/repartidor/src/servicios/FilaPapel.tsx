@@ -18,7 +18,7 @@ const de = (m: Record<string, string> | undefined, k: string) =>
   m ? new Map(Object.entries(m)).get(k) : undefined;
 
 /**
- * Tramo 1 (registro real de un mototaxista, 23 nov 2026): UN solo diseño para la fila de un papel
+ * Tramo 1 (registro real de un Motodriver, 23 nov 2026): UN solo diseño para la fila de un papel
  * (del conductor o del vehículo), en el perfil y en el alta de Moto y Carro. Antes había dos («Subir /
  * Subir otro» y «Tomar foto / Subir archivo») para la misma moto.
  */
