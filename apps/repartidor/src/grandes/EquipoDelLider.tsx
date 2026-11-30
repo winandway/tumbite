@@ -9,7 +9,7 @@ import {
   mensajeFaltas,
 } from '@tumbite/compartido';
 import { Boton, C, CodigoQR, Icono, Text } from '@tumbite/movil';
-import { type Falta, soloDigitos } from './equipoLiderTextos';
+import { celularVisible, type Falta, soloDigitos } from './equipoLiderTextos';
 import { seccionesEquipo } from './seccionesEquipo';
 import { AcuerdoGerente, GananciasGerente, useGerenteZona } from './GerenteZonaDriver';
 
@@ -261,7 +261,22 @@ export function EquipoDelLider({
     const digitos = p.telefono ? soloDigitos(p.telefono) : '';
     if (!digitos) return <Text style={{ color: GRIS, fontSize: 12 }}>{t.sinCelular}</Text>;
     return (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 8,
+          minWidth: 0,
+          alignItems: 'center',
+        }}
+      >
+        <Text
+          style={{ flexBasis: '100%', color: C.secundario, fontSize: 15, fontWeight: '700' }}
+          selectable
+          testID={`equipo-celular-${p.id}`}
+        >
+          {celularVisible(digitos)}
+        </Text>
         <Boton
           texto={t.whatsapp}
           exito

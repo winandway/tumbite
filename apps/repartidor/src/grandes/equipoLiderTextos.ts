@@ -113,6 +113,23 @@ export function queLeFalta(
 /** El celular sin «+» ni espacios, para wa.me. */
 export const soloDigitos = (t: string) => t.replace(/\D/g, '');
 
+/** Códigos de país de una y dos cifras de los países donde trabaja Divoox (el resto sale entero). */
+const CODIGOS_PAIS = ['1', '51', '52', '57', '58'];
+
+/**
+ * C-FICHA-FALTA: el número a la vista junto a WhatsApp y Llamar, por grupos y con su código de país
+ * («+1 248 555 1234», «+58 412 181 2345»), para que el Gerente lo lea o lo dicte.
+ */
+export function celularVisible(t: string): string {
+  const d = soloDigitos(t);
+  if (!d) return '';
+  const codigo = CODIGOS_PAIS.find((c) => d.startsWith(c) && d.length - c.length >= 9);
+  if (!codigo) return `+${d}`;
+  const resto = d.slice(codigo.length);
+  const grupos = [resto.slice(0, 3), resto.slice(3, 6), resto.slice(6)].filter(Boolean);
+  return `+${codigo} ${grupos.join(' ')}`;
+}
+
 /** El mensaje de WhatsApp listo: saluda y le dice qué le falta (lo de su lado). */
 export function mensajeWhatsApp(nombre: string, tieneQue: string, idioma: Idioma) {
   const primero = nombre.trim().split(/\s+/)[0] ?? '';

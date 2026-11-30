@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
+import { celularVisible, mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
 import { seccionesEquipo } from './seccionesEquipo';
 
 /**
@@ -32,6 +32,21 @@ describe('C-EQUIPO-LIDER-REYES · qué le falta, en palabras', () => {
       'Hola Ana, soy tu Gerente de Zona en Divoox. Para empezar a trabajar te falta recargar saldo. ¿Te ayudo?',
     );
     expect(soloDigitos('+58 412-181')).toBe('58412181');
+  });
+});
+
+describe('C-FICHA-FALTA · el número a la vista junto a WhatsApp y Llamar', () => {
+  it('se lee por grupos, con su código de país', () => {
+    expect(celularVisible('12485551234')).toBe('+1 248 555 1234');
+    expect(celularVisible('+58 412-181-2345')).toBe('+58 412 181 2345');
+    expect(celularVisible('51987654321')).toBe('+51 987 654 321');
+    expect(celularVisible('573001234567')).toBe('+57 300 123 4567');
+    expect(celularVisible('')).toBe('');
+  });
+  it('la tarjeta lo muestra al lado de los botones', () => {
+    const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
+    expect(s).toContain('testID={`equipo-celular-${p.id}`}');
+    expect(s).toContain('celularVisible(digitos)');
   });
 });
 
