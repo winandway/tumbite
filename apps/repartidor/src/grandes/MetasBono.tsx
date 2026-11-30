@@ -26,6 +26,7 @@ const T = {
     titulo: 'Metas con bono',
     faltan: (n: number) => (n === 1 ? 'Te falta 1 para el bono' : `Te faltan ${n} para el bono`),
     cobrado: 'Cumpliste: el bono ya está en tu saldo',
+    cumplida: 'Cumpliste: el bono entra a tu saldo en unos minutos',
     agotada: 'Esta meta ya repartió todos sus bonos',
     hasta: (f: string) => `Hasta el ${f}`,
     bono: (m: string) => `Bono de ${m}`,
@@ -34,6 +35,7 @@ const T = {
     titulo: 'Goals with a bonus',
     faltan: (n: number) => (n === 1 ? '1 more to get the bonus' : `${n} more to get the bonus`),
     cobrado: 'Done: the bonus is in your balance',
+    cumplida: 'Done: the bonus goes into your balance in a few minutes',
     agotada: 'This goal already gave out all its bonuses',
     hasta: (f: string) => `Until ${f}`,
     bono: (m: string) => `${m} bonus`,
@@ -101,7 +103,13 @@ export function MetasBono({ api, idioma }: { api: Api; idioma: Idioma }) {
             </View>
             <Text style={{ color: m.cobrado ? C.exito : m.agotada ? '#8A5A00' : C.secundario }}>
               {m.hechos} / {m.objetivo} ·{' '}
-              {m.cobrado ? t.cobrado : m.agotada ? t.agotada : t.faltan(m.objetivo - m.hechos)}
+              {m.cobrado
+                ? t.cobrado
+                : m.agotada
+                  ? t.agotada
+                  : m.hechos >= m.objetivo
+                    ? t.cumplida
+                    : t.faltan(m.objetivo - m.hechos)}
             </Text>
             <Text style={{ color: '#666B73', fontSize: 12 }}>
               {t.hasta(fechaCorta(m.fin, idioma))}

@@ -19,6 +19,8 @@ describe('0.5b-3 · metas con bono en Driver', () => {
     expect(s).toContain('accessibilityRole="progressbar"');
     expect(s).toContain("cobrado: 'Cumpliste: el bono ya está en tu saldo'");
     expect(s).toContain("cobrado: 'Done: the bonus is in your balance'");
+    // Cumplida y todavía sin pagar (el reloj paga en minutos): nunca «te faltan 0».
+    expect(s).toMatch(/m\.hechos >= m\.objetivo\s*\?\s*t\.cumplida/);
     expect(inicio).toMatch(/<MetasBono api=\{api\} idioma=\{idioma\} \/>/);
   });
 });

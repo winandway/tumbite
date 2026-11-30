@@ -3049,8 +3049,8 @@ export function Inicio() {
                 () => setVista('miEquipo'),
                 false,
                 idioma === 'en'
-                  ? 'Your code, your people and what each one is missing'
-                  : 'Tu código, tu gente y qué le falta a cada uno',
+                  ? 'Your code and your people'
+                  : 'Tu código y tu gente',
               )}
               {/* C-MODELO-GERENTE-ZONA: «Equipo de taxi o mototaxi» era del modelo viejo de líneas con jefe; queda
                   apagado. Se entra al equipo del Gerente de Zona con su código desde «Mi equipo e invitaciones». */}
@@ -3080,13 +3080,14 @@ export function Inicio() {
                 idioma === 'en' ? 'High-demand alerts' : 'Avisos de mucha demanda',
                 cambiarLlamados,
                 false,
+                // Corto: un detalle largo desbordaba la tarjeta del perfil a 375 px.
                 llamados
                   ? idioma === 'en'
-                    ? 'On: we let you know when your area needs drivers'
-                    : 'Encendido: te avisamos cuando tu zona necesita conductores'
+                    ? 'On'
+                    : 'Encendidos'
                   : idioma === 'en'
-                    ? 'Off: tap to turn them back on'
-                    : 'Apagado: toca para volver a recibirlos',
+                    ? 'Off'
+                    : 'Apagados',
               )}
           {fila(
             td.soporte,

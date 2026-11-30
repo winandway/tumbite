@@ -3005,6 +3005,41 @@ const es: SeccionDocs[] = [
         nota: 'Solo ves los lugares que el equipo te asignó. Cada medición la revisa el equipo antes de cambiar el mapa, y solo se aprueba con sus tres fotos.',
       },
       {
+        id: 'goal-bonuses-and-high-demand',
+        titulo: 'Metas con bono y avisos de mucha demanda',
+        resumen:
+          'En Ganancias ves las metas con bono de tu ciudad y cuánto te falta. Al cumplir una, el bono entra solo a tu saldo. Y si tu zona necesita conductores, te avisamos para que te conectes.',
+        explicacion: [
+          'Abre Ganancias en Divoox Driver. Si tu ciudad tiene metas con bono, salen arriba: el nombre de la meta, el bono, una barra con tu avance, cuántos viajes o entregas te faltan y hasta cuándo vale.',
+          'Cuentan los viajes y entregas terminados dentro de las fechas de la meta y de los servicios que dice la meta.',
+          'Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez.',
+          'Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay.',
+          'Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
+        ],
+        capturas: [
+          {
+            src: '/docs/driver-metas-bono-es.webp',
+            alt: 'Ganancias en Divoox Driver con la tarjeta «Metas con bono»: el nombre de la meta, el bono, la barra de avance y cuántos viajes faltan.',
+            pie: 'Tus metas con bono y tu avance. La meta de la imagen es de ejemplo.',
+          },
+          {
+            src: '/docs/driver-avisos-demanda-es.webp',
+            alt: 'El perfil de Divoox Driver con la fila «Avisos de mucha demanda» encendida.',
+            pie: 'Aquí enciendes o apagas los avisos de mucha demanda.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo gano un bono por meta?',
+          '¿Cuándo me pagan el bono de una meta?',
+          '¿Cómo dejo de recibir los avisos de mucha demanda?',
+        ],
+        pasos: [
+          'Abre Ganancias: tus metas con bono están arriba.',
+          'Completa los viajes o entregas que pide la meta antes de que termine.',
+          'El bono entra solo a tu saldo y te llega el aviso.',
+        ],
+      },
+      {
         id: 'invite-drivers-and-teams',
         titulo: 'Invita conductores y arma tu equipo: gana saldo por cada uno',
         resumen:
@@ -8882,6 +8917,41 @@ const en: SeccionDocs[] = [
           'When it says «Measurement and three photos sent», tap «Back to the list» and go to the next one.',
         ],
         nota: 'You only see the places the team assigned to you. The team reviews each measurement before changing the map, and it is only approved with its three photos.',
+      },
+      {
+        id: 'goal-bonuses-and-high-demand',
+        titulo: 'Goal bonuses and high-demand alerts',
+        resumen:
+          'In Earnings you see your city’s goals with a bonus and how many trips you have left. When you reach one, the bonus goes into your balance on its own. And when your area needs drivers, we let you know so you can go online.',
+        explicacion: [
+          'Open Earnings in Divoox Driver. If your city has goals with a bonus, they show at the top: the goal’s name, the bonus, a bar with your progress, how many trips or deliveries you have left and until when it runs.',
+          'Finished trips and deliveries count when they happen within the goal’s dates and for the services the goal names.',
+          'When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once.',
+          'Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available.',
+          'High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”',
+        ],
+        capturas: [
+          {
+            src: '/docs/driver-metas-bono-en.webp',
+            alt: 'Earnings in Divoox Driver with the “Goals with a bonus” card: the goal’s name, the bonus, the progress bar and how many trips are left.',
+            pie: 'Your goals with a bonus and your progress. The goal in the image is an example.',
+          },
+          {
+            src: '/docs/driver-avisos-demanda-en.webp',
+            alt: 'The Divoox Driver profile with the “High-demand alerts” row turned on.',
+            pie: 'This is where you turn high-demand alerts on or off.',
+          },
+        ],
+        preguntas: [
+          'How do I earn a goal bonus?',
+          'When do I get paid a goal bonus?',
+          'How do I stop high-demand alerts?',
+        ],
+        pasos: [
+          'Open Earnings: your goals with a bonus are at the top.',
+          'Finish the trips or deliveries the goal asks for before it ends.',
+          'The bonus goes into your balance on its own and you get the notification.',
+        ],
       },
       {
         id: 'invite-drivers-and-teams',

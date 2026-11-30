@@ -1251,6 +1251,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/goal-bonuses-and-high-demand",
+  "titulo": "Metas con bono y avisos de mucha demanda",
+  "resumen": "En Ganancias ves las metas con bono de tu ciudad y cuánto te falta. Al cumplir una, el bono entra solo a tu saldo. Y si tu zona necesita conductores, te avisamos para que te conectes.",
+  "preguntas": [
+   "¿Cómo gano un bono por meta?",
+   "¿Cuándo me pagan el bono de una meta?",
+   "¿Cómo dejo de recibir los avisos de mucha demanda?"
+  ],
+  "pasos": [
+   "Abre Ganancias: tus metas con bono están arriba.",
+   "Completa los viajes o entregas que pide la meta antes de que termine.",
+   "El bono entra solo a tu saldo y te llega el aviso."
+  ],
+  "cuerpo": "Abre Ganancias en Divoox Driver. Si tu ciudad tiene metas con bono, salen arriba: el nombre de la meta, el bono, una barra con tu avance, cuántos viajes o entregas te faltan y hasta cuándo vale. Cuentan los viajes y entregas terminados dentro de las fechas de la meta y de los servicios que dice la meta. Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez. Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay. Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda»."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/invite-drivers-and-teams",
   "titulo": "Invita conductores y arma tu equipo: gana saldo por cada uno",
   "resumen": "Con tu código o tu enlace invitas a otros conductores. Cuando tu invitado completa sus primeras carreras, ganas saldo. Si eres Gerente de Zona, tu equipo queda unido a ti y ves cuántos están registrados, aprobados y activos.",
@@ -4060,6 +4077,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When it says «Measurement and three photos sent», tap «Back to the list» and go to the next one."
   ],
   "cuerpo": "When the team assigns you places to measure, you get a notification and, in Driver, your Profile shows «Points to measure» with how many are left. Only assigned drivers see it. Tap a place to see the map with your location and the point it has saved now. Go to the exact spot where riders get dropped off: the entrance, the stop or the sign people use. «I’m here» only turns on when you are within 300 meters of the point. Farther away, the button stays gray and tells you how far you have to go, for example «Get closer to the point (420 m to go)». Once you are close, the button needs your GPS accuracy to be 15 meters or better. If it isn’t yet, it stays gray with «Waiting for accuracy» and the current accuracy: wait a few seconds outdoors, away from roofs and tall buildings. Tapping «I’m here» saves your location, the accuracy and the time. Right after, you take the three photos of the place, which are required: the entrance or front, the sign or a landmark, and the view from the street. They are taken with the camera at that moment (not from the gallery) and each one keeps where and when you took it. Only the place should be in the photos: avoid people’s faces and license plates. If one didn’t come out well, tap «Retake». With all three photos, the screen says «Measurement and three photos sent». Without all three, the team can’t approve it and your list shows «Photos missing» for that place until you take them. Your measurement doesn’t change the map by itself: the team reviews and approves it. Once approved, your photos show in the customer app and in Driver as «What the pl…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/goal-bonuses-and-high-demand",
+  "titulo": "Goal bonuses and high-demand alerts",
+  "resumen": "In Earnings you see your city’s goals with a bonus and how many trips you have left. When you reach one, the bonus goes into your balance on its own. And when your area needs drivers, we let you know so you can go online.",
+  "preguntas": [
+   "How do I earn a goal bonus?",
+   "When do I get paid a goal bonus?",
+   "How do I stop high-demand alerts?"
+  ],
+  "pasos": [
+   "Open Earnings: your goals with a bonus are at the top.",
+   "Finish the trips or deliveries the goal asks for before it ends.",
+   "The bonus goes into your balance on its own and you get the notification."
+  ],
+  "cuerpo": "Open Earnings in Divoox Driver. If your city has goals with a bonus, they show at the top: the goal’s name, the bonus, a bar with your progress, how many trips or deliveries you have left and until when it runs. Finished trips and deliveries count when they happen within the goal’s dates and for the services the goal names. When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once. Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available. High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”"
  },
  {
   "idioma": "en",
