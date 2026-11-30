@@ -242,7 +242,7 @@ for (const idioma of ['es', 'en'] as const) {
     // C-SELECTOR-CIUDAD-PANEL: el filtro de ciudad es la pieza País → Estado → Ciudad.
     const filtro = sp.getByTestId('equipos-filtro');
     await filtro.getByTestId('selector-ciudad-ciudad').click();
-    await filtro.getByRole('combobox').fill(z.nombre);
+    await filtro.locator('.selector-ciudad-pop').getByRole('combobox').fill(z.nombre);
     await filtro.getByRole('option', { name: z.nombre, exact: true }).click();
     const tabla = sp.getByTestId('equipos-tabla');
     await expect(tabla).toContainText(C.equipo);

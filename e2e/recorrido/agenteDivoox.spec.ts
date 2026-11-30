@@ -156,7 +156,7 @@ for (const idioma of ['es', 'en'] as const) {
     await campos.nth(2).fill(idioma === 'es' ? '+584145550199' : '+12485550199');
     // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige con la pieza País → Estado → Ciudad.
     await crear.getByTestId('selector-ciudad-ciudad').click();
-    await crear.getByRole('combobox').fill(z.nombre);
+    await crear.locator('.selector-ciudad-pop').getByRole('combobox').fill(z.nombre);
     await crear.getByRole('option', { name: z.nombre, exact: true }).click();
     await campos.nth(3).fill(C.direccion);
     await campos.nth(4).fill(C.horario);
