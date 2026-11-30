@@ -294,6 +294,23 @@ describe('NXT-7 · C-FOTOS-LIVIANAS: tres tamaños en WebP', () => {
     };
     const bytes = async (r: Response) => [...new Uint8Array(await r.arrayBuffer())];
 
+    it('C-VIDEO-LINEAS-RETIRADO: el video viejo de líneas no se sirve aunque siga en el almacén', async () => {
+      const r2 = crearAlmacenPruebas();
+      const m = mundo({ BUCKET: r2.bucket });
+      for (const n of [
+        'taxi-and-mototaxi-lines-es-aa5a0995.mp4',
+        'socios-en-00e64db5.mp4',
+        'asi-arrancamos-es-c07cb565.mp4',
+      ]) {
+        await r2.bucket.put(`docs-video/${n}`, VIDEO);
+        for (const method of ['GET', 'HEAD'])
+          expect(
+            (await app.request(`/media/docs-video/${n}`, { method }, { DB: m.DB, BUCKET: r2.bucket })).status,
+            n,
+          ).toBe(404);
+      }
+    });
+
     it('entero: 200, como video, con caché larga y avisando que entiende partes', async () => {
       const { ver } = await preparar();
       const r = await ver('/media/docs-video/lineas-es-0a1b2c3d.mp4');

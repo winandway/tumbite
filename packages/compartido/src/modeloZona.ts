@@ -25,3 +25,18 @@ export const MENSAJE_EQUIPO_DE_ZONA = {
   es: 'En Divoox cada zona tiene un Gerente de Zona. Únete a su equipo con su código desde «Mi equipo e invitaciones».',
   en: 'On Divoox every zone has a Zone Manager. Join their team with their code from “My team and invitations.”',
 } as const;
+
+/**
+ * C-VIDEO-LINEAS-RETIRADO (30 nov 2026, Richard): los videos del modelo viejo de líneas («¿Diriges una
+ * línea de mototaxis o de taxis?», «Así arrancamos», «Así va a funcionar tu línea») no pueden verse en
+ * ningún lado. Siguen en el almacén (nada se borra), pero el servidor no los sirve ni deja ponerlos en
+ * la ayuda: cualquier archivo de `docs-video/` que empiece así responde 404.
+ */
+export const VIDEOS_RETIRADOS_PREFIJOS = [
+  'taxi-and-mototaxi-lines-',
+  'socios-',
+  'asi-arrancamos-',
+] as const;
+
+export const videoRetirado = (archivo: string) =>
+  VIDEOS_RETIRADOS_PREFIJOS.some((p) => archivo.toLowerCase().startsWith(p));

@@ -1,3 +1,4 @@
+import { videoRetirado } from '@tumbite/compartido';
 import {
   CLAVES_VIDEO_AYUDA,
   type ClaveVideoAyuda,
@@ -94,6 +95,9 @@ videosAyuda.put('/admin/videos-ayuda', async (c) => {
   ) => {
     if (pedido === undefined) return actual;
     if (pedido === null) return undefined;
+    // C-VIDEO-LINEAS-RETIRADO: un video del modelo viejo de líneas no vuelve a encenderse en la ayuda.
+    if (videoRetirado(pedido))
+      throw new ErrorDatos('Ese video está retirado y no se puede usar.', idioma, 422);
     // No se enciende un enlace que no reproduce nada: el video tiene que estar ya en el almacén.
     if (!c.env.BUCKET || !(await c.env.BUCKET.head(`docs-video/${pedido}`)))
       throw new ErrorDatos(

@@ -1,4 +1,4 @@
-import { SUFIJO_TAMANO, TAMANOS_FOTO, medidasWebp } from '@tumbite/compartido';
+import { SUFIJO_TAMANO, TAMANOS_FOTO, medidasWebp, videoRetirado } from '@tumbite/compartido';
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
 import type { Env } from '../env';
@@ -224,6 +224,8 @@ export function rangoPedido(cabecera: string, tamano: number) {
 media.on(['GET', 'HEAD'], '/media/docs-video/:archivo', async (c) => {
   const { archivo } = c.req.param();
   if (!VIDEO_DOCS.test(archivo)) return c.text('No encontrado', 404);
+  // C-VIDEO-LINEAS-RETIRADO: los videos del modelo viejo de líneas no se sirven (siguen guardados).
+  if (videoRetirado(archivo)) return c.text('No encontrado', 404);
   const clave = `docs-video/${archivo}`;
   const dato = await almacen(c.env).head(clave);
   if (!dato) return c.text('No encontrado', 404);

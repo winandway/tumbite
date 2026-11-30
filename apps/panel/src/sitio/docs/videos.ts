@@ -65,7 +65,7 @@ export const VIDEOS: readonly VideoDocs[] = [];
 export const TEMAS_VIDEO: readonly { id: TemaVideo; es: string; en: string }[] = [
   { id: 'customers', es: 'Para pedir', en: 'For customers' },
   { id: 'drivers', es: 'Para repartidores y conductores', en: 'For drivers' },
-  { id: 'partners', es: 'Para líneas y equipos', en: 'For fleets and teams' },
+  { id: 'partners', es: 'Para equipos', en: 'For teams' },
   { id: 'restaurants', es: 'Para restaurantes', en: 'For restaurants' },
   { id: 'business', es: 'Para empresas', en: 'For business' },
 ];
