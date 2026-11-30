@@ -318,6 +318,16 @@ export async function cargarSaldoCliente(
     );
   const saldo = await saldoDeCliente(db, p.clienteId);
   await avisarSaldoCliente(env, db, p.clienteId, saldo);
+  // 0.46 (30 nov 2026): el cliente también recibe «saldo cargado» por WhatsApp.
+  const { whatsappSaldoCargado } = await import('./avisosWhatsappPasos');
+  await whatsappSaldoCargado(env, db, {
+    usuarioId: p.clienteId,
+    monto: p.monto,
+    moneda: MONEDA_SALDO_DIVOOX,
+    por: p.motivo === 'prepago' ? 'recarga' : 'regalo',
+    referencia: `saldo-cliente:${id}`,
+    saldo,
+  });
   return { id, saldo, repetida: false };
 }
 

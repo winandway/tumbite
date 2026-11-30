@@ -26,6 +26,8 @@ export async function avisarSaldoRecargado(
   moneda: string,
   /** C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque se dice como regalo. */
   regalo = false,
+  /** 0.46: la referencia de la carga (el WhatsApp «saldo cargado» sale una vez por carga). */
+  referencia?: string,
 ) {
   if (!env || !(monto > 0)) return;
   try {
@@ -51,4 +53,13 @@ export async function avisarSaldoRecargado(
   } catch (e) {
     console.error('saldo: no salió el aviso de recarga', String(e));
   }
+  // 0.46 (30 nov 2026): también por WhatsApp, con el saldo que le queda.
+  const { whatsappSaldoCargado } = await import('./avisosWhatsappPasos');
+  await whatsappSaldoCargado(env, db, {
+    usuarioId: conductorId,
+    monto,
+    moneda,
+    por: regalo ? 'regalo' : 'recarga',
+    referencia: referencia ?? `${conductorId}:${Date.now()}`,
+  });
 }

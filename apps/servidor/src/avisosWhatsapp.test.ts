@@ -202,3 +202,23 @@ describe('C-WHATSAPP-PEDIDOS · cada paso del pedido de comida dispara su aviso'
     expect(via).toMatch(/whatsappPasoViaje\(env, db, operacionId, paso\)/);
   });
 });
+
+describe('0.46 · saldo cargado por WhatsApp', () => {
+  it('cada carga de saldo del conductor sale una vez, con el monto, el motivo y el saldo que queda', async () => {
+    const { e, m, enviados, permiso, aprobar } = await escenario();
+    await aprobar(AVISO.saldoCargado);
+    await permiso(e.cliente.id, '+584121112233');
+    const { avisarSaldoRecargado } = await import('./avisoSaldo');
+    const env = { ...META } as never;
+    await avisarSaldoRecargado(env, m.DB, e.cliente.id, 500, 'USD', true, 'carga-1');
+    await avisarSaldoRecargado(env, m.DB, e.cliente.id, 500, 'USD', true, 'carga-1');
+    const s = enviados.filter((x) => x.plantilla === 'divoox_saldo_cargado');
+    expect(s).toHaveLength(1);
+    const texto = await m.DB.prepare(
+      "SELECT texto FROM rezagados_mensajes WHERE canal = 'whatsapp_aviso' AND paso = 'divoox_saldo_cargado'",
+    ).first<{ texto: string }>();
+    expect(texto?.texto).toMatch(
+      /Se cargaron .*5[.,]00.* a tu saldo de Divoox por un regalo de Divoox/,
+    );
+  });
+});
