@@ -267,9 +267,10 @@ export function EquipoDelLider({
           exito
           enFila
           icono="logo-whatsapp"
-          alTocar={() =>
-            void Linking.openURL(`https://wa.me/${digitos}?text=${encodeURIComponent(mensaje)}`)
-          }
+          alTocar={() => {
+            const url = `https://wa.me/${digitos}?text=${encodeURIComponent(mensaje)}`;
+            void Linking.openURL(url);
+          }}
           testID={`equipo-whatsapp-${p.id}`}
         />
         <Boton
