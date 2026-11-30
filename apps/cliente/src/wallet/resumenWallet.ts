@@ -45,7 +45,10 @@ const CONCEPTO: Record<Idioma, Map<string, string>> = {
   ),
 };
 
-/** «2026-12-29 02:45:42» (hora del servidor, UTC) → «29 dic» / «Dec 29». */
+/**
+ * «2026-12-30 02:45:42» (hora del servidor, UTC) → la fecha en la hora del teléfono («29 dic» en
+ * Venezuela), la misma que dice el aviso del regalo.
+ */
 export function fechaCorta(utc: string, idioma: Idioma): string {
   const d = new Date(`${utc.replace(' ', 'T')}Z`);
   if (Number.isNaN(d.getTime())) return '';
@@ -53,7 +56,6 @@ export function fechaCorta(utc: string, idioma: Idioma): string {
     .toLocaleDateString(idioma === 'en' ? 'en-US' : 'es', {
       day: 'numeric',
       month: 'short',
-      timeZone: 'UTC',
     })
     .replace('.', '');
 }

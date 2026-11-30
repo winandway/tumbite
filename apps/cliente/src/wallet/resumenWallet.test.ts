@@ -12,9 +12,9 @@ describe('C-WALLET-SALDO: el cliente ve sus 5 $ de bienvenida en Wallet', () => 
     disponible: 500,
     regalo: 500,
     prepago: 0,
-    proximoVence: { monto: 500, venceEn: '2026-12-30 02:45:42' },
+    proximoVence: { monto: 500, venceEn: '2026-12-30 15:00:00' },
     moneda: 'USD',
-    movimientos: [{ id: 'm1', monto: 500, concepto: 'regalo', creadoEn: '2026-11-30 02:45:42' }],
+    movimientos: [{ id: 'm1', monto: 500, concepto: 'regalo', creadoEn: '2026-11-30 15:00:00' }],
   };
 
   it('muestra el total, que es regalo, cuándo vence y el movimiento', () => {
@@ -25,6 +25,15 @@ describe('C-WALLET-SALDO: el cliente ve sus 5 $ de bienvenida en Wallet', () => 
     expect(r?.vence).toMatch(/vence el 30 dic/);
     expect(r?.movimientos[0]).toMatchObject({ texto: 'Regalo de Divoox', entra: true });
     expect(r?.movimientos[0]?.monto?.startsWith('+')).toBe(true);
+  });
+
+  it('la fecha es la del teléfono, no la del servidor (como el aviso del regalo)', () => {
+    const r = resumenWallet(
+      { ...bienvenida, proximoVence: { monto: 500, venceEn: '2026-12-30 02:45:42' } },
+      'es',
+    );
+    const local = new Date('2026-12-30T02:45:42Z').getDate();
+    expect(r?.vence).toContain(`vence el ${local} dic`);
   });
 
   it('en inglés también', () => {
