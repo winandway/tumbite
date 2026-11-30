@@ -33,7 +33,7 @@ export const TEXTOS_SUPER_AGENTES = {
   es: {
     titulo: 'Gerentes de Zona: saldo',
     ayuda:
-      'El Gerente de Zona (uno por zona) paga en efectivo las ganancias de los conductores y les vende saldo. Paga con el fondo que tú le transfieres por fuera y anotas aquí; sin fondo su panel no deja pagar. Lo que vende queda como dinero que te debe.',
+      'El Gerente de Zona paga en efectivo las ganancias de los conductores y les vende saldo. Paga con el fondo que tú le transfieres por fuera y anotas aquí; sin fondo su panel no deja pagar. Lo que vende queda como dinero que te debe.',
     cargando: 'Cargando…',
     guardado: 'Guardado.',
     ciudades: 'Ciudades',
@@ -148,7 +148,7 @@ export const TEXTOS_SUPER_AGENTES = {
   en: {
     titulo: 'Zone Managers: balance',
     ayuda:
-      'The Zone Manager (one per zone) pays drivers’ earnings in cash and sells them balance. They pay out of the float you transfer outside the system and record here; without float their panel won’t pay. What they sell becomes money they owe you.',
+      'The Zone Manager pays drivers’ earnings in cash and sells them balance. They pay out of the float you transfer outside the system and record here; without float their panel won’t pay. What they sell becomes money they owe you.',
     cargando: 'Loading…',
     guardado: 'Saved.',
     ciudades: 'Cities',

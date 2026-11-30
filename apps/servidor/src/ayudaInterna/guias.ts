@@ -1879,7 +1879,7 @@ const tasaBolivar: Record<IdiomaAyuda, Guia> = {
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026) y C-UN-SOLO-NOMBRE (30 nov 2026): Dinero → «Gerentes de Zona: saldo».
- * Quien vende saldo es el Gerente de Zona, uno por zona. Interno: nunca en Docs públicos.
+ * Quien vende saldo es el Gerente de Zona, (puede haber varios por zona, C-VARIOS-GERENTES). Interno: nunca en Docs públicos.
  */
 const agentesDivoox: Record<IdiomaAyuda, Guia> = {
   es: {
@@ -1887,9 +1887,9 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     titulo:
       'Gerentes de Zona: saldo. Encender una ciudad, nombrar al Gerente, anotar su fondo y conciliar',
     resumen:
-      'El Gerente de Zona (uno por zona) paga en efectivo las ganancias de los conductores y les vende saldo. Aquí se enciende el servicio por ciudad, se nombra al Gerente de Zona para vender saldo, se anota su fondo y se concilia.',
+      'El Gerente de Zona paga en efectivo las ganancias de los conductores y les vende saldo. Aquí se enciende el servicio por ciudad, se nombra al Gerente de Zona para vender saldo, se anota su fondo y se concilia.',
     explicacion: [
-      'Vende saldo SOLO el Gerente de Zona de esa zona, desde su propia cuenta. Primero se le nombra Gerente de Zona (en «Gerentes de Zona») y después, aquí, en «Nombrar al Gerente de Zona para vender saldo». Una zona tiene un solo Gerente vendiendo saldo; el panel no deja nombrar a otro.',
+      'Vende saldo SOLO el Gerente de Zona de esa zona, desde su propia cuenta. Primero se le nombra Gerente de Zona (en «Gerentes de Zona») y después, aquí, en «Nombrar al Gerente de Zona para vender saldo». Una zona puede tener más de un Gerente de Zona cuando Richard los nombra; cada uno vende saldo desde su propia cuenta y gana el 10 % de lo que ÉL vende y el 15 % de su equipo directo.',
       'El Gerente paga con un fondo prepago: tú le transfieres por fuera y lo anotas en su ficha con el comprobante. Cada pago a un conductor baja ese fondo. Sin fondo su panel no deja pagar. Cuando el fondo baja del aviso que le pusiste, llega un correo al equipo de dinero (uno cada 12 horas como mucho).',
       'Lo que vende de saldo queda como dinero que le debe a Divoox. Se cierra de dos maneras: «Me entregó el efectivo del saldo vendido» (te lo dio) o «Lo que debe por saldo vendido pasa a su fondo» (no viaja dinero: lo que cobró se queda con él como fondo para pagar).',
       'El Gerente de Zona gana el 10 % de todo el saldo que vende, UNA sola vez: lo cobra en su caja, quedándose con esa parte del efectivo al liquidar (decisión de Richard, 30 nov 2026). Además gana el 15 % de lo que Divoox gana con su equipo directo, en su liquidación de Gerente. Nunca se paga dos veces el 10 % sobre la misma venta. El 10 % viene de fábrica en toda ciudad; se cambia por ciudad en «Ciudades», «Editar», «Comisión del Gerente de Zona», y para un Gerente en su ficha (vacío = la de su ciudad).',
@@ -1973,9 +1973,9 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     titulo:
       'Zone Managers: balance. Turn on a city, name the Zone Manager, record their float and reconcile',
     resumen:
-      'The Zone Manager (one per zone) pays drivers’ earnings in cash and sells them balance. Here you turn the service on by city, name the Zone Manager to sell balance, record their float and reconcile.',
+      'The Zone Manager pays drivers’ earnings in cash and sells them balance. Here you turn the service on by city, name the Zone Manager to sell balance, record their float and reconcile.',
     explicacion: [
-      'ONLY that zone’s Zone Manager sells balance, from their own account. First you name them Zone Manager (under “Zone Managers”), then here, under “Name the Zone Manager to sell balance.” A zone has a single Zone Manager selling balance; the panel won’t let you name another.',
+      'ONLY that zone’s Zone Manager sells balance, from their own account. First you name them Zone Manager (under “Zone Managers”), then here, under “Name the Zone Manager to sell balance.” A zone can have more than one Zone Manager when Richard names them; each one sells balance from their own account and earns 10% of what THEY sell and 15% of their direct team.',
       'The Zone Manager pays out of a prepaid float: you transfer it outside the system and record it in their file with the receipt. Each driver payout lowers that float. Without float their panel won’t pay. When the float drops below the alert you set, the money team gets an email (one every 12 hours at most).',
       'What they sell in balance becomes money they owe Divoox. It closes in two ways: “They handed me the cash from balance sold” (they gave it to you) or “What they owe for balance sold becomes their float” (no money moves: what they collected stays with them as float to pay out).',
       'The Zone Manager earns 10% of all the balance they sell, ONCE: they collect it in their register, keeping that share of the cash when they settle (Richard’s decision, Nov 30, 2026). They also earn 15% of what Divoox earns from their direct team, in their Zone Manager settlement. The 10% is never paid twice on the same sale. The 10% is the default in every city; change it per city under “Cities,” “Edit,” “Zone Manager commission,” and for one Zone Manager in their file (empty = their city’s).',
