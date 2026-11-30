@@ -3598,6 +3598,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
+  // 0.5b-3: los bonos por meta de quien la cumplió entran solos a su saldo. Una lectura por meta
+  // vigente; escribe solo el premio y su asiento en el libro.
+  {
+    nombre: 'metas_bono',
+    critica: true,
+    escriturasEsperadas: 200,
+    correr: async (env, db) => {
+      const { pagarMetas } = await import('../metasBono');
+      await pagarMetas(env, db);
+    },
+  },
   {
     nombre: 'llamado_conectarse',
     critica: false,

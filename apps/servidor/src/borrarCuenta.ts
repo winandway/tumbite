@@ -260,7 +260,7 @@ export async function borrarCuenta(
     // C-REZAGADOS: los recordatorios de registro que recibió y su baja.
     db.prepare('DELETE FROM rezagados_mensajes WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM rezagados_bajas WHERE usuario_id = ?').bind(u.id),
-    // 0.5b-2 y 0.5b-3: sus llamados a conectarse, su baja de esos avisos y su avance en los bonos.
+    // 0.5b-2: sus llamados a conectarse y su baja de esos avisos.
     db.prepare('DELETE FROM llamados_conectarse WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_bajas WHERE usuario_id = ?').bind(u.id),
     // C-OCHO-ICONOS-SIEMPRE: sus «Avísame cuando llegue» (llevan su zona y su punto aproximado).
