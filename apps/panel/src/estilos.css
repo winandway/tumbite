@@ -8587,3 +8587,53 @@ body.modo-tableta .cabecera {
   border-radius: 10px;
   padding: 10px 14px;
 }
+/* C-MARKETING-TUTORIALES: la lista de piezas y la ficha de cada una. */
+.docs-marketing-lista {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.docs-marketing-lista li {
+  border: 1px solid #e6e7e9;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.docs-marketing-lista small {
+  display: block;
+  color: #666b73;
+  margin: 4px 0;
+}
+.docs-marketing-lista p {
+  margin: 0;
+}
+.docs-pieza-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px 16px;
+}
+.docs-pieza-datos dt {
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.docs-pieza-datos dd {
+  margin: 0;
+  font-weight: 600;
+}
+.docs-pieza-redes {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.docs-pieza-redes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d7d8db;
+  border-radius: 22px;
+  font-weight: 600;
+}

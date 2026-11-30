@@ -12,7 +12,7 @@ describe('C-CATALOGO-VIDEOS en la web', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('la franja de la portada en español lista los tres videos más nuevos con su YouTube', () => {
+  it('la franja de la portada en español lista los tres videos más nuevos y enlaza «Marketing y tutoriales»', () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
     window.history.pushState(null, '', '/es');
     render(<App />);
@@ -20,18 +20,19 @@ describe('C-CATALOGO-VIDEOS en la web', () => {
     const enlaces = [...franja.querySelectorAll('.franja-videos-lista a')].map((a) =>
       a.getAttribute('href'),
     );
-    expect(enlaces).toEqual(
-      videosEnSuIdioma('es')
+    expect(enlaces).toEqual([
+      ...videosEnSuIdioma('es')
         .slice(0, 3)
-        .map((v) => v.enlaces.youtube),
-    );
+        .map((v) => `/es/docs/marketing/${v.id}`),
+      '/es/docs/marketing',
+    ]);
   });
 
   it('la guía «Pedir un viaje en moto» muestra su video publicado', () => {
-    const video = videoDeGuia('ordering/ride-moto', 'es');
+    const video = videoDeGuia('ordering/ride-moto');
     expect(video).not.toBeNull();
     render(<Docs ruta="/docs/ordering/ride-moto" idioma="es" videos={[]} />);
     const caja = screen.getByTestId('video-publicado');
-    expect(caja.querySelector('a')).toHaveAttribute('href', video!.enlaces.youtube);
+    expect(caja.querySelector('a')).toHaveAttribute('href', `/es/docs/marketing/${video!.id}`);
   });
 });

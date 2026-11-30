@@ -4,6 +4,7 @@ import {
   almacenNavegador,
   enIdioma,
   useBorrador,
+  textoPieza,
   videoDeGuia,
 } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
@@ -15,6 +16,7 @@ import { ICONOS_GUIA, nombreIconoGuia } from './iconosGuia';
 import { buscarGuias, resaltar } from './buscar';
 import { CapturasConLupa } from './Lupa';
 import { PaginaVideos, VideoDeDocs } from './VideoDocs';
+import { PaginaMarketing } from './Marketing';
 import { TEXTOS_VIDEO, VIDEOS, type VideoDocs, videosDeGuia, videosEnIdioma } from './videos';
 import { CIUDADES } from '../cobertura';
 import { CIUDADES_CON_TARIFAS } from '../tarifasCiudades';
@@ -111,6 +113,8 @@ export function Docs({
   const comoHago = seccionId === 'how-to';
   // C-DOCS-VIDEO: la página «Videos» existe solo cuando hay al menos un video publicado.
   const paginaVideos = seccionId === 'videos' && !guiaId && videos.length > 0;
+  // C-MARKETING-TUTORIALES: «Marketing y tutoriales» y la página de cada pieza publicada.
+  const paginaMarketing = seccionId === 'marketing';
   // La guía se encuentra aunque la dirección traiga otra sección o ninguna (/docs/<guia>, o una
   // guía que cambió de sección): antes caía en el inicio de Docs sin decir nada.
   const directa = secciones.find((s) => s.id === seccionId) ?? null;
@@ -123,7 +127,7 @@ export function Docs({
   const seccion = otra ?? directa;
   const guia = enDirecta ?? otra?.guias.find((g) => g.id === buscada) ?? null;
   // Una dirección que no existe lo dice, en vez de mostrar el inicio como si nada.
-  const noExiste = Boolean(buscada) && !guia && !comoHago && !paginaVideos;
+  const noExiste = Boolean(buscada) && !guia && !comoHago && !paginaVideos && !paginaMarketing;
   // Lo escrito en el buscador se guarda, como en todo formulario de la casa.
   const b = useBorrador({
     formulario: 'docs-buscador',
@@ -300,6 +304,8 @@ export function Docs({
           </>
         ) : comoHago ? (
           <ComoHago secciones={secciones} t={t} />
+        ) : paginaMarketing ? (
+          <PaginaMarketing idioma={idioma} piezaId={guiaId} />
         ) : paginaVideos ? (
           <PaginaVideos
             videos={videos}
@@ -343,6 +349,13 @@ export function Docs({
               </Enlace>
             </p>
             <EnlacesTarifas idioma={idioma} />
+            <p>
+              <Enlace a="/docs/marketing" className="docs-comohago">
+                {idioma === 'en'
+                  ? 'Marketing and tutorials: our videos, with who they are for and where to watch them →'
+                  : 'Marketing y tutoriales: nuestros videos, para quién son y dónde verlos →'}
+              </Enlace>
+            </p>
             {videos.length > 0 ? (
               <p>
                 <Enlace a="/docs/videos" className="docs-comohago">
@@ -405,12 +418,16 @@ export function Docs({
         <div id={idMenu} className="docs-barra-cuerpo">
           <Enlace
             a="/docs"
-            className={`docs-inicio${!seccion && !comoHago && !paginaVideos ? ' activo' : ''}`}
+            className={`docs-inicio${!seccion && !comoHago && !paginaVideos && !paginaMarketing ? ' activo' : ''}`}
           >
             <Icono nombre="libro" tamano={18} /> {t.titulo}
           </Enlace>
           <Enlace a="/docs/how-to" className={`docs-inicio${comoHago ? ' activo' : ''}`}>
             <Icono nombre="soporte" tamano={18} /> {t.comoHago}
+          </Enlace>
+          <Enlace a="/docs/marketing" className={`docs-inicio${paginaMarketing ? ' activo' : ''}`}>
+            <Icono nombre="presentacion" tamano={18} />{' '}
+            {idioma === 'en' ? 'Marketing and tutorials' : 'Marketing y tutoriales'}
           </Enlace>
           {videos.length > 0 ? (
             <Enlace a="/docs/videos" className={`docs-inicio${paginaVideos ? ' activo' : ''}`}>
@@ -560,13 +577,13 @@ function PaginaGuia({
       {/* C-CATALOGO-VIDEOS: el video publicado en las redes que explica esta guía (catálogo único). */}
       {(() => {
         // Solo si la guía no tiene su propio video de Docs (no se cargan dos ni nada de YouTube de más).
-        const publicado = videos.length ? null : videoDeGuia(`${seccion.id}/${guia.id}`, idioma);
+        const publicado = videos.length ? null : videoDeGuia(`${seccion.id}/${guia.id}`);
         return publicado ? (
           <p className="docs-redes-video" data-testid="video-publicado">
-            <strong>Video:</strong> {publicado.titulo}{' '}
-            <a href={publicado.enlaces.youtube} target="_blank" rel="noopener noreferrer">
-              {idioma === 'en' ? 'Watch it on YouTube' : 'Míralo en YouTube'}
-            </a>
+            <strong>Video:</strong> {textoPieza(publicado, idioma).titulo}{' '}
+            <Enlace a={`/docs/marketing/${publicado.id}`}>
+              {idioma === 'en' ? 'Watch it' : 'Míralo'}
+            </Enlace>
           </p>
         ) : null;
       })()}

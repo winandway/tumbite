@@ -3,10 +3,22 @@ import {
   REDES_SOCIALES,
   type Idioma,
   VIDEOS_PUBLICADOS,
+  type VideoPublicado,
+  paginaDePieza,
   redesEnTexto,
+  textoPieza,
   videoDeGuia,
   videosEnSuIdioma,
 } from '@tumbite/compartido';
+
+const SITIO = 'https://divoox.com';
+const etiquetaVideo = (idioma: Idioma) => (idioma === 'en' ? ETIQUETA_VIDEO.en : ETIQUETA_VIDEO.es);
+/** El enlace que Camila manda de una pieza: su YouTube; si no tiene, su página en Docs. */
+const enlaceDe = (v: VideoPublicado, idioma: Idioma) =>
+  v.enlaces.youtube ?? `${SITIO}${paginaDePieza(v, idioma)}`;
+/** La sección pública «Marketing y tutoriales» (la fuente única que también lee Google). */
+export const seccionMarketing = (idioma: Idioma) =>
+  `${SITIO}${idioma === 'es' ? '/es' : ''}/docs/marketing`;
 
 /**
  * C-CAMILA-REDES-VIDEOS (30 nov 2026, orden de Richard por Gerencia; caso: «¿cómo es el canal de
@@ -45,8 +57,11 @@ export function respuestaDeRedes(idioma: Idioma): string {
         en ? 'Latest videos:' : 'Los videos más nuevos:',
         ...videos.map(
           (v) =>
-            `«${v.titulo}»\n${idioma === 'en' ? ETIQUETA_VIDEO.en : ETIQUETA_VIDEO.es} ${v.enlaces.youtube}`,
+            `«${textoPieza(v, idioma).titulo}»\n${etiquetaVideo(idioma)} ${enlaceDe(v, idioma)}`,
         ),
+        en
+          ? `All our videos and tutorials: ${seccionMarketing(idioma)}`
+          : `Todos los videos y tutoriales: ${seccionMarketing(idioma)}`,
       ].join('\n'),
     );
   partes.push(
@@ -63,14 +78,14 @@ export function bloqueRedesYVideos(idioma: Idioma): string {
   const videos = videosEnSuIdioma(idioma)
     .map(
       (v) =>
-        `- «${v.titulo}» (para: ${v.para.join(', ')}; trata de: ${v.tema}) YouTube: ${v.enlaces.youtube}`,
+        `- «${textoPieza(v, idioma).titulo}» (habla en ${v.idioma === 'en' ? 'inglés' : 'español'}; para: ${v.para.join(', ')}; de qué trata: ${textoPieza(v, idioma).resumen}) Enlace: ${enlaceDe(v, idioma)} · Ficha: ${SITIO}${paginaDePieza(v, idioma)}`,
     )
     .join('\n');
   return [
     `Redes oficiales de Divoox (Divoox SÍ tiene canal de YouTube):\n${redes}`,
     videos
-      ? `Videos publicados que puedes recomendar en este idioma (si uno trata de lo que pregunta la persona, recomiéndalo con su enlace de YouTube tal cual):\n${videos}`
-      : 'En este idioma todavía no hay videos publicados: si preguntan, da las redes.',
+      ? `Videos y tutoriales publicados (sección «Marketing y tutoriales», ${seccionMarketing(idioma)}). Si uno trata de lo que pregunta la persona, recomiéndalo con su enlace tal cual; si habla en otro idioma, dilo:\n${videos}`
+      : 'Todavía no hay videos publicados: si preguntan, da las redes.',
   ].join('\n\n');
 }
 
@@ -85,10 +100,12 @@ const GUIA_EN_TEXTO = /https:\/\/divoox\.com(?:\/es)?\/docs\/([a-z-]+\/[a-z0-9-]
  */
 export function conVideoRecomendado(respuesta: string, idioma: Idioma): string {
   for (const m of respuesta.matchAll(GUIA_EN_TEXTO)) {
-    const v = m[1] ? videoDeGuia(m[1], idioma) : null;
+    const v = m[1] ? videoDeGuia(m[1]) : null;
     if (!v) continue;
-    if (respuesta.includes(v.enlaces.youtube)) return respuesta;
-    const video = `${idioma === 'en' ? 'There is also a video' : 'También tienes el video'}: «${v.titulo}».\n${idioma === 'en' ? ETIQUETA_VIDEO.en : ETIQUETA_VIDEO.es} ${v.enlaces.youtube}`;
+    const enlace = enlaceDe(v, idioma);
+    if (respuesta.includes(enlace)) return respuesta;
+    const nota = v.idioma !== idioma ? (idioma === 'en' ? ' (in Spanish)' : ' (en inglés)') : '';
+    const video = `${idioma === 'en' ? 'There is also a video' : 'También tienes el video'}: «${textoPieza(v, idioma).titulo}»${nota}.\n${etiquetaVideo(idioma)} ${enlace}`;
     const renglones = respuesta.split('\n');
     const primero = renglones.findIndex((r) => GUIA_EN_RENGLON.test(r));
     if (primero < 0) return `${respuesta}\n\n${video}`;
@@ -99,4 +116,4 @@ export function conVideoRecomendado(respuesta: string, idioma: Idioma): string {
 }
 
 /** Para las pruebas: todos los enlaces de YouTube del catálogo. */
-export const enlacesYoutube = () => VIDEOS_PUBLICADOS.map((v) => v.enlaces.youtube);
+export const enlacesYoutube = () => VIDEOS_PUBLICADOS.flatMap((v) => v.enlaces.youtube ?? []);

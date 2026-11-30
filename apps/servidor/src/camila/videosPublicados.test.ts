@@ -30,7 +30,8 @@ describe('C-CATALOGO-VIDEOS: el catálogo de videos publicados', () => {
         expect(v.enlaces.tiktok).toMatch(/^https:\/\/www\.tiktok\.com\/@divooxapp\/video\/\d+$/);
       if (v.guia)
         expect(
-          DOCS_PUBLICOS.some((g) => g.idioma === v.idioma && g.ruta === v.guia),
+          DOCS_PUBLICOS.some((g) => g.idioma === 'es' && g.ruta === v.guia) &&
+            DOCS_PUBLICOS.some((g) => g.idioma === 'en' && g.ruta === v.guia),
           `${v.id}: ${v.guia}`,
         ).toBe(true);
     }

@@ -42,6 +42,10 @@ try {
     '/src/sitio/docs/videos.ts',
   );
   const { PAISES, CIUDADES, COCINAS } = await vite.ssrLoadModule('/src/sitio/cobertura.ts');
+  // C-MARKETING-TUTORIALES: la sección de piezas publicadas y sus datos estructurados.
+  const { RUTAS_MARKETING, datosMarketing } = await vite.ssrLoadModule(
+    '/src/sitio/docs/datosMarketing.ts',
+  );
   const { PREGUNTAS_COMO_FUNCIONA } = await vite.ssrLoadModule('/src/sitio/ComoFunciona.tsx');
   const { PAISES_ABIERTOS_PUBLICADOS, CIUDADES_ABIERTAS_PUBLICADAS, estadoDePais, estadoDeCiudad } =
     await vite.ssrLoadModule('/src/sitio/paisesAbiertos.ts');
@@ -398,6 +402,7 @@ try {
     '/register-line',
     '/docs',
     '/docs/how-to',
+    ...RUTAS_MARKETING,
     // C-DOCS-VIDEO: la página «Videos» solo existe (y solo entra al mapa del sitio) si hay videos.
     ...(VIDEOS.length ? ['/docs/videos'] : []),
     ...DOCS.es.flatMap((s) => [`/docs/${s.id}`, ...s.guias.map((g) => `/docs/${s.id}/${g.id}`)]),
@@ -519,6 +524,7 @@ try {
               ...datosDe(ruta, lengua),
               ...datosDeGuia(ruta, lengua, canonica),
               ...datosGerentes(ruta, lengua, canonica),
+              ...datosMarketing(ruta, lengua, DOMINIO),
               ...datosVenezuela(ruta, lengua, canonica),
             ]
               .map(

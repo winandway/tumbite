@@ -1,8 +1,10 @@
 import type { CSSProperties } from 'react';
+import { Enlace } from '../Enlace';
 import {
   REDES_SOCIALES,
   TEXTOS_REDES,
   enIdioma,
+  textoPieza,
   videosEnSuIdioma,
   type Idioma,
 } from '@tumbite/compartido';
@@ -66,11 +68,14 @@ export function FranjaVideos({ idioma }: { idioma: Idioma }) {
           <ul className="franja-videos-lista">
             {ultimos.map((v) => (
               <li key={v.id}>
-                <a href={v.enlaces.youtube} target="_blank" rel="noopener noreferrer">
-                  {v.titulo}
-                </a>
+                <Enlace a={`/docs/marketing/${v.id}`}>{textoPieza(v, idioma).titulo}</Enlace>
               </li>
             ))}
+            <li>
+              <Enlace a="/docs/marketing">
+                {idioma === 'en' ? 'All videos and tutorials →' : 'Todos los videos y tutoriales →'}
+              </Enlace>
+            </li>
           </ul>
         )}
       </div>

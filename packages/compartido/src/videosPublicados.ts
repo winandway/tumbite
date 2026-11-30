@@ -2,46 +2,74 @@ import type { Idioma } from './idiomas';
 import { REDES_SOCIALES } from './redesSociales';
 
 /**
- * C-CATALOGO-VIDEOS (30 nov 2026, orden de Richard por Gerencia): los videos de Divoox YA publicados
- * en las redes, en UNA sola lista. La leen Camila (para recomendar el video que corresponde a lo que
- * preguntan), Docs (cada guía muestra su video) y la franja «Mira nuestros videos» de la portada.
+ * C-CATALOGO-VIDEOS / C-MARKETING-TUTORIALES (30 nov 2026, orden de Richard por Gerencia: «lo más
+ * importante es mantener SIEMPRE al día la información de la empresa»). La lista ÚNICA de piezas
+ * publicadas (videos, tutoriales, pódcasts y reuniones). De aquí salen, sin copias:
+ *  - la sección pública de Docs «Marketing y tutoriales» (/docs/marketing y una página por pieza, con
+ *    sus datos estructurados y en el mapa del sitio), que leen Google y cualquier IA;
+ *  - lo que Camila recomienda (el video que corresponde a lo que preguntan);
+ *  - la franja «Mira nuestros videos» de la portada y el video de cada guía de Docs.
  *
- * CÓMO SE AGREGA UN VIDEO NUEVO (lo hace la sesión de Metricool en cada publicación):
- *  1. Publicarlo y comprobar sin sesión que las cuatro direcciones abren.
- *  2. Agregar una entrada ARRIBA de la lista (la más nueva primero) con: `id` fijo en inglés, `fecha`
- *     de publicación, `titulo` en el idioma del video, `para` (quién lo debe ver), `tema` en una línea,
- *     `guia` (la guía de Docs que explica lo mismo, «seccion/guia», o null) y `enlaces` (las cuatro
- *     redes; `youtube` es obligatorio: es el que Camila manda primero).
- *  3. `npm run verify` (la prueba `videosPublicados.test.ts` revisa dominios, guías y que no se repita
- *     nada) y publicar. Camila, Docs y la portada lo toman solos.
- * Nada de direcciones de videos escritas en otro lugar.
+ * CÓMO SE AGREGA UNA PIEZA NUEVA (lo hace la sesión de Metricool en CADA publicación; guía completa en
+ * docs/COMO-AGREGAR-UN-VIDEO.md):
+ *  1. Publicarla y comprobar sin sesión que cada enlace abre.
+ *  2. Copiar una entrada de abajo y ponerla ARRIBA (la más nueva primero): `id` fijo en inglés y en
+ *     minúsculas con guiones (es su dirección, no se cambia nunca), `fecha`, `tipo`, `idioma` (el que
+ *     habla la pieza), `para`, `guia` (la guía de Docs que explica lo mismo, o null), `segundos`, el
+ *     título y el resumen en español Y en inglés, `dice` (lo que dice, en párrafos, en su idioma) y los
+ *     `enlaces` de cada red donde salió (`youtube` es obligatorio en un video: es el que Camila manda).
+ *  3. `npx vitest run apps/servidor/src/camila/videosPublicados.test.ts` (revisa dominios, guías, que
+ *     nada se repita y el orden) y publicar. Docs, Camila, el mapa del sitio y la portada lo toman solos.
+ * Nada de direcciones de piezas escritas en otro lugar.
  */
 export type ParaQuien = 'cliente' | 'conductor' | 'negocio' | 'gerente';
+export type TipoPieza = 'video' | 'tutorial' | 'podcast' | 'reunion';
+export type TextoPieza = { titulo: string; resumen: string };
 
 export type VideoPublicado = {
+  /** Fijo, en inglés: es su dirección (/docs/marketing/<id>). */
   id: string;
   /** AAAA-MM-DD */
   fecha: string;
-  /** El idioma en que habla el video: Camila solo lo recomienda en ese idioma. */
+  tipo: TipoPieza;
+  /** El idioma en que habla la pieza. */
   idioma: Idioma;
-  titulo: string;
   para: readonly ParaQuien[];
-  /** De qué trata, en una línea (la ve Camila para decidir si lo recomienda). */
-  tema: string;
   /** La guía de Docs que explica lo mismo paso a paso («seccion/guia»), o null. */
   guia: string | null;
-  enlaces: { youtube: string; facebook?: string; instagram?: string; tiktok?: string };
+  /** Cuánto dura, en segundos. */
+  segundos: number;
+  es: TextoPieza;
+  en: TextoPieza;
+  /** Lo que dice la pieza, en párrafos, en el idioma en que habla. */
+  dice: readonly string[];
+  enlaces: { youtube?: string; facebook?: string; instagram?: string; tiktok?: string };
 };
 
 export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'forgot-something-send-it',
     fecha: '2026-11-30',
+    tipo: 'video',
     idioma: 'es',
-    titulo: '¿Se te quedó algo? Envíos en moto con Divoox',
     para: ['cliente'],
-    tema: 'Enviar un paquete o algo que se te quedó, en moto, por la ciudad.',
     guia: 'ordering/send-package',
+    segundos: 21,
+    es: {
+      titulo: '¿Se te quedó algo? Envíos en moto con Divoox',
+      resumen:
+        'Se te quedaron las llaves o tienes que mandar un paquete: con Divoox lo pides desde la app y un conductor lo lleva en moto por la ciudad, con un PIN para entregarlo a la persona correcta.',
+    },
+    en: {
+      titulo: 'Forgot something? Motorbike deliveries with Divoox',
+      resumen:
+        'Left your keys behind or need to send a package? Order it in the Divoox app and a driver takes it across the city by motorbike, with a PIN so it reaches the right person. The video is in Spanish.',
+    },
+    dice: [
+      '¿Se te quedó algo? Te lo llevamos en moto.',
+      'Pides el envío desde la app de Divoox, ves el precio antes de pedir y lo sigues en el mapa hasta que llega. Se entrega con un PIN.',
+      'Descarga Divoox, crea tu cuenta y recibe tu regalo de bienvenida para tu primer viaje.',
+    ],
     enlaces: {
       youtube: 'https://www.youtube.com/shorts/gEYR3nWnAGs',
       facebook: 'https://www.facebook.com/reel/1718104076578469',
@@ -52,11 +80,26 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'ride-with-peace-of-mind',
     fecha: '2026-11-30',
+    tipo: 'video',
     idioma: 'es',
-    titulo: 'Sabes quién te busca: viaja tranquilo con Divoox',
     para: ['cliente'],
-    tema: 'La seguridad del viaje: ves quién te busca antes de subirte.',
     guia: 'ordering/ride-seguridad',
+    segundos: 21,
+    es: {
+      titulo: 'Sabes quién te busca: viaja tranquilo con Divoox',
+      resumen:
+        'Antes de subirte ves el nombre del conductor, su moto, la placa y el mapa en vivo, y el viaje empieza con tu código. Así sabes que te subes con la persona correcta.',
+    },
+    en: {
+      titulo: 'Know who is picking you up: ride with peace of mind',
+      resumen:
+        'Before you get on, you see the driver’s name, motorbike, license plate and the live map, and the ride starts with your code, so you know you are riding with the right person. The video is in Spanish.',
+    },
+    dice: [
+      'Viaja tranquilo: sabes quién te busca.',
+      'En la app ves el nombre de tu conductor, su moto, la placa y el mapa en vivo. El viaje empieza cuando le dices tu código.',
+      'Descarga Divoox, crea tu cuenta y recibe tu regalo de bienvenida para tu primer viaje.',
+    ],
     enlaces: {
       youtube: 'https://www.youtube.com/shorts/K7aOIMcW-OU',
       facebook: 'https://www.facebook.com/reel/1621024100043935',
@@ -67,11 +110,26 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'no-more-haggling',
     fecha: '2026-11-30',
+    tipo: 'video',
     idioma: 'es',
-    titulo: 'Se acabó el regateo: precio fijo antes de pedir',
     para: ['cliente'],
-    tema: 'El precio del viaje se ve antes de pedirlo, sin regatear.',
     guia: 'ordering/local-fixed-price',
+    segundos: 20,
+    es: {
+      titulo: 'Se acabó el regateo: precio fijo antes de pedir',
+      resumen:
+        'En Divoox ves el precio del viaje antes de pedirlo, en dólares y en bolívares, y el precio fijo no cambia al llegar.',
+    },
+    en: {
+      titulo: 'No more haggling: a fixed price before you order',
+      resumen:
+        'With Divoox you see the ride price before you order, in dollars and bolívares, and the fixed price does not change when you arrive. The video is in Spanish.',
+    },
+    dice: [
+      'Se acabó el regateo.',
+      'En Divoox ves el precio antes de pedir, y el precio fijo no cambia al llegar.',
+      'Descarga Divoox, crea tu cuenta y recibe tu regalo de bienvenida para tu primer viaje.',
+    ],
     enlaces: {
       youtube: 'https://www.youtube.com/shorts/EwCwElltvi0',
       facebook: 'https://www.facebook.com/reel/1465730836629652',
@@ -82,11 +140,26 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'first-ride-gift',
     fecha: '2026-11-30',
+    tipo: 'video',
     idioma: 'es',
-    titulo: 'Regalo para tu primer viaje en Divoox',
     para: ['cliente'],
-    tema: 'Cómo pedir tu primer viaje en moto con la app de Divoox y su regalo de bienvenida.',
     guia: 'ordering/ride-moto',
+    segundos: 20,
+    es: {
+      titulo: 'Regalo para tu primer viaje en Divoox',
+      resumen:
+        'Cómo empezar con Divoox: descargas la app, creas tu cuenta y recibes tu regalo de bienvenida para pedir tu primer viaje en moto o en carro.',
+    },
+    en: {
+      titulo: 'A gift for your first Divoox ride',
+      resumen:
+        'How to get started with Divoox: download the app, create your account and get your welcome gift to order your first motorbike or car ride. The video is in Spanish.',
+    },
+    dice: [
+      '¿Primera vez en Divoox? Tu primer viaje va por nosotros.',
+      'Crea tu cuenta y tu regalo de bienvenida se carga solo en tu Saldo Divoox para tu primer viaje.',
+      'Descárgala hoy en Google Play, crea tu cuenta y tu regalo queda listo.',
+    ],
     enlaces: {
       youtube: 'https://www.youtube.com/shorts/G3A3HVCeaNM',
       facebook: 'https://www.facebook.com/reel/1820965535841004',
@@ -97,11 +170,26 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'hola-guayana-zone-team',
     fecha: '2026-11-29',
+    tipo: 'video',
     idioma: 'es',
-    titulo: 'Llega Divoox a Ciudad Guayana: únete al equipo del Gerente de Zona',
     para: ['conductor', 'gerente'],
-    tema: 'Cómo registrarte como conductor de Divoox y unirte al equipo de tu Gerente de Zona.',
     guia: 'drivers/drive-moto-alta',
+    segundos: 31,
+    es: {
+      titulo: 'Llega Divoox a Ciudad Guayana: únete al equipo del Gerente de Zona',
+      resumen:
+        'Divoox llega a Puerto Ordaz y San Félix. Si tienes moto o carro, te registras como conductor con el código de equipo de tu Gerente de Zona, que te ayuda con todo el registro. Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas.',
+    },
+    en: {
+      titulo: 'Divoox comes to Ciudad Guayana: join the Zone Manager’s team',
+      resumen:
+        'Divoox arrives in Puerto Ordaz and San Félix. If you have a motorbike or a car, sign up as a driver with your Zone Manager’s team code; they help you through the whole sign-up. Rides reach you when you are close to the customer, and you choose which ones to take. The video is in Spanish.',
+    },
+    dice: [
+      '¡Hola, Guayana! Llega Divoox a Puerto Ordaz y San Félix.',
+      'Si tienes moto o carro, trabaja con Divoox: las carreras te llegan cuando estás cerca del cliente, y tú decides cuáles tomas. Y si necesitas moverte o mandar algo, pide tu Divoox.',
+      'Únete al equipo de tu Gerente de Zona con su código: él te ayuda con todo el registro.',
+    ],
     enlaces: {
       youtube: 'https://www.youtube.com/shorts/wsJrYz4BHS8',
       facebook: 'https://www.facebook.com/reel/1157435553319225',
@@ -111,13 +199,38 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
 ];
 
-/** Los videos que habla un idioma, del más nuevo al más viejo. */
-export const videosEnSuIdioma = (idioma: Idioma) =>
-  VIDEOS_PUBLICADOS.filter((v) => v.idioma === idioma);
+/** Título y resumen de una pieza en el idioma de la página. */
+export const textoPieza = (v: VideoPublicado, idioma: Idioma): TextoPieza =>
+  idioma === 'en' ? v.en : v.es;
 
-/** El video que explica una guía de Docs («seccion/guia»), si lo hay en ese idioma. */
-export const videoDeGuia = (guia: string, idioma: Idioma) =>
-  VIDEOS_PUBLICADOS.find((v) => v.guia === guia && v.idioma === idioma) ?? null;
+/** Las piezas que se recomiendan en un idioma: todas (las de otro idioma lo dicen en su resumen). */
+export const videosEnSuIdioma = (idioma: Idioma) =>
+  [...VIDEOS_PUBLICADOS].sort((a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma));
+
+/** La pieza que explica una guía de Docs («seccion/guia»), si la hay (en cualquier idioma). */
+export const videoDeGuia = (guia: string) =>
+  VIDEOS_PUBLICADOS.find((v) => v.guia === guia) ?? null;
+
+/** La página pública de la pieza en Docs. */
+export const paginaDePieza = (v: VideoPublicado, idioma: Idioma) =>
+  `${idioma === 'es' ? '/es' : ''}/docs/marketing/${v.id}`;
+
+/** El identificador de YouTube (11 letras) de la pieza, si tiene. */
+export const idYoutube = (v: VideoPublicado) =>
+  /\/(?:shorts\/|watch\?v=)([A-Za-z0-9_-]{11})/.exec(v.enlaces.youtube ?? '')?.[1] ?? null;
+
+/** La miniatura pública de YouTube (para datos estructurados y carruseles), si tiene. */
+export const miniaturaDe = (v: VideoPublicado) => {
+  const id = idYoutube(v);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+};
+
+/** Las redes donde se publicó, con su nombre oficial y su enlace, en el orden de la lista de redes. */
+export const redesDePieza = (v: VideoPublicado) =>
+  REDES_SOCIALES.flatMap((r) => {
+    const url = new Map(Object.entries(v.enlaces)).get(r.id);
+    return url ? [{ id: r.id, nombre: r.nombre, url }] : [];
+  });
 
 /** Los nombres de las redes en una línea, para un texto: «Facebook, Instagram, TikTok y YouTube». */
 export const redesEnTexto = (idioma: Idioma) => {

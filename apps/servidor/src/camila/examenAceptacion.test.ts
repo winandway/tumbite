@@ -529,6 +529,42 @@ describe('examen: canales, videos e idioma del mensaje', () => {
     );
   });
 
+  it('«How do I order a moto ride?» en inglés: recomienda el mismo video, en inglés y avisando que está en español', async () => {
+    const e = await escenario();
+    e.modelo((_p, n) =>
+      n === 1
+        ? {
+            partes: [
+              { functionCall: { name: 'buscar_respuesta', args: { tema: 'order a moto ride' } } },
+            ],
+            entrada: 10,
+            salida: 10,
+          }
+        : {
+            partes: [{ text: 'Open Moto, choose your destination and tap “Request moto.”' }],
+            entrada: 10,
+            salida: 10,
+          },
+    );
+    const cliente = await e.persona('cliente', 'John Client');
+    const texto = (await decirEn(e, cliente.token, 'How do I order a moto ride?', 'en')).datos
+      .respuesta as string;
+    const video = VIDEOS_PUBLICADOS.find((v) => v.guia === 'ordering/ride-moto')!;
+    expect(texto).toContain(`«${video.en.titulo}» (in Spanish)`);
+    expect(texto).toContain(`Watch the video → ${video.enlaces.youtube}`);
+    expect(texto.split('\n').at(-1)).toMatch(
+      /^See the guide with screenshots → https:\/\/divoox\.com\/docs\/ordering\/ride-moto$/,
+    );
+  });
+
+  it('la respuesta de redes lleva a la sección pública «Marketing y tutoriales»', async () => {
+    const e = await escenario();
+    const cliente = await e.persona('cliente', 'Rosa Cliente');
+    const texto = (await decirEn(e, cliente.token, '¿tienen redes sociales?', 'es')).datos
+      .respuesta as string;
+    expect(texto).toContain('Todos los videos y tutoriales: https://divoox.com/es/docs/marketing');
+  });
+
   it('el idioma sale del mensaje y lo ambiguo sigue en el que venía', () => {
     expect(idiomaDelMensaje('como es el canal de youtube')).toBe('es');
     expect(idiomaDelMensaje('How do I sign up as a driver?')).toBe('en');
