@@ -30,12 +30,12 @@ const NOMBRE_APP = new Map<AppDeCelular, string>([
 const CUENTA = new Map<AppDeCelular, string>([
   ['cliente', 'una cuenta de cliente'],
   ['repartidor', 'una cuenta de conductor'],
-  ['restaurante', 'una cuenta de restaurante'],
+  ['restaurante', 'una cuenta de comercio'],
 ]);
 const SIGUE = new Map<AppDeCelular, string>([
   ['cliente', 'Tu cuenta de cliente sigue igual en la app de Divoox.'],
   ['repartidor', 'Tu cuenta de conductor sigue igual en Divoox Driver.'],
-  ['restaurante', 'Tu restaurante sigue igual en Divoox Merchant.'],
+  ['restaurante', 'Tu comercio sigue igual en Divoox Merchant.'],
 ]);
 const QUE_HACER = new Map<AppDeCelular, string>([
   [
@@ -46,7 +46,7 @@ const QUE_HACER = new Map<AppDeCelular, string>([
     'repartidor',
     'Para trabajar como conductor, crea una cuenta de conductor con otro correo; puedes usar el mismo celular.',
   ],
-  ['restaurante', 'Para entrar aquí, usa el correo de la cuenta de tu restaurante.'],
+  ['restaurante', 'Para entrar aquí, usa el correo de la cuenta de tu comercio.'],
 ]);
 
 /**
@@ -66,7 +66,7 @@ export function mensajeCuentaDeOtraApp(cuenta: AppDeCelular, app: AppDeCelular):
 
 /** C-CUENTA-UNICA-COMERCIO: lo que hace en Restaurants quien ya tiene su cuenta personal. */
 export const QUE_HACER_PERSONA_COMERCIO =
-  'Para registrar tu restaurante con esta misma cuenta, entra en divoox.com/panel con este correo y tu contraseña y toca «Mis restaurantes».';
+  'Para registrar tu comercio con esta misma cuenta, entra en divoox.com/panel con este correo y tu contraseña y toca «Mis comercios».';
 
 /**
  * C-CUENTA-UNICA (24 nov 2026, Richard; todos los países). Una persona, una cuenta, varios papeles:

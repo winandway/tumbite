@@ -3,7 +3,7 @@ import type { Captura, Guia } from './guias';
 
 /**
  * C-CUENTA-UNICA (24 nov 2026, Richard) — todos los países. Las guías públicas «Una cuenta para todo»
- * (sección «Tu cuenta», para clientes y conductores) y «Tener uno o varios restaurantes con tu cuenta»
+ * (sección «Tu cuenta», para clientes y conductores) y «Tener uno o varios comercios con tu cuenta»
  * (sección «Restaurantes»), en español e inglés.
  *
  * Las capturas REALES las toma `scripts/recorrido/capturas-cuenta-unica.mjs` con las apps web y el
@@ -75,46 +75,46 @@ export const GUIAS_CUENTA_UNICA: Record<Idioma, { cuenta: Guia; restaurantes: Gu
     },
     restaurantes: {
       id: 'own-restaurants-with-your-account',
-      titulo: 'Tener uno o varios restaurantes con tu cuenta',
+      titulo: 'Tener uno o varios comercios con tu cuenta',
       resumen:
-        'Si ya usas Divoox para pedir o para conducir, registra tu restaurante con tu misma cuenta desde el panel web. Puedes tener varios y cada uno lleva su propia ficha, su dinero y su equipo.',
+        'Si ya usas Divoox para pedir o para conducir, registra tu comercio con tu misma cuenta desde el panel web. Puedes tener varios y cada uno lleva su propia ficha, su dinero y su equipo.',
       explicacion: [
-        'Entra al panel web de Divoox con tu correo y tu contraseña de siempre. En el inicio verás «Mis restaurantes» con el botón «Registrar mi restaurante».',
-        'Escribe el nombre de tu restaurante y acepta los términos para restaurantes. Ya conocemos tu nombre, tu correo y tu celular, así que no te los volvemos a pedir: el celular aparece solo en la ficha y lo puedes cambiar por el del local.',
-        'El panel pasa a trabajar con ese restaurante. Arriba dice con cuál estás trabajando, y desde ahí cambias a otro de tus restaurantes o vuelves a tu cuenta personal.',
-        'Completa la ficha (foto, tipo de comida, dirección, horarios y menú). Como cualquier restaurante nuevo, nuestro equipo lo revisa antes de que aparezca para los clientes.',
-        'Cada restaurante es un negocio aparte: su dinero no se mezcla con tus pedidos ni con tus ganancias de conductor, ni con el de tus otros restaurantes. Si tu restaurante se pausa, tu cuenta personal sigue igual.',
-        'Tu equipo (cajeros y cocina) entra con sus propios correos: los agregas en «Equipo». Ellos ven los pedidos del restaurante, pero no tu dinero ni tus datos personales, y no pueden volverse dueños por su cuenta.',
+        'Entra al panel web de Divoox con tu correo y tu contraseña de siempre. En el inicio verás «Mis comercios» con el botón «Registrar mi comercio».',
+        'Escribe el nombre de tu comercio y acepta los términos para restaurantes. Ya conocemos tu nombre, tu correo y tu celular, así que no te los volvemos a pedir: el celular aparece solo en la ficha y lo puedes cambiar por el del local.',
+        'El panel pasa a trabajar con ese comercio. Arriba dice con cuál estás trabajando, y desde ahí cambias a otro de tus comercios o vuelves a tu cuenta personal.',
+        'Completa la ficha (foto, tipo de comida, dirección, horarios y menú). Como cualquier comercio nuevo, nuestro equipo lo revisa antes de que aparezca para los clientes.',
+        'Cada comercio es un negocio aparte: su dinero no se mezcla con tus pedidos ni con tus ganancias de conductor, ni con el de tus otros comercios. Si tu comercio se pausa, tu cuenta personal sigue igual.',
+        'Tu equipo (cajeros y cocina) entra con sus propios correos: los agregas en «Equipo». Ellos ven los pedidos del comercio, pero no tu dinero ni tus datos personales, y no pueden volverse dueños por su cuenta.',
       ],
       capturas: [
         foto(
           'mis-restaurantes',
           'es',
-          'El inicio del panel web de Divoox de una persona, con la tarjeta Mis restaurantes y el botón Registrar mi restaurante.',
-          'En el inicio del panel, «Mis restaurantes».',
+          'El inicio del panel web de Divoox de una persona, con la tarjeta Mis comercios y el botón Registrar mi comercio.',
+          'En el inicio del panel, «Mis comercios».',
         ),
         foto(
           'registrar',
           'es',
-          'El formulario Registrar mi restaurante con el nombre del restaurante escrito y la casilla de los términos para restaurantes marcada.',
-          'Escribe el nombre de tu restaurante y acepta los términos.',
+          'El formulario Registrar mi comercio con el nombre del comercio escrito y la casilla de los términos para restaurantes marcada.',
+          'Escribe el nombre de tu comercio y acepta los términos.',
         ),
         foto(
           'trabajando-con',
           'es',
-          'La ficha Mi restaurante con el aviso Estás trabajando con Pizzería La Esquina y el enlace Volver a mi cuenta personal, con el nombre y el celular ya puestos.',
-          'El panel trabaja con tu restaurante; arriba cambias de restaurante o vuelves a tu cuenta.',
+          'La ficha Mi comercio con el aviso Estás trabajando con Pizzería La Esquina y el enlace Volver a mi cuenta personal, con el nombre y el celular ya puestos.',
+          'El panel trabaja con tu comercio; arriba cambias de comercio o vuelves a tu cuenta.',
         ),
       ],
       preguntas: [
-        '¿Puedo registrar mi restaurante con mi cuenta de cliente o de conductor?',
-        '¿Puedo tener varios restaurantes con una sola cuenta?',
+        '¿Puedo registrar mi comercio con mi cuenta de cliente o de conductor?',
+        '¿Puedo tener varios comercios con una sola cuenta?',
         '¿Mi equipo puede ver mi dinero?',
       ],
       pasos: [
         'Entra al panel web de Divoox con tu correo y tu contraseña.',
-        'En «Mis restaurantes», toca «Registrar mi restaurante».',
-        'Escribe el nombre, marca la casilla de los términos y toca «Registrar mi restaurante».',
+        'En «Mis comercios», toca «Registrar mi comercio».',
+        'Escribe el nombre, marca la casilla de los términos y toca «Registrar mi comercio».',
         'Completa la ficha y espera la revisión del equipo.',
       ],
     },
@@ -126,7 +126,7 @@ export const GUIAS_CUENTA_UNICA: Record<Idioma, { cuenta: Guia; restaurantes: Gu
       resumen:
         'With the same email and password you can order in the Divoox app and drive or deliver in Divoox Driver. You don’t need another account.',
       explicacion: [
-        'On Divoox you are one person with one account. That account can have several roles: customer (you order food, groceries, rides and deliveries), driver (you deliver orders, people or packages) and restaurant owner.',
+        'On Divoox you are one person with one account. That account can have several roles: customer (you order food, groceries, rides and deliveries), driver (you deliver orders, people or packages) and business owner.',
         'If you already drive and want to order, open the Divoox app and sign in with your usual email and password. The app shows “Activate my customer account”: check the customer terms box, tap the button and you can order. Your Divoox Driver session stays signed in.',
         'If you already order and want to drive, open Divoox Driver and sign in the same way. The app shows “Start my driver sign-up.” Your name, email and phone are already there: we only ask for what a driver needs, like your documents and your vehicle, and our team reviews them before you get trips.',
         'Each role keeps its own things, separately. Your driver earnings and balance never mix with your orders or with what you pay as a customer. Your driver rating and your customer rating are different. And each notification goes to the right app: your trips as a driver go to Divoox Driver; your orders go to the Divoox app.',
@@ -169,46 +169,46 @@ export const GUIAS_CUENTA_UNICA: Record<Idioma, { cuenta: Guia; restaurantes: Gu
     },
     restaurantes: {
       id: 'own-restaurants-with-your-account',
-      titulo: 'Own one or more restaurants with your account',
+      titulo: 'Own one or more businesses with your account',
       resumen:
-        'If you already use Divoox to order or to drive, register your restaurant with the same account from the web dashboard. You can have several, and each one keeps its own profile, money and team.',
+        'If you already use Divoox to order or to drive, register your business with the same account from the web dashboard. You can have several, and each one keeps its own profile, money and team.',
       explicacion: [
-        'Sign in to the Divoox web dashboard with your usual email and password. On the home page you’ll see “My restaurants” with the “Register my restaurant” button.',
-        'Type your restaurant’s name and accept the restaurant terms. We already know your name, email and phone, so we don’t ask again: your phone appears in the profile and you can change it to the restaurant’s number.',
-        'The dashboard switches to that restaurant. At the top it says which one you are working with, and from there you switch to another of your restaurants or go back to your personal account.',
-        'Complete the profile (photo, cuisine, address, hours and menu). Like any new restaurant, our team reviews it before customers can see it.',
-        'Each restaurant is a separate business: its money never mixes with your orders, your driver earnings or your other restaurants. If your restaurant is paused, your personal account stays the same.',
+        'Sign in to the Divoox web dashboard with your usual email and password. On the home page you’ll see “My businesses” with the “Register my business” button.',
+        'Type your business’s name and accept the merchant terms. We already know your name, email and phone, so we don’t ask again: your phone appears in the profile and you can change it to the restaurant’s number.',
+        'The dashboard switches to that business. At the top it says which one you are working with, and from there you switch to another of your businesss or go back to your personal account.',
+        'Complete the profile (photo, cuisine, address, hours and menu). Like any new business, our team reviews it before customers can see it.',
+        'Each business is separate: its money never mixes with your orders, your driver earnings or your other businesses. If your business is paused, your personal account stays the same.',
         'Your team (cashiers and kitchen) signs in with their own emails: add them under “Team.” They see the restaurant’s orders, but not your money or your personal details, and they can’t make themselves owners.',
       ],
       capturas: [
         foto(
           'mis-restaurantes',
           'en',
-          'A person’s Divoox web dashboard home page, with the My restaurants card and the Register my restaurant button.',
-          'On the dashboard home, “My restaurants.”',
+          'A person’s Divoox web dashboard home page, with the My businesses card and the Register my business button.',
+          'On the dashboard home, “My businesses.”',
         ),
         foto(
           'registrar',
           'en',
-          'The Register my restaurant form with the restaurant name typed and the restaurant terms box checked.',
-          'Type your restaurant’s name and accept the terms.',
+          'The Register my business form with the business name typed and the merchant terms box checked.',
+          'Type your business’s name and accept the terms.',
         ),
         foto(
           'trabajando-con',
           'en',
-          'The My restaurant profile with the notice You are working with Corner Pizza Co. and the Back to my personal account link, with the name and phone already filled in.',
-          'The dashboard works with your restaurant; at the top you switch restaurants or go back to your account.',
+          'The My business profile with the notice You are working with Corner Pizza Co. and the Back to my personal account link, with the name and phone already filled in.',
+          'The dashboard works with your business; at the top you switch businesses or go back to your account.',
         ),
       ],
       preguntas: [
-        'Can I register my restaurant with my customer or driver account?',
-        'Can I have several restaurants with one account?',
+        'Can I register my business with my customer or driver account?',
+        'Can I have several businesses with one account?',
         'Can my team see my money?',
       ],
       pasos: [
         'Sign in to the Divoox web dashboard with your email and password.',
-        'In “My restaurants,” tap “Register my restaurant.”',
-        'Type the name, check the terms box and tap “Register my restaurant.”',
+        'In “My businesses,” tap “Register my business.”',
+        'Type the name, check the terms box and tap “Register my business.”',
         'Complete the profile and wait for our team’s review.',
       ],
     },

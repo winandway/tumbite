@@ -110,7 +110,7 @@ describe('C-COMIDA-PAGO-RESTAURANTE · lo que ve el cliente', () => {
   it('el superadmin revisa las recargas de restaurantes y puede poner su comisión', () => {
     const fin = leer('apps/panel/src/panel/SuperFinanzas.tsx');
     expect(fin).toMatch(/<RecargasRestaurantesAdmin\b/);
-    expect(fin).toMatch(/restaurante: 'Restaurante'/);
+    expect(fin).toMatch(/restaurante: 'Comercio'/);
     const pieza = leer('apps/panel/src/panel/RecargasRestaurantesAdmin.tsx');
     expect(pieza).toMatch(/restaurantes-saldo\/recargas\/\$\{id\}\/acreditar/);
     // Rechazar va dentro de los tres puntos, nunca a la vista.

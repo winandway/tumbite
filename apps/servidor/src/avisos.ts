@@ -156,12 +156,12 @@ export async function avisoRestauranteNuevoAlAdmin(
   },
 ) {
   const admins = await correosEquipo(env, 'verificaciones');
-  const texto = `Un restaurante nuevo pidió entrar a Divoox y espera aprobación.\n\nRestaurante: ${p.restaurante}\nTipo: ${p.categoria || '—'}\nDirección: ${p.direccion}\nDueño: ${p.dueno} (${p.correoDueno})\n\nRevísalo y apruébalo en el panel de administración:\n\n${sitio(env)}/panel/restaurants`;
+  const texto = `Un comercio nuevo pidió entrar a Divoox y espera aprobación.\n\nComercio: ${p.restaurante}\nTipo: ${p.categoria || '—'}\nDirección: ${p.direccion}\nDueño: ${p.dueno} (${p.correoDueno})\n\nRevísalo y apruébalo en el panel de administración:\n\n${sitio(env)}/panel/restaurants`;
   for (const para of admins)
     await enviarCorreo(env, {
       de: 'avisos',
       para,
-      asunto: `Restaurante nuevo: ${p.restaurante}`,
+      asunto: `Comercio nuevo: ${p.restaurante}`,
       texto,
       responderA: p.correoDueno,
     });
@@ -245,12 +245,12 @@ export async function bienvenidaListaEspera(
     d === 'en'
       ? {
           comensal: 'order food',
-          restaurante: 'bring your restaurant on board',
+          restaurante: 'bring your business on board',
           repartidor: 'start delivering',
         }[p.tipo]
       : {
           comensal: 'pedir comida',
-          restaurante: 'traer tu restaurante',
+          restaurante: 'traer tu negocio',
           repartidor: 'empezar a repartir',
         }[p.tipo];
   const asunto =

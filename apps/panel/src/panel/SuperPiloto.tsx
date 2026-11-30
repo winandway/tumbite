@@ -20,7 +20,7 @@ const T = {
   es: {
     titulo: 'Piloto',
     ayuda:
-      'Las personas del grupo de prueba: clientes, restaurantes, repartidores y empresas. Lo que esté encendido «solo para el piloto» lo ven y lo usan únicamente ellas. La persona tiene que tener su cuenta creada en la app.',
+      'Las personas del grupo de prueba: clientes, comercios, repartidores y empresas. Lo que esté encendido «solo para el piloto» lo ven y lo usan únicamente ellas. La persona tiene que tener su cuenta creada en la app.',
     correo: 'Correo de la cuenta',
     nota: 'Nota (opcional)',
     notaEjemplo: 'Por ejemplo: grupo de WhatsApp',
@@ -50,7 +50,7 @@ const T = {
     por: 'por',
     roles: {
       cliente: 'Cliente',
-      restaurante: 'Restaurante',
+      restaurante: 'Comercio',
       repartidor: 'Repartidor',
       empresa: 'Empresa',
       admin: 'Equipo',
@@ -59,7 +59,7 @@ const T = {
   en: {
     titulo: 'Pilot',
     ayuda:
-      'The people in the test group: customers, restaurants, drivers and businesses. Anything turned on “pilot only” is seen and used only by them. The person must already have an account in the app.',
+      'The people in the test group: customers, merchants, drivers and businesses. Anything turned on “pilot only” is seen and used only by them. The person must already have an account in the app.',
     correo: 'Account email',
     nota: 'Note (optional)',
     notaEjemplo: 'For example: WhatsApp group',
@@ -89,7 +89,7 @@ const T = {
     por: 'by',
     roles: {
       cliente: 'Customer',
-      restaurante: 'Restaurant',
+      restaurante: 'Merchant',
       repartidor: 'Driver',
       empresa: 'Business',
       admin: 'Team',

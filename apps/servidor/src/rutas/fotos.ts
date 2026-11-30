@@ -55,7 +55,7 @@ fotos.post('/mi-restaurante/fotos', async (c) => {
     )
     .bind(u.id)
     .first();
-  if (!tiene) throw new ErrorDatos('Primero guarda los datos de tu restaurante.', undefined, 422);
+  if (!tiene) throw new ErrorDatos('Primero guarda los datos de tu comercio.', undefined, 422);
   const rest = { id: await exigirMiRestaurante(c, 'manager') };
 
   const largo = Number(c.req.header('content-length') ?? 0);

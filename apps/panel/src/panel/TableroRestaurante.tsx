@@ -17,7 +17,7 @@ import {
 const T = {
   es: {
     hola: 'Hola',
-    detalle: 'Así va tu restaurante en Divoox.',
+    detalle: 'Así va tu comercio en Divoox.',
     sinNegocio: 'Completa los datos de tu negocio',
     sinNegocioTexto:
       'Elige el tipo de negocio, su nombre, dirección y horario. Con eso lo revisamos para abrirlo en Divoox.',
@@ -44,7 +44,7 @@ const T = {
   },
   en: {
     hola: 'Hi',
-    detalle: 'How your restaurant is doing on Divoox.',
+    detalle: 'How your business is doing on Divoox.',
     sinNegocio: 'Finish your business details',
     sinNegocioTexto:
       'Choose your business type, name, address and hours. Then we review it to open it on Divoox.',

@@ -18,7 +18,7 @@ const T = {
   es: {
     titulo: 'Divoox Plus',
     ayuda:
-      'Suscripción del cliente: envío gratis y servicio rebajado en pedidos desde el mínimo, con cobro mensual automático. Lo descontado lo pone Divoox; el restaurante y el repartidor cobran igual. Solo en dólares. En cero, está apagado.',
+      'Suscripción del cliente: envío gratis y servicio rebajado en pedidos desde el mínimo, con cobro mensual automático. Lo descontado lo pone Divoox; el comercio y el repartidor cobran igual. Solo en dólares. En cero, está apagado.',
     cuota: 'Cuota mensual (dólares)',
     minimo: 'Pedido mínimo para el beneficio (dólares)',
     pct: 'Descuento en el cargo de servicio (%)',
@@ -28,7 +28,7 @@ const T = {
   en: {
     titulo: 'Divoox Plus',
     ayuda:
-      'Customer membership: free delivery and a lower service fee on orders over the minimum, billed monthly. Divoox covers the discount; restaurants and drivers are paid the same. Dollars only. At zero, it’s off.',
+      'Customer membership: free delivery and a lower service fee on orders over the minimum, billed monthly. Divoox covers the discount; merchants and drivers are paid the same. Dollars only. At zero, it’s off.',
     cuota: 'Monthly fee (dollars)',
     minimo: 'Order minimum for the benefit (dollars)',
     pct: 'Service fee discount (%)',

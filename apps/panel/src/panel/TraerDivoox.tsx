@@ -17,7 +17,7 @@ const T = {
   es: {
     titulo: 'Quiero traer Divoox a mi ciudad',
     intro:
-      'Tu restaurante ya quedó registrado, pero Divoox todavía no reparte en tu ciudad. Dinos cuál es y abrimos primero donde más restaurantes nos lo piden.',
+      'Tu comercio ya quedó registrado, pero Divoox todavía no reparte en tu ciudad. Dinos cuál es y abrimos primero donde más comercios nos lo piden.',
     ciudad: 'Ciudad y país',
     ciudadEjemplo: 'Ciudad, país',
     enviar: 'Quiero traer Divoox a mi ciudad',
@@ -29,7 +29,7 @@ const T = {
   en: {
     titulo: 'Bring Divoox to my city',
     intro:
-      'Your restaurant is registered, but Divoox doesn’t deliver in your city yet. Tell us which one and we’ll open first where the most restaurants ask.',
+      'Your business is registered, but Divoox doesn’t deliver in your city yet. Tell us which one and we’ll open first where the most merchants ask.',
     ciudad: 'City and country',
     ciudadEjemplo: 'City, country',
     enviar: 'Bring Divoox to my city',

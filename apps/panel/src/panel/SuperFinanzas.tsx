@@ -39,7 +39,7 @@ const T = {
     tiposCuenta: {
       empresa: 'Empresa',
       conductor: 'Conductor',
-      restaurante: 'Restaurante',
+      restaurante: 'Comercio',
     } as Record<string, string>,
     pais: 'País (dos letras o *)',
     ciudad: 'Ciudad (opcional)',
@@ -140,7 +140,7 @@ const T = {
     nombre: 'Name',
     servicio: 'Service',
     tipoCuenta: 'Who pays',
-    tiposCuenta: { empresa: 'Company', conductor: 'Driver', restaurante: 'Restaurant' } as Record<
+    tiposCuenta: { empresa: 'Company', conductor: 'Driver', restaurante: 'Merchant' } as Record<
       string,
       string
     >,

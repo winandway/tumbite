@@ -10,12 +10,12 @@ const APP_EN = new Map<AppDeCelular, string>([
 const CUENTA_EN = new Map<AppDeCelular, string>([
   ['cliente', 'a Divoox customer account'],
   ['repartidor', 'a Divoox driver account'],
-  ['restaurante', 'a Divoox restaurant account'],
+  ['restaurante', 'a Divoox Merchant account'],
 ]);
 const SIGUE_EN = new Map<AppDeCelular, string>([
   ['cliente', 'Your customer account stays the same in the Divoox app.'],
   ['repartidor', 'Your driver account stays the same in Divoox Driver.'],
-  ['restaurante', 'Your restaurant stays the same in Divoox Merchant.'],
+  ['restaurante', 'Your business stays the same in Divoox Merchant.'],
 ]);
 const QUE_HACER_EN = new Map<AppDeCelular, string>([
   [
@@ -26,10 +26,10 @@ const QUE_HACER_EN = new Map<AppDeCelular, string>([
     'repartidor',
     'To drive, create a driver account with a different email; you can use the same phone number.',
   ],
-  ['restaurante', 'To sign in here, use the email of your restaurant’s account.'],
+  ['restaurante', 'To sign in here, use the email of your business’s account.'],
 ]);
 const QUE_HACER_PERSONA_COMERCIO_EN =
-  'To register your restaurant with this same account, sign in at divoox.com/panel with this email and your password and tap “My restaurants”.';
+  'To register your business with this same account, sign in at divoox.com/panel with this email and your password and tap “My businesses”.';
 export const MENSAJES_EN_OTRA_APP: [string, string][] = APPS_DE_CELULAR.flatMap((cuenta) =>
   APPS_DE_CELULAR.filter((app) => app !== cuenta).map((app): [string, string] => [
     mensajeCuentaDeOtraApp(cuenta, app),

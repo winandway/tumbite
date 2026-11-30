@@ -50,7 +50,7 @@ const es = {
   crearCuentaRestaurante: 'Crear cuenta de comercio',
   volverAEntrar: 'Volver a entrar',
   necesitasAyuda: '¿Necesitas ayuda?',
-  terminosRestaurantes: 'Términos para restaurantes',
+  terminosRestaurantes: 'Términos para comercios',
   franjaPruebas: 'PRUEBAS',
   franjaPruebasDetalle: 'App de pruebas: no es la de la tienda',
   pistaAppDePruebas:
@@ -112,7 +112,7 @@ const en: T = {
   crearCuentaRestaurante: 'Create a business account',
   volverAEntrar: 'Back to sign in',
   necesitasAyuda: 'Need help?',
-  terminosRestaurantes: 'Restaurant Terms',
+  terminosRestaurantes: 'Merchant Terms',
   franjaPruebas: 'TEST',
   franjaPruebasDetalle: 'Test app (PRUEBAS): not the store version',
   pistaAppDePruebas:

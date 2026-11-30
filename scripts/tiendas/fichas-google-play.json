@@ -34,13 +34,13 @@
   "com.windoce.tumbite.restaurants": {
     "en-US": {
       "title": "Divoox Merchant",
-      "shortDescription": "Receive Divoox orders with an alarm, a traffic light, and clear payouts.",
-      "fullDescription": "Run your Divoox orders from a tablet or phone at the counter.\n• A loud alarm until someone accepts the order. Choose the prep time in one tap.\n• A traffic light on every order: green on time, yellow running late, red needs attention.\n• Mark orders ready and we send the closest driver.\n• Your dashboard: orders, sales, top dishes, real kitchen time vs. promised, and ratings.\n• Rewards your regulars love: birthday gifts, punch cards, and welcome-back offers.\n• Lower commissions and a full breakdown of every order. No lock-in contracts.\n• In English and Spanish."
+      "shortDescription": "Restaurants and stores: get Divoox orders with an alarm and clear payouts.",
+      "fullDescription": "Run your Divoox orders from a tablet or phone at the counter. Made for restaurants, groceries, pharmacies, liquor stores, hardware stores and shops.\n• A loud alarm until someone accepts the order. Choose the prep time in one tap.\n• Mark orders ready and we offer them to the closest driver.\n• Your menu or catalog: add products with a photo, a barcode or a spreadsheet.\n• Your dashboard: orders, sales, best sellers, real prep time vs. promised, and ratings.\n• Clear commissions and a full breakdown of every order. No lock-in contracts.\n• In English and Spanish."
     },
     "es-419": {
       "title": "Divoox Merchant",
-      "shortDescription": "Recibe pedidos de Divoox con alarma, semáforo y pagos claros.",
-      "fullDescription": "Maneja los pedidos de Divoox desde una tablet o un celular en el mostrador.\n• Una alarma fuerte hasta que alguien acepta el pedido. Eliges el tiempo de preparación con un toque.\n• Un semáforo en cada pedido: verde a tiempo, amarillo atrasándose, rojo necesita atención.\n• Marcas el pedido listo y enviamos al repartidor más cercano.\n• Tu tablero: pedidos, ventas, platos más vendidos, tiempo real de cocina contra el prometido y calificación.\n• Premios que tus clientes fieles valoran: cumpleaños, tarjeta de sellos y bienvenida.\n• Comisiones más bajas y el desglose de cada pedido. Sin contratos de permanencia.\n• En inglés y en español."
+      "shortDescription": "Restaurantes y tiendas: recibe pedidos de Divoox con alarma y pagos claros.",
+      "fullDescription": "Maneja los pedidos de Divoox desde una tablet o un celular en el mostrador. Hecha para restaurantes, mercados, farmacias, licorerías, ferreterías y tiendas.\n• Una alarma fuerte hasta que alguien acepta el pedido. Eliges el tiempo de preparación con un toque.\n• Marcas el pedido listo y se lo ofrecemos al repartidor más cercano.\n• Tu menú o tu catálogo: agrega productos con una foto, un código de barras o una hoja de cálculo.\n• Tu tablero: pedidos, ventas, lo más vendido, tiempo real de preparación contra el prometido y calificación.\n• Comisiones claras y el desglose de cada pedido. Sin contratos de permanencia.\n• En inglés y en español."
     },
     "contacto": {
       "contactEmail": "soporte+divoox.restaurantes@windoce.com",

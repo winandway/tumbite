@@ -125,7 +125,7 @@ const T = {
     destino: 'Al tocarlo lleva a',
     destinos: {
       servicio: 'Un servicio',
-      restaurante: 'Un restaurante',
+      restaurante: 'Un comercio',
       tienda: 'Una tienda',
       cupon: 'Una promoción o cupón',
     },
@@ -219,7 +219,7 @@ const T = {
     destino: 'Tapping it opens',
     destinos: {
       servicio: 'A service',
-      restaurante: 'A restaurant',
+      restaurante: 'A merchant',
       tienda: 'A store',
       cupon: 'A promotion or coupon',
     },

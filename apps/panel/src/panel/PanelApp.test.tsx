@@ -69,7 +69,7 @@ describe('panel: entrar, ojito, borradores y salir', () => {
     });
     render(<PanelApp ruta="/panel" />);
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
-      'Entrar al panel de tu restaurante',
+      'Entrar al panel de tu comercio',
     );
     await userEvent.type(screen.getByLabelText('Correo'), '14034151645');
     await userEvent.type(screen.getByLabelText('Contraseña'), 'una-clave');

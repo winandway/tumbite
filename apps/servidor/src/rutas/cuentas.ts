@@ -1498,7 +1498,7 @@ cuentas.post('/mis-restaurantes', limiteIntentos(10, 60_000), async (c) => {
   const d = await leerCuerpo(
     c,
     z.object({
-      nombre: z.string().trim().min(2, { error: 'Escribe el nombre de tu restaurante.' }).max(80),
+      nombre: z.string().trim().min(2, { error: 'Escribe el nombre de tu comercio.' }).max(80),
       aceptaTerminos: z.literal(true, { error: 'Para seguir, marca la casilla de los términos.' }),
       // C-NEGOCIO-CON-CIUDAD: la ciudad del negocio (País → Estado → Ciudad). Sin ella, la de su dueño.
       lugar: z.unknown().optional(),

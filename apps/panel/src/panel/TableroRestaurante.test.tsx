@@ -50,7 +50,7 @@ describe('C-RENDIMIENTO-REST en el panel', () => {
     vi.stubGlobal(
       'fetch',
       async () =>
-        new Response(JSON.stringify({ error: 'Primero completa los datos de tu restaurante.' }), {
+        new Response(JSON.stringify({ error: 'Primero completa los datos de tu comercio.' }), {
           status: 404,
         }),
     );

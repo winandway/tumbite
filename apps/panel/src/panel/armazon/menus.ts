@@ -49,7 +49,6 @@ import {
   Undo2,
   UserCog,
   Users,
-  UtensilsCrossed,
   Wallet,
   Warehouse,
   type LucideIcon,
@@ -79,7 +78,7 @@ export const ICONOS_MENU = {
   verifications: ShieldCheck,
   cash: HandCoins,
   customers: Users,
-  restaurants: UtensilsCrossed,
+  restaurants: Store,
   money: Wallet,
   flexfinance: Landmark,
   // C-CUPON-DIVOOX: los regalos que paga Divoox.

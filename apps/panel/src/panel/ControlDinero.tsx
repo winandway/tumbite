@@ -20,14 +20,14 @@ import type { ListaPapelesPais, PoliticaPlazoPapeles } from '@tumbite/compartido
 const T = {
   es: {
     retiros: 'Retiros a banco',
-    retirosOn: 'Encendidos: restaurantes y repartidores pueden retirar.',
+    retirosOn: 'Encendidos: comercios y repartidores pueden retirar.',
     retirosOff: 'Apagados: la app dice «en pausa». Se encienden solo por orden de Richard.',
     porVariable:
       'Apagados por la variable RETIROS_APAGADOS del sitio (manda sobre este interruptor).',
     encender: 'Encender retiros',
     apagar: 'Apagar retiros',
     confirmarEncender:
-      '¿Encender los retiros? A partir de ahora saldrá dinero real a los bancos de restaurantes y repartidores.',
+      '¿Encender los retiros? A partir de ahora saldrá dinero real a los bancos de comercios y repartidores.',
     confirmarApagar: '¿Apagar los retiros? Nadie podrá retirar hasta volver a encenderlos.',
     porEstado: 'Retiros por estado',
     liquidaciones: 'Cobros en revisión',
@@ -143,13 +143,13 @@ const T = {
   },
   en: {
     retiros: 'Bank withdrawals',
-    retirosOn: 'On: restaurants and drivers can withdraw.',
+    retirosOn: 'On: merchants and drivers can withdraw.',
     retirosOff: 'Off: the app says “paused”. They are turned on only by Richard’s order.',
     porVariable: 'Off by the site variable RETIROS_APAGADOS (it overrides this switch).',
     encender: 'Turn withdrawals on',
     apagar: 'Turn withdrawals off',
     confirmarEncender:
-      'Turn withdrawals on? From now on real money will go out to restaurants’ and drivers’ banks.',
+      'Turn withdrawals on? From now on real money will go out to merchants’ and drivers’ banks.',
     confirmarApagar: 'Turn withdrawals off? Nobody can withdraw until they are turned on again.',
     porEstado: 'Withdrawals by status',
     liquidaciones: 'Charges under review',

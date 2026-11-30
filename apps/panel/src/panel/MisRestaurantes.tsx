@@ -30,16 +30,16 @@ type Papeles = {
 
 const T = {
   es: {
-    titulo: 'Mis restaurantes',
+    titulo: 'Mis comercios',
     explica:
-      'Con tu misma cuenta de Divoox puedes ser dueño de uno o varios restaurantes. Cada uno lleva su propia ficha, su dinero y su equipo.',
+      'Con tu misma cuenta de Divoox puedes ser dueño de uno o varios comercios. Cada uno lleva su propia ficha, su dinero y su equipo.',
     abrir: 'Abrir',
-    registrar: 'Registrar mi restaurante',
-    nombre: 'Nombre del restaurante',
-    acepto: 'Acepto los Términos para restaurantes',
+    registrar: 'Registrar mi comercio',
+    nombre: 'Nombre del comercio',
+    acepto: 'Acepto los Términos para comercios',
     yLa: 'y la',
     privacidad: 'Política de privacidad',
-    crear: 'Registrar mi restaurante',
+    crear: 'Registrar mi comercio',
     cancelar: 'Cancelar',
     conocido:
       'Usaremos tu nombre, tu correo y tu celular de siempre. Después completas la ficha y nuestro equipo la revisa.',
@@ -56,19 +56,19 @@ const T = {
     faltaCiudad: 'Elige la ciudad de tu negocio.',
     trabajandoCon: 'Estás trabajando con',
     volver: 'Volver a mi cuenta personal',
-    otro: 'Cambiar de restaurante',
+    otro: 'Cambiar de comercio',
   },
   en: {
-    titulo: 'My restaurants',
+    titulo: 'My businesses',
     explica:
-      'With your same Divoox account you can own one or more restaurants. Each one has its own profile, money and team.',
+      'With your same Divoox account you can own one or more businesses. Each one has its own profile, money and team.',
     abrir: 'Open',
-    registrar: 'Register my restaurant',
-    nombre: 'Restaurant name',
-    acepto: 'I accept the Restaurant Terms',
+    registrar: 'Register my business',
+    nombre: 'Business name',
+    acepto: 'I accept the Merchant Terms',
     yLa: 'and the',
     privacidad: 'Privacy Policy',
-    crear: 'Register my restaurant',
+    crear: 'Register my business',
     cancelar: 'Cancel',
     conocido:
       'We will use your usual name, email and phone. Then you complete the profile and our team reviews it.',
@@ -85,7 +85,7 @@ const T = {
     faltaCiudad: 'Choose the city of your business.',
     trabajandoCon: 'You are working with',
     volver: 'Back to my personal account',
-    otro: 'Switch restaurant',
+    otro: 'Switch business',
   },
 };
 

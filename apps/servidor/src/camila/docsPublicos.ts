@@ -2511,7 +2511,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Qué significan los colores de cada pedido?"
   ],
   "pasos": [
-   "Restaurantes: abran «Pedidos» en el panel o en la tablet. El semáforo aparece debajo de cada pedido.",
+   "Comercios: abran «Pedidos» en el panel o en la tablet. El semáforo aparece debajo de cada pedido.",
    "Atiendan primero los rojos y después los amarillos. Un pedido nuevo en amarillo se acepta con un toque eligiendo los minutos de preparación.",
    "Al aceptar, prometan un tiempo realista: el semáforo de la cocina se mide contra ese número."
   ],
@@ -2520,7 +2520,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "trust/verification",
-  "titulo": "Restaurantes y repartidores verificados",
+  "titulo": "Comercios y repartidores verificados",
   "resumen": "Cada restaurante es un negocio real y cada repartidor es quien dice ser. Lo revisa una persona de nuestro equipo.",
   "preguntas": [
    "¿Los restaurantes y repartidores están verificados?"
@@ -2728,7 +2728,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo reporto un problema con un pedido?"
   ],
   "pasos": [
-   "Desde un pedido, toca «¿Problemas con tu pedido? Cuéntanos». Repartidores: «Tengo un problema». Restaurantes: los tres puntos del pedido, «Reportar un problema».",
+   "Desde un pedido, toca «¿Problemas con tu pedido? Cuéntanos». Repartidores: «Tengo un problema». Comercios: los tres puntos del pedido, «Reportar un problema».",
    "Escribe qué pasó y envíalo. Te llega un correo con el enlace a tu caso.",
    "Cuando respondamos, te avisamos al celular y por correo con «Te respondimos tu caso» y su número.",
    "En la app, entra a «Mis casos de ayuda» (en tu cuenta; repartidores: en Soporte; restaurantes: en Configuración) para leer la respuesta y contestar sin salir de la app.",
@@ -5335,7 +5335,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "What do the colors on each order mean?"
   ],
   "pasos": [
-   "Restaurants: open “Orders” on the dashboard or the tablet. The traffic light shows under each order.",
+   "Merchants: open “Orders” on the dashboard or the tablet. The traffic light shows under each order.",
    "Handle the red ones first, then the yellow ones. A new order in yellow is accepted in one tap by choosing the prep time.",
    "When you accept, promise a realistic time: the kitchen light is measured against that number."
   ],
@@ -5344,7 +5344,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "trust/verification",
-  "titulo": "Verified restaurants and drivers",
+  "titulo": "Verified merchants and drivers",
   "resumen": "Every restaurant is a real business and every driver is who they say they are. A person on our team checks it.",
   "preguntas": [
    "Are restaurants and drivers verified?"
@@ -5363,7 +5363,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How much does a driver earn per delivery on Divoox?"
   ],
   "pasos": [
-   "Restaurants: in your dashboard, under “Earnings,” you see this comparison worked out with your own sales from the last 30 days.",
+   "Merchants: in your dashboard, under “Earnings,” you see this comparison worked out with your own sales from the last 30 days.",
    "Customers: on Divoox you see the full breakdown before paying (food, delivery, service, tip), with no surprises at the end.",
    "Drivers: before accepting each offer you see what you earn, tip included."
   ],
@@ -5444,7 +5444,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Find the Divoox icon on your Home Screen and open it: it opens full screen. Sign in with your account.",
    "When the app explains it, tap “Turn on notifications” and accept: that way orders reach you with the app closed. If you deliver, still keep Divoox open while you work so your location keeps coming through."
   ],
-  "cuerpo": "All three Divoox apps also work in your phone’s browser: Divoox to order (divoox.com/app), Divoox Driver to deliver (divoox.com/driver), and Divoox Merchant for your restaurant (divoox.com/restaurant). It’s handy on iPhone while Apple reviews the apps, and for anyone who’d rather not install from a store. Once it’s on your Home Screen, it has its own name, icon, and color, and it opens full screen, without the browser bar. You sign in with the same account as always. Notifications: installed from the browser, Divoox can also notify you with the app closed, if you allow it. Restaurants see the explanation when they sign in, drivers when they go online, and customers after placing an order: tap “Turn on notifications” and accept your phone’s prompt. We never ask until you tap the button. On Android (Chrome), notifications work in the browser or with the app on your Home Screen. On iPhone (iOS 16.4 or later), they only work with Divoox added to your Home Screen and opened from that icon: in Safari, without adding it, they don’t exist, and the app tells you so in one line. If you said no, turn them back on in the site settings (the lock next to the address) or, on iPhone, in Settings, Notifications, Divoox. If you don’t allow notifications (or on iPhone without adding Divoox to your Home Screen), you won’t get them: in that case keep Divoox open to see each new order. Also, installed this way, drivers don’t share their location with the screen off (keep the app open while delivering), and the restaurant’s pickup code is typed in instead of scanned with the camera. On Android,…"
+  "cuerpo": "All three Divoox apps also work in your phone’s browser: Divoox to order (divoox.com/app), Divoox Driver to deliver (divoox.com/driver), and Divoox Merchant for your restaurant (divoox.com/restaurant). It’s handy on iPhone while Apple reviews the apps, and for anyone who’d rather not install from a store. Once it’s on your Home Screen, it has its own name, icon, and color, and it opens full screen, without the browser bar. You sign in with the same account as always. Notifications: installed from the browser, Divoox can also notify you with the app closed, if you allow it. Merchants see the explanation when they sign in, drivers when they go online, and customers after placing an order: tap “Turn on notifications” and accept your phone’s prompt. We never ask until you tap the button. On Android (Chrome), notifications work in the browser or with the app on your Home Screen. On iPhone (iOS 16.4 or later), they only work with Divoox added to your Home Screen and opened from that icon: in Safari, without adding it, they don’t exist, and the app tells you so in one line. If you said no, turn them back on in the site settings (the lock next to the address) or, on iPhone, in Settings, Notifications, Divoox. If you don’t allow notifications (or on iPhone without adding Divoox to your Home Screen), you won’t get them: in that case keep Divoox open to see each new order. Also, installed this way, drivers don’t share their location with the screen off (keep the app open while delivering), and the restaurant’s pickup code is typed in instead of scanned with the camera. On Android, th…"
  },
  {
   "idioma": "en",
@@ -5552,14 +5552,14 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I report a problem with an order?"
   ],
   "pasos": [
-   "From an order, tap “Problems with your order? Tell us.” Drivers: “I have a problem.” Restaurants: the order’s three-dot menu, “Report a problem.”",
+   "From an order, tap “Problems with your order? Tell us.” Drivers: “I have a problem.” Merchants: the order’s three-dot menu, “Report a problem.”",
    "Describe what happened and send it. You get an email with the link to your case.",
    "When we reply, we notify your phone and email you “We replied to your case” with its number.",
    "In the app, open “My help cases” (in your account; drivers: in Support; restaurants: in Settings) to read the reply and answer without leaving the app.",
    "You can also write to soporte+divoox@windoce.com (drivers: soporte+divoox.driver@windoce.com; restaurants: soporte+divoox.restaurantes@windoce.com).",
    "If we ask which version you have: it’s at the bottom of your account, in gray, for example “Version 0.1.47 (47)”: the last number changes with every app store update (drivers: at the bottom of Profile; restaurants: at the bottom of More). On the web, in the page footer."
   ],
-  "cuerpo": "When something goes wrong, the last thing you want is to repeat the story. That’s why every report opens a case with its own private link: there you see what you wrote and what we answered, and you can reply anytime, from any device. The link is long on purpose so nobody can guess it, and it never shows up in search engines. If the report is about an order, the order number travels with it: no need to explain. Restaurants also have a help bubble in their dashboard, with instant answers and the option to talk to a person."
+  "cuerpo": "When something goes wrong, the last thing you want is to repeat the story. That’s why every report opens a case with its own private link: there you see what you wrote and what we answered, and you can reply anytime, from any device. The link is long on purpose so nobody can guess it, and it never shows up in search engines. If the report is about an order, the order number travels with it: no need to explain. Merchants also have a help bubble in their dashboard, with instant answers and the option to talk to a person."
  },
  {
   "idioma": "en",
@@ -5615,7 +5615,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If the app offers it, check that role’s terms box and tap “Activate my customer account” or “Start my driver sign-up.”",
    "To drive, add your documents and your vehicle and wait for our team’s review."
   ],
-  "cuerpo": "On Divoox you are one person with one account. That account can have several roles: customer (you order food, groceries, rides and deliveries), driver (you deliver orders, people or packages) and restaurant owner. If you already drive and want to order, open the Divoox app and sign in with your usual email and password. The app shows “Activate my customer account”: check the customer terms box, tap the button and you can order. Your Divoox Driver session stays signed in. If you already order and want to drive, open Divoox Driver and sign in the same way. The app shows “Start my driver sign-up.” Your name, email and phone are already there: we only ask for what a driver needs, like your documents and your vehicle, and our team reviews them before you get trips. Each role keeps its own things, separately. Your driver earnings and balance never mix with your orders or with what you pay as a customer. Your driver rating and your customer rating are different. And each notification goes to the right app: your trips as a driver go to Divoox Driver; your orders go to the Divoox app. For your safety, you never get the offer for your own order or ride, and you can’t rate yourself. If you already had two accounts with different emails (one to order and one to drive), contact support from the app: we merge them into one after confirming it with you and with your phone."
+  "cuerpo": "On Divoox you are one person with one account. That account can have several roles: customer (you order food, groceries, rides and deliveries), driver (you deliver orders, people or packages) and business owner. If you already drive and want to order, open the Divoox app and sign in with your usual email and password. The app shows “Activate my customer account”: check the customer terms box, tap the button and you can order. Your Divoox Driver session stays signed in. If you already order and want to drive, open Divoox Driver and sign in the same way. The app shows “Start my driver sign-up.” Your name, email and phone are already there: we only ask for what a driver needs, like your documents and your vehicle, and our team reviews them before you get trips. Each role keeps its own things, separately. Your driver earnings and balance never mix with your orders or with what you pay as a customer. Your driver rating and your customer rating are different. And each notification goes to the right app: your trips as a driver go to Divoox Driver; your orders go to the Divoox app. For your safety, you never get the offer for your own order or ride, and you can’t rate yourself. If you already had two accounts with different emails (one to order and one to drive), contact support from the app: we merge them into one after confirming it with you and with your phone."
  },
  {
   "idioma": "en",

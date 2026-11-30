@@ -614,8 +614,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['La fecha tiene que ser AAAA-MM-DD.', 'The date must be YYYY-MM-DD.'],
   [
-    'Esa persona todavía no tiene cuenta de restaurante en Divoox: pídele que se registre en el panel primero.',
-    'That person doesn’t have a restaurant account on Divoox yet: ask them to sign up in the panel first.',
+    'Esa persona todavía no tiene cuenta de comercio en Divoox: pídele que se registre en el panel primero.',
+    'That person doesn’t have a merchant account on Divoox yet: ask them to sign up in the panel first.',
   ],
   ['Ya eres el dueño.', 'You are already the owner.'],
   [
@@ -1071,8 +1071,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'We couldn’t connect the call. Try again or use the chat.',
   ],
   [
-    'Antes de abrir, completa la lista de activación: te falta algo (mírala en «Mi restaurante»).',
-    'Before opening, complete the activation checklist: something is missing (see “My restaurant”).',
+    'Antes de abrir, completa la lista de activación: te falta algo (mírala en «Mi comercio»).',
+    'Before opening, complete the activation checklist: something is missing (see “My business”).',
   ],
   ['Esa foto no existe.', 'That photo doesn’t exist.'],
   ['Esa franquicia no existe.', 'That franchise doesn’t exist.'],
@@ -1597,7 +1597,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'You don’t have enough balance for that withdrawal.',
   ],
   ['Otro repartidor ya tomó este pedido.', 'Another driver already took this order.'],
-  ['Primero completa los datos de tu restaurante.', 'First complete your restaurant’s details.'],
+  ['Primero completa los datos de tu comercio.', 'First complete your restaurant’s details.'],
   // C-PROMO-RESTAURANTE (BRE-5)
   ['Las promociones todavía no están disponibles.', 'Promotions aren’t available yet.'],
   ['El descuento tiene que ir del 1 al 50 %.', 'The discount must be between 1% and 50%.'],
@@ -1638,8 +1638,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'Primero conecta tu cuenta bancaria en «Billetera».',
     'First connect your bank account in “Wallet.”',
   ],
-  ['Primero crea tu restaurante.', 'First create your restaurant.'],
-  ['Primero guarda los datos de tu restaurante.', 'First save your restaurant’s details.'],
+  ['Primero crea tu comercio.', 'First create your business.'],
+  ['Primero guarda los datos de tu comercio.', 'First save your restaurant’s details.'],
   [
     'Revisa los mínimos y máximos: el mínimo no puede ser mayor que el máximo.',
     'Check the minimums and maximums: the minimum can’t be higher than the maximum.',
@@ -1683,7 +1683,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Tu cuenta no tiene permiso para esto.', 'Your account doesn’t have permission for this.'],
   [
     'Tu restaurante todavía está en revisión. Te avisamos al aprobarlo.',
-    'Your restaurant is still under review. We’ll let you know once it’s approved.',
+    'Your business is still under review. We’ll let you know once it’s approved.',
   ],
   ['Tu sesión terminó. Vuelve a entrar.', 'Your session ended. Please sign in again.'],
   ['Tu verificación ya está aprobada.', 'Your verification is already approved.'],
@@ -1737,7 +1737,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Ese destino de avisos no es válido.', 'That notification address isn’t valid.'],
   ['firma inválida', 'invalid signature'],
-  ['Escribe el nombre de tu restaurante.', 'Enter your restaurant’s name.'],
+  ['Escribe el nombre de tu comercio.', 'Enter your restaurant’s name.'],
   ['Escribe un celular para llamarte.', 'Enter a mobile number we can call you at.'],
   ['Ese servicio no existe.', 'That service doesn’t exist.'],
   [

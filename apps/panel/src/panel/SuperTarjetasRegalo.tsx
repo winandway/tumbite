@@ -18,7 +18,7 @@ const T = {
   es: {
     titulo: 'Tarjetas de regalo',
     ayuda:
-      'El cliente compra una tarjeta para alguien; le llega un código por correo y al canjearlo queda como saldo para sus pedidos. El restaurante y el repartidor cobran igual. Solo en dólares.',
+      'El cliente compra una tarjeta para alguien; le llega un código por correo y al canjearlo queda como saldo para sus pedidos. El comercio y el repartidor cobran igual. Solo en dólares.',
     activas: 'Tarjetas de regalo encendidas',
     cuota: 'Monto mínimo (dólares)',
     minimo: 'Monto máximo (dólares)',
@@ -28,7 +28,7 @@ const T = {
   en: {
     titulo: 'Gift cards',
     ayuda:
-      'Customers buy a card for someone; they get a code by email and redeeming it adds a balance for their orders. Restaurants and drivers are paid the same. Dollars only.',
+      'Customers buy a card for someone; they get a code by email and redeeming it adds a balance for their orders. Merchants and drivers are paid the same. Dollars only.',
     activas: 'Gift cards on',
     cuota: 'Minimum amount (dollars)',
     minimo: 'Maximum amount (dollars)',

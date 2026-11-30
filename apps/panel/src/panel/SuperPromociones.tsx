@@ -8,16 +8,16 @@ import { pedir } from './api';
  */
 const T = {
   es: {
-    titulo: 'Promociones de los restaurantes',
+    titulo: 'Promociones de los comercios',
     ayuda:
-      'Cada restaurante arma su promoción (porcentaje, envío gratis o «gasta X y ahorra Y») y la paga él: sale de lo que le toca del pedido. Divoox no pone dinero. Apagado, nadie puede crearlas y no se aplica ninguna.',
+      'Cada comercio arma su promoción (porcentaje, envío gratis o «gasta X y ahorra Y») y la paga él: sale de lo que le toca del pedido. Divoox no pone dinero. Apagado, nadie puede crearlas y no se aplica ninguna.',
     encendidas: 'Promociones encendidas',
     guardado: 'Guardado.',
   },
   en: {
-    titulo: 'Restaurant promotions',
+    titulo: 'Merchant promotions',
     ayuda:
-      'Each restaurant creates its promotion (percentage off, free delivery or “spend X, save Y”) and funds it: it comes out of what it earns on the order. Divoox puts in no money. When off, nobody can create them and none applies.',
+      'Each merchant creates its promotion (percentage off, free delivery or “spend X, save Y”) and funds it: it comes out of what it earns on the order. Divoox puts in no money. When off, nobody can create them and none applies.',
     encendidas: 'Promotions on',
     guardado: 'Saved.',
   },

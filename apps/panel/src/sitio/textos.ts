@@ -8,7 +8,7 @@ export const CONTACTO = CORREOS_SOPORTE.divoox;
 const es = {
   menu: {
     comensales: 'Pedir',
-    restaurantes: 'Restaurantes',
+    restaurantes: 'Comercios',
     repartidores: 'Repartidores',
     flex: 'Flex',
     como: 'Cómo funciona',
@@ -25,10 +25,10 @@ const es = {
       guia: 'Cómo instalarla desde el navegador',
     },
     restaurante: {
-      titulo: 'Abre tu restaurante en Divoox',
+      titulo: 'Abre tu comercio en Divoox',
       texto:
-        'Crea tu cuenta de restaurante, sube tu menú y empieza a recibir pedidos. Sin permanencia.',
-      boton: 'Crear mi cuenta de restaurante',
+        'Crea tu cuenta de Divoox Merchant, sube tu menú o tu catálogo y empieza a recibir pedidos. Sin permanencia.',
+      boton: 'Crear mi cuenta de comercio',
     },
     // C-TIENDAS-CATALOGO: las tiendas suben su catálogo antes del lanzamiento.
     tienda: {
@@ -140,7 +140,7 @@ const es = {
     texto:
       'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
     planes: [
-      ['Inicial', '7,5 %', '15 %', 'Tu restaurante en la app, pedidos en línea y entregas.'],
+      ['Inicial', '7,5 %', '15 %', 'Tu negocio en la app, pedidos en línea y entregas.'],
       [
         'Crece',
         '12,5 %',
@@ -183,7 +183,7 @@ const es = {
         'Si se acabó algo de un pedido, se lo preguntas al cliente desde la app y esperas su respuesta antes de marcarlo listo. Nadie paga lo que no recibe.',
       ],
     ],
-    form: 'Quiero mi restaurante en Divoox',
+    form: 'Quiero mi negocio en Divoox',
   },
   repartidores: {
     etiqueta: 'Para conductores',
@@ -235,7 +235,7 @@ const es = {
         'Crea tu cuenta y confirma tu celular con el código. En las ciudades con el regalo activo te llegan al momento como Saldo Divoox, con un aviso, y se usan al pagar tus viajes. Vencen a los 30 días.',
       ],
       [
-        '¿Cuánto cobra Divoox a los restaurantes?',
+        '¿Cuánto cobra Divoox a los comercios?',
         'Desde 7,5 % por pedido, la mitad de lo que cobran las grandes plataformas. Sin contratos de permanencia.',
       ],
       [
@@ -243,7 +243,7 @@ const es = {
         'Sí, el 100 %. Y nunca la usamos para completar su pago mínimo.',
       ],
       [
-        '¿Cómo se le paga al restaurante y al repartidor?',
+        '¿Cómo se le paga al comercio y al repartidor?',
         'Cada uno ve en su billetera de la app lo que gana en cada pedido. Los pagos van por Stripe: los datos bancarios se guardan allí, nunca en Divoox.',
       ],
       [
@@ -264,7 +264,7 @@ const es = {
     telefono: 'Celular',
     ciudad: 'Ciudad',
     codigoPostal: 'Código postal (opcional)',
-    negocio: 'Nombre del restaurante',
+    negocio: 'Nombre del negocio',
     vehiculo: 'Vehículo',
     vehiculos: { carro: 'Carro', moto: 'Moto', bicicleta: 'Bicicleta', otro: 'Otro' },
     elegir: 'Elige uno',
@@ -303,7 +303,7 @@ const es = {
     privacidad: 'Privacidad',
     terminos: 'Términos',
     soporte: 'Soporte',
-    terminosRestaurantes: 'Términos para restaurantes',
+    terminosRestaurantes: 'Términos para comercios',
     terminosRepartidores: 'Términos para repartidores',
     condicionesPromo: 'Condiciones de la promoción',
     borrarCuenta: 'Borrar tu cuenta',
@@ -319,11 +319,11 @@ const es = {
     seguir: 'Seguir tu pedido',
     clave: 'Olvidé mi contraseña',
     soporteHumano: 'Soporte humano',
-    panel: 'Panel de restaurantes',
+    panel: 'Panel de Divoox Merchant',
     negocios: 'Negocios',
-    restaurante: 'Pon tu restaurante en Divoox',
+    restaurante: 'Pon tu negocio en Divoox',
     repartir: 'Reparte con Divoox',
-    guiaRestaurante: 'Guía para restaurantes',
+    guiaRestaurante: 'Guía para comercios',
     guiaRepartidor: 'Guía para repartidores',
     calculadora: 'Calcula cuánto ganas',
     arranque: 'Cómo abrimos una ciudad',
@@ -350,12 +350,11 @@ const es = {
     tresPublicos: 'Divoox en tu ciudad es para tres',
     paraComensales:
       'Para los vecinos: pides comida en segundos y la sigues en vivo hasta tu puerta.',
-    paraRestaurantes:
-      'Para restaurantes: hasta la mitad de comisión, sin contratos de permanencia.',
+    paraRestaurantes: 'Para comercios: hasta la mitad de comisión, sin contratos de permanencia.',
     paraRepartidores:
       'Para repartidores: ves cuánto ganas antes de aceptar y rechazar no te castiga.',
     avisame: 'Avísame cuando Divoox llegue aquí',
-    quieroRestaurante: 'Quiero mi restaurante en Divoox',
+    quieroRestaurante: 'Quiero mi negocio en Divoox',
     quieroRepartir: 'Quiero repartir con Divoox',
     cocinaTitulo: '{comida} a domicilio con Divoox',
     cocinaTexto:
@@ -379,7 +378,7 @@ type Textos = typeof es;
 const en: Textos = {
   menu: {
     comensales: 'Order',
-    restaurantes: 'Restaurants',
+    restaurantes: 'Merchants',
     repartidores: 'Drivers',
     flex: 'Flex',
     como: 'How it works',
@@ -396,10 +395,10 @@ const en: Textos = {
       guia: 'How to install it from your browser',
     },
     restaurante: {
-      titulo: 'Open your restaurant on Divoox',
+      titulo: 'Open your business on Divoox',
       texto:
-        'Create your restaurant account, upload your menu and start receiving orders. No lock-in.',
-      boton: 'Create my restaurant account',
+        'Create your Divoox Merchant account, upload your menu or catalog and start receiving orders. No lock-in.',
+      boton: 'Create my merchant account',
     },
     tienda: {
       titulo: 'Do you run a grocery store, pharmacy or shop?',
@@ -511,7 +510,7 @@ const en: Textos = {
     texto:
       'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. No long-term contracts and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
     planes: [
-      ['Starter', '7.5%', '15%', 'Your restaurant in the app, online orders, and delivery.'],
+      ['Starter', '7.5%', '15%', 'Your business in the app, online orders, and delivery.'],
       [
         'Growth',
         '12.5%',
@@ -549,7 +548,7 @@ const en: Textos = {
         'If something in an order runs out, you ask the customer from the app and wait for their answer before marking it ready. Nobody pays for what they don’t get.',
       ],
     ],
-    form: 'I want my restaurant on Divoox',
+    form: 'I want my business on Divoox',
   },
   repartidores: {
     etiqueta: 'For drivers',
@@ -601,7 +600,7 @@ const en: Textos = {
         'Create your account and confirm your phone with the code. In cities where the gift is active, it arrives right away as Divoox Balance, with a notification, and you use it to pay for your rides. It expires after 30 days.',
       ],
       [
-        'How much does Divoox charge restaurants?',
+        'How much does Divoox charge merchants?',
         'From 7.5% per order, half of what the big platforms charge. No long-term contracts.',
       ],
       [
@@ -609,7 +608,7 @@ const en: Textos = {
         'Yes, 100% of it. And we never use it to cover their minimum pay.',
       ],
       [
-        'How do restaurants and drivers get paid?',
+        'How do merchants and drivers get paid?',
         'Each one sees what they earn on every order in their in-app wallet. Payments go through Stripe: bank details are stored there, never with Divoox.',
       ],
       [
@@ -630,7 +629,7 @@ const en: Textos = {
     telefono: 'Mobile phone',
     ciudad: 'City',
     codigoPostal: 'ZIP code (optional)',
-    negocio: 'Restaurant name',
+    negocio: 'Business name',
     vehiculo: 'Vehicle',
     vehiculos: { carro: 'Car', moto: 'Motorcycle', bicicleta: 'Bicycle', otro: 'Other' },
     elegir: 'Choose one',
@@ -669,7 +668,7 @@ const en: Textos = {
     privacidad: 'Privacy',
     terminos: 'Terms',
     soporte: 'Support',
-    terminosRestaurantes: 'Restaurant terms',
+    terminosRestaurantes: 'Merchant terms',
     terminosRepartidores: 'Driver terms',
     condicionesPromo: 'Promotion terms',
     borrarCuenta: 'Delete your account',
@@ -685,11 +684,11 @@ const en: Textos = {
     seguir: 'Track your order',
     clave: 'Forgot my password',
     soporteHumano: 'Human support',
-    panel: 'Restaurant dashboard',
+    panel: 'Divoox Merchant dashboard',
     negocios: 'Doing business',
-    restaurante: 'Put your restaurant on Divoox',
+    restaurante: 'Put your business on Divoox',
     repartir: 'Deliver with Divoox',
-    guiaRestaurante: 'Restaurant guide',
+    guiaRestaurante: 'Merchant guide',
     guiaRepartidor: 'Driver guide',
     calculadora: 'See how much you earn',
     arranque: 'How we launch a city',
@@ -714,11 +713,11 @@ const en: Textos = {
     enPais: 'Part of our network in {pais}.',
     tresPublicos: 'Divoox in your city is for three',
     paraComensales: 'For neighbors: order food in seconds and track it live to your door.',
-    paraRestaurantes: 'For restaurants: up to half the commission, no lock-in contracts.',
+    paraRestaurantes: 'For merchants: up to half the commission, no lock-in contracts.',
     paraRepartidores:
       'For drivers: see what you earn before you accept, and declining never counts against you.',
     avisame: 'Let me know when Divoox gets here',
-    quieroRestaurante: 'I want my restaurant on Divoox',
+    quieroRestaurante: 'I want my business on Divoox',
     quieroRepartir: 'I want to deliver with Divoox',
     cocinaTitulo: '{comida} delivery with Divoox',
     cocinaTexto:

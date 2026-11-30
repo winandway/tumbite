@@ -55,7 +55,7 @@ const T = {
     pedido: 'Pedido',
     cliente: 'Cliente',
     repartidor: 'Repartidor',
-    restaurante: 'Restaurante',
+    restaurante: 'Comercio',
     responsable: 'Responsable',
     sinResponsable: 'Sin asignar',
     historial: 'Historial de soporte',
@@ -90,7 +90,7 @@ const T = {
       // C-SALDO-CLIENTE: el prepago del cliente que borró su cuenta.
       saldo_devuelto: 'Ya le devolvimos el prepago (escribe la referencia)',
       saldo_no_corresponde: 'No corresponde devolverlo (escribe por qué)',
-      confirmar_restaurante: 'El restaurante confirmó el pago',
+      confirmar_restaurante: 'El comercio confirmó el pago',
     } as Record<string, string>,
     montos: {
       esperado: 'Esperado',
@@ -123,7 +123,7 @@ const T = {
     pedido: 'Order',
     cliente: 'Customer',
     repartidor: 'Driver',
-    restaurante: 'Restaurant',
+    restaurante: 'Merchant',
     responsable: 'Owner',
     sinResponsable: 'Unassigned',
     historial: 'Support history',
@@ -157,7 +157,7 @@ const T = {
       excedente_devuelto: 'The driver already returned it',
       saldo_devuelto: 'We refunded the prepayment (enter the reference)',
       saldo_no_corresponde: 'No refund is due (write why)',
-      confirmar_restaurante: 'The restaurant confirmed the payment',
+      confirmar_restaurante: 'The merchant confirmed the payment',
     } as Record<string, string>,
     montos: {
       esperado: 'Expected',

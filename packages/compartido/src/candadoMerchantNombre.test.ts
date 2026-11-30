@@ -40,10 +40,42 @@ function aRevisar(): string[] {
     }
   }
   lista.push(join(RAIZ, 'apps/restaurante/app.json'));
+  // Lo que sirve la web tal cual (la página «abrir en la app» decía «Divoox Restaurants»).
+  archivos(join(RAIZ, 'apps/panel/public'), lista);
   for (const f of readdirSync(join(RAIZ, 'progreso'))) {
     if (f.endsWith('.json')) lista.push(join(RAIZ, 'progreso', f));
   }
   return lista;
+}
+
+/**
+ * C-MERCHANT-EN-TODAS-PARTES (30 nov 2026, orden de Richard por Gerencia, todos los países): el panel
+ * seguía diciendo «Restaurantes» en el menú, en la lista y en el tipo de cuenta, y la app de comercios
+ * decía «Restaurante» bajo el logo. El tipo de CUENTA es «Comercio» / «Merchant»; «Restaurante» solo
+ * queda como categoría de comercio (`palabrasComercio`) y en lo que ve el cliente de Comida.
+ * Se revisan las pantallas del comercio y del equipo, los mensajes del servidor que lee el comercio
+ * y la web; las líneas de comentario no cuentan.
+ */
+const DONDE_SE_NOMBRA_LA_CUENTA = [
+  'apps/panel/src/panel',
+  'apps/restaurante/src',
+  'packages/movil/src',
+  'packages/compartido/src/appDeCuenta.ts',
+  'packages/compartido/src/masRestaurante.ts',
+  'packages/compartido/src/idiomas.ts',
+  'apps/servidor/src/mensajesEn.ts',
+  'apps/servidor/src/mensajesEnPapeles.ts',
+  'apps/servidor/src/avisos.ts',
+  'apps/panel/src/sitio/textos.ts',
+  'apps/panel/src/sitio/docs/cuentaUnica.ts',
+];
+export const NOMBRE_VIEJO_DE_LA_CUENTA =
+  /'Restaurantes'|'Restaurants'|Restaurantes y tiendas|Restaurants and stores|Términos para restaurantes|Restaurant [Tt]erms|cuenta de restaurante|restaurant account|Mis restaurantes|My restaurants|Registrar mi restaurante|Register my restaurant|'Mi restaurante'|'My restaurant'|«Mi restaurante»|“My restaurant”|Panel de restaurantes|Restaurant dashboard|Restaurantes (aprobados|abiertos)|(Approved|Open) restaurants|Saldo de restaurantes|Restaurant balance|Restaurante nuevo|New restaurant to approve/;
+
+function conCodigoVisible(ruta: string): string[] {
+  return readFileSync(ruta, 'utf8')
+    .split('\n')
+    .filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l));
 }
 
 describe('C-MERCHANT-NOMBRE', () => {
@@ -60,5 +92,32 @@ describe('C-MERCHANT-NOMBRE', () => {
       if (texto.includes(VIEJO)) culpables.push(relative(RAIZ, ruta));
     }
     expect(culpables).toEqual([]);
+  });
+
+  it('C-MERCHANT-EN-TODAS-PARTES: ninguna pantalla nombra la cuenta del comercio «Restaurante»', () => {
+    const culpables: string[] = [];
+    for (const donde of DONDE_SE_NOMBRA_LA_CUENTA) {
+      const ruta = join(RAIZ, donde);
+      const lista = statSync(ruta).isDirectory() ? archivos(ruta) : [ruta];
+      for (const f of lista) {
+        if (/\.test\.tsx?$/.test(f)) continue;
+        conCodigoVisible(f).forEach((l, i) => {
+          if (NOMBRE_VIEJO_DE_LA_CUENTA.test(l))
+            culpables.push(`${relative(RAIZ, f)}:${i + 1}: ${l.trim().slice(0, 90)}`);
+        });
+      }
+    }
+    expect(culpables).toEqual([]);
+  });
+
+  it('C-MERCHANT-EN-TODAS-PARTES: la ficha de Google Play se llama «Divoox Merchant» y habla de todos los comercios', () => {
+    const fichas = JSON.parse(
+      readFileSync(join(RAIZ, 'scripts/tiendas/fichas-google-play.json'), 'utf8'),
+    );
+    const merchant = fichas['com.windoce.tumbite.restaurants'];
+    for (const idioma of ['en-US', 'es-419']) {
+      expect(merchant[idioma].title).toBe('Divoox Merchant');
+      expect(merchant[idioma].fullDescription).toMatch(/pharmacies|farmacias/);
+    }
   });
 });

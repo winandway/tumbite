@@ -21,7 +21,7 @@ const T = {
   es: {
     titulo: 'Mis repartidores',
     intro:
-      'Si tu restaurante tiene sus propios repartidores, invítalos aquí. Usan la app Divoox Driver y reciben solo los pedidos de tu restaurante. Tu cliente ve el mismo seguimiento de siempre.',
+      'Si tu comercio tiene sus propios repartidores, invítalos aquí. Usan la app Divoox Driver y reciben solo los pedidos de tu comercio. Tu cliente ve el mismo seguimiento de siempre.',
     quien: '¿Quién reparte tus pedidos?',
     divoox: 'Repartidores de Divoox',
     divooxPista: 'Divoox busca al repartidor más cercano para cada pedido.',
@@ -64,7 +64,7 @@ const T = {
   en: {
     titulo: 'My drivers',
     intro:
-      'If your restaurant has its own drivers, invite them here. They use the Divoox Driver app and only get your restaurant’s orders. Your customer sees the same tracking as always.',
+      'If your business has its own drivers, invite them here. They use the Divoox Driver app and only get your business’s orders. Your customer sees the same tracking as always.',
     quien: 'Who delivers your orders?',
     divoox: 'Divoox drivers',
     divooxPista: 'Divoox finds the nearest driver for each order.',

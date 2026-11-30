@@ -54,7 +54,7 @@ const T = {
     // C-MONEDA-RECORRIDO: fuera del dólar, la moneda del restaurante.
     precioMoneda: 'Precio en {m}',
     precioMalMoneda: 'Escribe un precio como {ej}',
-    sinRest: 'Primero completa «Mi restaurante».',
+    sinRest: 'Primero completa «Mi comercio».',
     recuperado: 'Recuperamos lo que estabas escribiendo.',
     empezar: 'Empezar de nuevo',
     opciones: 'Más opciones',
@@ -110,7 +110,7 @@ const T = {
     precioMal: 'Enter a price like 12.50',
     precioMoneda: 'Price in {m}',
     precioMalMoneda: 'Enter a price like {ej}',
-    sinRest: 'First complete “My restaurant”.',
+    sinRest: 'First complete “My business”.',
     recuperado: 'We restored what you were typing.',
     empezar: 'Start over',
     opciones: 'More options',

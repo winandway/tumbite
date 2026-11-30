@@ -53,7 +53,7 @@ const T = {
     roles: {
       cliente: 'Cuenta de cliente',
       repartidor: 'Cuenta de Driver',
-      restaurante: 'Cuenta de restaurante',
+      restaurante: 'Cuenta de comercio',
       empresa: 'Cuenta de empresa',
     } as Record<string, string>,
     otraCuenta: 'Cuenta de Divoox',
@@ -113,7 +113,7 @@ const T = {
     roles: {
       cliente: 'Customer account',
       repartidor: 'Driver account',
-      restaurante: 'Restaurant account',
+      restaurante: 'Merchant account',
       empresa: 'Business account',
     } as Record<string, string>,
     otraCuenta: 'Divoox account',

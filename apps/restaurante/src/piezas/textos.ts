@@ -2,7 +2,7 @@ import type { Idioma } from '@tumbite/compartido';
 
 /** Textos del diseño nuevo de la app del restaurante (los de la lógica siguen en Inicio.tsx). */
 const es = {
-  restaurante: 'Restaurante',
+  restaurante: 'Merchant',
   iniciaSesion: 'Inicia sesión',
   accede: 'Accede al panel de tu negocio',
   contadores: { nuevos: 'Pedidos nuevos', preparando: 'En preparación', hoy: 'Completados hoy' },
@@ -98,7 +98,7 @@ const es = {
 };
 type T = typeof es;
 const en: T = {
-  restaurante: 'Restaurant',
+  restaurante: 'Merchant',
   iniciaSesion: 'Sign in',
   accede: 'Access your business dashboard',
   contadores: { nuevos: 'New orders', preparando: 'Preparing', hoy: 'Completed today' },

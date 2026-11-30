@@ -24,7 +24,7 @@ describe('detalle de la conciliación en palabras', () => {
       'Pagos con tarjeta, en dólares',
       'Cobros directos en VES',
     ]);
-    expect(g[0]!.lineas[0]).toMatch(/^Restaurantes: esperado .*0[.,]87.*abonado .*· no cuadra$/);
+    expect(g[0]!.lineas[0]).toMatch(/^Comercios: esperado .*0[.,]87.*abonado .*· no cuadra$/);
     expect(g[0]!.lineas[2]).toMatch(/^Stripe: .*· cuadra$/);
     expect(g[1]!.lineas[0]).toBe('3 entregados, 1 con diferencia, 0 pendientes de conciliar');
   });

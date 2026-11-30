@@ -100,7 +100,7 @@ export const T_VERIFICACIONES = {
     sinFoto: 'Sin foto',
     cerrar: 'Cerrar',
     repartidor: 'Conductor',
-    restaurante: 'Restaurante',
+    restaurante: 'Comercio',
     sinZona: 'Sin zona',
     lejos: 'El local está lejos de su dirección',
     espera: (h: number) =>
@@ -241,7 +241,7 @@ export const T_VERIFICACIONES = {
     sinFoto: 'No photo',
     cerrar: 'Close',
     repartidor: 'Driver',
-    restaurante: 'Restaurant',
+    restaurante: 'Merchant',
     sinZona: 'No area',
     lejos: 'The storefront is far from its address',
     espera: (h: number) =>

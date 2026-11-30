@@ -23,7 +23,7 @@ describe('menú del celular y banners', () => {
     const boton = screen.getByRole('button', { name: 'Open menu' });
     await userEvent.click(boton);
     const menu = document.getElementById('menu-movil')!;
-    for (const nombre of ['Order', 'Restaurants', 'Drivers', 'Flex', 'How it works', 'Docs'])
+    for (const nombre of ['Order', 'Merchants', 'Drivers', 'Flex', 'How it works', 'Docs'])
       expect(within(menu).getByRole('link', { name: nombre })).toBeInTheDocument();
     expect(within(menu).getByRole('link', { name: 'Download the apps' })).toHaveAttribute(
       'href',

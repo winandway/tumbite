@@ -53,7 +53,7 @@ async function miRestaurante(c: Ctx, soloDueno = false) {
     throw new ErrorDatos(
       soloDueno
         ? 'Solo el dueño del restaurante puede cambiar la cuenta de cobro.'
-        : 'Primero completa los datos de tu restaurante.',
+        : 'Primero completa los datos de tu comercio.',
       undefined,
       soloDueno ? 403 : 404,
     );

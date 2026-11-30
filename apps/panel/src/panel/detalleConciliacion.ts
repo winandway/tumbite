@@ -10,7 +10,7 @@ export type GrupoDetalle = { titulo: string; lineas: string[] };
 const T = {
   es: {
     tarjeta: 'Pagos con tarjeta, en dólares',
-    restaurantes: 'Restaurantes',
+    restaurantes: 'Comercios',
     repartidores: 'Repartidores',
     stripe: 'Stripe',
     esperado: 'esperado',
@@ -25,7 +25,7 @@ const T = {
   },
   en: {
     tarjeta: 'Card payments, in US dollars',
-    restaurantes: 'Restaurants',
+    restaurantes: 'Merchants',
     repartidores: 'Drivers',
     stripe: 'Stripe',
     esperado: 'expected',

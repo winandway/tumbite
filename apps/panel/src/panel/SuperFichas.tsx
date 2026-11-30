@@ -60,7 +60,7 @@ const T = {
     ciudades: 'Ciudades',
     activa: 'Activa',
     inactiva: 'No activa',
-    restaurantes: 'Restaurantes',
+    restaurantes: 'Comercios',
     repartidores: 'Repartidores',
     conectados: 'conectados',
     clientes: 'Clientes',
@@ -228,13 +228,13 @@ const T = {
     plan: 'Plan',
     estado: 'Estado',
     ultimos: 'Últimos pedidos',
-    sinEmpresa: 'El restaurante todavía no llenó los datos de su empresa.',
+    sinEmpresa: 'El comercio todavía no llenó los datos de su empresa.',
   },
   en: {
     ciudades: 'Cities',
     activa: 'Active',
     inactiva: 'Not active',
-    restaurantes: 'Restaurants',
+    restaurantes: 'Merchants',
     repartidores: 'Drivers',
     conectados: 'online',
     clientes: 'Customers',
@@ -400,7 +400,7 @@ const T = {
     plan: 'Plan',
     estado: 'Status',
     ultimos: 'Latest orders',
-    sinEmpresa: 'The restaurant hasn’t filled in its company details yet.',
+    sinEmpresa: 'The merchant hasn’t filled in its company details yet.',
   },
 };
 

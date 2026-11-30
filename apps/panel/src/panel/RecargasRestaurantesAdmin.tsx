@@ -20,9 +20,9 @@ import { pedir } from './api';
  */
 const T = {
   es: {
-    titulo: 'Saldo de restaurantes',
+    titulo: 'Saldo de comercios',
     ayuda:
-      'Recargas que declaró un restaurante. Antes de acreditar, busca el pago en el banco de Divoox por el monto y la referencia: la foto no es prueba.',
+      'Recargas que declaró un comercio. Antes de acreditar, busca el pago en el banco de Divoox por el monto y la referencia: la foto no es prueba.',
     pendientes: 'Recargas por revisar',
     sin: 'No hay recargas por revisar.',
     verFoto: 'Ver comprobante',
@@ -44,9 +44,9 @@ const T = {
     empezar: 'Empezar de nuevo',
   },
   en: {
-    titulo: 'Restaurant balance',
+    titulo: 'Merchant balance',
     ayuda:
-      'Top-ups reported by a restaurant. Before crediting, find the payment in the Divoox bank by amount and reference: the photo is not proof.',
+      'Top-ups reported by a merchant. Before crediting, find the payment in the Divoox bank by amount and reference: the photo is not proof.',
     pendientes: 'Top-ups to review',
     sin: 'No top-ups to review.',
     verFoto: 'View receipt',

@@ -616,7 +616,7 @@ async function miRestauranteId(c: Ctx): Promise<string> {
     )
     .bind(u.id)
     .first<{ id: string }>();
-  if (!f) throw new ErrorDatos('Primero completa los datos de tu restaurante.', undefined, 404);
+  if (!f) throw new ErrorDatos('Primero completa los datos de tu comercio.', undefined, 404);
   return f.id;
 }
 

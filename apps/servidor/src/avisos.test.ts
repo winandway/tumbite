@@ -72,7 +72,7 @@ describe('correos que el sitio manda solo', () => {
     const m = mundo(ENV);
     const dueno = await m.cuenta('restaurante', 'Luis Prueba');
     await m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
-    const admins = enviados.filter((e) => e.subject.startsWith('Restaurante nuevo'));
+    const admins = enviados.filter((e) => e.subject.startsWith('Comercio nuevo'));
     expect(admins.map((e) => e.to[0]?.address).sort()).toEqual([
       'otro@ejemplo.com',
       'soporte@ejemplo.com',
@@ -85,7 +85,7 @@ describe('correos que el sitio manda solo', () => {
       { ...RESTAURANTE_BASE, categoria: 'Pizza' },
       dueno.token,
     );
-    expect(enviados.filter((e) => e.subject.startsWith('Restaurante nuevo'))).toHaveLength(2);
+    expect(enviados.filter((e) => e.subject.startsWith('Comercio nuevo'))).toHaveLength(2);
   });
 
   it('lista de espera: bienvenida en el idioma de la persona', async () => {

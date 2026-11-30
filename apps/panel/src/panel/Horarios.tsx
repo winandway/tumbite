@@ -16,7 +16,7 @@ const T = {
   es: {
     titulo: 'Horario',
     ayuda:
-      'Tu restaurante aparece abierto solo dentro de estos turnos (y con el botón de recibir pedidos encendido). Fuera de horario se cierra solo y el cliente ve a qué hora abres. Un turno puede terminar después de medianoche.',
+      'Tu comercio aparece abierto solo dentro de estos turnos (y con el botón de recibir pedidos encendido). Fuera de horario se cierra solo y el cliente ve a qué hora abres. Un turno puede terminar después de medianoche.',
     dias: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
     cerrado: 'Cerrado',
     agregar: '+ Turno',
@@ -35,7 +35,7 @@ const T = {
   en: {
     titulo: 'Hours',
     ayuda:
-      'Your restaurant shows as open only within these shifts (and with the take-orders button on). Outside of them it closes on its own and customers see when you open. A shift can end after midnight.',
+      'Your business shows as open only within these shifts (and with the take-orders button on). Outside of them it closes on its own and customers see when you open. A shift can end after midnight.',
     dias: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     cerrado: 'Closed',
     agregar: '+ Shift',

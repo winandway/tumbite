@@ -68,7 +68,7 @@ const T = {
     fotoPuerta: 'Foto de la puerta obligatoria para pedir',
     fotoPuertaAyuda:
       'Apagado: el cliente decide si la sube. Encendido: sin la primera foto no puede pedir a domicilio en esta zona.',
-    restaurantes: 'restaurantes',
+    restaurantes: 'comercios',
     repartidores: 'repartidores',
     enEspera: 'en espera',
     municipio: 'Municipio oficial',
@@ -87,7 +87,7 @@ const T = {
     guardada: 'Zona guardada',
     tipos: {
       comensal: 'Comensales',
-      restaurante: 'Restaurantes',
+      restaurante: 'Comercios',
       repartidor: 'Repartidores',
     } as Record<string, string>,
     todos: 'Todos',
@@ -107,7 +107,7 @@ const T = {
     fotoPuerta: 'Door photo required to order',
     fotoPuertaAyuda:
       'Off: the customer chooses whether to add it. On: without the first photo they cannot order delivery in this zone.',
-    restaurantes: 'restaurants',
+    restaurantes: 'merchants',
     repartidores: 'drivers',
     enEspera: 'waiting',
     municipio: 'Official municipality',
@@ -124,7 +124,7 @@ const T = {
     radio: 'Radius (km)',
     guardar: 'Save zone',
     guardada: 'Zone saved',
-    tipos: { comensal: 'Customers', restaurante: 'Restaurants', repartidor: 'Drivers' } as Record<
+    tipos: { comensal: 'Customers', restaurante: 'Merchants', repartidor: 'Drivers' } as Record<
       string,
       string
     >,

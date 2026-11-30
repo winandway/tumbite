@@ -33,7 +33,7 @@ export const esquemaEspera = z
     origen: z.enum(['web', 'app']).default('web'),
   })
   .refine((d) => d.tipo !== 'restaurante' || d.negocio.length >= 2, {
-    error: 'Escribe el nombre de tu restaurante.',
+    error: 'Escribe el nombre de tu comercio.',
     path: ['negocio'],
   })
   .refine((d) => d.tipo === 'comensal' || d.telefono.length >= 7, {

@@ -42,7 +42,7 @@ export async function mio(
   if (!u || u.rol !== 'restaurante')
     throw new ErrorDatos('Tu cuenta no tiene permiso para esto.', undefined, 403);
   const r = await restauranteDe(db, u.id);
-  if (!r) throw new ErrorDatos('Primero completa los datos de tu restaurante.', undefined, 404);
+  if (!r) throw new ErrorDatos('Primero completa los datos de tu comercio.', undefined, 404);
   const nivel = new Map([
     ['staff', 0],
     ['manager', 1],
@@ -282,7 +282,7 @@ restauranteMas.post('/mi-restaurante/equipo', async (c) => {
     .first<{ id: string }>();
   if (!u)
     throw new ErrorDatos(
-      'Esa persona todavía no tiene cuenta de restaurante en Divoox: pídele que se registre en el panel primero.',
+      'Esa persona todavía no tiene cuenta de comercio en Divoox: pídele que se registre en el panel primero.',
       'correo',
       404,
     );

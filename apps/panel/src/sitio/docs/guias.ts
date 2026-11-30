@@ -1653,7 +1653,7 @@ const es: SeccionDocs[] = [
   },
   {
     id: 'restaurants',
-    titulo: 'Para restaurantes',
+    titulo: 'Para comercios',
     icono: 'chef',
     guias: [
       {
@@ -2169,7 +2169,7 @@ const es: SeccionDocs[] = [
           {
             src: '/docs/recorrido-restaurante-beneficios-es.webp',
             alt: 'Pantalla Beneficios del panel del restaurante con las ventas, lo que recibe el restaurante y el saldo.',
-            pie: 'Restaurantes: tus ventas y tu saldo, en «Beneficios».',
+            pie: 'Comercios: tus ventas y tu saldo, en «Beneficios».',
           },
         ],
         preguntas: [
@@ -2178,7 +2178,7 @@ const es: SeccionDocs[] = [
           '¿Qué cuenta bancaria necesito?',
         ],
         pasos: [
-          'Repartidores: Divoox Driver → «Ganancias» → «Billetera» → «Conectar mi cuenta bancaria». Restaurantes: panel → «Beneficios».',
+          'Repartidores: Divoox Driver → «Ganancias» → «Billetera» → «Conectar mi cuenta bancaria». Comercios: panel → «Beneficios».',
           'Completa tus datos y los de tu cuenta en Stripe (una sola vez).',
           'Retira tu saldo: el primer pago tarda de 7 a 14 días; los siguientes, unos 2 o 3 días hábiles.',
         ],
@@ -4772,14 +4772,14 @@ const es: SeccionDocs[] = [
         ],
         preguntas: ['¿Qué significan los colores de cada pedido?'],
         pasos: [
-          'Restaurantes: abran «Pedidos» en el panel o en la tablet. El semáforo aparece debajo de cada pedido.',
+          'Comercios: abran «Pedidos» en el panel o en la tablet. El semáforo aparece debajo de cada pedido.',
           'Atiendan primero los rojos y después los amarillos. Un pedido nuevo en amarillo se acepta con un toque eligiendo los minutos de preparación.',
           'Al aceptar, prometan un tiempo realista: el semáforo de la cocina se mide contra ese número.',
         ],
       },
       {
         id: 'verification',
-        titulo: 'Restaurantes y repartidores verificados',
+        titulo: 'Comercios y repartidores verificados',
         resumen:
           'Cada restaurante es un negocio real y cada repartidor es quien dice ser. Lo revisa una persona de nuestro equipo.',
         explicacion: [
@@ -5496,7 +5496,7 @@ const es: SeccionDocs[] = [
         ],
         preguntas: ['¿Qué tiene que leer cada persona del equipo antes de un lanzamiento?'],
         pasos: [
-          'Todo el equipo: «Un pedido de punta a punta», «El Manager», «El semáforo de cada pedido» y «Restaurantes y repartidores verificados».',
+          'Todo el equipo: «Un pedido de punta a punta», «El Manager», «El semáforo de cada pedido» y «Comercios y repartidores verificados».',
           'Quien visita restaurantes: «Poner tu restaurante en Divoox», «Verificar tu restaurante», «Tu menú», «Recibir pedidos y la alarma», «Tu tablero», «Regalos y marketing» y «Resumen del día y tu billetera».',
           'Quien entrena repartidores: «Empezar a repartir», «Verificar tu identidad», «Las ofertas», «Los niveles» y «Tu billetera».',
           'Quien atiende clientes: «Cómo hacer tu primer pedido», «Seguir tu pedido en vivo», «Cancelar un pedido», «Mi cuenta» y «Ayuda de una persona real».',
@@ -5911,7 +5911,7 @@ const es: SeccionDocs[] = [
           {
             src: '/docs/recorrido-version-restaurante-app-es.webp',
             alt: 'Final de «Más» en la app Divoox Merchant, con la línea gris «Versión … · commit» debajo de «Cerrar sesión».',
-            pie: 'Restaurantes: al final de «Más».',
+            pie: 'Comercios: al final de «Más».',
           },
         ],
         preguntas: [
@@ -5919,7 +5919,7 @@ const es: SeccionDocs[] = [
           '¿Cómo reporto un problema con un pedido?',
         ],
         pasos: [
-          'Desde un pedido, toca «¿Problemas con tu pedido? Cuéntanos». Repartidores: «Tengo un problema». Restaurantes: los tres puntos del pedido, «Reportar un problema».',
+          'Desde un pedido, toca «¿Problemas con tu pedido? Cuéntanos». Repartidores: «Tengo un problema». Comercios: los tres puntos del pedido, «Reportar un problema».',
           'Escribe qué pasó y envíalo. Te llega un correo con el enlace a tu caso.',
           'Cuando respondamos, te avisamos al celular y por correo con «Te respondimos tu caso» y su número.',
           'En la app, entra a «Mis casos de ayuda» (en tu cuenta; repartidores: en Soporte; restaurantes: en Configuración) para leer la respuesta y contestar sin salir de la app.',
@@ -7573,7 +7573,7 @@ const en: SeccionDocs[] = [
   },
   {
     id: 'restaurants',
-    titulo: 'For restaurants',
+    titulo: 'For merchants',
     icono: 'chef',
     guias: [
       {
@@ -8081,7 +8081,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/recorrido-restaurante-beneficios-en.webp',
             alt: 'Earnings screen in the restaurant panel with sales, what the restaurant receives and the balance.',
-            pie: 'Restaurants: your sales and your balance, in “Earnings.”',
+            pie: 'Merchants: your sales and your balance, in “Earnings.”',
           },
         ],
         preguntas: [
@@ -8090,7 +8090,7 @@ const en: SeccionDocs[] = [
           'Which bank account do I need?',
         ],
         pasos: [
-          'Drivers: Divoox Driver → “Earnings” → “Wallet” → “Connect my bank account.” Restaurants: panel → “Earnings.”',
+          'Drivers: Divoox Driver → “Earnings” → “Wallet” → “Connect my bank account.” Merchants: panel → “Earnings.”',
           'Complete your details and your account’s at Stripe (only once).',
           'Withdraw your balance: the first payout takes 7 to 14 days; after that, about 2 to 3 business days.',
         ],
@@ -8288,7 +8288,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/recorrido-restaurante-registro-en.webp',
             alt: 'Form to create a restaurant account in the Divoox dashboard, with your name, email, phone, and password.',
-            pie: 'Restaurants create their account in the web dashboard or in the app.',
+            pie: 'Merchants create their account in the web dashboard or in the app.',
           },
           {
             src: '/docs/recorrido-app-restaurante-app-entrar-en.webp',
@@ -10684,14 +10684,14 @@ const en: SeccionDocs[] = [
         ],
         preguntas: ['What do the colors on each order mean?'],
         pasos: [
-          'Restaurants: open “Orders” on the dashboard or the tablet. The traffic light shows under each order.',
+          'Merchants: open “Orders” on the dashboard or the tablet. The traffic light shows under each order.',
           'Handle the red ones first, then the yellow ones. A new order in yellow is accepted in one tap by choosing the prep time.',
           'When you accept, promise a realistic time: the kitchen light is measured against that number.',
         ],
       },
       {
         id: 'verification',
-        titulo: 'Verified restaurants and drivers',
+        titulo: 'Verified merchants and drivers',
         resumen:
           'Every restaurant is a real business and every driver is who they say they are. A person on our team checks it.',
         explicacion: [
@@ -10703,7 +10703,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/recorrido-restaurante-verificacion-en.webp',
             alt: '“Owner and storefront verification” section in the Divoox restaurant dashboard, with the ID, the face photo, and the storefront.',
-            pie: 'Restaurants verify the owner and the location with photos taken from a phone.',
+            pie: 'Merchants verify the owner and the location with photos taken from a phone.',
           },
           {
             src: '/docs/recorrido-repartidor-verificacion-en.webp',
@@ -10745,7 +10745,7 @@ const en: SeccionDocs[] = [
           'How much does a driver earn per delivery on Divoox?',
         ],
         pasos: [
-          'Restaurants: in your dashboard, under “Earnings,” you see this comparison worked out with your own sales from the last 30 days.',
+          'Merchants: in your dashboard, under “Earnings,” you see this comparison worked out with your own sales from the last 30 days.',
           'Customers: on Divoox you see the full breakdown before paying (food, delivery, service, tip), with no surprises at the end.',
           'Drivers: before accepting each offer you see what you earn, tip included.',
         ],
@@ -11398,7 +11398,7 @@ const en: SeccionDocs[] = [
         ],
         preguntas: ['What should each team member read before a launch?'],
         pasos: [
-          'Whole team: “An order from start to finish,” “The Manager,” “The traffic light on every order,” and “Verified restaurants and drivers.”',
+          'Whole team: “An order from start to finish,” “The Manager,” “The traffic light on every order,” and “Verified merchants and drivers.”',
           'Restaurant visits: “Put your restaurant on Divoox,” “Verify your restaurant,” “Your menu,” “Receiving orders and the alarm,” “Your dashboard,” “Gifts and marketing,” and “Daily summary and your wallet.”',
           'Driver training: “Start delivering,” “Verify your identity,” “Offers,” “Levels,” and “Your wallet.”',
           'Customer support: “How to place your first order,” “Track your order live,” “Cancel an order,” “My account,” and “Help from a real person.”',
@@ -11451,7 +11451,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/recorrido-restaurante-registro-en.webp',
             alt: 'Form to create a restaurant account in the Divoox dashboard, with your name, email, phone, and password.',
-            pie: 'Restaurants create their account in the web dashboard or in the app.',
+            pie: 'Merchants create their account in the web dashboard or in the app.',
           },
           {
             src: '/docs/recorrido-repartidor-registro-en.webp',
@@ -11539,7 +11539,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'All three Divoox apps also work in your phone’s browser: Divoox to order (divoox.com/app), Divoox Driver to deliver (divoox.com/driver), and Divoox Merchant for your restaurant (divoox.com/restaurant). It’s handy on iPhone while Apple reviews the apps, and for anyone who’d rather not install from a store.',
           'Once it’s on your Home Screen, it has its own name, icon, and color, and it opens full screen, without the browser bar. You sign in with the same account as always.',
-          'Notifications: installed from the browser, Divoox can also notify you with the app closed, if you allow it. Restaurants see the explanation when they sign in, drivers when they go online, and customers after placing an order: tap “Turn on notifications” and accept your phone’s prompt. We never ask until you tap the button.',
+          'Notifications: installed from the browser, Divoox can also notify you with the app closed, if you allow it. Merchants see the explanation when they sign in, drivers when they go online, and customers after placing an order: tap “Turn on notifications” and accept your phone’s prompt. We never ask until you tap the button.',
           'On Android (Chrome), notifications work in the browser or with the app on your Home Screen. On iPhone (iOS 16.4 or later), they only work with Divoox added to your Home Screen and opened from that icon: in Safari, without adding it, they don’t exist, and the app tells you so in one line. If you said no, turn them back on in the site settings (the lock next to the address) or, on iPhone, in Settings, Notifications, Divoox.',
           'If you don’t allow notifications (or on iPhone without adding Divoox to your Home Screen), you won’t get them: in that case keep Divoox open to see each new order. Also, installed this way, drivers don’t share their location with the screen off (keep the app open while delivering), and the restaurant’s pickup code is typed in instead of scanned with the camera. On Android, the Google Play app has none of these limits.',
         ],
@@ -11792,7 +11792,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'When something goes wrong, the last thing you want is to repeat the story. That’s why every report opens a case with its own private link: there you see what you wrote and what we answered, and you can reply anytime, from any device.',
           'The link is long on purpose so nobody can guess it, and it never shows up in search engines. If the report is about an order, the order number travels with it: no need to explain.',
-          'Restaurants also have a help bubble in their dashboard, with instant answers and the option to talk to a person.',
+          'Merchants also have a help bubble in their dashboard, with instant answers and the option to talk to a person.',
         ],
         capturas: [
           {
@@ -11813,7 +11813,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/recorrido-version-restaurante-app-en.webp',
             alt: 'Bottom of “More” in the Divoox Merchant app, with the gray “Version … · commit” line below “Sign out.”',
-            pie: 'Restaurants: at the bottom of “More.”',
+            pie: 'Merchants: at the bottom of “More.”',
           },
         ],
         preguntas: [
@@ -11821,7 +11821,7 @@ const en: SeccionDocs[] = [
           'How do I report a problem with an order?',
         ],
         pasos: [
-          'From an order, tap “Problems with your order? Tell us.” Drivers: “I have a problem.” Restaurants: the order’s three-dot menu, “Report a problem.”',
+          'From an order, tap “Problems with your order? Tell us.” Drivers: “I have a problem.” Merchants: the order’s three-dot menu, “Report a problem.”',
           'Describe what happened and send it. You get an email with the link to your case.',
           'When we reply, we notify your phone and email you “We replied to your case” with its number.',
           'In the app, open “My help cases” (in your account; drivers: in Support; restaurants: in Settings) to read the reply and answer without leaving the app.',
@@ -12025,7 +12025,7 @@ export const TEXTOS_DOCS = {
   en: {
     titulo: 'Docs',
     subtitulo:
-      'Short guides for ordering, for restaurants, for drivers, and for the teams that open each city.',
+      'Short guides for ordering, for merchants, for drivers, and for the teams that open each city.',
     buscar: 'Search Docs',
     atajo: '⌘K',
     sinResultados: 'Nothing matched. Try another word.',

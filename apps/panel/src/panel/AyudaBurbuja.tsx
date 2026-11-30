@@ -121,19 +121,16 @@ const PREGUNTAS: Pregunta[] = [
   {
     id: 'pausar',
     pregunta: {
-      es: '¿Cómo cierro o pauso el restaurante?',
-      en: 'How do I close or pause my restaurant?',
+      es: '¿Cómo cierro o pauso mi comercio?',
+      en: 'How do I close or pause my business?',
     },
     claves: ['cerrar', 'pausa', 'abrir', 'horario', 'close', 'pause', 'open'],
     responder: (idioma) => ({
       texto:
         idioma === 'en'
-          ? 'In My restaurant, switch «Open» on or off. While it’s off, customers see you as closed and no orders come in.'
-          : 'En Mi restaurante, prende o apaga «Abierto». Mientras está apagado, los clientes te ven cerrado y no entran pedidos.',
-      enlace: [
-        '/panel/restaurant',
-        idioma === 'en' ? 'Go to My restaurant →' : 'Ir a Mi restaurante →',
-      ],
+          ? 'In My business, switch «Open» on or off. While it’s off, customers see you as closed and no orders come in.'
+          : 'En Mi comercio, prende o apaga «Abierto». Mientras está apagado, los clientes te ven cerrado y no entran pedidos.',
+      enlace: ['/panel/restaurant', idioma === 'en' ? 'Go to My business →' : 'Ir a Mi comercio →'],
     }),
   },
 ];

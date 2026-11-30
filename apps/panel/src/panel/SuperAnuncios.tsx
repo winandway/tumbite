@@ -18,7 +18,7 @@ const T = {
   es: {
     titulo: 'Anuncios patrocinados',
     ayuda:
-      'El restaurante que se anuncia sale primero en el inicio con la etiqueta «Patrocinado» y paga este monto solo por cada pedido entregado que llegó desde su anuncio, nunca por vistas ni toques, hasta su presupuesto semanal. En cero, está apagado.',
+      'El comercio que se anuncia sale primero en el inicio con la etiqueta «Patrocinado» y paga este monto solo por cada pedido entregado que llegó desde su anuncio, nunca por vistas ni toques, hasta su presupuesto semanal. En cero, está apagado.',
     monto: 'Por pedido del anuncio (dólares)',
     presupuesto: 'Patrocinados arriba de la lista',
     guardar: 'Guardar anuncios',
@@ -28,7 +28,7 @@ const T = {
   en: {
     titulo: 'Sponsored listings',
     ayuda:
-      'A restaurant that advertises shows first on the home screen with a “Sponsored” label and pays this amount only for each delivered order that came from its ad, never for views or taps, up to its weekly budget. At zero, it’s off.',
+      'A merchant that advertises shows first on the home screen with a “Sponsored” label and pays this amount only for each delivered order that came from its ad, never for views or taps, up to its weekly budget. At zero, it’s off.',
     monto: 'Per order from the ad (dollars)',
     presupuesto: 'Sponsored spots at the top',
     guardar: 'Save sponsored listings',

@@ -26,10 +26,10 @@ import { ClavesPos } from './ClavesPos';
 
 const T = {
   es: {
-    titulo: 'Mi restaurante',
-    nombre: 'Nombre del restaurante',
+    titulo: 'Mi comercio',
+    nombre: 'Nombre del comercio',
     categoria: 'Tipo de comida',
-    telefono: 'Teléfono del restaurante',
+    telefono: 'Teléfono del comercio',
     direccion: 'Dirección',
     descEs: 'Descripción en español',
     descEn: 'Descripción en inglés',
@@ -56,16 +56,16 @@ const T = {
       rechazado: 'No aprobado. Escríbenos para revisarlo.',
     },
     sinUbicacion: 'Sin ubicación: los clientes no verán la distancia.',
-    foto: 'Foto de portada del restaurante',
+    foto: 'Foto de portada del comercio',
     tipo: '¿Qué tipo de negocio tienes?',
     tipoAyuda: 'Con esto sabemos dónde te buscan tus clientes y qué palabras ves en tu app.',
     tipoFalta: 'Elige el tipo de negocio.',
   },
   en: {
-    titulo: 'My restaurant',
-    nombre: 'Restaurant name',
+    titulo: 'My business',
+    nombre: 'Business name',
     categoria: 'Cuisine',
-    telefono: 'Restaurant phone',
+    telefono: 'Business phone',
     direccion: 'Address',
     descEs: 'Description in Spanish',
     descEn: 'Description in English',
@@ -92,7 +92,7 @@ const T = {
       rechazado: 'Not approved. Contact us to review it.',
     },
     sinUbicacion: 'No location: customers won’t see the distance.',
-    foto: 'Restaurant cover photo',
+    foto: 'Business cover photo',
     tipo: 'What kind of business do you have?',
     tipoAyuda:
       'This tells us where your customers look for you and which words you see in your app.',

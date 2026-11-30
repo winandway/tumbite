@@ -248,7 +248,7 @@ async function miRestaurante(db: D1Database, duenoId: string): Promise<string> {
     .prepare('SELECT id FROM restaurantes WHERE dueno_id = ?')
     .bind(duenoId)
     .first<{ id: string }>();
-  if (!r) throw new ErrorDatos('Primero crea tu restaurante.', undefined, 404);
+  if (!r) throw new ErrorDatos('Primero crea tu comercio.', undefined, 404);
   return r.id;
 }
 

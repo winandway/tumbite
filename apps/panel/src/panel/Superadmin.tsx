@@ -168,7 +168,7 @@ const T = {
       servidor: 'Servidor',
       cliente: 'App cliente',
       repartidor: 'App Driver',
-      restaurante: 'App restaurante',
+      restaurante: 'App Divoox Merchant',
     },
     cuando: 'Cuándo',
     ruta: 'Dónde',
@@ -194,7 +194,7 @@ const T = {
     roles: {
       cliente: 'Cliente (app Divoox)',
       repartidor: 'Repartidor (Divoox Driver)',
-      restaurante: 'Restaurante (Divoox Merchant)',
+      restaurante: 'Comercio (Divoox Merchant)',
     },
     franquicias: 'Franquicias',
     vendidas: 'Vendidas',
@@ -207,7 +207,7 @@ const T = {
     pedidos30: 'Pedidos (30 días)',
     ventas30: 'Ventas (30 días)',
     ganancia30: 'Ganancia (30 días)',
-    restaurantes: 'Restaurantes',
+    restaurantes: 'Comercios',
     repartidores: 'Repartidores',
     sinFranquicia: 'Ciudades sin franquicia',
     estados: {
@@ -242,7 +242,7 @@ const T = {
     vacio: 'No hay tickets aquí.',
     tipos: {
       espera_comensal: 'Espera · cliente',
-      espera_restaurante: 'Espera · restaurante',
+      espera_restaurante: 'Espera · comercio',
       espera_repartidor: 'Espera · repartidor',
       franquicia: 'Franquicia',
       queja: 'Queja',
@@ -303,7 +303,7 @@ const T = {
     roles: {
       cliente: 'Customer (Divoox app)',
       repartidor: 'Driver (Divoox Driver)',
-      restaurante: 'Restaurant (Divoox Merchant)',
+      restaurante: 'Merchant (Divoox Merchant)',
     },
     franquicias: 'Franchises',
     vendidas: 'Sold',
@@ -316,7 +316,7 @@ const T = {
     pedidos30: 'Orders (30 days)',
     ventas30: 'Sales (30 days)',
     ganancia30: 'Earnings (30 days)',
-    restaurantes: 'Restaurants',
+    restaurantes: 'Merchants',
     repartidores: 'Drivers',
     sinFranquicia: 'Cities without a franchise',
     estados: {
@@ -351,7 +351,7 @@ const T = {
     vacio: 'No tickets here.',
     tipos: {
       espera_comensal: 'Waitlist · customer',
-      espera_restaurante: 'Waitlist · restaurant',
+      espera_restaurante: 'Waitlist · merchant',
       espera_repartidor: 'Waitlist · driver',
       franquicia: 'Franchise',
       queja: 'Complaint',

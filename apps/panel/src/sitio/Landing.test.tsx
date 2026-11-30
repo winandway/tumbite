@@ -43,7 +43,7 @@ describe('sitio público', () => {
       '#drivers',
     );
     expect(screen.getByRole('link', { name: 'Pedir ahora' })).toHaveAttribute('href', '/app/');
-    expect(screen.getByRole('link', { name: 'Crear mi cuenta de restaurante' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Crear mi cuenta de comercio' })).toHaveAttribute(
       'href',
       '/panel',
     );

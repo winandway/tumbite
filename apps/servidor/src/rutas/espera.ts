@@ -82,12 +82,12 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
   const que = en
     ? {
         comensal: 'order food',
-        restaurante: 'bring your restaurant on board',
+        restaurante: 'bring your business on board',
         repartidor: 'start delivering',
       }[d.tipo]
     : {
         comensal: 'pedir comida',
-        restaurante: 'traer tu restaurante',
+        restaurante: 'traer tu negocio',
         repartidor: 'empezar a repartir',
       }[d.tipo];
   await crearTicket(c.env, db, {

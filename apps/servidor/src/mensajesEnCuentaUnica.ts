@@ -38,7 +38,7 @@ export const MENSAJES_EN_CUENTA_UNICA: [string, string][] = [
     'Esta cuenta no puede registrar un restaurante. Entra con tu cuenta personal de Divoox.',
     'This account can’t register a restaurant. Sign in with your personal Divoox account.',
   ],
-  ['Escribe el nombre de tu restaurante.', 'Enter your restaurant’s name.'],
+  ['Escribe el nombre de tu comercio.', 'Enter your restaurant’s name.'],
   ['Ese restaurante no es tuyo.', 'That restaurant isn’t yours.'],
   [
     'Llegaste al máximo de restaurantes en una cuenta. Escríbenos a soporte.',

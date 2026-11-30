@@ -27,8 +27,8 @@ type Fila = Restaurante & {
 
 const T = {
   es: {
-    titulo: 'Restaurantes',
-    vacio: 'Todavía no hay restaurantes registrados.',
+    titulo: 'Comercios',
+    vacio: 'Todavía no hay comercios registrados.',
     aprobar: 'Aprobar',
     pausar: 'Pausar',
     rechazar: 'No aprobar',
@@ -46,8 +46,8 @@ const T = {
     },
   },
   en: {
-    titulo: 'Restaurants',
-    vacio: 'No restaurants have signed up yet.',
+    titulo: 'Merchants',
+    vacio: 'No merchants have signed up yet.',
     aprobar: 'Approve',
     pausar: 'Pause',
     rechazar: 'Decline',

@@ -740,7 +740,7 @@ catalogo.put('/mi-restaurante/horarios', async (c) => {
   const u = exigir(c, 'restaurante');
   const db = base(c);
   const f = await miRestaurante(db, u.id);
-  if (!f) throw new ErrorDatos('Primero completa los datos de tu restaurante.', undefined, 404);
+  if (!f) throw new ErrorDatos('Primero completa los datos de tu comercio.', undefined, 404);
   await exigirRolRestaurante(db, u.id, 'manager');
   const { turnos } = await leerCuerpo(c, esquemaHorarios);
   for (const t of turnos)
@@ -938,7 +938,7 @@ catalogo.patch('/mi-restaurante/abierto', async (c) => {
   const { abierto } = await leerCuerpo(c, z.object({ abierto: z.boolean() }));
   const db = base(c);
   const f = await miRestaurante(db, u.id);
-  if (!f) throw new ErrorDatos('Primero completa los datos de tu restaurante.', undefined, 404);
+  if (!f) throw new ErrorDatos('Primero completa los datos de tu comercio.', undefined, 404);
   if (abierto && f.estado !== 'aprobado')
     throw new ErrorDatos(
       'Tu restaurante todavía está en revisión. Te avisamos al aprobarlo.',
@@ -948,7 +948,7 @@ catalogo.patch('/mi-restaurante/abierto', async (c) => {
   // Lista de activación bloqueante: sin teléfono, pin, horario y un plato vendible no se abre.
   if (abierto && !(await activacionDe(db, f)).lista)
     throw new ErrorDatos(
-      'Antes de abrir, completa la lista de activación: te falta algo (mírala en «Mi restaurante»).',
+      'Antes de abrir, completa la lista de activación: te falta algo (mírala en «Mi comercio»).',
       'activacion',
       409,
     );
@@ -964,7 +964,7 @@ catalogo.patch('/mi-restaurante/abierto', async (c) => {
 export async function exigirMiRestaurante(c: Ctx, minimo: 'staff' | 'manager' | 'dueno' = 'staff') {
   const u = exigir(c, 'restaurante');
   const f = await miRestaurante(base(c), u.id);
-  if (!f) throw new ErrorDatos('Primero completa los datos de tu restaurante.', undefined, 404);
+  if (!f) throw new ErrorDatos('Primero completa los datos de tu comercio.', undefined, 404);
   await exigirRolRestaurante(base(c), u.id, minimo);
   return String(f.id);
 }

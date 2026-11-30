@@ -713,7 +713,7 @@ describe('C-CUENTA-UNICA-CELULAR: mismo correo y mismo celular, nunca una cuenta
     );
     expect(enRestaurants.estado).toBe(409);
     expect(enRestaurants.datos.codigo).toBe('cuenta_de_otra_app');
-    expect(enRestaurants.datos.error).toContain('Mis restaurantes');
+    expect(enRestaurants.datos.error).toContain('Mis comercios');
     expect(enRestaurants.datos.error).not.toContain('otro correo');
     // Con esa misma cuenta (mismo correo, misma contraseña) registra su restaurante.
     const web = await p.entrar(cliente.correo, { 'x-idioma': 'es' });

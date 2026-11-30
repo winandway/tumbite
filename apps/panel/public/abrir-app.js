@@ -17,11 +17,7 @@
   }
   var es = /^es/i.test(document.documentElement.lang || navigator.language || '');
   var nombre =
-    app === 'repartidor'
-      ? 'Divoox Driver'
-      : app === 'restaurante'
-        ? 'Divoox Restaurants'
-        : 'Divoox';
+    app === 'repartidor' ? 'Divoox Driver' : app === 'restaurante' ? 'Divoox Merchant' : 'Divoox';
   var tienda = 'https://play.google.com/store/apps/details?id=' + paquete;
   var destino =
     'intent://' +

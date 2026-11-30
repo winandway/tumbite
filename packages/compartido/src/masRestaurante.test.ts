@@ -38,7 +38,7 @@ describe('C-MAS-RESTAURANTE: la pestaña «Más» de la app del restaurante', ()
 
   it('en inglés todo sale en inglés', () => {
     const en = opcionesMasRestaurante('en');
-    expect(en.map((g) => g.titulo)).toEqual(['Your restaurant', 'Help']);
+    expect(en.map((g) => g.titulo)).toEqual(['Your business', 'Help']);
     expect(en[1]!.opciones.find((o) => o.id === 'guias')!.destino).toBe('/docs');
     expect(opcionesMasRestaurante('es')[1]!.opciones.find((o) => o.id === 'guias')!.destino).toBe(
       '/es/docs',
