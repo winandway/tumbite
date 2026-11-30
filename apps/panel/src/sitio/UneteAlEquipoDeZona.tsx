@@ -20,6 +20,7 @@ const T = {
     crear: 'Crear mi cuenta de conductor',
     bajar: 'Bajar Divoox Driver',
     ayuda: '¿No sabes quién es el Gerente de Zona de tu ciudad? Escríbenos',
+    gerente: '¿Tienes local y quieres liderar Divoox en tu zona? Postúlate como Gerente de Zona',
   },
   en: {
     titulo: 'Join your Zone Manager’s team',
@@ -33,6 +34,7 @@ const T = {
     crear: 'Create my driver account',
     bajar: 'Get Divoox Driver',
     ayuda: 'Don’t know who your city’s Zone Manager is? Contact us',
+    gerente: 'Have a shop and want to lead Divoox in your area? Apply to be a Zone Manager',
   },
 };
 
@@ -63,6 +65,10 @@ export function UneteAlEquipoDeZona({ idioma }: { idioma: Idioma }) {
       </div>
       <p>
         <Enlace a="/contact">{t.ayuda}</Enlace>
+      </p>
+      {/* C-POSTULACION-GERENTE: quien quiere el cargo se postula en la página del Gerente de Zona. */}
+      <p>
+        <Enlace a="/zone-managers">{t.gerente}</Enlace>
       </p>
     </section>
   );
