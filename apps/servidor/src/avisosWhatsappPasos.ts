@@ -377,3 +377,78 @@ export async function whatsappSaldoCargado(
     console.error('avisos whatsapp: saldo cargado', String(e));
   }
 }
+
+/**
+ * Logística (paquetes de empresa): sale a ruta (con su horario, si la empresa lo dio), está cerca (es
+ * la próxima parada) y entregado (con la foto de la entrega). Solo a quien recibe con cuenta de Divoox
+ * y su permiso de WhatsApp (el mismo destinatario que recibe el aviso en la app).
+ */
+export async function whatsappPaquete(
+  env: Env | undefined,
+  db: D1Database,
+  p: {
+    usuarioId: string;
+    envioId: string;
+    tipo: 'en_camino' | 'eres_el_siguiente' | 'entregado' | 'listo_retiro';
+    empresa: string;
+  },
+): Promise<void> {
+  if (!env?.META_WHATSAPP_TOKEN || p.tipo === 'listo_retiro') return;
+  try {
+    const f = await db
+      .prepare(
+        `SELECT u.nombre, e.ventana_desde, e.ventana_hasta, u.zona_id, c.zona_horaria,
+           (SELECT fp.clave FROM flex_pruebas fp JOIN ruta_paradas pa ON pa.id = fp.parada_id
+             WHERE pa.envio_id = e.id AND fp.tipo = 'foto' AND fp.purgada_en IS NULL
+             ORDER BY fp.creado_en DESC LIMIT 1) AS foto
+           FROM envios e JOIN usuarios u ON u.id = ?2 LEFT JOIN empresa_centros c ON c.id = e.centro_id
+          WHERE e.id = ?1`,
+      )
+      .bind(p.envioId, p.usuarioId)
+      .first<{
+        nombre: string;
+        ventana_desde: string | null;
+        ventana_hasta: string | null;
+        zona_id: string | null;
+        zona_horaria: string | null;
+        foto: string | null;
+      }>();
+    if (!f) return;
+    const tz = f.zona_horaria || 'America/Caracas';
+    const base = {
+      usuarioId: p.usuarioId,
+      evento: `paquete:${p.envioId}`,
+      zonaId: f.zona_id,
+    };
+    const nombre = primerNombre(f.nombre);
+    if (p.tipo === 'en_camino') {
+      // Sin horario de la empresa no se promete una franja: el aviso de la app basta.
+      if (!f.ventana_desde || !f.ventana_hasta) return;
+      await avisarPorWhatsapp(env, db, {
+        ...base,
+        aviso: AVISO.paqueteSaleHoy,
+        valores: (i) => [
+          nombre,
+          p.empresa,
+          i === 'en'
+            ? `${horaLocal(f.ventana_desde, tz, i)} and ${horaLocal(f.ventana_hasta, tz, i)}`
+            : `${horaLocal(f.ventana_desde, tz, i)} y las ${horaLocal(f.ventana_hasta, tz, i)}`,
+        ],
+      });
+    } else if (p.tipo === 'eres_el_siguiente')
+      await avisarPorWhatsapp(env, db, {
+        ...base,
+        aviso: AVISO.paqueteCerca,
+        valores: () => [nombre, p.empresa, '1'],
+      });
+    else
+      await avisarPorWhatsapp(env, db, {
+        ...base,
+        aviso: AVISO.paqueteEntregado,
+        valores: (i) => [nombre, p.empresa, horaLocal(null, tz, i)],
+        imagenClave: f.foto,
+      });
+  } catch (e) {
+    console.error('avisos whatsapp: paquete', p.tipo, p.envioId, String(e));
+  }
+}

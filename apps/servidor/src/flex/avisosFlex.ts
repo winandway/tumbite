@@ -345,6 +345,10 @@ export async function avisarDestinatarios(
       sonido: SONIDO_CLIENTE,
       datos: { tipo: 'flex_paquete', evento: tipo, envioId: f.id },
     }));
+    // C-WHATSAPP-PEDIDOS: los momentos que importan también por WhatsApp (con su permiso).
+    await (
+      await import('../avisosWhatsappPasos')
+    ).whatsappPaquete(env, db, { usuarioId: f.usuario, envioId: f.id, tipo, empresa: f.empresa });
     enviados++;
   }
   return enviados;
