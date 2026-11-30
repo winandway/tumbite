@@ -43,6 +43,9 @@ for (const [, nombre, idioma] of guias.matchAll(/capRef\(\s*'([a-z0-9-]+)',\s*'(
 // C-CUENTA-UNICA-UNIR: las de «Unir dos cuentas de la misma persona» (capUnion).
 for (const [, nombre, idioma] of guias.matchAll(/capUnion\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
   archivos.add(`cuenta-unica-${nombre}-${idioma}.webp`);
+// C-PERFIL-TIENDA: las del perfil de la tienda y Conectar QRBott (capPerfil).
+for (const [, nombre, idioma] of guias.matchAll(/capPerfil\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
+  archivos.add(`perfil-${nombre}-${idioma}.webp`);
 // C-RASTRO: las del rastro de actividad (capRastro).
 for (const [, nombre, idioma] of guias.matchAll(/capRastro\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
   archivos.add(`rastro-${nombre}-${idioma}.webp`);

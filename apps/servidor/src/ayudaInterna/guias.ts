@@ -1161,6 +1161,134 @@ const es: Guia[] = [
   },
 ];
 
+// ───────────────────────── Perfil de la tienda y Conectar QRBott (C-PERFIL-TIENDA, C-QRBOTT-SYNC, 29 nov 2026) ─────────────────────────
+
+const capPerfil = (
+  nombre: string,
+  idioma: IdiomaAyuda,
+  alt: string,
+  pie: string,
+): CapturaAyuda => ({ archivo: `perfil-${nombre}-${idioma}.webp`, alt, pie });
+
+const perfilTienda: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'store-profile-qrbott',
+    titulo: 'Perfil de la tienda y Conectar QRBott',
+    resumen:
+      'En Verificaciones → Divoox Merchant, cada negocio abre su perfil de tienda: cabecera, seis contadores y las pestañas Resumen, Productos, Pedidos, Documentos y Conexiones. En Conexiones se conecta su QRBott con una llave que se muestra una sola vez.',
+    explicacion: [
+      'Arriba ves el logo o las iniciales, el nombre, el tipo de negocio, la ciudad y las insignias: si la tienda está aprobada, cómo va su verificación y si está abierta. Debajo, seis números: productos, disponibles, agotados, sin foto, pedidos de hoy y pedidos de los últimos treinta días.',
+      'Productos muestra el catálogo con buscador, categorías y filtro por estado. Cada fila trae la foto, el precio en dólares (y en bolívares en Venezuela, con la tasa del día), la existencia y si está disponible. Los productos que llegaron de QRBott dicen «De QRBott». Si una foto no carga, se ven las iniciales del producto.',
+      'Conexiones sirve para las tiendas que ya usan QRBott en su caja. «Conectar QRBott» crea la llave: se muestra completa UNA sola vez, se copia y se le pasa al dueño para que la pegue en su QRBott. Divoox solo guarda su huella. Si la tienda todavía no existía, se crea «por aprobar» con el tipo que elijas.',
+      'Con la conexión activa, los productos, precios y existencias de QRBott llegan solos a Divoox, y los pedidos de Divoox le entran a su QRBott. La tarjeta dice la última sincronización y cuántos productos llegaron. «Crear una llave nueva» anula la anterior al momento; «Desconectar» corta la conexión.',
+    ],
+    capturas: [
+      capPerfil(
+        'resumen',
+        'es',
+        'El perfil de la tienda de prueba Mercado Demo: cabecera con insignias, seis contadores y la pestaña Resumen con los datos del negocio.',
+        'La cabecera y los contadores se ven en todas las pestañas.',
+      ),
+      capPerfil(
+        'productos',
+        'es',
+        'La pestaña Productos: buscador, filtro de estado, categorías y la tabla con foto, producto, categoría, precio, existencia y estado; dos productos dicen De QRBott.',
+        'Busca, filtra por categoría o por estado y revisa cada producto.',
+      ),
+      capPerfil(
+        'pedidos',
+        'es',
+        'La pestaña Pedidos de la tienda de prueba.',
+        'Los pedidos de la tienda, con su estado.',
+      ),
+      capPerfil(
+        'documentos',
+        'es',
+        'La pestaña Documentos con los papeles del negocio y su estado.',
+        'Los papeles del negocio y su revisión.',
+      ),
+      capPerfil(
+        'conexiones',
+        'es',
+        'La pestaña Conexiones: la tarjeta QRBott Conectada, con la última sincronización, el comienzo de la llave y los botones Crear una llave nueva y Desconectar.',
+        'La conexión con QRBott y su última sincronización.',
+      ),
+    ],
+    preguntas: [
+      '¿Dónde veo los productos de una tienda?',
+      '¿Cómo conecto el QRBott de una tienda?',
+      '¿Qué hago si el dueño perdió la llave de QRBott?',
+    ],
+    pasos: [
+      'Abre Verificaciones y elige la pestaña «Divoox Merchant».',
+      'Toca el negocio: se abre su perfil de tienda.',
+      'Para ver el catálogo, entra en «Productos».',
+      'Para conectar su QRBott, entra en «Conexiones» y toca «Conectar QRBott» (si no tiene tienda, elige su tipo).',
+      'Copia la llave en ese momento y pásasela al dueño por un canal privado.',
+      'Cuando el dueño la pegue en su QRBott, la tarjeta pasa a «Conectada» y muestra la primera sincronización.',
+    ],
+    nota: 'La llave no se puede volver a ver. Si se pierde, «Crear una llave nueva» la reemplaza y la vieja deja de servir al momento.',
+  },
+  en: {
+    id: 'store-profile-qrbott',
+    titulo: 'Store profile and Connect QRBott',
+    resumen:
+      'In Verifications → Divoox Merchant, each business opens its store profile: header, six counters and the Overview, Products, Orders, Documents and Connections tabs. Connections links its QRBott with a key that is shown only once.',
+    explicacion: [
+      'At the top you see the logo or initials, the name, the business type, the city and the badges: whether the store is approved, how its verification is going and whether it is open. Below, six numbers: products, available, out of stock, without a photo, orders today and orders in the last thirty days.',
+      'Products shows the catalog with search, categories and a status filter. Each row has the photo, the price in dollars (and in bolivars in Venezuela, at the day’s rate), the stock and whether it is available. Products that came from QRBott say “From QRBott”. If a photo doesn’t load, the product’s initials show instead.',
+      'Connections is for stores that already use QRBott at their register. “Connect QRBott” creates the key: it is shown in full ONLY once; copy it and give it to the owner to paste into their QRBott. Divoox only keeps its fingerprint. If the store didn’t exist yet, it is created “pending approval” with the type you choose.',
+      'Once connected, QRBott’s products, prices and stock reach Divoox on their own, and Divoox orders go into their QRBott. The card shows the last sync and how many products arrived. “Create a new key” cancels the previous one right away; “Disconnect” ends the connection.',
+    ],
+    capturas: [
+      capPerfil(
+        'resumen',
+        'en',
+        'The profile of the test store Mercado Demo: header with badges, six counters and the Overview tab with the business details.',
+        'The header and counters show on every tab.',
+      ),
+      capPerfil(
+        'productos',
+        'en',
+        'The Products tab: search, status filter, categories and the table with photo, product, category, price, stock and status; two products say From QRBott.',
+        'Search, filter by category or status and check each product.',
+      ),
+      capPerfil(
+        'pedidos',
+        'en',
+        'The Orders tab of the test store.',
+        'The store’s orders, with their status.',
+      ),
+      capPerfil(
+        'documentos',
+        'en',
+        'The Documents tab with the business documents and their status.',
+        'The business documents and their review.',
+      ),
+      capPerfil(
+        'conexiones',
+        'en',
+        'The Connections tab: the QRBott card marked Connected, with the last sync, the start of the key and the Create a new key and Disconnect buttons.',
+        'The QRBott connection and its last sync.',
+      ),
+    ],
+    preguntas: [
+      'Where do I see a store’s products?',
+      'How do I connect a store’s QRBott?',
+      'What do I do if the owner lost the QRBott key?',
+    ],
+    pasos: [
+      'Open Verifications and choose the “Divoox Merchant” tab.',
+      'Tap the business: its store profile opens.',
+      'To see the catalog, go to “Products”.',
+      'To connect their QRBott, go to “Connections” and tap “Connect QRBott” (if it has no store yet, choose its type).',
+      'Copy the key right then and give it to the owner through a private channel.',
+      'When the owner pastes it into their QRBott, the card changes to “Connected” and shows the first sync.',
+    ],
+    nota: 'The key can’t be shown again. If it’s lost, “Create a new key” replaces it and the old one stops working right away.',
+  },
+};
+
 // ───────────────────────── Cambiar la ciudad de un conductor (C-CAMBIAR-CIUDAD-ADMIN, 18 nov 2026) ─────────────────────────
 
 const capCiudad = (
@@ -3730,6 +3858,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
         de(dobleFirma),
         de(cambiarCiudad),
+        de(perfilTienda),
         // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad y «Poner su ciudad».
         de(esperaCiudad),
         de(corregirCorreo),

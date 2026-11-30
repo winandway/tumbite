@@ -212,6 +212,17 @@ export async function respuestaLugar(
         (await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(l.zonaCuenta).first()),
       );
   }
+  // C-SIN-CIUDAD-NO-EXISTE: el dueño de un negocio cuyo local ya tiene ciudad no queda trabado en la
+  // puerta aunque su cuenta todavía no la tenga (la ciudad del negocio es la del local).
+  if (!conZona && l?.rol === 'restaurante')
+    conZona = Boolean(
+      await db
+        .prepare(
+          'SELECT 1 FROM restaurantes r JOIN zonas z ON z.id = r.zona_id WHERE r.dueno_id = ? LIMIT 1',
+        )
+        .bind(usuarioId)
+        .first(),
+    );
   return {
     lugar,
     zona,

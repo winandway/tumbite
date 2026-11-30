@@ -86,6 +86,19 @@ describe('C-SIN-CIUDAD-NO-EXISTE · las cuentas nuevas nacen con su ciudad', () 
     expect(l3.datos.falta).toBe(false);
   });
 
+  it('el dueño de un negocio que ya tiene su ciudad (la del local) no queda trabado en la puerta', async () => {
+    const e = await escenarioVe();
+    expect((await abrirComida(e)).estado).toBe(201);
+    const d = await registrar(e, 'restaurante');
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, estado, zona_id) VALUES ('r-con-ciudad', ?, 'Negocio Ejemplo', 'aprobado', ?)",
+    )
+      .bind(d.id, EL_VIGIA.id)
+      .run();
+    const l = await e.m.llamar('GET', '/datos/cuentas/lugar', undefined, d.token);
+    expect(l.datos.falta).toBe(false);
+  });
+
   it('candado: «Registrar mi restaurante» sin ciudad del negocio ni del dueño no crea nada', async () => {
     const e = await escenarioVe();
     const p = await registrar(e, 'cliente');
