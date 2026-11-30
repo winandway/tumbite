@@ -1612,6 +1612,13 @@ operacion.post('/repartidor/conectar', async (c) => {
     throw d.conectado ? await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req)) : e;
   });
   if (d.conectado) await encenderTodosSiNinguno(db, u.id);
+  // 0.5b-2: si lo llamamos a conectarse hace poco, cuenta como que respondió al aviso.
+  if (d.conectado)
+    await (
+      await import('../llamadoConectarse')
+    )
+      .anotarConexionPorLlamado(db, u.id)
+      .catch((e: unknown) => console.error('llamado: conexión por el aviso', String(e)));
   // C-REGALO-CONDUCTOR-TOPE-VENCE: pasó todas las puertas, así que puede trabajar. Si todavía no tiene
   // el regalo de arranque de su ciudad (porque el tope del día estaba lleno cuando lo aprobaron), se
   // le da ahora; y si el suyo ya venció sin usarse, se retira. Las dos son una vez en la vida.
@@ -3589,6 +3596,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
+  // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
+  {
+    nombre: 'llamado_conectarse',
+    critica: false,
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      const { vueltaLlamadoConectarse } = await import('../llamadoConectarse');
+      await vueltaLlamadoConectarse(env, db);
+    },
+  },
   { nombre: 'manager', critica: true, correr: (env, db) => vigilarPedidos(env, db) },
   // C-PANICO-INSISTE: el pánico sin abrir ni atender se repite a los 2, 4 y 6 minutos. Mirar no
   // escribe; como mucho tres marcas por pánico en toda su vida.

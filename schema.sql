@@ -5984,3 +5984,22 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+
+-- 0.5b-2 (30 nov 2026): el llamado a conectarse cuando la ciudad está en rojo. Una fila por llamado
+-- (los topes por persona se cuentan aquí) y `conectado_en` si se conectó por el aviso.
+CREATE TABLE IF NOT EXISTS llamados_conectarse (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  conectado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS llamados_conectarse_conductor ON llamados_conectarse(conductor_id, creado_en);
+CREATE INDEX IF NOT EXISTS llamados_conectarse_dia ON llamados_conectarse(creado_en);
+-- Quien no quiere recibir los llamados a conectarse (lo apaga en su perfil de Driver).
+CREATE TABLE IF NOT EXISTS llamados_bajas (
+  usuario_id TEXT PRIMARY KEY,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
