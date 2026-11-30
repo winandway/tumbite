@@ -44,6 +44,7 @@ import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { AvisoNoElegibles } from './AvisoNoElegibles';
 import { usePreferencias } from './usePreferencias';
 import { FiltroPapeles, InsigniaPapeles, PapelesConductor } from './SuperPapeles';
+import { EquipoDelConductor } from './EquipoDelConductor';
 import { EsperaAlEquipo, RevisionConductor } from './RevisionConductor';
 import { FichaKycSimple, LuzTrabajo, useLuces } from './KycSimple';
 import { RegistrarConductor } from './RegistrarConductor';
@@ -1572,6 +1573,8 @@ export function SuperRepartidor({
             )}
           </div>
         ) : null}
+        {/* C-ASIGNAR-EQUIPO-FICHA: su equipo y «Asignar al equipo de…» (Gerentes de su ciudad). */}
+        <EquipoDelConductor id={id} idioma={idioma} />
         {/* C-FICHA-UN-BLOQUE (24 nov 2026): un solo bloque de vehículos. Los datos de reparto viejos
             (comida, sin tabla de vehículos) salen solo si existen y no hay vehículos registrados. */}
         {!r.vehiculos?.length && (d.marca || d.modelo || d.placa) ? (

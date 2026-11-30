@@ -34,6 +34,8 @@ import {
   resolverPedido,
   sacarDeLinea,
   usarCodigoDeConductor,
+  asignarEquipoDeGerente,
+  equiposParaConductor,
 } from '../lineas';
 import { sitioPublico } from './programaReferidos';
 
@@ -234,6 +236,19 @@ lineas.post('/admin/lineas/mover', async (c) => {
   );
   await moverConductor(base(c), d.conductorId, d.lineaId);
   return c.json({ ok: true });
+});
+
+/** C-ASIGNAR-EQUIPO-FICHA: en la ficha del conductor, su equipo y los de Gerente de Zona de su ciudad. */
+lineas.get('/admin/repartidores/:id/equipo', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await equiposParaConductor(base(c), c.req.param('id')));
+});
+
+lineas.post('/admin/repartidores/:id/equipo', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ equipoId: z.string().min(1).max(80) }));
+  const r = await asignarEquipoDeGerente(c.env, base(c), admin.id, c.req.param('id'), d.equipoId);
+  return c.json({ ok: true, ...r });
 });
 
 lineas.get('/admin/lineas/:id', async (c) => {

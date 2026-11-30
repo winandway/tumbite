@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-ASIGNAR-EQUIPO-FICHA · «Asignar al equipo de…» en la ficha del conductor, solo con los Gerentes de Zona de su ciudad (30 nov 2026, Richard por Gerencia) — todos los países · servidor y panel
+
+- **Qué faltaba:** para poner a un conductor en el equipo de su Gerente de Zona solo existía arrastrarlo en la pantalla vieja de líneas del superadmin (`POST /admin/lineas/mover`), sin auditoría, sin filtrar por ciudad y dentro del modelo de líneas ya apagado.
+- **Qué se hizo:** `apps/servidor/src/lineas.ts`: `equiposParaConductor` (su equipo actual y SOLO los equipos de Gerente de Zona activos de su zona) y `asignarEquipoDeGerente` (vuelve a comprobar la zona, lo saca de cualquier otro equipo, lo deja de miembro y la fila de `pedidos_linea` como «aceptada», deja el renglón `conductor.equipo_asignado` en `auditoria_admin` con quién lo hizo, el antes y el después, y avisa al Gerente). Rutas `GET`/`POST /admin/repartidores/:id/equipo` con permiso `repartidores.ver` / `repartidores.editar` y alcance de la ficha del repartidor. Panel: `apps/panel/src/panel/EquipoDelConductor.tsx` en la ficha (`SuperFichas.tsx`, después de los vehículos): «Equipo actual» y «Asignar al equipo de…»; sin el permiso solo se ve; en una ciudad sin Gerente lo dice; sin ciudad pide elegirla primero. Mensajes en español e inglés.
+- **Candados:** `apps/servidor/src/asignarEquipoFicha.test.ts` (solo ofrece el equipo del Gerente de su ciudad, ni de otra ciudad ni de referidos; asigna y deja la auditoría con el actor; rechaza otra ciudad y referidos; sin ciudad no ofrece nada; un conductor no puede asignar) y `apps/panel/src/panel/EquipoDelConductor.test.tsx`. Rojo comprobado: sin las rutas fallan las cinco del servidor.
+- **Qué NO tocar:** nunca ofrecer equipos de otra ciudad ni de referidos; nunca asignar sin la línea de auditoría. A quién se asigna lo decide el equipo de Divoox (Gerencia con Richard), no la IA.
+
 ## C-EQUIPO-GERENTE-DIRECTO · Con el código del Gerente de Zona se entra directo a su equipo (30 nov 2026, orden de Richard por Gerencia) — todos los países · base, servidor y web
 
 - **Qué se rompió:** los equipos de Gerente de Zona nacieron como «línea» (invitación de líder del modelo viejo). Quien se registraba con su código quedaba como SOLICITUD pendiente hasta que el Gerente la aceptara, y la página pública del código decía «Vas a pedir entrar a la línea … Su líder te acepta con un toque». Choca con el modelo de un solo Gerente de Zona (docs del modelo y C-MODELO-GERENTE-ZONA): no hay líneas ni nadie que acepte.

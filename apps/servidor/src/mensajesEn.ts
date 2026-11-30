@@ -16,7 +16,10 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  */
 export const MENSAJES_EN = new Map<string, string>([
   // C-CATALOGO-FOTO y C-QRBOTT-SYNC (29 nov 2026): leer productos con una foto y conectar QRBott.
-  ['Esa foto no es de tu tienda. Tómala otra vez.', 'That photo isn’t from your store. Take it again.'],
+  [
+    'Esa foto no es de tu tienda. Tómala otra vez.',
+    'That photo isn’t from your store. Take it again.',
+  ],
   [
     'No pudimos leer la foto ahora. Escribe los datos a mano.',
     'We couldn’t read the photo right now. Type the details.',
@@ -2200,6 +2203,15 @@ export const MENSAJES_EN = new Map<string, string>([
   ['No hay aviso principal para este sitio.', 'There is no main webhook for this site.'],
   // Tiendas · catálogo (C-TIENDAS-CATALOGO).
   ['Este servicio llega muy pronto.', 'This service is coming soon.'],
+  // C-ASIGNAR-EQUIPO-FICHA
+  [
+    'Solo se puede asignar al equipo de un Gerente de Zona de su ciudad.',
+    'You can only assign a driver to the team of a Zone Manager in their city.',
+  ],
+  [
+    'Este conductor todavía no tiene ciudad. Elige su ciudad antes de asignarle un equipo.',
+    'This driver has no city yet. Choose their city before assigning a team.',
+  ],
   ['Esa tienda no existe.', 'That store does not exist.'],
   ['Ese código de barras no es válido.', 'That barcode is not valid.'],
   [

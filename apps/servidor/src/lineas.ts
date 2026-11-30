@@ -1261,3 +1261,104 @@ export async function editarInvitacionLider(
   ]);
   return { correoNuevo: Boolean(correo) && correo !== antes.correo };
 }
+
+/**
+ * C-ASIGNAR-EQUIPO-FICHA (30 nov 2026, Richard por Gerencia) — todos los países. En la ficha del
+ * conductor el equipo de Divoox lo asigna al equipo de un Gerente de Zona. Solo se ofrecen y solo se
+ * aceptan los equipos de Gerente de Zona de SU zona; cada cambio deja su renglón en la auditoría con
+ * quién lo hizo, y el Gerente recibe el aviso de que ya es parte de su equipo.
+ */
+export async function equiposParaConductor(db: D1Database, usuarioId: string) {
+  const u = await db
+    .prepare("SELECT id FROM usuarios WHERE id = ? AND rol = 'repartidor'")
+    .bind(usuarioId)
+    .first();
+  if (!u) throw new ErrorDatos('Ese conductor no existe.', undefined, 404);
+  const zona = await zonaDelConductor(db, usuarioId);
+  const actual = await db
+    .prepare(
+      `SELECT e.id, e.nombre, l.nombre AS lider FROM miembros_equipo m JOIN equipos e ON e.id = m.equipo_id
+       JOIN usuarios l ON l.id = e.lider_id WHERE m.usuario_id = ?`,
+    )
+    .bind(usuarioId)
+    .first<{ id: string; nombre: string; lider: string }>();
+  const { results } = zona
+    ? await db
+        .prepare(
+          `SELECT e.id, e.nombre, l.nombre AS lider FROM equipos e
+           JOIN lineas x ON x.equipo_id = e.id JOIN usuarios l ON l.id = e.lider_id
+           WHERE e.zona_id = ? AND e.activo = 1 AND e.lider_id <> ? ORDER BY e.nombre LIMIT 20`,
+        )
+        .bind(zona, usuarioId)
+        .all<{ id: string; nombre: string; lider: string }>()
+    : { results: [] as { id: string; nombre: string; lider: string }[] };
+  const ciudad = zona
+    ? ((
+        await db
+          .prepare('SELECT nombre FROM zonas WHERE id = ?')
+          .bind(zona)
+          .first<{ nombre: string }>()
+      )?.nombre ?? null)
+    : null;
+  return { zona, ciudad, actual: actual ?? null, opciones: LINEAS_CON_JEFE_ACTIVAS ? [] : results };
+}
+
+export async function asignarEquipoDeGerente(
+  env: Env | null,
+  db: D1Database,
+  adminId: string,
+  usuarioId: string,
+  equipoId: string,
+) {
+  const v = await equiposParaConductor(db, usuarioId);
+  const destino = v.opciones.find((o) => o.id === equipoId);
+  if (!destino)
+    throw new ErrorDatos(
+      v.zona
+        ? 'Solo se puede asignar al equipo de un Gerente de Zona de su ciudad.'
+        : 'Este conductor todavía no tiene ciudad. Elige su ciudad antes de asignarle un equipo.',
+      'equipoId',
+      409,
+    );
+  if (v.actual?.id === equipoId) return { cambio: false, equipo: destino };
+  await db.batch([
+    db.prepare('DELETE FROM miembros_equipo WHERE usuario_id = ?').bind(usuarioId),
+    db
+      .prepare('INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
+      .bind(usuarioId, equipoId),
+    db
+      .prepare(
+        `INSERT INTO pedidos_linea (usuario_id, equipo_id, estado, resuelto_en) VALUES (?, ?, 'aceptada', datetime('now'))
+         ON CONFLICT(usuario_id) DO UPDATE SET equipo_id = excluded.equipo_id, estado = 'aceptada', resuelto_en = datetime('now')`,
+      )
+      .bind(usuarioId, equipoId),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        adminId,
+        'conductor.equipo_asignado',
+        `usuario:${usuarioId}`,
+        JSON.stringify(v.actual),
+        JSON.stringify({ id: destino.id, nombre: destino.nombre }),
+      ),
+  ]);
+  if (env) {
+    const l = await lineaPorId(db, equipoId);
+    const quien = await db
+      .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+      .bind(usuarioId)
+      .first<{ nombre: string }>();
+    if (l)
+      await notificar(env, db, { id: l.liderId, app: 'repartidor' }, (i) => ({
+        titulo: i === 'es' ? 'Alguien nuevo en tu equipo' : 'Someone new on your team',
+        cuerpo:
+          i === 'es'
+            ? `${quien?.nombre ?? 'Un conductor'} ya es parte de tu equipo ${l.nombre}. Míralo en «Mi equipo».`
+            : `${quien?.nombre ?? 'A driver'} is now on your team ${l.nombre}. See them in “My team”.`,
+        datos: { tipo: 'equipo_nuevo' },
+      })).catch((e: unknown) => console.error('lineas: aviso de asignación', String(e)));
+  }
+  return { cambio: true, equipo: destino };
+}
