@@ -6156,7 +6156,9 @@ CREATE TABLE IF NOT EXISTS gerentes_zona (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_activa ON gerentes_zona(usuario_id) WHERE fin_en IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_zona_activa ON gerentes_zona(zona_id) WHERE fin_en IS NULL;
+-- C-VARIOS-GERENTES (30 nov 2026): una zona puede tener varios Gerentes de Zona. El índice único
+-- `gerentes_zona_zona_activa` se quitó (en producción, con DROP INDEX aparte; ver CANDADOS.md).
+CREATE INDEX IF NOT EXISTS gerentes_zona_zona ON gerentes_zona(zona_id) WHERE fin_en IS NULL;
 CREATE INDEX IF NOT EXISTS gerentes_zona_usuario ON gerentes_zona(usuario_id, inicio_en);
 -- Lo que gana cada semana (lunes UTC) y moneda, en centavos, con los porcentajes que se usaron. Se
 -- calcula sola el lunes; el equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.

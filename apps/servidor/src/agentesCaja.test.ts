@@ -457,3 +457,30 @@ describe('C-AGENTES-CERCA: «Agentes cerca de ti» en Driver', () => {
     ]);
   });
 });
+
+describe('C-VARIOS-GERENTES: dos Gerentes de Zona en la misma zona venden saldo', () => {
+  it('cada uno desde su cuenta, con su caja y su 10 % sobre lo que ÉL vende, una sola vez', async () => {
+    const m = await mundo();
+    expect((await m.ciudad()).estado).toBe(200);
+    const ruben = await m.agente('Rubén Ejemplo');
+    const elensi = await m.agente('Elensi Ejemplo');
+    const c = await m.conductor('Carlos Rojas');
+    const vender = async (a: { cookie: string }, monto: number) => {
+      // Como en la pantalla: primero se busca al conductor.
+      await m.como(a.cookie, 'POST', 'drivers/find', { telefono: c.telefono });
+      return m.como(a.cookie, 'POST', 'sales', {
+        conductorId: c.id,
+        monto,
+        idem: `venta-${monto}-${Math.random().toString(36).slice(2, 8)}`,
+      });
+    };
+    const v1 = await vender(ruben, 2_000);
+    expect(v1.estado, JSON.stringify(v1.datos)).toBe(201);
+    const v2 = await vender(elensi, 3_000);
+    expect(v2.estado, JSON.stringify(v2.datos)).toBe(201);
+    const caja = async (a: { cookie: string }) =>
+      (await m.como(a.cookie, 'GET', 'cash')).datos.caja.comision;
+    expect(await caja(ruben)).toEqual({ definida: true, bp: 1_000, semana: 200 });
+    expect(await caja(elensi)).toEqual({ definida: true, bp: 1_000, semana: 300 });
+  });
+});

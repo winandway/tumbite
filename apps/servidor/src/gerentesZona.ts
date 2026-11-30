@@ -594,14 +594,14 @@ export async function aceptarAcuerdo(db: D1Database, usuarioId: string, version:
 const zonaOcupada = () =>
   new ErrorDatos('Esta zona ya tiene Gerente de Zona.', 'zonaId', 409, 'zona_ocupada');
 
-async function exigirZonaLibre(db: D1Database, zonaId: string, salvo?: string) {
+/**
+ * C-VARIOS-GERENTES (Richard, 30 nov 2026: «El Vigía tiene DOS Gerentes de Zona»): una zona puede
+ * tener más de un Gerente de Zona cuando Richard los nombra. Cada uno con su equipo y su código; gana
+ * el 10 % de lo que ÉL vende y el 15 % de SU equipo directo. Aquí solo se exige que la zona exista.
+ */
+async function exigirZonaLibre(db: D1Database, zonaId: string) {
   const z = await db.prepare('SELECT id FROM zonas WHERE id = ?').bind(zonaId).first();
   if (!z) throw new ErrorDatos('Esa zona no existe.', 'zonaId', 404);
-  const otro = await db
-    .prepare('SELECT id FROM gerentes_zona WHERE zona_id = ? AND fin_en IS NULL AND id <> ?')
-    .bind(zonaId, salvo ?? '')
-    .first();
-  if (otro) throw zonaOcupada();
 }
 
 /**
@@ -730,7 +730,7 @@ export async function cambiarZonaGerente(
 ) {
   const g = await cargoActivo(db, id);
   if (g.zona_id === zonaId) return vistaPorId(db, id);
-  await exigirZonaLibre(db, zonaId, id);
+  await exigirZonaLibre(db, zonaId);
   try {
     await db.batch([
       db

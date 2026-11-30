@@ -88,7 +88,7 @@ describe('C-GERENTE-ZONA pieza 1: tablas, relleno y esGerenteSql', () => {
     expect(n).toEqual({ n: 1, activos: 0 });
   });
 
-  it('la base no deja dos gerentes activos en una zona ni dos cargos activos a una persona', async () => {
+  it('C-VARIOS-GERENTES: la base deja dos gerentes activos en una zona, pero nunca dos cargos activos a una persona', async () => {
     const { m, lider } = await conEquipoDeHoy();
     for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
     const otro = await m.cuenta('repartidor', 'Otro Gerente');
@@ -98,7 +98,7 @@ describe('C-GERENTE-ZONA pieza 1: tablas, relleno y esGerenteSql', () => {
       )
         .bind(otro.id, MIAMI)
         .run(),
-    ).rejects.toThrow();
+    ).resolves.toBeTruthy();
     await expect(
       m.DB.prepare(
         "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('x2', ?, 'VE-OTRA', 'eq-y', 'gerente', datetime('now'))",
@@ -186,7 +186,7 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
     expect(r.estado, JSON.stringify(r.datos)).toBe(201);
   });
 
-  it('409 zona_ocupada, 409 ya_es_gerente y 404 sin cuenta', async () => {
+  it('C-VARIOS-GERENTES: dos Gerentes en la misma zona; 409 ya_es_gerente y 404 sin cuenta', async () => {
     const { m, equipo } = await conPanel();
     const a = await m.cuenta('repartidor', 'Ana Primera');
     const b = await m.cuenta('repartidor', 'Beto Segundo');
@@ -194,12 +194,12 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
       (await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: a.id, zonaId: MIAMI }))
         .estado,
     ).toBe(201);
-    const ocupada = await equipo('POST', '/datos/admin/gerentes-zona', {
+    // Richard (30 nov 2026): El Vigía tiene dos Gerentes de Zona. La segunda en la misma zona entra.
+    const segunda = await equipo('POST', '/datos/admin/gerentes-zona', {
       usuarioId: b.id,
       zonaId: MIAMI,
     });
-    expect(ocupada.estado).toBe(409);
-    expect(ocupada.datos.codigo).toBe('zona_ocupada');
+    expect(segunda.estado, JSON.stringify(segunda.datos)).toBe(201);
     const ya = await equipo('POST', '/datos/admin/gerentes-zona', {
       usuarioId: a.id,
       zonaId: OTRA,
@@ -213,7 +213,7 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
     expect(nadie.estado).toBe(404);
   });
 
-  it('ascender a Director, cambiar de zona (409 si está ocupada) y quitar el cargo', async () => {
+  it('ascender a Director, cambiar de zona (aunque ya tenga otro Gerente) y quitar el cargo', async () => {
     const { m, equipo } = await conPanel();
     const a = await m.cuenta('repartidor', 'Ana Primera');
     const b = await m.cuenta('repartidor', 'Beto Segundo');
@@ -226,11 +226,11 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
     const asc = await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/ascender`);
     expect(asc.estado).toBe(200);
     expect(asc.datos.gerente.cargo).toBe('director');
-    const choque = await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/zona`, {
+    // C-VARIOS-GERENTES: la zona de destino ya tiene Gerente y se puede mover igual.
+    const conOtro = await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/zona`, {
       zonaId: OTRA,
     });
-    expect(choque.estado).toBe(409);
-    expect(choque.datos.codigo).toBe('zona_ocupada');
+    expect(conOtro.estado, JSON.stringify(conOtro.datos)).toBe(200);
     const q = await equipo('POST', `/datos/admin/gerentes-zona/${gb.id}/quitar`, {
       motivo: 'Dejó la zona',
     });

@@ -839,32 +839,30 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
 /**
  * C-UN-GERENTE-VENDE (Richard, 30 nov 2026: «ellos se llaman Gerente de Zona»): quien vende saldo es
  * el Gerente de Zona, UNO por zona, y su panel se ata a SU cuenta. Solo se nombra desde su cuenta
- * (`/admin/agentes/desde-cuenta`); si la zona ya tiene su vendedor activo, no se nombra otro.
+ * (`/admin/agentes/desde-cuenta`). Una zona puede tener varios Gerentes (C-VARIOS-GERENTES).
  */
 async function exigirGerenteDeLaZona(db: D1Database, zonaId: string, usuarioId: string) {
-  const g = await db
-    .prepare('SELECT usuario_id FROM gerentes_zona WHERE zona_id = ? AND fin_en IS NULL')
+  // C-VARIOS-GERENTES: una zona puede tener varios Gerentes; vende saldo cada uno desde SU cuenta.
+  const suyo = await db
+    .prepare('SELECT 1 FROM gerentes_zona WHERE zona_id = ? AND usuario_id = ? AND fin_en IS NULL')
+    .bind(zonaId, usuarioId)
+    .first();
+  if (suyo) return;
+  const alguno = await db
+    .prepare('SELECT 1 FROM gerentes_zona WHERE zona_id = ? AND fin_en IS NULL')
     .bind(zonaId)
-    .first<{ usuario_id: string }>();
-  if (!g)
+    .first();
+  if (!alguno)
     throw new ErrorDatos(
       'Primero nombra al Gerente de Zona de esa zona: quien vende saldo es él.',
       'zonaId',
       409,
     );
-  if (g.usuario_id !== usuarioId)
-    throw new ErrorDatos(
-      'Esa cuenta no es la del Gerente de Zona de esa zona. Vende saldo solo el Gerente.',
-      'usuarioId',
-      409,
-    );
-  if (
-    await db
-      .prepare("SELECT 1 FROM agentes WHERE zona_id = ? AND estado = 'activo'")
-      .bind(zonaId)
-      .first()
-  )
-    throw new ErrorDatos('Esa zona ya tiene a su Gerente de Zona vendiendo saldo.', 'zonaId', 409);
+  throw new ErrorDatos(
+    'Esa cuenta no es la del Gerente de Zona de esa zona. Vende saldo solo el Gerente.',
+    'usuarioId',
+    409,
+  );
 }
 
 agentes.post('/admin/agentes', async (c) => {
