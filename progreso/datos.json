@@ -569,6 +569,11 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "Equipo del Gerente de Zona: se entra directo; la web ya no lista ciudades",
+      "texto": "Todos los países. Quien se registra con el código de un Gerente de Zona entra directo a su equipo, sin esperar a que lo acepten, y la página de invitación dice «Te unes al equipo de …, Gerente de Zona de Divoox», en español y en inglés. En «Mi equipo», el WhatsApp del Gerente, Camila y los avisos se dice «Gerente de Zona», nunca «líder». En la ficha del conductor, el equipo de Divoox puede asignarlo al equipo del Gerente de su ciudad, y queda anotado quién lo hizo. La web pública ya no lista ciudades ni países y nunca dice «muy pronto». Todo con pruebas que fallan si vuelve a pasar, y comprobado en vivo con cuentas de prueba."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "Página «Gerente de Zona» con postulación en línea",
       "texto": "Todos los países. divoox.com/gerentes explica el cargo en español e inglés (qué hace, el perfil, cómo trabaja y que cómo gana se conversa con la Gerencia, sin números) y tiene un formulario serio de postulación que guarda lo escrito y revisa cada casilla. Cada postulación le llega a Richard por correo con todos sus datos, la persona recibe una confirmación en su idioma y el panel la muestra en Personas, «Postulaciones de Gerente de Zona», con su número en el menú. Probada en vivo con una postulación de prueba ya marcada como prueba."
     },
