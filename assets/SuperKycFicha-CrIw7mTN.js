@@ -1,0 +1,1 @@
+export{r as aprobarIdentidad}from"./PanelApp-Dzq5snl6.js";
