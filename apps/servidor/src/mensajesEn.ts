@@ -16,6 +16,33 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-GERENTE-ZONA (30 nov 2026): Gerentes de Zona, su acuerdo y sus liquidaciones.
+  ['Ese Gerente de Zona ya no tiene el cargo.', 'That Zone Manager no longer holds the role.'],
+  ['No encontramos ese Gerente de Zona.', 'We couldn’t find that Zone Manager.'],
+  [
+    'Solo el Gerente de Zona acepta este acuerdo.',
+    'Only the Zone Manager can accept this agreement.',
+  ],
+  [
+    'Este acuerdo cambió. Actualiza la app para leer el vigente.',
+    'This agreement changed. Update the app to read the current one.',
+  ],
+  ['Esta zona ya tiene Gerente de Zona.', 'This zone already has a Zone Manager.'],
+  ['No encontramos esa cuenta.', 'We couldn’t find that account.'],
+  ['Esta persona ya es Gerente de Zona.', 'This person is already a Zone Manager.'],
+  ['No pudimos crear su código. Intenta de nuevo.', 'We couldn’t create their code. Try again.'],
+  ['No encontramos esa liquidación.', 'We couldn’t find that settlement.'],
+  ['Esta liquidación ya está pagada.', 'This settlement is already paid.'],
+  [
+    'Falta que el Gerente de Zona acepte su acuerdo en la app para poder pagarle.',
+    'The Zone Manager has to accept their agreement in the app before they can be paid.',
+  ],
+  ['Escribe un número entero de 0 a 50.', 'Enter a whole number from 0 to 50.'],
+  ['Elige una zona.', 'Choose a zone.'],
+  ['Elige a la persona.', 'Choose the person.'],
+  ['Escribe la referencia del pago.', 'Enter the payment reference.'],
+  ['La referencia es muy larga.', 'The reference is too long.'],
+  ['El motivo es muy largo.', 'The reason is too long.'],
   // C-VIDEOS-AYUDA: faltaba su traducción en main (30 nov 2026, la marcaba mensajesEn.test.ts).
   ['Ese video está retirado y no se puede usar.', 'That video is retired and can’t be used.'],
   [

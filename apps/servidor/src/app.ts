@@ -81,6 +81,7 @@ import { tickets } from './rutas/tickets';
 import { erroresApp } from './rutas/erroresApp';
 import { referidos } from './referidos';
 import { lineas } from './rutas/lineas';
+import { gerentesZona } from './rutas/gerentesZona';
 import { postulacionesGerente } from './rutas/postulacionesGerente';
 import { franquicias } from './rutas/franquicias';
 import { superadmin } from './rutas/superadmin';
@@ -1078,6 +1079,8 @@ app.route('/datos', plus);
 app.route('/datos', tarjetasRegalo);
 app.route('/datos', referidos);
 app.route('/datos', lineas);
+// C-GERENTE-ZONA: Gerentes de Zona (panel) y el acuerdo del gerente en Driver.
+app.route('/datos', gerentesZona);
 app.route('/datos', postulacionesGerente);
 app.route('/datos', stripeAvisos);
 app.route('/datos', kyc);

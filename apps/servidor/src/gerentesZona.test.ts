@@ -1,0 +1,503 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { sentencias } from './migraciones/sentencias';
+import { mundo } from './pruebas/ayuda';
+import { TAREAS_RELOJ } from './rutas/operacion';
+import { esGerenteSql, liquidarSemana, liquidarSemanaPasada } from './gerentesZona';
+
+/**
+ * C-GERENTE-ZONA (30 nov 2026, Richard: un Gerente de Zona por zona, con sus ganancias) — todos los
+ * países. Pieza 1: las tablas, el relleno desde los equipos de gerente de hoy y el fragmento SQL único
+ * que dice si una cuenta tiene cargo activo.
+ */
+const MIAMI = 'US-FL-MIAMI';
+
+/** Un equipo de gerente como los de hoy: nació por la ruta de líneas (tiene fila en `lineas`). */
+async function conEquipoDeHoy() {
+  const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const lider = await m.cuenta('repartidor', 'Gina Gerente');
+  await m.DB.prepare(
+    'UPDATE usuarios SET telefono = ?, telefono_canonico = ?, zona_id = ? WHERE id = ?',
+  )
+    .bind('+13055550131', '13055550131', MIAMI, lider.id)
+    .run();
+  const r = await m.llamar(
+    'POST',
+    '/datos/admin/lineas',
+    {
+      nombre: 'Equipo Ejemplo',
+      zonaId: MIAMI,
+      tipo: 'ambos',
+      lider: '+13055550131',
+      contacto2Nombre: 'Contacto Dos',
+      contacto2Telefono: '+13055550232',
+    },
+    admin.token,
+  );
+  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  return { m, admin, lider, equipoId: r.datos.linea.id as string };
+}
+
+const bloqueRelleno = () => {
+  const esquema = readFileSync(join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
+  const desde = esquema.indexOf('-- C-GERENTE-ZONA-RELLENO');
+  expect(desde).toBeGreaterThan(0);
+  const hasta = esquema.indexOf('-- FIN C-GERENTE-ZONA-RELLENO', desde);
+  return sentencias(esquema.slice(desde, hasta));
+};
+
+describe('C-GERENTE-ZONA pieza 1: tablas, relleno y esGerenteSql', () => {
+  it('el relleno nombra Gerente al líder de cada equipo de gerente activo, desde el día del equipo, y repetirlo no cambia nada', async () => {
+    const { m, lider, equipoId } = await conEquipoDeHoy();
+    await m.DB.prepare("UPDATE equipos SET creado_en = '2026-11-20 10:00:00' WHERE id = ?")
+      .bind(equipoId)
+      .run();
+    for (let vuelta = 0; vuelta < 2; vuelta++)
+      for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
+    const { results } = await m.DB.prepare(
+      'SELECT id, usuario_id, zona_id, equipo_id, cargo, inicio_en, fin_en FROM gerentes_zona',
+    ).all();
+    expect(results).toEqual([
+      {
+        id: `gz-${equipoId}`,
+        usuario_id: lider.id,
+        zona_id: MIAMI,
+        equipo_id: equipoId,
+        cargo: 'gerente',
+        inicio_en: '2026-11-20 10:00:00',
+        fin_en: null,
+      },
+    ]);
+  });
+
+  it('un cargo quitado no vuelve con el relleno', async () => {
+    const { m, equipoId } = await conEquipoDeHoy();
+    for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
+    await m.DB.prepare("UPDATE gerentes_zona SET fin_en = datetime('now'), motivo_fin = 'x'").run();
+    for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
+    const n = await m.DB.prepare(
+      'SELECT COUNT(*) AS n, SUM(fin_en IS NULL) AS activos FROM gerentes_zona WHERE equipo_id = ?',
+    )
+      .bind(equipoId)
+      .first<{ n: number; activos: number }>();
+    expect(n).toEqual({ n: 1, activos: 0 });
+  });
+
+  it('la base no deja dos gerentes activos en una zona ni dos cargos activos a una persona', async () => {
+    const { m, lider } = await conEquipoDeHoy();
+    for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
+    const otro = await m.cuenta('repartidor', 'Otro Gerente');
+    await expect(
+      m.DB.prepare(
+        "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('x1', ?, ?, 'eq-x', 'gerente', datetime('now'))",
+      )
+        .bind(otro.id, MIAMI)
+        .run(),
+    ).rejects.toThrow();
+    await expect(
+      m.DB.prepare(
+        "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('x2', ?, 'VE-OTRA', 'eq-y', 'gerente', datetime('now'))",
+      )
+        .bind(lider.id)
+        .run(),
+    ).rejects.toThrow();
+  });
+
+  it('esGerenteSql dice 1 solo con cargo activo', async () => {
+    const { m, lider } = await conEquipoDeHoy();
+    const otro = await m.cuenta('repartidor', 'Rita Ruta');
+    const leer = (id: string) =>
+      m.DB.prepare(`SELECT ${esGerenteSql('u.id')} AS g FROM usuarios u WHERE u.id = ?`)
+        .bind(id)
+        .first<{ g: number }>();
+    expect((await leer(lider.id))?.g).toBe(0);
+    for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
+    expect((await leer(lider.id))?.g).toBe(1);
+    expect((await leer(otro.id))?.g).toBe(0);
+    await m.DB.prepare("UPDATE gerentes_zona SET fin_en = datetime('now')").run();
+    expect((await leer(lider.id))?.g).toBe(0);
+  });
+});
+
+const OTRA = 'VE-PRUEBA-GERENTE';
+
+async function conPanel() {
+  const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  await m.DB.prepare(
+    "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, lat, lng, activa) VALUES (?, 'Zona Ejemplo', 'VE', 'USD', 8.6, -71.6, 1)",
+  )
+    .bind(OTRA)
+    .run();
+  const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+    m.llamar(metodo, ruta, cuerpo, admin.token);
+  return { m, admin, equipo };
+}
+
+describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia de zona y quita', () => {
+  it('nombrar crea su equipo con código, enlace de divoox.com y queda en la lista con su forma', async () => {
+    const { m, equipo } = await conPanel();
+    const yus = await m.cuenta('repartidor', 'Yusmary Ejemplo');
+    const r = await equipo('POST', '/datos/admin/gerentes-zona', {
+      usuarioId: yus.id,
+      zonaId: MIAMI,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const g = r.datos.gerente;
+    expect(g).toMatchObject({
+      usuarioId: yus.id,
+      nombre: 'Yusmary Ejemplo',
+      zona: { id: MIAMI, nombre: 'Miami' },
+      cargo: 'gerente',
+      finEn: null,
+      acuerdoAceptadoEn: null,
+      caja: null,
+      ganancias: { semanaEnCurso: [], porPagar: [], pagado: [] },
+    });
+    expect(g.equipo.codigo).toMatch(/^[A-Z0-9]{6,}$/);
+    expect(g.equipo.enlace).toBe(`https://divoox.com/join/${g.equipo.codigo}`);
+    expect(g.venceEn > g.inicioEn).toBe(true);
+    // Su código une directo al equipo del Gerente (nunca «línea»).
+    const pub = await m.llamar('GET', `/datos/publico/invitacion/${g.equipo.codigo}`);
+    expect(pub.datos.invitacion).toMatchObject({ gerente: true, linea: false });
+    const lista = await equipo('GET', '/datos/admin/gerentes-zona');
+    expect(lista.estado).toBe(200);
+    expect(lista.datos.porcentajes).toEqual({ saldo: 10, equipo: 15, extraDirector: 5, meses: 12 });
+    expect(lista.datos.gerentes.map((x: { id: string }) => x.id)).toEqual([g.id]);
+    expect(lista.datos.anteriores).toEqual([]);
+    const audit = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'gerente_nombrar'",
+    ).first<{ n: number }>();
+    expect(audit?.n).toBe(1);
+  });
+
+  it('una cuenta de cliente también puede ser Gerente de Zona', async () => {
+    const { m, equipo } = await conPanel();
+    const cli = await m.cuenta('cliente', 'Carla Cliente');
+    const r = await equipo('POST', '/datos/admin/gerentes-zona', {
+      usuarioId: cli.id,
+      zonaId: OTRA,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  });
+
+  it('409 zona_ocupada, 409 ya_es_gerente y 404 sin cuenta', async () => {
+    const { m, equipo } = await conPanel();
+    const a = await m.cuenta('repartidor', 'Ana Primera');
+    const b = await m.cuenta('repartidor', 'Beto Segundo');
+    expect(
+      (await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: a.id, zonaId: MIAMI }))
+        .estado,
+    ).toBe(201);
+    const ocupada = await equipo('POST', '/datos/admin/gerentes-zona', {
+      usuarioId: b.id,
+      zonaId: MIAMI,
+    });
+    expect(ocupada.estado).toBe(409);
+    expect(ocupada.datos.codigo).toBe('zona_ocupada');
+    const ya = await equipo('POST', '/datos/admin/gerentes-zona', {
+      usuarioId: a.id,
+      zonaId: OTRA,
+    });
+    expect(ya.estado).toBe(409);
+    expect(ya.datos.codigo).toBe('ya_es_gerente');
+    const nadie = await equipo('POST', '/datos/admin/gerentes-zona', {
+      usuarioId: 'no-existe',
+      zonaId: OTRA,
+    });
+    expect(nadie.estado).toBe(404);
+  });
+
+  it('ascender a Director, cambiar de zona (409 si está ocupada) y quitar el cargo', async () => {
+    const { m, equipo } = await conPanel();
+    const a = await m.cuenta('repartidor', 'Ana Primera');
+    const b = await m.cuenta('repartidor', 'Beto Segundo');
+    const ga = (
+      await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: a.id, zonaId: MIAMI })
+    ).datos.gerente;
+    const gb = (
+      await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: b.id, zonaId: OTRA })
+    ).datos.gerente;
+    const asc = await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/ascender`);
+    expect(asc.estado).toBe(200);
+    expect(asc.datos.gerente.cargo).toBe('director');
+    const choque = await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/zona`, {
+      zonaId: OTRA,
+    });
+    expect(choque.estado).toBe(409);
+    expect(choque.datos.codigo).toBe('zona_ocupada');
+    const q = await equipo('POST', `/datos/admin/gerentes-zona/${gb.id}/quitar`, {
+      motivo: 'Dejó la zona',
+    });
+    expect(q.estado).toBe(200);
+    expect(q.datos.gerente.finEn).toBeTruthy();
+    const mover = await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/zona`, {
+      zonaId: OTRA,
+    });
+    expect(mover.estado).toBe(200);
+    expect(mover.datos.gerente.zona.id).toBe(OTRA);
+    const eq = await m.DB.prepare('SELECT zona_id FROM equipos WHERE id = ?')
+      .bind(ga.equipo.id)
+      .first<{ zona_id: string }>();
+    expect(eq?.zona_id).toBe(OTRA);
+    const lista = await equipo('GET', '/datos/admin/gerentes-zona');
+    expect(lista.datos.anteriores.map((x: { id: string }) => x.id)).toEqual([gb.id]);
+  });
+
+  it('el próximo Gerente de la zona recibe a los miembros del equipo del que se fue', async () => {
+    const { m, equipo } = await conPanel();
+    const a = await m.cuenta('repartidor', 'Ana Primera');
+    const ga = (
+      await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: a.id, zonaId: OTRA })
+    ).datos.gerente;
+    const conductor = await m.cuenta('repartidor', 'Nico Nuevo');
+    expect(
+      (
+        await m.llamar(
+          'POST',
+          '/datos/repartidor/invitacion',
+          { codigo: ga.equipo.codigo },
+          conductor.token,
+        )
+      ).estado,
+    ).toBe(201);
+    await equipo('POST', `/datos/admin/gerentes-zona/${ga.id}/quitar`, { motivo: 'Dejó la zona' });
+    const b = await m.cuenta('cliente', 'Beto Segundo');
+    const gb = (
+      await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: b.id, zonaId: OTRA })
+    ).datos.gerente;
+    const fila = await m.DB.prepare('SELECT equipo_id FROM miembros_equipo WHERE usuario_id = ?')
+      .bind(conductor.id)
+      .first<{ equipo_id: string }>();
+    expect(fila?.equipo_id).toBe(gb.equipo.id);
+  });
+
+  it('porcentajes: enteros de 0 a 50, se guardan y quedan en la auditoría', async () => {
+    const { m, equipo } = await conPanel();
+    expect(
+      (
+        await equipo('PUT', '/datos/admin/gerentes-zona/porcentajes', {
+          saldo: 60,
+          equipo: 15,
+          extraDirector: 5,
+        })
+      ).estado,
+    ).toBe(400);
+    const r = await equipo('PUT', '/datos/admin/gerentes-zona/porcentajes', {
+      saldo: 12,
+      equipo: 18,
+      extraDirector: 4,
+    });
+    expect(r.estado).toBe(200);
+    expect((await equipo('GET', '/datos/admin/gerentes-zona')).datos.porcentajes).toEqual({
+      saldo: 12,
+      equipo: 18,
+      extraDirector: 4,
+      meses: 12,
+    });
+    const a = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'gerentes_porcentajes'",
+    ).first<{ n: number }>();
+    expect(a?.n).toBe(1);
+  });
+
+  it('un conductor no entra a las rutas del equipo de Divoox', async () => {
+    const { m } = await conPanel();
+    const c = await m.cuenta('repartidor', 'Rita Ruta');
+    expect((await m.llamar('GET', '/datos/admin/gerentes-zona', undefined, c.token)).estado).toBe(
+      403,
+    );
+  });
+});
+
+const SEMANA = '2026-11-09';
+
+/** Un Gerente en la zona de Venezuela con su Punto Divoox, un conductor de su equipo y otro de fuera. */
+async function conGanancias() {
+  const { m, admin, equipo } = await conPanel();
+  const ger = await m.cuenta('repartidor', 'Yusmary Ejemplo');
+  await m.DB.prepare(
+    "UPDATE usuarios SET telefono = '+584121817669', telefono_canonico = '584121817669' WHERE id = ?",
+  )
+    .bind(ger.id)
+    .run();
+  const g = (
+    await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: ger.id, zonaId: OTRA })
+  ).datos.gerente;
+  await m.DB.prepare("UPDATE gerentes_zona SET inicio_en = '2026-11-02 00:00:00' WHERE id = ?")
+    .bind(g.id)
+    .run();
+  const mio = await m.cuenta('repartidor', 'Nico Nuevo');
+  const ajeno = await m.cuenta('repartidor', 'Otro Conductor');
+  await m.DB.prepare(
+    "INSERT INTO miembros_equipo (usuario_id, equipo_id, creado_en) VALUES (?, ?, '2026-11-10 00:00:00')",
+  )
+    .bind(mio.id, g.equipo.id)
+    .run();
+  // El otro conductor es de OTRO equipo: lo suyo no le toca.
+  await m.DB.prepare(
+    "INSERT INTO miembros_equipo (usuario_id, equipo_id, creado_en) VALUES (?, 'eq-otro', '2026-11-01 00:00:00')",
+  )
+    .bind(ajeno.id)
+    .run();
+  const libro = (ref: string, monto: number, en: string, moneda = 'USD') =>
+    m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en) VALUES (?, 'tumbite', 'comisiones', 'VE', ?, ?, 'comision', ?, ?)",
+    )
+      .bind(`l-${ref}`, moneda, monto, ref, en)
+      .run();
+  // Antes de entrar al equipo: no cuenta.
+  await libro(`reserva_viaje:op0:${mio.id}:cobrada:divoox`, 900, '2026-11-09 12:00:00');
+  await libro(`reserva_viaje:op1:${mio.id}:cobrada:divoox`, 1000, '2026-11-11 12:00:00');
+  await libro(`comision:p1:${mio.id}:tumbite`, 500, '2026-11-12 12:00:00');
+  await libro(`comision:p2:${mio.id}:devuelta:tumbite`, -200, '2026-11-12 13:00:00');
+  await libro(`reserva_viaje:op2:${mio.id}:cobrada:divoox`, 20000, '2026-11-13 12:00:00', 'VES');
+  // De otro conductor, y de la semana siguiente: no cuentan.
+  await libro(`reserva_viaje:op3:${ajeno.id}:cobrada:divoox`, 700, '2026-11-11 12:00:00');
+  await libro(`reserva_viaje:op4:${mio.id}:cobrada:divoox`, 800, '2026-11-16 12:00:00');
+  // Su Punto Divoox (mismo celular, escrito a la venezolana) y otro agente.
+  await m.DB.prepare(
+    "INSERT INTO agentes (id, nombre, correo, telefono, zona_id) VALUES ('ag-yus', 'Punto Yusmary', 'punto@ejemplo.com', '0412 1817 669', ?), ('ag-otro', 'Otro Punto', 'otro@ejemplo.com', '0414 0000 001', ?)",
+  )
+    .bind(OTRA, OTRA)
+    .run();
+  const venta = (id: string, agente: string, monto: number, en: string) =>
+    m.DB.prepare(
+      "INSERT INTO ventas_saldo_agente (id, agente_id, conductor_id, zona_id, pais, moneda, monto, paga_en, creado_en) VALUES (?, ?, ?, ?, 'VE', 'USD', ?, 'USD', ?)",
+    )
+      .bind(id, agente, ajeno.id, OTRA, monto, en)
+      .run();
+  await venta('v1', 'ag-yus', 3000, '2026-11-11 09:00:00');
+  await venta('v2', 'ag-otro', 5000, '2026-11-11 09:00:00');
+  return { m, admin, equipo, ger, g, mio };
+}
+
+const leerLiq = (m: Awaited<ReturnType<typeof conGanancias>>['m'], gid: string) =>
+  m.DB.prepare(
+    'SELECT semana, moneda, saldo_vendido, comision_equipo, pct_saldo, pct_equipo, monto_saldo, monto_equipo, total, estado FROM gerente_liquidaciones WHERE gerente_id = ? ORDER BY moneda',
+  )
+    .bind(gid)
+    .all()
+    .then((r) => r.results);
+
+describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
+  it('10 % del saldo que vende su Punto y 15 % de lo que Divoox gana con su equipo desde que cada uno entró, por moneda; repetir no duplica', async () => {
+    const { m, g } = await conGanancias();
+    expect(await liquidarSemana(m.DB, SEMANA)).toBe(2);
+    expect(await liquidarSemana(m.DB, SEMANA)).toBe(0);
+    expect(await leerLiq(m, g.id)).toEqual([
+      {
+        semana: SEMANA,
+        moneda: 'USD',
+        saldo_vendido: 3000,
+        comision_equipo: 1300,
+        pct_saldo: 10,
+        pct_equipo: 15,
+        monto_saldo: 300,
+        monto_equipo: 195,
+        total: 495,
+        estado: 'por_pagar',
+      },
+      {
+        semana: SEMANA,
+        moneda: 'VES',
+        saldo_vendido: 0,
+        comision_equipo: 20000,
+        pct_saldo: 10,
+        pct_equipo: 15,
+        monto_saldo: 0,
+        monto_equipo: 3000,
+        total: 3000,
+        estado: 'por_pagar',
+      },
+    ]);
+  });
+
+  it('el Director de Zona gana el 15 % más el extra (20 %)', async () => {
+    const { m, g, equipo } = await conGanancias();
+    await equipo('POST', `/datos/admin/gerentes-zona/${g.id}/ascender`);
+    await liquidarSemana(m.DB, SEMANA);
+    const usd = (await leerLiq(m, g.id))[0] as { pct_equipo: number; monto_equipo: number };
+    expect(usd).toMatchObject({ pct_equipo: 20, monto_equipo: 260 });
+  });
+
+  it('pasados los 12 meses del nombramiento ya no gana', async () => {
+    const { m, g } = await conGanancias();
+    await m.DB.prepare("UPDATE gerentes_zona SET inicio_en = '2025-11-01 00:00:00' WHERE id = ?")
+      .bind(g.id)
+      .run();
+    expect(await liquidarSemana(m.DB, SEMANA)).toBe(0);
+  });
+
+  it('si se le quita el cargo a mitad de semana, se le paga lo ganado hasta ese día', async () => {
+    const { m, g } = await conGanancias();
+    await m.DB.prepare("UPDATE gerentes_zona SET fin_en = '2026-11-12 00:00:00' WHERE id = ?")
+      .bind(g.id)
+      .run();
+    await liquidarSemana(m.DB, SEMANA);
+    expect(await leerLiq(m, g.id)).toEqual([
+      expect.objectContaining({
+        moneda: 'USD',
+        saldo_vendido: 3000,
+        comision_equipo: 1000,
+        total: 450,
+      }),
+    ]);
+  });
+
+  it('el reloj liquida la semana pasada una sola vez', async () => {
+    const { m, g } = await conGanancias();
+    expect(TAREAS_RELOJ.some((t) => t.nombre === 'gerentes_liquidacion_semanal')).toBe(true);
+    const lunes = new Date('2026-11-16T05:00:00Z');
+    expect(await liquidarSemanaPasada(m.DB, lunes)).toBe(2);
+    await m.DB.prepare('DELETE FROM gerente_liquidaciones').run();
+    expect(await liquidarSemanaPasada(m.DB, new Date('2026-11-17T05:00:00Z'))).toBe(0);
+    expect(await leerLiq(m, g.id)).toEqual([]);
+  });
+
+  it('marcar pagada: 409 falta_acuerdo sin el acuerdo; con él, pagada con su referencia; dos veces, 409', async () => {
+    const { m, g, ger, equipo } = await conGanancias();
+    await liquidarSemana(m.DB, SEMANA);
+    const lista = await equipo('GET', `/datos/admin/gerentes-zona/${g.id}/liquidaciones`);
+    expect(lista.estado).toBe(200);
+    const usd = lista.datos.liquidaciones.find((l: { moneda: string }) => l.moneda === 'USD');
+    expect(usd).toMatchObject({
+      semana: SEMANA,
+      estado: 'por_pagar',
+      total: 495,
+      pagadaEn: null,
+      referenciaPago: null,
+    });
+    const sin = await equipo('POST', `/datos/admin/gerentes-zona/liquidaciones/${usd.id}/pagada`, {
+      referencia: 'PM-001',
+    });
+    expect(sin.estado).toBe(409);
+    expect(sin.datos.codigo).toBe('falta_acuerdo');
+    const acepta = await m.llamar(
+      'POST',
+      '/datos/repartidor/mi-equipo/acuerdo',
+      { version: '2026-11-30' },
+      ger.token,
+    );
+    expect(acepta.estado, JSON.stringify(acepta.datos)).toBe(200);
+    const ok = await equipo('POST', `/datos/admin/gerentes-zona/liquidaciones/${usd.id}/pagada`, {
+      referencia: 'PM-001',
+    });
+    expect(ok.estado).toBe(200);
+    expect(ok.datos.liquidacion).toMatchObject({ estado: 'pagada', referenciaPago: 'PM-001' });
+    const otra = await equipo('POST', `/datos/admin/gerentes-zona/liquidaciones/${usd.id}/pagada`, {
+      referencia: 'PM-002',
+    });
+    expect(otra.estado).toBe(409);
+    const vista = (await equipo('GET', '/datos/admin/gerentes-zona')).datos.gerentes[0];
+    expect(vista.ganancias.pagado).toEqual([{ moneda: 'USD', total: 495 }]);
+    expect(vista.ganancias.porPagar).toEqual([{ moneda: 'VES', total: 3000 }]);
+    expect(vista.caja).toMatchObject({
+      agenteId: 'ag-yus',
+      nombre: 'Punto Yusmary',
+      moneda: 'USD',
+    });
+  });
+});

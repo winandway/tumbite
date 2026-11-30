@@ -1,0 +1,791 @@
+import {
+  ACUERDO_GERENTE_VERSION,
+  type CargoGerente,
+  type LiquidacionGerente,
+  PORCENTAJES_GERENTE_FABRICA,
+  type PorcentajesGerente,
+  parteDe,
+  pctEquipoDe,
+  telefonoCanonico,
+} from '@tumbite/compartido';
+import { nuevoId } from './cripto';
+import type { Env } from './env';
+import { CUENTA_TUMBITE } from './internacional/libro';
+import { notificar } from './notificaciones';
+import { codigoDeEquipo, listarEquipos } from './programaReferidos';
+import { ErrorDatos } from './validar';
+
+/**
+ * C-GERENTE-ZONA (30 nov 2026, Richard: un Gerente de Zona por zona, con sus ganancias) — todos los
+ * países. Fuente del modelo: `MODELO-GERENTE-DE-ZONA.md` de Gerencia.
+ *
+ * - El cargo vive en `gerentes_zona`: UN gerente activo por zona y UN cargo activo por persona (los dos
+ *   candados son índices únicos de la base). Quitar el cargo pone `fin_en`; nada se borra.
+ * - Gana, del inicio del cargo a `inicio + meses` (o hasta que se le quita): el % del saldo que VENDE su
+ *   Punto Divoox (el agente con su mismo celular) y el % (más el extra si es Director) de lo que Divoox
+ *   gana con los conductores de SU equipo, solo desde que cada uno entró. Por moneda, en centavos.
+ * - Cada lunes el reloj deja la semana anterior «por pagar» (`gerente_liquidaciones`, idempotente por
+ *   su llave única). El equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.
+ */
+
+/**
+ * El fragmento SQL ÚNICO que dice si una cuenta tiene cargo activo (1 o 0). `idSql` es la expresión con
+ * el id de la cuenta (p. ej. `u.id`). Lo usan todas las listas y fichas del panel (`esGerente`).
+ */
+export const esGerenteSql = (idSql: string) =>
+  `EXISTS (SELECT 1 FROM gerentes_zona gz_activo WHERE gz_activo.usuario_id = ${idSql} AND gz_activo.fin_en IS NULL)`;
+
+/** El enlace público del código (lo que lleva el QR). */
+export const SITIO_PUBLICO_GERENTES = 'https://divoox.com';
+
+const CLAVE_PORCENTAJES = 'gerentes:porcentajes';
+const CLAVE_ULTIMA_SEMANA = 'gerentes:ultima_semana_liquidada';
+
+// ───────────────────────── Fechas (UTC, formato de SQLite) ─────────────────────────
+
+const sqlFecha = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+const deSql = (s: string) => new Date(`${s.replace(' ', 'T')}Z`);
+
+/** El lunes (UTC) de la semana de `d`, «AAAA-MM-DD». */
+export function lunesDe(d: Date): string {
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+  return x.toISOString().slice(0, 10);
+}
+
+const masDias = (dia: string, n: number) => {
+  const x = new Date(`${dia}T00:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+};
+
+/** Suma meses como SQLite (`datetime(x, '+N months')`). */
+function masMeses(s: string, meses: number): string {
+  const d = deSql(s);
+  d.setUTCMonth(d.getUTCMonth() + meses);
+  return sqlFecha(d);
+}
+
+// ───────────────────────── Porcentajes ─────────────────────────
+
+export async function leerPorcentajes(db: D1Database): Promise<PorcentajesGerente> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_PORCENTAJES)
+    .first<{ valor: string }>();
+  if (!f) return { ...PORCENTAJES_GERENTE_FABRICA };
+  try {
+    const v = JSON.parse(f.valor) as Partial<PorcentajesGerente>;
+    const n = (x: unknown, def: number) => (Number.isInteger(x) ? Number(x) : def);
+    return {
+      saldo: n(v.saldo, PORCENTAJES_GERENTE_FABRICA.saldo),
+      equipo: n(v.equipo, PORCENTAJES_GERENTE_FABRICA.equipo),
+      extraDirector: n(v.extraDirector, PORCENTAJES_GERENTE_FABRICA.extraDirector),
+      meses: n(v.meses, PORCENTAJES_GERENTE_FABRICA.meses),
+    };
+  } catch {
+    console.error('gerentes: porcentajes ilegibles en config; se usan los de fábrica');
+    return { ...PORCENTAJES_GERENTE_FABRICA };
+  }
+}
+
+export async function guardarPorcentajes(
+  db: D1Database,
+  actorId: string,
+  p: { saldo: number; equipo: number; extraDirector: number },
+) {
+  const antes = await leerPorcentajes(db);
+  const despues: PorcentajesGerente = { ...antes, ...p };
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_PORCENTAJES, JSON.stringify(despues)),
+    auditar(db, actorId, 'gerentes_porcentajes', CLAVE_PORCENTAJES, antes, despues),
+  ]);
+  return despues;
+}
+
+function auditar(
+  db: D1Database,
+  actorId: string,
+  accion: string,
+  objeto: string,
+  antes: unknown,
+  despues: unknown,
+) {
+  return db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      actorId,
+      accion,
+      objeto,
+      antes == null ? null : JSON.stringify(antes),
+      JSON.stringify(despues),
+    );
+}
+
+// ───────────────────────── El cargo ─────────────────────────
+
+type FilaCargo = {
+  id: string;
+  usuario_id: string;
+  zona_id: string;
+  equipo_id: string;
+  cargo: CargoGerente;
+  inicio_en: string;
+  fin_en: string | null;
+  motivo_fin: string | null;
+  acuerdo_version: string | null;
+  acuerdo_aceptado_en: string | null;
+};
+
+const COLS_CARGO =
+  'g.id, g.usuario_id, g.zona_id, g.equipo_id, g.cargo, g.inicio_en, g.fin_en, g.motivo_fin, g.acuerdo_version, g.acuerdo_aceptado_en';
+
+async function cargoPorId(db: D1Database, id: string) {
+  return db
+    .prepare(`SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.id = ?`)
+    .bind(id)
+    .first<FilaCargo>();
+}
+
+async function cargoActivo(db: D1Database, id: string): Promise<FilaCargo> {
+  const g = await cargoPorId(db, id);
+  if (!g || g.fin_en)
+    throw new ErrorDatos('Ese Gerente de Zona ya no tiene el cargo.', undefined, 404);
+  return g;
+}
+
+/** El cargo activo de una cuenta (o null). */
+export async function cargoDeUsuario(db: D1Database, usuarioId: string) {
+  return db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.usuario_id = ? AND g.fin_en IS NULL`,
+    )
+    .bind(usuarioId)
+    .first<FilaCargo>();
+}
+
+/** Cuándo deja de ganar: `inicio + meses`. */
+const venceDe = (g: Pick<FilaCargo, 'inicio_en'>, p: PorcentajesGerente) =>
+  masMeses(g.inicio_en, p.meses);
+
+/** El acuerdo cuenta solo si aceptó la versión vigente. */
+const acuerdoVigente = (g: FilaCargo) =>
+  g.acuerdo_version === ACUERDO_GERENTE_VERSION ? g.acuerdo_aceptado_en : null;
+
+// ───────────────────────── Ganancias ─────────────────────────
+
+/** Los Puntos Divoox (agentes) del gerente: el agente con su mismo celular. Solo lee. */
+async function agentesDelGerente(db: D1Database, usuarioId: string) {
+  const u = await db
+    .prepare('SELECT telefono_canonico AS tel FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ tel: string | null }>();
+  const tel = String(u?.tel ?? '');
+  if (tel.length < 7) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT a.id, a.nombre, a.telefono, z.pais, z.moneda FROM agentes a LEFT JOIN zonas z ON z.id = a.zona_id
+        WHERE a.telefono IS NOT NULL AND a.telefono <> '' ORDER BY a.creado_en LIMIT 500`,
+    )
+    .all<{
+      id: string;
+      nombre: string;
+      telefono: string;
+      pais: string | null;
+      moneda: string | null;
+    }>();
+  return results.filter((a) => telefonoCanonico(a.telefono, a.pais) === tel);
+}
+
+/**
+ * Lo que gana en [desde, hasta) por moneda. `desde`/`hasta` ya recortados a la ventana del cargo.
+ * - Saldo vendido: las ventas de saldo de sus agentes.
+ * - Equipo: las filas de la cuenta de Divoox, bolsillo `comisiones`, cuya referencia lleva el id de un
+ *   miembro de su equipo (`…:<conductor>:…`: comisión de viaje, de pedido, por cancelación y lo que se
+ *   devuelva), solo desde que ese miembro entró al equipo.
+ */
+async function calcularVentana(
+  db: D1Database,
+  g: FilaCargo,
+  desde: string,
+  hasta: string,
+  p: PorcentajesGerente,
+  agentes?: { id: string }[],
+): Promise<LiquidacionGerente[]> {
+  if (desde >= hasta) return [];
+  const ags = agentes ?? (await agentesDelGerente(db, g.usuario_id));
+  const [ventas, equipo] = await db.batch([
+    db
+      .prepare(
+        `SELECT moneda, SUM(monto) AS total FROM ventas_saldo_agente
+          WHERE agente_id IN (SELECT value FROM json_each(?1)) AND creado_en >= ?2 AND creado_en < ?3
+          GROUP BY moneda`,
+      )
+      .bind(JSON.stringify(ags.map((a) => a.id)), desde, hasta),
+    db
+      .prepare(
+        `SELECT l.moneda, SUM(l.monto) AS total FROM libro l
+           JOIN miembros_equipo m ON m.equipo_id = ?1 AND m.usuario_id <> ?2
+             AND instr(l.referencia, ':' || m.usuario_id || ':') > 0 AND l.creado_en >= m.creado_en
+          WHERE l.cuenta_id = ?3 AND l.bolsillo = 'comisiones' AND l.creado_en >= ?4 AND l.creado_en < ?5
+          GROUP BY l.moneda`,
+      )
+      .bind(g.equipo_id, g.usuario_id, CUENTA_TUMBITE, desde, hasta),
+  ]);
+  const porMoneda = new Map<string, { saldo: number; equipo: number }>();
+  const de = (m: string) => {
+    const x = porMoneda.get(m) ?? { saldo: 0, equipo: 0 };
+    porMoneda.set(m, x);
+    return x;
+  };
+  for (const r of (ventas?.results ?? []) as { moneda: string; total: number }[])
+    de(r.moneda).saldo += Number(r.total ?? 0);
+  for (const r of (equipo?.results ?? []) as { moneda: string; total: number }[])
+    de(r.moneda).equipo += Number(r.total ?? 0);
+  const pctEquipo = pctEquipoDe(p, g.cargo);
+  return [...porMoneda.entries()]
+    .filter(([, v]) => v.saldo !== 0 || v.equipo !== 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([moneda, v]) => {
+      const montoSaldo = parteDe(Math.max(0, v.saldo), p.saldo);
+      const montoEquipo = parteDe(Math.max(0, v.equipo), pctEquipo);
+      return {
+        moneda,
+        saldoVendido: v.saldo,
+        comisionEquipo: v.equipo,
+        pctSaldo: p.saldo,
+        pctEquipo,
+        montoSaldo,
+        montoEquipo,
+        total: montoSaldo + montoEquipo,
+      };
+    });
+}
+
+/** La ventana de una semana recortada al cargo: [max(lunes, inicio), min(lunes+7, vence, fin, ahora)). */
+function ventanaSemana(g: FilaCargo, semana: string, p: PorcentajesGerente, ahora?: Date) {
+  const topes = [`${masDias(semana, 7)} 00:00:00`, venceDe(g, p)];
+  if (g.fin_en) topes.push(g.fin_en);
+  if (ahora) topes.push(sqlFecha(ahora));
+  const inicio = `${semana} 00:00:00`;
+  return {
+    desde: g.inicio_en > inicio ? g.inicio_en : inicio,
+    hasta: topes.reduce((a, b) => (a < b ? a : b)),
+  };
+}
+
+/** Lo que va ganando en la semana en curso (hasta ahora). Solo lee. */
+export async function semanaEnCurso(
+  db: D1Database,
+  g: FilaCargo,
+  p: PorcentajesGerente,
+  ahora = new Date(),
+) {
+  const { desde, hasta } = ventanaSemana(g, lunesDe(ahora), p, ahora);
+  return calcularVentana(db, g, desde, hasta, p);
+}
+
+/**
+ * Deja «por pagar» la semana `semana` (lunes) de cada gerente cuyo cargo la toca (activo, o quitado
+ * dentro de esa semana o después). Idempotente: la llave única (gerente, semana, moneda) no deja
+ * repetir. Devuelve cuántas filas nuevas escribió.
+ */
+export async function liquidarSemana(db: D1Database, semana: string): Promise<number> {
+  const p = await leerPorcentajes(db);
+  const inicio = `${semana} 00:00:00`;
+  const fin = `${masDias(semana, 7)} 00:00:00`;
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g
+        WHERE g.inicio_en < ?1 AND (g.fin_en IS NULL OR g.fin_en > ?2)
+          AND datetime(g.inicio_en, '+' || ?3 || ' months') > ?2
+        LIMIT 500`,
+    )
+    .bind(fin, inicio, p.meses)
+    .all<FilaCargo>();
+  let escritas = 0;
+  for (const g of results) {
+    const { desde, hasta } = ventanaSemana(g, semana, p);
+    const filas = await calcularVentana(db, g, desde, hasta, p);
+    if (!filas.length) continue;
+    const r = await db.batch(
+      filas.map((l) =>
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO gerente_liquidaciones (id, gerente_id, semana, moneda, saldo_vendido, comision_equipo,
+               pct_saldo, pct_equipo, monto_saldo, monto_equipo, total)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            nuevoId(),
+            g.id,
+            semana,
+            l.moneda,
+            l.saldoVendido,
+            l.comisionEquipo,
+            l.pctSaldo,
+            l.pctEquipo,
+            l.montoSaldo,
+            l.montoEquipo,
+            l.total,
+          ),
+      ),
+    );
+    escritas += r.reduce((s, x) => s + Number(x.meta?.changes ?? 0), 0);
+  }
+  return escritas;
+}
+
+/**
+ * La tarea del reloj (vuelta de cada hora): si la semana pasada todavía no se liquidó, la liquida y lo
+ * anota. Una lectura por hora; escribe solo el lunes (o la primera vuelta después, si el reloj faltó).
+ */
+export const TAREA_GERENTES_SEMANAL = {
+  nombre: 'gerentes_liquidacion_semanal',
+  critica: false,
+  cada: 'hora' as const,
+  escriturasEsperadas: 1000,
+  correr: async (_env: unknown, db: D1Database) => liquidarSemanaPasada(db),
+};
+
+export async function liquidarSemanaPasada(db: D1Database, ahora = new Date()) {
+  const semana = masDias(lunesDe(ahora), -7);
+  const ya = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_ULTIMA_SEMANA)
+    .first<{ valor: string }>();
+  if (ya && ya.valor >= semana) return 0;
+  const n = await liquidarSemana(db, semana);
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?, ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(CLAVE_ULTIMA_SEMANA, semana)
+    .run();
+  return n;
+}
+
+// ───────────────────────── Vistas ─────────────────────────
+
+type FilaLiq = {
+  id: string;
+  semana: string;
+  moneda: string;
+  saldo_vendido: number;
+  comision_equipo: number;
+  pct_saldo: number;
+  pct_equipo: number;
+  monto_saldo: number;
+  monto_equipo: number;
+  total: number;
+  estado: 'por_pagar' | 'pagada';
+  pagada_en: string | null;
+  referencia_pago: string | null;
+};
+
+const liqDeFila = (r: FilaLiq) => ({
+  id: r.id,
+  semana: r.semana,
+  moneda: r.moneda,
+  saldoVendido: Number(r.saldo_vendido),
+  comisionEquipo: Number(r.comision_equipo),
+  pctSaldo: Number(r.pct_saldo),
+  pctEquipo: Number(r.pct_equipo),
+  montoSaldo: Number(r.monto_saldo),
+  montoEquipo: Number(r.monto_equipo),
+  total: Number(r.total),
+  estado: r.estado,
+  pagadaEn: r.pagada_en,
+  referenciaPago: r.referencia_pago,
+});
+
+export async function liquidacionesDe(db: D1Database, gerenteId: string, limite = 200) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, semana, moneda, saldo_vendido, comision_equipo, pct_saldo, pct_equipo, monto_saldo, monto_equipo,
+              total, estado, pagada_en, referencia_pago
+         FROM gerente_liquidaciones WHERE gerente_id = ? ORDER BY semana DESC, moneda LIMIT ?`,
+    )
+    .bind(gerenteId, limite)
+    .all<FilaLiq>();
+  return results.map(liqDeFila);
+}
+
+async function sumasPorEstado(db: D1Database, gerenteId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT estado, moneda, SUM(total) AS total FROM gerente_liquidaciones
+        WHERE gerente_id = ? GROUP BY estado, moneda ORDER BY moneda`,
+    )
+    .bind(gerenteId)
+    .all<{ estado: string; moneda: string; total: number }>();
+  const de = (e: string) =>
+    results
+      .filter((r) => r.estado === e)
+      .map((r) => ({ moneda: r.moneda, total: Number(r.total) }));
+  return { porPagar: de('por_pagar'), pagado: de('pagada') };
+}
+
+/** La tarjeta de un gerente en el panel (forma `G` del contrato). */
+export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesGerente) {
+  const [persona, zona, equipo, agentes, sumas] = await Promise.all([
+    db
+      .prepare('SELECT nombre, telefono FROM usuarios WHERE id = ?')
+      .bind(g.usuario_id)
+      .first<{ nombre: string; telefono: string | null }>(),
+    db
+      .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
+      .bind(g.zona_id)
+      .first<{ id: string; nombre: string }>(),
+    listarEquipos(db, { equipoId: g.equipo_id }).then((x) => x[0] ?? null),
+    agentesDelGerente(db, g.usuario_id),
+    sumasPorEstado(db, g.id),
+  ]);
+  const caja = agentes[0]
+    ? await db
+        .prepare(
+          "SELECT COALESCE(SUM(monto), 0) AS fondo FROM agente_libro WHERE agente_id = ? AND cuenta = 'fondo'",
+        )
+        .bind(agentes[0].id)
+        .first<{ fondo: number }>()
+        .then((f) => ({
+          agenteId: agentes[0]!.id,
+          nombre: agentes[0]!.nombre,
+          fondo: Number(f?.fondo ?? 0),
+          moneda: agentes[0]!.moneda ?? 'USD',
+        }))
+    : null;
+  const semana = g.fin_en
+    ? []
+    : await (async () => {
+        const ahora = new Date();
+        const { desde, hasta } = ventanaSemana(g, lunesDe(ahora), p, ahora);
+        return calcularVentana(db, g, desde, hasta, p, agentes);
+      })();
+  return {
+    id: g.id,
+    usuarioId: g.usuario_id,
+    nombre: String(persona?.nombre ?? ''),
+    telefono: String(persona?.telefono ?? ''),
+    zona: { id: g.zona_id, nombre: String(zona?.nombre ?? g.zona_id) },
+    cargo: g.cargo,
+    inicioEn: g.inicio_en,
+    finEn: g.fin_en,
+    venceEn: venceDe(g, p),
+    acuerdoAceptadoEn: acuerdoVigente(g),
+    equipo: {
+      id: g.equipo_id,
+      codigo: String(equipo?.codigo ?? ''),
+      enlace: equipo ? `${SITIO_PUBLICO_GERENTES}/join/${equipo.codigo}` : '',
+      registrados: Number(equipo?.registrados ?? 0),
+      aprobados: Number(equipo?.aprobados ?? 0),
+      activos: Number(equipo?.activos ?? 0),
+    },
+    caja,
+    ganancias: { semanaEnCurso: semana, ...sumas },
+  };
+}
+
+export type VistaGerente = Awaited<ReturnType<typeof vistaGerente>>;
+
+export async function listarGerentes(db: D1Database) {
+  const p = await leerPorcentajes(db);
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g ORDER BY g.fin_en IS NOT NULL, g.inicio_en DESC LIMIT 200`,
+    )
+    .all<FilaCargo>();
+  const vistas: VistaGerente[] = [];
+  for (const g of results) vistas.push(await vistaGerente(db, g, p));
+  return {
+    porcentajes: p,
+    gerentes: vistas.filter((v) => !v.finEn),
+    anteriores: vistas.filter((v) => v.finEn),
+  };
+}
+
+export async function vistaPorId(db: D1Database, id: string) {
+  const g = await cargoPorId(db, id);
+  if (!g) throw new ErrorDatos('No encontramos ese Gerente de Zona.', undefined, 404);
+  return vistaGerente(db, g, await leerPorcentajes(db));
+}
+
+/** Lo que ve el propio gerente en «Mi equipo» de Driver. Null sin cargo activo. */
+export async function gerenteParaDriver(db: D1Database, usuarioId: string) {
+  const g = await cargoDeUsuario(db, usuarioId);
+  if (!g) return null;
+  const p = await leerPorcentajes(db);
+  const zona = await db
+    .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
+    .bind(g.zona_id)
+    .first<{ id: string; nombre: string }>();
+  return {
+    id: g.id,
+    cargo: g.cargo,
+    zona: { id: g.zona_id, nombre: String(zona?.nombre ?? g.zona_id) },
+    inicioEn: g.inicio_en,
+    venceEn: venceDe(g, p),
+    pctSaldo: p.saldo,
+    pctEquipo: pctEquipoDe(p, g.cargo),
+    acuerdo: { version: ACUERDO_GERENTE_VERSION, aceptadoEn: acuerdoVigente(g) },
+    ganancias: {
+      semanaEnCurso: await semanaEnCurso(db, g, p),
+      liquidaciones: await liquidacionesDe(db, g.id, 8),
+    },
+  };
+}
+
+/** El propio gerente acepta el acuerdo vigente (y queda la prueba en `terminos_aceptados`). */
+export async function aceptarAcuerdo(db: D1Database, usuarioId: string, version: string) {
+  const g = await cargoDeUsuario(db, usuarioId);
+  if (!g) throw new ErrorDatos('Solo el Gerente de Zona acepta este acuerdo.', undefined, 403);
+  if (version !== ACUERDO_GERENTE_VERSION)
+    throw new ErrorDatos(
+      'Este acuerdo cambió. Actualiza la app para leer el vigente.',
+      'version',
+      409,
+      'acuerdo_viejo',
+    );
+  const ya = acuerdoVigente(g);
+  if (ya) return { aceptadoEn: ya };
+  const ahora = sqlFecha(new Date());
+  await db.batch([
+    db
+      .prepare(
+        'UPDATE gerentes_zona SET acuerdo_version = ?, acuerdo_aceptado_en = ? WHERE id = ? AND fin_en IS NULL',
+      )
+      .bind(version, ahora, g.id),
+    db
+      .prepare(
+        'INSERT OR IGNORE INTO terminos_aceptados (usuario_id, version, aceptado_en) VALUES (?, ?, ?)',
+      )
+      .bind(usuarioId, `gerente-zona:${version}`, ahora),
+  ]);
+  return { aceptadoEn: ahora };
+}
+
+// ───────────────────────── Acciones del equipo de Divoox ─────────────────────────
+
+const zonaOcupada = () =>
+  new ErrorDatos('Esta zona ya tiene Gerente de Zona.', 'zonaId', 409, 'zona_ocupada');
+
+async function exigirZonaLibre(db: D1Database, zonaId: string, salvo?: string) {
+  const z = await db.prepare('SELECT id FROM zonas WHERE id = ?').bind(zonaId).first();
+  if (!z) throw new ErrorDatos('Esa zona no existe.', 'zonaId', 404);
+  const otro = await db
+    .prepare('SELECT id FROM gerentes_zona WHERE zona_id = ? AND fin_en IS NULL AND id <> ?')
+    .bind(zonaId, salvo ?? '')
+    .first();
+  if (otro) throw zonaOcupada();
+}
+
+/**
+ * Nombra Gerente de Zona a una cuenta (conductor o cliente). Reusa el equipo activo donde ya es líder
+ * (o crea uno con su código), lo marca como equipo de gerente (fila en `lineas`: así su código une
+ * directo), y le pasa los miembros de los equipos de gerente INACTIVOS de esa zona.
+ */
+export async function nombrarGerente(
+  env: Env | undefined,
+  db: D1Database,
+  d: { usuarioId: string; zonaId: string; actorId: string },
+) {
+  const u = await db
+    .prepare('SELECT id, nombre, rol FROM usuarios WHERE id = ? AND activo = 1')
+    .bind(d.usuarioId)
+    .first<{ id: string; nombre: string; rol: string }>();
+  if (!u) throw new ErrorDatos('No encontramos esa cuenta.', 'usuarioId', 404);
+  if (await cargoDeUsuario(db, u.id))
+    throw new ErrorDatos('Esta persona ya es Gerente de Zona.', 'usuarioId', 409, 'ya_es_gerente');
+  await exigirZonaLibre(db, d.zonaId);
+
+  let equipo = await db
+    .prepare(
+      'SELECT id, zona_id FROM equipos WHERE lider_id = ? AND activo = 1 ORDER BY creado_en LIMIT 1',
+    )
+    .bind(u.id)
+    .first<{ id: string; zona_id: string }>();
+  if (!equipo) {
+    const nombre = `Equipo ${String(u.nombre).trim().split(/\s+/)[0] ?? ''}`.trim();
+    for (let i = 0; i < 5 && !equipo; i++) {
+      const id = nuevoId();
+      const r = await db
+        .prepare(
+          'INSERT OR IGNORE INTO equipos (id, nombre, zona_id, lider_id, codigo, creado_por) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .bind(id, nombre, d.zonaId, u.id, codigoDeEquipo(nombre), d.actorId)
+        .run();
+      if (r.meta.changes) equipo = { id, zona_id: d.zonaId };
+    }
+    if (!equipo)
+      throw new ErrorDatos('No pudimos crear su código. Intenta de nuevo.', undefined, 503);
+  }
+  const id = nuevoId();
+  try {
+    await db.batch([
+      db.prepare('UPDATE equipos SET zona_id = ? WHERE id = ?').bind(d.zonaId, equipo.id),
+      db
+        .prepare("INSERT OR IGNORE INTO lineas (equipo_id, tipo) VALUES (?, 'ambos')")
+        .bind(equipo.id),
+      // Los miembros de los equipos de gerente que quedaron sin gerente en esta zona pasan a este.
+      db
+        .prepare(
+          `UPDATE miembros_equipo SET equipo_id = ?1
+            WHERE usuario_id <> ?2 AND equipo_id IN (
+              SELECT e.id FROM equipos e WHERE e.zona_id = ?3 AND e.activo = 0 AND e.id <> ?1
+                AND (EXISTS (SELECT 1 FROM lineas l WHERE l.equipo_id = e.id)
+                  OR EXISTS (SELECT 1 FROM gerentes_zona x WHERE x.equipo_id = e.id)))`,
+        )
+        .bind(equipo.id, u.id, d.zonaId),
+      db
+        .prepare(
+          `INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en, nombrado_por)
+           VALUES (?, ?, ?, ?, 'gerente', datetime('now'), ?)`,
+        )
+        .bind(id, u.id, d.zonaId, equipo.id, d.actorId),
+      auditar(db, d.actorId, 'gerente_nombrar', `gerente:${id}`, null, {
+        usuarioId: u.id,
+        zonaId: d.zonaId,
+        equipoId: equipo.id,
+      }),
+    ]);
+  } catch (e) {
+    // Dos nombramientos a la vez: los índices únicos de la base deciden.
+    if (/UNIQUE/i.test(String(e))) {
+      if (await cargoDeUsuario(db, u.id))
+        throw new ErrorDatos(
+          'Esta persona ya es Gerente de Zona.',
+          'usuarioId',
+          409,
+          'ya_es_gerente',
+        );
+      throw zonaOcupada();
+    }
+    throw e;
+  }
+  if (env)
+    await notificar(
+      env,
+      db,
+      { id: u.id, app: u.rol === 'repartidor' ? 'repartidor' : 'cliente' },
+      (i) => ({
+        titulo: i === 'en' ? 'You are now a Zone Manager' : 'Ahora eres Gerente de Zona',
+        cuerpo:
+          i === 'en'
+            ? 'Divoox named you Zone Manager. Open “My team” to see your code, your team and your earnings, and to accept your agreement.'
+            : 'Divoox te nombró Gerente de Zona. Abre «Mi equipo» para ver tu código, tu equipo y tus ganancias, y aceptar tu acuerdo.',
+        datos: { tipo: 'gerente_zona' },
+      }),
+    ).catch((e) => console.error('gerentes: aviso del nombramiento', String(e)));
+  return vistaPorId(db, id);
+}
+
+export async function ascenderGerente(db: D1Database, id: string, actorId: string) {
+  const g = await cargoActivo(db, id);
+  await db.batch([
+    db
+      .prepare("UPDATE gerentes_zona SET cargo = 'director' WHERE id = ? AND fin_en IS NULL")
+      .bind(id),
+    auditar(
+      db,
+      actorId,
+      'gerente_ascender',
+      `gerente:${id}`,
+      { cargo: g.cargo },
+      { cargo: 'director' },
+    ),
+  ]);
+  return vistaPorId(db, id);
+}
+
+export async function cambiarZonaGerente(
+  db: D1Database,
+  id: string,
+  zonaId: string,
+  actorId: string,
+) {
+  const g = await cargoActivo(db, id);
+  if (g.zona_id === zonaId) return vistaPorId(db, id);
+  await exigirZonaLibre(db, zonaId, id);
+  try {
+    await db.batch([
+      db
+        .prepare('UPDATE gerentes_zona SET zona_id = ? WHERE id = ? AND fin_en IS NULL')
+        .bind(zonaId, id),
+      db.prepare('UPDATE equipos SET zona_id = ? WHERE id = ?').bind(zonaId, g.equipo_id),
+      auditar(db, actorId, 'gerente_zona', `gerente:${id}`, { zonaId: g.zona_id }, { zonaId }),
+    ]);
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e))) throw zonaOcupada();
+    throw e;
+  }
+  return vistaPorId(db, id);
+}
+
+/** Quita el cargo: deja de ganar desde hoy; su equipo queda inactivo y sus miembros esperan al próximo. */
+export async function quitarGerente(db: D1Database, id: string, motivo: string, actorId: string) {
+  const g = await cargoActivo(db, id);
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE gerentes_zona SET fin_en = datetime('now'), motivo_fin = ? WHERE id = ? AND fin_en IS NULL",
+      )
+      .bind(motivo, id),
+    db.prepare('UPDATE equipos SET activo = 0 WHERE id = ?').bind(g.equipo_id),
+    auditar(db, actorId, 'gerente_quitar', `gerente:${id}`, { activo: true }, { motivo }),
+  ]);
+  return vistaPorId(db, id);
+}
+
+export async function marcarPagada(
+  db: D1Database,
+  liquidacionId: string,
+  referencia: string,
+  actorId: string,
+) {
+  const l = await db
+    .prepare(
+      `SELECT l.estado, g.acuerdo_aceptado_en FROM gerente_liquidaciones l
+         JOIN gerentes_zona g ON g.id = l.gerente_id WHERE l.id = ?`,
+    )
+    .bind(liquidacionId)
+    .first<{ estado: string; acuerdo_aceptado_en: string | null }>();
+  if (!l) throw new ErrorDatos('No encontramos esa liquidación.', undefined, 404);
+  if (l.estado === 'pagada')
+    throw new ErrorDatos('Esta liquidación ya está pagada.', undefined, 409, 'ya_pagada');
+  if (!l.acuerdo_aceptado_en)
+    throw new ErrorDatos(
+      'Falta que el Gerente de Zona acepte su acuerdo en la app para poder pagarle.',
+      undefined,
+      409,
+      'falta_acuerdo',
+    );
+  const [r] = await db.batch([
+    db
+      .prepare(
+        `UPDATE gerente_liquidaciones SET estado = 'pagada', pagada_en = datetime('now'), pagada_por = ?, referencia_pago = ?
+          WHERE id = ? AND estado = 'por_pagar'`,
+      )
+      .bind(actorId, referencia, liquidacionId),
+    auditar(db, actorId, 'gerente_liquidacion_pagada', `liquidacion:${liquidacionId}`, null, {
+      referencia,
+    }),
+  ]);
+  if (!Number(r?.meta.changes ?? 0))
+    throw new ErrorDatos('Esta liquidación ya está pagada.', undefined, 409, 'ya_pagada');
+  const f = await db
+    .prepare(
+      `SELECT id, semana, moneda, saldo_vendido, comision_equipo, pct_saldo, pct_equipo, monto_saldo, monto_equipo,
+              total, estado, pagada_en, referencia_pago FROM gerente_liquidaciones WHERE id = ?`,
+    )
+    .bind(liquidacionId)
+    .first<FilaLiq>();
+  return liqDeFila(f!);
+}

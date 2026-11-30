@@ -330,7 +330,7 @@ async function esLaMismaPersona(db: D1Database, invitadoId: string, invitadorId:
 // ───────────────────────── Equipos ─────────────────────────
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function codigoDeEquipo(nombre: string) {
+export function codigoDeEquipo(nombre: string) {
   const base = nombre
     .normalize('NFD')
     .replace(/[^A-Za-z]/g, '')
