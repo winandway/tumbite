@@ -68,25 +68,25 @@
     {
       "id": "agente-divoox-datos",
       "prioridad": "alta",
-      "titulo": "Dame los datos del primer Agente Divoox para crear su cuenta",
-      "para": "Su correo (con ese entra a su panel), el nombre del negocio, su teléfono, la dirección y el horario del local. Con eso se crea su cuenta en Superadmin, menú Dinero, Agentes, y le llega un correo para crear su contraseña.",
-      "destraba": "Que el agente entre a su panel y pueda pagar ganancias en efectivo y vender saldo.",
+      "titulo": "Dime quién es el Gerente de Zona de cada ciudad que vende saldo",
+      "para": "Primero se le nombra Gerente de Zona en el panel. Después, en Superadmin, menú Dinero, «Gerentes de Zona: saldo», se le nombra para vender saldo desde su cuenta. Entra con su celular, un código por WhatsApp y su PIN: no hace falta correo ni contraseña.",
+      "destraba": "Que el Gerente de Zona entre a su panel y pueda pagar ganancias en efectivo y vender saldo.",
       "numero": 31
     },
     {
       "id": "agente-divoox-moneda",
       "prioridad": "alta",
-      "titulo": "Decide en qué paga el agente: dólares enteros o bolívares a la tasa del día",
-      "para": "En dólares solo se entregan billetes enteros y los centavos se quedan en la billetera del conductor. En bolívares se entrega el monto exacto a la tasa del día, que queda fija al pedir el código. Se elige al encender la ciudad en Superadmin, Dinero, Agentes, Ciudades. Los topes de arranque quedaron así: mínimo 5 dólares por cobro, hasta 200 por conductor al día, y para el agente hasta 100 por pago y 500 al día. Se cambian ahí mismo.",
+      "titulo": "Decide en qué paga el Gerente de Zona: dólares enteros o bolívares a la tasa del día",
+      "para": "En dólares solo se entregan billetes enteros y los centavos se quedan en la billetera del conductor. En bolívares se entrega el monto exacto a la tasa del día, que queda fija al pedir el código. Se elige al encender la ciudad en Superadmin, Dinero, «Gerentes de Zona: saldo», Ciudades. Los topes de arranque quedaron así: mínimo 5 dólares por cobro, hasta 200 por conductor al día, y para el Gerente de Zona hasta 100 por pago y 500 al día. Se cambian ahí mismo.",
       "destraba": "Encender «Cobrar en efectivo» para los conductores de la ciudad del piloto.",
       "numero": 32
     },
     {
       "id": "agente-divoox-fondo",
       "prioridad": "alta",
-      "titulo": "Transfiérele el fondo al agente y anótalo en su ficha",
-      "para": "Cuando le transfieras, entra a Superadmin, Dinero, Agentes, abre su ficha y en «Anotar un movimiento» elige «Le transferí fondo», con el monto y la referencia de la transferencia. Sin fondo su panel no deja pagar. Te llega un correo cuando le quede poco.",
-      "destraba": "Que el agente pueda pagarles a los conductores.",
+      "titulo": "Transfiérele el fondo al Gerente de Zona y anótalo en su ficha",
+      "para": "Cuando le transfieras, entra a Superadmin, Dinero, «Gerentes de Zona: saldo», abre su ficha y en «Anotar un movimiento» elige «Le transferí fondo», con el monto y la referencia de la transferencia. Sin fondo su panel no deja pagar. Te llega un correo cuando le quede poco.",
+      "destraba": "Que el Gerente de Zona pueda pagarles a los conductores.",
       "numero": 33
     },
     {
@@ -216,12 +216,7 @@
       "titulo": "Montos para encender las funciones de crecimiento",
       "para": "Tarifa por hora de Ganar por tiempo, precio por pedido de los anuncios, cuota de Divoox Plus y montos de las tarjetas de regalo. Se ponen en el superadmin, en Rewards.",
       "destraba": "Encenderlas: ya están construidas y probadas.",
-      "docs": [
-        "earn-by-time",
-        "sponsored-listings",
-        "divoox-plus",
-        "gift-cards"
-      ]
+      "docs": ["earn-by-time", "sponsored-listings", "divoox-plus", "gift-cards"]
     },
     {
       "numero": 19,
@@ -230,9 +225,7 @@
       "titulo": "Probar la ruta de logística con las etiquetas impresas",
       "para": "Cargar y repartir la ruta de demostración en la calle.",
       "destraba": "Dar Divoox Flex por probado de punta a punta.",
-      "docs": [
-        "flex-getting-started"
-      ]
+      "docs": ["flex-getting-started"]
     },
     {
       "numero": 20,
@@ -241,9 +234,7 @@
       "titulo": "Elegir el país donde se encienden Mercado, Farmacia y Licores",
       "para": "Ya están construidas y la compra de prueba está hecha.",
       "destraba": "Encender las tiendas.",
-      "docs": [
-        "shop-stores"
-      ]
+      "docs": ["shop-stores"]
     },
     {
       "numero": 21,
@@ -268,9 +259,7 @@
       "titulo": "Comparación de caras con IA: proveedor y costo",
       "para": "Verificar que el repartidor es quien dice ser. El abogado aprueba el consentimiento.",
       "destraba": "La verificación automática de identidad.",
-      "docs": [
-        "background-check-and-identity"
-      ]
+      "docs": ["background-check-and-identity"]
     },
     {
       "numero": 24,
@@ -399,14 +388,6 @@
       "para": "Con tu cuenta de Google (la que verificó los dos dominios), en Search Console, propiedad tumbite.com, Ajustes, Cambio de dirección: elegir divoox.com, tocar Validar y actualizar, y Confirmar el cambio. Las páginas de tumbite.com ya llevan a divoox.com; esto hace que Google pase los resultados más rápido.",
       "numero": 42,
       "destraba": "Que Google cambie más rápido los resultados de tumbite.com por divoox.com."
-    },
-    {
-      "numero": 43,
-      "id": "agente-comision",
-      "prioridad": "media",
-      "titulo": "Decide la comisión del Agente Divoox (porcentaje de lo que vende)",
-      "para": "Ya se puede poner por ciudad en Superadmin, Dinero, Agentes, Ciudades, Editar, «Comisión del agente». Hoy está vacía y dice «Sin definir»: no se calcula ninguna comisión hasta que la decidas.",
-      "destraba": "Que la caja del agente y su liquidación semanal le descuenten su comisión."
     }
   ],
   "terceros": [
@@ -428,11 +409,7 @@
       "paises": "EE. UU.",
       "falta": "Compra real de 1 dólar, activar Stripe Connect y retiros, prueba en la calle y encender Miami en la web.",
       "quien": "Richard",
-      "docs": [
-        "first-order",
-        "ordering",
-        "track-order"
-      ]
+      "docs": ["first-order", "ordering", "track-order"]
     },
     {
       "nombre": "Logística (Divoox Flex)",
@@ -442,12 +419,7 @@
       "paises": "Todos",
       "falta": "Probar el bloque en la calle con las etiquetas y las apps de prueba nuevas.",
       "quien": "Richard",
-      "docs": [
-        "flex-getting-started",
-        "flex-routes",
-        "flex-tracking",
-        "flex-block"
-      ]
+      "docs": ["flex-getting-started", "flex-routes", "flex-tracking", "flex-block"]
     },
     {
       "nombre": "Envíos de A a B",
@@ -457,9 +429,7 @@
       "paises": "EE. UU. (Miami y Novi)",
       "falta": "Valor máximo, seguro del paquete y precio.",
       "quien": "Richard",
-      "docs": [
-        "services"
-      ]
+      "docs": ["services"]
     },
     {
       "nombre": "Mercado, Farmacia y Licores",
@@ -469,11 +439,7 @@
       "paises": "Todos",
       "falta": "Elegir el país y que se registren tiendas reales.",
       "quien": "Richard",
-      "docs": [
-        "shop-stores",
-        "store-catalog",
-        "store-orders"
-      ]
+      "docs": ["shop-stores", "store-catalog", "store-orders"]
     },
     {
       "nombre": "Moto y Carro",
@@ -483,11 +449,7 @@
       "paises": "Todos",
       "falta": "Permiso legal y seguro del pasajero. En Carro ya están las categorías, las paradas y la tarifa dinámica; faltan peajes y agregar paradas con tarjeta en pleno viaje.",
       "quien": "Richard",
-      "docs": [
-        "ride-car",
-        "ride-car-categories",
-        "ride-car-stops"
-      ]
+      "docs": ["ride-car", "ride-car-categories", "ride-car-stops"]
     },
     {
       "nombre": "Pagos al repartidor",
@@ -497,11 +459,7 @@
       "paises": "Todos",
       "falta": "Poner los montos en el superadmin.",
       "quien": "Richard",
-      "docs": [
-        "rewards",
-        "busy-areas",
-        "earn-by-time"
-      ]
+      "docs": ["rewards", "busy-areas", "earn-by-time"]
     },
     {
       "nombre": "Crecimiento",
@@ -511,11 +469,7 @@
       "paises": "EE. UU.",
       "falta": "Poner los precios. Plus y las tarjetas: mirar la hoja de pago en el celular antes de cobrar con dinero real.",
       "quien": "Richard",
-      "docs": [
-        "sponsored-listings",
-        "divoox-plus",
-        "gift-cards"
-      ]
+      "docs": ["sponsored-listings", "divoox-plus", "gift-cards"]
     },
     {
       "nombre": "Soporte",
@@ -525,10 +479,7 @@
       "paises": "Todos",
       "falta": "Poner los correos de soporte en las fichas de las tiendas cuando terminen las revisiones.",
       "quien": "Divoox",
-      "docs": [
-        "support",
-        "send-screenshot-to-support"
-      ]
+      "docs": ["support", "send-screenshot-to-support"]
     },
     {
       "nombre": "Identidad de repartidores",
@@ -538,10 +489,7 @@
       "paises": "Todos",
       "falta": "Proveedor de comparación de caras y cuenta de Checkr.",
       "quien": "Richard",
-      "docs": [
-        "background-check-and-identity",
-        "verify"
-      ]
+      "docs": ["background-check-and-identity", "verify"]
     },
     {
       "nombre": "Apps en las tiendas",
@@ -621,6 +569,11 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "Venta de saldo: un solo nombre, Gerente de Zona",
+      "texto": "Todos los países. Quien vende saldo es el Gerente de Zona, uno por zona, desde su propia cuenta. Entra solo con su celular: número, código por WhatsApp y su PIN, en divoox.com/es/gerente (en inglés divoox.com/manager); la dirección de antes lleva a la nueva. Gana el diez por ciento del saldo que vende una sola vez, en su caja, y el quince por ciento de lo que produce su equipo. Al nombrarlo le llega su bienvenida por WhatsApp, o el equipo la copia y se la manda. La palabra de antes ya no aparece en nada que vea la gente."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "Gerentes de Zona y «Le falta a mi equipo», en vivo",
       "texto": "Todos los países. En producción, cada zona tiene un solo Gerente de Zona, que se nombra desde la ficha del conductor con «Hacer Gerente de Zona» y se ve en la sección «Gerentes de Zona» del panel, con su equipo, su código, su caja y sus ganancias. Gana el diez por ciento del saldo que vende y el quince por ciento de lo que Divoox gana con su equipo, durante doce meses, con liquidación semanal y un acuerdo corto que acepta en la app. En Divoox Driver, «Mi equipo» muestra cuatro contadores (conectados, trabajando, registrados y directos), quién ya puede trabajar y la lista «Le falta a mi equipo», con una ficha de cada persona: qué le falta, dónde lo hace en la app y la frase lista para decírsela, con el número a la vista y los botones de WhatsApp y Llamar. Yuswaldo ya figura como Gerente de Zona. La app instalada de las tiendas lo mostrará con su próxima compilación; la web ya lo tiene."
     },
@@ -646,8 +599,8 @@
     },
     {
       "fecha": "2026-11-30",
-      "titulo": "Agente Divoox completo: PIN, caja, cierre, liquidación y agentes cerca",
-      "texto": "Todos los países con prepago, arranca en Venezuela. El agente crea un PIN de 4 números y lo escribe al pagar, vender, anular y cerrar el día. Puede anular una venta en sus primeros 10 minutos si el conductor no usó el saldo. «Mi caja» muestra lo vendido hoy, en la semana y en el mes, en efectivo y por pago móvil, con el cierre del día en un toque. Cada lunes nace la liquidación de la semana y el equipo la marca pagada con su referencia. Alertas por ventas raras, el mismo conductor muchas veces, fondo bajo y PIN bloqueado. Tope de ventas del día, bloqueo remoto y doble firma para fondos grandes. El equipo puede nombrar agente a cualquier cuenta, por ciudad. En Driver, «Agentes cerca de ti» con su WhatsApp. La comisión queda configurable y sin valor hasta que Richard la decida. Ficha de Cashea para comercios, sin integrarlo."
+      "titulo": "Venta de saldo del Gerente de Zona completa: PIN, caja, cierre, liquidación y «Gerentes de Zona cerca de ti»",
+      "texto": "Todos los países con prepago, arranca en Venezuela. El Gerente de Zona crea un PIN de 4 números y lo escribe al pagar, vender, anular y cerrar el día. Puede anular una venta en sus primeros 10 minutos si el conductor no usó el saldo. «Mi caja» muestra lo vendido hoy, en la semana y en el mes, en efectivo y por pago móvil, con el cierre del día en un toque. Cada lunes nace la liquidación de la semana y el equipo la marca pagada con su referencia. Alertas por ventas raras, el mismo conductor muchas veces, fondo bajo y PIN bloqueado. Tope de ventas del día, bloqueo remoto y doble firma para fondos grandes. El equipo puede nombrar para vender saldo al Gerente de Zona, por ciudad. En Driver, «Gerentes de Zona cerca de ti» con su WhatsApp. La comisión queda configurable y sin valor hasta que Richard la decida. Ficha de Cashea para comercios, sin integrarlo."
     },
     {
       "fecha": "2026-11-30",
@@ -936,8 +889,8 @@
     },
     {
       "fecha": "2026-11-19",
-      "titulo": "Agente Divoox: cobrar las ganancias en efectivo y recargar saldo con un negocio de la ciudad",
-      "texto": "El conductor pide en Ganancias un código de 6 números que vale 24 horas y lo cobra en efectivo con el Agente Divoox de su ciudad; el dinero queda apartado y vuelve solo si no lo usa. El agente tiene su propio panel con dos trabajos, Pagar y Vender saldo, entra con correo, contraseña y un código que le llega al correo, y solo ve lo suyo. Paga con un fondo que tú le transfieres y anotas en Superadmin, Dinero, Agentes; sin fondo no puede pagar y te avisa cuando le queda poco. Ahí mismo se ve la conciliación: lo pagado, lo vendido y lo que debe cada parte. Ya está publicado y apagado en todas las ciudades. Falta de tu lado: los datos del agente, en qué paga la ciudad y su fondo."
+      "titulo": "Venta de saldo del Gerente de Zona: cobrar las ganancias en efectivo y recargar saldo con un negocio de la ciudad",
+      "texto": "El conductor pide en Ganancias un código de 6 números que vale 24 horas y lo cobra en efectivo con el Gerente de Zona de su ciudad; el dinero queda apartado y vuelve solo si no lo usa. El Gerente de Zona tiene su propio panel con dos trabajos, Pagar y Vender saldo, entra con correo, contraseña y un código que le llega al correo, y solo ve lo suyo. Paga con un fondo que tú le transfieres y anotas en Superadmin, Dinero, «Gerentes de Zona: saldo»; sin fondo no puede pagar y te avisa cuando le queda poco. Ahí mismo se ve la conciliación: lo pagado, lo vendido y lo que debe cada parte. Ya está publicado y apagado en todas las ciudades. Falta de tu lado: los datos del Gerente de Zona, en qué paga la ciudad y su fondo."
     },
     {
       "fecha": "2026-11-19",
@@ -1341,9 +1294,7 @@
       "titulo": "Puerta de contacto en divoox.com",
       "texto": "Página «Contacto», botón «¿Preguntas?» en toda la web y formulario en Soporte: cada mensaje abre una conversación real con enlace privado. Nueva guía «¿Quién me paga y cuándo me llega?». La empresa aparece como Windoce, LLC, de Delaware con oficinas en Novi, Michigan.",
       "paises": "Todos",
-      "docs": [
-        "who-pays-me"
-      ]
+      "docs": ["who-pays-me"]
     },
     {
       "fecha": "2026-11-02",
@@ -1351,9 +1302,7 @@
       "titulo": "Brechas frente a los grandes",
       "texto": "GPS más estricto con aviso de ubicación simulada, edad mínima por estado y vehículo, licencia y seguro vigentes para repartir en carro o moto (apagado hasta encenderlo) y resumen anual 1099 en el superadmin (emisión apagada).",
       "paises": "EE. UU.",
-      "docs": [
-        "verify"
-      ]
+      "docs": ["verify"]
     },
     {
       "fecha": "2026-11-01",
@@ -1368,9 +1317,7 @@
       "titulo": "«Mis pedidos» renovado",
       "texto": "Foto del local, estado con color (verde si se entregó) y botones claros: «Ver recibo» y «Pedir otra vez».",
       "paises": "Todos",
-      "docs": [
-        "my-orders-and-reorder"
-      ]
+      "docs": ["my-orders-and-reorder"]
     },
     {
       "fecha": "2026-11-01",
@@ -1399,9 +1346,7 @@
       "titulo": "El mapa de zonas se ve antes de conectarse",
       "texto": "En Divoox Driver el mapa de zonas con más pedidos solo aparecía estando conectado. Ahora se ve antes, como en Dasher, que es cuando sirve para decidir adónde ir.",
       "paises": "Todos",
-      "docs": [
-        "busy-areas"
-      ]
+      "docs": ["busy-areas"]
     },
     {
       "fecha": "2026-11-01",
@@ -1427,7 +1372,7 @@
     {
       "fecha": "2026-11-01",
       "tipo": "nuevo",
-      "titulo": "Equipo de agentes con puestos fijos",
+      "titulo": "Equipo de Gerentes de Zona con puestos fijos",
       "texto": "Siete puestos con su contrato: jefe de operaciones, investigador, desarrollador, revisor de calidad, guardia de producción, tiendas y tesorero. Cada uno con una sola tarea, permisos limitados y su registro. Se suman al gerente de correo.",
       "paises": "Todos",
       "docs": []
@@ -1438,9 +1383,7 @@
       "titulo": "Respuestas de soporte con plantillas nuevas",
       "texto": "El gerente de correo ya puede usar plantillas a partir de la número 10, como la de «cuándo sale la app».",
       "paises": "Todos",
-      "docs": [
-        "support"
-      ]
+      "docs": ["support"]
     },
     {
       "fecha": "2026-11-01",
@@ -1462,10 +1405,7 @@
       "titulo": "Divoox Plus y tarjetas de regalo",
       "texto": "Construidas, probadas con Stripe en modo prueba y publicadas apagadas.",
       "paises": "EE. UU.",
-      "docs": [
-        "divoox-plus",
-        "gift-cards"
-      ]
+      "docs": ["divoox-plus", "gift-cards"]
     },
     {
       "fecha": "2026-11-01",
@@ -1473,10 +1413,7 @@
       "titulo": "Anuncios patrocinados y Ganar por tiempo",
       "texto": "El restaurante paga solo por pedido que llega del anuncio; el repartidor puede cobrar por hora activa. Publicados apagados.",
       "paises": "Todos",
-      "docs": [
-        "sponsored-listings",
-        "earn-by-time"
-      ]
+      "docs": ["sponsored-listings", "earn-by-time"]
     },
     {
       "fecha": "2026-11-01",
@@ -1491,9 +1428,7 @@
       "titulo": "Logística ordenada de punta a punta",
       "texto": "Invitación de conductores, primeros pasos, menú por grupos y tutorial con pantallas reales.",
       "paises": "Todos",
-      "docs": [
-        "flex-getting-started"
-      ]
+      "docs": ["flex-getting-started"]
     },
     {
       "fecha": "2026-11-01",
@@ -1501,9 +1436,7 @@
       "titulo": "Mis casos de ayuda con capturas",
       "texto": "En las tres apps: el cliente, el repartidor y el restaurante ven sus casos y mandan capturas.",
       "paises": "Todos",
-      "docs": [
-        "send-screenshot-to-support"
-      ]
+      "docs": ["send-screenshot-to-support"]
     },
     {
       "fecha": "2026-11-01",
@@ -1665,9 +1598,7 @@
     },
     {
       "quien": "Franquicias",
-      "funciones": [
-        "Panel de la franquicia con su territorio y su equipo"
-      ]
+      "funciones": ["Panel de la franquicia con su territorio y su equipo"]
     },
     {
       "quien": "El equipo de Divoox",
