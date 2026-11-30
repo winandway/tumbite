@@ -1887,7 +1887,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     explicacion: [
       'El agente paga con un fondo prepago: tú le transfieres por fuera y lo anotas en su ficha con el comprobante. Cada pago a un conductor baja ese fondo. Sin fondo su panel no deja pagar. Cuando el fondo baja del aviso que le pusiste, llega un correo al equipo de dinero (uno cada 12 horas como mucho).',
       'Lo que el agente vende de saldo queda como dinero que le debe a Divoox. Se cierra de dos maneras: «Me entregó el efectivo del saldo vendido» (te lo dio) o «Lo que debe por saldo vendido pasa a su fondo» (no viaja dinero: lo que cobró se queda con él como fondo para pagar).',
-      'La comisión del agente se fija por ciudad en «Ciudades», «Editar», «Comisión del agente». Está SIN VALOR hasta que Divoox la decida: mientras esté vacía dice «Sin definir» y no se calcula ninguna comisión.',
+      'El agente gana el 10 % de todo el saldo que vende: viene así de fábrica en toda ciudad, también en las nuevas (decisión de Richard, 30 nov 2026). Se cambia por ciudad en «Ciudades», «Editar», «Comisión del agente», y por agente en su ficha, «Comisión de este agente» (vacío = la de su ciudad). El Gerente de Zona gana aparte el 15 % de lo que produce su equipo directo.',
       'El agente crea un PIN de 4 números la primera vez que entra y lo escribe al pagar, al vender, al anular una venta y al cerrar el día. Con cinco PIN equivocados seguidos su panel se bloquea y queda una alerta; se reactiva en su ficha, en los tres puntos, «Reactivar sus pagos».',
       'El agente puede anular una venta suya en sus primeros 10 minutos, solo si el conductor no usó ese saldo. Pasado ese tiempo, la corrección la hace el equipo.',
       'En la ficha del agente, «Caja del agente» muestra lo vendido hoy, esta semana y este mes, en efectivo y por pago móvil, y sus cierres del día. Cada lunes nace la liquidación de la semana anterior: cuando te entregue lo vendido, toca «Marcar pagada» y escribe la referencia del pago. Eso baja lo que debe.',
@@ -1895,7 +1895,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'Un fondo desde 500 dólares (se cambia por ciudad en «Doble firma desde») necesita dos personas: quien lo anota y OTRA que lo firma en «Fondos que esperan la segunda firma». Revisa el comprobante en el banco antes de firmar.',
       '«Nombrar Agente Divoox a una cuenta»: busca la cuenta por su correo o su teléfono completo, elige la ciudad y su dirección. Su cuenta de agente queda aparte, con su propia contraseña y su PIN. Con la latitud y la longitud del local, los conductores lo ven en «Agentes cerca de ti».',
       'El servicio está apagado en cada ciudad hasta que lo enciendas en «Ciudades». Ahí eliges en qué se paga (dólares enteros, o bolívares a la tasa del día en Venezuela), el mínimo del cobro y el tope diario por conductor. Un conductor ve «Cobrar en efectivo» solo si su ciudad está encendida y tiene un agente activo con contraseña.',
-      'Al crear un agente le llega un correo con un enlace de un solo uso (48 horas) para crear su contraseña. Entra a su panel con correo y contraseña y siempre confirma con un código: le llega por WhatsApp a su celular si el agente se nombró desde una cuenta con celular, y si no, al correo. Puede agregar su panel a la pantalla de inicio del celular y abre como aplicación. Su sesión dura 12 horas como mucho y se cierra a los 30 minutos sin uso. Su cuenta no es una cuenta del sistema: no puede abrir nada fuera de su panel.',
+      'El agente entra SOLO con su celular: en divoox.com/es/agent escribe su número, le llega un código por WhatsApp y escribe su PIN de 4 números (la primera vez lo crea). No usa correo ni contraseña; el correo es opcional. Por eso el celular con WhatsApp es obligatorio al crearlo o nombrarlo. Al nombrarlo le llega por WhatsApp su bienvenida con el enlace del panel; si todavía no sale sola, el panel te muestra el mensaje con «Copiar mensaje para WhatsApp» y «Abrir WhatsApp con su número» para mandárselo tú. Puede agregar su panel a la pantalla de inicio del celular y abre como aplicación. Su sesión dura 12 horas como mucho y se cierra a los 30 minutos sin uso. Su cuenta no es una cuenta del sistema: no puede abrir nada fuera de su panel.',
       'Topes por agente: por pago, pagos por día, por venta, ventas del día y saldo vendido sin entregar. Cada uno tiene un máximo fijo en el código que el panel te dice al lado de la casilla.',
       'Si el agente escribe cinco códigos de cobro equivocados seguidos, sus pagos quedan bloqueados. Se reactivan en su ficha, en los tres puntos, «Reactivar sus pagos». Antes mira «Lo que hizo en su panel» para entender qué pasó.',
       'Suspender (en los tres puntos de su ficha) cierra su sesión al instante. Su fondo y su libro se conservan. La conciliación de la ficha dice cuánto dinero de Divoox tiene en la mano: su fondo sin usar más lo que cobró por saldo vendido.',
@@ -1911,8 +1911,20 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-crear',
         'es',
-        'Formulario «Crear un agente» con sus datos, su ciudad y sus topes.',
-        'Crear un agente: le llega el enlace para su contraseña.',
+        'Formulario «Crear un agente» con su nombre, su celular con WhatsApp, el correo opcional, su ciudad y sus topes.',
+        'Crear un agente: entra con su celular.',
+      ),
+      capAgente(
+        'super-bienvenida',
+        'es',
+        'La bienvenida del agente recién creado con el enlace de su panel y los botones «Copiar mensaje para WhatsApp» y «Abrir WhatsApp con su número».',
+        'Su bienvenida por WhatsApp, o para mandarla tú.',
+      ),
+      capAgente(
+        'agente-entrar',
+        'es',
+        'Entrada del panel del agente en un celular: solo su número de celular y el botón «Recibir mi código».',
+        'El agente entra solo con su celular.',
       ),
       capAgente(
         'super-fondo',
@@ -1929,13 +1941,13 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-caja',
         'es',
-        'Caja del agente para el equipo: lo vendido hoy, en la semana y en el mes, la comisión «Sin definir», lo que falta liquidar, las liquidaciones y los cierres del día.',
+        'Caja del agente para el equipo: lo vendido hoy, en la semana y en el mes, la comisión ganada (10 % de fábrica), lo que falta liquidar, las liquidaciones y los cierres del día.',
         'La caja del agente y su liquidación semanal.',
       ),
       capAgente(
         'agente-caja',
         'es',
-        '«Mi caja» en el panel del agente: lo vendido, el efectivo y el pago móvil, su fondo, la comisión sin definir y el botón «Cerrar el día».',
+        '«Mi caja» en el panel del agente: lo vendido, el efectivo y el pago móvil, su fondo, la comisión ganada al 10 % y el botón «Cerrar el día».',
         'Lo que ve el agente en «Mi caja».',
       ),
     ],
@@ -1960,7 +1972,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     explicacion: [
       'The agent pays out of a prepaid float: you transfer it outside the system and record it in their file with the receipt. Each driver payout lowers that float. Without float their panel won’t pay. When the float drops below the alert you set, the money team gets an email (at most one every 12 hours).',
       'What the agent sells in balance becomes money they owe Divoox. It’s settled two ways: “They handed over the cash from balance sold” (they gave it to you) or “What they owe for balance sold moves to their float” (no money travels: what they collected stays with them as float).',
-      'The agent’s commission is set per city under “Cities,” “Edit,” “Agent commission.” It has NO value until Divoox decides it: while empty it shows “Not set” and no commission is calculated.',
+      'The agent earns 10% of all the balance they sell: that’s the default in every city, new ones included (Richard’s decision, Nov 30, 2026). Change it per city under “Cities,” “Edit,” “Agent commission,” and per agent in their file, “This agent’s commission” (empty = their city’s). The Zone Manager separately earns 15% of what their direct team produces.',
       'The agent creates a 4-digit PIN the first time they sign in and types it to pay out, sell, reverse a sale and close the day. Five wrong PINs in a row lock their panel and leave an alert; unlock it in their file, under the three dots, “Turn their payouts back on.”',
       'The agent can reverse one of their sales within its first 10 minutes, only if the driver has not used that balance. After that, the team makes the correction.',
       'In the agent’s file, “Agent register” shows sales today, this week and this month, in cash and by mobile payment, and their day closings. Every Monday the settlement for the previous week is created: when they hand over what they sold, tap “Mark as paid” and type the payment reference. That lowers what they owe.',
@@ -1968,7 +1980,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'A float from 500 dollars (changed per city under “Second signature from”) needs two people: the one who enters it and ANOTHER who signs it under “Floats waiting for a second signature.” Check the receipt at the bank before signing.',
       '“Make an account a Divoox Agent”: find the account by email or full phone number, choose the city and the address. Their agent account stays separate, with its own password and PIN. With the store’s latitude and longitude, drivers see it in “Agents near you.”',
       'The service is off in every city until you turn it on under “Cities.” There you choose the payout currency (whole dollars, or bolívares at the day’s rate in Venezuela), the minimum cash-out and the daily limit per driver. A driver sees “Cash out” only if their city is on and has an active agent with a password.',
-      'When you create an agent they get an email with a single-use link (48 hours) to set their password. They sign in to their panel with email and password and always confirm with a code: it goes to their phone on WhatsApp if the agent was named from an account with a phone number, and to their email otherwise. They can add their panel to their phone’s home screen and it opens like an app. Their session lasts 12 hours at most and closes after 30 minutes without use. Their account isn’t a system account: it can’t open anything outside their panel.',
+      'Agents sign in ONLY with their phone: at divoox.com/agent they enter their number, get a code on WhatsApp and type their 4-digit PIN (they create it the first time). No email or password; email is optional. That’s why a mobile number with WhatsApp is required when you create or name them. When named, they get a WhatsApp welcome with the panel link; if it isn’t sent automatically yet, the panel shows you the message with “Copy message for WhatsApp” and “Open WhatsApp with their number” so you can send it. They can add their panel to their phone’s home screen and it opens like an app. Their session lasts 12 hours at most and closes after 30 minutes without use. Their account isn’t a system account: it can’t open anything outside their panel.',
       'Limits per agent: per payout, payouts per day, per sale, daily sales and balance sold but not handed over. Each has a fixed maximum in the code that the panel shows next to the field.',
       'If the agent enters five wrong cash-out codes in a row, their payouts are locked. Turn them back on in their file, under the three dots, “Turn their payouts back on.” First check “What they did in their panel” to understand what happened.',
       'Suspending (under the three dots in their file) closes their session right away. Their float and ledger are kept. The reconciliation in the file shows how much Divoox money they’re holding: their unused float plus what they collected for balance sold.',
@@ -1984,8 +1996,20 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-crear',
         'en',
-        'The “Create an agent” form with their details, city and limits.',
-        'Create an agent: they get the link to set their password.',
+        'The “Create an agent” form with their name, mobile number with WhatsApp, optional email, city and limits.',
+        'Create an agent: they sign in with their phone.',
+      ),
+      capAgente(
+        'super-bienvenida',
+        'en',
+        'The new agent’s welcome with their panel link and the “Copy message for WhatsApp” and “Open WhatsApp with their number” buttons.',
+        'Their WhatsApp welcome, or for you to send.',
+      ),
+      capAgente(
+        'agente-entrar',
+        'en',
+        'The agent panel sign-in on a phone: just their mobile number and the “Get my code” button.',
+        'Agents sign in with their phone only.',
       ),
       capAgente(
         'super-fondo',
@@ -2002,13 +2026,13 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-caja',
         'en',
-        'The agent register for the team: sales today, this week and this month, commission “Not set,” what is left to settle, the settlements and the day closings.',
+        'The agent register for the team: sales today, this week and this month, commission earned (10% by default), what is left to settle, the settlements and the day closings.',
         'The agent register and weekly settlement.',
       ),
       capAgente(
         'agente-caja',
         'en',
-        '“My register” in the agent panel: sales, cash and mobile payment, their float, the commission not set yet and the “Close the day” button.',
+        '“My register” in the agent panel: sales, cash and mobile payment, their float, the commission earned at 10% and the “Close the day” button.',
         'What the agent sees in “My register.”',
       ),
     ],

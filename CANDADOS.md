@@ -8499,9 +8499,17 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas en ROJO comprobadas** (`whatsappEntrante.test.ts`): sin la comprobación del número del dueño, el otro número y la cuenta del equipo que no es el dueño reciben el enlace; con la búsqueda vieja, ocho pruebas del WhatsApp entrante fallan (el escenario ahora usa el celular canónico real, solo dígitos).
 - **No tocar:** no quitar `esNumeroDeRichard` ni dar enlaces del panel por la IA; no mandar la dirección privada por WhatsApp; un enlace nuevo de Richard va también en `RUTAS_CORTAS_ADMIN` (la prueba lo exige); no volver a comparar el celular con «+» contra el canónico.
 - **Cómo comprobar:** Richard le escribe a Camila «pásame el link de las ciudades» y recibe los tres enlaces de ciudades; desde otro número la misma frase no trae ningún enlace del panel.
+
 ## C-AGENTE-CODIGO-WHATSAPP y C-AGENTE-INSTALABLE · El agente entra con código por WhatsApp e instala su panel en el celular (30 nov 2026, Gerencia, entrega de la venta de saldo) — todos los países · servidor y panel
 
 - Qué faltaba: el código de entrada del agente salía solo por correo, y el panel del agente no se podía agregar a la pantalla de inicio (no tenía manifiesto).
 - Qué se hizo: si el agente nació de una cuenta (`usuario_id`) y tiene celular, y WhatsApp sale hoy a ese número (`canalesPara`), el código va por WhatsApp con la plantilla de códigos. Si no sale, va por correo. La respuesta dice el canal y la pantalla lo nombra. El panel enlaza `/agent/manifest.json` y las marcas de iPhone al abrir `/agent` (`apps/panel/src/agente/instalable.ts`).
 - Pruebas: `apps/servidor/src/rutas/agentesCodigoWhatsapp.test.ts` (roja sin el envío) y `apps/panel/src/agente/instalable.test.ts` (roja sin el manifiesto).
 - Qué NO tocar: el envío por WhatsApp se anota a la cuenta del agente (sms_enviados exige una cuenta). Un agente sin cuenta detrás sigue con el correo.
+
+## C-AGENTE-SOLO-CELULAR y C-AGENTE-COMISION-10 · El agente entra solo con su celular y gana el 10 % (30 nov 2026, Richard por Gerencia) — todos los países · servidor, panel y guiones
+
+- Qué se pidió: los agentes solo tienen celular. Antes nacían con un enlace por correo para crear su contraseña y entraban con correo y contraseña. La comisión estaba «Sin definir».
+- Qué se hizo: `/datos/agent/login/phone` con el número (misma respuesta exista o no), código por WhatsApp (anotado a su cuenta o a quien lo nombró) y `/datos/agent/verify` con el código y el PIN si ya lo creó; la primera vez crea el PIN. El alta pide el celular y el correo es opcional (sin correo se guarda una dirección interna `@agentes.divoox.invalid` que nunca se muestra ni recibe nada). Al nombrarlo sale la bienvenida por WhatsApp con la plantilla `divoox_agente_bienvenida` si Meta la aprobó; si no, el panel muestra el mensaje con «Copiar mensaje para WhatsApp» y «Abrir WhatsApp con su número». Un agente con celular cuenta como listo (antes solo con contraseña). La comisión del agente es el 10 % de fábrica en toda ciudad (`COMISION_AGENTE_FABRICA_BP`), editable por ciudad y por agente (`agentes.comision_bp`, en COLUMNAS).
+- Pruebas: `apps/servidor/src/rutas/agentesCodigoWhatsapp.test.ts` (roja con la ruta vieja) y `agentesCaja.test.ts` (roja con la comisión en cero). Recorrido `agenteDivoox` desde un celular de 375 px.
+- Qué NO tocar: no se vuelve a pedir correo ni contraseña al agente; el PIN no se guarda nunca como borrador; la plantilla de bienvenida no lleva «código» ni «contraseña» (Meta la leería como verificación).
