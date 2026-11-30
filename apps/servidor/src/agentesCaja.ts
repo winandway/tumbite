@@ -366,9 +366,30 @@ export async function deshacerVenta(
 
 // ───────────────────────────── C-AGENTE-CAJA ─────────────────────────────
 
-/** Comisión en centavos sobre un monto, o 0 si la ciudad no tiene comisión (sin decidir). */
-export const comisionDe = (monto: number, bp: number | null) =>
-  bp == null || bp <= 0 ? 0 : Math.floor((monto * bp) / 10_000);
+/**
+ * C-AGENTE-COMISION-10 (Richard, 30 nov 2026): el agente gana el 10 % de todo el saldo que vende, de
+ * fábrica en toda ciudad (también las nuevas). El equipo lo cambia a mano por ciudad y, si quiere, por
+ * agente. En puntos básicos: 1000 = 10 %.
+ */
+export const COMISION_AGENTE_FABRICA_BP = 1000;
+
+/** Comisión en centavos sobre un monto (sin valor = la de fábrica). */
+export const comisionDe = (monto: number, bp: number | null) => {
+  const b = bp ?? COMISION_AGENTE_FABRICA_BP;
+  return b <= 0 ? 0 : Math.floor((monto * b) / 10_000);
+};
+
+/** La comisión que rige para un agente: la suya, si no la de su ciudad, si no la de fábrica. */
+export async function comisionBpDe(db: D1Database, agenteId: string): Promise<number> {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(a.comision_bp, c.comision_bp, ?2) AS bp FROM agentes a
+         LEFT JOIN agentes_ciudad c ON c.zona_id = a.zona_id WHERE a.id = ?1`,
+    )
+    .bind(agenteId, COMISION_AGENTE_FABRICA_BP)
+    .first<{ bp: number }>();
+  return Number(f?.bp ?? COMISION_AGENTE_FABRICA_BP);
+}
 
 async function sumasDesde(db: D1Database, agenteId: string, desde: string, hasta?: string) {
   const f = await db
@@ -401,16 +422,11 @@ async function sumasDesde(db: D1Database, agenteId: string, desde: string, hasta
 
 /**
  * La caja del agente: su fondo, lo que debe, lo vendido en el día, la semana y el mes (de su ciudad),
- * cómo se lo pagaron, la comisión de la semana (cero y «sin definir» mientras no haya comisión) y lo
- * que tiene que liquidar.
+ * cómo se lo pagaron, la comisión de la semana (C-AGENTE-COMISION-10) y lo que tiene que liquidar.
  */
 export async function cajaAgente(db: D1Database, a: Agente) {
   const ciudad = await ciudadAgentes(db, a.zona_id);
-  const cfg = await db
-    .prepare('SELECT comision_bp FROM agentes_ciudad WHERE zona_id = ?')
-    .bind(a.zona_id)
-    .first<{ comision_bp: number | null }>();
-  const bp = cfg?.comision_bp == null ? null : Number(cfg.comision_bp);
+  const bp = await comisionBpDe(db, a.id);
   const cortes = cortesLocales(await zonaHorariaDe(db, a.zona_id));
   const saldos = await db
     .prepare(
@@ -437,7 +453,7 @@ export async function cajaAgente(db: D1Database, a: Agente) {
     hoy: dia,
     semana,
     mes,
-    comision: { definida: bp != null, bp, semana: comisionSemana },
+    comision: { definida: true, bp, semana: comisionSemana },
     // Lo que entrega a Divoox: lo vendido que debe, menos su comisión si la hay.
     porLiquidar: Math.max(0, deuda - comisionSemana),
   };
@@ -511,11 +527,7 @@ export async function asegurarLiquidacion(db: D1Database, agenteId: string, zona
   const c = cortesLocales(await zonaHorariaDe(db, zonaId));
   const s = await sumasDesde(db, agenteId, c.semanaPasada.desde, c.semanaPasada.hasta);
   if (s.vendido <= 0 && s.anulado <= 0) return;
-  const cfg = await db
-    .prepare('SELECT comision_bp FROM agentes_ciudad WHERE zona_id = ?')
-    .bind(zonaId)
-    .first<{ comision_bp: number | null }>();
-  const bp = cfg?.comision_bp == null ? null : Number(cfg.comision_bp);
+  const bp = await comisionBpDe(db, agenteId);
   const comision = comisionDe(s.vendido, bp);
   await db
     .prepare(

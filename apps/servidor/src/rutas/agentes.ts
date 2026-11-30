@@ -872,6 +872,8 @@ agentes.patch('/admin/agentes/:id', async (c) => {
         ...datosAgente,
         ...topes,
         topeVentaDia: z.number().int().min(100).max(TOPES_AGENTE.diaMaximo),
+        // C-AGENTE-COMISION-10: comisión propia en puntos básicos (null = la de su ciudad).
+        comisionBp: z.number().int().min(0).max(5_000).nullable(),
         lat: z.number().min(-90).max(90).nullable(),
         lng: z.number().min(-180).max(180).nullable(),
         estado: z.enum(['activo', 'suspendido']),
@@ -900,6 +902,7 @@ agentes.patch('/admin/agentes/:id', async (c) => {
   poner('tope_deuda', d.topeDeuda);
   poner('aviso_fondo', d.avisoFondo);
   poner('tope_venta_dia', d.topeVentaDia);
+  poner('comision_bp', d.comisionBp);
   poner('lat', d.lat);
   poner('lng', d.lng);
   poner('estado', d.estado);
@@ -1005,7 +1008,7 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
       minimo: z.number().int().min(100).max(TOPES_AGENTE.minimoMaximo),
       topeConductorDia: z.number().int().min(100).max(TOPES_AGENTE.conductorDiaMaximo),
       // C-AGENTE-COMISION: sin valor (null) hasta que Richard la decida. 1 a 2000 centésimas de punto.
-      comisionBp: z.number().int().min(1).max(2_000).nullable().default(null),
+      comisionBp: z.number().int().min(0).max(5_000).nullable().default(null),
       dobleFirmaDesde: z
         .number()
         .int()

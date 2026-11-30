@@ -13,7 +13,7 @@ import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
 import { ErrorDatos } from './validar';
-import { MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
+import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
@@ -73,6 +73,7 @@ export type Agente = {
   bloqueado_en: string | null;
   tope_venta_dia: number | null;
   usuario_id: string | null;
+  comision_bp: number | null;
   lat: number | null;
   lng: number | null;
 };
@@ -83,7 +84,7 @@ export const topeVentaDia = (a: Pick<Agente, 'tope_venta_dia'>) =>
   a.tope_venta_dia == null ? TOPE_VENTA_DIA_DE_FABRICA : Number(a.tope_venta_dia);
 
 export const COLUMNAS_AGENTE =
-  'a.id, a.nombre, a.correo, a.telefono, a.idioma, a.zona_id, a.direccion, a.horario, a.estado, a.tope_pago, a.tope_dia, a.tope_venta, a.tope_deuda, a.aviso_fondo, a.codigos_fallidos, a.bloqueado_en, a.tope_venta_dia, a.usuario_id, a.lat, a.lng';
+  'a.id, a.nombre, a.correo, a.telefono, a.idioma, a.zona_id, a.direccion, a.horario, a.estado, a.tope_pago, a.tope_dia, a.tope_venta, a.tope_deuda, a.aviso_fondo, a.codigos_fallidos, a.bloqueado_en, a.tope_venta_dia, a.usuario_id, a.lat, a.lng, a.comision_bp';
 
 export async function anotarAccion(
   db: D1Database,
@@ -1159,6 +1160,8 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
     topeDeuda: Number(a.tope_deuda),
     topeVentaDia: topeVentaDia(a),
     usuarioId: a.usuario_id,
+    // C-AGENTE-COMISION-10: la propia del agente (sin valor = la de su ciudad).
+    comisionBp: a.comision_bp == null ? null : Number(a.comision_bp),
     lat: a.lat == null ? null : Number(a.lat),
     lng: a.lng == null ? null : Number(a.lng),
     avisoFondo: Number(a.aviso_fondo),
@@ -1193,8 +1196,9 @@ export async function ciudadesAgentes(db: D1Database) {
     pagaEn: z.paga_en === 'VES' ? 'VES' : 'USD',
     minimo: Number(z.minimo ?? 500),
     topeConductorDia: Number(z.tope_conductor_dia ?? 20_000),
-    // C-AGENTE-COMISION: sin valor hasta que Richard la decida (null = «Sin definir»).
-    comisionBp: z.comision_bp == null ? null : Number(z.comision_bp),
+    // C-AGENTE-COMISION-10: sin valor propio rige la de fábrica (10 %, Richard 30 nov 2026).
+    comisionBp: z.comision_bp == null ? COMISION_AGENTE_FABRICA_BP : Number(z.comision_bp),
+    comisionDeFabrica: z.comision_bp == null,
     // C-AGENTE-DOBLE-FIRMA: sin valor = el de fábrica (500 dólares).
     dobleFirmaDesde: z.doble_firma_desde == null ? null : Number(z.doble_firma_desde),
     agentes: Number(z.agentes),

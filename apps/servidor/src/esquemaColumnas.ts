@@ -3439,6 +3439,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pin_fallidos",
     "tope_venta_dia",
     "usuario_id",
+    "comision_bp",
     "lat",
     "lng"
   ],

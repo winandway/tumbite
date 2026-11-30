@@ -25,7 +25,7 @@ const CAJA = {
   hoy: SUMAS,
   semana: SUMAS,
   mes: SUMAS,
-  comision: { definida: false, bp: null, semana: 0 },
+  comision: { definida: true, bp: 1000, semana: 300 },
   porLiquidar: 3_000,
 };
 
@@ -71,14 +71,15 @@ describe('C-AGENTE-PIN y C-AGENTE-CAJA en el panel del agente', () => {
     });
   });
 
-  it('la caja dice «Sin definir» sin comisión y cierra el día solo con el PIN', async () => {
+  it('C-AGENTE-COMISION-10: la caja muestra la comisión ganada al 10 % y cierra el día solo con el PIN', async () => {
     const pedidos = servidor((p) =>
       p.metodo === 'GET' ? { caja: CAJA, liquidaciones: [], cierres: [] } : { cierre: {} },
     );
     render(<Caja idioma="es" dinero={dinero} pagoMovil />);
     const comision = await screen.findByTestId('agente-caja-comision');
-    expect(comision.textContent).toMatch(/Sin definir/);
-    expect(comision.textContent).not.toMatch(/%/);
+    expect(comision.textContent).toMatch(/\$3\.00/);
+    expect(comision.textContent).toMatch(/10 %/);
+    expect(comision.textContent).not.toMatch(/Sin definir/);
     expect(screen.getByTestId('agente-caja-hoy').textContent).toMatch(/Por pago móvil: \$20\.00/);
     await userEvent.click(screen.getByTestId('agente-cerrar-dia'));
     const confirmar = screen.getByTestId('agente-cerrar-dia-confirmar');

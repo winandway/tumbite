@@ -5252,6 +5252,8 @@ CREATE TABLE IF NOT EXISTS agentes (
   tope_venta_dia INTEGER,
   -- C-AGENTE-ROL: la cuenta de Divoox desde la que el equipo lo nombró agente (si la hay).
   usuario_id TEXT,
+  -- C-AGENTE-COMISION-10: comisión propia del agente en puntos básicos (sin valor = la de su ciudad).
+  comision_bp INTEGER,
   -- C-AGENTES-CERCA: dónde atiende (para «Agentes cerca de ti» en Driver).
   lat REAL,
   lng REAL

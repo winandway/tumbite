@@ -80,6 +80,7 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['agentes', 'pin_fallidos', 'INTEGER NOT NULL DEFAULT 0'],
   ['agentes', 'tope_venta_dia', 'INTEGER'],
   ['agentes', 'usuario_id', 'TEXT'],
+  ['agentes', 'comision_bp', 'INTEGER'],
   ['agentes', 'lat', 'REAL'],
   ['agentes', 'lng', 'REAL'],
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],

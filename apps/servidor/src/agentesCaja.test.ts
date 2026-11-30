@@ -134,7 +134,7 @@ describe('C-AGENTE-DESHACER: anular una venta en sus primeros 10 minutos', () =>
 });
 
 describe('C-AGENTE-CAJA y C-AGENTE-CIERRE: la caja del agente y el cierre del día', () => {
-  it('vendido en el día, la semana y el mes; efectivo y pago móvil; comisión sin definir; cierre en un toque', async () => {
+  it('vendido en el día, la semana y el mes; efectivo y pago móvil; comisión del 10 %; cierre en un toque', async () => {
     const p = await listoParaVender();
     expect((await p.vender(1_000)).estado).toBe(201);
     expect((await p.vender(2_000, { medio: 'pago_movil' })).estado).toBe(201);
@@ -147,9 +147,9 @@ describe('C-AGENTE-CAJA y C-AGENTE-CIERRE: la caja del agente y el cierre del d�
     });
     expect(caja.semana.vendido).toBe(3_000);
     expect(caja.mes.vendido).toBe(3_000);
-    // Comisión SIN VALOR hasta que Richard la decida: cero y «sin definir».
-    expect(caja.comision).toEqual({ definida: false, bp: null, semana: 0 });
-    expect(caja.porLiquidar).toBe(3_000);
+    // C-AGENTE-COMISION-10: el 10 % de lo vendido, de fábrica (Richard, 30 nov 2026).
+    expect(caja.comision).toEqual({ definida: true, bp: 1_000, semana: 300 });
+    expect(caja.porLiquidar).toBe(2_700);
     expect(caja.fondo).toBe(10_000);
     expect(caja.cerradoHoy).toBe(false);
     // Cierre del día: con PIN, uno por día (repetirlo devuelve el mismo).
@@ -163,17 +163,26 @@ describe('C-AGENTE-CAJA y C-AGENTE-CIERRE: la caja del agente y el cierre del d�
     expect((await p.m.como(p.a.cookie, 'GET', 'cash')).datos.caja.cerradoHoy).toBe(true);
   });
 
-  it('C-AGENTE-COMISION: nace sin valor; cuando el equipo la fija, la caja la descuenta', async () => {
+  it('C-AGENTE-COMISION-10: toda ciudad nace con el 10 %; el equipo la cambia por ciudad y por agente', async () => {
     const p = await listoParaVender();
     const ciudades = (await p.m.admin('GET', 'agentes')).datos.ciudades;
-    expect(ciudades.find((z: { zonaId: string }) => z.zonaId === EL_VIGIA.id).comisionBp).toBe(
-      null,
-    );
+    const vigia = ciudades.find((z: { zonaId: string }) => z.zonaId === EL_VIGIA.id);
+    expect(vigia).toMatchObject({ comisionBp: 1_000, comisionDeFabrica: true });
     expect((await p.vender(4_000)).estado).toBe(201);
+    let caja = (await p.m.como(p.a.cookie, 'GET', 'cash')).datos.caja;
+    expect(caja.comision).toEqual({ definida: true, bp: 1_000, semana: 400 });
+    // La ciudad, a mano.
     expect((await p.m.ciudad({ comisionBp: 250 })).estado).toBe(200);
-    const caja = (await p.m.como(p.a.cookie, 'GET', 'cash')).datos.caja;
+    caja = (await p.m.como(p.a.cookie, 'GET', 'cash')).datos.caja;
     expect(caja.comision).toEqual({ definida: true, bp: 250, semana: 100 });
     expect(caja.porLiquidar).toBe(3_900);
+    // El agente, a mano: manda sobre la ciudad; sin valor vuelve a la de su ciudad.
+    expect((await p.m.admin('PATCH', `agentes/${p.a.id}`, { comisionBp: 1_200 })).estado).toBe(200);
+    caja = (await p.m.como(p.a.cookie, 'GET', 'cash')).datos.caja;
+    expect(caja.comision).toEqual({ definida: true, bp: 1_200, semana: 480 });
+    expect((await p.m.admin('PATCH', `agentes/${p.a.id}`, { comisionBp: null })).estado).toBe(200);
+    caja = (await p.m.como(p.a.cookie, 'GET', 'cash')).datos.caja;
+    expect(caja.comision.bp).toBe(250);
   });
 
   it('el día, la semana y el mes se cortan en la hora de la ciudad', () => {
@@ -210,9 +219,9 @@ describe('C-AGENTE-LIQUIDACION: la liquidación semanal con referencia', () => {
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({
       vendido: 3_000,
-      comision: 0,
-      comisionDefinida: false,
-      aLiquidar: 3_000,
+      comision: 300,
+      comisionDefinida: true,
+      aLiquidar: 2_700,
       estado: 'pendiente',
     });
     // Mirar otra vez no la duplica.

@@ -282,6 +282,8 @@ type Ag = {
   topeVenta: number;
   topeDeuda: number;
   topeVentaDia?: number;
+  /** C-AGENTE-COMISION-10: la propia del agente (sin valor = la de su ciudad). */
+  comisionBp?: number | null;
   usuarioId?: string | null;
   lat?: number | null;
   lng?: number | null;
@@ -304,8 +306,9 @@ type Ciudad = {
   pagaEn: 'USD' | 'VES';
   minimo: number;
   topeConductorDia: number;
-  /** C-AGENTE-COMISION: sin valor = «Sin definir». */
-  comisionBp?: number | null;
+  /** C-AGENTE-COMISION-10: la que rige en la ciudad (10 % de fábrica si no se fijó otra). */
+  comisionBp: number;
+  comisionDeFabrica?: boolean;
   dobleFirmaDesde?: number | null;
   agentes: number;
 };
@@ -543,9 +546,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                 <td>{dinero(c.minimo)}</td>
                 <td>{dinero(c.topeConductorDia)}</td>
                 <td data-testid={`agentes-comision-${c.zonaId}`}>
-                  {c.comisionBp == null
-                    ? textosExtra(idioma).comisionSinDefinir
-                    : `${(c.comisionBp / 100).toLocaleString(idioma === 'es' ? 'es' : 'en-US')} %`}
+                  {`${(c.comisionBp / 100).toLocaleString(idioma === 'es' ? 'es' : 'en-US')} %`}
                 </td>
                 <td>{c.agentes}</td>
                 <td>
@@ -590,7 +591,7 @@ function FormCiudad({
       pagaEn: c.pagaEn as string,
       minimo: aDolares(c.minimo),
       tope: aDolares(c.topeConductorDia),
-      comision: c.comisionBp == null ? '' : String(c.comisionBp / 100),
+      comision: String(c.comisionBp / 100),
       dobleFirma: c.dobleFirmaDesde == null ? '' : aDolares(c.dobleFirmaDesde),
     },
     almacen: almacenNavegador,
@@ -608,7 +609,7 @@ function FormCiudad({
         pagaEn: v.pagaEn,
         minimo: aCentavos(v.minimo),
         topeConductorDia: aCentavos(v.tope),
-        // C-AGENTE-COMISION: vacío = sin definir (nunca un porcentaje por defecto).
+        // C-AGENTE-COMISION-10: vacío = la de fábrica (10 %).
         comisionBp: v.comision.trim()
           ? Math.round(Number(v.comision.replace(',', '.')) * 100)
           : null,
@@ -676,7 +677,7 @@ function FormCiudad({
             min="0.01"
             max="20"
             step="0.01"
-            placeholder={textosExtra(idioma).comisionSinDefinir}
+            placeholder="10"
             value={v.comision}
             data-testid="agentes-ciudad-comision"
             onChange={(e) => b.cambiar('comision', e.target.value)}
@@ -758,6 +759,7 @@ function FormAgente({
       topeDeuda: aDolares(agente?.topeDeuda ?? 50_000),
       avisoFondo: aDolares(agente?.avisoFondo ?? 5_000),
       topeVentaDia: aDolares(agente?.topeVentaDia ?? 50_000),
+      comision: agente?.comisionBp == null ? '' : String(agente.comisionBp / 100),
       lat: agente?.lat == null ? '' : String(agente.lat),
       lng: agente?.lng == null ? '' : String(agente.lng),
     },
@@ -785,6 +787,14 @@ function FormAgente({
       topeDeuda: aCentavos(v.topeDeuda),
       avisoFondo: aCentavos(v.avisoFondo),
       topeVentaDia: aCentavos(v.topeVentaDia),
+      // C-AGENTE-COMISION-10: vacío = la de su ciudad.
+      ...(agente
+        ? {
+            comisionBp: v.comision.trim()
+              ? Math.round(Number(v.comision.replace(',', '.')) * 100)
+              : null,
+          }
+        : {}),
       // C-AGENTES-CERCA: dónde atiende (vacío = sin ubicación).
       lat: v.lat.trim() ? Number(v.lat) : null,
       lng: v.lng.trim() ? Number(v.lng) : null,
@@ -880,6 +890,22 @@ function FormAgente({
             </small>
           </label>
         ))}
+        {agente ? (
+          <label className="campo">
+            {textosExtra(idioma).comisionAgente}
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="50"
+              step="0.5"
+              value={v.comision}
+              placeholder={textosExtra(idioma).comisionAgenteVacio}
+              data-testid="agente-form-comision"
+              onChange={(e) => b.cambiar('comision', e.target.value)}
+            />
+          </label>
+        ) : null}
         <label className="campo">
           {textosExtra(idioma).lat}
           <input

@@ -9,7 +9,7 @@ import { TEXTOS_CAJA } from './textosCaja';
  * - C-AGENTE-PIN: crear el PIN (la primera vez) y la casilla del PIN para confirmar.
  * - C-AGENTE-CAJA y C-AGENTE-CIERRE: «Mi caja» con el cierre del día en un toque.
  * - C-AGENTE-LIQUIDACION: las liquidaciones semanales con su referencia.
- * - C-AGENTE-COMISION: sin valor se dice «Sin definir» (nunca un porcentaje inventado).
+ * - C-AGENTE-COMISION-10: la comisión ganada en la semana y su porcentaje (10 % de fábrica).
  */
 export type TC = (typeof TEXTOS_CAJA)['es'];
 export const textosCaja = (idioma: Idioma): TC => TEXTOS_CAJA[idioma === 'en' ? 'en' : 'es'];
@@ -257,18 +257,12 @@ export function Caja({
         </div>
         <div className="agente-tarjeta" data-testid="agente-caja-comision">
           <span>{t.comision}</span>
-          {caja.comision.definida && caja.comision.bp != null ? (
-            <>
-              <strong>{dinero(caja.comision.semana)}</strong>
-              <small>
-                {t.comisionPorcentaje(
-                  `${(caja.comision.bp / 100).toLocaleString(idioma === 'es' ? 'es' : 'en-US')} %`,
-                )}
-              </small>
-            </>
-          ) : (
-            <small>{t.comisionSinDefinir}</small>
-          )}
+          <strong>{dinero(caja.comision.semana)}</strong>
+          <small>
+            {t.comisionPorcentaje(
+              `${((caja.comision.bp ?? 1000) / 100).toLocaleString(idioma === 'es' ? 'es' : 'en-US')} %`,
+            )}
+          </small>
         </div>
         <div className="agente-tarjeta" data-testid="agente-caja-liquidar">
           <span>{t.porLiquidar}</span>
