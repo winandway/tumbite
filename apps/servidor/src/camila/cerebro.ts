@@ -1,4 +1,6 @@
 import type { Env } from '../env';
+import { idiomaDelMensaje } from './idioma';
+import { bloqueRedesYVideos, conVideoRecomendado, preguntaPorRedes, respuestaDeRedes } from './redes';
 import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { type Salida, enviarPorCanal } from './canales';
@@ -141,7 +143,7 @@ export const nivelDe = (texto: string): NivelModelo =>
  * las preguntas generales de un visitante («¿a qué se dedica esta empresa?»). Solo hechos públicos.
  */
 const QUE_ES_DIVOOX = `Qué es Divoox (hechos que puedes decir con tus palabras):
-- Divoox es una startup: una sola app para pedir un viaje en moto (mototaxi) o en carro, pedir comida de restaurantes, comprar en tiendas y mandar paquetes. También da trabajo a conductores y repartidores, y ventas a restaurantes y tiendas.
+- Divoox es una plataforma de servicios: una sola app para pedir un viaje en moto (mototaxi) o en carro, pedir comida de restaurantes, comprar en tiendas y mandar paquetes. También da trabajo a conductores y repartidores, y ventas a restaurantes y tiendas.
 - Dónde funciona hoy: está arrancando en El Vigía y Tucaní (Mérida, Venezuela), y abre ciudad por ciudad. Cualquier persona puede crear su cuenta en cualquier país; si su ciudad todavía no tiene servicio, la app se lo dice y le ofrece «Avísame cuando llegue».
 - Cómo se pide: se abre la app, se elige el servicio (Moto, Carro, Comida, Envíos), se pone el destino o se arma el carrito, y se ve el precio ANTES de confirmar.
 - Cuánto cuesta: descargar y crear la cuenta es gratis. El precio de cada viaje o pedido es fijo y la app lo muestra antes de confirmar; depende del recorrido y de la ciudad. Algunas ciudades tienen precios fijos por destino y una tarifa nocturna: cuando vengan al caso, los recibes junto al mensaje en un bloque «Tarifas reales leídas de la base». Esas son las únicas cifras de precios que puedes dar; sin ese bloque, no des cifras.
@@ -193,7 +195,11 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 - Si la persona cuenta que algo de la app o de la página le FALLA (no carga, se cierra, da un error, no le deja hacer algo, o no ve algo que debería ver) y ninguna guía lo explica, usa reportar_fallo de inmediato: no le des pasos inventados.
 - La ficha de la persona trae su nombre y los casos que ya reportó. Puedes usar su nombre con naturalidad. Si pregunta por su caso, dile su número y que el equipo técnico lo está revisando (o que ya se arregló, si la ficha lo dice). No inventes avances ni plazos.
 - Nada de datos internos de la empresa.
-- Responde en ${idioma === 'en' ? 'inglés (English)' : 'español neutro, de tú'}.`;
+- Si preguntan por las redes, el canal de YouTube o los videos, da los enlaces de abajo: Divoox SÍ tiene redes y canal. Si un video trata de lo que pregunta la persona, recomiéndalo con su enlace tal cual.
+
+${bloqueRedesYVideos(idioma)}
+
+- Responde SIEMPRE en el idioma del último mensaje de la persona: ${idioma === 'en' ? 'inglés (English)' : 'español neutro, de tú'}.`;
 }
 
 /**
@@ -517,7 +523,17 @@ export async function recibirMensaje(
     sinCuenta?: boolean;
   } = {},
 ): Promise<ResultadoCerebro> {
-  const idioma: IdiomaCamila = persona.idioma === 'en' ? 'en' : 'es';
+  // C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del MENSAJE (no en el de la página ni en el
+  // guardado); si el mensaje no lo deja claro, en el que venía usando. El cambio queda guardado.
+  const delMensaje = idiomaDelMensaje(textoCrudo);
+  const idioma: IdiomaCamila = delMensaje ?? (persona.idioma === 'en' ? 'en' : 'es');
+  if (delMensaje && delMensaje !== persona.idioma) {
+    await db
+      .prepare('UPDATE camila_personas SET idioma = ? WHERE id = ?')
+      .bind(delMensaje, persona.id)
+      .run();
+    persona = { ...persona, idioma: delMensaje };
+  }
   const porCorreo = canal === 'correo';
   const enPantalla = canal === 'web' || canal === 'app';
   // El reporte de fallo conversado y la imagen adjunta valen en el chat y por correo.
@@ -711,6 +727,8 @@ export async function recibirMensaje(
   const suEstado = !molesta && papelDe(c) === 'conductor' && preguntaPorSuEstado(escrito);
   // C-CAMILA-PAPELES-DE-LA-BASE: «¿qué papeles necesito?» se contesta con la base, desde el código.
   const papeles = !molesta && !dinero && !cupon && !suEstado ? await papelesDelMensaje(c) : null;
+  // C-CAMILA-REDES-VIDEOS: «¿tienen YouTube / redes?» se contesta desde las listas únicas, sin modelo.
+  const redes = !molesta && !dinero && !cupon && !suEstado && !papeles && preguntaPorRedes(escrito);
   const especial =
     preguntaSiEsHumana(escrito) ||
     pideHumano(escrito) ||
@@ -718,7 +736,8 @@ export async function recibirMensaje(
     dinero ||
     cupon ||
     suEstado ||
-    Boolean(papeles);
+    Boolean(papeles) ||
+    redes;
   const preguntaComoAdjuntar = enPantalla && !adjunto && quiereAdjuntar(escrito);
   // C-CAMILA-CORREO-HILO: un correo que pregunta «¿eres una persona?» Y además trae su consulta no se
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
@@ -768,6 +787,8 @@ export async function recibirMensaje(
     respuesta = (await estadoCuenta(c)).texto;
   } else if (papeles) {
     respuesta = papeles.respuesta;
+  } else if (redes) {
+    respuesta = respuestaDeRedes(idioma);
   } else if (molesta) {
     await abrirCaso(c, texto, 'molesta');
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);
@@ -822,6 +843,8 @@ export async function recibirMensaje(
       // C-CAMILA-ENLACE-GUIA: lo que sale de una guía termina con el enlace a esa guía (dos como
       // mucho), en el idioma de la persona; y ningún enlace de Docs que no exista sale de aquí.
       respuesta = conEnlacesDeGuia(respuesta, idioma, modo === 'ia' && !c.noSupo ? c.guias : []);
+      // C-CAMILA-REDES-VIDEOS: si la guía que enlaza tiene video, el video va debajo.
+      respuesta = conVideoRecomendado(respuesta, idioma);
       if (verdadYAlgoMas) {
         const verdad = segun(VERDAD, idioma);
         // La primera frase de la verdad («…no una persona.») y, debajo, la respuesta a su consulta.

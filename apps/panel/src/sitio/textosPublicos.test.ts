@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './docs/guias';
 import { TEXTOS_SITIO } from './textos';
@@ -62,8 +64,32 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
     expect(sinComentarios(banner)).not.toMatch(/lugar = 'Miami'/);
   });
 
-  it('la portada se presenta como «la startup Divoox»', () => {
-    expect(TEXTOS_SITIO.es.hero.etiqueta).toMatch(/la startup Divoox/i);
-    expect(TEXTOS_SITIO.en.hero.etiqueta).toMatch(/Divoox, a .*startup/);
+  /**
+   * C-SIN-STARTUP (30 nov 2026, orden de Richard por Gerencia: en la portada se leía «…DELIVERY
+   * STARTUP»). Regla de empresa grande: nada público dice «startup» (ni «beta» ni «estamos
+   * empezando»): ni la web, ni el texto para buscadores, ni lo que sabe Camila. Se exceptúa la lista
+   * de lugares (Startup es un pueblo real del estado de Washington).
+   */
+  it('C-SIN-STARTUP: la portada y todo lo público se presenta sin «startup»', () => {
+    expect(TEXTOS_SITIO.es.hero.etiqueta).toBe('Divoox: comida a domicilio');
+    expect(TEXTOS_SITIO.en.hero.etiqueta).toBe('Divoox: food delivered');
+    const raiz = join(__dirname, '..', '..', '..', '..');
+    const archivos = (d: string): string[] =>
+      readdirSync(join(raiz, d)).flatMap((n) => {
+        const r = `${d}/${n}`;
+        if (statSync(join(raiz, r)).isDirectory()) return archivos(r);
+        return /\.(tsx?|mjs|html)$/.test(n) && !n.includes('.test.') ? [r] : [];
+      });
+    const publicos = [
+      ...archivos('apps/panel/src/sitio'),
+      ...archivos('apps/panel/scripts'),
+      'apps/panel/index.html',
+      'apps/servidor/src/camila/cerebro.ts',
+      'apps/servidor/src/camila/docsPublicos.ts',
+    ];
+    const conStartup = publicos.filter((f) =>
+      /\bstartup\b/i.test(readFileSync(join(raiz, f), 'utf8')),
+    );
+    expect(conStartup).toEqual([]);
   });
 });

@@ -53,7 +53,13 @@ export const ETIQUETA_VIDEO = {
 const LINEA_GUIA =
   /^(Ver la guía con capturas →|See the guide with screenshots →) (https:\/\/divoox\.com\/(?:es\/)?docs\/[a-z0-9/-]+)$/;
 const LINEA_VIDEO =
-  /^(Ver el video →|Watch the video →) (https:\/\/divoox\.com\/(?:es\/)?docs\/[a-z0-9/-]+#video)$/;
+  /^(Ver el video →|Watch the video →) (https:\/\/divoox\.com\/(?:es\/)?docs\/[a-z0-9/-]+#video|https:\/\/www\.youtube\.com\/shorts\/[A-Za-z0-9_-]{11})$/;
+/**
+ * C-CAMILA-REDES-VIDEOS (30 nov 2026): las redes de Divoox también van como renglón tocable
+ * («YouTube → https://www.youtube.com/@divooxapp»): solo los cuatro dominios oficiales.
+ */
+const LINEA_RED =
+  /^(Facebook →|Instagram →|TikTok →|YouTube →) (https:\/\/www\.(?:facebook|instagram|tiktok|youtube)\.com\/[A-Za-z0-9@._/-]+)$/;
 export type TrozoMensaje = { texto: string } | { etiqueta: string; url: string };
 /** Parte el texto de un mensaje en párrafos de texto y enlaces a guías, en su orden. */
 export function trozosDeMensaje(texto: string): TrozoMensaje[] {
@@ -65,7 +71,10 @@ export function trozosDeMensaje(texto: string): TrozoMensaje[] {
     parrafo = [];
   };
   for (const linea of texto.split('\n')) {
-    const m = LINEA_GUIA.exec(linea.trim()) ?? LINEA_VIDEO.exec(linea.trim());
+    const m =
+      LINEA_GUIA.exec(linea.trim()) ??
+      LINEA_VIDEO.exec(linea.trim()) ??
+      LINEA_RED.exec(linea.trim());
     if (m?.[1] && m[2]) {
       cerrar();
       trozos.push({ etiqueta: m[1], url: m[2] });

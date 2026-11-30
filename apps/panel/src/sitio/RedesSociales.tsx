@@ -1,5 +1,11 @@
 import type { CSSProperties } from 'react';
-import { REDES_SOCIALES, TEXTOS_REDES, enIdioma, type Idioma } from '@tumbite/compartido';
+import {
+  REDES_SOCIALES,
+  TEXTOS_REDES,
+  enIdioma,
+  videosEnSuIdioma,
+  type Idioma,
+} from '@tumbite/compartido';
 
 /**
  * C-REDES-SOCIALES (29 nov 2026, orden de Richard): los cuatro íconos oficiales de las redes de
@@ -44,14 +50,29 @@ export function SiguenosPie({ idioma }: { idioma: Idioma }) {
   );
 }
 
-/** Franja discreta de la portada, arriba del pie: «Mira nuestros videos». */
+/**
+ * Franja discreta de la portada, arriba del pie: «Mira nuestros videos». C-CATALOGO-VIDEOS: debajo,
+ * los tres videos más nuevos en el idioma de la página (del catálogo único).
+ */
 export function FranjaVideos({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(TEXTOS_REDES, idioma);
+  const ultimos = videosEnSuIdioma(idioma).slice(0, 3);
   return (
     <section className="franja-videos" aria-labelledby="franja-videos-titulo">
       <div>
         <h2 id="franja-videos-titulo">{t.videos}</h2>
         <p>{t.videosTexto}</p>
+        {ultimos.length > 0 && (
+          <ul className="franja-videos-lista">
+            {ultimos.map((v) => (
+              <li key={v.id}>
+                <a href={v.enlaces.youtube} target="_blank" rel="noopener noreferrer">
+                  {v.titulo}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <IconosRedes idioma={idioma} claro />
     </section>

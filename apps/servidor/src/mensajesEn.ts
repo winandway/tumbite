@@ -1066,6 +1066,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa foto no existe.', 'That photo doesn’t exist.'],
   ['Esa franquicia no existe.', 'That franchise doesn’t exist.'],
   ['Esa postulación no existe.', 'That application doesn’t exist.'],
+  ['Ese video está retirado y no se puede usar.', 'That video has been retired and can’t be used.'],
   ['Esa tarjeta no existe.', 'That card doesn’t exist.'],
   ['Esa verificación no está pendiente.', 'That verification isn’t pending.'],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],

@@ -45,7 +45,7 @@ const es = {
     },
   },
   hero: {
-    etiqueta: 'La startup Divoox: comida a domicilio',
+    etiqueta: 'Divoox: comida a domicilio',
     titulo: 'Comida rica, hasta tu puerta.',
     texto: 'Tus restaurantes favoritos de la zona, con repartidores que ganan de verdad.',
     pedir: 'Quiero pedir',
@@ -364,7 +364,7 @@ const en: Textos = {
     },
   },
   hero: {
-    etiqueta: 'Divoox, a food delivery startup',
+    etiqueta: 'Divoox: food delivered',
     titulo: 'Great food, right to your door.',
     texto: 'Your favorite local restaurants, with drivers who truly earn.',
     pedir: 'I want to order',

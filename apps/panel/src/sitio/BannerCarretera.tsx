@@ -41,7 +41,7 @@ export function BannerArriba({
 }) {
   const estadoCiudad = useCiudadesEnVivo();
   // C-TEXTOS-PUBLICOS (13 nov 2026): sin ciudad (portada, «Cómo funciona») no se nombra ninguna:
-  // va el lema de la startup. En la página de una ciudad, su estado real (interruptor del superadmin).
+  // va el lema de Divoox. En la página de una ciudad, su estado real (interruptor del superadmin).
   const slug = (lugar ?? '').toLowerCase();
   const activo =
     activoDado ?? (lugar ? estadoCiudad({ slug, estado: 'pronto' }) === 'activo' : false);
@@ -49,8 +49,8 @@ export function BannerArriba({
     ? lemaDado
     : !lugar
       ? idioma === 'en'
-        ? 'Divoox, a food delivery startup'
-        : 'La startup Divoox: comida a domicilio'
+        ? 'Divoox: food delivered'
+        : 'Divoox: comida a domicilio'
       : activo
         ? idioma === 'en'
           ? `Now in ${lugar}`

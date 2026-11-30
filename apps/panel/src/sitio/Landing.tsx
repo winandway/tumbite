@@ -73,7 +73,7 @@ export function Landing({ idioma }: { idioma: Idioma }) {
   return (
     <main className="ld">
       {/* 1 · Portada estilo Uber Eats: titular, buscador de dirección y la app con pizzas */}
-      {/* C-DESFILE-FLOTA (4 nov): el desfile de la flota, con el lema de la startup arriba (sin
+      {/* C-DESFILE-FLOTA (4 nov): el desfile de la flota, con el lema de Divoox arriba (sin
           nombrar ciudad mientras ninguna está abierta: C-TEXTOS-PUBLICOS, 13 nov). */}
       <DesfileFlota lema={t.hero.etiqueta} servicios={a.servicios} />
       <section className="ld-hero">

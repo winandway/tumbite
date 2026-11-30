@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CIUDAD_EL_VIGIA as EVG, formatearMonto } from '@tumbite/compartido';
+import {
+  CIUDAD_EL_VIGIA as EVG,
+  REDES_SOCIALES,
+  VIDEOS_PUBLICADOS,
+  formatearMonto,
+} from '@tumbite/compartido';
+import { idiomaDelMensaje } from './idioma';
+import { conVideoRecomendado } from './redes';
 import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
 import { olvidarCacheTarifas } from '../rutas/tarifasWeb';
 import { sembrarTabuladorVigia } from '../semillaTabuladorVigia';
@@ -439,5 +446,94 @@ describe('C-CAMILA-SIN-CUPONES y C-CAMILA-ESTADO-DE-LA-BASE (examen unido del 26
     const pasajero = await e.persona('cliente', 'Luis Pasajero');
     await e.decir(pasajero.token, '¿Por qué no me aprueban?');
     expect(llamadas.length).toBe(1);
+  });
+});
+
+/**
+ * C-CAMILA-REDES-VIDEOS y C-CAMILA-IDIOMA-DEL-MENSAJE (30 nov 2026, caso de Richard en divoox.com:
+ * «como es el canal de youtube» y Camila contestó en inglés que Divoox no tenía canal). Las redes y
+ * los videos salen de las listas únicas de compartido; el idioma, del mensaje.
+ */
+describe('examen: canales, videos e idioma del mensaje', () => {
+  const decirEn = (
+    e: Awaited<ReturnType<typeof escenario>>,
+    token: string,
+    t: string,
+    idioma: 'es' | 'en',
+  ) =>
+    e.m.llamar('POST', '/datos/camila/mensaje', { texto: t, canal: 'web' }, token, {
+      'x-idioma': idioma,
+    });
+
+  it('«como es el canal de youtube» desde la página en inglés: contesta en español, con las cuatro redes, sin modelo', async () => {
+    const e = await escenario();
+    const llamadas = e.eco();
+    const cliente = await e.persona('cliente', 'Luis Cliente');
+    const r = await decirEn(e, cliente.token, 'como es el canal de youtube', 'en');
+    expect(r.estado).toBe(200);
+    const texto = r.datos.respuesta as string;
+    expect(texto).toMatch(/^Sí\. Divoox está en Facebook, Instagram, TikTok y YouTube/);
+    for (const red of REDES_SOCIALES) expect(texto).toContain(`${red.nombre} → ${red.url}`);
+    expect(texto).toContain(VIDEOS_PUBLICADOS[0]!.enlaces.youtube);
+    expect(texto).not.toMatch(/don.t have|no tenemos/i);
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it('«Do you have a YouTube channel?» en inglés: contesta en inglés con las redes', async () => {
+    const e = await escenario();
+    const cliente = await e.persona('cliente', 'Ana Client');
+    const texto = (await decirEn(e, cliente.token, 'Do you have a YouTube channel?', 'es')).datos
+      .respuesta as string;
+    expect(texto).toMatch(/^Yes\. Divoox is on Facebook, Instagram, TikTok and YouTube/);
+    expect(texto).toContain('YouTube → https://www.youtube.com/@divooxapp');
+  });
+
+  it('el modelo recibe las redes y los videos de las listas únicas, y la orden de contestar en el idioma del mensaje', async () => {
+    const e = await escenario();
+    const llamadas = e.eco();
+    const cliente = await e.persona('cliente', 'Marta Cliente');
+    await decirEn(e, cliente.token, 'tienen algun video para aprender a usar la app?', 'en');
+    const sistema = llamadas[0]?.sistema ?? '';
+    for (const red of REDES_SOCIALES) expect(sistema).toContain(red.url);
+    for (const v of VIDEOS_PUBLICADOS.filter((x) => x.idioma === 'es'))
+      expect(sistema).toContain(v.enlaces.youtube);
+    expect(sistema).toContain(
+      'Responde SIEMPRE en el idioma del último mensaje de la persona: español',
+    );
+  });
+
+  it('«¿cómo pido un viaje en moto?»: la respuesta trae el video que lo explica, antes del enlace de la guía', async () => {
+    const e = await escenario();
+    e.modelo((p, n) =>
+      n === 1
+        ? {
+            partes: [
+              { functionCall: { name: 'buscar_respuesta', args: { tema: 'pedir viaje en moto' } } },
+            ],
+            entrada: 10,
+            salida: 10,
+          }
+        : {
+            partes: [{ text: 'Abre Moto, elige tu destino y toca «Solicitar moto».' }],
+            entrada: 10,
+            salida: 10,
+          },
+    );
+    const cliente = await e.persona('cliente', 'Pedro Cliente');
+    const texto = (await e.decir(cliente.token, '¿cómo pido un viaje en moto?')).datos
+      .respuesta as string;
+    const video = VIDEOS_PUBLICADOS.find((v) => v.guia === 'ordering/ride-moto')!;
+    expect(texto).toContain(`Ver el video → ${video.enlaces.youtube}`);
+    expect(texto.split('\n').at(-1)).toMatch(
+      /^Ver la guía con capturas → https:\/\/divoox\.com\/es\/docs\/ordering\/ride-moto$/,
+    );
+  });
+
+  it('el idioma sale del mensaje y lo ambiguo sigue en el que venía', () => {
+    expect(idiomaDelMensaje('como es el canal de youtube')).toBe('es');
+    expect(idiomaDelMensaje('How do I sign up as a driver?')).toBe('en');
+    expect(idiomaDelMensaje('ok')).toBeNull();
+    expect(idiomaDelMensaje('Divoox')).toBeNull();
+    expect(conVideoRecomendado('Listo.', 'es')).toBe('Listo.');
   });
 });

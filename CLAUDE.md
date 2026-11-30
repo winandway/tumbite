@@ -62,9 +62,9 @@ Las reglas globales de Richard aplican; estas se suman.
 - Toda guía de Docs lleva capturas de la función: tres o más cuando la función tiene varios pasos, al menos una o dos si es pequeña. Las de funciones que se venden (anuncios, Plus, tarjetas, franquicias) llevan capturas grandes de cada paso: dónde se toca, qué se ve, cómo queda.
 - Primero capturas REALES de la app o del panel (sitio de pruebas, con datos neutros). Si la pantalla todavía no existe o no se puede encender, se hace una maqueta fiel y se marca para reemplazarla por la real apenas se pueda. Nunca se deja una guía sin imagen.
 
-## LA STARTUP DIVOOX (REGLA PRINCIPAL, Richard, 1 nov 2026)
+## NADA PÚBLICO DICE «STARTUP» (corregida el 30 nov 2026 por orden de Richard vía Gerencia)
 
-- Divoox es una startup, no «una empresa». En los textos donde se presenta (portada, Acerca de, franquicias, presentaciones, Docs de inicio, prensa) se dice «la startup Divoox». En el resto, simplemente «Divoox». En inglés: «the Divoox startup» / «Divoox, a startup…».
+- La regla del 1 nov («la startup Divoox») quedó reemplazada por la regla global de empresa grande: ningún texto público dice «startup», «beta» ni «estamos empezando» (web, Docs, buscadores, Camila, correos, apps). Divoox se presenta como «Divoox», «la plataforma Divoox» o «la app Divoox». Candado C-SIN-STARTUP (`apps/panel/src/sitio/textosPublicos.test.ts`).
 
 ## LA PÁGINA DE PROGRESO SE ACTUALIZA CON CADA TRABAJO Y SU LINK VA AL PIE (REGLA PRINCIPAL, Richard, 1 nov 2026)
 

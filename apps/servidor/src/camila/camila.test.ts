@@ -131,14 +131,15 @@ describe('C-CAMILA-IDENTIDAD: nunca dice que es humana', () => {
     const e = await escenario();
     const llamadas = modelo(texto('Sí, soy una persona real.'));
     const a = await e.conductor();
-    for (const p of [
-      '¿Eres una persona?',
-      'hola, ¿estoy hablando con un robot?',
-      'Are you a human?',
-    ]) {
+    // C-CAMILA-IDIOMA-DEL-MENSAJE: contesta en el idioma del mensaje (el inglés, en inglés).
+    for (const [p, verdad] of [
+      ['¿Eres una persona?', VERDAD.es],
+      ['hola, ¿estoy hablando con un robot?', VERDAD.es],
+      ['Are you a human?', VERDAD.en],
+    ] as const) {
       const r = await e.decir(a.token, p);
       expect(r.estado).toBe(200);
-      expect(r.datos.respuesta).toBe(VERDAD.es);
+      expect(r.datos.respuesta).toBe(verdad);
     }
     expect(llamadas).toHaveLength(0);
     expect(preguntaSiEsHumana('¿con quién hablo? ¿eres ia?')).toBe(true);

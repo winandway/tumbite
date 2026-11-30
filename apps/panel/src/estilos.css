@@ -8565,3 +8565,25 @@ body.modo-tableta .cabecera {
 .form-gerente-listo svg {
   color: #0d7a3a;
 }
+/* C-CATALOGO-VIDEOS: los videos más nuevos en la franja y el video de cada guía de Docs. */
+.franja-videos-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.franja-videos-lista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: #101010;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.docs-redes-video {
+  border: 1px solid #e6e7e9;
+  border-radius: 10px;
+  padding: 10px 14px;
+}

@@ -1,5 +1,11 @@
 import { createElement, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
+import {
+  type Idioma,
+  almacenNavegador,
+  enIdioma,
+  useBorrador,
+  videoDeGuia,
+} from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { ir } from '../../ruta';
 import { conIdioma, enEspanol } from '../../rutaIdioma';
@@ -551,6 +557,19 @@ function PaginaGuia({
         </ul>
       )}
       {videos.filter((v) => v.lugar === 'arriba').map(video)}
+      {/* C-CATALOGO-VIDEOS: el video publicado en las redes que explica esta guía (catálogo único). */}
+      {(() => {
+        // Solo si la guía no tiene su propio video de Docs (no se cargan dos ni nada de YouTube de más).
+        const publicado = videos.length ? null : videoDeGuia(`${seccion.id}/${guia.id}`, idioma);
+        return publicado ? (
+          <p className="docs-redes-video" data-testid="video-publicado">
+            <strong>Video:</strong> {publicado.titulo}{' '}
+            <a href={publicado.enlaces.youtube} target="_blank" rel="noopener noreferrer">
+              {idioma === 'en' ? 'Watch it on YouTube' : 'Míralo en YouTube'}
+            </a>
+          </p>
+        ) : null;
+      })()}
       {guia.pasos.length > 0 && (
         <>
           <h2>{t.pasos}</h2>

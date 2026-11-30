@@ -11,7 +11,7 @@ const T = {
     titulo: 'Contacto',
     quienes: 'Quiénes somos',
     lineas: [
-      'Divoox es una startup de reparto: comida, tiendas y paquetes en una sola app.',
+      'Divoox es la app de reparto que reúne comida, tiendas y paquetes en una sola app.',
       'Es un producto de',
       'empresa de Delaware con oficinas en Novi, Michigan, Estados Unidos.',
     ],
@@ -23,7 +23,7 @@ const T = {
     titulo: 'Contact',
     quienes: 'Who we are',
     lineas: [
-      'Divoox is a delivery startup: food, stores and packages in one app.',
+      'Divoox is the delivery app for food, stores and packages in one app.',
       'It’s a product of',
       'a Delaware company with offices in Novi, Michigan, United States.',
     ],

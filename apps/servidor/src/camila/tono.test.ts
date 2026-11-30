@@ -362,8 +362,9 @@ describe('C-CAMILA-ENLACE-GUIA: toda respuesta que sale de una guía termina con
           };
     });
     const r = (await e.decir('¿cómo pido una moto?')).datos.respuesta as string;
+    // C-CAMILA-REDES-VIDEOS: la guía de pedir moto tiene video: va justo antes del enlace de la guía.
     expect(r).toBe(
-      'Abre Moto, elige tu destino y toca «Solicitar moto».\n\nVer la guía con capturas → https://divoox.com/es/docs/ordering/ride-moto',
+      'Abre Moto, elige tu destino y toca «Solicitar moto».\n\nTambién tienes el video: «Regalo para tu primer viaje en Divoox».\nVer el video → https://www.youtube.com/shorts/G3A3HVCeaNM\n\nVer la guía con capturas → https://divoox.com/es/docs/ordering/ride-moto',
     );
   });
 
