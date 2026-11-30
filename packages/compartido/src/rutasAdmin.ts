@@ -198,6 +198,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/camila/recordatorios/:id/mensaje': 'tickets.responder',
   // C-WHATSAPP-FALTA: el mensaje «te falta» por WhatsApp (estado del canal, ajustes, uno y la zona).
   'GET /admin/camila/whatsapp': 'tickets.ver',
+  // C-WHATSAPP-PEDIDOS: avisos de pedidos por WhatsApp (interruptor y tablero).
+  'GET /admin/camila/whatsapp-avisos': 'tickets.ver',
+  'PUT /admin/camila/whatsapp-avisos': 'tickets.configurar',
   'PUT /admin/camila/whatsapp': 'tickets.configurar',
   'POST /admin/camila/whatsapp/plantillas/sincronizar': 'tickets.configurar',
   'POST /admin/camila/whatsapp/:id': 'tickets.responder',
@@ -733,6 +736,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/camila/recordatorios': CONSULTA,
   'POST /admin/camila/recordatorios/:id/mensaje': ficha('persona'),
   'GET /admin/camila/whatsapp': CONFIG,
+  'GET /admin/camila/whatsapp-avisos': CONFIG,
+  'PUT /admin/camila/whatsapp-avisos': CONFIG,
   'PUT /admin/camila/whatsapp': CONFIG,
   'POST /admin/camila/whatsapp/plantillas/sincronizar': CONFIG,
   'POST /admin/camila/whatsapp/:id': ficha('repartidor'),

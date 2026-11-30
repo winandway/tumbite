@@ -246,6 +246,11 @@ export async function avisarPasoViaje(
         ...(paso === 'llego' ? { canal: 'llego' as const } : {}),
       }),
     );
+    // C-WHATSAPP-PEDIDOS: los pasos que cambian la vida del pasajero también por WhatsApp.
+    if (!paraConductor) {
+      const { whatsappPasoViaje } = await import('./avisosWhatsappPasos');
+      await whatsappPasoViaje(env, db, operacionId, paso);
+    }
   } catch (e) {
     console.error('viajes: aviso del paso', paso, operacionId, e);
   }

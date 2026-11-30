@@ -5521,6 +5521,10 @@ CREATE INDEX IF NOT EXISTS rezagados_mensajes_dia ON rezagados_mensajes(creado_e
 -- C-WHATSAPP-FALTA (25 nov 2026): el aviso de entrega de Meta busca el mensaje «te falta» por su
 -- referencia (wamid). Parcial: solo cuenta como escritura de más en las filas de WhatsApp.
 CREATE INDEX IF NOT EXISTS rezagados_mensajes_whatsapp ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp';
+-- C-WHATSAPP-PEDIDOS (30 nov 2026): los avisos de pedidos por WhatsApp. Uno solo por persona, aviso y
+-- evento (se aparta ANTES de llamar a Meta) y su búsqueda por la referencia de Meta para el estado.
+CREATE UNIQUE INDEX IF NOT EXISTS rezagados_mensajes_aviso_unico ON rezagados_mensajes(usuario_id, paso, origen) WHERE canal = 'whatsapp_aviso';
+CREATE INDEX IF NOT EXISTS rezagados_mensajes_aviso_ref ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp_aviso';
 -- C-WHATSAPP-ENTRANTE (25 nov 2026): cada mensaje que nos escriben por WhatsApp, por su id de Meta, para
 -- que un reintento de Meta no lo procese dos veces, y el tope por número al día. Sin el número en claro:
 -- solo su huella (HMAC). Se limpia sola a los 7 días. Sin REFERENCES a propósito.

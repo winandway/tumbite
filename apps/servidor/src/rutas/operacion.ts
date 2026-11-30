@@ -2,6 +2,7 @@ import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { avisarPasoComida } from '../avisosComida';
+import { whatsappPasoComida } from '../avisosWhatsappPasos';
 import { ZONA_CONDUCTOR_SQL, ZONA_REAL_SQL } from '../cuentaPais';
 import { CODIGO_EN_ESPERA_CIUDAD, MENSAJE_EN_ESPERA_CIUDAD } from '../lugarEspera';
 import { LIMPIEZA_AVISOS_ENVIADOS } from '../avisosGuardados';
@@ -413,6 +414,8 @@ async function salirEnCamino(env: Env, db: D1Database, id: string, actorId: stri
     .bind(id)
     .first<{ nombre: string }>();
   await avisarAlCliente(env, db, id, (i) => AVISOS.enCamino(i, rep?.nombre.split(' ')[0] ?? ''));
+  // C-WHATSAPP-PEDIDOS: «va en camino» con la foto de la bolsa que tomó el repartidor.
+  await whatsappPasoComida(env, db, id, 'en_camino');
   // Pedidos agrupados: los que ya estén listos salen en el mismo viaje.
   const { results: hermanos } = await db
     .prepare(
@@ -432,6 +435,7 @@ async function salirEnCamino(env: Env, db: D1Database, id: string, actorId: stri
     await avisarAlCliente(env, db, h.id, (i) =>
       AVISOS.enCamino(i, rep?.nombre.split(' ')[0] ?? ''),
     );
+    await whatsappPasoComida(env, db, h.id, 'en_camino');
   }
 }
 
@@ -795,6 +799,8 @@ export async function aceptarPedido(
   );
   if (!cambio) return;
   await avisarAlCliente(env, db, pedidoId, (i, f) => AVISOS.pedidoAceptado(i, f.restaurante));
+  // C-WHATSAPP-PEDIDOS: «el negocio aceptó tu pedido» también por WhatsApp.
+  await whatsappPasoComida(env, db, pedidoId, 'aceptado');
   // C-COMIDA-PAGO-RESTAURANTE: en la recogida en el local no hay conductor que esperar: el cliente
   // ya puede pagarle la comida al restaurante.
   await alAceptarRestaurante(env, db, pedidoId);
@@ -3325,6 +3331,7 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
   if (modo === 'ausente') await cerrarComoAusente(c.env, db, id, u, nota);
   else {
     await avisarAlCliente(c.env, db, c.req.param('id'), (i) => AVISOS.entregado(i));
+    await whatsappPasoComida(c.env, db, c.req.param('id'), 'entregado');
     // C-CORREO-ENTREGA: el correo con la foto; si falla, la entrega ya quedó (queda en el canario).
     await correoDeEntrega(c.env, db, id).catch((e: unknown) =>
       console.error('correo de entrega', id, e),
@@ -4146,6 +4153,7 @@ operacion.post('/restaurante/pedidos/:id/entregado-local', async (c) => {
     console.error('referidos: crédito de quien invitó', id, e),
   );
   await avisarAlCliente(c.env, db, id, (i) => AVISOS.entregado(i));
+  await whatsappPasoComida(c.env, db, id, 'entregado');
   return c.json({ ok: true });
 });
 
