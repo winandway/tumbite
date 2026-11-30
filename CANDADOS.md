@@ -8350,6 +8350,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** El consentimiento solo se nombra si ya tomó la cara y no lo aceptó. La luz de las listas nombra todo lo que falta, sin «+N».
 - **Candados.** `consentimientoConLaCara.test.ts` y el bloque C-LUZ-LISTA-COMPLETA de `KycSimple.test.tsx` (rojo comprobado en los dos).
 - **Qué NO tocar.** No volver a recortar la lista de la luz. Si el consentimiento se separa de la cara en Driver, se cambia esta regla en el mismo trabajo.
+
 ## C-RESUMEN-RAPIDO — el Resumen del superadmin se ve al instante y no crece con las ciudades (30 nov 2026, Richard vía Gerencia, paquete B) — todos los países · panel
 
 - **Qué se rompió:** el Resumen quedaba en blanco cinco o seis segundos. Medido en el sitio de pruebas: el servidor hacía siete consultas SEGUIDAS por cada ciudad y por cada franquicia (2,5 s con seis ciudades, y crecía con cada ciudad nueva); la pantalla mostraba «…» hasta que llegaba y recién entonces pedía las gráficas (otra espera en fila).
@@ -8373,6 +8374,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Clientes piloto:** `GET /admin/piloto/clientes?zona=` lista las cuentas de cliente de prueba de la ciudad con su saldo y su regalo. `POST /admin/saldo-clientes/piloto` crea la cuenta como el alta del equipo (correo `<números>@celular.divoox.invalid`, `alta_equipo_por`, términos), marcada `es_prueba = 1` (C-CUENTA-PRUEBA: los reportes la dejan fuera), exige el consentimiento de la persona y carga el regalo con la MISMA pieza de «Saldo de clientes» (`cargarSaldoCliente`, motivo `carrera_regalo`, con sus topes). Si el regalo no pasa, la cuenta queda creada y se dice por qué. Un celular que ya tiene cuenta da 409 con el nombre de esa cuenta. Crear pide el permiso `dinero.reembolsar` (el mismo de cargar saldo).
 - **Pruebas:** `apps/servidor/src/rutas/enVivo.test.ts` («C-PILOTO-TABLERO…») y `apps/panel/src/panel/enVivo.test.tsx`. Rojo comprobado sin la ruta montada.
 - **Qué NO tocar:** no crear clientes piloto sin consentimiento; no cargar el regalo por otro camino que no sea `cargarSaldoCliente`.
+
 ## C-WHATSAPP-PEDIDOS, 0.46, 0.5b-2 y 0.5b-3 — avisos de pedidos por WhatsApp, saldo cargado, llamado a conectarse y bonos por meta (30 nov 2026, paquete H de Gerencia, orden de Richard) — todos los países
 
 - **Plantillas (Meta):** `apps/servidor/src/whatsappPlantillasAvisos.ts` (diecisiete avisos, español `es` e inglés `en_US`, categoría UTILIDAD; tres con foto arriba). Se crean con `node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar` (sube una foto de muestra a Meta para las que llevan imagen) y se miran con `--estado`. El servidor sigue su estado (`PLANTILLAS_SEGUIDAS` en `whatsappFalta.ts`: sincronización de cada hora y aviso de Meta). `divoox_envio_numero_entrega` la rechazó Meta (INCORRECT_CATEGORY: el número de entrega es verificación): el que recibe un envío recibe `divoox_envio_va_para_ti` y el número aparte por `divoox_codigo`. Prueba `whatsappPlantillasAvisos.test.ts` (sin variable al principio ni al final ni dos seguidas, un ejemplo por variable, nada de «código»/«contraseña»/ofertas; vista en rojo).
@@ -8425,3 +8427,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 - **Qué es.** `embudoRegistro` devuelve `resumen`: empiezan (abrieron el registro), terminan (cuentas reales del período con el celular confirmado, en clientes; con sus papeles enviados, en conductores) y la mediana y el percentil 90 en minutos desde crear la cuenta, con las horas que guarda la base (no lo que anota la app). El panel lo muestra arriba del Embudo de registro.
 - **Candado.** `rastro.test.ts`, «C-EMBUDO-TIEMPOS», y `RobotIdentidad.test.tsx` (panel). Rojo: sin el resumen → falla.
+
+## C-REQUISITOS-RECORRIDO · Moto y Carro recuperan sus requisitos de fábrica antes de encenderse en el recorrido (30 nov 2026, Gerencia) — guiones
+
+- Qué se rompió: la tanda cuatro de la verificación de main cayó en regalosDivoox (inglés, Novi) con «servicio_pasajeros_sin_requisitos_minimos» al encender Moto en la zona.
+- Causa real: varios guiones apartan los requisitos de Moto o Carro y los devuelven al final. Si una pasada se cortaba antes de devolverlos, la siguiente copiaba la lista ya vacía y al terminar no devolvía nada. La base quedaba sin el piso de pasajeros y el disparador servicios_zona_piso_pasajeros frenaba el encendido.
+- Qué se hizo: pieza única `e2e/recorrido/requisitosDePrueba.ts` (`reponerRequisitos`). Lee los requisitos de fábrica del mismo schema.sql y los repone sin pisar cambios. Se llama antes de encender Moto y en la limpieza, en regalosDivoox y capturasTienda.
+- Cómo comprobar: borrar a propósito los requisitos de Moto al empezar regalosDivoox. Sin la pieza, la pasada en inglés cae en rojo con el mismo error. Con la pieza, pasa.
+- Qué NO tocar: no se quita el disparador del piso de pasajeros, ni se copia la lista de requisitos a mano en los guiones.

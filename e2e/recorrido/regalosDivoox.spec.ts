@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { devices, expect, test } from './fixtures';
+import { reponerRequisitos } from './requisitosDePrueba';
 import { sqlLocal } from './sqlLocal';
 import { SQL_TASA_EJEMPLO } from './tasaEjemplo';
 
@@ -128,6 +129,9 @@ for (const idioma of ['es', 'en'] as const) {
     // en las pruebas del servidor). En el sitio de pruebas lo hace el equipo desde el panel.
     sql(`INSERT OR IGNORE INTO servicios_implementados (servicio_id, contrato) VALUES ('moto', 1)`);
     sql(`UPDATE servicios SET estado = 'disponible' WHERE id = 'moto'`);
+    // C-REQUISITOS-RECORRIDO: el piso de pasajeros de Moto vuelve antes de encenderlo, aunque una
+    // pasada anterior se haya cortado sin devolverlo (la base no deja encender Moto sin él).
+    reponerRequisitos('moto');
     sql(`INSERT INTO servicios_zona (servicio_id, zona_id, estado) VALUES ('moto', '${z.id}', 'disponible')
          ON CONFLICT(servicio_id, zona_id) DO UPDATE SET estado = 'disponible'`);
     const tarifa = await request.post('/datos/admin/viajes/tarifas', {
@@ -530,6 +534,8 @@ for (const idioma of ['es', 'en'] as const) {
         sql(
           `INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) VALUES ('${String(r.servicio_id)}', '${String(r.requisito)}', ${Number(r.obligatorio)})`,
         );
+      // C-REQUISITOS-RECORRIDO: si lo apartado ya venía vacío, vuelven igual los de fábrica.
+      reponerRequisitos('moto');
       sql(`UPDATE servicios_zona SET estado = 'proximamente' WHERE servicio_id = 'moto'`);
       sql(`UPDATE servicios SET estado = 'proximamente' WHERE id = 'moto'`);
       sql(`DELETE FROM servicios_implementados WHERE servicio_id = 'moto'`);

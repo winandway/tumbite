@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
 import { VERSION_TERMINOS, geohash } from '@tumbite/compartido';
 import { expect, test } from './fixtures';
+import { reponerRequisitos } from './requisitosDePrueba';
 import { sqlLocal } from './sqlLocal';
 import { SQL_TASA_EJEMPLO } from './tasaEjemplo';
 
@@ -248,6 +249,9 @@ for (const idioma of ['es', 'en'] as const)
     sql(`INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, idioma)
          VALUES ('${z.id}', '${z.nombre}', '${z.pais}', 'USD', '${z.tz}', ${z.lat}, ${z.lng}, 15, 1, '${idioma}')`);
     const SERVICIOS: readonly string[] = C.servicios;
+    // C-REQUISITOS-RECORRIDO: el piso de pasajeros vuelve antes de encender, aunque una pasada
+    // anterior se haya cortado sin devolverlo.
+    for (const s of ['moto', 'carro']) reponerRequisitos(s);
     for (const s of TODOS) {
       const abierto = SERVICIOS.includes(s);
       sql(
@@ -739,5 +743,7 @@ async function viajes(
       sql(
         `INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) VALUES ('${String(r.servicio_id)}', '${String(r.requisito)}', ${Number(r.obligatorio)})`,
       );
+    // C-REQUISITOS-RECORRIDO: si lo apartado ya venía vacío, vuelven igual los de fábrica.
+    reponerRequisitos(viaje);
   }
 }
