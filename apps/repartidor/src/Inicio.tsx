@@ -2968,11 +2968,12 @@ export function Inicio() {
           borderBottomColor: '#E6E7EA',
         }}
       >
-        <View>
+        {/* C-FILA-PERFIL-CABE: el texto se parte en renglones; la flecha queda siempre adentro. */}
+        <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
           <Text style={{ fontWeight: '700', color: C.secundario }}>{nombre}</Text>
           {detalle ? <Text style={{ color: '#666B73', fontSize: 12 }}>{detalle}</Text> : null}
         </View>
-        <Text style={{ color: '#6B7078', fontSize: 18 }}>{abierto ? '˅' : '›'}</Text>
+        <Text style={{ color: '#6B7078', fontSize: 18, flexShrink: 0 }}>{abierto ? '˅' : '›'}</Text>
       </Pressable>
     );
     return lienzo(
@@ -3048,9 +3049,7 @@ export function Inicio() {
                 idioma === 'en' ? 'My team and invitations' : 'Mi equipo e invitaciones',
                 () => setVista('miEquipo'),
                 false,
-                idioma === 'en'
-                  ? 'Your code and your people'
-                  : 'Tu código y tu gente',
+                idioma === 'en' ? 'Your code and your people' : 'Tu código y tu gente',
               )}
               {/* C-MODELO-GERENTE-ZONA: «Equipo de taxi o mototaxi» era del modelo viejo de líneas con jefe; queda
                   apagado. Se entra al equipo del Gerente de Zona con su código desde «Mi equipo e invitaciones». */}
