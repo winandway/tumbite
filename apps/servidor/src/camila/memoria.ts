@@ -1,4 +1,4 @@
-import { correoCanonico } from '@tumbite/compartido';
+import { correoCanonico, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import { paisConLugarSql } from '../cuentaPais';
 import { TOPE_DIARIO_CENTAVOS, TOPE_MAXIMO_CENTAVOS } from './modelo';
@@ -169,14 +169,37 @@ export async function personaDeTelefono(db: D1Database, telefono: string) {
     .prepare(`SELECT ${COLUMNAS} FROM camila_personas WHERE telefono = ?`)
     .bind(telefono)
     .first<Persona>();
-  if (ya) return ya;
+  if (ya?.usuario_id) return ya;
+  // C-WHATSAPP-CUENTA (30 nov 2026): el celular canónico de la cuenta se guarda SOLO con dígitos
+  // («584121234567») y el número de Meta llega con «+». Se busca de las dos formas; antes nunca se
+  // encontraba la cuenta y todo el que escribía por WhatsApp quedaba como visitante.
+  const canonico = telefonoCanonico(telefono) ?? telefono.replace(/\D/g, '');
   const u = await db
     .prepare(
-      "SELECT id FROM usuarios WHERE telefono_canonico = ? AND activo = 1 AND rol <> 'admin' ORDER BY rol = 'repartidor' DESC, creado_en DESC LIMIT 1",
+      "SELECT id FROM usuarios WHERE telefono_canonico IN (?1, ?2) AND activo = 1 AND rol <> 'admin' ORDER BY rol = 'repartidor' DESC, creado_en DESC LIMIT 1",
     )
-    .bind(telefono)
+    .bind(canonico, telefono)
     .first<{ id: string }>();
-  if (u) return personaDeUsuario(db, u.id);
+  if (u) {
+    // La ficha sin cuenta que ya escribía por WhatsApp pasa a ser la de su cuenta (si no tenía una).
+    if (ya) {
+      const deCuenta = await db
+        .prepare('SELECT 1 FROM camila_personas WHERE usuario_id = ?')
+        .bind(u.id)
+        .first();
+      if (!deCuenta) {
+        await db
+          .prepare(
+            "UPDATE camila_personas SET usuario_id = ?, actualizado_en = datetime('now') WHERE id = ?",
+          )
+          .bind(u.id, ya.id)
+          .run();
+        return { ...ya, usuario_id: u.id };
+      }
+    }
+    return personaDeUsuario(db, u.id);
+  }
+  if (ya) return ya;
   return crear(db, { telefono });
 }
 

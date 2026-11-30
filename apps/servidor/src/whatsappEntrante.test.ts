@@ -4,6 +4,8 @@ import { mundo } from './pruebas/ayuda';
 import { createHash } from 'node:crypto';
 import type { Env } from './env';
 import { correrRezagados } from './rezagados';
+import { ENLACES_RICHARD, enlacesPedidos } from './camila/enlacesRichard';
+import { rutaSuperadmin } from './superadmin';
 import {
   ENTRANTES_POR_NUMERO_DIA,
   MAX_INTENTOS_ENTRANTE,
@@ -51,7 +53,8 @@ async function escenario(extra: Record<string, unknown> = {}) {
   const m = mundo({ ...META, ...extra });
   const rep = await m.cuenta('repartidor', 'Marina Ejemplo');
   await m.DB.prepare(
-    "UPDATE usuarios SET idioma = 'es', telefono = '+584121234567', telefono_canonico = '+584121234567' WHERE id = ?",
+    // El registro guarda el celular canónico SOLO con dígitos (C-WHATSAPP-CUENTA).
+    "UPDATE usuarios SET idioma = 'es', telefono = '+584121234567', telefono_canonico = '584121234567' WHERE id = ?",
   )
     .bind(rep.id)
     .run();
@@ -331,5 +334,123 @@ describe('C-WHATSAPP-ENTRANTE', () => {
       wamid: string;
     }>();
     expect(quedan.results.map((r) => r.wamid)).toEqual(['wamid.nuevo']);
+  });
+});
+
+/**
+ * C-WHATSAPP-CUENTA (30 nov 2026) — todos los países. Comprobado en ROJO: con la búsqueda vieja (el
+ * número con «+» contra el canónico guardado solo con dígitos) la cuenta nunca se encontraba y quien
+ * escribía quedaba como visitante.
+ */
+describe('C-WHATSAPP-CUENTA', () => {
+  it('quien escribe por WhatsApp con su celular de la cuenta es atendido como su cuenta', async () => {
+    const s = await escenario();
+    simularMeta();
+    await s.entra([{ id: 'wamid.cuenta', type: 'text', text: { body: 'Hola' } }]);
+    const h = await s.hilo();
+    expect(h[0]).toMatchObject({ autor: 'persona', texto: 'Hola' });
+  });
+
+  it('la ficha sin cuenta que ya escribía pasa a ser la de su cuenta', async () => {
+    const s = await escenario();
+    simularMeta();
+    // Se borra la ficha de la cuenta y queda una vieja sin cuenta con su número (como en producción).
+    await s.m.DB.prepare('DELETE FROM camila_personas WHERE usuario_id = ?').bind(s.rep.id).run();
+    await s.m.DB.prepare(
+      "INSERT INTO camila_personas (id, telefono, nombre, idioma) VALUES ('p-vieja', '+584121234567', '', 'es')",
+    ).run();
+    await s.entra([{ id: 'wamid.vieja', type: 'text', text: { body: 'Hola otra vez' } }]);
+    const p = await s.m.DB.prepare(
+      "SELECT usuario_id FROM camila_personas WHERE id = 'p-vieja'",
+    ).first<{ usuario_id: string | null }>();
+    expect(p?.usuario_id).toBe(s.rep.id);
+  });
+});
+
+/**
+ * C-CAMILA-ENLACES-RICHARD (30 nov 2026, pedido de Richard por Gerencia) — todos los países. Richard pide
+ * por WhatsApp un enlace del panel y Camila se lo pasa completo, con https; a otro número, nunca.
+ * Comprobado en ROJO: sin la comprobación del número del dueño, el otro número recibía el enlace.
+ */
+describe('C-CAMILA-ENLACES-RICHARD', () => {
+  const SEMILLA = 'semilla-de-prueba-del-superadmin';
+  async function conRichard() {
+    const s = await escenario({
+      ADMIN_CORREOS: 'dueno@ejemplo.com',
+      ADMIN_SEMILLA: SEMILLA,
+      SITIO_URL: 'https://divoox.com',
+    });
+    const richard = await s.m.cuenta('admin', 'Richard Ejemplo');
+    await s.m.DB.prepare(
+      "UPDATE usuarios SET correo = 'dueno@ejemplo.com', telefono = '+12485550123', telefono_canonico = '12485550123' WHERE id = ?",
+    )
+      .bind(richard.id)
+      .run();
+    const ruta = await rutaSuperadmin({ ADMIN_SEMILLA: SEMILLA } as never);
+    return { ...s, richard, ruta };
+  }
+
+  it('entiende el pedido con cualquier palabra', () => {
+    const claves = (t: string) => enlacesPedidos(t).map((e) => e.clave);
+    expect(claves('pásame el link de las ciudades')).toEqual([
+      'agregar-ciudad',
+      'abrir-servicio',
+      'ciudades',
+    ]);
+    expect(claves('¿Dónde agrego una ciudad?')).toContain('agregar-ciudad');
+    expect(claves('mándame el enlace de verificaciones')).toEqual(['verificaciones']);
+    expect(claves('link de los agentes y su caja')).toEqual(['agentes']);
+    expect(claves('el link de los gerentes de zona')).toEqual(['gerentes']);
+    expect(claves('pasame el link del progreso')).toEqual(['progreso']);
+    expect(claves('mis enlaces')).toHaveLength(ENLACES_RICHARD.length);
+    // Una pregunta que no pide un enlace sigue a Camila.
+    expect(claves('¿cuántas ciudades tenemos abiertas?')).toEqual([]);
+    expect(claves('hola')).toEqual([]);
+  });
+
+  it('el número de Richard recibe el enlace de ciudades completo, con https y sin IA', async () => {
+    const s = await conRichard();
+    const salidas = simularMeta();
+    await s.entra(
+      [{ id: 'wamid.ciudades', type: 'text', text: { body: 'Pásame el link de las ciudades' } }],
+      { desde: '12485550123' },
+    );
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]!.para).toBe('12485550123');
+    expect(salidas[0]!.texto).toContain(`https://divoox.com/panel/${s.ruta}/zones`);
+    expect(salidas[0]!.texto).toContain(`https://divoox.com/panel/${s.ruta}/moto`);
+    expect(salidas[0]!.texto).toContain(`https://divoox.com/panel/${s.ruta}/cities`);
+    expect(await s.contar('camila_casos')).toBe(0);
+  });
+
+  it('otro número que pide lo mismo NO recibe ningún enlace del panel', async () => {
+    const s = await conRichard();
+    const salidas = simularMeta();
+    await s.entra(
+      [{ id: 'wamid.otro', type: 'text', text: { body: 'Pásame el link de las ciudades' } }],
+      { desde: '584121234567' },
+    );
+    expect(salidas.length).toBeLessThanOrEqual(1);
+    for (const x of salidas) {
+      expect(x.texto).not.toContain('/panel/');
+      expect(x.texto).not.toContain(String(s.ruta));
+    }
+    const h = await s.hilo();
+    expect(h.every((x) => !x.texto.includes('/panel/'))).toBe(true);
+  });
+
+  it('una cuenta del equipo que NO es el dueño tampoco recibe el enlace', async () => {
+    const s = await conRichard();
+    const salidas = simularMeta();
+    const otro = await s.m.cuenta('admin', 'Soporte Ejemplo');
+    await s.m.DB.prepare(
+      "UPDATE usuarios SET telefono = '+12485550999', telefono_canonico = '12485550999' WHERE id = ?",
+    )
+      .bind(otro.id)
+      .run();
+    await s.entra([{ id: 'wamid.equipo', type: 'text', text: { body: 'mis enlaces' } }], {
+      desde: '12485550999',
+    });
+    for (const x of salidas) expect(x.texto).not.toContain('/panel/');
   });
 });

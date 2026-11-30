@@ -4,6 +4,7 @@ import { guardarError } from './errores';
 import { whatsappConfigurado } from './whatsapp';
 import { telefonoE164 } from './sms';
 import { enviarPorCanal } from './camila/canales';
+import { respuestaEnlacesRichard } from './camila/enlacesRichard';
 import { recibirMensaje } from './camila/cerebro';
 import { type Persona, personaDeTelefono, sentenciaMensaje } from './camila/memoria';
 
@@ -218,6 +219,32 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       ]);
       await enviarPorCanal(env, db, persona, 'whatsapp', confirma);
       return { wamid, resultado: 'baja', persona: persona.id };
+    }
+    // C-CAMILA-ENLACES-RICHARD: Richard (y solo él, por su número) pide un enlace del panel y lo recibe
+    // al momento, sin IA. Cualquier otro número sigue a Camila como siempre.
+    const enlaces =
+      m.type === 'text' ? await respuestaEnlacesRichard(env, db, para, texto, idioma) : null;
+    if (enlaces) {
+      await db.batch([
+        sentenciaMensaje(db, { personaId: persona.id, canal: 'whatsapp', autor: 'persona', texto }),
+        sentenciaMensaje(db, {
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'camila',
+          texto: enlaces,
+          herramienta: 'enlaces_richard',
+        }),
+      ]);
+      const r = await enviarPorCanal(env, db, persona, 'whatsapp', enlaces);
+      // Nunca en silencio: si no salió, queda en los errores del servidor (el canario lo muestra).
+      if (!r.enviado)
+        await guardarError(
+          db,
+          'WHATSAPP',
+          'whatsapp/enlaces-richard',
+          new Error(`no salió: ${r.motivo ?? 'sin motivo'}`),
+        ).catch(() => undefined);
+      return { wamid, resultado: 'atendido', persona: persona.id };
     }
     await recibirMensaje(env, db, persona, 'whatsapp', texto, {
       // Un número sin cuenta se atiende como visitante: sin herramientas ni datos de cuenta.
