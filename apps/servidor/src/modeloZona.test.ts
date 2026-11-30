@@ -70,8 +70,10 @@ describe('C-MODELO-GERENTE-ZONA · el modelo de líneas con jefe está apagado',
     expect(LINEAS_CON_JEFE_ACTIVAS).toBe(false);
   });
 
-  it('el registro con el código del Gerente sigue igual y el Gerente acepta con un toque', async () => {
-    const { m, gerente, equipo, c } = await escenario();
+  // C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el código del Gerente
+  // se entra DIRECTO a su equipo; ya no queda solicitud que aceptar.
+  it('con el código del Gerente se entra directo a su equipo, sin solicitud que aceptar', async () => {
+    const { m, equipo, c } = await escenario();
     const p = await m.llamar(
       'POST',
       '/datos/repartidor/linea/pedir',
@@ -79,13 +81,7 @@ describe('C-MODELO-GERENTE-ZONA · el modelo de líneas con jefe está apagado',
       c.token,
     );
     expect(p.estado, JSON.stringify(p.datos)).toBe(201);
-    const ok = await m.llamar(
-      'POST',
-      `/datos/repartidor/linea/solicitudes/${c.id}`,
-      { aceptar: true },
-      gerente.token,
-    );
-    expect(ok.estado, JSON.stringify(ok.datos)).toBe(200);
+    expect(p.datos.pendiente).toBe(false);
     const fila = await m.DB.prepare('SELECT equipo_id FROM miembros_equipo WHERE usuario_id = ?')
       .bind(c.id)
       .first<{ equipo_id: string }>();

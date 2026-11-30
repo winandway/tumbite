@@ -15,7 +15,7 @@ import {
   misInvitaciones,
   resolverCodigo,
 } from '../programaReferidos';
-import { esLinea, usarCodigoDeConductor } from '../lineas';
+import { esEquipoDeGerente, esLinea, usarCodigoDeConductor } from '../lineas';
 import { equipoDelLider } from '../equipoLider';
 
 /**
@@ -149,14 +149,18 @@ programaReferidos.get('/admin/equipos/:id', async (c) => {
 programaReferidos.get('/publico/invitacion/:codigo', limiteIntentos(30, 60_000), async (c) => {
   const r = await resolverCodigo(base(c), c.req.param('codigo'));
   if (!r) return c.json({ invitacion: null }, 404);
+  const linea = r.equipoId ? await esLinea(base(c), r.equipoId) : false;
+  // C-EQUIPO-GERENTE-DIRECTO: el equipo de un Gerente de Zona se une directo (nunca «línea»).
+  const gerente = linea && r.equipoId ? await esEquipoDeGerente(base(c), r.equipoId) : false;
   return c.json({
     invitacion: {
       codigo: r.codigo,
       nombre: r.nombre,
       equipo: r.equipo,
       ciudad: r.ciudad,
-      // C-LINEAS-TAXI: el código de una línea pide entrar; el líder acepta.
-      linea: r.equipoId ? await esLinea(base(c), r.equipoId) : false,
+      gerente,
+      // C-LINEAS-TAXI: el código de una línea pide entrar; el líder acepta (solo con el modelo viejo).
+      linea: linea && !gerente,
     },
   });
 });
@@ -187,7 +191,12 @@ programaReferidos.post('/repartidor/invitacion', limiteIntentos(10, 60_000), asy
   // C-CAMILA-LIDER: el líder recibe el contador de su equipo (a una línea solo le llega la solicitud).
   if (r.equipo && !r.linea) await alUnirseAlEquipo(c.env, base(c), u.id);
   return c.json(
-    { ok: true, nombre: r.nombre, equipo: r.linea ?? r.equipo, pendiente: Boolean(r.linea) },
+    {
+      ok: true,
+      nombre: r.nombre,
+      equipo: r.linea ?? r.equipo,
+      pendiente: Boolean(r.linea) && !r.directo,
+    },
     201,
   );
 });

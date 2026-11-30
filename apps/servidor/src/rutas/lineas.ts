@@ -417,7 +417,8 @@ lineas.post('/repartidor/linea/pedir', limiteIntentos(10, 60_000), async (c) => 
   const db = base(c);
   if (d.codigo) {
     const r = await usarCodigoDeConductor(c.env, db, u.id, d.codigo);
-    return c.json({ ok: true, pendiente: Boolean(r.linea), linea: r.linea }, 201);
+    // C-EQUIPO-GERENTE-DIRECTO: al equipo del Gerente de Zona se entra directo, sin quedar pendiente.
+    return c.json({ ok: true, pendiente: Boolean(r.linea) && !r.directo, linea: r.linea }, 201);
   }
   if (!LINEAS_CON_JEFE_ACTIVAS) throw modeloViejoApagado();
   if (!d.lineaId) throw new ErrorDatos('Elige tu línea de la lista.', 'lineaId', 422);

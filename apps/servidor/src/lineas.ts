@@ -1,4 +1,4 @@
-import { pareceTelefono, telefonoCanonico } from '@tumbite/compartido';
+import { LINEAS_CON_JEFE_ACTIVAS, pareceTelefono, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId, nuevoToken } from './cripto';
 import { sqlFiltroCuentas } from './rutas/cuentaPrueba';
 import type { Env } from './env';
@@ -163,6 +163,16 @@ export async function pedidosDeLinea(db: D1Database, equipoId: string) {
     telefono: String(r.telefono ?? ''),
     desde: String(r.creado_en),
   }));
+}
+
+/**
+ * C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
+ * Gerente de Zona (LINEAS_CON_JEFE_ACTIVAS = false), el equipo que nació como «línea» es el equipo
+ * del Gerente de Zona: quien entra con su código queda DIRECTO en el equipo, sin solicitud ni «su
+ * líder te acepta».
+ */
+export async function esEquipoDeGerente(db: D1Database, equipoId: string): Promise<boolean> {
+  return !LINEAS_CON_JEFE_ACTIVAS && (await esLinea(db, equipoId));
 }
 
 /** ¿Este equipo es una línea? (Los equipos de referidos no lo son.) */
@@ -713,10 +723,41 @@ export async function pedirEntrada(
       'codigo',
       409,
     );
-  if (ya?.rol === 'pendiente' && ya.equipoId === equipoId) return { linea: l, repetido: true };
+  if (LINEAS_CON_JEFE_ACTIVAS && ya?.rol === 'pendiente' && ya.equipoId === equipoId)
+    return { linea: l, repetido: true, directo: false };
   const zona = await zonaDelConductor(db, usuarioId);
   if (zona && zona !== l.zonaId)
     throw new ErrorDatos(`Ese equipo es de ${l.ciudad}. Su código solo vale allá.`, 'codigo', 409);
+  if (!LINEAS_CON_JEFE_ACTIVAS) {
+    // C-EQUIPO-GERENTE-DIRECTO: entra directo al equipo del Gerente de Zona. La fila de
+    // pedidos_linea queda como «aceptada» para el historial (cuándo entró y con qué código).
+    await db.batch([
+      db
+        .prepare('INSERT OR IGNORE INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
+        .bind(usuarioId, equipoId),
+      db
+        .prepare(
+          `INSERT INTO pedidos_linea (usuario_id, equipo_id, estado, resuelto_en) VALUES (?, ?, 'aceptada', datetime('now'))
+           ON CONFLICT(usuario_id) DO UPDATE SET equipo_id = excluded.equipo_id, estado = 'aceptada', resuelto_en = datetime('now')`,
+        )
+        .bind(usuarioId, equipoId),
+    ]);
+    if (env) {
+      const quien = await db
+        .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+        .bind(usuarioId)
+        .first<{ nombre: string }>();
+      await notificar(env, db, { id: l.liderId, app: 'repartidor' }, (i) => ({
+        titulo: i === 'es' ? 'Alguien entró con tu código' : 'Someone joined with your code',
+        cuerpo:
+          i === 'es'
+            ? `${quien?.nombre ?? 'Un conductor'} ya es parte de tu equipo ${l.nombre}. Míralo en «Mi equipo».`
+            : `${quien?.nombre ?? 'A driver'} is now on your team ${l.nombre}. See them in “My team”.`,
+        datos: { tipo: 'equipo_nuevo' },
+      })).catch((e: unknown) => console.error('lineas: aviso al gerente', String(e)));
+    }
+    return { linea: l, repetido: false, directo: true };
+  }
   await db
     .prepare(
       `INSERT INTO pedidos_linea (usuario_id, equipo_id, estado) VALUES (?, ?, 'pendiente')
@@ -739,7 +780,7 @@ export async function pedirEntrada(
       datos: { tipo: 'equipo_nuevo' },
     })).catch((e: unknown) => console.error('lineas: aviso al líder', String(e)));
   }
-  return { linea: l, repetido: false };
+  return { linea: l, repetido: false, directo: false };
 }
 
 /** El líder acepta o rechaza con un toque. */
@@ -1019,7 +1060,7 @@ export async function usarCodigoDeConductor(
         )
         .bind(usuarioId, r.linea.zonaId),
     ]);
-    return { ...c, linea: r.linea.nombre as string | null };
+    return { ...c, linea: r.linea.nombre as string | null, directo: r.directo };
   }
   const v = await vincularConductor(db, usuarioId, escrito);
   // C-EQUIPO-LIDER-AVISO: el líder del equipo sabe en el momento que alguien entró con su código
@@ -1038,7 +1079,7 @@ export async function usarCodigoDeConductor(
       datos: { tipo: 'equipo_nuevo' },
     })).catch((e: unknown) => console.error('equipos: aviso al líder', String(e)));
   }
-  return { ...v, linea: null as string | null };
+  return { ...v, linea: null as string | null, directo: false };
 }
 
 /**

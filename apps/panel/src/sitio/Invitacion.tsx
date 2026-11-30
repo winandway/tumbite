@@ -14,6 +14,9 @@ const T = {
     equipo: (e: string, c: string | null) => `Vas a entrar al equipo «${e}»${c ? ` de ${c}` : ''}.`,
     linea: (e: string, c: string | null) =>
       `Vas a pedir entrar a la línea «${e}»${c ? ` de ${c}` : ''}. Su líder te acepta con un toque.`,
+    // C-EQUIPO-GERENTE-DIRECTO: al equipo del Gerente de Zona se entra directo.
+    gerente: (n: string, c: string | null) =>
+      `Te unes al equipo de ${n}, Gerente de Zona de Divoox${c ? ` en ${c}` : ''}. Entras directo, sin esperar a que nadie te acepte.`,
     pasos: 'Cómo entrar',
     paso1: 'Baja la app. Si vas a manejar, baja Divoox Driver; si vas a pedir, baja Divoox.',
     paso1Equipo:
@@ -33,6 +36,8 @@ const T = {
     equipo: (e: string, c: string | null) => `You’ll join the “${e}” team${c ? ` in ${c}` : ''}.`,
     linea: (e: string, c: string | null) =>
       `You’ll ask to join the “${e}” line${c ? ` in ${c}` : ''}. Its leader accepts you with one tap.`,
+    gerente: (n: string, c: string | null) =>
+      `You join the team of ${n}, Divoox Zone Manager${c ? ` in ${c}` : ''}. You’re in right away, with no one needing to accept you.`,
     pasos: 'How to join',
     paso1: 'Get the app. If you’ll drive, get Divoox Driver; if you’ll order, get Divoox.',
     paso1Equipo:
@@ -54,7 +59,14 @@ type Invitacion = {
   equipo: string | null;
   ciudad: string | null;
   linea?: boolean;
+  gerente?: boolean;
 };
+
+/** «YUSWALDO» → «Yuswaldo»: el nombre como se escribe, aunque la cuenta lo tenga en mayúsculas. */
+const comoNombre = (n: string) =>
+  n
+    .toLocaleLowerCase('es')
+    .replace(/(^|[\s-])(\p{L})/gu, (_, a: string, b: string) => a + b.toLocaleUpperCase('es'));
 
 export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string }) {
   const t = enIdioma(T, idioma);
@@ -82,10 +94,12 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
       {inv === null ? <p role="alert">{t.noExiste}</p> : null}
       {inv ? (
         <>
-          <p style={{ fontSize: 20 }}>{t.de(inv.nombre)}</p>
+          <p style={{ fontSize: 20 }}>{t.de(comoNombre(inv.nombre))}</p>
           {inv.equipo ? (
-            <p style={{ fontSize: 18 }}>
-              {(inv.linea ? t.linea : t.equipo)(inv.equipo, inv.ciudad)}
+            <p style={{ fontSize: 18 }} data-testid="invitacion-equipo">
+              {inv.gerente
+                ? t.gerente(comoNombre(inv.nombre), inv.ciudad)
+                : (inv.linea ? t.linea : t.equipo)(inv.equipo, inv.ciudad)}
             </p>
           ) : null}
           <h2>{t.pasos}</h2>

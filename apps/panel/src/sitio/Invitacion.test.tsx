@@ -33,3 +33,39 @@ describe('C-EQUIPO-JOIN-WEB · la página del enlace de invitación', () => {
     expect(screen.queryByTestId('invitacion-web')).toBeNull();
   });
 });
+
+/**
+ * C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): la página del código de un
+ * Gerente de Zona dice «Te unes al equipo de …, Gerente de Zona de Divoox», en español y en inglés,
+ * nunca «línea» ni «su líder te acepta». El nombre va como se escribe aunque la cuenta lo tenga en
+ * mayúsculas.
+ */
+describe('C-EQUIPO-GERENTE-DIRECTO · la página del código de un Gerente de Zona', () => {
+  const gerente = {
+    codigo: 'EJEMPLO03',
+    nombre: 'ANA',
+    equipo: 'Equipo Ejemplo',
+    ciudad: 'Ciudad Ejemplo',
+    gerente: true,
+    linea: false,
+  };
+  it('en español: «Te unes al equipo de Ana, Gerente de Zona de Divoox», sin «línea»', async () => {
+    servir(gerente);
+    render(<Invitacion idioma="es" codigo="EJEMPLO03" />);
+    const p = await screen.findByTestId('invitacion-equipo');
+    expect(p.textContent).toContain(
+      'Te unes al equipo de Ana, Gerente de Zona de Divoox en Ciudad Ejemplo',
+    );
+    expect(document.body.textContent).not.toMatch(/línea|te acepta/i);
+    expect(document.body.textContent).toContain('Ana te invitó a Divoox.');
+  });
+  it('en inglés: «You join the team of Ana, Divoox Zone Manager», sin «line»', async () => {
+    servir(gerente);
+    render(<Invitacion idioma="en" codigo="EJEMPLO03" />);
+    const p = await screen.findByTestId('invitacion-equipo');
+    expect(p.textContent).toContain(
+      'You join the team of Ana, Divoox Zone Manager in Ciudad Ejemplo',
+    );
+    expect(document.body.textContent).not.toMatch(/\bline\b|accepts you/i);
+  });
+});

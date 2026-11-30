@@ -94,37 +94,19 @@ async function conEquipo() {
 }
 
 describe('C-EQUIPO-LIDER-CUENTA · quien se registra con el código cuenta desde ese momento', () => {
-  it('línea (como el equipo de Yuswaldo): cuenta en Registrados aunque todavía no lo acepten', async () => {
+  // C-EQUIPO-GERENTE-DIRECTO (30 nov 2026): el equipo de Yuswaldo nació como «línea»; con el modelo de
+  // un solo Gerente de Zona quien entra con su código queda DIRECTO de miembro, sin solicitud.
+  it('equipo de Gerente de Zona (como el de Yuswaldo): entra directo de miembro y cuenta una vez', async () => {
     const { lider, codigo, registrar, verEquipo } = await conLinea();
     expect((await verEquipo(lider.token)).registrados).toBe(0);
     const r = await registrar(codigo);
     expect(r.estado, JSON.stringify(r.datos)).toBe(201);
     const eq = await verEquipo(lider.token);
     expect(eq.registrados).toBe(1);
-    expect(eq.contadores).toMatchObject({ registrados: 1, solicitudes: 1, listos: 0, lesFalta: 1 });
-    expect(eq.personas[0]).toMatchObject({
-      nombre: 'Nico Nuevo',
-      estado: 'solicitud',
-      puede: false,
-    });
+    expect(eq.contadores).toMatchObject({ registrados: 1, solicitudes: 0, listos: 0, lesFalta: 1 });
+    expect(eq.personas[0]).toMatchObject({ nombre: 'Nico Nuevo', estado: 'miembro', puede: false });
     // La app que ya está en las tiendas lee `miembros`: también lo ve.
     expect(eq.miembros).toHaveLength(1);
-  });
-
-  it('al aceptarlo pasa a miembro y sigue contando una sola vez', async () => {
-    const { m, lider, codigo, registrar, verEquipo } = await conLinea();
-    const r = await registrar(codigo);
-    const id = r.datos.usuario.id as string;
-    const ok = await m.llamar(
-      'POST',
-      `/datos/repartidor/linea/solicitudes/${id}`,
-      { aceptar: true },
-      lider.token,
-    );
-    expect(ok.estado, JSON.stringify(ok.datos)).toBe(200);
-    const eq = await verEquipo(lider.token);
-    expect(eq.contadores).toMatchObject({ registrados: 1, solicitudes: 0 });
-    expect(eq.personas[0].estado).toBe('miembro');
   });
 
   it('equipo de referidos: cuenta y queda como miembro al registrarse', async () => {
@@ -135,12 +117,12 @@ describe('C-EQUIPO-LIDER-CUENTA · quien se registra con el código cuenta desde
     expect(eq.personas[0].estado).toBe('miembro');
   });
 
-  it('el superadmin ve el mismo número (registrados con las solicitudes)', async () => {
+  it('el superadmin ve el mismo número, ya como miembro', async () => {
     const { m, admin, codigo, registrar, equipoId } = await conLinea();
     await registrar(codigo);
     const r = await m.llamar('GET', `/datos/admin/equipos/${equipoId}`, undefined, admin.token);
     expect(r.datos.equipo.registrados).toBe(1);
-    expect(r.datos.miembros[0].estado).toBe('solicitud');
+    expect(r.datos.miembros[0].estado).toBe('miembro');
   });
 });
 
@@ -210,7 +192,7 @@ describe('C-EQUIPO-LIDER-AVISO · el líder se entera en el momento', () => {
     );
   });
 
-  it('línea: el aviso dice «equipo» (no «línea») y pide aceptarlo en «Mi equipo»', async () => {
+  it('Gerente de Zona: el aviso dice «equipo» (no «línea»), lo manda a «Mi equipo» y no pide aceptar', async () => {
     const { m, lider, codigo, registrar } = await conLinea();
     await registrar(codigo);
     const a = (await avisos(m, lider.id)).results.find(
@@ -218,6 +200,7 @@ describe('C-EQUIPO-LIDER-AVISO · el líder se entera en el momento', () => {
     );
     expect(a?.cuerpo_es).toContain('«Mi equipo»');
     expect(a?.cuerpo_es).not.toContain('línea');
+    expect(a?.cuerpo_es).not.toMatch(/Acépt/);
   });
 });
 
