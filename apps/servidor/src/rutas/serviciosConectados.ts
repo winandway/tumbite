@@ -1,3 +1,4 @@
+import { regaloSiSoloFaltaSaldo } from '../activacion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -146,12 +147,23 @@ const versionDriver = (c: { req: { header: (n: string) => string | undefined } }
 
 /**
  * C-QUE-TE-FALTA (23 nov 2026): lo que le falta al conductor para recibir carreras, en orden, calculado
- * con la misma regla del reparto. Driver lo pide al entrar al inicio y al volver a él. Solo lee.
+ * con la misma regla del reparto. Driver lo pide al entrar al inicio y al volver a él.
+ * C-REGALO-AL-MIRAR (30 nov 2026, prueba real de los 5 $): si lo único que le falta es el saldo y su
+ * ciudad regala el arranque, se le da aquí mismo (una vez en la vida, mismas reglas de siempre): quien
+ * terminó lo suyo sin una decisión del equipo ya no espera la vuelta del reloj viendo «Recarga saldo».
+ * Solo escribe cuando entrega; sin «sin_saldo» en la lista, solo lee.
  */
 serviciosConectados.get('/conductor/que-te-falta', async (c) => {
   const u = exigir(c, 'repartidor');
+  const db = base(c);
   c.header('cache-control', 'private, no-store');
-  return c.json(await queTeFalta(base(c), u.id, c.env));
+  const r = await queTeFalta(db, u.id, c.env);
+  if (
+    r.faltas.some((f) => f.clave === 'sin_saldo') &&
+    (await regaloSiSoloFaltaSaldo(c.env, db, u.id)) > 0
+  )
+    return c.json(await queTeFalta(db, u.id, c.env));
+  return c.json(r);
 });
 
 serviciosConectados.get('/conductor/panel-servicios', async (c) => {

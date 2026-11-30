@@ -84,7 +84,7 @@ async function escenario({ conSaldo = true }: { conSaldo?: boolean } = {}) {
       )?.cantidad ?? 0
     );
   };
-  return { m, rep, id, equipo, aprobarMoto, elegibleConectado, menu };
+  return { m, rep, id, equipo, yo, aprobarMoto, elegibleConectado, menu };
 }
 
 /** Las reglas que valen en CUALQUIER estado de la ficha. */
@@ -281,6 +281,33 @@ describe('C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque no exige saldo para
     expect(await regalosAtrasados(undefined, s.m.DB)).toEqual([s.rep.id]);
     expect((await regalo(s))?.monto).toBe(500);
     expect(await regalosAtrasados(undefined, s.m.DB)).toEqual([]);
+  });
+
+  it('C-REGALO-AL-MIRAR: quien termina lo suyo sin una decisión del equipo lo recibe al abrir Driver', async () => {
+    // Lo vivido en la prueba real del 30 nov (Puerto Ordaz): el conductor activó su moto él mismo y su
+    // inicio le pedía «Recarga saldo» hasta la vuelta del reloj (y a las cuentas de prueba, nunca).
+    const s = await escenario({ conSaldo: false });
+    await s.aprobarMoto();
+    expect(await regalo(s)).toBeNull();
+    await encender(s);
+    await s.m.DB.prepare(
+      "UPDATE regalo_conductor_nuevo SET encendido_en = datetime('now', '-2 days') WHERE zona_id = ?",
+    )
+      .bind(CCS.id)
+      .run();
+    const r = await s.yo('GET', '/datos/conductor/que-te-falta');
+    expect(r.estado).toBe(200);
+    expect((await regalo(s))?.monto).toBe(500);
+    // Lo que ve ya no le pide saldo: el regalo lo cubre.
+    expect((r.datos.faltas as { clave: string }[]).map((f) => f.clave)).not.toContain('sin_saldo');
+    // Una sola vez en la vida: mirar otra vez no regala otra vez.
+    await s.yo('GET', '/datos/conductor/que-te-falta');
+    const n = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM cargas_saldo_conductor WHERE conductor_id = ? AND tipo = 'regalo_nuevo'",
+    )
+      .bind(s.rep.id)
+      .first<{ n: number }>();
+    expect(n?.n).toBe(1);
   });
 
   it('a quien le falta algo más que el saldo, no se le regala todavía', async () => {

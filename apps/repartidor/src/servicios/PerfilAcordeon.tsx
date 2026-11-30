@@ -209,7 +209,17 @@ export function PerfilAcordeon({
   inicial = null,
   alCambiarVehiculo,
   alAbrirAsistente,
+  abrirAgregar = 0,
+  alAbrirAgregar,
 }: {
+  /**
+   * C-VEHICULO-DIRECTO (30 nov 2026, prueba real de los 5 $): «Registrar mi vehículo» de «Te falta»
+   * abre aquí el alta del vehículo (cada pedido es un número nuevo). Antes solo desplegaba la sección,
+   * muy abajo de la pantalla, y el botón parecía no hacer nada.
+   */
+  abrirAgregar?: number;
+  /** Ya se abrió el alta: quien lo pidió lleva la pantalla hasta aquí. */
+  alAbrirAgregar?: () => void;
   /**
    * C-ASISTENTE-DRIVER: donde el país usa el asistente de papeles, «Documento de identidad» y
    * «Verificar mi identidad» lo abren a él en vez de la verificación de siempre. Sin esto (Estados
@@ -247,6 +257,15 @@ export function PerfilAcordeon({
   const [subiendo, setSubiendo] = useState('');
   const [error, setError] = useState('');
   const ids = servicios.map((s) => s.servicioId).join(',');
+  useEffect(() => {
+    if (!abrirAgregar) return;
+    const t = setTimeout(() => {
+      setSeccion('vehiculo');
+      setAbierto('agregar');
+      alAbrirAgregar?.();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [abrirAgregar, alAbrirAgregar]);
 
   const cargar = useCallback(async () => {
     try {

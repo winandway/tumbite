@@ -691,6 +691,13 @@ export function Inicio() {
   // Mientras se ve el cierre (el servidor ya no lo cuenta ocupado), las ofertas nuevas van encima.
   const ofertasSobreCierre = pantallaDelViaje?.modo === 'cierre';
   const scrollLienzo = useRef<ScrollView>(null);
+  // C-VEHICULO-DIRECTO: el pedido de abrir el alta del vehículo y dónde está el perfil en «Mis datos».
+  const [pedirAgregar, setPedirAgregar] = useState(0);
+  const yPerfil = useRef(0);
+  const alAbrirAgregar = useCallback(() => {
+    setPedirAgregar(0);
+    setTimeout(() => scrollLienzo.current?.scrollTo({ y: yPerfil.current, animated: true }), 150);
+  }, []);
   // El cierre (cobro en efectivo y calificación) aparece desde arriba, no donde quedó el deslizador.
   const cierreRespondido = Boolean(cierreViaje?.respondido);
   useEffect(() => {
@@ -1558,7 +1565,9 @@ export function Inicio() {
       case 'papeles':
         return abrirPapeles('inicio');
       case 'vehiculo_nuevo':
+        // C-VEHICULO-DIRECTO: directo al alta del vehículo, no solo a la sección plegada.
         setSeccionPerfil('vehiculo');
+        setPedirAgregar((n) => n + 1);
         return setVista('datos');
       case 'vehiculo':
         if (f.vehiculoTipo === 'moto' || f.vehiculoTipo === 'carro') {
@@ -2952,16 +2961,20 @@ export function Inicio() {
         />
         {/* C-SERVICIOS-CONECTADOS (pantallas 06 y 07): el perfil en acordeón (Mi vehículo y
             Documentos); los tres puntos de la cabecera abren cerrar sesión y borrar la cuenta. */}
-        <PerfilAcordeon
-          servicios={servicios.panel?.servicios ?? []}
-          alAbrirAsistente={papeles.v?.asistente ? () => abrirPapeles('datos') : undefined}
-          alCambiarVehiculo={() => void recargarPanel()}
-          menuCuenta={cuentaArriba ? <OpcionesCuenta /> : null}
-          alMenu={() => setCuentaArriba((x) => !x)}
-          inicial={
-            seccionPerfil === 'vehiculo' || seccionPerfil === 'documentos' ? seccionPerfil : null
-          }
-        />
+        <View onLayout={(ev) => (yPerfil.current = ev.nativeEvent.layout.y)}>
+          <PerfilAcordeon
+            abrirAgregar={pedirAgregar}
+            alAbrirAgregar={alAbrirAgregar}
+            servicios={servicios.panel?.servicios ?? []}
+            alAbrirAsistente={papeles.v?.asistente ? () => abrirPapeles('datos') : undefined}
+            alCambiarVehiculo={() => void recargarPanel()}
+            menuCuenta={cuentaArriba ? <OpcionesCuenta /> : null}
+            alMenu={() => setCuentaArriba((x) => !x)}
+            inicial={
+              seccionPerfil === 'vehiculo' || seccionPerfil === 'documentos' ? seccionPerfil : null
+            }
+          />
+        </View>
         <View style={[e.tarjeta, { paddingVertical: 2 }]}>
           {/* Tramo 1: con el registro sin terminar, lo de después va plegado en «Más opciones». */}
           {registroIncompleto && !masPerfil

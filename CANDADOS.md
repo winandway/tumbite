@@ -8124,3 +8124,22 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas (vistas en ROJO quitando el arreglo: 9 de 11 fallan):** `apps/servidor/src/equipoLider.test.ts`, `apps/repartidor/src/grandes/equipoDelLider.test.ts`, `apps/panel/src/sitio/Invitacion.test.tsx`, `packages/compartido/src/invitacionEnlace.test.ts` y el recorrido `e2e/recorrido/referidosEquipos.spec.ts` (contadores en 3 y sin desborde a 375 px).
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/equipoLider.test.ts apps/repartidor/src/grandes apps/panel/src/sitio/Invitacion.test.tsx`.
 - **Qué NO tocar:** la luz de cada persona sale SOLO de `barraActivacion` (nunca otro cálculo); el equipo se decide en el servidor con el líder de la sesión (nunca por un id que mande la pantalla); no agregar a la vista del líder documentos, fotos, correo, cédula ni saldo; no volver a poner la app de pedir en `/join` de un equipo; no volver a tragarse en silencio el error del código en el registro.
+
+## C-WALLET-SALDO · El cliente ve sus 5 $ de bienvenida en Wallet (30 nov 2026, prueba real de los 5 $ por la app) — todos los países · app del cliente
+
+- **Qué se rompió.** En la prueba real en Puerto Ordaz el cliente recibió los 5 $ (base y aviso «Bienvenido a Divoox: tienes un regalo»), pero la pestaña Wallet abría «Tarjetas de regalo», que fuera de EE. UU. decía «Las tarjetas de regalo llegan muy pronto». El saldo no se veía en ninguna pantalla: la app nunca pedía `GET /datos/cliente/saldo-divoox`.
+- **Qué se hizo.** Pantalla nueva `apps/cliente/src/app/wallet.tsx` (textos en `wallet/resumenWallet.ts`): Saldo Divoox, cuánto es regalo, cuándo vence (fecha en la hora del teléfono, igual que el aviso) y los movimientos; las tarjetas de regalo solo donde están encendidas. Las seis pestañas «wallet» y el banner «billetera» van a `/wallet`. «Tarjetas de regalo» apagada pasa al Wallet: nunca «muy pronto».
+- **Candado.** `apps/cliente/src/wallet/resumenWallet.test.ts`. Rojo: volver a mandar la pestaña a `/gift-cards` o el texto «muy pronto» → fallan dos.
+- **Qué NO tocar.** No volver a llevar Wallet a «Tarjetas de regalo»; no mostrar fechas del saldo en UTC.
+
+## C-REGALO-AL-MIRAR · El conductor que termina lo suyo recibe el regalo de arranque al abrir Driver (30 nov 2026) — todos los países · servidor
+
+- **Qué se rompió.** En la prueba real, el conductor activó él mismo su moto y quedó con «Te falta: Recarga saldo para la comisión». El regalo solo se daba en una decisión del equipo o en la vuelta del reloj de cada hora (y esa vuelta no mira cuentas de prueba): el conductor real esperaba hasta una hora viendo que le pedían recargar.
+- **Qué se hizo.** `GET /datos/conductor/que-te-falta` (lo pide Driver al entrar y al volver al inicio): si en la lista está `sin_saldo`, llama a `regaloSiSoloFaltaSaldo` (las mismas reglas: una vez en la vida, presupuesto, tope del día, solo cuentas nuevas) y, si lo entregó, devuelve la lista ya sin el saldo. Sin `sin_saldo`, solo lee.
+- **Candado.** `kycSimple.test.ts`, «C-REGALO-AL-MIRAR». Rojo: sin la llamada en la ruta → falla.
+
+## C-VEHICULO-DIRECTO · «Registrar mi vehículo» lleva al alta del vehículo (30 nov 2026) — todos los países · Driver
+
+- **Qué se rompió.** En «Mis datos y vehículo», el botón «Registrar mi vehículo» de «Te falta» solo desplegaba la sección «Mi vehículo», al fondo de la pantalla: no se veía nada nuevo y el botón parecía muerto.
+- **Qué se hizo.** El botón pide al perfil (`PerfilAcordeon`, prop `abrirAgregar`) abrir el alta del vehículo, y la pantalla se desplaza hasta ella.
+- **Candado.** `apps/repartidor/src/servicios/vehiculoDirecto.test.ts`. Rojo: sin el pedido → falla.
