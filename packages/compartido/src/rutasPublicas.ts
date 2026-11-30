@@ -16,6 +16,7 @@ export const PAGINAS = {
   howItWorks: '/how-it-works',
   calculator: '/calculator',
   franchise: '/franchise',
+  zoneManagers: '/zone-managers',
   flex: '/flex',
   download: '/download',
   track: '/track',
@@ -43,6 +44,8 @@ const PAGINAS_VIEJAS = new Map<string, string>([
   ['/pago/cancelado', PAGINAS.paymentCancelled],
   ['/billetera/lista', PAGINAS.walletReady],
   ['/billetera/conectar', PAGINAS.walletConnect],
+  // C-POSTULACION-GERENTE: la dirección corta que se dice en los videos y en la calle.
+  ['/gerentes', PAGINAS.zoneManagers],
 ]);
 
 /** Partes de dirección que antes iban en español: países, comidas y Docs. */

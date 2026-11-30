@@ -273,6 +273,36 @@ try {
           ]
         : [];
   /**
+   * C-POSTULACION-GERENTE: la página del cargo de Gerente de Zona se presenta a Google y a los
+   * buscadores de IA como una página de la organización Divoox (sin ciudades ni montos).
+   */
+  const datosGerentes = (ruta, lengua, canonica) =>
+    ruta === '/zone-managers'
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            url: canonica,
+            inLanguage: lengua,
+            name: lengua === 'es' ? 'Gerente de Zona de Divoox' : 'Divoox Zone Manager',
+            description:
+              lengua === 'es'
+                ? 'Divoox busca empresarios y comerciantes que lideren Divoox en su zona: organizan a los conductores, atienden a clientes y negocios y abren la ciudad. Postúlate en línea.'
+                : 'Divoox is looking for entrepreneurs and business owners to lead Divoox in their area: they organize drivers, serve customers and businesses, and open the city. Apply online.',
+            about: {
+              '@type': 'Occupation',
+              name: lengua === 'es' ? 'Gerente de Zona' : 'Zone Manager',
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'Divoox',
+              url: `${DOMINIO}/`,
+              parentOrganization: { '@type': 'Organization', name: 'Windoce, LLC' },
+            },
+          },
+        ]
+      : [];
+  /**
    * C-DOCS-AL-GRANO: cada guía de Docs lleva sus datos estructurados, para que Google y los
    * buscadores de IA la lean como un tutorial: el paso a paso (HowTo) o el artículo, y su ruta.
    */
@@ -352,6 +382,7 @@ try {
     '/how-it-works',
     '/calculator',
     '/franchise',
+    '/zone-managers',
     '/flex',
     '/download',
     '/track',
@@ -487,6 +518,7 @@ try {
             [
               ...datosDe(ruta, lengua),
               ...datosDeGuia(ruta, lengua, canonica),
+              ...datosGerentes(ruta, lengua, canonica),
               ...datosVenezuela(ruta, lengua, canonica),
             ]
               .map(

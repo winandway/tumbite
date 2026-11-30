@@ -84,6 +84,8 @@ const es = {
     agents: 'Agentes',
     referrals: 'Referidos y equipos',
     lines: 'Equipos de zona',
+    // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
+    'zone-manager-applications': 'Postulaciones de Gerente de Zona',
     approvals: 'Para aprobar',
     rides: 'Viajes · Emergencias y tarifas',
     // C-MENU-POR-USO: abre y cierra países y servicios; nunca aprueba conductores ni motos.
@@ -191,6 +193,7 @@ const en: T = {
     agents: 'Agents',
     referrals: 'Referrals and teams',
     lines: 'Zone teams',
+    'zone-manager-applications': 'Zone Manager applications',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',
     moto: 'Countries and services',

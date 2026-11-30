@@ -3853,5 +3853,31 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "idempotencia",
     "creado_en",
     "terminado_en"
+  ],
+  "postulaciones_gerente": [
+    "id",
+    "nombre",
+    "documento",
+    "celular",
+    "correo",
+    "pais",
+    "zona",
+    "tiene_local",
+    "local_direccion",
+    "dedicacion",
+    "experiencia",
+    "horas",
+    "como_consigue",
+    "conoce_lineas",
+    "lineas_detalle",
+    "redes",
+    "porque",
+    "idioma",
+    "estado",
+    "es_prueba",
+    "nota",
+    "revisada_por",
+    "creado_en",
+    "actualizado_en"
   ]
 };

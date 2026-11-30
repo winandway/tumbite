@@ -91,6 +91,8 @@ export const ICONOS_MENU = {
   agents: Handshake,
   // C-REFERIDOS-EQUIPOS: referidos y equipos.
   referrals: UserPlus,
+  // C-POSTULACION-GERENTE
+  'zone-manager-applications': ClipboardCheck,
   // C-LINEAS-TAXI: las líneas de taxi y mototaxi.
   lines: Route,
   // C-CAMILA-BUZON: el buzón de Camila, la asistente de soporte.
@@ -317,7 +319,19 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     ],
   ],
   // C-REGISTRO-TODO-EL-PAIS: «Espera por ciudad» es un dato para decidir dónde abrir, sin número.
-  [g.personas, ['drivers', 'customers', 'restaurants', 'lines', 'signups', 'city-waitlist']],
+  [
+    g.personas,
+    [
+      'drivers',
+      'customers',
+      'restaurants',
+      'lines',
+      // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.
+      'zone-manager-applications',
+      'signups',
+      'city-waitlist',
+    ],
+  ],
   [
     g.dinero,
     [

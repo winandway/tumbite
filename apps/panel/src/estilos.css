@@ -8499,3 +8499,69 @@ body.modo-tableta .cabecera {
   color: #666b73;
   font-size: 0.95rem;
 }
+
+/* C-POSTULACION-GERENTE (30 nov 2026): página «Gerente de Zona» y su formulario. */
+.gerentes .inv-hero .boton {
+  margin-top: 8px;
+}
+.gerentes-perfil {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.gerentes-perfil li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.gerentes-perfil li svg {
+  flex: none;
+  margin-top: 3px;
+  color: #0d7a3a;
+}
+.form-gerente fieldset.gerentes-sino {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.form-gerente .gerentes-sino legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.form-gerente .gerentes-sino small {
+  display: block;
+  color: #666b73;
+  margin-bottom: 6px;
+}
+.form-gerente .gerentes-sino > div {
+  display: flex;
+  gap: 12px;
+}
+.form-gerente .gerentes-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d7d8db;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.form-gerente .gerentes-acepta label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 400;
+}
+.form-gerente .gerentes-acepta input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+}
+/* Verde para lo que salió bien (regla de Richard): la postulación enviada. */
+.form-gerente-listo svg {
+  color: #0d7a3a;
+}

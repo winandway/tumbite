@@ -229,6 +229,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/errores': 'config.ver',
   'GET /admin/seguridad': 'auditoria.ver',
   'GET /admin/solicitudes-franquicia': 'config.ver',
+  // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona son de toda la empresa (como las de franquicia).
+  'GET /admin/postulaciones-gerente': 'config.ver',
+  'GET /admin/postulaciones-gerente/:id': 'config.ver',
+  'PUT /admin/postulaciones-gerente/:id': 'config.editar',
   // ─── Comercios
   'GET /admin/restaurantes': 'restaurantes.ver',
   'GET /admin/restaurantes/:id': 'restaurantes.ver',
@@ -753,6 +757,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/errores': CENTRAL,
   'GET /admin/seguridad': AUDITORIA,
   'GET /admin/solicitudes-franquicia': CENTRAL,
+  'GET /admin/postulaciones-gerente': CENTRAL,
+  'GET /admin/postulaciones-gerente/:id': CENTRAL,
+  'PUT /admin/postulaciones-gerente/:id': CENTRAL,
   'GET /admin/restaurantes': CONSULTA,
   'GET /admin/restaurantes/:id': ficha('restaurante'),
   'PATCH /admin/restaurantes/:id': ficha('restaurante'),

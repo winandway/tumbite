@@ -120,6 +120,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   agents: 'dinero.ver',
   referrals: 'dinero.ver',
   lines: 'dinero.ver',
+  // C-POSTULACION-GERENTE: las postulaciones son de toda la empresa (como las de franquicia).
+  'zone-manager-applications': 'config.ver',
   reports: 'monitoreo.exportar',
   rides: 'viajes.ver',
   moto: 'viajes.ver',

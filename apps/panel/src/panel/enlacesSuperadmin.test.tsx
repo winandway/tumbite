@@ -10,6 +10,7 @@ import { SuperKyc } from './SuperKyc';
 import { SuperFinanzas } from './SuperFinanzas';
 import { SuperEquipo } from './SuperEquipo';
 import { SuperViaje } from './SuperViaje';
+import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 
 /**
  * C-SUPERADMIN-ENLACES (15 nov 2026, Richard tocó «Prueba en vivo» en Restaurantes y salió «Esta
@@ -35,6 +36,7 @@ const COMPONENTE: Record<(typeof PREFIJOS_FICHA)[number], unknown> = {
   flexfinance: SuperFinanzas,
   team: SuperEquipo,
   rides: SuperViaje,
+  'zone-manager-applications': SuperPostulacionesGerente,
 };
 const idDe = (e: ReactElement<Record<string, unknown>>) =>
   e.props.id ?? e.props.ticketId ?? e.props.empresaId ?? e.props.personaId;

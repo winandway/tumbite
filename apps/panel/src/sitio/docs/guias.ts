@@ -4810,6 +4810,48 @@ const es: SeccionDocs[] = [
     icono: 'resumen',
     guias: [
       {
+        id: 'zone-manager',
+        titulo: 'Gerente de Zona: qué hace y cómo postularse',
+        resumen:
+          'El Gerente de Zona lidera Divoox en su zona: recibe y organiza a los conductores, atiende a clientes y negocios, resuelve en sitio, vende saldo y abre la ciudad. Te postulas en línea desde divoox.com/gerentes.',
+        explicacion: [
+          'Es la persona de Divoox en su zona, como los coordinadores de zona de las grandes plataformas de movilidad y reparto. Hay un solo Gerente de Zona por zona, con un solo código de equipo.',
+          'Buscamos empresarios o comerciantes con local u oficina, con liderazgo, tiempo para su zona y que conozcan su ciudad. No hace falta tener vehículo: el Gerente de Zona no trabaja como conductor.',
+          'Cada persona que se registra con su código entra a su equipo. Conductores, dueños de motos y líneas de taxi o mototaxi que quieran trabajar con Divoox se unen al equipo del Gerente de Zona. En Divoox Driver, «Mi equipo» le muestra en vivo quién se registró, quién está aprobado y quién está conectado.',
+          'El Gerente de Zona gana un porcentaje de lo que se mueve en su zona y por la venta de saldo. Los porcentajes y las condiciones se conversan directamente con la Gerencia de Divoox.',
+          'La postulación se hace en un formulario: tus datos, tu zona, si tienes local, tu experiencia y por qué quieres el cargo. Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo de confirmación y la Gerencia de Divoox te contacta si tu perfil encaja.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-web-gerentes-pagina-es.webp',
+            alt: 'La página Gerente de Zona de Divoox con el título, la explicación del cargo y el botón Postularme.',
+            pie: 'La página del cargo explica qué hace un Gerente de Zona y cómo trabaja.',
+          },
+          {
+            src: '/docs/recorrido-web-gerentes-formulario-es.webp',
+            alt: 'El formulario Postúlate como Gerente de Zona con nombre, cédula o RIF, celular con código de país, correo, país y zona.',
+            pie: 'El formulario de postulación, con cada casilla revisada en tu idioma.',
+          },
+          {
+            src: '/docs/recorrido-web-gerentes-enviado-es.webp',
+            alt: 'El aviso verde que confirma que Divoox recibió la postulación y envió un correo de confirmación.',
+            pie: 'Al enviarla, ves la confirmación y te llega un correo.',
+          },
+        ],
+        preguntas: [
+          '¿Qué hace un Gerente de Zona de Divoox?',
+          '¿Cómo me postulo como Gerente de Zona?',
+          '¿Necesito vehículo para ser Gerente de Zona?',
+          '¿Cómo gana un Gerente de Zona?',
+        ],
+        pasos: [
+          'Abre divoox.com/gerentes y lee qué hace el cargo.',
+          'Toca «Postularme» y llena el formulario con tus datos y tu zona.',
+          'Marca la casilla de los términos y toca «Enviar mi postulación».',
+          'Revisa tu correo: llega la confirmación. La Gerencia de Divoox te contacta si tu perfil encaja.',
+        ],
+      },
+      {
         id: 'flex-recipient-location',
         titulo: 'Divoox Flex: la ubicación exacta de cada destinatario',
         resumen:
@@ -10632,6 +10674,48 @@ const en: SeccionDocs[] = [
     titulo: 'For entrepreneurs',
     icono: 'resumen',
     guias: [
+      {
+        id: 'zone-manager',
+        titulo: 'Zone Manager: what the role is and how to apply',
+        resumen:
+          'A Zone Manager leads Divoox in their area: they welcome and organize drivers, serve customers and businesses, solve issues on site, sell balance and open the city. You apply online at divoox.com/zone-managers.',
+        explicacion: [
+          'They are the Divoox person in their area, like the area coordinators at the major mobility and delivery platforms. There is one Zone Manager per area, with a single team code.',
+          'We are looking for entrepreneurs or business owners with a shop or office, with leadership, time for their area, and who know their city. No vehicle is needed: a Zone Manager does not work as a driver.',
+          'Everyone who signs up with their code joins their team. Drivers, motorbike owners, and taxi or moto-taxi lines that want to work with Divoox join the Zone Manager’s team. In Divoox Driver, “My team” shows them live who signed up, who is approved and who is online.',
+          'A Zone Manager earns a percentage of what moves through their area and of the balance they sell. Percentages and terms are discussed directly with Divoox Management.',
+          'You apply with a form: your details, your area, whether you have a shop, your experience and why you want the role. What you type is saved automatically in case the page closes. When you send it, you get a confirmation email, and Divoox Management contacts you if your profile is a fit.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-web-gerentes-pagina-en.webp',
+            alt: 'The Divoox Zone Manager page with the title, the role description and the Apply now button.',
+            pie: 'The role page explains what a Zone Manager does and how the role works.',
+          },
+          {
+            src: '/docs/recorrido-web-gerentes-formulario-en.webp',
+            alt: 'The Apply to be a Zone Manager form with name, ID number, mobile number with country code, email, country and area.',
+            pie: 'The application form, with every field checked in your language.',
+          },
+          {
+            src: '/docs/recorrido-web-gerentes-enviado-en.webp',
+            alt: 'The green notice confirming that Divoox received the application and sent a confirmation email.',
+            pie: 'Once you send it, you see the confirmation and get an email.',
+          },
+        ],
+        preguntas: [
+          'What does a Divoox Zone Manager do?',
+          'How do I apply to be a Zone Manager?',
+          'Do I need a vehicle to be a Zone Manager?',
+          'How does a Zone Manager earn?',
+        ],
+        pasos: [
+          'Open divoox.com/zone-managers and read what the role involves.',
+          'Tap “Apply now” and fill out the form with your details and your area.',
+          'Check the terms box and tap “Send my application.”',
+          'Check your email for the confirmation. Divoox Management will contact you if your profile is a fit.',
+        ],
+      },
       {
         id: 'flex-recipient-location',
         titulo: 'Divoox Flex: each recipient’s exact location',

@@ -138,6 +138,10 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['repartidores', 'conductores', 'choferes', 'motorizados', 'flota', 'mensajeros'],
     en: ['drivers', 'couriers', 'dashers', 'fleet', 'riders'],
   },
+  'zone-manager-applications': {
+    es: ['gerente de zona', 'gerentes', 'postulaciones', 'candidatos', 'coordinador de zona'],
+    en: ['zone manager', 'managers', 'applications', 'candidates', 'area coordinator'],
+  },
   lines: {
     es: ['líneas', 'taxi', 'mototaxi', 'cooperativas', 'paradas'],
     en: ['lines', 'taxi', 'mototaxi', 'cooperatives', 'stands'],

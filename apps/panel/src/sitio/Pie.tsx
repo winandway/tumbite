@@ -63,6 +63,10 @@ export function Pie({
           <Enlace a="/docs/drivers/get-started">{t.guiaRepartidor}</Enlace>
           <Enlace a="/calculator">{t.calculadora}</Enlace>
           <Enlace a="/franchise">{t.franquicias}</Enlace>
+          {/* C-POSTULACION-GERENTE: el cargo de Gerente de Zona y su postulación. */}
+          <Enlace a="/zone-managers">
+            {idioma === 'en' ? 'Become a Zone Manager' : 'Sé Gerente de Zona'}
+          </Enlace>
           <Enlace a="/flex">Divoox Flex</Enlace>
           <Enlace a="/track">{idioma === 'en' ? 'Track a package' : 'Rastrear un paquete'}</Enlace>
           <Enlace a="/how-it-works#launch">{t.arranque}</Enlace>

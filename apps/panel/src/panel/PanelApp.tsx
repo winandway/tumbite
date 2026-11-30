@@ -89,6 +89,7 @@ import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
 import { SuperLineas } from './SuperLineas';
+import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 import { SuperCamila } from './SuperCamila';
 import { SuperRezagados } from './SuperRezagados';
 import { SuperInformes } from './SuperInformes';
@@ -126,7 +127,7 @@ const enProduccion = () =>
  * de 36 letras y un restaurante con otro id abría «Esta página no existe».
  */
 // eslint-disable-next-line security/detect-non-literal-regexp -- patrón fijo del propio código (compartido)
-const FICHA = new RegExp(`^/([a-z]+)/(${PATRON_ID_FICHA})$`);
+const FICHA = new RegExp(`^/([a-z-]+)/(${PATRON_ID_FICHA})$`);
 export const PREFIJOS_FICHA = [
   'orders',
   'pedidos',
@@ -139,6 +140,8 @@ export const PREFIJOS_FICHA = [
   'team',
   // C-FICHA-OPERACION: la ficha de un viaje de auto, de moto o de un envío.
   'rides',
+  // C-POSTULACION-GERENTE: la ficha de una postulación de Gerente de Zona.
+  'zone-manager-applications',
 ] as const;
 
 /** La ficha que corresponde a /<prefijo>/<id>, o null si la dirección no es de una ficha. */
@@ -166,6 +169,8 @@ function fichaAdmin(sub: string, base: string, idioma: 'es' | 'en'): React.React
       return <SuperEquipo base={base} idioma={idioma} miId="" personaId={id} />;
     case 'rides':
       return <SuperViaje base={base} id={id} idioma={idioma} />;
+    case 'zone-manager-applications':
+      return <SuperPostulacionesGerente base={base} idioma={idioma} id={id} />;
     default:
       return null;
   }
@@ -216,6 +221,9 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   if (sub === '/referrals') return <SuperReferidosEquipos idioma={idioma} />;
   if (sub === '/lines') return <SuperLineas idioma={idioma} />;
+  // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona (la ficha va por fichaAdmin).
+  if (sub === '/zone-manager-applications')
+    return <SuperPostulacionesGerente base={base} idioma={idioma} id={null} />;
   // C-CAMILA-BUZON: el buzón de Camila (casos, conversaciones, aprendizaje, líderes y ajustes).
   if (sub === '/camila') return <SuperCamila idioma={idioma} />;
   // C-REZAGADOS: Camila le recuerda su paso a quien se quedó a medio registro (por zona).

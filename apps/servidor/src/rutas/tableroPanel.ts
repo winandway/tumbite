@@ -207,6 +207,7 @@ export async function pendientesDelMenu(
            AND p.desde <= datetime('now', '-${HORAS_VERIFICACION_URGENTE} hours')) AS verificaciones_viejas,
         (SELECT COUNT(*) FROM restaurantes r WHERE r.estado = 'pendiente' AND ${REAL('r.dueno_id')}${restaurante.sql}) AS restaurantes,
         (SELECT COUNT(*) FROM solicitudes_linea s WHERE s.estado = 'pendiente') AS lineas,
+        (SELECT COUNT(*) FROM postulaciones_gerente pg WHERE pg.estado = 'nueva' AND pg.es_prueba = 0) AS postulaciones_gerente,
         (SELECT COUNT(*) FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
            WHERE u.rol = 'repartidor' AND u.activo = 1 AND u.es_prueba = 0
              AND ${zonaRealSql('d', 'u')} IS NULL AND u.lugar_id IS NULL${conductorD.sql}) AS sin_zona,
@@ -237,6 +238,12 @@ export async function pendientesDelMenu(
     },
     { clave: 'restaurants', cantidad: n('restaurantes'), tono: 'trabajo' },
     { clave: 'lines', cantidad: n('lineas'), tono: 'trabajo' },
+    // C-POSTULACION-GERENTE: las postulaciones nuevas (no las de prueba); baja al revisarlas.
+    {
+      clave: 'zone-manager-applications',
+      cantidad: n('postulaciones_gerente'),
+      tono: 'trabajo',
+    },
     { clave: 'drivers', cantidad: n('sin_zona'), tono: 'trabajo' },
     // Una emergencia de viaje sin atender es lo más urgente del panel.
     {

@@ -21,6 +21,7 @@ import { whatsappFalta } from './whatsappFalta';
 import { esperaCiudad } from './esperaCiudad';
 import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
+import { postulacionesGerente } from './postulacionesGerente';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -3868,6 +3869,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(fichaConductor),
         // C-ALTA-EQUIPO: el equipo registra al conductor desde el panel (prueba piloto).
         de(registrarConductor),
+        // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona.
+        de(postulacionesGerente),
       ],
     },
     {

@@ -105,6 +105,8 @@ describe('pie de página y páginas por lugar', () => {
       '/flex',
       '/track',
       '/franchise',
+      // C-POSTULACION-GERENTE: el cargo de Gerente de Zona.
+      '/zone-managers',
       // C-DESCARGAS (4 nov 2026): la zona de descarga de las tres apps.
       '/download',
       '/docs',

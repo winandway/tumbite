@@ -1,4 +1,5 @@
 import { LINEAS_CON_JEFE_ACTIVAS, enIdioma } from '@tumbite/compartido';
+import { GerentesZona } from './sitio/GerentesZona';
 import { Olvide, Restablecer } from './panel/Restablecer';
 import { AceptarInvitacion } from './panel/AceptarInvitacion';
 import { InvitacionLider } from './sitio/InvitacionLider';
@@ -246,6 +247,13 @@ export function App() {
         ) : (
           <UneteAlEquipoDeZona idioma={idioma} />
         )}
+      </Sitio>
+    );
+  // C-POSTULACION-GERENTE: el cargo de Gerente de Zona y su formulario (/gerentes lleva aquí).
+  if (ruta === '/zone-managers')
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <GerentesZona idioma={idioma} />
       </Sitio>
     );
   if (ruta === '/franchise')

@@ -546,6 +546,13 @@ export async function borrarCuenta(
           OR (?2 <> '' AND lider_telefono = ?2) OR (?3 <> '' AND lider_telefono = ?3)`,
       )
       .bind(u.id, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
+    // C-POSTULACION-GERENTE: su postulación de Gerente de Zona (por su correo o su celular).
+    db
+      .prepare(
+        `DELETE FROM postulaciones_gerente
+       WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)`,
+      )
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
     // Su vehículo: se retira y se le quitan placa, marca, modelo y color. Primero el estado (un
     // vehículo aprobado no puede quedar sin placa) y después los datos; así la placa queda libre.
     db

@@ -157,3 +157,4 @@ export * from './catalogoLugares';
 export * from './selectorLugar';
 export * from './enlacesApp';
 export * from './redesSociales';
+export * from './postulacionGerente';
