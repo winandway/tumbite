@@ -66,6 +66,8 @@ const FINANZAS = [
   'lineas-solicitudes',
   'lineas-invitaciones',
   'regalo-conductor-nuevo',
+  // C-REGALO-COMERCIO-NUEVO: el regalo del negocio nuevo, como el del conductor.
+  'regalo-comercio-nuevo',
   // C-AGENTE-DIVOOX: los agentes (fondo, topes y conciliación) son de finanzas.
   'agentes',
   'agentes-ciudad',

@@ -101,6 +101,14 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Ese regalo pasa el máximo permitido de Divoox por conductor.',
     'That gift is over the Divoox maximum per driver.',
   ],
+  [
+    'Ese regalo pasa el máximo permitido de Divoox por negocio.',
+    'That gift is over the Divoox maximum per business.',
+  ],
+  [
+    'El presupuesto no puede quedar por debajo de lo que ya se regaló.',
+    'The budget cannot be lower than what was already given.',
+  ],
   ['No tienes regalos por pasar a tu saldo.', 'You have no gifts to move to your balance.'],
   // C-REFERIDOS-EQUIPOS (17 nov 2026)
   [

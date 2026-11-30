@@ -308,6 +308,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/finanzas/restaurantes/:rid/saldo': 'dinero.reembolsar',
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': 'dinero.configurar',
   'PUT /admin/regalo-conductor-nuevo/:zona': 'dinero.configurar',
+  'GET /admin/regalo-comercio-nuevo': 'dinero.ver',
+  'PUT /admin/regalo-comercio-nuevo/:zona': 'dinero.configurar',
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo (fondo, topes y conciliación).
   'GET /admin/agentes': 'dinero.ver',
   'POST /admin/agentes': 'dinero.configurar',
@@ -821,6 +823,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/finanzas/restaurantes/:rid/saldo': DINERO,
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': DINERO,
   'PUT /admin/regalo-conductor-nuevo/:zona': DINERO,
+  'GET /admin/regalo-comercio-nuevo': DINERO,
+  'PUT /admin/regalo-comercio-nuevo/:zona': DINERO,
   'GET /admin/agentes': DINERO,
   'POST /admin/agentes': DINERO,
   'GET /admin/agentes/:id': DINERO,

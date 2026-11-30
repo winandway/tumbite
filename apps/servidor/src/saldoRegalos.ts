@@ -5,6 +5,7 @@ import { ErrorDatos } from './validar';
 import { notificar } from './notificaciones';
 import { alerta, huellaTelefono, medirViajeReal } from './regalosDivoox';
 import { asegurarLotes, fechaVence } from './saldoLotes';
+import { zonaPorUbicacionDelRegistro } from './cuentaPais';
 
 /**
  * Los regalos AUTOMÁTICOS del Saldo Divoox (26 nov 2026, todos los países; encendido por ciudad,
@@ -306,13 +307,17 @@ export async function acreditarBienvenida(
   if (Number(u.ya)) return 'ya_tenia';
   const tel = await huellaTelefono(u.telefono_canonico ?? u.telefono);
   if (!tel) return 'no_aplica';
-  if (!p.zonaId || !p.aparato) {
+  // C-BIENVENIDA-LLEGA (29 nov 2026): solo la falta de CIUDAD la deja pendiente. Sin huella del aparato
+  // (la web no la tiene) se acredita igual: la cuenta y el celular confirmado por código son las llaves
+  // fuertes; la del aparato queda única por cuenta para no frenar a nadie más.
+  if (!p.zonaId) {
     await db
       .prepare('INSERT OR IGNORE INTO saldo_bienvenida_pendiente (cliente_id) VALUES (?)')
       .bind(p.clienteId)
       .run();
     return 'pendiente';
   }
+  const aparato = p.aparato ?? `sin-aparato:${p.clienteId}`;
   const regla = await db
     .prepare(
       "SELECT id, monto, vigencia_dias FROM saldo_reglas_regalo WHERE tipo = 'bienvenida' AND zona_id = ? AND encendida = 1",
@@ -338,12 +343,12 @@ export async function acreditarBienvenida(
          SELECT ?1, ?2, ?3, r.id, ?4, r.monto FROM saldo_reglas_regalo r
           WHERE r.id = ?5 AND r.encendida = 1
             AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ?1 OR b.telefono = ?2 OR b.aparato = ?3)
-            AND (SELECT COALESCE(SUM(l.monto_inicial - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id)
+            AND (SELECT COALESCE(SUM(l.monto_inicial - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id AND l.cliente_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))
                 + r.monto <= r.presupuesto
             AND (SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l
-                  WHERE l.regla_id = r.id AND l.creado_en > datetime('now', '-1 day')) + r.monto <= COALESCE(r.tope_diario, 0)`,
+                  WHERE l.regla_id = r.id AND l.creado_en > datetime('now', '-1 day') AND l.cliente_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)) + r.monto <= COALESCE(r.tope_diario, 0)`,
       )
-      .bind(p.clienteId, tel, p.aparato, loteId, regla.id),
+      .bind(p.clienteId, tel, aparato, loteId, regla.id),
     db
       .prepare(
         `INSERT OR IGNORE INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, regla_id, zona_id, monto_inicial, restante, vence_en, movimiento_ref)
@@ -374,7 +379,7 @@ export async function acreditarBienvenida(
     .prepare(
       'SELECT cliente_id = ?1 AS mismo, telefono = ?2 AS tel, aparato = ?3 AS ap FROM saldo_bienvenidas WHERE cliente_id = ?1 OR telefono = ?2 OR aparato = ?3 LIMIT 1',
     )
-    .bind(p.clienteId, tel, p.aparato)
+    .bind(p.clienteId, tel, aparato)
     .first<{ mismo: number; tel: number; ap: number }>();
   if (choque && Number(choque.mismo)) return 'ya_tenia';
   if (choque) {
@@ -411,19 +416,33 @@ function sentenciaMovimientoDeLote(
     .bind(nuevoId(), motivo.slice(0, 160), loteId, autorId);
 }
 
-/** Al confirmar el celular: la bienvenida con la ciudad de la cuenta (si la tiene). Nunca frena. */
+/**
+ * Al confirmar el celular: la bienvenida con la ciudad de la cuenta. C-BIENVENIDA-LLEGA: si la cuenta
+ * no tiene ciudad, se usa la ubicación desde donde confirma (la misma regla del registro: solo si cae
+ * DENTRO de una zona) y se le guarda. Nunca frena.
+ */
 export async function alConfirmarCelular(
   env: Env | undefined,
   db: D1Database,
   clienteId: string,
   aparato: string | null,
+  ubicacion?: { latitude?: unknown; longitude?: unknown },
 ) {
   try {
     const u = await db
       .prepare('SELECT zona_id FROM usuarios WHERE id = ?')
       .bind(clienteId)
       .first<{ zona_id: string | null }>();
-    return await acreditarBienvenida(env, db, { clienteId, zonaId: u?.zona_id ?? null, aparato });
+    let zonaId = u?.zona_id ?? null;
+    if (!zonaId && ubicacion) {
+      zonaId = await zonaPorUbicacionDelRegistro(db, ubicacion).catch(() => null);
+      if (zonaId)
+        await db
+          .prepare('UPDATE usuarios SET zona_id = ? WHERE id = ? AND zona_id IS NULL')
+          .bind(zonaId, clienteId)
+          .run();
+    }
+    return await acreditarBienvenida(env, db, { clienteId, zonaId, aparato });
   } catch (e) {
     console.error('saldo: la bienvenida al confirmar el celular falló', String(e));
     return 'no_aplica' as const;
@@ -439,7 +458,6 @@ export async function bienvenidaPendiente(
   db: D1Database,
   p: { clienteId: string; zonaId: string; aparato: string | null },
 ) {
-  if (!p.aparato) return null;
   const f = await db
     .prepare('SELECT 1 AS si FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
     .bind(p.clienteId)
@@ -451,6 +469,50 @@ export async function bienvenidaPendiente(
     console.error('saldo: la bienvenida pendiente falló', String(e));
     return null;
   }
+}
+
+/**
+ * C-BIENVENIDA-LLEGA: la vuelta del reloj (cada hora, de a 25) acredita la bienvenida pendiente de quien
+ * ya tiene ciudad (la eligió al entrar, la puso el equipo o la reparación de ciudades). Así nadie se
+ * queda sin sus 5 $ por no haber cotizado. Sin pendientes con ciudad, una sola lectura.
+ */
+export async function bienvenidasPendientesConCiudad(
+  env: Env | undefined,
+  db: D1Database,
+  limite = 25,
+) {
+  const filas = (
+    await db
+      .prepare(
+        `SELECT p.cliente_id, u.zona_id FROM saldo_bienvenida_pendiente p
+           JOIN usuarios u ON u.id = p.cliente_id
+          WHERE u.zona_id IS NOT NULL ORDER BY p.creado_en LIMIT ?`,
+      )
+      .bind(limite)
+      .all<{ cliente_id: string; zona_id: string }>()
+  ).results;
+  const resultado = new Map<string, number>();
+  for (const f of filas) {
+    let r: ResultadoBienvenida;
+    try {
+      r = await acreditarBienvenida(env, db, {
+        clienteId: f.cliente_id,
+        zonaId: f.zona_id,
+        aparato: null,
+      });
+    } catch (e) {
+      console.error('saldo: bienvenida pendiente del reloj', f.cliente_id, String(e));
+      continue;
+    }
+    // Lo que no va a llegar nunca (no es cliente, ya la tenía, repetida) deja de estar pendiente.
+    if (r !== 'acreditada' && r !== 'pendiente' && r !== 'sin_presupuesto')
+      await db
+        .prepare('DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
+        .bind(f.cliente_id)
+        .run();
+    resultado.set(r, (resultado.get(r) ?? 0) + 1);
+  }
+  return Object.fromEntries(resultado);
 }
 
 // ───────────────────────── Fidelidad ─────────────────────────

@@ -5791,6 +5791,46 @@ CREATE TABLE IF NOT EXISTS saldo_reglas_regalo (
   UNIQUE (tipo, zona_id)
 );
 -- Una bienvenida por persona, por número y por aparato (huellas sin nombre, como el cupón de bienvenida).
+-- C-REGALO-COMERCIO-NUEVO (29 nov 2026): el regalo de bienvenida del negocio por ciudad, como el del
+-- conductor (monto, presupuesto, tope de 24 h, vigencia, encendido). Solo negocios creados desde que
+-- se encendió.
+CREATE TABLE IF NOT EXISTS regalo_comercio_nuevo (
+  zona_id TEXT PRIMARY KEY,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  presupuesto INTEGER NOT NULL CHECK (presupuesto > 0),
+  activo INTEGER NOT NULL DEFAULT 0,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  tope_diario INTEGER CHECK (tope_diario IS NULL OR tope_diario > 0),
+  vigencia_dias INTEGER CHECK (vigencia_dias IS NULL OR vigencia_dias > 0),
+  encendido_en TEXT
+);
+-- Una vez en la vida por negocio (la llave). `prueba` = cuenta de prueba: no gasta el presupuesto.
+CREATE TABLE IF NOT EXISTS regalos_comercio_dados (
+  restaurante_id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL,
+  prueba INTEGER NOT NULL DEFAULT 0,
+  libro_id TEXT NOT NULL,
+  vence_en TEXT,
+  vencido INTEGER NOT NULL DEFAULT 0,
+  vencido_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS regalos_comercio_dados_zona ON regalos_comercio_dados(zona_id, prueba, creado_en);
+-- C-CANARIO-REGALOS (29 nov 2026): lo que vio el robot diario de los regalos, por día, ciudad y papel.
+CREATE TABLE IF NOT EXISTS canario_regalos (
+  dia TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  rol TEXT NOT NULL,
+  resultado TEXT NOT NULL,
+  monto INTEGER NOT NULL DEFAULT 0,
+  cuenta_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (dia, zona_id, rol)
+);
 CREATE TABLE IF NOT EXISTS saldo_bienvenidas (
   cliente_id TEXT PRIMARY KEY,
   telefono TEXT NOT NULL,

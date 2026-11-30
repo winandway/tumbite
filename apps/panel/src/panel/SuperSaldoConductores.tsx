@@ -69,6 +69,13 @@ const T = {
     queda: 'Queda',
     recibieron: (n: number) =>
       n === 1 ? '1 conductor lo recibió' : `${n} conductores lo recibieron`,
+    comercioTitulo: 'Regalo de bienvenida para negocios nuevos',
+    comercioAyuda:
+      'Cada negocio que se registre en esta ciudad desde que lo enciendas recibe este saldo en su cuenta de Divoox Merchant una sola vez, solo, al quedar aprobado. Los negocios que ya estaban registrados no lo reciben. Si el tope del día se llena, el siguiente lo recibe al día siguiente. Cuando se gasta el presupuesto, se apaga solo.',
+    comercioMonto: 'Saldo de regalo por negocio (dólares)',
+    comercioGuardar: 'Guardar el regalo de negocios',
+    comercioRecibieron: (n: number) =>
+      n === 1 ? '1 negocio lo recibió' : `${n} negocios lo recibieron`,
     cargando: 'Cargando…',
   },
   en: {
@@ -122,6 +129,12 @@ const T = {
     dado: 'Given',
     queda: 'Left',
     recibieron: (n: number) => (n === 1 ? '1 driver got it' : `${n} drivers got it`),
+    comercioTitulo: 'Welcome gift for new businesses',
+    comercioAyuda:
+      'Every business that signs up in this city after you turn it on gets this balance in its Divoox Merchant account once, automatically, when it is approved. Businesses that were already signed up do not get it. If the daily cap fills up, the next one gets it the following day. When the budget is used up, it turns off on its own.',
+    comercioMonto: 'Gift balance per business (dollars)',
+    comercioGuardar: 'Save the business gift',
+    comercioRecibieron: (n: number) => (n === 1 ? '1 business got it' : `${n} businesses got it`),
     cargando: 'Loading…',
   },
 };
@@ -162,6 +175,8 @@ type Datos = {
     dadoUltimas24h: number;
     encendidoEn: string | null;
   }[];
+  /** C-REGALO-COMERCIO-NUEVO: el regalo del negocio nuevo, con la misma forma. */
+  regalosComercio?: Datos['regalosNuevos'];
   topes: { cargaMaxima: number; regaloNuevoMaximo: number; presupuestoRegaloNuevoMaximo: number };
 };
 
@@ -209,6 +224,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
   const moneda = ciudad?.moneda ?? 'USD';
   const dinero = (c: number) => formatearMonto(c, moneda, idioma);
   const regalo = datos.regalosNuevos.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
+  const regaloComercio = datos.regalosComercio?.find((r) => r.zonaId === ciudad?.zonaId) ?? null;
   return (
     <div className="super" data-testid="super-saldo-conductores">
       <h2>
@@ -333,6 +349,20 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
             key={ciudad.zonaId}
             zonaId={ciudad.zonaId}
             regalo={regalo}
+            t={t}
+            idioma={idioma}
+            dinero={dinero}
+            alGuardar={() => {
+              setOk(idioma === 'en' ? 'Saved.' : 'Guardado.');
+              recargar();
+            }}
+            setError={setError}
+          />
+          <RegaloArranque
+            key={`comercio-${ciudad.zonaId}`}
+            tipo="comercio"
+            zonaId={ciudad.zonaId}
+            regalo={regaloComercio}
             t={t}
             idioma={idioma}
             dinero={dinero}
@@ -516,6 +546,7 @@ function FormCarga({
 }
 
 function RegaloArranque({
+  tipo = 'conductor',
   zonaId,
   regalo,
   t,
@@ -524,6 +555,7 @@ function RegaloArranque({
   alGuardar,
   setError,
 }: {
+  tipo?: 'conductor' | 'comercio';
   zonaId: string;
   regalo: Datos['regalosNuevos'][number] | null;
   t: (typeof T)['es'];
@@ -533,7 +565,7 @@ function RegaloArranque({
   setError: (s: string) => void;
 }) {
   const b = useBorrador({
-    formulario: `regalo-arranque-${zonaId}`,
+    formulario: `regalo-${tipo === 'comercio' ? 'comercio' : 'arranque'}-${zonaId}`,
     cuenta: 'superadmin',
     inicial: {
       monto: regalo ? String(regalo.monto / 100) : '',
@@ -548,15 +580,19 @@ function RegaloArranque({
     e.preventDefault();
     setError('');
     try {
-      await pedir('PUT', `/datos/admin/regalo-conductor-nuevo/${zonaId}`, {
-        monto: aCentavos(b.valores.monto),
-        presupuesto: aCentavos(b.valores.presupuesto),
-        topeDiario: b.valores.topeDiario.trim() ? aCentavos(b.valores.topeDiario) : null,
-        vigenciaDias: b.valores.vigenciaDias.trim()
-          ? Math.round(Number(b.valores.vigenciaDias))
-          : null,
-        activo: b.valores.activo,
-      });
+      await pedir(
+        'PUT',
+        `/datos/admin/regalo-${tipo === 'comercio' ? 'comercio' : 'conductor'}-nuevo/${zonaId}`,
+        {
+          monto: aCentavos(b.valores.monto),
+          presupuesto: aCentavos(b.valores.presupuesto),
+          topeDiario: b.valores.topeDiario.trim() ? aCentavos(b.valores.topeDiario) : null,
+          vigenciaDias: b.valores.vigenciaDias.trim()
+            ? Math.round(Number(b.valores.vigenciaDias))
+            : null,
+          activo: b.valores.activo,
+        },
+      );
       await b.limpiar();
       alGuardar();
     } catch (x) {
@@ -567,9 +603,12 @@ function RegaloArranque({
     ? `${Math.min(100, (regalo.dado / Math.max(1, regalo.presupuesto)) * 100)}%`
     : '0%';
   return (
-    <div className="flex-tarjeta" data-testid="saldo-regalo-arranque">
-      <h3>{t.regaloTitulo}</h3>
-      <p className="pista">{t.regaloAyuda}</p>
+    <div
+      className="flex-tarjeta"
+      data-testid={tipo === 'comercio' ? 'saldo-regalo-comercio' : 'saldo-regalo-arranque'}
+    >
+      <h3>{tipo === 'comercio' ? t.comercioTitulo : t.regaloTitulo}</h3>
+      <p className="pista">{tipo === 'comercio' ? t.comercioAyuda : t.regaloAyuda}</p>
       {regalo ? (
         <>
           <div className="regalo-barra" role="img" aria-label={`${t.dado} ${dinero(regalo.dado)}`}>
@@ -577,7 +616,9 @@ function RegaloArranque({
           </div>
           <p>
             {t.dado}: {dinero(regalo.dado)} · {t.queda}: {dinero(regalo.restante)} ·{' '}
-            {t.recibieron(regalo.conductores)}
+            {tipo === 'comercio'
+              ? t.comercioRecibieron(regalo.conductores)
+              : t.recibieron(regalo.conductores)}
           </p>
           {regalo.topeDiario != null ? (
             <p>
@@ -603,7 +644,7 @@ function RegaloArranque({
       />
       <form className="formulario" noValidate onSubmit={(e) => void guardar(e)}>
         <label className="campo">
-          {t.regaloMonto}
+          {tipo === 'comercio' ? t.comercioMonto : t.regaloMonto}
           <input
             type="number"
             inputMode="decimal"
@@ -657,7 +698,7 @@ function RegaloArranque({
           {t.regaloActivo}
         </label>
         <button type="submit" className="boton">
-          {t.regaloGuardar}
+          {tipo === 'comercio' ? t.comercioGuardar : t.regaloGuardar}
         </button>
       </form>
     </div>

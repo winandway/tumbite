@@ -152,10 +152,10 @@ export async function cargarSaldoConductor(
 // ───────────────────── Regalo de arranque para conductores nuevos ─────────────────────
 
 const SQL_DADO =
-  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id)";
+  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
 /** C-REGALO-CONDUCTOR-TOPE-VENCE: lo regalado en la ciudad en las últimas 24 horas. */
 const SQL_DADO_24H =
-  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.creado_en > datetime('now', '-1 day'))";
+  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.creado_en > datetime('now', '-1 day') AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
 
 /**
  * Al aprobarse un conductor (o la primera vez que se conecta con permiso para trabajar): si su ciudad
@@ -236,7 +236,8 @@ export async function darRegaloConductorNuevo(
       .prepare(
         `UPDATE regalo_conductor_nuevo SET activo = 0, actualizado_en = datetime('now')
           WHERE zona_id = ? AND activo = 1 AND (SELECT COALESCE(SUM(monto), 0) FROM cargas_saldo_conductor
-                 WHERE tipo = 'regalo_nuevo' AND zona_id = regalo_conductor_nuevo.zona_id) >= presupuesto`,
+                 WHERE tipo = 'regalo_nuevo' AND zona_id = regalo_conductor_nuevo.zona_id
+                   AND conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)) >= presupuesto`,
       )
       .bind(cuenta.zonaId),
   ]);

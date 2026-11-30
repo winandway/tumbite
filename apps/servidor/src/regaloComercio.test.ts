@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'vitest';
+import { CIUDAD_EL_VIGIA as EVG } from '@tumbite/compartido';
+import { RESTAURANTE_BASE } from './pruebas/ayuda';
+import { escenarioVe } from './pruebas/motoVe';
+import { saldoRestaurante } from './internacional/pagoComida';
+import { regalosComercioAtrasados } from './regaloComercio';
+
+/**
+ * C-REGALO-COMERCIO-NUEVO (29 nov 2026, orden de Richard por Gerencia) — corre en El Vigía. El negocio
+ * nuevo aprobado recibe 5 $ en su saldo prepago, una vez en la vida, dentro del presupuesto y del tope
+ * de 24 horas de su ciudad; la cuenta de prueba lo recibe sin gastar el presupuesto; el reloj entrega
+ * lo atrasado.
+ */
+async function preparar() {
+  const e = await escenarioVe();
+  const r = await e.m.llamar(
+    'POST',
+    '/datos/admin/viajes/ciudades',
+    {
+      servicio: 'moto',
+      zona: {
+        id: EVG.id,
+        nombre: EVG.nombre,
+        lat: EVG.lat,
+        lng: EVG.lng,
+        radioKm: EVG.radioKm,
+        zonaHoraria: EVG.zonaHoraria,
+      },
+      motivo: 'El Vigía',
+    },
+    e.admin.token,
+  );
+  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  const db = e.m.DB;
+  const regla = async (d: Record<string, unknown>) => {
+    const x = await e.m.llamar(
+      'PUT',
+      `/datos/admin/regalo-comercio-nuevo/${EVG.id}`,
+      { monto: 500, presupuesto: 1000, topeDiario: 1000, vigenciaDias: 30, activo: true, ...d },
+      e.admin.token,
+    );
+    expect(x.estado, JSON.stringify(x.datos)).toBe(200);
+    return x.datos.regalo;
+  };
+  let n = 0;
+  const negocio = async (o: { prueba?: boolean } = {}) => {
+    const dueno = await e.m.cuenta('restaurante', `Negocio ${'ABCDEFGHIJ'[++n]}x`);
+    const x = await e.m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
+    const rid = x.datos.restaurante.id as string;
+    await db.prepare('UPDATE restaurantes SET zona_id = ? WHERE id = ?').bind(EVG.id, rid).run();
+    if (o.prueba)
+      await db.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(dueno.id).run();
+    return rid;
+  };
+  const aprobar = (rid: string, estado = 'aprobado') =>
+    e.m.llamar('PATCH', `/datos/admin/restaurantes/${rid}`, { estado }, e.admin.token);
+  const saldo = (rid: string) => saldoRestaurante(db, rid, 'VE', 'USD');
+  return { e, db, regla, negocio, aprobar, saldo };
+}
+
+describe('C-REGALO-COMERCIO-NUEVO: 5 $ al negocio nuevo aprobado', () => {
+  it('al aprobarlo: 5 $ en su saldo, una sola vez, con su aviso', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const rid = await p.negocio();
+    expect(await p.saldo(rid)).toBe(0);
+    expect((await p.aprobar(rid)).estado).toBe(200);
+    expect(await p.saldo(rid)).toBe(500);
+    // Pausarlo y aprobarlo otra vez no lo repite.
+    await p.aprobar(rid, 'pausado');
+    await p.aprobar(rid);
+    expect(await p.saldo(rid)).toBe(500);
+    const aviso = await p.db
+      .prepare("SELECT titulo_es FROM avisos_enviados WHERE tipo = 'saldo_recargado' LIMIT 1")
+      .first<{ titulo_es: string }>();
+    expect(aviso?.titulo_es).toMatch(/^Te regalamos .*5[.,]00.* de saldo$/);
+  });
+
+  it('apagado o negocio de antes de encenderlo: no regala', async () => {
+    const p = await preparar();
+    const viejo = await p.negocio();
+    await p.db
+      .prepare("UPDATE restaurantes SET creado_en = datetime('now', '-2 days') WHERE id = ?")
+      .bind(viejo)
+      .run();
+    await p.regla({ activo: false });
+    const otro = await p.negocio();
+    await p.aprobar(otro);
+    expect(await p.saldo(otro)).toBe(0);
+    await p.regla({ activo: true });
+    await p.aprobar(viejo);
+    expect(await p.saldo(viejo)).toBe(0);
+  });
+
+  it('presupuesto: no se pasa, se apaga solo; la cuenta de prueba no lo gasta', async () => {
+    const p = await preparar();
+    await p.regla({ presupuesto: 500, topeDiario: 500 });
+    const prueba = await p.negocio({ prueba: true });
+    await p.aprobar(prueba);
+    expect(await p.saldo(prueba)).toBe(500);
+    const a = await p.negocio();
+    await p.aprobar(a);
+    expect(await p.saldo(a)).toBe(500);
+    const b = await p.negocio();
+    await p.aprobar(b);
+    expect(await p.saldo(b)).toBe(0);
+    const g = await p.db
+      .prepare('SELECT activo FROM regalo_comercio_nuevo WHERE zona_id = ?')
+      .bind(EVG.id)
+      .first<{ activo: number }>();
+    expect(g?.activo).toBe(0);
+  });
+
+  it('el reloj entrega lo atrasado (aprobado por otra vía) y vence lo que pasó su fecha', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const rid = await p.negocio();
+    await p.db.prepare("UPDATE restaurantes SET estado = 'aprobado' WHERE id = ?").bind(rid).run();
+    expect(await regalosComercioAtrasados(undefined, p.db)).toEqual({ dados: 1, vencidos: 0 });
+    expect(await p.saldo(rid)).toBe(500);
+    expect(await regalosComercioAtrasados(undefined, p.db)).toEqual({ dados: 0, vencidos: 0 });
+    await p.db
+      .prepare("UPDATE regalos_comercio_dados SET vence_en = datetime('now', '-1 minute')")
+      .run();
+    expect(await regalosComercioAtrasados(undefined, p.db)).toEqual({ dados: 0, vencidos: 1 });
+    expect(await p.saldo(rid)).toBe(0);
+  });
+});
+
+describe('C-CANARIO-REGALOS: el robot diario de los 5 $', () => {
+  it('cliente, conductor y negocio de prueba reciben su regalo sin gastar el presupuesto; una vez al día; si no llega, alerta', async () => {
+    const { canarioRegalos } = await import('./canarioRegalos');
+    const p = await preparar();
+    await p.regla({});
+    const r1 = await p.e.m.llamar(
+      'PUT',
+      '/datos/admin/saldo-regalos/reglas',
+      {
+        zonaId: EVG.id,
+        tipo: 'bienvenida',
+        monto: 500,
+        encendida: true,
+        presupuesto: 30000,
+        topeDiario: 5000,
+        vigenciaDias: 30,
+      },
+      p.e.admin.token,
+    );
+    expect(r1.estado, JSON.stringify(r1.datos)).toBe(200);
+    const r2 = await p.e.m.llamar(
+      'PUT',
+      `/datos/admin/regalo-conductor-nuevo/${EVG.id}`,
+      { monto: 500, presupuesto: 30000, topeDiario: 5000, vigenciaDias: 30, activo: true },
+      p.e.admin.token,
+    );
+    expect(r2.estado, JSON.stringify(r2.datos)).toBe(200);
+    const x = await canarioRegalos(p.db);
+    expect(x.corrio).toBe(true);
+    expect(x.filas.map((f) => [f.rol, f.resultado]).sort()).toEqual([
+      ['cliente', 'ok'],
+      ['repartidor', 'ok'],
+      ['restaurante', 'ok'],
+    ]);
+    // Una vez al día.
+    expect((await canarioRegalos(p.db)).corrio).toBe(false);
+    // No gastó el presupuesto real: las tres reglas siguen con todo.
+    const panel = (
+      await p.e.m.llamar('GET', '/datos/admin/regalo-comercio-nuevo', undefined, p.e.admin.token)
+    ).datos.regalos[0];
+    expect(panel.dado).toBe(0);
+    // Con el regalo del negocio apagado a mano por error, el robot lo dice.
+    await p.db.prepare('UPDATE regalo_comercio_nuevo SET monto = 400').run();
+    await p.db.prepare('UPDATE saldo_reglas_regalo SET monto = 700').run();
+    const y = await canarioRegalos(p.db, { forzar: true });
+    expect(y.filas.find((f) => f.rol === 'cliente')?.resultado).toBe('ok');
+    await p.db.prepare('UPDATE saldo_reglas_regalo SET encendida = 0').run();
+    await p.db.prepare('UPDATE saldo_reglas_regalo SET encendida = 1, presupuesto = 100').run();
+    const z = await canarioRegalos(p.db, { forzar: true });
+    expect(z.filas.find((f) => f.rol === 'cliente')?.resultado).toMatch(/^fallo/);
+    const al = await p.db
+      .prepare("SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'canario_regalo_fallo'")
+      .first<{ n: number }>();
+    expect(Number(al?.n)).toBeGreaterThan(0);
+  });
+});

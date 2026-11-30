@@ -3782,6 +3782,39 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "regalo_comercio_nuevo": [
+    "zona_id",
+    "monto",
+    "presupuesto",
+    "activo",
+    "actualizado_por",
+    "actualizado_en",
+    "tope_diario",
+    "vigencia_dias",
+    "encendido_en"
+  ],
+  "regalos_comercio_dados": [
+    "restaurante_id",
+    "zona_id",
+    "pais",
+    "moneda",
+    "monto",
+    "prueba",
+    "libro_id",
+    "vence_en",
+    "vencido",
+    "vencido_en",
+    "creado_en"
+  ],
+  "canario_regalos": [
+    "dia",
+    "zona_id",
+    "rol",
+    "resultado",
+    "monto",
+    "cuenta_id",
+    "creado_en"
+  ],
   "saldo_bienvenidas": [
     "cliente_id",
     "telefono",

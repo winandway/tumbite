@@ -4,6 +4,7 @@ import {
   lugarEnSuEstado,
   lugarEscrito,
 } from '@tumbite/compartido';
+import { bienvenidaPendiente } from './saldoRegalos';
 import { mensajeDeCamila } from './camila/cerebro';
 import { personaDeUsuario } from './camila/memoria';
 import { alSaberseLaCiudad, asignarCiudadElegida } from './ciudadConductor';
@@ -264,6 +265,10 @@ export async function aplicarLugar(
         ]
       : []),
   ]);
+  // C-BIENVENIDA-LLEGA: el cliente que elige su ciudad al entrar recibe ahí mismo su bienvenida
+  // pendiente (si la ciudad la tiene encendida). Nunca frena.
+  if (usuario.rol === 'cliente' && zona)
+    await bienvenidaPendiente(env, db, { clienteId: usuario.id, zonaId: zona.id, aparato: null });
   return zona;
 }
 

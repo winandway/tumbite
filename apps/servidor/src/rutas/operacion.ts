@@ -146,6 +146,9 @@ import { releerCedula } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
+import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
+import { regalosComercioAtrasados } from '../regaloComercio';
+import { canarioRegalos } from '../canarioRegalos';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
 import {
@@ -3507,6 +3510,36 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     cada: 'hora',
     escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
     correr: (env, db) => cerrarCasosSinNoticias(env, db),
+  },
+  // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
+  {
+    nombre: 'bienvenidas_pendientes',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 125,
+    correr: async (env, db) => {
+      await bienvenidasPendientesConCiudad(env, db);
+    },
+  },
+  // C-REGALO-COMERCIO-NUEVO: el regalo del negocio aprobado que quedó atrás, y su vencimiento.
+  {
+    nombre: 'regalos_comercio',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 150,
+    correr: async (env, db) => {
+      await regalosComercioAtrasados(env, db);
+    },
+  },
+  // C-CANARIO-REGALOS: el robot diario que comprueba que los 5 $ llegan (la primera vuelta del día).
+  {
+    nombre: 'canario_regalos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 200,
+    correr: async (_env, db) => {
+      await canarioRegalos(db);
+    },
   },
   {
     nombre: 'regalos_atrasados',

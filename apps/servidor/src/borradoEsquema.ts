@@ -82,6 +82,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   programas_referido: 'sin_persona',
   promociones_restaurante: 'sin_persona',
   regalo_conductor_nuevo: 'sin_persona',
+  regalo_comercio_nuevo: 'sin_persona',
+  canario_regalos: 'sin_persona',
   // C-CUENTA-UNICA: qué aceptó en cada papel (como terminos_aceptados) y quién unió dos cuentas.
   terminos_papel: 'legal',
   uniones_cuenta: 'equipo',
@@ -204,6 +206,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // (`pagos_comida` y `cuentas_cobro_restaurante` se limpian en borrarCuenta.)
   recargas_restaurante: 'dinero',
   cargas_saldo_restaurante: 'dinero',
+  regalos_comercio_dados: 'dinero',
   pagos_regalo_conductor: 'dinero',
   pedidos_anuncio: 'dinero',
   pedidos_pago_movil: 'dinero',

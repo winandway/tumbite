@@ -1,4 +1,5 @@
 import { avisarComidaAbierta } from '../servicioSinOferta';
+import { darRegaloComercioNuevo } from '../regaloComercio';
 import { conPatrocinados } from '../anuncios';
 import { promocionesVigentes } from '../promociones';
 import { Hono } from 'hono';
@@ -1307,8 +1308,11 @@ catalogo.patch('/admin/restaurantes/:id', async (c) => {
     .run();
   // C-SERVICIO-SIN-OFERTA: el primer restaurante aprobado de la zona trae Comida a Driver (aparece
   // sola) y les avisa a los conductores de esa zona, una sola vez.
-  if (estado === 'aprobado' && String(f.estado) !== 'aprobado')
+  if (estado === 'aprobado' && String(f.estado) !== 'aprobado') {
     await avisarComidaAbierta(c.env, db, String(f.zona_id));
+    // C-REGALO-COMERCIO-NUEVO: el negocio nuevo aprobado recibe el regalo de su ciudad (si está encendido).
+    await darRegaloComercioNuevo(c.env, db, String(f.id));
+  }
   const n = await db
     .prepare(
       'SELECT r.*, (SELECT moneda FROM zonas WHERE id = r.zona_id) AS zona_moneda FROM restaurantes r WHERE r.id = ?',

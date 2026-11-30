@@ -25,6 +25,8 @@ import {
 import {
   SQL_CANDIDATOS_PRUEBA,
   acreditarBienvenida,
+  alConfirmarCelular,
+  bienvenidasPendientesConCiudad,
   continuarCargasMasivas,
   contarViajeFidelidad,
   crearCargaMasiva,
@@ -711,6 +713,125 @@ describe('C-SALDO-BIENVENIDA: el regalo de bienvenida por ciudad', () => {
     expect(
       (await p.e.m.llamar('GET', '/datos/admin/saldo-regalos/reglas', undefined, c.token)).estado,
     ).toBe(403);
+  });
+});
+
+/**
+ * C-BIENVENIDA-LLEGA (29 nov 2026, orden de Richard antes de la campaña «crea tu cuenta y recibe 5 $»):
+ * en producción no había llegado NINGUNA bienvenida. La web no manda la huella del aparato y el cliente
+ * sin ciudad quedaba pendiente hasta cotizar. Ahora llega sin aparato, con la ciudad de la ubicación al
+ * confirmar, al elegir la ciudad o, a más tardar, en la vuelta del reloj.
+ */
+describe('C-BIENVENIDA-LLEGA: los 5 $ llegan a todo registro nuevo', () => {
+  const regla5 = (p: P) =>
+    p.regla({
+      tipo: 'bienvenida',
+      monto: 500,
+      encendida: true,
+      presupuesto: 30000,
+      topeDiario: 5000,
+    });
+
+  it('desde la web (sin huella del aparato) y con ciudad: llega al confirmar el celular', async () => {
+    const p = await preparar();
+    await regla5(p);
+    const c = await p.cliente({ zona: EVG.id, telefono: '584141220001' });
+    await p.db
+      .prepare(
+        "INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES (?, 'x', ?)",
+      )
+      .bind(c.id, await sha256(`${c.id}:123456`))
+      .run();
+    const r = await p.e.m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/verificar',
+      { codigo: '123456' },
+      c.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await p.lotes(c.id)).toMatchObject([{ origen: 'bienvenida', monto_inicial: 500 }]);
+    // Dos cuentas web distintas no se frenan entre sí por no tener aparato.
+    const otra = await p.cliente({ zona: EVG.id, telefono: '584141220002' });
+    expect(
+      await acreditarBienvenida(undefined, p.db, {
+        clienteId: otra.id,
+        zonaId: EVG.id,
+        aparato: null,
+      }),
+    ).toBe('no_aplica');
+    await p.db
+      .prepare("UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = ?")
+      .bind(otra.id)
+      .run();
+    expect(
+      await acreditarBienvenida(undefined, p.db, {
+        clienteId: otra.id,
+        zonaId: EVG.id,
+        aparato: null,
+      }),
+    ).toBe('acreditada');
+    await p.cuadra(c.id);
+  });
+
+  it('sin ciudad: la ubicación desde donde confirma (dentro de la zona) le da su ciudad y sus 5 $', async () => {
+    const p = await preparar();
+    await regla5(p);
+    const c = await p.cliente({ telefono: '584141220003' });
+    await p.db
+      .prepare("UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = ?")
+      .bind(c.id)
+      .run();
+    expect(
+      await alConfirmarCelular(undefined, p.db, c.id, null, {
+        latitude: String(EVG.lat),
+        longitude: String(EVG.lng),
+      }),
+    ).toBe('acreditada');
+    const u = await p.db
+      .prepare('SELECT zona_id FROM usuarios WHERE id = ?')
+      .bind(c.id)
+      .first<{ zona_id: string }>();
+    expect(u?.zona_id).toBe(EVG.id);
+  });
+
+  it('sin ciudad ni ubicación: queda pendiente y la vuelta del reloj se la da en cuanto tiene ciudad, sin cotizar', async () => {
+    const p = await preparar();
+    await regla5(p);
+    const c = await p.cliente({ telefono: '584141220004' });
+    await p.confirmar(c, 'aparato-llega-4');
+    expect(await p.lotes(c.id)).toEqual([]);
+    // Sin ciudad todavía: el reloj no la toca.
+    expect(await bienvenidasPendientesConCiudad(undefined, p.db)).toEqual({});
+    await p.db.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(EVG.id, c.id).run();
+    expect(await bienvenidasPendientesConCiudad(undefined, p.db)).toEqual({ acreditada: 1 });
+    expect(await p.lotes(c.id)).toMatchObject([{ origen: 'bienvenida', monto_inicial: 500 }]);
+    const pend = await p.db
+      .prepare('SELECT COUNT(*) AS n FROM saldo_bienvenida_pendiente')
+      .first<{ n: number }>();
+    expect(pend?.n).toBe(0);
+    // Una segunda vuelta no la repite.
+    expect(await bienvenidasPendientesConCiudad(undefined, p.db)).toEqual({});
+    expect(await p.lotes(c.id)).toHaveLength(1);
+  });
+
+  it('pendiente desde la web: la cotización sin huella del aparato también la acredita', async () => {
+    const p = await preparar();
+    await regla5(p);
+    const c = await p.cliente({ telefono: '584141220005' });
+    await p.confirmar(c, 'aparato-llega-5');
+    const q = await p.e.m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      {
+        servicio: 'moto',
+        origen: CENTRO,
+        destino: destino('Alcabala Vera Agua'),
+        tarifaServicio: true,
+      },
+      c.token,
+    );
+    expect(q.estado, JSON.stringify(q.datos)).toBe(201);
+    expect(await p.lotes(c.id)).toMatchObject([{ origen: 'bienvenida', monto_inicial: 500 }]);
   });
 });
 

@@ -10,6 +10,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Pruebas:** `packages/compartido/src/enlacesApp.test.ts` (cada ruta en su app, ninguna en dos, panel y Docs nunca, ruta interna exacta, archivo generado al día), `packages/compartido/src/invitacionEnlace.test.ts` y `apps/servidor/src/enlacesAbrenApp.test.ts` (los dos archivos responden JSON con las tres apps). Rojo comprobado: sin las rutas del servidor, las dos pruebas del servidor fallan.
 - **Cómo comprobar en vivo:** `curl -sI https://divoox.com/.well-known/assetlinks.json` da 200 y `application/json`; validador de Google (`digitalassetlinks.googleapis.com/v1/statements:list`) y CDN de Apple (`app-site-association.cdn-apple.com/a/v1/divoox.com`).
 - **Qué NO tocar:** una ruta pertenece a una sola app (si dos la piden, Android pregunta con cuál abrir). No usar el patrón «/driver*» en Apple: se tragaría «/driver-trip/». No mover los archivos a la carpeta pública: la plataforma los serviría sin el tipo JSON. El panel, Docs y `/datos` nunca abren una app.
+
 ## C-FICHA-VEHICULO-EQUIPO y C-FICHA-CARGAR-SALDO · Desde la ficha del conductor el equipo corrige su vehículo, cambia sus fotos y le carga saldo (29 nov 2026, prueba piloto, encargo de Gerencia P3) — todos los países · servidor y panel
 
 - **Qué faltaba:** el equipo registra conductores por WhatsApp; si un dato de la moto venía mal o la foto había que cambiarla, no había cómo desde la ficha. La luz del alta en Venezuela dice «Le falta: recargar saldo» y había que irse a otra pantalla a buscar al conductor.
@@ -7959,6 +7960,28 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** Verificaciones → abrir un conductor: arriba la luz; cada tarjeta «Por revisar» con «Aprobar» y «Pedir de nuevo». Repartidores: columna «Activación» con la luz.
 - **Qué NO tocar.** No calcular la luz en el panel ni con `aptosDeVarios` solo (le falta el saldo). No pintar un estado de documento que no salga de `fichaKyc`. No renombrar la plantilla `divoox_driver_activado` (es la llave en Meta). El robot que aprueba solo (punto 0.5) debe usar `fichaKyc` / `luz.puede`, nunca otro cálculo.
 
+## C-BIENVENIDA-LLEGA · Los 5 $ de bienvenida llegan a todo registro nuevo, también desde la web y sin ciudad (29 nov 2026, orden de Richard antes de la campaña «crea tu cuenta y recibe 5 $») — todos los países · servidor
+
+- **Qué se rompió.** En producción no había llegado NINGUNA bienvenida (`saldo_bienvenidas` vacía) con las cinco ciudades de Venezuela encendidas desde el 28 nov. Tres clientes reales confirmaron su celular y quedaron «pendientes» (Victoria Martes, Rebeca Meyerowitz, Franceris González).
+- **Causa real.** (1) La bienvenida exigía la huella del aparato (`x-aparato`) y la web nunca la manda: quien se registraba por la web quedaba pendiente para siempre (la cotización también la exigía). (2) El cliente sin ciudad quedaba pendiente hasta su primera cotización: al registrarse no veía nada.
+- **Qué se hizo.** Solo la falta de CIUDAD deja pendiente; sin aparato se acredita igual (llave del aparato única por cuenta, `sin-aparato:<id>`; las llaves fuertes siguen: una por cuenta y una por celular confirmado). Al confirmar el celular, la cuenta sin ciudad toma la de la ubicación desde donde confirma (solo si cae dentro de una zona) y se le guarda. Al elegir la ciudad (`aplicarLugar`) recibe ahí mismo la pendiente. La tarea del reloj `bienvenidas_pendientes` (cada hora, de a 25) acredita a quien ya tiene ciudad: es también la reparación de los tres pendientes. Las cuentas de prueba (`es_prueba`) no cuentan en el presupuesto ni en el tope del día (bienvenida y regalo de arranque del conductor).
+- **Candado.** `rutas/saldoLotes.test.ts`, bloque «C-BIENVENIDA-LLEGA» (cuatro pruebas). Rojo comprobado: sin el arreglo fallan las cuatro.
+- **Qué NO tocar.** No volver a exigir el aparato para acreditar; no dejar la bienvenida esperando a la cotización; no quitar `es_prueba` de las sumas del presupuesto.
+
+## C-REGALO-COMERCIO-NUEVO · 5 $ al negocio nuevo aprobado, por ciudad (29 nov 2026, orden de Richard por Gerencia, roadmap 0.46) — todos los países con saldo del negocio · servidor y panel (Saldo de conductores)
+
+- **Qué es.** `regalo_comercio_nuevo` por ciudad (monto, presupuesto, tope de 24 h, vigencia, encendido) y `regalos_comercio_dados` (llave = el negocio: una vez en la vida). Va al saldo prepago del negocio (libro `restaurante:<id>`, concepto `carga_regalo_restaurante`) con aviso a Divoox Merchant. Solo negocios creados desde que se encendió. La MISMA sentencia comprueba presupuesto y tope; agotado, se apaga solo. Cuentas de prueba: lo reciben sin gastar el presupuesto.
+- **Cuándo.** Al aprobar el negocio (`PATCH /admin/restaurantes/:id`, de otro estado a «aprobado») y en la tarea del reloj `regalos_comercio` (cada hora): lo atrasado (aprobado por otra vía) y el vencimiento (se quita lo que quede del regalo, nunca lo recargado).
+- **Panel.** Dinero → «Saldo de conductores», tarjeta «Regalo de bienvenida para negocios nuevos» al lado del regalo de arranque (rutas `GET /admin/regalo-comercio-nuevo` y `PUT /admin/regalo-comercio-nuevo/:zona`, permisos de dinero).
+- **Candado.** `regaloComercio.test.ts` (una vez, apagado y negocio viejo, presupuesto con cuenta de prueba, reloj y vencimiento) y `SuperSaldoConductores.test.tsx`. Rojo comprobado: contar las cuentas de prueba en el presupuesto → falla «presupuesto».
+
+## C-CANARIO-REGALOS · El robot diario de los 5 $ (29 nov 2026) — todos los países · servidor
+
+- **Qué es.** `canarioRegalos.ts`, tarea del reloj `canario_regalos` (la primera vuelta de cada día, en pruebas y en producción): en cada ciudad con un regalo encendido crea una cuenta de PRUEBA por papel (cliente, conductor, negocio; `es_prueba = 1`, correo `@prueba.invalid`, celular imposible 0400, sin avisos), pide su regalo por la MISMA pieza de las cuentas reales y anota el resultado en `canario_regalos`. Si no llegó: alerta `canario_regalo_fallo`. La cuenta queda apagada.
+- **Límite.** El conductor prueba el regalo en sí, no la puerta de la aprobación (esa la cuida C-REGALO-ARRANQUE-SIN-SALDO).
+- **Gerencia.** La tarea programada local «canario-regalos-divoox» lee cada mañana `canario_regalos` de producción y avisa en la carpeta de Gerencia si algo no es «ok».
+- **Candado.** `regaloComercio.test.ts`, bloque «C-CANARIO-REGALOS».
+
 ## C-REGALO-ARRANQUE-SIN-SALDO — el regalo de arranque no exige saldo para regalar saldo (28 nov 2026, orden de Richard por Gerencia) — todos los países
 
 - **Qué se rompió.** En El Vigía el regalo de arranque estaba encendido desde el 27 nov (5 USD, presupuesto 300, tope diario 50) y decía «Entregado: 0». Un conductor aprobado el 27 nov seguía con saldo cero y el WhatsApp de «te falta» le pedía recargar saldo.
@@ -8017,6 +8040,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** (1) Tarea del reloj `cierre_casos_camila` (cada hora, de a 25, `camila/cierreCasos.ts`): el caso abierto cuya última palabra de la persona (o su creación) tiene más de 4 días recibe el aviso de Camila por su canal («Si no nos escribes, lo cerramos mañana»); con el aviso de hace más de 24 h y 5 días sin que la persona escriba, se cierra (`cerrado_por = 'robot'`) con su mensaje de cierre. Si la persona escribe después del aviso, vuelve a contar desde cero. Mientras el equipo atiende el hilo, no se toca. Tabla nueva `camila_casos_cierre` (ninguna columna nueva en tablas viejas). (2) `GET /admin/camila/hilos`: sin búsqueda, solo personas con caso abierto o cuya última palabra es suya, con `esperando` (última palabra de la persona, o caso abierto con mensaje de la persona más nuevo que el último del equipo); los que esperan primero. (3) El panel quita el buscador y pone la insignia verde «Esperando soporte».
 - **Candados.** `camila/cierreCasos.test.ts` (servidor) y un caso nuevo en `SuperCamila.test.tsx`. Rojo comprobado sin la tarea: el caso de hace 10 días seguía abierto sin aviso.
 - **Qué NO tocar.** No cerrar un caso sin avisar antes. No acortar los 4 y 5 días sin orden de Richard. El aviso y el cierre nunca dicen «asistente virtual» (C-CAMILA-SIN-AVISO).
+
 ## C-MERCHANT-TIPO y C-MERCHANT-PALABRAS — Divoox Merchant: cada comercio con su tipo y sus palabras (27 nov 2026) — todos los países
 
 - **Qué pasaba:** la app de comercios se llamaba «Divoox Restaurants» y todo comercio nuevo nacía como restaurante (`tipo_comercio` con valor por defecto `restaurante`). Un mercado o una ferretería veía «Menú», «platos», «Nombre del restaurante» y «Tipo de comida», y tenía que ir a cambiar el tipo después en otra pantalla. Muchos ni sabían que existía.

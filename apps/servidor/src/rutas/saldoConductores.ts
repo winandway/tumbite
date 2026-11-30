@@ -14,6 +14,7 @@ import {
   leerRegalosConductorNuevo,
   regalosASaldo,
 } from '../saldoConductores';
+import { guardarRegaloComercio, leerRegalosComercio } from '../regaloComercio';
 
 /**
  * C-SALDO-CONDUCTOR (17 nov 2026): la vista de conductores por ciudad del superadmin, la carga
@@ -39,6 +40,7 @@ saldoConductores.get('/admin/conductores-ciudad', async (c) => {
     zonas,
     ciudad: zona ? await conductoresDeCiudad(db, zona.id) : null,
     regalosNuevos: await leerRegalosConductorNuevo(db),
+    regalosComercio: await leerRegalosComercio(db),
     // C-TOPES-SALDO-MONEDA: los topes de la moneda de la ciudad elegida.
     topes: topesSaldoDe(zona?.moneda),
   });
@@ -120,4 +122,38 @@ saldoConductores.put('/admin/regalo-conductor-nuevo/:zona', async (c) => {
 saldoConductores.post('/repartidor/regalos/a-saldo', async (c) => {
   const u = exigir(c, 'repartidor');
   return c.json(await regalosASaldo(base(c), u.id));
+});
+
+// C-REGALO-COMERCIO-NUEVO: el regalo de bienvenida del negocio por ciudad (mismas reglas que el del
+// conductor). Se lee y se cambia desde «Saldo de conductores», al lado del regalo de arranque.
+saldoConductores.get('/admin/regalo-comercio-nuevo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ regalos: await leerRegalosComercio(base(c)) });
+});
+
+saldoConductores.put('/admin/regalo-comercio-nuevo/:zona', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      monto: z.number().int().min(1),
+      presupuesto: z.number().int().min(1),
+      activo: z.boolean(),
+      topeDiario: z.number().int().min(1).nullable().default(null),
+      vigenciaDias: z
+        .number()
+        .int()
+        .min(1)
+        .max(VIGENCIA_REGALO_MAXIMA_DIAS)
+        .nullable()
+        .default(null),
+    }),
+  );
+  return c.json({
+    regalo: await guardarRegaloComercio(base(c), {
+      zonaId: c.req.param('zona'),
+      ...d,
+      autorId: u.id,
+    }),
+  });
 });
