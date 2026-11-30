@@ -1,7 +1,13 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // C-VERIFY-EN-FILA: en el verify local del pre-push, la mitad de los núcleos (la máquina la
+    // comparten varias sesiones); en la nube, todos.
+    ...(process.env.DIVOOX_VERIFY_LOCAL
+      ? { maxWorkers: Math.max(1, Math.floor(availableParallelism() / 2)) }
+      : {}),
     projects: [
       {
         test: {
@@ -67,7 +73,7 @@ export default defineConfig({
         test: {
           // C-LAMINA-PLAY-COLOR-APP: los guiones de marca que arman las piezas de las tiendas.
           name: 'marca',
-          include: ['scripts/marca/**/*.test.mjs'],
+          include: ['scripts/marca/**/*.test.mjs', 'scripts/verify/**/*.test.mjs'],
           environment: 'node',
         },
       },

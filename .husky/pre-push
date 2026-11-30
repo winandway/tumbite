@@ -1,1 +1,1 @@
-npm run verify
+node scripts/verify/verify-en-fila.mjs
