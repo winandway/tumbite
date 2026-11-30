@@ -53,7 +53,7 @@ const LUGARES = {
     },
     origen: { lat: 42.4915, lng: -83.4706, direccion: 'Central Plaza' },
     destino: { lat: 42.4712, lng: -83.4745, direccion: '12 Main Avenue' },
-    contacto: { nombre: 'Alex M.', telefono: '+1 555 010 0134' },
+    contacto: { nombre: 'Alex Morgan', telefono: '+1 248 555 0134' },
     // Tarifa de este servidor local para las fotos (centavos de dólar).
     tarifa: {
       base: 200,
@@ -397,6 +397,9 @@ async function correr(M, idiomas) {
     await foto(d, 'driver-identidad', idioma);
     await d.getByRole('tab', { name: en ? 'Earnings' : 'Ganancias' }).click();
     if (M.pais === 'VE') {
+      // Desde el rediseño, el saldo vive en la pestaña «Billetera» de Ganancias.
+      const billetera = d.getByText(en ? 'Wallet' : 'Billetera', { exact: true }).first();
+      if (await billetera.isVisible().catch(() => false)) await billetera.click();
       await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });
       await d.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
       await espera(800);
@@ -470,7 +473,10 @@ async function correr(M, idiomas) {
         exact: true,
       })
       .first()
-      .click();
+      .click({ timeout: 8_000 })
+      // Desde C-METODO-PAGO la forma de pago se elige en su propia hoja: si no está a la vista, queda
+      // la que trae la cuenta (efectivo).
+      .catch(() => null);
     await c.getByTestId('moto-precio').scrollIntoViewIfNeeded();
     await espera(600);
     // Coordenadas de página: desde «Punto de recogida» hasta el final de la tarjeta del precio.

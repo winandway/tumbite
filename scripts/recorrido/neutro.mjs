@@ -87,9 +87,33 @@ export function mapaSinRotulos(navegador) {
   let pagina;
   const pintor = () => (pagina ??= abrirPintor(original));
   navegador.newContext = async (opciones) => {
-    const ctx = await original(opciones);
+    const { conPreguntaLugar, ...resto } = opciones ?? {};
+    const ctx = await original(resto);
     // De día: el mapa «en claro», a cualquier hora en que se tomen las fotos (C-MAPA-DIA-NOCHE).
     await ctx.addInitScript(() => localStorage.setItem('divoox.mapa.tema', 'claro'));
+    // La franja «Ábrelo en la app» del navegador del celular no es parte de la pantalla que se enseña.
+    await ctx.addInitScript(() => sessionStorage.setItem('divoox-abrir-app-cerrado', '1'));
+    // C-SIN-CIUDAD-NO-EXISTE (29 nov): una cuenta real elige su ciudad al registrarse. Las cuentas de
+    // las fotos se arman por la base, sin ese paso: la ventana «¿Dónde vives?» (que no se cierra)
+    // tapaba toda la app. Aquí se las trata como cuentas con su ciudad ya elegida; la pregunta tiene
+    // su propia guía y sus propias capturas (capturas-registro-ciudad.mjs, que abre su contexto aparte).
+    if (!conPreguntaLugar) {
+      await ctx.addInitScript(() => {
+        const leer = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (llave) {
+          if (String(llave).startsWith('divoox.lugar-preguntado.')) return '1';
+          return leer.call(this, llave);
+        };
+      });
+      await ctx.route('**/datos/cuentas/lugar', async (ruta) => {
+        if (ruta.request().method() !== 'GET') return ruta.fallback();
+        const r = await ruta.fetch().catch(() => null);
+        if (!r) return ruta.fallback();
+        const d = await r.json().catch(() => null);
+        if (!d || typeof d !== 'object') return ruta.fulfill({ response: r });
+        return ruta.fulfill({ response: r, json: { ...d, falta: false } });
+      });
+    }
     let pendientes = 0;
     await ctx.route(TESELA, async (ruta) => {
       const [, z, x, y] = TESELA.exec(ruta.request().url()) ?? [];

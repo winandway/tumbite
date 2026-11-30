@@ -1,0 +1,14 @@
+{
+  "_como": "Lanzamientos confirmados que muestra la portada (C-PORTADA-LANZAMIENTOS). Para agregar una ciudad: copia un bloque, cambia id, ciudad, zonas, pais y fecha (AAAA-MM-DD), y publica. La prueba datosLanzamientos.test.ts lo revisa. Solo fechas CONFIRMADAS: lo que no tiene fecha no va aquí.",
+  "lanzamientos": [
+    {
+      "id": "ciudad-guayana",
+      "pais": "VE",
+      "ciudad": { "es": "Ciudad Guayana", "en": "Ciudad Guayana" },
+      "zonas": { "es": "Puerto Ordaz y San Félix", "en": "Puerto Ordaz and San Félix" },
+      "estado": { "es": "Bolívar, Venezuela", "en": "Bolívar, Venezuela" },
+      "fecha": "2026-12-12",
+      "servicios": ["moto", "carro", "envios", "comida"]
+    }
+  ]
+}

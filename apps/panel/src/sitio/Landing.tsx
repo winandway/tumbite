@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { DesfileFlota } from './DesfileFlota';
 import { Buscador } from './Buscador';
-import { FormEspera } from './FormEspera';
 import { Icono, type NombreIcono } from './Icono';
 import { BotonDescargas, BotonGooglePlay, TEXTOS_TIENDAS } from './Tiendas';
 import { CONTACTO, TEXTOS_SITIO } from './textos';
+import './portada.css';
 import { FranjaVideos } from './RedesSociales';
+import { Lanzamientos } from './Lanzamientos';
+import { CarruselShorts } from './CarruselShorts';
 
 /**
  * Fotos del kit de marca aprobado (public/marca) y, para las pantallas de la app, SOLO capturas
@@ -15,18 +17,26 @@ import { FranjaVideos } from './RedesSociales';
  */
 const IMG = {
   mascota: '/marca/mascota.webp',
-  restaurante: '/marca/divoox-entrega-restaurante.webp',
-  repartidora: '/marca/divoox-repartidora-bici.webp',
 };
 
 const ALT = {
   es: {
-    pantallas: [
-      'Pantalla real de la app de Divoox: el inicio con los servicios y los restaurantes cerca de ti',
-      'Pantalla real de la app de Divoox: el menú de un restaurante',
-      'Pantalla real de la app de Divoox: el pedido en camino, con el repartidor en el mapa',
-    ],
-    servicios: 'Comida a domicilio',
+    servicios: 'Moto · Carro · Envíos · Comida',
+    // C-PORTADA-CAMPANA: una descripción por pantalla real (en el orden de PANTALLAS_PORTADA).
+    app: {
+      moto: 'Pantalla real de la app Divoox: pedir un viaje en moto con el precio fijo antes de pedir',
+      carro: 'Pantalla real de la app Divoox: las categorías de Carro con su precio',
+      envios: 'Pantalla real de la app Divoox: un envío con su precio antes de pedirlo',
+      comida: 'Pantalla real de la app Divoox: el menú de un restaurante',
+      bienvenida:
+        'Pantalla real de la app Divoox: el aviso «Bienvenido a Divoox: tienes un regalo» de 5 US$',
+      registro: 'Pantalla real de Divoox Driver: el registro del conductor',
+      oferta:
+        'Pantalla real de Divoox Driver: una oferta de viaje con lo que ganas antes de aceptar',
+      ganancias: 'Pantalla real de Divoox Driver: tus ganancias',
+      equipo: 'Pantalla real de Divoox Driver: tu equipo del Gerente de Zona',
+      merchant: 'Pantalla real de Divoox Merchant: los pedidos del negocio',
+    },
     restaurante:
       'Un repartidor de Divoox recoge un pedido en el mostrador de un restaurante de comida rápida',
     repartidor: 'Repartidora de Divoox en bicicleta por la ciudad',
@@ -35,12 +45,19 @@ const ALT = {
     mascota: 'Mascota de Divoox',
   },
   en: {
-    pantallas: [
-      'Real Divoox app screen: the home with services and restaurants near you',
-      'Real Divoox app screen: a restaurant menu',
-      'Real Divoox app screen: the order on its way, with the driver on the map',
-    ],
-    servicios: 'Food delivery',
+    servicios: 'Moto · Car · Delivery · Food',
+    app: {
+      moto: 'Real Divoox app screen: requesting a motorcycle ride with the fixed price shown first',
+      carro: 'Real Divoox app screen: the Car categories with their prices',
+      envios: 'Real Divoox app screen: a delivery with its price before you request it',
+      comida: 'Real Divoox app screen: a restaurant menu',
+      bienvenida: 'Real Divoox app screen: your Divoox Balance with the $5 welcome gift',
+      registro: 'Real Divoox Driver screen: driver sign-up',
+      oferta: 'Real Divoox Driver screen: a ride offer showing what you earn before you accept',
+      ganancias: 'Real Divoox Driver screen: your earnings',
+      equipo: 'Real Divoox Driver screen: your Zone Manager team',
+      merchant: 'Real Divoox Merchant screen: the business’s orders',
+    },
     restaurante: 'A Divoox driver picks up an order at a fast-food restaurant counter',
     repartidor: 'Divoox driver riding a bike through the city',
     miami: 'Divoox billboard on a highway',
@@ -49,19 +66,69 @@ const ALT = {
   },
 };
 
-/** Las tres pantallas reales de la app del cliente, en el idioma de la página. */
-const pantallasReales = (idioma: Idioma) => ({
-  inicio: `/docs/recorrido-cliente-inicio-${idioma}.webp`,
-  menu: `/docs/recorrido-cliente-menu-${idioma}.webp`,
-  // Captura real del sitio de pruebas con el mapa de Google de día y el símbolo de Divoox.
-  seguimiento: `/docs/mapa-dia-en-camino-${idioma}.webp`,
-});
+/**
+ * C-PORTADA-CAMPANA (30 nov 2026): las pantallas de la portada son capturas REALES de las apps de
+ * hoy (cliente, Divoox Driver y Divoox Merchant), con datos neutros, en public/portada/ y en WebP
+ * livianas (se cargan en un celular de Venezuela). Español con ejemplos de Venezuela; inglés con
+ * ejemplos de Estados Unidos (C-CAPTURAS-POR-IDIOMA). Originales en docs/capturas/portada/.
+ */
+export const PANTALLAS_PORTADA = [
+  'moto',
+  'carro',
+  'envios',
+  'comida',
+  'bienvenida',
+  'registro',
+  'oferta',
+  'ganancias',
+  'equipo',
+  'merchant',
+] as const;
+export type PantallaPortada = (typeof PANTALLAS_PORTADA)[number];
+export const pantallaPortada = (nombre: PantallaPortada, idioma: Idioma) =>
+  `/portada/${nombre}-${idioma}.webp`;
+
+/** La descripción de una pantalla real, en el idioma de la página. */
+const altPantalla = (a: (typeof ALT)['es'], nombre: PantallaPortada) =>
+  new Map(Object.entries(a.app)).get(nombre) ?? '';
+
+/** Un teléfono con una pantalla real. */
+function Pantalla({
+  nombre,
+  idioma,
+  alt,
+  prioridad = false,
+  arriba = prioridad,
+  clase = '',
+}: {
+  nombre: PantallaPortada;
+  idioma: Idioma;
+  alt: string;
+  /** La pantalla principal de arriba: se pide primero. */
+  prioridad?: boolean;
+  /** Se ve sin bajar: se carga de entrada (no perezosa). */
+  arriba?: boolean;
+  clase?: string;
+}) {
+  return (
+    <img
+      className={`ld-app ld-app-real ${clase}`.trim()}
+      src={pantallaPortada(nombre, idioma)}
+      alt={alt}
+      width={360}
+      height={782}
+      loading={arriba ? 'eager' : 'lazy'}
+      decoding="async"
+      {...(prioridad ? { fetchPriority: 'high' as const } : {})}
+    />
+  );
+}
 
 export function Landing({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(TEXTOS_SITIO, idioma);
   const tt = enIdioma(TEXTOS_TIENDAS, idioma);
   const a = enIdioma(ALT, idioma);
-  const app = pantallasReales(idioma);
+  const prefijo = idioma === 'es' ? '/es' : '';
   // El WhatsApp de soporte lo da el servidor (variable del sitio): aparece solo cuando exista.
   const [whatsapp, setWhatsapp] = useState('');
   useEffect(() => {
@@ -73,8 +140,7 @@ export function Landing({ idioma }: { idioma: Idioma }) {
   return (
     <main className="ld">
       {/* 1 · Portada estilo Uber Eats: titular, buscador de dirección y la app con pizzas */}
-      {/* C-DESFILE-FLOTA (4 nov): el desfile de la flota, con el lema de Divoox arriba (sin
-          nombrar ciudad mientras ninguna está abierta: C-TEXTOS-PUBLICOS, 13 nov). */}
+      {/* C-DESFILE-FLOTA (4 nov): el desfile de la flota con el lema de Divoox arriba. */}
       <DesfileFlota lema={t.hero.etiqueta} servicios={a.servicios} />
       <section className="ld-hero">
         <div className="ld-hero-texto">
@@ -100,23 +166,13 @@ export function Landing({ idioma }: { idioma: Idioma }) {
           </div>
         </div>
         <div className="ld-hero-apps">
-          <img
-            src={app.menu}
-            alt={a.pantallas[1]}
-            width={260}
-            height={565}
-            className="ld-app ld-app-real ld-app-atras"
-          />
-          <img
-            src={app.inicio}
-            alt={a.pantallas[0]}
-            width={260}
-            height={565}
-            className="ld-app ld-app-real"
-            fetchPriority="high"
-          />
+          <Pantalla nombre="carro" idioma={idioma} alt={a.app.carro} clase="ld-app-atras" arriba />
+          <Pantalla nombre="moto" idioma={idioma} alt={a.app.moto} prioridad />
         </div>
       </section>
+
+      {/* C-PORTADA-LANZAMIENTOS: las ciudades con fecha confirmada y la invitación a Gerente de Zona. */}
+      <Lanzamientos idioma={idioma} />
 
       {/* Los tres caminos, claros y arriba: nadie tiene que adivinar ni bajar. */}
       <section className="ld-entradas" aria-label={t.hero.pedir}>
@@ -160,32 +216,24 @@ export function Landing({ idioma }: { idioma: Idioma }) {
         ))}
       </ul>
 
-      {/* 2 · Comensales: los tres pasos con las pantallas reales */}
+      {/* 2 · C-PORTADA-CAMPANA: los cuatro servicios, cada uno con su pantalla real. */}
       <section id="customers" className="ld-seccion">
-        <span className="ld-etiqueta">{t.comensales.etiqueta}</span>
-        <h2>{t.comensales.titulo}</h2>
-        <ol className="ld-pasos">
-          {t.comensales.pasos.map(([titulo, texto], i) => (
-            <li key={titulo}>
-              <img
-                className="ld-app ld-app-real"
-                src={[app.inicio, app.menu, app.seguimiento].at(i)}
-                alt={a.pantallas.at(i) ?? ''}
-                width={240}
-                height={522}
-                loading="lazy"
-              />
-              <div className="ld-paso-texto">
-                <span className="numero">{i + 1}</span>
-                <h3>{titulo}</h3>
-                <p>{texto}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="ld-nota">
-          <Icono nombre="cumple" /> {t.comensales.fidelidad}
-        </p>
+        <span className="ld-etiqueta">{t.servicios.etiqueta}</span>
+        <h2>{t.servicios.titulo}</h2>
+        <ul className="ld-servicios">
+          {t.servicios.lista.map(([titulo, texto], i) => {
+            const nombre = (['moto', 'carro', 'envios', 'comida'] as const).at(i) ?? 'moto';
+            return (
+              <li key={titulo} data-testid={`servicio-${nombre}`}>
+                <Pantalla nombre={nombre} idioma={idioma} alt={altPantalla(a, nombre)} />
+                <div className="ld-paso-texto">
+                  <h3>{titulo}</h3>
+                  <p>{texto}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
         <div className="ld-accion" data-testid="accion-comensal">
           <h3>{t.acciones.comensal.titulo}</h3>
           <p>{t.acciones.comensal.texto}</p>
@@ -193,12 +241,33 @@ export function Landing({ idioma }: { idioma: Idioma }) {
             {t.acciones.comensal.boton}
           </a>
           <BotonGooglePlay app="cliente" texto={tt.cliente} />{' '}
-          <a href={`${idioma === 'es' ? '/es' : ''}/docs/account/install-from-browser`}>
-            {t.acciones.comensal.guia}
+          <a href={`${prefijo}/docs/account/install-from-browser`}>{t.acciones.comensal.guia}</a>
+        </div>
+      </section>
+
+      {/* 2b · C-PORTADA-CAMPANA: los 5 US$ de bienvenida, con la pantalla real del aviso. */}
+      <section id="welcome" className="ld-seccion ld-clara ld-bienvenida" data-testid="bienvenida">
+        <div className="ld-bienvenida-texto">
+          <span className="ld-etiqueta">{t.bienvenida.etiqueta}</span>
+          <h2>{t.bienvenida.titulo}</h2>
+          <p className="ld-entrada">{t.bienvenida.texto}</p>
+          <ol className="ld-bienvenida-pasos">
+            {t.bienvenida.pasos.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ol>
+          <p className="ld-bienvenida-nota">
+            {t.bienvenida.nota} <a href={`${prefijo}/promo-terms`}>{t.bienvenida.condiciones}</a>
+          </p>
+          <a className="boton" href="/app/">
+            {t.bienvenida.boton}
           </a>
         </div>
-        <FormEspera tipo="comensal" idioma={idioma} titulo={t.comensales.form} />
+        <Pantalla nombre="bienvenida" idioma={idioma} alt={a.app.bienvenida} />
       </section>
+
+      {/* 2c · C-PORTADA-SHORTS: los shorts publicados (la misma lista de Camila y Docs). */}
+      <CarruselShorts idioma={idioma} />
 
       {/* 3 · Restaurantes */}
       <section id="restaurants" className="ld-seccion ld-clara">
@@ -220,15 +289,8 @@ export function Landing({ idioma }: { idioma: Idioma }) {
             </article>
           ))}
         </div>
-        <div className="ld-con-foto ld-con-foto-grande">
-          <img
-            className="ld-foto"
-            src={IMG.restaurante}
-            alt={a.restaurante}
-            width={1536}
-            height={817}
-            loading="lazy"
-          />
+        <div className="ld-con-pantalla">
+          <Pantalla nombre="merchant" idioma={idioma} alt={a.app.merchant} />
           <ul className="ld-funciones">
             {t.restaurantes.funciones.map(([icono, titulo, texto]) => (
               <li key={titulo}>
@@ -257,9 +319,7 @@ export function Landing({ idioma }: { idioma: Idioma }) {
           <a className="boton" href="/panel/products">
             {t.acciones.tienda.boton}
           </a>{' '}
-          <a href={`${idioma === 'es' ? '/es' : ''}/docs/restaurants/store-catalog`}>
-            {t.acciones.tienda.guia}
-          </a>
+          <a href={`${prefijo}/docs/restaurants/store-catalog`}>{t.acciones.tienda.guia}</a>
         </div>
       </section>
 
@@ -267,15 +327,16 @@ export function Landing({ idioma }: { idioma: Idioma }) {
       <section id="drivers" className="ld-seccion">
         <span className="ld-etiqueta">{t.repartidores.etiqueta}</span>
         <h2>{t.repartidores.titulo}</h2>
-        <div className="ld-con-foto ld-con-foto-grande">
-          <img
-            className="ld-foto"
-            src={IMG.repartidora}
-            alt={a.repartidor}
-            width={1536}
-            height={1024}
-            loading="lazy"
-          />
+        <p className="ld-entrada">{t.repartidores.texto}</p>
+        <ul className="ld-telefonos" data-testid="pantallas-driver">
+          {(['registro', 'oferta', 'ganancias', 'equipo'] as const).map((nombre, i) => (
+            <li key={nombre}>
+              <Pantalla nombre={nombre} idioma={idioma} alt={altPantalla(a, nombre)} />
+              <span>{t.repartidores.pantallas.at(i)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="ld-funciones-sola">
           <ul className="ld-funciones">
             {t.repartidores.puntos.map(([icono, titulo, texto]) => (
               <li key={titulo}>

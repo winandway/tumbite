@@ -16,27 +16,29 @@ describe('sitio público', () => {
     localStorage.clear();
     render(<App />);
     await cambiarIdioma('es');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Comida rica');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Tu ciudad, en una sola app',
+    );
     // En español la página vive bajo /es y sus enlaces se quedan en español (C-INGLES-PRINCIPAL).
     expect(window.location.pathname).toBe('/es');
     expect(screen.getByRole('link', { name: 'Privacidad' })).toHaveAttribute('href', '/es/privacy');
     await cambiarIdioma('en');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Great food');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your city, in one app');
   });
 
   it('cada camino de la portada explica primero y lleva a crear la cuenta (27 oct 2026)', async () => {
     window.history.pushState(null, '', '/');
     localStorage.setItem('tumbite.idioma', 'es');
     render(<App />);
-    expect(await screen.findByRole('link', { name: /Quiero pedir$/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Quiero viajar o pedir$/ })).toHaveAttribute(
       'href',
       '#customers',
     );
-    expect(screen.getByRole('link', { name: /Tengo un restaurante$/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Tengo un negocio$/ })).toHaveAttribute(
       'href',
       '#restaurants',
     );
-    expect(screen.getByRole('link', { name: /Quiero repartir$/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Quiero conducir$/ })).toHaveAttribute(
       'href',
       '#drivers',
     );
@@ -45,7 +47,7 @@ describe('sitio público', () => {
       'href',
       '/panel',
     );
-    expect(screen.getByRole('link', { name: 'Crear mi cuenta de repartidor' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Crear mi cuenta de conductor' })).toHaveAttribute(
       'href',
       '/driver/',
     );
@@ -71,7 +73,7 @@ describe('sitio público', () => {
     ]);
     for (const t of tarjetas) expect(t.querySelector('.ld-icono')).toBeNull();
     expect([...tarjetas].map((t) => t.querySelector('.ld-entrada-foto span')?.textContent)).toEqual(
-      ['Clientes', 'Restaurantes', 'Repartidores'],
+      ['Clientes', 'Negocios', 'Conductores'],
     );
     localStorage.clear();
   });

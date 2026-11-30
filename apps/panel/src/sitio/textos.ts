@@ -39,43 +39,83 @@ const es = {
       guia: 'Cómo subir el catálogo',
     },
     repartidor: {
-      titulo: 'Empieza a repartir',
-      texto: 'Crea tu cuenta de repartidor, verifica tu identidad y conéctate cuando quieras.',
-      boton: 'Crear mi cuenta de repartidor',
+      titulo: 'Empieza a conducir',
+      texto:
+        'Crea tu cuenta en Divoox Driver, verifica tu identidad, registra tu moto o tu carro y únete al equipo del Gerente de Zona de tu ciudad.',
+      boton: 'Crear mi cuenta de conductor',
     },
   },
   hero: {
-    etiqueta: 'Divoox: comida a domicilio',
-    titulo: 'Comida rica, hasta tu puerta.',
-    texto: 'Tus restaurantes favoritos de la zona, con repartidores que ganan de verdad.',
-    pedir: 'Quiero pedir',
-    restaurante: 'Tengo un restaurante',
-    repartir: 'Quiero repartir',
-    publicos: ['Clientes', 'Restaurantes', 'Repartidores'],
+    etiqueta: 'Viajes, envíos y comida',
+    titulo: 'Tu ciudad, en una sola app.',
+    texto:
+      'Pide moto o carro con el precio fijo antes de subir, envía lo que necesites y recibe tu comida en la puerta.',
+    pedir: 'Quiero viajar o pedir',
+    restaurante: 'Tengo un negocio',
+    repartir: 'Quiero conducir',
+    publicos: ['Clientes', 'Negocios', 'Conductores'],
     entradas: [
       [
-        'Quiero pedir comida',
-        'Pide de los restaurantes de tu zona y síguelo en vivo.',
-        'Pedir ahora',
+        'Quiero viajar o pedir',
+        'Moto, carro, envíos y comida, con el precio claro antes de pedir.',
+        'Crear mi cuenta',
       ],
       [
-        'Tengo un restaurante',
-        'Vende más pagando la mitad de comisión. Sin permanencia.',
+        'Tengo un negocio',
+        'Restaurantes, mercados, farmacias y tiendas venden con Divoox Merchant.',
         'Entrar al panel',
       ],
       [
-        'Quiero repartir',
-        'Ves cuánto ganas antes de aceptar. Rechazar no te castiga.',
+        'Quiero conducir',
+        'Ves cuánto ganas antes de aceptar y te unes al equipo de tu Gerente de Zona.',
         'Crear mi cuenta',
       ],
     ],
   },
   ventajas: [
-    ['comision', 'Comisiones hasta 50 % más bajas', 'para los restaurantes'],
-    ['propina', 'El 100 % de la propina', 'es para el repartidor'],
-    ['factura', 'Precio claro', 'sin cargos escondidos'],
+    ['ver', 'Precio fijo antes de pedir', 'sin regatear'],
+    ['proteccion', 'Sabes quién te busca', 'antes de subirte'],
+    ['propina', 'El 100 % de la propina', 'es para el conductor'],
     ['soporte', 'Soporte humano', 'personas reales, rápido'],
   ],
+  // C-PORTADA-CAMPANA (30 nov 2026): los cuatro servicios con su pantalla real.
+  servicios: {
+    etiqueta: 'Todo en Divoox',
+    titulo: 'Viaja, envía y pide desde la misma app',
+    lista: [
+      [
+        'Viaja en moto',
+        'Pones a dónde vas y ves el precio fijo antes de pedir. Pagas en efectivo, por pago móvil o con tu Saldo Divoox.',
+      ],
+      [
+        'Pide un carro',
+        'Eliges la categoría que te conviene, ves quién te busca y compartes tu viaje con quien quieras.',
+      ],
+      [
+        'Envía lo que necesites',
+        'Un paquete, unas llaves o lo que se te quedó: lo recoge un conductor y lo entrega con un código.',
+      ],
+      [
+        'Pide comida',
+        'Los restaurantes de tu zona, con el pedido en vivo desde la cocina hasta tu puerta.',
+      ],
+    ],
+  },
+  // C-PORTADA-CAMPANA: los 5 US$ de bienvenida (regla por ciudad, C-SALDO-BIENVENIDA).
+  bienvenida: {
+    etiqueta: 'Regalo de bienvenida',
+    titulo: '5 US$ de regalo para tus viajes',
+    texto:
+      'Crea tu cuenta, confirma tu celular y te regalamos 5 US$ de Saldo Divoox. Te llega un aviso y lo ves en tu app.',
+    pasos: [
+      'Descarga Divoox y crea tu cuenta.',
+      'Confirma tu celular con el código que te llega.',
+      'Recibe 5 US$ de Saldo Divoox para pagar tus viajes.',
+    ],
+    nota: 'En las ciudades con el regalo activo, una vez por persona. Vence a los 30 días.',
+    condiciones: 'Condiciones de la promoción',
+    boton: 'Crear mi cuenta',
+  },
   comensales: {
     etiqueta: 'Para los que tienen hambre',
     titulo: 'Pides en segundos y lo sigues en el mapa',
@@ -95,10 +135,10 @@ const es = {
     form: 'Avísame cuando Divoox llegue a mi zona',
   },
   restaurantes: {
-    etiqueta: 'Para restaurantes',
+    etiqueta: 'Divoox Merchant',
     titulo: 'Vende más pagando la mitad de comisión',
     texto:
-      'Sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
+      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
     planes: [
       ['Inicial', '7,5 %', '15 %', 'Tu restaurante en la app, pedidos en línea y entregas.'],
       [
@@ -146,9 +186,17 @@ const es = {
     form: 'Quiero mi restaurante en Divoox',
   },
   repartidores: {
-    etiqueta: 'Para repartidores',
-    titulo: 'Reparte cuando quieras y gana de verdad',
+    etiqueta: 'Para conductores',
+    titulo: 'Conduce cuando quieras y gana de verdad',
+    texto:
+      'Con Divoox Driver haces viajes en moto o en carro, envíos y pedidos de comida. Te registras desde el celular y te unes al equipo del Gerente de Zona de tu ciudad, que te recibe y te acompaña.',
+    pantallas: ['Tu registro', 'Cada oferta', 'Tus ganancias', 'Tu equipo'],
     puntos: [
+      [
+        'saludo',
+        'Únete al equipo de tu Gerente de Zona',
+        'con su código te registras en su equipo y te atiende en persona.',
+      ],
       ['ver', 'Ves cuánto ganas antes de aceptar', 'el pago, la distancia y dónde recoger.'],
       ['rechazar', 'Rechazar no te castiga', 'tú decides qué pedidos tomar.'],
       [
@@ -180,7 +228,11 @@ const es = {
     lista: [
       [
         '¿Dónde funciona Divoox?',
-        'Abrimos ciudad por ciudad. Escribe tu dirección arriba: si todavía no llegamos, déjanos tu correo y te avisamos primero.',
+        'Abrimos ciudad por ciudad, cada una con su Gerente de Zona. Descarga la app y escribe tu dirección: te dice qué servicios llegan a tu puerta. Las ciudades que vienen están arriba, en Lanzamientos.',
+      ],
+      [
+        '¿Cómo recibo los 5 US$ de bienvenida?',
+        'Crea tu cuenta y confirma tu celular con el código. En las ciudades con el regalo activo te llegan al momento como Saldo Divoox, con un aviso, y se usan al pagar tus viajes. Vencen a los 30 días.',
       ],
       [
         '¿Cuánto cobra Divoox a los restaurantes?',
@@ -358,39 +410,81 @@ const en: Textos = {
       guia: 'How to upload your catalog',
     },
     repartidor: {
-      titulo: 'Start delivering',
-      texto: 'Create your driver account, verify your identity and go online whenever you want.',
+      titulo: 'Start driving',
+      texto:
+        'Create your Divoox Driver account, verify your identity, register your motorcycle or car and join your city’s Zone Manager team.',
       boton: 'Create my driver account',
     },
   },
   hero: {
-    etiqueta: 'Divoox: food delivered',
-    titulo: 'Great food, right to your door.',
-    texto: 'Your favorite local restaurants, with drivers who truly earn.',
-    pedir: 'I want to order',
-    restaurante: 'I own a restaurant',
-    publicos: ['Customers', 'Restaurants', 'Drivers'],
+    etiqueta: 'Rides, delivery and food',
+    titulo: 'Your city, in one app.',
+    texto:
+      'Get a motorcycle or car ride with a fixed price before you go, send whatever you need and get food delivered to your door.',
+    pedir: 'I want to ride or order',
+    restaurante: 'I own a business',
+    publicos: ['Customers', 'Businesses', 'Drivers'],
     entradas: [
-      ['I want to order food', 'Order from restaurants near you and track it live.', 'Order now'],
       [
-        'I own a restaurant',
-        'Sell more paying half the commission. No lock-in.',
+        'I want to ride or order',
+        'Moto, car, delivery and food, with a clear price before you order.',
+        'Create my account',
+      ],
+      [
+        'I own a business',
+        'Restaurants, groceries, pharmacies and shops sell with Divoox Merchant.',
         'Open the dashboard',
       ],
       [
-        'I want to deliver',
-        'See what you earn before you accept. Declining never counts against you.',
+        'I want to drive',
+        'See what you earn before you accept and join your Zone Manager’s team.',
         'Sign me up',
       ],
     ],
     repartir: 'I want to drive',
   },
   ventajas: [
-    ['comision', 'Up to 50% lower commissions', 'for restaurants'],
+    ['ver', 'Fixed price before you request', 'no haggling'],
+    ['proteccion', 'Know who’s picking you up', 'before you get in'],
     ['propina', '100% of the tip', 'goes to the driver'],
-    ['factura', 'Clear pricing', 'no hidden fees'],
     ['soporte', 'Human support', 'real people, fast'],
   ],
+  servicios: {
+    etiqueta: 'All in Divoox',
+    titulo: 'Ride, send and order from the same app',
+    lista: [
+      [
+        'Ride on a motorcycle',
+        'Enter where you’re going and see the fixed price before you request. Pay in cash, by card or with your Divoox Balance.',
+      ],
+      [
+        'Get a car',
+        'Choose the category that suits you, see who’s picking you up and share your trip with anyone you like.',
+      ],
+      [
+        'Send anything',
+        'A package, your keys or something you forgot: a driver picks it up and delivers it with a code.',
+      ],
+      [
+        'Order food',
+        'Restaurants in your area, with your order tracked live from the kitchen to your door.',
+      ],
+    ],
+  },
+  bienvenida: {
+    etiqueta: 'Welcome gift',
+    titulo: 'A $5 gift for your rides',
+    texto:
+      'Create your account, confirm your phone number and we’ll give you $5 of Divoox Balance. You get a notification and see it in your app.',
+    pasos: [
+      'Download Divoox and create your account.',
+      'Confirm your phone with the code we send you.',
+      'Get $5 of Divoox Balance to pay for your rides.',
+    ],
+    nota: 'In cities where the gift is active, once per person. Expires after 30 days.',
+    condiciones: 'Promotion terms',
+    boton: 'Create my account',
+  },
   comensales: {
     etiqueta: 'For the hungry',
     titulo: 'Order in seconds and track it on the map',
@@ -413,10 +507,10 @@ const en: Textos = {
     form: 'Let me know when Divoox reaches my area',
   },
   restaurantes: {
-    etiqueta: 'For restaurants',
+    etiqueta: 'Divoox Merchant',
     titulo: 'Sell more while paying half the commission',
     texto:
-      'No long-term contracts and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
+      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. No long-term contracts and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
     planes: [
       ['Starter', '7.5%', '15%', 'Your restaurant in the app, online orders, and delivery.'],
       [
@@ -461,7 +555,15 @@ const en: Textos = {
   repartidores: {
     etiqueta: 'For drivers',
     titulo: 'Drive when you want and actually earn',
+    texto:
+      'With Divoox Driver you take motorcycle and car rides, deliveries and food orders. You sign up from your phone and join your city’s Zone Manager team, who welcomes you and has your back.',
+    pantallas: ['Sign up', 'Every offer', 'Your earnings', 'Your team'],
     puntos: [
+      [
+        'saludo',
+        'Join your Zone Manager’s team',
+        'sign up with their code and get help in person.',
+      ],
       ['ver', 'See what you earn before you accept', 'pay, distance, and pickup spot.'],
       ['rechazar', 'Declining never counts against you', 'you choose which orders to take.'],
       [
@@ -493,7 +595,11 @@ const en: Textos = {
     lista: [
       [
         'Where does Divoox work?',
-        'We open city by city. Type your address above: if we’re not there yet, leave your email and you’ll be the first to know.',
+        'We open city by city, each with its own Zone Manager. Download the app and enter your address: it shows which services reach your door. Upcoming cities are listed above, under Launches.',
+      ],
+      [
+        'How do I get the $5 welcome gift?',
+        'Create your account and confirm your phone with the code. In cities where the gift is active, it arrives right away as Divoox Balance, with a notification, and you use it to pay for your rides. It expires after 30 days.',
       ],
       [
         'How much does Divoox charge restaurants?',

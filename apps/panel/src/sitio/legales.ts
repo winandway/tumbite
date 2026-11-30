@@ -918,11 +918,23 @@ export const SOPORTE: Record<Idioma, DocumentoLegal> = {
  */
 export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   es: {
-    titulo: 'Condiciones de la promoción «Primer viaje de regalo»',
-    actualizado: 'Actualizado: 20 de noviembre de 2026',
+    titulo: 'Condiciones de las promociones de bienvenida',
+    actualizado: 'Actualizado: 30 de noviembre de 2026',
     intro:
-      'Estas son las condiciones del regalo de primer viaje en Divoox Moto. Se suman a los Términos de uso.',
+      'Estas son las condiciones de los regalos de bienvenida de Divoox: los 5 US$ de Saldo Divoox para cuentas nuevas y el regalo de primer viaje en Divoox Moto. Se suman a los Términos de uso.',
     secciones: [
+      {
+        titulo: 'A. Bienvenida de 5 US$ de Saldo Divoox',
+        parrafos: [
+          'Al crear tu cuenta de cliente y confirmar tu número de celular con el código que te enviamos, recibes 5 US$ de Saldo Divoox, en las ciudades donde el regalo está activo. Te llega un aviso en la app con el monto y la fecha en que vence.',
+          'Un regalo por persona, por número de celular y por teléfono, solo para cuentas nuevas. Vence a los 30 días de recibirlo. El Saldo Divoox de regalo se usa para pagar tus viajes en la app; no se cambia por dinero ni se transfiere a otra persona.',
+          'La promoción tiene un presupuesto: cuando se acaba en una ciudad, el regalo deja de entregarse allí. Divoox puede anular los regalos obtenidos con cuentas duplicadas, números o teléfonos repetidos, viajes simulados o cualquier otro uso indebido.',
+        ],
+      },
+      {
+        titulo: 'B. Primer viaje de regalo en Divoox Moto',
+        parrafos: ['Las condiciones de esta promoción son las de los puntos 1 a 7.'],
+      },
       {
         titulo: '1. Dónde y hasta cuándo',
         parrafos: [
@@ -967,11 +979,23 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
     ],
   },
   en: {
-    titulo: '“First ride on us” promotion terms',
-    actualizado: 'Last updated: November 20, 2026',
+    titulo: 'Welcome promotion terms',
+    actualizado: 'Last updated: November 30, 2026',
     intro:
-      'These are the terms of the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.',
+      'These are the terms of the Divoox welcome gifts: the $5 of Divoox Balance for new accounts and the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.',
     secciones: [
+      {
+        titulo: 'A. $5 Divoox Balance welcome gift',
+        parrafos: [
+          'When you create your customer account and confirm your phone number with the code we send you, you get $5 of Divoox Balance, in the cities where the gift is active. You receive an in-app notification with the amount and the date it expires.',
+          'One gift per person, per phone number and per device, for new accounts only. It expires 30 days after you receive it. The gift balance is used to pay for your rides in the app; it cannot be exchanged for cash or transferred to someone else.',
+          'The promotion has a budget: when it runs out in a city, the gift is no longer given there. Divoox may void gifts obtained with duplicate accounts, repeated numbers or devices, simulated rides or any other misuse.',
+        ],
+      },
+      {
+        titulo: 'B. First ride on us on Divoox Moto',
+        parrafos: ['The terms of this promotion are points 1 to 7.'],
+      },
       {
         titulo: '1. Where and until when',
         parrafos: [

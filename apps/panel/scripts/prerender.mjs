@@ -85,7 +85,7 @@ try {
     logo: `${DOMINIO}/icono-512.png`,
     email: 'soporte+divoox@windoce.com',
     description:
-      'Divoox is a delivery platform: food, stores and packages in one app, with fair commissions for restaurants and 100% of the tip for the driver. It opens city by city with local franchises.',
+      'Divoox is a mobility and delivery platform: motorcycle and car rides, package delivery and food in one app, with fair commissions for businesses and 100% of the tip for the driver. It opens city by city, each with its own Zone Manager.',
     // C-CIUDAD-ABIERTA-SIN-PRONTO: los países donde hay algo abierto (según producción al publicar).
     areaServed: [
       'United States',
@@ -448,16 +448,14 @@ try {
       const titulo =
         ruta === '/'
           ? lengua === 'en'
-            ? 'Divoox · Food, stores and packages delivered'
-            : 'Divoox · Comida, tiendas y paquetes a domicilio'
+            ? 'Divoox · Rides, delivery and food in one app'
+            : 'Divoox · Viajes, envíos y comida en una sola app'
           : /divoox/i.test(h1)
             ? h1
             : `${h1} · Divoox`;
       const descripcion = (
         parrafo ||
-        (lengua === 'en'
-          ? 'Divoox: great food, right to your door.'
-          : 'Divoox: comida rica, hasta tu puerta.')
+        (lengua === 'en' ? 'Divoox: your city, in one app.' : 'Divoox: tu ciudad, en una sola app.')
       ).slice(0, 155);
       const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       // C-SEO-DESCRIPCION (18 nov 2026): cada reemplazo de la cabecera TIENE que aplicarse. Durante

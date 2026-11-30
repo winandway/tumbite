@@ -380,6 +380,9 @@ async function correrVe(idiomas) {
     // ───────── Driver: el saldo para comisiones y la recarga por código
     await d.goto('/driver/');
     await d.getByRole('tab', { name: en ? 'Earnings' : 'Ganancias' }).click({ timeout: 60_000 });
+    // Desde el rediseño, el saldo vive en la pestaña «Billetera» de Ganancias.
+    const billetera = d.getByText(en ? 'Wallet' : 'Billetera', { exact: true }).first();
+    if (await billetera.isVisible().catch(() => false)) await billetera.click();
     await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });
     await arriba(d.getByTestId('saldo-prepago'), 20);
     await espera(800);
@@ -608,7 +611,7 @@ async function correrUs(idiomas) {
 
   for (const idioma of idiomas) {
     const en = idioma === 'en';
-    const cli = await cuenta('cliente', 'Jamie L.');
+    const cli = await cuenta('cliente', 'Jamie Lee');
     const carrito = JSON.stringify({
       restauranteId: rest.id,
       restauranteNombre: rest.nombre,

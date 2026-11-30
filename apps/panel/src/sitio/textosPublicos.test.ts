@@ -71,8 +71,9 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
    * de lugares (Startup es un pueblo real del estado de Washington).
    */
   it('C-SIN-STARTUP: la portada y todo lo público se presenta sin «startup»', () => {
-    expect(TEXTOS_SITIO.es.hero.etiqueta).toBe('Divoox: comida a domicilio');
-    expect(TEXTOS_SITIO.en.hero.etiqueta).toBe('Divoox: food delivered');
+    // C-PORTADA-CAMPANA (30 nov 2026): el lema dice los servicios de hoy.
+    expect(TEXTOS_SITIO.es.hero.etiqueta).toBe('Viajes, envíos y comida');
+    expect(TEXTOS_SITIO.en.hero.etiqueta).toBe('Rides, delivery and food');
     const raiz = join(__dirname, '..', '..', '..', '..');
     const archivos = (d: string): string[] =>
       readdirSync(join(raiz, d)).flatMap((n) => {

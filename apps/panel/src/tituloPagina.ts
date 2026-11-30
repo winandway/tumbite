@@ -7,8 +7,8 @@ import type { Idioma } from '@tumbite/compartido';
  * inglés en una pantalla en español. Candado C-TITULO-IDIOMA.
  */
 export const TITULO_PORTADA: Record<Idioma, string> = {
-  en: 'Divoox · Food, stores and packages delivered',
-  es: 'Divoox · Comida, tiendas y paquetes a domicilio',
+  en: 'Divoox · Rides, delivery and food in one app',
+  es: 'Divoox · Viajes, envíos y comida en una sola app',
 };
 
 /** El panel sin encabezado (por ejemplo, Pedidos) no se presenta como la portada pública. */

@@ -10,6 +10,10 @@
  * abajo dice «Cuenta» (antes «Perfil») y el perfil se abre con su fila «Vehículo».
  */
 export async function abrirPerfil(d, en) {
+  // C-CODIGO-CELULAR (23 nov): la ventana «Confirma tu celular» puede tapar la barra; se cierra con
+  // «Ahora no» como lo haría el conductor.
+  const ahoraNo = d.getByText(en ? 'Not now' : 'Ahora no', { exact: true }).first();
+  if (await ahoraNo.isVisible().catch(() => false)) await ahoraNo.click().catch(() => {});
   await d.getByRole('tab', { name: en ? 'Account' : 'Cuenta' }).click({ timeout: 60_000 });
   await d.getByTestId('cuenta-vehiculo').first().click({ timeout: 30_000 });
 }
