@@ -80,6 +80,8 @@ import {
 } from './SuperFichas';
 import { AyudaBurbuja } from './AyudaBurbuja';
 import { ir } from '../ruta';
+import { conIdioma } from '../rutaIdioma';
+import { llevarAlSuperadmin } from './llevarAlSuperadmin';
 import { SuperFinanzas } from './SuperFinanzas';
 import { SuperEquipo } from './SuperEquipo';
 import { SuperAprobaciones } from './SuperAprobaciones';
@@ -397,6 +399,17 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const esAdmin = usuario?.rol === 'admin';
   const esRestaurante = usuario?.rol === 'restaurante';
   const raizAdmin = esAdmin && baseAdmin ? baseAdmin : '/panel';
+  // C-SUPERADMIN-SIN-NO-EXISTE: la dirección corta de una pantalla del superadmin lleva a la secreta.
+  useEffect(() => {
+    if (!usuario || !esAdmin) return;
+    const destino = llevarAlSuperadmin(
+      ruta,
+      baseAdmin,
+      (sub) => seccionAdmin(sub, baseAdmin ?? '/panel', usuario, idioma) != null,
+      (r) => seccion(r, usuario, idioma) != null,
+    );
+    if (destino) ir(conIdioma(destino, idioma));
+  }, [ruta, baseAdmin, usuario, esAdmin, idioma]);
   // C-PERMISOS-FINOS: los permisos efectivos de quien entró (una lectura por sesión del panel).
   const permisos = useAccesoInterno(esAdmin);
   // C-PANEL-ARMAZON: el menú de cada rol, en grupos y con su ícono (armazon/menus.ts).
