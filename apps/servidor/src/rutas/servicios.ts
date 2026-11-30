@@ -18,6 +18,7 @@ import { darRegaloConductorNuevo } from '../saldoConductores';
 import { alActivarseConductor } from '../camila/bienvenida';
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
+import { cumplirPedidos } from '../pedidosReemplazo';
 import { esConductorOcupado } from '../operaciones';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -1186,6 +1187,8 @@ servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
   // C-LLEGA-SOLO-A-REVISION: si con este papel el vehículo quedó completo, va a revisión solo. Lo que
   // suba estando ya en revisión se suma a la misma revisión (el equipo ve todos sus papeles).
   await vehiculosSoloARevision(db, u.id);
+  // C-PEDIR-NO-QUITA-VERDE: la foto pedida de nuevo entra a la misma revisión y cierra su pedido.
+  await cumplirPedidos(db, u.id, q.data.tipo);
   return c.json({ id, estado: 'pendiente' }, 201);
 });
 

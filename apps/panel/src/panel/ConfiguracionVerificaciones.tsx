@@ -5,6 +5,7 @@ import { DespachoCatalogo } from './DespachoCatalogo';
 import { InterruptoresRepartidor } from './InterruptoresRepartidor';
 import { TableroVerificacionIa } from './SuperPapeles';
 import { VerificacionCelular } from './VerificacionCelular';
+import { PlazoReemplazo } from './PlazoReemplazo';
 import './verificaciones.css';
 
 const T = {
@@ -46,6 +47,7 @@ export function ConfiguracionVerificaciones({ base, idioma }: { base: string; id
       <EncabezadoPagina titulo={t.titulo} detalle={t.detalle} />
       <section className="kyc-config-bloque" aria-label={t.reglas}>
         <InterruptoresRepartidor idioma={idioma} />
+        <PlazoReemplazo idioma={idioma} />
       </section>
       <section className="kyc-config-bloque" aria-label={t.reparto}>
         <DespachoCatalogo idioma={idioma} />

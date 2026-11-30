@@ -166,3 +166,16 @@
   font-weight: 600;
   padding: 8px 0;
 }
+
+/* C-PEDIR-NO-QUITA-VERDE: la marca para pausar al conductor hasta que mande lo pedido. */
+.kyc-bloquear {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 10px 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.kyc-bloquear input {
+  margin-top: 3px;
+}

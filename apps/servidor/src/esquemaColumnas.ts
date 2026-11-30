@@ -953,6 +953,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "levantado_en",
     "levantado_por"
   ],
+  "pedidos_reemplazo": [
+    "id",
+    "conductor_id",
+    "clave",
+    "motivo",
+    "vence_en",
+    "bloquear_ya",
+    "bloqueo_id",
+    "creado_por",
+    "creado_en",
+    "resuelto_en"
+  ],
   "perfiles_internos": [
     "usuario_id",
     "perfil",

@@ -8,6 +8,9 @@ import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { type ClaveDoc, fichaKyc, lucesDeVarios } from '../kycSimple';
 import { notificar } from '../notificaciones';
 import { llegaSoloARevision } from './verificacionConductor';
+import { abrirPedido, diasReemplazo, guardarDiasReemplazo } from '../pedidosReemplazo';
+import { enviarUno } from '../whatsappFalta';
+import { personaDe } from './whatsappFalta';
 
 /**
  * C-BARRA-ACTIVACION (23 nov 2026) — todos los países. La barra de activación de un conductor para el
@@ -132,11 +135,20 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
         'registro',
       ]),
       motivo: z.string().trim().min(3).max(200),
+      /** C-PEDIR-NO-QUITA-VERDE: solo con esta marca deja de trabajar ya (cédula falsa, por ejemplo). */
+      bloquear: z.boolean().optional(),
     }),
   );
   const db = base(c);
   const id = c.req.param('id');
   await esConductor(db, id);
+  const pedido = await abrirPedido(db, {
+    conductorId: id,
+    clave: d.clave,
+    motivo: d.motivo,
+    bloquear: Boolean(d.bloquear),
+    actorId: admin.id,
+  });
   const pasos = PASOS_DE_PEDIDO[d.clave] ?? [];
   if (pasos.length)
     await db
@@ -153,20 +165,79 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
     .bind(admin.id, 'kyc.pedir_de_nuevo', `conductor:${id}`, '{}', JSON.stringify(d))
     .run();
   const nombre = NOMBRE_PEDIDO[d.clave];
-  await notificar(c.env, db, { id, app: 'repartidor' }, (i) =>
-    i === 'en'
-      ? {
-          titulo: 'We need something again',
-          cuerpo: `Please send ${nombre.en} again in Divoox Driver. Reason: ${d.motivo}`,
-          datos: { tipo: 'papeles', documento: d.clave },
-        }
-      : {
-          titulo: 'Necesitamos algo otra vez',
-          cuerpo: `Envía de nuevo ${nombre.es} en Divoox Driver. Motivo: ${d.motivo}`,
-          datos: { tipo: 'papeles', documento: d.clave },
-        },
-  ).catch((err: unknown) => console.error('kyc: aviso de pedir de nuevo', String(err)));
-  return c.json({ ok: true });
+  const textos = textoPedido(nombre, d.motivo, pedido.dias, pedido.bloqueado);
+  await notificar(c.env, db, { id, app: 'repartidor' }, (i) => ({
+    ...textos[i === 'en' ? 'en' : 'es'],
+    datos: { tipo: 'papeles', documento: d.clave },
+  })).catch((err: unknown) => console.error('kyc: aviso de pedir de nuevo', String(err)));
+  // Y por WhatsApp, con la plantilla «te falta» ya aprobada (consentimiento, topes y país: los de
+  // siempre; si no se puede, queda el aviso de la app y no falla nada).
+  let whatsapp = 'no';
+  try {
+    const p = await personaDe(db, id);
+    const { resultado, evaluacion } = await enviarUno(c.env, db, p, {
+      actorId: admin.id,
+      faltaFija: { clave: 'pedido', texto: textos.falta[p.idioma] },
+    });
+    whatsapp = resultado?.estado ?? evaluacion.motivo ?? 'no';
+  } catch (err) {
+    console.error('kyc: WhatsApp de pedir de nuevo', String(err));
+  }
+  return c.json({
+    ok: true,
+    venceEn: pedido.venceEn,
+    dias: pedido.dias,
+    bloqueado: pedido.bloqueado,
+    whatsapp,
+  });
+});
+
+/** Los textos del pedido: el aviso de la app y la frase de WhatsApp (va en «te falta: …»). */
+export function textoPedido(
+  nombre: { es: string; en: string },
+  motivo: string,
+  dias: number,
+  bloqueado: boolean,
+) {
+  const plazoEs = bloqueado
+    ? 'Mientras tanto quedas en pausa; vuelves a trabajar apenas la mandes.'
+    : `Tienes ${dias} días y mientras tanto sigues trabajando.`;
+  const plazoEn = bloqueado
+    ? 'You are paused until you send it; you can work again right after.'
+    : `You have ${dias} days and you can keep working meanwhile.`;
+  return {
+    es: {
+      titulo: 'Necesitamos algo otra vez',
+      cuerpo: `Envía de nuevo ${nombre.es} en Divoox Driver. Motivo: ${motivo}. ${plazoEs}`,
+    },
+    en: {
+      titulo: 'We need something again',
+      cuerpo: `Please send ${nombre.en} again in Divoox Driver. Reason: ${motivo}. ${plazoEn}`,
+    },
+    falta: {
+      es: `enviar de nuevo ${nombre.es} (${motivo}). ${plazoEs}`,
+      en: `send ${nombre.en} again (${motivo}). ${plazoEn}`,
+    },
+  };
+}
+
+/** C-PEDIR-NO-QUITA-VERDE: el plazo para mandar lo pedido de nuevo (días, 1 a 30). */
+activacion.get('/admin/reemplazo-plazo', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ dias: await diasReemplazo(base(c)) });
+});
+activacion.put('/admin/reemplazo-plazo', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ dias: z.number().int().min(1).max(30) }));
+  const db = base(c);
+  await guardarDiasReemplazo(db, d.dias);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(admin.id, 'verificacion.reemplazo_dias', 'config', '{}', JSON.stringify(d))
+    .run();
+  return c.json({ dias: d.dias });
 });
 
 async function esConductor(db: D1Database, id: string) {

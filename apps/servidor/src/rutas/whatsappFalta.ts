@@ -203,7 +203,7 @@ whatsappFaltaRutas.put('/admin/camila/whatsapp', async (c) => {
 });
 
 /** La persona tal como la necesita la evaluación. */
-async function personaDe(db: D1Database, id: string): Promise<Persona> {
+export async function personaDe(db: D1Database, id: string): Promise<Persona> {
   const u = await db
     .prepare(
       // C-WHATSAPP-PAIS (27 nov 2026, cuentas de Miami sin zona real): el país del conductor con la

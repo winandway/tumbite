@@ -95,6 +95,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/conductores/luces': 'repartidores.ver',
   'POST /admin/conductores/:id/kyc/enviar': 'repartidores.gestionar',
   'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
+  'GET /admin/reemplazo-plazo': 'config.ver',
+  'PUT /admin/reemplazo-plazo': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -672,6 +674,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/conductores/luces': CONSULTA,
   'POST /admin/conductores/:id/kyc/enviar': ficha('repartidor'),
   'POST /admin/conductores/:id/kyc/pedido': ficha('repartidor'),
+  'GET /admin/reemplazo-plazo': CONFIG,
+  'PUT /admin/reemplazo-plazo': CONFIG,
   'PUT /admin/conductores/:id/ciudad': ficha('repartidor'),
   'GET /admin/espera-ciudades': CONSULTA,
   'GET /admin/espera-ciudades/personas': CONSULTA,

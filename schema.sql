@@ -1667,6 +1667,25 @@ CREATE TABLE IF NOT EXISTS conductor_bloqueos (
 );
 CREATE INDEX IF NOT EXISTS conductor_bloqueos_vivos ON conductor_bloqueos(conductor_id) WHERE levantado_en IS NULL;
 
+-- C-PEDIR-NO-QUITA-VERDE (30 nov 2026): lo que el equipo pidió de nuevo a un conductor (una foto o un
+-- documento). Mientras corre el plazo (7 días por defecto, configurable) NO lo bloquea; al vencer sin
+-- reemplazo, o si el equipo marcó «bloquear hasta que lo mande», queda un bloqueo en conductor_bloqueos
+-- que se levanta solo al subir lo pedido.
+CREATE TABLE IF NOT EXISTS pedidos_reemplazo (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  clave TEXT NOT NULL,
+  motivo TEXT NOT NULL DEFAULT '',
+  vence_en TEXT NOT NULL,
+  bloquear_ya INTEGER NOT NULL DEFAULT 0,
+  bloqueo_id TEXT REFERENCES conductor_bloqueos(id),
+  creado_por TEXT REFERENCES usuarios(id),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelto_en TEXT
+);
+CREATE INDEX IF NOT EXISTS pedidos_reemplazo_abiertos ON pedidos_reemplazo(conductor_id, clave) WHERE resuelto_en IS NULL;
+CREATE INDEX IF NOT EXISTS pedidos_reemplazo_vencen ON pedidos_reemplazo(vence_en) WHERE resuelto_en IS NULL AND bloqueo_id IS NULL;
+
 -- ----- Auditoría de los cambios del panel sobre el catálogo, vehículos y habilitaciones -----
 -- C-ROLES-INTERNOS (29 oct 2026): perfil de cada cuenta del equipo (rol admin). Sin fila = total,
 -- así ninguna cuenta existente pierde acceso. Solo una cuenta «total» cambia estos perfiles.

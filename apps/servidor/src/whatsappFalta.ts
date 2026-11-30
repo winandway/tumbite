@@ -295,6 +295,8 @@ export const FALTAS_WHATSAPP = [
   'saldo',
   'papeles',
   'conectarse',
+  // C-PEDIR-NO-QUITA-VERDE: lo que el equipo pidió de nuevo (una foto o un documento).
+  'pedido',
 ] as const;
 export type FaltaWhatsapp = (typeof FALTAS_WHATSAPP)[number];
 
@@ -657,7 +659,7 @@ async function evaluarCon(
   db: D1Database,
   p: Persona,
   ctx: Contexto,
-  o: { ahora: Date; barra?: Activacion },
+  o: { ahora: Date; barra?: Activacion; faltaFija?: { clave: FaltaWhatsapp; texto: string } },
 ): Promise<Evaluacion> {
   const h = ctx.historial.get(p.id);
   const idiomas = { es: ctx.canales.es.listo, en: ctx.canales.en.listo };
@@ -685,11 +687,14 @@ async function evaluarCon(
   // C-WHATSAPP-FALTA-IDIOMAS: el texto va entero en el idioma en que se le manda (o se elige).
   const def = PLANTILLAS_FALTA[p.idioma] ?? null;
   const vista = def ?? PLANTILLAS_FALTA.es;
-  const falta = faltaDeBarra(barra, {
-    pais: p.pais,
-    appVieja: await appVieja(env, db, p.id),
-    idioma: def ? p.idioma : 'es',
-  });
+  // C-PEDIR-NO-QUITA-VERDE: el pedido de una foto trae su propio texto (no sale de la barra).
+  const falta =
+    o.faltaFija ??
+    faltaDeBarra(barra, {
+      pais: p.pais,
+      appVieja: await appVieja(env, db, p.id),
+      idioma: def ? p.idioma : 'es',
+    });
   const texto =
     falta && vista ? textoDePlantilla(vista, primerNombre(p.nombre), falta.texto) : null;
   const delPaso = falta ? (h?.porPaso.get(falta.clave) ?? 0) : 0;
@@ -710,11 +715,16 @@ async function evaluarCon(
 }
 
 /** Para el panel (un conductor): solo lee. */
-export async function evaluarUno(env: Env, db: D1Database, p: Persona, o: { ahora?: Date } = {}) {
+export async function evaluarUno(
+  env: Env,
+  db: D1Database,
+  p: Persona,
+  o: { ahora?: Date; faltaFija?: { clave: FaltaWhatsapp; texto: string } } = {},
+) {
   const ahora = o.ahora ?? new Date();
   const ctx = await contexto(env, db, [p.id], ahora);
   return {
-    evaluacion: await evaluarCon(env, db, p, ctx, { ahora }),
+    evaluacion: await evaluarCon(env, db, p, ctx, { ahora, faltaFija: o.faltaFija }),
     canal: ctx.canal,
     gasto: ctx.gasto,
   };
@@ -946,7 +956,7 @@ export async function enviarUno(
   env: Env,
   db: D1Database,
   p: Persona,
-  o: { actorId: string; ahora?: Date },
+  o: { actorId: string; ahora?: Date; faltaFija?: { clave: FaltaWhatsapp; texto: string } },
 ): Promise<{ evaluacion: Evaluacion; resultado: ResultadoEnvio | null }> {
   const { evaluacion } = await evaluarUno(env, db, p, o);
   if (!evaluacion.puede) return { evaluacion, resultado: null };

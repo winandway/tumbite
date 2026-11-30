@@ -198,6 +198,9 @@ export const T_KYC = {
       'No es el documento que pedimos',
     ],
     enviarPedido: 'Pedírselo',
+    bloquearHasta: 'Bloquear hasta que lo mande',
+    bloquearAyuda:
+      'Solo si no puede seguir trabajando (por ejemplo, un documento falso). Si no, sigue trabajando y tiene su plazo para mandarlo.',
     cancelar: 'Cancelar',
     faltaMotivo: 'Escribe el motivo para que sepa qué corregir.',
     aprobado: 'Aprobado.',
@@ -317,6 +320,9 @@ export const T_KYC = {
       'Not the document we asked for',
     ],
     enviarPedido: 'Ask for it',
+    bloquearHasta: 'Pause until they send it',
+    bloquearAyuda:
+      'Only if they cannot keep working (for example, a fake document). Otherwise they keep working and have their deadline to send it.',
     cancelar: 'Cancel',
     faltaMotivo: 'Write the reason so they know what to fix.',
     aprobado: 'Approved.',
@@ -579,10 +585,12 @@ export function FichaKycSimple({
     setAviso(!antes && ahora.luz.puede ? t.activado : t.aprobado);
   }
 
-  async function pedirDeNuevo(d: DocKyc, motivo: string) {
+  async function pedirDeNuevo(d: DocKyc, motivo: string, bloquear = false) {
     setAviso('');
     try {
-      await rechazarFila(d, motivo);
+      // C-PEDIR-NO-QUITA-VERDE: lo ya aprobado no se rechaza (seguiría frenando el reparto); queda
+      // aprobado y el pedido con su plazo dice qué mandar. Lo que estaba en revisión sí se marca.
+      if (d.estado !== 'aprobado') await rechazarFila(d, motivo);
     } catch (x) {
       // Ya estaba decidido (409) o se guardó a medias: se vuelve a leer y el aviso sale igual.
       if (!(x instanceof ErrorApi && x.estado === 409)) {
@@ -590,7 +598,11 @@ export function FichaKycSimple({
         throw x;
       }
     }
-    await pedir('POST', `/datos/admin/conductores/${id}/kyc/pedido`, { clave: d.clave, motivo });
+    await pedir('POST', `/datos/admin/conductores/${id}/kyc/pedido`, {
+      clave: d.clave,
+      motivo,
+      ...(bloquear ? { bloquear: true } : {}),
+    });
     setAviso(t.pedido);
     cambio();
   }
@@ -644,7 +656,7 @@ export function FichaKycSimple({
             pais={f.pais ?? pais}
             venceEn={venceEn}
             aprobar={() => aprobar(d)}
-            pedirDeNuevo={(m) => pedirDeNuevo(d, m)}
+            pedirDeNuevo={(m, b) => pedirDeNuevo(d, m, b)}
           />
         ))}
       </ol>
@@ -677,11 +689,12 @@ function TarjetaDoc({
   pais?: string | null;
   venceEn: string | null;
   aprobar: () => Promise<void>;
-  pedirDeNuevo: (motivo: string) => Promise<void>;
+  pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
 }) {
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
   const [pidiendo, setPidiendo] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [bloquear, setBloquear] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const titulo = tituloDoc(d, t, pais);
@@ -821,6 +834,17 @@ function TarjetaDoc({
               onChange={(e) => setMotivo(e.target.value)}
             />
           </label>
+          <label className="kyc-bloquear">
+            <input
+              type="checkbox"
+              checked={bloquear}
+              onChange={(e) => setBloquear(e.target.checked)}
+              data-testid={`pedir-bloquear-${d.clave}`}
+            />{' '}
+            <span>
+              <strong>{t.bloquearHasta}</strong> <span className="suave">{t.bloquearAyuda}</span>
+            </span>
+          </label>
           <div className="fila-botones">
             <button
               type="button"
@@ -832,9 +856,10 @@ function TarjetaDoc({
                   return;
                 }
                 void hacer(async () => {
-                  await pedirDeNuevo(motivo.trim());
+                  await pedirDeNuevo(motivo.trim(), bloquear);
                   setPidiendo(false);
                   setMotivo('');
+                  setBloquear(false);
                 });
               }}
               data-testid={`pedir-enviar-${d.clave}`}

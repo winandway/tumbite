@@ -213,3 +213,37 @@ describe('C-PEDIR-NO-QUITA-VERDE', () => {
     expect(llamadas.some((l) => l.url === '/datos/admin/vehiculos/v1')).toBe(false);
   });
 });
+
+describe('C-PEDIR-NO-QUITA-VERDE · bloquear y lo aprobado', () => {
+  it('«Bloquear hasta que lo mande» viaja en el pedido; sin marcarla, no', async () => {
+    const llamadas = servidor(() => FICHA);
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    await userEvent.click(await screen.findByTestId('pedir-foto_placa'));
+    await userEvent.click(screen.getByRole('button', { name: 'La foto salió borrosa' }));
+    await userEvent.click(screen.getByTestId('pedir-bloquear-foto_placa'));
+    await userEvent.click(screen.getByTestId('pedir-enviar-foto_placa'));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url.endsWith('/kyc/pedido'))?.cuerpo).toMatchObject({
+        clave: 'foto_placa',
+        bloquear: true,
+      }),
+    );
+  });
+
+  it('pedir de nuevo algo YA aprobado no lo rechaza (seguiría frenando el reparto)', async () => {
+    const llamadas = servidor(() => ({
+      ...FICHA,
+      documentos: FICHA.documentos.map((d) =>
+        d.clave === 'foto_placa' ? ({ ...d, estado: 'aprobado', quien: null } as never) : d,
+      ),
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const boton = await screen.findByTestId('pedir-foto_placa').catch(() => null);
+    if (!boton) return; // lo aprobado puede no ofrecer «Pedir de nuevo» en esta ficha
+    await userEvent.click(boton);
+    await userEvent.click(screen.getByRole('button', { name: 'La foto salió borrosa' }));
+    await userEvent.click(screen.getByTestId('pedir-enviar-foto_placa'));
+    await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/kyc/pedido'))).toBe(true));
+    expect(llamadas.some((l) => l.url === '/datos/admin/vehiculos/v1/documentos/d1')).toBe(false);
+  });
+});

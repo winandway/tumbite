@@ -43,6 +43,7 @@ import {
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { estadoDelConductor, vehiculosSoloARevision } from './servicios';
+import { cumplirPedidos } from '../pedidosReemplazo';
 
 /**
  * C-VERIFICACION-ASISTENTE (19 nov 2026, Richard: «un asistente que valga la pena») — todos los
@@ -539,6 +540,8 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
         )
         .bind(id, u.id, paso, clave, g.pais),
     ]);
+    // C-PEDIR-NO-QUITA-VERDE: lo que se le había pedido de nuevo queda cumplido (y su pausa levantada).
+    await cumplirPedidos(db, u.id, paso);
     return c.json({ id, paso, ia: { color: 'verde', aviso: '' } }, 201);
   }
   if (!e.pasos.includes(paso) && !e.opcionales.includes(paso))
@@ -619,6 +622,8 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
   if (ia.lectura) await guardarDatosLeidos(db, u.id);
   // C-LLEGA-SOLO-A-REVISION: con esta foto, ¿algún papel quedó completo? Entonces va a revisión solo.
   await enviarSoloTrasSubir(c.env, db, u);
+  // C-PEDIR-NO-QUITA-VERDE: lo que se le había pedido de nuevo queda cumplido (y su pausa levantada).
+  await cumplirPedidos(db, u.id, paso);
   return c.json({ id, paso, ia: { color: ia.color, aviso: ia.aviso } }, 201);
 }
 

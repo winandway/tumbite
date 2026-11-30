@@ -143,6 +143,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   calificaciones_etiquetas: 'historial',
   calificaciones_platos: 'historial',
   conductor_bloqueos: 'historial',
+  pedidos_reemplazo: 'historial',
   conductor_ocupacion: 'historial',
   contenido_oculto: 'historial',
   cumplimientos: 'historial',
