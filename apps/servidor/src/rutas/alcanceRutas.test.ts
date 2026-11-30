@@ -246,6 +246,10 @@ const LISTAS_CON_FILAS = [
 /** Las que solo dan números o comprueban por dentro: se revisan aparte (números en cero). */
 const LISTAS_DE_NUMEROS = [
   'GET /admin/resumen',
+  // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: números por zona, con el alcance en la consulta.
+  'GET /admin/en-vivo',
+  'GET /admin/piloto/tablero',
+  'GET /admin/piloto/clientes',
   // C-FOTO-CONDUCTOR-SE-VE: solo ids, con el alcance sobre la persona (como la bandeja).
   'GET /admin/kyc/miniaturas-faltantes',
   // C-RASTRO: contadores con el alcance en la consulta (prueba propia en rastro.test.ts).
@@ -297,6 +301,8 @@ const LISTAS_DE_NUMEROS = [
   // C-ALTA-EQUIPO: crea una cuenta en la ciudad elegida; la ciudad se comprueba con dentroDelAlcance
   // (404 fuera de su alcance; prueba propia en altaEquipo.test.ts).
   'POST /admin/kyc/alta-conductor',
+  // C-PILOTO-TABLERO: el alta de un cliente piloto revisa la zona con el alcance.
+  'POST /admin/saldo-clientes/piloto',
 ];
 
 const conIds = (patron: string, valor: (param: string) => string) =>

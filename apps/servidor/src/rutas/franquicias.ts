@@ -205,7 +205,11 @@ function publica(f: FilaFranquicia) {
  * ciudad (`z:<id>`) o de las áreas de una franquicia (`a:<id>`); ventas y ganancia solo en `moneda`
  * (C-MONEDA-RECORRIDO).
  */
-async function metricasEnLote(db: D1Database, cuentas: string | undefined, conFranquicias: boolean) {
+async function metricasEnLote(
+  db: D1Database,
+  cuentas: string | undefined,
+  conFranquicias: boolean,
+) {
   type Suma = Omit<Metricas, 'moneda'> & { ventasPorMoneda: Map<string, [number, number]> };
   const sumas = new Map<string, Suma>();
   const de0 = (): Suma => ({
@@ -255,14 +259,24 @@ async function metricasEnLote(db: D1Database, cuentas: string | undefined, conFr
           SUM(CASE WHEN estado = 'aprobado' AND abierto = 1 THEN 1 ELSE 0 END) AS abiertos
          FROM restaurantes WHERE 1${usuarioPorCuentas(cuentas, 'dueno_id')} GROUP BY zona_id, area_id`,
       )
-      .all<{ zona: string | null; area: string | null; n: number | null; abiertos: number | null }>(),
+      .all<{
+        zona: string | null;
+        area: string | null;
+        n: number | null;
+        abiertos: number | null;
+      }>(),
     db
       .prepare(
         `SELECT zona_id AS zona, area_id AS area, COUNT(*) AS n,
           SUM(CASE WHEN conectado = 1 THEN 1 ELSE 0 END) AS conectados
          FROM repartidores WHERE 1${usuarioPorCuentas(cuentas, 'usuario_id')} GROUP BY zona_id, area_id`,
       )
-      .all<{ zona: string | null; area: string | null; n: number | null; conectados: number | null }>(),
+      .all<{
+        zona: string | null;
+        area: string | null;
+        n: number | null;
+        conectados: number | null;
+      }>(),
     db
       .prepare(
         "SELECT zona_id AS zona, COUNT(*) AS n FROM tickets WHERE estado = 'abierto' AND zona_id IS NOT NULL GROUP BY zona_id",
@@ -336,8 +350,18 @@ async function metricasEnLote(db: D1Database, cuentas: string | undefined, conFr
       t.repartidoresConectados += s.repartidoresConectados;
       t.ticketsAbiertos += s.ticketsAbiertos;
     }
-    const { ventasPorMoneda: _v, ...metricas } = t;
-    return metricas;
+    return {
+      pedidosHoy: t.pedidosHoy,
+      pedidos30: t.pedidos30,
+      ventas30: t.ventas30,
+      ganancia30: t.ganancia30,
+      moneda,
+      restaurantes: t.restaurantes,
+      restaurantesAbiertos: t.restaurantesAbiertos,
+      repartidores: t.repartidores,
+      repartidoresConectados: t.repartidoresConectados,
+      ticketsAbiertos: t.ticketsAbiertos,
+    };
   };
   return { de, areasDe, zonaDeArea };
 }
@@ -438,14 +462,17 @@ franquicias.get('/admin/resumen', async (c) => {
   const filas: (ReturnType<typeof publica> & { metricas: Metricas; areas: number })[] = [];
   for (const f of lista) {
     const areas = lote.areasDe.get(f.id) ?? [];
-    const zonaPrimera = areas.length ? lote.zonaDeArea.get(areas[0]) : null;
+    const zonaPrimera = areas[0] ? lote.zonaDeArea.get(areas[0]) : null;
     const moneda = zonaPrimera
       ? (monedaDe.get(zonaPrimera) ?? (await paisDeZona(db, zonaPrimera)).moneda)
       : 'USD';
     filas.push({
       ...publica(f),
       areas: areas.length,
-      metricas: lote.de(areas.map((a) => `a:${a}`), moneda),
+      metricas: lote.de(
+        areas.map((a) => `a:${a}`),
+        moneda,
+      ),
     });
   }
   const ciudades = zonas.map((z) => ({

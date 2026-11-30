@@ -68,6 +68,7 @@ import { piloto } from './rutas/piloto';
 import { cuentaPrueba } from './rutas/cuentaPrueba';
 import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
+import { enVivo } from './rutas/enVivo';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -1038,6 +1039,7 @@ app.route('/datos', cuentaPrueba);
 app.route('/datos', informes);
 // C-PANEL-ARMAZON: lecturas de los tableros del panel web (nunca escriben).
 app.route('/datos', tableroPanel);
+app.route('/datos', enVivo);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);

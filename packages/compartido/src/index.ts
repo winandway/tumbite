@@ -161,3 +161,4 @@ export * from './postulacionGerente';
 export * from './lugarPanel';
 export * from './videosPublicados';
 export * from './flexClasificar';
+export * from './enVivo';
