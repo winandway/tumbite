@@ -72,3 +72,47 @@ describe('C-AVISO-PAQUETE: avisos al destinatario del paquete', () => {
     expect(de(r.luis.id)[0]?.title).toMatch(/próxima parada|next stop/);
   });
 });
+
+describe('C-WHATSAPP-PEDIDOS · el destinatario del paquete también por WhatsApp', () => {
+  it('«entregado» sale por WhatsApp una vez a quien dio su permiso, con la plantilla aprobada', async () => {
+    const { guardarEstadoPlantilla } = await import('../whatsappFalta');
+    const enviados: string[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      if (String(url).includes('graph.facebook.com') && init?.method === 'POST') {
+        enviados.push(
+          (JSON.parse(String(init.body)) as { template: { name: string } }).template.name,
+        );
+        return new Response(JSON.stringify({ messages: [{ id: `wamid.p${enviados.length}` }] }));
+      }
+      return original(url, init);
+    }) as typeof fetch;
+    try {
+      const m = mundo();
+      const r = await conDestinatarios(m);
+      await m.DB.prepare(
+        "UPDATE usuarios SET idioma = 'es', telefono = '+584121112233', telefono_verificado_en = datetime('now') WHERE id = ?",
+      )
+        .bind(r.ana.id)
+        .run();
+      await m.DB.prepare(
+        `INSERT INTO codigos_telefono (usuario_id, telefono, codigo_hash, intentos, enviados_hoy, canal, referencia)
+         VALUES (?, '+584121112233', '-', 5, 1, 'whatsapp', 'wamid.codigo-ana')`,
+      )
+        .bind(r.ana.id)
+        .run();
+      await guardarEstadoPlantilla(m.DB, 'divoox_paquete_entregado', 'es', {
+        estado: 'APPROVED',
+        categoria: 'UTILITY',
+        motivo: null,
+        fuente: 'meta',
+      });
+      const env = { META_WHATSAPP_TOKEN: 't', META_WHATSAPP_PHONE_ID: '1' } as never;
+      await avisarDestinatarios(env, m.DB, [r.paradas[0].envioId], 'entregado');
+      await avisarDestinatarios(env, m.DB, [r.paradas[0].envioId], 'entregado');
+      expect(enviados).toEqual(['divoox_paquete_entregado']);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
