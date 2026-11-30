@@ -115,6 +115,7 @@ import { textosDriver } from './piezas/textos';
 import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
+import { MetasBono } from './grandes/MetasBono';
 import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
 import { AsiTeVen } from './grandes/AsiTeVen';
@@ -2418,6 +2419,8 @@ export function Inicio() {
         {mensajes}
         {pestanaGan === 'ganancias' ? (
           <>
+            {/* 0.5b-3: las metas con bono de su ciudad, con su avance. */}
+            <MetasBono api={api} idioma={idioma} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {(['hoy', 'semana', 'mes'] as const).map((pz) => (
                 <Pressable
