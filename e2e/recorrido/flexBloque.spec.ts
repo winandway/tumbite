@@ -356,19 +356,26 @@ async function abrirRuta(p: Page, nombre: string) {
 /** Desliza «Desliza para finalizar» de punta a punta, como con el dedo. */
 async function deslizar(p: Page, texto: string) {
   const barra = p.getByLabel(texto).filter({ visible: true }).first();
-  // La pantalla se vuelve a dibujar al elegir el lugar o al llegar la foto: el localizador
-  // puede soltarse del árbol justo al medirlo («not attached to the DOM»). Se reintenta hasta
-  // que la barra quede quieta y medible.
-  const medida: { caja: Awaited<ReturnType<typeof barra.boundingBox>> } = { caja: null };
-  await expect(async () => {
-    await barra.scrollIntoViewIfNeeded({ timeout: 3_000 });
-    medida.caja = await barra.boundingBox({ timeout: 3_000 });
-    expect(medida.caja).not.toBeNull();
-  }).toPass({ timeout: 20_000 });
-  const caja = medida.caja!;
-  const y = caja.y + caja.height / 2;
-  await p.mouse.move(caja.x + 30, y);
-  await p.mouse.down();
-  for (let i = 1; i <= 12; i++) await p.mouse.move(caja.x + 30 + ((caja.width - 40) * i) / 12, y);
-  await p.mouse.up();
+  // La pantalla se vuelve a dibujar al elegir el lugar o al llegar la foto: el localizador puede
+  // soltarse del árbol justo al medirlo («not attached to the DOM»), o el gesto cae en la barra
+  // vieja y no cuenta. Como una persona, si la barra sigue ahí, se vuelve a deslizar (hasta 3 veces).
+  for (let intento = 1; intento <= 3; intento++) {
+    const medida: { caja: Awaited<ReturnType<typeof barra.boundingBox>> } = { caja: null };
+    await expect(async () => {
+      await barra.scrollIntoViewIfNeeded({ timeout: 3_000 });
+      medida.caja = await barra.boundingBox({ timeout: 3_000 });
+      expect(medida.caja).not.toBeNull();
+    }).toPass({ timeout: 20_000 });
+    const caja = medida.caja!;
+    const y = caja.y + caja.height / 2;
+    await p.mouse.move(caja.x + 30, y);
+    await p.mouse.down();
+    for (let i = 1; i <= 12; i++) await p.mouse.move(caja.x + 30 + ((caja.width - 40) * i) / 12, y);
+    await p.mouse.up();
+    const fue = await expect(p.getByLabel(texto).filter({ visible: true }))
+      .toHaveCount(0, { timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (fue) return;
+  }
 }
