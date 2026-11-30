@@ -15,6 +15,8 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-VIDEOS-AYUDA: faltaba su traducción en main (30 nov 2026, la marcaba mensajesEn.test.ts).
+  ['Ese video está retirado y no se puede usar.', 'That video is retired and can’t be used.'],
   // C-REVISION-AISLADA (30 nov 2026): el restaurante de revisión no recibe pedidos de cuentas normales.
   [
     'Este restaurante es solo para la revisión de las tiendas de apps y no recibe pedidos.',
