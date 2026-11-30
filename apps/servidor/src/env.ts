@@ -115,6 +115,8 @@ export const esquemaEnv = z.object({
   // Cuentas de prueba para los revisores de Apple y Google (correos separados por coma): prueban
   // desde otra ciudad, así que no se les exige estar a 200 m. La foto sí se les pide igual.
   CORREOS_REVISOR: z.string().optional(),
+  // C-ENTREGA-CON-REPARTIDOR: '0' apaga la exigencia de repartidor disponible al pedir (pruebas).
+  EXIGIR_REPARTIDOR_AL_PEDIR: z.string().optional(),
   /** Dirección pública del sitio, para las vueltas desde Stripe. */
   SITIO_URL: z.url().optional(),
   /** C-FLOTA-PROPIA: «1» enciende la flota propia fuera del sitio de pruebas (decisión de Richard). */

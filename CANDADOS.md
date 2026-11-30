@@ -18,13 +18,16 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** `apps/panel/src/sitio/portadaCampana.test.tsx` (cada pantalla existe, es WebP y pesa < 60 KB; solo las dos de arriba sin carga perezosa; sin «startup» ni «primer viaje gratis»; 5 US$, Gerente de Zona y Merchant; lanzamientos con fecha y botón; carrusel con TODO el catálogo, video solo al tocar, Escape, pausa) y `datosLanzamientos.test.ts`. Rojo comprobado: con una pantalla borrada, con «startup» en el hero y con el carrusel filtrando un video.
 - **Qué NO tocar:** no meter una ciudad en `lanzamientos.json` sin fecha confirmada; no poner capturas que no salgan de las apps (ni maquetas); no subir el peso de una pantalla de la portada sobre 60 KB (C-PAQUETE-DIETA tiene el tope total de 46 MB); no hacer una lista de videos aparte del catálogo.
 
-## C-REVISION-AISLADA · El restaurante de revisión de las tiendas no se vende a clientes reales (30 nov 2026, expediente de Apple, Gerencia) — todos los países · servidor
+## C-REVISION-AISLADA, C-COMERCIO-DEMO y C-ENTREGA-CON-REPARTIDOR · Ningún cliente real le compra a un comercio de demostración, y nada a domicilio se autoriza sin repartidor (30 nov 2026, expediente de Apple, tarea del experto en Apple) — todos los países · base y servidor
 
-- **Qué se rompió:** «Divoox Review Kitchen» (marca `revision_sin_senal = 1`) sale abierto las 24 horas, sin pausa por falta de señal, para cualquier cliente cerca de Novi. Si la app de clientes se aprueba y se publica sola, un cliente real podía pagar un pedido que ninguna cocina prepara.
-- **Causa real:** el catálogo y la creación de pedidos no miraban quién pedía; la marca solo quitaba la pausa.
-- **Qué se hizo:** `apps/servidor/src/revisionAislada.ts`. Sin cuenta (explorar) y con cuenta de revisión se ve igual que antes; con una cuenta normal no sale en `GET /datos/restaurantes` y `POST /datos/pedidos` responde 409 antes de llamar a Stripe.
-- **Cómo se comprueba:** `revisionAislada.test.ts` (rojo comprobado quitando el cambio de `catalogo.ts` y `pedidos.ts`).
-- **Qué NO tocar:** no esconder la cocina a quien entra SIN cuenta: el revisor de la app de clientes explora así. Es un trato distinto por cuenta: va declarado en las notas para Apple y Google.
+- **Qué se rompió:** «Divoox Review Kitchen» era el único restaurante aprobado de producción y salía abierto las 24 horas, sin pausa, para cualquier cliente cerca de Novi, con o sin cuenta. `POST /datos/pedidos` creaba una autorización REAL en Stripe (`capture_method: manual`), el pedido se aceptaba solo (`aceptar_solo`) y, sin repartidores en Novi, quedaba retenido en la tarjeta: el Manager solo avisaba al equipo.
+- **Causa real:** nada distinguía un comercio de demostración de uno comercial, y estar «abierto» se tomaba como poder entregar.
+- **Qué se hizo:**
+  - Columna `restaurantes.demostracion`, en COLUMNAS. La reparación de arranque `marcarComerciosDemo` (una vez, clave `reparacion:comercios-demostracion:1`) marca los de revisión, los de cuentas `es_prueba` y los de cuentas de la tabla de revisores. En producción, siete de ocho; queda comercial «Restaurante el Beef USA», en pausa.
+  - `apps/servidor/src/revisionAislada.ts`: solo las cuentas de revisión y las `es_prueba` ven y piden a un comercio de demostración. Para el resto no existen: catálogo, buscador, tiendas, conteo de servicios, ficha y franjas (404, nunca en caché), «Repetir pedido» (404) y `POST /datos/pedidos` (409 antes de Stripe).
+  - `apps/servidor/src/disponibilidadEntrega.ts`: a domicilio, ahora y con la red de Divoox, hace falta un repartidor de la zona conectado, sin pausa y con ubicación de los últimos 10 minutos, ANTES de autorizar. Recoger, programado y flota propia no lo necesitan. En las pruebas automáticas se apaga con `EXIGIR_REPARTIDOR_AL_PEDIR=0`; en producción va encendido salvo `config.exigir_repartidor_al_pedir = '0'`.
+- **Cómo se comprueba:** `revisionAislada.test.ts` (ocho casos; rojo comprobado: seis fallan sin el cambio) y `revisionSinSenal.test.ts`.
+- **Qué NO tocar:** la cocina de revisión ya NO se ve sin cuenta. El revisor de la app de clientes tiene que entrar con la cuenta demo antes de explorar, y las notas para Apple y Google lo dicen.
 
 ## C-ASIGNAR-EQUIPO-FICHA · «Asignar al equipo de…» en la ficha del conductor, solo con los Gerentes de Zona de su ciudad (30 nov 2026, Richard por Gerencia) — todos los países · servidor y panel
 

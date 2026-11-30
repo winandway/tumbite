@@ -39,6 +39,7 @@ import { INDICES_BUSCADOR } from './buscadorSql';
 import { SQL_INDICES_RETIRADOS } from './indicesRetirados';
 import { INDICES_LUGAR, LUGAR_COLUMNAS } from './esquemaLugar';
 import { SQL_CANDIDATOS_LLEGA_SOLO, repararLlegaSoloARevision } from './reparacionLlegaSolo';
+import { SQL_MARCAR_DEMO, marcarComerciosDemo } from './revisionAislada';
 import { SQL_CANDIDATOS_VEHICULO_ACTIVO, repararVehiculoActivo } from './reparacionVehiculoActivo';
 import {
   SQL_CANDIDATOS_VEHICULOS_DE_REPARTO,
@@ -376,6 +377,8 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   // C-REVISION-SIN-SENAL (3 nov 2026): solo el restaurante de la cuenta de revisión de las tiendas
   // sale abierto sin su app o su panel encendidos (el revisor de Apple no los tiene abiertos).
   ['restaurantes', 'revision_sin_senal', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-COMERCIO-DEMO (30 nov 2026): comercio de demostración (revisión de tiendas, cocinas del equipo).
+  ['restaurantes', 'demostracion', 'INTEGER NOT NULL DEFAULT 0'],
   // Territorio (17 oct 2026, C-TERRITORIO): estado o provincia e idioma de cada ciudad, y el área
   // de cobertura (polígono) en la que cae cada restaurante, repartidor y pedido.
   ['zonas', 'region', "TEXT NOT NULL DEFAULT ''"],
@@ -849,6 +852,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerAprobarVehiculo),
         String(repararLlegaSoloARevision),
         SQL_CANDIDATOS_LLEGA_SOLO,
+        String(marcarComerciosDemo),
+        SQL_MARCAR_DEMO,
         String(repararVehiculoActivo),
         SQL_CANDIDATOS_VEHICULO_ACTIVO,
         String(repararVehiculosDeReparto),
@@ -1027,6 +1032,10 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   await preciosDeFabrica(db);
   await sincronizarServicios(db, entorno);
   await revisarColumnas(db);
+  // C-COMERCIO-DEMO: una sola vez, los comercios de demostración que ya existían quedan marcados.
+  await marcarComerciosDemo(db).catch((e: unknown) =>
+    console.error('esquema: marcar los comercios de demostración falló', e),
+  );
   // C-LLEGA-SOLO-A-REVISION: una sola vez, los conductores que ya tenían todo y no tocaron «Enviar».
   await repararLlegaSoloARevision(db).catch((e: unknown) =>
     console.error('esquema: la reparación «llega solo a revisión» falló', e),

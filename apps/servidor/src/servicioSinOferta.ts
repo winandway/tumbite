@@ -1,3 +1,4 @@
+import { sqlSinDemo } from './revisionAislada';
 import type { Env } from './env';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { notificar } from './notificaciones';
@@ -97,13 +98,20 @@ export const COMERCIOS_DE_SERVICIO: ReadonlyMap<string, readonly string[]> = new
 ]);
 
 /** ¿Hay en la zona algún comercio aprobado de ese servicio? Una lectura por el índice de la zona. */
-export async function hayComerciosEnZona(db: D1Database, zonaId: string, servicioId: string) {
+export async function hayComerciosEnZona(
+  db: D1Database,
+  zonaId: string,
+  servicioId: string,
+  /** C-COMERCIO-DEMO: los de demostración cuentan solo para las cuentas de revisión y de prueba. */
+  incluirDemo = false,
+) {
   const tipos = COMERCIOS_DE_SERVICIO.get(servicioId);
   if (!tipos) return true;
   return Boolean(
     await db
       .prepare(
         `SELECT 1 FROM restaurantes WHERE zona_id = ? AND estado = 'aprobado'
+            ${incluirDemo ? '' : `AND ${sqlSinDemo()}`}
             AND tipo_comercio IN (${tipos.map(() => '?').join(', ')}) LIMIT 1`,
       )
       .bind(zonaId, ...tipos)

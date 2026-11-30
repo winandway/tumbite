@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ETIQUETAS_DIETA, leerEtiquetasDieta, normalizar } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
+import { sinDemoPara } from '../revisionAislada';
 import { ErrorDatos } from '../validar';
 import { minutosPausa } from '../pausa';
 import { aRestaurante, conCalificaciones, conHorarios } from './catalogo';
@@ -77,7 +78,10 @@ buscar.get('/buscar', async (c) => {
     .bind(zona.id)
     .all<Record<string, unknown>>();
   const minutos = await minutosPausa(db);
-  const todos = (await conHorarios(db, results)).map((f) => aRestaurante(f, minutos));
+  // C-COMERCIO-DEMO: el buscador tampoco muestra comercios de demostración al público.
+  const todos = (await conHorarios(db, await sinDemoPara(c, results))).map((f) =>
+    aRestaurante(f, minutos),
+  );
   const porId = new Map(todos.map((r) => [r.id, r]));
   const abiertoPrimero = (a: { abiertoAhora?: boolean }, b: { abiertoAhora?: boolean }) =>
     Number(Boolean(b.abiertoAhora)) - Number(Boolean(a.abiertoAhora));

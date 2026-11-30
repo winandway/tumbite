@@ -55,7 +55,7 @@ import { tasaVigente } from './tasasReferencia';
 import { leerConfigDinero } from './dinero';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { sqlFiltroCuentas } from './cuentaPrueba';
-import { esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
+import { esComercioDemo, sinDemoPara, veComerciosDemo } from '../revisionAislada';
 
 export const catalogo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -423,9 +423,8 @@ catalogo.get('/restaurantes', async (c) => {
     )
     .bind(zona.id)
     .all<FilaRest>();
-  // C-REVISION-AISLADA: el restaurante de revisión no sale para una cuenta normal.
-  const veRevision = results.some(esDeRevision) ? await veRestauranteDeRevision(c) : true;
-  const filas = veRevision ? results : results.filter((f) => !esDeRevision(f));
+  // C-COMERCIO-DEMO: los comercios de demostración solo para las cuentas de revisión y de prueba.
+  const filas = await sinDemoPara(c, results);
   const minutos = await minutosPausa(db);
   let lista = (await turnosDelListado(db, filas)).map((f) => ({
     ...aRestaurante(f, minutos),
@@ -483,6 +482,11 @@ catalogo.get('/restaurantes/:id', async (c) => {
     .bind(c.req.param('id'))
     .first<FilaRest>();
   if (!f) throw new ErrorDatos('Este restaurante no está disponible.', undefined, 404);
+  // C-COMERCIO-DEMO: la ficha de un comercio de demostración no existe para el público (enlace
+  // directo o ficha guardada), y nunca se guarda en el borde de la red.
+  const demo = esComercioDemo(f);
+  if (demo && !(await veComerciosDemo(c)))
+    throw new ErrorDatos('Este restaurante no está disponible.', undefined, 404);
   // C-MENU-RAPIDO (4 nov 2026): lo que no depende entre sí va a la base a la vez (antes, ~12 viajes
   // seguidos: 3 a 5 segundos en el celular). Tres tandas: el restaurante, todo lo suyo, y lo que
   // necesita la zona horaria y la pausa.
@@ -532,7 +536,10 @@ catalogo.get('/restaurantes/:id', async (c) => {
   // C-MENU-RAPIDO: la ficha es igual para todos (sin datos de la cuenta): el borde de la red la
   // guarda 30 s y la sirve vieja hasta 2 min mientras la renueva. Lo que se cobra, el servidor lo
   // vuelve a comprobar al pagar.
-  c.header('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+  c.header(
+    'Cache-Control',
+    demo ? 'private, no-store' : 'public, max-age=0, s-maxage=30, stale-while-revalidate=120',
+  );
   return c.json({
     restaurante,
     promociones,
@@ -605,7 +612,8 @@ catalogo.get('/restaurantes/:id/franjas', async (c) => {
     .prepare("SELECT * FROM restaurantes WHERE id = ? AND estado = 'aprobado'")
     .bind(c.req.param('id'))
     .first<FilaRest>();
-  if (!f) throw new ErrorDatos('Este restaurante no está disponible.', undefined, 404);
+  if (!f || (esComercioDemo(f) && !(await veComerciosDemo(c))))
+    throw new ErrorDatos('Este restaurante no está disponible.', undefined, 404);
   const [conH] = await conHorarios(db, [f]);
   const zona = String(conH!.zona_horaria ?? 'America/New_York');
   const franjas = franjasProgramables(

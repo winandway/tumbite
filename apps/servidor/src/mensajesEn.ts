@@ -17,6 +17,11 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 export const MENSAJES_EN = new Map<string, string>([
   // C-VIDEOS-AYUDA: faltaba su traducción en main (30 nov 2026, la marcaba mensajesEn.test.ts).
   ['Ese video está retirado y no se puede usar.', 'That video is retired and can’t be used.'],
+  // C-ENTREGA-CON-REPARTIDOR (30 nov 2026): sin repartidor disponible no se autoriza el pago.
+  [
+    'Ahora no hay repartidores disponibles cerca de este restaurante. Intenta en unos minutos o elige recoger en el local.',
+    'No drivers are available near this restaurant right now. Try again in a few minutes or choose pickup.',
+  ],
   // C-REVISION-AISLADA (30 nov 2026): el restaurante de revisión no recibe pedidos de cuentas normales.
   [
     'Este restaurante es solo para la revisión de las tiendas de apps y no recibe pedidos.',

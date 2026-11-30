@@ -25,6 +25,7 @@ import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { paisDeZona } from '../internacional/paises';
 import { type Variables, base } from '../sesion';
+import { esComercioDemo, sinDemoPara, veComerciosDemo } from '../revisionAislada';
 import { exigirFotoPropia } from '../fotoPropia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirMiRestaurante } from './catalogo';
@@ -474,10 +475,12 @@ tiendas.get('/tiendas', async (c) => {
     .bind(zona.id, JSON.stringify(tipos))
     .all<Record<string, unknown>>();
   const minutos = await minutosPausa(db);
+  // C-COMERCIO-DEMO: las tiendas de demostración solo para las cuentas de revisión y de prueba.
+  const visibles = await sinDemoPara(c, results);
   const lista = (
     await conHorarios(
       db,
-      results.filter((r) => Number(r.productos) > 0),
+      visibles.filter((r) => Number(r.productos) > 0),
     )
   )
     .map((f) => {
@@ -510,12 +513,14 @@ async function tiendaPublica(c: Parameters<typeof base>[0], id: string) {
   const t = await db
     .prepare(
       `SELECT id, nombre, direccion, lat, lng, imagen, abierto, tipo_comercio, plan, zona_id,
+              demostracion, revision_sin_senal,
               (SELECT z.zona_horaria FROM zonas z WHERE z.id = restaurantes.zona_id) AS zona_horaria
          FROM restaurantes WHERE id = ? AND estado = 'aprobado' AND tipo_comercio <> 'restaurante'`,
     )
     .bind(id)
     .first<Record<string, unknown>>();
-  if (!t) throw new ErrorDatos('Esa tienda no existe.', undefined, 404);
+  if (!t || (esComercioDemo(t) && !(await veComerciosDemo(c))))
+    throw new ErrorDatos('Esa tienda no existe.', undefined, 404);
   await exigirServicio(c, servicioDe(String(t.tipo_comercio)));
   return { db, t };
 }

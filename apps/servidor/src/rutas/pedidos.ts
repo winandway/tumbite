@@ -64,7 +64,12 @@ import {
 } from '@tumbite/compartido';
 import { liquidarDesdeAviso } from '../liquidaciones';
 import { minutosPausa } from '../pausa';
-import { MENSAJE_SOLO_REVISION, esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
+import {
+  MENSAJE_SIN_REPARTIDOR,
+  exigeRepartidorAlPedir,
+  hayRepartidorDisponible,
+} from '../disponibilidadEntrega';
+import { MENSAJE_SOLO_REVISION, esComercioDemo, veComerciosDemo } from '../revisionAislada';
 import { conHorarios, gruposDe, ventanasDe } from './catalogo';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
@@ -839,8 +844,9 @@ pedidos.post('/pedidos', async (c) => {
       undefined,
       409,
     );
-  // C-REVISION-AISLADA: una cuenta normal no le pide al restaurante de revisión (antes de cobrar).
-  if (esDeRevision(rest) && !(await veRestauranteDeRevision(c)))
+  // C-COMERCIO-DEMO: nadie fuera de las cuentas de revisión y de prueba le pide a un comercio de
+  // demostración (ficha guardada, carrito viejo, enlace directo). Antes de cualquier cobro.
+  if (esComercioDemo(rest) && !(await veComerciosDemo(c)))
     throw new ErrorDatos(MENSAJE_SOLO_REVISION, undefined, 409);
   // C-PAUSA-SIN-SENAL: si su app o su panel no están escuchando, el pedido no le llegaría a nadie.
   if (
@@ -929,6 +935,16 @@ pedidos.post('/pedidos', async (c) => {
       409,
     );
   await exigirCobertura(db, String(rest.zona_id ?? ZONA_INICIAL), d.lat, d.lng, recogida);
+  // C-ENTREGA-CON-REPARTIDOR: a domicilio, ahora, con la red de Divoox: tiene que haber quien lo
+  // lleve ANTES de autorizar el pago. Recoger, programado o flota propia no lo necesitan.
+  if (
+    !recogida &&
+    !programado &&
+    String(rest.flota_modo ?? 'divoox') === 'divoox' &&
+    (await exigeRepartidorAlPedir(c.env, db)) &&
+    !(await hayRepartidorDisponible(db, String(rest.zona_id ?? ZONA_INICIAL)))
+  )
+    throw new ErrorDatos(MENSAJE_SIN_REPARTIDOR, 'entrega', 409);
   const plan = rest.plan as Plan;
   // C-TARIFAS-PAIS: tarifas y moneda del país de la zona (EE. UU. = la configuración de siempre).
   const { pais, moneda, config } = await tarifasDeZona(db, String(rest.zona_id ?? ZONA_INICIAL));
@@ -1975,7 +1991,8 @@ pedidos.get('/pedidos/:id/repetir', async (c) => {
     )
     .bind(f.restaurante_id)
     .first<Record<string, unknown>>();
-  if (!rest) throw new ErrorDatos('Este comercio ya no está disponible.', undefined, 404);
+  if (!rest || (esComercioDemo(rest) && !(await veComerciosDemo(c))))
+    throw new ErrorDatos('Este comercio ya no está disponible.', undefined, 404);
   const esTienda = String(rest.tipo_comercio ?? 'restaurante') !== 'restaurante';
   type Preferencia = { sustitucion?: Sustitucion; reemplazo?: { platoId: string } };
   const viejas = lineasDe(f) as (ReturnType<typeof lineasDe>[number] &

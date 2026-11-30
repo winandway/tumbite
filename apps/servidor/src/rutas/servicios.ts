@@ -25,6 +25,7 @@ import { nuevoId } from '../cripto';
 import { SERVICIOS_EN_PRUEBA, SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
 import { esParticipante } from './piloto';
 import { esCuentaPrueba } from './cuentaPrueba';
+import { veComerciosDemo } from '../revisionAislada';
 import { entornoDe } from '../entorno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
@@ -368,7 +369,13 @@ export async function serviciosPublicosEnZona(db: Db, zonaId: string | null): Pr
  * sin un comercio aprobado de su tipo (`COMERCIOS_DE_SERVICIO`). El piloto y
  * lo encendido solo para pruebas no se tocan. Una lectura por servicio abierto, y solo si lo está.
  */
-async function sinQuienLoTome(db: Db, zonaId: string | null, filas: Servicio[], ahora: string) {
+async function sinQuienLoTome(
+  db: Db,
+  zonaId: string | null,
+  filas: Servicio[],
+  ahora: string,
+  incluirDemo = false,
+) {
   const fuera = new Set<string>();
   if (!zonaId) return fuera;
   for (const s of filas) {
@@ -376,7 +383,10 @@ async function sinQuienLoTome(db: Db, zonaId: string | null, filas: Servicio[], 
     if (SERVICIOS_CON_CONDUCTOR.has(s.id) && !(await hayQuienLoTome(db, zonaId, s.id)))
       fuera.add(s.id);
     // Comida y tiendas: solo donde hay un comercio aprobado de su tipo.
-    else if (COMERCIOS_DE_SERVICIO.has(s.id) && !(await hayComerciosEnZona(db, zonaId, s.id)))
+    else if (
+      COMERCIOS_DE_SERVICIO.has(s.id) &&
+      !(await hayComerciosEnZona(db, zonaId, s.id, incluirDemo))
+    )
       fuera.add(s.id);
   }
   return fuera;
@@ -422,7 +432,13 @@ servicios.get('/servicios', async (c) => {
   const participante = u ? await esParticipante(db, u.id) : false;
   const prueba = u ? await esCuentaPrueba(db, u.id) : false;
   const filas = await catalogo(db, zona?.id ?? null);
-  const sinQuien = await sinQuienLoTome(db, zona?.id ?? null, filas, ahora);
+  const sinQuien = await sinQuienLoTome(
+    db,
+    zona?.id ?? null,
+    filas,
+    ahora,
+    await veComerciosDemo(c),
+  );
   const lista = filas.map((s) => {
     let estado: string = estadoEfectivo(s, ahora, participante, prueba);
     // C-SERVICIO-SIN-OFERTA: abierto en la zona, pero nadie lo toma: no se ofrece (la app de la

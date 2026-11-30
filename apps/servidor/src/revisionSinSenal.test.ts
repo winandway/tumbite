@@ -39,8 +39,21 @@ describe('el restaurante de revisión no se pausa sin señal', () => {
       .run();
     return rid;
   }
-  const abierto = async (m: ReturnType<typeof mundo>, rid: string) =>
-    (await m.llamar('GET', `/datos/restaurantes/${rid}`)).datos.restaurante.abiertoAhora as boolean;
+  // C-COMERCIO-DEMO (30 nov 2026): el restaurante de revisión ya no se ve sin cuenta; lo mira la
+  // cuenta de revisión (la que usa el revisor de la tienda).
+  async function revisor(m: ReturnType<typeof mundo>) {
+    const r = await m.cuenta('cliente');
+    await m.confirmarCorreo(r.id);
+    await m.DB.prepare(
+      "INSERT INTO revisores (correo, rol) SELECT correo, 'cliente' FROM usuarios WHERE id = ?",
+    )
+      .bind(r.id)
+      .run();
+    return r.token;
+  }
+  const abierto = async (m: ReturnType<typeof mundo>, rid: string, token?: string) =>
+    (await m.llamar('GET', `/datos/restaurantes/${rid}`, undefined, token)).datos.restaurante
+      .abiertoAhora as boolean;
 
   it('sale abierto y se le puede pedir; uno normal sin señal sigue en pausa', async () => {
     const m = mundo();
@@ -49,9 +62,15 @@ describe('el restaurante de revisión no se pausa sin señal', () => {
     await m.DB.prepare('UPDATE restaurantes SET revision_sin_senal = 1 WHERE id = ?')
       .bind(revision)
       .run();
-    expect(await abierto(m, revision)).toBe(true);
+    const token = await revisor(m);
+    expect(await abierto(m, revision, token)).toBe(true);
     expect(await abierto(m, normal)).toBe(false);
-    const lista = await m.llamar('GET', '/datos/restaurantes?lat=25.77&lng=-80.19');
+    const lista = await m.llamar(
+      'GET',
+      '/datos/restaurantes?lat=25.77&lng=-80.19',
+      undefined,
+      token,
+    );
     const enLista = (lista.datos.restaurantes as { id: string; abiertoAhora: boolean }[]).find(
       (r) => r.id === revision,
     );
