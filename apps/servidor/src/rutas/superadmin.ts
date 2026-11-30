@@ -1,3 +1,4 @@
+import { cargoDeUsuario, esGerenteSql } from '../gerentesZona';
 import { leerLugar, lugarDeFila } from '../lugarEspera';
 import { lugarEscrito } from '@tumbite/compartido';
 import { avisarPasoComida } from '../avisosComida';
@@ -484,7 +485,7 @@ superadmin.get('/admin/repartidores', async (c) => {
   }
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.nombre, u.correo, u.telefono, u.es_prueba, d.codigo, d.zona_id AS zonaId, ${zonaRealSql('d', 'u')} IS NULL AS sin_zona,
+      `SELECT u.id, u.nombre, u.correo, u.telefono, u.es_prueba, ${esGerenteSql('u.id')} AS es_gerente, d.codigo, d.zona_id AS zonaId, ${zonaRealSql('d', 'u')} IS NULL AS sin_zona,
         u.lugar_pais, u.lugar_estado, u.lugar_municipio, u.lugar_ciudad, u.lugar_id, u.lugar_lat, u.lugar_lng, d.conectado, d.puntos, d.ubicacion_en AS visto, d.tipo,
         (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS entregas,
         x.vehiculo_tipo AS vehiculo, x.placa, x.seguro_vence, x.seguro_tumbite, x.licencia_vence, x.antecedentes,
@@ -517,6 +518,8 @@ superadmin.get('/admin/repartidores', async (c) => {
       ...lugarDeLista(r),
       sinZona: Number(r.sin_zona) === 1 && !r.lugar_id,
       esPrueba: Number(r.es_prueba) === 1,
+      // C-GERENTE-ZONA: el chulito azul del Gerente de Zona.
+      esGerente: Number(r.es_gerente) === 1,
       conectado: Boolean(r.conectado),
       puntos: Number(r.puntos),
       tipo: String(r.tipo ?? 'independiente'),
@@ -692,8 +695,12 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
     )
     .bind(id)
     .all<{ tipo: string; etiqueta: string; n: number }>();
+  // C-GERENTE-ZONA: si tiene el cargo, la ficha lo dice y enlaza a Gerentes de Zona.
+  const cargo = await cargoDeUsuario(db, id);
   return c.json({
     repartidor: {
+      esGerente: Boolean(cargo),
+      gerenteId: cargo?.id ?? null,
       kyc,
       elogios: resumenEtiquetas(
         'repartidor',
@@ -907,7 +914,8 @@ superadmin.get('/admin/clientes', async (c) => {
   }
   const { results } = await base(c)
     .prepare(
-      `SELECT u.id, u.nombre, u.correo, u.telefono, u.zona_id AS zonaId, u.creado_en AS alta, u.es_prueba
+      `SELECT u.id, u.nombre, u.correo, u.telefono, u.zona_id AS zonaId, u.creado_en AS alta, u.es_prueba,
+              ${esGerenteSql('u.id')} AS es_gerente
        FROM usuarios u WHERE ${filtros.join(' AND ')} ORDER BY u.id LIMIT ?`,
     )
     .bind(...valores, POR_PAGINA + 1)
@@ -915,9 +923,10 @@ superadmin.get('/admin/clientes', async (c) => {
   const hayMas = results.length > POR_PAGINA;
   const pagina = results
     .slice(0, POR_PAGINA)
-    .map(({ es_prueba, ...r }): Record<string, unknown> => ({
+    .map(({ es_prueba, es_gerente, ...r }): Record<string, unknown> => ({
       ...r,
       esPrueba: Number(es_prueba) === 1,
+      esGerente: Number(es_gerente) === 1,
     }));
   return c.json({
     clientes: pagina,

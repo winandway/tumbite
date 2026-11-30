@@ -35,6 +35,20 @@ import { ErrorDatos } from './validar';
 export const esGerenteSql = (idSql: string) =>
   `EXISTS (SELECT 1 FROM gerentes_zona gz_activo WHERE gz_activo.usuario_id = ${idSql} AND gz_activo.fin_en IS NULL)`;
 
+/** Cuáles de estas cuentas tienen cargo activo (una lectura para toda una página). */
+export async function gerentesDeVarios(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  const lista = [...new Set(ids)].slice(0, 500);
+  if (!lista.length) return new Set();
+  const { results } = await db
+    .prepare(`SELECT value AS id FROM json_each(?) WHERE ${esGerenteSql('value')}`)
+    .bind(JSON.stringify(lista))
+    .all<{ id: string }>();
+  return new Set(results.map((r) => r.id));
+}
+
 /** El enlace público del código (lo que lleva el QR). */
 export const SITIO_PUBLICO_GERENTES = 'https://divoox.com';
 

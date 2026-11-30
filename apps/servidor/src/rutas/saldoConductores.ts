@@ -1,3 +1,4 @@
+import { gerentesDeVarios } from '../gerentesZona';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -37,9 +38,15 @@ saldoConductores.get('/admin/conductores-ciudad', async (c) => {
     .all<{ id: string; nombre: string; pais: string; moneda: string }>();
   const pedida = c.req.query('zona');
   const zona = zonas.find((z) => z.id === pedida) ?? zonas[0];
+  const ciudad = zona ? await conductoresDeCiudad(db, zona.id) : null;
+  // C-GERENTE-ZONA: el chulito azul del Gerente de Zona (una lectura para la ciudad).
+  const gerentes = await gerentesDeVarios(db, ciudad?.conductores.map((x) => x.id) ?? []);
   return c.json({
     zonas,
-    ciudad: zona ? await conductoresDeCiudad(db, zona.id) : null,
+    ciudad: ciudad && {
+      ...ciudad,
+      conductores: ciudad.conductores.map((x) => ({ ...x, esGerente: gerentes.has(x.id) })),
+    },
     regalosNuevos: await leerRegalosConductorNuevo(db),
     regalosComercio: await leerRegalosComercio(db),
     // C-TOPES-SALDO-MONEDA: los topes de la moneda de la ciudad elegida.

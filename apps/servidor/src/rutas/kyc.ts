@@ -1,3 +1,4 @@
+import { cargoDeUsuario, gerentesDeVarios } from '../gerentesZona';
 import { avisarSiQuedoActivo } from '../activacion';
 import { alConfirmarCelular } from '../saldoRegalos';
 import {
@@ -559,8 +560,15 @@ kyc.get('/admin/kyc', async (c) => {
     const pagina = todas.slice(0, POR_PAGINA_BANDEJA);
     const ultima = pagina.at(-1);
     const fotos = tienePermiso(c, 'repartidores.documentos');
+    const gerentes = await gerentesDeVarios(
+      db,
+      pagina.map((r) => r.id),
+    );
     return c.json({
-      solicitudes: pagina.map(filaSinEnviar).map((f) => (fotos ? f : { ...f, miniatura: null })),
+      solicitudes: pagina
+        .map(filaSinEnviar)
+        .map((f) => ({ ...f, esGerente: gerentes.has(f.id) }))
+        .map((f) => (fotos ? f : { ...f, miniatura: null })),
       siguiente:
         todas.length > POR_PAGINA_BANDEJA && ultima ? `${ultima.creado}|${ultima.id}` : null,
       totales,
@@ -578,10 +586,19 @@ kyc.get('/admin/kyc', async (c) => {
     db,
     pagina.map((r) => r.id),
   );
+  // C-GERENTE-ZONA: el chulito azul del Gerente de Zona (una lectura para la página).
+  const gerentes = await gerentesDeVarios(
+    db,
+    pagina.map((r) => r.id),
+  );
   return c.json({
     // C-MINIATURA-SIEMPRE: quien no puede ver documentos ve las iniciales, no la foto.
     solicitudes: pagina
-      .map((r) => ({ ...filaDeBandeja(r, DISTANCIA_MAXIMA_M), cruces: cruces.get(r.id) ?? [] }))
+      .map((r) => ({
+        ...filaDeBandeja(r, DISTANCIA_MAXIMA_M),
+        cruces: cruces.get(r.id) ?? [],
+        esGerente: gerentes.has(r.id),
+      }))
       .map((f) => (tienePermiso(c, 'repartidores.documentos') ? f : { ...f, miniatura: null })),
     siguiente:
       results.length > POR_PAGINA_BANDEJA && ultima
@@ -760,8 +777,10 @@ kyc.get('/admin/kyc/:id', async (c) => {
         .all<{ pieza: string; estado: string }>()
     ).results.map((x) => [x.pieza, x.estado]),
   );
+  const cargo = await cargoDeUsuario(db, id);
   return c.json({
-    persona: u,
+    // C-GERENTE-ZONA: la ficha dice si tiene el cargo (insignia y «Ver en Gerentes de Zona»).
+    persona: { ...u, esGerente: Boolean(cargo), gerenteId: cargo?.id ?? null },
     kyc: {
       ...aKyc(f),
       lejos: lejosLocal,

@@ -560,3 +560,52 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
     expect(r.datos.gerente.acuerdo.aceptadoEn).toBe(ok.datos.aceptadoEn);
   });
 });
+
+describe('C-GERENTE-ZONA pieza 5: esGerente en las listas y fichas del panel', () => {
+  it('Repartidores (lista y ficha), Clientes, Verificaciones (lista y ficha), Saldo de conductores y el buscador', async () => {
+    const { m, equipo } = await conPanel();
+    const ger = await m.cuenta('repartidor', 'Gerardo Gerente');
+    const otro = await m.cuenta('repartidor', 'Gerardo Comun');
+    const cli = await m.cuenta('cliente', 'Gerarda Clienta');
+    const cliOtra = await m.cuenta('cliente', 'Gerarda Comun');
+    for (const u of [ger, otro])
+      await m.llamar('PUT', '/datos/conductor/ciudad', { zonaId: MIAMI }, u.token);
+    const g = (
+      await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: ger.id, zonaId: MIAMI })
+    ).datos.gerente;
+    await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: cli.id, zonaId: OTRA });
+    const marca = (lista: { id: string; esGerente?: boolean }[], id: string) =>
+      lista.find((x) => x.id === id)?.esGerente;
+
+    const reps = (await equipo('GET', '/datos/admin/repartidores?cuentas=todas')).datos
+      .repartidores;
+    expect(marca(reps, ger.id)).toBe(true);
+    expect(marca(reps, otro.id)).toBe(false);
+    const ficha = (await equipo('GET', `/datos/admin/repartidores/${ger.id}`)).datos.repartidor;
+    expect(ficha).toMatchObject({ esGerente: true, gerenteId: g.id });
+    const ficha2 = (await equipo('GET', `/datos/admin/repartidores/${otro.id}`)).datos.repartidor;
+    expect(ficha2).toMatchObject({ esGerente: false, gerenteId: null });
+
+    const clis = (await equipo('GET', '/datos/admin/clientes?cuentas=todas')).datos.clientes;
+    expect(marca(clis, cli.id)).toBe(true);
+    expect(marca(clis, cliOtra.id)).toBe(false);
+
+    const kyc = (await equipo('GET', '/datos/admin/kyc?estado=sin_enviar&cuentas=todas')).datos
+      .solicitudes;
+    expect(marca(kyc, ger.id)).toBe(true);
+    expect(marca(kyc, otro.id)).toBe(false);
+    const fichaKyc = (await equipo('GET', `/datos/admin/kyc/${ger.id}`)).datos;
+    expect(fichaKyc.persona).toMatchObject({ esGerente: true, gerenteId: g.id });
+
+    const ciudad = (await equipo('GET', `/datos/admin/conductores-ciudad?zona=${MIAMI}`)).datos
+      .ciudad;
+    expect(marca(ciudad.conductores, ger.id)).toBe(true);
+    expect(marca(ciudad.conductores, otro.id)).toBe(false);
+
+    const b = (await equipo('GET', '/datos/admin/buscar?q=Gerard')).datos;
+    const todos = b.grupos.flatMap((x: { resultados: { id: string }[] }) => x.resultados);
+    expect(marca(todos, ger.id)).toBe(true);
+    expect(marca(todos, otro.id)).toBe(false);
+    expect(marca(todos, cli.id)).toBe(true);
+  });
+});

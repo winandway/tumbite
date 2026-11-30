@@ -1,3 +1,4 @@
+import { gerentesDeVarios } from '../gerentesZona';
 import { Hono } from 'hono';
 import {
   alcanceEsTotal,
@@ -105,6 +106,8 @@ export type ResultadoBusqueda = {
   clase?: string | null;
   fecha?: string | null;
   monto?: number | null;
+  /** C-GERENTE-ZONA: en Clientes y Repartidores, si la cuenta tiene el cargo (chulito azul). */
+  esGerente?: boolean;
   moneda?: string | null;
   /**
    * C-BUSCADOR-SECCIONES: un acceso directo más, debajo del resultado («Ver sus papeles» abre la
@@ -944,6 +947,13 @@ export async function buscarEnSuperadmin(
       si('tickets', () => grupoTickets(db, quien, b, acceso)),
       si('empresas', () => grupoEmpresas(db, quien, b, acceso)),
     ]);
+  // C-GERENTE-ZONA: el chulito azul en las personas (una lectura para todas).
+  const gerentes = await gerentesDeVarios(
+    db,
+    [...clientes.resultados, ...repartidores.resultados].map((r) => r.id),
+  );
+  for (const g of [clientes, repartidores])
+    g.resultados = g.resultados.map((r) => ({ ...r, esGerente: gerentes.has(r.id) }));
   const grupos = Object.entries({
     pedidos,
     viajes,
