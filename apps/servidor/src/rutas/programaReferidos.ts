@@ -1,3 +1,4 @@
+import { gerenteParaDriver } from '../gerentesZona';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -180,6 +181,8 @@ programaReferidos.get('/repartidor/mi-equipo', async (c) => {
   const vista = await equipoDelLider(base(c), u.id, c.env, c.req.query('equipo') ?? null);
   return c.json({
     equipo: vista ? { ...vista, enlace: `${sitioPublico(c)}/join/${vista.codigo}` } : null,
+    // C-GERENTE-ZONA: su cargo, sus porcentajes, su acuerdo y sus ganancias (null si no es gerente).
+    gerente: await gerenteParaDriver(base(c), u.id),
   });
 });
 

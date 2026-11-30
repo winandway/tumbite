@@ -501,3 +501,62 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
     });
   });
 });
+
+describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuerdo', () => {
+  it('mi-equipo trae gerente con su cargo, porcentajes, acuerdo pendiente y ganancias; un conductor común recibe null', async () => {
+    const { m, g, ger } = await conGanancias();
+    await liquidarSemana(m.DB, SEMANA);
+    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, ger.token);
+    expect(r.estado).toBe(200);
+    expect(r.datos.gerente).toMatchObject({
+      id: g.id,
+      cargo: 'gerente',
+      zona: { id: OTRA, nombre: 'Zona Ejemplo' },
+      inicioEn: '2026-11-02 00:00:00',
+      venceEn: '2027-11-02 00:00:00',
+      pctSaldo: 10,
+      pctEquipo: 15,
+      acuerdo: { version: '2026-11-30', aceptadoEn: null },
+    });
+    expect(Array.isArray(r.datos.gerente.ganancias.semanaEnCurso)).toBe(true);
+    expect(r.datos.gerente.ganancias.liquidaciones).toEqual([
+      expect.objectContaining({ semana: SEMANA, moneda: 'USD', total: 495, estado: 'por_pagar' }),
+      expect.objectContaining({ semana: SEMANA, moneda: 'VES', total: 3000, estado: 'por_pagar' }),
+    ]);
+    const otro = await m.cuenta('repartidor', 'Rita Ruta');
+    const r2 = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, otro.token);
+    expect(r2.datos.gerente).toBeNull();
+  });
+
+  it('el acuerdo: solo el propio gerente, solo la versión vigente (409), y queda la fecha', async () => {
+    const { m, ger } = await conGanancias();
+    const otro = await m.cuenta('repartidor', 'Rita Ruta');
+    expect(
+      (
+        await m.llamar(
+          'POST',
+          '/datos/repartidor/mi-equipo/acuerdo',
+          { version: '2026-11-30' },
+          otro.token,
+        )
+      ).estado,
+    ).toBe(403);
+    const viejo = await m.llamar(
+      'POST',
+      '/datos/repartidor/mi-equipo/acuerdo',
+      { version: '2026-01-01' },
+      ger.token,
+    );
+    expect(viejo.estado).toBe(409);
+    const ok = await m.llamar(
+      'POST',
+      '/datos/repartidor/mi-equipo/acuerdo',
+      { version: '2026-11-30' },
+      ger.token,
+    );
+    expect(ok.estado).toBe(200);
+    expect(ok.datos.aceptadoEn).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, ger.token);
+    expect(r.datos.gerente.acuerdo.aceptadoEn).toBe(ok.datos.aceptadoEn);
+  });
+});
