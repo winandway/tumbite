@@ -149,6 +149,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   cumplimientos: 'historial',
   entregas_practica: 'historial',
   equipos: 'historial',
+  // C-GERENTE-ZONA: el cargo por número interno (zona, equipo, fechas), sin datos de la persona.
+  gerentes_zona: 'historial',
   eventos_operacion: 'historial',
   excepciones_ubicacion: 'historial',
   flex_avisos: 'historial',
@@ -230,6 +232,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tarjetas_regalo: 'dinero',
   usos_cupon: 'dinero',
   ventas_saldo_agente: 'dinero',
+  // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
+  gerente_liquidaciones: 'dinero',
   viajes_pago_movil: 'dinero',
   // C-SALDO-CLIENTE: el libro del Saldo Divoox es inmutable (contabilidad: lo cargado, lo usado y lo
   // pagado al conductor, por número interno, sin nombre). La política de privacidad lo declara.

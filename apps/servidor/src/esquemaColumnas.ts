@@ -4038,5 +4038,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "monto",
     "creado_en"
+  ],
+  "gerentes_zona": [
+    "id",
+    "usuario_id",
+    "zona_id",
+    "equipo_id",
+    "cargo",
+    "inicio_en",
+    "fin_en",
+    "motivo_fin",
+    "nombrado_por",
+    "acuerdo_version",
+    "acuerdo_aceptado_en",
+    "creado_en"
+  ],
+  "gerente_liquidaciones": [
+    "id",
+    "gerente_id",
+    "semana",
+    "moneda",
+    "saldo_vendido",
+    "comision_equipo",
+    "pct_saldo",
+    "pct_equipo",
+    "monto_saldo",
+    "monto_equipo",
+    "total",
+    "estado",
+    "pagada_en",
+    "pagada_por",
+    "referencia_pago",
+    "creado_en"
   ]
 };
