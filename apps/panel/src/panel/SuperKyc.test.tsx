@@ -263,9 +263,12 @@ describe('C-VERIFICACION-UNICA · un pendiente por conductor', () => {
     expect(within(filas[1]!).getByText('Por decidir: Vehículo')).toBeInTheDocument();
     // En «Pendientes», quien solo espera su moto dice cuánto lleva esperando, no «aprobada».
     expect(within(filas[1]!).getByTestId('kyc-espera')).toBeInTheDocument();
-    expect(within(filas[1]!).queryByRole('checkbox')).toBeNull();
+    // C-REGALO-ARRANQUE-LOTE: todo conductor se puede marcar (para el regalo), pero marcar a quien no
+    // está en verde no cuenta para «Aprobar en verde».
     const boton = screen.getByTestId('aprobar-verdes');
+    await userEvent.click(within(filas[1]!).getByRole('checkbox', { name: /Beto Moto/ }));
     expect(boton).toBeDisabled();
+    await userEvent.click(within(filas[1]!).getByRole('checkbox', { name: /Beto Moto/ }));
     await userEvent.click(within(filas[0]!).getByRole('checkbox', { name: /Ana Verde/ }));
     expect(boton).toHaveTextContent('Aprobar 1 identidad en verde');
     await userEvent.click(boton);
@@ -275,6 +278,48 @@ describe('C-VERIFICACION-UNICA · un pendiente por conductor', () => {
       ]),
     );
     expect(await screen.findByText('Aprobaste 1 identidad.')).toBeInTheDocument();
+  });
+
+  it('C-REGALO-ARRANQUE-LOTE: marcar conductores y darles el regalo de arranque de una vez', async () => {
+    const llamadas = servidor((url, init) => {
+      if (url.startsWith('/datos/admin/kyc?'))
+        return {
+          solicitudes: [
+            fila({ id: 'a', nombre: 'Ana Moto', enVerde: false }),
+            fila({ id: 'b', nombre: 'Beto Moto', enVerde: false }),
+            fila({ id: 'c', nombre: 'Carla Carro', enVerde: false }),
+          ],
+          siguiente: null,
+          totales: { pendiente: 3 },
+        };
+      if (url === '/datos/admin/regalo-arranque/lote' && init?.method === 'POST')
+        return {
+          resultados: [
+            { id: 'a', motivo: 'dado', monto: 500 },
+            { id: 'b', motivo: 'ya_lo_tenia', monto: 0 },
+          ],
+          dados: 1,
+        };
+      if (url.includes('/preferencias/')) return { valor: {}, guardada: false };
+      return {};
+    });
+    vi.stubGlobal('confirm', () => true);
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    const filas = await screen.findAllByTestId('kyc-fila');
+    const boton = screen.getByTestId('regalo-lote');
+    expect(boton).toBeDisabled();
+    await userEvent.click(within(filas[0]!).getByRole('checkbox', { name: /Ana Moto/ }));
+    await userEvent.click(within(filas[1]!).getByRole('checkbox', { name: /Beto Moto/ }));
+    expect(boton).toHaveTextContent('Dar regalo de arranque a 2');
+    await userEvent.click(boton);
+    await waitFor(() =>
+      expect(
+        llamadas.filter((l) => l.url === '/datos/admin/regalo-arranque/lote').map((l) => l.cuerpo),
+      ).toEqual([{ ids: ['a', 'b'] }]),
+    );
+    expect(
+      await screen.findByText('Regalo dado a 1 conductor. 1 ya lo tenía.'),
+    ).toBeInTheDocument();
   });
 
   it('«Más cerca de activarse» pide ese orden al servidor y se recuerda', async () => {

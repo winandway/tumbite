@@ -81,8 +81,29 @@ export const T_VERIFICACIONES = {
     orden: 'Orden',
     ordenLlegada: 'Por llegada',
     ordenCerca: 'Más cerca de activarse',
-    elegir: (n: string) => `Elegir a ${n} para aprobar en verde`,
+    elegir: (n: string) => `Elegir a ${n}`,
+    // C-REGALO-ARRANQUE-LOTE: el regalo de arranque a varios conductores marcados.
+    darRegalo: (n: number) =>
+      n === 1 ? 'Dar regalo de arranque a 1' : `Dar regalo de arranque a ${n}`,
+    confirmarRegalo: (n: number) =>
+      n === 1
+        ? '¿Dar el regalo de arranque de su ciudad a 1 conductor? Se da una sola vez en la vida y sale del presupuesto de su ciudad.'
+        : `¿Dar el regalo de arranque de su ciudad a ${n} conductores? Se da una sola vez en la vida y sale del presupuesto de cada ciudad.`,
+    regaloHecho: (dados: number, ya: number, sin: number) =>
+      [
+        dados === 1 ? 'Regalo dado a 1 conductor.' : `Regalo dado a ${dados} conductores.`,
+        ya ? (ya === 1 ? '1 ya lo tenía.' : `${ya} ya lo tenían.`) : '',
+        sin
+          ? sin === 1
+            ? '1 no lo recibió: su ciudad no tiene el regalo encendido o se acabó el presupuesto.'
+            : `${sin} no lo recibieron: su ciudad no tiene el regalo encendido o se acabó el presupuesto.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    regaloFallo: (e: string) => `No se pudo dar el regalo: ${e}`,
     enVerde: 'En verde',
+    porRobot: 'Aprobada por el robot',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Aprobar 1 identidad en verde' : `Aprobar ${n} identidades en verde`,
     aprobarVerdesAyuda:
@@ -222,8 +243,28 @@ export const T_VERIFICACIONES = {
     orden: 'Order',
     ordenLlegada: 'By arrival',
     ordenCerca: 'Closest to activation',
-    elegir: (n: string) => `Select ${n} to approve in green`,
+    elegir: (n: string) => `Select ${n}`,
+    darRegalo: (n: number) =>
+      n === 1 ? 'Give the starter gift to 1' : `Give the starter gift to ${n}`,
+    confirmarRegalo: (n: number) =>
+      n === 1
+        ? 'Give their city’s starter gift to 1 driver? It’s given once in a lifetime and comes out of their city’s budget.'
+        : `Give their city’s starter gift to ${n} drivers? It’s given once in a lifetime and comes out of each city’s budget.`,
+    regaloHecho: (dados: number, ya: number, sin: number) =>
+      [
+        dados === 1 ? 'Gift given to 1 driver.' : `Gift given to ${dados} drivers.`,
+        ya ? (ya === 1 ? '1 already had it.' : `${ya} already had it.`) : '',
+        sin
+          ? sin === 1
+            ? '1 didn’t get it: their city has no gift turned on or the budget ran out.'
+            : `${sin} didn’t get it: their city has no gift turned on or the budget ran out.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    regaloFallo: (e: string) => `The gift couldn’t be given: ${e}`,
     enVerde: 'In green',
+    porRobot: 'Approved by the robot',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Approve 1 identity in green' : `Approve ${n} identities in green`,
     aprobarVerdesAyuda:

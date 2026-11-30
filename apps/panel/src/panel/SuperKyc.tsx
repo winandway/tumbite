@@ -71,6 +71,8 @@ type Solicitud = {
   zonaId: string;
   zona: string;
   esPrueba: boolean;
+  /** C-ROBOT-IDENTIDAD: la aprobó el robot (todo en verde), no una persona. */
+  porRobot?: boolean;
   miniatura: 'mini' | 'selfie' | null;
   comprobaciones: Comprobacion[];
   cara: ResumenCara;
@@ -338,6 +340,39 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       setVuelta((v) => v + 1);
     }
   }
+  // C-REGALO-ARRANQUE-LOTE (roadmap 0.45): el regalo de arranque a los conductores marcados.
+  const conductoresElegidos = lista.filter((s) => s.rol === 'repartidor' && elegidos.has(s.id));
+  async function darRegaloLote() {
+    if (!conductoresElegidos.length || aprobando) return;
+    if (!window.confirm(t.confirmarRegalo(conductoresElegidos.length))) return;
+    setAprobando(true);
+    setAvisoVerde(null);
+    try {
+      const r = await pedir<{ resultados: { motivo: string }[] }>(
+        'POST',
+        '/datos/admin/regalo-arranque/lote',
+        { ids: conductoresElegidos.map((s) => s.id) },
+      );
+      const cuenta = (m: string) => r.resultados.filter((x) => x.motivo === m).length;
+      setAvisoVerde({
+        ok: cuenta('dado') > 0,
+        texto: t.regaloHecho(
+          cuenta('dado'),
+          cuenta('ya_lo_tenia'),
+          cuenta('sin_regalo_en_su_ciudad') + cuenta('no_es_conductor'),
+        ),
+      });
+    } catch (x) {
+      setAvisoVerde({
+        ok: false,
+        texto: t.regaloFallo(x instanceof Error ? x.message : String(x)),
+      });
+    } finally {
+      setAprobando(false);
+      setElegidos(new Set());
+      setVuelta((v) => v + 1);
+    }
+  }
   const otras = ESTADOS.filter((e) => e !== estado && (totales.get(e) ?? 0) > 0);
   const totalVehiculos = useTotalVehiculos(cuentas, zona, vuelta);
 
@@ -447,6 +482,19 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </button>
         </div>
       ) : null}
+      {!enVehiculos && lista.some((s) => s.rol === 'repartidor') ? (
+        <div className="fila-botones kyc-verdes">
+          <button
+            type="button"
+            className="boton secundario chico"
+            disabled={!conductoresElegidos.length || aprobando}
+            onClick={() => void darRegaloLote()}
+            data-testid="regalo-lote"
+          >
+            {t.darRegalo(conductoresElegidos.length)}
+          </button>
+        </div>
+      ) : null}
       {pestana === 'pendiente' && lista.some((s) => s.enVerde) ? (
         <p className="pista">{t.aprobarVerdesAyuda}</p>
       ) : null}
@@ -520,7 +568,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
               className={nuevas.has(s.id) ? 'kyc-fila kyc-fila-nueva' : 'kyc-fila'}
               data-testid="kyc-fila"
             >
-              {estado === 'pendiente' && s.enVerde ? (
+              {(estado === 'pendiente' && s.enVerde) || s.rol === 'repartidor' ? (
                 <input
                   type="checkbox"
                   className="kyc-elegir"
@@ -567,6 +615,9 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                     </strong>
                   </Enlace>{' '}
                   <EtiquetaPrueba si={s.esPrueba} idioma={idioma} />
+                  {s.porRobot && s.estado === 'aprobado' ? (
+                    <Insignia tono="hecho">{t.porRobot}</Insignia>
+                  ) : null}
                 </p>
                 <p className="kyc-fila-datos">
                   {s.codigo ? (

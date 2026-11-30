@@ -13,6 +13,7 @@ import {
   VIGENCIA_REGALO_MAXIMA_DIAS,
   leerRegalosConductorNuevo,
   regalosASaldo,
+  darRegaloConductorNuevo,
 } from '../saldoConductores';
 import { guardarRegaloComercio, leerRegalosComercio } from '../regaloComercio';
 
@@ -156,4 +157,67 @@ saldoConductores.put('/admin/regalo-comercio-nuevo/:zona', async (c) => {
       autorId: u.id,
     }),
   });
+});
+
+/**
+ * C-REGALO-ARRANQUE-LOTE (30 nov 2026, roadmap 0.45): en Verificaciones, el equipo marca varios
+ * conductores y les da el regalo de arranque de su ciudad de una vez. Una vez en la vida y dentro del
+ * presupuesto de cada ciudad (la misma pieza de siempre, en modo «a mano»). Cada uno dice qué pasó y
+ * todo queda en la auditoría con el nombre de quien lo dio.
+ */
+export const MAX_REGALO_LOTE = 50;
+saldoConductores.post('/admin/regalo-arranque/lote', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ ids: z.array(z.string().trim().min(1).max(64)).min(1).max(MAX_REGALO_LOTE) }),
+  );
+  const ids = [...new Set(d.ids)];
+  const resultados: {
+    id: string;
+    nombre: string;
+    monto: number;
+    motivo: 'dado' | 'ya_lo_tenia' | 'sin_regalo_en_su_ciudad' | 'no_es_conductor';
+  }[] = [];
+  for (const id of ids) {
+    const f = await db
+      .prepare(
+        `SELECT u.nombre, u.rol, r.zona_id,
+                EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo') AS ya
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+      )
+      .bind(id)
+      .first<{ nombre: string; rol: string; zona_id: string | null; ya: number }>();
+    if (!f || f.rol !== 'repartidor' || !f.zona_id) {
+      resultados.push({ id, nombre: f?.nombre ?? '', monto: 0, motivo: 'no_es_conductor' });
+      continue;
+    }
+    if (Number(f.ya) === 1) {
+      resultados.push({ id, nombre: f.nombre, monto: 0, motivo: 'ya_lo_tenia' });
+      continue;
+    }
+    const monto = await darRegaloConductorNuevo(db, id, c.env, { manual: true });
+    resultados.push({
+      id,
+      nombre: f.nombre,
+      monto,
+      motivo: monto > 0 ? 'dado' : 'sin_regalo_en_su_ciudad',
+    });
+  }
+  const dados = resultados.filter((r) => r.motivo === 'dado');
+  if (dados.length)
+    await db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        u.id,
+        'regalo_arranque_lote',
+        dados.map((r) => r.id).join(','),
+        null,
+        JSON.stringify(dados.map((r) => ({ id: r.id, monto: r.monto }))),
+      )
+      .run();
+  return c.json({ resultados, dados: dados.length });
 });

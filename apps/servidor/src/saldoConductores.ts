@@ -208,7 +208,14 @@ export async function darRegaloConductorNuevo(
   conductorId: string,
   /** Tramo 1: con el entorno, le llega el aviso del saldo regalado. */
   env?: Env,
+  /**
+   * C-REGALO-ARRANQUE-LOTE (30 nov 2026, roadmap 0.45): el equipo lo da a mano desde Verificaciones.
+   * Sigue siendo una vez en la vida y dentro del presupuesto de la ciudad, pero vale también para cuentas
+   * de antes del encendido y no espera el tope del día (lo decidió una persona, con su nombre).
+   */
+  opciones: { manual?: boolean } = {},
 ) {
+  const manual = opciones.manual === true;
   let cuenta: Awaited<ReturnType<typeof cuentaDeConductor>>;
   try {
     cuenta = await cuentaDeConductor(db, conductorId);
@@ -234,7 +241,7 @@ export async function darRegaloConductorNuevo(
     }>();
   // Solo conductores NUEVOS: cuentas creadas desde que la ciudad encendió el regalo. Encenderlo no
   // le regala a quien ya estaba registrado.
-  if (!g || Number(g.ya) === 1 || Number(g.nuevo) !== 1) return 0;
+  if (!g || Number(g.ya) === 1 || (!manual && Number(g.nuevo) !== 1)) return 0;
   const monto = Math.min(
     Number(g.monto),
     topesSaldoDe(cuenta.moneda).regaloNuevoMaximo,
@@ -242,20 +249,22 @@ export async function darRegaloConductorNuevo(
   );
   if (monto <= 0) return 0;
   // El tope del día no parte el regalo: o cabe entero hoy, o espera.
-  if (g.tope_diario != null && Number(g.dado_24h) + monto > Number(g.tope_diario)) return 0;
+  if (!manual && g.tope_diario != null && Number(g.dado_24h) + monto > Number(g.tope_diario))
+    return 0;
   const id = nuevoId();
   const [ins] = await db.batch([
     db
       .prepare(
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, vence_en)
-         SELECT ?1, ?2, g.zona_id, ?3, ?4, ?5, 'regalo_nuevo', 'Regalo de arranque de Divoox',
+         SELECT ?1, ?2, g.zona_id, ?3, ?4, ?5, 'regalo_nuevo',
+                CASE WHEN ?7 = 1 THEN 'Regalo de arranque de Divoox (dado por el equipo)' ELSE 'Regalo de arranque de Divoox' END,
                 CASE WHEN g.vigencia_dias IS NULL THEN NULL ELSE datetime('now', '+' || g.vigencia_dias || ' days') END
            FROM regalo_conductor_nuevo g
           WHERE g.zona_id = ?6 AND g.activo = 1 AND ${SQL_DADO} + ?5 <= g.presupuesto
-            AND (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en)
-            AND (g.tope_diario IS NULL OR ${SQL_DADO_24H} + ?5 <= g.tope_diario)`,
+            AND (?7 = 1 OR (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en))
+            AND (?7 = 1 OR g.tope_diario IS NULL OR ${SQL_DADO_24H} + ?5 <= g.tope_diario)`,
       )
-      .bind(id, conductorId, cuenta.pais, cuenta.moneda, monto, cuenta.zonaId),
+      .bind(id, conductorId, cuenta.pais, cuenta.moneda, monto, cuenta.zonaId, manual ? 1 : 0),
     db
       .prepare(
         `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)

@@ -169,6 +169,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/kyc/:id/control/:cid': 'kyc.ver',
   'GET /admin/kyc/:id/foto/:pieza': 'repartidores.documentos',
   'PATCH /admin/kyc/:id': 'kyc.decidir',
+  // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está en verde (interruptor, tope y muestra del día).
+  'GET /admin/robot-identidad': 'config.ver',
+  'PUT /admin/robot-identidad': 'config.editar',
   // C-MERCHANT-POR-FOTO: la verificación de un negocio, foto por foto, y su zona.
   'GET /admin/kyc/negocio/:id': 'kyc.ver',
   'PUT /admin/kyc/negocio/:id/zona': 'kyc.decidir',
@@ -333,6 +336,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/finanzas/restaurantes/:rid/saldo': 'dinero.reembolsar',
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': 'dinero.configurar',
   'PUT /admin/regalo-conductor-nuevo/:zona': 'dinero.configurar',
+  // C-REGALO-ARRANQUE-LOTE: dar el regalo de arranque a varios conductores desde Verificaciones.
+  'POST /admin/regalo-arranque/lote': 'dinero.reembolsar',
   'GET /admin/regalo-comercio-nuevo': 'dinero.ver',
   'PUT /admin/regalo-comercio-nuevo/:zona': 'dinero.configurar',
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo (fondo, topes y conciliación).
@@ -732,6 +737,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/kyc/:id/control/:cid': ficha('persona'),
   'GET /admin/kyc/:id/foto/:pieza': ficha('persona'),
   'PATCH /admin/kyc/:id': ficha('persona'),
+  'GET /admin/robot-identidad': CONFIG,
+  'PUT /admin/robot-identidad': CONFIG,
   'GET /admin/kyc/negocio/:id': ficha('persona'),
   'PUT /admin/kyc/negocio/:id/zona': ficha('persona'),
   'POST /admin/kyc/negocio/:id/pieza': ficha('persona'),
@@ -873,6 +880,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/finanzas/restaurantes/:rid/saldo': DINERO,
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': DINERO,
   'PUT /admin/regalo-conductor-nuevo/:zona': DINERO,
+  'POST /admin/regalo-arranque/lote': DINERO,
   'GET /admin/regalo-comercio-nuevo': DINERO,
   'PUT /admin/regalo-comercio-nuevo/:zona': DINERO,
   'GET /admin/agentes': DINERO,
