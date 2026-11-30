@@ -484,7 +484,10 @@ for (const idioma of ['es', 'en'] as const) {
       }
       // C-SALDO-CONDUCTOR: la vista de conductores por ciudad y la carga con revisión.
       await sp.goto(`/panel${ruta ? `/${ruta}` : ''}/driver-balance`);
-      await sp.getByRole('tab', { name: z.nombre }).click();
+      // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige en el selector País → Estado → Ciudad (ya no hay
+      // una fila de pestañas: el recorrido se quedaba esperando la pestaña hasta agotar el tiempo).
+      await sp.getByTestId('selector-ciudad-ciudad').click();
+      await sp.getByRole('option', { name: z.nombre, exact: true }).click();
       const tabla = sp.getByTestId('saldo-tabla');
       await expect(tabla).toContainText(C.conductor, { timeout: 30_000 });
       if (CAPTURAS)
@@ -511,11 +514,10 @@ for (const idioma of ['es', 'en'] as const) {
       await ctxRep.close();
       await panel.close();
     } finally {
-      // Al terminar, se deja como estaba: el cupón apagado y Moto en construcción.
-      await request.patch(`/datos/admin/regalos-divoox/${C.codigo}`, {
-        headers: h(admin.token),
-        data: { activo: false },
-      });
+      // Al terminar, se deja como estaba: el cupón apagado y Moto en construcción. Primero la base
+      // (los requisitos de Moto): si la prueba se cortó por tiempo, la llamada al servidor puede fallar
+      // con el contexto ya cerrado, y antes eso dejaba Moto sin requisitos y tumbaba el recorrido del
+      // otro idioma («servicio_pasajeros_sin_requisitos_minimos»).
       for (const r of requisitos)
         sql(
           `INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) VALUES ('${String(r.servicio_id)}', '${String(r.requisito)}', ${Number(r.obligatorio)})`,
@@ -523,6 +525,14 @@ for (const idioma of ['es', 'en'] as const) {
       sql(`UPDATE servicios_zona SET estado = 'proximamente' WHERE servicio_id = 'moto'`);
       sql(`UPDATE servicios SET estado = 'proximamente' WHERE id = 'moto'`);
       sql(`DELETE FROM servicios_implementados WHERE servicio_id = 'moto'`);
+      await request
+        .patch(`/datos/admin/regalos-divoox/${C.codigo}`, {
+          headers: h(admin.token),
+          data: { activo: false },
+        })
+        .catch((e: unknown) =>
+          console.warn('regalosDivoox: no se pudo apagar el cupón', String(e)),
+        );
     }
   });
 }
