@@ -842,7 +842,7 @@ function FormAgente({
         {texto('nombre', t.nombre)}
         {agente ? null : texto('correo', t.correo, 'email', correoEjemplo(idioma))}
         {texto('telefono', t.telefono, 'tel')}
-        <label className="campo">
+        <div className="campo">
           {t.ciudad}
           <SelectorCiudad
             zonas={zonasConPais(ciudades.map((c) => ({ id: c.zonaId, nombre: c.nombre })))}
@@ -852,7 +852,7 @@ function FormAgente({
             pantalla="agentes-alta"
             recordar={false}
           />
-        </label>
+        </div>
         {texto('direccion', t.direccion)}
         {texto('horario', t.horario)}
         <label className="campo">

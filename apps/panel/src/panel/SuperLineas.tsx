@@ -691,7 +691,7 @@ export function SuperLineas({ idioma }: { idioma: Idioma }) {
             idioma={idioma}
           />
         </label>
-        <label className="campo" style={{ flex: '1 1 180px' }}>
+        <div className="campo" style={{ flex: '1 1 180px' }}>
           {t.ciudad}
           <div data-testid="lineas-ciudad">
             <SelectorCiudad
@@ -703,7 +703,7 @@ export function SuperLineas({ idioma }: { idioma: Idioma }) {
               todas
             />
           </div>
-        </label>
+        </div>
       </div>
       <p className="pista">{t.arrastra}</p>
       {lineas.length === 0 ? (
@@ -927,7 +927,7 @@ function CrearLinea({
             </span>
           ) : null}
         </label>
-        <label className="campo">
+        <div className="campo">
           {t.ciudad}
           <SelectorCiudad
             zonas={zonasConPais(zonas)}
@@ -937,7 +937,7 @@ function CrearLinea({
             pantalla="lineas-alta"
             recordar={false}
           />
-        </label>
+        </div>
         <label className="campo">
           {t.tipo}
           <select value={b.valores.tipo} onChange={(e) => b.cambiar('tipo', e.target.value)}>

@@ -526,7 +526,7 @@ export function MedicionesLugares({
           {aviso}
         </p>
       )}
-      <label className="campo">
+      <div className="campo">
         <span>{t.ciudad}</span>
         <div data-testid="medicion-ciudad">
           <SelectorCiudad
@@ -542,7 +542,7 @@ export function MedicionesLugares({
             pantalla="mediciones-lugares"
           />
         </div>
-      </label>
+      </div>
 
       {zona && tareas ? (
         <>

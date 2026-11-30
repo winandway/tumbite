@@ -822,7 +822,7 @@ export function WhatsappFaltaAjustes({ idioma }: { idioma: Idioma }) {
 
       <h3 className="wa-subtitulo">{t.zonaTitulo}</h3>
       <div className="wa-fila">
-        <label className="campo">
+        <div className="campo">
           <span>{t.zona}</span>
           <div data-testid="whatsapp-falta-zona">
             <SelectorCiudad
@@ -838,7 +838,7 @@ export function WhatsappFaltaAjustes({ idioma }: { idioma: Idioma }) {
               recordar={false}
             />
           </div>
-        </label>
+        </div>
         <button
           type="button"
           className="boton secundario"

@@ -256,7 +256,7 @@ export function SuperReferidosEquipos({ idioma }: { idioma: Idioma }) {
         alCrear={() => recargar(t.guardado)}
         setError={setError}
       />
-      <label className="campo">
+      <div className="campo">
         {t.ciudad}
         <div data-testid="equipos-filtro">
           <SelectorCiudad
@@ -268,7 +268,7 @@ export function SuperReferidosEquipos({ idioma }: { idioma: Idioma }) {
             todas
           />
         </div>
-      </label>
+      </div>
       {equipos.length === 0 ? (
         <p className="pista">{t.sinEquipos}</p>
       ) : (
@@ -493,7 +493,7 @@ function CrearEquipo({
           {t.nombreEquipo}
           <input value={b.valores.nombre} onChange={(e) => b.cambiar('nombre', e.target.value)} />
         </label>
-        <label className="campo">
+        <div className="campo">
           {t.ciudad}
           <SelectorCiudad
             zonas={zonasConPais(zonas)}
@@ -503,7 +503,7 @@ function CrearEquipo({
             pantalla="equipos-alta"
             recordar={false}
           />
-        </label>
+        </div>
         <label className="campo">
           {t.lider}
           <input value={b.valores.lider} onChange={(e) => b.cambiar('lider', e.target.value)} />

@@ -1312,7 +1312,7 @@ export function SuperFranquicias({ usuario, idioma }: { usuario: Usuario; idioma
           idioma={idioma}
           empezar={() => void b.empezarDeNuevo()}
         />
-        <label className="campo">
+        <div className="campo">
           <span>{t.zona}</span>
           <SelectorCiudad
             zonas={zonasConPais(zonas)}
@@ -1322,7 +1322,7 @@ export function SuperFranquicias({ usuario, idioma }: { usuario: Usuario; idioma
             pantalla="franquicia-alta"
             recordar={false}
           />
-        </label>
+        </div>
         <label className="campo">
           <span>{t.nombreFranquicia}</span>
           <input value={b.valores.nombre} onChange={(e) => b.cambiar('nombre', e.target.value)} />

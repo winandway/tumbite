@@ -260,7 +260,7 @@ export function LugaresPropios({
         </p>
       )}
       {aviso && <p role="status">{aviso}</p>}
-      <label className="campo">
+      <div className="campo">
         <span>{t.ciudad}</span>
         <div data-testid="lugar-propio-ciudad">
           <SelectorCiudad
@@ -274,7 +274,7 @@ export function LugaresPropios({
             pantalla="lugares-propios"
           />
         </div>
-      </label>
+      </div>
 
       {zona && datos && datos.ciudad.id === zona ? (
         <>

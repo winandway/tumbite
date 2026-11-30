@@ -473,7 +473,7 @@ export function SolicitudesFranquicia({
               <span className="insignia insignia-aprobado">{t.convertida}</span>
             ) : (
               <>
-                <label className="campo">
+                <div className="campo">
                   <span>{t.ciudad}</span>
                   <SelectorCiudad
                     zonas={zonasConPais(zonas)}
@@ -483,7 +483,7 @@ export function SolicitudesFranquicia({
                     pantalla="franquicia-convertir"
                     recordar={false}
                   />
-                </label>
+                </div>
                 <button
                   type="button"
                   className="boton"

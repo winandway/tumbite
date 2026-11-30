@@ -227,7 +227,7 @@ export function SuperEmbudo({ idioma }: { idioma: Idioma }) {
             ))}
           </select>
         </label>
-        <label>
+        <div>
           {t.zona}
           <SelectorCiudad
             zonas={zonasConPais(zonas)}
@@ -237,7 +237,7 @@ export function SuperEmbudo({ idioma }: { idioma: Idioma }) {
             pantalla="embudo"
             todas
           />
-        </label>
+        </div>
         {pais === 'VE' || pais === 'US' ? (
           <FiltroEstadoLugar
             pais={pais}

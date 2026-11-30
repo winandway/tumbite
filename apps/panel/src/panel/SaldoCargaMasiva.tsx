@@ -401,7 +401,7 @@ function FormMasiva({
           void verPrevia();
         }}
       >
-        <label className="campo">
+        <div className="campo">
           {t.ciudad}
           <SelectorCiudad
             zonas={zonasConPais(zonas)}
@@ -411,7 +411,7 @@ function FormMasiva({
             pantalla="saldo-carga-masiva"
             todas
           />
-        </label>
+        </div>
         <div className="fila-campos">
           <label className="campo">
             {t.desde}

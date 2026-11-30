@@ -239,7 +239,11 @@ for (const idioma of ['es', 'en'] as const) {
       await sp
         .getByTestId('programa-conductor-VE')
         .screenshot({ path: join(CARPETA, `super-programa-${idioma}.png`) });
-    await sp.getByTestId('equipos-filtro').selectOption(z.id);
+    // C-SELECTOR-CIUDAD-PANEL: el filtro de ciudad es la pieza País → Estado → Ciudad.
+    const filtro = sp.getByTestId('equipos-filtro');
+    await filtro.getByTestId('selector-ciudad-ciudad').click();
+    await filtro.getByRole('combobox').fill(z.nombre);
+    await filtro.getByRole('option', { name: z.nombre, exact: true }).click();
     const tabla = sp.getByTestId('equipos-tabla');
     await expect(tabla).toContainText(C.equipo);
     await tabla.getByRole('button').first().click();
