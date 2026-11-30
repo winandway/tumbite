@@ -165,3 +165,4 @@ export * from './videosPublicados';
 export * from './flexClasificar';
 export * from './enVivo';
 export * from './rutasCortasAdmin';
+export * from './panelGerente';

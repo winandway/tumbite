@@ -5,17 +5,19 @@
  * página con el resto del sitio, así que el manifiesto y las marcas de iPhone se enlazan al abrir
  * /agent (Chrome y Safari los leen en el momento de instalar).
  */
-export const MANIFIESTO_AGENTE = '/agent/manifest.json';
+export const MANIFIESTO_AGENTE = '/manager/manifest.json';
+/** C-UN-SOLO-NOMBRE: cada idioma instala su panel con su nombre y su dirección. */
+export const manifiestoGerente = (idioma: 'es' | 'en') =>
+  idioma === 'es' ? '/es/gerente/manifest.json' : MANIFIESTO_AGENTE;
 
 const MARCAS: [string, string][] = [
   ['apple-mobile-web-app-capable', 'yes'],
   ['mobile-web-app-capable', 'yes'],
-  ['apple-mobile-web-app-title', 'Divoox Agent'],
   ['apple-mobile-web-app-status-bar-style', 'default'],
   ['theme-color', '#101010'],
 ];
 
-export function hacerInstalable(doc: Document = document): () => void {
+export function hacerInstalable(doc: Document = document, idioma: 'es' | 'en' = 'en'): () => void {
   const puestos: Element[] = [];
   const poner = (el: HTMLElement) => {
     doc.head.appendChild(el);
@@ -26,9 +28,15 @@ export function hacerInstalable(doc: Document = document): () => void {
   previos.forEach((p) => p.remove());
   const enlace = doc.createElement('link');
   enlace.rel = 'manifest';
-  enlace.href = MANIFIESTO_AGENTE;
+  enlace.href = manifiestoGerente(idioma);
   poner(enlace);
-  for (const [nombre, valor] of MARCAS) {
+  for (const [nombre, valor] of [
+    ...MARCAS,
+    ['apple-mobile-web-app-title', idioma === 'es' ? 'Gerente de Zona' : 'Zone Manager'] as [
+      string,
+      string,
+    ],
+  ]) {
     if (doc.head.querySelector(`meta[name="${nombre}"]`)) continue;
     const m = doc.createElement('meta');
     m.name = nombre;

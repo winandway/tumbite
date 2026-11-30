@@ -1306,8 +1306,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "drivers/cash-out-with-a-divoox-agent",
-  "titulo": "Cobrar tus ganancias en efectivo con un Agente Divoox",
-  "resumen": "En las ciudades con Agente Divoox puedes cobrar tus ganancias en efectivo. Pides un código en tu app, vas al agente, se lo muestras y te entrega el dinero.",
+  "titulo": "Cobrar tus ganancias en efectivo con tu Gerente de Zona",
+  "resumen": "En las ciudades con Gerente de Zona puedes cobrar tus ganancias en efectivo. Pides un código en tu app, vas al Gerente de Zona, se lo muestras y te entrega el dinero.",
   "preguntas": [
    "¿Cómo cobro mis ganancias en efectivo?",
    "¿Qué pasa si mi código se vence?",
@@ -1316,28 +1316,28 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Abre Ganancias y toca «Cobrar en efectivo».",
    "Escribe el monto y toca «Pedir mi código».",
-   "Ve al Agente Divoox con tu documento de identidad y muéstrale el código.",
+   "Ve al Gerente de Zona con tu documento de identidad y muéstrale el código.",
    "Recibe el efectivo. Te llega el aviso con el número de recibo."
   ],
-  "cuerpo": "Un Agente Divoox es un negocio de confianza de tu ciudad, autorizado por Divoox para pagarte tus ganancias en efectivo. Si tu ciudad ya tiene agente, en Ganancias ves la tarjeta «Cobrar en efectivo». Tú eliges cuánto cobrar. Hay un monto mínimo y un máximo por día, y la app te los dice. Si en tu ciudad se paga en dólares, se entregan dólares enteros y los centavos se quedan en tu billetera. Si se paga en bolívares, recibes el monto exacto a la tasa del día, que queda fija en el momento en que pides el código. Al pedir el código, ese dinero queda apartado de tus ganancias. El código tiene 6 números y también sale como QR. Vale por 24 horas y sirve una sola vez. Solo puedes tener un código vivo a la vez. En el local, muéstrale el código al agente y lleva tu documento de identidad. El agente ve tu nombre y tu foto, te entrega el efectivo y marca el pago. Te llega un aviso con el número de recibo. Si no vas, no pasa nada: cuando el código se vence, el dinero vuelve solo a tus ganancias. También puedes cancelarlo tú con «Cancelar el código». No le des tu código a nadie más ni lo mandes por mensaje. Quien tenga el código y se presente como tú podría cobrarlo. El agente nunca te pide tu contraseña. «Pasar a mi saldo» sigue ahí: si prefieres usar tus ganancias para tus comisiones, no necesitas ir al agente."
+  "cuerpo": "El Gerente de Zona es la persona de tu ciudad autorizada por Divoox para pagarte tus ganancias en efectivo y venderte saldo. Si tu ciudad ya tiene Gerente de Zona, en Ganancias ves la tarjeta «Cobrar en efectivo». Tú eliges cuánto cobrar. Hay un monto mínimo y un máximo por día, y la app te los dice. Si en tu ciudad se paga en dólares, se entregan dólares enteros y los centavos se quedan en tu billetera. Si se paga en bolívares, recibes el monto exacto a la tasa del día, que queda fija en el momento en que pides el código. Al pedir el código, ese dinero queda apartado de tus ganancias. El código tiene 6 números y también sale como QR. Vale por 24 horas y sirve una sola vez. Solo puedes tener un código vivo a la vez. En el local, muéstrale el código al Gerente de Zona y lleva tu documento de identidad. El Gerente de Zona ve tu nombre y tu foto, te entrega el efectivo y marca el pago. Te llega un aviso con el número de recibo. Si no vas, no pasa nada: cuando el código se vence, el dinero vuelve solo a tus ganancias. También puedes cancelarlo tú con «Cancelar el código». No le des tu código a nadie más ni lo mandes por mensaje. Quien tenga el código y se presente como tú podría cobrarlo. El Gerente de Zona nunca te pide tu contraseña. «Pasar a mi saldo» sigue ahí: si prefieres usar tus ganancias para tus comisiones, no necesitas ir al Gerente de Zona."
  },
  {
   "idioma": "es",
   "ruta": "drivers/top-up-with-a-divoox-agent",
-  "titulo": "Recargar tu saldo en efectivo con un Agente Divoox",
-  "resumen": "Si tu ciudad tiene Agente Divoox, puedes recargar tu saldo para comisiones pagando en efectivo en su local. El saldo te llega en el momento.",
+  "titulo": "Recargar tu saldo en efectivo con tu Gerente de Zona",
+  "resumen": "Si tu ciudad tiene Gerente de Zona, puedes recargar tu saldo para comisiones pagando en efectivo en su local. El saldo te llega en el momento.",
   "preguntas": [
    "¿Cómo recargo mi saldo en efectivo?",
    "¿Cuánto tarda en llegar el saldo?",
-   "¿El agente cobra algo por recargar?"
+   "¿El Gerente de Zona cobra algo por recargar?"
   ],
   "pasos": [
-   "Ve al local del Agente Divoox de tu ciudad.",
+   "Ve al local del Gerente de Zona de tu ciudad.",
    "Dale tu número de teléfono o tu código de invitación y dile cuánto recargas.",
-   "Paga en efectivo. El agente confirma.",
+   "Paga en efectivo. El Gerente de Zona confirma.",
    "Revisa el aviso en tu app: el saldo ya está."
   ],
-  "cuerpo": "Tu saldo es el dinero con el que pagas la comisión de Divoox en cada carrera. Sin saldo no recibes carreras. Con un Agente Divoox lo recargas en efectivo, sin transferencias ni códigos. Ve al local del agente y dile cuánto quieres recargar. El agente te busca por tu número de teléfono completo o por tu código de invitación (está en Perfil, «Mi equipo e invitaciones»). El agente comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el agente te dice cuánto es a la tasa del día. El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones». Paga solo el monto que vas a recargar. El agente no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda. En Ganancias, en tu billetera, «Agentes cerca de ti» te muestra los agentes de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. Si el agente se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano."
+  "cuerpo": "Tu saldo es el dinero con el que pagas la comisión de Divoox en cada carrera. Sin saldo no recibes carreras. Con tu Gerente de Zona lo recargas en efectivo, sin transferencias ni códigos. Ve al local del Gerente de Zona y dile cuánto quieres recargar. El Gerente de Zona te busca por tu número de teléfono completo o por tu código de invitación (está en Perfil, «Mi equipo e invitaciones»). El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día. El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones». Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda. En Ganancias, en tu billetera, «Gerentes de Zona cerca de ti» te muestra al Gerente de Zona de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano."
  },
  {
   "idioma": "es",
@@ -1762,11 +1762,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Permite los avisos de Divoox Driver la primera vez que abras la app.",
-   "Cuando te llegue «Te queda saldo para…», toca «Ver mi saldo» en el inicio para recargar o acude al agente de tu zona.",
+   "Cuando te llegue «Te queda saldo para…», toca «Ver mi saldo» en el inicio para recargar o acude al Gerente de Zona.",
    "Si te llega «Te quitamos el pedido», revisa tu conexión y que el GPS esté encendido.",
    "Toca la campana para ver todos tus avisos."
   ],
-  "cuerpo": "Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el agente de tu zona. Si estás conectado con un pedido y tu celular deja de mandar tu ubicación por 10 minutos antes de llegar al restaurante, se lo ofrecemos a otro conductor y te llega «Te quitamos el pedido», para que revises tu conexión y tu GPS. Si soporte te quita o cancela un pedido, también te avisamos. Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo. Las recargas, los cobros con el agente y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar» (donde el celular lo permite) y se repite unos minutos hasta que lo abres. Todo queda en la campana de la app con su hora."
+  "cuerpo": "Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona. Si estás conectado con un pedido y tu celular deja de mandar tu ubicación por 10 minutos antes de llegar al restaurante, se lo ofrecemos a otro conductor y te llega «Te quitamos el pedido», para que revises tu conexión y tu GPS. Si soporte te quita o cancela un pedido, también te avisamos. Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo. Las recargas, los cobros con el Gerente de Zona y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar» (donde el celular lo permite) y se repite unos minutos hasta que lo abres. Todo queda en la campana de la app con su hora."
  },
  {
   "idioma": "es",
@@ -4135,8 +4135,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "drivers/cash-out-with-a-divoox-agent",
-  "titulo": "Cash out your earnings with a Divoox Agent",
-  "resumen": "In cities with a Divoox Agent, you can collect your earnings in cash. Get a code in your app, go to the agent, show it, and they hand you the money.",
+  "titulo": "Cash out your earnings with your Zone Manager",
+  "resumen": "In cities with a Zone Manager, you can collect your earnings in cash. Get a code in your app, go to the Zone Manager, show it, and they hand you the money.",
   "preguntas": [
    "How do I collect my earnings in cash?",
    "What happens if my code expires?",
@@ -4145,28 +4145,28 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Open Earnings and tap “Cash out.”",
    "Enter the amount and tap “Get my code.”",
-   "Go to the Divoox Agent with your ID and show the code.",
+   "Go to the Zone Manager with your ID and show the code.",
    "Collect your cash. You’ll get a notification with the receipt number."
   ],
-  "cuerpo": "A Divoox Agent is a trusted local business authorized by Divoox to pay out your earnings in cash. If your city has an agent, you’ll see the “Cash out” card under Earnings. You choose how much to collect. There’s a minimum amount and a daily maximum, and the app shows both. If your city pays in dollars, you get whole dollars and the cents stay in your wallet. If it pays in local currency, you get the exact amount at the day’s rate, which is locked in the moment you get the code. When you get the code, that money is set aside from your earnings. The code has 6 digits and also comes as a QR. It’s valid for 24 hours and works only once. You can have only one active code at a time. At the location, show the code to the agent and bring your ID. The agent sees your name and photo, hands you the cash, and marks the payout. You get a notification with the receipt number. If you don’t go, nothing is lost: when the code expires, the money goes back to your earnings automatically. You can also cancel it yourself with “Cancel the code.” Don’t give your code to anyone else or send it in a message. Anyone who has the code and shows up as you could collect it. The agent will never ask for your password. “Move to my balance” is still there: if you’d rather use your earnings for your commissions, you don’t need to visit the agent."
+  "cuerpo": "The Zone Manager is the person in your city authorized by Divoox to pay out your earnings in cash and sell you balance. If your city has a Zone Manager, you’ll see the “Cash out” card under Earnings. You choose how much to collect. There’s a minimum amount and a daily maximum, and the app shows both. If your city pays in dollars, you get whole dollars and the cents stay in your wallet. If it pays in local currency, you get the exact amount at the day’s rate, which is locked in the moment you get the code. When you get the code, that money is set aside from your earnings. The code has 6 digits and also comes as a QR. It’s valid for 24 hours and works only once. You can have only one active code at a time. At the location, show the code to the Zone Manager and bring your ID. The Zone Manager sees your name and photo, hands you the cash, and marks the payout. You get a notification with the receipt number. If you don’t go, nothing is lost: when the code expires, the money goes back to your earnings automatically. You can also cancel it yourself with “Cancel the code.” Don’t give your code to anyone else or send it in a message. Anyone who has the code and shows up as you could collect it. The Zone Manager will never ask for your password. “Move to my balance” is still there: if you’d rather use your earnings for your commissions, you don’t need to visit the Zone Manager."
  },
  {
   "idioma": "en",
   "ruta": "drivers/top-up-with-a-divoox-agent",
-  "titulo": "Top up your balance in cash with a Divoox Agent",
-  "resumen": "If your city has a Divoox Agent, you can top up your commission balance by paying cash at their location. The balance arrives right away.",
+  "titulo": "Top up your balance in cash with your Zone Manager",
+  "resumen": "If your city has a Zone Manager, you can top up your commission balance by paying cash at their location. The balance arrives right away.",
   "preguntas": [
    "How do I top up my balance in cash?",
    "How long does the balance take to arrive?",
-   "Does the agent charge a fee for topping up?"
+   "Does the Zone Manager charge a fee for topping up?"
   ],
   "pasos": [
-   "Go to the Divoox Agent’s location in your city.",
+   "Go to the Zone Manager’s location in your city.",
    "Give them your phone number or invite code and tell them how much you’re adding.",
-   "Pay in cash. The agent confirms.",
+   "Pay in cash. The Zone Manager confirms.",
    "Check the notification in your app: the balance is already there."
   ],
-  "cuerpo": "Your balance is the money that covers the Divoox commission on each trip. Without balance, you don’t get trips. With a Divoox Agent you top it up in cash, with no transfers or codes. Go to the agent’s location and tell them how much you want to add. The agent looks you up by your full phone number or your invite code (it’s under Profile, “My team and invitations”). The agent checks your name, you pay in cash, and they confirm. If your city pays in local currency, the agent tells you the amount at the day’s rate. The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.” Pay only the amount you’re adding. The agent doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help. Under Earnings, in your wallet, “Agents near you” lists the agents in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go. If the agent made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back."
+  "cuerpo": "Your balance is the money that covers the Divoox commission on each trip. Without balance, you don’t get trips. With your Zone Manager you top it up in cash, with no transfers or codes. Go to the Zone Manager’s location and tell them how much you want to add. The Zone Manager looks you up by your full phone number or your invite code (it’s under Profile, “My team and invitations”). The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate. The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.” Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help. Under Earnings, in your wallet, “Zone Managers near you” shows the Zone Manager in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go. If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back."
  },
  {
   "idioma": "en",
@@ -4590,11 +4590,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Allow Divoox Driver notifications the first time you open the app.",
-   "When you get “Balance for … more trips,” tap “View my balance” on the home screen to top up, or go to the agent in your area.",
+   "When you get “Balance for … more trips,” tap “View my balance” on the home screen to top up, or go to your Zone Manager.",
    "If you get “We took the order off your list,” check your connection and that GPS is on.",
    "Tap the bell to see all your notifications."
   ],
-  "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with the agent in your area. If you’re online with an order and your phone stops sending your location for 10 minutes before you reach the restaurant, we offer it to another driver and you get “We took the order off your list,” so you can check your connection and GPS. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. Top-ups, cash-outs with an agent, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows up even in “do not disturb” (where your phone allows it), and repeats for a few minutes until you open it. Everything stays in the app’s bell with its time."
+  "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager. If you’re online with an order and your phone stops sending your location for 10 minutes before you reach the restaurant, we offer it to another driver and you get “We took the order off your list,” so you can check your connection and GPS. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. Top-ups, cash-outs with your Zone Manager, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows up even in “do not disturb” (where your phone allows it), and repeats for a few minutes until you open it. Everything stays in the app’s bell with its time."
  },
  {
   "idioma": "en",

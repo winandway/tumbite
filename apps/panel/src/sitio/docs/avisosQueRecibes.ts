@@ -48,10 +48,10 @@ const ES: Tres = {
     resumen:
       'Además de tus ofertas, te avisamos cuando te queda poco saldo para la comisión, cuando un pedido se cancela o se te quita, y cuando te recargan. Cada clase de aviso tiene su sonido, y el de pánico es fuerte y distinto de todos.',
     explicacion: [
-      'Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el agente de tu zona.',
+      'Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona.',
       'Si estás conectado con un pedido y tu celular deja de mandar tu ubicación por 10 minutos antes de llegar al restaurante, se lo ofrecemos a otro conductor y te llega «Te quitamos el pedido», para que revises tu conexión y tu GPS. Si soporte te quita o cancela un pedido, también te avisamos.',
       'Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo.',
-      'Las recargas, los cobros con el agente y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar» (donde el celular lo permite) y se repite unos minutos hasta que lo abres.',
+      'Las recargas, los cobros con el Gerente de Zona y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar» (donde el celular lo permite) y se repite unos minutos hasta que lo abres.',
       'Todo queda en la campana de la app con su hora.',
     ],
     capturas: [
@@ -74,7 +74,7 @@ const ES: Tres = {
     ],
     pasos: [
       'Permite los avisos de Divoox Driver la primera vez que abras la app.',
-      'Cuando te llegue «Te queda saldo para…», toca «Ver mi saldo» en el inicio para recargar o acude al agente de tu zona.',
+      'Cuando te llegue «Te queda saldo para…», toca «Ver mi saldo» en el inicio para recargar o acude al Gerente de Zona.',
       'Si te llega «Te quitamos el pedido», revisa tu conexión y que el GPS esté encendido.',
       'Toca la campana para ver todos tus avisos.',
     ],
@@ -153,10 +153,10 @@ const EN: Tres = {
     resumen:
       'Besides your offers, we notify you when your balance for the commission is running low, when an order is canceled or taken off your list, and when you top up. Each kind of notification has its own sound, and the panic one is loud and unlike any other.',
     explicacion: [
-      'Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with the agent in your area.',
+      'Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager.',
       'If you’re online with an order and your phone stops sending your location for 10 minutes before you reach the restaurant, we offer it to another driver and you get “We took the order off your list,” so you can check your connection and GPS. If support takes an order off your list or cancels it, we let you know too.',
       'When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips.',
-      'Top-ups, cash-outs with an agent, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows up even in “do not disturb” (where your phone allows it), and repeats for a few minutes until you open it.',
+      'Top-ups, cash-outs with your Zone Manager, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows up even in “do not disturb” (where your phone allows it), and repeats for a few minutes until you open it.',
       'Everything stays in the app’s bell with its time.',
     ],
     capturas: [
@@ -179,7 +179,7 @@ const EN: Tres = {
     ],
     pasos: [
       'Allow Divoox Driver notifications the first time you open the app.',
-      'When you get “Balance for … more trips,” tap “View my balance” on the home screen to top up, or go to the agent in your area.',
+      'When you get “Balance for … more trips,” tap “View my balance” on the home screen to top up, or go to your Zone Manager.',
       'If you get “We took the order off your list,” check your connection and that GPS is on.',
       'Tap the bell to see all your notifications.',
     ],

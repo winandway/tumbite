@@ -31,7 +31,7 @@ import {
 const T = {
   es: {
     titulo: 'Cobrar en efectivo',
-    ayuda: 'Pide un código y cóbralo con un Agente Divoox de tu ciudad.',
+    ayuda: 'Pide un código y cóbralo con el Gerente de Zona de tu ciudad.',
     disponibles: 'Ganancias que puedes cobrar',
     cobrar: 'Cobrar en efectivo',
     monto: 'Monto (dólares)',
@@ -45,7 +45,7 @@ const T = {
     cancelar: 'Cancelar',
     pocas: (m: string) => `Necesitas al menos ${m} en ganancias para cobrar en efectivo.`,
     tuCodigo: 'Tu código de cobro',
-    muestra: 'Muéstrale este código al agente. No lo compartas con nadie más.',
+    muestra: 'Muéstrale este código al Gerente de Zona. No lo compartas con nadie más.',
     vence: (h: string) => `Vale hasta ${h}. Si no lo usas, el dinero vuelve a tus ganancias.`,
     cancelarCodigo: 'Cancelar el código',
     seguro: 'Al cancelarlo, el dinero vuelve a tus ganancias y el código deja de servir.',
@@ -61,7 +61,7 @@ const T = {
   },
   en: {
     titulo: 'Cash out',
-    ayuda: 'Get a code and collect your cash from a Divoox Agent in your city.',
+    ayuda: 'Get a code and collect your cash from the Zone Manager in your city.',
     disponibles: 'Earnings you can cash out',
     cobrar: 'Cash out',
     monto: 'Amount (dollars)',
@@ -75,7 +75,7 @@ const T = {
     cancelar: 'Cancel',
     pocas: (m: string) => `You need at least ${m} in earnings to cash out.`,
     tuCodigo: 'Your cash-out code',
-    muestra: 'Show this code to the agent. Don’t share it with anyone else.',
+    muestra: 'Show this code to the Zone Manager. Don’t share it with anyone else.',
     vence: (h: string) =>
       `Valid until ${h}. If you don’t use it, the money goes back to your earnings.`,
     cancelarCodigo: 'Cancel the code',

@@ -11,15 +11,15 @@ import { Boton, C, Text } from '@tumbite/movil';
  */
 export const TEXTOS_AGENTES_CERCA = {
   es: {
-    titulo: 'Agentes cerca de ti',
-    ayuda: 'Recarga tu saldo o cobra tus ganancias en efectivo con un Agente Divoox.',
+    titulo: 'Gerentes de Zona cerca de ti',
+    ayuda: 'Recarga tu saldo o cobra tus ganancias en efectivo con el Gerente de Zona.',
     whatsapp: 'WhatsApp',
     km: (k: string) => `a ${k} km`,
     mensaje: 'Hola, soy conductor de Divoox. ¿Estás atendiendo ahora?',
   },
   en: {
-    titulo: 'Agents near you',
-    ayuda: 'Top up your balance or cash out your earnings with a Divoox Agent.',
+    titulo: 'Zone Managers near you',
+    ayuda: 'Top up your balance or cash out your earnings with your Zone Manager.',
     whatsapp: 'WhatsApp',
     km: (k: string) => `${k} km away`,
     mensaje: 'Hi, I am a Divoox driver. Are you open now?',

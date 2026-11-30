@@ -658,7 +658,7 @@ export async function pedirFondoGrande(
     .first();
   if (usado)
     throw new ErrorDatos(
-      'Ese comprobante ya se usó para este agente. Escribe el número del pago nuevo.',
+      'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
       'comprobante',
       409,
     );

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MANIFIESTO_AGENTE, hacerInstalable } from './instalable';
+import { MANIFIESTO_AGENTE, hacerInstalable, manifiestoGerente } from './instalable';
 
 /** C-AGENTE-INSTALABLE: comprobado en ROJO sin el manifiesto y sin enlazarlo al abrir /agent. */
 describe('C-AGENTE-INSTALABLE · el panel del agente se instala en la pantalla', () => {
@@ -14,9 +14,15 @@ describe('C-AGENTE-INSTALABLE · el panel del agente se instala en la pantalla',
       display: string;
       icons: { src: string; sizes: string }[];
     };
-    expect(m.name).toBe('Divoox Agent');
-    expect(m.start_url).toBe('/agent');
-    expect(m.scope).toBe('/agent');
+    expect(m.name).toBe('Divoox Zone Manager');
+    expect(m.start_url).toBe('/manager');
+    expect(m.scope).toBe('/manager');
+    // C-UN-SOLO-NOMBRE: en español, su nombre y su dirección.
+    const es = JSON.parse(readFileSync(join(publico, manifiestoGerente('es')), 'utf8')) as {
+      name: string;
+      start_url: string;
+    };
+    expect(es).toMatchObject({ name: 'Gerente de Zona Divoox', start_url: '/es/gerente' });
     expect(m.display).toBe('standalone');
     expect(m.icons.map((i) => i.sizes)).toContain('512x512');
     for (const i of m.icons) expect(() => readFileSync(join(publico, i.src))).not.toThrow();

@@ -1,16 +1,25 @@
 {
-  "name": "Divoox Agent",
-  "short_name": "Divoox Agent",
-  "description": "Pay drivers their earnings and sell balance as a Divoox Agent.",
+  "name": "Divoox Zone Manager",
+  "short_name": "Zone Manager",
+  "description": "Pay drivers their earnings and sell balance as a Divoox Zone Manager.",
   "id": "/agent",
-  "start_url": "/agent",
-  "scope": "/agent",
+  "start_url": "/manager",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFFFFF",
   "theme_color": "#101010",
   "icons": [
-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

@@ -47,7 +47,7 @@ describe('C-SALDO-BAJO · la cuenta', () => {
         expect(`${a.titulo} ${a.cuerpo}`).not.toMatch(/\$|\d+[.,]\d{2}|repartidor/);
         expect(a.canal).toBe('dinero');
       }
-    expect(AVISOS_SALDO.conductor('es', 'bajo', 2).cuerpo).toContain('agente de tu zona');
+    expect(AVISOS_SALDO.conductor('es', 'bajo', 2).cuerpo).toContain('Gerente de Zona');
     expect(AVISOS_SALDO.conductor('es', 'bajo', 1).titulo).toBe('Te queda saldo para 1 carrera');
     expect(AVISOS_SALDO.restaurante('es', 1).cuerpo).toContain('Alcanza para 1 pedido más');
   });

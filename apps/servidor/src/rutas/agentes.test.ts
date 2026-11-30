@@ -705,7 +705,7 @@ describe('C-AGENTE-DIVOOX: privilegio mínimo', () => {
     const enlace = (olvido.datos.enlacePrueba ?? olvido.datos.enlace?.enlacePrueba) as string;
     const token = new URL(enlace).searchParams.get('token');
     const r2 = { datos: { enlace: { enlacePrueba: enlace } } };
-    expect(r2.datos.enlace.enlacePrueba).toMatch(/\/agent\/password\?token=/);
+    expect(r2.datos.enlace.enlacePrueba).toMatch(/\/(manager|es\/gerente)\/password\?token=/);
     expect(
       (await m.e.m.llamar('POST', '/datos/agent/password', { token, clave: 'corta' })).estado,
     ).toBe(400);

@@ -13,7 +13,7 @@ export type Bienvenida = {
   whatsapp: string | null;
 };
 
-const TEXTOS = {
+export const TEXTOS_BIENVENIDA = {
   es: {
     enviado: 'Le llegó por WhatsApp su bienvenida con el enlace del panel.',
     aMano: 'Mándale este mensaje por WhatsApp para que entre a su panel (todavía no sale solo):',
@@ -32,7 +32,7 @@ const TEXTOS = {
 } as const;
 
 export function BienvenidaAgente({ b, idioma }: { b: Bienvenida; idioma: 'es' | 'en' }) {
-  const t = idioma === 'en' ? TEXTOS.en : TEXTOS.es;
+  const t = idioma === 'en' ? TEXTOS_BIENVENIDA.en : TEXTOS_BIENVENIDA.es;
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
     try {

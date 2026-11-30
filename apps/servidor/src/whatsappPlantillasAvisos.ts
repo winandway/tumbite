@@ -329,12 +329,12 @@ const PARES: readonly Par[] = [
     'saldo',
     {
       cuerpo:
-        'Hola {{1}} 👋 Ya eres Agente Divoox en {{2}}. Abre tu panel desde tu celular en divoox.com/es/agent, escribe tu número y sigue los pasos para crear tu PIN de 4 números. Ahí vendes saldo y pagas ganancias a los conductores.',
+        'Hola {{1}} 👋 Ya vendes saldo como Gerente de Zona de Divoox en {{2}}. Abre tu panel desde tu celular en divoox.com/es/gerente, escribe tu número y sigue los pasos para crear tu PIN de 4 números. Ahí vendes saldo y pagas ganancias a los conductores.',
       ejemplos: ['María', 'El Vigía'],
     },
     {
       cuerpo:
-        'Hi {{1}} 👋 You’re now a Divoox Agent in {{2}}. Open your panel on your phone at divoox.com/agent, enter your number and follow the steps to create your 4-digit PIN. That’s where you sell balance and pay drivers their earnings.',
+        'Hi {{1}} 👋 You now sell balance as Divoox Zone Manager in {{2}}. Open your panel on your phone at divoox.com/manager, enter your number and follow the steps to create your 4-digit PIN. That’s where you sell balance and pay drivers their earnings.',
       ejemplos: ['Maria', 'Novi'],
     },
   ),

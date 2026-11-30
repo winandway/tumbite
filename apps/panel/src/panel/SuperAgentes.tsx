@@ -29,11 +29,11 @@ import {
  * y suspende agentes, les anota el fondo (lo que Divoox les transfiere por fuera), fija sus topes y
  * concilia: lo pagado, lo vendido y lo que debe cada parte. Todo queda en la auditoría.
  */
-const T = {
+export const TEXTOS_SUPER_AGENTES = {
   es: {
-    titulo: 'Agentes',
+    titulo: 'Gerentes de Zona: saldo',
     ayuda:
-      'Un Agente Divoox paga en efectivo las ganancias de los conductores y les vende saldo. Paga con el fondo que tú le transfieres por fuera y anotas aquí; sin fondo su panel no deja pagar. Lo que vende queda como dinero que te debe.',
+      'El Gerente de Zona (uno por zona) paga en efectivo las ganancias de los conductores y les vende saldo. Paga con el fondo que tú le transfieres por fuera y anotas aquí; sin fondo su panel no deja pagar. Lo que vende queda como dinero que te debe.',
     cargando: 'Cargando…',
     guardado: 'Guardado.',
     ciudades: 'Ciudades',
@@ -47,14 +47,14 @@ const T = {
     bolivares: 'Bolívares (tasa del día)',
     minimo: 'Mínimo del cobro (dólares)',
     topeConductor: 'Tope diario por conductor (dólares)',
-    agentesCiudad: 'Agentes',
+    agentesCiudad: 'Gerente de Zona',
     editar: 'Editar',
     guardar: 'Guardar',
     cancelar: 'Cancelar',
     volver: 'Volver',
-    agentes: 'Agentes',
-    sinAgentes: 'Todavía no hay agentes.',
-    agente: 'Agente',
+    agentes: 'Gerentes de Zona que venden saldo',
+    sinAgentes: 'Todavía no hay Gerentes de Zona vendiendo saldo.',
+    agente: 'Gerente de Zona',
     estado: 'Estado',
     estados: {
       activo: 'Activo',
@@ -67,8 +67,8 @@ const T = {
     pagado: 'Pagado',
     vendido: 'Vendido',
     abrir: 'Abrir',
-    crear: 'Crear un agente',
-    nombre: 'Nombre del agente o del negocio',
+    crear: 'Nombrar al Gerente de Zona',
+    nombre: 'Nombre del Gerente de Zona o de su negocio',
     correo: 'Correo (opcional)',
     telefono: 'Celular con WhatsApp (entra con este número)',
     direccion: 'Dirección del local',
@@ -79,10 +79,10 @@ const T = {
     topeVenta: 'Tope por venta de saldo (dólares)',
     topeDeuda: 'Tope de saldo vendido sin entregar (dólares)',
     avisoFondo: 'Avisarme cuando el fondo baje de (dólares)',
-    crearBoton: 'Crear agente',
-    creado: (n: string) => `${n} ya es Agente Divoox. Entra con su celular.`,
+    crearBoton: 'Guardar',
+    creado: (n: string) => `${n} ya vende saldo como Gerente de Zona. Entra con su celular.`,
     enlacePrueba: 'Enlace de prueba (solo en el sitio de pruebas):',
-    ficha: 'Ficha del agente',
+    ficha: 'Ficha del Gerente de Zona',
     fondoRecibido: 'Fondo que le has dado',
     enLaMano: 'Dinero de Divoox que tiene en la mano',
     enLaManoAyuda: 'Su fondo sin usar más lo que cobró por saldo vendido.',
@@ -105,8 +105,8 @@ const T = {
     anotado: 'Movimiento anotado.',
     datos: 'Datos y topes',
     opciones: 'Más opciones',
-    suspender: 'Suspender al agente',
-    reactivar: 'Reactivar al agente',
+    suspender: 'Suspender la venta de saldo',
+    reactivar: 'Reactivar la venta de saldo',
     desbloquear: 'Reactivar sus pagos',
     mandarEnlace: 'Mandarle el enlace de la contraseña',
     enlaceMandado: 'Enlace mandado a su correo.',
@@ -146,9 +146,9 @@ const T = {
     topes: (m: string) => `Tope fijo de Divoox: hasta ${m}.`,
   },
   en: {
-    titulo: 'Agents',
+    titulo: 'Zone Managers: balance',
     ayuda:
-      'A Divoox Agent pays drivers’ earnings in cash and sells them balance. They pay out of the float you transfer outside the system and record here; without float their panel won’t pay. What they sell becomes money they owe you.',
+      'The Zone Manager (one per zone) pays drivers’ earnings in cash and sells them balance. They pay out of the float you transfer outside the system and record here; without float their panel won’t pay. What they sell becomes money they owe you.',
     cargando: 'Loading…',
     guardado: 'Saved.',
     ciudades: 'Cities',
@@ -162,14 +162,14 @@ const T = {
     bolivares: 'Bolívares (today’s rate)',
     minimo: 'Minimum cash-out (dollars)',
     topeConductor: 'Daily limit per driver (dollars)',
-    agentesCiudad: 'Agents',
+    agentesCiudad: 'Zone Manager',
     editar: 'Edit',
     guardar: 'Save',
     cancelar: 'Cancel',
     volver: 'Back',
-    agentes: 'Agents',
-    sinAgentes: 'There are no agents yet.',
-    agente: 'Agent',
+    agentes: 'Zone Managers selling balance',
+    sinAgentes: 'No Zone Managers are selling balance yet.',
+    agente: 'Zone Manager',
     estado: 'Status',
     estados: {
       activo: 'Active',
@@ -182,8 +182,8 @@ const T = {
     pagado: 'Paid out',
     vendido: 'Sold',
     abrir: 'Open',
-    crear: 'Create an agent',
-    nombre: 'Agent or business name',
+    crear: 'Name the Zone Manager',
+    nombre: 'Zone Manager or business name',
     correo: 'Email (optional)',
     telefono: 'Mobile number with WhatsApp (they sign in with it)',
     direccion: 'Location address',
@@ -194,10 +194,10 @@ const T = {
     topeVenta: 'Limit per balance sale (dollars)',
     topeDeuda: 'Limit of balance sold but not handed over (dollars)',
     avisoFondo: 'Alert me when the float drops below (dollars)',
-    crearBoton: 'Create agent',
-    creado: (n: string) => `${n} is now a Divoox Agent. They sign in with their phone.`,
+    crearBoton: 'Save',
+    creado: (n: string) => `${n} now sells balance as Zone Manager. They sign in with their phone.`,
     enlacePrueba: 'Test link (staging only):',
-    ficha: 'Agent file',
+    ficha: 'Zone Manager file',
     fondoRecibido: 'Float you’ve given them',
     enLaMano: 'Divoox money they’re holding',
     enLaManoAyuda: 'Their unused float plus what they collected for balance sold.',
@@ -220,8 +220,8 @@ const T = {
     anotado: 'Entry recorded.',
     datos: 'Details and limits',
     opciones: 'More options',
-    suspender: 'Suspend the agent',
-    reactivar: 'Reactivate the agent',
+    suspender: 'Suspend balance sales',
+    reactivar: 'Reactivate balance sales',
     desbloquear: 'Turn their payouts back on',
     mandarEnlace: 'Send the password link',
     enlaceMandado: 'Link sent to their email.',
@@ -261,7 +261,7 @@ const T = {
     topes: (m: string) => `Fixed Divoox maximum: up to ${m}.`,
   },
 };
-type Textos = (typeof T)['es'];
+type Textos = (typeof TEXTOS_SUPER_AGENTES)['es'];
 
 type Ag = {
   id: string;
@@ -349,7 +349,7 @@ const cuando = (sql: string, idioma: Idioma) => {
 };
 
 export function SuperAgentes({ idioma }: { idioma: Idioma }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdioma(TEXTOS_SUPER_AGENTES, idioma);
   const [datos, setDatos] = useState<Datos | null>(null);
   const [vuelta, setVuelta] = useState(0);
   const [abierto, setAbierto] = useState<string | null>(null);

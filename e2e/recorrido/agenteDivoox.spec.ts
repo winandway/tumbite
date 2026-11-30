@@ -1,6 +1,5 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { nombrePais } from '@tumbite/compartido';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import type { Page } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
@@ -38,7 +37,7 @@ const CASOS = {
   es: {
     zona: { id: 'VE-EJEMPLO', nombre: 'Ciudad Ejemplo', pais: 'VE', tz: 'America/Caracas' },
     pagaEn: 'VES',
-    agente: 'Casa de Cambio Ejemplo',
+    agente: 'María Ejemplo',
     direccion: 'Calle Principal 123, local 4',
     horario: 'Lunes a sábado, de 8 a 5',
     conductor: 'Carlos Ejemplo',
@@ -54,7 +53,7 @@ const CASOS = {
   en: {
     zona: { id: 'US-SAMPLE', nombre: 'Sample City', pais: 'US', tz: 'America/New_York' },
     pagaEn: 'USD',
-    agente: 'Sample Exchange',
+    agente: 'Mary Sample',
     direccion: '123 Main Street, Suite 4',
     horario: 'Monday to Saturday, 8 to 5',
     conductor: 'Alex Sample',
@@ -74,7 +73,6 @@ for (const idioma of ['es', 'en'] as const) {
     test.setTimeout(300_000);
     const C = CASOS[idioma];
     const id = `${Date.now().toString(36)}${idioma}`;
-    const pre = idioma === 'es' ? '/es' : '';
     // Los últimos cuatro números del teléfono cambian en cada corrida (el teléfono es único).
     const sufijo = String(Date.now()).slice(-4);
     const foto = async (donde: Page | ReturnType<Page['getByTestId']>, nombre: string) => {
@@ -104,7 +102,10 @@ for (const idioma of ['es', 'en'] as const) {
     // C-TASA-CORDURA: la tasa de ejemplo entra como la de verdad (una oficial del día); el recorrido
     // ya no cambia el modo de la tasa.
     if (C.pagaEn === 'VES') sql(SQL_TASA_EJEMPLO);
-    // Cada corrida deja la ciudad apagada y sin agentes viejos con sesión.
+    // Cada corrida deja la ciudad apagada, sin vendedores viejos con sesión y sin Gerente de Zona.
+    sql(
+      `UPDATE gerentes_zona SET fin_en = datetime('now'), motivo_fin = 'recorrido' WHERE zona_id = '${z.id}' AND fin_en IS NULL`,
+    );
     sql(`DELETE FROM agentes_ciudad WHERE zona_id = '${z.id}'`);
     sql(
       `UPDATE agentes SET estado = 'suspendido', nombre = 'Agente anterior ' || substr(id, 1, 6) WHERE zona_id = '${z.id}' AND nombre NOT LIKE 'Agente anterior%'`,
@@ -149,36 +150,39 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(formCiudad, 'super-ciudad');
     await formCiudad.locator('button[type="submit"]').click();
     await expect(filaCiudad).toContainText(idioma === 'es' ? 'Encendido' : 'On');
-    const crear = sp.getByTestId('agente-crear');
-    // C-AGENTE-SOLO-CELULAR: el agente nace con su celular (con él entra) y sin correo.
+    // C-UN-GERENTE-VENDE: vende saldo el Gerente de Zona de la ciudad, desde SU cuenta. Primero se le
+    // nombra Gerente de Zona (su pantalla propia) y aquí se le nombra para vender saldo.
     const celularAgente =
       idioma === 'es'
         ? `+58414555${String(Date.now()).slice(-4)}`
         : `+1248555${String(Date.now()).slice(-4)}`;
-    const campos = crear.locator('input');
-    await campos.nth(0).fill(C.agente);
-    await campos.nth(1).fill(celularAgente);
-    // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige con la pieza País → Estado → Ciudad. El país sigue
-    // a la ciudad que ya trae el formulario (puede ser de otro país): primero el país de la ciudad de
-    // ejemplo, después la ciudad.
-    const paisEjemplo = nombrePais(z.pais, idioma);
-    await crear.getByTestId('selector-ciudad-pais').click();
-    await crear.locator('.selector-ciudad-pop').getByRole('combobox').fill(paisEjemplo);
-    await crear.getByRole('option', { name: paisEjemplo, exact: true }).click();
-    await crear.getByTestId('selector-ciudad-ciudad').click();
-    await crear.locator('.selector-ciudad-pop').getByRole('combobox').fill(z.nombre);
-    await crear.getByRole('option', { name: z.nombre, exact: true }).click();
-    await campos.nth(3).fill(C.direccion);
-    await campos.nth(4).fill(C.horario);
-    await crear.locator('select').first().selectOption(idioma);
-    await foto(crear, 'super-crear');
-    await crear.locator('button[type="submit"]').click();
+    const gerente = await registrar('cliente', C.agente, celularAgente);
+    const nombrado = await request.post('/datos/admin/gerentes-zona', {
+      headers: h(admin.token),
+      data: { usuarioId: gerente.usuario.id, zonaId: z.id },
+    });
+    expect(nombrado.ok(), await nombrado.text()).toBe(true);
+    const nombrar = sp.getByTestId('agente-nombrar');
+    await nombrar.locator('input').first().fill(gerente.usuario.correo);
+    await nombrar.locator('button[type="submit"]').click();
+    await nombrar
+      .getByTestId('agente-nombrar-cuentas')
+      .getByRole('button', { name: idioma === 'es' ? 'Elegir' : 'Choose' })
+      .click();
+    await nombrar.locator('select').selectOption(z.id);
+    const camposNombrar = nombrar.locator('.formulario input');
+    await camposNombrar.nth(0).fill(C.direccion);
+    await camposNombrar.nth(1).fill(C.horario);
+    await foto(nombrar, 'super-nombrar');
+    await nombrar
+      .getByRole('button', { name: idioma === 'es' ? 'Nombrar' : 'Name', exact: true })
+      .click();
     // La bienvenida con el enlace del panel: enviada por WhatsApp o, si no sale sola, para mandarla a
     // mano con «Copiar mensaje para WhatsApp».
     const bienvenida = sp.getByTestId('agente-bienvenida');
     await expect(bienvenida).toBeVisible({ timeout: 30_000 });
     await expect(sp.getByTestId('agente-bienvenida-mensaje')).toContainText(
-      idioma === 'es' ? 'divoox.com/es/agent' : 'divoox.com/agent',
+      idioma === 'es' ? 'divoox.com/es/gerente' : 'divoox.com/manager',
     );
     await expect(sp.getByTestId('agente-bienvenida-copiar')).toBeVisible();
     await foto(bienvenida, 'super-bienvenida');
@@ -203,7 +207,7 @@ for (const idioma of ['es', 'en'] as const) {
     // 375 px de ancho (el celular más chico común); el deslizador se mueve con el ratón.
     const ctxAgente = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const pa = await ctxAgente.newPage();
-    await pa.goto(`${pre}/agent`);
+    await pa.goto(idioma === 'es' ? '/es/gerente' : '/manager');
     const entrar = pa.getByTestId('agente-entrar');
     await expect(entrar).toBeVisible({ timeout: 30_000 });
     // Nada de correo ni contraseña en la entrada.
@@ -231,13 +235,22 @@ for (const idioma of ['es', 'en'] as const) {
     expect(pidePin).toBe(false);
     await expect(pa.getByTestId('agente-codigo-canal')).toHaveAttribute('data-canal', canal);
     // C-AGENTE-INSTALABLE: el panel enlaza su manifiesto y el manifiesto se sirve.
-    await expect(pa.locator('link[rel="manifest"]')).toHaveAttribute(
-      'href',
-      '/agent/manifest.json',
-    );
-    const manifiesto = await pa.request.get('/agent/manifest.json');
+    const enlaceManifiesto =
+      idioma === 'es' ? '/es/gerente/manifest.json' : '/manager/manifest.json';
+    await expect(pa.locator('link[rel="manifest"]')).toHaveAttribute('href', enlaceManifiesto);
+    const manifiesto = await pa.request.get(enlaceManifiesto);
     expect(manifiesto.ok()).toBe(true);
-    expect(((await manifiesto.json()) as { start_url: string }).start_url).toBe('/agent');
+    expect(((await manifiesto.json()) as { start_url: string }).start_url).toBe(
+      idioma === 'es' ? '/es/gerente' : '/manager',
+    );
+    // C-UN-SOLO-NOMBRE: la dirección de antes lleva a la nueva con un 301.
+    const vieja = await pa.request.get(idioma === 'es' ? '/es/agent' : '/agent', {
+      maxRedirects: 0,
+    });
+    expect(vieja.status()).toBe(301);
+    expect(vieja.headers()['location']).toBe(idioma === 'es' ? '/es/gerente' : '/manager');
+    // Nada visible dice «Agente».
+    await expect(pa.locator('body')).not.toContainText(/\bAgent(e|es|s)?\b/);
     const segundo = pa.getByTestId('agente-codigo');
     await segundo.locator('input').first().fill(codigoPrueba);
     await foto(pa, 'agente-segundo-paso');
@@ -251,7 +264,7 @@ for (const idioma of ['es', 'en'] as const) {
     await pa.getByTestId('agente-pin-guardar').click();
     await expect(pa.getByTestId('agente-fondo')).toContainText('$200.00', { timeout: 30_000 });
     // La dirección del selector de idioma queda en su idioma y el panel no se desborda.
-    expect(new URL(pa.url()).pathname).toBe(`${pre}/agent`);
+    expect(new URL(pa.url()).pathname).toBe(idioma === 'es' ? '/es/gerente' : '/manager');
     await foto(pa, 'agente-inicio');
 
     // ── El conductor: Ganancias → «Cobrar en efectivo». ──
@@ -442,7 +455,9 @@ for (const idioma of ['es', 'en'] as const) {
     await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
     await foto(pr.getByTestId('cobrar-efectivo'), 'conductor-historial');
     // La recarga con el agente aparece en su saldo para comisiones.
-    await expect(pr.getByTestId('cargas-saldo')).toContainText('Agente Divoox'.split(' ')[1] ?? '');
+    await expect(pr.getByTestId('cargas-saldo')).toContainText(
+      idioma === 'es' ? 'Gerente de Zona' : 'Zone Manager',
+    );
     await pr.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
     await foto(pr.getByTestId('saldo-prepago'), 'conductor-saldo');
     // C-AGENTES-CERCA: el agente de su ciudad, con su WhatsApp.

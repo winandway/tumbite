@@ -29,7 +29,7 @@ import {
   enIdiomaDireccion,
   panelNuevo,
 } from '@tumbite/compartido';
-import { asociacionAndroid, asociacionApple } from '@tumbite/compartido';
+import { asociacionAndroid, asociacionApple, redireccionPanelGerente } from '@tumbite/compartido';
 import { conAbrirEnApp } from './abrirEnApp';
 import { type Env, revisarEnv } from './env';
 import { usarStripeLocal } from './stripe';
@@ -299,6 +299,9 @@ app.use('*', async (c, next) => {
     const resto = partesApp.slice(3).join('/');
     return c.redirect(`/app/${pantallaNueva}${resto ? `/${resto}` : ''}${url.search}`, 301);
   }
+  // C-UN-SOLO-NOMBRE: el panel del Gerente de Zona dejó /agent: /agent → /manager, /es/agent → /es/gerente.
+  const panelGerente = redireccionPanelGerente(ruta);
+  if (panelGerente) return c.redirect(`${panelGerente}${url.search}`, 301);
   // La app web del repartidor se llama /driver (antes /repartidor).
   if (ruta === '/repartidor' || ruta.startsWith('/repartidor/'))
     return c.redirect(`/driver${ruta.slice(11)}${url.search}`, 301);
@@ -339,7 +342,7 @@ app.use(
 /** Páginas privadas por enlace (tickets, viaje compartido, entrega): ningún buscador las guarda. */
 // C-AYUDA-INTERNA: el panel (y la ayuda del equipo que vive en el superadmin) tampoco se indexa.
 // C-AGENTE-DIVOOX: el panel del agente tampoco se indexa.
-export const RUTAS_PRIVADAS = ['/t/', '/ride/', '/deliver/', '/panel', '/agent'];
+export const RUTAS_PRIVADAS = ['/t/', '/ride/', '/deliver/', '/panel', '/agent', '/manager', '/gerente'];
 const limiteGeneral = limiteIntentos(120, 60_000);
 // Los avisos de Stripe llegan de sus servidores y ya vienen firmados: no se frenan por IP.
 app.use('/datos/*', (c, next) =>

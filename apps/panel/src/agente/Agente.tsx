@@ -27,6 +27,7 @@ import { Turnstile, reiniciarTurnstile } from '../panel/Turnstile';
 import { pedir } from '../panel/api';
 import { hacerInstalable } from './instalable';
 import { ir } from '../ruta';
+import { rutaPanelGerente } from '@tumbite/compartido';
 import { conIdioma } from '../rutaIdioma';
 import { TEXTOS_AGENTE } from './textos';
 import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
@@ -122,7 +123,7 @@ export function Agente({
   ruta,
   idioma,
 }: {
-  /** La dirección sin el prefijo de idioma: `/agent` o `/agent/password`. */
+  /** La dirección sin el prefijo de idioma: `/manager`, `/gerente` o su `/password`. */
   ruta: string;
   idioma: Idioma;
 }) {
@@ -143,9 +144,9 @@ export function Agente({
     }
   }, []);
   // C-AGENTE-INSTALABLE: el panel se puede agregar a la pantalla de inicio como aplicación.
-  useEffect(() => hacerInstalable(), []);
+  useEffect(() => hacerInstalable(document, idioma === 'en' ? 'en' : 'es'), [idioma]);
   useEffect(() => {
-    if (ruta === '/agent/password') return;
+    if (ruta.endsWith('/password')) return;
     let vivo = true;
     pedir<{ agente: Yo }>('GET', '/datos/agent/me')
       .then((r) => {
@@ -167,7 +168,7 @@ export function Agente({
   async function salir() {
     await pedir('POST', '/datos/agent/logout').catch(() => undefined);
     // Carga completa: nada de lo que estaba en pantalla queda en memoria.
-    window.location.assign(conIdioma('/agent', idioma));
+    window.location.assign(rutaPanelGerente(idioma === 'en' ? 'en' : 'es'));
   }
   return (
     <div className="agente" data-testid="agente">
@@ -187,7 +188,7 @@ export function Agente({
           ) : null}
         </div>
       </header>
-      {ruta === '/agent/password' ? (
+      {ruta.endsWith('/password') ? (
         <CrearClave t={t} idioma={idioma} />
       ) : paso === 'cargando' ? (
         <main className="agente-caja">
@@ -442,7 +443,7 @@ function CrearClave({ t, idioma }: { t: T; idioma: Idioma }) {
           <p className="texto-exito" role="status">
             {t.claveLista}
           </p>
-          <a className="boton ancho" href={conIdioma('/agent', idioma)}>
+          <a className="boton ancho" href={rutaPanelGerente(idioma === 'en' ? 'en' : 'es')}>
             {t.entrar}
           </a>
         </>

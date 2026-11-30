@@ -1,3 +1,4 @@
+import { rutaPanelGerente } from '@tumbite/compartido';
 import type { Env } from './env';
 import { AVISO, envioAvisoEnMeta, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
@@ -18,7 +19,7 @@ export const esCorreoInterno = (correo: string | null | undefined) =>
 
 /** El enlace del panel del agente en su idioma. */
 export const enlaceAgente = (idioma: 'es' | 'en') =>
-  idioma === 'en' ? 'https://divoox.com/agent' : 'https://divoox.com/es/agent';
+  `https://divoox.com${rutaPanelGerente(idioma)}`;
 
 /** El mensaje de bienvenida (el mismo texto de la plantilla), para mandarlo a mano si hace falta. */
 export function mensajeBienvenida(nombre: string, ciudad: string, idioma: 'es' | 'en') {

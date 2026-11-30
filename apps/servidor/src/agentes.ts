@@ -417,7 +417,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
 
 function exigirOperando(a: Agente) {
   if (a.estado !== 'activo')
-    throw new ErrorDatos('Tu cuenta de agente está suspendida. Habla con Divoox.', undefined, 403);
+    throw new ErrorDatos('Tu venta de saldo está suspendida. Habla con Divoox.', undefined, 403);
 }
 
 /**
@@ -661,8 +661,8 @@ export async function avisarFondoBajo(env: Env, db: D1Database, agenteId: string
       de: 'avisos',
       para,
       idioma: 'es',
-      asunto: `Fondo bajo del agente ${marca.nombre}: $${usd}`,
-      texto: `Al agente ${marca.nombre} le quedan $${usd} de fondo para pagar a los conductores.\n\nSin fondo su panel no deja pagar. Cuando le transfieras, anótalo en el panel: Dinero, Agentes.`,
+      asunto: `Fondo bajo del Gerente de Zona ${marca.nombre}: $${usd}`,
+      texto: `Al Gerente de Zona ${marca.nombre} le quedan $${usd} de fondo para pagar a los conductores.\n\nSin fondo su panel no deja pagar. Cuando le transfieras, anótalo en el panel: Dinero, Agentes.`,
     }).catch((e: unknown) => {
       console.error('agente: correo de fondo bajo', e);
       return { ok: false as const };
@@ -797,7 +797,7 @@ export async function venderSaldo(
   const ciudad = await ciudadAgentes(db, a.zona_id);
   if (!ciudad.activo)
     throw new ErrorDatos(
-      'El servicio de agentes todavía no está encendido en tu ciudad.',
+      'La venta de saldo del Gerente de Zona todavía no está encendida en tu ciudad.',
       undefined,
       409,
     );
@@ -1044,7 +1044,7 @@ export async function anotarEnAgente(
   if (comprobante.length < 3)
     throw new ErrorDatos('Escribe el número del comprobante.', 'comprobante', 422);
   const agente = await db.prepare('SELECT id FROM agentes WHERE id = ?').bind(p.agenteId).first();
-  if (!agente) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+  if (!agente) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
   const ref = `${p.concepto}:${p.agenteId}:${comprobante}`;
   const fila = (cuenta: 'fondo' | 'deuda', monto: number, sufijo: string, exige: string) =>
     db
@@ -1099,14 +1099,14 @@ export async function anotarEnAgente(
       .first();
     if (repetido)
       throw new ErrorDatos(
-        'Ese comprobante ya se usó para este agente. Escribe el número del pago nuevo.',
+        'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
         'comprobante',
         409,
       );
     throw new ErrorDatos(
       p.concepto === 'devolucion_fondo'
-        ? 'El agente no tiene tanto fondo.'
-        : 'El agente no debe tanto por saldo vendido.',
+        ? 'El Gerente de Zona no tiene tanto fondo.'
+        : 'El Gerente de Zona no debe tanto por saldo vendido.',
       'monto',
       409,
     );

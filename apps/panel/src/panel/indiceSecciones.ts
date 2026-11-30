@@ -228,8 +228,8 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     en: ['divoox balance', 'customer balance', 'gift ride', 'gift top-up', 'prepaid'],
   },
   agents: {
-    es: ['agentes', 'puntos de venta', 'vender saldo', 'pagar en efectivo', 'tasa del día'],
-    en: ['agents', 'sales points', 'sell balance', 'cash payouts', 'exchange rate'],
+    es: ['gerente de zona saldo', 'vender saldo', 'pagar en efectivo', 'tasa del día', 'agentes'],
+    en: ['zone manager balance', 'sell balance', 'cash payouts', 'exchange rate', 'agents'],
   },
   referrals: {
     es: ['referidos', 'invitaciones', 'equipos', 'líderes', 'códigos de invitación'],

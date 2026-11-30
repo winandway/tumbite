@@ -82,7 +82,7 @@ const es = {
     signups: 'Embudo de registro',
     // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
     'city-waitlist': 'Espera por ciudad',
-    agents: 'Agentes',
+    agents: 'Gerentes de Zona: saldo',
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
     // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
@@ -192,7 +192,7 @@ const en: T = {
     'customer-balance': 'Customer balances',
     signups: 'Sign-up funnel',
     'city-waitlist': 'Waitlist by city',
-    agents: 'Agents',
+    agents: 'Zone Managers: balance',
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',
     'zone-manager-applications': 'Zone Manager applications',

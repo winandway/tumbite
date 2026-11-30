@@ -1,4 +1,4 @@
-import { LINEAS_CON_JEFE_ACTIVAS, enIdioma } from '@tumbite/compartido';
+import { LINEAS_CON_JEFE_ACTIVAS, enIdioma, esPanelGerente } from '@tumbite/compartido';
 import { CentroMarca } from './sitio/CentroMarca';
 import { GerentesZona } from './sitio/GerentesZona';
 import { Olvide, Restablecer } from './panel/Restablecer';
@@ -125,8 +125,8 @@ export function App() {
         <PanelApp ruta={ruta} />
       </Suspense>
     );
-  // C-AGENTE-DIVOOX: el panel del Agente Divoox (inglés en /agent, español en /es/agent).
-  if (ruta === '/agent' || ruta === '/agent/password')
+  // C-UN-SOLO-NOMBRE: el panel donde el Gerente de Zona vende saldo (/manager y /es/gerente).
+  if (esPanelGerente(ruta))
     return (
       <Suspense fallback={<div className="cargando" role="status" aria-busy="true" />}>
         <Agente ruta={ruta} idioma={idioma} />

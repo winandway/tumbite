@@ -30,8 +30,8 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   ],
   ['No tienes un código vivo.', 'You don’t have an active code.'],
   [
-    'Tu cuenta de agente está suspendida. Habla con Divoox.',
-    'Your agent account is suspended. Contact Divoox.',
+    'Tu venta de saldo está suspendida. Habla con Divoox.',
+    'Your balance sales are suspended. Contact Divoox.',
   ],
   [
     'Los pagos están bloqueados por varios códigos equivocados. Habla con Divoox para reactivarlos.',
@@ -61,8 +61,8 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'We couldn’t find a driver in your city with that information. Check it with the driver.',
   ],
   [
-    'El servicio de agentes todavía no está encendido en tu ciudad.',
-    'The agent service isn’t turned on in your city yet.',
+    'La venta de saldo del Gerente de Zona todavía no está encendida en tu ciudad.',
+    'Zone Manager balance sales aren’t turned on in your city yet.',
   ],
   [
     'Busca de nuevo al conductor antes de venderle saldo.',
@@ -78,15 +78,15 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'That amount is over the Divoox maximum per entry.',
   ],
   ['Escribe el número del comprobante.', 'Enter the receipt number.'],
-  ['Ese agente no existe.', 'That agent doesn’t exist.'],
+  ['Ese Gerente de Zona no vende saldo.', 'That Zone Manager doesn’t sell balance.'],
   [
-    'Ese comprobante ya se usó para este agente. Escribe el número del pago nuevo.',
-    'That receipt was already used for this agent. Enter the number of the new payment.',
+    'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
+    'That receipt was already used for this Zone Manager. Enter the number of the new payment.',
   ],
-  ['El agente no tiene tanto fondo.', 'The agent doesn’t have that much float.'],
+  ['El Gerente de Zona no tiene tanto fondo.', 'The Zone Manager doesn’t have that much float.'],
   [
-    'El agente no debe tanto por saldo vendido.',
-    'The agent doesn’t owe that much for balance sold.',
+    'El Gerente de Zona no debe tanto por saldo vendido.',
+    'The Zone Manager doesn’t owe that much for balance sold.',
   ],
   [
     'Ese código ya no sirve. Vuelve a entrar para recibir uno nuevo.',
@@ -96,7 +96,7 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Ese enlace ya se usó o se venció. Pide uno nuevo.',
     'That link was already used or expired. Ask for a new one.',
   ],
-  ['Ya hay un agente con ese correo.', 'There’s already an agent with that email.'],
+  ['Ya hay un Gerente de Zona con ese correo.', 'There’s already a Zone Manager with that email.'],
   [
     'Solo las ciudades de Venezuela pagan en bolívares.',
     'Only cities in Venezuela pay out in bolívares.',
@@ -162,10 +162,10 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'The second signature must come from another team member.',
   ],
   ['Esa cuenta no existe o está apagada.', 'That account doesn’t exist or is turned off.'],
-  ['Esa cuenta ya es Agente Divoox.', 'That account is already a Divoox Agent.'],
+  ['Esa cuenta ya vende saldo.', 'That account already sells balance.'],
   [
-    'Ya hay un agente con el correo de esa cuenta.',
-    'There’s already an agent with that account’s email.',
+    'Ya hay un Gerente de Zona con el correo de esa cuenta.',
+    'There’s already a Zone Manager with that account’s email.',
   ],
   // C-AGENTE-SOLO-CELULAR
   [
@@ -173,17 +173,17 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'We couldn’t send your code on WhatsApp. Try again in a minute.',
   ],
   [
-    'Esa cuenta no tiene celular. El agente entra con su celular: agrégalo primero.',
-    'That account has no phone number. Agents sign in with their phone: add it first.',
+    'Esa cuenta no tiene celular. El Gerente de Zona entra con su celular: agrégalo primero.',
+    'That account has no phone number. Zone Managers sign in with their phone: add it first.',
   ],
-  ['Ya hay un agente con ese celular.', 'There’s already an agent with that phone number.'],
+  ['Ya hay un Gerente de Zona con ese celular.', 'There’s already a Zone Manager with that phone number.'],
   [
     'Escribe el celular con su código de país (+58…, +1…).',
     'Enter the phone number with its country code (+58…, +1…).',
   ],
   [
-    'Escribe el celular del agente: entra con él.',
-    'Enter the agent’s phone number: they sign in with it.',
+    'Escribe el celular del Gerente de Zona: entra con él.',
+    'Enter the Zone Manager’s phone number: they sign in with it.',
   ],
   // C-UN-GERENTE-VENDE
   [

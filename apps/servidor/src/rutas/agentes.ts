@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { telefonoCanonico, zCelular } from '@tumbite/compartido';
+import { rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
@@ -175,7 +175,7 @@ const COLUMNAS_ENTRADA =
  * envío queda anotado a su cuenta o, si no nació de una, a quien lo nombró (sms_enviados exige una
  * cuenta del sistema). Si WhatsApp no sale y tiene un correo de verdad, por correo.
  */
-async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada) {
+async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular = false) {
   const token = nuevoToken();
   const codigo = String(100_000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 900_000));
   await db
@@ -213,7 +213,8 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada) {
     });
     if (ref) return listo('whatsapp');
   }
-  if (esCorreoInterno(a.correo)) {
+  // Entró con su celular: el código va SOLO por WhatsApp, nunca al correo (C-AGENTE-SOLO-CELULAR).
+  if (porCelular || esCorreoInterno(a.correo)) {
     if (enLocalOPruebas(c)) return listo('whatsapp');
     throw new ErrorDatos(
       'No pudimos mandarte el código por WhatsApp. Intenta de nuevo en un minuto.',
@@ -225,10 +226,10 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada) {
     de: 'avisos',
     para: a.correo,
     idioma: en ? 'en' : 'es',
-    asunto: en ? `Your Divoox Agent code: ${codigo}` : `Tu código de Agente Divoox: ${codigo}`,
+    asunto: en ? `Your Divoox Zone Manager code: ${codigo}` : `Tu código de Gerente de Zona Divoox: ${codigo}`,
     texto: en
-      ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nYour code to sign in to the Divoox Agent panel is ${codigo}. It works once and expires in ${MINUTOS_CODIGO} minutes.\n\nIf you didn’t try to sign in, tell Divoox right away.`
-      : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nTu código para entrar al panel de Agente Divoox es ${codigo}. Sirve una vez y vence en ${MINUTOS_CODIGO} minutos.\n\nSi no intentaste entrar, avísale a Divoox enseguida.`,
+      ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nYour code to sign in to your Divoox Zone Manager panel is ${codigo}. It works once and expires in ${MINUTOS_CODIGO} minutes.\n\nIf you didn’t try to sign in, tell Divoox right away.`
+      : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nTu código para entrar a tu panel de Gerente de Zona Divoox es ${codigo}. Sirve una vez y vence en ${MINUTOS_CODIGO} minutos.\n\nSi no intentaste entrar, avísale a Divoox enseguida.`,
   });
   if (!envio.ok && !enLocalOPruebas(c))
     throw new ErrorDatos(
@@ -253,7 +254,7 @@ agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
     c.header('Set-Cookie', cookie(nuevoToken(), MINUTOS_CODIGO * 60));
     return c.json({ paso: 'codigo', canal: 'whatsapp', pidePin: true });
   }
-  return abrirConCodigo(c, db, a);
+  return abrirConCodigo(c, db, a, true);
 });
 
 async function agentePorCelular(db: D1Database, escrito: string): Promise<AgenteEntrada | null> {
@@ -298,7 +299,7 @@ agentes.post('/agent/login', async (c) => {
     throw new ErrorDatos('El correo o la contraseña no coinciden.', undefined, 401);
   }
   if (a.estado !== 'activo')
-    throw new ErrorDatos('Tu cuenta de agente está suspendida. Habla con Divoox.', undefined, 403);
+    throw new ErrorDatos('Tu venta de saldo está suspendida. Habla con Divoox.', undefined, 403);
   return abrirConCodigo(c, db, a);
 });
 
@@ -395,15 +396,15 @@ async function mandarEnlaceClave(
     .bind(await sha256(token), a.id, `+${HORAS_ENLACE} hours`)
     .run();
   const en = a.idioma !== 'es';
-  const enlace = `${sitio(c)}${en ? '' : '/es'}/agent/password?token=${token}`;
+  const enlace = `${sitio(c)}${rutaPanelGerente(en ? 'en' : 'es', true)}?token=${token}`;
   const envio = await enviarCorreo(c.env, {
     de: 'avisos',
     para: a.correo,
     idioma: en ? 'en' : 'es',
-    asunto: en ? 'Set your Divoox Agent password' : 'Crea tu contraseña de Agente Divoox',
+    asunto: en ? 'Set your Divoox Zone Manager password' : 'Crea tu contraseña de Gerente de Zona Divoox',
     texto: en
-      ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nTap this link to set the password for your Divoox Agent panel (it works once and expires in ${HORAS_ENLACE} hours):\n\n${enlace}\n\nIf you weren’t expecting this, do nothing.`
-      : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nToca este enlace para crear la contraseña de tu panel de Agente Divoox (sirve una vez y vence en ${HORAS_ENLACE} horas):\n\n${enlace}\n\nSi no esperabas este correo, no hagas nada.`,
+      ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nTap this link to set the password for your Divoox Zone Manager panel (it works once and expires in ${HORAS_ENLACE} hours):\n\n${enlace}\n\nIf you weren’t expecting this, do nothing.`
+      : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nToca este enlace para crear la contraseña de tu panel de Gerente de Zona Divoox (sirve una vez y vence en ${HORAS_ENLACE} horas):\n\n${enlace}\n\nSi no esperabas este correo, no hagas nada.`,
   });
   return { enviado: envio.ok, ...(enLocalOPruebas(c) ? { enlacePrueba: enlace } : {}) };
 }
@@ -790,16 +791,16 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
   if (!cuenta) throw new ErrorDatos('Esa cuenta no existe o está apagada.', 'usuarioId', 404);
   await exigirGerenteDeLaZona(db, d.zonaId, cuenta.id);
   if (await db.prepare('SELECT 1 FROM agentes WHERE usuario_id = ?').bind(cuenta.id).first())
-    throw new ErrorDatos('Esa cuenta ya es Agente Divoox.', 'usuarioId', 409);
+    throw new ErrorDatos('Esa cuenta ya vende saldo.', 'usuarioId', 409);
   // C-AGENTE-SOLO-CELULAR: el agente entra con su celular; sin celular en la cuenta no se puede.
   if (!cuenta.telefono || !telefonoCanonico(cuenta.telefono))
     throw new ErrorDatos(
-      'Esa cuenta no tiene celular. El agente entra con su celular: agrégalo primero.',
+      'Esa cuenta no tiene celular. El Gerente de Zona entra con su celular: agrégalo primero.',
       'usuarioId',
       409,
     );
   if (await agentePorCelular(db, cuenta.telefono))
-    throw new ErrorDatos('Ya hay un agente con ese celular.', 'usuarioId', 409);
+    throw new ErrorDatos('Ya hay un Gerente de Zona con ese celular.', 'usuarioId', 409);
   const id = nuevoId();
   const idioma = cuenta.idioma === 'en' ? 'en' : 'es';
   const r = await db
@@ -823,7 +824,7 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     )
     .run();
   if (!r.meta.changes)
-    throw new ErrorDatos('Ya hay un agente con el correo de esa cuenta.', 'usuarioId', 409);
+    throw new ErrorDatos('Ya hay un Gerente de Zona con el correo de esa cuenta.', 'usuarioId', 409);
   await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
   const agente = (await listarAgentes(db, id))[0];
   const bienvenida = await bienvenidaAgente(c.env, db, {
@@ -879,7 +880,7 @@ agentes.get('/admin/agentes/:id', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   const agente = (await listarAgentes(db, c.req.param('id')))[0];
-  if (!agente) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+  if (!agente) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
   await asegurarLiquidacion(db, agente.id, agente.zonaId);
   const fila = await db
     .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
@@ -946,7 +947,7 @@ agentes.patch('/admin/agentes/:id', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   const antes = (await listarAgentes(db, id))[0];
-  if (!antes) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+  if (!antes) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
   if (d.zonaId) await ciudadAgentes(db, d.zonaId);
   const cambios: [string, unknown][] = [];
   const poner = (columna: string, valor: unknown) => {
@@ -1006,7 +1007,7 @@ agentes.post('/admin/agentes/:id/enlace', async (c) => {
     .prepare('SELECT id, nombre, correo, idioma FROM agentes WHERE id = ?')
     .bind(c.req.param('id'))
     .first<{ id: string; nombre: string; correo: string; idioma: string }>();
-  if (!a) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+  if (!a) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
   await auditar(db, u.id, 'agente.enlace', `agente:${a.id}`, {}).run();
   return c.json({ enlace: await mandarEnlaceClave(c, a) });
 });
@@ -1031,7 +1032,7 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       .prepare('SELECT zona_id FROM agentes WHERE id = ?')
       .bind(id)
       .first<{ zona_id: string }>();
-    if (!ag) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+    if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
     if (d.monto >= (await dobleFirmaDesde(db, ag.zona_id))) {
       const fid = await pedirFondoGrande(db, {
         agenteId: id,

@@ -4,14 +4,14 @@
  */
 export const TEXTOS_AGENTE = {
   es: {
-    marca: 'Agente Divoox',
+    marca: 'Gerente de Zona',
     derechos: 'Todos los derechos reservados.',
     desarrollo: 'Desarrollado por',
     cargando: 'Cargando…',
     // Entrar
-    tituloEntrar: 'Entra a tu panel de agente',
+    tituloEntrar: 'Entra a tu panel de Gerente de Zona',
     ayudaEntrar:
-      'Escribe tu número de celular. Te mandamos un código por WhatsApp. Solo para agentes autorizados por Divoox.',
+      'Escribe tu número de celular. Te mandamos un código por WhatsApp. Solo para Gerentes de Zona autorizados por Divoox.',
     celular: 'Tu número de celular',
     celularEjemplo: '0414 123 4567',
     celularFalta: 'Escribe tu número de celular.',
@@ -26,9 +26,9 @@ export const TEXTOS_AGENTE = {
     olvide: 'Olvidé mi contraseña',
     olvideTitulo: 'Recuperar la contraseña',
     olvideAyuda:
-      'Escribe tu correo de agente y te mandamos un enlace para crear una contraseña nueva.',
+      'Escribe tu correo de Gerente de Zona y te mandamos un enlace para crear una contraseña nueva.',
     olvideEnviar: 'Mandarme el enlace',
-    olvideListo: 'Si ese correo es de un agente, ya va el enlace en camino. Revisa tu correo.',
+    olvideListo: 'Si ese correo es de un Gerente de Zona, ya va el enlace en camino. Revisa tu correo.',
     volverEntrar: 'Volver a entrar',
     recuperado: 'Recuperamos lo que estabas escribiendo.',
     empezarDeNuevo: 'Empezar de nuevo',
@@ -42,7 +42,7 @@ export const TEXTOS_AGENTE = {
     confirmar: 'Confirmar',
     otroCodigo: 'Volver y pedir otro código',
     // Contraseña
-    tituloClave: 'Crea tu contraseña de agente',
+    tituloClave: 'Crea tu contraseña de Gerente de Zona',
     ayudaClave: 'Mínimo 10 caracteres. No la compartas con nadie: con ella se paga dinero.',
     claveNueva: 'Contraseña nueva',
     claveRepetir: 'Repite la contraseña',
@@ -172,13 +172,13 @@ export const TEXTOS_AGENTE = {
     ],
   },
   en: {
-    marca: 'Divoox Agent',
+    marca: 'Zone Manager',
     derechos: 'All rights reserved.',
     desarrollo: 'Developed by',
     cargando: 'Loading…',
-    tituloEntrar: 'Sign in to your agent panel',
+    tituloEntrar: 'Sign in to your Zone Manager panel',
     ayudaEntrar:
-      'Enter your mobile number. We’ll send you a code on WhatsApp. Only for agents authorized by Divoox.',
+      'Enter your mobile number. We’ll send you a code on WhatsApp. Only for Zone Managers authorized by Divoox.',
     celular: 'Your mobile number',
     celularEjemplo: '(248) 555-0123',
     celularFalta: 'Enter your mobile number.',
@@ -192,9 +192,9 @@ export const TEXTOS_AGENTE = {
     enviando: 'One moment…',
     olvide: 'I forgot my password',
     olvideTitulo: 'Reset your password',
-    olvideAyuda: 'Enter your agent email and we’ll send you a link to set a new password.',
+    olvideAyuda: 'Enter your Zone Manager email and we’ll send you a link to set a new password.',
     olvideEnviar: 'Send me the link',
-    olvideListo: 'If that email belongs to an agent, the link is on its way. Check your inbox.',
+    olvideListo: 'If that email belongs to a Zone Manager, the link is on its way. Check your inbox.',
     volverEntrar: 'Back to sign in',
     recuperado: 'We restored what you were typing.',
     empezarDeNuevo: 'Start over',
@@ -205,7 +205,7 @@ export const TEXTOS_AGENTE = {
     codigo: '6-digit code',
     confirmar: 'Confirm',
     otroCodigo: 'Go back and get another code',
-    tituloClave: 'Set your agent password',
+    tituloClave: 'Set your Zone Manager password',
     ayudaClave: 'At least 10 characters. Don’t share it with anyone: it’s used to pay out money.',
     claveNueva: 'New password',
     claveRepetir: 'Repeat the password',

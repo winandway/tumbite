@@ -399,7 +399,7 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
       usuarioId: persona.id,
       zonaId: EL_VIGIA.id,
     });
-    expect(r.datos.bienvenida.mensaje).toMatch(/divoox\.com\/(es\/)?agent/);
+    expect(r.datos.bienvenida.mensaje).toMatch(/divoox\.com\/(es\/gerente|manager)/);
     expect(r.datos.bienvenida.whatsapp).toContain('wa.me/584247770099');
     // La búsqueda ya la muestra como agente (queda unida a su cuenta).
     expect(
