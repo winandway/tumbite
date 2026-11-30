@@ -569,6 +569,11 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "La portada de divoox.com, lista para la campaña",
+      "texto": "Portada nueva en español y en inglés con veinte capturas reales tomadas hoy de las apps (datos de ejemplo, sin marcas ajenas), livianas para un celular de Venezuela. Módulo Lanzamientos: Ciudad Guayana, Puerto Ordaz y San Félix, 12 de diciembre, con el botón «¿Quieres ser el próximo Gerente de Zona de tu ciudad? Escríbenos» que lleva al formulario. Las ciudades nuevas se agregan en un archivo, sin programar. Carrusel de videos cortos que se mueve solo y toma cada video nuevo del catálogo de redes. Bloque de los 5 dólares de bienvenida y sus condiciones. Se quitó una foto con logos de otra marca y la repartidora en bicicleta pasó a moto."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "«Gerente de Zona» en lugar de «líder», en vivo",
       "texto": "Todas las cuentas de todos los países. En Divoox Driver, quien es parte de un equipo ve «Gerente de Zona» con el nombre de su Gerente, en español y en inglés. El mensaje de WhatsApp del Gerente a su gente dice «soy tu Gerente de Zona en Divoox», y la guía y Camila hablan de Gerente de Zona. En «Mi equipo», la fecha de cada persona es el día en que creó su cuenta. Comprobado en vivo a 375 píxeles con cuentas de prueba."
     },
