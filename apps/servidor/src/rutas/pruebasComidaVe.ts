@@ -110,7 +110,23 @@ pruebasComidaVe.post('/interno/pruebas/comida-ve/armar', async (c) => {
       )
       .bind(id),
   ];
-  await db.batch([ficha(repartidor), ficha(sinSaldo), ...selfie(repartidor), ...selfie(sinSaldo)]);
+  // C-COMIDA-VE-SIN-REGALO (30 nov 2026): en una base nueva, El Vigía nace al abrir Comida y nacería con
+  // el regalo de arranque encendido (C-CIUDAD-NACE-CON-REGALOS), y el conductor «sin saldo» recibiría
+  // 5 $ al conectarse. Se deja su regla creada y APAGADA (la fábrica no pisa una que ya existe). Donde
+  // ya hay una regla (sitio de pruebas compartido) no se toca.
+  const sinRegalo = db
+    .prepare(
+      `INSERT OR IGNORE INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, actualizado_por)
+       VALUES (?, 500, 500, 0, ?)`,
+    )
+    .bind(CIUDAD_PRUEBAS_EL_VIGIA.id, equipo);
+  await db.batch([
+    ficha(repartidor),
+    ficha(sinSaldo),
+    ...selfie(repartidor),
+    ...selfie(sinSaldo),
+    sinRegalo,
+  ]);
   return c.json({
     ids: COMIDA_VE,
     clave,

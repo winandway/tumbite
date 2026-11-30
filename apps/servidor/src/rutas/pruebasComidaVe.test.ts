@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { COMIDA_VE } from './pruebasComidaVe';
+import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
+import { darRegaloConductorNuevo } from '../saldoConductores';
+import { CIUDAD_PRUEBAS_EL_VIGIA } from '@tumbite/compartido';
 
 /**
  * C-COMIDA-VE-PUNTA-A-PUNTA (13 nov 2026) — Venezuela. La herramienta del guion
@@ -63,5 +66,29 @@ describe('C-COMIDA-VE-PUNTA-A-PUNTA: la herramienta del guion de comida en Venez
       .bind(COMIDA_VE.repartidor)
       .first<{ conectado: number; n: number }>();
     expect(f).toEqual({ conectado: 0, n: 0 });
+  });
+
+  it('C-COMIDA-VE-SIN-REGALO: en una base nueva, El Vigía no le regala saldo al conductor «sin saldo»', async () => {
+    // La ciudad nace al abrir Comida (C-CIUDAD-NACE-CON-REGALOS): el armado deja su regalo de conductor
+    // creado y APAGADO, así la fábrica (INSERT OR IGNORE) no lo enciende y el conductor sigue en 0.
+    const { m, interno } = escenario();
+    expect((await interno('armar')).estado).toBe(200);
+    const z = CIUDAD_PRUEBAS_EL_VIGIA;
+    await m.DB.prepare(
+      'INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+    )
+      .bind(z.id, z.nombre, z.pais, z.moneda, z.lat, z.lng, z.radioKm)
+      .run();
+    await encenderRegalosDeFabrica(
+      { REGALOS_CIUDAD_NUEVA: '1' },
+      m.DB,
+      CIUDAD_PRUEBAS_EL_VIGIA.id,
+      null,
+    );
+    const g = await m.DB.prepare('SELECT activo FROM regalo_conductor_nuevo WHERE zona_id = ?')
+      .bind(CIUDAD_PRUEBAS_EL_VIGIA.id)
+      .first<{ activo: number }>();
+    expect(g?.activo).toBe(0);
+    expect(await darRegaloConductorNuevo(m.DB, COMIDA_VE.sinSaldo)).toBe(0);
   });
 });
