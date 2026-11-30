@@ -892,6 +892,15 @@ export async function venderSaldo(
           canal: 'dinero',
         },
   ).catch((e: unknown) => console.error('agente: aviso de venta', e));
+  // 0.46 (30 nov 2026): «se cargaron X a tu saldo por una recarga en un Punto Divoox», por WhatsApp.
+  const { whatsappSaldoCargado } = await import('./avisosWhatsappPasos');
+  await whatsappSaldoCargado(env, db, {
+    usuarioId: p.conductorId,
+    monto: p.monto,
+    moneda: 'USD',
+    por: 'punto',
+    referencia: `agente:${id}`,
+  });
   return recibo;
 }
 

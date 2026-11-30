@@ -320,3 +320,60 @@ export async function whatsappPasoComida(
     console.error('avisos whatsapp: paso de comida', paso, pedidoId, String(e));
   }
 }
+
+/**
+ * 0.46 «saldo cargado» (30 nov 2026) — todos los países. Cada carga de saldo (código, tarjeta, Punto
+ * Divoox, carga del equipo o regalo) también por WhatsApp, con el saldo que queda. `referencia`: la
+ * de la carga (una sola vez por carga).
+ */
+export async function whatsappSaldoCargado(
+  env: Env | undefined,
+  db: D1Database,
+  p: {
+    usuarioId: string;
+    monto: number;
+    moneda: string;
+    /** Por qué: 'recarga' | 'punto' | 'regalo' | 'equipo'. */
+    por: 'recarga' | 'punto' | 'regalo' | 'equipo';
+    referencia: string;
+    /** El saldo después de la carga (si no viene, se lee del libro). */
+    saldo?: number;
+    zonaId?: string | null;
+  },
+): Promise<void> {
+  if (!env?.META_WHATSAPP_TOKEN || !(p.monto > 0)) return;
+  try {
+    const u = await db
+      .prepare(
+        `SELECT u.nombre, COALESCE(r.zona_id, u.zona_id) AS zona,
+           (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = u.id AND l.bolsillo = 'prepago' AND l.moneda = ?2) AS saldo
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?1`,
+      )
+      .bind(p.usuarioId, p.moneda)
+      .first<{ nombre: string; zona: string | null; saldo: number }>();
+    if (!u) return;
+    const POR = {
+      recarga: { es: 'una recarga', en: 'a top-up' },
+      punto: { es: 'una recarga en un Punto Divoox', en: 'a top-up at a Divoox Point' },
+      regalo: { es: 'un regalo de Divoox', en: 'a gift from Divoox' },
+      equipo: { es: 'una carga del equipo de Divoox', en: 'a credit from the Divoox team' },
+    } as const;
+    const POR_ES = new Map(Object.entries(POR).map(([k, v]) => [k, v.es]));
+    const POR_EN = new Map(Object.entries(POR).map(([k, v]) => [k, v.en]));
+    const saldo = p.saldo ?? Number(u.saldo);
+    await avisarPorWhatsapp(env, db, {
+      usuarioId: p.usuarioId,
+      aviso: AVISO.saldoCargado,
+      evento: `saldo:${p.referencia}`.slice(0, 120),
+      zonaId: p.zonaId ?? u.zona,
+      valores: (i) => [
+        primerNombre(u.nombre),
+        formatearMonto(p.monto, p.moneda, i),
+        (i === 'en' ? POR_EN : POR_ES).get(p.por) ?? (i === 'en' ? 'a top-up' : 'una recarga'),
+        formatearMonto(saldo, p.moneda, i),
+      ],
+    });
+  } catch (e) {
+    console.error('avisos whatsapp: saldo cargado', String(e));
+  }
+}
