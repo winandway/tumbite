@@ -28,6 +28,16 @@ const SALIDA = join(RAIZ, 'docs', 'capturas', 'cuenta-unica');
 const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
 for (const d of [SALIDA, DOCS, ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS])
   mkdirSync(d, { recursive: true });
+/** Miami como lo manda el registro por la API (el mismo de e2e/recorrido/registroPorPasos.ts). */
+const LUGAR_MIAMI = {
+  pais: 'US',
+  estado: 'FL',
+  municipio: null,
+  ciudad: 'Miami',
+  lugarId: 'gn:4164138',
+  lat: 25.774,
+  lng: -80.194,
+};
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const servidor = spawn(
@@ -148,7 +158,8 @@ try {
       const r = await pedir(
         'POST',
         '/datos/cuentas/registro',
-        { nombre, correo, clave: DATOS.clave, rol, idioma, telefono },
+        // C-SIN-CIUDAD-NO-EXISTE: sin su ciudad la puerta del panel no deja pasar (como `conCiudad`).
+        { nombre, correo, clave: DATOS.clave, rol, idioma, telefono, lugar: LUGAR_MIAMI },
         undefined,
         { 'x-tumbite-app': `${app}/0.1.70 web` },
       );
@@ -242,6 +253,13 @@ try {
     await p3.getByLabel(T.nombreRest).fill(T.restaurante);
     await p3.locator('[data-testid="form-registrar-restaurante"] input[type="checkbox"]').check();
     await foto(p3, 'registrar');
+    // C-NEGOCIO-CON-CIUDAD: el comercio nace con su ciudad. Se elige DESPUÉS de la foto, para que la
+    // captura pública no muestre ninguna ciudad (C-DOCS-SIN-DATOS-REALES).
+    await p3.getByTestId('registro-lugar').click();
+    await p3.getByTestId('selector-lugar-pais-US').click();
+    await p3.getByTestId('selector-lugar-estado-FL').click();
+    await p3.getByTestId('selector-lugar-buscar').fill('Miami');
+    await p3.locator('[data-testid^="selector-lugar-ciudad-"]').first().click();
     await p3.locator('[data-testid="form-registrar-restaurante"] button[type="submit"]').click();
     await p3.getByTestId('barra-negocio').waitFor({ timeout: 60_000 });
     comprobar(
@@ -259,6 +277,7 @@ try {
       clave: DATOS.clave,
       rol: 'cliente',
       idioma: 'es',
+      lugar: LUGAR_MIAMI,
     }).catch(() => null);
     if (reg)
       await pedir(
