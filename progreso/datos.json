@@ -1,7 +1,7 @@
 {
   "actualizado": "2026-11-30",
   "version": "fe71f3f",
-  "ahora": "30 nov, madrugada: «Mi equipo» del líder quedó en vivo en divoox.com. El líder ve a toda su gente desde que se registra con su código, quién está conectado, qué le falta a cada uno, y la puede ayudar por WhatsApp o llamada. Los números de Yuswaldo son reales: hoy nadie quedó registrado con su código, por eso están en cero.",
+  "ahora": "30 nov, noche: Gerentes de Zona en vivo en producción. «Mi equipo» del Gerente con contadores, «Le falta a mi equipo» y la ficha de cada persona, comprobado a 375 px en el sitio de pruebas.",
   "proximo": [
     {
       "quien": "ia",
@@ -619,6 +619,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Gerentes de Zona y «Le falta a mi equipo», en vivo",
+      "texto": "Todos los países. En producción, cada zona tiene un solo Gerente de Zona, que se nombra desde la ficha del conductor con «Hacer Gerente de Zona» y se ve en la sección «Gerentes de Zona» del panel, con su equipo, su código, su caja y sus ganancias. Gana el diez por ciento del saldo que vende y el quince por ciento de lo que Divoox gana con su equipo, durante doce meses, con liquidación semanal y un acuerdo corto que acepta en la app. En Divoox Driver, «Mi equipo» muestra cuatro contadores (conectados, trabajando, registrados y directos), quién ya puede trabajar y la lista «Le falta a mi equipo», con una ficha de cada persona: qué le falta, dónde lo hace en la app y la frase lista para decírsela, con el número a la vista y los botones de WhatsApp y Llamar. Yuswaldo ya figura como Gerente de Zona. La app instalada de las tiendas lo mostrará con su próxima compilación; la web ya lo tiene."
+    },
     {
       "fecha": "2026-11-30",
       "titulo": "El robot de verificación ya está encendido",
