@@ -16,8 +16,10 @@ import { llegaSoloARevision } from './rutas/verificacionConductor';
  * - Presupuesto: como mucho TOPE cuentas; por cada una, unas ocho lecturas por índice y entre una y
  *   cuatro escrituras.
  */
-export const CLAVE_REPARACION_LLEGA_SOLO = 'reparacion:llega-solo-a-revision:1';
-export const CLAVE_REPARACION_LLEGA_SOLO_ENVIADOS = 'reparacion:llega-solo-a-revision:1:enviados';
+// :2 (30 nov 2026, C-VEHICULO-SE-ENVIA-SOLO): vuelve a correr una vez para los vehículos que ya tenían
+// la foto del frente y la de la placa y se quedaron «registrados» (la regla nueva los manda).
+export const CLAVE_REPARACION_LLEGA_SOLO = 'reparacion:llega-solo-a-revision:2';
+export const CLAVE_REPARACION_LLEGA_SOLO_ENVIADOS = 'reparacion:llega-solo-a-revision:2:enviados';
 export const TOPE_REPARACION_LLEGA_SOLO = 300;
 
 export const SQL_CANDIDATOS_LLEGA_SOLO = `SELECT u.id FROM usuarios u

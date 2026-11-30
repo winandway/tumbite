@@ -128,6 +128,28 @@ describe('C-LLEGA-SOLO-A-REVISION: lo completo llega solo a revisión', () => {
     expect(await us.vehiculo(motoUs)).toBe('en_revision');
   });
 
+  // C-VEHICULO-SE-ENVIA-SOLO (30 nov 2026, Gerencia por Richard: «la gente registra el vehículo y nunca
+  // lo envía»). «Agrega tu vehículo» dice «Con la del frente y la de la placa puedes terminar», pero
+  // el servidor pedía además el registro: al tocar «Terminar» respondía 422 y el vehículo se quedaba
+  // «registrado» para siempre (VE-TUC-000006 y VE-ELV-000012 en producción). Con las dos fotos, va a
+  // revisión solo; los papeles que falten los ve el equipo en la revisión (aprobar sigue exigiéndolos).
+  it('con la foto del frente y la de la placa el vehículo llega solo a revisión, en los dos países', async () => {
+    const s = await escenario();
+    for (const pais of ['VE', 'US'] as const) {
+      const c = await s.conductor(
+        pais,
+        pais === 'VE' ? 'Conductor de ejemplo' : 'Conductor de Miami',
+      );
+      const moto = await c.moto();
+      expect((await c.doc(moto, 'foto_frente')).estado).toBe(201);
+      expect(await c.vehiculo(moto)).toBe('registrado');
+      expect((await c.doc(moto, 'foto_placa')).estado).toBe(201);
+      expect(await c.vehiculo(moto)).toBe('en_revision');
+      // El botón «Terminar» de la app responde bien (ya estaba en revisión).
+      expect((await c.yo('POST', `/datos/conductor/vehiculos/${moto}/enviar`)).estado).toBe(200);
+    }
+  });
+
   it('la reparación manda una sola vez a los que ya estaban completos y no toca a los demás', async () => {
     const s = await escenario();
     // Tres conductores que dejaron todo subido antes del cambio (escrito directo, como quedó en la base).

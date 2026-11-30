@@ -96,14 +96,19 @@ describe('C-FICHA-VEHICULO-SIN-ENVIAR: aprobar un vehículo sin enviar', () => {
     });
     expect(sinFotos.estado).toBe(422);
     expect(sinFotos.datos.faltaParaAprobar).toEqual(expect.arrayContaining(['foto_frente']));
-    // Sube las dos fotos (sin el registro: sigue «registrado», no se envía solo, y todavía no se
-    // aprueba: la base exige el registro de todo vehículo motorizado).
-    for (const tipo of ['foto_frente', 'foto_placa'])
-      await subirA(
-        s.e,
-        `/datos/conductor/vehiculos/${s.vehiculo}/documentos?tipo=${tipo}`,
-        s.rep.token,
-      );
+    // Las dos fotos sin el registro. Desde C-VEHICULO-SE-ENVIA-SOLO (30 nov 2026) subirlas por la app
+    // lo manda solo a revisión; aquí se mira un «sin enviar» que quedó de antes de esa regla (la foto de
+    // la placa entra directo en la base). Todavía no se aprueba: la base exige el registro.
+    await subirA(
+      s.e,
+      `/datos/conductor/vehiculos/${s.vehiculo}/documentos?tipo=foto_frente`,
+      s.rep.token,
+    );
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave) VALUES (?, ?, 'foto_placa', 'veh/doc')",
+    )
+      .bind(`doc-foto_placa-${s.vehiculo}`, s.vehiculo)
+      .run();
     const conFotos = await s.equipo(
       'GET',
       `/datos/admin/vehiculos?estado=registrado&conductor=${s.rep.id}`,

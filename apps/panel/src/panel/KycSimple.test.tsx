@@ -118,7 +118,7 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     expect(screen.getByText('Cédula')).toBeTruthy();
     expect(screen.queryByTestId('aprobar-cedula')).toBeNull();
     expect(screen.getByTestId('doc-vehiculo')).toHaveTextContent(
-      'Le toca al conductor: enviar su vehículo',
+      'Le toca al conductor: registrar su vehículo',
     );
     // La licencia sin lectura automática ya no es «A mano» sin botón: dice qué hacer y tiene botón.
     expect(screen.getByTestId('doc-licencia')).toHaveTextContent('decide mirando la foto');

@@ -133,10 +133,28 @@ const FRENA: Record<ClaveDoc, readonly ClavePaso[]> = {
 };
 
 /** Lo que le falta para trabajar (la luz): los pasos de la barra que de verdad lo frenan. */
+const PASOS_VEHICULO: ReadonlySet<string> = new Set([
+  'vehiculo',
+  'vehiculo_aprobado',
+  'vehiculo_activo',
+]);
+
+/**
+ * C-LUZ-VEHICULO-CLARA (30 nov 2026): de los tres pasos del vehículo (registrarlo, que lo aprueben,
+ * que quede en uso) la luz nombra solo el PRIMERO que falta. Antes salían juntos («enviar su vehículo,
+ * enviar su vehículo a revisión +1») aunque los de después llegan solos.
+ */
 export function faltanDeBarra(b: Activacion): FichaKyc['luz']['faltan'] {
   if (b.listo) return [];
+  let vehiculoNombrado = false;
   return b.pasos
     .filter((p) => p.estado !== 'hecho' && !p.opcional && p.clave !== 'conectado')
+    .filter((p) => {
+      if (!PASOS_VEHICULO.has(p.clave)) return true;
+      if (vehiculoNombrado) return false;
+      vehiculoNombrado = true;
+      return true;
+    })
     .map((p) => ({ clave: p.clave, quien: p.quien }));
 }
 

@@ -1201,6 +1201,16 @@ async function faltaAlVehiculo(
   if (!MOTORIZADOS.has(v.tipo)) return null;
   if (!v.placa || !v.placa_estado)
     return { mensaje: 'Escribe la placa y el estado que la emitió.', campo: 'placa' };
+  // C-VEHICULO-SE-ENVIA-SOLO (30 nov 2026): «Agrega tu vehículo» promete que con la foto del frente y
+  // la de la placa se puede terminar. Con las dos, va a revisión (todos los países); los papeles que
+  // falten los ve el equipo ahí, y aprobarlo los sigue exigiendo (vehiculos_aprobar_exige_documentos).
+  const fotos = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT tipo) AS n FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo IN ('foto_frente', 'foto_placa') AND estado IN ('pendiente', 'aprobado')`,
+    )
+    .bind(v.id)
+    .first<{ n: number }>();
+  if (Number(fotos?.n) === 2) return null;
   // C-SEGURO-EN-PLAZO: dentro de su plazo (y si su país no pide el seguro para empezar) basta el
   // registro; la póliza queda pendiente dentro del plazo. Fuera de plazo, los dos como siempre.
   // C-CIUDAD-PILOTO: en una ciudad en modo piloto, dentro del plazo, ninguno.

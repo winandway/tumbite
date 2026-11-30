@@ -121,7 +121,7 @@ export const T_KYC = {
       cara: 'tomarse la foto de la cara',
       documento: 'subir su documento de identidad',
       identidad: 'aprobar su identidad',
-      vehiculo: 'enviar su vehículo',
+      vehiculo: 'registrar su vehículo',
       vehiculo_aprobado: 'aprobar su vehículo',
       vehiculo_activo: 'elegir su vehículo en la app',
       servicio: 'habilitarlo para su servicio',
@@ -135,7 +135,7 @@ export const T_KYC = {
     } as Record<string, string>,
     faltaConductor: {
       identidad: 'enviar su identidad',
-      vehiculo_aprobado: 'enviar su vehículo a revisión',
+      vehiculo_aprobado: 'terminar su vehículo (fotos del frente y la placa)',
     } as Record<string, string>,
     titulo: {
       cedula: 'Documento de identidad',
@@ -162,7 +162,7 @@ export const T_KYC = {
       cara: 'tomarse la foto de la cara',
       licencia: 'subir su licencia',
       seguro: 'subir su seguro',
-      vehiculo: 'enviar su vehículo',
+      vehiculo: 'registrar su vehículo',
       foto_frente: 'tomar la foto del frente',
       foto_placa: 'tomar la foto de la placa',
       foto_interior: 'tomar la foto del interior',
@@ -240,7 +240,7 @@ export const T_KYC = {
       cara: 'take their face photo',
       documento: 'upload their ID',
       identidad: 'approve their identity',
-      vehiculo: 'send their vehicle',
+      vehiculo: 'register their vehicle',
       vehiculo_aprobado: 'approve their vehicle',
       vehiculo_activo: 'choose their vehicle in the app',
       servicio: 'be approved for their service',
@@ -254,7 +254,7 @@ export const T_KYC = {
     } as Record<string, string>,
     faltaConductor: {
       identidad: 'send their identity',
-      vehiculo_aprobado: 'send their vehicle for review',
+      vehiculo_aprobado: 'finish their vehicle (front and plate photos)',
     } as Record<string, string>,
     titulo: {
       cedula: 'ID document',
@@ -281,7 +281,7 @@ export const T_KYC = {
       cara: 'take their face photo',
       licencia: 'upload their license',
       seguro: 'upload their insurance',
-      vehiculo: 'send their vehicle',
+      vehiculo: 'register their vehicle',
       foto_frente: 'take the front photo',
       foto_placa: 'take the plate photo',
       foto_interior: 'take the interior photo',
