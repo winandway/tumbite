@@ -464,3 +464,15 @@
     gap: 8px 28px;
   }
 }
+
+/* En computadora los dos teléfonos del hero (girados) entran completos: el de adelante no se corta
+   contra el borde derecho de la página. */
+@media (min-width: 900px) {
+  .ld-hero .ld-hero-apps {
+    box-sizing: border-box;
+    padding-right: 64px;
+  }
+  .ld-hero .ld-hero-apps .ld-app {
+    width: 250px;
+  }
+}
