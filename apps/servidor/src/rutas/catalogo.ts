@@ -55,6 +55,7 @@ import { tasaVigente } from './tasasReferencia';
 import { leerConfigDinero } from './dinero';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { sqlFiltroCuentas } from './cuentaPrueba';
+import { esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
 
 export const catalogo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -422,8 +423,11 @@ catalogo.get('/restaurantes', async (c) => {
     )
     .bind(zona.id)
     .all<FilaRest>();
+  // C-REVISION-AISLADA: el restaurante de revisión no sale para una cuenta normal.
+  const veRevision = results.some(esDeRevision) ? await veRestauranteDeRevision(c) : true;
+  const filas = veRevision ? results : results.filter((f) => !esDeRevision(f));
   const minutos = await minutosPausa(db);
-  let lista = (await turnosDelListado(db, results)).map((f) => ({
+  let lista = (await turnosDelListado(db, filas)).map((f) => ({
     ...aRestaurante(f, minutos),
     calificacion: calificacionDeFila(f),
   }));

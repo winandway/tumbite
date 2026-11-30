@@ -64,6 +64,7 @@ import {
 } from '@tumbite/compartido';
 import { liquidarDesdeAviso } from '../liquidaciones';
 import { minutosPausa } from '../pausa';
+import { MENSAJE_SOLO_REVISION, esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
 import { conHorarios, gruposDe, ventanasDe } from './catalogo';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
@@ -838,6 +839,9 @@ pedidos.post('/pedidos', async (c) => {
       undefined,
       409,
     );
+  // C-REVISION-AISLADA: una cuenta normal no le pide al restaurante de revisión (antes de cobrar).
+  if (esDeRevision(rest) && !(await veRestauranteDeRevision(c)))
+    throw new ErrorDatos(MENSAJE_SOLO_REVISION, undefined, 409);
   // C-PAUSA-SIN-SENAL: si su app o su panel no están escuchando, el pedido no le llegaría a nadie.
   if (
     !programado &&
