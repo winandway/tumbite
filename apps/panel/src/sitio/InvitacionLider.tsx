@@ -4,21 +4,22 @@ import { Enlace } from '../Enlace';
 
 /**
  * C-INVITAR-LIDER-UN-PASO (21 nov 2026): la página del enlace personal de un líder invitado
- * (/driver/lead/<token>), como la invitación de Uber Fleet. Dice la línea y la ciudad, y con qué
- * correo crear la cuenta. «Crear mi cuenta» abre Divoox Driver en la web con su correo ya puesto; la
- * línea queda a su nombre sola en cuanto la crea.
+ * (/driver/lead/<token>), como la invitación de Uber Fleet. Dice el equipo y la ciudad, y con qué
+ * correo crear la cuenta. «Crear mi cuenta» abre Divoox Driver en la web con su correo ya puesto; el
+ * equipo queda a su nombre solo en cuanto la crea. C-MODELO-GERENTE-ZONA: quien recibe este enlace es
+ * el Gerente de Zona (en los datos su equipo sigue guardado como «línea»; eso no se muestra).
  */
 const T = {
   es: {
-    titulo: 'Te invitamos a llevar una línea en Divoox',
-    linea: (l: string, c: string) => `Vas a ser el líder de la línea «${l}» en ${c}.`,
+    titulo: 'Te invitamos a ser Gerente de Zona de Divoox',
+    linea: (l: string, c: string) => `Vas a dirigir el equipo «${l}» de Divoox en ${c}.`,
     correo: 'Crea tu cuenta con este correo:',
     sinCorreo: 'Crea tu cuenta con el mismo celular con que te invitaron.',
     pasos: 'Cómo empezar',
     paso1: 'Toca «Crear mi cuenta» (o baja Divoox Driver en tu teléfono).',
     paso2: 'Crea tu cuenta de conductor con ese correo o celular.',
     paso3:
-      'Listo: la línea queda a tu nombre sola. Desde «Mi línea» compartes el código con tus conductores.',
+      'Listo: el equipo queda a tu nombre solo. Desde «Mi equipo e invitaciones» compartes tu código con tu gente.',
     crear: 'Crear mi cuenta',
     bajar: 'Bajar Divoox Driver',
     otras: 'Otras formas de bajar las apps',
@@ -27,15 +28,15 @@ const T = {
     cargando: 'Cargando…',
   },
   en: {
-    titulo: 'You’re invited to lead a line on Divoox',
-    linea: (l: string, c: string) => `You’ll be the leader of the “${l}” line in ${c}.`,
+    titulo: 'You’re invited to be a Divoox Zone Manager',
+    linea: (l: string, c: string) => `You’ll lead the Divoox team “${l}” in ${c}.`,
     correo: 'Create your account with this email:',
     sinCorreo: 'Create your account with the same cell phone you were invited with.',
     pasos: 'How to get started',
     paso1: 'Tap “Create my account” (or get Divoox Driver on your phone).',
     paso2: 'Create your driver account with that email or cell phone.',
     paso3:
-      'Done: the line is yours automatically. From “My line” you share the code with your drivers.',
+      'Done: the team is yours automatically. From “My team and invitations” you share your code with your people.',
     crear: 'Create my account',
     bajar: 'Get Divoox Driver',
     otras: 'Other ways to get the apps',

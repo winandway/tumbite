@@ -1,4 +1,4 @@
-import { enIdioma } from '@tumbite/compartido';
+import { LINEAS_CON_JEFE_ACTIVAS, enIdioma } from '@tumbite/compartido';
 import { Olvide, Restablecer } from './panel/Restablecer';
 import { AceptarInvitacion } from './panel/AceptarInvitacion';
 import { InvitacionLider } from './sitio/InvitacionLider';
@@ -19,6 +19,7 @@ import { Flex } from './sitio/Flex';
 import { Descargas } from './sitio/Descargas';
 import { Invitacion } from './sitio/Invitacion';
 import { RegistraLinea } from './sitio/RegistraLinea';
+import { UneteAlEquipoDeZona } from './sitio/UneteAlEquipoDeZona';
 import { PaginaLugar } from './sitio/Lugar';
 import { ir, useRuta } from './ruta';
 import { conIdioma, enEspanol, sinIdioma } from './rutaIdioma';
@@ -239,7 +240,12 @@ export function App() {
   if (ruta === '/register-line')
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
-        <RegistraLinea idioma={idioma} />
+        {/* C-MODELO-GERENTE-ZONA: sin líneas con jefe, la dirección vieja invita a unirse al Gerente de Zona. */}
+        {LINEAS_CON_JEFE_ACTIVAS ? (
+          <RegistraLinea idioma={idioma} />
+        ) : (
+          <UneteAlEquipoDeZona idioma={idioma} />
+        )}
       </Sitio>
     );
   if (ruta === '/franchise')

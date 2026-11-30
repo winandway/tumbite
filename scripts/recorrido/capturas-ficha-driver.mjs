@@ -571,10 +571,11 @@ async function correr(idioma, tokens) {
       .first()
       .click({ timeout: 60_000 });
     await d
-      .getByText(en ? 'Taxi or mototaxi team' : 'Equipo de taxi o mototaxi', { exact: true })
+      // C-MODELO-GERENTE-ZONA: la pieza muestra «Mi equipo» del Gerente de Zona, no la pantalla vieja de la línea.
+      .getByText(en ? 'My team and invitations' : 'Mi equipo e invitaciones', { exact: true })
       .first()
       .click({ timeout: 30_000 });
-    await d.getByTestId('linea-lider').waitFor({ timeout: 30_000 });
+    await d.getByTestId('mi-equipo-lider').waitFor({ timeout: 30_000 });
     await espera(1500);
     await foto(d, '06-linea');
   }

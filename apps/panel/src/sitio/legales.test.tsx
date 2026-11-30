@@ -172,20 +172,22 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(p).toMatch(/Divoox gift.*once a minute.*prevent gift fraud/);
     expect(p).toMatch(/We do not store that point/);
   });
-  it('(es y en) las líneas: qué ve el líder y a quién avisa la emergencia', () => {
+  it('C-MODELO-GERENTE-ZONA (es y en): sin líneas con jefe; la emergencia va al equipo y al responsable de la zona', () => {
+    expect(texto(PRIVACIDAD.es)).not.toMatch(/Líneas de taxi y mototaxi/);
+    expect(texto(PRIVACIDAD.en)).not.toMatch(/Taxi and moto-taxi lines/);
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /Líneas de taxi y mototaxi.*líder.*nombre y tu teléfono.*segundo contacto.*mensaje de texto/,
+      /Emergencias.*nuestro equipo y la persona responsable de tu zona.*mensaje de texto/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /Taxi and moto-taxi lines.*leader.*name and phone number.*second contact.*text message/,
+      /Emergencies.*our team and the person in charge of your zone.*text message/,
     );
   });
   it('C-EQUIPO-LIDER-REYES (es y en): qué ve el líder de un equipo y qué nunca ve', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /Equipos de conductores con su líder.*teléfono.*conectado.*pasos de tu registro.*nunca ve tus documentos/,
+      /Equipos de conductores con su líder, el Gerente de Zona.*teléfono.*conectado.*pasos de tu registro.*nunca ve tus documentos/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /Driver teams with a leader.*phone number.*online.*sign-up steps.*never sees your documents/,
+      /Driver teams with a leader, the Zone Manager.*phone number.*online.*sign-up steps.*never sees your documents/,
     );
   });
   it('la fecha de la política es la del cambio', () => {

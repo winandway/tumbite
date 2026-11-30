@@ -15,7 +15,7 @@ describe('InvitacionLider', () => {
         new Response(
           JSON.stringify({
             invitacion: {
-              linea: 'Línea Ejemplo',
+              linea: 'Equipo Ejemplo',
               ciudad: 'Ciudad de ejemplo',
               correo: 'lider@ejemplo.com',
             },
@@ -25,7 +25,7 @@ describe('InvitacionLider', () => {
     );
     render(<InvitacionLider idioma="es" token={TOKEN} />);
     expect(
-      await screen.findByText(/líder de la línea «Línea Ejemplo» en Ciudad de ejemplo/),
+      await screen.findByText(/dirigir el equipo «Equipo Ejemplo» de Divoox en Ciudad de ejemplo/),
     ).toBeTruthy();
     expect(screen.getByTestId('invitacion-lider-correo').textContent).toBe('lider@ejemplo.com');
     expect(screen.getByTestId('invitacion-lider-crear').getAttribute('href')).toBe(

@@ -2,6 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { TOPE_EMERGENCIAS_LINEA_DIA, textoEmergenciaLinea } from './lineas';
 
+// C-MODELO-GERENTE-ZONA: el modelo de líneas con jefe está APAGADO para todos (modeloZona.test.ts lo
+// prueba). Estas pruebas encienden la bandera solo aquí para que el código guardado siga probado por si
+// Richard lo vuelve a encender.
+vi.mock('@tumbite/compartido', async (original) => ({
+  ...(await original<typeof import('@tumbite/compartido')>()),
+  LINEAS_CON_JEFE_ACTIVAS: true,
+}));
+
 /**
  * C-LINEAS-TAXI (19 nov 2026) — todos los países. Líneas de taxi y mototaxi con su líder: se crean con
  * aprobación del equipo, el conductor pide entrar y el líder acepta, un conductor una sola línea, el código

@@ -3,6 +3,12 @@
 Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
 Las reglas globales de Richard aplican; estas se suman.
 
+## UN SOLO GERENTE DE ZONA, SIN LÍNEAS CON JEFE (REGLA PRINCIPAL, Richard, 30 nov 2026)
+
+- **Antes de tocar líderes, equipos, invitaciones, registro con código, publicidad, videos o textos de conductores, se lee `docs/MODELO-GERENTE-DE-ZONA.md`** (copia de la fuente única de Gerencia). Si un pedido lo contradice, se para y se dice en una línea qué regla choca.
+- En cada zona manda UN Gerente de Zona con un solo código. No existen «presidentes» ni «dueños de línea» con su código, su QR, aceptar o rechazar, sacar gente ni avisos de pánico. Las líneas de taxi solo se INVITAN a unirse al equipo del Gerente. Palabras: «equipo», «Gerente de Zona», «únete al equipo de …».
+- Lo que quedó del modelo viejo está apagado con la bandera `LINEAS_CON_JEFE_ACTIVAS` (`packages/compartido/src/modeloZona.ts`, candado C-MODELO-GERENTE-ZONA). Solo se enciende con orden escrita de Richard. En los datos el equipo del Gerente sigue guardado como «línea»: eso nunca se muestra.
+
 ## EL MENÚ DEL PANEL VA POR USO: LO DIARIO ARRIBA, LA CONFIGURACIÓN ADENTRO (REGLA PRINCIPAL, Richard, 25 nov 2026)
 
 > Sus palabras: _«todo lo que se usa del día a día debe estar allí… todo lo que sea configuración, metido en configuración… verificación debería estar abajo de resumen porque es el botón que uno más usa. Dale prioridad a lo que tiene prioridad»_.
@@ -213,6 +219,7 @@ INVESTIGACIÓN → EVIDENCIA [REA] / [OBS] / [DOC] → DIAGRAMA → COMPARACIÓN
 
 ## Leer antes de trabajar
 
+- `docs/MODELO-GERENTE-DE-ZONA.md` — UN Gerente de Zona por zona, sin líneas con jefe. Se lee ANTES de tocar líderes, equipos o publicidad.
 - `docs/REQUISITOS.md` — documento madre (modelo de dinero, planes, regalos, niveles, fases).
 - `docs/PANTALLAS-Y-PLAN.md` — mapa de pantallas y los 10 pasos de la Fase 1.
 - `docs/ROADMAP-DIVOOX.md` — EL PLAN MAESTRO desde el 29 oct: estado de cada servicio y las siete etapas en orden. La fila (`FILA.md`) lo sigue. (`docs/ROADMAP.md` queda como historia.)

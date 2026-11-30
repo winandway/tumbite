@@ -3008,16 +3008,16 @@ const es: SeccionDocs[] = [
         id: 'invite-drivers-and-teams',
         titulo: 'Invita conductores y arma tu equipo: gana saldo por cada uno',
         resumen:
-          'Con tu código o tu enlace invitas a otros conductores. Cuando tu invitado completa sus primeras carreras, ganas saldo. Si eres líder de una línea, tu equipo queda unido a ti y ves cuántos están registrados, aprobados y activos.',
+          'Con tu código o tu enlace invitas a otros conductores. Cuando tu invitado completa sus primeras carreras, ganas saldo. Si eres Gerente de Zona, tu equipo queda unido a ti y ves cuántos están registrados, aprobados y activos.',
         explicacion: [
           'Abre Cuenta → «Mi equipo e invitaciones». Ahí está tu código, tu QR y el botón «Compartir mi enlace» para mandarlo por WhatsApp.',
           'Tu invitado abre el enlace, baja Divoox Driver y escribe tu código en «Código de invitación» al crear su cuenta. Si se le olvidó, lo escribe después en «Mi equipo e invitaciones» → «¿Te invitaron?», antes de su primera carrera.',
           'Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones.',
           'Tu invitado recibe el regalo de arranque de su ciudad, si está encendido.',
           'Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes.',
-          'Líderes de equipo: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Si tu equipo pide aceptar a cada uno, lo aceptas ahí mismo con un toque.',
+          'Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Si tu equipo pide aceptar a cada uno, lo aceptas ahí mismo con un toque.',
           'Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar.',
-          'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su líder.',
+          'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona.',
         ],
         capturas: [
           {
@@ -8833,16 +8833,16 @@ const en: SeccionDocs[] = [
         id: 'invite-drivers-and-teams',
         titulo: 'Invite drivers and build your team: earn balance for each one',
         resumen:
-          'With your code or link you invite other drivers. When your invitee completes their first trips, you earn balance. If you lead a group, your team stays linked to you and you see how many are signed up, approved and active.',
+          'With your code or link you invite other drivers. When your invitee completes their first trips, you earn balance. If you are a Zone Manager, your team stays linked to you and you see how many are signed up, approved and active.',
         explicacion: [
           'Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button.',
           'Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip.',
           'You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions.',
           'Your invitee gets their city’s starter gift, if it’s on.',
           'Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person.',
-          'Team leaders: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. If your team asks you to accept each person, you accept them right there with one tap.',
+          'Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. If your team asks you to accept each person, you accept them right there with one tap.',
           'At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish.',
-          'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their leader is.',
+          'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is.',
         ],
         capturas: [
           {

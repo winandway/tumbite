@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
+import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { CAPTURAS_LINEAS, GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 
 /**
@@ -56,7 +57,11 @@ describe('C-LINEAS-TAXI: las guías públicas', () => {
         (GUIAS_LINEAS[i][k].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
       ),
     );
-    expect(LINEAS_PUBLICADA, 'cambia LINEAS_PUBLICADA al tomar las capturas').toBe(existen);
+    // C-MODELO-GERENTE-ZONA: con el modelo de líneas con jefe apagado, las guías NO van a Docs aunque
+    // sus capturas sigan guardadas.
+    expect(LINEAS_PUBLICADA, 'cambia LINEAS_PUBLICADA al tomar las capturas').toBe(
+      LINEAS_CON_JEFE_ACTIVAS && existen,
+    );
     const en = (id: string) =>
       DOCS.es.find((s) => s.id === 'drivers')?.guias.some((g) => g.id === id) ?? false;
     expect(en('register-your-line')).toBe(LINEAS_PUBLICADA);

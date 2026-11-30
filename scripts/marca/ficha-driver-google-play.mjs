@@ -30,7 +30,7 @@ export const PIEZAS = [
   ['03-moto-o-carro', 'Trabaja en *moto o carro*', 'Drive a *motorcycle or car*'],
   ['04-registro-guiado', 'Registro guiado, *foto por foto*', 'Guided sign-up, *photo by photo*'],
   ['05-saldo', 'Tu saldo, *siempre claro*', 'Your balance, *always clear*'],
-  ['06-linea', 'Tu línea y *tu equipo*', 'Your line and *your team*'],
+  ['06-linea', 'Únete a *tu equipo*', 'Join *your team*'],
   ['07-foto-entrada', 'Ves la *foto de la entrada*', 'See the *entrance photo*'],
   ['08-camila', 'Camila *te ayuda*', 'Camila is *here to help*'],
 ];

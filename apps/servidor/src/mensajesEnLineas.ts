@@ -1,8 +1,11 @@
+import { MENSAJE_EQUIPO_DE_ZONA } from '@tumbite/compartido';
 /**
  * C-LINEAS-TAXI (19 nov 2026): los mensajes de las líneas de taxi y mototaxi en inglés. Se suman a
  * MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_LINEAS: [string, string][] = [
+  // C-MODELO-GERENTE-ZONA
+  [MENSAJE_EQUIPO_DE_ZONA.es, MENSAJE_EQUIPO_DE_ZONA.en],
   [
     'Ese líder ya tiene otra invitación pendiente. Anúlala antes.',
     'That leader already has another pending invitation. Cancel it first.',
@@ -22,17 +25,14 @@ export const MENSAJES_EN_LINEAS: [string, string][] = [
     'We are receiving a lot of requests. Please try again in a few hours.',
   ],
   ['Esa solicitud ya no está pendiente.', 'That request is no longer pending.'],
-  ['Esa línea no está disponible.', 'That line is not available.'],
-  ['Tú eres el líder de esta línea.', 'You are the leader of this line.'],
+  ['Ese equipo no está disponible.', 'That team is not available.'],
+  ['Tú diriges este equipo.', 'You lead this team.'],
   [
-    'Ya estás en una línea. Pídele a tu líder que te saque antes de entrar a otra.',
-    'You are already in a line. Ask your leader to remove you before joining another one.',
+    'Ya estás en un equipo. Escríbenos a soporte si necesitas cambiarte.',
+    'You are already on a team. Contact support if you need to switch.',
   ],
-  ['Esta pantalla es del líder de la línea.', 'This screen is for the line leader.'],
-  [
-    'Ese conductor ya está en otra línea o equipo.',
-    'That driver is already in another line or team.',
-  ],
+  ['Esta pantalla es del Gerente de Zona.', 'This screen is for the Zone Manager.'],
+  ['Ese conductor ya está en otro equipo.', 'That driver is already on another team.'],
   ['El líder no puede sacarse a sí mismo.', 'The leader can’t remove themselves.'],
   ['Ese conductor no está en tu línea.', 'That driver is not in your line.'],
   ['Ese conductor no existe.', 'That driver does not exist.'],

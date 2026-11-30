@@ -119,14 +119,15 @@ export const CONOCIMIENTO_DOCS: readonly EntradaDocs[] = [
   },
   {
     id: 'mi-linea',
-    guia: 'drivers/your-line',
+    // C-MODELO-GERENTE-ZONA: ya no hay líneas con jefe; se responde con el equipo del Gerente de Zona.
+    guia: 'drivers/invite-drivers-and-teams',
     palabras: [
       ...['mi linea', 'linea', 'lider', 'codigo de la linea', 'codigo de linea', 'mi grupo'],
       ...['entrar a una linea', 'cambiar de linea', 'esperando que el lider', 'qr de la linea'],
       ...['my line', 'line code', 'leader', 'join a line', 'change line', 'my group'],
     ],
-    es: 'Si trabajas en una línea de taxis o mototaxis, abre «Mi línea» en tu perfil de Divoox Driver. Entras con el código de tu línea o eligiéndola de la lista de tu ciudad, y tu líder acepta tu solicitud. Estás en una sola línea a la vez; para cambiar, pídele a tu líder que te saque de la suya. Si eres líder, ahí ves tu código, tu QR, las solicitudes y tu equipo.',
-    en: 'If you work in a taxi or moto-taxi line, open “My line” in your Divoox Driver profile. You join with your line’s code or by picking it from your city’s list, and your leader accepts your request. You are in one line at a time; to switch, ask your leader to remove you from theirs. If you are the leader, that is where you see your code, your QR, the requests and your team.',
+    es: 'En Divoox cada zona tiene un Gerente de Zona y los conductores trabajan en su equipo. Si trabajas en una línea de taxis o mototaxis, tú y tu gente se unen a ese equipo con el código del Gerente de Zona: lo escribes al crear tu cuenta o después en «Mi equipo e invitaciones», dentro de tu perfil de Divoox Driver. Si no sabes quién es el Gerente de Zona de tu ciudad, te lo digo.',
+    en: 'On Divoox every zone has a Zone Manager and drivers work on their team. If you work in a taxi or moto-taxi line, you and your people join that team with the Zone Manager’s code: you enter it when you create your account or later under “My team and invitations” in your Divoox Driver profile. If you do not know who your city’s Zone Manager is, I can tell you.',
   },
   {
     id: 'regalo-del-pasajero',

@@ -195,16 +195,16 @@ export const PLANTILLAS_DE_FABRICA: Record<PasoRezagado, PlantillasPaso> = {
   },
   linea: {
     es: {
-      asunto: 'Únete a tu línea en Divoox',
+      asunto: 'Únete al equipo de tu Gerente de Zona en Divoox',
       texto:
-        'Hola, {nombre}. Soy Camila, de Divoox. En tu ciudad los conductores trabajan por línea y tu cuenta todavía no está en ninguna.\n\nPídele a tu líder su código o su enlace, abre Divoox Driver y entra en «Tu línea» para unirte:\n{enlace}\n\nSi no sabes cuál es tu línea, respóndeme con el nombre de tu líder y te ayudo.',
-      sms: 'Divoox: {nombre}, tu cuenta aun no esta en una linea. Pide el codigo a tu lider y entra en Tu linea: {enlace_corto} Camila',
+        'Hola, {nombre}. Soy Camila, de Divoox. En tu ciudad los conductores trabajan en el equipo del Gerente de Zona y tu cuenta todavía no está en él.\n\nPídele su código al Gerente de Zona, abre Divoox Driver y escríbelo en «Mi equipo e invitaciones», dentro de tu perfil:\n{enlace}\n\nSi no sabes quién es el Gerente de Zona de tu ciudad, respóndeme y te ayudo.',
+      sms: 'Divoox: {nombre}, unete al equipo del Gerente de Zona: pidele su codigo y escribelo en Mi equipo e invitaciones: {enlace_corto} Camila',
     },
     en: {
-      asunto: 'Join your line on Divoox',
+      asunto: 'Join your Zone Manager’s team on Divoox',
       texto:
-        'Hi {nombre}, this is Camila from Divoox. In your city drivers work in lines and your account is not in one yet.\n\nAsk your leader for the code or link, open Divoox Driver and go to “Your line” to join:\n{enlace}\n\nIf you do not know which line is yours, reply with your leader’s name and I will help.',
-      sms: 'Divoox: {nombre}, your account is not in a line yet. Ask your leader for the code and open Your line: {enlace_corto} Camila',
+        'Hi {nombre}, this is Camila from Divoox. In your city drivers work on the Zone Manager’s team and your account is not on it yet.\n\nAsk the Zone Manager for their code, open Divoox Driver and enter it under “My team and invitations” in your profile:\n{enlace}\n\nIf you do not know who your city’s Zone Manager is, reply and I will help.',
+      sms: 'Divoox: {nombre}, join the Zone Manager team: ask for their code and enter it in My team and invitations: {enlace_corto} Camila',
     },
   },
   correo: {
@@ -303,8 +303,14 @@ const AVISO: Record<PasoRezagado, Record<Idioma, { titulo: string; cuerpo: strin
     en: { titulo: 'Your account is approved', cuerpo: 'Tap “Go online” to start getting trips.' },
   },
   linea: {
-    es: { titulo: 'Únete a tu línea', cuerpo: 'Pide el código a tu líder y entra en «Tu línea».' },
-    en: { titulo: 'Join your line', cuerpo: 'Ask your leader for the code and go to “Your line”.' },
+    es: {
+      titulo: 'Únete al equipo de tu zona',
+      cuerpo: 'Pide su código al Gerente de Zona y escríbelo en «Mi equipo e invitaciones».',
+    },
+    en: {
+      titulo: 'Join your zone’s team',
+      cuerpo: 'Ask the Zone Manager for their code and enter it under “My team and invitations.”',
+    },
   },
   correo: {
     es: {

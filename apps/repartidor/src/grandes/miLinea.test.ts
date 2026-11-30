@@ -28,3 +28,22 @@ describe('Mi línea (Driver)', () => {
     expect(s).toMatch(/titulo: 'Taxi or mototaxi team'/);
   });
 });
+
+/**
+ * C-MODELO-GERENTE-ZONA (30 nov 2026): «Equipo de taxi o mototaxi» era del modelo viejo de líneas con jefe.
+ * Con la bandera apagada no aparece en el perfil ni se abre, y «Mi equipo e invitaciones» sigue a la vista.
+ */
+describe('C-MODELO-GERENTE-ZONA · Driver sin la entrada vieja de la línea', () => {
+  const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+  it('la fila «Equipo de taxi o mototaxi» y su pantalla dependen de la bandera', () => {
+    expect(inicio).toMatch(
+      /LINEAS_CON_JEFE_ACTIVAS\s*\?\s*fila\(\s*idioma === 'en' \? 'Taxi or mototaxi team'/,
+    );
+    expect(inicio).toMatch(/vista === 'miLinea' && LINEAS_CON_JEFE_ACTIVAS/);
+  });
+  it('«Mi equipo e invitaciones» del Gerente de Zona sigue sin condición', () => {
+    expect(inicio).toMatch(
+      /\{fila\(\s*idioma === 'en' \? 'My team and invitations' : 'Mi equipo e invitaciones',\s*\(\) => setVista\('miEquipo'\)/,
+    );
+  });
+});

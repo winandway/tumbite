@@ -7,6 +7,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { pasaTurnstile } from '../turnstile';
 import { resolverCodigo } from '../programaReferidos';
+import { LINEAS_CON_JEFE_ACTIVAS, MENSAJE_EQUIPO_DE_ZONA } from '@tumbite/compartido';
 import {
   TIPOS_LINEA,
   anularInvitacionLider,
@@ -47,6 +48,13 @@ const enlaceDriver = (c: Parameters<typeof sitioPublico>[0]) => `${sitioPublico(
 
 const tipo = z.enum(TIPOS_LINEA, { error: 'Elige taxi, mototaxi o los dos.' });
 const celular = z.string().trim().min(7, { error: 'Escribe el celular completo.' }).max(24);
+
+/**
+ * C-MODELO-GERENTE-ZONA: lo que era del modelo viejo de líneas con jefe (elegir una línea de la lista,
+ * sacar a un conductor, el formulario «Registra tu línea») responde 410 con el camino nuevo: unirse al
+ * equipo del Gerente de Zona con su código. Las apps viejas que aún lo muestran reciben ese mensaje.
+ */
+const modeloViejoApagado = () => new ErrorDatos(MENSAJE_EQUIPO_DE_ZONA.es, undefined, 410);
 
 // ───────────── Superadmin ─────────────
 
@@ -335,6 +343,7 @@ lineas.get('/publico/lineas/ciudades', limiteIntentos(60, 60_000), async (c) => 
 });
 
 lineas.post('/publico/lineas/solicitud', limiteIntentosPersistente(5, 3_600_000), async (c) => {
+  if (!LINEAS_CON_JEFE_ACTIVAS) throw modeloViejoApagado();
   const ok = await pasaTurnstile(
     c.env.TURNSTILE_SECRET_KEY,
     c.req.header('cf-turnstile-response'),
@@ -388,7 +397,7 @@ lineas.get('/repartidor/lineas', async (c) => {
     )
     .bind(u.id)
     .first<{ zona: string | null }>();
-  if (!f?.zona) return c.json({ lineas: [], ciudad: null });
+  if (!f?.zona || !LINEAS_CON_JEFE_ACTIVAS) return c.json({ lineas: [], ciudad: f?.zona ?? null });
   return c.json({
     lineas: await lineasDeCiudad(db, f.zona, c.req.query('q') ?? ''),
     ciudad: f.zona,
@@ -410,6 +419,7 @@ lineas.post('/repartidor/linea/pedir', limiteIntentos(10, 60_000), async (c) => 
     const r = await usarCodigoDeConductor(c.env, db, u.id, d.codigo);
     return c.json({ ok: true, pendiente: Boolean(r.linea), linea: r.linea }, 201);
   }
+  if (!LINEAS_CON_JEFE_ACTIVAS) throw modeloViejoApagado();
   if (!d.lineaId) throw new ErrorDatos('Elige tu línea de la lista.', 'lineaId', 422);
   const r = await pedirEntrada(c.env, db, u.id, d.lineaId);
   return c.json({ ok: true, pendiente: true, linea: r.linea.nombre }, 201);
@@ -424,6 +434,7 @@ lineas.post('/repartidor/linea/solicitudes/:id', async (c) => {
 
 lineas.post('/repartidor/linea/miembros/:id/sacar', async (c) => {
   const u = exigir(c, 'repartidor');
+  if (!LINEAS_CON_JEFE_ACTIVAS) throw modeloViejoApagado();
   await sacarDeLinea(base(c), u.id, c.req.param('id'));
   return c.json({ ok: true });
 });

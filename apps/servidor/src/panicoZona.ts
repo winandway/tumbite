@@ -3,6 +3,7 @@ import { correosEquipo, smsEquipo } from './avisosEquipo';
 import { type Idioma, notificar } from './notificaciones';
 import { zonaPara } from './rutas/zonas';
 import { avisarLinea } from './lineas';
+import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
 
@@ -202,8 +203,10 @@ export async function smsDePanicoPermitido(db: D1Database, usuarioId: string): P
 export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico): Promise<number> {
   // C-LINEAS-TAXI: si el conductor está en una línea, el líder y el segundo contacto reciben el aviso además
   // del responsable de la zona (más avisos, nunca menos). Si falla, la emergencia sigue su camino.
+  // C-MODELO-GERENTE-ZONA: sin líneas con jefe, la emergencia ya no le llega al jefe de una línea; sigue
+  // llegando al responsable de la zona y al equipo de Divoox, como siempre.
   let deLinea = 0;
-  if (p.rol !== 'pasajero')
+  if (p.rol !== 'pasajero' && LINEAS_CON_JEFE_ACTIVAS)
     deLinea = await avisarLinea(env, db, {
       usuarioId: p.usuarioId,
       nombre: p.nombre,

@@ -13,32 +13,32 @@ export const enlaceInvitacionLider = (sitio: string, token: string) =>
 
 const TEXTOS = {
   es: {
-    asunto: (linea: string) => `Te invitamos a llevar la línea ${linea} en Divoox`,
+    asunto: (linea: string) => `Te invitamos a ser Gerente de Zona de Divoox: equipo ${linea}`,
     cuerpo: (linea: string, ciudad: string, enlace: string) =>
       `Hola.
 
-El equipo de Divoox te invitó a ser el líder de la línea «${linea}» en ${ciudad}.
+El equipo de Divoox te invitó a ser Gerente de Zona y dirigir el equipo «${linea}» en ${ciudad}.
 
 Para empezar, crea tu cuenta en Divoox Driver con este mismo correo. Toca este enlace y sigue los pasos:
 
 ${enlace}
 
-En cuanto crees tu cuenta, la línea queda a tu nombre sola: no tienes que hacer nada más. Desde «Mi línea» compartes el código con tus conductores y aceptas a los que piden entrar.
+En cuanto crees tu cuenta, el equipo queda a tu nombre solo: no tienes que hacer nada más. Desde «Mi equipo e invitaciones» compartes tu código con tu gente y ves qué le falta a cada uno.
 
 Si no esperabas este correo, no hagas nada.`,
   },
   en: {
-    asunto: (linea: string) => `You’re invited to lead ${linea} on Divoox`,
+    asunto: (linea: string) => `You’re invited to be a Divoox Zone Manager: team ${linea}`,
     cuerpo: (linea: string, ciudad: string, enlace: string) =>
       `Hi.
 
-The Divoox team invited you to be the leader of the “${linea}” line in ${ciudad}.
+The Divoox team invited you to be a Zone Manager and lead the “${linea}” team in ${ciudad}.
 
 To get started, create your Divoox Driver account with this same email. Tap this link and follow the steps:
 
 ${enlace}
 
-As soon as you create your account, the line is yours automatically: there’s nothing else to do. From “My line” you share the code with your drivers and accept the ones who ask to join.
+As soon as you create your account, the team is yours automatically: there’s nothing else to do. From “My team and invitations” you share your code with your people and see what each one is missing.
 
 If you weren’t expecting this email, you can ignore it.`,
   },

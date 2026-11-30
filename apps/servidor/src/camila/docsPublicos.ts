@@ -1253,7 +1253,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "drivers/invite-drivers-and-teams",
   "titulo": "Invita conductores y arma tu equipo: gana saldo por cada uno",
-  "resumen": "Con tu código o tu enlace invitas a otros conductores. Cuando tu invitado completa sus primeras carreras, ganas saldo. Si eres líder de una línea, tu equipo queda unido a ti y ves cuántos están registrados, aprobados y activos.",
+  "resumen": "Con tu código o tu enlace invitas a otros conductores. Cuando tu invitado completa sus primeras carreras, ganas saldo. Si eres Gerente de Zona, tu equipo queda unido a ti y ves cuántos están registrados, aprobados y activos.",
   "preguntas": [
    "¿Cómo invito a otros conductores?",
    "¿Cuándo gano el saldo por invitar?",
@@ -1266,7 +1266,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tu invitado escribe tu código al crear su cuenta.",
    "Cuando complete sus carreras, el saldo entra solo."
   ],
-  "cuerpo": "Abre Cuenta → «Mi equipo e invitaciones». Ahí está tu código, tu QR y el botón «Compartir mi enlace» para mandarlo por WhatsApp. Tu invitado abre el enlace, baja Divoox Driver y escribe tu código en «Código de invitación» al crear su cuenta. Si se le olvidó, lo escribe después en «Mi equipo e invitaciones» → «¿Te invitaron?», antes de su primera carrera. Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones. Tu invitado recibe el regalo de arranque de su ciudad, si está encendido. Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes. Líderes de equipo: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Si tu equipo pide aceptar a cada uno, lo aceptas ahí mismo con un toque. Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar. Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su líder."
+  "cuerpo": "Abre Cuenta → «Mi equipo e invitaciones». Ahí está tu código, tu QR y el botón «Compartir mi enlace» para mandarlo por WhatsApp. Tu invitado abre el enlace, baja Divoox Driver y escribe tu código en «Código de invitación» al crear su cuenta. Si se le olvidó, lo escribe después en «Mi equipo e invitaciones» → «¿Te invitaron?», antes de su primera carrera. Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones. Tu invitado recibe el regalo de arranque de su ciudad, si está encendido. Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes. Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Si tu equipo pide aceptar a cada uno, lo aceptas ahí mismo con un toque. Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar. Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona."
  },
  {
   "idioma": "es",
@@ -1935,45 +1935,6 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si un día no puedes, toca «No puedo» en ese viaje."
   ],
   "cuerpo": "Cuando un cliente te elige como su conductor de confianza, te llega un aviso. Desde ese momento, cuando pide y estás conectado y cerca, su viaje te llega primero a ti, solo a ti, durante 1 minuto. El aviso del celular y la oferta lo dicen en grande, con su nombre: «Cliente fijo: Marta». La oferta sale y suena en cualquier pantalla de la app, también si estás mirando tu agenda o tus ganancias. Si el cliente arma un viaje fijo contigo (por ejemplo, la escuela de lunes a viernes), lo ves en «Clientes fijos»: la agenda de los próximos 7 días con la hora, de dónde a dónde y la forma de pago. 30 minutos antes de cada viaje te llega un aviso: conéctate para recibirlo primero. Si un día no puedes, toca «No puedo» en ese viaje: el cliente recibe un aviso y el viaje pasa a otro conductor. Si ya no vas a hacer ese viaje fijo, usa «Dejar este viaje fijo». Viajes de menores: la oferta dice «Recoges a un menor» con su nombre. Pídele su PIN de 4 números para empezar el viaje. Para recibirlos, activa «Acepto llevar menores» en tu vehículo. Cada viaje se cobra y se registra como siempre en la app. Así queda tu historial, tus calificaciones y la protección de Divoox."
- },
- {
-  "idioma": "es",
-  "ruta": "drivers/register-your-line",
-  "titulo": "Registra tu línea de taxis o mototaxis",
-  "resumen": "Si diriges una línea de taxis o mototaxis, regístrala en Divoox: tú eres el líder, tus conductores piden entrar contigo y, si alguno pide ayuda, tú te enteras primero.",
-  "preguntas": [
-   "¿Cómo registro mi línea de mototaxis?",
-   "¿Quién recibe el aviso si un conductor de mi línea pide ayuda?",
-   "¿Cuánto tarda en aprobarse mi línea?",
-   "¿Puedo tener taxis y mototaxis en la misma línea?"
-  ],
-  "pasos": [
-   "Crea tu cuenta de Divoox Driver con tu celular.",
-   "Abre «Registra tu línea» en la página de Divoox y llena los seis datos.",
-   "Espera nuestro mensaje: verificamos tu celular y aprobamos tu línea.",
-   "Abre «Mi equipo» en Divoox Driver: ahí están tu código, tu QR y tu gente.",
-   "Comparte tu código con tus conductores y acepta sus solicitudes."
-  ],
-  "cuerpo": "Una línea es tu grupo de conductores. En Divoox la línea tiene su líder (tú), su código, su enlace y su QR. Tus conductores se unen con ese código y tú aceptas a cada uno con un toque. Para registrarla llena el formulario «Registra tu línea» con seis datos: el nombre de la línea, la ciudad, si son taxis, mototaxis o los dos, cuántos conductores tiene, tu nombre y celular como líder y un segundo contacto de emergencia con su celular. Nuestro equipo verifica tu celular y aprueba la línea. Nadie crea una línea sin esa verificación. Si todavía no tienes tu cuenta de Divoox Driver, te llega tu enlace personal (por correo o por WhatsApp): crea tu cuenta con ese mismo correo o celular y la línea queda a tu nombre sola, sin hacer nada más. Cuando tu línea está lista te llega tu código. El código solo vale en la ciudad de tu línea. Compártelo por mensaje o muestra el QR: tus conductores lo escriben al crear su cuenta o desde su perfil. Seguridad: si un conductor de tu línea toca el botón de emergencia en la app, tú y tu segundo contacto reciben un mensaje con su nombre, su celular y su ubicación en el mapa."
- },
- {
-  "idioma": "es",
-  "ruta": "drivers/your-line",
-  "titulo": "Tu línea en Divoox Driver",
-  "resumen": "Entra a la línea de tu grupo con su código, o elígela de la lista de tu ciudad. Tu líder te acepta y, si pides ayuda, le llega tu ubicación.",
-  "preguntas": [
-   "¿Cómo entro a una línea?",
-   "¿Puedo estar en dos líneas?",
-   "¿Qué pasa cuando toco el botón de emergencia?",
-   "¿Cómo saco a un conductor de mi línea?"
-  ],
-  "pasos": [
-   "En Divoox Driver abre tu perfil y toca «Equipo de taxi o mototaxi».",
-   "Escribe el código de tu línea o elígela de la lista y toca «Pedir entrada».",
-   "Espera a que tu líder te acepte con un toque.",
-   "Si eres líder: acepta o rechaza las solicitudes y comparte tu código o tu QR."
-  ],
-  "cuerpo": "Si trabajas en una línea de taxis o mototaxis, en Divoox Driver ve a tu perfil y abre «Equipo de taxi o mototaxi». También puedes escribir el código del equipo cuando creas tu cuenta. Para entrar: escribe el código de tu línea o elígela de la lista de las líneas de tu ciudad (usa el buscador). El código solo vale en la ciudad de la línea. Tu líder recibe tu solicitud y la acepta o la rechaza con un toque. Mientras tanto verás «Esperando que el líder te acepte». Estás en una sola línea a la vez. Si quieres cambiar, pídele a tu líder que te saque de la suya. Si te invitamos a ser líder, tu línea queda a tu nombre sola en el momento en que creas tu cuenta de Divoox Driver con el correo o el celular de la invitación: no tienes que hacer nada más. Si eres el líder: en «Mi equipo» ves tu código, el QR para compartir y a cada persona desde que se registra con tu código: la aceptas con un toque y ves si está conectada y qué le falta. Para sacar a un conductor, abre «Equipo de taxi o mototaxi» y toca los tres puntos de su fila. Si tocas el botón de emergencia durante un servicio, tu líder y su segundo contacto reciben un mensaje con tu ubicación. Si no tienes línea, el aviso le llega al equipo de Divoox de tu ciudad."
  },
  {
   "idioma": "es",
@@ -4104,7 +4065,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/invite-drivers-and-teams",
   "titulo": "Invite drivers and build your team: earn balance for each one",
-  "resumen": "With your code or link you invite other drivers. When your invitee completes their first trips, you earn balance. If you lead a group, your team stays linked to you and you see how many are signed up, approved and active.",
+  "resumen": "With your code or link you invite other drivers. When your invitee completes their first trips, you earn balance. If you are a Zone Manager, your team stays linked to you and you see how many are signed up, approved and active.",
   "preguntas": [
    "How do I invite other drivers?",
    "When do I earn the balance for inviting?",
@@ -4117,7 +4078,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Your invitee enters your code when creating their account.",
    "When they complete their trips, the balance goes in on its own."
   ],
-  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Team leaders: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. If your team asks you to accept each person, you accept them right there with one tap. At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish. You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their leader is."
+  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. If your team asks you to accept each person, you accept them right there with one tap. At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish. You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is."
  },
  {
   "idioma": "en",
@@ -4785,45 +4746,6 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If you can’t make it one day, tap “Can’t make it” on that ride."
   ],
   "cuerpo": "When a rider chooses you as their trusted driver, you get a notification. From then on, when they request and you’re online and nearby, their ride reaches you first, and only you, for 1 minute. The notification and the request say it in large type, with their name: “Regular rider: Emily.” The request shows up and rings on any screen of the app, even while you’re checking your schedule or your earnings. If the rider sets up a regular ride with you (for example, school Monday to Friday), you see it in “Regular riders”: your schedule for the next 7 days with the time, where from and where to, and the payment method. 30 minutes before each ride you get a reminder: go online to receive it first. If you can’t make it one day, tap “Can’t make it” on that ride: the rider gets a notification and the ride goes to another driver. If you’ll no longer do that regular ride, use “Leave this regular ride.” Rides for minors: the request says “You’re picking up a minor” with their name. Ask for their 4-digit PIN to start the ride. To receive them, turn on “I accept minors” for your vehicle. Every ride is paid and recorded in the app as usual. That keeps your history, your ratings, and Divoox protection."
- },
- {
-  "idioma": "en",
-  "ruta": "drivers/register-your-line",
-  "titulo": "Register your taxi or mototaxi line",
-  "resumen": "If you run a line of taxis or mototaxis, register it on Divoox: you are the leader, your drivers ask to join through you and, if one of them asks for help, you hear about it first.",
-  "preguntas": [
-   "How do I register my mototaxi line?",
-   "Who gets the alert if a driver in my line asks for help?",
-   "How long does it take for my line to be approved?",
-   "Can I have taxis and mototaxis in the same line?"
-  ],
-  "pasos": [
-   "Create your Divoox Driver account with your cell phone.",
-   "Open “Register your line” on the Divoox website and fill in the six details.",
-   "Wait for our message: we verify your cell phone and approve your line.",
-   "Open “My team” in Divoox Driver: your code, your QR and your people are there.",
-   "Share your code with your drivers and accept their requests."
-  ],
-  "cuerpo": "A line is your group of drivers. On Divoox the line has its leader (you), its code, its link and its QR. Your drivers join with that code and you accept each one with a tap. To register it, fill in the “Register your line” form with six details: the line’s name, the city, whether it’s taxis, mototaxis or both, how many drivers it has, your name and cell phone as the leader, and a second emergency contact with their cell phone. Our team verifies your cell phone and approves the line. Nobody creates a line without that check. If you don’t have a Divoox Driver account yet, you get your personal link (by email or WhatsApp): create your account with that same email or cell phone and the line is yours automatically, with nothing else to do. When your line is ready you get your code. The code only works in your line’s city. Share it by message or show the QR: your drivers enter it when they create their account or from their profile. Safety: if a driver in your line taps the emergency button in the app, you and your second contact get a message with the driver’s name, cell phone and map location."
- },
- {
-  "idioma": "en",
-  "ruta": "drivers/your-line",
-  "titulo": "Your line in Divoox Driver",
-  "resumen": "Join your group’s line with its code, or choose it from the list for your city. Your leader accepts you and, if you ask for help, gets your location.",
-  "preguntas": [
-   "How do I join a line?",
-   "Can I be in two lines?",
-   "What happens when I tap the emergency button?",
-   "How do I remove a driver from my line?"
-  ],
-  "pasos": [
-   "In Divoox Driver, open your profile and tap “Taxi or mototaxi team.”",
-   "Enter your line’s code or choose it from the list and tap “Ask to join.”",
-   "Wait for your leader to accept you with one tap.",
-   "If you’re the leader: accept or decline requests and share your code or QR."
-  ],
-  "cuerpo": "If you work in a taxi or mototaxi line, open your profile in Divoox Driver and tap “Taxi or mototaxi team.” You can also enter the team’s code when you create your account. To join: enter your line’s code or choose it from the list of lines in your city (use the search). The code only works in the line’s city. Your leader gets your request and accepts or declines it with a tap. Meanwhile you’ll see “Waiting for the leader to accept you.” You are in one line at a time. If you want to switch, ask your leader to remove you from theirs. If we invited you to be a leader, your line is yours automatically the moment you create your Divoox Driver account with the email or cell phone from the invitation: there’s nothing else to do. If you’re the leader: in “My team” you see your code, the QR to share and each person from the moment they sign up with your code: you accept them with one tap and see whether they’re online and what they’re missing. To remove a driver, open “Taxi or mototaxi team” and tap the three dots on their row. If you tap the emergency button during a service, your leader and their second contact get a message with your location. If you have no line, the alert goes to the Divoox team in your city."
  },
  {
   "idioma": "en",

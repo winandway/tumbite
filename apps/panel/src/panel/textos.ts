@@ -83,7 +83,7 @@ const es = {
     'city-waitlist': 'Espera por ciudad',
     agents: 'Agentes',
     referrals: 'Referidos y equipos',
-    lines: 'Líneas de taxi y mototaxi',
+    lines: 'Equipos de zona',
     approvals: 'Para aprobar',
     rides: 'Viajes · Emergencias y tarifas',
     // C-MENU-POR-USO: abre y cierra países y servicios; nunca aprueba conductores ni motos.
@@ -190,7 +190,7 @@ const en: T = {
     'city-waitlist': 'Waitlist by city',
     agents: 'Agents',
     referrals: 'Referrals and teams',
-    lines: 'Taxi and mototaxi lines',
+    lines: 'Zone teams',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',
     moto: 'Countries and services',

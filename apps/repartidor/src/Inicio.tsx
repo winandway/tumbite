@@ -71,6 +71,7 @@ import {
   type VistaPagoComida,
   errorCasilla,
   tecladoDe,
+  LINEAS_CON_JEFE_ACTIVAS,
 } from '@tumbite/compartido';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -2687,7 +2688,8 @@ export function Inicio() {
       <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />,
     );
   // C-LINEAS-TAXI: su línea de taxi o mototaxi, las solicitudes y su equipo.
-  if (vista === 'miLinea') return lienzo('perfil', <MiLinea api={api} idioma={idioma} />);
+  if (vista === 'miLinea' && LINEAS_CON_JEFE_ACTIVAS)
+    return lienzo('perfil', <MiLinea api={api} idioma={idioma} />);
   // C-ESTOY-AQUI: los lugares que el equipo le pidió medir en la calle.
   if (vista === 'puntosPorMedir')
     return lienzo('cuenta', <PuntosPorMedir api={api} idioma={idioma} />);
@@ -3014,14 +3016,18 @@ export function Inicio() {
                   ? 'Your code, your people and what each one is missing'
                   : 'Tu código, tu gente y qué le falta a cada uno',
               )}
-              {fila(
-                idioma === 'en' ? 'Taxi or mototaxi team' : 'Equipo de taxi o mototaxi',
-                () => setVista('miLinea'),
-                false,
-                idioma === 'en'
-                  ? 'Ask to join your city’s taxi or mototaxi team'
-                  : 'Pide entrar al equipo de taxi o mototaxi de tu ciudad',
-              )}
+              {/* C-MODELO-GERENTE-ZONA: «Equipo de taxi o mototaxi» era del modelo viejo de líneas con jefe; queda
+                  apagado. Se entra al equipo del Gerente de Zona con su código desde «Mi equipo e invitaciones». */}
+              {LINEAS_CON_JEFE_ACTIVAS
+                ? fila(
+                    idioma === 'en' ? 'Taxi or mototaxi team' : 'Equipo de taxi o mototaxi',
+                    () => setVista('miLinea'),
+                    false,
+                    idioma === 'en'
+                      ? 'Ask to join your city’s taxi or mototaxi team'
+                      : 'Pide entrar al equipo de taxi o mototaxi de tu ciudad',
+                  )
+                : null}
             </>
           ) : null}
           {fila(tg.calif.titulo, () => setVista('calificaciones'))}

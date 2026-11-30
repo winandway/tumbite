@@ -50,7 +50,7 @@ describe('C-INVITAR-LIDER-UN-PASO en el panel', () => {
     const campos = caja.querySelectorAll('input');
     await userEvent.type(campos[0]!, 'Línea Ejemplo');
     await userEvent.type(campos[1]!, '+10000000000');
-    await userEvent.click(screen.getByRole('button', { name: 'Crear la línea' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear el equipo' }));
     // Un solo paso: nada de segundo botón, y el aviso dice qué hacer.
     expect(await screen.findByText(/quedó invitado\. Mándale su enlace por WhatsApp/)).toBeTruthy();
     expect(creadas).toHaveLength(1);

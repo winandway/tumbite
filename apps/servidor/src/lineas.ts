@@ -704,20 +704,19 @@ export async function pedirEntrada(
   equipoId: string,
 ) {
   const l = await lineaPorId(db, equipoId);
-  if (!l || !l.activa) throw new ErrorDatos('Esa línea no está disponible.', 'codigo', 404);
-  if (l.liderId === usuarioId)
-    throw new ErrorDatos('Tú eres el líder de esta línea.', 'codigo', 409);
+  if (!l || !l.activa) throw new ErrorDatos('Ese equipo no está disponible.', 'codigo', 404);
+  if (l.liderId === usuarioId) throw new ErrorDatos('Tú diriges este equipo.', 'codigo', 409);
   const ya = await lineaDe(db, usuarioId);
   if (ya?.rol === 'miembro' || ya?.rol === 'lider')
     throw new ErrorDatos(
-      'Ya estás en una línea. Pídele a tu líder que te saque antes de entrar a otra.',
+      'Ya estás en un equipo. Escríbenos a soporte si necesitas cambiarte.',
       'codigo',
       409,
     );
   if (ya?.rol === 'pendiente' && ya.equipoId === equipoId) return { linea: l, repetido: true };
   const zona = await zonaDelConductor(db, usuarioId);
   if (zona && zona !== l.zonaId)
-    throw new ErrorDatos(`Esa línea es de ${l.ciudad}. Su código solo vale allá.`, 'codigo', 409);
+    throw new ErrorDatos(`Ese equipo es de ${l.ciudad}. Su código solo vale allá.`, 'codigo', 409);
   await db
     .prepare(
       `INSERT INTO pedidos_linea (usuario_id, equipo_id, estado) VALUES (?, ?, 'pendiente')
@@ -753,7 +752,7 @@ export async function resolverPedido(
 ) {
   const mia = await lineaDe(db, liderId);
   if (mia?.rol !== 'lider')
-    throw new ErrorDatos('Esta pantalla es del líder de la línea.', undefined, 403);
+    throw new ErrorDatos('Esta pantalla es del Gerente de Zona.', undefined, 403);
   const p = await db
     .prepare(
       "SELECT 1 AS si FROM pedidos_linea WHERE usuario_id = ? AND equipo_id = ? AND estado = 'pendiente'",
@@ -766,7 +765,7 @@ export async function resolverPedido(
       .prepare('SELECT 1 AS si FROM miembros_equipo WHERE usuario_id = ?')
       .bind(usuarioId)
       .first();
-    if (otra) throw new ErrorDatos('Ese conductor ya está en otra línea o equipo.', undefined, 409);
+    if (otra) throw new ErrorDatos('Ese conductor ya está en otro equipo.', undefined, 409);
     await db.batch([
       db
         .prepare('INSERT OR IGNORE INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
@@ -790,15 +789,15 @@ export async function resolverPedido(
     await notificar(env, db, { id: usuarioId, app: 'repartidor' }, (i) => ({
       titulo: aceptar
         ? i === 'es'
-          ? 'Ya estás en la línea'
-          : 'You are in the line'
+          ? 'Ya estás en el equipo'
+          : 'You are on the team'
         : i === 'es'
           ? 'Tu solicitud no fue aceptada'
           : 'Your request was declined',
       cuerpo: aceptar
         ? i === 'es'
-          ? `${l.nombre} te aceptó. Tus avisos de emergencia le llegan a tu líder.`
-          : `${l.nombre} accepted you. Your emergency alerts now reach your leader.`
+          ? `Ya eres parte del equipo ${l.nombre}. Conéctate cuando quieras para recibir viajes.`
+          : `You are now on the ${l.nombre} team. Go online whenever you want to get trips.`
         : i === 'es'
           ? `${l.nombre} no aceptó tu solicitud.`
           : `${l.nombre} did not accept your request.`,
@@ -810,7 +809,7 @@ export async function resolverPedido(
 export async function sacarDeLinea(db: D1Database, liderId: string, usuarioId: string) {
   const mia = await lineaDe(db, liderId);
   if (mia?.rol !== 'lider')
-    throw new ErrorDatos('Esta pantalla es del líder de la línea.', undefined, 403);
+    throw new ErrorDatos('Esta pantalla es del Gerente de Zona.', undefined, 403);
   if (usuarioId === liderId)
     throw new ErrorDatos('El líder no puede sacarse a sí mismo.', undefined, 409);
   const r = await db
