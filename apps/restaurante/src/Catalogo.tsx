@@ -34,6 +34,7 @@ import { BotonGrande, Insignia, Pildora, Tarjeta } from './piezas/ui';
 import {
   FORM_VACIO,
   type FormProducto,
+  type ProductoLeido,
   type ListaCat,
   type ProductoCat,
   type RespuestaImportacion,
@@ -46,6 +47,7 @@ import {
   nombreDeProducto,
   plantillaCsv,
   puedeBuscarCodigo,
+  rellenoDeLeido,
   resumenImportacion,
   rutaLista,
   skuNuevo,
@@ -112,6 +114,14 @@ const T = {
       tamano: 'El tamaño debe ser un número mayor que cero.',
       repetido: 'Ya tienes un producto con ese código. Búscalo en la lista y edítalo.',
     },
+    leerFoto: 'Leer la foto',
+    leyendoFoto: 'Leyendo la foto…',
+    leida: 'Listo: leímos la foto. Revisa el nombre y el precio antes de guardar.',
+    noLeida: 'No encontramos un producto en la foto. Escribe los datos a mano.',
+    fotoLista: 'Foto de una lista de precios',
+    fotoListaAyuda:
+      'Tómale una foto a tu lista de precios, cartel o factura: leemos cada producto y te mostramos la planilla para revisar antes de guardar.',
+    noLeidaLista: 'No encontramos productos en la foto. Prueba con más luz o sube tu Excel.',
     guardado: 'Producto guardado.',
     // Carga masiva
     importarTitulo: 'Carga masiva',
@@ -197,6 +207,15 @@ const T = {
       tamano: 'The size must be a number greater than zero.',
       repetido: 'You already have a product with that barcode. Find it in the list and edit it.',
     },
+    leerFoto: 'Read the photo',
+    leyendoFoto: 'Reading the photo…',
+    leida: 'Done: we read the photo. Check the name and price before saving.',
+    noLeida: 'We didn’t find a product in the photo. Type the details.',
+    fotoLista: 'Photo of a price list',
+    fotoListaAyuda:
+      'Take a photo of your price list, sign or invoice: we read each product and show you the sheet to check before saving.',
+    noLeidaLista:
+      'We didn’t find products in the photo. Try with more light or upload your spreadsheet.',
     guardado: 'Product saved.',
     importarTitulo: 'Bulk upload',
     importarAyuda:
@@ -242,6 +261,12 @@ const CAMARA = {
       allowsEditing: true,
       aspect: [1, 1],
     }),
+};
+
+/** La lista de precios va entera, sin recortar en cuadrado (C-CATALOGO-FOTO). */
+const CAMARA_LISTA = {
+  pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
+  tomar: () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 }),
 };
 
 const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
@@ -656,6 +681,7 @@ function FormProducto({
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
+  const [leyendo, setLeyendo] = useState(false);
   const [escaneando, setEscaneando] = useState(false);
   const ultimoCodigo = useRef('');
   const valoresRef = useRef(v);
@@ -751,6 +777,29 @@ function FormProducto({
       setErrores((p) => ({ ...p, imagen: mensajeDe(x) }));
     } finally {
       setSubiendo(false);
+    }
+  }
+
+  // C-CATALOGO-FOTO: la foto del producto rellena lo que esté vacío; la persona revisa y guarda.
+  async function leerFoto() {
+    setErrores((p) => ({ ...p, imagen: undefined, general: undefined }));
+    setAviso('');
+    setLeyendo(true);
+    try {
+      const r = await api.pedir<{ productos: ProductoLeido[] }>(
+        'POST',
+        '/datos/mi-restaurante/productos/leer-foto',
+        { imagen: valoresRef.current.imagen, modo: 'uno' },
+      );
+      const p = r.productos[0];
+      if (!p) return setAviso(t.noLeida);
+      const cambios = rellenoDeLeido(p, valoresRef.current, (c) => montoATexto(c, moneda));
+      for (const [k, x] of Object.entries(cambios)) cambiar(k as keyof FormProducto, x);
+      setAviso(t.leida);
+    } catch (x) {
+      setErrores((p) => ({ ...p, imagen: mensajeDe(x) }));
+    } finally {
+      setLeyendo(false);
     }
   }
 
@@ -854,6 +903,14 @@ function FormProducto({
         </Pressable>
       </View>
       {errores.imagen ? <Text style={e.error}>{errores.imagen}</Text> : null}
+      {v.imagen.startsWith('/media/fotos/') ? (
+        <BotonGrande
+          texto={leyendo ? t.leyendoFoto : t.leerFoto}
+          tipo="borde"
+          alTocar={() => void leerFoto()}
+          desactivado={leyendo || subiendo}
+        />
+      ) : null}
       <Campo
         etiqueta={t.codigo}
         value={v.codigoBarras}
@@ -1012,6 +1069,49 @@ function CargaMasiva({ cerrar, recargar }: { cerrar: () => void; recargar: () =>
     }
   }
 
+  // C-CATALOGO-FOTO: la foto de una lista de precios se vuelve la planilla de siempre (vista previa).
+  async function fotoDeLista() {
+    setError('');
+    setAviso('');
+    try {
+      const foto = await fotoConCamara(idioma, CAMARA_LISTA, async () => {
+        const r = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          preferredAssetRepresentationMode:
+            ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+          quality: 0.8,
+        });
+        return r.canceled ? null : (r.assets[0] ?? null);
+      });
+      if (!foto) return;
+      setTrabajando(t.leyendoFoto);
+      setPrevia(null);
+      const imagen = await subirFotoLivianaApp(
+        api.subirFoto,
+        foto,
+        manipulateAsync,
+        SaveFormat.WEBP,
+      );
+      const r = await api.pedir<{ productos: ProductoLeido[]; csv: string | null }>(
+        'POST',
+        '/datos/mi-restaurante/productos/leer-foto',
+        { imagen, modo: 'lista' },
+      );
+      if (!r.productos.length || !r.csv) {
+        setCsv('');
+        return setError(t.noLeidaLista);
+      }
+      setCsv(r.csv);
+      setNombreArchivo(t.fotoLista);
+      setPrevia(await revisar(r.csv, false));
+    } catch (x) {
+      setCsv('');
+      setError(mensajeDe(x));
+    } finally {
+      setTrabajando('');
+    }
+  }
+
   async function guardar() {
     setError('');
     setTrabajando(t.guardando);
@@ -1064,6 +1164,13 @@ function CargaMasiva({ cerrar, recargar }: { cerrar: () => void; recargar: () =>
       <BotonGrande
         texto={csv || aviso ? t.otroArchivo : t.elegirArchivo}
         alTocar={() => void elegir()}
+        desactivado={trabajando !== ''}
+      />
+      <Text style={{ color: '#666B73', marginTop: 14, marginBottom: 4 }}>{t.fotoListaAyuda}</Text>
+      <BotonGrande
+        texto={t.fotoLista}
+        tipo="borde"
+        alTocar={() => void fotoDeLista()}
         desactivado={trabajando !== ''}
       />
       {trabajando ? <Text style={{ color: '#666B73', marginTop: 10 }}>{trabajando}</Text> : null}

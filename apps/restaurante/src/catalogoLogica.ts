@@ -286,3 +286,34 @@ export function rutaLista(q: string, pagina: number, categoria = ''): string {
   const p = new URLSearchParams({ q: q.trim(), categoria, pagina: String(pagina) });
   return `/datos/mi-restaurante/productos?${p.toString()}`;
 }
+
+/** Un producto leído por `POST /datos/mi-restaurante/productos/leer-foto` (precio en centavos). */
+export type ProductoLeido = {
+  nombre: string;
+  marca: string;
+  tamano: number | null;
+  unidad: string;
+  precio: number | null;
+  codigoBarras: string;
+  categoria: string;
+};
+
+/**
+ * C-CATALOGO-FOTO: lo que la foto leyó rellena SOLO las casillas vacías (igual que el panel); la
+ * persona revisa y guarda. `aTexto` convierte los centavos al texto de la casilla de precio.
+ */
+export function rellenoDeLeido(
+  p: ProductoLeido,
+  actual: FormProducto,
+  aTexto: (centavos: number) => string,
+): Partial<FormProducto> {
+  const r: Partial<FormProducto> = {};
+  if (p.nombre && !actual.nombre) r.nombre = p.nombre;
+  if (p.marca && !actual.marca) r.marca = p.marca;
+  if (p.categoria && !actual.categoria) r.categoria = p.categoria;
+  if (p.precio != null && !actual.precio) r.precio = aTexto(p.precio);
+  if (p.tamano && !actual.tamano) r.tamano = String(p.tamano);
+  if (p.tamano && p.unidad) r.unidadTamano = p.unidad;
+  if (p.codigoBarras && !actual.codigoBarras) r.codigoBarras = p.codigoBarras;
+  return r;
+}

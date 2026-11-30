@@ -8,6 +8,7 @@ import {
   fotoDeProducto,
   plantillaCsv,
   puedeBuscarCodigo,
+  rellenoDeLeido,
   resumenImportacion,
   rutaLista,
   skuNuevo,
@@ -212,5 +213,49 @@ describe('existencias y fotos', () => {
     expect(rutaLista(' leche ', 2)).toBe(
       '/datos/mi-restaurante/productos?q=leche&categoria=&pagina=2',
     );
+  });
+});
+
+/** C-CATALOGO-FOTO en Divoox Merchant: lo leído de la foto rellena SOLO lo vacío; la persona guarda. */
+describe('rellenoDeLeido', () => {
+  const leido = {
+    nombre: 'Leche entera',
+    marca: 'Marca Ejemplo',
+    tamano: 1,
+    unidad: 'l',
+    precio: 250,
+    codigoBarras: '7591234567890',
+    categoria: 'Lácteos',
+  };
+  const aTexto = (c: number) => (c / 100).toFixed(2);
+
+  it('con la ficha vacía llena nombre, marca, categoría, precio, tamaño, unidad y código', () => {
+    expect(rellenoDeLeido(leido, FORM_VACIO, aTexto)).toEqual({
+      nombre: 'Leche entera',
+      marca: 'Marca Ejemplo',
+      categoria: 'Lácteos',
+      precio: '2.50',
+      tamano: '1',
+      unidadTamano: 'l',
+      codigoBarras: '7591234567890',
+    });
+  });
+
+  it('nunca pisa lo que la persona ya escribió', () => {
+    const r = rellenoDeLeido(leido, { ...FORM_VACIO, nombre: 'Mi leche', precio: '3.00' }, aTexto);
+    expect(r.nombre).toBeUndefined();
+    expect(r.precio).toBeUndefined();
+    expect(r.marca).toBe('Marca Ejemplo');
+  });
+
+  it('sin precio ni tamaño leídos no inventa nada', () => {
+    const r = rellenoDeLeido(
+      { ...leido, precio: null, tamano: null, unidad: '' },
+      FORM_VACIO,
+      aTexto,
+    );
+    expect(r.precio).toBeUndefined();
+    expect(r.tamano).toBeUndefined();
+    expect(r.unidadTamano).toBeUndefined();
   });
 });
