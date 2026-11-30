@@ -428,7 +428,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +1 (27 nov 2026, C-TRES-FOTOS): borrar la cuenta borra también sus fotos de medición.
       // +4 (29 nov 2026, C-CIUDAD-PILOTO): la gracia de cada conductor y el disparador de aprobar
       // vehículos miran si su ciudad está en modo piloto (`ciudades_piloto`, una fila por ciudad).
-      ['f1', 527 + 2 * objetosEsquema],
+      // +2 (30 nov 2026, C-PEDIR-NO-QUITA-VERDE, 2922b943e8): dos tablas nuevas apuntan a usuarios y el
+      // borrado de las dos cuentas de la ruta comprueba la clave de cada una (una lectura por cuenta).
+      ['f1', 529 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -436,7 +438,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // el documento y el envío de cada cuenta (una vez por cuenta; dos lecturas por paso).
       // +12 (27 nov 2026, C-HABILITAR-IGUAL-LETRERO): cada una de las seis habilitaciones que siembra
       // mira si el conductor está dentro de su plazo (dos lecturas por fila).
-      ['migraciones-prueba', 3_063],
+      // +7 (30 nov 2026, C-PEDIR-NO-QUITA-VERDE, 2922b943e8): las tablas nuevas que apuntan a usuarios;
+      // el borrado de las siete cuentas de la prueba comprueba cada clave (una lectura por cuenta).
+      ['migraciones-prueba', 3_070],
       ['f2', 76_000],
       ['reloj', 25_500],
     ];
