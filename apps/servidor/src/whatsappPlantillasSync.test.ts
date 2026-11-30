@@ -3,7 +3,11 @@ import { mundo } from './pruebas/ayuda';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { activadosSinWhatsapp } from './activacion';
-import { AJUSTES_WHATSAPP_FALTA_DE_FABRICA, guardarAjustesWhatsappFalta } from './whatsappFalta';
+import {
+  AJUSTES_WHATSAPP_FALTA_DE_FABRICA,
+  PLANTILLAS_SEGUIDAS,
+  guardarAjustesWhatsappFalta,
+} from './whatsappFalta';
 import type { Env } from './env';
 import {
   WABA_DIVOOX,
@@ -93,7 +97,7 @@ describe('C-WHATSAPP-PLANTILLAS-SYNC', () => {
       },
     ]);
     const r = await sincronizarPlantillasMeta(env, m.DB);
-    expect(r.faltan.length).toBe(TODAS_LAS_PLANTILLAS.length - 2);
+    expect(r.faltan.length).toBe(PLANTILLAS_SEGUIDAS.length - 2);
     expect(plantillaUsable(await estadoDePlantilla(m.DB, PLANTILLAS_ACTIVADO.es))).toBe(false);
     const en = await estadoDePlantilla(m.DB, PLANTILLAS_ACTIVADO.en);
     expect(en.estado).toBe('REJECTED');
@@ -242,5 +246,16 @@ describe('C-WHATSAPP-PLANTILLAS-SYNC', () => {
     expect(enviados[0]!.name).toBe('divoox_driver_alta_equipo_2');
     expect(enviados[0]!.params[0]).toBe('Marina');
     expect(enviados[0]!.params[1]).not.toMatch(/\d/);
+  });
+});
+
+describe('C-WHATSAPP-PEDIDOS · el servidor sigue en Meta las plantillas de los avisos', () => {
+  it('cada plantilla de aviso está en la lista que sincroniza y que lee el aviso de Meta', async () => {
+    const { PLANTILLAS_AVISOS } = await import('./whatsappPlantillasAvisos');
+    for (const p of PLANTILLAS_AVISOS)
+      expect(
+        PLANTILLAS_SEGUIDAS.some((d) => d.nombre === p.nombre && d.idioma === p.idioma),
+        `${p.nombre}:${p.idioma}`,
+      ).toBe(true);
   });
 });

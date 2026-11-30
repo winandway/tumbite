@@ -1,0 +1,387 @@
+/**
+ * C-WHATSAPP-PEDIDOS (30 nov 2026, encargo 0.6 de Richard: «avisarle al cliente antes de que
+ * pregunte») — todos los países. Las plantillas de UTILIDAD de Meta para los avisos de cada servicio
+ * (viajes, envíos, comida y logística), más «saldo cargado» (0.46), el llamado a conectarse (0.5b-2)
+ * y el bono por meta (0.5b-3). Español (`es`) e inglés de EE. UU. (`en_US`), con el MISMO nombre.
+ *
+ * Este archivo NO importa nada a propósito: lo leen el servidor y los guiones de `scripts/whatsapp/`
+ * (Node los corre tal cual), así el texto que se crea en Meta y el que se manda son siempre el mismo.
+ *
+ * Reglas de Meta para UTILIDAD que cumple cada texto [DOC developers.facebook.com, «Template
+ * categorization» y «Template guidelines»]: habla de algo que la persona pidió o de su cuenta, sin
+ * ofertas ni tono promocional; ninguna variable al principio ni al final del cuerpo, ni dos seguidas;
+ * cada variable lleva su ejemplo; nada de «código», «contraseña» ni números de verificación (Meta lee
+ * eso como AUTENTICACIÓN y la rechaza, como pasó el 29 nov con la de alta del equipo). La entrega de
+ * un envío sale aparte, por la plantilla de verificación.
+ *
+ * Las que llevan foto (`imagen: true`) se crean con una imagen de muestra arriba; al mandarlas va la
+ * foto real (la que tomó el conductor al recoger), por su enlace.
+ *
+ * Qué NO tocar: el NOMBRE (es la llave en Meta y en la base) ni la cantidad de variables. Si cambia el
+ * texto, se crea otra con `_v2`.
+ */
+
+export type Servicio = 'viaje' | 'envio' | 'comida' | 'logistica' | 'saldo' | 'conductor';
+
+export type PlantillaAviso = {
+  nombre: string;
+  idioma: 'es' | 'en_US';
+  categoria: 'UTILITY';
+  servicio: Servicio;
+  cuerpo: string;
+  /** Un ejemplo por variable, en orden. */
+  ejemplos: readonly string[];
+  /** Lleva una foto arriba (la del paquete o la comida al recogerlos). */
+  imagen?: boolean;
+};
+
+type Par = { es: Omit<PlantillaAviso, 'idioma'>; en: Omit<PlantillaAviso, 'idioma'> };
+
+const par = (
+  nombre: string,
+  servicio: Servicio,
+  es: { cuerpo: string; ejemplos: readonly string[] },
+  en: { cuerpo: string; ejemplos: readonly string[] },
+  imagen = false,
+): Par => ({
+  es: { nombre, categoria: 'UTILITY', servicio, imagen, ...es },
+  en: { nombre, categoria: 'UTILITY', servicio, imagen, ...en },
+});
+
+/** El nombre de cada aviso (la llave en el código). */
+export const AVISO = {
+  viajeAsignado: 'divoox_viaje_asignado',
+  viajeLlego: 'divoox_viaje_llego',
+  viajeTerminado: 'divoox_viaje_terminado',
+  viajeSinConductor: 'divoox_viaje_sin_conductor',
+  envioRecogido: 'divoox_envio_recogido',
+  envioVaParaTi: 'divoox_envio_va_para_ti',
+  envioEntregado: 'divoox_envio_entregado',
+  pedidoAceptado: 'divoox_pedido_aceptado',
+  pedidoEnCamino: 'divoox_pedido_en_camino',
+  pedidoEntregado: 'divoox_pedido_entregado',
+  pedidoCancelado: 'divoox_pedido_cancelado',
+  paqueteSaleHoy: 'divoox_paquete_sale_hoy',
+  paqueteCerca: 'divoox_paquete_cerca',
+  paqueteEntregado: 'divoox_paquete_entregado',
+  saldoCargado: 'divoox_saldo_cargado',
+  llamadoConectarse: 'divoox_driver_zona_ocupada',
+  bonoMeta: 'divoox_driver_bono_meta',
+} as const;
+export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
+
+const PARES: readonly Par[] = [
+  // ───────── Mototaxi y taxi
+  par(
+    AVISO.viajeAsignado,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu conductor {{2}} ya va en camino a tu punto de recogida en {{3}}, placa {{4}}. Llega en unos {{5}} minutos. Puedes seguirlo en el mapa desde la app de Divoox.',
+      ejemplos: ['María', 'Carlos', 'una moto roja', 'ABC123', '4'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your driver {{2}} is on the way to your pickup point in {{3}}, plate {{4}}. Arriving in about {{5}} minutes. You can follow them on the map in the Divoox app.',
+      ejemplos: ['Maria', 'Carlos', 'a red car', 'ABC123', '4'],
+    },
+  ),
+  par(
+    AVISO.viajeLlego,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu conductor {{2}} ya llegó a tu punto de recogida. Si no lo ves, escríbele desde la app de Divoox.',
+      ejemplos: ['María', 'Carlos'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your driver {{2}} has arrived at your pickup point. If you can’t see them, message them from the Divoox app.',
+      ejemplos: ['Maria', 'Carlos'],
+    },
+  ),
+  par(
+    AVISO.viajeTerminado,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Llegaste a tu destino. El total de tu viaje fue {{2}}. Puedes calificar a tu conductor desde la app de Divoox. Gracias por viajar con nosotros.',
+      ejemplos: ['María', '2,50 USD'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 You’ve arrived at your destination. Your trip total was {{2}}. You can rate your driver in the Divoox app. Thanks for riding with us.',
+      ejemplos: ['Maria', '$12.40'],
+    },
+  ),
+  par(
+    AVISO.viajeSinConductor,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 No encontramos conductores cerca de tu punto de recogida en {{2}}, así que no se te cobró este viaje. Puedes pedirlo de nuevo en unos minutos desde la app de Divoox.',
+      ejemplos: ['María', 'Centro'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 We couldn’t find drivers near your pickup point in {{2}}, so you weren’t charged for this trip. You can request it again in a few minutes in the Divoox app.',
+      ejemplos: ['Maria', 'Downtown'],
+    },
+  ),
+  // ───────── Envíos de persona a persona
+  par(
+    AVISO.envioRecogido,
+    'envio',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 El paquete que envió {{2}} ya va en camino con el conductor {{3}}. Arriba está la foto que tomó al recogerlo. Puedes seguirlo desde la app de Divoox.',
+      ejemplos: ['María', 'Ana', 'Carlos'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 The package sent by {{2}} is on the way with driver {{3}}. Above is the photo they took when picking it up. You can follow it in the Divoox app.',
+      ejemplos: ['Maria', 'Ana', 'Carlos'],
+    },
+    true,
+  ),
+  // `divoox_envio_numero_entrega` (con el número de entrega) la rechazó Meta el 30 nov con
+  // INCORRECT_CATEGORY: un número para dar en persona es verificación. El aviso al que recibe va sin
+  // número; el número sale aparte por la plantilla de verificación ya aprobada (`divoox_codigo`).
+  par(
+    AVISO.envioVaParaTi,
+    'envio',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 {{2}} te envió un paquete con Divoox y ya va en camino con el conductor {{3}}. En otro mensaje te llega el número que le das al conductor al recibirlo.',
+      ejemplos: ['María', 'Ana', 'Carlos'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 {{2}} sent you a package with Divoox and it is on the way with driver {{3}}. In another message you will get the number you give the driver when you receive it.',
+      ejemplos: ['Maria', 'Ana', 'Carlos'],
+    },
+  ),
+  par(
+    AVISO.envioEntregado,
+    'envio',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu paquete fue entregado a {{2}} a las {{3}}. Puedes ver el detalle en la app de Divoox.',
+      ejemplos: ['María', 'Ana', '3:15 p. m.'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your package was delivered to {{2}} at {{3}}. You can see the details in the Divoox app.',
+      ejemplos: ['Maria', 'Ana', '3:15 PM'],
+    },
+  ),
+  // ───────── Comida y Merchant
+  par(
+    AVISO.pedidoAceptado,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 {{2}} aceptó tu pedido. Estará listo en unos {{3}} minutos y te avisamos cuando vaya en camino.',
+      ejemplos: ['María', 'Pizzería Ejemplo', '20'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 {{2}} accepted your order. It will be ready in about {{3}} minutes and we’ll let you know when it’s on the way.',
+      ejemplos: ['Maria', 'Example Pizzeria', '20'],
+    },
+  ),
+  par(
+    AVISO.pedidoEnCamino,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu pedido de {{2}} ya va en camino con {{3}}. Arriba está la foto que tomó al recogerlo. Puedes seguirlo desde la app de Divoox.',
+      ejemplos: ['María', 'Pizzería Ejemplo', 'Carlos'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your order from {{2}} is on the way with {{3}}. Above is the photo they took when picking it up. You can follow it in the Divoox app.',
+      ejemplos: ['Maria', 'Example Pizzeria', 'Carlos'],
+    },
+    true,
+  ),
+  par(
+    AVISO.pedidoEntregado,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu pedido de {{2}} fue entregado. Buen provecho. Puedes calificarlo desde la app de Divoox.',
+      ejemplos: ['María', 'Pizzería Ejemplo'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your order from {{2}} was delivered. Enjoy your meal. You can rate it in the Divoox app.',
+      ejemplos: ['Maria', 'Example Pizzeria'],
+    },
+  ),
+  par(
+    AVISO.pedidoCancelado,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 {{2}} no pudo tomar tu pedido y quedó cancelado. En la app de Divoox ves qué pasa con tu pago. Si tienes dudas, responde a este mensaje.',
+      ejemplos: ['María', 'Pizzería Ejemplo'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 {{2}} couldn’t take your order and it was canceled. You can see what happens with your payment in the Divoox app. If you have any questions, reply to this message.',
+      ejemplos: ['Maria', 'Example Pizzeria'],
+    },
+  ),
+  // ───────── Logística (paquetes de empresa)
+  par(
+    AVISO.paqueteSaleHoy,
+    'logistica',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu paquete de {{2}} sale hoy a ruta con Divoox. Llega entre las {{3}}. Te avisamos cuando esté cerca.',
+      ejemplos: ['María', 'Tienda Ejemplo', '2 y las 5 p. m.'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your package from {{2}} goes out for delivery today with Divoox. It arrives between {{3}}. We’ll let you know when it’s close.',
+      ejemplos: ['Maria', 'Example Store', '2 and 5 PM'],
+    },
+  ),
+  par(
+    AVISO.paqueteCerca,
+    'logistica',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu paquete de {{2}} está cerca: faltan {{3}} paradas para llegar a ti. Ten a mano a quien lo va a recibir.',
+      ejemplos: ['María', 'Tienda Ejemplo', '3'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your package from {{2}} is close: {{3}} stops left before it reaches you. Please have someone ready to receive it.',
+      ejemplos: ['Maria', 'Example Store', '3'],
+    },
+  ),
+  par(
+    AVISO.paqueteEntregado,
+    'logistica',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Tu paquete de {{2}} fue entregado a las {{3}}. Arriba está la foto de la entrega. Si algo no está bien, responde a este mensaje.',
+      ejemplos: ['María', 'Tienda Ejemplo', '3:15 p. m.'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Your package from {{2}} was delivered at {{3}}. Above is the delivery photo. If something isn’t right, reply to this message.',
+      ejemplos: ['Maria', 'Example Store', '3:15 PM'],
+    },
+    true,
+  ),
+  // ───────── Saldo (0.46): cargas, regalos y ventas del Punto Divoox
+  par(
+    AVISO.saldoCargado,
+    'saldo',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Se cargaron {{2}} a tu saldo de Divoox por {{3}}. Tu saldo ahora es {{4}}. Si no reconoces este movimiento, responde a este mensaje.',
+      ejemplos: ['María', '5,00 USD', 'una recarga en un Punto Divoox', '7,50 USD'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 {{2}} was added to your Divoox balance for {{3}}. Your balance is now {{4}}. If you don’t recognize this transaction, reply to this message.',
+      ejemplos: ['Maria', '$5.00', 'a top-up at a Divoox Point', '$7.50'],
+    },
+  ),
+  // ───────── Conductores (0.5b-2 y 0.5b-3)
+  par(
+    AVISO.llamadoConectarse,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 En este momento hay muchos pedidos en {{2}} y pocos conductores conectados. Si estás disponible, abre Divoox Driver y conéctate. Puedes dejar de recibir estos avisos desde tu perfil.',
+      ejemplos: ['María', 'Centro'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Right now there are many requests in {{2}} and few drivers online. If you’re available, open Divoox Driver and go online. You can stop these alerts from your profile.',
+      ejemplos: ['Maria', 'Downtown'],
+    },
+  ),
+  par(
+    AVISO.bonoMeta,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Cumpliste la meta {{2}} y se cargó tu bono de {{3}} a tu saldo de Divoox. Puedes verlo en Ganancias, dentro de la app.',
+      ejemplos: ['María', '20 viajes esta semana', '5,00 USD'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 You reached the goal {{2}} and your {{3}} bonus was added to your Divoox balance. You can see it in Earnings, in the app.',
+      ejemplos: ['Maria', '20 trips this week', '$5.00'],
+    },
+  ),
+];
+
+/** Todas, por idioma (español `es`, inglés `en_US`). */
+export const PLANTILLAS_AVISOS: readonly PlantillaAviso[] = PARES.flatMap((p) => [
+  { ...p.es, idioma: 'es' as const },
+  { ...p.en, idioma: 'en_US' as const },
+]);
+
+/** La plantilla de un aviso en el idioma de la persona (inglés para todo lo que no es español). */
+export function plantillaAviso(nombre: NombreAviso, idioma: 'es' | 'en'): PlantillaAviso {
+  const meta = idioma === 'es' ? 'es' : 'en_US';
+  const p = PLANTILLAS_AVISOS.find((x) => x.nombre === nombre && x.idioma === meta);
+  if (!p) throw new Error(`plantilla desconocida: ${nombre}`);
+  return p;
+}
+
+/** Cuántas variables usa el cuerpo ({{1}}…{{n}}). */
+export const variablesDe = (cuerpo: string) => new Set(cuerpo.match(/\{\{\d+\}\}/g) ?? []).size;
+
+/** El texto exacto que verá la persona (historial y vista previa). */
+export function textoAviso(p: PlantillaAviso, valores: readonly string[]) {
+  return p.cuerpo.replace(/\{\{(\d+)\}\}/g, (_, n: string) => valores[Number(n) - 1] ?? '');
+}
+
+/** Lo que se manda a Meta para CREARLA. `muestraImagen`: el identificador de la foto de muestra. */
+export function creacionAvisoEnMeta(p: PlantillaAviso, muestraImagen?: string) {
+  return {
+    name: p.nombre,
+    language: p.idioma,
+    category: p.categoria,
+    parameter_format: 'positional',
+    components: [
+      ...(p.imagen
+        ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [muestraImagen ?? ''] } }]
+        : []),
+      { type: 'BODY', text: p.cuerpo, example: { body_text: [[...p.ejemplos]] } },
+    ],
+  };
+}
+
+/** Lo que se manda a Meta para ENVIARLA. `imagen`: el enlace público de la foto (si la lleva). */
+export function envioAvisoEnMeta(
+  p: PlantillaAviso,
+  para: string,
+  valores: readonly string[],
+  imagen?: string | null,
+) {
+  return {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: para.replace(/\D/g, ''),
+    type: 'template',
+    template: {
+      name: p.nombre,
+      language: { code: p.idioma },
+      components: [
+        ...(p.imagen && imagen
+          ? [{ type: 'header', parameters: [{ type: 'image', image: { link: imagen } }] }]
+          : []),
+        { type: 'body', parameters: valores.map((text) => ({ type: 'text', text })) },
+      ],
+    },
+  };
+}

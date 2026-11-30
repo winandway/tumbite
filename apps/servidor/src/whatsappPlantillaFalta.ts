@@ -114,7 +114,14 @@ export const PLANTILLAS_ALTA_EQUIPO: Readonly<Record<'es' | 'en', DefinicionPlan
   },
 };
 
-/** Todas las plantillas que conoce el servidor (el aviso de Meta guarda el estado de estas). */
+/** Lo que hace falta para seguir el estado de una plantilla en Meta. */
+export type PlantillaEnMeta = { nombre: string; idioma: string; categoria: string };
+
+/**
+ * Las plantillas de cuenta del conductor. C-WHATSAPP-PEDIDOS: el servidor sigue además las de los
+ * avisos (`PLANTILLAS_SEGUIDAS` en whatsappFalta.ts); aquí no se importan para que los guiones de
+ * Node puedan leer este archivo tal cual.
+ */
 export const TODAS_LAS_PLANTILLAS: readonly DefinicionPlantillaFalta[] = [
   ...Object.values(PLANTILLAS_FALTA).filter((d): d is DefinicionPlantillaFalta => Boolean(d)),
   ...Object.values(PLANTILLAS_ACTIVADO),
