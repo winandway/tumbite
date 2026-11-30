@@ -64,6 +64,12 @@ import {
 } from '@tumbite/compartido';
 import { liquidarDesdeAviso } from '../liquidaciones';
 import { minutosPausa } from '../pausa';
+import {
+  MENSAJE_SIN_REPARTIDOR,
+  exigeRepartidorAlPedir,
+  hayRepartidorDisponible,
+  zonaExigeRepartidor,
+} from '../disponibilidadEntrega';
 import { MENSAJE_SOLO_REVISION, esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
 import { conHorarios, gruposDe, ventanasDe } from './catalogo';
 import type { Env } from '../env';
@@ -929,6 +935,18 @@ pedidos.post('/pedidos', async (c) => {
       409,
     );
   await exigirCobertura(db, String(rest.zona_id ?? ZONA_INICIAL), d.lat, d.lng, recogida);
+  // C-ENTREGA-CON-REPARTIDOR: a domicilio, en una zona con operación comercial (hoy Venezuela),
+  // tiene que haber quien lo lleve ANTES de crear el pedido y cobrar. Regla por zona, igual para
+  // todas las cuentas. Recoger, programado o flota propia no lo necesitan.
+  if (
+    !recogida &&
+    !programado &&
+    String(rest.flota_modo ?? 'divoox') === 'divoox' &&
+    (await exigeRepartidorAlPedir(c.env, db)) &&
+    (await zonaExigeRepartidor(db, String(rest.zona_id ?? ZONA_INICIAL))) &&
+    !(await hayRepartidorDisponible(db, String(rest.zona_id ?? ZONA_INICIAL)))
+  )
+    throw new ErrorDatos(MENSAJE_SIN_REPARTIDOR, 'entrega', 409);
   const plan = rest.plan as Plan;
   // C-TARIFAS-PAIS: tarifas y moneda del país de la zona (EE. UU. = la configuración de siempre).
   const { pais, moneda, config } = await tarifasDeZona(db, String(rest.zona_id ?? ZONA_INICIAL));

@@ -25,7 +25,13 @@ export function mundo(
   const DBapp = opciones.envolver ? opciones.envolver(DB) : DB;
   // Almacén de fotos de mentira por defecto (las entregas llevan foto).
   // La selfie de control al azar se apaga en las pruebas (cada prueba la enciende si la necesita).
-  const extra = { BUCKET: crearAlmacenPruebas().bucket, SELFIE_CONTROL_SIEMPRE: '0', ...extraDado };
+  // C-ENTREGA-CON-REPARTIDOR: igual la exigencia de repartidor al pedir (la prueban sus pruebas).
+  const extra = {
+    BUCKET: crearAlmacenPruebas().bucket,
+    SELFIE_CONTROL_SIEMPRE: '0',
+    EXIGIR_REPARTIDOR_AL_PEDIR: '0',
+    ...extraDado,
+  };
   let ip = 0;
   // C-COBRO-SEGUNDO-PLANO: un contexto de ejecución de mentira (su waitUntil), para simular que el
   // cliente se va a mitad de la petición. Sin él, las peticiones corren sin contexto (como siempre).
