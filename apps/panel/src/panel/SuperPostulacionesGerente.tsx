@@ -14,7 +14,7 @@ import { pedir } from './api';
 /**
  * C-POSTULACION-GERENTE (30 nov 2026): «Postulaciones de Gerente de Zona» en el superadmin. La lista
  * con sus cuatro estados (nueva, en revisión, aprobada, rechazada), la ficha completa y «Marcar como
- * prueba». Aprobar NO nombra a nadie: el cargo se da en «Equipos de zona» (modelo de Richard).
+ * prueba». Aprobar NO nombra a nadie: el cargo se da desde la ficha de la persona («Hacer Gerente de Zona»).
  */
 type Postulacion = {
   id: string;
@@ -45,7 +45,7 @@ const T = {
   es: {
     titulo: 'Postulaciones de Gerente de Zona',
     texto:
-      'Las personas que se postularon desde divoox.com. Aprobar una postulación no nombra a nadie: el cargo se da en «Equipos de zona».',
+      'Las personas que se postularon desde divoox.com. Aprobar una postulación no nombra a nadie: el cargo se da desde su ficha en Verificaciones o en Repartidores, con «Hacer Gerente de Zona».',
     estados: {
       nueva: 'Nueva',
       en_revision: 'En revisión',
@@ -88,14 +88,14 @@ const T = {
     quitarPrueba: 'Quitar la marca de prueba',
     guardado: 'Guardado.',
     aprobarAviso:
-      'Aprobada: ahora conversa con la persona. Para darle el cargo, ve a Personas → «Equipos de zona» → «Crear el equipo de un Gerente de Zona». Si todavía no tiene cuenta de Driver, queda invitada.',
+      'Aprobada: ahora conversa con la persona. Para darle el cargo, abre su ficha en Verificaciones o en Repartidores y toca «Hacer Gerente de Zona». Si todavía no tiene cuenta, que se registre primero en Divoox Driver.',
     espanol: 'Español',
     ingles: 'Inglés',
   },
   en: {
     titulo: 'Zone Manager applications',
     texto:
-      'People who applied from divoox.com. Approving an application doesn’t appoint anyone: the role is given in “Zone teams.”',
+      'People who applied from divoox.com. Approving an application doesn’t appoint anyone: the role is given from their file in Verifications or Drivers, with “Make Zone Manager.”',
     estados: {
       nueva: 'New',
       en_revision: 'Under review',
@@ -138,7 +138,7 @@ const T = {
     quitarPrueba: 'Remove test mark',
     guardado: 'Saved.',
     aprobarAviso:
-      'Approved: now talk to the person. To give them the role, go to People → “Zone teams” → “Create a Zone Manager’s team.” If they don’t have a Driver account yet, they get an invitation.',
+      'Approved: now talk to the person. To give them the role, open their file in Verifications or Drivers and tap “Make Zone Manager.” If they don’t have an account yet, they sign up in Divoox Driver first.',
     espanol: 'Spanish',
     ingles: 'English',
   },
