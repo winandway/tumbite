@@ -209,7 +209,11 @@ for (const idioma of ['es', 'en'] as const) {
     // C-EQUIPO-LIDER-CUENTA: los tres que se registraron con el código cuentan desde ese momento, y
     // cada uno sale con su luz y qué le falta.
     await expect(pr.getByTestId('equipo-registrados')).toContainText('3');
-    await expect(pr.getByTestId('equipo-falta')).toContainText('3');
+    // C-FICHA-FALTA (30 nov 2026): los tres entraron con su código (directos) y a los tres les falta
+    // algo: «Le falta a mi equipo (3)»; al tocarla sale cada uno con su ficha detallada.
+    await expect(pr.getByTestId('equipo-directos')).toContainText('3');
+    await expect(pr.getByTestId('equipo-le-falta')).toContainText('3');
+    await pr.getByTestId('equipo-le-falta-abrir').click();
     for (const nombre of C.miembros) await expect(lideres).toContainText(nombre);
     const sobraDriver = await pr.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
