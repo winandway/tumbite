@@ -384,12 +384,14 @@ for (const idioma of ['es', 'en'] as const) {
     expect(sobraAgente).toBeLessThanOrEqual(0);
     await foto(pa, 'agente-inicio-celular');
     // Cada pestaña cabe en el celular de 375 px (Mi caja, Historial, Ayuda).
-    for (const [nombre, foto375] of [
-      [idioma === 'es' ? 'Mi caja' : 'My register', 'agente-caja-375'],
-      [idioma === 'es' ? 'Historial' : 'History', 'agente-historial-375'],
-      [idioma === 'es' ? 'Ayuda' : 'Help', 'agente-ayuda-375'],
+    for (const [nombre, foto375, marca] of [
+      [idioma === 'es' ? 'Mi caja' : 'My register', 'agente-caja-375', 'agente-caja-comision'],
+      [idioma === 'es' ? 'Historial' : 'History', 'agente-historial-375', 'agente-historial'],
+      [idioma === 'es' ? 'Ayuda' : 'Help', 'agente-ayuda-375', 'agente-ayuda'],
     ] as const) {
       await pa.locator('.agente-pestanas').getByRole('button', { name: nombre }).click();
+      // Se mide y se fotografía con la pestaña ya cargada (no el «…» de mientras carga).
+      await expect(pa.getByTestId(marca)).toBeVisible({ timeout: 30_000 });
       const sobra375 = await pa.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
