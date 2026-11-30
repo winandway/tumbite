@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.windoce.divoox'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.metaeventos"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // C-META-MEDICION: SOLO el núcleo del SDK de Meta (App Events). Sin inicio de sesión ni compartir.
+  implementation 'com.facebook.android:facebook-core:19.0.1'
+  // El ID de publicidad de Android (Meta lo usa para unir el anuncio con la instalación).
+  implementation 'com.google.android.gms:play-services-ads-identifier:18.3.0'
+}
