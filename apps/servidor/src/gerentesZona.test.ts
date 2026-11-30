@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { sentencias } from './migraciones/sentencias';
 import { mundo } from './pruebas/ayuda';
 import { TAREAS_RELOJ } from './rutas/operacion';
+import { queTeFalta } from './queTeFalta';
+import { barraActivacion } from './activacion';
+import { fichaKyc } from './kycSimple';
 import { esGerenteSql, liquidarSemana, liquidarSemanaPasada } from './gerentesZona';
 
 /**
@@ -607,5 +610,37 @@ describe('C-GERENTE-ZONA pieza 5: esGerente en las listas y fichas del panel', (
     expect(marca(todos, ger.id)).toBe(true);
     expect(marca(todos, otro.id)).toBe(false);
     expect(marca(todos, cli.id)).toBe(true);
+  });
+});
+
+describe('C-GERENTE-ZONA pieza 6: al Gerente de Zona solo se le pide identidad', () => {
+  it('sin cargo le falta el vehículo; con cargo, «qué te falta», la barra, la luz y la ficha solo piden celular, cara y documento', async () => {
+    const { m, equipo } = await conPanel();
+    const ger = await m.cuenta('repartidor', 'Gerardo Gerente');
+    await m.llamar('PUT', '/datos/conductor/ciudad', { zonaId: MIAMI }, ger.token);
+    const IDENTIDAD = ['telefono', 'cara', 'documento', 'identidad'];
+    const antes = await queTeFalta(m.DB, ger.id);
+    expect(antes.faltas.map((f) => f.clave)).toContain('sin_vehiculo');
+    expect((await barraActivacion(m.DB, ger.id)).pasos.map((p) => p.clave)).toContain('vehiculo');
+
+    await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: ger.id, zonaId: MIAMI });
+    const q = await queTeFalta(m.DB, ger.id);
+    expect(q.gerente).toBe(true);
+    for (const f of q.faltas) expect(['telefono', 'cara']).toContain(f.clave);
+    const b = await barraActivacion(m.DB, ger.id);
+    expect(b.gerente).toBe(true);
+    expect(b.pasos.length).toBeGreaterThan(0);
+    for (const p of b.pasos) expect(IDENTIDAD).toContain(p.clave);
+    expect(b.total).toBe(b.pasos.filter((p) => !p.opcional || p.estado === 'hecho').length);
+    // «Listo» sigue siendo lo que haría el reparto: el gerente no recibe viajes por serlo.
+    expect(b.listo).toBe(false);
+    const f = await fichaKyc(m.DB, ger.id);
+    expect(f.luz.gerente).toBe(true);
+    for (const x of f.luz.faltan) expect(IDENTIDAD).toContain(x.clave);
+    for (const d of f.documentos) expect(['cedula', 'cara']).toContain(d.clave);
+    const lista = (await equipo('GET', '/datos/admin/kyc?estado=sin_enviar&cuentas=todas')).datos
+      .solicitudes;
+    const fila = lista.find((x: { id: string }) => x.id === ger.id);
+    if (fila?.luz) for (const x of fila.luz.faltan) expect(IDENTIDAD).toContain(x.clave);
   });
 });

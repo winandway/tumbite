@@ -1,3 +1,4 @@
+import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
@@ -74,6 +75,12 @@ const FALTAS_EN_ESPERA: ReadonlySet<ClaveFalta> = new Set<ClaveFalta>([
   'papeles_sin_enviar',
 ]);
 
+/**
+ * C-GERENTE-ZONA (30 nov 2026): lo único que se le pide al Gerente de Zona es su identidad (el celular y
+ * la cara aquí; el documento y la aprobación los pone la barra). No recibe viajes por ser gerente.
+ */
+const FALTAS_GERENTE: ReadonlySet<ClaveFalta> = new Set<ClaveFalta>(['cara', 'telefono']);
+
 /** El orden en que se elige «el» vehículo cuando no tiene uno activo. */
 const RANGO_VEHICULO = ['aprobado', 'en_revision', 'registrado', 'rechazado'];
 
@@ -97,6 +104,8 @@ export async function queTeFalta(
   faltas: Falta[];
   /** El vehículo que se mira (el activo o el mejor que tenga): lo usa la barra de activación. */
   vehiculo: { id: string; tipo: string; estado: string; activo: boolean } | null;
+  /** C-GERENTE-ZONA: tiene el cargo; solo se le pide identidad (celular y cara aquí). */
+  gerente: boolean;
 }> {
   // La cuenta nueva de un país con plazo nace con él (una sola escritura en su vida, como al leer
   // «Tus papeles»): sin esto, la primera lectura no sabía que la cara era lo que faltaba.
@@ -137,6 +146,8 @@ export async function queTeFalta(
              FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
         )
         .bind(id),
+      // C-GERENTE-ZONA: ¿tiene el cargo activo?
+      db.prepare(`SELECT ${esGerenteSql('?')} AS g`).bind(id),
     ]),
   ]);
   const f = filas[0]?.results.at(0) as
@@ -162,6 +173,7 @@ export async function queTeFalta(
   const poner = (x: Falta) => faltas.push(x);
   const enEspera =
     Number((filas[3]?.results.at(0) as { en_espera: number } | undefined)?.en_espera) === 1;
+  const gerente = Number((filas[4]?.results.at(0) as { g: number } | undefined)?.g) === 1;
   // En espera, su país es el de donde vive (el de su fila sería el de la ciudad por defecto).
   const pais = (enEspera ? g.pais : f?.pais) ?? g.pais ?? 'US';
   const perfil = perfilPasajeros(pais);
@@ -278,7 +290,13 @@ export async function queTeFalta(
     recibeViajes:
       !enEspera && Boolean(f && Number(f.elegible) && Number(f.ubicacion)) && !soloComidaVacia,
     enEspera,
-    faltas: enEspera ? faltas.filter((x) => FALTAS_EN_ESPERA.has(x.clave)) : faltas,
+    // C-GERENTE-ZONA: al Gerente de Zona solo se le pide identidad (nunca vehículo, papeles ni saldo).
+    faltas: gerente
+      ? faltas.filter((x) => FALTAS_GERENTE.has(x.clave))
+      : enEspera
+        ? faltas.filter((x) => FALTAS_EN_ESPERA.has(x.clave))
+        : faltas,
+    gerente,
     vehiculo: elegido
       ? { id: elegido.id, tipo: elegido.tipo, estado: elegido.estado, activo: elegido === activo }
       : null,

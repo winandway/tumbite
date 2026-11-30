@@ -78,7 +78,20 @@ export type Activacion = {
    * condición del regalo de arranque: exigir saldo para regalar saldo no se cumple nunca.
    */
   listoSinSaldo: boolean;
+  /**
+   * C-GERENTE-ZONA: tiene el cargo de Gerente de Zona. Sus pasos son SOLO los de identidad (celular,
+   * cara, documento y aprobación); `listo` y `recibiendo` siguen siendo lo que haría el reparto.
+   */
+  gerente?: boolean;
 };
+
+/** C-GERENTE-ZONA: los únicos pasos que se le piden al Gerente de Zona. */
+export const PASOS_GERENTE: ReadonlySet<ClavePaso> = new Set<ClavePaso>([
+  'telefono',
+  'cara',
+  'documento',
+  'identidad',
+]);
 
 /** El paso de la barra al que corresponde cada falta de «qué te falta». */
 const PASO_DE_TABLA: Record<ClaveFalta, ClavePaso> = {
@@ -290,26 +303,30 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
 
   const pasos: Paso[] = ORDEN_PASOS.filter(
     (c) => (c !== 'requisitos' && c !== 'papeles_pais') || porPaso.has(c),
-  ).map((c): Paso => {
-    const p = porPaso.get(c);
-    if (c === 'conectado')
-      return recibiendo
-        ? { clave: c, estado: 'hecho', quien: 'conductor', opcional: false }
-        : (p ?? {
-            clave: c,
-            estado: 'pendiente',
-            quien: 'conductor',
-            opcional: false,
-            falta: 'desconectado',
-          });
-    // C-CELULAR-HONESTO (29 nov 2026): donde hoy no se exige el código, el celular nunca confirmado ya
-    // no sale «Celular confirmado» en verde: sale pendiente y sin frenar (opcional).
-    if (!p && c === 'telefono' && !Number(kyc?.celular))
-      return { clave: c, estado: 'pendiente', quien: 'conductor', opcional: true };
-    if (!p) return { clave: c, estado: 'hecho', quien: quienBase(c), opcional: c === 'pago_movil' };
-    // El reparto ya lo toma (p. ej. dentro del plazo de papeles): lo pendiente no lo frena.
-    return listo && bloquea(p) ? { ...p, opcional: true } : p;
-  });
+  )
+    // C-GERENTE-ZONA: al Gerente de Zona solo se le enumeran los pasos de identidad.
+    .filter((c) => !q.gerente || PASOS_GERENTE.has(c))
+    .map((c): Paso => {
+      const p = porPaso.get(c);
+      if (c === 'conectado')
+        return recibiendo
+          ? { clave: c, estado: 'hecho', quien: 'conductor', opcional: false }
+          : (p ?? {
+              clave: c,
+              estado: 'pendiente',
+              quien: 'conductor',
+              opcional: false,
+              falta: 'desconectado',
+            });
+      // C-CELULAR-HONESTO (29 nov 2026): donde hoy no se exige el código, el celular nunca confirmado ya
+      // no sale «Celular confirmado» en verde: sale pendiente y sin frenar (opcional).
+      if (!p && c === 'telefono' && !Number(kyc?.celular))
+        return { clave: c, estado: 'pendiente', quien: 'conductor', opcional: true };
+      if (!p)
+        return { clave: c, estado: 'hecho', quien: quienBase(c), opcional: c === 'pago_movil' };
+      // El reparto ya lo toma (p. ej. dentro del plazo de papeles): lo pendiente no lo frena.
+      return listo && bloquea(p) ? { ...p, opcional: true } : p;
+    });
   const siguiente = recibiendo
     ? null
     : (pasos.find((p) => p.estado !== 'hecho' && bloquea(p)) ??
@@ -327,6 +344,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
     listoSinSaldo: aptos.length > 0,
+    ...(q.gerente ? { gerente: true } : {}),
   };
 }
 

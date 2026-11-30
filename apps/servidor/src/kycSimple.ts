@@ -97,6 +97,11 @@ export type FichaKyc = {
     /** Lo que le falta para trabajar, en orden, con quién lo hace. Vacío si puede. */
     faltan: { clave: ClavePaso; quien: Quien }[];
     enEspera: boolean;
+    /**
+     * C-GERENTE-ZONA: es Gerente de Zona. `faltan` solo trae identidad; con la identidad completa y sin
+     * recibir viajes, `puede` es false y `faltan` vacío: el panel dice «Gerente de Zona» en vez de «Le falta».
+     */
+    gerente?: boolean;
   };
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
@@ -165,6 +170,7 @@ export function luzDeBarra(b: Activacion): FichaKyc['luz'] {
     servicios: b.servicios,
     faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
+    ...(b.gerente ? { gerente: true } : {}),
   };
 }
 
@@ -422,7 +428,10 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     pais: e.pais,
     luz: luzDeBarra(barra),
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
-    documentos: docs,
+    // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
+    documentos: barra.gerente
+      ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
+      : docs,
   };
 }
 
