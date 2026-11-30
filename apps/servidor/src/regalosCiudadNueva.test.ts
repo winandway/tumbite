@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
+import { abrirCaracas } from './pruebas/motoVe';
+import { mundo } from './pruebas/ayuda';
+
+/**
+ * C-CIUDAD-NACE-CON-REGALOS (30 nov 2026, roadmap 0.46b): toda ciudad nueva en dólares nace con los tres
+ * regalos de 5 US$ encendidos (cliente, conductor y negocio), con presupuesto y tope del día. Lo que ya
+ * existía, o lo que el equipo configuró, no se toca.
+ */
+async function equipo() {
+  const m = mundo({ REGALOS_CIUDAD_NUEVA: '1' }, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const cliente = await m.cuenta('cliente', 'Pasajero de ejemplo');
+  const regalos = async (zona: string) => ({
+    cliente: await m.DB.prepare(
+      "SELECT monto, encendida, presupuesto, tope_diario FROM saldo_reglas_regalo WHERE tipo = 'bienvenida' AND zona_id = ?",
+    )
+      .bind(zona)
+      .first<{ monto: number; encendida: number; presupuesto: number; tope_diario: number }>(),
+    conductor: await m.DB.prepare(
+      'SELECT monto, activo, presupuesto, tope_diario, encendido_en FROM regalo_conductor_nuevo WHERE zona_id = ?',
+    )
+      .bind(zona)
+      .first<{
+        monto: number;
+        activo: number;
+        presupuesto: number;
+        tope_diario: number;
+        encendido_en: string;
+      }>(),
+    negocio: await m.DB.prepare(
+      'SELECT monto, activo, presupuesto, tope_diario FROM regalo_comercio_nuevo WHERE zona_id = ?',
+    )
+      .bind(zona)
+      .first<{ monto: number; activo: number; presupuesto: number; tope_diario: number }>(),
+  });
+  return { m, admin, cliente, regalos };
+}
+
+describe('C-CIUDAD-NACE-CON-REGALOS', () => {
+  it('la ciudad que se abre para viajes nace con los tres regalos encendidos', async () => {
+    const e = await equipo();
+    expect((await abrirCaracas(e)).estado).toBe(201);
+    const r = await e.regalos(CCS.id);
+    expect(r.cliente).toMatchObject({
+      monto: 500,
+      encendida: 1,
+      presupuesto: 30000,
+      tope_diario: 5000,
+    });
+    expect(r.conductor).toMatchObject({
+      monto: 500,
+      activo: 1,
+      presupuesto: 30000,
+      tope_diario: 5000,
+    });
+    expect(r.conductor?.encendido_en).toBeTruthy();
+    expect(r.negocio).toMatchObject({
+      monto: 500,
+      activo: 1,
+      presupuesto: 10000,
+      tope_diario: 2500,
+    });
+  });
+
+  it('la ciudad creada en el panel también, y editarla después no vuelve a encender lo apagado', async () => {
+    const e = await equipo();
+    const ciudad = {
+      id: 'VE-BOL-PRUEBAREGALO',
+      nombre: 'Ciudad de prueba',
+      pais: 'VE',
+      lat: 8.3,
+      lng: -62.7,
+      radioKm: 20,
+      activa: false,
+      region: 'BOL',
+      idioma: 'es',
+    };
+    expect((await e.m.llamar('PUT', '/datos/admin/zonas', ciudad, e.admin.token)).estado).toBe(200);
+    expect((await e.regalos(ciudad.id)).negocio?.activo).toBe(1);
+    // El equipo apaga el regalo del negocio; editar la ciudad no lo vuelve a encender.
+    await e.m.DB.prepare('UPDATE regalo_comercio_nuevo SET activo = 0 WHERE zona_id = ?')
+      .bind(ciudad.id)
+      .run();
+    expect(
+      (
+        await e.m.llamar(
+          'PUT',
+          '/datos/admin/zonas',
+          { ...ciudad, nombre: 'Otro nombre' },
+          e.admin.token,
+        )
+      ).estado,
+    ).toBe(200);
+    expect((await e.regalos(ciudad.id)).negocio?.activo).toBe(0);
+  });
+
+  it('una ciudad en otra moneda no nace con regalos (500 centavos no son 5 dólares ahí)', async () => {
+    const e = await equipo();
+    const ciudad = {
+      id: 'PE-ICA-PRUEBAREGALO',
+      nombre: 'Ciudad de prueba',
+      pais: 'PE',
+      lat: -14.07,
+      lng: -75.73,
+      radioKm: 20,
+      activa: false,
+      region: 'ICA',
+      idioma: 'es',
+    };
+    expect((await e.m.llamar('PUT', '/datos/admin/zonas', ciudad, e.admin.token)).estado).toBe(200);
+    const r = await e.regalos(ciudad.id);
+    expect(r.cliente).toBeNull();
+    expect(r.conductor).toBeNull();
+    expect(r.negocio).toBeNull();
+  });
+});

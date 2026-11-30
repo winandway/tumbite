@@ -270,6 +270,8 @@ export const esquemaEnv = z.object({
   CORREO_HILO_URL: z.url().optional(),
   /** «1» = la selfie de control se pide en cada conexión (pruebas y recorrido). */
   SELFIE_CONTROL_SIEMPRE: z.enum(['0', '1']).optional(),
+  /** C-CIUDAD-NACE-CON-REGALOS: «0» = la ciudad nueva NO nace con los tres regalos (solo las pruebas). */
+  REGALOS_CIUDAD_NUEVA: z.enum(['0', '1']).optional(),
   /** C-TIENDAS-VITRINA: «1» enciende las tiendas en el servidor LOCAL del recorrido (nunca en un sitio publicado). */
   TIENDAS_LOCAL: z.enum(['0', '1']).optional(),
   /** C-SERVICIOS-RECORRIDO-LOCAL: «1» hace que el servidor LOCAL del recorrido declare los mismos

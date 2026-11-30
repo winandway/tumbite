@@ -26,10 +26,12 @@ export function mundo(
   // Almacén de fotos de mentira por defecto (las entregas llevan foto).
   // La selfie de control al azar se apaga en las pruebas (cada prueba la enciende si la necesita).
   // C-ENTREGA-CON-REPARTIDOR: igual la exigencia de repartidor al pedir (la prueban sus pruebas).
+  // C-CIUDAD-NACE-CON-REGALOS: las ciudades de las pruebas nacen SIN regalos (cada prueba los enciende).
   const extra = {
     BUCKET: crearAlmacenPruebas().bucket,
     SELFIE_CONTROL_SIEMPRE: '0',
     EXIGIR_REPARTIDOR_AL_PEDIR: '0',
+    REGALOS_CIUDAD_NUEVA: '0',
     ...extraDado,
   };
   let ip = 0;

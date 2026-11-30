@@ -96,6 +96,7 @@ import {
   regaloParaCliente,
   regaloPasajero,
 } from '../regalosDivoox';
+import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 
 /**
  * Divoox Moto · Fase M1 (docs/PLAN-MOTO-PASAJEROS.md): la tarifa por ciudad que guarda el
@@ -421,6 +422,8 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       d.zona.radioKm,
     )
     .run();
+  // C-CIUDAD-NACE-CON-REGALOS: la ciudad nueva nace con los tres regalos de bienvenida.
+  if (!existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
   if (!existia && paisIncompleto(pais, await leerConfigPais(db, pais)))
     await db
       .prepare(

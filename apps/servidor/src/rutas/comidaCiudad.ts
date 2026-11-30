@@ -19,6 +19,7 @@ import {
   leerConfigPais,
 } from '../internacional/paises';
 import { exigirComidaEnMoneda } from '../internacional/tarifas';
+import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 
 /**
  * C-COMIDA-CIUDAD (13 nov 2026, Venezuela y todos los países fuera de EE. UU.): abrir Comida en una
@@ -94,6 +95,7 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
   if (!topes) throw new ErrorDatos('Escribe los topes de comida de este país.', 'topes', 422);
   // Antes de escribir nada: la comisión de comida tiene que cubrir la moneda de la ciudad.
   await exigirComidaEnMoneda(db, { pais, moneda });
+  const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
   await db
     .prepare(
       `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
@@ -111,6 +113,8 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
       d.zona.radioKm,
     )
     .run();
+  // C-CIUDAD-NACE-CON-REGALOS: la ciudad nueva nace con los tres regalos de bienvenida.
+  if (!existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
   const config = await guardarConfigPais(db, pais, {
     moneda,
     decimales: moneda === 'COP' ? 0 : 2,

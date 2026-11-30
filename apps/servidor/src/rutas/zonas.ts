@@ -20,6 +20,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { entornoDeHost } from '@tumbite/compartido';
+import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 
 /** C-REGISTRO-TODO-EL-PAIS: al abrir una zona o cambiar sus áreas, los que esperan en ella pasan solos. */
 const pasarLosQueEsperan = (
@@ -146,8 +147,10 @@ zonas.get('/admin/zonas', async (c) => {
 });
 
 zonas.put('/admin/zonas', async (c) => {
-  exigir(c, 'admin');
+  const yo = exigir(c, 'admin');
   const d = await leerCuerpo(c, esquemaZona);
+  // C-CIUDAD-NACE-CON-REGALOS: si es nueva, nace con los tres regalos de bienvenida.
+  const existia = await base(c).prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.id).first();
   // C-TOPES-PAIS: una ciudad de un país incompleto (sin tarifas o sin topes) no se activa.
   if (d.activa) {
     const pais = d.pais.toUpperCase();
@@ -195,6 +198,7 @@ zonas.put('/admin/zonas', async (c) => {
       )
       .bind(elegido.nombre, elegido.pcode, d.id)
       .run();
+  if (!existia) await encenderRegalosDeFabrica(c.env, base(c), d.id, yo.id);
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), d.id) : null;
   return c.json({ ok: true, espera });
 });
