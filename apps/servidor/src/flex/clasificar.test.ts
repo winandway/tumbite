@@ -277,4 +277,54 @@ describe('C-FLEX-CLASIFICAR: clasificar el lote en el almacén', () => {
     expect(codigoEscaneado('https://divoox.com/track/ABC123XYZ')).toBe('ABC123XYZ');
     expect(codigoEscaneado('  ABC123XYZ\n')).toBe('ABC123XYZ');
   });
+
+  it('lo apartado se mueve a mano al final de una bolsa abierta; a una cerrada, no', async () => {
+    const s = await escenario(mundo());
+    await s.m.DB.prepare(
+      "UPDATE envios SET lat = 10.5, lng = -66.9 WHERE destinatario_nombre = 'Sur 15'",
+    ).run();
+    const c = await llamar(
+      s.m,
+      'POST',
+      `${B}/empresas/${s.id}/lotes/${s.loteId}/clasificar`,
+      { porSubgrupo: 10 },
+      s.token,
+    );
+    expect(c.datos.fueraDeZona.map((p: any) => p.destinatario)).toEqual(['Sur 15']);
+    const bolsa = c.datos.grupos[0].subgrupos[1];
+    const lejos = c.datos.fueraDeZona[0].paqueteId;
+    const r = await llamar(
+      s.m,
+      'POST',
+      `${B}/empresas/${s.id}/lotes/${s.loteId}/paquetes/${lejos}/mover`,
+      { subgrupoId: bolsa.id },
+      s.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(r.datos.fueraDeZona).toHaveLength(0);
+    const movida = r.datos.grupos[0].subgrupos[1];
+    expect(movida.paquetes.at(-1)).toMatchObject({
+      destinatario: 'Sur 15',
+      posicion: bolsa.total + 1,
+    });
+    // A una bolsa cerrada no entra nada.
+    const a = c.datos.grupos[1].subgrupos[0];
+    for (const p of a.paquetes)
+      await llamar(
+        s.m,
+        'POST',
+        `${B}/empresas/${s.id}/lotes/${s.loteId}/recibir`,
+        { codigo: p.codigoEtiqueta },
+        s.token,
+      );
+    await llamar(s.m, 'POST', `${B}/empresas/${s.id}/subgrupos/${a.id}/cerrar`, {}, s.token);
+    const otra = await llamar(
+      s.m,
+      'POST',
+      `${B}/empresas/${s.id}/lotes/${s.loteId}/paquetes/${lejos}/mover`,
+      { subgrupoId: a.id },
+      s.token,
+    );
+    expect(otra.estado).toBe(409);
+  });
 });

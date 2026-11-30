@@ -12,7 +12,6 @@ const usuario = {
   idioma: 'es',
 };
 const E = '11111111-2222-3333-4444-555555555555';
-const R = '22222222-2222-3333-4444-555555555555';
 const TODOS = [
   'empresa.ver',
   'empresa.editar',
@@ -242,5 +241,23 @@ describe('C-FLEX-CLASIFICAR · panel', () => {
       'Cliente 2',
     ]);
     await waitFor(() => expect(screen.getByText('Cerrada')).toBeTruthy());
+  });
+
+  it('lo que quedó fuera de zona se mueve a una bolsa abierta desde la lista de apartados', async () => {
+    const llamadas = servidor({
+      '/datos/cuentas/yo': json({ usuario }),
+      '/datos/mi-franquicia': json({ ruta: null }),
+      [`/datos/v1/flex/empresas/${E}`]: json(ficha),
+      [`/datos/v1/flex/empresas/${E}/lotes/${L}/clasificacion`]: json(clasificacion(0)),
+      [`POST /datos/v1/flex/empresas/${E}/lotes/${L}/paquetes/p9/mover`]: json({
+        ...clasificacion(0),
+        fueraDeZona: [],
+      }),
+    });
+    render(<PanelApp ruta={`/panel/business/${E}/sort/${L}`} />);
+    const selector = await screen.findByRole('combobox', { name: 'Mover a bolsa… ETQ9' });
+    await userEvent.selectOptions(selector, 's1');
+    await waitFor(() => expect(screen.queryByText(/Fuera de zona/)).toBeNull());
+    expect(llamadas.find((l) => l.url.endsWith('/mover'))!.cuerpo).toEqual({ subgrupoId: 's1' });
   });
 });
