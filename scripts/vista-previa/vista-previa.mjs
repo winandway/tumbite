@@ -235,6 +235,13 @@ async function abrir() {
       // La dirección privada del superadmin sale de esta semilla (C-SUPERADMIN): una propia, al azar.
       ADMIN_SEMILLA: randomBytes(24).toString('hex'),
       ...llavesStripePrueba(),
+      // C-META-MEDICION: el píxel y la API de Conversiones de Meta, solo si quien abre la vista previa
+      // los pasa (META_PIXEL_ID, META_CAPI_TOKEN, META_TEST_EVENT_CODE). Sin ellos, nada de Meta.
+      ...(process.env.META_PIXEL_ID ? { META_PIXEL_ID: process.env.META_PIXEL_ID } : {}),
+      ...(process.env.META_CAPI_TOKEN ? { META_CAPI_TOKEN: process.env.META_CAPI_TOKEN } : {}),
+      ...(process.env.META_TEST_EVENT_CODE
+        ? { META_TEST_EVENT_CODE: process.env.META_TEST_EVENT_CODE }
+        : {}),
     };
     if (secretos.STRIPE_SECRET_KEY)
       secretos.STRIPE_WEBHOOK_SECRET = await avisoStripe(secretos.STRIPE_SECRET_KEY, nombre);

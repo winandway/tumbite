@@ -80,10 +80,21 @@ export function entornoLocal(base = process.env) {
     EXPO_TOKEN: readFileSync(join(dir, 'expo-token'), 'utf8').trim(),
     GOOGLE_SERVICES_JSON: servicios,
     GOOGLE_MAPS_ANDROID_KEY: mapa,
+    // C-META-MEDICION: el token de cliente del SDK de Meta (Divoox y Driver). Opcional: sin él la app
+    // compila igual, pero no mide los anuncios (plugins/meta-sdk-android.js lo avisa).
+    ...tokenClienteMeta(base),
     JAVA_HOME: base.JAVA_HOME ?? '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home',
     ANDROID_HOME: base.ANDROID_HOME ?? join(homedir(), 'Library', 'Android', 'sdk'),
     EXPO_NO_CAPABILITY_SYNC: '1',
   };
+}
+
+/** ~/.config/divoox/meta-client-token (Panel de apps de Meta → Configuración → Avanzada). */
+export function tokenClienteMeta(base = process.env) {
+  const f = join(base.DIVOOX_META_DIR ?? join(homedir(), '.config', 'divoox'), 'meta-client-token');
+  if (!existsSync(f)) return {};
+  const t = readFileSync(f, 'utf8').trim();
+  return /^[0-9a-f]{32}$/i.test(t) ? { META_CLIENT_TOKEN: t } : {};
 }
 
 /** El texto de relleno que queda en el manifiesto cuando la app se compiló sin la llave del mapa. */

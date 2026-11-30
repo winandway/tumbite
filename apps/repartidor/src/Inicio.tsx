@@ -184,6 +184,7 @@ import {
   ReportarProblema,
   TarjetaAvisosWeb,
   e,
+  medirConductorActivo,
   useSesion,
   useSondeo,
   useToqueAviso,
@@ -1910,6 +1911,8 @@ export function Inicio() {
           },
         },
       );
+      // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
+      if (ruta.endsWith('/aceptar') && usuario?.id) void medirConductorActivo(usuario.id);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
       if (x instanceof ErrorApi && x.campo === 'selfie_casco') setPideCasco(true);

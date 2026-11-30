@@ -11,7 +11,9 @@ import {
   useFuentesDivoox,
   HojaFoto,
   PreguntaLugar,
+  fijarMedidorMeta,
 } from '@tumbite/movil';
+import { MetaEventos } from '@tumbite/meta-eventos';
 import { AbrirAvisos } from '../AbrirAvisos';
 import { CarritoProvider } from '../carrito';
 
@@ -21,6 +23,14 @@ fijarPantallaCarga({ fondo: '#F20D20', logo: logoArranque });
 
 // C-NUNCA-EN-BLANCO: todo error de la app llega al registro, con la app y la versión.
 registrarAtrapaFallos('cliente');
+
+// C-META-MEDICION: los eventos de Meta (SDK de Android). En iPhone y en la web el módulo no existe.
+const meta = MetaEventos;
+if (meta)
+  fijarMedidorMeta({
+    evento: (n, p) => meta.evento(n, p),
+    compra: (m, mo, p) => meta.compra(m, mo, p),
+  });
 
 /**
  * C-APP-SIN-CIERRES: si una pantalla falla, la app no se cierra; se ve el aviso con «Volver» (vuelve

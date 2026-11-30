@@ -65,3 +65,4 @@ export * from './LugarCuenta';
 export * from './hojaLugar';
 export * from './AsiSeVeElLugar';
 export * from './RedesSociales';
+export * from './medicionMeta';

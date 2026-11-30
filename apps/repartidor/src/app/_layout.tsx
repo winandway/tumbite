@@ -14,7 +14,9 @@ import {
   useFuentesDivoox,
   TemaApp,
   HojaFoto,
+  fijarMedidorMeta,
 } from '@tumbite/movil';
+import { MetaEventos } from '@tumbite/meta-eventos';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -22,6 +24,14 @@ fijarPantallaCarga({ fondo: '#1F4D69', logo: logoArranque });
 
 // C-NUNCA-EN-BLANCO: todo error de la app llega al registro, con la app y la versión.
 registrarAtrapaFallos('repartidor');
+
+// C-META-MEDICION: los eventos de Meta (SDK de Android). En iPhone y en la web el módulo no existe.
+const meta = MetaEventos;
+if (meta)
+  fijarMedidorMeta({
+    evento: (n, p) => meta.evento(n, p),
+    compra: (m, mo, p) => meta.compra(m, mo, p),
+  });
 
 /**
  * C-PERMISOS-EXPLICADOS (31 oct 2026, como DoorDash): la primera vez que entra, el repartidor ve para

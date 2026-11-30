@@ -279,6 +279,21 @@ export const esquemaEnv = z.object({
   SERVICIOS_PRUEBA_LOCAL: z.enum(['0', '1']).optional(),
   /** C-ALCOHOL-HORARIO: solo el recorrido local salta la hora legal del alcohol. */
   ALCOHOL_SIN_HORARIO: z.enum(['0', '1']).optional(),
+  /**
+   * C-META-MEDICION (30 nov 2026): el píxel de Meta («Divoox.com - Windoce»). Sin la variable, la
+   * web no carga el píxel (sí guarda el origen de la visita y marca los enlaces de Google Play).
+   */
+  META_PIXEL_ID: z
+    .string()
+    .regex(/^\d{10,20}$/)
+    .optional(),
+  /** Token de la API de Conversiones (lo genera Richard en el Administrador de eventos). Solo aquí. */
+  META_CAPI_TOKEN: z.string().min(40).optional(),
+  /** Código de «Probar eventos» (TEST…). Solo en el sitio de pruebas; en producción, vacío. */
+  META_TEST_EVENT_CODE: z
+    .string()
+    .regex(/^TEST\w{1,20}$/)
+    .optional(),
 });
 
 export type Variables = z.infer<typeof esquemaEnv>;

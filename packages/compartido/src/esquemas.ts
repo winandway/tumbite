@@ -63,6 +63,10 @@ export const esquemaRegistro = z
     // apps viejas no lo mandan. El servidor lo lee con `leerLugarCuenta`; uno mal formado se ignora
     // (queda en el registro de errores) y nunca impide crear la cuenta.
     lugar: z.unknown().optional(),
+    // C-META-MEDICION (30 nov 2026): de dónde llegó (anuncio, campaña, equipo). La app manda el
+    // Play Install Referrer tal cual; la web lo deja en la cookie `divoox_origen`. Opcional: el
+    // servidor lo lee con cuidado (medicionMeta.ts) y uno raro se ignora, nunca impide registrarse.
+    origen: z.object({ installReferrer: z.string().max(1000).optional() }).optional(),
   })
   .refine((d) => !d.correo.endsWith('@windoce.com') || /soporte/i.test(d.nombre), {
     error: 'Las cuentas de nuestro equipo deben llevar «Soporte» en el nombre.',
@@ -91,4 +95,9 @@ export const esquemaUsuario = z.object({
 });
 export type Usuario = z.infer<typeof esquemaUsuario>;
 
-export type RespuestaSesion = { token: string; usuario: Usuario };
+export type RespuestaSesion = {
+  token: string;
+  usuario: Usuario;
+  /** C-META-MEDICION: el id del evento de registro que el servidor mandó a Meta (solo en la web). */
+  metaEventId?: string;
+};

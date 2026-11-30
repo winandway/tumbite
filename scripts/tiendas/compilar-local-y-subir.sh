@@ -10,6 +10,8 @@ export EXPO_TOKEN="$(cat "$HOME/.config/tumbite/expo-token")"
 # Lo que la nube de Expo pone sola y esta Mac no: avisos y llave del mapa (C-COMPILA-EN-ESTA-MAC).
 export GOOGLE_SERVICES_JSON="$HOME/.config/tumbite/google-services.json"
 export GOOGLE_MAPS_ANDROID_KEY="$(cat "$HOME/.config/tumbite/google-maps-android-key")"
+# C-META-MEDICION: el token de cliente del SDK de Meta (opcional: sin él no se miden los anuncios).
+[ -f "$HOME/.config/divoox/meta-client-token" ] && export META_CLIENT_TOKEN="$(cat "$HOME/.config/divoox/meta-client-token")"
 [ -f "$GOOGLE_SERVICES_JSON" ] && [ -n "$GOOGLE_MAPS_ANDROID_KEY" ] || { echo "Faltan los archivos de avisos o del mapa: no se compila."; exit 1; }
 paquete() {
   case "$1" in
