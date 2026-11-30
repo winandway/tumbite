@@ -1,13 +1,15 @@
 /** Lo que la persona ve en pantalla, en cada idioma. La prueba toca los botones por su nombre. */
 export const TEXTOS = {
   en: {
-    panelCrear: 'Restaurant not on Divoox yet? Create your account',
-    panelRegistrar: 'Create a restaurant account',
+    panelCrear: 'Business not on Divoox yet? Create your account',
+    panelRegistrar: 'Create a merchant account',
     tuNombre: 'Full name',
     correo: 'Email',
     celular: 'Mobile phone',
     clave: 'Password',
     miRestaurante: 'My restaurant',
+    /** C-MERCHANT-EN-TODAS-PARTES: antes de elegir el tipo, el menú dice el nombre de la cuenta. */
+    miComercio: 'My business',
     nombreRest: 'Restaurant name',
     tipo: 'Cuisine',
     telRest: 'Restaurant phone',
@@ -142,13 +144,14 @@ export const TEXTOS = {
     buscando: 'Waiting for your next offer',
   },
   es: {
-    panelCrear: '¿Tu restaurante aún no está en Divoox? Crea tu cuenta',
-    panelRegistrar: 'Crear cuenta de restaurante',
+    panelCrear: '¿Tu comercio aún no está en Divoox? Crea tu cuenta',
+    panelRegistrar: 'Crear cuenta de comercio',
     tuNombre: 'Nombre y apellido',
     correo: 'Correo',
     celular: 'Celular',
     clave: 'Contraseña',
     miRestaurante: 'Mi restaurante',
+    miComercio: 'Mi comercio',
     nombreRest: 'Nombre del restaurante',
     tipo: 'Tipo de comida',
     telRest: 'Teléfono del restaurante',

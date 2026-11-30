@@ -343,7 +343,7 @@ for (const idioma of ['en', 'es'] as const) {
     await expect(panel.getByTestId('revisa-tus-datos')).toBeVisible();
     await panel.getByTestId('crear-mi-cuenta').click();
 
-    await panel.getByRole('link', { name: L.miRestaurante, exact: true }).click();
+    await panel.getByRole('link', { name: L.miComercio, exact: true }).click();
     // C-MERCHANT (29 nov 2026): el comercio nuevo elige primero su tipo; con «Restaurante» la ficha
     // usa las palabras de restaurante («Nombre del restaurante»…).
     await panel
