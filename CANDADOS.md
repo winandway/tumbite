@@ -8253,6 +8253,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba (rojo comprobado sin la redirección y devolviendo /franchise a las páginas pregeneradas):** `apps/servidor/src/app.test.ts` («C-SIN-FRANQUICIAS…»); además `Pie.test.tsx`, `Calculadora.test.tsx`, `guiasPublicas.test.tsx` y `e2e/recorrido/docsWeb.spec.ts`.
 - **Cómo comprobar:** `curl -sI https://divoox.com/franchise` da 301 a /zone-managers; `curl -s https://divoox.com/sitemap.xml | grep -c franchise` da 0.
 - **Qué NO tocar:** no volver a publicar franquicias, «inversionistas» ni «socio local que financia» en nada público. Nunca «gratis», «sin costo» ni «no se te cobra nada» al hablar del Gerente de Zona.
+
 ## C-GUIONES-CUMPLEN-REGLAS — los datos de los recorridos pasan las mismas reglas que una persona (30 nov 2026, Gerencia) — todos los países · guiones
 
 - **Qué se rompió:** desde las reglas de casillas (C-CASILLA-CON-SU-TIPO, 27 nov) las vistas previas fallaban en el Agente Divoox («Ese número no existe en ese país»: el conductor del guion tenía +58 000…) y en A2, control dual, NXT-3b y autorización vencida («Escribe tu nombre como en tu cédula…»: nombres escritos a mano como «Soporte A2 x7k1»).
@@ -8266,3 +8267,13 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** `apps/panel/public/abrir-app.js` vigila las ventanas abiertas (`aria-modal="true"`, como las dibuja la app web) y esconde la franja (y su espacio) mientras haya una; al cerrarla vuelve.
 - **Prueba (rojo comprobado sin el cambio):** `apps/panel/src/franjaNoTapa.test.ts`.
 - **Qué NO tocar:** no volver a poner la franja encima de una ventana; si se cambia su posición, que nunca tape el encabezado de una pantalla.
+
+## C-CANDADO-VISUAL — cada pantalla clave tiene su captura de referencia y no cambia sin motivo (30 nov 2026, paquete F del roadmap, orden de Richard por Gerencia) — todos los países
+
+- **Para qué.** Que una pantalla que ya quedó bien no cambie sin querer (el caso de las tarjetas de «Agrega tu vehículo», que crecieron y escondieron vehículos). Una prueba compara cada pantalla clave, píxel a píxel, con su captura de referencia aprobada.
+- **Qué cubre.** Nueve pantallas, cada una en celular chico (360) y grande (430), en español y en inglés (36 referencias): web (portada, «Cómo funciona», Docs), acceso de los paneles de negocios (`/panel`), Clientes (acceso e inicio con una cuenta nueva), Driver (acceso, inicio y «Agrega tu vehículo» con los cinco vehículos). El superadmin NO entra: el repositorio es público y su panel no se muestra (C-DOCS-SIN-INTERNO).
+- **Dónde vive.** Pruebas en `e2e/visual/candadoVisual.spec.ts`, configuración en `playwright.visual.config.ts` (cuatro proyectos: `chico-es`, `chico-en`, `grande-es`, `grande-en`), referencias en `e2e/visual/referencias/`. Arma el mismo sitio local que el recorrido. Hora del navegador fija, mapas de terceros tapados, animaciones apagadas, tolerancia del 1 % de píxeles.
+- **Cuándo falla la nube.** El job `candado-visual` de «verify» corre en cada push a main y en cada PR: (1) si una pantalla no se parece a su referencia, no se publica (las diferencias quedan como artefacto «candado-visual-diferencias»); (2) si un commit cambia una referencia sin «[referencias-visuales: motivo]» en su mensaje, tampoco (`scripts/candado-visual/motivo.mjs`, prueba `motivo.test.mjs`, rojo comprobado).
+- **Cómo se cambia una pantalla A PROPÓSITO.** En la rama de trabajo (`fase-*`), el commit del cambio lleva en su mensaje `[referencias-visuales: qué cambió y por qué]`. Al subir la rama, el flujo `candado-visual` regenera EN LA NUBE solo las referencias que cambiaron y las agrega a la misma rama con el mismo motivo. Se miran las PNG nuevas en el commit antes de fusionar. También se puede lanzar a mano desde Actions con el motivo.
+- **Pantalla nueva.** Se agrega su prueba en `candadoVisual.spec.ts` y se sube con el mismo `[referencias-visuales: …]`: la nube crea sus cuatro referencias.
+- **Qué NO tocar.** Nunca generar referencias en la Mac (las letras salen distintas y la nube fallaría siempre). No subir la tolerancia para que pase un cambio: se actualiza la referencia con su motivo. No meter pantallas del superadmin ni datos reales (las cuentas son nuevas en cada corrida, con nombres de ejemplo).
