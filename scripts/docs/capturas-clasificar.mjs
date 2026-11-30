@@ -252,9 +252,9 @@ try {
       execFileSync('cwebp', [
         '-quiet',
         '-q',
-        '82',
+        '55',
         '-resize',
-        '1280',
+        '900',
         '0',
         png,
         '-o',

@@ -467,7 +467,9 @@ flexClasificar.post('/empresas/:id/subgrupos/:subgrupoId/cerrar', async (c) => {
   const faltan = results.filter((r) => !r.recibido_en);
   if (faltan.length && !d.sinLosFaltantes)
     throw new ErrorDatos(
-      `Faltan ${faltan.length} paquetes por recibir en esta bolsa. Escanéalos o ciérrala sin ellos.`,
+      actor.idioma === 'en'
+        ? `${faltan.length} packages in this bag haven’t been received. Scan them or close it without them.`
+        : `Faltan ${faltan.length} paquetes por recibir en esta bolsa. Escanéalos o ciérrala sin ellos.`,
       'faltantes',
       409,
     );

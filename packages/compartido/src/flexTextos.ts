@@ -65,6 +65,10 @@ const ACCIONES: [string, string, string][] = [
   ],
   ['retiro.devolver', 'Devolvió un paquete no retirado', 'Returned an uncollected package'],
   ['ruta.crear', 'Creó una ruta', 'Created a route'],
+  // C-FLEX-CLASIFICAR
+  ['lote.clasificar', 'Clasificó un lote en grupos y bolsas', 'Sorted a lot into groups and bags'],
+  ['bolsa.cerrar', 'Cerró una bolsa y creó su ruta', 'Closed a bag and created its route'],
+  ['paquete.mover_bolsa', 'Movió un paquete a otra bolsa', 'Moved a package to another bag'],
   ['ruta.cambiar', 'Cambió una ruta', 'Updated a route'],
   ['ruta.orden', 'Cambió el orden de las paradas', 'Reordered the stops'],
   ['ruta.asignar', 'Asignó una ruta a un conductor', 'Assigned a route to a driver'],
