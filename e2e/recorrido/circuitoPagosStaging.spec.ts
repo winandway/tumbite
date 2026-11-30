@@ -125,6 +125,10 @@ test('A2: compra, anulaciones, cancelar un pedido listo, reembolso parcial y rep
       return fila(pedidoId);
     };
 
+    // C-ENTREGA-CON-REPARTIDOR: a domicilio solo se autoriza con un repartidor disponible en la zona,
+    // así que el repartidor de la corrida se conecta antes del primer pedido.
+    rep = await repartidor(x);
+
     // (b1) Rechazo con el pedido PAGADO: se anula la autorización.
     const b1 = await pedir(0);
     const b1Autorizado = await pagar(x, b1.pedidoId);

@@ -805,6 +805,13 @@ for (const idioma of ['en', 'es'] as const) {
       fotoCarrito?: string,
       modo?: 'recoger',
     ): Promise<Cobro> => {
+      // C-ENTREGA-CON-REPARTIDOR: a domicilio solo se autoriza con un repartidor conectado y con
+      // ubicación de los últimos diez minutos. El recorrido es largo: la ubicación del repartidor de
+      // esta corrida (conectado desde el paso 4) se refresca antes de cada pedido, como su app.
+      if (modo !== 'recoger')
+        sql(
+          `UPDATE repartidores SET ubicacion_en = datetime('now') WHERE usuario_id = (SELECT id FROM usuarios WHERE correo = '${correo('repartidor')}')`,
+        );
       if (!cli.url().includes('/restaurant/')) {
         await cli.goto('/app/');
         try {
