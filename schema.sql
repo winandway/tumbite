@@ -6132,6 +6132,57 @@ CREATE TABLE IF NOT EXISTS metas_bono_premios (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (meta_id, conductor_id)
 );
+-- C-GERENTE-ZONA (30 nov 2026, Richard: un Gerente de Zona por zona, con sus ganancias) — todos los
+-- países. El cargo: UN gerente activo por zona y UN cargo activo por persona (fin_en NULL = activo).
+-- Quitar el cargo pone fin_en (nada se borra). `cargo` = 'gerente' o 'director' (Director de Zona).
+CREATE TABLE IF NOT EXISTS gerentes_zona (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  equipo_id TEXT NOT NULL,
+  cargo TEXT NOT NULL DEFAULT 'gerente' CHECK (cargo IN ('gerente', 'director')),
+  inicio_en TEXT NOT NULL,
+  fin_en TEXT,
+  motivo_fin TEXT,
+  nombrado_por TEXT,
+  acuerdo_version TEXT,
+  acuerdo_aceptado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_activa ON gerentes_zona(usuario_id) WHERE fin_en IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_zona_activa ON gerentes_zona(zona_id) WHERE fin_en IS NULL;
+CREATE INDEX IF NOT EXISTS gerentes_zona_usuario ON gerentes_zona(usuario_id, inicio_en);
+-- Lo que gana cada semana (lunes UTC) y moneda, en centavos, con los porcentajes que se usaron. Se
+-- calcula sola el lunes; el equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.
+CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
+  id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  semana TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  saldo_vendido INTEGER NOT NULL DEFAULT 0,
+  comision_equipo INTEGER NOT NULL DEFAULT 0,
+  pct_saldo INTEGER NOT NULL,
+  pct_equipo INTEGER NOT NULL,
+  monto_saldo INTEGER NOT NULL DEFAULT 0,
+  monto_equipo INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL DEFAULT 0,
+  estado TEXT NOT NULL DEFAULT 'por_pagar' CHECK (estado IN ('por_pagar', 'pagada')),
+  pagada_en TEXT,
+  pagada_por TEXT,
+  referencia_pago TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (gerente_id, semana, moneda)
+);
+CREATE INDEX IF NOT EXISTS gerente_liquidaciones_estado ON gerente_liquidaciones(estado, semana);
+-- C-GERENTE-ZONA-RELLENO: los equipos de gerente de hoy (equipo activo con fila en `lineas`) entran
+-- como Gerente de Zona desde el día de su equipo. INSERT OR IGNORE y solo equipos sin cargo anotado:
+-- un cargo quitado no vuelve, y si la zona o la persona ya tienen cargo activo no se pisa.
+INSERT OR IGNORE INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en, nombrado_por)
+  SELECT 'gz-' || e.id, e.lider_id, e.zona_id, e.id, 'gerente', e.creado_en, e.creado_por
+    FROM equipos e JOIN lineas l ON l.equipo_id = e.id
+   WHERE e.activo = 1 AND NOT EXISTS (SELECT 1 FROM gerentes_zona g WHERE g.equipo_id = e.id)
+   ORDER BY e.creado_en;
+-- FIN C-GERENTE-ZONA-RELLENO
 
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
