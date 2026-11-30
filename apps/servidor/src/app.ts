@@ -185,6 +185,7 @@ import { whatsappAviso } from './rutas/whatsappAviso';
 import { saludWhatsappFalta } from './whatsappFalta';
 import { saludWhatsappEntrante } from './whatsappEntrante';
 import { whatsappFaltaRutas } from './rutas/whatsappFalta';
+import { avisosWhatsappRutas } from './rutas/avisosWhatsapp';
 import { rastroRutas } from './rutas/rastro';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
@@ -953,6 +954,8 @@ app.route('/datos', whatsappAviso);
 app.route('/datos', rastroRutas);
 app.route('/datos', rezagadosRutas);
 app.route('/datos', whatsappFaltaRutas);
+// C-WHATSAPP-PEDIDOS: la foto de cada aviso, el interruptor por servicio y ciudad y el tablero.
+app.route('/datos', avisosWhatsappRutas);
 // C-AVISOS-WEB: suscribirse y darse de baja de los avisos en el navegador.
 app.route('/datos/avisos-web', rutasAvisosWeb);
 // C-ENTREGA-PRACTICA: antes que las de verdad; solo atiende los pedidos «prueba-…».

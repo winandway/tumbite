@@ -167,6 +167,9 @@ export async function leerAjustesWhatsappFalta(db: D1Database): Promise<AjustesW
 export const guardarAjustesWhatsappFalta = (db: D1Database, a: AjustesWhatsappFalta) =>
   guardarConfig(db, CLAVE_AJUSTES, a);
 
+/** C-WHATSAPP-PEDIDOS: el estado guardado de todas las plantillas (el tablero de avisos lo muestra). */
+export const leerPlantillasEstado = (db: D1Database) => leerPlantillas(db);
+
 async function leerPlantillas(db: D1Database): Promise<Record<string, EstadoPlantilla>> {
   const v = await leerConfig(db, CLAVE_PLANTILLAS);
   const r = z.record(z.string(), esquemaEstadoPlantilla).safeParse(v ?? {});
@@ -719,7 +722,7 @@ export async function evaluarUno(env: Env, db: D1Database, p: Persona, o: { ahor
 
 const TIEMPO_MS = 10_000;
 const META_REAL = 'https://graph.facebook.com';
-function baseMeta(env: Env) {
+export function baseMeta(env: Env) {
   try {
     const o = new URL(env.META_WHATSAPP_API_URL ?? META_REAL);
     return o.hostname === 'localhost' || o.hostname === '127.0.0.1' ? o.origin : META_REAL;
@@ -1175,6 +1178,11 @@ export async function anotarAvisoFalta(db: D1Database, aviso: AvisoMeta): Promis
     for (const cambio of entrada.changes ?? []) {
       const v = cambio.value;
       if (!v) continue;
+      // C-WHATSAPP-PEDIDOS: el estado de entrega (y de lectura) de los avisos de pedidos.
+      if (v.statuses?.length) {
+        const { anotarEstadosAvisos } = await import('./avisosWhatsapp');
+        await anotarEstadosAvisos(db, v.statuses);
+      }
       for (const s of v.statuses ?? []) {
         const estado =
           s.status === 'delivered' || s.status === 'read'

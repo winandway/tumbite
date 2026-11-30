@@ -200,10 +200,17 @@ export async function avisarPasoComida(
     };
     switch (paso) {
       case 'cancelado_restaurante':
-        return await a(f.cliente_id, (i) =>
+        await a(f.cliente_id, (i) =>
           AVISOS_COMIDA.restauranteNoPudo(i, f.restaurante, dineroDe(f)),
         );
+        // C-WHATSAPP-PEDIDOS: también por WhatsApp (si está aprobada y dio su permiso).
+        return await (
+          await import('./avisosWhatsappPasos')
+        ).whatsappPasoComida(env, db, pedidoId, 'cancelado');
       case 'cancelado_soporte':
+        await (
+          await import('./avisosWhatsappPasos')
+        ).whatsappPasoComida(env, db, pedidoId, 'cancelado');
         await a(f.cliente_id, (i) =>
           AVISOS_COMIDA.soporteCanceloCliente(i, f.restaurante, dineroDe(f)),
         );
