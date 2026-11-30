@@ -389,7 +389,8 @@ export function LuzTrabajo({
         </div>
       </div>
     );
-  const visibles = chica ? luz.faltan.slice(0, 2) : luz.faltan;
+  // C-LUZ-LISTA-COMPLETA (30 nov 2026, Richard): nunca «+5»; la lista entera de lo que le falta.
+  const visibles = luz.faltan;
   return (
     <div
       className={`luz-trabajo luz-roja${chica ? ' luz-chica' : ''}`}
@@ -406,9 +407,6 @@ export function LuzTrabajo({
           chica ? (
             <p className="luz-falta">
               {t.leFalta}: {visibles.map((f) => textoFalta(t, f)).join(', ')}
-              {luz.faltan.length > visibles.length
-                ? ` +${luz.faltan.length - visibles.length}`
-                : ''}
             </p>
           ) : (
             <>

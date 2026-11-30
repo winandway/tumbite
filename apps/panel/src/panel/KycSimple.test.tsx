@@ -158,3 +158,22 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     ).toMatchObject({ estado: 'rechazado', motivo: 'La foto salió borrosa' });
   });
 });
+
+describe('C-LUZ-LISTA-COMPLETA', () => {
+  it('la luz chica de las listas nombra TODO lo que falta, sin «+N»', () => {
+    const faltan = ['telefono', 'cara', 'documento', 'vehiculo', 'saldo'].map((clave) => ({
+      clave,
+      quien: 'conductor',
+    }));
+    render(
+      <LuzTrabajo
+        luz={{ puede: false, recibiendo: false, servicios: [], faltan } as never}
+        idioma="es"
+        chica
+      />,
+    );
+    const texto = screen.getByTestId('luz-trabajo').textContent ?? '';
+    expect(texto).not.toMatch(/\+\d/);
+    expect(texto).toContain('registrar su vehículo');
+  });
+});

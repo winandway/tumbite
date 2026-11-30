@@ -468,7 +468,8 @@ export function faltaSinEnviar(r: FilaSinEnviar): FaltaSinEnviar[] {
   if (!si(r.con_doc_frente)) falta.push('doc_frente');
   if (pideReverso && !si(r.con_doc_reverso)) falta.push('doc_reverso');
   if (!si(r.con_selfie)) falta.push('cara');
-  if (conductor && !si(r.con_consentimiento)) falta.push('consentimiento');
+  // C-CONSENTIMIENTO-CON-LA-CARA: se acepta en el paso de la cara; antes de tomarla no es una falta aparte.
+  if (conductor && si(r.con_selfie) && !si(r.con_consentimiento)) falta.push('consentimiento');
   if (!conductor && !si(r.con_local)) falta.push('local');
   return falta;
 }
