@@ -187,6 +187,9 @@ describe('inglés como idioma principal: las direcciones viejas no se rompen (C-
       ['/panel/pedidos', '/panel/orders'],
       ['/panel/control-ab12/kyc', '/panel/control-ab12/verifications'],
       ['/repartidor/', '/driver/'],
+      // C-ENLACE-MI-EQUIPO: el enlace en español a «Mi equipo» del Gerente va a Driver.
+      ['/es/driver/equipo', '/driver/equipo'],
+      ['/es/driver/team?x=1', '/driver/team?x=1'],
     ];
     for (const [vieja, nueva] of casos) {
       const r = await pedir(vieja);

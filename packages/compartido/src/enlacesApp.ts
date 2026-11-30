@@ -206,3 +206,21 @@ export function configNativaEnlaces() {
     { associatedDomains: string[]; intentFilters: ReturnType<typeof filtrosAndroid> }
   >;
 }
+
+/**
+ * C-ENLACE-MI-EQUIPO (30 nov 2026, orden de Richard por Gerencia): el clic directo que se le manda al
+ * Gerente de Zona por WhatsApp. `divoox.com/driver/equipo` (o `/driver/team`) abre Divoox Driver en
+ * «Mi equipo»: la app instalada (el enlace es de Driver) o la web; sin sesión, primero pide entrar.
+ */
+export function pantallaDeEnlaceDriver(enlace: string | null | undefined): 'miEquipo' | null {
+  if (!enlace) return null;
+  let ruta: string;
+  try {
+    const u = new URL(enlace, 'https://divoox.com');
+    if (!/^https?:$/.test(u.protocol)) return null;
+    ruta = u.pathname.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+  return ruta === '/driver/equipo' || ruta === '/driver/team' ? 'miEquipo' : null;
+}

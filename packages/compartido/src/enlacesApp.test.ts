@@ -106,3 +106,32 @@ describe('enlaces que abren la app', () => {
     expect(archivo).toEqual(configNativaEnlaces());
   });
 });
+
+describe('C-ENLACE-MI-EQUIPO · el enlace directo a «Mi equipo» del Gerente', () => {
+  it('divoox.com/driver/equipo (y /driver/team) abren «Mi equipo»; lo demás no', async () => {
+    const { pantallaDeEnlaceDriver } = await import('./enlacesApp');
+    expect(pantallaDeEnlaceDriver('https://divoox.com/driver/equipo')).toBe('miEquipo');
+    expect(pantallaDeEnlaceDriver('https://divoox.com/driver/equipo/')).toBe('miEquipo');
+    expect(pantallaDeEnlaceDriver('https://staging.tumbite.com/driver/team?x=1')).toBe('miEquipo');
+    expect(pantallaDeEnlaceDriver('http://localhost:8081/driver/equipo')).toBe('miEquipo');
+    expect(pantallaDeEnlaceDriver('https://divoox.com/driver')).toBeNull();
+    expect(pantallaDeEnlaceDriver('https://divoox.com/driver/join/ABC')).toBeNull();
+    expect(pantallaDeEnlaceDriver('tumbite-repartidor://')).toBeNull();
+    expect(pantallaDeEnlaceDriver(null)).toBeNull();
+  });
+  it('el enlace es de Driver: abre la app instalada', () => {
+    expect(appDeRuta('/driver/equipo')).toBe('repartidor');
+  });
+});
+
+describe('C-ENLACE-MI-EQUIPO · la web y la pantalla', () => {
+  const raiz = `${import.meta.dirname}/../../../apps/repartidor/src`;
+  it('la web tiene su página (misma pantalla de Driver) y Inicio abre «Mi equipo» con el enlace', () => {
+    for (const n of ['equipo', 'team'])
+      expect(readFileSync(`${raiz}/app/${n}.tsx`, 'utf8')).toContain(
+        "export { default } from './index';",
+      );
+    const inicio = readFileSync(`${raiz}/Inicio.tsx`, 'utf8');
+    expect(inicio).toContain("pantallaDeEnlaceDriver(enlaceEntrante) === 'miEquipo'");
+  });
+});

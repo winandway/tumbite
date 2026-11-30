@@ -22,6 +22,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - Nunca contar como suficientes las fotos PENDIENTES para la aprobación automática.
   - No dejar en uso un vehículo en revisión sin fotos aprobadas: rompe «la barra dice lo mismo que el reparto» (`activacion.test.ts`).
 
+## C-ENLACE-MI-EQUIPO · un clic directo a «Mi equipo» del Gerente de Zona (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
+
+- **Qué es.** `https://divoox.com/driver/equipo` (también `/driver/team`; `/es/driver/equipo` y `/es/driver/team` llevan ahí con 301) abre Divoox Driver en «Mi equipo». Sin sesión, primero pide entrar y después abre la pantalla. En la app instalada, el enlace es de Driver (regla `/driver/` de `enlacesApp`) y entra a «/» por `+native-intent`; Inicio lo lee con `useEnlaceEntrante`.
+- **Piezas.** `pantallaDeEnlaceDriver` en `packages/compartido/src/enlacesApp.ts`; las páginas web `apps/repartidor/src/app/equipo.tsx` y `team.tsx` (la misma pantalla de `index`); el bloque «C-ENLACE-MI-EQUIPO» de `Inicio.tsx`; la redirección en `apps/servidor/src/app.ts`.
+- **Candados.** `enlacesApp.test.ts` («C-ENLACE-MI-EQUIPO», rojo comprobado con la función inexistente) y `app.test.ts` (las dos 301, rojo comprobado: daba 200).
+- **No tocar.** No sacar `/driver/` de las reglas de Driver ni borrar las dos páginas: sin ellas la web muestra «página no existe». La app instalada necesita una compilación con este código para abrir la pantalla; las viejas abren Driver en su inicio.
+
 ## C-FILA-PERFIL-CABE · el renglón de «Mis datos y vehículo» nunca saca su flecha de la tarjeta (30 nov 2026, orden de Richard por Gerencia) — todos los países · Driver (celular y web)
 
 - **Qué se rompió.** A 375 px, «Clientes fijos» empujaba su flecha fuera de la tarjeta: la columna del texto del renglón (`fila` en `apps/repartidor/src/Inicio.tsx`) no tenía tope de ancho y un detalle largo no se partía.

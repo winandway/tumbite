@@ -209,7 +209,8 @@ import {
   AvisoLugarCuenta,
   useHojaLugar,
 } from '@tumbite/movil';
-import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+import { COLOR_TEXTO_DE_FONDO, useEnlaceEntrante } from '@tumbite/movil';
+import { pantallaDeEnlaceDriver } from '@tumbite/compartido';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
 const CAMARA = {
@@ -746,6 +747,14 @@ export function Inicio() {
     | 'vehiculo'
     | 'cuenta'
   >('inicio');
+  // C-ENLACE-MI-EQUIPO: divoox.com/driver/equipo (WhatsApp al Gerente de Zona) abre «Mi equipo» de una
+  // vez, en la app instalada o en la web, ya con la sesión puesta.
+  const enlaceEntrante = useEnlaceEntrante();
+  const [enlaceAtendido, setEnlaceAtendido] = useState<string | null>(null);
+  if (enlaceEntrante !== enlaceAtendido) {
+    setEnlaceAtendido(enlaceEntrante);
+    if (pantallaDeEnlaceDriver(enlaceEntrante) === 'miEquipo') setVista('miEquipo');
+  }
   // C-ESTOY-AQUI: cuántas tareas de medición tiene asignadas (el renglón solo sale si tiene alguna).
   const [medicion, setMedicion] = useState<{ tareas: number; faltan: number }>({
     tareas: 0,
