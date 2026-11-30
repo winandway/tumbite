@@ -12,6 +12,8 @@ import {
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
 import { EtiquetaPrueba } from './CuentasPrueba';
+import { ChuloGerente } from './ChuloGerente';
+import { HacerGerente } from './HacerGerente';
 import { EncabezadoPagina } from './armazon/Piezas';
 import { api, pedir } from './api';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
@@ -303,7 +305,11 @@ type Detalle = {
     codigo?: string | null;
     zona_id?: string | null;
     zona?: string | null;
+    /** C-GERENTE-ZONA: cargo activo de Gerente de Zona. */
+    esGerente?: boolean;
   };
+  /** C-GERENTE-ZONA: el servidor puede mandarlo también fuera de `persona`. */
+  esGerente?: boolean;
   kyc: {
     estado: string;
     docTipo: string;
@@ -410,6 +416,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
     nacimiento: p.fecha_nacimiento ?? null,
   });
   const horas = horasDesde(d.kyc.enviado);
+  const esGerente = Boolean(p.esGerente ?? d.esGerente);
   const idiomaPersona = p.idioma === 'en' ? 'en' : 'es';
   const motivos = idiomaPersona === 'en' ? MOTIVOS_FRECUENTES.en : MOTIVOS_FRECUENTES.es;
   const opciones =
@@ -438,6 +445,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             ]
               .filter(Boolean)
               .join(' · ')}{' '}
+            <ChuloGerente si={esGerente} idioma={idioma} />{' '}
             <EtiquetaPrueba si={Number(p.es_prueba) === 1} idioma={idioma} />
           </>
         }
@@ -458,6 +466,17 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         ) : null}
         {opciones.length ? <MenuTresPuntos etiqueta={t.masOpciones} opciones={opciones} /> : null}
       </EncabezadoPagina>
+      {/* C-GERENTE-ZONA: «Hacer Gerente de Zona» (cualquier cuenta, también un cliente) o, si ya lo
+          es, la insignia y «Ver en Gerentes de Zona». */}
+      {p.rol === 'restaurante' ? null : (
+        <HacerGerente
+          usuarioId={id}
+          esGerente={esGerente}
+          base={base}
+          idioma={idioma}
+          alCambiar={cargar}
+        />
+      )}
       {/* C-KYC-SIMPLE (28 nov 2026): del conductor, arriba UNA luz y UNA lista de documentos con sus
           dos botones, del mismo cálculo que el reparto; debajo, sus servicios. Lo demás, en «Más
           detalles». Para un restaurante, la ficha de siempre. */}

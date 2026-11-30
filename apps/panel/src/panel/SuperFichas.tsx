@@ -22,6 +22,8 @@ import { UnirCuentas } from './UnirCuentas';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
+import { ChuloGerente } from './ChuloGerente';
+import { HacerGerente } from './HacerGerente';
 import {
   AccionesCorreo,
   type CambioCorreo,
@@ -988,6 +990,8 @@ type FilaRep = {
   enEspera?: boolean;
   nombre: string;
   esPrueba?: boolean;
+  /** C-GERENTE-ZONA: cargo activo de Gerente de Zona (chulito azul). */
+  esGerente?: boolean;
   correo: string;
   conectado: boolean;
   vehiculo: string;
@@ -1079,7 +1083,8 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
                   </td>
                   <td>
                     <span className={`punto ${r.conectado ? 'en-linea' : ''}`} aria-hidden="true" />{' '}
-                    {r.nombre} <EtiquetaPrueba si={r.esPrueba} idioma={idioma} />
+                    {r.nombre} <ChuloGerente si={r.esGerente} idioma={idioma} />{' '}
+                    <EtiquetaPrueba si={r.esPrueba} idioma={idioma} />
                   </td>
                   <td>
                     {r.lugar ? lugarCorto(r.lugar) : r.sinZona ? null : '—'}{' '}
@@ -1182,6 +1187,9 @@ function KycFicha({ base, kyc, idioma }: { base: string; kyc: Kyc; idioma: Idiom
 
 type Repartidor = {
   esPrueba?: boolean;
+  /** C-GERENTE-ZONA: cargo activo de Gerente de Zona y el id del cargo. */
+  esGerente?: boolean;
+  gerenteId?: string | null;
   activo?: boolean;
   correoEstado?: EstadoCorreo;
   historialCorreo?: CambioCorreo[];
@@ -1352,8 +1360,17 @@ export function SuperRepartidor({
             ({t.idAnterior}: {r.codigosAnteriores.join(', ')})
           </small>
         ) : null}{' '}
+        <ChuloGerente si={r.esGerente} idioma={idioma} />{' '}
         <EtiquetaPrueba si={r.esPrueba} idioma={idioma} />
       </h1>
+      {/* C-GERENTE-ZONA: «Hacer Gerente de Zona» o, si ya lo es, «Ver en Gerentes de Zona». */}
+      <HacerGerente
+        usuarioId={r.id}
+        esGerente={r.esGerente}
+        base={base}
+        idioma={idioma}
+        alCambiar={recargar}
+      />
       <BotonSuspender
         id={r.id}
         activo={r.activo !== false}
@@ -1698,6 +1715,8 @@ type FilaCliente = {
   telefono: string;
   alta: string;
   esPrueba?: boolean;
+  /** C-GERENTE-ZONA: tiene un cargo activo de Gerente de Zona (chulito azul). */
+  esGerente?: boolean;
 };
 
 export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }) {
@@ -1736,8 +1755,8 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
         {b.filas?.map((c) => (
           <li key={c.id}>
             <Enlace a={`${base}/customers/${c.id}`}>
-              <strong>{c.nombre}</strong> <EtiquetaPrueba si={c.esPrueba} idioma={idioma} /> ·{' '}
-              {c.correo}
+              <strong>{c.nombre}</strong> <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
+              <EtiquetaPrueba si={c.esPrueba} idioma={idioma} /> · {c.correo}
               <small>
                 {c.telefono || '—'} · {t.alta} {fechaCorta(c.alta, idioma)}
               </small>
@@ -1759,6 +1778,7 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
 type Cliente = {
   activo?: boolean;
   esPrueba?: boolean;
+  esGerente?: boolean;
   correoEstado?: EstadoCorreo;
   historialCorreo?: CambioCorreo[];
   id: string;
@@ -1799,7 +1819,8 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
         {t.volver}
       </button>
       <h1>
-        {c.nombre} <EtiquetaPrueba si={c.esPrueba} idioma={idioma} />
+        {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
+        <EtiquetaPrueba si={c.esPrueba} idioma={idioma} />
       </h1>
       <BotonSuspender
         id={c.id}

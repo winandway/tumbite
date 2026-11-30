@@ -93,8 +93,8 @@ export const ICONOS_MENU = {
   referrals: UserPlus,
   // C-POSTULACION-GERENTE
   'zone-manager-applications': ClipboardCheck,
-  // C-LINEAS-TAXI: las líneas de taxi y mototaxi.
-  lines: Route,
+  // C-GERENTE-ZONA: los Gerentes de Zona (antes «Equipos de zona»).
+  'zone-managers': Route,
   // C-CAMILA-BUZON: el buzón de Camila, la asistente de soporte.
   camila: MessagesSquare,
   // C-REZAGADOS: los recordatorios de registro que manda Camila.
@@ -329,7 +329,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'drivers',
       'customers',
       'restaurants',
-      'lines',
+      // C-GERENTE-ZONA: un Gerente de Zona por zona, con su equipo y sus ganancias.
+      'zone-managers',
       // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.
       'zone-manager-applications',
       'signups',

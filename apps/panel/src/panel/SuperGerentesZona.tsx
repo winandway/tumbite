@@ -1,0 +1,830 @@
+import { useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { AyudaAqui } from './AyudaAqui';
+import { ChuloGerente } from './ChuloGerente';
+import { Insignia } from './diseno/Insignia';
+import { SelectorZona, errorGerente } from './HacerGerente';
+import { useZonas } from './equipo/Piezas';
+import { usePermisos } from './permisosPanel';
+import { pedir } from './api';
+import { fechaSuper } from './horario';
+import './gerentesZona.css';
+
+/**
+ * C-GERENTE-ZONA (30 nov 2026, modelo de Richard: UN Gerente de Zona por zona) — todos los países.
+ * La sección «Gerentes de Zona» del superadmin, en lugar de «Equipos de zona». Cada Gerente en su
+ * tarjeta: zona, cargo, desde y hasta cuándo gana, su equipo (registrados, aprobados, activos), su
+ * código con enlace y QR para descargar, su caja (Punto Divoox), lo que lleva ganado esta semana, lo
+ * que se le debe y lo pagado, y sus liquidaciones semanales con «Marcar pagada». Arriba, los
+ * porcentajes. Ascender a Director, cambiar de zona y quitar el cargo piden confirmación. Ningún dinero
+ * se mueve solo: «Marcar pagada» solo deja constancia de un pago ya hecho, y sin acuerdo aceptado no se
+ * puede (el servidor responde 409 `falta_acuerdo`).
+ */
+export type Liquidacion = {
+  moneda: string;
+  saldoVendido: number;
+  comisionEquipo: number;
+  pctSaldo: number;
+  pctEquipo: number;
+  montoSaldo: number;
+  montoEquipo: number;
+  total: number;
+};
+type LiquidacionSemana = Liquidacion & {
+  id: string;
+  semana: string;
+  estado: 'por_pagar' | 'pagada';
+  pagadaEn: string | null;
+  referenciaPago: string | null;
+};
+type Total = { moneda: string; total: number };
+export type Gerente = {
+  id: string;
+  usuarioId: string;
+  nombre: string;
+  telefono: string | null;
+  zona: { id: string; nombre: string };
+  cargo: 'gerente' | 'director';
+  inicioEn: string;
+  finEn: string | null;
+  venceEn: string | null;
+  acuerdoAceptadoEn: string | null;
+  equipo: {
+    id: string;
+    codigo: string;
+    enlace: string;
+    registrados: number;
+    aprobados: number;
+    activos: number;
+  } | null;
+  caja: { agenteId: string; nombre: string; fondo: number; moneda: string } | null;
+  ganancias: { semanaEnCurso: Liquidacion[]; porPagar: Total[]; pagado: Total[] };
+};
+type Porcentajes = { saldo: number; equipo: number; extraDirector: number; meses: number };
+type Vista = { porcentajes: Porcentajes; gerentes: Gerente[]; anteriores: Gerente[] };
+
+const T = {
+  es: {
+    titulo: 'Gerentes de Zona',
+    ayuda:
+      'En cada zona manda un solo Gerente de Zona, con un solo código para sumar gente a su equipo. Para nombrar a alguien, abre su ficha en Verificaciones o en Repartidores y toca «Hacer Gerente de Zona».',
+    cargando: 'Cargando…',
+    vacio: 'Todavía no hay Gerentes de Zona. Nómbralos desde la ficha de la persona.',
+    porcentajes: 'Porcentajes',
+    porcentajesAyuda: (m: number) =>
+      `Lo que gana cada Gerente durante ${m} meses desde su nombramiento. Cada liquidación guarda el porcentaje con el que se calculó.`,
+    pctSaldo: 'Del saldo que vende (%)',
+    pctEquipo: 'De lo que Divoox gana con su equipo (%)',
+    pctExtra: 'Extra del Director de Zona (%)',
+    guardarPct: 'Guardar los porcentajes',
+    pctGuardados: 'Listo: guardamos los porcentajes.',
+    pctFuera: 'Cada porcentaje va de 0 a 50, sin decimales.',
+    cargos: { gerente: 'Gerente de Zona', director: 'Director de Zona' } as Record<string, string>,
+    zona: 'Zona',
+    desde: 'Desde',
+    vence: 'Gana hasta',
+    hasta: 'Hasta',
+    celular: 'Celular',
+    acuerdoSi: (f: string) => `Aceptó su acuerdo el ${f}`,
+    acuerdoNo: 'Falta que acepte su acuerdo en Divoox Driver: sin él no se le puede pagar.',
+    equipo: 'Su equipo',
+    registrados: 'Registrados',
+    aprobados: 'Aprobados',
+    activos: 'Activos',
+    codigo: 'Código',
+    enlace: 'Enlace',
+    copiar: 'Copiar el enlace',
+    copiado: 'Enlace copiado.',
+    qr: (c: string) => `QR del equipo ${c}`,
+    descargarQr: 'Descargar el QR',
+    caja: 'Su caja (Punto Divoox)',
+    sinCaja: 'Todavía no tiene caja.',
+    fondo: 'Fondo',
+    semana: 'Esta semana',
+    sinMovimiento: 'Sin movimiento esta semana.',
+    deSaldo: (p: number) => `${p} % del saldo vendido`,
+    deEquipo: (p: number) => `${p} % de lo ganado con su equipo`,
+    total: 'Total',
+    porPagar: 'Por pagar',
+    pagado: 'Pagado',
+    nada: '—',
+    verLiq: 'Ver liquidaciones',
+    ocultarLiq: 'Ocultar liquidaciones',
+    sinLiq: 'Todavía no tiene liquidaciones.',
+    semanaDel: (f: string) => `Semana del ${f}`,
+    estados: { por_pagar: 'Por pagar', pagada: 'Pagada' } as Record<string, string>,
+    referencia: 'Referencia del pago',
+    marcarPagada: 'Marcar pagada',
+    pagadaEl: (f: string, r: string) => `Pagada el ${f}${r ? ` · ${r}` : ''}`,
+    marcada: 'Listo: quedó marcada como pagada.',
+    ascender: 'Ascender a Director de Zona',
+    confirmarAscender: (n: string, p: number) =>
+      `¿Ascender a ${n} a Director de Zona? Desde ahora gana ${p} % extra de lo que Divoox gana con su equipo.`,
+    ascendido: 'Listo: ahora es Director de Zona.',
+    cambiarZona: 'Cambiar de zona',
+    guardarZona: 'Guardar la zona',
+    zonaCambiada: 'Listo: cambiamos su zona y la de su equipo.',
+    quitar: 'Quitar el cargo',
+    quitarAyuda:
+      'Desde hoy deja de ganar; lo ya ganado se le paga. Su equipo queda en la zona para el próximo Gerente.',
+    motivo: 'Motivo',
+    confirmarQuitar: 'Confirmar: quitar el cargo',
+    confirmarQuitarPregunta: (n: string) => `¿Quitarle el cargo de Gerente de Zona a ${n}?`,
+    quitado: 'Listo: le quitamos el cargo.',
+    cancelar: 'Cancelar',
+    anteriores: 'Gerentes anteriores',
+  },
+  en: {
+    titulo: 'Zone Managers',
+    ayuda:
+      'Each zone is led by a single Zone Manager, with a single code to add people to their team. To appoint someone, open their file in Verifications or Drivers and tap “Make Zone Manager.”',
+    cargando: 'Loading…',
+    vacio: 'There are no Zone Managers yet. Appoint them from the person’s file.',
+    porcentajes: 'Percentages',
+    porcentajesAyuda: (m: number) =>
+      `What each Manager earns for ${m} months from their appointment. Every settlement keeps the percentage it was calculated with.`,
+    pctSaldo: 'Of the balance they sell (%)',
+    pctEquipo: 'Of what Divoox earns with their team (%)',
+    pctExtra: 'Zone Director extra (%)',
+    guardarPct: 'Save percentages',
+    pctGuardados: 'Done: we saved the percentages.',
+    pctFuera: 'Each percentage goes from 0 to 50, with no decimals.',
+    cargos: { gerente: 'Zone Manager', director: 'Zone Director' } as Record<string, string>,
+    zona: 'Zone',
+    desde: 'Since',
+    vence: 'Earns until',
+    hasta: 'Until',
+    celular: 'Mobile',
+    acuerdoSi: (f: string) => `Accepted their agreement on ${f}`,
+    acuerdoNo:
+      'They still need to accept their agreement in Divoox Driver: without it they can’t be paid.',
+    equipo: 'Their team',
+    registrados: 'Signed up',
+    aprobados: 'Approved',
+    activos: 'Active',
+    codigo: 'Code',
+    enlace: 'Link',
+    copiar: 'Copy the link',
+    copiado: 'Link copied.',
+    qr: (c: string) => `Team QR ${c}`,
+    descargarQr: 'Download the QR',
+    caja: 'Their cash point (Divoox Point)',
+    sinCaja: 'No cash point yet.',
+    fondo: 'Float',
+    semana: 'This week',
+    sinMovimiento: 'No activity this week.',
+    deSaldo: (p: number) => `${p}% of balance sold`,
+    deEquipo: (p: number) => `${p}% of what Divoox earned with their team`,
+    total: 'Total',
+    porPagar: 'To pay',
+    pagado: 'Paid',
+    nada: '—',
+    verLiq: 'View settlements',
+    ocultarLiq: 'Hide settlements',
+    sinLiq: 'No settlements yet.',
+    semanaDel: (f: string) => `Week of ${f}`,
+    estados: { por_pagar: 'To pay', pagada: 'Paid' } as Record<string, string>,
+    referencia: 'Payment reference',
+    marcarPagada: 'Mark as paid',
+    pagadaEl: (f: string, r: string) => `Paid on ${f}${r ? ` · ${r}` : ''}`,
+    marcada: 'Done: it’s marked as paid.',
+    ascender: 'Promote to Zone Director',
+    confirmarAscender: (n: string, p: number) =>
+      `Promote ${n} to Zone Director? From now on they earn an extra ${p}% of what Divoox earns with their team.`,
+    ascendido: 'Done: they are now a Zone Director.',
+    cambiarZona: 'Change zone',
+    guardarZona: 'Save zone',
+    zonaCambiada: 'Done: we changed their zone and their team’s.',
+    quitar: 'Remove the role',
+    quitarAyuda:
+      'From today they stop earning; what they already earned is paid. Their team stays in the zone for the next Manager.',
+    motivo: 'Reason',
+    confirmarQuitar: 'Confirm: remove the role',
+    confirmarQuitarPregunta: (n: string) => `Remove ${n}’s Zone Manager role?`,
+    quitado: 'Done: we removed the role.',
+    cancelar: 'Cancel',
+    anteriores: 'Former Managers',
+  },
+};
+type Textos = (typeof T)['es'];
+
+/**
+ * Una fecha del Gerente con el reloj del superadmin (`fechaSuper`). Un día suelto («2026-11-23», el
+ * lunes de una liquidación) se lee a mediodía UTC para que ninguna zona horaria lo corra de día.
+ */
+export function fechaGerente(f: string | null | undefined, idioma: Idioma): string {
+  if (!f) return '—';
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(f) ? `${f} 12:00:00` : f;
+  return fechaSuper(dia, idioma, { estilo: 'fecha' });
+}
+
+/** Un monto en su moneda (centavos enteros); si el servidor manda algo raro, una raya, nunca un error. */
+function monto(m: number, moneda: string, idioma: Idioma): string {
+  try {
+    return formatearMonto(m, moneda, idioma);
+  } catch (e) {
+    console.warn('gerentes: monto inválido', m, moneda, e);
+    return '—';
+  }
+}
+const totales = (lista: Total[] | undefined, idioma: Idioma, nada: string) =>
+  lista?.length ? lista.map((x) => monto(x.total, x.moneda, idioma)).join(' · ') : nada;
+
+export function SuperGerentesZona({ base, idioma }: { base: string; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const [v, setV] = useState<Vista | null>(null);
+  const [error, setError] = useState('');
+  const [vuelta, setVuelta] = useState(0);
+  const recargar = useCallback(() => setVuelta((n) => n + 1), []);
+  const zonas = useZonas();
+  useEffect(() => {
+    let vivo = true;
+    pedir<Vista>('GET', '/datos/admin/gerentes-zona')
+      .then((r) => {
+        if (vivo) setV(r);
+      })
+      .catch((e: unknown) => {
+        if (vivo) setError(errorGerente(e, idioma));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [vuelta, idioma]);
+  const gerentes = v?.gerentes ?? [];
+  const ocupadas = new Map(gerentes.map((g) => [g.zona.id, g.nombre]));
+  return (
+    <section className="super gz" data-testid="super-gerentes-zona" data-base={base}>
+      <h1>
+        {t.titulo}
+        <AyudaAqui guia="driver-lines" idioma={idioma} />
+      </h1>
+      <p className="pista">{t.ayuda}</p>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {!v ? (
+        error ? null : (
+          <p role="status">{t.cargando}</p>
+        )
+      ) : (
+        <>
+          <EditarPorcentajes t={t} actual={v.porcentajes} alGuardar={recargar} idioma={idioma} />
+          {gerentes.length === 0 ? <p>{t.vacio}</p> : null}
+          <ul className="gz-lista">
+            {gerentes.map((g) => (
+              <TarjetaGerente
+                key={g.id}
+                g={g}
+                t={t}
+                idioma={idioma}
+                extraDirector={v.porcentajes.extraDirector}
+                zonas={zonas}
+                ocupadas={ocupadas}
+                alCambiar={recargar}
+              />
+            ))}
+          </ul>
+          {v.anteriores?.length ? (
+            <>
+              <h2>{t.anteriores}</h2>
+              <ul className="gz-lista">
+                {v.anteriores.map((g) => (
+                  <li key={g.id} className="gz-tarjeta gz-anterior" data-testid={`gerente-${g.id}`}>
+                    <h3 className="gz-nombre">{g.nombre}</h3>
+                    <p className="pista">
+                      {g.zona.nombre} · {new Map(Object.entries(t.cargos)).get(g.cargo)} ·{' '}
+                      {fechaGerente(g.inicioEn, idioma)} – {fechaGerente(g.finEn, idioma)}
+                    </p>
+                    <p>
+                      {t.porPagar}: {totales(g.ganancias?.porPagar, idioma, t.nada)} · {t.pagado}:{' '}
+                      {totales(g.ganancias?.pagado, idioma, t.nada)}
+                    </p>
+                    <Liquidaciones g={g} t={t} idioma={idioma} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+function EditarPorcentajes({
+  t,
+  actual,
+  alGuardar,
+  idioma,
+}: {
+  t: Textos;
+  actual: Porcentajes;
+  alGuardar: () => void;
+  idioma: Idioma;
+}) {
+  const puede = usePermisos().puedeVer('config.editar');
+  const [saldo, setSaldo] = useState(String(actual.saldo));
+  const [equipo, setEquipo] = useState(String(actual.equipo));
+  const [extra, setExtra] = useState(String(actual.extraDirector));
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const valores = [saldo, equipo, extra].map((x) => Number(x));
+  const validos = valores.every((n) => Number.isInteger(n) && n >= 0 && n <= 50);
+  async function guardar() {
+    if (!validos) {
+      setAviso({ ok: false, texto: t.pctFuera });
+      return;
+    }
+    setEnviando(true);
+    setAviso(null);
+    try {
+      const [s, e, x] = valores;
+      await pedir('PUT', '/datos/admin/gerentes-zona/porcentajes', {
+        saldo: s,
+        equipo: e,
+        extraDirector: x,
+      });
+      setAviso({ ok: true, texto: t.pctGuardados });
+      alGuardar();
+    } catch (err) {
+      setAviso({ ok: false, texto: errorGerente(err, idioma) });
+    } finally {
+      setEnviando(false);
+    }
+  }
+  const campo = (etiqueta: string, valor: string, cambiar: (s: string) => void) => (
+    <label className="gz-pct">
+      <span>{etiqueta}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={50}
+        step={1}
+        value={valor}
+        disabled={!puede}
+        onChange={(e) => cambiar(e.target.value)}
+      />
+    </label>
+  );
+  return (
+    <div className="gz-tarjeta" data-testid="gerentes-porcentajes">
+      <h2>{t.porcentajes}</h2>
+      <p className="pista">{t.porcentajesAyuda(actual.meses)}</p>
+      <div className="gz-pcts">
+        {campo(t.pctSaldo, saldo, setSaldo)}
+        {campo(t.pctEquipo, equipo, setEquipo)}
+        {campo(t.pctExtra, extra, setExtra)}
+      </div>
+      {puede ? (
+        <button type="button" className="boton" disabled={enviando} onClick={() => void guardar()}>
+          {t.guardarPct}
+        </button>
+      ) : null}
+      {aviso ? (
+        <p
+          role={aviso.ok ? 'status' : 'alert'}
+          className={aviso.ok ? 'texto-exito' : 'error-general'}
+        >
+          {aviso.texto}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** El QR del enlace del equipo, para descargarlo e imprimirlo o mandarlo. */
+function QrEquipo({ enlace, codigo, t }: { enlace: string; codigo: string; t: Textos }) {
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    QRCode.toDataURL(enlace, { margin: 1, width: 360 })
+      .then((u) => {
+        if (vivo) setQr(u);
+      })
+      .catch((e: unknown) => console.warn('gerentes: no se pudo dibujar el QR', e));
+    return () => {
+      vivo = false;
+    };
+  }, [enlace]);
+  if (!qr) return null;
+  return (
+    <div className="gz-qr">
+      <img src={qr} alt={t.qr(codigo)} width={120} height={120} />
+      <a className="boton secundario chico" href={qr} download={`divoox-equipo-${codigo}.png`}>
+        {t.descargarQr}
+      </a>
+    </div>
+  );
+}
+
+function Cifra({ etiqueta, n }: { etiqueta: string; n: number }) {
+  return (
+    <div className="gz-cifra">
+      <span>{etiqueta}</span>
+      <strong>{n}</strong>
+    </div>
+  );
+}
+
+type Abierto = 'zona' | 'quitar' | null;
+
+function TarjetaGerente({
+  g,
+  t,
+  idioma,
+  extraDirector,
+  zonas,
+  ocupadas,
+  alCambiar,
+}: {
+  g: Gerente;
+  t: Textos;
+  idioma: Idioma;
+  extraDirector: number;
+  zonas: { id: string; nombre: string; pais: string }[];
+  ocupadas: Map<string, string>;
+  alCambiar: () => void;
+}) {
+  const puede = usePermisos().puedeVer('repartidores.editar');
+  const [abierto, setAbierto] = useState<Abierto>(null);
+  const [zona, setZona] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const director = g.cargo === 'director';
+
+  async function accion(ruta: string, cuerpo: unknown, ok: string) {
+    setEnviando(true);
+    setAviso(null);
+    try {
+      await pedir('POST', `/datos/admin/gerentes-zona/${encodeURIComponent(g.id)}/${ruta}`, cuerpo);
+      setAviso({ ok: true, texto: ok });
+      setAbierto(null);
+      setMotivo('');
+      setZona('');
+      alCambiar();
+    } catch (e) {
+      setAviso({ ok: false, texto: errorGerente(e, idioma) });
+    } finally {
+      setEnviando(false);
+    }
+  }
+  const ascender = () => {
+    if (!window.confirm(t.confirmarAscender(g.nombre, extraDirector))) return;
+    void accion('ascender', {}, t.ascendido);
+  };
+  const quitar = () => {
+    if (!window.confirm(t.confirmarQuitarPregunta(g.nombre))) return;
+    void accion('quitar', { motivo: motivo.trim() }, t.quitado);
+  };
+  const copiar = async (enlace: string) => {
+    try {
+      await navigator.clipboard.writeText(enlace);
+      setAviso({ ok: true, texto: t.copiado });
+    } catch {
+      setAviso({ ok: false, texto: enlace });
+    }
+  };
+  const cargo = new Map(Object.entries(t.cargos)).get(g.cargo) ?? g.cargo;
+  return (
+    <li className="gz-tarjeta" data-testid={`gerente-${g.id}`}>
+      <div className="gz-cabecera">
+        <h3 className="gz-nombre">
+          <span>{g.nombre}</span> <ChuloGerente si idioma={idioma} director={director} />
+        </h3>
+        <Insignia tono="hecho">{cargo}</Insignia>
+      </div>
+      <dl className="gz-datos">
+        <dt>{t.zona}</dt>
+        <dd>{g.zona.nombre}</dd>
+        <dt>{t.desde}</dt>
+        <dd>{fechaGerente(g.inicioEn, idioma)}</dd>
+        <dt>{t.vence}</dt>
+        <dd>{fechaGerente(g.venceEn, idioma)}</dd>
+        {g.telefono ? (
+          <>
+            <dt>{t.celular}</dt>
+            <dd>{g.telefono}</dd>
+          </>
+        ) : null}
+      </dl>
+      {g.acuerdoAceptadoEn ? (
+        <p className="texto-exito">{t.acuerdoSi(fechaGerente(g.acuerdoAceptadoEn, idioma))}</p>
+      ) : (
+        <p className="gz-falta" role="note">
+          {t.acuerdoNo}
+        </p>
+      )}
+
+      {g.equipo ? (
+        <section className="gz-bloque">
+          <h4>{t.equipo}</h4>
+          <div className="gz-cifras">
+            <Cifra etiqueta={t.registrados} n={g.equipo.registrados} />
+            <Cifra etiqueta={t.aprobados} n={g.equipo.aprobados} />
+            <Cifra etiqueta={t.activos} n={g.equipo.activos} />
+          </div>
+          <div className="gz-codigo">
+            <div>
+              <p>
+                {t.codigo}: <strong>{g.equipo.codigo}</strong>
+              </p>
+              <p className="gz-enlace">
+                {t.enlace}: <code>{g.equipo.enlace}</code>
+              </p>
+              <button
+                type="button"
+                className="boton secundario chico"
+                onClick={() => void copiar(g.equipo?.enlace ?? '')}
+              >
+                {t.copiar}
+              </button>
+            </div>
+            <QrEquipo enlace={g.equipo.enlace} codigo={g.equipo.codigo} t={t} />
+          </div>
+        </section>
+      ) : null}
+
+      <section className="gz-bloque">
+        <h4>{t.caja}</h4>
+        {g.caja ? (
+          <p>
+            {g.caja.nombre} · {t.fondo}: {monto(g.caja.fondo, g.caja.moneda, idioma)}
+          </p>
+        ) : (
+          <p className="pista">{t.sinCaja}</p>
+        )}
+      </section>
+
+      <section className="gz-bloque">
+        <h4>{t.semana}</h4>
+        {g.ganancias?.semanaEnCurso?.length ? (
+          g.ganancias.semanaEnCurso.map((l) => (
+            <dl key={l.moneda} className="gz-datos">
+              <dt>{t.deSaldo(l.pctSaldo)}</dt>
+              <dd>{monto(l.montoSaldo, l.moneda, idioma)}</dd>
+              <dt>{t.deEquipo(l.pctEquipo)}</dt>
+              <dd>{monto(l.montoEquipo, l.moneda, idioma)}</dd>
+              <dt>{t.total}</dt>
+              <dd>
+                <strong>{monto(l.total, l.moneda, idioma)}</strong>
+              </dd>
+            </dl>
+          ))
+        ) : (
+          <p className="pista">{t.sinMovimiento}</p>
+        )}
+        <div className="gz-cifras">
+          <div className="gz-cifra">
+            <span>{t.porPagar}</span>
+            <strong>{totales(g.ganancias?.porPagar, idioma, t.nada)}</strong>
+          </div>
+          <div className="gz-cifra">
+            <span>{t.pagado}</span>
+            <strong className="gz-verde">{totales(g.ganancias?.pagado, idioma, t.nada)}</strong>
+          </div>
+        </div>
+      </section>
+
+      <Liquidaciones g={g} t={t} idioma={idioma} />
+
+      {aviso ? (
+        <p
+          role={aviso.ok ? 'status' : 'alert'}
+          className={aviso.ok ? 'texto-exito' : 'error-general'}
+        >
+          {aviso.texto}
+        </p>
+      ) : null}
+
+      {puede ? (
+        <>
+          {abierto === 'zona' ? (
+            <div className="gz-bloque">
+              <h4>{t.cambiarZona}</h4>
+              <SelectorZona
+                zonas={zonas}
+                ocupadas={ocupadas}
+                valor={zona}
+                cambiar={setZona}
+                idioma={idioma}
+              />
+              <div className="gz-acciones">
+                <button
+                  type="button"
+                  className="boton"
+                  disabled={!zona || enviando}
+                  onClick={() => void accion('zona', { zonaId: zona }, t.zonaCambiada)}
+                >
+                  {t.guardarZona}
+                </button>
+                <button type="button" className="boton secundario" onClick={() => setAbierto(null)}>
+                  {t.cancelar}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {abierto === 'quitar' ? (
+            <div className="gz-bloque">
+              <h4>{t.quitar}</h4>
+              <p className="pista">{t.quitarAyuda}</p>
+              <label className="gz-motivo">
+                <span>{t.motivo}</span>
+                <textarea value={motivo} rows={2} onChange={(e) => setMotivo(e.target.value)} />
+              </label>
+              <div className="gz-acciones">
+                <button
+                  type="button"
+                  className="boton gz-peligro"
+                  disabled={motivo.trim().length < 3 || enviando}
+                  onClick={quitar}
+                >
+                  {t.confirmarQuitar}
+                </button>
+                <button type="button" className="boton secundario" onClick={() => setAbierto(null)}>
+                  {t.cancelar}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {abierto === null ? (
+            <div className="gz-acciones">
+              {director ? null : (
+                <button
+                  type="button"
+                  className="boton secundario chico"
+                  disabled={enviando}
+                  onClick={ascender}
+                >
+                  {t.ascender}
+                </button>
+              )}
+              <button
+                type="button"
+                className="boton secundario chico"
+                onClick={() => setAbierto('zona')}
+              >
+                {t.cambiarZona}
+              </button>
+              <button
+                type="button"
+                className="boton secundario chico gz-peligro"
+                onClick={() => setAbierto('quitar')}
+              >
+                {t.quitar}
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </li>
+  );
+}
+
+/** Las liquidaciones semanales del Gerente, con «Marcar pagada» y su referencia. */
+function Liquidaciones({ g, t, idioma }: { g: Gerente; t: Textos; idioma: Idioma }) {
+  const puede = usePermisos().puedeVer('dinero.ver');
+  const [abierto, setAbierto] = useState(false);
+  const [lista, setLista] = useState<LiquidacionSemana[] | null>(null);
+  const [vuelta, setVuelta] = useState(0);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    let vivo = true;
+    pedir<{ liquidaciones: LiquidacionSemana[] }>(
+      'GET',
+      `/datos/admin/gerentes-zona/${encodeURIComponent(g.id)}/liquidaciones`,
+    )
+      .then((r) => {
+        if (vivo) setLista(r.liquidaciones ?? []);
+      })
+      .catch((e: unknown) => {
+        if (vivo) setAviso({ ok: false, texto: errorGerente(e, idioma) });
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [abierto, vuelta, g.id, idioma]);
+  if (!puede) return null;
+  return (
+    <section className="gz-bloque">
+      <button
+        type="button"
+        className="boton secundario chico"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((a) => !a)}
+      >
+        {abierto ? t.ocultarLiq : t.verLiq}
+      </button>
+      {aviso ? (
+        <p
+          role={aviso.ok ? 'status' : 'alert'}
+          className={aviso.ok ? 'texto-exito' : 'error-general'}
+        >
+          {aviso.texto}
+        </p>
+      ) : null}
+      {abierto && lista === null && !aviso ? <p role="status">{t.cargando}</p> : null}
+      {abierto && lista?.length === 0 ? <p className="pista">{t.sinLiq}</p> : null}
+      {abierto && lista?.length ? (
+        <ul className="gz-liquidaciones">
+          {lista.map((l) => (
+            <FilaLiquidacion
+              key={l.id}
+              l={l}
+              t={t}
+              idioma={idioma}
+              conAcuerdo={Boolean(g.acuerdoAceptadoEn)}
+              alPagar={() => {
+                setAviso({ ok: true, texto: t.marcada });
+                setVuelta((n) => n + 1);
+              }}
+              alFallar={(texto) => setAviso({ ok: false, texto })}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function FilaLiquidacion({
+  l,
+  t,
+  idioma,
+  conAcuerdo,
+  alPagar,
+  alFallar,
+}: {
+  l: LiquidacionSemana;
+  t: Textos;
+  idioma: Idioma;
+  conAcuerdo: boolean;
+  alPagar: () => void;
+  alFallar: (texto: string) => void;
+}) {
+  const [referencia, setReferencia] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const pagada = l.estado === 'pagada';
+  async function marcar() {
+    setEnviando(true);
+    try {
+      await pedir(
+        'POST',
+        `/datos/admin/gerentes-zona/liquidaciones/${encodeURIComponent(l.id)}/pagada`,
+        { referencia: referencia.trim() },
+      );
+      alPagar();
+    } catch (e) {
+      alFallar(errorGerente(e, idioma));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <li className="gz-liquidacion">
+      <div className="gz-cabecera">
+        <strong>{t.semanaDel(fechaGerente(l.semana, idioma))}</strong>
+        <Insignia tono={pagada ? 'hecho' : 'pendiente'}>
+          {new Map(Object.entries(t.estados)).get(l.estado) ?? l.estado}
+        </Insignia>
+      </div>
+      <p>
+        {t.deSaldo(l.pctSaldo)}: {monto(l.montoSaldo, l.moneda, idioma)} · {t.deEquipo(l.pctEquipo)}
+        : {monto(l.montoEquipo, l.moneda, idioma)} · {t.total}:{' '}
+        <strong>{monto(l.total, l.moneda, idioma)}</strong>
+      </p>
+      {pagada ? (
+        <p className="pista">
+          {t.pagadaEl(fechaGerente(l.pagadaEn, idioma), l.referenciaPago ?? '')}
+        </p>
+      ) : (
+        <>
+          {conAcuerdo ? null : <p className="gz-falta">{t.acuerdoNo}</p>}
+          <div className="gz-pagar">
+            <input
+              type="text"
+              value={referencia}
+              onChange={(e) => setReferencia(e.target.value)}
+              aria-label={t.referencia}
+              placeholder={t.referencia}
+              disabled={!conAcuerdo}
+            />
+            <button
+              type="button"
+              className="boton chico"
+              disabled={!conAcuerdo || referencia.trim().length < 2 || enviando}
+              onClick={() => void marcar()}
+            >
+              {t.marcarPagada}
+            </button>
+          </div>
+        </>
+      )}
+    </li>
+  );
+}

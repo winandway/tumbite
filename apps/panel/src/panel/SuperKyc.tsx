@@ -6,6 +6,7 @@ import { type Idioma, enIdioma, tramoCoincidente } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { EtiquetaPrueba, FiltroCuentas } from './CuentasPrueba';
+import { ChuloGerente } from './ChuloGerente';
 import { EncabezadoPagina } from './armazon/Piezas';
 import { pedir } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -73,6 +74,8 @@ type Solicitud = {
   esPrueba: boolean;
   /** C-ROBOT-IDENTIDAD: la aprobó el robot (todo en verde), no una persona. */
   porRobot?: boolean;
+  /** C-GERENTE-ZONA: cargo activo de Gerente de Zona (chulito azul). */
+  esGerente?: boolean;
   miniatura: 'mini' | 'selfie' | null;
   comprobaciones: Comprobacion[];
   cara: ResumenCara;
@@ -614,6 +617,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                       <Resaltado texto={s.nombre} q={q} />
                     </strong>
                   </Enlace>{' '}
+                  <ChuloGerente si={s.esGerente} idioma={idioma} />{' '}
                   <EtiquetaPrueba si={s.esPrueba} idioma={idioma} />
                   {s.porRobot && s.estado === 'aprobado' ? (
                     <Insignia tono="hecho">{t.porRobot}</Insignia>

@@ -90,7 +90,7 @@ import { SuperSaldoConductores } from './SuperSaldoConductores';
 import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
-import { SuperLineas } from './SuperLineas';
+import { SuperGerentesZona } from './SuperGerentesZona';
 import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 import { SuperCamila } from './SuperCamila';
 import { SuperRezagados } from './SuperRezagados';
@@ -178,6 +178,15 @@ function fichaAdmin(sub: string, base: string, idioma: 'es' | 'en'): React.React
   }
 }
 
+/** Una dirección vieja que lleva a la nueva sin dejar la vieja en el historial. */
+function Redirigir({ a }: { a: string }) {
+  useEffect(() => {
+    window.history.replaceState(null, '', a);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, [a]);
+  return null;
+}
+
 export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma: 'es' | 'en') {
   if (sub === '') return <SuperResumen base={base} idioma={idioma} />;
   if (sub === '/tickets') return <SuperTickets base={base} idioma={idioma} ticketId={null} />;
@@ -222,7 +231,9 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/agents') return <SuperAgentes idioma={idioma} />;
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   if (sub === '/referrals') return <SuperReferidosEquipos idioma={idioma} />;
-  if (sub === '/lines') return <SuperLineas idioma={idioma} />;
+  // C-GERENTE-ZONA: un Gerente de Zona por zona; «Equipos de zona» (/lines) se retiró y lleva aquí.
+  if (sub === '/zone-managers') return <SuperGerentesZona base={base} idioma={idioma} />;
+  if (sub === '/lines') return <Redirigir a={`${base}/zone-managers`} />;
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona (la ficha va por fichaAdmin).
   if (sub === '/zone-manager-applications')
     return <SuperPostulacionesGerente base={base} idioma={idioma} id={null} />;

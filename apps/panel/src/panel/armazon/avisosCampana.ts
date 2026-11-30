@@ -65,7 +65,7 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     case 'restaurante':
       return `${raiz}/restaurants/${id}`;
     case 'linea':
-      return `${raiz}/lines`;
+      return `${raiz}/zone-managers`;
     case 'aprobacion':
       return `${raiz}/approvals`;
     case 'emergencia':

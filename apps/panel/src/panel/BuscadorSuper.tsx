@@ -17,6 +17,7 @@ import { type GrupoMenu, IconoDe } from './armazon/menus';
 import { PAUSA_TECLAS_MS, crearMemoria } from './memoriaBusqueda';
 import { AyudaAqui } from './AyudaAqui';
 import { buscarSecciones, seccionesParecidas } from './indiceSecciones';
+import { ChuloGerente } from './ChuloGerente';
 
 /**
  * C-BUSCADOR-SERIO (15 nov 2026, pedido de Richard). Todos los países. El buscador fijo arriba de
@@ -278,6 +279,8 @@ type Resultado = {
   fecha?: string | null;
   monto?: number | null;
   moneda?: string | null;
+  /** C-GERENTE-ZONA: la persona tiene un cargo activo de Gerente de Zona (chulito azul). */
+  esGerente?: boolean;
   /** C-BUSCADOR-SECCIONES: el acceso directo debajo del resultado («Ver sus papeles»). */
   atajo?: { clave: 'papeles'; enlace: string };
 };
@@ -642,7 +645,8 @@ export function BuscadorSuper({
                           <span className="bs-principal">
                             <strong>
                               <Resaltado texto={r.titulo} buscado={r.coincide} />
-                            </strong>
+                            </strong>{' '}
+                            <ChuloGerente si={r.esGerente} idioma={idioma} />
                             <small>
                               {r.clase ? nombreClase(r.clase, idioma, t.clases) : null}
                               {r.clase && r.detalle ? ' · ' : null}

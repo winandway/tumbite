@@ -84,7 +84,7 @@ const es = {
     'city-waitlist': 'Espera por ciudad',
     agents: 'Agentes',
     referrals: 'Referidos y equipos',
-    lines: 'Equipos de zona',
+    'zone-managers': 'Gerentes de Zona',
     // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
     'zone-manager-applications': 'Postulaciones de Gerente de Zona',
     approvals: 'Para aprobar',
@@ -194,7 +194,7 @@ const en: T = {
     'city-waitlist': 'Waitlist by city',
     agents: 'Agents',
     referrals: 'Referrals and teams',
-    lines: 'Zone teams',
+    'zone-managers': 'Zone Managers',
     'zone-manager-applications': 'Zone Manager applications',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',

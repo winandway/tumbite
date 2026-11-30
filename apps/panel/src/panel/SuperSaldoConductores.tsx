@@ -10,6 +10,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
+import { ChuloGerente } from './ChuloGerente';
 import { pedir } from './api';
 
 /**
@@ -151,6 +152,8 @@ type Conductor = {
   carreras: number;
   carreras7d: number;
   regaloArranque: boolean;
+  /** C-GERENTE-ZONA: cargo activo de Gerente de Zona (chulito azul). */
+  esGerente?: boolean;
 };
 type Datos = {
   zonas: { id: string; nombre: string; pais: string; moneda: string }[];
@@ -305,7 +308,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
                   {ciudad.conductores.map((c) => (
                     <tr key={c.id}>
                       <td>
-                        {c.nombre}
+                        {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />
                         {c.regaloArranque ? (
                           <span className="regalo-estado regalo-encendido">{t.arranque}</span>
                         ) : null}

@@ -97,7 +97,7 @@ describe('C-BUSCADOR-SECCIONES · el índice local de secciones', () => {
       ['recargas', 'driver-balance'],
       ['tarifas', 'rides'],
       ['cupones', 'gift-codes'],
-      ['líneas', 'lines'],
+      ['director de zona', 'zone-managers'],
       ['tasa', 'moto'],
       ['zonas', 'zones'],
       ['equipo', 'team'],

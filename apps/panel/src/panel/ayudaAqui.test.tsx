@@ -43,7 +43,7 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperMoto.tsx', 'bolivar-reference-rate'],
   ['SuperMoto.tsx', 'open-peru-city'],
   ['SuperReferidosEquipos.tsx', 'referrals-and-teams'],
-  ['SuperLineas.tsx', 'driver-lines'],
+  ['SuperGerentesZona.tsx', 'driver-lines'],
   ['SuperBanners.tsx', 'app-banners'],
   ['SuperCamila.tsx', 'camila-support-inbox'],
   ['SuperRezagados.tsx', 'signup-reminders'],

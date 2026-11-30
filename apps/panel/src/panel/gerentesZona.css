@@ -1,0 +1,267 @@
+/* C-GERENTE-ZONA: «Gerentes de Zona», el botón de la ficha y el chulito azul. Tarjetas con borde fino
+   gris oscuro y sombra suave, sin franjas de color; verde para lo pagado; cabe a 375 px. */
+
+.chulo-gerente {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  margin-left: 4px;
+  line-height: 0;
+}
+
+.gz-lista {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+}
+
+.gz-tarjeta {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  margin-bottom: 14px;
+}
+.gz-lista > .gz-tarjeta {
+  margin-bottom: 0;
+}
+.gz-tarjeta h2 {
+  margin-top: 0;
+}
+
+.gz-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.gz-nombre {
+  margin: 0;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gz-datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 10px 0;
+}
+.gz-datos dt {
+  color: #666b73;
+}
+.gz-datos dd {
+  margin: 0;
+  text-align: right;
+}
+
+.gz-bloque {
+  border-top: 1px solid #e3e4e6;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.gz-bloque h4 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.gz-cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.gz-cifra {
+  flex: 1 1 90px;
+  border: 1px solid #d0d2d6;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gz-cifra span {
+  color: #666b73;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.gz-cifra strong {
+  font-size: 1.1rem;
+}
+.gz-verde {
+  color: #0d7a3a;
+}
+
+.gz-codigo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.gz-codigo > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.gz-enlace code {
+  word-break: break-all;
+}
+.gz-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.gz-qr img {
+  border: 1px solid #d0d2d6;
+  border-radius: 6px;
+}
+
+.gz-falta {
+  background: #fff4d6;
+  color: #7a4b00;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+
+.gz-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.gz-acciones .boton,
+.gz-pagar .boton,
+.gz-tarjeta .boton,
+.gz-ficha .boton {
+  white-space: nowrap;
+}
+.gz-peligro {
+  color: #c20a1a !important;
+  border-color: #c20a1a !important;
+}
+.boton.gz-peligro:not(.secundario) {
+  background: #c20a1a;
+  color: #fff !important;
+}
+
+.gz-pcts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.gz-pct {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.gz-pct span {
+  font-size: 0.85rem;
+  color: #666b73;
+}
+.gz-pct input {
+  max-width: 120px;
+}
+
+.gz-liquidaciones {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.gz-liquidacion {
+  border: 1px solid #d0d2d6;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.gz-liquidacion p {
+  margin: 4px 0;
+}
+.gz-pagar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.gz-pagar input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gz-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gz-motivo textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gz-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.gz-selector input[type='search'] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.gz-zonas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid #d0d2d6;
+  border-radius: 8px;
+}
+.gz-zona {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.gz-zonas li + li .gz-zona {
+  border-top: 1px solid #eceef0;
+}
+.gz-zona span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gz-zona small {
+  color: #666b73;
+}
+.gz-zona-ocupada {
+  cursor: not-allowed;
+  color: #666b73;
+}
+
+.gz-ficha {
+  margin: 8px 0;
+}
+.gz-ficha-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
