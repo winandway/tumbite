@@ -38,6 +38,7 @@ import {
   enIdioma,
   type Idioma,
   entornoDeHost,
+  llevaABaseAdmin,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { SelectorIdioma } from '../SelectorIdioma';
@@ -384,16 +385,9 @@ export function PanelApp({ ruta }: { ruta: string }) {
   useEffect(() => {
     if (!baseAdmin || baseAdmin === '/panel') return;
     if (ruta === '/panel') ir(baseAdmin);
-    else if (
-      /^\/panel\/(restaurantes|dinero|repartidores|zonas|espera|ciudades|clientes|camila)$/.test(
-        ruta,
-      ) ||
-      // C-VERIFICACIONES-EN-VIVO: el enlace del correo al equipo (/panel/verifications/<id>) lleva a la
-      // ficha bajo la dirección secreta, que nunca va escrita en un correo.
-      ruta === '/panel/verifications' ||
-      /^\/panel\/verifications\/[A-Za-z0-9_-]{1,64}$/.test(ruta)
-    )
-      ir(`${baseAdmin}${ruta.slice('/panel'.length)}`);
+    // C-VERIFICACIONES-EN-VIVO / C-CAMILA-ENLACES-RICHARD: un enlace corto (/panel/zones, el del correo
+    // /panel/verifications/<id>…) lleva a esa pantalla bajo la dirección secreta, que nunca va escrita.
+    else if (llevaABaseAdmin(ruta)) ir(`${baseAdmin}${ruta.slice('/panel'.length)}`);
   }, [baseAdmin, ruta]);
 
   const esControl = ruta.startsWith('/panel/control-');

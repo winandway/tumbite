@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import type { Env } from './env';
 import { correrRezagados } from './rezagados';
 import { ENLACES_RICHARD, enlacesPedidos } from './camila/enlacesRichard';
-import { rutaSuperadmin } from './superadmin';
+import { RUTAS_CORTAS_ADMIN, llevaABaseAdmin } from '@tumbite/compartido';
 import {
   ENTRANTES_POR_NUMERO_DIA,
   MAX_INTENTOS_ENTRANTE,
@@ -386,8 +386,7 @@ describe('C-CAMILA-ENLACES-RICHARD', () => {
     )
       .bind(richard.id)
       .run();
-    const ruta = await rutaSuperadmin({ ADMIN_SEMILLA: SEMILLA } as never);
-    return { ...s, richard, ruta };
+    return { ...s, richard };
   }
 
   it('entiende el pedido con cualquier palabra', () => {
@@ -408,6 +407,14 @@ describe('C-CAMILA-ENLACES-RICHARD', () => {
     expect(claves('hola')).toEqual([]);
   });
 
+  it('cada enlace del panel es una dirección corta que pide entrar y lleva a la pantalla privada', () => {
+    for (const e of ENLACES_RICHARD.filter((x) => x.panel)) {
+      expect(RUTAS_CORTAS_ADMIN).toContain(e.panel!.slice(1));
+      expect(llevaABaseAdmin(`/panel${e.panel}`)).toBe(true);
+    }
+    expect(llevaABaseAdmin('/panel/control-abc/zones')).toBe(false);
+  });
+
   it('el número de Richard recibe el enlace de ciudades completo, con https y sin IA', async () => {
     const s = await conRichard();
     const salidas = simularMeta();
@@ -417,9 +424,11 @@ describe('C-CAMILA-ENLACES-RICHARD', () => {
     );
     expect(salidas).toHaveLength(1);
     expect(salidas[0]!.para).toBe('12485550123');
-    expect(salidas[0]!.texto).toContain(`https://divoox.com/panel/${s.ruta}/zones`);
-    expect(salidas[0]!.texto).toContain(`https://divoox.com/panel/${s.ruta}/moto`);
-    expect(salidas[0]!.texto).toContain(`https://divoox.com/panel/${s.ruta}/cities`);
+    expect(salidas[0]!.texto).toContain('https://divoox.com/panel/zones');
+    expect(salidas[0]!.texto).toContain('https://divoox.com/panel/moto');
+    expect(salidas[0]!.texto).toContain('https://divoox.com/panel/cities');
+    // La dirección privada del superadmin nunca viaja por WhatsApp.
+    expect(salidas[0]!.texto).not.toContain('control-');
     expect(await s.contar('camila_casos')).toBe(0);
   });
 
@@ -433,7 +442,6 @@ describe('C-CAMILA-ENLACES-RICHARD', () => {
     expect(salidas.length).toBeLessThanOrEqual(1);
     for (const x of salidas) {
       expect(x.texto).not.toContain('/panel/');
-      expect(x.texto).not.toContain(String(s.ruta));
     }
     const h = await s.hilo();
     expect(h.every((x) => !x.texto.includes('/panel/'))).toBe(true);

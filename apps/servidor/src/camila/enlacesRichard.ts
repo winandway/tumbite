@@ -1,7 +1,6 @@
 import { telefonoCanonico } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { esDueno } from '../accesoInterno';
-import { rutaSuperadmin } from '../superadmin';
 
 /**
  * C-CAMILA-ENLACES-RICHARD (30 nov 2026, pedido de Richard por Gerencia) — todos los países.
@@ -13,13 +12,15 @@ import { rutaSuperadmin } from '../superadmin';
  * cualquier otro número nunca se le da un enlace del panel: su mensaje sigue a Camila como siempre, y
  * Camila no conoce la dirección privada (la arma solo esta pieza, con la semilla del sitio).
  *
- * La dirección privada del superadmin sale de rutaSuperadmin (C-SUPERADMIN); sin semilla no hay enlace.
+ * Los enlaces son los CORTOS del panel (`/panel/zones`…, lista única RUTAS_CORTAS_ADMIN): piden entrar a
+ * la cuenta y, con la sesión del equipo, saltan a la pantalla bajo la dirección privada. La dirección
+ * privada (C-SUPERADMIN) nunca viaja por WhatsApp: sin sesión, ella dice «Esta página no existe».
  * La lista es fija: una pantalla nueva entra aquí con su clave, su nombre y sus palabras.
  */
 export type EnlaceRichard = {
   clave: string;
   nombre: { es: string; en: string };
-  /** Dentro del panel privado (`/panel/<ruta>` + esto) o una dirección completa. */
+  /** Dirección corta del panel (`/panel` + esto) o una dirección completa. */
   panel?: string;
   url?: string;
   /** Palabras que lo piden (sin acentos, en minúsculas). */
@@ -138,8 +139,8 @@ export async function esNumeroDeRichard(
 }
 
 /**
- * La respuesta con los enlaces, o null si no corresponde (no es Richard, no pidió un enlace o el sitio
- * no tiene semilla). Nunca lanza: ante cualquier duda, el mensaje sigue a Camila como siempre.
+ * La respuesta con los enlaces, o null si no corresponde (no es Richard o no pidió un enlace).
+ * Nunca lanza: ante cualquier duda, el mensaje sigue a Camila como siempre.
  */
 export async function respuestaEnlacesRichard(
   env: Env,
@@ -151,12 +152,10 @@ export async function respuestaEnlacesRichard(
   const pedidos = enlacesPedidos(texto);
   if (!pedidos.length) return null;
   if (!(await esNumeroDeRichard(env, db, telefono))) return null;
-  const ruta = await rutaSuperadmin(env);
-  if (!ruta) return null;
   const sitio = (env.SITIO_URL ?? 'https://divoox.com').replace(/\/+$/, '');
   const lineas = pedidos.map(
     (e) =>
-      `${idioma === 'en' ? e.nombre.en : e.nombre.es}:\n${e.url ?? `${sitio}/panel/${ruta}${e.panel ?? ''}`}`,
+      `${idioma === 'en' ? e.nombre.en : e.nombre.es}:\n${e.url ?? `${sitio}/panel${e.panel ?? ''}`}`,
   );
   const cabeza =
     idioma === 'en'
