@@ -92,6 +92,11 @@ const T = {
         'Piezas para su zona con su nombre, su foto y su código.',
       ],
     ] as Punto[],
+    inviertoTitulo: 'Un empresario que invierte en su zona',
+    invierte:
+      'El Gerente de Zona es un empresario: invierte su tiempo y sus propios recursos en su operación, su movilidad, su local u oficina, las reuniones con su gente y la publicidad local con la que mueve a su equipo.',
+    crece:
+      'Cuanto más mueve a su equipo, más personas trabajan con él, más se mueve su zona y más crece lo que gana.',
     ganaTitulo: 'Cómo gana',
     gana: 'El Gerente de Zona gana un porcentaje de lo que se mueve en su zona y por la venta de saldo. Los porcentajes y las condiciones se conversan directamente con la Gerencia de Divoox.',
     futuroTitulo: 'Crece con Divoox',
@@ -168,6 +173,11 @@ const T = {
         'Materials for their area with their name, photo and code.',
       ],
     ] as Punto[],
+    inviertoTitulo: 'An entrepreneur who invests in their area',
+    invierte:
+      'A Zone Manager is an entrepreneur: they invest their own time and resources in their operation, from getting around and their shop or office to meetings with their people and the local advertising that keeps their team moving.',
+    crece:
+      'The more they move their team, the more people work with them, the more their area moves, and the more their earnings grow.',
     ganaTitulo: 'How they earn',
     gana: 'A Zone Manager earns a percentage of what moves through their area and of the balance they sell. Percentages and terms are discussed directly with Divoox Management.',
     futuroTitulo: 'Grow with Divoox',
@@ -224,6 +234,11 @@ export function GerentesZona({ idioma }: { idioma: Idioma }) {
       <section className="ld-seccion">
         <h2>{t.comoTitulo}</h2>
         {lista(t.como)}
+      </section>
+      <section className="ld-seccion">
+        <h2>{t.inviertoTitulo}</h2>
+        <p>{t.invierte}</p>
+        <p>{t.crece}</p>
       </section>
       <section className="ld-seccion">
         <h2>{t.ganaTitulo}</h2>

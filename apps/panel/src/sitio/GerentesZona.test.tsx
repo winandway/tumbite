@@ -94,6 +94,11 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
       expect(main.textContent).not.toMatch(
         /\d+\s*%|\bstartup\b|\bbeta\b|estamos empezando|próximamente/i,
       );
+      // MODELO-GERENTE-DE-ZONA (30 nov): un empresario que invierte; nunca «gratis» ni «sin costo».
+      expect(main.textContent).toMatch(
+        /invierte su tiempo y sus propios recursos|invest their own time and resources/,
+      );
+      expect(main.textContent).not.toMatch(/gratis|sin costo|no se te cobra|\bfree\b|no cost/i);
       expect(screen.getByRole('form')).toBeInTheDocument();
       expect(
         screen.getByRole('contentinfo').querySelector('a[href$="/zone-managers"]'),
