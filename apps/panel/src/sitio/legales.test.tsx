@@ -182,8 +182,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('la fecha de la política es la del cambio', () => {
     // C-LICENCIA-REVERSO-OPCIONAL (26 nov 2026): la fecha de nacimiento leída y el reverso opcional.
-    expect(PRIVACIDAD.es.actualizado).toContain('26 de noviembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('November 26, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('30 de noviembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('November 30, 2026');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -363,8 +363,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 26 de noviembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: November 26, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 30 de noviembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: November 30, 2026');
   });
 });
 
@@ -382,5 +382,20 @@ describe('C-LICENCIA-REVERSO-OPCIONAL: la política dice la fecha de nacimiento 
     expect(en).toContain(
       'shows health details (blood type, allergies, and an emergency phone number)',
     );
+  });
+});
+
+// C-CATALOGO-FOTO (30 nov 2026, dictamen del auditor de tiendas): «Leer la foto» de Divoox Merchant
+// manda la foto del producto o de la lista de precios a Gemini; Play exige que la política lo diga.
+describe('fotos del catálogo leídas con inteligencia artificial', () => {
+  it('la política lo dice en español y en inglés, también en la lista de proveedores', () => {
+    const es = PRIVACIDAD.es.secciones.flatMap((s) => s.parrafos).join(' ');
+    const en = PRIVACIDAD.en.secciones.flatMap((s) => s.parrafos).join(' ');
+    expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*Google Gemini/);
+    expect(es).toMatch(
+      /Gemini \(inteligencia artificial.*lee las fotos de productos y de listas de precios/,
+    );
+    expect(en).toMatch(/Store catalog photos.*“Read the photo”.*Google Gemini/);
+    expect(en).toMatch(/Gemini \(artificial intelligence.*reads the product and price list photos/);
   });
 });
