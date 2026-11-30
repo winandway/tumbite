@@ -241,6 +241,44 @@ try {
     );
   casos.push('el restaurante de El Vigía quedó aprobado, con su menú y abierto');
 
+  // C-ENTREGA-CON-REPARTIDOR (30 nov 2026): con nadie en línea en la zona, a domicilio no se crea el
+  // pedido ni se cobra; el cliente puede elegir recoger. Si otro guion dejó a alguien conectado en El
+  // Vigía en este momento, el caso no se puede probar: se cancela lo creado y se dice.
+  await yo('POST', '/datos/repartidor/conectar', { conectado: false, ...LOCAL_REST }).catch(
+    () => null,
+  );
+  await pobre('POST', '/datos/repartidor/conectar', { conectado: false, ...LOCAL_REST }).catch(
+    () => null,
+  );
+  {
+    ok(await resto('GET', '/datos/restaurante/pedidos'), 'el restaurante escucha pedidos');
+    const cuantos = async () =>
+      (ok(await cliente('GET', '/datos/mis-pedidos'), 'mis pedidos').pedidos ?? []).length;
+    const antes = await cuantos();
+    const sinRep = await cliente('POST', '/datos/pedidos', {
+      restauranteId: r.id,
+      lineas: [{ platoId: plato.id, cantidad: 2 }],
+      propinaCentavos: 50,
+      direccion: 'Calle 5 con avenida 3, El Vigía',
+      ...CASA,
+      metodoPago: 'efectivo',
+    });
+    if (sinRep.estado === 409) {
+      exigir(sinRep.d.campo === 'entrega', `409 por otro motivo: ${sinRep.d.error ?? ''}`);
+      exigir((await cuantos()) === antes, 'sin repartidor quedó un pedido creado');
+      casos.push('sin repartidor en línea, a domicilio: 409 «elige recoger» y ningún pedido');
+    } else {
+      exigir(
+        sinRep.estado === 201,
+        `pedido sin repartidor: ${sinRep.estado} ${sinRep.d.error ?? ''}`,
+      );
+      await equipo('POST', `/datos/admin/pedidos/${sinRep.d.pedidoId}/cancelar`, {
+        motivo: 'Vuelta de pruebas: había otro repartidor en línea',
+      });
+      casos.push('sin repartidor: NO PROBADO (había otro repartidor en línea en El Vigía)');
+    }
+  }
+
   // 3. El conductor SIN saldo es el que reparte (C-COMIDA-VE-QUIEN-PAGA: no se le aparta nada).
   //    El de saldo de las vueltas anteriores se queda desconectado para que la oferta sea del otro.
   await yo('POST', '/datos/repartidor/conectar', { conectado: false, ...LOCAL_REST }).catch(
