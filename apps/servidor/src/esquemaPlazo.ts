@@ -85,16 +85,20 @@ export async function rehacerElegibilidad(db: D1Database): Promise<boolean> {
 
 /**
  * C-SEGURO-EN-PLAZO (23 nov 2026, Richard). El disparador que no deja aprobar un vehículo sin sus
- * papeles: dentro del plazo vigente (y si su país no pide el seguro para empezar) basta el registro.
+ * papeles. C-PLAZO-SIN-TITULO (30 nov 2026, Richard): dentro del plazo vigente el registro no frena, y
+ * el seguro tampoco si su país no lo pide para empezar; la moto se aprueba con el frente y la placa.
  * Es el mismo texto de schema.sql; las bases con el viejo lo cambian una sola vez al arrancar.
  */
 export const DISPARADOR_APROBAR_VEHICULO = `CREATE TRIGGER IF NOT EXISTS vehiculos_aprobar_exige_documentos
 BEFORE UPDATE OF estado ON vehiculos
 WHEN NEW.estado = 'aprobado' AND OLD.estado = 'en_revision'
   AND NEW.tipo IN ('carro', 'moto', 'scooter')
-  AND (NOT EXISTS (SELECT 1 FROM vehiculo_documentos
-                    WHERE vehiculo_id = NEW.id AND estado = 'aprobado' AND tipo = 'registro'
-                      AND (vence_en IS NULL OR vence_en > datetime('now')))
+  AND ((NOT EXISTS (SELECT 1 FROM vehiculo_documentos
+                     WHERE vehiculo_id = NEW.id AND estado = 'aprobado' AND tipo = 'registro'
+                       AND (vence_en IS NULL OR vence_en > datetime('now')))
+        AND NOT EXISTS (SELECT 1 FROM plazo_papeles pr
+                         WHERE pr.conductor_id = NEW.conductor_id AND pr.estado = 'en_plazo'
+                           AND pr.vence_en > datetime('now')))
        OR (NOT EXISTS (SELECT 1 FROM vehiculo_documentos
                         WHERE vehiculo_id = NEW.id AND estado = 'aprobado' AND tipo = 'seguro'
                           AND (vence_en IS NULL OR vence_en > datetime('now')))
@@ -133,7 +137,9 @@ export async function rehacerAprobarVehiculo(db: D1Database): Promise<boolean> {
     .bind('vehiculos_aprobar_exige_documentos')
     .first<{ sql: string | null }>();
   // C-CIUDAD-PILOTO: el que no conoce la ciudad piloto también se rehace (una sola vez).
-  if (f && String(f.sql).includes('ciudades_piloto')) return false;
+  // C-PLAZO-SIN-TITULO: y el que todavía pide el título dentro del plazo (sin «plazo_papeles pr»).
+  if (f && String(f.sql).includes('ciudades_piloto') && String(f.sql).includes('plazo_papeles pr'))
+    return false;
   await db.batch([
     db.prepare(TABLA_CIUDADES_PILOTO),
     db.prepare('DROP TRIGGER IF EXISTS vehiculos_aprobar_exige_documentos'),

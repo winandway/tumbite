@@ -80,6 +80,7 @@ import {
   graciaDe,
   graciasDe,
   papelesParaAprobar,
+  papelesParaEnviar,
   requisitosConGracia,
   seguroEnPlazo,
 } from '../plazoPapeles';
@@ -1217,7 +1218,9 @@ async function faltaAlVehiculo(
   // C-SEGURO-EN-PLAZO: dentro de su plazo (y si su país no pide el seguro para empezar) basta el
   // registro; la póliza queda pendiente dentro del plazo. Fuera de plazo, los dos como siempre.
   // C-CIUDAD-PILOTO: en una ciudad en modo piloto, dentro del plazo, ninguno.
-  const pide = papelesParaAprobar(await graciaDe(db, conductorId));
+  // C-PLAZO-SIN-TITULO: para ENVIAR sin las dos fotos sigue valiendo el registro (lo de antes); para
+  // APROBAR, en su plazo ya no hace falta (`papelesParaAprobar`).
+  const pide = papelesParaEnviar(await graciaDe(db, conductorId));
   if (!pide.length) return null;
   const docs = await db
     .prepare(
@@ -2118,6 +2121,8 @@ servicios.put('/admin/vehiculos/:id/documentos/:doc', async (c) => {
       decision: d.estado,
       por: admin.id,
     });
+  // C-VEHICULO-APRUEBA-SOLO: con esta foto aprobada, si ya cumple, el vehículo se aprueba solo.
+  if (d.estado === 'aprobado') await aprobarVehiculoSiCumple(c.env, db, id, admin.id);
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
   if (d.estado === 'aprobado') await avisarSiQuedoActivo(c.env, db, antes.conductor_id);
   return c.json({ estado: d.estado });
@@ -2244,7 +2249,124 @@ export async function decidirVehiculo(
     ).catch((e: unknown) => console.error('vehículos: encender los servicios del vehículo', e));
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
   if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, antes.conductor_id);
-  return { estado: d.estado, categoria, activo: activo.activo };
+  // C-PLAZO-SIN-TITULO: dentro del plazo ya pudo quedar en uso estando en revisión; «activo» dice si
+  // quedó en uso, no si lo puso esta llamada.
+  const enUso =
+    activo.activo ||
+    (d.estado === 'aprobado' &&
+      Boolean(
+        await db
+          .prepare('SELECT 1 FROM repartidores WHERE usuario_id = ? AND vehiculo_activo_id = ?')
+          .bind(antes.conductor_id, id)
+          .first(),
+      ));
+  return { estado: d.estado, categoria, activo: enUso };
+}
+
+/**
+ * C-VEHICULO-APRUEBA-SOLO (30 nov 2026, EMERGENCIA de Amable VE-TUC-000006, orden de Richard: «no hay
+ * un bot o algo que revise esa vaina y los que estén como este, dejarlos trabajar») — todos los
+ * países. Con la cédula aprobada y las fotos del vehículo (frente y placa; el carro, también el
+ * interior) aprobadas por el equipo, más los papeles que pida su plazo (`papelesParaAprobar`: dentro
+ * del plazo, ninguno en Venezuela), el vehículo se aprueba solo con la MISMA decisión del botón
+ * (`decidirVehiculo`): queda en uso, con sus servicios encendidos y el aviso de cuenta activa. Nadie
+ * del equipo tiene que tocar «Aprobar». Solo cuentan las fotos ya APROBADAS (nunca las pendientes).
+ * Nunca rompe a quien lo llama: si algo falla, lo anota y devuelve false.
+ */
+export const MOTIVO_APRUEBA_SOLO =
+  'Aprobado solo: cédula, frente y placa aprobados (C-VEHICULO-APRUEBA-SOLO).';
+
+export async function aprobarVehiculoSiCumple(
+  env: Env,
+  db: Db,
+  vehiculoId: string,
+  actorId?: string | null,
+): Promise<boolean> {
+  try {
+    const v = await db
+      .prepare(
+        `SELECT v.id, v.conductor_id, v.tipo, v.estado, v.placa, v.placa_estado,
+                (SELECT k.estado FROM kyc k WHERE k.usuario_id = v.conductor_id) AS kyc
+           FROM vehiculos v WHERE v.id = ?`,
+      )
+      .bind(vehiculoId)
+      .first<{
+        id: string;
+        conductor_id: string;
+        tipo: string;
+        estado: string;
+        placa: string | null;
+        placa_estado: string | null;
+        kyc: string | null;
+      }>();
+    if (!v || (v.estado !== 'registrado' && v.estado !== 'en_revision') || v.kyc !== 'aprobado')
+      return false;
+    const { results: aprobados } = await db
+      .prepare(
+        "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'aprobado'",
+      )
+      .bind(v.id)
+      .all<{ tipo: string; estado: string }>();
+    const falta = faltaParaAprobarSinEnviar(
+      v,
+      aprobados,
+      papelesParaAprobar(await graciaDe(db, v.conductor_id)),
+    );
+    if (falta.length) return false;
+    const actor =
+      actorId ??
+      (
+        await db
+          .prepare("SELECT id FROM usuarios WHERE rol = 'admin' ORDER BY creado_en LIMIT 1")
+          .first<{ id: string }>()
+      )?.id;
+    if (!actor) return false;
+    const r = await decidirVehiculo(env, db, actor, v.id, {
+      estado: 'aprobado',
+      motivo: MOTIVO_APRUEBA_SOLO,
+    });
+    return !('faltaParaAprobar' in r);
+  } catch (e) {
+    console.error('vehículo: la aprobación sola falló', vehiculoId, e);
+    return false;
+  }
+}
+
+/** Los vehículos de un conductor que se aprueban solos (al aprobar su cédula). */
+export async function aprobarVehiculosDe(
+  env: Env,
+  db: Db,
+  conductorId: string,
+  actorId?: string | null,
+): Promise<number> {
+  const { results } = await db
+    .prepare(
+      "SELECT id FROM vehiculos WHERE conductor_id = ? AND estado IN ('registrado', 'en_revision')",
+    )
+    .bind(conductorId)
+    .all<{ id: string }>();
+  let n = 0;
+  for (const r of results) if (await aprobarVehiculoSiCumple(env, db, r.id, actorId)) n++;
+  return n;
+}
+
+/** El robot del reloj (cada hora): de a LOTE_APRUEBA_SOLO vehículos que ya cumplen y nadie aprobó. */
+export const LOTE_APRUEBA_SOLO = 25;
+export const SQL_CANDIDATOS_APRUEBA_SOLO = `SELECT v.id FROM vehiculos v
+  JOIN usuarios u ON u.id = v.conductor_id AND u.rol = 'repartidor' AND u.activo = 1
+  JOIN kyc k ON k.usuario_id = v.conductor_id AND k.estado = 'aprobado'
+ WHERE v.estado IN ('registrado', 'en_revision')
+   AND EXISTS (SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_frente' AND d.estado = 'aprobado')
+   AND (v.tipo NOT IN ('carro', 'moto', 'scooter') OR EXISTS (
+         SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_placa' AND d.estado = 'aprobado'))
+ ORDER BY v.actualizado_en LIMIT ${LOTE_APRUEBA_SOLO}`;
+
+export async function vehiculosApruebanSolos(env: Env, db: Db): Promise<number> {
+  const { results } = await db.prepare(SQL_CANDIDATOS_APRUEBA_SOLO).all<{ id: string }>();
+  let n = 0;
+  for (const r of results) if (await aprobarVehiculoSiCumple(env, db, r.id)) n++;
+  if (n) console.warn(`robot: ${n} vehículos aprobados solos (C-VEHICULO-APRUEBA-SOLO)`);
+  return n;
 }
 
 servicios.get('/admin/habilitaciones', async (c) => {

@@ -58,6 +58,7 @@ import {
   procesarAvisoCheckr,
 } from '../antecedentes';
 import { guardarDecision, motorEncendido, pedirDecision, textoMotivos } from '../verificacionAuto';
+import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
 import {
   type FilaBandeja,
@@ -1438,6 +1439,9 @@ export async function decidirKyc(
   // C-FECHA-GUARDADA: lo leído de su documento queda confirmado por quien aprobó la identidad.
   if (u.rol === 'repartidor' && d.estado === 'aprobado')
     await confirmarDatosLeidos(db, id, admin.id);
+  // C-VEHICULO-APRUEBA-SOLO: con la cédula aprobada, su vehículo con frente y placa aprobados se aprueba solo.
+  if (u.rol === 'repartidor' && d.estado === 'aprobado')
+    await aprobarVehiculosDe(env, db, id, admin.id);
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
   if (u.rol === 'repartidor' && d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, id);
   return { nacimiento };

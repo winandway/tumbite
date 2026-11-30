@@ -87,7 +87,12 @@ import { volverPlatosAgotados } from './catalogo';
 import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
-import { SERVICIOS_AL_MOMENTO, encenderTodosSiNinguno, estadoDelConductor } from './servicios';
+import {
+  SERVICIOS_AL_MOMENTO,
+  encenderTodosSiNinguno,
+  estadoDelConductor,
+  vehiculosApruebanSolos,
+} from './servicios';
 import { MENSAJE_SIN_RESTAURANTES, hayRestaurantesDelConductor } from '../servicioSinOferta';
 import { recalcularDinamica } from '../viajesDinamica';
 import {
@@ -3520,6 +3525,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   },
   // C-PEDIR-NO-QUITA-VERDE: lo pedido de nuevo cuyo plazo venció sin reemplazo pasa a pausar al
   // conductor (bloqueo que se levanta solo al subirlo), con su aviso. De a 25 por hora.
+  // C-VEHICULO-APRUEBA-SOLO: el vehículo con la cédula, el frente y la placa aprobados (y los papeles
+  // que pida su plazo) se aprueba solo, sin que nadie toque «Aprobar». De a 25 por hora.
+  {
+    nombre: 'vehiculos_aprueban_solos',
+    critica: false,
+    cada: 'hora',
+    // 25 vehículos (LOTE_APRUEBA_SOLO), unas 8 escrituras cada uno. Va escrito: el import es circular.
+    escriturasEsperadas: 25 * 8,
+    correr: (env, db) => vehiculosApruebanSolos(env, db),
+  },
   {
     nombre: 'pedidos_reemplazo_vencidos',
     critica: false,

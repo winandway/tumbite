@@ -170,6 +170,23 @@ export const seguroEnPlazo = (g: Pick<Gracia, 'activa' | 'politica'> | undefined
 export function papelesParaAprobar(
   g: Pick<Gracia, 'activa' | 'politica' | 'piloto'> | undefined,
 ): ('registro' | 'seguro')[] {
+  // C-PLAZO-SIN-TITULO (30 nov 2026, EMERGENCIA de Amable VE-TUC-000006, orden de Richard: «los que
+  // estén como este, dejarlos trabajar. Luego se le va pidiendo poco a poco la documentación») —
+  // todos los países con plazo. Dentro del plazo vigente, el título o registro es un papel más del
+  // plazo: la moto se aprueba con la cédula, el frente y la placa. El seguro, igual, salvo que su país
+  // lo pida para empezar (Perú). Al vencer el plazo rige lo de siempre: los dos.
+  if (g?.activa) return g.piloto || seguroEnPlazo(g) ? [] : ['seguro'];
+  return ['registro', 'seguro'];
+}
+
+/**
+ * Los papeles que hacen falta para ENVIAR a revisión un vehículo que todavía no tiene sus dos fotos
+ * (la regla de antes de C-PLAZO-SIN-TITULO, que sigue igual para el envío): en ciudad piloto ninguno;
+ * en su plazo, el registro; fuera de plazo, los dos.
+ */
+export function papelesParaEnviar(
+  g: Pick<Gracia, 'activa' | 'politica' | 'piloto'> | undefined,
+): ('registro' | 'seguro')[] {
   if (g?.activa && g.piloto) return [];
   return seguroEnPlazo(g) ? ['registro'] : ['registro', 'seguro'];
 }

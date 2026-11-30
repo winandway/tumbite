@@ -88,9 +88,7 @@ describe('C-FICHA-VEHICULO-SIN-ENVIAR: aprobar un vehículo sin enviar', () => {
       `/datos/admin/vehiculos?estado=registrado&conductor=${s.rep.id}`,
     );
     const fila = antes.datos.vehiculos.find((v: { id: string }) => v.id === s.vehiculo);
-    expect(fila.faltaParaAprobar).toEqual(
-      expect.arrayContaining(['foto_frente', 'foto_placa', 'registro']),
-    );
+    expect(fila.faltaParaAprobar).toEqual(expect.arrayContaining(['foto_frente', 'foto_placa']));
     const sinFotos = await s.equipo('PUT', `/datos/admin/vehiculos/${s.vehiculo}`, {
       estado: 'aprobado',
     });
@@ -115,11 +113,8 @@ describe('C-FICHA-VEHICULO-SIN-ENVIAR: aprobar un vehículo sin enviar', () => {
     );
     const f2 = conFotos.datos.vehiculos.find((v: { id: string }) => v.id === s.vehiculo);
     expect(f2.faltaParaAprobar).not.toContain('foto_frente');
-    expect(f2.faltaParaAprobar).toContain('registro');
-    expect(
-      (await s.equipo('PUT', `/datos/admin/vehiculos/${s.vehiculo}`, { estado: 'aprobado' }))
-        .estado,
-    ).toBe(422);
+    // C-PLAZO-SIN-TITULO (30 nov 2026): en su plazo, el título ya no frena la aprobación.
+    expect(f2.faltaParaAprobar).not.toContain('registro');
     // Un sin enviar que ya tenía sus papeles (subidos antes de que el envío fuera solo).
     for (const tipo of ['registro', 'seguro'])
       await s.m.DB.prepare(
