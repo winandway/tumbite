@@ -21,11 +21,12 @@ import { Enlace } from '../Enlace';
 
 /**
  * Calculadora pública (/calculator): cuánto gana o ahorra cada quien con Divoox. Restaurante,
- * repartidor, cliente y franquicia. Son proyecciones con supuestos públicos a la vista, NO
+ * repartidor y cliente. Son proyecciones con supuestos públicos a la vista, NO
  * promesas (decisión de Richard, 13 oct 2026). La cuenta vive en packages/compartido/src/calculadora.ts.
  */
 type Pestana = 'restaurants' | 'drivers' | 'customers' | 'franchises';
-const PESTANAS: Pestana[] = ['restaurants', 'drivers', 'customers', 'franchises'];
+// C-SIN-FRANQUICIAS (30 nov 2026): Divoox no vende franquicias; la pestaña de franquicia no se muestra.
+const PESTANAS: Pestana[] = ['restaurants', 'drivers', 'customers'];
 const CIUDADES = ['Miami', 'Orlando', 'Tampa', 'Ocala'];
 
 const T = {

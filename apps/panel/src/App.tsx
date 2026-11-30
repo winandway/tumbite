@@ -7,7 +7,6 @@ import { Confirmar } from './panel/Confirmar';
 import { Docs } from './sitio/docs/Docs';
 import { ComoFunciona } from './sitio/ComoFunciona';
 import { Calculadora } from './sitio/Calculadora';
-import { Inversionistas } from './sitio/Inversionistas';
 import { TicketPublico } from './sitio/TicketPublico';
 import { ViajeCompartido } from './sitio/ViajeCompartido';
 import { PedidoCompartido } from './sitio/PedidoCompartido';
@@ -254,12 +253,6 @@ export function App() {
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
         <GerentesZona idioma={idioma} />
-      </Sitio>
-    );
-  if (ruta === '/franchise')
-    return (
-      <Sitio idioma={idioma} cambiar={cambiar}>
-        <Inversionistas idioma={idioma} />
       </Sitio>
     );
   if (ruta === '/calculator')

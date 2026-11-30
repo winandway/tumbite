@@ -39,7 +39,6 @@ describe('Docs públicos', () => {
       'drivers/verify',
       'restaurants/dashboard',
       'ordering/my-account',
-      'business/franchises',
       'drivers/wallet',
       'account/support',
       'trust/order-journey',

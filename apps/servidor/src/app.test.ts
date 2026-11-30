@@ -222,3 +222,51 @@ describe('Stripe simulado solo en localhost', () => {
     expect(direccionStripe()).toBe('https://api.stripe.com');
   });
 });
+
+/**
+ * C-SIN-FRANQUICIAS (30 nov 2026, Richard: «Eso lo eliminamos… nos puede perjudicar»): Divoox no vende
+ * franquicias. Las direcciones públicas viejas van con 301 a Gerente de Zona en su mismo idioma, y
+ * ninguna página pública de franquicias vuelve (ni ruta en la web, ni página pregenerada, ni guía).
+ */
+describe('C-SIN-FRANQUICIAS · lo público de franquicias se retiró', () => {
+  const pedir = (ruta: string) =>
+    app.request(
+      ruta,
+      { method: 'GET', redirect: 'manual' },
+      { ASSETS: { fetch: async () => new Response('ok') } },
+    );
+  it('cada dirección vieja da 301 a Gerente de Zona en su idioma', async () => {
+    const casos: [string, string][] = [
+      ['/franchise', '/zone-managers'],
+      ['/es/franchise', '/es/zone-managers'],
+      ['/en/franchise', '/zone-managers'],
+      ['/franchise/', '/zone-managers'],
+      ['/franquicias', '/zone-managers'],
+      ['/es/franquicias', '/es/zone-managers'],
+      ['/docs/business/franchises', '/zone-managers'],
+      ['/es/docs/business/franchises', '/es/zone-managers'],
+      ['/franchise?utm_source=fb', '/zone-managers?utm_source=fb'],
+    ];
+    for (const [vieja, nueva] of casos) {
+      const r = await pedir(vieja);
+      expect(r.status, vieja).toBe(301);
+      const u = new URL(r.headers.get('location') ?? '', 'https://divoox.com');
+      expect(u.pathname + u.search, vieja).toBe(nueva);
+    }
+  });
+  it('ninguna página pública de franquicias vuelve: ni ruta, ni página pregenerada, ni guía', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const raiz = join(import.meta.dirname, '..', '..', '..');
+    const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
+    expect(leer('apps/panel/src/App.tsx')).not.toMatch(/['"]\/franchise['"]|<Inversionistas/);
+    expect(leer('apps/panel/scripts/prerender.mjs')).not.toMatch(/['"]\/franchise['"]/);
+    expect(leer('apps/panel/src/sitio/Pie.tsx')).not.toMatch(/franchise|franquicia/i);
+    expect(leer('apps/panel/src/sitio/docs/guias.ts')).not.toMatch(
+      /id: 'franchises'|franquiciad|franchisee/,
+    );
+    expect(leer('apps/servidor/src/camila/docsPublicos.ts')).not.toMatch(
+      /business\/franchises|franquicia|franchise/i,
+    );
+  });
+});

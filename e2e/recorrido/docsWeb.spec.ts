@@ -4,7 +4,7 @@ import { type Page, devices, expect, test } from './fixtures';
 
 /**
  * Capturas originales de las páginas públicas para Docs (23 oct 2026, cambio de marca a Divoox):
- * borrar la cuenta, la calculadora, las franquicias, «olvidé mi contraseña» y la conversación de un
+ * borrar la cuenta, la calculadora, «olvidé mi contraseña» y la conversación de un
  * reporte de soporte. Solo con CAPTURAS=1 y solo en esta computadora. Las guarda en
  * docs/capturas/recorrido/web-<nombre>-<idioma>.png; `npm run recorrido:docs` las pasa a Docs.
  */
@@ -52,14 +52,10 @@ for (const idioma of ['en', 'es'] as const) {
     await p.goto(`${pre}/calculator`);
     await p.getByRole('tab', { name: es ? 'Restaurante' : 'Restaurant' }).click();
     await guardar(p, 'calculadora-restaurante');
-    await p.getByRole('tab', { name: es ? 'Franquicia' : 'Franchise' }).click();
-    await guardar(p, 'calculadora-franquicia');
-
-    // Desde el 25 oct la franquicia vive solo en su página para inversionistas.
+    // C-SIN-FRANQUICIAS (30 nov 2026): sin pestaña de franquicia y /franchise lleva a Gerente de Zona.
+    await expect(p.getByRole('tab', { name: es ? 'Franquicia' : 'Franchise' })).toHaveCount(0);
     await p.goto(`${pre}/franchise`);
-    await expect(p.getByRole('heading', { level: 1 })).toBeVisible();
-    await p.waitForTimeout(500);
-    await guardar(p, 'franquicias');
+    await expect(p).toHaveURL(es ? /\/es\/zone-managers$/ : /[^s]\/zone-managers$/);
 
     // C-REDES-SOCIALES: la franja «Mira nuestros videos» de la portada y «Síguenos» del pie.
     await p.goto(`${pre}/`);

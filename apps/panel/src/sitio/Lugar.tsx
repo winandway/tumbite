@@ -189,7 +189,7 @@ export function PaginaLugar({ ruta, idioma }: { ruta: string; idioma: Idioma }) 
           <section className="lugar-franquicia">
             <h2>{t.franquiciaTitulo.replace('{lugar}', nombre)}</h2>
             <p>{t.franquiciaTexto}</p>
-            <Enlace a="/franchise">{t.franquiciaEnlace}</Enlace>
+            <Enlace a="/zone-managers">{t.franquiciaEnlace}</Enlace>
           </section>
         )}
         {!abierto && (

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { App } from '../App';
 import { CIUDADES, COCINAS, PAISES } from './cobertura';
 import { DOCS } from './docs/guias';
@@ -57,16 +57,19 @@ describe('pie de página y páginas por lugar', () => {
     expect(await screen.findByRole('img', { name: /Ya estamos en Miami/ })).toBeInTheDocument();
   });
 
-  // La franquicia vive en UNA sola página (/franchise, Richard 25 oct): el país solo la enlaza.
-  it('cada país tiene su propia página con los tres formularios de lista de espera y el enlace a inversionistas', async () => {
+  // C-SIN-FRANQUICIAS (30 nov 2026): Divoox no vende franquicias; el país enlaza a Gerente de Zona.
+  it('cada país tiene su propia página con los tres formularios de lista de espera y el enlace a Gerente de Zona', async () => {
     window.history.pushState(null, '', '/country/colombia');
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Colombia/);
     expect(screen.getAllByRole('form')).toHaveLength(3);
     expect(screen.queryByRole('form', { name: /franquicia|franchise/i })).toBeNull();
     expect(
-      screen.getByRole('link', { name: /inversionistas|investors/i }).getAttribute('href'),
-    ).toMatch(/\/franchise$/);
+      within(screen.getByRole('main'))
+        .getByRole('link', { name: /Gerente de Zona|Zone Manager/i })
+        .getAttribute('href'),
+    ).toMatch(/\/zone-managers$/);
+    expect(document.body.textContent).not.toMatch(/franquicia|franchise|inversionista|investor/i);
     window.history.pushState(null, '', '/city/miami');
   });
 
@@ -104,7 +107,6 @@ describe('pie de página y páginas por lugar', () => {
       // Divoox Flex (28 oct 2026): la página del servicio y el rastreo por número de guía.
       '/flex',
       '/track',
-      '/franchise',
       // C-POSTULACION-GERENTE: el cargo de Gerente de Zona.
       '/zone-managers',
       // C-DESCARGAS (4 nov 2026): la zona de descarga de las tres apps.

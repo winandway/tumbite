@@ -15,6 +15,18 @@ Si un pedido lo contradice, se para y se dice en una línea qué regla choca.
 - Conductores, dueños de motos y jefes de líneas que quieran trabajar se UNEN AL EQUIPO DEL GERENTE con su código.
 - Palabras: «equipo», «Gerente de Zona», «únete al equipo de …». Nunca «línea» como algo que Divoox le da a alguien.
 
+## Cómo se presenta lo que invierte el Gerente (Richard, 30 nov 2026)
+
+- El Gerente de Zona es empresario: invierte su tiempo y sus propios recursos en su operación
+  (movilidad, combustible, local u oficina, reuniones, comida, publicidad local). Cuanto más invierte y mueve
+  a su equipo, más escaneos de su código, más gente trabajando con él y más gana.
+- NUNCA se publica «gratis», «sin costo» ni «no se te cobra nada»: da la idea de que no hay que hacer nada.
+- Interno (no se publica): Divoox no le cobra una cuota de entrada al Gerente; lo que invierte va a su propia operación.
+
+## Franquicias: ELIMINADAS (orden de Richard, 30 nov 2026)
+
+- Divoox no vende franquicias. Las páginas y guías públicas de franquicias se retiran y redirigen a Gerente de Zona.
+
 ## Lo que NO es (eliminado)
 
 - No hay «presidentes de línea» con control de su línea dentro de Divoox.

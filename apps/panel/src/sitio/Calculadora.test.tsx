@@ -19,16 +19,18 @@ describe('calculadora pública (C-CALCULADORA)', () => {
     expect(panel).toHaveTextContent(/9[.,]250/);
     expect(panel).toHaveTextContent(/8[.,]500/);
     const pestanas = within(screen.getByRole('main')).getAllByRole('tab');
-    expect(pestanas).toHaveLength(4);
-    await userEvent.click(pestanas[3]!);
-    expect(pestanas[3]).toHaveAttribute('aria-selected', 'true');
+    // C-SIN-FRANQUICIAS: tres pestañas, sin la de franquicia.
+    expect(pestanas).toHaveLength(3);
+    expect(pestanas.map((x) => x.textContent).join(' ')).not.toMatch(/franquicia|franchise/i);
+    await userEvent.click(pestanas[2]!);
+    expect(pestanas[2]).toHaveAttribute('aria-selected', 'true');
     expect(window.location.hash).not.toBe('');
   });
 
   it('existe también en inglés', () => {
     window.history.pushState(null, '', '/calculator');
     render(<App />);
-    expect(within(screen.getByRole('main')).getAllByRole('tab')).toHaveLength(4);
+    expect(within(screen.getByRole('main')).getAllByRole('tab')).toHaveLength(3);
     expect(within(screen.getByRole('main')).getByRole('tabpanel')).toHaveTextContent(/9,250/);
   });
 

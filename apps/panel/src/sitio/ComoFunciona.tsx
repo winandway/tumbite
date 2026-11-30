@@ -7,7 +7,7 @@ import { BannerArriba } from './BannerCarretera';
  * «Cómo funciona Divoox» (/how-it-works): el modelo completo de la empresa en una sola página,
  * para clientes, restaurantes, repartidores, futuros franquiciados y buscadores (Google y los de IA).
  * Dictado por Richard el 12 oct 2026. Las cifras de dinero son las ya publicadas en la portada;
- * el precio de cada franquicia NO se publica: lo decide Richard por ciudad.
+ * C-SIN-FRANQUICIAS (30 nov 2026): Divoox no vende franquicias; cada zona abre con un Gerente de Zona.
  */
 const T = {
   es: {
@@ -144,7 +144,7 @@ const T = {
         ],
         [
           '¿Cómo se abre Divoox en mi ciudad?',
-          'Ciudad por ciudad, con un socio local que financia el arranque. Si te interesa llevar Divoox a tu ciudad, la información está en «Franquicias», al pie de la página.',
+          'Zona por zona, con un Gerente de Zona: un empresario local que arma el equipo, lo organiza y lo atiende en sitio. Si te interesa llevar Divoox a tu ciudad, postúlate en «Sé Gerente de Zona», al pie de la página.',
         ],
         [
           '¿Divoox funciona en otros países?',
@@ -284,7 +284,7 @@ const T = {
         ],
         [
           'How does Divoox open in my city?',
-          'City by city, with a local partner who funds the launch. If you’d like to bring Divoox to your city, see «City franchises» at the bottom of the page.',
+          'Zone by zone, with a Zone Manager: a local entrepreneur who builds the team, organizes it and supports it on site. If you’d like to bring Divoox to your city, apply under «Become a Zone Manager» at the bottom of the page.',
         ],
         [
           'Does Divoox work in other countries?',

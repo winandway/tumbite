@@ -15,7 +15,6 @@ export const PAGINAS = {
   smsConsent: '/sms-consent',
   howItWorks: '/how-it-works',
   calculator: '/calculator',
-  franchise: '/franchise',
   zoneManagers: '/zone-managers',
   flex: '/flex',
   download: '/download',
@@ -132,6 +131,25 @@ export function direccionNueva(ruta: string): string | null {
   }
   return null;
 }
+
+/**
+ * C-SIN-FRANQUICIAS (30 nov 2026, Richard: «Eso lo eliminamos… nos puede perjudicar»): Divoox no vende
+ * franquicias. Las direcciones públicas de franquicias que ya circularon van con 301 a la página de
+ * Gerente de Zona, en el MISMO idioma en que se pidieron (sin prefijo = inglés, /es = español).
+ */
+export const RUTAS_RETIRADAS = new Map<string, string>([
+  ['/franchise', PAGINAS.zoneManagers],
+  ['/franchises', PAGINAS.zoneManagers],
+  ['/franquicia', PAGINAS.zoneManagers],
+  ['/franquicias', PAGINAS.zoneManagers],
+  ['/investors', PAGINAS.zoneManagers],
+  ['/inversionistas', PAGINAS.zoneManagers],
+  ['/docs/business/franchises', PAGINAS.zoneManagers],
+]);
+
+/** A dónde va una dirección pública retirada (sin prefijo de idioma), o null si no lo está. */
+export const direccionRetirada = (ruta: string): string | null =>
+  RUTAS_RETIRADAS.get(ruta.replace(/\/+$/, '') || '/') ?? null;
 
 /** Dirección pública con su idioma: inglés sin prefijo, español bajo /es. */
 export const enIdiomaDireccion = (ruta: string, idioma: 'es' | 'en') =>

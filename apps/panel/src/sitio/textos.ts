@@ -325,7 +325,6 @@ const es = {
     repartir: 'Reparte con Divoox',
     guiaRestaurante: 'Guía para restaurantes',
     guiaRepartidor: 'Guía para repartidores',
-    franquicias: 'Franquicias por ciudad',
     calculadora: 'Calcula cuánto ganas',
     arranque: 'Cómo abrimos una ciudad',
     appWeb: 'Pide desde el navegador',
@@ -369,8 +368,8 @@ const es = {
     region: 'Región',
     franquiciaTitulo: '¿Quieres llevar Divoox a tu ciudad en {lugar}?',
     franquiciaTexto:
-      'Cada ciudad nueva arranca con una franquicia local: con ella se compran las motos, se entrena a los repartidores, cada restaurante recibe su tablet y salimos a buscar a los primeros clientes. Así lo hacemos en cualquier país.',
-    franquiciaEnlace: 'Información para inversionistas →',
+      'Cada zona nueva arranca con un Gerente de Zona: un empresario local que invierte su tiempo y sus recursos en armar el equipo, organizarlo y atenderlo en sitio.',
+    franquiciaEnlace: 'Postúlate como Gerente de Zona →',
   },
   volver: '← Volver al inicio',
 };
@@ -692,7 +691,6 @@ const en: Textos = {
     repartir: 'Deliver with Divoox',
     guiaRestaurante: 'Restaurant guide',
     guiaRepartidor: 'Driver guide',
-    franquicias: 'City franchises',
     calculadora: 'See how much you earn',
     arranque: 'How we launch a city',
     appWeb: 'Order from your browser',
@@ -733,8 +731,8 @@ const en: Textos = {
     region: 'Region',
     franquiciaTitulo: 'Want to bring Divoox to your city in {lugar}?',
     franquiciaTexto:
-      'Every new city launches with a local franchise: it pays for the motorbikes, driver training, a tablet for every restaurant, and the hunt for the first customers. We do it the same way in any country.',
-    franquiciaEnlace: 'Information for investors →',
+      'Every new zone launches with a Zone Manager: a local entrepreneur who invests their time and resources in building the team, organizing it, and supporting it on site.',
+    franquiciaEnlace: 'Apply to be a Zone Manager →',
   },
   volver: '← Back to home',
 };

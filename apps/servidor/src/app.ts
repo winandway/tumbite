@@ -25,6 +25,7 @@ import {
   CORREOS_SOPORTE,
   MARCA,
   direccionNueva,
+  direccionRetirada,
   enIdiomaDireccion,
   panelNuevo,
 } from '@tumbite/compartido';
@@ -300,6 +301,13 @@ app.use('*', async (c, next) => {
   // C-REZAGADOS: la dirección corta de los SMS de registro (cada letra cuenta dentro de los 160).
   if (ruta === '/go') return c.redirect('/driver', 302);
   if (/^\/(datos|media|panel|app|driver|restaurant|t)(\/|$)/.test(ruta)) return next();
+  // C-SIN-FRANQUICIAS: lo público de franquicias se retiró; va a Gerente de Zona en su mismo idioma.
+  {
+    const es = ruta === '/es' || ruta.startsWith('/es/');
+    const en = ruta === '/en' || ruta.startsWith('/en/');
+    const retirada = direccionRetirada(es || en ? ruta.slice(3) || '/' : ruta);
+    if (retirada) return c.redirect(`${es ? `/es${retirada}` : retirada}${url.search}`, 301);
+  }
   let destino: string | null = null;
   if (ruta === '/en' || ruta.startsWith('/en/')) {
     const resto = ruta.slice(3) || '/';

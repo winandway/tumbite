@@ -8236,3 +8236,12 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba (rojo comprobado sin el bloqueo):** `apps/servidor/src/rutas/fotos.test.ts` («C-VIDEO-LINEAS-RETIRADO…»).
 - **Cómo comprobar:** `curl -I https://divoox.com/media/docs-video/taxi-and-mototaxi-lines-es-aa5a0995.mp4` da 404.
 - **Qué NO tocar:** no quitar un prefijo de la lista sin orden escrita de Richard. Las redes sociales las limpia la sesión de Metricool.
+
+## C-SIN-FRANQUICIAS — Divoox no vende franquicias; lo público de franquicias va con 301 a Gerente de Zona (30 nov 2026, Richard vía Gerencia) — todos los países
+
+- **Orden:** Richard: «Eso lo eliminamos. Tiene mi orden para que lo quite porque nos puede perjudicar». Fuente: `docs/MODELO-GERENTE-DE-ZONA.md` (sección «Franquicias: ELIMINADAS»).
+- **Qué se hizo:** fuera la ruta pública /franchise (`App.tsx`) y su página pregenerada y del mapa del sitio (`prerender.mjs`); fuera las guías «Franquicias» (es y en) de Docs y de Camila (`docsPublicos.ts` regenerado), el enlace del pie, la pestaña «Franquicia» de la calculadora, los textos de franquicia de «Cómo funciona», de las páginas de país (ahora «Postúlate como Gerente de Zona») y del formulario de contacto («Gerente de Zona»). `RUTAS_RETIRADAS` y `direccionRetirada` (`packages/compartido/src/rutasPublicas.ts`) mandan con 301 a /zone-managers en el mismo idioma: /franchise, /es/franchise, /en/franchise, /franquicias, /docs/business/franchises y sus parámetros (`app.ts`, antes de las direcciones viejas).
+- **Qué NO se tocó:** el panel interno de franquicias (operación por ciudad, `/panel/franchise-…`, `rutas/franquicias.ts`) ni el componente `Inversionistas.tsx` (ya no tiene ruta).
+- **Prueba (rojo comprobado sin la redirección y devolviendo /franchise a las páginas pregeneradas):** `apps/servidor/src/app.test.ts` («C-SIN-FRANQUICIAS…»); además `Pie.test.tsx`, `Calculadora.test.tsx`, `guiasPublicas.test.tsx` y `e2e/recorrido/docsWeb.spec.ts`.
+- **Cómo comprobar:** `curl -sI https://divoox.com/franchise` da 301 a /zone-managers; `curl -s https://divoox.com/sitemap.xml | grep -c franchise` da 0.
+- **Qué NO tocar:** no volver a publicar franquicias, «inversionistas» ni «socio local que financia» en nada público. Nunca «gratis», «sin costo» ni «no se te cobra nada» al hablar del Gerente de Zona.

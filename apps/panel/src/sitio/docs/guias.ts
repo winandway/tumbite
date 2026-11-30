@@ -5369,25 +5369,18 @@ const es: SeccionDocs[] = [
       {
         id: 'calculator',
         titulo: 'Calculadora: cuánto ganas y cuánto ahorras con Divoox',
-        resumen:
-          'Una calculadora para cada quien: el restaurante, el repartidor, el cliente y quien quiere abrir Divoox en su ciudad.',
+        resumen: 'Una calculadora para cada quien: el restaurante, el repartidor y el cliente.',
         explicacion: [
           'En la página «Calculadora» eliges quién eres y mueves los números. Todo se calcula con los precios que Divoox usa hoy en la app y con datos públicos del mercado, y abajo se dice de dónde sale cada uno.',
           'Restaurante: escribes lo que vendes al mes por apps de reparto y ves cuánto te queda con Divoox, con DoorDash y con Uber Eats en el plan equivalente. Con el tamaño de tu ciudad, cuántos restaurantes hay en Divoox y qué parte del mercado logramos, ves también cuántos pedidos al mes te podemos traer.',
           'Repartidor: eliges horas por día, días por semana, cuántas entregas haces por hora, tu propina promedio y la distancia, y ves lo que ganas por entrega, por día, por semana y por mes. Divoox paga lo mismo en todas las ciudades; lo que cambia es cuántos pedidos hay por hora.',
           'Cliente: con cuántos pedidos haces al mes y cuánto gastas en comida, ves cuánto ahorras en la tarifa de servicio frente al 15 % que DoorDash publica en varias ciudades.',
-          'Franquicia: con los habitantes de la ciudad, los restaurantes y la parte del mercado, ves cuánta gente pide por apps, cuántos pedidos tendría Divoox, cuánto reciben los restaurantes y los repartidores, cuántos repartidores hacen falta y lo que le queda a la plataforma.',
         ],
         capturas: [
           {
             src: '/docs/recorrido-web-calculadora-restaurante-es.webp',
             alt: 'Calculadora de Divoox para restaurantes: con 10.000 dólares de ventas al mes, le quedan 9.250 con Divoox, 8.500 con DoorDash Basic y 8.000 con Uber Eats Lite, y los pedidos que Divoox le puede traer según su ciudad.',
             pie: 'Restaurante: cuánto te queda en cada app y cuántos pedidos te podemos traer.',
-          },
-          {
-            src: '/docs/recorrido-web-calculadora-franquicia-es.webp',
-            alt: 'Calculadora de Divoox para franquicias: en una ciudad de 100.000 habitantes con 100 restaurantes y el 5 % del mercado, los pedidos al mes, lo que reciben restaurantes y repartidores, los repartidores necesarios y lo que le queda a la plataforma.',
-            pie: 'Franquicia: el tamaño del negocio en tu ciudad, con los supuestos a la vista.',
           },
         ],
         preguntas: [
@@ -5399,38 +5392,11 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Entra a divoox.com y toca «Calculadora» en el menú de arriba.',
-          'Elige tu pestaña: Restaurante, Repartidor, Cliente o Franquicia.',
+          'Elige tu pestaña: Restaurante, Repartidor o Cliente.',
           'Cambia los números por los tuyos. Lo que escribes se guarda solo en tu navegador.',
           'Si quieres compartir una pestaña, copia la dirección: lleva la pestaña al final.',
         ],
-        nota: 'Son proyecciones, no promesas: dependen de cuánta gente pida en cada ciudad y de cómo crezca Divoox allí. La parte del franquiciado se acuerda en su contrato.',
-      },
-      {
-        id: 'franchises',
-        titulo: 'Franquicias: lleva Divoox a tu ciudad',
-        resumen:
-          'Cada ciudad nueva abre con un socio local. Lo que pagas no es una marca: es un lanzamiento completo, con flota, entrenamiento, tablets y los primeros clientes.',
-        explicacion: [
-          'Divoox crece ciudad por ciudad, en cualquier país. Cada ciudad se abre con una franquicia: un socio que conoce su ciudad y pone el capital del lanzamiento.',
-          'Con ese dinero se compra un arranque completo: una flota propia de 25 a 50 motos para que ningún pedido se quede sin repartidor, repartidores entrenados en seguridad vial, higiene y trato al cliente, una tablet lista para cada restaurante con el menú cargado en dos idiomas, y la búsqueda de los primeros clientes con lista de espera y promociones de lanzamiento.',
-          'Una ciudad grande se puede dividir en varias zonas, cada una con su propia franquicia. El franquiciado tiene su panel con los números de su territorio: pedidos, ventas, restaurantes, repartidores e incidencias, y ve solo lo suyo. El valor de cada franquicia depende del tamaño de su territorio.',
-          'El dueño de la franquicia puede trabajar con managers de su equipo: cada uno entra al mismo panel con su propio correo, supervisa los pedidos y atiende las incidencias de su territorio.',
-          'Si escribes tu dirección en Divoox y todavía no llegamos ahí, la app te lo dice y te ofrece avisarte el día que lleguemos.',
-        ],
-        capturas: [
-          {
-            src: '/docs/recorrido-web-franquicias-es.webp',
-            alt: 'Página para inversionistas de Divoox: «Sea dueño de la app que lo hace todo en su ciudad», con las tres apps reales y lo que recibe la franquicia.',
-            pie: 'Lo que incluye una franquicia de Divoox en cada ciudad.',
-          },
-        ],
-        preguntas: ['¿Cómo llevo Divoox a mi ciudad?', '¿Cuánto cuesta una franquicia?'],
-        pasos: [
-          'Abre la página para inversionistas: «Franquicias por ciudad», al pie de cualquier página de Divoox.',
-          'Llena el formulario «Quiero una franquicia de Divoox»: tu ciudad, el capital disponible, tu experiencia y cuándo quieres arrancar. Al enviarlo, si tienes el capital mínimo, puedes escribirnos también por WhatsApp.',
-          'Te llega un correo con el enlace privado a tu caso. Nuestro equipo te prepara los números de tu ciudad y te responde por ahí.',
-          'Cuando se firma, nuestro equipo te da acceso a tu panel con tu correo, y también a los managers de tu equipo que nos indiques.',
-        ],
+        nota: 'Son proyecciones, no promesas: dependen de cuánta gente pida en cada ciudad y de cómo crezca Divoox allí.',
       },
       {
         id: 'team-training',
@@ -11225,25 +11191,18 @@ const en: SeccionDocs[] = [
       {
         id: 'calculator',
         titulo: 'Calculator: how much you earn and save with Divoox',
-        resumen:
-          'A calculator for everyone: the restaurant, the driver, the customer, and whoever wants to open Divoox in their city.',
+        resumen: 'A calculator for everyone: the restaurant, the driver, and the customer.',
         explicacion: [
           'On the “Calculator” page you pick who you are and move the numbers. Everything is calculated with the prices Divoox uses in the app today and with public market data, and the page shows where each number comes from.',
           'Restaurant: enter what you sell per month on delivery apps and see what you keep with Divoox, DoorDash, and Uber Eats on the equivalent plan. With your city’s size, how many restaurants are on Divoox, and the share of the market we reach, you also see how many monthly orders we can bring you.',
           'Driver: choose hours per day, days per week, deliveries per hour, your average tip, and distance, and see what you earn per delivery, per day, per week, and per month. Divoox pays the same in every city; what changes is how many orders there are per hour.',
           'Customer: with how many orders you place per month and how much you spend on food, see how much you save on the service fee versus the 15% DoorDash publishes in several cities.',
-          'Franchise: with the city’s population, restaurants, and market share, see how many people order on apps, how many orders Divoox would have, what restaurants and drivers receive, how many drivers are needed, and what the platform keeps.',
         ],
         capturas: [
           {
             src: '/docs/recorrido-web-calculadora-restaurante-en.webp',
             alt: 'Divoox calculator for restaurants: with $10,000 in monthly sales, the restaurant keeps $9,250 with Divoox, $8,500 with DoorDash Basic, and $8,000 with Uber Eats Lite, plus the orders Divoox can bring based on its city.',
             pie: 'Restaurant: what you keep on each app and how many orders we can bring you.',
-          },
-          {
-            src: '/docs/recorrido-web-calculadora-franquicia-en.webp',
-            alt: 'Divoox calculator for franchises: in a city of 100,000 people with 100 restaurants and a 5% market share, the monthly orders, what restaurants and drivers receive, the drivers needed, and what the platform keeps.',
-            pie: 'Franchise: the size of the business in your city, with the assumptions in plain view.',
           },
         ],
         preguntas: [
@@ -11255,38 +11214,11 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Go to divoox.com and tap “Calculator” in the top menu.',
-          'Pick your tab: Restaurant, Driver, Customer, or Franchise.',
+          'Pick your tab: Restaurant, Driver, or Customer.',
           'Replace the numbers with yours. What you type is saved in your browser.',
           'To share a tab, copy the address: it carries the tab at the end.',
         ],
-        nota: 'These are projections, not promises: they depend on how many people order in each city and how Divoox grows there. The franchisee’s share is set in their contract.',
-      },
-      {
-        id: 'franchises',
-        titulo: 'Franchises: bring Divoox to your city',
-        resumen:
-          'Every new city opens with a local partner. What you pay for isn’t a brand: it’s a complete launch, with a fleet, training, tablets, and the first customers.',
-        explicacion: [
-          'Divoox grows city by city, in any country. Each city opens with a franchise: a partner who knows the city and invests the launch capital.',
-          'That money buys a complete launch: our own fleet of 25 to 50 motorbikes so no order goes without a driver, drivers trained in road safety, food hygiene, and customer service, a ready-to-use tablet for every restaurant with the menu in two languages, and finding the first customers with a waitlist and launch promotions.',
-          'A large city can be split into several zones, each with its own franchise. The franchisee gets a dashboard with their territory’s numbers: orders, sales, restaurants, drivers, and incidents, and sees only their own. Each franchise is priced by the size of its territory.',
-          'The franchise owner can work with managers from their team: each one signs in to the same dashboard with their own email, oversees orders, and handles incidents in their territory.',
-          'If you enter your address in Divoox and we’re not there yet, the app tells you and offers to notify you the day we arrive.',
-        ],
-        capturas: [
-          {
-            src: '/docs/recorrido-web-franquicias-en.webp',
-            alt: 'Divoox investor page: “Own the app that does it all in your city,” with the three real apps and what the franchise includes.',
-            pie: 'What a Divoox franchise includes in each city.',
-          },
-        ],
-        preguntas: ['How do I bring Divoox to my city?', 'How much does a franchise cost?'],
-        pasos: [
-          'Open the investor page: “City franchises,” at the bottom of any Divoox page.',
-          'Fill in the “I want a Divoox franchise” form: your city, available capital, your experience, and when you’d like to start. Once you send it, if you have the minimum capital, you can also message us on WhatsApp.',
-          'You get an email with the private link to your case. Our team prepares your city’s numbers and replies there.',
-          'Once it’s signed, our team gives you access to your dashboard with your email, and to the managers on your team you tell us about.',
-        ],
+        nota: 'These are projections, not promises: they depend on how many people order in each city and how Divoox grows there.',
       },
       {
         id: 'team-training',

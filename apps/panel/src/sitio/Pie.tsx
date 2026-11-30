@@ -62,7 +62,6 @@ export function Pie({
           <Enlace a="/docs/restaurants/get-started">{t.guiaRestaurante}</Enlace>
           <Enlace a="/docs/drivers/get-started">{t.guiaRepartidor}</Enlace>
           <Enlace a="/calculator">{t.calculadora}</Enlace>
-          <Enlace a="/franchise">{t.franquicias}</Enlace>
           {/* C-POSTULACION-GERENTE: el cargo de Gerente de Zona y su postulación. */}
           <Enlace a="/zone-managers">
             {idioma === 'en' ? 'Become a Zone Manager' : 'Sé Gerente de Zona'}
