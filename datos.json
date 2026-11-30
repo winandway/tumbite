@@ -569,6 +569,11 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "Prueba real de los 5 dólares de bienvenida, por la app",
+      "texto": "Venezuela, Puerto Ordaz, en producción con cuentas de prueba. Los tres reciben sus 5 dólares. Cliente: al confirmar su celular, con su aviso; se arregló que el Wallet no mostraba el saldo, ahora lo muestra con lo que es regalo, cuándo vence y sus movimientos. Negocio: al aprobarlo, y lo ve en Divoox Merchant; se arregló el inicio que decía en rojo «completa tus datos» sin botón. Conductor: al quedar listo, con el aviso «Te regalamos 5 dólares de saldo»; se arregló que solo veía «Recarga saldo» y nunca que le faltaba enviar su moto, ahora ve primero lo que lo frena y «Tu regalo te espera». Servidor y panel en vivo. Las apps de cliente y Driver llevan estos arreglos en la próxima versión, cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "Equipo del Gerente de Zona: se entra directo; la web ya no lista ciudades",
       "texto": "Todos los países. Quien se registra con el código de un Gerente de Zona entra directo a su equipo, sin esperar a que lo acepten, y la página de invitación dice «Te unes al equipo de …, Gerente de Zona de Divoox», en español y en inglés. En «Mi equipo», el WhatsApp del Gerente, Camila y los avisos se dice «Gerente de Zona», nunca «líder». En la ficha del conductor, el equipo de Divoox puede asignarlo al equipo del Gerente de su ciudad, y queda anotado quién lo hizo. La web pública ya no lista ciudades ni países y nunca dice «muy pronto». Todo con pruebas que fallan si vuelve a pasar, y comprobado en vivo con cuentas de prueba."
     },
