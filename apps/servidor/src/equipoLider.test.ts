@@ -109,6 +109,19 @@ describe('C-EQUIPO-LIDER-CUENTA · quien se registra con el código cuenta desde
     expect(eq.miembros).toHaveLength(1);
   });
 
+  it('«Se registró el …» es el día que creó su cuenta, aunque lo hayan puesto en el equipo después', async () => {
+    const { m, lider, equipoId, verEquipo } = await conLinea();
+    const ana = await m.cuenta('repartidor', 'Ana Antes');
+    await m.DB.prepare("UPDATE usuarios SET creado_en = '2026-11-01 10:00:00' WHERE id = ?")
+      .bind(ana.id)
+      .run();
+    await m.DB.prepare('INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
+      .bind(ana.id, equipoId)
+      .run();
+    const eq = await verEquipo(lider.token);
+    expect(eq.personas[0].desde).toBe('2026-11-01 10:00:00');
+  });
+
   it('equipo de referidos: cuenta y queda como miembro al registrarse', async () => {
     const { lider, codigo, registrar, verEquipo } = await conEquipo();
     expect((await registrar(codigo)).estado).toBe(201);

@@ -115,7 +115,9 @@ export async function equipoDelLider(
          SELECT p.usuario_id, 'solicitud', p.creado_en FROM pedidos_linea p
           WHERE p.equipo_id = ?1 AND p.estado = 'pendiente'
             AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id))
-       SELECT g.id, g.estado, g.desde, u.nombre, u.telefono_canonico AS tel,
+       -- «Se registró el …» es el día que creó su cuenta, no el día que entró al equipo (alguien
+       -- asignado desde su ficha días después seguía con la fecha de la asignación).
+       SELECT g.id, g.estado, u.creado_en AS desde, u.nombre, u.telefono_canonico AS tel,
          EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = g.id AND h.estado = 'aprobada') AS aprobado,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada') AS carreras,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada'

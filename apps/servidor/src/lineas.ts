@@ -751,8 +751,8 @@ export async function pedirEntrada(
         titulo: i === 'es' ? 'Alguien entró con tu código' : 'Someone joined with your code',
         cuerpo:
           i === 'es'
-            ? `${quien?.nombre ?? 'Un conductor'} ya es parte de tu equipo ${l.nombre}. Míralo en «Mi equipo».`
-            : `${quien?.nombre ?? 'A driver'} is now on your team ${l.nombre}. See them in “My team”.`,
+            ? `${quien?.nombre ?? 'Un conductor'} ya es parte de tu equipo, «${l.nombre}». Míralo en «Mi equipo».`
+            : `${quien?.nombre ?? 'A driver'} is now on your team, “${l.nombre}.” See them in “My team.”`,
         datos: { tipo: 'equipo_nuevo' },
       })).catch((e: unknown) => console.error('lineas: aviso al gerente', String(e)));
     }
@@ -1355,8 +1355,8 @@ export async function asignarEquipoDeGerente(
         titulo: i === 'es' ? 'Alguien nuevo en tu equipo' : 'Someone new on your team',
         cuerpo:
           i === 'es'
-            ? `${quien?.nombre ?? 'Un conductor'} ya es parte de tu equipo ${l.nombre}. Míralo en «Mi equipo».`
-            : `${quien?.nombre ?? 'A driver'} is now on your team ${l.nombre}. See them in “My team”.`,
+            ? `${quien?.nombre ?? 'Un conductor'} ya es parte de tu equipo, «${l.nombre}». Míralo en «Mi equipo».`
+            : `${quien?.nombre ?? 'A driver'} is now on your team, “${l.nombre}.” See them in “My team.”`,
         datos: { tipo: 'equipo_nuevo' },
       })).catch((e: unknown) => console.error('lineas: aviso de asignación', String(e)));
   }
