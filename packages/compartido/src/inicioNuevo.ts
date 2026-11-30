@@ -156,7 +156,7 @@ export function destinoDeBanner(b: BannerInicio): RutaApp | null {
   if (d.tipo === 'tienda') return { pathname: `/store/${d.valor}` };
   if (d.tipo === 'cupon') return { pathname: '/notifications', params: { tab: 'regalos' } };
   // C-CABECERAS-MARCA: pantallas que no son un servicio (el saldo y las ferreterías, en «Más»).
-  if (d.tipo === 'pantalla' && d.valor === 'billetera') return { pathname: '/gift-cards' };
+  if (d.tipo === 'pantalla' && d.valor === 'billetera') return { pathname: '/wallet' };
   if (d.tipo === 'pantalla' && d.valor === 'ferreteria')
     return { pathname: '/stores', params: { servicio: 'mas' } };
   return null;

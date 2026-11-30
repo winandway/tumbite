@@ -116,7 +116,7 @@ function MiCuenta() {
     if (p === 'inicio') return router.replace('/');
     if (p === 'pedidos') return router.push('/orders');
     if (p === 'favoritos') return router.push('/favorites');
-    if (p === 'wallet') return router.push('/gift-cards');
+    if (p === 'wallet') return router.push('/wallet');
   };
   const t = enIdioma(T, idioma);
   const tf = enIdioma(TEXTOS_FIJOS, idioma);

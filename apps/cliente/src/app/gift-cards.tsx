@@ -42,7 +42,6 @@ const T = {
     sinFormulario: 'No pudimos abrir el pago. Intenta otra vez.',
     reintentar: 'Intentar otra vez',
     enviada: 'Pagada. Le enviamos el código por correo.',
-    pronto: 'Las tarjetas de regalo llegan muy pronto.',
   },
   en: {
     titulo: 'Gift cards',
@@ -63,7 +62,6 @@ const T = {
     sinFormulario: 'We couldn’t open the payment. Try again.',
     reintentar: 'Try again',
     enviada: 'Paid. We emailed them the code.',
-    pronto: 'Gift cards are coming very soon.',
   },
 };
 
@@ -93,6 +91,11 @@ function TarjetasRegalo() {
       .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
+  // C-WALLET-SALDO: donde no hay tarjetas de regalo no se anuncian (prohibido anunciar lo que no existe):
+  // quien llega aquí por un enlace viejo pasa al Wallet, que tiene su saldo.
+  useEffect(() => {
+    if (estado && !estado.activas) router.replace('/wallet');
+  }, [estado]);
 
   const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
 
@@ -151,7 +154,6 @@ function TarjetasRegalo() {
           alignSelf: 'center',
         }}
       >
-        {estado && !estado.activas ? <Text testID="tarjetas-pronto">{t.pronto}</Text> : null}
         {estado?.activas ? (
           <>
             <AvisoBorrador

@@ -272,7 +272,7 @@ export function Inicio() {
     if (p === 'inicio') return;
     if (p === 'favoritos') return router.push('/favorites');
     if (p === 'pedidos') return router.push('/orders');
-    if (p === 'wallet') return router.push('/gift-cards');
+    if (p === 'wallet') return router.push('/wallet');
     router.push('/account');
   };
   const abrirRestaurante = (r: Restaurante) => {

@@ -259,7 +259,7 @@ describe('cabeceras de marca (C-CABECERAS-MARCA)', () => {
       if (c.destino?.tipo === 'servicio') expect(c.requiere).toEqual([c.destino.valor]);
     }
     const por = (id: string) => CABECERAS_MARCA.es.find((c) => c.id === id)!;
-    expect(destinoDeBanner(por('marca-billetera'))).toEqual({ pathname: '/gift-cards' });
+    expect(destinoDeBanner(por('marca-billetera'))).toEqual({ pathname: '/wallet' });
     expect(destinoDeBanner(por('marca-ferreteria'))).toEqual({
       pathname: '/stores',
       params: { servicio: 'mas' },
