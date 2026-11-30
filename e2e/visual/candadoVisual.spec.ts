@@ -72,6 +72,11 @@ async function quieta(p: Page) {
 
 /** Lo que cambia solo (mapas de terceros) se tapa: no es diseño nuestro. */
 const tapar = (p: Page) => [p.locator('.leaflet-container'), p.locator('.gm-style')];
+/** En Clientes, además, el anuncio de arriba rota solo (pasa de un aviso a otro). */
+const taparCliente = (p: Page) => [
+  ...tapar(p),
+  p.getByRole('button', { name: /Comercios aliados|partner/i }),
+];
 
 test.describe('C-CANDADO-VISUAL · web pública', () => {
   for (const [nombre, ruta] of [
@@ -97,23 +102,25 @@ test.describe('C-CANDADO-VISUAL · web pública', () => {
 });
 
 test.describe('C-CANDADO-VISUAL · Clientes', () => {
+  // Sin cuenta, Clientes abre el inicio con «Entra para pedir» y el botón «Entrar».
   test('cliente-acceso', async ({ page }) => {
     await preparar(page);
     await page.goto('/app');
-    await expect(page.locator('input[type=password], input[type=email]').first()).toBeVisible({
+    await expect(page.getByTestId('entrar-invitado')).toBeVisible({
       timeout: 30_000,
     });
     await quieta(page);
-    await expect(page).toHaveScreenshot('cliente-acceso.png', { mask: tapar(page) });
+    await expect(page).toHaveScreenshot('cliente-acceso.png', { mask: taparCliente(page) });
   });
 
   test('cliente-inicio', async ({ page, request }) => {
     const c = await cuenta(request, 'cliente');
     await preparar(page, c);
     await page.goto('/app');
-    await expect(page.getByText(en() ? /Emma/ : /Ana/).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('entrar-invitado')).toHaveCount(0);
     await quieta(page);
-    await expect(page).toHaveScreenshot('cliente-inicio.png', { mask: tapar(page) });
+    await expect(page).toHaveScreenshot('cliente-inicio.png', { mask: taparCliente(page) });
   });
 });
 
