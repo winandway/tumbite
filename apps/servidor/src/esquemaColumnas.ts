@@ -1406,6 +1406,48 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "lote_id",
     "agregado_en"
   ],
+  "clasif_lotes": [
+    "lote_id",
+    "empresa_id",
+    "radio_km",
+    "por_subgrupo",
+    "max_por_grupo",
+    "centro_lat",
+    "centro_lng",
+    "clasificado_en",
+    "clasificado_por"
+  ],
+  "clasif_grupos": [
+    "id",
+    "lote_id",
+    "empresa_id",
+    "numero",
+    "nombre",
+    "color",
+    "rumbo"
+  ],
+  "clasif_subgrupos": [
+    "id",
+    "grupo_id",
+    "lote_id",
+    "empresa_id",
+    "letra",
+    "estado",
+    "ruta_id",
+    "cerrado_en",
+    "cerrado_por"
+  ],
+  "clasif_paquetes": [
+    "paquete_id",
+    "lote_id",
+    "empresa_id",
+    "situacion",
+    "grupo_id",
+    "subgrupo_id",
+    "posicion",
+    "recibido_en",
+    "recibido_por"
+  ],
   "rutas_flex": [
     "id",
     "empresa_id",

@@ -2338,6 +2338,58 @@ CREATE TABLE IF NOT EXISTS lote_paquetes (
   lote_id TEXT NOT NULL REFERENCES lotes(id),
   agregado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- C-FLEX-CLASIFICAR (30 nov 2026): clasificación del lote entre el camión y las rutas. Un lote se
+-- reparte en GRUPOS (corredores por dirección dentro de un radio) y cada grupo en SUBGRUPOS (tramos
+-- seguidos de su ruta). Al cerrar un subgrupo nace su ruta, en orden.
+CREATE TABLE IF NOT EXISTS clasif_lotes (
+  lote_id TEXT PRIMARY KEY REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  radio_km REAL NOT NULL,
+  por_subgrupo INTEGER NOT NULL CHECK (por_subgrupo >= 1),
+  max_por_grupo INTEGER NOT NULL CHECK (max_por_grupo >= 1),
+  centro_lat REAL NOT NULL,
+  centro_lng REAL NOT NULL,
+  clasificado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  clasificado_por TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS clasif_grupos (
+  id TEXT PRIMARY KEY,
+  lote_id TEXT NOT NULL REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  numero INTEGER NOT NULL CHECK (numero >= 1),
+  nombre TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL,
+  rumbo INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (lote_id, numero)
+);
+CREATE TABLE IF NOT EXISTS clasif_subgrupos (
+  id TEXT PRIMARY KEY,
+  grupo_id TEXT NOT NULL REFERENCES clasif_grupos(id),
+  lote_id TEXT NOT NULL REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  letra TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'cerrado')),
+  ruta_id TEXT REFERENCES rutas_flex(id),
+  cerrado_en TEXT,
+  cerrado_por TEXT,
+  UNIQUE (grupo_id, letra),
+  CHECK ((estado = 'abierto' AND ruta_id IS NULL) OR (estado = 'cerrado' AND ruta_id IS NOT NULL))
+);
+CREATE TABLE IF NOT EXISTS clasif_paquetes (
+  paquete_id TEXT PRIMARY KEY REFERENCES paquetes(id),
+  lote_id TEXT NOT NULL REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  situacion TEXT NOT NULL CHECK (situacion IN ('grupo', 'fuera_de_zona', 'sin_ubicacion', 'retiro', 'aparte')),
+  grupo_id TEXT REFERENCES clasif_grupos(id),
+  subgrupo_id TEXT REFERENCES clasif_subgrupos(id),
+  posicion INTEGER,
+  recibido_en TEXT,
+  recibido_por TEXT,
+  CHECK ((situacion = 'grupo') = (subgrupo_id IS NOT NULL AND posicion IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS clasif_paquetes_lote ON clasif_paquetes (lote_id);
+CREATE INDEX IF NOT EXISTS clasif_paquetes_subgrupo ON clasif_paquetes (subgrupo_id);
 CREATE INDEX IF NOT EXISTS lote_paquetes_lote ON lote_paquetes(lote_id);
 CREATE TABLE IF NOT EXISTS rutas_flex (
   id TEXT PRIMARY KEY,
