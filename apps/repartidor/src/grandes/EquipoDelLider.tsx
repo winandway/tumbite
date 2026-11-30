@@ -3,6 +3,7 @@ import { Linking, Pressable, Share, View } from 'react-native';
 import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Boton, C, CodigoQR, Text } from '@tumbite/movil';
 import { type Falta, mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
+import { AcuerdoGerente, GananciasGerente, useGerenteZona } from './GerenteZonaDriver';
 
 /**
  * C-EQUIPO-LIDER-REYES (29 nov 2026, Richard: «que vean todo lo de su gente… como reyes») — todos los
@@ -190,6 +191,8 @@ export function EquipoDelLider({
     carreras: 0,
   };
   const visibles = personas.filter((p) => enFiltro(p, filtro));
+  // C-GERENTE-ZONA: su cargo, su acuerdo y sus ganancias (null si no es Gerente de Zona).
+  const gerente = useGerenteZona(api);
   async function resolver(id: string, aceptar: boolean) {
     setError('');
     setOcupado(id);
@@ -213,6 +216,8 @@ export function EquipoDelLider({
     : ['todos', 'falta', 'listos', 'conectados'];
   return (
     <View style={{ gap: 12 }} testID="mi-equipo-lider">
+      {/* C-GERENTE-ZONA: el acuerdo que falta aceptar va arriba de todo. */}
+      <AcuerdoGerente estado={gerente} idioma={idioma} />
       <View style={{ gap: 2 }}>
         <Text style={{ color: GRIS }}>{t.equipo}</Text>
         <Text style={{ fontSize: 20, fontWeight: '800', color: C.secundario }}>
@@ -229,6 +234,7 @@ export function EquipoDelLider({
       <Text style={{ color: GRIS }} testID="equipo-resumen">
         {t.aprobados(k.aprobados)} · {t.activos(k.activos)} · {t.carreras(k.carreras)}
       </Text>
+      <GananciasGerente estado={gerente} idioma={idioma} />
       {personas.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {filtros.map((f) => (

@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ACUERDO_GERENTE_VERSION } from '@tumbite/compartido';
+import {
+  type GerenteDriver,
+  estadoLiquidacion,
+  mesesDelCargo,
+  necesitaAcuerdo,
+  textoAcuerdo,
+  textoGana,
+} from './gerenteZonaTextos';
+
+/**
+ * C-GERENTE-ZONA (30 nov 2026) — todos los países. En «Mi equipo» de Divoox Driver, el Gerente de Zona
+ * ve «Mis ganancias de Gerente de Zona» (semana en curso, últimas liquidaciones con su estado y hasta
+ * cuándo gana) y, si no aceptó el acuerdo vigente, la tarjeta del acuerdo con «Acepto» arriba de todo.
+ * Datos de `GET /datos/repartidor/mi-equipo` (`gerente`) y `POST /datos/repartidor/mi-equipo/acuerdo`.
+ */
+const G = (o: Partial<GerenteDriver> = {}): GerenteDriver => ({
+  id: 'gz-1',
+  cargo: 'gerente',
+  zona: { id: 'VE-EJ-UNO', nombre: 'Zona Uno' },
+  inicioEn: '2026-11-01 10:00:00',
+  venceEn: '2027-11-01 10:00:00',
+  pctSaldo: 10,
+  pctEquipo: 15,
+  acuerdo: { version: ACUERDO_GERENTE_VERSION, aceptadoEn: '2026-11-02 10:00:00' },
+  ganancias: { semanaEnCurso: [], liquidaciones: [] },
+  ...o,
+});
+
+describe('C-GERENTE-ZONA · el acuerdo del Gerente en Driver', () => {
+  it('pide el acuerdo si no lo aceptó o si aceptó una versión vieja', () => {
+    expect(necesitaAcuerdo(G())).toBe(false);
+    expect(necesitaAcuerdo(G({ acuerdo: { version: null, aceptadoEn: null } }))).toBe(true);
+    expect(
+      necesitaAcuerdo(G({ acuerdo: { version: '2020-01-01', aceptadoEn: '2020-01-02 10:00:00' } })),
+    ).toBe(true);
+  });
+
+  it('el texto del acuerdo lleva sus porcentajes y los meses del cargo', () => {
+    expect(mesesDelCargo(G())).toBe(12);
+    expect(mesesDelCargo(G({ venceEn: null }))).toBe(12);
+    const es = textoAcuerdo(G({ pctEquipo: 20 }), 'es');
+    expect(es).toContain('Ganas el 10 % del saldo que vendes y el 20 %');
+    expect(es).toContain('durante 12 meses');
+    expect(textoAcuerdo(G(), 'en')).toContain('You earn 10% of the balance you sell');
+  });
+});
+
+describe('C-GERENTE-ZONA · las ganancias en Driver', () => {
+  it('dice cuánto gana y hasta cuándo', () => {
+    expect(textoGana(G(), 'es')).toMatch(
+      /^Ganas el 10 % del saldo que vendes y el 15 % de lo que Divoox gana con tu equipo, hasta el 1 nov 2027\.$/,
+    );
+    expect(textoGana(G(), 'en')).toMatch(/^You earn 10% .* until Nov 1, 2027\.$/);
+  });
+  it('cada liquidación con su estado: pagada en verde, por pagar en espera', () => {
+    expect(estadoLiquidacion('pagada', 'es')).toEqual({ texto: 'Pagada', tono: 'exito' });
+    expect(estadoLiquidacion('por_pagar', 'es')).toEqual({ texto: 'Por pagar', tono: 'espera' });
+    expect(estadoLiquidacion('por_pagar', 'en').texto).toBe('To be paid');
+  });
+});
+
+describe('C-GERENTE-ZONA · la pantalla «Mi equipo» del Gerente', () => {
+  const lider = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
+  const g = readFileSync(join(import.meta.dirname, 'GerenteZonaDriver.tsx'), 'utf8');
+  it('lee el cargo de mi-equipo y acepta con la versión vigente', () => {
+    expect(g).toContain("'/datos/repartidor/mi-equipo'");
+    expect(g).toContain("'/datos/repartidor/mi-equipo/acuerdo'");
+    expect(g).toMatch(/version: ACUERDO_GERENTE_VERSION/);
+    expect(g).toContain('formatearMonto(');
+  });
+  it('el acuerdo va arriba de todo y las ganancias en la pantalla del Gerente', () => {
+    const acuerdo = lider.indexOf('<AcuerdoGerente');
+    expect(acuerdo).toBeGreaterThan(-1);
+    expect(acuerdo).toBeLessThan(lider.indexOf('{t.equipo}'));
+    expect(lider).toContain('<GananciasGerente');
+  });
+  it('dice «equipo» y «Gerente de Zona», nunca «línea» ni «gratis»', () => {
+    const textos = readFileSync(join(import.meta.dirname, 'gerenteZonaTextos.ts'), 'utf8');
+    for (const s of [g, textos]) {
+      expect(s).not.toMatch(/línea|\blines?\b|gratis|sin costo|free/i);
+    }
+    expect(textos).toContain("'Mis ganancias de Gerente de Zona'");
+    expect(textos).toContain("'My Zone Manager earnings'");
+  });
+});
