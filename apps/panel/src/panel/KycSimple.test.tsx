@@ -177,3 +177,39 @@ describe('C-LUZ-LISTA-COMPLETA', () => {
     expect(texto).toContain('registrar su vehículo');
   });
 });
+
+describe('C-PEDIR-NO-QUITA-VERDE', () => {
+  // 30 nov 2026, Victor (VE-TUC-000008): «Pedir de nuevo» la foto de la placa rechazó la moto entera y
+  // le quitó el verde. Pedir UNA foto de nuevo solo marca esa foto; el vehículo sigue como estaba.
+  it('pedir de nuevo una foto del vehículo en revisión no rechaza el vehículo', async () => {
+    const llamadas = servidor(() => ({
+      ...FICHA,
+      documentos: FICHA.documentos.map((d) =>
+        d.clave === 'vehiculo'
+          ? ({
+              ...d,
+              vehiculo: {
+                id: 'v1',
+                tipo: 'moto',
+                estado: 'en_revision',
+                placa: 'AB1',
+                marca: 'Bera',
+                modelo: 'SBR',
+                falta: [],
+              },
+            } as never)
+          : d,
+      ),
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    await userEvent.click(await screen.findByTestId('pedir-foto_placa'));
+    await userEvent.click(screen.getByRole('button', { name: 'La foto salió borrosa' }));
+    await userEvent.click(screen.getByTestId('pedir-enviar-foto_placa'));
+    await waitFor(() =>
+      expect(
+        llamadas.find((l) => l.url === '/datos/admin/vehiculos/v1/documentos/d1')?.cuerpo,
+      ).toMatchObject({ estado: 'rechazado' }),
+    );
+    expect(llamadas.some((l) => l.url === '/datos/admin/vehiculos/v1')).toBe(false);
+  });
+});

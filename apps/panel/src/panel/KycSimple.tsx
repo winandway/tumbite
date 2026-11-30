@@ -607,13 +607,9 @@ export function FichaKycSimple({
         motivo,
         venceEn: null,
       });
-      // Una foto del vehículo pedida de nuevo devuelve el vehículo al conductor (lo vuelve a enviar).
-      const v = f?.documentos.find((x) => x.clave === 'vehiculo')?.vehiculo;
-      if (FOTOS_VEHICULO.has(d.clave) && v?.estado === 'en_revision')
-        await pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}`, {
-          estado: 'rechazado',
-          motivo,
-        });
+      // C-PEDIR-NO-QUITA-VERDE (30 nov 2026, caso Victor VE-TUC-000008): pedir UNA foto de nuevo solo
+      // marca esa foto. El vehículo sigue como estaba (en revisión o aprobado) y el conductor no pierde
+      // el verde; la foto nueva entra sola a la misma revisión. Rechazar el vehículo entero es otro botón.
     } else if (a?.tipo === 'vehiculo')
       await pedir('PUT', `/datos/admin/vehiculos/${a.vehiculoId}`, { estado: 'rechazado', motivo });
   }
