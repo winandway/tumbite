@@ -90,6 +90,15 @@ describe('C-KYC-SIMPLE: la luz', () => {
     expect(screen.getByTestId('luz-trabajo')).toHaveAttribute('data-puede', 'si');
     expect(screen.getByTestId('luz-trabajo')).toHaveTextContent('Puede trabajar');
   });
+  it('C-GERENTE-ZONA: el Gerente con su identidad completa sale «Gerente de Zona», nunca «Todavía no puede trabajar» sin motivo', () => {
+    render(
+      <LuzTrabajo luz={{ ...FICHA.luz, puede: false, faltan: [], gerente: true }} idioma="es" />,
+    );
+    const luz = screen.getByTestId('luz-trabajo');
+    expect(luz).toHaveAttribute('data-puede', 'gerente');
+    expect(luz).toHaveTextContent('Gerente de Zona');
+    expect(luz).not.toHaveTextContent('Todavía no puede trabajar');
+  });
   it('roja con X y «Le falta», con quién lo hace; en la lista, corta', () => {
     const { unmount } = render(<LuzTrabajo luz={FICHA.luz} idioma="es" />);
     const luz = screen.getByTestId('luz-trabajo');

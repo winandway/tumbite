@@ -44,6 +44,8 @@ export type Luz = {
   servicios: string[];
   faltan: { clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
   enEspera: boolean;
+  /** C-GERENTE-ZONA: cargo activo; solo se le pide identidad y no recibe viajes por el cargo. */
+  gerente?: boolean;
 };
 
 export type ClaveDoc =
@@ -103,6 +105,8 @@ export type FichaKyc = {
 export const T_KYC = {
   es: {
     puede: 'Puede trabajar',
+    gerente: 'Gerente de Zona · identidad verificada',
+    gerenteNota: 'No trabaja de conductor: solo se le pide su identidad.',
     recibiendo: 'Puede trabajar · conectado ahora',
     noPuede: 'Todavía no puede trabajar',
     leFalta: 'Le falta',
@@ -228,6 +232,8 @@ export const T_KYC = {
   },
   en: {
     puede: 'Can work',
+    gerente: 'Zone Manager · identity verified',
+    gerenteNota: 'Does not drive: only their identity is required.',
     recibiendo: 'Can work · online now',
     noPuede: 'Cannot work yet',
     leFalta: 'Still needs to',
@@ -392,6 +398,23 @@ export function LuzTrabajo({
           {!chica && luz.servicios.length ? (
             <p className="suave">{t.conServicios(luz.servicios.map(nombreServicio).join(', '))}</p>
           ) : null}
+        </div>
+      </div>
+    );
+  if (luz.gerente && !luz.faltan.length)
+    return (
+      <div
+        className={`luz-trabajo luz-verde${chica ? ' luz-chica' : ''}`}
+        data-testid="luz-trabajo"
+        data-puede="gerente"
+        role="status"
+      >
+        <span className="luz-icono" aria-hidden="true">
+          <Check size={16} strokeWidth={3} />
+        </span>
+        <div>
+          <strong>{t.gerente}</strong>
+          {!chica ? <p className="suave">{t.gerenteNota}</p> : null}
         </div>
       </div>
     );
