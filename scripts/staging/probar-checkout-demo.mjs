@@ -18,22 +18,30 @@
 // disponible de P8 se simula en la base (fila de `repartidores` conectada en la zona): se declara.
 //
 // Uso: CLAVE_DEMO=… node scripts/staging/probar-checkout-demo.mjs
-import { execSync } from 'node:child_process';
+//      URL_PRUEBAS=https://divoox-preview-<rama>.windoce1.workers.dev CLAVE_DEMO=… node … (vista previa de la rama)
+import { execFileSync, execSync } from 'node:child_process';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
 
-const URL_PRUEBAS = 'https://staging.tumbite.com';
-if (new URL(URL_PRUEBAS).host !== 'staging.tumbite.com')
-  throw new Error('Solo el sitio de pruebas.');
+// El sitio de pruebas compartido o la vista previa propia de una rama «fase-*» (C-VISTA-PREVIA-RAMA).
+// Nunca producción: solo se aceptan esos dos tipos de dirección.
+const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? 'https://staging.tumbite.com').replace(/\/$/, '');
+const HOST = new URL(URL_PRUEBAS).host;
+const VISTA_PREVIA = /^divoox-preview-[a-z0-9-]+\.windoce1\.workers\.dev$/.test(HOST);
+if (HOST !== 'staging.tumbite.com' && !VISTA_PREVIA)
+  throw new Error('Solo el sitio de pruebas o la vista previa de una rama.');
 const CLAVE = process.env.CLAVE_DEMO;
 if (!CLAVE) {
   console.error('Falta CLAVE_DEMO (la clave de las cuentas demo del sitio de pruebas).');
   process.exit(2);
 }
-const LLAVE = execSync(
-  'security find-generic-password -a tumbite -s yadominios-llave-ia-tumbite-pruebas -w',
-)
-  .toString()
-  .trim();
+const LLAVE = VISTA_PREVIA
+  ? ''
+  : execSync('security find-generic-password -a tumbite -s yadominios-llave-ia-tumbite-pruebas -w')
+      .toString()
+      .trim();
+const BASE_VISTA = VISTA_PREVIA ? HOST.split('.')[0] : '';
 
 const resultados = [];
 const anotar = (id, esperado, observado, ok, evidencia = '') => {
@@ -56,7 +64,42 @@ async function api(metodo, ruta, cuerpo, token) {
   const datos = await r.json().catch(() => ({}));
   return { estado: r.status, datos };
 }
+/** Pone los parámetros dentro de la consulta (solo para la base de la vista previa, con datos de prueba). */
+function conParametros(consulta, params) {
+  const literal = (v) =>
+    v === null || v === undefined
+      ? 'NULL'
+      : typeof v === 'number'
+        ? String(v)
+        : `'${String(v).replaceAll("'", "''")}'`;
+  let n = 0;
+  return consulta.replace(/\?(\d*)/g, (_, num) => literal(params[num ? Number(num) - 1 : n++]));
+}
 async function sql(consulta, params = []) {
+  if (VISTA_PREVIA) {
+    const salida = execFileSync(
+      'npx',
+      [
+        'wrangler',
+        'd1',
+        'execute',
+        BASE_VISTA,
+        '--remote',
+        '--json',
+        '--command',
+        conParametros(consulta, params),
+      ],
+      {
+        env: {
+          ...process.env,
+          HOME: join(homedir(), '.tumbite-cloudflare'),
+          CLOUDFLARE_ACCOUNT_ID: '4d9e131f2c18bc10ac4700d689d5556c',
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    ).toString();
+    return JSON.parse(salida.slice(salida.indexOf('[')))[0]?.results ?? [];
+  }
   const r = await fetch('https://yapanel.yadominios.com/api/sitio/v1/consultar_base', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${LLAVE}` },
@@ -66,9 +109,6 @@ async function sql(consulta, params = []) {
   if (!d.ok) throw new Error(`base: ${JSON.stringify(d).slice(0, 200)}`);
   return d.resultado.results;
 }
-// La llave de Stripe de prueba de esta Mac es de OTRA cuenta que la del sitio de pruebas: Stripe no se
-// puede leer desde aquí. La autorización se cuenta en la base: cada PaymentIntent que crea el servidor
-// queda guardado en `pedidos.stripe_sesion` al crearse. Se anula cancelando el pedido por la vía normal.
 async function stripeIntentos(desde, nombre) {
   const filas = await sql(
     `SELECT p.stripe_sesion AS id, p.estado FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
@@ -170,13 +210,47 @@ const duenoReal = await entrar(
   'Pizzería Demo Novi',
   'restaurante',
 );
-const [real] = await sql('SELECT id, nombre FROM restaurantes WHERE dueno_id = ?', [
+let [real] = await sql('SELECT id, nombre FROM restaurantes WHERE dueno_id = ?', [
   duenoReal.usuario.id,
 ]);
-const [platoReal] = await sql(
+if (!real) {
+  // Base nueva (vista previa de una rama): se arma el comercio comercial igual que en el sitio compartido.
+  await api(
+    'PUT',
+    '/datos/mi-restaurante',
+    {
+      nombre: 'Pizzería Demo Novi',
+      direccion: DIRECCION,
+      ...NOVI,
+      categoria: 'Pizza',
+      telefono: '2485550101',
+    },
+    duenoReal.token,
+  );
+  [real] = await sql('SELECT id, nombre FROM restaurantes WHERE dueno_id = ?', [
+    duenoReal.usuario.id,
+  ]);
+}
+await sql(
+  "UPDATE restaurantes SET estado = 'aprobado', zona_id = ?, demostracion = 0 WHERE id = ?",
+  [ZONA, real.id],
+);
+let [platoReal] = await sql(
   'SELECT id FROM platos WHERE restaurante_id = ? AND eliminado = 0 AND disponible = 1 LIMIT 1',
   [real.id],
 );
+if (!platoReal) {
+  await api(
+    'POST',
+    '/datos/mi-restaurante/platos',
+    { nombreEs: 'Pizza de la casa', precioCentavos: 1500 },
+    duenoReal.token,
+  );
+  [platoReal] = await sql(
+    'SELECT id FROM platos WHERE restaurante_id = ? AND eliminado = 0 LIMIT 1',
+    [real.id],
+  );
+}
 await abrir(duenoReal.token);
 const pedidoA = (rid, platoId, extra = {}) => ({
   restauranteId: rid,
