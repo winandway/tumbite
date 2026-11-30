@@ -520,7 +520,8 @@ for (const idioma of ['es', 'en'] as const) {
     if (CAPTURAS) await p.screenshot({ path: join(CARPETA, `camila-web-saludo-${idioma}.png`) });
     await chat.getByLabel(T.escribe).fill(T.pregunta);
     await chat.getByRole('button', { name: T.enviar, exact: true }).click();
-    const enlace = chat.getByTestId('chat-enlace-guia');
+    // C-CAMILA-REDES-VIDEOS (30 nov): junto a la guía puede ir «Ver el video»; aquí se cuenta solo la guía.
+    const enlace = chat.getByTestId('chat-enlace-guia').filter({ hasText: T.guia });
     await expect(enlace).toHaveCount(1, { timeout: 30_000 });
     await expect(enlace).toHaveText(T.guia);
     await expect(enlace).toHaveAttribute(
