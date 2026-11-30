@@ -205,6 +205,7 @@ import {
   PildoraGanancias,
   SegmentadoDriver,
   AvisoLugarCuenta,
+  useHojaLugar,
 } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
@@ -719,6 +720,8 @@ export function Inicio() {
   // C-BOTON-SOBRE-BARRA: la acción principal de la hoja va fija sobre la barra de abajo.
   const accionFija = useRegistroAccionFija();
   const [altoBarra, setAltoBarra] = useState(0);
+  // C-UNA-HOJA-A-LA-VEZ: el aviso de IA espera a que «¿Dónde vives?» esté cerrada.
+  const hojaLugar = useHojaLugar();
   const [vista, setVista] = useState<
     | 'inicio'
     | 'billetera'
@@ -2335,6 +2338,7 @@ export function Inicio() {
   // pantalla. Nunca en medio de un pedido o de un viaje, ni encima de la ayuda.
   if (
     hayQueMostrarAvisoIa(papeles.v) &&
+    hojaLugar === 'cerrada' &&
     !estado?.activo &&
     !viajeActivo &&
     vista !== 'ayuda' &&

@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-UNA-HOJA-A-LA-VEZ · «¿Dónde vives?» y el aviso de IA de Driver nunca se tapan (30 nov 2026, Richard por Gerencia) — todos los países · apps (Driver; la pieza compartida también la usa la app de clientes)
+
+- **Qué se rompió:** un conductor nuevo sin ciudad y sin contestar el aviso de IA tenía dos hojas a la vez. La pregunta «¿Dónde vives?» es una ventana encima de todo y el aviso de IA se pintaba debajo, en el inicio. En la web, a 375 px, la casilla del aviso no se podía tocar porque el toque se lo llevaba la otra hoja. En iPhone, la hoja de la ciudad deja ver el aviso por arriba. Se vio en vivo con una cuenta de prueba.
+- **Causa real:** cada hoja decidía sola si salía. El inicio de Driver no sabía que la pregunta de la ciudad estaba abierta. Además, las pruebas de recorrido aceptan el aviso solas, y por eso el choque nunca salió.
+- **Qué se hizo:** una sola hoja a la vez, en orden fijo. La regla vive en una sola pieza, `packages/movil/src/hojaLugar.ts`. `estadoHojaLugar` devuelve «leyendo», «abierta» o «cerrada». `PreguntaLugar` publica su estado, y el inicio de Driver pinta el aviso de IA solo con `hojaLugar === 'cerrada'`. Primero va la ciudad y después el aviso. Mientras se lee si hace falta preguntar la ciudad, el aviso espera. Si el servidor no contesta el lugar, no se pregunta y el aviso sale igual. El diseño de las dos hojas no cambió.
+- **Cómo comprobar:** `packages/movil/src/candadoUnaHojaALaVez.test.ts`, vista en ROJO antes del arreglo. En vivo: una cuenta nueva de Driver en la web a 375 px ve solo «¿Dónde vives?». Al elegir la ciudad ve el aviso, y la casilla se marca con un toque.
+- **Qué NO tocar:** no pintar el aviso de IA del inicio sin mirar `hojaLugar`. No abrir otra hoja al entrar sin pasar por este mismo orden. El aviso antes de la primera foto, dentro de «Papeles», no depende de esto, porque la hoja de la ciudad lo bloquea antes.
+
 ## C-PORTADA-CAMPANA, C-PORTADA-LANZAMIENTOS y C-PORTADA-SHORTS · La portada de la campaña (30 nov 2026, orden de Richard por Gerencia: «entramos en campaña») — todos los países · web
 
 - **Qué se rompió:** divoox.com seguía siendo una portada de comida a domicilio («Comida rica, hasta tu puerta»), con pantallas del 15 nov, una foto con logos de McDonald's y Coca-Cola en «Tengo un negocio», una repartidora en bicicleta y nada de Moto, Carro, Envíos, los 5 US$ de bienvenida, Divoox Merchant, el Gerente de Zona, los lanzamientos ni los shorts de la campaña. La página de condiciones hablaba solo del viejo «primer viaje de regalo».

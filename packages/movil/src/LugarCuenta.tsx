@@ -18,6 +18,7 @@ import { useSesion } from './sesion';
 import { usePaisSugerido } from './SelectorPaisTelefono';
 import { PanelSelectorLugar, SelectorLugar } from './SelectorLugar';
 import { Boton, e } from './ui';
+import { estadoHojaLugar, publicarHojaLugar } from './hojaLugar';
 
 /**
  * C-REGISTRO-TODO-EL-PAIS (25 nov 2026) — Venezuela y Estados Unidos. Después de crear la cuenta:
@@ -70,6 +71,8 @@ export function useLugarCuenta() {
   const datos = g.cuenta === cuenta ? g.datos : null;
   return {
     datos,
+    /** Se está pidiendo el lugar (o todavía no se empezó a pedir para esta cuenta). */
+    leyendo: Boolean(cuenta) && (g.cuenta !== cuenta || g.pidiendo),
     async cambiar(lugar: LugarCuenta): Promise<RespuestaLugarCuenta> {
       const nuevo = await api.cambiarLugarCuenta(lugar);
       guardado = { cuenta, datos: nuevo, pidiendo: false };
@@ -139,7 +142,7 @@ function useMarca(llave: string) {
 export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
   const { idioma, usuario } = useSesion();
   const t = textosSelectorLugar(idioma);
-  const { datos, cambiar } = useLugarCuenta();
+  const { datos, leyendo, cambiar } = useLugarCuenta();
   const preguntado = useMarca(usuario ? llavePreguntado(usuario.id) : '');
   const otroPais = useOtroPais(usuario?.id ?? '');
   const paisSugerido = usePaisSugerido();
@@ -155,6 +158,20 @@ export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
         preguntado.valor === false &&
         otroPais === false) ||
       despues !== null);
+  // C-UNA-HOJA-A-LA-VEZ: el aviso de IA de Driver espera a que esta hoja esté cerrada.
+  const estado = estadoHojaLugar({
+    conSesion: Boolean(usuario),
+    leyendo,
+    datos,
+    sinCiudad,
+    preguntado: preguntado.valor,
+    otroPais,
+    despues: despues !== null,
+  });
+  useEffect(() => {
+    publicarHojaLugar(estado);
+  }, [estado]);
+  useEffect(() => () => publicarHojaLugar('cerrada'), []);
   const cerrar = () => {
     preguntado.poner();
     setDespues(null);
