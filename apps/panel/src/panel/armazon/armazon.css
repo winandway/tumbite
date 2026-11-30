@@ -2646,3 +2646,29 @@ body.modo-tableta .pd .pd-contenido {
   font-weight: 600;
   font-size: 0.88rem;
 }
+
+/* C-RESUMEN-RAPIDO (30 nov 2026): el lugar de un dato que todavía llega. Gris suave que late; sin
+   movimiento para quien lo pidió en su sistema. Nunca una página en blanco mientras carga. */
+.pd-esqueleto {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  border-radius: 6px;
+  background: var(--pd-borde);
+  animation: pd-latido 1.2s ease-in-out infinite;
+}
+@keyframes pd-latido {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-esqueleto {
+    animation: none;
+  }
+}
+.pd-esqueleto-tabla {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}

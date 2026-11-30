@@ -22,7 +22,8 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { GestionFranquicia, SolicitudesFranquicia } from './GestionFranquicia';
 import { pedir } from './api';
-import { EncabezadoPagina, Pastilla } from './armazon/Piezas';
+import { EncabezadoPagina, EsqueletoTabla, Pastilla } from './armazon/Piezas';
+import { guardado, guardar, tomarPrecarga } from './precarga';
 import { TableroSuper } from './TableroSuper';
 import { AyudaAqui } from './AyudaAqui';
 
@@ -220,6 +221,7 @@ const T = {
     gestionar: 'Territorio y equipo',
     ocultarGestion: 'Ocultar territorio y equipo',
     porCiudad: 'Resultados por ciudad',
+    cargando: 'Cargando…',
     franquiciasCol: 'Franquicias',
     areasCol: 'Áreas',
     areasLibres: 'Áreas sin franquicia',
@@ -328,6 +330,7 @@ const T = {
     gestionar: 'Territory and team',
     ocultarGestion: 'Hide territory and team',
     porCiudad: 'Results by city',
+    cargando: 'Loading…',
     franquiciasCol: 'Franchises',
     areasCol: 'Areas',
     areasLibres: 'Areas without a franchise',
@@ -426,9 +429,13 @@ type Resumen = {
 /** Resumen del superadmin: franquicias, lo que produce cada una, motos y ciudades libres. */
 export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const [r, setR] = useState<Resumen | null>(null);
+  // C-RESUMEN-RAPIDO: se dibuja al instante con los últimos números de esta pestaña (o esqueletos
+  // grises) y cada parte se llena cuando llega; nunca una página en blanco.
+  const [r, setR] = useState<Resumen | null>(() => guardado<Resumen>('/datos/admin/resumen'));
   const [error, setError] = useState('');
-  const [conciliacion, setConciliacion] = useState<{ dia: string; cuadra: boolean } | null>(null);
+  const [conciliacion, setConciliacion] = useState<{ dia: string; cuadra: boolean } | null>(() =>
+    guardado<{ dia: string; cuadra: boolean }>('/datos/admin/conciliacion#ultima'),
+  );
   const [wallets, setWallets] = useState('');
   const [revisores, setRevisores] = useState<
     { rol: string; correo: string; clave: string | null }[]
@@ -438,14 +445,21 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
   const candadoRevisores = useRef(false);
   const [renovarRol, setRenovarRol] = useState<string | null>(null);
   useEffect(() => {
-    pedir<Resumen>('GET', '/datos/admin/resumen')
-      .then(setR)
+    tomarPrecarga<Resumen>('/datos/admin/resumen')
+      .then((x) => {
+        setR(x);
+        setError('');
+        guardar('/datos/admin/resumen', x);
+      })
       .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
-    pedir<{ conciliaciones: { dia: string; cuadra: boolean }[] }>(
-      'GET',
+    tomarPrecarga<{ conciliaciones: { dia: string; cuadra: boolean }[] }>(
       '/datos/admin/conciliacion',
     )
-      .then((c) => setConciliacion(c.conciliaciones[0] ?? null))
+      .then((c) => {
+        const ultima = c.conciliaciones[0] ?? null;
+        setConciliacion(ultima);
+        guardar('/datos/admin/conciliacion#ultima', ultima);
+      })
       .catch(() => setConciliacion(null));
   }, []);
   async function activarWallets() {
@@ -504,17 +518,21 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       setOcupadoRevisores(false);
     }
   }
-  if (!r) return <p role={error ? 'alert' : 'status'}>{error || '…'}</p>;
   const dinero = (c: number, moneda = 'USD') => formatearMonto(c, moneda, idioma);
   return (
     <section className="super">
       <EncabezadoPagina titulo={t.resumen} detalle={t.resumenDetalle}>
         <AyudaAqui guia="how-divoox-works" idioma={idioma} />
       </EncabezadoPagina>
+      {error && !r ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
       <TableroSuper
         base={base}
         idioma={idioma}
-        totales={r.totales}
+        totales={r?.totales ?? null}
         dinero={{
           texto: !conciliacion ? t.sinConciliar : conciliacion.cuadra ? t.cuadra : t.noCuadra,
           tono: !conciliacion ? 'suave' : conciliacion.cuadra ? 'exito' : 'problema',
@@ -605,78 +623,86 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       <p className="suave">{t.erroresAyuda}</p>
       <ErroresServidor idioma={idioma} />
       <h2>{t.franquicias}</h2>
-      <div className="tabla-ancha">
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th>{t.ciudad}</th>
-              <th>{t.estado}</th>
-              <th>{t.pedidos30}</th>
-              <th>{t.ventas30}</th>
-              <th>{t.ganancia30}</th>
-              <th>{t.restaurantes}</th>
-              <th>{t.repartidores}</th>
-              <th>{t.motos}</th>
-              <th>{t.tickets}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.franquicias.map((f) => (
-              <tr key={f.id}>
-                <td>
-                  <Enlace a={`/panel/${f.ruta}`}>{f.nombre}</Enlace>
-                  {f.nombre !== f.ciudad ? <small> · {f.ciudad}</small> : null}
-                </td>
-                <td>{t.estados[f.estado]}</td>
-                <td>{f.metricas.pedidos30}</td>
-                <td>{dinero(f.metricas.ventas30, f.metricas.moneda)}</td>
-                <td>{dinero(f.metricas.ganancia30, f.metricas.moneda)}</td>
-                <td>
-                  {f.metricas.restaurantesAbiertos}/{f.metricas.restaurantes}
-                </td>
-                <td>
-                  {f.metricas.repartidoresConectados}/{f.metricas.repartidores}
-                </td>
-                <td>{f.motos}</td>
-                <td>{f.metricas.ticketsAbiertos}</td>
+      {r ? (
+        <div className="tabla-ancha">
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>{t.ciudad}</th>
+                <th>{t.estado}</th>
+                <th>{t.pedidos30}</th>
+                <th>{t.ventas30}</th>
+                <th>{t.ganancia30}</th>
+                <th>{t.restaurantes}</th>
+                <th>{t.repartidores}</th>
+                <th>{t.motos}</th>
+                <th>{t.tickets}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {r.franquicias.map((f) => (
+                <tr key={f.id}>
+                  <td>
+                    <Enlace a={`/panel/${f.ruta}`}>{f.nombre}</Enlace>
+                    {f.nombre !== f.ciudad ? <small> · {f.ciudad}</small> : null}
+                  </td>
+                  <td>{t.estados[f.estado]}</td>
+                  <td>{f.metricas.pedidos30}</td>
+                  <td>{dinero(f.metricas.ventas30, f.metricas.moneda)}</td>
+                  <td>{dinero(f.metricas.ganancia30, f.metricas.moneda)}</td>
+                  <td>
+                    {f.metricas.restaurantesAbiertos}/{f.metricas.restaurantes}
+                  </td>
+                  <td>
+                    {f.metricas.repartidoresConectados}/{f.metricas.repartidores}
+                  </td>
+                  <td>{f.motos}</td>
+                  <td>{f.metricas.ticketsAbiertos}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EsqueletoTabla etiqueta={t.cargando} />
+      )}
       <h2>{t.porCiudad}</h2>
-      <div className="tabla-ancha">
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th>{t.ciudad}</th>
-              <th>{t.franquiciasCol}</th>
-              <th>{t.areasCol}</th>
-              <th>{t.areasLibres}</th>
-              <th>{t.pedidos30}</th>
-              <th>{t.ventas30}</th>
-              <th>{t.restaurantes}</th>
-              <th>{t.repartidores}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.ciudades.map((z) => (
-              <tr key={z.id}>
-                <td>
-                  {z.ciudad} <small>({z.pais})</small>
-                </td>
-                <td>{z.franquicias}</td>
-                <td>{z.areas}</td>
-                <td>{z.areasLibres}</td>
-                <td>{z.metricas.pedidos30}</td>
-                <td>{dinero(z.metricas.ventas30, z.metricas.moneda)}</td>
-                <td>{z.metricas.restaurantes}</td>
-                <td>{z.metricas.repartidores}</td>
+      {r ? (
+        <div className="tabla-ancha">
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>{t.ciudad}</th>
+                <th>{t.franquiciasCol}</th>
+                <th>{t.areasCol}</th>
+                <th>{t.areasLibres}</th>
+                <th>{t.pedidos30}</th>
+                <th>{t.ventas30}</th>
+                <th>{t.restaurantes}</th>
+                <th>{t.repartidores}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {r.ciudades.map((z) => (
+                <tr key={z.id}>
+                  <td>
+                    {z.ciudad} <small>({z.pais})</small>
+                  </td>
+                  <td>{z.franquicias}</td>
+                  <td>{z.areas}</td>
+                  <td>{z.areasLibres}</td>
+                  <td>{z.metricas.pedidos30}</td>
+                  <td>{dinero(z.metricas.ventas30, z.metricas.moneda)}</td>
+                  <td>{z.metricas.restaurantes}</td>
+                  <td>{z.metricas.repartidores}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EsqueletoTabla etiqueta={t.cargando} />
+      )}
     </section>
   );
 }

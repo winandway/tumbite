@@ -1,4 +1,5 @@
 import { PuertaCiudad } from './PuertaCiudad';
+import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
 import { BarraNegocio, MisRestaurantes } from './MisRestaurantes';
@@ -315,6 +316,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
       console.warn('salir: el servidor no respondió, se sale igual', e);
     }
     await borrarBorradoresDe(almacenNavegador, usuario.id);
+    borrarGuardados();
     window.location.href = '/panel'; // carga completa: nada queda de la sesión anterior
   }
 
@@ -325,6 +327,10 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const [miFranquicia, setMiFranquicia] = useState<string | null>(null);
   useEffect(() => {
     if (!usuario) return;
+    fijarDueno(usuario.id);
+    if (usuario.rol === 'admin' && esPortadaPanel(window.location.pathname))
+      // C-RESUMEN-RAPIDO: los números del Resumen salen a la vez que la ruta privada, no después.
+      for (const r of RUTAS_RESUMEN) precargar(r);
     if (usuario.rol === 'admin')
       // C-PANEL-SIN-RECHAZO-SUELTO (16 nov 2026): sin red, la ruta del superadmin no deja un error
       // sin atrapar (rompía la verificación del principal de forma intermitente); se queda en /panel.
