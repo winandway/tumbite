@@ -8153,6 +8153,11 @@ body.modo-tableta .cabecera {
 .perfil-tienda-identidad {
   min-width: 0;
 }
+.perfil-tienda-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .perfil-tienda-identidad h2 {
   margin: 0 0 4px;
   font-family: 'Poppins', sans-serif;

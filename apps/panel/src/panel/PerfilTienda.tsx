@@ -5,6 +5,7 @@ import { Insignia } from './diseno/Insignia';
 import type { Tono } from './diseno/estados';
 import { FichaNegocioKyc } from './FichaNegocioKyc';
 import { ConexionQrbott } from './ConexionQrbott';
+import { AyudaAqui } from './AyudaAqui';
 
 /**
  * C-PERFIL-TIENDA (29 nov 2026, Richard; caso Villa Recarga) — todos los países. El perfil de una
@@ -382,7 +383,10 @@ export function PerfilTienda({
           <LogoTienda logo={c.logo} nombre={c.nombre} />
         </div>
         <div className="perfil-tienda-identidad">
-          <h2 data-testid="perfil-nombre">{c.nombre}</h2>
+          <div className="perfil-tienda-titulo">
+            <h2 data-testid="perfil-nombre">{c.nombre}</h2>
+            <AyudaAqui guia="store-profile-qrbott" idioma={idioma} />
+          </div>
           <p className="perfil-tienda-linea">
             <span>{nombreTipoComercio(c.tipo, idioma)}</span>
             <span aria-hidden="true">·</span>

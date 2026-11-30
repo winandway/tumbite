@@ -49,6 +49,7 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperRezagados.tsx', 'signup-reminders'],
   ['EnviarMensaje.tsx', 'signup-reminders'],
   ['CambiarCiudadConductor.tsx', 'change-driver-city'],
+  ['PerfilTienda.tsx', 'store-profile-qrbott'],
   ['CorregirCorreo.tsx', 'fix-account-email'],
   // C-CUENTA-UNICA-UNIR
   ['UnirCuentas.tsx', 'merge-two-accounts'],
