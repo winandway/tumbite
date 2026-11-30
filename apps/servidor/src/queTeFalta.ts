@@ -9,6 +9,7 @@ import { empezarPlazo, graciaDe } from './plazoPapeles';
 import { comisionTipicaMoto } from './rutas/viajesPasajero';
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
+import { regaloConductorPorDar } from './saldoConductores';
 
 /**
  * C-QUE-TE-FALTA (23 nov 2026, conductor real de Venezuela con su moto guardada sin placa) — todos los
@@ -48,6 +49,9 @@ export type Falta = {
   vehiculoTipo?: string;
   /** El motivo que escribió el equipo (vehículo rechazado). */
   motivo?: string;
+  /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
+  regalo?: number;
+  moneda?: string;
 };
 
 const MOTORIZADOS = new Set(['carro', 'moto', 'scooter']);
@@ -220,7 +224,19 @@ export async function queTeFalta(
     !Number(f?.restaurantes);
   if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
 
-  // 5. El dinero: saldo para la comisión y la cuenta donde le pagan los pasajeros a celular.
+  // 5. Lo subido que todavía nadie revisa porque falta enviarlo (C-PAPEL-DICE-LA-VERDAD). Va ANTES del
+  // dinero (C-REGALO-ESPERA, 30 nov 2026): Driver muestra una cosa a la vez, y pedir saldo primero
+  // escondía lo que de verdad lo frenaba (y el regalo de arranque cubre ese saldo al quedar listo).
+  if (enviarDespues)
+    poner({ clave: 'vehiculo_sin_enviar', quien: 'conductor', ...(enviarDespues as object) });
+  if (g.politica.asistente) {
+    const v = await estadoVerificacion(db, id);
+    const todas = v.pasos.every((p) => v.fotos.get(p)?.estado === 'vigente');
+    if (todas && v.papeles.some((p) => p.estado === 'por_enviar'))
+      poner({ clave: 'papeles_sin_enviar', quien: 'conductor' });
+  }
+
+  // 6. El dinero: saldo para la comisión y la cuenta donde le pagan los pasajeros a celular.
   if (f?.zona && f.moneda) {
     const cfg = await leerConfigPais(db, pais);
     const comision = Math.max(
@@ -229,8 +245,15 @@ export async function queTeFalta(
         ? await comisionTipicaComida(db, pais, f.moneda).catch(() => 0)
         : 0,
     );
-    if (comision > 0 && (await saldoLibro(db, id, 'prepago', pais, f.moneda)) < comision)
-      poner({ clave: 'sin_saldo', quien: 'conductor' });
+    if (comision > 0 && (await saldoLibro(db, id, 'prepago', pais, f.moneda)) < comision) {
+      // C-REGALO-ESPERA: si su ciudad le regala el arranque, se le dice que lo espera.
+      const regalo = await regaloConductorPorDar(db, id).catch(() => 0);
+      poner({
+        clave: 'sin_saldo',
+        quien: 'conductor',
+        ...(regalo > 0 ? { regalo, moneda: f.moneda } : {}),
+      });
+    }
   }
   const aCelular = perfil.metodosPago.filter((m) => esPagoACelular(m));
   const llevaPasajeros = vehiculos.some((v) => PASAJEROS.has(v.tipo));
@@ -242,16 +265,6 @@ export async function queTeFalta(
     )
   )
     poner({ clave: 'sin_pago_movil', quien: 'conductor' });
-
-  // 6. Lo subido que todavía nadie revisa porque falta enviarlo (C-PAPEL-DICE-LA-VERDAD).
-  if (enviarDespues)
-    poner({ clave: 'vehiculo_sin_enviar', quien: 'conductor', ...(enviarDespues as object) });
-  if (g.politica.asistente) {
-    const v = await estadoVerificacion(db, id);
-    const todas = v.pasos.every((p) => v.fotos.get(p)?.estado === 'vigente');
-    if (todas && v.papeles.some((p) => p.estado === 'por_enviar'))
-      poner({ clave: 'papeles_sin_enviar', quien: 'conductor' });
-  }
 
   // 7. Conectado, pero sin ubicación reciente (GPS apagado o sin señal): no le llegan ofertas.
   if (f && Number(f.conectado) && Number(f.elegible) && !Number(f.ubicacion))

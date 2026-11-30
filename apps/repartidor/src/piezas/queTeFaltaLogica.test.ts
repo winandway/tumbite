@@ -129,3 +129,17 @@ describe('C-QUE-TE-FALTA · lo que ve el conductor', () => {
     );
   });
 });
+
+describe('C-REGALO-ESPERA · el saldo que el regalo de arranque va a cubrir', () => {
+  it('con regalo: dice que lo espera, sin botón de recargar (en los dos idiomas)', () => {
+    const f = { clave: 'sin_saldo', quien: 'conductor' as const, regalo: 500, moneda: 'USD' };
+    const es = avisoDeFalta(f, 'es');
+    expect(es?.titulo).toMatch(/^Tu regalo de .*5[.,]00.* te espera$/);
+    expect(es?.boton).toBeNull();
+    expect(avisoDeFalta(f, 'en')?.titulo).toMatch(/gift is waiting for you$/);
+  });
+  it('sin regalo: se pide recargar como siempre', () => {
+    const f = { clave: 'sin_saldo', quien: 'conductor' as const };
+    expect(avisoDeFalta(f, 'es')?.boton).toBe('Recargar saldo');
+  });
+});

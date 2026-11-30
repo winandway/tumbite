@@ -158,6 +158,45 @@ const SQL_DADO_24H =
   "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.creado_en > datetime('now', '-1 day') AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
 
 /**
+ * C-REGALO-ESPERA (30 nov 2026, prueba real de los 5 $): cuánto le regalaría HOY su ciudad a este
+ * conductor nuevo cuando quede listo (0 si no le toca: ya lo tuvo, cuenta anterior al encendido, regalo
+ * apagado o presupuesto agotado). Solo lee. «Te falta» lo usa para decirle que sus 5 $ lo esperan en vez
+ * de pedirle que recargue lo que el regalo va a cubrir.
+ */
+export async function regaloConductorPorDar(db: D1Database, conductorId: string): Promise<number> {
+  let cuenta: Awaited<ReturnType<typeof cuentaDeConductor>>;
+  try {
+    cuenta = await cuentaDeConductor(db, conductorId);
+  } catch {
+    return 0;
+  }
+  const g = await db
+    .prepare(
+      `SELECT g.monto, g.presupuesto, ${SQL_DADO} AS dado,
+              EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo
+         FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
+    )
+    .bind(cuenta.zonaId, conductorId)
+    .first<{
+      monto: number;
+      presupuesto: number;
+      dado: number;
+      ya: number;
+      nuevo: number | null;
+    }>();
+  if (!g || Number(g.ya) === 1 || Number(g.nuevo) !== 1) return 0;
+  return Math.max(
+    0,
+    Math.min(
+      Number(g.monto),
+      topesSaldoDe(cuenta.moneda).regaloNuevoMaximo,
+      Number(g.presupuesto) - Number(g.dado),
+    ),
+  );
+}
+
+/**
  * Al aprobarse un conductor (o la primera vez que se conecta con permiso para trabajar): si su ciudad
  * tiene el regalo de arranque encendido y le queda presupuesto, recibe el saldo UNA vez en la vida
  * (índice único). La misma sentencia comprueba el presupuesto (el último puede recibir menos, lo que

@@ -1,4 +1,4 @@
-import type { Idioma } from '@tumbite/compartido';
+import { type Idioma, formatearMonto } from '@tumbite/compartido';
 import { textoCara } from './esperaCiudadTextos';
 
 /**
@@ -12,6 +12,9 @@ export type FaltaServidor = {
   vehiculoId?: string;
   vehiculoTipo?: string;
   motivo?: string;
+  /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
+  regalo?: number;
+  moneda?: string;
 };
 
 /** A dónde lleva el botón. `null` = lo hacemos nosotros (sin botón) o no hay nada que tocar. */
@@ -217,6 +220,19 @@ export function avisoDeFalta(
         'encender',
       );
     case 'sin_saldo':
+      // C-REGALO-ESPERA (30 nov 2026): su ciudad le regala el arranque. No se le pide recargar lo que
+      // el regalo va a cubrir: se le dice que lo espera (sin botón: no tiene que hacer nada).
+      if (f.regalo && f.regalo > 0) {
+        const m = formatearMonto(f.regalo, f.moneda || 'USD', idioma);
+        return a(
+          en ? `Your ${m} gift is waiting for you` : `Tu regalo de ${m} te espera`,
+          en
+            ? `We’ll add it to your balance as soon as your account is ready. It covers the commission on your first trips.`
+            : `Te lo cargamos al saldo apenas tu cuenta quede lista. Cubre la comisión de tus primeras carreras.`,
+          null,
+          null,
+        );
+      }
       return a(
         en ? 'Add balance for the commission' : 'Recarga saldo para la comisión',
         en
