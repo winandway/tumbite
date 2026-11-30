@@ -730,13 +730,14 @@ export async function pedirEntrada(
       .prepare('SELECT nombre FROM usuarios WHERE id = ?')
       .bind(usuarioId)
       .first<{ nombre: string }>();
+    // C-EQUIPO-LIDER-AVISO: «equipo», no «línea» (Richard), y el toque abre «Mi equipo».
     await notificar(env, db, { id: l.liderId, app: 'repartidor' }, (i) => ({
-      titulo: i === 'es' ? 'Quiere entrar a tu línea' : 'Someone wants to join your line',
+      titulo: i === 'es' ? 'Alguien entró con tu código' : 'Someone joined with your code',
       cuerpo:
         i === 'es'
-          ? `${quien?.nombre ?? 'Un conductor'} pidió entrar a ${l.nombre}. Acepta o rechaza en «Mi línea».`
-          : `${quien?.nombre ?? 'A driver'} asked to join ${l.nombre}. Accept or decline in “My line”.`,
-      datos: { tipo: 'linea_solicitud' },
+          ? `${quien?.nombre ?? 'Un conductor'} quiere entrar a tu equipo ${l.nombre}. Acéptalo en «Mi equipo».`
+          : `${quien?.nombre ?? 'A driver'} wants to join your team ${l.nombre}. Accept them in “My team”.`,
+      datos: { tipo: 'equipo_nuevo' },
     })).catch((e: unknown) => console.error('lineas: aviso al líder', String(e)));
   }
   return { linea: l, repetido: false };
@@ -1021,7 +1022,24 @@ export async function usarCodigoDeConductor(
     ]);
     return { ...c, linea: r.linea.nombre as string | null };
   }
-  return { ...(await vincularConductor(db, usuarioId, escrito)), linea: null as string | null };
+  const v = await vincularConductor(db, usuarioId, escrito);
+  // C-EQUIPO-LIDER-AVISO: el líder del equipo sabe en el momento que alguien entró con su código
+  // (aviso al celular y en su campana). Nunca frena el registro.
+  if (env && v.equipoId) {
+    const quien = await db
+      .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+      .bind(usuarioId)
+      .first<{ nombre: string }>();
+    await notificar(env, db, { id: v.invitadorId, app: 'repartidor' }, (i) => ({
+      titulo: i === 'es' ? 'Alguien entró con tu código' : 'Someone joined with your code',
+      cuerpo:
+        i === 'es'
+          ? `${quien?.nombre ?? 'Un conductor'} se registró con tu código y ya está en tu equipo ${v.equipo}. Míralo en «Mi equipo».`
+          : `${quien?.nombre ?? 'A driver'} signed up with your code and is now on your team ${v.equipo}. See them in “My team”.`,
+      datos: { tipo: 'equipo_nuevo' },
+    })).catch((e: unknown) => console.error('equipos: aviso al líder', String(e)));
+  }
+  return { ...v, linea: null as string | null };
 }
 
 /**

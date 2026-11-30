@@ -16,6 +16,9 @@ const T = {
       `Vas a pedir entrar a la línea «${e}»${c ? ` de ${c}` : ''}. Su líder te acepta con un toque.`,
     pasos: 'Cómo entrar',
     paso1: 'Baja la app. Si vas a manejar, baja Divoox Driver; si vas a pedir, baja Divoox.',
+    paso1Equipo:
+      'Crea tu cuenta de conductor: aquí mismo en la web o bajando Divoox Driver. Es para manejar, no la app de pedir.',
+    web: 'Crear mi cuenta de conductor',
     paso2: 'Al crear tu cuenta, escribe este código en «Código de invitación»:',
     paso3: 'Listo: quedas registrado con tu invitación.',
     driver: 'Bajar Divoox Driver',
@@ -32,6 +35,9 @@ const T = {
       `You’ll ask to join the “${e}” line${c ? ` in ${c}` : ''}. Its leader accepts you with one tap.`,
     pasos: 'How to join',
     paso1: 'Get the app. If you’ll drive, get Divoox Driver; if you’ll order, get Divoox.',
+    paso1Equipo:
+      'Create your driver account: right here on the web or by getting Divoox Driver. It’s for driving, not the ordering app.',
+    web: 'Create my driver account',
     paso2: 'When you create your account, enter this code in “Invitation code”:',
     paso3: 'Done: you’re signed up with your invitation.',
     driver: 'Get Divoox Driver',
@@ -84,7 +90,7 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
           ) : null}
           <h2>{t.pasos}</h2>
           <ol>
-            <li>{t.paso1}</li>
+            <li>{inv.equipo ? t.paso1Equipo : t.paso1}</li>
             <li>
               {t.paso2}
               <p
@@ -96,24 +102,47 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
             </li>
             <li>{t.paso3}</li>
           </ol>
-          <div className="fila-botones">
-            <a
-              className="boton"
-              href={GOOGLE_PLAY.driver}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.driver}
-            </a>
-            <a
-              className="boton secundario"
-              href={GOOGLE_PLAY.cliente}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.cliente}
-            </a>
-          </div>
+          {/* C-EQUIPO-JOIN-WEB (29 nov 2026): el código de un equipo es para manejar. Con el botón
+              de la app de pedir, la gente del líder se registraba como cliente y su código se perdía.
+              Ahora: crear la cuenta de conductor en la web (con el código ya puesto) o bajar Driver. */}
+          {inv.equipo ? (
+            <div className="fila-botones">
+              <a
+                className="boton"
+                href={`/driver/?equipo=${encodeURIComponent(inv.codigo)}`}
+                data-testid="invitacion-web"
+              >
+                {t.web}
+              </a>
+              <a
+                className="boton secundario"
+                href={GOOGLE_PLAY.driver}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.driver}
+              </a>
+            </div>
+          ) : (
+            <div className="fila-botones">
+              <a
+                className="boton"
+                href={GOOGLE_PLAY.driver}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.driver}
+              </a>
+              <a
+                className="boton secundario"
+                href={GOOGLE_PLAY.cliente}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.cliente}
+              </a>
+            </div>
+          )}
           <p>
             <Enlace a="/download">{t.otras}</Enlace>
           </p>

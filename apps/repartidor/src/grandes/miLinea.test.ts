@@ -24,7 +24,7 @@ describe('Mi línea (Driver)', () => {
   it('el líder acepta o rechaza con un toque y tiene su QR para compartir', () => {
     expect(s).toMatch(/\/datos\/repartidor\/linea\/solicitudes\//);
     expect(s).toMatch(/<CodigoQR/);
-    expect(s).toMatch(/titulo: 'Mi línea'/);
-    expect(s).toMatch(/titulo: 'My line'/);
+    expect(s).toMatch(/titulo: 'Equipo de taxi o mototaxi'/);
+    expect(s).toMatch(/titulo: 'Taxi or mototaxi team'/);
   });
 });

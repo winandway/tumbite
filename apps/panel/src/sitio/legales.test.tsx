@@ -180,6 +180,14 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
       /Taxi and moto-taxi lines.*leader.*name and phone number.*second contact.*text message/,
     );
   });
+  it('C-EQUIPO-LIDER-REYES (es y en): qué ve el líder de un equipo y qué nunca ve', () => {
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /Equipos de conductores con su líder.*teléfono.*conectado.*pasos de tu registro.*nunca ve tus documentos/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /Driver teams with a leader.*phone number.*online.*sign-up steps.*never sees your documents/,
+    );
+  });
   it('la fecha de la política es la del cambio', () => {
     // C-LICENCIA-REVERSO-OPCIONAL (26 nov 2026): la fecha de nacimiento leída y el reverso opcional.
     expect(PRIVACIDAD.es.actualizado).toContain('30 de noviembre de 2026');

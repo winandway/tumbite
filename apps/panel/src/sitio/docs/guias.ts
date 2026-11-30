@@ -2979,17 +2979,19 @@ const es: SeccionDocs[] = [
           'Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones.',
           'Tu invitado recibe el regalo de arranque de su ciudad, si está encendido.',
           'Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes.',
-          'Líderes de línea: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo queda en él para siempre, con fecha. En «Mi equipo e invitaciones» ves cuántos están registrados, aprobados, activos y cuántas carreras llevan. Y cada miembro ve ahí, arriba, a qué equipo pertenece y quién es su líder.',
+          'Líderes de equipo: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Si tu equipo pide aceptar a cada uno, lo aceptas ahí mismo con un toque.',
+          'Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar.',
+          'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su líder.',
         ],
         capturas: [
           {
             src: '/docs/invitar-mi-equipo-es.webp',
-            alt: 'Mi equipo e invitaciones en Divoox Driver: el equipo con registrados, aprobados, activos y carreras, el QR, el código y el botón Compartir mi enlace.',
-            pie: 'Tu equipo, tu QR y tu código para invitar. El equipo y el código de la imagen son de ejemplo.',
+            alt: 'Mi equipo en Divoox Driver: los contadores de registrados, listos para trabajar, conectados ahora y les falta algo, y cada persona con su luz, lo que le falta y los botones WhatsApp y Llamar.',
+            pie: 'Tu gente desde que se registra: quién está conectado y qué le falta a cada uno. Los nombres y el código de la imagen son de ejemplo.',
           },
           {
             src: '/docs/invitar-enlace-es.webp',
-            alt: 'Página del enlace de invitación: quién te invitó, a qué equipo, el código y los botones para bajar las apps.',
+            alt: 'Página del enlace de invitación: quién te invitó, a qué equipo, el código y los botones para crear la cuenta de conductor en la web o bajar Divoox Driver.',
             pie: 'Lo que ve tu invitado al abrir tu enlace. Los datos de la imagen son de ejemplo.',
           },
         ],
@@ -2997,6 +2999,7 @@ const es: SeccionDocs[] = [
           '¿Cómo invito a otros conductores?',
           '¿Cuándo gano el saldo por invitar?',
           '¿Cómo veo a los conductores de mi equipo?',
+          '¿Cómo sé qué le falta a cada persona de mi equipo?',
         ],
         pasos: [
           'Abre Cuenta → «Mi equipo e invitaciones».',
@@ -8716,17 +8719,19 @@ const en: SeccionDocs[] = [
           'You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions.',
           'Your invitee gets their city’s starter gift, if it’s on.',
           'Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person.',
-          'Group leaders: the Divoox team creates your team with your name and city. Whoever signs up with your team code stays in it for good, with the date. In “My team and invitations” you see how many are signed up, approved, active and how many trips they’ve done. Each member sees there, at the top, which team they’re on and who their leader is.',
+          'Team leaders: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. If your team asks you to accept each person, you accept them right there with one tap.',
+          'At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish.',
+          'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their leader is.',
         ],
         capturas: [
           {
             src: '/docs/invitar-mi-equipo-en.webp',
-            alt: 'My team and invitations in Divoox Driver: the team with signed up, approved, active and trips, the QR, the code and the Share my link button.',
-            pie: 'Your team, your QR and your code to invite. The team and code in the image are examples.',
+            alt: 'My team in Divoox Driver: the counters for signed up, ready to work, online now and missing something, and each person with their light, what they’re missing and the WhatsApp and Call buttons.',
+            pie: 'Your people from the moment they sign up: who’s online and what each one is missing. The names and code in the image are examples.',
           },
           {
             src: '/docs/invitar-enlace-en.webp',
-            alt: 'Invitation link page: who invited you, which team, the code and the buttons to get the apps.',
+            alt: 'Invitation link page: who invited you, which team, the code and the buttons to create the driver account on the web or get Divoox Driver.',
             pie: 'What your invitee sees when they open your link. The details in the image are examples.',
           },
         ],
@@ -8734,6 +8739,7 @@ const en: SeccionDocs[] = [
           'How do I invite other drivers?',
           'When do I earn the balance for inviting?',
           'How do I see the drivers on my team?',
+          'How do I know what each person on my team is missing?',
         ],
         pasos: [
           'Open Account → “My team and invitations.”',

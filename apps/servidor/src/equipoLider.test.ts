@@ -1,0 +1,282 @@
+import { describe, expect, it } from 'vitest';
+import { mundo } from './pruebas/ayuda';
+import { abrirComida, escenarioVe } from './pruebas/comidaVe';
+import { MENSAJE_CODIGO_EQUIPO_EN_CLIENTES } from './programaReferidos';
+
+/**
+ * C-EQUIPO-LIDER-CUENTA, C-EQUIPO-LIDER-REYES, C-EQUIPO-LIDER-AVISO y C-EQUIPO-CODIGO-NO-SE-PIERDE
+ * (29 nov 2026, Richard: «a Yuswaldo le sale todo en cero aunque hay gente registrada con su código») —
+ * todos los países.
+ *
+ * Causa real (producción, solo lectura): el equipo de Yuswaldo lo creó el equipo de Divoox como línea
+ * (invitación de líder). Quien se registra con el código de una línea queda como SOLICITUD
+ * (`pedidos_linea`) hasta que el líder lo acepta, y «Registrados» solo contaba `miembros_equipo`; la
+ * pantalla «Mi equipo» ni siquiera mostraba las solicitudes. Además el código se perdía en silencio si
+ * fallaba después de crear la cuenta, y en la app de clientes el código del equipo se rechazaba sin
+ * decir que era para Driver.
+ */
+const MIAMI = 'US-FL-MIAMI';
+const EL_VIGIA_LUGAR = {
+  pais: 'VE',
+  estado: 'L',
+  municipio: 'Alberto Adriani',
+  ciudad: 'El Vigía',
+  lugarId: 'gn:3830307',
+  lat: 8.6219,
+  lng: -71.6506,
+};
+
+async function escenario() {
+  const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  async function conductor(nombre: string, telefono: string) {
+    const c = await m.cuenta('repartidor', nombre);
+    await m.DB.prepare(
+      'UPDATE usuarios SET telefono = ?, telefono_canonico = ?, zona_id = ? WHERE id = ?',
+    )
+      .bind(telefono, telefono.replace(/\D/g, ''), MIAMI, c.id)
+      .run();
+    await m.DB.prepare(
+      `INSERT INTO repartidores (usuario_id, zona_id) VALUES (?, ?) ON CONFLICT(usuario_id) DO UPDATE SET zona_id = excluded.zona_id`,
+    )
+      .bind(c.id, MIAMI)
+      .run();
+    return c;
+  }
+  async function registrar(codigo: string, extra: Record<string, unknown> = {}) {
+    const r = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Nico Nuevo',
+      correo: `nico-${Math.random().toString(36).slice(2)}@ejemplo.com`,
+      clave: 'clave-segura-1',
+      rol: 'repartidor',
+      telefono: '+13055550909',
+      invitacion: codigo,
+      ...extra,
+    });
+    return r;
+  }
+  const verEquipo = async (token: string) =>
+    (await m.llamar('GET', '/datos/repartidor/invitaciones', undefined, token)).datos.equipo;
+  return { m, admin, conductor, registrar, verEquipo };
+}
+
+async function conLinea() {
+  const e = await escenario();
+  const lider = await e.conductor('Lidia Líder', '+13055550101');
+  const r = await e.m.llamar(
+    'POST',
+    '/datos/admin/lineas',
+    {
+      nombre: 'Equipo Ejemplo',
+      zonaId: MIAMI,
+      tipo: 'mototaxi',
+      lider: '+13055550101',
+      contacto2Nombre: 'Contacto Dos',
+      contacto2Telefono: '+13055550202',
+    },
+    e.admin.token,
+  );
+  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  return { ...e, lider, codigo: r.datos.linea.codigo as string, equipoId: r.datos.linea.id };
+}
+
+async function conEquipo() {
+  const e = await escenario();
+  const lider = await e.conductor('Luis Líder', '+13055550111');
+  const r = await e.m.llamar(
+    'POST',
+    '/datos/admin/equipos',
+    { nombre: 'Equipo Norte', zonaId: MIAMI, lider: '+13055550111' },
+    e.admin.token,
+  );
+  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  return { ...e, lider, codigo: r.datos.equipo.codigo as string, equipoId: r.datos.equipo.id };
+}
+
+describe('C-EQUIPO-LIDER-CUENTA · quien se registra con el código cuenta desde ese momento', () => {
+  it('línea (como el equipo de Yuswaldo): cuenta en Registrados aunque todavía no lo acepten', async () => {
+    const { lider, codigo, registrar, verEquipo } = await conLinea();
+    expect((await verEquipo(lider.token)).registrados).toBe(0);
+    const r = await registrar(codigo);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const eq = await verEquipo(lider.token);
+    expect(eq.registrados).toBe(1);
+    expect(eq.contadores).toMatchObject({ registrados: 1, solicitudes: 1, listos: 0, lesFalta: 1 });
+    expect(eq.personas[0]).toMatchObject({
+      nombre: 'Nico Nuevo',
+      estado: 'solicitud',
+      puede: false,
+    });
+    // La app que ya está en las tiendas lee `miembros`: también lo ve.
+    expect(eq.miembros).toHaveLength(1);
+  });
+
+  it('al aceptarlo pasa a miembro y sigue contando una sola vez', async () => {
+    const { m, lider, codigo, registrar, verEquipo } = await conLinea();
+    const r = await registrar(codigo);
+    const id = r.datos.usuario.id as string;
+    const ok = await m.llamar(
+      'POST',
+      `/datos/repartidor/linea/solicitudes/${id}`,
+      { aceptar: true },
+      lider.token,
+    );
+    expect(ok.estado, JSON.stringify(ok.datos)).toBe(200);
+    const eq = await verEquipo(lider.token);
+    expect(eq.contadores).toMatchObject({ registrados: 1, solicitudes: 0 });
+    expect(eq.personas[0].estado).toBe('miembro');
+  });
+
+  it('equipo de referidos: cuenta y queda como miembro al registrarse', async () => {
+    const { lider, codigo, registrar, verEquipo } = await conEquipo();
+    expect((await registrar(codigo)).estado).toBe(201);
+    const eq = await verEquipo(lider.token);
+    expect(eq.contadores).toMatchObject({ registrados: 1, solicitudes: 0 });
+    expect(eq.personas[0].estado).toBe('miembro');
+  });
+
+  it('el superadmin ve el mismo número (registrados con las solicitudes)', async () => {
+    const { m, admin, codigo, registrar, equipoId } = await conLinea();
+    await registrar(codigo);
+    const r = await m.llamar('GET', `/datos/admin/equipos/${equipoId}`, undefined, admin.token);
+    expect(r.datos.equipo.registrados).toBe(1);
+    expect(r.datos.miembros[0].estado).toBe('solicitud');
+  });
+});
+
+describe('C-EQUIPO-LIDER-REYES · el líder ve a cada uno con su luz, sin datos sensibles', () => {
+  it('cada persona trae conectado, la luz, qué le falta y su celular; nada de documentos ni correo', async () => {
+    const { lider, codigo, registrar, verEquipo } = await conEquipo();
+    await registrar(codigo);
+    const p = (await verEquipo(lider.token)).personas[0];
+    expect(p.telefono).toBe('+13055550909');
+    expect(p.conectado).toBe(false);
+    expect(p.puede).toBe(false);
+    expect(p.faltan.length).toBeGreaterThan(0);
+    expect(
+      p.faltan.every((f: { quien: string }) =>
+        ['conductor', 'equipo', 'sistema'].includes(f.quien),
+      ),
+    ).toBe(true);
+    expect(p.total).toBeGreaterThan(p.hechos);
+    const texto = JSON.stringify(p);
+    for (const prohibido of ['correo', '@ejemplo.com', 'doc_frente', 'selfie', 'cedula', 'saldo'])
+      expect(texto).not.toContain(prohibido);
+  });
+
+  it('solo su propio equipo: pedir el de otro es 403, y un conductor sin equipo no ve a nadie', async () => {
+    const { m, conductor, codigo, registrar, equipoId } = await conEquipo();
+    await registrar(codigo);
+    const otro = await conductor('Otro Líder', '+13055550122');
+    const ajeno = await m.llamar(
+      'GET',
+      `/datos/repartidor/mi-equipo?equipo=${equipoId}`,
+      undefined,
+      otro.token,
+    );
+    expect(ajeno.estado).toBe(403);
+    const propio = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, otro.token);
+    expect(propio.datos.equipo).toBeNull();
+  });
+
+  it('el líder lee su equipo por la ruta propia', async () => {
+    const { m, lider, codigo, registrar, equipoId } = await conEquipo();
+    await registrar(codigo);
+    const r = await m.llamar(
+      'GET',
+      `/datos/repartidor/mi-equipo?equipo=${equipoId}`,
+      undefined,
+      lider.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(r.datos.equipo.contadores.registrados).toBe(1);
+    expect(r.datos.equipo.enlace).toContain(`/join/${r.datos.equipo.codigo}`);
+  });
+});
+
+describe('C-EQUIPO-LIDER-AVISO · el líder se entera en el momento', () => {
+  const avisos = (m: Awaited<ReturnType<typeof escenario>>['m'], id: string) =>
+    m.DB.prepare('SELECT tipo, titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ?')
+      .bind(id)
+      .all<{ tipo: string | null; titulo_es: string; cuerpo_es: string }>();
+
+  it('equipo: aviso en su campana al registrarse alguien con su código', async () => {
+    const { m, lider, codigo, registrar } = await conEquipo();
+    await registrar(codigo);
+    const { results } = await avisos(m, lider.id);
+    expect(results.some((a) => a.titulo_es === 'Alguien entró con tu código')).toBe(true);
+    expect(results.find((a) => a.titulo_es === 'Alguien entró con tu código')?.cuerpo_es).toContain(
+      'Nico Nuevo',
+    );
+  });
+
+  it('línea: el aviso dice «equipo» (no «línea») y pide aceptarlo en «Mi equipo»', async () => {
+    const { m, lider, codigo, registrar } = await conLinea();
+    await registrar(codigo);
+    const a = (await avisos(m, lider.id)).results.find(
+      (x) => x.titulo_es === 'Alguien entró con tu código',
+    );
+    expect(a?.cuerpo_es).toContain('«Mi equipo»');
+    expect(a?.cuerpo_es).not.toContain('línea');
+  });
+});
+
+describe('C-EQUIPO-CODIGO-NO-SE-PIERDE · el código nunca se pierde en silencio', () => {
+  it('código de una línea de otra ciudad: se dice ANTES en su casilla y no se crea la cuenta a medias', async () => {
+    // El Vigía abierto para conductores y una línea de Miami.
+    const e = await escenarioVe();
+    expect((await abrirComida(e)).estado).toBe(201);
+    const m = e.m;
+    const lider = await m.cuenta('repartidor', 'Lidia Líder');
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono = '+13055550101', telefono_canonico = '13055550101', zona_id = ? WHERE id = ?",
+    )
+      .bind(MIAMI, lider.id)
+      .run();
+    const l = await m.llamar(
+      'POST',
+      '/datos/admin/lineas',
+      {
+        nombre: 'Equipo Ejemplo',
+        zonaId: MIAMI,
+        tipo: 'mototaxi',
+        lider: '+13055550101',
+        contacto2Nombre: 'Contacto Dos',
+        contacto2Telefono: '+13055550202',
+      },
+      e.admin.token,
+    );
+    expect(l.estado, JSON.stringify(l.datos)).toBe(201);
+    const r = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Nico Nuevo',
+      correo: `nico-${Math.random().toString(36).slice(2)}@ejemplo.com`,
+      clave: 'clave-segura-1',
+      rol: 'repartidor',
+      telefono: '+584247000001',
+      invitacion: l.datos.linea.codigo,
+      lugar: EL_VIGIA_LUGAR,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(409);
+    expect(JSON.stringify(r.datos)).toContain('invitacion');
+    const n = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM usuarios WHERE nombre = 'Nico Nuevo'",
+    ).first<{
+      n: number;
+    }>();
+    expect(n?.n).toBe(0);
+  });
+
+  it('en la app de clientes, el código de un equipo dice que es para Divoox Driver', async () => {
+    const { m, codigo } = await conEquipo();
+    const r = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Clara Cliente',
+      correo: `clara-${Math.random().toString(36).slice(2)}@ejemplo.com`,
+      clave: 'clave-segura-1',
+      rol: 'cliente',
+      invitacion: codigo,
+    });
+    expect(r.estado).toBe(409);
+    expect(JSON.stringify(r.datos)).toContain('Divoox Driver');
+    expect(MENSAJE_CODIGO_EQUIPO_EN_CLIENTES).toContain('Divoox Driver');
+  });
+});

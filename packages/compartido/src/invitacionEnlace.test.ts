@@ -24,6 +24,9 @@ describe('tokenDeEnlace', () => {
     );
     expect(codigoDeEquipo('https://divoox.com/join/ejemplo01')).toBe('EJEMPLO01');
     expect(codigoDeEquipo('https://divoox.com/driver/')).toBeNull();
+    // C-EQUIPO-JOIN-WEB: la Driver web abierta desde la página del enlace.
+    expect(codigoDeEquipo('https://divoox.com/driver/?equipo=ejemplo01')).toBe('EJEMPLO01');
+    expect(codigoDeEquipo('https://divoox.com/driver/?x=1&equipo=EJEMPLO01#a')).toBe('EJEMPLO01');
     expect(codigoDeEquipo(null)).toBeNull();
     expect(esEnlaceDeEmpresa(`https://divoox.com/driver/join/${'E'.repeat(40)}`)).toBe(true);
     expect(esEnlaceDeEmpresa(`https://divoox.com/driver/fleet/${'E'.repeat(40)}`)).toBe(true);

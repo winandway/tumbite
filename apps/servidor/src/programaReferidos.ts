@@ -1,4 +1,5 @@
 import { nuevoId, sha256 } from './cripto';
+import type { Env } from './env';
 import { telefonoCanonico } from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
 import { paisDeZona } from './internacional/paises';
@@ -384,7 +385,10 @@ export async function listarEquipos(
     .prepare(
       `SELECT e.id, e.nombre, e.zona_id, e.codigo, e.activo, e.creado_en, l.nombre AS lider,
          (SELECT nombre FROM zonas WHERE id = e.zona_id) AS ciudad,
-         (SELECT COUNT(*) FROM miembros_equipo m WHERE m.equipo_id = e.id) AS registrados,
+         -- C-EQUIPO-LIDER-CUENTA: cuenta desde el registro (los miembros y quien espera que lo acepten).
+         (SELECT COUNT(*) FROM miembros_equipo m WHERE m.equipo_id = e.id)
+           + (SELECT COUNT(*) FROM pedidos_linea p WHERE p.equipo_id = e.id AND p.estado = 'pendiente'
+                AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id)) AS registrados,
          (SELECT COUNT(DISTINCT m.usuario_id) FROM miembros_equipo m JOIN habilitaciones h ON h.conductor_id = m.usuario_id
             WHERE m.equipo_id = e.id AND h.estado = 'aprobada') AS aprobados,
          (SELECT COUNT(DISTINCT m.usuario_id) FROM miembros_equipo m JOIN operaciones o ON o.conductor_id = m.usuario_id
@@ -417,13 +421,20 @@ export async function listarEquipos(
 export async function miembrosDeEquipo(db: D1Database, equipoId: string) {
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.nombre, m.creado_en,
+      // C-EQUIPO-LIDER-CUENTA: también quien se registró con el código y espera que lo acepten.
+      `WITH gente AS (
+         SELECT usuario_id, creado_en, 'miembro' AS estado FROM miembros_equipo WHERE equipo_id = ?1
+         UNION ALL
+         SELECT p.usuario_id, p.creado_en, 'solicitud' FROM pedidos_linea p
+          WHERE p.equipo_id = ?1 AND p.estado = 'pendiente'
+            AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id))
+       SELECT u.id, u.nombre, m.creado_en, m.estado,
          EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = u.id AND h.estado = 'aprobada') AS aprobado,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = u.id AND o.estado_general = 'terminada') AS carreras,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = u.id AND o.estado_general = 'terminada' AND o.actualizado_en > datetime('now', '-7 days')) AS carreras_7d,
          (SELECT estado FROM referidos_conductor rc WHERE rc.invitado_id = u.id) AS referido
-         FROM miembros_equipo m JOIN usuarios u ON u.id = m.usuario_id
-        WHERE m.equipo_id = ? ORDER BY m.creado_en DESC LIMIT 500`,
+         FROM gente m JOIN usuarios u ON u.id = m.usuario_id
+        ORDER BY m.creado_en DESC LIMIT 500`,
     )
     .bind(equipoId)
     .all<Record<string, unknown>>();
@@ -431,6 +442,7 @@ export async function miembrosDeEquipo(db: D1Database, equipoId: string) {
     id: String(r.id),
     nombre: String(r.nombre),
     desde: String(r.creado_en),
+    estado: String(r.estado),
     aprobado: Number(r.aprobado) === 1,
     activo: Number(r.carreras_7d) > 0,
     carreras: Number(r.carreras),
@@ -497,6 +509,9 @@ export async function resolverCodigo(db: D1Database, escrito: string) {
  * entra con el código de un equipo o de otro conductor; un cliente, con el de otro cliente. Se
  * comprueba ANTES de crear la cuenta, para decírselo a la persona en la casilla del código.
  */
+export const MENSAJE_CODIGO_EQUIPO_EN_CLIENTES =
+  'Ese código es de un equipo de conductores. Para manejar con Divoox, crea tu cuenta en Divoox Driver con este código. Si solo vas a pedir, bórralo y sigue.';
+
 export async function codigoPara(
   db: D1Database,
   rol: 'repartidor' | 'cliente',
@@ -511,7 +526,11 @@ export async function codigoPara(
       campo,
       409,
     );
-  if (rol === 'cliente' && (c.equipoId || c.rol !== 'cliente'))
+  // C-EQUIPO-CODIGO-EN-CLIENTES (29 nov 2026): quien escribe el código de un equipo en la app de
+  // clientes casi siempre quería manejar (le pasaron el enlace del líder). Se le dice dónde va.
+  if (rol === 'cliente' && c.equipoId)
+    throw new ErrorDatos(MENSAJE_CODIGO_EQUIPO_EN_CLIENTES, campo, 409);
+  if (rol === 'cliente' && c.rol !== 'cliente')
     throw new ErrorDatos(
       'Ese código es para conductores. Pídele su código a un amigo que ya use Divoox.',
       campo,
@@ -1058,6 +1077,7 @@ export async function misInvitaciones(
   db: D1Database,
   usuario: { id: string; nombre: string },
   sitio: string,
+  env?: Env,
 ) {
   const codigo = await miCodigo(db, usuario.id, usuario.nombre);
   const { results: invitados } = await db
@@ -1075,13 +1095,11 @@ export async function misInvitaciones(
     )
     .bind(usuario.id)
     .first<{ s: number }>();
-  const equipos = await db
-    .prepare('SELECT id FROM equipos WHERE lider_id = ? AND activo = 1')
-    .bind(usuario.id)
-    .all<{ id: string }>();
-  const equipo = equipos.results[0]
-    ? (await listarEquipos(db, { equipoId: equipos.results[0].id }))[0]
-    : null;
+  // C-EQUIPO-LIDER-CUENTA y C-EQUIPO-LIDER-REYES: el líder ve a toda su gente desde que se registra
+  // (miembros y solicitudes), cada uno con su luz «Puede trabajar». Las apps viejas leen los mismos
+  // números de siempre (registrados, aprobados, activos, carreras y miembros), ya con los reales.
+  const { equipoDelLider } = await import('./equipoLider');
+  const vista = await equipoDelLider(db, usuario.id, env);
   // Robot (18 nov 2026): el miembro ve a qué equipo pertenece y quién lo lidera, y si ya quedó
   // registrado como invitado (aunque el referido no cuente, por ejemplo por el mismo aparato).
   const miEquipo = await db
@@ -1110,11 +1128,29 @@ export async function misInvitaciones(
       carreras: Number(r.carreras),
       desde: String(r.creado_en),
     })),
-    equipo: equipo
+    equipo: vista
       ? {
-          ...equipo,
-          enlace: `${sitio}/join/${equipo.codigo}`,
-          miembros: await miembrosDeEquipo(db, equipo.id),
+          id: vista.id,
+          nombre: vista.nombre,
+          codigo: vista.codigo,
+          ciudad: vista.ciudad,
+          linea: vista.linea,
+          enlace: `${sitio}/join/${vista.codigo}`,
+          registrados: vista.contadores.registrados,
+          aprobados: vista.contadores.aprobados,
+          activos: vista.contadores.activos,
+          carreras: vista.contadores.carreras,
+          contadores: vista.contadores,
+          personas: vista.personas,
+          // La forma de siempre, para la app que ya está en las tiendas.
+          miembros: vista.personas.map((p) => ({
+            id: p.id,
+            nombre: p.nombre,
+            desde: p.desde,
+            carreras: p.carreras,
+            aprobado: p.aprobado,
+            activo: p.activo,
+          })),
         }
       : null,
   };

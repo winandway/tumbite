@@ -149,6 +149,12 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Ese código es de un cliente. Pídele su código a tu líder o a otro conductor.',
     'That code belongs to a customer. Ask your team leader or another driver for their code.',
   ],
+  // C-EQUIPO-LIDER-REYES
+  ['Solo puedes ver a tu propio equipo.', 'You can only see your own team.'],
+  [
+    'Ese código es de un equipo de conductores. Para manejar con Divoox, crea tu cuenta en Divoox Driver con este código. Si solo vas a pedir, bórralo y sigue.',
+    'That code belongs to a team of drivers. To drive with Divoox, create your account in Divoox Driver with this code. If you only want to order, delete it and continue.',
+  ],
   [
     'Ese código es para conductores. Pídele su código a un amigo que ya use Divoox.',
     'That code is for drivers. Ask a friend who already uses Divoox for their code.',

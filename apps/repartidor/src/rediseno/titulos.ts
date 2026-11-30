@@ -14,7 +14,7 @@ const TITULOS: Record<string, { es: string; en: string } | null> = {
   pedidos: { es: 'Mis entregas', en: 'My deliveries' },
   calificaciones: { es: 'Mis calificaciones', en: 'My ratings' },
   miEquipo: { es: 'Mi equipo', en: 'My team' },
-  miLinea: { es: 'Mi línea', en: 'My line' },
+  miLinea: { es: 'Equipo de taxi o mototaxi', en: 'Taxi or mototaxi team' },
   asiTeVen: { es: 'Así te ven', en: 'How riders see you' },
   turnos: { es: 'Mis turnos', en: 'My shifts' },
   clientesFijos: { es: 'Clientes fijos', en: 'Regular riders' },

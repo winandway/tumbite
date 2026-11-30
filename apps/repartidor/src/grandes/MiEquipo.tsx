@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import { type Api, ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, Campo, CodigoQR, Text } from '@tumbite/movil';
+import { EquipoDelLider, type EquipoLider } from './EquipoDelLider';
 
 /**
  * C-REFERIDOS-EQUIPOS (17 nov 2026): «Mi equipo e invitaciones» en Divoox Driver, como «Invita a
@@ -11,6 +12,8 @@ import { Boton, C, Campo, CodigoQR, Text } from '@tumbite/movil';
 const T = {
   es: {
     titulo: 'Mi equipo e invitaciones',
+    ayudaLider:
+      'Tu gente desde que se registra con tu código: quién está conectado y qué le falta a cada uno.',
     ayuda:
       'Invita a otros conductores con tu código o tu enlace. Cuando tu invitado completa sus carreras, ganas saldo.',
     codigo: 'Tu código',
@@ -27,12 +30,6 @@ const T = {
       vencido: 'Se venció el plazo',
       rechazado: 'No cuenta',
     } as Record<string, string>,
-    equipo: 'Tu equipo',
-    registrados: 'Registrados',
-    aprobados: 'Aprobados',
-    activos: 'Activos (7 días)',
-    carrerasEquipo: 'Carreras',
-    miembros: 'Miembros',
     meInvitaron: '¿Te invitaron?',
     meInvitaronAyuda: 'Escribe el código de quien te invitó antes de tu primera carrera.',
     usar: 'Usar el código',
@@ -43,6 +40,8 @@ const T = {
   },
   en: {
     titulo: 'My team and invitations',
+    ayudaLider:
+      'Your people from the moment they sign up with your code: who’s online and what each one is missing.',
     ayuda:
       'Invite other drivers with your code or link. When your invitee completes their trips, you earn balance.',
     codigo: 'Your code',
@@ -59,12 +58,6 @@ const T = {
       vencido: 'Time ran out',
       rechazado: 'Doesn’t count',
     } as Record<string, string>,
-    equipo: 'Your team',
-    registrados: 'Signed up',
-    aprobados: 'Approved',
-    activos: 'Active (7 days)',
-    carrerasEquipo: 'Trips',
-    miembros: 'Members',
     meInvitaron: 'Were you invited?',
     meInvitaronAyuda: 'Enter the code of who invited you before your first trip.',
     usar: 'Use the code',
@@ -84,16 +77,8 @@ type Datos = {
   enlace: string;
   ganado: number;
   invitados: { nombre: string; estado: string; carreras: number; desde: string }[];
-  equipo: {
-    nombre: string;
-    codigo: string;
-    enlace: string;
-    registrados: number;
-    aprobados: number;
-    activos: number;
-    carreras: number;
-    miembros: { id: string; nombre: string; desde: string; carreras: number; aprobado: boolean }[];
-  } | null;
+  /** C-EQUIPO-LIDER-REYES: si es líder, su equipo con su gente, su luz y qué le falta a cada uno. */
+  equipo: EquipoLider | null;
 };
 
 const estiloTarjeta = {
@@ -119,6 +104,8 @@ export function MiEquipo({
   const [codigoInvito, setCodigoInvito] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
+  const [vuelta, setVuelta] = useState(0);
+  const leer = useCallback(() => setVuelta((v) => v + 1), []);
   useEffect(() => {
     let vivo = true;
     api
@@ -132,7 +119,7 @@ export function MiEquipo({
     return () => {
       vivo = false;
     };
-  }, [api]);
+  }, [api, vuelta]);
   async function usar() {
     setError('');
     try {
@@ -151,16 +138,13 @@ export function MiEquipo({
         <Text style={{ color: error ? C.primario : '#666B73' }}>{error || t.cargando}</Text>
       </View>
     );
-  const cifra = (etiqueta: string, n: number) => (
-    <View style={{ flex: 1, minWidth: 120, ...estiloTarjeta }}>
-      <Text style={{ color: '#666B73', fontSize: 12 }}>{etiqueta}</Text>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}>{n}</Text>
-    </View>
-  );
   return (
     <View style={{ padding: 16, gap: 12 }} testID="mi-equipo">
-      <Text style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}>{t.titulo}</Text>
-      <Text style={{ color: '#666B73' }}>{t.ayuda}</Text>
+      {/* El líder ya tiene «Mi equipo» en la cabecera: no se repite. */}
+      {datos.equipo ? null : (
+        <Text style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}>{t.titulo}</Text>
+      )}
+      <Text style={{ color: '#666B73' }}>{datos.equipo ? t.ayudaLider : t.ayuda}</Text>
       {datos.miEquipo ? (
         <View style={estiloTarjeta} testID="mi-equipo-miembro">
           <Text style={{ color: '#666B73' }}>{t.perteneces}</Text>
@@ -173,36 +157,7 @@ export function MiEquipo({
         </View>
       ) : null}
       {datos.equipo ? (
-        <View style={estiloTarjeta} testID="mi-equipo-lider">
-          <Text style={{ fontWeight: '800', color: C.secundario }}>
-            {t.equipo}: {datos.equipo.nombre}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {cifra(t.registrados, datos.equipo.registrados)}
-            {cifra(t.aprobados, datos.equipo.aprobados)}
-            {cifra(t.activos, datos.equipo.activos)}
-            {cifra(t.carrerasEquipo, datos.equipo.carreras)}
-          </View>
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <CodigoQR texto={datos.equipo.enlace} numero={datos.equipo.codigo} tamano={180} />
-          </View>
-          <Boton
-            texto={t.compartir}
-            alTocar={() =>
-              void Share.share({ message: t.mensaje(datos.equipo!.enlace, datos.equipo!.codigo) })
-            }
-          />
-          <Text style={{ fontWeight: '800', color: C.secundario }}>{t.miembros}</Text>
-          {datos.equipo.miembros.map((m) => (
-            <View
-              key={m.id}
-              style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
-            >
-              <Text style={{ color: C.secundario, flex: 1 }}>{m.nombre}</Text>
-              <Text style={{ color: '#666B73' }}>{t.carreras(m.carreras)}</Text>
-            </View>
-          ))}
-        </View>
+        <EquipoDelLider api={api} idioma={idioma} equipo={datos.equipo} alCambiar={leer} />
       ) : (
         <View style={[estiloTarjeta, { alignItems: 'center' }]} testID="mi-codigo">
           <Text style={{ color: '#666B73' }}>{t.codigo}</Text>
@@ -237,7 +192,7 @@ export function MiEquipo({
           </View>
         ))}
       </View>
-      {datos.yaInvitado ? null : (
+      {datos.yaInvitado || datos.equipo ? null : (
         <View style={estiloTarjeta}>
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.meInvitaron}</Text>
           <Text style={{ color: '#666B73', fontSize: 12 }}>{t.meInvitaronAyuda}</Text>

@@ -53,7 +53,7 @@ const ES: Guias = {
       foto(
         'driver-lider',
         'es',
-        'La pantalla Mi línea del líder con el código de la línea, el QR para compartir y las solicitudes de conductores con los botones Aceptar y Rechazar.',
+        'La pantalla Equipo de taxi o mototaxi del líder con el código del equipo, el QR para compartir y las solicitudes de conductores con los botones Aceptar y Rechazar.',
         'Tu código, tu QR y las solicitudes de tus conductores.',
       ),
     ],
@@ -67,7 +67,7 @@ const ES: Guias = {
       'Crea tu cuenta de Divoox Driver con tu celular.',
       'Abre «Registra tu línea» en la página de Divoox y llena los seis datos.',
       'Espera nuestro mensaje: verificamos tu celular y aprobamos tu línea.',
-      'Abre «Mi línea» en Divoox Driver: ahí están tu código y tu QR.',
+      'Abre «Mi equipo» en Divoox Driver: ahí están tu código, tu QR y tu gente.',
       'Comparte tu código con tus conductores y acepta sus solicitudes.',
     ],
     nota: 'El segundo contacto de emergencia recibe un mensaje de texto solo cuando un conductor de tu línea pide ayuda. Elige a alguien que pueda contestar rápido.',
@@ -78,23 +78,23 @@ const ES: Guias = {
     resumen:
       'Entra a la línea de tu grupo con su código, o elígela de la lista de tu ciudad. Tu líder te acepta y, si pides ayuda, le llega tu ubicación.',
     explicacion: [
-      'Si trabajas en una línea de taxis o mototaxis, en Divoox Driver ve a tu perfil y abre «Mi línea». También puedes escribir el código de la línea cuando creas tu cuenta.',
+      'Si trabajas en una línea de taxis o mototaxis, en Divoox Driver ve a tu perfil y abre «Equipo de taxi o mototaxi». También puedes escribir el código del equipo cuando creas tu cuenta.',
       'Para entrar: escribe el código de tu línea o elígela de la lista de las líneas de tu ciudad (usa el buscador). El código solo vale en la ciudad de la línea. Tu líder recibe tu solicitud y la acepta o la rechaza con un toque. Mientras tanto verás «Esperando que el líder te acepte».',
       'Estás en una sola línea a la vez. Si quieres cambiar, pídele a tu líder que te saque de la suya.',
-      'Si te invitamos a ser líder, tu línea queda a tu nombre sola en el momento en que creas tu cuenta de Divoox Driver con el correo o el celular de la invitación: no tienes que hacer nada más. Si eres el líder: en «Mi línea» ves tu código, el QR para compartir, las solicitudes de conductores y tu equipo. Para sacar a un conductor, toca los tres puntos de su fila.',
+      'Si te invitamos a ser líder, tu línea queda a tu nombre sola en el momento en que creas tu cuenta de Divoox Driver con el correo o el celular de la invitación: no tienes que hacer nada más. Si eres el líder: en «Mi equipo» ves tu código, el QR para compartir y a cada persona desde que se registra con tu código: la aceptas con un toque y ves si está conectada y qué le falta. Para sacar a un conductor, abre «Equipo de taxi o mototaxi» y toca los tres puntos de su fila.',
       'Si tocas el botón de emergencia durante un servicio, tu líder y su segundo contacto reciben un mensaje con tu ubicación. Si no tienes línea, el aviso le llega al equipo de Divoox de tu ciudad.',
     ],
     capturas: [
       foto(
         'driver-pedir',
         'es',
-        'La pantalla Mi línea de un conductor sin línea con la casilla del código, el buscador y la lista de líneas de su ciudad con el botón Pedir entrada.',
+        'La pantalla Equipo de taxi o mototaxi de un conductor sin equipo con la casilla del código, el buscador y la lista de equipos de su ciudad con el botón Pedir entrada.',
         'Entras con el código o eligiendo tu línea de la lista.',
       ),
       foto(
         'driver-lider',
         'es',
-        'La pantalla Mi línea del líder con el código, el QR y las solicitudes de conductores con los botones Aceptar y Rechazar.',
+        'La pantalla Equipo de taxi o mototaxi del líder con el código, el QR y las solicitudes de conductores con los botones Aceptar y Rechazar.',
         'El líder acepta o rechaza con un toque.',
       ),
       foto(
@@ -111,7 +111,7 @@ const ES: Guias = {
       '¿Cómo saco a un conductor de mi línea?',
     ],
     pasos: [
-      'En Divoox Driver abre tu perfil y toca «Mi línea».',
+      'En Divoox Driver abre tu perfil y toca «Equipo de taxi o mototaxi».',
       'Escribe el código de tu línea o elígela de la lista y toca «Pedir entrada».',
       'Espera a que tu líder te acepte con un toque.',
       'Si eres líder: acepta o rechaza las solicitudes y comparte tu código o tu QR.',
@@ -143,7 +143,7 @@ const EN: Guias = {
       foto(
         'driver-lider',
         'en',
-        'The leader’s My line screen with the line code, the QR to share and the driver requests with the Accept and Decline buttons.',
+        'The leader’s Taxi or mototaxi team screen with the team code, the QR to share and the driver requests with the Accept and Decline buttons.',
         'Your code, your QR and your drivers’ requests.',
       ),
     ],
@@ -157,7 +157,7 @@ const EN: Guias = {
       'Create your Divoox Driver account with your cell phone.',
       'Open “Register your line” on the Divoox website and fill in the six details.',
       'Wait for our message: we verify your cell phone and approve your line.',
-      'Open “My line” in Divoox Driver: your code and your QR are there.',
+      'Open “My team” in Divoox Driver: your code, your QR and your people are there.',
       'Share your code with your drivers and accept their requests.',
     ],
     nota: 'Your second emergency contact gets a text message only when a driver in your line asks for help. Choose someone who can answer quickly.',
@@ -168,23 +168,23 @@ const EN: Guias = {
     resumen:
       'Join your group’s line with its code, or choose it from the list for your city. Your leader accepts you and, if you ask for help, gets your location.',
     explicacion: [
-      'If you work in a taxi or mototaxi line, open your profile in Divoox Driver and tap “My line.” You can also enter the line’s code when you create your account.',
+      'If you work in a taxi or mototaxi line, open your profile in Divoox Driver and tap “Taxi or mototaxi team.” You can also enter the team’s code when you create your account.',
       'To join: enter your line’s code or choose it from the list of lines in your city (use the search). The code only works in the line’s city. Your leader gets your request and accepts or declines it with a tap. Meanwhile you’ll see “Waiting for the leader to accept you.”',
       'You are in one line at a time. If you want to switch, ask your leader to remove you from theirs.',
-      'If we invited you to be a leader, your line is yours automatically the moment you create your Divoox Driver account with the email or cell phone from the invitation: there’s nothing else to do. If you’re the leader: in “My line” you see your code, the QR to share, driver requests and your team. To remove a driver, tap the three dots on their row.',
+      'If we invited you to be a leader, your line is yours automatically the moment you create your Divoox Driver account with the email or cell phone from the invitation: there’s nothing else to do. If you’re the leader: in “My team” you see your code, the QR to share and each person from the moment they sign up with your code: you accept them with one tap and see whether they’re online and what they’re missing. To remove a driver, open “Taxi or mototaxi team” and tap the three dots on their row.',
       'If you tap the emergency button during a service, your leader and their second contact get a message with your location. If you have no line, the alert goes to the Divoox team in your city.',
     ],
     capturas: [
       foto(
         'driver-pedir',
         'en',
-        'A driver’s My line screen without a line, showing the code field, the search box and the list of lines in their city with the Ask to join button.',
+        'A driver’s Taxi or mototaxi team screen without a team, showing the code field, the search box and the list of teams in their city with the Ask to join button.',
         'Join with the code or by choosing your line from the list.',
       ),
       foto(
         'driver-lider',
         'en',
-        'The leader’s My line screen with the code, the QR and the driver requests with the Accept and Decline buttons.',
+        'The leader’s Taxi or mototaxi team screen with the code, the QR and the driver requests with the Accept and Decline buttons.',
         'The leader accepts or declines with one tap.',
       ),
       foto(
@@ -201,7 +201,7 @@ const EN: Guias = {
       'How do I remove a driver from my line?',
     ],
     pasos: [
-      'In Divoox Driver, open your profile and tap “My line.”',
+      'In Divoox Driver, open your profile and tap “Taxi or mototaxi team.”',
       'Enter your line’s code or choose it from the list and tap “Ask to join.”',
       'Wait for your leader to accept you with one tap.',
       'If you’re the leader: accept or decline requests and share your code or QR.',

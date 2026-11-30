@@ -18,7 +18,10 @@ export function tokenDeEnlace(url: string | null): string | null {
 export function codigoDeEquipo(url: string | null): string | null {
   if (!url) return null;
   const m = /^https?:\/\/[^/]+\/join\/([A-Za-z0-9_-]{3,32})(?:[/?#]|$)/.exec(url);
-  return m?.[1]?.toUpperCase() ?? null;
+  // C-EQUIPO-JOIN-WEB (29 nov 2026): desde la página del enlace, «Crear mi cuenta en la web» abre la
+  // Driver web con `?equipo=<código>`: el código queda puesto igual que al abrir la app.
+  const w = /[?&]equipo=([A-Za-z0-9]{3,32})(?:&|#|$)/.exec(url);
+  return (m?.[1] ?? w?.[1])?.toUpperCase() ?? null;
 }
 
 /** El enlace de una empresa de Flex o de la flota de un restaurante (/driver/join|fleet/<token>). */

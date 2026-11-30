@@ -16,6 +16,6 @@ describe('Mi equipo dice a qué equipo perteneces', () => {
     expect(s).toMatch(/perteneces: 'You’re on the team'/);
   });
   it('no vuelve a pedir el código a quien ya quedó como invitado', () => {
-    expect(s).toMatch(/datos\.yaInvitado \? null : \(/);
+    expect(s).toMatch(/datos\.yaInvitado \|\| datos\.equipo \? null : \(/);
   });
 });

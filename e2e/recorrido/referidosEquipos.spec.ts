@@ -160,7 +160,14 @@ for (const idioma of ['es', 'en'] as const) {
     ).toBe(3);
 
     // El líder ve «Mi equipo» en su app.
-    const ctxRep = await browser.newContext({ ...devices['Pixel 7'], baseURL: DATOS!.url });
+    // C-EQUIPO-LIDER-REYES: el líder mira en un celular chico (375 px de ancho).
+    const ctxRep = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      baseURL: DATOS!.url,
+    });
     await ctxRep.addInitScript(
       ([pase, idi, cuentaId]) => {
         localStorage.setItem('tumbite.idioma', idi);
@@ -173,8 +180,10 @@ for (const idioma of ['es', 'en'] as const) {
     // El QR y el enlace de la captura apuntan al sitio público con el código de ejemplo.
     await pr.route('**/datos/repartidor/invitaciones', async (ruta) => {
       const r = await ruta.fetch();
-      const d = (await r.json()) as { equipo: { enlace: string } | null };
+      const d = (await r.json()) as { equipo: { enlace: string; ciudad?: string } | null };
       if (d.equipo) d.equipo.enlace = C.enlace;
+      // C-DOCS-SIN-DATOS-REALES: la captura pública no nombra ninguna ciudad.
+      if (d.equipo) delete d.equipo.ciudad;
       await ruta.fulfill({ response: r, json: d });
     });
     await pr.goto('/driver');
@@ -197,10 +206,22 @@ for (const idioma of ['es', 'en'] as const) {
     const lideres = pr.getByTestId('mi-equipo-lider');
     await expect(lideres).toBeVisible({ timeout: 30_000 });
     await expect(lideres).toContainText(C.equipo);
-    if (CAPTURAS)
+    // C-EQUIPO-LIDER-CUENTA: los tres que se registraron con el código cuentan desde ese momento, y
+    // cada uno sale con su luz y qué le falta.
+    await expect(pr.getByTestId('equipo-registrados')).toContainText('3');
+    await expect(pr.getByTestId('equipo-falta')).toContainText('3');
+    for (const nombre of C.miembros) await expect(lideres).toContainText(nombre);
+    const sobraDriver = await pr.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(sobraDriver).toBeLessThanOrEqual(0);
+    if (CAPTURAS) {
       await pr
         .getByTestId('mi-equipo')
         .screenshot({ path: join(CARPETA, `driver-equipo-${idioma}.png`) });
+      // Lo de arriba de la pantalla (contadores y la primera persona), para la guía.
+      await pr.screenshot({ path: join(CARPETA, `driver-equipo-arriba-${idioma}.png`) });
+    }
 
     // El superadmin: los programas y el equipo con su ficha, su enlace y su QR.
     const ruta = await rutaSuperadmin(request, h(admin.token));

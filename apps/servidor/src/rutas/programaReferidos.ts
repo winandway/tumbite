@@ -16,6 +16,7 @@ import {
   resolverCodigo,
 } from '../programaReferidos';
 import { esLinea, usarCodigoDeConductor } from '../lineas';
+import { equipoDelLider } from '../equipoLider';
 
 /**
  * C-REFERIDOS-EQUIPOS: las rutas del superadmin (programas y equipos), la página pública de una
@@ -163,7 +164,19 @@ programaReferidos.get('/publico/invitacion/:codigo', limiteIntentos(30, 60_000),
 /** «Mi equipo» del conductor: su código y enlace, sus invitados y, si es líder, su equipo. */
 programaReferidos.get('/repartidor/invitaciones', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await misInvitaciones(base(c), u, sitioPublico(c)));
+  return c.json(await misInvitaciones(base(c), u, sitioPublico(c), c.env));
+});
+
+/**
+ * C-EQUIPO-LIDER-REYES: la vista del líder (su gente, su luz y qué le falta a cada uno). Solo SU
+ * equipo: si la pantalla pide otro (`?equipo=`), 403. Sin equipo propio, `{ equipo: null }`.
+ */
+programaReferidos.get('/repartidor/mi-equipo', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const vista = await equipoDelLider(base(c), u.id, c.env, c.req.query('equipo') ?? null);
+  return c.json({
+    equipo: vista ? { ...vista, enlace: `${sitioPublico(c)}/join/${vista.codigo}` } : null,
+  });
 });
 
 /** Un conductor nuevo escribe el código con el que lo invitaron (si no lo puso al registrarse). */

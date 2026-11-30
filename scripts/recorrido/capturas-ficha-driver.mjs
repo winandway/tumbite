@@ -571,7 +571,7 @@ async function correr(idioma, tokens) {
       .first()
       .click({ timeout: 60_000 });
     await d
-      .getByText(en ? 'My line' : 'Mi línea', { exact: true })
+      .getByText(en ? 'Taxi or mototaxi team' : 'Equipo de taxi o mototaxi', { exact: true })
       .first()
       .click({ timeout: 30_000 });
     await d.getByTestId('linea-lider').waitFor({ timeout: 30_000 });

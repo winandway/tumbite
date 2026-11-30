@@ -868,6 +868,11 @@ export function Inicio() {
       setChatDelAviso(Date.now());
       return;
     }
+    // C-EQUIPO-LIDER-AVISO: «alguien entró con tu código» abre «Mi equipo» del líder.
+    if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
+      setVista('miEquipo');
+      return;
+    }
     if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
       setRutaDelAviso(d.rutaId);
       setVista('miRuta');
@@ -2993,16 +2998,16 @@ export function Inicio() {
                 () => setVista('miEquipo'),
                 false,
                 idioma === 'en'
-                  ? 'Invite drivers with your code and earn balance'
-                  : 'Invita conductores con tu código y gana saldo',
+                  ? 'Your code, your people and what each one is missing'
+                  : 'Tu código, tu gente y qué le falta a cada uno',
               )}
               {fila(
-                idioma === 'en' ? 'My line' : 'Mi línea',
+                idioma === 'en' ? 'Taxi or mototaxi team' : 'Equipo de taxi o mototaxi',
                 () => setVista('miLinea'),
                 false,
                 idioma === 'en'
-                  ? 'Your taxi or mototaxi line, its requests and your team'
-                  : 'Tu línea de taxi o mototaxi, sus solicitudes y tu equipo',
+                  ? 'Ask to join your city’s taxi or mototaxi team'
+                  : 'Pide entrar al equipo de taxi o mototaxi de tu ciudad',
               )}
             </>
           ) : null}

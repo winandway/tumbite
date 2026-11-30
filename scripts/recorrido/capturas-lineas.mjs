@@ -40,8 +40,8 @@ const L = {
     locale: 'es-VE',
     lat: 8.6219,
     lng: -71.6506,
-    linea: 'Línea Ejemplo',
-    otra: 'Línea Centro',
+    linea: 'Equipo Ejemplo',
+    otra: 'Equipo Centro',
     lider: 'Laura Pérez',
     miembros: ['José Rojas', 'Marta Díaz', 'Pedro Gil'],
     pendientes: ['Luis Mora', 'Ana Silva'],
@@ -64,8 +64,8 @@ const L = {
     locale: 'en-US',
     lat: 42.4806,
     lng: -83.4755,
-    linea: 'Example Line',
-    otra: 'Downtown Line',
+    linea: 'Example Team',
+    otra: 'Downtown Team',
     lider: 'Laura Smith',
     miembros: ['Mike Brown', 'Anna Davis', 'Tom Clark'],
     pendientes: ['Luke Moore', 'Emma Hill'],
@@ -124,6 +124,13 @@ async function conductor(nombre, idioma, zona, k) {
   await sql(
     `UPDATE sesiones SET expira_en = datetime('now', '+90 minutes') WHERE id = '${huella(r.token)}'`,
   );
+  // El aviso de la IA ya contestado (como lo haría la persona en su primera entrada).
+  await pedir(
+    'POST',
+    '/datos/conductor/aviso-ia',
+    { acepto: true, plataforma: 'android', desde: 'aviso' },
+    r.token,
+  ).catch(() => null);
   return { id, token: r.token };
 }
 
@@ -204,6 +211,8 @@ async function correr(idioma) {
         localStorage.setItem('tumbite.idioma', i);
         if (pase) localStorage.setItem('tumbite.sesion', pase);
         if (u) localStorage.setItem(`divoox.permisos.${u}`, '1');
+        // C-REGISTRO-TODO-EL-PAIS: la ventana «¿Dónde vives?» ya se contestó (no tapa la captura).
+        if (u) localStorage.setItem(`divoox.lugar-preguntado.${u}`, '1');
       },
       [token, usuario, idioma],
     );
@@ -219,12 +228,25 @@ async function correr(idioma) {
   };
   const abrirMiLinea = async (d) => {
     await d.goto('/driver/');
+    // C-REDISENO-DRIVER: Cuenta → «Mis datos y vehículo» (con «Más opciones» si el registro sigue a medias).
+    // Con la ubicación encendida la cuenta se vuelve a pintar seguido: el toque va directo al botón.
+    const tocar = async (id) => {
+      const x = d.getByTestId(id);
+      await x.waitFor({ timeout: 60_000 });
+      await x.evaluate((el) => el.click());
+    };
+    await tocar('pestana-cuenta');
+    await tocar('cuenta-vehiculo');
+    const mas = d.getByText(en ? 'More options' : 'Más opciones', { exact: true });
+    if (
+      await mas
+        .waitFor({ timeout: 8_000 })
+        .then(() => true)
+        .catch(() => false)
+    )
+      await mas.click();
     await d
-      .getByLabel(en ? 'Profile' : 'Perfil')
-      .first()
-      .click({ timeout: 60_000 });
-    await d
-      .getByText(en ? 'My line' : 'Mi línea', { exact: true })
+      .getByText(en ? 'Taxi or mototaxi team' : 'Equipo de taxi o mototaxi', { exact: true })
       .first()
       .click({ timeout: 30_000 });
     await d.getByTestId('mi-linea').waitFor({ timeout: 30_000 });

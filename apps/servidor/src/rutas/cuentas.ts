@@ -42,7 +42,8 @@ import {
   telefonoCanonico,
 } from '@tumbite/compartido';
 import { anotarAparato, codigoPara, vincularCliente } from '../programaReferidos';
-import { usarCodigoDeConductor } from '../lineas';
+import { esLinea, usarCodigoDeConductor } from '../lineas';
+import { guardarError } from '../errores';
 import { huellaAparato } from '../regalosDivoox';
 import { alConfirmarCelular } from '../saldoRegalos';
 import { Hono } from 'hono';
@@ -490,8 +491,10 @@ cuentas.post('/registro', async (c) => {
   const rol: Rol = d.rol;
   // C-REFERIDOS-SIN-TRAMPA: un código de invitación que no existe o que es de otro tipo de cuenta se
   // dice ANTES de crear la cuenta, en su casilla; la persona lo corrige o lo borra y sigue.
-  if (d.invitacion && (rol === 'repartidor' || rol === 'cliente'))
-    await codigoPara(db, rol, d.invitacion, 'invitacion');
+  const codigoInvitacion =
+    d.invitacion && (rol === 'repartidor' || rol === 'cliente')
+      ? await codigoPara(db, rol, d.invitacion, 'invitacion')
+      : null;
   const id = nuevoId();
   // C-REGISTRO-TODO-EL-PAIS: si su ciudad cae dentro de una zona abierta, esa es su ciudad (como
   // elegirla en Driver). Si no, la cuenta se crea igual y queda en espera de su ciudad. Con lugar, la
@@ -520,6 +523,23 @@ cuentas.post('/registro', async (c) => {
               db,
               (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
             )));
+  // C-EQUIPO-CODIGO-NO-SE-PIERDE (29 nov 2026, el equipo de Yuswaldo en cero): el código de una
+  // línea solo vale en su ciudad, y eso se comprobaba DESPUÉS de crear la cuenta, dentro de un
+  // `catch` que solo escribía en la consola: la cuenta quedaba sin equipo y el líder nunca se
+  // enteraba. Ahora se dice ANTES, en la casilla del código, como los demás errores del código.
+  if (
+    rol === 'repartidor' &&
+    codigoInvitacion?.equipoId &&
+    codigoInvitacion.zonaId &&
+    zonaCuenta &&
+    zonaCuenta !== codigoInvitacion.zonaId &&
+    (await esLinea(db, codigoInvitacion.equipoId))
+  )
+    throw new ErrorDatos(
+      `Ese código es de un equipo de ${codigoInvitacion.ciudad ?? 'otra ciudad'} y solo vale allá. Si vives en otra ciudad, bórralo y sigue.`,
+      'invitacion',
+      409,
+    );
   const espera =
     lugar &&
     (rol === 'repartidor' || rol === 'cliente') &&
@@ -594,8 +614,11 @@ cuentas.post('/registro', async (c) => {
         : rol === 'cliente'
           ? vincularCliente(db, id, d.invitacion, null)
           : Promise.resolve(null)
-    ).catch((e: unknown) => {
+    ).catch(async (e: unknown) => {
+      // C-EQUIPO-CODIGO-NO-SE-PIERDE: si algo falla aquí, queda en el registro de errores (lo ve el
+      // canario), no solo en la consola.
       console.error('registro: invitación', e instanceof ErrorDatos ? e.message : e);
+      await guardarError(db, 'POST', '/datos/cuentas/registro#invitacion', e, id).catch(() => {});
     });
   // C-LINEA-SE-UNE-SOLA (21 nov 2026): la línea que esperaba a este correo o celular se crea en este
   // mismo momento, sin que el líder tenga que abrir «Mi línea». Si algo falla, la invitación sigue
