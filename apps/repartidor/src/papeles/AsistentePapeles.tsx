@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Api, ErrorApi, type PasoVerificacion } from '@tumbite/compartido';
+import { type Api, ErrorApi, GOOGLE_PLAY, type PasoVerificacion } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -10,6 +10,7 @@ import {
   MOTOR_NATIVO,
   SelectorIdioma,
   Text,
+  abrirPagina,
   almacenTelefono,
   useReducirMovimiento,
   useSesion,
@@ -17,6 +18,7 @@ import {
 import { AvisoIa } from './AvisoIa';
 import { hayQueMostrarAvisoIa } from './textosAvisoIa';
 import { CamaraConMarco } from './CamaraConMarco';
+import { sistemaWeb, tomarConCamaraNativa, usaCamaraNativaWeb } from './camaraNativaWeb';
 import { AnilloPerfil, DibujoHorma, MarcaLista, Mini } from './Horma';
 import {
   type PasoDelServidor,
@@ -44,6 +46,10 @@ const T = {
     asi: 'Así te la vamos a pedir. Se toma en un momento.',
     tomar: 'Tomar foto',
     soloCamara: 'Se toma en vivo, con la cámara de la app.',
+    soloCamaraWeb: 'Se toma en vivo, con la cámara de tu celular.',
+    falloCamaraWeb: 'No pudimos recibir la foto. Toca «Tomar foto» otra vez.',
+    usarApp: 'Para verificar más rápido, usa la app Divoox Driver.',
+    bajarApp: 'Descargar Divoox Driver',
     seVe: '¿Se ve completa y se lee bien?',
     seVeCara: 'Así quedará tu foto de perfil.',
     usar: 'Usar esta',
@@ -93,6 +99,10 @@ const T = {
     asi: 'This is what we’ll ask for. It takes a moment.',
     tomar: 'Take photo',
     soloCamara: 'It’s taken live, with the app’s camera.',
+    soloCamaraWeb: 'It’s taken live, with your phone’s camera.',
+    falloCamaraWeb: 'We couldn’t get the photo. Tap “Take photo” again.',
+    usarApp: 'For a faster verification, use the Divoox Driver app.',
+    bajarApp: 'Get Divoox Driver',
     seVe: 'Is it complete and easy to read?',
     seVeCara: 'This will be your profile photo.',
     usar: 'Use this one',
@@ -218,6 +228,11 @@ export function AsistentePapeles({
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [consintio, setConsintio] = useState(false);
+  // C-CAMARA-WEB-NATIVA: en el navegador de Android, si algo falla, se invita a usar la app.
+  const [invitarApp, setInvitarApp] = useState(false);
+  const ofrecerApp = () => {
+    if (sistemaWeb() === 'android') setInvitarApp(true);
+  };
   // C-FOTO-CARA-A-LA-VISTA: el embudo (una fila la primera vez; el servidor descarta las repeticiones).
   useEffect(() => {
     void api.hito('asistente_abierto');
@@ -292,6 +307,7 @@ export function AsistentePapeles({
           ? motivo
           : 'rechazo',
       );
+      if (motivo === 'tiempo' || motivo === 'sin_conexion' || motivo === 'servidor') ofrecerApp();
       fallo(x);
     } finally {
       setOcupado(false);
@@ -359,15 +375,34 @@ export function AsistentePapeles({
       {cuerpo}
     </SafeAreaView>
   );
-  const textoError = error ? (
-    <Text
-      accessibilityRole="alert"
-      testID="papeles-error"
-      style={{ color: COLOR.error, fontWeight: '700', textAlign: 'center', lineHeight: 20 }}
-    >
-      {error}
-    </Text>
+  // C-CAMARA-WEB-NATIVA: la invitación amable a la app va junto al error (Android en el navegador).
+  const invitacion = invitarApp ? (
+    <View testID="papeles-invitar-app" style={{ gap: 8, alignItems: 'stretch' }}>
+      <Text style={{ color: COLOR.texto, textAlign: 'center', lineHeight: 20 }}>{t.usarApp}</Text>
+      <Boton
+        texto={t.bajarApp}
+        icono="logo-google-playstore"
+        secundario
+        testID="papeles-usar-app"
+        alTocar={() => abrirPagina(GOOGLE_PLAY.driver)}
+      />
+    </View>
   ) : null;
+  const textoError =
+    error || invitacion ? (
+      <View style={{ gap: 10 }}>
+        {error ? (
+          <Text
+            accessibilityRole="alert"
+            testID="papeles-error"
+            style={{ color: COLOR.error, fontWeight: '700', textAlign: 'center', lineHeight: 20 }}
+          >
+            {error}
+          </Text>
+        ) : null}
+        {invitacion}
+      </View>
+    ) : null;
   const enlaces = (
     <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
       <Pressable
@@ -611,8 +646,29 @@ export function AsistentePapeles({
   const anchoHorma = redonda ? (momento === 'horma' ? 150 : 164) : 240;
   const abrirCamara = () => {
     setError('');
-    setCamara(true);
     void api.hito('camara_abierta');
+    // C-CAMARA-WEB-NATIVA: en el navegador del celular, la cámara del TELÉFONO, abierta dentro del
+    // mismo toque (sin permisos de la página que se cuelgan). La cámara con marco queda para la app
+    // nativa y la computadora.
+    if (usaCamaraNativaWeb()) {
+      tomarConCamaraNativa(paso).then(
+        (foto) => {
+          if (!foto) return;
+          setAviso('');
+          setError('');
+          setNueva({ uri: foto.uri });
+          void api.hito('foto_tomada');
+        },
+        (x: unknown) => {
+          void api.hito('camara_fallo', 'nativa_web');
+          console.warn('papeles: la cámara del teléfono no abrió', x);
+          setError(t.falloCamaraWeb);
+          ofrecerApp();
+        },
+      );
+      return;
+    }
+    setCamara(true);
   };
   const nota = (texto: string, id?: string) => (
     <Text
@@ -673,7 +729,13 @@ export function AsistentePapeles({
           alTocar={abrirCamara}
           testID="papeles-tomar"
         />
-        {nota(momento === 'horma' ? `${t.asi} ${t.soloCamara}` : t.soloCamara)}
+        {nota(
+          momento === 'horma'
+            ? `${t.asi} ${usaCamaraNativaWeb() ? t.soloCamaraWeb : t.soloCamara}`
+            : usaCamaraNativaWeb()
+              ? t.soloCamaraWeb
+              : t.soloCamara,
+        )}
         {dato.opcional ? (
           <Pressable
             testID="papeles-saltar"
