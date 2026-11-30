@@ -465,7 +465,7 @@ export function CentroMarca({ idioma }: { idioma: Idioma }) {
                 <img
                   src={`${ENLACE_KIT}${archivo}`}
                   alt=""
-                  loading="lazy"
+                 
                   className={`marca-pub-${m}`}
                 />
                 <span>{de(t.medidas, m)}</span>
