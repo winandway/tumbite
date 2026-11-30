@@ -16,6 +16,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { LimitesPorMoneda } from './SuperAprobaciones';
 import { SaldoRegalosAutomaticos } from './SaldoRegalosAutomaticos';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
+import { WhatsappAvisos } from './WhatsappAvisos';
 
 const T = {
   es: {
@@ -160,6 +161,8 @@ export function SuperConfiguracion({
       {/* C-WHATSAPP-PAIS (27 nov 2026, Richard): el interruptor de WhatsApp por país también aquí, con
           sus topes y el estado de cada plantilla (es la misma pieza de Recordatorios de registro). */}
       {base && puedeVer('tickets.configurar') ? <WhatsappFaltaAjustes idioma={idioma} /> : null}
+      {/* C-WHATSAPP-PEDIDOS: los avisos de pedidos por WhatsApp (tablero, plantillas e interruptores). */}
+      {base && puedeVer('tickets.ver') ? <WhatsappAvisos idioma={idioma} /> : null}
       <section className="tarjeta-form configuracion-horario" aria-labelledby="horario-titulo">
         <h2 id="horario-titulo">
           {t.horario}
