@@ -24,7 +24,8 @@ export const AGENTE_GUION = {
   conductor: 'zz-age-k',
   agente: 'zz-age-g',
   zona: 'VE-ZZ-AGENTE',
-  telefono: '+580000000101',
+  // C-CASILLA-CON-SU-TIPO: un celular de Venezuela que existe en el plan de numeración (0412), ficticio.
+  telefono: '+584120000101',
 } as const;
 
 type App = Hono<{ Bindings: Env; Variables: Variables }>;

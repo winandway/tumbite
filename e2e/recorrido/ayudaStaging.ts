@@ -1,5 +1,5 @@
 import { celularDePrueba } from './celularDePrueba';
-import { nombreDePrueba } from './nombreDePrueba';
+import { nombreDePrueba, nombreLimpio } from './nombreDePrueba';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VERSION_TERMINOS } from '../../packages/compartido/src/terminos';
@@ -38,7 +38,7 @@ export async function preparar(request: APIRequestContext) {
   ) => {
     const correo = `${q}.${id}@recorrido.test`;
     const r = await registrarPausado(request, {
-      nombre,
+      nombre: nombreLimpio(nombre),
       correo,
       clave,
       rol,

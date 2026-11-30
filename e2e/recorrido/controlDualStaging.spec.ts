@@ -1,5 +1,5 @@
 import { celularDePrueba } from './celularDePrueba';
-import { nombreDePrueba } from './nombreDePrueba';
+import { nombreDePrueba, nombreLimpio } from './nombreDePrueba';
 import { expect, test } from './fixtures';
 import { esperarVentanaLibre, registrarPausado } from './registroPausado';
 
@@ -46,7 +46,7 @@ test('control dual: una persona pide la devolución grande y otra la aprueba; St
   const cuenta = async (q: string, rol: 'cliente' | 'restaurante', nombre = nombreDePrueba(q)) => {
     const correo = `${q}.${id}@recorrido.test`;
     const r = await registrarPausado(request, {
-      nombre,
+      nombre: nombreLimpio(nombre),
       correo,
       clave,
       rol,

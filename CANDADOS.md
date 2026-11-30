@@ -8253,3 +8253,16 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba (rojo comprobado sin la redirección y devolviendo /franchise a las páginas pregeneradas):** `apps/servidor/src/app.test.ts` («C-SIN-FRANQUICIAS…»); además `Pie.test.tsx`, `Calculadora.test.tsx`, `guiasPublicas.test.tsx` y `e2e/recorrido/docsWeb.spec.ts`.
 - **Cómo comprobar:** `curl -sI https://divoox.com/franchise` da 301 a /zone-managers; `curl -s https://divoox.com/sitemap.xml | grep -c franchise` da 0.
 - **Qué NO tocar:** no volver a publicar franquicias, «inversionistas» ni «socio local que financia» en nada público. Nunca «gratis», «sin costo» ni «no se te cobra nada» al hablar del Gerente de Zona.
+## C-GUIONES-CUMPLEN-REGLAS — los datos de los recorridos pasan las mismas reglas que una persona (30 nov 2026, Gerencia) — todos los países · guiones
+
+- **Qué se rompió:** desde las reglas de casillas (C-CASILLA-CON-SU-TIPO, 27 nov) las vistas previas fallaban en el Agente Divoox («Ese número no existe en ese país»: el conductor del guion tenía +58 000…) y en A2, control dual, NXT-3b y autorización vencida («Escribe tu nombre como en tu cédula…»: nombres escritos a mano como «Soporte A2 x7k1»).
+- **Qué se hizo:** se arreglaron los datos, nunca la regla. `AGENTE_GUION.telefono` es un celular de Venezuela válido y ficticio (+58 412 0000101). Los nombres que un guion pasa a mano se limpian con `nombreLimpio` (`e2e/recorrido/nombreDePrueba.ts`) en las dos piezas que crean cuentas (`ayudaStaging.ts` y `controlDualStaging.spec.ts`).
+- **Prueba (rojo comprobado con el número viejo):** `apps/servidor/src/datosGuionesReglas.test.ts`.
+- **Qué NO tocar:** no aflojar `zCelular` ni `zNombreCompleto` para que pase un guion; arreglar el dato.
+
+## C-FRANJA-NO-TAPA — la franja «Abrir en la app» se esconde mientras hay una ventana abierta (30 nov 2026, hallado en el recorrido completo) — todos los países · web en Android
+
+- **Qué se rompió:** la franja de C-ENLACES-ABREN-APP queda fija arriba en el navegador de Android. Las ventanas de la app web (selector «¿Dónde vives?», hojas, avisos) también se dibujan fijas arriba: la franja les tapaba el botón de volver o cerrar. Una persona en Android no podía salir del selector; el recorrido completo de un pedido se trababa ahí 15 minutos (es y en).
+- **Qué se hizo:** `apps/panel/public/abrir-app.js` vigila las ventanas abiertas (`aria-modal="true"`, como las dibuja la app web) y esconde la franja (y su espacio) mientras haya una; al cerrarla vuelve.
+- **Prueba (rojo comprobado sin el cambio):** `apps/panel/src/franjaNoTapa.test.ts`.
+- **Qué NO tocar:** no volver a poner la franja encima de una ventana; si se cambia su posición, que nunca tape el encabezado de una pantalla.
