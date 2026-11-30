@@ -76,7 +76,8 @@ describe('el restaurante de revisión no se vende a clientes reales', () => {
     const { m, normal, revisor, pedido } = await escenario();
     const malo = await m.llamar('POST', '/datos/pedidos', pedido, normal.token);
     expect(malo.estado).toBe(409);
-    expect(malo.datos.error).toContain(MENSAJE_SOLO_REVISION.slice(0, 30));
+    expect(MENSAJE_SOLO_REVISION).toContain('solo para la revisión');
+    expect(malo.datos.error).toContain('only for app store review');
     expect(llamadas.some((u) => u.includes('stripe'))).toBe(false);
     const bueno = await m.llamar('POST', '/datos/pedidos', pedido, revisor.token);
     expect(bueno.estado).toBe(201);

@@ -15,6 +15,11 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-REVISION-AISLADA (30 nov 2026): el restaurante de revisión no recibe pedidos de cuentas normales.
+  [
+    'Este restaurante es solo para la revisión de las tiendas de apps y no recibe pedidos.',
+    'This restaurant is only for app store review and doesn’t take orders.',
+  ],
   // C-CATALOGO-FOTO y C-QRBOTT-SYNC (29 nov 2026): leer productos con una foto y conectar QRBott.
   [
     'Esa foto no es de tu tienda. Tómala otra vez.',
