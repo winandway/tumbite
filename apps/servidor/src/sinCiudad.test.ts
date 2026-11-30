@@ -191,4 +191,43 @@ describe('C-SIN-CIUDAD-NO-EXISTE · la reparación de una vez', () => {
     await reparar(e);
     expect(await zonaDe(e, id)).toBe(EL_VIGIA.id);
   });
+  it('0.2c (v2): el cliente sin lugar toma la ciudad de su dirección guardada o de su último pedido', async () => {
+    const e = await escenarioVe();
+    expect((await abrirComida(e)).estado).toBe(201);
+    // La versión 1 ya terminó en producción el 30 nov: la 2 corre igual.
+    await e.m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('reparacion:ciudad:v1', '{\"terminada\":true}')",
+    ).run();
+    const conDireccion = await registrar(e, 'cliente');
+    await e.m.DB.prepare(
+      "INSERT INTO direcciones_cliente (id, usuario_id, direccion, lat, lng) VALUES ('d-1', ?, 'Calle 1, El Vigía', 8.6219, -71.6506)",
+    )
+      .bind(conDireccion.id)
+      .run();
+    const conPedido = await registrar(e, 'cliente');
+    await e.m.DB.prepare(
+      "INSERT INTO direcciones_cliente (id, usuario_id, direccion) VALUES ('d-2', ?, 'Sin punto')",
+    )
+      .bind(conPedido.id)
+      .run();
+    await e.m.DB.batch([
+      e.m.DB.prepare(
+        "INSERT OR IGNORE INTO restaurantes (id, dueno_id, nombre, lat, lng) VALUES ('r-ped', ?, 'Local', 8.6225, -71.651)",
+      ).bind(conPedido.id),
+      e.m.DB.prepare(
+        `INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio,
+           cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia,
+           plan, direccion, lat, lng)
+         VALUES ('p-1', ?, 'r-ped', 'entregado', '[]', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'basico', 'Calle 2', 8.6219, -71.6506)`,
+      ).bind(conPedido.id),
+    ]);
+    const nadie = await registrar(e, 'cliente');
+    expect(await zonaDe(e, conDireccion.id)).toBeNull();
+    const r = await reparar(e);
+    expect(r).toMatchObject({ terminada: true });
+    expect(await zonaDe(e, conDireccion.id)).toBe(EL_VIGIA.id);
+    expect(await zonaDe(e, conPedido.id)).toBe(EL_VIGIA.id);
+    expect(await zonaDe(e, nadie.id)).toBeNull();
+    expect(CLAVE_REPARACION_CIUDAD).toBe('reparacion:ciudad:v2');
+  });
 });

@@ -19,11 +19,14 @@ import { cobertura } from './territorio';
  *      la tabla por defecto) → esa;
  *   c) es un negocio de la cuenta única y su dueño tiene ciudad → la de su dueño;
  *   d) otra cuenta suya (el mismo celular) tiene ciudad → la copia (zona y lugar);
- *   e) si no se sabe, queda como está: la app y la web se la piden al entrar y no la dejan pasar
+ *   e) (v2, 0.2c) cliente: el punto de su dirección guardada más usada o el de su último pedido
+ *      cae dentro de una zona → esa zona (solo con la zona; su lugar se lo sigue diciendo él);
+ *   f) si no se sabe, queda como está: la app y la web se la piden al entrar y no la dejan pasar
  *      sin elegirla (PreguntaLugar y PuertaCiudad).
  * Cada cuenta cambiada deja su fila en `auditoria_admin` (acción `cuenta.ciudad_reparada`, del sistema).
  */
-export const CLAVE_REPARACION_CIUDAD = 'reparacion:ciudad:v1';
+// v2 (30 nov 2026, punto 0.2c): suma e) la dirección guardada o el último pedido del cliente.
+export const CLAVE_REPARACION_CIUDAD = 'reparacion:ciudad:v2';
 export const LOTE_CIUDAD = 25;
 /** Filas que escribe, como mucho, una vuelta (lo comprueba su prueba): unas 6 por cuenta y la marca. */
 export const PRESUPUESTO_REPARACION_CIUDAD = LOTE_CIUDAD * 8 + 2;
@@ -47,6 +50,7 @@ export type ResultadoReparacionCiudad = {
   porRestaurante: number;
   porDueno: number;
   porCelular: number;
+  porDireccion: number;
   quedan: number;
   terminada: boolean;
 };
@@ -79,6 +83,27 @@ async function zonaDelRestaurante(db: D1Database, id: string) {
 }
 
 type Fuente = { zona: string | null } & Partial<Fila>;
+
+/** e) La zona que cubre el punto de la dirección guardada o del último pedido del cliente. */
+async function zonaDeSusPuntos(db: D1Database, id: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT lat, lng FROM (
+         SELECT lat, lng, usada_en AS en FROM direcciones_cliente
+          WHERE usuario_id = ? AND lat IS NOT NULL AND lng IS NOT NULL
+         UNION ALL
+         SELECT lat, lng, creado_en AS en FROM pedidos
+          WHERE cliente_id = ? AND lat IS NOT NULL AND lng IS NOT NULL
+       ) ORDER BY en DESC LIMIT 5`,
+    )
+    .bind(id, id)
+    .all<{ lat: number; lng: number }>();
+  for (const p of results) {
+    const c = await cobertura(db, Number(p.lat), Number(p.lng));
+    if (c.estado === 'dentro' && c.zona) return c.zona.id;
+  }
+  return null;
+}
 
 /** c) y d): la ciudad de otra cuenta (su dueño o la del mismo celular). */
 async function ciudadDeOtra(db: D1Database, where: string, valor: string, yo: string) {
@@ -182,6 +207,7 @@ export async function repararCiudades(
     porRestaurante: 0,
     porDueno: 0,
     porCelular: 0,
+    porDireccion: 0,
     quedan: Math.max(0, results.length - LOTE_CIUDAD),
     terminada: results.length <= LOTE_CIUDAD,
   };
@@ -224,6 +250,15 @@ export async function repararCiudades(
         // El conductor recibe la zona solo si es de su país (la de su otra cuenta lo es: es la misma persona).
         await aplicar(env, db, f, o2.zona, o2.lugar, 'su otra cuenta');
         r.porCelular++;
+        continue;
+      }
+    }
+    // e) El cliente: donde pide (su dirección guardada o su último pedido).
+    if (f.rol === 'cliente') {
+      const zp = await zonaDeSusPuntos(db, f.id);
+      if (zp) {
+        await aplicar(env, db, f, zp, null, 'su dirección o su pedido');
+        r.porDireccion++;
       }
     }
   }
