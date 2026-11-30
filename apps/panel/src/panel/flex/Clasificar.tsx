@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
-import { nombreColor } from '@tumbite/compartido';
+import { almacenNavegador, nombreColor, useBorrador } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { crear, pedir } from '../api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
@@ -279,11 +279,13 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
     rutaId: string;
     paradas: { orden: number; destinatario: string; direccion: string }[];
   } | null>(null);
-  const [opciones, setOpciones] = useState({
-    radioKm: '32',
-    porSubgrupo: '20',
-    maxPorGrupo: '100',
+  // C-BORRADOR-TODOS: el radio y los tamaños elegidos no se pierden al salir o recargar.
+  const b = useBorrador({
+    formulario: `flex-clasificar-${loteId ?? 'lotes'}`,
+    inicial: { radioKm: '32', porSubgrupo: '20', maxPorGrupo: '100' },
+    almacen: almacenNavegador,
   });
+  const opciones = b.valores;
   const [ocupado, setOcupado] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
   const puede = ctx.permisos.includes('lotes.gestionar');
@@ -317,6 +319,8 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
         },
       );
       setC(r);
+      // Lo usado queda como lo guardado: no es un borrador pendiente.
+      b.cargarBase({ ...opciones });
     } catch (x) {
       setError(mensajeDe(x));
     } finally {
@@ -471,7 +475,7 @@ img{width:1.3in;height:1.3in}
             <input
               inputMode="decimal"
               value={opciones.radioKm}
-              onChange={(e) => setOpciones({ ...opciones, radioKm: e.target.value })}
+              onChange={(e) => b.cambiar('radioKm', e.target.value)}
             />
           </label>
           <label className="campo">
@@ -479,7 +483,7 @@ img{width:1.3in;height:1.3in}
             <input
               inputMode="numeric"
               value={opciones.porSubgrupo}
-              onChange={(e) => setOpciones({ ...opciones, porSubgrupo: e.target.value })}
+              onChange={(e) => b.cambiar('porSubgrupo', e.target.value)}
             />
           </label>
           <label className="campo">
@@ -487,7 +491,7 @@ img{width:1.3in;height:1.3in}
             <input
               inputMode="numeric"
               value={opciones.maxPorGrupo}
-              onChange={(e) => setOpciones({ ...opciones, maxPorGrupo: e.target.value })}
+              onChange={(e) => b.cambiar('maxPorGrupo', e.target.value)}
             />
           </label>
           <button type="submit" className="boton" disabled={ocupado} data-testid="clasificar-lote">
