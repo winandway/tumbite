@@ -16,7 +16,8 @@ import { ErrorDatos } from '../validar';
  * - cuentas FIJAS que se reutilizan (zz-age-…) con pases de sesión de 30 minutos, en una zona de
  *   pruebas APAGADA para el público (nadie más la ve): el libro nunca se borra;
  * - ganancias para el conductor de prueba si no le alcanzan (un ajuste con su referencia);
- * - el agente de prueba con una contraseña nueva en cada corrida;
+ * - el agente de prueba con una contraseña nueva en cada corrida y SIN PIN: el guion lo crea como la
+ *   pantalla (C-AGENTE-PIN-GUION), así cada corrida prueba que pagar sin PIN se frena;
  * - vencer el código vivo del conductor de prueba (no se puede esperar 24 horas).
  */
 export const AGENTE_GUION = {
@@ -78,7 +79,8 @@ export function rutasAgenteGuion(diagnostico: App) {
           `INSERT INTO agentes (id, nombre, correo, zona_id, direccion, horario, clave_hash)
            VALUES (?, 'Agente de prueba', ?, ?, 'Local de pruebas', 'Siempre', ?)
            ON CONFLICT(id) DO UPDATE SET clave_hash = excluded.clave_hash, estado = 'activo', zona_id = excluded.zona_id,
-             bloqueado_en = NULL, codigos_fallidos = 0, tope_pago = 10000, tope_dia = 50000, tope_venta = 10000, tope_deuda = 50000`,
+             bloqueado_en = NULL, codigos_fallidos = 0, tope_pago = 10000, tope_dia = 50000, tope_venta = 10000, tope_deuda = 50000,
+             pin_hash = NULL, pin_fallidos = 0, tope_venta_dia = 100000`,
         )
         .bind(agente, `${agente}@prueba.invalid`, zona, hash),
       db.prepare('DELETE FROM agentes_sesiones WHERE agente_id = ?').bind(agente),

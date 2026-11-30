@@ -72,6 +72,9 @@ const equipo = (metodo, ruta, cuerpo) =>
 const conductor = (metodo, ruta, cuerpo) => pedir(metodo, ruta, cuerpo, tokens.conductor);
 const COBRO = '/datos/repartidor/cobro-efectivo';
 let galleta = '';
+// C-AGENTE-PIN-GUION: el PIN del agente de prueba (el armado lo borra en cada corrida y el guion lo
+// crea como la pantalla). Ficticio, no débil.
+const PIN = '2580';
 const agente = (metodo, ruta, cuerpo) =>
   pedir(metodo, `/datos/agent/${ruta}`, cuerpo, undefined, { cookie: galleta });
 const ciudad = (activo) =>
@@ -175,14 +178,23 @@ try {
     !JSON.stringify(visto).includes(ids.conductor),
     'la ficha del cobro trae el id del conductor',
   );
+  // ── C-AGENTE-PIN-GUION: sin PIN no se paga; un PIN débil no sirve; el PIN se crea como en la pantalla. ──
+  const sinPin = await agente('POST', `payouts/${visto.id}/pay`, { codigo: c1.codigo });
+  exigir(
+    sinPin.estado === 409 && sinPin.d.campo === 'pin_falta',
+    `pagó o falló distinto sin PIN: ${sinPin.estado} ${sinPin.d.error ?? ''}`,
+  );
+  exigir((await agente('POST', 'pin', { pin: '1234' })).estado >= 400, 'aceptó un PIN débil');
+  ok(await agente('POST', 'pin', { pin: PIN }), 'crear el PIN');
+  casos.push('sin PIN no paga; un PIN débil no sirve; con el PIN creado, paga');
   const pago = ok(
-    await agente('POST', `payouts/${visto.id}/pay`, { codigo: c1.codigo }),
+    await agente('POST', `payouts/${visto.id}/pay`, { codigo: c1.codigo, pin: PIN }),
     'pagar',
   ).recibo;
   exigir(pago.fondo === f.fondo - 1_000, `el fondo no bajó lo pagado (${pago.fondo})`);
   // Doble uso: repetir «Pagado» devuelve el mismo recibo y el fondo no vuelve a bajar.
   const repetido = ok(
-    await agente('POST', `payouts/${visto.id}/pay`, { codigo: c1.codigo }),
+    await agente('POST', `payouts/${visto.id}/pay`, { codigo: c1.codigo, pin: PIN }),
     'repetir el pago',
   ).recibo;
   exigir(
@@ -221,11 +233,14 @@ try {
   ).cobro;
   exigir(v4.alcanzaFondo === false, 'la ficha dice que el fondo alcanza');
   exigir(
-    (await agente('POST', `payouts/${v4.id}/pay`, { codigo: c4.codigo })).estado === 409,
-    'PAGÓ SIN FONDO',
+    (await agente('POST', `payouts/${v4.id}/pay`, { codigo: c4.codigo, pin: PIN })).estado === 409,
+    'PAGÓ SIN FONDO (o lo frenó otra cosa que el fondo)',
   );
   ok(await libro('fondo', f.fondo, 'repone'), 'reponer el fondo');
-  ok(await agente('POST', `payouts/${v4.id}/pay`, { codigo: c4.codigo }), 'pagar con fondo');
+  ok(
+    await agente('POST', `payouts/${v4.id}/pay`, { codigo: c4.codigo, pin: PIN }),
+    'pagar con fondo',
+  );
   casos.push('fondo agotado: no deja pagar; con el fondo repuesto, paga');
 
   // ── Venta de saldo: acredita al instante; repetir el toque no duplica. ──
@@ -238,6 +253,7 @@ try {
     'buscar al conductor',
   ).conductor;
   const venta = {
+    pin: PIN,
     conductorId: encontrado.id,
     monto: 1_000,
     idem: `${VUELTA}-venta`.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40),
