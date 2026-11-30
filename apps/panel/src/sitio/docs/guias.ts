@@ -3200,6 +3200,11 @@ const es: SeccionDocs[] = [
             alt: '«Saldo para comisiones» en Ganancias de Divoox Driver, con la recarga hecha con un Agente Divoox.',
             pie: 'La recarga aparece en tu saldo para comisiones.',
           },
+          {
+            src: '/docs/agente-cerca-es.webp',
+            alt: 'Tarjeta «Agentes cerca de ti» en la billetera de Divoox Driver con un agente de ejemplo, su dirección, su horario y el botón de WhatsApp.',
+            pie: 'Los agentes de tu ciudad, con su WhatsApp.',
+          },
         ],
         preguntas: [
           '¿Cómo recargo mi saldo en efectivo?',
@@ -9113,6 +9118,11 @@ const en: SeccionDocs[] = [
             src: '/docs/agente-recarga-saldo-en.webp',
             alt: '“Balance for fees” under Earnings in Divoox Driver, showing the top-up made with a Divoox Agent.',
             pie: 'The top-up shows in your balance for commissions.',
+          },
+          {
+            src: '/docs/agente-cerca-en.webp',
+            alt: 'The “Agents near you” card in the Divoox Driver wallet with a sample agent, their address, hours and the WhatsApp button.',
+            pie: 'The agents in your city, with their WhatsApp.',
           },
         ],
         preguntas: [

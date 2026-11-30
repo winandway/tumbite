@@ -1926,6 +1926,18 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
         'Conciliación de un agente: fondo, lo que debe, lo que tiene en la mano, fondo recibido, pagado y vendido.',
         'La conciliación de un agente.',
       ),
+      capAgente(
+        'super-caja',
+        'es',
+        'Caja del agente para el equipo: lo vendido hoy, en la semana y en el mes, la comisión «Sin definir», lo que falta liquidar, las liquidaciones y los cierres del día.',
+        'La caja del agente y su liquidación semanal.',
+      ),
+      capAgente(
+        'agente-caja',
+        'es',
+        '«Mi caja» en el panel del agente: lo vendido, el efectivo y el pago móvil, su fondo, la comisión sin definir y el botón «Cerrar el día».',
+        'Lo que ve el agente en «Mi caja».',
+      ),
     ],
     preguntas: [
       '¿Cómo enciendo el cobro en efectivo en una ciudad?',
@@ -1986,6 +1998,18 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
         'en',
         'An agent’s reconciliation: float, what they owe, what they’re holding, float received, paid out and sold.',
         'An agent’s reconciliation.',
+      ),
+      capAgente(
+        'super-caja',
+        'en',
+        'The agent register for the team: sales today, this week and this month, commission “Not set,” what is left to settle, the settlements and the day closings.',
+        'The agent register and weekly settlement.',
+      ),
+      capAgente(
+        'agente-caja',
+        'en',
+        '“My register” in the agent panel: sales, cash and mobile payment, their float, the commission not set yet and the “Close the day” button.',
+        'What the agent sees in “My register.”',
       ),
     ],
     preguntas: [
