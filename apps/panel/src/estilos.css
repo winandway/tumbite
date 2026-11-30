@@ -8818,3 +8818,121 @@ body.modo-tableta .cabecera {
   color: #666b73;
   font-size: 0.9rem;
 }
+
+/* C-SELECTOR-CIUDAD-PANEL (30 nov 2026): País → Estado → Ciudad en una línea, con buscador. */
+.selector-ciudad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 8px 0 16px;
+}
+.selector-ciudad-campo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+  flex: 1 1 150px;
+  max-width: 240px;
+}
+.selector-ciudad-etiqueta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #666b73;
+}
+.selector-ciudad-boton,
+.selector-ciudad-mis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #c9ccd1;
+  border-radius: 8px;
+  background: #fff;
+  color: #101010;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.selector-ciudad-boton > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selector-ciudad-boton:focus-visible,
+.selector-ciudad-mis:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 1px;
+}
+.selector-ciudad-mis {
+  justify-content: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.selector-ciudad-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 240px;
+  max-width: 320px;
+  background: #fff;
+  border: 1px solid #c9ccd1;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(16, 16, 16, 0.14);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.selector-ciudad-pop input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #c9ccd1;
+  border-radius: 8px;
+  font: inherit;
+}
+.selector-ciudad-pop ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.selector-ciudad-pop li[role='option'],
+.selector-ciudad-pop button[role='menuitem'] {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: #101010;
+}
+.selector-ciudad-pop li.activa,
+.selector-ciudad-pop li[role='option']:hover,
+.selector-ciudad-pop button[role='menuitem']:hover {
+  background: #f1f2f4;
+}
+.selector-ciudad-pop li[aria-selected='true'] {
+  font-weight: 700;
+}
+.selector-ciudad-nada {
+  margin: 0;
+  padding: 8px 10px;
+  color: #666b73;
+}
+@media (max-width: 600px) {
+  .selector-ciudad-campo {
+    max-width: none;
+    flex-basis: 45%;
+  }
+}

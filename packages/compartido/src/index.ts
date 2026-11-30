@@ -158,5 +158,6 @@ export * from './selectorLugar';
 export * from './enlacesApp';
 export * from './redesSociales';
 export * from './postulacionGerente';
+export * from './lugarPanel';
 export * from './videosPublicados';
 export * from './flexClasificar';

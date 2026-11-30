@@ -1,3 +1,4 @@
+import { SelectorCiudad } from './SelectorCiudad';
 import { useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -232,20 +233,16 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
         <AyudaAqui guia="driver-balance-top-up" idioma={idioma} />
       </h2>
       <p className="pista">{t.ayuda}</p>
-      <div className="fila-botones" role="tablist" aria-label={t.ciudad}>
-        {datos.zonas.map((z) => (
-          <button
-            key={z.id}
-            type="button"
-            role="tab"
-            aria-selected={z.id === ciudad?.zonaId}
-            className={z.id === ciudad?.zonaId ? 'boton' : 'boton secundario'}
-            onClick={() => setZona(z.id)}
-          >
-            {z.nombre}
-          </button>
-        ))}
-      </div>
+      {/* C-SELECTOR-CIUDAD-PANEL: País → Estado → Ciudad en vez de una fila de botones. */}
+      <SelectorCiudad
+        zonas={datos.zonas}
+        valor={ciudad?.zonaId ?? null}
+        alCambiar={(id) => {
+          if (id) setZona(id);
+        }}
+        idioma={idioma}
+        pantalla="saldo-conductores"
+      />
       {error ? (
         <p className="error-general" role="alert">
           {error}
