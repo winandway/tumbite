@@ -186,7 +186,6 @@ export function CarruselShorts({
                   type="button"
                   className="sh-tarjeta"
                   onClick={() => setAbierto(v)}
-                  aria-label={t.ver(titulo)}
                   tabIndex={copia ? -1 : undefined}
                 >
                   <img
@@ -201,7 +200,9 @@ export function CarruselShorts({
                   {idioma !== v.idioma && t.enEspanol && v.idioma === 'es' && (
                     <span className="sh-idioma">{t.enEspanol}</span>
                   )}
-                  <span className="sh-titulo">{titulo}</span>
+                  <span className="sh-titulo">
+                    <span className="solo-lector">{t.ver('').trim()}</span> {titulo}
+                  </span>
                 </button>
               </li>
             );

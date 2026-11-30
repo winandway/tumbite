@@ -190,7 +190,7 @@
   font-weight: 700;
   font-size: 0.82rem;
   letter-spacing: 0.06em;
-  color: var(--acento);
+  color: #ffffff;
 }
 .lz-datos {
   min-width: 0;
@@ -259,7 +259,7 @@
   line-height: 1.5;
 }
 .lz-gerente .boton {
-  background: var(--acento);
+  background: var(--primario);
   white-space: nowrap;
 }
 @media (min-width: 900px) {
@@ -295,6 +295,7 @@
   align-items: center;
   justify-content: center;
 }
+.ld-telefonos:focus-visible,
 .sh-boton:focus-visible,
 .sh-tarjeta:focus-visible,
 .sh-cerrar:focus-visible {

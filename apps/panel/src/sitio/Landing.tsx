@@ -328,7 +328,13 @@ export function Landing({ idioma }: { idioma: Idioma }) {
         <span className="ld-etiqueta">{t.repartidores.etiqueta}</span>
         <h2>{t.repartidores.titulo}</h2>
         <p className="ld-entrada">{t.repartidores.texto}</p>
-        <ul className="ld-telefonos" data-testid="pantallas-driver">
+        {/* Se desliza en el celular: con el teclado también (tabIndex), C-PORTADA-CAMPANA. */}
+        <ul
+          className="ld-telefonos"
+          data-testid="pantallas-driver"
+          tabIndex={0}
+          aria-label={t.repartidores.etiqueta}
+        >
           {(['registro', 'oferta', 'ganancias', 'equipo'] as const).map((nombre, i) => (
             <li key={nombre}>
               <Pantalla nombre={nombre} idioma={idioma} alt={altPantalla(a, nombre)} />
