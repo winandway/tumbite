@@ -294,7 +294,7 @@ export function EquipoDelLider({
             {p.estado === 'solicitud' ? (
               <View style={{ gap: 6 }}>
                 <Text style={{ color: C.secundario }}>{t.solicitud}</Text>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
                   <Boton
                     texto={t.aceptar}
                     exito
@@ -341,7 +341,7 @@ export function EquipoDelLider({
               {t.desde(fechaCorta(p.desde, idioma))}
             </Text>
             {digitos ? (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
                 <Boton
                   texto={t.whatsapp}
                   exito
