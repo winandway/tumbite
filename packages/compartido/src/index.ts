@@ -159,3 +159,4 @@ export * from './enlacesApp';
 export * from './redesSociales';
 export * from './postulacionGerente';
 export * from './videosPublicados';
+export * from './flexClasificar';

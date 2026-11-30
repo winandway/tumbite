@@ -264,6 +264,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   regalos_en_revision: 'antifraude',
   usos_cupon_divoox: 'antifraude',
   // Datos de un negocio (restaurante, empresa de Flex o franquicia) y de sus envíos
+  clasif_grupos: 'empresa',
+  clasif_lotes: 'empresa',
+  clasif_paquetes: 'empresa',
+  clasif_subgrupos: 'empresa',
   claves_restaurante: 'empresa',
   empresa_auditoria: 'empresa',
   empresa_centros: 'empresa',

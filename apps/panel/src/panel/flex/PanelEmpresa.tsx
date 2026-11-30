@@ -1,3 +1,4 @@
+import { Clasificar } from './Clasificar';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -451,6 +452,7 @@ function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma 
         ...item('shipments'),
         ...item('operativas'),
         ...item('labels'),
+        ...item('sort', 'envios.ver'),
         ...item('returns'),
         ...item('incidents'),
       ],
@@ -483,6 +485,8 @@ function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma 
   const envioId = /^shipments\/([0-9a-f-]{36})$/.exec(sub)?.[1];
   const paqueteId = /^packages\/([0-9a-f-]{36})$/.exec(sub)?.[1];
   const rutaOperativaId = /^operativas\/([0-9a-f-]{36})$/.exec(sub)?.[1];
+  // C-FLEX-CLASIFICAR: «Clasificar» (elige el lote) y «Clasificar» de un lote.
+  const loteClasificar = /^sort\/([0-9a-f-]{36})$/.exec(sub)?.[1];
   if (sub === '') contenido = <Inicio ctx={ctx} resumen={ficha.resumen} />;
   else if (sub === 'profile') contenido = <Perfil ctx={ctx} />;
   else if (sub === 'hubs') contenido = <Centros ctx={ctx} />;
@@ -495,6 +499,8 @@ function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma 
   else if (paqueteId) contenido = <DetallePaquete ctx={ctx} paqueteId={paqueteId} />;
   else if (sub === 'import') contenido = <Importar ctx={ctx} />;
   else if (sub === 'labels') contenido = <Etiquetas ctx={ctx} />;
+  else if (sub === 'sort') contenido = <Clasificar ctx={ctx} />;
+  else if (loteClasificar) contenido = <Clasificar ctx={ctx} loteId={loteClasificar} />;
   else if (sub === 'routes') contenido = <LotesRutas ctx={ctx} />;
   else if (sub === 'operativas') contenido = <RutasOperativas ctx={ctx} />;
   else if (rutaOperativaId) contenido = <DetalleRutaOperativa ctx={ctx} rutaId={rutaOperativaId} />;

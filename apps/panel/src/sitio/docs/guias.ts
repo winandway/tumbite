@@ -5041,6 +5041,49 @@ const es: SeccionDocs[] = [
         nota: 'Las comisiones de Divoox Flex se cobran de tu billetera (guía «tu billetera, recargas, comisiones y comprobantes»).',
       },
       {
+        id: 'flex-sorting',
+        titulo: 'Divoox Flex: clasificar el lote en grupos y bolsas',
+        resumen:
+          'Reparte el camión que llegó en grupos por zona de la ciudad y en bolsas que son tramos seguidos de una ruta. Escanea cada paquete y la pantalla te dice en grande, y en voz alta, a qué bolsa va. Al cerrar la bolsa nace su ruta en orden.',
+        explicacion: [
+          'Un lote es lo que llega en un camión a una ciudad. Antes de salir a repartir, hay que repartirlo en el almacén: eso es clasificar. Es el mismo trabajo que hacen las estaciones de reparto de los grandes, guiado por la pantalla y sin máquinas.',
+          'Los grupos se arman solos por la dirección de cada envío, dentro de un radio desde tu centro de carga: un grupo es un corredor de la ciudad. Cada grupo tiene un número y un color.',
+          'Cada grupo se parte en bolsas: la bolsa A son las primeras paradas de la ruta del grupo, la B las siguientes, y así. Una bolsa es siempre un tramo seguido y de un solo grupo: nunca mezcla zonas.',
+          'Cada paquete recibe su código de clasificación, por ejemplo «G2-B·14»: grupo 2, bolsa B, parada 14. Puedes imprimir la etiqueta de clasificación con ese código en grande, el color del grupo, el lote y el QR.',
+          'Escanea con la cámara del celular o con una pistola lectora conectada a la computadora. Lo que está fuera del radio, sin ubicación o se retira en un punto no entra en ninguna bolsa: la pantalla te dice que lo apartes.',
+          'Cuando una bolsa tiene todos sus paquetes, ciérrala: se crea su ruta con las paradas en orden, lista para asignar a un conductor. Si falta alguno, puedes cerrarla sin él: queda apartado y la ruta lleva solo lo que llegó.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-clasificar-1-es.webp',
+            alt: 'Pantalla Clasificar con cuatro grupos de colores y sus bolsas.',
+            pie: 'Los grupos del lote, cada uno con su color y sus bolsas.',
+          },
+          {
+            src: '/docs/flex-clasificar-2-es.webp',
+            alt: 'Un paquete escaneado: el código G2-B·14 en grande sobre el color azul del grupo 2.',
+            pie: 'Al escanear, el destino del paquete en grande.',
+          },
+          {
+            src: '/docs/flex-clasificar-3-es.webp',
+            alt: 'La bolsa cerrada con su ruta de veinte paradas en orden.',
+            pie: 'Bolsa cerrada: su ruta en orden, lista para asignar.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo clasifico un lote en el almacén?',
+          '¿Qué significa el código G2-B·14 de la etiqueta?',
+          '¿Puedo usar una pistola lectora?',
+          '¿Qué hago con un paquete que falta en una bolsa?',
+        ],
+        pasos: [
+          'Crea el lote con los paquetes que llegaron y elige su centro de carga.',
+          'Entra en «Clasificar», elige el lote y toca «Clasificar lote».',
+          'Escanea cada paquete y ponlo en la bolsa que dice la pantalla.',
+          'Con la bolsa completa, toca «Cerrar bolsa» y asigna la ruta a tu conductor.',
+        ],
+      },
+      {
         id: 'flex-operations',
         titulo: 'Divoox Flex: avisos, orden sugerido, capacidad e indicadores de tu operación',
         resumen:
@@ -10871,6 +10914,49 @@ const en: SeccionDocs[] = [
           'When the driver returns, confirm each package they hand you in “Returns”.',
         ],
         nota: 'Divoox Flex commissions are charged from your wallet (see “your wallet, top-ups, commissions and receipts”).',
+      },
+      {
+        id: 'flex-sorting',
+        titulo: 'Divoox Flex: sort the lot into groups and bags',
+        resumen:
+          'Split the truck that arrived into groups by area of the city and into bags that are consecutive stretches of a route. Scan each package and the screen tells you, in big letters and out loud, which bag it goes in. Closing a bag creates its route, in order.',
+        explicacion: [
+          'A lot is what arrives on a truck to a city. Before drivers head out, it has to be split up in the warehouse: that is sorting. It is the same job the big delivery stations do, guided by the screen and with no machines.',
+          'Groups are built automatically from each shipment’s address, within a radius of your hub: a group is a corridor of the city. Each group has a number and a color.',
+          'Each group is split into bags: bag A holds the first stops of the group’s route, bag B the next ones, and so on. A bag is always one consecutive stretch from a single group: it never mixes areas.',
+          'Each package gets its sort code, for example “G2-B·14”: group 2, bag B, stop 14. You can print the sort label with that code in big letters, the group color, the lot and the QR code.',
+          'Scan with your phone camera or with a scanner gun plugged into the computer. Anything outside the radius, without a location or picked up at a point goes into no bag: the screen tells you to set it aside.',
+          'When a bag has all its packages, close it: its route is created with the stops in order, ready to assign to a driver. If one is missing, you can close it without it: it is set aside and the route carries only what arrived.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-clasificar-1-en.webp',
+            alt: 'Sort screen with four colored groups and their bags.',
+            pie: 'The lot’s groups, each with its color and bags.',
+          },
+          {
+            src: '/docs/flex-clasificar-2-en.webp',
+            alt: 'A scanned package: the code G2-B·14 in big letters on group 2’s blue.',
+            pie: 'When you scan, the package’s destination in big letters.',
+          },
+          {
+            src: '/docs/flex-clasificar-3-en.webp',
+            alt: 'The closed bag with its twenty-stop route in order.',
+            pie: 'Bag closed: its route in order, ready to assign.',
+          },
+        ],
+        preguntas: [
+          'How do I sort a lot in the warehouse?',
+          'What does the code G2-B·14 on the label mean?',
+          'Can I use a scanner gun?',
+          'What do I do with a package missing from a bag?',
+        ],
+        pasos: [
+          'Create the lot with the packages that arrived and choose its hub.',
+          'Go to “Sort”, choose the lot and tap “Sort lot”.',
+          'Scan each package and put it in the bag the screen shows.',
+          'When the bag is complete, tap “Close bag” and assign the route to your driver.',
+        ],
       },
       {
         id: 'flex-operations',
