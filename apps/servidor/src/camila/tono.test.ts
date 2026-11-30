@@ -376,6 +376,7 @@ describe('C-CAMILA-ENLACE-GUIA: toda respuesta que sale de una guía termina con
       {
         etiqueta: 'Ver la guía con capturas →',
         url: 'https://divoox.com/es/docs/ordering/ride-moto',
+        tipo: 'guia',
       },
     ]);
     // Una dirección de otro sitio no se vuelve enlace de guía.
@@ -408,8 +409,13 @@ describe('C-CAMILA-ENLACE-GUIA: toda respuesta que sale de una guía termina con
       {
         etiqueta: 'Ver la guía con capturas →',
         url: 'https://divoox.com/es/docs/ordering/ride-moto',
+        tipo: 'guia',
       },
-      { etiqueta: 'Ver el video →', url: 'https://divoox.com/es/docs/ordering/ride-moto#video' },
+      {
+        etiqueta: 'Ver el video →',
+        url: 'https://divoox.com/es/docs/ordering/ride-moto#video',
+        tipo: 'video',
+      },
     ]);
     // Solo el ancla del video: otra ancla, u otro sitio, no se vuelve enlace.
     expect(

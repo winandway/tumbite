@@ -60,7 +60,10 @@ const LINEA_VIDEO =
  */
 const LINEA_RED =
   /^(Facebook →|Instagram →|TikTok →|YouTube →) (https:\/\/www\.(?:facebook|instagram|tiktok|youtube)\.com\/[A-Za-z0-9@._/-]+)$/;
-export type TrozoMensaje = { texto: string } | { etiqueta: string; url: string };
+/** El renglón tocable: el enlace a una guía de Docs, a un video o a una red de Divoox. */
+export type TipoEnlaceChat = 'guia' | 'video' | 'red';
+export type TrozoMensaje =
+  { texto: string } | { etiqueta: string; url: string; tipo: TipoEnlaceChat };
 /** Parte el texto de un mensaje en párrafos de texto y enlaces a guías, en su orden. */
 export function trozosDeMensaje(texto: string): TrozoMensaje[] {
   const trozos: TrozoMensaje[] = [];
@@ -71,13 +74,15 @@ export function trozosDeMensaje(texto: string): TrozoMensaje[] {
     parrafo = [];
   };
   for (const linea of texto.split('\n')) {
-    const m =
-      LINEA_GUIA.exec(linea.trim()) ??
-      LINEA_VIDEO.exec(linea.trim()) ??
-      LINEA_RED.exec(linea.trim());
+    const l = linea.trim();
+    const guia = LINEA_GUIA.exec(l);
+    const video = guia ? null : LINEA_VIDEO.exec(l);
+    const red = guia || video ? null : LINEA_RED.exec(l);
+    const m = guia ?? video ?? red;
     if (m?.[1] && m[2]) {
       cerrar();
-      trozos.push({ etiqueta: m[1], url: m[2] });
+      // C-CAMILA-REDES-VIDEOS: cada renglón dice qué es (el chat le pone su propia marca).
+      trozos.push({ etiqueta: m[1], url: m[2], tipo: guia ? 'guia' : video ? 'video' : 'red' });
     } else parrafo.push(linea);
   }
   cerrar();

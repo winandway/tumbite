@@ -529,6 +529,13 @@ for (const idioma of ['es', 'en'] as const) {
       `https://divoox.com${pre}/docs/ordering/ride-moto`,
     );
     await expect(chat.getByTestId('chat-mensaje-camila').last()).toContainText(T.boton);
+    // C-CAMILA-REDES-VIDEOS: la guía de la moto tiene su video publicado: va como su propio enlace
+    // tocable (no cuenta como enlace de guía), antes del de la guía.
+    await expect(chat.getByTestId('chat-enlace-video')).toHaveCount(1);
+    await expect(chat.getByTestId('chat-enlace-video')).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.youtube\.com\/shorts\//,
+    );
     // La dirección larga no se ve en el chat.
     await expect(chat).not.toContainText('divoox.com');
     if (CAPTURAS) await p.screenshot({ path: join(CARPETA, `camila-web-guia-${idioma}.png`) });

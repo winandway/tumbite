@@ -210,7 +210,7 @@ export function ChatSoporteApp() {
           'url' in trozo ? (
             <Pressable
               key={i}
-              testID="chat-enlace-guia"
+              testID={`chat-enlace-${trozo.tipo}`}
               accessibilityRole="link"
               onPress={() => abrirPagina(trozo.url)}
               style={{ paddingVertical: 6 }}

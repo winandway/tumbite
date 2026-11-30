@@ -328,7 +328,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
                         href={trozo.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        data-testid="chat-enlace-guia"
+                        data-testid={`chat-enlace-${trozo.tipo}`}
                       >
                         {trozo.etiqueta}
                       </a>
