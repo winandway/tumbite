@@ -71,12 +71,14 @@ async function quieta(p: Page) {
 }
 
 /** Lo que cambia solo (mapas de terceros) se tapa: no es diseño nuestro. */
-const tapar = (p: Page) => [p.locator('.leaflet-container'), p.locator('.gm-style')];
-/** En Clientes, además, el anuncio de arriba rota solo (pasa de un aviso a otro). */
-const taparCliente = (p: Page) => [
-  ...tapar(p),
-  p.getByRole('button', { name: /Comercios aliados|partner/i }),
+const tapar = (p: Page) => [
+  p.locator('.leaflet-container'),
+  p.locator('.gm-style'),
+  // La carretera animada de la portada web (los vehículos se mueven sin parar).
+  p.locator('.ld-carretera'),
 ];
+/** En Clientes, además, la portada de arriba se elige al azar en cada visita (C-CABECERA-SOLO-ABIERTOS). */
+const taparCliente = (p: Page) => [...tapar(p), p.locator('[data-testid^="portada-"]')];
 
 test.describe('C-CANDADO-VISUAL · web pública', () => {
   for (const [nombre, ruta] of [
