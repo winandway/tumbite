@@ -430,7 +430,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // vehículos miran si su ciudad está en modo piloto (`ciudades_piloto`, una fila por ciudad).
       // +2 (30 nov 2026, C-PEDIR-NO-QUITA-VERDE, 2922b943e8): dos tablas nuevas apuntan a usuarios y el
       // borrado de las dos cuentas de la ruta comprueba la clave de cada una (una lectura por cuenta).
-      ['f1', 529 + 2 * objetosEsquema],
+      // +2 (30 nov 2026, C-GERENTE-ZONA): borrar la cuenta mira también su cargo de Gerente de Zona
+      // (`gerentes_zona`, historial; dos lecturas por su índice de persona).
+      ['f1', 531 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
