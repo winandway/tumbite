@@ -30,6 +30,8 @@ export const TEXTOS_AGENTE = {
     tituloCodigo: 'Escribe el código que te mandamos',
     ayudaCodigo:
       'Te mandamos un código de 6 números a tu correo. Sirve una vez y vence en 10 minutos.',
+    ayudaCodigoWhatsapp:
+      'Te mandamos un código de 6 números por WhatsApp a tu celular. Sirve una vez y vence en 10 minutos.',
     codigo: 'Código de 6 números',
     confirmar: 'Confirmar',
     otroCodigo: 'Volver y pedir otro código',
@@ -158,7 +160,7 @@ export const TEXTOS_AGENTE = {
           'Nunca pagues sin el código. Un código ya pagado, vencido o cancelado no sirve: el panel lo dice.',
           'Varios códigos equivocados seguidos bloquean los pagos. Divoox los reactiva.',
           'Tu sesión se cierra sola a los 30 minutos sin usarla. Toca «Salir» si te levantas del puesto.',
-          'No compartas tu contraseña ni el código que llega a tu correo.',
+          'No compartas tu contraseña ni el código que te llega por WhatsApp o por correo. Para tenerlo a mano, agrega este panel a la pantalla de inicio de tu celular desde el menú del navegador.',
         ],
       },
     ],
@@ -186,6 +188,8 @@ export const TEXTOS_AGENTE = {
     empezarDeNuevo: 'Start over',
     tituloCodigo: 'Enter the code we sent you',
     ayudaCodigo: 'We sent a 6-digit code to your email. It works once and expires in 10 minutes.',
+    ayudaCodigoWhatsapp:
+      'We sent a 6-digit code to your phone on WhatsApp. It works once and expires in 10 minutes.',
     codigo: '6-digit code',
     confirmar: 'Confirm',
     otroCodigo: 'Go back and get another code',
@@ -307,7 +311,7 @@ export const TEXTOS_AGENTE = {
           'Never pay without the code. A code that was paid, expired, or canceled won’t work: the panel says so.',
           'Several wrong codes in a row lock payouts. Divoox turns them back on.',
           'Your session closes by itself after 30 minutes without use. Tap “Sign out” if you step away.',
-          'Don’t share your password or the code sent to your email.',
+          'Don’t share your password or the code we send you on WhatsApp or by email. To keep it handy, add this panel to your phone’s home screen from the browser menu.',
         ],
       },
     ],

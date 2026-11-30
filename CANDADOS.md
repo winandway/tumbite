@@ -8499,3 +8499,9 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas en ROJO comprobadas** (`whatsappEntrante.test.ts`): sin la comprobación del número del dueño, el otro número y la cuenta del equipo que no es el dueño reciben el enlace; con la búsqueda vieja, ocho pruebas del WhatsApp entrante fallan (el escenario ahora usa el celular canónico real, solo dígitos).
 - **No tocar:** no quitar `esNumeroDeRichard` ni dar enlaces del panel por la IA; no volver a comparar el celular con «+» contra el canónico.
 - **Cómo comprobar:** Richard le escribe a Camila «pásame el link de las ciudades» y recibe los tres enlaces de ciudades; desde otro número la misma frase no trae ningún enlace del panel.
+## C-AGENTE-CODIGO-WHATSAPP y C-AGENTE-INSTALABLE · El agente entra con código por WhatsApp e instala su panel en el celular (30 nov 2026, Gerencia, entrega de la venta de saldo) — todos los países · servidor y panel
+
+- Qué faltaba: el código de entrada del agente salía solo por correo, y el panel del agente no se podía agregar a la pantalla de inicio (no tenía manifiesto).
+- Qué se hizo: si el agente nació de una cuenta (`usuario_id`) y tiene celular, y WhatsApp sale hoy a ese número (`canalesPara`), el código va por WhatsApp con la plantilla de códigos. Si no sale, va por correo. La respuesta dice el canal y la pantalla lo nombra. El panel enlaza `/agent/manifest.json` y las marcas de iPhone al abrir `/agent` (`apps/panel/src/agente/instalable.ts`).
+- Pruebas: `apps/servidor/src/rutas/agentesCodigoWhatsapp.test.ts` (roja sin el envío) y `apps/panel/src/agente/instalable.test.ts` (roja sin el manifiesto).
+- Qué NO tocar: el envío por WhatsApp se anota a la cuenta del agente (sms_enviados exige una cuenta). Un agente sin cuenta detrás sigue con el correo.

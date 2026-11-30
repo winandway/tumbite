@@ -44,6 +44,8 @@ import {
   ponerPin,
 } from '../agentesCaja';
 import { enviarCorreo } from '../correo';
+import { canalesPara } from '../telefonoVuelta';
+import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
 import { entornoDe } from '../entorno';
 import type { Env } from '../env';
@@ -159,7 +161,9 @@ agentes.post('/agent/login', async (c) => {
   );
   const db = base(c);
   const a = await db
-    .prepare('SELECT id, nombre, correo, idioma, estado, clave_hash FROM agentes WHERE correo = ?')
+    .prepare(
+      'SELECT id, nombre, correo, idioma, estado, clave_hash, telefono, usuario_id FROM agentes WHERE correo = ?',
+    )
     .bind(d.correo)
     .first<{
       id: string;
@@ -168,6 +172,8 @@ agentes.post('/agent/login', async (c) => {
       idioma: string;
       estado: string;
       clave_hash: string | null;
+      telefono: string | null;
+      usuario_id: string | null;
     }>();
   // Mismo mensaje y mismo tiempo si el correo no existe, la clave está mal o la cuenta no tiene clave.
   const claveOk = await verificarClave(d.clave, a?.clave_hash ?? (await hashFalso()));
@@ -193,6 +199,29 @@ agentes.post('/agent/login', async (c) => {
     )
     .run();
   const en = a.idioma !== 'es';
+  // C-AGENTE-CODIGO-WHATSAPP: el código va primero por WhatsApp al celular del agente (como los
+  // grandes, que confirman la entrada en el teléfono). Solo si el agente nació de una cuenta (el envío
+  // queda anotado a esa cuenta) y WhatsApp sale hoy a ese número. Si no sale, va por correo.
+  if (
+    a.telefono &&
+    a.usuario_id &&
+    (await canalesPara(c.env, db, a.telefono)).includes('whatsapp')
+  ) {
+    const ref = await enviarCodigoWhatsapp(c.env, db, {
+      usuarioId: a.usuario_id,
+      para: a.telefono,
+      codigo,
+      idioma: en ? 'en' : 'es',
+    });
+    if (ref) {
+      c.header('Set-Cookie', cookie(token, MINUTOS_CODIGO * 60));
+      return c.json({
+        paso: 'codigo',
+        canal: 'whatsapp',
+        ...(enLocalOPruebas(c) ? { codigoPrueba: codigo } : {}),
+      });
+    }
+  }
   const envio = await enviarCorreo(c.env, {
     de: 'avisos',
     para: a.correo,
@@ -210,7 +239,11 @@ agentes.post('/agent/login', async (c) => {
     );
   c.header('Set-Cookie', cookie(token, MINUTOS_CODIGO * 60));
   // En local y en el sitio de pruebas el código vuelve en la respuesta (los correos de prueba no salen).
-  return c.json({ paso: 'codigo', ...(enLocalOPruebas(c) ? { codigoPrueba: codigo } : {}) });
+  return c.json({
+    paso: 'codigo',
+    canal: 'correo',
+    ...(enLocalOPruebas(c) ? { codigoPrueba: codigo } : {}),
+  });
 });
 
 agentes.post('/agent/verify', async (c) => {

@@ -27,6 +27,7 @@ import { SelectorIdioma } from '../SelectorIdioma';
 import { Campo, CampoClave } from '../panel/CampoClave';
 import { Turnstile, reiniciarTurnstile } from '../panel/Turnstile';
 import { pedir } from '../panel/api';
+import { hacerInstalable } from './instalable';
 import { ir } from '../ruta';
 import { conIdioma } from '../rutaIdioma';
 import { TEXTOS_AGENTE } from './textos';
@@ -130,6 +131,8 @@ export function Agente({
   const t = enIdioma(TEXTOS_AGENTE, idioma);
   const [yo, setYo] = useState<Yo | null>(null);
   const [paso, setPaso] = useState<'cargando' | 'entrar' | 'codigo' | 'dentro'>('cargando');
+  // C-AGENTE-CODIGO-WHATSAPP: por dónde llegó el código (WhatsApp o correo), para decirlo bien.
+  const [canal, setCanal] = useState<'whatsapp' | 'correo'>('correo');
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<{ agente: Yo }>('GET', '/datos/agent/me');
@@ -140,6 +143,8 @@ export function Agente({
       setPaso((p) => (p === 'codigo' ? p : 'entrar'));
     }
   }, []);
+  // C-AGENTE-INSTALABLE: el panel se puede agregar a la pantalla de inicio como aplicación.
+  useEffect(() => hacerInstalable(), []);
   useEffect(() => {
     if (ruta === '/agent/password') return;
     let vivo = true;
@@ -192,9 +197,21 @@ export function Agente({
           </p>
         </main>
       ) : paso === 'entrar' ? (
-        <Entrar t={t} idioma={idioma} alPasar={() => setPaso('codigo')} />
+        <Entrar
+          t={t}
+          idioma={idioma}
+          alPasar={(c) => {
+            setCanal(c);
+            setPaso('codigo');
+          }}
+        />
       ) : paso === 'codigo' ? (
-        <SegundoPaso t={t} alEntrar={() => void cargar()} alVolver={() => setPaso('entrar')} />
+        <SegundoPaso
+          t={t}
+          canal={canal}
+          alEntrar={() => void cargar()}
+          alVolver={() => setPaso('entrar')}
+        />
       ) : yo ? (
         <Dentro t={t} idioma={idioma} yo={yo} recargar={cargar} />
       ) : null}
@@ -210,7 +227,15 @@ export function Agente({
 
 // ───────────────────────────── Entrar ─────────────────────────────
 
-function Entrar({ t, idioma, alPasar }: { t: T; idioma: Idioma; alPasar: () => void }) {
+function Entrar({
+  t,
+  idioma,
+  alPasar,
+}: {
+  t: T;
+  idioma: Idioma;
+  alPasar: (canal: 'whatsapp' | 'correo') => void;
+}) {
   const b = useBorrador({
     formulario: 'agente-entrar',
     inicial: { correo: '', clave: '' },
@@ -247,9 +272,12 @@ function Entrar({ t, idioma, alPasar }: { t: T; idioma: Idioma; alPasar: () => v
         await pedir('POST', '/datos/agent/password/forgot', { correo: v.correo });
         setOlvideListo(true);
       } else {
-        await pedir('POST', '/datos/agent/login', { correo: v.correo, clave: v.clave });
+        const r = await pedir<{ canal?: string }>('POST', '/datos/agent/login', {
+          correo: v.correo,
+          clave: v.clave,
+        });
         await b.limpiar();
-        alPasar();
+        alPasar(r.canal === 'whatsapp' ? 'whatsapp' : 'correo');
       }
     } catch (x) {
       setError(mensaje(x));
@@ -328,10 +356,12 @@ function SegundoPaso({
   t,
   alEntrar,
   alVolver,
+  canal,
 }: {
   t: T;
   alEntrar: () => void;
   alVolver: () => void;
+  canal: 'whatsapp' | 'correo';
 }) {
   // El código de un solo uso nunca se guarda en el navegador (regla de borradores: lo sensible no).
   const [codigo, setCodigo] = useState('');
@@ -355,7 +385,9 @@ function SegundoPaso({
     <main className="agente-caja" data-testid="agente-codigo">
       <ShieldCheck className="agente-escudo" size={36} aria-hidden="true" />
       <h1>{t.tituloCodigo}</h1>
-      <p className="pista">{t.ayudaCodigo}</p>
+      <p className="pista" data-testid="agente-codigo-canal" data-canal={canal}>
+        {canal === 'whatsapp' ? t.ayudaCodigoWhatsapp : t.ayudaCodigo}
+      </p>
       <form onSubmit={enviar} noValidate>
         <div className="campo">
           <label htmlFor="agente-codigo-entrada">{t.codigo}</label>

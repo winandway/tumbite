@@ -210,7 +210,21 @@ for (const idioma of ['es', 'en'] as const) {
       pa.waitForResponse((r) => r.url().endsWith('/datos/agent/login')),
       entrar.locator('button[type="submit"]').click(),
     ]);
-    const { codigoPrueba } = (await respuesta.json()) as { codigoPrueba: string };
+    const { codigoPrueba, canal } = (await respuesta.json()) as {
+      codigoPrueba: string;
+      canal: string;
+    };
+    // C-AGENTE-CODIGO-WHATSAPP: la respuesta y la pantalla dicen por dónde llegó el código.
+    expect(['whatsapp', 'correo']).toContain(canal);
+    await expect(pa.getByTestId('agente-codigo-canal')).toHaveAttribute('data-canal', canal);
+    // C-AGENTE-INSTALABLE: el panel enlaza su manifiesto y el manifiesto se sirve.
+    await expect(pa.locator('link[rel="manifest"]')).toHaveAttribute(
+      'href',
+      '/agent/manifest.json',
+    );
+    const manifiesto = await pa.request.get('/agent/manifest.json');
+    expect(manifiesto.ok()).toBe(true);
+    expect(((await manifiesto.json()) as { start_url: string }).start_url).toBe('/agent');
     const segundo = pa.getByTestId('agente-codigo');
     await segundo.locator('input').fill(codigoPrueba);
     await foto(pa, 'agente-segundo-paso');
@@ -361,13 +375,31 @@ for (const idioma of ['es', 'en'] as const) {
     await pa.getByRole('button', { name: idioma === 'es' ? 'Ayuda' : 'Help' }).click();
     await expect(pa.getByTestId('agente-ayuda')).toBeVisible();
     // El panel cabe en un teléfono sin desbordarse.
-    await pa.setViewportSize({ width: 390, height: 800 });
+    // Gerencia: el agente trabaja desde el celular; se mide al ancho más chico común (375 px).
+    await pa.setViewportSize({ width: 375, height: 800 });
     await pa.getByRole('button', { name: idioma === 'es' ? 'Inicio' : 'Home' }).click();
     const sobraAgente = await pa.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(sobraAgente).toBeLessThanOrEqual(0);
     await foto(pa, 'agente-inicio-celular');
+    // Cada pestaña cabe en el celular de 375 px (Mi caja, Historial, Ayuda).
+    for (const [nombre, foto375] of [
+      [idioma === 'es' ? 'Mi caja' : 'My register', 'agente-caja-375'],
+      [idioma === 'es' ? 'Historial' : 'History', 'agente-historial-375'],
+      [idioma === 'es' ? 'Ayuda' : 'Help', 'agente-ayuda-375'],
+    ] as const) {
+      await pa.locator('.agente-pestanas').getByRole('button', { name: nombre }).click();
+      const sobra375 = await pa.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(sobra375, `${nombre} se desborda a 375 px`).toBeLessThanOrEqual(0);
+      await foto(pa, foto375);
+    }
+    await pa
+      .locator('.agente-pestanas')
+      .getByRole('button', { name: idioma === 'es' ? 'Inicio' : 'Home' })
+      .click();
 
     // ── El dinero quedó donde debe: ganancias, saldo, fondo y deuda. ──
     const despues = (await (
