@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
-import { NOMBRES_COLOR } from '@tumbite/compartido';
+import { nombreColor } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { crear, pedir } from '../api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
@@ -108,7 +108,12 @@ const T = {
     aparte: 'Apartados',
     apartaIntro: 'No van en ninguna bolsa: revísalos a mano.',
     lote: 'Lote',
-    color: (c: string) => NOMBRES_COLOR[c]?.es ?? '',
+    mover: 'Mover a bolsa…',
+    confirmarRehacer:
+      'Al volver a clasificar cambian los códigos: las etiquetas de clasificación ya impresas dejan de valer. ¿Seguir?',
+    confirmarSin: (n: number) =>
+      `Faltan ${n} paquetes. Quedarán apartados y la ruta llevará solo lo recibido. ¿Cerrar la bolsa?`,
+    color: (c: string) => nombreColor(c, 'es'),
   },
   en: {
     titulo: 'Sort',
@@ -148,11 +153,18 @@ const T = {
     aparte: 'Set aside',
     apartaIntro: 'They don’t go in any bag: check them by hand.',
     lote: 'Lot',
-    color: (c: string) => NOMBRES_COLOR[c]?.en ?? '',
+    mover: 'Move to bag…',
+    confirmarRehacer:
+      'Sorting again changes the codes: sort labels you already printed will no longer be valid. Continue?',
+    confirmarSin: (n: number) =>
+      `${n} packages are missing. They will be set aside and the route will carry only what was received. Close the bag?`,
+    color: (c: string) => nombreColor(c, 'en'),
   },
 };
 
 /** Texto blanco o negro según el color del grupo (el amarillo lleva negro). */
+const textosDe = (i: 'es' | 'en') => (i === 'en' ? T.en : T.es);
+
 const textoSobre = (fondo: string) => (fondo === '#F9A825' ? '#101010' : '#FFFFFF');
 
 function decir(texto: string, idioma: 'es' | 'en') {
@@ -175,6 +187,8 @@ type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[
 function Camara({ alLeer, idioma }: { alLeer: (codigo: string) => void; idioma: 'es' | 'en' }) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState('');
+  // Sin cámara en el navegador (o fuera de https): se usa la pistola o se escribe el código.
+  const soportada = typeof navigator !== 'undefined' && !!navigator.mediaDevices;
   const ultimo = useRef<{ codigo: string; en: number }>({ codigo: '', en: 0 });
   useEffect(() => {
     let flujo: MediaStream | null = null;
@@ -228,17 +242,16 @@ function Camara({ alLeer, idioma }: { alLeer: (codigo: string) => void; idioma: 
         }
         void mirar();
       })
-      .catch(() => setError(T[idioma].sinCamara));
-    if (!navigator.mediaDevices) setError(T[idioma].sinCamara);
+      .catch(() => setError(textosDe(idioma).sinCamara));
     return () => {
       vivo = false;
       window.clearTimeout(marco);
       flujo?.getTracks().forEach((t) => t.stop());
     };
   }, [alLeer, idioma]);
-  return error ? (
+  return error || !soportada ? (
     <p className="error-general" role="alert">
-      {error}
+      {error || textosDe(idioma).sinCamara}
     </p>
   ) : (
     <video
@@ -253,7 +266,7 @@ function Camara({ alLeer, idioma }: { alLeer: (codigo: string) => void; idioma: 
 
 export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) {
   const { empresa, idioma, raiz } = ctx;
-  const t = T[idioma === 'en' ? 'en' : 'es'];
+  const t = textosDe(idioma === 'en' ? 'en' : 'es');
   const [lotes, setLotes] = useState<Lote[] | null>(null);
   const [c, setC] = useState<Clasificacion | null>(null);
   const [error, setError] = useState('');
@@ -290,6 +303,8 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
   useEffect(cargar, [cargar]);
 
   async function clasificar() {
+    // Rehacer cambia los códigos: las etiquetas de clasificación ya impresas dejan de valer.
+    if (c?.clasificado && !window.confirm(t.confirmarRehacer)) return;
     setOcupado(true);
     setError('');
     try {
@@ -320,7 +335,7 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
           { codigo: limpio },
         );
         setLectura(r);
-        if (voz) decir(r.frase[idiomaVoz], idiomaVoz);
+        if (voz) decir(idiomaVoz === 'en' ? r.frase.en : r.frase.es, idiomaVoz);
         cargar();
       } catch (x) {
         const m = mensajeDe(x);
@@ -333,6 +348,7 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
   );
 
   async function cerrar(s: Subgrupo, sinLosFaltantes = false) {
+    if (sinLosFaltantes && !window.confirm(t.confirmarSin(s.total - s.recibidos))) return;
     setError('');
     try {
       const r = await crear<{
@@ -341,6 +357,21 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
       }>(`${BASE_FLEX}/empresas/${empresa.id}/subgrupos/${s.id}/cerrar`, { sinLosFaltantes });
       setRuta(r);
       cargar();
+    } catch (x) {
+      setError(mensajeDe(x));
+    }
+  }
+
+  async function mover(p: PaqueteC, subgrupoId: string) {
+    if (!subgrupoId) return;
+    setError('');
+    try {
+      setC(
+        await crear<Clasificacion>(
+          `${BASE_FLEX}/empresas/${empresa.id}/lotes/${loteId}/paquetes/${p.paqueteId}/mover`,
+          { subgrupoId },
+        ),
+      );
     } catch (x) {
       setError(mensajeDe(x));
     }
@@ -361,8 +392,8 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
   <div class="cuerpo"><div><div class="niv">${t.lote}: <b>${escapar(c.lote.nombre)}</b></div><div class="niv">${t.grupo}: <b>${g.numero}${g.nombre ? ` · ${escapar(g.nombre)}` : ''}</b></div><div class="niv">${t.bolsa}: <b>${s.letra}</b> · ${t.numero}: <b>${p.posicion}</b></div><div class="dest">${escapar(p.destinatario)}</div><div class="dir">${escapar(p.direccion)}</div><div class="cod">${escapar(p.codigoEtiqueta)}</div></div><img src="${qr}" alt=""></div>
 </div>`);
         }
-    ventana.document
-      .write(`<!doctype html><html lang="${idioma}"><head><meta charset="utf-8"><title>${t.imprimir}</title><style>
+    ventana.document.write(
+      `<!doctype html><html lang="${idioma}"><head><meta charset="utf-8"><title>${t.imprimir}</title><style>
 body{font-family:Montserrat,Arial,sans-serif;margin:0;color:#101010}
 .et{width:4in;height:3in;box-sizing:border-box;border:1px solid #2a2a2a;margin:0 0 .2in;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column}
 .cab{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-weight:700;font-size:14px}
@@ -371,7 +402,9 @@ body{font-family:Montserrat,Arial,sans-serif;margin:0;color:#101010}
 .niv{font-size:13px}.dest{font-size:14px;font-weight:700;margin-top:4px}.dir{font-size:12px}.cod{font-size:11px;color:#666B73;margin-top:4px}
 img{width:1.3in;height:1.3in}
 @page{size:4in 3in;margin:0}@media print{.et{margin:0;border:0}}
-</style></head><body>${filas.join('')}<script>window.onload=function(){window.print()}<\/script></body></html>`);
+</style></head><body>${filas.join('')}<script>window.onload=function(){window.print()}</scr` +
+        `ipt></body></html>`,
+    );
     ventana.document.close();
   }
 
@@ -568,7 +601,7 @@ img{width:1.3in;height:1.3in}
                     fontWeight: 700,
                   }}
                 >
-                  {lectura.frase[idiomaVoz]}
+                  {idiomaVoz === 'en' ? lectura.frase.en : lectura.frase.es}
                   <div style={{ fontSize: 16, fontWeight: 400 }}>{lectura.destinatario}</div>
                 </div>
               )}
@@ -702,6 +735,26 @@ img{width:1.3in;height:1.3in}
                         <li key={p.paqueteId}>
                           {p.codigoEtiqueta} · {p.destinatario} ·{' '}
                           <span className="pista">{p.direccion}</span>
+                          {puede && titulo !== t.retiro ? (
+                            <select
+                              aria-label={`${t.mover} ${p.codigoEtiqueta}`}
+                              value=""
+                              onChange={(e) => void mover(p, e.target.value)}
+                              style={{ marginLeft: 8 }}
+                            >
+                              <option value="">{t.mover}</option>
+                              {c?.grupos.flatMap((g) =>
+                                g.subgrupos
+                                  .filter((b) => b.estado === 'abierto')
+                                  .map((b) => (
+                                    <option key={b.id} value={b.id}>
+                                      {b.codigo}
+                                      {g.nombre ? ` · ${g.nombre}` : ''}
+                                    </option>
+                                  )),
+                              )}
+                            </select>
+                          ) : null}
                         </li>
                       ))}
                     </ul>

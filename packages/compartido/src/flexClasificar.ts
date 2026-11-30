@@ -82,16 +82,25 @@ export const NOMBRES_COLOR: Record<string, { es: string; en: string }> = {
   '#6D4C41': { es: 'marrón', en: 'brown' },
 };
 
+/** El nombre del color de un grupo, para decirlo en voz alta y en la pantalla. */
+export function nombreColor(color: string, idioma: 'es' | 'en'): string {
+  const n = new Map(Object.entries(NOMBRES_COLOR)).get(color);
+  return n ? (idioma === 'en' ? n.en : n.es) : '';
+}
+
 export const colorDeGrupo = (numero: number): string =>
   COLORES_GRUPO[(numero - 1) % COLORES_GRUPO.length] ?? COLORES_GRUPO[0];
 
-/** Letra del subgrupo: A…Z, después AA, AB… */
+/** Letras de las bolsas: sin I ni O, que en la etiqueta se confunden con 1 y 0 (ficha, ajuste 5). */
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/** Letra del subgrupo: A…Z sin I ni O; después AA, AB… */
 export function letraSubgrupo(indice: number): string {
   let n = indice;
   let s = '';
   do {
-    s = String.fromCharCode(65 + (n % 26)) + s;
-    n = Math.floor(n / 26) - 1;
+    s = LETRAS.charAt(n % LETRAS.length) + s;
+    n = Math.floor(n / LETRAS.length) - 1;
   } while (n >= 0);
   return s;
 }
@@ -155,7 +164,7 @@ export function clasificarLote(
   if (dentro.length > 1) {
     let mayor = -1;
     for (let i = 0; i < dentro.length; i++) {
-      const actual = dentro[i]!.rumbo;
+      const actual = dentro.at(i)!.rumbo;
       const anterior = dentro[(i - 1 + dentro.length) % dentro.length]!.rumbo;
       const salto = (actual - anterior + 360) % 360 || (i === 0 ? 360 : 0);
       if (salto > mayor) {
@@ -169,7 +178,7 @@ export function clasificarLote(
   const tandas: (typeof barrido)[] = [];
   let tanda: typeof barrido = [];
   for (let i = 0; i < barrido.length; i++) {
-    const p = barrido[i]!;
+    const p = barrido.at(i)!;
     const previo = tanda[tanda.length - 1];
     const salto = previo ? (p.rumbo - previo.rumbo + 360) % 360 : 0;
     if (tanda.length && (tanda.length >= maxPorGrupo || salto > hueco)) {
@@ -211,7 +220,7 @@ export function frasePaquete(
   d: { grupo: number; letra: string; posicion: number; color: string },
   idioma: 'es' | 'en',
 ): string {
-  const color = NOMBRES_COLOR[d.color]?.[idioma] ?? '';
+  const color = nombreColor(d.color, idioma);
   return idioma === 'en'
     ? `Group ${d.grupo}${color ? `, ${color}` : ''}. Bag ${d.letra}. Number ${d.posicion}.`
     : `Grupo ${d.grupo}${color ? `, ${color}` : ''}. Bolsa ${d.letra}. Número ${d.posicion}.`;

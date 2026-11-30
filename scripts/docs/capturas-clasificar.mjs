@@ -5,6 +5,7 @@
 // Salida: docs/capturas/funciones/flex-clasificar-<n>-<es|en>.png y
 //         apps/panel/public/docs/flex-clasificar-<n>-<es|en>.webp
 // Uso: node scripts/docs/capturas-clasificar.mjs
+/* eslint-disable security/detect-object-injection -- guion local: las claves salen de las listas fijas de este archivo */
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';

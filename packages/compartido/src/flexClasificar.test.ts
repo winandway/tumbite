@@ -94,7 +94,7 @@ describe('clasificar un lote', () => {
 
   it('código grande, letras y frase en voz alta', () => {
     expect(codigoClasificacion(2, 'B', 7)).toBe('G2-B·07');
-    expect([0, 1, 25, 26, 27].map(letraSubgrupo)).toEqual(['A', 'B', 'Z', 'AA', 'AB']);
+    expect([0, 1, 7, 8, 13, 23, 24, 25].map(letraSubgrupo)).toEqual(['A', 'B', 'H', 'J', 'P', 'Z', 'AA', 'AB']);
     expect(frasePaquete({ grupo: 2, letra: 'B', posicion: 7, color: '#1565C0' }, 'es')).toBe(
       'Grupo 2, azul. Bolsa B. Número 7.',
     );

@@ -532,3 +532,62 @@ flexClasificar.post('/empresas/:id/subgrupos/:subgrupoId/cerrar', async (c) => {
     201,
   );
 });
+
+const esquemaMover = z.object({ subgrupoId: z.string().min(1).max(64) });
+
+/**
+ * Mover a mano un paquete (y los demás de su mismo envío) a una bolsa abierta: lo que quedó fuera de
+ * zona o sin ubicación y el despachador sabe dónde va, o un corredor que el ángulo no ve (un río, una
+ * autopista). Entra al final de la bolsa. Nada sale de una bolsa cerrada.
+ */
+flexClasificar.post('/empresas/:id/lotes/:loteId/paquetes/:paqueteId/mover', async (c) => {
+  const actor = await actorDeEmpresa(c, c.req.param('id'));
+  exigirPermiso(actor, 'lotes.gestionar');
+  const d = await leerCuerpo(c, esquemaMover);
+  const db = base(c);
+  const lote = await loteDe(db, actor.empresaId, c.req.param('loteId'));
+  const origen = await db
+    .prepare(
+      `SELECT cp.paquete_id, cp.situacion, p.envio_id, e.entrega_tipo, s.estado AS estado_bolsa
+       FROM clasif_paquetes cp JOIN paquetes p ON p.id = cp.paquete_id JOIN envios e ON e.id = p.envio_id
+       LEFT JOIN clasif_subgrupos s ON s.id = cp.subgrupo_id
+       WHERE cp.paquete_id = ? AND cp.lote_id = ?`,
+    )
+    .bind(c.req.param('paqueteId'), lote.id)
+    .first<{
+      paquete_id: string;
+      situacion: string;
+      envio_id: string;
+      entrega_tipo: string | null;
+      estado_bolsa: string | null;
+    }>();
+  if (!origen) throw new ErrorDatos('Ese paquete no es de este lote.', undefined, 404);
+  if (origen.estado_bolsa === 'cerrado')
+    throw new ErrorDatos('Ese paquete ya va en una bolsa cerrada con su ruta.', undefined, 409);
+  if (origen.entrega_tipo === 'punto')
+    throw new ErrorDatos('Se retira en un punto: no va en una ruta a domicilio.', undefined, 409);
+  const destino = await db
+    .prepare('SELECT id, grupo_id, estado FROM clasif_subgrupos WHERE id = ? AND lote_id = ?')
+    .bind(d.subgrupoId, lote.id)
+    .first<{ id: string; grupo_id: string; estado: string }>();
+  if (!destino) throw new ErrorDatos('Esa bolsa no es de este lote.', 'subgrupoId', 404);
+  if (destino.estado === 'cerrado')
+    throw new ErrorDatos('Esa bolsa ya está cerrada.', 'subgrupoId', 409);
+  const ultima = await db
+    .prepare('SELECT COALESCE(MAX(posicion), 0) AS n FROM clasif_paquetes WHERE subgrupo_id = ?')
+    .bind(destino.id)
+    .first<{ n: number }>();
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE clasif_paquetes SET situacion = 'grupo', grupo_id = ?, subgrupo_id = ?, posicion = ?
+         WHERE lote_id = ? AND paquete_id IN (SELECT id FROM paquetes WHERE envio_id = ?)`,
+      )
+      .bind(destino.grupo_id, destino.id, (ultima?.n ?? 0) + 1, lote.id, origen.envio_id),
+    sentenciaAuditoria(db, actor, 'paquete.mover_bolsa', origen.paquete_id, {
+      subgrupoId: destino.id,
+      antes: origen.situacion,
+    }),
+  ]);
+  return c.json(await clasificacionDe(db, actor.empresaId, lote.id));
+});
