@@ -22,7 +22,7 @@ export const postulacionesGerente: Record<IdiomaAyuda, GuiaAyuda> = {
       'La lista se abre en «Nueva». Arriba cambias a «En revisión», «Aprobada», «Rechazada» o «Todas».',
       'La ficha muestra la cédula o RIF, el celular, el correo, la zona, si tiene local y su dirección, a qué se dedica, las horas al día, si conoce líneas de taxi o mototaxi, sus redes, y sus tres respuestas largas: experiencia, cómo conseguiría gente y por qué quiere el cargo. El celular y el correo salen enmascarados si tu acceso no incluye ver datos de contacto.',
       'Pásala a «En revisión» cuando la estés conversando; el número del menú baja. «Aprobada» o «Rechazada» la cierran. La nota interna sirve para dejar lo que se habló.',
-      'Aprobar NO nombra a nadie Gerente de Zona. El cargo lo da Richard, o quien él autorice, en Personas → «Equipos de zona» → «Crear el equipo de un Gerente de Zona». Si la persona todavía no tiene cuenta de Driver, queda invitada y su equipo se crea cuando la abre. Hay un solo Gerente de Zona por zona.',
+      'Aprobar NO nombra a nadie Gerente de Zona. El cargo lo da Richard, o quien él autorice, en su ficha de Verificaciones o de Repartidores → «Hacer Gerente de Zona», eligiendo la zona; ahí se crea su equipo con su código y su QR. Una zona puede tener varios Gerentes de Zona.',
       'Si la postulación la hizo el equipo para probar, toca «Marcar como prueba»: deja de contar en el número y queda marcada en la lista.',
     ],
     capturas: [
@@ -63,7 +63,7 @@ export const postulacionesGerente: Record<IdiomaAyuda, GuiaAyuda> = {
       'The list opens on “New.” At the top you switch to “Under review,” “Approved,” “Rejected” or “All.”',
       'The file shows the national ID or tax ID, mobile number, email, area, whether they have a shop and its address, what they do today, hours a day, whether they know taxi or moto-taxi lines, their social media, and their three long answers: experience, how they would bring people in and why they want the role. The mobile number and email are masked if your access doesn’t include contact details.',
       'Move it to “Under review” while you talk to them; the menu number goes down. “Approved” or “Rejected” close it. The internal note keeps what was discussed.',
-      'Approving does NOT appoint anyone as Zone Manager. Richard, or someone he authorizes, gives the role in People → “Zone teams” → “Create a Zone Manager’s team.” If the person doesn’t have a Driver account yet, they get an invitation and their team is created when they open it. There is one Zone Manager per area.',
+      'Approving does NOT appoint anyone as Zone Manager. Richard, or someone he authorizes, gives the role in their file under Verifications or Drivers → “Make Zone Manager,” choosing the zone; that creates their team with its code and QR. A zone can have several Zone Managers.',
       'If the team sent the application as a test, tap “Mark as test”: it stops counting in the number and is labeled in the list.',
     ],
     capturas: [

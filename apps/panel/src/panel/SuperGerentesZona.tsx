@@ -4,7 +4,7 @@ import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
 import { Insignia } from './diseno/Insignia';
-import { SelectorZona, errorGerente } from './HacerGerente';
+import { SelectorZona, errorGerente, gerentesPorZona } from './HacerGerente';
 import { useZonas } from './equipo/Piezas';
 import { usePermisos } from './permisosPanel';
 import { pedir } from './api';
@@ -68,7 +68,7 @@ const T = {
   es: {
     titulo: 'Gerentes de Zona',
     ayuda:
-      'En cada zona manda un solo Gerente de Zona, con un solo código para sumar gente a su equipo. Para nombrar a alguien, abre su ficha en Verificaciones o en Repartidores y toca «Hacer Gerente de Zona».',
+      'Cada Gerente de Zona tiene su propio código para sumar gente a su equipo, y una zona puede tener varios. Para nombrar a alguien, abre su ficha en Verificaciones o en Repartidores y toca «Hacer Gerente de Zona».',
     cargando: 'Cargando…',
     vacio: 'Todavía no hay Gerentes de Zona. Nómbralos desde la ficha de la persona.',
     porcentajes: 'Porcentajes',
@@ -138,7 +138,7 @@ const T = {
   en: {
     titulo: 'Zone Managers',
     ayuda:
-      'Each zone is led by a single Zone Manager, with a single code to add people to their team. To appoint someone, open their file in Verifications or Drivers and tap “Make Zone Manager.”',
+      'Each Zone Manager has their own code to add people to their team, and a zone can have several. To appoint someone, open their file in Verifications or Drivers and tap “Make Zone Manager.”',
     cargando: 'Loading…',
     vacio: 'There are no Zone Managers yet. Appoint them from the person’s file.',
     porcentajes: 'Percentages',
@@ -252,7 +252,7 @@ export function SuperGerentesZona({ base, idioma }: { base: string; idioma: Idio
     };
   }, [vuelta, idioma]);
   const gerentes = v?.gerentes ?? [];
-  const ocupadas = new Map(gerentes.map((g) => [g.zona.id, g.nombre]));
+  const ocupadas = gerentesPorZona(gerentes);
   return (
     <section className="super gz" data-testid="super-gerentes-zona" data-base={base}>
       <h1>

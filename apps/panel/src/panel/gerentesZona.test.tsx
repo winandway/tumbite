@@ -261,7 +261,7 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     );
   });
 
-  it('cambiar de zona: la zona ocupada no se puede elegir y un 409 se explica', async () => {
+  it('cambiar de zona: la zona con Gerente avisa quién está y deja sumarse (C-VARIOS-GERENTES); un 409 se explica', async () => {
     const llamadas = servidor({
       'GET /datos/admin/gerentes-zona': () => [
         200,
@@ -284,11 +284,12 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     const tarjeta = await screen.findByTestId('gerente-gz-1');
     await userEvent.click(within(tarjeta).getByRole('button', { name: 'Cambiar de zona' }));
     await elegirCiudad('Zona Dos');
-    expect(tarjeta.textContent).toContain('Esta zona ya tiene Gerente');
+    expect(tarjeta.textContent).toContain('Esta zona ya tiene Gerente: Otra Persona');
+    expect(tarjeta.textContent).toContain('Se suma como otro Gerente de Zona');
     expect(
       (within(tarjeta).getByRole('button', { name: 'Guardar la zona' }) as HTMLButtonElement)
         .disabled,
-    ).toBe(true);
+    ).toBe(false);
     await elegirCiudad('Ciudad Tres');
     await userEvent.click(within(tarjeta).getByRole('button', { name: 'Guardar la zona' }));
     await waitFor(() =>
@@ -320,13 +321,14 @@ describe('C-GERENTE-ZONA · «Hacer Gerente de Zona» desde una ficha', () => {
     });
     render(<HacerGerente usuarioId="u9" esGerente={false} base="/panel/x" idioma="es" />);
     await userEvent.click(screen.getByRole('button', { name: 'Hacer Gerente de Zona' }));
-    // La zona con Gerente dice que ya tiene uno y no deja nombrar.
+    // C-VARIOS-GERENTES: la zona con Gerente dice quién está y deja nombrar a otro más.
     await elegirCiudad('Zona Uno');
     expect(await screen.findByText(/Esta zona ya tiene Gerente/)).toBeTruthy();
+    expect(screen.getByText(/Se suma como otro Gerente de Zona/)).toBeTruthy();
     expect(
       (screen.getByRole('button', { name: 'Nombrar Gerente de Zona' }) as HTMLButtonElement)
         .disabled,
-    ).toBe(true);
+    ).toBe(false);
     await elegirCiudad('Zona Dos');
     await userEvent.click(screen.getByRole('button', { name: 'Nombrar Gerente de Zona' }));
     await waitFor(() =>

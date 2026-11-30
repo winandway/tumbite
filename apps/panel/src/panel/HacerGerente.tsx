@@ -11,8 +11,9 @@ import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 /**
  * C-GERENTE-ZONA (30 nov 2026) — todos los países. Piezas que comparten la sección «Gerentes de Zona»
  * y las fichas de Verificaciones y de Repartidores:
- * - `SelectorZona`: la zona con la pieza única de ciudades; la que ya tiene Gerente no se puede elegir
- *   («Esta zona ya tiene Gerente»), porque en cada zona manda UNO solo.
+ * - `SelectorZona`: la zona con la pieza única de ciudades; si ya tiene Gerente lo dice («Esta zona ya
+ *   tiene Gerente: …») y deja sumarse como otro (C-VARIOS-GERENTES, 30 nov 2026: una zona puede tener
+ *   varios Gerentes de Zona, cada uno con su código y su equipo).
  * - `HacerGerente`: el botón de la ficha que nombra a la persona (`POST /admin/gerentes-zona`).
  * - `errorGerente`: los 409 del servidor (`zona_ocupada`, `ya_es_gerente`, `falta_acuerdo`) en
  *   palabras claras, nunca el código pelado.
@@ -21,13 +22,14 @@ const T = {
   es: {
     buscar: 'Buscar zona',
     buscarPista: 'Escribe el nombre de la zona',
-    ocupada: (n: string) => `Esta zona ya tiene Gerente: ${n}`,
+    ocupada: (n: string) =>
+      `Esta zona ya tiene Gerente: ${n}. Se suma como otro Gerente de Zona, con su propio código y su equipo.`,
     sinZonas: 'Ninguna zona con ese nombre.',
     hacer: 'Hacer Gerente de Zona',
     cargo: 'Gerente de Zona',
     nombrar: 'Nombrar Gerente de Zona',
     cancelar: 'Cancelar',
-    elige: 'Elige la zona que va a dirigir. En cada zona manda un solo Gerente de Zona.',
+    elige: 'Elige la zona que va a dirigir. Una zona puede tener varios Gerentes de Zona.',
     listo: (n: string, z: string) =>
       `Listo: ${n} ya es Gerente de Zona de ${z}. Le llegó el aviso con su código y su enlace.`,
     ver: 'Ver en Gerentes de Zona',
@@ -44,13 +46,14 @@ const T = {
   en: {
     buscar: 'Search zone',
     buscarPista: 'Type the zone’s name',
-    ocupada: (n: string) => `This zone already has a Manager: ${n}`,
+    ocupada: (n: string) =>
+      `This zone already has a Manager: ${n}. They join as another Zone Manager, with their own code and team.`,
     sinZonas: 'No zone with that name.',
     hacer: 'Make Zone Manager',
     cargo: 'Zone Manager',
     nombrar: 'Appoint Zone Manager',
     cancelar: 'Cancel',
-    elige: 'Choose the zone they will lead. Each zone has a single Zone Manager.',
+    elige: 'Choose the zone they will lead. A zone can have several Zone Managers.',
     listo: (n: string, z: string) =>
       `Done: ${n} is now the Zone Manager of ${z}. They got the notice with their code and link.`,
     ver: 'View in Zone Managers',
@@ -81,8 +84,7 @@ export function errorGerente(e: unknown, idioma: Idioma): string {
 
 /**
  * Las zonas con la pieza única País → Estado → Ciudad (C-SELECTOR-CIUDAD-PANEL). `ocupadas`: zona →
- * nombre de su Gerente; esa zona se puede ver elegida, pero dice «Esta zona ya tiene Gerente» y no
- * pasa al formulario (`cambiar('')`).
+ * nombres de sus Gerentes; esa zona dice quién está y se puede elegir igual (C-VARIOS-GERENTES).
  */
 export function SelectorZona({
   zonas,
@@ -107,7 +109,7 @@ export function SelectorZona({
         valor={vista}
         alCambiar={(id) => {
           setVista(id);
-          cambiar(id && !ocupadas.has(id) ? id : '');
+          cambiar(id ?? '');
         }}
         idioma={idioma}
         pantalla="gerentes-zona"
@@ -124,6 +126,16 @@ export function SelectorZona({
 
 type GerenteCorto = { id: string; nombre: string; zona: { id: string; nombre: string } };
 
+/** Zona → nombres de sus Gerentes activos («Ana y Luis»): una zona puede tener varios. */
+export function gerentesPorZona(gerentes: { nombre: string; zona: { id: string } }[]) {
+  const mapa = new Map<string, string>();
+  for (const g of gerentes) {
+    const antes = mapa.get(g.zona.id);
+    mapa.set(g.zona.id, antes ? `${antes}, ${g.nombre}` : g.nombre);
+  }
+  return mapa;
+}
+
 /** Zona → nombre de su Gerente activo (de la misma lista que la sección). */
 export function useOcupadas(activo: boolean): Map<string, string> {
   const [mapa, setMapa] = useState<Map<string, string>>(new Map());
@@ -132,7 +144,7 @@ export function useOcupadas(activo: boolean): Map<string, string> {
     let vivo = true;
     pedir<{ gerentes: GerenteCorto[] }>('GET', '/datos/admin/gerentes-zona')
       .then((r) => {
-        if (vivo) setMapa(new Map((r.gerentes ?? []).map((g) => [g.zona.id, g.nombre])));
+        if (vivo) setMapa(gerentesPorZona(r.gerentes ?? []));
       })
       .catch((e: unknown) => console.warn('gerentes: no se pudo leer quién dirige cada zona', e));
     return () => {

@@ -4857,7 +4857,7 @@ const es: SeccionDocs[] = [
         resumen:
           'El Gerente de Zona lidera Divoox en su zona: recibe y organiza a los conductores, atiende a clientes y negocios, resuelve en sitio, vende saldo y abre la ciudad. Te postulas en línea desde divoox.com/gerentes.',
         explicacion: [
-          'Es la persona de Divoox en su zona, como los coordinadores de zona de las grandes plataformas de movilidad y reparto. Hay un solo Gerente de Zona por zona, con un solo código de equipo.',
+          'Es la persona de Divoox en su zona, como los coordinadores de zona de las grandes plataformas de movilidad y reparto. Cada Gerente de Zona tiene su propio código de equipo, y una zona grande puede tener más de uno.',
           'Buscamos empresarios o comerciantes con local u oficina, con liderazgo, tiempo para su zona y que conozcan su ciudad. No hace falta tener vehículo: el Gerente de Zona no trabaja como conductor.',
           'Cada persona que se registra con su código entra a su equipo. Conductores, dueños de motos y líneas de taxi o mototaxi que quieran trabajar con Divoox se unen al equipo del Gerente de Zona. En Divoox Driver, «Mi equipo» le muestra en vivo quién se registró, quién está aprobado y quién está conectado.',
           'El Gerente de Zona es un empresario: invierte su tiempo y sus propios recursos en su operación, su movilidad, su local u oficina, las reuniones con su gente y la publicidad local con la que mueve a su equipo. Cuanto más mueve a su equipo, más personas trabajan con él y más crece lo que gana.',
@@ -10774,7 +10774,7 @@ const en: SeccionDocs[] = [
         resumen:
           'A Zone Manager leads Divoox in their area: they welcome and organize drivers, serve customers and businesses, solve issues on site, sell balance and open the city. You apply online at divoox.com/zone-managers.',
         explicacion: [
-          'They are the Divoox person in their area, like the area coordinators at the major mobility and delivery platforms. There is one Zone Manager per area, with a single team code.',
+          'They are the Divoox person in their area, like the area coordinators at the major mobility and delivery platforms. Each Zone Manager has their own team code, and a large area can have more than one.',
           'We are looking for entrepreneurs or business owners with a shop or office, with leadership, time for their area, and who know their city. No vehicle is needed: a Zone Manager does not work as a driver.',
           'Everyone who signs up with their code joins their team. Drivers, motorbike owners, and taxi or moto-taxi lines that want to work with Divoox join the Zone Manager’s team. In Divoox Driver, “My team” shows them live who signed up, who is approved and who is online.',
           'A Zone Manager is an entrepreneur: they invest their own time and resources in their operation, from getting around and their shop or office to meetings with their people and the local advertising that keeps their team moving. The more they move their team, the more people work with them and the more their earnings grow.',
