@@ -6105,3 +6105,30 @@ CREATE TABLE IF NOT EXISTS llamados_bajas (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 0.5b-3 (30 nov 2026): bonos por meta armados desde el panel. El premio se crea con una sola sentencia
+-- que comprueba presupuesto y cupo contando los premios (uno por conductor y meta).
+CREATE TABLE IF NOT EXISTS metas_bono (
+  id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicios_json TEXT NOT NULL,
+  objetivo INTEGER NOT NULL CHECK (objetivo > 0),
+  bono INTEGER NOT NULL CHECK (bono > 0),
+  moneda TEXT NOT NULL,
+  presupuesto INTEGER NOT NULL CHECK (presupuesto > 0),
+  tope_ganadores INTEGER,
+  inicio TEXT NOT NULL,
+  fin TEXT NOT NULL,
+  activa INTEGER NOT NULL DEFAULT 1,
+  creado_por TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS metas_bono_vigentes ON metas_bono(activa, fin);
+CREATE TABLE IF NOT EXISTS metas_bono_premios (
+  meta_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (meta_id, conductor_id)
+);
+

@@ -141,3 +141,55 @@ avisosWhatsappRutas.put('/repartidor/llamados', async (c) => {
   await guardarRecibeLlamados(base(c), u.id, d.recibir);
   return c.json({ recibir: d.recibir });
 });
+
+// ───────── 0.5b-3: bonos por meta (el equipo los arma; el conductor ve su avance)
+
+avisosWhatsappRutas.get('/admin/saldo-regalos/metas', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const { listarMetas, TOPES_METAS } = await import('../metasBono');
+  const { results: zonas } = await db
+    .prepare(
+      'SELECT id, nombre, pais, moneda FROM zonas WHERE activa = 1 ORDER BY pais, nombre LIMIT 300',
+    )
+    .all<{ id: string; nombre: string; pais: string; moneda: string }>();
+  return c.json({ metas: await listarMetas(db), topes: TOPES_METAS, zonas });
+});
+
+avisosWhatsappRutas.post('/admin/saldo-regalos/metas', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const db = base(c);
+  const { crearMeta, esquemaMeta } = await import('../metasBono');
+  const d = await leerCuerpo(c, esquemaMeta);
+  const id = await crearMeta(db, d, yo.id);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(yo.id, 'meta_bono_crear', `meta_bono:${id}`, '{}', JSON.stringify(d))
+    .run();
+  return c.json({ id }, 201);
+});
+
+avisosWhatsappRutas.post('/admin/saldo-regalos/metas/:id/activa', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, z.object({ activa: z.boolean() }));
+  const { activarMeta } = await import('../metasBono');
+  await activarMeta(db, c.req.param('id'), d.activa);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(yo.id, 'meta_bono_activa', `meta_bono:${c.req.param('id')}`, '{}', JSON.stringify(d))
+    .run();
+  return c.json({ ok: true });
+});
+
+avisosWhatsappRutas.get('/repartidor/metas', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const { misMetas } = await import('../metasBono');
+  return c.json({ metas: await misMetas(base(c), u.id) });
+});

@@ -4004,5 +4004,27 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   "llamados_bajas": [
     "usuario_id",
     "creado_en"
+  ],
+  "metas_bono": [
+    "id",
+    "nombre",
+    "zona_id",
+    "servicios_json",
+    "objetivo",
+    "bono",
+    "moneda",
+    "presupuesto",
+    "tope_ganadores",
+    "inicio",
+    "fin",
+    "activa",
+    "creado_por",
+    "creado_en"
+  ],
+  "metas_bono_premios": [
+    "meta_id",
+    "conductor_id",
+    "monto",
+    "creado_en"
   ]
 };
