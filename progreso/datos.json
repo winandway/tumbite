@@ -388,6 +388,14 @@
       "para": "Con tu cuenta de Google (la que verificó los dos dominios), en Search Console, propiedad tumbite.com, Ajustes, Cambio de dirección: elegir divoox.com, tocar Validar y actualizar, y Confirmar el cambio. Las páginas de tumbite.com ya llevan a divoox.com; esto hace que Google pase los resultados más rápido.",
       "numero": 42,
       "destraba": "Que Google cambie más rápido los resultados de tumbite.com por divoox.com."
+    },
+    {
+      "numero": 43,
+      "id": "agente-comision",
+      "prioridad": "media",
+      "titulo": "Decide la comisión del Agente Divoox (porcentaje de lo que vende)",
+      "para": "Ya se puede poner por ciudad en Superadmin, Dinero, Agentes, Ciudades, Editar, «Comisión del agente». Hoy está vacía y dice «Sin definir»: no se calcula ninguna comisión hasta que la decidas.",
+      "destraba": "Que la caja del agente y su liquidación semanal le descuenten su comisión."
     }
   ],
   "terceros": [
@@ -567,6 +575,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Agente Divoox completo: PIN, caja, cierre, liquidación y agentes cerca",
+      "texto": "Todos los países con prepago, arranca en Venezuela. El agente crea un PIN de 4 números y lo escribe al pagar, vender, anular y cerrar el día. Puede anular una venta en sus primeros 10 minutos si el conductor no usó el saldo. «Mi caja» muestra lo vendido hoy, en la semana y en el mes, en efectivo y por pago móvil, con el cierre del día en un toque. Cada lunes nace la liquidación de la semana y el equipo la marca pagada con su referencia. Alertas por ventas raras, el mismo conductor muchas veces, fondo bajo y PIN bloqueado. Tope de ventas del día, bloqueo remoto y doble firma para fondos grandes. El equipo puede nombrar agente a cualquier cuenta, por ciudad. En Driver, «Agentes cerca de ti» con su WhatsApp. La comisión queda configurable y sin valor hasta que Richard la decida. Ficha de Cashea para comercios, sin integrarlo."
+    },
     {
       "fecha": "2026-11-30",
       "titulo": "Logística: clasificar el camión en grupos y bolsas",
@@ -1572,5 +1585,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 43
+  "siguienteProgreso": 44
 }
