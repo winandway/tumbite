@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#101010" />
+    <title>Divoox · Ficha de tu equipo (borrador)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Poppins:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --rojo: #f20d20;
+        --rojo-osc: #c20a1a;
+        --negro: #101010;
+        --gris: #666b73;
+        --borde: #2a2a2a1f;
+        --fondo: #f6f6f7;
+        --verde: #0e8a3e;
+        --verde-suave: #e8f6ee;
+        --rojo-suave: #fdecee;
+        --ambar: #b26a00;
+        --ambar-suave: #fff4e0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--fondo);
+        color: var(--negro);
+        font:
+          15px/1.45 Montserrat,
+          system-ui,
+          sans-serif;
+      }
+      .app {
+        max-width: 480px;
+        margin: 0 auto;
+        min-height: 100vh;
+        padding: 0 16px 40px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 0;
+      }
+      .logo {
+        font:
+          700 22px Poppins,
+          sans-serif;
+        letter-spacing: -0.5px;
+      }
+      .logo b {
+        color: var(--rojo);
+      }
+      .idioma {
+        border: 1px solid #d5d6d9;
+        background: #fff;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font: 600 13px Montserrat;
+        cursor: pointer;
+      }
+      .borrador {
+        background: var(--ambar-suave);
+        color: var(--ambar);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        font:
+          700 22px/1.2 Poppins,
+          sans-serif;
+        margin: 6px 0 4px;
+      }
+      .sub {
+        color: var(--gris);
+        margin: 0 0 14px;
+        font-size: 14px;
+      }
+      .buscar {
+        background: #fff;
+        border: 1px solid #2a2a2a;
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: 0 2px 8px #0000000d;
+      }
+      label {
+        font: 600 13px Montserrat;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .fila {
+        display: flex;
+        gap: 8px;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        font: 500 16px Montserrat;
+        padding: 12px;
+        border: 1px solid #c9cbcf;
+        border-radius: 10px;
+      }
+      button.prim {
+        background: var(--rojo);
+        color: #fff;
+        border: 0;
+        border-radius: 10px;
+        padding: 0 16px;
+        font: 600 15px Poppins;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .robot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        font-size: 12.5px;
+        color: var(--gris);
+      }
+      .robot span.caja {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--verde);
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--verde);
+        font-size: 12px;
+      }
+      .ejemplos {
+        display: flex;
+        gap: 8px;
+        margin: 12px 0 4px;
+        flex-wrap: wrap;
+      }
+      .ejemplos button {
+        border: 1px solid #d5d6d9;
+        background: #fff;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font: 500 13px Montserrat;
+        cursor: pointer;
+      }
+      .ejemplos button.on {
+        border-color: var(--negro);
+        font-weight: 600;
+      }
+      .tarjeta {
+        background: #fff;
+        border: 1px solid #2a2a2a;
+        border-radius: 14px;
+        margin-top: 14px;
+        box-shadow: 0 2px 8px #0000000d;
+        overflow: hidden;
+      }
+      .persona {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px;
+      }
+      .cara {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #e9eaec;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 700 20px Poppins;
+        color: var(--gris);
+        flex: none;
+      }
+      .persona h2 {
+        font: 700 18px Poppins;
+        margin: 0;
+      }
+      .persona p {
+        margin: 2px 0 0;
+        color: var(--gris);
+        font-size: 13px;
+      }
+      .luz {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border-top: 1px solid #eee;
+      }
+      .luz .ic {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        flex: none;
+      }
+      .luz.verde {
+        background: var(--verde-suave);
+      }
+      .luz.verde .ic {
+        background: var(--verde);
+      }
+      .luz.roja {
+        background: var(--rojo-suave);
+      }
+      .luz.roja .ic {
+        background: var(--rojo-osc);
+      }
+      .luz strong {
+        font: 700 16px Poppins;
+        display: block;
+      }
+      .luz small {
+        color: var(--gris);
+        font-size: 13px;
+      }
+      section {
+        padding: 12px 14px 14px;
+        border-top: 1px solid #eee;
+      }
+      section h3 {
+        font: 600 14px Poppins;
+        margin: 0 0 10px;
+      }
+      ol.pasos {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        counter-reset: p;
+      }
+      ol.pasos li {
+        counter-increment: p;
+        position: relative;
+        padding: 0 0 14px 38px;
+      }
+      ol.pasos li::before {
+        content: counter(p);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--negro);
+        color: #fff;
+        font: 600 13px Poppins;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      ol.pasos li b {
+        display: block;
+        font-weight: 600;
+      }
+      .donde {
+        display: inline-block;
+        background: var(--fondo);
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 12.5px;
+        margin-top: 4px;
+      }
+      .rech {
+        background: var(--rojo-suave);
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      .decile {
+        background: var(--fondo);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 13.5px;
+        margin-top: 4px;
+      }
+      ul.ok {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      ul.ok li {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 5px 0;
+      }
+      ul.ok li::before {
+        content: '✓';
+        color: var(--verde);
+        font-weight: 700;
+      }
+      .pie {
+        text-align: center;
+        color: var(--gris);
+        font-size: 12px;
+        margin-top: 18px;
+      }
+      .oculto {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="logo">Divoo<b>x</b></div>
+        <button class="idioma" id="idioma" type="button">🇺🇸 EN</button>
+      </header>
+
+      <div
+        class="borrador"
+        data-es="Borrador para aprobar. Los dos ejemplos usan datos de prueba enriquecidos."
+        data-en="Draft for approval. Both examples use enriched sample data."
+      ></div>
+
+      <h1 data-es="Ficha de tu equipo" data-en="Your team's status"></h1>
+      <p
+        class="sub"
+        data-es="Para Gerentes de Zona. Escribe la cédula o el celular de alguien de tu equipo y mira qué le falta para trabajar."
+        data-en="For Zone Managers. Enter the ID number or phone of someone on your team to see what they still need to start working."
+      ></p>
+
+      <div class="buscar">
+        <label for="q" data-es="Cédula o celular" data-en="ID number or phone"></label>
+        <div class="fila">
+          <input id="q" inputmode="numeric" autocomplete="off" placeholder="V-00000000" />
+          <button class="prim" type="button" id="ver" data-es="Ver ficha" data-en="View"></button>
+        </div>
+        <div class="robot">
+          <span class="caja">✓</span
+          ><span
+            data-es="Verificado: no eres un robot"
+            data-en="Verified: you're not a robot"
+          ></span>
+        </div>
+      </div>
+
+      <div class="ejemplos">
+        <button
+          type="button"
+          data-ej="rojo"
+          class="on"
+          data-es="Ejemplo: le falta algo"
+          data-en="Example: still missing"
+        ></button>
+        <button
+          type="button"
+          data-ej="verde"
+          data-es="Ejemplo: puede trabajar"
+          data-en="Example: ready to work"
+        ></button>
+      </div>
+
+      <!-- ROJO -->
+      <article class="tarjeta" id="rojo">
+        <div class="persona">
+          <div class="cara">ES</div>
+          <div>
+            <h2>Eduar S.</h2>
+            <p>Tucaní, Mérida · VE-TUC-000005</p>
+          </div>
+        </div>
+        <div class="luz roja">
+          <div class="ic">✕</div>
+          <div>
+            <strong data-es="Todavía no puede trabajar" data-en="Can't work yet"></strong>
+            <small
+              data-es="Le falta 1 cosa. Cuando la termine, nuestro equipo la revisa."
+              data-en="1 thing left. Once done, our team reviews it."
+            ></small>
+          </div>
+        </div>
+        <section>
+          <h3 data-es="Lo que le falta, paso a paso" data-en="What's missing, step by step"></h3>
+          <ol class="pasos">
+            <li>
+              <b data-es="Registrar su moto" data-en="Register his motorbike"></b>
+              <span
+                class="donde"
+                data-es="Divoox Driver → Cuenta → Mis datos y vehículo → Agrega tu vehículo"
+                data-en="Divoox Driver → Account → My details and vehicle → Add your vehicle"
+              ></span>
+            </li>
+            <li>
+              <b data-es="Escribir los datos de la moto" data-en="Enter the motorbike details"></b>
+              <span
+                data-es="Marca, modelo, año, color y placa, como salen en el carnet de circulación."
+                data-en="Make, model, year, color and plate, as on the registration card."
+              ></span>
+            </li>
+            <li>
+              <b
+                data-es="Tomar dos fotos: el frente y la placa"
+                data-en="Take two photos: front and plate"
+              ></b>
+              <span
+                data-es="Con esas dos, la moto se envía sola a revisión. El carnet de circulación y el seguro los puede subir ahí mismo."
+                data-en="With those two, the bike is sent for review on its own. The registration and insurance can be added there too."
+              ></span>
+            </li>
+          </ol>
+          <div class="decile">
+            <b data-es="Para decirle:" data-en="What to tell him:"></b>
+            <span
+              data-es="«Abre Divoox Driver, toca Cuenta y luego Agrega tu vehículo. Elige Moto, escribe los datos y toma la foto del frente y la de la placa.»"
+              data-en="“Open Divoox Driver, tap Account, then Add your vehicle. Choose Motorbike, enter the details and take the front and plate photos.”"
+            ></span>
+          </div>
+        </section>
+        <section>
+          <h3 data-es="Ya aprobado" data-en="Already approved"></h3>
+          <ul class="ok">
+            <li
+              data-es="Identidad (cédula y foto de la cara)"
+              data-en="Identity (ID and face photo)"
+            ></li>
+            <li data-es="Celular confirmado" data-en="Phone confirmed"></li>
+          </ul>
+        </section>
+      </article>
+
+      <!-- VERDE -->
+      <article class="tarjeta oculto" id="verde">
+        <div class="persona">
+          <div class="cara">JD</div>
+          <div>
+            <h2>José D.</h2>
+            <p>El Vigía, Mérida · VE-ELV-000011</p>
+          </div>
+        </div>
+        <div class="luz verde">
+          <div class="ic">✓</div>
+          <div>
+            <strong data-es="Puede trabajar" data-en="Ready to work"></strong>
+            <small
+              data-es="Con Moto. Recibe viajes cuando se conecta en Divoox Driver."
+              data-en="With Moto. Gets rides when he goes online in Divoox Driver."
+            ></small>
+          </div>
+        </div>
+        <section>
+          <h3 data-es="Para recibir más" data-en="To get more"></h3>
+          <ol class="pasos">
+            <li>
+              <b data-es="Pedir Envíos" data-en="Ask for Deliveries"></b>
+              <span
+                class="donde"
+                data-es="Divoox Driver → Inicio → Envíos → Agregar servicio"
+                data-en="Divoox Driver → Home → Deliveries → Add service"
+              ></span>
+              <div
+                class="rech"
+                data-es="La foto del seguro se pidió de nuevo: salió borrosa. Que la tome con buena luz y que se lean los números."
+                data-en="The insurance photo was asked again: it was blurry. Retake it in good light so the numbers can be read."
+              ></div>
+            </li>
+          </ol>
+          <div class="decile">
+            <b data-es="Para decirle:" data-en="What to tell him:"></b>
+            <span
+              data-es="«Ya puedes trabajar con Moto. Si quieres hacer envíos, vuelve a tomar la foto del seguro con buena luz.»"
+              data-en="“You can already work with Moto. For deliveries, retake the insurance photo in good light.”"
+            ></span>
+          </div>
+        </section>
+        <section>
+          <h3 data-es="Ya aprobado" data-en="Already approved"></h3>
+          <ul class="ok">
+            <li
+              data-es="Identidad (cédula y foto de la cara)"
+              data-en="Identity (ID and face photo)"
+            ></li>
+            <li data-es="Celular confirmado" data-en="Phone confirmed"></li>
+            <li
+              data-es="Moto: fotos del frente y la placa, carnet de circulación"
+              data-en="Motorbike: front and plate photos, registration"
+            ></li>
+            <li data-es="Servicio Moto" data-en="Moto service"></li>
+          </ul>
+        </section>
+      </article>
+
+      <p
+        class="pie"
+        data-es="Solo lectura. No muestra documentos, correo, celular ni dirección. Cada búsqueda es exacta y tiene un límite por hora."
+        data-en="Read only. No documents, email, phone or address are shown. Each search is exact and limited per hour."
+      ></p>
+    </div>
+    <script>
+      let idioma = 'es';
+      const pintar = () => {
+        document.documentElement.lang = idioma;
+        document.querySelectorAll('[data-es]').forEach((e) => {
+          e.textContent = e.dataset[idioma];
+        });
+        document.getElementById('idioma').textContent = idioma === 'es' ? '🇺🇸 EN' : '🇪🇸 ES';
+      };
+      document.getElementById('idioma').onclick = () => {
+        idioma = idioma === 'es' ? 'en' : 'es';
+        pintar();
+      };
+      const ver = (ej) => {
+        document
+          .querySelectorAll('[data-ej]')
+          .forEach((b) => b.classList.toggle('on', b.dataset.ej === ej));
+        document.getElementById('rojo').classList.toggle('oculto', ej !== 'rojo');
+        document.getElementById('verde').classList.toggle('oculto', ej !== 'verde');
+      };
+      document.querySelectorAll('[data-ej]').forEach((b) => (b.onclick = () => ver(b.dataset.ej)));
+      document.getElementById('ver').onclick = () =>
+        ver(document.getElementById('q').value.trim().endsWith('11') ? 'verde' : 'rojo');
+      pintar();
+    </script>
+  </body>
+</html>
