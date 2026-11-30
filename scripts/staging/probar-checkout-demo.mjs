@@ -19,6 +19,7 @@
 //
 // Uso: CLAVE_DEMO=… node scripts/staging/probar-checkout-demo.mjs
 import { execSync } from 'node:child_process';
+import { pedirConReintento } from './pedirConReintento.mjs';
 
 const URL_PRUEBAS = 'https://staging.tumbite.com';
 if (new URL(URL_PRUEBAS).host !== 'staging.tumbite.com')
@@ -43,7 +44,7 @@ const anotar = (id, esperado, observado, ok, evidencia = '') => {
 };
 
 async function api(metodo, ruta, cuerpo, token) {
-  const r = await fetch(`${URL_PRUEBAS}${ruta}`, {
+  const r = await pedirConReintento(`${URL_PRUEBAS}${ruta}`, {
     method: metodo,
     headers: {
       'content-type': 'application/json',
