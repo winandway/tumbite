@@ -58,10 +58,17 @@ const LINEA_VIDEO =
  * C-CAMILA-REDES-VIDEOS (30 nov 2026): las redes de Divoox también van como renglón tocable
  * («YouTube → https://www.youtube.com/@divooxapp»): solo los cuatro dominios oficiales.
  */
+/** La sección pública «Marketing y tutoriales», también como renglón tocable. */
+export const ETIQUETA_MARKETING = {
+  es: 'Ver todos los videos y tutoriales →',
+  en: 'See all videos and tutorials →',
+} as const;
+const LINEA_SECCION =
+  /^(Ver todos los videos y tutoriales →|See all videos and tutorials →) (https:\/\/divoox\.com\/(?:es\/)?docs\/marketing)$/;
 const LINEA_RED =
   /^(Facebook →|Instagram →|TikTok →|YouTube →) (https:\/\/www\.(?:facebook|instagram|tiktok|youtube)\.com\/[A-Za-z0-9@._/-]+)$/;
 /** El renglón tocable: el enlace a una guía de Docs, a un video o a una red de Divoox. */
-export type TipoEnlaceChat = 'guia' | 'video' | 'red';
+export type TipoEnlaceChat = 'guia' | 'video' | 'red' | 'seccion';
 export type TrozoMensaje =
   { texto: string } | { etiqueta: string; url: string; tipo: TipoEnlaceChat };
 /** Parte el texto de un mensaje en párrafos de texto y enlaces a guías, en su orden. */
@@ -78,11 +85,16 @@ export function trozosDeMensaje(texto: string): TrozoMensaje[] {
     const guia = LINEA_GUIA.exec(l);
     const video = guia ? null : LINEA_VIDEO.exec(l);
     const red = guia || video ? null : LINEA_RED.exec(l);
-    const m = guia ?? video ?? red;
+    const seccion = guia || video || red ? null : LINEA_SECCION.exec(l);
+    const m = guia ?? video ?? red ?? seccion;
     if (m?.[1] && m[2]) {
       cerrar();
       // C-CAMILA-REDES-VIDEOS: cada renglón dice qué es (el chat le pone su propia marca).
-      trozos.push({ etiqueta: m[1], url: m[2], tipo: guia ? 'guia' : video ? 'video' : 'red' });
+      trozos.push({
+        etiqueta: m[1],
+        url: m[2],
+        tipo: guia ? 'guia' : video ? 'video' : red ? 'red' : 'seccion',
+      });
     } else parrafo.push(linea);
   }
   cerrar();

@@ -1,4 +1,5 @@
 import {
+  ETIQUETA_MARKETING,
   ETIQUETA_VIDEO,
   REDES_SOCIALES,
   type Idioma,
@@ -59,9 +60,7 @@ export function respuestaDeRedes(idioma: Idioma): string {
           (v) =>
             `«${textoPieza(v, idioma).titulo}»\n${etiquetaVideo(idioma)} ${enlaceDe(v, idioma)}`,
         ),
-        en
-          ? `All our videos and tutorials: ${seccionMarketing(idioma)}`
-          : `Todos los videos y tutoriales: ${seccionMarketing(idioma)}`,
+        `${idioma === 'en' ? ETIQUETA_MARKETING.en : ETIQUETA_MARKETING.es} ${seccionMarketing(idioma)}`,
       ].join('\n'),
     );
   partes.push(

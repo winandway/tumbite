@@ -3,6 +3,7 @@ import {
   CIUDAD_EL_VIGIA as EVG,
   REDES_SOCIALES,
   VIDEOS_PUBLICADOS,
+  trozosDeMensaje,
   formatearMonto,
 } from '@tumbite/compartido';
 import { idiomaDelMensaje } from './idioma';
@@ -562,7 +563,15 @@ describe('examen: canales, videos e idioma del mensaje', () => {
     const cliente = await e.persona('cliente', 'Rosa Cliente');
     const texto = (await decirEn(e, cliente.token, '¿tienen redes sociales?', 'es')).datos
       .respuesta as string;
-    expect(texto).toContain('Todos los videos y tutoriales: https://divoox.com/es/docs/marketing');
+    expect(texto).toContain(
+      'Ver todos los videos y tutoriales → https://divoox.com/es/docs/marketing',
+    );
+    // Se pinta como renglón tocable del chat (no como dirección escrita).
+    expect(trozosDeMensaje(texto)).toContainEqual({
+      etiqueta: 'Ver todos los videos y tutoriales →',
+      url: 'https://divoox.com/es/docs/marketing',
+      tipo: 'seccion',
+    });
   });
 
   it('el idioma sale del mensaje y lo ambiguo sigue en el que venía', () => {
