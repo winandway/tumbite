@@ -193,8 +193,8 @@ describe('C-PEDIR-NO-QUITA-VERDE', () => {
                 tipo: 'moto',
                 estado: 'en_revision',
                 placa: 'AB1',
-                marca: 'Bera',
-                modelo: 'SBR',
+                marca: 'Marca de ejemplo',
+                modelo: 'Modelo 150',
                 falta: [],
               },
             } as never)
