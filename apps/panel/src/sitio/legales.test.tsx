@@ -190,6 +190,14 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
       /Driver teams with a leader, the Zone Manager.*phone number.*online.*sign-up steps.*never sees your documents/,
     );
   });
+  it('C-WHATSAPP-PEDIDOS (es y en): los avisos por WhatsApp de pedidos, saldo, demanda y bonos', () => {
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /te avisamos por WhatsApp los momentos importantes.*foto que tomó el repartidor.*mucha demanda.*meta con bono.*número de entrega/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /WhatsApp updates at the important moments.*photo the courier took.*high demand.*goal with a bonus.*delivery number/,
+    );
+  });
   it('la fecha de la política es la del cambio', () => {
     // C-LICENCIA-REVERSO-OPCIONAL (26 nov 2026): la fecha de nacimiento leída y el reverso opcional.
     expect(PRIVACIDAD.es.actualizado).toContain('30 de noviembre de 2026');
