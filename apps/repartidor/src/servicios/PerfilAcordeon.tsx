@@ -374,7 +374,7 @@ export function PerfilAcordeon({
           <MisDatos />
         ) : abierto === 'agregar' ? (
           <AgregarVehiculo
-            servicios={servicios.map((x) => x.servicioId)}
+            servicios={servicios.filter((x) => x.estado !== 'agregar').map((x) => x.servicioId)}
             alSalir={() => {
               setAbierto(null);
               void cargar();

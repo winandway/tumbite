@@ -8099,3 +8099,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 ## C-ENLACES-ABREN-APP · contraste del botón «Abrir» (29 nov 2026) — todos los países
 
 - El botón «Abrir» de la franja «Abrir en la app» era blanco sobre el rojo principal (4,0:1) y la revisión de accesibilidad frenaba la publicación. Ahora usa el rojo oscuro de apoyo de Divoox (#C20A1A, 5,9:1). Candado `apps/panel/src/abrirAppContraste.test.ts` (rojo comprobado con el color de antes). La lógica de los enlaces no se tocó.
+
+## C-AGREGA-TU-VEHICULO · los cinco vehículos siempre (29 nov 2026, orden de Richard por Gerencia, caso Yuswaldo en Ciudad Guayana) — todos los países
+
+- **Qué se rompió.** Yuswaldo, conductor con solo mototaxi, abrió «Agrega tu vehículo» y solo vio Moto y Carro: no salían Scooter, Bicicleta ni A pie. Richard había ordenado el 28 nov que los vehículos se vieran todos de una vez.
+- **Causa real.** `tiposDisponibles` (`apps/repartidor/src/vehiculo/tiposVehiculo.ts`) filtraba por servicio: con solo pasajeros ofrecía solo moto o carro. Además las tarjetas medían casi la mitad de la pantalla y la quinta crecía a todo el ancho.
+- **Qué se hizo.** `tiposDisponibles()` devuelve los cinco siempre. Si el elegido no sirve para sus servicios de hoy, `serviciosParaActivar` dice cuáles sí (a pie, bicicleta y scooter: envíos y comida; moto o carro: su viaje) y la pantalla muestra «Con este vehículo haces envíos y comida» con el botón «Activar envíos y comida», que pide esos servicios (`/datos/conductor/servicios/:id/solicitar`, los revisa el equipo). Si la ciudad todavía no los tiene, el vehículo se guarda igual y se le dice que le avisamos. El aviso nunca frena «Siguiente». Tarjetas a un tercio del ancho (tres arriba, dos abajo), alto mínimo 100. El perfil pasa solo los servicios que el conductor pidió o tiene (no los «Agregar»). Web y app comparten el mismo código.
+- **Candados.** `candadoAgregaTuVehiculo.test.ts`: los cinco para cualquier servicio, el aviso con su toque y el candado visual (sin `flexGrow: 1`, ancho 31 %, alto mínimo ≤ 104). Rojo comprobado con la regla vieja (dos pruebas fallan).
+- **Qué NO tocar.** No volver a filtrar los tipos por servicio ni a agrandar las tarjetas. El aviso ofrece, nunca bloquea.

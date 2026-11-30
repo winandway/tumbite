@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fotosQueFaltan, papelesDeAlta, tiposDisponibles } from './tiposVehiculo';
+import {
+  fotosQueFaltan,
+  papelesDeAlta,
+  serviciosParaActivar,
+  tiposDisponibles,
+} from './tiposVehiculo';
 
 /**
  * C-AGREGA-TU-VEHICULO (27 nov 2026, Richard lo vio en su Android: «el paso de la moto es confuso: no
@@ -75,18 +80,42 @@ describe('C-AGREGA-TU-VEHICULO', () => {
 });
 
 describe('tipos y fotos del recorrido', () => {
-  it('Comida y Envíos aceptan los cinco tipos; Moto y Carro, solo el suyo', () => {
-    expect(tiposDisponibles(['comida'])).toEqual([
-      'moto',
-      'carro',
-      'scooter',
-      'bicicleta',
-      'a_pie',
-    ]);
-    expect(tiposDisponibles(['moto'])).toEqual(['moto']);
-    expect(tiposDisponibles(['carro'])).toEqual(['carro']);
-    expect(tiposDisponibles(['moto', 'carro'])).toEqual(['moto', 'carro']);
-    expect(tiposDisponibles(undefined)).toHaveLength(5);
+  // 29 nov 2026: Yuswaldo (Ciudad Guayana, solo mototaxi) veía solo Moto y Carro. Los cinco salen
+  // SIEMPRE, sean cuales sean sus servicios (con la regla vieja, ['moto'] daba solo ['moto']).
+  const cinco = ['moto', 'carro', 'scooter', 'bicicleta', 'a_pie'];
+  const conServicios = tiposDisponibles as (s?: readonly string[]) => string[];
+  it('los cinco vehículos se ofrecen siempre, también a quien solo hace Moto o Carro', () => {
+    for (const s of [['moto'], ['carro'], ['moto', 'carro'], ['comida'], ['envios'], undefined])
+      expect(conServicios(s)).toEqual(cinco);
+  });
+
+  it('si el vehículo no sirve para sus servicios, se ofrecen los que sí (nunca un callejón)', () => {
+    expect(serviciosParaActivar('a_pie', ['moto'])).toEqual(['envios', 'comida']);
+    expect(serviciosParaActivar('bicicleta', ['moto', 'carro'])).toEqual(['envios', 'comida']);
+    expect(serviciosParaActivar('scooter', ['carro'])).toEqual(['envios', 'comida']);
+    expect(serviciosParaActivar('moto', ['carro'])).toEqual(['moto']);
+    // Ya le sirve: nada que activar.
+    expect(serviciosParaActivar('moto', ['moto'])).toEqual([]);
+    expect(serviciosParaActivar('a_pie', ['comida'])).toEqual([]);
+    expect(serviciosParaActivar('carro', ['envios'])).toEqual([]);
+    // Sin saber sus servicios, no se avisa nada.
+    expect(serviciosParaActivar('a_pie', undefined)).toEqual([]);
+  });
+
+  it('la pantalla muestra los cinco en tarjetas de tamaño normal y el aviso con un toque', () => {
+    const agregar = leer('vehiculo/AgregarVehiculo.tsx');
+    expect(agregar).toContain('tiposDisponibles()');
+    expect(agregar).toContain('serviciosParaActivar(');
+    expect(agregar).toContain('testID="vehiculo-aviso-servicios"');
+    expect(agregar).toContain('/datos/conductor/servicios/${s}/solicitar');
+    // Candado visual: las tarjetas no vuelven a crecer (ni la última a todo el ancho).
+    const tarjeta = agregar.slice(agregar.indexOf('testID={`vehiculo-tipo-${id}`}'));
+    const desde = tarjeta.slice(tarjeta.indexOf('style={{'));
+    const estilo = desde.slice(0, desde.indexOf('}}'));
+    expect(estilo).not.toMatch(/flexGrow:\s*1/);
+    const alto = Number(/minHeight:\s*(\d+)/.exec(estilo)?.[1] ?? 999);
+    expect(alto).toBeLessThanOrEqual(104);
+    expect(estilo).toMatch(/width: '31%'/);
   });
 
   it('las fotos del frente y la placa van primero y obligan a terminar', () => {

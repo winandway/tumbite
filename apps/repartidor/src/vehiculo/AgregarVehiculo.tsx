@@ -36,6 +36,7 @@ import {
   esMotorizado,
   fotosQueFaltan,
   papelesDeAlta,
+  serviciosParaActivar,
   tiposDisponibles,
   type TipoVehiculo,
 } from './tiposVehiculo';
@@ -43,8 +44,9 @@ import {
 /**
  * C-AGREGA-TU-VEHICULO (27 nov 2026, orden de Richard, que lo vio en su Android: «no se entiende
  * dónde está el perfil, ni cómo agregar la moto, ni cómo elegir el tipo») — todos los países. UNA
- * sola entrada, «Agrega tu vehículo», como Uber y DoorDash: 1) con qué vas a trabajar (tarjetas
- * grandes), 2) los datos del vehículo con el nombre arriba de cada casilla, 3) las fotos y papeles,
+ * sola entrada, «Agrega tu vehículo», como Uber y DoorDash: 1) con qué vas a trabajar (los cinco
+ * siempre, en tarjetas de tamaño normal; si el elegido no sirve para sus servicios, aviso y un toque
+ * para pedirlos), 2) los datos del vehículo con el nombre arriba de cada casilla, 3) las fotos y papeles,
  * y al terminar el vehículo REAL queda guardado en el servidor (`/datos/conductor/vehiculos`) y se
  * envía a revisión. Bicicleta y a pie no piden datos ni fotos. El paso vigente y lo escrito se
  * guardan en el borrador y solo se borran cuando el servidor confirmó.
@@ -118,6 +120,18 @@ const T = {
     revisaDespues: 'Te avisamos en cuanto el equipo lo revise.',
     volver: 'Volver a mi perfil',
     docsEn: 'Papeles que pide tu país',
+    sirvePara: (l: string) => `Con este vehículo haces ${l}.`,
+    activar: (l: string) => `Activar ${l}`,
+    activado: (l: string) => `Pediste ${l}. El equipo lo revisa y te avisamos.`,
+    sinCiudad: (l: string) =>
+      `Tu vehículo queda guardado. Te avisamos apenas abramos ${l} en tu ciudad.`,
+    servicios: {
+      envios: 'envíos',
+      comida: 'comida',
+      moto: 'viajes en moto',
+      carro: 'viajes en carro',
+    } as Record<string, string>,
+    y: 'y',
   },
   en: {
     pasoTipo: 'What will you work with?',
@@ -166,6 +180,18 @@ const T = {
     revisaDespues: 'We will let you know as soon as the team reviews it.',
     volver: 'Back to my profile',
     docsEn: 'Documents your country asks for',
+    sirvePara: (l: string) => `With this vehicle you do ${l}.`,
+    activar: (l: string) => `Turn on ${l}`,
+    activado: (l: string) => `You asked for ${l}. The team reviews it and lets you know.`,
+    sinCiudad: (l: string) =>
+      `Your vehicle stays saved. We will let you know as soon as ${l} opens in your city.`,
+    servicios: {
+      envios: 'deliveries',
+      comida: 'food',
+      moto: 'motorbike rides',
+      carro: 'car rides',
+    } as Record<string, string>,
+    y: 'and',
   },
 };
 
@@ -187,7 +213,10 @@ export function AgregarVehiculo({
   servicios,
   alSalir,
 }: {
-  /** Los servicios del conductor (comida, envios, moto, carro…): deciden qué tipos se ofrecen. */
+  /**
+   * Los servicios del conductor (comida, envios, moto, carro…). Los cinco tipos se ofrecen siempre;
+   * con esto se avisa si el elegido no sirve para ellos y se ofrece encender los que sí.
+   */
   servicios?: readonly string[];
   alSalir: () => void;
 }) {
@@ -220,6 +249,12 @@ export function AgregarVehiculo({
   const [trabajando, setTrabajando] = useState(false);
   const [subiendo, setSubiendo] = useState('');
   const [hecho, setHecho] = useState<{ enviado: boolean; mensaje: string } | null>(null);
+  /** El aviso de servicios: lo que se pidió (o que la ciudad todavía no los tiene). */
+  const [activacion, setActivacion] = useState<{ tipo: string; texto: string; ok: boolean } | null>(
+    null,
+  );
+  const [activando, setActivando] = useState(false);
+  const [pedidos, setPedidos] = useState<string[]>([]);
 
   const cargar = useCallback(async () => {
     const [lista, p] = await Promise.all([
@@ -481,73 +516,137 @@ export function AgregarVehiculo({
     );
 
   // ───── Los pasos ─────
-  const disponibles = tiposDisponibles(servicios);
+  const disponibles = tiposDisponibles();
+  const suyos = servicios ? [...servicios, ...pedidos] : undefined;
+  const paraActivar = tipo ? serviciosParaActivar(tipo, suyos) : [];
+  const lista = (ids: readonly string[]) => {
+    const n = ids.map((s) => de(t.servicios, s) ?? s);
+    return n.length > 1 ? `${n.slice(0, -1).join(', ')} ${t.y} ${n[n.length - 1]}` : (n[0] ?? '');
+  };
+
+  /** Un toque: pide los servicios con los que este vehículo sí trabaja (el equipo los revisa). */
+  async function activarServicios(ids: readonly string[]) {
+    setActivando(true);
+    setPorQue('');
+    const hechos: string[] = [];
+    for (const s of ids)
+      try {
+        await api.pedir('POST', `/datos/conductor/servicios/${s}/solicitar`, {});
+        hechos.push(s);
+      } catch {
+        // Ese servicio todavía no abre en su ciudad: el vehículo igual se guarda.
+      }
+    setPedidos((p) => [...p, ...hechos]);
+    setActivacion({
+      tipo,
+      ok: hechos.length > 0,
+      texto: hechos.length ? t.activado(lista(hechos)) : t.sinCiudad(lista(ids)),
+    });
+    setActivando(false);
+  }
+  const avisoVisto = activacion?.tipo === tipo ? activacion : null;
   pasos.push({
     clave: PASOS.tipo.clave,
     casillas: PASOS.tipo.casillas,
     titulo: t.pasoTipo,
     ayuda: t.ayudaTipo,
     contenido: (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }} testID="vehiculo-tipos">
-        {disponibles.map((id) => {
-          const elegido = tipo === id;
-          const enRevision = vehiculos.some((x) => x.tipo === id && x.estado === 'en_revision');
-          const imagen = id === 'moto' ? IMG.flotaMoto : id === 'carro' ? IMG.flotaCarro : null;
-          return (
-            <Pressable
-              key={id}
-              testID={`vehiculo-tipo-${id}`}
-              disabled={enRevision}
-              onPress={() => elegir(id)}
-              accessibilityRole="radio"
-              accessibilityLabel={de(t.tipos, id) ?? id}
-              accessibilityState={{ selected: elegido, disabled: enRevision }}
-              style={{
-                width: '47%',
-                flexGrow: 1,
-                minHeight: 132,
-                borderRadius: RADIO.l,
-                borderWidth: 2,
-                borderColor: elegido ? COLOR.exito : COLOR.borde,
-                backgroundColor: elegido ? COLOR.exitoSuave : COLOR.fondo,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: 12,
-                opacity: enRevision ? 0.5 : 1,
-                shadowColor: '#000',
-                shadowOpacity: 0.06,
-                shadowRadius: 6,
-                shadowOffset: { width: 0, height: 2 },
-                elevation: 1,
-              }}
-            >
-              {imagen ? (
-                <Image
-                  source={imagen}
-                  style={{ width: 96, height: 64 }}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
-                />
-              ) : (
-                <Icono
-                  nombre={ICONO_TIPO.get(id) ?? 'bicycle-outline'}
-                  tamano={48}
-                  color={COLOR.texto}
-                />
-              )}
-              <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 17 }}>
-                {de(t.tipos, id) ?? id}
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} testID="vehiculo-tipos">
+          {disponibles.map((id) => {
+            const elegido = tipo === id;
+            const enRevision = vehiculos.some((x) => x.tipo === id && x.estado === 'en_revision');
+            const imagen = id === 'moto' ? IMG.flotaMoto : id === 'carro' ? IMG.flotaCarro : null;
+            return (
+              <Pressable
+                key={id}
+                testID={`vehiculo-tipo-${id}`}
+                disabled={enRevision}
+                onPress={() => elegir(id)}
+                accessibilityRole="radio"
+                accessibilityLabel={de(t.tipos, id) ?? id}
+                accessibilityState={{ selected: elegido, disabled: enRevision }}
+                style={{
+                  width: '31%',
+                  minHeight: 100,
+                  borderRadius: RADIO.l,
+                  borderWidth: 2,
+                  borderColor: elegido ? COLOR.exito : COLOR.borde,
+                  backgroundColor: elegido ? COLOR.exitoSuave : COLOR.fondo,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: 8,
+                  opacity: enRevision ? 0.5 : 1,
+                  shadowColor: '#000',
+                  shadowOpacity: 0.06,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 2 },
+                  elevation: 1,
+                }}
+              >
+                {imagen ? (
+                  <Image
+                    source={imagen}
+                    style={{ width: 64, height: 40 }}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Icono
+                    nombre={ICONO_TIPO.get(id) ?? 'bicycle-outline'}
+                    tamano={34}
+                    color={COLOR.texto}
+                  />
+                )}
+                <Text
+                  style={{ fontFamily: FUENTE.tituloMedio, fontSize: 15, textAlign: 'center' }}
+                  numberOfLines={1}
+                >
+                  {de(t.tipos, id) ?? id}
+                </Text>
+                {enRevision ? <Text style={LETRA.secundario}>{t.enRevision}</Text> : null}
+                {elegido ? (
+                  <View style={{ position: 'absolute', top: 6, right: 6 }}>
+                    <Icono nombre="checkmark-circle" tamano={20} color={COLOR.exito} />
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        {paraActivar.length || avisoVisto ? (
+          <View
+            testID="vehiculo-aviso-servicios"
+            style={{
+              borderWidth: 1,
+              borderColor: COLOR.borde,
+              borderRadius: RADIO.l,
+              backgroundColor: avisoVisto?.ok ? COLOR.exitoSuave : COLOR.superficie,
+              padding: 14,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icono
+                nombre={avisoVisto?.ok ? 'checkmark-circle' : 'information-circle-outline'}
+                tamano={22}
+                color={avisoVisto?.ok ? COLOR.exito : COLOR.texto}
+              />
+              <Text style={[LETRA.cuerpo, { flex: 1 }]} accessibilityRole="alert">
+                {avisoVisto ? avisoVisto.texto : t.sirvePara(lista(paraActivar))}
               </Text>
-              {enRevision ? <Text style={LETRA.secundario}>{t.enRevision}</Text> : null}
-              {elegido ? (
-                <View style={{ position: 'absolute', top: 8, right: 8 }}>
-                  <Icono nombre="checkmark-circle" tamano={24} color={COLOR.exito} />
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
+            </View>
+            {avisoVisto ? null : (
+              <Boton
+                texto={t.activar(lista(paraActivar))}
+                alTocar={() => void activarServicios(paraActivar)}
+                cargando={activando}
+                testID="vehiculo-activar-servicios"
+              />
+            )}
+          </View>
+        ) : null}
       </View>
     ),
   });
