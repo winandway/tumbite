@@ -12,6 +12,9 @@ import { SQL_TASA_EJEMPLO } from './tasaEjemplo';
  * entra en dos pasos; el conductor pide su código en Ganancias; el agente lo paga (deslizando) y
  * después le vende saldo; el equipo ve la conciliación. Español: ciudad que paga en bolívares con
  * la tasa fijada. Inglés: ciudad que paga en dólares enteros.
+ * Paquete E (30 nov 2026): el agente crea su PIN al entrar y lo escribe al pagar, al vender y al
+ * cerrar el día; en Venezuela elige si le pagaron en efectivo o por pago móvil; ve «Mi caja»; el
+ * conductor ve «Agentes cerca de ti»; el equipo ve la bandeja y la caja del agente.
  * C-DOCS-SIN-DATOS-REALES: las capturas van a Docs, así que la ciudad, el agente y el conductor son
  * de ejemplo y no se nombra ningún lugar. Con CAPTURAS=1 guarda las capturas
  * (docs/capturas/agente-divoox/; las del superadmin son internas y no van a Docs públicos).
@@ -202,6 +205,13 @@ for (const idioma of ['es', 'en'] as const) {
     await segundo.locator('input').fill(codigoPrueba);
     await foto(pa, 'agente-segundo-paso');
     await segundo.locator('button[type="submit"]').click();
+    // C-AGENTE-PIN: la primera vez crea su PIN de 4 números antes de poder mover dinero.
+    const PIN = '7391';
+    await expect(pa.getByTestId('agente-crear-pin')).toBeVisible({ timeout: 30_000 });
+    await pa.getByTestId('agente-pin-nuevo').fill(PIN);
+    await pa.getByTestId('agente-pin-repite').fill(PIN);
+    await foto(pa, 'agente-pin');
+    await pa.getByTestId('agente-crear-pin').locator('button[type="submit"]').click();
     await expect(pa.getByTestId('agente-fondo')).toContainText('$200.00', { timeout: 30_000 });
     // La dirección del selector de idioma queda en su idioma y el panel no se desborda.
     expect(new URL(pa.url()).pathname).toBe(`${pre}/agent`);
@@ -269,6 +279,7 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(pa, 'agente-pagar-ficha');
     await pa.getByTestId('agente-ya-entregue').click();
     await expect(pa.getByTestId('agente-confirmar')).toBeVisible();
+    await pa.getByTestId('agente-pin-pago').fill(PIN);
     await foto(pa, 'agente-pagar-deslizar');
     // Deslizar de verdad, con el ratón, hasta el final.
     const boton = pa.getByTestId('agente-deslizar');
@@ -299,6 +310,10 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pa.getByTestId('agente-cobra')).toHaveText(C.cobra);
     await foto(pa, 'agente-vender-monto');
     await pa.getByTestId('agente-venta').locator('button[type="submit"]').click();
+    // C-AGENTE-CAJA: en Venezuela dice cómo le pagaron (aquí, por pago móvil).
+    if (C.pagaEn === 'VES') await pa.getByTestId('agente-medio').locator('input').nth(1).check();
+    else await expect(pa.getByTestId('agente-medio')).toHaveCount(0);
+    await pa.getByTestId('agente-pin-venta').fill(PIN);
     await foto(pa, 'agente-vender-confirmar');
     await pa.getByTestId('agente-ya-cobre').click();
     await expect(recibo).toBeVisible({ timeout: 30_000 });
@@ -307,7 +322,32 @@ for (const idioma of ['es', 'en'] as const) {
     await recibo.getByRole('button').first().click();
     await pa.getByRole('button', { name: idioma === 'es' ? 'Historial' : 'History' }).click();
     await expect(pa.getByTestId('agente-historial').locator('tbody tr')).toHaveCount(3);
+    // C-AGENTE-DESHACER: la venta recién hecha se puede anular (aquí solo se mira).
+    await expect(pa.getByTestId('agente-anular')).toHaveCount(1);
     await foto(pa, 'agente-historial');
+    await pa.getByTestId('agente-anular').click();
+    await expect(pa.getByTestId('agente-anular-confirmar')).toBeVisible();
+    await foto(pa, 'agente-anular');
+    await pa
+      .getByTestId('agente-anular-confirmar')
+      .getByRole('button', { name: idioma === 'es' ? 'Volver' : 'Back' })
+      .click();
+    // C-AGENTE-CAJA y C-AGENTE-CIERRE: «Mi caja» y el cierre del día con el PIN.
+    await pa.getByRole('button', { name: idioma === 'es' ? 'Mi caja' : 'My register' }).click();
+    await expect(pa.getByTestId('agente-caja-hoy')).toContainText('$10.00', { timeout: 30_000 });
+    await expect(pa.getByTestId('agente-caja-comision')).toContainText(
+      idioma === 'es' ? 'Sin definir' : 'Not set',
+    );
+    await foto(pa, 'agente-caja');
+    await pa.getByTestId('agente-cerrar-dia').click();
+    await pa.getByTestId('agente-pin-cierre').fill(PIN);
+    await foto(pa, 'agente-cierre');
+    await pa.getByTestId('agente-cerrar-dia-confirmar').click();
+    await expect(pa.getByTestId('agente-cierre')).toContainText(
+      idioma === 'es' ? 'Día cerrado' : 'Day closed',
+      { timeout: 30_000 },
+    );
+    await expect(pa.getByTestId('agente-cierres')).toContainText('$10.00');
     await pa.getByRole('button', { name: idioma === 'es' ? 'Ayuda' : 'Help' }).click();
     await expect(pa.getByTestId('agente-ayuda')).toBeVisible();
     // El panel cabe en un teléfono sin desbordarse.
@@ -346,6 +386,12 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pr.getByTestId('cargas-saldo')).toContainText('Agente Divoox'.split(' ')[1] ?? '');
     await pr.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
     await foto(pr.getByTestId('saldo-prepago'), 'conductor-saldo');
+    // C-AGENTES-CERCA: el agente de su ciudad, con su WhatsApp.
+    const cerca = pr.getByTestId('agentes-cerca');
+    await expect(cerca).toContainText(C.agente, { timeout: 30_000 });
+    await expect(pr.getByTestId('agente-cerca-whatsapp-0')).toBeVisible();
+    await cerca.scrollIntoViewIfNeeded();
+    await foto(cerca, 'conductor-agentes-cerca');
 
     // ── El equipo ve la conciliación. ──
     await sp.reload();
@@ -358,6 +404,10 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(conc).toContainText(`$${((20_000 - pagado) / 100).toFixed(2)}`);
     await expect(conc).toContainText('$10.00');
     await foto(conc, 'super-conciliacion');
+    // C-AGENTE-CAJA: la caja del agente para el equipo, con la comisión sin definir.
+    const cajaEquipo = sp.getByTestId('agente-caja-equipo');
+    await expect(cajaEquipo).toContainText(idioma === 'es' ? 'Sin definir' : 'Not set');
+    await foto(cajaEquipo, 'super-caja');
     await expect(sp.getByTestId('agente-historial').locator('tbody tr')).toHaveCount(3);
 
     // ── Salir cierra de verdad la sesión del agente. ──

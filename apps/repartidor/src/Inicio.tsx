@@ -119,6 +119,7 @@ import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
 import { AsiTeVen } from './grandes/AsiTeVen';
 import { CobrarEfectivo } from './grandes/CobrarEfectivo';
+import { AgentesCerca } from './grandes/AgentesCerca';
 import { Ganancias } from './grandes/Ganancias';
 import {
   type CobroEnMano,
@@ -2471,6 +2472,8 @@ export function Inicio() {
               cuenta={usuario?.id}
               alCambiar={() => void cargarPrepago()}
             />
+            {/* C-AGENTES-CERCA: los Agentes Divoox de su ciudad, con su WhatsApp. */}
+            <AgentesCerca api={api} idioma={idioma} />
             {prepago &&
             (prepago.efectivoActivo ||
               prepago.transferenciaActiva ||

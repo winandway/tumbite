@@ -3151,6 +3151,8 @@ const es: SeccionDocs[] = [
           'El agente comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el agente te dice cuánto es a la tasa del día.',
           'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones».',
           'Paga solo el monto que vas a recargar. El agente no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda.',
+          'En Ganancias, en tu billetera, «Agentes cerca de ti» te muestra los agentes de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir.',
+          'Si el agente se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano.',
         ],
         capturas: [
           {
@@ -9028,6 +9030,8 @@ const en: SeccionDocs[] = [
           'The agent checks your name, you pay in cash, and they confirm. If your city pays in local currency, the agent tells you the amount at the day’s rate.',
           'The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.”',
           'Pay only the amount you’re adding. The agent doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help.',
+          'Under Earnings, in your wallet, “Agents near you” lists the agents in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go.',
+          'If the agent made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back.',
         ],
         capturas: [
           {

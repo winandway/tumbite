@@ -118,4 +118,53 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'That sale was already completed. Start a new sale.',
   ],
   ['Escribe el teléfono o el código del conductor.', 'Enter the driver’s phone number or code.'],
+  // Paquete E (30 nov 2026): PIN, anular, caja, liquidación, doble firma y nombrar desde una cuenta.
+  [
+    'Tu panel está bloqueado. Habla con Divoox para reactivarlo.',
+    'Your panel is locked. Contact Divoox to unlock it.',
+  ],
+  ['Esa venta pasa tu tope de ventas del día.', 'That sale goes over your daily sales limit.'],
+  ['El PIN son 4 números.', 'The PIN is 4 digits.'],
+  [
+    'Ese PIN es muy fácil de adivinar. Elige otro.',
+    'That PIN is too easy to guess. Choose another one.',
+  ],
+  ['Primero crea tu PIN de 4 números.', 'First create your 4-digit PIN.'],
+  [
+    'Tu panel quedó bloqueado por varios PIN equivocados. Habla con Divoox para reactivarlo.',
+    'Your panel was locked after several wrong PINs. Contact Divoox to unlock it.',
+  ],
+  [
+    'PIN equivocado. Con cinco seguidos tu panel se bloquea.',
+    'Wrong PIN. Five in a row lock your panel.',
+  ],
+  ['Esa alerta ya se revisó.', 'That alert was already reviewed.'],
+  ['Esa venta no existe.', 'That sale doesn’t exist.'],
+  ['Esa venta ya se anuló.', 'That sale was already reversed.'],
+  [
+    'Una venta solo se anula en sus primeros 10 minutos. Habla con Divoox.',
+    'A sale can only be reversed within its first 10 minutes. Contact Divoox.',
+  ],
+  [
+    'El conductor ya usó ese saldo. La venta no se puede anular desde aquí. Habla con Divoox.',
+    'The driver already used that balance. The sale can’t be reversed from here. Contact Divoox.',
+  ],
+  ['Esa liquidación no existe.', 'That settlement doesn’t exist.'],
+  ['Esa liquidación ya está pagada.', 'That settlement is already paid.'],
+  ['Escribe la referencia del pago.', 'Enter the payment reference.'],
+  [
+    'Ese comprobante ya está esperando su segunda firma.',
+    'That receipt is already waiting for its second signature.',
+  ],
+  ['Ese fondo ya no espera firma.', 'That float is no longer waiting for a signature.'],
+  [
+    'La segunda firma tiene que ser de otra persona del equipo.',
+    'The second signature must come from another team member.',
+  ],
+  ['Esa cuenta no existe o está apagada.', 'That account doesn’t exist or is turned off.'],
+  ['Esa cuenta ya es Agente Divoox.', 'That account is already a Divoox Agent.'],
+  [
+    'Ya hay un agente con el correo de esa cuenta.',
+    'There’s already an agent with that account’s email.',
+  ],
 ];

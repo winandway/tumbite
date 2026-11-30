@@ -25,6 +25,24 @@ import {
   vencerCobros,
   venderSaldo,
 } from '../agentes';
+import {
+  agentesCerca,
+  alertasAbiertas,
+  asegurarLiquidacion,
+  cajaAgente,
+  cerrarDia,
+  cierresDe,
+  deshacerVenta,
+  dobleFirmaDesde,
+  exigirPin,
+  firmarFondo,
+  fondosPorFirmar,
+  liquidacionesDe,
+  marcarAlertaVista,
+  pagarLiquidacion,
+  pedirFondoGrande,
+  ponerPin,
+} from '../agentesCaja';
 import { enviarCorreo } from '../correo';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
 import { entornoDe } from '../entorno';
@@ -359,9 +377,26 @@ agentes.post('/agent/payouts/lookup', limiteIntentos(20, 60_000), async (c) => {
   return c.json({ cobro: await buscarCobro(base(c), a, codigo, ipDe(c)) });
 });
 
+/** C-AGENTE-PIN: el PIN de 4 números (crearlo, o cambiarlo con el actual). */
+agentes.post('/agent/pin', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ pin: z.string().regex(/^\d{4}$/), actual: z.string().max(4).optional() }),
+  );
+  await ponerPin(base(c), a, d.pin, d.actual);
+  return c.json({ ok: true });
+});
+
+const zPin = z.string().max(4).optional();
+
 agentes.post('/agent/payouts/:id/pay', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);
-  const { codigo } = await leerCuerpo(c, z.object({ codigo: z.string().trim().min(1).max(40) }));
+  const { codigo, pin } = await leerCuerpo(
+    c,
+    z.object({ codigo: z.string().trim().min(1).max(40), pin: zPin }),
+  );
+  await exigirPin(base(c), a, pin);
   const recibo = await pagarCobro(c.env, base(c), a, {
     cobroId: c.req.param('id'),
     codigo,
@@ -394,9 +429,63 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
       conductorId: z.string().min(1).max(64),
       monto: z.number().int().min(1).max(TOPES_AGENTE.ventaMaxima),
       idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+      medio: z.enum(['efectivo', 'pago_movil']).default('efectivo'),
+      pin: zPin,
     }),
   );
-  return c.json({ recibo: await venderSaldo(c.env, base(c), a, { ...d, ip: ipDe(c) }) }, 201);
+  await exigirPin(base(c), a, d.pin);
+  return c.json(
+    {
+      recibo: await venderSaldo(c.env, base(c), a, {
+        conductorId: d.conductorId,
+        monto: d.monto,
+        idem: d.idem,
+        medio: d.medio,
+        ip: ipDe(c),
+      }),
+    },
+    201,
+  );
+});
+
+/** C-AGENTE-DESHACER: anular una venta suya en sus primeros 10 minutos. */
+agentes.post('/agent/sales/:id/undo', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ pin: zPin, motivo: z.string().trim().max(120).default('') }),
+  );
+  const db = base(c);
+  await exigirPin(db, a, d.pin);
+  const r = await deshacerVenta(c.env, db, a, {
+    ventaId: c.req.param('id'),
+    motivo: d.motivo,
+    ip: ipDe(c),
+  });
+  return c.json({ anulada: r, historial: await historialAgente(db, a.id) });
+});
+
+/** C-AGENTE-CAJA: su caja, sus liquidaciones y sus últimos cierres. */
+agentes.get('/agent/cash', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  await asegurarLiquidacion(db, a.id, a.zona_id);
+  return c.json({
+    caja: await cajaAgente(db, a),
+    liquidaciones: await liquidacionesDe(db, a.id),
+    cierres: await cierresDe(db, a.id),
+  });
+});
+
+/** C-AGENTE-CIERRE: el cierre del día en un toque (con su PIN). */
+agentes.post('/agent/close-day', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const { pin } = await leerCuerpo(c, z.object({ pin: zPin }));
+  const db = base(c);
+  await exigirPin(db, a, pin);
+  const cierre = await cerrarDia(db, a);
+  await anotarAccion(db, a.id, 'cierre_dia', cierre?.dia ?? '', '', ipDe(c)).catch(() => undefined);
+  return c.json({ cierre });
 });
 
 agentes.get('/agent/history', async (c) => {
@@ -450,6 +539,12 @@ agentes.post('/repartidor/cobro-efectivo', limiteIntentos(30, 60_000), async (c)
   return c.json({ cobro: await pedirCobroEfectivo(base(c), u.id, monto) }, 201);
 });
 
+/** C-AGENTES-CERCA: «Agentes cerca de ti» en Driver, con su WhatsApp. Solo lee. */
+agentes.get('/repartidor/agentes-cerca', async (c) => {
+  const u = exigir(c, 'repartidor');
+  return c.json(await agentesCerca(base(c), u.id));
+});
+
 agentes.delete('/repartidor/cobro-efectivo', async (c) => {
   const u = exigir(c, 'repartidor');
   await cancelarCobroEfectivo(base(c), u.id);
@@ -495,7 +590,141 @@ agentes.get('/admin/agentes', async (c) => {
     agentes: await listarAgentes(db),
     ciudades: await ciudadesAgentes(db),
     topes: TOPES_AGENTE,
+    alertas: await alertasAbiertas(db),
+    porFirmar: await fondosPorFirmar(db),
   });
+});
+
+/** C-AGENTE-ALERTAS: la bandeja (ventas raras, mismo conductor, fondo bajo, PIN bloqueado). */
+agentes.get('/admin/agentes/alertas', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ alertas: await alertasAbiertas(base(c)) });
+});
+
+agentes.post('/admin/agentes/alertas/:id/vista', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  await marcarAlertaVista(db, c.req.param('id'), u.id);
+  await auditar(db, u.id, 'agente.alerta.vista', `alerta:${c.req.param('id')}`, {}).run();
+  return c.json({ alertas: await alertasAbiertas(db) });
+});
+
+/** C-AGENTE-DOBLE-FIRMA: la segunda persona firma (o rechaza) un fondo grande. */
+agentes.post('/admin/agentes/fondos/:id/firmar', async (c) => {
+  const u = exigir(c, 'admin');
+  const { aprobar } = await leerCuerpo(c, z.object({ aprobar: z.boolean() }));
+  const db = base(c);
+  const saldos = await firmarFondo(db, { id: c.req.param('id'), autorId: u.id, aprobar });
+  await auditar(
+    db,
+    u.id,
+    aprobar ? 'agente.fondo.firmar' : 'agente.fondo.rechazar',
+    `fondo:${c.req.param('id')}`,
+    {
+      ...(saldos ?? {}),
+    },
+  ).run();
+  return c.json({ porFirmar: await fondosPorFirmar(db), agentes: await listarAgentes(db) });
+});
+
+/** C-AGENTE-ROL: buscar la cuenta de Divoox que se va a nombrar agente (correo o teléfono). */
+agentes.get('/admin/agentes/cuentas', async (c) => {
+  exigir(c, 'admin');
+  const q = (c.req.query('q') ?? '').trim().toLowerCase();
+  if (q.length < 4) return c.json({ cuentas: [] });
+  const digitos = q.replace(/\D/g, '');
+  const { results } = await base(c)
+    .prepare(
+      `SELECT u.id, u.nombre, u.correo, u.rol, u.telefono, u.zona_id,
+              (SELECT a.id FROM agentes a WHERE a.usuario_id = u.id) AS agente_id
+         FROM usuarios u
+        WHERE u.activo = 1 AND (lower(u.correo) = ?1 ${digitos.length >= 7 ? "OR u.telefono_canonico LIKE '%' || ?2" : ''})
+        LIMIT 8`,
+    )
+    .bind(...(digitos.length >= 7 ? [q, digitos] : [q]))
+    .all<Record<string, string | null>>();
+  return c.json({
+    cuentas: results.map((r) => ({
+      id: r.id,
+      nombre: r.nombre,
+      correo: r.correo,
+      rol: r.rol,
+      telefonoFinal: String(r.telefono ?? '')
+        .replace(/\D/g, '')
+        .slice(-4),
+      zonaId: r.zona_id,
+      yaEsAgente: Boolean(r.agente_id),
+    })),
+  });
+});
+
+/**
+ * C-AGENTE-ROL: nombrar «Agente Divoox» a cualquier cuenta, en una ciudad. Su cuenta de agente sigue
+ * aparte (privilegio mínimo, C-AGENTE-DIVOOX): se crea con su nombre, correo y teléfono, queda unida
+ * a la cuenta y recibe su enlace para crear la contraseña del panel de agente.
+ */
+agentes.post('/admin/agentes/desde-cuenta', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      usuarioId: z.string().min(1).max(64),
+      zonaId: z.string().min(1).max(64),
+      direccion: z.string().trim().max(160).default(''),
+      horario: z.string().trim().max(120).default(''),
+      lat: z.number().min(-90).max(90).nullable().default(null),
+      lng: z.number().min(-180).max(180).nullable().default(null),
+    }),
+  );
+  const db = base(c);
+  await ciudadAgentes(db, d.zonaId);
+  const cuenta = await db
+    .prepare(
+      'SELECT id, nombre, correo, telefono, idioma FROM usuarios WHERE id = ? AND activo = 1',
+    )
+    .bind(d.usuarioId)
+    .first<{
+      id: string;
+      nombre: string;
+      correo: string;
+      telefono: string | null;
+      idioma: string | null;
+    }>();
+  if (!cuenta) throw new ErrorDatos('Esa cuenta no existe o está apagada.', 'usuarioId', 404);
+  if (await db.prepare('SELECT 1 FROM agentes WHERE usuario_id = ?').bind(cuenta.id).first())
+    throw new ErrorDatos('Esa cuenta ya es Agente Divoox.', 'usuarioId', 409);
+  const id = nuevoId();
+  const idioma = cuenta.idioma === 'en' ? 'en' : 'es';
+  const r = await db
+    .prepare(
+      `INSERT OR IGNORE INTO agentes (id, nombre, correo, telefono, idioma, zona_id, direccion, horario, usuario_id, lat, lng, creado_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      cuenta.nombre,
+      cuenta.correo,
+      cuenta.telefono,
+      idioma,
+      d.zonaId,
+      d.direccion,
+      d.horario,
+      cuenta.id,
+      d.lat,
+      d.lng,
+      u.id,
+    )
+    .run();
+  if (!r.meta.changes)
+    throw new ErrorDatos('Ya hay un agente con el correo de esa cuenta.', 'usuarioId', 409);
+  await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
+  const enlace = await mandarEnlaceClave(c, {
+    id,
+    nombre: cuenta.nombre,
+    correo: cuenta.correo,
+    idioma,
+  });
+  return c.json({ agente: (await listarAgentes(db, id))[0], enlace }, 201);
 });
 
 agentes.post('/admin/agentes', async (c) => {
@@ -510,6 +739,9 @@ agentes.post('/admin/agentes', async (c) => {
       topeVenta: topes.topeVenta.default(10_000),
       topeDeuda: topes.topeDeuda.default(50_000),
       avisoFondo: topes.avisoFondo.default(5_000),
+      topeVentaDia: z.number().int().min(100).max(TOPES_AGENTE.diaMaximo).optional(),
+      lat: z.number().min(-90).max(90).nullable().default(null),
+      lng: z.number().min(-180).max(180).nullable().default(null),
     }),
   );
   const db = base(c);
@@ -517,8 +749,8 @@ agentes.post('/admin/agentes', async (c) => {
   const id = nuevoId();
   const r = await db
     .prepare(
-      `INSERT OR IGNORE INTO agentes (id, nombre, correo, telefono, idioma, zona_id, direccion, horario, tope_pago, tope_dia, tope_venta, tope_deuda, aviso_fondo, creado_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO agentes (id, nombre, correo, telefono, idioma, zona_id, direccion, horario, tope_pago, tope_dia, tope_venta, tope_deuda, aviso_fondo, creado_por, tope_venta_dia, lat, lng)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -535,6 +767,9 @@ agentes.post('/admin/agentes', async (c) => {
       d.topeDeuda,
       d.avisoFondo,
       u.id,
+      d.topeVentaDia ?? null,
+      d.lat,
+      d.lng,
     )
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Ya hay un agente con ese correo.', 'correo', 409);
@@ -553,10 +788,45 @@ agentes.get('/admin/agentes/:id', async (c) => {
   const db = base(c);
   const agente = (await listarAgentes(db, c.req.param('id')))[0];
   if (!agente) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+  await asegurarLiquidacion(db, agente.id, agente.zonaId);
+  const fila = await db
+    .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
+    .bind(agente.id)
+    .first<Agente>();
   return c.json({
     agente,
     historial: await historialAgente(db, agente.id, false),
     acciones: await accionesDeAgente(db, agente.id),
+    caja: fila ? await cajaAgente(db, fila) : null,
+    liquidaciones: await liquidacionesDe(db, agente.id),
+    cierres: await cierresDe(db, agente.id),
+    alertas: await alertasAbiertas(db, agente.id),
+  });
+});
+
+/** C-AGENTE-LIQUIDACION: el equipo marca pagada la liquidación de la semana con su referencia. */
+agentes.post('/admin/agentes/:id/liquidaciones/:lid/pagar', async (c) => {
+  const u = exigir(c, 'admin');
+  const { referencia } = await leerCuerpo(
+    c,
+    z.object({ referencia: z.string().trim().min(3).max(60) }),
+  );
+  const db = base(c);
+  const id = c.req.param('id');
+  const r = await pagarLiquidacion(db, {
+    agenteId: id,
+    liquidacionId: c.req.param('lid'),
+    referencia,
+    autorId: u.id,
+  });
+  await auditar(db, u.id, 'agente.liquidacion.pagar', `agente:${id}`, {
+    liquidacion: c.req.param('lid'),
+    referencia,
+    ...r,
+  }).run();
+  return c.json({
+    liquidaciones: await liquidacionesDe(db, id),
+    agente: (await listarAgentes(db, id))[0],
   });
 });
 
@@ -568,6 +838,9 @@ agentes.patch('/admin/agentes/:id', async (c) => {
       .object({
         ...datosAgente,
         ...topes,
+        topeVentaDia: z.number().int().min(100).max(TOPES_AGENTE.diaMaximo),
+        lat: z.number().min(-90).max(90).nullable(),
+        lng: z.number().min(-180).max(180).nullable(),
         estado: z.enum(['activo', 'suspendido']),
         desbloquearPagos: z.boolean(),
       })
@@ -593,6 +866,9 @@ agentes.patch('/admin/agentes/:id', async (c) => {
   poner('tope_venta', d.topeVenta);
   poner('tope_deuda', d.topeDeuda);
   poner('aviso_fondo', d.avisoFondo);
+  poner('tope_venta_dia', d.topeVentaDia);
+  poner('lat', d.lat);
+  poner('lng', d.lng);
   poner('estado', d.estado);
   const sentencias: D1PreparedStatement[] = [];
   if (cambios.length)
@@ -604,7 +880,9 @@ agentes.patch('/admin/agentes/:id', async (c) => {
   if (d.desbloquearPagos)
     sentencias.push(
       db
-        .prepare('UPDATE agentes SET bloqueado_en = NULL, codigos_fallidos = 0 WHERE id = ?')
+        .prepare(
+          'UPDATE agentes SET bloqueado_en = NULL, codigos_fallidos = 0, pin_fallidos = 0 WHERE id = ?',
+        )
         .bind(id),
     );
   // Suspender cierra sus sesiones en el mismo lote: el panel deja de servirle al instante.
@@ -649,6 +927,35 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
   );
   const db = base(c);
   const id = c.req.param('id');
+  // C-AGENTE-DOBLE-FIRMA: un fondo grande espera la firma de otra persona del equipo.
+  if (d.concepto === 'fondo') {
+    const ag = await db
+      .prepare('SELECT zona_id FROM agentes WHERE id = ?')
+      .bind(id)
+      .first<{ zona_id: string }>();
+    if (!ag) throw new ErrorDatos('Ese agente no existe.', undefined, 404);
+    if (d.monto >= (await dobleFirmaDesde(db, ag.zona_id))) {
+      const fid = await pedirFondoGrande(db, {
+        agenteId: id,
+        monto: d.monto,
+        comprobante: d.comprobante,
+        motivo: d.motivo,
+        autorId: u.id,
+      });
+      await auditar(db, u.id, 'agente.fondo.pedir_firma', `agente:${id}`, {
+        ...d,
+        fondo: fid,
+      }).run();
+      return c.json(
+        {
+          esperaFirma: true,
+          porFirmar: await fondosPorFirmar(db),
+          agente: (await listarAgentes(db, id))[0],
+        },
+        202,
+      );
+    }
+  }
   const saldos = await anotarEnAgente(db, { agenteId: id, ...d, autorId: u.id });
   await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, { ...d, ...saldos }).run();
   return c.json({ agente: (await listarAgentes(db, id))[0] });
@@ -664,6 +971,15 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
       pagaEn: z.enum(['USD', 'VES']),
       minimo: z.number().int().min(100).max(TOPES_AGENTE.minimoMaximo),
       topeConductorDia: z.number().int().min(100).max(TOPES_AGENTE.conductorDiaMaximo),
+      // C-AGENTE-COMISION: sin valor (null) hasta que Richard la decida. 1 a 2000 centésimas de punto.
+      comisionBp: z.number().int().min(1).max(2_000).nullable().default(null),
+      dobleFirmaDesde: z
+        .number()
+        .int()
+        .min(1_000)
+        .max(TOPES_AGENTE.anotacionMaxima)
+        .nullable()
+        .default(null),
     }),
   );
   const db = base(c);
@@ -676,11 +992,21 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por) VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(zona_id) DO UPDATE SET activo = excluded.activo, paga_en = excluded.paga_en, minimo = excluded.minimo,
-           tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now')`,
+           tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
+           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde`,
       )
-      .bind(zona, d.activo ? 1 : 0, d.pagaEn, d.minimo, d.topeConductorDia, u.id),
+      .bind(
+        zona,
+        d.activo ? 1 : 0,
+        d.pagaEn,
+        d.minimo,
+        d.topeConductorDia,
+        u.id,
+        d.comisionBp,
+        d.dobleFirmaDesde,
+      ),
     db
       .prepare(
         'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',

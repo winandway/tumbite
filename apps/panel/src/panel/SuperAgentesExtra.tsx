@@ -1,0 +1,572 @@
+import { useState } from 'react';
+import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { pedir } from './api';
+import { useHora } from './horario';
+
+/**
+ * Paquete E (30 nov 2026): lo nuevo de Dinero → Agentes para el equipo.
+ * - C-AGENTE-ALERTAS: la bandeja (venta rara, el mismo conductor muchas veces, fondo bajo, PIN
+ *   bloqueado), cada una con «Revisada».
+ * - C-AGENTE-DOBLE-FIRMA: los fondos grandes esperando la segunda firma (de otra persona).
+ * - C-AGENTE-ROL: nombrar «Agente Divoox» a cualquier cuenta, en una ciudad.
+ * - C-AGENTE-CAJA y C-AGENTE-LIQUIDACION: la caja del agente y sus liquidaciones, con «Marcar
+ *   pagada» y su referencia.
+ */
+export const T_EXTRA = {
+  es: {
+    bandeja: 'Para revisar',
+    bandejaVacia: 'Nada para revisar en los agentes.',
+    tiposAlerta: {
+      venta_rara: 'Venta fuera de lo normal',
+      mismo_conductor: 'El mismo conductor muchas veces',
+      fondo_bajo: 'Fondo bajo',
+      pin_bloqueado: 'Panel bloqueado por PIN',
+    } as Record<string, string>,
+    revisada: 'Revisada',
+    porFirmar: 'Fondos que esperan la segunda firma',
+    porFirmarAyuda:
+      'Un fondo grande lo anota una persona y lo firma OTRA. Revisa el comprobante en el banco antes de firmar.',
+    firmar: 'Firmar',
+    rechazar: 'Rechazar',
+    comprobante: 'Comprobante',
+    esperaFirma: 'Quedó esperando la segunda firma de otra persona del equipo.',
+    nombrar: 'Nombrar Agente Divoox a una cuenta',
+    nombrarAyuda:
+      'Busca la cuenta por su correo o su teléfono completo. Su cuenta de agente queda aparte (otro acceso, con su propia contraseña y su PIN).',
+    buscarCuenta: 'Correo o teléfono de la cuenta',
+    buscar: 'Buscar',
+    sinCuentas: 'No hay ninguna cuenta con ese dato.',
+    yaEsAgente: 'Ya es Agente Divoox',
+    elegir: 'Elegir',
+    ciudad: 'Ciudad donde atiende',
+    direccion: 'Dirección del local',
+    horario: 'Horario',
+    lat: 'Latitud (para «Agentes cerca de ti»)',
+    lng: 'Longitud',
+    nombrarBoton: 'Nombrar agente',
+    nombrado: (n: string) =>
+      `${n} ya es Agente Divoox. Le mandamos el enlace para crear su contraseña.`,
+    caja: 'Caja del agente',
+    hoy: 'Hoy',
+    semana: 'Esta semana',
+    mes: 'Este mes',
+    vendido: 'vendido',
+    efectivo: 'efectivo',
+    pagoMovil: 'pago móvil',
+    comision: 'Comisión de la semana',
+    comisionSinDefinir: 'Sin definir',
+    porLiquidar: 'Por liquidar',
+    liquidaciones: 'Liquidaciones semanales',
+    sinLiquidaciones: 'Todavía no hay liquidaciones.',
+    semanaDel: (d: string) => `Semana del ${d}`,
+    pendiente: 'Por pagar',
+    pagada: 'Pagada',
+    referencia: 'Referencia del pago',
+    marcarPagada: 'Marcar pagada',
+    cierres: 'Cierres del día',
+    sinCierres: 'Todavía no cerró ningún día.',
+    comisionCiudad: 'Comisión del agente (% de lo vendido)',
+    comisionCiudadAyuda: 'Sin valor hasta que Divoox la decida. Vacío = sin definir.',
+    dobleFirma: 'Doble firma desde (dólares)',
+    dobleFirmaAyuda: 'Un fondo desde este monto necesita la firma de otra persona. Vacío = 500.',
+    topeVentaDia: 'Tope de ventas del día',
+  },
+  en: {
+    bandeja: 'To review',
+    bandejaVacia: 'Nothing to review for agents.',
+    tiposAlerta: {
+      venta_rara: 'Unusual sale',
+      mismo_conductor: 'Same driver many times',
+      fondo_bajo: 'Low float',
+      pin_bloqueado: 'Panel locked by PIN',
+    } as Record<string, string>,
+    revisada: 'Reviewed',
+    porFirmar: 'Floats waiting for a second signature',
+    porFirmarAyuda:
+      'A large float is entered by one person and signed by ANOTHER. Check the receipt at the bank before signing.',
+    firmar: 'Sign',
+    rechazar: 'Reject',
+    comprobante: 'Receipt',
+    esperaFirma: 'It is waiting for a second signature from another team member.',
+    nombrar: 'Make an account a Divoox Agent',
+    nombrarAyuda:
+      'Find the account by email or full phone number. The agent account stays separate (its own sign-in, password and PIN).',
+    buscarCuenta: 'Account email or phone',
+    buscar: 'Search',
+    sinCuentas: 'No account matches that.',
+    yaEsAgente: 'Already a Divoox Agent',
+    elegir: 'Choose',
+    ciudad: 'City where they serve',
+    direccion: 'Store address',
+    horario: 'Hours',
+    lat: 'Latitude (for “Agents near you”)',
+    lng: 'Longitude',
+    nombrarBoton: 'Make agent',
+    nombrado: (n: string) =>
+      `${n} is now a Divoox Agent. We sent the link to create their password.`,
+    caja: 'Agent register',
+    hoy: 'Today',
+    semana: 'This week',
+    mes: 'This month',
+    vendido: 'sold',
+    efectivo: 'cash',
+    pagoMovil: 'mobile payment',
+    comision: 'Commission this week',
+    comisionSinDefinir: 'Not set',
+    porLiquidar: 'To settle',
+    liquidaciones: 'Weekly settlements',
+    sinLiquidaciones: 'No settlements yet.',
+    semanaDel: (d: string) => `Week of ${d}`,
+    pendiente: 'Pending',
+    pagada: 'Paid',
+    referencia: 'Payment reference',
+    marcarPagada: 'Mark as paid',
+    cierres: 'Day closings',
+    sinCierres: 'No day closed yet.',
+    comisionCiudad: 'Agent commission (% of sales)',
+    comisionCiudadAyuda: 'No value until Divoox decides it. Empty = not set.',
+    dobleFirma: 'Second signature from (dollars)',
+    dobleFirmaAyuda: 'A float from this amount needs a second person’s signature. Empty = 500.',
+    topeVentaDia: 'Daily sales limit',
+  },
+};
+type TX = (typeof T_EXTRA)['es'];
+export const textosExtra = (idioma: Idioma): TX => enIdioma(T_EXTRA, idioma);
+
+const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+/** C-HORARIO-EMPLEADO: el día por la pieza única de fechas del superadmin (mediodía UTC: el mismo día en América). */
+function useDiaCorto(idioma: Idioma) {
+  const hora = useHora(idioma);
+  return (dia: string) => hora.fecha(`${dia} 12:00:00`, 'UTC', 'fecha');
+}
+
+export type AlertaAgente = {
+  id: string;
+  agenteId: string;
+  agente: string;
+  tipo: string;
+  dia: string;
+  detalle: string;
+  creadoEn: string;
+};
+export type FondoPorFirmar = {
+  id: string;
+  agenteId: string;
+  agente: string;
+  monto: number;
+  comprobante: string;
+  motivo: string;
+};
+
+/** La bandeja del equipo: alertas y fondos por firmar. */
+export function BandejaAgentes({
+  idioma,
+  alertas,
+  porFirmar,
+  dinero,
+  alCambiar,
+}: {
+  idioma: Idioma;
+  alertas: AlertaAgente[];
+  porFirmar: FondoPorFirmar[];
+  dinero: (c: number) => string;
+  alCambiar: () => void;
+}) {
+  const t = textosExtra(idioma);
+  const diaCorto = useDiaCorto(idioma);
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState('');
+  async function hacer(id: string, metodo: () => Promise<unknown>) {
+    setError('');
+    setOcupado(id);
+    try {
+      await metodo();
+      alCambiar();
+    } catch (x) {
+      setError(mensaje(x));
+    } finally {
+      setOcupado('');
+    }
+  }
+  return (
+    <div className="flex-tarjeta" data-testid="agentes-bandeja">
+      <h3>{t.bandeja}</h3>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {alertas.length === 0 && porFirmar.length === 0 ? (
+        <p className="pista">{t.bandejaVacia}</p>
+      ) : null}
+      {porFirmar.length ? (
+        <>
+          <h4>{t.porFirmar}</h4>
+          <p className="pista">{t.porFirmarAyuda}</p>
+          <ul className="lista-simple" data-testid="agentes-por-firmar">
+            {porFirmar.map((f) => (
+              <li key={f.id}>
+                <strong>{f.agente}</strong> · {dinero(f.monto)} · {t.comprobante} {f.comprobante}
+                {f.motivo ? ` · ${f.motivo}` : ''}
+                <span className="fila-botones">
+                  <button
+                    type="button"
+                    className="boton exito"
+                    disabled={Boolean(ocupado)}
+                    onClick={() =>
+                      void hacer(f.id, () =>
+                        pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
+                          aprobar: true,
+                        }),
+                      )
+                    }
+                  >
+                    {t.firmar}
+                  </button>
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    disabled={Boolean(ocupado)}
+                    onClick={() =>
+                      void hacer(f.id, () =>
+                        pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
+                          aprobar: false,
+                        }),
+                      )
+                    }
+                  >
+                    {t.rechazar}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {alertas.length ? (
+        <ul className="lista-simple" data-testid="agentes-alertas">
+          {alertas.map((a) => (
+            <li key={a.id}>
+              <strong>{t.tiposAlerta[a.tipo] ?? a.tipo}</strong> · {a.agente} · {diaCorto(a.dia)}
+              <br />
+              <span className="pista">{a.detalle}</span>
+              <span className="fila-botones">
+                <button
+                  type="button"
+                  className="boton secundario"
+                  disabled={Boolean(ocupado)}
+                  onClick={() =>
+                    void hacer(a.id, () =>
+                      pedir('POST', `/datos/admin/agentes/alertas/${a.id}/vista`, {}),
+                    )
+                  }
+                >
+                  {t.revisada}
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+type Cuenta = {
+  id: string;
+  nombre: string;
+  correo: string;
+  rol: string;
+  telefonoFinal: string;
+  yaEsAgente: boolean;
+};
+
+/** C-AGENTE-ROL: nombrar Agente Divoox a una cuenta que ya existe, en una ciudad. */
+export function NombrarAgente({
+  idioma,
+  ciudades,
+  alNombrar,
+}: {
+  idioma: Idioma;
+  ciudades: { zonaId: string; nombre: string }[];
+  alNombrar: (mensaje: string) => void;
+}) {
+  const t = textosExtra(idioma);
+  const [q, setQ] = useState('');
+  const [cuentas, setCuentas] = useState<Cuenta[] | null>(null);
+  const [elegida, setElegida] = useState<Cuenta | null>(null);
+  const [zonaId, setZonaId] = useState(ciudades[0]?.zonaId ?? '');
+  const [direccion, setDireccion] = useState('');
+  const [horario, setHorario] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  async function buscar(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setElegida(null);
+    try {
+      const r = await pedir<{ cuentas: Cuenta[] }>(
+        'GET',
+        `/datos/admin/agentes/cuentas?q=${encodeURIComponent(q.trim())}`,
+      );
+      setCuentas(r.cuentas);
+    } catch (x) {
+      setError(mensaje(x));
+    }
+  }
+  async function nombrar() {
+    if (!elegida) return;
+    setError('');
+    setOcupado(true);
+    try {
+      await pedir('POST', '/datos/admin/agentes/desde-cuenta', {
+        usuarioId: elegida.id,
+        zonaId,
+        direccion,
+        horario,
+        lat: lat.trim() ? Number(lat) : null,
+        lng: lng.trim() ? Number(lng) : null,
+      });
+      alNombrar(t.nombrado(elegida.nombre));
+      setElegida(null);
+      setCuentas(null);
+      setQ('');
+    } catch (x) {
+      setError(mensaje(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="flex-tarjeta" data-testid="agente-nombrar">
+      <h3>{t.nombrar}</h3>
+      <p className="pista">{t.nombrarAyuda}</p>
+      <form className="formulario" noValidate onSubmit={buscar}>
+        <label className="campo">
+          {t.buscarCuenta}
+          <input value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        </label>
+        <div className="fila-botones">
+          <button type="submit" className="boton secundario" disabled={q.trim().length < 4}>
+            {t.buscar}
+          </button>
+        </div>
+      </form>
+      {cuentas && cuentas.length === 0 ? <p className="pista">{t.sinCuentas}</p> : null}
+      {cuentas && cuentas.length && !elegida ? (
+        <ul className="lista-simple" data-testid="agente-nombrar-cuentas">
+          {cuentas.map((c) => (
+            <li key={c.id}>
+              <strong>{c.nombre}</strong> · {c.correo}
+              {c.telefonoFinal ? ` · ••${c.telefonoFinal}` : ''}
+              <span className="fila-botones">
+                {c.yaEsAgente ? (
+                  <span className="pista">{t.yaEsAgente}</span>
+                ) : (
+                  <button type="button" className="boton secundario" onClick={() => setElegida(c)}>
+                    {t.elegir}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {elegida ? (
+        <div className="formulario">
+          <p>
+            <strong>{elegida.nombre}</strong> · {elegida.correo}
+          </p>
+          <label className="campo">
+            {t.ciudad}
+            <select value={zonaId} onChange={(e) => setZonaId(e.target.value)}>
+              {ciudades.map((c) => (
+                <option key={c.zonaId} value={c.zonaId}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            {t.direccion}
+            <input value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+          </label>
+          <label className="campo">
+            {t.horario}
+            <input value={horario} onChange={(e) => setHorario(e.target.value)} />
+          </label>
+          <label className="campo">
+            {t.lat}
+            <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} />
+          </label>
+          <label className="campo">
+            {t.lng}
+            <input inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} />
+          </label>
+          <div className="fila-botones">
+            <button
+              type="button"
+              className="boton"
+              disabled={ocupado || !zonaId}
+              onClick={() => void nombrar()}
+            >
+              {t.nombrarBoton}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type Sumas = { vendido: number; efectivo: number; pagoMovil: number };
+export type CajaEquipo = {
+  caja: {
+    hoy: Sumas;
+    semana: Sumas;
+    mes: Sumas;
+    comision: { definida: boolean; bp: number | null; semana: number };
+    porLiquidar: number;
+  } | null;
+  liquidaciones: {
+    id: string;
+    semana: string;
+    aLiquidar: number;
+    estado: 'pendiente' | 'pagada';
+    referencia: string | null;
+  }[];
+  cierres: { dia: string; vendido: number; efectivo: number; pagoMovil: number }[];
+};
+
+/** C-AGENTE-CAJA y C-AGENTE-LIQUIDACION: la caja del agente en su ficha, con «Marcar pagada». */
+export function CajaDeAgente({
+  idioma,
+  agenteId,
+  datos,
+  dinero,
+  alCambiar,
+}: {
+  idioma: Idioma;
+  agenteId: string;
+  datos: CajaEquipo;
+  dinero: (c: number) => string;
+  alCambiar: () => void;
+}) {
+  const t = textosExtra(idioma);
+  const diaCorto = useDiaCorto(idioma);
+  const [pagando, setPagando] = useState<string | null>(null);
+  const [referencia, setReferencia] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  async function pagar(lid: string) {
+    setError('');
+    setOcupado(true);
+    try {
+      await pedir('POST', `/datos/admin/agentes/${agenteId}/liquidaciones/${lid}/pagar`, {
+        referencia,
+      });
+      setPagando(null);
+      alCambiar();
+    } catch (x) {
+      setError(mensaje(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  const c = datos.caja;
+  const linea = (s: Sumas) =>
+    `${dinero(s.vendido)} ${t.vendido} · ${dinero(s.efectivo)} ${t.efectivo} · ${dinero(s.pagoMovil)} ${t.pagoMovil}`;
+  return (
+    <div className="flex-tarjeta" data-testid="agente-caja-equipo">
+      <h3>{t.caja}</h3>
+      {c ? (
+        <div className="flex-kpis">
+          {(
+            [
+              [t.hoy, linea(c.hoy)],
+              [t.semana, linea(c.semana)],
+              [t.mes, linea(c.mes)],
+              [t.comision, c.comision.definida ? dinero(c.comision.semana) : t.comisionSinDefinir],
+              [t.porLiquidar, dinero(c.porLiquidar)],
+            ] as const
+          ).map(([etiqueta, valor]) => (
+            <div key={etiqueta} className="flex-kpi">
+              <span>{etiqueta}</span>
+              <strong>{valor}</strong>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <h4>{t.liquidaciones}</h4>
+      {datos.liquidaciones.length === 0 ? (
+        <p className="pista">{t.sinLiquidaciones}</p>
+      ) : (
+        <ul className="lista-simple" data-testid="agente-liquidaciones-equipo">
+          {datos.liquidaciones.map((l) => (
+            <li key={l.id}>
+              <strong>{t.semanaDel(diaCorto(l.semana))}</strong> · {dinero(l.aLiquidar)} ·{' '}
+              {l.estado === 'pagada' ? `${t.pagada} · ${l.referencia ?? ''}` : t.pendiente}
+              {l.estado === 'pendiente' ? (
+                pagando === l.id ? (
+                  <span className="fila-botones">
+                    <input
+                      aria-label={t.referencia}
+                      placeholder={t.referencia}
+                      value={referencia}
+                      onChange={(e) => setReferencia(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="boton exito"
+                      disabled={ocupado || referencia.trim().length < 3}
+                      onClick={() => void pagar(l.id)}
+                    >
+                      {t.marcarPagada}
+                    </button>
+                  </span>
+                ) : (
+                  <span className="fila-botones">
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      onClick={() => {
+                        setReferencia('');
+                        setPagando(l.id);
+                      }}
+                    >
+                      {t.marcarPagada}
+                    </button>
+                  </span>
+                )
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <h4>{t.cierres}</h4>
+      {datos.cierres.length === 0 ? (
+        <p className="pista">{t.sinCierres}</p>
+      ) : (
+        <ul className="lista-simple">
+          {datos.cierres.map((x) => (
+            <li key={x.dia}>
+              <strong>{diaCorto(x.dia)}</strong> · {linea(x)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -3422,7 +3422,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "codigos_fallidos",
     "bloqueado_en",
     "creado_por",
-    "creado_en"
+    "creado_en",
+    "pin_hash",
+    "pin_fallidos",
+    "tope_venta_dia",
+    "usuario_id",
+    "lat",
+    "lng"
   ],
   "agentes_sesiones": [
     "id",
@@ -3468,7 +3474,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "minimo",
     "tope_conductor_dia",
     "actualizado_por",
-    "actualizado_en"
+    "actualizado_en",
+    "comision_bp",
+    "doble_firma_desde"
   ],
   "cobros_efectivo": [
     "id",
@@ -3501,6 +3509,69 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ref_tasa",
     "ref_fecha",
     "ref_monto",
+    "creado_en",
+    "medio"
+  ],
+  "ventas_saldo_agente_anuladas": [
+    "venta_id",
+    "agente_id",
+    "conductor_id",
+    "pais",
+    "moneda",
+    "monto",
+    "motivo",
+    "creado_en"
+  ],
+  "agente_cierres": [
+    "agente_id",
+    "dia",
+    "fondo",
+    "deuda",
+    "pagado",
+    "pagos",
+    "vendido",
+    "ventas",
+    "efectivo",
+    "pago_movil",
+    "anulado",
+    "creado_en"
+  ],
+  "agente_liquidaciones": [
+    "id",
+    "agente_id",
+    "semana",
+    "vendido",
+    "anulado",
+    "comision",
+    "comision_bp",
+    "a_liquidar",
+    "estado",
+    "referencia",
+    "pagada_en",
+    "pagada_por",
+    "creado_en"
+  ],
+  "agente_alertas": [
+    "id",
+    "agente_id",
+    "tipo",
+    "objeto",
+    "dia",
+    "detalle",
+    "vista_por",
+    "vista_en",
+    "creado_en"
+  ],
+  "agente_fondos_por_firmar": [
+    "id",
+    "agente_id",
+    "monto",
+    "comprobante",
+    "motivo",
+    "pedido_por",
+    "estado",
+    "firmado_por",
+    "firmado_en",
     "creado_en"
   ],
   "regalos_en_revision": [

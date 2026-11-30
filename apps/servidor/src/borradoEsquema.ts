@@ -309,6 +309,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   agentes: 'agente',
   agentes_enlaces: 'agente',
   agentes_sesiones: 'agente',
+  agente_cierres: 'agente',
+  agente_alertas: 'agente',
+  agente_fondos_por_firmar: 'agente',
+  agente_liquidaciones: 'dinero',
+  ventas_saldo_agente_anuladas: 'dinero',
   // Prueba de que la persona aceptó los términos, por número interno
   terminos_aceptados: 'legal',
 };

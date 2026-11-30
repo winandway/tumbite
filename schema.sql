@@ -5221,7 +5221,17 @@ CREATE TABLE IF NOT EXISTS agentes (
   codigos_fallidos INTEGER NOT NULL DEFAULT 0,
   bloqueado_en TEXT,
   creado_por TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-AGENTE-PIN (30 nov 2026): huella del PIN de 4 números que confirma cada pago, venta y anulación.
+  pin_hash TEXT,
+  pin_fallidos INTEGER NOT NULL DEFAULT 0,
+  -- C-AGENTE-LIMITES: tope de lo vendido en 24 horas (sin valor = el de fábrica).
+  tope_venta_dia INTEGER,
+  -- C-AGENTE-ROL: la cuenta de Divoox desde la que el equipo lo nombró agente (si la hay).
+  usuario_id TEXT,
+  -- C-AGENTES-CERCA: dónde atiende (para «Agentes cerca de ti» en Driver).
+  lat REAL,
+  lng REAL
 );
 CREATE INDEX IF NOT EXISTS agentes_zona ON agentes(zona_id, estado);
 
@@ -5284,7 +5294,12 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   minimo INTEGER NOT NULL DEFAULT 500 CHECK (minimo >= 100),
   tope_conductor_dia INTEGER NOT NULL DEFAULT 20000 CHECK (tope_conductor_dia > 0),
   actualizado_por TEXT,
-  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-AGENTE-COMISION (30 nov 2026): comisión del agente sobre lo vendido, en centésimas de punto
+  -- (250 = 2,5 %). SIN VALOR hasta que Richard la decida: sin valor no se calcula ninguna comisión.
+  comision_bp INTEGER,
+  -- C-AGENTE-DOBLE-FIRMA: desde este monto (centavos) un fondo necesita la firma de otra persona.
+  doble_firma_desde INTEGER
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
@@ -5329,10 +5344,97 @@ CREATE TABLE IF NOT EXISTS ventas_saldo_agente (
   ref_tasa REAL,
   ref_fecha TEXT,
   ref_monto INTEGER,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-AGENTE-CAJA (30 nov 2026): cómo le pagó el conductor al agente: efectivo o pago móvil.
+  medio TEXT NOT NULL DEFAULT 'efectivo'
 );
 CREATE INDEX IF NOT EXISTS ventas_saldo_agente_agente ON ventas_saldo_agente(agente_id, creado_en);
 CREATE INDEX IF NOT EXISTS ventas_saldo_agente_conductor ON ventas_saldo_agente(conductor_id, creado_en);
+
+-- C-AGENTE-DESHACER (30 nov 2026): una venta anulada por el agente en sus primeros 10 minutos. El
+-- disparador `ventas_saldo_agente_anula` quita el saldo al conductor y baja la deuda del agente en la
+-- misma sentencia; la venta queda (el libro solo crece). Una vez por venta (la llave).
+CREATE TABLE IF NOT EXISTS ventas_saldo_agente_anuladas (
+  venta_id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  motivo TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+
+-- C-AGENTE-CIERRE (30 nov 2026): el cierre del día del agente (un toque). Foto de su caja en ese
+-- momento; uno por agente y día (repetir el toque devuelve el mismo).
+CREATE TABLE IF NOT EXISTS agente_cierres (
+  agente_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  fondo INTEGER NOT NULL,
+  deuda INTEGER NOT NULL,
+  pagado INTEGER NOT NULL,
+  pagos INTEGER NOT NULL,
+  vendido INTEGER NOT NULL,
+  ventas INTEGER NOT NULL,
+  efectivo INTEGER NOT NULL,
+  pago_movil INTEGER NOT NULL,
+  anulado INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (agente_id, dia)
+) WITHOUT ROWID;
+
+-- C-AGENTE-LIQUIDACION (30 nov 2026): la liquidación semanal (lunes a domingo, UTC) de lo vendido.
+-- `comision` queda en cero mientras la ciudad no tenga comisión. Al marcarla pagada con su referencia
+-- se anota la entrega en el libro del agente (baja su deuda) con esa misma referencia.
+CREATE TABLE IF NOT EXISTS agente_liquidaciones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  semana TEXT NOT NULL,
+  vendido INTEGER NOT NULL,
+  anulado INTEGER NOT NULL,
+  comision INTEGER NOT NULL DEFAULT 0,
+  comision_bp INTEGER,
+  a_liquidar INTEGER NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'pagada')),
+  referencia TEXT,
+  pagada_en TEXT,
+  pagada_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS agente_liquidaciones_semana ON agente_liquidaciones(agente_id, semana);
+
+-- C-AGENTE-ALERTAS (30 nov 2026): ventas raras, el mismo conductor muchas veces y fondo bajo. Una por
+-- agente, tipo, objeto y día (la llave): repetir la causa no llena la bandeja.
+CREATE TABLE IF NOT EXISTS agente_alertas (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('venta_rara', 'mismo_conductor', 'fondo_bajo', 'pin_bloqueado')),
+  objeto TEXT NOT NULL DEFAULT '',
+  dia TEXT NOT NULL,
+  detalle TEXT NOT NULL DEFAULT '',
+  vista_por TEXT,
+  vista_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS agente_alertas_llave ON agente_alertas(agente_id, tipo, objeto, dia);
+CREATE INDEX IF NOT EXISTS agente_alertas_abiertas ON agente_alertas(vista_en, creado_en);
+
+-- C-AGENTE-DOBLE-FIRMA (30 nov 2026): un fondo grande queda esperando la firma de OTRA persona del
+-- equipo. Al firmarla se anota en el libro con el mismo comprobante.
+CREATE TABLE IF NOT EXISTS agente_fondos_por_firmar (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  comprobante TEXT NOT NULL,
+  motivo TEXT NOT NULL DEFAULT '',
+  pedido_por TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'firmado', 'rechazado')),
+  firmado_por TEXT,
+  firmado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (firmado_por IS NULL OR firmado_por <> pedido_por)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS agente_fondos_por_firmar_vivo ON agente_fondos_por_firmar(agente_id, comprobante) WHERE estado <> 'rechazado';
 
 -- C-REGALO-VIAJE-REAL (19 nov 2026, todos los países): un viaje con regalo de Divoox que no se pudo
 -- comprobar como real (sin moverse, demasiado corto, lejos del destino) deja el regalo en revisión.

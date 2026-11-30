@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_BUSQUEDAS_FALLIDAS, MAX_CODIGOS_FALLIDOS, saludAgentes } from '../agentes';
 import { saldoLibro } from '../internacional/libro';
-import { EL_VIGIA, abrirComida, escenarioVe } from '../pruebas/comidaVe';
+import { EL_VIGIA, escenarioVe } from '../pruebas/comidaVe';
+import { listoParaPagar, mundo } from '../pruebas/agentesMundo';
 import { saldoRetirable } from '../retiros';
 
 /**
@@ -9,87 +10,6 @@ import { saldoRetirable } from '../retiros';
  * el conductor aparta ganancias y recibe un código; el agente lo paga contra su fondo; vende saldo;
  * el equipo anota el fondo y concilia. Y los permisos: la sesión del agente no abre nada más.
  */
-type Mundo = Awaited<ReturnType<typeof mundo>>;
-
-async function mundo() {
-  const e = await escenarioVe();
-  expect((await abrirComida(e)).estado).toBe(201);
-  const DB = e.m.DB;
-  let n = 0;
-  const conductor = async (nombre: string, ganancias = 0, zona = EL_VIGIA.id) => {
-    const c = await e.m.cuenta('repartidor', nombre);
-    n++;
-    await DB.prepare(
-      'INSERT INTO repartidores (usuario_id, conectado, lat, lng, zona_id) VALUES (?, 0, ?, ?, ?)',
-    )
-      .bind(c.id, EL_VIGIA.lat, EL_VIGIA.lng, zona)
-      .run();
-    await DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
-      .bind(`+5841477700${10 + n}`, `5841477700${10 + n}`, c.id)
-      .run();
-    if (ganancias)
-      await DB.prepare(
-        "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES (?, ?, ?, 'ajuste', ?)",
-      )
-        .bind(`mov-prueba-${c.id}`, c.id, ganancias, `prueba:${c.id}`)
-        .run();
-    return { ...c, telefono: `0414-77700${10 + n}` };
-  };
-  const admin = (metodo: string, ruta: string, cuerpo?: unknown) =>
-    e.m.llamar(metodo, `/datos/admin/${ruta}`, cuerpo, e.admin.token);
-  const ciudad = (cuerpo: Record<string, unknown> = {}, zona = EL_VIGIA.id) =>
-    admin('PUT', `agentes-ciudad/${zona}`, {
-      activo: true,
-      pagaEn: 'USD',
-      minimo: 500,
-      topeConductorDia: 20_000,
-      ...cuerpo,
-    });
-  /** Crea un agente, le pone contraseña con su enlace y lo deja con la sesión abierta (dos pasos). */
-  const agente = async (nombre = 'Casa de Cambio Ejemplo', zonaId = EL_VIGIA.id, entrar = true) => {
-    const correo = `agente-${Math.random().toString(36).slice(2)}@ejemplo.com`;
-    const r = await admin('POST', 'agentes', { nombre, correo, zonaId, direccion: 'Local 1' });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
-    const token = new URL(r.datos.enlace.enlacePrueba).searchParams.get('token');
-    const clave = 'clave-de-agente-1';
-    expect((await e.m.llamar('POST', '/datos/agent/password', { token, clave })).estado).toBe(200);
-    const id = r.datos.agente.id as string;
-    return { id, correo, clave, cookie: entrar ? await sesion(correo, clave) : '' };
-  };
-  const galleta = (res: Response) => (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-  const sesion = async (correo: string, clave: string) => {
-    const r = await e.m.llamar('POST', '/datos/agent/login', { correo, clave });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
-    const cookie = galleta(r.res);
-    const v = await e.m.llamar(
-      'POST',
-      '/datos/agent/verify',
-      { codigo: r.datos.codigoPrueba },
-      undefined,
-      { cookie },
-    );
-    expect(v.estado, JSON.stringify(v.datos)).toBe(200);
-    return galleta(v.res);
-  };
-  const como = (cookie: string, metodo: string, ruta: string, cuerpo?: unknown) =>
-    e.m.llamar(metodo, `/datos/agent/${ruta}`, cuerpo, undefined, { cookie });
-  const fondo = (id: string, monto: number, comprobante = `TRF-${Math.random()}`) =>
-    admin('POST', `agentes/${id}/libro`, { concepto: 'fondo', monto, comprobante });
-  const pedir = (token: string, monto: number) =>
-    e.m.llamar('POST', '/datos/repartidor/cobro-efectivo', { monto }, token);
-  const mio = (token: string) =>
-    e.m.llamar('GET', '/datos/repartidor/cobro-efectivo', undefined, token);
-  return { e, DB, conductor, admin, ciudad, agente, sesion, como, fondo, pedir, mio, galleta };
-}
-
-async function listoParaPagar(m: Mundo, ganancias = 2_550, monto = 2_000) {
-  expect((await m.ciudad()).estado).toBe(200);
-  const a = await m.agente();
-  const c = await m.conductor('Carlos Rojas', ganancias);
-  const p = await m.pedir(c.token, monto);
-  expect(p.estado, JSON.stringify(p.datos)).toBe(201);
-  return { a, c, cobro: p.datos.cobro as { id: string; codigo: string; monto: number } };
-}
 
 describe('C-AGENTE-DIVOOX: cobrar en efectivo', () => {
   it('apagado de fábrica: sin ciudad encendida o sin agente no hay cobro', async () => {
@@ -318,7 +238,8 @@ describe('C-AGENTE-DIVOOX: el agente paga', () => {
   it('topes del agente: por pago y por día', async () => {
     const m = await mundo();
     const { a, c, cobro } = await listoParaPagar(m, 9_000, 2_000);
-    await m.fondo(a.id, 50_000);
+    // Por debajo de la doble firma (C-AGENTE-DOBLE-FIRMA, desde 500 dólares).
+    await m.fondo(a.id, 40_000);
     expect((await m.admin('PATCH', `agentes/${a.id}`, { topePago: 1_000 })).estado).toBe(200);
     const cookie = await m.sesion(a.correo, a.clave);
     const r = await m.como(cookie, 'POST', `payouts/${cobro.id}/pay`, { codigo: cobro.codigo });
@@ -333,7 +254,7 @@ describe('C-AGENTE-DIVOOX: el agente paga', () => {
       codigo: p2.datos.cobro.codigo,
     });
     expect(r2.estado).toBe(409);
-    expect((await m.como(cookie, 'GET', 'me')).datos.agente.fondo).toBe(48_000);
+    expect((await m.como(cookie, 'GET', 'me')).datos.agente.fondo).toBe(38_000);
   });
 
   it('códigos equivocados seguidos bloquean los pagos hasta que el equipo los reactive', async () => {

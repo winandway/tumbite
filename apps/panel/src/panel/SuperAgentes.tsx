@@ -13,6 +13,15 @@ import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
+import {
+  type AlertaAgente,
+  BandejaAgentes,
+  type CajaEquipo,
+  CajaDeAgente,
+  type FondoPorFirmar,
+  NombrarAgente,
+  textosExtra,
+} from './SuperAgentesExtra';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): Dinero → Agentes. El equipo enciende el servicio por ciudad, crea
@@ -272,6 +281,10 @@ type Ag = {
   topeDia: number;
   topeVenta: number;
   topeDeuda: number;
+  topeVentaDia?: number;
+  usuarioId?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   avisoFondo: number;
   fondo: number;
   fondoBajo: boolean;
@@ -291,11 +304,20 @@ type Ciudad = {
   pagaEn: 'USD' | 'VES';
   minimo: number;
   topeConductorDia: number;
+  /** C-AGENTE-COMISION: sin valor = «Sin definir». */
+  comisionBp?: number | null;
+  dobleFirmaDesde?: number | null;
   agentes: number;
 };
 type Topes = Record<string, number>;
-type Datos = { agentes: Ag[]; ciudades: Ciudad[]; topes: Topes };
-type Ficha = {
+type Datos = {
+  agentes: Ag[];
+  ciudades: Ciudad[];
+  topes: Topes;
+  alertas?: AlertaAgente[];
+  porFirmar?: FondoPorFirmar[];
+};
+type Ficha = CajaEquipo & {
   agente: Ag;
   historial: {
     tipo: string;
@@ -404,6 +426,13 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
           {ok}
         </p>
       ) : null}
+      <BandejaAgentes
+        idioma={idioma}
+        alertas={datos.alertas ?? []}
+        porFirmar={datos.porFirmar ?? []}
+        dinero={dinero}
+        alCambiar={recargar}
+      />
       <h3>{t.agentes}</h3>
       {datos.agentes.length === 0 ? (
         <p className="pista">{t.sinAgentes}</p>
@@ -461,6 +490,14 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
           recargar();
         }}
       />
+      <NombrarAgente
+        idioma={idioma}
+        ciudades={ciudades}
+        alNombrar={(m) => {
+          setOk(m);
+          recargar();
+        }}
+      />
       <h3>{t.ciudades}</h3>
       <p className="pista">{t.ciudadesAyuda}</p>
       {editarCiudad ? (
@@ -486,6 +523,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
               <th>{t.pagaEn}</th>
               <th>{t.minimo}</th>
               <th>{t.topeConductor}</th>
+              <th>{textosExtra(idioma).comisionCiudad}</th>
               <th>{t.agentesCiudad}</th>
               <th />
             </tr>
@@ -504,6 +542,11 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                 <td>{c.pagaEn === 'VES' ? t.bolivares : t.dolares}</td>
                 <td>{dinero(c.minimo)}</td>
                 <td>{dinero(c.topeConductorDia)}</td>
+                <td data-testid={`agentes-comision-${c.zonaId}`}>
+                  {c.comisionBp == null
+                    ? textosExtra(idioma).comisionSinDefinir
+                    : `${(c.comisionBp / 100).toLocaleString(idioma === 'es' ? 'es' : 'en-US')} %`}
+                </td>
                 <td>{c.agentes}</td>
                 <td>
                   <button
@@ -547,6 +590,8 @@ function FormCiudad({
       pagaEn: c.pagaEn as string,
       minimo: aDolares(c.minimo),
       tope: aDolares(c.topeConductorDia),
+      comision: c.comisionBp == null ? '' : String(c.comisionBp / 100),
+      dobleFirma: c.dobleFirmaDesde == null ? '' : aDolares(c.dobleFirmaDesde),
     },
     almacen: almacenNavegador,
   });
@@ -563,6 +608,11 @@ function FormCiudad({
         pagaEn: v.pagaEn,
         minimo: aCentavos(v.minimo),
         topeConductorDia: aCentavos(v.tope),
+        // C-AGENTE-COMISION: vacío = sin definir (nunca un porcentaje por defecto).
+        comisionBp: v.comision.trim()
+          ? Math.round(Number(v.comision.replace(',', '.')) * 100)
+          : null,
+        dobleFirmaDesde: v.dobleFirma.trim() ? aCentavos(v.dobleFirma) : null,
       });
       await b.limpiar();
       alGuardar();
@@ -618,6 +668,34 @@ function FormCiudad({
             onChange={(e) => b.cambiar('tope', e.target.value)}
           />
         </label>
+        <label className="campo">
+          {textosExtra(idioma).comisionCiudad}
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0.01"
+            max="20"
+            step="0.01"
+            placeholder={textosExtra(idioma).comisionSinDefinir}
+            value={v.comision}
+            data-testid="agentes-ciudad-comision"
+            onChange={(e) => b.cambiar('comision', e.target.value)}
+          />
+          <small className="pista">{textosExtra(idioma).comisionCiudadAyuda}</small>
+        </label>
+        <label className="campo">
+          {textosExtra(idioma).dobleFirma}
+          <input
+            type="number"
+            inputMode="decimal"
+            min="10"
+            step="1"
+            placeholder="500"
+            value={v.dobleFirma}
+            onChange={(e) => b.cambiar('dobleFirma', e.target.value)}
+          />
+          <small className="pista">{textosExtra(idioma).dobleFirmaAyuda}</small>
+        </label>
         {error ? (
           <p className="error-general" role="alert">
             {error}
@@ -642,6 +720,7 @@ const CAMPOS_TOPE = [
   ['topeVenta', 'ventaMaxima'],
   ['topeDeuda', 'deudaMaxima'],
   ['avisoFondo', 'anotacionMaxima'],
+  ['topeVentaDia', 'diaMaximo'],
 ] as const;
 
 /** Crear un agente o editar sus datos y topes (la misma pieza). */
@@ -678,6 +757,9 @@ function FormAgente({
       topeVenta: aDolares(agente?.topeVenta ?? 10_000),
       topeDeuda: aDolares(agente?.topeDeuda ?? 50_000),
       avisoFondo: aDolares(agente?.avisoFondo ?? 5_000),
+      topeVentaDia: aDolares(agente?.topeVentaDia ?? 50_000),
+      lat: agente?.lat == null ? '' : String(agente.lat),
+      lng: agente?.lng == null ? '' : String(agente.lng),
     },
     almacen: almacenNavegador,
   });
@@ -702,6 +784,10 @@ function FormAgente({
       topeVenta: aCentavos(v.topeVenta),
       topeDeuda: aCentavos(v.topeDeuda),
       avisoFondo: aCentavos(v.avisoFondo),
+      topeVentaDia: aCentavos(v.topeVentaDia),
+      // C-AGENTES-CERCA: dónde atiende (vacío = sin ubicación).
+      lat: v.lat.trim() ? Number(v.lat) : null,
+      lng: v.lng.trim() ? Number(v.lng) : null,
     };
     try {
       if (agente) {
@@ -778,7 +864,9 @@ function FormAgente({
         </label>
         {CAMPOS_TOPE.map(([clave, maximo]) => (
           <label className="campo" key={clave}>
-            {String(new Map<string, unknown>(Object.entries(t)).get(clave) ?? '')}
+            {clave === 'topeVentaDia'
+              ? textosExtra(idioma).topeVentaDia
+              : String(new Map<string, unknown>(Object.entries(t)).get(clave) ?? '')}
             <input
               type="number"
               inputMode="decimal"
@@ -792,6 +880,22 @@ function FormAgente({
             </small>
           </label>
         ))}
+        <label className="campo">
+          {textosExtra(idioma).lat}
+          <input
+            inputMode="decimal"
+            value={v.lat}
+            onChange={(e) => b.cambiar('lat', e.target.value)}
+          />
+        </label>
+        <label className="campo">
+          {textosExtra(idioma).lng}
+          <input
+            inputMode="decimal"
+            value={v.lng}
+            onChange={(e) => b.cambiar('lng', e.target.value)}
+          />
+        </label>
         {error ? (
           <p className="error-general" role="alert">
             {error}
@@ -950,6 +1054,16 @@ function FichaAgente({
             ))}
           </div>
           <p className="pista">{t.enLaManoAyuda}</p>
+          <CajaDeAgente
+            idioma={idioma}
+            agenteId={a.id}
+            datos={ficha}
+            dinero={dinero}
+            alCambiar={() => {
+              setOk(t.guardado);
+              recargar();
+            }}
+          />
           <FormLibro
             a={a}
             t={t}
@@ -991,8 +1105,10 @@ function FichaAgente({
                   <tr key={`${m.cuando}-${i}`}>
                     <td>{cuando(m.cuando, idioma)}</td>
                     <td>
-                      {t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ??
-                        m.concepto}
+                      {m.tipo === 'venta_anulada'
+                        ? `${t.tipos.venta ?? ''} · ${idioma === 'es' ? 'anulada' : 'reversed'}`
+                        : (t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ??
+                          m.concepto)}
                     </td>
                     <td>{m.conductor}</td>
                     <td>{dinero(Math.abs(m.monto))}</td>
@@ -1061,14 +1177,20 @@ function FormLibro({
     setError('');
     setEnviando(true);
     try {
-      await pedir('POST', `/datos/admin/agentes/${a.id}/libro`, {
-        concepto: v.concepto,
-        monto,
-        comprobante: v.comprobante,
-        motivo: v.motivo,
-      });
+      const r = await pedir<{ esperaFirma?: boolean }>(
+        'POST',
+        `/datos/admin/agentes/${a.id}/libro`,
+        {
+          concepto: v.concepto,
+          monto,
+          comprobante: v.comprobante,
+          motivo: v.motivo,
+        },
+      );
       await b.limpiar();
       setRevisando(false);
+      // C-AGENTE-DOBLE-FIRMA: un fondo grande queda esperando la firma de otra persona.
+      if (r.esperaFirma) setError(textosExtra(idioma).esperaFirma);
       alAnotar();
     } catch (x) {
       setRevisando(false);

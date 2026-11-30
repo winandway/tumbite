@@ -72,6 +72,19 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
+  // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
+  // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
+  // (C-AGENTE-COMISION) y desde cuánto un fondo necesita dos firmas (C-AGENTE-DOBLE-FIRMA).
+  ['agentes', 'pin_hash', 'TEXT'],
+  ['agentes', 'pin_fallidos', 'INTEGER NOT NULL DEFAULT 0'],
+  ['agentes', 'tope_venta_dia', 'INTEGER'],
+  ['agentes', 'usuario_id', 'TEXT'],
+  ['agentes', 'lat', 'REAL'],
+  ['agentes', 'lng', 'REAL'],
+  ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
+  ['agentes_ciudad', 'comision_bp', 'INTEGER'],
+  ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
   // C-REGALO-CONDUCTOR-TOPE-VENCE (26 nov 2026, Richard: 5 USD por conductor nuevo, 50 USD al día por
   // ciudad, 30 días si no se usan): el tope del día y la vigencia del regalo de arranque de la ciudad.
   ['regalo_conductor_nuevo', 'tope_diario', 'INTEGER'],

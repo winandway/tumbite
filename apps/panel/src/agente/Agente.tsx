@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Banknote,
+  Calculator,
   CircleHelp,
   History,
   House,
@@ -29,6 +30,7 @@ import { pedir } from '../panel/api';
 import { ir } from '../ruta';
 import { conIdioma } from '../rutaIdioma';
 import { TEXTOS_AGENTE } from './textos';
+import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
 import './agente.css';
 
 /**
@@ -57,6 +59,9 @@ type Yo = {
   ventaMinima: number;
   topeDeuda: number;
   pagosBloqueados: boolean;
+  /** C-AGENTE-PIN: sin PIN el panel le pide crearlo antes de mover dinero. */
+  tienePin?: boolean;
+  pais?: string;
 };
 type Cobro = {
   id: string;
@@ -89,6 +94,9 @@ type Conductor = { id: string; nombre: string; telefonoFinal: string; conFoto: b
 type Movimiento = {
   tipo: string;
   numero: string;
+  /** C-AGENTE-DESHACER: la venta y si todavía se puede anular. */
+  ventaId?: string | null;
+  anulable?: boolean;
   monto: number;
   refMonto: number | null;
   cuando: string;
@@ -466,9 +474,10 @@ function Dentro({
   yo: Yo;
   recargar: () => Promise<void>;
 }) {
-  const [vista, setVista] = useState<'inicio' | 'pagar' | 'vender' | 'historial' | 'ayuda'>(
-    'inicio',
-  );
+  const [vista, setVista] = useState<
+    'inicio' | 'pagar' | 'vender' | 'historial' | 'caja' | 'ayuda'
+  >('inicio');
+  const tc = textosCaja(idioma);
   const [recibo, setRecibo] = useState<Recibo | null>(null);
   const dinero = (c: number) => formatearMonto(c, yo.moneda, idioma);
   const terminar = (r: Recibo) => {
@@ -477,9 +486,17 @@ function Dentro({
   };
   const pestanas = [
     ['inicio', t.inicio, House],
+    ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
     ['ayuda', t.ayuda, CircleHelp],
   ] as const;
+  // C-AGENTE-PIN: sin PIN no se mueve dinero; la primera vez lo crea aquí.
+  if (yo.tienePin === false)
+    return (
+      <main className="agente-dentro">
+        <CrearPin idioma={idioma} alListo={() => void recargar()} />
+      </main>
+    );
   return (
     <main className="agente-dentro">
       <nav className="agente-pestanas" aria-label={t.marca}>
@@ -533,9 +550,11 @@ function Dentro({
           alVolver={() => setVista('inicio')}
         />
       ) : vista === 'historial' ? (
-        <Historial t={t} idioma={idioma} dinero={dinero} />
+        <Historial t={t} idioma={idioma} dinero={dinero} alCambiar={() => void recargar()} />
+      ) : vista === 'caja' ? (
+        <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
       ) : (
-        <Ayuda t={t} />
+        <Ayuda t={t} idioma={idioma} />
       )}
     </main>
   );
@@ -743,6 +762,8 @@ function Pagar({
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState('');
+  const [pin, setPin] = useState('');
+  const tc = textosCaja(idioma);
   async function buscar(valor = codigo) {
     setError('');
     setOcupado('buscar');
@@ -783,11 +804,12 @@ function Pagar({
       const r = await pedir<{ recibo: Recibo }>(
         'POST',
         `/datos/agent/payouts/${encodeURIComponent(cobro.id)}/pay`,
-        { codigo },
+        { codigo, pin },
       );
       alTerminar(r.recibo);
     } catch (x) {
       setError(mensaje(x));
+      setPin('');
       setConfirmando(false);
     } finally {
       setOcupado('');
@@ -893,9 +915,16 @@ function Pagar({
           {confirmando ? (
             <div className="agente-confirmar" data-testid="agente-confirmar">
               <p>{t.confirmaPago(entrega, cobro.conductor.nombre)}</p>
+              <CampoPin
+                id="agente-pin-pago"
+                etiqueta={tc.pinConfirma}
+                valor={pin}
+                cambiar={setPin}
+                autoFocus
+              />
               <Deslizar
                 texto={ocupado === 'pagar' ? t.pagando : t.desliza}
-                ocupado={ocupado === 'pagar'}
+                ocupado={ocupado === 'pagar' || pin.length !== 4}
                 alCompletar={() => void pagar()}
               />
               <button type="button" className="enlace" onClick={() => setConfirmando(false)}>
@@ -950,6 +979,11 @@ function Vender({
   const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [pin, setPin] = useState('');
+  // C-AGENTE-CAJA: cómo le pagó el conductor (el pago móvil solo existe en Venezuela).
+  const [medio, setMedio] = useState<'efectivo' | 'pago_movil'>('efectivo');
+  const tc = textosCaja(idioma);
+  const conPagoMovil = yo.pais === 'VE';
   // Una llave por venta: repetir el toque (sin internet, doble clic) no vende dos veces.
   const idem = useRef(crypto.randomUUID());
   const centavos = Math.round(Number(v.monto.replace(',', '.')) * 100);
@@ -984,11 +1018,14 @@ function Vender({
         conductorId: conductor.id,
         monto: centavos,
         idem: idem.current,
+        medio: conPagoMovil ? medio : 'efectivo',
+        pin,
       });
       await b.limpiar();
       alTerminar(r.recibo);
     } catch (x) {
       setError(mensaje(x));
+      setPin('');
       setRevisando(false);
     } finally {
       setOcupado(false);
@@ -1057,6 +1094,35 @@ function Vender({
           {revisando ? (
             <div className="agente-confirmar" data-testid="agente-confirmar">
               <p>{t.confirmaVenta(cobra, conductor.nombre)}</p>
+              {conPagoMovil ? (
+                <fieldset className="agente-medio" data-testid="agente-medio">
+                  <legend>{tc.medio}</legend>
+                  {(
+                    [
+                      ['efectivo', tc.efectivo],
+                      ['pago_movil', tc.pagoMovil],
+                    ] as const
+                  ).map(([valor, nombre]) => (
+                    <label key={valor}>
+                      <input
+                        type="radio"
+                        name="agente-medio"
+                        value={valor}
+                        checked={medio === valor}
+                        onChange={() => setMedio(valor)}
+                      />
+                      {nombre}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+              <CampoPin
+                id="agente-pin-venta"
+                etiqueta={tc.pinConfirma}
+                valor={pin}
+                cambiar={setPin}
+                autoFocus
+              />
               {error ? (
                 <p className="error-general" role="alert">
                   {error}
@@ -1067,7 +1133,7 @@ function Vender({
                   type="button"
                   className="boton"
                   data-testid="agente-ya-cobre"
-                  disabled={ocupado}
+                  disabled={ocupado || pin.length !== 4}
                   onClick={() => void vender()}
                 >
                   {ocupado ? t.vendiendo : t.yaCobre}
@@ -1208,24 +1274,32 @@ function VerRecibo({
   );
 }
 
-function Historial({ t, idioma, dinero }: { t: T; idioma: Idioma; dinero: (c: number) => string }) {
+function Historial({
+  t,
+  idioma,
+  dinero,
+  alCambiar,
+}: {
+  t: T;
+  idioma: Idioma;
+  dinero: (c: number) => string;
+  alCambiar: () => void;
+}) {
   const [filas, setFilas] = useState<Movimiento[] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    let vivo = true;
+  const tc = textosCaja(idioma);
+  const cargar = useCallback(() => {
     pedir<{ historial: Movimiento[] }>('GET', '/datos/agent/history')
-      .then((r) => {
-        if (vivo) setFilas(r.historial);
-      })
-      .catch((x: unknown) => {
-        if (vivo) setError(mensaje(x));
-      });
-    return () => {
-      vivo = false;
-    };
+      .then((r) => setFilas(r.historial))
+      .catch((x: unknown) => setError(mensaje(x)));
   }, []);
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
   const nombre = (m: Movimiento) =>
-    t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ?? m.concepto;
+    m.tipo === 'venta_anulada'
+      ? `${t.tipos.venta ?? ''} · ${tc.anulada}`
+      : (t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ?? m.concepto);
   // Lo que sale del fondo (un pago) va con signo menos; lo que entra, sin signo.
   const monto = (m: Movimiento) =>
     m.tipo === 'pago' ? `−${dinero(m.monto)}` : dinero(Math.abs(m.monto));
@@ -1250,6 +1324,7 @@ function Historial({ t, idioma, dinero }: { t: T; idioma: Idioma; dinero: (c: nu
                 <th>{t.conductor}</th>
                 <th>{t.monto}</th>
                 <th>{t.recibo}</th>
+                <th aria-label={tc.anular} />
               </tr>
             </thead>
             <tbody>
@@ -1260,6 +1335,18 @@ function Historial({ t, idioma, dinero }: { t: T; idioma: Idioma; dinero: (c: nu
                   <td>{m.conductor}</td>
                   <td>{monto(m)}</td>
                   <td>{m.numero}</td>
+                  <td>
+                    {m.anulable && m.ventaId ? (
+                      <AnularVenta
+                        idioma={idioma}
+                        ventaId={m.ventaId}
+                        alListo={() => {
+                          cargar();
+                          alCambiar();
+                        }}
+                      />
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -1270,11 +1357,11 @@ function Historial({ t, idioma, dinero }: { t: T; idioma: Idioma; dinero: (c: nu
   );
 }
 
-function Ayuda({ t }: { t: T }) {
+function Ayuda({ t, idioma }: { t: T; idioma: Idioma }) {
   return (
     <section className="agente-ayuda" data-testid="agente-ayuda">
       <h1>{t.ayudaTitulo}</h1>
-      {t.guia.map((bloque) => (
+      {[...t.guia, ...textosCaja(idioma).guia].map((bloque) => (
         <article key={bloque.titulo}>
           <h2>{bloque.titulo}</h2>
           <ol>

@@ -13,6 +13,7 @@ import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
 import { ErrorDatos } from './validar';
+import { MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
@@ -70,10 +71,19 @@ export type Agente = {
   aviso_fondo: number;
   codigos_fallidos: number;
   bloqueado_en: string | null;
+  tope_venta_dia: number | null;
+  usuario_id: string | null;
+  lat: number | null;
+  lng: number | null;
 };
 
+/** C-AGENTE-LIMITES: lo más que vende en 24 horas si no tiene un tope propio (centavos de dólar). */
+export const TOPE_VENTA_DIA_DE_FABRICA = 50_000;
+export const topeVentaDia = (a: Pick<Agente, 'tope_venta_dia'>) =>
+  a.tope_venta_dia == null ? TOPE_VENTA_DIA_DE_FABRICA : Number(a.tope_venta_dia);
+
 export const COLUMNAS_AGENTE =
-  'a.id, a.nombre, a.correo, a.telefono, a.idioma, a.zona_id, a.direccion, a.horario, a.estado, a.tope_pago, a.tope_dia, a.tope_venta, a.tope_deuda, a.aviso_fondo, a.codigos_fallidos, a.bloqueado_en';
+  'a.id, a.nombre, a.correo, a.telefono, a.idioma, a.zona_id, a.direccion, a.horario, a.estado, a.tope_pago, a.tope_dia, a.tope_venta, a.tope_deuda, a.aviso_fondo, a.codigos_fallidos, a.bloqueado_en, a.tope_venta_dia, a.usuario_id, a.lat, a.lng';
 
 export async function anotarAccion(
   db: D1Database,
@@ -375,6 +385,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     correo: a.correo,
     idioma: a.idioma,
     ciudad: ciudad.nombre,
+    pais: ciudad.pais,
     servicioActivo: ciudad.activo,
     moneda: ciudad.moneda,
     pagaEn: ciudad.pagaEn,
@@ -389,7 +400,16 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     topeVenta: Math.min(Number(a.tope_venta), cfg.recargaMax),
     ventaMinima: Math.max(cfg.recargaMin, VENTA_MINIMA),
     topeDeuda: Number(a.tope_deuda),
+    topeVentaDia: topeVentaDia(a),
     pagosBloqueados: Boolean(a.bloqueado_en),
+    tienePin: Boolean(
+      (
+        await db
+          .prepare('SELECT pin_hash IS NOT NULL AS si FROM agentes WHERE id = ?')
+          .bind(a.id)
+          .first<{ si: number }>()
+      )?.si,
+    ),
   };
 }
 
@@ -625,6 +645,14 @@ export async function avisarFondoBajo(env: Env, db: D1Database, agenteId: string
     .first<{ nombre: string; fondo: number }>();
   if (!marca) return false;
   const usd = (Number(marca.fondo) / 100).toFixed(2);
+  // C-AGENTE-ALERTAS: además del correo, queda en la bandeja del equipo (una por día).
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO agente_alertas (id, agente_id, tipo, objeto, dia, detalle) VALUES (?, ?, 'fondo_bajo', '', date('now'), ?)",
+    )
+    .bind(nuevoId(), agenteId, `Le quedan $${usd} de fondo.`)
+    .run()
+    .catch((e: unknown) => console.error('agente: alerta de fondo bajo', e));
   let enviados = 0;
   for (const para of await correosEquipo(env, 'dinero')) {
     const r = await enviarCorreo(env, {
@@ -752,7 +780,14 @@ export async function venderSaldo(
   env: Env,
   db: D1Database,
   a: Agente,
-  p: { conductorId: string; monto: number; idem: string; ip?: string },
+  p: {
+    conductorId: string;
+    monto: number;
+    idem: string;
+    ip?: string;
+    /** C-AGENTE-CAJA: cómo le pagó el conductor (efectivo o pago móvil). */
+    medio?: 'efectivo' | 'pago_movil';
+  },
 ) {
   exigirOperando(a);
   if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
@@ -781,9 +816,11 @@ export async function venderSaldo(
   const mano = await enMano(db, ciudad.pais, ciudad.pagaEn, p.monto);
   const r = await db
     .prepare(
-      `INSERT OR IGNORE INTO ventas_saldo_agente (id, agente_id, conductor_id, zona_id, pais, moneda, monto, paga_en, ref_tasa, ref_fecha, ref_monto)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
-        WHERE EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?2 AND g.estado = 'activo')
+      `INSERT OR IGNORE INTO ventas_saldo_agente (id, agente_id, conductor_id, zona_id, pais, moneda, monto, paga_en, ref_tasa, ref_fecha, ref_monto, medio)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13
+        WHERE EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?2 AND g.estado = 'activo' AND g.bloqueado_en IS NULL)
+          AND (SELECT COALESCE(SUM(x.monto), 0) FROM ventas_saldo_agente x WHERE x.agente_id = ?2 AND x.creado_en > datetime('now', '-1 day')
+                 AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = x.id)) + ?7 <= ?14
           AND EXISTS (SELECT 1 FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
                        WHERE u.id = ?3 AND u.rol = 'repartidor' AND u.activo = 1 AND r.zona_id = ?4)
           AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12`,
@@ -801,12 +838,30 @@ export async function venderSaldo(
       mano.fecha,
       mano.refMonto,
       a.tope_deuda,
+      p.medio === 'pago_movil' ? 'pago_movil' : 'efectivo',
+      topeVentaDia(a),
     )
     .run();
   if (!r.meta.changes) {
     const repetido = await reciboVenta(db, a.id, id);
     if (repetido) return sinConductor(repetido);
     await anotarAccion(db, a.id, 'venta_rechazada', p.conductorId, String(p.monto), p.ip);
+    if (a.bloqueado_en)
+      throw new ErrorDatos(
+        'Tu panel está bloqueado. Habla con Divoox para reactivarlo.',
+        'bloqueado',
+        403,
+      );
+    // C-AGENTE-LIMITES: lo vendido en 24 horas (sin lo anulado) más esta venta pasa su tope del día.
+    const hoy = await db
+      .prepare(
+        `SELECT COALESCE(SUM(x.monto), 0) AS s FROM ventas_saldo_agente x WHERE x.agente_id = ? AND x.creado_en > datetime('now', '-1 day')
+           AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = x.id)`,
+      )
+      .bind(a.id)
+      .first<{ s: number }>();
+    if (Number(hoy?.s ?? 0) + p.monto > topeVentaDia(a))
+      throw new ErrorDatos('Esa venta pasa tu tope de ventas del día.', 'tope', 409);
     if ((await saldoAgente(db, a.id, 'deuda')) + p.monto > Number(a.tope_deuda))
       throw new ErrorDatos(
         'Llegaste al tope de saldo vendido sin entregar a Divoox. Entrega lo vendido para seguir.',
@@ -819,6 +874,10 @@ export async function venderSaldo(
     console.error('agente: registro de la venta', e),
   );
   const recibo = sinConductor((await reciboVenta(db, a.id, id))!);
+  // C-AGENTE-ALERTAS: el mismo conductor muchas veces o un monto fuera de lo normal.
+  await revisarVenta(db, a, { conductorId: p.conductorId, monto: p.monto, ventaId: id }).catch(
+    (e: unknown) => console.error('agente: revisar la venta', e),
+  );
   const usd = (p.monto / 100).toFixed(2);
   await notificar(env, db, { id: p.conductorId, app: 'repartidor' }, (i) =>
     i === 'es'
@@ -865,6 +924,7 @@ async function reciboVenta(db: D1Database, agenteId: string, ventaId: string) {
   if (!f) return null;
   return {
     tipo: 'venta' as const,
+    ventaId: f.id,
     numero: numeroRecibo(f.id.split('-').slice(2).join('')),
     monto: Number(f.monto),
     moneda: f.moneda,
@@ -893,11 +953,12 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
          SELECT 'pago' AS tipo, c.id, c.monto, c.ref_monto, c.pagado_en AS cuando, u.nombre, '' AS concepto, '' AS motivo
            FROM cobros_efectivo c JOIN usuarios u ON u.id = c.conductor_id WHERE c.agente_id = ?1 AND c.estado = 'pagado'
          UNION ALL
-         SELECT 'venta', v.id, v.monto, v.ref_monto, v.creado_en, u.nombre, '', ''
+         SELECT CASE WHEN EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id) THEN 'venta_anulada' ELSE 'venta' END,
+                v.id, v.monto, v.ref_monto, v.creado_en, u.nombre, v.medio, ''
            FROM ventas_saldo_agente v JOIN usuarios u ON u.id = v.conductor_id WHERE v.agente_id = ?1
          UNION ALL
          SELECT l.cuenta, l.id, l.monto, NULL, l.creado_en, '', l.concepto, l.motivo
-           FROM agente_libro l WHERE l.agente_id = ?1 AND l.concepto NOT IN ('pago_conductor', 'venta_saldo')
+           FROM agente_libro l WHERE l.agente_id = ?1 AND l.concepto NOT IN ('pago_conductor', 'venta_saldo', 'venta_anulada')
        ) ORDER BY cuando DESC LIMIT 100`,
     )
     .bind(agenteId)
@@ -911,19 +972,27 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
       concepto: string;
       motivo: string;
     }>();
+  const ahora = Date.now();
+  const esVenta = (t: string) => t === 'venta' || t === 'venta_anulada';
+  const vence = (cuando: string) =>
+    new Date(`${cuando.replace(' ', 'T')}Z`).getTime() + MINUTOS_DESHACER * 60_000;
   return results.map((r) => ({
     tipo: r.tipo,
     numero:
       r.tipo === 'pago'
         ? numeroRecibo(r.id)
-        : r.tipo === 'venta'
+        : esVenta(r.tipo)
           ? numeroRecibo(r.id.split('-').slice(2).join(''))
           : '',
+    // C-AGENTE-DESHACER: la venta se puede anular desde el historial en sus primeros 10 minutos.
+    ventaId: esVenta(r.tipo) ? r.id : null,
+    anulable: r.tipo === 'venta' && vence(r.cuando) > ahora,
+    medio: esVenta(r.tipo) ? r.concepto || 'efectivo' : null,
     monto: Number(r.monto),
     refMonto: r.ref_monto == null ? null : Number(r.ref_monto),
     cuando: r.cuando,
     conductor: r.nombre ? (corto ? nombreCorto(r.nombre) : r.nombre) : '',
-    concepto: r.concepto,
+    concepto: esVenta(r.tipo) ? '' : r.concepto,
     motivo: r.motivo,
   }));
 }
@@ -1079,6 +1148,10 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
     topeDia: Number(a.tope_dia),
     topeVenta: Number(a.tope_venta),
     topeDeuda: Number(a.tope_deuda),
+    topeVentaDia: topeVentaDia(a),
+    usuarioId: a.usuario_id,
+    lat: a.lat == null ? null : Number(a.lat),
+    lng: a.lng == null ? null : Number(a.lng),
     avisoFondo: Number(a.aviso_fondo),
     fondo: Number(a.fondo),
     fondoBajo: Number(a.fondo) <= Number(a.aviso_fondo),
@@ -1096,7 +1169,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
 export async function ciudadesAgentes(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia,
+      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde,
               (SELECT COUNT(*) FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo') AS agentes
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id
         WHERE z.activa = 1 ORDER BY z.pais DESC, z.nombre LIMIT 200`,
@@ -1111,6 +1184,10 @@ export async function ciudadesAgentes(db: D1Database) {
     pagaEn: z.paga_en === 'VES' ? 'VES' : 'USD',
     minimo: Number(z.minimo ?? 500),
     topeConductorDia: Number(z.tope_conductor_dia ?? 20_000),
+    // C-AGENTE-COMISION: sin valor hasta que Richard la decida (null = «Sin definir»).
+    comisionBp: z.comision_bp == null ? null : Number(z.comision_bp),
+    // C-AGENTE-DOBLE-FIRMA: sin valor = el de fábrica (500 dólares).
+    dobleFirmaDesde: z.doble_firma_desde == null ? null : Number(z.doble_firma_desde),
     agentes: Number(z.agentes),
   }));
 }
@@ -1152,6 +1229,8 @@ export async function saludAgentes(
          (SELECT COALESCE(-SUM(monto), 0) FROM agente_libro WHERE concepto = 'pago_conductor') AS bajado,
          (SELECT COALESCE(SUM(monto), 0) FROM ventas_saldo_agente) AS vendido,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE concepto = 'venta_saldo') AS debido,
+         (SELECT COALESCE(SUM(monto), 0) FROM ventas_saldo_agente_anuladas) AS anulado,
+         (SELECT COALESCE(-SUM(monto), 0) FROM agente_libro WHERE concepto = 'venta_anulada') AS desanotado,
          (SELECT COUNT(*) FROM cobros_efectivo c WHERE c.creado_en > datetime('now', '-3 days')
             AND (NOT EXISTS (SELECT 1 FROM movimientos m WHERE m.id = 'mov-cobro-' || c.id)
               OR (c.estado IN ('vencido', 'cancelado')
@@ -1166,7 +1245,8 @@ export async function saludAgentes(
     Number(f.negativos) > 0 ||
     Number(f.sin_apartar) > 0 ||
     Number(f.pagado) !== Number(f.bajado) ||
-    Number(f.vendido) !== Number(f.debido)
+    Number(f.vendido) !== Number(f.debido) ||
+    Number(f.anulado) !== Number(f.desanotado)
   ) {
     agentesOkHasta.delete(db);
     return 'error';

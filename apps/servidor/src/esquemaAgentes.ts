@@ -50,6 +50,18 @@ BEGIN
   INSERT INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia)
   VALUES ('al-venta-' || NEW.id, NEW.agente_id, 'deuda', NEW.monto, 'venta_saldo', 'venta:' || NEW.id);
 END`,
+  // C-AGENTE-DESHACER (30 nov 2026): anular una venta quita ese saldo al conductor y baja la deuda del
+  // agente, todo junto y una sola vez (ids fijos). La condición (10 minutos, saldo sin gastar) la pone
+  // la sentencia que inserta la anulación.
+  `CREATE TRIGGER IF NOT EXISTS ventas_saldo_agente_anula
+AFTER INSERT ON ventas_saldo_agente_anuladas
+BEGIN
+  INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+  VALUES ('lib-anula-agente-' || NEW.venta_id, NEW.conductor_id, 'prepago', NEW.pais, NEW.moneda, -NEW.monto,
+          'recarga_agente_anulada', 'venta-agente-anulada:' || NEW.venta_id, 'agente:' || NEW.agente_id);
+  INSERT INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia)
+  VALUES ('al-anula-' || NEW.venta_id, NEW.agente_id, 'deuda', -NEW.monto, 'venta_anulada', 'venta-anulada:' || NEW.venta_id);
+END`,
 ];
 
 export const DISPARADORES_AGENTE = ESQUEMA_AGENTES.map(
