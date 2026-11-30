@@ -151,6 +151,9 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
   ],
   // C-EQUIPO-LIDER-REYES
   ['Solo puedes ver a tu propio equipo.', 'You can only see your own team.'],
+  // C-WHATSAPP-PEDIDOS y 0.5b-3
+  ['Esa meta ya no existe.', 'That goal no longer exists.'],
+  ['Esa foto ya no está disponible.', 'That photo is no longer available.'],
   [
     'Ese código es de un equipo de conductores. Para manejar con Divoox, crea tu cuenta en Divoox Driver con este código. Si solo vas a pedir, bórralo y sigue.',
     'That code belongs to a team of drivers. To drive with Divoox, create your account in Divoox Driver with this code. If you only want to order, delete it and continue.',
