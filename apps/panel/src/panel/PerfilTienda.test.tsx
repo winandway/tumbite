@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PerfilTienda } from './PerfilTienda';
 
@@ -47,7 +47,7 @@ const PRODUCTOS = {
       id: 'a',
       nombre: 'Harina',
       categoria: 'Despensa',
-      imagen: '',
+      imagen: 'https://ejemplo.invalid/rota.png',
       precio: 250,
       precioAntes: null,
       precioUsd: 250,
@@ -135,6 +135,17 @@ describe('C-PERFIL-TIENDA: el perfil de la tienda en Divoox Merchant', () => {
     await waitFor(() => expect(urls.some((u) => u.includes('categoria=Limpieza'))).toBe(true));
     await userEvent.selectOptions(screen.getByTestId('productos-estado'), 'agotado');
     await waitFor(() => expect(urls.some((u) => u.includes('estado=agotado'))).toBe(true));
+  });
+
+  it('una foto que no carga (p. ej. la que manda QRBott) deja las iniciales, nunca un cuadro roto', async () => {
+    servidor();
+    render(<PerfilTienda id={ID} base="/panel/admin" idioma="es" />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Productos/ }));
+    const fila = await screen.findByTestId('producto-a');
+    const img = within(fila).getByRole('img', { name: 'Harina' });
+    fireEvent.error(img);
+    await waitFor(() => expect(within(fila).queryByRole('img', { name: 'Harina' })).toBeNull());
+    expect(fila.querySelector('.perfil-tienda-foto.vacia')).toHaveTextContent('H');
   });
 
   it('sin productos, explica cómo se cargan (nunca una tabla vacía)', async () => {

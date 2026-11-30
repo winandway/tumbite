@@ -8254,6 +8254,10 @@ body.modo-tableta .cabecera {
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* La llave (su comienzo) nunca se parte en dos renglones. */
+.perfil-tienda-datos dd code {
+  white-space: nowrap;
+}
 .perfil-tienda-filtros {
   display: flex;
   gap: 8px;
@@ -8344,6 +8348,14 @@ body.modo-tableta .cabecera {
 @media (max-width: 640px) {
   .perfil-tienda-cabecera {
     align-items: flex-start;
+  }
+  /* En el celular cada dato va debajo de su título, a todo el ancho. */
+  .perfil-tienda-datos dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .perfil-tienda-datos dd {
+    margin-bottom: 8px;
   }
   .perfil-tienda-logo {
     flex-basis: 56px;

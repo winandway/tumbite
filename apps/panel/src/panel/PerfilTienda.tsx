@@ -287,6 +287,46 @@ const iniciales = (n: string) =>
     .map((x) => x[0]?.toUpperCase() ?? '')
     .join('');
 
+/**
+ * C-PERFIL-TIENDA: una foto que no carga (la de otro sistema que ya no existe, p. ej. la que manda
+ * QRBott) deja las iniciales, nunca el cuadro roto del navegador.
+ */
+function FotoProducto({
+  imagen,
+  nombre,
+  sinFoto,
+}: {
+  imagen: string;
+  nombre: string;
+  sinFoto: string | undefined;
+}) {
+  const [rota, setRota] = useState(false);
+  if (imagen && !rota)
+    return (
+      <img
+        className="perfil-tienda-foto"
+        src={imagen}
+        alt={nombre}
+        loading="lazy"
+        onError={() => setRota(true)}
+      />
+    );
+  return (
+    <span className="perfil-tienda-foto vacia" aria-label={sinFoto}>
+      {iniciales(nombre)}
+    </span>
+  );
+}
+
+function LogoTienda({ logo, nombre }: { logo: string | null | undefined; nombre: string }) {
+  const [roto, setRoto] = useState(false);
+  return logo && !roto ? (
+    <img src={logo} alt={nombre} onError={() => setRoto(true)} />
+  ) : (
+    <span>{iniciales(nombre)}</span>
+  );
+}
+
 export function PerfilTienda({
   id,
   base,
@@ -339,7 +379,7 @@ export function PerfilTienda({
     <section className="perfil-tienda" data-testid="perfil-tienda">
       <header className="perfil-tienda-cabecera">
         <div className="perfil-tienda-logo" aria-hidden={c.logo ? undefined : true}>
-          {c.logo ? <img src={c.logo} alt={c.nombre} /> : <span>{iniciales(c.nombre)}</span>}
+          <LogoTienda logo={c.logo} nombre={c.nombre} />
         </div>
         <div className="perfil-tienda-identidad">
           <h2 data-testid="perfil-nombre">{c.nombre}</h2>
@@ -624,18 +664,7 @@ function ProductosTienda({
             {lista.productos.map((p) => (
               <tr key={p.id} data-testid={`producto-${p.id}`}>
                 <td data-titulo={t.columnas.foto}>
-                  {p.imagen ? (
-                    <img
-                      className="perfil-tienda-foto"
-                      src={p.imagen}
-                      alt={p.nombre}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="perfil-tienda-foto vacia" aria-label={t.estados.sin_foto}>
-                      {iniciales(p.nombre)}
-                    </span>
-                  )}
+                  <FotoProducto imagen={p.imagen} nombre={p.nombre} sinFoto={t.estados.sin_foto} />
                 </td>
                 <td data-titulo={t.columnas.producto}>
                   <strong>{p.nombre}</strong>
