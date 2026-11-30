@@ -2460,6 +2460,42 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'store-catalog-photo',
+        titulo: 'Carga tus productos con una foto',
+        resumen:
+          'Tómale una foto al producto y Divoox lee su nombre, marca, tamaño y precio. Con una foto de tu lista de precios cargas muchos productos a la vez. Tú revisas y guardas.',
+        explicacion: [
+          'Cargar cientos de productos a mano lleva días. Con «Leer la foto» le tomas una foto al empaque o a la etiqueta y Divoox rellena el nombre, la marca, la categoría, el tamaño y el precio. Solo llena lo que está vacío: lo que ya escribiste no se toca.',
+          'Si tienes una lista de precios, un cartel o una factura, usa «Foto de una lista de precios»: leemos cada producto con su precio y te mostramos la misma vista previa de la planilla, con cuántos productos se crean y si alguna fila tiene un error. Nada se guarda hasta que tú lo confirmas.',
+          'Sirve en el panel de la computadora y en la app Divoox Merchant del celular. Si tu lista está en otra moneda, el precio se pasa con la tasa del día.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tiendas-leer-foto-es.webp',
+            alt: 'Ficha de un producto nuevo en el panel de una tienda: la foto de un arroz y, debajo, el nombre, la marca, la categoría y el precio ya rellenados por «Leer la foto».',
+            pie: 'Sube la foto, toca «Leer la foto» y revisa lo que se rellenó.',
+          },
+          {
+            src: '/docs/tiendas-foto-lista-es.webp',
+            alt: 'Vista previa después de leer la foto de una lista de precios: se crearán seis productos, ninguna fila con error, y el botón Guardar 6 productos.',
+            pie: 'Con la foto de tu lista de precios cargas muchos productos a la vez.',
+          },
+        ],
+        preguntas: [
+          '¿Puedo cargar mis productos con una foto?',
+          '¿Cómo subo mi lista de precios sin escribirla?',
+          '¿Divoox guarda solo lo que lee la foto?',
+        ],
+        pasos: [
+          'Entra a «Catálogo» en el panel, o a «Más» → «Productos» en la app.',
+          'Para un producto: en «Agregar un producto», sube su foto y toca «Leer la foto».',
+          'Revisa el nombre y el precio, corrige lo que haga falta y guarda.',
+          'Para muchos: en «Subir una planilla» (en la app, «Carga masiva»), toca «Foto de una lista de precios» y toma la foto.',
+          'Revisa la vista previa y toca «Guardar» para crear los productos.',
+        ],
+        nota: 'Una foto clara, de frente y con buena luz se lee mejor. Si no se puede leer, escribe los datos a mano: nada se pierde.',
+      },
+      {
         id: 'store-orders',
         titulo: 'Prepara un pedido de tienda: qué hacer si falta un producto',
         resumen:
@@ -8200,6 +8236,42 @@ const en: SeccionDocs[] = [
           'Fix any rows with errors and tap “Save”.',
           'To mark a product out of stock, tap “Out of stock today”; it comes back tomorrow.',
         ],
+      },
+      {
+        id: 'store-catalog-photo',
+        titulo: 'Add your products with a photo',
+        resumen:
+          'Take a photo of the product and Divoox reads its name, brand, size and price. With a photo of your price list you add many products at once. You check and save.',
+        explicacion: [
+          'Typing in hundreds of products takes days. With “Read the photo” you snap the package or label and Divoox fills in the name, brand, category, size and price. It only fills what’s empty: anything you already typed stays as is.',
+          'If you have a price list, a sign or an invoice, use “Photo of a price list”: we read each product with its price and show you the same spreadsheet preview, with how many products will be created and whether any row has an error. Nothing is saved until you confirm.',
+          'It works in the dashboard on your computer and in the Divoox Merchant app on your phone.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tiendas-leer-foto-en.webp',
+            alt: 'A new product form in a store dashboard: the photo of a bag of rice and, below, the name, brand, category and price already filled in by “Read the photo”.',
+            pie: 'Upload the photo, tap “Read the photo” and check what was filled in.',
+          },
+          {
+            src: '/docs/tiendas-foto-lista-en.webp',
+            alt: 'The preview after reading a photo of a price list: six products will be created, no rows with errors, and the Save 6 products button.',
+            pie: 'With a photo of your price list you add many products at once.',
+          },
+        ],
+        preguntas: [
+          'Can I add my products with a photo?',
+          'How do I upload my price list without typing it?',
+          'Does Divoox save what it reads from the photo on its own?',
+        ],
+        pasos: [
+          'Go to “Catalog” in the dashboard, or “More” → “Products” in the app.',
+          'For one product: under “Add a product”, upload its photo and tap “Read the photo”.',
+          'Check the name and price, fix anything needed and save.',
+          'For many: under “Upload a spreadsheet” (“Bulk upload” in the app), tap “Photo of a price list” and take the photo.',
+          'Check the preview and tap “Save” to create the products.',
+        ],
+        nota: 'A clear, straight-on photo with good light reads best. If it can’t be read, type the details by hand: nothing is lost.',
       },
       {
         id: 'store-orders',

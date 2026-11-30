@@ -7,6 +7,7 @@ import {
   almacenNavegador,
   enIdioma,
   useBorrador,
+  nombreTipoComercio,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -296,6 +297,7 @@ type Detalle = {
     idioma?: string;
     restaurante: string | null;
     restaurante_id?: string | null;
+    tipo_comercio?: string | null;
     direccion: string | null;
     es_prueba?: number;
     codigo?: string | null;
@@ -427,7 +429,12 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             {[
               p.codigo,
               p.zona || p.zona_id,
-              p.rol === 'restaurante' ? tv.restaurante : tv.repartidor,
+              // C-MERCHANT-PALABRAS: un mercado dice «Mercado», nunca «Restaurante».
+              p.rol === 'restaurante'
+                ? p.tipo_comercio
+                  ? nombreTipoComercio(p.tipo_comercio, idioma)
+                  : tv.restaurante
+                : tv.repartidor,
             ]
               .filter(Boolean)
               .join(' · ')}{' '}

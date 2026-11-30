@@ -492,6 +492,24 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
     });
   }
 
+  it('C-MERCHANT-PALABRAS: la ficha de un mercado dice «Mercado» arriba, nunca «Restaurante»', async () => {
+    servidor((url) => {
+      if (url === `/datos/admin/kyc/${ID}`) {
+        const d = detalle();
+        return {
+          ...d,
+          persona: { ...d.persona, rol: 'restaurante', tipo_comercio: 'mercado', codigo: null },
+        };
+      }
+      return {};
+    });
+    render(<SuperKyc base={BASE} idioma="es" id={ID} />);
+    const titulo = await screen.findByRole('heading', { level: 1, name: 'Persona Uno' });
+    const cabecera = titulo.closest('header') ?? titulo.parentElement!.parentElement!;
+    expect(cabecera.textContent).toMatch(/Ciudad Norte · Mercado/);
+    expect(cabecera.textContent).not.toMatch(/Restaurante/);
+  });
+
   it('fotos grandes lado a lado, cada una con su comprobación, y se abren en grande', async () => {
     ficha();
     render(<SuperKyc base={BASE} idioma="es" id={ID} />);

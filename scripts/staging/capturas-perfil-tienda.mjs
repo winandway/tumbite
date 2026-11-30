@@ -68,9 +68,10 @@ try {
         await p.locator(`#pestana-${pestana}`).click();
         await espera(1800);
         const nombre = `perfil-${pestana}-${idioma}${ancho === 375 ? '-375' : ''}`;
-        const el = p.getByTestId('perfil-tienda');
         const png = join(ancho === 375 ? ENTREGA : ORIGINALES_PRIVADAS, `${nombre}.png`);
-        await el.screenshot({ path: png });
+        // La página entera desde arriba: la cabecera fija del panel no tapa el nombre de la tienda.
+        await p.evaluate(() => globalThis.scrollTo(0, 0));
+        await p.screenshot({ path: png, fullPage: true });
         hechas.push(png);
         if (ancho === 1440) {
           execFileSync('cwebp', [
