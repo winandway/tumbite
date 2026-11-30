@@ -131,10 +131,7 @@ try {
     await p.waitForTimeout(2000);
     if (await mas.isVisible().catch(() => false)) await mas.click();
   }
-  await p.screenshot({
-    path: '/private/tmp/claude-501/-Users-windocellc-Divoox/9bad59f9-9166-4d40-9ada-4d2779f56a13/scratchpad/depura.png',
-    fullPage: true,
-  });
+  await p.screenshot({ path: join(ENTREGA, '0-mis-datos-y-vehiculo.png') });
   await p.getByText('Mi equipo e invitaciones').first().click();
   await p.getByTestId('equipo-registrados').waitFor({ timeout: 30_000 });
   // El acuerdo corto del Gerente, si lo pide, se acepta como lo haría él.
