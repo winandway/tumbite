@@ -2923,13 +2923,15 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
 
 // ───────────────────────── Equipos de los Gerentes de Zona (antes líneas, C-LINEAS-TAXI y C-MODELO-GERENTE-ZONA) ─────────────────────────
 
-const capLineas = (
+// C-GERENTE-ZONA (30 nov 2026): la guía de la sección «Gerentes de Zona» (reemplaza a la de líneas;
+// su id `driver-lines` se queda porque la pide el «?» de la sección).
+const capGerentes = (
   nombre: string,
   idioma: IdiomaAyuda,
   alt: string,
   pie: string,
 ): CapturaAyuda => ({
-  archivo: `lineas-${nombre}-${idioma}.webp`,
+  archivo: `gerentes-${nombre}-${idioma}.webp`,
   alt,
   pie,
 });
@@ -2937,123 +2939,82 @@ const capLineas = (
 const lineasTaxi: Record<IdiomaAyuda, Guia> = {
   es: {
     id: 'driver-lines',
-    titulo:
-      'Equipos de los Gerentes de Zona: crear el equipo, invitar al Gerente y mover conductores',
+    titulo: 'Gerentes de Zona: nombrar, ver su equipo, sus ganancias y pagarles',
     resumen:
-      'En cada zona manda UN Gerente de Zona con un solo código. Aquí se crea su equipo, se le manda su enlace personal y se mueven conductores entre equipos. Ya no hay líneas con jefe: las líneas de taxi y mototaxi se invitan a unirse al equipo del Gerente de Zona.',
+      'En cada zona manda UN Gerente de Zona. Se nombra desde la ficha de la persona con «Hacer Gerente de Zona»: nace con su equipo, su código y su QR, y solo se le pide su identidad. Aquí se ve cada Gerente con su equipo, su caja y sus ganancias, y se marcan pagadas sus liquidaciones.',
     explicacion: [
-      'Modelo (Richard, 30 nov 2026): el Gerente de Zona es un empresario neutral, con local y capacidad de organizar. Recibe a todos los conductores de su zona, los organiza y resuelve problemas en sitio. No es dueño de una línea. En los datos su equipo sigue guardado como «línea»; eso no se muestra al público.',
-      'El equipo tiene un código, un enlace y un QR. El código solo vale en la ciudad del equipo. Quien se registra con ese código aparece en «Mi equipo e invitaciones» del Gerente desde ese momento, y el Gerente lo acepta ahí mismo con un toque.',
-      'Para crear el equipo: llena «Crear el equipo de un Gerente de Zona» y toca «Crear el equipo». Antes, llama al Gerente y verifica que el celular es suyo. Si todavía no tiene cuenta en Divoox Driver, queda invitado en ese mismo paso: pasa a «Gerentes invitados» con su enlace personal; si escribiste su correo, le llega en ese momento, y si lo invitaste por celular, se lo mandas por WhatsApp desde los tres puntos. En cuanto crea su cuenta con ese celular o correo, el equipo queda a su nombre solo.',
-      'El formulario público «Registra tu línea» ya no recibe solicitudes: su página invita a unirse al equipo del Gerente de Zona. Las solicitudes viejas que quedaron se pueden aprobar o rechazar.',
-      'Para mover a un conductor: arrástralo a otro equipo, o abre el equipo con «Ver» y usa «Mover a…». También puedes dejarlo sin equipo. Los conductores ya no eligen una línea de una lista ni nadie los saca desde la app: eso lo hace solo el equipo de Divoox aquí.',
-      'Emergencias: el botón de emergencia de un conductor avisa al responsable de su zona y al equipo de Divoox. Ya no le llega a ningún jefe de línea.',
+      'Modelo (Richard, 30 nov 2026): el Gerente de Zona es un empresario con local que recibe a todos los conductores de su zona, los organiza y resuelve problemas en sitio. Hay un solo Gerente por zona y un solo código. No hay líneas ni franquicias.',
+      'Para nombrarlo: abre su ficha en Verificaciones o en Repartidores, toca «Hacer Gerente de Zona» y elige la zona con el selector País, Estado y Ciudad. Si la zona ya tiene Gerente, lo dice y no deja elegirla. A un Gerente solo se le pide celular, cara y cédula; nunca vehículo, licencia, seguro, papeles ni saldo.',
+      'Sus ganancias: el porcentaje del saldo que vende su Punto Divoox (unido por su celular) más el porcentaje de lo que Divoox gana con los conductores de SU equipo, desde que cada uno entró y durante los meses del cargo. Los porcentajes se cambian arriba de esta sección. Cada lunes se calcula la semana anterior y queda «por pagar»; nada se paga solo.',
+      'Para pagar: en la tarjeta del Gerente, en sus liquidaciones, toca «Marcar pagada» y escribe la referencia del pago. Si todavía no aceptó su acuerdo en la app, no deja marcarla.',
+      '«Ascender a Director de Zona» le suma el extra del Director. «Cambiar de zona» mueve su cargo y su equipo. «Quitar el cargo» pide el motivo: deja de ganar ese día, lo ya ganado se le paga y su equipo pasa al próximo Gerente que se nombre en esa zona.',
+      'En todas las listas del panel, el chulito azul junto al nombre marca a los Gerentes de Zona.',
     ],
     capturas: [
-      capLineas(
-        'super-solicitudes',
+      capGerentes(
+        'seccion',
         'es',
-        'Solicitudes del formulario Registra tu línea con los datos del líder y los botones Aprobar y Rechazar.',
-        'Las solicitudes pendientes: aprueba o rechaza con un toque.',
+        'La sección Gerentes de Zona con los porcentajes arriba y la tarjeta de cada Gerente con su zona, su equipo, su código y su QR, sus ganancias y los botones del cargo.',
+        'Cada Gerente con su equipo, su código, su caja y sus ganancias.',
       ),
-      capLineas(
-        'super-invitar',
+      capGerentes(
+        'hacer',
         'es',
-        'El aviso verde después de aprobar a un líder que todavía no tenía cuenta: quedó invitado en el mismo paso.',
-        'Aprobar a un líder sin cuenta lo invita en el mismo paso: el aviso dice si le llegó el correo o si hay que mandarle su enlace por WhatsApp.',
-      ),
-      capLineas(
-        'super-invitados',
-        'es',
-        'La sección Líderes invitados: cada línea con su enlace personal y el menú de tres puntos abierto con Copiar su enlace, Mandar por WhatsApp, Editar contactos de emergencia y Anular la invitación.',
-        'Cada líder invitado con su enlace personal; desde los tres puntos lo copias o se lo mandas por WhatsApp.',
-      ),
-      capLineas(
-        'super-crear',
-        'es',
-        'Formulario Crear una línea con nombre, ciudad, tipo, líder y segundo contacto de emergencia.',
-        'Para crear una línea directo.',
-      ),
-      capLineas(
-        'super-lista',
-        'es',
-        'Lista de líneas con buscador, ciudad, líder, miembros, código y el selector Mover a para cada conductor.',
-        'La lista con el buscador y el selector para mover conductores.',
+        'La ficha de un conductor con el botón Hacer Gerente de Zona abierto y el selector de zona País, Estado y Ciudad.',
+        'Se nombra desde la ficha, eligiendo la zona.',
       ),
     ],
     preguntas: [
-      '¿Cómo creo el equipo de un Gerente de Zona?',
-      '¿Cómo muevo a un conductor de equipo?',
-      '¿Quién recibe la emergencia de un conductor?',
+      '¿Cómo nombro a un Gerente de Zona?',
+      '¿Cómo le pago sus ganancias a un Gerente?',
+      '¿Qué pasa con su equipo si le quito el cargo?',
     ],
     pasos: [
-      'Abre «Equipos de zona» en el menú de Personas.',
-      'Llama al Gerente de Zona, verifica su celular, llena «Crear el equipo de un Gerente de Zona» y toca «Crear el equipo».',
-      'Si el Gerente todavía no tiene cuenta, el equipo queda en «Gerentes invitados». En sus tres puntos: «Copiar su enlace», «Mandar por WhatsApp», «Volver a mandar el correo» y «Anular la invitación». Debajo dice si el correo ya salió.',
-      'Para mover a un conductor: arrástralo a otro equipo o usa «Mover a…».',
-      'Para corregir el segundo contacto: en el equipo o en «Gerentes invitados», abre los tres puntos y toca «Editar contactos de emergencia». Queda en la auditoría con el antes y el después.',
-      'Para corregir el nombre o los datos del equipo: abre los tres puntos y toca «Editar datos». En un Gerente invitado también puedes cambiar su correo o su celular. Queda en la auditoría.',
-      'En las casillas de nombre va un nombre: si escribes un celular ahí, la pantalla te lo avisa y no deja guardar.',
+      'Abre la ficha de la persona en Verificaciones o en Repartidores.',
+      'Toca «Hacer Gerente de Zona», elige su zona y toca «Nombrar Gerente de Zona».',
+      'Abre «Gerentes de Zona» en el menú de Personas para ver su equipo, su código, su QR y sus ganancias.',
+      'Para pagar una semana: en sus liquidaciones toca «Marcar pagada» y escribe la referencia.',
+      'Para cambiar los porcentajes: edítalos arriba de la sección y guarda. Queda en la auditoría.',
     ],
   },
   en: {
     id: 'driver-lines',
-    titulo: 'Zone Manager teams: create the team, invite the Manager and move drivers',
+    titulo: 'Zone Managers: appoint them, see their team, their earnings and pay them',
     resumen:
-      'Each zone is led by ONE Zone Manager with a single code. Here you create their team, send their personal link and move drivers between teams. There are no more lines with a boss: taxi and mototaxi lines are invited to join the Zone Manager’s team.',
+      'Each zone is led by ONE Zone Manager. You appoint them from the person’s profile with “Make Zone Manager”: they get their team, their code and their QR, and only their identity is required. Here you see each Manager with their team, their cash and their earnings, and mark their payouts as paid.',
     explicacion: [
-      'Model (Richard, November 30, 2026): the Zone Manager is a neutral entrepreneur with a place of business and the ability to organize. They welcome every driver in their zone, organize them and solve problems on site. They do not own a line. In the data their team is still stored as a “line”; that is never shown to the public.',
-      'The team has a code, a link and a QR. The code only works in the team’s city. Whoever signs up with that code shows up in the Manager’s “My team and invitations” right away, and the Manager accepts them there with one tap.',
-      'To create the team: fill in “Create a Zone Manager’s team” and tap “Create the team.” First, call the Manager and check the cell phone is theirs. If they don’t have a Divoox Driver account yet, they are invited in that same step: they move to “Invited managers” with their personal link; if you entered their email, it goes out right away, and if you invited them by cell phone, you send it on WhatsApp from the three dots. As soon as they create their account with that cell phone or email, the team is theirs automatically.',
-      'The public “Register your line” form no longer takes requests: its page invites people to join the Zone Manager’s team. Old requests that were left can still be approved or declined.',
-      'To move a driver: drag them to another team, or open the team with “View” and use “Move to…”. You can also leave them without a team. Drivers no longer pick a line from a list and nobody removes them from the app: only the Divoox team does that here.',
-      'Emergencies: a driver’s emergency button alerts the person in charge of their zone and the Divoox team. It no longer goes to any line boss.',
+      'Model (Richard, November 30, 2026): the Zone Manager is an entrepreneur with a place of business who welcomes every driver in their zone, organizes them and solves problems on site. There is one Manager and one code per zone. There are no lines and no franchises.',
+      'To appoint one: open their profile in Verifications or Drivers, tap “Make Zone Manager” and choose the zone with the Country, State and City selector. If the zone already has a Manager, it says so and won’t let you pick it. A Manager only needs their phone, face and ID; never a vehicle, license, insurance, documents or balance.',
+      'Their earnings: the share of the balance their Divoox Point sells (linked by their phone) plus the share of what Divoox earns with the drivers on THEIR team, from the day each one joined and for the months of the role. Percentages are changed at the top of this section. Every Monday the previous week is calculated and left “to pay”; nothing is paid automatically.',
+      'To pay: on the Manager’s card, in their payouts, tap “Mark as paid” and enter the payment reference. If they haven’t accepted their agreement in the app yet, it won’t let you.',
+      '“Promote to Zone Director” adds the Director’s extra. “Change zone” moves their role and their team. “Remove the role” asks for a reason: they stop earning that day, what they already earned is paid and their team goes to the next Manager appointed in that zone.',
+      'In every list of the panel, the blue check next to the name marks Zone Managers.',
     ],
     capturas: [
-      capLineas(
-        'super-solicitudes',
+      capGerentes(
+        'seccion',
         'en',
-        'Requests from the Register your line form with the leader’s details and the Approve and Decline buttons.',
-        'Pending requests: approve or decline with one tap.',
+        'The Zone Managers section with the percentages at the top and each Manager’s card with their zone, team, code and QR, earnings and the role buttons.',
+        'Each Manager with their team, code, cash and earnings.',
       ),
-      capLineas(
-        'super-invitar',
+      capGerentes(
+        'hacer',
         'en',
-        'The green notice after approving a leader who didn’t have an account yet: they were invited in the same step.',
-        'Approving a leader without an account invites them in the same step: the notice says whether the email went out or you need to send their link on WhatsApp.',
-      ),
-      capLineas(
-        'super-invitados',
-        'en',
-        'The Invited leaders section: each line with its personal link and the open three-dot menu with Copy their link, Send on WhatsApp, Edit emergency contacts and Cancel the invitation.',
-        'Each invited leader with their personal link; from the three dots you copy it or send it on WhatsApp.',
-      ),
-      capLineas(
-        'super-crear',
-        'en',
-        'The Create a line form with name, city, type, leader and second emergency contact.',
-        'To create a line directly.',
-      ),
-      capLineas(
-        'super-lista',
-        'en',
-        'List of lines with search, city, leader, members, code and the Move to selector for each driver.',
-        'The list with search and the selector to move drivers.',
+        'A driver’s profile with the Make Zone Manager button open and the Country, State and City zone selector.',
+        'You appoint them from the profile, choosing the zone.',
       ),
     ],
     preguntas: [
-      'How do I create a Zone Manager’s team?',
-      'How do I move a driver to another team?',
-      'Who receives a driver’s emergency?',
+      'How do I appoint a Zone Manager?',
+      'How do I pay a Manager their earnings?',
+      'What happens to their team if I remove the role?',
     ],
     pasos: [
-      'Open “Zone teams” in the People menu.',
-      'Call the Zone Manager, verify their cell phone, fill in “Create a Zone Manager’s team” and tap “Create the team.”',
-      'If the Manager has no account yet, the team goes to “Invited managers.” In its three-dot menu: “Copy their link”, “Send on WhatsApp”, “Send the email again” and “Cancel the invitation”. Below, it says whether the email already went out.',
-      'To move a driver: drag them to another team or use “Move to…”.',
-      'To fix the second contact: on the team or under “Invited managers”, open the three dots and tap “Edit emergency contacts.” It goes into the audit log with the before and after.',
-      'To fix the team’s name or details: open the three dots and tap “Edit details.” For an invited Manager you can also change their email or cell phone. It goes into the audit log.',
-      'Name boxes are for names: if you type a cell phone there, the screen warns you and won’t save.',
+      'Open the person’s profile in Verifications or Drivers.',
+      'Tap “Make Zone Manager”, choose their zone and tap “Appoint Zone Manager.”',
+      'Open “Zone Managers” in the People menu to see their team, code, QR and earnings.',
+      'To pay a week: in their payouts tap “Mark as paid” and enter the reference.',
+      'To change the percentages: edit them at the top of the section and save. It goes into the audit log.',
     ],
   },
 };
