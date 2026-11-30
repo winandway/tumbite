@@ -69,6 +69,13 @@ describe('C-FICHA-FALTA', () => {
     const revision = fichaFalta({ clave: 'identidad', quien: 'equipo' }, 'es');
     expect(revision.loHaceDivoox).toBe(true);
     expect(revision.frase).toMatch(/no tienes que hacer nada/);
+    // C-LUZ-VEHICULO-CLARA / C-VEHICULO-SE-ENVIA-SOLO: el vehículo se termina con dos fotos.
+    expect(fichaFalta({ clave: 'vehiculo_aprobado', quien: 'conductor' }, 'es').que).toBe(
+      'Terminar su vehículo (fotos del frente y la placa)',
+    );
+    expect(fichaFalta({ clave: 'vehiculo', quien: 'conductor' }, 'es').donde).toContain(
+      '«Agrega tu vehículo»',
+    );
     expect(fichaFalta({ clave: 'saldo', quien: 'conductor' }, 'en').donde).toContain(
       '“Add balance”',
     );

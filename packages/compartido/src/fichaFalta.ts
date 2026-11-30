@@ -87,15 +87,15 @@ const SUYO: Record<string, Par> = {
   sin_vehiculo: {
     es: {
       que: 'Registrar su vehículo',
-      donde: btn('es', 'Registrar mi vehículo'),
+      donde: 'Divoox Driver → Cuenta → «Agrega tu vehículo»',
       frase:
-        'Abre Divoox Driver, toca «Registrar mi vehículo» en Inicio y escribe la marca, el modelo y la placa.',
+        'Abre Divoox Driver, toca Cuenta y luego «Agrega tu vehículo». Elige tu vehículo, escribe los datos y toma la foto del frente y la de la placa.',
     },
     en: {
       que: 'Add their vehicle',
-      donde: btn('en', 'Add my vehicle'),
+      donde: 'Divoox Driver → Account → “Add your vehicle”',
       frase:
-        'Open Divoox Driver, tap “Add my vehicle” on Home and enter the make, model and license plate.',
+        'Open Divoox Driver, tap Account and then “Add your vehicle”. Choose your vehicle, enter the details and take the front photo and the license plate photo.',
     },
   },
   sin_placa: {
@@ -126,16 +126,16 @@ const SUYO: Record<string, Par> = {
   },
   vehiculo_sin_enviar: {
     es: {
-      que: 'Papeles del vehículo',
-      donde: btn('es', 'Subir los papeles'),
+      que: 'Terminar su vehículo (fotos del frente y la placa)',
+      donde: 'Divoox Driver → Cuenta → su vehículo',
       frase:
-        'En Divoox Driver toca «Subir los papeles» en Inicio y sube el registro de tu vehículo; pasa solo a revisión.',
+        'Abre Divoox Driver, toca Cuenta y entra a tu vehículo. Toma la foto del frente y la de la placa: con esas dos fotos pasa solo a revisión.',
     },
     en: {
-      que: 'Vehicle documents',
-      donde: btn('en', 'Upload documents'),
+      que: 'Finish their vehicle (front and plate photos)',
+      donde: 'Divoox Driver → Account → their vehicle',
       frase:
-        'In Divoox Driver tap “Upload documents” on Home and upload your vehicle registration; it goes to review on its own.',
+        'Open Divoox Driver, tap Account and open your vehicle. Take the front photo and the license plate photo: with those two it goes to review on its own.',
     },
   },
   vehiculo_sin_activar: {
