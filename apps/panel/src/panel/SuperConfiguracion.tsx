@@ -15,6 +15,7 @@ import { usePermisos } from './permisosPanel';
 import { AyudaAqui } from './AyudaAqui';
 import { LimitesPorMoneda } from './SuperAprobaciones';
 import { SaldoRegalosAutomaticos } from './SaldoRegalosAutomaticos';
+import { MetasBono } from './MetasBono';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 
@@ -158,6 +159,8 @@ export function SuperConfiguracion({
       ) : null}
       {/* C-SALDO-BIENVENIDA / C-SALDO-FIDELIDAD: los regalos automáticos del Saldo Divoox por ciudad. */}
       {base && puedeVer('dinero.ver') ? <SaldoRegalosAutomaticos idioma={idioma} /> : null}
+      {/* 0.5b-3: bonos por meta para conductores, con presupuesto y cupo. */}
+      {base && puedeVer('dinero.ver') ? <MetasBono idioma={idioma} /> : null}
       {/* C-WHATSAPP-PAIS (27 nov 2026, Richard): el interruptor de WhatsApp por país también aquí, con
           sus topes y el estado de cada plantilla (es la misma pieza de Recordatorios de registro). */}
       {base && puedeVer('tickets.configurar') ? <WhatsappFaltaAjustes idioma={idioma} /> : null}
