@@ -10,8 +10,8 @@
 //   P6 recoger en el local con el comercio abierto → se crea la autorización (modo prueba) y se anula
 //   P7 reintento del mismo pago en segundos → un solo PaymentIntent
 //   P8 a domicilio con un repartidor disponible → se crea la autorización (modo prueba) y se anula
-// Cada «ningún cobro» se comprueba en la base (no hay pedido) y en Stripe (ningún PaymentIntent nuevo
-// con ese comercio en la descripción desde que empezó la prueba).
+// Cada «ningún cobro» se comprueba en la base: no hay pedido y ningún PaymentIntent guardado en
+// `pedidos.stripe_sesion` (el servidor lo guarda al crearlo) desde que empezó la prueba.
 //
 // Datos: cuentas `@ejemplo.com` del sitio de pruebas; un comercio de demostración propio de esta
 // prueba («Cocina de demostración checkout»); el comercial es «Pizzería Demo Novi». El repartidor
@@ -19,9 +19,6 @@
 //
 // Uso: CLAVE_DEMO=… node scripts/staging/probar-checkout-demo.mjs
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 
 const URL_PRUEBAS = 'https://staging.tumbite.com';
 if (new URL(URL_PRUEBAS).host !== 'staging.tumbite.com')
@@ -31,13 +28,6 @@ if (!CLAVE) {
   console.error('Falta CLAVE_DEMO (la clave de las cuentas demo del sitio de pruebas).');
   process.exit(2);
 }
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- ruta fija bajo ~/.config/tumbite
-const STRIPE = readFileSync(
-  join(homedir(), '.config', 'tumbite', 'stripe-prueba-secreta'),
-  'utf8',
-).trim();
-if (!STRIPE.startsWith('sk_test_'))
-  throw new Error('La llave de Stripe no es de MODO PRUEBA: no se sigue.');
 const LLAVE = execSync(
   'security find-generic-password -a tumbite -s yadominios-llave-ia-tumbite-pruebas -w',
 )
@@ -75,21 +65,20 @@ async function sql(consulta, params = []) {
   if (!d.ok) throw new Error(`base: ${JSON.stringify(d).slice(0, 200)}`);
   return d.resultado.results;
 }
+// La llave de Stripe de prueba de esta Mac es de OTRA cuenta que la del sitio de pruebas: Stripe no se
+// puede leer desde aquí. La autorización se cuenta en la base: cada PaymentIntent que crea el servidor
+// queda guardado en `pedidos.stripe_sesion` al crearse. Se anula cancelando el pedido por la vía normal.
 async function stripeIntentos(desde, nombre) {
-  const r = await fetch(
-    `https://api.stripe.com/v1/payment_intents?limit=100&created[gte]=${desde}`,
-    {
-      headers: { authorization: `Bearer ${STRIPE}` },
-    },
+  const filas = await sql(
+    `SELECT p.stripe_sesion AS id, p.estado FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+      WHERE r.nombre = ? AND p.creado_en >= datetime(?, 'unixepoch')
+        AND p.stripe_sesion IS NOT NULL AND p.stripe_sesion <> ''`,
+    [nombre, desde],
   );
-  const d = await r.json();
-  return (d.data ?? []).filter((p) => String(p.description ?? '').includes(nombre));
+  return filas.map((f) => ({ id: f.id, status: f.estado === 'cancelado' ? 'canceled' : f.estado }));
 }
-async function anularIntento(id) {
-  await fetch(`https://api.stripe.com/v1/payment_intents/${id}/cancel`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${STRIPE}` },
-  });
+async function anularIntento() {
+  // El servidor anula el PaymentIntent al cancelar el pedido (POST /datos/pedidos/:id/cancelar).
 }
 async function entrar(correo, nombre, rol) {
   const e = await api('POST', '/datos/cuentas/entrar', { correo, clave: CLAVE });
