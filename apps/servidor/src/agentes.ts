@@ -216,7 +216,7 @@ export async function estadoCobroEfectivo(db: D1Database, conductorId: string) {
   const { results: agentes } = await db
     .prepare(
       `SELECT a.nombre, a.direccion, a.horario, a.telefono, a.tope_pago FROM agentes a
-        WHERE a.zona_id = ? AND a.estado = 'activo' AND a.clave_hash IS NOT NULL ORDER BY a.nombre LIMIT 20`,
+        WHERE a.zona_id = ? AND a.estado = 'activo' AND (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) ORDER BY a.nombre LIMIT 20`,
     )
     .bind(cuenta.zonaId)
     .all<{
@@ -1129,7 +1129,7 @@ export async function anotarEnAgente(
 export async function listarAgentes(db: D1Database, agenteId?: string) {
   const { results } = await db
     .prepare(
-      `SELECT ${COLUMNAS_AGENTE}, a.clave_hash IS NOT NULL AS con_clave, a.creado_en, z.nombre AS ciudad,
+      `SELECT ${COLUMNAS_AGENTE}, (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) AS con_clave, a.creado_en, z.nombre AS ciudad,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo') AS fondo,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'deuda') AS deuda,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo' AND monto > 0) AS fondo_recibido,

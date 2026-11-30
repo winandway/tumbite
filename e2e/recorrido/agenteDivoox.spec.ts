@@ -150,11 +150,14 @@ for (const idioma of ['es', 'en'] as const) {
     await formCiudad.locator('button[type="submit"]').click();
     await expect(filaCiudad).toContainText(idioma === 'es' ? 'Encendido' : 'On');
     const crear = sp.getByTestId('agente-crear');
-    const correoAgente = `agente.${id}@recorrido.test`;
+    // C-AGENTE-SOLO-CELULAR: el agente nace con su celular (con él entra) y sin correo.
+    const celularAgente =
+      idioma === 'es'
+        ? `+58414555${String(Date.now()).slice(-4)}`
+        : `+1248555${String(Date.now()).slice(-4)}`;
     const campos = crear.locator('input');
     await campos.nth(0).fill(C.agente);
-    await campos.nth(1).fill(correoAgente);
-    await campos.nth(2).fill(idioma === 'es' ? '+584145550199' : '+12485550199');
+    await campos.nth(1).fill(celularAgente);
     // C-SELECTOR-CIUDAD-PANEL: la ciudad se elige con la pieza País → Estado → Ciudad. El país sigue
     // a la ciudad que ya trae el formulario (puede ser de otro país): primero el país de la ciudad de
     // ejemplo, después la ciudad.
@@ -170,10 +173,15 @@ for (const idioma of ['es', 'en'] as const) {
     await crear.locator('select').first().selectOption(idioma);
     await foto(crear, 'super-crear');
     await crear.locator('button[type="submit"]').click();
-    const enlace = (
-      await sp.getByTestId('agente-enlace-prueba').locator('code').innerText()
-    ).trim();
-    expect(enlace).toContain(`${pre}/agent/password?token=`);
+    // La bienvenida con el enlace del panel: enviada por WhatsApp o, si no sale sola, para mandarla a
+    // mano con «Copiar mensaje para WhatsApp».
+    const bienvenida = sp.getByTestId('agente-bienvenida');
+    await expect(bienvenida).toBeVisible({ timeout: 30_000 });
+    await expect(sp.getByTestId('agente-bienvenida-mensaje')).toContainText(
+      idioma === 'es' ? 'divoox.com/es/agent' : 'divoox.com/agent',
+    );
+    await expect(sp.getByTestId('agente-bienvenida-copiar')).toBeVisible();
+    await foto(bienvenida, 'super-bienvenida');
     const sobra = await sp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra).toBeLessThanOrEqual(0);
     // Le anota el fondo: 200 dólares transferidos por fuera.
@@ -191,31 +199,36 @@ for (const idioma of ['es', 'en'] as const) {
     await libro.locator('button.exito').click();
     await expect(sp.getByTestId('agente-conciliacion')).toContainText('$200.00');
 
-    // ── El agente: crea su contraseña y entra en dos pasos. ──
-    const ctxAgente = await browser.newContext({ viewport: { width: 1100, height: 820 } });
+    // ── El agente: entra SOLO con su celular (C-AGENTE-SOLO-CELULAR), desde un celular de 375 px. ──
+    // 375 px de ancho (el celular más chico común); el deslizador se mueve con el ratón.
+    const ctxAgente = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const pa = await ctxAgente.newPage();
-    await pa.goto(new URL(enlace).pathname + new URL(enlace).search);
-    const clave = 'clave-de-agente-ejemplo';
-    const cajaClave = pa.getByTestId('agente-clave');
-    await cajaClave.locator('input').nth(0).fill(clave);
-    await cajaClave.locator('input').nth(1).fill(clave);
-    await foto(pa, 'agente-contrasena');
-    await cajaClave.locator('button[type="submit"]').click();
-    await cajaClave.getByRole('link').click();
+    await pa.goto(`${pre}/agent`);
     const entrar = pa.getByTestId('agente-entrar');
-    await entrar.locator('input[type="email"]').fill(correoAgente);
-    await entrar.locator('input[autocomplete="current-password"]').fill(clave);
+    await expect(entrar).toBeVisible({ timeout: 30_000 });
+    // Nada de correo ni contraseña en la entrada.
+    await expect(entrar.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
+    await entrar.locator('input[type="tel"]').fill(celularAgente);
+    // La tarjeta de entrada no toca los bordes del celular (16 px a cada lado).
+    const cajaEntrar = (await entrar.boundingBox())!;
+    expect(cajaEntrar.x).toBeGreaterThanOrEqual(15);
+    expect(375 - (cajaEntrar.x + cajaEntrar.width)).toBeGreaterThanOrEqual(15);
+    expect(
+      await pa.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
     await foto(pa, 'agente-entrar');
     const [respuesta] = await Promise.all([
-      pa.waitForResponse((r) => r.url().endsWith('/datos/agent/login')),
-      entrar.locator('button[type="submit"]').click(),
+      pa.waitForResponse((r) => r.url().endsWith('/datos/agent/login/phone')),
+      pa.getByTestId('agente-entrar-enviar').click(),
     ]);
-    const { codigoPrueba, canal } = (await respuesta.json()) as {
+    const { codigoPrueba, canal, pidePin } = (await respuesta.json()) as {
       codigoPrueba: string;
       canal: string;
+      pidePin: boolean;
     };
     // C-AGENTE-CODIGO-WHATSAPP: la respuesta y la pantalla dicen por dónde llegó el código.
-    expect(['whatsapp', 'correo']).toContain(canal);
+    expect(canal).toBe('whatsapp');
+    expect(pidePin).toBe(false);
     await expect(pa.getByTestId('agente-codigo-canal')).toHaveAttribute('data-canal', canal);
     // C-AGENTE-INSTALABLE: el panel enlaza su manifiesto y el manifiesto se sirve.
     await expect(pa.locator('link[rel="manifest"]')).toHaveAttribute(
@@ -226,7 +239,7 @@ for (const idioma of ['es', 'en'] as const) {
     expect(manifiesto.ok()).toBe(true);
     expect(((await manifiesto.json()) as { start_url: string }).start_url).toBe('/agent');
     const segundo = pa.getByTestId('agente-codigo');
-    await segundo.locator('input').fill(codigoPrueba);
+    await segundo.locator('input').first().fill(codigoPrueba);
     await foto(pa, 'agente-segundo-paso');
     await segundo.locator('button[type="submit"]').click();
     // C-AGENTE-PIN: la primera vez crea su PIN de 4 números antes de poder mover dinero.
@@ -307,6 +320,8 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(pa, 'agente-pagar-deslizar');
     // Deslizar de verdad, con el ratón, hasta el final.
     const boton = pa.getByTestId('agente-deslizar');
+    // A 375 px el deslizador queda debajo de lo visible: se lleva a la vista antes de arrastrar.
+    await boton.scrollIntoViewIfNeeded();
     const caja = (await boton.boundingBox())!;
     const pista = (await boton.locator('..').boundingBox())!;
     await pa.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
@@ -359,9 +374,9 @@ for (const idioma of ['es', 'en'] as const) {
     // C-AGENTE-CAJA y C-AGENTE-CIERRE: «Mi caja» y el cierre del día con el PIN.
     await pa.getByRole('button', { name: idioma === 'es' ? 'Mi caja' : 'My register' }).click();
     await expect(pa.getByTestId('agente-caja-hoy')).toContainText('$10.00', { timeout: 30_000 });
-    await expect(pa.getByTestId('agente-caja-comision')).toContainText(
-      idioma === 'es' ? 'Sin definir' : 'Not set',
-    );
+    // C-AGENTE-COMISION-10: el 10 % de lo vendido ($10.00 → $1.00), de fábrica.
+    await expect(pa.getByTestId('agente-caja-comision')).toContainText('$1.00');
+    await expect(pa.getByTestId('agente-caja-comision')).toContainText('10 %');
     await foto(pa, 'agente-caja');
     await pa.getByTestId('agente-cerrar-dia').click();
     await pa.getByTestId('agente-pin-cierre').fill(PIN);
@@ -450,7 +465,8 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(conc, 'super-conciliacion');
     // C-AGENTE-CAJA: la caja del agente para el equipo, con la comisión sin definir.
     const cajaEquipo = sp.getByTestId('agente-caja-equipo');
-    await expect(cajaEquipo).toContainText(idioma === 'es' ? 'Sin definir' : 'Not set');
+    await expect(cajaEquipo).toContainText('$1.00');
+    await expect(cajaEquipo).not.toContainText(idioma === 'es' ? 'Sin definir' : 'Not set');
     await foto(cajaEquipo, 'super-caja');
     await expect(sp.getByTestId('agente-historial').locator('tbody tr')).toHaveCount(3);
 

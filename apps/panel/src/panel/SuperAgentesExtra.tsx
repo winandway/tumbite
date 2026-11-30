@@ -7,6 +7,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { pedir } from './api';
+import type { Bienvenida } from './BienvenidaAgente';
 import { useHora } from './horario';
 
 /**
@@ -50,8 +51,7 @@ export const T_EXTRA = {
     lat: 'Latitud (para «Agentes cerca de ti»)',
     lng: 'Longitud',
     nombrarBoton: 'Nombrar agente',
-    nombrado: (n: string) =>
-      `${n} ya es Agente Divoox. Le mandamos el enlace para crear su contraseña.`,
+    nombrado: (n: string) => `${n} ya es Agente Divoox. Entra con su celular.`,
     caja: 'Caja del agente',
     hoy: 'Hoy',
     semana: 'Esta semana',
@@ -109,8 +109,7 @@ export const T_EXTRA = {
     lat: 'Latitude (for “Agents near you”)',
     lng: 'Longitude',
     nombrarBoton: 'Make agent',
-    nombrado: (n: string) =>
-      `${n} is now a Divoox Agent. We sent the link to create their password.`,
+    nombrado: (n: string) => `${n} is now a Divoox Agent. They sign in with their phone.`,
     caja: 'Agent register',
     hoy: 'Today',
     semana: 'This week',
@@ -297,7 +296,7 @@ export function NombrarAgente({
 }: {
   idioma: Idioma;
   ciudades: { zonaId: string; nombre: string }[];
-  alNombrar: (mensaje: string) => void;
+  alNombrar: (mensaje: string, bienvenida?: Bienvenida) => void;
 }) {
   const t = textosExtra(idioma);
   // C-BORRADOR-TODOS: lo escrito no se pierde al recargar.
@@ -344,15 +343,19 @@ export function NombrarAgente({
     setError('');
     setOcupado(true);
     try {
-      await pedir('POST', '/datos/admin/agentes/desde-cuenta', {
-        usuarioId: elegida.id,
-        zonaId,
-        direccion,
-        horario,
-        lat: lat.trim() ? Number(lat) : null,
-        lng: lng.trim() ? Number(lng) : null,
-      });
-      alNombrar(t.nombrado(elegida.nombre));
+      const r = await pedir<{ bienvenida?: Bienvenida }>(
+        'POST',
+        '/datos/admin/agentes/desde-cuenta',
+        {
+          usuarioId: elegida.id,
+          zonaId,
+          direccion,
+          horario,
+          lat: lat.trim() ? Number(lat) : null,
+          lng: lng.trim() ? Number(lng) : null,
+        },
+      );
+      alNombrar(t.nombrado(elegida.nombre), r.bienvenida);
       setElegida(null);
       setCuentas(null);
       await b.limpiar();

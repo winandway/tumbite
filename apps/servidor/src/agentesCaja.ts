@@ -758,7 +758,7 @@ export async function agentesCerca(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
       `SELECT a.id, a.nombre, a.direccion, a.horario, a.telefono, a.lat, a.lng FROM agentes a
-        WHERE a.zona_id = ? AND a.estado = 'activo' AND a.clave_hash IS NOT NULL AND a.bloqueado_en IS NULL
+        WHERE a.zona_id = ? AND a.estado = 'activo' AND (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) AND a.bloqueado_en IS NULL
         LIMIT 50`,
     )
     .bind(f.zona_id)

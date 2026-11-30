@@ -16,10 +16,8 @@ import {
   type Idioma,
   MARCA,
   almacenNavegador,
-  correoEjemplo,
   enIdioma,
   formatearMonto,
-  pareceCorreo,
   textoLocal,
   useBorrador,
 } from '@tumbite/compartido';
@@ -132,7 +130,8 @@ export function Agente({
   const [yo, setYo] = useState<Yo | null>(null);
   const [paso, setPaso] = useState<'cargando' | 'entrar' | 'codigo' | 'dentro'>('cargando');
   // C-AGENTE-CODIGO-WHATSAPP: por dónde llegó el código (WhatsApp o correo), para decirlo bien.
-  const [canal, setCanal] = useState<'whatsapp' | 'correo'>('correo');
+  const [canal, setCanal] = useState<'whatsapp' | 'correo'>('whatsapp');
+  const [pidePin, setPidePin] = useState(true);
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<{ agente: Yo }>('GET', '/datos/agent/me');
@@ -200,8 +199,9 @@ export function Agente({
         <Entrar
           t={t}
           idioma={idioma}
-          alPasar={(c) => {
+          alPasar={(c, p) => {
             setCanal(c);
+            setPidePin(p);
             setPaso('codigo');
           }}
         />
@@ -209,6 +209,7 @@ export function Agente({
         <SegundoPaso
           t={t}
           canal={canal}
+          pidePin={pidePin}
           alEntrar={() => void cargar()}
           alVolver={() => setPaso('entrar')}
         />
@@ -234,18 +235,17 @@ function Entrar({
 }: {
   t: T;
   idioma: Idioma;
-  alPasar: (canal: 'whatsapp' | 'correo') => void;
+  alPasar: (canal: 'whatsapp' | 'correo', pidePin: boolean) => void;
 }) {
+  // C-AGENTE-SOLO-CELULAR: el agente entra solo con su número de celular (nada de correo ni
+  // contraseña). El número sí se guarda como borrador; el código y el PIN, nunca.
   const b = useBorrador({
-    formulario: 'agente-entrar',
-    inicial: { correo: '', clave: '' },
+    formulario: 'agente-entrar-celular',
+    inicial: { telefono: '' },
     almacen: almacenNavegador,
-    sensibles: ['clave'],
   });
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [olvide, setOlvide] = useState(false);
-  const [olvideListo, setOlvideListo] = useState(false);
   const [sitio, setSitio] = useState('');
   const v = b.valores;
   useEffect(() => {
@@ -262,23 +262,18 @@ function Entrar({
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!pareceCorreo(v.correo)) {
-      setError(idioma === 'es' ? 'Escribe un correo válido.' : 'Enter a valid email.');
+    if (v.telefono.replace(/\D/g, '').length < 7) {
+      setError(t.celularFalta);
       return;
     }
     setEnviando(true);
     try {
-      if (olvide) {
-        await pedir('POST', '/datos/agent/password/forgot', { correo: v.correo });
-        setOlvideListo(true);
-      } else {
-        const r = await pedir<{ canal?: string }>('POST', '/datos/agent/login', {
-          correo: v.correo,
-          clave: v.clave,
-        });
-        await b.limpiar();
-        alPasar(r.canal === 'whatsapp' ? 'whatsapp' : 'correo');
-      }
+      const r = await pedir<{ canal?: string; pidePin?: boolean }>(
+        'POST',
+        '/datos/agent/login/phone',
+        { telefono: v.telefono },
+      );
+      alPasar(r.canal === 'correo' ? 'correo' : 'whatsapp', r.pidePin !== false);
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -290,64 +285,35 @@ function Entrar({
   return (
     <main className="agente-caja" data-testid="agente-entrar">
       <ShieldCheck className="agente-escudo" size={36} aria-hidden="true" />
-      <h1>{olvide ? t.olvideTitulo : t.tituloEntrar}</h1>
-      <p className="pista">{olvide ? t.olvideAyuda : t.ayudaEntrar}</p>
-      {b.recuperado ? (
-        <p className="aviso-borrador">
-          {t.recuperado}{' '}
-          <button type="button" className="enlace" onClick={() => void b.empezarDeNuevo()}>
-            {t.empezarDeNuevo}
-          </button>
-        </p>
-      ) : null}
-      {olvideListo ? (
-        <p className="texto-exito" role="status">
-          {t.olvideListo}
-        </p>
-      ) : (
-        <form onSubmit={enviar} noValidate>
-          <Campo
-            casilla="correo"
-            etiqueta={t.correo}
-            tipo="email"
-            valor={v.correo}
-            cambiar={(x) => b.cambiar('correo', x)}
-            autoComplete="username"
-            placeholder={correoEjemplo(idioma)}
-          />
-          {olvide ? null : (
-            <CampoClave
-              etiqueta={t.clave}
-              valor={v.clave}
-              cambiar={(x) => b.cambiar('clave', x)}
-              textoVer={t.verClave}
-              textoOcultar={t.ocultarClave}
-              autoComplete="current-password"
-            />
-          )}
-          {error ? (
-            <p className="error-general" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {/* C-TURNSTILE-LISTO: también al recuperar la clave (el servidor lo pide en las dos). */}
-          <Turnstile sitio={sitio} idioma={idioma} />
-          <button type="submit" className="boton ancho" disabled={enviando}>
-            {enviando ? t.enviando : olvide ? t.olvideEnviar : t.entrar}
-          </button>
-        </form>
-      )}
-      <button
-        type="button"
-        className="enlace"
-        onClick={() => {
-          setError('');
-          setOlvideListo(false);
-          setOlvide(!olvide);
-        }}
-      >
-        {olvide ? t.volverEntrar : t.olvide}
-      </button>
+      <h1>{t.tituloEntrar}</h1>
+      <p className="pista">{t.ayudaEntrar}</p>
+      <form onSubmit={enviar} noValidate>
+        <Campo
+          casilla="celular"
+          pais={idioma === 'en' ? 'US' : 'VE'}
+          etiqueta={t.celular}
+          tipo="tel"
+          modoTeclado="tel"
+          valor={v.telefono}
+          cambiar={(x) => b.cambiar('telefono', x)}
+          autoComplete="tel"
+          placeholder={t.celularEjemplo}
+        />
+        {error ? (
+          <p className="error-general" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <Turnstile sitio={sitio} idioma={idioma} />
+        <button
+          type="submit"
+          className="boton ancho"
+          disabled={enviando}
+          data-testid="agente-entrar-enviar"
+        >
+          {enviando ? t.enviando : t.recibirCodigo}
+        </button>
+      </form>
     </main>
   );
 }
@@ -357,14 +323,17 @@ function SegundoPaso({
   alEntrar,
   alVolver,
   canal,
+  pidePin,
 }: {
   t: T;
   alEntrar: () => void;
   alVolver: () => void;
   canal: 'whatsapp' | 'correo';
+  pidePin: boolean;
 }) {
-  // El código de un solo uso nunca se guarda en el navegador (regla de borradores: lo sensible no).
+  // El código de un solo uso y el PIN nunca se guardan en el navegador (lo sensible no).
   const [codigo, setCodigo] = useState('');
+  const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   async function enviar(e: React.FormEvent) {
@@ -372,15 +341,19 @@ function SegundoPaso({
     setError('');
     setEnviando(true);
     try {
-      await pedir('POST', '/datos/agent/verify', { codigo: codigo.trim() });
+      await pedir('POST', '/datos/agent/verify', {
+        codigo: codigo.trim(),
+        ...(pidePin ? { pin } : {}),
+      });
       alEntrar();
     } catch (x) {
       setError(mensaje(x));
-      setCodigo('');
+      setPin('');
     } finally {
       setEnviando(false);
     }
   }
+  const listo = codigo.length === 6 && (!pidePin || pin.length === 4);
   return (
     <main className="agente-caja" data-testid="agente-codigo">
       <ShieldCheck className="agente-escudo" size={36} aria-hidden="true" />
@@ -402,12 +375,29 @@ function SegundoPaso({
             onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
           />
         </div>
+        {pidePin ? (
+          <div className="campo">
+            <label htmlFor="agente-pin-entrada">{t.pinEntrada}</label>
+            <input
+              id="agente-pin-entrada"
+              data-testid="agente-pin-entrada"
+              className="agente-codigo"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              placeholder="••••"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+            />
+          </div>
+        ) : null}
         {error ? (
           <p className="error-general" role="alert">
             {error}
           </p>
         ) : null}
-        <button type="submit" className="boton ancho" disabled={enviando || codigo.length !== 6}>
+        <button type="submit" className="boton ancho" disabled={enviando || !listo}>
           {enviando ? t.enviando : t.confirmar}
         </button>
       </form>

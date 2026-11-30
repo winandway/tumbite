@@ -60,6 +60,11 @@ describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
     expect(alta.datos.agente.correo).toBe('');
     expect(alta.datos.bienvenida.mensaje).toContain('divoox.com/es/agent');
     expect(alta.datos.bienvenida.whatsapp).toMatch(/^https:\/\/wa\.me\/584141230001\?text=/);
+    // Sin contraseña ya está listo: el conductor lo ve donde cobra en efectivo y en «Agentes cerca».
+    const lista = await x.m.llamar('GET', '/datos/admin/agentes', undefined, x.admin.token);
+    expect(
+      lista.datos.agentes.find((a: { id: string }) => a.id === alta.datos.agente.id).conClave,
+    ).toBe(true);
     // Otro agente con el mismo celular, no.
     const otro = await x.m.llamar(
       'POST',

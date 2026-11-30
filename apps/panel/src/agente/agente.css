@@ -59,9 +59,11 @@
   border-color: #fff;
 }
 .agente-caja {
-  width: 100%;
+  /* C-AGENTE-SOLO-CELULAR: a 375 px la tarjeta deja 16 px a cada lado (no toca el borde). */
+  width: calc(100% - 32px);
   max-width: 440px;
   margin: 32px auto;
+  box-sizing: border-box;
   padding: 24px 20px;
   background: #fff;
   border: 1px solid #2a2a2a;

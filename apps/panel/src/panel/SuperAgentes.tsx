@@ -13,6 +13,7 @@ import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
+import { type Bienvenida, BienvenidaAgente } from './BienvenidaAgente';
 import {
   type AlertaAgente,
   BandejaAgentes,
@@ -58,7 +59,7 @@ const T = {
     estados: {
       activo: 'Activo',
       suspendido: 'Suspendido',
-      sinClave: 'Falta que cree su contraseña',
+      sinClave: 'Le falta su celular para entrar',
       bloqueado: 'Pagos bloqueados',
     },
     fondo: 'Fondo',
@@ -68,8 +69,8 @@ const T = {
     abrir: 'Abrir',
     crear: 'Crear un agente',
     nombre: 'Nombre del agente o del negocio',
-    correo: 'Correo (con este entra a su panel)',
-    telefono: 'Teléfono',
+    correo: 'Correo (opcional)',
+    telefono: 'Celular con WhatsApp (entra con este número)',
     direccion: 'Dirección del local',
     horario: 'Horario de atención',
     idioma: 'Idioma de su panel',
@@ -78,9 +79,8 @@ const T = {
     topeVenta: 'Tope por venta de saldo (dólares)',
     topeDeuda: 'Tope de saldo vendido sin entregar (dólares)',
     avisoFondo: 'Avisarme cuando el fondo baje de (dólares)',
-    crearBoton: 'Crear y mandarle el enlace',
-    creado: (c: string) =>
-      `Agente creado. Le mandamos a ${c} el enlace para crear su contraseña (vale 48 horas).`,
+    crearBoton: 'Crear agente',
+    creado: (n: string) => `${n} ya es Agente Divoox. Entra con su celular.`,
     enlacePrueba: 'Enlace de prueba (solo en el sitio de pruebas):',
     ficha: 'Ficha del agente',
     fondoRecibido: 'Fondo que le has dado',
@@ -174,7 +174,7 @@ const T = {
     estados: {
       activo: 'Active',
       suspendido: 'Suspended',
-      sinClave: 'Hasn’t set a password yet',
+      sinClave: 'Needs a phone number to sign in',
       bloqueado: 'Payouts locked',
     },
     fondo: 'Float',
@@ -184,8 +184,8 @@ const T = {
     abrir: 'Open',
     crear: 'Create an agent',
     nombre: 'Agent or business name',
-    correo: 'Email (used to sign in to their panel)',
-    telefono: 'Phone',
+    correo: 'Email (optional)',
+    telefono: 'Mobile number with WhatsApp (they sign in with it)',
     direccion: 'Location address',
     horario: 'Business hours',
     idioma: 'Panel language',
@@ -194,9 +194,8 @@ const T = {
     topeVenta: 'Limit per balance sale (dollars)',
     topeDeuda: 'Limit of balance sold but not handed over (dollars)',
     avisoFondo: 'Alert me when the float drops below (dollars)',
-    crearBoton: 'Create and send the link',
-    creado: (c: string) =>
-      `Agent created. We sent ${c} the link to set their password (valid for 48 hours).`,
+    crearBoton: 'Create agent',
+    creado: (n: string) => `${n} is now a Divoox Agent. They sign in with their phone.`,
     enlacePrueba: 'Test link (staging only):',
     ficha: 'Agent file',
     fondoRecibido: 'Float you’ve given them',
@@ -357,6 +356,8 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
   const [editarCiudad, setEditarCiudad] = useState<Ciudad | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  // C-AGENTE-SOLO-CELULAR: la bienvenida del agente recién nombrado (enviada o para mandar a mano).
+  const [bienvenida, setBienvenida] = useState<Bienvenida | null>(null);
   useEffect(() => {
     let vivo = true;
     pedir<Datos>('GET', '/datos/admin/agentes')
@@ -429,6 +430,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
           {ok}
         </p>
       ) : null}
+      {bienvenida ? <BienvenidaAgente b={bienvenida} idioma={idioma} /> : null}
       <BandejaAgentes
         idioma={idioma}
         alertas={datos.alertas ?? []}
@@ -488,16 +490,18 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
         ciudades={ciudades}
         topes={datos.topes}
         dinero={dinero}
-        alGuardar={(m) => {
+        alGuardar={(m, bv) => {
           setOk(m);
+          setBienvenida(bv ?? null);
           recargar();
         }}
       />
       <NombrarAgente
         idioma={idioma}
         ciudades={ciudades}
-        alNombrar={(m) => {
+        alNombrar={(m, bv) => {
           setOk(m);
+          setBienvenida(bv ?? null);
           recargar();
         }}
       />
@@ -740,7 +744,7 @@ function FormAgente({
   topes: Topes;
   dinero: (c: number) => string;
   agente?: Ag;
-  alGuardar: (mensaje: string) => void;
+  alGuardar: (mensaje: string, bienvenida?: Bienvenida) => void;
 }) {
   const b = useBorrador({
     formulario: agente ? `agente-editar-${agente.id}` : 'agente-crear',
@@ -767,12 +771,10 @@ function FormAgente({
   });
   const v = b.valores;
   const [error, setError] = useState('');
-  const [enlace, setEnlace] = useState('');
   const [enviando, setEnviando] = useState(false);
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    setEnlace('');
     setEnviando(true);
     const cuerpo = {
       nombre: v.nombre,
@@ -805,15 +807,12 @@ function FormAgente({
         await b.limpiar();
         alGuardar(t.guardado);
       } else {
-        const r = await pedir<{ enlace?: { enlacePrueba?: string } }>(
-          'POST',
-          '/datos/admin/agentes',
-          { ...cuerpo, correo: v.correo },
-        );
-        const correo = v.correo;
+        const r = await pedir<{ bienvenida?: Bienvenida }>('POST', '/datos/admin/agentes', {
+          ...cuerpo,
+          correo: v.correo,
+        });
         await b.limpiar();
-        setEnlace(r.enlace?.enlacePrueba ?? '');
-        alGuardar(t.creado(correo));
+        alGuardar(t.creado(v.nombre), r.bienvenida);
       }
     } catch (x) {
       setError(mensaje(x));
@@ -850,8 +849,14 @@ function FormAgente({
       />
       <form className="formulario" noValidate onSubmit={guardar}>
         {texto('nombre', t.nombre)}
+        {/* C-AGENTE-SOLO-CELULAR: entra con su celular (obligatorio); el correo es opcional. */}
+        {texto(
+          'telefono',
+          t.telefono,
+          'tel',
+          idioma === 'en' ? '+1 248 555 0123' : '+58 414 123 4567',
+        )}
         {agente ? null : texto('correo', t.correo, 'email', correoEjemplo(idioma))}
-        {texto('telefono', t.telefono, 'tel')}
         <div className="campo">
           {t.ciudad}
           <SelectorCiudad
@@ -933,11 +938,6 @@ function FormAgente({
           </button>
         </div>
       </form>
-      {enlace ? (
-        <p className="pista" data-testid="agente-enlace-prueba">
-          {t.enlacePrueba} <code>{enlace}</code>
-        </p>
-      ) : null}
     </div>
   );
 }
