@@ -28,7 +28,7 @@ describe('C-EQUIPO-LIDER-REYES · qué le falta, en palabras', () => {
   it('sin faltas no dice nada; el mensaje de WhatsApp saluda por el nombre y dice qué falta', () => {
     expect(queLeFalta([], 'es')).toEqual({ tieneQue: '', revisaDivoox: '' });
     expect(mensajeWhatsApp('Ana María Pérez', 'Tiene que recargar saldo.', 'es')).toBe(
-      'Hola Ana, soy tu líder del equipo en Divoox. Para empezar a trabajar te falta recargar saldo. ¿Te ayudo?',
+      'Hola Ana, soy tu Gerente de Zona en Divoox. Para empezar a trabajar te falta recargar saldo. ¿Te ayudo?',
     );
     expect(soloDigitos('+58 412-181')).toBe('58412181');
   });

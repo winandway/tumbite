@@ -146,8 +146,8 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'We couldn’t find that leader. They must be registered in Divoox Driver with that email or cell phone.',
   ],
   [
-    'Ese código es de un cliente. Pídele su código a tu líder o a otro conductor.',
-    'That code belongs to a customer. Ask your team leader or another driver for their code.',
+    'Ese código es de un cliente. Pídele su código a tu Gerente de Zona o a otro conductor.',
+    'That code belongs to a customer. Ask your Zone Manager or another driver for their code.',
   ],
   // C-EQUIPO-LIDER-REYES
   ['Solo puedes ver a tu propio equipo.', 'You can only see your own team.'],

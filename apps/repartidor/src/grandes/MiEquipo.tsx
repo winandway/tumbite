@@ -36,7 +36,8 @@ const T = {
     listo: (n: string) => `Listo: quedaste registrado como invitado de ${n}.`,
     cargando: 'Cargando…',
     perteneces: 'Perteneces al equipo',
-    lider: (n: string) => `Líder: ${n}`,
+    // C-EQUIPO-GERENTE-DIRECTO: «Gerente de Zona», nunca «líder» (modelo de un solo Gerente).
+    lider: (n: string) => `Gerente de Zona: ${n}`,
   },
   en: {
     titulo: 'My team and invitations',
@@ -64,7 +65,7 @@ const T = {
     listo: (n: string) => `Done: you’re signed up as ${n}’s invitee.`,
     cargando: 'Loading…',
     perteneces: 'You’re on the team',
-    lider: (n: string) => `Leader: ${n}`,
+    lider: (n: string) => `Zone Manager: ${n}`,
   },
 };
 

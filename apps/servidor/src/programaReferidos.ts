@@ -522,7 +522,7 @@ export async function codigoPara(
   if (!c) throw new ErrorDatos('Ese código no existe.', campo, 404);
   if (rol === 'repartidor' && c.rol !== 'repartidor')
     throw new ErrorDatos(
-      'Ese código es de un cliente. Pídele su código a tu líder o a otro conductor.',
+      'Ese código es de un cliente. Pídele su código a tu Gerente de Zona o a otro conductor.',
       campo,
       409,
     );

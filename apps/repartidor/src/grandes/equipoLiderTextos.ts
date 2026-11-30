@@ -117,11 +117,11 @@ export const soloDigitos = (t: string) => t.replace(/\D/g, '');
 export function mensajeWhatsApp(nombre: string, tieneQue: string, idioma: Idioma) {
   const primero = nombre.trim().split(/\s+/)[0] ?? '';
   if (idioma === 'en')
-    return `Hi ${primero}, I’m your team leader on Divoox. ${tieneQue ? `To start driving you ${tieneQue.replace(/^Needs to /, 'need to ')} ` : ''}Can I help you?`.replace(
+    return `Hi ${primero}, I’m your Zone Manager on Divoox. ${tieneQue ? `To start driving you ${tieneQue.replace(/^Needs to /, 'need to ')} ` : ''}Can I help you?`.replace(
       /\s+/g,
       ' ',
     );
-  return `Hola ${primero}, soy tu líder del equipo en Divoox. ${tieneQue ? `Para empezar a trabajar te falta ${tieneQue.replace(/^Tiene que /, '')} ` : ''}¿Te ayudo?`.replace(
+  return `Hola ${primero}, soy tu Gerente de Zona en Divoox. ${tieneQue ? `Para empezar a trabajar te falta ${tieneQue.replace(/^Tiene que /, '')} ` : ''}¿Te ayudo?`.replace(
     /\s+/g,
     ' ',
   );
