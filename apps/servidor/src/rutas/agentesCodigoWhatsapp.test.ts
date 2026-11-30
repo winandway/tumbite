@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
+import { nombrarGerente } from '../gerentesZona';
 import { EL_VIGIA, abrirComida } from '../pruebas/comidaVe';
 
 /**
@@ -49,30 +50,31 @@ async function escenario() {
 describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
   it('nace sin correo ni contraseña; entra con celular, código por WhatsApp y su PIN', async () => {
     const x = await escenario();
+    // C-UN-GERENTE-VENDE: vende saldo el Gerente de Zona, desde su cuenta (con su celular).
+    const persona = await x.m.cuenta('cliente', 'Soporte Gerente');
+    await x.m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
+      .bind(CELULAR, CELULAR.slice(1), persona.id)
+      .run();
+    await nombrarGerente(undefined, x.m.DB, {
+      usuarioId: persona.id,
+      zonaId: EL_VIGIA.id,
+      actorId: x.admin.id,
+    });
     const alta = await x.m.llamar(
       'POST',
-      '/datos/admin/agentes',
-      { nombre: 'Soporte Agente', telefono: CELULAR, zonaId: EL_VIGIA.id, direccion: 'Local 1' },
+      '/datos/admin/agentes/desde-cuenta',
+      { usuarioId: persona.id, zonaId: EL_VIGIA.id, direccion: 'Local 1' },
       x.admin.token,
     );
     expect(alta.estado, JSON.stringify(alta.datos)).toBe(201);
-    // Sin correo: no se muestra ninguno; la bienvenida trae el mensaje y el enlace del panel.
-    expect(alta.datos.agente.correo).toBe('');
-    expect(alta.datos.bienvenida.mensaje).toContain('divoox.com/es/agent');
+    // La bienvenida trae el mensaje y el enlace del panel para mandarlo por WhatsApp.
+    expect(alta.datos.bienvenida.mensaje).toMatch(/divoox\.com\//);
     expect(alta.datos.bienvenida.whatsapp).toMatch(/^https:\/\/wa\.me\/584141230001\?text=/);
-    // Sin contraseña ya está listo: el conductor lo ve donde cobra en efectivo y en «Agentes cerca».
+    // Sin contraseña ya está listo: el conductor lo ve donde cobra en efectivo.
     const lista = await x.m.llamar('GET', '/datos/admin/agentes', undefined, x.admin.token);
     expect(
       lista.datos.agentes.find((a: { id: string }) => a.id === alta.datos.agente.id).conClave,
     ).toBe(true);
-    // Otro agente con el mismo celular, no.
-    const otro = await x.m.llamar(
-      'POST',
-      '/datos/admin/agentes',
-      { nombre: 'Otro Agente', telefono: '0414-1230001', zonaId: EL_VIGIA.id },
-      x.admin.token,
-    );
-    expect(otro.estado).toBe(409);
 
     // Primera vez: celular → código por WhatsApp; todavía no tiene PIN.
     x.enviados.length = 0;
@@ -110,14 +112,14 @@ describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
     expect(v.estado).toBe(410);
   });
 
-  it('el alta sin celular no pasa', async () => {
+  it('ya no se crea un vendedor suelto: se nombra al Gerente de Zona desde su cuenta', async () => {
     const x = await escenario();
     const r = await x.m.llamar(
       'POST',
       '/datos/admin/agentes',
-      { nombre: 'Sin Celular', correo: 'sin@ejemplo.com', zonaId: EL_VIGIA.id },
+      { nombre: 'Suelto', telefono: '+584141230009', zonaId: EL_VIGIA.id },
       x.admin.token,
     );
-    expect(r.estado).toBe(400);
+    expect(r.estado).toBe(410);
   });
 });

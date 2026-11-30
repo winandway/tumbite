@@ -185,4 +185,21 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Escribe el celular del agente: entra con él.',
     'Enter the agent’s phone number: they sign in with it.',
   ],
+  // C-UN-GERENTE-VENDE
+  [
+    'Primero nombra al Gerente de Zona de esa zona: quien vende saldo es él.',
+    'First name the Zone Manager for that zone: they are the one who sells balance.',
+  ],
+  [
+    'Esa cuenta no es la del Gerente de Zona de esa zona. Vende saldo solo el Gerente.',
+    'That account isn’t the Zone Manager for that zone. Only the Zone Manager sells balance.',
+  ],
+  [
+    'Esa zona ya tiene a su Gerente de Zona vendiendo saldo.',
+    'That zone already has its Zone Manager selling balance.',
+  ],
+  [
+    'Quien vende saldo es el Gerente de Zona: nómbralo desde su cuenta.',
+    'The Zone Manager is the one who sells balance: name them from their account.',
+  ],
 ];

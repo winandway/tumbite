@@ -1,3 +1,4 @@
+import { nombrarGerente } from './gerentesZona';
 import { describe, expect, it } from 'vitest';
 import { saludAgentes } from './agentes';
 import { MAX_PIN_FALLIDOS, cortesLocales } from './agentesCaja';
@@ -365,6 +366,23 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
     await m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
       .bind('+584247770099', '584247770099', persona.id)
       .run();
+    // C-UN-GERENTE-VENDE: vende saldo solo el Gerente de Zona de esa zona, desde su cuenta.
+    const noGerente = await m.admin('POST', 'agentes/desde-cuenta', {
+      usuarioId: persona.id,
+      zonaId: EL_VIGIA.id,
+    });
+    expect(noGerente.estado).toBe(409);
+    expect(noGerente.datos.error).toMatch(/Gerente de Zona|Zone Manager/);
+    const otra = await m.e.m.cuenta('cliente', 'Luis Gómez');
+    await nombrarGerente(undefined, m.DB, {
+      usuarioId: persona.id,
+      zonaId: EL_VIGIA.id,
+      actorId: m.e.admin.id,
+    });
+    expect(
+      (await m.admin('POST', 'agentes/desde-cuenta', { usuarioId: otra.id, zonaId: EL_VIGIA.id }))
+        .estado,
+    ).toBe(409);
     const buscar = await m.admin('GET', `agentes/cuentas?q=${encodeURIComponent(correo)}`);
     expect(buscar.datos.cuentas).toHaveLength(1);
     expect(buscar.datos.cuentas[0]).toMatchObject({ id: persona.id, yaEsAgente: false });
@@ -408,21 +426,22 @@ describe('C-AGENTES-CERCA: «Agentes cerca de ti» en Driver', () => {
     const m = await mundo();
     const c = await m.conductor('Carlos Rojas');
     const cerca = () => m.e.m.llamar('GET', '/datos/repartidor/agentes-cerca', undefined, c.token);
-    // Con agentes listos pero la ciudad apagada: no aparece ninguno.
-    const lejos = await m.agente('Casa Lejos');
+    // C-UN-GERENTE-VENDE: el Gerente de Zona de la ciudad (y, si quedó uno de antes, también ese).
     const junto = await m.agente('Casa Junto');
+    const lejos = await m.agenteLegado('Casa Lejos');
+    // Con la ciudad apagada: no aparece ninguno.
     expect((await cerca()).datos).toEqual({ disponible: false, agentes: [] });
     await m.ciudad();
-    await m.admin('PATCH', `agentes/${lejos.id}`, {
-      lat: EL_VIGIA.lat + 0.05,
-      lng: EL_VIGIA.lng,
-      telefono: '0414-5550101',
-    });
-    await m.admin('PATCH', `agentes/${junto.id}`, {
-      lat: EL_VIGIA.lat + 0.001,
-      lng: EL_VIGIA.lng,
-      telefono: '0414-5550102',
-    });
+    await m.admin('PATCH', `agentes/${lejos.id}`, { lat: EL_VIGIA.lat + 0.05, lng: EL_VIGIA.lng });
+    await m.admin('PATCH', `agentes/${junto.id}`, { lat: EL_VIGIA.lat + 0.001, lng: EL_VIGIA.lng });
+    // Cambiar solo la ubicación no le borra el celular (con él entra a su panel).
+    expect(
+      (
+        await m.DB.prepare('SELECT telefono FROM agentes WHERE id = ?')
+          .bind(junto.id)
+          .first<{ telefono: string | null }>()
+      )?.telefono,
+    ).toBe(junto.telefono);
     const r = (await cerca()).datos;
     expect(r.disponible).toBe(true);
     expect(r.agentes.map((x: { nombre: string }) => x.nombre)).toEqual([

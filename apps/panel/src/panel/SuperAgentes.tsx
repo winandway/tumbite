@@ -484,18 +484,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
           </table>
         </div>
       )}
-      <FormAgente
-        t={t}
-        idioma={idioma}
-        ciudades={ciudades}
-        topes={datos.topes}
-        dinero={dinero}
-        alGuardar={(m, bv) => {
-          setOk(m);
-          setBienvenida(bv ?? null);
-          recargar();
-        }}
-      />
+      {/* C-UN-GERENTE-VENDE: no hay alta suelta; se nombra al Gerente de Zona desde su cuenta. */}
       <NombrarAgente
         idioma={idioma}
         ciudades={ciudades}

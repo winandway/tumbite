@@ -788,6 +788,7 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
       idioma: string | null;
     }>();
   if (!cuenta) throw new ErrorDatos('Esa cuenta no existe o está apagada.', 'usuarioId', 404);
+  await exigirGerenteDeLaZona(db, d.zonaId, cuenta.id);
   if (await db.prepare('SELECT 1 FROM agentes WHERE usuario_id = ?').bind(cuenta.id).first())
     throw new ErrorDatos('Esa cuenta ya es Agente Divoox.', 'usuarioId', 409);
   // C-AGENTE-SOLO-CELULAR: el agente entra con su celular; sin celular en la cuenta no se puede.
@@ -834,74 +835,44 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
   return c.json({ agente, bienvenida }, 201);
 });
 
+/**
+ * C-UN-GERENTE-VENDE (Richard, 30 nov 2026: «ellos se llaman Gerente de Zona»): quien vende saldo es
+ * el Gerente de Zona, UNO por zona, y su panel se ata a SU cuenta. Solo se nombra desde su cuenta
+ * (`/admin/agentes/desde-cuenta`); si la zona ya tiene su vendedor activo, no se nombra otro.
+ */
+async function exigirGerenteDeLaZona(db: D1Database, zonaId: string, usuarioId: string) {
+  const g = await db
+    .prepare('SELECT usuario_id FROM gerentes_zona WHERE zona_id = ? AND fin_en IS NULL')
+    .bind(zonaId)
+    .first<{ usuario_id: string }>();
+  if (!g)
+    throw new ErrorDatos(
+      'Primero nombra al Gerente de Zona de esa zona: quien vende saldo es él.',
+      'zonaId',
+      409,
+    );
+  if (g.usuario_id !== usuarioId)
+    throw new ErrorDatos(
+      'Esa cuenta no es la del Gerente de Zona de esa zona. Vende saldo solo el Gerente.',
+      'usuarioId',
+      409,
+    );
+  if (
+    await db
+      .prepare("SELECT 1 FROM agentes WHERE zona_id = ? AND estado = 'activo'")
+      .bind(zonaId)
+      .first()
+  )
+    throw new ErrorDatos('Esa zona ya tiene a su Gerente de Zona vendiendo saldo.', 'zonaId', 409);
+}
+
 agentes.post('/admin/agentes', async (c) => {
-  const u = exigir(c, 'admin');
-  const d = await leerCuerpo(
-    c,
-    z.object({
-      ...datosAgente,
-      // C-AGENTE-SOLO-CELULAR: el celular es obligatorio; el correo, opcional.
-      telefono: zCelular().pipe(
-        z.string().trim().min(7, { error: 'Escribe el celular del agente: entra con él.' }).max(30),
-      ),
-      correo: z
-        .union([
-          z.literal(''),
-          z.email({ error: 'Escribe un correo válido.' }).trim().toLowerCase().max(200),
-        ])
-        .default(''),
-      topePago: topes.topePago.default(10_000),
-      topeDia: topes.topeDia.default(50_000),
-      topeVenta: topes.topeVenta.default(10_000),
-      topeDeuda: topes.topeDeuda.default(50_000),
-      avisoFondo: topes.avisoFondo.default(5_000),
-      topeVentaDia: z.number().int().min(100).max(TOPES_AGENTE.diaMaximo).optional(),
-      lat: z.number().min(-90).max(90).nullable().default(null),
-      lng: z.number().min(-180).max(180).nullable().default(null),
-    }),
+  exigir(c, 'admin');
+  throw new ErrorDatos(
+    'Quien vende saldo es el Gerente de Zona: nómbralo desde su cuenta.',
+    undefined,
+    410,
   );
-  const db = base(c);
-  const ciudad = await ciudadAgentes(db, d.zonaId);
-  if (!telefonoCanonico(d.telefono, ciudad.pais))
-    throw new ErrorDatos('Escribe el celular con su código de país (+58…, +1…).', 'telefono');
-  if (await agentePorCelular(db, d.telefono))
-    throw new ErrorDatos('Ya hay un agente con ese celular.', 'telefono', 409);
-  const id = nuevoId();
-  const r = await db
-    .prepare(
-      `INSERT OR IGNORE INTO agentes (id, nombre, correo, telefono, idioma, zona_id, direccion, horario, tope_pago, tope_dia, tope_venta, tope_deuda, aviso_fondo, creado_por, tope_venta_dia, lat, lng)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      id,
-      d.nombre,
-      d.correo || correoInterno(id),
-      d.telefono,
-      d.idioma,
-      d.zonaId,
-      d.direccion,
-      d.horario,
-      d.topePago,
-      d.topeDia,
-      d.topeVenta,
-      d.topeDeuda,
-      d.avisoFondo,
-      u.id,
-      d.topeVentaDia ?? null,
-      d.lat,
-      d.lng,
-    )
-    .run();
-  if (!r.meta.changes) throw new ErrorDatos('Ya hay un agente con ese correo.', 'correo', 409);
-  await auditar(db, u.id, 'agente.crear', `agente:${id}`, { ...d }).run();
-  const agente = (await listarAgentes(db, id))[0];
-  const bienvenida = await bienvenidaAgente(c.env, db, {
-    nombre: d.nombre,
-    telefono: d.telefono,
-    idioma: d.idioma,
-    ciudad: String(agente?.ciudad ?? ''),
-  });
-  return c.json({ agente, bienvenida }, 201);
 });
 
 agentes.get('/admin/agentes/:id', async (c) => {
@@ -958,6 +929,9 @@ agentes.patch('/admin/agentes/:id', async (c) => {
     z
       .object({
         ...datosAgente,
+        // C-AGENTE-SOLO-CELULAR: sin valor por defecto al editar. Con el «'' por defecto» del alta,
+        // cambiar solo la ubicación borraba el celular y el agente ya no podía entrar.
+        telefono: zCelular().pipe(z.string().trim().min(7).max(30)),
         ...topes,
         topeVentaDia: z.number().int().min(100).max(TOPES_AGENTE.diaMaximo),
         // C-AGENTE-COMISION-10: comisión propia en puntos básicos (null = la de su ciudad).
@@ -979,7 +953,7 @@ agentes.patch('/admin/agentes/:id', async (c) => {
     if (valor !== undefined) cambios.push([columna, valor]);
   };
   poner('nombre', d.nombre);
-  poner('telefono', d.telefono === undefined ? undefined : d.telefono || null);
+  poner('telefono', d.telefono);
   poner('idioma', d.idioma);
   poner('zona_id', d.zonaId);
   poner('direccion', d.direccion);

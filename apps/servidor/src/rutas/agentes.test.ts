@@ -169,8 +169,8 @@ describe('C-AGENTE-DIVOOX: el agente paga', () => {
     });
     expect(otra.estado).toBe(200);
     expect(otra.datos.recibo).toMatchObject({ numero: pago.datos.recibo.numero, fondo: 3_000 });
-    // Otro agente de la misma ciudad no puede «pagarlo» otra vez.
-    const b = await m.agente('Otro Agente Ejemplo');
+    // Otro vendedor de la misma ciudad (uno de antes del Gerente único) no puede «pagarlo» otra vez.
+    const b = await m.agenteLegado('Otro Punto Ejemplo');
     await m.fondo(b.id, 5_000);
     expect(
       (await m.como(b.cookie, 'POST', `payouts/${cobro.id}/pay`, { codigo: cobro.codigo })).estado,
@@ -694,13 +694,10 @@ describe('C-AGENTE-DIVOOX: privilegio mínimo', () => {
   it('el enlace de la contraseña sirve una vez y la contraseña corta no pasa', async () => {
     const m = await mundo();
     await m.ciudad();
-    const r = await m.admin('POST', 'agentes', {
-      nombre: 'Agente Ejemplo',
-      correo: 'agente.nuevo@ejemplo.com',
-      telefono: '+584125550077',
-      zonaId: EL_VIGIA.id,
-    });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const a = await m.agente('Agente Ejemplo', EL_VIGIA.id, false);
+    await m.DB.prepare('UPDATE agentes SET correo = ? WHERE id = ?')
+      .bind('agente.nuevo@ejemplo.com', a.id)
+      .run();
     // C-AGENTE-SOLO-CELULAR: el alta ya no manda contraseña; quien tiene correo la pide si la quiere.
     const olvido = await m.e.m.llamar('POST', '/datos/agent/password/forgot', {
       correo: 'agente.nuevo@ejemplo.com',
@@ -708,7 +705,7 @@ describe('C-AGENTE-DIVOOX: privilegio mínimo', () => {
     const enlace = (olvido.datos.enlacePrueba ?? olvido.datos.enlace?.enlacePrueba) as string;
     const token = new URL(enlace).searchParams.get('token');
     const r2 = { datos: { enlace: { enlacePrueba: enlace } } };
-    expect(r2.datos.enlace.enlacePrueba).toContain('/es/agent/password?token=');
+    expect(r2.datos.enlace.enlacePrueba).toMatch(/\/agent\/password\?token=/);
     expect(
       (await m.e.m.llamar('POST', '/datos/agent/password', { token, clave: 'corta' })).estado,
     ).toBe(400);
@@ -720,17 +717,6 @@ describe('C-AGENTE-DIVOOX: privilegio mínimo', () => {
       (await m.e.m.llamar('POST', '/datos/agent/password', { token, clave: 'clave-de-agente-3' }))
         .estado,
     ).toBe(410);
-    // El mismo correo no crea otro agente.
-    expect(
-      (
-        await m.admin('POST', 'agentes', {
-          nombre: 'Agente Ejemplo',
-          correo: 'agente.nuevo@ejemplo.com',
-          telefono: '+584125550078',
-          zonaId: EL_VIGIA.id,
-        })
-      ).estado,
-    ).toBe(409);
     // «Olvidé mi contraseña» responde igual exista o no el correo.
     const si = await m.e.m.llamar('POST', '/datos/agent/password/forgot', {
       correo: 'agente.nuevo@ejemplo.com',

@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { hashClave } from '../cripto';
+import { nombrarGerente } from '../gerentesZona';
 import { EL_VIGIA, abrirComida, escenarioVe } from './comidaVe';
 
 /** El mundo de las pruebas del Agente Divoox (C-AGENTE-DIVOOX y el paquete E del 30 nov 2026). */
@@ -49,24 +50,62 @@ export async function mundo() {
    */
   let nAgente = 0;
   const agente = async (nombre = 'Casa de Cambio Ejemplo', zonaId = EL_VIGIA.id, entrar = true) => {
-    const correo = `agente-${Math.random().toString(36).slice(2)}@ejemplo.com`;
     nAgente++;
     const telefono = `+5841255500${String(10 + nAgente).padStart(2, '0')}`;
-    const r = await admin('POST', 'agentes', {
-      nombre,
-      correo,
-      telefono,
+    // C-UN-GERENTE-VENDE: quien vende saldo es el Gerente de Zona de esa zona, desde SU cuenta.
+    const cuenta = await e.m.cuenta('cliente', nombre);
+    await DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
+      .bind(telefono, telefono.slice(1), cuenta.id)
+      .run();
+    await nombrarGerente(undefined, DB, { usuarioId: cuenta.id, zonaId, actorId: e.admin.id });
+    const r = await admin('POST', 'agentes/desde-cuenta', {
+      usuarioId: cuenta.id,
       zonaId,
       direccion: 'Local 1',
     });
     expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const correo = (
+      await DB.prepare('SELECT correo FROM agentes WHERE id = ?')
+        .bind(r.datos.agente.id)
+        .first<{ correo: string }>()
+    )?.correo as string;
     const clave = 'clave-de-agente-1';
     const id = r.datos.agente.id as string;
     // C-AGENTE-PIN: cada agente de estas pruebas ya creó su PIN (las pruebas del PIN, en agentesCaja.test.ts).
     await DB.prepare('UPDATE agentes SET pin_hash = ?, clave_hash = ? WHERE id = ?')
       .bind(await hashClave(`pin:${id}:${PIN_PRUEBA}`), await hashClave(clave), id)
       .run();
-    return { id, correo, clave, telefono, cookie: entrar ? await sesionCelular(telefono) : '' };
+    return {
+      id,
+      correo,
+      clave,
+      telefono,
+      usuarioId: cuenta.id,
+      cookie: entrar ? await sesionCelular(telefono) : '',
+    };
+  };
+  /**
+   * Un vendedor de ANTES de C-UN-GERENTE-VENDE (como el que ya existe en producción): otro en la misma
+   * ciudad, sin cuenta de Gerente detrás. Solo para probar que lo de siempre lo sigue protegiendo.
+   */
+  const agenteLegado = async (nombre: string, zonaId = EL_VIGIA.id) => {
+    nAgente++;
+    const telefono = `+5841255500${String(10 + nAgente).padStart(2, '0')}`;
+    const id = `agente-legado-${nAgente}`;
+    await DB.prepare(
+      'INSERT INTO agentes (id, nombre, correo, telefono, zona_id, pin_hash, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        id,
+        nombre,
+        `${id}@ejemplo.com`,
+        telefono,
+        zonaId,
+        await hashClave(`pin:${id}:${PIN_PRUEBA}`),
+        e.admin.id,
+      )
+      .run();
+    return { id, telefono, cookie: await sesionCelular(telefono) };
   };
   const galleta = (res: Response) => (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
   const verificar = async (r: Awaited<ReturnType<typeof e.m.llamar>>, pin = PIN_PRUEBA) => {
@@ -108,6 +147,7 @@ export async function mundo() {
     admin,
     ciudad,
     agente,
+    agenteLegado,
     sesion,
     sesionCelular,
     como,
