@@ -1,6 +1,6 @@
 # Divoox
 
-> Divoox is a delivery startup by Windoce, LLC, a Delaware company with offices in Novi, Michigan (United States). It connects customers, local restaurants, and drivers: restaurants pay a 7.5% to 15% commission depending on their plan, with no lock-in contracts; drivers keep 100% of the tip and see what they earn before accepting; customers see the full breakdown before paying and follow their order live. Every paid order is watched by an automatic Manager that reminds the restaurant and refunds the customer if nobody confirms within 10 minutes. It opens city by city, in any country, with local franchises that fund the launch (a fleet of motorbikes, training, a tablet for every restaurant, and finding the first customers). The app is bilingual (English and Spanish). Contact: https://divoox.com/contact.
+> Divoox is a delivery platform by Windoce, LLC, a Delaware company with offices in Novi, Michigan (United States). It connects customers, local restaurants, and drivers: restaurants pay a 7.5% to 15% commission depending on their plan, with no lock-in contracts; drivers keep 100% of the tip and see what they earn before accepting; customers see the full breakdown before paying and follow their order live. Every paid order is watched by an automatic Manager that reminds the restaurant and refunds the customer if nobody confirms within 10 minutes. It opens city by city, in any country, with local franchises that fund the launch (a fleet of motorbikes, training, a tablet for every restaurant, and finding the first customers). The app is bilingual (English and Spanish). Contact: https://divoox.com/contact.
 
 ## Where Divoox is live
 
@@ -8,13 +8,19 @@
 
 ## Main pages
 
-- [Divoox · Food, stores and packages delivered](https://divoox.com/): Your favorite local restaurants, with drivers who truly earn.
-- [How Divoox works](https://divoox.com/how-it-works): Divoox is a delivery startup: an app to order food delivery built so all three win: the hungry customer, the neighborhood restaurant, and the driver. Here 
+- [Divoox · Rides, delivery and food in one app](https://divoox.com/): Get a motorcycle or car ride with a fixed price before you go, send whatever you need and get food delivered to your door.
+- [How Divoox works](https://divoox.com/how-it-works): Divoox is a delivery platform: an app to order food delivery built so all three win: the hungry customer, the neighborhood restaurant, and the driver. Here
 
 ## Guides (Docs)
 
 - [Docs · Divoox](https://divoox.com/docs): Short guides for ordering, for restaurants, for drivers, and for the teams that open each city.
 - [How do I…? · Divoox](https://divoox.com/docs/how-to): The questions we get asked most, each with a step-by-step guide and real screenshots.
+- [Marketing and tutorials · Divoox](https://divoox.com/docs/marketing): The videos, tutorials and pieces Divoox publishes on its social media, each with its summary, who it is for and where to watch it.
+- [Forgot something? Motorbike deliveries with Divoox](https://divoox.com/docs/marketing/forgot-something-send-it): Left your keys behind or need to send a package? Order it in the Divoox app and a driver takes it across the city by motorbike, with a PIN so it reaches th
+- [Know who is picking you up: ride with peace of mind · Divoox](https://divoox.com/docs/marketing/ride-with-peace-of-mind): Before you get on, you see the driver’s name, motorbike, license plate and the live map, and the ride starts with your code, so you know you are riding wit
+- [No more haggling: a fixed price before you order · Divoox](https://divoox.com/docs/marketing/no-more-haggling): With Divoox you see the ride price before you order, in dollars and bolívares, and the fixed price does not change when you arrive. The video is in Spanish
+- [A gift for your first Divoox ride](https://divoox.com/docs/marketing/first-ride-gift): How to get started with Divoox: download the app, create your account and get your welcome gift to order your first motorbike or car ride. The video is in 
+- [Divoox comes to Ciudad Guayana: join the Zone Manager’s team](https://divoox.com/docs/marketing/hola-guayana-zone-team): Divoox arrives in Puerto Ordaz and San Félix. If you have a motorbike or a car, sign up as a driver with your Zone Manager’s team code; they help you throu
 - [Courses and presentations · Divoox](https://divoox.com/docs/courses): ⌘K← Docs Courses and presentationsCustomer presentationWhat’s new for ordering on Divoox: scheduling, ordering again, “You might like”, group orders and sh
 - [Customer presentation · Divoox](https://divoox.com/docs/courses/customers-presentation): What’s new for ordering on Divoox: scheduling, ordering again, “You might like”, group orders and sharing tracking.
 - [Restaurant presentation · Divoox](https://divoox.com/docs/courses/restaurants-presentation): The slides for talks with restaurants: what a restaurant gets from each Divoox tool.
@@ -326,14 +332,14 @@
 - [Terms of Service · Divoox](https://divoox.com/terms): These terms are an agreement between you and Windoce, LLC for using Divoox. By creating an account or placing an order you accept them. Restaurants and dri
 - [Restaurant Terms · Divoox](https://divoox.com/restaurant-terms): These terms add to the Terms of Service and apply to businesses selling on Divoox. By registering your restaurant you accept them on behalf of the business
 - [Driver Terms · Divoox](https://divoox.com/driver-terms): These terms add to the Terms of Service and apply to anyone delivering orders and packages or giving rides with Divoox Driver. By creating a courier or dri
-- [“First ride on us” promotion terms · Divoox](https://divoox.com/promo-terms): These are the terms of the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.
+- [Welcome promotion terms · Divoox](https://divoox.com/promo-terms): These are the terms of the Divoox welcome gifts: the $5 of Divoox Balance for new accounts and the first-ride gift on Divoox Moto. They are in addition to 
 - [Delete your Divoox account](https://divoox.com/delete-account): Here’s how to delete your Divoox account (customer app, Divoox Driver, or Divoox Merchant), by Windoce, LLC. You don’t need the app installed.
 - [Support · Divoox](https://divoox.com/support): Last updated: October 18, 2026
 - [Text message (SMS) consent · Divoox](https://divoox.com/sms-consent): This page explains how Divoox collects consent to send text messages, which messages we send, and how to stop them at any time.
-- [Contact · Divoox](https://divoox.com/contact): Divoox is a delivery startup: food, stores and packages in one app.
+- [Contact · Divoox](https://divoox.com/contact): Divoox is the delivery app for food, stores and packages in one app.
 
 ## En español
 
 Every page above also exists in Spanish under https://divoox.com/es (for example https://divoox.com/es/how-it-works).
-- [Divoox · Comida, tiendas y paquetes a domicilio](https://divoox.com/es): Tus restaurantes favoritos de la zona, con repartidores que ganan de verdad.
-- [Cómo funciona Divoox](https://divoox.com/es/how-it-works): Divoox es una startup de reparto: una app para pedir comida a domicilio hecha para que ganen los tres: el que tiene hambre, el restaurante del barrio y el 
+- [Divoox · Viajes, envíos y comida en una sola app](https://divoox.com/es): Pide moto o carro con el precio fijo antes de subir, envía lo que necesites y recibe tu comida en la puerta.
+- [Cómo funciona Divoox](https://divoox.com/es/how-it-works): Divoox es una plataforma de reparto: una app para pedir comida a domicilio hecha para que ganen los tres: el que tiene hambre, el restaurante del barrio y 
