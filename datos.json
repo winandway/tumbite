@@ -569,6 +569,16 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "Logística: clasificar el camión en grupos y bolsas",
+      "texto": "Todos los países, pensado primero para las empresas de logística de Venezuela. Nueva pantalla «Clasificar» en el panel de empresas: el lote que llega en el camión se reparte solo en grupos por zona de la ciudad y en bolsas que son tramos seguidos de una ruta. Se escanea cada paquete con la cámara del celular o con una pistola lectora, y la pantalla dice en grande y en voz alta a qué grupo, bolsa y número va. Al cerrar una bolsa nace su ruta en orden, lista para asignar. Etiquetas de clasificación con código grande, color por grupo y QR. Guía en Docs en español e inglés con capturas."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Los enlaces de Divoox abren la app",
+      "texto": "Todos los países. Los enlaces que llegan por WhatsApp, correo o SMS (seguimiento del pedido o del viaje, invitaciones de equipo, de empresa y de líder) abren la app si está instalada, en esa misma pantalla, y la web si no. Los archivos de asociación ya están en vivo y Google y Apple los leen. Probado en el emulador de Android. Falta que las nuevas versiones de las apps lleguen a las tiendas."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "Divoox Driver: una sola hoja a la vez al entrar",
       "texto": "Todos los países. Un conductor nuevo veía dos hojas a la vez: «¿Dónde vives?» encima y el aviso de IA debajo, y en la web no podía marcar la casilla del permiso. Ahora va una sola hoja a la vez, siempre en el mismo orden: primero la ciudad y después el aviso. El diseño de las dos no cambió. Comprobado en vivo a 375 píxeles con una cuenta nueva de prueba."
     },
