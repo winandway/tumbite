@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { fechaSuper } from './horario';
 import type { Idioma } from '@tumbite/compartido';
-import { pedir } from './api';
+import { guardado, guardar, tomarPrecarga } from './precarga';
 import {
   Dona,
+  Esqueleto,
   EstadoVacio,
   GraficaBarras,
   ListaActividad,
@@ -58,6 +59,7 @@ const T = {
       string
     >,
     sinTablero: 'No se pudieron leer las gráficas. Recarga la página.',
+    cargando: 'Cargando…',
   },
   en: {
     semana: 'Orders in the last 7 days',
@@ -100,6 +102,7 @@ const T = {
       string
     >,
     sinTablero: 'We couldn’t load the charts. Reload the page.',
+    cargando: 'Loading…',
   },
 };
 
@@ -153,18 +156,27 @@ export function TableroSuper({
 }: {
   base: string;
   idioma: Idioma;
-  totales: TotalesSuper;
+  /** null mientras llega el resumen: sus tarjetas se ven en gris (C-RESUMEN-RAPIDO). */
+  totales: TotalesSuper | null;
   /** La tarjeta del dinero de ayer (cuadra o no), que arma el resumen. */
   dinero: { texto: string; tono: Tono; extra?: React.ReactNode };
 }) {
   const t = idioma === 'en' ? T.en : T.es;
-  const [x, setX] = useState<Tablero | null>(null);
+  // C-RESUMEN-RAPIDO: los últimos números de esta pestaña al instante; los nuevos los reemplazan.
+  const [x, setX] = useState<Tablero | null>(() => guardado<Tablero>('/datos/admin/tablero'));
   const [fallo, setFallo] = useState(false);
   useEffect(() => {
-    pedir<{ tablero?: Tablero }>('GET', '/datos/admin/tablero')
-      .then((r) => (r?.tablero?.porDia ? setX(r.tablero) : setFallo(true)))
+    tomarPrecarga<{ tablero?: Tablero }>('/datos/admin/tablero')
+      .then((r) => {
+        if (!r?.tablero?.porDia) return setFallo(true);
+        setX(r.tablero);
+        setFallo(false);
+        guardar('/datos/admin/tablero', r.tablero);
+      })
       .catch(() => setFallo(true));
   }, []);
+  /** El número, o su lugar gris mientras llega. */
+  const v = (n: number | undefined) => (n === undefined ? <Esqueleto etiqueta={t.cargando} /> : n);
   const dia = (iso: string) => String(Number(iso.slice(8, 10)));
   const hora = (fecha: string) => fechaSuper(fecha, idioma, { estilo: 'fecha', vacio: '' });
   const diferencia = x ? x.semana.pedidos - x.semana.anterior : 0;
@@ -186,64 +198,62 @@ export function TableroSuper({
   return (
     <>
       <Metricas>
-        {x ? (
-          <TarjetaMetrica
-            icono="orders"
-            tono="marca"
-            etiqueta={t.semana}
-            valor={x.semana.pedidos}
-            variacion={{
-              texto: t.frente(diferencia),
-              sentido: diferencia > 0 ? 'sube' : diferencia < 0 ? 'baja' : 'igual',
-            }}
-            a={`${base}/orders`}
-          />
-        ) : null}
+        <TarjetaMetrica
+          icono="orders"
+          tono="marca"
+          etiqueta={t.semana}
+          valor={v(x?.semana.pedidos)}
+          variacion={
+            x
+              ? {
+                  texto: t.frente(diferencia),
+                  sentido: diferencia > 0 ? 'sube' : diferencia < 0 ? 'baja' : 'igual',
+                }
+              : undefined
+          }
+          a={`${base}/orders`}
+        />
         <TarjetaMetrica
           icono="tickets"
-          tono={totales.ticketsAbiertos > 0 ? 'espera' : 'exito'}
+          tono={!totales ? 'neutro' : totales.ticketsAbiertos > 0 ? 'espera' : 'exito'}
           etiqueta={t.tickets}
-          valor={totales.ticketsAbiertos}
+          valor={v(totales?.ticketsAbiertos)}
           a={`${base}/tickets`}
         />
-        {x ? (
-          <>
-            <TarjetaMetrica
-              icono="customers"
-              etiqueta={t.clientes}
-              valor={x.personas.clientes}
-              a={`${base}/customers`}
-            />
-            <TarjetaMetrica
-              icono="restaurants"
-              etiqueta={t.restaurantes}
-              valor={x.personas.restaurantes}
-              detalle={t.porAprobar(x.personas.restaurantesPorAprobar)}
-              a={`${base}/restaurants`}
-            />
-            <TarjetaMetrica
-              icono="drivers"
-              etiqueta={t.repartidores}
-              valor={x.personas.repartidores}
-              detalle={t.conectados(x.personas.repartidoresConectados)}
-              a={`${base}/drivers`}
-            />
-          </>
-        ) : null}
+        <TarjetaMetrica
+          icono="customers"
+          etiqueta={t.clientes}
+          valor={v(x?.personas.clientes)}
+          a={`${base}/customers`}
+        />
+        <TarjetaMetrica
+          icono="restaurants"
+          etiqueta={t.restaurantes}
+          valor={v(x?.personas.restaurantes)}
+          detalle={x ? t.porAprobar(x.personas.restaurantesPorAprobar) : undefined}
+          a={`${base}/restaurants`}
+        />
+        <TarjetaMetrica
+          icono="drivers"
+          etiqueta={t.repartidores}
+          valor={v(x?.personas.repartidores)}
+          detalle={x ? t.conectados(x.personas.repartidoresConectados) : undefined}
+          a={`${base}/drivers`}
+        />
         <TarjetaMetrica
           icono="franchises"
           etiqueta={t.franquicias}
-          valor={totales.franquicias}
-          detalle={t.activas(totales.activas, totales.vendidas)}
+          valor={v(totales?.franquicias)}
+          detalle={totales ? t.activas(totales.activas, totales.vendidas) : undefined}
           a={`${base}/franchises`}
         />
         <TarjetaMetrica
           icono="waitlist"
           etiqueta={t.interesados}
-          valor={totales.interesados}
+          valor={v(totales?.interesados)}
           a={`${base}/tickets?tipo=franquicia`}
         />
-        <TarjetaMetrica icono="moto" etiqueta={t.motos} valor={totales.motos} />
+        <TarjetaMetrica icono="moto" etiqueta={t.motos} valor={v(totales?.motos)} />
         <TarjetaMetrica
           icono="money"
           tono={dinero.tono}
@@ -334,7 +344,16 @@ export function TableroSuper({
             </Tarjeta>
           </div>
         </>
-      ) : null}
+      ) : fallo ? null : (
+        <div className="pd-rejilla">
+          <Tarjeta titulo={t.porDia} className="pd-ancho-8">
+            <Esqueleto ancho="100%" alto="180px" etiqueta={t.cargando} />
+          </Tarjeta>
+          <Tarjeta titulo={t.pedidos30} className="pd-ancho-4">
+            <Esqueleto ancho="100%" alto="180px" />
+          </Tarjeta>
+        </div>
+      )}
     </>
   );
 }

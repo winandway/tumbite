@@ -60,6 +60,43 @@ export function Tarjeta({
 }
 
 /** Rejilla de tarjetas de métrica. */
+/**
+ * C-RESUMEN-RAPIDO (30 nov 2026): el lugar gris de un dato que todavía llega (como los grandes:
+ * la página se ve al instante y cada número aparece cuando llega). Lo leen los lectores de voz
+ * como «Cargando».
+ */
+export function Esqueleto({
+  ancho = '4em',
+  alto = '1em',
+  etiqueta,
+}: {
+  ancho?: string;
+  alto?: string;
+  etiqueta?: string;
+}) {
+  return (
+    <span
+      className="pd-esqueleto"
+      style={{ width: ancho, height: alto }}
+      role={etiqueta ? 'status' : undefined}
+      aria-label={etiqueta}
+      aria-hidden={etiqueta ? undefined : true}
+      data-esqueleto=""
+    />
+  );
+}
+
+/** Filas grises en el lugar de una tabla que todavía llega. */
+export function EsqueletoTabla({ filas = 3, etiqueta }: { filas?: number; etiqueta: string }) {
+  return (
+    <div className="pd-esqueleto-tabla" role="status" aria-label={etiqueta}>
+      {Array.from({ length: filas }, (_, i) => (
+        <Esqueleto key={i} ancho="100%" alto="1.6em" />
+      ))}
+    </div>
+  );
+}
+
 export function Metricas({ children }: { children: React.ReactNode }) {
   return <ul className="pd-metricas">{children}</ul>;
 }
