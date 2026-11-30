@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { z } from 'zod';
 import { alcanceEsTotal } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { accesoDe } from '../accesoInterno';
@@ -89,4 +90,54 @@ avisosWhatsappRutas.put('/admin/camila/whatsapp-avisos', async (c) => {
     )
     .run();
   return c.json({ ajustes: d });
+});
+
+// ───────── 0.5b-2: el llamado a conectarse (ajustes y resultados para el equipo; el conductor elige)
+
+avisosWhatsappRutas.get('/admin/camila/llamado-conectarse', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const l = await import('../llamadoConectarse');
+  return c.json({
+    ajustes: await l.leerAjustesLlamado(db),
+    fabrica: l.AJUSTES_LLAMADO_DE_FABRICA,
+    resumen: await l.resumenLlamados(db),
+  });
+});
+
+avisosWhatsappRutas.put('/admin/camila/llamado-conectarse', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const db = base(c);
+  const l = await import('../llamadoConectarse');
+  const d = await leerCuerpo(c, l.esquemaAjustesLlamado);
+  const antes = await l.leerAjustesLlamado(db);
+  await l.guardarAjustesLlamado(db, d);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      yo.id,
+      'llamado_conectarse_ajustes',
+      'config:llamado_conectarse',
+      JSON.stringify(antes),
+      JSON.stringify(d),
+    )
+    .run();
+  return c.json({ ajustes: d });
+});
+
+avisosWhatsappRutas.get('/repartidor/llamados', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const { recibeLlamados } = await import('../llamadoConectarse');
+  return c.json({ recibir: await recibeLlamados(base(c), u.id) });
+});
+
+avisosWhatsappRutas.put('/repartidor/llamados', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(c, z.object({ recibir: z.boolean() }));
+  const { guardarRecibeLlamados } = await import('../llamadoConectarse');
+  await guardarRecibeLlamados(base(c), u.id, d.recibir);
+  return c.json({ recibir: d.recibir });
 });
