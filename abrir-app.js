@@ -2,7 +2,7 @@
 // la app» (como DoorDash y Uber en la web del celular). Abre la app instalada en ESTA misma pantalla;
 // si no está, su ficha de Google Play. En iPhone lo hace el aviso propio de Safari (etiqueta
 // apple-itunes-app que pone el servidor). Dentro de una app (WebView) no se muestra.
-/* global document, navigator, sessionStorage, location */
+/* global document, navigator, sessionStorage, location, MutationObserver */
 (function () {
   var guion = document.currentScript;
   var ua = navigator.userAgent || '';
@@ -90,6 +90,23 @@
     barra.appendChild(abrir);
     document.body.appendChild(barra);
     document.body.style.paddingTop = barra.offsetHeight + 'px';
+    // C-FRANJA-NO-TAPA (30 nov 2026): una ventana de la app (el selector de ciudad, una hoja, un
+    // aviso) se dibuja fija arriba del todo; la franja le tapaba el botón de volver o cerrar y nadie
+    // podía salir de ella en Android. Mientras haya una ventana abierta, la franja se esconde.
+    var ajustar = function () {
+      if (!barra.isConnected) return;
+      var hayVentana = Boolean(document.querySelector('[aria-modal="true"]'));
+      barra.style.display = hayVentana ? 'none' : 'flex';
+      document.body.style.paddingTop = hayVentana ? '' : barra.offsetHeight + 'px';
+    };
+    if (typeof MutationObserver === 'function')
+      new MutationObserver(ajustar).observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['aria-modal'],
+      });
+    ajustar();
   }
   if (document.body) pintar();
   else document.addEventListener('DOMContentLoaded', pintar);
