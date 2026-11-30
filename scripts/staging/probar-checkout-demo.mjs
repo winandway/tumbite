@@ -272,7 +272,15 @@ const sinCobro = async (id, nombre, rid, clienteId) => {
 // P1 — catálogo público.
 const listado = async (token) =>
   (
-    await api('GET', `/datos/restaurantes?lat=${NOVI.lat}&lng=${NOVI.lng}`, undefined, token)
+    await api(
+      'GET',
+      // La base nueva de una vista previa no trae los polígonos de las zonas: allí se lista por zona.
+      VISTA_PREVIA
+        ? `/datos/restaurantes?zona=${ZONA}`
+        : `/datos/restaurantes?lat=${NOVI.lat}&lng=${NOVI.lng}`,
+      undefined,
+      token,
+    )
   ).datos.restaurantes?.map((r) => r.id) ?? [];
 for (const [quien, token] of [
   ['sin cuenta', undefined],
