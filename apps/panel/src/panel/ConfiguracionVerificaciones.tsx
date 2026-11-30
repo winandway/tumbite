@@ -6,6 +6,7 @@ import { InterruptoresRepartidor } from './InterruptoresRepartidor';
 import { TableroVerificacionIa } from './SuperPapeles';
 import { VerificacionCelular } from './VerificacionCelular';
 import { PlazoReemplazo } from './PlazoReemplazo';
+import { RobotIdentidad } from './RobotIdentidad';
 import './verificaciones.css';
 
 const T = {
@@ -18,6 +19,7 @@ const T = {
     reparto: 'Reparto de Comida',
     comprobacion: 'Comprobación automática: gasto, tope y acierto',
     celular: 'Código de verificación al registrarse',
+    robot: 'Robot de verificación',
   },
   en: {
     volver: '← Verifications',
@@ -28,6 +30,7 @@ const T = {
     reparto: 'Food dispatch',
     comprobacion: 'Automatic check: spend, cap and accuracy',
     celular: 'Verification code at sign-up',
+    robot: 'Verification robot',
   },
 };
 
@@ -45,6 +48,9 @@ export function ConfiguracionVerificaciones({ base, idioma }: { base: string; id
         {t.volver}
       </Enlace>
       <EncabezadoPagina titulo={t.titulo} detalle={t.detalle} />
+      <section className="kyc-config-bloque" aria-label={t.robot}>
+        <RobotIdentidad base={base} idioma={idioma} />
+      </section>
       <section className="kyc-config-bloque" aria-label={t.reglas}>
         <InterruptoresRepartidor idioma={idioma} />
         <PlazoReemplazo idioma={idioma} />

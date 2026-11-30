@@ -904,6 +904,17 @@ async function despuesDeEnviarIdentidad(
       .bind(u.id, r.resultado, r.confianza, r.color)
       .run();
   }
+  // C-ROBOT-IDENTIDAD: con la cara ya comparada, si todo está en verde el robot la aprueba al instante
+  // (con lo guardado, sin volver a llamar a la IA). Apagado, solo lee su interruptor.
+  const robot = await (
+    await import('../robotIdentidad')
+  )
+    .correrRobotIdentidad(env, db, { soloId: u.id })
+    .catch((err: unknown) => {
+      console.error('verificación: robot de identidad', err);
+      return null;
+    });
+  if (robot?.aprobadas.includes(u.id)) return;
   // C-VERIFICACIONES-EN-VIVO: UN correo por persona cuando queda lista (no uno por foto).
   await avisarVerificacionLista(env, u.id).catch((err: unknown) =>
     console.error('verificación: aviso al equipo', err),

@@ -3565,6 +3565,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await canarioRegalos(db);
     },
   },
+  // C-ROBOT-IDENTIDAD: el robot aprueba lo que está en verde (apagado: solo lee su interruptor).
+  {
+    nombre: 'robot_identidad',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 400,
+    correr: async (env, db) => {
+      await (await import('../robotIdentidad')).correrRobotIdentidad(env, db);
+    },
+  },
   {
     nombre: 'regalos_atrasados',
     critica: false,

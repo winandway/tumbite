@@ -592,7 +592,7 @@ kyc.get('/admin/kyc', async (c) => {
 });
 
 /** C-CRUCES-DOCUMENTO: los cruces de los conductores de una página de la bandeja. */
-async function crucesDePagina(db: D1Database, ids: string[]) {
+export async function crucesDePagina(db: D1Database, ids: string[]) {
   const salida = new Map<string, CruceDocumento[]>();
   if (!ids.length) return salida;
   const { results } = await db

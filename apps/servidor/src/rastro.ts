@@ -683,7 +683,10 @@ export async function embudoRegistro(
     ...al.valores,
   ];
   const ordenSql = `CASE e.paso ${deCuenta.map((p, i) => `WHEN '${p}' THEN ${i}`).join(' ')} ELSE -1 END`;
-  const [anon, cuentas, ultimos, porPais, hitos, porLugar] = await db.batch<
+  // C-EMBUDO-TIEMPOS (30 nov 2026, roadmap 0.5): cuánto tarda cada cuenta del período en terminar su
+  // registro: de crear la cuenta al celular confirmado (cliente) o a enviar sus papeles (conductor).
+  const pasoFin = f.app === 'repartidor' ? 'enviado' : 'telefono';
+  const [anon, cuentas, ultimos, porPais, hitos, porLugar, tiempos] = await db.batch<
     Record<string, string | number | null>
   >([
     db
@@ -731,6 +734,17 @@ export async function embudoRegistro(
           GROUP BY u.lugar_id ORDER BY (u.lugar_id IS NULL) DESC, 5 DESC LIMIT 31`,
       )
       .bind(...valores),
+    db
+      .prepare(
+        // De la base, no de lo que anota la app: el celular confirmado (cliente) o el envío de sus
+        // papeles (conductor). Solo las cuentas del período que terminaron.
+        `SELECT (julianday(${f.app === 'repartidor' ? 'k.enviado_en' : 'u.telefono_verificado_en'}) - julianday(c.creado_en)) * 1440 AS minutos
+           FROM embudo_cuenta c JOIN usuarios u ON u.id = c.usuario_id
+           LEFT JOIN kyc k ON k.usuario_id = c.usuario_id
+          WHERE c.paso = 'cuenta' AND c.usuario_id IN (${cohorte})
+            AND ${f.app === 'repartidor' ? 'k.enviado_en' : 'u.telefono_verificado_en'} IS NOT NULL LIMIT 5000`,
+      )
+      .bind(...valores),
   ]);
   const cuenta = new Map<string, number>();
   if (!soloCuentas)
@@ -753,8 +767,29 @@ export async function embudoRegistro(
       : (quedan.get(paso) ?? 0);
     return { paso, personas, seQuedan };
   });
+  const minutos = (tiempos?.results ?? [])
+    .map((r) => Math.max(0, Number(r.minutos ?? 0)))
+    .sort((a, b) => a - b);
+  const percentil = (q: number) =>
+    minutos.length
+      ? Math.round(minutos[Math.min(minutos.length - 1, Math.floor(q * minutos.length))]!)
+      : null;
+  // Empiezan: quienes abrieron el registro (o, sin esos contadores, quienes crearon la cuenta).
+  const empiezan = visibles.includes('abrio')
+    ? (cuenta.get('abrio') ?? 0)
+    : (cuenta.get('cuenta') ?? 0);
+  const terminan = minutos.length;
   return {
     pasos,
+    resumen: {
+      empiezan,
+      terminan,
+      pasoFin,
+      /** Cuánto tardan, en minutos, de crear la cuenta a terminar (la mitad tarda menos que esto). */
+      minutosMediana: percentil(0.5),
+      /** Nueve de cada diez tardan menos que esto. */
+      minutosP90: percentil(0.9),
+    },
     porPais: (porPais?.results ?? []).map((r) => ({
       pais: String(r.pais ?? ''),
       cuentas: Number(r.personas ?? 0),

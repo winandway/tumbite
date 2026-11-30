@@ -625,3 +625,33 @@ describe('C-RASTRO-FUENTES · un paso aprobado nunca sale pendiente', () => {
     expect(String((await import('./esquemaRastro')).rellenarRastro)).not.toMatch(/UNION/i);
   });
 });
+
+describe('C-EMBUDO-TIEMPOS · cuántos empiezan, cuántos terminan y cuánto tardan', () => {
+  it('clientes: empiezan (abrieron el registro), terminan (celular confirmado) y la mediana en minutos', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const cli = { ...APP_ANDROID, 'x-tumbite-app': 'cliente/0.1.71 android' };
+    for (let i = 0; i < 3; i++)
+      await m.llamar('POST', '/datos/rastro/paso', { app: 'cliente', paso: 'abrio' }, undefined, {
+        'cf-ipcountry': 'VE',
+      });
+    const a = await registrar(m, 'cliente', cli);
+    const b = await registrar(m, 'cliente', cli);
+    await registrar(m, 'cliente', cli); // no termina
+    const terminar = (id: string, minutos: number) =>
+      m.DB.prepare(
+        `UPDATE usuarios SET telefono_verificado_en = datetime(
+           (SELECT creado_en FROM embudo_cuenta WHERE usuario_id = ?1 AND paso = 'cuenta'), '+' || ?2 || ' minutes')
+         WHERE id = ?1`,
+      )
+        .bind(id, minutos)
+        .run();
+    await terminar(a.id, 4);
+    await terminar(b.id, 10);
+    const d = (await m.llamar('GET', '/datos/admin/embudo?app=cliente', undefined, admin.token))
+      .datos;
+    expect(d.resumen).toMatchObject({ empiezan: 3, terminan: 2, pasoFin: 'telefono' });
+    expect(d.resumen.minutosMediana).toBe(10);
+    expect(d.resumen.minutosP90).toBe(10);
+  });
+});

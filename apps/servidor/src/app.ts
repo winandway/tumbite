@@ -123,6 +123,7 @@ import { flex } from './flex';
 import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { saldoConductores } from './rutas/saldoConductores';
+import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
@@ -1059,6 +1060,7 @@ app.route('/datos', favoritos);
 app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
 app.route('/datos', saldoConductores);
+app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.

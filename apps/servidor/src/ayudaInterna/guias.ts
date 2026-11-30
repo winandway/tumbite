@@ -23,6 +23,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
+import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -3879,6 +3880,9 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(plazoPapeles),
         de(papelesDelPais),
         de(verificacionUnica),
+        // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está todo en verde.
+        de(robotIdentidad),
+        de(embudoTiempos),
         de(fichaConductor),
         // C-ALTA-EQUIPO: el equipo registra al conductor desde el panel (prueba piloto).
         de(registrarConductor),
@@ -3894,6 +3898,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       guias: [
         de(regalosDivoox),
         de(saldoConductores),
+        // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
+        de(regaloArranqueLote),
         de(saldoClientes),
         de(saldoCargaMasiva),
         de(saldoRegalosAuto),

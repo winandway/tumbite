@@ -45,11 +45,33 @@ type Embudo = {
     enEspera: number;
   }[];
   sinLugar?: number;
+  /** C-EMBUDO-TIEMPOS: cuántos empiezan, cuántos terminan y cuánto tardan (un servidor de antes no lo manda). */
+  resumen?: {
+    empiezan: number;
+    terminan: number;
+    pasoFin: string;
+    minutosMediana: number | null;
+    minutosP90: number | null;
+  };
 };
 type Zona = { id: string; nombre: string; pais: string };
 
 const T = {
   es: {
+    empiezan: 'Empiezan',
+    terminan: 'Terminan',
+    tardan: 'Tardan (la mitad, menos de)',
+    tardan90: 'Nueve de cada diez, menos de',
+    finCliente: 'con el celular confirmado',
+    finConductor: 'con sus papeles enviados',
+    minutos: (n: number | null) =>
+      n == null
+        ? '—'
+        : n < 60
+          ? `${n} min`
+          : n < 1440
+            ? `${Math.round(n / 60)} h`
+            : `${Math.round(n / 1440)} días`,
     titulo: 'Embudo de registro',
     ayuda:
       'De las cuentas creadas en el período: cuántas llegaron a cada paso y en cuál se quedó cada una. Solo cuentas reales; las de prueba no cuentan.',
@@ -86,6 +108,20 @@ const T = {
       `${n} ${n === 1 ? 'cuenta no dijo' : 'cuentas no dijeron'} dónde vive${n === 1 ? '' : 'n'} (sin ciudad).`,
   },
   en: {
+    empiezan: 'Start',
+    terminan: 'Finish',
+    tardan: 'Time (half take less than)',
+    tardan90: 'Nine in ten take less than',
+    finCliente: 'with their phone confirmed',
+    finConductor: 'with their documents sent',
+    minutos: (n: number | null) =>
+      n == null
+        ? '—'
+        : n < 60
+          ? `${n} min`
+          : n < 1440
+            ? `${Math.round(n / 60)} h`
+            : `${Math.round(n / 1440)} days`,
     titulo: 'Sign-up funnel',
     ayuda:
       'For accounts created in the period: how many reached each step and where each one stopped. Real accounts only; test accounts are not counted.',
@@ -250,6 +286,29 @@ export function SuperEmbudo({ idioma }: { idioma: Idioma }) {
       {error ? <p role="alert">{error}</p> : null}
       {!x && !error ? <p role="status">…</p> : null}
       {x && filas.every((f) => f.personas === 0) ? <p>{t.vacio}</p> : null}
+      {x?.resumen && filas.some((f) => f.personas > 0) ? (
+        <dl className="embudo-resumen" data-testid="embudo-resumen">
+          <div>
+            <dt>{t.empiezan}</dt>
+            <dd>{x.resumen.empiezan}</dd>
+          </div>
+          <div>
+            <dt>{t.terminan}</dt>
+            <dd>
+              {x.resumen.terminan}{' '}
+              <small>{x.resumen.pasoFin === 'telefono' ? t.finCliente : t.finConductor}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>{t.tardan}</dt>
+            <dd>{t.minutos(x.resumen.minutosMediana)}</dd>
+          </div>
+          <div>
+            <dt>{t.tardan90}</dt>
+            <dd>{t.minutos(x.resumen.minutosP90)}</dd>
+          </div>
+        </dl>
+      ) : null}
       {x && filas.some((f) => f.personas > 0) ? (
         <div className="tabla-ancha">
           <table className="embudo-tabla">

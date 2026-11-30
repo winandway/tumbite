@@ -453,3 +453,20 @@
   min-width: 0;
   max-width: 100%;
 }
+
+/* C-ROBOT-IDENTIDAD: el robot de verificación en Configuración. */
+.robot-identidad .fila-botones {
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.robot-identidad input[type='number'] {
+  width: 90px;
+}
+.robot-muestra {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 6px;
+}

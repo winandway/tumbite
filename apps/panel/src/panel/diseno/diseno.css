@@ -376,3 +376,32 @@
     display: none;
   }
 }
+
+/* C-EMBUDO-TIEMPOS: cuántos empiezan, cuántos terminan y cuánto tardan. */
+.embudo-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.embudo-resumen > div {
+  border: 1px solid var(--borde, #e6e7ea);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--superficie, #fff);
+}
+.embudo-resumen dt {
+  color: var(--texto-suave, #666b73);
+  font-size: 13px;
+}
+.embudo-resumen dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.embudo-resumen dd small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texto-suave, #666b73);
+}

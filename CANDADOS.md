@@ -8401,3 +8401,26 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba (rojo comprobado dejando pasar a dos):** `scripts/verify/fila.test.mjs`. Comprobado a mano con un proceso vivo dueño del candado: el guion espera con su mensaje.
 - **Cómo destrabar a mano (solo si hiciera falta):** borrar la carpeta `~/.cache/divoox-verify.lock` cuando no haya ningún verify corriendo.
 - **Qué NO tocar:** no volver a correr el verify del pre-push sin la fila; no recortar lo que corre el verify.
+
+## C-CIUDAD-NACE-CON-REGALOS · Toda ciudad nueva nace con los tres regalos de 5 $ (30 nov 2026, roadmap 0.46b, orden de Richard por Gerencia) — ciudades en dólares · servidor
+
+- **Qué es.** `regalosCiudadNueva.ts` (`encenderRegalosDeFabrica`): al CREAR una ciudad (panel `PUT /admin/zonas`, abrir viajes `POST /admin/viajes/ciudades` y abrir comida) nacen encendidos la bienvenida del cliente (`saldo_reglas_regalo`, 5 $, 300 $ de presupuesto, tope 50 $ al día, 30 días), el regalo del conductor (`regalo_conductor_nuevo`, igual) y el del negocio (`regalo_comercio_nuevo`, 5 $, 100 $, tope 25 $). Solo `INSERT OR IGNORE`: lo que el equipo ya configuró o apagó nunca se toca, y editar una ciudad que existía no enciende nada. Una ciudad en otra moneda nace sin regalos (500 centavos no son 5 $ ahí).
+- **Pruebas.** Las ciudades de las pruebas nacen SIN regalos (`REGALOS_CIUDAD_NUEVA: '0'` en `pruebas/ayuda.ts`, como `SELFIE_CONTROL_SIEMPRE`); cada prueba los enciende.
+- **Candado.** `regalosCiudadNueva.test.ts`. Rojo: quitar la llamada al crear → fallan dos.
+
+## C-REGALO-ARRANQUE-LOTE · Dar el regalo de arranque a varios conductores (30 nov 2026, roadmap 0.45) — todos los países · servidor y panel
+
+- **Qué es.** `POST /admin/regalo-arranque/lote` (permiso `dinero.reembolsar`): por cada conductor marcado en Verificaciones, `darRegaloConductorNuevo(…, { manual: true })`: una vez en la vida y dentro del presupuesto de su ciudad, también para cuentas de antes del encendido y sin esperar el tope del día. Responde por persona (`dado`, `ya_lo_tenia`, `sin_regalo_en_su_ciudad`, `no_es_conductor`) y deja una fila en `auditoria_admin` con quien lo dio. En la bandeja todo conductor tiene su casilla; «Aprobar en verde» sigue contando solo lo que está en verde.
+- **Candado.** `regaloArranqueLote.test.ts` (rojo: sin el modo «a mano» → falla) y `SuperKyc.test.tsx`, «C-REGALO-ARRANQUE-LOTE».
+
+## C-ROBOT-IDENTIDAD · El robot aprueba la identidad solo cuando todo está en verde (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
+
+- **Qué es.** `robotIdentidad.ts`: la regla de «Aprobar en verde» (`filaDeBandeja(...).enVerde`), más sin cruces del documento (`crucesDePagina`) y sin marcas (cuenta inactiva, `bloqueos_identidad` por correo, celular o cuenta, o un regalo en `regalos_en_revision`). Usa lo guardado: nunca llama a la IA. Corre al instante (`despuesDeEnviarIdentidad`, con la cara ya comparada) y cada hora (tarea `robot_identidad`). Interruptor, tope por hora y tamaño de la muestra en `config.robot_identidad` (nace APAGADO), en Verificaciones → Configuración, con la muestra del día (`GET/PUT /admin/robot-identidad`).
+- **Cómo aprueba.** Con su cuenta de sistema `robot-verificacion` (rol del equipo, `activo = 0`: nunca entra), porque el disparador `cumplimientos_identidad_exige_kyc` exige que la apruebe alguien del equipo. Por `decidirKyc` (correo, edad, requisito, activación y regalo de arranque), más el aviso «Tu identidad quedó verificada» y el WhatsApp de lo que le falta (si quedó activo, el de activación ya sale de `decidirKyc`). En la bandeja: «Aprobada por el robot» (`porRobot`).
+- **Candado.** `robotIdentidad.test.ts` (apagado no aprueba; verde sí y avisa; ámbar o cara dudosa no; bloqueado o inactivo no; tope por hora; al instante solo esa persona; solo el equipo). Rojo: sin `decidirKyc` → fallan dos; sin las marcas → falla una. Panel: `RobotIdentidad.test.tsx`.
+- **Qué NO tocar.** No usar otra regla que la de «Aprobar en verde»; no llamar a la IA desde el robot; no dejar que rechace (eso es de una persona).
+
+## C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
+
+- **Qué es.** `embudoRegistro` devuelve `resumen`: empiezan (abrieron el registro), terminan (cuentas reales del período con el celular confirmado, en clientes; con sus papeles enviados, en conductores) y la mediana y el percentil 90 en minutos desde crear la cuenta, con las horas que guarda la base (no lo que anota la app). El panel lo muestra arriba del Embudo de registro.
+- **Candado.** `rastro.test.ts`, «C-EMBUDO-TIEMPOS», y `RobotIdentidad.test.tsx` (panel). Rojo: sin el resumen → falla.

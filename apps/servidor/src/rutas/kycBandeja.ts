@@ -209,6 +209,8 @@ export type FiltrosBandeja = {
    * (negocios: restaurantes, ferreterías, supermercados, farmacias). Vacío = las dos (lo de antes).
    */
   tipo?: TipoBandeja;
+  /** C-ROBOT-IDENTIDAD: solo esta persona (el robot al instante, tras su envío). */
+  soloId?: string;
 };
 
 export const TIPOS_BANDEJA = ['conductores', 'negocios'] as const;
@@ -235,6 +237,10 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
   if (b) {
     sql.push(b.sql);
     valores.push(...b.valores);
+  }
+  if (f.soloId) {
+    sql.push(`${persona} = ?`);
+    valores.push(f.soloId);
   }
   if (f.alcance.sql) {
     sql.push(f.alcance.sql.replace(/^ AND /, ''));
@@ -306,6 +312,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
       : `${FECHA_ORDEN} DESC, k.usuario_id DESC`;
   const sql = `SELECT k.usuario_id AS id, k.estado, k.doc_tipo AS docTipo, k.enviado_en AS enviado,
       k.revisado_en AS revisado, k.motivo, k.local_distancia_m AS distancia, k.proxima_revision AS proxima,
+      k.revisado_por = 'robot-verificacion' AS por_robot,
       k.doc_frente IS NOT NULL AS con_doc_frente, k.doc_reverso IS NOT NULL AS con_doc_reverso,
       k.selfie IS NOT NULL AS con_selfie, k.local IS NOT NULL AS con_local,
       k.selfie_miniatura IS NOT NULL AS con_miniatura,
@@ -530,6 +537,7 @@ export type FilaBandeja = {
   telefono: string | null;
   rol: string;
   es_prueba: number;
+  por_robot?: number | null;
   codigo: string | null;
   restaurante: string | null;
   restaurante_id: string | null;
@@ -657,6 +665,8 @@ export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
     zonaId: r.zona_id ?? '',
     zona: r.zona_nombre ?? '',
     esPrueba: Number(r.es_prueba) === 1,
+    /** C-ROBOT-IDENTIDAD: la aprobó el robot (todo en verde), no una persona. */
+    porRobot: Number(r.por_robot) === 1,
     /** La foto de la fila: la miniatura si ya existe (aprobada); si no, la cara; si no, ninguna. */
     miniatura:
       Number(r.con_miniatura) === 1 ? 'mini' : Number(r.con_selfie) === 1 ? 'selfie' : null,
