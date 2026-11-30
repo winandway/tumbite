@@ -6,6 +6,7 @@ import { FormEspera } from './FormEspera';
 import { Icono, type NombreIcono } from './Icono';
 import { BotonDescargas, BotonGooglePlay, TEXTOS_TIENDAS } from './Tiendas';
 import { CONTACTO, TEXTOS_SITIO } from './textos';
+import { FranjaVideos } from './RedesSociales';
 
 /**
  * Fotos del kit de marca aprobado (public/marca) y, para las pantallas de la app, SOLO capturas
@@ -340,6 +341,9 @@ export function Landing({ idioma }: { idioma: Idioma }) {
           </a>
         </div>
       </section>
+
+      {/* 9 · C-REDES-SOCIALES: franja discreta «Mira nuestros videos», arriba del pie. */}
+      <FranjaVideos idioma={idioma} />
     </main>
   );
 }

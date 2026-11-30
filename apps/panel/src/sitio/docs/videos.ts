@@ -1,4 +1,4 @@
-import type { Idioma } from '@tumbite/compartido';
+import { REDES_SOCIALES, type Idioma } from '@tumbite/compartido';
 
 /**
  * C-DOCS-VIDEO (19 nov 2026, Richard: «que los videos no se queden en una carpeta: que vivan en
@@ -98,8 +98,11 @@ const VIDEO_EN: typeof VIDEO_ES = {
 };
 export const TEXTOS_VIDEO: Record<Idioma, typeof VIDEO_ES> = { es: VIDEO_ES, en: VIDEO_EN };
 
-/** El canal de Divoox en YouTube (creado el 19 nov 2026). */
-export const CANAL_YOUTUBE = 'https://www.youtube.com/@divoox-com';
+/**
+ * El canal de Divoox en YouTube. C-REDES-SOCIALES (29 nov 2026): sale de la lista única de redes
+ * (el canal donde Metricool publica los videos), no se escribe aquí.
+ */
+export const CANAL_YOUTUBE = REDES_SOCIALES.find((r) => r.id === 'youtube')?.url ?? '';
 
 /**
  * El canal se enlaza (página «Videos» y pie del sitio) recién cuando algún video de Docs ya está

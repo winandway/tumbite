@@ -45,6 +45,8 @@ describe('las páginas legales se abren dentro de la app', () => {
       'apps/repartidor/src/flex/MiRuta.tsx',
       // C-ELEGIR-MAPAS: la pieza única que abre la app de mapas elegida.
       'apps/repartidor/src/comoLlegar.ts',
+      // C-REDES-SOCIALES: «Síguenos en redes» abre la app de cada red (o su web) a propósito.
+      'packages/movil/src/RedesSociales.tsx',
     ]);
     const malos = [
       'apps/cliente/src',

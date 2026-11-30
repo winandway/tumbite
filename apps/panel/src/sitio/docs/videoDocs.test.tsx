@@ -8,6 +8,7 @@ import { Pie } from '../Pie';
 import { Docs } from './Docs';
 import { DOCS } from './guias';
 import {
+  CANAL_YOUTUBE,
   VIDEOS,
   type VideoDocs,
   datosDeVideo,
@@ -257,13 +258,16 @@ describe('C-DOCS-VIDEO · un video solo en español (Richard, 19 nov 2026)', () 
 });
 
 describe('C-DOCS-VIDEO · el canal de YouTube', () => {
-  const CANAL = 'href="https://www.youtube.com/@divoox-com"';
+  const CANAL = `href="${CANAL_YOUTUBE}"`;
+  // C-REDES-SOCIALES: «Síguenos» (más abajo en el pie) siempre lleva YouTube; esto mira solo las
+  // columnas de enlaces, donde va el canal de los videos de Docs.
+  const columnas = (h: string) => h.slice(0, h.indexOf('class="pie-redes"'));
   const subido = { ...MUESTRA, es: { ...MUESTRA.es, youtube: 'abcDEF_1234' } };
   const pie = (videos: readonly VideoDocs[]) => renderToString(<Pie idioma="es" videos={videos} />);
 
   it('no se enlaza un canal vacío: ni en «Videos» ni en el pie', () => {
     expect(html('/docs/videos', [MUESTRA])).not.toContain('youtube.com');
-    expect(pie([MUESTRA])).not.toContain('youtube.com');
+    expect(columnas(pie([MUESTRA]))).not.toContain('youtube.com');
     expect(pie([])).not.toContain('/docs/videos');
   });
 
@@ -275,9 +279,7 @@ describe('C-DOCS-VIDEO · el canal de YouTube', () => {
     const pagina = html('/docs/videos', [subido]);
     expect(pagina).toContain(CANAL);
     expect(pagina).toContain('Más videos en el canal de Divoox en YouTube');
-    expect(pie([subido])).toMatch(
-      /href="https:\/\/www\.youtube\.com\/@divoox-com" target="_blank" rel="noopener noreferrer"/,
-    );
+    expect(columnas(pie([subido]))).toContain(`${CANAL} target="_blank" rel="noopener noreferrer"`);
   });
 });
 

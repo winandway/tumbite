@@ -9,6 +9,7 @@ import {
   C,
   MenuCuenta,
   PreferenciaSms,
+  RedesSociales,
   PersonasBloqueadas,
   AjusteMapa,
   MisCasos,
@@ -415,6 +416,10 @@ function MiCuenta() {
         {/* C-MODERACION: a quién bloqueó y «Desbloquear». */}
         <View style={{ marginTop: 20 }}>
           <PersonasBloqueadas />
+        </View>
+        {/* C-REDES-SOCIALES: «Síguenos en redes», al final y antes de «Cerrar sesión» (las tres apps). */}
+        <View style={{ marginTop: 20 }}>
+          <RedesSociales />
         </View>
         <View style={{ marginTop: 20, gap: 8 }}>
           <Boton texto={tm.salir} alTocar={() => void salir()} secundario />

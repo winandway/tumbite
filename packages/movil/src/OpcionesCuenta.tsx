@@ -6,6 +6,7 @@ import { enIdioma, formatearMonto } from '@tumbite/compartido';
 import { useSesion } from './sesion';
 import { Boton, C, e } from './ui';
 import { PreferenciaSms } from './CasillaSms';
+import { RedesSociales } from './RedesSociales';
 import { COLOR_TEXTO_DE_FONDO } from './tokens';
 
 const T = {
@@ -89,6 +90,8 @@ export function OpcionesCuenta() {
       ) : null}
       {/* C-SMS-CONSENTIMIENTO: aceptar o retirar los SMS desde la cuenta. */}
       <PreferenciaSms />
+      {/* C-REDES-SOCIALES: «Síguenos en redes», al final y antes de «Cerrar sesión» (las tres apps). */}
+      <RedesSociales />
       <Boton texto={t.salir} secundario alTocar={() => void salir()} />
       <ConfirmarBorrado visible={confirmando} alCerrar={() => setConfirmando(false)} />
     </View>

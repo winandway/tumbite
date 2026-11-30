@@ -2761,6 +2761,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "account/social-media",
+  "titulo": "Síguenos en redes: Facebook, Instagram, TikTok y YouTube",
+  "resumen": "Divoox publica sus videos y novedades en Facebook, Instagram, TikTok y YouTube. Los cuatro íconos están en el pie de la web y en tu cuenta, en las tres apps.",
+  "preguntas": [
+   "¿Divoox tiene Instagram?",
+   "¿Dónde veo los videos de Divoox?",
+   "¿Cómo sigo a Divoox en TikTok o YouTube?"
+  ],
+  "pasos": [
+   "En la web: baja hasta el pie y toca el ícono de la red en «Síguenos».",
+   "En la app: abre tu cuenta (Mi cuenta, Perfil o Más) y baja hasta «Síguenos en redes».",
+   "Toca el ícono: se abre la app de la red o el navegador."
+  ],
+  "cuerpo": "En la web, al final de cada página, el bloque «Síguenos» tiene los cuatro íconos. En la portada, arriba del pie, la franja «Mira nuestros videos» tiene los mismos. Cada ícono abre la cuenta oficial de Divoox en una pestaña nueva, sin cerrar la página que estabas viendo. En las apps (Divoox, Divoox Driver y Divoox Merchant) la fila «Síguenos en redes» está al final de tu cuenta, justo antes de «Cerrar sesión». Clientes: Mi cuenta. Repartidores: Perfil. Comercios: Más. Al tocar un ícono en el celular, se abre la app de esa red si la tienes instalada; si no, se abre en el navegador."
+ },
+ {
+  "idioma": "es",
   "ruta": "account/verify-your-phone",
   "titulo": "Confirma tu celular",
   "resumen": "Al crear tu cuenta en la app de Divoox o en Divoox Driver te enviamos un código de 6 números por WhatsApp (o por SMS, si lo prefieres). Lo escribes o lo copias y listo: tu cuenta queda protegida.",
@@ -5587,6 +5604,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If we ask which version you have: it’s at the bottom of your account, in gray, for example “Version 0.1.47 (47)”: the last number changes with every app store update (drivers: at the bottom of Profile; restaurants: at the bottom of More). On the web, in the page footer."
   ],
   "cuerpo": "When something goes wrong, the last thing you want is to repeat the story. That’s why every report opens a case with its own private link: there you see what you wrote and what we answered, and you can reply anytime, from any device. The link is long on purpose so nobody can guess it, and it never shows up in search engines. If the report is about an order, the order number travels with it: no need to explain. Restaurants also have a help bubble in their dashboard, with instant answers and the option to talk to a person."
+ },
+ {
+  "idioma": "en",
+  "ruta": "account/social-media",
+  "titulo": "Follow us: Facebook, Instagram, TikTok and YouTube",
+  "resumen": "Divoox posts its videos and news on Facebook, Instagram, TikTok and YouTube. The four icons are in the website footer and in your account, in all three apps.",
+  "preguntas": [
+   "Is Divoox on Instagram?",
+   "Where can I watch Divoox videos?",
+   "How do I follow Divoox on TikTok or YouTube?"
+  ],
+  "pasos": [
+   "On the website: scroll to the footer and tap the network’s icon under “Follow us.”",
+   "In the app: open your account (My account, Profile or More) and scroll to “Follow us on social media.”",
+   "Tap the icon: the network’s app or the browser opens."
+  ],
+  "cuerpo": "On the website, at the bottom of every page, the “Follow us” block has the four icons. On the home page, above the footer, the “Watch our videos” strip has the same ones. Each icon opens the official Divoox account in a new tab, without closing the page you were on. In the apps (Divoox, Divoox Driver and Divoox Merchant), the “Follow us on social media” row is at the bottom of your account, right before “Sign out.” Customers: My account. Drivers: Profile. Merchants: More. When you tap an icon on your phone, that network’s app opens if you have it installed; if not, it opens in the browser."
  },
  {
   "idioma": "en",

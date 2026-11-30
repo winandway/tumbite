@@ -5,6 +5,7 @@ import { App } from '../App';
 import { CIUDADES, COCINAS, PAISES } from './cobertura';
 import { DOCS } from './docs/guias';
 import { olvidarCiudadesEnVivo } from './ciudadesEnVivo';
+import { REDES_SOCIALES } from '@tumbite/compartido';
 
 describe('pie de página y páginas por lugar', () => {
   beforeEach(() => {
@@ -26,6 +27,27 @@ describe('pie de página y páginas por lugar', () => {
       'united-states',
     ]);
     expect(pie.querySelector('a[href="https://windoce.com"]')).not.toBeNull();
+  });
+
+  it('C-REDES-SOCIALES: el pie trae «Síguenos» con las cuatro redes y la portada su franja de videos', () => {
+    window.history.pushState(null, '', '/es');
+    render(<App />);
+    const pie = screen.getByRole('navigation', { name: 'Síguenos' });
+    const franja = screen.getByRole('region', { name: 'Mira nuestros videos' });
+    for (const zona of [pie, franja]) {
+      for (const red of REDES_SOCIALES) {
+        const enlace = zona.querySelector(`a.red-${red.id}`);
+        expect(enlace, `falta ${red.nombre}`).not.toBeNull();
+        expect(enlace).toHaveAttribute('href', red.url);
+        expect(enlace).toHaveAttribute('target', '_blank');
+        expect(enlace?.getAttribute('rel')).toContain('noopener');
+        expect(enlace).toHaveAttribute(
+          'aria-label',
+          `Divoox en ${red.nombre} (se abre en una pestaña nueva)`,
+        );
+        expect(enlace?.querySelector('svg path')?.getAttribute('d')).toBe(red.trazo);
+      }
+    }
   });
 
   it('C-CIUDADES-WEB: si el superadmin anuncia Miami, la página de Miami dice «Ya estamos»', async () => {

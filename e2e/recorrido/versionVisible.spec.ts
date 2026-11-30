@@ -6,7 +6,8 @@ import { devices, expect, test } from './fixtures';
 /**
  * NXT-5 · C-VERSION-VISIBLE: la línea «Versión … · commit» al final de Mi cuenta (cliente), del
  * Perfil (Driver) y de Más (restaurante), en español e inglés. Con CAPTURAS=1 deja la foto en
- * docs/capturas/recorrido/version-<app>-<idioma>.png (la usa la guía de soporte de Docs).
+ * docs/capturas/recorrido/version-<app>-<idioma>.png (la usa la guía de soporte de Docs). También
+ * comprueba la fila «Síguenos en redes» (C-REDES-SOCIALES), que sale en esa misma foto.
  */
 const RAIZ = join(__dirname, '..', '..');
 const STAGING = Boolean(process.env.RECORRIDO_URL);
@@ -64,6 +65,14 @@ for (const idioma of ['es', 'en'] as const)
       p: Awaited<ReturnType<typeof abrir>>['p'],
       nombre: string,
     ): Promise<void> => {
+      // C-REDES-SOCIALES: «Síguenos en redes» con los cuatro íconos, antes de «Cerrar sesión».
+      const redes = p.getByTestId('redes-sociales').filter({ visible: true }).first();
+      await expect(redes).toBeVisible({ timeout: 30_000 });
+      await expect(redes).toContainText(
+        idioma === 'en' ? 'Follow us on social media' : 'Síguenos en redes',
+      );
+      for (const red of ['facebook', 'instagram', 'tiktok', 'youtube'])
+        await expect(redes.getByTestId(`red-${red}`)).toBeVisible();
       const v = p.getByTestId('version-app').filter({ visible: true }).first();
       await expect(v).toBeVisible({ timeout: 30_000 });
       await expect(v).toHaveText(linea);

@@ -61,6 +61,34 @@ for (const idioma of ['en', 'es'] as const) {
     await p.waitForTimeout(500);
     await guardar(p, 'franquicias');
 
+    // C-REDES-SOCIALES: la franja «Mira nuestros videos» de la portada y «Síguenos» del pie.
+    await p.goto(`${pre}/`);
+    const franja = p.getByRole('region', {
+      name: es ? 'Mira nuestros videos' : 'Watch our videos',
+    });
+    await franja.scrollIntoViewIfNeeded();
+    await expect(franja.getByRole('link')).toHaveCount(4);
+    await franja.screenshot({ path: join(dir, `web-redes-franja-${idioma}.png`) });
+    const siguenos = p.getByRole('navigation', { name: es ? 'Síguenos' : 'Follow us' });
+    await expect(siguenos.getByRole('link')).toHaveCount(4);
+    await siguenos.scrollIntoViewIfNeeded();
+    // Las apps del pie y «Síguenos» debajo, para que se vea dónde queda.
+    const caja = await p.evaluate(() => {
+      const r = document.querySelector('footer .pie-redes')!.getBoundingClientRect();
+      const pie = document.querySelector('footer')!.getBoundingClientRect();
+      return {
+        x: pie.left,
+        y: r.top + window.scrollY - 160,
+        width: pie.width,
+        height: r.height + 200,
+      };
+    });
+    await p.screenshot({
+      path: join(dir, `web-redes-pie-${idioma}.png`),
+      fullPage: true,
+      clip: caja,
+    });
+
     await p.goto(`${pre}/forgot-password`);
     await expect(p.getByRole('textbox').first()).toBeVisible();
     await guardar(p, 'olvide-clave');

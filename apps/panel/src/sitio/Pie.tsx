@@ -3,6 +3,7 @@ import { VersionPublicada } from '../VersionPublicada';
 import { MARCA, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { Icono } from './Icono';
+import { SiguenosPie } from './RedesSociales';
 import { BotonGooglePlay } from './Tiendas';
 import { CIUDADES, COCINAS, PAISES, REGIONES } from './cobertura';
 import { TEXTOS_SITIO } from './textos';
@@ -197,6 +198,9 @@ export function Pie({
           <a href="/driver/">{t.repartidorWeb}</a>
         </div>
       </div>
+
+      {/* C-REDES-SOCIALES: «Síguenos» con los cuatro íconos, en el pie de todas las páginas. */}
+      <SiguenosPie idioma={idioma} />
 
       <div className="pie-legal">
         <nav aria-label="Legal">

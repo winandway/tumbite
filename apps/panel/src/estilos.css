@@ -8426,3 +8426,76 @@ body.modo-tableta .cabecera {
   margin: 4px 0 0;
   padding-left: 20px;
 }
+
+/* C-REDES-SOCIALES (29 nov 2026): «Síguenos» en el pie y franja «Mira nuestros videos» en la portada.
+   Íconos en un solo color; al pasar el ratón o el dedo, el color de cada red. Botones de 44 px. */
+.redes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.redes .red {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #444;
+  color: #d9d9d9;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.redes .red:hover,
+.redes .red:focus-visible,
+.redes .red:active {
+  color: var(--red-color);
+  border-color: var(--red-color);
+}
+.redes-claro .red {
+  border-color: #d7d8db;
+  color: #101010;
+}
+/* El turquesa de TikTok no se ve sobre blanco: en la franja clara va el rosa de su logotipo. */
+.redes-claro .red-tiktok:hover,
+.redes-claro .red-tiktok:focus-visible,
+.redes-claro .red-tiktok:active {
+  color: #fe2c55;
+  border-color: #fe2c55;
+}
+.pie-redes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  border-top: 1px solid #333;
+  padding: 16px 0;
+}
+.pie-redes h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.franja-videos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 8px auto 0;
+  padding: 20px 16px;
+  border-top: 1px solid #e6e7e9;
+}
+.franja-videos h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+.franja-videos p {
+  margin: 0;
+  color: #666b73;
+  font-size: 0.95rem;
+}

@@ -5838,6 +5838,55 @@ const es: SeccionDocs[] = [
           'Si te preguntamos qué versión tienes: está al final de tu cuenta, en gris, por ejemplo «Versión 0.1.47 (47)»: el último número cambia con cada actualización de la tienda (repartidores: al final de Perfil; restaurantes: al final de Más). En la web, en el pie de la página.',
         ],
       },
+      {
+        id: 'social-media',
+        titulo: 'Síguenos en redes: Facebook, Instagram, TikTok y YouTube',
+        resumen:
+          'Divoox publica sus videos y novedades en Facebook, Instagram, TikTok y YouTube. Los cuatro íconos están en el pie de la web y en tu cuenta, en las tres apps.',
+        explicacion: [
+          'En la web, al final de cada página, el bloque «Síguenos» tiene los cuatro íconos. En la portada, arriba del pie, la franja «Mira nuestros videos» tiene los mismos.',
+          'Cada ícono abre la cuenta oficial de Divoox en una pestaña nueva, sin cerrar la página que estabas viendo.',
+          'En las apps (Divoox, Divoox Driver y Divoox Merchant) la fila «Síguenos en redes» está al final de tu cuenta, justo antes de «Cerrar sesión». Clientes: Mi cuenta. Repartidores: Perfil. Comercios: Más.',
+          'Al tocar un ícono en el celular, se abre la app de esa red si la tienes instalada; si no, se abre en el navegador.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-web-redes-pie-es.webp',
+            alt: 'Pie de la web de Divoox con el bloque «Síguenos» y los íconos de Facebook, Instagram, TikTok y YouTube.',
+            pie: 'En la web: «Síguenos», al final de cada página.',
+          },
+          {
+            src: '/docs/recorrido-web-redes-franja-es.webp',
+            alt: 'Franja «Mira nuestros videos» de la portada de Divoox con los cuatro íconos de las redes.',
+            pie: 'En la portada: «Mira nuestros videos», arriba del pie.',
+          },
+          {
+            src: '/docs/recorrido-version-cliente-es.webp',
+            alt: 'Mi cuenta en la app Divoox con la fila «Síguenos en redes» y sus cuatro íconos, antes de «Cerrar sesión».',
+            pie: 'Clientes: al final de Mi cuenta.',
+          },
+          {
+            src: '/docs/recorrido-version-driver-es.webp',
+            alt: 'Perfil de Divoox Driver con la fila «Síguenos en redes» antes de «Cerrar sesión».',
+            pie: 'Repartidores: al final de Perfil.',
+          },
+          {
+            src: '/docs/recorrido-version-restaurante-app-es.webp',
+            alt: 'Pestaña Más de la app Divoox Merchant con la fila «Síguenos en redes» antes de «Cerrar sesión».',
+            pie: 'Comercios: al final de Más.',
+          },
+        ],
+        preguntas: [
+          '¿Divoox tiene Instagram?',
+          '¿Dónde veo los videos de Divoox?',
+          '¿Cómo sigo a Divoox en TikTok o YouTube?',
+        ],
+        pasos: [
+          'En la web: baja hasta el pie y toca el ícono de la red en «Síguenos».',
+          'En la app: abre tu cuenta (Mi cuenta, Perfil o Más) y baja hasta «Síguenos en redes».',
+          'Toca el ícono: se abre la app de la red o el navegador.',
+        ],
+      },
     ],
   },
 ];
@@ -11600,6 +11649,55 @@ const en: SeccionDocs[] = [
           'In the app, open “My help cases” (in your account; drivers: in Support; restaurants: in Settings) to read the reply and answer without leaving the app.',
           'You can also write to soporte+divoox@windoce.com (drivers: soporte+divoox.driver@windoce.com; restaurants: soporte+divoox.restaurantes@windoce.com).',
           'If we ask which version you have: it’s at the bottom of your account, in gray, for example “Version 0.1.47 (47)”: the last number changes with every app store update (drivers: at the bottom of Profile; restaurants: at the bottom of More). On the web, in the page footer.',
+        ],
+      },
+      {
+        id: 'social-media',
+        titulo: 'Follow us: Facebook, Instagram, TikTok and YouTube',
+        resumen:
+          'Divoox posts its videos and news on Facebook, Instagram, TikTok and YouTube. The four icons are in the website footer and in your account, in all three apps.',
+        explicacion: [
+          'On the website, at the bottom of every page, the “Follow us” block has the four icons. On the home page, above the footer, the “Watch our videos” strip has the same ones.',
+          'Each icon opens the official Divoox account in a new tab, without closing the page you were on.',
+          'In the apps (Divoox, Divoox Driver and Divoox Merchant), the “Follow us on social media” row is at the bottom of your account, right before “Sign out.” Customers: My account. Drivers: Profile. Merchants: More.',
+          'When you tap an icon on your phone, that network’s app opens if you have it installed; if not, it opens in the browser.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-web-redes-pie-en.webp',
+            alt: 'Divoox website footer with the “Follow us” block and the Facebook, Instagram, TikTok and YouTube icons.',
+            pie: 'On the website: “Follow us,” at the bottom of every page.',
+          },
+          {
+            src: '/docs/recorrido-web-redes-franja-en.webp',
+            alt: 'The “Watch our videos” strip on the Divoox home page with the four social media icons.',
+            pie: 'On the home page: “Watch our videos,” above the footer.',
+          },
+          {
+            src: '/docs/recorrido-version-cliente-en.webp',
+            alt: 'My account in the Divoox app with the “Follow us on social media” row and its four icons, before “Sign out.”',
+            pie: 'Customers: at the bottom of My account.',
+          },
+          {
+            src: '/docs/recorrido-version-driver-en.webp',
+            alt: 'Divoox Driver Profile with the “Follow us on social media” row before “Sign out.”',
+            pie: 'Drivers: at the bottom of Profile.',
+          },
+          {
+            src: '/docs/recorrido-version-restaurante-app-en.webp',
+            alt: 'The More tab of the Divoox Merchant app with the “Follow us on social media” row before “Sign out.”',
+            pie: 'Merchants: at the bottom of More.',
+          },
+        ],
+        preguntas: [
+          'Is Divoox on Instagram?',
+          'Where can I watch Divoox videos?',
+          'How do I follow Divoox on TikTok or YouTube?',
+        ],
+        pasos: [
+          'On the website: scroll to the footer and tap the network’s icon under “Follow us.”',
+          'In the app: open your account (My account, Profile or More) and scroll to “Follow us on social media.”',
+          'Tap the icon: the network’s app or the browser opens.',
         ],
       },
     ],
