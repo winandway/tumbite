@@ -97,17 +97,24 @@ async function avisoIaContestado(c: BrowserContext) {
       if (ruta.request().method() === 'GET' && cuerpo?.avisoIaPendiente === true) {
         const url = new URL(ruta.request().url());
         const cabeceras = await ruta.request().allHeaders();
-        const ok = await c.request.post(`${url.origin}/datos/conductor/aviso-ia`, {
-          headers: {
-            ...(cabeceras.authorization ? { authorization: cabeceras.authorization } : {}),
-            ...(cabeceras.cookie ? { cookie: cabeceras.cookie } : {}),
-            'content-type': 'application/json',
-          },
-          data: { acepto: true, plataforma: 'web', desde: 'aviso' },
-        });
+        // Lo mismo con la respuesta al aviso: si la prueba cerró el contexto mientras se contestaba
+        // (pasó en «coloresDriver», 30 nov), se suelta sin tumbarla.
+        const ok = await c.request
+          .post(`${url.origin}/datos/conductor/aviso-ia`, {
+            headers: {
+              ...(cabeceras.authorization ? { authorization: cabeceras.authorization } : {}),
+              ...(cabeceras.cookie ? { cookie: cabeceras.cookie } : {}),
+              'content-type': 'application/json',
+            },
+            data: { acepto: true, plataforma: 'web', desde: 'aviso' },
+          })
+          .catch(() => null);
+        if (!ok) return;
         if (ok.ok()) cuerpo = { ...cuerpo, avisoIaPendiente: false, permisoIa: true };
       }
-      await ruta.fulfill({ response: r, ...(cuerpo ? { json: cuerpo } : {}) });
+      await ruta
+        .fulfill({ response: r, ...(cuerpo ? { json: cuerpo } : {}) })
+        .catch(() => undefined);
     },
   );
 }
