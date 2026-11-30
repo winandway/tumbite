@@ -565,8 +565,6 @@ function TarjetaGerente({
         {g.ganancias?.semanaEnCurso?.length ? (
           g.ganancias.semanaEnCurso.map((l) => (
             <dl key={l.moneda} className="gz-datos">
-              <dt>{t.deSaldo(l.pctSaldo)}</dt>
-              <dd>{monto(l.montoSaldo, l.moneda, idioma)}</dd>
               <dt>{t.deEquipo(l.pctEquipo)}</dt>
               <dd>{monto(l.montoEquipo, l.moneda, idioma)}</dd>
               <dt>{t.total}</dt>
@@ -794,8 +792,7 @@ function FilaLiquidacion({
         </Insignia>
       </div>
       <p>
-        {t.deSaldo(l.pctSaldo)}: {monto(l.montoSaldo, l.moneda, idioma)} · {t.deEquipo(l.pctEquipo)}
-        : {monto(l.montoEquipo, l.moneda, idioma)} · {t.total}:{' '}
+        {t.deEquipo(l.pctEquipo)}: {monto(l.montoEquipo, l.moneda, idioma)} · {t.total}:{' '}
         <strong>{monto(l.total, l.moneda, idioma)}</strong>
       </p>
       {pagada ? (

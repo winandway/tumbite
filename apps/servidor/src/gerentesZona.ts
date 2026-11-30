@@ -268,7 +268,10 @@ async function calcularVentana(
     .filter(([, v]) => v.saldo !== 0 || v.equipo !== 0)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([moneda, v]) => {
-      const montoSaldo = parteDe(Math.max(0, v.saldo), p.saldo);
+      // C-COMISION-UNA-VEZ (Richard, 30 nov 2026): el 10 % del saldo que el Gerente vende lo cobra UNA
+      // sola vez, en su caja de venta de saldo (se lo queda del efectivo al liquidar). Aquí ya no se
+      // paga aparte: antes salía también en esta liquidación y cobraba el 20 % sobre la misma venta.
+      const montoSaldo = 0;
       const montoEquipo = parteDe(Math.max(0, v.equipo), pctEquipo);
       return {
         moneda,

@@ -165,7 +165,6 @@ export function GananciasGerente({
       {semana.length ? (
         semana.map((l) => (
           <View key={l.moneda} style={{ gap: 4 }} testID={`gerente-semana-${l.moneda}`}>
-            {fila(t.deSaldo, dinero(l.montoSaldo, l.moneda))}
             {fila(t.deEquipo, dinero(l.montoEquipo, l.moneda))}
             {fila(t.total, dinero(l.total, l.moneda), true)}
           </View>

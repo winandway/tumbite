@@ -386,7 +386,7 @@ const leerLiq = (m: Awaited<ReturnType<typeof conGanancias>>['m'], gid: string) 
     .then((r) => r.results);
 
 describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
-  it('10 % del saldo que vende su Punto y 15 % de lo que Divoox gana con su equipo desde que cada uno entró, por moneda; repetir no duplica', async () => {
+  it('15 % de lo que Divoox gana con su equipo desde que cada uno entró, por moneda; el 10 % del saldo NO se paga aquí otra vez; repetir no duplica', async () => {
     const { m, g } = await conGanancias();
     expect(await liquidarSemana(m.DB, SEMANA)).toBe(2);
     expect(await liquidarSemana(m.DB, SEMANA)).toBe(0);
@@ -398,9 +398,10 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
         comision_equipo: 1300,
         pct_saldo: 10,
         pct_equipo: 15,
-        monto_saldo: 300,
+        // C-COMISION-UNA-VEZ: el 10 % del saldo va en su caja, no aquí (nunca 20 % sobre la misma venta).
+        monto_saldo: 0,
         monto_equipo: 195,
-        total: 495,
+        total: 195,
         estado: 'por_pagar',
       },
       {
@@ -445,7 +446,7 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
         moneda: 'USD',
         saldo_vendido: 3000,
         comision_equipo: 1000,
-        total: 450,
+        total: 150,
       }),
     ]);
   });
@@ -469,7 +470,7 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
     expect(usd).toMatchObject({
       semana: SEMANA,
       estado: 'por_pagar',
-      total: 495,
+      total: 195,
       pagadaEn: null,
       referenciaPago: null,
     });
@@ -495,7 +496,7 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
     });
     expect(otra.estado).toBe(409);
     const vista = (await equipo('GET', '/datos/admin/gerentes-zona')).datos.gerentes[0];
-    expect(vista.ganancias.pagado).toEqual([{ moneda: 'USD', total: 495 }]);
+    expect(vista.ganancias.pagado).toEqual([{ moneda: 'USD', total: 195 }]);
     expect(vista.ganancias.porPagar).toEqual([{ moneda: 'VES', total: 3000 }]);
     expect(vista.caja).toMatchObject({
       agenteId: 'ag-yus',
@@ -523,7 +524,7 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
     });
     expect(Array.isArray(r.datos.gerente.ganancias.semanaEnCurso)).toBe(true);
     expect(r.datos.gerente.ganancias.liquidaciones).toEqual([
-      expect.objectContaining({ semana: SEMANA, moneda: 'USD', total: 495, estado: 'por_pagar' }),
+      expect.objectContaining({ semana: SEMANA, moneda: 'USD', total: 195, estado: 'por_pagar' }),
       expect.objectContaining({ semana: SEMANA, moneda: 'VES', total: 3000, estado: 'por_pagar' }),
     ]);
     const otro = await m.cuenta('repartidor', 'Rita Ruta');

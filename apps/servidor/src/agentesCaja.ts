@@ -1,3 +1,5 @@
+import { PORCENTAJES_GERENTE_FABRICA } from '@tumbite/compartido';
+import { leerPorcentajes } from './gerentesZona';
 import { distanciaKm } from '@tumbite/compartido';
 import { anotarAccion, anotarEnAgente, type Agente, ciudadAgentes } from './agentes';
 import { hashClave, nuevoId, verificarClave } from './cripto';
@@ -371,7 +373,7 @@ export async function deshacerVenta(
  * fábrica en toda ciudad (también las nuevas). El equipo lo cambia a mano por ciudad y, si quiere, por
  * agente. En puntos básicos: 1000 = 10 %.
  */
-export const COMISION_AGENTE_FABRICA_BP = 1000;
+export const COMISION_AGENTE_FABRICA_BP = PORCENTAJES_GERENTE_FABRICA.saldo * 100;
 
 /** Comisión en centavos sobre un monto (sin valor = la de fábrica). */
 export const comisionDe = (monto: number, bp: number | null) => {
@@ -386,7 +388,9 @@ export async function comisionBpDe(db: D1Database, agenteId: string): Promise<nu
       `SELECT COALESCE(a.comision_bp, c.comision_bp, ?2) AS bp FROM agentes a
          LEFT JOIN agentes_ciudad c ON c.zona_id = a.zona_id WHERE a.id = ?1`,
     )
-    .bind(agenteId, COMISION_AGENTE_FABRICA_BP)
+    // Sin valor propio ni de su ciudad: el «del saldo que vende (%)» del Gerente de Zona (una sola
+    // fuente para el 10 %, que el equipo cambia en «Gerentes de Zona», porcentajes).
+    .bind(agenteId, (await leerPorcentajes(db)).saldo * 100)
     .first<{ bp: number }>();
   return Number(f?.bp ?? COMISION_AGENTE_FABRICA_BP);
 }
