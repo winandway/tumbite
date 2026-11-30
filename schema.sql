@@ -1667,6 +1667,25 @@ CREATE TABLE IF NOT EXISTS conductor_bloqueos (
 );
 CREATE INDEX IF NOT EXISTS conductor_bloqueos_vivos ON conductor_bloqueos(conductor_id) WHERE levantado_en IS NULL;
 
+-- C-PEDIR-NO-QUITA-VERDE (30 nov 2026): lo que el equipo pidió de nuevo a un conductor (una foto o un
+-- documento). Mientras corre el plazo (7 días por defecto, configurable) NO lo bloquea; al vencer sin
+-- reemplazo, o si el equipo marcó «bloquear hasta que lo mande», queda un bloqueo en conductor_bloqueos
+-- que se levanta solo al subir lo pedido.
+CREATE TABLE IF NOT EXISTS pedidos_reemplazo (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  clave TEXT NOT NULL,
+  motivo TEXT NOT NULL DEFAULT '',
+  vence_en TEXT NOT NULL,
+  bloquear_ya INTEGER NOT NULL DEFAULT 0,
+  bloqueo_id TEXT REFERENCES conductor_bloqueos(id),
+  creado_por TEXT REFERENCES usuarios(id),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelto_en TEXT
+);
+CREATE INDEX IF NOT EXISTS pedidos_reemplazo_abiertos ON pedidos_reemplazo(conductor_id, clave) WHERE resuelto_en IS NULL;
+CREATE INDEX IF NOT EXISTS pedidos_reemplazo_vencen ON pedidos_reemplazo(vence_en) WHERE resuelto_en IS NULL AND bloqueo_id IS NULL;
+
 -- ----- Auditoría de los cambios del panel sobre el catálogo, vehículos y habilitaciones -----
 -- C-ROLES-INTERNOS (29 oct 2026): perfil de cada cuenta del equipo (rol admin). Sin fila = total,
 -- así ninguna cuenta existente pierde acceso. Solo una cuenta «total» cambia estos perfiles.
@@ -2338,6 +2357,58 @@ CREATE TABLE IF NOT EXISTS lote_paquetes (
   lote_id TEXT NOT NULL REFERENCES lotes(id),
   agregado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- C-FLEX-CLASIFICAR (30 nov 2026): clasificación del lote entre el camión y las rutas. Un lote se
+-- reparte en GRUPOS (corredores por dirección dentro de un radio) y cada grupo en SUBGRUPOS (tramos
+-- seguidos de su ruta). Al cerrar un subgrupo nace su ruta, en orden.
+CREATE TABLE IF NOT EXISTS clasif_lotes (
+  lote_id TEXT PRIMARY KEY REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  radio_km REAL NOT NULL,
+  por_subgrupo INTEGER NOT NULL CHECK (por_subgrupo >= 1),
+  max_por_grupo INTEGER NOT NULL CHECK (max_por_grupo >= 1),
+  centro_lat REAL NOT NULL,
+  centro_lng REAL NOT NULL,
+  clasificado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  clasificado_por TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS clasif_grupos (
+  id TEXT PRIMARY KEY,
+  lote_id TEXT NOT NULL REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  numero INTEGER NOT NULL CHECK (numero >= 1),
+  nombre TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL,
+  rumbo INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (lote_id, numero)
+);
+CREATE TABLE IF NOT EXISTS clasif_subgrupos (
+  id TEXT PRIMARY KEY,
+  grupo_id TEXT NOT NULL REFERENCES clasif_grupos(id),
+  lote_id TEXT NOT NULL REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  letra TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'cerrado')),
+  ruta_id TEXT REFERENCES rutas_flex(id),
+  cerrado_en TEXT,
+  cerrado_por TEXT,
+  UNIQUE (grupo_id, letra),
+  CHECK ((estado = 'abierto' AND ruta_id IS NULL) OR (estado = 'cerrado' AND ruta_id IS NOT NULL))
+);
+CREATE TABLE IF NOT EXISTS clasif_paquetes (
+  paquete_id TEXT PRIMARY KEY REFERENCES paquetes(id),
+  lote_id TEXT NOT NULL REFERENCES lotes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  situacion TEXT NOT NULL CHECK (situacion IN ('grupo', 'fuera_de_zona', 'sin_ubicacion', 'retiro', 'aparte')),
+  grupo_id TEXT REFERENCES clasif_grupos(id),
+  subgrupo_id TEXT REFERENCES clasif_subgrupos(id),
+  posicion INTEGER,
+  recibido_en TEXT,
+  recibido_por TEXT,
+  CHECK ((situacion = 'grupo') = (subgrupo_id IS NOT NULL AND posicion IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS clasif_paquetes_lote ON clasif_paquetes (lote_id);
+CREATE INDEX IF NOT EXISTS clasif_paquetes_subgrupo ON clasif_paquetes (subgrupo_id);
 CREATE INDEX IF NOT EXISTS lote_paquetes_lote ON lote_paquetes(lote_id);
 CREATE TABLE IF NOT EXISTS rutas_flex (
   id TEXT PRIMARY KEY,
@@ -5169,7 +5240,17 @@ CREATE TABLE IF NOT EXISTS agentes (
   codigos_fallidos INTEGER NOT NULL DEFAULT 0,
   bloqueado_en TEXT,
   creado_por TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-AGENTE-PIN (30 nov 2026): huella del PIN de 4 números que confirma cada pago, venta y anulación.
+  pin_hash TEXT,
+  pin_fallidos INTEGER NOT NULL DEFAULT 0,
+  -- C-AGENTE-LIMITES: tope de lo vendido en 24 horas (sin valor = el de fábrica).
+  tope_venta_dia INTEGER,
+  -- C-AGENTE-ROL: la cuenta de Divoox desde la que el equipo lo nombró agente (si la hay).
+  usuario_id TEXT,
+  -- C-AGENTES-CERCA: dónde atiende (para «Agentes cerca de ti» en Driver).
+  lat REAL,
+  lng REAL
 );
 CREATE INDEX IF NOT EXISTS agentes_zona ON agentes(zona_id, estado);
 
@@ -5232,7 +5313,12 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   minimo INTEGER NOT NULL DEFAULT 500 CHECK (minimo >= 100),
   tope_conductor_dia INTEGER NOT NULL DEFAULT 20000 CHECK (tope_conductor_dia > 0),
   actualizado_por TEXT,
-  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-AGENTE-COMISION (30 nov 2026): comisión del agente sobre lo vendido, en centésimas de punto
+  -- (250 = 2,5 %). SIN VALOR hasta que Richard la decida: sin valor no se calcula ninguna comisión.
+  comision_bp INTEGER,
+  -- C-AGENTE-DOBLE-FIRMA: desde este monto (centavos) un fondo necesita la firma de otra persona.
+  doble_firma_desde INTEGER
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
@@ -5277,10 +5363,97 @@ CREATE TABLE IF NOT EXISTS ventas_saldo_agente (
   ref_tasa REAL,
   ref_fecha TEXT,
   ref_monto INTEGER,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-AGENTE-CAJA (30 nov 2026): cómo le pagó el conductor al agente: efectivo o pago móvil.
+  medio TEXT NOT NULL DEFAULT 'efectivo'
 );
 CREATE INDEX IF NOT EXISTS ventas_saldo_agente_agente ON ventas_saldo_agente(agente_id, creado_en);
 CREATE INDEX IF NOT EXISTS ventas_saldo_agente_conductor ON ventas_saldo_agente(conductor_id, creado_en);
+
+-- C-AGENTE-DESHACER (30 nov 2026): una venta anulada por el agente en sus primeros 10 minutos. El
+-- disparador `ventas_saldo_agente_anula` quita el saldo al conductor y baja la deuda del agente en la
+-- misma sentencia; la venta queda (el libro solo crece). Una vez por venta (la llave).
+CREATE TABLE IF NOT EXISTS ventas_saldo_agente_anuladas (
+  venta_id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  motivo TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+
+-- C-AGENTE-CIERRE (30 nov 2026): el cierre del día del agente (un toque). Foto de su caja en ese
+-- momento; uno por agente y día (repetir el toque devuelve el mismo).
+CREATE TABLE IF NOT EXISTS agente_cierres (
+  agente_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  fondo INTEGER NOT NULL,
+  deuda INTEGER NOT NULL,
+  pagado INTEGER NOT NULL,
+  pagos INTEGER NOT NULL,
+  vendido INTEGER NOT NULL,
+  ventas INTEGER NOT NULL,
+  efectivo INTEGER NOT NULL,
+  pago_movil INTEGER NOT NULL,
+  anulado INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (agente_id, dia)
+) WITHOUT ROWID;
+
+-- C-AGENTE-LIQUIDACION (30 nov 2026): la liquidación semanal (lunes a domingo, UTC) de lo vendido.
+-- `comision` queda en cero mientras la ciudad no tenga comisión. Al marcarla pagada con su referencia
+-- se anota la entrega en el libro del agente (baja su deuda) con esa misma referencia.
+CREATE TABLE IF NOT EXISTS agente_liquidaciones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  semana TEXT NOT NULL,
+  vendido INTEGER NOT NULL,
+  anulado INTEGER NOT NULL,
+  comision INTEGER NOT NULL DEFAULT 0,
+  comision_bp INTEGER,
+  a_liquidar INTEGER NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'pagada')),
+  referencia TEXT,
+  pagada_en TEXT,
+  pagada_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS agente_liquidaciones_semana ON agente_liquidaciones(agente_id, semana);
+
+-- C-AGENTE-ALERTAS (30 nov 2026): ventas raras, el mismo conductor muchas veces y fondo bajo. Una por
+-- agente, tipo, objeto y día (la llave): repetir la causa no llena la bandeja.
+CREATE TABLE IF NOT EXISTS agente_alertas (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('venta_rara', 'mismo_conductor', 'fondo_bajo', 'pin_bloqueado')),
+  objeto TEXT NOT NULL DEFAULT '',
+  dia TEXT NOT NULL,
+  detalle TEXT NOT NULL DEFAULT '',
+  vista_por TEXT,
+  vista_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS agente_alertas_llave ON agente_alertas(agente_id, tipo, objeto, dia);
+CREATE INDEX IF NOT EXISTS agente_alertas_abiertas ON agente_alertas(vista_en, creado_en);
+
+-- C-AGENTE-DOBLE-FIRMA (30 nov 2026): un fondo grande queda esperando la firma de OTRA persona del
+-- equipo. Al firmarla se anota en el libro con el mismo comprobante.
+CREATE TABLE IF NOT EXISTS agente_fondos_por_firmar (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  comprobante TEXT NOT NULL,
+  motivo TEXT NOT NULL DEFAULT '',
+  pedido_por TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'firmado', 'rechazado')),
+  firmado_por TEXT,
+  firmado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (firmado_por IS NULL OR firmado_por <> pedido_por)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS agente_fondos_por_firmar_vivo ON agente_fondos_por_firmar(agente_id, comprobante) WHERE estado <> 'rechazado';
 
 -- C-REGALO-VIAJE-REAL (19 nov 2026, todos los países): un viaje con regalo de Divoox que no se pudo
 -- comprobar como real (sin moverse, demasiado corto, lejos del destino) deja el regalo en revisión.
@@ -5469,6 +5642,10 @@ CREATE INDEX IF NOT EXISTS rezagados_mensajes_dia ON rezagados_mensajes(creado_e
 -- C-WHATSAPP-FALTA (25 nov 2026): el aviso de entrega de Meta busca el mensaje «te falta» por su
 -- referencia (wamid). Parcial: solo cuenta como escritura de más en las filas de WhatsApp.
 CREATE INDEX IF NOT EXISTS rezagados_mensajes_whatsapp ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp';
+-- C-WHATSAPP-PEDIDOS (30 nov 2026): los avisos de pedidos por WhatsApp. Uno solo por persona, aviso y
+-- evento (se aparta ANTES de llamar a Meta) y su búsqueda por la referencia de Meta para el estado.
+CREATE UNIQUE INDEX IF NOT EXISTS rezagados_mensajes_aviso_unico ON rezagados_mensajes(usuario_id, paso, origen) WHERE canal = 'whatsapp_aviso';
+CREATE INDEX IF NOT EXISTS rezagados_mensajes_aviso_ref ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp_aviso';
 -- C-WHATSAPP-ENTRANTE (25 nov 2026): cada mensaje que nos escriben por WhatsApp, por su id de Meta, para
 -- que un reintento de Meta no lo procese dos veces, y el tope por número al día. Sin el número en claro:
 -- solo su huella (HMAC). Se limpia sola a los 7 días. Sin REFERENCES a propósito.
@@ -5910,6 +6087,51 @@ CREATE TABLE IF NOT EXISTS postulaciones_gerente (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS postulaciones_gerente_estado ON postulaciones_gerente(estado, creado_en);
+
+-- 0.5b-2 (30 nov 2026): el llamado a conectarse cuando la ciudad está en rojo. Una fila por llamado
+-- (los topes por persona se cuentan aquí) y `conectado_en` si se conectó por el aviso.
+CREATE TABLE IF NOT EXISTS llamados_conectarse (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  conectado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS llamados_conectarse_conductor ON llamados_conectarse(conductor_id, creado_en);
+CREATE INDEX IF NOT EXISTS llamados_conectarse_dia ON llamados_conectarse(creado_en);
+-- Quien no quiere recibir los llamados a conectarse (lo apaga en su perfil de Driver).
+CREATE TABLE IF NOT EXISTS llamados_bajas (
+  usuario_id TEXT PRIMARY KEY,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 0.5b-3 (30 nov 2026): bonos por meta armados desde el panel. El premio se crea con una sola sentencia
+-- que comprueba presupuesto y cupo contando los premios (uno por conductor y meta).
+CREATE TABLE IF NOT EXISTS metas_bono (
+  id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicios_json TEXT NOT NULL,
+  objetivo INTEGER NOT NULL CHECK (objetivo > 0),
+  bono INTEGER NOT NULL CHECK (bono > 0),
+  moneda TEXT NOT NULL,
+  presupuesto INTEGER NOT NULL CHECK (presupuesto > 0),
+  tope_ganadores INTEGER,
+  inicio TEXT NOT NULL,
+  fin TEXT NOT NULL,
+  activa INTEGER NOT NULL DEFAULT 1,
+  creado_por TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS metas_bono_vigentes ON metas_bono(activa, fin);
+CREATE TABLE IF NOT EXISTS metas_bono_premios (
+  meta_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (meta_id, conductor_id)
+);
 
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
