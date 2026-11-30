@@ -569,6 +569,11 @@
   "bitacora": [
     {
       "fecha": "2026-11-30",
+      "titulo": "«Gerente de Zona» en lugar de «líder», en vivo",
+      "texto": "Todas las cuentas de todos los países. En Divoox Driver, quien es parte de un equipo ve «Gerente de Zona» con el nombre de su Gerente, en español y en inglés. El mensaje de WhatsApp del Gerente a su gente dice «soy tu Gerente de Zona en Divoox», y la guía y Camila hablan de Gerente de Zona. En «Mi equipo», la fecha de cada persona es el día en que creó su cuenta. Comprobado en vivo a 375 píxeles con cuentas de prueba."
+    },
+    {
+      "fecha": "2026-11-30",
       "titulo": "Prueba real de los 5 dólares de bienvenida, por la app",
       "texto": "Venezuela, Puerto Ordaz, en producción con cuentas de prueba. Los tres reciben sus 5 dólares. Cliente: al confirmar su celular, con su aviso; se arregló que el Wallet no mostraba el saldo, ahora lo muestra con lo que es regalo, cuándo vence y sus movimientos. Negocio: al aprobarlo, y lo ve en Divoox Merchant; se arregló el inicio que decía en rojo «completa tus datos» sin botón. Conductor: al quedar listo, con el aviso «Te regalamos 5 dólares de saldo»; se arregló que solo veía «Recarga saldo» y nunca que le faltaba enviar su moto, ahora ve primero lo que lo frena y «Tu regalo te espera». Servidor y panel en vivo. Las apps de cliente y Driver llevan estos arreglos en la próxima versión, cuando Google termine la revisión en curso."
     },
