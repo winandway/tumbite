@@ -3,9 +3,10 @@ import { mundo } from '../pruebas/ayuda';
 import { EL_VIGIA, abrirComida } from '../pruebas/comidaVe';
 
 /**
- * C-AGENTE-CODIGO-WHATSAPP (30 nov 2026, Gerencia: «el agente entra con código por WhatsApp») —
- * todos los países con WhatsApp. Meta va SIMULADO. Comprobado en ROJO: sin el envío por WhatsApp
- * el código solo salía por correo y la respuesta no decía el canal.
+ * C-AGENTE-SOLO-CELULAR y C-AGENTE-CODIGO-WHATSAPP (30 nov 2026, Richard por Gerencia: «los agentes
+ * solo tienen celular») — todos los países con WhatsApp. Meta va SIMULADO. Comprobado en ROJO: sin la
+ * entrada por celular el agente necesitaba correo y contraseña; sin el PIN en la entrada bastaba el
+ * código; sin el correo opcional el alta pedía correo.
  */
 const META = {
   STRIPE_SECRET_KEY: 'sk_test_x',
@@ -30,42 +31,88 @@ function simularMeta() {
 }
 afterEach(() => vi.unstubAllGlobals());
 
-async function agenteDePrueba(deCuenta: boolean) {
+async function escenario() {
   const enviados = simularMeta();
   const m = mundo(META, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Cliente El Vigía');
   expect((await abrirComida({ m, admin, cliente })).estado).toBe(201);
-  const correo = `agente-${Math.random().toString(36).slice(2)}@ejemplo.com`;
-  const r = await m.llamar(
-    'POST',
-    '/datos/admin/agentes',
-    { nombre: 'Soporte Agente', correo, zonaId: EL_VIGIA.id, direccion: 'Local 1' },
-    admin.token,
-  );
-  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
-  const token = new URL(r.datos.enlace.enlacePrueba).searchParams.get('token');
-  const clave = 'clave-de-agente-1';
-  expect((await m.llamar('POST', '/datos/agent/password', { token, clave })).estado).toBe(200);
-  await m.DB.prepare('UPDATE agentes SET telefono = ?, usuario_id = ? WHERE id = ?')
-    .bind(CELULAR, deCuenta ? admin.id : null, r.datos.agente.id)
-    .run();
-  const entrada = await m.llamar('POST', '/datos/agent/login', { correo, clave });
-  return { entrada, enviados };
+  const galleta = (res: Response) => (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const entrar = (telefono: string) => m.llamar('POST', '/datos/agent/login/phone', { telefono });
+  const verificar = (cookie: string, cuerpo: Record<string, unknown>) =>
+    m.llamar('POST', '/datos/agent/verify', cuerpo, undefined, { cookie });
+  const agente = (ruta: string, cookie: string, metodo = 'GET', cuerpo?: unknown) =>
+    m.llamar(metodo, `/datos/agent/${ruta}`, cuerpo, undefined, { cookie });
+  return { m, admin, enviados, galleta, entrar, verificar, agente };
 }
 
-describe('C-AGENTE-CODIGO-WHATSAPP · el código de entrada del agente va por WhatsApp', () => {
-  it('un agente nacido de una cuenta, con celular, recibe el código por WhatsApp', async () => {
-    const { entrada, enviados } = await agenteDePrueba(true);
-    expect(entrada.estado, JSON.stringify(entrada.datos)).toBe(200);
-    expect(entrada.datos.canal).toBe('whatsapp');
-    expect(enviados).toEqual([CELULAR.replace('+', '')].map((x) => expect.stringContaining(x)));
+describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
+  it('nace sin correo ni contraseña; entra con celular, código por WhatsApp y su PIN', async () => {
+    const x = await escenario();
+    const alta = await x.m.llamar(
+      'POST',
+      '/datos/admin/agentes',
+      { nombre: 'Soporte Agente', telefono: CELULAR, zonaId: EL_VIGIA.id, direccion: 'Local 1' },
+      x.admin.token,
+    );
+    expect(alta.estado, JSON.stringify(alta.datos)).toBe(201);
+    // Sin correo: no se muestra ninguno; la bienvenida trae el mensaje y el enlace del panel.
+    expect(alta.datos.agente.correo).toBe('');
+    expect(alta.datos.bienvenida.mensaje).toContain('divoox.com/es/agent');
+    expect(alta.datos.bienvenida.whatsapp).toMatch(/^https:\/\/wa\.me\/584141230001\?text=/);
+    // Otro agente con el mismo celular, no.
+    const otro = await x.m.llamar(
+      'POST',
+      '/datos/admin/agentes',
+      { nombre: 'Otro Agente', telefono: '0414-1230001', zonaId: EL_VIGIA.id },
+      x.admin.token,
+    );
+    expect(otro.estado).toBe(409);
+
+    // Primera vez: celular → código por WhatsApp; todavía no tiene PIN.
+    x.enviados.length = 0;
+    const r1 = await x.entrar(CELULAR);
+    expect(r1.estado, JSON.stringify(r1.datos)).toBe(200);
+    expect(r1.datos).toMatchObject({ paso: 'codigo', canal: 'whatsapp', pidePin: false });
+    expect(x.enviados).toEqual(['584141230001']);
+    const v1 = await x.verificar(x.galleta(r1.res), { codigo: r1.datos.codigoPrueba });
+    expect(v1.estado, JSON.stringify(v1.datos)).toBe(200);
+    const s1 = x.galleta(v1.res);
+    expect((await x.agente('me', s1)).datos.agente.tienePin).toBe(false);
+    expect((await x.agente('pin', s1, 'POST', { pin: '7391' })).estado).toBe(200);
+    await x.agente('logout', s1, 'POST');
+
+    // Desde ahora: celular, código y PIN. Sin el PIN, el código solo no abre el panel.
+    const r2 = await x.entrar('0414-123.0001');
+    expect(r2.datos).toMatchObject({ canal: 'whatsapp', pidePin: true });
+    const sinPin = await x.verificar(x.galleta(r2.res), { codigo: r2.datos.codigoPrueba });
+    expect(sinPin.estado).toBe(401);
+    const conPin = await x.verificar(x.galleta(r2.res), {
+      codigo: r2.datos.codigoPrueba,
+      pin: '7391',
+    });
+    expect(conPin.estado, JSON.stringify(conPin.datos)).toBe(200);
+    expect((await x.agente('me', x.galleta(conPin.res))).estado).toBe(200);
   });
 
-  it('sin cuenta detrás, el código sale por correo y la respuesta lo dice', async () => {
-    const { entrada, enviados } = await agenteDePrueba(false);
-    expect(entrada.estado).toBe(200);
-    expect(entrada.datos.canal).toBe('correo');
-    expect(enviados).toEqual([]);
+  it('un número que no es de un agente recibe la misma respuesta y no se manda nada', async () => {
+    const x = await escenario();
+    const r = await x.entrar('+584149990000');
+    expect(r.estado).toBe(200);
+    expect(r.datos).toEqual({ paso: 'codigo', canal: 'whatsapp', pidePin: true });
+    expect(x.enviados).toEqual([]);
+    const v = await x.verificar(x.galleta(r.res), { codigo: '123456', pin: '1111' });
+    expect(v.estado).toBe(410);
+  });
+
+  it('el alta sin celular no pasa', async () => {
+    const x = await escenario();
+    const r = await x.m.llamar(
+      'POST',
+      '/datos/admin/agentes',
+      { nombre: 'Sin Celular', correo: 'sin@ejemplo.com', zonaId: EL_VIGIA.id },
+      x.admin.token,
+    );
+    expect(r.estado).toBe(400);
   });
 });

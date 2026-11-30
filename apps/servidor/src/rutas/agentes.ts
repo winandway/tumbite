@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { zCelular } from '@tumbite/compartido';
+import { telefonoCanonico, zCelular } from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
@@ -42,7 +42,9 @@ import {
   pagarLiquidacion,
   pedirFondoGrande,
   ponerPin,
+  tienePin,
 } from '../agentesCaja';
+import { bienvenidaAgente, correoInterno, esCorreoInterno } from '../agentesEntrada';
 import { enviarCorreo } from '../correo';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
@@ -153,36 +155,27 @@ async function escudoAgente(c: Context<{ Bindings: Env; Variables: Variables }>)
     );
 }
 
-agentes.post('/agent/login', async (c) => {
-  await escudoAgente(c);
-  const d = await leerCuerpo(
-    c,
-    z.object({ correo: z.string().trim().toLowerCase().max(200), clave: z.string().max(200) }),
-  );
-  const db = base(c);
-  const a = await db
-    .prepare(
-      'SELECT id, nombre, correo, idioma, estado, clave_hash, telefono, usuario_id FROM agentes WHERE correo = ?',
-    )
-    .bind(d.correo)
-    .first<{
-      id: string;
-      nombre: string;
-      correo: string;
-      idioma: string;
-      estado: string;
-      clave_hash: string | null;
-      telefono: string | null;
-      usuario_id: string | null;
-    }>();
-  // Mismo mensaje y mismo tiempo si el correo no existe, la clave está mal o la cuenta no tiene clave.
-  const claveOk = await verificarClave(d.clave, a?.clave_hash ?? (await hashFalso()));
-  if (!a || !a.clave_hash || !claveOk) {
-    if (a) await anotarAccion(db, a.id, 'entrada_fallida', '', '', ipDe(c));
-    throw new ErrorDatos('El correo o la contraseña no coinciden.', undefined, 401);
-  }
-  if (a.estado !== 'activo')
-    throw new ErrorDatos('Tu cuenta de agente está suspendida. Habla con Divoox.', undefined, 403);
+type AgenteEntrada = {
+  id: string;
+  nombre: string;
+  correo: string;
+  idioma: string;
+  estado: string;
+  telefono: string | null;
+  usuario_id: string | null;
+  creado_por: string | null;
+  pin_hash: string | null;
+};
+const COLUMNAS_ENTRADA =
+  'id, nombre, correo, idioma, estado, telefono, usuario_id, creado_por, pin_hash';
+
+/**
+ * Abre la sesión a medias y manda el código de 6 números. C-AGENTE-SOLO-CELULAR (30 nov 2026,
+ * Richard por Gerencia: «los agentes solo tienen celular»): primero por WhatsApp a su celular; el
+ * envío queda anotado a su cuenta o, si no nació de una, a quien lo nombró (sms_enviados exige una
+ * cuenta del sistema). Si WhatsApp no sale y tiene un correo de verdad, por correo.
+ */
+async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada) {
   const token = nuevoToken();
   const codigo = String(100_000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 900_000));
   await db
@@ -199,28 +192,34 @@ agentes.post('/agent/login', async (c) => {
     )
     .run();
   const en = a.idioma !== 'es';
-  // C-AGENTE-CODIGO-WHATSAPP: el código va primero por WhatsApp al celular del agente (como los
-  // grandes, que confirman la entrada en el teléfono). Solo si el agente nació de una cuenta (el envío
-  // queda anotado a esa cuenta) y WhatsApp sale hoy a ese número. Si no sale, va por correo.
-  if (
-    a.telefono &&
-    a.usuario_id &&
-    (await canalesPara(c.env, db, a.telefono)).includes('whatsapp')
-  ) {
+  const pidePin = Boolean(a.pin_hash);
+  const listo = (canal: 'whatsapp' | 'correo') => {
+    c.header('Set-Cookie', cookie(token, MINUTOS_CODIGO * 60));
+    // En local y en el sitio de pruebas el código vuelve en la respuesta (no sale ningún mensaje).
+    return c.json({
+      paso: 'codigo',
+      canal,
+      pidePin,
+      ...(enLocalOPruebas(c) ? { codigoPrueba: codigo } : {}),
+    });
+  };
+  const anotarA = a.usuario_id ?? a.creado_por;
+  if (a.telefono && anotarA && (await canalesPara(c.env, db, a.telefono)).includes('whatsapp')) {
     const ref = await enviarCodigoWhatsapp(c.env, db, {
-      usuarioId: a.usuario_id,
+      usuarioId: anotarA,
       para: a.telefono,
       codigo,
       idioma: en ? 'en' : 'es',
     });
-    if (ref) {
-      c.header('Set-Cookie', cookie(token, MINUTOS_CODIGO * 60));
-      return c.json({
-        paso: 'codigo',
-        canal: 'whatsapp',
-        ...(enLocalOPruebas(c) ? { codigoPrueba: codigo } : {}),
-      });
-    }
+    if (ref) return listo('whatsapp');
+  }
+  if (esCorreoInterno(a.correo)) {
+    if (enLocalOPruebas(c)) return listo('whatsapp');
+    throw new ErrorDatos(
+      'No pudimos mandarte el código por WhatsApp. Intenta de nuevo en un minuto.',
+      undefined,
+      503,
+    );
   }
   const envio = await enviarCorreo(c.env, {
     de: 'avisos',
@@ -228,8 +227,8 @@ agentes.post('/agent/login', async (c) => {
     idioma: en ? 'en' : 'es',
     asunto: en ? `Your Divoox Agent code: ${codigo}` : `Tu código de Agente Divoox: ${codigo}`,
     texto: en
-      ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nYour code to sign in to the Divoox Agent panel is ${codigo}. It works once and expires in ${MINUTOS_CODIGO} minutes.\n\nIf you didn’t try to sign in, change your password and tell Divoox right away.`
-      : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nTu código para entrar al panel de Agente Divoox es ${codigo}. Sirve una vez y vence en ${MINUTOS_CODIGO} minutos.\n\nSi no intentaste entrar, cambia tu contraseña y avísale a Divoox enseguida.`,
+      ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nYour code to sign in to the Divoox Agent panel is ${codigo}. It works once and expires in ${MINUTOS_CODIGO} minutes.\n\nIf you didn’t try to sign in, tell Divoox right away.`
+      : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nTu código para entrar al panel de Agente Divoox es ${codigo}. Sirve una vez y vence en ${MINUTOS_CODIGO} minutos.\n\nSi no intentaste entrar, avísale a Divoox enseguida.`,
   });
   if (!envio.ok && !enLocalOPruebas(c))
     throw new ErrorDatos(
@@ -237,23 +236,82 @@ agentes.post('/agent/login', async (c) => {
       undefined,
       503,
     );
-  c.header('Set-Cookie', cookie(token, MINUTOS_CODIGO * 60));
-  // En local y en el sitio de pruebas el código vuelve en la respuesta (los correos de prueba no salen).
-  return c.json({
-    paso: 'codigo',
-    canal: 'correo',
-    ...(enLocalOPruebas(c) ? { codigoPrueba: codigo } : {}),
-  });
+  return listo('correo');
+}
+
+/**
+ * C-AGENTE-SOLO-CELULAR: el agente entra con su número de celular. Responde igual exista o no el
+ * número (nadie averigua quién es agente); sin agente no se manda nada y el código nunca sirve.
+ */
+agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
+  await escudoAgente(c);
+  const d = await leerCuerpo(c, z.object({ telefono: z.string().trim().min(7).max(30) }));
+  const db = base(c);
+  const a = await agentePorCelular(db, d.telefono);
+  if (!a || a.estado !== 'activo') {
+    if (a) await anotarAccion(db, a.id, 'entrada_fallida', '', 'suspendido', ipDe(c));
+    c.header('Set-Cookie', cookie(nuevoToken(), MINUTOS_CODIGO * 60));
+    return c.json({ paso: 'codigo', canal: 'whatsapp', pidePin: true });
+  }
+  return abrirConCodigo(c, db, a);
+});
+
+async function agentePorCelular(db: D1Database, escrito: string): Promise<AgenteEntrada | null> {
+  const digitos = escrito.replace(/\D/g, '');
+  if (digitos.length < 7) return null;
+  // Los celulares se guardaron como se escribieron: se filtra por los últimos 7 dígitos y se
+  // compara la llave completa con el país de la ciudad de cada uno.
+  const r = await db
+    .prepare(
+      `SELECT ${COLUMNAS_ENTRADA.split(', ')
+        .map((x) => `a.${x}`)
+        .join(', ')}, z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id
+        WHERE a.telefono IS NOT NULL
+          AND replace(replace(replace(replace(replace(a.telefono, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') LIKE '%' || ?`,
+    )
+    .bind(digitos.slice(-7))
+    .all<AgenteEntrada & { pais: string }>();
+  // Lo escrito se lee con el país de cada agente («0414…» en Venezuela es +58 414…).
+  return (
+    r.results.find((x) => {
+      const suyo = telefonoCanonico(x.telefono, x.pais);
+      return suyo !== null && suyo === telefonoCanonico(escrito, x.pais);
+    }) ?? null
+  );
+}
+
+agentes.post('/agent/login', async (c) => {
+  await escudoAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ correo: z.string().trim().toLowerCase().max(200), clave: z.string().max(200) }),
+  );
+  const db = base(c);
+  const a = await db
+    .prepare(`SELECT ${COLUMNAS_ENTRADA}, clave_hash FROM agentes WHERE correo = ?`)
+    .bind(d.correo)
+    .first<AgenteEntrada & { clave_hash: string | null }>();
+  // Mismo mensaje y mismo tiempo si el correo no existe, la clave está mal o la cuenta no tiene clave.
+  const claveOk = await verificarClave(d.clave, a?.clave_hash ?? (await hashFalso()));
+  if (!a || !a.clave_hash || !claveOk) {
+    if (a) await anotarAccion(db, a.id, 'entrada_fallida', '', '', ipDe(c));
+    throw new ErrorDatos('El correo o la contraseña no coinciden.', undefined, 401);
+  }
+  if (a.estado !== 'activo')
+    throw new ErrorDatos('Tu cuenta de agente está suspendida. Habla con Divoox.', undefined, 403);
+  return abrirConCodigo(c, db, a);
 });
 
 agentes.post('/agent/verify', async (c) => {
-  const { codigo } = await leerCuerpo(
+  const { codigo, pin } = await leerCuerpo(
     c,
     z.object({
       codigo: z
         .string()
         .trim()
         .regex(/^\d{6}$/, { error: 'Escribe los 6 números del código.' }),
+      // C-AGENTE-SOLO-CELULAR: con el código, su PIN (si ya lo creó).
+      pin: z.string().max(4).optional(),
     }),
   );
   const db = base(c);
@@ -286,6 +344,12 @@ agentes.post('/agent/verify', async (c) => {
     await anotarAccion(db, s.agente_id, 'codigo_entrada_fallido', '', '', ipDe(c));
     throw new ErrorDatos('El código no coincide.', 'codigo', 403);
   }
+  // C-AGENTE-SOLO-CELULAR: si ya creó su PIN, entrar lo pide (cinco equivocados bloquean el panel).
+  const ag = await db
+    .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
+    .bind(s.agente_id)
+    .first<Agente>();
+  if (ag && (await tienePin(db, ag.id))) await exigirPin(db, ag, pin);
   await db.batch([
     // Una sola sesión a la vez: entrar en otro aparato cierra la anterior.
     db
@@ -726,6 +790,15 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
   if (!cuenta) throw new ErrorDatos('Esa cuenta no existe o está apagada.', 'usuarioId', 404);
   if (await db.prepare('SELECT 1 FROM agentes WHERE usuario_id = ?').bind(cuenta.id).first())
     throw new ErrorDatos('Esa cuenta ya es Agente Divoox.', 'usuarioId', 409);
+  // C-AGENTE-SOLO-CELULAR: el agente entra con su celular; sin celular en la cuenta no se puede.
+  if (!cuenta.telefono || !telefonoCanonico(cuenta.telefono))
+    throw new ErrorDatos(
+      'Esa cuenta no tiene celular. El agente entra con su celular: agrégalo primero.',
+      'usuarioId',
+      409,
+    );
+  if (await agentePorCelular(db, cuenta.telefono))
+    throw new ErrorDatos('Ya hay un agente con ese celular.', 'usuarioId', 409);
   const id = nuevoId();
   const idioma = cuenta.idioma === 'en' ? 'en' : 'es';
   const r = await db
@@ -736,7 +809,7 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     .bind(
       id,
       cuenta.nombre,
-      cuenta.correo,
+      cuenta.correo || correoInterno(id),
       cuenta.telefono,
       idioma,
       d.zonaId,
@@ -751,13 +824,14 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
   if (!r.meta.changes)
     throw new ErrorDatos('Ya hay un agente con el correo de esa cuenta.', 'usuarioId', 409);
   await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
-  const enlace = await mandarEnlaceClave(c, {
-    id,
+  const agente = (await listarAgentes(db, id))[0];
+  const bienvenida = await bienvenidaAgente(c.env, db, {
     nombre: cuenta.nombre,
-    correo: cuenta.correo,
+    telefono: cuenta.telefono,
     idioma,
+    ciudad: String(agente?.ciudad ?? ''),
   });
-  return c.json({ agente: (await listarAgentes(db, id))[0], enlace }, 201);
+  return c.json({ agente, bienvenida }, 201);
 });
 
 agentes.post('/admin/agentes', async (c) => {
@@ -766,7 +840,16 @@ agentes.post('/admin/agentes', async (c) => {
     c,
     z.object({
       ...datosAgente,
-      correo: z.email({ error: 'Escribe un correo válido.' }).trim().toLowerCase().max(200),
+      // C-AGENTE-SOLO-CELULAR: el celular es obligatorio; el correo, opcional.
+      telefono: zCelular().pipe(
+        z.string().trim().min(7, { error: 'Escribe el celular del agente: entra con él.' }).max(30),
+      ),
+      correo: z
+        .union([
+          z.literal(''),
+          z.email({ error: 'Escribe un correo válido.' }).trim().toLowerCase().max(200),
+        ])
+        .default(''),
       topePago: topes.topePago.default(10_000),
       topeDia: topes.topeDia.default(50_000),
       topeVenta: topes.topeVenta.default(10_000),
@@ -778,7 +861,11 @@ agentes.post('/admin/agentes', async (c) => {
     }),
   );
   const db = base(c);
-  await ciudadAgentes(db, d.zonaId);
+  const ciudad = await ciudadAgentes(db, d.zonaId);
+  if (!telefonoCanonico(d.telefono, ciudad.pais))
+    throw new ErrorDatos('Escribe el celular con su código de país (+58…, +1…).', 'telefono');
+  if (await agentePorCelular(db, d.telefono))
+    throw new ErrorDatos('Ya hay un agente con ese celular.', 'telefono', 409);
   const id = nuevoId();
   const r = await db
     .prepare(
@@ -788,8 +875,8 @@ agentes.post('/admin/agentes', async (c) => {
     .bind(
       id,
       d.nombre,
-      d.correo,
-      d.telefono || null,
+      d.correo || correoInterno(id),
+      d.telefono,
       d.idioma,
       d.zonaId,
       d.direccion,
@@ -807,13 +894,14 @@ agentes.post('/admin/agentes', async (c) => {
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Ya hay un agente con ese correo.', 'correo', 409);
   await auditar(db, u.id, 'agente.crear', `agente:${id}`, { ...d }).run();
-  const enlace = await mandarEnlaceClave(c, {
-    id,
+  const agente = (await listarAgentes(db, id))[0];
+  const bienvenida = await bienvenidaAgente(c.env, db, {
     nombre: d.nombre,
-    correo: d.correo,
+    telefono: d.telefono,
     idioma: d.idioma,
+    ciudad: String(agente?.ciudad ?? ''),
   });
-  return c.json({ agente: (await listarAgentes(db, id))[0], enlace }, 201);
+  return c.json({ agente, bienvenida }, 201);
 });
 
 agentes.get('/admin/agentes/:id', async (c) => {

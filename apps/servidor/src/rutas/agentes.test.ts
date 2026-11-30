@@ -697,10 +697,18 @@ describe('C-AGENTE-DIVOOX: privilegio mínimo', () => {
     const r = await m.admin('POST', 'agentes', {
       nombre: 'Agente Ejemplo',
       correo: 'agente.nuevo@ejemplo.com',
+      telefono: '+584125550077',
       zonaId: EL_VIGIA.id,
     });
-    const token = new URL(r.datos.enlace.enlacePrueba).searchParams.get('token');
-    expect(r.datos.enlace.enlacePrueba).toContain('/es/agent/password?token=');
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    // C-AGENTE-SOLO-CELULAR: el alta ya no manda contraseña; quien tiene correo la pide si la quiere.
+    const olvido = await m.e.m.llamar('POST', '/datos/agent/password/forgot', {
+      correo: 'agente.nuevo@ejemplo.com',
+    });
+    const enlace = (olvido.datos.enlacePrueba ?? olvido.datos.enlace?.enlacePrueba) as string;
+    const token = new URL(enlace).searchParams.get('token');
+    const r2 = { datos: { enlace: { enlacePrueba: enlace } } };
+    expect(r2.datos.enlace.enlacePrueba).toContain('/es/agent/password?token=');
     expect(
       (await m.e.m.llamar('POST', '/datos/agent/password', { token, clave: 'corta' })).estado,
     ).toBe(400);
@@ -718,6 +726,7 @@ describe('C-AGENTE-DIVOOX: privilegio mínimo', () => {
         await m.admin('POST', 'agentes', {
           nombre: 'Agente Ejemplo',
           correo: 'agente.nuevo@ejemplo.com',
+          telefono: '+584125550078',
           zonaId: EL_VIGIA.id,
         })
       ).estado,

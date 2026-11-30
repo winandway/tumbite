@@ -43,36 +43,51 @@ export async function mundo() {
       topeConductorDia: 20_000,
       ...cuerpo,
     });
-  /** Crea un agente, le pone contraseña con su enlace y lo deja con la sesión abierta (dos pasos). */
+  /**
+   * Crea un agente con su celular (C-AGENTE-SOLO-CELULAR), con PIN y, para las pruebas viejas de la
+   * entrada por correo, también una contraseña; lo deja con la sesión abierta por su celular.
+   */
+  let nAgente = 0;
   const agente = async (nombre = 'Casa de Cambio Ejemplo', zonaId = EL_VIGIA.id, entrar = true) => {
     const correo = `agente-${Math.random().toString(36).slice(2)}@ejemplo.com`;
-    const r = await admin('POST', 'agentes', { nombre, correo, zonaId, direccion: 'Local 1' });
+    nAgente++;
+    const telefono = `+5841255500${String(10 + nAgente).padStart(2, '0')}`;
+    const r = await admin('POST', 'agentes', {
+      nombre,
+      correo,
+      telefono,
+      zonaId,
+      direccion: 'Local 1',
+    });
     expect(r.estado, JSON.stringify(r.datos)).toBe(201);
-    const token = new URL(r.datos.enlace.enlacePrueba).searchParams.get('token');
     const clave = 'clave-de-agente-1';
-    expect((await e.m.llamar('POST', '/datos/agent/password', { token, clave })).estado).toBe(200);
     const id = r.datos.agente.id as string;
     // C-AGENTE-PIN: cada agente de estas pruebas ya creó su PIN (las pruebas del PIN, en agentesCaja.test.ts).
-    await DB.prepare('UPDATE agentes SET pin_hash = ? WHERE id = ?')
-      .bind(await hashClave(`pin:${id}:${PIN_PRUEBA}`), id)
+    await DB.prepare('UPDATE agentes SET pin_hash = ?, clave_hash = ? WHERE id = ?')
+      .bind(await hashClave(`pin:${id}:${PIN_PRUEBA}`), await hashClave(clave), id)
       .run();
-    return { id, correo, clave, cookie: entrar ? await sesion(correo, clave) : '' };
+    return { id, correo, clave, telefono, cookie: entrar ? await sesionCelular(telefono) : '' };
   };
   const galleta = (res: Response) => (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-  const sesion = async (correo: string, clave: string) => {
-    const r = await e.m.llamar('POST', '/datos/agent/login', { correo, clave });
+  const verificar = async (r: Awaited<ReturnType<typeof e.m.llamar>>, pin = PIN_PRUEBA) => {
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const cookie = galleta(r.res);
     const v = await e.m.llamar(
       'POST',
       '/datos/agent/verify',
-      { codigo: r.datos.codigoPrueba },
+      { codigo: r.datos.codigoPrueba, pin },
       undefined,
       { cookie },
     );
     expect(v.estado, JSON.stringify(v.datos)).toBe(200);
     return galleta(v.res);
   };
+  /** La entrada de siempre: celular, código y PIN. */
+  const sesionCelular = async (telefono: string) =>
+    verificar(await e.m.llamar('POST', '/datos/agent/login/phone', { telefono }));
+  /** La entrada vieja por correo y contraseña (sigue en el servidor para las cuentas que la tienen). */
+  const sesion = async (correo: string, clave: string) =>
+    verificar(await e.m.llamar('POST', '/datos/agent/login', { correo, clave }));
   /** Pagar y vender llevan el PIN (C-AGENTE-PIN) salvo que la prueba mande otro. */
   const conPin = (ruta: string, cuerpo: unknown) =>
     metodoConPin(ruta) && cuerpo && typeof cuerpo === 'object' && !('pin' in cuerpo)
@@ -86,7 +101,21 @@ export async function mundo() {
     e.m.llamar('POST', '/datos/repartidor/cobro-efectivo', { monto }, token);
   const mio = (token: string) =>
     e.m.llamar('GET', '/datos/repartidor/cobro-efectivo', undefined, token);
-  return { e, DB, conductor, admin, ciudad, agente, sesion, como, fondo, pedir, mio, galleta };
+  return {
+    e,
+    DB,
+    conductor,
+    admin,
+    ciudad,
+    agente,
+    sesion,
+    sesionCelular,
+    como,
+    fondo,
+    pedir,
+    mio,
+    galleta,
+  };
 }
 
 export async function listoParaPagar(m: Mundo, ganancias = 2_550, monto = 2_000) {

@@ -347,7 +347,7 @@ describe('C-AGENTE-DOBLE-FIRMA: un fondo grande necesita la firma de otra person
 });
 
 describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', () => {
-  it('se busca la cuenta, se nombra en una ciudad y recibe su enlace; dos veces no', async () => {
+  it('se busca la cuenta, se nombra en una ciudad y recibe su bienvenida; sin celular no; dos veces no', async () => {
     const m = await mundo();
     await m.ciudad();
     const persona = await m.e.m.cuenta('cliente', 'Rosa Pérez');
@@ -356,6 +356,15 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
         .bind(persona.id)
         .first<{ correo: string }>()
     )?.correo as string;
+    // C-AGENTE-SOLO-CELULAR: una cuenta sin celular no se puede nombrar agente (entra con él).
+    const sinCelular = await m.admin('POST', 'agentes/desde-cuenta', {
+      usuarioId: persona.id,
+      zonaId: EL_VIGIA.id,
+    });
+    expect(sinCelular.estado).toBe(409);
+    await m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
+      .bind('+584247770099', '584247770099', persona.id)
+      .run();
     const buscar = await m.admin('GET', `agentes/cuentas?q=${encodeURIComponent(correo)}`);
     expect(buscar.datos.cuentas).toHaveLength(1);
     expect(buscar.datos.cuentas[0]).toMatchObject({ id: persona.id, yaEsAgente: false });
@@ -372,7 +381,8 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
       usuarioId: persona.id,
       zonaId: EL_VIGIA.id,
     });
-    expect(r.datos.enlace).toBeTruthy();
+    expect(r.datos.bienvenida.mensaje).toMatch(/divoox\.com\/(es\/)?agent/);
+    expect(r.datos.bienvenida.whatsapp).toContain('wa.me/584247770099');
     // La búsqueda ya la muestra como agente (queda unida a su cuenta).
     expect(
       (await m.admin('GET', `agentes/cuentas?q=${encodeURIComponent(correo)}`)).datos.cuentas[0]

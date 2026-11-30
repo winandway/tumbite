@@ -14,6 +14,7 @@ import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
 import { ErrorDatos } from './validar';
 import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
+import { esCorreoInterno } from './agentesEntrada';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
@@ -383,7 +384,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
   const fondo = Number(f?.fondo ?? 0);
   return {
     nombre: a.nombre,
-    correo: a.correo,
+    correo: esCorreoInterno(a.correo) ? '' : a.correo,
     idioma: a.idioma,
     ciudad: ciudad.nombre,
     pais: ciudad.pais,
@@ -1144,7 +1145,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
   return results.map((a) => ({
     id: a.id,
     nombre: a.nombre,
-    correo: a.correo,
+    correo: esCorreoInterno(a.correo) ? '' : a.correo,
     telefono: a.telefono,
     idioma: a.idioma,
     zonaId: a.zona_id,

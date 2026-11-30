@@ -167,4 +167,22 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Ya hay un agente con el correo de esa cuenta.',
     'There’s already an agent with that account’s email.',
   ],
+  // C-AGENTE-SOLO-CELULAR
+  [
+    'No pudimos mandarte el código por WhatsApp. Intenta de nuevo en un minuto.',
+    'We couldn’t send your code on WhatsApp. Try again in a minute.',
+  ],
+  [
+    'Esa cuenta no tiene celular. El agente entra con su celular: agrégalo primero.',
+    'That account has no phone number. Agents sign in with their phone: add it first.',
+  ],
+  ['Ya hay un agente con ese celular.', 'There’s already an agent with that phone number.'],
+  [
+    'Escribe el celular con su código de país (+58…, +1…).',
+    'Enter the phone number with its country code (+58…, +1…).',
+  ],
+  [
+    'Escribe el celular del agente: entra con él.',
+    'Enter the agent’s phone number: they sign in with it.',
+  ],
 ];

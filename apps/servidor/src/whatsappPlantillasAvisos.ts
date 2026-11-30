@@ -67,6 +67,8 @@ export const AVISO = {
   saldoCargado: 'divoox_saldo_cargado',
   llamadoConectarse: 'divoox_driver_zona_ocupada',
   bonoMeta: 'divoox_driver_bono_meta',
+  // C-AGENTE-SOLO-CELULAR: bienvenida del Agente Divoox con el enlace a su panel.
+  agenteBienvenida: 'divoox_agente_bienvenida',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -319,6 +321,21 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 You reached the goal {{2}} and your {{3}} bonus was added to your Divoox balance. You can see it in Earnings, in the app.',
       ejemplos: ['Maria', '20 trips this week', '$5.00'],
+    },
+  ),
+  // ───────── Agentes Divoox (C-AGENTE-SOLO-CELULAR)
+  par(
+    AVISO.agenteBienvenida,
+    'saldo',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Ya eres Agente Divoox en {{2}}. Abre tu panel desde tu celular en divoox.com/es/agent, escribe tu número y sigue los pasos para crear tu PIN de 4 números. Ahí vendes saldo y pagas ganancias a los conductores.',
+      ejemplos: ['María', 'El Vigía'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 You’re now a Divoox Agent in {{2}}. Open your panel on your phone at divoox.com/agent, enter your number and follow the steps to create your 4-digit PIN. That’s where you sell balance and pay drivers their earnings.',
+      ejemplos: ['Maria', 'Novi'],
     },
   ),
 ];
