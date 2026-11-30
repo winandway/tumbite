@@ -98,6 +98,13 @@ const LISTA = (gerentes = [G()], anteriores: unknown[] = []) => ({
   anteriores,
 });
 
+/** Elige una ciudad con la pieza única (desplegable «Ciudad» con su lista). */
+async function elegirCiudad(nombre: string) {
+  const boton = (await screen.findAllByTestId('selector-ciudad-ciudad'))[0];
+  await userEvent.click(boton);
+  await userEvent.click(await screen.findByRole('option', { name: nombre }));
+}
+
 describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
@@ -276,12 +283,13 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     render(<SuperGerentesZona base="/panel/x" idioma="es" />);
     const tarjeta = await screen.findByTestId('gerente-gz-1');
     await userEvent.click(within(tarjeta).getByRole('button', { name: 'Cambiar de zona' }));
-    const dos = await within(tarjeta).findByRole('radio', { name: /Zona Dos/ });
-    expect((dos as HTMLInputElement).disabled).toBe(true);
+    await elegirCiudad('Zona Dos');
     expect(tarjeta.textContent).toContain('Esta zona ya tiene Gerente');
-    await userEvent.type(within(tarjeta).getByRole('searchbox', { name: 'Buscar zona' }), 'tres');
-    expect(within(tarjeta).queryByRole('radio', { name: /Zona Dos/ })).toBeNull();
-    await userEvent.click(within(tarjeta).getByRole('radio', { name: /Ciudad Tres/ }));
+    expect(
+      (within(tarjeta).getByRole('button', { name: 'Guardar la zona' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    await elegirCiudad('Ciudad Tres');
     await userEvent.click(within(tarjeta).getByRole('button', { name: 'Guardar la zona' }));
     await waitFor(() =>
       expect(llamadas.find((c) => c.ruta.endsWith('/gz-1/zona'))?.cuerpo).toEqual({
@@ -312,11 +320,14 @@ describe('C-GERENTE-ZONA · «Hacer Gerente de Zona» desde una ficha', () => {
     });
     render(<HacerGerente usuarioId="u9" esGerente={false} base="/panel/x" idioma="es" />);
     await userEvent.click(screen.getByRole('button', { name: 'Hacer Gerente de Zona' }));
-    // La zona con Gerente se ve, pero no se puede elegir.
-    const uno = await screen.findByRole('radio', { name: /Zona Uno/ });
-    expect((uno as HTMLInputElement).disabled).toBe(true);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar zona' }), 'dos');
-    await userEvent.click(screen.getByRole('radio', { name: /Zona Dos/ }));
+    // La zona con Gerente dice que ya tiene uno y no deja nombrar.
+    await elegirCiudad('Zona Uno');
+    expect(await screen.findByText(/Esta zona ya tiene Gerente/)).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Nombrar Gerente de Zona' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    await elegirCiudad('Zona Dos');
     await userEvent.click(screen.getByRole('button', { name: 'Nombrar Gerente de Zona' }));
     await waitFor(() =>
       expect(
@@ -335,7 +346,7 @@ describe('C-GERENTE-ZONA · «Hacer Gerente de Zona» desde una ficha', () => {
     });
     render(<HacerGerente usuarioId="u9" esGerente={false} base="/panel/x" idioma="es" />);
     await userEvent.click(screen.getByRole('button', { name: 'Hacer Gerente de Zona' }));
-    await userEvent.click(await screen.findByRole('radio', { name: /Zona Dos/ }));
+    await elegirCiudad('Zona Dos');
     await userEvent.click(screen.getByRole('button', { name: 'Nombrar Gerente de Zona' }));
     expect(await screen.findByText(/Esa zona ya tiene Gerente de Zona/)).toBeTruthy();
     codigo = 'ya_es_gerente';

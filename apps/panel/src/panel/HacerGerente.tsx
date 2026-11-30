@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { ChuloGerente } from './ChuloGerente';
@@ -6,11 +6,12 @@ import { useZonas } from './equipo/Piezas';
 import type { Zona } from './equipo/textos';
 import { usePermisos } from './permisosPanel';
 import { pedir } from './api';
+import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 
 /**
  * C-GERENTE-ZONA (30 nov 2026) — todos los países. Piezas que comparten la sección «Gerentes de Zona»
  * y las fichas de Verificaciones y de Repartidores:
- * - `SelectorZona`: las zonas con buscador; la que ya tiene Gerente se ve pero no se puede elegir
+ * - `SelectorZona`: la zona con la pieza única de ciudades; la que ya tiene Gerente no se puede elegir
  *   («Esta zona ya tiene Gerente»), porque en cada zona manda UNO solo.
  * - `HacerGerente`: el botón de la ficha que nombra a la persona (`POST /admin/gerentes-zona`).
  * - `errorGerente`: los 409 del servidor (`zona_ocupada`, `ya_es_gerente`, `falta_acuerdo`) en
@@ -78,9 +79,11 @@ export function errorGerente(e: unknown, idioma: Idioma): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-const sinAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-/** Las zonas con buscador. `ocupadas`: zona → nombre de su Gerente (no se puede elegir). */
+/**
+ * Las zonas con la pieza única País → Estado → Ciudad (C-SELECTOR-CIUDAD-PANEL). `ocupadas`: zona →
+ * nombre de su Gerente; esa zona se puede ver elegida, pero dice «Esta zona ya tiene Gerente» y no
+ * pasa al formulario (`cambiar('')`).
+ */
 export function SelectorZona({
   zonas,
   ocupadas,
@@ -95,48 +98,26 @@ export function SelectorZona({
   idioma: Idioma;
 }) {
   const t = enIdioma(T, idioma);
-  const [q, setQ] = useState('');
-  const nombre = useId();
-  const buscado = sinAcentos(q.trim());
-  const visibles = zonas
-    .filter((z) => !buscado || sinAcentos(`${z.nombre} ${z.id}`).includes(buscado))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const [vista, setVista] = useState<string | null>(valor || null);
+  const de = vista ? ocupadas.get(vista) : undefined;
   return (
     <div className="gz-selector">
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label={t.buscar}
-        placeholder={t.buscarPista}
+      <SelectorCiudad
+        zonas={zonasConPais(zonas)}
+        valor={vista}
+        alCambiar={(id) => {
+          setVista(id);
+          cambiar(id && !ocupadas.has(id) ? id : '');
+        }}
+        idioma={idioma}
+        pantalla="gerentes-zona"
+        recordar={false}
       />
-      {visibles.length === 0 ? (
-        <p className="pista">{t.sinZonas}</p>
-      ) : (
-        <ul className="gz-zonas" role="radiogroup" aria-label={t.buscar}>
-          {visibles.map((z) => {
-            const de = ocupadas.get(z.id);
-            return (
-              <li key={z.id}>
-                <label className={de ? 'gz-zona gz-zona-ocupada' : 'gz-zona'}>
-                  <input
-                    type="radio"
-                    name={nombre}
-                    value={z.id}
-                    checked={valor === z.id}
-                    disabled={Boolean(de)}
-                    onChange={() => cambiar(z.id)}
-                  />
-                  <span>
-                    <strong>{z.nombre}</strong>
-                    {de ? <small>{t.ocupada(de)}</small> : null}
-                  </span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {de ? (
+        <p className="pista" role="status">
+          {t.ocupada(de)}
+        </p>
+      ) : null}
     </div>
   );
 }
