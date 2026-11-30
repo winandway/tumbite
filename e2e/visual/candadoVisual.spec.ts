@@ -1,0 +1,150 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { type Page, expect, test } from '../recorrido/fixtures';
+
+/**
+ * C-CANDADO-VISUAL (30 nov 2026, paquete F del roadmap). Una captura de referencia por pantalla clave,
+ * en celular chico (360) y grande (430), en español y en inglés (los cuatro proyectos de
+ * playwright.visual.config.ts). Si una pantalla cambia y su referencia no, esta prueba falla y no se
+ * publica. Para cambiar una pantalla A PROPÓSITO: se regeneran sus referencias en la nube (flujo
+ * «candado-visual» con «[referencias-visuales: motivo]» en el commit) y van en el mismo cambio.
+ *
+ * Solo pantallas que ve el público o un tercero (web, Clientes, Driver, el acceso de los paneles de
+ * negocios). El superadmin NO: el repositorio es público y su panel no se muestra (C-DOCS-SIN-INTERNO).
+ * Las cuentas se crean nuevas en cada corrida con nombres fijos; la hora del navegador va fija.
+ */
+const RAIZ = join(__dirname, '..', '..');
+/** La clave de las cuentas de esta corrida (la arma scripts/recorrido/preparar.mjs). */
+const clave = () =>
+  (JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'utf8')) as { clave: string })
+    .clave;
+const HORA_FIJA = new Date('2026-12-01T15:00:00-05:00');
+
+const idiomaDe = () => test.info().project.metadata.idioma as 'es' | 'en';
+const en = () => idiomaDe() === 'en';
+
+/** Fija el idioma, la hora y (si hay) la sesión ANTES de que cargue la página. */
+async function preparar(p: Page, sesion?: { token: string; id: string }) {
+  await p.clock.setFixedTime(HORA_FIJA);
+  await p.addInitScript(
+    ([idioma, pase, id]) => {
+      localStorage.setItem('tumbite.idioma', idioma);
+      if (pase) localStorage.setItem('tumbite.sesion', pase);
+      // C-PERMISOS-EXPLICADOS: esta cuenta ya vio la pantalla que explica los permisos.
+      if (id) localStorage.setItem(`divoox.permisos.${id}`, '1');
+    },
+    [idiomaDe(), sesion?.token ?? '', sesion?.id ?? ''] as const,
+  );
+}
+
+let ip = 0;
+async function cuenta(
+  request: import('@playwright/test').APIRequestContext,
+  rol: 'cliente' | 'repartidor',
+) {
+  const nombre = en()
+    ? rol === 'cliente'
+      ? 'Emma Wilson'
+      : 'Alex Turner'
+    : rol === 'cliente'
+      ? 'Ana García'
+      : 'Carlos Rivera';
+  const r = await request.post('/datos/cuentas/registro', {
+    headers: { 'cf-connecting-ip': `10.77.${Math.floor(Math.random() * 250)}.${++ip % 250}` },
+    data: {
+      nombre,
+      correo: `${rol}.visual.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@recorrido.test`,
+      clave: clave(),
+      rol,
+      idioma: idiomaDe(),
+    },
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+  const d = (await r.json()) as { token: string; usuario: { id: string } };
+  return { token: d.token, id: d.usuario.id };
+}
+
+/** Espera a que la pantalla esté quieta: sin peticiones y con las letras cargadas. */
+async function quieta(p: Page) {
+  await p.waitForLoadState('networkidle').catch(() => undefined);
+  await p.evaluate(() => document.fonts.ready);
+}
+
+/** Lo que cambia solo (mapas de terceros) se tapa: no es diseño nuestro. */
+const tapar = (p: Page) => [p.locator('.leaflet-container'), p.locator('.gm-style')];
+
+test.describe('C-CANDADO-VISUAL · web pública', () => {
+  for (const [nombre, ruta] of [
+    ['web-portada', ''],
+    ['web-como-funciona', '/how-it-works'],
+    ['web-docs', '/docs'],
+  ] as const)
+    test(nombre, async ({ page }) => {
+      await preparar(page);
+      await page.goto(`${en() ? '' : '/es'}${ruta}` || '/');
+      await expect(page.getByText('Divoox').first()).toBeVisible({ timeout: 30_000 });
+      await quieta(page);
+      await expect(page).toHaveScreenshot(`${nombre}.png`, { mask: tapar(page) });
+    });
+
+  test('panel-acceso', async ({ page }) => {
+    await preparar(page);
+    await page.goto('/panel');
+    await expect(page.locator('input[type=password]').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('panel-acceso.png');
+  });
+});
+
+test.describe('C-CANDADO-VISUAL · Clientes', () => {
+  test('cliente-acceso', async ({ page }) => {
+    await preparar(page);
+    await page.goto('/app');
+    await expect(page.locator('input[type=password], input[type=email]').first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-acceso.png', { mask: tapar(page) });
+  });
+
+  test('cliente-inicio', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    await page.goto('/app');
+    await expect(page.getByText(en() ? /Emma/ : /Ana/).first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-inicio.png', { mask: tapar(page) });
+  });
+});
+
+test.describe('C-CANDADO-VISUAL · Driver', () => {
+  test('driver-acceso', async ({ page }) => {
+    await preparar(page);
+    await page.goto('/driver');
+    await expect(page.locator('input[type=password]').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('driver-acceso.png');
+  });
+
+  test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.goto('/driver');
+    await expect(page.getByTestId('inicio-driver')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('driver-inicio.png', { mask: tapar(page) });
+
+    // C-AGREGA-TU-VEHICULO: los cinco vehículos, en tarjetas de tamaño normal.
+    await page.getByTestId('nav-cuenta').click();
+    await page.getByTestId('cuenta-vehiculo').click();
+    await page.getByTestId('seccion-vehiculo').click();
+    await page.getByTestId('agregar-vehiculo-boton').click();
+    const tipos = page.getByTestId('vehiculo-tipos');
+    await expect(tipos.locator('[data-testid^="vehiculo-tipo-"]')).toHaveCount(5, {
+      timeout: 30_000,
+    });
+    await tipos.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tipos).toHaveScreenshot('driver-agrega-tu-vehiculo.png');
+  });
+});
