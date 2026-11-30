@@ -12,6 +12,7 @@ import { esMenor, minimosDe } from './versionApp';
 import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
   type DefinicionPlantillaFalta,
+  type PlantillaEnMeta,
   PLANTILLAS_ACTIVADO,
   PLANTILLAS_ALTA_EQUIPO,
   PLANTILLAS_FALTA,
@@ -20,6 +21,7 @@ import {
   envioEnMeta,
   textoDePlantilla,
 } from './whatsappPlantillaFalta';
+import { PLANTILLAS_AVISOS } from './whatsappPlantillasAvisos';
 
 /**
  * C-WHATSAPP-FALTA (25 nov 2026, encargo urgente de Richard: ese día no se activó ningún conductor y
@@ -53,6 +55,15 @@ type Idioma = 'es' | 'en';
 
 export const CLAVE_AJUSTES = 'whatsapp_falta';
 export const CLAVE_PLANTILLAS = 'whatsapp_plantillas';
+
+/**
+ * C-WHATSAPP-PEDIDOS: todas las plantillas cuyo estado en Meta sigue el servidor (las de la cuenta del
+ * conductor y las de los avisos de pedidos, saldo y conductores).
+ */
+export const PLANTILLAS_SEGUIDAS: readonly PlantillaEnMeta[] = [
+  ...TODAS_LAS_PLANTILLAS,
+  ...PLANTILLAS_AVISOS,
+];
 
 /** Lo que cuesta un mensaje de utilidad (Meta, Venezuela, noviembre de 2026: unos 0,01 USD). */
 export const COSTO_UTILIDAD_USD = 0.01;
@@ -166,7 +177,7 @@ async function leerPlantillas(db: D1Database): Promise<Record<string, EstadoPlan
 
 export async function estadoDePlantilla(
   db: D1Database,
-  def: DefinicionPlantillaFalta,
+  def: Pick<PlantillaEnMeta, 'nombre' | 'idioma'>,
 ): Promise<EstadoPlantilla> {
   return (await leerPlantillas(db))[llavePlantilla(def.nombre, def.idioma)] ?? SIN_CREAR;
 }
@@ -776,7 +787,7 @@ export async function sincronizarPlantillasMeta(
     );
     return { ...r, error: motivo };
   }
-  for (const def of TODAS_LAS_PLANTILLAS) {
+  for (const def of PLANTILLAS_SEGUIDAS) {
     const t = lista.find((x) => x.name === def.nombre && x.language === def.idioma);
     if (!t) {
       r.faltan.push(`${def.nombre}:${def.idioma}`);
@@ -1184,7 +1195,7 @@ export async function anotarAvisoFalta(db: D1Database, aviso: AvisoMeta): Promis
       const idioma = v.message_template_language;
       if (!nombre || !idioma) continue;
       // C-KYC-ACTIVADO: también la de «tu cuenta fue activada».
-      const def = TODAS_LAS_PLANTILLAS.find((d) => d.nombre === nombre && d.idioma === idioma);
+      const def = PLANTILLAS_SEGUIDAS.find((d) => d.nombre === nombre && d.idioma === idioma);
       if (!def) continue;
       const antes = await estadoDePlantilla(db, def);
       if (cambio.field === 'message_template_status_update' && v.event) {
