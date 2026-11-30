@@ -12,7 +12,7 @@ const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
 /** Solo lo que va entre comillas (lo que se ve), sin comentarios. */
 const visible = (s: string) =>
   [...s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').matchAll(/(['`])((?:\\.|(?!\1).)*)\1/g)]
-    .map((m) => m[2])
+    .map((m) => m[2] ?? '')
     // Las rutas de importación (./EquipoDelLider) son nombres internos, no texto.
     .filter((t) => !/^[.@]/.test(t))
     .join('\n');
