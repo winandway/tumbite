@@ -100,8 +100,8 @@ const LISTA = (gerentes = [G()], anteriores: unknown[] = []) => ({
 
 /** Elige una ciudad con la pieza única (desplegable «Ciudad» con su lista). */
 async function elegirCiudad(nombre: string) {
-  const boton = (await screen.findAllByTestId('selector-ciudad-ciudad'))[0];
-  await userEvent.click(boton);
+  const [boton] = await screen.findAllByTestId('selector-ciudad-ciudad');
+  await userEvent.click(boton!);
   await userEvent.click(await screen.findByRole('option', { name: nombre }));
 }
 
