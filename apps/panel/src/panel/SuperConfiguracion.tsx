@@ -16,7 +16,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { LimitesPorMoneda } from './SuperAprobaciones';
 import { SaldoRegalosAutomaticos } from './SaldoRegalosAutomaticos';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
-import { WhatsappAvisos } from './WhatsappAvisos';
+import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 
 const T = {
   es: {
@@ -163,6 +163,8 @@ export function SuperConfiguracion({
       {base && puedeVer('tickets.configurar') ? <WhatsappFaltaAjustes idioma={idioma} /> : null}
       {/* C-WHATSAPP-PEDIDOS: los avisos de pedidos por WhatsApp (tablero, plantillas e interruptores). */}
       {base && puedeVer('tickets.ver') ? <WhatsappAvisos idioma={idioma} /> : null}
+      {/* 0.5b-2: el llamado a conectarse cuando la ciudad está en rojo. */}
+      {base && puedeVer('tickets.ver') ? <LlamadoConectarse idioma={idioma} /> : null}
       <section className="tarjeta-form configuracion-horario" aria-labelledby="horario-titulo">
         <h2 id="horario-titulo">
           {t.horario}

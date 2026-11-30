@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { WhatsappAvisos } from './WhatsappAvisos';
+import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 import { PermisosContexto } from './permisosPanel';
 
 /**
@@ -106,5 +106,43 @@ describe('C-WHATSAPP-PEDIDOS · la pantalla de los avisos', () => {
     expect(
       screen.getByTestId('whatsapp-avisos-servicio-comida').closest('fieldset')?.disabled,
     ).toBe(true);
+  });
+});
+
+describe('0.5b-2 · la tarjeta del llamado a conectarse', () => {
+  it('muestra cuántos se llamaron y cuántos se conectaron por el aviso, y guarda los topes', async () => {
+    const llamadas: { metodo: string; cuerpo: unknown }[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      llamadas.push({
+        metodo: init?.method ?? 'GET',
+        cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      return json({
+        ajustes: {
+          encendido: true,
+          demandaMinima: 2,
+          factor: 2,
+          porPersonaDia: 1,
+          horasEntre: 6,
+          horaDesde: 6,
+          horaHasta: 22,
+          lotePorZona: 15,
+          zonasApagadas: [],
+        },
+        resumen: { hoy: 4, hoyConectados: 1, semana: 10, semanaConectados: 3 },
+      });
+    });
+    render(
+      <PermisosContexto.Provider
+        value={{ acceso: null, cargando: false, puedeVer: () => true, recargar: () => undefined }}
+      >
+        <LlamadoConectarse idioma="es" />
+      </PermisosContexto.Provider>,
+    );
+    const resumen = await screen.findByTestId('llamado-resumen');
+    expect(within(resumen).getByText('30 %')).toBeTruthy();
+    await userEvent.click(screen.getByTestId('llamado-encendido'));
+    await userEvent.click(screen.getByTestId('llamado-guardar'));
+    expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toMatchObject({ encendido: false });
   });
 });

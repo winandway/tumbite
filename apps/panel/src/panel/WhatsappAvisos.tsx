@@ -326,3 +326,169 @@ export function WhatsappAvisos({ idioma }: { idioma: Idioma }) {
     </section>
   );
 }
+
+// ───────── 0.5b-2: el llamado a conectarse cuando la ciudad está en rojo
+
+type AjustesLlamado = {
+  encendido: boolean;
+  demandaMinima: number;
+  factor: number;
+  porPersonaDia: number;
+  horasEntre: number;
+  horaDesde: number;
+  horaHasta: number;
+  lotePorZona: number;
+  zonasApagadas: string[];
+};
+type DatosLlamado = {
+  ajustes: AjustesLlamado;
+  resumen: { hoy: number; hoyConectados: number; semana: number; semanaConectados: number };
+};
+
+const TL = {
+  es: {
+    titulo: 'Llamado a conectarse',
+    ayuda:
+      'Cuando una ciudad está en rojo (muchos pedidos esperando conductor y pocos libres), avisamos en la app y por WhatsApp a los conductores que podrían recibirlos y no están conectados. Cada conductor puede apagarlo en su perfil.',
+    encendido: 'Encendido',
+    hoy: 'Llamados hoy',
+    hoyConectados: 'Se conectaron por el aviso hoy',
+    semana: 'Llamados (7 días)',
+    tasa: 'Se conectaron (7 días)',
+    demandaMinima: 'Pedidos esperando, como mínimo',
+    factor: 'Veces más pedidos que conductores libres',
+    porPersonaDia: 'Avisos por conductor al día',
+    horasEntre: 'Horas entre un aviso y otro',
+    horaDesde: 'Desde la hora (de la ciudad)',
+    horaHasta: 'Hasta la hora',
+    lote: 'Conductores por ciudad en cada vuelta',
+    guardar: 'Guardar',
+    guardado: 'Guardado.',
+    cargando: 'Cargando…',
+  },
+  en: {
+    titulo: 'Call to go online',
+    ayuda:
+      'When a city is in red (many requests waiting for a driver and few free), we alert in the app and on WhatsApp the drivers who could take them and are offline. Each driver can turn it off in their profile.',
+    encendido: 'On',
+    hoy: 'Calls today',
+    hoyConectados: 'Went online from the alert today',
+    semana: 'Calls (7 days)',
+    tasa: 'Went online (7 days)',
+    demandaMinima: 'Minimum requests waiting',
+    factor: 'Times more requests than free drivers',
+    porPersonaDia: 'Alerts per driver per day',
+    horasEntre: 'Hours between alerts',
+    horaDesde: 'From hour (city time)',
+    horaHasta: 'Until hour',
+    lote: 'Drivers per city each round',
+    guardar: 'Save',
+    guardado: 'Saved.',
+    cargando: 'Loading…',
+  },
+};
+
+export function LlamadoConectarse({ idioma }: { idioma: Idioma }) {
+  const t = enIdioma(TL, idioma);
+  const { puedeVer } = usePermisos();
+  const [d, setD] = useState<DatosLlamado | null>(null);
+  const [a, setA] = useState<AjustesLlamado | null>(null);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    pedir<DatosLlamado>('GET', '/datos/admin/camila/llamado-conectarse')
+      .then((x) => {
+        setD(x);
+        setA(x.ajustes);
+      })
+      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+  }, []);
+  if (!d || !a)
+    return (
+      <section className="flex-tarjeta rez-tarjeta" data-testid="llamado-conectarse">
+        <h2>{t.titulo}</h2>
+        <p className={error ? 'error-general' : 'pista'}>{error || t.cargando}</p>
+      </section>
+    );
+  const numero = (
+    k: keyof AjustesLlamado,
+    etiqueta: string,
+    min: number,
+    max: number,
+    paso = 1,
+  ) => (
+    <label className="campo" key={k}>
+      {etiqueta}
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={paso}
+        value={Number(a[k])}
+        onChange={(e) =>
+          setA({ ...a, [k]: Math.min(max, Math.max(min, Number(e.target.value) || min)) })
+        }
+      />
+    </label>
+  );
+  const r = d.resumen;
+  return (
+    <section className="flex-tarjeta rez-tarjeta" data-testid="llamado-conectarse">
+      <h2>{t.titulo}</h2>
+      <p className="pista">{t.ayuda}</p>
+      <div className="wa-cifras" data-testid="llamado-resumen">
+        {[
+          [t.hoy, r.hoy],
+          [t.hoyConectados, r.hoyConectados],
+          [t.semana, r.semana],
+          [t.tasa, r.semana ? `${Math.round((r.semanaConectados / r.semana) * 100)} %` : '—'],
+        ].map(([etq, n]) => (
+          <div key={String(etq)} className="wa-cifra">
+            <strong>{n}</strong>
+            <span>{etq}</span>
+          </div>
+        ))}
+      </div>
+      <fieldset className="rez-sin-marco" disabled={!puedeVer('tickets.configurar')}>
+        <label className="casilla-fila">
+          <input
+            type="checkbox"
+            checked={a.encendido}
+            onChange={(e) => setA({ ...a, encendido: e.target.checked })}
+            data-testid="llamado-encendido"
+          />{' '}
+          {t.encendido}
+        </label>
+        <div className="wa-fila">
+          {numero('demandaMinima', t.demandaMinima, 1, 100)}
+          {numero('factor', t.factor, 1, 10, 0.5)}
+          {numero('porPersonaDia', t.porPersonaDia, 0, 5)}
+          {numero('horasEntre', t.horasEntre, 1, 24)}
+          {numero('horaDesde', t.horaDesde, 0, 23)}
+          {numero('horaHasta', t.horaHasta, 1, 24)}
+          {numero('lotePorZona', t.lote, 1, 50)}
+        </div>
+        <button
+          type="button"
+          className="boton"
+          data-testid="llamado-guardar"
+          onClick={() => {
+            setMsg('');
+            setError('');
+            pedir('PUT', '/datos/admin/camila/llamado-conectarse', a)
+              .then(() => setMsg(t.guardado))
+              .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+          }}
+        >
+          {t.guardar}
+        </button>
+      </fieldset>
+      {msg ? <p className="exito-general">{msg}</p> : null}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}

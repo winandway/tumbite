@@ -903,6 +903,28 @@ export function Inicio() {
     'vehiculo' | 'documentos' | 'moto' | 'carro' | 'viajes' | 'soporte' | null
   >(null);
   const [mostrarChat, setMostrarChat] = useState(true);
+  // 0.5b-2: si recibe los llamados de «hay mucha demanda en tu zona» (lo apaga aquí).
+  const [llamados, setLlamados] = useState<boolean | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ recibir: boolean }>('GET', '/datos/repartidor/llamados')
+      .then((r) => {
+        if (vivo) setLlamados(r.recibir);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [api]);
+  const cambiarLlamados = useCallback(() => {
+    if (llamados === null) return;
+    const nuevo = !llamados;
+    setLlamados(nuevo);
+    void api
+      .pedir('PUT', '/datos/repartidor/llamados', { recibir: nuevo })
+      .catch(() => setLlamados(!nuevo));
+  }, [api, llamados]);
   // Desde cuándo está conectado en esta sesión (el servidor no lo guarda).
   const [conectadoDesde, setConectadoDesde] = useState<number | null>(null);
   // El error de la recarga automática va aparte: si no, cada recarga borraba el aviso de un botón.
@@ -3046,6 +3068,20 @@ export function Inicio() {
             false,
             idioma === 'es' ? 'Español' : 'English',
           )}
+          {llamados === null
+            ? null
+            : fila(
+                idioma === 'en' ? 'High-demand alerts' : 'Avisos de mucha demanda',
+                cambiarLlamados,
+                false,
+                llamados
+                  ? idioma === 'en'
+                    ? 'On: we let you know when your area needs drivers'
+                    : 'Encendido: te avisamos cuando tu zona necesita conductores'
+                  : idioma === 'en'
+                    ? 'Off: tap to turn them back on'
+                    : 'Apagado: toca para volver a recibirlos',
+              )}
           {fila(
             td.soporte,
             () => setSeccionPerfil((x) => (x === 'soporte' ? null : 'soporte')),
