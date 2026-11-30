@@ -96,18 +96,21 @@ export function AgentesCerca({ api, idioma }: { api: Api; idioma: Idioma }) {
           {a.direccion ? <Text style={{ color: '#666B73' }}>{a.direccion}</Text> : null}
           {a.horario ? <Text style={{ color: '#666B73' }}>{a.horario}</Text> : null}
           {a.whatsapp ? (
-            <Boton
-              texto={t.whatsapp}
-              exito
-              enFila
-              icono="logo-whatsapp"
-              alTocar={() => {
-                // C-AGENTES-CERCA: una de las salidas permitidas de la app (WhatsApp).
-                const url = enlaceWhatsApp(a.whatsapp ?? '', idioma);
-                void Linking.openURL(url);
-              }}
-              testID={`agente-cerca-whatsapp-${i}`}
-            />
+            // C-BOTON-EN-FILA: la fila cede su ancho (minWidth: 0) y el botón no parte su palabra.
+            <View style={{ flexDirection: 'row', minWidth: 0 }}>
+              <Boton
+                texto={t.whatsapp}
+                exito
+                enFila
+                icono="logo-whatsapp"
+                alTocar={() => {
+                  // C-AGENTES-CERCA: una de las salidas permitidas de la app (WhatsApp).
+                  const url = enlaceWhatsApp(a.whatsapp ?? '', idioma);
+                  void Linking.openURL(url);
+                }}
+                testID={`agente-cerca-whatsapp-${i}`}
+              />
+            </View>
           ) : null}
         </View>
       ))}

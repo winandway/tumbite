@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  type Idioma,
+  almacenNavegador,
+  enIdioma,
+  useBorrador,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { useHora } from './horario';
 
@@ -292,14 +298,29 @@ export function NombrarAgente({
   alNombrar: (mensaje: string) => void;
 }) {
   const t = textosExtra(idioma);
-  const [q, setQ] = useState('');
+  // C-BORRADOR-TODOS: lo escrito no se pierde al recargar.
+  const b = useBorrador({
+    formulario: 'agente-nombrar',
+    cuenta: 'superadmin',
+    inicial: {
+      q: '',
+      zonaId: ciudades[0]?.zonaId ?? '',
+      direccion: '',
+      horario: '',
+      lat: '',
+      lng: '',
+    },
+    almacen: almacenNavegador,
+  });
+  const { q, zonaId, direccion, horario, lat, lng } = b.valores;
+  const setQ = (v: string) => b.cambiar('q', v);
+  const setZonaId = (v: string) => b.cambiar('zonaId', v);
+  const setDireccion = (v: string) => b.cambiar('direccion', v);
+  const setHorario = (v: string) => b.cambiar('horario', v);
+  const setLat = (v: string) => b.cambiar('lat', v);
+  const setLng = (v: string) => b.cambiar('lng', v);
   const [cuentas, setCuentas] = useState<Cuenta[] | null>(null);
   const [elegida, setElegida] = useState<Cuenta | null>(null);
-  const [zonaId, setZonaId] = useState(ciudades[0]?.zonaId ?? '');
-  const [direccion, setDireccion] = useState('');
-  const [horario, setHorario] = useState('');
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   async function buscar(e: React.FormEvent) {
@@ -332,7 +353,7 @@ export function NombrarAgente({
       alNombrar(t.nombrado(elegida.nombre));
       setElegida(null);
       setCuentas(null);
-      setQ('');
+      await b.limpiar();
     } catch (x) {
       setError(mensaje(x));
     } finally {

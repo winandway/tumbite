@@ -56,8 +56,8 @@ export function CrearPin({ idioma, alListo }: { idioma: Idioma; alListo: () => v
   const [otra, setOtra] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  async function guardar(e: React.FormEvent) {
-    e.preventDefault();
+  // El PIN nunca se guarda como borrador (C-AGENTE-PIN): por eso no es un formulario.
+  async function guardar() {
     if (pin !== otra) {
       setError(t.pinNoCoincide);
       return;
@@ -79,7 +79,7 @@ export function CrearPin({ idioma, alListo }: { idioma: Idioma; alListo: () => v
         <KeyRound size={22} aria-hidden="true" /> {t.pinTitulo}
       </h1>
       <p className="pista">{t.pinAyuda}</p>
-      <form onSubmit={guardar} noValidate>
+      <div className="agente-formulario-pin">
         <CampoPin id="agente-pin-nuevo" etiqueta={t.pin} valor={pin} cambiar={setPin} autoFocus />
         <CampoPin id="agente-pin-repite" etiqueta={t.pinRepite} valor={otra} cambiar={setOtra} />
         {error ? (
@@ -89,14 +89,15 @@ export function CrearPin({ idioma, alListo }: { idioma: Idioma; alListo: () => v
         ) : null}
         <div className="agente-botones">
           <button
-            type="submit"
+            type="button"
             className="boton"
             disabled={ocupado || pin.length !== 4 || otra.length !== 4}
+            onClick={() => void guardar()}
           >
             {ocupado ? '…' : t.pinGuardar}
           </button>
         </div>
-      </form>
+      </div>
     </section>
   );
 }
