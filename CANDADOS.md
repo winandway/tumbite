@@ -22,6 +22,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - Nunca contar como suficientes las fotos PENDIENTES para la aprobación automática.
   - No dejar en uso un vehículo en revisión sin fotos aprobadas: rompe «la barra dice lo mismo que el reparto» (`activacion.test.ts`).
 
+## C-RECORRIDO-TANDAS (1 dic 2026) · la tanda 3 se cortaba a los 20 minutos: lo pesado pasa a las tandas 1 y 2 — todos los países · CI
+
+- **Qué se rompió.** La verify 46544587238 se cortó en la tanda 3 por tiempo (20 min): tenía ~17 min de pruebas (rediseño de Driver ~330 s, Camila ~155 s, regalos ~140 s, correo ~95 s…), mientras la 1 y la 2 terminaban en ~11. En una máquina lenta, una prueba que tarda (la tableta en inglés del rediseño de Driver llegó a su minuto) la pasaba del límite. La misma prueba pasó en las otras cinco variantes y en la verify 46540019184; no la rompió ningún cambio.
+- **Qué se hizo.** `scripts/recorrido/tandas.mjs`: Camila y el correo van fijos a la tanda 1; regalos y el Agente, a la 2. Medido: 1 ≈ 580 s, 2 ≈ 515 s, 3 ≈ 330 s, 4 ≈ 610 s (antes 3 ≈ 1010 s). No se subió ningún límite.
+- **Candado.** `apps/servidor/src/recorridoTandas.test.ts` («1 dic 2026: lo pesado…»), rojo comprobado.
+- **Cómo comprobar.** El aviso al 70 % de `con-tiempo.mjs` en la corrida; si una tanda vuelve a pasar los 14 min, se reparte de nuevo con los tiempos medidos.
+
 ## C-VARIOS-GERENTES en el panel · «Hacer Gerente de Zona» y «Cambiar de zona» dejan sumar otro Gerente a una zona (30 nov 2026, orden de Richard por Gerencia) — todos los países · panel y guías
 
 - **Qué cambió.** El servidor ya acepta varios Gerentes por zona (6c92f7fe1b, sesión de los 5 USD). El panel todavía bloqueaba la zona ocupada; ahora dice «Esta zona ya tiene Gerente: <nombres>. Se suma como otro Gerente de Zona…» y deja nombrar (`SelectorZona`, `gerentesPorZona` en `apps/panel/src/panel/HacerGerente.tsx`). Los textos de la sección, la guía pública «Gerente de Zona», la ayuda interna y la de postulaciones ya no dicen «un solo Gerente por zona».

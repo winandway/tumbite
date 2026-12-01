@@ -35,6 +35,23 @@ describe('C-RECORRIDO-TANDAS', () => {
     expect(Math.abs(t.tanda(3).length - t.tanda(4).length)).toBeLessThanOrEqual(1);
   });
 
+  it('1 dic 2026: lo pesado de «todo lo demás» va a las tandas 1 y 2 (la 3 rozaba los 20 minutos)', async () => {
+    // La tanda 3 tenía ~17 min de pruebas (rediseño de Driver, Camila, regalos, correo) y se cortó a
+    // los 20 min con una máquina lenta; la 1 y la 2 terminaban en ~11. Medido en la corrida 46544587238.
+    const t = (await import(raiz('scripts/recorrido/tandas.mjs'))) as Tandas;
+    expect(t.tanda(1)).toEqual([
+      'recorrido.spec.ts',
+      'camila.spec.ts',
+      'correoObligatorio.spec.ts',
+    ]);
+    expect(t.tanda(2)).toEqual(
+      expect.arrayContaining(['regalosDivoox.spec.ts', 'agenteDivoox.spec.ts']),
+    );
+    for (const n of [3, 4])
+      for (const pesado of ['camila', 'correoObligatorio', 'regalosDivoox', 'agenteDivoox'])
+        expect(t.tanda(n)).not.toContain(`${pesado}.spec.ts`);
+  });
+
   it('la corrida tiene las cuatro tandas en paralelo, cada una con su aviso al 70 % de su límite', () => {
     const y = readFileSync(raiz('.github/workflows/verify.yml'), 'utf8');
     expect(y).toMatch(/recorrido:\n\s+runs-on: ubuntu-latest\n\s+strategy:/);

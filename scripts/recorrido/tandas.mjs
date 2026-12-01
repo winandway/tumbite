@@ -5,20 +5,25 @@
 // La tanda 3 es «todo lo demás»: una prueba nueva entra sola ahí y nunca se queda sin correr.
 // 21 nov 2026: «todo lo demás» rozaba los 20 minutos y se cortaba; se parte en dos tandas (3 y 4),
 // alternando los archivos en orden alfabético: una prueba nueva entra sola en una de las dos.
+// 1 dic 2026: la tanda 3 volvió a cortarse a los 20 min (~17 min de pruebas contra ~11 de la 1 y la 2);
+// lo más pesado de «todo lo demás» pasa a la 1 y la 2. Medido: 1 ≈ 580 s, 2 ≈ 515 s, 3 ≈ 330 s, 4 ≈ 610 s.
 // Uso: node scripts/recorrido/tandas.mjs <1|2|3|4>   → imprime los archivos de esa tanda.
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const carpeta = join(import.meta.dirname, '..', '..', 'e2e', 'recorrido');
 export const TANDAS_FIJAS = [
-  // ~330 s: el pedido de punta a punta en inglés y en español.
-  ['recorrido.spec.ts'],
-  // ~310 s: servicios conectados, cobro en mano internacional, ciudad de juego y bloque de Flex.
+  // ~580 s: el pedido de punta a punta en inglés y en español, Camila (~155 s) y el correo (~95 s).
+  ['recorrido.spec.ts', 'camila.spec.ts', 'correoObligatorio.spec.ts'],
+  // ~515 s: servicios conectados, cobro en mano internacional, ciudad de juego, bloque de Flex,
+  // regalos de Divoox (~140 s) y el Agente Divoox (~70 s).
   [
     'serviciosConectados.spec.ts',
     'internacional.spec.ts',
     'ciudadJuego.spec.ts',
     'flexBloque.spec.ts',
+    'regalosDivoox.spec.ts',
+    'agenteDivoox.spec.ts',
   ],
 ];
 
