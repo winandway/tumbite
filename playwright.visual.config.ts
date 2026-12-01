@@ -44,7 +44,9 @@ export default defineConfig({
   testDir: './e2e/visual',
   workers: 2,
   timeout: 240_000,
-  retries: 0,
+  // Un reintento: un cambio de diseño de verdad falla las dos veces; una captura tomada a media carga
+  // (pasó con Driver en escritorio el 1 dic) no frena la publicación.
+  retries: 1,
   reporter: [['list']],
   snapshotPathTemplate: '{testDir}/referencias/{arg}-{projectName}{ext}',
   expect: {
