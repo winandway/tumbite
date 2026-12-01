@@ -315,6 +315,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "recogido_en",
     "entregado_en"
   ],
+  "practica_ancla": [
+    "pedido_prueba_id",
+    "repartidor_id",
+    "lat",
+    "lng",
+    "foto_recogida",
+    "foto_entrega",
+    "creado_en"
+  ],
   "regalos_config": [
     "restaurante_id",
     "cumpleanos",

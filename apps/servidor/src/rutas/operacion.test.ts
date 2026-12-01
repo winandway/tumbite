@@ -1024,7 +1024,9 @@ describe('recogida con foto y entrega en la puerta (C-RECOGIDA-FOTO, C-ENTREGA-E
     ).toBe(200);
   });
 
-  it('la cuenta del revisor de las tiendas prueba desde lejos, pero igual con foto', async () => {
+  // C-PRACTICA-SIN-ATAJOS (1 dic 2026, revisión de Apple 5.6): la cuenta de revisión ya no tiene
+  // excepción de distancia en un pedido de verdad; desde lejos recibe el mismo 409 que cualquiera.
+  it('la cuenta del revisor de las tiendas NO recoge ni entrega desde lejos: mismas reglas que todos', async () => {
     const { m, dueno, rep, id } = await hastaListo();
     const fila = await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
       .bind(rep.id)
@@ -1034,9 +1036,9 @@ describe('recogida con foto y entrega en la puerta (C-RECOGIDA-FOTO, C-ENTREGA-E
     const lejos = { lat: 37.33, lng: -122.03 };
     expect(
       (await m.foto(`/datos/repartidor/pedidos/${id}/foto-recogida`, rep.token, lejos)).estado,
-    ).toBe(200);
-    await m.llamar('POST', `/datos/restaurante/pedidos/${id}/confirmar-recogida`, {}, dueno.token);
-    expect((await m.entregar(id, rep.token, lejos)).estado).toBe(200);
+    ).toBe(409);
+    await m.recoger(id, rep.token, dueno.token);
+    expect((await m.entregar(id, rep.token, lejos)).estado).toBe(409);
   });
 
   it('entregar lejos de la casa no se puede ni acredita dinero; en la puerta sí, con su foto', async () => {
