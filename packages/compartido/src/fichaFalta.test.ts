@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fichaFalta, fichasDe, mensajeFaltas } from './fichaFalta';
+import { fichaFalta, fichasDe, mensajeFaltas, queParaLaPersona } from './fichaFalta';
 
 /**
  * C-FICHA-FALTA (30 nov 2026, orden de Richard por Gerencia) — todos los países. La ficha de lo que le
@@ -121,5 +121,18 @@ describe('C-FICHA-FALTA', () => {
     expect(mensajeFaltas('Ana', [], 'en')).toBe(
       'Hi Ana, I’m your Zone Manager on Divoox. Can I help you?',
     );
+  });
+});
+
+describe('C-CAMILA-FORMULARIO · la ficha dicha a la persona', () => {
+  it('«su» pasa a «tu» y «their» a «your», sin tocar lo demás', () => {
+    expect(queParaLaPersona('Enviar su identidad', 'es')).toBe('Enviar tu identidad');
+    expect(queParaLaPersona('Sus papeles', 'es')).toBe('Tus papeles');
+    expect(queParaLaPersona('Terminar su vehículo (fotos del frente y la placa)', 'es')).toBe(
+      'Terminar tu vehículo (fotos del frente y la placa)',
+    );
+    expect(queParaLaPersona('Foto de la cara', 'es')).toBe('Foto de la cara');
+    expect(queParaLaPersona('Confirm their phone', 'en')).toBe('Confirm your phone');
+    expect(queParaLaPersona('Their documents', 'en')).toBe('Your documents');
   });
 });

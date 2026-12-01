@@ -5,6 +5,7 @@ import {
   nombreLimpio,
   sugerirCorreo,
   fichasDe,
+  queParaLaPersona,
   type Idioma,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
@@ -579,7 +580,7 @@ async function cerrarPostulacion(c: Ctx, d: Datos): Promise<Turno> {
   };
 }
 
-async function resumenFicha(c: Ctx, guardado: string[]): Promise<Turno> {
+async function resumenFicha(c: Ctx, guardado: string[], trasFotos = false): Promise<Turno> {
   await borrarEstado(c.db, c.persona.id);
   let faltan: string[] = [];
   if (c.persona.usuario_id) {
@@ -589,7 +590,7 @@ async function resumenFicha(c: Ctx, guardado: string[]): Promise<Turno> {
       const barra = await barraActivacion(c.db, c.persona.usuario_id, c.env);
       faltan = fichasDe(faltanDeBarra(barra), c.idioma as Idioma)
         .filter((f) => !f.loHaceDivoox)
-        .map((f) => f.que);
+        .map((f) => queParaLaPersona(f.que, c.idioma as Idioma));
     } catch (e) {
       console.error('camila: lo que falta tras la ficha', e);
     }
@@ -601,7 +602,13 @@ async function resumenFicha(c: Ctx, guardado: string[]): Promise<Turno> {
           `Listo. Quedó guardado:\n${guardado.map((g) => `• ${g}`).join('\n')}`,
           `Done. Saved:\n${guardado.map((g) => `• ${g}`).join('\n')}`,
         )
-      : t(c, 'Tu ficha ya tiene esos datos.', 'Your profile already has that.'),
+      : trasFotos
+        ? t(
+            c,
+            'Ya tengo todas las fotos que se pueden mandar por aquí.',
+            'I have all the photos that can be sent here.',
+          )
+        : t(c, 'Tu ficha ya tiene esos datos.', 'Your profile already has that.'),
     faltan.length
       ? t(
           c,
@@ -1014,7 +1021,7 @@ export async function turnoDeFoto(
     'Got it, thank you! It is now part of your verification.',
   );
   if (!pendientes.length) {
-    const fin = await resumenFicha(c, []);
+    const fin = await resumenFicha(c, [], true);
     return { herramienta: 'documentos_listos', respuesta: `${recibido}\n\n${fin.respuesta}` };
   }
   await guardarEstado(c.db, c.persona.id, {

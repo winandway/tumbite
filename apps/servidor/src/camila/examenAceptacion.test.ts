@@ -240,7 +240,9 @@ describe('C-CAMILA-PAPELES-DE-LA-BASE: los papeles del conductor salen del catá
       conductor.token,
       '¿Qué documentos necesito para trabajar como mototaxista?',
     );
-    expect(r.datos.respuesta).toContain('tu licencia de moto');
+    // C-CAMILA-FORMATO: los papeles van en lista, uno por renglón (nunca una frase larga con comas).
+    expect(r.datos.respuesta).toMatch(/te pedimos:\n• /);
+    expect(r.datos.respuesta).toContain('\n• Tu licencia de moto');
     expect(r.datos.respuesta).toContain(
       'De la licencia basta la foto del frente; el reverso es opcional.',
     );

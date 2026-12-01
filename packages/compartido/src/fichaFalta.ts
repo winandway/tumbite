@@ -350,3 +350,17 @@ export function mensajeFaltas(nombre: string, fichas: readonly FichaFalta[], idi
     return `Hi ${primero}, I’m your Zone Manager on Divoox. ${suyas.length ? `To start driving: ${lista} ` : ''}Can I help you?`;
   return `Hola ${primero}, soy tu Gerente de Zona en Divoox. ${suyas.length ? `Para empezar a trabajar: ${lista} ` : ''}¿Te ayudo?`;
 }
+
+/**
+ * C-CAMILA-FORMULARIO (1 dic 2026): la misma ficha dicha A la persona (Camila le habla a ella), no a
+ * su Gerente: «Enviar su identidad» → «Enviar tu identidad», «Confirm their phone» → «Confirm your
+ * phone». Solo cambia la persona del posesivo; el resto del texto es el mismo.
+ */
+export function queParaLaPersona(que: string, idioma: Idioma): string {
+  if (idioma === 'en') return que.replace(/\btheir\b/g, 'your').replace(/\bTheir\b/g, 'Your');
+  return que
+    .replace(/\bsus\b/g, 'tus')
+    .replace(/\bSus\b/g, 'Tus')
+    .replace(/\bsu\b/g, 'tu')
+    .replace(/\bSu\b/g, 'Tu');
+}

@@ -137,6 +137,9 @@ describe('C-CAMILA-FORMULARIO · mi ficha por conversación', () => {
     expect(r).toMatch(/Quedó guardado/);
     expect(r).toMatch(/Ciudad: Ciudad Ejemplo/);
     expect(r).toMatch(/Vehículo: moto/);
+    // Le habla a la persona: «tu», nunca «su» (la lista de «Mi equipo» es para el Gerente).
+    expect(r).toMatch(/Todavía te falta:\n• /);
+    expect(r).not.toMatch(/^• .*\bsus?\b/im);
     const u = await m.DB.prepare('SELECT zona_id FROM usuarios WHERE id = ?')
       .bind(c.id)
       .first<{ zona_id: string }>();

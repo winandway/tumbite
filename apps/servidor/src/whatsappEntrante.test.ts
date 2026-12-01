@@ -531,6 +531,12 @@ describe('C-CAMILA-DOCUMENTOS', () => {
     ).first<{ n: number }>();
     expect(fotos?.n).toBe(1);
     expect(salidas.at(-1)?.texto).toMatch(/placa/);
+    // La última: cierra diciendo que ya tiene todas las fotos y le habla a la persona («tu», no «su»).
+    await s.entra([
+      { id: 'wamid.d4', type: 'image', image: { id: 'media-3', mime_type: 'image/jpeg' } },
+    ]);
+    expect(salidas.at(-1)?.texto).toMatch(/Ya tengo todas las fotos que se pueden mandar por aquí/);
+    expect(salidas.at(-1)?.texto).not.toMatch(/^• .*\bsus?\b/im);
   });
 
   it('una foto que Camila no pidió no se baja', async () => {
