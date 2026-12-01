@@ -58,7 +58,7 @@ jobs:
           git config user.name "candado-visual"
           git config user.email "candado-visual@users.noreply.github.com"
           HUSKY=0 git commit --no-verify -m "test(candado-visual): referencias al día" -m "[referencias-visuales: $MOTIVO]"
-          git push
+          HUSKY=0 git push --no-verify
       - name: Quitar los rastros del superadmin
         if: failure()
         run: |
