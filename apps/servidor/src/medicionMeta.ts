@@ -34,7 +34,7 @@ export function seMide(ruta: string): boolean {
 export function conMedicion(
   res: Response,
   ruta: string,
-  env: Pick<Env, 'META_PIXEL_ID'>,
+  env: Pick<Env, 'META_PIXEL_ID' | 'META_TEST_EVENT_CODE'>,
 ): Response {
   if (!res.headers.get('content-type')?.includes('text/html')) return res;
   if (typeof HTMLRewriter === 'undefined' || !seMide(ruta)) return res;
@@ -44,6 +44,9 @@ export function conMedicion(
       element(e) {
         e.append(
           (id ? `<meta name="divoox-meta-pixel" content="${id}">` : '') +
+            // C-META-SOLO-PRODUCCION (1 dic 2026): con código de prueba el sitio es de pruebas; el
+            // píxel del navegador solo mide si la pestaña se abrió desde «Probar eventos».
+            (id && env.META_TEST_EVENT_CODE ? '<meta name="divoox-meta-prueba" content="1">' : '') +
             '<script src="/medicion.js" defer></script>',
           { html: true },
         );

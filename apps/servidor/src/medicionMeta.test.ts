@@ -73,6 +73,17 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     const panel = await conMedicion(html(), '/panel', { META_PIXEL_ID: PIXEL }).text();
     expect(panel).not.toContain('medicion.js');
   });
+
+  it('C-META-SOLO-PRODUCCION: con código de prueba marca la página como de pruebas', async () => {
+    vi.stubGlobal('HTMLRewriter', RewriterFalso);
+    const pruebas = await conMedicion(html(), '/', {
+      META_PIXEL_ID: PIXEL,
+      META_TEST_EVENT_CODE: 'TEST12345',
+    }).text();
+    expect(pruebas).toContain('<meta name="divoox-meta-prueba" content="1">');
+    const produccion = await conMedicion(html(), '/', { META_PIXEL_ID: PIXEL }).text();
+    expect(produccion).not.toContain('divoox-meta-prueba');
+  });
 });
 
 describe('C-META-MEDICION: el servidor lo pone al servir la página', () => {
