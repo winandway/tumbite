@@ -1,0 +1,100 @@
+import { formatearMonto } from './dinero';
+
+/**
+ * C-BONO-VISIBLE (1 dic 2026, pedido de Richard por Gerencia): en la ficha de cada conductor y en
+ * Verificaciones, donde se aprueba, se ve el bono de bienvenida de su ciudad (el «regalo de arranque»):
+ * entregado con su fecha, pendiente con su motivo, o por qué no le toca. Solo describe: quien lo da es
+ * `darRegaloConductorNuevo` en el servidor. El servidor arma el estado y aquí viven sus palabras.
+ */
+export type BonoBienvenida =
+  | { estado: 'entregado'; monto: number; moneda: string; fecha: string; manual: boolean }
+  | { estado: 'pendiente'; motivo: 'falta_listo' | 'tope_del_dia'; monto: number; moneda: string }
+  | {
+      estado: 'sin_derecho';
+      motivo: 'ciudad_sin_bono' | 'cuenta_anterior' | 'presupuesto_agotado' | 'sin_ciudad';
+      monto?: number;
+      moneda?: string;
+    };
+
+const MESES = {
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+} as const;
+
+/** «2026-12-01 15:55:00» (UTC, como lo guarda la base) → «1 dic 2026» / «Dec 1, 2026». */
+function fechaCorta(fecha: string, idioma: 'es' | 'en'): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
+  if (!m) return fecha;
+  const [, a, mes, d] = m;
+  const nombre = (idioma === 'en' ? MESES.en : MESES.es).at(Number(mes) - 1) ?? mes;
+  return idioma === 'en' ? `${nombre} ${Number(d)}, ${a}` : `${Number(d)} ${nombre} ${a}`;
+}
+
+/** 500 USD-centavos → «5 USD»; otra moneda, con su formato. */
+function cuanto(monto: number, moneda: string, idioma: 'es' | 'en'): string {
+  if (moneda.toUpperCase() === 'USD')
+    return `${monto % 100 === 0 ? monto / 100 : (monto / 100).toFixed(2)} USD`;
+  return formatearMonto(monto, moneda, idioma);
+}
+
+/**
+ * Las dos partes que se ven: la cabeza corta (la insignia: «Bono de bienvenida: 5 USD entregado») y
+ * el detalle (la fecha o el motivo). `tono` es el color: verde entregado, ámbar pendiente, gris si no
+ * le toca.
+ */
+export function partesBono(
+  b: BonoBienvenida,
+  idioma: 'es' | 'en',
+): { cabeza: string; detalle: string; tono: 'hecho' | 'pendiente' | 'apagado' } {
+  const en = idioma === 'en';
+  const titulo = en ? 'Welcome bonus' : 'Bono de bienvenida';
+  const valor = b.monto != null && b.moneda ? `${cuanto(b.monto, b.moneda, idioma)} ` : '';
+  if (b.estado === 'entregado')
+    return {
+      tono: 'hecho',
+      cabeza: en ? `${titulo}: ${valor}delivered` : `${titulo}: ${valor}entregado`,
+      detalle:
+        (en ? `on ${fechaCorta(b.fecha, idioma)}` : `el ${fechaCorta(b.fecha, idioma)}`) +
+        (b.manual ? (en ? ' (given by the team)' : ' (dado a mano por el equipo)') : ''),
+    };
+  if (b.estado === 'pendiente')
+    return {
+      tono: 'pendiente',
+      cabeza: en ? `${titulo}: ${valor}pending` : `${titulo}: ${valor}pendiente`,
+      detalle:
+        b.motivo === 'tope_del_dia'
+          ? en
+            ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
+            : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
+          : en
+            ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
+            : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
+    };
+  const detalle = {
+    cuenta_anterior: en
+      ? 'Their account is older than the city’s bonus. The team can give it with «Give the starter gift».'
+      : 'Su cuenta es de antes de que su ciudad encendiera el bono. El equipo puede darlo a mano con «Dar regalo de arranque».',
+    presupuesto_agotado: en
+      ? 'The city’s bonus budget ran out.'
+      : 'Se acabó el presupuesto del bono de su ciudad.',
+    sin_ciudad: en ? 'Waiting for their city.' : 'Espera a que tenga su ciudad.',
+    ciudad_sin_bono: en
+      ? 'Their city has no welcome bonus turned on.'
+      : 'Su ciudad no tiene el bono encendido.',
+  }[b.motivo];
+  const cabeza =
+    b.motivo === 'presupuesto_agotado'
+      ? en
+        ? `${titulo}: not delivered`
+        : `${titulo}: no se entregó`
+      : en
+        ? `${titulo}: not included`
+        : `${titulo}: no le toca`;
+  return { tono: 'apagado', cabeza, detalle };
+}
+
+/** La línea entera: «Bono de bienvenida: 5 USD entregado el 1 dic 2026», etc. */
+export function textoBono(b: BonoBienvenida, idioma: 'es' | 'en'): string {
+  const p = partesBono(b, idioma);
+  return b.estado === 'entregado' ? `${p.cabeza} ${p.detalle}` : `${p.cabeza}. ${p.detalle}`;
+}

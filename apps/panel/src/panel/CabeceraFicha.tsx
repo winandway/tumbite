@@ -178,6 +178,7 @@ export function CabeceraFicha({
   insignias,
   luz,
   acciones,
+  debajo,
   idioma,
 }: {
   /** La cuenta y su tipo, para «Ver dato» si el correo o el teléfono llegan tapados. */
@@ -198,6 +199,8 @@ export function CabeceraFicha({
   luz: Luz | null;
   /** Estado de la identidad, «Ficha completa», tres puntos. */
   acciones?: ReactNode;
+  /** C-BONO-VISIBLE: debajo del correo y el teléfono, el saldo y el bono de bienvenida. */
+  debajo?: ReactNode;
   idioma: Idioma;
 }) {
   const t = enIdioma(T, idioma);
@@ -243,6 +246,7 @@ export function CabeceraFicha({
             verificado={telefonoVerificado}
           />
         </div>
+        {debajo}
       </div>
       {acciones ? <div className="cab-acciones">{acciones}</div> : null}
     </header>

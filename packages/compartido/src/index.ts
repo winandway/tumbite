@@ -139,6 +139,7 @@ export * from './camilaChat';
 export * from './permisoIaPorPlataforma';
 export * from './categoriaRestaurante';
 export * from './sugerirCorreo';
+export * from './bonoBienvenida';
 export * from './revisarRegistro';
 export * from './casillas';
 export * from './accesoAcciones';

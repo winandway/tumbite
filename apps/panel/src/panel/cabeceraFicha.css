@@ -184,3 +184,20 @@
     justify-content: flex-start;
   }
 }
+
+/* C-BONO-VISIBLE: el saldo con su botón y el bono de bienvenida, debajo del correo y el teléfono. */
+.cab-saldo-bono {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cab-saldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.cab-saldo-bono .bono-bienvenida {
+  margin: 0;
+}

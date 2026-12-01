@@ -33,6 +33,19 @@ export const ORIGEN_SQL = `CASE
   WHEN u.team_code IS NOT NULL THEN 'codigo'
   ELSE 'directo' END`;
 
+/**
+ * ¿Ya hizo su primer viaje o pedido? (1 o 0), sobre `u`. EMERGENCIA del 1 dic 2026: sin estadísticas,
+ * la base elegía el índice por ESTADO de los pedidos (todos los entregados) en vez del índice por
+ * cliente, y la consulta de la campaña tardaba 16 s en el sitio de pruebas y dejaba la base ocupada
+ * para todos. El «+» delante del estado le impide usar ese índice: cada búsqueda va por la persona
+ * (`pedidos_cliente`, `operaciones_cliente`, `operaciones_conductor`); el del repartidor ya va por `pedidos_repartidor_estado` (persona y estado).
+ */
+export const PRIMER_VIAJE_SQL = `CASE WHEN EXISTS (SELECT 1 FROM operaciones op WHERE op.conductor_id = u.id AND +op.estado_general = 'terminada')
+    OR EXISTS (SELECT 1 FROM operaciones op WHERE op.cliente_id = u.id AND +op.estado_general = 'terminada')
+    OR EXISTS (SELECT 1 FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado')
+    OR EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = u.id AND +p.estado = 'entregado')
+  THEN 1 ELSE 0 END`;
+
 const ZONA_SQL = `CASE WHEN u.rol = 'repartidor'
   THEN COALESCE((SELECT r.zona_id FROM repartidores r WHERE r.usuario_id = u.id), u.zona_id)
   ELSE u.zona_id END`;
@@ -99,11 +112,7 @@ export async function leerCampana(
         `WITH c AS (
            SELECT substr(u.creado_en, 1, 10) AS dia, u.rol, ${ZONA_SQL} AS zona, ${ORIGEN_SQL} AS origen,
                   CASE WHEN u.rol = 'repartidor' AND EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = u.id AND k.estado = 'aprobado') THEN 1 ELSE 0 END AS aprobado,
-                  CASE WHEN EXISTS (SELECT 1 FROM operaciones op WHERE op.conductor_id = u.id AND op.estado_general = 'terminada')
-                         OR EXISTS (SELECT 1 FROM operaciones op WHERE op.cliente_id = u.id AND op.estado_general = 'terminada')
-                         OR EXISTS (SELECT 1 FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado')
-                         OR EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = u.id AND p.estado = 'entregado')
-                       THEN 1 ELSE 0 END AS primer
+                  ${PRIMER_VIAJE_SQL} AS primer
              FROM usuarios u
             WHERE u.rol IN ('repartidor', 'cliente') AND u.es_prueba = 0
               AND u.creado_en >= ?1 AND u.creado_en < date(?2, '+1 day')${alSql})

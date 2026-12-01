@@ -1,3 +1,4 @@
+import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { nuevoId } from './cripto';
@@ -578,4 +579,119 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
     moneda: pendiente.moneda,
     saldo: await saldoLibro(db, conductorId, 'prepago', pendiente.pais, pendiente.moneda),
   };
+}
+
+// ───────────────────── C-BONO-VISIBLE: el estado del bono, para el panel ─────────────────────
+
+/**
+ * C-BONO-VISIBLE (1 dic 2026): los datos del bono de bienvenida de un conductor, en UNA columna JSON
+ * (sirve igual para una ficha que para cada fila de Verificaciones; solo lee). `usuario` es la columna
+ * con el id del conductor y `zona` la de su ciudad (la misma que usa `cuentaDeConductor`).
+ */
+export const bonoSql = (usuario: string, zona: string) => `json_object(
+    'dado', (SELECT c.monto FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
+    'dadoEn', (SELECT c.creado_en FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
+    'monedaDado', (SELECT c.moneda FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
+    'motivoDado', (SELECT c.motivo FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
+    'zona', ${zona},
+    'ciudad', json((SELECT json_object('activo', g.activo, 'monto', g.monto, 'restante', g.presupuesto - ${SQL_DADO},
+        'topeDia', g.tope_diario, 'dado24h', ${SQL_DADO_24H},
+        'nueva', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}) >= COALESCE(g.encendido_en, g.actualizado_en))
+      FROM regalo_conductor_nuevo g WHERE g.zona_id = ${zona})))`;
+
+type DatosBono = {
+  dado: number | null;
+  dadoEn: string | null;
+  monedaDado: string | null;
+  motivoDado: string | null;
+  zona: string | null;
+  ciudad: {
+    activo: number;
+    monto: number;
+    restante: number;
+    topeDia: number | null;
+    dado24h: number;
+    nueva: number | null;
+  } | null;
+};
+
+/** El estado del bono a partir de la columna de `bonoSql` y la moneda del saldo de su ciudad. */
+export function leerBono(texto: unknown, moneda: string): BonoBienvenida {
+  let d: DatosBono;
+  try {
+    d = (typeof texto === 'string' ? JSON.parse(texto) : texto) as DatosBono;
+  } catch {
+    return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
+  }
+  if (d?.dado != null)
+    return {
+      estado: 'entregado',
+      monto: Number(d.dado),
+      moneda: d.monedaDado ?? moneda,
+      fecha: d.dadoEn ?? '',
+      manual: /equipo/i.test(d.motivoDado ?? ''),
+    };
+  if (!d?.zona) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
+  const g = d.ciudad;
+  if (!g) return { estado: 'sin_derecho', motivo: 'ciudad_sin_bono' };
+  const monto = Math.min(Number(g.monto), topesSaldoDe(moneda).regaloNuevoMaximo);
+  // Se apaga solo al agotarse: sin presupuesto, aunque esté apagado, el motivo es ese.
+  if (Number(g.restante) <= 0)
+    return { estado: 'sin_derecho', motivo: 'presupuesto_agotado', monto, moneda };
+  if (Number(g.activo) !== 1) return { estado: 'sin_derecho', motivo: 'ciudad_sin_bono' };
+  if (Number(g.nueva) !== 1)
+    return { estado: 'sin_derecho', motivo: 'cuenta_anterior', monto, moneda };
+  const aDar = Math.min(monto, Number(g.restante));
+  if (g.topeDia != null && Number(g.dado24h) + aDar > Number(g.topeDia))
+    return { estado: 'pendiente', motivo: 'tope_del_dia', monto: aDar, moneda };
+  return { estado: 'pendiente', motivo: 'falta_listo', monto: aDar, moneda };
+}
+
+/** El estado del bono de UN conductor (la ficha). */
+export async function bonoBienvenidaDe(
+  db: D1Database,
+  conductorId: string,
+): Promise<BonoBienvenida> {
+  const f = await db
+    .prepare(
+      `SELECT ${bonoSql('u.id', 'COALESCE(r.zona_id, u.zona_id)')} AS bono
+         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+    )
+    .bind(conductorId)
+    .first<{ bono: string }>();
+  if (!f) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
+  const zona = (JSON.parse(f.bono) as DatosBono).zona;
+  const moneda = zona ? (await paisDeZona(db, zona)).moneda : 'USD';
+  return leerBono(f.bono, moneda);
+}
+
+/** C-BONO-VISIBLE: el bono de los conductores de una página de Verificaciones (una lectura). */
+export async function bonosDeVarios(
+  db: D1Database,
+  ids: string[],
+): Promise<Map<string, BonoBienvenida>> {
+  const salida = new Map<string, BonoBienvenida>();
+  if (!ids.length) return salida;
+  const { results } = await db
+    .prepare(
+      // Entra por la lista de ids (json_each): nunca recorre a todos los conductores.
+      // (CROSS JOIN fija el orden en SQLite; el rol se mira después para no usar su índice.)
+      `SELECT u.id, u.rol, ${bonoSql('u.id', 'COALESCE(r.zona_id, u.zona_id)')} AS bono
+         FROM json_each(?) j CROSS JOIN usuarios u ON u.id = j.value
+         LEFT JOIN repartidores r ON r.usuario_id = u.id`,
+    )
+    .bind(JSON.stringify(ids))
+    .all<{ id: string; rol: string; bono: string }>();
+  const monedas = new Map<string, string>();
+  for (const f of results) {
+    if (f.rol !== 'repartidor') continue;
+    const zona = (JSON.parse(f.bono) as DatosBono).zona;
+    let moneda = 'USD';
+    if (zona) {
+      moneda = monedas.get(zona) ?? (await paisDeZona(db, zona)).moneda;
+      monedas.set(zona, moneda);
+    }
+    salida.set(f.id, leerBono(f.bono, moneda));
+  }
+  return salida;
 }

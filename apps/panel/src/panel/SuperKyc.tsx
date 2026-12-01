@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CrucesDocumento } from './CrucesDocumento';
-import type { CruceDocumento } from '@tumbite/compartido';
+import type { BonoBienvenida, CruceDocumento } from '@tumbite/compartido';
 import { Settings } from 'lucide-react';
 import { type Idioma, enIdioma, tramoCoincidente } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
@@ -13,6 +13,7 @@ import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
 import { MarcaVerificado } from './MarcaVerificado';
 import { Insignia } from './diseno/Insignia';
+import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { fechaSuper } from './horario';
 import {
   type Comprobacion,
@@ -80,6 +81,8 @@ type Solicitud = {
   porRobot?: boolean;
   /** C-GERENTE-ZONA: cargo activo de Gerente de Zona (chulito azul). */
   esGerente?: boolean;
+  /** C-BONO-VISIBLE: el bono de bienvenida de su ciudad (solo conductores). */
+  bono?: BonoBienvenida | null;
   miniatura: 'mini' | 'selfie' | null;
   comprobaciones: Comprobacion[];
   cara: ResumenCara;
@@ -690,6 +693,9 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                 </p>
                 {s.rol === 'repartidor' ? (
                   <LuzTrabajo luz={luces.get(s.id)} idioma={idioma} chica />
+                ) : null}
+                {s.rol === 'repartidor' ? (
+                  <BonoBienvenidaLinea bono={s.bono} idioma={idioma} />
                 ) : null}
                 <InsigniasComprobacion
                   comprobaciones={s.comprobaciones ?? []}

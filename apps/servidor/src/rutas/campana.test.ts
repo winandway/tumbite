@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
+import { PRIMER_VIAJE_SQL } from './campana';
 
 /**
  * C-CAMPANA-PANEL (1 dic 2026, Richard por Gerencia) — todos los países. «Cómo va la campaña»: cuentas
@@ -146,5 +147,26 @@ describe('C-CAMPANA-PANEL · cómo va la campaña', () => {
     );
     expect(r.estado).toBe(403);
     void pasajero;
+  });
+
+  it('EMERGENCIA 1 dic: el primer viaje se busca por la persona, nunca recorriendo todos los pedidos entregados', async () => {
+    const m = mundo();
+    // El índice por repartidor lo crea `esquema.ts` en cada publicación (producción y pruebas lo tienen).
+    await m.DB.prepare(
+      'CREATE INDEX IF NOT EXISTS pedidos_repartidor_estado ON pedidos(repartidor_id, estado)',
+    ).run();
+    const plan = (
+      await m.DB.prepare(
+        `EXPLAIN QUERY PLAN SELECT ${PRIMER_VIAJE_SQL} FROM usuarios u WHERE u.id = 'x'`,
+      ).all<{
+        detail: string;
+      }>()
+    ).results
+      .map((f) => f.detail)
+      .join('\n');
+    // Con el índice por estado, cada cuenta recorría todos los pedidos entregados (16 s en pruebas).
+    expect(plan).not.toMatch(/pedidos_estado/);
+    expect(plan).not.toMatch(/SCAN (p|op)\b/);
+    expect(plan).toMatch(/pedidos_cliente/);
   });
 });

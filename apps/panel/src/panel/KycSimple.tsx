@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
+import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { Insignia } from './diseno/Insignia';
 import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
@@ -98,6 +99,8 @@ export type DocKyc = {
 export type FichaKyc = {
   pais?: string;
   luz: Luz;
+  /** C-BONO-VISIBLE: el bono de bienvenida de su ciudad. */
+  bono?: BonoBienvenida | null;
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
 };
@@ -678,6 +681,7 @@ export function FichaKycSimple({
   return (
     <section className="kyc-simple" data-testid="kyc-simple">
       <LuzTrabajo luz={f.luz} idioma={idioma} />
+      <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />
       {aviso ? (
         <p className="texto-exito" role="status">
           {aviso}
