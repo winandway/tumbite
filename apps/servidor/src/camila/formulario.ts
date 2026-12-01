@@ -857,7 +857,7 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
         t(
           c,
           `Vehículo: ${datos.tipo} ${datos.marca} ${datos.modelo}, ${datos.color}, placa ${datos.placa}`,
-          `Vehicle: ${datos.tipo} ${datos.marca} ${datos.modelo}, ${datos.color}, plate ${datos.placa}`,
+          `Vehicle: ${datos.tipo === 'carro' ? 'car' : datos.tipo === 'moto' ? 'motorcycle' : datos.tipo} ${datos.marca} ${datos.modelo}, ${datos.color}, plate ${datos.placa}`,
         ),
       );
     } catch (e) {

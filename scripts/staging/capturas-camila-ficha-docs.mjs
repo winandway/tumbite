@@ -4,11 +4,12 @@
 // Camila», en el SITIO DE PRUEBAS. Un conductor de guion (correo .test, «… Ejemplo») abre Divoox
 // Driver → Cuenta → Ayuda → «Habla con soporte», escribe «quiero completar mis datos» y contesta una
 // pregunta a la vez (con su ciudad ya elegida: Driver la pide al entrar). En español con El Vigía y en inglés con Detroit (C-CAPTURAS-POR-IDIOMA).
-// Deja dos capturas por idioma en apps/panel/public/docs/ (WebP) y los PNG en la entrega.
+// Deja tres capturas por idioma: la original en docs/capturas/camila, la WebP liviana (540 de ancho)
+// en apps/panel/public/docs/ y una copia en la entrega.
 // Uso: node scripts/staging/capturas-camila-ficha-docs.mjs
 import { execFileSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, devices } from 'playwright';
@@ -17,10 +18,11 @@ import { pedirConReintento } from './pedirConReintento.mjs';
 
 const URL = 'https://staging.tumbite.com';
 const DOCS = join(process.cwd(), 'apps', 'panel', 'public', 'docs');
+const ORIGINALES = join(process.cwd(), 'docs', 'capturas', 'camila');
 const ENTREGA = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'camila', 'docs');
 mkdirSync(ENTREGA, { recursive: true });
+mkdirSync(ORIGINALES, { recursive: true });
 const vuelta = Date.now().toString(36);
-const letra = () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[randomInt(23)];
 
 const IDIOMAS = {
   es: {
@@ -28,6 +30,7 @@ const IDIOMAS = {
     zona: 'VE-MER-ELVIGIA',
     nombre: 'Andrea Ejemplo',
     pide: 'Hola, quiero completar mis datos',
+    gerente: 'Quiero ser Gerente de Zona',
     ayuda: 'Ayuda',
     enviar: 'Enviar',
     respuestas: [
@@ -37,11 +40,7 @@ const IDIOMAS = {
       [/modelo/i, 'YBR 125'],
       [/color/i, 'Rojo'],
       [/año/i, '2021'],
-      [
-        /placa/i,
-        () =>
-          `${letra()}${letra()}${randomInt(10)}${letra()}${randomInt(10)}${randomInt(10)}${letra()}`,
-      ],
+      [/placa/i, () => `EJEMPL${String(randomInt(100)).padStart(2, '0')}`],
     ],
   },
   en: {
@@ -49,6 +48,7 @@ const IDIOMAS = {
     zona: 'US-MI-DETROIT',
     nombre: 'Andrea Example',
     pide: 'Hi, I want to complete my details',
+    gerente: 'I want to become a Zone Manager',
     ayuda: 'Help',
     enviar: 'Send',
     respuestas: [
@@ -59,11 +59,7 @@ const IDIOMAS = {
       [/color/i, 'Gray'],
       [/year/i, '2020'],
       [/state issued/i, 'MI'],
-      [
-        /license plate/i,
-        () =>
-          `${letra()}${letra()}${letra()}${randomInt(10)}${randomInt(10)}${randomInt(10)}${randomInt(10)}`,
-      ],
+      [/license plate/i, () => `EXAMPL${String(randomInt(100)).padStart(2, '0')}`],
     ],
   },
 };
@@ -159,12 +155,17 @@ try {
       return (await p.getByTestId('chat-mensaje-camila').last().innerText()).trim();
     };
     const foto = async (nombre) => {
-      const png = join(ENTREGA, `${nombre}-${idioma}.png`);
+      // La original (para la lupa) en docs/capturas/camila; la de Docs, liviana, a 540 de ancho.
+      const png = join(ORIGINALES, `${nombre}-${idioma}.png`);
       await p.screenshot({ path: png });
+      copyFileSync(png, join(ENTREGA, `${nombre}-${idioma}.png`));
       execFileSync('cwebp', [
         '-quiet',
         '-q',
         '82',
+        '-resize',
+        '540',
+        '0',
         png,
         '-o',
         join(DOCS, `${nombre}-${idioma}.webp`),
@@ -184,6 +185,9 @@ try {
     }
     if (!/Quedó guardado|Saved:/.test(resp)) throw new Error(`(${idioma}) no cerró: ${resp}`);
     await foto('camila-ficha-guardado');
+    // La postulación a Gerente de Zona empieza igual: una pregunta a la vez.
+    await decir(C.gerente);
+    await foto('camila-ficha-gerente');
     await ctx.close();
   }
 } finally {

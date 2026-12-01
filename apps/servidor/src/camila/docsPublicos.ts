@@ -2213,6 +2213,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "trust/complete-details-with-camila",
+  "titulo": "Completa tus datos y manda tus documentos con Camila",
+  "resumen": "Escríbele a Camila «quiero completar mis datos» y te pide lo que le falta a tu cuenta, una pregunta a la vez, y lo guarda en tu ficha. Por WhatsApp también le mandas las fotos de tu documento y de tu vehículo, y te postulas como Gerente de Zona.",
+  "preguntas": [
+   "¿Puedo completar mis datos por WhatsApp?",
+   "¿Cómo mando mi cédula por WhatsApp?",
+   "¿Cómo me postulo como Gerente de Zona por WhatsApp?",
+   "¿Camila puede cambiar mi correo o mi celular?"
+  ],
+  "pasos": [
+   "En Divoox Driver abre Cuenta → «Ayuda» → «Habla con soporte», o escríbele a Divoox por WhatsApp desde el celular de tu cuenta.",
+   "Escribe «quiero completar mis datos».",
+   "Contesta cada pregunta. Camila te dice qué quedó guardado y qué te falta.",
+   "Por WhatsApp, escribe «quiero mandar mis documentos» y manda cada foto cuando Camila te la pida."
+  ],
+  "cuerpo": "Camila Campos, del equipo de soporte, te pide un dato por mensaje: la ciudad donde vas a trabajar, si es moto o carro, la marca, el modelo, el color, el año y la placa. Revisa cada respuesta con las mismas reglas de la app y, si algo no cuadra, te lo vuelve a pedir. Al terminar te dice lo que quedó guardado en tu ficha y lo que todavía te falta para trabajar. Por WhatsApp, escribe «quiero mandar mis documentos». Camila te pide una foto a la vez: el frente de tu documento de identidad (y la parte de atrás, donde el documento trae datos atrás) y, si ya registraste tu vehículo, una foto de frente con la placa a la vista y otra de cerca de la placa. Cada foto entra a tu verificación y la revisa el equipo igual que si la subieras en Divoox Driver. La foto de tu cara se toma en la app, en vivo. ¿Quieres ser Gerente de Zona? Escribe «quiero ser Gerente de Zona». Camila te hace las preguntas de la postulación, una por una, y al final te pide aceptar los Términos y la Política de privacidad. La Gerencia la revisa y te contacta por teléfono o por correo. Camila solo guarda datos en la cuenta desde la que escribes: tu sesión de la app o el celular de tu cuenta en WhatsApp. Tu correo y tu celular no se cambian por conversación: se cambian dentro de la app, con el código de verificación. Escribe «cancelar» cuando quieras: lo que ya le diste queda guardado y siguen después."
+ },
+ {
+  "idioma": "es",
   "ruta": "trust/no-signal-delivery",
   "titulo": "Si te quedas sin señal al entregar",
   "resumen": "La foto de la entrega (o «Desliza: entregado en mano») se guarda en tu celular y se envía sola cuando vuelve la señal. No la repitas.",
@@ -5051,6 +5070,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If you would rather have a person on the team, write “I want to talk to a person” in the email."
   ],
   "cuerpo": "Email works just like the chat. If you reply to an email from Camila Campos, from the support team, your message lands in your conversation and the answer comes back by email, in the same thread, with the same subject. By email the answer is more complete than in the chat: it explains what is happening, gives you every numbered step and, when there is a Docs guide for your question, includes the “See the guide with screenshots” button. It is one conversation per person. What you wrote by email shows up in your chat in the app and on the web, and Camila remembers what you discussed in the chat when you write by email. If you would rather be helped by a person on the team, say so in the email (“I want to talk to a person”). Their reply also reaches you by email, in the same thread, signed with their name. You can attach an image, for example a screenshot of an error. Camila reads it just as in the chat and, if it is an app issue, reports it to the technical team with your case number. To protect your account, Camila only looks at an account’s data when the email comes from that account’s confirmed address. If you write from another address, she helps with everything else, but does not look at or share anything about the account. She never asks for your password by email. Automatic replies (for example, “out of office” messages) do not get an answer."
+ },
+ {
+  "idioma": "en",
+  "ruta": "trust/complete-details-with-camila",
+  "titulo": "Complete your details and send your documents with Camila",
+  "resumen": "Write “I want to complete my details” to Camila and she asks for what your account is missing, one question at a time, and saves it to your profile. On WhatsApp you can also send her the photos of your ID and your vehicle, and apply to be a Zone Manager.",
+  "preguntas": [
+   "Can I complete my details on WhatsApp?",
+   "How do I send my ID on WhatsApp?",
+   "How do I apply to be a Zone Manager on WhatsApp?",
+   "Can Camila change my email or phone number?"
+  ],
+  "pasos": [
+   "In Divoox Driver, open Account → “Help” → “Talk to support,” or message Divoox on WhatsApp from your account’s phone.",
+   "Write “I want to complete my details.”",
+   "Answer each question. Camila tells you what was saved and what you still need.",
+   "On WhatsApp, write “I want to send my documents” and send each photo when Camila asks for it."
+  ],
+  "cuerpo": "Camila Campos, from the support team, asks for one detail per message: the city you will work in, whether it is a motorcycle or a car, the make, model, color, year and license plate (and, in the United States, the state that issued the plate). She checks each answer with the same rules as the app and asks again if something does not fit. When you finish, she tells you what was saved to your profile and what you still need before you can work. On WhatsApp, write “I want to send my documents.” Camila asks for one photo at a time: the front and back of your ID and, if you already added your vehicle, a photo of the front with the plate visible and a close-up of the plate. Each photo goes into your verification and the team reviews it just as if you had uploaded it in Divoox Driver. The photo of your face is taken live in the app. Want to be a Zone Manager? Write “I want to become a Zone Manager.” Camila asks the application questions one by one and, at the end, asks you to accept the Terms and the Privacy Policy. Divoox Management reviews it and contacts you by phone or email. Camila only saves details to the account you are writing from: your app session, or your account’s phone number on WhatsApp. Your email and phone number are never changed in a conversation: you change them inside the app, with the verification code. Write “cancel” anytime: what you already told her stays saved and you can continue later."
  },
  {
   "idioma": "en",

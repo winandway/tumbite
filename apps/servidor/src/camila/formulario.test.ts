@@ -173,6 +173,7 @@ describe('C-CAMILA-FORMULARIO · mi ficha por conversación', () => {
       r = await decir(c.token, contesta, 'en');
     }
     expect(r).toMatch(/Saved:/);
+    expect(r).toMatch(/Vehicle: car Toyota Corolla/);
     expect(r).not.toMatch(/Quedó guardado|Todavía te falta|Vehículo/);
   });
 
