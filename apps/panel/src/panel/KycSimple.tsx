@@ -539,6 +539,7 @@ export function FichaKycSimple({
   idioma,
   alCambiar,
   pais,
+  sinBono,
   alLeer,
   cara,
 }: {
@@ -547,6 +548,8 @@ export function FichaKycSimple({
   alCambiar?: () => void;
   /** El país del conductor (dos letras), para nombrar su documento como se llama allá. */
   pais?: string | null;
+  /** C-BONO-VISIBLE: la cabecera fija ya muestra el bono (Verificaciones): aquí no se repite. */
+  sinBono?: boolean;
   /** C-FICHA-CABECERA: la ficha le pasa la luz a la cabecera fija de arriba. */
   alLeer?: (f: FichaKyc) => void;
   /** C-FICHA-CABECERA: lo que vio la comprobación al comparar la cara con el documento. */
@@ -681,7 +684,7 @@ export function FichaKycSimple({
   return (
     <section className="kyc-simple" data-testid="kyc-simple">
       <LuzTrabajo luz={f.luz} idioma={idioma} />
-      <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />
+      {sinBono ? null : <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />}
       {aviso ? (
         <p className="texto-exito" role="status">
           {aviso}
