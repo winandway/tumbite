@@ -56,6 +56,8 @@ export default tseslint.config(
       // Los robots de aceptación escriben su parte en registros/aceptacion/<fecha> y ~/Gerencia/partes,
       // y leen sus preguntas y recorridos del repositorio: rutas armadas desde la raíz, no del usuario.
       'scripts/aceptacion/*.mjs',
+      // C-CANDADO-VISUAL-PRIVADO: cifra y descifra las referencias de e2e/visual (rutas desde la raíz).
+      'scripts/candado-visual/*.mjs',
     ],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },
