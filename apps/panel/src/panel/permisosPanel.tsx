@@ -117,6 +117,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   'driver-balance': 'dinero.ver',
   'customer-balance': 'dinero.ver',
   signups: 'monitoreo.ver',
+  // C-CAMPANA-PANEL: números de la campaña (como el embudo).
+  campaign: 'monitoreo.ver',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad son personas (conductores y clientes).
   'city-waitlist': 'repartidores.ver',
   agents: 'dinero.ver',

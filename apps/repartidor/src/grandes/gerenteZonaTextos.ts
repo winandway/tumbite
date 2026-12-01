@@ -3,7 +3,6 @@ import {
   type CargoGerente,
   type Idioma,
   type LiquidacionGerente,
-  PORCENTAJES_GERENTE_FABRICA,
   enIdioma,
   textoAcuerdoGerente,
 } from '@tumbite/compartido';
@@ -29,7 +28,12 @@ export type GerenteDriver = {
   pctSaldo: number;
   /** El % del equipo que le toca (ya con el extra si es Director de Zona). */
   pctEquipo: number;
-  acuerdo: { version: string | null; aceptadoEn: string | null };
+  /** C-ACUERDO-FUNDADOR: el texto vigente lo manda el servidor (la app de antes no lo traía). */
+  acuerdo: {
+    version: string | null;
+    aceptadoEn: string | null;
+    texto?: { es: string; en: string };
+  };
   ganancias: { semanaEnCurso: LiquidacionGerente[]; liquidaciones: LiquidacionSemanaDriver[] };
 };
 
@@ -37,8 +41,10 @@ export const T_GERENTE = {
   es: {
     ganancias: 'Mis ganancias de Gerente de Zona',
     cargos: { gerente: 'Gerente de Zona', director: 'Director de Zona' } as Record<string, string>,
-    gana: (s: number, e: number, hasta: string) =>
-      `Ganas el ${s} % del saldo que vendes y el ${e} % de lo que Divoox gana con tu equipo, hasta el ${hasta}.`,
+    gana: (s: number, e: number, hasta: string | null) =>
+      hasta
+        ? `Ganas el ${s} % del saldo que vendes y el ${e} % de lo que Divoox gana con tu equipo, hasta el ${hasta}.`
+        : `Ganas el ${s} % del saldo que vendes y el ${e} % de lo que Divoox gana con tu equipo, sin fecha de vencimiento.`,
     semana: 'Esta semana',
     sinMovimiento: 'Todavía no hay movimiento esta semana.',
     deSaldo: 'Por el saldo que vendiste',
@@ -57,8 +63,10 @@ export const T_GERENTE = {
   en: {
     ganancias: 'My Zone Manager earnings',
     cargos: { gerente: 'Zone Manager', director: 'Zone Director' } as Record<string, string>,
-    gana: (s: number, e: number, hasta: string) =>
-      `You earn ${s}% of the balance you sell and ${e}% of what Divoox earns with your team, until ${hasta}.`,
+    gana: (s: number, e: number, hasta: string | null) =>
+      hasta
+        ? `You earn ${s}% of the balance you sell and ${e}% of what Divoox earns with your team, until ${hasta}.`
+        : `You earn ${s}% of the balance you sell and ${e}% of what Divoox earns with your team, with no end date.`,
     semana: 'This week',
     sinMovimiento: 'No activity yet this week.',
     deSaldo: 'From the balance you sold',
@@ -100,23 +108,18 @@ export function fechaGerenteDriver(f: string | null | undefined, idioma: Idioma)
 export const necesitaAcuerdo = (g: GerenteDriver) =>
   !g.acuerdo?.aceptadoEn || g.acuerdo.version !== ACUERDO_GERENTE_VERSION;
 
-/** Los meses que dura el cargo (de su nombramiento a su vencimiento); si no se sabe, los de fábrica. */
-export function mesesDelCargo(g: GerenteDriver): number {
-  const a = new Date(`${g.inicioEn.slice(0, 10)}T00:00:00Z`);
-  const b = g.venceEn ? new Date(`${g.venceEn.slice(0, 10)}T00:00:00Z`) : null;
-  if (!b || Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()))
-    return PORCENTAJES_GERENTE_FABRICA.meses;
-  const meses = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
-  return meses > 0 ? meses : PORCENTAJES_GERENTE_FABRICA.meses;
-}
-
-/** El texto del acuerdo (el compartido con el servidor) con SUS porcentajes y meses. */
+/** El texto del acuerdo: el que manda el servidor; si no llegó, el compartido con SUS porcentajes. */
 export const textoAcuerdo = (g: GerenteDriver, idioma: Idioma) =>
-  textoAcuerdoGerente(idioma, { saldo: g.pctSaldo, equipo: g.pctEquipo, meses: mesesDelCargo(g) });
+  g.acuerdo.texto?.[idioma === 'en' ? 'en' : 'es'] ??
+  textoAcuerdoGerente(idioma, { saldo: g.pctSaldo, equipo: g.pctEquipo });
 
 /** «Ganas el 10 % del saldo que vendes y el 15 % … hasta el 1 nov 2027.» */
 export const textoGana = (g: GerenteDriver, idioma: Idioma) =>
-  enIdioma(T_GERENTE, idioma).gana(g.pctSaldo, g.pctEquipo, fechaGerenteDriver(g.venceEn, idioma));
+  enIdioma(T_GERENTE, idioma).gana(
+    g.pctSaldo,
+    g.pctEquipo,
+    g.venceEn ? fechaGerenteDriver(g.venceEn, idioma) : null,
+  );
 
 /** El estado de una liquidación: pagada en verde (éxito), por pagar en espera. */
 export function estadoLiquidacion(

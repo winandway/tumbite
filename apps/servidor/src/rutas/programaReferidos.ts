@@ -182,7 +182,8 @@ programaReferidos.get('/repartidor/mi-equipo', async (c) => {
   return c.json({
     equipo: vista ? { ...vista, enlace: `${sitioPublico(c)}/join/${vista.codigo}` } : null,
     // C-GERENTE-ZONA: su cargo, sus porcentajes, su acuerdo y sus ganancias (null si no es gerente).
-    gerente: await gerenteParaDriver(base(c), u.id),
+    // C-ACUERDO-FUNDADOR: la app nueva pide el texto del acuerdo al servidor (`?acuerdo=2`).
+    gerente: await gerenteParaDriver(base(c), u.id, c.req.query('acuerdo') === '2'),
   });
 });
 

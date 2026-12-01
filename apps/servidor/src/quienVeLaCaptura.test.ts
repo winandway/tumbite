@@ -17,10 +17,10 @@ const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), 'utf8');
 describe('C-QUIEN-LO-VE: nadie dice «solo el equipo» de algo que también lee la asistente', () => {
   it('el aviso de la captura del chat lleva el texto exacto del dictamen, en los dos idiomas', () => {
     expect(TEXTOS_CHAT_SOPORTE.es.capturaPrivada).toBe(
-      'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente (Google Gemini). Se borra a los 90 días.',
+      'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente. Se borra a los 90 días.',
     );
     expect(TEXTOS_CHAT_SOPORTE.en.capturaPrivada).toBe(
-      'Only the Divoox team sees it and, if you gave your AI permission, our assistant (Google Gemini) too. It’s deleted after 90 days.',
+      'Only the Divoox team sees it and, if you gave your AI permission, our assistant too. It’s deleted after 90 days.',
     );
   });
 

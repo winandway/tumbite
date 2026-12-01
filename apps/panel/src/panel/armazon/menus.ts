@@ -33,6 +33,7 @@ import {
   PiggyBank,
   UserPlus,
   Plug,
+  Rocket,
   Route,
   Send,
   Settings,
@@ -111,6 +112,8 @@ export const ICONOS_MENU = {
   reports: ChartColumn,
   // C-RASTRO: el embudo del registro.
   signups: Filter,
+  // C-CAMPANA-PANEL: cómo va la campaña.
+  campaign: Rocket,
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad.
   'city-waitlist': MapPin,
   team: UserCog,
@@ -312,6 +315,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     [
       'inicio',
       'verifications',
+      // C-CAMPANA-PANEL (1 dic 2026): durante la campaña se mira varias veces al día.
+      'campaign',
       // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): cada zona ahora, con su semáforo y su prueba.
       'live',
       'orders',

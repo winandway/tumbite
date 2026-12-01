@@ -29,7 +29,9 @@ describe('C-CHAT-WEB-SIN-MURO: una sola pieza decide por plataforma', () => {
   it('la línea habla de privacidad y del proveedor, nunca de «soy una IA» ni de asistente virtual', () => {
     for (const idioma of ['es', 'en'] as const) {
       const t = textosLineaIa(idioma);
-      expect(t.linea).toMatch(/Google \(Gemini\)/);
+      // C-IA-SIN-MARCA: dice que es inteligencia artificial, sin la marca del proveedor.
+      expect(t.linea).toMatch(/inteligencia artificial|artificial intelligence/);
+      expect(t.linea).not.toMatch(/Gemini|Google/);
       expect(t.linea).not.toMatch(/soy una|I am an|I'm an|asistente virtual|virtual assistant/i);
       expect(t.linea.length).toBeLessThan(180);
     }

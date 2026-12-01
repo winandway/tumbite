@@ -315,8 +315,8 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
   };
 
   it.each([
-    ['es', 'Privacidad', /Google \(Gemini\)/, 'https://divoox.com/es/privacy'],
-    ['en', 'Privacy', /Google \(Gemini\)/, 'https://divoox.com/privacy'],
+    ['es', 'Privacidad', /servicio de inteligencia artificial/, 'https://divoox.com/es/privacy'],
+    ['en', 'Privacy', /artificial intelligence service/, 'https://divoox.com/privacy'],
   ] as const)(
     'en %s: sin muro, la casilla está desde el principio y la línea discreta enlaza la privacidad',
     async (idioma, privacidad, proveedor, enlace) => {

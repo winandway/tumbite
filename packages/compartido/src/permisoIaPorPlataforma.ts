@@ -46,7 +46,7 @@ export const esMarcaLineaIa = (s: unknown): s is string =>
 const LINEA_IA = {
   es: {
     linea:
-      'Al enviar, tus mensajes y capturas se procesan con un servicio de Google (Gemini) para responderte.',
+      'Al enviar, tus mensajes y capturas se procesan con un servicio de inteligencia artificial para responderte.',
     privacidad: 'Privacidad',
     prefieroPersona: 'Prefiero que me atienda una persona',
     conPersona: 'Te atiende una persona de nuestro equipo.',
@@ -54,7 +54,7 @@ const LINEA_IA = {
   },
   en: {
     linea:
-      'When you send, your messages and screenshots are processed with a Google (Gemini) service to answer you.',
+      'When you send, your messages and screenshots are processed with an artificial intelligence service to answer you.',
     privacidad: 'Privacy',
     prefieroPersona: 'I’d rather talk to a person',
     conPersona: 'A person on our team is helping you.',

@@ -269,11 +269,9 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(en).toContain('the riders on your trips see it, together with your first name');
     // B1 del sexto dictamen: la captura adjunta al chat de soporte también la lee Gemini.
     expect(es).toContain('y la captura de pantalla que adjuntes');
-    expect(es).toContain('la lee la asistente virtual (Google Gemini) para entender el problema');
+    expect(es).toContain('la lee la asistente virtual para entender el problema');
     expect(en).toContain('and any screenshot you attach');
-    expect(en).toContain(
-      'the virtual assistant (Google Gemini) reads it to understand the problem',
-    );
+    expect(en).toContain('the virtual assistant reads it to understand the problem');
     // C-PERMISO-IA-CHAT (Apple 5.1.2(i)): el chat pide permiso explícito antes del primer mensaje;
     // sin permiso nada va a la IA, y se puede retirar.
     // C-CHAT-WEB-SIN-MURO (23 nov 2026): la web informa con una línea; las apps piden permiso.
@@ -409,11 +407,14 @@ describe('fotos del catálogo leídas con inteligencia artificial', () => {
   it('la política lo dice en español y en inglés, también en la lista de proveedores', () => {
     const es = PRIVACIDAD.es.secciones.flatMap((s) => s.parrafos).join(' ');
     const en = PRIVACIDAD.en.secciones.flatMap((s) => s.parrafos).join(' ');
-    expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*Google Gemini/);
+    // C-IA-SIN-MARCA (1 dic 2026, Richard): el proveedor se nombra por lo que es, sin su marca.
+    expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*proveedor externo/);
     expect(es).toMatch(
-      /Gemini \(inteligencia artificial.*lee las fotos de productos y de listas de precios/,
+      /proveedor de inteligencia artificial \(solo si.*lee las fotos de productos y de listas de precios/,
     );
-    expect(en).toMatch(/Store catalog photos.*“Read the photo”.*Google Gemini/);
-    expect(en).toMatch(/Gemini \(artificial intelligence.*reads the product and price list photos/);
+    expect(en).toMatch(/Store catalog photos.*“Read the photo”.*outside provider/);
+    expect(en).toMatch(
+      /artificial intelligence provider \(only if.*reads the product and price list photos/,
+    );
   });
 });

@@ -190,6 +190,7 @@ import { saludWhatsappEntrante } from './whatsappEntrante';
 import { whatsappFaltaRutas } from './rutas/whatsappFalta';
 import { avisosWhatsappRutas } from './rutas/avisosWhatsapp';
 import { rastroRutas } from './rutas/rastro';
+import { campanaRutas } from './rutas/campana';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
@@ -346,7 +347,15 @@ app.use(
 /** Páginas privadas por enlace (tickets, viaje compartido, entrega): ningún buscador las guarda. */
 // C-AYUDA-INTERNA: el panel (y la ayuda del equipo que vive en el superadmin) tampoco se indexa.
 // C-AGENTE-DIVOOX: el panel del agente tampoco se indexa.
-export const RUTAS_PRIVADAS = ['/t/', '/ride/', '/deliver/', '/panel', '/agent', '/manager', '/gerente'];
+export const RUTAS_PRIVADAS = [
+  '/t/',
+  '/ride/',
+  '/deliver/',
+  '/panel',
+  '/agent',
+  '/manager',
+  '/gerente',
+];
 const limiteGeneral = limiteIntentos(120, 60_000);
 // Los avisos de Stripe llegan de sus servidores y ya vienen firmados: no se frenan por IP.
 app.use('/datos/*', (c, next) =>
@@ -963,6 +972,8 @@ app.route('/datos/cuentas', cuentas);
 // C-WHATSAPP-ENTREGA: el aviso de estados de Meta (firmado; sin sesión).
 app.route('/datos', whatsappAviso);
 app.route('/datos', rastroRutas);
+// C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
+app.route('/datos', campanaRutas);
 app.route('/datos', rezagadosRutas);
 app.route('/datos', whatsappFaltaRutas);
 // C-WHATSAPP-PEDIDOS: la foto de cada aviso, el interruptor por servicio y ciudad y el tablero.

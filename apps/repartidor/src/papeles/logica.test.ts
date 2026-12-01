@@ -251,7 +251,9 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
     expect(TEXTOS_AVISO_IA.es.titulo).toBe('Cómo revisamos tus documentos');
     expect(TEXTOS_AVISO_IA.es.boton).toBe('Aceptar y continuar');
     expect(TEXTOS_AVISO_IA.es.alternativa).toBe('Prefiero revisión solo por una persona');
-    expect(TEXTOS_AVISO_IA.es.texto).toContain('inteligencia artificial de Google (Gemini)');
+    // C-IA-SIN-MARCA (1 dic 2026, Richard): inteligencia artificial de un proveedor externo, sin su marca.
+    expect(TEXTOS_AVISO_IA.es.texto).toContain('inteligencia artificial de un proveedor externo');
+    expect(TEXTOS_AVISO_IA.es.texto).not.toMatch(/Google|Gemini/);
     expect(TEXTOS_AVISO_IA.en.boton).toBe('Accept and continue');
     expect(TEXTOS_AVISO_IA.en.alternativa).toBe('I prefer review by a person only');
     // «No se vende / no se entrena» solo cuando la facturación de Gemini esté confirmada.

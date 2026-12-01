@@ -24,6 +24,8 @@ const TEXTOS = {
       bloqueado: 'tiene un bloqueo activo',
       papeles_o_habilitacion: 'le faltan papeles o la aprobación del servicio',
     } as Record<string, string>,
+    verTodos: (n: number) => `Ver los ${n}`,
+    verMenos: 'Ver menos',
   },
   en: {
     titulo: (n: number) =>
@@ -36,12 +38,18 @@ const TEXTOS = {
       bloqueado: 'they have an active block',
       papeles_o_habilitacion: 'missing documents or service approval',
     } as Record<string, string>,
+    verTodos: (n: number) => `See all ${n}`,
+    verMenos: 'See less',
   },
 };
+
+/** C-PANEL-LANZAMIENTO: los primeros que se muestran; el resto se abre con «Ver los N». */
+const PRIMEROS = 5;
 
 export function AvisoNoElegibles({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = idioma === 'en' ? TEXTOS.en : TEXTOS.es;
   const [filas, setFilas] = useState<Fila[]>([]);
+  const [todos, setTodos] = useState(false);
   useEffect(() => {
     let vivo = true;
     pedir<{ conductores: Fila[] }>('GET', '/datos/admin/repartidores/no-elegibles')
@@ -56,10 +64,12 @@ export function AvisoNoElegibles({ base, idioma }: { base: string; idioma: Idiom
   }, []);
   if (!filas.length) return null;
   return (
-    <div className="aviso-alarma" role="alert" data-testid="aviso-no-elegibles">
+    // C-PANEL-LANZAMIENTO (1 dic 2026): en bloque (título arriba, lista debajo) y con los primeros
+    // cinco: con cincuenta conductores, a 375 la lista al lado del título medía varios metros.
+    <div className="aviso-alarma aviso-no-elegibles" role="alert" data-testid="aviso-no-elegibles">
       <strong>{t.titulo(filas.length)}</strong>
       <ul>
-        {filas.map((f) => (
+        {(todos ? filas : filas.slice(0, PRIMEROS)).map((f) => (
           <li key={f.conductorId}>
             <Enlace a={`${base}/drivers/${f.conductorId}`}>{f.codigo || '—'}</Enlace>
             {' · '}
@@ -67,6 +77,15 @@ export function AvisoNoElegibles({ base, idioma }: { base: string; idioma: Idiom
           </li>
         ))}
       </ul>
+      {filas.length > PRIMEROS && (
+        <button
+          type="button"
+          className="aviso-no-elegibles-mas"
+          onClick={() => setTodos((v) => !v)}
+        >
+          {todos ? t.verMenos : t.verTodos(filas.length)}
+        </button>
+      )}
     </div>
   );
 }

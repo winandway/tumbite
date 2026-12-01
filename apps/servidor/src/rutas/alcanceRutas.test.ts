@@ -254,6 +254,8 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/kyc/miniaturas-faltantes',
   // C-RASTRO: contadores con el alcance en la consulta (prueba propia en rastro.test.ts).
   'GET /admin/embudo',
+  // C-CAMPANA-PANEL: números de la campaña, con el alcance en la consulta (prueba propia en campana.test.ts).
+  'GET /admin/campana',
   // C-REGISTRO-TODO-EL-PAIS: las cuentas en espera no tienen zona: con alcance limitado se ven solo las
   // de sus países (por dónde viven); por ciudades o por servicio, ninguna (en la consulta).
   'GET /admin/espera-ciudades',

@@ -8,6 +8,7 @@ import { queTeFalta } from './queTeFalta';
 import { barraActivacion } from './activacion';
 import { fichaKyc } from './kycSimple';
 import { esGerenteSql, liquidarSemana, liquidarSemanaPasada } from './gerentesZona';
+import { ACUERDO_GERENTE_ANTERIOR, ACUERDO_GERENTE_VERSION } from '@tumbite/compartido';
 
 /**
  * C-GERENTE-ZONA (30 nov 2026, Richard: un Gerente de Zona por zona, con sus ganancias) — todos los
@@ -161,13 +162,14 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
     });
     expect(g.equipo.codigo).toMatch(/^[A-Z0-9]{6,}$/);
     expect(g.equipo.enlace).toBe(`https://divoox.com/join/${g.equipo.codigo}`);
-    expect(g.venceEn > g.inicioEn).toBe(true);
+    // C-ACUERDO-FUNDADOR: el acuerdo de fundador no vence.
+    expect(g.venceEn).toBeNull();
     // Su código une directo al equipo del Gerente (nunca «línea»).
     const pub = await m.llamar('GET', `/datos/publico/invitacion/${g.equipo.codigo}`);
     expect(pub.datos.invitacion).toMatchObject({ gerente: true, linea: false });
     const lista = await equipo('GET', '/datos/admin/gerentes-zona');
     expect(lista.estado).toBe(200);
-    expect(lista.datos.porcentajes).toEqual({ saldo: 10, equipo: 15, extraDirector: 5, meses: 12 });
+    expect(lista.datos.porcentajes).toEqual({ saldo: 10, equipo: 15, extraDirector: 5, meses: 0 });
     expect(lista.datos.gerentes.map((x: { id: string }) => x.id)).toEqual([g.id]);
     expect(lista.datos.anteriores).toEqual([]);
     const audit = await m.DB.prepare(
@@ -298,7 +300,7 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
       saldo: 12,
       equipo: 18,
       extraDirector: 4,
-      meses: 12,
+      meses: 0,
     });
     const a = await m.DB.prepare(
       "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'gerentes_porcentajes'",
@@ -427,12 +429,15 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
     expect(usd).toMatchObject({ pct_equipo: 20, monto_equipo: 260 });
   });
 
-  it('pasados los 12 meses del nombramiento ya no gana', async () => {
+  it('C-ACUERDO-FUNDADOR: pasados 12 meses del nombramiento SIGUE ganando (no vence), aunque la config guarde meses viejos', async () => {
     const { m, g } = await conGanancias();
     await m.DB.prepare("UPDATE gerentes_zona SET inicio_en = '2025-11-01 00:00:00' WHERE id = ?")
       .bind(g.id)
       .run();
-    expect(await liquidarSemana(m.DB, SEMANA)).toBe(0);
+    await m.DB.prepare(
+      'INSERT INTO config (clave, valor) VALUES (\'gerentes:porcentajes\', \'{"saldo":10,"equipo":15,"extraDirector":5,"meses":12}\') ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor',
+    ).run();
+    expect(await liquidarSemana(m.DB, SEMANA)).toBe(2);
   });
 
   it('si se le quita el cargo a mitad de semana, se le paga lo ganado hasta ese día', async () => {
@@ -482,7 +487,7 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
     const acepta = await m.llamar(
       'POST',
       '/datos/repartidor/mi-equipo/acuerdo',
-      { version: '2026-11-30' },
+      { version: ACUERDO_GERENTE_VERSION },
       ger.token,
     );
     expect(acepta.estado, JSON.stringify(acepta.datos)).toBe(200);
@@ -510,18 +515,25 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
   it('mi-equipo trae gerente con su cargo, porcentajes, acuerdo pendiente y ganancias; un conductor común recibe null', async () => {
     const { m, g, ger } = await conGanancias();
     await liquidarSemana(m.DB, SEMANA);
-    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, ger.token);
+    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo?acuerdo=2', undefined, ger.token);
     expect(r.estado).toBe(200);
     expect(r.datos.gerente).toMatchObject({
       id: g.id,
       cargo: 'gerente',
       zona: { id: OTRA, nombre: 'Zona Ejemplo' },
       inicioEn: '2026-11-02 00:00:00',
-      venceEn: '2027-11-02 00:00:00',
+      venceEn: null,
       pctSaldo: 10,
       pctEquipo: 15,
-      acuerdo: { version: '2026-11-30', aceptadoEn: null },
+      acuerdo: { version: ACUERDO_GERENTE_VERSION, aceptadoEn: null },
     });
+    // C-ACUERDO-FUNDADOR: el texto vigente viene del servidor, amable y sin vencimiento.
+    expect(r.datos.gerente.acuerdo.texto.es).toContain('sin fecha de vencimiento');
+    expect(r.datos.gerente.acuerdo.texto.es).toContain('acordamos juntos el traspaso de tu equipo');
+    expect(r.datos.gerente.acuerdo.texto.en).toContain('with no end date');
+    expect(JSON.stringify(r.datos.gerente.acuerdo.texto)).not.toMatch(
+      /meses|months|retira|withdrawn|pasa a otro|moves to another/,
+    );
     expect(Array.isArray(r.datos.gerente.ganancias.semanaEnCurso)).toBe(true);
     expect(r.datos.gerente.ganancias.liquidaciones).toEqual([
       expect.objectContaining({ semana: SEMANA, moneda: 'USD', total: 195, estado: 'por_pagar' }),
@@ -540,7 +552,7 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
         await m.llamar(
           'POST',
           '/datos/repartidor/mi-equipo/acuerdo',
-          { version: '2026-11-30' },
+          { version: ACUERDO_GERENTE_VERSION },
           otro.token,
         )
       ).estado,
@@ -555,13 +567,30 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
     const ok = await m.llamar(
       'POST',
       '/datos/repartidor/mi-equipo/acuerdo',
-      { version: '2026-11-30' },
+      { version: ACUERDO_GERENTE_VERSION },
       ger.token,
     );
     expect(ok.estado).toBe(200);
     expect(ok.datos.aceptadoEn).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
-    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, ger.token);
+    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo?acuerdo=2', undefined, ger.token);
     expect(r.datos.gerente.acuerdo.aceptadoEn).toBe(ok.datos.aceptadoEn);
+  });
+
+  it('C-ACUERDO-FUNDADOR: la app de antes (sin ?acuerdo=2) no recibe la tarjeta del texto viejo y no puede aceptar la versión vieja', async () => {
+    const { m, ger } = await conGanancias();
+    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, ger.token);
+    // La app vieja ve su propia versión ya «aceptada»: no dibuja la tarjeta con «12 meses».
+    expect(r.datos.gerente.acuerdo.version).toBe(ACUERDO_GERENTE_ANTERIOR);
+    expect(r.datos.gerente.acuerdo.aceptadoEn).toBeTruthy();
+    expect(r.datos.gerente.acuerdo.texto).toBeUndefined();
+    const viejo = await m.llamar(
+      'POST',
+      '/datos/repartidor/mi-equipo/acuerdo',
+      { version: ACUERDO_GERENTE_ANTERIOR },
+      ger.token,
+    );
+    expect(viejo.estado).toBe(409);
+    expect(viejo.datos.codigo).toBe('acuerdo_viejo');
   });
 });
 
