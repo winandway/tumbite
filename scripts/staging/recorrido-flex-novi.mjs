@@ -71,7 +71,7 @@ async function recorrer(rutaId) {
   let ruta = (await yo('GET', `${B}/${rutaId}`)).ruta;
   const centro = ruta.centro;
   if (ruta.estado === 'ofrecida' || ruta.estado === 'asignada') {
-    ruta = (await yo('POST', `${B}/${rutaId}/aceptar`, {})).ruta ?? ruta;
+    await yo('POST', `${B}/${rutaId}/aceptar`, {});
     marca('ruta aceptada', rutaId);
     ruta = (await yo('GET', `${B}/${rutaId}`)).ruta;
   }
