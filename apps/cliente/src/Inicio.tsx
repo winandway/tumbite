@@ -19,7 +19,15 @@ import {
   serviciosAbiertos,
   serviciosDelInicio,
 } from '@tumbite/compartido';
-import { AvisoCorreo, AvisoLugarCuenta, C, almacenTelefono, useSesion, Text } from '@tumbite/movil';
+import {
+  AvisoCorreo,
+  AvisoLugarCuenta,
+  C,
+  TarjetaRegaloCuenta,
+  almacenTelefono,
+  useSesion,
+  Text,
+} from '@tumbite/movil';
 import { EntrarInvitado } from './inicio/EntrarInvitado';
 import { useCarrito } from './carrito';
 import { TEXTOS } from './textos';
@@ -319,6 +327,12 @@ export function Inicio() {
             <Buscador idioma={idioma} alTocar={() => router.push('/search')} />
           </View>
           {usuario ? <AvisoCorreo /> : <EntrarInvitado idioma={idioma} />}
+          {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, si tiene o le toca regalo. */}
+          {usuario ? (
+            <View style={{ marginTop: 12 }}>
+              <TarjetaRegaloCuenta quien="cliente" />
+            </View>
+          ) : null}
           <CuadriculaServicios
             idioma={idioma}
             lista={grilla}

@@ -72,6 +72,8 @@ const FINANZAS = [
   'regalo-comercio-nuevo',
   // C-REGALO-ARRANQUE-LOTE: el regalo de arranque dado a varios conductores desde Verificaciones.
   'regalo-arranque',
+  // C-REGALO-TODAS: los 5 USD para toda cuenta real.
+  'regalo-todas',
   // C-AGENTE-DIVOOX: los agentes (fondo, topes y conciliación) son de finanzas.
   'agentes',
   'agentes-ciudad',

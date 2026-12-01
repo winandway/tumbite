@@ -400,7 +400,7 @@ export async function acreditarBienvenida(
 }
 
 /** El movimiento del libro que nace con un lote de regalo (mismo monto, misma referencia). */
-function sentenciaMovimientoDeLote(
+export function sentenciaMovimientoDeLote(
   db: D1Database,
   loteId: string,
   motivo: string,

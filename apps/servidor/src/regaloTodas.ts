@@ -1,0 +1,260 @@
+import type { PasoRegalo, RegaloCuenta } from '@tumbite/compartido';
+import type { Env } from './env';
+import { nuevoId } from './cripto';
+import { barraActivacion } from './activacion';
+import { avisarSaldoRecargado } from './avisoSaldo';
+import { huellaTelefono } from './regalosDivoox';
+import { asegurarLotes } from './saldoLotes';
+import { sentenciaMovimientoDeLote } from './saldoRegalos';
+import { cuentaDeConductor } from './saldoConductores';
+
+/**
+ * C-REGALO-TODAS (1 dic 2026, decisión de Richard): «todas las cuentas deben de tener $5. Todas,
+ * absolutamente todas las cuentas. La del cliente y la cuenta directamente de los conductores.
+ * Independientemente si está activa o no… le debe salir una tarjeta regalo». Todos los países.
+ *
+ * - Toda cuenta REAL de cliente y de conductor recibe 5 USD una sola vez en la vida, sin importar si
+ *   está verificada, activa o cuándo se registró. Quedan fuera las de prueba, las de los revisores de
+ *   las tiendas, las nuestras (Soporte, @windoce.com, @divoox.com) y las borradas.
+ * - El conductor, en su saldo prepago (`regalo_nuevo`, el mismo índice único de una vez en la vida).
+ *   El cliente, en su Saldo Divoox (un lote de regalo de bienvenida). La protección antifraude de hoy
+ *   sigue: el cliente lo recibe con su celular CONFIRMADO, uno por número de celular.
+ * - Nace APAGADO (`config.regalo_todas_las_cuentas`): darle dinero a cuentas reales lo enciende Richard.
+ *   Encendido, se entrega al abrir la app (GET /cuentas/yo/regalo) y de una vez con
+ *   POST /admin/regalo-todas/entregar. Sale de un presupuesto propio (el de la configuración).
+ */
+export const CLAVE_REGALO_TODAS = 'regalo_todas_las_cuentas';
+export const REGLA_TODAS = 'regalo-todas';
+const MOTIVO_CONDUCTOR = 'Regalo de bienvenida de Divoox (para todas las cuentas)';
+const VIGENCIA_DIAS = 30;
+
+export type ConfigRegaloTodas = { activo: boolean; monto: number; presupuesto: number };
+export const REGALO_TODAS_DE_FABRICA: ConfigRegaloTodas = {
+  activo: false,
+  monto: 500,
+  presupuesto: 0,
+};
+
+export async function leerRegaloTodas(db: D1Database): Promise<ConfigRegaloTodas> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_REGALO_TODAS)
+    .first<{ valor: string }>();
+  try {
+    const o = JSON.parse(f?.valor ?? '{}') as Partial<ConfigRegaloTodas>;
+    return {
+      activo: o.activo === true,
+      monto: Math.max(1, Math.min(1000, Math.floor(Number(o.monto ?? 500)) || 500)),
+      presupuesto: Math.max(0, Math.floor(Number(o.presupuesto ?? 0)) || 0),
+    };
+  } catch {
+    return REGALO_TODAS_DE_FABRICA;
+  }
+}
+
+export async function guardarRegaloTodas(
+  db: D1Database,
+  autorId: string,
+  c: ConfigRegaloTodas,
+): Promise<void> {
+  const antes = await leerRegaloTodas(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?1, ?2)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
+      )
+      .bind(CLAVE_REGALO_TODAS, JSON.stringify(c)),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         VALUES (?, 'regalo_todas', 'config:${CLAVE_REGALO_TODAS}', ?, ?)`,
+      )
+      .bind(autorId, JSON.stringify(antes), JSON.stringify(c)),
+  ]);
+}
+
+/** SQL: la cuenta `u` es real (ni de prueba, ni de revisores, ni nuestra, ni borrada). */
+export const CUENTA_REAL_SQL = `COALESCE(u.es_prueba, 0) = 0
+  AND u.nombre NOT LIKE '%Soporte%' AND lower(u.correo) NOT LIKE '%@windoce.com'
+  AND lower(u.correo) NOT LIKE '%@divoox.com' AND u.nombre <> 'Cuenta borrada'
+  AND u.clave_hash <> 'borrada'
+  AND lower(u.correo) NOT IN (SELECT lower(r.correo) FROM revisores r)`;
+
+/** Lo ya regalado por esta regla (conductores y clientes reales), para el presupuesto. */
+const SQL_GASTADO = `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c
+    WHERE c.tipo = 'regalo_nuevo' AND c.motivo = '${MOTIVO_CONDUCTOR}')
+  + (SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = '${REGLA_TODAS}')`;
+
+type Cuenta = {
+  id: string;
+  rol: string;
+  real: number;
+  activo: number;
+  telefono: string | null;
+  telefono_canonico: string | null;
+  verificado: string | null;
+  zona_id: string | null;
+};
+
+async function leerCuenta(db: D1Database, id: string): Promise<Cuenta | null> {
+  return db
+    .prepare(
+      `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
+              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id
+         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+    )
+    .bind(id)
+    .first<Cuenta>();
+}
+
+/** El regalo que ya tiene (el de su ciudad o el de esta regla), o null. */
+async function yaRecibido(db: D1Database, c: Cuenta) {
+  if (c.rol === 'repartidor')
+    return db
+      .prepare(
+        "SELECT monto, moneda, vence_en FROM cargas_saldo_conductor WHERE conductor_id = ? AND tipo = 'regalo_nuevo'",
+      )
+      .bind(c.id)
+      .first<{ monto: number; moneda: string; vence_en: string | null }>();
+  return db
+    .prepare(
+      "SELECT monto_inicial AS monto, moneda, vence_en FROM saldo_cliente_lotes WHERE cliente_id = ? AND origen = 'bienvenida' ORDER BY creado_en LIMIT 1",
+    )
+    .bind(c.id)
+    .first<{ monto: number; moneda: string; vence_en: string | null }>();
+}
+
+/**
+ * Entrega el regalo a ESTA cuenta si le toca (regla encendida, cuenta real, sin regalo todavía, dentro
+ * del presupuesto). Devuelve el monto entregado o 0. Nunca lanza: un fallo deja el regalo para la
+ * próxima vez.
+ */
+export async function entregarRegaloTodas(
+  env: Env | undefined,
+  db: D1Database,
+  id: string,
+): Promise<number> {
+  try {
+    const cfg = await leerRegaloTodas(db);
+    if (!cfg.activo) return 0;
+    const c = await leerCuenta(db, id);
+    if (!c || Number(c.real) !== 1 || (c.rol !== 'repartidor' && c.rol !== 'cliente')) return 0;
+    if (await yaRecibido(db, c)) return 0;
+    return c.rol === 'repartidor'
+      ? await alConductor(env, db, c, cfg)
+      : await alCliente(db, c, cfg);
+  } catch (e) {
+    console.error('regalo para todas: no se pudo entregar', id, String(e));
+    return 0;
+  }
+}
+
+async function alConductor(
+  env: Env | undefined,
+  db: D1Database,
+  c: Cuenta,
+  cfg: ConfigRegaloTodas,
+): Promise<number> {
+  const cuenta = await cuentaDeConductor(db, c.id);
+  // El regalo es en dólares: solo va al saldo en dólares (Venezuela y Estados Unidos). Un saldo en otra
+  // moneda (Perú, en soles) no se mezcla con dólares: esa cuenta no lo recibe por esta regla.
+  if (cuenta.moneda !== 'USD') return 0;
+  const id = nuevoId();
+  const [ins] = await db.batch([
+    // Una vez en la vida (índice único de regalo_nuevo) y dentro del presupuesto, en la MISMA sentencia.
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, vence_en)
+         SELECT ?1, ?2, ?3, ?4, 'USD', ?5, 'regalo_nuevo', '${MOTIVO_CONDUCTOR}', datetime('now', '+${VIGENCIA_DIAS} days')
+          WHERE ${SQL_GASTADO} + ?5 <= ?6`,
+      )
+      .bind(id, c.id, cuenta.zonaId, cuenta.pais, cfg.monto, cfg.presupuesto),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+         SELECT ?, ?, 'prepago', ?, 'USD', ?, 'carga_regalo_nuevo', ? WHERE EXISTS (SELECT 1 FROM cargas_saldo_conductor WHERE id = ?)`,
+      )
+      .bind(crypto.randomUUID(), c.id, cuenta.pais, cfg.monto, `carga-saldo:${id}`, id),
+  ]);
+  if (!ins?.meta.changes) return 0;
+  await avisarSaldoRecargado(env, db, c.id, cfg.monto, 'USD', true).catch(() => undefined);
+  return cfg.monto;
+}
+
+async function alCliente(db: D1Database, c: Cuenta, cfg: ConfigRegaloTodas): Promise<number> {
+  // La protección de hoy: celular confirmado por código y un regalo por número.
+  if (!c.verificado) return 0;
+  const tel = await huellaTelefono(c.telefono_canonico ?? c.telefono);
+  if (!tel) return 0;
+  await asegurarLotes(db, c.id);
+  const loteId = nuevoId();
+  const [ins] = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO saldo_bienvenidas (cliente_id, telefono, aparato, regla_id, lote_id, monto)
+         SELECT ?1, ?2, ?3, '${REGLA_TODAS}', ?4, ?5
+          WHERE NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ?1 OR b.telefono = ?2)
+            AND ${SQL_GASTADO} + ?5 <= ?6`,
+      )
+      .bind(c.id, tel, `sin-aparato:${c.id}`, loteId, cfg.monto, cfg.presupuesto),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, regla_id, zona_id, monto_inicial, restante, vence_en, movimiento_ref)
+         SELECT ?1, ?2, 'USD', 'regalo', 'bienvenida', '${REGLA_TODAS}', ?3, ?4, ?4, datetime('now', '+${VIGENCIA_DIAS} days'), ?5
+          WHERE EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ?2 AND b.lote_id = ?1)`,
+      )
+      .bind(loteId, c.id, c.zona_id, cfg.monto, `bienvenida:${c.id}`),
+    sentenciaMovimientoDeLote(db, loteId, 'Regalo de bienvenida'),
+  ]);
+  return ins?.meta.changes ? cfg.monto : 0;
+}
+
+/** Los pasos del conductor que no cuentan para usar el regalo (el saldo lo da el regalo mismo). */
+const NO_CUENTAN = new Set(['saldo', 'conectado', 'pago_movil', 'papeles_pais']);
+
+/**
+ * La tarjeta regalo de la cuenta (Inicio y Cuenta de las dos apps), o null si no hay nada que mostrar:
+ * sin regalo y con la regla apagada (nunca se promete lo que no se va a dar).
+ */
+export async function regaloDeCuenta(
+  env: Env | undefined,
+  db: D1Database,
+  id: string,
+): Promise<RegaloCuenta | null> {
+  const c = await leerCuenta(db, id);
+  if (!c || (c.rol !== 'repartidor' && c.rol !== 'cliente')) return null;
+  const cfg = await leerRegaloTodas(db);
+  if (cfg.activo) await entregarRegaloTodas(env, db, id);
+  const ya = await yaRecibido(db, c);
+  if (!ya) {
+    if (!cfg.activo || Number(c.real) !== 1) return null;
+    const falta: PasoRegalo[] = c.rol === 'cliente' && !c.verificado ? ['confirmar_celular'] : [];
+    // Le toca y todavía no le llegó por otra razón (presupuesto): no se muestra una promesa vacía.
+    if (!falta.length) return null;
+    return { monto: cfg.monto, moneda: 'USD', estado: 'por_recibir', falta };
+  }
+  const base = { monto: Number(ya.monto), moneda: ya.moneda || 'USD', venceEn: ya.vence_en };
+  if (c.rol === 'cliente') return { ...base, estado: 'listo', falta: [] };
+  const barra = await barraActivacion(db, id, env);
+  if (barra.listo || barra.listoSinSaldo) return { ...base, estado: 'listo', falta: [] };
+  const falta = barra.pasos
+    .filter((p) => p.estado !== 'hecho' && !p.opcional && !NO_CUENTAN.has(p.clave))
+    .map((p) => p.clave as PasoRegalo);
+  return { ...base, estado: falta.length ? 'por_usar' : 'listo', falta };
+}
+
+/** Las cuentas reales que todavía no lo tienen (para entregar de una vez con el sí de Richard). */
+export async function cuentasSinRegalo(db: D1Database, limite = 500): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT u.id FROM usuarios u
+        WHERE u.rol IN ('cliente', 'repartidor') AND ${CUENTA_REAL_SQL}
+          AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
+          AND NOT EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida')
+        ORDER BY u.creado_en LIMIT ?`,
+    )
+    .bind(limite)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+}

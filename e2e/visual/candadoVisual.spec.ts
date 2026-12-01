@@ -146,6 +146,21 @@ test.describe('C-CANDADO-VISUAL · Clientes', () => {
     await quieta(page);
     await expect(page).toHaveScreenshot('cliente-inicio.png', { mask: taparCliente(page) });
   });
+  // C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo del cliente. La respuesta del servidor se
+  // fija aquí (la regla nace apagada en la base de pruebas).
+  test('cliente-tarjeta-regalo', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    await page.route('**/datos/cuentas/yo/regalo', (r) =>
+      r.fulfill({ json: { regalo: { monto: 500, moneda: 'USD', estado: 'listo', falta: [] } } }),
+    );
+    await page.goto('/app');
+    const tarjeta = page.getByTestId('tarjeta-regalo');
+    await expect(tarjeta).toBeVisible({ timeout: 30_000 });
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('cliente-tarjeta-regalo.png');
+  });
 });
 
 test.describe('C-CANDADO-VISUAL · Driver', () => {
@@ -155,6 +170,30 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(page.locator('input[type=password]').first()).toBeVisible({ timeout: 30_000 });
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-acceso.png');
+  });
+
+  // C-REGALO-TODAS: la tarjeta regalo de Driver, con lo que le falta para usarlo.
+  test('driver-tarjeta-regalo', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/cuentas/yo/regalo', (r) =>
+      r.fulfill({
+        json: {
+          regalo: {
+            monto: 500,
+            moneda: 'USD',
+            estado: 'por_usar',
+            falta: ['vehiculo_aprobado', 'documento'],
+          },
+        },
+      }),
+    );
+    await page.goto('/driver');
+    const tarjeta = page.getByTestId('tarjeta-regalo').first();
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-tarjeta-regalo.png');
   });
 
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {

@@ -210,7 +210,12 @@ import {
   AvisoLugarCuenta,
   useHojaLugar,
 } from '@tumbite/movil';
-import { COLOR_TEXTO_DE_FONDO, useEnlaceEntrante } from '@tumbite/movil';
+import {
+  COLOR_TEXTO_DE_FONDO,
+  TarjetaRegalo,
+  useEnlaceEntrante,
+  useRegaloCuenta,
+} from '@tumbite/movil';
 import { pantallaDeEnlaceDriver } from '@tumbite/compartido';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
@@ -1767,6 +1772,8 @@ export function Inicio() {
     regalosEnRevision?: { monto: number; viajes: number };
     cargas?: { id: string; monto: number; tipo: string; motivo: string; creadoEn: string }[];
   } | null>(null);
+  // C-REGALO-TODAS: la tarjeta regalo (se vuelve a leer cuando cambia el saldo).
+  const regaloCuenta = useRegaloCuenta(prepago?.disponible ?? -1);
   const [regalosMensaje, setRegalosMensaje] = useState('');
   // C-GANANCIAS-EN-MANO: pedidos y viajes cobrados en mano del mes (y de la semana en curso). No pasan
   // por la billetera, así que «Hoy» y el total de Ganancias los suman desde aquí. Se pide siempre:
@@ -4205,6 +4212,8 @@ export function Inicio() {
           enEspera={enEspera}
         />
       ) : null}
+      {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
+      <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
       {!estado?.activo ? (
         <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />

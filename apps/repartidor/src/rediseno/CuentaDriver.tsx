@@ -8,7 +8,9 @@ import {
   ListaDriver,
   PerfilCabeceraDriver,
   SelectorIdioma,
+  TarjetaRegalo,
   Text,
+  useRegaloCuenta,
   useSesion,
 } from '@tumbite/movil';
 
@@ -120,6 +122,8 @@ export function CuentaDriver({
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
+  // C-REGALO-TODAS: la tarjeta regalo también en Cuenta (Richard, 1 dic 2026).
+  const regalo = useRegaloCuenta();
   const datos = [
     ...(puntaje ? [{ fuerte: puntaje }] : []),
     ...(nivel ? [{ fuerte: nivel, texto: '' }] : []),
@@ -128,6 +132,7 @@ export function CuentaDriver({
     <View testID="cuenta-driver" style={{ backgroundColor: DK.fondo, flexGrow: 1 }}>
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
+        <TarjetaRegalo regalo={regalo} quien="conductor" />
         <ListaDriver testID="cuenta-lista-trabajo">
           <FilaDriver
             primera
