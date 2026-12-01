@@ -24,6 +24,9 @@ export const TEXTOS_VIAJE = {
       viaje: 'de viaje',
       minutos: 'min',
       enEfectivo: 'Cobras en efectivo al terminar',
+      // C-PAGO-DIVIDIDO: el cobro en dos partes.
+      partePagoMovil: 'Por Pago Móvil',
+      parteEfectivo: 'En efectivo',
       // C-OFERTA-SIN-COBRO: el regalo de Divoox cubre todo el viaje.
       noCobrasEnMano: 'No cobras nada en mano: este viaje lo paga Divoox.',
       regaloOfertaTodo: 'Regalo de Divoox para el pasajero: Divoox te paga {monto}.',
@@ -168,6 +171,15 @@ export const TEXTOS_VIAJE = {
       cobraCelular: (medio: string) => `Monto del ${medio}`,
       pagoMovilSi: 'Sí, me llegó',
       pagoMovilNo: 'No me llegó',
+      // C-PAGO-DIVIDIDO: el pasajero paga una parte por Pago Móvil y el resto en efectivo.
+      partePagoMovil: 'Por Pago Móvil',
+      parteEfectivo: 'En efectivo',
+      efectivoPregunta: '¿Te pagó la parte en efectivo? Monto en efectivo:',
+      efectivoSi: 'Sí, me pagó',
+      efectivoNo: 'No me pagó',
+      efectivoRecibido: 'Efectivo confirmado.',
+      efectivoAviso:
+        'Anotamos que no te pagó el efectivo. Nuestro equipo lo revisa con el pasajero.',
       pagoMovilRecibido: 'Pago móvil confirmado.',
       pagoMovilAviso: 'Anotamos que no te llegó. Nuestro equipo lo revisa con el pasajero.',
       pagoMovilCorregir: 'Me equivoqué: sí me llegó',
@@ -203,6 +215,9 @@ export const TEXTOS_VIAJE = {
       viaje: 'trip',
       minutos: 'min',
       enEfectivo: 'You collect cash at the end',
+      // C-PAGO-DIVIDIDO
+      partePagoMovil: 'By Pago Móvil',
+      parteEfectivo: 'In cash',
       noCobrasEnMano: 'Nothing to collect in hand: Divoox pays for this ride.',
       regaloOfertaTodo: 'Divoox gift for the rider: Divoox pays you {monto}.',
       cobraEnMano: 'You collect in hand',
@@ -336,6 +351,15 @@ export const TEXTOS_VIAJE = {
       cobraCelular: (medio: string) => `${medio} amount`,
       pagoMovilSi: 'Yes, it arrived',
       pagoMovilNo: 'It didn’t arrive',
+      // C-PAGO-DIVIDIDO
+      partePagoMovil: 'By Pago Móvil',
+      parteEfectivo: 'In cash',
+      efectivoPregunta: 'Did they pay the cash part? Cash amount:',
+      efectivoSi: 'Yes, they paid',
+      efectivoNo: 'They didn’t pay',
+      efectivoRecibido: 'Cash confirmed.',
+      efectivoAviso:
+        'We noted they didn’t pay the cash. Our team will look into it with the rider.',
       pagoMovilRecibido: 'Mobile payment confirmed.',
       pagoMovilAviso: 'We noted it didn’t arrive. Our team will look into it with the rider.',
       pagoMovilCorregir: 'My mistake: it did arrive',

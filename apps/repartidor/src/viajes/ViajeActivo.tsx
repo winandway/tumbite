@@ -110,6 +110,9 @@ export type ViajeConductor = {
   referencia?: Referencia | null;
   /** C-BS-EN-MANO: lo que cobra en mano en dólares y en bolívares con la tasa fijada del viaje. */
   en_mano?: Monto | null;
+  /** C-PAGO-DIVIDIDO: cuánto por Pago Móvil y cuánto en efectivo, y si ya confirmó el efectivo. */
+  partes?: { pagoMovil: Monto | null; efectivo: Monto | null } | null;
+  efectivo_confirmado?: 'recibido' | 'no_recibido' | null;
   /** C-PRECIO-ZONA: 1 = el viaje va con precio de la zona (no se saltan paradas). */
   precio_zona?: number;
   /** C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera. */
@@ -408,6 +411,25 @@ export function ViajeActivo({
     [api, viaje, alCambiar, alCierre],
   );
 
+  // C-PAGO-DIVIDIDO: el pasajero paga una parte por Pago Móvil y el resto en efectivo; el
+  // conductor ve las dos y confirma cada una.
+  const dividido = Boolean(viaje.partes?.pagoMovil && viaje.partes.efectivo);
+  const [efectivo, setEfectivo] = useState<'recibido' | 'no_recibido' | null>(
+    viaje.efectivo_confirmado ?? null,
+  );
+  async function confirmarEfectivo(recibido: boolean) {
+    setError('');
+    try {
+      const r = await api.pedir<{ estado: 'recibido' | 'no_recibido' }>(
+        'POST',
+        `/datos/conductor/operaciones/${viaje.id}/efectivo`,
+        { recibido },
+      );
+      setEfectivo(r.estado);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
   // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla).
   const [pagoMovil, setPagoMovil] = useState<'recibido' | 'no_recibido' | null>(null);
   async function confirmarPagoMovil(recibido: boolean) {
@@ -669,7 +691,28 @@ export function ViajeActivo({
           testID="viaje-precio"
           style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 16, padding: 16, gap: 10 }}
         >
-          {cobraEnManoMetodo && enMano != null ? (
+          {dividido && viaje.partes?.pagoMovil && viaje.partes.efectivo ? (
+            <View testID="viaje-partes" style={{ gap: 10 }}>
+              <MontoEnMano
+                testID="viaje-parte-pago-movil"
+                monto={viaje.partes.pagoMovil}
+                idioma={idiomaCorto}
+                quien="conductor"
+                etiqueta={t.partePagoMovil}
+                color={C.exito}
+                tamano="grande"
+              />
+              <MontoEnMano
+                testID="viaje-parte-efectivo"
+                monto={viaje.partes.efectivo}
+                idioma={idiomaCorto}
+                quien="conductor"
+                etiqueta={t.parteEfectivo}
+                color={C.exito}
+                tamano="grande"
+              />
+            </View>
+          ) : cobraEnManoMetodo && enMano != null ? (
             (cobroEnMano(false)?.monto ?? 0) > 0 ? (
               <MontoEnMano
                 testID="viaje-bs"
@@ -929,7 +972,9 @@ export function ViajeActivo({
                 {/* C-BS-EN-MANO: el monto exacto del pago móvil, grande, en dólares y en bolívares. */}
                 <MontoEnMano
                   testID="viaje-pago-movil-monto"
-                  monto={cobroEnMano(true)}
+                  monto={
+                    dividido && viaje.partes?.pagoMovil ? viaje.partes.pagoMovil : cobroEnMano(true)
+                  }
                   idioma={idiomaCorto}
                   quien="conductor"
                   color={C.exito}
@@ -946,6 +991,45 @@ export function ViajeActivo({
                   texto={t.pagoMovilNo}
                   secundario
                   alTocar={() => void confirmarPagoMovil(false)}
+                />
+              </>
+            )}
+          </View>
+        ) : null}
+        {/* C-PAGO-DIVIDIDO: la parte en efectivo se confirma igual que el Pago Móvil. */}
+        {viaje.estado === 'en_curso' && dividido && viaje.partes?.efectivo ? (
+          <View
+            testID="viaje-efectivo"
+            style={{
+              borderWidth: 1,
+              borderColor: '#2a2a2a',
+              borderRadius: 12,
+              padding: 12,
+              gap: 8,
+            }}
+          >
+            {efectivo ? (
+              <Text
+                style={{ fontWeight: '800', color: efectivo === 'recibido' ? C.exito : C.primario }}
+              >
+                {efectivo === 'recibido' ? t.efectivoRecibido : t.efectivoAviso}
+              </Text>
+            ) : (
+              <>
+                <Text style={{ color: C.secundario }}>{t.efectivoPregunta}</Text>
+                <MontoEnMano
+                  testID="viaje-efectivo-monto"
+                  monto={viaje.partes.efectivo}
+                  idioma={idiomaCorto}
+                  quien="conductor"
+                  color={C.exito}
+                  tamano="grande"
+                />
+                <Boton texto={t.efectivoSi} exito alTocar={() => void confirmarEfectivo(true)} />
+                <Boton
+                  texto={t.efectivoNo}
+                  secundario
+                  alTocar={() => void confirmarEfectivo(false)}
                 />
               </>
             )}

@@ -228,6 +228,10 @@ const TF = {
     motivo: 'Motivo',
     abierto: 'El pedido sigue abierto.',
     cobro: 'Cobro',
+    reparto: 'Cómo pagó',
+    saldoDivoox: 'Saldo Divoox',
+    pagoMovil: 'Pago Móvil',
+    resto: 'el resto en efectivo',
     metodos: {
       tarjeta: 'Tarjeta (Stripe)',
       efectivo: 'Efectivo al repartidor',
@@ -296,6 +300,10 @@ const TF = {
     motivo: 'Reason',
     abierto: 'The order is still open.',
     cobro: 'Payment',
+    reparto: 'How they paid',
+    saldoDivoox: 'Divoox Balance',
+    pagoMovil: 'Pago Móvil',
+    resto: 'the rest in cash',
     metodos: {
       tarjeta: 'Card (Stripe)',
       efectivo: 'Cash to the driver',
@@ -423,6 +431,9 @@ type Pedido = {
   pais?: string | null;
   creadoEn?: string;
   metodoPago?: string;
+  /** C-PAGO-DIVIDIDO */
+  saldoDivoox?: number;
+  pagoMovilParte?: number | null;
   pagoStripe: string | null;
   lineas: { nombre: string; cantidad: number }[];
   cliente: { id: string; nombre: string | null };
@@ -794,6 +805,21 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
                   {metodos.get(p.cobro.metodo) ?? p.cobro.metodo} ·{' '}
                   {estadosCobro.get(p.cobro.estado) ?? p.cobro.estado}
                 </dd>
+                {(p.saldoDivoox ?? 0) > 0 || p.pagoMovilParte != null ? (
+                  // C-PAGO-DIVIDIDO: cómo se repartió lo que se paga en mano.
+                  <>
+                    <dt>{tf.reparto}</dt>
+                    <dd data-testid="ficha-pedido-reparto">
+                      {(p.saldoDivoox ?? 0) > 0
+                        ? `${tf.saldoDivoox} ${dinero(p.saldoDivoox ?? 0)}`
+                        : ''}
+                      {(p.saldoDivoox ?? 0) > 0 && p.pagoMovilParte != null ? ' · ' : ''}
+                      {p.pagoMovilParte != null
+                        ? `${tf.pagoMovil} ${dinero(p.pagoMovilParte)} · ${tf.resto}`
+                        : ''}
+                    </dd>
+                  </>
+                ) : null}
                 {p.cobro.montoRecibido != null ? (
                   <>
                     <dt>{tf.recibido}</dt>

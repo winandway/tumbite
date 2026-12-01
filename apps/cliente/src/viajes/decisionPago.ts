@@ -4,6 +4,8 @@ import {
   cuentaConSaldo,
   formatearFechaHora,
   formatearMonto,
+  partesEnMano,
+  rangoParteDividida,
   zonaDelNavegador,
 } from '@tumbite/compartido';
 
@@ -84,4 +86,21 @@ export function lineaOrigenSaldo(
   return i === 'en'
     ? `Gift ${m(saldo.regalo)} · Prepaid ${m(saldo.prepago)}`
     : `Regalo ${m(saldo.regalo)} · Prepagado ${m(saldo.prepago)}`;
+}
+
+/**
+ * C-PAGO-DIVIDIDO (30 nov 2026): dividir el resto entre Pago Móvil y efectivo. Solo se ofrece si el
+ * país tiene los dos, los dos se pueden usar en este viaje y el resto alcanza para dividir (al menos
+ * 1 $ de cada lado). La parte elegida se ajusta a lo permitido; sin elegir, la mitad redondeada a 1 $.
+ * La misma regla del servidor (`rangoParteDividida` y `partesEnMano`).
+ */
+export function planDividir(cot: CotizacionViaje, resto: number, parteElegida: number | null) {
+  const metodos = cot.metodosPago ?? [];
+  const tiene = (m: string) => metodos.some((x) => x === m) && metodoDisponible(cot, m);
+  const rango = rangoParteDividida(resto);
+  if (!rango || !tiene('efectivo') || !tiene('pago_movil')) return null;
+  const mitad = Math.max(rango.min, Math.min(rango.max, Math.round(resto / 2 / 100) * 100));
+  const parte = Math.max(rango.min, Math.min(rango.max, parteElegida ?? mitad));
+  const partes = partesEnMano({ enMano: resto, metodo: 'pago_movil', pagoMovilParte: parte });
+  return { rango, parte, partes };
 }

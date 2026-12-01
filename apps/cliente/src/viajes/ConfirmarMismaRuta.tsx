@@ -178,7 +178,11 @@ function Contenido({
   const [metodoElegido, setMetodoElegido] = useState<string | null>(null);
   const [usarSaldo, setUsarSaldo] = useState(true);
   const [errorPago, setErrorPago] = useState('');
-  async function pedir(elegido: { metodoPago: string; usarSaldo?: boolean }) {
+  async function pedir(elegido: {
+    metodoPago: string;
+    usarSaldo?: boolean;
+    pagoMovilParte?: number;
+  }) {
     if (!cot) return;
     const pedido = pedidoMismaRuta(viaje, cot);
     if (!pedido) return void cotizar();
@@ -193,6 +197,8 @@ function Contenido({
           ...pedido.cuerpo,
           metodoPago: elegido.metodoPago,
           ...(elegido.usarSaldo ? { usarSaldo: true } : {}),
+          // C-PAGO-DIVIDIDO: la parte por Pago Móvil (el resto en efectivo).
+          ...(elegido.pagoMovilParte ? { pagoMovilParte: elegido.pagoMovilParte } : {}),
           ...(cot.regalo && elegido.metodoPago !== 'tarjeta' ? { regalo: cot.regalo.codigo } : {}),
         },
       );

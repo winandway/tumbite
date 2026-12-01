@@ -116,6 +116,14 @@ const es = {
     // C-CUPON-DIVOOX: el cliente usó un regalo que paga Divoox (el monto a cobrar ya lo descuenta).
     divooxTePaga:
       'Divoox te paga {monto} por el regalo del cliente. Va a tus ganancias al cerrar el cobro.',
+    // C-PAGO-DIVIDIDO: el cliente pagó parte con su Saldo Divoox y divide el resto.
+    saldoTePaga:
+      'El cliente pagó {monto} con su Saldo Divoox: Divoox te lo paga. Va a tus ganancias al cerrar el cobro.',
+    partePagoMovil: 'Por Pago Móvil · confírmalo primero',
+    parteMovilOk: 'Pago Móvil confirmado. Ahora escribe lo que recibiste en efectivo.',
+    parteMovilNo:
+      'Anotamos que no llegó el Pago Móvil. Ahora escribe lo que recibiste en efectivo.',
+    parteEfectivo: 'En efectivo',
     transferPendiente: 'La transferencia aún no me llega',
     transferPendienteOk:
       'Quedó anotado. Puedes entregar; cuando la veas en tu banco, confirma lo que llegó (o 0 si no llegó).',
@@ -365,6 +373,13 @@ const en: T = {
     propinaAparte: 'A cash tip is yours and isn’t counted here.',
     divooxTePaga:
       'Divoox pays you {monto} for the customer’s gift. It goes to your earnings once the payment is closed.',
+    // C-PAGO-DIVIDIDO
+    saldoTePaga:
+      'The customer paid {monto} with their Divoox Balance: Divoox pays it to you. It goes to your earnings once the payment is closed.',
+    partePagoMovil: 'By Pago Móvil · confirm it first',
+    parteMovilOk: 'Pago Móvil confirmed. Now enter what you got in cash.',
+    parteMovilNo: 'We noted the Pago Móvil didn’t arrive. Now enter what you got in cash.',
+    parteEfectivo: 'In cash',
     transferPendiente: 'The transfer hasn’t reached me yet',
     transferPendienteOk:
       'Noted. You can deliver; when you see it in your bank, confirm what arrived (or 0 if it didn’t).',

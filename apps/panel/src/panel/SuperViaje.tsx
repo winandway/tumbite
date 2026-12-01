@@ -55,6 +55,9 @@ const T = {
     calculado: 'por km habría sido',
     final: 'Cobrado',
     metodo: 'Forma de pago',
+    saldoDivoox: 'Saldo Divoox',
+    partePagoMovil: 'Pago Móvil',
+    resto: 'el resto en efectivo',
     metodos: {
       efectivo: 'Efectivo',
       tarjeta: 'Tarjeta',
@@ -132,6 +135,9 @@ const T = {
     calculado: 'by distance it would have been',
     final: 'Charged',
     metodo: 'Payment method',
+    saldoDivoox: 'Divoox Balance',
+    partePagoMovil: 'Pago Móvil',
+    resto: 'the rest in cash',
     metodos: {
       efectivo: 'Cash',
       tarjeta: 'Card',
@@ -209,6 +215,9 @@ type Viaje = {
     final: number | null;
     moneda: string;
     metodo: string;
+    /** C-PAGO-DIVIDIDO */
+    saldoDivoox?: number;
+    pagoMovilParte?: number | null;
     precioZona?: number;
     calculado?: number;
   };
@@ -395,7 +404,16 @@ export function SuperViaje({ base, id, idioma }: { base: string; id: string; idi
               ) : null}
             </dd>
             <dt>{t.metodo}</dt>
-            <dd>{metodos.get(v.importe.metodo) ?? v.importe.metodo}</dd>
+            <dd data-testid="ficha-metodo">
+              {metodos.get(v.importe.metodo) ?? v.importe.metodo}
+              {/* C-PAGO-DIVIDIDO: cómo se repartió el pago. */}
+              {(v.importe.saldoDivoox ?? 0) > 0
+                ? ` · ${t.saldoDivoox} ${dinero(v.importe.saldoDivoox ?? 0)}`
+                : ''}
+              {v.importe.pagoMovilParte != null
+                ? ` · ${t.partePagoMovil} ${dinero(v.importe.pagoMovilParte)} · ${t.resto}`
+                : ''}
+            </dd>
           </dl>
         </section>
       </div>

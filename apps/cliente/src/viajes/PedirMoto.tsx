@@ -387,7 +387,7 @@ export function PedirMoto({
     return !motivo && !f.size;
   }
 
-  async function pedir(pago: { metodoPago: string; usarSaldo?: boolean }) {
+  async function pedir(pago: { metodoPago: string; usarSaldo?: boolean; pagoMovilParte?: number }) {
     if (!cotizacion) return;
     setError('');
     setErrorPago('');
@@ -430,6 +430,8 @@ export function PedirMoto({
             ? pago.metodoPago
             : 'efectivo',
         ...(pago.usarSaldo ? { usarSaldo: true } : {}),
+        // C-PAGO-DIVIDIDO: la parte por Pago Móvil (el resto en efectivo).
+        ...(pago.pagoMovilParte ? { pagoMovilParte: pago.pagoMovilParte } : {}),
         ...(servicio === 'envios'
           ? {
               paquete: {

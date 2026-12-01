@@ -101,6 +101,9 @@ export type ViajePasajero = {
   referencia?: Referencia | null;
   /** C-BS-EN-MANO: lo que paga en mano al conductor, en dólares y en bolívares (tasa fijada). */
   enMano?: MontoEnManoTipo | null;
+  /** C-PAGO-DIVIDIDO: lo que paga por Pago Móvil y lo que paga en efectivo (cada uno con su Bs). */
+  partes?: { pagoMovil: MontoEnManoTipo | null; efectivo: MontoEnManoTipo | null } | null;
+  dividido?: boolean;
   /** C-VIAJE-PARADAS: las paradas del viaje, en orden, y cuántas admite la ciudad. */
   paradas?: ParadaDelViaje[];
   /** C-HORA-LLEGADA: la hora calculada con tráfico en el servidor (recogida o destino). */
@@ -825,7 +828,26 @@ export function ViajeEnCurso({
               {t.tarifaServicio}: {monto(viaje.tarifaServicio ?? 0)}
             </Text>
           ) : null}
-          {viaje.enMano ? (
+          {viaje.dividido && viaje.partes?.pagoMovil && viaje.partes.efectivo ? (
+            // C-PAGO-DIVIDIDO: las dos partes, cada una con sus bolívares; la de Pago Móvil se copia.
+            <View testID="viaje-pago-dividido" style={{ gap: 8 }}>
+              <MontoEnMano
+                testID="viaje-parte-pago-movil"
+                monto={viaje.partes.pagoMovil}
+                idioma={idioma === 'en' ? 'en' : 'es'}
+                quien="pasajero"
+                etiqueta={t.pagasPorPagoMovil}
+                copiable={viaje.estado !== 'terminado'}
+              />
+              <MontoEnMano
+                testID="viaje-parte-efectivo"
+                monto={viaje.partes.efectivo}
+                idioma={idioma === 'en' ? 'en' : 'es'}
+                quien="pasajero"
+                etiqueta={t.pagasEnEfectivo}
+              />
+            </View>
+          ) : viaje.enMano ? (
             <MontoEnMano
               testID="viaje-precio-bs"
               monto={viaje.enMano}

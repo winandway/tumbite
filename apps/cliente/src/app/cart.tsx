@@ -66,6 +66,12 @@ import { PagoTarjeta } from '../PagoTarjeta';
 import type { Cobro } from '../pagoTipos';
 import { conCuenta } from '../ConCuenta';
 import { TEXTOS_REGALO } from '../RegaloDivoox';
+import {
+  OpcionDividida,
+  TarjetaSaldoDivoox,
+  cuentaSaldoEnMano,
+  planParteDividida,
+} from '../PagoDividido';
 import { type DireccionGuardada, TarjetaFotosPuerta } from '../FotosPuertaCliente';
 
 const TE = {
@@ -479,6 +485,26 @@ function PantallaCarrito() {
   // C-TARJETAS-REGALO: el saldo de regalo del cliente y si lo quiere usar en este pedido.
   const [saldoRegaloCli, setSaldoRegaloCli] = useState(0);
   const [usarRegalo, setUsarRegalo] = useState(true);
+  // C-PAGO-DIVIDIDO: el Saldo Divoox del cliente (solo donde su país lo tiene) y el pago dividido.
+  const [saldoDivoox, setSaldoDivoox] = useState<{
+    disponible: number;
+    habilitado: boolean;
+  } | null>(null);
+  const [usarSaldoDivoox, setUsarSaldoDivoox] = useState(true);
+  const [dividir, setDividir] = useState(false);
+  const [parteElegida, setParteElegida] = useState<number | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ disponible: number; habilitado: boolean }>('GET', '/datos/cliente/saldo-divoox')
+      .then((r) => {
+        if (vivo) setSaldoDivoox({ disponible: r.disponible, habilitado: r.habilitado });
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [api]);
   useEffect(() => {
     let vivo = true;
     api
@@ -659,6 +685,36 @@ function PantallaCarrito() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metodoPago, carrito.restauranteId, baseRegalo]);
 
+  // C-PAGO-DIVIDIDO: lo que se paga en mano al conductor (sin propina y, con pago directo, sin la
+  // comida), lo que cubre el saldo y cómo se reparte el resto. La misma cuenta del servidor.
+  const enManoCarrito = previo
+    ? Math.max(0, previo.totalCliente - previo.propina - (pagoRest ? previo.pagoRestaurante : 0))
+    : 0;
+  const conSaldoDivoox =
+    metodoPago !== 'tarjeta' &&
+    Boolean(saldoDivoox?.habilitado) &&
+    (saldoDivoox?.disponible ?? 0) > 0;
+  const cuentaSaldo = cuentaSaldoEnMano(
+    enManoCarrito,
+    saldoDivoox?.disponible ?? 0,
+    conSaldoDivoox && usarSaldoDivoox,
+  );
+  const planDividido =
+    metodoPago !== 'tarjeta' &&
+    pais?.efectivoActivo &&
+    pais?.transferenciaRepartidorActiva &&
+    !cuentaSaldo.cubreTodo
+      ? planParteDividida(cuentaSaldo.resto, parteElegida)
+      : null;
+  const divide = dividir && metodoPago === 'transferencia_repartidor' && planDividido != null;
+  const baseBs = tarifasListas?.tasaReferencia
+    ? {
+        monto: 0,
+        moneda,
+        local: { ...tarifasListas.tasaReferencia, monto: 0 },
+        sinTasa: false,
+      }
+    : null;
   // C-COBRO-MISMOS-DATOS: el cuerpo del pedido tal como se manda (sin el total) y su huella. El
   // cobro ya creado solo se reutiliza si TODOS estos datos siguen iguales.
   const cuerpoPedido = armarCuerpoPedido({
@@ -668,6 +724,8 @@ function PantallaCarrito() {
     propinaCentavos: propina,
     anuncioId: anuncioPara(carrito.restauranteId),
     usarSaldoRegalo: usoRegalo > 0,
+    usarSaldoDivoox: conSaldoDivoox && usarSaldoDivoox,
+    pagoMovilParte: divide && planDividido ? planDividido.parte : null,
     valores: b.valores,
     comoRegalo,
     metodoPago,
@@ -1136,6 +1194,17 @@ function PantallaCarrito() {
       {directoPermitido ? (
         <>
           {titulo(pagoRest ? te.comidaTitulo : te.pagoTitulo)}
+          {conSaldoDivoox ? (
+            <TarjetaSaldoDivoox
+              idioma={idioma}
+              moneda={moneda}
+              disponible={saldoDivoox?.disponible ?? 0}
+              usar={usarSaldoDivoox}
+              cambiar={setUsarSaldoDivoox}
+              cuenta={cuentaSaldo}
+              base={baseBs}
+            />
+          ) : null}
           {pagoRest ? (
             <Text
               testID="carrito-pago-restaurante"
@@ -1164,11 +1233,13 @@ function PantallaCarrito() {
             )
               .filter(([, , , visible]) => visible)
               .map(([valor, etiqueta, ayuda]) => {
-                const activo = metodoPago === valor;
+                const activo =
+                  metodoPago === valor && !(valor === 'transferencia_repartidor' && divide);
                 return (
                   <Pressable
                     key={valor}
                     onPress={() => {
+                      setDividir(false);
                       b.cambiar('metodoPago', valor);
                       // C-CUPON-DIVOOX: el regalo de Divoox no se usa con tarjeta.
                       if (valor === 'tarjeta' && esRegalo) {
@@ -1195,6 +1266,20 @@ function PantallaCarrito() {
                   </Pressable>
                 );
               })}
+            {planDividido ? (
+              <OpcionDividida
+                idioma={idioma}
+                moneda={moneda}
+                elegida={divide}
+                elegir={() => {
+                  setDividir(true);
+                  b.cambiar('metodoPago', 'transferencia_repartidor');
+                }}
+                plan={planDividido}
+                cambiarParte={setParteElegida}
+                base={baseBs}
+              />
+            ) : null}
           </View>
         </>
       ) : null}

@@ -83,6 +83,9 @@ type Pedido = {
   referencia?: Referencia | null;
   /** C-BS-EN-MANO: lo que se paga en mano (sin la propina), en dólares y en bolívares. */
   enMano?: MontoEnManoTipo | null;
+  /** C-PAGO-DIVIDIDO: lo que pagó con su Saldo Divoox y cómo se reparte lo que paga en mano. */
+  saldoDivoox?: number;
+  partes?: { pagoMovil: MontoEnManoTipo | null; efectivo: MontoEnManoTipo | null } | null;
   direccion: string;
   lat: number | null;
   lng: number | null;
@@ -215,6 +218,10 @@ const T = {
     envioTransfer: 'Transfiere al conductor {monto} (sin contar la propina) a:',
     enEfectivo: 'En efectivo, al repartidor: {monto} (sin contar la propina).',
     aPagarEnMano: 'A pagar en mano al repartidor',
+    // C-PAGO-DIVIDIDO
+    porPagoMovil: 'Por Pago Móvil',
+    enEfectivoParte: 'En efectivo',
+    pagasteConSaldo: 'Pagaste {monto} con tu Saldo Divoox',
     transfiereA: 'Transfiere al repartidor {monto} (sin contar la propina) a:',
     cuentaPendiente:
       'El repartidor todavía no tiene una cuenta publicada. Paga en efectivo o espera a que la vea aquí.',
@@ -369,6 +376,10 @@ const T = {
     envioTransfer: 'Transfer {monto} (tip not included) to the driver at:',
     enEfectivo: 'In cash, to the driver: {monto} (tip not included).',
     aPagarEnMano: 'To pay the driver in hand',
+    // C-PAGO-DIVIDIDO
+    porPagoMovil: 'By Pago Móvil',
+    enEfectivoParte: 'In cash',
+    pagasteConSaldo: 'You paid {monto} with your Divoox Balance',
     transfiereA: 'Transfer {monto} (tip not included) to the driver at:',
     cuentaPendiente:
       'The driver hasn’t published an account yet. Pay in cash or wait until it shows here.',
@@ -1061,6 +1072,14 @@ function SeguirPedido() {
                 <Text style={{ fontWeight: '700', color: C.secundario }}>
                   {p.pagoComida ? t.envioAlRecibir : t.pagoAlRecibir}
                 </Text>
+                {(p.saldoDivoox ?? 0) > 0 ? (
+                  <Text testID="pedido-saldo-divoox" style={{ color: C.exito, marginTop: 4 }}>
+                    {t.pagasteConSaldo.replace(
+                      '{monto}',
+                      formatearMonto(p.saldoDivoox ?? 0, moneda, idioma),
+                    )}
+                  </Text>
+                ) : null}
                 {p.cobroEstado === 'confirmado' || p.cobroEstado === 'parcial' ? (
                   <Text style={{ color: C.exito, fontWeight: '700', marginTop: 4 }}>
                     {t.cobroConfirmado}
@@ -1071,7 +1090,11 @@ function SeguirPedido() {
                       {(p.pagoComida ? t.envioEfectivo : t.enEfectivo).replace(
                         '{monto}',
                         formatearMonto(
-                          p.pagoComida ? p.pagoComida.envioAlConductor : p.total - (p.propina ?? 0),
+                          // C-PAGO-DIVIDIDO: lo que paga en mano ya descuenta su Saldo Divoox.
+                          p.enMano?.monto ??
+                            (p.pagoComida
+                              ? p.pagoComida.envioAlConductor
+                              : p.total - (p.propina ?? 0)),
                           moneda,
                           idioma,
                         ),
@@ -1093,7 +1116,11 @@ function SeguirPedido() {
                       {(p.pagoComida ? t.envioTransfer : t.transfiereA).replace(
                         '{monto}',
                         formatearMonto(
-                          p.pagoComida ? p.pagoComida.envioAlConductor : p.total - (p.propina ?? 0),
+                          // C-PAGO-DIVIDIDO: lo que paga en mano ya descuenta su Saldo Divoox.
+                          p.enMano?.monto ??
+                            (p.pagoComida
+                              ? p.pagoComida.envioAlConductor
+                              : p.total - (p.propina ?? 0)),
                           moneda,
                           idioma,
                         ),
@@ -1101,13 +1128,27 @@ function SeguirPedido() {
                     </Text>
                     <MontoEnMano
                       testID="pedido-en-mano"
-                      monto={p.enMano}
+                      monto={
+                        p.partes?.pagoMovil && p.partes.efectivo ? p.partes.pagoMovil : p.enMano
+                      }
                       idioma={idioma === 'en' ? 'en' : 'es'}
                       quien="pasajero"
-                      etiqueta={t.aPagarEnMano}
+                      etiqueta={
+                        p.partes?.pagoMovil && p.partes.efectivo ? t.porPagoMovil : t.aPagarEnMano
+                      }
                       tamano="grande"
                       copiable
                     />
+                    {p.partes?.pagoMovil && p.partes.efectivo ? (
+                      // C-PAGO-DIVIDIDO: el resto, en efectivo al recibir.
+                      <MontoEnMano
+                        testID="pedido-parte-efectivo"
+                        monto={p.partes.efectivo}
+                        idioma={idioma === 'en' ? 'en' : 'es'}
+                        quien="pasajero"
+                        etiqueta={t.enEfectivoParte}
+                      />
+                    ) : null}
                     <Text
                       style={{ fontWeight: '700', marginTop: 4, color: C.secundario }}
                       selectable

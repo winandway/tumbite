@@ -440,6 +440,9 @@ export async function fichaPedido(db: D1Database, id: string, ahora = Date.now()
     propina: Number(p.propina),
     moneda: String(p.moneda ?? 'USD'),
     metodoPago: String(p.metodo_pago ?? 'tarjeta'),
+    // C-PAGO-DIVIDIDO: lo que cubrió el Saldo Divoox y la parte por Pago Móvil (el resto, efectivo).
+    saldoDivoox: Number(p.saldo_divoox ?? 0),
+    pagoMovilParte: numero(p.pago_movil_parte),
     direccion: String(p.direccion),
     notas: String(p.notas ?? ''),
     ciudad: texto(p.ciudad),
@@ -526,6 +529,7 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
           o.estado_general, o.creado_en, v.estado, v.ultimo_actor, v.origen_lat, v.origen_lng,
           v.origen_direccion, v.destino_lat, v.destino_lng, v.destino_direccion, v.pasajeros,
           v.pin_requerido, v.intentos_pin, v.metodo_pago, v.distancia_m_real, v.duracion_s_real,
+          COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
           v.total_final_centavos, v.asignado_en, v.llego_en, v.iniciado_en, v.terminado_en,
           v.categoria, v.programado_para, q.total, q.moneda, q.distancia_m, q.duracion_s,
           q.tarifa_json, q.desglose_json, pu.nombre AS pasajero, pu.activo AS pasajero_activo,
@@ -745,6 +749,9 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
       final: numero(o.total_final_centavos),
       moneda: texto(o.moneda) ?? 'USD',
       metodo: String(o.metodo_pago ?? 'efectivo'),
+      // C-PAGO-DIVIDIDO: lo que cubrió el Saldo Divoox y la parte por Pago Móvil (el resto, efectivo).
+      saldoDivoox: Number(o.saldo_divoox ?? 0),
+      pagoMovilParte: numero(o.pago_movil_parte),
       // C-PRECIO-ZONA: el viaje fue con el precio fijo de la zona (y lo que habría salido por km).
       ...precioZonaDe(o.desglose_json),
     },

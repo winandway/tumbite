@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -20,6 +21,7 @@ import {
   lineaOrigenSaldo,
   lineaRegaloPorVencer,
   metodoDisponible,
+  planDividir,
 } from './decisionPago';
 
 /**
@@ -60,6 +62,14 @@ export const TEXTOS_METODO_PAGO = {
     pasamosAEfectivo: 'Pago Móvil no está disponible para este viaje: elegimos Efectivo.',
     faltaElegir: 'Elige cómo pagas el resto para seguir.',
     nombres: { efectivo: 'Efectivo', pago_movil: 'Pago Móvil', tarjeta: 'Tarjeta' },
+    // C-PAGO-DIVIDIDO
+    dividido: 'Pago Móvil + Efectivo',
+    ayudaDividido: 'Una parte por Pago Móvil y el resto en efectivo.',
+    cuantoPagoMovil: '¿Cuánto mandas por Pago Móvil?',
+    menos: 'Un dólar menos por Pago Móvil',
+    mas: 'Un dólar más por Pago Móvil',
+    porPagoMovil: 'Por Pago Móvil',
+    enEfectivo: 'En efectivo',
   },
   en: {
     titulo: 'Payment method',
@@ -87,6 +97,14 @@ export const TEXTOS_METODO_PAGO = {
     pasamosAEfectivo: 'Pago Móvil isn’t available for this trip: we picked Cash.',
     faltaElegir: 'Choose how you’ll pay the rest to continue.',
     nombres: { efectivo: 'Cash', pago_movil: 'Pago Móvil', tarjeta: 'Card' },
+    // C-PAGO-DIVIDIDO
+    dividido: 'Pago Móvil + Cash',
+    ayudaDividido: 'Part by Pago Móvil and the rest in cash.',
+    cuantoPagoMovil: 'How much will you send by Pago Móvil?',
+    menos: 'One dollar less by Pago Móvil',
+    mas: 'One dollar more by Pago Móvil',
+    porPagoMovil: 'By Pago Móvil',
+    enEfectivo: 'In cash',
   },
 } as const;
 
@@ -124,7 +142,11 @@ export function MetodoPago({
   trabajando: boolean;
   /** El error del servidor al pedir, en palabras (la pantalla sigue con todo lo elegido). */
   error: string;
-  alSolicitar: (cuerpo: { metodoPago: string; usarSaldo?: boolean }) => void;
+  alSolicitar: (cuerpo: {
+    metodoPago: string;
+    usarSaldo?: boolean;
+    pagoMovilParte?: number;
+  }) => void;
   volver: () => void;
 }) {
   const t = idioma === 'en' ? TEXTOS_METODO_PAGO.en : TEXTOS_METODO_PAGO.es;
@@ -140,6 +162,12 @@ export function MetodoPago({
     metodos.some((m) => m === 'efectivo' && metodoDisponible(cotizacion, m));
   const metodoVigente = paso ? 'efectivo' : metodo;
   const d = decisionDePago(cotizacion, { metodo: metodoVigente, usarSaldo, reserva });
+  // C-PAGO-DIVIDIDO: «Pago Móvil + Efectivo» es Pago Móvil con una parte; lo demás va en efectivo.
+  const [dividir, setDividir] = useState(false);
+  const [parteElegida, setParteElegida] = useState<number | null>(null);
+  const plan = d.cubreTodo ? null : planDividir(cotizacion, d.resto, parteElegida);
+  const divide = dividir && metodoVigente === 'pago_movil' && plan != null;
+  const cuerpo = divide && plan ? { ...d.cuerpo, pagoMovilParte: plan.parte } : d.cuerpo;
   // Arriba, lo que cuesta el viaje (después del regalo de código): en dólares y en bolívares.
   const arriba = cotizacion.enMano ?? null;
   const resto = enManoCon(arriba, d.resto);
@@ -308,7 +336,7 @@ export function MetodoPago({
             <View accessibilityRole="radiogroup" style={{ gap: 8 }} testID="pago-metodos">
               {metodos.map((m) => {
                 const puede = metodoDisponible(cotizacion, m);
-                const elegido = metodoVigente === m && puede;
+                const elegido = metodoVigente === m && puede && !(m === 'pago_movil' && divide);
                 const nombre =
                   new Map<string, string>(Object.entries(t.nombres)).get(m) ??
                   nombreFormaPago(m, idioma);
@@ -330,6 +358,7 @@ export function MetodoPago({
                     key={m}
                     onPress={() => {
                       if (!puede) return;
+                      setDividir(false);
                       cambiarMetodo(m);
                     }}
                     disabled={!puede}
@@ -398,7 +427,144 @@ export function MetodoPago({
                   </Pressable>
                 );
               })}
+              {plan ? (
+                <Pressable
+                  onPress={() => {
+                    setDividir(true);
+                    cambiarMetodo('pago_movil');
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: divide }}
+                  aria-checked={divide}
+                  testID="pago-metodo-dividido"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: 14,
+                    minHeight: 64,
+                    borderRadius: 16,
+                    borderWidth: divide ? 2 : 1,
+                    borderColor: divide ? C.secundario : COLOR.borde,
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  <Icono nombre="swap-horizontal-outline" tamano={24} color={C.secundario} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+                      {t.dividido}
+                    </Text>
+                    <Text style={{ color: COLOR.textoSuave, fontSize: 13 }}>{t.ayudaDividido}</Text>
+                  </View>
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      borderWidth: 2,
+                      borderColor: divide ? C.secundario : COLOR.bordeFuerte,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {divide ? (
+                      <View
+                        style={{
+                          width: 12,
+                          height: 12,
+                          borderRadius: 6,
+                          backgroundColor: C.secundario,
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                </Pressable>
+              ) : null}
             </View>
+            {divide && plan ? (
+              <View
+                testID="pago-dividido"
+                style={{
+                  borderWidth: 1,
+                  borderColor: COLOR.borde,
+                  borderRadius: 16,
+                  padding: 14,
+                  gap: 12,
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: C.secundario }}>{t.cuantoPagoMovil}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Pressable
+                    onPress={() => setParteElegida(Math.max(plan.rango.min, plan.parte - 100))}
+                    disabled={plan.parte <= plan.rango.min}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.menos}
+                    testID="pago-dividido-menos"
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      borderColor: COLOR.bordeFuerte,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: plan.parte <= plan.rango.min ? 0.4 : 1,
+                    }}
+                  >
+                    <Icono nombre="remove" tamano={22} color={C.secundario} />
+                  </Pressable>
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Text
+                      testID="pago-dividido-parte"
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                      style={{ fontSize: 26, fontWeight: '700', color: C.secundario }}
+                    >
+                      {dinero(plan.partes.pagoMovil)}
+                    </Text>
+                    {bsDe(plan.partes.pagoMovil) ? (
+                      <Text style={{ color: COLOR.textoSuave, fontSize: 13 }}>
+                        {bsDe(plan.partes.pagoMovil)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Pressable
+                    onPress={() => setParteElegida(Math.min(plan.rango.max, plan.parte + 100))}
+                    disabled={plan.parte >= plan.rango.max}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.mas}
+                    testID="pago-dividido-mas"
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      borderColor: COLOR.bordeFuerte,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: plan.parte >= plan.rango.max ? 0.4 : 1,
+                    }}
+                  >
+                    <Icono nombre="add" tamano={22} color={C.secundario} />
+                  </Pressable>
+                </View>
+                <View style={{ gap: 4 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ color: COLOR.textoSuave }}>{t.porPagoMovil}</Text>
+                    <Text style={{ fontWeight: '700' }} testID="pago-dividido-movil">
+                      {dinero(plan.partes.pagoMovil)}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ color: COLOR.textoSuave }}>{t.enEfectivo}</Text>
+                    <Text style={{ fontWeight: '700' }} testID="pago-dividido-efectivo">
+                      {dinero(plan.partes.efectivo)}
+                      {bsDe(plan.partes.efectivo) ? ` · ${bsDe(plan.partes.efectivo)}` : ''}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
             {paso ? (
               <Text testID="pago-paso-efectivo" style={{ color: COLOR.textoSuave, fontSize: 13 }}>
                 {t.pasamosAEfectivo}
@@ -436,7 +602,7 @@ export function MetodoPago({
                 ? textoBoton
                 : `${textoBoton} · ${dinero(pagaEnMano(cotizacion.total, d.conSaldo || metodoVigente !== 'tarjeta' ? cotizacion.regalo : null, d.saldoUsado))}`
             }
-            alTocar={() => alSolicitar(d.cuerpo)}
+            alTocar={() => alSolicitar(cuerpo)}
             apagado={d.falta}
             cargando={trabajando}
             testID="pago-solicitar"

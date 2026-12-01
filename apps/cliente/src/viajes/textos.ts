@@ -182,6 +182,9 @@ export const TEXTOS_MOTO = {
     // C-BS-EN-MANO: lo que se paga al conductor, en dólares y en bolívares.
     pagasEnMano: 'Le pagas al conductor',
     pagasteEnMano: 'Le pagaste al conductor',
+    // C-PAGO-DIVIDIDO
+    pagasPorPagoMovil: 'Por Pago Móvil',
+    pagasEnEfectivo: 'En efectivo',
     cancelado: 'Cancelaste el viaje',
     sinConductor: 'No encontramos un conductor esta vez',
     noShow: 'El viaje se cerró porque no te encontramos en el punto de recogida',
@@ -408,6 +411,9 @@ export const TEXTOS_MOTO = {
     pagaEfectivo: 'Pay in cash',
     pagasEnMano: 'You pay the driver',
     pagasteEnMano: 'You paid the driver',
+    // C-PAGO-DIVIDIDO
+    pagasPorPagoMovil: 'By Pago Móvil',
+    pagasEnEfectivo: 'In cash',
     cancelado: 'You canceled the ride',
     sinConductor: 'We couldn’t find a driver this time',
     noShow: 'The ride was closed because we couldn’t find you at the pickup point',

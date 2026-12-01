@@ -1538,6 +1538,16 @@ operacion.get('/repartidor/estado', async (c) => {
           // C-PAGO-DIVIDIDO: lo que cubre el saldo (Divoox te lo paga) y cada parte en mano, con lo que
           // ya confirmó del Pago Móvil (el efectivo se confirma con «cobré»).
           saldoDivoox: Number(activo.saldo_divoox ?? 0),
+          // Dividido: si ya confirmó el Pago Móvil (después va el efectivo). Solo se lee si divide.
+          pagoMovilEstado:
+            activo.pago_movil_parte == null
+              ? null
+              : ((
+                  await db
+                    .prepare('SELECT estado FROM pedidos_pago_movil WHERE pedido_id = ?')
+                    .bind(String(activo.id))
+                    .first<{ estado: string }>()
+                )?.estado ?? null),
           partesCobro: partesConMonto(
             enManoCobroActivo,
             partesEnMano({

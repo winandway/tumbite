@@ -7,6 +7,7 @@ import {
   lineaOrigenSaldo,
   lineaRegaloPorVencer,
   metodoDisponible,
+  planDividir,
 } from './decisionPago';
 
 /**
@@ -216,5 +217,34 @@ describe('C-SALDO-LOTES: la tarjeta del Saldo Divoox dice lo que vence pronto', 
     const pantalla = leer('MetodoPago.tsx');
     expect(pantalla).toContain('pago-saldo-vence');
     expect(pantalla).toContain('pago-saldo-origen');
+  });
+});
+
+describe('C-PAGO-DIVIDIDO: «Pago Móvil + Efectivo» en la pantalla de pago', () => {
+  const cot = (extra: Record<string, unknown> = {}) =>
+    ({
+      total: 1500,
+      moneda: 'USD',
+      metodosPago: ['efectivo', 'pago_movil'],
+      disponibles: { efectivo: true, pago_movil: true },
+      ...extra,
+    }) as unknown as Parameters<typeof planDividir>[0];
+
+  it('ofrece dividir el resto, empieza en la mitad y respeta el rango', () => {
+    expect(planDividir(cot(), 1000, null)).toEqual({
+      rango: { min: 100, max: 900 },
+      parte: 500,
+      partes: { pagoMovil: 500, efectivo: 500 },
+    });
+    expect(planDividir(cot(), 1000, 5000)?.parte).toBe(900);
+    expect(planDividir(cot(), 1000, 0)?.parte).toBe(100);
+  });
+
+  it('no se ofrece si falta un método, si no hay conductor con Pago Móvil o si el resto es chico', () => {
+    expect(planDividir(cot({ metodosPago: ['efectivo'] }), 1000, null)).toBeNull();
+    expect(
+      planDividir(cot({ disponibles: { efectivo: true, pago_movil: false } }), 1000, null),
+    ).toBeNull();
+    expect(planDividir(cot(), 150, null)).toBeNull();
   });
 });

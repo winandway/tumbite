@@ -56,6 +56,8 @@ export type OfertaViaje = {
   saldoDivoox?: number;
   /** C-BS-EN-MANO: lo que cobra en mano, en dólares y en bolívares con la tasa fijada del viaje. */
   enMano?: Monto | null;
+  /** C-PAGO-DIVIDIDO: cuánto por Pago Móvil y cuánto en efectivo (centavos). */
+  partes?: { pagoMovil: number; efectivo: number } | null;
   /** C-CARRO-PRUEBAS: «moto» o «carro». */
   servicioId?: string;
   /** C-VIAJE-PROGRAMADO: si es una reserva, para cuándo (ISO). */
@@ -258,6 +260,12 @@ export function OfertaViajeModal({
                   color={C.exito}
                   tamano="grande"
                 />
+                {oferta.partes && oferta.partes.pagoMovil > 0 && oferta.partes.efectivo > 0 ? (
+                  // C-PAGO-DIVIDIDO: el cobro va en dos partes.
+                  <Text testID="oferta-partes" style={{ color: C.secundario, fontWeight: '700' }}>
+                    {`${t.partePagoMovil}: ${formatearMonto(oferta.partes.pagoMovil, oferta.moneda ?? 'USD', idioma)} · ${t.parteEfectivo}: ${formatearMonto(oferta.partes.efectivo, oferta.moneda ?? 'USD', idioma)}`}
+                  </Text>
+                ) : null}
                 <CuentaTarifa
                   testID="oferta-cuenta-tarifa"
                   total={oferta.gananciaCentavos + (oferta.comisionDivoox ?? 0)}

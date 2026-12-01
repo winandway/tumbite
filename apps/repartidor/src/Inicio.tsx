@@ -281,6 +281,10 @@ type Pedido = {
   referenciaCobro?: Referencia | null;
   /** C-BS-EN-MANO: lo que cobra en mano (sin propina), con «sinTasa»; igual al que ve el cliente. */
   enManoCobro?: MontoEnManoTipo | null;
+  /** C-PAGO-DIVIDIDO: lo que cubre el Saldo Divoox, cada parte del cobro y si ya confirmó el Pago Móvil. */
+  saldoDivoox?: number;
+  partesCobro?: { pagoMovil: MontoEnManoTipo | null; efectivo: MontoEnManoTipo | null } | null;
+  pagoMovilEstado?: 'recibido' | 'no_recibido' | null;
   /** C-COMIDA-PAGO-RESTAURANTE: la comida la paga el cliente directo al restaurante. */
   pagoComida?: VistaPagoComida | null;
   /** C-CUPON-DIVOOX: lo que paga Divoox por el regalo del cliente (0 sin regalo). */
@@ -3620,10 +3624,16 @@ export function Inicio() {
                     }
                     // En la puerta. En mano: el cliente lo recibe (sin foto). En la puerta: foto.
                     const enMano = activo.entrega === 'mano';
+                    // C-PAGO-DIVIDIDO: una parte por Pago Móvil y el resto en efectivo. Primero se
+                    // confirma el Pago Móvil y después se escribe lo recibido en efectivo.
+                    const divide = Boolean(
+                      activo.partesCobro?.pagoMovil && activo.partesCobro.efectivo,
+                    );
                     const pagoMovilActivo =
                       activo.metodoPago === 'transferencia_repartidor' &&
                       Boolean(activo.pais) &&
-                      activo.pais !== 'US';
+                      activo.pais !== 'US' &&
+                      !(divide && activo.pagoMovilEstado);
                     const avisoMs = activo.noApareceEn
                       ? Date.parse(`${activo.noApareceEn.replace(' ', 'T')}Z`)
                       : null;
@@ -3667,26 +3677,72 @@ export function Inicio() {
                                 {/* C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: lo que cobra en mano,
                                     grande, en negrita y en verde, con los bolívares (donde aplica)
                                     con la tasa fijada con el pedido. */}
-                                <MontoEnMano
-                                  testID="cobro-directo-bs"
-                                  monto={
-                                    activo.enManoCobro ?? {
-                                      monto: (activo.total ?? 0) - activo.propina,
-                                      moneda: activo.moneda ?? 'USD',
-                                      local: activo.referenciaCobro ?? null,
-                                      sinTasa: false,
+                                {divide &&
+                                activo.partesCobro?.pagoMovil &&
+                                activo.partesCobro.efectivo ? (
+                                  <View testID="cobro-partes" style={{ gap: 8 }}>
+                                    <MontoEnMano
+                                      testID="cobro-parte-pago-movil"
+                                      monto={activo.partesCobro.pagoMovil}
+                                      idioma={idioma === 'en' ? 'en' : 'es'}
+                                      quien="conductor"
+                                      etiqueta={
+                                        activo.pagoMovilEstado === 'recibido'
+                                          ? tg.pedido.parteMovilOk
+                                          : activo.pagoMovilEstado === 'no_recibido'
+                                            ? tg.pedido.parteMovilNo
+                                            : tg.pedido.partePagoMovil
+                                      }
+                                      color={C.exito}
+                                      tamano="grande"
+                                    />
+                                    <MontoEnMano
+                                      testID="cobro-parte-efectivo"
+                                      monto={activo.partesCobro.efectivo}
+                                      idioma={idioma === 'en' ? 'en' : 'es'}
+                                      quien="conductor"
+                                      etiqueta={tg.pedido.parteEfectivo}
+                                      color={C.exito}
+                                      tamano="grande"
+                                    />
+                                  </View>
+                                ) : (
+                                  <MontoEnMano
+                                    testID="cobro-directo-bs"
+                                    monto={
+                                      activo.enManoCobro ?? {
+                                        monto: (activo.total ?? 0) - activo.propina,
+                                        moneda: activo.moneda ?? 'USD',
+                                        local: activo.referenciaCobro ?? null,
+                                        sinTasa: false,
+                                      }
                                     }
-                                  }
-                                  idioma={idioma === 'en' ? 'en' : 'es'}
-                                  quien="conductor"
-                                  etiqueta={
-                                    activo.metodoPago === 'efectivo'
-                                      ? tg.pedido.cobrarEfectivo
-                                      : tg.pedido.cobrarTransfer
-                                  }
-                                  color={C.exito}
-                                  tamano="grande"
-                                />
+                                    idioma={idioma === 'en' ? 'en' : 'es'}
+                                    quien="conductor"
+                                    etiqueta={
+                                      activo.metodoPago === 'efectivo'
+                                        ? tg.pedido.cobrarEfectivo
+                                        : tg.pedido.cobrarTransfer
+                                    }
+                                    color={C.exito}
+                                    tamano="grande"
+                                  />
+                                )}
+                                {(activo.saldoDivoox ?? 0) > 0 ? (
+                                  <Text
+                                    testID="cobro-saldo-divoox"
+                                    style={{ color: C.exito, fontWeight: '700' }}
+                                  >
+                                    {tg.pedido.saldoTePaga.replace(
+                                      '{monto}',
+                                      formatearMonto(
+                                        activo.saldoDivoox ?? 0,
+                                        activo.moneda,
+                                        idioma,
+                                      ),
+                                    )}
+                                  </Text>
+                                ) : null}
                                 {(activo.regaloDivoox ?? 0) > 0 ? (
                                   <Text
                                     testID="cobro-divoox-paga"
@@ -3733,7 +3789,13 @@ export function Inicio() {
                                         void accion(
                                           `/datos/repartidor/pedidos/${activo.id}/pago-movil`,
                                           { recibido: true },
-                                        ).then((ok) => ok && setAviso(tg.pedido.cobroOk))
+                                        ).then(
+                                          (ok) =>
+                                            ok &&
+                                            setAviso(
+                                              divide ? tg.pedido.parteMovilOk : tg.pedido.cobroOk,
+                                            ),
+                                        )
                                       }
                                       exito
                                     />
@@ -3750,7 +3812,8 @@ export function Inicio() {
                                   </>
                                 ) : null}
                                 {activo.metodoPago === 'transferencia_repartidor' &&
-                                !pagoMovilActivo ? (
+                                !pagoMovilActivo &&
+                                !divide ? (
                                   <Boton
                                     texto={tg.pedido.transferPendiente}
                                     alTocar={() =>
