@@ -804,6 +804,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/split-payment",
+  "titulo": "Pagar un viaje en partes: saldo, Pago Móvil y efectivo",
+  "resumen": "Puedes pagar un viaje con tu Saldo Divoox y el resto en efectivo, por Pago Móvil o una parte por Pago Móvil y otra en efectivo, como te quede mejor.",
+  "preguntas": [
+   "¿Puedo pagar una parte por Pago Móvil y otra en efectivo?",
+   "¿Puedo usar mi Saldo Divoox y pagar el resto en efectivo?",
+   "¿Qué pasa si el viaje sale más caro al final?",
+   "¿Qué pasa con mi saldo si cancelo?"
+  ],
+  "pasos": [
+   "Elige tu destino y toca «Continuar».",
+   "Deja encendido «Usar mi Saldo Divoox» si tienes saldo.",
+   "Toca «Pago Móvil + Efectivo».",
+   "Ajusta con menos y más cuánto mandas por Pago Móvil.",
+   "Toca «Solicitar»."
+  ],
+  "cuerpo": "Primero se usa tu Saldo Divoox, hasta donde alcance. Lo que falta se paga en mano al conductor, y tú eliges cómo: todo en efectivo, todo por Pago Móvil o «Pago Móvil + Efectivo». Con «Pago Móvil + Efectivo» eliges cuánto mandas por Pago Móvil con los botones de menos y más, de un dólar en un dólar. La pantalla te dice al momento cuánto queda en efectivo, en dólares y en bolívares con la tasa del día. Para dividir tiene que quedar al menos un dólar de cada lado. Si lo que falta es menos de dos dólares, eliges una sola forma de pago. El conductor ve las dos partes desde que le llega el viaje. Primero confirma que le llegó el Pago Móvil y después que le pagaste el efectivo. Tú ves las mismas cifras en tu viaje. Si el viaje cuesta más al final, por ejemplo por la espera, la diferencia se suma al efectivo: lo que mandaste por Pago Móvil no cambia. Si cancelas, tu saldo vuelve completo a tu cuenta. También funciona en Envíos y en Comida, donde eliges cómo pagas lo que va en mano al conductor."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-seguridad",
   "titulo": "Tu seguridad en los viajes",
   "resumen": "Comparte tu viaje en vivo, elige contactos de confianza y pide ayuda con un toque.",
@@ -3634,6 +3654,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Request.”"
   ],
   "cuerpo": "In some countries, our team can add Divoox Balance to your account (a gift ride, a gift top-up or a prepayment), and you use it on the “Payment method” screen. Divoox Balance isn’t used in the United States, so you won’t see it on your “Payment method” screen. Here you pay each ride with cash or card. Promo codes still work the same way: add them in your account and they’re applied to your next eligible ride. Where Divoox Balance is available, gifts from Divoox (like a welcome gift when you confirm your mobile number) have an expiration date, while a prepayment never expires. Gifts that expire first are used first, and you get a notice 3 days before a gift expires and on the day it expires."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/split-payment",
+  "titulo": "Paying a ride in parts",
+  "resumen": "In some countries, you can pay part of a ride with your balance, part by bank transfer and the rest in cash. It isn’t used in the United States: here you pay each ride with cash or card.",
+  "preguntas": [
+   "Can I split a ride payment in the United States?",
+   "How do I pay for a ride in the United States?"
+  ],
+  "pasos": [
+   "Request your ride and tap “Continue.”",
+   "On “Payment method,” choose cash or card.",
+   "Tap “Request.”"
+  ],
+  "cuerpo": "Where it’s available, your Divoox Balance is used first and you choose how to pay the rest in person: all in cash, all by bank transfer, or part by transfer and the rest in cash. The driver sees both parts and confirms each one. Split payment isn’t used in the United States, so you won’t see it on your “Payment method” screen. Here you pay the whole ride with cash or card. With card, the ride is authorized when you request it and charged when it ends. With cash, you pay the driver at the end."
  },
  {
   "idioma": "en",

@@ -194,9 +194,16 @@ async function pantallaDePago(idioma, lugar, nombre, antes) {
   const c = await ctx.newPage();
   await c.goto('/app/ride');
   await c.getByTestId('moto-precio').waitFor({ timeout: 60_000 });
-  await c.getByTestId('pedir-boton').click();
+  // Algo de la pantalla (un aviso de arriba) puede quedar encima del botón: se toca el botón mismo.
+  await c.getByTestId('pedir-boton').evaluate((b) => b.click());
   const pantalla = c.getByTestId('metodo-pago');
-  await pantalla.waitFor({ timeout: 30_000 });
+  await pantalla.waitFor({ timeout: 30_000 }).catch(async (x) => {
+    await c.screenshot({
+      path: join(RAIZ, 'test-results', `metodo-pago-${nombre}-fallo.png`),
+      fullPage: true,
+    });
+    throw x;
+  });
   if (antes) await antes(c);
   await espera(900);
   const prefijo = lugar.pais === 'US' ? 'us' : 've';
@@ -210,6 +217,7 @@ async function pantallaDePago(idioma, lugar, nombre, antes) {
 }
 
 const VE = { pais: 'VE', origen: ORIGEN, destino: DESTINO, metodo: 'pago_movil' };
+
 const US = { pais: 'US', origen: NOVI.origen, destino: NOVI.destino, metodo: 'efectivo' };
 const restaurarCiudad = await ciudadNeutra(sql, ZONA, 'es');
 try {
@@ -228,6 +236,34 @@ try {
   await pantallaDePago('es', VE, 'saldo-parcial', (c) =>
     c.getByTestId('pago-metodo-pago_movil').click(),
   );
+  // b2) C-PAGO-DIVIDIDO (30 nov 2026): el resto dividido entre Pago Móvil y efectivo, primero con el
+  // saldo y después sin él. Dividir pide al menos 1 $ de cada lado del resto.
+  const dividir = async (c) => {
+    await c.getByTestId('pago-metodo-dividido').click({ timeout: 10_000 });
+    await c.getByTestId('pago-dividido').waitFor({ timeout: 10_000 });
+    await c.getByTestId('pago-dividido-parte').scrollIntoViewIfNeeded();
+  };
+  // Un viaje largo como el de la orden (12 $): en este servidor local la tarifa mínima sube un momento.
+  const minimo = await sql(
+    `SELECT minimo FROM tarifas_viaje WHERE zona_id = '${ZONA}' AND servicio_id = 'moto' AND activa = 1`,
+  );
+  const minimoAntes = Number((minimo?.results ?? minimo)?.[0]?.minimo ?? 0);
+  await sql(
+    `UPDATE tarifas_viaje SET minimo = 1200 WHERE zona_id = '${ZONA}' AND servicio_id = 'moto' AND activa = 1`,
+  );
+  try {
+    await pantallaDePago('es', VE, 'dividido-saldo', dividir);
+    await pantallaDePago('es', VE, 'dividido', async (c) => {
+      await c.getByTestId('pago-saldo-usar').click();
+      await dividir(c);
+    });
+  } finally {
+    // Base local nueva en cada corrida: si no se pudo leer, se deja como quedó.
+    if (minimoAntes > 0)
+      await sql(
+        `UPDATE tarifas_viaje SET minimo = ${minimoAntes} WHERE zona_id = '${ZONA}' AND servicio_id = 'moto' AND activa = 1`,
+      );
+  }
   // c) Saldo que cubre todo: no hace falta elegir cómo pagar el resto.
   await cargar(1900);
   await pantallaDePago('es', VE, 'saldo-todo', null);

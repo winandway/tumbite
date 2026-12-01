@@ -124,6 +124,33 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         ],
       },
       {
+        id: 'split-payment',
+        titulo: 'Pagar un viaje en partes: saldo, Pago Móvil y efectivo',
+        resumen:
+          'Puedes pagar un viaje con tu Saldo Divoox y el resto en efectivo, por Pago Móvil o una parte por Pago Móvil y otra en efectivo, como te quede mejor.',
+        explicacion: [
+          'Primero se usa tu Saldo Divoox, hasta donde alcance. Lo que falta se paga en mano al conductor, y tú eliges cómo: todo en efectivo, todo por Pago Móvil o «Pago Móvil + Efectivo».',
+          'Con «Pago Móvil + Efectivo» eliges cuánto mandas por Pago Móvil con los botones de menos y más, de un dólar en un dólar. La pantalla te dice al momento cuánto queda en efectivo, en dólares y en bolívares con la tasa del día.',
+          'Para dividir tiene que quedar al menos un dólar de cada lado. Si lo que falta es menos de dos dólares, eliges una sola forma de pago.',
+          'El conductor ve las dos partes desde que le llega el viaje. Primero confirma que le llegó el Pago Móvil y después que le pagaste el efectivo. Tú ves las mismas cifras en tu viaje.',
+          'Si el viaje cuesta más al final, por ejemplo por la espera, la diferencia se suma al efectivo: lo que mandaste por Pago Móvil no cambia. Si cancelas, tu saldo vuelve completo a tu cuenta.',
+          'También funciona en Envíos y en Comida, donde eliges cómo pagas lo que va en mano al conductor.',
+        ],
+        preguntas: [
+          '¿Puedo pagar una parte por Pago Móvil y otra en efectivo?',
+          '¿Puedo usar mi Saldo Divoox y pagar el resto en efectivo?',
+          '¿Qué pasa si el viaje sale más caro al final?',
+          '¿Qué pasa con mi saldo si cancelo?',
+        ],
+        pasos: [
+          'Elige tu destino y toca «Continuar».',
+          'Deja encendido «Usar mi Saldo Divoox» si tienes saldo.',
+          'Toca «Pago Móvil + Efectivo».',
+          'Ajusta con menos y más cuánto mandas por Pago Móvil.',
+          'Toca «Solicitar».',
+        ],
+      },
+      {
         id: 'ride-seguridad',
         titulo: 'Tu seguridad en los viajes',
         resumen:
@@ -339,6 +366,26 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         ],
       },
       {
+        id: 'split-payment',
+        titulo: 'Paying a ride in parts',
+        resumen:
+          'In some countries, you can pay part of a ride with your balance, part by bank transfer and the rest in cash. It isn’t used in the United States: here you pay each ride with cash or card.',
+        explicacion: [
+          'Where it’s available, your Divoox Balance is used first and you choose how to pay the rest in person: all in cash, all by bank transfer, or part by transfer and the rest in cash. The driver sees both parts and confirms each one.',
+          'Split payment isn’t used in the United States, so you won’t see it on your “Payment method” screen. Here you pay the whole ride with cash or card.',
+          'With card, the ride is authorized when you request it and charged when it ends. With cash, you pay the driver at the end.',
+        ],
+        preguntas: [
+          'Can I split a ride payment in the United States?',
+          'How do I pay for a ride in the United States?',
+        ],
+        pasos: [
+          'Request your ride and tap “Continue.”',
+          'On “Payment method,” choose cash or card.',
+          'Tap “Request.”',
+        ],
+      },
+      {
         id: 'ride-seguridad',
         titulo: 'Your safety on rides',
         resumen: 'Share your ride live, choose trusted contacts and get help with one tap.',
@@ -468,6 +515,8 @@ const PUBLICADAS = new Set([
   // C-METODO-PAGO-PANTALLA y C-SALDO-CLIENTE (25 nov 2026): con sus capturas reales.
   'payment-method',
   'divoox-balance',
+  // C-PAGO-DIVIDIDO (30 nov 2026): con sus capturas reales.
+  'split-payment',
   'drive-moto',
   'drive-moto-alta',
   'drive-moto-saldo',
@@ -504,6 +553,26 @@ const CAPTURAS: Record<Idioma, Record<string, Captura[]>> = {
         'es',
         'El Saldo Divoox usado en parte y Pago Móvil elegido para el resto.',
         'Puedes pagar parte con saldo y el resto en mano.',
+      ),
+    ],
+    'split-payment': [
+      foto(
+        'pago-dividido',
+        'es',
+        'La pantalla «Método de pago» con «Pago Móvil + Efectivo» elegido: cuánto mandas por Pago Móvil, con los botones de menos y más, y cuánto queda en efectivo en dólares y en bolívares.',
+        'Eliges cuánto va por Pago Móvil; el resto es efectivo.',
+      ),
+      foto(
+        'pago-dividido-saldo',
+        'es',
+        'El Saldo Divoox usado primero y el resto dividido entre Pago Móvil y efectivo.',
+        'Primero tu saldo; después, las dos partes.',
+      ),
+      foto(
+        'pago-saldo-parcial',
+        'es',
+        'El Saldo Divoox usado en parte y el resto por Pago Móvil.',
+        'También puedes pagar el resto con una sola forma de pago.',
       ),
     ],
     'divoox-balance': [
@@ -698,6 +767,26 @@ const CAPTURAS: Record<Idioma, Record<string, Captura[]>> = {
         'pago-efectivo',
         'en',
         'Cash on “Payment method,” with the note that you pay the driver when the ride ends.',
+        'With cash, you pay the driver at the end.',
+      ),
+    ],
+    'split-payment': [
+      foto(
+        'pago-tarjeta',
+        'en',
+        'Card selected on “Payment method,” with the amount to pay.',
+        'Card is charged when the ride ends.',
+      ),
+      foto(
+        'pago-metodos',
+        'en',
+        'The “Payment method” screen in the United States, with Cash and Card.',
+        'In the United States you pay with cash or card.',
+      ),
+      foto(
+        'pago-efectivo',
+        'en',
+        'Cash selected on “Payment method,” with the amount to pay.',
         'With cash, you pay the driver at the end.',
       ),
     ],
