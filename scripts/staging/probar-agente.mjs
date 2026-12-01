@@ -269,6 +269,58 @@ try {
   exigir(saldo.cargas?.[0]?.tipo === 'agente', 'la recarga no sale en las cargas del conductor');
   casos.push('venta de saldo de 10 dólares: acreditada al instante, una sola vez');
 
+  // ── C-VENTA-COMERCIO (1 dic 2026): el Gerente vende saldo a un comercio de su equipo. ──
+  const armadoComercio = ok(await interno('armar-comercio'), 'armar el comercio del Gerente');
+  const comercios = ok(await agente('GET', 'businesses'), 'sus comercios').comercios;
+  exigir(
+    comercios.some((x) => x.usuarioId === armadoComercio.comercio),
+    'el comercio de su equipo no sale en su lista',
+  );
+  const saldoComercio = async () =>
+    ok(
+      await equipo('GET', `finanzas/restaurantes/${armadoComercio.restaurante}/saldo`),
+      'saldo del comercio',
+    ).disponible;
+  const cajaAntes = ok(await agente('GET', 'cash'), 'caja antes').caja;
+  const deudaAntes = (await ficha()).deuda;
+  const antesComercio = await saldoComercio();
+  const ventaComercio = {
+    pin: PIN,
+    usuarioId: armadoComercio.comercio,
+    monto: 1_000,
+    idem: `${VUELTA}-comercio`.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40),
+  };
+  const rc1 = ok(
+    await agente('POST', 'business-sales', ventaComercio),
+    'vender al comercio',
+  ).recibo;
+  const rc2 = ok(
+    await agente('POST', 'business-sales', ventaComercio),
+    'repetir la venta al comercio',
+  ).recibo;
+  exigir(rc1.numero === rc2.numero, 'repetir el toque le vendió dos veces al comercio');
+  exigir(
+    (await saldoComercio()) === antesComercio + 1_000,
+    'el saldo del comercio no subió 10 dólares',
+  );
+  exigir((await ficha()).deuda === deudaAntes + 1_000, 'la deuda del Gerente no subió 10 dólares');
+  const cajaDespues = ok(await agente('GET', 'cash'), 'caja después').caja;
+  exigir(
+    cajaDespues.semana.vendido === cajaAntes.semana.vendido + 1_000,
+    `la caja no cuenta la venta al comercio (${cajaAntes.semana.vendido} → ${cajaDespues.semana.vendido})`,
+  );
+  const comisionEsperada = Math.round(
+    ((cajaDespues.semana.vendido - cajaAntes.semana.vendido) * cajaDespues.comision.bp) / 10_000,
+  );
+  exigir(
+    cajaDespues.comision.semana - cajaAntes.comision.semana === comisionEsperada &&
+      cajaDespues.comision.bp === 1_000,
+    `su comisión no subió el 10 % de la venta (${cajaAntes.comision.semana} → ${cajaDespues.comision.semana}, bp ${cajaDespues.comision.bp})`,
+  );
+  casos.push(
+    `venta de 10 dólares a su comercio: saldo del comercio +10, deuda +10, caja +10 y su 10 % (${comisionEsperada / 100}) en la caja, una sola vez`,
+  );
+
   // ── Conciliación: lo vendido pasa al fondo y todo cuadra. ──
   const medio = await ficha();
   exigir(medio.deuda >= 1_000, `la deuda no subió (${medio.deuda})`);
