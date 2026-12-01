@@ -689,8 +689,9 @@ for (const idioma of ['en', 'es'] as const) {
       .click();
     await expect(cli.getByTestId('inicio-direccion-casilla')).toBeHidden({ timeout: 10_000 });
     if (CAPTURAS) {
+      // C-INICIO-NUEVO: la portada nueva ya no deja el buscador pegado arriba al bajar; la foto es
+      // solo de la lista (esta comprobación vieja tumbaba el modo de capturas de tienda).
       await cli.getByTestId('lista-restaurantes').scrollIntoViewIfNeeded();
-      await expect(cli.getByTestId('abrir-busqueda')).toBeInViewport();
       await cli.waitForTimeout(500);
       await foto(cli, 'cliente-inicio-lista');
       await cli.getByTestId('portada-cliente').evaluate((d) => d.scrollTo(0, 0));
