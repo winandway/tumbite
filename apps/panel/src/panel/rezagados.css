@@ -266,3 +266,25 @@
 .wa-plantillas code {
   word-break: break-all;
 }
+
+/* C-ASIGNAR-EQUIPO: la lista de equipos de Gerente en la ventana «Asignar a un equipo». */
+.asignar-equipo-lista {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.asignar-equipo-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+}
+.asignar-equipo-lista li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
