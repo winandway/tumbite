@@ -23,6 +23,7 @@ import {
   abrirPanel,
   VersionInstalada,
   capturasConCamara,
+  TarjetaRegaloCuenta,
   Text,
 } from '@tumbite/movil';
 import { fotoDeRelleno } from '../inicio/recursos';
@@ -202,6 +203,10 @@ function MiCuenta() {
       >
         <Text style={{ fontWeight: '700' }}>{usuario?.nombre}</Text>
         <Text style={{ color: '#666B73', marginBottom: 16 }}>{usuario?.correo}</Text>
+        {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo también en Mi cuenta. */}
+        <View style={{ marginBottom: 16 }}>
+          <TarjetaRegaloCuenta quien="cliente" />
+        </View>
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
             {error}

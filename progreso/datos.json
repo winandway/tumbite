@@ -570,6 +570,11 @@
   "bitacora": [
     {
       "fecha": "2026-12-01",
+      "titulo": "Tarjeta regalo de 5 USD para todas las cuentas (lista, esperando el sí de Richard)",
+      "texto": "Todos los países. Toda cuenta real de cliente y de conductor puede recibir 5 USD una sola vez, sin importar si está verificada, activa o cuándo se registró. En Inicio y en Cuenta de las dos apps sale una tarjeta regalo: «Tienes 5 USD de regalo» y, si todavía no puede usarlos, qué le falta. La regla está construida y apagada: se enciende y se entrega a las 25 cuentas que faltan (125 USD) cuando Richard lo confirme."
+    },
+    {
+      "fecha": "2026-12-01",
       "titulo": "Panel listo para la campaña y acuerdo de Gerente de Zona fundador",
       "texto": "Todos los países. El superadmin tiene la pantalla «Campaña»: cuentas nuevas por día y por ciudad con su origen (anuncio de Meta, código de un Gerente o directo), conductores aprobados, primer viaje, regalos de bienvenida entregados y conductores sin Gerente, con enlace a ellos. El aviso de conductores que no reciben viajes ya no se rompe en el celular. Por orden de Richard, ningún texto nombra la marca del proveedor de inteligencia artificial, y el acuerdo del Gerente de Zona no vence: gana mientras tenga el cargo, lo ganado siempre se paga y, si un día lo deja, el traspaso de su equipo se acuerda con él."
     },

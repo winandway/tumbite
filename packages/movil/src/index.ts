@@ -24,6 +24,7 @@ export * from './CampoDireccion';
 export * from './version';
 export * from './PantallaPermisos';
 export * from './OpcionesCuenta';
+export * from './TarjetaRegalo';
 export * from './VerificarCorreo';
 export * from './PuertaTelefono';
 export * from './MisCasos';

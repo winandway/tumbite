@@ -352,6 +352,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/regalo-conductor-nuevo/:zona': 'dinero.configurar',
   // C-REGALO-ARRANQUE-LOTE: dar el regalo de arranque a varios conductores desde Verificaciones.
   'POST /admin/regalo-arranque/lote': 'dinero.reembolsar',
+  // C-REGALO-TODAS: los 5 USD para toda cuenta real (encender y entregar de una vez).
+  'GET /admin/regalo-todas': 'dinero.ver',
+  'PUT /admin/regalo-todas': 'dinero.configurar',
+  'POST /admin/regalo-todas/entregar': 'dinero.reembolsar',
   'GET /admin/regalo-comercio-nuevo': 'dinero.ver',
   'PUT /admin/regalo-comercio-nuevo/:zona': 'dinero.configurar',
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo (fondo, topes y conciliación).
@@ -907,6 +911,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': DINERO,
   'PUT /admin/regalo-conductor-nuevo/:zona': DINERO,
   'POST /admin/regalo-arranque/lote': DINERO,
+  'GET /admin/regalo-todas': DINERO,
+  'PUT /admin/regalo-todas': DINERO,
+  'POST /admin/regalo-todas/entregar': DINERO,
   'GET /admin/regalo-comercio-nuevo': DINERO,
   'PUT /admin/regalo-comercio-nuevo/:zona': DINERO,
   'GET /admin/agentes': DINERO,
