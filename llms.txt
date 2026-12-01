@@ -73,6 +73,7 @@
 - [Paying, canceling and tipping on Moto · Divoox](https://divoox.com/docs/ordering/ride-moto-pago): Pay with cash or card, cancel for free at the start, and tip your driver when the ride ends.
 - [Choosing how you pay for a ride · Divoox](https://divoox.com/docs/ordering/payment-method): After you see the price, the “Payment method” screen shows the amount to pay and you choose how you’ll pay before you request.
 - [Your Divoox Balance](https://divoox.com/docs/ordering/divoox-balance): Divoox Balance is credit for paying rides in some countries. It isn’t used in the United States: here you pay with cash or card.
+- [Paying a ride in parts · Divoox](https://divoox.com/docs/ordering/split-payment): In some countries, you can pay part of a ride with your balance, part by bank transfer and the rest in cash. It isn’t used in the United States: here you p
 - [Your safety on rides · Divoox](https://divoox.com/docs/ordering/ride-seguridad): Share your ride live, choose trusted contacts and get help with one tap.
 - [Request a car (taxi) with Divoox Car](https://divoox.com/docs/ordering/ride-car): Request a Car or a six-seat Car XL, see the fixed price before you confirm, and follow your driver until they arrive.
 - [Pay, tip, and see your rides in Car · Divoox](https://divoox.com/docs/ordering/ride-car-pay): Pay by card or with cash, tip your driver when you arrive, and find the receipt and help in “My rides.”
