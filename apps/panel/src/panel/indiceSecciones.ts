@@ -193,6 +193,33 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['efectivo', 'cobro en mano', 'pago móvil', 'evidencias de pago', 'comprobantes'],
     en: ['cash', 'paid in person', 'mobile payment', 'payment proof', 'receipts'],
   },
+  // C-CAMPANA-PANEL
+  campaign: {
+    es: [
+      'campaña',
+      'captación',
+      'registros por día',
+      'origen',
+      'meta',
+      'anuncios',
+      'código de gerente',
+      'primer viaje',
+      'aprobados',
+      'bienvenida',
+    ],
+    en: [
+      'campaign',
+      'acquisition',
+      'sign-ups per day',
+      'source',
+      'meta',
+      'ads',
+      'manager code',
+      'first ride',
+      'approved',
+      'welcome',
+    ],
+  },
   signups: {
     es: [
       'embudo',

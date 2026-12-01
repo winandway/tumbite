@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { AvisoNoElegibles } from './AvisoNoElegibles';
 
 /** C-APROBADOS-NO-ELEGIBLES: la franja roja dice quién no recibe viajes y por qué; vacía, no se ve. */
@@ -32,5 +32,24 @@ describe('franja de aprobados que el reparto no toma', () => {
     render(<AvisoNoElegibles base="/panel/super" idioma="es" />);
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('aviso-no-elegibles')).toBeNull();
+  });
+
+  it('C-PANEL-LANZAMIENTO: con muchos, muestra los primeros cinco y «Ver todos» abre el resto (a 375 no se vuelve una columna de metros)', async () => {
+    con(
+      Array.from({ length: 8 }, (_, i) => ({
+        conductorId: `c${i}`,
+        codigo: `XX-AAA-00000${i}`,
+        motivo: 'papeles_o_habilitacion',
+      })),
+    );
+    render(<AvisoNoElegibles base="/panel/super" idioma="es" />);
+    const aviso = await screen.findByTestId('aviso-no-elegibles');
+    // Va en bloque: el título arriba y la lista debajo, no al lado.
+    expect(aviso).toHaveClass('aviso-no-elegibles');
+    expect(screen.getAllByRole('link')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver los 8' }));
+    expect(screen.getAllByRole('link')).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver menos' }));
+    expect(screen.getAllByRole('link')).toHaveLength(5);
   });
 });

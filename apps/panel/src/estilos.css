@@ -6937,6 +6937,32 @@ body.modo-tableta .cabecera {
   cursor: pointer;
 }
 
+/* C-PANEL-LANZAMIENTO: los aprobados que no reciben viajes, en bloque (título arriba, lista debajo). */
+.aviso-alarma.aviso-no-elegibles {
+  display: block;
+  cursor: default;
+}
+.aviso-no-elegibles ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-weight: 500;
+}
+.aviso-no-elegibles li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.aviso-no-elegibles-mas {
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  background: #fff;
+  color: #101010;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* C-CAMARA-EN-TODA-SUBIDA: ventanita de la cámara web (computadora). */
 .camara-ventana {
   position: fixed;
@@ -8959,4 +8985,42 @@ body.modo-tableta .cabecera {
     min-width: 0;
     max-width: none;
   }
+}
+
+/* C-CAMPANA-PANEL: la pantalla «Campaña» del superadmin. */
+.campana-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.campana-filtros label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  min-width: 0;
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+.campana-filtros select {
+  width: 100%;
+}
+.campana-rejilla {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  margin: 16px 0;
+}
+@media (max-width: 900px) {
+  .campana-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.campana-nota {
+  margin: 12px 0 0;
+  color: #666b73;
+  font-size: 0.9em;
+}
+.campana .pd-tarjeta + .pd-tarjeta {
+  margin-top: 16px;
 }

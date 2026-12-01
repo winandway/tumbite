@@ -78,6 +78,8 @@ const es = {
     'gift-codes': 'Regalos Divoox',
     'driver-balance': 'Saldo de conductores',
     'customer-balance': 'Saldo de clientes',
+    // C-CAMPANA-PANEL: cómo va la campaña.
+    campaign: 'Campaña',
     // C-RASTRO: el embudo del registro.
     signups: 'Embudo de registro',
     // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
@@ -190,6 +192,8 @@ const en: T = {
     'gift-codes': 'Divoox gifts',
     'driver-balance': 'Driver balances',
     'customer-balance': 'Customer balances',
+    // C-CAMPANA-PANEL
+    campaign: 'Campaign',
     signups: 'Sign-up funnel',
     'city-waitlist': 'Waitlist by city',
     agents: 'Zone Managers: balance',

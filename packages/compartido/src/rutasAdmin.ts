@@ -31,6 +31,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/saldo-clientes/piloto': 'dinero.reembolsar',
   // C-RASTRO: el embudo del registro (contadores, sin personas).
   'GET /admin/embudo': 'monitoreo.ver',
+  // C-CAMPANA-PANEL: cómo va la campaña (números, sin personas).
+  'GET /admin/campana': 'monitoreo.ver',
   // C-INTENTOS-ACCESO: los intentos de crear cuenta, entrar y recuperar (llevan el correo escrito).
   'GET /admin/accesos': 'tickets.ver',
   'GET /admin/buscar': 'monitoreo.buscar',
@@ -636,6 +638,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/saldo-clientes/piloto': CONSULTA,
   'GET /admin/tablero': CONSULTA,
   'GET /admin/embudo': CONSULTA,
+  'GET /admin/campana': CONSULTA,
   'GET /admin/accesos': CONSULTA,
   'GET /admin/buscar': CONSULTA,
   'GET /admin/informes': CONSULTA,

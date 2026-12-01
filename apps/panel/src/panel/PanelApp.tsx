@@ -93,6 +93,7 @@ import { SuperAgentes } from './SuperAgentes';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
 import { SuperGerentesZona } from './SuperGerentesZona';
 import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
+import { SuperCampana } from './SuperCampana';
 import { SuperCamila } from './SuperCamila';
 import { SuperRezagados } from './SuperRezagados';
 import { SuperInformes } from './SuperInformes';
@@ -244,6 +245,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/signup-reminders') return <SuperRezagados base={base} idioma={idioma} />;
   if (sub === '/live') return <EnVivo idioma={idioma} />;
   if (sub === '/reports') return <SuperInformes idioma={idioma} />;
+  // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
+  if (sub === '/campaign') return <SuperCampana base={base} idioma={idioma} />;
   // C-RASTRO: el embudo del registro.
   if (sub === '/signups') return <SuperEmbudo idioma={idioma} />;
   // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
