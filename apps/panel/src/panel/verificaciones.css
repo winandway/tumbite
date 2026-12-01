@@ -10,11 +10,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.kyc-busqueda input[type='search'] {
+.kyc-busqueda > input[type='search'] {
   flex: 1 1 260px;
   min-width: 0;
 }
-.kyc-busqueda select {
+.kyc-busqueda > select {
   flex: 0 1 auto;
   max-width: 100%;
 }
@@ -321,8 +321,8 @@
   .kyc-foto-boton img {
     height: 220px;
   }
-  .kyc-busqueda input[type='search'],
-  .kyc-busqueda select {
+  .kyc-busqueda > input[type='search'],
+  .kyc-busqueda > select {
     flex: 1 1 100%;
   }
 }
@@ -358,6 +358,23 @@
 }
 
 /* ───────── C-BARRA-ACTIVACION y C-VERIFICACION-UNICA (23 nov 2026) ───────── */
+/*
+ * C-PANEL-CELULAR (30 nov 2026): la tarjeta con su casilla para elegir (conductores, verdes) tiene UNA
+ * columna más, solo para la casilla. Sin ella la casilla tomaba la columna de la foto, la foto la del
+ * texto, y el nombre, el código y el correo caían en la columna de 48 px: partidos letra por letra.
+ */
+.kyc-fila:has(> .kyc-elegir) {
+  grid-template-columns: 24px 56px minmax(0, 1fr) auto;
+}
+@media (max-width: 640px) {
+  .kyc-fila:has(> .kyc-elegir) {
+    grid-template-columns: 24px 48px minmax(0, 1fr);
+  }
+  .kyc-fila > .kyc-elegir {
+    align-self: start;
+    margin-top: 14px;
+  }
+}
 .kyc-elegir {
   width: 20px;
   height: 20px;

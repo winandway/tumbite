@@ -260,7 +260,22 @@
 .pd-contenido .super-dl dt,
 .pd-contenido .super-dl dd {
   min-width: 0;
-  overflow-wrap: anywhere;
+  /* Se corta solo lo que es más largo que el renglón entero (antes, en cualquier letra). */
+  overflow-wrap: break-word;
+}
+/*
+ * C-PANEL-CELULAR (30 nov 2026): en el celular la etiqueta va arriba y el dato debajo, a todo el
+ * ancho. En dos columnas, la del dato quedaba de 140 px y el correo se partía.
+ */
+@media (max-width: 640px) {
+  .pd-contenido .super-dl,
+  .pd-contenido .super-dos .super-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .pd-contenido .super-dl dd {
+    margin-bottom: 8px;
+  }
 }
 .pd-contenido .super-dl dd {
   display: flex;
@@ -276,12 +291,14 @@
   min-width: 0;
   max-width: 100%;
   gap: 0.25rem;
-  flex-wrap: nowrap;
+  /* C-PANEL-CELULAR: si no cabe, baja el botón del ojo; el dato queda entero. */
+  flex-wrap: wrap;
 }
 .pd-contenido .eq-dato-mascara,
 .pd-contenido .eq-dato-valor {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  /* Se corta solo si el dato es más largo que el renglón entero (antes, en cualquier letra). */
+  overflow-wrap: break-word;
 }
 .eq-dato-ojo {
   flex: none;

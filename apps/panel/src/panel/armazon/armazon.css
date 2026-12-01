@@ -692,6 +692,21 @@
   margin: 0 auto;
   padding: 28px 28px 56px;
 }
+/*
+ * C-PANEL-CELULAR (30 nov 2026, Richard revisa y aprueba desde el teléfono): de raíz, para todas las
+ * pantallas. Una palabra más larga que su renglón entero (un correo, un código de cuenta) baja al
+ * siguiente en vez de empujar la página a lo ancho; las cajas flexibles y de rejilla pueden encogerse
+ * hasta el ancho de la pantalla; las imágenes y los mapas nunca pasan del ancho de su caja.
+ */
+.pd .pd-contenido {
+  overflow-wrap: break-word;
+}
+.pd .pd-contenido :where(img, video, canvas, iframe) {
+  max-width: 100%;
+}
+.pd .pd-contenido :where(section, article, form, fieldset, li, .super, .lista-texto) {
+  min-width: 0;
+}
 .pd-contenido h1,
 .pd-contenido h2,
 .pd-contenido h3 {
@@ -1587,8 +1602,10 @@
 .pd-contenido .super-busqueda select {
   width: auto;
 }
-.pd-contenido .super-busqueda input,
-.pd-contenido .flex-filtros input {
+/* Solo las casillas DIRECTAS de la barra: una pieza que va adentro (el selector de ciudad, con su
+   ventanita en columna) no hereda esta base flexible, que en columna se vuelve 220 px de alto. */
+.pd-contenido .super-busqueda > input,
+.pd-contenido .flex-filtros > input {
   flex: 1 1 220px;
 }
 .pd-contenido table input:not([type='checkbox']):not([type='radio']),
@@ -2475,6 +2492,9 @@ body.modo-tableta .pd .pd-contenido {
   max-width: 560px;
 }
 .monitoreo-pestanas {
+  /* Las pestañas se deslizan DENTRO de su fila; la fila nunca pasa del ancho de la pantalla. */
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   gap: 6px;
   overflow-x: auto;

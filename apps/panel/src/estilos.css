@@ -3683,7 +3683,7 @@ button {
   flex-wrap: wrap;
   margin: 12px 0 16px;
 }
-.super-busqueda input {
+.super-busqueda > input {
   flex: 1 1 240px;
   border: 1px solid #d6d6d6;
   border-radius: 12px;
@@ -3793,6 +3793,10 @@ button {
 }
 .solo-lector {
   position: absolute;
+  /* C-PANEL-CELULAR: anclado arriba a la izquierda de su caja. Sin esto quedaba en su lugar natural,
+     y dentro de una fila deslizable (las pestañas de Pedidos) se escapaba y estiraba la página. */
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -8890,7 +8894,11 @@ body.modo-tableta .cabecera {
   flex-direction: column;
   gap: 6px;
 }
-.selector-ciudad-pop input {
+.selector-ciudad .selector-ciudad-pop input[type='search'] {
+  /* C-PANEL-CELULAR: una caja de UNA línea, aunque la pantalla tenga reglas propias para sus
+     buscadores (en Verificaciones su base flexible de 260 px la volvía una caja gigante). */
+  flex: none;
+  height: 38px;
   width: 100%;
   box-sizing: border-box;
   min-height: 38px;
@@ -8933,8 +8941,22 @@ body.modo-tableta .cabecera {
   color: #666b73;
 }
 @media (max-width: 600px) {
+  /* En el celular la ventanita ocupa todo el ancho del selector: anclada al campo, la de la derecha
+     se salía de la pantalla. */
+  .selector-ciudad {
+    position: relative;
+  }
   .selector-ciudad-campo {
+    position: static;
     max-width: none;
-    flex-basis: 45%;
+    min-width: 0;
+    flex-basis: calc(50% - 5px);
+  }
+  .selector-ciudad-pop {
+    left: 0;
+    right: 0;
+    top: 100%;
+    min-width: 0;
+    max-width: none;
   }
 }
