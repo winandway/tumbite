@@ -1,6 +1,8 @@
 {
   "ios": {
-    "NSPhotoLibraryUsageDescription": "Divoox usa tus fotos para que agregues la foto de cada plato a tu menú.",
-    "NSCameraUsageDescription": "Divoox usa la cámara para que tomes la foto de cada plato de tu menú."
+    "NSPhotoLibraryUsageDescription": "Divoox usa tus fotos para que agregues las fotos de tus productos a tu menú o tu catálogo.",
+    "NSCameraUsageDescription": "Divoox usa la cámara para que tomes las fotos de tus productos para tu menú o tu catálogo.",
+    "NSMotionUsageDescription": "Divoox puede usar los sensores de movimiento de tu celular cuando tomas las fotos de tus productos.",
+    "CFBundleDisplayName": "Divoox Merchant"
   }
 }

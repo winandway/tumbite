@@ -120,4 +120,25 @@ describe('C-MERCHANT-NOMBRE', () => {
       expect(merchant[idioma].fullDescription).toMatch(/pharmacies|farmacias/);
     }
   });
+
+  it('C-MERCHANT-EN-TODAS-PARTES: lo que va DENTRO de la app (nombre bajo el ícono, permisos, idiomas) dice Divoox Merchant y habla de productos', () => {
+    const crudo = readFileSync(join(RAIZ, 'apps/restaurante/app.json'), 'utf8');
+    const es = readFileSync(join(RAIZ, 'apps/restaurante/idiomas/es.json'), 'utf8');
+    const config = readFileSync(join(RAIZ, 'apps/restaurante/app.config.js'), 'utf8');
+    // El nombre de la app (Android e iPhone) sale de expo.name; el del iPhone en español, de es.json.
+    expect(JSON.parse(crudo).expo.name).toBe('Divoox Merchant');
+    expect(JSON.parse(es).ios.CFBundleDisplayName).toBe('Divoox Merchant');
+    expect(config).not.toMatch(/name:\s*['"`][^'"`]*Restaurant/);
+    for (const [archivo, texto] of [
+      ['app.json', crudo],
+      ['idiomas/es.json', es],
+    ] as const) {
+      // Fuera del paquete y del esquema interno (com.windoce.tumbite.restaurants, tumbite-restaurante).
+      const visible = texto.replace(
+        /com\.windoce\.tumbite\.restaurants|tumbite-restaurante|"\/restaurant"/g,
+        '',
+      );
+      expect(visible, archivo).not.toMatch(/Restaurants|Restaurante|\bdish|\bplato/i);
+    }
+  });
 });

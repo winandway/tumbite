@@ -14,8 +14,8 @@
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Divoox uses your photos so you can add a photo of each dish to your menu.",
-        "NSMotionUsageDescription": "Divoox may use your phone’s motion sensors when you take photos of your dishes."
+        "NSPhotoLibraryUsageDescription": "Divoox uses your photos so you can add photos of your products to your menu or catalog.",
+        "NSMotionUsageDescription": "Divoox may use your phone’s motion sensors when you take photos of your products."
       }
     },
     "android": {
@@ -73,8 +73,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Divoox uses your photos so you can add a photo of each dish to your menu.",
-          "cameraPermission": "Divoox uses the camera so you can take a photo of each dish for your menu.",
+          "photosPermission": "Divoox uses your photos so you can add photos of your products to your menu or catalog.",
+          "cameraPermission": "Divoox uses the camera so you can take photos of your products for your menu or catalog.",
           "microphonePermission": false
         }
       ],
@@ -103,7 +103,7 @@
         }
       ]
     ],
-    "description": "Receive and manage your Divoox orders.",
+    "description": "Divoox Merchant: receive and manage your Divoox orders.",
     "owner": "windoce-llc",
     "experiments": {
       "baseUrl": "/restaurant"
