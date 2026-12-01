@@ -23,6 +23,7 @@ import { Cierres } from './Cierres';
 import { pedir } from './api';
 import { SubirFoto } from './SubirFoto';
 import { ClavesPos } from './ClavesPos';
+import { TarjetaRegaloWeb } from './TarjetaRegaloWeb';
 
 const T = {
   es: {
@@ -262,6 +263,8 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
   return (
     <section>
       <h1>{w.miNegocio}</h1>
+      {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en su cuenta. */}
+      <TarjetaRegaloWeb quien="comercio" idioma={idioma} />
       {rest && (
         <div className={`estado estado-${rest.estado}`}>
           <span>{t.estados[rest.estado]}</span>

@@ -20,6 +20,8 @@ const PERMITIDOS = new Set([
   'saldoCliente.ts',
   'saldoLotes.ts',
   'saldoRegalos.ts',
+  // C-REGALO-TODAS: los 5 USD para toda cuenta real (un lote de bienvenida, como saldoRegalos.ts).
+  'regaloTodas.ts',
   'esquemaSaldoCliente.ts',
   // La guarda del borrado (un movimiento de 0 que frena el lote si el saldo cambió).
   'borrarCuenta.ts',

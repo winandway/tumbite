@@ -3,6 +3,7 @@ import { type OpcionMas, opcionesMasRestaurante } from '@tumbite/compartido';
 import {
   C,
   OpcionesCuenta,
+  TarjetaRegaloCuenta,
   URL_SERVIDOR,
   VersionInstalada,
   useSesion,
@@ -44,6 +45,10 @@ export function Mas({
       >
         {titulo}
       </Text>
+      {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en Cuenta. */}
+      <View style={{ marginBottom: 16 }}>
+        <TarjetaRegaloCuenta quien="comercio" />
+      </View>
       {opcionesMasRestaurante(idioma, { tienda }).map((g) => (
         <View key={g.titulo} style={{ marginBottom: 6 }}>
           <Text style={{ fontWeight: '800', color: '#666B73', fontSize: 13, marginBottom: 6 }}>

@@ -7,6 +7,7 @@ import { huellaTelefono } from './regalosDivoox';
 import { asegurarLotes } from './saldoLotes';
 import { sentenciaMovimientoDeLote } from './saldoRegalos';
 import { cuentaDeConductor } from './saldoConductores';
+import { regaloVigenteConductor } from './regaloConductorVence';
 
 /**
  * C-REGALO-TODAS (1 dic 2026, decisión de Richard): «todas las cuentas deben de tener $5. Todas,
@@ -76,8 +77,9 @@ export async function guardarRegaloTodas(
 
 /** SQL: la cuenta `u` es real (ni de prueba, ni de revisores, ni nuestra, ni borrada). */
 export const CUENTA_REAL_SQL = `COALESCE(u.es_prueba, 0) = 0
-  AND u.nombre NOT LIKE '%Soporte%' AND lower(u.correo) NOT LIKE '%@windoce.com'
-  AND lower(u.correo) NOT LIKE '%@divoox.com' AND u.nombre <> 'Cuenta borrada'
+  AND u.nombre NOT LIKE '%Soporte%'
+  AND lower(substr(u.correo, instr(u.correo, '@') + 1)) NOT IN ('windoce.com', 'divoox.com')
+  AND u.nombre <> 'Cuenta borrada'
   AND u.clave_hash <> 'borrada'
   AND lower(u.correo) NOT IN (SELECT lower(r.correo) FROM revisores r)`;
 
@@ -95,13 +97,14 @@ type Cuenta = {
   telefono_canonico: string | null;
   verificado: string | null;
   zona_id: string | null;
+  nombre: string;
 };
 
 async function leerCuenta(db: D1Database, id: string): Promise<Cuenta | null> {
   return db
     .prepare(
       `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
-              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id
+              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(id)
@@ -214,8 +217,53 @@ async function alCliente(db: D1Database, c: Cuenta, cfg: ConfigRegaloTodas): Pro
 const NO_CUENTAN = new Set(['saldo', 'conectado', 'pago_movil', 'papeles_pais']);
 
 /**
- * La tarjeta regalo de la cuenta (Inicio y Cuenta de las dos apps), o null si no hay nada que mostrar:
- * sin regalo y con la regla apagada (nunca se promete lo que no se va a dar).
+ * C-TARJETA-VIRTUAL: el saldo de REGALO que le queda, sumado (cada regalo futuro entra aquí): el
+ * cliente, sus lotes de regalo vigentes; el conductor, su regalo de arranque vigente; el comercio, su
+ * regalo de bienvenida vigente.
+ */
+async function regaloAcumulado(db: D1Database, c: Cuenta): Promise<number> {
+  if (c.rol === 'repartidor') return (await regaloVigenteConductor(db, c.id))?.monto ?? 0;
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(SUM(restante), 0) AS s FROM saldo_cliente_lotes
+        WHERE cliente_id = ? AND tipo = 'regalo' AND (vence_en IS NULL OR vence_en > datetime('now'))`,
+    )
+    .bind(c.id)
+    .first<{ s: number }>();
+  return Number(f?.s ?? 0);
+}
+
+/** El regalo de bienvenida de los negocios de esta cuenta (C-REGALO-COMERCIO-NUEVO), si está vigente. */
+async function regaloDeComercio(db: D1Database, c: Cuenta): Promise<RegaloCuenta | null> {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(SUM(g.monto), 0) AS monto, MAX(g.moneda) AS moneda, MIN(g.vence_en) AS vence_en,
+              MAX(r.nombre) AS nombre
+         FROM regalos_comercio_dados g JOIN restaurantes r ON r.id = g.restaurante_id
+        WHERE r.dueno_id = ? AND g.vencido = 0 AND (g.vence_en IS NULL OR g.vence_en > datetime('now'))`,
+    )
+    .bind(c.id)
+    .first<{
+      monto: number;
+      moneda: string | null;
+      vence_en: string | null;
+      nombre: string | null;
+    }>();
+  if (!f || Number(f.monto) <= 0) return null;
+  return {
+    monto: Number(f.monto),
+    moneda: f.moneda ?? 'USD',
+    estado: 'listo',
+    falta: [],
+    venceEn: f.vence_en,
+    nombre: f.nombre ?? c.nombre,
+  };
+}
+
+/**
+ * La tarjeta regalo de la cuenta (Inicio y Cuenta de las tres apps), o null si no hay nada que
+ * mostrar: sin regalo y con la regla apagada (nunca se promete lo que no se va a dar), o con el regalo
+ * ya gastado.
  */
 export async function regaloDeCuenta(
   env: Env | undefined,
@@ -223,7 +271,9 @@ export async function regaloDeCuenta(
   id: string,
 ): Promise<RegaloCuenta | null> {
   const c = await leerCuenta(db, id);
-  if (!c || (c.rol !== 'repartidor' && c.rol !== 'cliente')) return null;
+  if (!c) return null;
+  if (c.rol === 'restaurante') return regaloDeComercio(db, c);
+  if (c.rol !== 'repartidor' && c.rol !== 'cliente') return null;
   const cfg = await leerRegaloTodas(db);
   if (cfg.activo) await entregarRegaloTodas(env, db, id);
   const ya = await yaRecibido(db, c);
@@ -232,9 +282,16 @@ export async function regaloDeCuenta(
     const falta: PasoRegalo[] = c.rol === 'cliente' && !c.verificado ? ['confirmar_celular'] : [];
     // Le toca y todavía no le llegó por otra razón (presupuesto): no se muestra una promesa vacía.
     if (!falta.length) return null;
-    return { monto: cfg.monto, moneda: 'USD', estado: 'por_recibir', falta };
+    return { monto: cfg.monto, moneda: 'USD', estado: 'por_recibir', falta, nombre: c.nombre };
   }
-  const base = { monto: Number(ya.monto), moneda: ya.moneda || 'USD', venceEn: ya.vence_en };
+  const acumulado = await regaloAcumulado(db, c);
+  if (acumulado <= 0) return null;
+  const base = {
+    monto: acumulado,
+    moneda: ya.moneda || 'USD',
+    venceEn: ya.vence_en,
+    nombre: c.nombre,
+  };
   if (c.rol === 'cliente') return { ...base, estado: 'listo', falta: [] };
   const barra = await barraActivacion(db, id, env);
   if (barra.listo || barra.listoSinSaldo) return { ...base, estado: 'listo', falta: [] };

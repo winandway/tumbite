@@ -1,0 +1,100 @@
+/* C-TARJETA-VIRTUAL: la tarjeta regalo, con proporción de tarjeta de crédito y el degradado de la marca
+   (negro → rojo: el logo con la X roja nunca va sobre fondo rojo). Excepción a «sin degradados»
+   pedida por Richard el 1 dic 2026 solo para esta tarjeta. */
+.tregalo {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tregalo-tarjeta {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.586;
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+  background: #3a0a0e;
+  background-image: linear-gradient(135deg, #101010 0%, #3a0a0e 38%, #c20a1a 78%, #f20d20 100%);
+  box-shadow: 0 8px 16px rgba(194, 10, 26, 0.35);
+}
+.tregalo-brillo {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  right: -70px;
+  top: -90px;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+.tregalo-brillo.dos {
+  width: 160px;
+  height: 160px;
+  right: -20px;
+  top: -60px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tregalo-arriba,
+.tregalo-abajo {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tregalo-logo {
+  width: 98px;
+  height: 24px;
+  object-fit: contain;
+}
+.tregalo-etiqueta {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.tregalo-saldo {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+.tregalo-monto {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.tregalo-monto span {
+  font-size: 18px;
+  font-weight: 800;
+}
+.tregalo-nombre {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 12px;
+}
+.tregalo-uso {
+  margin: 0;
+  font-weight: 700;
+  color: #101010;
+}
+.tregalo-falta {
+  margin: 0;
+  color: #c20a1a;
+}
