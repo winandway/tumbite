@@ -146,6 +146,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ASIGNAR-EQUIPO-FICHA: el equipo del conductor desde su ficha.
   'GET /admin/repartidores/:id/equipo': 'repartidores.ver',
   'POST /admin/repartidores/:id/equipo': 'repartidores.editar',
+  // C-ASIGNAR-EQUIPO: sacar del equipo y asignar en lote.
+  'DELETE /admin/repartidores/:id/equipo': 'repartidores.editar',
+  'POST /admin/repartidores/equipo/lote': 'repartidores.editar',
   'PUT /admin/vehiculos/:id/documentos/:doc': 'repartidores.editar',
   'GET /admin/habilitaciones': 'repartidores.ver',
   'PUT /admin/habilitaciones/:conductor/:servicio': 'repartidores.habilitar',
@@ -725,6 +728,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/vehiculos/:id/fotos': ficha('vehiculo'),
   'GET /admin/repartidores/:id/equipo': ficha('repartidor'),
   'POST /admin/repartidores/:id/equipo': ficha('repartidor'),
+  'DELETE /admin/repartidores/:id/equipo': ficha('repartidor'),
+  // El lote filtra en la consulta por el alcance de quien mira.
+  'POST /admin/repartidores/equipo/lote': CONSULTA,
   'PUT /admin/vehiculos/:id/documentos/:doc': ficha('vehiculo'),
   'GET /admin/habilitaciones': CONSULTA,
   'PUT /admin/habilitaciones/:conductor/:servicio': ficha('repartidor', 'conductor'),

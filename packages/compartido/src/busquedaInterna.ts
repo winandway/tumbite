@@ -278,6 +278,8 @@ export const CLAVES_PREFERENCIAS = [
   'region',
   // C-MERCHANT-PESTANA: «conductores» (Divoox Driver) o «negocios» (Divoox Merchant) en Verificaciones.
   'tipo',
+  // C-ASIGNAR-EQUIPO: «sin_equipo» en la lista de conductores.
+  'equipo',
 ] as const;
 export type ClavePreferencia = (typeof CLAVES_PREFERENCIAS)[number];
 export type Preferencias = Partial<Record<ClavePreferencia, string>>;

@@ -455,6 +455,12 @@ superadmin.get('/admin/repartidores', async (c) => {
     filtros.push('u.lugar_estado = ?');
     valores.push(estadoQ);
   }
+  // C-ASIGNAR-EQUIPO: «Sin equipo» = conductores que no están en el equipo de nadie ni lideran uno.
+  const equipoQ = c.req.query('equipo') ?? '';
+  if (equipoQ === 'sin_equipo')
+    filtros.push(
+      'NOT EXISTS (SELECT 1 FROM miembros_equipo me WHERE me.usuario_id = u.id) AND NOT EXISTS (SELECT 1 FROM equipos el WHERE el.lider_id = u.id AND el.activo = 1)',
+    );
   const lugarQ = (c.req.query('lugarId') ?? '').trim();
   if (/^[a-z]{2,4}:[A-Za-z0-9_-]{1,24}$/.test(lugarQ)) {
     filtros.push('u.lugar_id = ?');
@@ -488,6 +494,7 @@ superadmin.get('/admin/repartidores', async (c) => {
       `SELECT u.id, u.nombre, u.correo, u.telefono, u.es_prueba, ${esGerenteSql('u.id')} AS es_gerente, d.codigo, d.zona_id AS zonaId, ${zonaRealSql('d', 'u')} IS NULL AS sin_zona,
         u.lugar_pais, u.lugar_estado, u.lugar_municipio, u.lugar_ciudad, u.lugar_id, u.lugar_lat, u.lugar_lng, d.conectado, d.puntos, d.ubicacion_en AS visto, d.tipo,
         (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS entregas,
+        (SELECT e.nombre || ' · ' || lu.nombre FROM miembros_equipo me JOIN equipos e ON e.id = me.equipo_id JOIN usuarios lu ON lu.id = e.lider_id WHERE me.usuario_id = u.id) AS equipo,
         x.vehiculo_tipo AS vehiculo, x.placa, x.seguro_vence, x.seguro_tumbite, x.licencia_vence, x.antecedentes,
         pp.estado AS plazo_estado, pp.vence_en AS plazo_vence
        FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id LEFT JOIN repartidor_datos x ON x.usuario_id = d.usuario_id
@@ -524,6 +531,8 @@ superadmin.get('/admin/repartidores', async (c) => {
       puntos: Number(r.puntos),
       tipo: String(r.tipo ?? 'independiente'),
       entregas: Number(r.entregas ?? 0),
+      // C-ASIGNAR-EQUIPO: «Equipo · Gerente», o null si está suelto.
+      equipo: r.equipo ? String(r.equipo) : null,
       visto: r.visto ? String(r.visto) : null,
       vehiculo: String(r.vehiculo ?? ''),
       placa: String(r.placa ?? ''),

@@ -1309,6 +1309,7 @@ export async function asignarEquipoDeGerente(
   adminId: string,
   usuarioId: string,
   equipoId: string,
+  opciones: { avisar?: boolean } = {},
 ) {
   const v = await equiposParaConductor(db, usuarioId);
   const destino = v.opciones.find((o) => o.id === equipoId);
@@ -1344,7 +1345,7 @@ export async function asignarEquipoDeGerente(
         JSON.stringify({ id: destino.id, nombre: destino.nombre }),
       ),
   ]);
-  if (env) {
+  if (env && opciones.avisar !== false) {
     const l = await lineaPorId(db, equipoId);
     const quien = await db
       .prepare('SELECT nombre FROM usuarios WHERE id = ?')
@@ -1361,4 +1362,84 @@ export async function asignarEquipoDeGerente(
       })).catch((e: unknown) => console.error('lineas: aviso de asignación', String(e)));
   }
   return { cambio: true, equipo: destino };
+}
+
+/**
+ * C-ASIGNAR-EQUIPO (30 nov 2026, orden de Richard) — todos los países. Sacar a un conductor del equipo
+ * de su Gerente de Zona (queda «Sin equipo»). Deja su renglón en la auditoría con quién lo hizo.
+ */
+export async function quitarDeEquipo(db: D1Database, adminId: string, usuarioId: string) {
+  const v = await equiposParaConductor(db, usuarioId);
+  if (!v.actual) return { cambio: false };
+  await db.batch([
+    db.prepare('DELETE FROM miembros_equipo WHERE usuario_id = ?').bind(usuarioId),
+    db
+      .prepare(
+        "UPDATE pedidos_linea SET estado = 'retirada', resuelto_en = datetime('now') WHERE usuario_id = ?",
+      )
+      .bind(usuarioId),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        adminId,
+        'conductor.equipo_quitado',
+        `usuario:${usuarioId}`,
+        JSON.stringify(v.actual),
+        null,
+      ),
+  ]);
+  return { cambio: true };
+}
+
+export const TOPE_LOTE_EQUIPO = 100;
+export type ResultadoLoteEquipo = {
+  id: string;
+  resultado: 'asignado' | 'ya_estaba' | 'otra_ciudad' | 'no_es_conductor';
+};
+
+/**
+ * C-ASIGNAR-EQUIPO: varios conductores marcados al equipo de un Gerente de Zona. Cada uno pasa por la
+ * misma regla que uno solo (solo equipos de Gerente de SU ciudad, auditoría de cada uno); el Gerente
+ * recibe UN aviso con cuántos entraron (no uno por persona).
+ */
+export async function asignarEquipoEnLote(
+  env: Env | null,
+  db: D1Database,
+  adminId: string,
+  ids: readonly string[],
+  equipoId: string,
+): Promise<{ resultados: ResultadoLoteEquipo[] }> {
+  const resultados: ResultadoLoteEquipo[] = [];
+  for (const id of [...new Set(ids)].slice(0, TOPE_LOTE_EQUIPO)) {
+    try {
+      const r = await asignarEquipoDeGerente(env, db, adminId, id, equipoId, { avisar: false });
+      resultados.push({ id, resultado: r.cambio ? 'asignado' : 'ya_estaba' });
+    } catch (e) {
+      if (!(e instanceof ErrorDatos)) throw e;
+      resultados.push({
+        id,
+        resultado: e.estado === 404 ? 'no_es_conductor' : 'otra_ciudad',
+      });
+    }
+  }
+  const nuevos = resultados.filter((r) => r.resultado === 'asignado').length;
+  if (env && nuevos > 0) {
+    const l = await lineaPorId(db, equipoId);
+    if (l)
+      await notificar(env, db, { id: l.liderId, app: 'repartidor' }, (i) => ({
+        titulo: i === 'es' ? 'Gente nueva en tu equipo' : 'New people on your team',
+        cuerpo:
+          i === 'es'
+            ? nuevos === 1
+              ? `1 conductor ya es parte de tu equipo, «${l.nombre}». Míralo en «Mi equipo».`
+              : `${nuevos} conductores ya son parte de tu equipo, «${l.nombre}». Míralos en «Mi equipo».`
+            : nuevos === 1
+              ? `1 driver is now on your team, “${l.nombre}.” See them in “My team.”`
+              : `${nuevos} drivers are now on your team, “${l.nombre}.” See them in “My team.”`,
+        datos: { tipo: 'equipo_nuevo' },
+      })).catch((e: unknown) => console.error('lineas: aviso del lote', String(e)));
+  }
+  return { resultados };
 }

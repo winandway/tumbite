@@ -28,6 +28,9 @@ import { ControlesAvisos } from './avisosEnVivo';
 import { EVENTO_CAMBIO } from './sonarEvento';
 import { T_VEHICULOS, VerificacionesVehiculos, useTotalVehiculos } from './VerificacionesVehiculos';
 import { LuzTrabajo, useLuces } from './KycSimple';
+import { AsignarEquipo, textoAsignarEquipo, textosListaEquipo } from './AsignarEquipo';
+import { MenuTresPuntos } from './MenuTresPuntos';
+import { usePermisos as usePermisosEquipo } from './permisosPanel';
 import './verificaciones.css';
 
 /** Las iniciales de un nombre («María José Pérez» → «MP»), para el círculo sin foto. */
@@ -177,6 +180,9 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [aprobando, setAprobando] = useState(false);
   const [avisoVerde, setAvisoVerde] = useState<{ ok: boolean; texto: string } | null>(null);
+  // C-ASIGNAR-EQUIPO: asignar al equipo de un Gerente de Zona desde la tarjeta o a los marcados.
+  const puedeEquipo = usePermisosEquipo().puedeVer('repartidores.editar');
+  const [asignando, setAsignando] = useState<string[] | null>(null);
   const tipo = pref.valores.tipo === 'negocios' ? 'negocios' : 'conductores';
   const pestanaGuardada = leerEstado(pref.valores.estado);
   // Los negocios no tienen vehículos: en Merchant esa pestaña no existe.
@@ -496,7 +502,30 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           >
             {t.darRegalo(conductoresElegidos.length)}
           </button>
+          {puedeEquipo ? (
+            <button
+              type="button"
+              className="boton secundario chico"
+              disabled={!conductoresElegidos.length}
+              onClick={() => setAsignando(conductoresElegidos.map((s) => s.id))}
+              data-testid="kyc-equipo-lote"
+            >
+              {textosListaEquipo(idioma).lote(conductoresElegidos.length)}
+            </button>
+          ) : null}
         </div>
+      ) : null}
+      {asignando ? (
+        <AsignarEquipo
+          ids={asignando}
+          idioma={idioma}
+          alCerrar={() => setAsignando(null)}
+          alCambiar={(texto) => {
+            setAvisoVerde({ ok: true, texto });
+            setElegidos(new Set());
+            setVuelta((v) => v + 1);
+          }}
+        />
       ) : null}
       {pestana === 'pendiente' && lista.some((s) => s.enVerde) ? (
         <p className="pista">{t.aprobarVerdesAyuda}</p>
@@ -723,6 +752,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                     >
                       {t.ficha}
                     </Enlace>
+                  ) : null}
+                  {puedeEquipo && s.rol === 'repartidor' ? (
+                    <MenuTresPuntos
+                      etiqueta={textosListaEquipo(idioma).opciones(s.nombre)}
+                      opciones={[
+                        { texto: textoAsignarEquipo(idioma), alTocar: () => setAsignando([s.id]) },
+                      ]}
+                    />
                   ) : null}
                 </div>
               </div>

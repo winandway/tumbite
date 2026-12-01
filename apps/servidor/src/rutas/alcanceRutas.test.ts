@@ -303,6 +303,9 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/kyc/alta-conductor',
   // C-PILOTO-TABLERO: el alta de un cliente piloto revisa la zona con el alcance.
   'POST /admin/saldo-clientes/piloto',
+  // C-ASIGNAR-EQUIPO: el lote solo toca a los conductores que quien mira puede ver (prueba propia en
+  // asignarEquipoFicha.test.ts).
+  'POST /admin/repartidores/equipo/lote',
 ];
 
 const conIds = (patron: string, valor: (param: string) => string) =>
@@ -369,6 +372,27 @@ describe('C-PERMISOS-FINOS: cada ruta del mapa dice «con alcance» o «global»
     const todas = calcularAcceso({ ...base, asignaciones: [asignar(null)] });
     expect(todas.permisos).toEqual(expect.arrayContaining(['dinero.ver', 'auditoria.ver']));
     expect(todas.sinEfecto).toBeUndefined();
+  });
+});
+
+describe('C-ASIGNAR-EQUIPO: el lote respeta el alcance de ciudad', () => {
+  it('alguien de otra ciudad no mete en un equipo a un conductor de la ciudad A', async () => {
+    const m = mundo();
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const { ids, otraZona } = await ciudadA(m, total.token);
+    const otra = await empleado(m, total.token, ['total'], { alcance: { zonas: [otraZona] } });
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/repartidores/equipo/lote',
+      { ids: [ids.repartidor], equipoId: 'equipo-cualquiera' },
+      otra.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.resultados).toEqual([]);
+    const fila = await m.DB.prepare('SELECT 1 AS si FROM miembros_equipo WHERE usuario_id = ?')
+      .bind(ids.repartidor)
+      .first();
+    expect(fila).toBeNull();
   });
 });
 

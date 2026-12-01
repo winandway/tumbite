@@ -5,17 +5,17 @@ import { EquipoDelConductor } from './EquipoDelConductor';
 import { PermisosContexto } from './permisosPanel';
 
 /**
- * C-ASIGNAR-EQUIPO-FICHA (30 nov 2026, Richard por Gerencia) — todos los países. En la ficha del
- * conductor se ve su equipo y, con el permiso de editar conductores, «Asignar al equipo de…» con los
- * equipos de Gerente de Zona de su ciudad.
+ * C-ASIGNAR-EQUIPO-FICHA / C-ASIGNAR-EQUIPO (30 nov 2026, Richard) — todos los países. En la ficha del
+ * conductor se ve su equipo; «Asignar a un equipo» abre la ventana con buscador de los equipos de
+ * Gerente de Zona de su ciudad; con equipo, el menú de tres puntos lo cambia o lo saca.
+ * Comprobado en ROJO: la ficha pedía /admin/… sin /datos, recibía la página del sitio y la tarjeta
+ * nunca aparecía en vivo (C-PANEL-DATOS).
  */
 afterEach(() => vi.unstubAllGlobals());
 
-const VISTA = {
-  ciudad: 'Ciudad Ejemplo',
-  actual: null,
-  opciones: [{ id: 'eq-1', nombre: 'Equipo Ejemplo', lider: 'Ana Ejemplo' }],
-};
+const UNO = { id: 'eq-1', nombre: 'Equipo Ejemplo', lider: 'Ana Ejemplo' };
+const DOS = { id: 'eq-2', nombre: 'Equipo Norte', lider: 'Luis Ejemplo' };
+const VISTA = { ciudad: 'Ciudad Ejemplo', actual: null, opciones: [UNO, DOS] };
 
 function conPermiso(si: boolean, hijo: React.ReactNode) {
   return (
@@ -27,66 +27,89 @@ function conPermiso(si: boolean, hijo: React.ReactNode) {
   );
 }
 
-describe('C-ASIGNAR-EQUIPO-FICHA · la ficha del conductor', () => {
-  it('sin equipo: lo dice, ofrece el equipo del Gerente de su ciudad y lo asigna', async () => {
-    const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
-    let asignado = false;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        llamadas.push({
-          metodo: init?.method ?? 'GET',
-          url: String(url),
-          cuerpo: init?.body ? JSON.parse(String(init.body)) : null,
+/** Un servidor de mentira que SOLO responde en /datos (como el de verdad). */
+function servidor() {
+  const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
+  let actual: typeof UNO | null = null;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      const metodo = init?.method ?? 'GET';
+      llamadas.push({ metodo, url: u, cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
+      if (!u.startsWith('/datos/'))
+        return new Response('<!doctype html><title>Divoox</title>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
         });
-        if (init?.method === 'POST') {
-          asignado = true;
-          return new Response(JSON.stringify({ ok: true, equipo: VISTA.opciones[0] }), {
-            status: 200,
-          });
-        }
-        return new Response(
-          JSON.stringify(asignado ? { ...VISTA, actual: VISTA.opciones[0] } : VISTA),
-          { status: 200 },
-        );
-      }),
-    );
+      if (metodo === 'POST') {
+        const id = (JSON.parse(String(init?.body)) as { equipoId: string }).equipoId;
+        actual = [UNO, DOS].find((e) => e.id === id) ?? null;
+        return Response.json({ ok: true, cambio: true, equipo: actual });
+      }
+      if (metodo === 'DELETE') {
+        actual = null;
+        return Response.json({ ok: true, cambio: true });
+      }
+      return Response.json({ ...VISTA, actual });
+    }),
+  );
+  return llamadas;
+}
+
+describe('C-ASIGNAR-EQUIPO · la ficha del conductor', () => {
+  it('sin equipo: lo dice, busca por el nombre del Gerente y asigna (por /datos)', async () => {
+    const llamadas = servidor();
     render(conPermiso(true, <EquipoDelConductor id="u-ejemplo-1" idioma="es" />));
     expect(await screen.findByTestId('ficha-equipo-actual')).toHaveTextContent('Sin equipo');
-    await userEvent.selectOptions(
-      screen.getByRole('combobox', { name: 'Asignar al equipo de…' }),
-      'eq-1',
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Asignar' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Listo, ahora es parte de Equipo Ejemplo.',
-    );
+    await userEvent.click(screen.getByTestId('ficha-equipo-asignar'));
+    await userEvent.type(await screen.findByTestId('asignar-equipo-buscar'), 'luis');
+    expect(screen.queryByTestId('asignar-equipo-eq-1')).toBeNull();
+    await userEvent.click(screen.getByTestId('asignar-equipo-eq-2'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Equipo Norte');
     const post = llamadas.find((l) => l.metodo === 'POST');
-    expect(post?.url).toContain('/admin/repartidores/u-ejemplo-1/equipo');
-    expect(post?.cuerpo).toEqual({ equipoId: 'eq-1' });
+    expect(post?.url).toBe('/datos/admin/repartidores/u-ejemplo-1/equipo');
+    expect(post?.cuerpo).toEqual({ equipoId: 'eq-2' });
     await waitFor(() =>
       expect(screen.getByTestId('ficha-equipo-actual')).toHaveTextContent(
-        'Equipo Ejemplo · Gerente de Zona: Ana Ejemplo',
+        'Equipo Norte · Gerente de Zona: Luis Ejemplo',
       ),
     );
   });
 
-  it('sin el permiso de editar conductores solo se ve el equipo', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(JSON.stringify(VISTA), { status: 200 })),
+  it('con equipo: el menú de tres puntos lo saca y queda «Sin equipo»', async () => {
+    const llamadas = servidor();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(conPermiso(true, <EquipoDelConductor id="u-ejemplo-1" idioma="es" />));
+    await screen.findByTestId('ficha-equipo-actual');
+    await userEvent.click(screen.getByTestId('ficha-equipo-asignar'));
+    await userEvent.click(await screen.findByTestId('asignar-equipo-eq-1'));
+    await waitFor(() =>
+      expect(screen.getByTestId('ficha-equipo-actual')).toHaveTextContent('Equipo Ejemplo'),
     );
+    await userEvent.click(screen.getByRole('button', { name: 'Opciones del equipo' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sacar del equipo' }));
+    await userEvent.click(await screen.findByTestId('asignar-equipo-sacar'));
+    await waitFor(() =>
+      expect(screen.getByTestId('ficha-equipo-actual')).toHaveTextContent('Sin equipo'),
+    );
+    expect(llamadas.some((l) => l.metodo === 'DELETE')).toBe(true);
+  });
+
+  it('sin el permiso de editar conductores solo se ve el equipo', async () => {
+    servidor();
     render(conPermiso(false, <EquipoDelConductor id="u-ejemplo-1" idioma="es" />));
     expect(await screen.findByTestId('ficha-equipo-actual')).toHaveTextContent('Sin equipo');
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByTestId('ficha-equipo-asignar')).toBeNull();
   });
 
   it('en una ciudad sin Gerente de Zona lo dice en palabras', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ ...VISTA, opciones: [] }), { status: 200 })),
+      vi.fn(async () => Response.json({ ...VISTA, opciones: [] })),
     );
     render(conPermiso(true, <EquipoDelConductor id="u-ejemplo-1" idioma="en" />));
+    await userEvent.click(await screen.findByTestId('ficha-equipo-asignar'));
     expect(
       await screen.findByText('There is no Zone Manager team in Ciudad Ejemplo yet.'),
     ).toBeTruthy();

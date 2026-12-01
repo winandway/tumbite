@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { pasaTurnstile } from '../turnstile';
 import { resolverCodigo } from '../programaReferidos';
@@ -35,6 +36,9 @@ import {
   sacarDeLinea,
   usarCodigoDeConductor,
   asignarEquipoDeGerente,
+  asignarEquipoEnLote,
+  quitarDeEquipo,
+  TOPE_LOTE_EQUIPO,
   equiposParaConductor,
 } from '../lineas';
 import { sitioPublico } from './programaReferidos';
@@ -248,6 +252,43 @@ lineas.post('/admin/repartidores/:id/equipo', async (c) => {
   const admin = exigir(c, 'admin');
   const d = await leerCuerpo(c, z.object({ equipoId: z.string().min(1).max(80) }));
   const r = await asignarEquipoDeGerente(c.env, base(c), admin.id, c.req.param('id'), d.equipoId);
+  return c.json({ ok: true, ...r });
+});
+
+/** C-ASIGNAR-EQUIPO: sacar al conductor del equipo de su Gerente (queda «Sin equipo»). */
+lineas.delete('/admin/repartidores/:id/equipo', async (c) => {
+  const admin = exigir(c, 'admin');
+  return c.json({ ok: true, ...(await quitarDeEquipo(base(c), admin.id, c.req.param('id'))) });
+});
+
+/**
+ * C-ASIGNAR-EQUIPO: varios conductores marcados al equipo de un Gerente de Zona. Solo cuentan los que
+ * quien mira puede ver (su alcance de ciudad); los demás ni se tocan.
+ */
+lineas.post('/admin/repartidores/equipo/lote', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      ids: z.array(z.string().min(1).max(80)).min(1).max(TOPE_LOTE_EQUIPO),
+      equipoId: z.string().min(1).max(80),
+    }),
+  );
+  const db = base(c);
+  const alc = alcanceObjetoSql(accesoDe(c), 'repartidor', 'u.id');
+  const marcas = d.ids.map(() => '?').join(', ');
+  const { results } = await db
+    .prepare(`SELECT u.id FROM usuarios u WHERE u.id IN (${marcas})${alc.sql}`)
+    .bind(...d.ids, ...alc.valores)
+    .all<{ id: string }>();
+  const visibles = new Set(results.map((r) => r.id));
+  const r = await asignarEquipoEnLote(
+    c.env,
+    db,
+    admin.id,
+    d.ids.filter((id) => visibles.has(id)),
+    d.equipoId,
+  );
   return c.json({ ok: true, ...r });
 });
 

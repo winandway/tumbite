@@ -165,3 +165,121 @@ describe('C-ASIGNAR-EQUIPO-FICHA: asignar al equipo de un Gerente de Zona desde 
     expect([401, 403]).toContain(r.estado);
   });
 });
+
+/**
+ * C-ASIGNAR-EQUIPO (30 nov 2026, orden de Richard: conductores que se registraron antes de que existiera
+ * la cuenta de su Gerente quedaron sueltos) — todos los países. Sacar de un equipo, asignar en lote con
+ * un solo aviso al Gerente, y el filtro «Sin equipo» de la lista. Comprobado en ROJO: sin las rutas
+ * nuevas, sacar y el lote dan 404; sin el filtro, la lista trae también a los que ya tienen equipo.
+ */
+describe('C-ASIGNAR-EQUIPO: sacar, lote y «Sin equipo»', () => {
+  it('saca al conductor de su equipo, queda «Sin equipo» y en la auditoría con quién lo hizo', async () => {
+    const { m, admin, ana, deMiami } = await escenario();
+    await m.llamar(
+      'POST',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      { equipoId: deMiami },
+      admin.token,
+    );
+    const r = await m.llamar(
+      'DELETE',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      undefined,
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.cambio).toBe(true);
+    const ver = await m.llamar(
+      'GET',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      undefined,
+      admin.token,
+    );
+    expect(ver.datos.actual).toBeNull();
+    const aud = await m.DB.prepare(
+      "SELECT actor_id FROM auditoria_admin WHERE accion = 'conductor.equipo_quitado' AND objeto = ?",
+    )
+      .bind(`usuario:${ana.id}`)
+      .first<{ actor_id: string }>();
+    expect(aud?.actor_id).toBe(admin.id);
+  });
+
+  it('asigna en lote: los de su ciudad entran, el de otra ciudad no, y el Gerente recibe UN aviso', async () => {
+    const { m, admin, ana, conductor, deMiami } = await escenario();
+    const beto = await conductor('Beto Sinequipo', '+13055550145', MIAMI);
+    const lejos = await conductor('Lalo Lejos', '+13055550146', OTRA);
+    const avisosAntes = Number(
+      (
+        await m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM avisos_enviados WHERE datos_json LIKE '%equipo_nuevo%'",
+        ).first<{ n: number }>()
+      )?.n ?? 0,
+    );
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/repartidores/equipo/lote',
+      { ids: [ana.id, beto.id, lejos.id], equipoId: deMiami },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const por = new Map(
+      (r.datos.resultados as { id: string; resultado: string }[]).map((x) => [x.id, x.resultado]),
+    );
+    expect(por.get(ana.id)).toBe('asignado');
+    expect(por.get(beto.id)).toBe('asignado');
+    expect(por.get(lejos.id)).toBe('otra_ciudad');
+    const miembros = await m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM miembros_equipo WHERE equipo_id = ?',
+    )
+      .bind(deMiami)
+      .first<{ n: number }>();
+    expect(miembros?.n).toBe(2);
+    const avisosDespues = Number(
+      (
+        await m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM avisos_enviados WHERE datos_json LIKE '%equipo_nuevo%'",
+        ).first<{ n: number }>()
+      )?.n ?? 0,
+    );
+    expect(avisosDespues - avisosAntes).toBe(1);
+    // Repetir el lote no duplica nada.
+    const otra = await m.llamar(
+      'POST',
+      '/datos/admin/repartidores/equipo/lote',
+      { ids: [ana.id], equipoId: deMiami },
+      admin.token,
+    );
+    expect(otra.datos.resultados[0].resultado).toBe('ya_estaba');
+  });
+
+  it('el filtro «Sin equipo» trae solo a los sueltos y cada fila dice su equipo', async () => {
+    const { m, admin, ana, conductor, deMiami } = await escenario();
+    const beto = await conductor('Beto Sinequipo', '+13055550145', MIAMI);
+    await m.llamar(
+      'POST',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      { equipoId: deMiami },
+      admin.token,
+    );
+    const sueltos = await m.llamar(
+      'GET',
+      '/datos/admin/repartidores?equipo=sin_equipo&cuentas=todas',
+      undefined,
+      admin.token,
+    );
+    expect(sueltos.estado, JSON.stringify(sueltos.datos)).toBe(200);
+    const ids = (sueltos.datos.repartidores as { id: string }[]).map((x) => x.id);
+    expect(ids).toContain(beto.id);
+    expect(ids).not.toContain(ana.id);
+    const todos = await m.llamar(
+      'GET',
+      '/datos/admin/repartidores?cuentas=todas',
+      undefined,
+      admin.token,
+    );
+    const filaAna = (todos.datos.repartidores as { id: string; equipo: string | null }[]).find(
+      (x) => x.id === ana.id,
+    );
+    expect(filaAna?.equipo).toMatch(/^Equipo Uno · /);
+  });
+});

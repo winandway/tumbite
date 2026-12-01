@@ -17,6 +17,12 @@ import { Enlace } from '../Enlace';
 import { VerDato } from './DatoProtegido';
 import { ir } from '../ruta';
 import { pedir } from './api';
+import {
+  AsignarEquipo,
+  FiltroEquipo,
+  textoAsignarEquipo,
+  textosListaEquipo,
+} from './AsignarEquipo';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { UnirCuentas } from './UnirCuentas';
 import { SuspenderCuenta } from './SuspenderCuenta';
@@ -850,9 +856,13 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
       cuentas: 'reales',
       pais: '',
       region: '',
+      // C-ASIGNAR-EQUIPO: «Equipo: Sin equipo» (solo conductores).
+      equipo: '',
     },
     { alEntrar: ['zona', 'pais', 'region'] },
   );
+  const [equipoDeEnlace, setEquipoDeEnlace] = useState<string | null>(q0.get('equipo') || null);
+  const equipo = clave === 'repartidores' ? (equipoDeEnlace ?? pref.valores.equipo ?? '') : '';
   const cuentas = pref.valores.cuentas || 'reales';
   const lugarPais =
     pref.valores.pais === 'VE' || pref.valores.pais === 'US' ? pref.valores.pais : '';
@@ -881,8 +891,10 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
       cu: string,
       lp: string,
       le: string,
+      eq: string,
     ) => {
       const p = new URLSearchParams();
+      if (eq) p.set('equipo', eq);
       p.set('cuentas', cu);
       if (z) p.set('zona', z);
       // C-REGISTRO-TODO-EL-PAIS: país y estado donde vive (contrato del servidor: `pais`, `estado`).
@@ -908,8 +920,17 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
   );
   // Al abrir, al cambiar la ciudad y cuando llegan los filtros guardados: la primera página.
   useEffect(() => {
-    void pedirPagina(null, textoActual.current, zona, plazo, cuentas, lugarPais, lugarEstado);
-  }, [pedirPagina, zona, plazo, cuentas, lugarPais, lugarEstado]);
+    void pedirPagina(
+      null,
+      textoActual.current,
+      zona,
+      plazo,
+      cuentas,
+      lugarPais,
+      lugarEstado,
+      equipo,
+    );
+  }, [pedirPagina, zona, plazo, cuentas, lugarPais, lugarEstado, equipo]);
   return {
     zona,
     setZona: (z: string) => {
@@ -939,10 +960,16 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
     restablecer: () => {
       setZonaDeEnlace(null);
       setPlazoDeEnlace(null);
+      setEquipoDeEnlace(null);
       pref.restablecer();
     },
-    buscar: () => void pedirPagina(null, q, zona, plazo, cuentas, lugarPais, lugarEstado),
-    mas: () => void pedirPagina(siguiente, q, zona, plazo, cuentas, lugarPais, lugarEstado),
+    equipo,
+    setEquipo: (v: string) => {
+      setEquipoDeEnlace(null);
+      pref.cambiar('equipo', v);
+    },
+    buscar: () => void pedirPagina(null, q, zona, plazo, cuentas, lugarPais, lugarEstado, equipo),
+    mas: () => void pedirPagina(siguiente, q, zona, plazo, cuentas, lugarPais, lugarEstado, equipo),
   };
 }
 
@@ -1005,6 +1032,8 @@ type FilaRep = {
   diasPlazo?: number | null;
   /** C-BARRA-ACTIVACION: el reparto lo tomaría con solo conectarse (misma vista del reparto). */
   listo?: boolean;
+  /** C-ASIGNAR-EQUIPO: «Equipo · Gerente», o null si está suelto. */
+  equipo?: string | null;
 };
 
 export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idioma }) {
@@ -1013,6 +1042,21 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
   const luces = useLuces((b.filas ?? []).map((r) => r.id));
   // C-ALTA-EQUIPO: «Registrar conductor» arriba de la lista, para quien decide verificaciones.
   const puedeRegistrar = usePermisos().puedeVer('kyc.decidir');
+  // C-ASIGNAR-EQUIPO: marcar conductores y asignarlos (uno o varios) al equipo de un Gerente de Zona.
+  const puedeEquipo = usePermisos().puedeVer('repartidores.editar');
+  const te = textosListaEquipo(idioma);
+  const [marcados, setMarcados] = useState<Set<string>>(new Set());
+  const [asignando, setAsignando] = useState<string[] | null>(null);
+  const [avisoEquipo, setAvisoEquipo] = useState('');
+  const marcar = (id: string, si: boolean) =>
+    setMarcados((antes) => {
+      const nuevo = new Set(antes);
+      if (si) nuevo.add(id);
+      else nuevo.delete(id);
+      return nuevo;
+    });
+  const filasVisibles = b.filas ?? [];
+  const todosMarcados = filasVisibles.length > 0 && filasVisibles.every((r) => marcados.has(r.id));
   return (
     <section className="super">
       <div className="super-titulo-acciones">
@@ -1029,6 +1073,7 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
         />
         <FiltroCuentas valor={b.cuentas} cambiar={b.setCuentas} idioma={idioma} />
         <FiltroPapeles valor={b.plazo} cambiar={b.setPlazo} idioma={idioma} />
+        <FiltroEquipo valor={b.equipo} cambiar={b.setEquipo} idioma={idioma} />
         <input
           value={b.q}
           onChange={(e) => b.setQ(e.target.value)}
@@ -1057,12 +1102,55 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
           {b.error}
         </p>
       )}
+      {puedeEquipo && marcados.size > 0 ? (
+        <div className="fila-acciones" data-testid="equipo-lote-barra">
+          <button
+            type="button"
+            className="boton"
+            onClick={() => setAsignando([...marcados])}
+            data-testid="equipo-lote"
+          >
+            {te.lote(marcados.size)}
+          </button>
+        </div>
+      ) : null}
+      {avisoEquipo ? (
+        <p className="exito" role="status" data-testid="equipo-aviso">
+          {avisoEquipo}
+        </p>
+      ) : null}
+      {asignando ? (
+        <AsignarEquipo
+          ids={asignando}
+          idioma={idioma}
+          alCerrar={() => setAsignando(null)}
+          alCambiar={(texto) => {
+            setAvisoEquipo(texto);
+            setMarcados(new Set());
+            b.buscar();
+          }}
+        />
+      ) : null}
       {b.filas?.length === 0 && <p>{t.vacio}</p>}
       {b.filas && b.filas.length > 0 && (
         <div className="tabla-ancha">
           <table className="tabla">
             <thead>
               <tr>
+                {puedeEquipo ? (
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={todosMarcados}
+                      aria-label={te.elegirTodos}
+                      onChange={(e) =>
+                        setMarcados(
+                          e.target.checked ? new Set(filasVisibles.map((r) => r.id)) : new Set(),
+                        )
+                      }
+                    />
+                  </th>
+                ) : null}
                 <th>{t.id}</th>
                 <th>{t.nombre}</th>
                 <th>{t.vive}</th>
@@ -1073,11 +1161,24 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
                 <th>{t.papeles}</th>
                 <th>{t.activacion}</th>
                 <th>{t.entregas}</th>
+                <th>{te.columna}</th>
+                {puedeEquipo ? <th aria-label={te.columna} /> : null}
               </tr>
             </thead>
             <tbody>
               {b.filas.map((r) => (
                 <tr key={r.id}>
+                  {puedeEquipo ? (
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={marcados.has(r.id)}
+                        aria-label={te.elegir(r.nombre)}
+                        onChange={(e) => marcar(r.id, e.target.checked)}
+                        data-testid={`marcar-${r.id}`}
+                      />
+                    </td>
+                  ) : null}
                   <td>
                     <Enlace a={`${base}/drivers/${r.id}`}>{r.codigo || '—'}</Enlace>
                   </td>
@@ -1118,6 +1219,22 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
                     )}
                   </td>
                   <td>{r.entregas}</td>
+                  <td data-testid={`equipo-de-${r.id}`}>
+                    {r.equipo ?? <span className="suave">{te.sinEquipo}</span>}
+                  </td>
+                  {puedeEquipo ? (
+                    <td>
+                      <MenuTresPuntos
+                        etiqueta={te.opciones(r.nombre)}
+                        opciones={[
+                          {
+                            texto: textoAsignarEquipo(idioma),
+                            alTocar: () => setAsignando([r.id]),
+                          },
+                        ]}
+                      />
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
