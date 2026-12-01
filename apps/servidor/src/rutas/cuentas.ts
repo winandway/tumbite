@@ -582,9 +582,10 @@ cuentas.post('/registro', async (c) => {
     .run();
   // Su ciudad salió de su lugar: queda como ciudad elegida, con su ID y su plazo (como en Driver).
   if (rol === 'repartidor' && !invitacion && zonaLugar && zonaCuenta === zonaLugar.id)
-    await asignarCiudadElegida(c.env, db, id, zonaLugar.id).catch((e: unknown) =>
-      console.error('registro: ciudad del lugar', e),
-    );
+    // C-EQUIPO-UNICO-GERENTE: con código, el equipo lo decide su código (se aplica más abajo).
+    await asignarCiudadElegida(c.env, db, id, zonaLugar.id, {
+      conCodigo: Boolean(d.invitacion),
+    }).catch((e: unknown) => console.error('registro: ciudad del lugar', e));
   // C-TERMINOS-ACTUALIZADOS: al crear la cuenta acepta los términos vigentes (casilla del registro).
   // C-CUENTA-UNICA: y los términos de SU papel, aparte (si después activa otro, acepta los de ese).
   await db.batch([

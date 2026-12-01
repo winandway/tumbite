@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { asegurarCodigoRepartidor } from './cuentaPais';
 import { empezarPlazo } from './plazoPapeles';
+import { entrarAlUnicoGerente } from './equipoAutomatico';
 import { cobertura } from './territorio';
 import { ALTA_REPARTIDOR } from './zonaConductor';
 
@@ -10,9 +11,17 @@ import { ALTA_REPARTIDOR } from './zonaConductor';
  * de papeles si su país lo tiene. Se llama al registrarse con invitación, al fijarse su ciudad por su
  * ubicación, al elegirla y al conectarse. Las dos cosas son de una sola vez: repetirla no escribe.
  */
-export async function alSaberseLaCiudad(env: Env, db: D1Database, usuarioId: string) {
+export async function alSaberseLaCiudad(
+  env: Env,
+  db: D1Database,
+  usuarioId: string,
+  opciones: { conCodigo?: boolean } = {},
+) {
   await asegurarCodigoRepartidor(db, usuarioId);
   await empezarPlazo(env, db, usuarioId, 'registro');
+  // C-EQUIPO-UNICO-GERENTE: en una ciudad con UN solo Gerente de Zona, entra solo a su equipo.
+  // Quien se registra con un código de equipo entra con ESE código (se aplica después), nunca por aquí.
+  if (!opciones.conCodigo) await entrarAlUnicoGerente(env, db, usuarioId);
 }
 
 /**
@@ -80,6 +89,7 @@ export async function asignarCiudadElegida(
   db: D1Database,
   usuarioId: string,
   zonaId: string,
+  opciones: { conCodigo?: boolean } = {},
 ) {
   await db.batch([
     db
@@ -87,5 +97,5 @@ export async function asignarCiudadElegida(
       .bind(zonaId, usuarioId),
     db.prepare(SQL_FICHA_CIUDAD_ELEGIDA).bind(usuarioId, zonaId),
   ]);
-  await alSaberseLaCiudad(env, db, usuarioId);
+  await alSaberseLaCiudad(env, db, usuarioId, opciones);
 }

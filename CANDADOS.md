@@ -8566,6 +8566,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Modelo:** solo se asigna al equipo de un Gerente de Zona de la ciudad del conductor (`docs/MODELO-GERENTE-DE-ZONA.md`). Nunca se crea un equipo para un conductor que no es Gerente.
 - **Varios Gerentes por zona (C-VARIOS-GERENTES, 30 nov 2026):** la ventana ofrece TODOS los equipos de Gerente de la ciudad: los que nacieron como «línea» y los de un Gerente nombrado (`gerentes_zona` vigente). El aviso «alguien nuevo en tu equipo» sale de `equipos` (`equipoParaAviso`), así llega también al Gerente nombrado sin «línea». Pruebas en ROJO: con la consulta vieja el segundo Gerente no aparecía; con `lineaPorId` su aviso no llegaba.
 - **No tocar:** no quitar `/datos` de los pedidos del panel; no mandar un aviso por persona en el lote; no saltar el filtro de alcance del lote.
+
 ## C-PANEL-CELULAR — el panel del superadmin se ve bien a 375 px en todas sus pantallas (30 nov 2026, orden de Richard por Gerencia: él revisa y aprueba documentos desde el teléfono) — todos los países
 
 - **Qué se rompió:**
@@ -8591,6 +8592,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - No usar `overflow-wrap: anywhere` en nombres, correos ni códigos.
   - No dejar un elemento en posición absoluta sin anclar dentro de una fila deslizable.
   - Una pantalla nueva del superadmin se agrega a `PANTALLAS_SUPERADMIN`.
+
 ## C-PAGO-DIVIDIDO · Saldo Divoox, Pago Móvil y efectivo en cualquier combinación (30 nov 2026, orden de Richard por Gerencia) — Venezuela y todo país con pago en mano · servidor, apps y panel
 
 - **Qué hace:** en viajes de moto y carro, envíos y comida, el cliente paga primero con su Saldo Divoox hasta donde alcance. El resto va todo en efectivo, todo por Pago Móvil o dividido: una parte por Pago Móvil, que el cliente elige de 1 $ en 1 $ y deja al menos 1 $ de cada lado, y el resto en efectivo. La ficha de investigación está en `docs/investigaciones-rea/2026-11-30-pago-dividido.md`: ningún grande documenta la división en tres, y se hace por orden de Richard.
@@ -8608,3 +8610,12 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - El orden saldo primero y resto en mano.
   - Que la parte de Pago Móvil no crezca si el total sube.
   - La clave `pedido:` del saldo de comida: `barrerSaldos` de los viajes la excluye; si se quita, el reloj devolvería el saldo de un pedido vivo a los 30 minutos.
+
+## C-EQUIPO-UNICO-GERENTE · En una ciudad con UN solo Gerente de Zona, el conductor sin código entra solo a su equipo (1 dic 2026, decisión de Richard) — todos los países · servidor
+
+- **Qué pasó:** en Tucaní, Richard hizo una videollamada con su Gerente (Montés Heriberto Hernández) y en su «Mi equipo» no salía nadie: los ocho conductores reales de Tucaní se habían registrado antes de que existiera su cuenta de Gerente y quedaron sueltos.
+- **Caso real, hecho en producción el 30 nov 2026 por la noche (orden de Richard por Gerencia):** los ocho conductores reales de Tucaní entraron al equipo de Heriberto (EQUIPOKHX), con su renglón en `auditoria_admin` cada uno («asignado por orden de Richard, 1 dic», actor: la cuenta del superadmin) y UN aviso en la campana de Heriberto. Quedaron fuera Heriberto mismo, las cuentas de prueba y las de Soporte. El Vigía no se tocó.
+- **De raíz:** `entrarAlUnicoGerente` (`apps/servidor/src/equipoAutomatico.ts`) corre en `alSaberseLaCiudad` (registro, ciudad por ubicación, ciudad elegida, al conectarse). Si la ciudad tiene exactamente UN equipo de Gerente de Zona (con «línea» o con nombramiento vigente), el conductor entra a ese equipo, queda en la auditoría (`conductor.equipo_automatico`) y el Gerente recibe el aviso. Con varios Gerentes (El Vigía) queda sin equipo para «Asignar a un equipo».
+- **Nunca toca:** cuentas de prueba o nuestras (Soporte, @windoce.com), a quien ya tiene equipo, lidera uno o tiene historia en `pedidos_linea` (entró con código, lo asignaron o lo sacaron a mano), ni al que se registra con código (`conCodigo`: su código decide, se aplica después en el registro).
+- **Pruebas en ROJO comprobadas:** `equipoAutomatico.test.ts` (sin la llamada en `alSaberseLaCiudad`, el conductor de una ciudad con un solo Gerente quedaba suelto).
+- **No tocar:** no quitar la llamada de `alSaberseLaCiudad`; no meter solo a nadie en una ciudad con varios Gerentes; no pisar a quien sacaron a mano.
