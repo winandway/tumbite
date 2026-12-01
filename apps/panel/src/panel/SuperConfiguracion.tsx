@@ -1,3 +1,4 @@
+import { ControlesAvisos } from './avisosEnVivo';
 import { useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -45,6 +46,9 @@ const T = {
     cargando: 'Cargando…',
     guardado: 'Usando tu horario guardado.',
     automaticoTodo: 'Volver a automático',
+    alarma: 'Alarma de avisos',
+    alarmaAyuda:
+      'Cuando llega un mensaje a soporte, un documento o una verificación, la alarma suena 30 segundos o hasta que toques «Visto». Aquí la silencias o la vuelves a encender; se guarda en tu cuenta.',
     equipo: 'Equipo interno',
     equipoAyuda:
       'Quién entra al panel, con qué plantilla de puesto y en qué ciudades; invitaciones, registro de lo que hizo y vio cada persona, y tus avisos por correo.',
@@ -75,6 +79,9 @@ const T = {
     cargando: 'Loading…',
     guardado: 'Using your saved time settings.',
     automaticoTodo: 'Back to automatic',
+    alarma: 'Alert sound',
+    alarmaAyuda:
+      'When a support message, a document or a verification arrives, the alarm rings for 30 seconds or until you tap «Seen». Mute it or turn it back on here; it’s saved to your account.',
     equipo: 'Internal team',
     equipoAyuda:
       'Who can sign in to the panel, with which role template and in which cities; invitations, the log of what each person did and viewed, and your email alerts.',
@@ -141,6 +148,11 @@ export function SuperConfiguracion({
     <section className="super">
       <h1>{t.titulo}</h1>
       <p>{t.intro}</p>
+      <section className="tarjeta-form" aria-labelledby="alarma-titulo" data-testid="ajuste-alarma">
+        <h2 id="alarma-titulo">{t.alarma}</h2>
+        <p className="ficha-nota">{t.alarmaAyuda}</p>
+        <ControlesAvisos idioma={idioma} />
+      </section>
       {base && (puedeVer('equipo.ver') || puedeVer('avisos.recibir')) ? (
         <section className="tarjeta-form" aria-labelledby="equipo-titulo">
           <h2 id="equipo-titulo">

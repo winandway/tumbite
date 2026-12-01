@@ -3698,13 +3698,14 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
 const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
   es: {
     id: 'live-verifications',
-    titulo: 'Verificaciones en vivo: sonido y avisos',
+    titulo: 'Alarma del panel y verificaciones en vivo',
     resumen:
-      'Con el panel abierto no hace falta recargar: cuando alguien queda listo para revisar, la lista se actualiza sola, la fila nueva se resalta y suena un aviso. Además le llega un correo al equipo y, si lo enciendes, un aviso a tu teléfono o tu computadora.',
+      'Con el panel abierto no hace falta recargar: cuando alguien queda listo para revisar, la lista se actualiza sola, la fila nueva se resalta y suena una alarma insistente (también con los mensajes a soporte y los documentos). Además le llega un correo al equipo y, si lo enciendes, un aviso a tu teléfono o tu computadora.',
     explicacion: [
       'Mientras el panel está abierto, cada pocos segundos pregunta si cambió algo en las verificaciones. Si alguien envió sus fotos o se registró, la lista de «Pendientes» y la de «Sin enviar» se actualizan solas, sin recargar, y la fila que acaba de entrar queda resaltada en verde unos segundos. La campana y los números del menú se ponen al día al mismo tiempo.',
-      'Cuando entra una verificación lista para revisar suena un aviso corto, una sola vez. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel. Si estás en otra pestaña, el título de la pestaña lo dice y, si diste el permiso, sale un aviso del navegador.',
-      'El botón «Sonido encendido» lo silencia (y otra vez lo enciende). Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
+      'Cuando llega un mensaje a soporte (un caso de Camila que espera a una persona o un ticket), un documento o un vehículo por revisar, o una verificación lista, suena una alarma insistente: se repite durante 30 segundos, o hasta que toques «Visto» o cualquier parte de la pantalla. Arriba sale una franja negra que dice qué llegó, y el título de la pestaña parpadea. Suena aunque la pestaña esté detrás. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel.',
+      'Los navegadores no dejan sonar una página hasta que la tocas una vez. Si al entrar ves «Toca aquí para activar la alarma de avisos», tócala una vez y listo.',
+      'El botón «Sonido encendido» silencia la alarma (y otra vez la enciende). Está en Configuración, en Verificaciones y en Soporte. Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
       '«Avisarme también fuera del panel» le pide al navegador el permiso de avisos (solo cuando tocas el botón, nunca al abrir la página) y deja ese aparato recibiendo un aviso cada vez que una verificación queda lista, aunque el panel esté cerrado. Hazlo en tu teléfono para tenerlo en el bolsillo. En iPhone, primero agrega el panel a la pantalla de inicio.',
       'Al equipo le llega además UN correo por persona cuando queda lista para revisar (no uno por foto), con su nombre, su ciudad, cuántas esperan y el enlace directo a su ficha, que pide entrar con tu cuenta del equipo. Va a la lista del equipo para verificaciones; en «Configuración» cada persona puede sumarse o salirse.',
       'Con la pestaña a la vista y alguien trabajando, el panel pregunta cada 5 segundos; si nadie toca nada por diez minutos, cada 30; con la pestaña en segundo plano, cada minuto. Mirar no escribe nada en la base.',
@@ -3720,24 +3721,27 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
     preguntas: [
       '¿Por qué suena el panel?',
       '¿Cómo silencio el aviso de verificaciones?',
+      '¿Cómo apago la alarma del panel?',
       '¿Cómo me llega un aviso al teléfono cuando hay una verificación?',
     ],
     pasos: [
       'Deja abierto el panel en Verificaciones: la lista se actualiza sola.',
-      'Para silenciar el aviso, toca «Sonido encendido».',
+      'Cuando suene, toca «Visto» o la pantalla para callarla.',
+      'Para silenciar la alarma, toca «Sonido encendido» en Configuración.',
       'Para recibirlo en el teléfono, abre el panel en el teléfono y toca «Avisarme también fuera del panel».',
     ],
-    nota: 'El sonido es propio de Divoox y dura menos de medio segundo. Solo cuentan las verificaciones de tu zona de trabajo en la lista; el sonido avisa de cualquier verificación nueva.',
+    nota: 'La alarma es propia de Divoox. Solo cuentan las verificaciones de tu zona de trabajo en la lista; el sonido avisa de cualquier verificación nueva.',
   },
   en: {
     id: 'live-verifications',
-    titulo: 'Live verifications: sound and alerts',
+    titulo: 'Dashboard alarm and live verifications',
     resumen:
-      'With the dashboard open you don’t need to refresh: when someone is ready to review, the list updates on its own, the new row is highlighted and a short sound plays. The team also gets an email and, if you turn it on, an alert on your phone or computer.',
+      'With the dashboard open you don’t need to refresh: when someone is ready to review, the list updates on its own, the new row is highlighted and an insistent alarm rings (also for support messages and documents). The team also gets an email and, if you turn it on, an alert on your phone or computer.',
     explicacion: [
       'While the dashboard is open, it checks every few seconds whether anything changed in verifications. If someone sent their photos or signed up, the “Pending” and “Not sent” lists update on their own, without refreshing, and the row that just came in is highlighted in green for a few seconds. The bell and the menu numbers update at the same time.',
-      'When a verification ready to review comes in, a short sound plays, just once. It doesn’t play again when you refresh, or for what was already there when you opened the dashboard. If you’re on another tab, the tab title says so and, if you gave permission, a browser notification shows up.',
-      'The “Sound on” button mutes it (and turns it back on). It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
+      'When a support message (a Camila case waiting for a person, or a ticket), a document or vehicle to review, or a verification ready to review comes in, an insistent alarm rings: it repeats for 30 seconds, or until you tap «Seen» or anywhere on the screen. A black bar at the top says what came in, and the tab title blinks. It rings even with the tab in the background. It doesn’t ring again when you refresh, or for what was already there when you opened the dashboard.',
+      'Browsers don’t let a page play sound until you tap it once. If you see «Tap here to turn on the alert sound» when you open it, tap it once and you’re set.',
+      'The “Sound on” button mutes the alarm (and turns it back on). It’s in Settings, Verifications and Support. It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
       '“Also notify me outside the dashboard” asks the browser for notification permission (only when you tap the button, never when the page opens) and sets that device to get an alert every time a verification is ready, even with the dashboard closed. Do it on your phone to have it in your pocket. On iPhone, add the dashboard to your Home Screen first.',
       'The team also gets ONE email per person when they’re ready to review (not one per photo), with their name, their city, how many are waiting and a direct link to their file, which asks you to sign in with your team account. It goes to the team list for verifications; in “Settings” each person can opt in or out.',
       'With the tab visible and someone working, the dashboard checks every 5 seconds; if nobody touches anything for ten minutes, every 30; with the tab in the background, every minute. Looking never writes anything to the database.',
@@ -3753,14 +3757,16 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
     preguntas: [
       'Why does the dashboard play a sound?',
       'How do I mute the verification alert?',
+      'How do I turn off the dashboard alarm?',
       'How do I get a phone alert when there’s a verification?',
     ],
     pasos: [
       'Keep the dashboard open on Verifications: the list updates on its own.',
-      'To mute the alert, tap “Sound on”.',
+      'When it rings, tap «Seen» or the screen to stop it.',
+      'To mute the alarm, tap “Sound on” in Settings.',
       'To get it on your phone, open the dashboard on your phone and tap “Also notify me outside the dashboard”.',
     ],
-    nota: 'The sound is Divoox’s own and lasts under half a second. The list only shows verifications in your work area; the sound alerts you to any new verification.',
+    nota: 'The alarm is Divoox’s own. The list only shows verifications in your work area; the sound alerts you to any new verification.',
   },
 };
 

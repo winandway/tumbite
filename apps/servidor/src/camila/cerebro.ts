@@ -1,5 +1,6 @@
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
+import { turnoDatoSuelto } from './datoSuelto';
 import type { Env } from '../env';
 import { idiomaDelMensaje } from './idioma';
 import {
@@ -583,6 +584,30 @@ export async function recibirMensaje(
         autor: 'camila',
         texto: respuesta,
         herramienta: f.herramienta,
+      }).run();
+      const salida = enPantalla
+        ? null
+        : await enviarPorCanal(env, db, persona, canal, respuesta).catch((e: unknown): Salida => ({
+            enviado: false,
+            motivo: String(e),
+          }));
+      return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
+    }
+  }
+
+  // C-CAMILA-DATO-SUELTO (1 dic 2026): un número, un correo o un código suelto se entiende sin IA: Camila
+  // busca SU cuenta, le dice en qué va y le vuelve a mandar lo que falte. Antes del permiso de IA (no
+  // sale nada al proveedor), en todos los canales; nunca la frase genérica.
+  if (escrito && !adjunto) {
+    const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
+    if (d) {
+      const respuesta = formatoDeChat(d.respuesta);
+      await sentenciaMensaje(db, {
+        personaId: persona.id,
+        canal,
+        autor: 'camila',
+        texto: respuesta,
+        herramienta: d.herramienta,
       }).run();
       const salida = enPantalla
         ? null

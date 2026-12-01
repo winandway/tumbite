@@ -1,0 +1,119 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { usarTransporteCorreo } from '../correo';
+import { mundo } from '../pruebas/ayuda';
+import { crearAlmacenPruebas } from '../pruebas/r2';
+import { leerDatoSuelto } from './datoSuelto';
+import { type LlamadaModelo, usarModeloCamila } from './modelo';
+
+/**
+ * C-CAMILA-DATO-SUELTO (1 dic 2026, Richard) — todos los países. Un conductor contestó el correo de
+ * Camila («tu correo sigue sin confirmar») solo con su número, y Camila le dio la frase genérica.
+ * Ahora un dato suelto se entiende sin IA: su cuenta, en qué va y lo que falte, otra vez.
+ */
+afterEach(() => {
+  usarModeloCamila(null);
+  usarTransporteCorreo(null);
+});
+
+describe('leerDatoSuelto', () => {
+  it('reconoce un número, un correo y un código sueltos', () => {
+    expect(leerDatoSuelto('04247568871')).toEqual({ tipo: 'telefono', valor: '04247568871' });
+    expect(leerDatoSuelto('Mi número es +1 (305) 555-0199')).toEqual({
+      tipo: 'telefono',
+      valor: '13055550199',
+    });
+    expect(leerDatoSuelto('persona@ejemplo.com')).toEqual({
+      tipo: 'correo',
+      valor: 'persona@ejemplo.com',
+    });
+    expect(leerDatoSuelto('mi correo: Persona@Ejemplo.com')?.tipo).toBe('correo');
+    expect(leerDatoSuelto('482913')).toEqual({ tipo: 'codigo', valor: '482913' });
+  });
+  it('una pregunta o una frase no es un dato suelto', () => {
+    expect(leerDatoSuelto('¿Cómo cambio mi dirección de entrega?')).toBeNull();
+    expect(leerDatoSuelto('Es para el pedido de hoy, mi correo es paula@ejemplo.com')).toBeNull();
+    expect(leerDatoSuelto('Pedido 12')).toBeNull();
+    expect(leerDatoSuelto('')).toBeNull();
+  });
+});
+
+async function escenario() {
+  const correos: string[] = [];
+  usarTransporteCorreo(
+    async (_url, init) => {
+      correos.push(String(init?.body ?? ''));
+      return new Response(JSON.stringify({ success: true, message_id: 'm' }));
+    },
+    { omitirDePrueba: false },
+  );
+  const llamadas: Parameters<LlamadaModelo>[1][] = [];
+  usarModeloCamila(async (_env, p) => {
+    llamadas.push(p);
+    return { partes: [{ text: 'Respuesta del modelo de prueba.' }], entrada: 10, salida: 10 };
+  });
+  const m = mundo({
+    BUCKET: crearAlmacenPruebas().bucket,
+    ADMIN_CORREOS: 'equipo@windoce.com',
+    GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234',
+    YAD_TOKEN: 'token-de-prueba',
+  });
+  const cuenta = await m.cuenta('repartidor', 'Luis Ejemplo');
+  await m.DB.prepare(
+    "UPDATE usuarios SET correo = 'luis.conductor@correo.dvx', correo_confirmado_en = NULL, telefono = '+13055550199', telefono_canonico = '13055550199', telefono_verificado_en = NULL WHERE id = ?",
+  )
+    .bind(cuenta.id)
+    .run();
+  // El correo del registro salió hace días (como el del conductor del 21 nov).
+  await m.DB.prepare(
+    "UPDATE confirmaciones SET creada_en = datetime('now', '-9 days') WHERE usuario_id = ?",
+  )
+    .bind(cuenta.id)
+    .run();
+  const decir = (texto: string) =>
+    m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'app' }, cuenta.token);
+  return { m, cuenta, decir, correos, llamadas };
+}
+
+describe('C-CAMILA-DATO-SUELTO: un dato suelto se entiende, sin IA y sin la frase genérica', () => {
+  it('contesta con su número: ubica su cuenta, dice en qué va y reenvía la confirmación del correo', async () => {
+    const e = await escenario();
+    const antes = e.correos.length;
+    const r = await e.decir('3055550199');
+    expect(r.estado).toBe(200);
+    const texto = String(r.datos.respuesta);
+    expect(texto).toMatch(/Ya ubiqué tu cuenta/);
+    expect(texto).toMatch(/Ese es el número de celular de tu cuenta/);
+    expect(texto).toMatch(/Te acabo de reenviar el correo de confirmación/);
+    expect(texto).toMatch(/Tu celular: sin confirmar/);
+    expect(texto).toMatch(/Tus papeles/);
+    expect(texto).not.toMatch(/una persona de nuestro equipo te responderá/i);
+    // Sin permiso de IA: nada salió al modelo.
+    expect(e.llamadas).toHaveLength(0);
+    // El correo de confirmación salió otra vez, con un enlace nuevo.
+    expect(e.correos.length).toBeGreaterThan(antes);
+    const n = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM confirmaciones WHERE usuario_id = ?')
+      .bind(e.cuenta.id)
+      .first<{ n: number }>();
+    expect(Number(n?.n)).toBeGreaterThanOrEqual(1);
+    // Un segundo dato enseguida no vuelve a mandar el correo (una vez cada 10 minutos).
+    const enviados = e.correos.length;
+    const r2 = await e.decir('3055550199');
+    expect(String(r2.datos.respuesta)).toMatch(/hace unos minutos/);
+    expect(e.correos.length).toBe(enviados);
+  });
+
+  it('un número que no es el suyo: no se revela de quién es, solo el final del suyo', async () => {
+    const e = await escenario();
+    const r = await e.decir('+1 305 555 0142');
+    const texto = String(r.datos.respuesta);
+    expect(texto).toMatch(/Ese número no es el de tu cuenta/);
+    expect(texto).toMatch(/0199/);
+    expect(texto).not.toMatch(/3055550199/);
+  });
+
+  it('un código suelto: se le dice que no lo comparta', async () => {
+    const e = await escenario();
+    const r = await e.decir('482913');
+    expect(String(r.datos.respuesta)).toMatch(/No compartas un código con nadie/);
+  });
+});

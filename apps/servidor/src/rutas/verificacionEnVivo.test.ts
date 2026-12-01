@@ -114,6 +114,31 @@ describe('C-VERIFICACIONES-EN-VIVO · la marca barata del panel', () => {
     expect(await firma()).not.toBe(conMoto);
   });
 
+  // C-ALARMA-INSISTENTE (1 dic 2026): un mensaje a soporte (caso de Camila que espera a una persona,
+  // ticket abierto) y un documento nuevo traen su fecha propia: el panel hace sonar la alarma por ellos.
+  it('trae lo más nuevo de soporte y de documentos, para que suene la alarma', async () => {
+    const e = await armar();
+    type M = { eventos: { soporte: string | null; documento: string | null } };
+    const marca = async () =>
+      (await e.m.llamar('GET', '/datos/admin/kyc/marca', undefined, e.admin.token)).datos as M;
+    expect((await marca()).eventos).toMatchObject({ soporte: null, documento: null });
+    await e.m.DB.prepare(
+      `INSERT INTO camila_personas (id, nombre) VALUES ('p-1', 'Persona de prueba')`,
+    ).run();
+    await e.m.DB.prepare(
+      `INSERT INTO camila_casos (id, persona_id, resumen, motivo, estado, creado_en)
+       VALUES ('c-1', 'p-1', '3055550199', 'sin_permiso_ia', 'abierto', '2026-12-01 01:07:17')`,
+    ).run();
+    expect((await marca()).eventos.soporte).toBe('2026-12-01 01:07:17');
+    await e.m.DB.prepare(
+      `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en)
+       VALUES ('d-ana', ?, 'licencia_moto', 'papeles/ana/licencia.jpg', 'pendiente', '2026-12-01 02:00:00')`,
+    )
+      .bind(e.ana.id)
+      .run();
+    expect((await marca()).eventos.documento).toBe('2026-12-01 02:00:00');
+  });
+
   it('solo el equipo la lee, y mirarla no escribe nada', async () => {
     const e = await armar();
     expect((await e.m.llamar('GET', '/datos/admin/kyc/marca', undefined, e.ana.token)).estado).toBe(

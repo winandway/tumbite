@@ -7,10 +7,14 @@ import { SesionArmazon } from './armazon/Armazon';
 import {
   type DetalleCambio,
   EVENTO_CAMBIO,
+  EVENTO_SIN_SONIDO,
   type Entorno,
+  type EstadoAlarma,
+  type NombreEvento,
   crearSonador,
   entornoNavegador,
 } from './sonarEvento';
+import './alarmaInsistente.css';
 import { usePreferencias } from './usePreferencias';
 import { AyudaAqui } from './AyudaAqui';
 
@@ -23,7 +27,27 @@ import { AyudaAqui } from './AyudaAqui';
  * segundo plano. Solo si la marca cambió, la bandeja, la campana y los números del menú se vuelven a
  * leer. La PRIMERA marca es la base: lo que ya estaba no suena (recargar no vuelve a sonar).
  */
-export type Marca = { firma: string; pendientes: number; ultimaEnviada: string | null };
+export type EventosMarca = Partial<Record<NombreEvento, string | null>>;
+export type Marca = {
+  firma: string;
+  pendientes: number;
+  ultimaEnviada: string | null;
+  /** C-ALARMA-INSISTENTE: lo más nuevo de cada clase (verificación, documento, soporte). */
+  eventos?: EventosMarca;
+};
+export const CLASES_EVENTO: readonly NombreEvento[] = ['soporte', 'documento', 'verificacion'];
+
+/** Las clases que trajeron algo NUEVO (más reciente que en la marca anterior), con su fecha. */
+export function eventosNuevos(previa: Marca | null, actual: Marca): [NombreEvento, string][] {
+  if (!previa) return [];
+  const antes = new Map(Object.entries(previa.eventos ?? { verificacion: previa.ultimaEnviada }));
+  const ahora = new Map(Object.entries(actual.eventos ?? { verificacion: actual.ultimaEnviada }));
+  return CLASES_EVENTO.flatMap((k): [NombreEvento, string][] => {
+    const a = ahora.get(k);
+    const b = antes.get(k);
+    return a && (!b || a > b) ? [[k, a]] : [];
+  });
+}
 
 export const SONDEO_ACTIVO_MS = 5_000;
 export const SONDEO_QUIETO_MS = 30_000;
@@ -48,6 +72,15 @@ export function compararMarca(previa: Marca | null, actual: Marca) {
 
 const T = {
   es: {
+    titulos: {
+      verificacion: 'Verificación lista para revisar',
+      documento: 'Documento nuevo para revisar',
+      soporte: 'Mensaje nuevo en soporte',
+    } as Record<NombreEvento, string>,
+    visto: 'Visto',
+    sonando: 'La alarma suena hasta que toques «Visto» o la pantalla (30 segundos como máximo).',
+    activar: 'Toca aquí para activar la alarma de avisos',
+    activarAyuda: 'El navegador pide un primer toque para dejar sonar el panel.',
     aviso: 'Verificación lista para revisar',
     esperan: (n: number) => (n === 1 ? '1 espera revisión' : `${n} esperan revisión`),
     sonido: 'Sonido de avisos',
@@ -60,6 +93,15 @@ const T = {
     sinSoporte: 'Este navegador no puede mostrar avisos fuera de la página.',
   },
   en: {
+    titulos: {
+      verificacion: 'Verification ready to review',
+      documento: 'New document to review',
+      soporte: 'New support message',
+    } as Record<NombreEvento, string>,
+    visto: 'Seen',
+    sonando: 'The alarm rings until you tap «Seen» or the screen (30 seconds at most).',
+    activar: 'Tap here to turn on the alert sound',
+    activarAyuda: 'Your browser needs one tap before the dashboard can play sounds.',
     aviso: 'Verification ready to review',
     esperan: (n: number) => (n === 1 ? '1 waiting for review' : `${n} waiting for review`),
     sonido: 'Notification sound',
@@ -112,10 +154,47 @@ export function ProveedorAvisosEnVivo({
     espera.current = intervalo;
   });
 
+  const [alarma, setAlarma] = useState<EstadoAlarma>(null);
+  // C-ALARMA-INSISTENTE: si el navegador exige un primer toque para sonar, se pide UNA vez al entrar.
+  const [pideToque, setPideToque] = useState(() => {
+    const ua = (globalThis.navigator as { userActivation?: { hasBeenActive: boolean } } | undefined)
+      ?.userActivation;
+    return Boolean(ua && !ua.hasBeenActive);
+  });
+  const callar = useRef<() => void>(() => undefined);
+
+  // Y si al sonar el navegador no dejó, se vuelve a pedir.
+  useEffect(() => {
+    if (!activo) return;
+    const sinSonido = () => setPideToque(true);
+    const toque = () => setPideToque(false);
+    window.addEventListener(EVENTO_SIN_SONIDO, sinSonido);
+    window.addEventListener('pointerdown', toque, { passive: true });
+    window.addEventListener('keydown', toque);
+    return () => {
+      window.removeEventListener(EVENTO_SIN_SONIDO, sinSonido);
+      window.removeEventListener('pointerdown', toque);
+      window.removeEventListener('keydown', toque);
+    };
+  }, [activo]);
+
+  // Mientras suena, cualquier toque en la pantalla (o una tecla) la calla.
+  useEffect(() => {
+    if (!alarma) return;
+    const visto = () => callar.current();
+    window.addEventListener('pointerdown', visto, { passive: true });
+    window.addEventListener('keydown', visto);
+    return () => {
+      window.removeEventListener('pointerdown', visto);
+      window.removeEventListener('keydown', visto);
+    };
+  }, [alarma]);
+
   useEffect(() => {
     if (!activo) return;
     // El sonador vive con la vigía: lo que ya sonó no vuelve a sonar mientras la página esté abierta.
-    const sonador = crearSonador(entorno ?? entornoNavegador(), () => silencio.current);
+    const sonador = crearSonador(entorno ?? entornoNavegador(), () => silencio.current, setAlarma);
+    callar.current = () => sonador.visto();
     let vivo = true;
     let previa: Marca | null = null;
     let reloj: ReturnType<typeof setTimeout> | null = null;
@@ -131,13 +210,19 @@ export function ProveedorAvisosEnVivo({
         const r = compararMarca(previa, m);
         if (!previa) {
           // La base: lo que ya estaba al abrir el panel no suena.
-          if (m.ultimaEnviada) sonador.yaEstaba('verificacion', m.ultimaEnviada);
+          for (const [k, v] of Object.entries(m.eventos ?? { verificacion: m.ultimaEnviada }))
+            if (v) sonador.yaEstaba(k as NombreEvento, v);
         } else {
-          if (r.nueva)
-            sonador.sonar('verificacion', r.nueva, {
-              titulo: textos.current.aviso,
-              cuerpo: textos.current.esperan(m.pendientes),
+          // C-ALARMA-INSISTENTE: la clase más urgente que trajo algo nuevo hace sonar la alarma.
+          const [nueva] = eventosNuevos(previa, m);
+          if (nueva) {
+            const [k, v] = nueva;
+            sonador.sonar(k, v, {
+              titulo:
+                new Map(Object.entries(textos.current.titulos)).get(k) ?? textos.current.aviso,
+              cuerpo: k === 'verificacion' ? textos.current.esperan(m.pendientes) : '',
             });
+          }
           if (r.cambio)
             window.dispatchEvent(
               new CustomEvent<DetalleCambio>(EVENTO_CAMBIO, {
@@ -163,6 +248,7 @@ export function ProveedorAvisosEnVivo({
     void tic();
     return () => {
       vivo = false;
+      sonador.visto();
       if (reloj) clearTimeout(reloj);
       for (const ev of ['pointerdown', 'keydown', 'wheel'] as const)
         window.removeEventListener(ev, actividad);
@@ -195,7 +281,38 @@ export function ProveedorAvisosEnVivo({
     }),
     [silenciado, pref, usuario],
   );
-  return <AvisosEnVivo.Provider value={valor}>{children}</AvisosEnVivo.Provider>;
+  return (
+    <AvisosEnVivo.Provider value={valor}>
+      {alarma ? (
+        <div className="alarma-insistente" role="alert" data-testid="alarma-insistente">
+          <BellRing size={20} aria-hidden="true" className="alarma-insistente-icono" />
+          <div className="alarma-insistente-texto">
+            <strong>{alarma.aviso.titulo}</strong>
+            <span>{t.sonando}</span>
+          </div>
+          <button
+            type="button"
+            className="boton"
+            data-testid="alarma-visto"
+            onClick={() => callar.current()}
+          >
+            {t.visto}
+          </button>
+        </div>
+      ) : pideToque && !silenciado ? (
+        <button
+          type="button"
+          className="alarma-activar"
+          data-testid="alarma-activar"
+          onClick={() => setPideToque(false)}
+        >
+          <BellRing size={16} aria-hidden="true" /> <strong>{t.activar}</strong>
+          <span>{t.activarAyuda}</span>
+        </button>
+      ) : null}
+      {children}
+    </AvisosEnVivo.Provider>
+  );
 }
 
 /** Los dos interruptores, en Verificaciones: el sonido y el aviso fuera del panel. */

@@ -8804,3 +8804,25 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado.** `gerentesZona.test.ts` («pasados 12 meses SIGUE ganando…», «la app de antes no recibe la tarjeta…», el texto sin «meses / retira / pasa a otro»; rojo comprobado con el servidor y el texto viejos) y `gerenteZonaDriver.test.ts`.
 - **Qué NO tocar.** No volver a poner plazo, «se te retira» ni «tu equipo pasa a otro» sin orden escrita de Richard. Cambiar el texto exige subir `ACUERDO_GERENTE_VERSION` (cada Gerente lo vuelve a aceptar).
 - **Ojo.** Con la versión nueva, cada Gerente vuelve a tocar «Acepto» en Driver (web ya; Android con la próxima compilación). Hasta entonces, «Marcar pagada» pide su acuerdo (409 `falta_acuerdo`), como siempre.
+
+## C-ALARMA-INSISTENTE · La alarma del panel insiste 30 segundos (1 dic 2026, Richard por Gerencia: «necesitamos que sea una alarma insistente… que suene constantemente») — todos los países
+
+- **Qué pasaba.** Cuando llegaba algo al panel del equipo sonaba un «plin» de medio segundo, una sola vez, y solo por las verificaciones. Nadie lo oía, y los mensajes a soporte no sonaban nunca: un Gerente de Zona escribió por WhatsApp el 30 nov y su caso quedó abierto sin que nadie lo atendiera.
+- **Qué se hizo.** `sonarEvento.ts`: la alarma ORIGINAL `alarma-panel.wav` (sale de `scripts/sonidos/generar-alarma-panel.mjs`) se repite 30 s o hasta «Visto» o un toque en la pantalla. Se repite por el evento `ended` del sonido, no por un reloj, para que siga con la pestaña detrás. El título de la pestaña parpadea mientras suena. Una franja negra fija arriba dice qué llegó y lleva el botón «Visto». Si el navegador pide un primer toque, se pide una vez al entrar («Toca aquí para activar la alarma de avisos»). La marca del servidor (`GET /datos/admin/kyc/marca`) trae `eventos` con lo más nuevo de cada clase: verificación, documento (vehículo en revisión o papel pendiente) y soporte (caso de Camila abierto o ticket abierto). El interruptor «Sonido de avisos» está en Configuración, Verificaciones y Soporte, y se guarda por cuenta.
+- **Candado.** `avisosEnVivo.test.tsx`, bloque C-ALARMA-INSISTENTE (rojo comprobado haciendo sonar solo las verificaciones), y `verificacionEnVivo.test.ts`, «trae lo más nuevo de soporte y de documentos» (rojo comprobado con la marca vieja).
+- **Cómo comprobar.** Panel del equipo abierto en el sitio de pruebas: se abre un caso de Camila y, en menos de 5 s, sale la franja negra y suena la alarma; «Visto» la calla.
+- **Qué NO tocar.** No volver a un sonido de una sola vez. No repetir la alarma con `setInterval`, porque el navegador frena los relojes con la pestaña detrás. No pedir el permiso de avisos del navegador al cargar: solo con su botón. El pánico conserva su propia sirena (C-PANICO-PANEL).
+
+## C-CAMILA-DATO-SUELTO · Un número o un dato suelto se entiende (1 dic 2026, Richard por Gerencia) — todos los países
+
+- **Qué pasó.** Camila le mandó por correo a un Gerente de Zona de El Vigía que confirmara su correo. Él contestó por WhatsApp solo con su número. Como no había dado el permiso de IA, Camila respondió «una persona de nuestro equipo te responderá», y nadie lo atendió.
+- **Qué se hizo.** `apps/servidor/src/camila/datoSuelto.ts`. Si alguien con cuenta le escribe a Camila solo un teléfono, un correo o un código (con, a lo sumo, unas palabras de relleno), Camila lo entiende SIN IA. Va antes del corte del permiso de IA, así que nada sale al proveedor, y vale en todos los canales:
+  - busca SU cuenta, nunca la de otra persona;
+  - le dice si ese es su número o su correo; de uno ajeno solo dice los últimos cuatro números del suyo;
+  - le dice en qué van su correo, su celular y sus papeles;
+  - le reenvía el correo de confirmación, una vez cada 10 minutos;
+  - le explica cómo confirmar el celular en la app;
+  - ante un código suelto, le pide no compartirlo.
+    Sin cuenta en la conversación no hace nada aquí: no se revela si un dato tiene cuenta.
+- **Candado.** `apps/servidor/src/camila/datoSuelto.test.ts`. Rojo comprobado: con la llamada apagada en `cerebro.ts`, fallan 3 de 5.
+- **Qué NO tocar.** No mover esta pieza después del corte del permiso de IA. No revelar datos de otra cuenta. No quitar el freno de 10 minutos del reenvío.

@@ -14,7 +14,13 @@ import {
   compararMarca,
   intervaloSondeo,
 } from './avisosEnVivo';
-import { SONIDOS, type Entorno, crearSonador } from './sonarEvento';
+import {
+  ALARMA_PANEL,
+  DURACION_ALARMA_MS,
+  SONIDOS,
+  type Entorno,
+  crearSonador,
+} from './sonarEvento';
 import { SuperKyc } from './SuperKyc';
 
 /**
@@ -30,17 +36,39 @@ const usuario = {
   idioma: 'es' as const,
 };
 
-function navegadorDeMentira(oculta = false): Entorno & { sonidos: string[]; titulos: string[] } {
+function navegadorDeMentira(oculta = false): Entorno & {
+  sonidos: string[];
+  titulos: string[];
+  duraciones: number[];
+  callados: number;
+  terminar: () => void;
+} {
   const sonidos: string[] = [];
   const titulos: string[] = [];
-  return {
+  const duraciones: number[] = [];
+  let fin: () => void = () => undefined;
+  const nav = {
     sonidos,
     titulos,
-    reproducir: (src) => sonidos.push(src),
+    duraciones,
+    callados: 0,
+    terminar: () => fin(),
+    sonarEnBucle: (src: string, ms: number, alTerminar: () => void) => {
+      sonidos.push(src);
+      duraciones.push(ms);
+      fin = alTerminar;
+      return () => {
+        nav.callados++;
+      };
+    },
     oculta: () => oculta,
     avisoNavegador: () => undefined,
-    avisarEnTitulo: (t) => titulos.push(t),
+    parpadearTitulo: (t: string) => {
+      titulos.push(t);
+      return () => undefined;
+    },
   };
+  return nav;
 }
 
 const marca = (n: number, ultima: string | null): Marca => ({
@@ -96,7 +124,7 @@ describe('C-VERIFICACIONES-EN-VIVO · sonar por evento nuevo', () => {
     expect(nav.sonidos).toEqual([SONIDOS.verificacion]);
   });
 
-  it('con la pestaña en segundo plano, además lo dice el título de la pestaña', () => {
+  it('el título de la pestaña parpadea mientras suena', () => {
     const nav = navegadorDeMentira(true);
     crearSonador(nav, () => false).sonar('verificacion', 'b', {
       titulo: 'Verificación',
@@ -105,18 +133,17 @@ describe('C-VERIFICACIONES-EN-VIVO · sonar por evento nuevo', () => {
     expect(nav.titulos).toEqual(['Verificación']);
   });
 
-  it('el sonido es original: lo genera un guion del repositorio', () => {
+  it('el sonido es original: lo genera un guion del repositorio, y es una alarma, no un «plin»', () => {
     const raiz = join(__dirname, '..', '..', '..', '..');
-    expect(SONIDOS.verificacion).toBe('/sonidos/verificacion.wav');
-    const guion = readFileSync(
-      join(raiz, 'scripts/sonidos/generar-aviso-verificacion.mjs'),
-      'utf8',
-    );
-    expect(guion).toContain('verificacion.wav');
-    const wav = readFileSync(join(raiz, 'apps/panel/public/sonidos/verificacion.wav'));
+    expect(SONIDOS.verificacion).toBe('/sonidos/alarma-panel.wav');
+    expect(SONIDOS.soporte).toBe(ALARMA_PANEL);
+    expect(SONIDOS.documento).toBe(ALARMA_PANEL);
+    const guion = readFileSync(join(raiz, 'scripts/sonidos/generar-alarma-panel.mjs'), 'utf8');
+    expect(guion).toContain('alarma-panel.wav');
+    const wav = readFileSync(join(raiz, 'apps/panel/public/sonidos/alarma-panel.wav'));
     expect(wav.subarray(0, 4).toString()).toBe('RIFF');
-    // Corto: menos de un segundo a 22 050 Hz, 16 bits.
-    expect(wav.length).toBeLessThan(22_050 * 2);
+    // Más de un segundo de tonos (el «plin» de antes duraba menos de medio).
+    expect(wav.length).toBeGreaterThan(22_050 * 2);
   });
 
   it('el panel abierto: la primera marca no suena; una verificación nueva suena una vez', async () => {
@@ -184,6 +211,92 @@ describe('C-VERIFICACIONES-EN-VIVO · sonar por evento nuevo', () => {
     expect(llamadas).toHaveLength(1);
     expect(fuente.indexOf('activarAvisosWeb(api')).toBeGreaterThan(fuente.indexOf('cambiarFuera:'));
     expect(fuente).not.toMatch(/requestPermission/);
+  });
+});
+
+describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+  const conEventos = (
+    firma: string,
+    eventos: { verificacion?: string | null; documento?: string | null; soporte?: string | null },
+  ): Marca => ({ pendientes: 0, ultimaEnviada: eventos.verificacion ?? null, firma, eventos });
+
+  it('la pieza: suena en bucle 30 s y se calla con «Visto»; un evento nuevo vuelve a empezar', () => {
+    const nav = navegadorDeMentira();
+    const estados: unknown[] = [];
+    const s = crearSonador(
+      nav,
+      () => false,
+      (e) => estados.push(e),
+    );
+    expect(s.sonar('soporte', '1', { titulo: 'Mensaje', cuerpo: '' })).toBe(true);
+    expect(nav.duraciones).toEqual([DURACION_ALARMA_MS]);
+    expect(DURACION_ALARMA_MS).toBe(30_000);
+    expect(s.sonando()).toBe(true);
+    s.visto();
+    expect(s.sonando()).toBe(false);
+    expect(nav.callados).toBe(1);
+    // Al terminar los 30 s también se calla sola.
+    s.sonar('documento', '2', { titulo: 'Documento', cuerpo: '' });
+    nav.terminar();
+    expect(s.sonando()).toBe(false);
+    expect(estados.at(-1)).toBeNull();
+  });
+
+  it('suena por un mensaje a soporte y por un documento, no solo por una verificación', async () => {
+    const nav = navegadorDeMentira();
+    const s = servidor([
+      conEventos('a', { soporte: '2026-12-01 01:00:00', documento: null }),
+      conEventos('b', { soporte: '2026-12-01 01:07:17', documento: null }),
+      conEventos('b', { soporte: '2026-12-01 01:07:17', documento: null }),
+      conEventos('c', { soporte: '2026-12-01 01:07:17', documento: '2026-12-01 02:00:00' }),
+      conEventos('c', { soporte: '2026-12-01 01:07:17', documento: '2026-12-01 02:00:00' }),
+    ]);
+    const r = montar(nav);
+    await waitFor(() => expect(s.pedidas()).toBeGreaterThanOrEqual(5));
+    expect(nav.sonidos).toEqual([ALARMA_PANEL, ALARMA_PANEL]);
+    expect(nav.titulos).toEqual(['Mensaje nuevo en soporte', 'Documento nuevo para revisar']);
+    r.unmount();
+  });
+
+  it('la franja con «Visto» aparece mientras suena; tocar la pantalla o «Visto» la calla', async () => {
+    const nav = navegadorDeMentira();
+    servidor([
+      conEventos('a', { soporte: null }),
+      conEventos('b', { soporte: '2026-12-01 01:07:17' }),
+    ]);
+    const r = montar(nav);
+    const franja = await screen.findByTestId('alarma-insistente');
+    expect(franja).toHaveTextContent('Mensaje nuevo en soporte');
+    await userEvent.click(screen.getByTestId('alarma-visto'));
+    await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
+    expect(nav.callados).toBeGreaterThanOrEqual(1);
+    r.unmount();
+  });
+
+  it('un toque en cualquier parte de la pantalla también la calla', async () => {
+    const nav = navegadorDeMentira();
+    servidor([
+      conEventos('a', { soporte: null }),
+      conEventos('b', { soporte: '2026-12-01 03:00:00' }),
+    ]);
+    const r = montar(nav, <p>contenido</p>);
+    await screen.findByTestId('alarma-insistente');
+    await userEvent.click(screen.getByText('contenido'));
+    await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
+    r.unmount();
+  });
+
+  it('candados: el interruptor está en Configuración y en Soporte; el navegador real repite por el sonido', () => {
+    const conf = readFileSync(join(__dirname, 'SuperConfiguracion.tsx'), 'utf8');
+    expect(conf).toContain('<ControlesAvisos idioma={idioma} />');
+    const camila = readFileSync(join(__dirname, 'SuperCamila.tsx'), 'utf8');
+    expect(camila).toContain('<ControlesAvisos idioma={idioma} />');
+    const pieza = readFileSync(join(__dirname, 'sonarEvento.ts'), 'utf8');
+    // Se repite con «ended» (llega con la pestaña detrás), no con un reloj que el navegador frena.
+    expect(pieza).toContain("audio.addEventListener('ended', otraVez)");
+    expect(pieza).not.toMatch(/setInterval\([^)]*play/);
   });
 });
 

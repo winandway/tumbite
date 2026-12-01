@@ -1,3 +1,4 @@
+import { ControlesAvisos } from './avisosEnVivo';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -381,6 +382,8 @@ export function SuperCamila({ idioma }: { idioma: Idioma }) {
         <AyudaAqui guia="camila-support-inbox" idioma={idioma} />
       </h2>
       <p className="pista">{t.ayuda}</p>
+      {/* C-ALARMA-INSISTENTE: la alarma de soporte se apaga y se enciende aquí mismo. */}
+      <ControlesAvisos idioma={idioma} />
       <div className="fila-botones" role="tablist" aria-label={t.titulo}>
         {VISTAS.map((v) => (
           <button

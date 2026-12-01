@@ -507,8 +507,8 @@ kyc.post('/kyc/enviar', async (c) => {
 kyc.get('/admin/kyc/marca', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  // Siete preguntas chicas en UN viaje, cada una por su índice y con su tope (una fila cada una).
-  const [p, u, rc, rr, f, vh, pp] = await db.batch<Record<string, unknown>>([
+  // Nueve preguntas chicas en UN viaje, cada una por su índice y con su tope (una fila cada una).
+  const [p, u, rc, rr, f, vh, pp, cs, tk] = await db.batch<Record<string, unknown>>([
     db.prepare("SELECT COUNT(*) AS n FROM kyc WHERE estado = 'pendiente'"),
     db.prepare(
       "SELECT enviado_en AS v FROM kyc WHERE estado = 'pendiente' ORDER BY enviado_en DESC LIMIT 1",
@@ -529,17 +529,37 @@ kyc.get('/admin/kyc/marca', async (c) => {
     db.prepare(
       "SELECT COUNT(*) || ':' || COALESCE(MAX(creado_en), '') AS v FROM conductor_documentos WHERE estado = 'pendiente'",
     ),
+    // C-ALARMA-INSISTENTE (1 dic 2026): los mensajes a soporte también suenan. Un caso de Camila que
+    // espera a una persona y un ticket abierto (por sus índices de estado y fecha).
+    db.prepare("SELECT MAX(creado_en) AS v FROM camila_casos WHERE estado = 'abierto'"),
+    db.prepare("SELECT MAX(actualizado_en) AS v FROM tickets WHERE estado = 'abierto'"),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
     (new Map(Object.entries(r?.results[0] ?? {})).get(k) as string | number | null | undefined) ??
     null;
   const pendientes = Number(v(p, 'n') ?? 0);
   const ultima = v(u) as string | null;
+  // Lo más nuevo de cada clase: el panel hace sonar la alarma cuando una crece (C-ALARMA-INSISTENTE).
+  const fechaDe = (x: unknown) =>
+    String(x ?? '')
+      .split(':')
+      .slice(1)
+      .join(':') || null;
+  const mayor = (...xs: (string | null)[]) =>
+    xs
+      .filter((x): x is string => Boolean(x))
+      .sort()
+      .at(-1) ?? null;
   c.header('Cache-Control', 'no-store');
   return c.json({
     pendientes,
     ultimaEnviada: ultima,
-    firma: [pendientes, ultima, v(rc), v(rr), v(f), v(vh), v(pp)].join('|'),
+    eventos: {
+      verificacion: ultima,
+      documento: mayor(fechaDe(v(vh)), fechaDe(v(pp))),
+      soporte: mayor(v(cs) as string | null, v(tk) as string | null),
+    },
+    firma: [pendientes, ultima, v(rc), v(rr), v(f), v(vh), v(pp), v(cs), v(tk)].join('|'),
   });
 });
 
