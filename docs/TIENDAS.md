@@ -151,7 +151,7 @@ Sin violencia, sin contenido sexual, sin apuestas, sin compras de alcohol o taba
 
 ### Privacidad de Apple («App Privacy») y Seguridad de los datos de Google
 
-Datos que se recogen, todos **ligados a la cuenta**, **ninguno para rastrear** ni para publicidad de terceros:
+Datos que se recogen, todos **ligados a la cuenta**. En Apple: **ninguno para rastrear** (el SDK de Meta es solo de Android y la vista web de la app no carga el píxel de Meta: C-META-MEDICION). En Google, Divoox y Divoox Driver para Android **comparten con Meta** datos para medir los anuncios (ver abajo); Divoox Merchant no.
 
 | Dato                                                       | Cliente                                               | Repartidor                                           | Restaurante        | Para qué                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,17 +171,24 @@ Datos que se recogen, todos **ligados a la cuenta**, **ninguno para rastrear** n
 
 Google, además: los datos viajan cifrados; la persona puede pedir borrarlos (botón dentro de la app y en `https://divoox.com/delete-account`).
 
-**Formulario de Seguridad de los datos de Google, app del cliente (16 nov 2026, dictamen del auditor):** todo «recopilado», cifrado en tránsito Sí, mecanismo de borrado Sí, enlace `https://divoox.com/delete-account`, sin publicidad ni identificador de publicidad.
+**Formularios de Google Play (dictamen del auditor, 1 dic 2026, SDK de Meta: C-META-MEDICION).** Comunes a Divoox y Driver: cifrado en tránsito Sí; borrado Sí, con el enlace `https://divoox.com/delete-account`; nada efímero. Contenido de la app → ID de publicidad: **Sí**, para Estadísticas y Publicidad o marketing. Anuncios: **No** (la app no muestra anuncios). Meta cuenta como «compartido», no como proveedor de servicio, porque usa los datos de medición también para sus propios fines. Lo que sale a Meta desde la app: el SDK (instalación, aperturas, registro, viaje o envío pedido, compra del primer viaje en el cliente, documentos enviados y conductor activo en Driver, ID de publicidad, datos del aparato, IP). **No** salen correo, teléfono ni nombre: la API de Conversiones solo corre en registros de la web y el emparejamiento automático está apagado. Si se enciende, se marcan Correo y Teléfono como compartidos ese mismo día.
 
-1. Ubicación: precisa y aproximada. Solo con la app abierta. Funcionalidad. Opcional (se puede escribir la dirección).
-2. Información personal: nombre, correo, teléfono, dirección, ID de usuario. Funcionalidad y gestión de la cuenta.
-3. Información financiera: historial de compras e información de pago (la tarjeta la toma Stripe dentro de la app). Funcionalidad.
-4. Mensajes: «Otros mensajes en la app» (chat con el repartidor). Funcionalidad.
-5. Fotos y videos: Fotos (puerta, pedido dañado, chat). Funcionalidad. Opcional.
-6. Actividad en la app: «Otro contenido generado por el usuario» (reseñas, reportes). Funcionalidad y prevención de fraude y seguridad.
-7. Identificadores del dispositivo u otros: token de avisos. Funcionalidad.
-8. Compartidos: ninguno fuera de proveedores de servicio (Stripe para pagos, Google para mapas y avisos), que según la ayuda de Google sobre el formulario no cuentan como «compartir».
-9. Publicidad: ninguna; «Identificador de publicidad»: no se usa.
+App del cliente (Divoox), filas que tocan a Meta (las demás quedan como están publicadas):
+
+1. Ubicación aproximada: recogida y compartida, **obligatoria**. Recoger: funcionalidad, comunicaciones del desarrollador, prevención de fraude, estadísticas, publicidad o marketing. Compartir: estadísticas, publicidad o marketing. (Ubicación precisa: recogida, opcional, sin cambio.)
+2. Historial de compras: recogido y compartido, obligatorio. Recoger: funcionalidad, publicidad o marketing. Compartir: publicidad o marketing.
+3. Interacciones con la app: recogidas y compartidas, obligatorias. Recoger y compartir: estadísticas, publicidad o marketing.
+4. ID del dispositivo u otros IDs (token de avisos, huella antifraude, ID de publicidad, ID de Meta): recogido y compartido, obligatorio. Recoger: funcionalidad, comunicaciones del desarrollador, prevención de fraude, estadísticas, publicidad o marketing. Compartir: estadísticas, publicidad o marketing.
+5. Se recogen y no se comparten (sin cambio): nombre, correo, teléfono, ID de usuario, dirección, otra información, información de pago (la tarjeta la toma Stripe), mensajes del chat, fotos, historial de búsqueda, otro contenido del usuario, contactos e información de salud, tal como figuran en la ficha publicada.
+
+App del conductor (Divoox Driver), filas que tocan a Meta (las demás quedan como están publicadas):
+
+1. Ubicación aproximada: recogida y compartida, obligatoria. Recoger: funcionalidad, comunicaciones del desarrollador, prevención de fraude, estadísticas, publicidad o marketing. Compartir: estadísticas, publicidad o marketing.
+2. Interacciones con la app: recogidas y compartidas, obligatorias. Recoger: funcionalidad, estadísticas, publicidad o marketing. Compartir: estadísticas, publicidad o marketing.
+3. ID del dispositivo u otros IDs: recogido y compartido, obligatorio. Recoger: funcionalidad, comunicaciones del desarrollador, prevención de fraude, estadísticas, publicidad o marketing. Compartir: estadísticas, publicidad o marketing.
+4. Información financiera: sin cambio, no se comparte.
+
+Divoox Merchant: sin SDK de Meta. Mientras su vista web cargue el píxel, su formulario también tiene que declarar ID del dispositivo e interacciones como compartidos; con el arreglo de la vista web, «no se comparte nada» vuelve a ser cierto.
 
 **Acceso a la app (Play Console → Contenido de la app → Acceso a la app):** usuario y contraseña de la cuenta de revisión del cliente (están fuera del repositorio, en la carpeta de configuración de la computadora; nunca aquí) y estas instrucciones:
 
