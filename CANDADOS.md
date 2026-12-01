@@ -8301,6 +8301,8 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 - El botón «Abrir» de la franja «Abrir en la app» era blanco sobre el rojo principal (4,0:1) y la revisión de accesibilidad frenaba la publicación. Ahora usa el rojo oscuro de apoyo de Divoox (#C20A1A, 5,9:1). Candado `apps/panel/src/abrirAppContraste.test.ts` (rojo comprobado con el color de antes). La lógica de los enlaces no se tocó.
 
+- **Idioma (1 dic 2026):** la franja decidía el idioma por la etiqueta de la página, y Divoox Driver en inglés se sirve con lang="es": a quien usa la app en inglés le salía «Ábrelo en la app». Ahora manda la elección guardada de la persona (`tumbite.idioma`), después la dirección (/es/…), la página y el celular. Rojo comprobado en `apps/panel/src/abrirAppIdioma.test.ts`. No tocar: no volver a decidir solo por `lang`.
+
 ## C-AGREGA-TU-VEHICULO · los cinco vehículos siempre (29 nov 2026, orden de Richard por Gerencia, caso Yuswaldo en Ciudad Guayana) — todos los países
 
 - **Qué se rompió.** Yuswaldo, conductor con solo mototaxi, abrió «Agrega tu vehículo» y solo vio Moto y Carro: no salían Scooter, Bicicleta ni A pie. Richard había ordenado el 28 nov que los vehículos se vieran todos de una vez.
@@ -8694,6 +8696,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas en ROJO comprobadas:** `whatsappEntrante.test.ts` (sin el turno de la foto, la cédula no llega a la verificación) y `formulario.test.ts` (sin la regla, el pedido de cambiar el correo seguía a la conversación).
 - **No tocar:** no bajar fotos que Camila no pidió; no cambiar correo ni celular por conversación; no guardar documentos por otro camino que las funciones de la app.
 - **Comprobado de punta a punta en el sitio de pruebas (1 dic 2026):** `node scripts/staging/probar-camila-whatsapp.mjs` le habla a Camila por la MISMA puerta de Meta (aviso firmado), con un conductor de guion y un número ficticio 555-01xx (las respuestas no le llegan a nadie). Recorre la postulación a Gerente, «mi ficha» y las tres fotos (subidas a Meta y bajadas por Camila). Al terminar, Camila le habla a la persona con «tu» (`queParaLaPersona` de `fichaFalta.ts`: la lista de «Mi equipo» dice «su» porque es para el Gerente) y cierra con «Ya tengo todas las fotos que se pueden mandar por aquí». Los papeles del conductor van en lista, uno por renglón (`papeles.ts`, C-CAMILA-FORMATO). Rojo comprobado en `formulario.test.ts`, `whatsappEntrante.test.ts` y `examenAceptacion.test.ts`.
+- **El formulario sigue en su idioma (1 dic 2026):** una respuesta corta («MI», «2020», «sí») no alcanza para saber el idioma y el resumen final salía en español a quien conversaba en inglés. El idioma con el que empieza queda guardado en el formulario (`_idioma` en `camila_formularios`) y manda hasta el final (`conIdiomaDelFormulario`). Rojo comprobado en `formulario.test.ts` («en inglés sigue en inglés hasta el final»).
 
 ## C-AVISO-IA-ROBOT · El aviso de IA y la política dicen la verdad sobre el robot de identidad (1 dic 2026, Gerencia por orden de Richard; dictamen del auditor de tiendas del 30 nov) — todos los países · Driver, web, Docs y Camila
 

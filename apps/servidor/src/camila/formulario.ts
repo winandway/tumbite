@@ -90,15 +90,26 @@ async function leerEstado(db: D1Database, personaId: string): Promise<Estado | n
   return { tipo: f.tipo, campo: f.campo, datos };
 }
 
-async function guardarEstado(db: D1Database, personaId: string, e: Estado) {
-  await db
+/**
+ * Guarda en qué paso va. El idioma con el que empezó queda en `_idioma`: una respuesta corta («MI»,
+ * «2020», «sí») no alcanza para saber el idioma y el formulario sigue en el suyo hasta el final.
+ */
+async function guardarEstado(c: Ctx, e: Estado) {
+  const datos = { ...e.datos, _idioma: e.datos._idioma ?? (c.idioma === 'en' ? 'en' : 'es') };
+  await c.db
     .prepare(
       `INSERT INTO camila_formularios (persona_id, tipo, campo, datos_json) VALUES (?, ?, ?, ?)
        ON CONFLICT(persona_id) DO UPDATE SET tipo = excluded.tipo, campo = excluded.campo,
          datos_json = excluded.datos_json, actualizado_en = datetime('now')`,
     )
-    .bind(personaId, e.tipo, e.campo, JSON.stringify(e.datos).slice(0, 8000))
+    .bind(c.persona.id, e.tipo, e.campo, JSON.stringify(datos).slice(0, 8000))
     .run();
+}
+
+/** El formulario en curso sigue en el idioma en que empezó. */
+function conIdiomaDelFormulario(c: Ctx, estado: Estado | null): Ctx {
+  const idioma = estado?.datos._idioma;
+  return idioma === 'en' || idioma === 'es' ? { ...c, idioma } : c;
 }
 
 async function borrarEstado(db: D1Database, personaId: string) {
@@ -560,7 +571,7 @@ async function cerrarPostulacion(c: Ctx, d: Datos): Promise<Turno> {
     const aviso = leido.error.issues[0]?.message ?? '';
     if (paso) {
       const datos = Object.fromEntries(Object.entries(d).filter(([k]) => k !== campo));
-      await guardarEstado(c.db, c.persona.id, { tipo: 'postulacion', campo, datos });
+      await guardarEstado(c, { tipo: 'postulacion', campo, datos });
       return { respuesta: `${aviso}\n\n${paso.pregunta(c, datos)}`, herramienta: 'formulario' };
     }
     await borrarEstado(c.db, c.persona.id);
@@ -655,9 +666,10 @@ async function guardarEnFicha(
  * El turno del formulario: si la persona está en uno, toma su respuesta; si pide empezar uno, lo empieza.
  * Devuelve null cuando el mensaje no es para el formulario (sigue la conversación de siempre).
  */
-export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno | null> {
+export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<Turno | null> {
   const n = normal(escrito);
-  let estado = await leerEstado(c.db, c.persona.id);
+  let estado = await leerEstado(entrada.db, entrada.persona.id);
+  const c = conIdiomaDelFormulario(entrada, estado);
   if (estado && SALIR.test(n)) {
     await borrarEstado(c.db, c.persona.id);
     return {
@@ -715,7 +727,7 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
       }
       const paso = siguientePaso(PASOS_POSTULACION, datos);
       if (!paso) return null;
-      await guardarEstado(c.db, c.persona.id, { tipo: 'postulacion', campo: paso.campo, datos });
+      await guardarEstado(c, { tipo: 'postulacion', campo: paso.campo, datos });
       return {
         herramienta: 'formulario',
         respuesta: `${t(c, '¡Qué bueno! Te ayudo con tu postulación como Gerente de Zona.\nTe hago unas preguntas, una por una.', 'Great! I’ll help you apply as a Zone Manager.\nI’ll ask you a few questions, one at a time.')}\n\n${paso.pregunta(c, datos)}`,
@@ -750,7 +762,7 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
       const datos: Datos = { _pais: f.pais ?? '' };
       const paso = siguientePaso(PASOS_FICHA, datos, (p) => p.aplica(f, datos));
       if (!paso) return resumenFicha(c, []);
-      await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: paso.campo, datos });
+      await guardarEstado(c, { tipo: 'ficha', campo: paso.campo, datos });
       return { herramienta: 'formulario', respuesta: paso.pregunta(c, datos) };
     }
     return null;
@@ -766,7 +778,7 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
     const datos = { ...estado.datos };
     const r = paso.leer(c, escrito, datos);
     if ('error' in r) {
-      await guardarEstado(c.db, c.persona.id, { ...estado, datos });
+      await guardarEstado(c, { ...estado, datos });
       return {
         herramienta: 'formulario',
         respuesta: r.error.includes('?') ? r.error : `${r.error}\n\n${paso.pregunta(c, datos)}`,
@@ -777,7 +789,7 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
     const otro = siguientePaso(PASOS_POSTULACION, datos);
     if (!otro) return cerrarPostulacion(c, datos);
     estado = { tipo: 'postulacion', campo: otro.campo, datos };
-    await guardarEstado(c.db, c.persona.id, estado);
+    await guardarEstado(c, estado);
     return { herramienta: 'formulario', respuesta: otro.pregunta(c, datos) };
   }
 
@@ -854,7 +866,7 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
       delete datos.placa;
       delete datos.placaEstado;
       datos._guardado = guardado.join('\n');
-      await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: 'placa', datos });
+      await guardarEstado(c, { tipo: 'ficha', campo: 'placa', datos });
       return {
         herramienta: 'formulario',
         respuesta: `${aviso}\n\n${t(c, '¿Cuál es la placa?', 'What is the license plate?')}`,
@@ -864,7 +876,7 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
   }
   if (!otro) return resumenFicha(c, guardado);
   datos._guardado = guardado.join('\n');
-  await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: otro.campo, datos });
+  await guardarEstado(c, { tipo: 'ficha', campo: otro.campo, datos });
   return { herramienta: 'formulario', respuesta: otro.pregunta(c, datos) };
 }
 
@@ -949,7 +961,7 @@ async function empezarDocumentos(c: Ctx, f: DatosFicha, intro: string): Promise<
   if (c.canal !== 'whatsapp') return null;
   const { campos, vehiculoId } = await piezasQueFaltan(c, f);
   if (!campos.length) return null;
-  await guardarEstado(c.db, c.persona.id, {
+  await guardarEstado(c, {
     tipo: 'documentos',
     campo: campos[0]!,
     datos: { _vehiculo: vehiculoId ?? '', _pendientes: campos.join(',') },
@@ -966,11 +978,12 @@ async function empezarDocumentos(c: Ctx, f: DatosFicha, intro: string): Promise<
  * ese momento devuelve null (la foto queda como siempre en el hilo, sin bajarla).
  */
 export async function turnoDeFoto(
-  c: Ctx,
+  entrada: Ctx,
   bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>,
 ): Promise<Turno | null> {
-  const estado = await leerEstado(c.db, c.persona.id);
+  const estado = await leerEstado(entrada.db, entrada.persona.id);
   if (estado?.tipo !== 'documentos') return null;
+  const c = conIdiomaDelFormulario(entrada, estado);
   const f = await leerFicha(c);
   if (!f) {
     await borrarEstado(c.db, c.persona.id);
@@ -1024,7 +1037,7 @@ export async function turnoDeFoto(
     const fin = await resumenFicha(c, [], true);
     return { herramienta: 'documentos_listos', respuesta: `${recibido}\n\n${fin.respuesta}` };
   }
-  await guardarEstado(c.db, c.persona.id, {
+  await guardarEstado(c, {
     tipo: 'documentos',
     campo: pendientes[0]!,
     datos: { ...estado.datos, _pendientes: pendientes.join(',') },

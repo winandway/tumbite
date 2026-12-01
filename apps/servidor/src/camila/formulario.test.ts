@@ -28,11 +28,11 @@ async function escenario() {
   )
     .bind(ZONA)
     .run();
-  const decir = async (token: string, texto: string) =>
+  const decir = async (token: string, texto: string, idioma: 'es' | 'en' = 'es') =>
     String(
       (
         await m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'app' }, token, {
-          'x-idioma': 'es',
+          'x-idioma': idioma,
         })
       ).datos.respuesta ?? '',
     );
@@ -154,6 +154,26 @@ describe('C-CAMILA-FORMULARIO · mi ficha por conversación', () => {
       .bind(`usuario:${c.id}`)
       .first<{ n: number }>();
     expect(Number(aud?.n)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('en inglés sigue en inglés hasta el final, aunque la última respuesta sea corta («MI»)', async () => {
+    const { m, decir } = await escenario();
+    await m.DB.prepare(
+      "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES ('US-ZZ-EJEMPLO', 'Example City', 'US', 'USD', 'America/Detroit', 42.3, -83.0, 15, 1)",
+    ).run();
+    const c = await m.cuenta('repartidor', 'Andrea Example');
+    await m.DB.prepare(
+      "UPDATE usuarios SET zona_id = 'US-ZZ-EJEMPLO', lugar_pais = 'US', idioma = 'en' WHERE id = ?",
+    )
+      .bind(c.id)
+      .run();
+    let r = await decir(c.token, 'I want to complete my details', 'en');
+    for (const contesta of ['car', 'Toyota', 'Corolla', 'Gray', '2020', 'ABC1234', 'MI']) {
+      expect(r).toMatch(/\?/);
+      r = await decir(c.token, contesta, 'en');
+    }
+    expect(r).toMatch(/Saved:/);
+    expect(r).not.toMatch(/Quedó guardado|Todavía te falta|Vehículo/);
   });
 
   it('una ciudad que no está abierta se dice sin listar ninguna', async () => {
