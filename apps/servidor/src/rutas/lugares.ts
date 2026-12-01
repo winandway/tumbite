@@ -71,7 +71,12 @@ lugares.get('/lugares/sugerencias', async (c) => {
   if (!c.env.GOOGLE_PLACES_KEY && delTabulador.length) return c.json({ sugerencias: delTabulador });
   const k = llave(c.env);
   // Con la ciudad de la persona, solo su país (la pantalla manda si trae el suyo: Flex).
-  const pais = q.pais ?? ciudad?.pais ?? null;
+  // C-DIRECCION-OTRO-PAIS (1 dic 2026): si la persona escribe un país («…, Venezuela»), se busca en ese
+  // país aunque esté en otro (desde Novi, «Avenida Bolívar, El Vigía, Venezuela» daba solo calles de
+  // EE. UU.), y sin el sesgo de su ciudad.
+  const nombrado = q.pais ? null : paisEnElTexto(q.q);
+  const deOtroPais = nombrado != null && nombrado !== (ciudad?.pais ?? null);
+  const pais = q.pais ?? nombrado ?? ciudad?.pais ?? null;
   // C-DIRECCION-SUGERENCIAS: con país en la pantalla (Flex de una empresa), solo ese país. Sin
   // país (la portada, la app del cliente) se busca en TODO el mundo y el país de la conexión solo
   // va primero: limitarlo escondía Venezuela a quien la buscaba desde EE. UU. (28 oct 2026).
@@ -87,33 +92,37 @@ lugares.get('/lugares/sugerencias', async (c) => {
       : ciudad
         ? { lat: ciudad.lat, lng: ciudad.lng }
         : puntoDeLaConexion(c.req.raw);
-  const r = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': k },
-    body: JSON.stringify({
-      input: q.q,
-      ...(pais
-        ? { includedRegionCodes: [pais.toLowerCase()] }
-        : deLaConexion
-          ? { regionCode: deLaConexion.toLowerCase() }
+  const pedir = (restringir: boolean) =>
+    fetch('https://places.googleapis.com/v1/places:autocomplete', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': k },
+      body: JSON.stringify({
+        input: q.q,
+        ...(pais && restringir
+          ? { includedRegionCodes: [pais.toLowerCase()] }
+          : deLaConexion
+            ? { regionCode: deLaConexion.toLowerCase() }
+            : {}),
+        languageCode: (c.req.header('x-idioma') ?? 'es').startsWith('en') ? 'en' : 'es',
+        ...(q.sesion ? { sessionToken: q.sesion } : {}),
+        // C-DESTINO-RESULTADOS: con la ubicación de la persona, Google da la distancia de cada lugar.
+        ...(q.lat != null && q.lng != null
+          ? { origin: { latitude: q.lat, longitude: q.lng } }
           : {}),
-      languageCode: (c.req.header('x-idioma') ?? 'es').startsWith('en') ? 'en' : 'es',
-      ...(q.sesion ? { sessionToken: q.sesion } : {}),
-      // C-DESTINO-RESULTADOS: con la ubicación de la persona, Google da la distancia de cada lugar.
-      ...(q.lat != null && q.lng != null ? { origin: { latitude: q.lat, longitude: q.lng } } : {}),
-      ...(cerca
-        ? {
-            locationBias: {
-              circle: { center: { latitude: cerca.lat, longitude: cerca.lng }, radius: 30_000 },
-            },
-          }
-        : {}),
-    }),
-    signal: AbortSignal.timeout(TIEMPO_MS),
-  }).catch((e: unknown) => {
-    console.error('lugares: Google no respondió', e);
-    return null;
-  });
+        ...(cerca && restringir && !deOtroPais
+          ? {
+              locationBias: {
+                circle: { center: { latitude: cerca.lat, longitude: cerca.lng }, radius: 30_000 },
+              },
+            }
+          : {}),
+      }),
+      signal: AbortSignal.timeout(TIEMPO_MS),
+    }).catch((e: unknown) => {
+      console.error('lugares: Google no respondió', e);
+      return null;
+    });
+  const r = await pedir(true);
   if (!r?.ok) {
     if (r) console.error('lugares: Google respondió', r.status);
     // Si Google falla, los destinos del tabulador igual salen.
@@ -130,8 +139,18 @@ lugares.get('/lugares/sugerencias', async (c) => {
     structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
     distanceMeters?: number;
   };
-  const d = (await r.json()) as { suggestions?: { placePrediction?: Prediccion }[] };
-  const deGoogle = (d.suggestions ?? [])
+  const leer = async (resp: Response) =>
+    ((await resp.json()) as { suggestions?: { placePrediction?: Prediccion }[] }).suggestions ?? [];
+  let crudas = await leer(r);
+  // C-DIRECCION-OTRO-PAIS (1 dic 2026, revisión de Apple 5.6): con la ciudad de la persona Google busca
+  // solo en su país, y desde Novi «Avenida Bolívar, El Vigía» no salía: Venezuela quedaba escondida a
+  // quien la buscaba desde EE. UU. Si en su país no hay nada (ni del tabulador), se busca en todo el
+  // mundo. «KM 9» en El Vigía sigue igual: en Venezuela sí hay resultados y no se busca afuera.
+  if (pais && !q.pais && !deOtroPais && !crudas.length && !delTabulador.length) {
+    const otra = await pedir(false);
+    if (otra?.ok) crudas = await leer(otra);
+  }
+  const deGoogle = crudas
     .map((x) => x.placePrediction)
     .filter((x): x is Prediccion => Boolean(x?.placeId));
   return c.json({
@@ -496,4 +515,23 @@ async function conocidosDelMapa(
       lat: Math.round(p.location!.latitude * 1000) / 1000,
       lng: Math.round(p.location!.longitude * 1000) / 1000,
     }));
+}
+
+/** C-DIRECCION-OTRO-PAIS: el país que la persona escribió en la dirección («…, Venezuela»). */
+const PAISES_ESCRITOS: [string, string][] = [
+  ['venezuela', 'VE'],
+  ['colombia', 'CO'],
+  ['peru', 'PE'],
+  ['mexico', 'MX'],
+  ['estados unidos', 'US'],
+  ['united states', 'US'],
+];
+export function paisEnElTexto(texto: string): string | null {
+  const t = ` ${texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ' ')} `;
+  for (const [nombre, pais] of PAISES_ESCRITOS) if (t.includes(` ${nombre} `)) return pais;
+  return null;
 }
