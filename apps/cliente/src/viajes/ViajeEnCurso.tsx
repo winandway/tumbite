@@ -24,6 +24,7 @@ import {
   type UltimoMensajeViaje,
   MontoEnMano,
   useFotoPrivada,
+  medirPrimerViaje,
   useSesion,
   Text,
   COLOR,
@@ -306,7 +307,18 @@ export function ViajeEnCurso({
   alCambiar: () => void;
   alTerminar: () => void;
 }) {
-  const { api, idioma } = useSesion();
+  const { api, idioma, usuario } = useSesion();
+  // C-META-MEDICION: el primer viaje o envío terminado de la cuenta se cuenta en Meta (una vez).
+  const terminado = viaje.estado === 'terminado';
+  useEffect(() => {
+    if (terminado && usuario?.id)
+      void medirPrimerViaje(usuario.id, {
+        id: viaje.id,
+        total: viaje.total,
+        moneda: viaje.moneda,
+        servicio: viaje.servicio,
+      });
+  }, [terminado, usuario?.id, viaje.id, viaje.total, viaje.moneda, viaje.servicio]);
   const base = enIdioma(TEXTOS_MOTO, idioma);
   // C-ENVIO-TEXTOS: un envío no es un viaje de pasajero; cada pantalla habla del paquete.
   const t = viaje.servicio === 'envios' ? { ...base, ...base.envio } : base;

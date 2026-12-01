@@ -46,6 +46,13 @@ import { esLinea, usarCodigoDeConductor } from '../lineas';
 import { guardarError } from '../errores';
 import { huellaAparato } from '../regalosDivoox';
 import { alConfirmarCelular } from '../saldoRegalos';
+import {
+  enviarCapiDespues,
+  juntarOrigen,
+  leerCookie,
+  nuevoIdEvento,
+  origenDeCadena,
+} from '../medicionMeta';
 import { Hono } from 'hono';
 import {
   activarPapel,
@@ -545,15 +552,27 @@ cuentas.post('/registro', async (c) => {
     !(rol === 'repartidor' ? zonaCuenta : zonaLugar)
       ? 1
       : null;
+  // C-META-MEDICION (30 nov 2026): de dónde llegó, en la MISMA fila (ninguna escritura de más). La
+  // app manda su Play Install Referrer; la web deja la cookie `divoox_origen` (medicion.js). El código
+  // de equipo es el de la invitación que sí valió; si no, el que traía el enlace del anuncio.
+  const origenCuenta = juntarOrigen(
+    origenDeCadena(d.origen?.installReferrer, true),
+    origenDeCadena(leerCookie(c.req.header('cookie'), 'divoox_origen')),
+  );
+  const equipoOrigen = codigoInvitacion
+    ? (d.invitacion ?? '').trim().toUpperCase() || null
+    : origenCuenta.team_code;
   await db
     .prepare(
       // C-TELEFONO-AL-REGISTRARSE: la cuenta de cliente o de conductor creada en una app con la
       // pantalla del código queda obligada a confirmar su celular (la puerta decide si HOY se exige).
       // C-REGISTRO-TODO-EL-PAIS: el lugar va en la MISMA fila (ninguna escritura de más).
       `INSERT INTO usuarios (id, correo, nombre, telefono, fecha_nacimiento, rol, idioma, clave_hash, correo_canonico, telefono_canonico, zona_id, telefono_exigido_en,
-         lugar_pais, lugar_estado, lugar_municipio, lugar_ciudad, lugar_id, lugar_lat, lugar_lng, lugar_en, lugar_espera)
+         lugar_pais, lugar_estado, lugar_municipio, lugar_ciudad, lugar_id, lugar_lat, lugar_lng, lugar_en, lugar_espera,
+         utm_source, utm_campaign, utm_content, fbclid, team_code, install_referrer)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') END,
-         ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NOT NULL THEN datetime('now') END, ?)`,
+         ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NOT NULL THEN datetime('now') END, ?,
+         ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -577,6 +596,12 @@ cuentas.post('/registro', async (c) => {
       lugar?.lng ?? null,
       lugar?.lugarId ?? null,
       espera,
+      origenCuenta.utm_source,
+      origenCuenta.utm_campaign,
+      origenCuenta.utm_content,
+      origenCuenta.fbclid,
+      equipoOrigen,
+      origenCuenta.install_referrer,
     )
     .run();
   // Su ciudad salió de su lugar: queda como ciudad elegida, con su ID y su plazo (como en Driver).
@@ -644,8 +669,38 @@ cuentas.post('/registro', async (c) => {
       lugar?.pais ?? c.req.header('cf-ipcountry'),
     );
   const usuario: Usuario = { id, nombre: d.nombre, correo: d.correo, rol, idioma: d.idioma };
+  // C-META-MEDICION: el registro hecho en la web (Driver o Divoox en el navegador) se cuenta en Meta
+  // desde el servidor, ya confirmado; la web manda el mismo evento con este mismo id (no se duplica).
+  // Las apps lo cuentan con el SDK de Meta. Sin token, no sale nada.
+  let metaEventId: string | undefined;
+  if (
+    String(origen.plataforma ?? '').startsWith('web') &&
+    (rol === 'repartidor' || rol === 'cliente')
+  ) {
+    metaEventId = nuevoIdEvento();
+    await enviarCapiDespues(
+      c.env,
+      {
+        nombre: 'CompleteRegistration',
+        eventId: metaEventId,
+        url: c.req.header('referer') ?? null,
+        params: {
+          content_name: rol === 'repartidor' ? 'driver' : 'customer',
+          ...(equipoOrigen ? { content_category: equipoOrigen } : {}),
+        },
+        persona: {
+          id,
+          correo: d.correo,
+          telefono: telUnico,
+          nombre: d.nombre,
+          pais: lugar?.pais ?? c.req.header('cf-ipcountry') ?? null,
+        },
+      },
+      { header: (n) => c.req.header(n) },
+    );
+  }
   c.header('Set-Cookie', cookie(token));
-  return c.json({ token, usuario, correoEnviado: envio.ok }, 201);
+  return c.json({ token, usuario, correoEnviado: envio.ok, metaEventId }, 201);
 });
 
 cuentas.post('/entrar', async (c) => {

@@ -512,6 +512,14 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   // clave «pedido:<id>», pagado al repartidor al conciliar) y la parte que va por Pago Móvil.
   ['pedidos', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],
   ['pedidos', 'pago_movil_parte', 'INTEGER'],
+  // C-META-MEDICION (30 nov 2026): de dónde llegó la cuenta (anuncio de Meta, campaña, equipo). Se
+  // llenan al crearla, en la misma fila; nunca cambian después (primer contacto).
+  ['usuarios', 'utm_source', 'TEXT'],
+  ['usuarios', 'utm_campaign', 'TEXT'],
+  ['usuarios', 'utm_content', 'TEXT'],
+  ['usuarios', 'fbclid', 'TEXT'],
+  ['usuarios', 'team_code', 'TEXT'],
+  ['usuarios', 'install_referrer', 'TEXT'],
 ];
 
 /**

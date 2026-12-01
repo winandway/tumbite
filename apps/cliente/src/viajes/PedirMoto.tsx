@@ -38,6 +38,7 @@ import {
   MontoEnMano,
   alSalirTelefono,
   almacenTelefono,
+  medirViajePedido,
   useSesion,
   Text,
   COLOR,
@@ -451,6 +452,8 @@ export function PedirMoto({
           ? { regalo: cotizacion.regalo.codigo }
           : {}),
       });
+      // C-META-MEDICION: cada viaje o envío pedido (el servidor ya lo aceptó).
+      medirViajePedido(servicio);
       setVerPago(false);
       if (r.programado) {
         await b.limpiar();

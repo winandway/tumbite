@@ -1,0 +1,11 @@
+{
+  "name": "@tumbite/meta-eventos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C-META-MEDICION: los eventos de las apps para medir los anuncios de Meta (solo Android, núcleo del SDK de Meta).",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

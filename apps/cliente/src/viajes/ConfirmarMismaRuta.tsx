@@ -19,6 +19,7 @@ import {
   Text,
   almacenTelefono,
   useColores,
+  medirViajePedido,
   useSesion,
   Modal,
 } from '@tumbite/movil';
@@ -202,6 +203,8 @@ function Contenido({
           ...(cot.regalo && elegido.metodoPago !== 'tarjeta' ? { regalo: cot.regalo.codigo } : {}),
         },
       );
+      // C-META-MEDICION: cada viaje o envío pedido (el servidor ya lo aceptó).
+      medirViajePedido(viaje.servicio ?? 'moto');
       setVerPago(false);
       if (r.pago) {
         setCobro({ ...r.pago, pedidoId: r.viaje.id, viajeId: r.viaje.id });

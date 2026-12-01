@@ -53,6 +53,7 @@ import { useEnlaceEntrante } from './enlaceEntrante';
 import { ActivarPapel } from './ActivarPapel';
 import { SelectorLugar } from './SelectorLugar';
 import { marcarOtroPais } from './LugarCuenta';
+import { medirRegistro, referrerDeInstalacion } from './medicionMeta';
 
 const INICIAL = {
   nombre: '',
@@ -439,6 +440,8 @@ export function Acceso({
     setError(null);
     setEnviando(true);
     try {
+      // C-META-MEDICION: de qué anuncio o enlace vino la instalación (Play Install Referrer).
+      const installReferrer = await referrerDeInstalacion();
       const sesion = await api.registro({
         nombre: v.nombre.trim(),
         correo: correoLimpio(v.correo),
@@ -456,6 +459,7 @@ export function Acceso({
         ...(v.invitacion.trim() ? { invitacion: v.invitacion.trim().toUpperCase() } : {}),
         // C-REGISTRO-TODO-EL-PAIS: dónde vive. La cuenta se crea SIEMPRE, haya zona o no.
         ...(porPasos && lugarDeBorrador(v.lugar) ? { lugar: lugarDeBorrador(v.lugar) } : {}),
+        ...(installReferrer ? { origen: { installReferrer } } : {}),
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
         setError({ mensaje: t.rolEquivocado });
@@ -463,6 +467,12 @@ export function Acceso({
       }
       // C-REGISTRO-OTRO-PAIS: dijo «Otro país»; al entrar no se le vuelve a preguntar dónde vive.
       if (porPasos && v.lugar === LUGAR_OTRO_PAIS) marcarOtroPais(sesion.usuario.id);
+      // C-META-MEDICION: la cuenta ya existe (la confirmó el servidor): se cuenta en Meta.
+      if (rolRegistro === 'cliente' || rolRegistro === 'repartidor')
+        medirRegistro(rolRegistro, {
+          metaEventId: sesion.metaEventId,
+          equipo: v.invitacion.trim().toUpperCase() || null,
+        });
       await b.limpiar();
       await alEntrar(sesion.token, sesion.usuario);
     } catch (x) {

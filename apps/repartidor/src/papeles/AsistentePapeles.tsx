@@ -13,6 +13,7 @@ import {
   abrirPagina,
   almacenTelefono,
   useReducirMovimiento,
+  medirPapelesEnviados,
   useSesion,
 } from '@tumbite/movil';
 import { AvisoIa } from './AvisoIa';
@@ -333,6 +334,8 @@ export function AsistentePapeles({
     setError('');
     try {
       await api.pedir('POST', '/datos/conductor/verificacion/enviar', {});
+      // C-META-MEDICION: documentos enviados (el servidor ya los recibió).
+      medirPapelesEnviados();
       await recargar();
       setPantalla({ tipo: 'enviado' });
     } catch (x) {

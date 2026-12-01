@@ -31,6 +31,7 @@ import {
 } from '@tumbite/compartido';
 import { asociacionAndroid, asociacionApple, redireccionPanelGerente } from '@tumbite/compartido';
 import { conAbrirEnApp } from './abrirEnApp';
+import { conMedicion, rutasMedicionMeta } from './medicionMeta';
 import { type Env, revisarEnv } from './env';
 import { usarStripeLocal } from './stripe';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
@@ -952,6 +953,8 @@ app.notFound(async (c) => {
   }
   // C-ENLACES-ABREN-APP: en el celular, la página de un enlace de la app ofrece abrirla ahí mismo.
   if (res.ok) respuesta = conAbrirEnApp(respuesta, c.req.path, c.req.url);
+  // C-META-MEDICION: el guion de medición (y el píxel de Meta, si está su ID) en cada página pública.
+  if (res.ok) respuesta = conMedicion(respuesta, c.req.path, c.env);
   return respuesta;
 });
 
@@ -979,6 +982,8 @@ app.route('/datos', ciudadPruebas);
 fijarAppCiudad(app);
 app.route('/datos', servicios);
 app.route('/datos', avisameServicio);
+// C-META-MEDICION: la copia de servidor (API de Conversiones) de los eventos de la web.
+app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);
 // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la cuenta y la lista de espera por ciudad.
 app.route('/datos', lugarCuenta);

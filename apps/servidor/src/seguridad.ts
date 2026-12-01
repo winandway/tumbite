@@ -25,9 +25,11 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
     // *.googleapis.com, *.gstatic.com y *.google.com (política recomendada en la documentación
     // oficial de CSP de Maps JavaScript API). Sin 'unsafe-eval'. C-DOCS-VIDEO (19 nov 2026): el
     // reproductor de YouTube sin cookies, para los videos de Docs que tengan su identificador.
-    "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com 'wasm-unsafe-eval'; " +
+    // C-META-MEDICION (30 nov 2026): el píxel de Meta (fbevents.js de connect.facebook.net; manda a
+    // www.facebook.com/tr con imagen o con fetch).
+    "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net 'wasm-unsafe-eval'; " +
       "frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; " +
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com data: blob:; worker-src 'self' blob:; frame-ancestors 'none'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'",
   );
 };
 
