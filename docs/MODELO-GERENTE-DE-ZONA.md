@@ -27,8 +27,9 @@ Si un pedido lo contradice, se para y se dice en una línea qué regla choca.
 
 - Gana el 10 % del saldo que vende y el 15 % de lo que Divoox gana con los conductores de su equipo,
   mientras sea Gerente de Zona, SIN fecha de vencimiento. Se calcula solo y se liquida cada semana.
-- Lo que gana es suyo y siempre se le paga. Si un día decide dejar el cargo, el traspaso de su equipo
-  se acuerda con él.
+- Lo que gana es suyo y siempre se le paga. Si un día quiere dejar el cargo, se acuerda con él un traspaso
+  ordenado de su equipo, con un arreglo justo entre las partes. Tono de socios que construyen juntos.
+- Quien ya aceptó la versión vieja pasa a la nueva sin volver a aceptar: la nueva solo le da más.
 - PROHIBIDO en el acuerdo y en cualquier texto para el Gerente: un plazo (12 meses), «se te retira»,
   «tu equipo pasa a otro Gerente», «los conductores y clientes son de Divoox». Sus palabras: «no podemos
   ser crueles… ellos van a buscar los carros, las motos, armar toda nuestra estructura».

@@ -42,7 +42,9 @@ describe('C-GERENTE-ZONA · el acuerdo del Gerente en Driver', () => {
     const es = textoAcuerdo(G({ pctEquipo: 20 }), 'es');
     expect(es).toContain('Ganas el 10 % del saldo que vendes y el 20 %');
     expect(es).toContain('sin fecha de vencimiento');
-    expect(es).toContain('acordamos juntos el traspaso de tu equipo');
+    expect(es).toContain(
+      'acordamos juntos un traspaso ordenado de tu equipo, con un arreglo justo entre las partes',
+    );
     for (const t of [es, textoAcuerdo(G(), 'en')])
       expect(t).not.toMatch(
         /meses|months|retira|withdrawn|incumpl|non-compliance|pasa a otro|moves to another|son de Divoox|belong to Divoox/,

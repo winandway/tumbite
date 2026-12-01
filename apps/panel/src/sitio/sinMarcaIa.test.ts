@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -36,5 +36,40 @@ describe('C-IA-SIN-MARCA · la gente no lee la marca del proveedor de IA', () =>
     expect(aviso).toMatch(/inteligencia artificial de un proveedor externo/);
     expect(aviso).toMatch(/Nunca te rechaza una máquina/);
     expect(aviso).toMatch(/from an outside provider/);
+  });
+
+  // Gerencia (1 dic 2026): ninguna marca de IA de terceros en NINGÚN texto del producto (Driver,
+  // Clientes, Merchant, el panel, la web, Docs, Camila, correos y términos). Recorre todo el código.
+  it('ningún archivo del producto nombra una marca de IA en un texto (Gemini, OpenAI, ChatGPT, Anthropic, Claude)', () => {
+    const CARPETAS = [
+      'apps/panel/src',
+      'apps/repartidor/src',
+      'apps/cliente/src',
+      'apps/restaurante/src',
+      'packages/compartido/src',
+      'packages/movil/src',
+      'apps/servidor/src',
+    ];
+    const MARCA = /Gemini|OpenAI|ChatGPT|Anthropic|\bClaude\b/;
+    // Nombres de funciones y de variables del código que llama al modelo (no los lee la gente).
+    const CODIGO =
+      /llamarGemini|cuerpoGemini|leerRespuestaGemini|CrudoGemini|GEMINI_|Gemini respondió|gemini-/;
+    const archivos: string[] = [];
+    const recorrer = (dir: string) => {
+      for (const n of readdirSync(dir)) {
+        const r = join(dir, n);
+        if (statSync(r).isDirectory()) {
+          if (n !== 'node_modules' && !n.startsWith('.')) recorrer(r);
+        } else if (/\.(ts|tsx)$/.test(n) && !/\.test\.tsx?$/.test(n)) archivos.push(r);
+      }
+    };
+    for (const c of CARPETAS) recorrer(join(RAIZ, c));
+    const malos = archivos.flatMap((a) =>
+      sinComentarios(readFileSync(a, 'utf8'))
+        .split('\n')
+        .filter((l) => MARCA.test(l) && !CODIGO.test(l))
+        .map((l) => `${a.slice(RAIZ.length + 1)}: ${l.trim().slice(0, 120)}`),
+    );
+    expect(malos).toEqual([]);
   });
 });
