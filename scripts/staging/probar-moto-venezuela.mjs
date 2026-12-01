@@ -280,8 +280,11 @@ async function aceptarConSaldo(p) {
 }
 
 /** Un viaje con saldo de punta a punta. Devuelve null si el antifraude frenó al conductor. */
-async function viajeConSaldo(metodoPago, comision) {
+async function viajeConSaldo(metodoPago) {
   const p = await pedirConSaldo(metodoPago);
+  // La comisión sale del precio de ESTE viaje: si la vuelta cruza la hora de la tarifa nocturna, el
+  // precio cambia entre la primera cotización y esta (pasó en la nube a las 21:50 de Venezuela).
+  const comision = Math.round(p.v.total / 10);
   const pre = await saldo();
   if (!(await aceptarConSaldo(p))) {
     ok(
@@ -350,7 +353,7 @@ async function saldoDivooxEnVivo() {
   // (1) Todo con saldo: 0 en mano, Divoox le paga el viaje y la comisión sale una vez del prepago.
   const s0 = await disponibleCliente();
   if (s0 < T) await cargarSaldo(T - s0, 'entero');
-  const p1 = await viajeConSaldo('saldo', comision);
+  const p1 = await viajeConSaldo('saldo');
   if (!p1) return frenado('el viaje todo con saldo');
   exigir(p1.resto === 0, `con saldo de sobra quedó ${p1.resto} en mano`);
   casos.push(
@@ -384,7 +387,7 @@ async function saldoDivooxEnVivo() {
       return;
     }
     if (s === 0) await cargarSaldo(Math.min(100, T - 1), `parcial-${metodo}`);
-    const p = await viajeConSaldo(metodo, comision);
+    const p = await viajeConSaldo(metodo);
     if (!p) return frenado(`el parcial con ${metodo}`);
     exigir(p.resto > 0 && p.usado > 0, `${metodo}: el parcial debía usar saldo y dejar un resto`);
     casos.push(
@@ -393,8 +396,8 @@ async function saldoDivooxEnVivo() {
   }
   // (5) C-PAGO-DIVIDIDO (30 nov 2026): saldo + Pago Móvil + efectivo en el mismo viaje, y Pago Móvil +
   // efectivo sin saldo. Dividir pide al menos 1 $ de cada lado del resto (2 $ o más por dividir).
-  await viajeDividido(T, comision, false, frenado);
-  await viajeDividido(T, comision, true, frenado);
+  await viajeDividido(false, frenado);
+  await viajeDividido(true, frenado);
 }
 
 /**
@@ -402,10 +405,26 @@ async function saldoDivooxEnVivo() {
  * antes se usa 1 $ de Saldo Divoox (si el saldo del pasajero no es exactamente eso, se avisa y no se
  * fuerza). El conductor ve las dos partes, confirma el Pago Móvil (solo su parte) y el efectivo.
  */
-async function viajeDividido(T, comision, conSaldo, frenado) {
+const DESTINO_LARGO = {
+  lat: ORIGEN.lat - 0.02,
+  lng: ORIGEN.lng + 0.07,
+  direccion: 'Avenida Principal',
+};
+async function viajeDividido(conSaldo, frenado) {
   const nombre = conSaldo ? 'saldo + Pago Móvil + efectivo' : 'Pago Móvil + efectivo';
   const s = conSaldo ? await disponibleCliente() : 0;
   if (conSaldo && s === 0) await cargarSaldo(100, 'dividido');
+  const cot = ok(
+    await pasajero('POST', '/datos/viajes/cotizar', {
+      servicio: 'moto',
+      origen: ORIGEN,
+      // Un viaje más largo (unos 8 km, dentro de la ciudad), para que quede algo que dividir.
+      destino: DESTINO_LARGO,
+      tarifaServicio: true,
+    }),
+    `cotizar ${nombre}`,
+  ).cotizacion;
+  const T = cot.total;
   const usado = conSaldo ? Math.min(await disponibleCliente(), T) : 0;
   const resto = T - usado;
   if (resto < 200) {
@@ -415,15 +434,6 @@ async function viajeDividido(T, comision, conSaldo, frenado) {
     return;
   }
   const parte = 100;
-  const cot = ok(
-    await pasajero('POST', '/datos/viajes/cotizar', {
-      servicio: 'moto',
-      origen: ORIGEN,
-      destino: DESTINO,
-      tarifaServicio: true,
-    }),
-    `cotizar ${nombre}`,
-  ).cotizacion;
   const v = ok(
     await pasajero('POST', '/datos/viajes', {
       cotizacionId: cot.id,
@@ -484,7 +494,7 @@ async function viajeDividido(T, comision, conSaldo, frenado) {
     `${nombre}: al terminar en mano ${fin.cobrarEnMano}, saldo ${fin.saldoDivoox}, partes ${JSON.stringify(fin.partes)}`,
   );
   casos.push(
-    `${nombre}: ${usado ? `saldo ${usado}, ` : ''}Pago Móvil ${parte} y efectivo ${p.resto - parte}; el conductor vio y confirmó cada parte y su prepago entregó ${comision}`,
+    `${nombre}: ${usado ? `saldo ${usado}, ` : ''}Pago Móvil ${parte} y efectivo ${p.resto - parte}; el conductor vio y confirmó cada parte`,
   );
 }
 

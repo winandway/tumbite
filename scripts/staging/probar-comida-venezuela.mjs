@@ -59,6 +59,8 @@ const CIUDAD = {
 };
 const LOCAL_REST = { lat: 8.6225, lng: -71.651 };
 const CASA = { lat: 8.6229, lng: -71.6512 }; // a unos 50 m: sin saltos de GPS imposibles
+// C-PAGO-DIVIDIDO: una casa a unos 6 km: el envío pasa de 2 $ y se puede dividir.
+const CASA_LEJOS = { lat: 8.6229, lng: -71.6962 };
 
 const casos = [];
 async function pedir(metodo, ruta, cuerpo, token, cabeceras = {}) {
@@ -356,7 +358,7 @@ try {
     return antes;
   }
   /** Del «acepto» del conductor hasta la puerta del cliente. */
-  async function llevar(id) {
+  async function llevar(id, casa = CASA) {
     const antes = await tomarSinSaldo(id);
     // C-COMIDA-PAGO-RESTAURANTE: con el conductor asegurado, el cliente paga la comida al restaurante.
     const pc = ok(
@@ -391,14 +393,22 @@ try {
       await resto('POST', `/datos/restaurante/pedidos/${id}/confirmar-recogida`, {}),
       'confirma la recogida',
     );
-    await ubicar(CASA);
+    // El servidor descarta los saltos de GPS de más de 180 km/h: a la casa lejana se llega con el
+    // tiempo de un viaje de verdad (unos 6 km en dos minutos).
+    if (casa !== CASA) await new Promise((listo) => setTimeout(listo, 125_000));
+    await ubicar(casa);
+    // La llegada la confirman dos lecturas en la puerta separadas unos segundos (como el celular).
+    if (casa !== CASA) {
+      await new Promise((listo) => setTimeout(listo, 8_000));
+      await ubicar(casa);
+    }
     // C-DESLIZAR-SIEMPRE: como la app, la foto de la puerta no cierra; se cierra deslizando.
     ok(
-      await foto(`/datos/repartidor/pedidos/${id}/foto-entrega`, tokens.sinSaldo, CASA),
+      await foto(`/datos/repartidor/pedidos/${id}/foto-entrega`, tokens.sinSaldo, casa),
       'foto de entrega',
     );
     ok(
-      await pobre('POST', `/datos/repartidor/pedidos/${id}/entregado`, { ...CASA, modo: 'puerta' }),
+      await pobre('POST', `/datos/repartidor/pedidos/${id}/entregado`, { ...casa, modo: 'puerta' }),
       'desliza para entregar',
     );
     return { antes, comida: pc.comida, envio: pc.envioAlConductor };
@@ -549,7 +559,10 @@ try {
       'cargar Saldo Divoox al cliente',
     );
   const antesSaldo = await saldoCli();
-  const tanteo = await pedirComida('transferencia_repartidor', { usarSaldoDivoox: true });
+  const tanteo = await pedirComida('transferencia_repartidor', {
+    usarSaldoDivoox: true,
+    ...CASA_LEJOS,
+  });
   const vt = await verPedido(tanteo.pedidoId);
   const usadoSaldo = Number(vt.saldoDivoox ?? 0);
   exigir(usadoSaldo > 0, 'el pedido no usó el Saldo Divoox del cliente');
@@ -558,22 +571,24 @@ try {
   // Si el resto alcanza para dividir, se cancela el tanteo (el saldo vuelve) y se pide dividido.
   let p6 = tanteo;
   let parte = null;
-  if (restoMano >= 200) {
-    ok(
-      await equipo('POST', `/datos/admin/pedidos/${tanteo.pedidoId}/cancelar`, {
-        motivo: 'Vuelta de pruebas',
-      }),
-      'cancelar el tanteo',
-    );
-    exigir((await saldoCli()) === antesSaldo, 'al cancelar, el saldo no volvió entero');
-    parte = 100;
-    p6 = await pedirComida('transferencia_repartidor', {
-      usarSaldoDivoox: true,
-      pagoMovilParte: parte,
-    });
-  }
+  // Con el saldo puesto, lo que queda puede no alcanzar para dividir: el pedido dividido va entonces
+  // sin saldo (el saldo ya se probó con el tanteo, que se cancela y lo devuelve).
+  const conSaldoDividido = restoMano >= 200;
+  ok(
+    await equipo('POST', `/datos/admin/pedidos/${tanteo.pedidoId}/cancelar`, {
+      motivo: 'Vuelta de pruebas',
+    }),
+    'cancelar el tanteo',
+  );
+  exigir((await saldoCli()) === antesSaldo, 'al cancelar, el saldo no volvió entero');
+  parte = 100;
+  p6 = await pedirComida('transferencia_repartidor', {
+    usarSaldoDivoox: conSaldoDividido,
+    pagoMovilParte: parte,
+    ...CASA_LEJOS,
+  });
   await aceptarRestaurante(p6.pedidoId);
-  await llevar(p6.pedidoId);
+  await llevar(p6.pedidoId, CASA_LEJOS);
   const v6 = await verPedido(p6.pedidoId);
   const pm6 = ok(
     await pobre('POST', `/datos/repartidor/pedidos/${p6.pedidoId}/pago-movil`, {
@@ -598,7 +613,7 @@ try {
   );
   casos.push(
     parte
-      ? `comida dividida: saldo ${usadoSaldo}, Pago Móvil ${parte} y efectivo ${v6.partes?.efectivo?.monto}; el conductor confirmó cada parte y se concilió`
+      ? `comida: saldo ${usadoSaldo} apartado y devuelto al cancelar; pedido dividido con ${conSaldoDividido ? `saldo ${v6.saldoDivoox}, ` : ''}Pago Móvil ${parte} y efectivo ${v6.partes?.efectivo?.monto}; el conductor confirmó cada parte y se concilió`
       : `comida con saldo ${usadoSaldo} + Pago Móvil ${restoMano} (el envío no alcanza para dividir); conciliado y, con un pedido cancelado, el saldo volvió`,
   );
 

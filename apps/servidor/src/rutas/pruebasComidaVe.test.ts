@@ -91,4 +91,21 @@ describe('C-COMIDA-VE-PUNTA-A-PUNTA: la herramienta del guion de comida en Venez
     expect(g?.activo).toBe(0);
     expect(await darRegaloConductorNuevo(m.DB, COMIDA_VE.sinSaldo)).toBe(0);
   });
+
+  it('C-COMIDA-VE-SIN-REGALO: si otra vuelta ya abrió El Vigía con el regalo encendido, el armado lo apaga', async () => {
+    const { m, interno } = escenario();
+    const z = CIUDAD_PRUEBAS_EL_VIGIA;
+    await m.DB.prepare(
+      'INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+    )
+      .bind(z.id, z.nombre, z.pais, z.moneda, z.lat, z.lng, z.radioKm)
+      .run();
+    await encenderRegalosDeFabrica({ REGALOS_CIUDAD_NUEVA: '1' }, m.DB, z.id, null);
+    expect((await interno('armar')).estado).toBe(200);
+    const g = await m.DB.prepare('SELECT activo FROM regalo_conductor_nuevo WHERE zona_id = ?')
+      .bind(z.id)
+      .first<{ activo: number }>();
+    expect(g?.activo).toBe(0);
+    expect(await darRegaloConductorNuevo(m.DB, COMIDA_VE.sinSaldo)).toBe(0);
+  });
 });

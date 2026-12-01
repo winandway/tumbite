@@ -114,10 +114,13 @@ pruebasComidaVe.post('/interno/pruebas/comida-ve/armar', async (c) => {
   // el regalo de arranque encendido (C-CIUDAD-NACE-CON-REGALOS), y el conductor «sin saldo» recibiría
   // 5 $ al conectarse. Se deja su regla creada y APAGADA (la fábrica no pisa una que ya existe). Donde
   // ya hay una regla (sitio de pruebas compartido) no se toca.
+  // Si otra vuelta (el guion de Moto, que abre la ciudad antes) ya la dejó encendida, se apaga: esta
+  // herramienta solo existe en los sitios de pruebas.
   const sinRegalo = db
     .prepare(
-      `INSERT OR IGNORE INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, actualizado_por)
-       VALUES (?, 500, 500, 0, ?)`,
+      `INSERT INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, actualizado_por)
+       VALUES (?, 500, 500, 0, ?)
+       ON CONFLICT(zona_id) DO UPDATE SET activo = 0, actualizado_por = excluded.actualizado_por`,
     )
     .bind(CIUDAD_PRUEBAS_EL_VIGIA.id, equipo);
   await db.batch([
