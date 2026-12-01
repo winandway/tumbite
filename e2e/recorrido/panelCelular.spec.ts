@@ -174,6 +174,41 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
       `+1248556${sufijo.slice(0, 3)}${i}`,
     );
   const ruta = await rutaSuperadmin(request, { authorization: `Bearer ${admin.token}` });
+  // Ciudades en varios estados de dos países: así País queda en «Todos» y Estado trae una lista
+  // (el caso que vio Richard: Bolívar, Florida, Mérida, Michigan…).
+  for (const [zid, nombre, pais, tz] of [
+    ['VE-BOL-CIUDADBOLIVAR', 'Ciudad Bolívar', 'VE', 'America/Caracas'],
+    ['VE-MER-ELVIGIA', 'El Vigía', 'VE', 'America/Caracas'],
+    ['US-MI-NOVI', 'Novi', 'US', 'America/Detroit'],
+  ])
+    sql(`INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+         VALUES ('${zid}', '${nombre}', '${pais}', 'USD', '${tz}', 10, -70, 15, 1)`);
+  const fallasEstado: string[] = [];
+  for (const ancho of [375, 700]) {
+    const c = await browser.newContext({
+      viewport: { width: ancho, height: 900 },
+      deviceScaleFactor: 2,
+    });
+    await c.addCookies([
+      { name: 'tumbite_sesion', value: admin.token, domain: 'localhost', path: '/' },
+    ]);
+    await c.addInitScript(() => localStorage.setItem('tumbite.idioma', 'es'));
+    const q = await c.newPage();
+    await q.goto(`/panel${ruta ? `/${ruta}` : ''}/verifications`);
+    await expect(q.getByTestId('selector-ciudad-estado').first()).toBeVisible({ timeout: 30_000 });
+    await expect(q.getByTestId('selector-ciudad-pais').first()).toContainText('Todos');
+    await q.getByTestId('selector-ciudad-estado').first().click();
+    await expect(q.getByRole('option')).not.toHaveCount(0);
+    const caja = q.locator('.selector-ciudad-pop input').first();
+    const alto = await caja.evaluate((e) => e.getBoundingClientRect().height);
+    const estados = await q.getByRole('option').count();
+    if (alto > 48)
+      fallasEstado.push(`a ${ancho} px el buscador de Estado mide ${Math.round(alto)} px de alto`);
+    if (estados < 4) fallasEstado.push(`a ${ancho} px la lista de Estado trae ${estados} opciones`);
+    if (CAPTURAS)
+      await q.screenshot({ path: join(CAPTURAS, `verifications-estado-abierto-${ancho}.png`) });
+    await c.close();
+  }
   const ctx = await browser.newContext({
     viewport: { width: 375, height: 812 },
     deviceScaleFactor: 2,
@@ -231,5 +266,5 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
     }
   }
   await ctx.close();
-  expect(fallas).toEqual([]);
+  expect([...fallasEstado, ...fallas]).toEqual([]);
 });
