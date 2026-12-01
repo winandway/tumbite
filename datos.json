@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-01 05:10",
+  "actualizado": "2026-12-01",
   "version": "fe71f3f",
   "ahora": "30 nov, noche: enlace directo a «Mi equipo» en vivo; Heriberto (Tucaní), Yuswaldo (Ciudad Guayana) y Rubén (El Vigía) son Gerentes de Zona; el mensaje de WhatsApp para los tres está listo.",
   "proximo": [
@@ -568,6 +568,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-01",
+      "titulo": "El bono de bienvenida se ve donde se aprueba",
+      "texto": "Todos los países. En Verificaciones, debajo de cada conductor, y en su ficha, sale la línea «Bono de bienvenida». En verde dice «5 USD entregado» con la fecha. En ámbar dice «pendiente» con el motivo, por ejemplo que todavía falta aprobar la moto. En gris dice por qué no le toca, por ejemplo que su cuenta es de antes del bono de su ciudad. Revisión de los últimos tres días: no faltaba ningún bono a quien le tocaba."
+    },
     {
       "fecha": "2026-12-01",
       "titulo": "Camila toma los datos por WhatsApp, una pregunta a la vez",
