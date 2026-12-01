@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type APIRequestContext, expect, test as setup } from '@playwright/test';
-import { sqlLocalTexto } from '../recorrido/sqlLocal';
+import { sqlLocal, sqlLocalTexto } from '../recorrido/sqlLocal';
 import { rutaSuperadmin } from '../recorrido/rutaSuperadmin';
 import { DATOS_SUPER } from './datosSuper';
 
@@ -113,10 +113,34 @@ setup('arma los datos del superadmin', async ({ request, page }) => {
   // Su código nace al azar y cambia el largo del enlace (y el alto de la tarjeta): se fija uno.
   sqlLocalTexto(`UPDATE equipos SET codigo = 'EQUIPO01' WHERE lider_id = '${ids[1]}'`);
 
+  // C-ALARMA-INSISTENTE y C-CAMILA-DATO-SUELTO (1 dic 2026): Lucía le escribe a Camila sin permiso de
+  // IA (su caso queda para el equipo) y después contesta solo con su número. Su celular está verificado
+  // y su correo no: la conversación de Soporte muestra el chulito verde y la marca gris.
+  sqlLocalTexto(
+    `UPDATE usuarios SET telefono_verificado_en = '2026-11-20 15:00:00', correo_confirmado_en = NULL WHERE id = '${ids[2]}'`,
+  );
+  const lucia = { authorization: `Bearer ${tokens[2]}` };
+  for (const texto of ['Hola, necesito ayuda con mi cuenta', '+1 305 555 0113']) {
+    const r = await request.post('/datos/camila/mensaje', {
+      headers: lucia,
+      data: { texto, canal: 'app' },
+    });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+  const [conversacion] = sqlLocal(
+    `SELECT id FROM camila_personas WHERE usuario_id = '${ids[2]}' LIMIT 1`,
+  );
+
   const ruta = await rutaSuperadmin(request, equipo);
   expect(ruta).toBeTruthy();
   writeFileSync(
     DATOS_SUPER,
-    JSON.stringify({ token: admin.token, ruta, verificar: ids[0], repartidor: ids[2] }),
+    JSON.stringify({
+      token: admin.token,
+      ruta,
+      verificar: ids[0],
+      repartidor: ids[2],
+      conversacion: String(conversacion?.id ?? ''),
+    }),
   );
 });

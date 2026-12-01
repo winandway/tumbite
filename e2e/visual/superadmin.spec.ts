@@ -21,7 +21,13 @@ const FECHA_REAL = new RegExp(
 );
 const idioma = () => test.info().project.metadata.idioma as 'es' | 'en';
 
-type Datos = { token: string; ruta: string; verificar: string; repartidor: string };
+type Datos = {
+  token: string;
+  ruta: string;
+  verificar: string;
+  repartidor: string;
+  conversacion: string;
+};
 const datos = () => JSON.parse(readFileSync(DATOS_SUPER, 'utf8')) as Datos;
 
 async function entrar(page: Page, d: Datos) {
@@ -116,6 +122,26 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
       mask: tapar(page),
       stylePath: ESTABLE,
     });
+  });
+
+  // C-CELULAR-VERIFICADO y C-CAMILA-DATO-SUELTO (1 dic 2026, Gerencia: «que esa pantalla quede con
+  // candado»): la conversación de Soporte, con el celular y el correo de la cuenta y sus marcas, y la
+  // respuesta de Camila al número suelto.
+  test('Soporte · conversación', async ({ page }) => {
+    const d = datos();
+    await abrir(page, `camila?view=conversacion&person=${d.conversacion}`);
+    await expect(page.getByTestId('camila-cuenta')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Ya ubiqué tu cuenta|I found your account/).first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await quieta(page);
+    await expect(page.getByTestId('camila-hilo')).toHaveScreenshot(
+      'super-soporte-conversacion.png',
+      {
+        mask: tapar(page),
+        stylePath: ESTABLE,
+      },
+    );
   });
 
   test('Gerentes de Zona', async ({ page }) => {
