@@ -128,4 +128,69 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
       stylePath: ESTABLE,
     });
   });
+
+  // C-CAMPANA-PANEL (1 dic 2026): sus números cambian con cada cuenta nueva de la corrida; para que la
+  // captura compare el DISEÑO, la lectura de la campaña responde siempre lo mismo (datos de ejemplo).
+  test('Campaña', async ({ page }) => {
+    await page.route('**/datos/admin/campana*', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(CAMPANA_EJEMPLO) }),
+    );
+    await abrir(page, 'campaign');
+    await expect(page.getByTestId('campana').getByText('Ciudad de Ejemplo (US)')).toBeVisible({
+      timeout: 30_000,
+    });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-campana.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
 });
+
+const CAMPANA_EJEMPLO = {
+  desde: '2026-11-18',
+  hasta: '2026-12-01',
+  conductores: { registros: 48, meta: 30, codigo: 12, directo: 6, aprobados: 21, primerViaje: 9 },
+  clientes: { registros: 35, meta: 20, codigo: 0, directo: 15, primerViaje: 11 },
+  porDia: Array.from({ length: 14 }, (_, i) => {
+    const dia = `2026-${i < 13 ? '11' : '12'}-${String(i < 13 ? 18 + i : 1).padStart(2, '0')}`;
+    const n = (i * 7) % 9;
+    return { dia, conductores: n + 1, clientes: n, meta: n, codigo: 1, directo: n };
+  }).reverse(),
+  porCiudad: [
+    {
+      zonaId: 'US-XX-EJEMPLO',
+      ciudad: 'Ciudad de Ejemplo',
+      pais: 'US',
+      conductores: 30,
+      aprobados: 14,
+      primerViaje: 6,
+      clientes: 25,
+      clientesPrimerViaje: 8,
+      meta: 33,
+      codigo: 10,
+      directo: 12,
+      sinGerente: 4,
+    },
+    {
+      zonaId: 'VE-XX-EJEMPLO',
+      ciudad: 'Otra Ciudad de Ejemplo',
+      pais: 'VE',
+      conductores: 18,
+      aprobados: 7,
+      primerViaje: 3,
+      clientes: 10,
+      clientesPrimerViaje: 3,
+      meta: 17,
+      codigo: 2,
+      directo: 9,
+      sinGerente: 0,
+    },
+  ],
+  bienvenida: {
+    clientes: { personas: 12, monto: 6000 },
+    conductores: { personas: 5, monto: 2500 },
+  },
+  sinGerente: 4,
+};
