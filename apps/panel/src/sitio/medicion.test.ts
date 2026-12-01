@@ -11,13 +11,14 @@ const guion = readFileSync(join(__dirname, '..', '..', 'public', 'medicion.js'),
 const PIXEL = '4631060977137296';
 
 type Fbq = { queue: unknown[][] };
-function cargar(ruta: string, conPixel = true) {
+function cargar(ruta: string, conPixel = true, prueba = false) {
   delete (window as unknown as Record<string, unknown>).divooxMeta;
   delete (window as unknown as Record<string, unknown>).fbq;
   delete (window as unknown as Record<string, unknown>)._fbq;
-  document.head.innerHTML = conPixel
-    ? `<meta name="divoox-meta-pixel" content="${PIXEL}"><script></script>`
-    : '<script></script>';
+  document.head.innerHTML =
+    (conPixel ? `<meta name="divoox-meta-pixel" content="${PIXEL}">` : '') +
+    (prueba ? '<meta name="divoox-meta-prueba" content="1">' : '') +
+    '<script></script>';
   document.body.innerHTML = '';
   window.history.replaceState(null, '', ruta);
   const beacons: { url: string; cuerpo: Blob }[] = [];
@@ -109,5 +110,21 @@ describe('C-META-MEDICION: medicion.js', () => {
     a.click();
     expect(a.href).toContain('referrer=');
     expect(beacons).toHaveLength(0);
+  });
+
+  it('C-META-SOLO-PRODUCCION: en pruebas el píxel no manda nada si no se abrió desde «Probar eventos»', () => {
+    sessionStorage.clear();
+    const { beacons } = cargar('/join/EQUIPOYBH', true, true);
+    expect((window as unknown as { fbq?: unknown }).fbq).toBeUndefined();
+    expect(beacons).toHaveLength(0);
+  });
+
+  it('C-META-SOLO-PRODUCCION: en pruebas, con ?meta_prueba=1 sí mide (y lo recuerda en la pestaña)', () => {
+    sessionStorage.clear();
+    const { fbq } = cargar('/?meta_prueba=1', true, true);
+    expect(llamadas(fbq())[0]).toEqual(['init', PIXEL]);
+    const otra = cargar('/download', true, true);
+    expect(llamadas(otra.fbq())[0]).toEqual(['init', PIXEL]);
+    sessionStorage.clear();
   });
 });

@@ -290,10 +290,16 @@ async function abrir() {
       ...llavesStripePrueba(),
       // C-META-MEDICION: el píxel y la API de Conversiones de Meta, solo si quien abre la vista previa
       // los pasa (META_PIXEL_ID, META_CAPI_TOKEN, META_TEST_EVENT_CODE). Sin ellos, nada de Meta.
-      ...(process.env.META_PIXEL_ID ? { META_PIXEL_ID: process.env.META_PIXEL_ID } : {}),
-      ...(process.env.META_CAPI_TOKEN ? { META_CAPI_TOKEN: process.env.META_CAPI_TOKEN } : {}),
-      ...(process.env.META_TEST_EVENT_CODE
-        ? { META_TEST_EVENT_CODE: process.env.META_TEST_EVENT_CODE }
+      // C-META-SOLO-PRODUCCION (1 dic 2026): SIEMPRE con código de prueba; sin él, nada de Meta (una
+      // vista previa con el píxel suelto mandó cientos de eventos reales de las pruebas automáticas).
+      ...(process.env.META_PIXEL_ID && process.env.META_TEST_EVENT_CODE
+        ? {
+            META_PIXEL_ID: process.env.META_PIXEL_ID,
+            META_TEST_EVENT_CODE: process.env.META_TEST_EVENT_CODE,
+            ...(process.env.META_CAPI_TOKEN
+              ? { META_CAPI_TOKEN: process.env.META_CAPI_TOKEN }
+              : {}),
+          }
         : {}),
     };
     if (secretos.STRIPE_SECRET_KEY)

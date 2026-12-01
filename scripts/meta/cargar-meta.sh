@@ -7,6 +7,7 @@
 # Nunca imprime el token. Uso (desde la raíz del repo):
 #   bash scripts/meta/cargar-meta.sh pruebas
 #   bash scripts/meta/cargar-meta.sh produccion --aprobado-por-richard
+#   APAGAR=si bash scripts/meta/cargar-meta.sh pruebas   (borra las tres variables y republica)
 set -euo pipefail
 DESTINO="${1:-}"
 PIXEL=4631060977137296
@@ -33,6 +34,11 @@ borrar() {
     | curl -s -X POST "$API/borrar_variable" -H "Authorization: Bearer $K" -H 'content-type: application/json' --data @- >/dev/null || true
   echo "$1 borrada"
 }
+if [[ "${APAGAR:-}" == si ]]; then
+  borrar META_PIXEL_ID; borrar META_CAPI_TOKEN; borrar META_TEST_EVENT_CODE
+  curl -s -X POST "$API/republicar" -H "Authorization: Bearer $K" >/dev/null
+  echo "Listo: medición de Meta apagada en $SITIO y republicado."; exit 0
+fi
 guardar META_PIXEL_ID "$PIXEL" no
 if [[ -s "$CONF/meta-capi-token" ]]; then
   guardar META_CAPI_TOKEN "$(tr -d '[:space:]' < "$CONF/meta-capi-token")" si
