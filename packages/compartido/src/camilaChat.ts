@@ -143,7 +143,7 @@ const CHAT_ES = {
   capturaAviso: 'Antes de adjuntarla, tapa cualquier contraseña o número de tarjeta.',
   // C-QUIEN-LO-VE (décimo dictamen del auditor): con el permiso de IA dado, también la lee la asistente.
   capturaPrivada:
-    'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente (Google Gemini). Se borra a los 90 días.',
+    'Solo la ve el equipo de Divoox y, si diste tu permiso de IA, también nuestra asistente. Se borra a los 90 días.',
   subirArchivos: 'Subir desde archivos',
   tomarFoto: 'Tomar foto',
   adjuntar: 'Adjuntar captura',
@@ -193,7 +193,7 @@ const CHAT_EN: typeof CHAT_ES = {
   capturaTitulo: 'Attach your screenshot',
   capturaAviso: 'Before attaching it, cover any password or card number.',
   capturaPrivada:
-    'Only the Divoox team sees it and, if you gave your AI permission, our assistant (Google Gemini) too. It’s deleted after 90 days.',
+    'Only the Divoox team sees it and, if you gave your AI permission, our assistant too. It’s deleted after 90 days.',
   subirArchivos: 'Upload from files',
   tomarFoto: 'Take photo',
   adjuntar: 'Attach screenshot',
@@ -313,14 +313,14 @@ const PERMISO_IA_CHAT = {
   es: {
     titulo: 'Antes de escribirnos: tu permiso',
     texto:
-      'Para responderte más rápido, lo que escribas aquí y las capturas que adjuntes se procesan con un servicio de inteligencia artificial de otra empresa, Google (Gemini), por encargo nuestro y solo para atenderte. Puedes decir que no.',
+      'Para responderte más rápido, lo que escribas aquí y las capturas que adjuntes se procesan con un servicio de inteligencia artificial de un proveedor externo, por encargo nuestro y solo para atenderte. Puedes decir que no.',
     si: 'Sí, doy mi permiso',
     no: 'No, que me atienda una persona',
     nota: 'Si eliges que no, nada de lo que escribas se envía a ese servicio: tu mensaje llega a nuestro equipo y una persona te responde aquí mismo. Puedes cambiarlo cuando quieras en Ajustes.',
     error: 'No se pudo guardar tu respuesta. Revisa tu conexión e inténtalo otra vez.',
     ajuste: 'Ayuda con inteligencia artificial',
     ajusteAyuda:
-      'Con tu permiso, lo que escribes en el chat de ayuda y las capturas que adjuntas se procesan con un servicio de inteligencia artificial de otra empresa, Google (Gemini), para responderte más rápido. Sin tu permiso, te atiende una persona de nuestro equipo.',
+      'Con tu permiso, lo que escribes en el chat de ayuda y las capturas que adjuntas se procesan con un servicio de inteligencia artificial de un proveedor externo, para responderte más rápido. Sin tu permiso, te atiende una persona de nuestro equipo.',
     permitido: 'Permitido',
     noPermitido: 'No permitido',
     sinContestar: 'Todavía no has contestado',
@@ -330,14 +330,14 @@ const PERMISO_IA_CHAT = {
   en: {
     titulo: 'Before you write to us: your permission',
     texto:
-      'To answer you faster, what you write here and the screenshots you attach are processed with an artificial intelligence service from another company, Google (Gemini), on our behalf and only to help you. You can say no.',
+      'To answer you faster, what you write here and the screenshots you attach are processed with an artificial intelligence service from an outside provider, on our behalf and only to help you. You can say no.',
     si: 'Yes, I give my permission',
     no: 'No, have a person help me',
     nota: 'If you choose no, nothing you write is sent to that service: your message goes to our team and a person replies right here. You can change this anytime in Settings.',
     error: 'Couldn’t save your answer. Check your connection and try again.',
     ajuste: 'Help with artificial intelligence',
     ajusteAyuda:
-      'With your permission, what you write in the help chat and the screenshots you attach are processed with an artificial intelligence service from another company, Google (Gemini), to answer you faster. Without your permission, a person on our team helps you.',
+      'With your permission, what you write in the help chat and the screenshots you attach are processed with an artificial intelligence service from an outside provider, to answer you faster. Without your permission, a person on our team helps you.',
     permitido: 'Allowed',
     noPermitido: 'Not allowed',
     sinContestar: 'You haven’t answered yet',

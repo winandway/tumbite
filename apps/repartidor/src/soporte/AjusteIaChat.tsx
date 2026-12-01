@@ -8,7 +8,7 @@ const T = {
   es: {
     ajuste: 'Revisión con inteligencia artificial',
     ayuda:
-      'Google (Gemini) analiza las fotos de tus documentos y tus mensajes del chat de ayuda. Si todo cuadra, una revisión automática puede aprobarte sin una persona; si algo no cuadra, lo revisa una persona de nuestro equipo. Si lo retiras, una persona revisa todo.',
+      'La inteligencia artificial analiza las fotos de tus documentos y tus mensajes del chat de ayuda. Si todo cuadra, una revisión automática puede aprobarte sin una persona; si algo no cuadra, lo revisa una persona de nuestro equipo. Si lo retiras, una persona revisa todo.',
     permitido: 'Permitida',
     noPermitido: 'Solo revisión por una persona',
     sinContestar: 'Sin contestar',
@@ -19,7 +19,7 @@ const T = {
   en: {
     ajuste: 'Review with artificial intelligence',
     ayuda:
-      'Google (Gemini) analyzes your document photos and your help chat messages. If everything matches, an automated check can approve you without a person; if something doesn’t match, a person on our team reviews it. If you withdraw it, a person reviews everything.',
+      'Artificial intelligence analyzes your document photos and your help chat messages. If everything matches, an automated check can approve you without a person; if something doesn’t match, a person on our team reviews it. If you withdraw it, a person reviews everything.',
     permitido: 'Allowed',
     noPermitido: 'Review by a person only',
     sinContestar: 'Not answered',

@@ -11,10 +11,10 @@ export const TEXTOS_AVISO_IA = {
   es: {
     titulo: 'Cómo revisamos tus documentos',
     texto:
-      'Para verificar tu documento de identidad, licencia, seguro y la foto de tu cara, y para contestarte en el chat de ayuda, usamos un servicio automático de inteligencia artificial de Google (Gemini). Reciben tus fotos y tus mensajes. Si todo cuadra, una revisión automática puede aprobar tu verificación sin una persona. Nunca te rechaza una máquina: si algo no cuadra, lo revisa una persona de nuestro equipo. Puedes cambiar esto cuando quieras en tu perfil. Más información en nuestra política de privacidad.',
+      'Para verificar tu documento de identidad, licencia, seguro y la foto de tu cara, y para contestarte en el chat de ayuda, usamos un servicio automático de inteligencia artificial de un proveedor externo. Recibe tus fotos y tus mensajes. Si todo cuadra, una revisión automática puede aprobar tu verificación sin una persona. Nunca te rechaza una máquina: si algo no cuadra, lo revisa una persona de nuestro equipo. Puedes cambiar esto cuando quieras en tu perfil. Más información en nuestra política de privacidad.',
     politica: 'Ver la política de privacidad',
     casilla:
-      'Doy mi permiso para que Google (Gemini) analice mis fotos de documentos y mis mensajes de ayuda como se explica arriba.',
+      'Doy mi permiso para que mis fotos de documentos y mis mensajes de ayuda se revisen con inteligencia artificial, como se explica arriba.',
     boton: 'Aceptar y continuar',
     alternativa: 'Prefiero revisión solo por una persona',
     falta: 'Marca la casilla para continuar.',
@@ -22,10 +22,10 @@ export const TEXTOS_AVISO_IA = {
   en: {
     titulo: 'How we check your documents',
     texto:
-      'To verify your ID, license, insurance and a photo of your face, and to answer you in the help chat, we use an automated artificial intelligence service from Google (Gemini). It receives your photos and your messages. If everything matches, an automated check can approve your verification without a person. A machine never rejects you: if something doesn’t match, a person on our team reviews it. You can change this anytime in your profile. More in our privacy policy.',
+      'To verify your ID, license, insurance and a photo of your face, and to answer you in the help chat, we use an automated artificial intelligence service from an outside provider. It receives your photos and your messages. If everything matches, an automated check can approve your verification without a person. A machine never rejects you: if something doesn’t match, a person on our team reviews it. You can change this anytime in your profile. More in our privacy policy.',
     politica: 'See the privacy policy',
     casilla:
-      'I give my permission for Google (Gemini) to analyze my document photos and help messages as explained above.',
+      'I give my permission for my document photos and help messages to be reviewed with artificial intelligence, as explained above.',
     boton: 'Accept and continue',
     alternativa: 'I prefer review by a person only',
     falta: 'Check the box to continue.',
