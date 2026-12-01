@@ -17,8 +17,8 @@ const APPS = [
   },
   {
     id: '6829108322',
-    subtitulo: { 'en-US': 'For restaurants: get orders', 'es-MX': 'Para restaurantes' },
-    lema: { 'en-US': 'For restaurants.', 'es-MX': 'Para restaurantes.' },
+    subtitulo: { 'en-US': 'Restaurant & store orders', 'es-MX': 'Pedidos para tu negocio' },
+    lema: { 'en-US': 'For merchants.', 'es-MX': 'Para comercios.' },
   },
 ];
 

@@ -73,7 +73,7 @@ const TEMAS = {
   'Divoox Restaurants (restaurante)': {
     fondo: '#101010',
     resalte: '#F20D20',
-    etiqueta: ['FOR RESTAURANTS', 'PARA RESTAURANTES'],
+    etiqueta: ['FOR MERCHANTS', 'PARA COMERCIOS'],
     color: '#F20D20',
   },
 };
