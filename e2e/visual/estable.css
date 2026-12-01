@@ -1,0 +1,13 @@
+/*
+ * C-CANDADO-VISUAL-PRIVADO (1 dic 2026): solo para las capturas del candado. Lo que va tapado porque
+ * cambia en cada corrida (el enlace del equipo, el código) no debe mover el alto de la pantalla: va en
+ * una sola línea de alto fijo. El diseño real no cambia; esto solo existe mientras se toma la foto.
+ */
+code {
+  display: inline-block !important;
+  max-width: 100% !important;
+  height: 1.5em !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  vertical-align: bottom !important;
+}
