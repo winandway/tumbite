@@ -200,6 +200,77 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(tarjeta).toHaveScreenshot('driver-tarjeta-regalo.png');
   });
 
+  // C-MIS-COMERCIOS (1 dic 2026): «Mis comercios» del Gerente de Zona en «Mi equipo», con dos comercios
+  // de ejemplo (uno en revisión y sin productos, otro ya vendiendo). Los datos van fijos: la pantalla
+  // es lo que se cuida aquí; los datos reales los cuida comerciosEquipo.test.ts.
+  test('driver-mis-comercios', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    const ejemplo = (id: string, extra: Record<string, unknown>) => ({
+      usuarioId: id,
+      telefonoVerificado: true,
+      origen: 'codigo',
+      desde: '2026-12-01 10:00:00',
+      ...extra,
+    });
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({
+        json: {
+          codigo: 'EJEMPLO01',
+          enlace: 'https://divoox.com/join/EJEMPLO01',
+          ganado: 0,
+          invitados: [],
+          equipo: {
+            nombre: en() ? 'Sample Team' : 'Equipo Ejemplo',
+            codigo: 'EJEMPLO01',
+            enlace: 'https://divoox.com/join/EJEMPLO01',
+            personas: [],
+            comercios: [
+              ejemplo('c-ejemplo-1', {
+                nombre: en() ? 'Corner Market' : 'Mercadito Ejemplo',
+                telefono: '+12485550101',
+                tienda: {
+                  id: 't1',
+                  nombre: en() ? 'Corner Market' : 'Mercadito Ejemplo',
+                  estado: 'pendiente',
+                  tipo: 'supermercado',
+                },
+                productos: 0,
+                pedidos: 0,
+                saldo: null,
+                faltan: [
+                  { clave: 'en_revision', quien: 'divoox' },
+                  { clave: 'sin_productos', quien: 'comercio' },
+                ],
+              }),
+              ejemplo('c-ejemplo-2', {
+                nombre: en() ? 'Pizza Example' : 'Pizzería Ejemplo',
+                telefono: '+12485550102',
+                telefonoVerificado: false,
+                tienda: {
+                  id: 't2',
+                  nombre: en() ? 'Pizza Example' : 'Pizzería Ejemplo',
+                  estado: 'aprobado',
+                  tipo: 'restaurante',
+                },
+                productos: 24,
+                pedidos: 3,
+                saldo: { disponible: 1500, moneda: 'USD', sinSaldo: false },
+                faltan: [],
+              }),
+            ],
+          },
+        },
+      }),
+    );
+    await page.goto('/driver/equipo');
+    const seccion = page.getByTestId('mis-comercios');
+    await expect(seccion).toBeVisible({ timeout: 45_000 });
+    await seccion.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(seccion).toHaveScreenshot('driver-mis-comercios.png');
+  });
+
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);

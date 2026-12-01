@@ -91,6 +91,8 @@ type Recibo = {
   deuda?: number;
 };
 type Conductor = { id: string; nombre: string; telefonoFinal: string; conFoto: boolean };
+/** C-VENTA-COMERCIO: un comercio de su equipo (con su tienda creada). */
+type ComercioVenta = { usuarioId: string; nombre: string; estado: string };
 type Movimiento = {
   tipo: string;
   numero: string;
@@ -999,6 +1001,22 @@ function Vender({
   });
   const v = b.valores;
   const [conductor, setConductor] = useState<Conductor | null>(null);
+  // C-VENTA-COMERCIO: o un comercio de su equipo (se vende igual, con su PIN).
+  const [comercios, setComercios] = useState<ComercioVenta[] | null>(null);
+  const [comercio, setComercio] = useState<ComercioVenta | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ comercios: ComercioVenta[] }>('GET', '/datos/agent/businesses')
+      .then((r) => vivo && setComercios(r.comercios))
+      .catch((x: unknown) => {
+        console.warn('agente: no se pudieron leer sus comercios', x);
+        if (vivo) setComercios([]);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const quien = conductor ?? comercio;
   const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -1033,17 +1051,21 @@ function Vender({
     }
   }
   async function vender() {
-    if (!conductor || !montoOk || ocupado) return;
+    if (!quien || !montoOk || ocupado) return;
     setError('');
     setOcupado(true);
     try {
-      const r = await pedir<{ recibo: Recibo }>('POST', '/datos/agent/sales', {
-        conductorId: conductor.id,
-        monto: centavos,
-        idem: idem.current,
-        medio: conPagoMovil ? medio : 'efectivo',
-        pin,
-      });
+      const r = await pedir<{ recibo: Recibo }>(
+        'POST',
+        comercio ? '/datos/agent/business-sales' : '/datos/agent/sales',
+        {
+          ...(comercio ? { usuarioId: comercio.usuarioId } : { conductorId: conductor!.id }),
+          monto: centavos,
+          idem: idem.current,
+          medio: conPagoMovil ? medio : 'efectivo',
+          pin,
+        },
+      );
       await b.limpiar();
       alTerminar(r.recibo);
     } catch (x) {
@@ -1065,58 +1087,85 @@ function Vender({
           </button>
         </p>
       ) : null}
-      {!conductor ? (
-        <form onSubmit={buscar} noValidate>
-          <p className="pista">{t.venderPaso}</p>
-          <Campo
-            casilla="celular"
-            etiqueta={t.telefono}
-            tipo="tel"
-            valor={v.telefono}
-            cambiar={(x) => b.cambiar('telefono', x)}
-            autoComplete="off"
-            placeholder={t.telefono}
-          />
-          <Campo
-            etiqueta={t.oCodigo}
-            valor={v.codigo}
-            cambiar={(x) => b.cambiar('codigo', x.toUpperCase())}
-            autoComplete="off"
-            placeholder={t.oCodigo}
-          />
-          {error ? (
-            <p className="error-general" role="alert">
-              {error}
-            </p>
+      {!quien ? (
+        <>
+          <form onSubmit={buscar} noValidate>
+            <p className="pista">{t.venderPaso}</p>
+            <Campo
+              casilla="celular"
+              etiqueta={t.telefono}
+              tipo="tel"
+              valor={v.telefono}
+              cambiar={(x) => b.cambiar('telefono', x)}
+              autoComplete="off"
+              placeholder={t.telefono}
+            />
+            <Campo
+              etiqueta={t.oCodigo}
+              valor={v.codigo}
+              cambiar={(x) => b.cambiar('codigo', x.toUpperCase())}
+              autoComplete="off"
+              placeholder={t.oCodigo}
+            />
+            {error ? (
+              <p className="error-general" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="agente-botones">
+              <button
+                type="submit"
+                className="boton"
+                disabled={ocupado || (!v.telefono.trim() && !v.codigo.trim())}
+              >
+                {ocupado ? t.enviando : t.buscar}
+              </button>
+              <button type="button" className="enlace" onClick={alVolver}>
+                {t.volver}
+              </button>
+            </div>
+          </form>
+          {comercios ? (
+            <div className="agente-comercios" data-testid="agente-comercios">
+              <h2>{t.misComercios}</h2>
+              {comercios.length ? (
+                comercios.map((c) => (
+                  <button
+                    key={c.usuarioId}
+                    type="button"
+                    className="boton secundario"
+                    data-testid={`agente-comercio-${c.usuarioId}`}
+                    onClick={() => {
+                      setError('');
+                      setComercio(c);
+                    }}
+                  >
+                    {c.nombre}
+                  </button>
+                ))
+              ) : (
+                <p className="pista">{t.sinComercios}</p>
+              )}
+            </div>
           ) : null}
-          <div className="agente-botones">
-            <button
-              type="submit"
-              className="boton"
-              disabled={ocupado || (!v.telefono.trim() && !v.codigo.trim())}
-            >
-              {ocupado ? t.enviando : t.buscar}
-            </button>
-            <button type="button" className="enlace" onClick={alVolver}>
-              {t.volver}
-            </button>
-          </div>
-        </form>
+        </>
       ) : (
         <div className="agente-ficha" data-testid="agente-venta">
           <div className="agente-persona">
-            <FotoConductor objeto={conductor.id} conFoto={conductor.conFoto} t={t} />
+            {conductor ? (
+              <FotoConductor objeto={conductor.id} conFoto={conductor.conFoto} t={t} />
+            ) : null}
             <div>
-              <small>{t.conductor}</small>
-              <strong>{conductor.nombre}</strong>
-              {conductor.telefonoFinal ? (
+              <small>{conductor ? t.conductor : t.comercio}</small>
+              <strong>{quien.nombre}</strong>
+              {conductor?.telefonoFinal ? (
                 <span>{t.telefonoFinal(conductor.telefonoFinal)}</span>
               ) : null}
             </div>
           </div>
           {revisando ? (
             <div className="agente-confirmar" data-testid="agente-confirmar">
-              <p>{t.confirmaVenta(cobra, conductor.nombre)}</p>
+              <p>{t.confirmaVenta(cobra, quien.nombre)}</p>
               {conPagoMovil ? (
                 <fieldset className="agente-medio" data-testid="agente-medio">
                   <legend>{tc.medio}</legend>
@@ -1220,6 +1269,7 @@ function Vender({
                   onClick={() => {
                     setError('');
                     setConductor(null);
+                    setComercio(null);
                   }}
                 >
                   {t.otroConductor}

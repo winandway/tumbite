@@ -152,6 +152,7 @@ export * from './invitacionEnlace';
 export * from './modeloZona';
 export * from './gerenteZona';
 export * from './fichaFalta';
+export * from './fichaComercio';
 export * from './rastro';
 export * from './pagoComidaVista';
 export * from './campanaVista';

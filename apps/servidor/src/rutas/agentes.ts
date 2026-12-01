@@ -1,3 +1,4 @@
+import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -226,7 +227,9 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular
     de: 'avisos',
     para: a.correo,
     idioma: en ? 'en' : 'es',
-    asunto: en ? `Your Divoox Zone Manager code: ${codigo}` : `Tu código de Gerente de Zona Divoox: ${codigo}`,
+    asunto: en
+      ? `Your Divoox Zone Manager code: ${codigo}`
+      : `Tu código de Gerente de Zona Divoox: ${codigo}`,
     texto: en
       ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nYour code to sign in to your Divoox Zone Manager panel is ${codigo}. It works once and expires in ${MINUTOS_CODIGO} minutes.\n\nIf you didn’t try to sign in, tell Divoox right away.`
       : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nTu código para entrar a tu panel de Gerente de Zona Divoox es ${codigo}. Sirve una vez y vence en ${MINUTOS_CODIGO} minutos.\n\nSi no intentaste entrar, avísale a Divoox enseguida.`,
@@ -401,7 +404,9 @@ async function mandarEnlaceClave(
     de: 'avisos',
     para: a.correo,
     idioma: en ? 'en' : 'es',
-    asunto: en ? 'Set your Divoox Zone Manager password' : 'Crea tu contraseña de Gerente de Zona Divoox',
+    asunto: en
+      ? 'Set your Divoox Zone Manager password'
+      : 'Crea tu contraseña de Gerente de Zona Divoox',
     texto: en
       ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nTap this link to set the password for your Divoox Zone Manager panel (it works once and expires in ${HORAS_ENLACE} hours):\n\n${enlace}\n\nIf you weren’t expecting this, do nothing.`
       : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nToca este enlace para crear la contraseña de tu panel de Gerente de Zona Divoox (sirve una vez y vence en ${HORAS_ENLACE} horas):\n\n${enlace}\n\nSi no esperabas este correo, no hagas nada.`,
@@ -536,6 +541,40 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
     {
       recibo: await venderSaldo(c.env, base(c), a, {
         conductorId: d.conductorId,
+        monto: d.monto,
+        idem: d.idem,
+        medio: d.medio,
+        ip: ipDe(c),
+      }),
+    },
+    201,
+  );
+});
+
+/** C-VENTA-COMERCIO: los comercios de su equipo a los que puede venderles saldo. */
+agentes.get('/agent/businesses', async (c) => {
+  const a = await exigirAgente(c);
+  return c.json({ comercios: await comerciosDelAgente(base(c), a) });
+});
+
+/** C-VENTA-COMERCIO: vender saldo a un comercio de su equipo, con su PIN (como a un conductor). */
+agentes.post('/agent/business-sales', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      usuarioId: z.string().min(1).max(64),
+      monto: z.number().int().min(1).max(TOPES_AGENTE.ventaMaxima),
+      idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+      medio: z.enum(['efectivo', 'pago_movil']).default('efectivo'),
+      pin: zPin,
+    }),
+  );
+  await exigirPin(base(c), a, d.pin);
+  return c.json(
+    {
+      recibo: await venderSaldoComercio(base(c), a, {
+        usuarioId: d.usuarioId,
         monto: d.monto,
         idem: d.idem,
         medio: d.medio,
@@ -824,7 +863,11 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     )
     .run();
   if (!r.meta.changes)
-    throw new ErrorDatos('Ya hay un Gerente de Zona con el correo de esa cuenta.', 'usuarioId', 409);
+    throw new ErrorDatos(
+      'Ya hay un Gerente de Zona con el correo de esa cuenta.',
+      'usuarioId',
+      409,
+    );
   await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
   const agente = (await listarAgentes(db, id))[0];
   const bienvenida = await bienvenidaAgente(c.env, db, {

@@ -313,6 +313,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/gerentes-zona': 'dinero.ver',
   'GET /admin/gerentes-zona/:id/liquidaciones': 'dinero.ver',
   'POST /admin/gerentes-zona': 'dinero.configurar',
+  // C-MIS-COMERCIOS: ligar un comercio que ya existía a «Mis comercios» de un Gerente.
+  'POST /admin/comercios-equipo': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/ascender': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/zona': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/quitar': 'dinero.configurar',
@@ -877,6 +879,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/gerentes-zona': DINERO,
   'GET /admin/gerentes-zona/:id/liquidaciones': DINERO,
   'POST /admin/gerentes-zona': DINERO,
+  'POST /admin/comercios-equipo': DINERO,
   'POST /admin/gerentes-zona/:id/ascender': DINERO,
   'POST /admin/gerentes-zona/:id/zona': DINERO,
   'POST /admin/gerentes-zona/:id/quitar': DINERO,

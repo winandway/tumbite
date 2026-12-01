@@ -1,3 +1,4 @@
+import { type ComercioEquipo, comerciosDelEquipo } from './comerciosEquipo';
 import { barraActivacion } from './activacion';
 import type { Env } from './env';
 import { faltanDeBarra } from './kycSimple';
@@ -82,6 +83,8 @@ export type VistaEquipoLider = {
   linea: boolean;
   contadores: ContadoresEquipo;
   personas: PersonaEquipo[];
+  /** C-MIS-COMERCIOS: los comercios del equipo. */
+  comercios: ComercioEquipo[];
 };
 
 /** El equipo activo del que es líder (uno por líder). */
@@ -211,5 +214,7 @@ export async function equipoDelLider(
       carreras: personas.reduce((s, p) => s + p.carreras, 0),
     },
     personas,
+    // C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta.
+    comercios: await comerciosDelEquipo(db, e.id),
   };
 }

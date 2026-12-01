@@ -521,6 +521,8 @@ export async function borrarCuenta(
       // Su lugar en una línea o equipo y su pedido de entrar a una.
       'miembros_equipo',
       'pedidos_linea',
+      // C-MIS-COMERCIOS: su lugar en «Mis comercios» de un Gerente.
+      'comercios_equipo',
     ].map((t) => db.prepare(`DELETE FROM ${t} WHERE usuario_id = ?`).bind(u.id)),
     db.prepare('DELETE FROM ajustes_seguridad WHERE cliente_id = ?').bind(u.id),
     db.prepare('DELETE FROM recorridos_compartidos WHERE repartidor_id = ?').bind(u.id),

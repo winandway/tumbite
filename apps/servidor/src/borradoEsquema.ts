@@ -232,6 +232,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tarjetas_regalo: 'dinero',
   usos_cupon: 'dinero',
   ventas_saldo_agente: 'dinero',
+  // C-VENTA-COMERCIO: la venta de saldo del Gerente a un comercio (importes y números internos).
+  ventas_saldo_comercio: 'dinero',
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
   gerente_liquidaciones: 'dinero',
   viajes_pago_movil: 'dinero',
