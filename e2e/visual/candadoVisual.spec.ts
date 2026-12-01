@@ -189,8 +189,12 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
       }),
     );
     await page.goto('/driver');
+    // En Inicio de Driver la tarjeta se vuelve a leer cuando llega el saldo: se espera la pantalla
+    // quieta y recién entonces se busca (la de antes ya no está en la página).
+    await expect(page.getByTestId('tarjeta-regalo').first()).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
     const tarjeta = page.getByTestId('tarjeta-regalo').first();
-    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await expect(tarjeta).toBeVisible();
     await tarjeta.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(tarjeta).toHaveScreenshot('driver-tarjeta-regalo.png');
