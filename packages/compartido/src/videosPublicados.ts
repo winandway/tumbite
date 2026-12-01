@@ -48,6 +48,35 @@ export type VideoPublicado = {
 
 export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
+    id: 'guayana-taxi-join-yuswaldo-team',
+    fecha: '2026-11-30',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['conductor'],
+    guia: 'drivers/invite-drivers-and-teams',
+    segundos: 34,
+    es: {
+      titulo: '¿Taxi o mototaxi en Guayana? Únete al equipo de Yuswaldo',
+      resumen:
+        'Yuswaldo Silva, Gerente de Zona de Divoox en Puerto Ordaz y San Félix, invita a quienes tienen o trabajan en una línea de taxi o mototaxi a unirse a su equipo antes del lanzamiento del 12 de diciembre.',
+    },
+    en: {
+      titulo: 'Taxi or moto-taxi in Guayana? Join Yuswaldo’s team',
+      resumen:
+        'Yuswaldo Silva, Divoox Zone Manager in Puerto Ordaz and San Félix, invites people who own or work in a taxi or moto-taxi line to join his team before the December 12 launch. The video is in Spanish.',
+    },
+    dice: [
+      '¿Tienes o trabajas en una línea de taxi o mototaxi en Puerto Ordaz o San Félix? Únete a mi equipo en Divoox antes del lanzamiento del 12 de diciembre.',
+      'Descarga Divoox Driver, crea tu cuenta y escribe mi código de equipo, EQUIPOYBH, en «Código de invitación». También puedes escanear mi QR.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/Q7qSvafBc8A',
+      facebook: 'https://www.facebook.com/reel/1361965405939444',
+      instagram: 'https://www.instagram.com/reel/DgZBfSsymiH/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7714173599799627038',
+    },
+  },
+  {
     id: 'forgot-something-send-it',
     fecha: '2026-11-30',
     tipo: 'video',
