@@ -68,7 +68,28 @@ async function cuenta(
 /** Espera a que la pantalla esté quieta: sin peticiones y con las letras cargadas. */
 async function quieta(p: Page) {
   await p.waitForLoadState('networkidle').catch(() => undefined);
-  await p.evaluate(() => document.fonts.ready);
+  // Letras y TODAS las imágenes terminadas (las «lazy» se piden ya): el 1 dic la foto de la moto y la
+  // del carro de «Agrega tu vehículo» salían a medio cargar y frenaban main sin cambio de diseño.
+  await p.evaluate(async () => {
+    await document.fonts.ready;
+    const imgs = [...document.images];
+    for (const i of imgs) i.loading = 'eager';
+    await Promise.race([
+      Promise.all(
+        imgs.map((i) =>
+          i.complete && i.naturalWidth > 0
+            ? null
+            : new Promise((r) => {
+                i.addEventListener('load', r, { once: true });
+                i.addEventListener('error', r, { once: true });
+              }),
+        ),
+      ),
+      new Promise((r) => setTimeout(r, 10_000)),
+    ]);
+    // Y que el navegador las haya pintado.
+    await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
+  });
 }
 
 /** Lo que cambia solo (mapas de terceros) se tapa: no es diseño nuestro. */

@@ -53,6 +53,7 @@ async function quieta(page: Page) {
       ),
       new Promise((r) => setTimeout(r, 10_000)),
     ]);
+    await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
   });
 }
 
