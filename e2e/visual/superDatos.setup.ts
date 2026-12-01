@@ -110,6 +110,8 @@ setup('arma los datos del superadmin', async ({ request, page }) => {
     data: { usuarioId: ids[1], zonaId: ZONA },
   });
   expect(g.ok(), await g.text()).toBe(true);
+  // Su código nace al azar y cambia el largo del enlace (y el alto de la tarjeta): se fija uno.
+  sqlLocalTexto(`UPDATE equipos SET codigo = 'EQUIPO01' WHERE lider_id = '${ids[1]}'`);
 
   const ruta = await rutaSuperadmin(request, equipo);
   expect(ruta).toBeTruthy();
