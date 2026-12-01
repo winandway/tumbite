@@ -119,6 +119,11 @@ setup('arma los datos del superadmin', async ({ request, page }) => {
   sqlLocalTexto(
     `UPDATE usuarios SET telefono_verificado_en = '2026-11-20 15:00:00', correo_confirmado_en = NULL WHERE id = '${ids[2]}'`,
   );
+  // El correo del registro salió hace días: la respuesta de Camila no dice «hace unos minutos» (el
+  // candado tapa todo «hace …», y la respuesta quedaría oculta).
+  sqlLocalTexto(
+    `UPDATE confirmaciones SET creada_en = '2026-11-20 15:00:00' WHERE usuario_id = '${ids[2]}'`,
+  );
   const lucia = { authorization: `Bearer ${tokens[2]}` };
   for (const texto of ['Hola, necesito ayuda con mi cuenta', '+1 305 555 0113']) {
     const r = await request.post('/datos/camila/mensaje', {
