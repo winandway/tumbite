@@ -283,3 +283,4 @@
 2026-11-22 · desarrollador · panel de C-REZAGADOS (pantalla, Enviar mensaje, línea de tiempo, guía interna y capturas) · ok · 404a9eaaa9, e32f78957d
 
 - 2026-12-01 · revisor-calidad · fase-alarma-verificado (alarma, dato suelto, chulito) · DEVUELTO con 3 puntos (falsa alarma al tocar un ticket, reporte de fallo a medias, aviso de toque sin motivo); corregidos con prueba en rojo
+- 2026-12-01 · revisor-calidad · fase-alarma-verificado tras correcciones · APTO · 00e11a6c10
