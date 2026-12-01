@@ -192,9 +192,14 @@ export async function cargoDeUsuario(db: D1Database, usuarioId: string) {
 const venceDe = (g: Pick<FilaCargo, 'inicio_en'>, p: PorcentajesGerente): string | null =>
   p.meses > 0 ? masMeses(g.inicio_en, p.meses) : null;
 
-/** El acuerdo cuenta solo si aceptó la versión vigente. */
+/**
+ * El acuerdo cuenta si aceptó la versión vigente o la de antes: C-ACUERDO-FUNDADOR, quien ya aceptó
+ * pasa a la nueva sin perder nada (la nueva solo le da más: no vence y no lo saca del cargo).
+ */
 const acuerdoVigente = (g: FilaCargo) =>
-  g.acuerdo_version === ACUERDO_GERENTE_VERSION ? g.acuerdo_aceptado_en : null;
+  g.acuerdo_version === ACUERDO_GERENTE_VERSION || g.acuerdo_version === ACUERDO_GERENTE_ANTERIOR
+    ? g.acuerdo_aceptado_en
+    : null;
 
 // ───────────────────────── Ganancias ─────────────────────────
 

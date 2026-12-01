@@ -2912,7 +2912,7 @@ operacion.post('/repartidor/pedidos/:id/foto-recogida', async (c) => {
   const foto = await leerFoto(c);
   const rest = comoPunto(p.lat, p.lng);
   const metros = rest ? metrosEntre(foto.donde, rest) : null;
-  if (lejos(metros) && !(await esRevisor(c, u.correo)))
+  if (lejos(metros))
     throw new ErrorDatos(
       'Todavía no estás en el restaurante. Acércate y vuelve a tomar la foto.',
       undefined,
@@ -3259,7 +3259,7 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
   }
   const casa = comoPunto(p.lat, p.lng);
   const metros = casa ? metrosEntre(donde, casa) : null;
-  if (lejos(metros) && !(await esRevisor(c, u.correo)))
+  if (lejos(metros))
     throw new ErrorDatos(
       'Todavía no llegas a la dirección de entrega. El botón se activa cuando estés en la puerta.',
       undefined,
@@ -3267,11 +3267,7 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
     );
   // GPS serio: la llegada la confirman dos lecturas precisas (hito «llegó»), o soporte autorizó la
   // excepción «No puedo confirmar mi ubicación». Un punto suelto no alcanza.
-  if (
-    p.h_llego_cli == null &&
-    p.excepcion_ubicacion !== 'autorizada' &&
-    !(await esRevisor(c, u.correo))
-  )
+  if (p.h_llego_cli == null && p.excepcion_ubicacion !== 'autorizada')
     throw new ErrorDatos(
       'Todavía no confirmamos tu ubicación en la puerta. Espera unos segundos con el GPS encendido o pide la excepción a soporte.',
       'gps',

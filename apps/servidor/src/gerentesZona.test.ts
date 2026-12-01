@@ -529,7 +529,9 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
     });
     // C-ACUERDO-FUNDADOR: el texto vigente viene del servidor, amable y sin vencimiento.
     expect(r.datos.gerente.acuerdo.texto.es).toContain('sin fecha de vencimiento');
-    expect(r.datos.gerente.acuerdo.texto.es).toContain('acordamos juntos el traspaso de tu equipo');
+    expect(r.datos.gerente.acuerdo.texto.es).toContain(
+      'acordamos juntos un traspaso ordenado de tu equipo, con un arreglo justo entre las partes',
+    );
     expect(r.datos.gerente.acuerdo.texto.en).toContain('with no end date');
     expect(JSON.stringify(r.datos.gerente.acuerdo.texto)).not.toMatch(
       /meses|months|retira|withdrawn|pasa a otro|moves to another/,
@@ -574,6 +576,20 @@ describe('C-GERENTE-ZONA pieza 4: «Mi equipo» del gerente en Driver y su acuer
     expect(ok.datos.aceptadoEn).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     const r = await m.llamar('GET', '/datos/repartidor/mi-equipo?acuerdo=2', undefined, ger.token);
     expect(r.datos.gerente.acuerdo.aceptadoEn).toBe(ok.datos.aceptadoEn);
+  });
+
+  it('C-ACUERDO-FUNDADOR: quien ya aceptó la versión vieja pasa a la nueva sin volver a aceptar y se le puede pagar', async () => {
+    const { m, g, ger } = await conGanancias();
+    await m.DB.prepare(
+      "UPDATE gerentes_zona SET acuerdo_version = ?, acuerdo_aceptado_en = '2026-11-30 12:00:00' WHERE id = ?",
+    )
+      .bind(ACUERDO_GERENTE_ANTERIOR, g.id)
+      .run();
+    const r = await m.llamar('GET', '/datos/repartidor/mi-equipo?acuerdo=2', undefined, ger.token);
+    expect(r.datos.gerente.acuerdo).toMatchObject({
+      version: ACUERDO_GERENTE_VERSION,
+      aceptadoEn: '2026-11-30 12:00:00',
+    });
   });
 
   it('C-ACUERDO-FUNDADOR: la app de antes (sin ?acuerdo=2) no recibe la tarjeta del texto viejo y no puede aceptar la versión vieja', async () => {

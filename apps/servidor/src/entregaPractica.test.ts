@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
 
 /**
- * C-ENTREGA-PRACTICA (3 nov 2026, ordenado por Gerencia para el video de Apple): el pedido de prueba
+ * C-ENTREGA-PRACTICA (3 nov 2026) y C-PRACTICA-SIN-ATAJOS (1 dic 2026): el pedido de prueba
  * que se manda la cuenta de revisión del restaurante («Send a test order») le llega como oferta de
  * práctica SOLO a las cuentas de revisión del repartidor, que la aceptan, recogen y entregan como
  * una de verdad. Sin cobro, sin pago al repartidor y fuera del dinero y la conciliación: vive en su
@@ -47,6 +47,7 @@ describe('entrega de práctica para las cuentas de revisión', () => {
         { conectado: true, lat: 25.77, lng: -80.19 },
         u.token,
       );
+    await m.ubicar(revisor.token, { lat: 25.77, lng: -80.19 });
     return { m, dueno, revisor, normal, rid };
   }
   const contar = async (m: ReturnType<typeof mundo>, tabla: string) =>
@@ -97,22 +98,41 @@ describe('entrega de práctica para las cuentas de revisión', () => {
     expect(activo.datos.activo).toMatchObject({ id, practica: true, pagoRepartidor: 0 });
 
     await m.llamar('POST', `/datos/restaurante/pedidos/${id}/listo`, {}, dueno.token);
-    for (const [paso, cuerpo] of [
-      ['llegue', { lat: 25.77, lng: -80.19 }],
-      ['verificar', { codigo: id.slice(0, 4) }],
-    ] as const)
-      expect(
-        (await m.llamar('POST', `/datos/repartidor/pedidos/${id}/${paso}`, cuerpo, revisor.token))
-          .estado,
-      ).toBe(200);
+    // C-PRACTICA-SIN-ATAJOS: los puntos van alrededor de donde estaba al aceptar, y cada paso exige
+    // lo mismo que una entrega de verdad.
+    const aqui = { lat: 25.77, lng: -80.19 };
+    const lejos = { lat: 25.79, lng: -80.19 };
+    const paso = (nombre: string, cuerpo: unknown) =>
+      m.llamar('POST', `/datos/repartidor/pedidos/${id}/${nombre}`, cuerpo, revisor.token);
+    expect(activo.datos.activo.restaurante.lat).toBeCloseTo(aqui.lat + 0.00063, 5);
+    expect((await paso('llegue', lejos)).datos).toMatchObject({ llegue: false });
+    expect((await paso('llegue', aqui)).datos).toMatchObject({ llegue: true });
+    expect((await paso('verificar', { codigo: 'ZZZZ' })).estado).toBe(409);
+    expect((await paso('no-puedo-confirmar', { motivo: 'GPS sin señal' })).estado).toBe(409);
+    expect((await paso('entregado', aqui)).estado).toBe(409);
     expect(
       (await m.foto(`/datos/repartidor/pedidos/${id}/foto-recogida`, revisor.token)).estado,
-    ).toBe(200);
+    ).toBe(422);
+    expect(
+      (await m.foto(`/datos/repartidor/pedidos/${id}/foto-recogida`, revisor.token, lejos)).estado,
+    ).toBe(409);
+    expect(
+      (await m.foto(`/datos/repartidor/pedidos/${id}/foto-recogida`, revisor.token, aqui)).datos,
+    ).toMatchObject({ ok: true, salio: false });
+    expect((await paso('verificar', { codigo: id.slice(0, 4) })).datos).toMatchObject({
+      salio: true,
+    });
     const enCamino = await m.llamar('GET', '/datos/repartidor/estado', undefined, revisor.token);
     expect(enCamino.datos.activo).toMatchObject({ id, estado: 'en_camino', practica: true });
-    expect((await m.foto(`/datos/repartidor/pedidos/${id}/entregado`, revisor.token)).estado).toBe(
-      200,
-    );
+    expect((await paso('entregado', aqui)).datos.campo).toBe('foto');
+    expect(
+      (await m.foto(`/datos/repartidor/pedidos/${id}/foto-entrega`, revisor.token, lejos)).estado,
+    ).toBe(409);
+    expect(
+      (await m.foto(`/datos/repartidor/pedidos/${id}/foto-entrega`, revisor.token, aqui)).estado,
+    ).toBe(200);
+    expect((await paso('entregado', lejos)).estado).toBe(409);
+    expect((await paso('entregado', aqui)).estado).toBe(200);
     const fin = await m.llamar('GET', '/datos/repartidor/estado', undefined, revisor.token);
     expect(fin.datos.activo).toBeNull();
 

@@ -10,7 +10,8 @@ export const ACUERDO_GERENTE_VERSION = '2026-12-01';
 /**
  * C-ACUERDO-FUNDADOR (1 dic 2026, Richard): la versión de antes (12 meses, «se te retira», «tu equipo
  * pasa a otro»). Las apps instaladas que todavía la traen dentro no reciben su tarjeta (el servidor les
- * dice que no hace falta): así nadie vuelve a leer ese texto mientras actualiza la app.
+ * dice que no hace falta): así nadie vuelve a leer ese texto mientras actualiza la app. Quien YA la
+ * aceptó pasa a la nueva sin volver a aceptar (Gerencia: «la nueva solo les da más»).
  */
 export const ACUERDO_GERENTE_ANTERIOR = '2026-11-30';
 
@@ -58,8 +59,8 @@ export type LiquidacionGerente = {
  * acuerdo «de fundador»; al Gerente solo se le dice «Gerente de Zona».
  */
 const ACUERDO = {
-  es: 'Acuerdo de Gerente de Zona. 1) Ganas el {saldo} % del saldo que vendes y el {equipo} % de lo que Divoox gana con los conductores de tu equipo, mientras seas Gerente de Zona, sin fecha de vencimiento. 2) Se calcula solo y se liquida cada semana. 3) Lo que ganas es tuyo y siempre se te paga. 4) Si algún día decides dejar el cargo, acordamos juntos el traspaso de tu equipo.',
-  en: 'Zone Manager Agreement. 1) You earn {saldo}% of the balance you sell and {equipo}% of what Divoox earns from the drivers on your team, for as long as you are a Zone Manager, with no end date. 2) It is calculated automatically and settled every week. 3) What you earn is yours and is always paid to you. 4) If you ever decide to step down, we agree together on the handover of your team.',
+  es: 'Acuerdo de Gerente de Zona. 1) Ganas el {saldo} % del saldo que vendes y el {equipo} % de lo que Divoox gana con los conductores de tu equipo, mientras seas Gerente de Zona, sin fecha de vencimiento. 2) Se calcula solo y se liquida cada semana. 3) Lo que ganas es tuyo y siempre se te paga. 4) Si algún día quieres dejar el cargo, acordamos juntos un traspaso ordenado de tu equipo, con un arreglo justo entre las partes.',
+  en: 'Zone Manager Agreement. 1) You earn {saldo}% of the balance you sell and {equipo}% of what Divoox earns from the drivers on your team, for as long as you are a Zone Manager, with no end date. 2) It is calculated automatically and settled every week. 3) What you earn is yours and is always paid to you. 4) If you ever want to step down, we agree together on an orderly handover of your team, with a fair arrangement for both sides.',
 } as const;
 
 /** El texto corto del acuerdo, con sus porcentajes (el del equipo ya con el extra si es Director). */

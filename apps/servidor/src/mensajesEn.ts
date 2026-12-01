@@ -978,6 +978,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'You haven’t reached the delivery address yet. The button turns on when you’re at the door.',
   ],
   [
+    'Necesitamos tu ubicación para darte esta entrega. Revisa que el GPS esté encendido.',
+    'We need your location to give you this delivery. Check that your GPS is on.',
+  ],
+  [
+    'En una entrega de práctica no hay excepción de ubicación: acércate al punto.',
+    'A practice delivery has no location exception: move closer to the point.',
+  ],
+  [
     'Todavía no confirmamos tu ubicación en la puerta. Espera unos segundos con el GPS encendido o pide la excepción a soporte.',
     'We haven’t confirmed your location at the door yet. Wait a few seconds with GPS on, or request the exception from support.',
   ],
