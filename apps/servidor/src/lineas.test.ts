@@ -213,7 +213,7 @@ describe('C-LIDER-INVITADO · la línea de un líder que todavía no tiene cuent
   });
 });
 
-describe('C-LINEAS-TAXI · el conductor pide entrar y el líder acepta', () => {
+describe('C-LINEAS-TAXI / C-EQUIPO-SIN-ACEPTAR · el conductor entra con el código, sin que nadie acepte', () => {
   async function conLinea() {
     const e = await escenario();
     const lider = await e.conductor('Lidia Líder', '+13055550101');
@@ -221,7 +221,7 @@ describe('C-LINEAS-TAXI · el conductor pide entrar y el líder acepta', () => {
     return { ...e, lider, l };
   }
 
-  it('pide con el código, el líder acepta con un toque y queda en «Mi equipo»; no hay referido ni premio', async () => {
+  it('entra con el código y queda en «Mi equipo» al instante (nadie acepta); no hay referido ni premio', async () => {
     const { m, conductor, lider, l } = await conLinea();
     const c = await conductor('Carlos Conductor', '+13055550303');
     const p = await m.llamar(
@@ -231,26 +231,14 @@ describe('C-LINEAS-TAXI · el conductor pide entrar y el líder acepta', () => {
       c.token,
     );
     expect(p.estado, JSON.stringify(p.datos)).toBe(201);
-    expect(p.datos.pendiente).toBe(true);
-    // Todavía no es miembro.
-    expect(
-      (await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, c.token)).datos.linea.rol,
-    ).toBe('pendiente');
-    const vista = await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, lider.token);
-    expect(vista.datos.linea.rol).toBe('lider');
-    expect(vista.datos.linea.solicitudes).toHaveLength(1);
-    const ok = await m.llamar(
-      'POST',
-      `/datos/repartidor/linea/solicitudes/${c.id}`,
-      { aceptar: true },
-      lider.token,
-    );
-    expect(ok.estado).toBe(200);
+    // C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard): es miembro de una vez, sin solicitud.
     expect(
       (await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, c.token)).datos.linea,
     ).toMatchObject({ rol: 'miembro', nombre: 'Línea Ejemplo' });
-    const equipo = await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, lider.token);
-    expect(equipo.datos.linea.miembros.map((x: { nombre: string }) => x.nombre)).toEqual([
+    const vista = await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, lider.token);
+    expect(vista.datos.linea.rol).toBe('lider');
+    expect(vista.datos.linea.solicitudes ?? []).toHaveLength(0);
+    expect(vista.datos.linea.miembros.map((x: { nombre: string }) => x.nombre)).toEqual([
       'Carlos Conductor',
     ]);
     const ref = await m.DB.prepare(
@@ -261,33 +249,13 @@ describe('C-LINEAS-TAXI · el conductor pide entrar y el líder acepta', () => {
     expect(ref?.n).toBe(0);
   });
 
-  it('el líder también puede rechazar y el conductor puede pedir otra línea', async () => {
-    const { m, conductor, lider, l } = await conLinea();
-    const c = await conductor('Carlos Conductor', '+13055550303');
-    await m.llamar('POST', '/datos/repartidor/linea/pedir', { lineaId: l.id }, c.token);
-    await m.llamar(
-      'POST',
-      `/datos/repartidor/linea/solicitudes/${c.id}`,
-      { aceptar: false },
-      lider.token,
-    );
-    expect(
-      (await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, c.token)).datos.linea,
-    ).toBeNull();
-  });
-
   it('un conductor, una sola línea', async () => {
     const { m, conductor, lider, l, crear } = await conLinea();
     const otroLider = await conductor('Otto Otro', '+13055550404');
     const l2 = (await crear('+13055550404', { nombre: 'Otra Línea' })).datos.linea;
     const c = await conductor('Carlos Conductor', '+13055550303');
     await m.llamar('POST', '/datos/repartidor/linea/pedir', { codigo: l.codigo }, c.token);
-    await m.llamar(
-      'POST',
-      `/datos/repartidor/linea/solicitudes/${c.id}`,
-      { aceptar: true },
-      lider.token,
-    );
+    expect(lider.id).toBeTruthy();
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/linea/pedir',
@@ -311,7 +279,7 @@ describe('C-LINEAS-TAXI · el conductor pide entrar y el líder acepta', () => {
     expect(JSON.stringify(r.datos)).toContain('solo vale');
   });
 
-  it('al registrarse con el código de la línea queda como solicitud, no como miembro', async () => {
+  it('al registrarse con el código del equipo queda como miembro de una vez (nadie acepta)', async () => {
     const { m, l } = await conLinea();
     const r = await m.llamar('POST', '/datos/cuentas/registro', {
       nombre: 'Nuevo Nico',
@@ -322,7 +290,7 @@ describe('C-LINEAS-TAXI · el conductor pide entrar y el líder acepta', () => {
     });
     expect(r.estado, JSON.stringify(r.datos)).toBe(201);
     const v = await m.llamar('GET', '/datos/repartidor/mi-linea', undefined, r.datos.token);
-    expect(v.datos.linea).toMatchObject({ rol: 'pendiente' });
+    expect(v.datos.linea).toMatchObject({ rol: 'miembro' });
   });
 
   it('el líder saca a un conductor y los demás no pueden', async () => {

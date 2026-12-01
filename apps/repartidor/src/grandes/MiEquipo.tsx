@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import { type Api, ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, Campo, CodigoQR, Text } from '@tumbite/movil';
@@ -105,8 +105,6 @@ export function MiEquipo({
   const [codigoInvito, setCodigoInvito] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
-  const [vuelta, setVuelta] = useState(0);
-  const leer = useCallback(() => setVuelta((v) => v + 1), []);
   useEffect(() => {
     let vivo = true;
     api
@@ -120,7 +118,7 @@ export function MiEquipo({
     return () => {
       vivo = false;
     };
-  }, [api, vuelta]);
+  }, [api]);
   async function usar() {
     setError('');
     try {
@@ -158,7 +156,7 @@ export function MiEquipo({
         </View>
       ) : null}
       {datos.equipo ? (
-        <EquipoDelLider api={api} idioma={idioma} equipo={datos.equipo} alCambiar={leer} />
+        <EquipoDelLider api={api} idioma={idioma} equipo={datos.equipo} />
       ) : (
         <View style={[estiloTarjeta, { alignItems: 'center' }]} testID="mi-codigo">
           <Text style={{ color: '#666B73' }}>{t.codigo}</Text>

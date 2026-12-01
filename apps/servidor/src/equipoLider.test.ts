@@ -287,7 +287,9 @@ describe('C-FICHA-FALTA · «Mi equipo» del Gerente: contadores y la ficha de l
     await m.DB.prepare('INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
       .bind(puesto.id, equipoId)
       .run();
-    await m.DB.prepare("INSERT INTO vehiculos (id, conductor_id, tipo) VALUES ('v-ahora', ?, 'moto')")
+    await m.DB.prepare(
+      "INSERT INTO vehiculos (id, conductor_id, tipo) VALUES ('v-ahora', ?, 'moto')",
+    )
       .bind(puesto.id)
       .run();
     await m.DB.prepare(
@@ -300,12 +302,57 @@ describe('C-FICHA-FALTA · «Mi equipo» del Gerente: contadores y la ficha de l
     expect(eq.contadores).toMatchObject({ registrados: 2, directos: 1, trabajando: 1 });
     const nico = eq.personas.find((p: { nombre: string }) => p.nombre === 'Nico Nuevo');
     expect(nico).toMatchObject({ directo: true, trabajando: false });
-    expect(
-      eq.personas.find((p: { nombre: string }) => p.nombre === 'Pedro Puesto'),
-    ).toMatchObject({ directo: false, trabajando: true });
+    expect(eq.personas.find((p: { nombre: string }) => p.nombre === 'Pedro Puesto')).toMatchObject({
+      directo: false,
+      trabajando: true,
+    });
     // La falta detallada (la misma que ve el conductor en Driver) viaja con el paso.
     expect(
       nico.faltan.some((f: { falta?: string }) => typeof f.falta === 'string' && f.falta.length),
     ).toBe(true);
+  });
+});
+
+/**
+ * C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard: «¿para qué va a aceptarlo? Es su equipo… con 300 Gerentes y
+ * 2.000 personas no podemos depender de que alguien acepte») — todos los países. Quien se registra con
+ * el código de un Gerente de Zona aparece en su «Mi equipo» como miembro AL INSTANTE, sin ningún paso,
+ * y el Gerente recibe el aviso. Una solicitud vieja que quedara «pendiente» también se ve como miembro.
+ * Comprobado en ROJO: con la vista vieja, la solicitud pendiente salía como «solicitud» (por aceptar).
+ */
+describe('C-EQUIPO-SIN-ACEPTAR', () => {
+  it('se registra con el código del Gerente → aparece en su «Mi equipo» sin ningún paso', async () => {
+    const e = await conLinea();
+    const r = await e.registrar(e.codigo);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const nuevo = r.datos.usuario.id as string;
+    const eq = await e.verEquipo(e.lider.token);
+    const p = (eq.personas as { id: string; estado: string }[]).find((x) => x.id === nuevo);
+    expect(p?.estado).toBe('miembro');
+    const fila = await e.m.DB.prepare('SELECT equipo_id FROM miembros_equipo WHERE usuario_id = ?')
+      .bind(nuevo)
+      .first<{ equipo_id: string }>();
+    expect(fila?.equipo_id).toBe(e.equipoId);
+    expect(eq.contadores.solicitudes).toBe(0);
+    const aviso = await e.m.DB.prepare(
+      "SELECT 1 AS si FROM avisos_enviados WHERE usuario_id = ? AND datos_json LIKE '%equipo_nuevo%'",
+    )
+      .bind(e.lider.id)
+      .first();
+    expect(aviso).not.toBeNull();
+  });
+
+  it('una solicitud vieja «pendiente» se ve como miembro, nunca «por aceptar»', async () => {
+    const e = await conLinea();
+    const viejo = await e.conductor('Vico Viejo', '+13055550303');
+    await e.m.DB.prepare(
+      "INSERT INTO pedidos_linea (usuario_id, equipo_id, estado) VALUES (?, ?, 'pendiente')",
+    )
+      .bind(viejo.id, e.equipoId)
+      .run();
+    const eq = await e.verEquipo(e.lider.token);
+    const p = (eq.personas as { id: string; estado: string }[]).find((x) => x.id === viejo.id);
+    expect(p?.estado).toBe('miembro');
+    expect(eq.contadores.solicitudes).toBe(0);
   });
 });

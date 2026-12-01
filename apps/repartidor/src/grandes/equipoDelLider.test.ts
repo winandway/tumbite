@@ -72,10 +72,9 @@ describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
     expect(s).toMatch(/mensajeFaltas\(/);
     expect(s).not.toMatch(/`\+\$\{/);
   });
-  it('cada persona: conectado, luz, WhatsApp y llamar; aceptar o rechazar la solicitud', () => {
+  it('cada persona: conectado, luz, WhatsApp y llamar', () => {
     expect(s).toMatch(/https:\/\/wa\.me\/\$\{digitos\}/);
     expect(s).toMatch(/tel:\+\$\{digitos\}/);
-    expect(s).toMatch(/\/datos\/repartidor\/linea\/solicitudes\//);
     expect(s).toContain("conectado: 'Conectado ahora'");
     expect(s).toContain("puede: 'Puede trabajar'");
   });
@@ -109,9 +108,22 @@ describe('C-FICHA-FALTA · las secciones de «Mi equipo»', () => {
     expect(despues.pueden.map((x) => x.id)).toEqual(['a', 'b']);
     expect(despues.pendientes.map((x) => x.id)).toEqual(['c']);
   });
-  it('las solicitudes (modelo viejo) van aparte y no se cuentan dos veces', () => {
+  it('C-EQUIPO-SIN-ACEPTAR: una «solicitud» vieja es un miembro más (nadie espera que lo acepten)', () => {
     const s = seccionesEquipo([p('a', false, 'solicitud'), p('b', false)]);
-    expect(s.solicitudes.map((x) => x.id)).toEqual(['a']);
-    expect(s.pendientes.map((x) => x.id)).toEqual(['b']);
+    expect(s.pendientes.map((x) => x.id)).toEqual(['a', 'b']);
+  });
+});
+
+/**
+ * C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard: «¿para qué va a aceptarlo? Es su equipo… con 300 Gerentes y
+ * 2.000 personas no podemos depender de que alguien acepte») — todos los países. «Mi equipo» del Gerente
+ * no tiene «Por aceptar», ni «Aceptar», ni «Rechazar». Comprobado en ROJO con la pantalla vieja.
+ */
+describe('C-EQUIPO-SIN-ACEPTAR · Mi equipo sin aceptar', () => {
+  const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
+  it('no hay botón ni lista de aceptar en «Mi equipo»', () => {
+    expect(s).not.toMatch(/linea\/solicitudes/);
+    expect(s).not.toMatch(/Por aceptar|To accept|'Aceptar'|'Accept'|Rechazar|Decline/);
+    expect(s).not.toMatch(/equipo-por-aceptar|equipo-aceptar-/);
   });
 });

@@ -123,7 +123,9 @@ export async function equipoDelLider(
          SELECT m.usuario_id AS id, 'miembro' AS estado, m.creado_en AS desde FROM miembros_equipo m
           WHERE m.equipo_id = ?1
          UNION ALL
-         SELECT p.usuario_id, 'solicitud', p.creado_en FROM pedidos_linea p
+         -- C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard): quien entró con el código ES del equipo al
+         -- instante; una solicitud vieja que quedara «pendiente» se muestra como miembro, nunca «por aceptar».
+         SELECT p.usuario_id, 'miembro', p.creado_en FROM pedidos_linea p
           WHERE p.equipo_id = ?1 AND p.estado = 'pendiente'
             AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id))
        -- «Se registró el …» es el día que creó su cuenta, no el día que entró al equipo (alguien

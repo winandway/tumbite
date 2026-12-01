@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import { Linking, Pressable, Share, View } from 'react-native';
-import {
-  type Api,
-  ErrorApi,
-  type Idioma,
-  enIdioma,
-  fichasDe,
-  mensajeFaltas,
-} from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, fichasDe, mensajeFaltas } from '@tumbite/compartido';
 import { Boton, C, CodigoQR, Icono, Text } from '@tumbite/movil';
 import { celularVisible, type Falta, soloDigitos } from './equipoLiderTextos';
 import { seccionesEquipo } from './seccionesEquipo';
@@ -23,7 +16,8 @@ import { AcuerdoGerente, GananciasGerente, useGerenteZona } from './GerenteZonaD
  * - «Le falta a mi equipo»: al tocarla, solo los pendientes, cada uno con la ficha ÚNICA de lo que le
  *   falta (`fichasDe` del paquete compartido: qué es, dónde se hace en Driver y la frase para decírsela;
  *   nunca «+5»), y WhatsApp con ese mensaje listo y llamar. Quien pasa a verde sube solo;
- * - las solicitudes del modelo viejo, si quedara alguna: «Aceptar» o «Rechazar» ahí mismo;
+ * - C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard): nadie acepta nada; quien entra con el código ya es del
+ *   equipo (no hay lista ni botón para aprobar a nadie);
  * - el código, el QR y compartir, para sumar más gente.
  * Nada sensible: ni documentos, ni fotos, ni correo, ni saldo. Solo su propio equipo (lo decide el
  * servidor).
@@ -40,7 +34,6 @@ const T = {
     ocultar: 'Ocultar la lista',
     nadiePendiente: 'Todo tu equipo puede trabajar.',
     nadieVerde: 'Todavía nadie de tu equipo puede trabajar.',
-    porAceptar: 'Por aceptar',
     trabajandoAhora: 'Trabajando ahora',
     donde: 'Dónde:',
     dile: 'Dile:',
@@ -56,7 +49,6 @@ const T = {
       falta: 'Les falta algo',
       listos: 'Listos',
       conectados: 'Conectados',
-      aceptar: 'Por aceptar',
     } as Record<string, string>,
     sinGente:
       'Todavía no hay nadie en tu equipo. Comparte tu código y aquí verás a cada persona desde que se registra.',
@@ -69,9 +61,6 @@ const T = {
     paso: (h: number, t: number) => `Paso ${h} de ${t}`,
     desde: (f: string) => `Se registró el ${f}`,
     carrerasDe: (n: number) => (n === 1 ? '1 carrera' : `${n} carreras`),
-    solicitud: 'Quiere entrar a tu equipo. Acéptalo para que quede contigo.',
-    aceptar: 'Aceptar',
-    rechazar: 'Rechazar',
     whatsapp: 'WhatsApp',
     llamar: 'Llamar',
     sinCelular: 'Sin celular en su cuenta',
@@ -91,7 +80,6 @@ const T = {
     ocultar: 'Hide the list',
     nadiePendiente: 'Your whole team can work.',
     nadieVerde: 'No one on your team can work yet.',
-    porAceptar: 'To accept',
     trabajandoAhora: 'Working now',
     donde: 'Where:',
     dile: 'Tell them:',
@@ -107,7 +95,6 @@ const T = {
       falta: 'Missing something',
       listos: 'Ready',
       conectados: 'Online',
-      aceptar: 'To accept',
     } as Record<string, string>,
     sinGente:
       'There’s no one on your team yet. Share your code and you’ll see each person here as soon as they sign up.',
@@ -120,9 +107,6 @@ const T = {
     paso: (h: number, t: number) => `Step ${h} of ${t}`,
     desde: (f: string) => `Signed up on ${f}`,
     carrerasDe: (n: number) => (n === 1 ? '1 trip' : `${n} trips`),
-    solicitud: 'Wants to join your team. Accept them so they stay with you.',
-    aceptar: 'Accept',
-    rechazar: 'Decline',
     whatsapp: 'WhatsApp',
     llamar: 'Call',
     sinCelular: 'No phone on their account',
@@ -176,7 +160,7 @@ export type EquipoLider = {
   personas?: PersonaEquipo[];
 };
 
-type Filtro = 'todos' | 'falta' | 'listos' | 'conectados' | 'aceptar';
+type Filtro = 'todos' | 'falta' | 'listos' | 'conectados';
 
 const tarjeta = {
   borderWidth: 1,
@@ -201,7 +185,6 @@ export function enFiltro(p: PersonaEquipo, f: Filtro) {
   if (f === 'falta') return !p.puede;
   if (f === 'listos') return p.puede;
   if (f === 'conectados') return p.conectado;
-  if (f === 'aceptar') return p.estado === 'solicitud';
   return true;
 }
 
@@ -209,18 +192,13 @@ export function EquipoDelLider({
   api,
   idioma,
   equipo,
-  alCambiar,
 }: {
   api: Api;
   idioma: Idioma;
   equipo: EquipoLider;
-  /** Después de aceptar o rechazar, se vuelve a leer el equipo. */
-  alCambiar: () => void;
 }) {
   const t = enIdioma(T, idioma);
   const [abierta, setAbierta] = useState(false);
-  const [ocupado, setOcupado] = useState<string | null>(null);
-  const [error, setError] = useState('');
   const personas = equipo.personas ?? [];
   const k = equipo.contadores ?? {
     registrados: personas.length,
@@ -233,21 +211,9 @@ export function EquipoDelLider({
     carreras: 0,
   };
   // C-FICHA-FALTA: arriba «Pueden trabajar», abajo solo los pendientes (el mismo cálculo de la luz).
-  const { solicitudes, pueden, pendientes } = seccionesEquipo(personas);
+  const { pueden, pendientes } = seccionesEquipo(personas);
   // C-GERENTE-ZONA: su cargo, su acuerdo y sus ganancias (null si no es Gerente de Zona).
   const gerente = useGerenteZona(api);
-  async function resolver(id: string, aceptar: boolean) {
-    setError('');
-    setOcupado(id);
-    try {
-      await api.pedir('POST', `/datos/repartidor/linea/solicitudes/${id}`, { aceptar });
-      alCambiar();
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
-    } finally {
-      setOcupado(null);
-    }
-  }
   const cifra = (etiqueta: string, n: number, color: string, testID: string) => (
     <View style={{ flexBasis: '47%', flexGrow: 1, ...tarjeta, gap: 2 }} testID={testID}>
       <Text style={{ fontSize: 26, fontWeight: '800', color }}>{n}</Text>
@@ -337,43 +303,6 @@ export function EquipoDelLider({
         <Text style={{ color: GRIS }} testID="equipo-vacio">
           {t.sinGente}
         </Text>
-      ) : null}
-      {error ? (
-        <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
-          {error}
-        </Text>
-      ) : null}
-      {solicitudes.length ? (
-        <View style={{ gap: 8 }} testID="equipo-por-aceptar">
-          <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
-            {t.porAceptar}
-          </Text>
-          {solicitudes.map((p) => (
-            <View key={p.id} style={tarjeta} testID={`equipo-persona-${p.id}`}>
-              <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
-                {p.nombre}
-              </Text>
-              <Text style={{ color: C.secundario }}>{t.solicitud}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
-                <Boton
-                  texto={t.aceptar}
-                  exito
-                  enFila
-                  cargando={ocupado === p.id}
-                  alTocar={() => void resolver(p.id, true)}
-                  testID={`equipo-aceptar-${p.id}`}
-                />
-                <Boton
-                  texto={t.rechazar}
-                  secundario
-                  enFila
-                  alTocar={() => void resolver(p.id, false)}
-                  testID={`equipo-rechazar-${p.id}`}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
       ) : null}
       {personas.length ? (
         <View style={{ gap: 8 }} testID="equipo-pueden">

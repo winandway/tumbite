@@ -723,13 +723,13 @@ export async function pedirEntrada(
       'codigo',
       409,
     );
-  if (LINEAS_CON_JEFE_ACTIVAS && ya?.rol === 'pendiente' && ya.equipoId === equipoId)
-    return { linea: l, repetido: true, directo: false };
   const zona = await zonaDelConductor(db, usuarioId);
   if (zona && zona !== l.zonaId)
     throw new ErrorDatos(`Ese equipo es de ${l.ciudad}. Su código solo vale allá.`, 'codigo', 409);
-  if (!LINEAS_CON_JEFE_ACTIVAS) {
-    // C-EQUIPO-GERENTE-DIRECTO: entra directo al equipo del Gerente de Zona. La fila de
+  {
+    // C-EQUIPO-GERENTE-DIRECTO / C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard: «¿para qué va a aceptarlo?
+    // Es su equipo»): entra directo al equipo, SIEMPRE (también con el modelo viejo encendido); nadie
+    // acepta nada. La fila de
     // pedidos_linea queda como «aceptada» para el historial (cuándo entró y con qué código).
     await db.batch([
       db
@@ -758,29 +758,6 @@ export async function pedirEntrada(
     }
     return { linea: l, repetido: false, directo: true };
   }
-  await db
-    .prepare(
-      `INSERT INTO pedidos_linea (usuario_id, equipo_id, estado) VALUES (?, ?, 'pendiente')
-       ON CONFLICT(usuario_id) DO UPDATE SET equipo_id = excluded.equipo_id, estado = 'pendiente', creado_en = datetime('now'), resuelto_en = NULL`,
-    )
-    .bind(usuarioId, equipoId)
-    .run();
-  if (env) {
-    const quien = await db
-      .prepare('SELECT nombre FROM usuarios WHERE id = ?')
-      .bind(usuarioId)
-      .first<{ nombre: string }>();
-    // C-EQUIPO-LIDER-AVISO: «equipo», no «línea» (Richard), y el toque abre «Mi equipo».
-    await notificar(env, db, { id: l.liderId, app: 'repartidor' }, (i) => ({
-      titulo: i === 'es' ? 'Alguien entró con tu código' : 'Someone joined with your code',
-      cuerpo:
-        i === 'es'
-          ? `${quien?.nombre ?? 'Un conductor'} quiere entrar a tu equipo ${l.nombre}. Acéptalo en «Mi equipo».`
-          : `${quien?.nombre ?? 'A driver'} wants to join your team ${l.nombre}. Accept them in “My team”.`,
-      datos: { tipo: 'equipo_nuevo' },
-    })).catch((e: unknown) => console.error('lineas: aviso al líder', String(e)));
-  }
-  return { linea: l, repetido: false, directo: false };
 }
 
 /** El líder acepta o rechaza con un toque. */

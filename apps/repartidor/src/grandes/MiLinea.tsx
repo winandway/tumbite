@@ -202,15 +202,6 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
-  async function resolver(id: string, aceptar: boolean) {
-    setError('');
-    try {
-      await api.pedir('POST', `/datos/repartidor/linea/solicitudes/${id}`, { aceptar });
-      cargar();
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
-    }
-  }
   async function sacar(id: string) {
     setError('');
     try {
@@ -296,29 +287,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
               alTocar={() => void Share.share({ message: t.mensaje(l.enlace, l.codigo) })}
             />
           </View>
-          <View style={tarjeta} testID="linea-solicitudes">
-            <Text style={{ fontWeight: '800', color: C.secundario }}>{t.solicitudes}</Text>
-            {l.solicitudes.length === 0 ? (
-              <Text style={{ color: '#666B73' }}>{t.sinSolicitudes}</Text>
-            ) : null}
-            {l.solicitudes.map((s) => (
-              <View key={s.id} style={{ gap: 6 }}>
-                <Text style={{ fontWeight: '700', color: C.secundario }}>{s.nombre}</Text>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <View style={{ flex: 1 }}>
-                    <Boton texto={t.aceptar} alTocar={() => void resolver(s.id, true)} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Boton
-                      texto={t.rechazar}
-                      alTocar={() => void resolver(s.id, false)}
-                      secundario
-                    />
-                  </View>
-                </View>
-              </View>
-            ))}
-          </View>
+          {/* C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard): sin lista ni botones para aprobar a nadie. */}
           <View style={tarjeta} testID="linea-equipo">
             <Text style={{ fontWeight: '800', color: C.secundario }}>
               {t.equipo} · {t.miembros(l.miembros.length)}

@@ -7,10 +7,10 @@
 export function seccionesEquipo<P extends { puede: boolean; estado: 'miembro' | 'solicitud' }>(
   personas: readonly P[],
 ) {
-  const solicitudes = personas.filter((p) => p.estado === 'solicitud');
-  const miembros = personas.filter((p) => p.estado !== 'solicitud');
+  // C-EQUIPO-SIN-ACEPTAR (1 dic 2026, Richard): nadie espera que lo acepten; quien entró con el código
+  // es del equipo, también una «solicitud» vieja que quedara en la base.
+  const miembros = personas;
   return {
-    solicitudes,
     pueden: miembros.filter((p) => p.puede),
     pendientes: miembros.filter((p) => !p.puede),
   };

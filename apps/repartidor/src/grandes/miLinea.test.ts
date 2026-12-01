@@ -21,8 +21,9 @@ describe('Mi línea (Driver)', () => {
     expect(s).toMatch(/\/datos\/repartidor\/linea\/pedir/);
     expect(s).toMatch(/useBorrador\(\{[\s\S]*?almacen: almacenTelefono/);
   });
-  it('el líder acepta o rechaza con un toque y tiene su QR para compartir', () => {
-    expect(s).toMatch(/\/datos\/repartidor\/linea\/solicitudes\//);
+  it('nadie acepta ni rechaza (C-EQUIPO-SIN-ACEPTAR) y el líder tiene su QR para compartir', () => {
+    expect(s).not.toMatch(/\/datos\/repartidor\/linea\/solicitudes\//);
+    expect(s).not.toMatch(/testID="linea-solicitudes"/);
     expect(s).toMatch(/<CodigoQR/);
     expect(s).toMatch(/titulo: 'Equipo de taxi o mototaxi'/);
     expect(s).toMatch(/titulo: 'Taxi or mototaxi team'/);
