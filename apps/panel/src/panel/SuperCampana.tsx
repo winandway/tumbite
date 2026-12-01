@@ -86,7 +86,7 @@ const T = {
     clientesViaje: (n: number) => `${n} ya hicieron su primer viaje o pedido`,
     bienvenidaDetalle: (cl: number, monto: string, co: number) =>
       `${cl} clientes (${monto}) · ${co} conductores`,
-    sinGerenteDetalle: 'En ninguna ciudad con equipo. Toca para verlos.',
+    sinGerenteDetalle: 'No están en el equipo de ningún Gerente. Toca para verlos.',
     camino: 'De registrado a primer viaje (conductores)',
     pasoAprobado: 'Aprobados',
     pasoViaje: 'Con su primer viaje',
@@ -135,7 +135,7 @@ const T = {
     clientesViaje: (n: number) => `${n} already took their first ride or order`,
     bienvenidaDetalle: (cl: number, monto: string, co: number) =>
       `${cl} customers (${monto}) · ${co} drivers`,
-    sinGerenteDetalle: 'Not on any team. Tap to see them.',
+    sinGerenteDetalle: 'Not on any Zone Manager’s team. Tap to see them.',
     camino: 'From sign-up to first ride (drivers)',
     pasoAprobado: 'Approved',
     pasoViaje: 'With their first ride',
@@ -296,7 +296,11 @@ export function SuperCampana({ base, idioma }: { base: string; idioma: Idioma })
                 vacio={t.sinDias}
                 datos={[...datos.porDia]
                   .sort((a, z) => a.dia.localeCompare(z.dia))
-                  .map((d) => ({ etiqueta: d.dia.slice(8), valor: d.conductores + d.clientes }))}
+                  .map((d, i, todos) => ({
+                    // Con más de diez días, un día sí y otro no: a 375 no se montan las fechas.
+                    etiqueta: todos.length > 10 && (todos.length - 1 - i) % 2 ? '' : d.dia.slice(8),
+                    valor: d.conductores + d.clientes,
+                  }))}
               />
             </Tarjeta>
             <Tarjeta titulo={t.camino}>

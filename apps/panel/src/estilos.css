@@ -9021,6 +9021,6 @@ body.modo-tableta .cabecera {
   color: #666b73;
   font-size: 0.9em;
 }
-.campana .pd-tarjeta + .pd-tarjeta {
+.campana > .pd-tarjeta + .pd-tarjeta {
   margin-top: 16px;
 }
