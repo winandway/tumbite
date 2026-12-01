@@ -1,0 +1,43 @@
+# C-ALARMA-APPS-SIN-SUBIR (1 dic 2026, regla de Richard: «todo lo que se haga se manda a revisión de
+# inmediato»): una vez al día mira si main tiene cambios de una app (Driver, Divoox o Merchant) con más
+# de un día que no están en la última versión mandada a Google Play. Si los hay, la corrida queda en
+# ROJO y abre (o pone al día) el aviso «Apps sin subir a la tienda» para Gerencia.
+name: alarma-tiendas
+on:
+  schedule:
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  alarma:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Apps con cambios sin subir a la tienda
+        id: alarma
+        run: |
+          set +e
+          node scripts/tiendas/alarma-apps-sin-subir.mjs > alarma.txt
+          codigo=$?
+          cat alarma.txt
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+      - name: Avisar a Gerencia
+        if: steps.alarma.outputs.codigo != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo='Apps sin subir a la tienda'
+          numero=$(gh issue list --state open --search "$titulo in:title" --json number -q '.[0].number')
+          cuerpo="$(cat alarma.txt)
+
+          Regla de Richard (1 dic 2026): todo cambio de una app se compila, pasa por el auditor de tiendas y se manda a revisión el mismo día. Corrida: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -n "$numero" ]; then gh issue comment "$numero" --body "$cuerpo"; else gh issue create --title "$titulo" --body "$cuerpo"; fi
+          exit 1

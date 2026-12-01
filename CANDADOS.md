@@ -22,6 +22,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - Nunca contar como suficientes las fotos PENDIENTES para la aprobación automática.
   - No dejar en uso un vehículo en revisión sin fotos aprobadas: rompe «la barra dice lo mismo que el reparto» (`activacion.test.ts`).
 
+## C-ALARMA-APPS-SIN-SUBIR · alarma diaria de apps con cambios sin mandar a la tienda (1 dic 2026, regla de Richard por Gerencia: «todo lo que se haga se manda a revisión de inmediato») — todos los países · CI y guiones de tiendas
+
+- **Qué pasó.** Heriberto, Gerente de Zona en Tucaní, no veía «Mi equipo» en su Driver de Google Play: se publicó en la web el 30 nov y la app de la tienda seguía en la 0.1.82 del 28 nov. Publicar solo la web no cierra un trabajo de app.
+- **Qué se hizo.** `scripts/tiendas/versiones-subidas.json` guarda, por app, la versión mandada a revisión de Google Play y el commit de main con que se compiló; `publicar-google-play.mjs` lo anota solo al subir (`anotarVersionSubida`; `COMMIT=<sha>` si la compilación salió de otro commit) y quien sube hace commit del archivo. `scripts/tiendas/alarma-apps-sin-subir.mjs` mira los commits de main posteriores que tocan la app (`apps/<app>/`, `packages/movil/`, `packages/compartido/`): si alguno tiene más de 24 horas, sale con 1. `.github/workflows/alarma-tiendas.yml` la corre todos los días (13:00 UTC) y, si suena, deja la corrida en ROJO y abre o comenta el aviso «Apps sin subir a la tienda» en GitHub para Gerencia.
+- **Candado.** `apps/servidor/src/alarmaTiendas.test.ts`, rojo comprobado (faltaban el anotado en la subida y el trabajo diario).
+- **Cómo comprobar.** `node scripts/tiendas/alarma-apps-sin-subir.mjs` (el 1 dic sonó por Driver con 85 cambios y Divoox con 65).
+- **No tocar.** No quitar el anotado de la subida ni sacar `packages/compartido/` de las carpetas: lo compartido también viaja dentro de las apps. Las tres primeras entradas se anotaron a mano con el commit de main anterior a cada subida.
+
 ## C-RECORRIDO-TANDAS (1 dic 2026) · la tanda 3 se cortaba a los 20 minutos: lo pesado pasa a las tandas 1 y 2 — todos los países · CI
 
 - **Qué se rompió.** La verify 46544587238 se cortó en la tanda 3 por tiempo (20 min): tenía ~17 min de pruebas (rediseño de Driver ~330 s, Camila ~155 s, regalos ~140 s, correo ~95 s…), mientras la 1 y la 2 terminaban en ~11. En una máquina lenta, una prueba que tarda (la tableta en inglés del rediseño de Driver llegó a su minuto) la pasaba del límite. La misma prueba pasó en las otras cinco variantes y en la verify 46540019184; no la rompió ningún cambio.

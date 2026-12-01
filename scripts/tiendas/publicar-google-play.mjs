@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { anotarVersionSubida } from './alarma-apps-sin-subir.mjs';
 import { googlePlay } from './google-play.mjs';
 import { exigirSinFranja } from './sin-franja.mjs';
 
@@ -107,6 +108,8 @@ await editar(async (id) => {
 });
 mkdirSync(join(homedir(), '.config', 'tumbite', 'play-en-revision'), { recursive: true });
 writeFileSync(candado, `${new Date().toISOString()} versión ${nombre}\n`);
+// C-ALARMA-APPS-SIN-SUBIR: queda anotado qué versión y qué commit de main están en revisión.
+anotarVersionSubida(paquete, nombre);
 console.log(
   `listo: ${paquete} en producción (a revisión de Google); candado puesto hasta que la aprueben`,
 );
