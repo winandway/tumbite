@@ -1,7 +1,11 @@
 // Sube un .aab y lo deja como la versión de PRODUCCIÓN que revisa Google (reemplaza la anterior
 // sin aprobar), en una sola edición. Con la cuenta de servicio de la empresa (29 oct 2026).
 // Uso: node scripts/tiendas/publicar-google-play.mjs <paquete> <archivo.aab> <nombre-versión>
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// CAPTURAS=<carpeta>/Google Play (30 nov 2026): sube también las capturas de celular y tableta de la
+// ficha EN LA MISMA edición, para que Google revise la versión y la ficha juntas (dos envíos seguidos
+// cancelarían el primero, C-PLAY-NO-CANCELAR). Carpeta con English/ y Español/, cada una con
+// Celular/ y Tableta/ (las que arma scripts/marca/fichas-tiendas.mjs).
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { googlePlay } from './google-play.mjs';
@@ -50,6 +54,38 @@ await editar(async (id) => {
   console.log(
     `${process.env.YA_SUBIDA ? 'ya estaba subida' : 'subido'}: versión ${subido.versionCode}`,
   );
+  if (process.env.CAPTURAS) {
+    const pngs = (dir) =>
+      existsSync(dir)
+        ? readdirSync(dir)
+            .filter((n) => n.endsWith('.png'))
+            .sort()
+            .map((n) => join(dir, n))
+        : [];
+    const fichas = (await pedir(`/edits/${id}/listings`, { metodo: 'GET' })).listings ?? [];
+    for (const { language } of fichas) {
+      const idioma =
+        language === 'en-US' ? 'English' : language.startsWith('es') ? 'Español' : null;
+      if (!idioma) continue;
+      const celular = pngs(join(process.env.CAPTURAS, idioma, 'Celular'));
+      const tableta = pngs(join(process.env.CAPTURAS, idioma, 'Tableta'));
+      if (!celular.length) throw new Error(`${language}: no hay capturas de celular`);
+      const piezas = {
+        phoneScreenshots: celular,
+        ...(tableta.length ? { sevenInchScreenshots: tableta, tenInchScreenshots: tableta } : {}),
+      };
+      for (const [tipo, archivos] of Object.entries(piezas)) {
+        await pedir(`/edits/${id}/listings/${language}/${tipo}`, { metodo: 'DELETE' });
+        for (const a of archivos)
+          await pedir(`/edits/${id}/listings/${language}/${tipo}`, {
+            subir: true,
+            binario: readFileSync(a),
+            tipo: 'image/png',
+          });
+        console.log(`${language} ${tipo}: ${archivos.length}`);
+      }
+    }
+  }
   await pedir(`/edits/${id}/tracks/production`, {
     metodo: 'PUT',
     json: {
