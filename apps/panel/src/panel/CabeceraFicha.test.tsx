@@ -34,3 +34,49 @@ describe('C-FICHA-CABECERA · la cabecera fija', () => {
     expect(screen.getByRole('button', { name: 'Copiar el teléfono' })).toBeInTheDocument();
   });
 });
+
+// C-BONO-VISIBLE (1 dic 2026, Richard): en la cabecera, junto al correo y el teléfono, el saldo, el
+// botón «Cargar saldo» y la línea del bono («pendiente: falta …» o «entregado el …»).
+describe('C-BONO-VISIBLE · saldo y bono en la cabecera', () => {
+  it('dice el saldo, abre la carga y nombra lo que falta para el bono', async () => {
+    const { SaldoCabecera } = await import('./SaldoCabecera');
+    let abierta = false;
+    render(
+      <CabeceraFicha
+        id="u1"
+        tipo="repartidor"
+        nombre="Valeria Ríos"
+        detalle="Conductor"
+        foto={null}
+        luz={null}
+        idioma="es"
+        correo="valeria@ejemplo.com"
+        telefono="+13055550111"
+        debajo={
+          <SaldoCabecera
+            saldo={{ monto: 1250, moneda: 'USD', cargaMaxima: 5000 }}
+            bono={{ estado: 'pendiente', motivo: 'falta_listo', monto: 500, moneda: 'USD' }}
+            luz={{
+              puede: false,
+              recibiendo: false,
+              servicios: [],
+              enEspera: false,
+              faltan: [{ clave: 'vehiculo_aprobado', quien: 'equipo' }],
+            }}
+            idioma="es"
+            cargando={false}
+            abrirCarga={() => {
+              abierta = true;
+            }}
+          />
+        }
+      />,
+    );
+    const cab = screen.getByTestId('cabecera-ficha');
+    expect(within(cab).getByTestId('cabecera-saldo').textContent).toMatch(/Saldo: \$12\.50/);
+    const bono = within(cab).getByTestId('bono-bienvenida');
+    expect(bono.textContent).toMatch(/^Bono de bienvenida: 5 USD pendiente Falta: .+\./);
+    within(cab).getByTestId('cabecera-cargar-saldo').click();
+    expect(abierta).toBe(true);
+  });
+});

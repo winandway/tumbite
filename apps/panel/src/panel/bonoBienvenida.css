@@ -1,0 +1,13 @@
+/* C-BONO-VISIBLE: el bono de bienvenida en la fila y en la ficha del conductor. */
+.bono-bienvenida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+  font-size: var(--pd-texto-chico, 0.8125rem);
+  color: var(--pd-gris, #666b73);
+}
+.bono-bienvenida .insignia {
+  white-space: normal;
+}

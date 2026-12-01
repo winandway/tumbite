@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { palabra } from './diseno/palabras';
 import {
+  type BonoBienvenida,
   CONFIANZA_NACIMIENTO,
   ErrorApi,
   type Idioma,
@@ -37,6 +38,7 @@ import { PerfilTienda } from './PerfilTienda';
 import { FichaKycSimple, type Luz } from './KycSimple';
 import { CabeceraFicha } from './CabeceraFicha';
 import { EquipoDelConductor } from './EquipoDelConductor';
+import { FormSaldoCabecera, SaldoCabecera, useSaldoConductor } from './SaldoCabecera';
 
 /**
  * C-VERIFICACION-UNICA: aprobar la identidad desde «Aprobar todo lo que está en verde» o desde la lista
@@ -341,6 +343,11 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
   const [vueltaFicha, setVueltaFicha] = useState(0);
   /** C-FICHA-CABECERA: la luz de la ficha simple, para la píldora de la cabecera fija. */
   const [luz, setLuz] = useState<Luz | null>(null);
+  // C-BONO-VISIBLE: el saldo, la carga y el bono, en la cabecera (Richard, 1 dic 2026).
+  const [bono, setBono] = useState<BonoBienvenida | null>(null);
+  const [cargandoSaldo, setCargandoSaldo] = useState(false);
+  const [avisoSaldo, setAvisoSaldo] = useState('');
+  const saldoConductor = useSaldoConductor(id, d?.persona?.rol === 'repartidor');
   const b = useBorrador({
     formulario: 'kyc-motivo',
     cuenta: id,
@@ -463,6 +470,21 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         foto={tiene.get('selfie') ? `/datos/admin/kyc/${id}/foto/selfie` : null}
         luz={p.rol === 'repartidor' ? luz : null}
         idioma={idioma}
+        debajo={
+          p.rol === 'repartidor' ? (
+            <SaldoCabecera
+              saldo={saldoConductor.saldo}
+              bono={bono}
+              luz={luz}
+              idioma={idioma}
+              cargando={cargandoSaldo}
+              abrirCarga={() => {
+                setAvisoSaldo('');
+                setCargandoSaldo(true);
+              }}
+            />
+          ) : null
+        }
         acciones={
           <>
             {d.kyc.estado === 'pendiente' ? (
@@ -491,6 +513,24 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       {/* C-KYC-SIMPLE (28 nov 2026): del conductor, arriba UNA luz y UNA lista de documentos con sus
           dos botones, del mismo cálculo que el reparto; debajo, sus servicios. Lo demás, en «Más
           detalles». Para un restaurante, la ficha de siempre. */}
+      {p.rol === 'repartidor' && cargandoSaldo ? (
+        <FormSaldoCabecera
+          conductor={{ id, nombre: p.nombre }}
+          saldo={saldoConductor.saldo}
+          idioma={idioma}
+          alTerminar={(m) => {
+            setCargandoSaldo(false);
+            setAvisoSaldo(m);
+            saldoConductor.releer();
+          }}
+          alCancelar={() => setCargandoSaldo(false)}
+        />
+      ) : null}
+      {avisoSaldo ? (
+        <p className="texto-exito" role="status" data-testid="cabecera-saldo-aviso">
+          {avisoSaldo}
+        </p>
+      ) : null}
       {p.rol === 'repartidor' ? (
         <>
           <FichaKycSimple
@@ -499,7 +539,10 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             idioma={idioma}
             pais={p.zona_id ? p.zona_id.slice(0, 2) : null}
             alCambiar={cargar}
-            alLeer={(f) => setLuz(f.luz)}
+            alLeer={(f) => {
+              setLuz(f.luz);
+              setBono(f.bono ?? null);
+            }}
             cara={d.cara ?? null}
           />
           <RevisionConductor id={id} base={base} idioma={idioma} soloServicios />
