@@ -15,12 +15,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   MARCA,
   alEscribir,
+  correoConErrata,
   enIdioma,
   errorCasilla,
   tecladoDe,
   type TipoCasilla,
 } from '@tumbite/compartido';
 import { SelectorIdioma } from './SelectorIdioma';
+import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { useSesion, useSesionOpcional } from './sesion';
 import { TEXTOS_MOVIL } from './textos';
 import { Icono, type NombreIcono } from './diseno';
@@ -126,6 +128,7 @@ export function Campo({
   pais,
   obligatorio,
   icono,
+  sugerencia,
   ...props
 }: TextInputProps & {
   etiqueta: string;
@@ -144,6 +147,11 @@ export function Campo({
   obligatorio?: boolean;
   /** Un ícono propio (o `null` para ninguno) en lugar del del tipo. */
   icono?: NombreIcono | null;
+  /**
+   * C-CORREO-ERRATA: la casilla de correo trae debajo «¿Quisiste decir …@gmail.com?» con su toque.
+   * Solo se apaga para ENTRAR a una cuenta que ya existe (ahí se escribe el correo tal como quedó).
+   */
+  sugerencia?: boolean;
 }) {
   const sesion = useSesionOpcional();
   const [tocado, setTocado] = useState(false);
@@ -159,8 +167,14 @@ export function Campo({
       : icono;
   // El aviso propio de la casilla, al salir de ella; el que llega de afuera (servidor, «Siguiente»)
   // manda siempre.
+  // C-CORREO-ERRATA: al ENTRAR (sugerencia apagada) el correo se escribe tal como quedó en la cuenta.
+  const entrando =
+    sugerencia === false &&
+    correo &&
+    typeof props.value === 'string' &&
+    correoConErrata(props.value);
   const propio =
-    tipo && tocado && typeof props.value === 'string'
+    tipo && tocado && typeof props.value === 'string' && !entrando
       ? errorCasilla(tipo, props.value, {
           idioma: sesion?.idioma ?? 'es',
           pais,
@@ -227,6 +241,13 @@ export function Campo({
         <Text style={e.error} accessibilityRole="alert">
           {aviso}
         </Text>
+      ) : null}
+      {correo && sugerencia !== false && typeof props.value === 'string' && alCambiar ? (
+        <SugerenciaCorreo
+          correo={props.value}
+          idioma={sesion?.idioma ?? 'es'}
+          aceptar={alCambiar}
+        />
       ) : null}
     </View>
   );

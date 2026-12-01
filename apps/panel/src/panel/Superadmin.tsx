@@ -26,6 +26,7 @@ import { EncabezadoPagina, EsqueletoTabla, Pastilla } from './armazon/Piezas';
 import { guardado, guardar, tomarPrecarga } from './precarga';
 import { TableroSuper } from './TableroSuper';
 import { AyudaAqui } from './AyudaAqui';
+import { SugerenciaCorreo } from './SugerenciaCorreo';
 
 /** Punto 28: el canario de /datos/salud dentro del panel (antes solo se veía por la API). */
 function SaludPiezas() {
@@ -1344,6 +1345,11 @@ export function SuperFranquicias({ usuario, idioma }: { usuario: Usuario; idioma
             value={b.valores.duenoCorreo}
             placeholder={correoEjemplo(idioma)}
             onChange={(e) => b.cambiar('duenoCorreo', e.target.value)}
+          />
+          <SugerenciaCorreo
+            correo={b.valores.duenoCorreo}
+            idioma={idioma}
+            aceptar={(x) => b.cambiar('duenoCorreo', x)}
           />
         </label>
         <label className="campo">

@@ -21,6 +21,8 @@ export default defineConfig({
           name: 'servidor',
           include: ['apps/servidor/src/**/*.test.ts'],
           environment: 'node',
+          // C-CORREO-ERRATA: ninguna prueba pregunta al DNS de verdad.
+          setupFiles: ['./apps/servidor/src/pruebas/prepararPruebas.ts'],
         },
       },
       {

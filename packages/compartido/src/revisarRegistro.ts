@@ -3,6 +3,7 @@ import type { Idioma } from './idiomas';
 import { lugarEscrito, type LugarCuenta } from './lugarCuenta';
 import { textosSelectorLugar } from './selectorLugar';
 import { errorNombre } from './casillas';
+import { correoConErrata } from './sugerirCorreo';
 
 /**
  * C-REVISA-TUS-DATOS (19 nov 2026, orden de Richard) — todos los países. Al crear la cuenta, nada se
@@ -90,6 +91,7 @@ const ES = {
     correoSinUsuario: 'Falta lo que va antes de la arroba.',
     correoSinDominio: 'Falta el dominio después de la arroba, por ejemplo gmail.com.',
     correoTerminacion: 'Revisa el final del correo, por ejemplo .com.',
+    correoErrata: 'Lo que va después de la arroba tiene un error. ¿Quisiste decir {correo}?',
     nombreVacio: 'Escribe tu nombre.',
     telefonoLetras: 'El celular lleva solo números.',
     telefonoCorto: 'Al celular le faltan números.',
@@ -144,6 +146,7 @@ const EN: typeof ES = {
     correoSinUsuario: 'Add the part before the @.',
     correoSinDominio: 'Add the domain after the @, for example gmail.com.',
     correoTerminacion: 'Check the end of your email, for example .com.',
+    correoErrata: 'The part after the @ has a typo. Did you mean {correo}?',
     nombreVacio: 'Enter your name.',
     telefonoLetras: 'Use numbers only.',
     telefonoCorto: 'Your phone number is missing digits.',
@@ -202,6 +205,9 @@ export function errorCorreo(correo: string, idioma: Idioma): string | null {
   if (!dominio || !dominio.includes('.') || dominio.startsWith('.')) return e.correoSinDominio;
   if (dominio.includes('..') || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(dominio))
     return e.correoTerminacion;
+  // C-CORREO-ERRATA: gmsil.com, gmial.com, hotmial.com… nunca reciben lo que les mandamos.
+  const bien = correoConErrata(limpio);
+  if (bien) return e.correoErrata.replace('{correo}', bien);
   return null;
 }
 

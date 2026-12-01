@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -116,7 +117,8 @@ const esquemaAlta = z.object({
     .max(120)
     .optional()
     .transform((v) => v || undefined)
-    .pipe(z.email({ error: 'Ese correo no es válido.' }).optional()),
+    .pipe(z.email({ error: 'Ese correo no es válido.' }).optional())
+    .refine(correoSinErrata, ERRATA_CORREO),
   marca: z.string().trim().min(2, { error: 'Escribe la marca de la moto.' }).max(40),
   modelo: z.string().trim().max(40).default(''),
   color: z.string().trim().min(3, { error: 'Escribe el color de la moto.' }).max(30),

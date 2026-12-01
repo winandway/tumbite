@@ -31,7 +31,6 @@ import { Campo, CampoClave } from './CampoClave';
 import { Turnstile, reiniciarTurnstile } from './Turnstile';
 import { TEXTOS_PANEL } from './textos';
 import { CasillaSms } from './CasillaSms';
-import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { RevisaTusDatos } from './RevisaTusDatos';
 
 // C-TELEFONO-E164: `paisTelefono`, el país del celular (arranca en el país desde donde se abre).
@@ -291,14 +290,8 @@ export function Acceso({
             enfocar={modo === 'registro' && enfocar === 'correo'}
             placeholder={correoEjemplo(idioma)}
             error={errorDe('correo')}
+            sugerencia={modo === 'registro'}
           />
-          {modo === 'registro' ? (
-            <SugerenciaCorreo
-              correo={v.correo}
-              idioma={idioma}
-              aceptar={(x) => cambiar('correo', x)}
-            />
-          ) : null}
           {modo === 'registro' && (
             <PaisTelefono
               pais={v.paisTelefono}

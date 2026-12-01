@@ -107,3 +107,91 @@ const TERMINACIONES_MAL_ESCRITAS: readonly (readonly [string, string])[] = [
 export function textoSugerenciaCorreo(idioma: 'es' | 'en', sugerido: string): string {
   return idioma === 'en' ? `Did you mean ${sugerido}?` : `¿Quisiste decir ${sugerido}?`;
 }
+
+/**
+ * C-CORREO-ERRATA (30 nov 2026, todos los países). La sugerencia sola no basta: una cuenta de
+ * conductor quedó con «gmsil.com» y nunca le llegó nada. Peor: muchos de esos dominios tienen dueño
+ * y SÍ reciben correo (gmsil.com, gmai.com, hotmial.com, gnail.com…), así que mirar los registros de
+ * correo no los ataja. Por eso hay una lista cerrada: a UNA letra de los proveedores grandes (cambiada,
+ * sobrante, faltante o dos vecinas al revés) o con un final que no existe (.con, .cmo…). Esos no se
+ * aceptan en ninguna casilla ni en el servidor. Los dominios cortos (live, aol, me) no entran: a una
+ * letra de ellos hay dominios reales.
+ */
+const PROVEEDORES_GRANDES = [
+  'gmail.com',
+  'googlemail.com',
+  'hotmail.com',
+  'outlook.com',
+  'yahoo.com',
+  'icloud.com',
+  'protonmail.com',
+  'hotmail.es',
+  'outlook.es',
+  'yahoo.es',
+  'yahoo.com.mx',
+  'hotmail.com.ar',
+] as const;
+
+/** Bien escritos, a una letra de un proveedor grande: nunca se toman por errata. */
+const REALES_PARECIDOS: ReadonlySet<string> = new Set<string>([
+  ...DOMINIOS_COMUNES,
+  'mail.com',
+  'email.com',
+  'ymail.com',
+  'cloud.com',
+  'yahoo.co',
+  'outlook.co',
+  'hotmail.co',
+  'gmail.co',
+  'yahoo.cl',
+  'yahoo.ca',
+  'yahoo.it',
+  'yahoo.de',
+  'yahoo.fr',
+  'yahoo.gr',
+  'yahoo.ie',
+  'yahoo.in',
+  'yahoo.dk',
+  'yahoo.se',
+  'yahoo.pl',
+  'yahoo.ro',
+  'yahoo.no',
+  'yahoo.cn',
+  'yahoo.jp',
+  'hotmail.de',
+  'hotmail.fr',
+  'hotmail.it',
+  'hotmail.be',
+  'hotmail.ca',
+  'hotmail.cl',
+  'outlook.de',
+  'outlook.fr',
+  'outlook.it',
+  'outlook.cl',
+  'outlook.pt',
+  'outlook.jp',
+]);
+
+/**
+ * El correo bien escrito si el dominio es una errata segura de un proveedor grande o termina en un
+ * final que no existe; si no, null. Es más estricta que `sugerirCorreo` (que solo sugiere).
+ */
+export function correoConErrata(correo: string): string | null {
+  const limpio = correo.trim().toLowerCase();
+  const arroba = limpio.lastIndexOf('@');
+  if (arroba < 1) return null;
+  const usuario = limpio.slice(0, arroba);
+  const dominio = limpio.slice(arroba + 1);
+  if (
+    !dominio.includes('.') ||
+    REALES_PARECIDOS.has(dominio) ||
+    (PROVEEDORES_GRANDES as readonly string[]).includes(dominio)
+  )
+    return null;
+  const punto = dominio.lastIndexOf('.');
+  const final = TERMINACIONES_MAL_ESCRITAS.find(([mal]) => mal === dominio.slice(punto + 1));
+  const conFinalBueno = final ? `${dominio.slice(0, punto + 1)}${final[1]}` : dominio;
+  for (const grande of PROVEEDORES_GRANDES)
+    if (distancia(conFinalBueno, grande) <= 1) return `${usuario}@${grande}`;
+  return final ? `${usuario}@${conFinalBueno}` : null;
+}

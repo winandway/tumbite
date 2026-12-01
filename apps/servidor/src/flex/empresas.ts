@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { zCelular } from '@tumbite/compartido';
@@ -65,7 +66,7 @@ const esquemaEmpresaCambio = z
   });
 const ROLES_INVITABLES = ['operaciones', 'operador', 'finanzas', 'api'] as const;
 const esquemaInvitacion = z.object({
-  correo: z.email().max(254),
+  correo: z.email().max(254).refine(correoSinErrata, ERRATA_CORREO),
   rol: z.enum(ROLES_INVITABLES),
 });
 const esquemaMiembroCambio = z.object({
@@ -85,7 +86,7 @@ const esquemaCentroCambio = esquemaCentro.partial().extend({
   estado: z.enum(['activo', 'inactivo']).optional(),
 });
 const esquemaConductor = z.object({
-  correo: z.email().max(254),
+  correo: z.email().max(254).refine(correoSinErrata, ERRATA_CORREO),
   vinculo: z.enum(['propio', 'red', 'hibrido']),
 });
 const esquemaConductorCambio = z.object({
@@ -668,7 +669,9 @@ const esquemaInvitacionConductor = z
   .object({
     nombre: texto(120),
     telefono: zCelular().pipe(z.string().trim().max(40)).default(''),
-    correo: z.union([z.email().max(254), z.literal('')]).default(''),
+    correo: z
+      .union([z.email().max(254).refine(correoSinErrata, ERRATA_CORREO), z.literal('')])
+      .default(''),
     vinculo: z.enum(['propio', 'red', 'hibrido']).default('propio'),
   })
   .refine((d) => telefonoCanonico(d.telefono) || d.correo, {

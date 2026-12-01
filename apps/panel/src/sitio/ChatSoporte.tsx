@@ -26,6 +26,7 @@ import {
 import { api, pedir } from '../panel/api';
 import { BotonCamara } from '../panel/camara';
 import { Icono } from './Icono';
+import { SugerenciaCorreo } from '../panel/SugerenciaCorreo';
 
 /**
  * C-CAMILA-CHAT (17 nov 2026) — todos los países. La burbuja «Habla con nuestro equipo de soporte»
@@ -623,6 +624,11 @@ function UnirCorreo({
             autoComplete="email"
             value={b.valores.correo}
             onChange={(e) => b.cambiar('correo', e.target.value)}
+          />
+          <SugerenciaCorreo
+            correo={b.valores.correo}
+            idioma={idioma}
+            aceptar={(x) => b.cambiar('correo', x)}
           />
         </label>
       )}

@@ -67,7 +67,7 @@ import {
 import type { Env } from '../env';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
 import { z } from 'zod';
-import { zCelular, zNombreCompleto } from '@tumbite/compartido';
+import { zCelular, zCorreoNuevo, zNombreCompleto } from '@tumbite/compartido';
 import { idiomaDeLaApp } from '../avisosWeb';
 import {
   COOKIE_SESION,
@@ -92,6 +92,7 @@ import {
   esCorreoDePrueba,
   type ResultadoCorreo,
 } from '../correo';
+import { exigirCorreoQueRecibe } from '../dominioCorreo';
 import { correoDeConfirmacion } from '../avisos';
 import { borrarCuenta } from '../borrarCuenta';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -177,11 +178,7 @@ const esquemaCambiarClave = z.object({
     .max(200),
 });
 const esquemaCambiarCorreo = z.object({
-  correo: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email({ error: 'Escribe un correo válido.' })),
+  correo: zCorreoNuevo(),
   clave: z.string().min(1, { error: 'Escribe tu contraseña para confirmar.' }).max(200),
 });
 const esquemaConfirmar = z.object({ token: z.string().min(20).max(200) });
@@ -364,6 +361,8 @@ function exigirAppDeLaCuenta(cabecera: string | undefined, rol: string, campo?: 
 cuentas.post('/registro', async (c) => {
   await escudo(c);
   const d = await leerCuerpo(c, esquemaRegistro);
+  // C-CORREO-ERRATA: un correo que no puede recibir nada no crea la cuenta (nunca le llegaría el enlace).
+  await exigirCorreoQueRecibe(c.req.url, d.correo);
   const db = base(c);
   // C-LIMITES-SIN-ESCUDO: el mismo correo una y otra vez (probar si existe) se pausa 15 minutos.
   await exigirLimiteCorreo(db, 'registro', d.correo);
@@ -1906,6 +1905,7 @@ cuentas.post('/correo', async (c) => {
   if (!f || !(await verificarClave(d.clave, f.clave_hash)))
     throw new ErrorDatos('La contraseña no es correcta.', 'clave', 403);
   if (d.correo === u.correo.toLowerCase()) return c.json({ usuario: usuarioPublico(u) });
+  await exigirCorreoQueRecibe(c.req.url, d.correo);
   const existe = await db.prepare('SELECT 1 FROM usuarios WHERE correo = ?').bind(d.correo).first();
   if (existe) throw new ErrorDatos('Ya existe una cuenta con ese correo.', 'correo', 409);
   // C-CORREO-HONESTO: una dirección que ya rebotó no se acepta (no recibiría el enlace).

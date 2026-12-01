@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from './env';
@@ -106,7 +107,7 @@ tarjetasRegalo.post('/tarjetas-regalo', async (c) => {
     c,
     z.object({
       centavos: z.number().int().min(1).max(1_000_000),
-      paraCorreo: z.email(),
+      paraCorreo: z.email().refine(correoSinErrata, ERRATA_CORREO),
       paraNombre: z.string().trim().max(80).default(''),
       mensaje: z.string().trim().max(300).default(''),
     }),

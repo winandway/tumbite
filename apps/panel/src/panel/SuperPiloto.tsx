@@ -11,6 +11,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
+import { SugerenciaCorreo } from './SugerenciaCorreo';
 
 /**
  * C-PILOTO (30 oct 2026): la lista de participantes del piloto en producción controlada. Lo que esté
@@ -243,6 +244,11 @@ export function SuperPiloto({ idioma }: { idioma: Idioma }) {
             placeholder={correoEjemplo(idioma)}
             autoComplete="off"
             required
+          />
+          <SugerenciaCorreo
+            correo={b.valores.correo}
+            idioma={idioma}
+            aceptar={(x) => b.cambiar('correo', x)}
           />
         </label>
         <label>

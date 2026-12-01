@@ -14,13 +14,20 @@ const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
 
 describe('pantallas del correo: honestas y con sugerencia', () => {
   it('registro y cambio de correo sugieren el dominio bien escrito', () => {
+    // C-CORREO-ERRATA (30 nov 2026): la sugerencia va DENTRO de la casilla común de correo (web y
+    // apps); cada pantalla usa esa casilla para el correo y no la apaga.
+    expect(leer('packages/movil/src/ui.tsx')).toContain('<SugerenciaCorreo');
+    expect(leer('apps/panel/src/panel/CampoClave.tsx')).toContain('<SugerenciaCorreo');
     for (const archivo of [
       'packages/movil/src/Acceso.tsx',
       'packages/movil/src/VerificarCorreo.tsx',
       'apps/panel/src/panel/Acceso.tsx',
       'apps/panel/src/panel/Configuracion.tsx',
-    ])
-      expect(leer(archivo), archivo).toContain('<SugerenciaCorreo');
+    ]) {
+      const s = leer(archivo);
+      expect(s, archivo).toMatch(/casilla="correo"|tipo="correo"/);
+      expect(s, archivo).not.toContain('sugerencia={false}');
+    }
   });
 
   it('«Confirma tu correo» dice cuando la dirección rebotó y deja cambiarla ahí mismo', () => {

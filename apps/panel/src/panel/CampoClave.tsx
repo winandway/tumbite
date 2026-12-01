@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
 import {
   alEscribir,
+  correoConErrata,
   errorCasilla,
   tecladoDe,
   type Idioma,
   type TipoCasilla,
 } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
+import { SugerenciaCorreo } from './SugerenciaCorreo';
 
 /** Campo de contraseña con ojito. Arranca oculta. Todas las pantallas usan este, nunca un input suelto. */
 export function CampoClave(props: {
@@ -73,6 +75,11 @@ export function Campo(props: {
   obligatorio?: boolean;
   /** Por defecto, el idioma de la página. */
   idioma?: Idioma;
+  /**
+   * C-CORREO-ERRATA: la casilla de correo trae debajo «¿Quisiste decir …@gmail.com?» con su toque.
+   * Solo se apaga para ENTRAR a una cuenta que ya existe (ahí se escribe el correo tal como quedó).
+   */
+  sugerencia?: boolean;
 }) {
   const id = useId();
   const idError = `${id}-error`;
@@ -82,8 +89,11 @@ export function Campo(props: {
     props.idioma ??
     (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'es');
   // El aviso propio, al salir de la casilla; el que llega de afuera (servidor, «Siguiente») manda.
+  // C-CORREO-ERRATA: al ENTRAR (sugerencia apagada) el correo se escribe tal como quedó en la cuenta.
+  const entrando =
+    props.sugerencia === false && props.casilla === 'correo' && correoConErrata(props.valor);
   const propio =
-    props.casilla && tocado
+    props.casilla && tocado && !entrando
       ? errorCasilla(props.casilla, props.valor, {
           idioma,
           pais: props.pais,
@@ -119,6 +129,9 @@ export function Campo(props: {
           {error}
         </p>
       )}
+      {(props.casilla === 'correo' || props.tipo === 'email') && props.sugerencia !== false ? (
+        <SugerenciaCorreo correo={props.valor} idioma={idioma} aceptar={props.cambiar} />
+      ) : null}
     </div>
   );
 }

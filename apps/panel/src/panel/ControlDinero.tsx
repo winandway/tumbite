@@ -16,6 +16,7 @@ import { type TarifasPais, type TopesPais, TarifasTopesPais } from './TarifasTop
 import { PoliticaPapelesPais } from './SuperPapeles';
 import { PapelesDelPais } from './PapelesDelPais';
 import type { ListaPapelesPais, PoliticaPlazoPapeles } from '@tumbite/compartido';
+import { SugerenciaCorreo } from './SugerenciaCorreo';
 
 const T = {
   es: {
@@ -1043,6 +1044,11 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
               value={nuevoPunto.correo}
               onChange={(ev) => setNuevoPunto({ ...nuevoPunto, correo: ev.target.value })}
               aria-label={t.usuarioPunto}
+            />
+            <SugerenciaCorreo
+              correo={nuevoPunto.correo}
+              idioma={idioma}
+              aceptar={(x) => setNuevoPunto({ ...nuevoPunto, correo: x })}
             />
           </label>
         </fieldset>

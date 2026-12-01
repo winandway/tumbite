@@ -170,10 +170,14 @@ describe('C-REVISA-TUS-DATOS: la cuenta se crea solo desde «Revisa tus datos»'
   it('el dominio mal escrito se sugiere y se acepta con un toque, también al revisar', async () => {
     const cuerpos = servidor();
     await llenar('ana@gmial.con');
-    expect(screen.getByRole('button', { name: '¿Quisiste decir ana@gmail.com?' })).toBeTruthy();
+    // C-CORREO-ERRATA: una errata segura no deja seguir; un toque la corrige.
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByTestId('revisar-correo').textContent).toBe('ana@gmial.con');
-    await userEvent.click(screen.getByRole('button', { name: '¿Quisiste decir ana@gmail.com?' }));
+    expect(screen.queryByTestId('revisar-correo')).toBeNull();
+    expect(screen.getAllByText(/tiene un error/).length).toBeGreaterThan(0);
+    await userEvent.click(
+      screen.getAllByRole('button', { name: '¿Quisiste decir ana@gmail.com?' })[0]!,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByTestId('revisar-correo').textContent).toBe('ana@gmail.com');
     await userEvent.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
     await waitFor(() => expect(cuerpos).toHaveLength(1));

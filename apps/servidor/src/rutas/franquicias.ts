@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -516,7 +517,14 @@ const esquemaFranquicia = z.object({
   zonaId: z.string().min(2).max(40),
   nombre: z.string().trim().max(80).default(''),
   estado: z.enum(['prospecto', 'vendida', 'activa', 'pausada', 'cerrada']).default('prospecto'),
-  duenoCorreo: z.string().trim().email().max(200).or(z.literal('')).default(''),
+  duenoCorreo: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .refine(correoSinErrata, ERRATA_CORREO)
+    .or(z.literal(''))
+    .default(''),
   motos: z.coerce.number().int().min(0).max(10000).default(0),
   notas: z.string().trim().max(3000).default(''),
   condiciones: esquemaCondiciones.optional(),
@@ -733,7 +741,7 @@ franquicias.post('/admin/franquicias/:id/miembros', async (c) => {
   const d = await leerCuerpo(
     c,
     z.object({
-      correo: z.string().trim().email().max(200),
+      correo: z.string().trim().email().max(200).refine(correoSinErrata, ERRATA_CORREO),
       rol: z.enum(['manager', 'dueno']).default('manager'),
     }),
   );

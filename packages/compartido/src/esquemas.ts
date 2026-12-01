@@ -1,11 +1,32 @@
 import { z } from 'zod';
 import { zCelular, zNombreCompleto } from './casillas';
+import { correoConErrata } from './sugerirCorreo';
 
 /** Esquemas de datos compartidos: el servidor valida con ellos y las apps los usan para sus tipos. */
 
 export const ROLES = ['cliente', 'repartidor', 'restaurante', 'admin'] as const;
 export type Rol = (typeof ROLES)[number];
 export const ROLES_PUBLICOS = ['cliente', 'repartidor', 'restaurante'] as const;
+
+/** C-CORREO-ERRATA: el mensaje del servidor (su traducción vive en mensajesEn.ts). */
+export const MENSAJE_CORREO_ERRATA =
+  'Revisa tu correo: lo que va después de la arroba tiene un error de escritura.';
+
+/** Para `.refine(correoSinErrata, ERRATA_CORREO)` en cualquier casilla de correo (vacío pasa). */
+export const correoSinErrata = (v: string | undefined) => !v || !correoConErrata(v);
+export const ERRATA_CORREO = { error: MENSAJE_CORREO_ERRATA } as const;
+
+/**
+ * C-CORREO-ERRATA (30 nov 2026, todos los países): todo correo NUEVO de una cuenta pasa por aquí.
+ * Rechaza las erratas seguras de los proveedores grandes (gmsil.com, gmial.com, hotmial.com…).
+ */
+export const zCorreoNuevo = () =>
+  z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: 'Escribe un correo válido.' }))
+    .refine(correoSinErrata, ERRATA_CORREO);
 
 const correo = z
   .string()
@@ -21,7 +42,7 @@ export const esquemaRegistro = z
   .object({
     // C-CASILLA-CON-SU-TIPO (27 nov 2026): nombre y apellido, solo letras; nunca un correo ni números.
     nombre: zNombreCompleto(),
-    correo,
+    correo: zCorreoNuevo(),
     clave,
     rol: z.enum(ROLES_PUBLICOS),
     // C-CASILLA-CON-SU-TIPO: el celular lleva solo números (y el «+»); nunca letras.

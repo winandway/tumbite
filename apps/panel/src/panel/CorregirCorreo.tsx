@@ -14,7 +14,6 @@ import { MenuTresPuntos } from './MenuTresPuntos';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Campo } from './CampoClave';
 import { ConfirmarCodigo, usePermisos } from './permisosPanel';
-import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { AyudaAqui } from './AyudaAqui';
 import { fechaSuper } from './horario';
 
@@ -238,7 +237,6 @@ export function FormCorregirCorreo({
         placeholder={correoEjemplo(idioma)}
         error={error || undefined}
       />
-      <SugerenciaCorreo correo={v.correo} idioma={idioma} aceptar={(x) => b.cambiar('correo', x)} />
       <Campo
         etiqueta={t.motivo}
         valor={v.motivo}

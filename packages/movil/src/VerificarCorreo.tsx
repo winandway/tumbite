@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enIdioma, useBorrador } from '@tumbite/compartido';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
-import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { ConfirmarBorrado } from './OpcionesCuenta';
 import { useSesion } from './sesion';
 import { Boton, C, Campo, CampoClave } from './ui';
@@ -616,11 +615,6 @@ export function CambiarCorreo({
         etiqueta={t.correoNuevo}
         value={b.valores.correo}
         onChangeText={(x) => b.cambiar('correo', x)}
-      />
-      <SugerenciaCorreo
-        correo={b.valores.correo}
-        idioma={idioma}
-        aceptar={(x) => b.cambiar('correo', x)}
       />
       <CampoClave
         etiqueta={t.clave}

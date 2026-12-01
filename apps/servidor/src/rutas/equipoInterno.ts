@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { zNombre } from '@tumbite/compartido';
@@ -660,7 +661,8 @@ const esquemaInvitacion = z
       .string()
       .trim()
       .toLowerCase()
-      .pipe(z.email({ error: 'Escribe un correo válido.' })),
+      .pipe(z.email({ error: 'Escribe un correo válido.' }))
+      .refine(correoSinErrata, ERRATA_CORREO),
     nombre: z.string().trim().min(2, { error: 'Escribe el nombre.' }).max(80),
     plantillas: z
       .array(z.string().regex(/^[a-z0-9_-]{2,40}$/))

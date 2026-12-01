@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { tieneOfensivas } from '../filtroPalabras';
@@ -272,7 +273,7 @@ restauranteMas.post('/mi-restaurante/equipo', async (c) => {
   const d = await leerCuerpo(
     c,
     z.object({
-      correo: z.string().trim().email(),
+      correo: z.string().trim().email().refine(correoSinErrata, ERRATA_CORREO),
       rol: z.enum(['manager', 'staff']).default('staff'),
     }),
   );

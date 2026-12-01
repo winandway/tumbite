@@ -1,3 +1,4 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { guardarFoto } from '../fotoLimpia';
 import { topesDeZona } from '../internacional/tarifas';
 import { devolverParcial, leerConfigQuejas } from '../devoluciones';
@@ -415,7 +416,7 @@ tickets.post('/tickets/:codigo/mensajes', limiteIntentos(20, 60_000), async (c) 
 
 const esquemaFranquicia = z.object({
   nombre: z.string().trim().min(2).max(120),
-  correo: z.string().trim().email().max(200),
+  correo: z.string().trim().email().max(200).refine(correoSinErrata, ERRATA_CORREO),
   telefono: zCelular().pipe(z.string().trim().min(6).max(40)),
   pais: z.string().trim().min(2).max(80),
   ciudad: z.string().trim().min(2).max(120),

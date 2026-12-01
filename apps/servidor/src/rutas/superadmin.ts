@@ -1,4 +1,6 @@
+import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { cargoDeUsuario, esGerenteSql } from '../gerentesZona';
+import { exigirCorreoQueRecibe } from '../dominioCorreo';
 import { leerLugar, lugarDeFila } from '../lugarEspera';
 import { lugarEscrito } from '@tumbite/compartido';
 import { avisarPasoComida } from '../avisosComida';
@@ -222,10 +224,24 @@ const esquemaEmpresa = z.object({
   direccionFiscal: z.string().trim().max(240).default(''),
   duenoNombre: z.string().trim().max(120).default(''),
   duenoTelefono: z.string().trim().max(40).default(''),
-  duenoCorreo: z.string().trim().email().max(200).or(z.literal('')).default(''),
+  duenoCorreo: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .refine(correoSinErrata, ERRATA_CORREO)
+    .or(z.literal(''))
+    .default(''),
   managerNombre: z.string().trim().max(120).default(''),
   managerTelefono: z.string().trim().max(40).default(''),
-  managerCorreo: z.string().trim().email().max(200).or(z.literal('')).default(''),
+  managerCorreo: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .refine(correoSinErrata, ERRATA_CORREO)
+    .or(z.literal(''))
+    .default(''),
   horario: z.string().trim().max(400).default(''),
   sitioWeb: z.string().trim().max(200).default(''),
 });
@@ -1556,6 +1572,8 @@ superadmin.post('/admin/usuarios/:id/correo', async (c) => {
   if (bloqueado)
     throw new ErrorDatos('Ese correo está bloqueado por mala conducta.', 'correo', 409);
   if (await correoRebotado(c.env, d.correo)) throw new ErrorDatos(CORREO_NO_EXISTE, 'correo', 422);
+  // C-CORREO-ERRATA: tampoco se corrige hacia un dominio con errata o sin buzón.
+  await exigirCorreoQueRecibe(c.req.url, d.correo);
   await exigirTopeCorreosAdmin(db, id);
   try {
     // La condición se repite en el UPDATE: si la persona confirmó entre la revisión y aquí, no se toca.

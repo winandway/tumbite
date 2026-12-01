@@ -37,7 +37,6 @@ import { URL_SERVIDOR, useSesion } from './sesion';
 import { usePasoRegistro } from './rastroRegistro';
 import { TEXTOS_MOVIL } from './textos';
 import { AvisoBorrador } from './AvisoBorrador';
-import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { FranjaPruebas } from './FranjaPruebas';
 import { CampoFecha } from './CampoFecha';
 import { CasillaSms } from './CasillaSms';
@@ -591,10 +590,8 @@ export function Acceso({
         autoFocus={Boolean(registro) && enfocar === 'correo'}
         placeholder={correoEjemplo(idioma)}
         error={errorDe('correo')}
+        sugerencia={Boolean(registro)}
       />
-      {registro ? (
-        <SugerenciaCorreo correo={v.correo} idioma={idioma} aceptar={(x) => cambiar('correo', x)} />
-      ) : null}
     </>
   );
   const campoCelular = registro ? (

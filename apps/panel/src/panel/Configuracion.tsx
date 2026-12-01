@@ -13,7 +13,6 @@ import {
 import { Icono } from '../sitio/Icono';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CasillaSms } from './CasillaSms';
-import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { Campo, CampoClave } from './CampoClave';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { api, pedir } from './api';
@@ -430,11 +429,6 @@ export function Configuracion({
           autoComplete="email"
           placeholder={correoEjemplo(idioma)}
           error={errorDe('correo')}
-        />
-        <SugerenciaCorreo
-          correo={v.correoNuevo}
-          idioma={idioma}
-          aceptar={(x) => b.cambiar('correoNuevo', x)}
         />
         <CampoClave
           etiqueta={t.confirmaClave}
