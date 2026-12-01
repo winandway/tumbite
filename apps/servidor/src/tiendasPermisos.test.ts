@@ -103,15 +103,16 @@ describe('permisos de las apps para las tiendas', () => {
   });
 
   // C-CAMARA-EN-TODA-SUBIDA (regla global del 9 nov 2026): desde el 10 nov el restaurante sí usa la
-  // cámara, solo para tomar la foto de un plato, y lo explica en los dos idiomas. Sigue sin micrófono.
+  // cámara, solo para tomar la foto de lo que vende, y lo explica en los dos idiomas. Sigue sin
+  // micrófono. C-MERCHANT-EN-TODAS-PARTES (30 nov 2026): habla de productos, no de platos.
   it('el restaurante explica las fotos y la cámara (para el menú) en los dos idiomas, sin micrófono', () => {
     const e = leer('restaurante', 'app.json').expo;
     expect(e.ios.infoPlist.NSPhotoLibraryUsageDescription).toMatch(/photo/);
     const fotos = plugin(e, 'expo-image-picker')?.[1] as Record<string, unknown>;
     expect(fotos.microphonePermission).toBe(false);
-    expect(String(fotos.cameraPermission)).toMatch(/camera.*photo of each dish/);
+    expect(String(fotos.cameraPermission)).toMatch(/camera.*photos of your products/);
     expect(leer('restaurante', 'idiomas/es.json').ios.NSCameraUsageDescription).toMatch(
-      /cámara.*plato/,
+      /cámara.*productos/,
     );
     expect(e.locales).toEqual({ es: './idiomas/es.json' });
     expect(leer('restaurante', 'idiomas/es.json').ios.NSPhotoLibraryUsageDescription).toMatch(
