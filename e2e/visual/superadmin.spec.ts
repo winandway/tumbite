@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { join } from 'node:path';
 import { DATOS_SUPER } from './datosSuper';
+
+/** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
+const ESTABLE = join(__dirname, 'estable.css');
 
 /**
  * C-CANDADO-VISUAL-PRIVADO (30 nov 2026, orden de Richard por Gerencia: «cada rato rompen los
@@ -86,6 +90,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await expect(page).toHaveScreenshot('super-verificaciones.png', {
       fullPage: true,
       mask: tapar(page),
+      stylePath: ESTABLE,
     });
   });
 
@@ -97,6 +102,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await expect(page).toHaveScreenshot('super-ficha-verificacion.png', {
       fullPage: true,
       mask: tapar(page),
+      stylePath: ESTABLE,
     });
   });
 
@@ -107,6 +113,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await expect(page).toHaveScreenshot('super-repartidores.png', {
       fullPage: true,
       mask: tapar(page),
+      stylePath: ESTABLE,
     });
   });
 
@@ -117,6 +124,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await expect(page).toHaveScreenshot('super-gerentes-zona.png', {
       fullPage: true,
       mask: tapar(page),
+      stylePath: ESTABLE,
     });
   });
 });
