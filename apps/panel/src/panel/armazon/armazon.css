@@ -704,7 +704,8 @@
 .pd .pd-contenido :where(img, video, canvas, iframe) {
   max-width: 100%;
 }
-.pd .pd-contenido :where(section, article, form, fieldset, li, .super, .lista-texto) {
+/* Sin .lista-texto: su mínimo de 180 px es lo que la hace bajar de renglón junto a los botones. */
+.pd .pd-contenido :where(section, article, form, fieldset, li, .super) {
   min-width: 0;
 }
 .pd-contenido h1,

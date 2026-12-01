@@ -174,6 +174,24 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
       `+1248556${sufijo.slice(0, 3)}${i}`,
     );
   const ruta = await rutaSuperadmin(request, { authorization: `Bearer ${admin.token}` });
+  // Un restaurante con dueño de nombre y correo largos (en la nube Restaurantes se aplastaba).
+  const dueno = await registrar(
+    'restaurante',
+    'Restaurant owner Fernández Rodríguez',
+    `dueno.restaurante.largo.${id}@recorrido.test`,
+    `+1248557${sufijo}`,
+  );
+  sql(`INSERT OR IGNORE INTO restaurantes (id, dueno_id, nombre, direccion, lat, lng, plan, estado, abierto, zona_id)
+       VALUES ('rest-celular-${id}', '${dueno.usuario.id}', 'Casa de Pizza Celular ${id}', '100 Biscayne Blvd, Miami, FL 33132', 25.77, -80.19, 'inicial', 'pendiente', 0, 'US-FL-MIAMI')`);
+  // Y uno aprobado: con solo «Pausar» todo cabe en una fila y el texto era el que se aplastaba.
+  const duenoOk = await registrar(
+    'restaurante',
+    'Restaurant owner',
+    `dueno.aprobado.${id}@recorrido.test`,
+    `+1248558${sufijo}`,
+  );
+  sql(`INSERT OR IGNORE INTO restaurantes (id, dueno_id, nombre, direccion, lat, lng, plan, estado, abierto, zona_id)
+       VALUES ('rest-celular-ok-${id}', '${duenoOk.usuario.id}', 'Pizza House ${id}', '100 Biscayne Blvd, Miami, FL 33132', 25.77, -80.19, 'inicial', 'aprobado', 1, 'US-FL-MIAMI')`);
   // Ciudades en varios estados de dos países: así País queda en «Todos» y Estado trae una lista
   // (el caso que vio Richard: Bolívar, Florida, Mérida, Michigan…).
   for (const [zid, nombre, pais, tz] of [
