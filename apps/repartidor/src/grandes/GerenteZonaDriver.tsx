@@ -45,7 +45,8 @@ export function useGerenteZona(api: Api) {
   useEffect(() => {
     let vivo = true;
     api
-      .pedir<{ gerente?: GerenteDriver | null }>('GET', '/datos/repartidor/mi-equipo')
+      // C-ACUERDO-FUNDADOR: `?acuerdo=2` pide el texto vigente del acuerdo al servidor.
+      .pedir<{ gerente?: GerenteDriver | null }>('GET', '/datos/repartidor/mi-equipo?acuerdo=2')
       .then((r) => {
         if (vivo) setG(r.gerente ?? null);
       })

@@ -72,8 +72,11 @@ const T = {
     cargando: 'Cargando…',
     vacio: 'Todavía no hay Gerentes de Zona. Nómbralos desde la ficha de la persona.',
     porcentajes: 'Porcentajes',
+    // C-ACUERDO-FUNDADOR (1 dic 2026, Richard): el acuerdo de fundador no vence.
     porcentajesAyuda: (m: number) =>
-      `Lo que gana cada Gerente durante ${m} meses desde su nombramiento. Cada liquidación guarda el porcentaje con el que se calculó.`,
+      m > 0
+        ? `Lo que gana cada Gerente durante ${m} meses desde su nombramiento. Cada liquidación guarda el porcentaje con el que se calculó.`
+        : 'Acuerdo de fundador: cada Gerente gana mientras tenga el cargo, sin fecha de vencimiento. Si un día deja el cargo, el traspaso de su equipo se acuerda con él. Cada liquidación guarda el porcentaje con el que se calculó.',
     pctSaldo: 'Del saldo que vende (%)',
     pctEquipo: 'De lo que Divoox gana con su equipo (%)',
     pctExtra: 'Extra del Director de Zona (%)',
@@ -84,6 +87,7 @@ const T = {
     zona: 'Zona',
     desde: 'Desde',
     vence: 'Gana hasta',
+    sinVencimiento: 'Sin vencimiento (fundador)',
     hasta: 'Hasta',
     celular: 'Celular',
     acuerdoSi: (f: string) => `Aceptó su acuerdo el ${f}`,
@@ -143,7 +147,9 @@ const T = {
     vacio: 'There are no Zone Managers yet. Appoint them from the person’s file.',
     porcentajes: 'Percentages',
     porcentajesAyuda: (m: number) =>
-      `What each Manager earns for ${m} months from their appointment. Every settlement keeps the percentage it was calculated with.`,
+      m > 0
+        ? `What each Manager earns for ${m} months from their appointment. Every settlement keeps the percentage it was calculated with.`
+        : 'Founder agreement: each Manager earns for as long as they hold the role, with no end date. If they ever step down, the handover of their team is agreed with them. Every settlement keeps the percentage it was calculated with.',
     pctSaldo: 'Of the balance they sell (%)',
     pctEquipo: 'Of what Divoox earns with their team (%)',
     pctExtra: 'Zone Director extra (%)',
@@ -154,6 +160,7 @@ const T = {
     zona: 'Zone',
     desde: 'Since',
     vence: 'Earns until',
+    sinVencimiento: 'No end date (founder)',
     hasta: 'Until',
     celular: 'Mobile',
     acuerdoSi: (f: string) => `Accepted their agreement on ${f}`,
@@ -504,7 +511,7 @@ function TarjetaGerente({
         <dt>{t.desde}</dt>
         <dd>{fechaGerente(g.inicioEn, idioma)}</dd>
         <dt>{t.vence}</dt>
-        <dd>{fechaGerente(g.venceEn, idioma)}</dd>
+        <dd>{g.venceEn ? fechaGerente(g.venceEn, idioma) : t.sinVencimiento}</dd>
         {g.telefono ? (
           <>
             <dt>{t.celular}</dt>

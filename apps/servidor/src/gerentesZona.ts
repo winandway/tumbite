@@ -1,4 +1,5 @@
 import {
+  ACUERDO_GERENTE_ANTERIOR,
   ACUERDO_GERENTE_VERSION,
   type CargoGerente,
   type LiquidacionGerente,
@@ -7,6 +8,7 @@ import {
   parteDe,
   pctEquipoDe,
   telefonoCanonico,
+  textoAcuerdoGerente,
 } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
@@ -21,7 +23,7 @@ import { ErrorDatos } from './validar';
  *
  * - El cargo vive en `gerentes_zona`: UN gerente activo por zona y UN cargo activo por persona (los dos
  *   candados son índices únicos de la base). Quitar el cargo pone `fin_en`; nada se borra.
- * - Gana, del inicio del cargo a `inicio + meses` (o hasta que se le quita): el % del saldo que VENDE su
+ * - Gana desde el inicio del cargo, SIN vencimiento (acuerdo de fundador, C-ACUERDO-FUNDADOR): el % del saldo que VENDE su
  *   Punto Divoox (el agente con su mismo celular) y el % (más el extra si es Director) de lo que Divoox
  *   gana con los conductores de SU equipo, solo desde que cada uno entró. Por moneda, en centavos.
  * - Cada lunes el reloj deja la semana anterior «por pagar» (`gerente_liquidaciones`, idempotente por
@@ -95,7 +97,8 @@ export async function leerPorcentajes(db: D1Database): Promise<PorcentajesGerent
       saldo: n(v.saldo, PORCENTAJES_GERENTE_FABRICA.saldo),
       equipo: n(v.equipo, PORCENTAJES_GERENTE_FABRICA.equipo),
       extraDirector: n(v.extraDirector, PORCENTAJES_GERENTE_FABRICA.extraDirector),
-      meses: n(v.meses, PORCENTAJES_GERENTE_FABRICA.meses),
+      // C-ACUERDO-FUNDADOR: el acuerdo de fundador no vence; unos meses viejos guardados no cuentan.
+      meses: PORCENTAJES_GERENTE_FABRICA.meses,
     };
   } catch {
     console.error('gerentes: porcentajes ilegibles en config; se usan los de fábrica');
@@ -185,9 +188,9 @@ export async function cargoDeUsuario(db: D1Database, usuarioId: string) {
     .first<FilaCargo>();
 }
 
-/** Cuándo deja de ganar: `inicio + meses`. */
-const venceDe = (g: Pick<FilaCargo, 'inicio_en'>, p: PorcentajesGerente) =>
-  masMeses(g.inicio_en, p.meses);
+/** Cuándo deja de ganar: `inicio + meses`; null = sin vencimiento (acuerdo de fundador). */
+const venceDe = (g: Pick<FilaCargo, 'inicio_en'>, p: PorcentajesGerente): string | null =>
+  p.meses > 0 ? masMeses(g.inicio_en, p.meses) : null;
 
 /** El acuerdo cuenta solo si aceptó la versión vigente. */
 const acuerdoVigente = (g: FilaCargo) =>
@@ -288,7 +291,9 @@ async function calcularVentana(
 
 /** La ventana de una semana recortada al cargo: [max(lunes, inicio), min(lunes+7, vence, fin, ahora)). */
 function ventanaSemana(g: FilaCargo, semana: string, p: PorcentajesGerente, ahora?: Date) {
-  const topes = [`${masDias(semana, 7)} 00:00:00`, venceDe(g, p)];
+  const topes = [`${masDias(semana, 7)} 00:00:00`];
+  const vence = venceDe(g, p);
+  if (vence) topes.push(vence);
   if (g.fin_en) topes.push(g.fin_en);
   if (ahora) topes.push(sqlFecha(ahora));
   const inicio = `${semana} 00:00:00`;
@@ -322,7 +327,7 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
     .prepare(
       `SELECT ${COLS_CARGO} FROM gerentes_zona g
         WHERE g.inicio_en < ?1 AND (g.fin_en IS NULL OR g.fin_en > ?2)
-          AND datetime(g.inicio_en, '+' || ?3 || ' months') > ?2
+          AND (?3 <= 0 OR datetime(g.inicio_en, '+' || ?3 || ' months') > ?2)
         LIMIT 500`,
     )
     .bind(fin, inicio, p.meses)
@@ -535,8 +540,14 @@ export async function vistaPorId(db: D1Database, id: string) {
   return vistaGerente(db, g, await leerPorcentajes(db));
 }
 
-/** Lo que ve el propio gerente en «Mi equipo» de Driver. Null sin cargo activo. */
-export async function gerenteParaDriver(db: D1Database, usuarioId: string) {
+/**
+ * Lo que ve el propio gerente en «Mi equipo» de Driver. Null sin cargo activo.
+ * C-ACUERDO-FUNDADOR: la app nueva pide `?acuerdo=2` y recibe el texto vigente del servidor (así un
+ * cambio de texto no espera a la tienda). A la app instalada de antes, que trae dentro el texto viejo,
+ * no se le muestra la tarjeta (se le da por vista la versión que conoce): nadie vuelve a leer «12 meses»
+ * ni «se te retira». Para aceptar el vigente tiene que actualizar la app (el servidor exige la versión).
+ */
+export async function gerenteParaDriver(db: D1Database, usuarioId: string, appNueva = false) {
   const g = await cargoDeUsuario(db, usuarioId);
   if (!g) return null;
   const p = await leerPorcentajes(db);
@@ -552,7 +563,16 @@ export async function gerenteParaDriver(db: D1Database, usuarioId: string) {
     venceEn: venceDe(g, p),
     pctSaldo: p.saldo,
     pctEquipo: pctEquipoDe(p, g.cargo),
-    acuerdo: { version: ACUERDO_GERENTE_VERSION, aceptadoEn: acuerdoVigente(g) },
+    acuerdo: appNueva
+      ? {
+          version: ACUERDO_GERENTE_VERSION,
+          aceptadoEn: acuerdoVigente(g),
+          texto: {
+            es: textoAcuerdoGerente('es', { saldo: p.saldo, equipo: pctEquipoDe(p, g.cargo) }),
+            en: textoAcuerdoGerente('en', { saldo: p.saldo, equipo: pctEquipoDe(p, g.cargo) }),
+          },
+        }
+      : { version: ACUERDO_GERENTE_ANTERIOR, aceptadoEn: g.acuerdo_aceptado_en ?? g.inicio_en },
     ganancias: {
       semanaEnCurso: await semanaEnCurso(db, g, p),
       liquidaciones: await liquidacionesDe(db, g.id, 8),

@@ -23,6 +23,18 @@ Si un pedido lo contradice, se para y se dice en una línea qué regla choca.
 - NUNCA se publica «gratis», «sin costo» ni «no se te cobra nada»: da la idea de que no hay que hacer nada.
 - Interno (no se publica): Divoox no le cobra una cuota de entrada al Gerente; lo que invierte va a su propia operación.
 
+## El acuerdo del Gerente de Zona es de FUNDADOR (Richard, 1 dic 2026)
+
+- Gana el 10 % del saldo que vende y el 15 % de lo que Divoox gana con los conductores de su equipo,
+  mientras sea Gerente de Zona, SIN fecha de vencimiento. Se calcula solo y se liquida cada semana.
+- Lo que gana es suyo y siempre se le paga. Si un día decide dejar el cargo, el traspaso de su equipo
+  se acuerda con él.
+- PROHIBIDO en el acuerdo y en cualquier texto para el Gerente: un plazo (12 meses), «se te retira»,
+  «tu equipo pasa a otro Gerente», «los conductores y clientes son de Divoox». Sus palabras: «no podemos
+  ser crueles… ellos van a buscar los carros, las motos, armar toda nuestra estructura».
+- Interno: para el equipo de Divoox es el acuerdo «de fundador». Al Gerente solo se le dice «Gerente de Zona».
+  Un acuerdo con plazo solo se piensa el día que la marca esté posicionada, y solo con orden de Richard.
+
 ## Franquicias: ELIMINADAS (orden de Richard, 30 nov 2026)
 
 - Divoox no vende franquicias. Las páginas y guías públicas de franquicias se retiran y redirigen a Gerente de Zona.

@@ -5,7 +5,6 @@ import { ACUERDO_GERENTE_VERSION } from '@tumbite/compartido';
 import {
   type GerenteDriver,
   estadoLiquidacion,
-  mesesDelCargo,
   necesitaAcuerdo,
   textoAcuerdo,
   textoGana,
@@ -39,18 +38,39 @@ describe('C-GERENTE-ZONA · el acuerdo del Gerente en Driver', () => {
     ).toBe(true);
   });
 
-  it('el texto del acuerdo lleva sus porcentajes y los meses del cargo', () => {
-    expect(mesesDelCargo(G())).toBe(12);
-    expect(mesesDelCargo(G({ venceEn: null }))).toBe(12);
+  it('C-ACUERDO-FUNDADOR: el acuerdo no vence, no echa a nadie y el traspaso se acuerda juntos', () => {
     const es = textoAcuerdo(G({ pctEquipo: 20 }), 'es');
     expect(es).toContain('Ganas el 10 % del saldo que vendes y el 20 %');
-    expect(es).toContain('durante 12 meses');
+    expect(es).toContain('sin fecha de vencimiento');
+    expect(es).toContain('acordamos juntos el traspaso de tu equipo');
+    for (const t of [es, textoAcuerdo(G(), 'en')])
+      expect(t).not.toMatch(
+        /meses|months|retira|withdrawn|incumpl|non-compliance|pasa a otro|moves to another|son de Divoox|belong to Divoox/,
+      );
     expect(textoAcuerdo(G(), 'en')).toContain('You earn 10% of the balance you sell');
+  });
+
+  it('C-ACUERDO-FUNDADOR: si el servidor manda el texto, se muestra ese', () => {
+    const g = G({
+      acuerdo: {
+        version: ACUERDO_GERENTE_VERSION,
+        aceptadoEn: null,
+        texto: { es: 'Texto del servidor', en: 'Server text' },
+      },
+    });
+    expect(textoAcuerdo(g, 'es')).toBe('Texto del servidor');
+    expect(textoAcuerdo(g, 'en')).toBe('Server text');
   });
 });
 
 describe('C-GERENTE-ZONA · las ganancias en Driver', () => {
-  it('dice cuánto gana y hasta cuándo', () => {
+  it('C-ACUERDO-FUNDADOR: sin vencimiento dice «sin fecha de vencimiento», nunca «hasta el —»', () => {
+    expect(textoGana(G({ venceEn: null }), 'es')).toBe(
+      'Ganas el 10 % del saldo que vendes y el 15 % de lo que Divoox gana con tu equipo, sin fecha de vencimiento.',
+    );
+    expect(textoGana(G({ venceEn: null }), 'en')).toMatch(/with no end date\.$/);
+  });
+  it('dice cuánto gana y hasta cuándo (si algún acuerdo futuro vence)', () => {
     expect(textoGana(G(), 'es')).toMatch(
       /^Ganas el 10 % del saldo que vendes y el 15 % de lo que Divoox gana con tu equipo, hasta el 1 nov 2027\.$/,
     );
@@ -67,7 +87,7 @@ describe('C-GERENTE-ZONA · la pantalla «Mi equipo» del Gerente', () => {
   const lider = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
   const g = readFileSync(join(import.meta.dirname, 'GerenteZonaDriver.tsx'), 'utf8');
   it('lee el cargo de mi-equipo y acepta con la versión vigente', () => {
-    expect(g).toContain("'/datos/repartidor/mi-equipo'");
+    expect(g).toContain("'/datos/repartidor/mi-equipo?acuerdo=2'");
     expect(g).toContain("'/datos/repartidor/mi-equipo/acuerdo'");
     expect(g).toMatch(/version: ACUERDO_GERENTE_VERSION/);
     expect(g).toContain('formatearMonto(');
