@@ -32,6 +32,16 @@ describe('C-PORTADA-LANZAMIENTOS · Tucaní con su Gerente de Zona', () => {
     }
   });
 
+  it('Ciudad Guayana lleva a su Gerente de Zona Yuswaldo Silva y su página /join/EQUIPOYBH', () => {
+    render(<Lanzamientos idioma="es" hoy="2026-12-01" />);
+    const tarjeta = screen.getByTestId('lanzamiento-ciudad-guayana');
+    expect(within(tarjeta).getByText('Gerente de Zona: Yuswaldo Silva')).toBeInTheDocument();
+    expect(within(tarjeta).getByRole('link', { name: 'Únete a su equipo' })).toHaveAttribute(
+      'href',
+      '/join/EQUIPOYBH',
+    );
+  });
+
   it('un código mal escrito no pasa', () => {
     const t = LANZAMIENTOS.find((l) => l.id === 'tucani');
     if (!t) throw new Error('sin Tucaní');

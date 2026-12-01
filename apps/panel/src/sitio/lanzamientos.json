@@ -17,7 +17,11 @@
         "en": "Bolívar, Venezuela"
       },
       "fecha": "2026-12-12",
-      "servicios": ["moto", "carro", "envios", "comida"]
+      "servicios": ["moto", "carro", "envios", "comida"],
+      "gerente": {
+        "nombre": "Yuswaldo Silva",
+        "codigo": "EQUIPOYBH"
+      }
     },
     {
       "id": "tucani",
