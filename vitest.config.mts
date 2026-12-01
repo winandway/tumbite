@@ -77,6 +77,14 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        test: {
+          // C-CANDADO-VISUAL: la regla del motivo cuando cambia una captura de referencia.
+          name: 'candado-visual',
+          include: ['scripts/candado-visual/**/*.test.mjs'],
+          environment: 'node',
+        },
+      },
     ],
     coverage: {
       provider: 'v8',
