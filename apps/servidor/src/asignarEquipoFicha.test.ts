@@ -283,3 +283,67 @@ describe('C-ASIGNAR-EQUIPO: sacar, lote y «Sin equipo»', () => {
     expect(filaAna?.equipo).toMatch(/^Equipo Uno · /);
   });
 });
+
+/**
+ * C-VARIOS-GERENTES (30 nov 2026, Richard: El Vigía tiene dos Gerentes de Zona) — todos los países. La
+ * herramienta ofrece TODOS los equipos de Gerente de la ciudad del conductor, también el de un Gerente
+ * nombrado sin «línea». Comprobado en ROJO: con la consulta vieja (solo equipos con «línea») el equipo
+ * del segundo Gerente no aparecía.
+ */
+describe('C-VARIOS-GERENTES: todos los equipos de Gerente de la ciudad', () => {
+  it('con dos Gerentes en su ciudad ofrece los dos y asigna al segundo', async () => {
+    const { m, admin, ana, conductor, deMiami } = await escenario();
+    const segunda = await conductor('Gerente Dos Ejemplo', '+13055550147', MIAMI);
+    await m.DB.batch([
+      m.DB.prepare(
+        "INSERT INTO equipos (id, nombre, zona_id, lider_id, codigo, creado_por) VALUES ('eq-gerente-2', 'Equipo Segunda', ?, ?, 'EQUIPOSEG', ?)",
+      ).bind(MIAMI, segunda.id, admin.id),
+      m.DB.prepare(
+        "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en, nombrado_por) VALUES ('gz-2', ?, ?, 'eq-gerente-2', 'gerente', datetime('now'), ?)",
+      ).bind(segunda.id, MIAMI, admin.id),
+    ]);
+    const r = await m.llamar(
+      'GET',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      undefined,
+      admin.token,
+    );
+    expect(r.datos.opciones.map((o: { id: string }) => o.id).sort()).toEqual(
+      [deMiami, 'eq-gerente-2'].sort(),
+    );
+    const p = await m.llamar(
+      'POST',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      { equipoId: 'eq-gerente-2' },
+      admin.token,
+    );
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+  });
+});
+
+describe('C-VARIOS-GERENTES: el aviso llega al Gerente nombrado sin «línea»', () => {
+  it('al asignar al equipo del segundo Gerente, él recibe el aviso', async () => {
+    const { m, admin, ana, conductor } = await escenario();
+    const segunda = await conductor('Gerente Dos Ejemplo', '+13055550147', MIAMI);
+    await m.DB.batch([
+      m.DB.prepare(
+        "INSERT INTO equipos (id, nombre, zona_id, lider_id, codigo, creado_por) VALUES ('eq-gerente-2', 'Equipo Segunda', ?, ?, 'EQUIPOSEG', ?)",
+      ).bind(MIAMI, segunda.id, admin.id),
+      m.DB.prepare(
+        "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en, nombrado_por) VALUES ('gz-2', ?, ?, 'eq-gerente-2', 'gerente', datetime('now'), ?)",
+      ).bind(segunda.id, MIAMI, admin.id),
+    ]);
+    await m.llamar(
+      'POST',
+      `/datos/admin/repartidores/${ana.id}/equipo`,
+      { equipoId: 'eq-gerente-2' },
+      admin.token,
+    );
+    const aviso = await m.DB.prepare(
+      "SELECT 1 AS si FROM avisos_enviados WHERE usuario_id = ? AND datos_json LIKE '%equipo_nuevo%'",
+    )
+      .bind(segunda.id)
+      .first();
+    expect(aviso).not.toBeNull();
+  });
+});

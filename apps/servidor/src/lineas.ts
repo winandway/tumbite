@@ -1286,8 +1286,13 @@ export async function equiposParaConductor(db: D1Database, usuarioId: string) {
     ? await db
         .prepare(
           `SELECT e.id, e.nombre, l.nombre AS lider FROM equipos e
-           JOIN lineas x ON x.equipo_id = e.id JOIN usuarios l ON l.id = e.lider_id
-           WHERE e.zona_id = ? AND e.activo = 1 AND e.lider_id <> ? ORDER BY e.nombre LIMIT 20`,
+           JOIN usuarios l ON l.id = e.lider_id
+           WHERE e.zona_id = ? AND e.activo = 1 AND e.lider_id <> ?
+             -- C-VARIOS-GERENTES: TODOS los equipos de Gerente de Zona de la ciudad (una zona puede
+             -- tener varios), sea que nacieron como «línea» o con el nombramiento de Gerente.
+             AND (EXISTS (SELECT 1 FROM lineas x WHERE x.equipo_id = e.id)
+               OR EXISTS (SELECT 1 FROM gerentes_zona g WHERE g.equipo_id = e.id AND g.fin_en IS NULL))
+           ORDER BY e.nombre LIMIT 50`,
         )
         .bind(zona, usuarioId)
         .all<{ id: string; nombre: string; lider: string }>()
@@ -1301,6 +1306,17 @@ export async function equiposParaConductor(db: D1Database, usuarioId: string) {
       )?.nombre ?? null)
     : null;
   return { zona, ciudad, actual: actual ?? null, opciones: LINEAS_CON_JEFE_ACTIVAS ? [] : results };
+}
+
+/**
+ * C-VARIOS-GERENTES: el Gerente y el nombre de un equipo para el aviso «alguien nuevo en tu equipo».
+ * Sale de `equipos` (no de `lineas`): así llega también al Gerente nombrado sin «línea».
+ */
+async function equipoParaAviso(db: D1Database, equipoId: string) {
+  return db
+    .prepare('SELECT lider_id AS liderId, nombre FROM equipos WHERE id = ?')
+    .bind(equipoId)
+    .first<{ liderId: string; nombre: string }>();
 }
 
 export async function asignarEquipoDeGerente(
@@ -1346,7 +1362,7 @@ export async function asignarEquipoDeGerente(
       ),
   ]);
   if (env && opciones.avisar !== false) {
-    const l = await lineaPorId(db, equipoId);
+    const l = await equipoParaAviso(db, equipoId);
     const quien = await db
       .prepare('SELECT nombre FROM usuarios WHERE id = ?')
       .bind(usuarioId)
@@ -1426,7 +1442,7 @@ export async function asignarEquipoEnLote(
   }
   const nuevos = resultados.filter((r) => r.resultado === 'asignado').length;
   if (env && nuevos > 0) {
-    const l = await lineaPorId(db, equipoId);
+    const l = await equipoParaAviso(db, equipoId);
     if (l)
       await notificar(env, db, { id: l.liderId, app: 'repartidor' }, (i) => ({
         titulo: i === 'es' ? 'Gente nueva en tu equipo' : 'New people on your team',
