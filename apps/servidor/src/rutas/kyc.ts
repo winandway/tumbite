@@ -1,3 +1,4 @@
+import { bonosDeVarios } from '../saldoConductores';
 import { cargoDeUsuario, gerentesDeVarios } from '../gerentesZona';
 import { avisarSiQuedoActivo } from '../activacion';
 import { alConfirmarCelular } from '../saldoRegalos';
@@ -617,6 +618,11 @@ kyc.get('/admin/kyc', async (c) => {
     db,
     pagina.map((r) => r.id),
   );
+  // C-BONO-VISIBLE: el bono de bienvenida de cada conductor, donde se aprueba (una lectura).
+  const bonos = await bonosDeVarios(
+    db,
+    pagina.map((r) => r.id),
+  );
   return c.json({
     // C-MINIATURA-SIEMPRE: quien no puede ver documentos ve las iniciales, no la foto.
     solicitudes: pagina
@@ -624,6 +630,7 @@ kyc.get('/admin/kyc', async (c) => {
         ...filaDeBandeja(r, DISTANCIA_MAXIMA_M),
         cruces: cruces.get(r.id) ?? [],
         esGerente: gerentes.has(r.id),
+        bono: bonos.get(r.id) ?? null,
       }))
       .map((f) => (tienePermiso(c, 'repartidores.documentos') ? f : { ...f, miniatura: null })),
     siguiente:

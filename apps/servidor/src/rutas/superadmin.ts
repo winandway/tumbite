@@ -71,7 +71,7 @@ const POR_PAGINA = 50;
 export { asegurarCodigoRepartidor, codigoCiudad } from '../cuentaPais';
 import { asegurarCodigoRepartidor, codigoCiudad, zonaRealDe, zonaRealSql } from '../cuentaPais';
 import { saldoLibro } from '../internacional/libro';
-import { topesSaldoDe } from '../saldoConductores';
+import { bonoBienvenidaDe, topesSaldoDe } from '../saldoConductores';
 import { paisDelRepartidor } from './internacional';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -727,6 +727,8 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
       esGerente: Boolean(cargo),
       gerenteId: cargo?.id ?? null,
       kyc,
+      // C-BONO-VISIBLE: el bono de bienvenida de su ciudad, entregado o con su motivo.
+      bono: await bonoBienvenidaDe(db, id),
       elogios: resumenEtiquetas(
         'repartidor',
         'elogios',

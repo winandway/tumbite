@@ -1,3 +1,4 @@
+import { bonoBienvenidaDe } from '../saldoConductores';
 import { Hono } from 'hono';
 import { barraActivacion } from '../activacion';
 import type { Env } from '../env';
@@ -42,7 +43,8 @@ activacion.get('/admin/conductores/:id/kyc', async (c) => {
   const id = c.req.param('id');
   await esConductor(db, id);
   c.header('cache-control', 'private, no-store');
-  return c.json(await fichaKyc(db, id, c.env));
+  // C-BONO-VISIBLE: donde se aprueba se ve si le llegó el bono de bienvenida (o por qué todavía no).
+  return c.json({ ...(await fichaKyc(db, id, c.env)), bono: await bonoBienvenidaDe(db, id) });
 });
 
 /** La luz de una página de las listas (Verificaciones y Repartidores), de una sola vez. */
