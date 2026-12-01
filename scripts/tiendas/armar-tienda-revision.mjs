@@ -258,7 +258,7 @@ const u = await sql('SELECT id FROM usuarios WHERE correo = ?', [c.correo]);
 const uid = JSON.stringify(u).match(/"id":"([^"]+)"/)?.[1];
 exigir(uid, 'no encontré el id de la cuenta');
 await sql(
-  "INSERT INTO kyc (usuario_id, estado, doc_tipo, enviado_en, revisado_en, revisado_por) VALUES (?, 'aprobado', 'documento', datetime('now'), datetime('now'), 'revisores') ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado', motivo = '', revisado_en = datetime('now')",
+  "INSERT INTO kyc (usuario_id, estado, doc_tipo, enviado_en, revisado_en, revisado_por) VALUES (?, 'aprobado', 'identificacion', datetime('now'), datetime('now'), 'revisores') ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado', motivo = '', revisado_en = datetime('now')",
   [uid],
 );
 await sql("UPDATE restaurantes SET estado = 'aprobado' WHERE id = ? AND dueno_id = ?", [tid, uid]);
