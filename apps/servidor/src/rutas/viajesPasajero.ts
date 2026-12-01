@@ -105,6 +105,7 @@ import {
   regaloPasajero,
 } from '../regalosDivoox';
 import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
+import { marcasVerificadoSql } from '../marcasVerificado';
 
 /**
  * Divoox Moto · Fase M1 (docs/PLAN-MOTO-PASAJEROS.md): la tarifa por ciudad que guarda el
@@ -2147,7 +2148,9 @@ viajesPasajero.get('/admin/viajes', async (c) => {
   const [emergencias, pasajeros, paquetes, tarifas] = await Promise.all([
     db
       .prepare(
-        `SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.creado_en, u.nombre, u.correo, u.telefono
+        // C-CELULAR-VERIFICADO: telefonoVerificado y correoConfirmado (1/0) en la misma lectura.
+        `SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.creado_en, u.nombre, u.correo, u.telefono,
+                ${marcasVerificadoSql('u', 'telefonoVerificado', 'correoConfirmado')}
            FROM emergencias_viaje e JOIN usuarios u ON u.id = e.actor_id
           WHERE e.atendida_en IS NULL${alc.sql ? ` AND e.operacion_id IN (SELECT o.id FROM operaciones o WHERE 1 = 1${alc.sql})` : ''}
           ORDER BY e.creado_en DESC LIMIT 50`,

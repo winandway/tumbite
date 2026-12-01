@@ -48,6 +48,8 @@ type FilaNegocio = {
   dueno: string | null;
   dueno_telefono: string | null;
   dueno_kyc: string | null;
+  /** C-CELULAR-VERIFICADO: el celular del dueño verificado por código (1/0). */
+  dueno_tel_ok?: number | null;
 };
 
 /** La zona del negocio: la de su tienda si ya tiene, si no la de su cuenta. Solo si existe de verdad. */
@@ -62,7 +64,7 @@ async function leerNegocio(db: D1Database, id: string) {
               rv.nombre AS revisor,
               rs.id AS restaurante_id, rs.nombre AS restaurante, rs.estado AS restaurante_estado,
               rs.direccion, rs.tipo_comercio,
-              p.id AS dueno_id, p.nombre AS dueno, p.telefono AS dueno_telefono, kp.estado AS dueno_kyc
+              p.id AS dueno_id, p.nombre AS dueno, p.telefono AS dueno_telefono, p.telefono_verificado_en IS NOT NULL AS dueno_tel_ok, kp.estado AS dueno_kyc
          FROM usuarios n
          LEFT JOIN kyc k ON k.usuario_id = n.id
          LEFT JOIN usuarios rv ON rv.id = k.revisado_por
@@ -171,6 +173,8 @@ export async function fichaNegocio(db: D1Database, id: string) {
             nombre: f.dueno ?? '',
             telefono: f.dueno_telefono ?? '',
             verificado: f.dueno_kyc === 'aprobado',
+            // C-CELULAR-VERIFICADO: chulito verde o «Sin verificar» junto a su celular.
+            telefonoVerificado: Number(f.dueno_tel_ok) === 1,
           }
         : null,
     },

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { type Idioma, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { pedir } from './api';
+import { MarcaVerificado } from './MarcaVerificado';
 import { ConfirmarCodigo, usePermisos } from './permisosPanel';
 
 /**
@@ -44,12 +45,18 @@ export function VerDato({
   campo,
   mascara,
   idioma,
+  verificado,
 }: {
   tipo: TipoDato;
   id: string;
   campo: 'telefono' | 'correo';
   mascara: string;
   idioma: Idioma;
+  /**
+   * C-CELULAR-VERIFICADO: si el celular o el correo de la persona está verificado. Opcional: sin el
+   * dato (un ticket sin cuenta, un pedido) no se pinta ninguna marca.
+   */
+  verificado?: boolean | null;
 }) {
   const t = enIdioma(T, idioma);
   const { puedeVer, recargar } = usePermisos();
@@ -73,6 +80,11 @@ export function VerDato({
   return (
     <span className="eq-dato">
       <span className={valor ? 'eq-dato-valor' : 'eq-dato-mascara'}>{valor ?? mascara}</span>
+      <MarcaVerificado
+        tipo={campo === 'telefono' ? 'celular' : 'correo'}
+        verificado={verificado}
+        idioma={idioma}
+      />
       {puedeVer('clientes.datos_personales') ? (
         // C-FICHA-SIN-CORTES: el ojito (como en las contraseñas). Verlo completo queda en la auditoría.
         <button

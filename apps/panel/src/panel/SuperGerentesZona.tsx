@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
+import { MarcaVerificado } from './MarcaVerificado';
 import { Insignia } from './diseno/Insignia';
 import { SelectorZona, errorGerente, gerentesPorZona } from './HacerGerente';
 import { useZonas } from './equipo/Piezas';
@@ -44,6 +45,9 @@ export type Gerente = {
   usuarioId: string;
   nombre: string;
   telefono: string | null;
+  /** C-CELULAR-VERIFICADO: si la cuenta verificó su celular y su correo. */
+  telefonoVerificado?: boolean;
+  correoConfirmado?: boolean;
   zona: { id: string; nombre: string };
   cargo: 'gerente' | 'director';
   inicioEn: string;
@@ -515,7 +519,10 @@ function TarjetaGerente({
         {g.telefono ? (
           <>
             <dt>{t.celular}</dt>
-            <dd>{g.telefono}</dd>
+            <dd>
+              {g.telefono}
+              <MarcaVerificado tipo="celular" verificado={g.telefonoVerificado} idioma={idioma} />
+            </dd>
           </>
         ) : null}
       </dl>

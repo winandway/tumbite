@@ -12,6 +12,12 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
+
+- [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).
+- [ ] [para: revisor-calidad] Revisar C-CELULAR-VERIFICADO una vez antes de fusionar (pieza, candado de pantallas y booleanos del servidor).
+- [ ] [para: desarrollador] Llevar la misma marca a las pantallas de Camila (`SuperCamila` muestra el correo de la persona; `SuperCamilaFallos` el correo y el teléfono de contacto): sus datos salen de `rutas/camila.ts`, `rutas/camilaFallos.ts` y `apps/servidor/src/camila/*`, que hoy edita otra sesión. Se hace cuando esa sesión suelte esos archivos. Todos los países.
+
 ## Acción principal fija sobre la barra de Driver (27 nov 2026) — todos los países · rama `claude/trusting-jones-0478de`, sin subir
 
 - [x] [para: desarrollador] La acción principal de cada hoja de Driver (comida, viajes, envíos, Flex, «Estoy aquí») queda fija arriba de la barra de abajo, con su área segura (C-BOTON-SOBRE-BARRA).

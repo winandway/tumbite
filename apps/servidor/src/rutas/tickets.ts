@@ -979,10 +979,16 @@ tickets.delete('/admin/tickets/plantillas/:pid', async (c) => {
 
 tickets.get('/admin/tickets/:id', async (c) => {
   exigir(c, 'admin');
+  // C-CELULAR-VERIFICADO: en la misma lectura, la cuenta de quien escribió (si tiene) para marcar si
+  // el celular y el correo del ticket son los verificados de su cuenta.
   const t = await base(c)
-    .prepare('SELECT * FROM tickets WHERE id = ?')
+    .prepare(
+      `SELECT t.*, u.correo AS cuenta_correo, u.telefono AS cuenta_telefono,
+              u.correo_confirmado_en AS cuenta_correo_ok, u.telefono_verificado_en AS cuenta_telefono_ok
+         FROM tickets t LEFT JOIN usuarios u ON u.id = t.usuario_id WHERE t.id = ?`,
+    )
     .bind(c.req.param('id'))
-    .first<FilaTicket>();
+    .first<FilaTicket & MarcasCuentaTicket>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
   return c.json({
     ticket: {
@@ -992,6 +998,7 @@ tickets.get('/admin/tickets/:id', async (c) => {
       nombre: t.nombre,
       correo: t.correo,
       telefono: t.telefono,
+      ...marcasDelTicket(t),
       pais: t.pais,
       ciudad: t.ciudad,
       idioma: t.idioma,
@@ -1087,3 +1094,35 @@ tickets.patch('/admin/tickets/:id', async (c) => {
   if (!r.meta.changes) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
   return c.json({ ok: true });
 });
+
+/** C-CELULAR-VERIFICADO: las columnas de la cuenta de quien escribió el ticket (null sin cuenta). */
+type MarcasCuentaTicket = {
+  usuario_id?: string | null;
+  cuenta_correo?: string | null;
+  cuenta_telefono?: string | null;
+  cuenta_correo_ok?: string | null;
+  cuenta_telefono_ok?: string | null;
+};
+
+const digitos = (x: string | null | undefined) => String(x ?? '').replace(/\D/g, '');
+
+/**
+ * C-CELULAR-VERIFICADO — todos los países. Sin cuenta no se sabe (null: el panel no pinta nada). Con
+ * cuenta, el dato del ticket cuenta como verificado solo si es el mismo de la cuenta y la cuenta lo
+ * verificó (el celular por código, el correo por su enlace).
+ */
+export function marcasDelTicket(t: { correo: string; telefono: string } & MarcasCuentaTicket): {
+  telefonoVerificado: boolean | null;
+  correoConfirmado: boolean | null;
+} {
+  if (!t.usuario_id || t.cuenta_correo == null)
+    return { telefonoVerificado: null, correoConfirmado: null };
+  const mismoCorreo = t.correo.trim().toLowerCase() === t.cuenta_correo.trim().toLowerCase();
+  const a = digitos(t.telefono);
+  const b = digitos(t.cuenta_telefono);
+  const mismoTelefono = a.length >= 7 && b.length >= 7 && (a.endsWith(b) || b.endsWith(a));
+  return {
+    telefonoVerificado: t.telefono ? mismoTelefono && Boolean(t.cuenta_telefono_ok) : null,
+    correoConfirmado: mismoCorreo && Boolean(t.cuenta_correo_ok),
+  };
+}

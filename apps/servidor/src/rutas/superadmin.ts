@@ -617,7 +617,7 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
   await asegurarCodigoRepartidor(db, id);
   const r = await db
     .prepare(
-      `SELECT u.id, u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.idioma, u.creado_en, u.correo_confirmado_en, u.activo, u.es_prueba,
+      `SELECT u.id, u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.idioma, u.creado_en, u.correo_confirmado_en, u.telefono_verificado_en, u.activo, u.es_prueba,
         (SELECT p.estado FROM usuario_papeles p WHERE p.usuario_id = u.id AND p.papel = 'repartidor') AS estado_papel,
         d.codigo, d.zona_id, d.conectado, d.puntos, d.lat, d.lng, d.ubicacion_en, d.tipo, z.nombre AS ciudad
        FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id LEFT JOIN zonas z ON z.id = d.zona_id WHERE u.id = ?`,
@@ -760,6 +760,8 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
       idioma: String(r.idioma),
       alta: String(r.creado_en),
       correoConfirmado: Boolean(r.correo_confirmado_en),
+      // C-CELULAR-VERIFICADO: el chulito verde junto al celular en la ficha.
+      telefonoVerificado: Boolean(r.telefono_verificado_en),
       correoEstado: await estadoCorreoDe(db, id),
       historialCorreo: await historialCorreoDe(db, id),
       // C-CUENTA-UNICA-SUSPENSION: con el papel de conductor suspendido, la ficha lo dice y ofrece
@@ -940,6 +942,7 @@ superadmin.get('/admin/clientes', async (c) => {
   const { results } = await base(c)
     .prepare(
       `SELECT u.id, u.nombre, u.correo, u.telefono, u.zona_id AS zonaId, u.creado_en AS alta, u.es_prueba,
+              u.telefono_verificado_en, u.correo_confirmado_en,
               ${esGerenteSql('u.id')} AS es_gerente
        FROM usuarios u WHERE ${filtros.join(' AND ')} ORDER BY u.id LIMIT ?`,
     )
@@ -948,11 +951,22 @@ superadmin.get('/admin/clientes', async (c) => {
   const hayMas = results.length > POR_PAGINA;
   const pagina = results
     .slice(0, POR_PAGINA)
-    .map(({ es_prueba, es_gerente, ...r }): Record<string, unknown> => ({
-      ...r,
-      esPrueba: Number(es_prueba) === 1,
-      esGerente: Number(es_gerente) === 1,
-    }));
+    .map(
+      ({
+        es_prueba,
+        es_gerente,
+        telefono_verificado_en,
+        correo_confirmado_en,
+        ...r
+      }): Record<string, unknown> => ({
+        ...r,
+        esPrueba: Number(es_prueba) === 1,
+        esGerente: Number(es_gerente) === 1,
+        // C-CELULAR-VERIFICADO: chulito verde o «Sin verificar» junto al celular y el correo.
+        telefonoVerificado: Boolean(telefono_verificado_en),
+        correoConfirmado: Boolean(correo_confirmado_en),
+      }),
+    );
   return c.json({
     clientes: pagina,
     siguiente: hayMas ? String(pagina.at(-1)?.id ?? '') : null,
@@ -965,7 +979,7 @@ superadmin.get('/admin/clientes/:id', async (c) => {
   const id = c.req.param('id');
   const u = await db
     .prepare(
-      `SELECT u.id, u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.idioma, u.creado_en, u.correo_confirmado_en, u.zona_id, u.activo, u.es_prueba, z.nombre AS ciudad
+      `SELECT u.id, u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.idioma, u.creado_en, u.correo_confirmado_en, u.telefono_verificado_en, u.zona_id, u.activo, u.es_prueba, z.nombre AS ciudad
        FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id WHERE u.id = ? AND u.rol = 'cliente'`,
     )
     .bind(id)
@@ -1017,6 +1031,8 @@ superadmin.get('/admin/clientes/:id', async (c) => {
       idioma: String(u.idioma),
       alta: String(u.creado_en),
       correoConfirmado: Boolean(u.correo_confirmado_en),
+      // C-CELULAR-VERIFICADO: el chulito verde junto al celular en la ficha.
+      telefonoVerificado: Boolean(u.telefono_verificado_en),
       // C-CORREGIR-CORREO: confirmado, sin confirmar o rebotado (el buzón no existe o está bloqueado).
       correoEstado: await estadoCorreoDe(db, id),
       historialCorreo: await historialCorreoDe(db, id),
@@ -1188,7 +1204,7 @@ superadmin.get('/admin/restaurantes/:id', async (c) => {
   const id = c.req.param('id');
   const r = await db
     .prepare(
-      `SELECT r.*, u.nombre AS dueno_cuenta, u.correo AS dueno_cuenta_correo, u.telefono AS dueno_cuenta_telefono, z.nombre AS ciudad, z.moneda AS zona_moneda
+      `SELECT r.*, u.nombre AS dueno_cuenta, u.correo AS dueno_cuenta_correo, u.telefono AS dueno_cuenta_telefono, u.telefono_verificado_en AS dueno_telefono_verificado_en, u.correo_confirmado_en AS dueno_correo_confirmado_en, z.nombre AS ciudad, z.moneda AS zona_moneda
        FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN zonas z ON z.id = r.zona_id WHERE r.id = ?`,
     )
     .bind(id)
@@ -1258,6 +1274,9 @@ superadmin.get('/admin/restaurantes/:id', async (c) => {
         nombre: String(r.dueno_cuenta),
         correo: String(r.dueno_cuenta_correo),
         telefono: String(r.dueno_cuenta_telefono ?? ''),
+        // C-CELULAR-VERIFICADO: chulito verde o «Sin verificar» junto al celular y el correo del dueño.
+        telefonoVerificado: Boolean(r.dueno_telefono_verificado_en),
+        correoConfirmado: Boolean(r.dueno_correo_confirmado_en),
       },
       empresa: aEmpresa(empresa),
       platos: Number(menu?.n ?? 0),

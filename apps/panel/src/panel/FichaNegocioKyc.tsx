@@ -4,6 +4,7 @@ import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { Insignia } from './diseno/Insignia';
+import { MarcaVerificado } from './MarcaVerificado';
 import type { Tono } from './diseno/estados';
 import { FotoGrande, enlaceFicha } from './KycPiezas';
 
@@ -26,7 +27,14 @@ type Ficha = {
     zona: { id: string; nombre: string } | null;
     tipoComercio: string;
     tienda: { id: string; estado: string; direccion: string } | null;
-    dueno: { id: string; nombre: string; telefono: string; verificado: boolean } | null;
+    dueno: {
+      id: string;
+      nombre: string;
+      telefono: string;
+      verificado: boolean;
+      /** C-CELULAR-VERIFICADO: si su celular está verificado con el código. */
+      telefonoVerificado?: boolean;
+    } | null;
   };
   verificacion: {
     estado: string;
@@ -259,7 +267,16 @@ export function FichaNegocioKyc({
           {n.dueno ? (
             <p className="kyc-ficha-datos">
               <span className="suave">{t.dueno}:</span> {n.dueno.nombre}
-              {n.dueno.telefono ? ` · ${n.dueno.telefono}` : ''}{' '}
+              {n.dueno.telefono ? (
+                <>
+                  {` · ${n.dueno.telefono}`}
+                  <MarcaVerificado
+                    tipo="celular"
+                    verificado={n.dueno.telefonoVerificado}
+                    idioma={idioma}
+                  />
+                </>
+              ) : null}{' '}
               <Insignia tono={n.dueno.verificado ? 'hecho' : 'pendiente'}>
                 {n.dueno.verificado ? t.duenoVerificado : t.duenoSinVerificar}
               </Insignia>

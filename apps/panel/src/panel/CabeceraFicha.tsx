@@ -3,6 +3,7 @@ import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { Check, Copy, Mail, Phone, X } from 'lucide-react';
 import type { Luz } from './KycSimple';
 import { type TipoDato, VerDato } from './DatoProtegido';
+import { MarcaVerificado } from './MarcaVerificado';
 import './cabeceraFicha.css';
 
 /**
@@ -78,6 +79,7 @@ function DatoCopiar({
   idioma,
   testId,
   protegido,
+  verificado,
 }: {
   valor: string;
   vacio: string;
@@ -87,6 +89,8 @@ function DatoCopiar({
   testId: string;
   /** Para «Ver dato» cuando llega tapado (C-PERMISOS-FINOS: verlo completo queda registrado). */
   protegido: { tipo: TipoDato; id: string; campo: 'correo' | 'telefono' };
+  /** C-CELULAR-VERIFICADO: chulito verde o «Sin verificar» (null o undefined: sin marca). */
+  verificado?: boolean | null;
 }) {
   const t = enIdioma(T, idioma);
   const [copiado, setCopiado] = useState(false);
@@ -97,7 +101,7 @@ function DatoCopiar({
         <span className="cab-dato-icono" aria-hidden="true">
           {icono}
         </span>
-        <VerDato {...protegido} mascara={limpio} idioma={idioma} />
+        <VerDato {...protegido} mascara={limpio} idioma={idioma} verificado={verificado} />
       </span>
     );
   return (
@@ -124,6 +128,13 @@ function DatoCopiar({
         >
           {copiado ? <Check size={15} strokeWidth={2.5} /> : <Copy size={15} />}
         </button>
+      ) : null}
+      {limpio ? (
+        <MarcaVerificado
+          tipo={protegido.campo === 'telefono' ? 'celular' : 'correo'}
+          verificado={verificado}
+          idioma={idioma}
+        />
       ) : null}
     </span>
   );
@@ -161,6 +172,8 @@ export function CabeceraFicha({
   detalle,
   correo,
   telefono,
+  correoConfirmado,
+  telefonoVerificado,
   foto,
   insignias,
   luz,
@@ -175,6 +188,9 @@ export function CabeceraFicha({
   detalle: ReactNode;
   correo: string;
   telefono: string;
+  /** C-CELULAR-VERIFICADO: si la cuenta verificó su correo y su celular (sin el dato, sin marca). */
+  correoConfirmado?: boolean | null;
+  telefonoVerificado?: boolean | null;
   /** La dirección de la foto de la cara, o null si todavía no la tomó. */
   foto: string | null;
   /** Chulito de Gerente, etiqueta de prueba… junto al nombre. */
@@ -214,6 +230,7 @@ export function CabeceraFicha({
             idioma={idioma}
             testId="cabecera-correo"
             protegido={{ tipo, id, campo: 'correo' }}
+            verificado={correoConfirmado}
           />
           <DatoCopiar
             valor={telefono}
@@ -223,6 +240,7 @@ export function CabeceraFicha({
             idioma={idioma}
             testId="cabecera-telefono"
             protegido={{ tipo, id, campo: 'telefono' }}
+            verificado={telefonoVerificado}
           />
         </div>
       </div>

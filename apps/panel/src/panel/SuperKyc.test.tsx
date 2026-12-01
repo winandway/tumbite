@@ -388,7 +388,8 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · la pestaña', () => {
     const una = within(filas[0]!);
     expect(una.getByTestId('kyc-registro')).toHaveTextContent('Se registró hace 1 día');
     expect(una.getByText('No ha enviado sus fotos')).toBeInTheDocument();
-    expect(una.getByText('Correo sin confirmar')).toBeInTheDocument();
+    // C-CELULAR-VERIFICADO: la marca única junto al correo.
+    expect(una.getByRole('img', { name: 'Correo sin verificar' })).toBeInTheDocument();
     expect(una.getByRole('link', { name: 'Persona Uno' })).toHaveAttribute(
       'href',
       `${BASE}/drivers/${ID}`,
@@ -402,7 +403,8 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · la pestaña', () => {
     const dos = within(filas[1]!);
     expect(dos.getByTestId('kyc-registro')).toHaveTextContent('Se registró hace 2 h');
     expect(dos.getByText('Subió 2 fotos y no las ha enviado')).toBeInTheDocument();
-    expect(dos.queryByText('Correo sin confirmar')).toBeNull();
+    expect(dos.queryByRole('img', { name: 'Correo sin verificar' })).toBeNull();
+    expect(dos.getByRole('img', { name: 'Correo verificado' })).toBeInTheDocument();
   });
 
   it('C-LLEGA-SOLO-A-REVISION y C-MINIATURA-SIEMPRE: dice qué le falta, la cara subida se ve y sin foto salen las iniciales', async () => {

@@ -36,6 +36,7 @@ import { RevisionConductor } from './RevisionConductor';
 import { PerfilTienda } from './PerfilTienda';
 import { FichaKycSimple, type Luz } from './KycSimple';
 import { CabeceraFicha } from './CabeceraFicha';
+import { MarcaVerificado } from './MarcaVerificado';
 import { EquipoDelConductor } from './EquipoDelConductor';
 
 /**
@@ -295,6 +296,9 @@ type Detalle = {
     nombre: string;
     correo: string;
     telefono: string;
+    /** C-CELULAR-VERIFICADO: si la cuenta verificó su celular y su correo. */
+    telefonoVerificado?: boolean;
+    correoConfirmado?: boolean;
     fecha_nacimiento: string | null;
     rol: string;
     idioma?: string;
@@ -460,6 +464,8 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         }
         correo={p.correo ?? ''}
         telefono={p.telefono ?? ''}
+        correoConfirmado={p.correoConfirmado}
+        telefonoVerificado={p.telefonoVerificado}
         foto={tiene.get('selfie') ? `/datos/admin/kyc/${id}/foto/selfie` : null}
         luz={p.rol === 'repartidor' ? luz : null}
         idioma={idioma}
@@ -543,8 +549,13 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         titulo={t.masDetalles}
       >
         <p className="kyc-ficha-datos">
-          <span className="suave">{t.datos}:</span> {p.correo} · {p.telefono || '—'} ·{' '}
-          {p.fecha_nacimiento ?? '—'}
+          <span className="suave">{t.datos}:</span> {p.correo}
+          <MarcaVerificado tipo="correo" verificado={p.correoConfirmado} idioma={idioma} /> ·{' '}
+          {p.telefono || '—'}
+          {p.telefono ? (
+            <MarcaVerificado tipo="celular" verificado={p.telefonoVerificado} idioma={idioma} />
+          ) : null}{' '}
+          · {p.fecha_nacimiento ?? '—'}
           {p.restaurante ? ` · ${p.restaurante} · ${p.direccion ?? ''}` : ''}
         </p>
 

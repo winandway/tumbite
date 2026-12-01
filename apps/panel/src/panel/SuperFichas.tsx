@@ -15,6 +15,7 @@ import {
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { VerDato } from './DatoProtegido';
+import { MarcaVerificado } from './MarcaVerificado';
 import { ir } from '../ruta';
 import { pedir } from './api';
 import {
@@ -1316,6 +1317,9 @@ type Repartidor = {
   nombre: string;
   correo: string;
   telefono: string;
+  /** C-CELULAR-VERIFICADO: si la cuenta verificó su celular y su correo. */
+  telefonoVerificado?: boolean;
+  correoConfirmado?: boolean;
   fechaNacimiento: string | null;
   alta: string;
   ciudad: string;
@@ -1619,6 +1623,7 @@ export function SuperRepartidor({
                 campo="correo"
                 mascara={r.correo}
                 idioma={idioma}
+                verificado={r.correoConfirmado}
               />
               <AccionesCorreo
                 usuarioId={id}
@@ -1635,6 +1640,7 @@ export function SuperRepartidor({
                 campo="telefono"
                 mascara={r.telefono || '—'}
                 idioma={idioma}
+                verificado={r.telefonoVerificado}
               />
             </dd>
             <dt>{t.nacimiento}</dt>
@@ -1830,6 +1836,9 @@ type FilaCliente = {
   nombre: string;
   correo: string;
   telefono: string;
+  /** C-CELULAR-VERIFICADO: si la cuenta verificó su celular y su correo. */
+  telefonoVerificado?: boolean;
+  correoConfirmado?: boolean;
   alta: string;
   esPrueba?: boolean;
   /** C-GERENTE-ZONA: tiene un cargo activo de Gerente de Zona (chulito azul). */
@@ -1874,8 +1883,17 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
             <Enlace a={`${base}/customers/${c.id}`}>
               <strong>{c.nombre}</strong> <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
               <EtiquetaPrueba si={c.esPrueba} idioma={idioma} /> · {c.correo}
+              <MarcaVerificado tipo="correo" verificado={c.correoConfirmado} idioma={idioma} />
               <small>
-                {c.telefono || '—'} · {t.alta} {fechaCorta(c.alta, idioma)}
+                {c.telefono || '—'}
+                {c.telefono ? (
+                  <MarcaVerificado
+                    tipo="celular"
+                    verificado={c.telefonoVerificado}
+                    idioma={idioma}
+                  />
+                ) : null}{' '}
+                · {t.alta} {fechaCorta(c.alta, idioma)}
               </small>
             </Enlace>
           </li>
@@ -1902,6 +1920,9 @@ type Cliente = {
   nombre: string;
   correo: string;
   telefono: string;
+  /** C-CELULAR-VERIFICADO: si la cuenta verificó su celular y su correo. */
+  telefonoVerificado?: boolean;
+  correoConfirmado?: boolean;
   fechaNacimiento: string | null;
   alta: string;
   ciudad: string | null;
@@ -1976,7 +1997,14 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
           <dl className="super-dl">
             <dt>{t.correo}</dt>
             <dd>
-              <VerDato tipo="cliente" id={id} campo="correo" mascara={c.correo} idioma={idioma} />
+              <VerDato
+                tipo="cliente"
+                id={id}
+                campo="correo"
+                mascara={c.correo}
+                idioma={idioma}
+                verificado={c.correoConfirmado}
+              />
               <AccionesCorreo
                 usuarioId={id}
                 estado={c.correoEstado}
@@ -1992,6 +2020,7 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
                 campo="telefono"
                 mascara={c.telefono || '—'}
                 idioma={idioma}
+                verificado={c.telefonoVerificado}
               />
             </dd>
             <dt>{t.nacimiento}</dt>
@@ -2049,7 +2078,14 @@ type Restaurante = {
   estado: string;
   abierto: boolean;
   alta: string;
-  cuenta: { nombre: string; correo: string; telefono: string };
+  cuenta: {
+    nombre: string;
+    correo: string;
+    telefono: string;
+    /** C-CELULAR-VERIFICADO: si el dueño verificó su celular y su correo. */
+    telefonoVerificado?: boolean;
+    correoConfirmado?: boolean;
+  };
   empresa: Record<string, string>;
   platos: number;
   platosDisponibles: number;
@@ -2184,6 +2220,7 @@ export function SuperRestaurante({
                 campo="correo"
                 mascara={r.cuenta.correo}
                 idioma={idioma}
+                verificado={r.cuenta.correoConfirmado}
               />
               {r.duenoId ? (
                 <AccionesCorreo
@@ -2203,6 +2240,7 @@ export function SuperRestaurante({
                   campo="telefono"
                   mascara={r.cuenta.telefono}
                   idioma={idioma}
+                  verificado={r.cuenta.telefonoVerificado}
                 />
               ) : (
                 r.telefono || '—'
