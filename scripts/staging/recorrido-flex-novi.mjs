@@ -159,7 +159,7 @@ await entrarConductor();
 
 // 3) Recorrerla. Flex no pasa por «Conectarme» del reparto: con una ruta asignada, el servidor responde
 // «Estás haciendo un bloque de Flex. Todo lo demás está desconectado» (se comprueba aquí abajo).
-const intento = await fetch(`${URL_PRUEBAS}/datos/repartidor/conectar`, {
+const intento = await pedirConReintento(`${URL_PRUEBAS}/datos/repartidor/conectar`, {
   method: 'POST',
   headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
   body: JSON.stringify({ conectado: true, lat: 42.4775, lng: -83.4766 }),
