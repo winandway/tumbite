@@ -15,6 +15,7 @@ const raiz = (f: string) => fileURLToPath(new URL(`../../../${f}`, import.meta.u
 
 type Tandas = {
   tanda: (n: number) => string[];
+  pesoDe: (f: string) => number;
   archivosDeRecorrido: () => string[];
 };
 type ConTiempo = {
@@ -31,8 +32,15 @@ describe('C-RECORRIDO-TANDAS', () => {
     expect([...repartidas].sort()).toEqual(todas);
     expect(new Set(repartidas).size).toBe(repartidas.length);
     for (const n of [1, 2, 3, 4]) expect(t.tanda(n).length, `tanda ${n}`).toBeGreaterThan(0);
-    // «Todo lo demás» se reparte parejo entre la 3 y la 4.
-    expect(Math.abs(t.tanda(3).length - t.tanda(4).length)).toBeLessThanOrEqual(1);
+    // «Todo lo demás» se reparte parejo POR TIEMPO entre la 3 y la 4 (1 dic 2026: por cantidad de
+    // archivos el rediseño de Driver y otros dos pesados cayeron juntos en la 4, 18 de sus 20 min).
+    const peso = (n: number) => t.tanda(n).reduce((s, f) => s + t.pesoDe(f), 0);
+    const total = peso(3) + peso(4);
+    expect(Math.abs(peso(3) - peso(4)) / total).toBeLessThan(0.15);
+    // El rediseño de Driver (el más pesado) no comparte tanda con los dos que le siguen.
+    const conDriver = t.tanda(3).includes('redisenoDriver.spec.ts') ? 3 : 4;
+    for (const f of ['regresoPasajero.spec.ts', 'conectarDeslizando.spec.ts'])
+      expect(t.tanda(conDriver)).not.toContain(f);
   });
 
   it('1 dic 2026: lo pesado de «todo lo demás» va a las tandas 1 y 2 (la 3 rozaba los 20 minutos)', async () => {
