@@ -85,6 +85,19 @@
   display: grid;
   gap: 12px;
 }
+/* C-FICHA-CABECERA (1 dic 2026): los documentos en cuadrícula, como antes, cada uno en su cuadro
+   con su estado y lo que vio la comprobación; en celular, uno debajo del otro. */
+@media (min-width: 760px) {
+  .kyc-docs {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    align-items: start;
+  }
+}
+.kyc-gestion {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
 .kyc-doc {
   padding: 14px 16px;
   background: #fff;
@@ -130,12 +143,13 @@
   overflow: hidden;
   background: var(--pd-fondo, #f4f5f7);
   cursor: zoom-in;
-  width: min(260px, 100%);
+  flex: 1 1 140px;
+  max-width: 260px;
 }
 .kyc-doc-foto img {
   display: block;
   width: 100%;
-  height: 180px;
+  height: 160px;
   object-fit: contain;
 }
 .kyc-doc-foto img.redonda {
@@ -148,6 +162,9 @@
 }
 .kyc-doc-ia[data-color='verde'] strong {
   color: var(--pd-exito, #0d7a3a);
+}
+.kyc-doc-ia[data-color='ambar'] strong {
+  color: var(--pd-pendiente, #a15c00);
 }
 .kyc-doc-ia[data-color='rojo'] strong {
   color: var(--pd-problema, #c20a1a);

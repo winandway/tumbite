@@ -1,0 +1,232 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { Check, Copy, Mail, Phone, X } from 'lucide-react';
+import type { Luz } from './KycSimple';
+import { type TipoDato, VerDato } from './DatoProtegido';
+import './cabeceraFicha.css';
+
+/**
+ * C-FICHA-CABECERA (1 dic 2026, orden de Richard por Gerencia: «hay que bajar y bajar… ni siquiera
+ * encontré el correo»). Arriba de la ficha de verificación, FIJA al bajar: la foto redonda de la cara,
+ * el nombre, el código, la ciudad, el CORREO y el TELÉFONO completos con su botón de copiar, y el
+ * estado («Puede trabajar» / «Le falta»). Se ve entera a 375 px y en escritorio. Todos los países.
+ */
+const T = {
+  es: {
+    copiar: (q: string) => `Copiar ${q}`,
+    copiado: 'Copiado',
+    correo: 'el correo',
+    telefono: 'el teléfono',
+    sinTelefono: 'Sin teléfono',
+    sinCorreo: 'Sin correo',
+    puede: 'Puede trabajar',
+    recibiendo: 'Trabajando ahora',
+    gerente: 'Gerente de Zona',
+    leFalta: (n: number) => (n === 1 ? 'Le falta 1 paso' : `Le faltan ${n} pasos`),
+    foto: (n: string) => `Foto de la cara de ${n}`,
+  },
+  en: {
+    copiar: (q: string) => `Copy ${q}`,
+    copiado: 'Copied',
+    correo: 'the email',
+    telefono: 'the phone number',
+    sinTelefono: 'No phone',
+    sinCorreo: 'No email',
+    puede: 'Can work',
+    recibiendo: 'Working now',
+    gerente: 'Zone Manager',
+    leFalta: (n: number) => (n === 1 ? '1 step missing' : `${n} steps missing`),
+    foto: (n: string) => `Face photo of ${n}`,
+  },
+};
+
+/**
+ * La cabecera fija va justo debajo de la barra de arriba del panel, que en celular baja de renglón y
+ * cambia de alto: se mide y se guarda en --pd-alto-barra.
+ */
+function useAltoBarra() {
+  useEffect(() => {
+    const barra = document.querySelector<HTMLElement>('.pd-cabecera');
+    if (!barra || typeof ResizeObserver === 'undefined') return;
+    const poner = () =>
+      document.documentElement.style.setProperty('--pd-alto-barra', `${barra.offsetHeight}px`);
+    poner();
+    const ro = new ResizeObserver(poner);
+    ro.observe(barra);
+    return () => ro.disconnect();
+  }, []);
+}
+
+/** Las iniciales para cuando todavía no hay foto de la cara. */
+export const iniciales = (nombre: string) =>
+  nombre
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('') || '?';
+
+/** El servidor tapa el dato a quien no es el dueño («v···@…»): entonces va el ojito de «Ver dato». */
+const TAPADO = /[·•…]/;
+
+function DatoCopiar({
+  valor,
+  vacio,
+  que,
+  icono,
+  idioma,
+  testId,
+  protegido,
+}: {
+  valor: string;
+  vacio: string;
+  que: string;
+  icono: ReactNode;
+  idioma: Idioma;
+  testId: string;
+  /** Para «Ver dato» cuando llega tapado (C-PERMISOS-FINOS: verlo completo queda registrado). */
+  protegido: { tipo: TipoDato; id: string; campo: 'correo' | 'telefono' };
+}) {
+  const t = enIdioma(T, idioma);
+  const [copiado, setCopiado] = useState(false);
+  const limpio = valor.trim();
+  if (limpio && TAPADO.test(limpio))
+    return (
+      <span className="cab-dato" data-testid={testId}>
+        <span className="cab-dato-icono" aria-hidden="true">
+          {icono}
+        </span>
+        <VerDato {...protegido} mascara={limpio} idioma={idioma} />
+      </span>
+    );
+  return (
+    <span className="cab-dato" data-testid={testId}>
+      <span className="cab-dato-icono" aria-hidden="true">
+        {icono}
+      </span>
+      <span className={limpio ? 'cab-dato-valor' : 'cab-dato-valor suave'}>{limpio || vacio}</span>
+      {limpio ? (
+        <button
+          type="button"
+          className="cab-copiar"
+          aria-label={copiado ? t.copiado : t.copiar(que)}
+          title={copiado ? t.copiado : t.copiar(que)}
+          onClick={() => {
+            void navigator.clipboard?.writeText(limpio).then(
+              () => {
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 1600);
+              },
+              () => undefined,
+            );
+          }}
+        >
+          {copiado ? <Check size={15} strokeWidth={2.5} /> : <Copy size={15} />}
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+/** El estado en una píldora: verde si puede trabajar, roja con cuántos pasos le faltan. */
+export function PildoraLuz({ luz, idioma }: { luz: Luz | null; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  if (!luz) return null;
+  const verde = luz.puede || (luz.gerente && !luz.faltan.length);
+  return (
+    <span
+      className={`cab-luz ${verde ? 'cab-luz-verde' : 'cab-luz-roja'}`}
+      data-testid="cabecera-luz"
+      data-puede={verde ? 'si' : 'no'}
+    >
+      <span className="cab-luz-icono" aria-hidden="true">
+        {verde ? <Check size={13} strokeWidth={3} /> : <X size={13} strokeWidth={3} />}
+      </span>
+      {luz.puede
+        ? luz.recibiendo
+          ? t.recibiendo
+          : t.puede
+        : verde
+          ? t.gerente
+          : t.leFalta(luz.faltan.length)}
+    </span>
+  );
+}
+
+export function CabeceraFicha({
+  id,
+  tipo,
+  nombre,
+  detalle,
+  correo,
+  telefono,
+  foto,
+  insignias,
+  luz,
+  acciones,
+  idioma,
+}: {
+  /** La cuenta y su tipo, para «Ver dato» si el correo o el teléfono llegan tapados. */
+  id: string;
+  tipo: TipoDato;
+  nombre: string;
+  /** Código · ciudad · tipo de cuenta, ya armado. */
+  detalle: ReactNode;
+  correo: string;
+  telefono: string;
+  /** La dirección de la foto de la cara, o null si todavía no la tomó. */
+  foto: string | null;
+  /** Chulito de Gerente, etiqueta de prueba… junto al nombre. */
+  insignias?: ReactNode;
+  luz: Luz | null;
+  /** Estado de la identidad, «Ficha completa», tres puntos. */
+  acciones?: ReactNode;
+  idioma: Idioma;
+}) {
+  const t = enIdioma(T, idioma);
+  const [sinFoto, setSinFoto] = useState(false);
+  useAltoBarra();
+  return (
+    <header className="cab-ficha" data-testid="cabecera-ficha">
+      <div className="cab-foto">
+        {foto && !sinFoto ? (
+          <img src={foto} alt={t.foto(nombre)} onError={() => setSinFoto(true)} />
+        ) : (
+          <span className="cab-iniciales" aria-hidden="true">
+            {iniciales(nombre)}
+          </span>
+        )}
+      </div>
+      <div className="cab-cuerpo">
+        <div className="cab-fila-nombre">
+          <h1 className="cab-nombre">{nombre}</h1>
+          {insignias}
+          <PildoraLuz luz={luz} idioma={idioma} />
+        </div>
+        <p className="cab-detalle">{detalle}</p>
+        <div className="cab-contacto">
+          <DatoCopiar
+            valor={correo}
+            vacio={t.sinCorreo}
+            que={t.correo}
+            icono={<Mail size={15} />}
+            idioma={idioma}
+            testId="cabecera-correo"
+            protegido={{ tipo, id, campo: 'correo' }}
+          />
+          <DatoCopiar
+            valor={telefono}
+            vacio={t.sinTelefono}
+            que={t.telefono}
+            icono={<Phone size={15} />}
+            idioma={idioma}
+            testId="cabecera-telefono"
+            protegido={{ tipo, id, campo: 'telefono' }}
+          />
+        </div>
+      </div>
+      {acciones ? <div className="cab-acciones">{acciones}</div> : null}
+    </header>
+  );
+}

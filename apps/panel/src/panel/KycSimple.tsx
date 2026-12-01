@@ -5,7 +5,7 @@ import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
 import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
-import { FotoGrande } from './KycPiezas';
+import { FotoGrande, type ResumenCara, T_VERIFICACIONES, deTabla } from './KycPiezas';
 import { avisarDecision } from './sonarEvento';
 import './kycSimple.css';
 
@@ -176,6 +176,7 @@ export const T_KYC = {
     noFrena: 'No lo frena para trabajar',
     juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
     ia: 'Lo que vio la comprobación automática',
+    comparoCara: 'Comparó la cara con el documento',
     colores: {
       verde: 'Lo ve bien',
       amarillo: 'Tiene dudas: míralo con cuidado',
@@ -300,6 +301,7 @@ export const T_KYC = {
     noFrena: 'Not blocking them from working',
     juntas: 'The ID and the face are approved together: it is one identity check.',
     ia: 'What the automatic check saw',
+    comparoCara: 'Compared the face with the ID',
     colores: {
       verde: 'Looks good',
       amarillo: 'Unsure: look carefully',
@@ -534,12 +536,18 @@ export function FichaKycSimple({
   idioma,
   alCambiar,
   pais,
+  alLeer,
+  cara,
 }: {
   id: string;
   idioma: Idioma;
   alCambiar?: () => void;
   /** El país del conductor (dos letras), para nombrar su documento como se llama allá. */
   pais?: string | null;
+  /** C-FICHA-CABECERA: la ficha le pasa la luz a la cabecera fija de arriba. */
+  alLeer?: (f: FichaKyc) => void;
+  /** C-FICHA-CABECERA: lo que vio la comprobación al comparar la cara con el documento. */
+  cara?: ResumenCara;
 }) {
   const t = enIdioma(T_KYC, idioma);
   const [f, setF] = useState<FichaKyc | null>(null);
@@ -557,11 +565,18 @@ export function FichaKycSimple({
   useEffect(() => {
     let vivo = true;
     leer()
-      .then((r) => vivo && (setF(r), setError('')))
+      .then((r) => {
+        if (!vivo) return;
+        setF(r);
+        setError('');
+        alLeer?.(r);
+      })
       .catch(() => vivo && setError(t.error));
     return () => {
       vivo = false;
     };
+    // alLeer va fuera: si la ficha lo vuelve a crear en cada pintada, no se relee en bucle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leer, vuelta, t.error]);
   const cambio = useCallback(() => {
     setVuelta((v) => v + 1);
@@ -678,6 +693,7 @@ export function FichaKycSimple({
             idioma={idioma}
             pais={f.pais ?? pais}
             venceEn={venceEn}
+            cara={d.clave === 'cara' ? (cara ?? null) : null}
             aprobar={() => aprobar(d)}
             pedirDeNuevo={(m, b) => pedirDeNuevo(d, m, b)}
           />
@@ -703,6 +719,7 @@ function TarjetaDoc({
   idioma,
   pais,
   venceEn,
+  cara,
   aprobar,
   pedirDeNuevo,
 }: {
@@ -711,6 +728,7 @@ function TarjetaDoc({
   idioma: Idioma;
   pais?: string | null;
   venceEn: string | null;
+  cara?: ResumenCara;
   aprobar: () => Promise<void>;
   pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
 }) {
@@ -832,6 +850,16 @@ function TarjetaDoc({
           ) : null}
           {d.ia.vencido ? <span className="kyc-doc-motivo"> · {t.vencido}</span> : null}
         </div>
+      ) : null}
+      {cara ? (
+        // C-FICHA-CABECERA: lo que hizo la comprobación con la cara, como antes: «Comparó la cara con
+        // el documento: misma persona».
+        <p className="kyc-doc-ia" data-color={cara.tono === 'hecho' ? 'verde' : 'ambar'}>
+          <span className="suave">{t.comparoCara}:</span>{' '}
+          <strong data-testid="doc-cara-comparacion">
+            {deTabla(enIdioma(T_VERIFICACIONES, idioma).caras, cara.resultado)}
+          </strong>
+        </p>
       ) : null}
       {pidiendo ? (
         <div className="kyc-doc-pedir" role="group" aria-label={t.pedir}>

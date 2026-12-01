@@ -550,6 +550,31 @@ describe('C-PERMISOS-FINOS: fotos de evidencia, datos personales y registro de l
     expect(Object.keys(PERMISOS_RUTAS_ADMIN).filter((k) => /puerta/.test(k))).toEqual([]);
   });
 
+  it('C-FICHA-CABECERA: el dueño ve el correo y el teléfono completos en la ficha de verificación; el perfil Total, tapados', async () => {
+    const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' });
+    const total = await m.cuenta('admin', 'Soporte Total');
+    const r = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Dueño Mayor',
+      correo: 'dueno@ejemplo.com',
+      clave: 'clave-segura-1',
+      rol: 'cliente',
+    });
+    await m.DB.prepare("UPDATE usuarios SET rol = 'admin' WHERE id = ?")
+      .bind(r.datos.usuario.id as string)
+      .run();
+    const rep = await m.cuenta('repartidor', 'Conductor de Ejemplo');
+    await m.DB.prepare("UPDATE usuarios SET telefono = '+13055550111' WHERE id = ?")
+      .bind(rep.id)
+      .run();
+    const delDueno = await m.llamar('GET', `/datos/admin/kyc/${rep.id}`, undefined, r.datos.token);
+    expect(delDueno.estado).toBe(200);
+    expect(delDueno.datos.persona.telefono).toBe('+13055550111');
+    expect(delDueno.datos.persona.correo).toMatch(/@/);
+    expect(delDueno.datos.persona.correo).not.toMatch(/·/);
+    const delTotal = await m.llamar('GET', `/datos/admin/kyc/${rep.id}`, undefined, total.token);
+    expect(JSON.stringify(delTotal.datos)).not.toMatch(/3055550111/);
+  });
+
   it('teléfono y correo: enmascarados en listas, fichas y buscador; «Ver dato» con su permiso deja fila', async () => {
     const m = mundo();
     const total = await m.cuenta('admin', 'Soporte Total');

@@ -563,6 +563,77 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
     expect(cabecera.textContent).not.toMatch(/Restaurante/);
   });
 
+  it('C-FICHA-CABECERA: arriba, fija, la foto redonda, el código, el correo y el teléfono completos con copiar y la luz', async () => {
+    servidor((url) => {
+      if (url === `/datos/admin/kyc/${ID}`) {
+        const d = detalle();
+        return {
+          ...d,
+          persona: { ...d.persona, telefono: '+13055550111' },
+          cara: { resultado: 'misma', tono: 'hecho' },
+        };
+      }
+      if (url.endsWith(`/conductores/${ID}/kyc`))
+        return {
+          pais: 'US',
+          luz: {
+            puede: true,
+            recibiendo: false,
+            servicios: ['envios'],
+            faltan: [],
+            enEspera: false,
+          },
+          plazo: { estado: 'sin_plazo', venceEn: null },
+          documentos: [
+            {
+              clave: 'cara',
+              estado: 'aprobado',
+              frena: false,
+              quien: null,
+              fotos: [{ url: `/datos/admin/kyc/${ID}/foto/selfie` }],
+              accion: null,
+            },
+          ],
+        };
+      if (url.endsWith('/activacion'))
+        return {
+          pasos: [],
+          listo: true,
+          recibiendo: false,
+          servicios: [],
+          siguiente: null,
+          hechos: 0,
+          total: 0,
+        };
+      return {};
+    });
+    const escribir = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: escribir },
+      configurable: true,
+    });
+    render(<SuperKyc base={BASE} idioma="es" id={ID} />);
+    const cab = await screen.findByTestId('cabecera-ficha');
+    // Sin abrir «Más detalles»: el correo y el teléfono, completos, en la cabecera.
+    expect(within(cab).getByTestId('cabecera-correo')).toHaveTextContent('persona.uno@ejemplo.com');
+    expect(within(cab).getByTestId('cabecera-telefono')).toHaveTextContent('+13055550111');
+    expect(cab.textContent).toMatch(/US-ZZN-000012 · Ciudad Norte/);
+    expect(
+      within(cab).getByRole('img', { name: /Foto de la cara de Persona Uno/ }),
+    ).toHaveAttribute('src', `/datos/admin/kyc/${ID}/foto/selfie`);
+    expect(await within(cab).findByTestId('cabecera-luz')).toHaveTextContent('Puede trabajar');
+    await userEvent.click(within(cab).getByRole('button', { name: 'Copiar el correo' }));
+    expect(escribir).toHaveBeenCalledWith('persona.uno@ejemplo.com');
+    // Lo que hizo la comprobación con la cara, en su cuadro.
+    expect(await screen.findByTestId('doc-cara-comparacion')).toHaveTextContent('misma persona');
+    // «Hacer Gerente de Zona» ya no va antes de los documentos.
+    const gestion = screen.getByTestId('kyc-gestion');
+    expect(
+      screen.getByTestId('kyc-simple').compareDocumentPosition(gestion) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('fotos grandes lado a lado, cada una con su comprobación, y se abren en grande', async () => {
     ficha();
     render(<SuperKyc base={BASE} idioma="es" id={ID} />);

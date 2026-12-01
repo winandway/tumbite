@@ -14,7 +14,6 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { EtiquetaPrueba } from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { HacerGerente } from './HacerGerente';
-import { EncabezadoPagina } from './armazon/Piezas';
 import { api, pedir } from './api';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
 import { Insignia } from './diseno/Insignia';
@@ -35,7 +34,9 @@ import { caraEnNegro } from './fotoEnNegro';
 import { PapelesConductor } from './SuperPapeles';
 import { RevisionConductor } from './RevisionConductor';
 import { PerfilTienda } from './PerfilTienda';
-import { FichaKycSimple } from './KycSimple';
+import { FichaKycSimple, type Luz } from './KycSimple';
+import { CabeceraFicha } from './CabeceraFicha';
+import { EquipoDelConductor } from './EquipoDelConductor';
 
 /**
  * C-VERIFICACION-UNICA: aprobar la identidad desde «Aprobar todo lo que está en verde» o desde la lista
@@ -338,6 +339,8 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
   /** C-FICHA-SE-REFRESCA-AL-DECIDIR: sube al decidir; los papeles y la barra se vuelven a leer. */
   const [vueltaFicha, setVueltaFicha] = useState(0);
+  /** C-FICHA-CABECERA: la luz de la ficha simple, para la píldora de la cabecera fija. */
+  const [luz, setLuz] = useState<Luz | null>(null);
   const b = useBorrador({
     formulario: 'kyc-motivo',
     cuenta: id,
@@ -429,54 +432,62 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       <Enlace a={`${base}/verifications`} className="docs-volver">
         {t.volver}
       </Enlace>
-      <EncabezadoPagina
-        titulo={p.nombre}
-        detalle={
+      {/* C-FICHA-CABECERA (1 dic 2026, Richard): arriba y FIJA al bajar, la foto redonda de la cara, el
+          nombre, el código, la ciudad, el correo y el teléfono completos con copiar, y el estado. */}
+      <CabeceraFicha
+        id={p.rol === 'restaurante' && p.restaurante_id ? p.restaurante_id : id}
+        tipo={
+          p.rol === 'restaurante' ? 'restaurante' : p.rol === 'repartidor' ? 'repartidor' : 'cuenta'
+        }
+        nombre={p.nombre}
+        detalle={[
+          p.codigo,
+          p.zona || p.zona_id,
+          // C-MERCHANT-PALABRAS: un mercado dice «Mercado», nunca «Restaurante».
+          p.rol === 'restaurante'
+            ? p.tipo_comercio
+              ? nombreTipoComercio(p.tipo_comercio, idioma)
+              : tv.restaurante
+            : tv.repartidor,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        insignias={
           <>
-            {[
-              p.codigo,
-              p.zona || p.zona_id,
-              // C-MERCHANT-PALABRAS: un mercado dice «Mercado», nunca «Restaurante».
-              p.rol === 'restaurante'
-                ? p.tipo_comercio
-                  ? nombreTipoComercio(p.tipo_comercio, idioma)
-                  : tv.restaurante
-                : tv.repartidor,
-            ]
-              .filter(Boolean)
-              .join(' · ')}{' '}
-            <ChuloGerente si={esGerente} idioma={idioma} />{' '}
+            <ChuloGerente si={esGerente} idioma={idioma} />
             <EtiquetaPrueba si={Number(p.es_prueba) === 1} idioma={idioma} />
           </>
         }
-      >
-        {d.kyc.estado === 'pendiente' ? (
-          <Insignia tono={horas >= HORAS_URGENTE ? 'problema' : 'pendiente'} testId="ficha-estado">
-            {tv.espera(horas)}
-          </Insignia>
-        ) : (
-          <Insignia estado={d.kyc.estado} testId="ficha-estado">
-            {palabra(t.estados, d.kyc.estado)}
-          </Insignia>
-        )}
-        {ficha ? (
-          <Enlace a={ficha} className="boton secundario chico">
-            {tv.ficha}
-          </Enlace>
-        ) : null}
-        {opciones.length ? <MenuTresPuntos etiqueta={t.masOpciones} opciones={opciones} /> : null}
-      </EncabezadoPagina>
-      {/* C-GERENTE-ZONA: «Hacer Gerente de Zona» (cualquier cuenta, también un cliente) o, si ya lo
-          es, la insignia y «Ver en Gerentes de Zona». */}
-      {p.rol === 'restaurante' ? null : (
-        <HacerGerente
-          usuarioId={id}
-          esGerente={esGerente}
-          base={base}
-          idioma={idioma}
-          alCambiar={cargar}
-        />
-      )}
+        correo={p.correo ?? ''}
+        telefono={p.telefono ?? ''}
+        foto={tiene.get('selfie') ? `/datos/admin/kyc/${id}/foto/selfie` : null}
+        luz={p.rol === 'repartidor' ? luz : null}
+        idioma={idioma}
+        acciones={
+          <>
+            {d.kyc.estado === 'pendiente' ? (
+              <Insignia
+                tono={horas >= HORAS_URGENTE ? 'problema' : 'pendiente'}
+                testId="ficha-estado"
+              >
+                {tv.espera(horas)}
+              </Insignia>
+            ) : (
+              <Insignia estado={d.kyc.estado} testId="ficha-estado">
+                {palabra(t.estados, d.kyc.estado)}
+              </Insignia>
+            )}
+            {ficha ? (
+              <Enlace a={ficha} className="boton secundario chico">
+                {tv.ficha}
+              </Enlace>
+            ) : null}
+            {opciones.length ? (
+              <MenuTresPuntos etiqueta={t.masOpciones} opciones={opciones} />
+            ) : null}
+          </>
+        }
+      />
       {/* C-KYC-SIMPLE (28 nov 2026): del conductor, arriba UNA luz y UNA lista de documentos con sus
           dos botones, del mismo cálculo que el reparto; debajo, sus servicios. Lo demás, en «Más
           detalles». Para un restaurante, la ficha de siempre. */}
@@ -488,13 +499,36 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             idioma={idioma}
             pais={p.zona_id ? p.zona_id.slice(0, 2) : null}
             alCambiar={cargar}
+            alLeer={(f) => setLuz(f.luz)}
+            cara={d.cara ?? null}
           />
           <RevisionConductor id={id} base={base} idioma={idioma} soloServicios />
+          {/* C-FICHA-CABECERA: su equipo y el cargo, debajo de lo que se revisa (antes, el cuadro de
+              «Hacer Gerente de Zona» empujaba los documentos hacia abajo). */}
+          <section className="kyc-gestion" data-testid="kyc-gestion">
+            <EquipoDelConductor id={id} idioma={idioma} />
+            <HacerGerente
+              usuarioId={id}
+              esGerente={esGerente}
+              base={base}
+              idioma={idioma}
+              alCambiar={cargar}
+            />
+          </section>
         </>
       ) : null}
       {/* C-MERCHANT-POR-FOTO (29 nov 2026): un negocio se verifica foto por foto, con su zona.
           C-PERFIL-TIENDA (29 nov 2026): dentro del perfil de la tienda (Resumen, Productos, Pedidos,
           Documentos). */}
+      {p.rol !== 'repartidor' && p.rol !== 'restaurante' ? (
+        <HacerGerente
+          usuarioId={id}
+          esGerente={esGerente}
+          base={base}
+          idioma={idioma}
+          alCambiar={cargar}
+        />
+      ) : null}
       {p.rol === 'restaurante' ? (
         <PerfilTienda
           key={`negocio-${vueltaFicha}`}
