@@ -570,6 +570,11 @@
   "bitacora": [
     {
       "fecha": "2026-12-01",
+      "titulo": "Panel listo para la campaña y acuerdo de Gerente de Zona fundador",
+      "texto": "Todos los países. El superadmin tiene la pantalla «Campaña»: cuentas nuevas por día y por ciudad con su origen (anuncio de Meta, código de un Gerente o directo), conductores aprobados, primer viaje, regalos de bienvenida entregados y conductores sin Gerente, con enlace a ellos. El aviso de conductores que no reciben viajes ya no se rompe en el celular. Por orden de Richard, ningún texto nombra la marca del proveedor de inteligencia artificial, y el acuerdo del Gerente de Zona no vence: gana mientras tenga el cargo, lo ganado siempre se paga y, si un día lo deja, el traspaso de su equipo se acuerda con él."
+    },
+    {
+      "fecha": "2026-12-01",
       "titulo": "El bono de bienvenida se ve donde se aprueba",
       "texto": "Todos los países. En Verificaciones, debajo de cada conductor, y en su ficha, sale la línea «Bono de bienvenida». En verde dice «5 USD entregado» con la fecha. En ámbar dice «pendiente» con el motivo, por ejemplo que todavía falta aprobar la moto. En gris dice por qué no le toca, por ejemplo que su cuenta es de antes del bono de su ciudad. Revisión de los últimos tres días: no faltaba ningún bono a quien le tocaba."
     },
