@@ -23,7 +23,11 @@
   var etiqueta = document.querySelector('meta[name="divoox-meta-pixel"]');
   // Control Global de Privacidad (GPC): con la señal encendida, nada de Meta (política, sección 3).
   var gpc = navigator.globalPrivacyControl === true;
-  var pixel = !gpc && etiqueta && /^\d{10,20}$/.test(etiqueta.content) ? etiqueta.content : null;
+  // C-META-FUERA-DE-LA-APP (1 dic 2026): dentro de la vista web de las apps de Divoox (su agente lleva
+  // «DivooxApp») no se carga Meta: las apps no comparten nada por aquí.
+  var enApp = /\bDivooxApp\b/.test(navigator.userAgent || '');
+  var pixel =
+    !gpc && !enApp && etiqueta && /^\d{10,20}$/.test(etiqueta.content) ? etiqueta.content : null;
   // C-META-SOLO-PRODUCCION (1 dic 2026): en pruebas y en vistas previas el navegador no manda eventos
   // reales a Meta (ensuciaban los datos de la campaña). Solo mide la pestaña abierta desde «Probar
   // eventos» con ?meta_prueba=1 en la dirección; la marca dura lo que dura esa pestaña.

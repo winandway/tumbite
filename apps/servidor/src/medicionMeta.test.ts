@@ -84,6 +84,30 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     const produccion = await conMedicion(html(), '/', { META_PIXEL_ID: PIXEL }).text();
     expect(produccion).not.toContain('divoox-meta-prueba');
   });
+  it('C-META-FUERA-DE-LA-APP: las páginas que abren las apps van sin píxel (compilaciones viejas)', async () => {
+    vi.stubGlobal('HTMLRewriter', RewriterFalso);
+    for (const r of [
+      '/privacy',
+      '/es/privacy',
+      '/terms',
+      '/driver-terms',
+      '/es/driver-terms',
+      '/docs',
+      '/es/docs/drivers',
+      '/docs/customers/how-to-order',
+      '/forgot-password',
+      '/delete-account',
+      '/sms-consent',
+      '/support',
+    ]) {
+      const t = await conMedicion(html(), r, { META_PIXEL_ID: PIXEL }).text();
+      expect(t, r).not.toContain('divoox-meta-pixel');
+    }
+    for (const r of ['/', '/es', '/driver', '/join/EQUIPO', '/download', '/docsx']) {
+      const t = await conMedicion(html(), r, { META_PIXEL_ID: PIXEL }).text();
+      expect(t, r).toContain('divoox-meta-pixel');
+    }
+  });
 });
 
 describe('C-META-MEDICION: el servidor lo pone al servir la página', () => {

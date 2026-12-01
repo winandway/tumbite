@@ -127,4 +127,19 @@ describe('C-META-MEDICION: medicion.js', () => {
     expect(llamadas(otra.fbq())[0]).toEqual(['init', PIXEL]);
     sessionStorage.clear();
   });
+
+  it('C-META-FUERA-DE-LA-APP: dentro de la vista web de la app (agente con «DivooxApp») no carga Meta', () => {
+    const ua = navigator.userAgent;
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: `${ua} DivooxApp`,
+    });
+    try {
+      const { beacons } = cargar('/join/EQUIPOYBH');
+      expect((window as unknown as { fbq?: unknown }).fbq).toBeUndefined();
+      expect(beacons).toHaveLength(0);
+    } finally {
+      Object.defineProperty(navigator, 'userAgent', { configurable: true, value: ua });
+    }
+  });
 });

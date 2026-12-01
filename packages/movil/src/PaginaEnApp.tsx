@@ -93,6 +93,8 @@ export function VisorPaginas({ idioma }: { idioma: 'es' | 'en' }) {
         {url ? (
           <WebView
             source={{ uri: url }}
+            // C-META-FUERA-DE-LA-APP: la web reconoce la app y no carga el píxel de Meta.
+            applicationNameForUserAgent="DivooxApp"
             style={{ flex: 1 }}
             onLoadEnd={() => setCargando(false)}
             startInLoadingState={false}

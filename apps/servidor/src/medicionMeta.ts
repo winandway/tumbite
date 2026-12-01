@@ -30,6 +30,27 @@ export function seMide(ruta: string): boolean {
   return !SIN_MEDICION.some((p) => sinIdioma === p || sinIdioma.startsWith(`${p}/`));
 }
 
+// C-META-FUERA-DE-LA-APP (1 dic 2026): las páginas que las apps abren dentro de su vista web
+// (PaginaEnApp: privacidad, términos, guías, recuperar la clave, borrar la cuenta, soporte) van sin
+// píxel. Las compilaciones nuevas además marcan su agente con «DivooxApp» y medicion.js no carga Meta
+// ahí; esta lista cubre las compilaciones viejas. Por dirección y no por agente: la página se guarda
+// en caché y la misma copia la ven todos.
+const SIN_PIXEL = [
+  '/privacy',
+  '/terms',
+  '/driver-terms',
+  '/docs',
+  '/forgot-password',
+  '/delete-account',
+  '/sms-consent',
+  '/support',
+];
+
+export function llevaPixel(ruta: string): boolean {
+  const sinIdioma = ruta === '/es' || ruta.startsWith('/es/') ? ruta.slice(3) || '/' : ruta;
+  return !SIN_PIXEL.some((p) => sinIdioma === p || sinIdioma.startsWith(`${p}/`));
+}
+
 /** Pone el guion de medición (y el ID del píxel, si hay) en el `<head>` de una página HTML. */
 export function conMedicion(
   res: Response,
@@ -38,7 +59,8 @@ export function conMedicion(
 ): Response {
   if (!res.headers.get('content-type')?.includes('text/html')) return res;
   if (typeof HTMLRewriter === 'undefined' || !seMide(ruta)) return res;
-  const id = /^\d{10,20}$/.test(env.META_PIXEL_ID ?? '') ? env.META_PIXEL_ID : null;
+  const id =
+    /^\d{10,20}$/.test(env.META_PIXEL_ID ?? '') && llevaPixel(ruta) ? env.META_PIXEL_ID : null;
   return new HTMLRewriter()
     .on('head', {
       element(e) {
