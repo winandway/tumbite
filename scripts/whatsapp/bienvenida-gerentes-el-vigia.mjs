@@ -19,6 +19,8 @@ const GERENTES = [
   { usuario: 'c8a140a5-0ea6-4c6f-bb6a-cbb15ae0783a', nombre: 'Elensi' },
 ];
 const CIUDAD = 'El Vigía';
+// La marca de «ya se mandó» es una ruta fija de esta computadora (no viene de afuera).
+/* eslint-disable security/detect-non-literal-fs-filename */
 const HECHO = join(homedir(), '.config', 'tumbite', 'bienvenida-gerentes-el-vigia.hecho');
 if (existsSync(HECHO)) {
   console.log('Ya se mandó antes: no se repite.');
