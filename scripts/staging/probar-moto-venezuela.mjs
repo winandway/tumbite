@@ -391,6 +391,101 @@ async function saldoDivooxEnVivo() {
       `saldo ${p.usado} + ${metodo === 'efectivo' ? 'efectivo' : 'Pago Móvil'} ${p.resto}: el conductor cobró en mano solo el resto y su prepago entregó ${comision}`,
     );
   }
+  // (5) C-PAGO-DIVIDIDO (30 nov 2026): saldo + Pago Móvil + efectivo en el mismo viaje, y Pago Móvil +
+  // efectivo sin saldo. Dividir pide al menos 1 $ de cada lado del resto (2 $ o más por dividir).
+  await viajeDividido(T, comision, false, frenado);
+  await viajeDividido(T, comision, true, frenado);
+}
+
+/**
+ * C-PAGO-DIVIDIDO: un viaje con el resto dividido entre Pago Móvil (1 $) y efectivo. Con `conSaldo`,
+ * antes se usa 1 $ de Saldo Divoox (si el saldo del pasajero no es exactamente eso, se avisa y no se
+ * fuerza). El conductor ve las dos partes, confirma el Pago Móvil (solo su parte) y el efectivo.
+ */
+async function viajeDividido(T, comision, conSaldo, frenado) {
+  const nombre = conSaldo ? 'saldo + Pago Móvil + efectivo' : 'Pago Móvil + efectivo';
+  const s = conSaldo ? await disponibleCliente() : 0;
+  if (conSaldo && s === 0) await cargarSaldo(100, 'dividido');
+  const usado = conSaldo ? Math.min(await disponibleCliente(), T) : 0;
+  const resto = T - usado;
+  if (resto < 200) {
+    casos.push(
+      `AVISO: el viaje (${T}) menos el saldo (${usado}) no alcanza para dividir; ${nombre} queda para la próxima vuelta`,
+    );
+    return;
+  }
+  const parte = 100;
+  const cot = ok(
+    await pasajero('POST', '/datos/viajes/cotizar', {
+      servicio: 'moto',
+      origen: ORIGEN,
+      destino: DESTINO,
+      tarifaServicio: true,
+    }),
+    `cotizar ${nombre}`,
+  ).cotizacion;
+  const v = ok(
+    await pasajero('POST', '/datos/viajes', {
+      cotizacionId: cot.id,
+      metodoPago: 'pago_movil',
+      pagoMovilParte: parte,
+      ...(conSaldo ? { usarSaldo: true } : {}),
+    }),
+    `pedir ${nombre}`,
+  ).viaje;
+  const p = { v: { id: v.id, total: cot.total }, usado, resto: cot.total - usado };
+  const oferta = ok(
+    await yo('GET', '/datos/conductor/operaciones/ofertas'),
+    'ofertas',
+  ).ofertas.find((o) => o.operacionId === p.v.id);
+  exigir(oferta, `la oferta de ${nombre} no le llegó al conductor`);
+  exigir(
+    oferta.partes?.pagoMovil === parte && oferta.partes?.efectivo === p.resto - parte,
+    `${nombre}: la oferta dice ${JSON.stringify(oferta.partes)} (debía ${parte} por Pago Móvil y ${p.resto - parte} en efectivo)`,
+  );
+  const a = await paso(p.v.id, 'aceptar');
+  if (a.estado === 409 && /Saldo Divoox permitidos por hoy/.test(a.d.error ?? '')) {
+    ok(
+      await pedir('POST', `/datos/viajes/${p.v.id}/cancelar`, {}, tokens.cliente, {
+        'idempotency-key': `mtve-cancelar-dividido-${conSaldo ? 's' : 'n'}-${VUELTA}`.slice(0, 80),
+      }),
+      'cancelar el viaje dividido que el antifraude frenó',
+    );
+    return frenado(nombre);
+  }
+  ok(a, `aceptar ${nombre}`);
+  ok(
+    await yo('POST', '/datos/repartidor/ubicacion', { lat: ORIGEN.lat, lng: ORIGEN.lng }),
+    'ubicación',
+  );
+  ok(await paso(p.v.id, 'llegue'), 'llegué');
+  const vista = ok(
+    await pasajero('GET', `/datos/viajes/${p.v.id}`),
+    'el pasajero ve su viaje',
+  ).viaje;
+  exigir(
+    vista.dividido === true &&
+      vista.partes?.pagoMovil?.monto === parte &&
+      vista.partes?.efectivo?.monto === p.resto - parte,
+    `${nombre}: el pasajero no ve las dos partes (${JSON.stringify(vista.partes)})`,
+  );
+  ok(await paso(p.v.id, 'iniciar', { pin: vista.pin }), 'iniciar con el código');
+  ok(
+    await paso(p.v.id, 'pago-movil', { recibido: true, referencia: '000000' }),
+    'sí me llegó el Pago Móvil',
+  );
+  ok(await paso(p.v.id, 'efectivo', { recibido: true }), 'sí me pagó el efectivo');
+  const fin = ok(await paso(p.v.id, 'terminar'), `terminar ${nombre}`);
+  exigir(
+    fin.cobrarEnMano === p.resto &&
+      fin.saldoDivoox === p.usado &&
+      fin.partes?.pagoMovil?.monto === parte &&
+      fin.partes?.efectivo?.monto === p.resto - parte,
+    `${nombre}: al terminar en mano ${fin.cobrarEnMano}, saldo ${fin.saldoDivoox}, partes ${JSON.stringify(fin.partes)}`,
+  );
+  casos.push(
+    `${nombre}: ${usado ? `saldo ${usado}, ` : ''}Pago Móvil ${parte} y efectivo ${p.resto - parte}; el conductor vio y confirmó cada parte y su prepago entregó ${comision}`,
+  );
 }
 
 /** Lo que tenía Moto en la ciudad antes de la palanca (se devuelve al final). */

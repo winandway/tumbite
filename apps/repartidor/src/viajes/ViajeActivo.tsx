@@ -414,6 +414,9 @@ export function ViajeActivo({
   // C-PAGO-DIVIDIDO: el pasajero paga una parte por Pago Móvil y el resto en efectivo; el
   // conductor ve las dos y confirma cada una.
   const dividido = Boolean(viaje.partes?.pagoMovil && viaje.partes.efectivo);
+  // Lo que se confirma por Pago Móvil: dividido, solo su parte; si no, todo lo que va en mano.
+  const montoPagoMovil =
+    dividido && viaje.partes?.pagoMovil ? viaje.partes.pagoMovil : cobroEnMano(true);
   const [efectivo, setEfectivo] = useState<'recibido' | 'no_recibido' | null>(
     viaje.efectivo_confirmado ?? null,
   );
@@ -972,9 +975,7 @@ export function ViajeActivo({
                 {/* C-BS-EN-MANO: el monto exacto del pago móvil, grande, en dólares y en bolívares. */}
                 <MontoEnMano
                   testID="viaje-pago-movil-monto"
-                  monto={
-                    dividido && viaje.partes?.pagoMovil ? viaje.partes.pagoMovil : cobroEnMano(true)
-                  }
+                  monto={montoPagoMovil}
                   idioma={idiomaCorto}
                   quien="conductor"
                   color={C.exito}

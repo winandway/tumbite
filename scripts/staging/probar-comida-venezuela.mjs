@@ -311,7 +311,7 @@ try {
     return { n: m.length, s: m.reduce((a, x) => a + x.monto, 0) };
   };
 
-  const pedirComida = async (metodoPago) => {
+  const pedirComida = async (metodoPago, extra = {}) => {
     // C-PAUSA-SIN-SENAL: el restaurante tiene su app abierta escuchando pedidos (la app pregunta
     // sola cada pocos segundos). Sin esto, el local de pruebas, que escuchó por última vez en una
     // vuelta de otro día, quedaba «sin señal» y el servidor rechazaba el pedido (19 nov 2026).
@@ -324,6 +324,7 @@ try {
         direccion: 'Calle 5 con avenida 3, El Vigía',
         ...CASA,
         metodoPago,
+        ...extra,
       }),
       `pedido en ${metodoPago}`,
     );
@@ -529,6 +530,76 @@ try {
   );
   casos.push(
     `pedido de ${f3.total} centavos con el envío por pago móvil: «sí me llegó», ${diez} de comisión del saldo del restaurante (una vez), cero al conductor, conciliado`,
+  );
+
+  // 6b. C-PAGO-DIVIDIDO (30 nov 2026): el cliente paga 1 $ del envío con su Saldo Divoox y el resto
+  // por Pago Móvil y en efectivo (dividido si queda para 1 $ de cada lado; si no, todo por Pago Móvil).
+  const saldoCli = async () =>
+    Number(
+      ok(await cliente('GET', '/datos/cliente/saldo-divoox'), 'saldo del cliente').disponible ?? 0,
+    );
+  if ((await saldoCli()) < 100)
+    ok(
+      await equipo('POST', `/datos/admin/saldo-clientes/${armado.d.ids.cliente}/cargas`, {
+        monto: 100,
+        motivo: 'recarga_regalo',
+        nota: 'Vuelta de pruebas',
+        idempotencia: `cmve-dividido-${process.env.VUELTA_PRUEBAS ?? Date.now()}`.slice(0, 80),
+      }),
+      'cargar Saldo Divoox al cliente',
+    );
+  const antesSaldo = await saldoCli();
+  const tanteo = await pedirComida('transferencia_repartidor', { usarSaldoDivoox: true });
+  const vt = await verPedido(tanteo.pedidoId);
+  const usadoSaldo = Number(vt.saldoDivoox ?? 0);
+  exigir(usadoSaldo > 0, 'el pedido no usó el Saldo Divoox del cliente');
+  exigir((await saldoCli()) === antesSaldo - usadoSaldo, 'el saldo del cliente no bajó lo usado');
+  const restoMano = Number(vt.enMano?.monto ?? 0);
+  // Si el resto alcanza para dividir, se cancela el tanteo (el saldo vuelve) y se pide dividido.
+  let p6 = tanteo;
+  let parte = null;
+  if (restoMano >= 200) {
+    ok(
+      await equipo('POST', `/datos/admin/pedidos/${tanteo.pedidoId}/cancelar`, {
+        motivo: 'Vuelta de pruebas',
+      }),
+      'cancelar el tanteo',
+    );
+    exigir((await saldoCli()) === antesSaldo, 'al cancelar, el saldo no volvió entero');
+    parte = 100;
+    p6 = await pedirComida('transferencia_repartidor', {
+      usarSaldoDivoox: true,
+      pagoMovilParte: parte,
+    });
+  }
+  await aceptarRestaurante(p6.pedidoId);
+  await llevar(p6.pedidoId);
+  const v6 = await verPedido(p6.pedidoId);
+  const pm6 = ok(
+    await pobre('POST', `/datos/repartidor/pedidos/${p6.pedidoId}/pago-movil`, {
+      recibido: true,
+      referencia: '000000',
+    }),
+    'sí me llegó (parte de Pago Móvil)',
+  );
+  if (parte) {
+    exigir(pm6.falta === 'efectivo', 'dividido: el Pago Móvil no debía cerrar el cobro');
+    ok(
+      await pobre('POST', `/datos/repartidor/pedidos/${p6.pedidoId}/cobre`, {
+        montoRecibido: Number(v6.partes?.efectivo?.monto ?? 0),
+      }),
+      'cobré el efectivo',
+    );
+  }
+  const f6 = await verPedido(p6.pedidoId);
+  exigir(
+    f6.conciliacionEstado === 'conciliado',
+    `pago dividido: conciliación ${f6.conciliacionEstado}`,
+  );
+  casos.push(
+    parte
+      ? `comida dividida: saldo ${usadoSaldo}, Pago Móvil ${parte} y efectivo ${v6.partes?.efectivo?.monto}; el conductor confirmó cada parte y se concilió`
+      : `comida con saldo ${usadoSaldo} + Pago Móvil ${restoMano} (el envío no alcanza para dividir); conciliado y, con un pedido cancelado, el saldo volvió`,
   );
 
   // 7. La comisión vuelve a 0 % y un pedido cancelado no le toca nada a nadie.
