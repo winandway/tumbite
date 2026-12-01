@@ -16,6 +16,7 @@
 - [Docs · Divoox](https://divoox.com/docs): Short guides for ordering, for merchants, for drivers, and for the teams that open each city.
 - [How do I…? · Divoox](https://divoox.com/docs/how-to): The questions we get asked most, each with a step-by-step guide and real screenshots.
 - [Marketing and tutorials · Divoox](https://divoox.com/docs/marketing): The videos, tutorials and pieces Divoox publishes on its social media, each with its summary, who it is for and where to watch it.
+- [Taxi or moto-taxi in Guayana? Join Yuswaldo’s team · Divoox](https://divoox.com/docs/marketing/guayana-taxi-join-yuswaldo-team): Yuswaldo Silva, Divoox Zone Manager in Puerto Ordaz and San Félix, invites people who own or work in a taxi or moto-taxi line to join his team before the D
 - [Forgot something? Motorbike deliveries with Divoox](https://divoox.com/docs/marketing/forgot-something-send-it): Left your keys behind or need to send a package? Order it in the Divoox app and a driver takes it across the city by motorbike, with a PIN so it reaches th
 - [Know who is picking you up: ride with peace of mind · Divoox](https://divoox.com/docs/marketing/ride-with-peace-of-mind): Before you get on, you see the driver’s name, motorbike, license plate and the live map, and the ride starts with your code, so you know you are riding wit
 - [No more haggling: a fixed price before you order · Divoox](https://divoox.com/docs/marketing/no-more-haggling): With Divoox you see the ride price before you order, in dollars and bolívares, and the fixed price does not change when you arrive. The video is in Spanish
@@ -214,7 +215,7 @@
 - [An order from start to finish · Divoox](https://divoox.com/docs/trust/order-journey): What happens from the moment the customer pays until the food reaches the door, who does what at each step, and how the money is split.
 - [The Manager: no order gets forgotten · Divoox](https://divoox.com/docs/trust/manager): An automatic watcher follows every order from payment to the door, and steps in only when something runs late.
 - [The traffic light on every order · Divoox](https://divoox.com/docs/trust/traffic-light): Green, yellow, or red: at a glance you know which order is fine and which one needs attention.
-- [Verified merchants and drivers · Divoox](https://divoox.com/docs/trust/verification): Every restaurant is a real business and every driver is who they say they are. A person on our team checks it.
+- [Verified merchants and drivers · Divoox](https://divoox.com/docs/trust/verification): Every restaurant is a real business and every driver is who they say they are. We check it before they start.
 - [Divoox compared with other delivery apps](https://divoox.com/docs/trust/compare): How much each app keeps from the restaurant, what the customer pays, and what the driver gets. With public numbers, so everyone can decide.
 - [Report a message or a review, and block someone · Divoox](https://divoox.com/docs/trust/report-and-block): If someone writes something offensive in the order or ride chat, or you see an inappropriate review, report it in two taps. And if you don’t want to hear f
 - [For entrepreneurs · Divoox](https://divoox.com/docs/business): ⌘K← Docs For entrepreneursZone Manager: what the role is and how to applyA Zone Manager leads Divoox in their area: they welcome and organize drivers, serv

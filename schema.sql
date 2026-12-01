@@ -6204,6 +6204,18 @@ INSERT OR IGNORE INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, 
    ORDER BY e.creado_en;
 -- FIN C-GERENTE-ZONA-RELLENO
 
+-- C-CAMILA-FORMULARIO (1 dic 2026): el formulario por conversación de Camila (qué dato le está
+-- pidiendo a cada persona y lo que ya contestó). Una fila por persona; vence a los 3 días sin uso y se
+-- borra con la cuenta (sentenciasBorrarDeCamila).
+CREATE TABLE IF NOT EXISTS camila_formularios (
+  persona_id TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL,
+  campo TEXT NOT NULL,
+  datos_json TEXT NOT NULL DEFAULT '{}',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
 -- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada
