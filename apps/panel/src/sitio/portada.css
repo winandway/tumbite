@@ -235,6 +235,17 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+.lz-su-gerente {
+  margin: 12px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-weight: 600;
+}
+.lz-su-gerente a {
+  color: var(--primario);
+  font-weight: 700;
+}
 .lz-gerente {
   margin-top: 20px;
   display: flex;

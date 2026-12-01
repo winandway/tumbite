@@ -23,6 +23,8 @@ export type Lanzamiento = {
   /** AAAA-MM-DD, fecha confirmada del lanzamiento. */
   fecha: string;
   servicios: ServicioLanzamiento[];
+  /** Su Gerente de Zona y el código de su equipo (abre /join/<código>). Opcional. */
+  gerente?: { nombre: string; codigo: string };
 };
 
 const esTexto = (v: unknown): v is Texto =>
@@ -63,6 +65,15 @@ export function problemasLanzamiento(l: unknown): string[] {
     !x.servicios.every((s) => (SERVICIOS_LANZAMIENTO as readonly unknown[]).includes(s))
   )
     p.push(`servicios: uno o más de ${SERVICIOS_LANZAMIENTO.join(', ')}`);
+  if (
+    x.gerente !== undefined &&
+    (typeof x.gerente !== 'object' ||
+      x.gerente === null ||
+      typeof (x.gerente as { nombre?: unknown }).nombre !== 'string' ||
+      !(x.gerente as { nombre: string }).nombre.trim() ||
+      !/^[A-Z0-9]{4,20}$/.test(String((x.gerente as { codigo?: unknown }).codigo)))
+  )
+    p.push('gerente: nombre y código (letras y números en mayúscula)');
   const todo = JSON.stringify(l ?? '');
   if (/muy pronto|pr[oó]ximamente|coming soon/i.test(todo)) p.push('sin «muy pronto»');
   return p;

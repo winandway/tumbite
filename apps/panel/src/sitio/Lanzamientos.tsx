@@ -27,6 +27,8 @@ const T = {
       envios: 'Envíos',
       comida: 'Comida',
     } satisfies Record<ServicioLanzamiento, string>,
+    suGerente: (n: string) => `Gerente de Zona: ${n}`,
+    uneteEquipo: 'Únete a su equipo',
     gerenteTitulo: '¿Quieres ser el próximo Gerente de Zona de tu ciudad?',
     gerenteTexto:
       'Buscamos empresarios con local y ganas de organizar a los conductores y negocios de su zona.',
@@ -45,6 +47,8 @@ const T = {
       envios: 'Delivery',
       comida: 'Food',
     } satisfies Record<ServicioLanzamiento, string>,
+    suGerente: (n: string) => `Zone Manager: ${n}`,
+    uneteEquipo: 'Join their team',
     gerenteTitulo: 'Want to be the next Zone Manager in your city?',
     gerenteTexto:
       'We’re looking for business owners with a storefront and the drive to organize the drivers and businesses in their area.',
@@ -80,7 +84,7 @@ export function Lanzamientos({
             {vigentes.map((l) => {
               const llego = hoy >= l.fecha;
               return (
-                <li key={l.id} className="lz-ciudad">
+                <li key={l.id} className="lz-ciudad" data-testid={`lanzamiento-${l.id}`}>
                   <div className="lz-fecha" aria-hidden="true">
                     <strong>{new Date(`${l.fecha}T12:00:00Z`).getUTCDate()}</strong>
                     <span>
@@ -105,6 +109,15 @@ export function Lanzamientos({
                         <li key={s}>{new Map(Object.entries(t.servicios)).get(s)}</li>
                       ))}
                     </ul>
+                    {l.gerente ? (
+                      // Su Gerente de Zona y su página para unirse a su equipo (C-PORTADA-LANZAMIENTOS).
+                      <p className="lz-su-gerente">
+                        <span>{t.suGerente(l.gerente.nombre)}</span>{' '}
+                        <a href={`/join/${l.gerente.codigo}`}>
+                          {t.uneteEquipo} <span aria-hidden="true">→</span>
+                        </a>
+                      </p>
+                    ) : null}
                   </div>
                 </li>
               );
