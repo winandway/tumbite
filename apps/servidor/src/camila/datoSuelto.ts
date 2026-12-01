@@ -93,7 +93,9 @@ export async function turnoDatoSuelto(
   // Lo que escribió, leído contra SU cuenta.
   if (dato.tipo === 'telefono') {
     const suyo = telefonoCanonico(dato.valor, u.pais) ?? dato.valor;
-    const igual = Boolean(u.telefono_canonico) && suyo === u.telefono_canonico;
+    // La forma normalizada de la cuenta; si falta (cuentas de antes), se saca del teléfono guardado.
+    const deLaCuenta = u.telefono_canonico || telefonoCanonico(u.telefono, u.pais);
+    const igual = Boolean(deLaCuenta) && suyo === deLaCuenta;
     lineas.push(
       igual
         ? en

@@ -144,4 +144,13 @@ describe('C-CAMILA-DATO-SUELTO: un dato suelto se entiende, sin IA y sin la fras
       .first<{ herramienta: string | null }>();
     expect(String(ultimo?.herramienta ?? '')).not.toMatch(/^dato_suelto/);
   });
+
+  it('su número es el suyo aunque la cuenta no tenga la forma normalizada guardada (cuentas de antes)', async () => {
+    const e = await escenario();
+    await e.m.DB.prepare('UPDATE usuarios SET telefono_canonico = NULL WHERE id = ?')
+      .bind(e.cuenta.id)
+      .run();
+    const r = await e.decir('+1 305 555 0199');
+    expect(String(r.datos.respuesta)).toMatch(/Ese es el número de celular de tu cuenta/);
+  });
 });
