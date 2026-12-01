@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-11-30",
+  "actualizado": "2026-11-30 23:57",
   "version": "fe71f3f",
   "ahora": "30 nov, noche: enlace directo a «Mi equipo» en vivo; Heriberto (Tucaní), Yuswaldo (Ciudad Guayana) y Rubén (El Vigía) son Gerentes de Zona; el mensaje de WhatsApp para los tres está listo.",
   "proximo": [
@@ -39,7 +39,8 @@
       "id": "play-merchant-fotos",
       "prioridad": "alta",
       "titulo": "Google Play: declarar «Fotos» en Seguridad de los datos de Divoox Merchant",
-      "para": "En la consola de Google Play, Divoox Merchant, Seguridad de los datos: agregar Fotos y videos → Fotos, recopiladas, no compartidas, necesarias, para Funciones de la app (las fotos de productos y de listas de precios que lee «Leer la foto»). Guardar. Con eso el auditor puede dar el visto bueno a la versión veinticuatro de Merchant."
+      "para": "En la consola de Google Play, Divoox Merchant, Seguridad de los datos: agregar Fotos y videos → Fotos, recopiladas, no compartidas, necesarias, para Funciones de la app (las fotos de productos y de listas de precios que lee «Leer la foto»). Guardar. Con eso el auditor puede dar el visto bueno a la versión veinticuatro de Merchant.",
+      "hecho": true
     },
     {
       "id": "play-datos-ubicacion-fraude",
@@ -567,6 +568,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Divoox Merchant 0.1.26 enviada a Google Play",
+      "texto": "Todos los países. La ficha de Google Play ya dice Divoox Merchant y la versión nueva de la app, con ese nombre bajo el ícono, quedó enviada a la revisión de Google con fotos nuevas de la tienda («Para comercios»). Google ahora puede probar el catálogo de mercados, farmacias y tiendas con una cuenta de prueba propia. De paso se arregló que las compilaciones de tienda de las tres apps llevaban por dentro la dirección del sitio de pruebas. En la App Store el nombre cambia en el próximo envío."
+    },
     {
       "fecha": "2026-11-30",
       "titulo": "Ningún correo con el dominio mal escrito",
