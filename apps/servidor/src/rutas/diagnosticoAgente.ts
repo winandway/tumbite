@@ -27,6 +27,12 @@ export const AGENTE_GUION = {
   zona: 'VE-ZZ-AGENTE',
   // C-CASILLA-CON-SU-TIPO: un celular de Venezuela que existe en el plan de numeración (0412), ficticio.
   telefono: '+584120000101',
+  // C-VENTA-COMERCIO (1 dic 2026): el Gerente de pruebas detrás del agente, su equipo y su comercio.
+  gerente: 'zz-age-ge',
+  equipoGerente: 'zz-age-eq',
+  codigoEquipo: 'ZZAGEEQ01',
+  comercio: 'zz-age-co',
+  restaurante: 'zz-age-re',
 } as const;
 
 type App = Hono<{ Bindings: Env; Variables: Variables }>;
@@ -116,6 +122,47 @@ export function rutasAgenteGuion(diagnostico: App) {
       telefono,
       ganancias: await saldoRetirable(db, conductor),
     });
+  });
+
+  /**
+   * C-VENTA-COMERCIO: el agente de pruebas pasa a ser el de un Gerente con equipo, y ese equipo tiene un
+   * comercio con su tienda aprobada en la zona de pruebas. Cuentas fijas (el libro no se borra nunca).
+   */
+  diagnostico.post('/interno/diagnostico/agente/armar-comercio', async (c) => {
+    const db = base(c);
+    const { gerente, equipoGerente, codigoEquipo, comercio, restaurante, agente, zona } =
+      AGENTE_GUION;
+    const fila = (id: string, rol: string, nombre: string) =>
+      db
+        .prepare(
+          `INSERT INTO usuarios (id, correo, nombre, rol, clave_hash, correo_confirmado_en, zona_id)
+           VALUES (?, ?, ?, ?, '', datetime('now'), ?) ON CONFLICT(id) DO NOTHING`,
+        )
+        .bind(id, `${id}@prueba.invalid`, nombre, rol, zona);
+    await db.batch([
+      fila(gerente, 'repartidor', 'Gerente de prueba'),
+      fila(comercio, 'restaurante', 'Comercio de prueba'),
+      db
+        .prepare(
+          `INSERT INTO equipos (id, nombre, zona_id, lider_id, codigo, activo) VALUES (?, 'Equipo de prueba', ?, ?, ?, 1)
+           ON CONFLICT(id) DO UPDATE SET activo = 1, zona_id = excluded.zona_id`,
+        )
+        .bind(equipoGerente, zona, gerente, codigoEquipo),
+      db.prepare('UPDATE agentes SET usuario_id = ? WHERE id = ?').bind(gerente, agente),
+      db
+        .prepare(
+          `INSERT INTO restaurantes (id, dueno_id, nombre, zona_id, estado) VALUES (?, ?, 'Comercio de prueba', ?, 'aprobado')
+           ON CONFLICT(id) DO UPDATE SET estado = 'aprobado', zona_id = excluded.zona_id`,
+        )
+        .bind(restaurante, comercio, zona),
+      db
+        .prepare(
+          `INSERT INTO comercios_equipo (usuario_id, equipo_id, origen) VALUES (?, ?, 'equipo')
+           ON CONFLICT(usuario_id) DO UPDATE SET equipo_id = excluded.equipo_id`,
+        )
+        .bind(comercio, equipoGerente),
+    ]);
+    return c.json({ comercio, restaurante });
   });
 
   /** Vence el código vivo del conductor de prueba (como si hubieran pasado las 24 horas). */
