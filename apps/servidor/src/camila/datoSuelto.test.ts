@@ -116,4 +116,32 @@ describe('C-CAMILA-DATO-SUELTO: un dato suelto se entiende, sin IA y sin la fras
     const r = await e.decir('482913');
     expect(String(r.datos.respuesta)).toMatch(/No compartas un código con nadie/);
   });
+
+  it('con un reporte de fallo a medias, un número es su respuesta: no se toca (revisor, 1 dic)', async () => {
+    const e = await escenario();
+    const persona = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(e.cuenta.id)
+      .first<{ id: string }>();
+    // La primera vez abre su conversación; el reporte se cuelga de ella.
+    await e.decir('3055550199');
+    const pid =
+      persona?.id ??
+      (
+        await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+          .bind(e.cuenta.id)
+          .first<{ id: string }>()
+      )?.id;
+    await e.m.DB.prepare(
+      "INSERT INTO camila_reportes_fallo (id, persona_id, tipo, estado, inicial) VALUES ('rf-1', ?, 'app', 'preguntando', 'La app se cierra')",
+    )
+      .bind(pid)
+      .run();
+    await e.decir('48375');
+    const ultimo = await e.m.DB.prepare(
+      "SELECT herramienta FROM camila_mensajes WHERE persona_id = ? AND autor = 'camila' ORDER BY rowid DESC LIMIT 1",
+    )
+      .bind(pid)
+      .first<{ herramienta: string | null }>();
+    expect(String(ultimo?.herramienta ?? '')).not.toMatch(/^dato_suelto/);
+  });
 });

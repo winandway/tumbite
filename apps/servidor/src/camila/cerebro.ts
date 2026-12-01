@@ -598,7 +598,8 @@ export async function recibirMensaje(
   // C-CAMILA-DATO-SUELTO (1 dic 2026): un número, un correo o un código suelto se entiende sin IA: Camila
   // busca SU cuenta, le dice en qué va y le vuelve a mandar lo que falte. Antes del permiso de IA (no
   // sale nada al proveedor), en todos los canales; nunca la frase genérica.
-  if (escrito && !adjunto) {
+  // Con un reporte de fallo a medias, un número es su respuesta (un código postal, un pedido): no se toca.
+  if (escrito && !adjunto && !(await reporteEnCurso(db, persona.id))) {
     const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
     if (d) {
       const respuesta = formatoDeChat(d.respuesta);

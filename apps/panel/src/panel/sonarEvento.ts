@@ -126,8 +126,12 @@ export function entornoNavegador(): Entorno {
       };
       const sonar = () =>
         void audio.play().catch((e: unknown) => {
-          console.warn('alarma del panel: el navegador no dejó sonar', e);
-          window.dispatchEvent(new CustomEvent(EVENTO_SIN_SONIDO));
+          // Callada a medias («Visto» con el sonido arrancando) no es un error.
+          if (!vivo) return;
+          console.warn('alarma del panel: no pudo sonar', e);
+          // Solo si el navegador pide un primer toque se le pide a la persona.
+          if ((e as { name?: string } | null)?.name === 'NotAllowedError')
+            window.dispatchEvent(new CustomEvent(EVENTO_SIN_SONIDO));
         });
       // Se repite por el sonido mismo: el evento «ended» llega aunque la pestaña esté detrás.
       function otraVez() {

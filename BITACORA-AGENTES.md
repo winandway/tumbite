@@ -281,3 +281,5 @@
 2026-11-13 · desarrollador · reloj exacto de producción en Cloudflare: Worker tumbite-reloj-produccion cada minuto contra POST divoox.com/datos/reloj (misma ruta y secreto que GitHub, que queda de respaldo; C-RELOJ-UNA-VEZ evita duplicados); la conciliación de billeteras ya no reescribe config en cada vuelta y cada vuelta cuenta sus filas (C-RELOJ-OCIOSO-SIN-ESCRITURAS, C-RELOJ-PRODUCCION-CLOUDFLARE); sin push, espera al revisor · ok · ver git log (C-RELOJ-PRODUCCION-CLOUDFLARE)
 2026-11-15 · desarrollador · FOTO-PUERTA servidor: borrado de cuenta completo (C-BORRADO-DIRECCIONES, rojo comprobado), fotos privadas por dirección, enlace pedido-dirección, acceso solo del repartidor asignado en camino, interruptor por zona apagado · ok · f61a8afa5
 2026-11-22 · desarrollador · panel de C-REZAGADOS (pantalla, Enviar mensaje, línea de tiempo, guía interna y capturas) · ok · 404a9eaaa9, e32f78957d
+
+- 2026-12-01 · revisor-calidad · fase-alarma-verificado (alarma, dato suelto, chulito) · DEVUELTO con 3 puntos (falsa alarma al tocar un ticket, reporte de fallo a medias, aviso de toque sin motivo); corregidos con prueba en rojo

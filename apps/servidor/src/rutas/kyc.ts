@@ -533,7 +533,13 @@ kyc.get('/admin/kyc/marca', async (c) => {
     // C-ALARMA-INSISTENTE (1 dic 2026): los mensajes a soporte también suenan. Un caso de Camila que
     // espera a una persona y un ticket abierto (por sus índices de estado y fecha).
     db.prepare("SELECT MAX(creado_en) AS v FROM camila_casos WHERE estado = 'abierto'"),
-    db.prepare("SELECT MAX(actualizado_en) AS v FROM tickets WHERE estado = 'abierto'"),
+    // Solo lo que escribe la PERSONA (el ticket nuevo o su último mensaje): asignar o cambiar la
+    // prioridad sube `actualizado_en` y no debe hacer sonar al equipo por su propia acción.
+    db.prepare(
+      `SELECT MAX(COALESCE((SELECT MAX(m.creado_en) FROM ticket_mensajes m
+                             WHERE m.ticket_id = t.id AND m.autor = 'persona'), t.creado_en)) AS v
+         FROM tickets t WHERE t.estado = 'abierto'`,
+    ),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
     (new Map(Object.entries(r?.results[0] ?? {})).get(k) as string | number | null | undefined) ??

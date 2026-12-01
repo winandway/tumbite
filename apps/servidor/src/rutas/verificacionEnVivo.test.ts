@@ -139,6 +139,35 @@ describe('C-VERIFICACIONES-EN-VIVO · la marca barata del panel', () => {
     expect((await marca()).eventos.documento).toBe('2026-12-01 02:00:00');
   });
 
+  // Revisor (1 dic 2026): asignar un ticket o cambiar su prioridad sube `actualizado_en`, y el panel
+  // sonaba «Mensaje nuevo en soporte» por una acción del propio equipo. Solo cuenta lo que escribe la
+  // persona: el ticket nuevo o su último mensaje.
+  it('un ticket nuevo suena; asignarlo o cambiar su prioridad no', async () => {
+    const e = await armar();
+    type M = { eventos: { soporte: string | null } };
+    const marca = async () =>
+      ((await e.m.llamar('GET', '/datos/admin/kyc/marca', undefined, e.admin.token)).datos as M)
+        .eventos.soporte;
+    await e.m.DB.prepare(
+      `INSERT INTO tickets (id, codigo, tipo, estado, nombre, correo, asunto, creado_en, actualizado_en)
+       VALUES ('t-1', 'EJEMPLO01', 'soporte', 'abierto', 'Persona de prueba', 'persona@prueba.invalid', 'Ayuda', '2026-12-01 03:00:00', '2026-12-01 03:00:00')`,
+    ).run();
+    expect(await marca()).toBe('2026-12-01 03:00:00');
+    const r = await e.m.llamar(
+      'PATCH',
+      '/datos/admin/tickets/t-1',
+      { prioridad: 'alta' },
+      e.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await marca()).toBe('2026-12-01 03:00:00');
+    await e.m.DB.prepare(
+      `INSERT INTO ticket_mensajes (id, ticket_id, autor, texto, creado_en)
+       VALUES ('tm-1', 't-1', 'persona', 'Sigo esperando', '2026-12-01 04:00:00')`,
+    ).run();
+    expect(await marca()).toBe('2026-12-01 04:00:00');
+  });
+
   it('solo el equipo la lee, y mirarla no escribe nada', async () => {
     const e = await armar();
     expect((await e.m.llamar('GET', '/datos/admin/kyc/marca', undefined, e.ana.token)).estado).toBe(
