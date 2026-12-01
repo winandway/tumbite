@@ -81,7 +81,7 @@ export const permisosInternos: MiddlewareHandler<{ Bindings: Env; Variables: Var
   await comprobarAlcanceDeFicha(c, db, metodo, ruta.patron);
   await next();
   if (metodo === 'GET' || metodo === 'HEAD') {
-    await enmascararSiToca(c, ruta.patron);
+    await enmascararSiToca(c, ruta.patron, acceso);
     return;
   }
   // C-CIUDAD-JUEGO: el latido de la ciudad de pruebas llega cada pocos segundos mientras la
@@ -136,8 +136,12 @@ const SIN_ENMASCARAR = [
   '/admin/ayuda',
 ];
 
-async function enmascararSiToca(c: Ctx, patron: string) {
+async function enmascararSiToca(c: Ctx, patron: string, acceso?: { dueno?: boolean } | null) {
   if (SIN_ENMASCARAR.some((p) => patron === p || patron.startsWith(`${p}/`))) return;
+  // C-FICHA-CABECERA (1 dic 2026, Richard: «ni siquiera encontré el correo de un usuario, ni el mío»):
+  // el DUEÑO (ADMIN_CORREOS) ve el correo y el teléfono completos para copiarlos. Al resto del equipo,
+  // también al perfil Total, se le siguen tapando y «Ver dato» deja su fila (C-PERMISOS-FINOS).
+  if (acceso?.dueno) return;
   // Los correos de los gerentes de franquicia son datos personales como cualquier otro: se ven
   // completos solo con `clientes.datos_personales` o con el permiso que gestiona las franquicias
   // (`config.editar`: agregar y quitar miembros va por su correo). El resto los ve enmascarados.
