@@ -68,13 +68,14 @@
 - **Estado en producción:** compuerta de Perú cerrada, comisión del 8 % con la cifra aprobada pero sin la revisión legal (no rige), recargas de Perú apagadas, ninguna ciudad de Perú creada.
 - **Canario:** las piezas «servicios» y «viajes» de `/datos/salud`; el guion las exige en verde al terminar.
 
-## 🔴 El Gerente de Zona vende saldo a sus comercios (C-VENTA-COMERCIO, 1 dic 2026) · todos los países con prepago (Venezuela) · probado SOLO con pruebas automáticas · 🔴 NADA con dinero real · 🔴 sin probar en el sitio de pruebas ni en la calle
+## 🟡 El Gerente de Zona vende saldo a sus comercios (C-VENTA-COMERCIO, 1 dic 2026) · todos los países con prepago (Venezuela) · PROBADO de punta a punta en la vista previa de la rama (base real, 1 dic 2026) · 🔴 NADA con dinero real · 🔴 falta la calle
 
 - **Qué es:** en «Vender saldo» de su panel, debajo de buscar al conductor, el Gerente ve los comercios de su equipo (con tienda) y les vende saldo con su PIN, como a un conductor. El flujo de los conductores NO cambió.
 - **Dónde vive:** `apps/servidor/src/ventaComercio.ts` (lógica), rutas `GET /datos/agent/businesses` y `POST /datos/agent/business-sales` en `apps/servidor/src/rutas/agentes.ts`, tabla `ventas_saldo_comercio` (schema.sql) y el disparador `ventas_saldo_comercio_acredita` (esquemaAgentes.ts). Panel: `apps/panel/src/agente/Agente.tsx` (`Vender`).
 - **Cómo se mueve el dinero:** UN `INSERT` que solo entra si el agente está activo y sin bloqueo, el comercio es de SU equipo (`comercios_equipo`) y tiene su tienda en su ciudad, y no pasa ni el tope del día ni el de deuda (los dos suman también las ventas a conductores). El disparador acredita el `prepago` de la cuenta `restaurante:<id>` en el `libro` y sube la deuda del Gerente en `agente_libro` (ids fijos: nunca dos veces). Su caja (`sumasDesde` en agentesCaja.ts) lo cuenta como vendido: su comisión (el 10 % de la ciudad) sale de ahí, como en la venta a conductores.
 - **Probado (automático, 1 dic 2026):** `apps/servidor/src/ventaComercio.test.ts`: venta normal (saldo del comercio, deuda y caja), monto inválido, comercio de otro equipo, reintento con la misma llave (un solo cobro) y el libro cuadrado (vendido = saldo de los comercios = deuda), sin PIN no vende. Rojo comprobado (sin la ruta, y quitando la condición del equipo).
-- **Falta:** la vuelta en el sitio de pruebas con `probar-agente.mjs` (no la cubre todavía) y, en la calle, una venta real de Yuswaldo a Villa Recarga mirada en su caja y en el saldo del comercio.
+- **Probado en la vista previa (1 dic 2026, corrida 46732496166 de `vista-previa-rama`, rama fase-mis-comercios, base aparte de verdad):** `scripts/staging/probar-agente.mjs` pasó completo con el paso nuevo: el Gerente ve su comercio, le vende 10 dólares con su PIN (repetir el toque no vende dos veces), el saldo del comercio sube 10, la deuda del Gerente sube 10, su caja cuenta 10 más de vendido y su comisión sube 1 dólar (el 10 %), y la conciliación y la salud de agentes quedan en verde.
+- **Falta:** en la calle, una venta real de Yuswaldo a Villa Recarga mirada en su caja y en el saldo del comercio.
 
 ## 🟡 Agente Divoox (C-AGENTE-DIVOOX, 18 nov 2026): cobrar ganancias en efectivo y vender saldo · PROBADO de punta a punta en el sitio de pruebas el 19 nov 2026 · 🔴 NUNCA con dinero real ni con un agente de verdad · APAGADO en todas las ciudades
 
