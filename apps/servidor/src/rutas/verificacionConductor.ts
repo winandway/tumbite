@@ -1,3 +1,4 @@
+import { VERSION_AVISO_IA } from '../avisoIaVersion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -270,10 +271,11 @@ verificacionConductor.post('/conductor/verificacion/permiso-ia', async (c) => {
  * verificación y para el chat de ayuda. Reemplaza los dos «Sí / No».
  *  - Android y web: obligatorio para seguir como conductor (Google no exige alternativa).
  *  - iPhone: con «Prefiero revisión solo por una persona» (Apple 5.1.1(iv): ofrecer alternativa).
- * La versión guarda la plataforma donde se contestó (prueba ante las tiendas). Quien ya dijo «Sí»
- * con el aviso viejo no lo vuelve a ver; quien dijo «No» o no contestó, lo ve una vez.
+ * La versión guarda la plataforma donde se contestó (prueba ante las tiendas). C-AVISO-IA-ROBOT
+ * (1 dic 2026): quien contestó una versión anterior del texto (o el «Sí / No» viejo) lo vuelve a ver
+ * UNA vez, también si dijo «Sí»: su permiso se dio con un texto que ya no es el de hoy.
  */
-export const VERSION_AVISO_IA = 'aviso-2026-11-21';
+export { VERSION_AVISO_IA };
 export const PLATAFORMAS_AVISO_IA = ['ios', 'android', 'web'] as const;
 export type PlataformaAvisoIa = (typeof PLATAFORMAS_AVISO_IA)[number];
 
@@ -286,14 +288,13 @@ export async function avisoIaPendiente(db: D1Database, conductorId: string): Pro
     .bind(conductorId)
     .first<{ acepto: number; texto_version: string | null }>();
   if (!f) return true;
-  if (Number(f.acepto) === 1) return false;
-  return !String(f.texto_version ?? '').startsWith('aviso-');
+  return !String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`);
 }
 
 /**
  * Al dar el permiso, lo que ya había subido y nadie analizó pasa por la IA una vez: las fotos del
  * asistente guardadas «sin IA» y las de la verificación vieja que no tienen su fila. La ficha del
- * equipo muestra lo que vio. Una persona sigue decidiendo.
+ * equipo muestra lo que vio. Con todo en verde puede aprobarlo el robot de identidad; nunca rechaza.
  */
 export async function revisarPendientesConIa(
   env: Env,

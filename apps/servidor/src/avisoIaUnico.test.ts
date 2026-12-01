@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { personaPorId } from './camila/memoria';
 import { mundo } from './pruebas/ayuda';
+import { VERSION_AVISO_IA } from './avisoIaVersion';
 import { type LlamadaIa, usarModeloVerificacion } from './verificacionIa';
 
 /**
@@ -62,7 +63,7 @@ describe('C-AVISO-IA-UNICO', () => {
     )
       .bind(e.c.id)
       .first<{ acepto: number; texto_version: string }>();
-    expect(fila).toEqual({ acepto: 0, texto_version: 'aviso-2026-11-21/ios/aviso' });
+    expect(fila).toEqual({ acepto: 0, texto_version: `${VERSION_AVISO_IA}/ios/aviso` });
   });
 
   it('retirarlo desde el perfil sí se puede en cualquier plataforma', async () => {
@@ -74,14 +75,17 @@ describe('C-AVISO-IA-UNICO', () => {
     expect(await e.pendiente()).toBe(false);
   });
 
-  it('quien dijo «Sí» con el aviso viejo no lo vuelve a ver; quien dijo «No», sí (una vez)', async () => {
-    for (const [acepto, ve] of [
-      [true, false],
-      [false, true],
-    ] as const) {
+  it('C-AVISO-IA-ROBOT: quien contestó un aviso anterior lo vuelve a ver UNA vez; con el de hoy, no', async () => {
+    for (const version of ['aviso-2026-11-21/android/aviso', 'si-no-2026-11']) {
       const e = await escenario();
-      await e.m.llamar('POST', '/datos/conductor/verificacion/permiso-ia', { acepto }, e.c.token);
-      expect(await e.pendiente()).toBe(ve);
+      await e.m.DB.prepare(
+        'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 1, ?)',
+      )
+        .bind(e.c.id, version)
+        .run();
+      expect(await e.pendiente()).toBe(true);
+      expect((await e.aviso({ acepto: true, plataforma: 'android' })).estado).toBe(200);
+      expect(await e.pendiente()).toBe(false);
     }
   });
 

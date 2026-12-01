@@ -4786,11 +4786,11 @@ const es: SeccionDocs[] = [
         id: 'verification',
         titulo: 'Comercios y repartidores verificados',
         resumen:
-          'Cada restaurante es un negocio real y cada repartidor es quien dice ser. Lo revisa una persona de nuestro equipo.',
+          'Cada restaurante es un negocio real y cada repartidor es quien dice ser. Lo comprobamos antes de que empiece.',
         explicacion: [
           'Antes de vender en Divoox, el dueño de cada restaurante muestra su documento, una foto de su cara y una foto del frente del local tomada en el lugar, que comparamos con la dirección registrada. Así evitamos negocios falsos y locales que ya se mudaron.',
           'Antes de repartir, cada repartidor muestra su documento y una foto de su cara. Además registra su vehículo, su licencia y su seguro, y el sistema avisa cuando alguno está por vencer.',
-          'Las fotos las revisa una persona de nuestro equipo, no una máquina. No se publican, no se usan para nada más y se borran cuando la persona cierra su cuenta.',
+          'Las fotos de los restaurantes las revisa una persona de nuestro equipo. Las de los repartidores pasan por una revisión automática: si todo cuadra, puede aprobarlas sin una persona; nunca rechaza una máquina, y lo que no cuadra lo revisa una persona de nuestro equipo. No se publican, no se usan para nada más y se borran cuando la persona cierra su cuenta.',
         ],
         capturas: [
           {
@@ -10703,11 +10703,11 @@ const en: SeccionDocs[] = [
         id: 'verification',
         titulo: 'Verified merchants and drivers',
         resumen:
-          'Every restaurant is a real business and every driver is who they say they are. A person on our team checks it.',
+          'Every restaurant is a real business and every driver is who they say they are. We check it before they start.',
         explicacion: [
           'Before selling on Divoox, each restaurant owner shows an ID, a photo of their face, and a photo of the storefront taken on site, which we match with the registered address. That keeps out fake businesses and places that have moved.',
           'Before delivering, each driver shows an ID and a photo of their face. They also register their vehicle, license, and insurance, and the system flags anything about to expire.',
-          'The photos are reviewed by a person on our team, not a machine. They’re never published, never used for anything else, and they’re deleted when the person closes their account.',
+          'Restaurant photos are reviewed by a person on our team. Driver photos go through an automated check: if everything matches, it can approve them without a person; a machine never rejects anyone, and anything that doesn’t match is reviewed by a person on our team. They’re never published, never used for anything else, and they’re deleted when the person closes their account.',
         ],
         capturas: [
           {

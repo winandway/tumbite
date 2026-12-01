@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
+import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
 import { ROBOT_ID, correrRobotIdentidad } from './robotIdentidad';
 
@@ -20,9 +21,23 @@ async function escenario() {
   /** Un conductor con su identidad enviada; `cara` y `color` dicen cómo salieron sus comprobaciones. */
   const conductor = async (
     nombre: string,
-    o: { cara?: string; color?: 'verde' | 'amarillo' } = {},
+    o: {
+      cara?: string;
+      color?: 'verde' | 'amarillo';
+      permiso?: 'actual' | 'viejo' | 'ninguno';
+    } = {},
   ) => {
     const r = await m.cuenta('repartidor', nombre);
+    // C-AVISO-IA-ROBOT: el permiso de la IA, dado con el aviso de hoy (o con el viejo, o ninguno).
+    if ((o.permiso ?? 'actual') !== 'ninguno')
+      await m.DB.prepare(
+        'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 1, ?)',
+      )
+        .bind(
+          r.id,
+          `${o.permiso === 'viejo' ? 'aviso-2026-11-21' : VERSION_AVISO_IA}/android/aviso`,
+        )
+        .run();
     expect(
       (await m.llamar('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id }, r.token)).estado,
     ).toBe(200);
@@ -99,6 +114,15 @@ describe('C-ROBOT-IDENTIDAD', () => {
     expect((await e.encender()).datos.aprobadas).toBe(0);
     expect((await e.kyc(dudosa.id))?.estado).toBe('pendiente');
     expect((await e.kyc(ambar.id))?.estado).toBe('pendiente');
+  });
+
+  it('C-AVISO-IA-ROBOT: no aprueba a quien dio el permiso con el aviso viejo o no lo dio', async () => {
+    const e = await escenario();
+    const viejo = await e.conductor('Permiso Viejo', { permiso: 'viejo' });
+    const sin = await e.conductor('Sin Permiso', { permiso: 'ninguno' });
+    expect((await e.encender()).datos.aprobadas).toBe(0);
+    expect((await e.kyc(viejo.id))?.estado).toBe('pendiente');
+    expect((await e.kyc(sin.id))?.estado).toBe('pendiente');
   });
 
   it('nunca aprueba a alguien marcado o bloqueado', async () => {

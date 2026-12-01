@@ -200,8 +200,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('la fecha de la política es la del cambio', () => {
     // C-LICENCIA-REVERSO-OPCIONAL (26 nov 2026): la fecha de nacimiento leída y el reverso opcional.
-    expect(PRIVACIDAD.es.actualizado).toContain('30 de noviembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('November 30, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('1 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 1, 2026');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -381,8 +381,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 30 de noviembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: November 30, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 1 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 1, 2026');
   });
 });
 

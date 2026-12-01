@@ -1,3 +1,4 @@
+import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { consultaPagina, filaDeBandeja } from './rutas/kycBandeja';
@@ -112,7 +113,8 @@ async function aprobadasUltimaHora(db: D1Database): Promise<number> {
 
 /**
  * «Marcado o bloqueado»: la cuenta desactivada, su correo o su celular en la lista de bloqueos del
- * equipo, o un regalo suyo (como conductor o cliente) en revisión por sospecha. Nunca se aprueba solo.
+ * equipo, un regalo suyo (como conductor o cliente) en revisión por sospecha, o sin el permiso de la
+ * IA dado con el aviso de hoy (C-AVISO-IA-ROBOT). Nunca se aprueba solo.
  */
 async function marcados(db: D1Database, ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
@@ -126,9 +128,13 @@ async function marcados(db: D1Database, ids: string[]): Promise<Set<string>> {
                            WHERE (b.tipo = 'correo' AND b.valor = u.correo)
                               OR (b.tipo = 'telefono' AND b.valor = u.telefono)
                               OR b.usuario_origen = u.id)
-               OR EXISTS (SELECT 1 FROM regalos_en_revision r WHERE r.conductor_id = u.id OR r.cliente_id = u.id))`,
+               OR EXISTS (SELECT 1 FROM regalos_en_revision r WHERE r.conductor_id = u.id OR r.cliente_id = u.id)
+               -- C-AVISO-IA-ROBOT: solo con el permiso dado con el aviso de HOY, que dice que una
+               -- revisión automática puede aprobar sin una persona.
+               OR NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia p
+                               WHERE p.conductor_id = u.id AND p.acepto = 1 AND p.texto_version LIKE ?))`,
     )
-    .bind(...ids)
+    .bind(...ids, `${VERSION_AVISO_IA}/%`)
     .all<{ id: string }>();
   return new Set(results.map((r) => r.id));
 }
