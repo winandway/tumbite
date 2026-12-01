@@ -235,6 +235,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
   gerente_liquidaciones: 'dinero',
   viajes_pago_movil: 'dinero',
+  // C-PAGO-DIVIDIDO: lo que el conductor confirmó de la parte en efectivo de un viaje.
+  viajes_efectivo: 'dinero',
   // C-SALDO-CLIENTE: el libro del Saldo Divoox es inmutable (contabilidad: lo cargado, lo usado y lo
   // pagado al conductor, por número interno, sin nombre). La política de privacidad lo declara.
   saldo_cliente_movimientos: 'dinero',

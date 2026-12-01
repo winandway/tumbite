@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TARIFAS_COMIDA_VENEZUELA } from '@tumbite/compartido';
+import { TARIFAS_COMIDA_VENEZUELA, equivalenteLocal } from '@tumbite/compartido';
 import { saldoLibro } from '../internacional/libro';
 import { abrirComida, escenarioVe, restauranteVe } from '../pruebas/comidaVe';
 
@@ -501,5 +501,240 @@ describe('C-COMIDA-VE-CIRCUITO: comida en El Vigía de punta a punta', () => {
       motivoCancelacion: 'no_pago',
       entrega: 'mano',
     });
+  });
+});
+
+/**
+ * C-PAGO-DIVIDIDO (30 nov 2026, orden de Richard) — Venezuela. La comida también se paga en cualquier
+ * combinación de Saldo Divoox, Pago Móvil y efectivo. El saldo cubre lo que cobra el repartidor (sin
+ * propina); Divoox se lo paga al conciliar. Dividido, el repartidor confirma primero el Pago Móvil y
+ * después el efectivo; si falta algo, queda como deuda del cliente (lo de siempre).
+ */
+describe('C-PAGO-DIVIDIDO: comida con saldo, Pago Móvil y efectivo', () => {
+  async function pedirCon(w: Awaited<ReturnType<typeof mundoVe>>, cuerpo: Record<string, unknown>) {
+    return w.e.m.llamar(
+      'POST',
+      '/datos/pedidos',
+      {
+        restauranteId: w.r.rid,
+        lineas: [{ platoId: w.r.platoId, cantidad: 6 }],
+        propinaCentavos: 50,
+        direccion: 'Calle 5 con avenida 3, El Vigía',
+        ...CASA,
+        ...cuerpo,
+      },
+      w.e.cliente.token,
+    );
+  }
+  const cargarSaldo = (w: Awaited<ReturnType<typeof mundoVe>>, monto: number) =>
+    w.e.m.llamar(
+      'POST',
+      `/datos/admin/saldo-clientes/${w.e.cliente.id}/cargas`,
+      {
+        monto,
+        motivo: 'carrera_regalo',
+        idempotencia: `carga-${Math.random().toString(36).slice(2, 12)}`,
+      },
+      w.e.admin.token,
+    );
+  const saldoCliente = async (w: Awaited<ReturnType<typeof mundoVe>>) =>
+    (await import('../saldoCliente')).saldoDeCliente(w.e.m.DB, w.e.cliente.id);
+  const enMano = (f: Record<string, string | number> | null) =>
+    Number(f?.total) - Number(f?.propina);
+
+  it('saldo + Pago Móvil + efectivo: el repartidor confirma las dos partes y Divoox le paga el saldo', async () => {
+    const w = await mundoVe();
+    await cargarSaldo(w, 300);
+    const rep = await w.repartidor('Repartidor Dividido');
+    await w.recargar(rep, 1000);
+    await w.pagoMovil(rep);
+    const previo = await pedirCon(w, { metodoPago: 'efectivo' });
+    const total = enMano(await w.fila(previo.datos.pedidoId as string));
+    await w.e.m.llamar(
+      'POST',
+      `/datos/admin/pedidos/${previo.datos.pedidoId}/cancelar`,
+      { motivo: 'prueba' },
+      w.e.admin.token,
+    );
+    const resto = total - 300;
+    const parte = 200;
+    const p = await pedirCon(w, {
+      metodoPago: 'transferencia_repartidor',
+      usarSaldoDivoox: true,
+      pagoMovilParte: parte,
+    });
+    expect(p.estado).toBe(201);
+    const id = p.datos.pedidoId as string;
+    expect(await saldoCliente(w)).toBe(0);
+    const g = await w.e.m.DB.prepare(
+      'SELECT saldo_divoox, pago_movil_parte FROM pedidos WHERE id = ?',
+    )
+      .bind(id)
+      .first();
+    expect(g).toEqual({ saldo_divoox: 300, pago_movil_parte: parte });
+    await w.hastaEnCamino(id, rep);
+    // Lo que ve el repartidor y lo que ve el cliente: las mismas dos partes, en $ y en Bs (tasa 250).
+    const activo = (await w.e.m.llamar('GET', '/datos/repartidor/estado', undefined, rep.token))
+      .datos.activo;
+    expect(activo).toMatchObject({
+      saldoDivoox: 300,
+      enManoCobro: { monto: resto },
+      partesCobro: {
+        pagoMovil: { monto: parte, local: { monto: equivalenteLocal(parte, 250) } },
+        efectivo: { monto: resto - parte },
+      },
+    });
+    const vista = (await w.e.m.llamar('GET', `/datos/pedidos/${id}`, undefined, w.e.cliente.token))
+      .datos.pedido;
+    expect(vista).toMatchObject({
+      saldoDivoox: 300,
+      partes: { pagoMovil: { monto: parte }, efectivo: { monto: resto - parte } },
+    });
+    expect((await w.e.m.entregar(id, rep.token)).estado).toBe(200);
+    // Primero el efectivo no se puede: falta el Pago Móvil.
+    const antes = await w.e.m.llamar(
+      'POST',
+      `/datos/repartidor/pedidos/${id}/cobre`,
+      { montoRecibido: resto - parte },
+      rep.token,
+    );
+    expect(antes.estado).toBe(409);
+    const si = await w.e.m.llamar(
+      'POST',
+      `/datos/repartidor/pedidos/${id}/pago-movil`,
+      { recibido: true, referencia: '777' },
+      rep.token,
+    );
+    expect(si.datos).toEqual({ estado: 'recibido', falta: 'efectivo' });
+    const pm = await w.e.m.DB.prepare('SELECT monto FROM pedidos_pago_movil WHERE pedido_id = ?')
+      .bind(id)
+      .first<{ monto: number }>();
+    expect(pm?.monto).toBe(parte);
+    const cobre = await w.e.m.llamar(
+      'POST',
+      `/datos/repartidor/pedidos/${id}/cobre`,
+      { montoRecibido: resto - parte },
+      rep.token,
+    );
+    expect(cobre.datos).toEqual({ cobroEstado: 'confirmado' });
+    expect(await w.fila(id)).toMatchObject({
+      cobro_estado: 'confirmado',
+      conciliacion_estado: 'conciliado',
+    });
+    const mov = await w.e.m.DB.prepare(
+      "SELECT usuario_id, monto FROM movimientos WHERE referencia = 'saldo-divoox:pedido:' || ?",
+    )
+      .bind(id)
+      .first();
+    expect(mov).toEqual({ usuario_id: rep.id, monto: 300 });
+  });
+
+  it('el repartidor no recibió el efectivo: el cobro queda parcial y la diferencia es deuda del cliente', async () => {
+    const w = await mundoVe();
+    const rep = await w.repartidor('Repartidor Efectivo');
+    await w.recargar(rep, 1000);
+    await w.pagoMovil(rep);
+    const p = await pedirCon(w, { metodoPago: 'transferencia_repartidor', pagoMovilParte: 200 });
+    expect(p.estado).toBe(201);
+    const id = p.datos.pedidoId as string;
+    await w.hastaEnCamino(id, rep);
+    await w.e.m.entregar(id, rep.token);
+    await w.e.m.llamar(
+      'POST',
+      `/datos/repartidor/pedidos/${id}/pago-movil`,
+      { recibido: true },
+      rep.token,
+    );
+    const cobre = await w.e.m.llamar(
+      'POST',
+      `/datos/repartidor/pedidos/${id}/cobre`,
+      { montoRecibido: 0 },
+      rep.token,
+    );
+    expect(cobre.datos).toEqual({ cobroEstado: 'parcial' });
+    const f = await w.fila(id);
+    const deuda = await w.e.m.DB.prepare(
+      "SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = 'deuda_cliente'",
+    )
+      .bind(w.e.cliente.id)
+      .first<{ s: number }>();
+    expect(Math.abs(Number(deuda?.s))).toBe(enMano(f) - 200);
+  });
+
+  it('saldo que alcanza justo: no cobra nada en mano', async () => {
+    const w = await mundoVe();
+    // Un pedido chico (un plato), con más saldo del que cobra el repartidor.
+    expect((await cargarSaldo(w, 1500)).estado).toBe(201);
+    const rep = await w.repartidor('Repartidor Saldo');
+    await w.recargar(rep, 1000);
+    const p = await pedirCon(w, {
+      metodoPago: 'efectivo',
+      usarSaldoDivoox: true,
+      lineas: [{ platoId: w.r.platoId, cantidad: 1 }],
+    });
+    expect(p.estado).toBe(201);
+    const id = p.datos.pedidoId as string;
+    const f = await w.fila(id);
+    const g = await w.e.m.DB.prepare('SELECT saldo_divoox FROM pedidos WHERE id = ?')
+      .bind(id)
+      .first<{ saldo_divoox: number }>();
+    expect(g?.saldo_divoox).toBe(enMano(f));
+    expect(await saldoCliente(w)).toBe(1500 - enMano(f));
+    await w.hastaEnCamino(id, rep);
+    await w.e.m.entregar(id, rep.token);
+    const cobre = await w.e.m.llamar(
+      'POST',
+      `/datos/repartidor/pedidos/${id}/cobre`,
+      { montoRecibido: 0 },
+      rep.token,
+    );
+    expect(cobre.datos).toEqual({ cobroEstado: 'confirmado' });
+  });
+
+  it('saldo cero: usarlo no cambia nada (todo en mano)', async () => {
+    const w = await mundoVe();
+    const p = await pedirCon(w, { metodoPago: 'efectivo', usarSaldoDivoox: true });
+    expect(p.estado).toBe(201);
+    const g = await w.e.m.DB.prepare('SELECT saldo_divoox FROM pedidos WHERE id = ?')
+      .bind(p.datos.pedidoId)
+      .first<{ saldo_divoox: number }>();
+    expect(g?.saldo_divoox).toBe(0);
+  });
+
+  it('cancelado a mitad: el saldo vuelve entero al cliente', async () => {
+    const w = await mundoVe();
+    await cargarSaldo(w, 300);
+    const p = await pedirCon(w, { metodoPago: 'efectivo', usarSaldoDivoox: true });
+    const id = p.datos.pedidoId as string;
+    expect(await saldoCliente(w)).toBe(0);
+    const c = await w.e.m.llamar(
+      'POST',
+      `/datos/admin/pedidos/${id}/cancelar`,
+      { motivo: 'prueba' },
+      w.e.admin.token,
+    );
+    expect(c.estado).toBe(200);
+    expect(await saldoCliente(w)).toBe(300);
+  });
+
+  it('con tarjeta, o dividiendo con efectivo, se dice en palabras y no se crea nada', async () => {
+    const w = await mundoVe();
+    await cargarSaldo(w, 300);
+    const mal = await pedirCon(w, { metodoPago: 'efectivo', pagoMovilParte: 200 });
+    expect(mal.estado).toBe(422);
+    expect(mal.datos.error).toMatch(/elige Pago Móvil|choose Pago Móvil/);
+    expect(await saldoCliente(w)).toBe(300);
+  });
+
+  it('la tasa del día: el pedido guarda su tasa y el Pago Móvil esperado no cambia si la tasa cambia', async () => {
+    const w = await mundoVe();
+    const rep = await w.repartidor('Repartidor Tasa');
+    await w.recargar(rep, 1000);
+    await w.pagoMovil(rep);
+    const p = await pedirCon(w, { metodoPago: 'transferencia_repartidor', pagoMovilParte: 200 });
+    const id = p.datos.pedidoId as string;
+    expect(Number((await w.fila(id))?.ref_tasa)).toBe(250);
+    await w.e.m.llamar('PUT', '/datos/admin/tasas-referencia/VE', { tasa: 260 }, w.e.admin.token);
+    expect(Number((await w.fila(id))?.ref_tasa)).toBe(250);
   });
 });

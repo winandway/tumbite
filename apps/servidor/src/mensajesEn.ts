@@ -16,6 +16,32 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-PAGO-DIVIDIDO (30 nov 2026): saldo, Pago Móvil y efectivo en cualquier combinación.
+  [
+    'El Saldo Divoox y el pago dividido se usan pagando en mano: en efectivo o por Pago Móvil.',
+    'Divoox Balance and split payment work when you pay in hand: cash or Pago Móvil.',
+  ],
+  [
+    'Primero confirma el Pago Móvil con «Sí, me llegó» o «No me llegó»; después, el efectivo.',
+    'First confirm the Pago Móvil with “Yes, I got it” or “I didn’t get it”; then the cash.',
+  ],
+  [
+    'Confirma el efectivo cuando el pasajero ya esté a bordo.',
+    'Confirm the cash once the rider is on board.',
+  ],
+  ['Este viaje no tiene nada que cobrar en efectivo.', 'This ride has nothing to collect in cash.'],
+  [
+    'Ya confirmaste este efectivo. Si hay que cambiarlo, escribe a soporte desde Ayuda.',
+    'You already confirmed this cash. To change it, contact support from Help.',
+  ],
+  [
+    'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.',
+    'To split the payment, choose Pago Móvil and enter how much you’ll send by Pago Móvil; the rest is paid in cash.',
+  ],
+  [
+    'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.',
+    'What’s left to pay is too little to split. Choose Pago Móvil or Cash.',
+  ],
   // C-GERENTE-ZONA (30 nov 2026): Gerentes de Zona, su acuerdo y sus liquidaciones.
   ['Ese Gerente de Zona ya no tiene el cargo.', 'That Zone Manager no longer holds the role.'],
   ['No encontramos ese Gerente de Zona.', 'We couldn’t find that Zone Manager.'],
@@ -2690,6 +2716,12 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-PAGO-DIVIDIDO: el rango de la parte por Pago Móvil.
+  [
+    /^Por Pago Móvil puedes mandar entre ([\d.]+) y ([\d.]+) ([A-Z]{3}); el resto va en efectivo\.$/,
+    (m) =>
+      `By Pago Móvil you can send between ${m[1]} and ${m[2]} ${m[3]}; the rest is paid in cash.`,
+  ],
   // C-ESTOY-AQUI: la precisión del GPS y la distancia al lugar al medir.
   [
     /^El GPS todavía no es preciso \((\d+) m\)\. Espera unos segundos al aire libre o acércate más, hasta (\d+) m o menos\.$/,

@@ -902,7 +902,7 @@ export async function barrerSaldos(db: D1Database) {
          FROM usos_saldo_divoox u
          LEFT JOIN operaciones o ON o.id = u.operacion_id
          LEFT JOIN viajes v ON v.operacion_id = u.operacion_id
-        WHERE u.estado = 'apartado'
+        WHERE u.estado = 'apartado' AND u.operacion_id NOT LIKE 'pedido:%'
           -- Solo lo que se puede cerrar o devolver ya: un viaje en curso no ocupa el lugar de otro.
           AND (o.estado_general IN ('cancelada', 'sin_conductor')
                OR (o.estado_general = 'terminada' AND v.total_final_centavos IS NOT NULL
@@ -935,6 +935,47 @@ export async function barrerSaldos(db: D1Database) {
     } else if (r.viejo && !r.estado_general) {
       // Una operación que nunca llegó a nacer.
       if (await liberarSaldoViaje(db, r.operacion_id, 'sin_operacion')) n++;
+    }
+  }
+  return n + (await barrerSaldosDePedidos(db));
+}
+
+/**
+ * C-PAGO-DIVIDIDO: el saldo apartado de un pedido de comida (clave `pedido:<id>`). Vuelve si el pedido
+ * se canceló (o nunca nació); se paga al repartidor si el pedido ya se concilió y el cierre se cortó.
+ */
+async function barrerSaldosDePedidos(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT u.operacion_id, p.estado, p.repartidor_id, p.conciliacion_estado, COALESCE(p.saldo_divoox, 0) AS saldo,
+              u.creado_en < datetime('now', '-30 minutes') AS viejo
+         FROM usos_saldo_divoox u
+         LEFT JOIN pedidos p ON p.id = substr(u.operacion_id, 8)
+        WHERE u.estado = 'apartado' AND u.operacion_id LIKE 'pedido:%'
+          AND (p.estado = 'cancelado' OR p.conciliacion_estado IN ('conciliado', 'con_diferencia')
+               OR (p.id IS NULL AND u.creado_en < datetime('now', '-30 minutes')))
+        ORDER BY u.creado_en LIMIT 100`,
+    )
+    .all<{
+      operacion_id: string;
+      estado: string | null;
+      repartidor_id: string | null;
+      conciliacion_estado: string | null;
+      saldo: number;
+      viejo: number;
+    }>();
+  let n = 0;
+  for (const r of results) {
+    if (r.estado === 'cancelado' || !r.estado) {
+      if (await liberarSaldoViaje(db, r.operacion_id, r.estado ? 'cancelado' : 'sin_pedido')) n++;
+    } else if (r.repartidor_id) {
+      const c = await cerrarSaldoDeViaje(db, {
+        operacionId: r.operacion_id,
+        conductorId: r.repartidor_id,
+        maximo: Number(r.saldo),
+        alTerminar: false,
+      });
+      if (c.monto) n++;
     }
   }
   return n;

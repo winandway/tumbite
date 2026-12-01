@@ -126,3 +126,61 @@ export function enManoCon(
       : null,
   };
 }
+
+/**
+ * C-PAGO-DIVIDIDO (30 nov 2026, orden de Richard; Venezuela y todo país con pago en mano): lo que el
+ * pasajero paga en mano, repartido entre Pago Móvil y efectivo. El orden es siempre el mismo: primero
+ * el regalo, después el Saldo Divoox y el resto en mano (`cuentaConSaldo`). Ese resto puede ir:
+ * - todo en efectivo (`metodo` 'efectivo');
+ * - todo por Pago Móvil (`metodo` 'pago_movil', sin parte);
+ * - dividido: `pagoMovilParte` por Pago Móvil (fijado al pedir) y lo que falte en efectivo.
+ * Si el total cambia después de pedir, la parte de Pago Móvil no crece (ya se mandó o se va a mandar
+ * por ese monto): la diferencia va al efectivo; si baja, el Pago Móvil se recorta y el efectivo queda
+ * en cero. Una sola pieza para el servidor, Driver y la app del cliente: nunca se contradicen.
+ */
+export type PartesEnMano = { pagoMovil: number; efectivo: number };
+
+/** Los métodos de pago que se reciben en mano (los demás no tienen partes: ya está pagado). */
+const EN_MANO = new Set(['efectivo', 'pago_movil', 'transferencia_repartidor']);
+
+export function partesEnMano(p: {
+  enMano: number;
+  metodo: string;
+  pagoMovilParte?: number | null;
+}): PartesEnMano {
+  const total = Math.max(0, Math.floor(p.enMano));
+  if (!EN_MANO.has(p.metodo)) return { pagoMovil: 0, efectivo: 0 };
+  if (p.metodo === 'efectivo') return { pagoMovil: 0, efectivo: total };
+  const parte = p.pagoMovilParte == null ? null : Math.max(0, Math.floor(p.pagoMovilParte));
+  if (parte == null) return { pagoMovil: total, efectivo: 0 };
+  const pagoMovil = Math.min(parte, total);
+  return { pagoMovil, efectivo: total - pagoMovil };
+}
+
+/**
+ * Lo que la persona puede poner por Pago Móvil al dividir el resto: al menos 1 $ y dejando al menos
+ * 1 $ en efectivo (si no, no es dividir: elige uno solo). Null = el resto es muy chico para dividir.
+ */
+export const MINIMO_PARTE_PAGO_DIVIDIDO = 100;
+export function rangoParteDividida(resto: number): { min: number; max: number } | null {
+  const r = Math.floor(resto);
+  if (r < MINIMO_PARTE_PAGO_DIVIDIDO * 2) return null;
+  return { min: MINIMO_PARTE_PAGO_DIVIDIDO, max: r - MINIMO_PARTE_PAGO_DIVIDIDO };
+}
+
+/**
+ * C-PAGO-DIVIDIDO: cada parte en dólares y en bolívares con la MISMA tasa fijada del viaje o pedido
+ * (`enManoCon`). Una parte en cero no se muestra (null).
+ */
+export function partesConMonto(
+  base: MontoEnMano | null | undefined,
+  partes: PartesEnMano,
+): { pagoMovil: MontoEnMano | null; efectivo: MontoEnMano | null } {
+  return {
+    pagoMovil: partes.pagoMovil > 0 ? enManoCon(base, partes.pagoMovil) : null,
+    efectivo: partes.efectivo > 0 ? enManoCon(base, partes.efectivo) : null,
+  };
+}
+
+/** ¿El resto en mano va dividido? (las dos partes con algo: Pago Móvil y efectivo). */
+export const esPagoDividido = (p: PartesEnMano) => p.pagoMovil > 0 && p.efectivo > 0;

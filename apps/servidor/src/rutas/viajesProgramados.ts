@@ -36,6 +36,7 @@ type FilaProgramado = {
   programado_para: string;
   metodo_pago: string;
   metodo_pago_ref: string | null;
+  pago_movil_parte: number | null;
   paquete_json: string | null;
   estado: string;
   total: number;
@@ -53,7 +54,7 @@ type FilaProgramado = {
 };
 
 const COLUMNAS = `p.id, p.cliente_id, p.cotizacion_id, p.servicio_id, p.zona_id, p.programado_para, p.metodo_pago,
-  p.metodo_pago_ref, p.paquete_json, p.estado, q.total, q.moneda, q.tarifa_json, q.categoria,
+  p.metodo_pago_ref, p.pago_movil_parte, p.paquete_json, p.estado, q.total, q.moneda, q.tarifa_json, q.categoria,
   q.origen_direccion, q.destino_direccion, z.zona_horaria, p.rutina_id, p.conductor_preferido_id,
   r.nombre AS rutina_nombre, r.menor_nombre, r.pin_menor`;
 
@@ -262,6 +263,7 @@ async function activarUna(env: Env, db: D1Database, f: FilaProgramado): Promise<
     tipo: envio ? 'envio_paquete' : 'viaje_pasajero',
     estado: tarjeta ? 'pago_pendiente' : 'buscando',
     metodoPago: f.metodo_pago,
+    pagoMovilParte: f.pago_movil_parte,
     paquete,
     pinEntrega,
     exigirSinActivo: false,

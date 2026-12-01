@@ -20,6 +20,9 @@ export interface DatosCuerpoPedido {
   propinaCentavos: number;
   anuncioId?: string;
   usarSaldoRegalo: boolean;
+  /** C-PAGO-DIVIDIDO: pagando en mano, usar el Saldo Divoox y cuánto va por Pago Móvil. */
+  usarSaldoDivoox?: boolean;
+  pagoMovilParte?: number | null;
   valores: {
     direccion: string;
     apto: string;
@@ -59,6 +62,8 @@ export function armarCuerpoPedido(d: DatosCuerpoPedido) {
     // C-ANUNCIOS: si entró tocando el anuncio de este restaurante (se cobra al restaurante).
     anuncioId: d.anuncioId,
     usarSaldoRegalo: d.usarSaldoRegalo,
+    usarSaldoDivoox: d.usarSaldoDivoox ?? false,
+    ...(d.pagoMovilParte != null ? { pagoMovilParte: d.pagoMovilParte } : {}),
     direccion: v.direccion,
     apto: v.apto,
     referencia: v.referencia ?? '',

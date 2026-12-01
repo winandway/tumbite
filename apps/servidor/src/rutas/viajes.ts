@@ -53,8 +53,11 @@ import { capturarCobroViaje, soltarCobroViaje } from '../viajesCobro';
 import {
   type TasaFijada,
   aplicaReferencia,
+  type MontoEnMano,
   montoEnMano,
   pagaEnMano,
+  partesConMonto,
+  partesEnMano,
   referenciaConTasa,
   tasaGuardada,
 } from '@tumbite/compartido';
@@ -201,7 +204,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte
          FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -276,6 +279,19 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
                 str(f.pais),
                 tasas.at(i) ?? null,
               ),
+        // C-PAGO-DIVIDIDO: cuánto le llega por Pago Móvil y cuánto en efectivo (la oferta lo dice).
+        partes:
+          f.total == null
+            ? null
+            : partesEnMano({
+                enMano: pagaEnMano(
+                  Number(f.total),
+                  { monto: f.regalo_monto == null ? 0 : Number(f.regalo_monto) },
+                  Number(f.saldo_divoox ?? 0),
+                ),
+                metodo: String(f.metodo_pago ?? 'efectivo'),
+                pagoMovilParte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+              }),
         // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS: la oferta dice la categoría del
         // viaje, si lleva tarifa dinámica (ya incluida en lo que gana) y por dónde para.
         categoria: String(f.categoria ?? 'estandar'),
@@ -329,7 +345,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               -- C-PRECIO-ZONA: con precio de la zona no se saltan paradas (la app esconde el botón).
               json_extract(q.desglose_json, '$.precioZona') IS NOT NULL AS precio_zona,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN envios_persona e ON e.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -370,6 +386,20 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
         cobrarEnMano == null
           ? null
           : montoEnMano(cobrarEnMano, String(f.moneda ?? 'USD'), str(f.pais), tasa),
+      // C-PAGO-DIVIDIDO: lo que cobra por Pago Móvil y lo que cobra en efectivo, cada uno en dólares
+      // y en bolívares, y lo que ya confirmó de cada parte.
+      partes:
+        cobrarEnMano == null
+          ? null
+          : partesConMonto(
+              montoEnMano(cobrarEnMano, String(f.moneda ?? 'USD'), str(f.pais), tasa),
+              partesEnMano({
+                enMano: cobrarEnMano,
+                metodo: String(f.metodo_pago ?? 'efectivo'),
+                pagoMovilParte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+              }),
+            ),
+      efectivo_confirmado: await efectivoConfirmado(base(c), String(f.id)),
       total_local: f.total == null ? null : referenciaConTasa(Number(f.total), tasa),
       pasajero: String(f.pasajero ?? '').split(' ')[0] ?? '',
       // C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera.
@@ -775,6 +805,8 @@ viajes.post(
         cobrarEnMano,
         referencia: enMano?.local ?? null,
         enMano,
+        // C-PAGO-DIVIDIDO: la pantalla de cobro dice cuánto por Pago Móvil y cuánto en efectivo.
+        partes: cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano),
       });
     }
     if (nombre === 'no-se-presento') {
@@ -835,7 +867,7 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
   const db = base(c);
   const f = await db
     .prepare(
-      `SELECT v.estado, v.metodo_pago, q.total, q.moneda, z.pais FROM operaciones o
+      `SELECT v.estado, v.metodo_pago, v.pago_movil_parte, q.total, q.moneda, z.pais FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id JOIN zonas z ON z.id = o.zona_id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
         WHERE o.id = ? AND o.conductor_id = ?`,
@@ -844,6 +876,7 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
     .first<{
       estado: string;
       metodo_pago: string;
+      pago_movil_parte: number | null;
       total: number | null;
       moneda: string | null;
       pais: string;
@@ -864,9 +897,18 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
       u.id,
       d.recibido ? 'recibido' : 'no_recibido',
       d.referencia,
+      // C-PAGO-DIVIDIDO: dividido, solo la parte de Pago Móvil (el resto es efectivo).
       f.total == null
         ? null
-        : pagaEnMano(f.total, await regaloDeOperacion(db, id), await saldoDeOperacion(db, id)),
+        : partesEnMano({
+            enMano: pagaEnMano(
+              f.total,
+              await regaloDeOperacion(db, id),
+              await saldoDeOperacion(db, id),
+            ),
+            metodo: f.metodo_pago,
+            pagoMovilParte: f.pago_movil_parte,
+          }).pagoMovil,
       f.moneda,
     )
     .run();
@@ -920,6 +962,119 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
       detalle: `El conductor dice que no le llegó el pago móvil del viaje ${id}.${d.referencia ? ` Referencia: ${d.referencia}.` : ''}`,
     });
   return c.json({ estado: d.recibido ? 'recibido' : 'no_recibido' });
+});
+
+/**
+ * C-PAGO-DIVIDIDO (30 nov 2026): lo que el conductor cobra en mano, repartido como lo eligió el
+ * pasajero, cada parte en dólares y en bolívares con la tasa fijada del viaje.
+ */
+async function partesDeViaje(
+  db: D1Database,
+  id: string,
+  cobrarEnMano: number,
+  enMano: MontoEnMano | null,
+) {
+  const v = await db
+    .prepare('SELECT metodo_pago, pago_movil_parte FROM viajes WHERE operacion_id = ?')
+    .bind(id)
+    .first<{ metodo_pago: string; pago_movil_parte: number | null }>();
+  return partesConMonto(
+    enMano,
+    partesEnMano({
+      enMano: cobrarEnMano,
+      metodo: v?.metodo_pago ?? 'efectivo',
+      pagoMovilParte: v?.pago_movil_parte ?? null,
+    }),
+  );
+}
+
+/** C-PAGO-DIVIDIDO: lo que el conductor ya confirmó de la parte en efectivo (null = todavía nada). */
+async function efectivoConfirmado(db: D1Database, id: string) {
+  const f = await db
+    .prepare('SELECT estado FROM viajes_efectivo WHERE operacion_id = ?')
+    .bind(id)
+    .first<{ estado: string }>();
+  return f?.estado ?? null;
+}
+
+/**
+ * C-PAGO-DIVIDIDO: el conductor confirma la parte en EFECTIVO de un viaje dividido, como confirma el
+ * Pago Móvil. «No me pagó» abre un caso del equipo (lo que esperaba y que recibió 0); su pago y la
+ * comisión no se tocan mientras el equipo lo revisa, y no se le cobra nada al pasajero sin revisar.
+ * Una sola vez por viaje (lo mismo otra vez no es error; cambiarlo, solo soporte).
+ */
+viajes.post('/conductor/operaciones/:id/efectivo', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const id = c.req.param('id');
+  const d = await leerCuerpo(c, z.object({ recibido: z.boolean() }));
+  const db = base(c);
+  const f = await db
+    .prepare(
+      `SELECT v.estado, v.metodo_pago, v.pago_movil_parte, COALESCE(v.total_final_centavos, q.total) AS total,
+              q.moneda, z.pais FROM operaciones o
+         JOIN viajes v ON v.operacion_id = o.id JOIN zonas z ON z.id = o.zona_id
+         LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+        WHERE o.id = ? AND o.conductor_id = ?`,
+    )
+    .bind(id, u.id)
+    .first<{
+      estado: string;
+      metodo_pago: string;
+      pago_movil_parte: number | null;
+      total: number | null;
+      moneda: string | null;
+      pais: string;
+    }>();
+  if (!f) throw new ErrorDatos('Este viaje no es tuyo.', undefined, 404);
+  if (!['en_curso', 'terminado'].includes(f.estado))
+    throw new ErrorDatos(
+      'Confirma el efectivo cuando el pasajero ya esté a bordo.',
+      undefined,
+      409,
+    );
+  const esperado =
+    f.total == null
+      ? 0
+      : partesEnMano({
+          enMano: pagaEnMano(
+            f.total,
+            await regaloDeOperacion(db, id),
+            await saldoDeOperacion(db, id),
+          ),
+          metodo: f.metodo_pago,
+          pagoMovilParte: f.pago_movil_parte,
+        }).efectivo;
+  if (esperado <= 0)
+    throw new ErrorDatos('Este viaje no tiene nada que cobrar en efectivo.', undefined, 409);
+  const estado = d.recibido ? 'recibido' : 'no_recibido';
+  const r = await db
+    .prepare(
+      `INSERT OR IGNORE INTO viajes_efectivo (operacion_id, conductor_id, estado, monto, moneda)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .bind(id, u.id, estado, esperado, f.moneda)
+    .run();
+  if (!r.meta.changes) {
+    const ya = await efectivoConfirmado(db, id);
+    if (ya === estado) return c.json({ estado });
+    throw new ErrorDatos(
+      'Ya confirmaste este efectivo. Si hay que cambiarlo, escribe a soporte desde Ayuda.',
+      undefined,
+      409,
+    );
+  }
+  if (!d.recibido)
+    await abrirIncidencia(db, {
+      tipo: 'efectivo_viaje',
+      referencia: `efectivo-viaje:${id}`,
+      cuentaId: u.id,
+      pais: f.pais,
+      moneda: f.moneda,
+      esperado,
+      recibido: 0,
+      detalle: `El conductor dice que no recibió la parte en efectivo del viaje ${id}.`,
+    });
+  return c.json({ estado });
 });
 
 /** M6: el conductor también tiene botón de emergencia durante su viaje. */

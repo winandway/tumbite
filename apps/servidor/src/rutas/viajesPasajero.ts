@@ -8,7 +8,15 @@ import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { UMBRALES_VIAJE_REAL } from '../viajeReal';
 import { direccionDeRecogida } from './fotoPuerta';
-import { esPagoACelular, metrosEntre as metrosEntrePuntos, pagaEnMano } from '@tumbite/compartido';
+import {
+  esPagoACelular,
+  metrosEntre as metrosEntrePuntos,
+  pagaEnMano,
+  esPagoDividido,
+  partesConMonto,
+  partesEnMano,
+  rangoParteDividida,
+} from '@tumbite/compartido';
 import { z } from 'zod';
 import {
   type CotizacionViaje,
@@ -967,6 +975,9 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-SALDO-CLIENTE: usar el Saldo Divoox (primero el regalo, después el saldo hasta donde
       // alcance; el resto con `metodoPago`). Si el saldo cubre todo, el viaje queda «saldo».
       usarSaldo: z.boolean().default(false),
+      // C-PAGO-DIVIDIDO: con Pago Móvil, cuánto del resto va por Pago Móvil (centavos); lo que falte
+      // se paga en efectivo. Sin el campo, todo el resto va por el método elegido, como siempre.
+      pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
     }),
   );
   const cot = await db
@@ -1117,6 +1128,27 @@ viajesPasajero.post('/viajes', async (c) => {
   const deshacerSaldo = async (motivo: string) => {
     if (saldoUsado > 0) await liberarSaldoViaje(db, op, motivo);
   };
+  // C-PAGO-DIVIDIDO: el resto (después del regalo y del saldo) repartido entre Pago Móvil y efectivo.
+  // Se valida con el resto REAL de este momento; si no sirve, se devuelve lo apartado y se dice por qué.
+  let pagoMovilParte: number | null = null;
+  if (d.pagoMovilParte != null) {
+    const resto = pagaEnMano(Number(cot.total), regalo, saldoUsado);
+    const rango = rangoParteDividida(resto);
+    const mensaje =
+      d.metodoPago !== 'pago_movil'
+        ? 'Para dividir el pago, elige Pago Móvil y escribe cuánto mandas por Pago Móvil; el resto va en efectivo.'
+        : !rango
+          ? 'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.'
+          : d.pagoMovilParte < rango.min || d.pagoMovilParte > rango.max
+            ? `Por Pago Móvil puedes mandar entre ${(rango.min / 100).toFixed(2)} y ${(rango.max / 100).toFixed(2)} ${cot.moneda}; el resto va en efectivo.`
+            : null;
+    if (mensaje) {
+      await deshacerSaldo('pago_dividido_invalido');
+      if (regalo) await liberarRegalo(db, op, 'pago_dividido_invalido');
+      throw new ErrorDatos(mensaje, 'pagoMovilParte', 422);
+    }
+    pagoMovilParte = d.pagoMovilParte;
+  }
   const conductorPreferidoId = await conductorDeConfianzaParaPedir(
     db,
     u.id,
@@ -1133,6 +1165,7 @@ viajesPasajero.post('/viajes', async (c) => {
       zonaId: cot.zona_id,
       // Con saldo no se reserva (se frena arriba): aquí nunca llega «saldo».
       metodoPago: d.metodoPago === 'saldo' ? 'efectivo' : d.metodoPago,
+      pagoMovilParte,
       paquete: d.paquete ?? null,
       programadoPara: new Date(d.programadoPara),
       conductorPreferidoId,
@@ -1157,6 +1190,7 @@ viajesPasajero.post('/viajes', async (c) => {
     conductorPreferidoId,
     // C-SALDO-CLIENTE: lo que cubre el saldo nace con el viaje, en el mismo lote.
     saldoDivoox: saldoUsado,
+    pagoMovilParte,
   });
   // C-MOTO-CIUDAD: el código para empezar según la ciudad y la hora (se decide al pedir).
   // C-ENVIOS: un envío no lleva código al recoger (lleva foto); el PIN es de quien recibe.
@@ -1372,7 +1406,7 @@ async function viajeDelCliente(
               pm.estado AS pm_estado, (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               v.ref_tasa, v.ref_fecha, v.ref_monto, v.total_final_centavos,
               v.origen_direccion_id IS NOT NULL AS recogida_guardada,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox,
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
               (SELECT us.apartado FROM usos_saldo_divoox us WHERE us.operacion_id = o.id AND us.estado = 'liberado') AS saldo_devuelto,
               ${COLUMNAS_REGALO_PASAJERO}
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
@@ -1535,6 +1569,7 @@ async function enDosMonedas(
     regalo_monto: number | null;
     regalo_estado: string | null;
     saldo_divoox?: number | null;
+    pago_movil_parte?: number | null;
   },
 ) {
   const tasa = await tasaDeOperacion(db, f.pais, f.moneda, {
@@ -1556,7 +1591,18 @@ async function enDosMonedas(
   );
   if (f.estado === 'terminado' && f.ref_monto != null && enMano.local)
     enMano.local = { ...enMano.local, monto: f.ref_monto };
-  return { referencia, enMano };
+  // C-PAGO-DIVIDIDO: lo que va por Pago Móvil y lo que va en efectivo (la misma pieza que Driver).
+  const partes = partesEnMano({
+    enMano: enMano.monto,
+    metodo: f.metodo_pago,
+    pagoMovilParte: f.pago_movil_parte ?? null,
+  });
+  return {
+    referencia,
+    enMano,
+    partes: partesConMonto(enMano, partes),
+    dividido: esPagoDividido(partes),
+  };
 }
 
 viajesPasajero.get('/viajes/actual', async (c) => {
@@ -2081,7 +2127,7 @@ viajesPasajero.get('/admin/viajes', async (c) => {
         `SELECT o.id, o.servicio_id, o.zona_id, o.creado_en, o.estado_general, v.estado, v.origen_direccion,
                 v.destino_direccion, v.metodo_pago, v.total_final_centavos, q.total, q.moneda,
                 p.nombre AS pasajero, d.nombre AS conductor, z.nombre AS ciudad,
-                COALESCE(v.saldo_divoox, 0) AS saldo_divoox,
+                COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
                 (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id

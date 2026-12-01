@@ -1,3 +1,5 @@
+import { cerrarSaldoDeViaje } from '../saldoCliente';
+import { operacionDePedido } from '../pagoDividido';
 import { calcularPedido, porcentajeDe } from '@tumbite/compartido';
 import { anotarEvento } from '../manager';
 import { cerrarRegalo } from '../regalosDivoox';
@@ -41,17 +43,32 @@ type FilaPedidoDirecto = {
   descuento: number | null;
   /** C-COMIDA-PAGO-RESTAURANTE: lo que el cliente le paga directo al restaurante (null = no aplica). */
   comida_directa: number | null;
+  /** C-PAGO-DIVIDIDO: lo que cubre el Saldo Divoox (Divoox se lo paga al repartidor al conciliar). */
+  saldo_divoox?: number | null;
+  /** C-PAGO-DIVIDIDO: con Pago Móvil, la parte por Pago Móvil (el resto en efectivo). */
+  pago_movil_parte?: number | null;
 };
 
-/** Lo que el conductor cobra en mano: el total sin propina y, con pago directo, sin la comida. */
+/**
+ * Lo que el conductor cobra en mano: el total sin propina, con pago directo sin la comida y sin lo que
+ * cubre el Saldo Divoox del cliente (C-PAGO-DIVIDIDO).
+ */
 export const esperadoEnMano = (
-  f: Pick<FilaPedidoDirecto, 'total' | 'propina' | 'comida_directa'>,
-) => Math.max(0, Number(f.total) - Number(f.propina) - Number(f.comida_directa ?? 0));
+  f: Pick<FilaPedidoDirecto, 'total' | 'propina' | 'comida_directa' | 'saldo_divoox'>,
+) =>
+  Math.max(
+    0,
+    Number(f.total) -
+      Number(f.propina) -
+      Number(f.comida_directa ?? 0) -
+      Number(f.saldo_divoox ?? 0),
+  );
 
 async function filaDirecta(db: D1Database, pedidoId: string) {
   return db
     .prepare(
       `SELECT id, estado, zona_id, subtotal, envio, total, propina, ganancia, pago_restaurante, cliente_id, repartidor_id, metodo_pago, cobro_estado, monto_recibido, conciliacion_estado, entregado_en, descuento,
+         COALESCE(saldo_divoox, 0) AS saldo_divoox, pago_movil_parte,
          (SELECT pc.monto FROM pagos_comida pc WHERE pc.pedido_id = pedidos.id) AS comida_directa
        FROM pedidos WHERE id = ?`,
     )
@@ -504,6 +521,15 @@ export async function conciliarPedidoDirecto(db: D1Database, pedidoId: string) {
     maximo: Number(f.descuento ?? 0),
     pedidoId,
   });
+  // C-PAGO-DIVIDIDO: lo que el cliente pagó con su Saldo Divoox se le paga al repartidor, una vez
+  // (mismo camino de los viajes: a sus ganancias, con su contrapartida en el libro de Divoox).
+  if (Number(f.saldo_divoox ?? 0) > 0 && f.repartidor_id)
+    await cerrarSaldoDeViaje(db, {
+      operacionId: operacionDePedido(pedidoId),
+      conductorId: f.repartidor_id,
+      maximo: Number(f.saldo_divoox),
+      alTerminar: true,
+    });
   return estado;
 }
 

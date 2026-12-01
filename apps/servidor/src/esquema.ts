@@ -503,6 +503,15 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   // C-ALTA-EQUIPO (29 nov 2026): quién del equipo registró al conductor desde el panel. Con ella, el
   // código para entrar llega a su celular aunque nunca lo haya confirmado.
   ['usuarios', 'alta_equipo_por', 'TEXT'],
+  // C-PAGO-DIVIDIDO (30 nov 2026, todos los países con pago en mano): con Pago Móvil, la parte que el
+  // pasajero manda por Pago Móvil (centavos); el resto en mano va en efectivo. Vacía = todo por el
+  // método del viaje, como siempre (pieza `partesEnMano` de compartido).
+  ['viajes', 'pago_movil_parte', 'INTEGER'],
+  ['viajes_programados', 'pago_movil_parte', 'INTEGER'],
+  // C-PAGO-DIVIDIDO en la comida: lo que cubre el Saldo Divoox del cliente (apartado al pedir con la
+  // clave «pedido:<id>», pagado al repartidor al conciliar) y la parte que va por Pago Móvil.
+  ['pedidos', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],
+  ['pedidos', 'pago_movil_parte', 'INTEGER'],
 ];
 
 /**

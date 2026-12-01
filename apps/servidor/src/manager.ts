@@ -1,3 +1,5 @@
+import { liberarSaldoViaje } from './saldoCliente';
+import { operacionDePedido } from './pagoDividido';
 import { avisarPasoComida } from './avisosComida';
 import { avisarGruposVencidos } from './rutas/grupos';
 import { actualizarTurnos } from './rutas/turnos';
@@ -166,6 +168,11 @@ export async function cancelarConReembolso(
   }
   await cerrarReservasPorCancelacion(db, pedidoId).catch((e: unknown) =>
     console.error('cancelación: cerrar reservas', e),
+  );
+  // C-PAGO-DIVIDIDO: el Saldo Divoox apartado vuelve entero al cliente (si esto falla, el reloj lo
+  // devuelve en su próxima pasada: barrerSaldos).
+  await liberarSaldoViaje(db, operacionDePedido(pedidoId), 'cancelado').catch((e: unknown) =>
+    console.error('cancelación: devolver el saldo', e),
   );
   // C-COMIDA-PAGO-RESTAURANTE: si el cliente ya le había pagado la comida al restaurante, la
   // devolución queda pendiente (la hace el restaurante) con su caso para el equipo. Si esto falla, el

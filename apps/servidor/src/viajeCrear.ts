@@ -53,6 +53,8 @@ export type NuevoViaje = {
   menor?: { nombre: string; pin: string } | null;
   /** C-SALDO-CLIENTE: lo que cubre el Saldo Divoox ya apartado; nace con el viaje, en el mismo lote. */
   saldoDivoox?: number;
+  /** C-PAGO-DIVIDIDO: con Pago Móvil, la parte que va por Pago Móvil (el resto en efectivo). */
+  pagoMovilParte?: number | null;
   /**
    * C-VIAJE-PROGRAMADO: el viaje nace en el MISMO lote que cambia la reserva (tomarla o cancelarla
    * tarde), y solo si la reserva quedó en ese estado. Así un corte a la mitad nunca deja una reserva
@@ -99,13 +101,13 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
            origen_lat, origen_lng, origen_direccion, destino_lat, destino_lng, destino_direccion,
            pasajeros, pin_recogida, metodo_pago, cotizacion_id, categoria, programado_para,
            conductor_preferido_id, rutina_id, menor_nombre, ref_tasa, ref_fecha,
-           origen_direccion_id, saldo_divoox)
+           origen_direccion_id, saldo_divoox, pago_movil_parte)
          SELECT ?1, ?6, 'cliente', cliente_id, ?3, origen_lat, origen_lng, origen_direccion,
                 destino_lat, destino_lng, destino_direccion, 1, ?4, ?5, id, categoria, ?7, ?8, ?9, ?10,
                 -- C-BS-EN-MANO: la tasa fijada al cotizar viaja con el viaje.
                 ref_tasa, ref_fecha,
                 -- C-FOTO-RECOGIDA: la dirección guardada de donde sale (o nada: punto suelto).
-                origen_direccion_id, ?11
+                origen_direccion_id, ?11, ?12
            FROM cotizaciones_viaje WHERE id = ?2 AND operacion_id = ?1
             AND NOT EXISTS (SELECT 1 FROM viajes WHERE operacion_id = ?1)
             AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?1)${conReserva}`,
@@ -123,6 +125,7 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
         v.rutinaId ?? null,
         v.menor?.nombre ?? null,
         v.saldoDivoox ?? 0,
+        v.pagoMovilParte ?? null,
       ),
     // C-VIAJE-PARADAS: las paradas de la cotización nacen con el viaje, en su orden.
     db
@@ -189,6 +192,8 @@ export type Programar = {
   rutinaId?: string | null;
   /** C-CONDUCTOR-CONFIANZA: a quién se le ofrece primero cuando llegue la hora. */
   conductorPreferidoId?: string | null;
+  /** C-PAGO-DIVIDIDO: la parte por Pago Móvil, guardada con la reserva hasta que nace el viaje. */
+  pagoMovilParte?: number | null;
 };
 
 /**
@@ -240,8 +245,8 @@ export async function programarViaje(env: Env, db: D1Database, u: { id: string }
     db
       .prepare(
         `INSERT INTO viajes_programados (id, cliente_id, cotizacion_id, servicio_id, zona_id, programado_para,
-           metodo_pago, metodo_pago_ref, paquete_json, rutina_id, conductor_preferido_id)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
+           metodo_pago, metodo_pago_ref, paquete_json, rutina_id, conductor_preferido_id, pago_movil_parte)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
           WHERE EXISTS (SELECT 1 FROM cotizaciones_viaje WHERE id = ?3 AND operacion_id = ?1)`,
       )
       .bind(
@@ -256,6 +261,7 @@ export async function programarViaje(env: Env, db: D1Database, u: { id: string }
         p.paquete ? JSON.stringify(p.paquete) : null,
         p.rutinaId ?? null,
         p.conductorPreferidoId ?? null,
+        p.pagoMovilParte ?? null,
       ),
   ]);
   if (!r[0]?.meta.changes) {

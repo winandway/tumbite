@@ -143,6 +143,8 @@ import {
   acercaAlDestino,
   LECTURA_VIEJA_MS,
   edadLecturaMs,
+  partesConMonto,
+  partesEnMano,
 } from '@tumbite/compartido';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { asegurarCodigoRepartidor, papelesObligatorios } from './superadmin';
@@ -1466,9 +1468,21 @@ operacion.get('/repartidor/estado', async (c) => {
   const pagoActivo = activo
     ? ((await pagosComidaDe(db, [String(activo.id)])).get(String(activo.id)) ?? null)
     : null;
+  // C-PAGO-DIVIDIDO: sin lo que cubre el Saldo Divoox del cliente (Divoox se lo paga al conciliar).
   const enManoActivo = activo
-    ? Number(activo.total) - Number(activo.propina ?? 0) - Number(pagoActivo?.monto ?? 0)
+    ? Math.max(
+        0,
+        Number(activo.total) -
+          Number(activo.propina ?? 0) -
+          Number(pagoActivo?.monto ?? 0) -
+          Number(activo.saldo_divoox ?? 0),
+      )
     : 0;
+  const enManoCobroActivo =
+    activo &&
+    (activo.metodo_pago === 'efectivo' || activo.metodo_pago === 'transferencia_repartidor')
+      ? await enManoDePedido(db, activo, enManoActivo)
+      : null;
   return c.json({
     terminosPorAceptar: terminos,
     vuelveTrasDias:
@@ -1520,10 +1534,19 @@ operacion.get('/repartidor/estado', async (c) => {
               ? await referenciaDePedido(db, activo, enManoActivo)
               : null,
           // C-BS-EN-MANO: lo mismo con «sinTasa» (la pantalla lo dice), igual al que ve el cliente.
-          enManoCobro:
-            activo.metodo_pago === 'efectivo' || activo.metodo_pago === 'transferencia_repartidor'
-              ? await enManoDePedido(db, activo, enManoActivo)
-              : null,
+          enManoCobro: enManoCobroActivo,
+          // C-PAGO-DIVIDIDO: lo que cubre el saldo (Divoox te lo paga) y cada parte en mano, con lo que
+          // ya confirmó del Pago Móvil (el efectivo se confirma con «cobré»).
+          saldoDivoox: Number(activo.saldo_divoox ?? 0),
+          partesCobro: partesConMonto(
+            enManoCobroActivo,
+            partesEnMano({
+              enMano: enManoActivo,
+              metodo: String(activo.metodo_pago ?? 'tarjeta'),
+              pagoMovilParte:
+                activo.pago_movil_parte == null ? null : Number(activo.pago_movil_parte),
+            }),
+          ),
           // «Espera: el cliente está pagando» o «ya puedes ir al restaurante».
           pagoComida: pagoActivo ? vistaPagoComida(pagoActivo, 'conductor') : null,
         }
@@ -2524,10 +2547,14 @@ operacion.get('/repartidor/ofertas', async (c) => {
   const cobros = await Promise.all(
     results.map(async (f) => {
       if (!esDirecto(String(f.metodo_pago ?? 'tarjeta'))) return null;
-      const centavos =
+      const centavos = Math.max(
+        0,
         Number(f.total) -
-        Number(f.propina ?? 0) -
-        Number(pagosOferta.get(String(f.id))?.monto ?? 0);
+          Number(f.propina ?? 0) -
+          Number(pagosOferta.get(String(f.id))?.monto ?? 0) -
+          // C-PAGO-DIVIDIDO: lo que cubre el Saldo Divoox no se cobra en mano.
+          Number(f.saldo_divoox ?? 0),
+      );
       return (
         (await enManoDePedido(db, f, centavos)) ??
         montoEnMano(centavos, String(f.moneda ?? 'USD'), null, null)
@@ -2566,6 +2593,12 @@ operacion.get('/repartidor/ofertas', async (c) => {
               ? Number(f.pago_restaurante)
               : 0,
           enManoCobro: cobros.at(i) ?? null,
+          // C-PAGO-DIVIDIDO: la oferta dice cuánto por Pago Móvil y cuánto en efectivo.
+          partesCobro: partesEnMano({
+            enMano: cobros.at(i)?.monto ?? 0,
+            metodo: String(f.metodo_pago ?? 'tarjeta'),
+            pagoMovilParte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+          }),
           pagoComida: ((pc) => (pc ? vistaPagoComida(pc, 'conductor') : null))(
             pagosOferta.get(String(f.id)),
           ),

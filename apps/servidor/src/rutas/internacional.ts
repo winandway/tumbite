@@ -27,6 +27,7 @@ import {
   CARRERAS_SALDO_BAJO,
   carrerasQueAlcanzan,
   esPagoACelular,
+  partesEnMano,
   perfilPasajeros,
   telefonoPeruValido,
 } from '@tumbite/compartido';
@@ -478,20 +479,45 @@ internacional.post('/repartidor/pedidos/:id/cobre', async (c) => {
   // solo lo corrige por su camino (una vez, dentro de 30 minutos, cerrando el caso abierto); «cobré»
   // no sirve para saltárselo con el monto completo.
   const pm = await base(c)
-    .prepare('SELECT estado FROM pedidos_pago_movil WHERE pedido_id = ?')
+    .prepare(
+      `SELECT m.estado, p.pago_movil_parte FROM pedidos p
+         LEFT JOIN pedidos_pago_movil m ON m.pedido_id = p.id WHERE p.id = ?`,
+    )
     .bind(c.req.param('id'))
-    .first<{ estado: string }>();
-  if (pm)
+    .first<{ estado: string | null; pago_movil_parte: number | null }>();
+  // C-PAGO-DIVIDIDO: dividido, «cobré» es la parte en EFECTIVO; se suma la de Pago Móvil si llegó y
+  // se cierra el cobro con las dos. Primero se confirma el Pago Móvil.
+  const dividido = pm?.pago_movil_parte != null;
+  if (dividido && !pm?.estado)
+    throw new ErrorDatos(
+      'Primero confirma el Pago Móvil con «Sí, me llegó» o «No me llegó»; después, el efectivo.',
+      undefined,
+      409,
+    );
+  if (pm?.estado && !dividido)
     throw new ErrorDatos(
       'Este pedido se paga por pago móvil: confírmalo con «Sí, me llegó» o «No me llegó».',
       undefined,
       409,
     );
+  const parteMovil =
+    dividido && pm?.estado === 'recibido'
+      ? Number(
+          (
+            await base(c)
+              .prepare('SELECT monto FROM pedidos_pago_movil WHERE pedido_id = ?')
+              .bind(c.req.param('id'))
+              .first<{ monto: number | null }>()
+          )?.monto ?? 0,
+        )
+      : 0;
   const estado = await confirmarCobro(base(c), {
     pedidoId: c.req.param('id'),
     repartidorId: u.id,
-    montoRecibido: d.montoRecibido,
-    nota: d.nota,
+    montoRecibido: d.montoRecibido + parteMovil,
+    nota: dividido
+      ? `${d.nota} [dividido: efectivo ${d.montoRecibido} + pago móvil ${parteMovil}]`.trim()
+      : d.nota,
   });
   return c.json({ cobroEstado: estado });
 });
@@ -514,6 +540,7 @@ internacional.post('/repartidor/pedidos/:id/pago-movil', async (c) => {
   const f = await db
     .prepare(
       `SELECT estado, zona_id, total, propina, metodo_pago, cobro_estado, repartidor_id,
+         COALESCE(saldo_divoox, 0) AS saldo_divoox, pago_movil_parte,
          (SELECT pc.monto FROM pagos_comida pc WHERE pc.pedido_id = pedidos.id) AS comida_directa
        FROM pedidos WHERE id = ?`,
     )
@@ -526,6 +553,8 @@ internacional.post('/repartidor/pedidos/:id/pago-movil', async (c) => {
       metodo_pago: string;
       cobro_estado: string;
       repartidor_id: string | null;
+      saldo_divoox: number;
+      pago_movil_parte: number | null;
       comida_directa: number | null;
     }>();
   if (!f || f.repartidor_id !== u.id)
@@ -536,7 +565,13 @@ internacional.post('/repartidor/pedidos/:id/pago-movil', async (c) => {
     throw new ErrorDatos('Confirma el cobro cuando estés con el cliente.', undefined, 409);
   const { pais, moneda } = await paisDeZona(db, f.zona_id);
   // C-COMIDA-PAGO-RESTAURANTE: con pago directo, el conductor cobra solo el envío.
-  const esperado = esperadoEnMano(f);
+  // C-PAGO-DIVIDIDO: sin lo que cubre el saldo y, dividido, solo la parte de Pago Móvil (el efectivo
+  // se confirma después con «cobré», que suma las dos partes y cierra el cobro).
+  const enMano = esperadoEnMano(f);
+  const dividido = f.pago_movil_parte != null;
+  const esperado = dividido
+    ? partesEnMano({ enMano, metodo: f.metodo_pago, pagoMovilParte: f.pago_movil_parte }).pagoMovil
+    : enMano;
   const nota = `Pago móvil: sí me llegó${d.referencia ? ` (referencia ${d.referencia})` : ''}.`;
   const ya = await db
     .prepare(
@@ -552,7 +587,8 @@ internacional.post('/repartidor/pedidos/:id/pago-movil', async (c) => {
       decision === 'igual' &&
       ya.estado === 'recibido' &&
       d.recibido &&
-      f.cobro_estado === 'pendiente'
+      f.cobro_estado === 'pendiente' &&
+      !dividido
     ) {
       await confirmarCobro(db, { pedidoId: id, repartidorId: u.id, montoRecibido: esperado, nota });
       return c.json({ estado: 'recibido' });
@@ -584,7 +620,8 @@ internacional.post('/repartidor/pedidos/:id/pago-movil', async (c) => {
     ]);
     if (!cambio?.meta.changes)
       throw new ErrorDatos('El pago cambió. Actualiza la pantalla.', undefined, 409);
-    await confirmarCobro(db, { pedidoId: id, repartidorId: u.id, montoRecibido: esperado, nota });
+    if (!dividido)
+      await confirmarCobro(db, { pedidoId: id, repartidorId: u.id, montoRecibido: esperado, nota });
     return c.json({ estado: 'recibido', corregido: true });
   }
   if (f.cobro_estado !== 'pendiente')
@@ -599,6 +636,8 @@ internacional.post('/repartidor/pedidos/:id/pago-movil', async (c) => {
   if (!ins.meta.changes)
     throw new ErrorDatos('El pago cambió. Actualiza la pantalla.', undefined, 409);
   if (d.recibido) {
+    // Dividido: falta el efectivo; el cobro se cierra con «cobré» (las dos partes juntas).
+    if (dividido) return c.json({ estado: 'recibido', falta: 'efectivo' });
     await confirmarCobro(db, { pedidoId: id, repartidorId: u.id, montoRecibido: esperado, nota });
     return c.json({ estado: 'recibido' });
   }

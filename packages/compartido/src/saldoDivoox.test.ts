@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { perfilPasajeros } from './perfilPasajeros';
 import { pagaEnMano, precioConRegalo } from './regaloDivoox';
-import { cuentaConSaldo, enManoCon } from './saldoDivoox';
+import { cuentaConSaldo, enManoCon, partesEnMano, rangoParteDividida } from './saldoDivoox';
 
 /** C-SALDO-CLIENTE (25 nov 2026): la cuenta única del Saldo Divoox y su encendido por país. */
 describe('C-SALDO-CLIENTE: una sola cuenta de «en mano»', () => {
@@ -61,5 +61,52 @@ describe('C-SALDO-CLIENTE: una sola cuenta de «en mano»', () => {
     expect(perfilPasajeros('US').saldoDivoox).toBe(false);
     expect(perfilPasajeros('PE').saldoDivoox).toBe(false);
     expect(perfilPasajeros('CO').saldoDivoox).toBe(false);
+  });
+});
+
+describe('C-PAGO-DIVIDIDO: el resto en mano repartido entre Pago Móvil y efectivo', () => {
+  it('cada combinación: efectivo, pago móvil, dividido y ya pagado', () => {
+    expect(partesEnMano({ enMano: 1000, metodo: 'efectivo' })).toEqual({
+      pagoMovil: 0,
+      efectivo: 1000,
+    });
+    expect(partesEnMano({ enMano: 1000, metodo: 'pago_movil' })).toEqual({
+      pagoMovil: 1000,
+      efectivo: 0,
+    });
+    expect(partesEnMano({ enMano: 1000, metodo: 'pago_movil', pagoMovilParte: 400 })).toEqual({
+      pagoMovil: 400,
+      efectivo: 600,
+    });
+    expect(partesEnMano({ enMano: 0, metodo: 'saldo' })).toEqual({ pagoMovil: 0, efectivo: 0 });
+    expect(partesEnMano({ enMano: 1000, metodo: 'tarjeta' })).toEqual({
+      pagoMovil: 0,
+      efectivo: 0,
+    });
+  });
+
+  it('si el total sube, la diferencia va al efectivo; si baja, el pago móvil se recorta', () => {
+    expect(partesEnMano({ enMano: 1300, metodo: 'pago_movil', pagoMovilParte: 400 })).toEqual({
+      pagoMovil: 400,
+      efectivo: 900,
+    });
+    expect(partesEnMano({ enMano: 300, metodo: 'pago_movil', pagoMovilParte: 400 })).toEqual({
+      pagoMovil: 300,
+      efectivo: 0,
+    });
+  });
+
+  it('saldo + pago móvil + efectivo: 15 $ con 5 $ de saldo y 4 $ por pago móvil', () => {
+    const c = cuentaConSaldo({ total: 1500, saldoDisponible: 500, usarSaldo: true });
+    expect(c.resto).toBe(1000);
+    expect(partesEnMano({ enMano: c.resto, metodo: 'pago_movil', pagoMovilParte: 400 })).toEqual({
+      pagoMovil: 400,
+      efectivo: 600,
+    });
+  });
+
+  it('el rango para dividir deja al menos 1 $ de cada lado', () => {
+    expect(rangoParteDividida(1000)).toEqual({ min: 100, max: 900 });
+    expect(rangoParteDividida(150)).toBeNull();
   });
 });

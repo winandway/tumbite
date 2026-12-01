@@ -82,6 +82,8 @@ import {
   validarProgramado,
   formatearDolares,
   formatearMonto,
+  partesConMonto,
+  partesEnMano,
 } from '@tumbite/compartido';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorStripe, crearStripe, firmaValida } from '../stripe';
@@ -93,6 +95,8 @@ import { leerConfigDinero } from './dinero';
 import { tarifasDeZona, tarifasDelPedido, topesDeZona } from '../internacional/tarifas';
 import { paisDeZona } from '../internacional/paises';
 import { aparatoDe } from './regalosDivoox';
+import { guardarDividido, planDividido } from '../pagoDividido';
+import { liberarSaldoViaje } from '../saldoCliente';
 import { apartarRegalo, esCodigoRegalo, regaloDeCodigo } from '../regalosDivoox';
 import { enManoDePedido, referenciaDePedido, tasaParaFijar } from './tasasReferencia';
 import { regalosDisponibles } from './regalos';
@@ -169,6 +173,12 @@ export const esquemaNuevoPedido = z.object({
   anuncioId: z.string().min(1).max(64).optional(),
   /** C-TARJETAS-REGALO: usar el saldo de regalo del cliente en este pedido. */
   usarSaldoRegalo: z.boolean().default(false),
+  /**
+   * C-PAGO-DIVIDIDO (30 nov 2026): pagando en mano, usar el Saldo Divoox primero (hasta lo que cobra
+   * el repartidor) y, con transferencia, cuánto del resto va por Pago Móvil (lo demás en efectivo).
+   */
+  usarSaldoDivoox: z.boolean().default(false),
+  pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
 });
 
 export type FilaPedido = Record<string, unknown>;
@@ -1192,6 +1202,21 @@ pedidos.post('/pedidos', async (c) => {
       'fotoPuerta',
       422,
     );
+  // C-PAGO-DIVIDIDO: lo que el cliente paga en mano al repartidor (sin propina y, con pago directo, sin
+  // la comida) se reparte: primero el Saldo Divoox, después Pago Móvil y efectivo. Se valida ANTES de
+  // crear el pedido; el saldo se aparta después, con su clave.
+  const dividido = await planDividido(db, {
+    clienteId: u.id,
+    metodo: d.metodoPago,
+    pais,
+    moneda,
+    enMano: Math.max(
+      0,
+      desglose.totalCliente - desglose.propina - (pagoRestaurante ? desglose.pagoRestaurante : 0),
+    ),
+    usarSaldo: d.usarSaldoDivoox,
+    pagoMovilParte: d.pagoMovilParte ?? null,
+  });
   const id = nuevoId();
   // C-BS-EN-MANO (Venezuela): la tasa del día queda FIJADA con el pedido (cliente y repartidor ven el
   // mismo monto en bolívares aunque la tasa cambie después). Solo lee; va en el mismo INSERT.
@@ -1357,6 +1382,28 @@ pedidos.post('/pedidos', async (c) => {
         // C-COMIDA-VE-QUIEN-PAGA: se cobra al «Me llegó» lo que regía ahora, al pedir.
         comision: comisionRestaurante,
       });
+    // C-PAGO-DIVIDIDO: el saldo se aparta ahora (la misma sentencia comprueba que alcanza). Si otro
+    // pedido lo gastó mientras tanto, este no sale con un saldo que ya no existe.
+    if (
+      !(await guardarDividido(
+        db,
+        { pedidoId: id, clienteId: u.id, pais, aparato: await aparatoDe(c) },
+        dividido,
+      ))
+    ) {
+      if (pagoRestaurante) await anularPagoComida(db, id);
+      await db
+        .prepare(
+          "UPDATE pedidos SET estado = 'cancelado', cancelado_en = datetime('now') WHERE id = ? AND estado = 'pago_pendiente'",
+        )
+        .bind(id)
+        .run();
+      throw new ErrorDatos(
+        'Tu Saldo Divoox cambió mientras pedías. Revisa cómo pagas y vuelve a pedir.',
+        'usarSaldoDivoox',
+        409,
+      );
+    }
     let abierto: { pais: string; moneda: string };
     try {
       abierto = await abrirPedidoDirecto(db, {
@@ -1370,6 +1417,7 @@ pedidos.post('/pedidos', async (c) => {
       });
     } catch (e) {
       if (pagoRestaurante) await anularPagoComida(db, id);
+      if (dividido.saldo > 0) await liberarSaldoViaje(db, `pedido:${id}`, 'no_abierto');
       throw e;
     }
     await anotar(db, id, 'pagado', u.id);
@@ -1952,7 +2000,14 @@ pedidos.get('/pedidos/:id', async (c) => {
       ? await enManoDePedido(
           db,
           f,
-          Number(f.total) - Number(f.propina ?? 0) - (await comidaAlRestaurante(db, String(f.id))),
+          Math.max(
+            0,
+            Number(f.total) -
+              Number(f.propina ?? 0) -
+              (await comidaAlRestaurante(db, String(f.id))) -
+              // C-PAGO-DIVIDIDO: lo que pagó con su Saldo Divoox no se paga en mano.
+              Number(f.saldo_divoox ?? 0),
+          ),
         )
       : null;
   const rolPago =
@@ -1968,6 +2023,16 @@ pedidos.get('/pedidos/:id', async (c) => {
       ...aPedido(f),
       referencia,
       enMano,
+      // C-PAGO-DIVIDIDO: lo que pagó con saldo y cómo se reparte lo que paga en mano.
+      saldoDivoox: Number(f.saldo_divoox ?? 0),
+      partes: partesConMonto(
+        enMano,
+        partesEnMano({
+          enMano: enMano?.monto ?? 0,
+          metodo: String(f.metodo_pago ?? 'tarjeta'),
+          pagoMovilParte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+        }),
+      ),
       pagoComida: await vistaDePedido(db, String(f.id), rolPago),
     },
   });

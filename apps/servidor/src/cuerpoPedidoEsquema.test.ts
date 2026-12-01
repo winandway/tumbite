@@ -24,6 +24,8 @@ const lleno = armarCuerpoPedido({
   propinaCentavos: 300,
   anuncioId: 'a1',
   usarSaldoRegalo: true,
+  usarSaldoDivoox: true,
+  pagoMovilParte: 400,
   valores: {
     direccion: '100 Main St',
     apto: '4B',
