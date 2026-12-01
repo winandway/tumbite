@@ -1,3 +1,4 @@
+import { formatoDeChat } from './formatoChat';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   CIUDAD_EL_VIGIA as EVG,
@@ -314,7 +315,7 @@ describe('C-CAMILA-DINERO-AL-EQUIPO: un reclamo de dinero va siempre al equipo',
       'Creo que me cobraron de más en mi último viaje, ¿qué hago?',
     );
     for (const r of [r1, r2]) {
-      expect(r.datos.respuesta).toBe(DINERO_LO_VE_EL_EQUIPO.es);
+      expect(r.datos.respuesta).toBe(formatoDeChat(DINERO_LO_VE_EL_EQUIPO.es));
       expect(r.datos.respuesta).not.toMatch(/devolv|reembols|acredit/i);
     }
     expect(llamadas.length).toBe(0);
@@ -473,7 +474,7 @@ describe('examen: canales, videos e idioma del mensaje', () => {
     const r = await decirEn(e, cliente.token, 'como es el canal de youtube', 'en');
     expect(r.estado).toBe(200);
     const texto = r.datos.respuesta as string;
-    expect(texto).toMatch(/^Sí\. Divoox está en Facebook, Instagram, TikTok y YouTube/);
+    expect(texto).toMatch(/^Sí\.\s+Divoox está en Facebook, Instagram, TikTok y YouTube/);
     for (const red of REDES_SOCIALES) expect(texto).toContain(`${red.nombre} → ${red.url}`);
     expect(texto).toContain(VIDEOS_PUBLICADOS[0]!.enlaces.youtube);
     expect(texto).not.toMatch(/don.t have|no tenemos/i);

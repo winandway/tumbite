@@ -1,3 +1,4 @@
+import { formatoDeChat } from './formatoChat';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -263,7 +264,7 @@ describe('C-CAMILA-TONO: la conversación que leyó Richard, arreglada', () => {
     const sinIa = await escenario({ GEMINI_API_KEY: undefined });
     const uno = (await sinIa.decir('¿dónde queda la oficina de Divoox?')).datos.respuesta as string;
     // Nunca «no te entendí»: dice qué es Divoox y ofrece tres temas.
-    expect(uno).toBe(NO_ENTENDI.es);
+    expect(uno).toBe(formatoDeChat(NO_ENTENDI.es));
     expect(uno).toMatch(/pedir un viaje o comida, trabajar como conductor, o los pagos/);
     expect(await sinIa.casos()).toBe(0);
     expect((await sinIa.decir('la oficina, ¿dónde está?')).datos.respuesta).toMatch(

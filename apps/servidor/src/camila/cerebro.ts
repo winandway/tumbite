@@ -1,3 +1,4 @@
+import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import type { Env } from '../env';
 import { idiomaDelMensaje } from './idioma';
 import {
@@ -179,7 +180,7 @@ function instrucciones(idioma: IdiomaCamila, porCorreo = false) {
 ${QUE_ES_DIVOOX}
 
 Cómo hablas:
-${porCorreo ? COMO_HABLA_POR_CORREO : '- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.'}
+${porCorreo ? COMO_HABLA_POR_CORREO : `- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.\n${COMO_ESCRIBE_EN_CHAT}`}
 - SIEMPRE respondes algo útil. A una pregunta general (qué es Divoox, dónde funciona, cuánto cuesta, cómo trabajar, si es seguro, cómo descargar, cómo pagar) contestas con lo de arriba y, si ayuda, preguntas qué quiere hacer. NUNCA respondas que no entendiste a una pregunta que se entiende.
 ${porCorreo ? '- NO digas quién eres ni de qué equipo: tu firma va al pie del correo.' : '- Ya te presentaste arriba en el chat: NO vuelvas a decir quién eres ni de qué equipo. Saluda solo si es el primer mensaje de la conversación; después, ve directo a la respuesta.'}
 - NO digas que eres una asistente virtual ni hables de eso, salvo que te lo pregunten.
@@ -589,7 +590,7 @@ export async function recibirMensaje(
       texto,
       'sin_permiso_ia',
     );
-    const respuesta = segun(LO_ATIENDE_UNA_PERSONA, idioma);
+    const respuesta = formatoDeChat(segun(LO_ATIENDE_UNA_PERSONA, idioma));
     await sentenciaMensaje(db, {
       personaId: persona.id,
       canal,
@@ -865,6 +866,8 @@ export async function recibirMensaje(
       }
     }
   }
+  // C-CAMILA-FORMATO: por chat, una idea por renglón y una sola pregunta (el correo va completo).
+  if (!porCorreo) respuesta = formatoDeChat(respuesta);
   await sentenciaMensaje(db, {
     personaId: persona.id,
     canal,

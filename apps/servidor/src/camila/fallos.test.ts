@@ -1,3 +1,4 @@
+import { formatoDeChat } from './formatoChat';
 import { afterEach, describe, expect, it } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
 import { guardarError } from '../errores';
@@ -141,7 +142,7 @@ describe('C-CAMILA-FALLOS: detectar y preguntar como un técnico', () => {
     expect(r1.datos.pideCaptura).toBe(false);
     const fin = await e.decir(a.token, 'En Ganancias, al tocar Recargar');
     expect(fin.datos.respuesta).toMatch(
-      /^Listo, Ana\. Esto es lo que anoté: «la app no me deja recargar el saldo» \(En Ganancias, al tocar Recargar\)\. Quedó reportado al equipo técnico con el número de caso F-[A-Z2-9]{5}\. En cuanto esté resuelto te aviso por aquí/,
+      /^Listo, Ana\.\s+Esto es lo que anoté: «la app no me deja recargar el saldo» \(En Ganancias, al tocar Recargar\)\.\s+Quedó reportado al equipo técnico con el número de caso F-[A-Z2-9]{5}\.\s+En cuanto esté resuelto te aviso por aquí/,
     );
     // Es un reporte de fallo, no un caso de soporte.
     expect(
@@ -304,7 +305,9 @@ describe('C-CAMILA-FALLOS: la captura es privada y se borra', () => {
     const r = await e.subir(a.token);
     expect(r.status).toBe(201);
     expect(((await r.json()) as { respuesta: string }).respuesta).toBe(
-      'Recibí tu captura, gracias. ¿Qué fue lo que te pasó? Cuéntamelo con tus palabras.',
+      formatoDeChat(
+        'Recibí tu captura, gracias. ¿Qué fue lo que te pasó? Cuéntamelo con tus palabras.',
+      ),
     );
     await e.decir(a.token, 'no me deja recargar el saldo');
     expect((await e.decir(a.token, 'En Ganancias')).datos.respuesta).toMatch(/Quedó reportado/);
@@ -870,7 +873,9 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
     // 2. La manda sin escribir nada (como hizo él): Camila pregunta qué pasó, con sus palabras.
     const r1 = await v.decir('', id);
     expect(r1.datos.respuesta).toBe(
-      'Recibí tu captura, gracias. ¿Qué fue lo que te pasó? Cuéntamelo con tus palabras.',
+      formatoDeChat(
+        'Recibí tu captura, gracias. ¿Qué fue lo que te pasó? Cuéntamelo con tus palabras.',
+      ),
     );
     expect(r1.datos.mensajes[0]).toMatchObject({ autor: 'persona', adjunto: id });
     expect(r1.datos.adjuntoPendiente).toBeNull();
@@ -879,7 +884,9 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
       'lo que pasa es que no veo la tasa de cambio y me puedes avisar a este correo richard@ejemplo.com',
     );
     expect(r2.datos.respuesta).toBe(
-      'Anoté tu correo, richard@ejemplo.com. ¿En qué parte te pasó? Dime la app o la página, y la pantalla si la recuerdas.',
+      formatoDeChat(
+        'Anoté tu correo, richard@ejemplo.com. ¿En qué parte te pasó? Dime la app o la página, y la pantalla si la recuerdas.',
+      ),
     );
     expect(r2.datos.respuesta).not.toMatch(GUION);
     // 4. Solo lo que falta, una cosa a la vez: dónde y su nombre. El contacto ya lo dio: no se pide.
@@ -887,7 +894,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
     expect(r3.datos.respuesta).toBe('Anotado. ¿Cómo te llamas?');
     const r4 = await v.decir('Richard');
     expect(r4.datos.respuesta).toMatch(
-      /^Listo, Richard\. Esto es lo que anoté: «lo que pasa es que no veo la tasa de cambio» \(en la app Divoox Driver, en la pantalla de recargar\)\. Quedó reportado al equipo técnico con el número de caso F-[A-Z2-9]{5}\. En cuanto esté resuelto te aviso al correo richard@ejemplo\.com y por este chat\.$/,
+      /^Listo, Richard\.\s+Esto es lo que anoté: «lo que pasa es que no veo la tasa de cambio» \(en la app Divoox Driver, en la pantalla de recargar\)\.\s+Quedó reportado al equipo técnico con el número de caso F-[A-Z2-9]{5}\.\s+En cuanto esté resuelto te aviso al correo richard@ejemplo\.com y por este chat\.$/,
     );
     hilo = await v.hilo();
     const deCamila = hilo.datos.mensajes
@@ -959,7 +966,9 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
       id,
     );
     expect(r1.datos.respuesta).toBe(
-      'Entiendo, no te aparece la tasa de cambio en Recargar. Ya anoté tu correo. ¿Cómo te llamas?',
+      formatoDeChat(
+        'Entiendo, no te aparece la tasa de cambio en Recargar. Ya anoté tu correo. ¿Cómo te llamas?',
+      ),
     );
     // Una sola llamada, sin herramientas, con salida en JSON y con la imagen delante.
     expect(pedidos).toHaveLength(1);
@@ -972,7 +981,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
     expect(JSON.stringify(pedidos[1]!.turnos)).not.toContain('inlineData');
     expect(JSON.stringify(pedidos[1]!.turnos)).toContain('el renglón de la tasa está vacío');
     expect(r2.datos.respuesta).toMatch(
-      /^Listo, Richard\. Esto es lo que entendí: no ves la tasa de cambio en la pantalla Recargar de Divoox Driver\. Quedó reportado al equipo técnico con el número de caso F-[A-Z2-9]{5}\. En cuanto esté resuelto te aviso al correo richard@ejemplo\.com y por este chat\.$/,
+      /^Listo, Richard\.\s+Esto es lo que entendí: no ves la tasa de cambio en la pantalla Recargar de Divoox Driver\.\s+Quedó reportado al equipo técnico con el número de caso F-[A-Z2-9]{5}\.\s+En cuanto esté resuelto te aviso al correo richard@ejemplo\.com y por este chat\.$/,
     );
     const { reporte } = await fichaDelPrimero(e);
     expect(reporte).toMatchObject({
@@ -1003,7 +1012,9 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
     }));
     const r1 = await v.decir('no veo el precio del viaje, avísame a laura@ejemplo.com');
     expect(r1.datos.respuesta).toBe(
-      'Gracias por avisar. Ya anoté lo que me cuentas para el equipo técnico. Anoté tu correo, laura@ejemplo.com. ¿En qué parte te pasó? Dime la app o la página, y la pantalla si la recuerdas.',
+      formatoDeChat(
+        'Gracias por avisar. Ya anoté lo que me cuentas para el equipo técnico. Anoté tu correo, laura@ejemplo.com. ¿En qué parte te pasó? Dime la app o la página, y la pantalla si la recuerdas.',
+      ),
     );
     // Ya dio su correo: aunque el modelo lo pida otra vez, Camila pregunta lo que falta (su nombre).
     expect((await v.decir('en la página de pedir un viaje')).datos.respuesta).toBe(
@@ -1061,11 +1072,11 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
       'Anotado. ¿Cómo te llamas?',
     );
     expect((await v.decir('prefiero no')).datos.respuesta).toMatch(
-      /^Anotado\. ¿A qué correo o teléfono te aviso cuando esté resuelto\?/,
+      /^Anotado\.\s+¿A qué correo o teléfono te aviso cuando esté resuelto\?/,
     );
     const fin = await v.decir('no quiero dejar ninguno');
     expect(fin.datos.respuesta).toMatch(
-      /^Listo\. Esto es lo que anoté[\s\S]*número de caso F-[A-Z2-9]{5}\. No dejaste un contacto, así que te aviso por este mismo chat/,
+      /^Listo\.\s+Esto es lo que anoté[\s\S]*número de caso F-[A-Z2-9]{5}\.\s+No dejaste un contacto, así que te aviso por este mismo chat/,
     );
     const { reporte } = await fichaDelPrimero(e);
     expect(reporte.contacto).toMatchObject({ correo: '', noQuiso: true, sinNombre: true });
@@ -1084,7 +1095,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
     const r1 = await v.decir('ahora no me deja pagar el pedido');
     expect(r1.datos.respuesta).toMatch(/¿En qué parte te pasó\?/);
     const r2 = await v.decir('en el carrito, al tocar Pagar');
-    expect(r2.datos.respuesta).toMatch(/^Listo, Laura\. Esto es lo que anoté/);
+    expect(r2.datos.respuesta).toMatch(/^Listo, Laura\.\s+Esto es lo que anoté/);
     expect(r2.datos.respuesta).not.toMatch(/Cómo te llamas|correo o teléfono te aviso/);
     // «¿Cómo va mi caso?»: su número y en qué va, sin inventar avances.
     const r3 = await v.decir('¿cómo va mi caso?');

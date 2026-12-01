@@ -1,3 +1,4 @@
+import { formatoDeChat } from './formatoChat';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -139,7 +140,7 @@ describe('C-CAMILA-IDENTIDAD: nunca dice que es humana', () => {
     ] as const) {
       const r = await e.decir(a.token, p);
       expect(r.estado).toBe(200);
-      expect(r.datos.respuesta).toBe(verdad);
+      expect(r.datos.respuesta).toBe(formatoDeChat(verdad));
     }
     expect(llamadas).toHaveLength(0);
     expect(preguntaSiEsHumana('¿con quién hablo? ¿eres ia?')).toBe(true);
@@ -151,7 +152,7 @@ describe('C-CAMILA-IDENTIDAD: nunca dice que es humana', () => {
     modelo(texto('Tranquila, no soy un robot, soy una persona del equipo.'));
     const a = await e.conductor();
     const r = await e.decir(a.token, 'cuéntame cómo funciona la app');
-    expect(r.datos.respuesta).toBe(VERDAD.es);
+    expect(r.datos.respuesta).toBe(formatoDeChat(VERDAD.es));
     expect(diceSerHumana('soy la asistente virtual de Divoox')).toBe(false);
   });
 
@@ -225,7 +226,7 @@ describe('C-CAMILA-SIN-AVISO: Camila nunca dice por su cuenta que es una asisten
     expect(r.datos.respuesta).not.toMatch(ASISTENTE);
     expect(r.datos.respuesta).toMatch(/abre Perfil/);
     expect((await e.decir(a.token, '¿eres una asistente virtual?')).datos.respuesta).toBe(
-      VERDAD.es,
+      formatoDeChat(VERDAD.es),
     );
   });
 
@@ -538,7 +539,7 @@ describe('C-CAMILA-APRENDE: solo lo aprobado', () => {
     // Primer intento: pide que se lo cuenten de otra forma (no pasa a nadie todavía).
     const r = await e.decir(a.token, pregunta);
     // Nunca «no te entendí»: dice qué es Divoox y ofrece tres temas.
-    expect(r.datos.respuesta).toBe(NO_ENTENDI.es);
+    expect(r.datos.respuesta).toBe(formatoDeChat(NO_ENTENDI.es));
     expect(r.datos.respuesta).not.toMatch(/No estoy segura|haberte entendido/);
     // Segundo intento seguido: lo anota y se lo pasa al equipo.
     expect((await e.decir(a.token, pregunta)).datos.respuesta).toMatch(/Ya les pasé tu pregunta/);
