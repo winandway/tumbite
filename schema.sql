@@ -3562,6 +3562,18 @@ CREATE TABLE IF NOT EXISTS viajes_pago_movil (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-PAGO-DIVIDIDO (30 nov 2026, todos los países con pago en mano): el conductor confirma la parte en
+-- efectivo de un viaje («sí me pagó» o «no me pagó»), igual que el Pago Móvil. Una fila por viaje.
+-- «no_recibido» abre un caso del equipo; el pago del conductor no se toca mientras se revisa.
+CREATE TABLE IF NOT EXISTS viajes_efectivo (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  estado TEXT NOT NULL CHECK (estado IN ('recibido', 'no_recibido')),
+  monto INTEGER,
+  moneda TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS deudas_pasajero (
   id TEXT PRIMARY KEY,
   cliente_id TEXT NOT NULL REFERENCES usuarios(id),
