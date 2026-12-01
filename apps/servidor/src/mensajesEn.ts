@@ -1205,6 +1205,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe tu contraseña.', 'Enter your password.'],
   ['Escribe tu nombre.', 'Enter your name.'],
   ['Escribe un correo válido.', 'Enter a valid email.'],
+  ['El regalo para todas las cuentas está apagado.', 'The gift for every account is turned off.'],
   [
     'Revisa tu correo: lo que va después de la arroba tiene un error de escritura.',
     'Check your email: the part after the @ has a typo.',
@@ -2749,6 +2750,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     (m) => `Wait ${m[1]} seconds before requesting another code.`,
   ],
   [/^Un viaje puede llevar hasta (\d+) paradas\.$/, (m) => `A ride can have up to ${m[1]} stops.`],
+  // C-REGALO-TODAS: la entrega de una vez exige escribir cuántas cuentas faltan.
+  [
+    /^Faltan (\d+) cuentas, no (\d+)\. Revisa el número y vuelve a intentar\.$/,
+    (m) => `${m[1]} accounts are missing, not ${m[2]}. Check the number and try again.`,
+  ],
   // C-TASA-CORDURA
   [
     /^Esa tasa se aleja más de (\d+) % de la oficial del Banco Central \(([\d.]+) por dólar\)\. Revisa el número\.$/,

@@ -108,6 +108,21 @@ describe('C-REGALO-TODAS', () => {
     expect(await e.loteCliente(c.id)).toBe(0);
   });
 
+  it('C-TARJETA-VIRTUAL: la tarjeta suma todo el saldo de regalo y lleva el nombre', async () => {
+    const e = await escenario();
+    await e.encender();
+    const a = await e.cliente('Cliente Acumula', '+584145550199');
+    expect(await e.regalo(a.token)).toMatchObject({ monto: 500, nombre: 'Cliente Acumula' });
+    // Un regalo nuevo (por ejemplo, una carga masiva) se suma en la MISMA tarjeta.
+    await e.m.DB.prepare(
+      `INSERT INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, monto_inicial, restante, vence_en, movimiento_ref)
+       VALUES ('lote-extra', ?, 'USD', 'regalo', 'masiva', 300, 300, datetime('now', '+10 days'), 'extra:1')`,
+    )
+      .bind(a.id)
+      .run();
+    expect(await e.regalo(a.token)).toMatchObject({ monto: 800, estado: 'listo' });
+  });
+
   it('las cuentas de prueba y las de Soporte quedan fuera', async () => {
     const e = await escenario();
     await e.encender();

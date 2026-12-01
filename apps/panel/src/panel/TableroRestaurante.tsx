@@ -13,6 +13,7 @@ import {
   TarjetaAvance,
   TarjetaMetrica,
 } from './armazon/Piezas';
+import { TarjetaRegaloWeb } from './TarjetaRegaloWeb';
 
 const T = {
   es: {
@@ -162,6 +163,8 @@ export function TableroRestaurante({ nombre, idioma }: { nombre: string; idioma:
   return (
     <section className="super tablero">
       <EncabezadoPagina titulo={`${t.hola}, ${nombre}`} detalle={t.detalle} />
+      {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio. */}
+      <TarjetaRegaloWeb quien="comercio" idioma={idioma} />
       {sinNegocio && (
         <EstadoVacio titulo={t.sinNegocio} texto={t.sinNegocioTexto}>
           <button type="button" className="boton" onClick={() => ir('/panel/restaurant')}>

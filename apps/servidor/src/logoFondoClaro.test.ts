@@ -97,6 +97,9 @@ describe('C-LOGO-FONDO-CLARO: el logo de letras blancas solo va sobre fondo oscu
     'apps/panel/src/agente/Agente.tsx': 'cabecera .agente-cabecera en #101010',
     // C-CENTRO-MARCA: la vista previa de las piezas para fondo oscuro va sobre el negro de la marca, y
     // una sola vez como ejemplo de lo que NO se hace (la X roja sobre rojo), marcado con «No».
+    // C-TARJETA-VIRTUAL: la tarjeta regalo, con el logo sobre la esquina negra (#101010) del degradado.
+    'apps/panel/src/panel/TarjetaRegaloWeb.tsx':
+      'esquina #101010 del degradado de la tarjeta regalo',
     'apps/panel/src/sitio/CentroMarca.tsx':
       'vista previa sobre MARCA.colores.secundario (#101010) y el ejemplo de «No»',
   };

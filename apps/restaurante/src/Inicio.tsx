@@ -62,6 +62,7 @@ import {
   useSesion,
   Text,
   useSondeo,
+  TarjetaRegaloCuenta,
 } from '@tumbite/movil';
 import { Estadisticas } from './Estadisticas';
 import { MiMenu } from './MiMenu';
@@ -1531,6 +1532,12 @@ export function Inicio() {
         ) : null}
         {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al abrir sesión. */}
         <TarjetaAvisosWeb visible={!detalle && vista === 'inicio'} />
+        {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en Inicio. */}
+        {!detalle && vista === 'inicio' ? (
+          <View style={{ marginBottom: 16 }}>
+            <TarjetaRegaloCuenta quien="comercio" />
+          </View>
+        ) : null}
         {cuerpo}
       </ScrollView>
       <BarraInferior

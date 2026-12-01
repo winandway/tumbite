@@ -31,7 +31,11 @@ export type RegaloCuenta = {
   falta: PasoRegalo[];
   /** Hasta cuándo vale (si vence). */
   venceEn?: string | null;
+  /** El nombre de la persona (o del negocio), como en una tarjeta de verdad. */
+  nombre?: string;
 };
+
+export type QuienRegalo = 'cliente' | 'conductor' | 'comercio';
 
 const PASOS: Record<'es' | 'en', Record<PasoRegalo, string>> = {
   es: {
@@ -72,12 +76,23 @@ export function montoRegalo(monto: number, moneda: string): string {
   return `${Number.isInteger(n) ? n : n.toFixed(2)} ${moneda.toUpperCase()}`;
 }
 
-/** Lo que dice la tarjeta: el título grande y la línea de abajo. */
+/**
+ * Lo que dice la tarjeta. C-REGALO-PAGA-TRANSPORTE (Richard, 1 dic 2026): el regalo paga el TRANSPORTE
+ * (el viaje o el envío), las comisiones del conductor o las del comercio. Nunca la comida ni los
+ * productos: ninguna frase lo puede dar a entender.
+ */
 export function textosRegalo(
   r: RegaloCuenta,
   idioma: 'es' | 'en',
-  quien: 'cliente' | 'conductor',
-): { titulo: string; detalle: string; etiqueta: string } {
+  quien: QuienRegalo,
+): {
+  etiqueta: string;
+  saldo: string;
+  valor: string;
+  titulo: string;
+  uso: string;
+  estado: string | null;
+} {
   const en = idioma === 'en';
   const valor = montoRegalo(r.monto, r.moneda);
   const nombres = new Map(Object.entries(en ? PASOS.en : PASOS.es));
@@ -86,34 +101,34 @@ export function textosRegalo(
     pasos.length <= 1
       ? (pasos[0] ?? '')
       : `${pasos.slice(0, -1).join(', ')} ${en ? 'and' : 'y'} ${pasos.at(-1)}`;
-  const titulo = en ? `You have ${valor} as a gift` : `Tienes ${valor} de regalo`;
-  const etiqueta = en ? 'Divoox gift card' : 'Tarjeta regalo Divoox';
-  if (r.estado === 'listo')
-    return {
-      titulo,
-      etiqueta,
-      detalle:
-        quien === 'conductor'
-          ? en
-            ? 'It’s already in your balance: it covers the Divoox fee on your next trips.'
-            : 'Ya está en tu saldo: cubre la comisión de Divoox de tus próximas carreras.'
-          : en
-            ? 'It’s already in your balance: use it on your next order or ride.'
-            : 'Ya está en tu saldo: úsalo en tu próximo pedido o viaje.',
-    };
-  if (r.estado === 'por_usar')
-    return {
-      titulo,
-      etiqueta,
-      detalle: en
-        ? `It’s already in your balance. To use it you still need to ${lista}.`
-        : `Ya está en tu saldo. Para usarlo te falta ${lista}.`,
-    };
+  const uso =
+    quien === 'conductor'
+      ? en
+        ? 'It covers the Divoox fees on your next trips.'
+        : 'Cubre las comisiones de Divoox de tus próximos viajes.'
+      : quien === 'comercio'
+        ? en
+          ? 'It covers the Divoox fees on your next sales.'
+          : 'Cubre las comisiones de Divoox de tus próximas ventas.'
+        : en
+          ? 'Use it to pay for your next ride or your food delivery fee.'
+          : 'Úsalo para pagar tu próximo viaje o el envío de tu comida.';
+  const estado =
+    r.estado === 'por_usar'
+      ? en
+        ? `To use it you still need to ${lista}.`
+        : `Para usarlo te falta ${lista}.`
+      : r.estado === 'por_recibir'
+        ? en
+          ? `To receive it you still need to ${lista}.`
+          : `Para recibirlo te falta ${lista}.`
+        : null;
   return {
-    titulo,
-    etiqueta,
-    detalle: en
-      ? `It’s waiting for you. To receive it you still need to ${lista}.`
-      : `Te está esperando. Para recibirlo te falta ${lista}.`,
+    etiqueta: en ? 'Gift card' : 'Tarjeta regalo',
+    saldo: en ? 'Gift balance' : 'Saldo de regalo',
+    valor,
+    titulo: en ? `You have ${valor} as a gift` : `Tienes ${valor} de regalo`,
+    uso,
+    estado,
   };
 }
