@@ -1,0 +1,820 @@
+import {
+  errorNombre,
+  errorPlaca,
+  errorAnioVehiculo,
+  nombreLimpio,
+  sugerirCorreo,
+  fichasDe,
+  type Idioma,
+} from '@tumbite/compartido';
+import type { Env } from '../env';
+import type { Persona } from './memoria';
+import type { IdiomaCamila } from './identidad';
+
+/**
+ * C-CAMILA-FORMULARIO (1 dic 2026, Richard por Gerencia: «que tome el control por WhatsApp de los datos
+ * de cada usuario») — todos los países. El formulario por conversación de Camila: pide UN dato a la vez,
+ * lo valida con las mismas reglas del formulario de la web y del registro, lo guarda y sigue con el
+ * próximo. Al final confirma qué quedó guardado y qué le falta.
+ *
+ * - «Postulación a Gerente de Zona»: los mismos datos del formulario de divoox.com/zone-managers, se
+ *   guarda con `guardarPostulacionGerente` (la misma tabla, el mismo aviso al equipo, visible en
+ *   «Postulaciones de Gerente de Zona»). La puede hacer cualquiera (la web también es pública); el
+ *   celular sale del número que escribe por WhatsApp.
+ * - «Mi ficha» (solo con cuenta, y solo la ficha de ESA cuenta): nombre completo, ciudad (de la lista de
+ *   ciudades abiertas, sin listarlas nunca) y vehículo (con `registrarVehiculoDeConductor`, las mismas
+ *   reglas de Driver). Cada cambio queda en la auditoría.
+ * - Nunca cambia correo, teléfono ni datos de cobro (eso pide código de verificación y va aparte).
+ * - «cancelar», «salir», «después» lo detienen en cualquier momento; lo ya guardado queda.
+ * Ficha de cómo lo hacen los grandes: docs/investigaciones-rea/2026-12-01-camila-formulario-whatsapp.md
+ */
+
+export type TipoFormulario = 'postulacion' | 'ficha';
+type Datos = Record<string, string>;
+type Estado = { tipo: TipoFormulario; campo: string; datos: Datos };
+export type Turno = { respuesta: string; herramienta: string };
+
+type Ctx = {
+  env: Env;
+  db: D1Database;
+  persona: Persona;
+  idioma: IdiomaCamila;
+  sinCuenta: boolean;
+};
+
+const normal = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9@.+ -]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const SALIR =
+  /^(cancelar|cancela|salir|despues|luego|ahora no|no gracias|parar|stop|cancel|later|exit|not now)\b/;
+const SI = /^(si|sii|claro|ok|okay|dale|de una|por supuesto|acepto|yes|yeah|sure|i accept)\b/;
+const NO = /^(no|nop|nope|negativo)\b/;
+export const QUIERE_SER_GERENTE =
+  /\b(ser|quiero ser|postular(me)?|postularme|aplicar|como (me hago|ser|llego a ser))\b.{0,30}\bgerente\b|\b(become|apply).{0,30}\bzone manager\b/;
+export const QUIERE_COMPLETAR_FICHA =
+  /\b(completar|terminar|actualizar|llenar|arreglar)\b.{0,25}\b(mis datos|datos|perfil|ficha|registro|cuenta)\b|\bcomplete my (profile|details|account)\b/;
+
+const es = (c: Ctx) => c.idioma !== 'en';
+const t = (c: Ctx, textoEs: string, textoEn: string) => (es(c) ? textoEs : textoEn);
+
+// ───────────────────────── estado (una fila por persona) ─────────────────────────
+
+async function leerEstado(db: D1Database, personaId: string): Promise<Estado | null> {
+  const f = await db
+    .prepare(
+      "SELECT tipo, campo, datos_json FROM camila_formularios WHERE persona_id = ? AND actualizado_en > datetime('now', '-3 days')",
+    )
+    .bind(personaId)
+    .first<{ tipo: TipoFormulario; campo: string; datos_json: string }>();
+  if (!f) return null;
+  let datos: Datos;
+  try {
+    datos = JSON.parse(f.datos_json) as Datos;
+  } catch {
+    datos = {};
+  }
+  return { tipo: f.tipo, campo: f.campo, datos };
+}
+
+async function guardarEstado(db: D1Database, personaId: string, e: Estado) {
+  await db
+    .prepare(
+      `INSERT INTO camila_formularios (persona_id, tipo, campo, datos_json) VALUES (?, ?, ?, ?)
+       ON CONFLICT(persona_id) DO UPDATE SET tipo = excluded.tipo, campo = excluded.campo,
+         datos_json = excluded.datos_json, actualizado_en = datetime('now')`,
+    )
+    .bind(personaId, e.tipo, e.campo, JSON.stringify(e.datos).slice(0, 8000))
+    .run();
+}
+
+async function borrarEstado(db: D1Database, personaId: string) {
+  await db.prepare('DELETE FROM camila_formularios WHERE persona_id = ?').bind(personaId).run();
+}
+
+// ───────────────────────── postulación a Gerente de Zona ─────────────────────────
+
+type Paso = {
+  campo: string;
+  pregunta: (c: Ctx, d: Datos) => string;
+  /** Devuelve el valor guardable o un aviso de error (en el idioma de la persona). */
+  leer: (c: Ctx, crudo: string, d: Datos) => { valor: string } | { error: string };
+  /** Se salta si ya hay dato (de la cuenta) o si no aplica. */
+  saltar?: (d: Datos) => boolean;
+};
+
+const HORAS = new Map([
+  ['1', '1-2'],
+  ['2', '3-4'],
+  ['3', '5-6'],
+  ['4', 'completo'],
+]);
+
+const libre =
+  (min: number, max: number, avisoEs: string, avisoEn: string) =>
+  (c: Ctx, crudo: string): { valor: string } | { error: string } => {
+    const v = crudo.trim();
+    if (v.length < min) return { error: t(c, avisoEs, avisoEn) };
+    return { valor: v.slice(0, max) };
+  };
+
+const siNo = (c: Ctx, crudo: string): { valor: string } | { error: string } => {
+  const n = normal(crudo);
+  if (SI.test(n)) return { valor: 'si' };
+  if (NO.test(n)) return { valor: 'no' };
+  return { error: t(c, 'Respóndeme «sí» o «no».', 'Just answer “yes” or “no.”') };
+};
+
+const PASOS_POSTULACION: Paso[] = [
+  {
+    campo: 'nombre',
+    saltar: (d) => Boolean(d.nombre),
+    pregunta: (c) => t(c, '¿Cuál es tu nombre completo?', 'What is your full name?'),
+    leer: (c, crudo) => {
+      const m = errorNombre(crudo, c.idioma as Idioma, true);
+      return m ? { error: m } : { valor: nombreLimpio(crudo) };
+    },
+  },
+  {
+    campo: 'documento',
+    pregunta: (c) =>
+      t(c, '¿Cuál es tu número de cédula o documento de identidad?', 'What is your ID number?'),
+    leer: libre(4, 30, 'Escríbeme tu número de documento.', 'Send me your ID number.'),
+  },
+  {
+    campo: 'correo',
+    saltar: (d) => Boolean(d.correo),
+    pregunta: (c) => t(c, '¿A qué correo te escribimos?', 'What email should we use?'),
+    leer: (c, crudo, d) => {
+      const v = crudo.trim().toLowerCase();
+      // La errata que se confirmó con «sí».
+      if (d._sugerido && SI.test(normal(crudo))) return { valor: d._sugerido };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))
+        return {
+          error: t(
+            c,
+            'Ese correo no se ve completo. Escríbelo de nuevo.',
+            'That email looks incomplete. Please type it again.',
+          ),
+        };
+      const sugerido = sugerirCorreo(v);
+      if (sugerido && sugerido !== v) {
+        d._sugerido = sugerido;
+        return {
+          error: t(
+            c,
+            `¿Quisiste decir ${sugerido}? Responde «sí» o escribe el correcto.`,
+            `Did you mean ${sugerido}? Answer “yes” or type the right one.`,
+          ),
+        };
+      }
+      return { valor: v };
+    },
+  },
+  {
+    campo: 'celular',
+    saltar: (d) => Boolean(d.celular),
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Cuál es tu número de celular, con el código de tu país? Por ejemplo, +58 412 000 0000.',
+        'What is your mobile number, with your country code? For example, +1 248 000 0000.',
+      ),
+    leer: (c, crudo) => {
+      const v = crudo.replace(/[^\d+]/g, '');
+      return /^\+\d{8,15}$/.test(v)
+        ? { valor: v }
+        : {
+            error: t(
+              c,
+              'Empieza con el código de tu país, por ejemplo +58 o +1.',
+              'Start with your country code, for example +58 or +1.',
+            ),
+          };
+    },
+  },
+  {
+    campo: 'pais',
+    saltar: (d) => Boolean(d.pais),
+    pregunta: (c) => t(c, '¿En qué país vives?', 'What country do you live in?'),
+    leer: libre(2, 80, 'Escríbeme tu país.', 'Tell me your country.'),
+  },
+  {
+    campo: 'zona',
+    pregunta: (c) =>
+      t(
+        c,
+        '¿En qué ciudad o zona quieres ser Gerente?',
+        'In which city or area do you want to be a Zone Manager?',
+      ),
+    leer: libre(2, 120, 'Escríbeme tu ciudad o zona.', 'Tell me your city or area.'),
+  },
+  {
+    campo: 'tieneLocal',
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Tienes un local u oficina para atender a tu equipo?',
+        'Do you have a shop or office to meet your team?',
+      ),
+    leer: siNo,
+  },
+  {
+    campo: 'localDireccion',
+    saltar: (d) => d.tieneLocal !== 'si',
+    pregunta: (c) =>
+      t(c, '¿Cuál es la dirección del local?', 'What is the address of your shop or office?'),
+    leer: libre(6, 240, 'Escríbeme la dirección completa.', 'Send me the full address.'),
+  },
+  {
+    campo: 'dedicacion',
+    pregunta: (c) => t(c, '¿A qué te dedicas hoy?', 'What do you do today?'),
+    leer: libre(3, 300, 'Cuéntame un poco más.', 'Tell me a little more.'),
+  },
+  {
+    campo: 'experiencia',
+    pregunta: (c) =>
+      t(
+        c,
+        'Cuéntame tu experiencia dirigiendo gente o un negocio.',
+        'Tell me about your experience leading people or a business.',
+      ),
+    leer: libre(
+      10,
+      1500,
+      'Cuéntame un poco más, con tus palabras.',
+      'Tell me a bit more, in your own words.',
+    ),
+  },
+  {
+    campo: 'horas',
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Cuántas horas al día le dedicarías?\n\n1. De 1 a 2\n2. De 3 a 4\n3. De 5 a 6\n4. Tiempo completo\n\nResponde con el número.',
+        'How many hours a day would you give it?\n\n1. 1 to 2\n2. 3 to 4\n3. 5 to 6\n4. Full time\n\nAnswer with the number.',
+      ),
+    leer: (c, crudo) => {
+      const n = normal(crudo).match(/^[1-4]\b/)?.[0];
+      const v = n ? HORAS.get(n) : /completo|full/.test(normal(crudo)) ? 'completo' : undefined;
+      return v
+        ? { valor: v }
+        : {
+            error: t(
+              c,
+              'Respóndeme con un número del 1 al 4.',
+              'Answer with a number from 1 to 4.',
+            ),
+          };
+    },
+  },
+  {
+    campo: 'comoConsigue',
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Cómo conseguirías conductores, negocios y clientes en tu zona?',
+        'How would you bring in drivers, businesses and customers in your area?',
+      ),
+    leer: libre(10, 1500, 'Cuéntame un poco más.', 'Tell me a little more.'),
+  },
+  {
+    campo: 'conoceLineas',
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Conoces líneas de taxi o mototaxi en tu zona?',
+        'Do you know taxi or moto-taxi groups in your area?',
+      ),
+    leer: siNo,
+  },
+  {
+    campo: 'lineasDetalle',
+    saltar: (d) => d.conoceLineas !== 'si',
+    pregunta: (c) => t(c, '¿Cuáles? Cuéntame un poco.', 'Which ones? Tell me a little.'),
+    leer: libre(2, 600, 'Cuéntame cuáles.', 'Tell me which ones.'),
+  },
+  {
+    campo: 'redes',
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Tienes redes sociales para compartir? Escribe el enlace o el usuario, o «no».',
+        'Any social media to share? Send the link or username, or “no.”',
+      ),
+    leer: (_c, crudo) => ({ valor: NO.test(normal(crudo)) ? '' : crudo.trim().slice(0, 300) }),
+  },
+  {
+    campo: 'porque',
+    pregunta: (c) => t(c, '¿Por qué quieres el cargo?', 'Why do you want the role?'),
+    leer: libre(
+      10,
+      1500,
+      'Cuéntame un poco más, con tus palabras.',
+      'Tell me a bit more, in your own words.',
+    ),
+  },
+  {
+    campo: 'acepta',
+    pregunta: (c) =>
+      t(
+        c,
+        'Último paso.\n\nPara enviarla, ¿aceptas los Términos (https://divoox.com/es/terms) y la Política de privacidad (https://divoox.com/es/privacy), y que la Gerencia te contacte?',
+        'Last step.\n\nTo send it, do you accept the Terms (https://divoox.com/terms) and the Privacy Policy (https://divoox.com/privacy), and being contacted by Divoox Management?',
+      ),
+    leer: (c, crudo) =>
+      SI.test(normal(crudo))
+        ? { valor: 'si' }
+        : { error: t(c, 'Para enviarla necesito tu «sí».', 'I need your “yes” to send it.') },
+  },
+];
+
+async function prellenarPostulacion(c: Ctx): Promise<Datos> {
+  const d: Datos = {};
+  if (c.persona.telefono) d.celular = c.persona.telefono;
+  if (!c.persona.usuario_id || c.sinCuenta) return d;
+  const u = await c.db
+    .prepare(
+      `SELECT u.nombre, u.correo, u.correo_confirmado_en, u.telefono, z.pais, z.nombre AS ciudad
+         FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id WHERE u.id = ?`,
+    )
+    .bind(c.persona.usuario_id)
+    .first<{
+      nombre: string;
+      correo: string;
+      correo_confirmado_en: string | null;
+      telefono: string | null;
+      pais: string | null;
+      ciudad: string | null;
+    }>();
+  if (!u) return d;
+  if (!errorNombre(u.nombre, c.idioma as Idioma, true)) d.nombre = nombreLimpio(u.nombre);
+  if (u.correo_confirmado_en && u.correo) d.correo = u.correo.toLowerCase();
+  if (!d.celular && u.telefono?.startsWith('+')) d.celular = u.telefono;
+  if (u.pais) d.pais = u.pais === 'VE' ? 'Venezuela' : u.pais === 'US' ? 'Estados Unidos' : u.pais;
+  return d;
+}
+
+// ───────────────────────── mi ficha ─────────────────────────
+
+type DatosFicha = {
+  usuarioId: string;
+  nombre: string;
+  rol: string;
+  zonaId: string | null;
+  pais: string | null;
+  vehiculos: number;
+};
+
+async function leerFicha(c: Ctx): Promise<DatosFicha | null> {
+  if (!c.persona.usuario_id || c.sinCuenta) return null;
+  const u = await c.db
+    .prepare(
+      `SELECT u.id, u.nombre, u.rol, u.zona_id, COALESCE(z.pais, u.lugar_pais) AS pais,
+         (SELECT COUNT(*) FROM vehiculos v WHERE v.conductor_id = u.id AND v.estado != 'retirado') AS vehiculos
+         FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id WHERE u.id = ? AND u.activo = 1`,
+    )
+    .bind(c.persona.usuario_id)
+    .first<{
+      id: string;
+      nombre: string;
+      rol: string;
+      zona_id: string | null;
+      pais: string | null;
+      vehiculos: number;
+    }>();
+  if (!u) return null;
+  return {
+    usuarioId: u.id,
+    nombre: u.nombre,
+    rol: u.rol,
+    zonaId: u.zona_id,
+    pais: u.pais,
+    vehiculos: Number(u.vehiculos ?? 0),
+  };
+}
+
+const TIPOS_VEHICULO: Record<string, string> = {
+  moto: 'moto',
+  carro: 'carro',
+  auto: 'carro',
+  car: 'carro',
+  motorcycle: 'moto',
+};
+
+const PASOS_FICHA: (Paso & { aplica: (f: DatosFicha, d: Datos) => boolean })[] = [
+  {
+    campo: 'nombre',
+    aplica: (f, d) => !d.nombre && Boolean(errorNombre(f.nombre, 'es', true)),
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Cuál es tu nombre completo, con tu apellido?',
+        'What is your full name, with your last name?',
+      ),
+    leer: (c, crudo) => {
+      const m = errorNombre(crudo, c.idioma as Idioma, true);
+      return m ? { error: m } : { valor: nombreLimpio(crudo) };
+    },
+  },
+  {
+    campo: 'ciudad',
+    aplica: (f, d) => f.rol === 'repartidor' && !f.zonaId && !d.ciudad && d._sinCiudad !== '1',
+    pregunta: (c) => t(c, '¿En qué ciudad vas a trabajar?', 'Which city will you work in?'),
+    leer: libre(2, 80, 'Escríbeme el nombre de tu ciudad.', 'Tell me the name of your city.'),
+  },
+  {
+    campo: 'tipo',
+    aplica: (f, d) => f.rol === 'repartidor' && f.vehiculos === 0 && !d.tipo,
+    pregunta: (c) =>
+      t(c, '¿Con qué vas a trabajar: moto o carro?', 'What will you drive: motorcycle or car?'),
+    leer: (c, crudo) => {
+      const n = normal(crudo);
+      const tipo = Object.entries(TIPOS_VEHICULO).find(([k]) => n.includes(k))?.[1];
+      return tipo
+        ? { valor: tipo }
+        : { error: t(c, 'Respóndeme «moto» o «carro».', 'Answer “motorcycle” or “car.”') };
+    },
+  },
+  {
+    campo: 'marca',
+    aplica: (f, d) => Boolean(d.tipo) && !d.marca && f.vehiculos === 0,
+    pregunta: (c) => t(c, '¿De qué marca es?', 'What make is it?'),
+    leer: libre(2, 40, 'Escríbeme la marca.', 'Tell me the make.'),
+  },
+  {
+    campo: 'modelo',
+    aplica: (f, d) => Boolean(d.tipo) && !d.modelo && f.vehiculos === 0,
+    pregunta: (c) => t(c, '¿Qué modelo?', 'What model?'),
+    leer: libre(1, 40, 'Escríbeme el modelo.', 'Tell me the model.'),
+  },
+  {
+    campo: 'color',
+    aplica: (f, d) => Boolean(d.tipo) && !d.color && f.vehiculos === 0,
+    pregunta: (c) => t(c, '¿De qué color es?', 'What color is it?'),
+    leer: libre(3, 30, 'Escríbeme el color.', 'Tell me the color.'),
+  },
+  {
+    campo: 'anio',
+    aplica: (f, d) => Boolean(d.tipo) && !d.anio && f.vehiculos === 0,
+    pregunta: (c) => t(c, '¿De qué año es?', 'What year is it?'),
+    leer: (c, crudo) => {
+      const v = crudo.trim().match(/\d{4}/)?.[0] ?? crudo.trim();
+      const m = errorAnioVehiculo(v, c.idioma as Idioma);
+      return m ? { error: m } : { valor: v };
+    },
+  },
+  {
+    campo: 'placa',
+    aplica: (f, d) => Boolean(d.tipo) && !d.placa && f.vehiculos === 0,
+    pregunta: (c) => t(c, '¿Cuál es la placa?', 'What is the license plate?'),
+    leer: (c, crudo, d) => {
+      const v = crudo.toUpperCase().replace(/[\s-]/g, '');
+      const m = errorPlaca(v, c.idioma as Idioma, d._pais || null);
+      return m ? { error: m } : { valor: v };
+    },
+  },
+  {
+    campo: 'placaEstado',
+    aplica: (f, d) => Boolean(d.placa) && !d.placaEstado && f.pais === 'US' && f.vehiculos === 0,
+    pregunta: (c) =>
+      t(
+        c,
+        '¿Qué estado emitió la placa? Dos letras, por ejemplo MI.',
+        'Which state issued the plate? Two letters, for example MI.',
+      ),
+    leer: (c, crudo) => {
+      const v = crudo.trim().toUpperCase();
+      return /^[A-Z]{2}$/.test(v)
+        ? { valor: v }
+        : { error: t(c, 'Son dos letras, por ejemplo MI.', 'Two letters, for example MI.') };
+    },
+  },
+];
+
+async function auditar(db: D1Database, usuarioId: string, accion: string, despues: unknown) {
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, NULL, ?)',
+    )
+    .bind(
+      usuarioId,
+      accion,
+      `usuario:${usuarioId}`,
+      JSON.stringify({ ...((despues as object) ?? {}), por: 'camila' }),
+    )
+    .run();
+}
+
+/** La ciudad escrita, contra las ciudades abiertas (sin listarlas nunca). */
+async function ciudadDe(db: D1Database, escrito: string, pais: string | null) {
+  const buscado = normal(escrito);
+  const { results } = await db
+    .prepare('SELECT id, nombre, pais FROM zonas WHERE activa = 1')
+    .all<{ id: string; nombre: string; pais: string }>();
+  const candidatas = results.filter((z) => !pais || z.pais === pais);
+  const exacta = candidatas.filter((z) => normal(z.nombre) === buscado);
+  if (exacta.length === 1) return exacta[0]!;
+  const parecida = candidatas.filter(
+    (z) => normal(z.nombre).includes(buscado) || buscado.includes(normal(z.nombre).split(' (')[0]!),
+  );
+  return parecida.length === 1 ? parecida[0]! : null;
+}
+
+// ───────────────────────── el turno ─────────────────────────
+
+function siguientePaso<P extends Paso>(pasos: P[], d: Datos, aplica?: (p: P) => boolean): P | null {
+  return (
+    pasos.find((p) => !(p.campo in d) && !p.saltar?.(d) && (aplica ? aplica(p) : true)) ?? null
+  );
+}
+
+async function cerrarPostulacion(c: Ctx, d: Datos): Promise<Turno> {
+  const { esquemaPostulacion, guardarPostulacionGerente } =
+    await import('../rutas/postulacionesGerente');
+  const leido = esquemaPostulacion(c.idioma as Idioma).safeParse({
+    ...d,
+    localDireccion: d.localDireccion ?? '',
+    lineasDetalle: d.lineasDetalle ?? '',
+    redes: d.redes ?? '',
+    acepta: true,
+    idioma: c.idioma,
+  });
+  if (!leido.success) {
+    // Un dato no pasó la regla del formulario de la web: se vuelve a pedir ESE dato.
+    const campo = String(leido.error.issues[0]?.path?.[0] ?? '');
+    const paso = PASOS_POSTULACION.find((p) => p.campo === campo);
+    const aviso = leido.error.issues[0]?.message ?? '';
+    if (paso) {
+      const datos = Object.fromEntries(Object.entries(d).filter(([k]) => k !== campo));
+      await guardarEstado(c.db, c.persona.id, { tipo: 'postulacion', campo, datos });
+      return { respuesta: `${aviso}\n\n${paso.pregunta(c, datos)}`, herramienta: 'formulario' };
+    }
+    await borrarEstado(c.db, c.persona.id);
+    return { respuesta: aviso, herramienta: 'formulario' };
+  }
+  const sitio = (c.env.SITIO_URL ?? 'https://divoox.com').replace(/\/+$/, '');
+  await guardarPostulacionGerente(c.env, c.db, leido.data, sitio);
+  await borrarEstado(c.db, c.persona.id);
+  const primero = leido.data.nombre.split(/\s+/)[0] ?? '';
+  return {
+    herramienta: 'postulacion_gerente',
+    respuesta: t(
+      c,
+      `¡Listo, ${primero}! Recibí tu postulación como Gerente de Zona.\n\nQuedó guardado:\n• Zona: ${leido.data.zona}, ${leido.data.pais}\n• Correo: ${leido.data.correo}\n• Celular: ${leido.data.celular}\n\nLa Gerencia la va a revisar y te contacta por teléfono o por correo.`,
+      `Done, ${primero}! I received your Zone Manager application.\n\nSaved:\n• Area: ${leido.data.zona}, ${leido.data.pais}\n• Email: ${leido.data.correo}\n• Phone: ${leido.data.celular}\n\nDivoox Management will review it and contact you by phone or email.`,
+    ),
+  };
+}
+
+async function resumenFicha(c: Ctx, guardado: string[]): Promise<Turno> {
+  await borrarEstado(c.db, c.persona.id);
+  let faltan: string[] = [];
+  if (c.persona.usuario_id) {
+    try {
+      const { barraActivacion } = await import('../activacion');
+      const { faltanDeBarra } = await import('../kycSimple');
+      const barra = await barraActivacion(c.db, c.persona.usuario_id, c.env);
+      faltan = fichasDe(faltanDeBarra(barra), c.idioma as Idioma)
+        .filter((f) => !f.loHaceDivoox)
+        .map((f) => f.que);
+    } catch (e) {
+      console.error('camila: lo que falta tras la ficha', e);
+    }
+  }
+  const lineas = [
+    guardado.length
+      ? t(
+          c,
+          `Listo. Quedó guardado:\n${guardado.map((g) => `• ${g}`).join('\n')}`,
+          `Done. Saved:\n${guardado.map((g) => `• ${g}`).join('\n')}`,
+        )
+      : t(c, 'Tu ficha ya tiene esos datos.', 'Your profile already has that.'),
+    faltan.length
+      ? t(
+          c,
+          `Todavía te falta:\n${faltan.map((f) => `• ${f}`).join('\n')}`,
+          `You still need:\n${faltan.map((f) => `• ${f}`).join('\n')}`,
+        )
+      : '',
+  ].filter(Boolean);
+  return { respuesta: lineas.join('\n\n'), herramienta: 'ficha_lista' };
+}
+
+/** Guarda en su ficha lo que ya está completo (nombre, ciudad o el vehículo entero). */
+async function guardarEnFicha(
+  c: Ctx,
+  f: DatosFicha,
+  campo: string,
+  d: Datos,
+): Promise<string | null> {
+  if (campo === 'nombre') {
+    await c.db
+      .prepare('UPDATE usuarios SET nombre = ? WHERE id = ?')
+      .bind(d.nombre, f.usuarioId)
+      .run();
+    await auditar(c.db, f.usuarioId, 'camila.ficha_nombre', { nombre: d.nombre });
+    return t(c, `Nombre: ${d.nombre}`, `Name: ${d.nombre}`);
+  }
+  if (campo === 'ciudad') {
+    const zona = await ciudadDe(c.db, d.ciudad ?? '', f.pais);
+    if (!zona) return null;
+    const { asignarCiudadElegida } = await import('../ciudadConductor');
+    await asignarCiudadElegida(c.env, c.db, f.usuarioId, zona.id);
+    await auditar(c.db, f.usuarioId, 'camila.ficha_ciudad', { zonaId: zona.id });
+    return t(c, `Ciudad: ${zona.nombre}`, `City: ${zona.nombre}`);
+  }
+  return null;
+}
+
+/**
+ * El turno del formulario: si la persona está en uno, toma su respuesta; si pide empezar uno, lo empieza.
+ * Devuelve null cuando el mensaje no es para el formulario (sigue la conversación de siempre).
+ */
+export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno | null> {
+  const n = normal(escrito);
+  let estado = await leerEstado(c.db, c.persona.id);
+  if (estado && SALIR.test(n)) {
+    await borrarEstado(c.db, c.persona.id);
+    return {
+      herramienta: 'formulario_cancelado',
+      respuesta: t(
+        c,
+        'Listo, lo dejamos aquí. Lo que ya me diste quedó guardado. Cuando quieras seguimos.',
+        'Okay, we stop here. What you already told me is saved. We can continue anytime.',
+      ),
+    };
+  }
+  if (!estado) {
+    if (QUIERE_SER_GERENTE.test(n)) {
+      if (c.persona.usuario_id) {
+        const ya = await c.db
+          .prepare('SELECT 1 FROM gerentes_zona WHERE usuario_id = ? AND fin_en IS NULL')
+          .bind(c.persona.usuario_id)
+          .first();
+        if (ya)
+          return {
+            herramienta: 'ya_es_gerente',
+            respuesta: t(
+              c,
+              'Ya eres Gerente de Zona en Divoox. Tu equipo está en «Mi equipo» de Divoox Driver.',
+              'You are already a Divoox Zone Manager. Your team is in “My team” in Divoox Driver.',
+            ),
+          };
+      }
+      const datos = await prellenarPostulacion(c);
+      if (datos.celular) {
+        const repetida = await c.db
+          .prepare(
+            "SELECT 1 FROM postulaciones_gerente WHERE celular = ? AND estado IN ('nueva', 'en_revision') LIMIT 1",
+          )
+          .bind(datos.celular.replace(/[^\d+]/g, ''))
+          .first();
+        if (repetida)
+          return {
+            herramienta: 'postulacion_repetida',
+            respuesta: t(
+              c,
+              'Ya recibimos tu postulación como Gerente de Zona. La Gerencia la está revisando y te contacta por teléfono o por correo.',
+              'We already received your Zone Manager application. Divoox Management is reviewing it and will contact you by phone or email.',
+            ),
+          };
+      }
+      const paso = siguientePaso(PASOS_POSTULACION, datos);
+      if (!paso) return null;
+      await guardarEstado(c.db, c.persona.id, { tipo: 'postulacion', campo: paso.campo, datos });
+      return {
+        herramienta: 'formulario',
+        respuesta: `${t(c, '¡Qué bueno! Te ayudo con tu postulación como Gerente de Zona.\nTe hago unas preguntas, una por una.', 'Great! I’ll help you apply as a Zone Manager.\nI’ll ask you a few questions, one at a time.')}\n\n${paso.pregunta(c, datos)}`,
+      };
+    }
+    if (QUIERE_COMPLETAR_FICHA.test(n)) {
+      const f = await leerFicha(c);
+      if (!f)
+        return {
+          herramienta: 'formulario',
+          respuesta: t(
+            c,
+            'Para completar tus datos, escríbeme desde el celular de tu cuenta de Divoox.',
+            'To complete your details, write to me from the phone number on your Divoox account.',
+          ),
+        };
+      const datos: Datos = { _pais: f.pais ?? '' };
+      const paso = siguientePaso(PASOS_FICHA, datos, (p) => p.aplica(f, datos));
+      if (!paso) return resumenFicha(c, []);
+      await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: paso.campo, datos });
+      return { herramienta: 'formulario', respuesta: paso.pregunta(c, datos) };
+    }
+    return null;
+  }
+
+  // Está en un formulario: su mensaje es la respuesta al dato que se le pidió.
+  if (estado.tipo === 'postulacion') {
+    const paso = PASOS_POSTULACION.find((p) => p.campo === estado!.campo);
+    if (!paso) {
+      await borrarEstado(c.db, c.persona.id);
+      return null;
+    }
+    const datos = { ...estado.datos };
+    const r = paso.leer(c, escrito, datos);
+    if ('error' in r) {
+      await guardarEstado(c.db, c.persona.id, { ...estado, datos });
+      return {
+        herramienta: 'formulario',
+        respuesta: r.error.includes('?') ? r.error : `${r.error}\n\n${paso.pregunta(c, datos)}`,
+      };
+    }
+    datos[paso.campo] = r.valor;
+    delete datos._sugerido;
+    const otro = siguientePaso(PASOS_POSTULACION, datos);
+    if (!otro) return cerrarPostulacion(c, datos);
+    estado = { tipo: 'postulacion', campo: otro.campo, datos };
+    await guardarEstado(c.db, c.persona.id, estado);
+    return { herramienta: 'formulario', respuesta: otro.pregunta(c, datos) };
+  }
+
+  // Mi ficha.
+  const f = await leerFicha(c);
+  if (!f) {
+    await borrarEstado(c.db, c.persona.id);
+    return null;
+  }
+  const paso = PASOS_FICHA.find((p) => p.campo === estado!.campo);
+  if (!paso) {
+    await borrarEstado(c.db, c.persona.id);
+    return null;
+  }
+  const datos = { ...estado.datos };
+  const r = paso.leer(c, escrito, datos);
+  if ('error' in r)
+    return { herramienta: 'formulario', respuesta: `${r.error}\n\n${paso.pregunta(c, datos)}` };
+  datos[paso.campo] = r.valor;
+  const guardado = (datos._guardado ?? '').split('\n').filter(Boolean);
+  const nuevo = await guardarEnFicha(c, f, paso.campo, datos);
+  if (paso.campo === 'ciudad' && !nuevo) {
+    // No es una ciudad abierta: se dice sin listar ninguna y el formulario sigue con lo demás.
+    datos._sinCiudad = '1';
+    delete datos.ciudad;
+    guardado.push(
+      t(
+        c,
+        `Ciudad: todavía no abrimos en ${r.valor}; te avisamos apenas abramos ahí`,
+        `City: we are not in ${r.valor} yet; we will let you know as soon as we open there`,
+      ),
+    );
+  } else if (nuevo) guardado.push(nuevo);
+  // El vehículo se guarda entero, con las reglas de Driver, cuando ya están todos sus datos.
+  const fichaAhora = { ...f, zonaId: paso.campo === 'ciudad' && nuevo ? 'ya' : f.zonaId };
+  let otro = siguientePaso(PASOS_FICHA, datos, (p) => p.aplica(fichaAhora, datos));
+  if (!otro && datos.tipo && f.vehiculos === 0) {
+    try {
+      const { registrarVehiculoDeConductor } = await import('../rutas/servicios');
+      await registrarVehiculoDeConductor(
+        c.db,
+        f.usuarioId,
+        {
+          tipo: datos.tipo,
+          marca: datos.marca ?? '',
+          modelo: datos.modelo ?? '',
+          color: datos.color ?? '',
+          anio: datos.anio ? Number(datos.anio) : null,
+          placa: datos.placa ?? '',
+          placaEstado: datos.placaEstado ?? '',
+        },
+        c.idioma as Idioma,
+      );
+      await auditar(c.db, f.usuarioId, 'camila.ficha_vehiculo', {
+        tipo: datos.tipo,
+        placa: datos.placa,
+      });
+      guardado.push(
+        t(
+          c,
+          `Vehículo: ${datos.tipo} ${datos.marca} ${datos.modelo}, ${datos.color}, placa ${datos.placa}`,
+          `Vehicle: ${datos.tipo} ${datos.marca} ${datos.modelo}, ${datos.color}, plate ${datos.placa}`,
+        ),
+      );
+    } catch (e) {
+      // La regla de Driver no lo dejó (por ejemplo, una placa ya registrada): se pide la placa otra vez.
+      const aviso = e instanceof Error ? e.message : String(e);
+      delete datos.placa;
+      delete datos.placaEstado;
+      datos._guardado = guardado.join('\n');
+      await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: 'placa', datos });
+      return {
+        herramienta: 'formulario',
+        respuesta: `${aviso}\n\n${t(c, '¿Cuál es la placa?', 'What is the license plate?')}`,
+      };
+    }
+    otro = null;
+  }
+  if (!otro) return resumenFicha(c, guardado);
+  datos._guardado = guardado.join('\n');
+  await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: otro.campo, datos });
+  return { herramienta: 'formulario', respuesta: otro.pregunta(c, datos) };
+}

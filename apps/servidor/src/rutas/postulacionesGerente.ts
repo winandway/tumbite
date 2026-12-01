@@ -261,6 +261,71 @@ function adminsDe(env: Env): string[] {
     .filter(Boolean);
 }
 
+/**
+ * C-POSTULACION-GERENTE / C-CAMILA-FORMULARIO (1 dic 2026): guardar una postulación ya validada, con el
+ * aviso al equipo y la confirmación al postulante. La usan el formulario de la web y Camila (WhatsApp y
+ * chat): una sola pieza, la misma tabla y el mismo aviso.
+ */
+export async function guardarPostulacionGerente(
+  env: Env,
+  db: D1Database,
+  d: PostulacionGerente,
+  sitio: string,
+): Promise<string> {
+  const id = nuevoId();
+  const prueba = esCorreoDePrueba(d.correo);
+  await db
+    .prepare(
+      `INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona,
+           tiene_local, local_direccion, dedicacion, experiencia, horas, como_consigue, conoce_lineas,
+           lineas_detalle, redes, porque, idioma, es_prueba)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      d.nombre,
+      d.documento,
+      d.celular,
+      d.correo,
+      d.pais,
+      d.zona,
+      d.tieneLocal === 'si' ? 1 : 0,
+      d.tieneLocal === 'si' ? d.localDireccion : '',
+      d.dedicacion,
+      d.experiencia,
+      d.horas,
+      d.comoConsigue,
+      d.conoceLineas === 'si' ? 1 : 0,
+      d.conoceLineas === 'si' ? d.lineasDetalle : '',
+      d.redes,
+      d.porque,
+      d.idioma,
+      prueba ? 1 : 0,
+    )
+    .run();
+  const ruta = await rutaSuperadmin(env);
+  const enlace = `${sitio}/panel${ruta ? `/${ruta}` : ''}/zone-manager-applications/${id}`;
+  // Los correos nunca frenan la respuesta: la postulación ya quedó guardada en el panel.
+  for (const para of adminsDe(env))
+    await enviarCorreo(env, {
+      de: 'avisos',
+      para,
+      idioma: 'es',
+      responderA: d.correo,
+      asunto: `${prueba ? '[PRUEBA] ' : ''}Postulación de Gerente de Zona · ${d.nombre} · ${d.zona}, ${d.pais}`,
+      texto: correoEquipo(d, enlace, prueba),
+    }).catch((e: unknown) => console.warn('postulación gerente: correo al equipo', e));
+  const confirmacion = correoPostulante(d.nombre, d.idioma);
+  await enviarCorreo(env, {
+    de: 'hola',
+    para: d.correo,
+    idioma: d.idioma,
+    asunto: confirmacion.asunto,
+    texto: confirmacion.texto,
+  }).catch((e: unknown) => console.warn('postulación gerente: confirmación', e));
+  return id;
+}
+
 // ───────────── Público: el formulario ─────────────
 
 postulacionesGerente.post(
@@ -285,58 +350,7 @@ postulacionesGerente.post(
       .catch(() => ({}))) as { idioma?: unknown };
     const idioma: Idioma = crudo.idioma === 'en' ? 'en' : 'es';
     const d = await leerCuerpo(c, esquemaPostulacion(idioma));
-    const db = base(c);
-    const id = nuevoId();
-    const prueba = esCorreoDePrueba(d.correo);
-    await db
-      .prepare(
-        `INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona,
-           tiene_local, local_direccion, dedicacion, experiencia, horas, como_consigue, conoce_lineas,
-           lineas_detalle, redes, porque, idioma, es_prueba)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        id,
-        d.nombre,
-        d.documento,
-        d.celular,
-        d.correo,
-        d.pais,
-        d.zona,
-        d.tieneLocal === 'si' ? 1 : 0,
-        d.tieneLocal === 'si' ? d.localDireccion : '',
-        d.dedicacion,
-        d.experiencia,
-        d.horas,
-        d.comoConsigue,
-        d.conoceLineas === 'si' ? 1 : 0,
-        d.conoceLineas === 'si' ? d.lineasDetalle : '',
-        d.redes,
-        d.porque,
-        d.idioma,
-        prueba ? 1 : 0,
-      )
-      .run();
-    const ruta = await rutaSuperadmin(c.env);
-    const enlace = `${sitioPublico(c)}/panel${ruta ? `/${ruta}` : ''}/zone-manager-applications/${id}`;
-    // Los correos nunca frenan la respuesta: la postulación ya quedó guardada en el panel.
-    for (const para of adminsDe(c.env))
-      await enviarCorreo(c.env, {
-        de: 'avisos',
-        para,
-        idioma: 'es',
-        responderA: d.correo,
-        asunto: `${prueba ? '[PRUEBA] ' : ''}Postulación de Gerente de Zona · ${d.nombre} · ${d.zona}, ${d.pais}`,
-        texto: correoEquipo(d, enlace, prueba),
-      }).catch((e: unknown) => console.warn('postulación gerente: correo al equipo', e));
-    const confirmacion = correoPostulante(d.nombre, d.idioma);
-    await enviarCorreo(c.env, {
-      de: 'hola',
-      para: d.correo,
-      idioma: d.idioma,
-      asunto: confirmacion.asunto,
-      texto: confirmacion.texto,
-    }).catch((e: unknown) => console.warn('postulación gerente: confirmación', e));
+    await guardarPostulacionGerente(c.env, base(c), d, sitioPublico(c));
     return c.json({ ok: true }, 201);
   },
 );

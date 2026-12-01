@@ -437,6 +437,8 @@ export function sentenciasBorrarDeCamila(
     // C-CAMILA-CORREO-HILO: las cabeceras de sus correos (con su dirección y sus asuntos).
     de('camila_correos'),
     de('camila_codigos'),
+    // C-CAMILA-FORMULARIO: el formulario que tenía a medias.
+    de('camila_formularios'),
     db
       .prepare('DELETE FROM camila_codigos WHERE correo = ?1 OR correo = ?2')
       .bind(correo, canonico),

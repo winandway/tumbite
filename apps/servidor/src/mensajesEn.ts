@@ -1808,6 +1808,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Este servicio todavía no está disponible para ti.', 'This service isn’t available to you yet.'],
   ['No encontramos ese vehículo.', 'We couldn’t find that vehicle.'],
   ['Puedes tener hasta 5 vehículos registrados.', 'You can have up to 5 registered vehicles.'],
+  ['Revisa los datos del vehículo.', 'Check the vehicle details.'],
   [
     'Este vehículo ya está en revisión o aprobado; no se puede editar.',
     'This vehicle is already under review or approved, so it can’t be edited.',

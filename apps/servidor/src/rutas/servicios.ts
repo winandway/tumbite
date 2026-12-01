@@ -1016,15 +1016,30 @@ servicios.put('/admin/vehiculos/:id/categoria', async (c) => {
   return c.json({ categoria });
 });
 
-servicios.post('/conductor/vehiculos', async (c) => {
-  const u = exigir(c, 'repartidor');
-  const db = base(c);
-  const donde = await paisDelConductor(db, u.id);
-  const d = conPlacaDelPais(await leerCuerpo(c, datosVehiculo), donde);
-  exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
+/**
+ * C-VEHICULO-ALTA / C-CAMILA-FORMULARIO (1 dic 2026): registrar un vehículo del conductor con las mismas
+ * reglas de siempre (placa del formato de su país, hasta 5 vehículos, placa única). La usan Driver y
+ * Camila (WhatsApp y chat): una sola pieza.
+ */
+export async function registrarVehiculoDeConductor(
+  db: Db,
+  conductorId: string,
+  crudo: unknown,
+  idioma: 'es' | 'en' = 'es',
+): Promise<string> {
+  const leido = datosVehiculo.safeParse(crudo);
+  if (!leido.success)
+    throw new ErrorDatos(
+      leido.error.issues[0]?.message ?? 'Revisa los datos del vehículo.',
+      undefined,
+      422,
+    );
+  const donde = await paisDelConductor(db, conductorId);
+  const d = conPlacaDelPais(leido.data, donde);
+  exigirPlaca(d, donde.pais, idioma);
   const vivos = await db
     .prepare("SELECT COUNT(*) AS n FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado'")
-    .bind(u.id)
+    .bind(conductorId)
     .first<{ n: number }>();
   if (Number(vivos?.n) >= 5)
     throw new ErrorDatos('Puedes tener hasta 5 vehículos registrados.', undefined, 409);
@@ -1036,7 +1051,7 @@ servicios.post('/conductor/vehiculos', async (c) => {
       )
       .bind(
         id,
-        u.id,
+        conductorId,
         d.tipo,
         d.marca,
         d.modelo,
@@ -1048,6 +1063,20 @@ servicios.post('/conductor/vehiculos', async (c) => {
         d.tipo === 'moto' && d.conCajon ? 1 : 0,
       )
       .run(),
+  );
+  return id;
+}
+
+servicios.post('/conductor/vehiculos', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  // Los mensajes de validación de siempre (el esquema primero, con su campo).
+  const crudo = await leerCuerpo(c, datosVehiculo);
+  const id = await registrarVehiculoDeConductor(
+    db,
+    u.id,
+    crudo,
+    c.req.header('x-idioma') === 'en' ? 'en' : 'es',
   );
   return c.json({ id, estado: 'registrado' }, 201);
 });

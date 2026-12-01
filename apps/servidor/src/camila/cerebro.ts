@@ -1,4 +1,5 @@
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
+import { turnoDeFormulario } from './formulario';
 import type { Env } from '../env';
 import { idiomaDelMensaje } from './idioma';
 import {
@@ -569,6 +570,29 @@ export async function recibirMensaje(
       : []),
   ]);
   if (humanoActivo(persona)) return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
+
+  // C-CAMILA-FORMULARIO: el formulario por conversación (postulación a Gerente de Zona y «mi ficha»).
+  // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
+  if (!porCorreo && escrito) {
+    const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta }, escrito);
+    if (f) {
+      const respuesta = formatoDeChat(f.respuesta);
+      await sentenciaMensaje(db, {
+        personaId: persona.id,
+        canal,
+        autor: 'camila',
+        texto: respuesta,
+        herramienta: f.herramienta,
+      }).run();
+      const salida = enPantalla
+        ? null
+        : await enviarPorCanal(env, db, persona, canal, respuesta).catch((e: unknown): Salida => ({
+            enviado: false,
+            motivo: String(e),
+          }));
+      return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
+    }
+  }
 
   // C-PERMISO-IA-CHAT (21 nov 2026, Apple 5.1.2(i)): en el chat de la app y de la web, sin el permiso
   // explícito de la persona NADA suyo sale al proveedor de IA: ni lo que escribe ni la captura. El

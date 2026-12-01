@@ -4079,5 +4079,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pagada_por",
     "referencia_pago",
     "creado_en"
+  ],
+  "camila_formularios": [
+    "persona_id",
+    "tipo",
+    "campo",
+    "datos_json",
+    "creado_en",
+    "actualizado_en"
   ]
 };
