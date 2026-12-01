@@ -144,15 +144,28 @@ export function nombreDeAviso(url) {
   return AVISO_DE_VISTA_PREVIA.exec(String(url))?.[1] ?? null;
 }
 
+/**
+ * Un aviso de menos de dos días nunca se borra, aunque su rama ya esté entera en main: su vuelta
+ * puede estar corriendo (el 1 dic 2026 una poda le borró el aviso a una vista previa recién abierta).
+ */
+export const GRACIA_AVISOS_STRIPE_S = 2 * 86_400;
+
 export function planPodaAvisos(
   avisos,
-  { vivas, propio = null, tope = TOPE_AVISOS_STRIPE, margen = MARGEN_AVISOS_STRIPE },
+  {
+    vivas,
+    propio = null,
+    tope = TOPE_AVISOS_STRIPE,
+    margen = MARGEN_AVISOS_STRIPE,
+    ahora = Math.floor(Date.now() / 1000),
+  },
 ) {
   const abiertas = new Set(vivas);
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
-      return nombre !== null && nombre !== propio && !abiertas.has(nombre);
+      const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
+      return nombre !== null && nombre !== propio && !abiertas.has(nombre) && !reciente;
     })
     .map((a) => a.id);
   const libres = tope - (avisos.length - borrar.length);

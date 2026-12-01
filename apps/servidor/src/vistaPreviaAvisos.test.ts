@@ -14,10 +14,18 @@ const r = reglas as {
   urlAvisoStripe: (nombre: string) => string;
   planPodaAvisos: (
     avisos: Aviso[],
-    o: { vivas: string[]; propio?: string; tope?: number; margen?: number },
+    o: {
+      vivas: string[];
+      propio?: string;
+      tope?: number;
+      margen?: number;
+      ahora?: number;
+    },
   ) => { borrar: string[]; libres: number; alarma: boolean };
   TOPE_AVISOS_STRIPE: number;
 };
+const DIA = 86_400;
+const AHORA = 1_800_000_000;
 const aviso = (nombre: string, created: number): Aviso => ({
   id: `we_${nombre}`,
   url: r.urlAvisoStripe(nombre),
@@ -32,13 +40,31 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       aviso('divoox-preview-robot-c', 3),
       { id: 'we_staging', url: 'https://staging.tumbite.com/datos/stripe/aviso', created: 0 },
     ];
-    const p = r.planPodaAvisos(avisos, { vivas: ['divoox-preview-gerentes-zona'] });
+    const p = r.planPodaAvisos(avisos, {
+      vivas: ['divoox-preview-gerentes-zona'],
+      ahora: AHORA,
+    });
     expect(p.borrar.sort()).toEqual([
       'we_divoox-preview-pago-dividido',
       'we_divoox-preview-robot-c',
     ]);
     expect(p.libres).toBe(r.TOPE_AVISOS_STRIPE - 2);
     expect(p.alarma).toBe(false);
+  });
+
+  it('un aviso de menos de dos días no se borra aunque su rama ya esté en main: su vuelta puede estar corriendo', () => {
+    // Pasó el 1 dic 2026: una rama recién subida con todo ya en main contaba como fusionada y la poda
+    // le borró el aviso en medio de su vuelta (el pago con tarjeta de la comida quedó sin aviso).
+    const p = r.planPodaAvisos([aviso('divoox-preview-recien', AHORA - DIA)], {
+      vivas: [],
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual([]);
+    const viejo = r.planPodaAvisos([aviso('divoox-preview-viejo', AHORA - 3 * DIA)], {
+      vivas: [],
+      ahora: AHORA,
+    });
+    expect(viejo.borrar).toEqual(['we_divoox-preview-viejo']);
   });
 
   it('el aviso de la rama que se está abriendo nunca se borra (se rehace aparte)', () => {

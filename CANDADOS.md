@@ -8717,6 +8717,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - `vista-previa.mjs` poda antes de crear cada aviso (`abrir`) y tiene la orden `podar`.
   - El flujo `vista-previa-podar` poda cada día y queda en ROJO si quedan menos de 3 lugares.
   - Si GitHub no contesta por una rama, se cuenta como abierta: nunca se borra el aviso de una rama viva por una duda.
+  - Un aviso de menos de dos días nunca se borra (`GRACIA_AVISOS_STRIPE_S`), aunque su rama ya esté entera en main. El 1 dic la primera poda le borró el aviso a una vista previa recién abierta, cuya rama ya estaba en main, en medio de su vuelta.
   - La primera poda, a mano desde la Mac con las llaves de prueba, borró 7 y dejó 8 lugares libres.
 - **Prueba.** `vistaPreviaAvisos.test.ts`, rojo comprobado (la regla no existía).
 - **Qué NO tocar.** No crear avisos de Stripe de prueba fuera de `avisoStripe` (que poda antes). No subir el margen de la alarma para callarla: se cierran vistas previas viejas (`vista-previa-cerrar`).
