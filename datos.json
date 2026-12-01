@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-11-30 23:57",
+  "actualizado": "2026-12-01 05:10",
   "version": "fe71f3f",
   "ahora": "30 nov, noche: enlace directo a «Mi equipo» en vivo; Heriberto (Tucaní), Yuswaldo (Ciudad Guayana) y Rubén (El Vigía) son Gerentes de Zona; el mensaje de WhatsApp para los tres está listo.",
   "proximo": [
@@ -568,6 +568,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-01",
+      "titulo": "Camila toma los datos por WhatsApp, una pregunta a la vez",
+      "texto": "Todos los países. Camila escribe una idea por renglón y hace una sola pregunta por mensaje. Con «quiero completar mis datos» pide la ciudad y el vehículo y los guarda en la ficha; por WhatsApp recibe las fotos del documento y del vehículo y las pasa a la verificación; con «quiero ser Gerente de Zona» toma la postulación completa y aparece en el panel. Probado de punta a punta en el sitio de pruebas por la misma puerta de WhatsApp. De paso: el resumen ya no sale en español a quien conversa en inglés, le habla a la persona con «tu», y la franja «Abrir en la app» habla el idioma elegido en la app. Guía nueva en Docs, en español e inglés, con capturas reales."
+    },
     {
       "fecha": "2026-11-30",
       "titulo": "Divoox Merchant 0.1.26 enviada a Google Play",
