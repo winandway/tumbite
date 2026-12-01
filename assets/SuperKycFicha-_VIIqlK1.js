@@ -1,0 +1,1 @@
+export{r as aprobarIdentidad}from"./PanelApp-CKVHiS3g.js";
