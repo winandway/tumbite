@@ -103,7 +103,7 @@ export async function anotarAccion(
     .run();
 }
 
-async function saldoAgente(db: D1Database, agenteId: string, cuenta: 'fondo' | 'deuda') {
+export async function saldoAgente(db: D1Database, agenteId: string, cuenta: 'fondo' | 'deuda') {
   const f = await db
     .prepare(
       'SELECT COALESCE(SUM(monto), 0) AS s FROM agente_libro WHERE agente_id = ? AND cuenta = ?',
@@ -147,7 +147,7 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
  * Lo que se entrega en la mano: dólares enteros, o bolívares exactos a la tasa del día (que queda
  * fijada con la operación). Sin tasa vigente, una ciudad que paga en bolívares no puede operar.
  */
-async function enMano(db: D1Database, pais: string, pagaEn: 'USD' | 'VES', monto: number) {
+export async function enMano(db: D1Database, pais: string, pagaEn: 'USD' | 'VES', monto: number) {
   if (pagaEn === 'USD') return { tasa: null, fecha: null, refMonto: null };
   const t = await tasaVigente(db, pais);
   if (!t)
@@ -415,7 +415,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
   };
 }
 
-function exigirOperando(a: Agente) {
+export function exigirOperando(a: Agente) {
   if (a.estado !== 'activo')
     throw new ErrorDatos('Tu venta de saldo está suspendida. Habla con Divoox.', undefined, 403);
 }
@@ -599,7 +599,7 @@ export async function pagarCobro(
   return recibo;
 }
 
-const numeroRecibo = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
+export const numeroRecibo = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
 
 async function reciboPago(db: D1Database, agenteId: string, cobroId: string) {
   const f = await db

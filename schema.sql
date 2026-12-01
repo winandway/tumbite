@@ -4802,6 +4802,17 @@ CREATE TABLE IF NOT EXISTS equipos (
 CREATE INDEX IF NOT EXISTS equipos_zona ON equipos(zona_id);
 CREATE INDEX IF NOT EXISTS equipos_lider ON equipos(lider_id);
 -- Quien se registra con el enlace del líder queda en su equipo para siempre, con fecha.
+-- C-MIS-COMERCIOS (1 dic 2026): los comercios del equipo de un Gerente de Zona. Una cuenta de comercio
+-- (usuarios.rol = 'restaurante') está en UN solo equipo: entra con su código al registrarse ('codigo'),
+-- la liga el equipo de Divoox ('equipo') o le compra saldo al Gerente ('saldo').
+CREATE TABLE IF NOT EXISTS comercios_equipo (
+  usuario_id TEXT PRIMARY KEY,
+  equipo_id TEXT NOT NULL,
+  origen TEXT NOT NULL DEFAULT 'codigo' CHECK (origen IN ('codigo', 'equipo', 'saldo')),
+  por TEXT,
+  desde TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS comercios_equipo_equipo ON comercios_equipo(equipo_id, desde);
 CREATE TABLE IF NOT EXISTS miembros_equipo (
   usuario_id TEXT PRIMARY KEY,
   equipo_id TEXT NOT NULL,
@@ -5399,6 +5410,28 @@ CREATE TABLE IF NOT EXISTS ventas_saldo_agente (
 );
 CREATE INDEX IF NOT EXISTS ventas_saldo_agente_agente ON ventas_saldo_agente(agente_id, creado_en);
 CREATE INDEX IF NOT EXISTS ventas_saldo_agente_conductor ON ventas_saldo_agente(conductor_id, creado_en);
+
+-- C-VENTA-COMERCIO (1 dic 2026): el Gerente de Zona vende saldo a un comercio de su equipo. El
+-- disparador `ventas_saldo_comercio_acredita` acredita el saldo del comercio y sube la deuda del
+-- Gerente (agente_libro) en la MISMA sentencia. La caja la cuenta como vendido (su comisión sale de ahí).
+CREATE TABLE IF NOT EXISTS ventas_saldo_comercio (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL REFERENCES agentes(id),
+  comercio_id TEXT NOT NULL,
+  restaurante_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  paga_en TEXT NOT NULL CHECK (paga_en IN ('USD', 'VES')),
+  ref_tasa REAL,
+  ref_fecha TEXT,
+  ref_monto INTEGER,
+  medio TEXT NOT NULL DEFAULT 'efectivo',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ventas_saldo_comercio_agente ON ventas_saldo_comercio(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS ventas_saldo_comercio_comercio ON ventas_saldo_comercio(restaurante_id, creado_en);
 
 -- C-AGENTE-DESHACER (30 nov 2026): una venta anulada por el agente en sus primeros 10 minutos. El
 -- disparador `ventas_saldo_agente_anula` quita el saldo al conductor y baja la deuda del agente en la

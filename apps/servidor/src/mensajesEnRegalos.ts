@@ -181,4 +181,24 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'This gift was already reviewed. Refresh the screen.',
   ],
   ['Escribe por qué se rechaza este regalo.', 'Write why this gift is being rejected.'],
+  // C-MIS-COMERCIOS y C-VENTA-COMERCIO (1 dic 2026)
+  [
+    'Ese código es de una persona. Pídele a tu Gerente de Zona el código de su equipo.',
+    'That code belongs to a person. Ask your Zone Manager for their team code.',
+  ],
+  ['No encontramos esa cuenta.', 'We couldn’t find that account.'],
+  [
+    'Solo una cuenta de comercio entra a «Mis comercios».',
+    'Only a business account can go into “My businesses.”',
+  ],
+  ['Elige el comercio.', 'Choose the business.'],
+  ['Escribe el código del equipo.', 'Enter the team code.'],
+  [
+    'Ese comercio ya está en el equipo de otro Gerente.',
+    'That business is already on another Manager’s team.',
+  ],
+  [
+    'Ese comercio no es de tu equipo, no tiene su tienda en tu ciudad o pasaste tu tope del día.',
+    'That business isn’t on your team, doesn’t have its store in your city, or you reached your daily limit.',
+  ],
 ];

@@ -28,7 +28,8 @@ export const TEXTOS_AGENTE = {
     olvideAyuda:
       'Escribe tu correo de Gerente de Zona y te mandamos un enlace para crear una contraseña nueva.',
     olvideEnviar: 'Mandarme el enlace',
-    olvideListo: 'Si ese correo es de un Gerente de Zona, ya va el enlace en camino. Revisa tu correo.',
+    olvideListo:
+      'Si ese correo es de un Gerente de Zona, ya va el enlace en camino. Revisa tu correo.',
     volverEntrar: 'Volver a entrar',
     recuperado: 'Recuperamos lo que estabas escribiendo.',
     empezarDeNuevo: 'Empezar de nuevo',
@@ -109,6 +110,10 @@ export const TEXTOS_AGENTE = {
     yaCobre: 'Ya cobré: acreditar el saldo',
     vendiendo: 'Acreditando…',
     otroConductor: 'Buscar a otro conductor',
+    // C-VENTA-COMERCIO: vender saldo a un comercio de su equipo.
+    misComercios: 'O véndele a uno de tus comercios',
+    sinComercios: 'Todavía no tienes comercios con su tienda creada en tu equipo.',
+    comercio: 'Comercio',
     // Recibo
     reciboPago: 'Pago hecho',
     reciboVenta: 'Saldo acreditado',
@@ -194,7 +199,8 @@ export const TEXTOS_AGENTE = {
     olvideTitulo: 'Reset your password',
     olvideAyuda: 'Enter your Zone Manager email and we’ll send you a link to set a new password.',
     olvideEnviar: 'Send me the link',
-    olvideListo: 'If that email belongs to a Zone Manager, the link is on its way. Check your inbox.',
+    olvideListo:
+      'If that email belongs to a Zone Manager, the link is on its way. Check your inbox.',
     volverEntrar: 'Back to sign in',
     recuperado: 'We restored what you were typing.',
     empezarDeNuevo: 'Start over',
@@ -269,6 +275,9 @@ export const TEXTOS_AGENTE = {
     yaCobre: 'I collected: credit the balance',
     vendiendo: 'Crediting…',
     otroConductor: 'Look up another driver',
+    misComercios: 'Or sell to one of your businesses',
+    sinComercios: 'You don’t have businesses with their store created on your team yet.',
+    comercio: 'Business',
     reciboPago: 'Payout done',
     reciboVenta: 'Balance credited',
     recibo: 'Receipt',

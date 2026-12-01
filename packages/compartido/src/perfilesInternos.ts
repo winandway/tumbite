@@ -67,6 +67,7 @@ const FINANZAS = [
   'lineas-invitaciones',
   // C-GERENTE-ZONA: los Gerentes de Zona, sus porcentajes y sus liquidaciones, como los equipos.
   'gerentes-zona',
+  'comercios-equipo',
   'regalo-conductor-nuevo',
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio nuevo, como el del conductor.
   'regalo-comercio-nuevo',

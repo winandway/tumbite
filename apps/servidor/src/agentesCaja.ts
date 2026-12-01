@@ -406,16 +406,22 @@ async function sumasDesde(db: D1Database, agenteId: string, desde: string, hasta
             WHERE n.agente_id = ?1 AND v.creado_en >= ?2 AND v.creado_en < ?3) AS anulado,
          (SELECT COALESCE(SUM(v.monto), 0) FROM ventas_saldo_agente v WHERE v.agente_id = ?1 AND v.creado_en >= ?2 AND v.creado_en < ?3
              AND v.medio = 'pago_movil' AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id)) AS pago_movil,
+         -- C-VENTA-COMERCIO: lo vendido a sus comercios también es vendido (su comisión sale de ahí).
+         (SELECT COALESCE(SUM(v.monto), 0) FROM ventas_saldo_comercio v WHERE v.agente_id = ?1 AND v.creado_en >= ?2 AND v.creado_en < ?3) AS vendido_comercios,
+         (SELECT COUNT(*) FROM ventas_saldo_comercio v WHERE v.agente_id = ?1 AND v.creado_en >= ?2 AND v.creado_en < ?3) AS ventas_comercios,
+         (SELECT COALESCE(SUM(v.monto), 0) FROM ventas_saldo_comercio v WHERE v.agente_id = ?1 AND v.creado_en >= ?2 AND v.creado_en < ?3
+             AND v.medio = 'pago_movil') AS pago_movil_comercios,
          (SELECT COALESCE(SUM(c.monto), 0) FROM cobros_efectivo c WHERE c.agente_id = ?1 AND c.estado = 'pagado' AND c.pagado_en >= ?2 AND c.pagado_en < ?3) AS pagado,
          (SELECT COUNT(*) FROM cobros_efectivo c WHERE c.agente_id = ?1 AND c.estado = 'pagado' AND c.pagado_en >= ?2 AND c.pagado_en < ?3) AS pagos`,
     )
     .bind(agenteId, desde, hasta ?? '9999-12-31')
     .first<Record<string, number>>();
-  const vendido = Number(f?.vendido ?? 0) - Number(f?.anulado ?? 0);
-  const pagoMovil = Number(f?.pago_movil ?? 0);
+  const vendido =
+    Number(f?.vendido ?? 0) - Number(f?.anulado ?? 0) + Number(f?.vendido_comercios ?? 0);
+  const pagoMovil = Number(f?.pago_movil ?? 0) + Number(f?.pago_movil_comercios ?? 0);
   return {
     vendido,
-    ventas: Number(f?.ventas ?? 0),
+    ventas: Number(f?.ventas ?? 0) + Number(f?.ventas_comercios ?? 0),
     anulado: Number(f?.anulado ?? 0),
     pagoMovil,
     efectivo: vendido - pagoMovil,

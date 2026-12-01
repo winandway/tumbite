@@ -5,6 +5,7 @@ import { Boton, C, CodigoQR, Icono, Text } from '@tumbite/movil';
 import { celularVisible, type Falta, soloDigitos } from './equipoLiderTextos';
 import { seccionesEquipo } from './seccionesEquipo';
 import { AcuerdoGerente, GananciasGerente, useGerenteZona } from './GerenteZonaDriver';
+import { type ComercioEquipo, MisComercios } from './MisComercios';
 
 /**
  * C-EQUIPO-LIDER-REYES (29 nov 2026, Richard: «que vean todo lo de su gente… como reyes») — todos los
@@ -158,6 +159,8 @@ export type EquipoLider = {
   ciudad?: string;
   contadores?: ContadoresEquipo;
   personas?: PersonaEquipo[];
+  /** C-MIS-COMERCIOS: los comercios de su equipo (un servidor viejo no los manda). */
+  comercios?: ComercioEquipo[];
 };
 
 type Filtro = 'todos' | 'falta' | 'listos' | 'conectados';
@@ -416,6 +419,8 @@ export function EquipoDelLider({
             : null}
         </View>
       ) : null}
+      {/* C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta. */}
+      {equipo.comercios ? <MisComercios comercios={equipo.comercios} idioma={idioma} /> : null}
       <View style={[tarjeta, { alignItems: 'center' }]} testID="equipo-invitar">
         <Text style={{ color: GRIS }}>{t.codigo}</Text>
         <CodigoQR texto={equipo.enlace} numero={equipo.codigo} tamano={180} />

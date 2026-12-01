@@ -1,3 +1,4 @@
+import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -541,6 +542,40 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
     {
       recibo: await venderSaldo(c.env, base(c), a, {
         conductorId: d.conductorId,
+        monto: d.monto,
+        idem: d.idem,
+        medio: d.medio,
+        ip: ipDe(c),
+      }),
+    },
+    201,
+  );
+});
+
+/** C-VENTA-COMERCIO: los comercios de su equipo a los que puede venderles saldo. */
+agentes.get('/agent/businesses', async (c) => {
+  const a = await exigirAgente(c);
+  return c.json({ comercios: await comerciosDelAgente(base(c), a) });
+});
+
+/** C-VENTA-COMERCIO: vender saldo a un comercio de su equipo, con su PIN (como a un conductor). */
+agentes.post('/agent/business-sales', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      usuarioId: z.string().min(1).max(64),
+      monto: z.number().int().min(1).max(TOPES_AGENTE.ventaMaxima),
+      idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+      medio: z.enum(['efectivo', 'pago_movil']).default('efectivo'),
+      pin: zPin,
+    }),
+  );
+  await exigirPin(base(c), a, d.pin);
+  return c.json(
+    {
+      recibo: await venderSaldoComercio(base(c), a, {
+        usuarioId: d.usuarioId,
         monto: d.monto,
         idem: d.idem,
         medio: d.medio,

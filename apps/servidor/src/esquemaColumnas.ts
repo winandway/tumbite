@@ -3105,6 +3105,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_por",
     "creado_en"
   ],
+  "comercios_equipo": [
+    "usuario_id",
+    "equipo_id",
+    "origen",
+    "por",
+    "desde"
+  ],
   "miembros_equipo": [
     "usuario_id",
     "equipo_id",
@@ -3541,6 +3548,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ref_monto",
     "creado_en",
     "medio"
+  ],
+  "ventas_saldo_comercio": [
+    "id",
+    "agente_id",
+    "comercio_id",
+    "restaurante_id",
+    "zona_id",
+    "pais",
+    "moneda",
+    "monto",
+    "paga_en",
+    "ref_tasa",
+    "ref_fecha",
+    "ref_monto",
+    "medio",
+    "creado_en"
   ],
   "ventas_saldo_agente_anuladas": [
     "venta_id",

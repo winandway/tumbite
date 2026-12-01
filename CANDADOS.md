@@ -46,6 +46,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - Nunca contar como suficientes las fotos PENDIENTES para la aprobación automática.
   - No dejar en uso un vehículo en revisión sin fotos aprobadas: rompe «la barra dice lo mismo que el reparto» (`activacion.test.ts`).
 
+## C-MIS-COMERCIOS y C-VENTA-COMERCIO · «Mis comercios» del Gerente de Zona y su venta de saldo a comercios (1 dic 2026, Richard por Gerencia: «todo el que le recargue saldo, él lo tiene que ver, en qué estado está») — todos los países · servidor, panel, panel del agente y Driver
+
+- **Qué es.** Un comercio (restaurante, supermercado, repuestos o lo que sea) entra al equipo de un Gerente con el código del EQUIPO al registrarse (Divoox Merchant ya traía la casilla; la web la suma en el registro de comercios), al instante y sin aceptar nada, o lo liga el equipo de Divoox (`POST /datos/admin/comercios-equipo`, con auditoría). Queda en `comercios_equipo` (un comercio, un equipo; no se roba). En «Mi equipo» de Driver, «Mis comercios» muestra nombre, teléfono con su chulito si está verificado, estado (aprobado o en revisión, productos, saldo y primer pedido), lo que le falta con la ficha única `fichaComercio` y WhatsApp con el mensaje listo (con la guía de la plantilla de Excel si faltan productos) y Llamar. La venta de saldo a comercios está en VERIFICAR-PAGOS.md.
+- **Piezas.** `apps/servidor/src/comerciosEquipo.ts`, `ventaComercio.ts`; `packages/compartido/src/fichaComercio.ts`; `apps/repartidor/src/grandes/MisComercios.tsx` y `misComerciosTextos.ts`; `apps/panel/src/panel/Acceso.tsx` (casilla del código); `apps/panel/src/agente/Agente.tsx` (vender a un comercio).
+- **Candados.** `comerciosEquipo.test.ts`, `ventaComercio.test.ts`, `fichaComercio.test.ts`, `misComercios.test.ts`, `accesoCodigoGerente.test.ts`, `agente/ventaComercio.test.ts` (rojo comprobado en todos), y la referencia visual `driver-mis-comercios` en `e2e/visual/candadoVisual.spec.ts`.
+- **No tocar.** `comercios_equipo` sin llave foránea a usuarios (como `miembros_equipo`: cada una suma una lectura por cuenta al borrar). El flujo de venta a conductores (`ventas_saldo_agente`) no se tocó: no mezclar las dos tablas.
+
 ## C-META-PAUSA-PLAY · el SDK de Meta fuera de Driver y Divoox hasta que Google apruebe sus formularios (1 dic 2026, decisión de Gerencia) — todos los países · apps
 
 - **Qué pasó.** El auditor de tiendas dio NO APTO a Driver 0.1.83 (con «Mi equipo»): el SDK de Meta (C-META-MEDICION) mete el permiso del ID de publicidad y manda datos a Meta, y la «Seguridad de los datos» de Play todavía dice «No data shared».

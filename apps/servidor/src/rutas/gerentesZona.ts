@@ -12,6 +12,7 @@ import {
   nombrarGerente,
   quitarGerente,
 } from '../gerentesZona';
+import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 
@@ -32,6 +33,43 @@ const zonaId = z.string().trim().min(2, { error: 'Elige una zona.' }).max(60);
 gerentesZona.get('/admin/gerentes-zona', async (c) => {
   exigir(c, 'admin');
   return c.json(await listarGerentes(base(c)));
+});
+
+/**
+ * C-MIS-COMERCIOS: el equipo de Divoox liga a «Mis comercios» de un Gerente una cuenta de comercio que
+ * ya existía (se registró sin el código). Con el código del equipo; queda en la auditoría.
+ */
+gerentesZona.post('/admin/comercios-equipo', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      usuarioId: z.string().trim().min(1, { error: 'Elige el comercio.' }).max(80),
+      codigo: z.string().trim().min(4, { error: 'Escribe el código del equipo.' }).max(40),
+    }),
+  );
+  const equipo = await codigoDeEquipoParaComercio(db, d.codigo);
+  const quedo = await ligarComercio(db, {
+    usuarioId: d.usuarioId,
+    equipoId: equipo.equipoId,
+    origen: 'equipo',
+    por: u.id,
+  });
+  if (quedo?.equipo_id !== equipo.equipoId)
+    throw new ErrorDatos('Ese comercio ya está en el equipo de otro Gerente.', 'usuarioId', 409);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, NULL, ?)',
+    )
+    .bind(
+      u.id,
+      'comercio_equipo',
+      `usuario:${d.usuarioId}`,
+      JSON.stringify({ equipoId: equipo.equipoId, codigo: equipo.codigo }),
+    )
+    .run();
+  return c.json({ ok: true, equipoId: equipo.equipoId });
 });
 
 gerentesZona.get('/admin/gerentes-zona/:id/liquidaciones', async (c) => {

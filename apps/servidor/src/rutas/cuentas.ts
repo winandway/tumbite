@@ -1,3 +1,4 @@
+import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
 import { alRegistrarseConductor } from '../camila/bienvenida';
 import { anotarPaso, anotarRastro, origenDePeticion } from '../rastro';
 import {
@@ -501,6 +502,12 @@ cuentas.post('/registro', async (c) => {
     d.invitacion && (rol === 'repartidor' || rol === 'cliente')
       ? await codigoPara(db, rol, d.invitacion, 'invitacion')
       : null;
+  // C-MIS-COMERCIOS: un comercio entra con el código del EQUIPO de su Gerente de Zona (se comprueba
+  // antes de crear la cuenta, en su casilla, como los demás).
+  const codigoComercio =
+    d.invitacion && rol === 'restaurante'
+      ? await codigoDeEquipoParaComercio(db, d.invitacion)
+      : null;
   const id = nuevoId();
   // C-REGISTRO-TODO-EL-PAIS: si su ciudad cae dentro de una zona abierta, esa es su ciudad (como
   // elegirla en Driver). Si no, la cuenta se crea igual y queda en espera de su ciudad. Con lugar, la
@@ -559,9 +566,10 @@ cuentas.post('/registro', async (c) => {
     origenDeCadena(d.origen?.installReferrer, true),
     origenDeCadena(leerCookie(c.req.header('cookie'), 'divoox_origen')),
   );
-  const equipoOrigen = codigoInvitacion
-    ? (d.invitacion ?? '').trim().toUpperCase() || null
-    : origenCuenta.team_code;
+  const equipoOrigen =
+    codigoInvitacion || codigoComercio
+      ? (d.invitacion ?? '').trim().toUpperCase() || null
+      : origenCuenta.team_code;
   await db
     .prepare(
       // C-TELEFONO-AL-REGISTRARSE: la cuenta de cliente o de conductor creada en una app con la
@@ -632,7 +640,18 @@ cuentas.post('/registro', async (c) => {
   await anotarAparato(db, id, await huellaAparato(c.req.header('x-aparato'))).catch((e: unknown) =>
     console.error('registro: aparato', e),
   );
-  if (d.invitacion)
+  // C-MIS-COMERCIOS (C-EQUIPO-SIN-ACEPTAR): el comercio queda en el equipo al instante.
+  if (codigoComercio)
+    await ligarComercio(db, {
+      usuarioId: id,
+      equipoId: codigoComercio.equipoId,
+      origen: 'codigo',
+      por: null,
+    }).catch(async (e: unknown) => {
+      console.error('registro: comercio al equipo', e);
+      await guardarError(db, 'POST', '/datos/cuentas/registro#comercio', e, id).catch(() => {});
+    });
+  if (d.invitacion && rol !== 'restaurante')
     await (
       rol === 'repartidor'
         ? usarCodigoDeConductor(c.env, db, id, d.invitacion)
