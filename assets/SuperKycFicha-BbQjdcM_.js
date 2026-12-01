@@ -1,0 +1,1 @@
+export{r as aprobarIdentidad}from"./PanelApp-CMN96F0e.js";
