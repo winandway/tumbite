@@ -11,6 +11,7 @@ import { EncabezadoPagina } from './armazon/Piezas';
 import { pedir } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
+import { MarcaVerificado } from './MarcaVerificado';
 import { Insignia } from './diseno/Insignia';
 import { fechaSuper } from './horario';
 import {
@@ -85,6 +86,8 @@ type Solicitud = {
   /** Solo en «Sin enviar»: cuándo creó la cuenta y qué le falta. */
   creado?: string;
   correoConfirmado?: boolean;
+  /** C-CELULAR-VERIFICADO: si la cuenta verificó su celular con el código. */
+  telefonoVerificado?: boolean;
   fotosSubidas?: number;
   /** C-LLEGA-SOLO-A-REVISION: lo que le falta («Sin enviar»), con la misma lista del servidor. */
   falta?: string[];
@@ -665,7 +668,25 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   </span>
                   <span>{s.zona || s.zonaId || t.sinZona}</span>
                   {s.restaurante ? <span>{s.restaurante}</span> : null}
-                  <span className="kyc-fila-correo">{s.correo}</span>
+                  <span className="kyc-fila-correo">
+                    {s.correo}
+                    {/* C-CELULAR-VERIFICADO: la marca única (reemplaza la vieja «Correo sin confirmar»). */}
+                    <MarcaVerificado
+                      tipo="correo"
+                      verificado={s.correoConfirmado}
+                      idioma={idioma}
+                    />
+                  </span>
+                  {s.telefono ? (
+                    <span className="kyc-fila-correo">
+                      {s.telefono}
+                      <MarcaVerificado
+                        tipo="celular"
+                        verificado={s.telefonoVerificado}
+                        idioma={idioma}
+                      />
+                    </span>
+                  ) : null}
                 </p>
                 {s.rol === 'repartidor' ? (
                   <LuzTrabajo luz={luces.get(s.id)} idioma={idioma} chica />
@@ -707,11 +728,6 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                         </Insignia>
                       </li>
                     )}
-                    {s.correoConfirmado === false ? (
-                      <li>
-                        <Insignia tono="apagado">{t.correoSinConfirmar}</Insignia>
-                      </li>
-                    ) : null}
                   </ul>
                 ) : null}
                 {s.estado === 'rechazado' && s.motivo ? (

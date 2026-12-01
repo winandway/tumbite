@@ -23,6 +23,7 @@ import {
   type Tono,
 } from './armazon/Piezas';
 import { usePermisos } from './permisosPanel';
+import { MarcaVerificado } from './MarcaVerificado';
 
 /**
  * C-EN-VIVO-ZONA (roadmap 0.5b-1) y C-PILOTO-TABLERO (roadmap P4), 30 nov 2026, Richard vía
@@ -394,6 +395,8 @@ type ClientePiloto = {
   id: string;
   nombre: string;
   telefono: string | null;
+  /** C-CELULAR-VERIFICADO: si su celular está verificado con el código. */
+  telefonoVerificado?: boolean;
   saldo: number;
   regalo: number;
 };
@@ -506,7 +509,16 @@ function PruebaZona({ zona, idioma }: { zona: Zona; idioma: Idioma }) {
               {lista.x.clientes.map((c) => (
                 <tr key={c.id}>
                   <td>{c.nombre}</td>
-                  <td>{c.telefono ?? '—'}</td>
+                  <td>
+                    {c.telefono ?? '—'}
+                    {c.telefono ? (
+                      <MarcaVerificado
+                        tipo="celular"
+                        verificado={c.telefonoVerificado}
+                        idioma={idioma}
+                      />
+                    ) : null}
+                  </td>
                   <td>{dinero(c.saldo)}</td>
                   <td>{dinero(c.regalo)}</td>
                 </tr>

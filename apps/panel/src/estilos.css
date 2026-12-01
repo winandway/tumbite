@@ -9024,3 +9024,23 @@ body.modo-tableta .cabecera {
 .campana > .pd-tarjeta + .pd-tarjeta {
   margin-top: 16px;
 }
+
+/* C-CELULAR-VERIFICADO: la marca junto al celular y el correo de una persona (verde o gris, sobria). */
+.marca-verificado {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.marca-verificado-si {
+  color: #0d7a3a;
+}
+.marca-verificado-no {
+  color: #666b73;
+  font-weight: 500;
+}

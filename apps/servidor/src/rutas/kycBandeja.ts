@@ -317,6 +317,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
       k.selfie IS NOT NULL AS con_selfie, k.local IS NOT NULL AS con_local,
       k.selfie_miniatura IS NOT NULL AS con_miniatura,
       u.nombre, u.correo, u.telefono, u.rol, COALESCE(u.es_prueba, 0) AS es_prueba,
+      u.telefono_verificado_en IS NOT NULL AS tel_ok, u.correo_confirmado_en IS NOT NULL AS confirmado,
       d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, rs.tipo_comercio, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre,
       z.pais AS pais, (SELECT valor FROM config WHERE clave = 'pais:' || z.pais) AS cfg_pais,
       vc.resultado AS cara,
@@ -389,6 +390,7 @@ export function consultasSinEnviar(f: Omit<FiltrosBandeja, 'estado'>, despues: s
       k.local IS NOT NULL AS con_local, k.consentimiento_en IS NOT NULL AS con_consentimiento,
       z.pais AS pais, (SELECT valor FROM config WHERE clave = 'pais:' || z.pais) AS cfg_pais,
       u.nombre, u.correo, u.telefono, u.rol, COALESCE(u.es_prueba, 0) AS es_prueba,
+      u.telefono_verificado_en IS NOT NULL AS tel_ok,
       d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, rs.tipo_comercio, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre
     ${DESDE_SIN_ENVIAR}
     WHERE ${donde.join(' AND ')}
@@ -422,6 +424,8 @@ export type FilaSinEnviar = {
   id: string;
   creado: string;
   confirmado: number;
+  /** C-CELULAR-VERIFICADO: 1 si su celular está verificado (telefono_verificado_en no nulo). */
+  tel_ok?: number | null;
   fotos_subidas: number;
   con_doc_frente?: number | null;
   con_doc_reverso?: number | null;
@@ -513,6 +517,8 @@ export function filaSinEnviar(r: FilaSinEnviar) {
     /** Cuándo creó la cuenta. */
     creado: r.creado,
     correoConfirmado: Number(r.confirmado) === 1,
+    /** C-CELULAR-VERIFICADO: el chulito verde junto al celular. */
+    telefonoVerificado: Number(r.tel_ok) === 1,
     /** Fotos que ya subió en el asistente sin llegar a enviar. */
     fotosSubidas: Number(r.fotos_subidas ?? 0),
   };
@@ -535,6 +541,9 @@ export type FilaBandeja = {
   nombre: string;
   correo: string;
   telefono: string | null;
+  /** C-CELULAR-VERIFICADO: celular verificado y correo confirmado (1/0). */
+  tel_ok?: number | null;
+  confirmado?: number | null;
   rol: string;
   es_prueba: number;
   por_robot?: number | null;
@@ -651,6 +660,9 @@ export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
     nombre: r.nombre,
     correo: r.correo,
     telefono: r.telefono ?? '',
+    // C-CELULAR-VERIFICADO: chulito verde o «Sin verificar» junto al celular y el correo.
+    telefonoVerificado: Number(r.tel_ok) === 1,
+    correoConfirmado: Number(r.confirmado) === 1,
     rol: r.rol,
     codigo: r.codigo ?? null,
     restaurante: r.restaurante ?? null,

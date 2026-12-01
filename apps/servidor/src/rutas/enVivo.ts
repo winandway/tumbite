@@ -189,12 +189,18 @@ enVivo.get('/admin/piloto/clientes', async (c) => {
   const zona = await zonaVisible(c, c.req.query('zona'));
   const { results } = await db
     .prepare(
-      `SELECT id, nombre, telefono, creado_en FROM usuarios
+      `SELECT id, nombre, telefono, creado_en, telefono_verificado_en IS NOT NULL AS tel_ok FROM usuarios
         WHERE rol = 'cliente' AND es_prueba = 1 AND zona_id = ? AND activo = 1
         ORDER BY creado_en DESC LIMIT 100`,
     )
     .bind(zona.id)
-    .all<{ id: string; nombre: string; telefono: string | null; creado_en: string }>();
+    .all<{
+      id: string;
+      nombre: string;
+      telefono: string | null;
+      creado_en: string;
+      tel_ok: number | null;
+    }>();
   const saldos = await Promise.all(results.map((u) => detalleSaldo(db, u.id)));
   return c.json({
     zona: { id: zona.id, nombre: zona.nombre },
@@ -205,6 +211,8 @@ enVivo.get('/admin/piloto/clientes', async (c) => {
         id: u.id,
         nombre: u.nombre,
         telefono: u.telefono,
+        // C-CELULAR-VERIFICADO: chulito verde o «Sin verificar» junto al celular.
+        telefonoVerificado: Number(u.tel_ok) === 1,
         creadoEn: u.creado_en,
         saldo: s?.disponible ?? 0,
         regalo: s?.regalo ?? 0,

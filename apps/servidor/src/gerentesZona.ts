@@ -460,9 +460,18 @@ async function sumasPorEstado(db: D1Database, gerenteId: string) {
 export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesGerente) {
   const [persona, zona, equipo, agentes, sumas] = await Promise.all([
     db
-      .prepare('SELECT nombre, telefono FROM usuarios WHERE id = ?')
+      .prepare(
+        // C-CELULAR-VERIFICADO: en la misma lectura, si su celular y su correo están verificados.
+        `SELECT nombre, telefono, telefono_verificado_en IS NOT NULL AS tel_ok,
+                correo_confirmado_en IS NOT NULL AS correo_ok FROM usuarios WHERE id = ?`,
+      )
       .bind(g.usuario_id)
-      .first<{ nombre: string; telefono: string | null }>(),
+      .first<{
+        nombre: string;
+        telefono: string | null;
+        tel_ok: number | null;
+        correo_ok: number | null;
+      }>(),
     db
       .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
       .bind(g.zona_id)
@@ -497,6 +506,8 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
     usuarioId: g.usuario_id,
     nombre: String(persona?.nombre ?? ''),
     telefono: String(persona?.telefono ?? ''),
+    telefonoVerificado: Number(persona?.tel_ok) === 1,
+    correoConfirmado: Number(persona?.correo_ok) === 1,
     zona: { id: g.zona_id, nombre: String(zona?.nombre ?? g.zona_id) },
     cargo: g.cargo,
     inicioEn: g.inicio_en,

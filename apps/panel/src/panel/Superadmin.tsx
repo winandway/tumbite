@@ -934,6 +934,10 @@ function BandejaTickets({ base, idioma }: { base: string; idioma: Idioma }) {
 
 type Ticket = FilaTicket & {
   telefono: string;
+  /** C-CELULAR-VERIFICADO: si el celular y el correo del ticket son los verificados de su cuenta
+   *  (null: el ticket no tiene cuenta, no se pinta marca). */
+  telefonoVerificado?: boolean | null;
+  correoConfirmado?: boolean | null;
   idioma?: string;
   datos: Record<string, unknown>;
   enlace: string;
@@ -1032,7 +1036,14 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
         <span className="insignia">{t.tipos[x.tipo]}</span> {t.estadosTicket[x.estado]} ·{' '}
         <strong>{x.nombre}</strong> ·{' '}
         {/* C-PERMISOS-FINOS: el contacto va enmascarado; «Ver dato» con su permiso (queda registrado). */}
-        <VerDato tipo="ticket" id={x.id} campo="correo" mascara={x.correo} idioma={idioma} />
+        <VerDato
+          tipo="ticket"
+          id={x.id}
+          campo="correo"
+          mascara={x.correo}
+          idioma={idioma}
+          verificado={x.correoConfirmado}
+        />
         {x.telefono ? (
           <>
             {' · '}
@@ -1042,6 +1053,7 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
               campo="telefono"
               mascara={x.telefono}
               idioma={idioma}
+              verificado={x.telefonoVerificado}
             />
           </>
         ) : null}

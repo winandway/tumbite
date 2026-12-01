@@ -15,6 +15,7 @@ import { RegresoAjustes } from './RegresoAjustes';
 import { DinamicaCiudad, vecesDe } from './DinamicaCiudad';
 import { Enlace } from '../Enlace';
 import { Hora } from './horario';
+import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
 import { LugaresPropios } from './LugaresPropios';
@@ -448,9 +449,25 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             return (
               <li key={id}>
                 <strong>{e.rol === 'pasajero' ? t.pasajero : t.conductor}</strong>:{' '}
-                {String(e.nombre)} · {String(e.correo)}{' '}
-                {e.telefono ? `· ${String(e.telefono)}` : ''} ·{' '}
-                <Hora fecha={String(e.creado_en)} idioma={idioma} /> ·{' '}
+                {String(e.nombre)} · {String(e.correo)}
+                <MarcaVerificado
+                  tipo="correo"
+                  verificado={e.correoConfirmado == null ? null : Number(e.correoConfirmado) === 1}
+                  idioma={idioma}
+                />{' '}
+                {e.telefono ? (
+                  <>
+                    {`· ${String(e.telefono)}`}
+                    <MarcaVerificado
+                      tipo="celular"
+                      verificado={
+                        e.telefonoVerificado == null ? null : Number(e.telefonoVerificado) === 1
+                      }
+                      idioma={idioma}
+                    />
+                  </>
+                ) : null}{' '}
+                · <Hora fecha={String(e.creado_en)} idioma={idioma} /> ·{' '}
                 <Enlace a={`${base}/rides/${String(e.operacion_id)}`}>{t.verFicha}</Enlace>
                 {e.lat != null ? (
                   <>

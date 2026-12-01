@@ -60,6 +60,7 @@ import {
 import { guardarDecision, motorEncendido, pedirDecision, textoMotivos } from '../verificacionAuto';
 import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
+import { marcasVerificadoSql, sinMarcasCrudas } from '../marcasVerificado';
 import {
   type FilaBandeja,
   type FilaSinEnviar,
@@ -737,7 +738,8 @@ kyc.get('/admin/kyc/:id', async (c) => {
   const u = await db
     .prepare(
       `SELECT u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.rol, u.idioma, rs.id AS restaurante_id, rs.nombre AS restaurante, rs.direccion, rs.tipo_comercio,
-              COALESCE(u.es_prueba, 0) AS es_prueba, d.codigo, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona
+              COALESCE(u.es_prueba, 0) AS es_prueba, d.codigo, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona,
+              ${marcasVerificadoSql('u')}
          FROM usuarios u LEFT JOIN restaurantes rs ON rs.dueno_id = u.id
          LEFT JOIN repartidores d ON d.usuario_id = u.id
          LEFT JOIN zonas z ON z.id = ${ZONA_BANDEJA_SQL}
@@ -826,7 +828,14 @@ kyc.get('/admin/kyc/:id', async (c) => {
   const cargo = await cargoDeUsuario(db, id);
   return c.json({
     // C-GERENTE-ZONA: la ficha dice si tiene el cargo (insignia y «Ver en Gerentes de Zona»).
-    persona: { ...u, esGerente: Boolean(cargo), gerenteId: cargo?.id ?? null },
+    persona: {
+      ...sinMarcasCrudas(u),
+      esGerente: Boolean(cargo),
+      gerenteId: cargo?.id ?? null,
+      // C-CELULAR-VERIFICADO: el chulito verde o «Sin verificar» junto al celular y el correo.
+      telefonoVerificado: Number(u.telefono_ok) === 1,
+      correoConfirmado: Number(u.correo_ok) === 1,
+    },
     kyc: {
       ...aKyc(f),
       lejos: lejosLocal,
