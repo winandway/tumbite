@@ -174,7 +174,8 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
         sql,
       ).toBe(true);
     }
-  });
+    // Recorre muchos estados seguidos: en la nube lenta pasaba de los 5 s de siempre (1 dic 2026).
+  }, 30_000);
 
   it('el aviso «Ya puedes recibir carreras» sale una sola vez, al quedar listo; mirar no escribe', async () => {
     const s = await escenario();
