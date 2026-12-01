@@ -439,6 +439,18 @@ CREATE TABLE IF NOT EXISTS entregas_practica (
   PRIMARY KEY (pedido_prueba_id, repartidor_id)
 );
 
+-- C-PRACTICA-SIN-ATAJOS (1 dic 2026): dónde estaba el repartidor al aceptar la práctica y sus fotos.
+CREATE TABLE IF NOT EXISTS practica_ancla (
+  pedido_prueba_id TEXT NOT NULL REFERENCES pedidos_prueba(id),
+  repartidor_id TEXT NOT NULL REFERENCES usuarios(id),
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  foto_recogida INTEGER NOT NULL DEFAULT 0,
+  foto_entrega INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (pedido_prueba_id, repartidor_id)
+);
+
 CREATE TABLE IF NOT EXISTS regalos_config (
   restaurante_id TEXT PRIMARY KEY REFERENCES restaurantes(id),
   cumpleanos INTEGER NOT NULL DEFAULT 1,
