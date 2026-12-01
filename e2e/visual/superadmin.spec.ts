@@ -131,17 +131,19 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     const d = datos();
     await abrir(page, `camila?view=conversacion&person=${d.conversacion}`);
     await expect(page.getByTestId('camila-cuenta')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/Ya ubiqué tu cuenta|I found your account/).first()).toBeVisible({
+    await expect(page.getByText(/Ya ubiqué tu cuenta|I found your account/).first()).toBeAttached({
       timeout: 30_000,
     });
     await quieta(page);
-    await expect(page.getByTestId('camila-hilo')).toHaveScreenshot(
-      'super-soporte-conversacion.png',
-      {
-        mask: tapar(page),
-        stylePath: ESTABLE,
-      },
-    );
+    // La conversación se lee desde el final: la respuesta de Camila al número suelto queda a la vista.
+    await page.locator('.camila-mensajes').evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(page).toHaveScreenshot('super-soporte-conversacion.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
   });
 
   test('Gerentes de Zona', async ({ page }) => {
