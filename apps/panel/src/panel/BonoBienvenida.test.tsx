@@ -37,6 +37,12 @@ describe('C-BONO-VISIBLE en el panel', () => {
     expect(p.querySelector('.insignia')?.getAttribute('data-tono')).toBe('pendiente');
   });
 
+  it('en la ficha de Verificaciones sale UNA vez: en la cabecera (la ficha única no la repite)', () => {
+    const ficha = readFileSync(join(__dirname, 'SuperKycFicha.tsx'), 'utf8');
+    expect(ficha).toMatch(/<SaldoCabecera\b/);
+    expect(ficha).toMatch(/<FichaKycSimple[\s\S]{0,400}\bsinBono\b/);
+  });
+
   it('va en la fila de Verificaciones y en la ficha única', () => {
     for (const a of ['SuperKyc.tsx', 'KycSimple.tsx'])
       expect(readFileSync(join(__dirname, a), 'utf8'), a).toContain('<BonoBienvenidaLinea');

@@ -545,6 +545,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             idioma={idioma}
             pais={p.zona_id ? p.zona_id.slice(0, 2) : null}
             alCambiar={cargar}
+            sinBono
             alLeer={(f) => {
               setLuz(f.luz);
               setBono(f.bono ?? null);
