@@ -2,7 +2,7 @@
 // la app» (como DoorDash y Uber en la web del celular). Abre la app instalada en ESTA misma pantalla;
 // si no está, su ficha de Google Play. En iPhone lo hace el aviso propio de Safari (etiqueta
 // apple-itunes-app que pone el servidor). Dentro de una app (WebView) no se muestra.
-/* global document, navigator, sessionStorage, location, MutationObserver */
+/* global document, navigator, sessionStorage, localStorage, location, MutationObserver */
 (function () {
   var guion = document.currentScript;
   var ua = navigator.userAgent || '';
@@ -15,7 +15,19 @@
   } catch {
     /* sin almacenamiento: se muestra igual */
   }
-  var es = /^es/i.test(document.documentElement.lang || navigator.language || '');
+  // El idioma que eligió la persona en la app (Divoox Driver en inglés sirve la misma página con
+  // lang="es"): primero su elección guardada, después la dirección (/es/…), la página y el celular.
+  var elegido = '';
+  try {
+    elegido = localStorage.getItem('tumbite.idioma') || '';
+  } catch {
+    /* sin almacenamiento: se decide por la página */
+  }
+  var es =
+    elegido === 'es' || elegido === 'en'
+      ? elegido === 'es'
+      : /^\/es(\/|$)/.test(location.pathname) ||
+        /^es/i.test(document.documentElement.lang || navigator.language || '');
   var nombre =
     app === 'repartidor' ? 'Divoox Driver' : app === 'restaurante' ? 'Divoox Merchant' : 'Divoox';
   var tienda = 'https://play.google.com/store/apps/details?id=' + paquete;
