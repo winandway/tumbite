@@ -747,14 +747,6 @@ export function Inicio() {
     | 'vehiculo'
     | 'cuenta'
   >('inicio');
-  // C-ENLACE-MI-EQUIPO: divoox.com/driver/equipo (WhatsApp al Gerente de Zona) abre «Mi equipo» de una
-  // vez, en la app instalada o en la web, ya con la sesión puesta.
-  const enlaceEntrante = useEnlaceEntrante();
-  const [enlaceAtendido, setEnlaceAtendido] = useState<string | null>(null);
-  if (enlaceEntrante !== enlaceAtendido) {
-    setEnlaceAtendido(enlaceEntrante);
-    if (pantallaDeEnlaceDriver(enlaceEntrante) === 'miEquipo') setVista('miEquipo');
-  }
   // C-ESTOY-AQUI: cuántas tareas de medición tiene asignadas (el renglón solo sale si tiene alguna).
   const [medicion, setMedicion] = useState<{ tareas: number; faltan: number }>({
     tareas: 0,
@@ -776,6 +768,17 @@ export function Inicio() {
   }, [api, vista]);
   // C-REDISENO-DRIVER: la pestaña de abajo desde la que se abrió una pantalla (a dónde vuelve «‹»).
   const [ultimaPestana, setUltimaPestana] = useState<Pestana>('inicio');
+  // C-ENLACE-MI-EQUIPO: divoox.com/driver/equipo (WhatsApp al Gerente de Zona) abre «Mi equipo» de una
+  // vez, en la app instalada o en la web, ya con la sesión puesta.
+  const enlaceEntrante = useEnlaceEntrante();
+  const [enlaceAtendido, setEnlaceAtendido] = useState<string | null>(null);
+  if (enlaceEntrante !== enlaceAtendido) {
+    setEnlaceAtendido(enlaceEntrante);
+    if (pantallaDeEnlaceDriver(enlaceEntrante) === 'miEquipo') {
+      setUltimaPestana('cuenta');
+      setVista('miEquipo');
+    }
+  }
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
   // La billetera (saldo, recargas, retiros) dentro de Ganancias, en su pestaña.
@@ -896,6 +899,7 @@ export function Inicio() {
     }
     // C-EQUIPO-LIDER-AVISO: «alguien entró con tu código» abre «Mi equipo» del líder.
     if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
+      setUltimaPestana('cuenta');
       setVista('miEquipo');
       return;
     }

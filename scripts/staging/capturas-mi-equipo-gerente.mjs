@@ -15,6 +15,7 @@ const CLAVE = process.env.CLAVE_DEMO ?? 'Demo2026!';
 const ENTREGA = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'mi-equipo');
 mkdirSync(ENTREGA, { recursive: true });
 const vuelta = Date.now().toString(36);
+const CLAVE_LIDER = `Gz-${vuelta}-Prueba9`;
 
 async function api(metodo, ruta, cuerpo, token) {
   const r = await pedirConReintento(`${URL}${ruta}`, {
@@ -33,7 +34,7 @@ const registrar = (nombre, i, extra = {}) =>
   api('POST', '/datos/cuentas/registro', {
     nombre,
     correo: `soporte.gerente.${vuelta}.${i}@recorrido.test`,
-    clave: `Gz-${vuelta}-Prueba9`,
+    clave: CLAVE_LIDER,
     rol: 'repartidor',
     telefono: `+1248555${String(1000 + ((Number.parseInt(vuelta.slice(-3), 36) + i) % 9000)).slice(-4)}`,
     idioma: 'es',
@@ -175,6 +176,42 @@ try {
   );
   console.log('botones de contacto:', enlaces, 'desborde:', desborde, 'errores:', errores.length);
   await ctx.close();
+
+  // C-ENLACE-MI-EQUIPO: el clic directo. Con sesión abre «Mi equipo» de una vez; sin sesión pide entrar
+  // y, al entrar, abre «Mi equipo».
+  const directo = await navegador.newContext({
+    viewport: { width: 375, height: 812 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    baseURL: URL,
+    locale: 'es-US',
+  });
+  await directo.addInitScript(() => localStorage.setItem('tumbite.idioma', 'es'));
+  const d = await directo.newPage();
+  await d.goto('/es/driver/equipo');
+  const correoCasilla = d
+    .locator('input[type="email"], input[autocomplete="email"], input[autocomplete="username"]')
+    .first();
+  await correoCasilla.waitFor({ timeout: 60_000 });
+  await d.screenshot({ path: join(ENTREGA, '5-enlace-sin-sesion-pide-entrar.png') });
+  await correoCasilla.fill(lider.usuario.correo);
+  await d.locator('input[type="password"]').first().fill(CLAVE_LIDER);
+  await d.locator('input[type="password"]').first().press('Enter');
+  // La primera vez en ese celular, Driver explica los permisos; al tocar «Estoy listo» sigue en «Mi equipo».
+  const listo = d.getByText('Estoy listo', { exact: true });
+  if (
+    await listo
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false)
+  )
+    await listo.click();
+  await d.getByTestId('equipo-registrados').waitFor({ state: 'visible', timeout: 60_000 });
+  await d.waitForTimeout(1500);
+  console.log('enlace directo sin sesión → entra → «Mi equipo»: OK', d.url());
+  await d.screenshot({ path: join(ENTREGA, '6-enlace-abre-mi-equipo.png') });
+  await directo.close();
 } finally {
   await navegador.close();
 }

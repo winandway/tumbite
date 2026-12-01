@@ -18,3 +18,20 @@ describe('C-FILA-PERFIL-CABE · el renglón del perfil nunca saca su flecha', ()
     expect(fila).toMatch(/flexShrink: 0/);
   });
 });
+
+/**
+ * C-ENLACE-MI-EQUIPO: «Mi equipo» abierto por el enlace directo o por el aviso «alguien entró con tu
+ * código» queda bajo la pestaña Cuenta (la barra la marca y «‹» vuelve a Cuenta), igual que si se
+ * llegó tocando.
+ */
+describe('C-ENLACE-MI-EQUIPO · «Mi equipo» por enlace o aviso queda bajo Cuenta', () => {
+  const s = readFileSync(join(import.meta.dirname, 'Inicio.tsx'), 'utf8');
+  it('las dos entradas marcan la pestaña Cuenta', () => {
+    expect(s).toMatch(
+      /pantallaDeEnlaceDriver\(enlaceEntrante\) === 'miEquipo'\) \{\s*setUltimaPestana\('cuenta'\);\s*setVista\('miEquipo'\);/,
+    );
+    expect(s).toMatch(
+      /d\.tipo === 'equipo_nuevo' \|\| d\.tipo === 'linea_solicitud'\) \{\s*setUltimaPestana\('cuenta'\);\s*setVista\('miEquipo'\);/,
+    );
+  });
+});
