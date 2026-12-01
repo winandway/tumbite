@@ -818,7 +818,15 @@ async function asegurarFase3(db: D1Database): Promise<void> {
   console.warn('esquema: disparadores y vistas de la Fase 3 y de los pedidos creados');
 }
 
-let listo: Promise<void> | null = null;
+/**
+ * C-SIN-PROMESA-COMPARTIDA (1 dic 2026): entre peticiones se comparte el ESTADO de la migración, nunca su
+ * promesa. Una promesa creada en una petición no puede terminar en otra: Cloudflare la deja colgada y la
+ * petición que la esperaba daba 500 (visto en las vistas previas: «saldo del pasajero: 500», al arrancar
+ * un servidor nuevo). Ahora la petición que migra espera SU trabajo; las demás esperan con su propio
+ * reloj a que el estado diga «lista» (como mucho ESPERA_ESQUEMA_MS).
+ */
+let esquemaLista = false;
+/** Cuándo empezó la migración en curso (0 = ninguna). */
 export let ultimoErrorEsquema: string | null = null;
 
 /**
@@ -1102,43 +1110,56 @@ export const ESPERA_ESQUEMA_MS = 8_000;
 export const ESQUEMA_TRABADO_MS = 30_000;
 let inicioMigracion = 0;
 
-export function asegurarEsquema(db: D1Database, entorno: Entorno | null = null): Promise<void> {
-  if (listo && inicioMigracion && Date.now() - inicioMigracion > ESQUEMA_TRABADO_MS) {
+export async function asegurarEsquema(
+  db: D1Database,
+  entorno: Entorno | null = null,
+): Promise<void> {
+  if (esquemaLista) return;
+  if (inicioMigracion && Date.now() - inicioMigracion > ESQUEMA_TRABADO_MS) {
     ultimoErrorEsquema = `la migración lleva más de ${ESQUEMA_TRABADO_MS / 1000} s sin terminar; se reintenta`;
     console.error('esquema:', ultimoErrorEsquema);
-    listo = null;
+    inicioMigracion = 0;
   }
-  if (!listo) {
-    inicioMigracion = Date.now();
-    const esta: Promise<void> = migrar(db, entorno).then(
-      () => {
-        if (listo === esta) inicioMigracion = 0;
-        ultimoErrorEsquema = null;
-      },
-      (e: unknown) => {
-        ultimoErrorEsquema = String(e);
-        console.error('esquema: la migración falló', e);
-        if (listo === esta) listo = null; // se reintenta en la siguiente petición
-      },
-    );
-    listo = esta;
+  const hasta = Date.now() + ESPERA_ESQUEMA_MS;
+  if (inicioMigracion) {
+    // Otra petición está migrando: se espera el ESTADO, con el reloj propio de esta petición.
+    while (!esquemaLista && inicioMigracion && Date.now() < hasta)
+      await new Promise<void>((r) => setTimeout(r, 25));
+    if (!esquemaLista && inicioMigracion) {
+      ultimoErrorEsquema = `la migración tardó más de ${ESPERA_ESQUEMA_MS / 1000} s`;
+      console.error('esquema:', ultimoErrorEsquema);
+    }
+    return;
   }
-  const actual = listo;
+  const mia = Date.now();
+  inicioMigracion = mia;
+  const esta: Promise<void> = migrar(db, entorno).then(
+    () => {
+      if (inicioMigracion === mia) inicioMigracion = 0;
+      esquemaLista = true;
+      ultimoErrorEsquema = null;
+    },
+    (e: unknown) => {
+      ultimoErrorEsquema = String(e);
+      console.error('esquema: la migración falló', e);
+      if (inicioMigracion === mia) inicioMigracion = 0; // se reintenta en la siguiente petición
+    },
+  );
   let reloj: ReturnType<typeof setTimeout> | undefined;
   const espera = new Promise<void>((resolver) => {
     reloj = setTimeout(() => {
-      if (listo === actual && inicioMigracion) {
+      if (!esquemaLista && inicioMigracion === mia) {
         ultimoErrorEsquema = `la migración tardó más de ${ESPERA_ESQUEMA_MS / 1000} s`;
         console.error('esquema:', ultimoErrorEsquema);
       }
       resolver();
     }, ESPERA_ESQUEMA_MS);
   });
-  return Promise.race([actual, espera]).finally(() => clearTimeout(reloj));
+  await Promise.race([esta, espera]).finally(() => clearTimeout(reloj));
 }
 
 /** Solo para pruebas: cada base nueva vuelve a migrar. */
 export function reiniciarEsquema(): void {
-  listo = null;
+  esquemaLista = false;
   inicioMigracion = 0;
 }

@@ -103,30 +103,39 @@ export async function repararCuentasDePais(env: Env, db: D1Database): Promise<Re
   return r;
 }
 
-let enCurso: Promise<void> | null = null;
+/**
+ * C-SIN-PROMESA-COMPARTIDA (1 dic 2026): el estado se comparte entre peticiones, la PROMESA nunca. Una
+ * promesa creada en una petición no puede terminar en otra: Cloudflare la deja colgada y la petición que
+ * la esperaba daba 500 («saldo del pasajero: 500» en las vistas previas). Mientras una petición repara,
+ * las demás siguen sin esperar (la reparación nunca frena a nadie).
+ */
+let estadoReparacion: 'pendiente' | 'corriendo' | 'hecha' = 'pendiente';
 
 /** La corre una vez por servidor si la base todavía no tiene su marca. Nunca frena una petición. */
-export function repararCuentasDePaisUnaVez(env: Env, db: D1Database): Promise<void> {
-  enCurso ??= (async () => {
+export async function repararCuentasDePaisUnaVez(env: Env, db: D1Database): Promise<void> {
+  if (estadoReparacion !== 'pendiente') return;
+  estadoReparacion = 'corriendo';
+  try {
     const hecha = await db
       .prepare('SELECT 1 FROM config WHERE clave = ?')
       .bind(CLAVE_REPARACION_PAIS)
       .first();
-    if (hecha) return;
-    const r = await repararCuentasDePais(env, db);
-    await db
-      .prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
-      .bind(CLAVE_REPARACION_PAIS, JSON.stringify({ ...r, en: new Date().toISOString() }))
-      .run();
-    console.warn('reparación de país:', JSON.stringify(r));
-  })().catch((e: unknown) => {
-    console.error('reparación de país: falló; se reintenta en el próximo arranque', e);
-    enCurso = null;
-  });
-  return enCurso;
+    if (!hecha) {
+      const r = await repararCuentasDePais(env, db);
+      await db
+        .prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+        .bind(CLAVE_REPARACION_PAIS, JSON.stringify({ ...r, en: new Date().toISOString() }))
+        .run();
+      console.warn('reparación de país:', JSON.stringify(r));
+    }
+    estadoReparacion = 'hecha';
+  } catch (e) {
+    console.error('reparación de país: falló; se reintenta en la próxima petición', e);
+    estadoReparacion = 'pendiente';
+  }
 }
 
 /** Solo para pruebas. */
 export function reiniciarReparacionPais(): void {
-  enCurso = null;
+  estadoReparacion = 'pendiente';
 }

@@ -122,8 +122,9 @@ async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
   return { ...f, sesionId };
 }
 
-let hashFalsoGuardado: Promise<string> | null = null;
-const hashFalso = () => (hashFalsoGuardado ??= hashClave(crypto.randomUUID()));
+// C-SIN-PROMESA-COMPARTIDA: se guarda el hash ya hecho, nunca la promesa de hacerlo.
+let hashFalsoGuardado: string | null = null;
+const hashFalso = async () => (hashFalsoGuardado ??= await hashClave(crypto.randomUUID()));
 
 const esquemaClave = z
   .string()
@@ -226,7 +227,9 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular
     de: 'avisos',
     para: a.correo,
     idioma: en ? 'en' : 'es',
-    asunto: en ? `Your Divoox Zone Manager code: ${codigo}` : `Tu código de Gerente de Zona Divoox: ${codigo}`,
+    asunto: en
+      ? `Your Divoox Zone Manager code: ${codigo}`
+      : `Tu código de Gerente de Zona Divoox: ${codigo}`,
     texto: en
       ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nYour code to sign in to your Divoox Zone Manager panel is ${codigo}. It works once and expires in ${MINUTOS_CODIGO} minutes.\n\nIf you didn’t try to sign in, tell Divoox right away.`
       : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nTu código para entrar a tu panel de Gerente de Zona Divoox es ${codigo}. Sirve una vez y vence en ${MINUTOS_CODIGO} minutos.\n\nSi no intentaste entrar, avísale a Divoox enseguida.`,
@@ -401,7 +404,9 @@ async function mandarEnlaceClave(
     de: 'avisos',
     para: a.correo,
     idioma: en ? 'en' : 'es',
-    asunto: en ? 'Set your Divoox Zone Manager password' : 'Crea tu contraseña de Gerente de Zona Divoox',
+    asunto: en
+      ? 'Set your Divoox Zone Manager password'
+      : 'Crea tu contraseña de Gerente de Zona Divoox',
     texto: en
       ? `Hi ${a.nombre.split(' ')[0] ?? ''},\n\nTap this link to set the password for your Divoox Zone Manager panel (it works once and expires in ${HORAS_ENLACE} hours):\n\n${enlace}\n\nIf you weren’t expecting this, do nothing.`
       : `Hola, ${a.nombre.split(' ')[0] ?? ''}.\n\nToca este enlace para crear la contraseña de tu panel de Gerente de Zona Divoox (sirve una vez y vence en ${HORAS_ENLACE} horas):\n\n${enlace}\n\nSi no esperabas este correo, no hagas nada.`,
@@ -824,7 +829,11 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     )
     .run();
   if (!r.meta.changes)
-    throw new ErrorDatos('Ya hay un Gerente de Zona con el correo de esa cuenta.', 'usuarioId', 409);
+    throw new ErrorDatos(
+      'Ya hay un Gerente de Zona con el correo de esa cuenta.',
+      'usuarioId',
+      409,
+    );
   await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
   const agente = (await listarAgentes(db, id))[0];
   const bienvenida = await bienvenidaAgente(c.env, db, {

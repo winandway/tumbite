@@ -12,22 +12,20 @@ import type { Env } from './env';
  * del sitio (`/territorio/<ISO>/municipios.json`): nunca filas de la base ni parte del servidor. Se
  * leen solo al crear o mover una zona (y una vez en la reparación), y quedan en memoria del servidor.
  */
-const cache = new Map<string, Promise<Contornos | null>>();
+// C-SIN-PROMESA-COMPARTIDA: se guardan los contornos ya leídos, nunca la promesa de leerlos.
+const cache = new Map<string, Contornos>();
 
 async function contornos(env: Env, pais: string): Promise<Contornos | null> {
   if (!PAISES_CON_TERRITORIO.includes(pais) || !env.ASSETS) return null;
-  let p = cache.get(pais);
-  if (!p) {
-    p = env.ASSETS.fetch(`https://assets.local/territorio/${pais}/municipios.json`)
-      .then(async (r) => (r.ok ? ((await r.json()) as Contornos) : null))
-      .catch((e: unknown) => {
-        console.error('territorio: no se pudieron leer los contornos', pais, e);
-        return null;
-      });
-    cache.set(pais, p);
-  }
-  const c = await p;
-  if (!c) cache.delete(pais); // se reintenta la próxima vez
+  const guardado = cache.get(pais);
+  if (guardado) return guardado;
+  const c = await env.ASSETS.fetch(`https://assets.local/territorio/${pais}/municipios.json`)
+    .then(async (r) => (r.ok ? ((await r.json()) as Contornos) : null))
+    .catch((e: unknown) => {
+      console.error('territorio: no se pudieron leer los contornos', pais, e);
+      return null;
+    });
+  if (c) cache.set(pais, c); // sin contornos no se guarda: se reintenta la próxima vez
   return c;
 }
 

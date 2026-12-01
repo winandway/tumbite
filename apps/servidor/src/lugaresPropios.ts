@@ -195,7 +195,9 @@ export function armarCiudad(
   return { lista, noche };
 }
 
-const cache = new Map<string, { hasta: number; datos: Promise<DatosCiudad> }>();
+// C-SIN-PROMESA-COMPARTIDA (1 dic 2026): se guarda el RESULTADO, nunca la promesa. Una promesa creada
+// en una petición no puede terminar en otra (Cloudflare la deja colgada y la petición da 500).
+const cache = new Map<string, { hasta: number; datos: DatosCiudad }>();
 
 /** Al cambiar algo en el panel, este servidor vuelve a leer la ciudad en la próxima búsqueda. */
 export function olvidarLugaresDe(zona: string): void {
@@ -207,7 +209,7 @@ export function vaciarCacheLugares(): void {
 }
 
 /** Los lugares de la ciudad: una lectura (un viaje a la base) cada CACHE_LUGARES_MS por servidor. */
-export function lugaresDeLaCiudad(
+export async function lugaresDeLaCiudad(
   db: D1Database,
   zona: string,
   ahora = Date.now(),
@@ -243,10 +245,10 @@ export function lugaresDeLaCiudad(
         (t?.results ?? []) as FilaNoche[],
       ),
     );
-  cache.set(zona, { hasta: ahora + CACHE_LUGARES_MS, datos });
-  // Si la lectura falla, no se guarda el error: la próxima búsqueda lo intenta otra vez.
-  datos.catch(() => cache.delete(zona));
-  return datos;
+  // Si la lectura falla, no se guarda nada: la próxima búsqueda lo intenta otra vez.
+  const listo = await datos;
+  cache.set(zona, { hasta: ahora + CACHE_LUGARES_MS, datos: listo });
+  return listo;
 }
 
 const TEXTOS = {
