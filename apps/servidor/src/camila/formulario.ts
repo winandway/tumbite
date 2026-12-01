@@ -29,7 +29,7 @@ import type { IdiomaCamila } from './identidad';
  * Ficha de cómo lo hacen los grandes: docs/investigaciones-rea/2026-12-01-camila-formulario-whatsapp.md
  */
 
-export type TipoFormulario = 'postulacion' | 'ficha';
+export type TipoFormulario = 'postulacion' | 'ficha' | 'documentos';
 type Datos = Record<string, string>;
 type Estado = { tipo: TipoFormulario; campo: string; datos: Datos };
 export type Turno = { respuesta: string; herramienta: string };
@@ -40,6 +40,8 @@ type Ctx = {
   persona: Persona;
   idioma: IdiomaCamila;
   sinCuenta: boolean;
+  /** Por WhatsApp se pueden mandar fotos (documentos) en la conversación. */
+  canal?: string;
 };
 
 const normal = (t: string) =>
@@ -57,6 +59,11 @@ const SI = /^(si|sii|claro|ok|okay|dale|de una|por supuesto|acepto|yes|yeah|sure
 const NO = /^(no|nop|nope|negativo)\b/;
 export const QUIERE_SER_GERENTE =
   /\b(ser|quiero ser|postular(me)?|postularme|aplicar|como (me hago|ser|llego a ser))\b.{0,30}\bgerente\b|\b(become|apply).{0,30}\bzone manager\b/;
+export const QUIERE_MANDAR_DOCUMENTOS =
+  /\b(mandar|enviar|subir|mando|envio|te mando|te envio)\b.{0,25}\b(cedula|documento|identificacion|fotos?|send|upload)\b|\b(send|upload)\b.{0,20}\b(id|documents?|photos?)\b/;
+/** C-CAMILA-SEGURIDAD: cambiar el correo o el celular nunca se hace por aquí (pide su código en la app). */
+export const QUIERE_CAMBIO_SENSIBLE =
+  /\b(cambiar|cambia|cambiarme|actualizar|modificar|corregir|poner otro|otro)\b.{0,25}\b(correo|email|mail|celular|telefono|numero de telefono)\b|\b(change|update)\b.{0,20}\b(email|phone|phone number)\b/;
 export const QUIERE_COMPLETAR_FICHA =
   /\b(completar|terminar|actualizar|llenar|arreglar)\b.{0,25}\b(mis datos|datos|perfil|ficha|registro|cuenta)\b|\bcomplete my (profile|details|account)\b/;
 
@@ -603,7 +610,12 @@ async function resumenFicha(c: Ctx, guardado: string[]): Promise<Turno> {
         )
       : '',
   ].filter(Boolean);
-  return { respuesta: lineas.join('\n\n'), herramienta: 'ficha_lista' };
+  const texto = lineas.join('\n\n');
+  // C-CAMILA-DOCUMENTOS: por WhatsApp, si le faltan fotos de su documento o de su vehículo, se las pide
+  // ahí mismo, una por una.
+  const ficha = await leerFicha(c);
+  const documentos = ficha ? await empezarDocumentos(c, ficha, texto) : null;
+  return documentos ?? { respuesta: texto, herramienta: 'ficha_lista' };
 }
 
 /** Guarda en su ficha lo que ya está completo (nombre, ciudad o el vehículo entero). */
@@ -651,6 +663,15 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
     };
   }
   if (!estado) {
+    if (QUIERE_CAMBIO_SENSIBLE.test(n))
+      return {
+        herramienta: 'cambio_sensible',
+        respuesta: t(
+          c,
+          'Por tu seguridad, tu correo y tu celular no los cambio por aquí.\n\nSe cambian dentro de tu app de Divoox, con el código de verificación que te llega.',
+          'For your security, I don’t change your email or phone number here.\n\nYou change them inside your Divoox app, with the verification code we send you.',
+        ),
+      };
     if (QUIERE_SER_GERENTE.test(n)) {
       if (c.persona.usuario_id) {
         const ya = await c.db
@@ -692,6 +713,21 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
         herramienta: 'formulario',
         respuesta: `${t(c, '¡Qué bueno! Te ayudo con tu postulación como Gerente de Zona.\nTe hago unas preguntas, una por una.', 'Great! I’ll help you apply as a Zone Manager.\nI’ll ask you a few questions, one at a time.')}\n\n${paso.pregunta(c, datos)}`,
       };
+    }
+    if (QUIERE_MANDAR_DOCUMENTOS.test(n) && c.canal === 'whatsapp') {
+      const f = await leerFicha(c);
+      if (f) {
+        const turno = await empezarDocumentos(c, f, '');
+        if (turno) return turno;
+        return {
+          herramienta: 'formulario',
+          respuesta: t(
+            c,
+            'Ya tengo tus documentos. Lo que falte se ve en «Qué te falta» de Divoox Driver.',
+            'I already have your documents. Anything missing shows in “What you need” in Divoox Driver.',
+          ),
+        };
+      }
     }
     if (QUIERE_COMPLETAR_FICHA.test(n)) {
       const f = await leerFicha(c);
@@ -737,6 +773,12 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
     await guardarEstado(c.db, c.persona.id, estado);
     return { herramienta: 'formulario', respuesta: otro.pregunta(c, datos) };
   }
+
+  if (estado.tipo === 'documentos')
+    return {
+      herramienta: 'formulario',
+      respuesta: `${pedirPieza(c, estado.campo)}\n\n${t(c, 'Si prefieres hacerlo después, escribe «después».', 'If you’d rather do it later, write “later.”')}`,
+    };
 
   // Mi ficha.
   const f = await leerFicha(c);
@@ -817,4 +859,171 @@ export async function turnoDeFormulario(c: Ctx, escrito: string): Promise<Turno 
   datos._guardado = guardado.join('\n');
   await guardarEstado(c.db, c.persona.id, { tipo: 'ficha', campo: otro.campo, datos });
   return { herramienta: 'formulario', respuesta: otro.pregunta(c, datos) };
+}
+
+// ───────────────────────── documentos por WhatsApp ─────────────────────────
+
+type Pieza = {
+  campo: string;
+  que: { es: string; en: string };
+};
+const PIEZAS: Pieza[] = [
+  {
+    campo: 'doc_frente',
+    que: {
+      es: 'una foto del frente de tu cédula o documento de identidad, completa y que se lea bien',
+      en: 'a photo of the front of your ID, complete and easy to read',
+    },
+  },
+  {
+    campo: 'doc_reverso',
+    que: {
+      es: 'una foto de la parte de atrás de tu documento',
+      en: 'a photo of the back of your ID',
+    },
+  },
+  {
+    campo: 'foto_frente',
+    que: {
+      es: 'una foto de tu vehículo de frente, con la placa a la vista',
+      en: 'a photo of the front of your vehicle, with the plate visible',
+    },
+  },
+  {
+    campo: 'foto_placa',
+    que: { es: 'una foto de cerca de la placa', en: 'a close-up photo of the license plate' },
+  },
+];
+
+/** Las fotos que le faltan a SU verificación y a SU vehículo (la selfie siempre en la app, en vivo). */
+async function piezasQueFaltan(
+  c: Ctx,
+  f: DatosFicha,
+): Promise<{ campos: string[]; vehiculoId: string | null }> {
+  if (f.rol !== 'repartidor') return { campos: [], vehiculoId: null };
+  const k = await c.db
+    .prepare('SELECT estado, doc_frente, doc_reverso FROM kyc WHERE usuario_id = ?')
+    .bind(f.usuarioId)
+    .first<{ estado: string | null; doc_frente: string | null; doc_reverso: string | null }>();
+  const campos: string[] = [];
+  if (k?.estado !== 'aprobado') {
+    if (!k?.doc_frente) campos.push('doc_frente');
+    // Solo donde el documento trae datos atrás (EE. UU.); en Venezuela no se pide el reverso.
+    if (!k?.doc_reverso && f.pais === 'US') campos.push('doc_reverso');
+  }
+  const v = await c.db
+    .prepare(
+      "SELECT id FROM vehiculos WHERE conductor_id = ? AND estado IN ('registrado', 'en_revision', 'rechazado') ORDER BY creado_en DESC LIMIT 1",
+    )
+    .bind(f.usuarioId)
+    .first<{ id: string }>();
+  if (v) {
+    const { results } = await c.db
+      .prepare(
+        "SELECT DISTINCT tipo FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo IN ('foto_frente', 'foto_placa') AND estado IN ('pendiente', 'aprobado')",
+      )
+      .bind(v.id)
+      .all<{ tipo: string }>();
+    const tiene = new Set(results.map((r) => r.tipo));
+    if (!tiene.has('foto_frente')) campos.push('foto_frente');
+    if (!tiene.has('foto_placa')) campos.push('foto_placa');
+  }
+  return { campos, vehiculoId: v?.id ?? null };
+}
+
+const pedirPieza = (c: Ctx, campo: string) => {
+  const p = PIEZAS.find((x) => x.campo === campo);
+  const que = p ? (es(c) ? p.que.es : p.que.en) : '';
+  return t(c, `Mándame por aquí ${que}.`, `Send me ${que} here.`);
+};
+
+/** Empieza a pedir las fotos que faltan (solo por WhatsApp, solo de SU cuenta). */
+async function empezarDocumentos(c: Ctx, f: DatosFicha, intro: string): Promise<Turno | null> {
+  if (c.canal !== 'whatsapp') return null;
+  const { campos, vehiculoId } = await piezasQueFaltan(c, f);
+  if (!campos.length) return null;
+  await guardarEstado(c.db, c.persona.id, {
+    tipo: 'documentos',
+    campo: campos[0]!,
+    datos: { _vehiculo: vehiculoId ?? '', _pendientes: campos.join(',') },
+  });
+  return {
+    herramienta: 'formulario',
+    respuesta: `${intro}${intro ? '\n\n' : ''}${pedirPieza(c, campos[0]!)}`,
+  };
+}
+
+/**
+ * La foto (o el PDF) que llegó por WhatsApp mientras Camila pedía un documento: entra a SU verificación
+ * con la misma función de la app (la misma revisión automática y el mismo envío a revisión). Fuera de
+ * ese momento devuelve null (la foto queda como siempre en el hilo, sin bajarla).
+ */
+export async function turnoDeFoto(
+  c: Ctx,
+  bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>,
+): Promise<Turno | null> {
+  const estado = await leerEstado(c.db, c.persona.id);
+  if (estado?.tipo !== 'documentos') return null;
+  const f = await leerFicha(c);
+  if (!f) {
+    await borrarEstado(c.db, c.persona.id);
+    return null;
+  }
+  const foto = await bajar();
+  if (!foto)
+    return {
+      herramienta: 'formulario',
+      respuesta: t(
+        c,
+        'No pude abrir esa foto. ¿Me la mandas otra vez?',
+        'I couldn’t open that photo. Could you send it again?',
+      ),
+    };
+  try {
+    if (estado.campo === 'doc_frente' || estado.campo === 'doc_reverso') {
+      const { subirPiezaKyc } = await import('../rutas/kyc');
+      await subirPiezaKyc(
+        c.env,
+        c.db,
+        { id: f.usuarioId, rol: 'repartidor', nombre: f.nombre, idioma: c.idioma },
+        estado.campo,
+        foto.bytes,
+      );
+    } else {
+      const { subirDocumentoVehiculo } = await import('../rutas/servicios');
+      await subirDocumentoVehiculo(
+        c.env,
+        c.db,
+        f.usuarioId,
+        estado.datos._vehiculo ?? '',
+        estado.campo as 'foto_frente' | 'foto_placa',
+        foto.bytes,
+      );
+    }
+  } catch (e) {
+    const aviso = e instanceof Error ? e.message : String(e);
+    return { herramienta: 'formulario', respuesta: `${aviso}\n\n${pedirPieza(c, estado.campo)}` };
+  }
+  await auditar(c.db, f.usuarioId, 'camila.documento_whatsapp', { pieza: estado.campo });
+  const pendientes = (estado.datos._pendientes ?? '')
+    .split(',')
+    .filter((x) => x && x !== estado.campo);
+  const recibido = t(
+    c,
+    '¡Recibida, gracias! Ya entró a tu verificación.',
+    'Got it, thank you! It is now part of your verification.',
+  );
+  if (!pendientes.length) {
+    const fin = await resumenFicha(c, []);
+    return { herramienta: 'documentos_listos', respuesta: `${recibido}\n\n${fin.respuesta}` };
+  }
+  await guardarEstado(c.db, c.persona.id, {
+    tipo: 'documentos',
+    campo: pendientes[0]!,
+    datos: { ...estado.datos, _pendientes: pendientes.join(',') },
+  });
+  return {
+    herramienta: 'formulario',
+    respuesta: `${recibido}\n\n${pedirPieza(c, pendientes[0]!)}`,
+  };
 }

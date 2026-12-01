@@ -174,3 +174,24 @@ describe('C-CAMILA-FORMULARIO · mi ficha por conversación', () => {
     expect(r).toMatch(/ya tiene esos datos/);
   });
 });
+
+/**
+ * C-CAMILA-SEGURIDAD (1 dic 2026) — todos los países. Camila nunca cambia el correo ni el celular por
+ * conversación: eso se hace en la app con el código de verificación. Comprobado en ROJO: sin la regla,
+ * el pedido seguía a la conversación de siempre.
+ */
+describe('C-CAMILA-SEGURIDAD · cambios sensibles', () => {
+  it('cambiar el correo o el celular: no se cambia por aquí y nada se toca', async () => {
+    const { m, decir } = await escenario();
+    const c = await m.cuenta('cliente', 'Ana Ejemplo');
+    const antes = await m.DB.prepare('SELECT correo, telefono FROM usuarios WHERE id = ?')
+      .bind(c.id)
+      .first<{ correo: string; telefono: string | null }>();
+    for (const pide of ['quiero cambiar mi correo', 'necesito cambiar mi número de teléfono'])
+      expect(await decir(c.token, pide)).toMatch(/no los cambio por aquí/);
+    const despues = await m.DB.prepare('SELECT correo, telefono FROM usuarios WHERE id = ?')
+      .bind(c.id)
+      .first<{ correo: string; telefono: string | null }>();
+    expect(despues).toEqual(antes);
+  });
+});

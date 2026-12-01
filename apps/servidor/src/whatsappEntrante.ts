@@ -5,6 +5,9 @@ import { whatsappConfigurado } from './whatsapp';
 import { telefonoE164 } from './sms';
 import { enviarPorCanal } from './camila/canales';
 import { respuestaEnlacesRichard } from './camila/enlacesRichard';
+import { turnoDeFoto } from './camila/formulario';
+import { formatoDeChat } from './camila/formatoChat';
+import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
 import { type Persona, personaDeTelefono, sentenciaMensaje } from './camila/memoria';
 
@@ -74,6 +77,9 @@ type MensajeMeta = {
   text?: { body?: string };
   button?: { text?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+  // C-CAMILA-DOCUMENTOS: el id del archivo (solo se baja si Camila pidió esa foto).
+  image?: { id?: string; mime_type?: string };
+  document?: { id?: string; mime_type?: string };
 };
 export type AvisoEntrante = {
   entry?: { changes?: { field?: string; value?: { messages?: MensajeMeta[] } }[] }[];
@@ -219,6 +225,36 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       ]);
       await enviarPorCanal(env, db, persona, 'whatsapp', confirma);
       return { wamid, resultado: 'baja', persona: persona.id };
+    }
+    // C-CAMILA-DOCUMENTOS: la foto o el PDF que Camila le pidió (cédula, fotos del vehículo) entra a SU
+    // verificación con la misma función de la app. Si no la estaba esperando, no se baja nada.
+    const mediaId =
+      m.type === 'image' ? m.image?.id : m.type === 'document' ? m.document?.id : undefined;
+    if (mediaId) {
+      const turno = await turnoDeFoto(
+        { env, db, persona, idioma, sinCuenta: !persona.usuario_id, canal: 'whatsapp' },
+        () => bajarMediaWhatsapp(env, mediaId),
+      );
+      if (turno) {
+        const respuesta = formatoDeChat(turno.respuesta);
+        await db.batch([
+          sentenciaMensaje(db, {
+            personaId: persona.id,
+            canal: 'whatsapp',
+            autor: 'persona',
+            texto,
+          }),
+          sentenciaMensaje(db, {
+            personaId: persona.id,
+            canal: 'whatsapp',
+            autor: 'camila',
+            texto: respuesta,
+            herramienta: turno.herramienta,
+          }),
+        ]);
+        await enviarPorCanal(env, db, persona, 'whatsapp', respuesta);
+        return { wamid, resultado: 'atendido', persona: persona.id };
+      }
     }
     // C-CAMILA-ENLACES-RICHARD: Richard (y solo él, por su número) pide un enlace del panel y lo recibe
     // al momento, sin IA. Cualquier otro número sigue a Camila como siempre.

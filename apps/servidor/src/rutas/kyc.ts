@@ -295,22 +295,25 @@ kyc.post('/kyc/selfie-control', async (c) => {
 });
 
 /** Sube una pieza (foto) del KYC. Solo imágenes de verdad, máximo 3 MB. Va a la carpeta privada. */
-kyc.post('/kyc/foto/:pieza', async (c) => {
-  const u = exigir(c, 'repartidor', 'restaurante');
-  const pieza = c.req.param('pieza');
-  if (
-    !esPieza(pieza) ||
-    (pieza === 'local' && u.rol !== 'restaurante') ||
-    (pieza.startsWith('giro_') && u.rol !== 'repartidor')
-  )
-    throw new ErrorDatos('Esa foto no corresponde.', 'foto', 400);
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
+/**
+ * C-KYC-PIEZA / C-CAMILA-DOCUMENTOS (1 dic 2026): guardar una pieza de la verificación (la foto del
+ * documento, la del local…) con TODO lo de siempre: carpeta privada, la comprobación automática con IA
+ * (si el conductor dio su permiso) y el envío solo a revisión con la última foto. La usan la app y Camila
+ * (la foto que llega por WhatsApp): una sola pieza.
+ */
+export async function subirPiezaKyc(
+  env: Env,
+  db: D1Database,
+  u: { id: string; rol: string; nombre: string; idioma?: string | null },
+  pieza: string,
+  bytes: Uint8Array,
+  ubicacion: { lat: number; lng: number } | null = null,
+): Promise<string> {
   if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
   if (bytes.byteLength > MAX_FOTO_BYTES)
     throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
   const tipo = tipoReal(bytes);
   if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
-  const db = base(c);
   const estado = await db
     .prepare('SELECT estado FROM kyc WHERE usuario_id = ?')
     .bind(u.id)
@@ -319,14 +322,12 @@ kyc.post('/kyc/foto/:pieza', async (c) => {
     throw new ErrorDatos('Tu verificación ya está aprobada.', undefined, 409);
   const clave = `kyc/${u.id}/${pieza}-${nuevoId()}`;
   // Identidad: es evidencia que se revisa; conserva el original (carpeta privada kyc/).
-  await guardarFoto(almacen(c.env), clave, bytes, tipo, {
+  await guardarFoto(almacen(env), clave, bytes, tipo, {
     cacheControl: 'private, no-store',
     conservarOriginal: 'evidencia',
   });
   // Coordenadas del celular al tomar la foto del local (para comparar con la dirección).
-  const lat = Number(c.req.query('lat'));
-  const lng = Number(c.req.query('lng'));
-  const conUbicacion = pieza === 'local' && Number.isFinite(lat) && Number.isFinite(lng);
+  const conUbicacion = pieza === 'local' && ubicacion !== null;
   await db.prepare('INSERT OR IGNORE INTO kyc (usuario_id) VALUES (?)').bind(u.id).run();
   if (u.rol === 'repartidor') {
     // El repartidor ya tiene su ID antes de que el equipo lo revise.
@@ -341,9 +342,9 @@ kyc.post('/kyc/foto/:pieza', async (c) => {
     .bind(
       clave,
       conUbicacion ? 1 : 0,
-      conUbicacion ? lat : null,
+      conUbicacion ? ubicacion.lat : null,
       conUbicacion ? 1 : 0,
-      conUbicacion ? lng : null,
+      conUbicacion ? ubicacion.lng : null,
       u.id,
     )
     .run();
@@ -355,13 +356,37 @@ kyc.post('/kyc/foto/:pieza', async (c) => {
       .run();
   // C-IA-TODA-FOTO: con el permiso del conductor, la IA también mira la foto que llega por aquí.
   if (u.rol === 'repartidor')
-    await revisarFotoKycConIa(c.env, db, u, pieza, { bytes, mime: tipo }, clave).catch(
-      (e: unknown) => console.error('kyc: la comprobación automática de la foto falló', e),
+    await revisarFotoKycConIa(env, db, u, pieza, { bytes, mime: tipo }, clave).catch((e: unknown) =>
+      console.error('kyc: la comprobación automática de la foto falló', e),
     );
   // C-LLEGA-SOLO-A-REVISION: con la última foto, la identidad va a revisión sola (con el motor
   // automático encendido, espera las dos tomas y el botón, que es lo que lo dispara).
   if (u.rol === 'repartidor')
-    await enviarSoloTrasSubir(c.env, db, u, { kycViejo: !motorEncendido(c.env) });
+    await enviarSoloTrasSubir(env, db, u, { kycViejo: !motorEncendido(env) });
+  return clave;
+}
+
+/** Sube una pieza (foto) del KYC. Solo imágenes de verdad, máximo 3 MB. Va a la carpeta privada. */
+kyc.post('/kyc/foto/:pieza', async (c) => {
+  const u = exigir(c, 'repartidor', 'restaurante');
+  const pieza = c.req.param('pieza');
+  if (
+    !esPieza(pieza) ||
+    (pieza === 'local' && u.rol !== 'restaurante') ||
+    (pieza.startsWith('giro_') && u.rol !== 'repartidor')
+  )
+    throw new ErrorDatos('Esa foto no corresponde.', 'foto', 400);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  const lat = Number(c.req.query('lat'));
+  const lng = Number(c.req.query('lng'));
+  const clave = await subirPiezaKyc(
+    c.env,
+    base(c),
+    u,
+    pieza,
+    bytes,
+    Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+  );
   // C-FOTO-ENTREGA-IPHONE: la referencia de la foto guardada; las apps viejas la exigían.
   return c.json({ ok: true, url: clave }, 201);
 });

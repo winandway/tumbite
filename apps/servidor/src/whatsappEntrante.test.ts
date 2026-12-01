@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
-import { mundo } from './pruebas/ayuda';
+import { FOTO_PRUEBA, mundo } from './pruebas/ayuda';
 import { createHash } from 'node:crypto';
 import type { Env } from './env';
 import { correrRezagados } from './rezagados';
@@ -460,5 +460,85 @@ describe('C-CAMILA-ENLACES-RICHARD', () => {
       desde: '12485550999',
     });
     for (const x of salidas) expect(x.texto).not.toContain('/panel/');
+  });
+});
+
+/**
+ * C-CAMILA-DOCUMENTOS (1 dic 2026, Richard por Gerencia) — todos los países. Por WhatsApp, Camila pide la
+ * foto de la cédula y las del vehículo una por una; la foto que llega entra a SU verificación con la
+ * misma función de la app. Una foto que Camila no pidió no se baja. Comprobado en ROJO: sin el turno de
+ * la foto en la entrada de WhatsApp, la cédula nunca llegaba a la verificación.
+ */
+describe('C-CAMILA-DOCUMENTOS', () => {
+  function conMedia() {
+    const salidas: { texto: string }[] = [];
+    const bajadas: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('graph.facebook.com') && init?.method === 'POST') {
+        const b = JSON.parse(String(init.body)) as { text?: { body: string } };
+        salidas.push({ texto: b.text?.body ?? '' });
+        return new Response(JSON.stringify({ messages: [{ id: `wamid.s${salidas.length}` }] }), {
+          status: 200,
+        });
+      }
+      if (u.includes('graph.facebook.com') && u.includes('/media-')) {
+        bajadas.push(u);
+        return new Response(
+          JSON.stringify({
+            url: 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=1',
+            mime_type: 'image/jpeg',
+            file_size: FOTO_PRUEBA.byteLength,
+          }),
+          { status: 200 },
+        );
+      }
+      if (u.startsWith('https://lookaside.fbsbx.com/'))
+        return new Response(FOTO_PRUEBA, {
+          status: 200,
+          headers: { 'content-type': 'image/jpeg' },
+        });
+      return new Response('{}', { status: 200 });
+    });
+    return { salidas, bajadas };
+  }
+
+  it('pide la cédula, la foto que llega entra a su verificación y sigue con la del vehículo', async () => {
+    const s = await escenario();
+    const { salidas, bajadas } = conMedia();
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado) VALUES ('veh-camila', ?, 'moto', 'Yamaha', 'YBR', 'Rojo', 'AB123CD', 'VE')",
+    )
+      .bind(s.rep.id)
+      .run();
+    await s.entra([{ id: 'wamid.d1', type: 'text', text: { body: 'quiero mandar mi cédula' } }]);
+    expect(salidas.at(-1)?.texto).toMatch(/frente de tu cédula/);
+    await s.entra([
+      { id: 'wamid.d2', type: 'image', image: { id: 'media-1', mime_type: 'image/jpeg' } },
+    ]);
+    expect(bajadas).toHaveLength(1);
+    const k = await s.m.DB.prepare('SELECT doc_frente FROM kyc WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .first<{ doc_frente: string | null }>();
+    expect(k?.doc_frente?.startsWith(`kyc/${s.rep.id}/doc_frente-`)).toBe(true);
+    expect(salidas.at(-1)?.texto).toMatch(/Recibida/);
+    expect(salidas.at(-1)?.texto).toMatch(/vehículo de frente/);
+    await s.entra([
+      { id: 'wamid.d3', type: 'image', image: { id: 'media-2', mime_type: 'image/jpeg' } },
+    ]);
+    const fotos = await s.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM vehiculo_documentos WHERE vehiculo_id = 'veh-camila' AND tipo = 'foto_frente'",
+    ).first<{ n: number }>();
+    expect(fotos?.n).toBe(1);
+    expect(salidas.at(-1)?.texto).toMatch(/placa/);
+  });
+
+  it('una foto que Camila no pidió no se baja', async () => {
+    const s = await escenario();
+    const { bajadas } = conMedia();
+    await s.entra([
+      { id: 'wamid.d9', type: 'image', image: { id: 'media-9', mime_type: 'image/jpeg' } },
+    ]);
+    expect(bajadas).toHaveLength(0);
   });
 });

@@ -1154,12 +1154,75 @@ function tipoDeArchivo(b: Uint8Array): [string, string] | null {
   return null;
 }
 
-servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
-  const u = exigir(c, 'repartidor');
-  const db = base(c);
-  const v = await miVehiculo(db, u.id, c.req.param('id'));
+/**
+ * C-VEHICULO-DOCUMENTO / C-CAMILA-DOCUMENTOS (1 dic 2026): guardar un documento o una foto del vehículo
+ * con todo lo de siempre: carpeta privada, el papel que «también» vale por otro, el envío solo a
+ * revisión y el cierre de lo que el equipo pidió de nuevo. La usan Driver y Camila (la foto que llega
+ * por WhatsApp): una sola pieza.
+ */
+export async function subirDocumentoVehiculo(
+  env: Env,
+  db: Db,
+  conductorId: string,
+  vehiculoId: string,
+  tipoDoc: z.infer<typeof TIPOS_DOC>,
+  bytes: Uint8Array,
+  vence: string | null = null,
+): Promise<string> {
+  const v = await miVehiculo(db, conductorId, vehiculoId);
   if (['retirado', 'suspendido'].includes(v.estado))
     throw new ErrorDatos('Este vehículo no acepta documentos nuevos.', undefined, 409);
+  if (!bytes.byteLength) throw new ErrorDatos('No llegó ningún archivo.', 'archivo', 400);
+  if (bytes.byteLength > MAX_DOC_BYTES)
+    throw new ErrorDatos('El archivo pesa demasiado. El máximo es 5 MB.', 'archivo', 413);
+  const tipo = tipoDeArchivo(bytes);
+  if (!tipo) throw new ErrorDatos('Sube el documento en JPG, PNG, WebP o PDF.', 'archivo', 415);
+  if (!env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const id = nuevoId();
+  // Privado: no hay ruta pública que lo sirva; solo el panel de administración lo abre.
+  const clave = `vehiculos/${conductorId}/${v.id}/${id}.${tipo[1]}`;
+  // Documento del vehículo: es evidencia que se revisa; conserva el original (carpeta privada).
+  await guardarFoto(env.BUCKET, clave, bytes, tipo[0], { conservarOriginal: 'evidencia' });
+  await db
+    .prepare(
+      'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(id, v.id, tipoDoc, clave, vence)
+    .run();
+  // C-PAPELES-POR-PAIS: con la lista del país encendida, un papel que «también» vale por otro (en
+  // Venezuela, la póliza RCV es también la póliza de pasajeros) se guarda en las dos casillas con el
+  // mismo archivo, como ya hace el asistente de fotos. Apagada, nada cambia.
+  const tambien = await papelesQueTambien(db, conductorId, v.tipo, tipoDoc);
+  if (tambien.length)
+    await db.batch(
+      tambien.flatMap((t) => [
+        db
+          .prepare(
+            "UPDATE vehiculo_documentos SET estado = 'reemplazado' WHERE vehiculo_id = ? AND tipo = ? AND estado IN ('pendiente', 'rechazado')",
+          )
+          .bind(v.id, t),
+        db
+          .prepare(
+            'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en) VALUES (?, ?, ?, ?, ?)',
+          )
+          .bind(nuevoId(), v.id, t, clave, vence),
+      ]),
+    );
+  // C-LLEGA-SOLO-A-REVISION: si con este papel el vehículo quedó completo, va a revisión solo. Lo que
+  // suba estando ya en revisión se suma a la misma revisión (el equipo ve todos sus papeles).
+  await vehiculosSoloARevision(db, conductorId);
+  // C-PEDIR-NO-QUITA-VERDE: la foto pedida de nuevo entra a la misma revisión y cierra su pedido.
+  await cumplirPedidos(db, conductorId, tipoDoc);
+  return id;
+}
+
+servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
+  const u = exigir(c, 'repartidor');
   const q = z
     .object({
       tipo: TIPOS_DOC,
@@ -1173,52 +1236,15 @@ servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
   if (Number(c.req.header('content-length') ?? 0) > MAX_DOC_BYTES)
     throw new ErrorDatos('El archivo pesa demasiado. El máximo es 5 MB.', 'archivo', 413);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (!bytes.byteLength) throw new ErrorDatos('No llegó ningún archivo.', 'archivo', 400);
-  if (bytes.byteLength > MAX_DOC_BYTES)
-    throw new ErrorDatos('El archivo pesa demasiado. El máximo es 5 MB.', 'archivo', 413);
-  const tipo = tipoDeArchivo(bytes);
-  if (!tipo) throw new ErrorDatos('Sube el documento en JPG, PNG, WebP o PDF.', 'archivo', 415);
-  if (!c.env.BUCKET)
-    throw new ErrorDatos(
-      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
-      undefined,
-      503,
-    );
-  const id = nuevoId();
-  // Privado: no hay ruta pública que lo sirva; solo el panel de administración lo abre.
-  const clave = `vehiculos/${u.id}/${v.id}/${id}.${tipo[1]}`;
-  // Documento del vehículo: es evidencia que se revisa; conserva el original (carpeta privada).
-  await guardarFoto(c.env.BUCKET, clave, bytes, tipo[0], { conservarOriginal: 'evidencia' });
-  await db
-    .prepare(
-      'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en) VALUES (?, ?, ?, ?, ?)',
-    )
-    .bind(id, v.id, q.data.tipo, clave, q.data.vence ?? null)
-    .run();
-  // C-PAPELES-POR-PAIS: con la lista del país encendida, un papel que «también» vale por otro (en
-  // Venezuela, la póliza RCV es también la póliza de pasajeros) se guarda en las dos casillas con el
-  // mismo archivo, como ya hace el asistente de fotos. Apagada, nada cambia.
-  const tambien = await papelesQueTambien(db, u.id, v.tipo, q.data.tipo);
-  if (tambien.length)
-    await db.batch(
-      tambien.flatMap((t) => [
-        db
-          .prepare(
-            "UPDATE vehiculo_documentos SET estado = 'reemplazado' WHERE vehiculo_id = ? AND tipo = ? AND estado IN ('pendiente', 'rechazado')",
-          )
-          .bind(v.id, t),
-        db
-          .prepare(
-            'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en) VALUES (?, ?, ?, ?, ?)',
-          )
-          .bind(nuevoId(), v.id, t, clave, q.data.vence ?? null),
-      ]),
-    );
-  // C-LLEGA-SOLO-A-REVISION: si con este papel el vehículo quedó completo, va a revisión solo. Lo que
-  // suba estando ya en revisión se suma a la misma revisión (el equipo ve todos sus papeles).
-  await vehiculosSoloARevision(db, u.id);
-  // C-PEDIR-NO-QUITA-VERDE: la foto pedida de nuevo entra a la misma revisión y cierra su pedido.
-  await cumplirPedidos(db, u.id, q.data.tipo);
+  const id = await subirDocumentoVehiculo(
+    c.env,
+    base(c),
+    u.id,
+    c.req.param('id'),
+    q.data.tipo,
+    bytes,
+    q.data.vence ?? null,
+  );
   return c.json({ id, estado: 'pendiente' }, 201);
 });
 

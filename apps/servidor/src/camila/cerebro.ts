@@ -574,7 +574,7 @@ export async function recibirMensaje(
   // C-CAMILA-FORMULARIO: el formulario por conversación (postulación a Gerente de Zona y «mi ficha»).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
   if (!porCorreo && escrito) {
-    const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta }, escrito);
+    const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, escrito);
     if (f) {
       const respuesta = formatoDeChat(f.respuesta);
       await sentenciaMensaje(db, {
