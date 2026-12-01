@@ -34,27 +34,33 @@ export function archivosDeRecorrido() {
 }
 
 /**
- * 1 dic 2026: segundos medidos de lo que corre en la 3 y la 4 (verify 46554523988; solo los de 20 s o
- * más). Alternar por orden alfabético dejó el rediseño de Driver (~630 s) y otros dos pesados juntos
+ * 1 dic 2026: segundos medidos de lo que corre en la 3 y la 4 (verify 46561967578, un solo worker, sin
+ * reintentos; los de 10 s o más). Alternar por orden alfabético dejó el rediseño de Driver (~630 s) y otros dos pesados juntos
  * en la 4 (18 de sus 20 min) y la 3 en 12. Ahora se reparten por peso: el más pesado va a la tanda más
  * liviana. Una prueba nueva, sin medir, pesa PESO_SIN_MEDIR y entra sola donde haya lugar.
  */
 export const PESOS = {
-  'redisenoDriver.spec.ts': 634,
-  'regresoPasajero.spec.ts': 114,
-  'conectarDeslizando.spec.ts': 99,
+  'redisenoDriver.spec.ts': 266,
+  'regresoPasajero.spec.ts': 115,
+  'conectarDeslizando.spec.ts': 101,
   'panelCelular.spec.ts': 96,
-  'accesibilidad.spec.ts': 78,
+  'accesibilidad.spec.ts': 80,
   'recogerCompleto.spec.ts': 48,
-  'referidosEquipos.spec.ts': 47,
-  'formularioPorPasos.spec.ts': 38,
-  'envios.spec.ts': 32,
-  'tiendas.spec.ts': 30,
+  'referidosEquipos.spec.ts': 48,
+  'formularioPorPasos.spec.ts': 39,
+  'envios.spec.ts': 34,
+  'tiendas.spec.ts': 32,
   'carro.spec.ts': 30,
   'tasaBolivar.spec.ts': 29,
-  'fichasSinCortes.spec.ts': 27,
+  'fichasSinCortes.spec.ts': 24,
+  'cambiarCiudadAdmin.spec.ts': 18,
+  'sesion.spec.ts': 16,
+  'pantallasDeEntrada.spec.ts': 14,
+  'corregirCorreoAdmin.spec.ts': 12,
+  'versionVisible.spec.ts': 11,
+  'notaPlato.spec.ts': 10,
 };
-export const PESO_SIN_MEDIR = 10;
+export const PESO_SIN_MEDIR = 6;
 const PESOS_M = new Map(Object.entries(PESOS));
 export const pesoDe = (f) => PESOS_M.get(f) ?? PESO_SIN_MEDIR;
 
