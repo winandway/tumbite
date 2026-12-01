@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error módulo .mjs sin tipos (lo usa el guion de vistas previas)
+import * as reglas from '../../../scripts/vista-previa/reglas.mjs';
+
+/**
+ * C-STRIPE-AVISOS-PODA (1 dic 2026, Gerencia; segunda vez que frena): Stripe de prueba admite 16
+ * avisos (webhooks) y cada vista previa de rama crea el suyo. Las ramas que se fusionan a main y
+ * nunca se borran dejaban su aviso para siempre (el 30 nov se borraron 12 a mano; el 1 dic volvió a
+ * frenar). La regla: al abrir una vista previa y cada día se borran los avisos de vistas previas cuya
+ * rama ya no existe o ya está entera en main; si aun así quedan menos de 3 lugares, alarma.
+ */
+type Aviso = { id: string; url: string; created: number };
+const r = reglas as {
+  urlAvisoStripe: (nombre: string) => string;
+  planPodaAvisos: (
+    avisos: Aviso[],
+    o: { vivas: string[]; propio?: string; tope?: number; margen?: number },
+  ) => { borrar: string[]; libres: number; alarma: boolean };
+  TOPE_AVISOS_STRIPE: number;
+};
+const aviso = (nombre: string, created: number): Aviso => ({
+  id: `we_${nombre}`,
+  url: r.urlAvisoStripe(nombre),
+  created,
+});
+
+describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas previas', () => {
+  it('borra los de ramas que ya no existen o ya están en main; deja los vivos y los que no son de vistas previas', () => {
+    const avisos = [
+      aviso('divoox-preview-pago-dividido', 1),
+      aviso('divoox-preview-gerentes-zona', 2),
+      aviso('divoox-preview-robot-c', 3),
+      { id: 'we_staging', url: 'https://staging.tumbite.com/datos/stripe/aviso', created: 0 },
+    ];
+    const p = r.planPodaAvisos(avisos, { vivas: ['divoox-preview-gerentes-zona'] });
+    expect(p.borrar.sort()).toEqual([
+      'we_divoox-preview-pago-dividido',
+      'we_divoox-preview-robot-c',
+    ]);
+    expect(p.libres).toBe(r.TOPE_AVISOS_STRIPE - 2);
+    expect(p.alarma).toBe(false);
+  });
+
+  it('el aviso de la rama que se está abriendo nunca se borra (se rehace aparte)', () => {
+    const p = r.planPodaAvisos([aviso('divoox-preview-nueva', 1)], {
+      vivas: [],
+      propio: 'divoox-preview-nueva',
+    });
+    expect(p.borrar).toEqual([]);
+  });
+
+  it('con menos de 3 lugares libres después de podar, alarma', () => {
+    const vivos = Array.from({ length: 14 }, (_, i) => aviso(`divoox-preview-r${i}`, i));
+    const p = r.planPodaAvisos(vivos, { vivas: vivos.map((_, i) => `divoox-preview-r${i}`) });
+    expect(p.borrar).toEqual([]);
+    expect(p.libres).toBe(2);
+    expect(p.alarma).toBe(true);
+    const ok = r.planPodaAvisos(vivos.slice(0, 13), {
+      vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+    });
+    expect(ok.alarma).toBe(false);
+  });
+});

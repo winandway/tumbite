@@ -8693,6 +8693,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Seguridad:** solo la ficha de la cuenta ligada al número que escribe (C-WHATSAPP-CUENTA); sin cuenta no se toca nada. Si piden cambiar el correo o el celular, Camila no lo cambia: «se cambian dentro de tu app, con el código de verificación». Los reclamos de dinero y retiros siguen yendo al equipo (C-CAMILA-DINERO). Nunca da datos de otra persona.
 - **Pruebas en ROJO comprobadas:** `whatsappEntrante.test.ts` (sin el turno de la foto, la cédula no llega a la verificación) y `formulario.test.ts` (sin la regla, el pedido de cambiar el correo seguía a la conversación).
 - **No tocar:** no bajar fotos que Camila no pidió; no cambiar correo ni celular por conversación; no guardar documentos por otro camino que las funciones de la app.
+
 ## C-AVISO-IA-ROBOT · El aviso de IA y la política dicen la verdad sobre el robot de identidad (1 dic 2026, Gerencia por orden de Richard; dictamen del auditor de tiendas del 30 nov) — todos los países · Driver, web, Docs y Camila
 
 - **Qué estaba mal.** Desde que el robot de identidad (C-ROBOT-IDENTIDAD) aprueba solo lo que sale todo en verde, ya no era verdad lo que decían el aviso «Cómo revisamos tus documentos» de Driver, su ajuste en el perfil, Docs («Tu foto de la cara», «Comercios y repartidores verificados») y la política de privacidad: «la decisión siempre la toma una persona» y «no una máquina».
@@ -8707,3 +8708,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - `robotIdentidad.test.ts` («no aprueba a quien dio el permiso con el aviso viejo o no lo dio»).
   - Rojo comprobado: tres fallos sin el cambio.
 - **Qué NO tocar.** No cambiar una palabra del aviso sin dictamen nuevo y sin subir `VERSION_AVISO_IA`. No volver a prometer que siempre decide una persona mientras el robot esté encendido.
+
+## C-STRIPE-AVISOS-PODA · Los avisos de Stripe de prueba de las vistas previas se borran solos, con alarma antes del tope (1 dic 2026, Gerencia; segunda vez que frena) — herramientas de prueba
+
+- **Qué se rompió.** Stripe de prueba admite 16 avisos (webhooks) por cuenta y cada vista previa de rama crea el suyo. Solo se borraban al BORRAR la rama, pero las ramas se fusionan a main y casi nunca se borran. El 30 nov se borraron 12 a mano. El 1 dic volvió a frenar: «You have reached the maximum of 16 test webhook endpoints», y las vistas previas quedaron sin Stripe.
+- **Qué se hizo.**
+  - `planPodaAvisos` en `scripts/vista-previa/reglas.mjs` dice qué avisos borrar: los de vistas previas cuya rama ya no existe o ya está entera en main. Nunca el de la rama que se abre ni los que no son de vistas previas. Si quedan menos de 3 lugares, da `alarma`.
+  - `vista-previa.mjs` poda antes de crear cada aviso (`abrir`) y tiene la orden `podar`.
+  - El flujo `vista-previa-podar` poda cada día y queda en ROJO si quedan menos de 3 lugares.
+  - Si GitHub no contesta por una rama, se cuenta como abierta: nunca se borra el aviso de una rama viva por una duda.
+  - La primera poda, a mano desde la Mac con las llaves de prueba, borró 7 y dejó 8 lugares libres.
+- **Prueba.** `vistaPreviaAvisos.test.ts`, rojo comprobado (la regla no existía).
+- **Qué NO tocar.** No crear avisos de Stripe de prueba fuera de `avisoStripe` (que poda antes). No subir el margen de la alarma para callarla: se cierran vistas previas viejas (`vista-previa-cerrar`).

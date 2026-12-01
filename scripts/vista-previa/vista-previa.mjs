@@ -9,6 +9,7 @@
 //   node scripts/vista-previa/vista-previa.mjs abrir  <rama> [--paquete out-pruebas] [--reiniciar]
 //   node scripts/vista-previa/vista-previa.mjs cerrar <rama>
 //   node scripts/vista-previa/vista-previa.mjs listar
+//   node scripts/vista-previa/vista-previa.mjs podar   (avisos de Stripe de prueba de ramas cerradas)
 //
 // Credenciales: en GitHub, CLOUDFLARE_API_TOKEN (secreto CLOUDFLARE_TOKEN_VISTAS_PREVIAS). En esta Mac,
 // la sesión aparte HOME=~/.tumbite-cloudflare (se pone sola si no hay token).
@@ -35,6 +36,7 @@ import {
   WORKER_CONOCIDO,
   configWorker,
   nombreVistaPrevia,
+  planPodaAvisos,
   sqlSemillaConfig,
   urlAvisoStripe,
   urlVistaPrevia,
@@ -122,6 +124,57 @@ async function borrarAvisosStripe(sk, nombre) {
   const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
   for (const a of data.filter((x) => x.url === urlAvisoStripe(nombre)))
     await stripe(sk, 'DELETE', `/webhook_endpoints/${a.id}`);
+}
+
+/**
+ * C-STRIPE-AVISOS-PODA: los nombres de las vistas previas que siguen abiertas: ramas «fase-*» que
+ * existen en GitHub y tienen algo que main no tiene. Si GitHub no contesta por una rama, se cuenta
+ * como abierta (nunca se borra el aviso de una rama viva por una duda).
+ */
+function vistasVivas() {
+  const lineas = execFileSync('git', ['ls-remote', '--heads', 'origin', 'refs/heads/fase-*'], {
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter(Boolean);
+  const repo = process.env.GITHUB_REPOSITORY ?? 'winandway/tumbite';
+  const vivas = [];
+  for (const l of lineas) {
+    const r = l.split('refs/heads/')[1];
+    if (!r) continue;
+    let adelante;
+    try {
+      adelante = Number(
+        execFileSync('gh', ['api', `repos/${repo}/compare/main...${r}`, '--jq', '.ahead_by'], {
+          encoding: 'utf8',
+        }).trim(),
+      );
+    } catch {
+      adelante = 1;
+    }
+    if (adelante > 0) vivas.push(nombreVistaPrevia(r));
+  }
+  return vivas;
+}
+
+/**
+ * C-STRIPE-AVISOS-PODA (1 dic 2026): borra los avisos de vistas previas cerradas o ya fusionadas y
+ * avisa (en el registro de GitHub y en su resumen) si quedan menos de 3 lugares de los 16 de Stripe.
+ */
+async function podarAvisos(sk, propio = null) {
+  const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
+  const plan = planPodaAvisos(data, { vivas: vistasVivas(), propio });
+  for (const id of plan.borrar) await stripe(sk, 'DELETE', `/webhook_endpoints/${id}`);
+  console.log(
+    `avisos de Stripe de prueba: ${plan.borrar.length} borrados de vistas previas cerradas; quedan ${plan.libres} lugares libres`,
+  );
+  if (plan.alarma) {
+    const texto = `Stripe de prueba: quedan ${plan.libres} lugares de avisos (tope 16). Cierra vistas previas viejas (vista-previa-cerrar) antes de que frene.`;
+    console.log(`::warning title=Avisos de Stripe de prueba::${texto}`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${texto}\n`);
+  }
+  return plan;
 }
 
 /**
@@ -237,7 +290,9 @@ async function abrir() {
       ...llavesStripePrueba(),
     };
     if (secretos.STRIPE_SECRET_KEY)
-      secretos.STRIPE_WEBHOOK_SECRET = await avisoStripe(secretos.STRIPE_SECRET_KEY, nombre);
+      // C-STRIPE-AVISOS-PODA: antes de crear el suyo, se borran los de vistas previas ya cerradas.
+      await podarAvisos(secretos.STRIPE_SECRET_KEY, nombre);
+    secretos.STRIPE_WEBHOOK_SECRET = await avisoStripe(secretos.STRIPE_SECRET_KEY, nombre);
     writeFileSync(join(dir, 'secretos.json'), JSON.stringify(secretos));
     wrangler(
       [
@@ -296,8 +351,13 @@ try {
   if (orden === 'abrir' && rama) await abrir();
   else if (orden === 'cerrar' && rama) await cerrar();
   else if (orden === 'listar') listar();
-  else {
-    console.error('Uso: vista-previa.mjs abrir|cerrar <rama> | listar');
+  else if (orden === 'podar') {
+    // C-STRIPE-AVISOS-PODA: la poda diaria; con menos de 3 lugares libres, el trabajo queda en rojo.
+    const { STRIPE_SECRET_KEY: sk } = llavesStripePrueba();
+    if (!sk) throw new Error('Faltan las llaves de Stripe de prueba (STRIPE_SECRET_KEY_PRUEBA)');
+    if ((await podarAvisos(sk)).alarma) process.exitCode = 1;
+  } else {
+    console.error('Uso: vista-previa.mjs abrir|cerrar <rama> | listar | podar');
     process.exit(2);
   }
 } catch (e) {

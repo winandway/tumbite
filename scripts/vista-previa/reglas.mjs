@@ -126,3 +126,35 @@ export function sqlSemillaConfig(semilla) {
     )
     .join('\n');
 }
+
+/**
+ * C-STRIPE-AVISOS-PODA (1 dic 2026): Stripe de prueba admite 16 avisos (webhooks) por cuenta y cada
+ * vista previa crea el suyo. Al abrir una vista previa y cada día se borran los avisos de vistas
+ * previas cuya rama ya no existe o ya está entera en main (`vivas` = nombres de las que siguen
+ * abiertas); el de la rama que se abre (`propio`) no, porque se rehace aparte. Si después quedan
+ * menos de `margen` lugares libres, `alarma`. Los avisos que no son de vistas previas no se tocan.
+ */
+export const TOPE_AVISOS_STRIPE = 16;
+export const MARGEN_AVISOS_STRIPE = 3;
+// La dirección del aviso de una vista previa (prefijo y subdominio fijos de este archivo).
+const AVISO_DE_VISTA_PREVIA =
+  /^https:\/\/(divoox-preview-[a-z0-9-]+)\.windoce1\.workers\.dev\/datos\/stripe\/aviso$/;
+
+export function nombreDeAviso(url) {
+  return AVISO_DE_VISTA_PREVIA.exec(String(url))?.[1] ?? null;
+}
+
+export function planPodaAvisos(
+  avisos,
+  { vivas, propio = null, tope = TOPE_AVISOS_STRIPE, margen = MARGEN_AVISOS_STRIPE },
+) {
+  const abiertas = new Set(vivas);
+  const borrar = avisos
+    .filter((a) => {
+      const nombre = nombreDeAviso(a.url);
+      return nombre !== null && nombre !== propio && !abiertas.has(nombre);
+    })
+    .map((a) => a.id);
+  const libres = tope - (avisos.length - borrar.length);
+  return { borrar, libres, alarma: libres < margen };
+}

@@ -1,0 +1,26 @@
+name: vista-previa-podar
+# C-STRIPE-AVISOS-PODA (1 dic 2026): Stripe de prueba admite 16 avisos (webhooks) y cada vista previa
+# de rama crea el suyo. Las ramas que se fusionan a main y no se borran dejaban su aviso para siempre y
+# frenaban las vistas previas nuevas (30 nov y 1 dic). Cada día se borran los avisos de vistas previas
+# cuya rama ya no existe o ya está entera en main; si aun así quedan menos de 3 lugares libres, este
+# trabajo queda en ROJO (la alarma). Abrir una vista previa también poda antes de crear su aviso.
+on:
+  schedule:
+    - cron: '23 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  podar:
+    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Podar los avisos de Stripe de prueba de vistas previas cerradas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRIPE_SECRET_KEY_PRUEBA: ${{ secrets.STRIPE_SECRET_KEY_PRUEBA }}
+          STRIPE_PUBLISHABLE_KEY_PRUEBA: ${{ secrets.STRIPE_PUBLISHABLE_KEY_PRUEBA }}
+        run: node scripts/vista-previa/vista-previa.mjs podar
