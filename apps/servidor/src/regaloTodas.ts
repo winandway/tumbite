@@ -301,17 +301,44 @@ export async function regaloDeCuenta(
   return { ...base, estado: falta.length ? 'por_usar' : 'listo', falta };
 }
 
-/** Las cuentas reales que todavía no lo tienen (para entregar de una vez con el sí de Richard). */
-export async function cuentasSinRegalo(db: D1Database, limite = 500): Promise<string[]> {
+/**
+ * Las cuentas reales que todavía no lo tienen (para entregar de una vez con el sí de Richard).
+ * `soloEntregables`: sin los clientes que todavía no confirmaron su celular (no pueden recibirlo).
+ */
+export async function cuentasSinRegalo(
+  db: D1Database,
+  limite = 500,
+  soloEntregables = false,
+): Promise<string[]> {
   const { results } = await db
     .prepare(
       `SELECT u.id FROM usuarios u
         WHERE u.rol IN ('cliente', 'repartidor') AND ${CUENTA_REAL_SQL}
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
           AND NOT EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida')
+          ${soloEntregables ? "AND (u.rol = 'repartidor' OR u.telefono_verificado_en IS NOT NULL)" : ''}
         ORDER BY u.creado_en LIMIT ?`,
     )
     .bind(limite)
     .all<{ id: string }>();
   return results.map((r) => r.id);
+}
+
+/**
+ * La vuelta del reloj (cada minuto): con la regla encendida, entrega a las cuentas que faltan, de a 25.
+ * Apagada, una sola lectura. Así, al encenderla, todas reciben sin que nadie tenga que entrar al panel.
+ */
+export async function regalosTodasAtrasados(env: Env | undefined, db: D1Database, limite = 25) {
+  const cfg = await leerRegaloTodas(db);
+  if (!cfg.activo) return { cuentas: 0, total: 0 };
+  let cuentas = 0;
+  let total = 0;
+  for (const id of await cuentasSinRegalo(db, limite, true)) {
+    const m = await entregarRegaloTodas(env, db, id);
+    if (m > 0) {
+      cuentas++;
+      total += m;
+    }
+  }
+  return { cuentas, total };
 }

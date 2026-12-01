@@ -123,6 +123,20 @@ describe('C-REGALO-TODAS', () => {
     expect(await e.regalo(a.token)).toMatchObject({ monto: 800, estado: 'listo' });
   });
 
+  it('el reloj entrega solo a las que faltan al encender la regla (y nada si está apagada)', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Reloj');
+    const b = await e.cliente('Cliente Reloj', '+584145550177');
+    const { regalosTodasAtrasados } = await import('./regaloTodas');
+    expect(await regalosTodasAtrasados(undefined, e.m.DB)).toEqual({ cuentas: 0, total: 0 });
+    await e.encender();
+    const r = await regalosTodasAtrasados(undefined, e.m.DB);
+    expect(r.total).toBe(r.cuentas * 500);
+    expect(await e.saldoConductor(a.id)).toBe(500);
+    expect(await e.loteCliente(b.id)).toBe(500);
+    expect(await regalosTodasAtrasados(undefined, e.m.DB)).toEqual({ cuentas: 0, total: 0 });
+  });
+
   it('las cuentas de prueba y las de Soporte quedan fuera', async () => {
     const e = await escenario();
     await e.encender();

@@ -158,6 +158,7 @@ import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
+import { regalosTodasAtrasados } from '../regaloTodas';
 import { canarioRegalos } from '../canarioRegalos';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
@@ -3602,6 +3603,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 125,
     correr: async (env, db) => {
       await bienvenidasPendientesConCiudad(env, db);
+    },
+  },
+  // C-REGALO-TODAS: con la regla encendida, los 5 USD a las cuentas reales que faltan (de a 25).
+  {
+    nombre: 'regalo_todas',
+    critica: false,
+    escriturasEsperadas: 75,
+    correr: async (env, db) => {
+      await regalosTodasAtrasados(env, db);
     },
   },
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio aprobado que quedó atrás, y su vencimiento.
