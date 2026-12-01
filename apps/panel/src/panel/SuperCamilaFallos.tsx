@@ -1,3 +1,4 @@
+import { MarcaVerificado } from './MarcaVerificado';
 import { useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -244,6 +245,9 @@ type Reporte = {
     correo: string;
     telefono: string;
     deLaCuenta: boolean;
+    /** C-CELULAR-VERIFICADO: verde solo si es el dato de su cuenta y está verificado. */
+    correoConfirmado?: boolean | null;
+    telefonoVerificado?: boolean | null;
     noQuiso: boolean;
     sinNombre: boolean;
   };
@@ -667,13 +671,27 @@ function ReporteFallo({
             {r.contacto.correo ? (
               <div>
                 <dt>{t.correo}</dt>
-                <dd className="camila-dato">{r.contacto.correo}</dd>
+                <dd className="camila-dato">
+                  {r.contacto.correo}{' '}
+                  <MarcaVerificado
+                    tipo="correo"
+                    verificado={r.contacto.correoConfirmado}
+                    idioma={idioma}
+                  />
+                </dd>
               </div>
             ) : null}
             {r.contacto.telefono ? (
               <div>
                 <dt>{t.telefono}</dt>
-                <dd className="camila-dato">{r.contacto.telefono}</dd>
+                <dd className="camila-dato">
+                  {r.contacto.telefono}{' '}
+                  <MarcaVerificado
+                    tipo="celular"
+                    verificado={r.contacto.telefonoVerificado}
+                    idioma={idioma}
+                  />
+                </dd>
               </div>
             ) : null}
           </dl>

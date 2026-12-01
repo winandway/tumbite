@@ -1,3 +1,5 @@
+import { enmascararTelefono } from '@tumbite/compartido';
+import { marcasVerificadoSql } from '../marcasVerificado';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -552,8 +554,26 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
   ]);
   // C-CAMILA-CORREO-HILO: el asunto del último correo de la persona (el hilo donde sale la respuesta).
   const correo = await hiloDeCorreo(db, p.id);
+  // C-CELULAR-VERIFICADO: el celular de su cuenta (enmascarado) y si el celular y el correo están
+  // verificados, para la marca verde o gris de la conversación. Una lectura, por llave.
+  const cuenta = p.usuario_id
+    ? await db
+        .prepare(
+          `SELECT u.id, u.telefono, ${marcasVerificadoSql('u')} FROM usuarios u WHERE u.id = ?`,
+        )
+        .bind(p.usuario_id)
+        .first<{ id: string; telefono: string | null; telefono_ok: number; correo_ok: number }>()
+    : null;
   return c.json({
     persona: { ...p, equipoAtendiendo: humanoActivo(p) },
+    cuenta: cuenta
+      ? {
+          id: cuenta.id,
+          telefono: enmascararTelefono(cuenta.telefono),
+          telefonoVerificado: Boolean(Number(cuenta.telefono_ok)),
+          correoConfirmado: Boolean(Number(cuenta.correo_ok)),
+        }
+      : null,
     mensajes: mensajes.results,
     casos: casos.results,
     correo: correo ? { asunto: correo.asunto, de: correo.para } : null,

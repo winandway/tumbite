@@ -84,7 +84,10 @@ export async function turnoDatoSuelto(
   if (!u) return null;
   const en = c.idioma === 'en';
   const nombre = (u.nombre || '').trim().split(/\s+/)[0] || (en ? 'there' : '');
-  const app = (APP[u.rol] ?? APP.cliente)[en ? 'en' : 'es'];
+  const app = (new Map(Object.entries(APP)).get(u.rol) ?? {
+    es: 'la app de Divoox',
+    en: 'the Divoox app',
+  })[en ? 'en' : 'es'];
   const lineas: string[] = [];
 
   // Lo que escribió, leído contra SU cuenta.

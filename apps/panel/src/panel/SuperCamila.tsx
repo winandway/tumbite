@@ -1,3 +1,4 @@
+import { MarcaVerificado } from './MarcaVerificado';
 import { ControlesAvisos } from './avisosEnVivo';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -317,6 +318,13 @@ type HiloCompleto = {
   casos: { id: string; resumen: string; motivo: string; estado: string; creado_en: string }[];
   /** C-CAMILA-CORREO-HILO: el hilo de correo de la persona (el asunto con el que sale la respuesta). */
   correo?: { asunto: string | null; de: string | null } | null;
+  /** C-CELULAR-VERIFICADO: su cuenta, con el celular enmascarado y si celular y correo están verificados. */
+  cuenta?: {
+    id: string;
+    telefono: string;
+    telefonoVerificado: boolean;
+    correoConfirmado: boolean;
+  } | null;
 };
 type Propuesta = {
   id: string;
@@ -671,6 +679,29 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
           <p className="pista">
             {[p.correo, t.canal[p.canal_ultimo] ?? p.canal_ultimo].filter(Boolean).join(' · ')}
           </p>
+          {hilo.cuenta ? (
+            // C-CELULAR-VERIFICADO: el celular y el correo de su cuenta, con su marca verde o gris.
+            <p className="pista camila-cuenta" data-testid="camila-cuenta">
+              {hilo.cuenta.telefono ? (
+                <span>
+                  {hilo.cuenta.telefono}{' '}
+                  <MarcaVerificado
+                    tipo="celular"
+                    verificado={hilo.cuenta.telefonoVerificado}
+                    idioma={idioma}
+                  />
+                </span>
+              ) : null}{' '}
+              <span>
+                {t.canal.correo}{' '}
+                <MarcaVerificado
+                  tipo="correo"
+                  verificado={hilo.cuenta.correoConfirmado}
+                  idioma={idioma}
+                />
+              </span>
+            </p>
+          ) : null}
           {hilo.correo?.asunto ? (
             <p className="pista camila-asunto" data-testid="camila-asunto">
               {t.hiloDeCorreo(hilo.correo.asunto)}

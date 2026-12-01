@@ -16,7 +16,7 @@
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).
 - [ ] [para: revisor-calidad] Revisar C-CELULAR-VERIFICADO una vez antes de fusionar (pieza, candado de pantallas y booleanos del servidor).
-- [ ] [para: desarrollador] Llevar la misma marca a las pantallas de Camila (`SuperCamila` muestra el correo de la persona; `SuperCamilaFallos` el correo y el teléfono de contacto): sus datos salen de `rutas/camila.ts`, `rutas/camilaFallos.ts` y `apps/servidor/src/camila/*`, que hoy edita otra sesión. Se hace cuando esa sesión suelte esos archivos. Todos los países.
+- [x] [para: desarrollador] Llevar la misma marca a las pantallas de Camila (`SuperCamila` muestra el correo de la persona; `SuperCamilaFallos` el correo y el teléfono de contacto): sus datos salen de `rutas/camila.ts`, `rutas/camilaFallos.ts` y `apps/servidor/src/camila/*`, que hoy edita otra sesión. Se hace cuando esa sesión suelte esos archivos. Todos los países.
 
 ## Acción principal fija sobre la barra de Driver (27 nov 2026) — todos los países · rama `claude/trusting-jones-0478de`, sin subir
 

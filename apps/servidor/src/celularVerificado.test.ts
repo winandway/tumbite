@@ -102,4 +102,28 @@ describe('C-CELULAR-VERIFICADO: el servidor manda si el celular y el correo est�
       correoConfirmado: false,
     });
   });
+
+  it('soporte: la conversación de Camila trae el celular de su cuenta y sus marcas', async () => {
+    const { m, equipo } = await escenario();
+    const rep = await m.cuenta('repartidor', 'Conductor Ejemplo');
+    await marcar(m, rep.id, false, false);
+    // Al registrarse, Camila ya le abrió su conversación (la bienvenida).
+    await m.DB.prepare(
+      "INSERT INTO camila_personas (id, usuario_id, nombre, mensajes) SELECT 'p-ej', ?, 'Conductor Ejemplo', 1 WHERE NOT EXISTS (SELECT 1 FROM camila_personas WHERE usuario_id = ?)",
+    )
+      .bind(rep.id, rep.id)
+      .run();
+    const persona = await m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(rep.id)
+      .first<{ id: string }>();
+    const r = await equipo(`/datos/admin/camila/hilos/${persona?.id ?? ''}`);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.cuenta).toMatchObject({
+      telefonoVerificado: false,
+      correoConfirmado: false,
+    });
+    // El número va enmascarado: solo los últimos cuatro.
+    expect(String(r.datos.cuenta.telefono)).toMatch(/0100$/);
+    expect(String(r.datos.cuenta.telefono)).not.toContain('555');
+  });
 });

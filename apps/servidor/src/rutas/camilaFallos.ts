@@ -1,3 +1,4 @@
+import { telefonoCanonico } from '@tumbite/compartido';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { alcanceEsTotal } from '@tumbite/compartido';
@@ -181,6 +182,21 @@ const leerJson = <T>(t: string, vacio: T): T => {
   }
 };
 
+function marcasDelContacto(r: Record<string, unknown>, correo: string, telefono: string) {
+  const canonico = telefono ? telefonoCanonico(telefono) : null;
+  return {
+    correoConfirmado: correo
+      ? Boolean(Number(r.cuenta_correo_ok)) &&
+        correo.toLowerCase() === String(r.cuenta_correo ?? '').toLowerCase()
+      : null,
+    telefonoVerificado: telefono
+      ? Boolean(Number(r.cuenta_telefono_ok)) &&
+        Boolean(canonico) &&
+        canonico === String(r.cuenta_telefono ?? '')
+      : null,
+  };
+}
+
 async function fichaDeFallo(db: D1Database, id: string) {
   const fallo = await db
     .prepare('SELECT * FROM camila_fallos WHERE id = ?')
@@ -190,8 +206,11 @@ async function fichaDeFallo(db: D1Database, id: string) {
   const { results } = await db
     .prepare(
       `SELECT r.id, r.persona_id, r.inicial, r.preguntas_json, r.respuestas_json, r.contexto_json, r.captura_clave IS NOT NULL AS captura,
-         r.campos_json, r.resumen, r.captura_lectura, r.creado_en, r.avisado_arreglo, r.completo_en, p.nombre, p.usuario_id, p.correo
+         r.campos_json, r.resumen, r.captura_lectura, r.creado_en, r.avisado_arreglo, r.completo_en, p.nombre, p.usuario_id, p.correo,
+         u.correo AS cuenta_correo, u.telefono_canonico AS cuenta_telefono,
+         u.telefono_verificado_en IS NOT NULL AS cuenta_telefono_ok, u.correo_confirmado_en IS NOT NULL AS cuenta_correo_ok
          FROM camila_reportes_fallo r LEFT JOIN camila_personas p ON p.id = r.persona_id
+         LEFT JOIN usuarios u ON u.id = p.usuario_id
         WHERE r.fallo_id = ? AND r.estado = 'completo' ORDER BY r.completo_en DESC LIMIT 100`,
     )
     .bind(id)
@@ -214,6 +233,13 @@ async function fichaDeFallo(db: D1Database, id: string) {
         contacto: {
           correo: texto(campos.correo) || (r.usuario_id ? texto(r.correo) : ''),
           telefono: texto(campos.telefono),
+          // C-CELULAR-VERIFICADO: verde solo si el dato es el de su cuenta y la cuenta lo verificó; un
+          // contacto que solo dijo en el chat queda «Sin verificar».
+          ...marcasDelContacto(
+            r,
+            texto(campos.correo) || (r.usuario_id ? texto(r.correo) : ''),
+            texto(campos.telefono),
+          ),
           deLaCuenta: Boolean(r.usuario_id),
           noQuiso: campos.sin_contacto === true,
           sinNombre: campos.sin_nombre === true,

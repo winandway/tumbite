@@ -88,6 +88,22 @@ const PANTALLAS: { archivo: string; exige: RegExp[] }[] = [
   { archivo: 'SuperViajes.tsx', exige: [/<MarcaVerificado[\s\S]*?e\.telefonoVerificado/] },
   // Clientes de la prueba piloto (En vivo).
   { archivo: 'EnVivo.tsx', exige: [/verificado=\{c\.telefonoVerificado\}/] },
+  // Soporte: la conversación de Camila (celular y correo de la cuenta de la persona).
+  {
+    archivo: 'SuperCamila.tsx',
+    exige: [
+      /verificado=\{hilo\.cuenta\.telefonoVerificado\}/,
+      /verificado=\{hilo\.cuenta\.correoConfirmado\}/,
+    ],
+  },
+  // Soporte: los fallos que reportó la gente (el contacto que dejó).
+  {
+    archivo: 'SuperCamilaFallos.tsx',
+    exige: [
+      /verificado=\{r\.contacto\.correoConfirmado\}/,
+      /verificado=\{r\.contacto\.telefonoVerificado\}/,
+    ],
+  },
 ];
 
 describe('C-CELULAR-VERIFICADO: las pantallas con el celular de una persona usan la marca', () => {
