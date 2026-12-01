@@ -92,7 +92,7 @@ const centro = (
     dueno.token,
   )
 ).centro;
-const corrida = new Date().toISOString().slice(5, 16).replace(/[-:T]/g, '');
+const corrida = new Date().toISOString().slice(5, 19).replace(/[-:T]/g, '');
 const base = { centroId: centro.id, paquetes: [{ descripcion: 'Caja de prueba', pesoG: 1500 }] };
 const envios = [];
 for (const [i, e] of [
