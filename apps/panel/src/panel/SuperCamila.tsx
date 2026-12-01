@@ -63,6 +63,7 @@ const T = {
       whatsapp: 'WhatsApp',
     } as Record<string, string>,
     hiloDeCorreo: (asunto: string) => `Hilo de correo: ${asunto}`,
+    celularCuenta: 'Celular',
     porCorreo: 'Correo',
     hasta: (h: string) => `Tomada hasta ${h}`,
     conversaciones: 'Conversaciones',
@@ -178,6 +179,7 @@ const T = {
       whatsapp: 'WhatsApp',
     } as Record<string, string>,
     hiloDeCorreo: (asunto: string) => `Email thread: ${asunto}`,
+    celularCuenta: 'Phone',
     porCorreo: 'Email',
     hasta: (h: string) => `Taken until ${h}`,
     conversaciones: 'Conversations',
@@ -683,17 +685,20 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
             // C-CELULAR-VERIFICADO: el celular y el correo de su cuenta, con su marca verde o gris.
             <p className="pista camila-cuenta" data-testid="camila-cuenta">
               {hilo.cuenta.telefono ? (
-                <span>
-                  {hilo.cuenta.telefono}{' '}
-                  <MarcaVerificado
-                    tipo="celular"
-                    verificado={hilo.cuenta.telefonoVerificado}
-                    idioma={idioma}
-                  />
-                </span>
-              ) : null}{' '}
+                <>
+                  <span>
+                    {t.celularCuenta}: {hilo.cuenta.telefono}{' '}
+                    <MarcaVerificado
+                      tipo="celular"
+                      verificado={hilo.cuenta.telefonoVerificado}
+                      idioma={idioma}
+                    />
+                  </span>
+                  {' · '}
+                </>
+              ) : null}
               <span>
-                {t.canal.correo}{' '}
+                {t.canal.correo}:{' '}
                 <MarcaVerificado
                   tipo="correo"
                   verificado={hilo.cuenta.correoConfirmado}
