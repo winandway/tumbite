@@ -22,6 +22,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - Nunca contar como suficientes las fotos PENDIENTES para la aprobación automática.
   - No dejar en uso un vehículo en revisión sin fotos aprobadas: rompe «la barra dice lo mismo que el reparto» (`activacion.test.ts`).
 
+## C-META-PAUSA-PLAY · el SDK de Meta fuera de Driver y Divoox hasta que Google apruebe sus formularios (1 dic 2026, decisión de Gerencia) — todos los países · apps
+
+- **Qué pasó.** El auditor de tiendas dio NO APTO a Driver 0.1.83 (con «Mi equipo»): el SDK de Meta (C-META-MEDICION) mete el permiso del ID de publicidad y manda datos a Meta, y la «Seguridad de los datos» de Play todavía dice «No data shared».
+- **Qué se hizo.** `expo.autolinking.exclude: ['@tumbite/meta-eventos']` en `apps/repartidor/package.json` y `apps/cliente/package.json` (comprobado: el módulo sale del enlazado, de 28 a 27) y fuera el plugin `meta-sdk-android` de sus `app.json`. El código JS sigue igual: sin el módulo nativo, `MetaEventos` es null y nada se mide.
+- **Candado.** `packages/movil/src/candadoMetaMedicion.test.ts` exige la exclusión y la falta del plugin mientras dure la pausa (rojo comprobado con el estado anterior).
+- **Para volver.** Cuando Google apruebe los formularios de `docs/TIENDAS.md`: quitar la exclusión, reponer el plugin e invertir el candado, en la misma versión.
+
 ## C-ALARMA-APPS-SIN-SUBIR · alarma diaria de apps con cambios sin mandar a la tienda (1 dic 2026, regla de Richard por Gerencia: «todo lo que se haga se manda a revisión de inmediato») — todos los países · CI y guiones de tiendas
 
 - **Qué pasó.** Heriberto, Gerente de Zona en Tucaní, no veía «Mi equipo» en su Driver de Google Play: se publicó en la web el 30 nov y la app de la tienda seguía en la 0.1.82 del 28 nov. Publicar solo la web no cierra un trabajo de app.

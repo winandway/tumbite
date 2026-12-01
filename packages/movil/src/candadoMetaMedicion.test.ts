@@ -37,13 +37,19 @@ describe('C-META-MEDICION en las apps', () => {
     expect(leer('apps/repartidor/src/Inicio.tsx')).toContain('medirConductorActivo(usuario.id)');
   });
 
-  it('Divoox y Driver registran el medidor y el plugin; Restaurants no', () => {
+  it('Divoox y Driver registran el medidor; el SDK nativo queda EN PAUSA hasta los formularios de Play; Restaurants no lo trae', () => {
+    // C-META-PAUSA-PLAY (1 dic 2026, decisión de Gerencia): el SDK de Meta mete el permiso del ID de
+    // publicidad y manda datos a Meta, y la «Seguridad de los datos» de Google Play todavía no lo
+    // declara (auditor de tiendas, NO APTO). Para que Driver con «Mi equipo» y Divoox lleguen hoy a la
+    // tienda, el módulo nativo no se enlaza y el plugin no se aplica. Vuelve en la versión siguiente,
+    // cuando Google apruebe los formularios (docs/TIENDAS.md): se quita `expo.autolinking.exclude` de
+    // package.json, se repone el plugin en app.json y se invierte este candado.
     for (const app of ['cliente', 'repartidor']) {
       expect(leer(`apps/${app}/src/app/_layout.tsx`)).toContain('fijarMedidorMeta(');
-      expect(leer(`apps/${app}/app.json`)).toContain('../../plugins/meta-sdk-android');
-      expect(JSON.parse(leer(`apps/${app}/package.json`)).dependencies).toHaveProperty(
-        '@tumbite/meta-eventos',
-      );
+      const pkg = JSON.parse(leer(`apps/${app}/package.json`));
+      expect(pkg.dependencies).toHaveProperty('@tumbite/meta-eventos');
+      expect(pkg.expo?.autolinking?.exclude).toContain('@tumbite/meta-eventos');
+      expect(leer(`apps/${app}/app.json`)).not.toContain('../../plugins/meta-sdk-android');
     }
     expect(leer('apps/restaurante/package.json')).not.toContain('meta-eventos');
     expect(leer('apps/restaurante/app.json')).not.toContain('meta-sdk-android');
