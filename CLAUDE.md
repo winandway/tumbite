@@ -329,3 +329,9 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 ## Docs públicos de cada función (dictado por Richard, 12 oct 2026)
 
 - Toda función nueva visible **para clientes y terceros** lleva su guía en `/docs` (`apps/panel/src/sitio/docs/guias.ts`), en español e inglés, para el público (cliente, restaurante, repartidor, vendedor, empresa), con capturas en `apps/panel/public/docs/`. Nada técnico ni privado (nunca la dirección del superadmin). Lo del superadmin lleva su guía en la ayuda interna «?», no aquí (regla de arriba).
+
+## REGLA ESTRICTA (Richard, 1 dic 2026): todo cambio de una app va a la tienda EL MISMO DÍA
+- Lo que se haga en Driver, Divoox o Merchant se compila y se manda a revisión de la tienda de inmediato, el mismo día, con el APTO del auditor-tiendas. No se espera a «probarla afuera» ni a que Richard lo pida.
+- Publicar solo la web NO cierra un trabajo de app: el reporte de «hecho» lleva la versión subida a la tienda.
+- Si hay una versión en revisión, no se cancela (C-PLAY-NO-CANCELAR): la siguiente queda lista y se sube al salir.
+- Origen: el 1 dic, Heriberto, reunido con su equipo en pleno lanzamiento, no veía «Mi equipo»: estaba en la web desde el 30 nov y la app de Play era vieja.
