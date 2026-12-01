@@ -29,4 +29,10 @@ describe('C-CANDADO-VISUAL · motivo de una referencia cambiada', () => {
   it('los commits que no tocan referencias no se revisan', () => {
     expect(sinMotivo([{ sha: 'a3', mensaje: 'fix', archivos: ['apps/x.ts'] }])).toEqual([]);
   });
+
+  it('una referencia privada (cifrada) del superadmin también exige motivo', () => {
+    const privada =
+      'e2e/visual/referencias-privadas/super-ficha-verificacion-super-chico-es.png.cifrada';
+    expect(sinMotivo([{ sha: 'a4', mensaje: 'fix: ficha', archivos: [privada] }])).toHaveLength(1);
+  });
 });

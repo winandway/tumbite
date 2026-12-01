@@ -1,0 +1,120 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { type APIRequestContext, expect, test as setup } from '@playwright/test';
+import { sqlLocalTexto } from '../recorrido/sqlLocal';
+import { rutaSuperadmin } from '../recorrido/rutaSuperadmin';
+import { DATOS_SUPER } from './datosSuper';
+
+/**
+ * C-CANDADO-VISUAL-PRIVADO: los datos de las pantallas del superadmin se arman UNA sola vez, antes que
+ * cualquier otra prueba visual, con nombres y teléfonos fijos de ejemplo. Así las listas
+ * (Verificaciones, Repartidores, Gerentes de Zona) traen siempre las mismas filas en el mismo orden.
+ * Nada real: cuentas nuevas de @recorrido.test en el sitio local de la corrida.
+ */
+const RAIZ = join(__dirname, '..', '..');
+const ZONA = 'US-FL-MIAMI';
+
+const clave = () =>
+  (JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'utf8')) as { clave: string })
+    .clave;
+
+let ip = 0;
+async function cuenta(
+  request: APIRequestContext,
+  rol: 'cliente' | 'repartidor',
+  nombre: string,
+  correo: string,
+  telefono: string,
+) {
+  const r = await request.post('/datos/cuentas/registro', {
+    headers: { 'cf-connecting-ip': `10.78.${Math.floor(++ip / 250)}.${ip % 250}` },
+    data: { nombre, correo, clave: clave(), rol, idioma: 'es' },
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+  const d = (await r.json()) as { token: string; usuario: { id: string } };
+  sqlLocalTexto(
+    `UPDATE usuarios SET telefono = '${telefono}', fecha_nacimiento = '1990-04-12' WHERE id = '${d.usuario.id}'`,
+  );
+  return { token: d.token, id: d.usuario.id };
+}
+
+/** Una foto de ejemplo dibujada en el navegador (un documento o una cara), siempre la misma. */
+async function foto(
+  page: import('@playwright/test').Page,
+  tipo: 'doc_frente' | 'selfie',
+): Promise<Buffer> {
+  await page.setViewportSize({ width: 480, height: 320 });
+  await page.setContent(
+    tipo === 'selfie'
+      ? `<body style="margin:0;background:#d9dde3;display:grid;place-items:center;height:320px">
+           <div style="width:150px;height:190px;border-radius:50%;background:#b98b6e"></div></body>`
+      : `<body style="margin:0;background:#eef1f5;font:600 22px sans-serif">
+           <div style="margin:24px;height:272px;border-radius:14px;background:#fff;border:2px solid #9aa3ad;display:flex;gap:18px;padding:18px;box-sizing:border-box">
+           <div style="width:120px;height:150px;background:#c9ced6;border-radius:8px"></div>
+           <div><div>DOCUMENTO DE EJEMPLO</div><div style="margin-top:14px;font-weight:400">EJEMPLO01</div></div></div></body>`,
+  );
+  return page.screenshot({ type: 'png' });
+}
+
+setup('arma los datos del superadmin', async ({ request, page }) => {
+  setup.setTimeout(180_000);
+  const admin = await cuenta(
+    request,
+    'cliente',
+    'Soporte Divoox',
+    'soporte.visual@recorrido.test',
+    '+13055550100',
+  );
+  sqlLocalTexto(`UPDATE usuarios SET rol = 'admin' WHERE id = '${admin.id}'`);
+
+  // Repartidores con su ciudad: tres ya aprobados y uno que espera en Verificaciones.
+  const conductores = [
+    ['Valeria Ríos', 'valeria.rios.visual@recorrido.test', '+13055550111'],
+    ['Mateo Herrera', 'mateo.herrera.visual@recorrido.test', '+13055550112'],
+    ['Lucía Torres', 'lucia.torres.visual@recorrido.test', '+13055550113'],
+  ] as const;
+  const ids: string[] = [];
+  const tokens: string[] = [];
+  for (const [nombre, correo, tel] of conductores) {
+    const c = await cuenta(request, 'repartidor', nombre, correo, tel);
+    const yo = { authorization: `Bearer ${c.token}` };
+    expect(
+      (await request.put('/datos/conductor/ciudad', { headers: yo, data: { zonaId: ZONA } })).ok(),
+    ).toBe(true);
+    ids.push(c.id);
+    tokens.push(c.token);
+  }
+  // Mateo y Lucía: identidad aprobada, sin fotos (lista de Repartidores).
+  for (const id of ids.slice(1))
+    sqlLocalTexto(`INSERT INTO kyc (usuario_id, estado, doc_tipo, enviado_en, revisado_en)
+      VALUES ('${id}', 'aprobado', 'licencia', '2026-11-20 15:00:00', '2026-11-21 15:00:00')
+      ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado', enviado_en = excluded.enviado_en, revisado_en = excluded.revisado_en`);
+
+  // Valeria: sube su documento y su cara de verdad (las fotos de la ficha) y queda en revisión.
+  const valeria = { authorization: `Bearer ${tokens[0]}` };
+  for (const tipo of ['doc_frente', 'selfie'] as const) {
+    const r = await request.post(`/datos/kyc/foto/${tipo}`, {
+      headers: { ...valeria, 'content-type': 'image/png' },
+      data: await foto(page, tipo),
+    });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+  sqlLocalTexto(
+    `UPDATE kyc SET estado = 'pendiente', doc_tipo = 'licencia', enviado_en = '2026-11-30 14:00:00' WHERE usuario_id = '${ids[0]}'`,
+  );
+
+  // Mateo es el Gerente de Zona de Miami.
+  const equipo = { authorization: `Bearer ${admin.token}` };
+  const g = await request.post('/datos/admin/gerentes-zona', {
+    headers: equipo,
+    data: { usuarioId: ids[1], zonaId: ZONA },
+  });
+  expect(g.ok(), await g.text()).toBe(true);
+
+  const ruta = await rutaSuperadmin(request, equipo);
+  expect(ruta).toBeTruthy();
+  writeFileSync(
+    DATOS_SUPER,
+    JSON.stringify({ token: admin.token, ruta, verificar: ids[0], repartidor: ids[2] }),
+  );
+});

@@ -34,9 +34,9 @@ jobs:
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npx playwright test
 
-  # C-CANDADO-VISUAL (30 nov 2026): cada pantalla clave (web, Clientes, Driver, acceso de los paneles)
-  # se compara píxel a píxel con su captura de referencia aprobada, en celular chico y grande, en
-  # español y en inglés. Si una cambia sin su referencia nueva, no se publica. Además, todo commit que
+  # C-CANDADO-VISUAL (30 nov 2026): cada pantalla clave (web, Clientes, Driver, acceso de los paneles y
+  # el superadmin) se compara píxel a píxel con su captura de referencia aprobada, en celular de 375,
+  # celular grande y escritorio, en español y en inglés. Si una cambia sin su referencia nueva, no se publica. Además, todo commit que
   # cambie una referencia trae su motivo («[referencias-visuales: …]»). Guía en CANDADOS.md.
   candado-visual:
     runs-on: ubuntu-latest
@@ -52,9 +52,20 @@ jobs:
           ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      # C-CANDADO-VISUAL-PRIVADO: las del superadmin van cifradas (repositorio público).
+      - name: Descifrar las referencias del superadmin
+        env:
+          CANDADO_VISUAL_CLAVE: ${{ secrets.CANDADO_VISUAL_CLAVE }}
+        run: node scripts/candado-visual/privadas.mjs descifrar
       - name: Las pantallas clave, igual que su referencia
         run: npm run visual
-        timeout-minutes: 25
+        timeout-minutes: 30
+      # Lo del superadmin nunca sale como artefacto: los artefactos de un repositorio público se pueden bajar.
+      - name: Quitar las diferencias del superadmin
+        if: failure()
+        run: |
+          find test-results -maxdepth 1 -type d -name '*super-*' -print -exec rm -rf {} + || true
+          rm -rf e2e/visual/.privadas
       - name: Diferencias si falló
         if: failure()
         uses: actions/upload-artifact@v4

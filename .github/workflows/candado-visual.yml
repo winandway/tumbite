@@ -32,9 +32,17 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: Descifrar las referencias del superadmin
+        env:
+          CANDADO_VISUAL_CLAVE: ${{ secrets.CANDADO_VISUAL_CLAVE }}
+        run: node scripts/candado-visual/privadas.mjs descifrar
       - name: Regenerar las referencias que cambiaron o faltan
         run: npm run visual -- --update-snapshots=changed
-        timeout-minutes: 25
+        timeout-minutes: 30
+      - name: Cifrar las del superadmin que cambiaron
+        env:
+          CANDADO_VISUAL_CLAVE: ${{ secrets.CANDADO_VISUAL_CLAVE }}
+        run: node scripts/candado-visual/privadas.mjs cifrar
       - name: Guardarlas en la rama con su motivo
         env:
           MOTIVO_A_MANO: ${{ github.event.inputs.motivo }}
@@ -45,12 +53,17 @@ jobs:
             MOTIVO=$(node -e "import('./scripts/candado-visual/motivo.mjs').then(m => console.log(m.motivoDe(process.env.MENSAJE) ?? ''))")
           fi
           if [ -z "$MOTIVO" ]; then echo "Falta el motivo"; exit 1; fi
-          git add e2e/visual/referencias
+          git add e2e/visual/referencias e2e/visual/referencias-privadas
           if git diff --cached --quiet; then echo "Las referencias ya estaban al día."; exit 0; fi
           git config user.name "candado-visual"
           git config user.email "candado-visual@users.noreply.github.com"
           HUSKY=0 git commit --no-verify -m "test(candado-visual): referencias al día" -m "[referencias-visuales: $MOTIVO]"
           git push
+      - name: Quitar los rastros del superadmin
+        if: failure()
+        run: |
+          find test-results -maxdepth 1 -type d -name '*super-*' -print -exec rm -rf {} + || true
+          rm -rf e2e/visual/.privadas
       - name: Rastros si falló
         if: failure()
         uses: actions/upload-artifact@v4

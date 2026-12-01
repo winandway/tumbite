@@ -6,6 +6,8 @@
 import { execFileSync } from 'node:child_process';
 
 export const CARPETA = 'e2e/visual/referencias/';
+// C-CANDADO-VISUAL-PRIVADO: las del superadmin, cifradas, siguen la misma regla.
+export const CARPETAS = [CARPETA, 'e2e/visual/referencias-privadas/'];
 const MOTIVO = /\[referencias-visuales:\s*([^\]]{8,})\]/;
 
 /** El motivo escrito en un mensaje de commit, o null si no lo trae (o es muy corto para decir algo). */
@@ -19,7 +21,7 @@ export function motivoDe(mensaje) {
  */
 export function sinMotivo(commits) {
   return commits.filter(
-    (c) => c.archivos.some((a) => a.startsWith(CARPETA)) && !motivoDe(c.mensaje),
+    (c) => c.archivos.some((a) => CARPETAS.some((d) => a.startsWith(d))) && !motivoDe(c.mensaje),
   );
 }
 

@@ -4,13 +4,14 @@ import { type Page, expect, test } from '../recorrido/fixtures';
 
 /**
  * C-CANDADO-VISUAL (30 nov 2026, paquete F del roadmap). Una captura de referencia por pantalla clave,
- * en celular chico (360) y grande (430), en español y en inglés (los cuatro proyectos de
- * playwright.visual.config.ts). Si una pantalla cambia y su referencia no, esta prueba falla y no se
+ * en celular de 375, celular grande de 430 y escritorio de 1366, en español y en inglés (los proyectos
+ * de playwright.visual.config.ts). Si una pantalla cambia y su referencia no, esta prueba falla y no se
  * publica. Para cambiar una pantalla A PROPÓSITO: se regeneran sus referencias en la nube (flujo
  * «candado-visual» con «[referencias-visuales: motivo]» en el commit) y van en el mismo cambio.
  *
- * Solo pantallas que ve el público o un tercero (web, Clientes, Driver, el acceso de los paneles de
- * negocios). El superadmin NO: el repositorio es público y su panel no se muestra (C-DOCS-SIN-INTERNO).
+ * Aquí, las pantallas que ve el público o un tercero (web, Clientes, Driver, el acceso de los paneles de
+ * negocios). El superadmin va en superadmin.spec.ts, con sus referencias cifradas
+ * (C-CANDADO-VISUAL-PRIVADO): el repositorio es público y su panel no se muestra (C-DOCS-SIN-INTERNO).
  * Las cuentas se crean nuevas en cada corrida con nombres fijos; la hora del navegador va fija.
  */
 const RAIZ = join(__dirname, '..', '..');

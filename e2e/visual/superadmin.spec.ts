@@ -1,0 +1,122 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
+import { DATOS_SUPER } from './datosSuper';
+
+/**
+ * C-CANDADO-VISUAL-PRIVADO (30 nov 2026, orden de Richard por Gerencia: «cada rato rompen los
+ * diseños»). Las pantallas del superadmin que más se usan, a 375 y en escritorio, en español y en
+ * inglés: Verificaciones, la ficha de verificación, Repartidores y Gerentes de Zona. Sus referencias
+ * van CIFRADAS (el repositorio es público; C-DOCS-SIN-INTERNO): se descifran en e2e/visual/.privadas
+ * con CANDADO_VISUAL_CLAVE antes de correr. Los datos los arma superDatos.setup.ts una sola vez.
+ */
+const HORA_FIJA = new Date('2026-12-01T15:00:00-05:00');
+const MESES = 'ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic|jan|apr|aug|dec';
+const FECHA_REAL = new RegExp(
+  `\\b\\d{1,2} (de )?(${MESES})\\.?( (de )?\\d{4})?\\b|\\b(${MESES})\\.? \\d{1,2}(, \\d{4})?\\b`,
+  'i',
+);
+const idioma = () => test.info().project.metadata.idioma as 'es' | 'en';
+
+type Datos = { token: string; ruta: string; verificar: string; repartidor: string };
+const datos = () => JSON.parse(readFileSync(DATOS_SUPER, 'utf8')) as Datos;
+
+async function entrar(page: Page, d: Datos) {
+  await page.clock.setFixedTime(HORA_FIJA);
+  await page
+    .context()
+    .addCookies([{ name: 'tumbite_sesion', value: d.token, domain: 'localhost', path: '/' }]);
+  await page.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma());
+}
+
+/** Quieta: sin peticiones, letras cargadas e imágenes terminadas. */
+async function quieta(page: Page) {
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    // Las fotos «lazy» de abajo no cargan hasta bajar: se piden ya, con un tope por si una no existe.
+    const imgs = [...document.images];
+    for (const i of imgs) i.loading = 'eager';
+    await Promise.race([
+      Promise.all(
+        imgs.map((i) =>
+          i.complete
+            ? null
+            : new Promise((r) => {
+                i.addEventListener('load', r, { once: true });
+                i.addEventListener('error', r, { once: true });
+              }),
+        ),
+      ),
+      new Promise((r) => setTimeout(r, 10_000)),
+    ]);
+  });
+}
+
+/** Lo que cambia solo de una corrida a otra (horas relativas, mapas de terceros) se tapa. */
+const tapar = (page: Page) => [
+  page.locator('.leaflet-container'),
+  page.locator('.gm-style'),
+  page.locator('time'),
+  page.locator('[data-dinamico]'),
+  // «Espera hace 30 h»: cuenta desde la hora real del servidor.
+  page.getByTestId('ficha-estado'),
+  page.locator('.kyc-espera, [data-testid^="espera-"]'),
+  // Fechas que pone el servidor con la hora real («Desde 30 nov», «hace 2 h») y lo que nace al azar
+  // en cada corrida (el código del equipo, su enlace y su QR).
+  page.getByText(FECHA_REAL),
+  page.getByText(/\b(hace|ago)\b/i),
+  page.locator('.gz-qr img'),
+  page.locator('code'),
+  page.locator('p', { hasText: /^(Código|Code):/ }).locator('strong'),
+];
+
+async function abrir(page: Page, seccion: string) {
+  const d = datos();
+  await entrar(page, d);
+  await page.goto(`/panel/${d.ruta}/${seccion}`);
+  await page.getByTestId('armazon').waitFor({ timeout: 60_000 });
+  return d;
+}
+
+test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
+  test('Verificaciones', async ({ page }) => {
+    await abrir(page, 'verifications');
+    await expect(page.getByText('Valeria Ríos').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-verificaciones.png', {
+      fullPage: true,
+      mask: tapar(page),
+    });
+  });
+
+  test('ficha de verificación', async ({ page }) => {
+    const d = datos();
+    await abrir(page, `verifications/${d.verificar}`);
+    await expect(page.getByText('Valeria Ríos').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-ficha-verificacion.png', {
+      fullPage: true,
+      mask: tapar(page),
+    });
+  });
+
+  test('Repartidores', async ({ page }) => {
+    await abrir(page, 'drivers');
+    await expect(page.getByText('Lucía Torres').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-repartidores.png', {
+      fullPage: true,
+      mask: tapar(page),
+    });
+  });
+
+  test('Gerentes de Zona', async ({ page }) => {
+    await abrir(page, 'zone-managers');
+    await expect(page.getByText('Mateo Herrera').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-gerentes-zona.png', {
+      fullPage: true,
+      mask: tapar(page),
+    });
+  });
+});
