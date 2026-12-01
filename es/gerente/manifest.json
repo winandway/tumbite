@@ -1,0 +1,26 @@
+{
+  "name": "Gerente de Zona Divoox",
+  "short_name": "Gerente de Zona",
+  "description": "Paga las ganancias de los conductores y vende saldo como Gerente de Zona de Divoox.",
+  "id": "/es/gerente",
+  "start_url": "/es/gerente",
+  "scope": "/es/gerente",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#101010",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "lang": "es"
+}
