@@ -328,6 +328,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, ver, cargar, revisar y sus topes).
   'GET /admin/saldo-clientes': 'dinero.ver',
   'GET /admin/saldo-clientes/:id': 'dinero.ver',
+  // C-HISTORIAL-DINERO: el historial completo de dinero (por persona o total) y su CSV.
+  'GET /admin/historial-dinero': 'dinero.ver',
   'POST /admin/saldo-clientes/:id/cargas': 'dinero.reembolsar',
   'PUT /admin/saldo-clientes/topes': 'dinero.configurar',
   'POST /admin/saldo-clientes/revisiones/:op': 'dinero.conciliar',
@@ -893,6 +895,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/conductores-ciudad/:id/saldo': DINERO,
   'GET /admin/saldo-clientes': DINERO,
   'GET /admin/saldo-clientes/:id': DINERO,
+  'GET /admin/historial-dinero': DINERO,
   'POST /admin/saldo-clientes/:id/cargas': DINERO,
   'PUT /admin/saldo-clientes/topes': DINERO,
   'POST /admin/saldo-clientes/revisiones/:op': DINERO,

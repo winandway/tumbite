@@ -1,3 +1,4 @@
+import { HistorialDinero } from './HistorialDinero';
 import { useState } from 'react';
 import {
   ErrorApi,
@@ -198,6 +199,8 @@ export function SuperInformes({ idioma }: { idioma: Idioma }) {
           </ol>
         </>
       ) : null}
+      {/* C-HISTORIAL-DINERO: el historial de dinero de todos, con su descarga en CSV. */}
+      <HistorialDinero idioma={idioma} />
     </section>
   );
 }

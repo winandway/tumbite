@@ -193,6 +193,7 @@ import { avisosWhatsappRutas } from './rutas/avisosWhatsapp';
 import { rastroRutas } from './rutas/rastro';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
+import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
@@ -977,6 +978,7 @@ app.route('/datos', rastroRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);
+app.route('/datos', historialDineroRutas);
 app.route('/datos', rezagadosRutas);
 app.route('/datos', whatsappFaltaRutas);
 // C-WHATSAPP-PEDIDOS: la foto de cada aviso, el interruptor por servicio y ciudad y el tablero.

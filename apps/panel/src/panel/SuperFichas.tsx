@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fechaSuper } from './horario';
 import { ImportarMenu } from './ImportarMenu';
 import {
+  type BonoBienvenida,
   ErrorApi,
   type Idioma,
   type LugarCuenta,
@@ -28,6 +29,7 @@ import { MenuTresPuntos } from './MenuTresPuntos';
 import { UnirCuentas } from './UnirCuentas';
 import { ClientesNuevos } from './ClientesNuevos';
 import { NuevoHoy } from './NuevoHoy';
+import { CabeceraCliente, HistorialDinero } from './HistorialDinero';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
@@ -1819,6 +1821,8 @@ export function SuperRepartidor({
         idioma={idioma}
         recarga={vueltaActividad}
       />
+      {/* C-HISTORIAL-DINERO: cada viaje con su pago, comisión y lo que recibió; recargas y regalos. */}
+      <HistorialDinero persona={id} idioma={idioma} />
       <div className="tarjeta-form">
         <h2>{t.historial}</h2>
         <ul className="super-lista">
@@ -1920,6 +1924,8 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
 
 type Cliente = {
   activo?: boolean;
+  /** C-FICHA-CLIENTE-SALDO: su regalo de bienvenida. */
+  bono?: BonoBienvenida | null;
   esPrueba?: boolean;
   esGerente?: boolean;
   correoEstado?: EstadoCorreo;
@@ -1968,6 +1974,14 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
         {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
         <EtiquetaPrueba si={c.esPrueba} idioma={idioma} />
       </h1>
+      {/* C-FICHA-CLIENTE-SALDO: su saldo, su regalo de bienvenida y sus chulitos, como el conductor. */}
+      <CabeceraCliente
+        id={c.id}
+        idioma={idioma}
+        bono={c.bono}
+        celular={c.telefonoVerificado}
+        correo={c.correoConfirmado}
+      />
       <BotonSuspender
         id={c.id}
         activo={c.activo !== false}
@@ -2048,6 +2062,8 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
         idioma={idioma}
         recarga={vueltaActividad}
       />
+      {/* C-HISTORIAL-DINERO: cada viaje con su pago, regalo usado y comisiones; recargas y regalos. */}
+      <HistorialDinero persona={c.id} idioma={idioma} />
       <div className="tarjeta-form">
         <h2>{t.historial}</h2>
         <ul className="super-lista">

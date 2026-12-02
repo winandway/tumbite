@@ -196,7 +196,117 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
       stylePath: ESTABLE,
     });
   });
+
+  // C-FICHA-CLIENTE-SALDO y C-HISTORIAL-DINERO (2 dic 2026): la ficha del cliente con su saldo, su
+  // regalo, sus chulitos y su historial de dinero. Datos fijos de EJEMPLO (la ficha, el saldo y el
+  // historial) para comparar el DISEÑO; la actividad es la de una cuenta que no existe (vacía).
+  test('Ficha de cliente', async ({ page }) => {
+    await page.route('**/datos/admin/clientes/cliente-ejemplo', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(FICHA_CLIENTE) }),
+    );
+    await page.route('**/datos/admin/saldo-clientes/cliente-ejemplo', (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ saldo: 700, regalo: 500, prepago: 200, moneda: 'USD' }),
+      }),
+    );
+    await page.route('**/datos/admin/historial-dinero*', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(HISTORIAL_EJEMPLO) }),
+    );
+    await abrir(page, 'customers/cliente-ejemplo');
+    await expect(page.getByTestId('cabecera-saldo-cliente')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('historial-fila').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-ficha-cliente.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
 });
+
+const FICHA_CLIENTE = {
+  cliente: {
+    id: 'cliente-ejemplo',
+    nombre: 'Ana Ejemplo',
+    esPrueba: false,
+    esGerente: false,
+    correo: 'a***@ejemplo.com',
+    telefono: '+1 555 01**',
+    fechaNacimiento: null,
+    idioma: 'es',
+    alta: '2026-11-20 10:00:00',
+    correoConfirmado: false,
+    telefonoVerificado: true,
+    correoEstado: 'sin_confirmar',
+    historialCorreo: [],
+    activo: true,
+    ciudad: 'Ciudad de Ejemplo',
+    notaRepartidores: { promedio: null, cuantas: 0, ultimas: [] },
+    pedidos: 1,
+    gastado: 1000,
+    gastadoPorMoneda: [{ moneda: 'USD', monto: 1000 }],
+    compras: [],
+    quejas: [],
+    bono: {
+      estado: 'entregado',
+      monto: 500,
+      moneda: 'USD',
+      fecha: '2026-11-20 10:05:00',
+      manual: false,
+    },
+  },
+};
+
+const HISTORIAL_EJEMPLO = {
+  desde: '2026-11-02',
+  hasta: '2026-12-01',
+  recortado: false,
+  faltan: {
+    comisionGerente:
+      'La parte del Gerente de Zona no se guarda por viaje: se liquida cada semana sobre la comisión de todo su equipo.',
+  },
+  filas: [
+    {
+      fecha: '2026-11-21 18:40:00',
+      tipo: 'viaje',
+      id: 'op-ejemplo',
+      servicio: 'moto · estandar',
+      origen: 'Calle Uno 100',
+      destino: 'Avenida Dos 200',
+      cliente: 'Ana Ejemplo',
+      conductor: 'Luis Ejemplo',
+      moneda: 'USD',
+      total: 1000,
+      metodo: 'efectivo',
+      saldoRegalo: 300,
+      saldoPrepago: 0,
+      pagoMovil: null,
+      comisionDivoox: 150,
+      comisionGerente: null,
+      conductorRecibe: 850,
+    },
+    {
+      fecha: '2026-11-20 10:05:00',
+      tipo: 'regalo',
+      id: 'mov-ejemplo',
+      servicio: 'Regalo de bienvenida',
+      origen: null,
+      destino: null,
+      cliente: 'Ana Ejemplo',
+      conductor: null,
+      moneda: 'USD',
+      total: 500,
+      metodo: 'saldo_divoox',
+      saldoRegalo: 0,
+      saldoPrepago: 0,
+      pagoMovil: null,
+      comisionDivoox: null,
+      comisionGerente: null,
+      conductorRecibe: null,
+    },
+  ],
+};
 
 const CLIENTES_BUSQUEDA = {
   clientes: [

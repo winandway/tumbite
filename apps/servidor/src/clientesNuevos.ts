@@ -158,6 +158,48 @@ export async function leerClientesNuevos(
     regalo_moneda: string | null;
   };
   const lista = (filas?.results ?? []) as Fila[];
+  const bonos = await bonosDeClientes(db, lista);
+
+  return {
+    periodos: p,
+    total,
+    porCiudad: [...ciudades.values()].sort((a, z) => z.mes - a.mes || z.mesPasado - a.mesPasado),
+    lista: lista.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      alta: f.alta,
+      zonaId: f.zona,
+      ciudad: f.ciudad,
+      origen: f.origen,
+      celularVerificado: Number(f.verificado) === 1,
+      activo: Number(f.activo) === 1,
+      primerPedido: f.primer,
+      bono: bonos.get(f.id)!,
+    })),
+  };
+}
+
+/** Lo que hace falta de cada cliente para decir su regalo de bienvenida (la lista y la ficha). */
+export type FilaBono = {
+  id: string;
+  zona: string | null;
+  telefono: string | null;
+  telefono_canonico: string | null;
+  verificado: number;
+  en_espera: number;
+  regalo_fecha: string | null;
+  regalo_monto: number | null;
+  regalo_moneda: string | null;
+};
+
+/**
+ * El regalo de bienvenida de cada cliente: entregado con su fecha, pendiente con su motivo o por qué no
+ * le toca. Una sola pieza para la lista de clientes nuevos y la ficha del cliente. Solo lee.
+ */
+export async function bonosDeClientes(
+  db: D1Database,
+  lista: FilaBono[],
+): Promise<Map<string, BonoBienvenida>> {
   const cfg = await leerRegaloTodas(db);
   // ¿Cabe todavía un regalo? El de todas las cuentas (su presupuesto) y el de cada ciudad (presupuesto
   // y tope de 24 horas). Si ninguno cabe, el regalo NO llega solo: la pantalla lo dice (nunca «en camino»).
@@ -217,7 +259,7 @@ export async function leerClientesNuevos(
       if (results.some((r) => r.telefono === h && r.cliente_id !== id)) usados.add(id);
   }
 
-  const bonoDe = (f: Fila): BonoBienvenida => {
+  const bonoDe = (f: FilaBono): BonoBienvenida => {
     if (f.regalo_fecha)
       return {
         estado: 'entregado',
@@ -243,21 +285,15 @@ export async function leerClientesNuevos(
     return { estado: 'sin_derecho', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
   };
 
-  return {
-    periodos: p,
-    total,
-    porCiudad: [...ciudades.values()].sort((a, z) => z.mes - a.mes || z.mesPasado - a.mesPasado),
-    lista: lista.map((f) => ({
-      id: f.id,
-      nombre: f.nombre,
-      alta: f.alta,
-      zonaId: f.zona,
-      ciudad: f.ciudad,
-      origen: f.origen,
-      celularVerificado: Number(f.verificado) === 1,
-      activo: Number(f.activo) === 1,
-      primerPedido: f.primer,
-      bono: bonoDe(f),
-    })),
-  };
+  return new Map(lista.map((f) => [f.id, bonoDe(f)]));
 }
+
+/** Las columnas de `FilaBono` sobre `u` (usuarios), con la fecha del regalo corrida por `corrimiento`. */
+export const COLUMNAS_BONO_SQL = (
+  corrimiento: string,
+) => `u.id, u.zona_id AS zona, u.telefono, u.telefono_canonico,
+  CASE WHEN u.telefono_verificado_en IS NOT NULL THEN 1 ELSE 0 END AS verificado,
+  EXISTS (SELECT 1 FROM saldo_bienvenida_pendiente bp WHERE bp.cliente_id = u.id) AS en_espera,
+  datetime((SELECT l.creado_en FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1), '${corrimiento}') AS regalo_fecha,
+  (SELECT l.monto_inicial FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_monto,
+  (SELECT l.moneda FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_moneda`;

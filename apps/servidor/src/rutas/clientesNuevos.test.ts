@@ -114,6 +114,9 @@ describe('C-CLIENTES-PANEL · clientes nuevos', () => {
       motivo: 'celular_ya_usado',
     });
     expect(por('Pedro de Ayer')).toMatchObject({ activo: false });
+    // C-FICHA-CLIENTE-SALDO: la ficha del cliente dice el mismo regalo que la lista.
+    const ficha = await m.llamar('GET', `/datos/admin/clientes/${meta.id}`, undefined, admin.token);
+    expect(ficha.datos.cliente.bono).toMatchObject({ estado: 'entregado', monto: 500 });
     // Los más nuevos primero.
     expect(r.datos.lista.at(-1).nombre).toBe('Pedro de Ayer');
   });

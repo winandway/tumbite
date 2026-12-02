@@ -1,0 +1,72 @@
+/* C-HISTORIAL-DINERO: el historial de dinero (ficha y Reportes), legible también a 375. */
+.historial-dinero .hd-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: flex-end;
+  margin: 0 0 12px;
+}
+.historial-dinero .hd-filtros label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--pd-gris, #666b73);
+}
+.hd-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.hd-lista > li {
+  padding: 10px 0;
+  border-top: 1px solid var(--pd-borde, #e5e7eb);
+  min-width: 0;
+}
+.hd-lista > li:first-child {
+  border-top: 0;
+}
+.hd-cabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hd-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hd-dato,
+.hd-nota {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--pd-gris, #666b73);
+  overflow-wrap: anywhere;
+}
+.hd-numeros {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+}
+.hd-numeros dt {
+  color: var(--pd-gris, #666b73);
+}
+.hd-numeros dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.hd-falta {
+  color: var(--pd-gris, #666b73);
+  font-style: italic;
+}
+.cabecera-cliente {
+  margin: 4px 0 12px;
+}
+.cab-marcas {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

@@ -73,6 +73,7 @@ import { asegurarCodigoRepartidor, codigoCiudad, zonaRealDe, zonaRealSql } from 
 import { saldoLibro } from '../internacional/libro';
 import { bonoBienvenidaDe, topesSaldoDe } from '../saldoConductores';
 import { paisDelRepartidor } from './internacional';
+import { COLUMNAS_BONO_SQL, type FilaBono, bonosDeClientes } from '../clientesNuevos';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 /** «vigente», «vencido», «por vencer» (30 días) o «sin datos». */
@@ -1000,6 +1001,15 @@ superadmin.get('/admin/clientes', async (c) => {
   });
 });
 
+/** C-FICHA-CLIENTE-SALDO: el regalo de bienvenida de un cliente (la misma pieza que la lista). */
+async function bonoDeUnCliente(db: D1Database, id: string) {
+  const f = await db
+    .prepare(`SELECT ${COLUMNAS_BONO_SQL('+0 minutes')} FROM usuarios u WHERE u.id = ?`)
+    .bind(id)
+    .first<FilaBono>();
+  return f ? ((await bonosDeClientes(db, [f])).get(id) ?? null) : null;
+}
+
 superadmin.get('/admin/clientes/:id', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
@@ -1078,6 +1088,8 @@ superadmin.get('/admin/clientes/:id', async (c) => {
       })),
       compras,
       quejas,
+      // C-FICHA-CLIENTE-SALDO: su regalo de bienvenida, igual que en la lista de clientes nuevos.
+      bono: await bonoDeUnCliente(db, id),
     },
   });
 });
