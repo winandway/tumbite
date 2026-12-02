@@ -146,6 +146,26 @@ describe('C-META-MEDICION: origen y API de Conversiones', () => {
     expect(origenDeCadena('utm_source=<script>').utm_source).toBeNull();
   });
 
+  it('C-META-ORIGEN-PLAY: el referrer de un anuncio de Meta (con su JSON cifrado) se guarda entero y su fuente se lee', () => {
+    // Así llega de Google Play una instalación desde un anuncio de Meta (utm_content es el JSON
+    // cifrado de Meta). Antes, una llave o una comilla sin codificar hacían perder el referrer entero.
+    const crudo =
+      'utm_source=apps.facebook.com&utm_campaign=fb4a&utm_content={"app":4777570312472846,"t":1764600000,"source":{"data":"abc","nonce":"def"}}';
+    const o = origenDeCadena(crudo, true);
+    expect(o.utm_source).toBe('apps.facebook.com');
+    expect(o.install_referrer).toContain('utm_source=apps.facebook.com');
+    expect(o.install_referrer).toContain('nonce');
+    expect(o.install_referrer).not.toMatch(/[<>"{}]/);
+    expect(origenDeCadena('utm_source=x&a=<script>', true).install_referrer).not.toContain('<');
+  });
+
+  it('C-META-ORIGEN-PLAY: el fbclid guardado en la cookie de origen sirve de _fbc en la API de Conversiones', () => {
+    const cookie = `divoox_origen=${encodeURIComponent('utm_source=meta&fbclid=GuardadoXYZ')}`;
+    expect(fbcDe(null, 'https://divoox.com/download', 1700000000000, cookie)).toBe(
+      'fb.1.1700000000000.GuardadoXYZ',
+    );
+  });
+
   it('arma _fbc desde fbclid si no hay cookie', () => {
     expect(fbcDe(null, 'https://divoox.com/?fbclid=AbC123', 1700000000000)).toBe(
       'fb.1.1700000000000.AbC123',
