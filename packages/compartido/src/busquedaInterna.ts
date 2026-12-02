@@ -280,6 +280,8 @@ export const CLAVES_PREFERENCIAS = [
   'tipo',
   // C-ASIGNAR-EQUIPO: «sin_equipo» en la lista de conductores.
   'equipo',
+  // C-TICKET-ESPERA: «ayuda», «espera» o «todos» en la bandeja de tickets.
+  'grupo',
 ] as const;
 export type ClavePreferencia = (typeof CLAVES_PREFERENCIAS)[number];
 export type Preferencias = Partial<Record<ClavePreferencia, string>>;

@@ -12,6 +12,13 @@ import { accesoDe, filtroAlcance } from '../accesoInterno';
 
 export const espera = new Hono<{ Bindings: Env; Variables: Variables }>();
 
+/** C-TICKET-ESPERA: qué quiere hacer quien se anota, dicho para el equipo (siempre en español). */
+export const QUE_EQUIPO = {
+  comensal: 'pedir comida',
+  restaurante: 'traer su negocio',
+  repartidor: 'empezar a repartir',
+} as const;
+
 espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
   // C-DISPONIBLE-MUNDO: las apps no tienen el recuadro del escudo web; quien ya entró a su cuenta
   // pasa con su sesión para anotar SU correo (el límite de intentos sigue delante).
@@ -98,11 +105,13 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
     ciudad: d.ciudad,
     idioma: d.idioma,
     asunto: en ? `Waitlist in ${d.ciudad}` : `Lista de espera en ${d.ciudad}`,
+    // C-TICKET-ESPERA: el mensaje es para el equipo y va siempre en español (antes salía mezclado:
+    // «Se anotó para order food en Madrid»). La persona recibe su correo en su idioma (`intro`).
     mensaje: [
       d.negocio ? `Restaurante: ${d.negocio}` : '',
       d.vehiculo ? `Vehículo: ${d.vehiculo}` : '',
       d.codigoPostal ? `Código postal: ${d.codigoPostal}` : '',
-      `Se anotó para ${que} en ${d.ciudad}.`,
+      `Se anotó para ${QUE_EQUIPO[d.tipo]} en ${d.ciudad}.`,
     ]
       .filter(Boolean)
       .join('\n'),

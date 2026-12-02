@@ -9132,3 +9132,36 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Nunca se salta.** La compuerta sigue COMPLETA; solo deja de correr en paralelo. Nada de `--no-verify`.
 - **Candado.** `scripts/verify/enFila.test.mjs`: dos compuertas a la vez corren una después de la otra (rojo comprobado sin la fila: se pisaban), la de adentro no se espera a sí misma, y una que falla devuelve su código y suelta el candado. `fila.test.mjs` sigue cubriendo el candado huérfano.
 - **Ojo.** Un worktree viejo, con los ganchos de antes, todavía corre su compuerta sin fila hasta que se ponga al día con main. Un commit puede esperar varios minutos si otra sesión está en su pre-push: es lo que se pidió, una sola a la vez.
+
+## C-TICKET-CUENTA, C-TICKET-ESPERA y C-MEJORAR-REDACCION · Un ticket se entiende de un vistazo (2 dic 2026, Richard por Gerencia: «en el ticket no sé si la persona ya tiene cuenta») — todos los países
+
+- **Lo que se encontró en producción (solo lectura).**
+  - Había nueve tickets abiertos y ocho eran de la lista de espera. Cinco de esas personas ya tenían cuenta de cliente: la crearon uno o dos minutos antes de anotarse.
+  - El panel no decía nada de la cuenta. El título «Lista de espera en Nueva Bolivia» no explicaba qué quería la persona.
+  - El mensaje del ticket mezclaba idiomas («Se anotó para order food en Madrid»).
+  - La casilla de ciudad aceptó un correo, y el título quedó «Lista de espera en nombre@correo».
+  - Una pregunta («¿cómo trabajo con ustedes?») entró como «Queja», porque la app la manda por «Reportar un problema».
+- **Cuenta (C-TICKET-CUENTA).**
+  - `cuentaDelTicket` (servidor, `cuentaDelTicket.ts`) busca primero la cuenta enlazada al ticket, después la del mismo correo y después la del mismo celular (últimos diez dígitos).
+  - Devuelve qué es la persona, si está verificada, la fecha de alta, la ciudad, el saldo y su ficha.
+  - Se calcula AL LEER el ticket, sin escribir nada. Por eso se pone al día sola: «Ya creó su cuenta el …» sale cuando la cuenta es más nueva que el ticket.
+  - El ticket NUNCA se cierra solo: eso lo decide Soporte.
+  - La bandeja marca cada fila «Tiene cuenta» o «Todavía no tiene cuenta».
+- **Lista de espera (C-TICKET-ESPERA).**
+  - Filtro `grupo` (`ayuda`, `espera` o todos) con su número de abiertos (`abiertosPorGrupo`). Se guarda por empleado (clave de preferencia `grupo`).
+  - Título y etiqueta claros, calculados en el panel (`ticketCuenta.tsx`), así que también valen para los tickets viejos.
+  - Una «queja» sin pedido ni viaje se muestra como «Consulta».
+  - El mensaje del ticket va siempre en español para el equipo (`QUE_EQUIPO`). La persona recibe su correo en su idioma.
+  - La ciudad de la lista de espera rechaza un correo o solo números.
+- **Mejorar redacción (C-MEJORAR-REDACCION).**
+  - `POST /admin/tickets/:id/mejorar` con el permiso `tickets.responder`.
+  - Usa el modelo BARATO de Camila por `preguntarAlModelo`, que mira el tope diario antes de llamar y suma el gasto. Sin IA, apagada o con el tope alcanzado, responde 503 y el texto queda igual.
+  - No manda ni guarda nada en el ticket: el texto vuelve a la casilla, Soporte lo lee y decide. «Volver a mi texto» lo deshace.
+  - En la pantalla nunca se nombra la marca del proveedor.
+- **Pruebas en rojo comprobadas.** `apps/servidor/src/rutas/ticketCuenta.test.ts` (6) y `apps/panel/src/panel/ticketCuenta.test.tsx` (4) fallan todas sin el arreglo.
+- **Candado visual.** «Soporte · ticket» (`super-soporte-ticket`), con referencias privadas cifradas.
+- **Ayuda interna.** `support-ticket-account`.
+- **Qué NO tocar.**
+  - No escribir nada al abrir un ticket: ni cerrarlo, ni enlazar la cuenta.
+  - No hacer que «Mejorar redacción» mande la respuesta.
+  - No subirle el modelo a uno caro.

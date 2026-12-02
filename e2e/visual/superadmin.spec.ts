@@ -147,6 +147,22 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 
+  // C-TICKET-CUENTA, C-TICKET-ESPERA y C-MEJORAR-REDACCION (2 dic 2026, Richard por Gerencia):
+  // un ticket de la lista de espera con la cuenta que coincide, la nota de que se registró después,
+  // su etiqueta y el botón «Mejorar redacción» junto a la respuesta.
+  test('Soporte · ticket', async ({ page }) => {
+    await abrir(page, 'tickets/ticket-visual-espera');
+    await expect(page.getByTestId('ticket-cuenta')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('ticket-cuenta-despues')).toBeVisible();
+    await expect(page.getByTestId('mejorar-redaccion')).toBeVisible();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-soporte-ticket.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
   test('Gerentes de Zona', async ({ page }) => {
     await abrir(page, 'zone-managers');
     await expect(page.getByText('Mateo Herrera').first()).toBeVisible({ timeout: 30_000 });

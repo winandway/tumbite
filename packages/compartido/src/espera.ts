@@ -16,7 +16,16 @@ export const esquemaEspera = z
       .toLowerCase()
       .pipe(z.email({ error: 'Escribe un correo válido.' })),
     telefono: texto(30),
-    ciudad: z.string().trim().min(2, { error: 'Escribe tu ciudad.' }).max(60),
+    ciudad: z
+      .string()
+      .trim()
+      .min(2, { error: 'Escribe tu ciudad.' })
+      .max(60)
+      // C-TICKET-ESPERA: la ciudad es un nombre, nunca un correo ni solo números (pasó: un correo
+      // quedó como ciudad y el ticket decía «Lista de espera en nombre@correo.com»).
+      .refine((x) => !x.includes('@') && /\p{L}/u.test(x), {
+        error: 'Escribe el nombre de tu ciudad.',
+      }),
     codigoPostal: texto(12),
     negocio: texto(80),
     vehiculo: z.enum(['', 'carro', 'moto', 'bicicleta', 'otro']).default(''),
