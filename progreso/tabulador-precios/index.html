@@ -3410,10 +3410,23 @@
       (function mandarPendientes() {
         if (/enviado=/.test(location.hash || '')) return;
         const filas = filasParaDivoox(S.zona, nuevoEstado());
-        if (!filas.length || enviadoDe(S.zona) === firmaDe(filas)) return;
+        const firma = firmaDe(filas);
+        if (!filas.length || enviadoDe(S.zona) === firma) return;
         const aviso = document.createElement('div');
         aviso.className = 'aviso aviso-enviando';
         aviso.setAttribute('role', 'status');
+        // Una sola vez por cada lista de cambios: si no volvió marcada como enviada, se ofrece el botón
+        // (nunca un salto en cada visita).
+        let intentada = '';
+        try {
+          intentada = localStorage.getItem(ENVIADO + 'intento-' + S.zona) || '';
+          localStorage.setItem(ENVIADO + 'intento-' + S.zona, firma);
+        } catch (e) {}
+        if (intentada === firma) {
+          aviso.innerHTML = `Tienes ${filas.length} precios que todavía no llegaron a Divoox. <a href="${enlaceDivoox(S.zona, filas)}">Enviarlos a Divoox</a>`;
+          document.body.prepend(aviso);
+          return;
+        }
         aviso.textContent = `Enviando tus ${filas.length} precios a Divoox… Entra con tu cuenta si te la pide.`;
         document.body.prepend(aviso);
         setTimeout(() => {
