@@ -158,6 +158,7 @@ describe('recorrido y conciliación en staging', () => {
     status: string;
     metadata?: Record<string, string>;
   };
+  let mundoConciliar: ReturnType<typeof preparar> | null = null;
   async function conciliarCon(
     reembolsos: Reembolso[],
     op: {
@@ -189,8 +190,24 @@ describe('recorrido y conciliación en staging', () => {
       return Response.json({ data: [] });
     });
     try {
-      const { m, pedir } = preparar({ STRIPE_SECRET_KEY: 'sk_test_x' });
+      // C-CONCILIAR-RAPIDA (2 dic 2026, Gerencia): UNA base para todos los casos de este bloque (antes
+      // cada caso armaba la suya, unas 400 tablas, y en la nube cargada LAN-2 pasaba de los 5 s). Entre
+      // casos se borran solo las filas del pedido de prueba.
+      const { m, pedir } = (mundoConciliar ??= preparar({ STRIPE_SECRET_KEY: 'sk_test_x' }));
       await m.DB.prepare('PRAGMA foreign_keys = OFF').run();
+      await m.DB.batch(
+        [
+          "DELETE FROM pedidos WHERE id = 'zz-dual'",
+          ...[
+            'cobros',
+            'devoluciones',
+            'devoluciones_ajuste',
+            'bitacora_pedidos',
+            'propinas_extra',
+            'movimientos',
+          ].map((t) => `DELETE FROM ${t} WHERE pedido_id = 'zz-dual'`),
+        ].map((q) => m.DB.prepare(q)),
+      );
       await m.DB.prepare(
         `INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno,
            propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, stripe_sesion, stripe_pago, entregado_en)

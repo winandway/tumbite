@@ -9073,3 +9073,9 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** En el sitio de pruebas, crear un comercio sin foto ni horario: llega el correo que pide exactamente eso; al poner el horario y la foto queda aprobado solo.
 - **Mirar no escribe (Gerencia, 2 dic 2026: producción llegó a 9.355 de 10 mil escrituras en un día).** Si el resultado de un comercio es el mismo de su última revisión, el revisor no escribe nada, ni la hora. La vuelta del reloj solo lee. Prueba «mirar no escribe» en `revisorComercios.test.ts` (rojo comprobado quitando el corte).
 - **Qué NO tocar.** No dejar que el revisor rechace, pause ni apruebe identidades. No contar en el menú lo que solo espera al comercio. No leer la tabla entera en la marca (se pide cada 5 s).
+
+## C-CONCILIAR-RAPIDA · Las pruebas de conciliación arman UNA base (2 dic 2026, Gerencia) — todos los países
+
+- **Qué pasaba.** `conciliarCon` (en `apps/servidor/src/rutas/diagnostico.test.ts`) armaba una base entera nueva en cada uno de sus 26 usos; en la nube cargada LAN-2 (cuatro llamadas) pasó de los 5 s y frenó la verificación de una rama. Misma familia que C-REGALAR-RAPIDA.
+- **Qué se hizo.** Una sola base para todo el bloque; entre casos se borran solo las filas del pedido de prueba `zz-dual`. LAN-2 pasó de segundos a milésimas.
+- **Qué NO tocar.** No volver a armar un `mundo` por llamada dentro de una prueba que llama varias veces.
