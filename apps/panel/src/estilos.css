@@ -6009,9 +6009,13 @@ body.modo-tableta .cabecera {
   white-space: nowrap;
 }
 @media (max-width: 600px) {
+  /* C-BURBUJA-NO-TAPA (1 dic 2026, Gerencia): en el celular, más chica y pegada a la esquina, para tapar
+     lo menos posible al bajar; al final de cada página nunca tapa texto (candadoVisual.spec.ts). */
   .chat-soporte-burbuja {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
     padding: 0;
     justify-content: center;
   }

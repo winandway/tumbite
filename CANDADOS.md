@@ -3,6 +3,7 @@
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
 ## C-PRACTICA-SIN-ATAJOS · la entrega de práctica y la cuenta de revisión del Driver siguen los mismos pasos que una entrega de verdad (1 dic 2026, revisión de Apple 5.6, plan del asesor por Gerencia) — todos los países · servidor
+
 - **Qué se rompió:** la práctica marcaba «llegué» con 0 m sin mirar el GPS, «verificado» sin código, «entregado» sin foto y aceptaba «no puedo confirmar» sin soporte; además, en pedidos de verdad la cuenta de revisión no tenía la regla de 200 m ni las dos lecturas en la puerta. Apple lo puede leer como funciones que se saltan en la revisión.
 - **Causa:** la práctica (C-ENTREGA-PRACTICA, 3 nov) se armó para que el revisor la viera desde Cupertino con los puntos fijos en Novi; por eso necesitaba atajos.
 - **Qué se hizo:** la práctica se ubica alrededor de donde está el repartidor al verla y aceptarla (tabla `practica_ancla`): recogida ≈70 m al norte, entrega ≈70 m al sur. «Llegué», el código, la foto de la bolsa, la foto de la entrega, la puerta con dos lecturas y el «no puedo confirmar» se comprueban como en una de verdad. Se quitaron las tres excepciones `esRevisor` de distancia y de GPS en `rutas/operacion.ts`.
@@ -8899,3 +8900,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **De raíz, los cinco lugares:** `esquema.ts` (estado `esquemaLista` y `inicioMigracion`: la petición que migra espera su trabajo y las demás esperan el ESTADO con su propio reloj), `reparacionPais.ts` (estado pendiente, corriendo o hecha: mientras una repara, las demás siguen), `lugaresPropios.ts` y `municipioDeZona.ts` (cachés del RESULTADO) y el hash falso de `rutas/agentes.ts`.
 - **Prueba en ROJO comprobada:** `sinPromesaCompartida.test.ts`. Con el código viejo nombra los cinco lugares. También comprueba que la segunda petición espera el estado y no la promesa ajena.
 - **No tocar:** nunca `let x: Promise` ni `Map<…, Promise>` a nivel de módulo en el servidor. Se guarda el valor ya hecho.
+
+## C-BURBUJA-NO-TAPA · La burbuja de ayuda no deja texto tapado (1 dic 2026, Gerencia) — todos los países
+
+- **Qué pasó.** A 375, la burbuja flotante del chat de ayuda pasaba por encima de la última letra de «¿Quieres ser el próximo Gerente de Zona de tu ciudad?» al bajar por la portada.
+- **Qué se hizo.** Medido en 12 páginas públicas en vivo: al FINAL de cada una no tapa ningún texto; el cruce pasa a mitad de página al bajar, como en toda web con chat flotante. En celular (≤ 600 px) la burbuja quedó más chica (48 px) y pegada a la esquina (10 px), para tapar lo menos posible al bajar (`estilos.css`, `.chat-soporte-burbuja`).
+- **Candado.** `e2e/visual/candadoVisual.spec.ts`, «C-BURBUJA-NO-TAPA»: en 375 y 430, siete páginas públicas se bajan hasta el final y ningún texto puede cruzarse con la burbuja (rojo comprobado moviendo la burbuja encima del pie). Las referencias de las pantallas públicas en celular se rehacen con su motivo.
+- **Qué NO tocar.** No agrandar la burbuja en celular ni subirla del borde sin volver a correr este candado.

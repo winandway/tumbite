@@ -102,6 +102,56 @@ const tapar = (p: Page) => [
 /** En Clientes, además, la portada de arriba se elige al azar en cada visita (C-CABECERA-SOLO-ABIERTOS). */
 const taparCliente = (p: Page) => [...tapar(p), p.locator('[data-testid^="portada-"]')];
 
+/**
+ * C-BURBUJA-NO-TAPA (1 dic 2026, Gerencia): la burbuja de ayuda flota sobre la página; al bajar pasa por
+ * encima de lo que haya, como en todas las webs con chat. Pero al FINAL de cada página pública no puede
+ * quedar texto debajo de ella: eso ya no se podría leer. En celular (375 y 430), cada página se baja hasta
+ * el final y ningún texto puede cruzarse con la burbuja.
+ */
+test.describe('C-BURBUJA-NO-TAPA · la burbuja de ayuda no tapa texto al final de la página', () => {
+  for (const ruta of [
+    '',
+    '/how-it-works',
+    '/docs',
+    '/zone-managers',
+    '/drivers',
+    '/restaurants',
+    '/privacy',
+  ])
+    test(`fin de ${ruta || '/'}`, async ({ page }) => {
+      test.skip((page.viewportSize()?.width ?? 0) > 600, 'solo en celular');
+      await preparar(page);
+      await page.goto(`${en() ? '' : '/es'}${ruta}` || '/');
+      const burbuja = page.getByTestId('chat-soporte-burbuja');
+      await expect(burbuja).toBeVisible({ timeout: 30_000 });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(500);
+      const tapados = await page.evaluate(() => {
+        const bb = document.querySelector('[data-testid="chat-soporte-burbuja"]');
+        if (!bb) return ['sin burbuja'];
+        const B = bb.getBoundingClientRect();
+        const fuera: string[] = [];
+        const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) {
+          if (!n.textContent?.trim() || bb.contains(n)) continue;
+          const rg = document.createRange();
+          rg.selectNodeContents(n);
+          for (const q of rg.getClientRects())
+            if (
+              q.width >= 1 &&
+              q.right > B.left &&
+              q.left < B.right &&
+              q.bottom > B.top &&
+              q.top < B.bottom
+            )
+              fuera.push(n.textContent.trim().slice(0, 40));
+        }
+        return fuera;
+      });
+      expect(tapados).toEqual([]);
+    });
+});
+
 test.describe('C-CANDADO-VISUAL · web pública', () => {
   for (const [nombre, ruta] of [
     ['web-portada', ''],
