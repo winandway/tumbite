@@ -337,7 +337,7 @@ export async function borrarCuenta(
       .bind(u.id),
     db
       .prepare(
-        `UPDATE cambios_viaje SET paradas_json = '[]' WHERE operacion_id IN (${comoPasajero})`,
+        `UPDATE cambios_viaje SET paradas_json = '[]', destino_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),

@@ -9,6 +9,7 @@ import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
+import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_AVISOS_QUE_RECIBES } from './avisosQueRecibes';
@@ -12102,6 +12103,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cu = idioma === 'es' ? GUIAS_CUENTA_UNICA.es : GUIAS_CUENTA_UNICA.en;
   const cuentaUnica = CUENTA_UNICA_PUBLICADA ? [cu.cuenta] : [];
   const restaurantesUnica = CUENTA_UNICA_PUBLICADA ? [cu.restaurantes] : [];
+  // C-CAMBIAR-DESTINO: cambiar el destino con el viaje en curso (pasajero) y el aviso (conductor).
+  const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
+  const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
+  const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
   const base = secciones.map((s) => {
     if (s.id === 'ordering')
       return {
@@ -12110,6 +12115,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...moto.pasajero,
           ...carro.pasajero,
+          ...destinoPasajero,
           espera,
           avisosViaje,
           avisosActor.cliente,
@@ -12130,6 +12136,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           avisosActor.conductor,
           ...moto.conductor,
           ...carro.conductor,
+          ...destinoConductor,
           ...tarifaConductor,
           ...fijosConductor,
           ...lineasDocs,

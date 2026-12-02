@@ -102,6 +102,7 @@ const T = {
       sin_conductor: 'No se encontró conductor',
       emergencia: 'Emergencia',
       paquete_recogido: 'Paquete recogido',
+      destino_cambiado: 'El pasajero cambió el destino',
       reclamo_abierto: 'Se abrió un reclamo',
     } as Record<string, string>,
     estadosTicket: { abierto: 'Abierto', respondido: 'Respondido', cerrado: 'Cerrado' } as Record<
@@ -182,6 +183,7 @@ const T = {
       sin_conductor: 'No driver was found',
       emergencia: 'Emergency',
       paquete_recogido: 'Package picked up',
+      destino_cambiado: 'The rider changed the destination',
       reclamo_abierto: 'A claim was opened',
     } as Record<string, string>,
     estadosTicket: { abierto: 'Open', respondido: 'Replied', cerrado: 'Closed' } as Record<

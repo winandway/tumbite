@@ -51,7 +51,7 @@ export const paradasViaje = new Hono<{ Bindings: Env; Variables: Variables }>();
 export const CAMBIOS_PARADAS_MAXIMOS = 10;
 
 /** Estados del viaje en que el pasajero puede cambiar sus paradas. */
-const CAMBIABLE = new Set(['buscando', 'asignado', 'conductor_llego', 'en_curso']);
+export const CAMBIABLE = new Set(['buscando', 'asignado', 'conductor_llego', 'en_curso']);
 const MINUTOS_UBICACION_PARADA = 2;
 
 type FilaParada = {
@@ -110,7 +110,7 @@ export async function paradaSinCerrar(db: D1Database, operacionId: string): Prom
   return Boolean(f);
 }
 
-type ViajeParaCambiar = {
+export type ViajeParaCambiar = {
   id: string;
   cliente_id: string;
   conductor_id: string | null;
@@ -123,6 +123,8 @@ type ViajeParaCambiar = {
   origen_lng: number;
   destino_lat: number;
   destino_lng: number;
+  /** C-CAMBIAR-DESTINO: la dirección del destino (para la bitácora del cambio). */
+  destino_direccion: string;
   cot_id: string;
   total: number;
   moneda: string;
@@ -140,11 +142,11 @@ type ViajeParaCambiar = {
   recargo_noche_pb: number | null;
 };
 
-async function viajeParaCambiar(db: D1Database, id: string) {
+export async function viajeParaCambiar(db: D1Database, id: string) {
   return db
     .prepare(
       `SELECT o.id, o.cliente_id, o.conductor_id, o.servicio_id, o.zona_id, z.pais, v.estado, v.metodo_pago,
-              v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
+              v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.destino_direccion,
               q.id AS cot_id, q.total, q.moneda, q.tarifa_json, q.multiplicador_pb, v.ref_tasa, v.ref_fecha,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_QUIEN_PAGA} AS quien_paga,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
@@ -180,56 +182,34 @@ const MOTIVO_TARJETA =
   'Con tarjeta, el precio no puede subir después de pedir el viaje. Agrega tus paradas antes de pedirlo.';
 
 /**
- * Calcula (y, si se confirma, aplica) el cambio de las paradas que faltan. El precio sale de la
- * tarifa y el multiplicador copiados en la cotización del viaje.
+ * El precio nuevo de un viaje ya pedido con otro recorrido (otras paradas u otro destino). Sale de la
+ * tarifa y el multiplicador COPIADOS en su cotización, con la noche con que nació y la tarifa de
+ * servicio de quien paga en ESE viaje. Lo usan C-VIAJE-PARADAS y C-CAMBIAR-DESTINO.
  */
-export async function cambiarParadas(
+export async function precioDelRecorrido(
   env: Env,
   db: D1Database,
   v: ViajeParaCambiar,
-  actor: { tipo: 'cliente' | 'conductor' | 'soporte'; id: string },
-  nuevas: readonly PuntoViaje[],
-  opciones: { confirmar: boolean; totalVisto?: number; soloSiNoSube?: boolean },
-): Promise<CambioParadas> {
-  if (!CAMBIABLE.has(v.estado))
-    throw new ErrorDatos('Este viaje ya no admite cambios de paradas.', undefined, 409);
-  if (v.servicio_id === 'envios')
-    throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
-  // C-PRECIO-ZONA: el precio de la zona es de ESE trayecto (y la ida y vuelta, de esa vuelta). No se
-  // recalcula a mitad de viaje: ni el pasajero agrega o quita paradas ni el conductor salta la vuelta.
-  if (v.precio_zona != null) throw new ErrorDatos(SIN_CAMBIOS_PRECIO_ZONA, 'paradas', 409);
-  const actuales = await paradasDe(db, v.id);
-  const fijas = actuales.filter((p) => p.estado === 'visitada' || p.estado === 'en_parada');
-  const maximo = perfilPasajeros(v.pais).carro.paradasMaximas;
-  if (fijas.length + nuevas.length > maximo)
-    throw new ErrorDatos(
-      maximo === 1
-        ? 'Un viaje puede llevar una parada como máximo.'
-        : `Un viaje puede llevar hasta ${maximo} paradas.`,
-      'paradas',
-      422,
-    );
-  await exigirParadasValidas(env, db, v.servicio_id, { id: v.zona_id, pais: v.pais }, nuevas);
+  origen: { lat: number; lng: number },
+  destino: { lat: number; lng: number },
+  todas: readonly PuntoViaje[],
+  demasiadoLargo: string,
+  campo: 'paradas' | 'destino',
+) {
   let tarifa;
   try {
     tarifa = esquemaTarifaViaje.parse(JSON.parse(v.tarifa_json));
   } catch (e) {
-    console.error('paradas: copia de tarifa dañada en la cotización', v.id, e);
+    console.error('viaje: copia de tarifa dañada en la cotización', v.id, e);
     throw new ErrorDatos(
       'No pudimos recalcular este viaje. Escríbenos desde Ayuda.',
       undefined,
       409,
     );
   }
-  const origen = { lat: Number(v.origen_lat), lng: Number(v.origen_lng) };
-  const destino = { lat: Number(v.destino_lat), lng: Number(v.destino_lng) };
-  const todas: PuntoViaje[] = [
-    ...fijas.map((p) => ({ lat: p.lat, lng: p.lng, direccion: p.direccion })),
-    ...nuevas,
-  ];
   const ruta = await rutaParaCotizar(env, db, v.cliente_id, tarifa, origen, destino, todas);
   if (ruta.distanciaM > kmMaximoDe(v.servicio_id as ServicioViaje, tarifa) * 1000)
-    throw new ErrorDatos('Con esas paradas el viaje queda demasiado largo.', 'paradas', 422);
+    throw new ErrorDatos(demasiadoLargo, campo, 422);
   // C-RECARGO-NOCHE: el precio nuevo lleva la noche con que nació el viaje (la de su cotización o su
   // reserva), no la de la hora en que se cambian las paradas.
   const sinTarifa = conRecargoDelViaje(
@@ -263,6 +243,56 @@ export async function cambiarParadas(
           quienPaga,
           total: sinTarifa.total + tarifaNueva,
         };
+  return { ruta, desglose, tarifaNueva };
+}
+
+/**
+ * Calcula (y, si se confirma, aplica) el cambio de las paradas que faltan. El precio sale de la
+ * tarifa y el multiplicador copiados en la cotización del viaje.
+ */
+export async function cambiarParadas(
+  env: Env,
+  db: D1Database,
+  v: ViajeParaCambiar,
+  actor: { tipo: 'cliente' | 'conductor' | 'soporte'; id: string },
+  nuevas: readonly PuntoViaje[],
+  opciones: { confirmar: boolean; totalVisto?: number; soloSiNoSube?: boolean },
+): Promise<CambioParadas> {
+  if (!CAMBIABLE.has(v.estado))
+    throw new ErrorDatos('Este viaje ya no admite cambios de paradas.', undefined, 409);
+  if (v.servicio_id === 'envios')
+    throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
+  // C-PRECIO-ZONA: el precio de la zona es de ESE trayecto (y la ida y vuelta, de esa vuelta). No se
+  // recalcula a mitad de viaje: ni el pasajero agrega o quita paradas ni el conductor salta la vuelta.
+  if (v.precio_zona != null) throw new ErrorDatos(SIN_CAMBIOS_PRECIO_ZONA, 'paradas', 409);
+  const actuales = await paradasDe(db, v.id);
+  const fijas = actuales.filter((p) => p.estado === 'visitada' || p.estado === 'en_parada');
+  const maximo = perfilPasajeros(v.pais).carro.paradasMaximas;
+  if (fijas.length + nuevas.length > maximo)
+    throw new ErrorDatos(
+      maximo === 1
+        ? 'Un viaje puede llevar una parada como máximo.'
+        : `Un viaje puede llevar hasta ${maximo} paradas.`,
+      'paradas',
+      422,
+    );
+  await exigirParadasValidas(env, db, v.servicio_id, { id: v.zona_id, pais: v.pais }, nuevas);
+  const origen = { lat: Number(v.origen_lat), lng: Number(v.origen_lng) };
+  const destino = { lat: Number(v.destino_lat), lng: Number(v.destino_lng) };
+  const todas: PuntoViaje[] = [
+    ...fijas.map((p) => ({ lat: p.lat, lng: p.lng, direccion: p.direccion })),
+    ...nuevas,
+  ];
+  const { ruta, desglose, tarifaNueva } = await precioDelRecorrido(
+    env,
+    db,
+    v,
+    origen,
+    destino,
+    todas,
+    'Con esas paradas el viaje queda demasiado largo.',
+    'paradas',
+  );
   const totalActual = Number(v.total);
   const sube = desglose.total > totalActual;
   const conTarjeta = v.metodo_pago === 'tarjeta';

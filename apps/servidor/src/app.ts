@@ -163,6 +163,7 @@ import { chatViaje } from './rutas/chatViaje';
 import { moderacion } from './rutas/moderacion';
 import { ayudaInterna } from './rutas/ayudaInterna';
 import { paradasViaje } from './rutas/paradasViaje';
+import { destinoViaje } from './rutas/destinoViaje';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
 import { pruebasComidaVe } from './rutas/pruebasComidaVe';
@@ -393,6 +394,8 @@ app.use('/datos/mi-restaurante/fotos', limiteIntentos(30, 60_000));
 app.use('/datos/viajes/cotizar', limiteIntentos(30, 60_000));
 // C-VIAJE-PARADAS: mirar o cambiar las paradas pide una ruta cada vez (como cotizar).
 app.use('/datos/viajes/:id/paradas', limiteIntentos(30, 60_000));
+// C-CAMBIAR-DESTINO: mirar o cambiar el destino también pide una ruta cada vez.
+app.use('/datos/viajes/:id/destino', limiteIntentos(30, 60_000));
 app.use('/datos/publico/viaje/*', limiteIntentos(60, 60_000));
 // Cada búsqueda de Google cuesta: tope por persona (red).
 app.use('/datos/lugares/*', limiteIntentos(40, 60_000));
@@ -1037,6 +1040,7 @@ app.route('/datos', moderacion);
 app.route('/datos', ayudaInterna);
 // C-VIAJE-PARADAS y C-CARRO-DINAMICA (14 nov 2026).
 app.route('/datos', paradasViaje);
+app.route('/datos', destinoViaje);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).
