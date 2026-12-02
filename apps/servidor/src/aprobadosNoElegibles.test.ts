@@ -108,7 +108,7 @@ describe('C-APROBADOS-NO-ELEGIBLES: el canario dice lo mismo que el reparto', ()
   });
   it('C-SALUD-SIN-CUENTAS-DE-EJEMPLO: una cuenta de ejemplo o de guion se lista, pero no pone rojo', async () => {
     const s = await escenario();
-    await s.m.DB.prepare('UPDATE preferencias_servicio SET activa = 0 WHERE conductor_id = ?')
+    await s.m.DB.prepare('UPDATE repartidores SET vehiculo_activo_id = NULL WHERE usuario_id = ?')
       .bind(s.rep.id)
       .run();
     for (const correo of [
