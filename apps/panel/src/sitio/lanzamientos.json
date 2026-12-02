@@ -39,7 +39,7 @@
         "en": "Mérida, Venezuela"
       },
       "fecha": "2026-12-12",
-      "servicios": ["moto", "envios", "comida"],
+      "servicios": ["moto", "carro", "envios", "comida"],
       "gerente": {
         "nombre": "Heriberto Montes",
         "codigo": "EQUIPOKHX"
