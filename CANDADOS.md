@@ -9000,3 +9000,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas en rojo (comprobado sin el arreglo).** `apps/servidor/src/rutas/campana.test.ts` (C-META-ORIGEN-PLAY), dos en `apps/servidor/src/medicionMeta.test.ts`, una en `apps/panel/src/sitio/medicion.test.ts` y el candado invertido de `packages/movil/src/candadoMetaMedicion.test.ts`.
 - **Cómo comprobar.** En «Cómo va la campaña» del panel, las cuentas creadas desde el anuncio de instalaciones salen en la columna Meta. En el Administrador de eventos de Meta, la app «Divoox Avisos» muestra instalaciones y aperturas de las versiones nuevas.
 - **Qué NO tocar.** No volver a excluir el módulo sin la orden de Gerencia. No mandar a Play la versión con el SDK sin que los formularios («ID de publicidad» y «Seguridad de los datos», `docs/TIENDAS.md`) estén marcados con el APTO del auditor. No quitar la marca DivooxApp de `PaginaEnApp.tsx` (C-META-FUERA-DE-LA-APP).
+
+## C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países
+
+- **Qué pasó.** La corrida de pruebas continuas de las 4:25 UTC escribió 6 024 filas con las pruebas nuevas; el tope por corrida era 6 000. La pieza `pruebasContinuas` de la salud del sitio de pruebas quedó en error todo el día (503) y el semáforo de `publicar` frenó TODAS las publicaciones. Las piezas de pánico y de aprobados no elegibles también estaban en rojo (cuentas de ejemplo sin marca de prueba), pero son de operación: avisan sin dar 503. Esas cuentas se marcaron de prueba en el sitio de pruebas, por orden de Gerencia.
+- **Qué se hizo.** `TOPE_VUELTA_PRUEBAS` sube a 8 000 por corrida; el tope del día (600 000) no cambia.
+- **Candado.** `vueltaPruebas.test.ts`, «C-TOPE-VUELTA-8000» (rojo comprobado con el tope viejo).
+- **Qué NO tocar.** Si una corrida vuelve a pasar el tope, primero ver qué prueba nueva escribe de más antes de subirlo otra vez.
