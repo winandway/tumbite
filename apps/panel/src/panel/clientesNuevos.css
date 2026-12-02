@@ -104,6 +104,8 @@
   justify-content: space-between;
 }
 .cn-numeros dt {
+  /* Siempre dos renglones de alto: «Esta semana» y «Mes pasado» no bajan su número. */
+  min-height: 2.4em;
   font-size: 0.75rem;
   color: var(--pd-gris, #666b73);
   line-height: 1.2;
