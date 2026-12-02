@@ -341,14 +341,21 @@ describe('C-ENTRAR-CON-CELULAR: entrar con el celular y un código por WhatsApp'
     expect(cuenta.correo).toContain('•••');
   });
 
-  it('un celular sin confirmar de una cuenta normal no recibe código (la puerta no se abre)', async () => {
+  it('C-RECUPERAR-SIN-VERIFICAR: un celular sin confirmar que OTRA cuenta ya confirmó no recibe código', async () => {
     const salidas = simularMeta();
     const s = await escenario(META);
     const rep = await s.m.cuenta('repartidor', 'Conductor Normal');
+    const duena = await s.m.cuenta('cliente', 'Dueña del Número');
     await s.m.DB.prepare(
-      "UPDATE usuarios SET telefono = '+584249998877', telefono_canonico = '584249998877' WHERE id = ?",
+      "UPDATE usuarios SET telefono = '+584249998877', telefono_canonico = '584249998877' WHERE id IN (?, ?)",
     )
-      .bind(rep.id)
+      .bind(rep.id, duena.id)
+      .run();
+    // La dueña confirmó el número pero tiene otra cuenta (cliente): el conductor sin confirmar no entra.
+    await s.m.DB.prepare(
+      "UPDATE usuarios SET telefono_verificado_en = datetime('now'), activo = 0 WHERE id = ?",
+    )
+      .bind(duena.id)
       .run();
     const pedir = await s.m.llamar('POST', '/datos/cuentas/entrar/codigo', {
       telefono: '04249998877',

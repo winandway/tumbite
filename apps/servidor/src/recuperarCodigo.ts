@@ -55,15 +55,27 @@ type Cuenta = {
   telefono: string | null;
   correo_ok: number;
   telefono_ok: number;
+  /** El celular está confirmado de verdad (no solo registrado). */
+  telefono_confirmado: number;
 };
 
 type Identificado = { huella: string; tipo: 'correo' | 'telefono'; cuentas: Cuenta[] };
 
 // C-ALTA-EQUIPO: el celular que escribió el equipo al registrar al conductor cuenta como su medio
 // (la persona dio su «sí» y no tiene otro): el código llega ahí aunque nunca lo haya confirmado.
-const CELULAR_SIRVE = '(telefono_verificado_en IS NOT NULL OR alta_equipo_por IS NOT NULL)';
-const COLUMNAS = `id, nombre, idioma, rol, correo, telefono,
-  correo_confirmado_en IS NOT NULL AS correo_ok, ${CELULAR_SIRVE} AS telefono_ok`;
+const CELULAR_CONFIRMADO = '(u.telefono_verificado_en IS NOT NULL OR u.alta_equipo_por IS NOT NULL)';
+/**
+ * C-RECUPERAR-SIN-VERIFICAR (2 dic 2026, Richard por Gerencia: «ninguna persona puede quedar sin forma
+ * de recuperar su cuenta»; caso de un Gerente de El Vigía sin celular ni correo confirmados). El
+ * celular que la persona registró también recibe el código aunque nunca lo haya confirmado, salvo que
+ * OTRA cuenta tenga ese mismo número confirmado (entonces es de esa otra persona). Usar el código lo
+ * deja confirmado.
+ */
+const CELULAR_SIRVE = `(${CELULAR_CONFIRMADO} OR NOT EXISTS (SELECT 1 FROM usuarios o
+  WHERE o.telefono_canonico = u.telefono_canonico AND o.id <> u.id AND o.telefono_verificado_en IS NOT NULL))`;
+const COLUMNAS = `u.id, u.nombre, u.idioma, u.rol, u.correo, u.telefono,
+  u.correo_confirmado_en IS NOT NULL AS correo_ok, ${CELULAR_SIRVE} AS telefono_ok,
+  ${CELULAR_CONFIRMADO} AS telefono_confirmado`;
 
 /** Lee lo que la persona escribió (celular o correo) y busca la cuenta. La huella nunca guarda el dato. */
 export async function identificar(
@@ -82,7 +94,7 @@ export async function identificar(
         422,
       );
     const { results } = await db
-      .prepare(`SELECT ${COLUMNAS} FROM usuarios WHERE correo = ? AND activo = 1`)
+      .prepare(`SELECT ${COLUMNAS} FROM usuarios u WHERE u.correo = ? AND u.activo = 1`)
       .bind(correo)
       .all<Cuenta>();
     return { huella: await sha256(`recuperar:correo:${correo}`), tipo: 'correo', cuentas: results };
@@ -104,11 +116,11 @@ export async function identificar(
       'identificador',
       422,
     );
-  // Solo las cuentas que CONFIRMARON ese celular: un número sin confirmar no recupera nada.
+  // Las cuentas de ese celular (confirmado, o registrado y de nadie más: C-RECUPERAR-SIN-VERIFICAR).
   const { results } = await db
     .prepare(
-      `SELECT ${COLUMNAS} FROM usuarios
-        WHERE telefono_canonico = ? AND ${CELULAR_SIRVE} AND activo = 1`,
+      `SELECT ${COLUMNAS} FROM usuarios u
+        WHERE u.telefono_canonico = ? AND ${CELULAR_SIRVE} AND u.activo = 1`,
     )
     .bind(canonico)
     .all<Cuenta>();
@@ -228,7 +240,7 @@ function destinosDe(cuentas: Cuenta[], canal: CanalRecuperar): Destino[] {
       // El correo confirmado, o el de una cuenta sin celular confirmado (C-RECUPERAR-POR-CELULAR:
       // con el celular confirmado y el correo sin confirmar, el correo no recibe nada).
       if (!k.correo || esCorreoDeNegocio(k.correo)) continue;
-      if (!Number(k.correo_ok) && Number(k.telefono_ok)) continue;
+      if (!Number(k.correo_ok) && Number(k.telefono_confirmado)) continue;
       const d = porPara.get(k.correo) ?? { canal: 'correo', para: k.correo, cuentas: [] };
       d.cuentas.push(k);
       porPara.set(k.correo, d);
@@ -566,6 +578,23 @@ async function codigoBueno(
       ip: red.ip,
     });
   if (!abre.length) throw new ErrorDatos(mensajeMalo, 'codigo', 409);
+  // C-RECUPERAR-SIN-VERIFICAR: el código llegó a ese medio y la persona lo escribió: queda confirmado.
+  const columna =
+    bueno.canal === 'correo'
+      ? 'correo_confirmado_en'
+      : bueno.canal === 'whatsapp' || bueno.canal === 'sms'
+        ? 'telefono_verificado_en'
+        : null;
+  if (columna)
+    await db.batch(
+      abre.map((k) =>
+        db
+          .prepare(
+            `UPDATE usuarios SET ${columna} = COALESCE(${columna}, datetime('now')) WHERE id = ?`,
+          )
+          .bind(k.id),
+      ),
+    );
   return { canal: bueno.canal, tipo: id.tipo, cuentas: abre };
 }
 
@@ -592,7 +621,7 @@ export async function avisarClaveCambiada(
     const canal = ultimo?.canal ?? 'enlace';
     await auditar(db, { usuarioId, huella: null, canal, evento: 'clave_cambiada', ip });
     const k = await db
-      .prepare(`SELECT ${COLUMNAS} FROM usuarios WHERE id = ?`)
+      .prepare(`SELECT ${COLUMNAS} FROM usuarios u WHERE u.id = ?`)
       .bind(usuarioId)
       .first<Cuenta>();
     if (!k) return;

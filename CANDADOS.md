@@ -9096,3 +9096,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Nunca se salta.** La compuerta sigue COMPLETA; solo deja de correr en paralelo. Nada de `--no-verify`.
 - **Candado.** `scripts/verify/enFila.test.mjs`: dos compuertas a la vez corren una después de la otra (rojo comprobado sin la fila: se pisaban), la de adentro no se espera a sí misma, y una que falla devuelve su código y suelta el candado. `fila.test.mjs` sigue cubriendo el candado huérfano.
 - **Ojo.** Un worktree viejo, con los ganchos de antes, todavía corre su compuerta sin fila hasta que se ponga al día con main. Un commit puede esperar varios minutos si otra sesión está en su pre-push: es lo que se pidió, una sola a la vez.
+
+## C-RECUPERAR-SIN-VERIFICAR · Nadie se queda sin forma de recuperar su cuenta (2 dic 2026, Richard por Gerencia; caso de un Gerente de El Vigía) — todos los países
+
+- **Qué pasaba.** «Olvidé mi contraseña» y «Entrar con mi celular» mandaban el código solo a un celular o correo CONFIRMADOS. Quien nunca confirmó ninguno (14 cuentas reales de 111 el 2 dic) no tenía cómo entrar si olvidaba la contraseña. Un Gerente de El Vigía quedó afuera en plena reunión.
+- **Qué se hizo.** `recuperarCodigo.ts`: el celular REGISTRADO también recibe el código aunque no esté confirmado, salvo que otra cuenta tenga ese número confirmado (entonces es de esa otra persona). El correo sin confirmar recibe cuando el celular tampoco está confirmado. Al usar el código, ese medio queda confirmado. Y la app que no es la de la cuenta lo dice: «Esta cuenta es de conductor: entra en Divoox Driver», con el botón a su tienda (`packages/movil/src/appDeLaCuenta.ts`).
+- **Candado.** `rutas/recuperarWhatsapp.test.ts` bloque C-RECUPERAR-SIN-VERIFICAR (rojo con la regla vieja), `rutas/altaEquipo.test.ts` (el número confirmado por otra cuenta no abre) y `packages/movil/src/appDeLaCuenta.test.ts` (rojo sin la pantalla).
+- **Qué NO tocar.** No volver a exigir medio confirmado para recuperar. No mandar el código a un número que otra cuenta confirmó.

@@ -1,7 +1,15 @@
 import { abrirPagina } from './PaginaEnApp';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text } from './diseno';
-import { BackHandler, Keyboard, Platform, Pressable, ScrollView, View } from 'react-native';
+import {
+  BackHandler,
+  Keyboard,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   correoEjemplo,
@@ -54,6 +62,7 @@ import { ActivarPapel } from './ActivarPapel';
 import { SelectorLugar } from './SelectorLugar';
 import { marcarOtroPais } from './LugarCuenta';
 import { medirRegistro, referrerDeInstalacion } from './medicionMeta';
+import { appDeLaCuenta } from './appDeLaCuenta';
 
 const INICIAL = {
   nombre: '',
@@ -130,6 +139,7 @@ export function Acceso({
     sensibles: ['clave'],
     alSalir: alSalirTelefono,
   });
+  const [otraApp, setOtraApp] = useState<ReturnType<typeof appDeLaCuenta>>(null);
   const [error, setError] = useState<{ mensaje: string; campo?: string; codigo?: unknown } | null>(
     null,
   );
@@ -335,7 +345,10 @@ export function Acceso({
         ...(papelApp ? { cuentaUnica: true } : {}),
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
-        setError({ mensaje: t.rolEquivocado });
+        // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        setOtraApp(otra);
+        setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
       await b.limpiar();
@@ -362,7 +375,10 @@ export function Acceso({
         aceptaTerminosPapel: true,
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
-        setError({ mensaje: t.rolEquivocado });
+        // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        setOtraApp(otra);
+        setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
       setError(null);
@@ -462,7 +478,10 @@ export function Acceso({
         ...(installReferrer ? { origen: { installReferrer } } : {}),
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
-        setError({ mensaje: t.rolEquivocado });
+        // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        setOtraApp(otra);
+        setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
       // C-REGISTRO-OTRO-PAIS: dijo «Otro país»; al entrar no se le vuelve a preguntar dónde vive.
@@ -959,6 +978,14 @@ export function Acceso({
         >
           {mensajeGeneral}
         </Text>
+      ) : null}
+      {otraApp && mensajeGeneral === otraApp.mensaje ? (
+        <Boton
+          texto={otraApp.boton}
+          secundario
+          alTocar={() => void Linking.openURL(otraApp.enlace)}
+          testID="acceso-otra-app"
+        />
       ) : null}
       {terminos}
       {casillaSms}
