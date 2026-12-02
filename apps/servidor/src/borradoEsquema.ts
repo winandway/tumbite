@@ -111,6 +111,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tareas_programadas: 'sin_persona',
   // C-PRECIO-ZONA: precios fijos de la zona (configuración de la ciudad, la escribe el equipo).
   rutas_precio_zona: 'sin_persona',
+  // C-TABULADOR-SERVIDOR: lo que propone un Gerente de Zona es trabajo del equipo de la ciudad (quién
+  // propuso, por número interno); la salida de cada ciudad es configuración.
+  tabulador_propuestas: 'equipo',
+  tabulador_salidas: 'sin_persona',
   // C-LUGARES-PROPIOS: los lugares de una ciudad son de la ciudad, no de quien los escribió.
   lugares_propios: 'sin_persona',
   // C-ESTOY-AQUI: las tareas de medición son trabajo del equipo sobre los lugares de la ciudad.

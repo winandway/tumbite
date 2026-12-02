@@ -517,12 +517,18 @@ for (const P of PAISES) {
       expect(adelanto).toMatch(P.decimales === 0 ? /\d\.\d{3}/ : /\d[.,]\d{2}/);
       await fotos(rep, 'repartidor-oferta');
       await rep.getByRole('button', { name: L.aceptarOferta, exact: true }).click();
-      const reservado = (await (
-        await request.get('/datos/repartidor/saldo-prepago', { headers: hdr(paseRep) })
-      ).json()) as { reservado: number; moneda: string };
-      expect(reservado.moneda).toBe(P.moneda);
+      // C-RECORRIDO-SIN-CARRERA (2 dic 2026): el toque responde antes de que el servidor termine de
+      // aceptar; leer el saldo en ese mismo instante daba 0 en la nube lenta y frenaba main. El saldo se
+      // lee con reintentos hasta que la reserva aparece (el valor exigido sigue siendo exacto).
+      const leerReservado = async () =>
+        (await (
+          await request.get('/datos/repartidor/saldo-prepago', { headers: hdr(paseRep) })
+        ).json()) as { reservado: number; moneda: string };
       // Comisión ficticia del país: 10 % de la comida, en la unidad menor de su moneda.
-      expect(reservado.reservado).toBe(Math.round(P.plato * 0.1));
+      await expect
+        .poll(async () => (await leerReservado()).reservado, { timeout: 15_000 })
+        .toBe(Math.round(P.plato * 0.1));
+      expect((await leerReservado()).moneda).toBe(P.moneda);
 
       // ── Pago en el local, en pantalla, escribiendo la moneda del país ──
       await request.post(`/datos/restaurante/pedidos/${pedido.pedidoId}/listo`, {

@@ -16,6 +16,33 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-TABULADOR-SERVIDOR
+  [
+    'Llegaste al tope de propuestas de hoy. Sigue mañana.',
+    'You reached today’s proposal limit. Continue tomorrow.',
+  ],
+  ['Esa propuesta no existe.', 'That proposal doesn’t exist.'],
+  [
+    'Solo puedes proponer precios de tu propia zona.',
+    'You can only propose prices for your own zone.',
+  ],
+  ['Esta propuesta ya se decidió.', 'This proposal was already decided.'],
+  [
+    'Pon el punto del sector en el mapa (dentro de su ciudad) para aprobarlo.',
+    'Place the area on the map (inside its city) to approve it.',
+  ],
+  ['Solo se deshace un precio que ya se aplicó.', 'Only a price that was applied can be undone.'],
+  [
+    'Ese precio ya cambió después. Corrígelo en «Precios por zona».',
+    'That price changed afterwards. Fix it in “Zone prices.”',
+  ],
+  [
+    'La salida tiene que quedar dentro de la ciudad.',
+    'The starting point must be inside the city.',
+  ],
+  ['Escribe el nombre del sector.', 'Enter the area name.'],
+  ['Escribe el precio.', 'Enter the price.'],
+  ['Ese precio no parece real.', 'That price doesn’t look real.'],
   // C-PAGO-DIVIDIDO (30 nov 2026): saldo, Pago Móvil y efectivo en cualquier combinación.
   [
     'El Saldo Divoox y el pago dividido se usan pagando en mano: en efectivo o por Pago Móvil.',

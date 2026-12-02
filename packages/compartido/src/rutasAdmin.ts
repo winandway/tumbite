@@ -69,11 +69,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
-  'POST /admin/tabulador/propuestas': 'viajes.configurar',
-  'POST /admin/tabulador/propuestas/:id/aprobar': 'viajes.configurar',
-  'POST /admin/tabulador/propuestas/:id/rechazar': 'viajes.configurar',
-  'POST /admin/tabulador/propuestas/:id/deshacer': 'viajes.configurar',
-  'PUT /admin/tabulador/salidas/:zona': 'viajes.configurar',
+  'POST /admin/tabulador/propuestas': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/propuestas/:id/aprobar': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/propuestas/:id/rechazar': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/propuestas/:id/deshacer': 'viajes.aprobar_tabulador',
+  'PUT /admin/tabulador/salidas/:zona': 'viajes.aprobar_tabulador',
   // C-LUGARES-PROPIOS (27 nov 2026): los lugares propios de cada ciudad (buscador de destino).
   'GET /admin/lugares-propios': 'viajes.ver',
   'POST /admin/lugares-propios': 'viajes.configurar',

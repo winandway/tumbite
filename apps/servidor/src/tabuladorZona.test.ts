@@ -186,6 +186,35 @@ describe('C-TABULADOR-SERVIDOR', () => {
     expect(v).toMatchObject({ estado: 'rechazada', motivo: 'Reemplazada por un precio nuevo' });
   });
 
+  it('el perfil «soporte» VE el tabulador pero NO aprueba, ni rechaza, ni deshace precios', async () => {
+    const { m, admin, proponer, calculado } = await escenario();
+    const ayuda = await m.cuenta('admin', 'Soporte Ayuda');
+    const p = await m.llamar(
+      'PUT',
+      `/datos/admin/equipo/${ayuda.id}`,
+      { perfil: 'soporte' },
+      admin.token,
+    );
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    const r = await proponer({ precio: calculado * 3, ...PUNTO });
+    const id = r.datos.propuesta.id;
+    expect((await m.llamar('GET', '/datos/admin/tabulador', undefined, ayuda.token)).estado).toBe(
+      200,
+    );
+    for (const accion of ['aprobar', 'rechazar', 'deshacer'])
+      expect(
+        (
+          await m.llamar(
+            'POST',
+            `/datos/admin/tabulador/propuestas/${id}/${accion}`,
+            {},
+            ayuda.token,
+          )
+        ).estado,
+        accion,
+      ).toBe(403);
+  });
+
   it('el Gerente ve el tabulador de su zona con sus sectores y propuestas', async () => {
     const { m, proponer, calculado, gerente } = await escenario();
     await proponer({ precio: calculado, ...PUNTO });
