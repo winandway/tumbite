@@ -108,7 +108,10 @@ function TextoRevision({ r, idioma }: { r: NonNullable<Fila['revision']>; idioma
   return (
     <>
       {r.paraPersona ? (
-        <span className="insignia insignia-rechazado" data-testid="comercio-para-persona">
+        <span
+          className="insignia insignia-rechazado frase-larga"
+          data-testid="comercio-para-persona"
+        >
           {t.persona}
           {motivos.length ? `: ${motivos.join(' · ')}` : ''}
         </span>
