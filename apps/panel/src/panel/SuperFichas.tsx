@@ -27,6 +27,7 @@ import {
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { UnirCuentas } from './UnirCuentas';
 import { ClientesNuevos } from './ClientesNuevos';
+import { NuevoHoy } from './NuevoHoy';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
@@ -1012,6 +1013,8 @@ export function SelectorCiudad({
 type FilaRep = {
   id: string;
   codigo: string;
+  /** C-LISTAS-MAS-NUEVO-ARRIBA: cuándo se creó la cuenta (UTC), para «Nuevo hoy». */
+  alta?: string | null;
   /** C-SIN-ZONA-VISIBLE: sin ciudad real todavía. */
   sinZona?: boolean;
   /** C-REGISTRO-TODO-EL-PAIS: dónde vive (null = no lo dijo) y si espera que abramos su ciudad. */
@@ -1187,7 +1190,8 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
                   <td>
                     <span className={`punto ${r.conectado ? 'en-linea' : ''}`} aria-hidden="true" />{' '}
                     {r.nombre} <ChuloGerente si={r.esGerente} idioma={idioma} />{' '}
-                    <EtiquetaPrueba si={r.esPrueba} idioma={idioma} />
+                    <EtiquetaPrueba si={r.esPrueba} idioma={idioma} />{' '}
+                    <NuevoHoy alta={r.alta} idioma={idioma} />
                   </td>
                   <td>
                     {r.lugar ? lugarCorto(r.lugar) : r.sinZona ? null : '—'}{' '}
@@ -1884,7 +1888,8 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
         {b.filas?.map((c) => (
           <li key={c.id}>
             <Enlace a={`${base}/customers/${c.id}`}>
-              <strong>{c.nombre}</strong> <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
+              <strong>{c.nombre}</strong> <NuevoHoy alta={c.alta} idioma={idioma} />{' '}
+              <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
               <EtiquetaPrueba si={c.esPrueba} idioma={idioma} /> · {c.correo}
               <MarcaVerificado tipo="correo" verificado={c.correoConfirmado} idioma={idioma} />
               <small>

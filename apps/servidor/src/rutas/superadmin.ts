@@ -418,6 +418,27 @@ function lugarDeLista(r: Record<string, unknown>) {
   };
 }
 
+/**
+ * C-LISTAS-MAS-NUEVO-ARRIBA (1 dic 2026, Richard por Gerencia: «arriba sale una cuenta del 23 nov y los
+ * del 1 dic quedan abajo») — todos los países. Las listas de Clientes y Repartidores van SIEMPRE del
+ * más nuevo al más viejo. La página siguiente se pide con «fecha|id» del último de la página (orden
+ * estable aunque dos cuentas nazcan en el mismo segundo). Un cursor viejo (sin «|») vuelve a empezar.
+ */
+export function despuesPorFecha(despues: string): { sql: string; valores: unknown[] } | null {
+  const i = despues.lastIndexOf('|');
+  if (i <= 0) return null;
+  const fecha = despues.slice(0, i);
+  const id = despues.slice(i + 1);
+  if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(fecha) || !id) return null;
+  return {
+    sql: '(u.creado_en < ? OR (u.creado_en = ? AND u.id < ?))',
+    valores: [fecha, fecha, id],
+  };
+}
+const ORDEN_MAS_NUEVO = 'ORDER BY u.creado_en DESC, u.id DESC';
+const cursorDe = (r: Record<string, unknown> | undefined) =>
+  r ? `${String(r.alta ?? r.creado ?? '')}|${String(r.id)}` : '';
+
 superadmin.get('/admin/repartidores', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
@@ -482,9 +503,10 @@ superadmin.get('/admin/repartidores', async (c) => {
     filtros.push('u.lugar_id = ?');
     valores.push(lugarQ);
   }
-  if (despues) {
-    filtros.push('d.codigo > ?');
-    valores.push(despues);
+  const tras = despuesPorFecha(despues);
+  if (tras) {
+    filtros.push(tras.sql);
+    valores.push(...tras.valores);
   }
   // C-PLAZO-PAPELES: «con plazo por vencer» = le quedan DIAS_PLAZO_POR_VENCER días o menos y todavía
   // no completa sus papeles (por el índice de estado y fecha); «vencido» = ya está en pausa.
@@ -508,14 +530,14 @@ superadmin.get('/admin/repartidores', async (c) => {
   const { results } = await db
     .prepare(
       `SELECT u.id, u.nombre, u.correo, u.telefono, u.es_prueba, ${esGerenteSql('u.id')} AS es_gerente, d.codigo, d.zona_id AS zonaId, ${zonaRealSql('d', 'u')} IS NULL AS sin_zona,
-        u.lugar_pais, u.lugar_estado, u.lugar_municipio, u.lugar_ciudad, u.lugar_id, u.lugar_lat, u.lugar_lng, d.conectado, d.puntos, d.ubicacion_en AS visto, d.tipo,
+        u.lugar_pais, u.lugar_estado, u.lugar_municipio, u.lugar_ciudad, u.lugar_id, u.lugar_lat, u.lugar_lng, u.creado_en AS creado, d.conectado, d.puntos, d.ubicacion_en AS visto, d.tipo,
         (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS entregas,
         (SELECT e.nombre || ' · ' || lu.nombre FROM miembros_equipo me JOIN equipos e ON e.id = me.equipo_id JOIN usuarios lu ON lu.id = e.lider_id WHERE me.usuario_id = u.id) AS equipo,
         x.vehiculo_tipo AS vehiculo, x.placa, x.seguro_vence, x.seguro_tumbite, x.licencia_vence, x.antecedentes,
         pp.estado AS plazo_estado, pp.vence_en AS plazo_vence
        FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id LEFT JOIN repartidor_datos x ON x.usuario_id = d.usuario_id
        LEFT JOIN plazo_papeles pp ON pp.conductor_id = d.usuario_id
-       WHERE ${filtros.join(' AND ')} ORDER BY d.codigo LIMIT ?`,
+       WHERE ${filtros.join(' AND ')} ${ORDEN_MAS_NUEVO} LIMIT ?`,
     )
     .bind(...valores, POR_PAGINA + 1)
     .all<Record<string, unknown>>();
@@ -532,6 +554,8 @@ superadmin.get('/admin/repartidores', async (c) => {
       id: String(r.id),
       listo: listos.has(String(r.id)),
       codigo: r.codigo ? String(r.codigo) : '',
+      // C-LISTAS-MAS-NUEVO-ARRIBA: para «Nuevo hoy» en la lista.
+      alta: r.creado ? String(r.creado) : null,
       nombre: String(r.nombre),
       correo: String(r.correo),
       telefono: String(r.telefono ?? ''),
@@ -558,7 +582,7 @@ superadmin.get('/admin/repartidores', async (c) => {
       // C-PLAZO-PAPELES: el estado de sus papeles y los días que le quedan (null = sin plazo).
       ...plazoDeFila(r.plazo_estado as string | null, r.plazo_vence as string | null),
     })),
-    siguiente: hayMas ? String(pagina.at(-1)?.codigo ?? '') : null,
+    siguiente: hayMas ? cursorDe(pagina.at(-1)) : null,
     // C-SIN-ZONA-VISIBLE: cuántas cuentas reales siguen sin ciudad (el aviso del panel). Solo en la
     // primera página, para no repetir la cuenta al pasar de página.
     sinZona: despues
@@ -931,9 +955,10 @@ superadmin.get('/admin/clientes', async (c) => {
       valores.push(`${q}%`);
     }
   }
-  if (despues) {
-    filtros.push('u.id > ?');
-    valores.push(despues);
+  const tras = despuesPorFecha(despues);
+  if (tras) {
+    filtros.push(tras.sql);
+    valores.push(...tras.valores);
   }
   // C-PERMISOS-FINOS: solo los clientes de su alcance (regla en `condCliente`), en la consulta.
   const alc = alcanceObjetoSql(accesoDe(c), 'cliente', 'u.id');
@@ -946,7 +971,7 @@ superadmin.get('/admin/clientes', async (c) => {
       `SELECT u.id, u.nombre, u.correo, u.telefono, u.zona_id AS zonaId, u.creado_en AS alta, u.es_prueba,
               u.telefono_verificado_en, u.correo_confirmado_en,
               ${esGerenteSql('u.id')} AS es_gerente
-       FROM usuarios u WHERE ${filtros.join(' AND ')} ORDER BY u.id LIMIT ?`,
+       FROM usuarios u WHERE ${filtros.join(' AND ')} ${ORDEN_MAS_NUEVO} LIMIT ?`,
     )
     .bind(...valores, POR_PAGINA + 1)
     .all<Record<string, unknown>>();
@@ -971,7 +996,7 @@ superadmin.get('/admin/clientes', async (c) => {
     );
   return c.json({
     clientes: pagina,
-    siguiente: hayMas ? String(pagina.at(-1)?.id ?? '') : null,
+    siguiente: hayMas ? cursorDe(pagina.at(-1)) : null,
   });
 });
 
