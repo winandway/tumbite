@@ -3,6 +3,7 @@
 // (`eas build --local`, gratis). La nube de Expo solo si lo local falla, con la bandera explícita
 // `--nube` y avisando. Esta pieza es la única puerta: niega la nube sin la bandera y cuenta las
 // compilaciones de cada día en ~/.config/tumbite/compilaciones/AAAA-MM-DD.txt.
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -107,4 +108,33 @@ export function llevaRelleno(bytesDelManifiesto) {
     b.includes(Buffer.from(RELLENO_MAPA, 'utf8')) ||
     b.includes(Buffer.from(RELLENO_MAPA, 'utf16le'))
   );
+}
+
+/**
+ * C-EAS-SIN-IGNORADOS (2 dic 2026): Divoox 0.1.76 y Driver 0.1.87 se compilaron con los datos de Meta en
+ * el manifiesto pero SIN el SDK (la compilación de Expo dejó fuera packages/meta-eventos/android por la
+ * regla «android/» de .gitignore). Las apps que miden con Meta y la clase que tiene que estar adentro.
+ */
+export const APPS_CON_META = ['cliente', 'repartidor'];
+export const CLASE_SDK_META = 'Lcom/facebook/appevents/AppEventsLogger;';
+
+/** ¿A esta app de Android le falta el SDK de Meta? Recibe el código compilado (los .dex) ya en memoria. */
+export function faltaSdkMeta(app, dexes) {
+  if (!APPS_CON_META.includes(app)) return false;
+  const clase = Buffer.from(CLASE_SDK_META, 'utf8');
+  return !dexes.some((d) => Buffer.from(d).includes(clase));
+}
+
+/** Lee los .dex de un AAB o APK y dice si le falta el SDK de Meta (solo Divoox y Driver lo llevan). */
+export function archivoSinSdkMeta(app, ruta) {
+  const lista = execFileSync('unzip', ['-Z1', ruta], {
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  })
+    .split('\n')
+    .filter((n) => /(^|\/)classes\d*\.dex$/.test(n));
+  const dexes = lista.map((n) =>
+    execFileSync('unzip', ['-p', ruta, n], { maxBuffer: 512 * 1024 * 1024 }),
+  );
+  return faltaSdkMeta(app, dexes);
 }

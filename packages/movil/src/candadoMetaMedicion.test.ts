@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -60,6 +61,33 @@ describe('C-META-MEDICION en las apps', () => {
     expect(leer('packages/meta-eventos/android/build.gradle')).not.toContain(
       'facebook-android-sdk',
     );
+  });
+
+  it('ningún archivo que necesitan las apps queda fuera de la compilación por los ignorados (C-EAS-SIN-IGNORADOS)', () => {
+    // C-EAS-SIN-IGNORADOS (2 dic 2026): la compilación de Expo copia la carpeta de trabajo aplicando las
+    // reglas de .gitignore, AUNQUE el archivo esté registrado en git. La regla «android/» de la raíz
+    // sacaba packages/meta-eventos/android: Divoox 0.1.76 y Driver 0.1.87 salieron con los datos de Meta
+    // en el manifiesto pero sin el SDK, y Meta medía 0 instalaciones. Todo archivo registrado que use una
+    // app (paquetes, plugins, las tres apps) tiene que sobrevivir a esas reglas.
+    const fuera = execFileSync(
+      'git',
+      [
+        'ls-files',
+        '--cached',
+        '--ignored',
+        '--exclude-standard',
+        '--',
+        'packages',
+        'plugins',
+        'apps/cliente',
+        'apps/repartidor',
+        'apps/restaurante',
+      ],
+      { cwd: raiz, encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter(Boolean);
+    expect(fuera).toEqual([]);
   });
 
   it('el manifiesto lleva el ID de la app, el token y la medición automática', () => {
