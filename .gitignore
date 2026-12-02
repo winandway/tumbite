@@ -16,6 +16,10 @@ test-results/
 .dev.vars
 ios/
 android/
+# C-EAS-SIN-IGNORADOS: la parte nativa de los módulos propios SÍ viaja a la compilación de Expo
+# (que aplica estas reglas aunque el archivo esté en git).
+!packages/*/android/
+!packages/*/ios/
 *.jks
 *.p8
 *.p12

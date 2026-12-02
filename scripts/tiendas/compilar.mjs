@@ -7,7 +7,13 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { autorizarCompilacion, entornoLocal, llevaRelleno, pidioNube } from './guardia-nube.mjs';
+import {
+  archivoSinSdkMeta,
+  autorizarCompilacion,
+  entornoLocal,
+  llevaRelleno,
+  pidioNube,
+} from './guardia-nube.mjs';
 import { entornoNumeroCompilacion } from './numero-compilacion.mjs';
 
 const APPS = ['cliente', 'repartidor', 'restaurante'];
@@ -86,5 +92,12 @@ if (!nube && plataforma === 'android') {
     process.exit(1);
   }
   console.log('Comprobado: el archivo lleva la llave del mapa, no el relleno.');
+  // C-EAS-SIN-IGNORADOS: Divoox y Driver tienen que llevar el SDK de Meta adentro, no solo en el manifiesto.
+  if (archivoSinSdkMeta(app, salida)) {
+    renameSync(salida, `${salida}.SIN-META`);
+    console.error(`\nLa compilación salió SIN el SDK de Meta. Quedó apartada: ${salida}.SIN-META`);
+    process.exit(1);
+  }
+  if (app !== 'restaurante') console.log('Comprobado: el archivo lleva el SDK de Meta.');
 }
 console.log(nube ? '\nListo en la nube de Expo.' : `\nListo: ${salida}`);

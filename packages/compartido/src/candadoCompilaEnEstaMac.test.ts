@@ -21,6 +21,8 @@ interface Guardia {
   contarDelDia(ahora?: Date): { local: number; nube: number; total: number };
   entornoLocal(base?: Record<string, string | undefined>): Record<string, string | undefined>;
   llevaRelleno(bytes: Uint8Array): boolean;
+  faltaSdkMeta(app: string, dexes: Uint8Array[]): boolean;
+  CLASE_SDK_META: string;
   RELLENO_MAPA: string;
 }
 const cargar = async (): Promise<Guardia> => {
@@ -103,13 +105,27 @@ describe('C-COMPILA-EN-ESTA-MAC', () => {
     expect(g.llevaRelleno(Buffer.from('<meta AIzaLlaveDeVerdad>', 'utf16le'))).toBe(false);
   });
 
+  it('reconoce una compilación de Divoox o Driver que salió sin el SDK de Meta (C-EAS-SIN-IGNORADOS)', async () => {
+    const g = await cargar();
+    const conMeta = Buffer.from(`dex\0${g.CLASE_SDK_META}\0`, 'utf8');
+    const sinMeta = Buffer.from('dex\0Lcom/facebook/react/ReactActivity;\0', 'utf8');
+    for (const app of ['cliente', 'repartidor']) {
+      expect(g.faltaSdkMeta(app, [sinMeta])).toBe(true);
+      expect(g.faltaSdkMeta(app, [sinMeta, conMeta])).toBe(false);
+    }
+    // Restaurants no lleva Meta: nunca se le exige.
+    expect(g.faltaSdkMeta('restaurante', [sinMeta])).toBe(false);
+  });
+
   it('los guiones que compilan aquí usan ese entorno y comprueban el archivo', () => {
     const general = readFileSync(join(GUIONES, 'compilar.mjs'), 'utf8');
     expect(general).toContain('entornoLocal()');
     expect(general).toContain('llevaRelleno(');
+    expect(general).toContain('archivoSinSdkMeta(app, salida)');
     const android = readFileSync(join(GUIONES, 'compilar-local-y-subir.sh'), 'utf8');
     expect(android).toContain('GOOGLE_MAPS_ANDROID_KEY');
     expect(android).toContain('GOOGLE_SERVICES_JSON');
     expect(android).toContain('PON_AQUI_LA_LLAVE');
+    expect(android).toContain('archivoSinSdkMeta(');
   });
 });

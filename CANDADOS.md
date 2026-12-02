@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-EAS-SIN-IGNORADOS · la compilación de Expo dejaba fuera el SDK de Meta por la regla «android/» de los ignorados (2 dic 2026, tanda de Gerencia) — todos los países · Divoox y Driver para Android
+
+- **Qué se rompió:** Divoox 0.1.76 y Driver 0.1.87 salieron de la compilación con el ID de Meta y AutoLogAppEvents en el manifiesto, pero sin el SDK adentro (ninguna clase `com/facebook/appevents` en el código, sin el permiso del ID de publicidad). Así Meta no podía medir ninguna instalación. Se detectaron antes de subirlas; no llegaron a Google Play.
+- **Causa real:** sin `requireCommit`, `eas build` copia la carpeta de trabajo aplicando las reglas de `.gitignore`, aunque el archivo esté registrado en git. La regla `android/` de la raíz sacaba `packages/meta-eventos/android`, y sin esa carpeta el módulo no se enlaza. Es el mismo motivo por el que la primera tanda con el SDK (C-META-MEDICION) tampoco medía.
+- **Qué se hizo:** excepción `!packages/*/android/` y `!packages/*/ios/` en `.gitignore`. Prueba en `candadoMetaMedicion.test.ts`: ningún archivo registrado de `packages`, `plugins` o las tres apps puede quedar ignorado (en rojo con los dos archivos del módulo). Y `compilar.mjs` y `compilar-local-y-subir.sh` revisan el código compilado de Divoox y Driver y apartan el archivo (`.SIN-META`) si le falta `AppEventsLogger` (`faltaSdkMeta` en `guardia-nube.mjs`, con su prueba en `candadoCompilaEnEstaMac.test.ts`).
+- **Cómo comprobar:** `git ls-files -ci --exclude-standard -- packages plugins apps/cliente apps/repartidor apps/restaurante` sale vacío, y la compilación dice «Comprobado: el archivo lleva el SDK de Meta».
+- **Qué NO tocar:** no quitar la excepción de `.gitignore` ni la comprobación de los guiones. Un módulo nativo nuevo en `packages/` queda cubierto solo; si vive en otro lado, se agrega a la prueba.
+
 ## C-PRACTICA-SIN-ATAJOS · la entrega de práctica y la cuenta de revisión del Driver siguen los mismos pasos que una entrega de verdad (1 dic 2026, revisión de Apple 5.6, plan del asesor por Gerencia) — todos los países · servidor
 
 - **Qué se rompió:** la práctica marcaba «llegué» con 0 m sin mirar el GPS, «verificado» sin código, «entregado» sin foto y aceptaba «no puedo confirmar» sin soporte; además, en pedidos de verdad la cuenta de revisión no tenía la regla de 200 m ni las dos lecturas en la puerta. Apple lo puede leer como funciones que se saltan en la revisión.
@@ -9037,6 +9045,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Las dos piezas de operación ignoran los dominios de `correosDePrueba.ts` (@ejemplo.com, @recorrido.test, @aceptacion.test, @divoox.test, @prueba.invalid) sin tocar la cuenta, que en el sitio de pruebas sigue comportándose como real. Marcarlas solas al registrarse se probó y rompe más de diez pruebas: se descartó.
 - **Candados.** `aprobadosNoElegibles.test.ts` y `panicoZona.test.ts` (rojo comprobado sin el cambio).
 - **Qué NO tocar.** Una lista de dominios en un solo lugar (`correosDePrueba.ts`).
+
 ## C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países
 
 - **Qué pasó.** La corrida de pruebas continuas de las 4:25 UTC escribió 6 024 filas con las pruebas nuevas; el tope por corrida era 6 000. La pieza `pruebasContinuas` de la salud del sitio de pruebas quedó en error todo el día (503) y el semáforo de `publicar` frenó TODAS las publicaciones. Las piezas de pánico y de aprobados no elegibles también estaban en rojo (cuentas de ejemplo sin marca de prueba), pero son de operación: avisan sin dar 503. Esas cuentas se marcaron de prueba en el sitio de pruebas, por orden de Gerencia.
