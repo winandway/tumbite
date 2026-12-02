@@ -1406,6 +1406,16 @@
         }
       }
       /* Mandar los precios por WhatsApp a Divoox (2 dic 2026): lo escrito solo vive en este celular. */
+      /* El aviso va en una línea y corta lo que sobra: con el botón, a 375 el botón quedaba fuera y no se
+         podía tocar. Ahora el botón baja a su propio renglón. */
+      .aviso.aviso-con-boton {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 4px 6px;
+        white-space: normal;
+      }
       .mandar-precios {
         margin-left: 6px;
         padding: 4px 10px;
@@ -1432,7 +1442,7 @@
     </style>
   </head>
   <body>
-    <div class="aviso">
+    <div class="aviso aviso-con-boton">
       <b>Referencia</b> · lo que cambies aquí queda en este celular hasta que lo guardes en Divoox ·
       <a id="guardarEnDivoox" class="guardar-divoox" href="https://divoox.com/es/panel/zone-prices"
         >Guardar en Divoox</a

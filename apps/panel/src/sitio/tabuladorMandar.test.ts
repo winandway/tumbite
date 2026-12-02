@@ -34,6 +34,11 @@ describe('Tabulador · Mandar mis precios a Divoox', () => {
       abiertas.push(u);
     };
     const boton = w.document.getElementById('mandarPrecios');
+    // El aviso de arriba va en una línea y corta lo que sobra: el botón tiene que poder bajar de renglón,
+    // o a 375 queda fuera de la vista y no se puede tocar (pasó el 2 dic).
+    const aviso = boton?.closest('.aviso');
+    expect(aviso && w.getComputedStyle(aviso).whiteSpace).toBe('normal');
+    expect(aviso && w.getComputedStyle(aviso).flexWrap).toBe('wrap');
     expect(boton?.textContent?.trim()).toBe('Mandar mis precios a Divoox');
     boton?.click();
     expect(abiertas).toHaveLength(1);
