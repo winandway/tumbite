@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TabuladorGerente, leerImportacion } from './TabuladorGerente';
 import { TabuladorPropuestas } from './TabuladorPropuestas';
+import { PermisosContexto } from './permisosPanel';
 
 /**
  * C-TABULADOR-SERVIDOR (2 dic 2026, Richard) — todos los países. El Gerente guarda los precios de su zona
@@ -179,5 +180,43 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
       ]),
     );
     expect(screen.getAllByText(/se aplica solo entre/).length).toBe(2);
+  });
+
+  it('quien solo ve el tabulador (soporte) no tiene botones para aprobar ni deshacer', async () => {
+    servidor(
+      [],
+      [
+        {
+          id: 'a',
+          zona: 'VE-BOL-GUAYANA',
+          servicio: 'moto',
+          moneda: 'USD',
+          grupo: null,
+          lugar: 'Unare',
+          precio: 900,
+          estado: 'pendiente',
+          calculado: 250,
+          rango: { minimo: 125, maximo: 500 },
+          precioAnterior: null,
+          rutaNueva: true,
+          creadaEn: '2026-12-02 10:00:00',
+        },
+      ],
+    );
+    render(
+      <PermisosContexto.Provider
+        value={{
+          acceso: null,
+          cargando: false,
+          puedeVer: (p) => p !== 'viajes.aprobar_tabulador',
+          recargar: () => undefined,
+        }}
+      >
+        <TabuladorPropuestas idioma="es" />
+      </PermisosContexto.Provider>,
+    );
+    expect(await screen.findByText('Unare')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
   });
 });

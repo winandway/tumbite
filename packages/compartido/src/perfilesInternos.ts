@@ -24,8 +24,6 @@ const SOPORTE = [
   'viajes',
   // C-LUGARES-PROPIOS: los lugares de la ciudad van con los precios del tabulador (viajes).
   'lugares-propios',
-  // C-TABULADOR-SERVIDOR: aprobar, no aprobar y deshacer los precios del tabulador, como los precios.
-  'tabulador',
   // C-ESTOY-AQUI: las tareas de medición de esos lugares y su aprobación.
   'mediciones',
   'vehiculos',

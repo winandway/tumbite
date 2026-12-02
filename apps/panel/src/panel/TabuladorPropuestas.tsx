@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, montoATexto } from '@tumbite/compartido';
 import { api } from './api';
 import { CampoDireccion } from '../sitio/CampoDireccion';
+import { usePermisos } from './permisosPanel';
 
 /** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
 const CLASE_ESTADO = new Map<string, string>([
@@ -86,6 +87,8 @@ const T = {
 
 export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
+  // Soporte ve el tabulador; aprobar, no aprobar y deshacer es de quien tiene el permiso.
+  const puedeDecidir = usePermisos().puedeVer('viajes.aprobar_tabulador');
   const [lista, setLista] = useState<Propuesta[] | null>(null);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -152,7 +155,7 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
                 ? ` · ${p.rutaNueva || p.precioAnterior == null ? t.nuevo : t.antes.replace('{p}', m(p.precioAnterior, p.moneda))}`
                 : ''}
             </small>
-            {p.estado === 'revisar' && !p.punto ? (
+            {puedeDecidir && p.estado === 'revisar' && !p.punto ? (
               <CampoDireccion
                 etiqueta={t.ubicar}
                 placeholder={t.buscar}
@@ -168,7 +171,7 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
               />
             ) : null}
             <div className="acciones">
-              {p.estado === 'pendiente' || p.estado === 'revisar' ? (
+              {puedeDecidir && (p.estado === 'pendiente' || p.estado === 'revisar') ? (
                 <>
                   <button
                     type="button"
@@ -191,7 +194,7 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
                   </button>
                 </>
               ) : null}
-              {p.estado === 'aplicada' ? (
+              {puedeDecidir && p.estado === 'aplicada' ? (
                 <button
                   type="button"
                   className="boton secundario"
