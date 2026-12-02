@@ -11,7 +11,7 @@ import type { Captura, Guia } from './guias';
  * `scripts/docs/capturas-cambiar-destino.mjs` las convierte a
  * `apps/panel/public/docs/recorrido-cambiar-destino-<nombre>-<es|en>.webp`.
  */
-export const CAMBIAR_DESTINO_PUBLICADA = false;
+export const CAMBIAR_DESTINO_PUBLICADA = true;
 
 export const CAPTURAS_CAMBIAR_DESTINO = {
   pasajero: ['boton', 'precio'],
@@ -108,7 +108,7 @@ export const GUIAS_CAMBIAR_DESTINO: Record<Idioma, { pasajero: Guia; conductor: 
         'Type the new address and pick it from the suggestions. Tap “See new price”: the app shows the new ride total with that destination and what it was before. The price comes from the same rates you requested the ride with.',
         'Nothing changes until you tap “Confirm change.” At that moment your driver gets a notification, and their map and navigation go to the new destination.',
         'If your ride has stops, they stay as they are and are included in the new price.',
-        'You pay the new price: with cash or mobile payment you pay your driver when you arrive. If you pay by card, the price can’t go up after you request: you can switch to a destination that costs the same or less, and the new price is charged.',
+        'You pay the new price: in cash, you pay your driver when you arrive. If you pay by card, the price can’t go up after you request: you can switch to a destination that costs the same or less, and the new price is charged.',
         'You can change the destination up to five times per ride. Package deliveries and rides with a local fixed price can’t change destination: if you need another address, request a new one.',
       ],
       capturas: [
@@ -148,7 +148,7 @@ export const GUIAS_CAMBIAR_DESTINO: Record<Idioma, { pasajero: Guia; conductor: 
         'The rider can change where they are going while you head to the pickup or during the ride, as in the largest ride apps.',
         'You get a notification on your phone: “The rider changed the destination.” On the ride screen, a box shows the new destination, the previous one and the new ride price. Tap “Got it” to dismiss it.',
         'The map and the “Navigate” button already take you to the new destination. If the ride has stops, they stay the same.',
-        'You collect the new price: with cash or mobile payment, you collect the total you see on screen. Your earnings are calculated from that price.',
+        'You collect the new price: in cash, you collect the total you see on screen. Your earnings are calculated from that price.',
       ],
       capturas: [
         foto(
