@@ -130,6 +130,22 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('C-TABULADOR-ENVIO-SOLO: con auto=1 se mandan SOLOS al entrar, y se dice que se enviaron', async () => {
+    const filas = [{ lugar: 'Castillito', via: 'Zona 1', moto: 1.3, carro: 2.5 }];
+    const codigo = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(filas)))));
+    history.replaceState(null, '', `/panel/zone-prices#importar=${codigo}&auto=1&firma=abc`);
+    const llamadas = servidor();
+    render(<TabuladorGerente idioma="es" />);
+    await waitFor(() =>
+      expect(llamadas.filter((l) => l.metodo === 'POST').map((l) => l.cuerpo)).toEqual([
+        expect.objectContaining({ servicio: 'moto', precio: 130, lugar: 'Castillito' }),
+        expect.objectContaining({ servicio: 'carro', precio: 250, lugar: 'Castillito' }),
+      ]),
+    );
+    expect(await screen.findByText(/Tus precios se enviaron a Divoox ✅/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mandarlos a Divoox' })).toBeNull();
+  });
+
   it('un precio de Divoox en revisión con su punto se confirma con un toque, como precio del Gerente', async () => {
     const zona = {
       ...ZONA,
