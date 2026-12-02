@@ -18,6 +18,10 @@ async function escenario() {
   const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, admin.token);
   const rep = await m.cuenta('repartidor', 'Conductor de ejemplo');
+  // Un conductor de verdad (los correos @ejemplo.com no cuentan en la salud: C-SALUD-SIN-CUENTAS-DE-EJEMPLO).
+  await m.DB.prepare("UPDATE usuarios SET correo = 'conductor.real@gmail.com' WHERE id = ?")
+    .bind(rep.id)
+    .run();
   const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, rep.token);
   expect((await yo('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id })).estado).toBe(200);
@@ -99,6 +103,23 @@ describe('C-APROBADOS-NO-ELEGIBLES: el canario dice lo mismo que el reparto', ()
     expect(await s.elegibleConectado()).toBe(false);
     await s.m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(s.rep.id).run();
     expect(await saludAprobadosNoElegibles(s.m.DB)).toBe('ok');
+  });
+  it('C-SALUD-SIN-CUENTAS-DE-EJEMPLO: una cuenta de ejemplo o de guion se lista, pero no pone rojo', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare('UPDATE preferencias_servicio SET activa = 0 WHERE conductor_id = ?')
+      .bind(s.rep.id)
+      .run();
+    for (const correo of [
+      'robot@recorrido.test',
+      'demo.repartidor@ejemplo.com',
+      'zz@prueba.invalid',
+    ]) {
+      await s.m.DB.prepare('UPDATE usuarios SET correo = ? WHERE id = ?')
+        .bind(correo, s.rep.id)
+        .run();
+      expect(await saludAprobadosNoElegibles(s.m.DB, Date.now() + 3_600_000), correo).toBe('ok');
+      expect((await aprobadosNoElegibles(s.m.DB))[0]?.deEjemplo).toBe(true);
+    }
   });
 });
 

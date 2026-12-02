@@ -1,8 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
-import { conductorDeMoto } from './pruebas/conductorMoto';
+import { conductorDeMoto as conductorDeEjemplo } from './pruebas/conductorMoto';
 import type { Env } from './env';
 import { enviarSms } from './sms';
+
+/**
+ * Un conductor de moto con correo de verdad: los correos @ejemplo.com de la ayuda de pruebas no cuentan
+ * en la salud (C-SALUD-SIN-CUENTAS-DE-EJEMPLO).
+ */
+async function conductorDeMoto(...a: Parameters<typeof conductorDeEjemplo>) {
+  const c = await conductorDeEjemplo(...a);
+  await a[0].DB.prepare('UPDATE usuarios SET correo = ? WHERE id = ?')
+    .bind(`real.${c.id.slice(0, 8)}@gmail.com`, c.id)
+    .run();
+  return c;
+}
 
 /**
  * C-PANICO-ZONA (16 nov 2026, piloto de El Vigía y Tucaní) — todos los países. El botón de pánico
@@ -586,6 +598,12 @@ describe('C-PANICO-SOLO-REALES · la alarma de pánico cuenta solo zonas con con
       guion.id,
     );
     expect(await mirar(m)).toEqual({ salud: 'ok', zonas: [] });
+    // C-SALUD-SIN-CUENTAS-DE-EJEMPLO: ni las de ejemplo ni las de los recorridos (sin tocar la cuenta).
+    for (const correo of ['demo.repartidor@ejemplo.com', 'repartidor.casa.x@recorrido.test']) {
+      const ej = await conductorDeMoto(m, ORIGEN);
+      await q(m, 'UPDATE usuarios SET correo = ? WHERE id = ?', correo, ej.id);
+      expect(await mirar(m), correo).toEqual({ salud: 'ok', zonas: [] });
+    }
   });
 
   it('un conductor real sin vehículo aprobado ni plazo vigente tampoco cuenta; con plazo vigente, sí', async () => {

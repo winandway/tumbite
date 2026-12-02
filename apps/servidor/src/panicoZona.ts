@@ -6,6 +6,7 @@ import { avisarLinea } from './lineas';
 import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
+import { correoNoDePruebaSql } from './correosDePrueba';
 
 /**
  * C-PANICO-ZONA (16 nov 2026, piloto de El Vigía y Tucaní; aplica a todos los países).
@@ -459,7 +460,7 @@ const SQL_ZONAS_CON_CONDUCTORES_REALES = `
             WHERE r.zona_id = z.id
               AND u.es_prueba = 0
               AND lower(u.correo) NOT LIKE '%@windoce.com'
-              AND lower(u.correo) NOT LIKE '%@prueba.invalid'
+              AND ${correoNoDePruebaSql('u.correo')}
               AND lower(u.nombre) NOT LIKE '%soporte%'
               AND (EXISTS (SELECT 1 FROM vehiculos v
                             WHERE v.conductor_id = r.usuario_id AND v.estado = 'aprobado')

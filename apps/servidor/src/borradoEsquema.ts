@@ -236,6 +236,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   ventas_saldo_comercio: 'dinero',
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
   gerente_liquidaciones: 'dinero',
+  // C-GERENTE-POR-VIAJE: el rastro por viaje de la liquidación (sin datos de personas).
+  gerente_partes_viaje: 'dinero',
   viajes_pago_movil: 'dinero',
   // C-PAGO-DIVIDIDO: lo que el conductor confirmó de la parte en efectivo de un viaje.
   viajes_efectivo: 'dinero',

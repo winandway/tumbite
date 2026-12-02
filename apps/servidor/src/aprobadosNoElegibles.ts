@@ -1,3 +1,4 @@
+import { correoNoDePruebaSql } from './correosDePrueba';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
 
 /**
@@ -49,6 +50,8 @@ export type AprobadoNoElegible = {
   esPrueba: boolean;
   /** Cuenta de revisión de las tiendas: se lista, pero no pone el canario en rojo. */
   esRevisor: boolean;
+  /** C-SALUD-SIN-CUENTAS-DE-EJEMPLO: correo de ejemplo o de guion; se lista, pero no pone el canario en rojo. */
+  deEjemplo: boolean;
   motivo: MotivoNoElegible;
 };
 
@@ -84,6 +87,7 @@ export async function aprobadosNoElegibles(
        aptos AS MATERIALIZED (${sqlAptos(VISTA, 'ap')})
        SELECT d.usuario_id AS conductor_id, d.codigo, d.zona_id, COALESCE(u.es_prueba, 0) AS es_prueba,
               EXISTS (SELECT 1 FROM revisores rv WHERE rv.correo = u.correo) AS es_revisor,
+              CASE WHEN ${correoNoDePruebaSql('u.correo')} THEN 0 ELSE 1 END AS de_ejemplo,
               CASE
                 WHEN va.id IS NULL THEN 'sin_vehiculo_activo'
                 WHEN va.estado <> 'aprobado' AND NOT EXISTS (
@@ -111,6 +115,7 @@ export async function aprobadosNoElegibles(
       zona_id: string | null;
       es_prueba: number;
       es_revisor: number;
+      de_ejemplo: number;
       motivo: MotivoNoElegible;
     }>();
   return results.map((r) => ({
@@ -119,6 +124,7 @@ export async function aprobadosNoElegibles(
     zonaId: r.zona_id,
     esPrueba: r.es_prueba === 1,
     esRevisor: r.es_revisor === 1,
+    deEjemplo: r.de_ejemplo === 1,
     motivo: r.motivo,
   }));
 }
@@ -147,7 +153,7 @@ export async function saludAprobadosNoElegibles(
       ? memoria.lista
       : await aprobadosNoElegibles(db);
   if (!memoria || memoria.lista !== lista) memoria = { db, en: ahora, lista };
-  const reales = lista.filter((x) => !x.esPrueba && !x.esRevisor);
+  const reales = lista.filter((x) => !x.esPrueba && !x.esRevisor && !x.deEjemplo);
   if (reales.length)
     console.error(
       'salud: aprobados que el reparto no toma',
