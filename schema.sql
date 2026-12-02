@@ -1010,7 +1010,10 @@ CREATE TABLE IF NOT EXISTS sms_enviados (
   entrega_en TEXT,
   -- C-HISTORIAL-COMUNICACIONES (2 dic 2026): el texto que salió, con los códigos y enlaces de acceso
   -- tapados (COLUMNAS). Va en la MISMA fila del envío: ninguna escritura de más.
-  texto TEXT
+  texto TEXT,
+  -- C-GASTOS-ENVIOS (2 dic 2026): los primeros cuatro dígitos del número de destino (código de país y,
+  -- en el +1, el de área), para saber la tarifa por país. Nunca el número entero (COLUMNAS).
+  prefijo_destino TEXT
 );
 -- C-WHATSAPP-ENTREGA: el aviso de Meta busca el mensaje por su referencia.
 CREATE INDEX IF NOT EXISTS sms_enviados_referencia ON sms_enviados(referencia);

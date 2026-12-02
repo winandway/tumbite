@@ -79,6 +79,15 @@ export function textoSeguro(texto: string): string {
   return t.slice(0, TOPE_TEXTO);
 }
 
+/**
+ * C-GASTOS-ENVIOS: los primeros cuatro dígitos del número de destino (código de país y, en el +1, el de
+ * área). Bastan para la tarifa por país y nunca dejan el número entero guardado.
+ */
+export const prefijoDestino = (para: string | null | undefined) =>
+  String(para ?? '')
+    .replace(/\D/g, '')
+    .slice(0, 4) || null;
+
 /** El texto de un código de verificación por WhatsApp: el código nunca se guarda. */
 export const TEXTO_CODIGO_WHATSAPP = 'Código de verificación de Divoox: ••••••';
 

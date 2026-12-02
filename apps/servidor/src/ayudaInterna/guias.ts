@@ -2172,6 +2172,98 @@ const rastroActividad: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// ───────── C-GASTOS-ENVIOS: la sección «Gastos» (2 dic 2026) ─────────
+const gastosEnvios: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'sending-costs',
+    titulo: 'Gastos: cuánto cuestan los envíos y cómo cuadran con la factura',
+    resumen:
+      'Cómo leer lo que se gasta hoy, en la semana, en el mes y en el periodo de factura en WhatsApp, SMS, correo, avisos al celular, inteligencia artificial y gastos fijos, qué sale gratis y cómo se cuadra contra la factura real.',
+    explicacion: [
+      '«Gastos» está en el menú, en el grupo de Sistema y configuración. Solo calcula: cuenta lo que ya se envió y lo multiplica por la tarifa de cada proveedor. Nunca frena un mensaje ni le pone tope.',
+      'Arriba van cuatro tarjetas: hoy, esta semana, este mes y el periodo de factura. Cada una suma los envíos y la parte que le toca de los gastos fijos. Al tocar una tarjeta, el detalle de abajo cambia a ese periodo.',
+      'El detalle dice cada canal, el tipo de mensaje, el mercado o país, cuántos salieron, la tarifa y el costo. WhatsApp se cobra por mensaje entregado, según su categoría (código de verificación, aviso de utilidad, promoción o respuesta de soporte) y el país de quien lo recibe. Lo que todavía no tiene confirmación de entrega se ve aparte y no se cobra hasta entregarse.',
+      'Lo que sale gratis: lo que la persona nos escribe por WhatsApp nunca se cobra. Las respuestas de texto dentro de las 24 horas son gratis hasta 1.000 por mes en cada número, y desde la 1.001 se cobran. Las plantillas de utilidad mandadas con la ventana abierta se cobran desde el 1 de octubre de 2026. El correo va incluido en el plan del sitio y los avisos al celular no cobran por envío.',
+      'El cuadre pone cada factura real al lado de lo que calcula el sistema para esos mismos días. Si no cuadra, dice la diferencia. Las razones más comunes: mensajes entregados cuya confirmación no llegó, mensajes enviados desde la app de WhatsApp Business o el administrador de Meta, impuestos del país de la tarjeta, y que Meta corta el día con la zona horaria de su cuenta.',
+      'En «Tarifas, fijos y facturas» se cambia la tabla de Meta cuando publique otra, las tarifas de SMS por proveedor y país, los gastos fijos (por mes, por año o una sola vez), las facturas reales y el inicio del periodo de factura. Lo que se escribe queda guardado como borrador hasta tocar «Guardar». «Volver a las tarifas oficiales» pone otra vez las de Meta y Twilio con que nació la sección.',
+      'Mirar esta sección no escribe nada en la base.',
+    ],
+    capturas: [
+      {
+        archivo: 'gastos-resumen-es.webp',
+        alt: 'Sección «Gastos» con las tarjetas de hoy, la semana, el mes y el periodo de factura, y el detalle del mes por canal, tipo y mercado.',
+        pie: 'Lo gastado por periodo y el detalle de cada envío.',
+      },
+      {
+        archivo: 'gastos-cuadre-es.webp',
+        alt: 'Las tarjetas «Lo que sale gratis» y «Cuadre contra la factura» con una factura de ejemplo de WhatsApp.',
+        pie: 'Lo que no se cobra y el cuadre contra la factura real.',
+      },
+      {
+        archivo: 'gastos-tarifas-es.webp',
+        alt: 'El editor de tarifas con el inicio del periodo de factura, los gastos fijos, las facturas, los SMS por país y la tabla de WhatsApp por mercado.',
+        pie: 'Las tarifas, los gastos fijos y las facturas se cambian aquí.',
+      },
+    ],
+    preguntas: [
+      '¿Cuánto estamos gastando en WhatsApp?',
+      '¿Se cobran las conversaciones por WhatsApp?',
+      '¿Por qué la factura de Meta no cuadra?',
+      '¿Dónde anoto un gasto fijo nuevo?',
+    ],
+    pasos: [
+      'En el menú, entra a «Gastos».',
+      'Toca el periodo que quieres ver: hoy, semana, mes o factura.',
+      'Baja a «Cuadre contra la factura» para compararlo con lo cobrado.',
+      'Para anotar una factura o cambiar una tarifa, abre «Tarifas, fijos y facturas» y toca «Guardar».',
+    ],
+  },
+  en: {
+    id: 'sending-costs',
+    titulo: 'Costs: what sending costs and how it matches the invoice',
+    resumen:
+      'How to read what is spent today, this week, this month and in the billing period on WhatsApp, SMS, email, phone notifications, artificial intelligence and fixed costs, what is free, and how it is checked against the actual invoice.',
+    explicacion: [
+      '“Costs” is in the menu, in the System and configuration group. It only calculates: it counts what was already sent and multiplies it by each provider’s rate. It never holds back or caps a message.',
+      'At the top there are four cards: today, this week, this month and the billing period. Each adds up the messages sent and its share of fixed costs. Tap a card to switch the breakdown below to that period.',
+      'The breakdown shows each channel, the message type, the market or country, how many went out, the rate and the cost. WhatsApp charges per delivered message, by category (verification code, utility notice, promotion or support reply) and the recipient’s country. Messages still without delivery confirmation are shown separately and are not charged until delivered.',
+      'What is free: messages people write to us on WhatsApp are never charged. Free-form replies within 24 hours are free up to 1,000 per month per number, and charged from the 1,001st. Utility templates sent while the window is open are charged since October 1, 2026. Email is included in the site plan, and phone notifications have no per-message charge.',
+      'The check puts each actual invoice next to what the system calculates for those same days. If it doesn’t match, it shows the difference. The most common reasons: delivered messages whose confirmation never arrived, messages sent from the WhatsApp Business app or Meta’s manager, taxes in the card’s country, and Meta cutting days by its account’s time zone.',
+      'In “Rates, fixed costs and invoices” you can update Meta’s table when it publishes a new one, SMS rates by provider and country, fixed costs (monthly, yearly or one time), actual invoices and the billing period start. What you type is kept as a draft until you tap “Save.” “Back to the official rates” restores the Meta and Twilio rates the section started with.',
+      'Viewing this section writes nothing to the database.',
+    ],
+    capturas: [
+      {
+        archivo: 'gastos-resumen-en.webp',
+        alt: 'The “Costs” section with today, this week, this month and billing period cards, and the month’s breakdown by channel, type and market.',
+        pie: 'Spending by period and the breakdown of every message.',
+      },
+      {
+        archivo: 'gastos-cuadre-en.webp',
+        alt: 'The “What’s free” and “Check against the invoice” cards with a sample WhatsApp invoice.',
+        pie: 'What isn’t charged and the check against the actual invoice.',
+      },
+      {
+        archivo: 'gastos-tarifas-en.webp',
+        alt: 'The rates editor with the billing period start, fixed costs, invoices, SMS by country and the WhatsApp table by market.',
+        pie: 'Rates, fixed costs and invoices are changed here.',
+      },
+    ],
+    preguntas: [
+      'How much are we spending on WhatsApp?',
+      'Are WhatsApp conversations charged?',
+      'Why doesn’t Meta’s invoice match?',
+      'Where do I record a new fixed cost?',
+    ],
+    pasos: [
+      'In the menu, go to “Costs.”',
+      'Tap the period you want: today, week, month or billing.',
+      'Scroll to “Check against the invoice” to compare it with what was charged.',
+      'To record an invoice or change a rate, open “Rates, fixed costs and invoices” and tap “Save.”',
+    ],
+  },
+};
+
 // ───────── C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha (2 dic 2026) ─────────
 const mensajesCuenta: Record<IdiomaAyuda, Guia> = {
   es: {
@@ -3970,6 +4062,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       guias: [
         de(camilaBuzon),
         de(mensajesCuenta),
+        // C-GASTOS-ENVIOS: cuánto cuestan los envíos.
+        de(gastosEnvios),
         de(verificacionesEnVivo),
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.

@@ -9188,3 +9188,95 @@ body.modo-tableta .cabecera {
 .mensajes-ref {
   margin: 4px 0 0;
 }
+
+/* C-GASTOS-ENVIOS: la sección «Gastos» del superadmin. */
+.gastos-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gastos-periodo {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+.gastos-periodo[aria-pressed='true'] strong {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.gastos-periodo small,
+.gastos-nota {
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.gastos-nota {
+  display: block;
+}
+.gastos-canales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.gastos-tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+.gastos-tabla th,
+.gastos-tabla td {
+  border-bottom: 1px solid #e4e4e4;
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.gastos-tabla .gastos-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.gastos-meta input {
+  width: 6.5em;
+}
+.gastos-campos,
+.gastos-fila,
+.gastos-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.gastos-cuadre {
+  border-bottom: 1px solid #e4e4e4;
+  margin-bottom: 8px;
+}
+.gastos-tarifas > summary {
+  cursor: pointer;
+}
+.gastos-tarifas > summary h2 {
+  display: inline;
+}
+
+.tabla-scroll {
+  overflow-x: auto;
+}
+.gastos-editor .gastos-fila select,
+.gastos-editor .gastos-fila input,
+.gastos-editor .gastos-campos input {
+  width: auto;
+  min-width: 7em;
+}
+.gastos-editor .gastos-fila label,
+.gastos-editor .gastos-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gastos-editor .gastos-fila > strong {
+  align-self: center;
+  min-width: 7em;
+}

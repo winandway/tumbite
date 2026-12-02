@@ -61,6 +61,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['avisosEnVivo.tsx', 'live-verifications'],
   // C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha.
   ['MensajesCuenta.tsx', 'user-messages-history'],
+  // C-GASTOS-ENVIOS: la sección «Gastos».
+  ['SuperGastos.tsx', 'sending-costs'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

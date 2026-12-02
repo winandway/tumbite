@@ -324,6 +324,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PATCH /admin/lineas-invitaciones/:id': 'dinero.configurar',
   // C-GERENTE-ZONA: Gerentes de Zona (nombrar, ascender, zona, quitar, porcentajes y liquidaciones).
   'GET /admin/gerentes-zona': 'dinero.ver',
+  // C-GASTOS-ENVIOS: el calculador de lo que se gasta en envíos y sus tarifas.
+  'GET /admin/gastos': 'dinero.ver',
+  'GET /admin/gastos/tarifas-oficiales': 'dinero.ver',
+  'PUT /admin/gastos/tarifas': 'dinero.configurar',
   'GET /admin/gerentes-zona/:id/liquidaciones': 'dinero.ver',
   'POST /admin/gerentes-zona': 'dinero.configurar',
   // C-MIS-COMERCIOS: ligar un comercio que ya existía a «Mis comercios» de un Gerente.
@@ -904,6 +908,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PATCH /admin/lineas-invitaciones/:id/contacto2': DINERO,
   'PATCH /admin/lineas-invitaciones/:id': DINERO,
   'GET /admin/gerentes-zona': DINERO,
+  'GET /admin/gastos': DINERO,
+  'GET /admin/gastos/tarifas-oficiales': DINERO,
+  'PUT /admin/gastos/tarifas': DINERO,
   'GET /admin/gerentes-zona/:id/liquidaciones': DINERO,
   'POST /admin/gerentes-zona': DINERO,
   'POST /admin/comercios-equipo': DINERO,

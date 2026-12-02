@@ -1,6 +1,6 @@
 import type { Env } from './env';
 import { nuevoId } from './cripto';
-import { TEXTO_CODIGO_WHATSAPP } from './comunicaciones';
+import { TEXTO_CODIGO_WHATSAPP, prefijoDestino } from './comunicaciones';
 import { smsConfigurado, twilio } from './sms';
 
 /**
@@ -158,10 +158,11 @@ export async function enviarCodigoWhatsapp(
         : await enviarPorMeta(env, a.para, a.codigo, a.idioma);
     await db
       .prepare(
-        "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, referencia, texto) VALUES (?, ?, NULL, 'codigo_telefono', 'enviado', ?, ?, ?)",
+        "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, referencia, texto, prefijo_destino) VALUES (?, ?, NULL, 'codigo_telefono', 'enviado', ?, ?, ?, ?)",
       )
       // C-HISTORIAL-COMUNICACIONES: en la ficha se ve que salió el código, nunca el código.
-      .bind(id, a.usuarioId, nombre, referencia, TEXTO_CODIGO_WHATSAPP)
+      // C-GASTOS-ENVIOS: el prefijo del destino da la tarifa de Meta por país.
+      .bind(id, a.usuarioId, nombre, referencia, TEXTO_CODIGO_WHATSAPP, prefijoDestino(a.para))
       .run();
     ultimoErrorWhatsapp = null;
     return referencia;
@@ -171,9 +172,9 @@ export async function enviarCodigoWhatsapp(
     console.error('whatsapp:', motivo);
     await db
       .prepare(
-        "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto) VALUES (?, ?, NULL, 'codigo_telefono', 'error', ?, ?)",
+        "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto, prefijo_destino) VALUES (?, ?, NULL, 'codigo_telefono', 'error', ?, ?, ?)",
       )
-      .bind(id, a.usuarioId, nombre, TEXTO_CODIGO_WHATSAPP)
+      .bind(id, a.usuarioId, nombre, TEXTO_CODIGO_WHATSAPP, prefijoDestino(a.para))
       .run()
       .catch((x: unknown) => console.error('whatsapp: no se pudo anotar el fallo', String(x)));
     return null;
