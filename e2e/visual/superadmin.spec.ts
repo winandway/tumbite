@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { join } from 'node:path';
 import { DATOS_SUPER } from './datosSuper';
+import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuevosEjemplo';
 
 /** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
 const ESTABLE = join(__dirname, 'estable.css');
@@ -174,7 +175,51 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
       stylePath: ESTABLE,
     });
   });
+
+  // C-CLIENTES-PANEL (1 dic 2026): los clientes nuevos de un vistazo, arriba de «Clientes». Sus números
+  // cambian con cada corrida: la lectura responde siempre los mismos datos de EJEMPLO, y la lista de
+  // búsqueda de abajo también (dos clientes fijos), para que la captura compare el DISEÑO.
+  test('Clientes', async ({ page }) => {
+    await page.route('**/datos/admin/clientes-nuevos*', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(CLIENTES_NUEVOS_EJEMPLO) }),
+    );
+    await page.route(/\/datos\/admin\/clientes\?/, (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(CLIENTES_BUSQUEDA) }),
+    );
+    await abrir(page, 'customers');
+    await expect(page.getByTestId('cliente-nuevo').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Cliente Buscado Uno').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-clientes.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
 });
+
+const CLIENTES_BUSQUEDA = {
+  clientes: [
+    {
+      id: 'busq-1',
+      nombre: 'Cliente Buscado Uno',
+      correo: 'uno@ejemplo.com',
+      telefono: '+1 555 0100',
+      telefonoVerificado: true,
+      correoConfirmado: true,
+      alta: '2026-11-20 10:00:00',
+    },
+    {
+      id: 'busq-2',
+      nombre: 'Cliente Buscado Dos',
+      correo: 'dos@ejemplo.com',
+      telefono: '',
+      telefonoVerificado: false,
+      correoConfirmado: false,
+      alta: '2026-11-19 09:00:00',
+    },
+  ],
+};
 
 const CAMPANA_EJEMPLO = {
   desde: '2026-11-18',

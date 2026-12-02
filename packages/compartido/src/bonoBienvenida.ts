@@ -8,10 +8,23 @@ import { formatearMonto } from './dinero';
  */
 export type BonoBienvenida =
   | { estado: 'entregado'; monto: number; moneda: string; fecha: string; manual: boolean }
-  | { estado: 'pendiente'; motivo: 'falta_listo' | 'tope_del_dia'; monto: number; moneda: string }
+  | {
+      estado: 'pendiente';
+      // C-CLIENTES-PANEL: el cliente lo recibe al confirmar su celular («falta_celular»); confirmado y
+      // sin regalo todavía, lo entrega el reloj en el minuto siguiente («en_camino»).
+      motivo: 'falta_listo' | 'tope_del_dia' | 'falta_celular' | 'en_camino';
+      monto: number;
+      moneda: string;
+    }
   | {
       estado: 'sin_derecho';
-      motivo: 'ciudad_sin_bono' | 'cuenta_anterior' | 'presupuesto_agotado' | 'sin_ciudad';
+      motivo:
+        | 'ciudad_sin_bono'
+        | 'cuenta_anterior'
+        | 'presupuesto_agotado'
+        | 'sin_ciudad'
+        | 'celular_ya_usado'
+        | 'regalo_apagado';
       monto?: number;
       moneda?: string;
     };
@@ -62,13 +75,21 @@ export function partesBono(
       tono: 'pendiente',
       cabeza: en ? `${titulo}: ${valor}pending` : `${titulo}: ${valor}pendiente`,
       detalle:
-        b.motivo === 'tope_del_dia'
+        b.motivo === 'falta_celular'
           ? en
-            ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
-            : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
-          : en
-            ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
-            : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
+            ? 'It arrives as soon as they confirm their phone with the code.'
+            : 'Le llega apenas confirme su celular con el código.'
+          : b.motivo === 'en_camino'
+            ? en
+              ? 'Phone confirmed: it arrives within the next minute.'
+              : 'Celular confirmado: le llega en el próximo minuto.'
+            : b.motivo === 'tope_del_dia'
+              ? en
+                ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
+                : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
+              : en
+                ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
+                : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
     };
   const detalle = {
     cuenta_anterior: en
@@ -78,6 +99,12 @@ export function partesBono(
       ? 'The city’s bonus budget ran out.'
       : 'Se acabó el presupuesto del bono de su ciudad.',
     sin_ciudad: en ? 'Waiting for their city.' : 'Espera a que tenga su ciudad.',
+    celular_ya_usado: en
+      ? 'That phone number already received it on another account (one per phone).'
+      : 'Ese celular ya lo recibió en otra cuenta (uno por número).',
+    regalo_apagado: en
+      ? 'The welcome gift for customers is turned off.'
+      : 'El regalo de bienvenida de los clientes está apagado.',
     ciudad_sin_bono: en
       ? 'Their city has no welcome bonus turned on.'
       : 'Su ciudad no tiene el bono encendido.',

@@ -115,6 +115,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/regreso/ajustes': 'config.editar',
   // ─── Clientes
   'GET /admin/clientes': 'clientes.ver',
+  // C-CLIENTES-PANEL: clientes nuevos de un vistazo (contadores y lista).
+  'GET /admin/clientes-nuevos': 'clientes.ver',
   'GET /admin/clientes/:id': 'clientes.ver',
   'GET /admin/clientes/:id/actividad': 'clientes.ver',
   'PATCH /admin/usuarios/:id': 'clientes.suspender',
@@ -713,6 +715,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/regreso/ajustes': CONFIG,
   'PUT /admin/regreso/ajustes': CONFIG,
   'GET /admin/clientes': CONSULTA,
+  'GET /admin/clientes-nuevos': CONSULTA,
   'GET /admin/clientes/:id': ficha('cliente'),
   'GET /admin/clientes/:id/actividad': ficha('cliente'),
   'PATCH /admin/usuarios/:id': ficha('persona'),

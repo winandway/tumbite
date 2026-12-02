@@ -18,6 +18,16 @@ describe('C-MENU-POR-USO: el menú del panel va por uso', () => {
     expect(operacion?.items.slice(0, 2).map((i) => i.clave)).toEqual(['inicio', 'verifications']);
   });
 
+  it('C-CLIENTES-PANEL: «Clientes» justo debajo de Verificaciones, una sola vez en el menú', () => {
+    const grupos = menu('es');
+    expect(grupos[0]?.items.slice(0, 3).map((i) => i.clave)).toEqual([
+      'inicio',
+      'verifications',
+      'customers',
+    ]);
+    expect(grupos.flatMap((g) => g.items).filter((i) => i.clave === 'customers')).toHaveLength(1);
+  });
+
   it('lo del día arriba; Personas después; Sistema y configuración al final', () => {
     const grupos = menu('es');
     expect(grupos.map((g) => g.titulo)).toEqual([

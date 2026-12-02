@@ -26,6 +26,7 @@ import {
 } from './AsignarEquipo';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { UnirCuentas } from './UnirCuentas';
+import { ClientesNuevos } from './ClientesNuevos';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
@@ -1854,6 +1855,8 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
         {t.clientes}
         <AyudaAqui guia="test-accounts" idioma={idioma} />
       </h1>
+      {/* C-CLIENTES-PANEL: la actividad de un vistazo (contadores por ciudad y los nuevos). */}
+      <ClientesNuevos base={base} idioma={idioma} zona={b.zona || undefined} />
       <div className="super-busqueda" role="search">
         <SelectorCiudad zona={b.zona} cambiar={b.setZona} idioma={idioma} />
         <FiltroCuentas valor={b.cuentas} cambiar={b.setCuentas} idioma={idioma} />

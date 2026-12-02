@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+// La ayuda (que arma el servidor entero) va primero: así las rutas cargan en su orden de siempre.
+import { mundo } from '../pruebas/ayuda';
+import { periodosClientes } from '../clientesNuevos';
+import { huellaTelefono } from '../regalosDivoox';
+
+/**
+ * C-CLIENTES-PANEL (1 dic 2026, Richard por Gerencia, con la campaña de Meta corriendo) — todos los
+ * países. Arriba de «Clientes»: hoy, ayer, esta semana, este mes y el mes pasado, por ciudad, y la lista
+ * de los nuevos con su origen, celular confirmado, sus 5 USD (fecha o motivo), activo y primer pedido.
+ */
+const ZONA = 'US-FL-MIAMI';
+
+describe('C-CLIENTES-PANEL · los días son los de quien mira', () => {
+  it('a las 9 de la noche del 1 dic en Venezuela (UTC-4) «hoy» es el 1 dic, no el 2', () => {
+    expect(periodosClientes(new Date('2026-12-02T01:00:00Z'), 240)).toEqual({
+      hoy: '2026-12-01',
+      ayer: '2026-11-30',
+      // El 1 dic 2026 es martes: la semana empezó el lunes 30 nov.
+      semana: '2026-11-30',
+      mes: '2026-12-01',
+      mesPasado: '2026-11-01',
+    });
+  });
+  it('en enero, el mes pasado es diciembre del año anterior', () => {
+    expect(periodosClientes(new Date('2027-01-10T12:00:00Z'), 0).mesPasado).toBe('2026-12-01');
+  });
+});
+
+describe('C-CLIENTES-PANEL · clientes nuevos', () => {
+  it('cuenta por período y ciudad, y lista origen, celular, regalo con su motivo y primer pedido', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const sql = (q: string, ...v: unknown[]) =>
+      m.DB.prepare(q)
+        .bind(...v)
+        .run();
+    await sql(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('regalo_todas_las_cuentas', ?)",
+      JSON.stringify({ activo: true, monto: 500, presupuesto: 100000 }),
+    );
+    const cliente = async (nombre: string) => {
+      const c = await m.cuenta('cliente', nombre);
+      await sql('UPDATE usuarios SET zona_id = ? WHERE id = ?', ZONA, c.id);
+      return c;
+    };
+    // De Meta, con su celular confirmado y sus 5 USD entregados, y un pedido entregado.
+    const meta = await cliente('Ana de Meta');
+    await sql(
+      "UPDATE usuarios SET fbclid = 'XYZ', telefono = '+15555550101', telefono_verificado_en = datetime('now') WHERE id = ?",
+      meta.id,
+    );
+    await sql(
+      `INSERT INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, regla_id, zona_id, monto_inicial, restante, movimiento_ref)
+       VALUES ('lote-meta', ?, 'USD', 'regalo', 'bienvenida', 'regalo-todas', ?, 500, 500, 'bienvenida:prueba')`,
+      meta.id,
+      ZONA,
+    );
+    await sql(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-cli', 'moto', 'viaje_pasajero', ?, ?, 'terminada')",
+      meta.id,
+      ZONA,
+    );
+    // Sin confirmar el celular: pendiente, «falta confirmar».
+    await cliente('Luis sin Celular');
+    // Confirmado, pero su número ya recibió el regalo en otra cuenta.
+    const repetido = await cliente('Sara Repetida');
+    await sql(
+      "UPDATE usuarios SET telefono = '+15555550202', telefono_verificado_en = datetime('now') WHERE id = ?",
+      repetido.id,
+    );
+    await sql(
+      "INSERT INTO saldo_bienvenidas (cliente_id, telefono, aparato, regla_id, lote_id, monto) VALUES ('otra-cuenta', ?, 'ap-1', 'regalo-todas', 'lote-x', 500)",
+      await huellaTelefono('+15555550202'),
+    );
+    // Ayer (cuenta para «ayer» y no para «hoy»), y una de prueba que nunca cuenta.
+    const deAyer = await cliente('Pedro de Ayer');
+    await sql(
+      "UPDATE usuarios SET creado_en = datetime('now', '-1 day'), activo = 0 WHERE id = ?",
+      deAyer.id,
+    );
+    const prueba = await cliente('Cuenta de prueba');
+    await sql('UPDATE usuarios SET es_prueba = 1 WHERE id = ?', prueba.id);
+
+    const r = await m.llamar('GET', '/datos/admin/clientes-nuevos?tz=0', undefined, admin.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    // El admin nació como cliente y cambió de papel: no cuenta. Hoy: Ana, Luis, Sara.
+    expect(r.datos.total.hoy).toBe(3);
+    expect(r.datos.total.ayer).toBe(1);
+    expect(r.datos.total.mes + r.datos.total.mesPasado).toBe(4);
+    const miami = r.datos.porCiudad.find((c: { zonaId: string }) => c.zonaId === ZONA);
+    expect(miami).toMatchObject({ hoy: 3, ayer: 1 });
+
+    const por = (n: string) =>
+      r.datos.lista.find((c: { nombre: string }) => c.nombre === n) as Record<string, unknown>;
+    expect(r.datos.lista.map((c: { nombre: string }) => c.nombre)).not.toContain(
+      'Cuenta de prueba',
+    );
+    expect(por('Ana de Meta')).toMatchObject({
+      origen: 'meta',
+      celularVerificado: true,
+      activo: true,
+      bono: { estado: 'entregado', monto: 500, moneda: 'USD' },
+    });
+    expect(por('Ana de Meta').primerPedido).toMatch(/^\d{4}-\d{2}-\d{2}/);
+    expect(por('Luis sin Celular')).toMatchObject({
+      origen: 'directo',
+      celularVerificado: false,
+      primerPedido: null,
+      bono: { estado: 'pendiente', motivo: 'falta_celular' },
+    });
+    expect(por('Sara Repetida').bono).toMatchObject({
+      estado: 'sin_derecho',
+      motivo: 'celular_ya_usado',
+    });
+    expect(por('Pedro de Ayer')).toMatchObject({ activo: false });
+    // Los más nuevos primero.
+    expect(r.datos.lista.at(-1).nombre).toBe('Pedro de Ayer');
+  });
+
+  it('con el regalo apagado lo dice, y sin permiso de clientes no se ve', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await m.cuenta('cliente', 'Cliente Nuevo');
+    const r = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, admin.token);
+    expect(r.estado).toBe(200);
+    expect(r.datos.lista.find((x: { id: string }) => x.id === c.id).bono).toMatchObject({
+      estado: 'sin_derecho',
+      motivo: 'regalo_apagado',
+    });
+    const nadie = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, c.token);
+    expect(nadie.estado).toBe(403);
+  });
+});
