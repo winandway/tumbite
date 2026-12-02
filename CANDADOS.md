@@ -9088,3 +9088,9 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado.** `equipoAutomatico.test.ts` («al marcar al oficial…», rojo comprobado) y `gerentesZona.test.tsx`.
 - **Qué NO tocar.** No mover a quien tiene historia con otro Gerente. El otro Gerente conserva su cuenta, su código y lo que entra con su código.
 - **Límite.** Por ahora es para conductores (los clientes y el saldo no entran a equipos por ciudad).
+
+## C-PENDIENTES-SOLO-NUEVOS · en Verificaciones, «Pendientes» solo con lo nuevo; quien ya puede trabajar va a «Le falta algo» (2 dic 2026, Richard: «en pendiente siempre entro yo para ver qué hay nuevo… me engaña porque siempre hay dos cosas allí») — todos los países
+
+- **Qué pasó.** Kriss Gutiérrez y Jeferson Rangel (Puerto Ordaz) ya podían trabajar en moto (identidad, moto y licencia de moto aprobadas) pero subieron una licencia de carro que nadie revisó: «Pendientes» contaba cualquier papel sin revisar y los dejaba ahí siempre, igual que el número del menú.
+- **Qué se hizo.** «Pendientes» = algo por decidir de alguien que TODAVÍA NO puede trabajar (`PENDIENTE_SQL`); quien ya puede trabajar y tiene algo extra sin revisar va a la pestaña nueva «Le falta algo» (`LE_FALTA_ALGO_SQL`), justo después. El número de Verificaciones del menú cuenta solo Pendientes. «Puede trabajar» es la misma vista del reparto (la luz verde): `porDecidirQuePuedenTrabajar` la calcula SOLO para quienes tienen algo por decidir, una vez, guardada 20 s (el resultado, nunca una promesa) y se olvida tras cualquier decisión del equipo.
+- **Candados.** `activacion.test.ts` «C-PENDIENTES-SOLO-NUEVOS» (rojo comprobado con el código viejo), `SuperKyc.test.tsx`, el tope de lecturas de `kycBandeja.test.ts` (700 por cinco aperturas) y las referencias visuales de Verificaciones.

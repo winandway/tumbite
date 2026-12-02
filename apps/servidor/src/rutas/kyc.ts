@@ -1,3 +1,4 @@
+import { porDecidirQuePuedenTrabajar } from '../aprobadosNoElegibles';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
 import { cargoDeUsuario, gerentesDeVarios } from '../gerentesZona';
@@ -591,6 +592,14 @@ kyc.get('/admin/kyc', async (c) => {
   };
   const despues = (c.req.query('despues') ?? '').slice(0, 120);
   const db = base(c);
+  // C-PENDIENTES-SOLO-NUEVOS: quien ya puede trabajar sale de Pendientes (va a «Le falta algo»).
+  const filtrosConLuz = {
+    ...filtros,
+    puedenTrabajar:
+      !despues || filtros.estado === 'pendiente' || filtros.estado === 'le_falta_algo'
+        ? await porDecidirQuePuedenTrabajar(db)
+        : '[]',
+  };
   // C-VERIFICACIONES-SIN-ENVIAR: quien se registró y no mandó sus fotos sale de las cuentas (no de
   // la tabla de verificaciones), con los mismos filtros y el alcance sobre la persona.
   const deCuentas = {
@@ -600,7 +609,7 @@ kyc.get('/admin/kyc', async (c) => {
   const totales = despues
     ? null
     : await (async () => {
-        const t = consultaTotales(filtros);
+        const t = consultaTotales(filtrosConLuz);
         const s = consultaTotalSinEnviar(deCuentas);
         const [porEstado, sinEnviar] = await db.batch<{ estado?: string; n: number }>([
           db.prepare(t.sql).bind(...t.valores),
@@ -633,7 +642,7 @@ kyc.get('/admin/kyc', async (c) => {
       totales,
     });
   }
-  const p = consultaPagina(filtros, despues);
+  const p = consultaPagina(filtrosConLuz, despues);
   const { results } = await db
     .prepare(p.sql)
     .bind(...p.valores)
