@@ -86,6 +86,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   promociones_restaurante: 'sin_persona',
   regalo_conductor_nuevo: 'sin_persona',
   regalo_comercio_nuevo: 'sin_persona',
+  // C-COMERCIOS-REVISOR: lo que dijo el revisor automático de un comercio (es del negocio).
+  revision_comercios: 'empresa',
   canario_regalos: 'sin_persona',
   // C-CUENTA-UNICA: qué aceptó en cada papel (como terminos_aceptados) y quién unió dos cuentas.
   terminos_papel: 'legal',

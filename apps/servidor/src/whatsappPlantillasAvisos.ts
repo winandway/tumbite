@@ -69,6 +69,8 @@ export const AVISO = {
   bonoMeta: 'divoox_driver_bono_meta',
   // C-AGENTE-SOLO-CELULAR: bienvenida del Agente Divoox con el enlace a su panel.
   agenteBienvenida: 'divoox_agente_bienvenida',
+  // C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo.
+  comercioFalta: 'divoox_comercio_falta',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -336,6 +338,21 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 You now sell balance as Divoox Zone Manager in {{2}}. Open your panel on your phone at divoox.com/manager, enter your number and follow the steps to create your 4-digit PIN. That’s where you sell balance and pay drivers their earnings.',
       ejemplos: ['Maria', 'Novi'],
+    },
+  ),
+  // ───────── Comercios (C-COMERCIOS-REVISOR)
+  par(
+    AVISO.comercioFalta,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Revisamos {{2}} en Divoox y para aprobarlo solo nos falta: {{3}}. Complétalo en la app Divoox Merchant o en divoox.com/panel y lo aprobamos enseguida.',
+      ejemplos: ['María', 'Pizzería Central', 'la foto de portada del comercio'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 We reviewed {{2}} on Divoox and to approve it we only need: {{3}}. Add it in the Divoox Merchant app or at divoox.com/panel and we will approve it right away.',
+      ejemplos: ['Maria', 'Central Pizza', 'your cover photo'],
     },
   ),
 ];

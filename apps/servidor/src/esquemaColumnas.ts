@@ -140,6 +140,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "tipo_comercio"
   ],
+  "revision_comercios": [
+    "restaurante_id",
+    "resultado",
+    "faltan_json",
+    "dudas_json",
+    "firma",
+    "avisado_en",
+    "avisos",
+    "canal",
+    "revisado_en",
+    "desde"
+  ],
   "platos": [
     "id",
     "restaurante_id",

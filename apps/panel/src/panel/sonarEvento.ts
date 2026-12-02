@@ -11,7 +11,7 @@
  * - Con la pestaña en segundo plano: además, aviso del navegador (si la persona ya dio el permiso con
  *   el botón, nunca se pide al cargar) y el título de la pestaña lo dice hasta que vuelve.
  */
-export type NombreEvento = 'verificacion' | 'documento' | 'soporte';
+export type NombreEvento = 'verificacion' | 'documento' | 'soporte' | 'comercio';
 
 /**
  * C-ALARMA-INSISTENTE (1 dic 2026, Richard: «necesitamos que sea una alarma insistente… que suene
@@ -35,6 +35,8 @@ export const SONIDOS: Readonly<Record<NombreEvento, string>> = {
   verificacion: ALARMA_PANEL,
   documento: ALARMA_PANEL,
   soporte: ALARMA_PANEL,
+  // C-COMERCIOS-REVISOR: un comercio que necesita a una persona.
+  comercio: ALARMA_PANEL,
 };
 
 export type Aviso = { titulo: string; cuerpo: string };

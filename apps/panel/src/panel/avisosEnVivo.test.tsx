@@ -264,6 +264,20 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     r.unmount();
   });
 
+  it('C-COMERCIOS-REVISOR: suena cuando un comercio necesita que una persona lo revise', async () => {
+    const nav = navegadorDeMentira();
+    const s = servidor([
+      { ...conEventos('a', {}), eventos: { comercio: null } },
+      { ...conEventos('b', {}), eventos: { comercio: '2026-12-02 10:00:00' } },
+      { ...conEventos('b', {}), eventos: { comercio: '2026-12-02 10:00:00' } },
+    ]);
+    const r = montar(nav);
+    await waitFor(() => expect(s.pedidas()).toBeGreaterThanOrEqual(3));
+    expect(nav.sonidos).toEqual([ALARMA_PANEL]);
+    expect(nav.titulos).toEqual(['Un comercio necesita que lo revises']);
+    r.unmount();
+  });
+
   it('la franja con «Visto» aparece mientras suena; tocar la pantalla o «Visto» la calla', async () => {
     const nav = navegadorDeMentira();
     servidor([

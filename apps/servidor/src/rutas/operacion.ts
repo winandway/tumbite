@@ -3575,6 +3575,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 25 * 8,
     correr: (env, db) => vehiculosApruebanSolos(env, db),
   },
+  // C-COMERCIOS-REVISOR: los comercios en revisión que quedaron atrás (de a 25 por hora, unas 6
+  // escrituras cada uno). Va escrito: el import es dinámico para no cargarlo en cada vuelta.
+  {
+    nombre: 'comercios_revisor',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 25 * 6,
+    correr: async (env, db) => {
+      const { revisarComerciosPendientes } = await import('../revisorComercios');
+      await revisarComerciosPendientes(env, db);
+    },
+  },
   {
     nombre: 'pedidos_reemplazo_vencidos',
     critica: false,

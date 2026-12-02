@@ -197,6 +197,25 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 
+  // C-COMERCIOS-REVISOR (2 dic 2026, Richard por Gerencia): «Comercios» debajo de «Clientes», con lo
+  // que el revisor automático le pidió a cada uno y los que necesitan a una persona arriba. Datos fijos
+  // de EJEMPLO para comparar el DISEÑO.
+  test('Comercios', async ({ page }) => {
+    await page.route(/\/datos\/admin\/restaurantes\?/, (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(COMERCIOS_EJEMPLO) }),
+    );
+    await abrir(page, 'restaurants');
+    await expect(page.getByTestId('comercio-para-persona').first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-comercios.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
   // C-FICHA-CLIENTE-SALDO y C-HISTORIAL-DINERO (2 dic 2026): la ficha del cliente con su saldo, su
   // regalo, sus chulitos y su historial de dinero. Datos fijos de EJEMPLO (la ficha, el saldo y el
   // historial) para comparar el DISEÑO; la actividad es la de una cuenta que no existe (vacía).
@@ -224,6 +243,77 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 });
+
+const COMERCIO_BASE = {
+  descripcionEs: '',
+  descripcionEn: '',
+  lat: null,
+  lng: null,
+  imagen: null,
+  plan: 'inicial',
+  abierto: false,
+  tiempoPrepMin: 20,
+  regalosPb: 300,
+  esPrueba: false,
+};
+const COMERCIOS_EJEMPLO = {
+  restaurantes: [
+    {
+      ...COMERCIO_BASE,
+      id: 'comercio-ejemplo-1',
+      nombre: 'Comercio Ejemplo Uno',
+      categoria: 'Mercado',
+      telefono: '5550100',
+      direccion: 'Calle Ejemplo 1',
+      estado: 'pendiente',
+      duenoCorreo: 'uno@ejemplo.com',
+      duenoNombre: 'Dueña Ejemplo',
+      duenoId: 'dueno-ejemplo-1',
+      revision: {
+        resultado: 'persona',
+        faltan: [],
+        dudas: ['telefono_repetido'],
+        avisadoEn: null,
+        canal: '',
+        paraPersona: true,
+      },
+    },
+    {
+      ...COMERCIO_BASE,
+      id: 'comercio-ejemplo-2',
+      nombre: 'Comercio Ejemplo Dos',
+      categoria: 'Pizzería',
+      telefono: '5550101',
+      direccion: 'Calle Ejemplo 2',
+      estado: 'pendiente',
+      duenoCorreo: 'dos@ejemplo.com',
+      duenoNombre: 'Dueño Ejemplo',
+      duenoId: 'dueno-ejemplo-2',
+      revision: {
+        resultado: 'falta',
+        faltan: ['foto', 'horario'],
+        dudas: [],
+        avisadoEn: '2026-12-01 10:00:00',
+        canal: 'whatsapp+correo',
+        paraPersona: false,
+      },
+    },
+    {
+      ...COMERCIO_BASE,
+      id: 'comercio-ejemplo-3',
+      nombre: 'Comercio Ejemplo Tres',
+      categoria: 'Farmacia',
+      telefono: '5550102',
+      direccion: 'Calle Ejemplo 3',
+      estado: 'aprobado',
+      abierto: true,
+      duenoCorreo: 'tres@ejemplo.com',
+      duenoNombre: 'Dueña Ejemplo Tres',
+      duenoId: 'dueno-ejemplo-3',
+      revision: null,
+    },
+  ],
+};
 
 const FICHA_CLIENTE = {
   cliente: {
