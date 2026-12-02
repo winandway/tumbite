@@ -10,7 +10,7 @@ import { sha256 } from './cripto';
 /**
  * C-COMERCIOS-REVISOR (2 dic 2026, Richard por Gerencia: «los comercios están como abandonados…
  * que el bot revise los comercios y si todo está bien, que lo acepte… Si le falta algo, se lo pide
- * al comercio») — todos los países. Villa Recarga esperó días sin que nadie lo viera.
+ * al comercio») — todos los países. Un comercio de Guayana esperó días sin que nadie lo viera.
  *
  * El revisor mira un comercio EN REVISIÓN cada vez que se registra o cambia algo (y el reloj, cada
  * hora, a los que quedaron atrás):

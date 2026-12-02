@@ -9062,7 +9062,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 ## C-COMERCIOS-REVISOR · Un revisor automático aprueba los comercios completos y les pide lo que falta (2 dic 2026, Richard por Gerencia: «los comercios están como abandonados… que el bot revise los comercios y si todo está bien, que lo acepte… Si le falta algo, se lo pide al comercio») — todos los países
 
-- **Qué pasaba.** Un comercio nuevo quedaba «en revisión» hasta que alguien del equipo entraba a «Comercios», que estaba abajo, en Personas. Villa Recarga (Guayana) esperó días sin que nadie lo viera. Al comercio nadie le decía qué le faltaba.
+- **Qué pasaba.** Un comercio nuevo quedaba «en revisión» hasta que alguien del equipo entraba a «Comercios», que estaba abajo, en Personas. Un comercio de Guayana esperó días sin que nadie lo viera. Al comercio nadie le decía qué le faltaba.
 - **Qué se hizo.** `apps/servidor/src/revisorComercios.ts`. Cada vez que el comercio guarda su ficha o su horario, y el reloj cada hora a los que quedaron atrás, el revisor mira nombre, teléfono, dirección, punto en el mapa, foto de portada, horario y, si el país lo exige (`KYC_OBLIGATORIO`), la verificación.
   - Todo en orden: lo aprueba solo, con los mismos efectos que el botón del equipo (correo «quedó aprobado», Comida en Driver si es el primero de la zona, regalo de comercio nuevo). Queda en `auditoria_admin` con la cuenta de sistema `robot-revisor-comercios`.
   - Falta algo: se lo pide diciendo exactamente qué, por correo (responde al buzón de comercios, que atiende Camila) y por WhatsApp con la plantilla `divoox_comercio_falta` (si la persona dio su permiso y Meta aprobó la plantilla). Una vez por cada lista distinta. Si en 3 días no lo completa, pasa a una persona.
