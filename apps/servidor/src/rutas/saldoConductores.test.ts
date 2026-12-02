@@ -102,10 +102,14 @@ describe('C-SALDO-CONDUCTOR: conductores por ciudad y carga manual', () => {
   it('por encima del límite del día pide la firma de otra persona (doble confirmación)', async () => {
     const { e, conductor, cargar } = await mundo();
     const a = await conductor('Ana Conductora');
-    expect((await cargar(a.id, { monto: 4_000, motivo: 'Regalo de arranque' })).estado).toBe(200);
-    expect((await cargar(a.id, { monto: 4_000, motivo: 'Regalo de arranque' })).estado).toBe(200);
+    expect((await cargar(a.id, { monto: 4_000, motivo: 'Corrección del equipo' })).estado).toBe(
+      200,
+    );
+    expect((await cargar(a.id, { monto: 4_000, motivo: 'Corrección del equipo' })).estado).toBe(
+      200,
+    );
     // 120 dólares en 24 horas pasan el límite de 100: queda para aprobar y no se mueve nada.
-    const tercera = await cargar(a.id, { monto: 4_000, motivo: 'Regalo de arranque' });
+    const tercera = await cargar(a.id, { monto: 4_000, motivo: 'Corrección del equipo' });
     expect(tercera.estado).toBe(202);
     expect(await saldoLibro(e.m.DB, a.id, 'prepago', 'VE', 'USD')).toBe(8_000);
     const pendiente = await e.m.DB.prepare(

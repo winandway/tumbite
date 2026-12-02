@@ -9059,3 +9059,17 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Cada pieza de una ciudad lleva `ciudad: { zona, nombres }` en `videosPublicados.ts` (las cuatro de Tucaní con Heriberto y las dos de Guayana con Yuswaldo). `videoDeGuia(guia, quien)` y `esParaQuien`: una pieza de ciudad solo sale para quien es de esa zona o nombra la ciudad en lo que escribió (sin tildes ni mayúsculas); sin datos (Docs, la portada), solo las generales. Camila pasa la zona de la persona y su pregunta (`cerebro.ts`).
 - **Candado.** `apps/servidor/src/camila/videoCiudad.test.ts` (rojo comprobado) y `tono.test.ts` sin cambios. Una pieza nueva que nombra una ciudad en su título sin `ciudad` pone la prueba en rojo.
 - **Qué NO tocar.** No agregar una pieza de ciudad sin su `ciudad`. No llamar `videoDeGuia` con la zona de otra persona.
+
+## C-BONO-UNA-VEZ · un solo bono de bienvenida por conductor, por cualquier camino (2 dic 2026, Richard: «esto no debería pasar con nadie») — todos los países
+
+- **Qué pasó.** Trece conductores de Tucaní y El Vigía quedaron con 10 USD (65 USD de más): el equipo les había dado a mano 5 USD con el motivo «Regalo de arranque» (22 a 28 nov, guardado como carga manual) y el 1 dic la entrega del regalo para todas las cuentas les dio otros 5, porque solo miraba el bono automático (`tipo = 'regalo_nuevo'`).
+- **Qué se hizo.** El «Regalo de arranque» dado a mano se guarda como EL bono (`regalo_nuevo`); la regla de la base (`cargas_saldo_regalo_nuevo`, uno por conductor) no deja dar un segundo por ningún camino, y el panel recibe 409 «ya recibió su bono». Los arranques a mano de antes pasan a contar como bono al publicar (`schema.sql`, `UPDATE OR IGNORE`, sin mover dinero). En Clientes, quien quedó sin bono por el tope del día dice «pendiente», nunca «no le toca».
+- **Lo que NO se hizo.** No se quitó saldo a nadie: el ajuste de los 13 lo decide Richard.
+- **Candados.** `bonoUnaVez.test.ts` (rojo comprobado sin el arreglo), `BonoBienvenida.test.tsx`, `rutas/clientesNuevos.test.ts`.
+- **Qué NO tocar.** No volver a guardar un bono de bienvenida como carga «manual».
+
+## C-BONO-TOPE-DIARIO · el bono de bienvenida frena por el tope del día, no por un total (2 dic 2026, Richard: «póngale $300 por día… nosotros prometemos una cosa en un anuncio y luego no la cumplimos») — todos los países
+
+- **Qué se hizo.** Con el sí escrito de Richard en el chat («Sí, apruebo», 2 dic 2026), en producción: tope diario de 300 USD (30 000 centavos) por ciudad en el bono de clientes y de conductores; presupuesto de clientes al techo del código (10 000 USD); el regalo para todas las cuentas subió de 125 a 160 USD para entregar ya a las 7 cuentas que habían quedado sin bono (6 clientes de Ciudad Guayana y 1 conductor), comprobado: una sola vez cada una. Todo en `auditoria_admin` (`regalo_tope_300`, `regalo_todas`).
+- **En el código.** El techo del presupuesto del regalo de arranque de conductores pasa de 300 USD a 10 000 USD por ciudad (40 000 soles), igual que el de clientes: el freno es el tope del día.
+- **Candado.** `bonoUnaVez.test.ts`, «C-BONO-TOPE-DIARIO» (rojo comprobado con el techo viejo).

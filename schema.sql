@@ -6324,6 +6324,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS gerente_partes_viaje_unica ON gerente_partes_v
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_operacion ON gerente_partes_viaje(operacion_id) WHERE operacion_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_pedido ON gerente_partes_viaje(pedido_id) WHERE pedido_id IS NOT NULL;
 
+-- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
+-- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
+-- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
+-- bono; «OR IGNORE» salta a quien ya lo tiene (la regla de la base: uno por conductor). No mueve dinero.
+UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
+  WHERE tipo = 'manual' AND motivo = 'Regalo de arranque'
+    AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
+                     WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
+
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
 -- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada

@@ -16,6 +16,11 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-BONO-UNA-VEZ
+  [
+    'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
+    'That driver already received their welcome bonus: it is one per account.',
+  ],
   // C-TABULADOR-SERVIDOR
   [
     'Llegaste al tope de propuestas de hoy. Sigue mañana.',

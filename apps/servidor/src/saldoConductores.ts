@@ -21,8 +21,13 @@ export const TOPES_SALDO = {
   cargaMaxima: 5_000,
   /** Lo más que vale el regalo de arranque de un conductor nuevo (10 USD). */
   regaloNuevoMaximo: 1_000,
-  /** El presupuesto más alto del regalo de arranque de una ciudad (300 USD). */
-  presupuestoRegaloNuevoMaximo: 30_000,
+  /**
+   * El presupuesto más alto del regalo de arranque de una ciudad (10.000 USD, el mismo techo que el
+   * regalo de bienvenida de los clientes). C-BONO-TOPE-DIARIO (2 dic 2026, Richard: «el saldo que vamos
+   * a entregarle a las personas por ahora va a ser ilimitado… vamos a tener un tope diario»): el freno
+   * es el tope del día de cada ciudad, no el total.
+   */
+  presupuestoRegaloNuevoMaximo: 1_000_000,
 } as const;
 
 /** C-REGALO-CONDUCTOR-TOPE-VENCE: lo más que puede durar el regalo de arranque sin usarse. */
@@ -38,8 +43,11 @@ const TOPES_SALDO_POR_MONEDA = new Map<
   string,
   typeof TOPES_SALDO extends infer T ? { [K in keyof T]: number } : never
 >([
-  // Soles: carga de hasta 200, regalo de arranque de hasta 40 y presupuesto por ciudad de hasta 1.200.
-  ['PEN', { cargaMaxima: 20_000, regaloNuevoMaximo: 4_000, presupuestoRegaloNuevoMaximo: 120_000 }],
+  // Soles: carga de hasta 200, regalo de arranque de hasta 40 y presupuesto por ciudad de hasta 40.000.
+  [
+    'PEN',
+    { cargaMaxima: 20_000, regaloNuevoMaximo: 4_000, presupuestoRegaloNuevoMaximo: 4_000_000 },
+  ],
 ]);
 export const topesSaldoDe = (moneda: string | null | undefined) =>
   TOPES_SALDO_POR_MONEDA.get((moneda ?? '').toUpperCase()) ?? TOPES_SALDO;
@@ -59,6 +67,9 @@ export async function cuentaDeConductor(db: D1Database, conductorId: string) {
   const { pais, moneda } = await paisDeZona(db, f.zona_id);
   return { zonaId: f.zona_id, pais, moneda };
 }
+
+/** El motivo del panel que marca una carga como EL bono de bienvenida del conductor. */
+export const MOTIVO_REGALO_ARRANQUE = 'Regalo de arranque';
 
 /** Una carga al saldo prepago, en un lote: la fila de la carga y su asiento en el libro. */
 function sentenciasCarga(
@@ -129,7 +140,11 @@ export async function cargarSaldoConductor(
   if (p.monto > topesSaldoDe(cuenta.moneda).cargaMaxima)
     throw new ErrorDatos('Esa carga pasa el máximo permitido de Divoox por carga.', 'monto', 422);
   const id = nuevoId();
-  await db.batch(
+  // C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque»
+  // dado a mano ES el bono de bienvenida. Se guarda como tal (`regalo_nuevo`), y la regla de la base
+  // (un `regalo_nuevo` por conductor) no deja dar un segundo por ningún camino.
+  const esBono = p.motivo.trim() === MOTIVO_REGALO_ARRANQUE;
+  const res = await db.batch(
     sentenciasCarga(db, {
       id,
       conductorId: p.conductorId,
@@ -137,12 +152,18 @@ export async function cargarSaldoConductor(
       pais: cuenta.pais,
       moneda: cuenta.moneda,
       monto: p.monto,
-      tipo: 'manual',
+      tipo: esBono ? 'regalo_nuevo' : 'manual',
       motivo: p.motivo.trim(),
       comprobante: p.comprobante.trim(),
       autorId: p.autorId,
     }),
   );
+  if (esBono && !Number(res[0]?.meta?.changes ?? 0))
+    throw new ErrorDatos(
+      'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
+      'motivo',
+      409,
+    );
   return {
     id,
     saldo: await saldoLibro(db, p.conductorId, 'prepago', cuenta.pais, cuenta.moneda),
