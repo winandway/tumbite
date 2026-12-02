@@ -44,11 +44,141 @@ export type VideoPublicado = {
   /** Lo que dice la pieza, en párrafos, en el idioma en que habla. */
   dice: readonly string[];
   enlaces: { youtube?: string; facebook?: string; instagram?: string; tiktok?: string };
+  /**
+   * C-VIDEO-CIUDAD (2 dic 2026, Gerencia): si la pieza es de UNA ciudad (su lanzamiento, su Gerente de
+   * Zona), su zona y los nombres con que la gente la nombra. Solo se ofrece a quien es de esa zona o
+   * pregunta por ella; a los demás, el video general de la misma guía.
+   */
+  ciudad?: { zona: string; nombres: readonly string[] };
 };
 
 export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
+    id: 'tucani-first-ride-gift',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
+    fecha: '2026-12-02',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['cliente'],
+    guia: 'ordering/ride-moto',
+    segundos: 27,
+    es: {
+      titulo: '5 $ de regalo para tu primer viaje en Tucaní',
+      resumen:
+        'Divoox llega a Tucaní el 12 de diciembre. Pides tu moto o tu carro desde el teléfono y ves el precio fijo antes de pedir. Al crear tu cuenta recibes 5 $ para tu primer viaje o envío.',
+    },
+    en: {
+      titulo: '$5 gift for your first ride in Tucaní',
+      resumen:
+        'Divoox arrives in Tucaní on December 12. Order a motorbike or a car from your phone and see the fixed price before you book. Create your account and get $5 for your first ride or delivery. The video is in Spanish.',
+    },
+    dice: [
+      'Divoox llega a Tucaní el 12 de diciembre.',
+      'Pides tu moto o tu carro desde el teléfono y ves el precio fijo antes de pedir.',
+      'Al crear tu cuenta recibes 5 $ para tu primer viaje o envío. Descárgala hoy en Google Play.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/CszqeQLFHmU',
+      facebook: 'https://www.facebook.com/reel/2098257367541545',
+      instagram: 'https://www.instagram.com/reel/DgbzGYoMfyK/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7714574297246747934',
+    },
+  },
+  {
+    id: 'tucani-motorbike-deliveries',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
+    fecha: '2026-12-02',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['cliente'],
+    guia: 'ordering/send-package',
+    segundos: 25,
+    es: {
+      titulo: 'Envíos en moto en Tucaní con Divoox',
+      resumen:
+        'Pides tu envío desde la app, ves el precio y lo sigues en vivo; quien recibe tiene un PIN de entrega. Al crear la cuenta recibes 5 $ para tu primer viaje o envío.',
+    },
+    en: {
+      titulo: 'Motorbike deliveries in Tucaní with Divoox',
+      resumen:
+        'Order your delivery in the app, see the price and track it live; the recipient gets a delivery PIN. Create your account and get $5 for your first ride or delivery. The video is in Spanish.',
+    },
+    dice: [
+      '¿Tienes que mandar algo en Tucaní? Te lo llevamos en moto.',
+      'Pides tu envío desde la app, ves el precio y lo sigues en vivo. Quien recibe tiene un PIN de entrega.',
+      'Al crear tu cuenta recibes 5 $ para tu primer viaje o envío.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/9p3ReOyf-Os',
+      facebook: 'https://www.facebook.com/reel/1939146300832385',
+      instagram: 'https://www.instagram.com/reel/Dgbywh8BhA1/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7714573195835084063',
+    },
+  },
+  {
+    id: 'tucani-join-heriberto-team',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
+    fecha: '2026-12-02',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['conductor'],
+    guia: 'drivers/invite-drivers-and-teams',
+    segundos: 34,
+    es: {
+      titulo: '¿Tienes moto en Tucaní? Únete al equipo de Heriberto',
+      resumen:
+        'Divoox suma Motodrivers para el lanzamiento del 12 de diciembre. Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas. Te unes al equipo de Heriberto Montes creando tu cuenta en Divoox Driver con el código EQUIPOKHX.',
+    },
+    en: {
+      titulo: 'Got a motorbike in Tucaní? Join Heriberto’s team',
+      resumen:
+        'Divoox is adding Motodrivers for the December 12 launch. Rides reach you when you are near the customer, and you choose which ones to take. Join Heriberto Montes’ team by creating your Divoox Driver account with code EQUIPOKHX. The video is in Spanish.',
+    },
+    dice: [
+      '¿Tienes moto en Tucaní? Divoox suma Motodrivers para el lanzamiento del 12 de diciembre.',
+      'Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas.',
+      'Únete al equipo de Heriberto Montes: crea tu cuenta en Divoox Driver con el código EQUIPOKHX.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/E4vLRlN8lLY',
+      facebook: 'https://www.facebook.com/reel/3076448419360267',
+      instagram: 'https://www.instagram.com/reel/DgbzPh_PZrq/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7714573739001744671',
+    },
+  },
+  {
+    id: 'tucani-heriberto-is-looking-for-you',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
+    fecha: '2026-12-02',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['conductor'],
+    guia: 'drivers/invite-drivers-and-teams',
+    segundos: 28,
+    es: {
+      titulo: 'Motodriver de Tucaní: Heriberto te está buscando',
+      resumen:
+        'Heriberto Montes, Gerente de Zona de Divoox, suma conductores a su equipo en Tucaní, Tucanizón, Nueva Bolivia, Caja Seca y Caño Zancudo. Te registras en Divoox Driver con su código EQUIPOKHX, ves cada carrera antes de aceptarla y decides cuáles tomas.',
+    },
+    en: {
+      titulo: 'Tucaní Motodrivers: Heriberto is looking for you',
+      resumen:
+        'Heriberto Montes, Divoox Zone Manager, is adding drivers to his team in Tucaní, Tucanizón, Nueva Bolivia, Caja Seca and Caño Zancudo. Sign up in Divoox Driver with his code EQUIPOKHX, see each ride before accepting it, and choose which ones to take. The video is in Spanish.',
+    },
+    dice: [
+      'Motodriver de Tucaní, Tucanizón, Nueva Bolivia, Caja Seca o Caño Zancudo: Heriberto Montes te está buscando para su equipo.',
+      'Te registras en Divoox Driver con su código EQUIPOKHX, ves cada carrera antes de aceptarla y decides cuáles tomas.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/_BQNjiJ29ds',
+      facebook: 'https://www.facebook.com/reel/1820516075942781',
+      instagram: 'https://www.instagram.com/reel/DgbysZ6T6pS/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7714572789239368991',
+    },
+  },
+  {
     id: 'guayana-taxi-join-yuswaldo-team',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -198,6 +328,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'hola-guayana-zone-team',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
     fecha: '2026-11-29',
     tipo: 'video',
     idioma: 'es',
@@ -237,8 +368,25 @@ export const videosEnSuIdioma = (idioma: Idioma) =>
   [...VIDEOS_PUBLICADOS].sort((a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma));
 
 /** La pieza que explica una guía de Docs («seccion/guia»), si la hay (en cualquier idioma). */
-export const videoDeGuia = (guia: string) =>
-  VIDEOS_PUBLICADOS.find((v) => v.guia === guia) ?? null;
+/** Sin tildes ni mayúsculas, para comparar nombres de ciudades. */
+const plano = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * C-VIDEO-CIUDAD: el video de una guía para quien mira. Una pieza de ciudad solo si es de esa zona o si
+ * nombra esa ciudad en lo que escribió; si no, la general (sin ciudad). Sin datos de quien mira (Docs,
+ * la portada), solo las generales.
+ */
+export const esParaQuien = (v: VideoPublicado, quien?: { zona?: string | null; texto?: string }) =>
+  !v.ciudad ||
+  (!!quien?.zona && quien.zona === v.ciudad.zona) ||
+  (!!quien?.texto && v.ciudad.nombres.some((n) => plano(quien.texto ?? '').includes(plano(n))));
+
+export const videoDeGuia = (guia: string, quien?: { zona?: string | null; texto?: string }) =>
+  VIDEOS_PUBLICADOS.find((v) => v.guia === guia && esParaQuien(v, quien)) ?? null;
 
 /** La página pública de la pieza en Docs. */
 export const paginaDePieza = (v: VideoPublicado, idioma: Idioma) =>

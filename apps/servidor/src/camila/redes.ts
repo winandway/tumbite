@@ -97,9 +97,14 @@ const GUIA_EN_TEXTO = /https:\/\/divoox\.com(?:\/es)?\/docs\/([a-z-]+\/[a-z0-9-]
  * los enlaces de las guías (C-CAMILA-ENLACE-GUIA: la guía sigue siendo lo último). Una sola vez, y
  * nunca repetido si el modelo ya lo puso.
  */
-export function conVideoRecomendado(respuesta: string, idioma: Idioma): string {
+export function conVideoRecomendado(
+  respuesta: string,
+  idioma: Idioma,
+  /** C-VIDEO-CIUDAD: la zona de la persona y lo que escribió (el video de una ciudad, solo para ella). */
+  quien?: { zona?: string | null; texto?: string },
+): string {
   for (const m of respuesta.matchAll(GUIA_EN_TEXTO)) {
-    const v = m[1] ? videoDeGuia(m[1]) : null;
+    const v = m[1] ? videoDeGuia(m[1], quien) : null;
     if (!v) continue;
     const enlace = enlaceDe(v, idioma);
     if (respuesta.includes(enlace)) return respuesta;

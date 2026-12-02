@@ -1,0 +1,183 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { TabuladorGerente, leerImportacion } from './TabuladorGerente';
+import { TabuladorPropuestas } from './TabuladorPropuestas';
+
+/**
+ * C-TABULADOR-SERVIDOR (2 dic 2026, Richard) — todos los países. El Gerente guarda los precios de su zona
+ * en Divoox (nunca solo en el celular), lo que trae de la página de referencia se manda con un toque, y
+ * el superadmin aprueba, no aprueba o deshace con un toque.
+ */
+const ZONA = {
+  zona: { id: 'VE-BOL-GUAYANA', nombre: 'Puerto Ordaz y San Félix', moneda: 'USD' },
+  salida: { nombre: 'Alta Vista' },
+  sectores: [{ lugar: 'Castillito', grupo: 'Zona 1', moto: 200, carro: 400, revisar: false }],
+  propuestas: [
+    {
+      id: 'p1',
+      servicio: 'moto',
+      lugar: 'Castillito',
+      precio: 200,
+      moneda: 'USD',
+      estado: 'aplicada',
+      calculado: 250,
+      creadaEn: '2026-12-02 10:00:00',
+    },
+  ],
+};
+
+function servidor(zonas: unknown[] = [ZONA], propuestas: unknown[] = []) {
+  const llamadas: { url: string; metodo: string; cuerpo: unknown }[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const u = String(url);
+    const metodo = init?.method ?? 'GET';
+    llamadas.push({ url: u, metodo, cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
+    if (u.includes('/datos/gerente-zona/tabulador/propuestas'))
+      return new Response(JSON.stringify({ propuesta: { estado: 'aplicada' } }), { status: 201 });
+    if (u.includes('/datos/gerente-zona/tabulador')) return new Response(JSON.stringify({ zonas }));
+    if (u.includes('/datos/lugares/sugerencias'))
+      return new Response(
+        JSON.stringify({
+          sugerencias: [{ id: 'lugar-1', principal: 'Castillito', texto: 'Castillito' }],
+        }),
+      );
+    if (u.includes('/datos/lugares/punto/'))
+      return new Response(
+        JSON.stringify({ punto: { lat: 8.29, lng: -62.74 }, direccion: 'Castillito' }),
+      );
+    if (u.includes('/datos/admin/tabulador/propuestas/'))
+      return new Response(JSON.stringify({ propuesta: {} }));
+    if (u.includes('/datos/admin/tabulador')) return new Response(JSON.stringify({ propuestas }));
+    return new Response(JSON.stringify({}));
+  });
+  return llamadas;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  history.replaceState(null, '', '/');
+});
+
+describe('C-TABULADOR-SERVIDOR · panel', () => {
+  it('el Gerente ve los precios vigentes de su zona, desde su salida', async () => {
+    servidor();
+    render(<TabuladorGerente idioma="es" />);
+    expect(await screen.findByText(/desde Alta Vista/)).toBeTruthy();
+    const tabla = await screen.findByTestId('tabulador-sectores');
+    expect(tabla.textContent).toContain('Castillito');
+    expect(tabla.textContent).toMatch(/2[.,]00/);
+  });
+
+  it('guardar manda el precio al SERVIDOR en centavos, con la zona del Gerente', async () => {
+    const llamadas = servidor();
+    render(<TabuladorGerente idioma="es" />);
+    await screen.findByTestId('tabulador-sectores');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Sector' }), 'Villa Asia');
+    await userEvent.type(screen.getByLabelText(/Precio/), '2,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar precio' }));
+    await waitFor(() =>
+      expect(
+        llamadas.find(
+          (l) => l.metodo === 'POST' && l.url.includes('/datos/gerente-zona/tabulador/propuestas'),
+        )?.cuerpo,
+      ).toMatchObject({
+        zona: 'VE-BOL-GUAYANA',
+        servicio: 'moto',
+        lugar: 'Villa Asia',
+        precio: 250,
+      }),
+    );
+    expect(await screen.findByTestId('tabulador-aviso')).toBeTruthy();
+  });
+
+  it('lo guardado en la página de referencia llega por el enlace y se manda con un toque, con su punto', async () => {
+    const filas = [{ lugar: 'Castillito', via: 'Zona 1', moto: 2, carro: 4 }];
+    const codigo = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(filas)))));
+    expect(leerImportacion(`#importar=${codigo}`)).toEqual(filas);
+    history.replaceState(null, '', `/panel/zone-prices#importar=${codigo}`);
+    const llamadas = servidor();
+    render(<TabuladorGerente idioma="es" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Mandarlos a Divoox' }));
+    await waitFor(() =>
+      expect(llamadas.filter((l) => l.metodo === 'POST').map((l) => l.cuerpo)).toEqual([
+        expect.objectContaining({ servicio: 'moto', precio: 200, lugar: 'Castillito', lat: 8.29 }),
+        expect.objectContaining({ servicio: 'carro', precio: 400, lugar: 'Castillito', lat: 8.29 }),
+      ]),
+    );
+    expect(window.location.hash).toBe('');
+  });
+
+  it('un precio de Divoox en revisión con su punto se confirma con un toque, como precio del Gerente', async () => {
+    const zona = {
+      ...ZONA,
+      propuestas: [
+        {
+          id: 'd1',
+          servicio: 'carro',
+          lugar: 'Villa Asia',
+          grupo: 'Zona 1',
+          precio: 400,
+          moneda: 'USD',
+          estado: 'revisar',
+          calculado: 350,
+          punto: { lat: 8.3, lng: -62.72 },
+          creadaEn: '2026-12-02 10:00:00',
+        },
+      ],
+    };
+    const llamadas = servidor([zona]);
+    render(<TabuladorGerente idioma="es" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+        zona: 'VE-BOL-GUAYANA',
+        servicio: 'carro',
+        lugar: 'Villa Asia',
+        grupo: 'Zona 1',
+        precio: 400,
+        lat: 8.3,
+        lng: -62.72,
+      }),
+    );
+  });
+
+  it('quien no es Gerente de Zona ve el aviso, sin formulario', async () => {
+    servidor([]);
+    render(<TabuladorGerente idioma="es" />);
+    expect(await screen.findByText(/Todavía no eres Gerente de Zona/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Guardar precio' })).toBeNull();
+  });
+
+  it('el superadmin aprueba lo pendiente y deshace lo aplicado con un toque', async () => {
+    const base = {
+      zona: 'VE-BOL-GUAYANA',
+      servicio: 'moto',
+      moneda: 'USD',
+      grupo: null,
+      calculado: 250,
+      rango: { minimo: 125, maximo: 500 },
+      precioAnterior: null,
+      rutaNueva: true,
+      creadaEn: '2026-12-02 10:00:00',
+    };
+    const llamadas = servidor(
+      [],
+      [
+        { ...base, id: 'a', lugar: 'Unare', precio: 900, estado: 'pendiente' },
+        { ...base, id: 'b', lugar: 'Castillito', precio: 200, estado: 'aplicada' },
+      ],
+    );
+    render(<TabuladorPropuestas idioma="es" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    await waitFor(() =>
+      expect(llamadas.filter((l) => l.metodo === 'POST').map((l) => l.url)).toEqual([
+        expect.stringContaining('/datos/admin/tabulador/propuestas/a/aprobar'),
+        expect.stringContaining('/datos/admin/tabulador/propuestas/b/deshacer'),
+      ]),
+    );
+    expect(screen.getAllByText(/se aplica solo entre/).length).toBe(2);
+  });
+});

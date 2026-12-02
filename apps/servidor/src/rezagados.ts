@@ -694,10 +694,13 @@ const SQL_CANDIDATOS = (zonas: string[]) => `
          -- fecha leída de un documento vigente ya aprobado que parece vencido.
          EXISTS (SELECT 1 FROM verificacion_fotos vv WHERE vv.conductor_id = u.id AND vv.estado = 'repetir'
                   AND vv.paso IN ('doc_frente', 'licencia_frente')
-                  AND json_extract(vv.ia_json, '$.vencido') = 'si') AS doc_vencido_pedido,
+                  AND json_extract(vv.ia_json, '$.vencido') = 'si'
+                  -- C-VENCIDO-POR-FECHA: una fecha leída que sigue vigente manda sobre el «si».
+                  AND NOT COALESCE(json_extract(vv.ia_json, '$.vence') >= date('now'), 0)) AS doc_vencido_pedido,
          (SELECT json_extract(vd.ia_json, '$.vence') FROM verificacion_fotos vd
            WHERE vd.conductor_id = u.id AND vd.estado = 'vigente' AND vd.paso IN ('doc_frente', 'licencia_frente')
              AND json_extract(vd.ia_json, '$.vencido') = 'si'
+             AND NOT COALESCE(json_extract(vd.ia_json, '$.vence') >= date('now'), 0)
              AND EXISTS (SELECT 1 FROM kyc ka WHERE ka.usuario_id = u.id AND ka.estado = 'aprobado')
            LIMIT 1) AS doc_vence,
          z.pais AS zona_pais,

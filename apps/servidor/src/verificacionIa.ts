@@ -345,6 +345,65 @@ function avisoDeFoto(
     : 'No estamos seguros de esta foto. Puedes repetirla o dejarla; la revisa una persona.';
 }
 
+/**
+ * C-VENCIDO-POR-FECHA (1 dic 2026, Richard: una licencia que vence el 2029-04-08 salió «Parece
+ * vencido»). El modelo leyó bien la fecha y, en la misma respuesta, dijo «vencido: si». Cuando la
+ * lectura trae una fecha de vencimiento válida, manda la fecha frente a hoy, nunca el «si» o el «no»
+ * del modelo. Sin fecha legible queda lo que dijo el modelo. Esto solo cambia el color y el aviso: la
+ * comprobación automática nunca rechaza (lo que no cuadra lo mira una persona).
+ */
+export function vencidoPorFecha<T extends { vencido: 'si' | 'no' | 'no_se_ve'; vence: string }>(
+  l: T,
+  hoyIso: string,
+): T {
+  const f = /^(\d{4})-(\d{2})-(\d{2})$/.exec(l.vence.trim());
+  if (!f) return l;
+  const fecha = new Date(`${l.vence.trim()}T00:00:00Z`);
+  // Una fecha imposible (2029-02-31) no decide nada.
+  if (Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== l.vence.trim())
+    return l;
+  const vencido = l.vence.trim() < hoyIso ? 'si' : 'no';
+  return vencido === l.vencido ? l : { ...l, vencido, vencidoDesconocido: false };
+}
+
+/**
+ * C-VENCIDO-POR-FECHA: lo mismo para una lectura YA guardada (las fotos de antes del arreglo), al
+ * mostrarla. No escribe nada: solo corrige el «vencido» que se contradice con su propia fecha.
+ */
+export function lecturaGuardadaConFecha<T extends Record<string, unknown>>(
+  l: T | null,
+  hoyIso = hoy(),
+): T | null {
+  if (!l || typeof l.vence !== 'string') return l;
+  const v = l.vencido;
+  if (v !== 'si' && v !== 'no' && v !== 'no_se_ve') return l;
+  return vencidoPorFecha({ ...l, vence: l.vence, vencido: v }, hoyIso) as unknown as T;
+}
+
+/**
+ * C-VENCIDO-POR-FECHA: el color guardado de una foto que salió en rojo SOLO porque el modelo la dio por
+ * vencida contra su propia fecha. Si al corregir el «vencido» deja de estarlo, el color se vuelve a
+ * calcular con la misma regla de siempre; en cualquier otro caso queda el color guardado.
+ */
+export function colorGuardadoConFecha(
+  paso: PasoVerificacion,
+  color: string,
+  guardada: Record<string, unknown> | null,
+  hoyIso = hoy(),
+): string {
+  if (!guardada || guardada.vencido !== 'si') return color;
+  const l = lecturaGuardadaConFecha(guardada, hoyIso);
+  if (!l || l.vencido === 'si') return color;
+  return colorDeFoto(paso, {
+    clase: String(l.clase ?? '') as LecturaFoto['clase'],
+    legible: l.legible !== false,
+    vencido: 'no',
+    fotoDeOtraFoto: l.fotoDeOtraFoto === true,
+    confianza: Number(l.confianza ?? 0),
+    vencidoDesconocido: l.vencidoDesconocido === true,
+  });
+}
+
 export async function comprobarFoto(
   env: Env,
   db: D1Database,
@@ -360,13 +419,14 @@ export async function comprobarFoto(
     }),
   );
   if (!r.success) return SIN_IA;
-  const color = colorDeFoto(d.paso, r.data);
+  const lectura = vencidoPorFecha(r.data, hoy());
+  const color = colorDeFoto(d.paso, lectura);
   return {
     color,
-    clase: r.data.clase,
-    confianza: Math.round(r.data.confianza),
-    lectura: r.data,
-    aviso: avisoDeFoto(d.paso, r.data, color, d.pais, d.ingles),
+    clase: lectura.clase,
+    confianza: Math.round(lectura.confianza),
+    lectura,
+    aviso: avisoDeFoto(d.paso, lectura, color, d.pais, d.ingles),
   };
 }
 

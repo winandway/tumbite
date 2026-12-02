@@ -8285,6 +8285,13 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candados.** `camila/cierreCasos.test.ts` (servidor) y un caso nuevo en `SuperCamila.test.tsx`. Rojo comprobado sin la tarea: el caso de hace 10 días seguía abierto sin aviso.
 - **Qué NO tocar.** No cerrar un caso sin avisar antes. No acortar los 4 y 5 días sin orden de Richard. El aviso y el cierre nunca dicen «asistente virtual» (C-CAMILA-SIN-AVISO).
 
+## C-TABULADOR-SERVIDOR — el tabulador de cada ciudad guarda en el servidor y aplica solo lo razonable (2 dic 2026, Richard: «el deber de ustedes es tomar esos precios y agregárselos al sistema») — todos los países
+
+- **Qué pasaba.** El tabulador de referencia (`progreso/tabulador-precios/`) era una maqueta que guardaba solo en el celular (`localStorage`): los precios de Guayana nunca llegaron a Divoox y Richard no tiene tiempo de aprobar uno por uno.
+- **Qué se hizo.** Tablas `tabulador_propuestas` y `tabulador_salidas` (`schema.sql`), módulo `apps/servidor/src/tabuladorZona.ts`. El Gerente de Zona propone el precio de un sector de SU zona (`POST /datos/gerente-zona/tabulador/propuestas`); el servidor calcula lo que cobra la tarifa de la ciudad desde la salida hasta el punto (`cotizarViaje` + `estimarRuta`) y: entre la MITAD y el DOBLE (`RANGO_TABULADOR`, `dentroDeRango`) lo aplica solo como precio fijo (`rutas_precio_zona`, guardando ruta y precio anterior); fuera de rango queda `pendiente`; sin punto seguro (sin punto o fuera del radio de la ciudad, `puntoSeguro`) queda en `revisar` y NO se cobra fijo. Superadmin: `GET /datos/admin/tabulador`, aprobar (lo de «revisar» necesita su punto), no aprobar y **Deshacer** (vuelve al precio anterior o apaga la ruta nueva; 409 si el precio cambió después). Cada paso en `auditoria_admin`; la campana del superadmin trae el tipo `tabulador` (lo aplicado llega resuelto, con enlace a Viajes → Tabulador de los Gerentes de Zona). Panel: «Tabulador de mi zona» (`/panel/zone-prices`, `TabuladorGerente.tsx`) para quien es Gerente hoy, con el buscador de direcciones (C-DIRECCION-SUGERENCIAS) y la importación de lo guardado en la página de referencia (`#importar=…`, «Guardar en Divoox»). Guayana: `scripts/tabulador/geocodificar-tabulador-guayana.mjs` ubicó los 26 sectores (23 con punto, 3 sin él) en `tabuladorGuayana.ts`, y `semillaTabuladorGuayana.ts` los carga UNA vez, todos en «revisar» (son la propuesta de Divoox del 27 nov, NO los del Gerente; Gerencia, 2 dic: «déjalos en revisar hasta que él guarde los suyos»), a nombre de la cuenta de sistema `robot-tabulador` (inactiva). El Gerente los confirma con «Confirmar» (pasan por la regla) o el superadmin los aprueba con un toque. Un precio nuevo del mismo sector y servicio reemplaza lo que esperaba (gana lo último).
+- **Candados.** `apps/servidor/src/tabuladorZona.test.ts` (rango, aplicar, pendiente, revisar sin cobro, 403 de otra zona, Deshacer, rechazar, auditoría), `semillaTabuladorGuayana.test.ts`, `apps/panel/src/panel/TabuladorGerente.test.tsx` y `apps/panel/src/sitio/tabuladorGuardar.test.ts`. Rojo comprobado: aplicando sin punto y con rango abierto caen cuatro del servidor; guardando fuera del servidor cae la del panel; sin el filtro de ejemplos cae la de la página. Candado visual `panel-tabulador-gerente` en `e2e/visual/candadoVisual.spec.ts`.
+- **Qué NO tocar.** No aplicar nunca un precio sin punto seguro. No abrir el rango sin orden de Richard. No borrar propuestas ni rutas: se deshacen o se apagan. El Gerente solo propone en su propia zona.
+
 ## C-ENLACES-SIN-PRUEBAS-EN-PRODUCCION — la compilación de tienda solo declara divoox.com en sus enlaces (30 nov 2026) — todos los países
 
 - **Qué se rompió.** Divoox Merchant 0.1.25 (perfil production) salió con `staging.tumbite.com` en sus App Links de Android y Universal Links del iPhone. La guardia de subida (C-FRANJA-SOLO-EN-PRUEBAS, `comprobar-franja.sh`) la frenó antes de llegar a Google Play.
@@ -8844,7 +8851,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 ## C-ALARMA-INSISTENTE · La alarma del panel insiste 30 segundos (1 dic 2026, Richard por Gerencia: «necesitamos que sea una alarma insistente… que suene constantemente») — todos los países
 
 - **Qué pasaba.** Cuando llegaba algo al panel del equipo sonaba un «plin» de medio segundo, una sola vez, y solo por las verificaciones. Nadie lo oía, y los mensajes a soporte no sonaban nunca: un Gerente de Zona escribió por WhatsApp el 30 nov y su caso quedó abierto sin que nadie lo atendiera.
-- **Qué se hizo.** `sonarEvento.ts`: la alarma ORIGINAL `alarma-panel.wav` (sale de `scripts/sonidos/generar-alarma-panel.mjs`) se repite 30 s o hasta «Visto» o un toque en la pantalla. Se repite por el evento `ended` del sonido, no por un reloj, para que siga con la pestaña detrás. El título de la pestaña parpadea mientras suena. Una franja negra fija arriba dice qué llegó y lleva el botón «Visto». Si el navegador pide un primer toque, se pide una vez al entrar («Toca aquí para activar la alarma de avisos»). La marca del servidor (`GET /datos/admin/kyc/marca`) trae `eventos` con lo más nuevo de cada clase: verificación, documento (vehículo en revisión o papel pendiente) y soporte (caso de Camila abierto o ticket abierto). El interruptor «Sonido de avisos» está en Configuración, Verificaciones y Soporte, y se guarda por cuenta.
+- **Qué se hizo.** `sonarEvento.ts`: la alarma ORIGINAL `alarma-panel.wav` (sale de `scripts/sonidos/generar-alarma-panel.mjs`) suena unos 4 s y para (ajuste de Richard del 1 dic: «que suene solo unos 4 segundos y pare»; antes eran 30 s). La franja y el título que parpadea siguen hasta «Visto» o un toque. Se repite por el evento `ended` del sonido, no por un reloj, para que siga con la pestaña detrás. El título de la pestaña parpadea mientras suena. Una franja negra fija arriba dice qué llegó y lleva el botón «Visto». Si el navegador pide un primer toque, se pide una vez al entrar («Toca aquí para activar la alarma de avisos»). La marca del servidor (`GET /datos/admin/kyc/marca`) trae `eventos` con lo más nuevo de cada clase: verificación, documento (vehículo en revisión o papel pendiente) y soporte (caso de Camila abierto o ticket abierto). El interruptor «Sonido de avisos» está en Configuración, Verificaciones y Soporte, y se guarda por cuenta.
 - **Candado.** `avisosEnVivo.test.tsx`, bloque C-ALARMA-INSISTENTE (rojo comprobado haciendo sonar solo las verificaciones), y `verificacionEnVivo.test.ts`, «trae lo más nuevo de soporte y de documentos» (rojo comprobado con la marca vieja).
 - **Cómo comprobar.** Panel del equipo abierto en el sitio de pruebas: se abre un caso de Camila y, en menos de 5 s, sale la franja negra y suena la alarma; «Visto» la calla.
 - **Qué NO tocar.** No volver a un sonido de una sola vez. No repetir la alarma con `setInterval`, porque el navegador frena los relojes con la pestaña detrás. No pedir el permiso de avisos del navegador al cargar: solo con su botón. El pánico conserva su propia sirena (C-PANICO-PANEL).
@@ -8909,6 +8916,69 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado.** `e2e/visual/candadoVisual.spec.ts`, «C-BURBUJA-NO-TAPA»: en 375 y 430, siete páginas públicas se bajan hasta el final y ningún texto puede cruzarse con la burbuja (rojo comprobado moviendo la burbuja encima del pie). Las referencias de las pantallas públicas en celular se rehacen con su motivo.
 - **Qué NO tocar.** No agrandar la burbuja en celular ni subirla del borde sin volver a correr este candado.
 
+## C-APTO-SIN-CONECTAR · Desconectarse no es «le falta un requisito del equipo» (1 dic 2026, Richard por Gerencia, conductor real de Guayana) — todos los países
+
+- **Qué pasó.** Un conductor de Guayana tenía todo aprobado. El panel decía «Todavía no puede trabajar. Le falta: aprobar un requisito de su servicio (el equipo)». Richard aprobó su licencia y el aviso siguió.
+- **Causa real.** El panel decide si un conductor «puede trabajar» con la vista del reparto `conductores_elegibles`, quitándole solo `conectado` (`sqlAptos`). Pero la vista también exige `preferencias_servicio.activa = 1`. Desde los servicios «al momento» (16 nov 2026), esa preferencia ES estar conectado a ese servicio: desconectarse la pone en 0. Quien se desconectaba de todo salía «no apto», y la barra culpaba a «un requisito del equipo».
+- **Qué se hizo.** `sqlAptos` quita también esa línea (constante `PREFERENCIA`, con el mismo guardia de forma que `conectado`). El canario de aprobados no elegibles ya no da «servicio_apagado».
+- **Cuántos.** En producción, ese día, solo ese conductor. No hubo que corregir datos: la regla nueva lo calcula bien para todos.
+- **Candado.** `activacion.test.ts`, «desconectado de todos sus servicios…», y `aprobadosNoElegibles.test.ts`, «desconectado de sus servicios…». Las dos se comprobaron en rojo con la consulta vieja.
+- **El regalo de arranque no cambia.** `listoSinSaldo`, que decide el regalo, sigue mirando los servicios que tiene encendidos, igual que antes (es dinero: no se cambia sin orden). Lo cuida `regaloEspera.test.ts`.
+- **Qué NO tocar.** «Apto» pregunta qué le daría el reparto con solo conectarse. No vuelvas a ponerle condiciones que el propio conductor cambia al conectarse.
+
+## C-VENCIDO-POR-FECHA · La fecha leída manda sobre el «vencido» del modelo (1 dic 2026) — todos los países
+
+- **Qué pasó.** Una licencia que vence el 2029-04-08 salió «Parece vencido» y en rojo. El modelo leyó bien la fecha y, en la misma respuesta, dijo `vencido: si`.
+- **Qué se hizo.** `vencidoPorFecha` en `verificacionIa.ts`: si la lectura trae una fecha válida, el vencido se decide con esa fecha frente a hoy. Las lecturas ya guardadas se corrigen al mostrarlas, sin escribir nada:
+  - `lecturaGuardadaConFecha` y `colorGuardadoConFecha`, en la ficha (`kycSimple.ts`, `kyc.ts`) y en la bandeja (`kycBandeja.ts`);
+  - el SQL de `rezagados.ts`.
+    La comprobación automática sigue sin rechazar nunca. El aviso del número que no cuadra dice ahora «Puede ser un error de lectura: compáralo en las dos fotos».
+- **Candado.** `vencidoPorFecha.test.ts` (rojo comprobado) y `kycSimple.test.ts`, «la licencia de moto con fecha futura…».
+
+## C-LICENCIA-CON-SU-NOMBRE · La tarjeta de la licencia dice cuál es (1 dic 2026) — todos los países
+
+- **Qué pasó.** En «Sus documentos», la licencia de MOTO se llamaba «Licencia de conducir». En «Servicios y requisitos», «Licencia de conducir» era otro papel: el del servicio Carro. Parecían dos estados para el mismo papel.
+- **Qué se hizo.** La ficha manda `tipoLicencia` y la tarjeta se llama «Licencia de moto» cuando aprueba la licencia de moto.
+- **Candado.** `KycSimple.test.tsx`, «la licencia de moto dice…», con rojo comprobado.
+
+## C-DOS-VEHICULOS · Moto y carro con el mismo protagonismo en la ficha (1 dic 2026, Richard con el primer carro aprobado en San Félix: «hay que darle protagonismo a los dos tipos de vehículos») — todos los países
+
+- **Qué se hizo.**
+  - Junto a «Puede trabajar», la ficha de Verificaciones muestra un ícono de moto y uno de carro (`VehiculosFicha`).
+  - El vehículo activo con el que trabaja va en verde. El otro va en gris, y al tocarlo dice qué le falta para ese vehículo: registrarlo, enviarlo, que el equipo lo revise, volver a enviarlo, elegirlo como activo en Driver, o su licencia (subirla, o que el equipo la revise).
+  - El servidor lo calcula en `vehiculosDeFicha`, en `kycSimple.ts`, con tres lecturas chicas.
+  - Cada papel dice de qué vehículo es: «Licencia de moto», «Licencia de conducir (carro)», «Foto de la moto» o «Foto del carro», «Placa de la moto» o «Placa del carro».
+  - Se revisó todo el panel buscando textos genéricos que decían «moto»:
+    - «Todavía no tiene un vehículo activo»;
+    - «Vehículo activo» cuando hace Carro o los dos servicios;
+    - «ningún vehículo» en la introducción de la configuración de viajes;
+    - «tarifa de viajes»;
+    - «el vehículo con su placa» en el modo piloto.
+- **Candado.**
+  - `kycSimple.test.ts`, «moto y carro en la ficha…».
+  - `KycSimple.test.tsx`, «moto activa en verde…» y «cada papel dice de qué vehículo es…».
+  - Las tres se comprobaron en rojo sin el cambio.
+  - La referencia visual de la ficha de verificación va en el mismo cambio.
+- **Qué NO tocar.** No vuelvas a llamar «licencia de conducir» a la de moto, ni «moto» a lo que es de cualquier vehículo. El formulario «Registrar conductor» del panel sigue siendo solo de moto: no pregunta el tipo.
+
+## C-LUPA-DOCUMENTOS y C-CALIDAD-DOCUMENTOS · El documento se lee entero (1 dic 2026, Richard con una póliza de seguro que no se podía leer) — todos los países
+
+- **Lupa.** `FotoGrande`, en `KycPiezas.tsx`, es el visor único de Verificaciones y de las fichas. Abre el ORIGINAL: la misma dirección del archivo, sin achicar.
+  - Un toque lo agranda ×2, otro ×4 y el tercero vuelve al tamaño normal.
+  - Agrandado se mueve arrastrando. En el celular se pellizca; con el ratón, la rueda.
+  - Los botones «−», la escala, «+», «Original» y «Cerrar» quedan siempre a la vista, también a 375.
+  - `FotoConLupa` lleva la misma lupa a Soporte (las capturas y las imágenes de la conversación de los fallos) y a las fotos del vehículo de la ficha completa.
+- **Calidad: lo que se encontró.**
+  - El servidor guarda cada foto tal como llega, sin comprimir, y el panel abre ese original.
+  - El problema estaba al tomarla. Driver en el navegador pedía la cámara sin medida, y el navegador da 640 × 480. Driver como app tomaba los documentos con calidad JPEG de 0,6 a 0,7.
+  - Además, muchas fotos de la galería ya llegan achicadas por el propio celular o por WhatsApp.
+- **Calidad: lo que se hizo.**
+  - La cámara web pide hasta 3840 × 2160.
+  - Driver toma los documentos con `CALIDAD_FOTO_DOCUMENTO` (0,9) en Verificación, Papeles y el alta de Pasajeros.
+  - Driver Android y iPhone lo llevan en la próxima compilación.
+- **Las fotos viejas.** Quedan como se subieron: la resolución que no llegó no se puede recuperar. La lupa sirve igual. Si una no se lee, «Pedir de nuevo» le pide una foto nueva al conductor.
+- **Candado.** `lupaDocumentos.test.tsx`, con 7 pruebas, todas comprobadas en rojo sin el cambio.
+
 ## C-CLIENTES-PANEL · «Clientes» debajo de Verificaciones, con los clientes nuevos de un vistazo (1 dic 2026, Richard por Gerencia, con la campaña de Meta corriendo) — todos los países
 
 - **Qué pasó.** Con la campaña pagada corriendo, Richard «no veía ni un cliente nuevo». En producción sí había (nueve el 1 dic, hora de Venezuela), pero estaban perdidos en la búsqueda de Clientes, sin contadores ni origen. Todos salen «directo»: el SDK de Meta está en pausa en la app (C-META-PAUSA-PLAY) y Google Play no trae el clic del anuncio.
@@ -8967,3 +9037,16 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Las dos piezas de operación ignoran los dominios de `correosDePrueba.ts` (@ejemplo.com, @recorrido.test, @aceptacion.test, @divoox.test, @prueba.invalid) sin tocar la cuenta, que en el sitio de pruebas sigue comportándose como real. Marcarlas solas al registrarse se probó y rompe más de diez pruebas: se descartó.
 - **Candados.** `aprobadosNoElegibles.test.ts` y `panicoZona.test.ts` (rojo comprobado sin el cambio).
 - **Qué NO tocar.** Una lista de dominios en un solo lugar (`correosDePrueba.ts`).
+## C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países
+
+- **Qué pasó.** La corrida de pruebas continuas de las 4:25 UTC escribió 6 024 filas con las pruebas nuevas; el tope por corrida era 6 000. La pieza `pruebasContinuas` de la salud del sitio de pruebas quedó en error todo el día (503) y el semáforo de `publicar` frenó TODAS las publicaciones. Las piezas de pánico y de aprobados no elegibles también estaban en rojo (cuentas de ejemplo sin marca de prueba), pero son de operación: avisan sin dar 503. Esas cuentas se marcaron de prueba en el sitio de pruebas, por orden de Gerencia.
+- **Qué se hizo.** `TOPE_VUELTA_PRUEBAS` sube a 8 000 por corrida; el tope del día (600 000) no cambia.
+- **Candado.** `vueltaPruebas.test.ts`, «C-TOPE-VUELTA-8000» (rojo comprobado con el tope viejo).
+- **Qué NO tocar.** Si una corrida vuelve a pasar el tope, primero ver qué prueba nueva escribe de más antes de subirlo otra vez.
+
+## C-VIDEO-CIUDAD · El video de una ciudad, solo para esa ciudad (2 dic 2026, Gerencia) — todos los países
+
+- **Qué se rompió.** Con los videos de Tucaní (f6521185ff), Camila ofrecía «5 $ de regalo para tu primer viaje en Tucaní» a cualquiera que preguntara por Moto (también en Guayana o El Vigía), y la guía pública de Docs «Pedir moto» mostraba el mismo video. Main quedó en rojo (`tono.test.ts`).
+- **Qué se hizo.** Cada pieza de una ciudad lleva `ciudad: { zona, nombres }` en `videosPublicados.ts` (las cuatro de Tucaní con Heriberto y las dos de Guayana con Yuswaldo). `videoDeGuia(guia, quien)` y `esParaQuien`: una pieza de ciudad solo sale para quien es de esa zona o nombra la ciudad en lo que escribió (sin tildes ni mayúsculas); sin datos (Docs, la portada), solo las generales. Camila pasa la zona de la persona y su pregunta (`cerebro.ts`).
+- **Candado.** `apps/servidor/src/camila/videoCiudad.test.ts` (rojo comprobado) y `tono.test.ts` sin cambios. Una pieza nueva que nombra una ciudad en su título sin `ciudad` pone la prueba en rojo.
+- **Qué NO tocar.** No agregar una pieza de ciudad sin su `ciudad`. No llamar `videoDeGuia` con la zona de otra persona.

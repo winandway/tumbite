@@ -1,3 +1,4 @@
+import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
 import { cargoDeUsuario, gerentesDeVarios } from '../gerentesZona';
 import { avisarSiQuedoActivo } from '../activacion';
@@ -825,7 +826,8 @@ kyc.get('/admin/kyc/:id', async (c) => {
     clave ? (fotosIa.find((x) => x.clave === clave) ?? null) : null;
   const leerLectura = (s: string) => {
     try {
-      return s ? (JSON.parse(s) as Record<string, unknown>) : null;
+      // C-VENCIDO-POR-FECHA: el «vencido» guardado que contradice su propia fecha se corrige al mostrarlo.
+      return lecturaGuardadaConFecha(s ? (JSON.parse(s) as Record<string, unknown>) : null);
     } catch {
       return null;
     }

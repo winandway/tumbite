@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { type Api, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { CALIDAD_FOTO_DOCUMENTO, type Api, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, abrirPagina, Text } from '@tumbite/movil';
 
 const T = {
@@ -164,7 +164,8 @@ export function Verificacion() {
     if (!permiso.granted) return setError(t.permiso);
     const r = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
-      quality: 0.6,
+      // C-CALIDAD-DOCUMENTOS: el documento casi sin comprimir (la cara también: se compara con él).
+      quality: CALIDAD_FOTO_DOCUMENTO,
       cameraType: pieza.startsWith('doc_')
         ? ImagePicker.CameraType.back
         : ImagePicker.CameraType.front,

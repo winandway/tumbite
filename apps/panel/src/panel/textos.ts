@@ -44,6 +44,8 @@ const es = {
   flexLema: 'Logística para empresas',
   irAppAyuda: 'Pide comida y sigue tus pedidos en la app.',
   miFranquiciaAyuda: 'Tu territorio, tus comercios y tus repartidores.',
+  tabuladorZona: 'Tabulador de mi zona',
+  tabuladorZonaAyuda: 'Los precios fijos de tu ciudad, guardados en Divoox.',
   configuracionAyuda: 'Tu nombre, tu contraseña y tu cuenta.',
   volverSuperadmin: 'Volver al superadmin',
   menuRest: {
@@ -160,6 +162,8 @@ const en: T = {
   flexLema: 'Logistics for businesses',
   irAppAyuda: 'Order food and track your orders in the app.',
   miFranquiciaAyuda: 'Your territory, your merchants and your drivers.',
+  tabuladorZona: 'My zone price list',
+  tabuladorZonaAyuda: 'Fixed prices in your city, saved in Divoox.',
   configuracionAyuda: 'Your name, your password and your account.',
   volverSuperadmin: 'Back to superadmin',
   menuRest: {

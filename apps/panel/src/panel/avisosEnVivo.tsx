@@ -78,7 +78,7 @@ const T = {
       soporte: 'Mensaje nuevo en soporte',
     } as Record<NombreEvento, string>,
     visto: 'Visto',
-    sonando: 'La alarma suena hasta que toques «Visto» o la pantalla (30 segundos como máximo).',
+    sonando: 'Suena unos segundos. Este aviso sigue aquí hasta que toques «Visto» o la pantalla.',
     activar: 'Toca aquí para activar la alarma de avisos',
     activarAyuda: 'El navegador pide un primer toque para dejar sonar el panel.',
     aviso: 'Verificación lista para revisar',
@@ -99,7 +99,8 @@ const T = {
       soporte: 'New support message',
     } as Record<NombreEvento, string>,
     visto: 'Seen',
-    sonando: 'The alarm rings until you tap «Seen» or the screen (30 seconds at most).',
+    sonando:
+      'It rings for a few seconds. This notice stays here until you tap «Seen» or the screen.',
     activar: 'Tap here to turn on the alert sound',
     activarAyuda: 'Your browser needs one tap before the dashboard can play sounds.',
     aviso: 'Verification ready to review',

@@ -18,6 +18,7 @@ import { Hora } from './horario';
 import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
+import { TabuladorPropuestas } from './TabuladorPropuestas';
 import { LugaresPropios } from './LugaresPropios';
 import { MedicionesLugares } from './MedicionesLugares';
 
@@ -44,7 +45,7 @@ const T = {
     verEnvios: 'Ver los envíos',
     verFicha: 'Ver el viaje',
     tarifas: 'Tarifas activas',
-    sinTarifas: 'Ninguna ciudad tiene tarifa de Moto todavía.',
+    sinTarifas: 'Ninguna ciudad tiene tarifa de viajes todavía.',
     nueva: 'Nueva tarifa (cierra la anterior de esa ciudad)',
     ciudad: 'Código de la ciudad (por ejemplo US-FL-MIAMI)',
     moneda: 'Montos en la moneda de la ciudad',
@@ -123,7 +124,7 @@ const T = {
     verEnvios: 'See deliveries',
     verFicha: 'View the ride',
     tarifas: 'Active pricing',
-    sinTarifas: 'No city has Moto pricing yet.',
+    sinTarifas: 'No city has ride pricing yet.',
     nueva: 'New pricing (closes the previous one for that city)',
     ciudad: 'City code (for example US-FL-MIAMI)',
     moneda: 'Amounts in the city’s currency',
@@ -739,6 +740,8 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
           {t.guardar}
         </button>
       </form>
+      {/* C-TABULADOR-SERVIDOR: lo que proponen los Gerentes de Zona, arriba de los precios fijos. */}
+      <TabuladorPropuestas idioma={idioma} />
       <PreciosZona
         idioma={idioma}
         monedaDe={(zona) => datos?.tarifas.find((x) => x.zona === zona)?.moneda ?? 'USD'}

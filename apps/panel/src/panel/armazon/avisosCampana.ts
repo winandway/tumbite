@@ -27,6 +27,7 @@ const TEXTOS = {
     moderacion: 'Reporte de un mensaje o reseña',
     sin_zona: 'Conductor sin ciudad: ponle su ciudad',
     registro: 'Conductor parado: le toca al equipo',
+    tabulador: 'Precio del tabulador de un Gerente de Zona',
     pedido: 'Pedido nuevo',
     incidencia: 'Incidencia en una entrega',
     otro: 'Aviso',
@@ -42,6 +43,7 @@ const TEXTOS = {
     moderacion: 'Message or review reported',
     sin_zona: 'Driver with no city: set their city',
     registro: 'Driver stuck: up to the team',
+    tabulador: 'Zone Manager price list change',
     pedido: 'New order',
     incidencia: 'Delivery issue',
     otro: 'Notification',
@@ -78,6 +80,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     // C-VIGILANTE-REGISTROS: el conductor parado en un paso del equipo, en Verificaciones.
     case 'registro':
       return `${raiz}/verifications/${id}`;
+    // C-TABULADOR-SERVIDOR: el precio que propuso un Gerente, donde están Aprobar y Deshacer.
+    case 'tabulador':
+      return `${raiz}/rides#tabulador`;
     default:
       return raiz;
   }

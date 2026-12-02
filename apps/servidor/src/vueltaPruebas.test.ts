@@ -78,6 +78,13 @@ describe('C-PRESUPUESTO-VUELTA-PRUEBAS', () => {
     expect(n.n).toBe(0);
   });
 
+  it('C-TOPE-VUELTA-8000: la corrida continua de hoy (6 024 escrituras) cabe y la salud sigue en verde', async () => {
+    const { m, poner } = preparar();
+    await poner('continuas-46809701411-1', 6_024);
+    expect(await saludVueltasPruebas(m.DB)).toBe('ok');
+    expect(TOPE_VUELTA_PRUEBAS.escritas).toBe(8_000);
+  });
+
   it('una vuelta que pasó de su tope se frena con 429 y el canario sale en rojo', async () => {
     const { m, registrar, fila, poner } = preparar();
     expect(await saludVueltasPruebas(m.DB)).toBe('ok');

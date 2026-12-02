@@ -3389,6 +3389,48 @@ CREATE TABLE IF NOT EXISTS rutas_precio_zona (
 );
 CREATE INDEX IF NOT EXISTS rutas_precio_zona_buscar ON rutas_precio_zona(zona_id, servicio_id) WHERE activa = 1;
 
+-- C-TABULADOR-SERVIDOR (2 dic 2026, Richard: «el deber de ustedes es tomar esos precios y agregárselos al
+-- sistema»): lo que propone el Gerente de Zona (o el equipo) en el tabulador de su ciudad. Dentro de la
+-- mitad y el doble de lo que cobra la tarifa de la ciudad por esa distancia se aplica solo
+-- (`aplicada`, con la ruta y su precio anterior para «Deshacer»); fuera de ese rango espera un toque del
+-- superadmin (`pendiente`); sin un punto seguro en el mapa queda en `revisar` y NO se cobra fijo.
+CREATE TABLE IF NOT EXISTS tabulador_propuestas (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL CHECK (servicio_id IN ('moto', 'carro')),
+  moneda TEXT NOT NULL,
+  lugar TEXT NOT NULL,
+  grupo TEXT,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  lat REAL,
+  lng REAL,
+  radio_km REAL,
+  -- Lo que cobraría la tarifa de la ciudad desde la salida hasta ese punto (NULL sin punto o sin tarifa).
+  calculado INTEGER,
+  estado TEXT NOT NULL CHECK (estado IN ('aplicada', 'pendiente', 'revisar', 'rechazada', 'deshecha')),
+  -- La ruta de `rutas_precio_zona` que tocó y cómo estaba: para «Deshacer» sin adivinar.
+  ruta_id TEXT,
+  ruta_nueva INTEGER NOT NULL DEFAULT 0 CHECK (ruta_nueva IN (0, 1)),
+  precio_anterior INTEGER,
+  nota TEXT,
+  propuesta_por TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  decidida_por TEXT,
+  decidida_en TEXT,
+  motivo TEXT
+);
+CREATE INDEX IF NOT EXISTS tabulador_propuestas_zona ON tabulador_propuestas(zona_id, creada_en);
+CREATE INDEX IF NOT EXISTS tabulador_propuestas_estado ON tabulador_propuestas(estado, creada_en);
+-- C-TABULADOR-SERVIDOR: la salida de referencia de cada ciudad (Alta Vista en Puerto Ordaz, el casco de
+-- El Vigía). Desde ahí se mide la distancia de cada sector y desde ahí rige su precio fijo.
+CREATE TABLE IF NOT EXISTS tabulador_salidas (
+  zona_id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  radio_km REAL NOT NULL CHECK (radio_km > 0)
+);
+
 -- C-LUGARES-PROPIOS (27 nov 2026, Richard): los lugares que la ciudad conoce por su nombre y que Google
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su

@@ -17,7 +17,10 @@ import type { Env } from './env';
  * En producción la cabecera se ignora: ahí no hay vueltas de prueba. Solo se guarda la cuenta de
  * una petición que escribió algo o que leyó mucho (LECTURAS_PESADAS): mirar poco no escribe.
  */
-export const TOPE_VUELTA_PRUEBAS = { escritas: 6_000 };
+// C-PRUEBAS-SIEMPRE-MARCADAS (2 dic 2026): la corrida continua llegó a 6 024 escrituras con las pruebas
+// nuevas y el tope de 6 000 dejó la salud en rojo todo el día (frenando todas las publicaciones). El tope
+// del día (abajo) sigue igual; el de una corrida sube a 8 000.
+export const TOPE_VUELTA_PRUEBAS = { escritas: 8_000 };
 /** El recorrido completo de una rama (`rama-…`) prueba todos los servicios: tope aparte. */
 export const TOPE_VUELTA_RAMA = { escritas: 20_000 };
 /**

@@ -1,3 +1,4 @@
+import { colorGuardadoConFecha, lecturaGuardadaConFecha } from './verificacionIa';
 import {
   type PasoVerificacion,
   faltaParaAprobarSinEnviar,
@@ -65,6 +66,8 @@ export type LecturaDoc = {
 
 export type DocKyc = {
   clave: ClaveDoc;
+  /** Solo en la licencia: cuál aprueba (licencia_moto o licencia_conducir). */
+  tipoLicencia?: string;
   estado: EstadoDoc;
   quien: 'conductor' | 'equipo' | null;
   /** No se pide en su país o no frena (el reverso opcional de Venezuela). */
@@ -105,7 +108,93 @@ export type FichaKyc = {
   };
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
+  /**
+   * C-DOS-VEHICULOS (1 dic 2026, Richard: «hay que darle protagonismo a los dos tipos de vehículos»).
+   * Moto y carro, siempre los dos: el activo con el que puede trabajar va en verde; el otro, en gris
+   * con lo que le falta para ese vehículo (como lo ve el conductor en su perfil de Driver).
+   */
+  vehiculos: VehiculoFicha[];
 };
+
+export type FaltaVehiculo =
+  'registrar' | 'enviar' | 'revision' | 'rechazado' | 'elegir' | 'licencia' | 'licencia_revision';
+
+export type VehiculoFicha = {
+  tipo: 'moto' | 'carro';
+  /** `activo`: es su vehículo activo y con él puede trabajar. */
+  activo: boolean;
+  placa: string | null;
+  faltan: FaltaVehiculo[];
+};
+
+/** La licencia de cada vehículo: el papel del conductor y el requisito que aprueba. */
+const LICENCIA_DE: Record<'moto' | 'carro', { doc: string; requisito: string }> = {
+  moto: { doc: 'licencia_moto', requisito: 'licencia_moto' },
+  carro: { doc: 'licencia_conducir', requisito: 'licencia' },
+};
+
+/** C-DOS-VEHICULOS: el resumen de moto y carro para la cabecera de la ficha. Tres lecturas chicas. */
+export async function vehiculosDeFicha(
+  db: D1Database,
+  id: string,
+  puede: boolean,
+): Promise<VehiculoFicha[]> {
+  const [veh, docs, cumple] = await Promise.all([
+    db
+      .prepare(
+        `SELECT v.id, v.tipo, v.estado, v.placa, (r.vehiculo_activo_id = v.id) AS activo
+           FROM vehiculos v LEFT JOIN repartidores r ON r.usuario_id = v.conductor_id
+          WHERE v.conductor_id = ? AND v.tipo IN ('moto', 'carro') AND v.estado NOT IN ('retirado')
+          ORDER BY v.creado_en DESC`,
+      )
+      .bind(id)
+      .all<{
+        id: string;
+        tipo: string;
+        estado: string;
+        placa: string | null;
+        activo: number | null;
+      }>(),
+    db
+      .prepare(
+        `SELECT tipo, estado FROM conductor_documentos
+          WHERE conductor_id = ? AND tipo IN ('licencia_moto', 'licencia_conducir') AND estado != 'reemplazado'
+          ORDER BY creado_en DESC`,
+      )
+      .bind(id)
+      .all<{ tipo: string; estado: string }>(),
+    db
+      .prepare(
+        `SELECT requisito FROM cumplimientos WHERE conductor_id = ? AND vehiculo_id = ''
+            AND requisito IN ('licencia_moto', 'licencia') AND estado = 'aprobado'
+            AND (vence_en IS NULL OR vence_en > datetime('now'))`,
+      )
+      .bind(id)
+      .all<{ requisito: string }>(),
+  ]);
+  const aprobadas = new Set(cumple.results.map((c) => c.requisito));
+  return (['moto', 'carro'] as const).map((tipo) => {
+    // El activo si es de este tipo; si no, el más nuevo que no esté rechazado (o el rechazado).
+    const deTipo = veh.results.filter((v) => v.tipo === tipo);
+    const v =
+      deTipo.find((x) => Number(x.activo) === 1) ??
+      deTipo.find((x) => x.estado !== 'rechazado') ??
+      deTipo.at(0);
+    const lic = tipo === 'moto' ? LICENCIA_DE.moto : LICENCIA_DE.carro;
+    const doc = docs.results.find((d) => d.tipo === lic.doc);
+    const faltan: FaltaVehiculo[] = [];
+    if (!v) faltan.push('registrar');
+    else if (v.estado === 'registrado') faltan.push('enviar');
+    else if (v.estado === 'en_revision') faltan.push('revision');
+    else if (v.estado === 'rechazado' || v.estado === 'suspendido' || v.estado === 'vencido')
+      faltan.push('rechazado');
+    else if (v.estado === 'aprobado' && Number(v.activo) !== 1) faltan.push('elegir');
+    if (!aprobadas.has(lic.requisito) && doc?.estado !== 'aprobado')
+      faltan.push(doc?.estado === 'pendiente' ? 'licencia_revision' : 'licencia');
+    const activo = Boolean(v && Number(v.activo) === 1 && v.estado === 'aprobado' && puede);
+    return { tipo, activo, placa: v?.placa ?? null, faltan: activo ? [] : faltan };
+  });
+}
 
 type Lectura = {
   nombre?: string;
@@ -250,9 +339,16 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   const iaDe = (paso: PasoVerificacion): LecturaDoc | null => {
     const f = e.fotos.get(paso);
     if (!f) return null;
-    const l = leer(f.ia_json);
+    const cruda = leer(f.ia_json);
+    // C-VENCIDO-POR-FECHA: un «vencido» que contradice su propia fecha se corrige al mostrarlo, y el
+    // color que solo venía de ese error se vuelve a calcular.
+    const l = lecturaGuardadaConFecha(cruda as Record<string, unknown> | null) as typeof cruda;
     return {
-      color: f.ia_color || 'sin_ia',
+      color: colorGuardadoConFecha(
+        paso,
+        f.ia_color || 'sin_ia',
+        cruda as Record<string, unknown> | null,
+      ),
       clase: f.ia_clase || null,
       nombre: l?.nombre ?? null,
       numero: l?.numero ?? null,
@@ -326,13 +422,16 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       : fotosDe(pasosLic);
     // La foto del asistente se ve aunque la licencia ya haya llegado por «Tus papeles».
     for (const f of fotosDe(pasosLic)) if (!fotosLic.some((x) => x.url === f.url)) fotosLic.push(f);
-    docs.push(
-      docDePapel('licencia', pl?.estado, pl?.motivo ?? '', fotosLic, iaDe('licencia_frente'), {
+    docs.push({
+      ...docDePapel('licencia', pl?.estado, pl?.motivo ?? '', fotosLic, iaDe('licencia_frente'), {
         fila: lic ? { tipo: 'papel', id: lic.id } : null,
         paso: 'licencia_frente',
         frena: pendienteEnBarra(FRENA.licencia),
       }),
-    );
+      // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta dice qué licencia aprueba (la de moto no se
+      // llama «licencia de conducir», que es otro papel: el del servicio Carro).
+      tipoLicencia: e.tipoLicencia,
+    });
     const ps = papel('seguro');
     const seg = docV.get('seguro');
     const fotosSeg = seg
@@ -428,6 +527,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     pais: e.pais,
     luz: luzDeBarra(barra),
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
+    vehiculos: barra.gerente ? [] : await vehiculosDeFicha(db, id, barra.listo),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
     documentos: barra.gerente
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')

@@ -1405,10 +1405,42 @@
           margin: 14px 2px 7px;
         }
       }
+      /* Mandar los precios por WhatsApp a Divoox (2 dic 2026): lo escrito solo vive en este celular. */
+      .mandar-precios {
+        margin-left: 6px;
+        padding: 4px 10px;
+        border: 1px solid #101010;
+        border-radius: 8px;
+        background: #fff;
+        color: #101010;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      /* C-TABULADOR-SERVIDOR (2 dic 2026): lleva los precios de esta página al tabulador de Divoox. */
+      .guardar-divoox {
+        margin-left: 6px;
+        padding: 4px 10px;
+        border: 1px solid #101010;
+        border-radius: 8px;
+        background: #101010;
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
-    <div class="aviso"><b>Maqueta para aprobar</b> · se guarda solo en este celular</div>
+    <div class="aviso">
+      <b>Referencia</b> · lo que cambies aquí queda en este celular hasta que lo guardes en Divoox ·
+      <a id="guardarEnDivoox" class="guardar-divoox" href="https://divoox.com/es/panel/zone-prices"
+        >Guardar en Divoox</a
+      >
+      <button type="button" id="mandarPrecios" class="mandar-precios">
+        Mandar mis precios a Divoox
+      </button>
+    </div>
     <header>
       <div class="barra">
         <div class="logo">Divoo<span>x</span></div>
@@ -3298,6 +3330,31 @@
       });
 
       const $ = (id) => document.getElementById(id);
+      // C-TABULADOR-SERVIDOR (2 dic 2026, Richard: «el deber de ustedes es tomar esos precios y
+      // agregárselos al sistema»): «Guardar en Divoox» abre el tabulador del Gerente en el panel de
+      // Divoox con los precios de la ciudad abierta en el enlace (#importar=…); allí, con su sesión, se
+      // mandan con un toque y el servidor aplica los razonables. Nada se queda solo en el celular.
+      function filasParaDivoox(z) {
+        return S.filas[z]
+          .filter((f) => !f.ejemplo && f.estado !== 'rechazado' && f.estado !== 'reemplazado')
+          .filter((f) => Number(f.moto) > 0 || Number(f.carro) > 0)
+          .map((f) => ({
+            lugar: f.lugar,
+            via: f.via,
+            moto: Number(f.moto) > 0 ? Number(f.moto) : null,
+            carro: Number(f.carro) > 0 ? Number(f.carro) : null,
+          }));
+      }
+      function enlaceDivoox(z) {
+        const json = JSON.stringify(filasParaDivoox(z));
+        const codigo = btoa(unescape(encodeURIComponent(json)));
+        return `https://divoox.com/es/panel/zone-prices#importar=${encodeURIComponent(codigo)}`;
+      }
+      document.addEventListener('click', (e) => {
+        const a = e.target && e.target.closest ? e.target.closest('#guardarEnDivoox') : null;
+        if (!a) return;
+        a.href = enlaceDivoox(S.zona);
+      });
       function usd(v) {
         return v == null || v === '' ? '—' : '$' + Number(v).toFixed(2).replace('.', ',');
       }
@@ -3974,6 +4031,24 @@
       addEventListener('load', () => setTimeout(tasaDelDia, 400));
       if ('serviceWorker' in navigator)
         addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      // Mandar mis precios a Divoox (2 dic 2026, Richard por Gerencia): el tabulador todavía guarda solo
+      // en este celular. Este botón arma la tabla de la ciudad abierta y la manda por WhatsApp al número
+      // de Divoox (lo recibe Camila y queda guardado), para que el equipo la cargue en el sistema.
+      const WHATSAPP_DIVOOX = '18665695258';
+      function textoParaDivoox(z) {
+        const filas = S.filas[z].filter(
+          (f) => f.estado !== 'rechazado' && f.estado !== 'reemplazado',
+        );
+        const lineas = filas.map(
+          (f) =>
+            `${f.lugar} · ${f.via} · moto ${f.moto ? usd(f.moto) : 'sin precio'} · carro ${f.carro ? usd(f.carro) : 'sin precio'}${f.estado === 'propuesto' ? ' (propuesto)' : ''}`,
+        );
+        return `Precios del tabulador de ${ZONAS[z].nombre} para cargar en Divoox (${filas.length} recorridos, salida ${ZONAS[z].salida.largo}):\n${lineas.join('\n')}`;
+      }
+      document.getElementById('mandarPrecios').onclick = () => {
+        const url = `https://wa.me/${WHATSAPP_DIVOOX}?text=${encodeURIComponent(textoParaDivoox(S.zona))}`;
+        window.open(url, '_blank', 'noopener');
+      };
     </script>
   </body>
 </html>

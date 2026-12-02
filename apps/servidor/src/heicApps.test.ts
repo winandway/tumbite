@@ -1,3 +1,4 @@
+import { CALIDAD_FOTO_DOCUMENTO } from '@tumbite/compartido';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,6 +30,14 @@ describe('las apps mandan JPEG, no HEIC (NXT-4y)', () => {
       /selectorDeCapturas\(\s*ImagePicker\.launchImageLibraryAsync,\s*ImagePicker\.UIImagePickerPreferredAssetRepresentationMode\.Compatible,?\s*\)/,
     );
   });
+  // C-CALIDAD-DOCUMENTOS (1 dic 2026): los documentos usan la constante compartida (0,9), que también
+  // es menor que 1 (JPEG, nunca HEIC crudo).
+  const CALIDAD_MENOR_QUE_UNO = /quality: (0\.\d|CALIDAD_FOTO_DOCUMENTO\b)/;
+  it('C-CALIDAD-DOCUMENTOS: la calidad de los documentos es menor que 1 (JPEG, nunca HEIC crudo)', () => {
+    expect(CALIDAD_FOTO_DOCUMENTO).toBeLessThan(1);
+    expect(CALIDAD_FOTO_DOCUMENTO).toBeGreaterThanOrEqual(0.9);
+  });
+
   it('NXT-4z: TODA apertura de la galería de las tres apps pide el modo compatible, y la cámara entrega JPEG', () => {
     const raiz = join(__dirname, '..', '..', '..');
     const fuentes = (dir: string): string[] =>
@@ -61,12 +70,12 @@ describe('las apps mandan JPEG, no HEIC (NXT-4y)', () => {
               s.slice(Math.max(0, m.index - 80), m.index).replace(/ImagePicker\.$/, ''),
             )
           )
-            expect(llamada, `${f} calidad`).toMatch(/quality: 0\.\d/);
+            expect(llamada, `${f} calidad`).toMatch(CALIDAD_MENOR_QUE_UNO);
         }
         for (const m of s.matchAll(/launchCameraAsync\(/g)) {
           camaras++;
           // Con calidad menor que 1 la foto de la cámara se guarda como JPEG.
-          expect(s.slice(m.index, m.index + 300), `${f}`).toMatch(/quality: 0\.\d/);
+          expect(s.slice(m.index, m.index + 300), `${f}`).toMatch(CALIDAD_MENOR_QUE_UNO);
         }
       }
     expect(galerias).toBeGreaterThanOrEqual(5);

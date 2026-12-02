@@ -383,7 +383,7 @@ describe('C-VERIFICACION-UNICA: todo lo de un conductor se decide en una sola pi
       }),
     );
     const detalle = await screen.findByTestId('detalle-conductor');
-    expect(await within(detalle).findByText('Licencia de conducir')).toBeTruthy();
+    expect(await within(detalle).findByText('Licencia de conducir (carro)')).toBeTruthy();
     expect(within(detalle).getByText('Revisión del vehículo')).toBeTruthy();
     await userEvent.click(within(detalle).getByRole('button', { name: 'Habilitar para Carro' }));
     await waitFor(() =>

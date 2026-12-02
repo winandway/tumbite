@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Bike, Car, Check, X } from 'lucide-react';
 import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
@@ -69,6 +69,8 @@ export type AccionDoc =
 
 export type DocKyc = {
   clave: ClaveDoc;
+  /** C-LICENCIA-CON-SU-NOMBRE: cuál licencia aprueba esta tarjeta. */
+  tipoLicencia?: string;
   estado: 'aprobado' | 'revision' | 'falta' | 'pedido';
   quien: 'conductor' | 'equipo' | null;
   opcional: boolean;
@@ -103,7 +105,130 @@ export type FichaKyc = {
   bono?: BonoBienvenida | null;
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
+  /** C-DOS-VEHICULOS: moto y carro, con el activo en verde y lo que le falta al otro. */
+  vehiculos?: VehiculoFicha[];
 };
+
+export type FaltaVehiculo =
+  'registrar' | 'enviar' | 'revision' | 'rechazado' | 'elegir' | 'licencia' | 'licencia_revision';
+export type VehiculoFicha = {
+  tipo: 'moto' | 'carro';
+  activo: boolean;
+  placa: string | null;
+  faltan: FaltaVehiculo[];
+};
+
+/**
+ * C-DOS-VEHICULOS (1 dic 2026, Richard: «hay que darle protagonismo a los dos tipos de vehículos»).
+ * Junto a «Puede trabajar», un ícono de moto y uno de carro: el activo en verde; el otro en gris, y al
+ * tocarlo dice qué le falta para ese vehículo.
+ */
+const T_VEH = {
+  es: {
+    moto: 'Moto',
+    carro: 'Carro',
+    activo: 'activo',
+    sinActivar: 'sin activar',
+    titulo: 'Vehículos',
+    faltaTitulo: (v: string) => `Para trabajar en ${v} le falta:`,
+    deVehiculo: { moto: 'la moto', carro: 'el carro' } as Record<string, string>,
+    falta: {
+      registrar: (v: string) => `registrar ${v} en Driver`,
+      enviar: (v: string) => `enviar ${v} a revisión`,
+      revision: (v: string) => `que el equipo revise ${v}`,
+      rechazado: (v: string) => `volver a enviar ${v} (se rechazó o venció)`,
+      elegir: (v: string) => `elegir ${v} como vehículo activo en Driver`,
+      licencia: (v: string) =>
+        v === 'el carro' ? 'subir su licencia de conducir' : 'subir su licencia de moto',
+      licencia_revision: (v: string) =>
+        v === 'el carro'
+          ? 'que el equipo revise su licencia de conducir'
+          : 'que el equipo revise su licencia de moto',
+    } as Record<FaltaVehiculo, (v: string) => string>,
+    nadaMas: 'Es su vehículo activo: lo que le falta para trabajar está arriba.',
+  },
+  en: {
+    moto: 'Motorcycle',
+    carro: 'Car',
+    activo: 'active',
+    sinActivar: 'not active',
+    titulo: 'Vehicles',
+    faltaTitulo: (v: string) => `To work with ${v}, they still need to:`,
+    deVehiculo: { moto: 'the motorcycle', carro: 'the car' } as Record<string, string>,
+    falta: {
+      registrar: (v: string) => `add ${v} in Driver`,
+      enviar: (v: string) => `send ${v} for review`,
+      revision: (v: string) => `get ${v} reviewed by the team`,
+      rechazado: (v: string) => `send ${v} again (it was rejected or expired)`,
+      elegir: (v: string) => `choose ${v} as their active vehicle in Driver`,
+      licencia: (v: string) =>
+        v === 'the car' ? 'upload their driver’s license' : 'upload their motorcycle license',
+      licencia_revision: (v: string) =>
+        v === 'the car'
+          ? 'get their driver’s license reviewed by the team'
+          : 'get their motorcycle license reviewed by the team',
+    } as Record<FaltaVehiculo, (v: string) => string>,
+    nadaMas: 'It’s their active vehicle: what they still need to work is shown above.',
+  },
+};
+
+export function VehiculosFicha({
+  vehiculos,
+  idioma,
+}: {
+  vehiculos: VehiculoFicha[] | undefined;
+  idioma: Idioma;
+}) {
+  const t = enIdioma(T_VEH, idioma);
+  const [abierto, setAbierto] = useState<'moto' | 'carro' | null>(null);
+  if (!vehiculos?.length) return null;
+  const elegido = vehiculos.find((v) => v.tipo === abierto && !v.activo) ?? null;
+  const de = (tipo: string) => new Map(Object.entries(t.deVehiculo)).get(tipo) ?? tipo;
+  return (
+    <div className="kyc-vehiculos" data-testid="kyc-vehiculos">
+      <div className="kyc-vehiculos-fila" role="group" aria-label={t.titulo}>
+        {vehiculos.map((v) => {
+          const nombre = v.tipo === 'moto' ? t.moto : t.carro;
+          const Icono = v.tipo === 'moto' ? Bike : Car;
+          return (
+            <button
+              key={v.tipo}
+              type="button"
+              className={`kyc-vehiculo ${v.activo ? 'kyc-vehiculo-activo' : 'kyc-vehiculo-gris'}`}
+              data-testid={`vehiculo-${v.tipo}`}
+              data-activo={v.activo ? 'si' : 'no'}
+              aria-expanded={v.activo ? undefined : abierto === v.tipo}
+              aria-label={`${nombre}: ${v.activo ? t.activo : t.sinActivar}`}
+              onClick={() => setAbierto((a) => (a === v.tipo || v.activo ? null : v.tipo))}
+            >
+              <Icono size={18} aria-hidden="true" />
+              <span>{nombre}</span>
+              {v.placa ? <span className="kyc-vehiculo-placa">{v.placa}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+      {elegido ? (
+        <div className="kyc-vehiculo-falta" data-testid={`falta-${elegido.tipo}`} role="status">
+          {elegido.faltan.length ? (
+            <>
+              <strong>{t.faltaTitulo(de(elegido.tipo))}</strong>
+              <ul>
+                {elegido.faltan.map((f) => (
+                  <li key={f}>
+                    {new Map(Object.entries(t.falta)).get(f)?.(de(elegido.tipo)) ?? f}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <span>{t.nadaMas}</span>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export const T_KYC = {
   es: {
@@ -149,6 +274,12 @@ export const T_KYC = {
       cedulaVe: 'Cédula',
       cara: 'Foto de la cara',
       licencia: 'Licencia de conducir',
+      licenciaMoto: 'Licencia de moto',
+      licenciaCarro: 'Licencia de conducir (carro)',
+      foto_frente_moto: 'Foto de la moto',
+      foto_frente_carro: 'Foto del carro',
+      foto_placa_moto: 'Placa de la moto',
+      foto_placa_carro: 'Placa del carro',
       seguro: 'Seguro',
       vehiculo: 'Vehículo',
       moto: 'Moto',
@@ -274,6 +405,12 @@ export const T_KYC = {
       cedulaVe: 'ID card (cédula)',
       cara: 'Face photo',
       licencia: 'Driver’s license',
+      licenciaMoto: 'Motorcycle license',
+      licenciaCarro: 'Driver’s license (car)',
+      foto_frente_moto: 'Motorcycle photo',
+      foto_frente_carro: 'Car photo',
+      foto_placa_moto: 'Motorcycle plate',
+      foto_placa_carro: 'Car plate',
       seguro: 'Insurance',
       vehiculo: 'Vehicle',
       moto: 'Motorcycle',
@@ -681,9 +818,11 @@ export function FichaKycSimple({
     );
   if (!f) return <p role="status">{t.cargando}</p>;
   const venceEn = f.plazo.estado === 'en_plazo' ? f.plazo.venceEn : null;
+  const tipoVehiculo = f.documentos.find((x) => x.clave === 'vehiculo')?.vehiculo?.tipo ?? null;
   return (
     <section className="kyc-simple" data-testid="kyc-simple">
       <LuzTrabajo luz={f.luz} idioma={idioma} />
+      <VehiculosFicha vehiculos={f.vehiculos} idioma={idioma} />
       {sinBono ? null : <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />}
       {aviso ? (
         <p className="texto-exito" role="status">
@@ -703,6 +842,7 @@ export function FichaKycSimple({
             cara={d.clave === 'cara' ? (cara ?? null) : null}
             aprobar={() => aprobar(d)}
             pedirDeNuevo={(m, b) => pedirDeNuevo(d, m, b)}
+            tipoVehiculo={tipoVehiculo}
           />
         ))}
       </ol>
@@ -710,13 +850,24 @@ export function FichaKycSimple({
   );
 }
 
-function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null) {
+function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null, tipoVehiculo?: string | null) {
+  // C-DOS-VEHICULOS: cada papel dice de qué vehículo es.
+  if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_conducir')
+    return palabra(t.titulo, 'licenciaCarro');
+  if (
+    (d.clave === 'foto_frente' || d.clave === 'foto_placa') &&
+    (tipoVehiculo === 'moto' || tipoVehiculo === 'carro')
+  )
+    return palabra(t.titulo, `${d.clave}_${tipoVehiculo}`);
   if (d.clave === 'cedula') return palabra(t.titulo, pais === 'VE' ? 'cedulaVe' : 'cedula');
   if (d.clave === 'vehiculo') {
     const tipo = d.vehiculo?.tipo ?? 'vehiculo';
     const base = palabra(t.titulo, tipo === 'moto' || tipo === 'carro' ? tipo : 'vehiculo');
     return d.vehiculo?.placa ? `${base} · ${d.vehiculo.placa}` : base;
   }
+  // C-LICENCIA-CON-SU-NOMBRE: la de moto se llama así (la «licencia de conducir» es la del carro).
+  if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_moto')
+    return palabra(t.titulo, 'licenciaMoto');
   return palabra(t.titulo, d.clave);
 }
 
@@ -729,11 +880,14 @@ function TarjetaDoc({
   cara,
   aprobar,
   pedirDeNuevo,
+  tipoVehiculo,
 }: {
   d: DocKyc;
   t: TKyc;
   idioma: Idioma;
   pais?: string | null;
+  /** C-DOS-VEHICULOS: el tipo de su vehículo, para nombrar sus fotos. */
+  tipoVehiculo?: string | null;
   venceEn: string | null;
   cara?: ResumenCara;
   aprobar: () => Promise<void>;
@@ -745,7 +899,7 @@ function TarjetaDoc({
   const [bloquear, setBloquear] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const titulo = tituloDoc(d, t, pais);
+  const titulo = tituloDoc(d, t, pais, tipoVehiculo);
   const tono =
     d.estado === 'aprobado'
       ? 'hecho'

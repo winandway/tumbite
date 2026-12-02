@@ -6,13 +6,13 @@ import { Lanzamientos } from './Lanzamientos';
 /**
  * C-PORTADA-LANZAMIENTOS (1 dic 2026, orden de Richard por Gerencia): Tucaní se lanza el 12 de
  * diciembre con Heriberto Montes como Gerente de Zona; su tarjeta lleva su nombre y «Únete a su
- * equipo», que abre su página /join/EQUIPOKHX. Solo los servicios abiertos en Tucaní (sin Carro).
+ * equipo», que abre su página /join/EQUIPOKHX. Solo los servicios abiertos en Tucaní.
  */
 describe('C-PORTADA-LANZAMIENTOS · Tucaní con su Gerente de Zona', () => {
-  it('Tucaní llega el 12 de diciembre con Moto, Envíos y Comida', () => {
+  it('Tucaní llega el 12 de diciembre con Moto, Carro, Envíos y Comida (Carro abierto el 2 dic, orden de Richard)', () => {
     const t = LANZAMIENTOS.find((l) => l.id === 'tucani');
     expect(t).toMatchObject({ pais: 'VE', fecha: '2026-12-12' });
-    expect(t?.servicios).toEqual(['moto', 'envios', 'comida']);
+    expect(t?.servicios).toEqual(['moto', 'carro', 'envios', 'comida']);
     expect(t?.gerente).toEqual({ nombre: 'Heriberto Montes', codigo: 'EQUIPOKHX' });
   });
 

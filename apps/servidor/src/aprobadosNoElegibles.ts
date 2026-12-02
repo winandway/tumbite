@@ -16,6 +16,15 @@ const VISTA = ESQUEMA_FASE3.find((s) => s.includes('VIEW IF NOT EXISTS conductor
 const CABEZA = 'CREATE VIEW IF NOT EXISTS conductores_elegibles AS';
 const CONECTADO = 'WHERE d.conectado = 1\n   AND ';
 const DESDE = '  FROM repartidores d\n';
+/**
+ * C-APTO-SIN-CONECTAR (1 dic 2026, Richard: un conductor real de Guayana salía «Todavía no puede
+ * trabajar: le falta aprobar un requisito de su servicio (el equipo)» con todo aprobado). Desde los
+ * servicios «al momento» (16 nov 2026), la preferencia de un servicio ES estar conectado a él:
+ * desconectarse la pone en 0 y conectarse la vuelve a 1. «Apto» pregunta qué le daría el reparto con
+ * solo conectarse, así que tampoco mira esta preferencia (igual que no mira `conectado`).
+ */
+const PREFERENCIA =
+  '  JOIN preferencias_servicio p ON p.conductor_id = d.usuario_id AND p.servicio_id = s.id AND p.activa = 1\n';
 
 /**
  * La vista del reparto sin «conectado»: quien recibiría viajes con solo abrir Driver. Con `desde` (una
@@ -23,9 +32,15 @@ const DESDE = '  FROM repartidores d\n';
  */
 export function sqlAptos(vista: string | undefined = VISTA, desde?: string): string {
   // Si alguien cambia la vista y esto deja de encajar, se rompe aquí (y su prueba), nunca en silencio.
-  if (!vista || !vista.includes(CABEZA) || !vista.includes(CONECTADO) || !vista.includes(DESDE))
+  if (
+    !vista ||
+    !vista.includes(CABEZA) ||
+    !vista.includes(CONECTADO) ||
+    !vista.includes(DESDE) ||
+    !vista.includes(PREFERENCIA)
+  )
     throw new Error('aprobadosNoElegibles: la vista conductores_elegibles cambió de forma');
-  const sql = vista.replace(CABEZA, '').replace(CONECTADO, 'WHERE ');
+  const sql = vista.replace(CABEZA, '').replace(CONECTADO, 'WHERE ').replace(PREFERENCIA, '');
   // CROSS JOIN fija el orden en SQLite: primero la lista corta, después cada conductor por su clave.
   return desde
     ? sql.replace(
@@ -39,6 +54,7 @@ export type MotivoNoElegible =
   | 'sin_vehiculo_activo'
   | 'vehiculo_activo_sin_aprobar'
   | 'servicio_cerrado_en_zona'
+  /** Ya no sale (C-APTO-SIN-CONECTAR): un servicio apagado es estar desconectado de él. */
   | 'servicio_apagado'
   | 'bloqueado'
   | 'papeles_o_habilitacion';
@@ -74,11 +90,6 @@ export async function aprobadosNoElegibles(
   /** El alcance de quien mira (un encargado de zona ve solo los suyos): `' AND …'` sobre `d.usuario_id`. */
   alcance: { sql: string; valores: unknown[] } = { sql: '', valores: [] },
 ): Promise<AprobadoNoElegible[]> {
-  const conPreferencia = SERVICIO_ABIERTO('va').replace(
-    '%PREF%',
-    `AND EXISTS (SELECT 1 FROM preferencias_servicio p
-                  WHERE p.conductor_id = d.usuario_id AND p.servicio_id = s.id AND p.activa = 1)`,
-  );
   const { results } = await db
     .prepare(
       `WITH ap AS MATERIALIZED (
@@ -95,7 +106,6 @@ export async function aprobadosNoElegibles(
                           AND pp.estado = 'en_plazo' AND pp.vence_en > datetime('now'))
                   THEN 'vehiculo_activo_sin_aprobar'
                 WHEN NOT ${SERVICIO_ABIERTO('va').replace('%PREF%', '')} THEN 'servicio_cerrado_en_zona'
-                WHEN NOT ${conPreferencia} THEN 'servicio_apagado'
                 WHEN EXISTS (SELECT 1 FROM conductor_bloqueos b WHERE b.conductor_id = d.usuario_id
                                AND b.levantado_en IS NULL AND (b.hasta IS NULL OR b.hasta > datetime('now')))
                   THEN 'bloqueado'

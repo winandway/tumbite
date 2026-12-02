@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { Insignia } from './diseno/Insignia';
 
@@ -120,6 +120,10 @@ export const T_VERIFICACIONES = {
     verFoto: (n: string) => `Ver la foto de ${n} en grande`,
     sinFoto: 'Sin foto',
     cerrar: 'Cerrar',
+    lupa: 'Lupa',
+    acercar: 'Acercar',
+    alejar: 'Alejar',
+    original: 'Original',
     repartidor: 'Conductor',
     restaurante: 'Comercio',
     sinZona: 'Sin zona',
@@ -281,6 +285,10 @@ export const T_VERIFICACIONES = {
     verFoto: (n: string) => `See ${n}’s photo full size`,
     sinFoto: 'No photo',
     cerrar: 'Close',
+    lupa: 'Zoom',
+    acercar: 'Zoom in',
+    alejar: 'Zoom out',
+    original: 'Original',
     repartidor: 'Driver',
     restaurante: 'Merchant',
     sinZona: 'No area',
@@ -390,6 +398,26 @@ export function InsigniasComprobacion({
 }
 
 /** La foto en grande, en una capa que se cierra con Escape o tocando fuera. */
+/**
+ * C-LUPA-DOCUMENTOS (1 dic 2026, Richard: una póliza de seguro no se podía leer). El documento abre con
+ * su ORIGINAL (la misma dirección del archivo, sin achicar) y con lupa:
+ * - un toque lo agranda (×2), otro más (×4) y el tercero vuelve al tamaño normal;
+ * - agrandado se mueve arrastrando; en el celular se pellizca; con el ratón, la rueda;
+ * - botones «+» y «−» siempre a la vista.
+ * Pieza pura de la escala: `siguienteZoom`, `zoomConRueda` (llevan su prueba).
+ */
+export const ZOOMS = [1, 2, 4] as const;
+export const ZOOM_MAXIMO = 6;
+export function siguienteZoom(z: number): number {
+  const i = ZOOMS.findIndex((x) => Math.abs(x - z) < 0.01);
+  // Desde una escala intermedia (rueda o pellizco) un toque vuelve al tamaño normal.
+  return i < 0 || i === ZOOMS.length - 1 ? 1 : (ZOOMS.at(i + 1) ?? 1);
+}
+export function zoomConRueda(z: number, deltaY: number): number {
+  const nuevo = z * (deltaY < 0 ? 1.2 : 1 / 1.2);
+  return Math.min(ZOOM_MAXIMO, Math.max(1, Math.round(nuevo * 100) / 100));
+}
+
 export function FotoGrande({
   foto,
   cerrar,
@@ -400,15 +428,44 @@ export function FotoGrande({
   idioma: Idioma;
 }) {
   const t = enIdioma(T_VERIFICACIONES, idioma);
+  const [zoom, setZoom] = useState(1);
+  const [mover, setMover] = useState({ x: 0, y: 0 });
+  // Los dedos (o el ratón) que tocan la foto ahora; con dos, se pellizca.
+  const punteros = useRef(new Map<number, { x: number; y: number }>());
+  const gesto = useRef<{
+    desde: { x: number; y: number };
+    mover: { x: number; y: number };
+    arrastro: boolean;
+    distancia: number;
+    zoom: number;
+  } | null>(null);
   useEffect(() => {
     if (!foto) return;
     const alTecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') cerrar();
+      if (e.key === '+' || e.key === '=') setZoom((z) => Math.min(ZOOM_MAXIMO, z * 1.5));
+      if (e.key === '-') setZoom((z) => Math.max(1, z / 1.5));
     };
     window.addEventListener('keydown', alTecla);
     return () => window.removeEventListener('keydown', alTecla);
   }, [foto, cerrar]);
+  // Otra foto: tamaño normal.
+  const [antes, setAntes] = useState(foto?.src ?? null);
+  if ((foto?.src ?? null) !== antes) {
+    setAntes(foto?.src ?? null);
+    setZoom(1);
+    setMover({ x: 0, y: 0 });
+  }
   if (!foto) return null;
+  const poner = (z: number) => {
+    const n = Math.min(ZOOM_MAXIMO, Math.max(1, z));
+    setZoom(n);
+    if (n === 1) setMover({ x: 0, y: 0 });
+  };
+  const distancia = () => {
+    const [a, b] = [...punteros.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
   return (
     <div
       className="foto-grande"
@@ -418,14 +475,142 @@ export function FotoGrande({
       data-testid="foto-grande"
       onClick={cerrar}
     >
-      <div className="foto-grande-barra">
+      <div className="foto-grande-barra" onClick={(e) => e.stopPropagation()}>
         <strong>{foto.titulo}</strong>
-        <button type="button" className="boton secundario chico" onClick={cerrar}>
-          {t.cerrar}
-        </button>
+        <div className="foto-grande-zoom" role="group" aria-label={t.lupa}>
+          <button
+            type="button"
+            className="boton secundario chico"
+            aria-label={t.alejar}
+            data-testid="lupa-menos"
+            disabled={zoom <= 1}
+            onClick={() => poner(zoom / 1.5)}
+          >
+            −
+          </button>
+          <span className="foto-grande-escala" data-testid="lupa-escala">
+            {Math.round(zoom * 100)} %
+          </span>
+          <button
+            type="button"
+            className="boton secundario chico"
+            aria-label={t.acercar}
+            data-testid="lupa-mas"
+            disabled={zoom >= ZOOM_MAXIMO}
+            onClick={() => poner(zoom * 1.5)}
+          >
+            +
+          </button>
+          <a
+            className="boton secundario chico"
+            href={foto.src}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.original}
+          </a>
+          <button type="button" className="boton secundario chico" onClick={cerrar}>
+            {t.cerrar}
+          </button>
+        </div>
       </div>
-      <img src={foto.src} alt={foto.titulo} onClick={(e) => e.stopPropagation()} />
+      <div
+        className="foto-grande-lienzo"
+        data-testid="lupa-lienzo"
+        onClick={(e) => e.stopPropagation()}
+        onWheel={(e) => poner(zoomConRueda(zoom, e.deltaY))}
+        onPointerDown={(e) => {
+          punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          gesto.current = {
+            desde: { x: e.clientX, y: e.clientY },
+            mover,
+            arrastro: false,
+            distancia: distancia(),
+            zoom,
+          };
+        }}
+        onPointerMove={(e) => {
+          const g = gesto.current;
+          if (!g || !punteros.current.has(e.pointerId)) return;
+          punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (punteros.current.size >= 2) {
+            // Pellizco: la escala sigue la distancia entre los dos dedos.
+            const d = distancia();
+            if (g.distancia > 0 && d > 0) {
+              g.arrastro = true;
+              poner(g.zoom * (d / g.distancia));
+            } else g.distancia = d;
+            return;
+          }
+          const dx = e.clientX - g.desde.x;
+          const dy = e.clientY - g.desde.y;
+          if (Math.hypot(dx, dy) > 4) g.arrastro = true;
+          if (zoom > 1 && g.arrastro) setMover({ x: g.mover.x + dx, y: g.mover.y + dy });
+        }}
+        onPointerUp={(e) => {
+          punteros.current.delete(e.pointerId);
+          const g = gesto.current;
+          if (punteros.current.size === 0) {
+            // Un toque (sin arrastrar): ×1 → ×2 → ×4 → ×1.
+            if (g && !g.arrastro) poner(siguienteZoom(zoom));
+            gesto.current = null;
+          }
+        }}
+        onPointerCancel={(e) => {
+          punteros.current.delete(e.pointerId);
+          gesto.current = null;
+        }}
+      >
+        <img
+          src={foto.src}
+          alt={foto.titulo}
+          draggable={false}
+          data-testid="lupa-imagen"
+          style={{
+            transform: `translate(${mover.x}px, ${mover.y}px) scale(${zoom})`,
+            cursor: zoom > 1 ? 'grab' : 'zoom-in',
+          }}
+        />
+      </div>
     </div>
+  );
+}
+
+/** C-LUPA-DOCUMENTOS: una foto que se abre en grande, con lupa (Soporte, la ficha completa). */
+export function FotoConLupa({
+  src,
+  alt,
+  idioma,
+  className,
+  testId,
+  style,
+}: {
+  src: string;
+  alt: string;
+  idioma: Idioma;
+  className?: string;
+  testId?: string;
+  style?: React.CSSProperties;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="foto-con-lupa"
+        aria-label={alt}
+        data-testid={testId ? `${testId}-abrir` : undefined}
+        onClick={() => setAbierta(true)}
+      >
+        <img className={className} src={src} alt={alt} data-testid={testId} style={style} />
+      </button>
+      <FotoGrande
+        foto={abierta ? { src, titulo: alt } : null}
+        cerrar={() => setAbierta(false)}
+        idioma={idioma}
+      />
+    </>
   );
 }
 

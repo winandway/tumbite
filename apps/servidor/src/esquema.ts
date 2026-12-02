@@ -51,6 +51,8 @@ import {
   semillaPorCorrer,
   sembrarTabuladorVigia,
 } from './semillaTabuladorVigia';
+import { sembrarTabuladorGuayana } from './semillaTabuladorGuayana';
+import { SECTORES_GUAYANA } from './tabuladorGuayana';
 import { QUIEN_PAGA_DDL, rehacerQuienPaga } from './esquemaQuienPaga';
 import { TABULADOR_EL_VIGIA } from './tabuladorElVigia';
 import {
@@ -909,6 +911,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(renombrarMarcaVieja),
         String(sembrarTabuladorVigia),
         String(sembrarLugaresVigia),
+        String(sembrarTabuladorGuayana),
+        SECTORES_GUAYANA,
         OTROS_NOMBRES_VIGIA,
         SQL_ARRANQUE,
         TABULADOR_EL_VIGIA,
@@ -1091,6 +1095,10 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-TABULADOR-VIGIA: una sola vez, el tabulador de moto de El Vigía y su tarifa (Venezuela).
   await sembrarTabuladorVigia(db).catch((e: unknown) =>
     console.error('esquema: la semilla del tabulador de El Vigía falló', e),
+  );
+  // C-TABULADOR-SERVIDOR: una sola vez, los sectores de Ciudad Guayana por la regla del tabulador.
+  await sembrarTabuladorGuayana(db).catch((e: unknown) =>
+    console.error('esquema: la semilla del tabulador de Guayana falló', e),
   );
   // C-LUGARES-PROPIOS: una sola vez, los puntos corregidos y los lugares propios de El Vigía.
   await sembrarLugaresVigia(db).catch((e: unknown) =>
