@@ -59,6 +59,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['VerificacionCelular.tsx', 'sms-code-at-sign-up'],
   ['armazon/Campana.tsx', 'bell-and-menu-numbers'],
   ['avisosEnVivo.tsx', 'live-verifications'],
+  // C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha.
+  ['MensajesCuenta.tsx', 'user-messages-history'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

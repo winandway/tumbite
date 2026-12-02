@@ -718,7 +718,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "entrega",
     "entrega_error",
-    "entrega_en"
+    "entrega_en",
+    "texto"
+  ],
+  "comunicaciones": [
+    "usuario_id",
+    "creado_en",
+    "id",
+    "canal",
+    "direccion",
+    "asunto",
+    "texto",
+    "estado",
+    "autor",
+    "autor_id"
   ],
   "llamadas": [
     "id",

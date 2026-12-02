@@ -126,6 +126,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/clientes-nuevos': 'clientes.ver',
   'GET /admin/clientes/:id': 'clientes.ver',
   'GET /admin/clientes/:id/actividad': 'clientes.ver',
+  // C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» (solo lectura) va con el permiso de su ficha.
+  'GET /admin/clientes/:id/mensajes': 'clientes.ver',
   'PATCH /admin/usuarios/:id': 'clientes.suspender',
   // C-CUENTA-UNICA-UNIR: revisar y unir dos cuentas de la misma persona (solo el equipo central,
   // con alcance total: junta dos cuentas que pueden ser de ciudades distintas).
@@ -146,6 +148,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/repartidores/:id': 'repartidores.ver',
   // C-RASTRO: la actividad de la cuenta (solo lectura) va con el mismo permiso de su ficha.
   'GET /admin/repartidores/:id/actividad': 'repartidores.ver',
+  'GET /admin/repartidores/:id/mensajes': 'repartidores.ver',
   'PATCH /admin/repartidores/:id': 'repartidores.editar',
   'GET /admin/vehiculos': 'repartidores.ver',
   'GET /admin/vehiculos/:id/documentos/:doc/archivo': 'repartidores.documentos',
@@ -270,6 +273,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // ─── Comercios
   'GET /admin/restaurantes': 'restaurantes.ver',
   'GET /admin/restaurantes/:id': 'restaurantes.ver',
+  'GET /admin/restaurantes/:id/mensajes': 'restaurantes.ver',
   'PATCH /admin/restaurantes/:id': 'restaurantes.editar',
   'POST /admin/restaurantes/:id/platos/importar': 'restaurantes.editar',
   // ─── Dinero
@@ -735,6 +739,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/clientes-nuevos': CONSULTA,
   'GET /admin/clientes/:id': ficha('cliente'),
   'GET /admin/clientes/:id/actividad': ficha('cliente'),
+  'GET /admin/clientes/:id/mensajes': ficha('cliente'),
   'PATCH /admin/usuarios/:id': ficha('persona'),
   'POST /admin/cuentas/unir/revisar': CENTRAL,
   'POST /admin/cuentas/unir': CENTRAL,
@@ -748,6 +753,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/repartidores/no-elegibles': CONSULTA,
   'GET /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/repartidores/:id/actividad': ficha('repartidor'),
+  'GET /admin/repartidores/:id/mensajes': ficha('repartidor'),
   'PATCH /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/vehiculos': CONSULTA,
   'GET /admin/vehiculos/:id/documentos/:doc/archivo': ficha('vehiculo'),
@@ -853,6 +859,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/postulaciones-gerente/:id': CENTRAL,
   'GET /admin/restaurantes': CONSULTA,
   'GET /admin/restaurantes/:id': ficha('restaurante'),
+  'GET /admin/restaurantes/:id/mensajes': ficha('restaurante'),
   'PATCH /admin/restaurantes/:id': ficha('restaurante'),
   'POST /admin/restaurantes/:id/platos/importar': ficha('restaurante'),
   'GET /admin/aprobaciones-dinero': PROPIO_DINERO,

@@ -2172,6 +2172,86 @@ const rastroActividad: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// ───────── C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha (2 dic 2026) ─────────
+const mensajesCuenta: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'user-messages-history',
+    titulo: 'Mensajes: todo lo que se le envió a una persona y lo que se conversó con ella',
+    resumen:
+      'Cómo ver, en la ficha de un cliente, un conductor, un comercio o un Gerente de Zona, cada correo, SMS, WhatsApp, aviso al celular, conversación de soporte, ticket y chat del pedido, en una sola lista.',
+    explicacion: [
+      'En la ficha de cada persona hay una pestaña «Mensajes». Se abre tocando su título. Junta en una sola lista, del más nuevo al más viejo, todo lo que Divoox le mandó y todo lo que se habló con ella: correos, SMS, WhatsApp, avisos al celular, el chat de soporte con Camila o con el equipo, los tickets y el chat de sus pedidos y viajes.',
+      'Cada mensaje dice el canal, si se le envió o si lo escribió ella, quién lo mandó (Divoox, Camila, Soporte, la persona o la otra parte del pedido), la fecha y la hora, y cómo quedó: enviado, entregado, leído, no salió o rebotó. Los tickets y el chat del pedido llevan su referencia.',
+      'Los botones de arriba filtran por canal. Por ejemplo, «Correo» deja solo los correos. Un texto largo se ve cortado; «Ver el texto completo» lo abre entero.',
+      'Por seguridad, los códigos para entrar o confirmar el celular y los enlaces que llevan una llave se ven tapados con puntos. Nadie del equipo puede entrar a una cuenta con lo que ve aquí.',
+      'Los correos y el texto de los SMS se guardan desde el 2 de diciembre de 2026. Un SMS de antes dice «texto no guardado». Los avisos al celular se ven por 30 días. Si la persona borra su cuenta, sus mensajes se borran con ella.',
+      'Mirar esta pestaña no cambia nada ni le avisa a la persona.',
+    ],
+    capturas: [
+      {
+        archivo: 'mensajes-cuenta-todo-es.webp',
+        alt: 'Pestaña «Mensajes» de la ficha de una clienta de El Vigía con avisos al celular, chat del pedido, WhatsApp, correo, chat de soporte, tickets y un SMS con el código tapado.',
+        pie: 'Todo lo que se le envió y lo que se conversó con la persona, del más nuevo al más viejo.',
+      },
+      {
+        archivo: 'mensajes-cuenta-filtro-es.webp',
+        alt: 'Pestaña «Mensajes» con el filtro «Correo» elegido y el recibo de un pedido abierto completo.',
+        pie: 'El filtro por canal y el texto completo de un correo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué correos se le mandaron a un cliente?',
+      '¿Le llegó el código por SMS a un conductor?',
+      '¿Qué le dijo Camila a esta persona?',
+      '¿Qué se habló en el chat de un pedido?',
+    ],
+    pasos: [
+      'Abre la ficha de la persona: cliente, conductor o comercio.',
+      'Toca «Mensajes».',
+      'Elige un canal arriba si buscas algo en particular.',
+      'Toca «Ver el texto completo» para leer un mensaje largo.',
+    ],
+  },
+  en: {
+    id: 'user-messages-history',
+    titulo: 'Messages: everything sent to a person and every conversation with them',
+    resumen:
+      'How to see, on a customer, driver, store or Zone Manager file, every email, SMS, WhatsApp, phone notification, support conversation, ticket and order chat in one list.',
+    explicacion: [
+      'Every person’s file has a “Messages” tab. Tap its title to open it. It gathers in one list, newest first, everything Divoox sent them and every conversation with them: emails, SMS, WhatsApp, phone notifications, support chat with Camila or the team, tickets, and the chat of their orders and rides.',
+      'Each message shows the channel, whether it was sent to them or written by them, who sent it (Divoox, Camila, Support, the person or the other party of the order), the date and time, and how it ended up: sent, delivered, read, not sent or bounced. Tickets and order chats show their reference.',
+      'The buttons at the top filter by channel. For example, “Email” shows only emails. Long text is cut short; “Show full text” opens it in full.',
+      'For security, sign-in and phone confirmation codes, and links that carry a key, are hidden with dots. No one on the team can get into an account with what they see here.',
+      'Emails and SMS text are saved starting December 2, 2026. An earlier SMS says “text not saved.” Phone notifications are kept for 30 days. If the person deletes their account, their messages are deleted with it.',
+      'Viewing this tab changes nothing and doesn’t notify the person.',
+    ],
+    capturas: [
+      {
+        archivo: 'mensajes-cuenta-todo-en.webp',
+        alt: 'The “Messages” tab on a Novi, Michigan customer file with phone notifications, order chat, WhatsApp, email, support chat, tickets and an SMS with the code hidden.',
+        pie: 'Everything sent to the person and every conversation with them, newest first.',
+      },
+      {
+        archivo: 'mensajes-cuenta-filtro-en.webp',
+        alt: 'The “Messages” tab with the “Email” filter selected and an order receipt opened in full.',
+        pie: 'The channel filter and the full text of an email.',
+      },
+    ],
+    preguntas: [
+      'Which emails were sent to a customer?',
+      'Did a driver get the SMS code?',
+      'What did Camila tell this person?',
+      'What was said in an order chat?',
+    ],
+    pasos: [
+      'Open the person’s file: customer, driver or store.',
+      'Tap “Messages.”',
+      'Pick a channel at the top if you’re looking for something specific.',
+      'Tap “Show full text” to read a long message.',
+    ],
+  },
+};
+
 // ───────────────────── Saldo de restaurantes (C-SALDO-RESTAURANTE, 22 nov 2026) — Venezuela ─────────
 
 const capSaldoRest = (idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
@@ -3889,6 +3969,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Soporte' : 'Support',
       guias: [
         de(camilaBuzon),
+        de(mensajesCuenta),
         de(verificacionesEnVivo),
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.

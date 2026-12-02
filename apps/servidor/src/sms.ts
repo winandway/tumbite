@@ -6,6 +6,7 @@ import {
 } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
+import { textoSeguro } from './comunicaciones';
 import {
   PROVEEDOR_SMSMASIVO,
   anotarErrorSmsMasivo,
@@ -386,9 +387,10 @@ export async function enviarSms(
       }
       await db
         .prepare(
-          "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, referencia) VALUES (?, ?, ?, ?, 'enviado', ?, ?)",
+          "INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, referencia, texto) VALUES (?, ?, ?, ?, 'enviado', ?, ?, ?)",
         )
-        .bind(id, a.usuarioId, a.pedidoId, a.tipo, camino, referencia)
+        // C-HISTORIAL-COMUNICACIONES: el texto va en la MISMA fila (con los códigos tapados).
+        .bind(id, a.usuarioId, a.pedidoId, a.tipo, camino, referencia, textoSeguro(a.texto))
         .run();
       return true;
     } catch (e) {
@@ -400,7 +402,7 @@ export async function enviarSms(
   }
   await db
     .prepare(
-      'INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto) VALUES (?, ?, ?, ?, ?, ?, ?)',
     )
     // Un texto frenado por la compuerta no gastó nada: queda «bloqueado» y sin proveedor (no cuenta en el tope).
     .bind(
@@ -410,6 +412,7 @@ export async function enviarSms(
       a.tipo,
       bloqueado ? 'bloqueado' : 'error',
       bloqueado ? null : (caminos[0] ?? null),
+      textoSeguro(a.texto),
     )
     .run()
     .catch((e: unknown) => console.error('sms: no se pudo anotar el fallo', String(e)));

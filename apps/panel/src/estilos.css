@@ -9117,3 +9117,74 @@ body.modo-tableta .cabecera {
   white-space: nowrap;
   font-weight: 700;
 }
+
+/* C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha. */
+.mensajes-cuenta > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.mensajes-cuenta > summary::-webkit-details-marker {
+  display: none;
+}
+.mensajes-cuenta > summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: #666b73;
+}
+.mensajes-cuenta[open] > summary::after {
+  content: '▴';
+}
+.mensajes-cuenta > summary h2 {
+  margin: 0;
+}
+.mensajes-resumen,
+.mensajes-nota,
+.mensajes-ref {
+  color: #666b73;
+  font-size: 0.9rem;
+}
+.mensajes-barra {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mensajes-barra .super-filtros {
+  flex: 1;
+}
+.mensajes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mensajes-fila {
+  border-top: 1px solid #e4e4e4;
+  padding: 12px 0;
+}
+.mensajes-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.mensajes-cabeza time {
+  color: #666b73;
+  font-size: 0.9rem;
+  margin-left: auto;
+}
+.mensajes-asunto {
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+.mensajes-texto {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mensajes-ref {
+  margin: 4px 0 0;
+}
