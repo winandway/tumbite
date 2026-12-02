@@ -9088,3 +9088,9 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado.** `equipoAutomatico.test.ts` («al marcar al oficial…», rojo comprobado) y `gerentesZona.test.tsx`.
 - **Qué NO tocar.** No mover a quien tiene historia con otro Gerente. El otro Gerente conserva su cuenta, su código y lo que entra con su código.
 - **Límite.** Por ahora es para conductores (los clientes y el saldo no entran a equipos por ciudad).
+
+## C-CLIENTES-CIUDAD-REAL · en el tablero de Clientes nadie sale «sin ciudad» si dio su ciudad (2 dic 2026, Richard: «los clientes es la vida») — todos los países
+
+- **Qué pasó.** El tablero mostró 11 clientes de hoy «Sin ciudad todavía». No era el registro: los 11 (app Divoox 0.1.77, Android, +58) dieron su ubicación y quedaron en la lista de espera con su ciudad real (Caja Seca, Nueva Bolivia, Palmarito, Pueblo Nuevo El Chivo, Agua Colorada). El tablero agrupaba solo por zona con servicio. Los 8 del mes pasado eran 6 cuentas borradas, la cuenta de revisión de la tienda y 2 cuentas de antes del registro con ciudad.
+- **Qué se hizo.** El tablero agrupa por la zona con servicio o, si no tiene, por la ciudad real que dio («Caja Seca · sin servicio»); solo cuentan las cuentas reales (`CUENTA_REAL_SQL`: sin borradas, prueba, Soporte ni revisores); «sin ciudad» queda solo para quien no dio ningún dato, y a esa cuenta la app ya le pregunta «¿Dónde vives?» al abrirla (C-REGISTRO-TODO-EL-PAIS). Alarma roja en el tablero si en los últimos 7 días entra alguien sin ningún dato de ciudad (`sinCiudad7d`).
+- **Candados.** `rutas/clientesNuevos.test.ts` «C-CLIENTES-CIUDAD-REAL» (rojo comprobado con el tablero viejo), `ClientesNuevos.test.tsx`, referencia visual `super-clientes`.
