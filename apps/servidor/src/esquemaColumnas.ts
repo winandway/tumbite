@@ -4119,5 +4119,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "datos_json",
     "creado_en",
     "actualizado_en"
+  ],
+  "gerente_partes_viaje": [
+    "id",
+    "liquidacion_id",
+    "gerente_id",
+    "semana",
+    "moneda",
+    "libro_id",
+    "operacion_id",
+    "pedido_id",
+    "comision",
+    "pct",
+    "parte",
+    "creado_en"
   ]
 };

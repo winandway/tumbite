@@ -47,7 +47,7 @@ const T = {
     tituloTotal: 'Historial de dinero de todos',
     desde: 'Desde',
     hasta: 'Hasta',
-    descargar: 'Descargar CSV',
+    descargar: 'Descargar historial (CSV)',
     vacio: 'No hay movimientos en estas fechas.',
     cargando: 'Cargando el historial…',
     recortado: 'Se muestran los 200 más nuevos; el CSV trae hasta 5000.',
@@ -74,7 +74,7 @@ const T = {
     tituloTotal: 'Money history for everyone',
     desde: 'From',
     hasta: 'To',
-    descargar: 'Download CSV',
+    descargar: 'Download history (CSV)',
     vacio: 'No activity in these dates.',
     cargando: 'Loading the history…',
     recortado: 'Showing the 200 newest; the CSV has up to 5000.',
@@ -133,7 +133,13 @@ export function HistorialDinero({
     if (datosFijos || !puede) return;
     let vivo = true;
     pedir<Respuesta>('GET', `/datos/admin/historial-dinero?${consulta}`)
-      .then((d) => vivo && Array.isArray(d?.filas) && (setDatos(d), setError('')))
+      .then(
+        (d) =>
+          vivo &&
+          Array.isArray(d?.filas) &&
+          d.filas.every((f) => typeof f?.fecha === 'string' && typeof f?.tipo === 'string') &&
+          (setDatos(d), setError('')),
+      )
       .catch((e: unknown) => vivo && setError(e instanceof ErrorApi ? e.message : String(e)));
     return () => {
       vivo = false;
