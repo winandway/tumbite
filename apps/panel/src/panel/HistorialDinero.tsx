@@ -293,8 +293,14 @@ export function CabeceraCliente({
   return (
     <div className="cab-saldo-bono cabecera-cliente" data-testid="cabecera-cliente">
       <p className="cab-marcas">
-        <MarcaVerificado tipo="celular" verificado={celular ?? false} idioma={idioma} />{' '}
-        <MarcaVerificado tipo="correo" verificado={correo ?? false} idioma={idioma} />
+        <span>
+          {en ? 'Phone' : 'Celular'}{' '}
+          <MarcaVerificado tipo="celular" verificado={celular ?? false} idioma={idioma} />
+        </span>
+        <span>
+          {en ? 'Email' : 'Correo'}{' '}
+          <MarcaVerificado tipo="correo" verificado={correo ?? false} idioma={idioma} />
+        </span>
       </p>
       {saldo ? (
         <div className="cab-saldo" data-testid="cabecera-saldo-cliente">

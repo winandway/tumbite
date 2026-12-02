@@ -67,6 +67,8 @@
 .cab-marcas {
   margin: 0;
   display: flex;
-  gap: 8px;
+  gap: 4px 16px;
   flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--pd-gris, #666b73);
 }
