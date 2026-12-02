@@ -394,7 +394,9 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
           <ul className="tabulador-lista" data-testid="tabulador-propuestas">
             {z0.propuestas.slice(0, 30).map((p) => (
               <li key={p.id}>
-                <b>{p.lugar}</b> · {p.servicio === 'moto' ? 'Moto' : t.carro} · {precio(p.precio)}{' '}
+                <span>
+                  <b>{p.lugar}</b> · {p.servicio === 'moto' ? 'Moto' : t.carro} · {precio(p.precio)}
+                </span>
                 <span className={`insignia ${CLASE_ESTADO.get(p.estado) ?? ''}`}>
                   {t.estados[p.estado]}
                 </span>
