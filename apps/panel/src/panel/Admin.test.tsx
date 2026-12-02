@@ -101,7 +101,7 @@ describe('administración de restaurantes', () => {
       'Necesita que lo revises: el teléfono ya es de otro comercio',
     );
     expect(screen.getByTestId('comercio-pedido')).toHaveTextContent(
-      'El revisor le pidió la foto de portada, el horario por WhatsApp y correo',
+      'El revisor le pidió la foto de portada y el horario · por WhatsApp y correo',
     );
     // Solo uno necesita a una persona: el otro espera al comercio.
     expect(screen.getAllByTestId('comercio-para-persona')).toHaveLength(1);

@@ -56,6 +56,7 @@ const REVISION = {
     sinRevisar: 'todavía sin revisar',
     sinRespuesta: 'no completó lo que se le pidió',
     pedido: 'El revisor le pidió',
+    y: 'y',
     por: { 'whatsapp+correo': 'por WhatsApp y correo', correo: 'por correo' } as Record<
       string,
       string
@@ -81,6 +82,7 @@ const REVISION = {
     sinRevisar: 'not reviewed yet',
     sinRespuesta: 'did not add what was requested',
     pedido: 'The reviewer asked for',
+    y: 'and',
     por: { 'whatsapp+correo': 'by WhatsApp and email', correo: 'by email' } as Record<
       string,
       string
@@ -92,6 +94,11 @@ function TextoRevision({ r, idioma }: { r: NonNullable<Fila['revision']>; idioma
   const t = enIdioma(REVISION, idioma);
   const de = (m: Record<string, string>, xs: string[]) =>
     xs.map((x) => new Map(Object.entries(m)).get(x) ?? x).join(', ');
+  // «A, B y C»: la lista de lo pedido se lee como una frase.
+  const lista = (m: Record<string, string>, xs: string[]) => {
+    const ys = xs.map((x) => new Map(Object.entries(m)).get(x) ?? x);
+    return ys.length > 1 ? `${ys.slice(0, -1).join(', ')} ${t.y} ${ys.at(-1)}` : ys.join('');
+  };
   const motivos = [
     ...(r.resultado == null ? [t.sinRevisar] : []),
     ...(r.dudas.length ? [de(t.dudas, r.dudas)] : []),
@@ -108,8 +115,8 @@ function TextoRevision({ r, idioma }: { r: NonNullable<Fila['revision']>; idioma
       ) : null}
       {r.faltan.length ? (
         <span data-testid="comercio-pedido">
-          {t.pedido} {de(t.faltan, r.faltan)}
-          {r.canal ? ` ${new Map(Object.entries(t.por)).get(r.canal) ?? ''}` : ''}
+          {t.pedido} {lista(t.faltan, r.faltan)}
+          {r.canal ? ` · ${new Map(Object.entries(t.por)).get(r.canal) ?? ''}` : ''}
         </span>
       ) : null}
     </>
