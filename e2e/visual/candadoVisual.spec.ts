@@ -325,6 +325,10 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
   test('panel-tabulador-gerente', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);
+    // El panel web entra con la cookie de sesión (las apps, con su token).
+    await page
+      .context()
+      .addCookies([{ name: 'tumbite_sesion', value: c.token, domain: 'localhost', path: '/' }]);
     await page.route('**/datos/gerente-zona/tabulador', (r) =>
       r.fulfill({
         json: {
