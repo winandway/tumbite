@@ -46,7 +46,7 @@ async function escenario() {
     )?.equipo_id ?? null;
   const elegir = (token: string, zonaId: string) =>
     m.llamar('PUT', '/datos/conductor/ciudad', { zonaId }, token);
-  return { m, solo, equipoDe, elegir };
+  return { m, admin, solo, equipoDe, elegir };
 }
 
 describe('C-EQUIPO-UNICO-GERENTE', () => {
@@ -98,5 +98,50 @@ describe('C-EQUIPO-UNICO-GERENTE', () => {
     await elegir(soporte.token, UNA);
     expect(await equipoDe(prueba.id)).toBeNull();
     expect(await equipoDe(soporte.id)).toBeNull();
+  });
+});
+
+describe('C-GERENTE-OFICIAL · con varios Gerentes, lo que entra sin código va al oficial de la ciudad', () => {
+  it('al marcar al oficial, los sueltos de la ciudad pasan a su equipo; los nuevos sin código también; el que tiene historia con otro Gerente no se mueve', async () => {
+    const { m, admin, equipoDe, elegir } = await escenario();
+    // Dos sueltos de antes y uno que entró con el código del otro Gerente (su historia).
+    const eidin = await m.cuenta('repartidor', 'Eidin Ejemplo');
+    const jean = await m.cuenta('repartidor', 'Jean Ejemplo');
+    const conCodigo = await m.cuenta('repartidor', 'Rosa Ejemplo');
+    for (const p of [eidin, jean, conCodigo]) await elegir(p.token, DOS);
+    await m.DB.prepare(
+      "INSERT INTO pedidos_linea (usuario_id, equipo_id, estado, resuelto_en) VALUES (?, 'eqnorte', 'aceptada', datetime('now'))",
+    )
+      .bind(conCodigo.id)
+      .run();
+    expect(await equipoDe(eidin.id)).toBeNull();
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/gerentes-zona/gz-eqsur/oficial',
+      {},
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.movidos).toBe(2);
+    expect(await equipoDe(eidin.id)).toBe('eqsur');
+    expect(await equipoDe(jean.id)).toBe('eqsur');
+    expect(await equipoDe(conCodigo.id)).toBeNull();
+    // Uno nuevo, sin código: al oficial.
+    const nuevo = await m.cuenta('repartidor', 'Pedro Ejemplo');
+    await elegir(nuevo.token, DOS);
+    expect(await equipoDe(nuevo.id)).toBe('eqsur');
+    // Queda en la auditoría quién lo marcó.
+    const aud = await m.DB.prepare(
+      "SELECT 1 AS si FROM auditoria_admin WHERE accion = 'gerente_oficial' AND objeto = 'gerente:gz-eqsur'",
+    ).first();
+    expect(aud).not.toBeNull();
+  });
+
+  it('un conductor o un cliente no puede marcar al oficial', async () => {
+    const { m } = await escenario();
+    const x = await m.cuenta('repartidor', 'Otro Ejemplo');
+    expect(
+      (await m.llamar('POST', '/datos/admin/gerentes-zona/gz-eqsur/oficial', {}, x.token)).estado,
+    ).toBe(403);
   });
 });

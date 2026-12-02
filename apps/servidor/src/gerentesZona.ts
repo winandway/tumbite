@@ -15,6 +15,7 @@ import type { Env } from './env';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { notificar } from './notificaciones';
 import { codigoDeEquipo, listarEquipos } from './programaReferidos';
+import { gerenteOficialDe } from './equipoAutomatico';
 import { ErrorDatos } from './validar';
 
 /**
@@ -186,6 +187,18 @@ export async function cargoDeUsuario(db: D1Database, usuarioId: string) {
     )
     .bind(usuarioId)
     .first<FilaCargo>();
+}
+
+/** C-GERENTE-OFICIAL: ¿su ciudad tiene varios Gerentes activos? ¿es él el oficial? */
+async function oficialEnZona(db: D1Database, g: Pick<FilaCargo, 'zona_id' | 'usuario_id'>) {
+  const [n, oficial] = await Promise.all([
+    db
+      .prepare('SELECT COUNT(*) AS n FROM gerentes_zona WHERE zona_id = ? AND fin_en IS NULL')
+      .bind(g.zona_id)
+      .first<{ n: number }>(),
+    gerenteOficialDe(db, g.zona_id),
+  ]);
+  return { variosEnZona: Number(n?.n ?? 0) > 1, oficial: oficial === g.usuario_id };
 }
 
 /** Cuándo deja de ganar: `inicio + meses`; null = sin vencimiento (acuerdo de fundador). */
@@ -611,6 +624,8 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
     finEn: g.fin_en,
     venceEn: venceDe(g, p),
     acuerdoAceptadoEn: acuerdoVigente(g),
+    // C-GERENTE-OFICIAL: si su ciudad tiene varios Gerentes, y si él es el oficial.
+    ...(await oficialEnZona(db, g)),
     equipo: {
       id: g.equipo_id,
       codigo: String(equipo?.codigo ?? ''),

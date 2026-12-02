@@ -223,6 +223,48 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     );
   });
 
+  it('C-GERENTE-OFICIAL: con varios Gerentes en la ciudad, «Hacer oficial de la zona» pide confirmación y llama a la ruta; el oficial lleva su insignia', async () => {
+    const llamadas = servidor({
+      'GET /datos/admin/gerentes-zona': () => [
+        200,
+        LISTA([
+          G({ variosEnZona: true, oficial: false }),
+          G({
+            id: 'gz-2',
+            usuarioId: 'u2',
+            nombre: 'Otra Persona',
+            variosEnZona: true,
+            oficial: true,
+          }),
+        ]),
+      ],
+      'POST /datos/admin/gerentes-zona/gz-1/oficial': () => [200, { movidos: 3 }],
+    });
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const otra = await screen.findByTestId('gerente-gz-2');
+    expect(within(otra).getByText('Oficial de la zona')).toBeInTheDocument();
+    expect(within(otra).queryByRole('button', { name: 'Hacer oficial de la zona' })).toBeNull();
+    const tarjeta = screen.getByTestId('gerente-gz-1');
+    await userEvent.click(
+      within(tarjeta).getByRole('button', { name: 'Hacer oficial de la zona' }),
+    );
+    expect(confirmar).toHaveBeenCalled();
+    await waitFor(() => expect(llamadas.some((c) => c.ruta.endsWith('/gz-1/oficial'))).toBe(true));
+    expect(
+      await within(tarjeta).findByText(/3 conductores pasaron a su equipo/),
+    ).toBeInTheDocument();
+  });
+
+  it('con un solo Gerente en la ciudad no hay botón de oficial', async () => {
+    servidor({
+      'GET /datos/admin/gerentes-zona': () => [200, LISTA([G({ variosEnZona: false })])],
+    });
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const tarjeta = await screen.findByTestId('gerente-gz-1');
+    expect(within(tarjeta).queryByRole('button', { name: 'Hacer oficial de la zona' })).toBeNull();
+  });
+
   it('ascender pide confirmación y llama a la ruta', async () => {
     const llamadas = servidor({
       'GET /datos/admin/gerentes-zona': () => [200, LISTA()],

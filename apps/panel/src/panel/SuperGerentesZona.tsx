@@ -53,6 +53,9 @@ export type Gerente = {
   inicioEn: string;
   finEn: string | null;
   venceEn: string | null;
+  /** C-GERENTE-OFICIAL: su ciudad tiene varios Gerentes; y si él es el oficial (lo nuevo sin código va a él). */
+  variosEnZona?: boolean;
+  oficial?: boolean;
   acuerdoAceptadoEn: string | null;
   equipo: {
     id: string;
@@ -127,6 +130,12 @@ const T = {
     pagadaEl: (f: string, r: string) => `Pagada el ${f}${r ? ` · ${r}` : ''}`,
     marcada: 'Listo: quedó marcada como pagada.',
     ascender: 'Ascender a Director de Zona',
+    oficial: 'Oficial de la zona',
+    hacerOficial: 'Hacer oficial de la zona',
+    confirmarOficial: (n: string) =>
+      `¿Hacer a ${n} el Gerente oficial de su ciudad? Quien entre sin código va a su equipo, y los conductores de la ciudad que están sin equipo pasan a él ahora. A quien entró con el código de otro Gerente no se le mueve.`,
+    oficialListo: (n: number) =>
+      `Listo: es el oficial de la zona. ${n} conductores pasaron a su equipo.`,
     confirmarAscender: (n: string, p: number) =>
       `¿Ascender a ${n} a Director de Zona? Desde ahora gana ${p} % extra de lo que Divoox gana con su equipo.`,
     ascendido: 'Listo: ahora es Director de Zona.',
@@ -201,6 +210,12 @@ const T = {
     pagadaEl: (f: string, r: string) => `Paid on ${f}${r ? ` · ${r}` : ''}`,
     marcada: 'Done: it’s marked as paid.',
     ascender: 'Promote to Zone Director',
+    oficial: 'Official for the zone',
+    hacerOficial: 'Make official for the zone',
+    confirmarOficial: (n: string) =>
+      `Make ${n} the official Zone Manager of their city? Anyone who joins without a code goes to their team, and the city’s drivers without a team move to it now. Anyone who joined with another Manager’s code stays put.`,
+    oficialListo: (n: number) =>
+      `Done: they are the official for the zone. ${n} drivers moved to their team.`,
     confirmarAscender: (n: string, p: number) =>
       `Promote ${n} to Zone Director? From now on they earn an extra ${p}% of what Divoox earns with their team.`,
     ascendido: 'Done: they are now a Zone Director.',
@@ -484,6 +499,25 @@ function TarjetaGerente({
       setEnviando(false);
     }
   }
+  const hacerOficial = () => {
+    if (!window.confirm(t.confirmarOficial(g.nombre))) return;
+    void (async () => {
+      setEnviando(true);
+      try {
+        const r = await pedir<{ movidos: number }>(
+          'POST',
+          `/datos/admin/gerentes-zona/${encodeURIComponent(g.id)}/oficial`,
+          {},
+        );
+        setAviso({ ok: true, texto: t.oficialListo(r.movidos) });
+        alCambiar();
+      } catch (e) {
+        setAviso({ ok: false, texto: errorGerente(e, idioma) });
+      } finally {
+        setEnviando(false);
+      }
+    })();
+  };
   const ascender = () => {
     if (!window.confirm(t.confirmarAscender(g.nombre, extraDirector))) return;
     void accion('ascender', {}, t.ascendido);
@@ -508,6 +542,7 @@ function TarjetaGerente({
           <span>{g.nombre}</span> <ChuloGerente si idioma={idioma} director={director} />
         </h3>
         <Insignia tono="hecho">{cargo}</Insignia>
+        {g.variosEnZona && g.oficial ? <Insignia tono="hecho">{t.oficial}</Insignia> : null}
       </div>
       <dl className="gz-datos">
         <dt>{t.zona}</dt>
@@ -665,6 +700,17 @@ function TarjetaGerente({
           ) : null}
           {abierto === null ? (
             <div className="gz-acciones">
+              {g.variosEnZona && !g.oficial ? (
+                <button
+                  type="button"
+                  className="boton secundario chico"
+                  disabled={enviando}
+                  onClick={hacerOficial}
+                  data-testid={`hacer-oficial-${g.id}`}
+                >
+                  {t.hacerOficial}
+                </button>
+              ) : null}
               {director ? null : (
                 <button
                   type="button"
