@@ -24,7 +24,8 @@ export type BonoBienvenida =
         | 'presupuesto_agotado'
         | 'sin_ciudad'
         | 'celular_ya_usado'
-        | 'regalo_apagado';
+        | 'regalo_apagado'
+        | 'tope_ciudad';
       monto?: number;
       moneda?: string;
     };
@@ -102,6 +103,9 @@ export function partesBono(
     celular_ya_usado: en
       ? 'That phone number already received it on another account (one per phone).'
       : 'Ese celular ya lo recibió en otra cuenta (uno por número).',
+    tope_ciudad: en
+      ? 'When they confirmed, their city had reached its gift limit (per 24 hours or its budget) and the gift for all accounts had used up its budget. It doesn’t arrive on its own.'
+      : 'Cuando confirmó, su ciudad ya había llegado a su tope de regalos (de 24 horas o de presupuesto) y el regalo para todas las cuentas había usado su presupuesto. No le llega solo.',
     regalo_apagado: en
       ? 'The welcome gift for customers is turned off.'
       : 'El regalo de bienvenida de los clientes está apagado.',

@@ -84,7 +84,7 @@ export const CUENTA_REAL_SQL = `COALESCE(u.es_prueba, 0) = 0
   AND lower(u.correo) NOT IN (SELECT lower(r.correo) FROM revisores r)`;
 
 /** Lo ya regalado por esta regla (conductores y clientes reales), para el presupuesto. */
-const SQL_GASTADO = `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c
+export const SQL_GASTADO = `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c
     WHERE c.tipo = 'regalo_nuevo' AND c.motivo = '${MOTIVO_CONDUCTOR}')
   + (SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = '${REGLA_TODAS}')`;
 

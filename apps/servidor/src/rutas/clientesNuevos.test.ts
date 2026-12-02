@@ -131,4 +131,27 @@ describe('C-CLIENTES-PANEL · clientes nuevos', () => {
     const nadie = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, c.token);
     expect(nadie.estado).toBe(403);
   });
+
+  it('confirmado sin regalo y sin presupuesto: dice que no le llega solo, nunca «en camino»', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    // El regalo para todas encendido pero sin presupuesto que alcance para uno más.
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('regalo_todas_las_cuentas', ?)",
+    )
+      .bind(JSON.stringify({ activo: true, monto: 500, presupuesto: 0 }))
+      .run();
+    const c = await m.cuenta('cliente', 'Vanessa Tarde');
+    await m.DB.prepare(
+      "UPDATE usuarios SET zona_id = ?, telefono = '+15555550303', telefono_verificado_en = datetime('now') WHERE id = ?",
+    )
+      .bind(ZONA, c.id)
+      .run();
+    const r = await m.llamar('GET', '/datos/admin/clientes-nuevos?tz=0', undefined, admin.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.lista.find((x: { id: string }) => x.id === c.id).bono).toMatchObject({
+      estado: 'sin_derecho',
+      motivo: 'tope_ciudad',
+    });
+  });
 });
