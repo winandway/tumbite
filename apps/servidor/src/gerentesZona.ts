@@ -342,8 +342,9 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
     const { desde, hasta } = ventanaSemana(g, semana, p);
     const filas = await calcularVentana(db, g, desde, hasta, p);
     if (!filas.length) continue;
+    const conId = filas.map((l) => ({ ...l, id: nuevoId() }));
     const r = await db.batch(
-      filas.map((l) =>
+      conId.map((l) =>
         db
           .prepare(
             `INSERT OR IGNORE INTO gerente_liquidaciones (id, gerente_id, semana, moneda, saldo_vendido, comision_equipo,
@@ -351,7 +352,7 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
-            nuevoId(),
+            l.id,
             g.id,
             semana,
             l.moneda,
@@ -366,8 +367,99 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
       ),
     );
     escritas += r.reduce((s, x) => s + Number(x.meta?.changes ?? 0), 0);
+    // C-GERENTE-POR-VIAJE: la parte de cada viaje, solo para las liquidaciones que nacieron ahora.
+    const nuevas = conId.filter((_, i) => Number(r.at(i)?.meta?.changes ?? 0) > 0);
+    if (nuevas.length) await guardarPartesPorViaje(db, g, semana, desde, hasta, nuevas);
   }
   return escritas;
+}
+
+/**
+ * C-GERENTE-POR-VIAJE (2 dic 2026, Richard por Gerencia: «el rastro por viaje para las métricas»).
+ * La parte del Gerente de Zona en CADA comisión de su equipo, guardada al liquidar la semana. No cambia
+ * cuánto gana nadie: la liquidación sigue siendo el porcentaje del total de la semana (redondeado hacia
+ * abajo), y ese mismo total se reparte entre las comisiones en proporción a cada una, con los centavos
+ * sueltos a las de mayor fracción, para que la suma por viaje cuadre AL CENTAVO con la liquidación. Va
+ * en su propia tabla y no en el libro: es un rastro, no dinero que se mueve.
+ */
+export function repartirParte(comisiones: number[], pct: number, total: number): number[] {
+  const exactas = comisiones.map((c, i) => ({ i, x: (c * pct) / 100 }));
+  const base = exactas.map(({ x }) => Math.floor(x));
+  const falta = total - base.reduce((a, b) => a + b, 0);
+  // Los centavos que faltan (o sobran) van a las comisiones de mayor (o menor) fracción, uno a cada una.
+  const porResto = [...exactas].sort(
+    (a, b) => b.x - Math.floor(b.x) - (a.x - Math.floor(a.x)) || a.i - b.i,
+  );
+  const elegidas = falta >= 0 ? porResto : [...porResto].reverse();
+  const ajuste = new Map<number, number>();
+  for (let k = 0; k < Math.abs(falta); k++) {
+    const e = elegidas.at(k % elegidas.length);
+    if (e) ajuste.set(e.i, (ajuste.get(e.i) ?? 0) + Math.sign(falta));
+  }
+  return base.map((b, i) => b + (ajuste.get(i) ?? 0));
+}
+
+async function guardarPartesPorViaje(
+  db: D1Database,
+  g: FilaCargo,
+  semana: string,
+  desde: string,
+  hasta: string,
+  liquidaciones: (LiquidacionGerente & { id: string })[],
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT l.id, l.moneda, l.monto, l.referencia, l.pedido_id FROM libro l
+         JOIN miembros_equipo m ON m.equipo_id = ?1 AND m.usuario_id <> ?2
+           AND instr(l.referencia, ':' || m.usuario_id || ':') > 0 AND l.creado_en >= m.creado_en
+        WHERE l.cuenta_id = ?3 AND l.bolsillo = 'comisiones' AND l.creado_en >= ?4 AND l.creado_en < ?5
+        ORDER BY l.creado_en, l.id`,
+    )
+    .bind(g.equipo_id, g.usuario_id, CUENTA_TUMBITE, desde, hasta)
+    .all<{
+      id: string;
+      moneda: string;
+      monto: number;
+      referencia: string;
+      pedido_id: string | null;
+    }>();
+  const sentencias: D1PreparedStatement[] = [];
+  for (const liq of liquidaciones) {
+    if (liq.montoEquipo <= 0) continue;
+    const lineas = results.filter((x) => x.moneda === liq.moneda);
+    const partes = repartirParte(
+      lineas.map((x) => Number(x.monto)),
+      liq.pctEquipo,
+      liq.montoEquipo,
+    );
+    lineas.forEach((x, i) => {
+      const parte = partes.at(i) ?? 0;
+      const ref = String(x.referencia ?? '');
+      const op = ref.startsWith('reserva_viaje:') ? (ref.split(':')[1] ?? null) : null;
+      sentencias.push(
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO gerente_partes_viaje (id, liquidacion_id, gerente_id, semana, moneda, libro_id,
+               operacion_id, pedido_id, comision, pct, parte)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            nuevoId(),
+            liq.id,
+            g.id,
+            semana,
+            liq.moneda,
+            x.id,
+            op,
+            x.pedido_id,
+            Number(x.monto),
+            liq.pctEquipo,
+            parte,
+          ),
+      );
+    });
+  }
+  if (sentencias.length) await db.batch(sentencias);
 }
 
 /**

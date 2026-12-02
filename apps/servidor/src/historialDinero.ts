@@ -6,9 +6,9 @@
  * regalos. SOLO LEE lo que ya guardan el libro y las tablas de cada operación: no inventa cifras ni
  * escribe nada por mirar.
  *
- * Lo que la base NO guarda por viaje queda en `null` y se dice en `faltan` (nunca un cero inventado):
- * - La parte del Gerente de Zona: se liquida por semana sobre la comisión de todo su equipo
- *   (`gerente_liquidaciones`), no viaje por viaje.
+ * Lo que la base todavía no tiene queda en `null` y se dice en `faltan` (nunca un cero inventado):
+ * - La parte del Gerente de Zona se guarda por viaje al liquidar la semana (`gerente_partes_viaje`,
+ *   C-GERENTE-POR-VIAJE); antes de eso, o sin Gerente, va vacía.
  */
 
 export type FilaHistorial = {
@@ -32,7 +32,7 @@ export type FilaHistorial = {
   /** La parte en Pago Móvil, si la hubo. */
   pagoMovil: number | null;
   comisionDivoox: number | null;
-  /** No se guarda por viaje (ver arriba): siempre null hasta guardarlo. */
+  /** La parte del Gerente de Zona, cuando la semana ya se liquidó (ver arriba). */
   comisionGerente: number | null;
   /** Lo que se llevó el conductor: el total menos la comisión de Divoox (pedidos: lo que guarda el pedido). */
   conductorRecibe: number | null;
@@ -40,7 +40,7 @@ export type FilaHistorial = {
 
 export const FALTAN_HISTORIAL = {
   comisionGerente:
-    'La parte del Gerente de Zona no se guarda por viaje: se liquida cada semana sobre la comisión de todo su equipo.',
+    'La parte del Gerente de Zona aparece cuando se liquida la semana (cada lunes); en la semana en curso, y en viajes de conductores sin Gerente, va vacía.',
 } as const;
 
 const n = (x: unknown) => Number(x ?? 0);
@@ -74,7 +74,8 @@ export async function leerHistorial(
                   WHERE c.operacion_id = o.id AND sl.tipo = 'prepago') AS saldo_prepago,
                 (SELECT SUM(lb.monto) FROM libro lb
                   WHERE lb.bolsillo = 'comisiones' AND lb.concepto = 'comision_viaje'
-                    AND lb.referencia >= 'reserva_viaje:' || o.id || ':' AND lb.referencia < 'reserva_viaje:' || o.id || ';') AS comision
+                    AND lb.referencia >= 'reserva_viaje:' || o.id || ':' AND lb.referencia < 'reserva_viaje:' || o.id || ';') AS comision,
+                (SELECT SUM(gp.parte) FROM gerente_partes_viaje gp WHERE gp.operacion_id = o.id) AS gerente
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN usuarios uc ON uc.id = o.cliente_id
            LEFT JOIN usuarios ud ON ud.id = o.conductor_id
@@ -88,7 +89,8 @@ export async function leerHistorial(
       .prepare(
         `SELECT p.id, COALESCE(p.entregado_en, p.creado_en) AS fecha, r.nombre AS restaurante, p.direccion,
                 p.cliente_id, uc.nombre AS cliente, p.repartidor_id, ud.nombre AS conductor,
-                p.moneda, p.total, p.metodo_pago, p.comision, p.pago_repartidor
+                p.moneda, p.total, p.metodo_pago, p.comision, p.pago_repartidor,
+                (SELECT SUM(gp.parte) FROM gerente_partes_viaje gp WHERE gp.pedido_id = p.id) AS gerente
            FROM pedidos p
            LEFT JOIN restaurantes r ON r.id = p.restaurante_id
            LEFT JOIN usuarios uc ON uc.id = p.cliente_id
@@ -141,7 +143,7 @@ export async function leerHistorial(
       saldoPrepago: n(r.saldo_prepago),
       pagoMovil: r.pago_movil_parte == null ? null : n(r.pago_movil_parte),
       comisionDivoox: comision,
-      comisionGerente: null,
+      comisionGerente: r.gerente == null ? null : n(r.gerente),
       conductorRecibe: comision == null ? null : total - comision,
     });
   }
@@ -164,7 +166,7 @@ export async function leerHistorial(
       saldoPrepago: 0,
       pagoMovil: null,
       comisionDivoox: r.comision == null ? null : n(r.comision),
-      comisionGerente: null,
+      comisionGerente: r.gerente == null ? null : n(r.gerente),
       conductorRecibe: r.pago_repartidor == null ? null : n(r.pago_repartidor),
     });
   for (const r of (movs?.results ?? []) as Record<string, unknown>[])

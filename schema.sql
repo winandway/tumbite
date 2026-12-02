@@ -6261,6 +6261,27 @@ CREATE TABLE IF NOT EXISTS camila_formularios (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-GERENTE-POR-VIAJE (2 dic 2026, Richard por Gerencia): la parte del Gerente de Zona en cada comisión de
+-- su equipo, guardada al liquidar la semana (la suma por liquidación cuadra al centavo con
+-- gerente_liquidaciones.monto_equipo). Es un rastro para las métricas, no dinero que se mueve.
+CREATE TABLE IF NOT EXISTS gerente_partes_viaje (
+  id TEXT PRIMARY KEY,
+  liquidacion_id TEXT NOT NULL,
+  gerente_id TEXT NOT NULL,
+  semana TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  libro_id TEXT NOT NULL,
+  operacion_id TEXT,
+  pedido_id TEXT,
+  comision INTEGER NOT NULL,
+  pct INTEGER NOT NULL,
+  parte INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS gerente_partes_viaje_unica ON gerente_partes_viaje(liquidacion_id, libro_id);
+CREATE INDEX IF NOT EXISTS gerente_partes_viaje_operacion ON gerente_partes_viaje(operacion_id) WHERE operacion_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS gerente_partes_viaje_pedido ON gerente_partes_viaje(pedido_id) WHERE pedido_id IS NOT NULL;
+
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
 -- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada

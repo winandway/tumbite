@@ -7,7 +7,7 @@ import { TAREAS_RELOJ } from './rutas/operacion';
 import { queTeFalta } from './queTeFalta';
 import { barraActivacion } from './activacion';
 import { fichaKyc } from './kycSimple';
-import { esGerenteSql, liquidarSemana, liquidarSemanaPasada } from './gerentesZona';
+import { esGerenteSql, liquidarSemana, liquidarSemanaPasada, repartirParte } from './gerentesZona';
 import { ACUERDO_GERENTE_ANTERIOR, ACUERDO_GERENTE_VERSION } from '@tumbite/compartido';
 
 /**
@@ -386,6 +386,55 @@ const leerLiq = (m: Awaited<ReturnType<typeof conGanancias>>['m'], gid: string) 
     .bind(gid)
     .all()
     .then((r) => r.results);
+
+describe('C-GERENTE-POR-VIAJE: la parte del Gerente en cada viaje cuadra al centavo con la semana', () => {
+  it('el reparto suma exacto lo de la semana, aunque cada viaje tenga centavos sueltos', () => {
+    expect(repartirParte([1, 1, 1], 50, 1)).toEqual([1, 0, 0]);
+    expect(repartirParte([1000, 500, -200], 15, 195)).toEqual([150, 75, -30]);
+    for (const [c, pct] of [
+      [[333, 333, 334], 15],
+      [[7, 11, 13, 17], 33],
+      [[999, 1, -500], 20],
+    ] as [number[], number][]) {
+      const total = Math.floor((c.reduce((a, b) => a + b, 0) * pct) / 100);
+      expect(repartirParte(c, pct, total).reduce((a, b) => a + b, 0)).toBe(total);
+    }
+  });
+
+  it('al liquidar la semana guarda la parte de cada viaje y su suma es la liquidación', async () => {
+    const { m, g } = await conGanancias();
+    await liquidarSemana(m.DB, SEMANA);
+    const liq = (
+      await m.DB.prepare(
+        'SELECT id, moneda, monto_equipo FROM gerente_liquidaciones WHERE gerente_id = ?',
+      )
+        .bind(g.id)
+        .all<{ id: string; moneda: string; monto_equipo: number }>()
+    ).results;
+    expect(liq.length).toBeGreaterThan(0);
+    for (const l of liq) {
+      const suma = await m.DB.prepare(
+        'SELECT COALESCE(SUM(parte), 0) AS s, COUNT(*) AS n FROM gerente_partes_viaje WHERE liquidacion_id = ?',
+      )
+        .bind(l.id)
+        .first<{ s: number; n: number }>();
+      if (l.monto_equipo > 0) expect(suma?.n).toBeGreaterThan(0);
+      expect(Number(suma?.s)).toBe(Number(l.monto_equipo));
+    }
+    // El viaje op1 (1000 de comisión, 15 %) queda con su parte y su operación.
+    const op1 = await m.DB.prepare(
+      "SELECT parte, pct FROM gerente_partes_viaje WHERE operacion_id = 'op1'",
+    ).first<{ parte: number; pct: number }>();
+    expect(op1).toEqual({ parte: 150, pct: 15 });
+    // Repetir la liquidación no duplica nada.
+    await liquidarSemana(m.DB, SEMANA);
+    const n = await m.DB.prepare('SELECT COUNT(*) AS n FROM gerente_partes_viaje').first<{
+      n: number;
+    }>();
+    // Tres comisiones en dólares y una en bolívares.
+    expect(n?.n).toBe(4);
+  });
+});
 
 describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
   it('15 % de lo que Divoox gana con su equipo desde que cada uno entró, por moneda; el 10 % del saldo NO se paga aquí otra vez; repetir no duplica', async () => {

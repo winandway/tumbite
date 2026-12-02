@@ -264,7 +264,7 @@ const HISTORIAL_EJEMPLO = {
   recortado: false,
   faltan: {
     comisionGerente:
-      'La parte del Gerente de Zona no se guarda por viaje: se liquida cada semana sobre la comisión de todo su equipo.',
+      'La parte del Gerente de Zona aparece cuando se liquida la semana (cada lunes); en la semana en curso, y en viajes de conductores sin Gerente, va vacía.',
   },
   filas: [
     {

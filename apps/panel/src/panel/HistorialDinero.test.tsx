@@ -12,7 +12,7 @@ const DATOS = {
   recortado: false,
   faltan: {
     comisionGerente:
-      'La parte del Gerente de Zona no se guarda por viaje: se liquida cada semana sobre la comisión de todo su equipo.',
+      'La parte del Gerente de Zona aparece cuando se liquida la semana (cada lunes); en la semana en curso, y en viajes de conductores sin Gerente, va vacía.',
   },
   filas: [
     {
@@ -67,14 +67,14 @@ describe('C-HISTORIAL-DINERO en el panel', () => {
     expect(viaje.textContent).toContain('Efectivo');
     expect(viaje.textContent).toMatch(/Del regalo\s*\$?3\.00/);
     expect(viaje.textContent).toMatch(/Comisión Divoox\s*\$?1\.50/);
-    expect(viaje.textContent).toContain('no se guarda por viaje');
+    expect(viaje.textContent).toContain('al cerrar la semana');
     expect(viaje.textContent).toMatch(/Recibió el conductor\s*\$?8\.50/);
     expect(regalo.textContent).toContain('Regalo · Regalo de bienvenida');
     const csv = screen.getByTestId('historial-csv');
     expect(csv.getAttribute('href')).toContain('persona=cli-1');
     expect(csv.getAttribute('href')).toContain('formato=csv');
     expect(screen.getByTestId('historial-dinero').textContent).toContain(
-      'no se guarda por viaje: se liquida cada semana',
+      'aparece cuando se liquida la semana',
     );
   });
 

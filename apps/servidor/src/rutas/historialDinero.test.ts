@@ -5,7 +5,7 @@ import { mundo } from '../pruebas/ayuda';
  * C-HISTORIAL-DINERO (2 dic 2026, Richard por Gerencia: «números reales y métricas para
  * inversionistas») — todos los países. Cada viaje con su precio, cómo pagó, lo que salió del regalo,
  * la comisión de Divoox y lo que recibió el conductor; recargas y regalos; y su CSV. Solo lee lo que
- * guarda el libro: lo que no se guarda por viaje (la parte del Gerente) va vacío, nunca un cero.
+ * guarda el libro: la parte del Gerente sale de su liquidación semanal; sin ella va vacía, nunca un cero.
  */
 const ZONA = 'US-FL-MIAMI';
 
@@ -49,6 +49,10 @@ async function escenario() {
     "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('lb-h1', 'tumbite', 'comisiones', 'US', 'USD', 150, 'comision_viaje', ?)",
     `reserva_viaje:op-h1:${conductor.id}:cobrada:divoox`,
   );
+  // La parte del Gerente de Zona de ese viaje, ya liquidada (C-GERENTE-POR-VIAJE).
+  await sql(
+    "INSERT INTO gerente_partes_viaje (id, liquidacion_id, gerente_id, semana, moneda, libro_id, operacion_id, comision, pct, parte) VALUES ('gp-h1', 'liq-h1', 'ger-h1', '2026-11-30', 'USD', 'lb-h1', 'op-h1', 150, 15, 22)",
+  );
   // Una recarga del saldo del conductor.
   await sql(
     "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES ('lb-h2', ?, 'prepago', 'US', 'USD', 2000, 'carga_manual', 'carga:h2')",
@@ -79,7 +83,7 @@ describe('C-HISTORIAL-DINERO', () => {
       saldoRegalo: 300,
       saldoPrepago: 0,
       comisionDivoox: 150,
-      comisionGerente: null,
+      comisionGerente: 22,
       conductorRecibe: 850,
     });
     expect(viaje.servicio).toContain('moto');
@@ -88,7 +92,7 @@ describe('C-HISTORIAL-DINERO', () => {
     });
     // La recarga del conductor no es de esta persona.
     expect(r.datos.filas.some((f: { id: string }) => f.id === 'lb-h2')).toBe(false);
-    expect(r.datos.faltan.comisionGerente).toMatch(/no se guarda por viaje/);
+    expect(r.datos.faltan.comisionGerente).toMatch(/cuando se liquida la semana/);
   });
 
   it('el total del rango incluye a todos; el CSV trae los montos en unidades y no se puede ver sin permiso', async () => {
@@ -103,7 +107,7 @@ describe('C-HISTORIAL-DINERO', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/csv');
     const csv = await res.text();
-    const [cabeza, ...lineas] = csv.replace(/^﻿/, '').split('\n');
+    const [cabeza, ...lineas] = csv.replace(/^\uFEFF/, '').split('\n');
     expect(cabeza).toContain('comision_divoox');
     const viaje = lineas.find((l) => l.includes('op-h1'))!;
     expect(viaje).toContain('10.00');
