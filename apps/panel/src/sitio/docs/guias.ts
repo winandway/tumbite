@@ -3064,6 +3064,11 @@ const es: SeccionDocs[] = [
             pie: 'Tu gente en una sola lista, primero quien tiene algo pendiente. Los nombres de la imagen son de ejemplo.',
           },
           {
+            src: '/docs/mi-equipo-clientes-es.webp',
+            alt: 'Clientes de tu ciudad en Mi equipo de Divoox Driver: cada cliente que llegó sin código con su nombre, si confirmó su celular y si ya hizo su primer viaje.',
+            pie: 'Solo el Gerente oficial de la ciudad ve a estos clientes, para ayudarles a empezar. Los nombres de la imagen son de ejemplo.',
+          },
+          {
             src: '/docs/invitar-enlace-es.webp',
             alt: 'Página del enlace de invitación: quién te invitó, a qué equipo, el código y los botones para crear la cuenta de conductor en la web o bajar Divoox Driver.',
             pie: 'Lo que ve tu invitado al abrir tu enlace. Los datos de la imagen son de ejemplo.',
@@ -9067,6 +9072,11 @@ const en: SeccionDocs[] = [
             src: '/docs/invitar-mi-equipo-en.webp',
             alt: 'My team in Divoox Driver: at the top the ready, the ones with pending steps and the online; below each person with their green check or red X, their online light and the open details with what they’re missing and the Call and WhatsApp buttons.',
             pie: 'Your people in a single list, anyone with something pending first. The names in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-clientes-en.webp',
+            alt: 'Customers in your city in My team on Divoox Driver: each customer who joined without a code with their name, whether they confirmed their phone and whether they took their first trip.',
+            pie: 'Only the official Zone Manager of the city sees these customers, to help them get started. The names in the image are examples.',
           },
           {
             src: '/docs/invitar-enlace-en.webp',
