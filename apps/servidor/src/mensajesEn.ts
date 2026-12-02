@@ -1283,6 +1283,11 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe la dirección del restaurante.', 'Enter the restaurant address.'],
   ['Escribe la placa del vehículo.', 'Enter the vehicle’s license plate.'],
   ['Escribe tu ciudad.', 'Enter your city.'],
+  ['Escribe el nombre de tu ciudad.', 'Enter the name of your city.'],
+  [
+    'La mejora de redacción no está disponible en este momento. Tu texto quedó igual.',
+    'Writing help isn’t available right now. Your text stayed the same.',
+  ],
   ['Escribe tu contraseña actual.', 'Enter your current password.'],
   ['Escribe tu contraseña para confirmar.', 'Enter your password to confirm.'],
   ['Escribe tu contraseña.', 'Enter your password.'],

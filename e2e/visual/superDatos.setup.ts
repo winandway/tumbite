@@ -136,6 +136,27 @@ setup('arma los datos del superadmin', async ({ request, page }) => {
     `SELECT id FROM camila_personas WHERE usuario_id = '${ids[2]}' LIMIT 1`,
   );
 
+  // C-TICKET-CUENTA y C-TICKET-ESPERA (2 dic 2026): Sofía se anotó en la lista de espera de una
+  // ciudad sin servicio y creó su cuenta de cliente cinco minutos después. Su ticket muestra la cuenta
+  // que coincide, la nota «Ya creó su cuenta el …» y la etiqueta de la lista de espera.
+  const sofia = await cuenta(
+    request,
+    'cliente',
+    'Sofía Méndez',
+    'sofia.mendez.visual@recorrido.test',
+    '+13055550114',
+  );
+  sqlLocalTexto(
+    `UPDATE usuarios SET creado_en = '2026-11-28 15:05:00', telefono_verificado_en = '2026-11-28 15:06:00' WHERE id = '${sofia.id}'`,
+  );
+  sqlLocalTexto(`INSERT INTO tickets (id, codigo, tipo, estado, nombre, correo, ciudad, idioma, asunto, creado_en, actualizado_en)
+    VALUES ('ticket-visual-espera', 'codigo-visual-espera-000000000000000000000', 'espera_comensal', 'abierto',
+      'Sofía Méndez', 'sofia.mendez.visual@recorrido.test', 'Ciudad Ejemplo', 'es',
+      'Lista de espera en Ciudad Ejemplo', '2026-11-28 15:00:00', '2026-11-28 15:00:00')`);
+  sqlLocalTexto(`INSERT INTO ticket_mensajes (id, ticket_id, autor, texto, creado_en)
+    VALUES ('tm-visual-espera', 'ticket-visual-espera', 'persona',
+      'Se anotó para pedir comida en Ciudad Ejemplo.', '2026-11-28 15:00:00')`);
+
   const ruta = await rutaSuperadmin(request, equipo);
   expect(ruta).toBeTruthy();
   writeFileSync(

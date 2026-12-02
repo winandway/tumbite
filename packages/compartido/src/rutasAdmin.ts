@@ -258,6 +258,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/tickets': 'tickets.responder',
   'PATCH /admin/tickets/:id': 'tickets.asignar',
   'POST /admin/tickets/:id/mensajes': 'tickets.responder',
+  // C-MEJORAR-REDACCION: mejora el texto de la respuesta antes de mandarla (no manda nada).
+  'POST /admin/tickets/:id/mejorar': 'tickets.responder',
   'POST /admin/tickets/plantillas': 'tickets.plantillas',
   'DELETE /admin/tickets/plantillas/:pid': 'tickets.plantillas',
   'GET /admin/quejas-config': 'tickets.ver',
@@ -857,6 +859,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/tickets': CONSULTA,
   'PATCH /admin/tickets/:id': ficha('ticket'),
   'POST /admin/tickets/:id/mensajes': ficha('ticket'),
+  'POST /admin/tickets/:id/mejorar': ficha('ticket'),
   'POST /admin/tickets/plantillas': CONFIG,
   'DELETE /admin/tickets/plantillas/:pid': CONFIG,
   'GET /admin/quejas-config': CONFIG,
