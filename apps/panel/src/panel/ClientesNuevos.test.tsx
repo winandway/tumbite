@@ -33,6 +33,10 @@ describe('C-CLIENTES-PANEL en el panel', () => {
     expect(luis.textContent).toContain('Le llega apenas confirme su celular con el código.');
     expect(luis.textContent).toContain('Sin pedidos todavía');
     expect(within(luis).getByTestId('marca-celular-no')).toBeTruthy();
+    // Ana y Luis entraron «hoy» (1 dic); Sara, el 30 nov.
+    expect(within(ana).getByTestId('cliente-nuevo-hoy').textContent).toBe('Nuevo hoy');
+    expect(within(luis).queryByTestId('cliente-nuevo-hoy')).toBeTruthy();
+    expect(within(sara).queryByTestId('cliente-nuevo-hoy')).toBeNull();
     expect(sara.textContent).toContain('Código de Gerente');
     expect(sara.textContent).toContain('Sin ciudad todavía');
     expect(sara.textContent).toContain('Ese celular ya lo recibió en otra cuenta');

@@ -72,6 +72,7 @@ const T = {
     cargando: 'Cargando los clientes nuevos…',
     origen: { meta: 'Anuncio de Meta', codigo: 'Código de Gerente', directo: 'Directo' },
     activo: 'Activo',
+    nuevoHoy: 'Nuevo hoy',
     inactivo: 'Suspendido',
     primerPedido: (d: string) => `Primer pedido: ${d}`,
     sinPedido: 'Sin pedidos todavía',
@@ -93,6 +94,7 @@ const T = {
     cargando: 'Loading new customers…',
     origen: { meta: 'Meta ad', codigo: 'Zone Manager code', directo: 'Direct' },
     activo: 'Active',
+    nuevoHoy: 'New today',
     inactivo: 'Suspended',
     primerPedido: (d: string) => `First order: ${d}`,
     sinPedido: 'No orders yet',
@@ -217,6 +219,11 @@ export function ClientesNuevos({
                   <Enlace a={`${base}/customers/${c.id}`} className="cn-nombre">
                     {c.nombre}
                   </Enlace>
+                  {c.alta.slice(0, 10) === p.hoy ? (
+                    <Insignia tono="hecho" testId="cliente-nuevo-hoy">
+                      {t.nuevoHoy}
+                    </Insignia>
+                  ) : null}
                   <MarcaVerificado
                     tipo="celular"
                     verificado={c.celularVerificado}
