@@ -47,6 +47,26 @@ function servidor(zonas: unknown[] = [ZONA], propuestas: unknown[] = []) {
       return new Response(
         JSON.stringify({ punto: { lat: 8.29, lng: -62.74 }, direccion: 'Castillito' }),
       );
+    if (u.includes('/aprobar-todas'))
+      return new Response(
+        JSON.stringify({
+          zona: { id: 'VE-BOL-GUAYANA', nombre: 'Puerto Ordaz y San Félix', moneda: 'USD' },
+          aplicado: Boolean(JSON.parse(String(init?.body ?? '{}')).confirmar),
+          aplicables: 1,
+          sinPunto: 1,
+          cambios: [
+            {
+              id: 'a',
+              lugar: 'Unare',
+              servicio: 'carro',
+              aplicable: true,
+              antes: 350,
+              despues: 250,
+            },
+            { id: 'b', lugar: 'UD-145', servicio: 'moto', aplicable: false },
+          ],
+        }),
+      );
     if (u.includes('/datos/admin/tabulador/propuestas/'))
       return new Response(JSON.stringify({ propuesta: {} }));
     if (u.includes('/datos/admin/tabulador')) return new Response(JSON.stringify({ propuestas }));
@@ -182,6 +202,41 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     expect(screen.getAllByText(/se aplica solo entre/).length).toBe(2);
   });
 
+  it('C-TABULADOR-APROBAR-TODAS: muestra viejo → nuevo de cada sector y aplica solo al confirmar', async () => {
+    const llamadas = servidor(
+      [],
+      [
+        {
+          id: 'a',
+          zona: 'VE-BOL-GUAYANA',
+          servicio: 'carro',
+          moneda: 'USD',
+          grupo: null,
+          lugar: 'Unare',
+          precio: 250,
+          estado: 'revisar',
+          calculado: 350,
+          rango: { minimo: 175, maximo: 700 },
+          punto: { lat: 8.27, lng: -62.75 },
+          precioAnterior: null,
+          rutaNueva: true,
+          creadaEn: '2026-12-02 10:00:00',
+        },
+      ],
+    );
+    render(<TabuladorPropuestas idioma="es" />);
+    await userEvent.click(await screen.findByTestId('aprobar-todas-VE-BOL-GUAYANA'));
+    const cambio = await screen.findByTestId('aprobar-todas-cambio');
+    expect(cambio.textContent).toMatch(/Unare.*3[.,]50.*→.*2[.,]50/);
+    expect(screen.getByText(/1 sin punto en el mapa/)).toBeTruthy();
+    // Mirar no aplica: la primera llamada va sin confirmar.
+    const todas = () => llamadas.filter((l) => l.url.includes('/aprobar-todas'));
+    expect(todas().map((l) => l.cuerpo)).toEqual([{ confirmar: false }]);
+    await userEvent.click(screen.getByTestId('aprobar-todas-confirmar'));
+    await waitFor(() => expect(todas().map((l) => l.cuerpo)).toContainEqual({ confirmar: true }));
+    expect(await screen.findByText('Listo: 1 precio aplicado.')).toBeTruthy();
+  });
+
   it('quien solo ve el tabulador (soporte) no tiene botones para aprobar ni deshacer', async () => {
     servidor(
       [],
@@ -218,5 +273,6 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     expect(await screen.findByText('Unare')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
+    expect(screen.queryByTestId('aprobar-todas-VE-BOL-GUAYANA')).toBeNull();
   });
 });

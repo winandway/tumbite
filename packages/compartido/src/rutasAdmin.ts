@@ -73,6 +73,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/tabulador/propuestas/:id/aprobar': 'viajes.aprobar_tabulador',
   'POST /admin/tabulador/propuestas/:id/rechazar': 'viajes.aprobar_tabulador',
   'POST /admin/tabulador/propuestas/:id/deshacer': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/zonas/:zona/aprobar-todas': 'viajes.aprobar_tabulador',
   'PUT /admin/tabulador/salidas/:zona': 'viajes.aprobar_tabulador',
   // C-LUGARES-PROPIOS (27 nov 2026): los lugares propios de cada ciudad (buscador de destino).
   'GET /admin/lugares-propios': 'viajes.ver',
@@ -689,6 +690,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/tabulador/propuestas/:id/aprobar': CONFIG,
   'POST /admin/tabulador/propuestas/:id/rechazar': CONFIG,
   'POST /admin/tabulador/propuestas/:id/deshacer': CONFIG,
+  'POST /admin/tabulador/zonas/:zona/aprobar-todas': CONFIG,
   'PUT /admin/tabulador/salidas/:zona': CONFIG,
   'GET /admin/lugares-propios': CONFIG,
   'POST /admin/lugares-propios': CONFIG,

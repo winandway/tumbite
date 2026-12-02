@@ -534,6 +534,96 @@ tabuladorZona.post('/admin/tabulador/propuestas/:id/aprobar', async (c) => {
   return c.json({ propuesta: propuestaPublica(await propuestaExistente(db, p.id)) });
 });
 
+/**
+ * C-TABULADOR-APROBAR-TODAS (2 dic 2026, Richard por Gerencia: «una sola acción "Aprobar todas las
+ * propuestas de esta ciudad", que muestre antes el cambio de cada precio y aplique todo junto»). Sin
+ * `confirmar`, solo MUESTRA (no escribe nada): cada propuesta por decidir de la ciudad con lo que el
+ * pasajero paga hoy y lo que pagaría (el pasajero paga el menor entre el precio fijo y la tarifa). Con
+ * `confirmar`, aplica todas las que tienen su punto, en UN lote, con su auditoría una por una y una
+ * de la acción entera. Las que no tienen punto quedan como estaban y se dicen.
+ */
+tabuladorZona.post('/admin/tabulador/zonas/:zona/aprobar-todas', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ confirmar: z.boolean().default(false) }).default({ confirmar: false }),
+  );
+  const zona = await zonaDe(db, c.req.param('zona'));
+  const salida = await salidaDe(db, zona);
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM tabulador_propuestas WHERE zona_id = ? AND estado IN ('pendiente', 'revisar')
+        ORDER BY grupo, lugar, servicio_id LIMIT 400`,
+    )
+    .bind(zona.id)
+    .all<FilaPropuesta>();
+  const cambios = [];
+  const sentencias: D1PreparedStatement[] = [];
+  for (const p of results) {
+    const punto = { lat: p.lat ?? undefined, lng: p.lng ?? undefined };
+    if (!puntoSeguro(zona, punto)) {
+      cambios.push({ id: p.id, lugar: p.lugar, servicio: p.servicio_id, aplicable: false });
+      continue;
+    }
+    const calculado = await calculadoPara(db, zona, p.servicio_id, salida, punto);
+    const ap = await sentenciasAplicar(
+      db,
+      p,
+      punto,
+      p.radio_km ?? RADIO_SECTOR_KM,
+      salida,
+      admin.id,
+    );
+    const hoy = Math.min(ap.anterior ?? Infinity, calculado ?? Infinity);
+    cambios.push({
+      id: p.id,
+      lugar: p.lugar,
+      grupo: p.grupo,
+      servicio: p.servicio_id,
+      aplicable: true,
+      precio: p.precio,
+      antes: Number.isFinite(hoy) ? hoy : null,
+      despues: calculado == null ? p.precio : Math.min(p.precio, calculado),
+    });
+    if (!d.confirmar) continue;
+    sentencias.push(
+      db
+        .prepare(
+          `UPDATE tabulador_propuestas SET estado = 'aplicada', calculado = ?, ruta_id = ?, ruta_nueva = ?,
+             precio_anterior = ?, decidida_por = ?, decidida_en = datetime('now')
+           WHERE id = ? AND estado IN ('pendiente', 'revisar')`,
+        )
+        .bind(calculado, ap.rutaId, ap.nueva ? 1 : 0, ap.anterior, admin.id, p.id),
+      ...ap.sentencias,
+      auditoria(db, admin.id, 'tabulador.aprobar', p.id, propuestaPublica(p), {
+        punto,
+        calculado,
+        enLote: true,
+      }),
+    );
+  }
+  const aplicables = cambios.filter((x) => x.aplicable).length;
+  if (d.confirmar && aplicables) {
+    sentencias.push(
+      auditoria(db, admin.id, 'tabulador.aprobar_todas', zona.id, null, {
+        aplicadas: aplicables,
+        sinPunto: cambios.length - aplicables,
+      }),
+    );
+    // Lotes de 100: una ciudad entera son unas 200 sentencias.
+    for (let i = 0; i < sentencias.length; i += 100) await db.batch(sentencias.slice(i, i + 100));
+    olvidarLugaresDe(zona.id);
+  }
+  return c.json({
+    zona: { id: zona.id, nombre: zona.nombre, moneda: zona.moneda },
+    aplicado: Boolean(d.confirmar && aplicables),
+    aplicables,
+    sinPunto: cambios.length - aplicables,
+    cambios,
+  });
+});
+
 tabuladorZona.post('/admin/tabulador/propuestas/:id/rechazar', async (c) => {
   const admin = exigir(c, 'admin');
   const db = base(c);

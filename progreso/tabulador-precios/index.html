@@ -3608,8 +3608,8 @@
         $('eB').textContent = destino(f, z);
         $('eTitulo').textContent = `Editar ${ZONAS[z].salida.corto} a ${destino(f, z)}`;
         $('eAyuda').textContent = prop
-          ? `${grupo(f.via, z)}. Es una propuesta: cambia el precio y queda esperando a Gerencia.`
-          : `${grupo(f.via, z)}. Está cerrado: tu precio entra como propuesta y, mientras tanto, sigue valiendo el actual.`;
+          ? `${grupo(f.via, z)}. Se guarda en este celular. Para que cuente en Divoox, toca «Guardar en Divoox» arriba.`
+          : `${grupo(f.via, z)}. Tu precio se guarda en este celular y, mientras tanto, sigue valiendo el actual. Para que cuente en Divoox, toca «Guardar en Divoox» arriba.`;
         $('eMoto').value = fmt(f.moto);
         $('eCarro').value = fmt(f.carro);
         vistaBs();
@@ -3671,7 +3671,7 @@
         }
         if (S.filas[z].some((x) => x.reemplaza === f.id && x.estado === 'propuesto'))
           return ($('eErr').textContent =
-            'Ya hay un cambio de este recorrido esperando a Gerencia. Edita ese.');
+            'Ya hay un cambio de este recorrido guardado en este celular. Edita ese.');
         S.filas[z].push({
           id: 'n' + Date.now(),
           via: f.via,
