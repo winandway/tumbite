@@ -44,11 +44,18 @@ export type VideoPublicado = {
   /** Lo que dice la pieza, en párrafos, en el idioma en que habla. */
   dice: readonly string[];
   enlaces: { youtube?: string; facebook?: string; instagram?: string; tiktok?: string };
+  /**
+   * C-VIDEO-CIUDAD (2 dic 2026, Gerencia): si la pieza es de UNA ciudad (su lanzamiento, su Gerente de
+   * Zona), su zona y los nombres con que la gente la nombra. Solo se ofrece a quien es de esa zona o
+   * pregunta por ella; a los demás, el video general de la misma guía.
+   */
+  ciudad?: { zona: string; nombres: readonly string[] };
 };
 
 export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'tucani-first-ride-gift',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
     idioma: 'es',
@@ -79,6 +86,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'tucani-motorbike-deliveries',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
     idioma: 'es',
@@ -109,6 +117,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'tucani-join-heriberto-team',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
     idioma: 'es',
@@ -139,6 +148,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'tucani-heriberto-is-looking-for-you',
+    ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
     idioma: 'es',
@@ -168,6 +178,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'guayana-taxi-join-yuswaldo-team',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -317,6 +328,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'hola-guayana-zone-team',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
     fecha: '2026-11-29',
     tipo: 'video',
     idioma: 'es',
@@ -356,7 +368,25 @@ export const videosEnSuIdioma = (idioma: Idioma) =>
   [...VIDEOS_PUBLICADOS].sort((a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma));
 
 /** La pieza que explica una guía de Docs («seccion/guia»), si la hay (en cualquier idioma). */
-export const videoDeGuia = (guia: string) => VIDEOS_PUBLICADOS.find((v) => v.guia === guia) ?? null;
+/** Sin tildes ni mayúsculas, para comparar nombres de ciudades. */
+const plano = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * C-VIDEO-CIUDAD: el video de una guía para quien mira. Una pieza de ciudad solo si es de esa zona o si
+ * nombra esa ciudad en lo que escribió; si no, la general (sin ciudad). Sin datos de quien mira (Docs,
+ * la portada), solo las generales.
+ */
+export const esParaQuien = (v: VideoPublicado, quien?: { zona?: string | null; texto?: string }) =>
+  !v.ciudad ||
+  (!!quien?.zona && quien.zona === v.ciudad.zona) ||
+  (!!quien?.texto && v.ciudad.nombres.some((n) => plano(quien.texto ?? '').includes(plano(n))));
+
+export const videoDeGuia = (guia: string, quien?: { zona?: string | null; texto?: string }) =>
+  VIDEOS_PUBLICADOS.find((v) => v.guia === guia && esParaQuien(v, quien)) ?? null;
 
 /** La página pública de la pieza en Docs. */
 export const paginaDePieza = (v: VideoPublicado, idioma: Idioma) =>

@@ -526,7 +526,8 @@ describe('examen: canales, videos e idioma del mensaje', () => {
     const cliente = await e.persona('cliente', 'Pedro Cliente');
     const texto = (await e.decir(cliente.token, '¿cómo pido un viaje en moto?')).datos
       .respuesta as string;
-    const video = VIDEOS_PUBLICADOS.find((v) => v.guia === 'ordering/ride-moto')!;
+    // C-VIDEO-CIUDAD: un cliente sin ciudad recibe el video general, no el de una ciudad.
+    const video = VIDEOS_PUBLICADOS.find((v) => v.guia === 'ordering/ride-moto' && !v.ciudad)!;
     expect(texto).toContain(`Ver el video → ${video.enlaces.youtube}`);
     expect(texto.split('\n').at(-1)).toMatch(
       /^Ver la guía con capturas → https:\/\/divoox\.com\/es\/docs\/ordering\/ride-moto$/,
@@ -553,7 +554,8 @@ describe('examen: canales, videos e idioma del mensaje', () => {
     const cliente = await e.persona('cliente', 'John Client');
     const texto = (await decirEn(e, cliente.token, 'How do I order a moto ride?', 'en')).datos
       .respuesta as string;
-    const video = VIDEOS_PUBLICADOS.find((v) => v.guia === 'ordering/ride-moto')!;
+    // C-VIDEO-CIUDAD: un cliente sin ciudad recibe el video general, no el de una ciudad.
+    const video = VIDEOS_PUBLICADOS.find((v) => v.guia === 'ordering/ride-moto' && !v.ciudad)!;
     expect(texto).toContain(`«${video.en.titulo}» (in Spanish)`);
     expect(texto).toContain(`Watch the video → ${video.enlaces.youtube}`);
     expect(texto.split('\n').at(-1)).toMatch(

@@ -901,7 +901,11 @@ export async function recibirMensaje(
       // mucho), en el idioma de la persona; y ningún enlace de Docs que no exista sale de aquí.
       respuesta = conEnlacesDeGuia(respuesta, idioma, modo === 'ia' && !c.noSupo ? c.guias : []);
       // C-CAMILA-REDES-VIDEOS: si la guía que enlaza tiene video, el video va debajo.
-      respuesta = conVideoRecomendado(respuesta, idioma);
+      // C-VIDEO-CIUDAD: el video de una ciudad solo para quien es de ahí o pregunta por ella.
+      respuesta = conVideoRecomendado(respuesta, idioma, {
+        zona: c.persona.zona_id,
+        texto: escrito,
+      });
       if (verdadYAlgoMas) {
         const verdad = segun(VERDAD, idioma);
         // La primera frase de la verdad («…no una persona.») y, debajo, la respuesta a su consulta.
