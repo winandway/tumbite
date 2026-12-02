@@ -325,6 +325,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-MIS-COMERCIOS: ligar un comercio que ya existía a «Mis comercios» de un Gerente.
   'POST /admin/comercios-equipo': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/ascender': 'dinero.configurar',
+  // C-GERENTE-OFICIAL: marcar al Gerente oficial de una ciudad con varios.
+  'POST /admin/gerentes-zona/:id/oficial': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/zona': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/quitar': 'dinero.configurar',
   'PUT /admin/gerentes-zona/porcentajes': 'dinero.configurar',
@@ -899,6 +901,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/gerentes-zona': DINERO,
   'POST /admin/comercios-equipo': DINERO,
   'POST /admin/gerentes-zona/:id/ascender': DINERO,
+  'POST /admin/gerentes-zona/:id/oficial': DINERO,
   'POST /admin/gerentes-zona/:id/zona': DINERO,
   'POST /admin/gerentes-zona/:id/quitar': DINERO,
   'PUT /admin/gerentes-zona/porcentajes': DINERO,

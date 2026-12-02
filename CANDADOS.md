@@ -9079,3 +9079,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué pasaba.** `conciliarCon` (en `apps/servidor/src/rutas/diagnostico.test.ts`) armaba una base entera nueva en cada uno de sus 26 usos; en la nube cargada LAN-2 (cuatro llamadas) pasó de los 5 s y frenó la verificación de una rama. Misma familia que C-REGALAR-RAPIDA.
 - **Qué se hizo.** Una sola base para todo el bloque; entre casos se borran solo las filas del pedido de prueba `zz-dual`. LAN-2 pasó de segundos a milésimas.
 - **Qué NO tocar.** No volver a armar un `mundo` por llamada dentro de una prueba que llama varias veces.
+
+## C-GERENTE-OFICIAL · Con varios Gerentes en una ciudad, lo nuevo sin código va al oficial (2 dic 2026, Richard por Gerencia) — todos los países
+
+- **Qué faltaba.** En El Vigía hay dos Gerentes (Elensi Llerena y Rubén Mendoza). Con varios Gerentes, quien entraba sin código quedaba «sin equipo» (C-EQUIPO-UNICO-GERENTE) y había conductores sueltos.
+- **Qué se hizo.** El Gerente oficial de una ciudad vive en `config` (`gerente_oficial:<zona>` = su cuenta; sin columna nueva). `entrarAlUnicoGerente` (`equipoAutomatico.ts`): con un solo Gerente, a él; con varios, al oficial (motivo `gerente_oficial_de_su_ciudad` en la auditoría). `POST /datos/admin/gerentes-zona/:id/oficial` (`dinero.configurar`) lo marca, deja `gerente_oficial` en `auditoria_admin` y pasa al oficial a los conductores de la ciudad sin equipo y SIN historia de equipo: nunca a quien entró con el código de otro Gerente, lo asignaron o lo sacaron a mano. Panel «Gerentes de Zona»: con varios Gerentes en la ciudad, «Hacer oficial de la zona» (con confirmación) y la insignia «Oficial de la zona».
+- **Candado.** `equipoAutomatico.test.ts` («al marcar al oficial…», rojo comprobado) y `gerentesZona.test.tsx`.
+- **Qué NO tocar.** No mover a quien tiene historia con otro Gerente. El otro Gerente conserva su cuenta, su código y lo que entra con su código.
+- **Límite.** Por ahora es para conductores (los clientes y el saldo no entran a equipos por ciudad).
