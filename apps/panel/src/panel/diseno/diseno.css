@@ -283,6 +283,14 @@
   align-items: center;
   gap: 0.25rem 0.5rem;
 }
+/* C-COMERCIOS-REVISOR (2 dic 2026): la insignia que dice una FRASE («Necesita que lo revises: …»)
+   baja de línea; a 375 px empujaba la página. Las demás siguen en un solo renglón. */
+.pd .insignia.frase-larga {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .pd-contenido .super-dl dd .insignia {
   white-space: normal;
   max-width: 100%;
