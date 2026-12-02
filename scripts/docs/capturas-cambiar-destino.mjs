@@ -30,9 +30,7 @@ for (const idioma of ['es', 'en'])
       '-quiet',
       '-q',
       '82',
-      '-resize',
-      '540',
-      '0',
+      // Las referencias ya salen al ancho del celular (escala CSS): no se agrandan.
       original,
       '-o',
       join(publicas, `recorrido-cambiar-destino-${nombre}-${idioma}.webp`),
