@@ -3128,6 +3128,43 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'zone-price-list',
+        titulo: 'El tabulador de tu zona (Gerente de Zona)',
+        resumen:
+          'Si eres Gerente de Zona, guardas los precios fijos de tu ciudad en Divoox. Los precios razonables se aplican al momento en la app; los demás los revisa Divoox.',
+        explicacion: [
+          'El tabulador son los precios fijos de moto y de carro desde la salida de tu ciudad hasta cada sector. Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona». Solo aparece si eres Gerente de Zona.',
+          'Escribe el sector y elígelo de la lista: así queda su punto en el mapa. Elige Moto o Carro y escribe el precio. Toca «Guardar precio».',
+          'Si el precio queda entre la mitad y el doble de lo que cobra la tarifa de tu ciudad por esa distancia, se aplica al momento y los pasajeros ya lo ven en la app. Si queda fuera de ese rango, Divoox lo revisa.',
+          'Si el sector no tiene su punto en el mapa, queda «Por revisar» y no se cobra como precio fijo hasta que se ubique.',
+          'Algunos precios pueden estar ya propuestos por Divoox. Si estás de acuerdo, toca «Confirmar» y queda como tuyo. Si no, guarda el tuyo: el precio nuevo reemplaza al anterior.',
+          'Si usas la página de referencia del tabulador, toca «Guardar en Divoox»: se abre el panel con tus precios y los mandas con un toque.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tabulador-gerente-celular-es.webp',
+            alt: 'Pantalla «Tabulador de mi zona» en el celular, con el sector, el servicio, el precio y el botón «Guardar precio».',
+            pie: 'Escribes el sector, eliges el servicio y pones el precio.',
+          },
+          {
+            src: '/docs/tabulador-gerente-escritorio-es.webp',
+            alt: 'El tabulador en la computadora, con los precios vigentes de cada sector y tus últimos cambios con su estado.',
+            pie: 'Ves los precios vigentes y en qué quedó cada cambio.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pongo los precios de mi ciudad?',
+          '¿Por qué mi precio dice «Lo revisa Divoox»?',
+          '¿Qué hago con los precios que propuso Divoox?',
+        ],
+        pasos: [
+          'Entra al panel web de Divoox con tu cuenta y abre «Tabulador de mi zona».',
+          'Escribe el sector y elígelo de la lista.',
+          'Elige Moto o Carro, escribe el precio y toca «Guardar precio».',
+          'Mira en «Tus últimos cambios» si se aplicó o si lo revisa Divoox.',
+        ],
+      },
+      {
         id: 'cash-out-with-a-divoox-agent',
         titulo: 'Cobrar tus ganancias en efectivo con tu Gerente de Zona',
         resumen:
@@ -9089,6 +9126,43 @@ const en: SeccionDocs[] = [
           'If you’re running low, top up with a code or ask your city team to add balance.',
           'Accept the trip: the commission is set aside. When you finish, it’s charged.',
           'If you have gifts to collect, tap “Move to my balance.”',
+        ],
+      },
+      {
+        id: 'zone-price-list',
+        titulo: 'Your zone price list (Zone Manager)',
+        resumen:
+          'If you are a Zone Manager, you save your city fixed prices in Divoox. Reasonable prices go live in the app right away; Divoox reviews the rest.',
+        explicacion: [
+          'The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” It only shows up if you are a Zone Manager.',
+          'Type the area and pick it from the list, so it gets its point on the map. Choose Moto or Car, type the price and tap “Save price.”',
+          'If the price is between half and double what your city fare charges for that distance, it goes live right away and riders see it in the app. If it is outside that range, Divoox reviews it.',
+          'If the area has no point on the map, it shows “To review” and no fixed price applies until it is placed.',
+          'Some prices may already be proposed by Divoox. If you agree, tap “Confirm” and it becomes yours. If not, save your own: the new price replaces the old one.',
+          'If you use the reference price page, tap “Guardar en Divoox”: the dashboard opens with your prices and you send them in one tap.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tabulador-gerente-celular-en.webp',
+            alt: 'The “My zone price list” screen on a phone, with the area, the service, the price and the “Save price” button.',
+            pie: 'Type the area, choose the service and enter the price.',
+          },
+          {
+            src: '/docs/tabulador-gerente-escritorio-en.webp',
+            alt: 'The price list on a computer, with the current prices of each area and your latest changes with their status.',
+            pie: 'See the current prices and how each change ended up.',
+          },
+        ],
+        preguntas: [
+          'How do I set my city prices?',
+          'Why does my price say “Divoox is reviewing it”?',
+          'What do I do with the prices Divoox proposed?',
+        ],
+        pasos: [
+          'Sign in to the Divoox web dashboard and open “My zone price list.”',
+          'Type the area and pick it from the list.',
+          'Choose Moto or Car, type the price and tap “Save price.”',
+          'Check “Your latest changes” to see whether it went live or Divoox is reviewing it.',
         ],
       },
       {
