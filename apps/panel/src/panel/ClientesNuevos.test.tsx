@@ -14,6 +14,12 @@ describe('C-CLIENTES-PANEL en el panel', () => {
     const caja = screen.getByTestId('clientes-nuevos');
     for (const t of ['Hoy', 'Ayer', 'Esta semana', 'Este mes', 'Mes pasado'])
       expect(within(caja).getAllByText(t).length).toBeGreaterThan(0);
+    const [ciudad, sinCiudad] = screen.getAllByTestId('cliente-ciudad') as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    expect(ciudad.textContent).toBe('Ciudad de EjemploHoy8Ayer3Esta semana11Este mes8Mes pasado4');
+    expect(sinCiudad.textContent).toContain('Sin ciudad todavía');
     const filas = screen.getAllByTestId('cliente-nuevo');
     expect(filas).toHaveLength(3);
     const [ana, luis, sara] = filas as [HTMLElement, HTMLElement, HTMLElement];

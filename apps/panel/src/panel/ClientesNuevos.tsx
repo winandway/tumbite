@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type BonoBienvenida, type Idioma, ErrorApi } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
-import { Metricas, Tabla, Tarjeta, TarjetaMetrica } from './armazon/Piezas';
+import { Metricas, Tarjeta, TarjetaMetrica } from './armazon/Piezas';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { Insignia } from './diseno/Insignia';
 import { MarcaVerificado } from './MarcaVerificado';
@@ -65,7 +65,6 @@ const T = {
     mesPasado: 'Mes pasado',
     desde: (d: string) => `desde el ${d}`,
     porCiudad: 'Por ciudad',
-    ciudad: 'Ciudad',
     sinCiudad: 'Sin ciudad todavía',
     lista: 'Los últimos 30 días',
     vacio: 'No hay clientes nuevos en los últimos 30 días.',
@@ -87,7 +86,6 @@ const T = {
     mesPasado: 'Last month',
     desde: (d: string) => `since ${d}`,
     porCiudad: 'By city',
-    ciudad: 'City',
     sinCiudad: 'No city yet',
     lista: 'Last 30 days',
     vacio: 'No new customers in the last 30 days.',
@@ -148,55 +146,67 @@ export function ClientesNuevos({
   return (
     <div className="clientes-nuevos" data-testid="clientes-nuevos">
       <h2 className="clientes-nuevos-titulo">{t.titulo}</h2>
-      <Metricas>
-        <TarjetaMetrica
-          etiqueta={t.hoy}
-          valor={tot.hoy}
-          icono="customers"
-          tono={tot.hoy > 0 ? 'exito' : 'neutro'}
-          detalle={cuando(p.hoy, idioma, false)}
-        />
-        <TarjetaMetrica
-          etiqueta={t.ayer}
-          valor={tot.ayer}
-          icono="customers"
-          detalle={cuando(p.ayer, idioma, false)}
-        />
-        <TarjetaMetrica
-          etiqueta={t.semana}
-          valor={tot.semana}
-          icono="customers"
-          detalle={t.desde(cuando(p.semana, idioma, false))}
-        />
-        <TarjetaMetrica
-          etiqueta={t.mes}
-          valor={tot.mes}
-          icono="customers"
-          detalle={t.desde(cuando(p.mes, idioma, false))}
-        />
-        <TarjetaMetrica etiqueta={t.mesPasado} valor={tot.mesPasado} icono="customers" />
-      </Metricas>
+      <div className="clientes-nuevos-metricas">
+        <Metricas>
+          <TarjetaMetrica
+            etiqueta={t.hoy}
+            valor={tot.hoy}
+            icono="customers"
+            tono={tot.hoy > 0 ? 'exito' : 'neutro'}
+            detalle={cuando(p.hoy, idioma, false)}
+          />
+          <TarjetaMetrica
+            etiqueta={t.ayer}
+            valor={tot.ayer}
+            icono="customers"
+            detalle={cuando(p.ayer, idioma, false)}
+          />
+          <TarjetaMetrica
+            etiqueta={t.semana}
+            valor={tot.semana}
+            icono="customers"
+            detalle={t.desde(cuando(p.semana, idioma, false))}
+          />
+          <TarjetaMetrica
+            etiqueta={t.mes}
+            valor={tot.mes}
+            icono="customers"
+            detalle={t.desde(cuando(p.mes, idioma, false))}
+          />
+          <TarjetaMetrica etiqueta={t.mesPasado} valor={tot.mesPasado} icono="customers" />
+        </Metricas>
+      </div>
       <Tarjeta titulo={t.porCiudad}>
-        <Tabla
-          vacio={t.sinCiudades}
-          columnas={[
-            { clave: 'ciudad', titulo: t.ciudad },
-            { clave: 'hoy', titulo: t.hoy, numero: true },
-            { clave: 'ayer', titulo: t.ayer, numero: true },
-            { clave: 'semana', titulo: t.semana, numero: true },
-            { clave: 'mes', titulo: t.mes, numero: true },
-            { clave: 'mesPasado', titulo: t.mesPasado, numero: true },
-          ]}
-          filas={datos.porCiudad.map((c) => ({
-            id: c.zonaId ?? 'sin-ciudad',
-            ciudad: c.zonaId ? (c.ciudad ?? c.zonaId) : t.sinCiudad,
-            hoy: c.hoy,
-            ayer: c.ayer,
-            semana: c.semana,
-            mes: c.mes,
-            mesPasado: c.mesPasado,
-          }))}
-        />
+        {/* Una fila por ciudad con sus cinco números: a 375 cabe sin barra de lado a lado. */}
+        {datos.porCiudad.length === 0 ? (
+          <p className="clientes-nuevos-vacio">{t.sinCiudades}</p>
+        ) : (
+          <ul className="cn-ciudades">
+            {datos.porCiudad.map((c) => (
+              <li key={c.zonaId ?? 'sin-ciudad'} data-testid="cliente-ciudad">
+                <strong className="cn-ciudad">
+                  {c.zonaId ? (c.ciudad ?? c.zonaId) : t.sinCiudad}
+                </strong>
+                <dl className="cn-numeros">
+                  {(
+                    [
+                      [t.hoy, c.hoy],
+                      [t.ayer, c.ayer],
+                      [t.semana, c.semana],
+                      [t.mes, c.mes],
+                      [t.mesPasado, c.mesPasado],
+                    ] as const
+                  ).map(([etiqueta, n]) => (
+                    <div key={etiqueta}>
+                      <dt>{etiqueta}</dt>
+                      <dd>{n}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
       </Tarjeta>
       <Tarjeta titulo={t.lista}>
         {datos.lista.length === 0 ? (
