@@ -19,7 +19,12 @@ const TWILIO = {
 describe('regalar un pedido', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  async function pedir(extra: Record<string, unknown>) {
+  /**
+   * El mundo con su restaurante abierto, UNA vez por caso. C-REGALAR-RAPIDA (1 dic 2026): antes cada
+   * pedido armaba su mundo entero (base nueva, tres cuentas con su clave cifrada, restaurante, plato);
+   * el segundo caso hacía cuatro y en la nube cargada pasaba de los 5 s y frenaba main.
+   */
+  async function preparar() {
     const sms: { To: string; Body: string }[] = [];
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (url.includes('twilio.com')) {
@@ -51,23 +56,27 @@ describe('regalar un pedido', () => {
       dueno.token,
     );
     await m.abrir(dueno.token);
-    const pedido = await m.llamar(
-      'POST',
-      '/datos/pedidos',
-      {
-        restauranteId: rid,
-        lineas: [{ platoId: plato.datos.plato.id, cantidad: 1 }],
-        propinaCentavos: 200,
-        direccion: '200 Calle Prueba, Miami',
-        ...extra,
-      },
-      cliente.token,
-    );
-    return { m, cliente, pedido, sms };
+    const platoId = plato.datos.plato.id as string;
+    /** Un pedido nuevo del mismo cliente en el mismo restaurante. */
+    const pedir = (extra: Record<string, unknown>) =>
+      m.llamar(
+        'POST',
+        '/datos/pedidos',
+        {
+          restauranteId: rid,
+          lineas: [{ platoId, cantidad: 1 }],
+          propinaCentavos: 200,
+          direccion: '200 Calle Prueba, Miami',
+          ...extra,
+        },
+        cliente.token,
+      );
+    return { m, cliente, sms, pedir };
   }
 
   it('guarda a quién va, avisa con el seguimiento y no muestra el celular en las notas', async () => {
-    const { m, cliente, pedido, sms } = await pedir({
+    const { m, cliente, sms, pedir } = await preparar();
+    const pedido = await pedir({
       notas: 'Portón azul',
       paraOtro: { nombre: 'Ana', telefono: '(305) 555-0123', mensaje: '¡Feliz cumpleaños!' },
     });
@@ -96,23 +105,23 @@ describe('regalar un pedido', () => {
   });
 
   it('sin regalo no sale ningún SMS; un regalo para recoger o sin celular válido se rechaza', async () => {
+    const { m, sms, pedir } = await preparar();
     const normal = await pedir({});
-    expect(
-      await avisoDeRegalo(
-        { DB: normal.m.DB, ...TWILIO } as never,
-        normal.m.DB,
-        normal.pedido.datos.pedidoId,
-      ),
-    ).toBe(false);
-    expect(normal.sms).toHaveLength(0);
+    expect(normal.estado).toBe(201);
+    expect(await avisoDeRegalo({ DB: m.DB, ...TWILIO } as never, m.DB, normal.datos.pedidoId)).toBe(
+      false,
+    );
+    expect(sms).toHaveLength(0);
     const recoger = await pedir({
       entrega: 'recoger',
       paraOtro: { nombre: 'Ana', telefono: '3055550123' },
     });
-    expect(recoger.pedido.estado).toBe(422);
+    expect(recoger.estado).toBe(422);
     const sinCelular = await pedir({ paraOtro: { nombre: 'Ana', telefono: '12' } });
-    expect(sinCelular.pedido.estado).toBe(400);
+    expect(sinCelular.estado).toBe(400);
     const corto = await pedir({ paraOtro: { nombre: 'Ana', telefono: '555-0123' } });
-    expect(corto.pedido.estado).toBe(422);
+    expect(corto.estado).toBe(422);
+    // Ninguno de los rechazados mandó nada.
+    expect(sms).toHaveLength(0);
   });
 });
