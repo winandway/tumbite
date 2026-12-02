@@ -16,17 +16,18 @@ export type NombreEvento = 'verificacion' | 'documento' | 'soporte';
 /**
  * C-ALARMA-INSISTENTE (1 dic 2026, Richard: «necesitamos que sea una alarma insistente… que suene
  * constantemente»). Antes sonaba un «plin» una sola vez y nadie lo oía. Ahora, por cada evento nuevo:
- * - la alarma ORIGINAL de Divoox (scripts/sonidos/generar-alarma-panel.mjs) se repite durante 30 s,
- *   o hasta que alguien toque la pantalla o el botón «Visto»;
- * - el título de la pestaña parpadea mientras suena (y, si la pestaña está detrás, lo sigue diciendo
- *   hasta que la persona vuelve);
+ * - la alarma ORIGINAL de Divoox (scripts/sonidos/generar-alarma-panel.mjs) suena unos 4 s y para
+ *   (ajuste de Richard del 1 dic: «que suene solo unos 4 segundos y pare»), o antes si alguien toca
+ *   la pantalla o «Visto»;
+ * - la franja de arriba y el título de la pestaña que parpadea siguen hasta «Visto» (o un toque);
  * - se repite por el sonido mismo (al terminar, vuelve a empezar), no por un reloj: así sigue sonando
  *   con la pestaña en segundo plano, donde el navegador frena los relojes.
  * Silenciada (interruptor «Sonido de avisos», en Configuración, Verificaciones y Soporte), no suena ni
  * parpadea; el evento queda visto igual.
  */
 export const ALARMA_PANEL = '/sonidos/alarma-panel.wav';
-export const DURACION_ALARMA_MS = 30_000;
+/** Lo que suena el sonido. La franja y el título siguen hasta «Visto». */
+export const DURACION_ALARMA_MS = 4_000;
 export const PARPADEO_MS = 1_000;
 
 /** Los sonidos ORIGINALES de Divoox (los genera un guion del repo; ver cada archivo). */
@@ -80,16 +81,24 @@ export function crearSonador(
       vistos.add(k);
       if (entorno.oculta()) entorno.avisoNavegador(aviso);
       if (silenciado()) return false;
-      // Un evento nuevo mientras suena otro: vuelve a empezar con el nuevo (otros 30 s).
+      // Un evento nuevo mientras avisa otro: vuelve a empezar con el nuevo.
       callar();
       estado = { nombre, aviso };
       alCambiar(estado);
+      // A los 4 s calla solo el sonido: la franja y el título siguen hasta «Visto» (o un toque).
+      let sonando = true;
+      const pararSonido = entorno.sonarEnBucle(
+        new Map(Object.entries(SONIDOS)).get(nombre) ?? ALARMA_PANEL,
+        DURACION_ALARMA_MS,
+        () => {
+          sonando = false;
+        },
+      );
       parar = [
-        entorno.sonarEnBucle(
-          new Map(Object.entries(SONIDOS)).get(nombre) ?? ALARMA_PANEL,
-          DURACION_ALARMA_MS,
-          callar,
-        ),
+        () => {
+          if (sonando) pararSonido();
+          sonando = false;
+        },
         entorno.parpadearTitulo(aviso.titulo),
       ];
       return true;

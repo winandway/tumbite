@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
   ayudaSeguroPais,
@@ -397,7 +398,8 @@ export const POR_SERVICIO = {
 /** La cámara del teléfono para la pieza común «Tomar foto» (C-CAMARA-EN-TODA-SUBIDA). */
 export const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
-  tomar: () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 }),
+  tomar: () =>
+    ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: CALIDAD_FOTO_DOCUMENTO }),
 };
 export const deArchivos = async () => {
   const r = await ImagePicker.launchImageLibraryAsync({
@@ -405,7 +407,7 @@ export const deArchivos = async () => {
     // En el iPhone, la versión compatible (JPEG): el servidor no guarda HEIC.
     preferredAssetRepresentationMode:
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    quality: 0.7,
+    quality: CALIDAD_FOTO_DOCUMENTO,
   });
   return r.canceled ? null : (r.assets[0] ?? null);
 };

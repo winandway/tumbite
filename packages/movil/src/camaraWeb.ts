@@ -238,7 +238,11 @@ export async function tomarConCamaraWeb(idioma: Idioma): Promise<FotoWeb | null>
       else fin(null, new Error(t.sinCamara));
     };
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'environment' } })
+      .getUserMedia({
+        // C-CALIDAD-DOCUMENTOS (1 dic 2026): sin pedir medida, el navegador da 640 × 480 y la letra chica de
+        // un documento no se lee. Se pide la mayor que dé la cámara (la foto sale de este video).
+        video: { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 } },
+      })
       .then((nuevo) => {
         flujo = nuevo;
         // Si la cerró mientras el navegador pedía el permiso, la cámara se apaga aquí mismo.

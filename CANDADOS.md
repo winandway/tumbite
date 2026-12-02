@@ -8843,7 +8843,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 ## C-ALARMA-INSISTENTE · La alarma del panel insiste 30 segundos (1 dic 2026, Richard por Gerencia: «necesitamos que sea una alarma insistente… que suene constantemente») — todos los países
 
 - **Qué pasaba.** Cuando llegaba algo al panel del equipo sonaba un «plin» de medio segundo, una sola vez, y solo por las verificaciones. Nadie lo oía, y los mensajes a soporte no sonaban nunca: un Gerente de Zona escribió por WhatsApp el 30 nov y su caso quedó abierto sin que nadie lo atendiera.
-- **Qué se hizo.** `sonarEvento.ts`: la alarma ORIGINAL `alarma-panel.wav` (sale de `scripts/sonidos/generar-alarma-panel.mjs`) se repite 30 s o hasta «Visto» o un toque en la pantalla. Se repite por el evento `ended` del sonido, no por un reloj, para que siga con la pestaña detrás. El título de la pestaña parpadea mientras suena. Una franja negra fija arriba dice qué llegó y lleva el botón «Visto». Si el navegador pide un primer toque, se pide una vez al entrar («Toca aquí para activar la alarma de avisos»). La marca del servidor (`GET /datos/admin/kyc/marca`) trae `eventos` con lo más nuevo de cada clase: verificación, documento (vehículo en revisión o papel pendiente) y soporte (caso de Camila abierto o ticket abierto). El interruptor «Sonido de avisos» está en Configuración, Verificaciones y Soporte, y se guarda por cuenta.
+- **Qué se hizo.** `sonarEvento.ts`: la alarma ORIGINAL `alarma-panel.wav` (sale de `scripts/sonidos/generar-alarma-panel.mjs`) suena unos 4 s y para (ajuste de Richard del 1 dic: «que suene solo unos 4 segundos y pare»; antes eran 30 s). La franja y el título que parpadea siguen hasta «Visto» o un toque. Se repite por el evento `ended` del sonido, no por un reloj, para que siga con la pestaña detrás. El título de la pestaña parpadea mientras suena. Una franja negra fija arriba dice qué llegó y lleva el botón «Visto». Si el navegador pide un primer toque, se pide una vez al entrar («Toca aquí para activar la alarma de avisos»). La marca del servidor (`GET /datos/admin/kyc/marca`) trae `eventos` con lo más nuevo de cada clase: verificación, documento (vehículo en revisión o papel pendiente) y soporte (caso de Camila abierto o ticket abierto). El interruptor «Sonido de avisos» está en Configuración, Verificaciones y Soporte, y se guarda por cuenta.
 - **Candado.** `avisosEnVivo.test.tsx`, bloque C-ALARMA-INSISTENTE (rojo comprobado haciendo sonar solo las verificaciones), y `verificacionEnVivo.test.ts`, «trae lo más nuevo de soporte y de documentos» (rojo comprobado con la marca vieja).
 - **Cómo comprobar.** Panel del equipo abierto en el sitio de pruebas: se abre un caso de Camila y, en menos de 5 s, sale la franja negra y suena la alarma; «Visto» la calla.
 - **Qué NO tocar.** No volver a un sonido de una sola vez. No repetir la alarma con `setInterval`, porque el navegador frena los relojes con la pestaña detrás. No pedir el permiso de avisos del navegador al cargar: solo con su botón. El pánico conserva su propia sirena (C-PANICO-PANEL).
@@ -8932,3 +8932,41 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué pasó.** En «Sus documentos», la licencia de MOTO se llamaba «Licencia de conducir». En «Servicios y requisitos», «Licencia de conducir» era otro papel: el del servicio Carro. Parecían dos estados para el mismo papel.
 - **Qué se hizo.** La ficha manda `tipoLicencia` y la tarjeta se llama «Licencia de moto» cuando aprueba la licencia de moto.
 - **Candado.** `KycSimple.test.tsx`, «la licencia de moto dice…», con rojo comprobado.
+
+## C-DOS-VEHICULOS · Moto y carro con el mismo protagonismo en la ficha (1 dic 2026, Richard con el primer carro aprobado en San Félix: «hay que darle protagonismo a los dos tipos de vehículos») — todos los países
+
+- **Qué se hizo.**
+  - Junto a «Puede trabajar», la ficha de Verificaciones muestra un ícono de moto y uno de carro (`VehiculosFicha`).
+  - El vehículo activo con el que trabaja va en verde. El otro va en gris, y al tocarlo dice qué le falta para ese vehículo: registrarlo, enviarlo, que el equipo lo revise, volver a enviarlo, elegirlo como activo en Driver, o su licencia (subirla, o que el equipo la revise).
+  - El servidor lo calcula en `vehiculosDeFicha`, en `kycSimple.ts`, con tres lecturas chicas.
+  - Cada papel dice de qué vehículo es: «Licencia de moto», «Licencia de conducir (carro)», «Foto de la moto» o «Foto del carro», «Placa de la moto» o «Placa del carro».
+  - Se revisó todo el panel buscando textos genéricos que decían «moto»:
+    - «Todavía no tiene un vehículo activo»;
+    - «Vehículo activo» cuando hace Carro o los dos servicios;
+    - «ningún vehículo» en la introducción de la configuración de viajes;
+    - «tarifa de viajes»;
+    - «el vehículo con su placa» en el modo piloto.
+- **Candado.**
+  - `kycSimple.test.ts`, «moto y carro en la ficha…».
+  - `KycSimple.test.tsx`, «moto activa en verde…» y «cada papel dice de qué vehículo es…».
+  - Las tres se comprobaron en rojo sin el cambio.
+  - La referencia visual de la ficha de verificación va en el mismo cambio.
+- **Qué NO tocar.** No vuelvas a llamar «licencia de conducir» a la de moto, ni «moto» a lo que es de cualquier vehículo. El formulario «Registrar conductor» del panel sigue siendo solo de moto: no pregunta el tipo.
+
+## C-LUPA-DOCUMENTOS y C-CALIDAD-DOCUMENTOS · El documento se lee entero (1 dic 2026, Richard con una póliza de seguro que no se podía leer) — todos los países
+
+- **Lupa.** `FotoGrande`, en `KycPiezas.tsx`, es el visor único de Verificaciones y de las fichas. Abre el ORIGINAL: la misma dirección del archivo, sin achicar.
+  - Un toque lo agranda ×2, otro ×4 y el tercero vuelve al tamaño normal.
+  - Agrandado se mueve arrastrando. En el celular se pellizca; con el ratón, la rueda.
+  - Los botones «−», la escala, «+», «Original» y «Cerrar» quedan siempre a la vista, también a 375.
+  - `FotoConLupa` lleva la misma lupa a Soporte (las capturas y las imágenes de la conversación de los fallos) y a las fotos del vehículo de la ficha completa.
+- **Calidad: lo que se encontró.**
+  - El servidor guarda cada foto tal como llega, sin comprimir, y el panel abre ese original.
+  - El problema estaba al tomarla. Driver en el navegador pedía la cámara sin medida, y el navegador da 640 × 480. Driver como app tomaba los documentos con calidad JPEG de 0,6 a 0,7.
+  - Además, muchas fotos de la galería ya llegan achicadas por el propio celular o por WhatsApp.
+- **Calidad: lo que se hizo.**
+  - La cámara web pide hasta 3840 × 2160.
+  - Driver toma los documentos con `CALIDAD_FOTO_DOCUMENTO` (0,9) en Verificación, Papeles y el alta de Pasajeros.
+  - Driver Android y iPhone lo llevan en la próxima compilación.
+- **Las fotos viejas.** Quedan como se subieron: la resolución que no llegó no se puede recuperar. La lupa sirve igual. Si una no se lee, «Pedir de nuevo» le pide una foto nueva al conductor.
+- **Candado.** `lupaDocumentos.test.tsx`, con 7 pruebas, todas comprobadas en rojo sin el cambio.

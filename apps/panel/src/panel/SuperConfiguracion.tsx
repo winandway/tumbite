@@ -48,7 +48,7 @@ const T = {
     automaticoTodo: 'Volver a automático',
     alarma: 'Alarma de avisos',
     alarmaAyuda:
-      'Cuando llega un mensaje a soporte, un documento o una verificación, la alarma suena 30 segundos o hasta que toques «Visto». Aquí la silencias o la vuelves a encender; se guarda en tu cuenta.',
+      'Cuando llega un mensaje a soporte, un documento o una verificación, la alarma suena unos 4 segundos y el aviso de arriba sigue hasta que toques «Visto». Aquí la silencias o la vuelves a encender; se guarda en tu cuenta.',
     equipo: 'Equipo interno',
     equipoAyuda:
       'Quién entra al panel, con qué plantilla de puesto y en qué ciudades; invitaciones, registro de lo que hizo y vio cada persona, y tus avisos por correo.',
@@ -81,7 +81,7 @@ const T = {
     automaticoTodo: 'Back to automatic',
     alarma: 'Alert sound',
     alarmaAyuda:
-      'When a support message, a document or a verification arrives, the alarm rings for 30 seconds or until you tap «Seen». Mute it or turn it back on here; it’s saved to your account.',
+      'When a support message, a document or a verification arrives, the alarm rings for about 4 seconds and the notice at the top stays until you tap «Seen». Mute it or turn it back on here; it’s saved to your account.',
     equipo: 'Internal team',
     equipoAyuda:
       'Who can sign in to the panel, with which role template and in which cities; invitations, the log of what each person did and viewed, and your email alerts.',

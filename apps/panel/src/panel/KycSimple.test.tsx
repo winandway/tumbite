@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FichaKycSimple, LuzTrabajo, type DocKyc, type FichaKyc } from './KycSimple';
+import {
+  FichaKycSimple,
+  LuzTrabajo,
+  VehiculosFicha,
+  type DocKyc,
+  type FichaKyc,
+} from './KycSimple';
 
 /**
  * C-KYC-SIMPLE (28 nov 2026, Richard) — todos los países. La pantalla solo pinta lo que dice el
@@ -149,6 +155,57 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     servidor(() => conTipo('licencia_conducir'));
     render(<FichaKycSimple id={ID} idioma="es" />);
     expect(await screen.findByTestId('doc-licencia')).toHaveTextContent('Licencia de conducir');
+  });
+
+  // C-DOS-VEHICULOS (1 dic 2026): moto y carro junto a la luz; el activo en verde, el otro en gris y al
+  // tocarlo dice qué le falta.
+  it('moto activa en verde; el carro en gris, y al tocarlo dice qué le falta', async () => {
+    render(
+      <VehiculosFicha
+        idioma="es"
+        vehiculos={[
+          { tipo: 'moto', activo: true, placa: 'AB123CD', faltan: [] },
+          { tipo: 'carro', activo: false, placa: null, faltan: ['registrar', 'licencia'] },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('vehiculo-moto')).toHaveAttribute('data-activo', 'si');
+    expect(screen.getByTestId('vehiculo-carro')).toHaveAttribute('data-activo', 'no');
+    expect(screen.queryByTestId('falta-carro')).toBeNull();
+    await userEvent.click(screen.getByTestId('vehiculo-carro'));
+    const falta = screen.getByTestId('falta-carro');
+    expect(falta).toHaveTextContent('Para trabajar en el carro le falta:');
+    expect(falta).toHaveTextContent('registrar el carro en Driver');
+    expect(falta).toHaveTextContent('subir su licencia de conducir');
+  });
+
+  it('cada papel dice de qué vehículo es: «Foto del carro», «Licencia de conducir (carro)»', async () => {
+    servidor(() => ({
+      ...FICHA,
+      documentos: [
+        doc({
+          clave: 'vehiculo',
+          vehiculo: {
+            id: 'v1',
+            tipo: 'carro',
+            estado: 'aprobado',
+            placa: 'EJEMPLO01',
+            marca: 'Marca',
+            modelo: 'Modelo',
+            falta: [],
+          },
+        }),
+        doc({ clave: 'foto_frente' }),
+        ...FICHA.documentos.map((d) =>
+          d.clave === 'licencia' ? { ...d, tipoLicencia: 'licencia_conducir' } : d,
+        ),
+      ].filter((d, i, a) => a.findIndex((x) => x.clave === d.clave) === i),
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    expect(await screen.findByTestId('doc-licencia')).toHaveTextContent(
+      'Licencia de conducir (carro)',
+    );
+    expect(screen.getByTestId('doc-foto_frente')).toHaveTextContent('Foto del carro');
   });
 
   it('Aprobar decide con la fila del servidor; Pedir de nuevo exige motivo y le llega al conductor', async () => {

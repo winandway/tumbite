@@ -222,7 +222,7 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     eventos: { verificacion?: string | null; documento?: string | null; soporte?: string | null },
   ): Marca => ({ pendientes: 0, ultimaEnviada: eventos.verificacion ?? null, firma, eventos });
 
-  it('la pieza: suena en bucle 30 s y se calla con «Visto»; un evento nuevo vuelve a empezar', () => {
+  it('la pieza: suena 4 s y para; el aviso sigue hasta «Visto»; un evento nuevo vuelve a empezar', () => {
     const nav = navegadorDeMentira();
     const estados: unknown[] = [];
     const s = crearSonador(
@@ -232,14 +232,18 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     );
     expect(s.sonar('soporte', '1', { titulo: 'Mensaje', cuerpo: '' })).toBe(true);
     expect(nav.duraciones).toEqual([DURACION_ALARMA_MS]);
-    expect(DURACION_ALARMA_MS).toBe(30_000);
+    // Ajuste de Richard (1 dic): el sonido para a los 4 s; la franja sigue hasta «Visto».
+    expect(DURACION_ALARMA_MS).toBe(4_000);
     expect(s.sonando()).toBe(true);
     s.visto();
     expect(s.sonando()).toBe(false);
     expect(nav.callados).toBe(1);
-    // Al terminar los 30 s también se calla sola.
+    // A los 4 s calla el sonido, pero el aviso (franja y título) sigue hasta «Visto».
     s.sonar('documento', '2', { titulo: 'Documento', cuerpo: '' });
     nav.terminar();
+    expect(s.sonando()).toBe(true);
+    expect(estados.at(-1)).toMatchObject({ nombre: 'documento' });
+    s.visto();
     expect(s.sonando()).toBe(false);
     expect(estados.at(-1)).toBeNull();
   });

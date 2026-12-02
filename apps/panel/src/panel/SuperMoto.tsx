@@ -1,3 +1,4 @@
+import { FotoConLupa } from './KycPiezas';
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
 import { Hora } from './horario';
@@ -46,7 +47,7 @@ const T = {
   es: {
     titulo: 'Países y servicios',
     intro:
-      'Configuración: aquí se abre un servicio de viajes en una ciudad, la compuerta de cada país y la tasa de referencia. No se aprueba a ningún conductor ni ninguna moto: eso se decide en Verificaciones. Las tarifas y las emergencias siguen en «Viajes · Emergencias y tarifas».',
+      'Configuración: aquí se abre un servicio de viajes en una ciudad, la compuerta de cada país y la tasa de referencia. No se aprueba a ningún conductor ni ningún vehículo: eso se decide en Verificaciones. Las tarifas y las emergencias siguen en «Viajes · Emergencias y tarifas».',
     // 1. Abrir en una ciudad
     abrir: 'Abrir un servicio de viajes en una ciudad',
     abrirAyuda:
@@ -135,7 +136,7 @@ const T = {
     tiposPapel: {
       licencia_moto: 'Licencia de moto',
       antecedentes_penales: 'Certificado de antecedentes penales',
-      licencia_conducir: 'Licencia de conducir',
+      licencia_conducir: 'Licencia de conducir (carro)',
       certificado_medico: 'Certificado médico',
     } as Record<string, string>,
     estadosPapel: {
@@ -205,7 +206,7 @@ const T = {
       rechazada: 'Rechazada',
     } as Record<string, string>,
     motoActiva: 'Moto activa',
-    sinMoto: 'Todavía no tiene una moto activa.',
+    sinMoto: 'Todavía no tiene un vehículo activo.',
     habilitacion: 'Habilitación para Moto',
     estadosHabilitacion: {
       aprobada: 'Habilitado',
@@ -235,7 +236,7 @@ const T = {
       seguro_pasajeros: 'Seguro de pasajeros',
       casco_pasajero: 'Casco para el pasajero',
       seguro_vehiculo: 'Seguro del vehículo',
-      licencia: 'Licencia de conducir',
+      licencia: 'Licencia de conducir (carro)',
       inspeccion_vehiculo: 'Revisión del vehículo',
     } as Record<string, string>,
     aprobarEdad: 'Aprobar la edad',
@@ -322,7 +323,7 @@ const T = {
   en: {
     titulo: 'Countries and services',
     intro:
-      'Settings: this is where a ride service is opened in a city, along with each country gate and the reference rate. No driver or motorbike is approved here: that is decided in Verifications. Pricing and emergencies stay in “Rides · Emergencies and fares”.',
+      'Settings: this is where a ride service is opened in a city, along with each country gate and the reference rate. No driver or vehicle is approved here: that is decided in Verifications. Pricing and emergencies stay in “Rides · Emergencies and fares”.',
     abrir: 'Open a ride service in a city',
     abrirAyuda:
       'For any country: creates the city (or updates it), sets its pricing and turns the service on there. In production, the country has to be open first (below). To cover a whole state, draw the area afterwards in that city’s Coverage areas.',
@@ -406,7 +407,7 @@ const T = {
     tiposPapel: {
       licencia_moto: 'Motorcycle license',
       antecedentes_penales: 'Criminal record certificate',
-      licencia_conducir: 'Driver’s license',
+      licencia_conducir: 'Driver’s license (car)',
       certificado_medico: 'Medical certificate',
     } as Record<string, string>,
     estadosPapel: {
@@ -475,7 +476,7 @@ const T = {
       rechazada: 'Rejected',
     } as Record<string, string>,
     motoActiva: 'Active motorbike',
-    sinMoto: 'No active motorbike yet.',
+    sinMoto: 'No active vehicle yet.',
     habilitacion: 'Moto approval',
     estadosHabilitacion: {
       aprobada: 'Approved',
@@ -504,7 +505,7 @@ const T = {
       seguro_pasajeros: 'Passenger insurance',
       casco_pasajero: 'Passenger helmet',
       seguro_vehiculo: 'Vehicle insurance',
-      licencia: 'Driver’s license',
+      licencia: 'Driver’s license (car)',
       inspeccion_vehiculo: 'Vehicle inspection',
     } as Record<string, string>,
     aprobarEdad: 'Approve age',
@@ -1843,7 +1844,7 @@ export function Conductor({
             </li>
             <li>
               <div className="lista-texto">
-                <strong>{carro && !moto ? t.vehiculoActivo : t.motoActiva}</strong>
+                <strong>{moto && !carro ? t.motoActiva : t.vehiculoActivo}</strong>
                 <span>
                   {d.vehiculoActivo ? (
                     <>
@@ -2151,14 +2152,15 @@ export function FilaMoto({
               </a>
               {/* C-FICHA-VEHICULO-SIEMPRE: las fotos del vehículo se ven ahí mismo. */}
               {d.tipo.startsWith('foto_') ? (
-                <img
+                // C-LUPA-DOCUMENTOS: la miniatura abre el original en grande, con lupa.
+                <FotoConLupa
                   className="foto-vehiculo"
                   src={`/datos/admin/vehiculos/${m.id}/documentos/${d.id}/archivo`}
                   alt={
                     nombrePapelPais(m.pais, esCarro ? 'carro' : 'moto', d.tipo, idioma) ??
                     enPalabras(nombresDoc, d.tipo)
                   }
-                  loading="lazy"
+                  idioma={idioma}
                   style={{ maxWidth: 220, maxHeight: 160, borderRadius: 8, objectFit: 'cover' }}
                 />
               ) : null}

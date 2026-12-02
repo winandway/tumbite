@@ -184,6 +184,29 @@ describe('C-KYC-SIMPLE: una ficha, una luz, el mismo cálculo que el reparto', (
     revisarFicha(f);
   });
 
+  // C-DOS-VEHICULOS (1 dic 2026, Richard con el primer carro aprobado en San Félix: «hay que darle
+  // protagonismo a los dos tipos de vehículos»): la ficha trae SIEMPRE moto y carro; el activo con el que
+  // trabaja en verde y el otro con lo que le falta.
+  it('moto y carro en la ficha: la moto activa en verde; el carro dice qué le falta', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    let f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.vehiculos.map((v) => v.tipo)).toEqual(['moto', 'carro']);
+    expect(f.vehiculos[0]).toMatchObject({ tipo: 'moto', activo: true, faltan: [] });
+    expect(f.vehiculos[1]).toMatchObject({ tipo: 'carro', activo: false });
+    expect(f.vehiculos[1]?.faltan).toEqual(['registrar', 'licencia']);
+    // Registra un carro y lo manda: el carro pasa a «que el equipo lo revise».
+    await s.m.DB.prepare(
+      `INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, placa, estado)
+       VALUES ('v-carro', ?, 'carro', 'Marca', 'Modelo', 'EJEMPLO01', 'en_revision')`,
+    )
+      .bind(s.rep.id)
+      .run();
+    f = await fichaKyc(s.m.DB, s.rep.id);
+    expect(f.vehiculos[1]).toMatchObject({ tipo: 'carro', activo: false, placa: 'EJEMPLO01' });
+    expect(f.vehiculos[1]?.faltan).toEqual(['revision', 'licencia']);
+  });
+
   it('sin saldo: la luz sigue roja aunque todo esté aprobado (el reparto lo salta), y dice que le toca a él', async () => {
     const s = await escenario({ conSaldo: false });
     await s.aprobarMoto();

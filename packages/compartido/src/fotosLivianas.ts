@@ -72,3 +72,11 @@ export function medidasWebp(b: Uint8Array): { ancho: number; alto: number } | nu
   }
   return null;
 }
+
+/**
+ * C-CALIDAD-DOCUMENTOS (1 dic 2026, Richard: una póliza de seguro no se podía leer). Las fotos de
+ * DOCUMENTOS (identidad, licencia, seguro, título, antecedentes) se toman casi sin comprimir y sin
+ * achicar: el equipo lee la letra chica y compara. El servidor las guarda tal cual llegan y el panel
+ * abre siempre ese original (con lupa).
+ */
+export const CALIDAD_FOTO_DOCUMENTO = 0.9;

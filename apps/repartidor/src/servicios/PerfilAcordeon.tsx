@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { DOCUMENTOS_VEHICULO_PASAJEROS, ErrorApi, type Idioma } from '@tumbite/compartido';
+import {
+  CALIDAD_FOTO_DOCUMENTO,
+  DOCUMENTOS_VEHICULO_PASAJEROS,
+  ErrorApi,
+  type Idioma,
+} from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -74,7 +79,8 @@ const SE_SUBEN = new Set(Object.keys(DOC_CONDUCTOR));
 
 const CAMARA = {
   pedirPermiso: () => ImagePicker.requestCameraPermissionsAsync(),
-  tomar: () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 }),
+  tomar: () =>
+    ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: CALIDAD_FOTO_DOCUMENTO }),
 };
 const deArchivos = async () => {
   const r = await ImagePicker.launchImageLibraryAsync({
@@ -82,7 +88,7 @@ const deArchivos = async () => {
     // En el iPhone, la versión compatible (JPEG): el servidor no guarda HEIC.
     preferredAssetRepresentationMode:
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    quality: 0.7,
+    quality: CALIDAD_FOTO_DOCUMENTO,
   });
   return r.canceled ? null : (r.assets[0] ?? null);
 };

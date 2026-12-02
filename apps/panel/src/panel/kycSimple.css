@@ -196,3 +196,56 @@
 .kyc-bloquear input {
   margin-top: 3px;
 }
+
+/* C-DOS-VEHICULOS (1 dic 2026): moto y carro junto a la luz. El activo en verde; el otro en gris, y al
+   tocarlo dice qué le falta. Borde fino y sin franjas, como el resto de la ficha. */
+.kyc-vehiculos {
+  margin: -6px 0 16px;
+}
+.kyc-vehiculos-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kyc-vehiculo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  background: var(--pd-blanco, #ffffff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kyc-vehiculo-activo {
+  background: var(--pd-exito-suave, #e6f4ec);
+  color: var(--pd-exito, #0d7a3a);
+  border-color: var(--pd-exito, #0d7a3a);
+  cursor: default;
+}
+.kyc-vehiculo-gris {
+  color: var(--pd-gris, #666b73);
+}
+.kyc-vehiculo-gris[aria-expanded='true'] {
+  border-color: var(--pd-negro, #101010);
+  color: var(--pd-negro, #101010);
+}
+.kyc-vehiculo-placa {
+  font-weight: 500;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+.kyc-vehiculo-falta {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  background: var(--pd-blanco, #ffffff);
+}
+.kyc-vehiculo-falta ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

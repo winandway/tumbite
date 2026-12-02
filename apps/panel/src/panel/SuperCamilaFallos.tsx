@@ -1,3 +1,4 @@
+import { FotoConLupa } from './KycPiezas';
 import { MarcaVerificado } from './MarcaVerificado';
 import { useEffect, useState } from 'react';
 import {
@@ -719,7 +720,7 @@ function ReporteFallo({
       ) : null}
       <h5>{t.captura}</h5>
       {r.captura ? (
-        <CapturaPrivada falloId={falloId} reporteId={r.id} t={t} />
+        <CapturaPrivada falloId={falloId} reporteId={r.id} t={t} idioma={idioma} />
       ) : (
         <p className="pista">{t.sinCaptura}</p>
       )}
@@ -802,7 +803,7 @@ function ConversacionDelReporte({
         <li key={m.id} className={m.autor === 'persona' ? 'de-persona' : 'de-camila'}>
           <strong>{t.autor[m.autor] ?? m.autor}</strong>{' '}
           <small className="pista">{fecha(m.creado_en, idioma)}</small>
-          {m.adjunto ? <AdjuntoPrivado id={m.adjunto} t={t} /> : null}
+          {m.adjunto ? <AdjuntoPrivado id={m.adjunto} t={t} idioma={idioma} /> : null}
           <p className="camila-dato">{m.texto}</p>
         </li>
       ))}
@@ -811,7 +812,7 @@ function ConversacionDelReporte({
 }
 
 /** Una imagen de la conversación, pedida con la sesión del equipo. */
-function AdjuntoPrivado({ id, t }: { id: string; t: Textos }) {
+function AdjuntoPrivado({ id, t, idioma }: { id: string; t: Textos; idioma: Idioma }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let vivo = true;
@@ -823,7 +824,10 @@ function AdjuntoPrivado({ id, t }: { id: string; t: Textos }) {
       vivo = false;
     };
   }, [id]);
-  return src ? <img className="camila-captura chica" src={src} alt={t.captura} /> : null;
+  // C-LUPA-DOCUMENTOS: se abre en grande con lupa.
+  return src ? (
+    <FotoConLupa className="camila-captura chica" src={src} alt={t.captura} idioma={idioma} />
+  ) : null;
 }
 
 /** La captura se pide con la sesión del equipo y se muestra en la página (nunca un enlace público). */
@@ -831,10 +835,12 @@ function CapturaPrivada({
   falloId,
   reporteId,
   t,
+  idioma,
 }: {
   falloId: string;
   reporteId: string;
   t: Textos;
+  idioma: Idioma;
 }) {
   const [src, setSrc] = useState('');
   const [error, setError] = useState('');
@@ -865,7 +871,15 @@ function CapturaPrivada({
       </p>
     );
   if (!src) return <p className="pista">{t.cargandoCaptura}</p>;
-  return <img className="camila-captura" src={src} alt={t.captura} data-testid="camila-captura" />;
+  return (
+    <FotoConLupa
+      className="camila-captura"
+      src={src}
+      alt={t.captura}
+      idioma={idioma}
+      testId="camila-captura"
+    />
+  );
 }
 
 export function PreguntasDiagnostico({ idioma }: { idioma: Idioma }) {
