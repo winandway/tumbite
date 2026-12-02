@@ -1257,6 +1257,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['La fecha inicial va antes que la final.', 'The start date must come before the end date.'],
   ['Elige un período de un año o menos.', 'Choose a period of one year or less.'],
   ['Elige un período de tres meses o menos.', 'Choose a period of three months or less.'],
+  ['Ese Gerente de Zona no está activo.', 'That Zone Manager isn’t active.'],
   [
     'Las cuentas de revisión de las tiendas no se borran.',
     'The app store review accounts can’t be deleted.',

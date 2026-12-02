@@ -1,11 +1,14 @@
 import type { Env } from './env';
 import { notificar } from './notificaciones';
+import { ErrorDatos } from './validar';
 
 /**
  * C-EQUIPO-UNICO-GERENTE (1 dic 2026, decisión de Richard tras la videollamada con el Gerente de Tucaní)
  * — todos los países. El conductor que entra a una ciudad que tiene UN solo Gerente de Zona, sin código
  * de equipo, entra solo al equipo de ese Gerente. Si la ciudad tiene varios Gerentes (El Vigía), queda
- * «sin equipo» para que el equipo de Divoox lo asigne con «Asignar a un equipo». Corre cuando su ciudad
+ * «sin equipo» para que el equipo de Divoox lo asigne con «Asignar a un equipo»… salvo que la ciudad tenga
+ * un Gerente OFICIAL (C-GERENTE-OFICIAL, Richard, 2 dic 2026: Elensi en El Vigía): entonces entra al
+ * equipo del oficial. El oficial vive en `config` (`gerente_oficial:<zona>` = la cuenta del Gerente). Corre cuando su ciudad
  * se vuelve real (`alSaberseLaCiudad`: al registrarse, al fijarse por su ubicación, al elegirla y al
  * conectarse).
  *
@@ -45,12 +48,18 @@ export async function entrarAlUnicoGerente(
         WHERE e.zona_id = ? AND e.activo = 1 AND e.lider_id <> ?
           AND (EXISTS (SELECT 1 FROM lineas x WHERE x.equipo_id = e.id)
             OR EXISTS (SELECT 1 FROM gerentes_zona g WHERE g.equipo_id = e.id AND g.fin_en IS NULL))
-        LIMIT 2`,
+        LIMIT 20`,
     )
     .bind(ficha.zona_id, usuarioId)
     .all<{ id: string; nombre: string; lider_id: string }>();
-  if (results.length !== 1) return null;
-  const equipo = results[0]!;
+  let equipo = results.length === 1 ? results[0]! : null;
+  let motivo = 'unico_gerente_de_su_ciudad';
+  if (!equipo && results.length > 1) {
+    const oficial = await gerenteOficialDe(db, ficha.zona_id);
+    equipo = results.find((e) => e.lider_id === oficial) ?? null;
+    motivo = 'gerente_oficial_de_su_ciudad';
+  }
+  if (!equipo) return null;
   const r = await db.batch([
     db
       .prepare('INSERT OR IGNORE INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
@@ -73,7 +82,7 @@ export async function entrarAlUnicoGerente(
         JSON.stringify({
           id: equipo.id,
           nombre: equipo.nombre,
-          motivo: 'unico_gerente_de_su_ciudad',
+          motivo,
         }),
       ),
   ]);
@@ -93,4 +102,62 @@ export async function entrarAlUnicoGerente(
     })).catch((e: unknown) => console.error('equipo automático: aviso al Gerente', String(e)));
   }
   return equipo.id;
+}
+
+/** C-GERENTE-OFICIAL: la cuenta del Gerente oficial de una ciudad con varios Gerentes (null si no hay). */
+export async function gerenteOficialDe(db: D1Database, zonaId: string): Promise<string | null> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(`gerente_oficial:${zonaId}`)
+    .first<{ valor: string }>();
+  return f?.valor || null;
+}
+
+/**
+ * C-GERENTE-OFICIAL: marca a un Gerente activo como el oficial de su ciudad y pasa a su equipo a los
+ * conductores de esa ciudad que están sin equipo y sin historia (nunca a quien entró con el código de
+ * otro Gerente, lo asignaron o lo sacaron a mano). Devuelve cuántos pasaron.
+ */
+export async function marcarGerenteOficial(
+  env: Env | null,
+  db: D1Database,
+  gerenteId: string,
+  actorId: string,
+): Promise<{ zonaId: string; usuarioId: string; movidos: number }> {
+  const g = await db
+    .prepare('SELECT usuario_id, zona_id FROM gerentes_zona WHERE id = ? AND fin_en IS NULL')
+    .bind(gerenteId)
+    .first<{ usuario_id: string; zona_id: string }>();
+  if (!g) throw new ErrorDatos('Ese Gerente de Zona no está activo.', undefined, 404);
+  const antes = await gerenteOficialDe(db, g.zona_id);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
+      )
+      .bind(`gerente_oficial:${g.zona_id}`, g.usuario_id),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        actorId,
+        'gerente_oficial',
+        `gerente:${gerenteId}`,
+        JSON.stringify({ oficial: antes }),
+        JSON.stringify({ oficial: g.usuario_id, zona: g.zona_id }),
+      ),
+  ]);
+  const { results } = await db
+    .prepare(
+      `SELECT d.usuario_id FROM repartidores d
+        WHERE d.zona_id = ? AND NOT EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = d.usuario_id)
+        LIMIT 500`,
+    )
+    .bind(g.zona_id)
+    .all<{ usuario_id: string }>();
+  let movidos = 0;
+  for (const r of results) if (await entrarAlUnicoGerente(env, db, r.usuario_id)) movidos++;
+  return { zonaId: g.zona_id, usuarioId: g.usuario_id, movidos };
 }

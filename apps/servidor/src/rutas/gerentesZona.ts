@@ -1,3 +1,4 @@
+import { marcarGerenteOficial } from '../equipoAutomatico';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -117,6 +118,12 @@ gerentesZona.post('/admin/gerentes-zona/liquidaciones/:id/pagada', async (c) => 
   );
   const liquidacion = await marcarPagada(base(c), c.req.param('id'), d.referencia, u.id);
   return c.json({ liquidacion });
+});
+
+// C-GERENTE-OFICIAL: el Gerente oficial de una ciudad con varios Gerentes (lo nuevo sin código va a él).
+gerentesZona.post('/admin/gerentes-zona/:id/oficial', async (c) => {
+  const u = exigir(c, 'admin');
+  return c.json(await marcarGerenteOficial(c.env, base(c), c.req.param('id'), u.id));
 });
 
 gerentesZona.post('/admin/gerentes-zona/:id/ascender', async (c) => {
