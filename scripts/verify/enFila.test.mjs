@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { trabajadoresLocales } from '../../vitest.config.mts';
 
 /**
  * C-COMPUERTA-EN-FILA (2 dic 2026, Gerencia): dos compuertas que arrancan a la vez en la misma máquina
@@ -81,4 +82,10 @@ describe('C-COMPUERTA-EN-FILA', () => {
     // Si no se hubiera soltado, esta esperaría para siempre.
     expect((await correr(candado, process.execPath, ['-e', 'process.exit(0)'])).codigo).toBe(0);
   }, 20_000);
+
+  it('en la Mac las pruebas usan la mitad de los núcleos, con un tope de 4 procesos', () => {
+    expect(trabajadoresLocales(16)).toBe(4);
+    expect(trabajadoresLocales(6)).toBe(3);
+    expect(trabajadoresLocales(1)).toBe(1);
+  });
 });

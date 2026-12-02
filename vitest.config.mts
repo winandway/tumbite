@@ -1,13 +1,15 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 
+/** C-COMPUERTA-EN-FILA: la mitad de los núcleos, con un tope de 4 procesos en la Mac. */
+export const trabajadoresLocales = (nucleos = availableParallelism()) =>
+  Math.min(4, Math.max(1, Math.floor(nucleos / 2)));
+
 export default defineConfig({
   test: {
-    // C-VERIFY-EN-FILA: en el verify local del pre-push, la mitad de los núcleos (la máquina la
-    // comparten varias sesiones); en la nube, todos.
-    ...(process.env.DIVOOX_VERIFY_LOCAL
-      ? { maxWorkers: Math.max(1, Math.floor(availableParallelism() / 2)) }
-      : {}),
+    // C-VERIFY-EN-FILA / C-COMPUERTA-EN-FILA: en la compuerta local (commit, pre-push, verify a mano),
+    // la mitad de los núcleos y como mucho 4 procesos (la Mac la comparten varias sesiones); en la nube, todos.
+    ...(process.env.DIVOOX_VERIFY_LOCAL ? { maxWorkers: trabajadoresLocales() } : {}),
     projects: [
       {
         test: {
