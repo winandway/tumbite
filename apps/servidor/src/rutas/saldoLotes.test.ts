@@ -687,6 +687,49 @@ describe('C-SALDO-BIENVENIDA: el regalo de bienvenida por ciudad', () => {
     expect(al?.n).toBe(1);
   });
 
+  it('C-REGALO-EN-ESPERA: con el tope lleno queda en espera (una sola alerta) y le llega cuando vuelve a caber', async () => {
+    const q = await preparar();
+    await q.regla({
+      tipo: 'bienvenida',
+      monto: 300,
+      encendida: true,
+      presupuesto: 30_000,
+      topeDiario: 300,
+    });
+    const x = await q.cliente({ zona: EVG.id });
+    const y = await q.cliente({ zona: EVG.id });
+    await q.confirmar(x, 'aparato-espera-x');
+    await q.confirmar(y, 'aparato-espera-y');
+    expect(await q.lotes(y.id)).toEqual([]);
+    const enFila = () =>
+      q.db
+        .prepare('SELECT COUNT(*) AS n FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
+        .bind(y.id)
+        .first<{ n: number }>();
+    // Nunca se queda sin regalo: queda en la fila de pendientes.
+    expect((await enFila())?.n).toBe(1);
+    // El reloj lo reintenta mientras el tope siga lleno: sigue en espera y NO repite la alerta.
+    expect(await bienvenidasPendientesConCiudad(undefined, q.db)).toEqual({ sin_presupuesto: 1 });
+    expect(await bienvenidasPendientesConCiudad(undefined, q.db)).toEqual({ sin_presupuesto: 1 });
+    expect((await enFila())?.n).toBe(1);
+    const al = await q.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'saldo_bienvenida_sin_presupuesto'",
+      )
+      .first<{ n: number }>();
+    expect(al?.n).toBe(1);
+    // Al día siguiente (el regalo de ayer sale de la ventana de 24 horas), le llega solo.
+    await q.db
+      .prepare(
+        "UPDATE saldo_cliente_lotes SET creado_en = datetime('now', '-25 hours') WHERE cliente_id = ?",
+      )
+      .bind(x.id)
+      .run();
+    expect(await bienvenidasPendientesConCiudad(undefined, q.db)).toEqual({ acreditada: 1 });
+    expect(await q.lotes(y.id)).toHaveLength(1);
+    expect((await enFila())?.n).toBe(0);
+  });
+
   it('la regla se valida: no se enciende sin presupuesto para un regalo, ni pasa el máximo del código', async () => {
     const p = await preparar();
     const mal = await p.admin('PUT', '/datos/admin/saldo-regalos/reglas', {

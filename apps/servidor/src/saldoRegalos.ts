@@ -359,7 +359,12 @@ export async function acreditarBienvenida(
       )
       .bind(loteId, p.clienteId, ref, regla.id),
     sentenciaMovimientoDeLote(db, loteId, 'Regalo de bienvenida'),
-    quitarPendiente,
+    // Sale de la fila de pendientes SOLO si el regalo entró (si no, sigue en espera: C-REGALO-EN-ESPERA).
+    db
+      .prepare(
+        'DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?1 AND EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ?1 AND b.lote_id = ?2)',
+      )
+      .bind(p.clienteId, loteId),
   ]);
   if (ins?.meta.changes) {
     const l = await db
@@ -390,11 +395,20 @@ export async function acreditarBienvenida(
     }).catch((e: unknown) => console.error('saldo: alerta de bienvenida repetida', e));
     return 'repetida';
   }
+  // C-REGALO-EN-ESPERA (2 dic 2026, Richard: «si un día se llena el tope, la persona queda en espera y
+  // lo recibe al día siguiente; nunca se queda sin regalo»). Queda en la fila de pendientes: el reloj
+  // (`bienvenidasPendientesConCiudad`) lo reintenta y lo acredita apenas vuelva a caber. La alerta al
+  // equipo sale una sola vez, al entrar en la fila (nunca una por vuelta del reloj).
+  const enFila = await db
+    .prepare('INSERT OR IGNORE INTO saldo_bienvenida_pendiente (cliente_id) VALUES (?)')
+    .bind(p.clienteId)
+    .run();
+  if (!enFila.meta.changes) return 'sin_presupuesto';
   await alerta(db, {
     tipo: 'saldo_bienvenida_sin_presupuesto',
     clienteId: p.clienteId,
     detalle:
-      'La bienvenida de Saldo Divoox no se acreditó: la regla de la ciudad llegó a su presupuesto o a su tope de 24 horas.',
+      'La bienvenida de Saldo Divoox quedó en espera: la regla de la ciudad llegó a su presupuesto o a su tope de 24 horas. Se acredita sola apenas vuelva a caber.',
   }).catch((e: unknown) => console.error('saldo: alerta de bienvenida sin presupuesto', e));
   return 'sin_presupuesto';
 }

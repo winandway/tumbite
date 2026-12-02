@@ -147,11 +147,25 @@ describe('C-CLIENTES-PANEL · clientes nuevos', () => {
     )
       .bind(ZONA, c.id)
       .run();
+    // C-REGALO-EN-ESPERA: otra, confirmada con el tope lleno, quedó en la fila de espera.
+    const e = await m.cuenta('cliente', 'Astrea Espera');
+    await m.DB.prepare(
+      "UPDATE usuarios SET zona_id = ?, telefono = '+15555550404', telefono_verificado_en = datetime('now') WHERE id = ?",
+    )
+      .bind(ZONA, e.id)
+      .run();
+    await m.DB.prepare('INSERT INTO saldo_bienvenida_pendiente (cliente_id) VALUES (?)')
+      .bind(e.id)
+      .run();
     const r = await m.llamar('GET', '/datos/admin/clientes-nuevos?tz=0', undefined, admin.token);
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(r.datos.lista.find((x: { id: string }) => x.id === c.id).bono).toMatchObject({
       estado: 'sin_derecho',
       motivo: 'tope_ciudad',
+    });
+    expect(r.datos.lista.find((x: { id: string }) => x.id === e.id).bono).toMatchObject({
+      estado: 'pendiente',
+      motivo: 'en_espera',
     });
   });
 });

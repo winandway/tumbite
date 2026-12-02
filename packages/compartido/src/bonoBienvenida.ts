@@ -12,7 +12,7 @@ export type BonoBienvenida =
       estado: 'pendiente';
       // C-CLIENTES-PANEL: el cliente lo recibe al confirmar su celular («falta_celular»); confirmado y
       // sin regalo todavía, lo entrega el reloj en el minuto siguiente («en_camino»).
-      motivo: 'falta_listo' | 'tope_del_dia' | 'falta_celular' | 'en_camino';
+      motivo: 'falta_listo' | 'tope_del_dia' | 'falta_celular' | 'en_camino' | 'en_espera';
       monto: number;
       moneda: string;
     }
@@ -80,17 +80,21 @@ export function partesBono(
           ? en
             ? 'It arrives as soon as they confirm their phone with the code.'
             : 'Le llega apenas confirme su celular con el código.'
-          : b.motivo === 'en_camino'
+          : b.motivo === 'en_espera'
             ? en
-              ? 'Phone confirmed: it arrives within the next minute.'
-              : 'Celular confirmado: le llega en el próximo minuto.'
-            : b.motivo === 'tope_del_dia'
+              ? 'Their city’s daily gift limit was full: they’re on the waiting list and it arrives on its own as soon as it fits.'
+              : 'El tope del día de su ciudad estaba lleno: queda en espera y le llega solo apenas vuelva a caber.'
+            : b.motivo === 'en_camino'
               ? en
-                ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
-                : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
-              : en
-                ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
-                : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
+                ? 'Phone confirmed: it arrives within the next minute.'
+                : 'Celular confirmado: le llega en el próximo minuto.'
+              : b.motivo === 'tope_del_dia'
+                ? en
+                  ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
+                  : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
+                : en
+                  ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
+                  : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
     };
   const detalle = {
     cuenta_anterior: en

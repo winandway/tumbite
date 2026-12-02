@@ -104,6 +104,7 @@ export async function leerClientesNuevos(
                 u.telefono, u.telefono_canonico,
                 CASE WHEN u.telefono_verificado_en IS NOT NULL THEN 1 ELSE 0 END AS verificado,
                 COALESCE(u.activo, 1) AS activo,
+                EXISTS (SELECT 1 FROM saldo_bienvenida_pendiente bp WHERE bp.cliente_id = u.id) AS en_espera,
                 datetime((SELECT MIN(f) FROM (
                    SELECT MIN(p.creado_en) AS f FROM pedidos p WHERE p.cliente_id = u.id AND +p.estado = 'entregado'
                    UNION ALL
@@ -150,6 +151,7 @@ export async function leerClientesNuevos(
     telefono_canonico: string | null;
     verificado: number;
     activo: number;
+    en_espera: number;
     primer: string | null;
     regalo_fecha: string | null;
     regalo_monto: number | null;
@@ -230,6 +232,9 @@ export async function leerClientesNuevos(
       return { estado: 'pendiente', motivo: 'falta_celular', monto: cfg.monto, moneda: 'USD' };
     if (usados.has(f.id))
       return { estado: 'sin_derecho', motivo: 'celular_ya_usado', monto: cfg.monto, moneda: 'USD' };
+    // C-REGALO-EN-ESPERA: el tope del día de su ciudad estaba lleno; el reloj se lo da apenas quepa.
+    if (Number(f.en_espera) === 1)
+      return { estado: 'pendiente', motivo: 'en_espera', monto: cfg.monto, moneda: 'USD' };
     // El reloj entrega el de todas las cuentas cada minuto mientras quede presupuesto.
     if (todasCabe)
       return { estado: 'pendiente', motivo: 'en_camino', monto: cfg.monto, moneda: 'USD' };
