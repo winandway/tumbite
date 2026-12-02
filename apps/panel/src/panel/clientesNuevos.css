@@ -54,19 +54,22 @@
 .cn-origen-meta {
   color: var(--pd-azul, #1f4d69);
 }
-/* Cinco contadores en una sola fila en pantallas anchas; en celular, «Mes pasado» ocupa la fila entera. */
+/* Cinco contadores: en una sola fila en pantallas anchas; en celular de a dos y «Mes pasado» a lo ancho. */
+.pd-metricas.cn-metricas {
+  margin: 0;
+}
 @media (min-width: 1100px) {
-  .clientes-nuevos-metricas .pd-metricas {
+  .pd-metricas.cn-metricas {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
-@media (max-width: 600px) {
-  .clientes-nuevos-metricas .pd-metricas > :last-child {
+@media (max-width: 640px) {
+  .pd-metricas.cn-metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-metricas.cn-metricas > li:nth-child(5) {
     grid-column: 1 / -1;
   }
-}
-.clientes-nuevos-metricas .pd-metricas {
-  margin: 0;
 }
 .cn-ciudades {
   list-style: none;
@@ -95,6 +98,10 @@
 }
 .cn-numeros > div {
   min-width: 0;
+  /* Si una etiqueta ocupa dos renglones («Esta semana»), los números siguen en la misma línea. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .cn-numeros dt {
   font-size: 0.75rem;

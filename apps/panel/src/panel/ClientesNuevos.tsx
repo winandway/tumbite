@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type BonoBienvenida, type Idioma, ErrorApi } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
-import { Metricas, Tarjeta, TarjetaMetrica } from './armazon/Piezas';
+import { Tarjeta, TarjetaMetrica } from './armazon/Piezas';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { Insignia } from './diseno/Insignia';
 import { MarcaVerificado } from './MarcaVerificado';
@@ -146,36 +146,34 @@ export function ClientesNuevos({
   return (
     <div className="clientes-nuevos" data-testid="clientes-nuevos">
       <h2 className="clientes-nuevos-titulo">{t.titulo}</h2>
-      <div className="clientes-nuevos-metricas">
-        <Metricas>
-          <TarjetaMetrica
-            etiqueta={t.hoy}
-            valor={tot.hoy}
-            icono="customers"
-            tono={tot.hoy > 0 ? 'exito' : 'neutro'}
-            detalle={cuando(p.hoy, idioma, false)}
-          />
-          <TarjetaMetrica
-            etiqueta={t.ayer}
-            valor={tot.ayer}
-            icono="customers"
-            detalle={cuando(p.ayer, idioma, false)}
-          />
-          <TarjetaMetrica
-            etiqueta={t.semana}
-            valor={tot.semana}
-            icono="customers"
-            detalle={t.desde(cuando(p.semana, idioma, false))}
-          />
-          <TarjetaMetrica
-            etiqueta={t.mes}
-            valor={tot.mes}
-            icono="customers"
-            detalle={t.desde(cuando(p.mes, idioma, false))}
-          />
-          <TarjetaMetrica etiqueta={t.mesPasado} valor={tot.mesPasado} icono="customers" />
-        </Metricas>
-      </div>
+      <ul className="pd-metricas cn-metricas">
+        <TarjetaMetrica
+          etiqueta={t.hoy}
+          valor={tot.hoy}
+          icono="customers"
+          tono={tot.hoy > 0 ? 'exito' : 'neutro'}
+          detalle={cuando(p.hoy, idioma, false)}
+        />
+        <TarjetaMetrica
+          etiqueta={t.ayer}
+          valor={tot.ayer}
+          icono="customers"
+          detalle={cuando(p.ayer, idioma, false)}
+        />
+        <TarjetaMetrica
+          etiqueta={t.semana}
+          valor={tot.semana}
+          icono="customers"
+          detalle={t.desde(cuando(p.semana, idioma, false))}
+        />
+        <TarjetaMetrica
+          etiqueta={t.mes}
+          valor={tot.mes}
+          icono="customers"
+          detalle={t.desde(cuando(p.mes, idioma, false))}
+        />
+        <TarjetaMetrica etiqueta={t.mesPasado} valor={tot.mesPasado} icono="customers" />
+      </ul>
       <Tarjeta titulo={t.porCiudad}>
         {/* Una fila por ciudad con sus cinco números: a 375 cabe sin barra de lado a lado. */}
         {datos.porCiudad.length === 0 ? (
