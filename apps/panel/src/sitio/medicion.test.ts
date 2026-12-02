@@ -86,6 +86,24 @@ describe('C-META-MEDICION: medicion.js', () => {
     });
   });
 
+  it('C-META-ORIGEN-PLAY: el Lead fuera de /join lleva el código de equipo que quedó del anuncio, también en el servidor', async () => {
+    // Llegó por /join/EQUIPOYBH y después tocó Google Play desde la portada.
+    cargar('/join/EQUIPOYBH?utm_source=meta&fbclid=AbC');
+    const { beacons, fbq } = cargar('/');
+    const a = document.createElement('a');
+    a.href = 'https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver';
+    a.addEventListener('click', (e) => e.preventDefault());
+    document.body.appendChild(a);
+    a.click();
+    const lead = llamadas(fbq()).find((x) => x[1] === 'Lead')!;
+    expect(lead[2]).toEqual({ content_name: 'play_driver', content_category: 'EQUIPOYBH' });
+    const ultimo = JSON.parse(await beacons[beacons.length - 1]!.cuerpo.text());
+    expect(ultimo).toMatchObject({
+      evento: 'Lead',
+      params: { content_name: 'play_driver', content_category: 'EQUIPOYBH' },
+    });
+  });
+
   it('con la señal GPC del navegador no carga Meta', () => {
     Object.defineProperty(navigator, 'globalPrivacyControl', { configurable: true, value: true });
     try {

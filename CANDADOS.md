@@ -59,7 +59,8 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué pasó.** El auditor de tiendas dio NO APTO a Driver 0.1.83 (con «Mi equipo»): el SDK de Meta (C-META-MEDICION) mete el permiso del ID de publicidad y manda datos a Meta, y la «Seguridad de los datos» de Play todavía dice «No data shared».
 - **Qué se hizo.** `expo.autolinking.exclude: ['@tumbite/meta-eventos']` en `apps/repartidor/package.json` y `apps/cliente/package.json` (comprobado: el módulo sale del enlazado, de 28 a 27) y fuera el plugin `meta-sdk-android` de sus `app.json`. El código JS sigue igual: sin el módulo nativo, `MetaEventos` es null y nada se mide.
 - **Candado.** `packages/movil/src/candadoMetaMedicion.test.ts` exige la exclusión y la falta del plugin mientras dure la pausa (rojo comprobado con el estado anterior).
-- **Para volver.** Cuando Google apruebe los formularios de `docs/TIENDAS.md`: quitar la exclusión, reponer el plugin e invertir el candado, en la misma versión.
+- **TERMINADA el 1 dic 2026 (C-META-SDK-VUELVE, abajo).** El SDK está otra vez enlazado.
+- **Para volver (hecho).** Cuando Google apruebe los formularios de `docs/TIENDAS.md`: quitar la exclusión, reponer el plugin e invertir el candado, en la misma versión.
 
 ## C-ALARMA-APPS-SIN-SUBIR · alarma diaria de apps con cambios sin mandar a la tienda (1 dic 2026, regla de Richard por Gerencia: «todo lo que se haga se manda a revisión de inmediato») — todos los países · CI y guiones de tiendas
 
@@ -8907,3 +8908,16 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Medido en 12 páginas públicas en vivo: al FINAL de cada una no tapa ningún texto; el cruce pasa a mitad de página al bajar, como en toda web con chat flotante. En celular (≤ 600 px) la burbuja quedó más chica (48 px) y pegada a la esquina (10 px), para tapar lo menos posible al bajar (`estilos.css`, `.chat-soporte-burbuja`).
 - **Candado.** `e2e/visual/candadoVisual.spec.ts`, «C-BURBUJA-NO-TAPA»: en 375 y 430, siete páginas públicas se bajan hasta el final y ningún texto puede cruzarse con la burbuja (rojo comprobado moviendo la burbuja encima del pie). Las referencias de las pantallas públicas en celular se rehacen con su motivo.
 - **Qué NO tocar.** No agrandar la burbuja en celular ni subirla del borde sin volver a correr este candado.
+
+## C-META-SDK-VUELVE y C-META-ORIGEN-PLAY — el SDK de Meta vuelve a las apps y la instalación por un anuncio de Meta deja de contar como «directo» (1 dic 2026, orden de Gerencia) — todos los países · apps, servidor y web
+
+- **Qué se rompió.** La campaña de instalaciones de Divoox (Puerto Ordaz) llevaba 50 clics y Meta medía 0 instalaciones: las versiones de Play salieron sin el SDK (pausa C-META-PAUSA-PLAY). Y aunque la app mandaba su Play Install Referrer al crear la cuenta, una instalación desde un anuncio de Meta llega con `utm_source=apps.facebook.com` (o `apps.instagram.com`) y el informe de la campaña la contaba como «directo». Además, el `utm_content` de Meta es un JSON cifrado: si Play lo entregaba sin codificar, una llave o una comilla hacía perder el referrer entero.
+- **Causa real.** La lista de fuentes de Meta de `ORIGEN_SQL` (`apps/servidor/src/rutas/campana.ts`) solo tenía nombres cortos (meta, facebook, ig…); `textoReferrer` (`apps/servidor/src/medicionMeta.ts`) descartaba el texto entero ante un carácter raro.
+- **Qué se hizo.**
+  - SDK: fuera `expo.autolinking.exclude` de `apps/cliente/package.json` y `apps/repartidor/package.json`; de vuelta `../../plugins/meta-sdk-android` en sus `app.json`. Enlazado comprobado: `metaeventos` aparece en Divoox y Driver, no en Restaurants.
+  - Origen: `ORIGEN_SQL` cuenta como Meta toda fuente con «facebook» o «instagram» (también corrige las cuentas que ya estaban guardadas); `textoReferrer` guarda lo raro codificado (%7B…) en vez de perderlo.
+  - API de Conversiones: si la página ya no trae `fbclid`, `_fbc` sale del `fbclid` guardado en la cookie `divoox_origen`.
+  - Web: el Lead del botón de Google Play fuera de /join lleva el código de equipo que quedó del anuncio (píxel y servidor).
+- **Pruebas en rojo (comprobado sin el arreglo).** `apps/servidor/src/rutas/campana.test.ts` (C-META-ORIGEN-PLAY), dos en `apps/servidor/src/medicionMeta.test.ts`, una en `apps/panel/src/sitio/medicion.test.ts` y el candado invertido de `packages/movil/src/candadoMetaMedicion.test.ts`.
+- **Cómo comprobar.** En «Cómo va la campaña» del panel, las cuentas creadas desde el anuncio de instalaciones salen en la columna Meta. En el Administrador de eventos de Meta, la app «Divoox Avisos» muestra instalaciones y aperturas de las versiones nuevas.
+- **Qué NO tocar.** No volver a excluir el módulo sin la orden de Gerencia. No mandar a Play la versión con el SDK sin que los formularios («ID de publicidad» y «Seguridad de los datos», `docs/TIENDAS.md`) estén marcados con el APTO del auditor. No quitar la marca DivooxApp de `PaginaEnApp.tsx` (C-META-FUERA-DE-LA-APP).
