@@ -3051,14 +3051,17 @@ const es: SeccionDocs[] = [
           'Tu invitado recibe el regalo de arranque de su ciudad, si está encendido.',
           'Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes.',
           'Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante.',
-          'Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar.',
+          'Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar.',
+          'Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se conectó por última vez («Desconectado · hace 2 h»).',
+          'Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox. Ahí mismo tienes su número y los botones Llamar y WhatsApp, con el mensaje listo.',
+          'Si eres el Gerente oficial de tu ciudad, también ves a los clientes que llegaron a Divoox sin código en tu ciudad: si ya confirmaron su celular y si ya hicieron su primer viaje, para que les ayudes a empezar.',
           'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona.',
         ],
         capturas: [
           {
             src: '/docs/invitar-mi-equipo-es.webp',
-            alt: 'Mi equipo en Divoox Driver: los contadores de registrados, listos para trabajar, conectados ahora y les falta algo, y cada persona con su luz, lo que le falta y los botones WhatsApp y Llamar.',
-            pie: 'Tu gente desde que se registra: quién está conectado y qué le falta a cada uno. Los nombres y el código de la imagen son de ejemplo.',
+            alt: 'Mi equipo en Divoox Driver: arriba los listos, los que tienen pendientes y los conectados; debajo cada persona con su chulito verde o su X roja, su bombillo de conexión y la ficha abierta con lo que le falta y los botones Llamar y WhatsApp.',
+            pie: 'Tu gente en una sola lista, primero quien tiene algo pendiente. Los nombres de la imagen son de ejemplo.',
           },
           {
             src: '/docs/invitar-enlace-es.webp',
@@ -3071,6 +3074,7 @@ const es: SeccionDocs[] = [
           '¿Cuándo gano el saldo por invitar?',
           '¿Cómo veo a los conductores de mi equipo?',
           '¿Cómo sé qué le falta a cada persona de mi equipo?',
+          '¿Cómo sé quién de mi equipo está conectado?',
         ],
         pasos: [
           'Abre Cuenta → «Mi equipo e invitaciones».',
@@ -9052,14 +9056,17 @@ const en: SeccionDocs[] = [
           'Your invitee gets their city’s starter gift, if it’s on.',
           'Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person.',
           'Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away.',
-          'At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish.',
+          'At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work.',
+          'Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”).',
+          'Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing. Right there you have their number and the Call and WhatsApp buttons, with the message ready.',
+          'If you’re the official Zone Manager of your city, you also see the customers who joined Divoox in your city without a code: whether they confirmed their phone and whether they took their first trip, so you can help them get started.',
           'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is.',
         ],
         capturas: [
           {
             src: '/docs/invitar-mi-equipo-en.webp',
-            alt: 'My team in Divoox Driver: the counters for signed up, ready to work, online now and missing something, and each person with their light, what they’re missing and the WhatsApp and Call buttons.',
-            pie: 'Your people from the moment they sign up: who’s online and what each one is missing. The names and code in the image are examples.',
+            alt: 'My team in Divoox Driver: at the top the ready, the ones with pending steps and the online; below each person with their green check or red X, their online light and the open details with what they’re missing and the Call and WhatsApp buttons.',
+            pie: 'Your people in a single list, anyone with something pending first. The names in the image are examples.',
           },
           {
             src: '/docs/invitar-enlace-en.webp',
@@ -9072,6 +9079,7 @@ const en: SeccionDocs[] = [
           'When do I earn the balance for inviting?',
           'How do I see the drivers on my team?',
           'How do I know what each person on my team is missing?',
+          'How do I know who on my team is online?',
         ],
         pasos: [
           'Open Account → “My team and invitations.”',

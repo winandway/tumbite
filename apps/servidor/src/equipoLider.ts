@@ -1,5 +1,7 @@
 import { type ComercioEquipo, comerciosDelEquipo } from './comerciosEquipo';
 import { barraActivacion } from './activacion';
+import { type ClientesDelGerente, clientesDelGerente } from './clientesGerente';
+import { gerenteOficialDe } from './equipoAutomatico';
 import type { Env } from './env';
 import { faltanDeBarra } from './kycSimple';
 import { ErrorDatos } from './validar';
@@ -38,6 +40,11 @@ export type PersonaEquipo = {
   aprobado: boolean;
   /** Conectado y recibiendo carreras ahora mismo. */
   conectado: boolean;
+  /**
+   * C-ESTADO-MIEMBRO (2 dic 2026): la última vez que la app mandó su ubicación (fecha de la base, UTC),
+   * para «Conectado hace X». Se LEE de `repartidores.ubicacion_en` (ninguna escritura nueva).
+   */
+  vistoEn: string | null;
   /** C-FICHA-FALTA: en una carrera ahora mismo (asignada o en curso). */
   trabajando: boolean;
   /** C-FICHA-FALTA: entró al equipo con el código del Gerente (no lo puso el equipo de Divoox). */
@@ -85,6 +92,11 @@ export type VistaEquipoLider = {
   personas: PersonaEquipo[];
   /** C-MIS-COMERCIOS: los comercios del equipo. */
   comercios: ComercioEquipo[];
+  /**
+   * C-CLIENTES-GERENTE-OFICIAL: los clientes que llegaron sin código a su ciudad, solo si es el Gerente
+   * oficial (o ya tiene alguno anotado). Sin dinero: solo para ayudarles.
+   */
+  clientes?: ClientesDelGerente;
 };
 
 /** El equipo activo del que es líder (uno por líder). */
@@ -134,6 +146,7 @@ export async function equipoDelLider(
        -- «Se registró el …» es el día que creó su cuenta, no el día que entró al equipo (alguien
        -- asignado desde su ficha días después seguía con la fecha de la asignación).
        SELECT g.id, g.estado, u.creado_en AS desde, u.nombre, u.telefono_canonico AS tel,
+         (SELECT d.ubicacion_en FROM repartidores d WHERE d.usuario_id = g.id) AS visto,
          EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = g.id AND h.estado = 'aprobada') AS aprobado,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada') AS carreras,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada'
@@ -154,6 +167,7 @@ export async function equipoDelLider(
       desde: string;
       nombre: string;
       tel: string | null;
+      visto: string | null;
       aprobado: number;
       carreras: number;
       carreras_7d: number;
@@ -178,6 +192,7 @@ export async function equipoDelLider(
       desde: r.desde,
       aprobado: Number(r.aprobado) === 1,
       conectado: b.recibiendo,
+      vistoEn: r.visto ?? null,
       trabajando: Number(r.trabajando) === 1,
       directo: Number(r.directo) === 1,
       puede: b.listo,
@@ -216,5 +231,18 @@ export async function equipoDelLider(
     personas,
     // C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta.
     comercios: await comerciosDelEquipo(db, e.id),
+    // C-CLIENTES-GERENTE-OFICIAL: sus clientes, si es el oficial de su ciudad o ya tiene alguno.
+    ...(await clientesSiAplica(db, liderId, e.zona_id)),
   };
+}
+
+/** Los clientes del Gerente, solo si es el oficial de su ciudad o ya tiene alguno anotado. */
+async function clientesSiAplica(
+  db: D1Database,
+  liderId: string,
+  zonaId: string,
+): Promise<{ clientes?: ClientesDelGerente }> {
+  const clientes = await clientesDelGerente(db, liderId);
+  if (clientes.total || (await gerenteOficialDe(db, zonaId)) === liderId) return { clientes };
+  return {};
 }

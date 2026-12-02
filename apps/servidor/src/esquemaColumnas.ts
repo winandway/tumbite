@@ -3168,6 +3168,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "por",
     "desde"
   ],
+  "clientes_de_gerente": [
+    "cliente_id",
+    "gerente_id",
+    "zona_id",
+    "creado_en"
+  ],
   "miembros_equipo": [
     "usuario_id",
     "equipo_id",

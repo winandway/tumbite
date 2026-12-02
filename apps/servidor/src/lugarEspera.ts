@@ -5,6 +5,7 @@ import {
   lugarEscrito,
 } from '@tumbite/compartido';
 import { bienvenidaPendiente } from './saldoRegalos';
+import { anotarClienteDeGerente } from './clientesGerente';
 import { mensajeDeCamila } from './camila/cerebro';
 import { personaDeUsuario } from './camila/memoria';
 import { alSaberseLaCiudad, asignarCiudadElegida } from './ciudadConductor';
@@ -280,6 +281,11 @@ export async function aplicarLugar(
   // pendiente (si la ciudad la tiene encendida). Nunca frena.
   if (usuario.rol === 'cliente' && zona)
     await bienvenidaPendiente(env, db, { clienteId: usuario.id, zonaId: zona.id, aparato: null });
+  // C-CLIENTES-GERENTE-OFICIAL: con su ciudad ya sabida, queda bajo el Gerente oficial (si no tiene código).
+  if (usuario.rol === 'cliente' && zona)
+    await anotarClienteDeGerente(db, usuario.id, zona.id).catch((e: unknown) =>
+      console.error('lugar: cliente del Gerente oficial', e),
+    );
   return zona;
 }
 
@@ -479,6 +485,11 @@ async function pasarUna(env: Env, db: D1Database, zonaId: string, cand: Candidat
       )
       .bind(zonaId, cand.id)
       .run();
+    // C-CLIENTES-GERENTE-OFICIAL: el cliente que esperaba su ciudad queda bajo su Gerente oficial.
+    if (r.meta.changes && cand.rol === 'cliente')
+      await anotarClienteDeGerente(db, cand.id, zonaId).catch((e: unknown) =>
+        console.error('espera: cliente del Gerente oficial', cand.id, e),
+      );
     return Boolean(r.meta.changes);
   }
   const [, cuenta] = await db.batch([

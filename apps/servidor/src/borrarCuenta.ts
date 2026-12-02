@@ -530,6 +530,10 @@ export async function borrarCuenta(
       'comercios_equipo',
     ].map((t) => db.prepare(`DELETE FROM ${t} WHERE usuario_id = ?`).bind(u.id)),
     db.prepare('DELETE FROM ajustes_seguridad WHERE cliente_id = ?').bind(u.id),
+    // C-CLIENTES-GERENTE-OFICIAL: el vínculo cliente ↔ Gerente oficial, sea quien sea el que se va.
+    db
+      .prepare('DELETE FROM clientes_de_gerente WHERE cliente_id = ?1 OR gerente_id = ?1')
+      .bind(u.id),
     db.prepare('DELETE FROM recorridos_compartidos WHERE repartidor_id = ?').bind(u.id),
     db.prepare('DELETE FROM pedidos_compartidos WHERE creado_por = ?').bind(u.id),
     // Lo que contó en un incidente (y dónde estaba) y en una apelación. El registro del hecho queda.

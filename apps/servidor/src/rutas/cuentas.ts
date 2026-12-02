@@ -1,4 +1,5 @@
 import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
+import { anotarClienteDeGerente } from '../clientesGerente';
 import { alRegistrarseConductor } from '../camila/bienvenida';
 import { anotarPaso, anotarRastro, origenDePeticion } from '../rastro';
 import {
@@ -663,6 +664,13 @@ cuentas.post('/registro', async (c) => {
       // canario), no solo en la consola.
       console.error('registro: invitación', e instanceof ErrorDatos ? e.message : e);
       await guardarError(db, 'POST', '/datos/cuentas/registro#invitacion', e, id).catch(() => {});
+    });
+  // C-CLIENTES-GERENTE-OFICIAL: el cliente que llega SIN código a una ciudad con Gerente oficial queda
+  // anotado bajo ese Gerente (solo para que le ayude; no da ganancias). Nunca frena el registro.
+  if (rol === 'cliente')
+    await anotarClienteDeGerente(db, id, zonaCuenta).catch(async (e: unknown) => {
+      console.error('registro: cliente del Gerente oficial', e);
+      await guardarError(db, 'POST', '/datos/cuentas/registro#gerente', e, id).catch(() => {});
     });
   // C-LINEA-SE-UNE-SOLA (21 nov 2026): la línea que esperaba a este correo o celular se crea en este
   // mismo momento, sin que el líder tenga que abrir «Mi línea». Si algo falla, la invitación sigue

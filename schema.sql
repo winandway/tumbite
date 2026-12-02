@@ -4897,6 +4897,17 @@ CREATE TABLE IF NOT EXISTS comercios_equipo (
   desde TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS comercios_equipo_equipo ON comercios_equipo(equipo_id, desde);
+-- C-CLIENTES-GERENTE-OFICIAL (2 dic 2026, Gerencia con Richard): el CLIENTE nuevo que llega sin código a
+-- una ciudad con Gerente oficial (config `gerente_oficial:<zona>`) queda anotado bajo ese Gerente para que
+-- lo vea en «Mi equipo» y le ayude. NO es `miembros_equipo` (esa cuenta conductores y la comisión del
+-- equipo) y no da ganancias: es solo para ayudar. Se borra con la cuenta del cliente o del Gerente.
+CREATE TABLE IF NOT EXISTS clientes_de_gerente (
+  cliente_id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS clientes_de_gerente_gerente ON clientes_de_gerente(gerente_id, creado_en);
 CREATE TABLE IF NOT EXISTS miembros_equipo (
   usuario_id TEXT PRIMARY KEY,
   equipo_id TEXT NOT NULL,

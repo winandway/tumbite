@@ -321,6 +321,120 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(seccion).toHaveScreenshot('driver-mis-comercios.png');
   });
 
+  // C-ESTADO-MIEMBRO y C-CLIENTES-GERENTE-OFICIAL (2 dic 2026): «Mi equipo» del Gerente con la lista
+  // única (primero los pendientes), chulito o X, bombillo y la ficha abierta de quien tiene pendientes;
+  // y los clientes que llegaron sin código a su ciudad. Datos fijos y neutros; la persona desconectada
+  // va sin hora («hace X» cambiaría con el reloj). Los datos reales los cuida clientesGerente.test.ts.
+  test('driver-mi-equipo-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    const persona = (id: string, extra: Record<string, unknown>) => ({
+      id,
+      telefono: '+12485550111',
+      estado: 'miembro',
+      desde: '2026-12-01 10:00:00',
+      aprobado: false,
+      conectado: false,
+      trabajando: false,
+      directo: true,
+      puede: false,
+      enEspera: false,
+      faltan: [],
+      hechos: 3,
+      total: 6,
+      carreras: 0,
+      activo: false,
+      vistoEn: null,
+      ...extra,
+    });
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({
+        json: {
+          codigo: 'EJEMPLO01',
+          enlace: 'https://divoox.com/join/EJEMPLO01',
+          ganado: 0,
+          invitados: [],
+          equipo: {
+            nombre: en() ? 'Sample Team' : 'Equipo Ejemplo',
+            codigo: 'EJEMPLO01',
+            enlace: 'https://divoox.com/join/EJEMPLO01',
+            ciudad: en() ? 'Sample City' : 'Ciudad Ejemplo',
+            contadores: {
+              registrados: 3,
+              aprobados: 1,
+              listos: 1,
+              conectados: 2,
+              trabajando: 0,
+              directos: 3,
+              lesFalta: 2,
+              solicitudes: 0,
+              activos: 1,
+              carreras: 12,
+            },
+            personas: [
+              persona('p-listo', {
+                nombre: en() ? 'Alex Example' : 'Ana Ejemplo',
+                aprobado: true,
+                conectado: true,
+                puede: true,
+                hechos: 6,
+                carreras: 12,
+                activo: true,
+              }),
+              persona('p-falta-on', {
+                nombre: en() ? 'Ben Sample' : 'Beto Muestra',
+                conectado: true,
+                faltan: [
+                  { clave: 'documento', quien: 'conductor' },
+                  { clave: 'vehiculo_aprobado', quien: 'equipo' },
+                ],
+              }),
+              persona('p-falta-off', {
+                nombre: en() ? 'Cleo Demo' : 'Carla Demo',
+                telefono: null,
+                faltan: [{ clave: 'telefono', quien: 'conductor' }],
+              }),
+            ],
+            comercios: [],
+            clientes: {
+              total: 2,
+              confirmaron: 1,
+              conPrimerViaje: 1,
+              lista: [
+                {
+                  id: 'cl-1',
+                  nombre: en() ? 'Dana Example' : 'Dora Ejemplo',
+                  celularConfirmado: true,
+                  primerViaje: true,
+                  desde: '2026-12-01 10:00:00',
+                },
+                {
+                  id: 'cl-2',
+                  nombre: en() ? 'Eli Sample' : 'Eva Muestra',
+                  celularConfirmado: false,
+                  primerViaje: false,
+                  desde: '2026-12-01 11:00:00',
+                },
+              ],
+            },
+          },
+        },
+      }),
+    );
+    await page.goto('/driver/equipo');
+    const gente = page.getByTestId('equipo-gente');
+    await expect(gente).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId('equipo-abrir-p-falta-on').click();
+    await expect(page.getByTestId('equipo-ficha-p-falta-on')).toBeVisible();
+    await gente.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(gente).toHaveScreenshot('driver-mi-equipo-gente.png');
+    const clientes = page.getByTestId('equipo-clientes');
+    await clientes.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(clientes).toHaveScreenshot('driver-mi-equipo-clientes.png');
+  });
+
   // C-TABULADOR-SERVIDOR (2 dic 2026): el tabulador del Gerente de Zona en el panel web (datos neutros).
   test('panel-tabulador-gerente', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
