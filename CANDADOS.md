@@ -11,7 +11,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - El recorrido la espera antes de deslizar.
   - `deslizar` no arrastra hasta que el pulgar está quieto (`esperarQuieto`), y eso vale para todos los deslizadores.
   - El `id` y el celular de cada corrida llevan una parte al azar.
-  - La vista previa puede repetir el recorrido N veces con «[repetir-recorrido: N]» en el commit. Cada repetición lleva su propia vuelta de pruebas, en la base de esa vista previa.
+  - La vista previa puede repetir el recorrido N veces con «[repetir-recorrido: N]» en el commit, una detrás de otra (en paralelo se roban las ofertas porque comparten la ciudad: así lo probé y nunca falló en la selfie, falló después). Cada repetición lleva su propia vuelta de pruebas, en la base de esa vista previa.
 - **Prueba en rojo:** `apps/repartidor/src/inicioCuentaCargada.test.ts`, que falla sin la marca, sin la espera o sin el pulgar quieto.
 - **Qué NO tocar:** no quitar la marca ni la espera, ni volver a deslizar sin `esperarQuieto`. Si el recorrido vuelve a fallar en un deslizador, se busca qué llega tarde; nunca se sube el tiempo.
 ## C-TOQUE-ESTABLE · lo que la persona toca mientras la app termina de leer algo no se pierde (3 dic 2026, corrida 47049581484, recorridos en inglés que fallaban a veces) — todos los países · Divoox (web y apps), compartido
