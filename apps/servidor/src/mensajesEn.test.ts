@@ -58,6 +58,9 @@ function deTraduccionAMano(s: string): string[] {
   return out;
 }
 
+/** Textos de pantalla con su versión en inglés en el mismo archivo (no los traduce el servidor). */
+const CON_SU_INGLES = /(camilaChat|permisoIaPorPlataforma)\.ts$/;
+
 describe('mensajes del servidor en inglés', () => {
   it('cada mensaje para la persona tiene su traducción', () => {
     const servidor = archivos(join(__dirname));
@@ -68,7 +71,10 @@ describe('mensajes del servidor en inglés', () => {
       const msgs = [
         ...deErrorDatos(s),
         ...deTraduccionAMano(s),
-        ...(/esquemas|catalogo|espera|rutas/.test(f) ? deEsquemas(s) : []),
+        // C-INGLES-LIMITE (2 dic 2026): los mensajes de validación de TODOS los archivos (antes solo
+        // algunos, y se colaban textos en español en la app en inglés). Los diccionarios de pantalla
+        // que ya traen su inglés al lado (`es: {…}, en: {…}`) no pasan por el servidor.
+        ...(CON_SU_INGLES.test(f) ? [] : deEsquemas(s)),
       ];
       for (const m of msgs) if (!MENSAJES_EN.has(m)) faltan.add(m);
     }

@@ -870,6 +870,32 @@ export const MENSAJES_EN = new Map<string, string>([
     'Ese código ya se canjeó: no se puede anular.',
     'That code was already redeemed: it can’t be voided.',
   ],
+  // C-INGLES-LIMITE (2 dic 2026): los que se colaban en español (el candado no miraba sus archivos).
+  ['Esa campana no existe.', 'That campaign doesn’t exist.'],
+  ['Fecha inválida.', 'Invalid date.'],
+  ['Escribe el motivo del cambio.', 'Write the reason for the change.'],
+  ['El PIN tiene 4 números.', 'The PIN has 4 digits.'],
+  [
+    'La columna de paquetes debe ser un número entero entre 1 y 50.',
+    'The packages column must be a whole number between 1 and 50.',
+  ],
+  ['Latitud o longitud no numéricas.', 'Latitude or longitude isn’t a number.'],
+  ['El peso debe ser un número en gramos.', 'The weight must be a number in grams.'],
+  [
+    'El cobro debe ser un monto, por ejemplo 25.00.',
+    'The amount to collect must be a number, for example 25.00.',
+  ],
+  ['La meta termina antes de empezar.', 'The goal ends before it starts.'],
+  ['Una meta dura como mucho 31 días.', 'A goal lasts 31 days at most.'],
+  ['El bono no puede ser mayor que el presupuesto.', 'The bonus can’t be larger than the budget.'],
+  [
+    'Ese papel no está en la lista de papeles que se pueden pedir.',
+    'That document isn’t on the list of documents that can be requested.',
+  ],
+  ['Solo en el sitio de pruebas.', 'Only on the test site.'],
+  ['no autorizado', 'not authorized'],
+  ['Sin almacén (BUCKET).', 'No storage (BUCKET).'],
+  ['Falta el día (AAAA-MM-DD).', 'The day is missing (YYYY-MM-DD).'],
   // C-INGLES-LIMITE: el freno de intentos por dirección (salía en español en la app en inglés).
   [
     'Demasiados intentos. Espera un momento y vuelve a probar.',
@@ -2764,6 +2790,15 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-INGLES-LIMITE (2 dic 2026): los errores por fila de la importación de Flex.
+  [
+    /^Ya existe un envío con la referencia «(.+)»\.$/,
+    (m) => `A shipment with reference “${m[1]}” already exists.`,
+  ],
+  [
+    /^Referencia «(.+)» repetida en la hoja \(fila (\d+)\)\.$/,
+    (m) => `Reference “${m[1]}” is repeated in the sheet (row ${m[2]}).`,
+  ],
   // C-PAGO-DIVIDIDO: el rango de la parte por Pago Móvil.
   [
     /^Por Pago Móvil puedes mandar entre ([\d.]+) y ([\d.]+) ([A-Z]{3}); el resto va en efectivo\.$/,

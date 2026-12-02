@@ -7,6 +7,7 @@ import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
 import { paisDeEmpresa, vincularDestinatarios } from './ubicacion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { enIdiomaDePeticion, idiomaDeLaPeticion } from '../mensajesEn';
 import { actorDeEmpresa, exigirPermiso, nuevoIdFlex, sentenciaAuditoria } from './autorizacion';
 import { errorDelPais, esquemaEnvio, sentenciasDeEnvio } from './envios';
 
@@ -119,7 +120,16 @@ flexImportacion.post('/empresas/:id/importaciones/previsualizar', async (c) => {
     )
     .bind(actor.empresaId, huella)
     .first<{ id: string }>();
-  if (previa) return c.json(await detalleImportacion(db, actor.empresaId, previa.id, true));
+  if (previa)
+    return c.json(
+      await detalleImportacion(
+        db,
+        actor.empresaId,
+        previa.id,
+        true,
+        idiomaDeLaPeticion((n) => c.req.header(n)),
+      ),
+    );
 
   const filas = leerCsv(d.csv);
   if (filas.length < 2)
@@ -215,7 +225,16 @@ flexImportacion.post('/empresas/:id/importaciones/previsualizar', async (c) => {
   ];
   // Lotes de hasta 100 sentencias para no cargar D1 de golpe.
   for (let i = 0; i < sentencias.length; i += 100) await db.batch(sentencias.slice(i, i + 100));
-  return c.json(await detalleImportacion(db, actor.empresaId, id, true), 201);
+  return c.json(
+    await detalleImportacion(
+      db,
+      actor.empresaId,
+      id,
+      true,
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    ),
+    201,
+  );
 });
 
 async function detalleImportacion(
@@ -223,6 +242,8 @@ async function detalleImportacion(
   empresaId: string,
   id: string,
   conVista: boolean,
+  /** C-INGLES-LIMITE: los errores de cada fila se guardan en español y se leen en el idioma de quien mira. */
+  idioma: 'es' | 'en',
 ) {
   const f = await db
     .prepare('SELECT * FROM importaciones WHERE id = ? AND empresa_id = ?')
@@ -260,11 +281,14 @@ async function detalleImportacion(
       creadoEn: f.creado_en,
       actualizadoEn: f.actualizado_en,
     },
-    errores: errores.results.map((e) => ({ fila: e.numero, error: e.error })),
+    errores: errores.results.map((e) => ({
+      fila: e.numero,
+      error: enIdiomaDePeticion(e.error, idioma),
+    })),
     vista: vista.results.map((v) => ({
       fila: v.numero,
       datos: JSON.parse(v.datos_json),
-      error: v.error,
+      error: v.error == null ? null : enIdiomaDePeticion(v.error, idioma),
       envioId: v.envio_id,
     })),
   };
@@ -293,7 +317,15 @@ flexImportacion.get('/empresas/:id/importaciones', async (c) => {
 flexImportacion.get('/empresas/:id/importaciones/:impId', async (c) => {
   const actor = await actorDeEmpresa(c, c.req.param('id'));
   exigirPermiso(actor, 'importar');
-  return c.json(await detalleImportacion(base(c), actor.empresaId, c.req.param('impId'), true));
+  return c.json(
+    await detalleImportacion(
+      base(c),
+      actor.empresaId,
+      c.req.param('impId'),
+      true,
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    ),
+  );
 });
 
 /**
@@ -313,7 +345,15 @@ flexImportacion.post('/empresas/:id/importaciones/:impId/confirmar', async (c) =
   if (!f) throw new ErrorDatos('Esa importación no existe.', undefined, 404);
   if (f.estado === 'cancelada') throw new ErrorDatos('Esa importación se canceló.', undefined, 410);
   if (f.estado === 'terminada')
-    return c.json(await detalleImportacion(db, actor.empresaId, id, false));
+    return c.json(
+      await detalleImportacion(
+        db,
+        actor.empresaId,
+        id,
+        false,
+        idiomaDeLaPeticion((n) => c.req.header(n)),
+      ),
+    );
   if (f.estado === 'previsualizada')
     await db.batch([
       db
@@ -426,7 +466,13 @@ flexImportacion.post('/empresas/:id/importaciones/:impId/confirmar', async (c) =
       sentenciaAuditoria(db, actor, 'importacion.terminar', id, { creadas }),
     ]);
   return c.json({
-    ...(await detalleImportacion(db, actor.empresaId, id, false)),
+    ...(await detalleImportacion(
+      db,
+      actor.empresaId,
+      id,
+      false,
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    )),
     creadasAhora: creadas,
     quedan: quedan?.n ?? 0,
   });

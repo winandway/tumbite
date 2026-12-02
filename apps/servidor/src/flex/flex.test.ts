@@ -635,6 +635,7 @@ describe('Flex · importación por CSV (C-FLEX-IMPORTACION)', () => {
       `${BASE}/empresas/${id}/importaciones/previsualizar`,
       { csv, nombreArchivo: 'lunes.csv' },
       dueno.token,
+      { 'x-idioma': 'es' },
     );
     expect(p.estado).toBe(201);
     expect(p.datos.importacion).toMatchObject({
@@ -696,6 +697,28 @@ describe('Flex · importación por CSV (C-FLEX-IMPORTACION)', () => {
         )
       ).estado,
     ).toBe(404);
+  });
+
+  it('C-INGLES-LIMITE: los errores de cada fila salen en el idioma de quien mira (en inglés también)', async () => {
+    const m = mundo(ENV);
+    const { dueno, id } = await empresaLista(m);
+    await crear(m, `${BASE}/empresas/${id}/envios`, envioBase('A-2'), dueno.token);
+    const p = await llamar(
+      m,
+      'POST',
+      `${BASE}/empresas/${id}/importaciones/previsualizar`,
+      { csv, nombreArchivo: 'lunes.csv' },
+      dueno.token,
+      { 'x-idioma': 'en' },
+    );
+    const errores = p.datos.errores.map((e: any) => [e.fila, e.error]);
+    expect(errores).toEqual([
+      [2, 'A shipment with reference “A-2” already exists.'],
+      [3, 'Reference “A-1” is repeated in the sheet (row 1).'],
+      [4, expect.any(String)],
+      [5, 'The packages column must be a whole number between 1 and 50.'],
+    ]);
+    expect(JSON.stringify(p.datos.vista)).not.toMatch(/entre 1 y 50|Ya existe|repetida/);
   });
 
   it('rechaza una hoja sin las columnas obligatorias y una que pase el límite', async () => {
