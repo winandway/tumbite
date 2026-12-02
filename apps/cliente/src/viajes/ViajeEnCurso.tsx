@@ -39,6 +39,7 @@ import { Tarjeta } from '../comida/piezas';
 import { miUbicacion } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
 import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
+import { CambiarDestino } from './CambiarDestino';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
@@ -345,6 +346,11 @@ export function ViajeEnCurso({
   const [anchoEscena, setAnchoEscena] = useState(0);
   const te = enIdioma(TEXTOS_ESPERA, idioma);
   const buscando = BUSCANDO.has(viaje.estado);
+  // C-CAMBIAR-DESTINO: Moto y Carro, con el viaje activo y sin precio de la zona (C-PRECIO-ZONA).
+  const puedeCambiarDestino =
+    viaje.servicio !== 'envios' &&
+    !viaje.precioZona &&
+    ['buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   // C-ESPERA-VEHICULO: cada servicio espera con su vehículo (y el envío, según el tamaño del paquete).
   const vehiculoEspera = vehiculoDeEspera(viaje.servicio, paquete?.tamano);
   const esEnvio = viaje.servicio === 'envios';
@@ -765,6 +771,17 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
 
+      {/* C-CAMBIAR-DESTINO: mientras busca conductor, el destino y «Cambiar destino» en su tarjeta. */}
+      {buscando && viaje.servicio !== 'envios' ? (
+        <CambiarDestino
+          viajeId={viaje.id}
+          destino={viaje.destino}
+          puedeCambiar={puedeCambiarDestino}
+          conParadas={(viaje.paradas ?? []).some((p) => p.estado !== 'visitada')}
+          cerca={{ lat: viaje.destino.lat, lng: viaje.destino.lng }}
+          alCambiar={alCambiar}
+        />
+      ) : null}
       {buscando ? (
         // Fase cero: «Parada» (o «Qué envías» en un envío) y «Compartir», lado a lado.
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -813,6 +830,18 @@ export function ViajeEnCurso({
           <Text style={{ fontWeight: '700', color: C.secundario }}>{viaje.destino.direccion}</Text>
           {viaje.estado !== 'terminado' ? (
             <AsiSeVeElLugar punto={viaje.destino} idioma={idioma} testID="asi-se-ve-destino" />
+          ) : null}
+          {/* C-CAMBIAR-DESTINO: «Cambiar destino» junto al destino, como «Edit» en Uber. */}
+          {!FINALES.has(viaje.estado) && viaje.servicio !== 'envios' ? (
+            <CambiarDestino
+              viajeId={viaje.id}
+              destino={viaje.destino}
+              puedeCambiar={puedeCambiarDestino}
+              conParadas={(viaje.paradas ?? []).some((p) => p.estado !== 'visitada')}
+              cerca={{ lat: viaje.destino.lat, lng: viaje.destino.lng }}
+              alCambiar={alCambiar}
+              enLinea
+            />
           ) : null}
           {/* C-PRECIO-CON-REGALO: el precio tachado, el regalo en verde y lo que se paga de verdad. */}
           <PrecioDelViaje

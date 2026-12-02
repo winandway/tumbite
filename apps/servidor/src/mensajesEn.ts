@@ -246,6 +246,36 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
+  // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
+  [
+    'Este viaje ya no admite cambiar el destino.',
+    'This ride’s destination can’t be changed anymore.',
+  ],
+  [
+    'Un envío no admite cambiar la dirección de entrega. Si necesitas otra, cancela y pide otro envío.',
+    'A delivery’s drop-off address can’t be changed. If you need another one, cancel and request a new delivery.',
+  ],
+  [
+    'Este viaje tiene precio de la zona: no admite cambiar el destino. Si necesitas ir a otro lugar, pide otro viaje.',
+    'This ride has a local fixed price: its destination can’t be changed. If you need to go somewhere else, request another ride.',
+  ],
+  ['Mira el precio nuevo antes de confirmar.', 'Check the new price before you confirm.'],
+  [
+    'El precio del viaje cambió. Revísalo y confirma otra vez.',
+    'The ride price changed. Check it and confirm again.',
+  ],
+  [
+    'Con tarjeta, el precio no puede subir después de pedir el viaje. Elige un destino que no suba el precio o pide otro viaje.',
+    'With a card, the price can’t go up after you request the ride. Choose a destination that doesn’t raise the price, or request another ride.',
+  ],
+  [
+    'Ya cambiaste el destino de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
+    'You’ve changed this ride’s destination many times. If you need another change, tell your driver.',
+  ],
+  [
+    'El precio con ese destino cambió. Revísalo y confirma otra vez.',
+    'The price with that destination changed. Check it and confirm again.',
+  ],
   // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS (14 nov 2026, bloque propio)
   [
     'Ya cambiaste las paradas de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',

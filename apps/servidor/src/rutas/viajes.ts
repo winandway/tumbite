@@ -109,6 +109,7 @@ const MINUTOS_UBICACION_LLEGADA = 2;
  * una respuesta perdida no repiten nada.
  */
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
+import { ultimoCambioDestino } from './destinoViaje';
 import { contarUsoRegreso } from '../modoDestino';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -404,6 +405,8 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       pasajero: String(f.pasajero ?? '').split(' ')[0] ?? '',
       // C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera.
       paradas: await paradasDe(base(c), String(f.id)),
+      // C-CAMBIAR-DESTINO: el último cambio de destino del pasajero (la franja del aviso).
+      destino_cambiado: await ultimoCambioDestino(base(c), String(f.id)),
       espera_parada_gratis_s:
         f.espera_parada_gratis_s == null ? 120 : Number(f.espera_parada_gratis_s),
       espera_gratis_s:

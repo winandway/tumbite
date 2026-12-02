@@ -2271,7 +2271,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "total_antes",
     "total_despues",
     "paradas_json",
-    "creado_en"
+    "creado_en",
+    "tipo",
+    "destino_json"
   ],
   "dinamica_zona": [
     "servicio_id",

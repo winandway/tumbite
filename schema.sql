@@ -3619,7 +3619,11 @@ CREATE TABLE IF NOT EXISTS cambios_viaje (
   total_antes INTEGER NOT NULL,
   total_despues INTEGER NOT NULL,
   paradas_json TEXT NOT NULL DEFAULT '[]',
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CAMBIAR-DESTINO (2 dic 2026): 'paradas' o 'destino'; con destino, de dónde a dónde (JSON).
+  -- Llegan a la base de producción por COLUMNAS (esquema.ts).
+  tipo TEXT NOT NULL DEFAULT 'paradas',
+  destino_json TEXT
 );
 CREATE INDEX IF NOT EXISTS cambios_viaje_operacion ON cambios_viaje(operacion_id);
 
