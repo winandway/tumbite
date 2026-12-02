@@ -111,7 +111,7 @@ describe('C-TABULADOR-SERVIDOR', () => {
     const { proponer, calculado, rutas, equipo } = await escenario();
     const sin = await proponer({ precio: calculado });
     expect(sin.datos.propuesta).toMatchObject({ estado: 'revisar', punto: null });
-    const fuera = await proponer({ precio: calculado, ...LEJOS });
+    const fuera = await proponer({ lugar: 'Sector Lejano', precio: calculado, ...LEJOS });
     expect(fuera.datos.propuesta).toMatchObject({ estado: 'revisar', punto: null });
     expect(await rutas()).toEqual([]);
     // Aprobarla exige el punto: con él, se aplica.
@@ -173,6 +173,17 @@ describe('C-TABULADOR-SERVIDOR', () => {
       "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion IN ('tabulador.propuesta.pendiente', 'tabulador.rechazar')",
     ).first<{ n: number }>();
     expect(n?.n).toBe(2);
+  });
+
+  it('un precio nuevo del mismo sector reemplaza lo que esperaba (no quedan dos esperando)', async () => {
+    const { proponer, calculado, equipo } = await escenario();
+    const viejo = await proponer({ precio: calculado * 3, ...PUNTO });
+    expect(viejo.datos.propuesta.estado).toBe('pendiente');
+    const nuevo = await proponer({ precio: calculado, ...PUNTO });
+    expect(nuevo.datos.propuesta.estado).toBe('aplicada');
+    const lista = await equipo('GET', '/datos/admin/tabulador');
+    const v = lista.datos.propuestas.find((p: { id: string }) => p.id === viejo.datos.propuesta.id);
+    expect(v).toMatchObject({ estado: 'rechazada', motivo: 'Reemplazada por un precio nuevo' });
   });
 
   it('el Gerente ve el tabulador de su zona con sus sectores y propuestas', async () => {

@@ -4,9 +4,10 @@ import { SALIDA_GUAYANA, SECTORES_GUAYANA } from './tabuladorGuayana';
 /**
  * C-TABULADOR-SERVIDOR (2 dic 2026, Richard: «el deber de ustedes es tomar esos precios y agregárselos al
  * sistema») — Venezuela, zona VE-BOL-GUAYANA. UNA sola vez, los sectores de Ciudad Guayana de la página de
- * referencia entran al tabulador del servidor por la MISMA regla que usa el Gerente de Zona: los que
- * tienen punto y quedan entre la mitad y el doble de la tarifa de la ciudad se aplican solos; los demás
- * esperan un toque del superadmin; los que no tienen punto quedan en «revisar» (no se cobran fijo).
+ * referencia (la propuesta de Divoox del 27 nov, NO la del Gerente) entran al tabulador del servidor en
+ * «revisar» (Gerencia, 2 dic 2026: «si no son los del Gerente, déjalos en revisar hasta que él guarde los
+ * suyos»): con su punto y su comparación con la tarifa, pero sin cobrarse fijo. Se aplican cuando el
+ * Gerente guarda su precio (por la regla) o con un toque del superadmin.
  * Todo queda a nombre de la cuenta de sistema del tabulador (inactiva: nunca entra) y en la auditoría.
  *
  * - Si la zona no existe, no hace nada y no pone la marca: se intenta en la siguiente publicación.
@@ -58,16 +59,21 @@ export async function sembrarTabuladorGuayana(
       for (const servicio of ['moto', 'carro'] as const) {
         const precio = servicio === 'moto' ? s.moto : s.carro;
         if (!precio) continue;
-        const p = await proponer(db, ROBOT_TABULADOR, {
-          zona: ZONA_GUAYANA,
-          servicio,
-          lugar: s.lugar,
-          grupo: s.grupo,
-          precio,
-          lat: s.lat,
-          lng: s.lng,
-          nota: 'Propuesta de Divoox del 27 nov (página de referencia).',
-        });
+        const p = await proponer(
+          db,
+          ROBOT_TABULADOR,
+          {
+            zona: ZONA_GUAYANA,
+            servicio,
+            lugar: s.lugar,
+            grupo: s.grupo,
+            precio,
+            lat: s.lat,
+            lng: s.lng,
+            nota: 'Propuesta de Divoox del 27 nov: espera los precios del Gerente de Zona.',
+          },
+          { revisar: true },
+        );
         if (p.estado === 'aplicada') r.aplicadas++;
         else if (p.estado === 'pendiente') r.pendientes++;
         else r.revisar++;

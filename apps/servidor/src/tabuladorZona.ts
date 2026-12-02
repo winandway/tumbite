@@ -229,6 +229,11 @@ export async function proponer(
   db: D1Database,
   actor: string,
   d: z.infer<typeof esquemaPropuesta>,
+  /**
+   * `revisar`: entra a revisión aunque tenga punto y rango (precios que NO puso el Gerente, como la
+   * propuesta de Divoox de Guayana: esperan a que el Gerente guarde los suyos o a un toque del equipo).
+   */
+  opciones: { revisar?: boolean } = {},
 ): Promise<FilaPropuesta> {
   const zona = await zonaDe(db, d.zona);
   const hoy = await db
@@ -256,7 +261,12 @@ export async function proponer(
     lng: seguro ? punto.lng : null,
     radio_km: d.radioKm ?? RADIO_SECTOR_KM,
     calculado,
-    estado: !seguro ? 'revisar' : dentroDeRango(d.precio, calculado) ? 'aplicada' : 'pendiente',
+    estado:
+      !seguro || opciones.revisar
+        ? 'revisar'
+        : dentroDeRango(d.precio, calculado)
+          ? 'aplicada'
+          : 'pendiente',
     ruta_id: null,
     ruta_nueva: 0,
     precio_anterior: null,
@@ -307,6 +317,15 @@ export async function proponer(
         fila.estado === 'aplicada' ? new Date().toISOString() : null,
       ),
     ...extra,
+    // Lo que esperaba del mismo sector y servicio queda reemplazado por lo nuevo (gana lo último).
+    db
+      .prepare(
+        `UPDATE tabulador_propuestas SET estado = 'rechazada', motivo = 'Reemplazada por un precio nuevo',
+           decidida_por = ?, decidida_en = datetime('now')
+         WHERE zona_id = ? AND servicio_id = ? AND lower(lugar) = lower(?) AND id <> ?
+           AND estado IN ('pendiente', 'revisar')`,
+      )
+      .bind(actor, fila.zona_id, fila.servicio_id, fila.lugar, id),
     auditoria(db, actor, `tabulador.propuesta.${fila.estado}`, id, null, fila),
   ]);
   if (fila.estado === 'aplicada') olvidarLugaresDe(zona.id);

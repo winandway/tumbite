@@ -109,6 +109,40 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('un precio de Divoox en revisión con su punto se confirma con un toque, como precio del Gerente', async () => {
+    const zona = {
+      ...ZONA,
+      propuestas: [
+        {
+          id: 'd1',
+          servicio: 'carro',
+          lugar: 'Villa Asia',
+          grupo: 'Zona 1',
+          precio: 400,
+          moneda: 'USD',
+          estado: 'revisar',
+          calculado: 350,
+          punto: { lat: 8.3, lng: -62.72 },
+          creadaEn: '2026-12-02 10:00:00',
+        },
+      ],
+    };
+    const llamadas = servidor([zona]);
+    render(<TabuladorGerente idioma="es" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+        zona: 'VE-BOL-GUAYANA',
+        servicio: 'carro',
+        lugar: 'Villa Asia',
+        grupo: 'Zona 1',
+        precio: 400,
+        lat: 8.3,
+        lng: -62.72,
+      }),
+    );
+  });
+
   it('quien no es Gerente de Zona ve el aviso, sin formulario', async () => {
     servidor([]);
     render(<TabuladorGerente idioma="es" />);

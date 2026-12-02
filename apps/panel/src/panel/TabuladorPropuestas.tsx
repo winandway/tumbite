@@ -24,6 +24,7 @@ type Propuesta = {
   lugar: string;
   grupo: string | null;
   precio: number;
+  punto: { lat: number; lng: number } | null;
   calculado: number | null;
   rango: { minimo: number; maximo: number } | null;
   estado: 'aplicada' | 'pendiente' | 'revisar' | 'rechazada' | 'deshecha';
@@ -41,7 +42,7 @@ const T = {
     estados: {
       aplicada: 'Aplicado',
       pendiente: 'Por aprobar',
-      revisar: 'Por ubicar',
+      revisar: 'Por revisar',
       rechazada: 'No aprobado',
       deshecha: 'Deshecho',
     },
@@ -65,7 +66,7 @@ const T = {
     estados: {
       aplicada: 'Applied',
       pendiente: 'To approve',
-      revisar: 'Needs a point',
+      revisar: 'To review',
       rechazada: 'Not approved',
       deshecha: 'Undone',
     },
@@ -151,7 +152,7 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
                 ? ` · ${p.rutaNueva || p.precioAnterior == null ? t.nuevo : t.antes.replace('{p}', m(p.precioAnterior, p.moneda))}`
                 : ''}
             </small>
-            {p.estado === 'revisar' ? (
+            {p.estado === 'revisar' && !p.punto ? (
               <CampoDireccion
                 etiqueta={t.ubicar}
                 placeholder={t.buscar}
@@ -173,7 +174,8 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
                     type="button"
                     className="boton"
                     disabled={
-                      ocupado === p.id || (p.estado === 'revisar' && ubicando[p.id]?.lat == null)
+                      ocupado === p.id ||
+                      (p.estado === 'revisar' && !p.punto && ubicando[p.id]?.lat == null)
                     }
                     onClick={() => void hacer(p, 'aprobar')}
                   >

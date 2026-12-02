@@ -55,31 +55,54 @@ async function escenario() {
 }
 
 describe('C-TABULADOR-SERVIDOR · semilla de Guayana', () => {
-  it('pasa cada sector por la regla: los ubicados en rango se aplican y los sin punto quedan en revisar', async () => {
+  it('entran TODOS en «revisar» (no son del Gerente), con su punto cuando lo tienen, y nada se cobra fijo', async () => {
     const m = await escenario();
     const r = await sembrarTabuladorGuayana(m.DB);
     const conPrecio = SECTORES_GUAYANA.reduce(
       (n, s) => n + (s.moto ? 1 : 0) + (s.carro ? 1 : 0),
       0,
     );
-    expect(r).not.toBeNull();
-    expect(r!.aplicadas + r!.pendientes + r!.revisar).toBe(conPrecio);
-    expect(r!.aplicadas).toBeGreaterThan(0);
-    const sinPunto = SECTORES_GUAYANA.filter((s) => s.lat == null);
-    expect(r!.revisar).toBe(sinPunto.reduce((n, s) => n + (s.moto ? 1 : 0) + (s.carro ? 1 : 0), 0));
+    expect(r).toEqual({ aplicadas: 0, pendientes: 0, revisar: conPrecio });
     const rutas = await m.DB.prepare(
-      'SELECT hasta_nombre FROM rutas_precio_zona WHERE zona_id = ? AND activa = 1',
+      'SELECT COUNT(*) AS n FROM rutas_precio_zona WHERE zona_id = ?',
     )
       .bind(ZONA_GUAYANA)
-      .all<{ hasta_nombre: string }>();
-    expect(rutas.results).toHaveLength(r!.aplicadas);
-    // Un sector sin punto nunca se cobra fijo.
-    for (const s of sinPunto)
-      expect(rutas.results.map((x) => x.hasta_nombre)).not.toContain(s.lugar);
+      .first<{ n: number }>();
+    expect(rutas?.n).toBe(0);
+    const conPunto = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM tabulador_propuestas WHERE zona_id = ? AND estado = 'revisar' AND lat IS NOT NULL",
+    )
+      .bind(ZONA_GUAYANA)
+      .first<{ n: number }>();
+    expect(conPunto?.n).toBe(
+      SECTORES_GUAYANA.filter((s) => s.lat != null).reduce(
+        (n, s) => n + (s.moto ? 1 : 0) + (s.carro ? 1 : 0),
+        0,
+      ),
+    );
     const robot = await m.DB.prepare('SELECT activo, rol FROM usuarios WHERE id = ?')
       .bind(ROBOT_TABULADOR)
       .first<{ activo: number; rol: string }>();
     expect(robot).toEqual({ activo: 0, rol: 'admin' });
+  });
+
+  it('el superadmin aprueba con un toque una de Divoox que ya tiene punto', async () => {
+    const m = await escenario();
+    await sembrarTabuladorGuayana(m.DB);
+    const p = await m.DB.prepare(
+      "SELECT id FROM tabulador_propuestas WHERE zona_id = ? AND estado = 'revisar' AND lat IS NOT NULL LIMIT 1",
+    )
+      .bind(ZONA_GUAYANA)
+      .first<{ id: string }>();
+    const admin = await m.cuenta('admin', 'Soporte Revisor');
+    const a = await m.llamar(
+      'POST',
+      `/datos/admin/tabulador/propuestas/${p!.id}/aprobar`,
+      {},
+      admin.token,
+    );
+    expect(a.estado, JSON.stringify(a.datos)).toBe(200);
+    expect(a.datos.propuesta.estado).toBe('aplicada');
   });
 
   it('corre una sola vez (la marca queda puesta)', async () => {

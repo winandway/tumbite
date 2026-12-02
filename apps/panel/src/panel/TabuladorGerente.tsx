@@ -44,6 +44,8 @@ type Propuesta = {
   estado: 'aplicada' | 'pendiente' | 'revisar' | 'rechazada' | 'deshecha';
   calculado: number | null;
   creadaEn: string;
+  grupo?: string | null;
+  punto?: { lat: number; lng: number } | null;
 };
 type ZonaTabulador = {
   zona: { id: string; nombre: string; moneda: string };
@@ -79,7 +81,7 @@ const T = {
     estados: {
       aplicada: 'Aplicado',
       pendiente: 'Lo revisa Divoox',
-      revisar: 'Por ubicar en el mapa',
+      revisar: 'Por revisar',
       rechazada: 'No aprobado',
       deshecha: 'Deshecho',
     },
@@ -93,6 +95,7 @@ const T = {
     importando: 'Mandando {i} de {n}…',
     importado: 'Listo: se mandaron {n} precios. Abajo ves en qué quedó cada uno.',
     error: 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.',
+    confirmar: 'Confirmar',
   },
   en: {
     titulo: 'My zone price list',
@@ -113,7 +116,7 @@ const T = {
     estados: {
       aplicada: 'Applied',
       pendiente: 'Divoox is reviewing it',
-      revisar: 'Needs a map point',
+      revisar: 'To review',
       rechazada: 'Not approved',
       deshecha: 'Undone',
     },
@@ -127,6 +130,7 @@ const T = {
     importando: 'Sending {i} of {n}…',
     importado: 'Done: {n} prices sent. See below how each one ended up.',
     error: 'Could not save. Check your connection and try again.',
+    confirmar: 'Confirm',
   },
 };
 
@@ -225,6 +229,43 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
       );
       setAviso(t[r.propuesta.estado as 'aplicada' | 'pendiente' | 'revisar'] ?? '');
       await b.limpiar();
+      await cargar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : t.error);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  /**
+   * Un precio que espera revisión y ya tiene su punto (por ejemplo, la propuesta de Divoox): el Gerente lo
+   * confirma como suyo con un toque y pasa por la regla de siempre.
+   */
+  async function confirmar(p: Propuesta) {
+    if (!z0 || !p.punto) return;
+    setEnviando(true);
+    setAviso('');
+    setError('');
+    try {
+      const r = await api.pedir<{ propuesta: Propuesta }>(
+        'POST',
+        '/datos/gerente-zona/tabulador/propuestas',
+        {
+          zona: z0.zona.id,
+          servicio: p.servicio,
+          lugar: p.lugar,
+          grupo: p.grupo ?? null,
+          precio: p.precio,
+          lat: p.punto.lat,
+          lng: p.punto.lng,
+        },
+      );
+      setAviso(
+        new Map<string, string>([
+          ['aplicada', t.aplicada],
+          ['pendiente', t.pendiente],
+        ]).get(r.propuesta.estado) ?? t.revisar,
+      );
       await cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : t.error);
@@ -400,6 +441,16 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
                 <span className={`insignia ${CLASE_ESTADO.get(p.estado) ?? ''}`}>
                   {t.estados[p.estado]}
                 </span>
+                {p.estado === 'revisar' && p.punto ? (
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    disabled={enviando}
+                    onClick={() => void confirmar(p)}
+                  >
+                    {t.confirmar}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
