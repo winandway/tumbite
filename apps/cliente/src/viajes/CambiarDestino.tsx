@@ -100,7 +100,7 @@ export function CambiarDestino({
   if (!puedeCambiar && !listo) return null;
   const monto = (m: number, moneda: string) => formatearMonto(m, moneda, idioma);
   const contenido = (
-    <View testID="viaje-destino" style={{ gap: 8 }}>
+    <View testID="viaje-destino" style={{ gap: 8, marginTop: enLinea ? 8 : 0 }}>
       {enLinea ? null : (
         <>
           <Text style={{ fontWeight: '700', color: C.secundario, fontSize: 16 }}>
