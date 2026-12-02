@@ -3,6 +3,14 @@ import { ErrorApi, type Idioma, enIdioma, montoATexto } from '@tumbite/compartid
 import { api } from './api';
 import { CampoDireccion } from '../sitio/CampoDireccion';
 
+/** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
+const CLASE_ESTADO = new Map<string, string>([
+  ['aplicada', 'insignia-aprobado'],
+  ['pendiente', 'insignia-pendiente'],
+  ['revisar', 'insignia-pendiente'],
+  ['rechazada', 'insignia-rechazado'],
+]);
+
 /**
  * C-TABULADOR-SERVIDOR (2 dic 2026, Richard): lo que proponen los Gerentes de Zona en el tabulador de su
  * ciudad. Lo razonable ya se aplicó solo (con «Deshacer»); lo que está lejos de la tarifa espera un toque
@@ -122,14 +130,14 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
       <p className="pd-detalle">{t.detalle}</p>
       {error ? <p role="alert">{error}</p> : null}
       {lista && !lista.length ? <p>{t.nada}</p> : null}
-      <ul className="lista-simple">
+      <ul className="tabulador-lista">
         {(lista ?? []).map((p) => (
           <li key={p.id} data-testid={`propuesta-${p.estado}`}>
             <div>
               <b>{p.lugar}</b> · {p.zona} ·{' '}
               {p.servicio === 'moto' ? 'Moto' : idioma === 'en' ? 'Car' : 'Carro'} ·{' '}
               <b>{m(p.precio, p.moneda)}</b>{' '}
-              <span className={`insignia ${p.estado === 'aplicada' ? 'verde' : ''}`}>
+              <span className={`insignia ${CLASE_ESTADO.get(p.estado) ?? ''}`}>
                 {t.estados[p.estado]}
               </span>
             </div>

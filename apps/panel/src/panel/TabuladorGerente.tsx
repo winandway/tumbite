@@ -12,6 +12,14 @@ import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CampoDireccion } from '../sitio/CampoDireccion';
 
+/** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
+const CLASE_ESTADO = new Map<string, string>([
+  ['aplicada', 'insignia-aprobado'],
+  ['pendiente', 'insignia-pendiente'],
+  ['revisar', 'insignia-pendiente'],
+  ['rechazada', 'insignia-rechazado'],
+]);
+
 /**
  * C-TABULADOR-SERVIDOR (2 dic 2026, Richard): el tabulador de la zona del Gerente, guardado en Divoox. El
  * Gerente escribe el sector (con el buscador de direcciones, que da su punto en el mapa), Moto o Carro y
@@ -365,37 +373,29 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
       <h2>{t.sectores}</h2>
       {z0 && !z0.sectores.length ? <p>{t.sinSectores}</p> : null}
       {z0?.sectores.length ? (
-        <table className="tabla" data-testid="tabulador-sectores">
-          <thead>
-            <tr>
-              <th>{t.sector}</th>
-              <th>Moto</th>
-              <th>{t.carro}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {z0.sectores.map((s) => (
-              <tr key={s.lugar}>
-                <td>
-                  {s.lugar}
-                  {s.grupo ? <small> · {s.grupo}</small> : null}
-                </td>
-                <td>{precio(s.moto)}</td>
-                <td>{precio(s.carro)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="tabulador-lista" data-testid="tabulador-sectores">
+          {z0.sectores.map((s) => (
+            <li key={s.lugar}>
+              <span>
+                <b>{s.lugar}</b>
+                {s.grupo ? <small> · {s.grupo}</small> : null}
+              </span>
+              <span className="tabulador-precios">
+                Moto {precio(s.moto)} · {t.carro} {precio(s.carro)}
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {z0?.propuestas.length ? (
         <>
           <h2>{t.propuestas}</h2>
-          <ul className="lista-simple" data-testid="tabulador-propuestas">
+          <ul className="tabulador-lista" data-testid="tabulador-propuestas">
             {z0.propuestas.slice(0, 30).map((p) => (
               <li key={p.id}>
                 <b>{p.lugar}</b> · {p.servicio === 'moto' ? 'Moto' : t.carro} · {precio(p.precio)}{' '}
-                <span className={`insignia ${p.estado === 'aplicada' ? 'verde' : ''}`}>
+                <span className={`insignia ${CLASE_ESTADO.get(p.estado) ?? ''}`}>
                   {t.estados[p.estado]}
                 </span>
               </li>
