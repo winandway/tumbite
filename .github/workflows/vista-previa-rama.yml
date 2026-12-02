@@ -132,6 +132,35 @@ jobs:
         run: |
           npx playwright install --with-deps chromium || npx playwright install chromium
           npx playwright test -c playwright.recorrido-staging.config.ts
+      # C-INICIO-CUENTA-CARGADA (2 dic 2026): para probar que el recorrido de Comida ya no falla de vez en
+      # cuando, el último commit de la rama puede pedir «[repetir-recorrido: N]» (máximo 30). Se corre N
+      # veces en cuatro carriles, cada vez con su propia vuelta de pruebas (su presupuesto aparte), en la
+      # base de ESTA vista previa (nunca en el sitio de pruebas ni en producción). Dice cuántas salieron verdes.
+      - name: Repetir el recorrido de Comida (solo si el commit lo pide)
+        if: ${{ !cancelled() && steps.vp.outputs.stripe == 'si' && contains(github.event.head_commit.message, '[repetir-recorrido:') }}
+        env:
+          RECORRIDO_URL: ${{ steps.vp.outputs.url }}
+          RECORRIDO_SECRETO: ${{ steps.vp.outputs.reloj }}
+          MENSAJE: ${{ github.event.head_commit.message }}
+        run: |
+          N=$(printf '%s' "$MENSAJE" | grep -o '\[repetir-recorrido: *[0-9]*\]' | grep -o '[0-9]*' | head -1)
+          N=${N:-0}; [ "$N" -gt 30 ] && N=30
+          echo "Repeticiones pedidas: $N"
+          carril() {
+            for i in $(seq "$1" 4 "$N"); do
+              if VUELTA_PRUEBAS="rama-${{ github.run_id }}-rep$i" npx playwright test -c playwright.recorrido-staging.config.ts \
+                -g 'recorrido completo de un pedido \(es\)' --reporter=line --output="test-results/rep-$i" > "rep-$i.log" 2>&1; then
+                echo "verde" > "rep-$i.res"
+              else
+                echo "rojo" > "rep-$i.res"; tail -40 "rep-$i.log"
+              fi
+            done
+          }
+          for c in 1 2 3 4; do carril "$c" & done
+          wait
+          VERDES=$(grep -l verde rep-*.res 2>/dev/null | wc -l | tr -d ' ')
+          echo "Recorrido de Comida: $VERDES de $N en verde"
+          [ "$VERDES" = "$N" ]
       - name: Filas que leyó y escribió esta vuelta (presupuesto)
         if: ${{ !cancelled() }}
         env:

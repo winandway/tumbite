@@ -2,6 +2,18 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-INICIO-CUENTA-CARGADA · el recorrido de Comida ya no se cae en la selfie (2 dic 2026, Gerencia) — todos los países · Driver y pruebas
+
+- **Qué pasaba:** en las vistas previas, «Recorrido completo de Comida» fallaba a veces en «Tomarme la foto ahora». No era un fallo de producción: ese día doce conductores se conectaron y se tomó una selfie de control en vivo.
+- **Causa real (rastro de la vista previa de fase-gerente-equipo):** la prueba deslizaba «Conectarme» antes de que llegaran el estado de la cuenta, lo que le falta y sus papeles. La barra de activación aparecía tarde y empujaba la hoja, así que el arrastre caía en el vacío: no hubo ninguna llamada a `/datos/repartidor/conectar`. Además, el `id` y el celular de cada corrida salían solo de la hora, así que dos corridas del mismo milisegundo podían compartirlos.
+- **Qué se hizo (sin subir tiempos de espera):**
+  - Driver pinta una marca sin tamaño, `inicio-cuenta-cargada`, cuando ya llegaron el estado, las faltas y los papeles.
+  - El recorrido la espera antes de deslizar.
+  - `deslizar` no arrastra hasta que el pulgar está quieto (`esperarQuieto`), y eso vale para todos los deslizadores.
+  - El `id` y el celular de cada corrida llevan una parte al azar.
+  - La vista previa puede repetir el recorrido N veces con «[repetir-recorrido: N]» en el commit. Cada repetición lleva su propia vuelta de pruebas, en la base de esa vista previa.
+- **Prueba en rojo:** `apps/repartidor/src/inicioCuentaCargada.test.ts`, que falla sin la marca, sin la espera o sin el pulgar quieto.
+- **Qué NO tocar:** no quitar la marca ni la espera, ni volver a deslizar sin `esperarQuieto`. Si el recorrido vuelve a fallar en un deslizador, se busca qué llega tarde; nunca se sube el tiempo.
 ## C-TOQUE-ESTABLE · lo que la persona toca mientras la app termina de leer algo no se pierde (3 dic 2026, corrida 47049581484, recorridos en inglés que fallaban a veces) — todos los países · Divoox (web y apps), compartido
 
 - **Qué se rompió (le pasaba a usuarios reales, sobre todo con señal lenta):**

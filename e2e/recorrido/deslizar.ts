@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 /**
  * C-CONECTAR-DESLIZANDO (18 nov 2026): en Driver, conectarse, desconectarse y volver de la pausa se
@@ -15,6 +15,10 @@ export async function deslizar(p: Page, testID: string, fraccion = 1) {
   // segundos y el arrastre caía encima de otra cosa sin hacer nada. La prueba «de ensayo» espera a
   // que nada lo tape (y si algo lo tapa para siempre, el error dice qué es).
   await pulgar.click({ trial: true, timeout: 30_000 });
+  // C-INICIO-CUENTA-CARGADA (2 dic 2026): el pulgar tiene que estar QUIETO antes de arrastrar. Si algo
+  // que llega tarde (la barra de activación, la tarjeta regalo, el saldo) empuja la hoja, el arrastre
+  // sale de donde estaba el pulgar y cae en el vacío sin hacer nada. Se espera a que su lugar no cambie.
+  await esperarQuieto(pulgar);
   const caja = (await riel.boundingBox())!;
   const ini = (await pulgar.boundingBox())!;
   const y = ini.y + ini.height / 2;
@@ -60,4 +64,15 @@ export async function dejarConectado(p: Page, conectado: boolean) {
     expect(r!.ok(), `el servidor no aceptó «${deslizo}»: ${r!.status()}`).toBe(true);
     await expect(visible(quiero)).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 90_000 });
+}
+
+/** Espera a que el elemento no se mueva: la misma caja en dos lecturas seguidas, separadas 250 ms. */
+export async function esperarQuieto(l: Locator) {
+  await expect(async () => {
+    const a = await l.boundingBox();
+    await new Promise((r) => setTimeout(r, 250));
+    const b = await l.boundingBox();
+    expect(a).not.toBeNull();
+    expect(b).toEqual(a);
+  }).toPass({ timeout: 30_000 });
 }

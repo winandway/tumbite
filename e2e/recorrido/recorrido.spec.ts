@@ -126,13 +126,18 @@ for (const idioma of ['en', 'es'] as const) {
   test(`recorrido completo de un pedido (${idioma})`, async ({ browser, request }) => {
     test.setTimeout(STAGING ? 900_000 : 600_000);
     const L = TEXTOS[idioma];
-    const id = `${idioma}${Date.now().toString(36)}`;
+    // C-INICIO-CUENTA-CARGADA: con una parte al azar, para que dos corridas que arrancan en el mismo
+    // milisegundo (carriles en paralelo) nunca compartan correos ni celulares.
+    const id = `${idioma}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const correo = (quien: string) => `${quien}.${id}@recorrido.test`;
     // En el sitio de pruebas los datos de corridas anteriores se quedan: el nombre lleva la corrida.
     const restaurante = `${idioma === 'en' ? 'Bella Pizza' : 'Pizza Bella'}${STAGING ? ` ${id.slice(-5)}` : ''}`;
     // Un teléfono no abre dos cuentas del mismo tipo (29 oct): en el sitio de pruebas, cuyas cuentas
     // se quedan, cada corrida usa sus propios números; aquí, los de siempre.
-    const corrida = String(Date.now() % 100_000).padStart(5, '0');
+    const corrida = String((Date.now() + Math.floor(Math.random() * 100_000)) % 100_000).padStart(
+      5,
+      '0',
+    );
     // C-TELEFONO-E164: en el sitio de pruebas cada corrida usa un celular distinto, y tiene que ser un
     // número de EE. UU. que exista: la central (los tres dígitos después del 305) no puede empezar
     // por 0 ni por 1. Antes salía «305-10x» o «305-00x» y el registro lo rechazaba (22 nov 2026).
@@ -609,6 +614,10 @@ for (const idioma of ['en', 'es'] as const) {
     if (!STAGING) await cruzarPuertaCelular(rep, correo('repartidor'));
     // Identidad continua: al intentar conectarse, la app le pide una foto de control (en el
     // recorrido se pide siempre). La toma y recién ahí se conecta.
+    // C-INICIO-CUENTA-CARGADA (2 dic 2026): antes de deslizar, la cuenta tiene que haber terminado de
+    // cargar (estado, lo que le falta y sus papeles): si no, la barra de activación llega tarde, empuja
+    // la hoja y el gesto cae en el vacío (falló así en la vista previa de fase-gerente-equipo).
+    await expect(rep.getByTestId('inicio-cuenta-cargada')).toBeAttached({ timeout: 30_000 });
     await deslizar(rep, 'conectarme');
     await expect(rep.getByRole('button', { name: L.tomarSelfie })).toBeVisible({ timeout: 20_000 });
     await foto(rep, 'repartidor-foto-identidad');

@@ -4434,6 +4434,18 @@ export function Inicio() {
             />
           )}
           {panelInicio}
+          {/* C-INICIO-CUENTA-CARGADA (2 dic 2026): marca sin tamaño que aparece cuando ya llegó todo lo
+              que mueve la hoja (el estado, lo que le falta y sus papeles). Las pruebas la esperan antes
+              de deslizar: si se desliza antes, la barra de activación empuja la hoja y el gesto cae en
+              el vacío. No se ve ni se lee en voz alta. */}
+          {estado && faltas !== null && papeles.v ? (
+            <View
+              testID="inicio-cuenta-cargada"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ width: 0, height: 0 }}
+            />
+          ) : null}
           {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al conectarse. */}
           <TarjetaAvisosWeb visible={Boolean(estado?.conectado)} />
           {estado?.conectado && estado.ocupadoEn ? (
