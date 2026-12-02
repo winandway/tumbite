@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-02 04:08",
+  "actualizado": "2026-12-02 15:40",
   "version": "fe71f3f",
   "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
   "proximo": [
@@ -568,6 +568,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-02",
+      "titulo": "Los comercios se revisan solos",
+      "texto": "Todos los países. Cuando un comercio se registra o completa su ficha, Divoox la revisa al momento: si tiene nombre, teléfono, dirección en el mapa, foto y horario, queda aprobado solo y se le avisa. Si le falta algo, se le pide exactamente eso por correo (y por WhatsApp apenas Meta apruebe el mensaje). Lo dudoso lo revisa una persona del equipo: «Comercios» ahora está justo debajo de «Clientes» en el panel, con su número y la alarma del panel. Nunca rechaza una máquina. Hoy no había comercios esperando."
+    },
     {
       "fecha": "2026-12-02",
       "titulo": "El tabulador de precios ya vive en Divoox",
