@@ -188,6 +188,24 @@ CREATE TABLE IF NOT EXISTS restaurantes (
 );
 CREATE INDEX IF NOT EXISTS restaurantes_estado ON restaurantes(estado);
 
+-- C-COMERCIOS-REVISOR (2 dic 2026, Richard por Gerencia): lo que dijo el revisor automático de cada
+-- comercio en revisión. «aprobado» (lo aprobó solo), «falta» (se le pidió al comercio lo que falta,
+-- en faltan_json) o «persona» (algo dudoso, en dudas_json, que ve el equipo). `desde` es cuándo
+-- empezó a esperar por esa misma lista; `firma` evita pedirle dos veces lo mismo.
+CREATE TABLE IF NOT EXISTS revision_comercios (
+  restaurante_id TEXT PRIMARY KEY REFERENCES restaurantes(id),
+  resultado TEXT NOT NULL CHECK (resultado IN ('aprobado', 'falta', 'persona')),
+  faltan_json TEXT NOT NULL DEFAULT '[]',
+  dudas_json TEXT NOT NULL DEFAULT '[]',
+  firma TEXT NOT NULL DEFAULT '',
+  avisado_en TEXT,
+  avisos INTEGER NOT NULL DEFAULT 0,
+  canal TEXT NOT NULL DEFAULT '',
+  revisado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  desde TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS revision_comercios_resultado ON revision_comercios(resultado, desde);
+
 CREATE TABLE IF NOT EXISTS platos (
   id TEXT PRIMARY KEY,
   restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
