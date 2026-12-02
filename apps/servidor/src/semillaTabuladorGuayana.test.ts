@@ -105,6 +105,26 @@ describe('C-TABULADOR-SERVIDOR · semilla de Guayana', () => {
     expect(a.datos.propuesta.estado).toBe('aplicada');
   });
 
+  it('v2: si una carga anterior quedó a mitad, completa SOLO lo que falta (sin duplicar)', async () => {
+    const m = await escenario();
+    await sembrarTabuladorGuayana(m.DB);
+    const total = await m.DB.prepare('SELECT COUNT(*) AS n FROM tabulador_propuestas').first<{
+      n: number;
+    }>();
+    // Simula el corte de producción: queda la mitad y la marca se va.
+    await m.DB.prepare(
+      `DELETE FROM tabulador_propuestas WHERE id IN (
+         SELECT id FROM tabulador_propuestas ORDER BY id LIMIT (SELECT COUNT(*) / 2 FROM tabulador_propuestas))`,
+    ).run();
+    await m.DB.prepare('DELETE FROM config WHERE clave = ?').bind(MARCA_SEMILLA_GUAYANA).run();
+    const r = await sembrarTabuladorGuayana(m.DB);
+    expect(r!.revisar).toBeGreaterThan(0);
+    const despues = await m.DB.prepare(
+      'SELECT COUNT(*) AS n, COUNT(DISTINCT lower(lugar) || servicio_id) AS distintas FROM tabulador_propuestas',
+    ).first<{ n: number; distintas: number }>();
+    expect(despues).toEqual({ n: total!.n, distintas: total!.n });
+  });
+
   it('corre una sola vez (la marca queda puesta)', async () => {
     const m = await escenario();
     expect(await sembrarTabuladorGuayana(m.DB)).not.toBeNull();
