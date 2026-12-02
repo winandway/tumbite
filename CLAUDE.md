@@ -335,3 +335,9 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 - Publicar solo la web NO cierra un trabajo de app: el reporte de «hecho» lleva la versión subida a la tienda.
 - Si hay una versión en revisión, no se cancela (C-PLAY-NO-CANCELAR): la siguiente queda lista y se sube al salir.
 - Origen: el 1 dic, Heriberto, reunido con su equipo en pleno lanzamiento, no veía «Mi equipo»: estaba en la web desde el 30 nov y la app de Play era vieja.
+
+## REGLA (Gerencia, 2 dic 2026): turno de main y verificación de la rama antes de subir
+- Una sola sesión sube a main a la vez: se pide turno a Gerencia y se sube en un solo empuje. Las subidas simultáneas se cancelan la verificación unas a otras y frenan a todos.
+- Antes de subir a main, la rama tiene que pasar su verificación COMPLETA en la nube (pruebas de la rama o vista previa), no solo las pruebas de los archivos tocados: hay candados que recorren todo el esquema, todas las rutas y todos los textos.
+- Nunca se salta la compuerta local (--no-verify). Si main está en rojo por otra sesión, se espera su arreglo.
+- La referencia visual nueva entra en el MISMO cambio que el diseño.
