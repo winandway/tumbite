@@ -124,7 +124,14 @@ for (const idioma of ['es', 'en'] as const) {
   test(`Restaurants: la cuenta se crea desde el teléfono, con ayuda a la vista (${idioma})`, async ({
     browser,
   }) => {
-    const ctx = await browser.newContext(contexto);
+    // C-BORRAR-SIN-CARRERA: cada corrida con su propia dirección; repetida 20 veces seguidas, el
+    // freno de intentos por dirección del alta no se cruza con la corrida anterior.
+    const ctx = await browser.newContext({
+      ...contexto,
+      extraHTTPHeaders: {
+        'cf-connecting-ip': `10.61.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`,
+      },
+    });
     await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
     const p = await ctx.newPage();
     await p.goto('/restaurant/');
@@ -167,6 +174,23 @@ for (const idioma of ['es', 'en'] as const) {
     await p.getByTestId('registro-continuar').click();
     await expect(p.getByTestId('revisar-correo')).toHaveText(correo);
     await guardar(p, 'app-restaurante-app-revisa-tus-datos');
+    // C-BORRAR-SIN-CARRERA (2 dic 2026): en la nube, la consulta del perfil (que sale al abrir esta
+    // pantalla) a veces contestaba DESPUÉS del borrado, con «sesión terminada», y la app mostraba
+    // «Tu sesión terminó» en vez de «Tu cuenta quedó borrada». Aquí esa respuesta SIEMPRE llega
+    // después del borrado: la carrera pasa en cada corrida.
+    let borrada!: () => void;
+    const cuentaBorrada = new Promise<void>((r) => (borrada = r));
+    let perfilDespues!: (estado: number) => void;
+    const perfilTarde = new Promise<number>((r) => (perfilDespues = r));
+    await p.route('**/datos/cuentas/perfil*', async (ruta) => {
+      await cuentaBorrada;
+      const respuesta = await ruta.fetch();
+      perfilDespues(respuesta.status());
+      await ruta.fulfill({ response: respuesta });
+    });
+    p.on('response', (r) => {
+      if (r.request().method() === 'DELETE' && r.url().includes('/datos/cuentas/yo')) borrada();
+    });
     await p.getByTestId('crear-mi-cuenta').click();
     // Ya dentro: la app le ofrece completar su restaurante ahí mismo, sin pedirle una computadora.
     await expect(
@@ -188,6 +212,8 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(
       p.getByText(en ? 'Your account was deleted' : 'Tu cuenta quedó borrada'),
     ).toBeVisible();
+    // La carrera de verdad ocurrió: el perfil volvió con «sesión terminada» después del borrado.
+    expect(await perfilTarde).toBe(401);
     if (!STAGING)
       expect(sqlLocal(`SELECT id FROM usuarios WHERE correo = '${correo}'`)).toHaveLength(0);
     await ctx.close();

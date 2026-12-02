@@ -47,6 +47,17 @@ function deEsquemas(s: string): string[] {
   return out;
 }
 
+/**
+ * C-INGLES-LIMITE (2 dic 2026): los textos que se traducen a mano con `enIdiomaDePeticion('…')` (el
+ * aviso de «demasiados intentos» salía en español en la app en inglés porque nadie los revisaba).
+ */
+function deTraduccionAMano(s: string): string[] {
+  const out: string[] = [];
+  for (const m of s.matchAll(/enIdiomaDePeticion\(\s*'((?:[^'\\]|\\.)+)'/g))
+    if (m[1] && ESPANOL.test(m[1])) out.push(m[1]);
+  return out;
+}
+
 describe('mensajes del servidor en inglés', () => {
   it('cada mensaje para la persona tiene su traducción', () => {
     const servidor = archivos(join(__dirname));
@@ -56,6 +67,7 @@ describe('mensajes del servidor en inglés', () => {
       const s = readFileSync(f, 'utf8');
       const msgs = [
         ...deErrorDatos(s),
+        ...deTraduccionAMano(s),
         ...(/esquemas|catalogo|espera|rutas/.test(f) ? deEsquemas(s) : []),
       ];
       for (const m of msgs) if (!MENSAJES_EN.has(m)) faltan.add(m);

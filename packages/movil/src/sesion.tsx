@@ -25,6 +25,7 @@ import {
   type TamanoFoto,
 } from '@tumbite/compartido';
 import { URL_SERVIDOR } from './servidor';
+import { cierraPorSesionTerminada } from './sesionBorrado';
 import { almacenTelefono } from './almacen';
 import { llavero } from './llavero';
 import { idAparato, prepararAparato } from './aparato';
@@ -76,6 +77,11 @@ type Sesion = {
   /** C-SESION-TERMINADA: la sesión venció o la cerraron en otro lado; la pantalla de entrar lo dice. */
   sesionTerminada: boolean;
   aceptarPermisos: () => void;
+  /**
+   * C-BORRAR-SIN-CARRERA: la app está borrando la cuenta (true antes de pedirlo; false si falló). Un
+   * «sesión terminada» de esa llave mientras tanto es el efecto del borrado, no cierra la sesión.
+   */
+  borrandoCuenta: (si: boolean) => void;
 };
 
 const Contexto = createContext<Sesion | null>(null);
@@ -129,7 +135,10 @@ export function SesionProvider({
       }),
     [],
   );
-  if (llaveVencida && llaveVencida === token) {
+  // C-BORRAR-SIN-CARRERA: mientras se borra la cuenta, el 401 de una consulta en el aire no la saca.
+  const [borrandoLaCuenta, setBorrandoLaCuenta] = useState(false);
+  const borrandoCuenta = useCallback((si: boolean) => setBorrandoLaCuenta(si), []);
+  if (cierraPorSesionTerminada({ llaveVencida, token, borrandoCuenta: borrandoLaCuenta })) {
     console.warn('sesión: el servidor dijo que terminó; se pide entrar otra vez');
     setLlaveVencida(null);
     setSesionTerminada(true);
@@ -241,6 +250,8 @@ export function SesionProvider({
     await llavero.borrar(LLAVE_TOKEN);
     if (id) await borrarBorradoresDe(almacenTelefono, id);
     setUsuario(null);
+    // La cuenta borrada ya salió: la próxima sesión vuelve a cerrarse sola si vence.
+    setBorrandoLaCuenta(false);
   }, [api, usuario]);
 
   // C-PERMISOS-EXPLICADOS (31 oct 2026, como DoorDash): con `explicarPermisos`, la ventana del
@@ -302,6 +313,7 @@ export function SesionProvider({
     permisosPorExplicar,
     aceptarPermisos,
     sesionTerminada,
+    borrandoCuenta,
   };
   return (
     <Contexto.Provider value={valor}>

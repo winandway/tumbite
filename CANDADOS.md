@@ -9096,3 +9096,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Nunca se salta.** La compuerta sigue COMPLETA; solo deja de correr en paralelo. Nada de `--no-verify`.
 - **Candado.** `scripts/verify/enFila.test.mjs`: dos compuertas a la vez corren una después de la otra (rojo comprobado sin la fila: se pisaban), la de adentro no se espera a sí misma, y una que falla devuelve su código y suelta el candado. `fila.test.mjs` sigue cubriendo el candado huérfano.
 - **Ojo.** Un worktree viejo, con los ganchos de antes, todavía corre su compuerta sin fila hasta que se ponga al día con main. Un commit puede esperar varios minutos si otra sesión está en su pre-push: es lo que se pidió, una sola a la vez.
+
+## C-BORRAR-SIN-CARRERA · Al borrar la cuenta se ve «Tu cuenta quedó borrada», nunca «Tu sesión terminó» (2 dic 2026, Gerencia: prueba inestable de Merchant) — todos los países, las tres apps
+
+- **Qué pasaba.** Al borrar la cuenta, el servidor anula la sesión. La consulta del perfil (sale al abrir la pantalla) a veces contestaba DESPUÉS del borrado, con «sesión terminada», y la app cerraba todo: la persona veía «Tu sesión terminó» en vez de «Tu cuenta quedó borrada». Pasaba en los dos idiomas; en la nube salió en la pasada en inglés (vista previa de fase-bono-una-vez).
+- **Qué se hizo.** La ventana de borrar avisa a la sesión ANTES de pedir el borrado (`borrandoCuenta(true)`; `false` si falla). Mientras tanto, un «sesión terminada» de esa llave no cierra la sesión (`cierraPorSesionTerminada` en `packages/movil/src/sesionBorrado.ts`). Al tocar «Entendido» se sale como siempre.
+- **Candado.** `sesionBorrado.test.ts` (rojo sin el aviso) y `e2e/recorrido/pantallasDeEntrada.spec.ts`: la respuesta del perfil se retiene hasta después del borrado, así la carrera pasa en CADA corrida (sin el arreglo falla en local; antes no fallaba nunca en local). Cada corrida usa su propia dirección para no cruzarse con el freno de intentos. Comprobado 20 veces seguidas en verde.
+- **Qué NO tocar.** No subir tiempos de espera para «arreglarlo». No pedir el borrado antes de avisar a la sesión.
+
+## C-INGLES-LIMITE · El aviso de «demasiados intentos» sale en inglés en la app en inglés (2 dic 2026) — todos los países
+
+- **Qué pasaba.** «Demasiados intentos. Espera un momento y vuelve a probar.» no tenía traducción: salía en español a quien usa la app en inglés. El candado de mensajes no miraba los textos que se traducen a mano con `enIdiomaDePeticion('…')`.
+- **Qué se hizo.** La traducción («Too many attempts. Wait a moment and try again.») y el candado `mensajesEn.test.ts` ahora también revisa esos textos (rojo comprobado).

@@ -870,6 +870,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Ese código ya se canjeó: no se puede anular.',
     'That code was already redeemed: it can’t be voided.',
   ],
+  // C-INGLES-LIMITE: el freno de intentos por dirección (salía en español en la app en inglés).
+  [
+    'Demasiados intentos. Espera un momento y vuelve a probar.',
+    'Too many attempts. Wait a moment and try again.',
+  ],
   [
     'Demasiados intentos. Espera una hora y vuelve a intentar.',
     'Too many attempts. Wait an hour and try again.',

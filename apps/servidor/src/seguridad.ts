@@ -47,11 +47,10 @@ export function limiteIntentos(maximo: number, ventanaMs: number): MiddlewareHan
     if (!r || ahora - r.desde > ventanaMs) {
       registro.set(llave, { cuenta: 1, desde: ahora });
     } else if (++r.cuenta > maximo) {
-      const mensaje = 'Demasiados intentos. Espera un momento y vuelve a probar.';
       return c.json(
         {
           error: enIdiomaDePeticion(
-            mensaje,
+            'Demasiados intentos. Espera un momento y vuelve a probar.',
             idiomaDeLaPeticion((n) => c.req.header(n)),
           ),
         },

@@ -13,7 +13,9 @@ describe('la sesión que termina se cierra una vez', () => {
   it('la sesión escucha el 401 de la API y se cierra sola, una vez', () => {
     const s = leer('packages/movil/src/sesion.tsx');
     expect(s).toContain('alSesionTerminada');
-    expect(s).toContain('llaveVencida === token');
+    // C-BORRAR-SIN-CARRERA: la comparación de la llave vive en la regla (sesionBorrado.ts).
+    expect(s).toContain('cierraPorSesionTerminada({ llaveVencida, token');
+    expect(leer('packages/movil/src/sesionBorrado.ts')).toContain('p.llaveVencida === p.token');
     expect(s).toContain('sesionTerminada');
   });
   it('la pantalla de entrar dice que la sesión terminó', () => {

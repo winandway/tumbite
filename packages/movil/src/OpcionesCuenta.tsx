@@ -110,7 +110,7 @@ export function ConfirmarBorrado({
   visible: boolean;
   alCerrar: () => void;
 }) {
-  const { api, idioma, salir } = useSesion();
+  const { api, idioma, salir, borrandoCuenta } = useSesion();
   const t = enIdioma(T, idioma);
   const [escrito, setEscrito] = useState('');
   const [error, setError] = useState('');
@@ -144,10 +144,15 @@ export function ConfirmarBorrado({
   async function borrar() {
     setError('');
     setBorrando(true);
+    // C-BORRAR-SIN-CARRERA: ANTES de pedirlo. El servidor anula la sesión al borrar, y una consulta
+    // que estaba en el aire (la campana, los pedidos) vuelve con «sesión terminada»: sin esto, la app
+    // sacaba a la persona a «Tu sesión terminó» en vez de decirle que su cuenta quedó borrada.
+    borrandoCuenta(true);
     try {
       await api.pedir('DELETE', `/datos/cuentas/yo${saldo > 0 ? '?saldo=acepto' : ''}`);
       setBorrada(true);
     } catch (x) {
+      borrandoCuenta(false);
       setError(x instanceof Error ? x.message : String(x));
     } finally {
       setBorrando(false);
