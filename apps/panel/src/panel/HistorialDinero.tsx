@@ -98,6 +98,17 @@ const T = {
   },
 };
 
+/** Los conceptos del libro del conductor, en palabras (nunca el nombre interno). */
+const CONCEPTOS = new Map<string, { es: string; en: string }>([
+  ['carga_regalo_nuevo', { es: 'Regalo de arranque', en: 'Starter gift' }],
+  ['carga_regalo_restaurante', { es: 'Regalo de comercio', en: 'Merchant gift' }],
+  ['carga_manual', { es: 'Carga del equipo', en: 'Top-up by the team' }],
+  ['recarga_codigo', { es: 'Recarga con código', en: 'Top-up with a code' }],
+]);
+export const conceptoEnPalabras = (c: string, idioma: Idioma) =>
+  CONCEPTOS.get(c)?.[idioma === 'en' ? 'en' : 'es'] ??
+  (/^(carga|recarga)_/.test(c) ? (idioma === 'en' ? 'Balance top-up' : 'Carga de saldo') : c);
+
 const METODOS: Record<string, { es: string; en: string }> = {
   efectivo: { es: 'Efectivo', en: 'Cash' },
   pago_movil: { es: 'Pago Móvil', en: 'Pago Móvil' },
@@ -189,7 +200,7 @@ export function HistorialDinero({
                 <div className="hd-cabeza">
                   <strong>
                     {t.tipos[f.tipo]}
-                    {f.servicio ? ` · ${f.servicio}` : ''}
+                    {f.servicio ? ` · ${conceptoEnPalabras(f.servicio, idioma)}` : ''}
                   </strong>
                   <span className="hd-total">{m(f.total, f.moneda)}</span>
                 </div>

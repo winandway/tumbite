@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { CabeceraCliente, HistorialDinero } from './HistorialDinero';
+import { CabeceraCliente, HistorialDinero, conceptoEnPalabras } from './HistorialDinero';
 
 /**
  * C-HISTORIAL-DINERO y C-FICHA-CLIENTE-SALDO (2 dic 2026, Richard por Gerencia): en la ficha del
@@ -76,6 +76,13 @@ describe('C-HISTORIAL-DINERO en el panel', () => {
     expect(screen.getByTestId('historial-dinero').textContent).toContain(
       'aparece cuando se liquida la semana',
     );
+  });
+
+  it('los regalos y cargas del conductor salen en palabras, nunca con su nombre interno', () => {
+    expect(conceptoEnPalabras('carga_regalo_nuevo', 'es')).toBe('Regalo de arranque');
+    expect(conceptoEnPalabras('carga_regalo_nuevo', 'en')).toBe('Starter gift');
+    expect(conceptoEnPalabras('carga_algo_nuevo', 'es')).toBe('Carga de saldo');
+    expect(conceptoEnPalabras('Regalo de bienvenida', 'es')).toBe('Regalo de bienvenida');
   });
 
   it('la cabecera del cliente trae su Saldo Divoox, su regalo y los chulitos de celular y correo', async () => {

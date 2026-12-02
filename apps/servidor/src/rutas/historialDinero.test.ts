@@ -113,6 +113,10 @@ describe('C-HISTORIAL-DINERO', () => {
     expect(viaje).toContain('10.00');
     expect(viaje).toContain('1.50');
     expect(viaje).toContain('8.50');
+    // La carga del conductor sale en palabras, no con su nombre interno.
+    const carga = lineas.find((l) => l.includes('lb-h2'))!;
+    expect(carga).toContain('Carga del equipo');
+    expect(carga).not.toContain('carga_manual');
     const nadie = await m.llamar('GET', '/datos/admin/historial-dinero', undefined, cliente.token);
     expect(nadie.estado).toBe(403);
   });

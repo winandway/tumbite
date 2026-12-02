@@ -219,12 +219,20 @@ export async function leerHistorial(
   return { filas: filas.slice(0, lim), faltan: FALTAN_HISTORIAL, recortado: filas.length > lim };
 }
 
+/** Los conceptos del libro del conductor, en palabras, para el CSV (la pantalla tiene los suyos). */
+const CONCEPTOS_CSV = new Map<string, string>([
+  ['carga_regalo_nuevo', 'Regalo de arranque'],
+  ['carga_regalo_restaurante', 'Regalo de comercio'],
+  ['carga_manual', 'Carga del equipo'],
+  ['recarga_codigo', 'Recarga con código'],
+]);
+
 /** Cada columna del CSV: su título, cómo se lee de la fila y si es un monto (centavos). */
 const COLUMNAS_CSV: [string, (f: FilaHistorial) => unknown, boolean][] = [
   ['fecha_utc', (f) => f.fecha, false],
   ['tipo', (f) => f.tipo, false],
   ['id', (f) => f.id, false],
-  ['servicio', (f) => f.servicio, false],
+  ['servicio', (f) => (f.servicio ? (CONCEPTOS_CSV.get(f.servicio) ?? f.servicio) : null), false],
   ['origen', (f) => f.origen, false],
   ['destino', (f) => f.destino, false],
   ['cliente', (f) => f.cliente, false],
