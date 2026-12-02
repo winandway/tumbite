@@ -62,6 +62,51 @@ describe('administración de restaurantes', () => {
     );
   });
 
+  it('C-COMERCIOS-REVISOR: dice qué le pidió el revisor y por qué uno necesita a una persona', async () => {
+    servidor(() => ({
+      restaurantes: [
+        {
+          ...base,
+          id: 'r1',
+          duenoCorreo: 'rosa@ejemplo.com',
+          duenoNombre: 'Rosa',
+          revision: {
+            resultado: 'persona',
+            faltan: [],
+            dudas: ['telefono_repetido'],
+            avisadoEn: null,
+            canal: '',
+            paraPersona: true,
+          },
+        },
+        {
+          ...base,
+          id: 'r2',
+          nombre: 'Otro',
+          duenoCorreo: 'ana@ejemplo.com',
+          duenoNombre: 'Ana',
+          revision: {
+            resultado: 'falta',
+            faltan: ['foto', 'horario'],
+            dudas: [],
+            avisadoEn: '2026-12-02 10:00:00',
+            canal: 'whatsapp+correo',
+            paraPersona: false,
+          },
+        },
+      ],
+    }));
+    render(<AdminRestaurantes idioma="es" />);
+    expect(await screen.findByTestId('comercio-para-persona')).toHaveTextContent(
+      'Necesita que lo revises: el teléfono ya es de otro comercio',
+    );
+    expect(screen.getByTestId('comercio-pedido')).toHaveTextContent(
+      'El revisor le pidió la foto de portada y el horario · por WhatsApp y correo',
+    );
+    // Solo uno necesita a una persona: el otro espera al comercio.
+    expect(screen.getAllByTestId('comercio-para-persona')).toHaveLength(1);
+  });
+
   it('muestra el error del servidor si algo falla', async () => {
     servidor(
       () =>

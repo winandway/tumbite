@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { zonaRealSql } from '../cuentaPais';
+import { HORAS_COMERCIO_URGENTE, SQL_COMERCIO_PARA_PERSONA } from '../revisorComercios';
 import { type Variables, base, exigir } from '../sesion';
 import {
   accesoDe,
@@ -205,7 +206,10 @@ export async function pendientesDelMenu(
         (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}) AS verificaciones,
         (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}
            AND p.desde <= datetime('now', '-${HORAS_VERIFICACION_URGENTE} hours')) AS verificaciones_viejas,
-        (SELECT COUNT(*) FROM restaurantes r WHERE r.estado = 'pendiente' AND ${REAL('r.dueno_id')}${restaurante.sql}) AS restaurantes,
+        (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}) AS restaurantes,
+        (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}
+           AND COALESCE((SELECT x.desde FROM revision_comercios x WHERE x.restaurante_id = r.id), r.creado_en)
+               <= datetime('now', '-${HORAS_COMERCIO_URGENTE} hours')) AS restaurantes_viejos,
         (SELECT COUNT(*) FROM solicitudes_linea s WHERE s.estado = 'pendiente') AS lineas,
         (SELECT COUNT(*) FROM postulaciones_gerente pg WHERE pg.estado = 'nueva' AND pg.es_prueba = 0) AS postulaciones_gerente,
         (SELECT COUNT(*) FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
@@ -218,6 +222,7 @@ export async function pendientesDelMenu(
       ...ticket.valores,
       ...conductor.valores,
       ...conductor.valores,
+      ...restaurante.valores,
       ...restaurante.valores,
       ...conductorD.valores,
       ...viaje.valores,
@@ -236,7 +241,14 @@ export async function pendientesDelMenu(
       tono: n('verificaciones_viejas') > 0 ? 'urgente' : 'trabajo',
       urgentes: n('verificaciones_viejas'),
     },
-    { clave: 'restaurants', cantidad: n('restaurantes'), tono: 'trabajo' },
+    // C-COMERCIOS-REVISOR: solo los que necesitan a una PERSONA (lo demás lo resuelve el revisor);
+    // rojo si alguno pasó de 24 h.
+    {
+      clave: 'restaurants',
+      cantidad: n('restaurantes'),
+      tono: n('restaurantes_viejos') > 0 ? 'urgente' : 'trabajo',
+      urgentes: n('restaurantes_viejos'),
+    },
     { clave: 'lines', cantidad: n('lineas'), tono: 'trabajo' },
     // C-POSTULACION-GERENTE: las postulaciones nuevas (no las de prueba); baja al revisarlas.
     {

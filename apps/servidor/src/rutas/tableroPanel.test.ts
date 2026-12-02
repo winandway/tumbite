@@ -72,11 +72,11 @@ describe('C-PANEL-ARMAZON · tablero y avisos del panel', () => {
       'ticket',
     ]);
     expect(delAdmin.menu).toEqual(
-      expect.arrayContaining([
-        { clave: 'tickets', cantidad: 1, tono: 'trabajo' },
-        { clave: 'restaurants', cantidad: 1, tono: 'trabajo' },
-      ]),
+      expect.arrayContaining([{ clave: 'tickets', cantidad: 1, tono: 'trabajo' }]),
     );
+    // C-COMERCIOS-REVISOR: el restaurante nuevo al que le falta algo espera al COMERCIO (el revisor
+    // ya se lo pidió); el número de «Comercios» cuenta solo lo que necesita a una persona.
+    expect(delAdmin.menu.map((x: { clave: string }) => x.clave)).not.toContain('restaurants');
     const delRest = (await m.llamar('GET', '/datos/panel/avisos', undefined, dueno.token)).datos;
     expect(delRest.campana.sinLeer).toBe(2);
     expect(delRest.menu).toEqual([{ clave: 'orders', cantidad: 1, tono: 'trabajo' }]);

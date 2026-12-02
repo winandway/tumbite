@@ -23,7 +23,105 @@ type Fila = Restaurante & {
   duenoId?: string;
   /** C-CUENTA-PRUEBA: el dueño es cuenta de prueba. */
   esPrueba?: boolean;
+  /** C-COMERCIOS-REVISOR: lo que dijo el revisor automático (solo en revisión). */
+  revision?: {
+    resultado: 'aprobado' | 'falta' | 'persona' | null;
+    faltan: string[];
+    dudas: string[];
+    avisadoEn: string | null;
+    canal: string;
+    paraPersona: boolean;
+  } | null;
 };
+
+/** Lo que el revisor le pidió al comercio y lo dudoso que ve una persona, en palabras. */
+const REVISION = {
+  es: {
+    faltan: {
+      nombre: 'el nombre',
+      telefono: 'un teléfono',
+      direccion: 'la dirección',
+      punto: 'el punto en el mapa',
+      foto: 'la foto de portada',
+      horario: 'el horario',
+      documento: 'las fotos de verificación',
+    } as Record<string, string>,
+    dudas: {
+      documento_por_revisar: 'documento enviado, por revisar',
+      fuera_de_cobertura: 'el local está fuera de las ciudades abiertas',
+      telefono_repetido: 'el teléfono ya es de otro comercio',
+      sin_respuesta: 'no completó lo que se le pidió en 3 días',
+    } as Record<string, string>,
+    persona: 'Necesita que lo revises',
+    sinRevisar: 'todavía sin revisar',
+    sinRespuesta: 'no completó lo que se le pidió',
+    pedido: 'El revisor le pidió',
+    y: 'y',
+    por: { 'whatsapp+correo': 'por WhatsApp y correo', correo: 'por correo' } as Record<
+      string,
+      string
+    >,
+  },
+  en: {
+    faltan: {
+      nombre: 'the name',
+      telefono: 'a phone number',
+      direccion: 'the address',
+      punto: 'the map location',
+      foto: 'the cover photo',
+      horario: 'the opening hours',
+      documento: 'the verification photos',
+    } as Record<string, string>,
+    dudas: {
+      documento_por_revisar: 'ID sent, to review',
+      fuera_de_cobertura: 'the store is outside open cities',
+      telefono_repetido: 'the phone belongs to another business',
+      sin_respuesta: 'did not add what was requested in 3 days',
+    } as Record<string, string>,
+    persona: 'Needs your review',
+    sinRevisar: 'not reviewed yet',
+    sinRespuesta: 'did not add what was requested',
+    pedido: 'The reviewer asked for',
+    y: 'and',
+    por: { 'whatsapp+correo': 'by WhatsApp and email', correo: 'by email' } as Record<
+      string,
+      string
+    >,
+  },
+};
+
+function TextoRevision({ r, idioma }: { r: NonNullable<Fila['revision']>; idioma: Idioma }) {
+  const t = enIdioma(REVISION, idioma);
+  const de = (m: Record<string, string>, xs: string[]) =>
+    xs.map((x) => new Map(Object.entries(m)).get(x) ?? x).join(', ');
+  // «A, B y C»: la lista de lo pedido se lee como una frase.
+  const lista = (m: Record<string, string>, xs: string[]) => {
+    const ys = xs.map((x) => new Map(Object.entries(m)).get(x) ?? x);
+    return ys.length > 1 ? `${ys.slice(0, -1).join(', ')} ${t.y} ${ys.at(-1)}` : ys.join('');
+  };
+  const motivos = [
+    ...(r.resultado == null ? [t.sinRevisar] : []),
+    ...(r.dudas.length ? [de(t.dudas, r.dudas)] : []),
+    // Si el reloj todavía no lo pasó a «persona», igual se dice.
+    ...(r.resultado === 'falta' && r.paraPersona ? [t.sinRespuesta] : []),
+  ];
+  return (
+    <>
+      {r.paraPersona ? (
+        <span className="insignia insignia-rechazado" data-testid="comercio-para-persona">
+          {t.persona}
+          {motivos.length ? `: ${motivos.join(' · ')}` : ''}
+        </span>
+      ) : null}
+      {r.faltan.length ? (
+        <span data-testid="comercio-pedido">
+          {t.pedido} {lista(t.faltan, r.faltan)}
+          {r.canal ? ` · ${new Map(Object.entries(t.por)).get(r.canal) ?? ''}` : ''}
+        </span>
+      ) : null}
+    </>
+  );
+}
 
 const T = {
   es: {
@@ -132,6 +230,7 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 {t.estados[r.estado]}
                 {r.estado === 'aprobado' ? ` · ${r.abierto ? t.abierto : t.cerrado}` : ''}
               </span>
+              {r.revision ? <TextoRevision r={r.revision} idioma={idioma} /> : null}
             </div>
             <label className="campo-compacto">
               {t.plan}

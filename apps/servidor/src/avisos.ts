@@ -230,6 +230,29 @@ export async function correoEstadoRestaurante(
   });
 }
 
+/**
+ * C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo. La
+ * respuesta va al buzón de comercios (lo atiende Camila).
+ */
+export async function correoComercioFalta(
+  env: Env,
+  p: { correo: string; nombre: string; idioma: Idioma; restaurante: string; faltan: string },
+) {
+  const en = p.idioma === 'en';
+  const panel = `${sitio(env)}/panel`;
+  return enviarCorreo(env, {
+    de: 'avisos',
+    para: p.correo,
+    asunto: en
+      ? `One step to approve ${p.restaurante} on Divoox`
+      : `Un paso para aprobar ${p.restaurante} en Divoox`,
+    texto: en
+      ? `Hi ${p.nombre},\n\nWe reviewed ${p.restaurante} and to approve it we only need: ${p.faltan}.\n\nAdd it in the Divoox Merchant app or in your panel and we will approve it right away:\n\n${panel}\n\nReply to this email if you need help.`
+      : `Hola, ${p.nombre}.\n\nRevisamos ${p.restaurante} y para aprobarlo solo nos falta: ${p.faltan}.\n\nComplétalo en la app Divoox Merchant o en tu panel y lo aprobamos enseguida:\n\n${panel}\n\nResponde este correo si necesitas ayuda.`,
+    responderA: CORREOS_SOPORTE.restaurantes,
+  });
+}
+
 export async function bienvenidaListaEspera(
   env: Env,
   p: {

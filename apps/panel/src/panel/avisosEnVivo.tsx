@@ -35,7 +35,12 @@ export type Marca = {
   /** C-ALARMA-INSISTENTE: lo más nuevo de cada clase (verificación, documento, soporte). */
   eventos?: EventosMarca;
 };
-export const CLASES_EVENTO: readonly NombreEvento[] = ['soporte', 'documento', 'verificacion'];
+export const CLASES_EVENTO: readonly NombreEvento[] = [
+  'soporte',
+  'comercio',
+  'documento',
+  'verificacion',
+];
 
 /** Las clases que trajeron algo NUEVO (más reciente que en la marca anterior), con su fecha. */
 export function eventosNuevos(previa: Marca | null, actual: Marca): [NombreEvento, string][] {
@@ -76,6 +81,7 @@ const T = {
       verificacion: 'Verificación lista para revisar',
       documento: 'Documento nuevo para revisar',
       soporte: 'Mensaje nuevo en soporte',
+      comercio: 'Un comercio necesita que lo revises',
     } as Record<NombreEvento, string>,
     visto: 'Visto',
     sonando: 'Suena unos segundos. Este aviso sigue aquí hasta que toques «Visto» o la pantalla.',
@@ -97,6 +103,7 @@ const T = {
       verificacion: 'Verification ready to review',
       documento: 'New document to review',
       soporte: 'New support message',
+      comercio: 'A business needs your review',
     } as Record<NombreEvento, string>,
     visto: 'Seen',
     sonando:

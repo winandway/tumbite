@@ -1,4 +1,5 @@
 import { avisarComidaAbierta } from '../servicioSinOferta';
+import { SQL_COMERCIO_PARA_PERSONA, revisarComercio } from '../revisorComercios';
 import { darRegaloComercioNuevo } from '../regaloComercio';
 import { conPatrocinados } from '../anuncios';
 import { promocionesVigentes } from '../promociones';
@@ -756,6 +757,12 @@ catalogo.put('/mi-restaurante/horarios', async (c) => {
         .bind(f.id, t.dia, t.abre, t.cierra),
     ),
   ]);
+  // C-COMERCIOS-REVISOR: el horario era lo que faltaba muchas veces; se revisa al guardarlo.
+  if (
+    f.estado === 'pendiente' &&
+    (await revisarComercio(c.env, db, String(f.id)))?.resultado === 'aprobado'
+  )
+    f.estado = 'aprobado';
   const [conH] = await conHorarios(db, [f]);
   return c.json({ restaurante: { ...aRestaurante(conH!), activacion: await activacionDe(db, f) } });
 });
@@ -909,6 +916,9 @@ catalogo.put('/mi-restaurante', async (c) => {
       categoria: d.categoria,
     });
   }
+  // C-COMERCIOS-REVISOR: con cada registro o cambio, el revisor lo aprueba solo o le pide lo que falta.
+  const guardado = (await miRestaurante(db, u.id)) as FilaRest;
+  await revisarComercio(c.env, db, String(guardado.id));
   const f = (await miRestaurante(db, u.id)) as FilaRest;
   const [conH] = await conHorarios(db, [f]);
   // C-DISPONIBLE-MUNDO: el registro nunca se limita por país; solo se le dice si su ciudad ya
@@ -1259,9 +1269,12 @@ catalogo.get('/admin/restaurantes', async (c) => {
   }
   const { results } = await base(c)
     .prepare(
-      `SELECT r.*, u.correo AS dueno_correo, u.nombre AS dueno_nombre, u.es_prueba AS dueno_prueba, u.id AS dueno_usuario, (SELECT moneda FROM zonas WHERE id = r.zona_id) AS zona_moneda FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id
+      `SELECT r.*, u.correo AS dueno_correo, u.nombre AS dueno_nombre, u.es_prueba AS dueno_prueba, u.id AS dueno_usuario, (SELECT moneda FROM zonas WHERE id = r.zona_id) AS zona_moneda,
+         rc.resultado AS rev_resultado, rc.faltan_json AS rev_faltan, rc.dudas_json AS rev_dudas, rc.avisado_en AS rev_avisado, rc.canal AS rev_canal,
+         CASE WHEN ${SQL_COMERCIO_PARA_PERSONA} THEN 1 ELSE 0 END AS rev_persona
+       FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN revision_comercios rc ON rc.restaurante_id = r.id
        ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
-       ORDER BY CASE r.estado WHEN 'pendiente' THEN 0 ELSE 1 END, r.creado_en DESC LIMIT 300`,
+       ORDER BY CASE WHEN ${SQL_COMERCIO_PARA_PERSONA} THEN 0 WHEN r.estado = 'pendiente' THEN 1 ELSE 2 END, r.creado_en DESC LIMIT 300`,
     )
     .bind(...valores)
     .all<FilaRest>();
@@ -1272,6 +1285,18 @@ catalogo.get('/admin/restaurantes', async (c) => {
       duenoNombre: String(f.dueno_nombre),
       duenoId: String((f as FilaRest & { dueno_usuario?: string }).dueno_usuario ?? ''),
       esPrueba: Number((f as FilaRest & { dueno_prueba?: number }).dueno_prueba) === 1,
+      // C-COMERCIOS-REVISOR: lo que dijo el revisor automático (solo de los que están en revisión).
+      revision:
+        f.estado === 'pendiente'
+          ? {
+              resultado: (f.rev_resultado as string | null) ?? null,
+              faltan: JSON.parse(String(f.rev_faltan ?? '[]')) as string[],
+              dudas: JSON.parse(String(f.rev_dudas ?? '[]')) as string[],
+              avisadoEn: (f.rev_avisado as string | null) ?? null,
+              canal: String(f.rev_canal ?? ''),
+              paraPersona: Number(f.rev_persona) === 1,
+            }
+          : null,
     })),
   });
 });
