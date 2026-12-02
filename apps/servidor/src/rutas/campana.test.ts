@@ -170,3 +170,24 @@ describe('C-CAMPANA-PANEL · cómo va la campaña', () => {
     expect(plan).toMatch(/pedidos_cliente/);
   });
 });
+
+describe('C-META-ORIGEN-PLAY · la instalación por un anuncio de Meta cuenta como Meta', () => {
+  it('utm_source de Meta en el Play Install Referrer (apps.facebook.com, apps.instagram.com) no es «directo»', async () => {
+    const { ORIGEN_SQL } = await import('./campana');
+    const m = mundo();
+    const nombres = ['Ana Uno', 'Luis Dos', 'Sara Tres', 'Juan Cuatro', 'Rosa Cinco'];
+    const origen = async (utm: string | null) => {
+      const c = await m.cuenta('cliente', nombres.shift()!);
+      await m.DB.prepare('UPDATE usuarios SET utm_source = ? WHERE id = ?').bind(utm, c.id).run();
+      const f = await m.DB.prepare(`SELECT ${ORIGEN_SQL} AS o FROM usuarios u WHERE u.id = ?`)
+        .bind(c.id)
+        .first<{ o: string }>();
+      return f?.o;
+    };
+    expect(await origen('apps.facebook.com')).toBe('meta');
+    expect(await origen('apps.instagram.com')).toBe('meta');
+    expect(await origen('facebook_ads')).toBe('meta');
+    expect(await origen('google-play')).toBe('directo');
+    expect(await origen(null)).toBe('directo');
+  });
+});

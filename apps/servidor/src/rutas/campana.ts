@@ -24,11 +24,14 @@ export type OrigenCampana = 'meta' | 'codigo' | 'directo';
  * trajera también el código de un Gerente: ese registro lo pagó el anuncio. Si no, el código del
  * Gerente que escribió al registrarse o traía su enlace (`team_code`). Estar en un equipo NO es origen:
  * a quien elige la ciudad de un Gerente lo suma el servidor solo (C-EQUIPO-UNICO-GERENTE). Lo demás es
- * directo.
+ * directo. C-META-ORIGEN-PLAY (1 dic 2026): la instalación desde un anuncio de Meta llega de Google Play
+ * con `utm_source=apps.facebook.com` (o apps.instagram.com): también es Meta.
  */
 export const ORIGEN_SQL = `CASE
   WHEN u.fbclid IS NOT NULL
     OR lower(COALESCE(u.utm_source, '')) IN ('meta', 'facebook', 'fb', 'instagram', 'ig', 'an', 'messenger', 'whatsapp')
+    OR lower(COALESCE(u.utm_source, '')) LIKE '%facebook%'
+    OR lower(COALESCE(u.utm_source, '')) LIKE '%instagram%'
     THEN 'meta'
   WHEN u.team_code IS NOT NULL THEN 'codigo'
   ELSE 'directo' END`;

@@ -118,6 +118,7 @@
       ],
       "../../plugins/escenas-ios",
       "../../plugins/pantalla-vertical-opcional",
+      "../../plugins/meta-sdk-android",
       "../../plugins/firma-ios-local",
       [
         "expo-splash-screen",

@@ -229,7 +229,9 @@
         /* el enlace sigue igual */
       }
       var params = { content_name: nombre };
-      var equipo = equipoDeRuta();
+      // C-META-ORIGEN-PLAY (1 dic 2026): fuera de /join vale el código de equipo que quedó del anuncio.
+      var equipo =
+        equipoDeRuta() || limpio(new URLSearchParams(leerCookie(COOKIE) || '').get('team'), 40);
       if (equipo) params.content_category = equipo;
       track('Lead', params, null, true);
     },
