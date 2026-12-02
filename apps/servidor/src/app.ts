@@ -154,6 +154,7 @@ import { saludLibro } from './internacional/libro';
 import { viajes } from './rutas/viajes';
 import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
+import { tabuladorZona } from './tabuladorZona';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
 import { viajesProgramados } from './rutas/viajesProgramados';
@@ -1032,6 +1033,8 @@ app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).
 app.route('/datos', preciosZona);
+// C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
+app.route('/datos', tabuladorZona);
 app.route('/datos', lugaresPropios);
 app.route('/datos', medicionesLugares);
 app.route('/datos', comidaCiudad);

@@ -435,10 +435,19 @@ export function gruposCuenta(
   idioma: Idioma,
   ruta: string,
   miFranquicia: string | null,
+  /** C-TABULADOR-SERVIDOR: la persona es Gerente de Zona hoy. */
+  esGerenteZona = false,
 ): GrupoMenu[] {
   const items: ItemMenu[] = [
     { clave: 'inicio', texto: t.menuRest.inicio, a: '/panel', activo: ruta === '/panel' },
   ];
+  if (esGerenteZona)
+    items.push({
+      clave: 'rides',
+      texto: t.tabuladorZona,
+      a: '/panel/zone-prices',
+      activo: ruta === '/panel/zone-prices',
+    });
   if (miFranquicia)
     items.push({ clave: 'franchise', texto: t.miFranquicia, a: miFranquicia, activo: false });
   items.push({ clave: 'flex', texto: t.flex, a: '/panel/business', activo: false });

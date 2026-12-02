@@ -51,6 +51,7 @@ import { MiRestaurante } from './MiRestaurante';
 import { Menu } from './Menu';
 import { Productos } from './Productos';
 import { AdminRestaurantes } from './AdminRestaurantes';
+import { TabuladorGerente } from './TabuladorGerente';
 import { AdminDinero } from './AdminDinero';
 import { Resenas } from './Resenas';
 import { Anuncios } from './Anuncios';
@@ -342,6 +343,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   // Dirección secreta del superadmin: solo el servidor la sabe y solo se la dice a un admin.
   const [baseAdmin, setBaseAdmin] = useState<string | null>(null);
   const [miFranquicia, setMiFranquicia] = useState<string | null>(null);
+  // C-TABULADOR-SERVIDOR: el Gerente de Zona ve «Tabulador de mi zona» (solo si es Gerente hoy).
+  const [esGerenteZona, setEsGerenteZona] = useState(false);
   useEffect(() => {
     if (!usuario) return;
     fijarDueno(usuario.id);
@@ -354,10 +357,15 @@ export function PanelApp({ ruta }: { ruta: string }) {
       void pedir<{ ruta: string | null }>('GET', '/datos/admin/ruta')
         .then((r) => setBaseAdmin(r.ruta ? `/panel/${r.ruta}` : '/panel'))
         .catch((e: unknown) => console.warn('panel: no se pudo leer la ruta del superadmin', e));
-    else
+    else {
       void pedir<{ ruta: string | null }>('GET', '/datos/mi-franquicia')
         .then((r) => setMiFranquicia(r.ruta ? `/panel/${r.ruta}` : null))
         .catch(() => setMiFranquicia(null));
+      if (usuario.rol !== 'restaurante')
+        void pedir<{ zonas: unknown[] }>('GET', '/datos/gerente-zona/tabulador')
+          .then((r) => setEsGerenteZona(r.zonas.length > 0))
+          .catch(() => setEsGerenteZona(false));
+    }
   }, [usuario]);
   // C-FLOTA-PROPIA / C-SOLO-LO-TERMINADO: «Mis repartidores» solo aparece donde ya se puede usar.
   const [flotaDisponible, setFlotaDisponible] = useState(false);
@@ -409,7 +417,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
       ? filtrarMenu(gruposAdmin(t, idioma, raizAdmin, ruta, !enProduccion()), permisos.puedeVer)
       : esRestaurante
         ? gruposRestaurante(t, idioma, ruta, flotaDisponible, tipoComercio)
-        : gruposCuenta(t, idioma, ruta, miFranquicia);
+        : gruposCuenta(t, idioma, ruta, miFranquicia, esGerenteZona);
 
   // C-CAMPANA-SE-VACIA: la campana (lo que llegó y si ya lo vio, guardado por cuenta en el servidor).
   const [campanaCruda, setCampanaCruda] = useState<AvisoServidor[]>([]);
@@ -567,6 +575,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
     );
   }
   if (ruta === '/panel/settings') contenido = configuracion;
+  else if (!esAdmin && !esRestaurante && ruta === '/panel/zone-prices')
+    contenido = <TabuladorGerente idioma={idioma} />;
   else if (usuario.rol === 'repartidor' && ruta === '/panel/earnings')
     // C-ALTA-COBROS-DENTRO: Driver abre aquí sus cobros (puente con la sesión ya iniciada).
     contenido = <Billetera usuario={usuario} idioma={idioma} />;
@@ -590,6 +600,15 @@ export function PanelApp({ ruta }: { ruta: string }) {
               valor=""
               detalle={t.miFranquiciaAyuda}
               a={miFranquicia}
+            />
+          ) : null}
+          {esGerenteZona ? (
+            <TarjetaMetrica
+              icono="rides"
+              etiqueta={t.tabuladorZona}
+              valor=""
+              detalle={t.tabuladorZonaAyuda}
+              a="/panel/zone-prices"
             />
           ) : null}
           <TarjetaMetrica

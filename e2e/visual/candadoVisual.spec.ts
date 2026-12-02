@@ -321,6 +321,62 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(seccion).toHaveScreenshot('driver-mis-comercios.png');
   });
 
+  // C-TABULADOR-SERVIDOR (2 dic 2026): el tabulador del Gerente de Zona en el panel web (datos neutros).
+  test('panel-tabulador-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/gerente-zona/tabulador', (r) =>
+      r.fulfill({
+        json: {
+          zonas: [
+            {
+              zona: {
+                id: 'US-XX-EJEMPLO',
+                nombre: en() ? 'Sample City' : 'Ciudad Ejemplo',
+                moneda: 'USD',
+              },
+              salida: { nombre: en() ? 'Downtown' : 'Centro' },
+              rango: { minimo: 0.5, maximo: 2 },
+              sectores: [
+                {
+                  lugar: en() ? 'North Area' : 'Sector Norte',
+                  grupo: 'Zona 1',
+                  moto: 200,
+                  carro: 400,
+                  revisar: false,
+                },
+                {
+                  lugar: en() ? 'River Area' : 'Sector Río',
+                  grupo: 'Zona 2',
+                  moto: 300,
+                  carro: 500,
+                  revisar: false,
+                },
+              ],
+              propuestas: [
+                {
+                  id: 'p1',
+                  servicio: 'moto',
+                  lugar: en() ? 'North Area' : 'Sector Norte',
+                  precio: 200,
+                  moneda: 'USD',
+                  estado: 'aplicada',
+                  calculado: 180,
+                  creadaEn: '2026-12-01 10:00:00',
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto(`${en() ? '' : '/es'}/panel/zone-prices`);
+    const seccion = page.getByTestId('tabulador-gerente');
+    await expect(page.getByTestId('tabulador-sectores')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(seccion).toHaveScreenshot('panel-tabulador-gerente.png');
+  });
+
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);

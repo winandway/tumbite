@@ -126,7 +126,8 @@ export type AvisoSuper = {
     | 'emergencia'
     | 'moderacion'
     | 'sin_zona'
-    | 'registro';
+    | 'registro'
+    | 'tabulador';
   id: string;
   /** Un dato corto para reconocerlo (el asunto, el nombre). */
   titulo: string;
@@ -232,6 +233,16 @@ export async function avisosSuperadmin(
          AND ${zonaRealSql('d', 'u')} IS NULL AND u.lugar_id IS NULL${conductorD.sql}
        ORDER BY u.creado_en DESC LIMIT ${POR_TIPO}`,
       conductorD.valores,
+    ],
+    // C-TABULADOR-SERVIDOR: un precio del tabulador que propuso un Gerente de Zona. Lo que se aplicó
+    // solo llega resuelto (verde) y lleva a la pantalla del tabulador, donde está «Deshacer»; lo que
+    // espera un toque o su punto en el mapa queda como tarea hasta decidirlo.
+    [
+      `SELECT 'tabulador' AS tipo, p.id, p.lugar AS titulo, p.creada_en AS en,
+        p.estado NOT IN ('pendiente', 'revisar') AS resuelto FROM tabulador_propuestas p
+       WHERE p.creada_en >= ${desde} AND ${REAL('p.propuesta_por')}
+       ORDER BY p.creada_en DESC LIMIT ${POR_TIPO}`,
+      [],
     ],
     // C-VIGILANTE-REGISTROS: un conductor parado en un paso que le toca al EQUIPO (aprobar su
     // verificación o su vehículo, su servicio, su ciudad). Lo escribe el vigilante una vez por cuenta y

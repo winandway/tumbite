@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ErrorApi, type Idioma, enIdioma, montoATexto } from '@tumbite/compartido';
+import { api } from './api';
+import { CampoDireccion } from '../sitio/CampoDireccion';
+
+/**
+ * C-TABULADOR-SERVIDOR (2 dic 2026, Richard): lo que proponen los Gerentes de Zona en el tabulador de su
+ * ciudad. Lo razonable ya se aplicó solo (con «Deshacer»); lo que está lejos de la tarifa espera un toque
+ * («Aprobar» o «No aprobar»); lo que no tiene punto se ubica en el mapa y se aprueba.
+ */
+type Propuesta = {
+  id: string;
+  zona: string;
+  servicio: 'moto' | 'carro';
+  moneda: string;
+  lugar: string;
+  grupo: string | null;
+  precio: number;
+  calculado: number | null;
+  rango: { minimo: number; maximo: number } | null;
+  estado: 'aplicada' | 'pendiente' | 'revisar' | 'rechazada' | 'deshecha';
+  precioAnterior: number | null;
+  rutaNueva: boolean;
+  creadaEn: string;
+};
+
+const T = {
+  es: {
+    titulo: 'Tabulador de los Gerentes de Zona',
+    detalle:
+      'Entre la mitad y el doble de la tarifa de la ciudad se aplica solo. Lo demás espera tu toque; lo que no tiene punto se ubica en el mapa.',
+    nada: 'No hay propuestas todavía.',
+    estados: {
+      aplicada: 'Aplicado',
+      pendiente: 'Por aprobar',
+      revisar: 'Por ubicar',
+      rechazada: 'No aprobado',
+      deshecha: 'Deshecho',
+    },
+    tarifa: 'Tarifa de la ciudad',
+    rango: 'se aplica solo entre {min} y {max}',
+    sinTarifa: 'Sin tarifa para comparar',
+    antes: 'antes {p}',
+    nuevo: 'sector nuevo',
+    aprobar: 'Aprobar',
+    rechazar: 'No aprobar',
+    deshacer: 'Deshacer',
+    ubicar: 'Punto del sector',
+    buscar: 'Busca el sector en el mapa',
+    error: 'No se pudo hacer. Inténtalo otra vez.',
+  },
+  en: {
+    titulo: 'Zone Manager price lists',
+    detalle:
+      'Prices between half and double the city fare apply on their own. The rest wait for your tap; areas without a point get placed on the map.',
+    nada: 'No proposals yet.',
+    estados: {
+      aplicada: 'Applied',
+      pendiente: 'To approve',
+      revisar: 'Needs a point',
+      rechazada: 'Not approved',
+      deshecha: 'Undone',
+    },
+    tarifa: 'City fare',
+    rango: 'applies on its own between {min} and {max}',
+    sinTarifa: 'No fare to compare',
+    antes: 'was {p}',
+    nuevo: 'new area',
+    aprobar: 'Approve',
+    rechazar: 'Decline',
+    deshacer: 'Undo',
+    ubicar: 'Area point',
+    buscar: 'Find the area on the map',
+    error: 'That did not work. Try again.',
+  },
+};
+
+export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const [lista, setLista] = useState<Propuesta[] | null>(null);
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [ubicando, setUbicando] = useState<
+    Record<string, { texto: string; lat?: number; lng?: number }>
+  >({});
+
+  const cargar = useCallback(
+    () =>
+      api
+        .pedir<{ propuestas: Propuesta[] }>('GET', '/datos/admin/tabulador')
+        .then((d) => setLista(d.propuestas))
+        .catch(() => setError(t.error)),
+    [t.error],
+  );
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  async function hacer(p: Propuesta, accion: 'aprobar' | 'rechazar' | 'deshacer') {
+    setOcupado(p.id);
+    setError('');
+    try {
+      const punto = ubicando[p.id];
+      await api.pedir(
+        'POST',
+        `/datos/admin/tabulador/propuestas/${p.id}/${accion}`,
+        accion === 'aprobar' && punto?.lat != null ? { lat: punto.lat, lng: punto.lng } : {},
+      );
+      await cargar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : t.error);
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  const m = (n: number, moneda: string) => montoATexto(n, moneda);
+
+  return (
+    <section className="tarjeta-form" id="tabulador" data-testid="tabulador-propuestas-admin">
+      <h2>{t.titulo}</h2>
+      <p className="pd-detalle">{t.detalle}</p>
+      {error ? <p role="alert">{error}</p> : null}
+      {lista && !lista.length ? <p>{t.nada}</p> : null}
+      <ul className="lista-simple">
+        {(lista ?? []).map((p) => (
+          <li key={p.id} data-testid={`propuesta-${p.estado}`}>
+            <div>
+              <b>{p.lugar}</b> · {p.zona} ·{' '}
+              {p.servicio === 'moto' ? 'Moto' : idioma === 'en' ? 'Car' : 'Carro'} ·{' '}
+              <b>{m(p.precio, p.moneda)}</b>{' '}
+              <span className={`insignia ${p.estado === 'aplicada' ? 'verde' : ''}`}>
+                {t.estados[p.estado]}
+              </span>
+            </div>
+            <small>
+              {p.calculado != null && p.rango
+                ? `${t.tarifa}: ${m(p.calculado, p.moneda)} · ${t.rango
+                    .replace('{min}', m(p.rango.minimo, p.moneda))
+                    .replace('{max}', m(p.rango.maximo, p.moneda))}`
+                : t.sinTarifa}
+              {p.estado === 'aplicada'
+                ? ` · ${p.rutaNueva || p.precioAnterior == null ? t.nuevo : t.antes.replace('{p}', m(p.precioAnterior, p.moneda))}`
+                : ''}
+            </small>
+            {p.estado === 'revisar' ? (
+              <CampoDireccion
+                etiqueta={t.ubicar}
+                placeholder={t.buscar}
+                valor={ubicando[p.id]?.texto ?? p.lugar}
+                pais={p.zona.slice(0, 2)}
+                cambiar={(x) => setUbicando((o) => ({ ...o, [p.id]: { texto: x } }))}
+                alElegir={(d) =>
+                  setUbicando((o) => ({
+                    ...o,
+                    [p.id]: { texto: d.direccion, lat: d.punto.lat, lng: d.punto.lng },
+                  }))
+                }
+              />
+            ) : null}
+            <div className="acciones">
+              {p.estado === 'pendiente' || p.estado === 'revisar' ? (
+                <>
+                  <button
+                    type="button"
+                    className="boton"
+                    disabled={
+                      ocupado === p.id || (p.estado === 'revisar' && ubicando[p.id]?.lat == null)
+                    }
+                    onClick={() => void hacer(p, 'aprobar')}
+                  >
+                    {t.aprobar}
+                  </button>
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    disabled={ocupado === p.id}
+                    onClick={() => void hacer(p, 'rechazar')}
+                  >
+                    {t.rechazar}
+                  </button>
+                </>
+              ) : null}
+              {p.estado === 'aplicada' ? (
+                <button
+                  type="button"
+                  className="boton secundario"
+                  disabled={ocupado === p.id}
+                  onClick={() => void hacer(p, 'deshacer')}
+                >
+                  {t.deshacer}
+                </button>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
