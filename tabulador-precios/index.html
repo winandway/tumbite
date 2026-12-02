@@ -1405,10 +1405,27 @@
           margin: 14px 2px 7px;
         }
       }
+      /* Mandar los precios por WhatsApp a Divoox (2 dic 2026): lo escrito solo vive en este celular. */
+      .mandar-precios {
+        margin-left: 6px;
+        padding: 4px 10px;
+        border: 1px solid #101010;
+        border-radius: 8px;
+        background: #fff;
+        color: #101010;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
-    <div class="aviso"><b>Maqueta para aprobar</b> · se guarda solo en este celular</div>
+    <div class="aviso">
+      <b>Maqueta para aprobar</b> · se guarda solo en este celular ·
+      <button type="button" id="mandarPrecios" class="mandar-precios">
+        Mandar mis precios a Divoox
+      </button>
+    </div>
     <header>
       <div class="barra">
         <div class="logo">Divoo<span>x</span></div>
@@ -3974,6 +3991,24 @@
       addEventListener('load', () => setTimeout(tasaDelDia, 400));
       if ('serviceWorker' in navigator)
         addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      // Mandar mis precios a Divoox (2 dic 2026, Richard por Gerencia): el tabulador todavía guarda solo
+      // en este celular. Este botón arma la tabla de la ciudad abierta y la manda por WhatsApp al número
+      // de Divoox (lo recibe Camila y queda guardado), para que el equipo la cargue en el sistema.
+      const WHATSAPP_DIVOOX = '18665695258';
+      function textoParaDivoox(z) {
+        const filas = S.filas[z].filter(
+          (f) => f.estado !== 'rechazado' && f.estado !== 'reemplazado',
+        );
+        const lineas = filas.map(
+          (f) =>
+            `${f.lugar} · ${f.via} · moto ${f.moto ? usd(f.moto) : 'sin precio'} · carro ${f.carro ? usd(f.carro) : 'sin precio'}${f.estado === 'propuesto' ? ' (propuesto)' : ''}`,
+        );
+        return `Precios del tabulador de ${ZONAS[z].nombre} para cargar en Divoox (${filas.length} recorridos, salida ${ZONAS[z].salida.largo}):\n${lineas.join('\n')}`;
+      }
+      document.getElementById('mandarPrecios').onclick = () => {
+        const url = `https://wa.me/${WHATSAPP_DIVOOX}?text=${encodeURIComponent(textoParaDivoox(S.zona))}`;
+        window.open(url, '_blank', 'noopener');
+      };
     </script>
   </body>
 </html>
