@@ -216,6 +216,67 @@ describe('C-COMERCIOS-REVISOR', () => {
     expect(await estado(id)).toBe('aprobado');
   });
 
+  it('mirar no escribe: si nada cambió, la vuelta del reloj y guardar lo mismo no escriben NADA', async () => {
+    const { m, registrar } = escenario();
+    const d = await m.cuenta('restaurante');
+    await registrar(d.token, false);
+    const escrituras = async (f: () => Promise<unknown>) => {
+      const antes = await m.DB.prepare(
+        'SELECT (SELECT COUNT(*) FROM auditoria_admin) AS a, (SELECT group_concat(resultado || firma || revisado_en || avisos) FROM revision_comercios) AS r, (SELECT COUNT(*) FROM usuarios) AS u',
+      ).first();
+      await f();
+      const despues = await m.DB.prepare(
+        'SELECT (SELECT COUNT(*) FROM auditoria_admin) AS a, (SELECT group_concat(resultado || firma || revisado_en || avisos) FROM revision_comercios) AS r, (SELECT COUNT(*) FROM usuarios) AS u',
+      ).first();
+      return [antes, despues];
+    };
+    // Que el reloj del todo cambiaría «revisado_en» si escribiera: se la corre una hora atrás.
+    await m.DB.prepare(
+      "UPDATE revision_comercios SET revisado_en = datetime('now', '-2 hours')",
+    ).run();
+    const [a, b] = await escrituras(() =>
+      revisarComerciosPendientes({ YAD_TOKEN: 'x'.repeat(40) } as never, m.DB),
+    );
+    expect(b).toEqual(a);
+    let total = 0;
+    const db = new Proxy(m.DB, {
+      get(t, k) {
+        const v = Reflect.get(t, k);
+        if (k === 'batch')
+          return async (xs: D1PreparedStatement[]) => {
+            const rs = await t.batch(xs);
+            for (const x of rs) total += Number(x.meta?.rows_written ?? x.meta?.changes ?? 0);
+            return rs;
+          };
+        if (k === 'prepare')
+          return (sql: string) => {
+            const st = t.prepare(sql);
+            return new Proxy(st, {
+              get(s2, k2) {
+                const v2 = Reflect.get(s2, k2);
+                if (k2 === 'bind')
+                  return (...xs: unknown[]) => {
+                    const b2 = st.bind(...xs);
+                    const run = b2.run.bind(b2);
+                    return Object.assign(b2, {
+                      run: async () => {
+                        const r = await run();
+                        total += Number(r.meta?.changes ?? 0);
+                        return r;
+                      },
+                    });
+                  };
+                return typeof v2 === 'function' ? v2.bind(s2) : v2;
+              },
+            });
+          };
+        return typeof v === 'function' ? v.bind(t) : v;
+      },
+    });
+    await revisarComerciosPendientes({ YAD_TOKEN: 'x'.repeat(40) } as never, db as D1Database);
+    expect(total).toBe(0);
+  });
+
   it('no toca a un comercio que el equipo ya decidió (pausado o no aprobado)', async () => {
     const { m, estado, registrar } = escenario();
     const admin = await m.cuenta('admin');

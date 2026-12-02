@@ -173,6 +173,15 @@ export async function revisarComercio(
       ((previa.resultado === 'falta' && Number(previa.vencida) === 1) ||
         (previa.resultado === 'persona' && previa.dudas_json.includes('sin_respuesta')));
     if (sinRespuesta) r = { ...r, resultado: 'persona', dudas: [...r.dudas, 'sin_respuesta'] };
+    // C-COMERCIOS-REVISOR-SIN-ESCRIBIR (Gerencia, 2 dic 2026: «que no escriba nada por mirar»): si
+    // el resultado es el MISMO de la última revisión, no se escribe nada (ni la hora de revisión).
+    if (
+      r.resultado !== 'aprobado' &&
+      previa?.resultado === r.resultado &&
+      previa.firma === firma &&
+      previa.dudas_json === JSON.stringify(r.dudas)
+    )
+      return r;
     await asegurarCuentaRevisor(db);
     if (r.resultado === 'aprobado') {
       // Solo si sigue en revisión (otra persona pudo decidir en el medio).
@@ -187,11 +196,7 @@ export async function revisarComercio(
       await efectosDeAprobar(env, db, f);
       return r;
     }
-    const nueva = !previa || previa.firma !== firma || previa.resultado !== r.resultado;
-    await db.batch([
-      guardar(db, f.id, r, firma),
-      ...(nueva ? [auditar(db, f.id, `comercio.${r.resultado}`, r)] : []),
-    ]);
+    await db.batch([guardar(db, f.id, r, firma), auditar(db, f.id, `comercio.${r.resultado}`, r)]);
     // Se le pide al comercio lo que falta, una vez por cada lista distinta (aunque además haya dudas).
     if (r.faltan.length && (!previa || previa.firma !== firma))
       await pedirAlComercio(env, db, f, r.faltan, firma);
@@ -299,16 +304,16 @@ async function pedirAlComercio(
 }
 
 /**
- * El reloj (cada hora): los comercios en revisión que nadie revisó todavía o cuya revisión tiene más
- * de una hora. Así un cambio que no pasó por el revisor (un documento aprobado, una zona que se
- * abrió) se ve igual.
+ * El reloj (cada hora): los comercios en revisión, primero los que nadie revisó. Así un cambio que no
+ * pasó por el revisor (un documento aprobado, una zona que se abrió) se ve igual. Solo LEE: escribe
+ * únicamente si el resultado de un comercio cambió.
  */
 export async function revisarComerciosPendientes(env: Env, db: D1Database): Promise<number> {
   const { results } = await db
     .prepare(
       `SELECT r.id FROM restaurantes r LEFT JOIN revision_comercios rc ON rc.restaurante_id = r.id
-        WHERE r.estado = 'pendiente' AND (rc.restaurante_id IS NULL OR rc.revisado_en <= datetime('now', '-1 hour'))
-        ORDER BY r.creado_en LIMIT ${LOTE_REVISOR}`,
+        WHERE r.estado = 'pendiente'
+        ORDER BY rc.restaurante_id IS NOT NULL, r.creado_en DESC LIMIT ${LOTE_REVISOR}`,
     )
     .all<{ id: string }>();
   let n = 0;
