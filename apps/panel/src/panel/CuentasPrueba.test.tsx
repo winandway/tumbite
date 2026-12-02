@@ -62,7 +62,7 @@ describe('C-CUENTA-PRUEBA en el panel', () => {
     const pedidas = servidor();
     const { unmount } = render(<SuperClientes base="/panel/control-x" idioma="es" />);
     expect(await screen.findByText('Cliente Real')).toBeInTheDocument();
-    expect(pedidas.find((u) => u.includes('/datos/admin/clientes'))).toContain('cuentas=reales');
+    expect(pedidas.find((u) => u.includes('/datos/admin/clientes?'))).toContain('cuentas=reales');
     expect(screen.queryByTestId('etiqueta-prueba')).toBeNull();
     await userEvent.selectOptions(screen.getByTestId('filtro-cuentas'), 'prueba');
     expect(await screen.findByText('Soporte Prueba Pasajero')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('C-CUENTA-PRUEBA en el panel', () => {
     pedidas.length = 0;
     render(<SuperClientes base="/panel/control-x" idioma="es" />);
     await waitFor(() =>
-      expect(pedidas.find((u) => u.includes('/datos/admin/clientes'))).toContain('cuentas=prueba'),
+      expect(pedidas.find((u) => u.includes('/datos/admin/clientes?'))).toContain('cuentas=prueba'),
     );
     expect((screen.getByTestId('filtro-cuentas') as HTMLSelectElement).value).toBe('prueba');
   });

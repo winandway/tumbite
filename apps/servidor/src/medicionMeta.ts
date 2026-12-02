@@ -111,9 +111,12 @@ const corto = (v: unknown, max = 120): string | null => {
   return s && /^[\w.\-~%:+ ]+$/u.test(s) ? s.slice(0, max) : null;
 };
 /** El referrer tal cual (para revisarlo después), solo con caracteres de una dirección. */
+// C-META-ORIGEN-PLAY (1 dic 2026): el referrer de un anuncio de Meta trae en utm_content su JSON cifrado
+// (llaves, comillas, comas). Antes un solo carácter así hacía perder el referrer entero; ahora lo raro
+// se guarda codificado (%7B…), nunca crudo: ni HTML ni comillas llegan a la base.
 const textoReferrer = (v: string | null | undefined): string | null => {
-  const s = (v ?? '').trim();
-  return s && /^[\w.\-~%:+=&/ ]+$/u.test(s) ? s.slice(0, 500) : null;
+  const s = (v ?? '').trim().replace(/[^\w.\-~%:+=&/ ]/gu, (ch) => encodeURIComponent(ch));
+  return s ? s.slice(0, 1000) : null;
 };
 const codigoEquipo = (v: unknown): string | null => {
   const s = corto(v, 40);
@@ -162,14 +165,19 @@ export function fbcDe(
   cookie: string | null,
   url: string | null,
   ahora = Date.now(),
+  cookies?: string | null,
 ): string | null {
   if (cookie && /^fb\.\d\.\d+\..+/.test(cookie)) return cookie;
+  let fbclid: string | null;
   try {
-    const fbclid = url ? new URL(url).searchParams.get('fbclid') : null;
-    return fbclid ? `fb.1.${ahora}.${fbclid}` : null;
+    fbclid = url ? new URL(url).searchParams.get('fbclid') : null;
   } catch {
-    return null;
+    fbclid = null;
   }
+  // C-META-ORIGEN-PLAY: si la página de ahora ya no trae fbclid (la persona siguió navegando), vale el
+  // que quedó en la cookie propia `divoox_origen` al llegar del anuncio.
+  fbclid ??= origenDeCadena(leerCookie(cookies ?? null, 'divoox_origen')).fbclid;
+  return fbclid ? `fb.1.${ahora}.${fbclid}` : null;
 }
 
 export type Persona = {
@@ -204,7 +212,7 @@ export async function cuerpoCapi(
   };
   const fbp = leerCookie(cookies, '_fbp');
   if (fbp && /^fb\.\d\.\d+\.\d+$/.test(fbp)) user.fbp = fbp;
-  const fbc = fbcDe(leerCookie(cookies, '_fbc'), ev.url, ahora);
+  const fbc = fbcDe(leerCookie(cookies, '_fbc'), ev.url, ahora, cookies);
   if (fbc) user.fbc = fbc;
   const p = ev.persona;
   if (p?.correo) user.em = [await sha256(p.correo.trim().toLowerCase())];

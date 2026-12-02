@@ -315,6 +315,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     [
       'inicio',
       'verifications',
+      // C-CLIENTES-PANEL (1 dic 2026, Richard por Gerencia): con la campaña de clientes corriendo,
+      // «Clientes» va justo debajo de Verificaciones.
+      'customers',
       // C-CAMPANA-PANEL (1 dic 2026): durante la campaña se mira varias veces al día.
       'campaign',
       // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): cada zona ahora, con su semáforo y su prueba.
@@ -332,7 +335,6 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     g.personas,
     [
       'drivers',
-      'customers',
       'restaurants',
       // C-GERENTE-ZONA: un Gerente de Zona por zona, con su equipo y sus ganancias.
       'zone-managers',

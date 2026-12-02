@@ -229,6 +229,8 @@ const LISTAS_CON_FILAS = [
   'GET /admin/viajes',
   'GET /admin/viajes-fijos',
   'GET /admin/clientes',
+  // C-CLIENTES-PANEL: los clientes nuevos (contadores y lista), con el alcance en la consulta.
+  'GET /admin/clientes-nuevos',
   'GET /admin/repartidores',
   'GET /admin/repartidores/no-elegibles',
   'GET /admin/vehiculos',

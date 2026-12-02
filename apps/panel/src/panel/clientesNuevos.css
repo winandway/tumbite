@@ -1,0 +1,118 @@
+/* C-CLIENTES-PANEL: los clientes nuevos de un vistazo, arriba de «Clientes» (también a 375). */
+.clientes-nuevos {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 24px;
+}
+.clientes-nuevos-titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--pd-negro, #101010);
+}
+.clientes-nuevos-cargando,
+.clientes-nuevos-vacio {
+  margin: 0;
+  color: var(--pd-gris, #666b73);
+}
+.clientes-nuevos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.clientes-nuevos-lista > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--pd-borde, #e5e7eb);
+  min-width: 0;
+}
+.clientes-nuevos-lista > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.cn-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.cn-nombre {
+  font-weight: 600;
+  color: var(--pd-negro, #101010);
+  overflow-wrap: anywhere;
+}
+.cn-datos,
+.cn-pedido {
+  margin: 4px 0 0;
+  font-size: var(--pd-texto-chico, 0.8125rem);
+  color: var(--pd-gris, #666b73);
+  overflow-wrap: anywhere;
+}
+.cn-origen {
+  font-weight: 600;
+  color: var(--pd-negro, #101010);
+}
+.cn-origen-meta {
+  color: var(--pd-azul, #1f4d69);
+}
+/* Cinco contadores: en una sola fila en pantallas anchas; en celular de a dos y «Mes pasado» a lo ancho. */
+.pd-metricas.cn-metricas {
+  margin: 0;
+}
+@media (min-width: 1100px) {
+  .pd-metricas.cn-metricas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .pd-metricas.cn-metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-metricas.cn-metricas > li:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+}
+.cn-ciudades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.cn-ciudades > li {
+  padding: 10px 0;
+  border-top: 1px solid var(--pd-borde, #e5e7eb);
+}
+.cn-ciudades > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.cn-ciudad {
+  display: block;
+  color: var(--pd-negro, #101010);
+  overflow-wrap: anywhere;
+}
+.cn-numeros {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+}
+.cn-numeros > div {
+  min-width: 0;
+  /* Si una etiqueta ocupa dos renglones («Esta semana»), los números siguen en la misma línea. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.cn-numeros dt {
+  /* Siempre dos renglones de alto: «Esta semana» y «Mes pasado» no bajan su número. */
+  min-height: 2.4em;
+  font-size: 0.75rem;
+  color: var(--pd-gris, #666b73);
+  line-height: 1.2;
+}
+.cn-numeros dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--pd-negro, #101010);
+}
