@@ -158,7 +158,6 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
     await s.aprobarMoto();
     const estados = [
       'UPDATE repartidores SET vehiculo_activo_id = NULL WHERE usuario_id = ?',
-      'UPDATE preferencias_servicio SET activa = 0 WHERE conductor_id = ?',
       "UPDATE vehiculos SET estado = 'suspendido', motivo = 'Revisión' WHERE conductor_id = ?",
     ];
     for (const sql of estados) {
@@ -176,6 +175,23 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
     }
     // Recorre muchos estados seguidos: en la nube lenta pasaba de los 5 s de siempre (1 dic 2026).
   }, 30_000);
+
+  // C-APTO-SIN-CONECTAR (1 dic 2026, conductor real de Guayana): desconectarse de todos sus servicios
+  // pone sus preferencias en 0. Eso no es «un requisito del equipo»: con solo conectarse trabaja.
+  it('desconectado de todos sus servicios: listo, sin «requisito de su servicio»; solo le falta conectarse', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    await s.m.DB.prepare('UPDATE preferencias_servicio SET activa = 0 WHERE conductor_id = ?')
+      .bind(s.rep.id)
+      .run();
+    const b = await barraActivacion(s.m.DB, s.rep.id);
+    expect(b.listo).toBe(true);
+    expect(b.pasos.find((p) => p.clave === 'requisitos')).toBeUndefined();
+    expect(b.pasos.filter((p) => p.estado !== 'hecho' && !p.opcional).map((p) => p.clave)).toEqual([
+      'conectado',
+    ]);
+    expect(await aptosDeVarios(s.m.DB, [s.rep.id])).toEqual(new Set([s.rep.id]));
+  });
 
   it('el aviso «Ya puedes recibir carreras» sale una sola vez, al quedar listo; mirar no escribe', async () => {
     const s = await escenario();

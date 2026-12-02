@@ -1,3 +1,4 @@
+import { colorGuardadoConFecha, lecturaGuardadaConFecha } from './verificacionIa';
 import {
   type PasoVerificacion,
   faltaParaAprobarSinEnviar,
@@ -65,6 +66,8 @@ export type LecturaDoc = {
 
 export type DocKyc = {
   clave: ClaveDoc;
+  /** Solo en la licencia: cuál aprueba (licencia_moto o licencia_conducir). */
+  tipoLicencia?: string;
   estado: EstadoDoc;
   quien: 'conductor' | 'equipo' | null;
   /** No se pide en su país o no frena (el reverso opcional de Venezuela). */
@@ -250,9 +253,16 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   const iaDe = (paso: PasoVerificacion): LecturaDoc | null => {
     const f = e.fotos.get(paso);
     if (!f) return null;
-    const l = leer(f.ia_json);
+    const cruda = leer(f.ia_json);
+    // C-VENCIDO-POR-FECHA: un «vencido» que contradice su propia fecha se corrige al mostrarlo, y el
+    // color que solo venía de ese error se vuelve a calcular.
+    const l = lecturaGuardadaConFecha(cruda as Record<string, unknown> | null) as typeof cruda;
     return {
-      color: f.ia_color || 'sin_ia',
+      color: colorGuardadoConFecha(
+        paso,
+        f.ia_color || 'sin_ia',
+        cruda as Record<string, unknown> | null,
+      ),
       clase: f.ia_clase || null,
       nombre: l?.nombre ?? null,
       numero: l?.numero ?? null,
@@ -326,13 +336,16 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       : fotosDe(pasosLic);
     // La foto del asistente se ve aunque la licencia ya haya llegado por «Tus papeles».
     for (const f of fotosDe(pasosLic)) if (!fotosLic.some((x) => x.url === f.url)) fotosLic.push(f);
-    docs.push(
-      docDePapel('licencia', pl?.estado, pl?.motivo ?? '', fotosLic, iaDe('licencia_frente'), {
+    docs.push({
+      ...docDePapel('licencia', pl?.estado, pl?.motivo ?? '', fotosLic, iaDe('licencia_frente'), {
         fila: lic ? { tipo: 'papel', id: lic.id } : null,
         paso: 'licencia_frente',
         frena: pendienteEnBarra(FRENA.licencia),
       }),
-    );
+      // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta dice qué licencia aprueba (la de moto no se
+      // llama «licencia de conducir», que es otro papel: el del servicio Carro).
+      tipoLicencia: e.tipoLicencia,
+    });
     const ps = papel('seguro');
     const seg = docV.get('seguro');
     const fotosSeg = seg

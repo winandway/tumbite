@@ -8907,3 +8907,28 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Medido en 12 páginas públicas en vivo: al FINAL de cada una no tapa ningún texto; el cruce pasa a mitad de página al bajar, como en toda web con chat flotante. En celular (≤ 600 px) la burbuja quedó más chica (48 px) y pegada a la esquina (10 px), para tapar lo menos posible al bajar (`estilos.css`, `.chat-soporte-burbuja`).
 - **Candado.** `e2e/visual/candadoVisual.spec.ts`, «C-BURBUJA-NO-TAPA»: en 375 y 430, siete páginas públicas se bajan hasta el final y ningún texto puede cruzarse con la burbuja (rojo comprobado moviendo la burbuja encima del pie). Las referencias de las pantallas públicas en celular se rehacen con su motivo.
 - **Qué NO tocar.** No agrandar la burbuja en celular ni subirla del borde sin volver a correr este candado.
+
+## C-APTO-SIN-CONECTAR · Desconectarse no es «le falta un requisito del equipo» (1 dic 2026, Richard por Gerencia, conductor real de Guayana) — todos los países
+
+- **Qué pasó.** Un conductor de Guayana tenía todo aprobado. El panel decía «Todavía no puede trabajar. Le falta: aprobar un requisito de su servicio (el equipo)». Richard aprobó su licencia y el aviso siguió.
+- **Causa real.** El panel decide si un conductor «puede trabajar» con la vista del reparto `conductores_elegibles`, quitándole solo `conectado` (`sqlAptos`). Pero la vista también exige `preferencias_servicio.activa = 1`. Desde los servicios «al momento» (16 nov 2026), esa preferencia ES estar conectado a ese servicio: desconectarse la pone en 0. Quien se desconectaba de todo salía «no apto», y la barra culpaba a «un requisito del equipo».
+- **Qué se hizo.** `sqlAptos` quita también esa línea (constante `PREFERENCIA`, con el mismo guardia de forma que `conectado`). El canario de aprobados no elegibles ya no da «servicio_apagado».
+- **Cuántos.** En producción, ese día, solo ese conductor. No hubo que corregir datos: la regla nueva lo calcula bien para todos.
+- **Candado.** `activacion.test.ts`, «desconectado de todos sus servicios…», y `aprobadosNoElegibles.test.ts`, «desconectado de sus servicios…». Las dos se comprobaron en rojo con la consulta vieja.
+- **El regalo de arranque no cambia.** `listoSinSaldo`, que decide el regalo, sigue mirando los servicios que tiene encendidos, igual que antes (es dinero: no se cambia sin orden). Lo cuida `regaloEspera.test.ts`.
+- **Qué NO tocar.** «Apto» pregunta qué le daría el reparto con solo conectarse. No vuelvas a ponerle condiciones que el propio conductor cambia al conectarse.
+
+## C-VENCIDO-POR-FECHA · La fecha leída manda sobre el «vencido» del modelo (1 dic 2026) — todos los países
+
+- **Qué pasó.** Una licencia que vence el 2029-04-08 salió «Parece vencido» y en rojo. El modelo leyó bien la fecha y, en la misma respuesta, dijo `vencido: si`.
+- **Qué se hizo.** `vencidoPorFecha` en `verificacionIa.ts`: si la lectura trae una fecha válida, el vencido se decide con esa fecha frente a hoy. Las lecturas ya guardadas se corrigen al mostrarlas, sin escribir nada:
+  - `lecturaGuardadaConFecha` y `colorGuardadoConFecha`, en la ficha (`kycSimple.ts`, `kyc.ts`) y en la bandeja (`kycBandeja.ts`);
+  - el SQL de `rezagados.ts`.
+    La comprobación automática sigue sin rechazar nunca. El aviso del número que no cuadra dice ahora «Puede ser un error de lectura: compáralo en las dos fotos».
+- **Candado.** `vencidoPorFecha.test.ts` (rojo comprobado) y `kycSimple.test.ts`, «la licencia de moto con fecha futura…».
+
+## C-LICENCIA-CON-SU-NOMBRE · La tarjeta de la licencia dice cuál es (1 dic 2026) — todos los países
+
+- **Qué pasó.** En «Sus documentos», la licencia de MOTO se llamaba «Licencia de conducir». En «Servicios y requisitos», «Licencia de conducir» era otro papel: el del servicio Carro. Parecían dos estados para el mismo papel.
+- **Qué se hizo.** La ficha manda `tipoLicencia` y la tarjeta se llama «Licencia de moto» cuando aprueba la licencia de moto.
+- **Candado.** `KycSimple.test.tsx`, «la licencia de moto dice…», con rojo comprobado.

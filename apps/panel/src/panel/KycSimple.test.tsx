@@ -134,6 +134,23 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     expect(screen.getByTestId('doc-licencia')).toHaveTextContent('No lo frena');
   });
 
+  // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta de la licencia de moto se llama «Licencia de moto».
+  it('la licencia de moto dice «Licencia de moto»; la de carro, «Licencia de conducir»', async () => {
+    const conTipo = (tipoLicencia: string): FichaKyc => ({
+      ...FICHA,
+      documentos: FICHA.documentos.map((d) =>
+        d.clave === 'licencia' ? { ...d, tipoLicencia } : d,
+      ),
+    });
+    servidor(() => conTipo('licencia_moto'));
+    const r = render(<FichaKycSimple id={ID} idioma="es" />);
+    expect(await screen.findByTestId('doc-licencia')).toHaveTextContent('Licencia de moto');
+    r.unmount();
+    servidor(() => conTipo('licencia_conducir'));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    expect(await screen.findByTestId('doc-licencia')).toHaveTextContent('Licencia de conducir');
+  });
+
   it('Aprobar decide con la fila del servidor; Pedir de nuevo exige motivo y le llega al conductor', async () => {
     let aprobada = false;
     const llamadas = servidor(() => ({

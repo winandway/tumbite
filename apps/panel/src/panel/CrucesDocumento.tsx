@@ -11,7 +11,7 @@ const T = {
     nombre: (leido: string, escrito: string) =>
       `El nombre leído («${leido}») no es el que escribió («${escrito}»)`,
     numero: (doc: string, lic: string) =>
-      `El número del documento (${doc}) no es el de su licencia (${lic})`,
+      `El número del documento (${doc}) no es el de su licencia (${lic}). Puede ser un error de lectura: compáralo en las dos fotos`,
     vencido: (vence: string) => `Su documento venció el ${vence}`,
     edad: (edad: string, minima: string) =>
       `Tiene ${edad} años y la edad mínima de su país es ${minima}`,
@@ -22,7 +22,7 @@ const T = {
     nombre: (leido: string, escrito: string) =>
       `The name read (“${leido}”) isn’t the one they typed (“${escrito}”)`,
     numero: (doc: string, lic: string) =>
-      `The ID number (${doc}) isn’t the one on their license (${lic})`,
+      `The ID number (${doc}) isn’t the one on their license (${lic}). It may be a reading error: compare it in both photos`,
     vencido: (vence: string) => `Their ID expired on ${vence}`,
     edad: (edad: string, minima: string) =>
       `They’re ${edad} and the minimum age in their country is ${minima}`,

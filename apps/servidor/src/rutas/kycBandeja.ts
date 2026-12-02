@@ -1,3 +1,4 @@
+import { lecturaGuardadaConFecha } from '../verificacionIa';
 import {
   claseDePaso,
   pideReversoDocumento,
@@ -89,7 +90,10 @@ const leer = (s: string | null | undefined): Lectura | null => {
   if (!s) return null;
   try {
     const x = JSON.parse(s) as unknown;
-    return x && typeof x === 'object' ? (x as Lectura) : null;
+    // C-VENCIDO-POR-FECHA: el «vencido» guardado que contradice su propia fecha se corrige al mostrarlo.
+    return x && typeof x === 'object'
+      ? (lecturaGuardadaConFecha(x as Record<string, unknown>) as Lectura)
+      : null;
   } catch {
     return null;
   }

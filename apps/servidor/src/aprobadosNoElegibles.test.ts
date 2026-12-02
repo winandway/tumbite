@@ -64,7 +64,8 @@ describe('C-APROBADOS-NO-ELEGIBLES: el canario dice lo mismo que el reparto', ()
   it('la vista de aptos sale del mismo texto del reparto y se rompe si la vista cambia de forma', () => {
     const vista = ESQUEMA_FASE3.find((s) => s.includes('conductores_elegibles AS'));
     expect(sqlAptos()).not.toContain('conectado = 1');
-    expect(sqlAptos()).toContain('preferencias_servicio');
+    // C-APTO-SIN-CONECTAR: «apto» no mira la preferencia (estar conectado a cada servicio).
+    expect(sqlAptos()).not.toContain('preferencias_servicio');
     expect(() => sqlAptos(vista?.replace('d.conectado = 1', 'd.conectado <> 0'))).toThrow(
       /cambió de forma/,
     );
@@ -90,14 +91,15 @@ describe('C-APROBADOS-NO-ELEGIBLES: el canario dice lo mismo que el reparto', ()
     expect(await s.elegibleConectado()).toBe(false);
   });
 
-  it('Moto apagada por el conductor: rojo «servicio_apagado»; una cuenta de prueba no pone rojo', async () => {
+  // C-APTO-SIN-CONECTAR (1 dic 2026): un conductor real de Guayana se desconectó de Comida y Moto y el
+  // panel decía «Todavía no puede trabajar: le falta un requisito de su servicio». Desconectarse de un
+  // servicio no es un problema: con solo conectarse, el reparto lo toma. No sale en el canario.
+  it('desconectado de sus servicios (preferencia en 0): sigue apto y no sale en el canario', async () => {
     const s = await escenario();
     await s.m.DB.prepare('UPDATE preferencias_servicio SET activa = 0 WHERE conductor_id = ?')
       .bind(s.rep.id)
       .run();
-    expect((await aprobadosNoElegibles(s.m.DB))[0]?.motivo).toBe('servicio_apagado');
-    expect(await s.elegibleConectado()).toBe(false);
-    await s.m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(s.rep.id).run();
+    expect(await aprobadosNoElegibles(s.m.DB)).toEqual([]);
     expect(await saludAprobadosNoElegibles(s.m.DB)).toBe('ok');
   });
 });

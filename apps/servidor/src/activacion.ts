@@ -195,7 +195,7 @@ export const SERVICIOS_CON_SALDO: ReadonlySet<string> = new Set(['moto', 'carro'
 const bloquea = (p: Paso) => !p.opcional && p.clave !== 'conectado';
 
 export async function barraActivacion(db: D1Database, id: string, env?: Env): Promise<Activacion> {
-  const [q, kyc, aptos, delPais] = await Promise.all([
+  const [q, kyc, aptos, delPais, encendidos] = await Promise.all([
     queTeFalta(db, id, env),
     db
       .prepare(
@@ -213,6 +213,15 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
       }>(),
     serviciosAptos(db, id),
     papelesPaisQueFaltan(db, id),
+    // C-APTO-SIN-CONECTAR: los servicios que tiene encendidos (estar conectado a cada uno). «Apto» ya no
+    // los mira; el regalo de arranque sí, igual que antes (es dinero: no cambia sin orden).
+    db
+      .prepare(
+        'SELECT servicio_id FROM preferencias_servicio WHERE conductor_id = ? AND activa = 1',
+      )
+      .bind(id)
+      .all<{ servicio_id: string }>()
+      .then((r) => new Set(r.results.map((x) => x.servicio_id))),
   ]);
   // C-BARRA-SALDO (ensayo general, 24 nov 2026): donde rige el prepago, el reparto de viajes y envíos
   // salta a quien no le alcanza el saldo para la comisión (C-SALDO-OFERTAS, en operaciones.ts). La
@@ -343,7 +352,8 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     total: cuentan.length,
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
-    listoSinSaldo: aptos.length > 0,
+    // El regalo de arranque (regaloSiSoloFaltaSaldo) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
+    listoSinSaldo: aptos.some((sv) => encendidos.has(sv)),
     ...(q.gerente ? { gerente: true } : {}),
   };
 }

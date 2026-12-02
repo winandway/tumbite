@@ -69,6 +69,8 @@ export type AccionDoc =
 
 export type DocKyc = {
   clave: ClaveDoc;
+  /** C-LICENCIA-CON-SU-NOMBRE: cuál licencia aprueba esta tarjeta. */
+  tipoLicencia?: string;
   estado: 'aprobado' | 'revision' | 'falta' | 'pedido';
   quien: 'conductor' | 'equipo' | null;
   opcional: boolean;
@@ -149,6 +151,7 @@ export const T_KYC = {
       cedulaVe: 'Cédula',
       cara: 'Foto de la cara',
       licencia: 'Licencia de conducir',
+      licenciaMoto: 'Licencia de moto',
       seguro: 'Seguro',
       vehiculo: 'Vehículo',
       moto: 'Moto',
@@ -274,6 +277,7 @@ export const T_KYC = {
       cedulaVe: 'ID card (cédula)',
       cara: 'Face photo',
       licencia: 'Driver’s license',
+      licenciaMoto: 'Motorcycle license',
       seguro: 'Insurance',
       vehiculo: 'Vehicle',
       moto: 'Motorcycle',
@@ -717,6 +721,9 @@ function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null) {
     const base = palabra(t.titulo, tipo === 'moto' || tipo === 'carro' ? tipo : 'vehiculo');
     return d.vehiculo?.placa ? `${base} · ${d.vehiculo.placa}` : base;
   }
+  // C-LICENCIA-CON-SU-NOMBRE: la de moto se llama así (la «licencia de conducir» es la del carro).
+  if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_moto')
+    return palabra(t.titulo, 'licenciaMoto');
   return palabra(t.titulo, d.clave);
 }
 

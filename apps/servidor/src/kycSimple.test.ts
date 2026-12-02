@@ -144,6 +144,35 @@ describe('C-KYC-SIMPLE: una ficha, una luz, el mismo cálculo que el reparto', (
     revisarFicha(f);
   });
 
+  // C-VENCIDO-POR-FECHA y C-LICENCIA-CON-SU-NOMBRE (1 dic 2026, conductor real de Guayana): su licencia
+  // vence en 2029 y la ficha decía «No cuadra · Parece vencido»; y la tarjeta de su licencia de MOTO se
+  // llamaba «Licencia de conducir», que es otro papel (el del servicio Carro).
+  it('la licencia de moto con fecha futura: no sale vencida ni en rojo, y la tarjeta dice cuál es', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare(
+      `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, estado, ia_color, ia_clase, ia_confianza, ia_json)
+       VALUES ('vf-lic', ?, 'licencia_frente', 'verificacion/ejemplo/licencia', 'US', 'vigente', 'rojo', 'licencia_frente', 100, ?)`,
+    )
+      .bind(
+        s.rep.id,
+        JSON.stringify({
+          clase: 'licencia_frente',
+          legible: true,
+          vencido: 'si',
+          vence: '2029-04-08',
+          nombre: 'CONDUCTOR DE EJEMPLO',
+          numero: 'EJEMPLO01',
+          fotoDeOtraFoto: false,
+          confianza: 100,
+        }),
+      )
+      .run();
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    const lic = f.documentos.find((d) => d.clave === 'licencia')!;
+    expect(lic.tipoLicencia).toBe('licencia_moto');
+    expect(lic.ia).toMatchObject({ vence: '2029-04-08', vencido: false, color: 'verde' });
+  });
+
   it('al aprobar la moto: luz verde «Puede trabajar», igual que el reparto, y nada frena', async () => {
     const s = await escenario();
     await s.aprobarMoto();
