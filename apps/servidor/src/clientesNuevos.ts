@@ -1,5 +1,5 @@
 import type { BonoBienvenida } from '@tumbite/compartido';
-import { leerRegaloTodas } from './regaloTodas';
+import { SQL_GASTADO, leerRegaloTodas } from './regaloTodas';
 import { huellaTelefono } from './regalosDivoox';
 import { ORIGEN_SQL, type OrigenCampana } from './rutas/campana';
 
@@ -108,7 +108,7 @@ export async function leerClientesNuevos(
                    SELECT MIN(p.creado_en) AS f FROM pedidos p WHERE p.cliente_id = u.id AND +p.estado = 'entregado'
                    UNION ALL
                    SELECT MIN(op.creado_en) FROM operaciones op WHERE op.cliente_id = u.id AND +op.estado_general = 'terminada')), ?1) AS primer,
-                (SELECT l.creado_en FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_fecha,
+                datetime((SELECT l.creado_en FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1), ?1) AS regalo_fecha,
                 (SELECT l.monto_inicial FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_monto,
                 (SELECT l.moneda FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_moneda
            FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id
@@ -157,6 +157,44 @@ export async function leerClientesNuevos(
   };
   const lista = (filas?.results ?? []) as Fila[];
   const cfg = await leerRegaloTodas(db);
+  // ¿Cabe todavía un regalo? El de todas las cuentas (su presupuesto) y el de cada ciudad (presupuesto
+  // y tope de 24 horas). Si ninguno cabe, el regalo NO llega solo: la pantalla lo dice (nunca «en camino»).
+  const zonas = [...new Set(lista.map((f) => f.zona).filter((z): z is string => !!z))];
+  const [todas, ...reglasCiudad] = await db.batch([
+    db.prepare(`SELECT ${SQL_GASTADO} AS gastado`),
+    ...zonas.map((z) =>
+      db
+        .prepare(
+          `SELECT r.zona_id, r.encendida, r.monto, r.presupuesto, r.tope_diario,
+                  (SELECT COALESCE(SUM(l.monto_inicial - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id) AS gastado,
+                  (SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l
+                    WHERE l.regla_id = r.id AND l.creado_en > datetime('now', '-1 day')) AS dia
+             FROM saldo_reglas_regalo r WHERE r.tipo = 'bienvenida' AND r.zona_id = ?`,
+        )
+        .bind(z),
+    ),
+  ]);
+  const gastadoTodas = Number(
+    (todas?.results?.[0] as { gastado?: number } | undefined)?.gastado ?? 0,
+  );
+  const todasCabe = cfg.activo && gastadoTodas + cfg.monto <= cfg.presupuesto;
+  const ciudadCabe = new Map<string, boolean>();
+  for (const r of reglasCiudad)
+    for (const f of (r?.results ?? []) as {
+      zona_id: string;
+      encendida: number;
+      monto: number;
+      presupuesto: number;
+      tope_diario: number | null;
+      gastado: number;
+      dia: number;
+    }[])
+      ciudadCabe.set(
+        f.zona_id,
+        Number(f.encendida) === 1 &&
+          Number(f.gastado) + Number(f.monto) <= Number(f.presupuesto) &&
+          Number(f.dia) + Number(f.monto) <= Number(f.tope_diario ?? 0),
+      );
   // Los confirmados sin regalo: ¿su celular ya lo recibió en otra cuenta? (uno por número)
   const sinRegalo = lista.filter((f) => !f.regalo_fecha && f.verificado);
   const huellas = new Map<string, string>();
@@ -186,12 +224,18 @@ export async function leerClientesNuevos(
         fecha: f.regalo_fecha,
         manual: false,
       };
-    if (!cfg.activo) return { estado: 'sin_derecho', motivo: 'regalo_apagado' };
+    const hayCiudad = !!f.zona && ciudadCabe.has(f.zona);
+    if (!cfg.activo && !hayCiudad) return { estado: 'sin_derecho', motivo: 'regalo_apagado' };
     if (!f.verificado)
       return { estado: 'pendiente', motivo: 'falta_celular', monto: cfg.monto, moneda: 'USD' };
     if (usados.has(f.id))
       return { estado: 'sin_derecho', motivo: 'celular_ya_usado', monto: cfg.monto, moneda: 'USD' };
-    return { estado: 'pendiente', motivo: 'en_camino', monto: cfg.monto, moneda: 'USD' };
+    // El reloj entrega el de todas las cuentas cada minuto mientras quede presupuesto.
+    if (todasCabe)
+      return { estado: 'pendiente', motivo: 'en_camino', monto: cfg.monto, moneda: 'USD' };
+    // Confirmado y sin regalo, sin presupuesto para todas: el de su ciudad ya no alcanzó (tope de 24
+    // horas o presupuesto) cuando confirmó. No llega solo.
+    return { estado: 'sin_derecho', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
   };
 
   return {
