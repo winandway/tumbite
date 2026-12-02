@@ -467,7 +467,7 @@ test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () =
     };
     await page.route('**/datos/viajes/**', (r) => {
       const u = r.request().url();
-      if (u.includes('/datos/viajes/actual'))
+      if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
         return r.fulfill({ json: { viaje: viajeEjemplo(), deudaPendiente: null, alerta: null } });
       if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/destino`))
         return r.fulfill({
@@ -485,7 +485,8 @@ test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () =
             referencia: null,
           },
         });
-      return r.fulfill({ json: {} });
+      // Lo demás (programados, historial, chat del viaje de ejemplo) lo responde el servidor local.
+      return r.continue();
     });
     await page.route('**/datos/lugares/sugerencias*', (r) =>
       r.fulfill({ json: { sugerencias: [{ id: 'ejemplo-1', texto: NUEVO.direccion }] } }),
