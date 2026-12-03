@@ -3619,7 +3619,11 @@ CREATE TABLE IF NOT EXISTS cambios_viaje (
   total_antes INTEGER NOT NULL,
   total_despues INTEGER NOT NULL,
   paradas_json TEXT NOT NULL DEFAULT '[]',
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CAMBIAR-DESTINO (2 dic 2026): 'paradas' o 'destino'; con destino, de dónde a dónde (JSON).
+  -- Llegan a la base de producción por COLUMNAS (esquema.ts).
+  tipo TEXT NOT NULL DEFAULT 'paradas',
+  destino_json TEXT
 );
 CREATE INDEX IF NOT EXISTS cambios_viaje_operacion ON cambios_viaje(operacion_id);
 
@@ -4897,6 +4901,17 @@ CREATE TABLE IF NOT EXISTS comercios_equipo (
   desde TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS comercios_equipo_equipo ON comercios_equipo(equipo_id, desde);
+-- C-CLIENTES-GERENTE-OFICIAL (2 dic 2026, Gerencia con Richard): el CLIENTE nuevo que llega sin código a
+-- una ciudad con Gerente oficial (config `gerente_oficial:<zona>`) queda anotado bajo ese Gerente para que
+-- lo vea en «Mi equipo» y le ayude. NO es `miembros_equipo` (esa cuenta conductores y la comisión del
+-- equipo) y no da ganancias: es solo para ayudar. Se borra con la cuenta del cliente o del Gerente.
+CREATE TABLE IF NOT EXISTS clientes_de_gerente (
+  cliente_id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS clientes_de_gerente_gerente ON clientes_de_gerente(gerente_id, creado_en);
 CREATE TABLE IF NOT EXISTS miembros_equipo (
   usuario_id TEXT PRIMARY KEY,
   equipo_id TEXT NOT NULL,
