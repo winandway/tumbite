@@ -1,0 +1,51 @@
+name: toque-estable-repetir
+# C-TOQUE-ESTABLE (3 dic 2026), TEMPORAL: repite 20 veces los dos recorridos que fallaban a veces en
+# la nube (envío por pasos en inglés y recoger en el local en inglés), con el código de main de antes
+# del arreglo («antes») y con el de esta rama («despues»), para contar cuántas fallan. Se borra al
+# fusionar la rama.
+on:
+  push:
+    branches: ['fase-toque-estable']
+
+permissions:
+  contents: read
+
+jobs:
+  repetir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [antes, despues]
+        prueba:
+          - e2e/recorrido/formularioPorPasos.spec.ts:175
+          - e2e/recorrido/recogerCompleto.spec.ts:63
+        parte: [1, 2]
+    name: ${{ matrix.version }} ${{ matrix.prueba }} (${{ matrix.parte }}/2)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.version == 'antes' && 'a7215fe39676d218b3ccb6652d011135a00bddc7' || github.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - name: Veinte vueltas (diez por parte), sin reintentos
+        run: |
+          set +e
+          npm run recorrido -- ${{ matrix.prueba }} -g "\(en\)" --repeat-each=20 --retries=0 --shard=${{ matrix.parte }}/2 --max-failures=0 > salida.txt 2>&1
+          codigo=$?
+          tail -40 salida.txt
+          {
+            echo "### ${{ matrix.version }} · ${{ matrix.prueba }} · parte ${{ matrix.parte }}/2"
+            grep -E '^\s+[0-9]+ (passed|failed|flaky)' salida.txt || echo "sin resumen (código $codigo)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $codigo
+      - name: Rastros si falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastros-${{ matrix.version }}-${{ strategy.job-index }}
+          path: test-results/
+          retention-days: 7
