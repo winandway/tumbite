@@ -876,6 +876,8 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     telefono: cuenta.telefono,
     idioma,
     ciudad: String(agente?.ciudad ?? ''),
+    usuarioId: cuenta.id,
+    agenteId: id,
   });
   return c.json({ agente, bienvenida }, 201);
 });

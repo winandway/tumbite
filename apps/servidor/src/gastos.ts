@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Env } from './env';
+import { type SegunMeta, whatsappSegunMeta } from './gastosMeta';
 import {
   type FilaMeta,
   SERVICIO_GRATIS_MES,
@@ -56,6 +58,12 @@ export const esquemaTarifas = z.object({
     .max(40),
   /** Desde cuándo corre el periodo de factura actual (YYYY-MM-DD). */
   inicioFactura: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /**
+   * C-GASTOS-META-OFICIAL (3 dic 2026): la zona horaria de la cuenta de Meta. Meta corta sus días y
+   * su factura a la medianoche de ESA zona (la de Windoce LLC: Nueva York, 05:00 UTC en invierno);
+   * los periodos y el cuadre se cortan igual, o la noche del último día queda fuera.
+   */
+  zonaHoraria: z.string().max(60).default('America/New_York'),
   /** Facturas reales, para cuadrar el cálculo contra lo cobrado. */
   facturas: z
     .array(
@@ -100,6 +108,7 @@ export const TARIFAS_DE_FABRICA: TarifasGastos = {
     { id: 'twilio-numero', nombre: 'Twilio (número gratuito)', usd: 2.15, cada: 'mes' },
   ],
   inicioFactura: '2026-12-02',
+  zonaHoraria: 'America/New_York',
   facturas: [
     {
       id: 'whatsapp-2026-11',
@@ -444,26 +453,91 @@ export function fijosDelRango(t: TarifasGastos, r: Rango): number {
 
 const sql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 
-/** Hoy, esta semana (desde el lunes), este mes y el periodo de factura, hasta ahora (UTC). */
+/** Cuánto le suma la zona a la hora universal en ese instante (en milisegundos). */
+function desfaseMs(zona: string, instante: Date): number {
+  const partes = new Map(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: zona,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+      .formatToParts(instante)
+      .map((p) => [p.type, Number(p.value)] as const),
+  );
+  const n = (k: Intl.DateTimeFormatPartTypes) => partes.get(k) ?? 0;
+  const comoUtc = Date.UTC(
+    n('year'),
+    n('month') - 1,
+    n('day'),
+    n('hour'),
+    n('minute'),
+    n('second'),
+  );
+  return comoUtc - Math.floor(instante.getTime() / 1000) * 1000;
+}
+
+/** La medianoche de una fecha («2026-11-22») en esa zona, como instante universal. */
+export function medianocheEnZona(fecha: string, zona: string): Date {
+  const ingenua = Date.parse(`${fecha.slice(0, 10)}T00:00:00Z`);
+  let t = ingenua - desfaseMs(zona, new Date(ingenua));
+  // Si en esas horas cambia el horario de verano, se corrige con el desfase de ese instante.
+  t = ingenua - desfaseMs(zona, new Date(t));
+  return new Date(t);
+}
+
+/** La fecha («YYYY-MM-DD») que es en esa zona en ese instante. */
+export function fechaEnZona(instante: Date, zona: string): string {
+  return new Date(instante.getTime() + desfaseMs(zona, instante)).toISOString().slice(0, 10);
+}
+
+const masDias = (fecha: string, n: number) =>
+  new Date(Date.parse(`${fecha}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Hoy, esta semana (desde el lunes), este mes y el periodo de factura, hasta ahora, cortados a la
+ * medianoche de la zona de la cuenta de Meta (C-GASTOS-META-OFICIAL). `finMeta` es la medianoche
+ * siguiente: Meta cuenta por días enteros.
+ */
 export function periodos(t: TarifasGastos, ahora = new Date()) {
-  const hoy = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate()));
-  const lunes = new Date(hoy.getTime() - ((hoy.getUTCDay() + 6) % 7) * 86_400_000);
-  const mes = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1));
+  const zona = t.zonaHoraria;
+  const hoy = fechaEnZona(ahora, zona);
+  const diaSemana = new Date(`${hoy}T00:00:00Z`).getUTCDay();
+  const lunes = masDias(hoy, -((diaSemana + 6) % 7));
+  const mes = `${hoy.slice(0, 7)}-01`;
   const hasta = sql(new Date(ahora.getTime() + 1000));
+  const finMeta = medianocheEnZona(masDias(hoy, 1), zona);
+  const rango = (desde: string) => ({
+    desde: sql(medianocheEnZona(desde, zona)),
+    hasta,
+    desdeMeta: medianocheEnZona(desde, zona),
+    finMeta,
+  });
   return {
-    hoy: { desde: sql(hoy), hasta },
-    semana: { desde: sql(lunes), hasta },
-    mes: { desde: sql(mes), hasta },
-    factura: { desde: `${t.inicioFactura} 00:00:00`, hasta },
+    hoy: rango(hoy),
+    semana: rango(lunes),
+    mes: rango(mes),
+    factura: rango(t.inicioFactura),
   };
 }
 
 /** Cada factura real contra lo que calcula el sistema para ese mismo rango (días completos). */
-export async function cuadres(db: D1Database, t: TarifasGastos) {
+export async function cuadres(db: D1Database, t: TarifasGastos, env?: Env) {
   return Promise.all(
     t.facturas.map(async (f) => {
-      const hasta = new Date(Date.parse(`${f.hasta}T00:00:00Z`) + 86_400_000);
-      const r = await gastosDelRango(db, t, { desde: `${f.desde} 00:00:00`, hasta: sql(hasta) });
+      // Días enteros en la zona de la cuenta de Meta: así corta su factura (C-GASTOS-META-OFICIAL).
+      const desde = medianocheEnZona(f.desde, t.zonaHoraria);
+      const hasta = medianocheEnZona(masDias(f.hasta, 1), t.zonaHoraria);
+      const [r, segunMeta] = await Promise.all([
+        gastosDelRango(db, t, { desde: sql(desde), hasta: sql(hasta) }),
+        f.proveedor === 'whatsapp'
+          ? whatsappSegunMeta(env, desde, hasta)
+          : Promise.resolve<SegunMeta | null>(null),
+      ]);
       const calculado = r.porCanal[f.proveedor];
       const sinConfirmar = r.lineas
         .filter((l) => l.canal === f.proveedor)
@@ -477,6 +551,8 @@ export async function cuadres(db: D1Database, t: TarifasGastos) {
           .reduce((s, l) => s + l.cantidad, 0),
         sinConfirmar,
         lineas: r.lineas.filter((l) => l.canal === f.proveedor),
+        // C-GASTOS-META-OFICIAL: lo que Meta dice que cobró en esos mismos días.
+        segunMeta,
       };
     }),
   );

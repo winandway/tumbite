@@ -11,6 +11,7 @@ import {
   leerTarifasGastos,
   periodos,
 } from '../gastos';
+import { whatsappSegunMeta } from '../gastosMeta';
 
 /**
  * C-GASTOS-ENVIOS (2 dic 2026, Richard vía Gerencia) — todos los países. La sección «Gastos» del
@@ -25,12 +26,20 @@ gastosRutas.get('/admin/gastos', async (c) => {
   const db = base(c);
   const tarifas = await leerTarifasGastos(db);
   const p = periodos(tarifas);
+  // C-GASTOS-META-OFICIAL: cada periodo con lo que anotó Divoox y, al lado, lo que dice Meta.
+  const conMeta = async (r: (typeof p)['hoy']) => {
+    const [divoox, segunMeta] = await Promise.all([
+      gastosDelRango(db, tarifas, r),
+      whatsappSegunMeta(c.env, r.desdeMeta, r.finMeta),
+    ]);
+    return { ...divoox, segunMeta };
+  };
   const [hoy, semana, mes, factura, cuadre] = await Promise.all([
-    gastosDelRango(db, tarifas, p.hoy),
-    gastosDelRango(db, tarifas, p.semana),
-    gastosDelRango(db, tarifas, p.mes),
-    gastosDelRango(db, tarifas, p.factura),
-    cuadres(db, tarifas),
+    conMeta(p.hoy),
+    conMeta(p.semana),
+    conMeta(p.mes),
+    conMeta(p.factura),
+    cuadres(db, tarifas, c.env),
   ]);
   return c.json({ tarifas, periodos: { hoy, semana, mes, factura }, cuadres: cuadre });
 });

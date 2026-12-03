@@ -268,7 +268,9 @@ export async function anotarEstadosAvisos(
     await db
       .prepare(
         `UPDATE rezagados_mensajes SET estado = ?1 WHERE canal = '${CANAL_AVISO}' AND referencia = ?2
-           AND estado NOT IN (?1, 'fallido') AND NOT (estado = 'leido' AND ?1 = 'entregado')`,
+           AND estado NOT IN (?1, 'fallido') AND NOT (estado = 'leido' AND ?1 = 'entregado')
+           -- C-ENTREGA-NO-RETROCEDE: un «failed» tardío no pisa lo ya entregado o leído.
+           AND NOT (?1 = 'fallido' AND estado IN ('entregado', 'leido'))`,
       )
       .bind(estado, s.id)
       .run();

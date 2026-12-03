@@ -560,7 +560,19 @@ const linea = (
   cantidad: number,
   tarifaUsd: number,
 ) => ({ canal, categoria, donde, cantidad, sinConfirmar: 0, tarifaUsd, usd: cantidad * tarifaUsd });
+const META_EJEMPLO = {
+  ok: true,
+  usd: 0.41,
+  cobrados: 50,
+  gratis: 12,
+  lineas: [
+    { categoria: 'autenticacion', tipo: 'cobrado', pais: 'VE', cantidad: 20, usd: 0.226 },
+    { categoria: 'utilidad', tipo: 'cobrado', pais: 'US', cantidad: 30, usd: 0.102 },
+    { categoria: 'servicio', tipo: 'gratis_servicio', pais: 'VE', cantidad: 12, usd: 0 },
+  ],
+};
 const RESUMEN_EJEMPLO = {
+  segunMeta: META_EJEMPLO,
   desde: '2026-12-01 00:00:00',
   hasta: '2026-12-01 20:00:00',
   totalUsd: 1.2,
@@ -609,6 +621,7 @@ const GASTOS_EJEMPLO = {
       mensajes: 90,
       sinConfirmar: 0,
       lineas: [],
+      segunMeta: { ...META_EJEMPLO, usd: 1 },
     },
   ],
 };

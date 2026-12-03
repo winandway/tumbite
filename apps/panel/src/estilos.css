@@ -9280,3 +9280,23 @@ body.modo-tableta .cabecera {
   align-self: center;
   min-width: 7em;
 }
+
+/* C-GASTOS-META-OFICIAL: lo que dice Meta al lado de lo anotado. */
+.gastos-meta-oficial {
+  border-top: 1px solid #e4e4e4;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.gastos-meta-oficial h3 {
+  margin: 0 0 6px;
+}
+.gastos-aviso {
+  border: 1px solid #c20a1a;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #8a0712;
+  background: #fff5f5;
+}
+.gastos-coincide {
+  color: #1b7a3a;
+}
