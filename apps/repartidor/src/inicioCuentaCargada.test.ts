@@ -20,6 +20,12 @@ describe('C-INICIO-CUENTA-CARGADA', () => {
     const s = leer('apps/repartidor/src/Inicio.tsx');
     expect(s).toContain('{estado && faltas !== null && papeles.v ? (');
     expect(s).toContain('testID="inicio-cuenta-cargada"');
+    // Fuera del flujo: dentro de la hoja, un hijo más suma su separación y mueve toda la pantalla.
+    const marca = s.slice(
+      s.indexOf('testID="inicio-cuenta-cargada"'),
+      s.indexOf('testID="inicio-cuenta-cargada"') + 400,
+    );
+    expect(marca).toContain("position: 'absolute'");
   });
   it('el recorrido espera esa marca antes de deslizar para conectarse', () => {
     const s = leer('e2e/recorrido/recorrido.spec.ts');

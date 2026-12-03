@@ -9393,3 +9393,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - **Alarma con causa:** `/datos/salud` trae `detalles` cuando una pieza está en rojo: `esquema` dice el error y qué columnas faltan; `saldo_clientes` dice los conteos (revisiones olvidadas, colgados, sin crédito, negativos, descuadre). Nada de personas ni secretos. `scripts/semaforo.sh` imprime cada pieza que no está bien y su detalle.
 - **Cómo comprobar.** `curl https://staging.tumbite.com/datos/salud` → 200 y sin `detalles`. Con una pieza en rojo, el registro del semáforo dice el porqué.
 - **Qué NO tocar.** No agregar a mano una columna en pruebas para «destrabar»: el semáforo dejaría pasar a producción una versión sin esa columna. La base de la prueba (`esquemaBaseProduccion.json`) solo se rehace leyendo producción, nunca a mano.
+
+## C-DEPLOY-DICE-SU-VERSION y la columna de más de la lista de espera (3 dic 2026) — todos los países
+
+- **Qué pasó.**
+  - Al limpiar las columnas de la lista de espera quedó `lista_espera.avisado_en` en el CREATE de `schema.sql`, sin estar en COLUMNAS.
+  - Las bases que ya tenían la tabla nunca la recibieron. La salud de pruebas dio «esquema: error» (503) y el semáforo de pruebas frenó toda publicación: producción quedó protegida en 856ff60.
+  - Además, la rama yapanel-build decía «deploy: 227d853» y llevaba 856ff60 adentro. El mensaje del despliegue usaba la punta de main al arrancar, no la versión compilada, y eso hizo creer que un despliegue viejo había pisado al nuevo. No pasó: cada despliegue llevaba lo que verificó.
+- **Arreglo.**
+  - La columna llega con su migración en COLUMNAS (lo subió divoox-regalo-5usd en dfc6b93abc).
+  - Los dos despliegues (pruebas y producción) dicen `deploy: <versión compilada>`.
+- **Candado.** `apps/servidor/src/despliegueDiceSuVersion.test.ts`: los dos mensajes del despliegue, y cada columna de lista_espera agregada después de crearla está en COLUMNAS. Comprobado en ROJO.
+- **Qué NO tocar.** Una columna nueva en una tabla que ya existe va SIEMPRE en COLUMNAS, nunca solo en el CREATE.

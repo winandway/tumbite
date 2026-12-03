@@ -112,6 +112,9 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: yapanel-pruebas
+          # C-DEPLOY-DICE-SU-VERSION: el commit del despliegue nombra la versión COMPILADA (no la punta
+          # de main al arrancar), para que la rama de despliegue diga la verdad.
+          full_commit_message: 'deploy: ${{ env.VERSION }}'
           publish_dir: ./out-pruebas
 
       - name: Semáforo — pruebas debe servir esta versión y responder 200
@@ -130,6 +133,9 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: yapanel-build
+          # C-DEPLOY-DICE-SU-VERSION: el commit del despliegue nombra la versión COMPILADA (no la punta
+          # de main al arrancar), para que la rama de despliegue diga la verdad.
+          full_commit_message: 'deploy: ${{ env.VERSION }}'
           publish_dir: ./out-produccion
 
       # Después de publicar: producción tiene que servir ESTA versión y su salud (con la pieza
