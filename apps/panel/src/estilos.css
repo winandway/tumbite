@@ -9401,3 +9401,117 @@ body.modo-tableta .cabecera {
   color: var(--pd-exito, #0d7a3a);
   font-size: 0.9rem;
 }
+
+/* C-ESPERA-APERTURA (2 dic 2026): «Ciudades recién abiertas» arriba de «Ciudades por abrir». */
+.aperturas {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.aperturas h2 {
+  margin: 0;
+}
+.apertura {
+  display: grid;
+  gap: 10px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--pd-superficie, #fff);
+}
+.apertura header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.apertura > .boton {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.apertura-confirmar {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 12px;
+}
+.apertura-confirmar p {
+  margin: 0 0 10px;
+}
+.apertura-contactos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.apertura-contactos li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid #e4e6ea;
+  padding-top: 8px;
+}
+.apertura-contactos li > div {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.apertura-contactos small {
+  flex-basis: 100%;
+  color: #666b73;
+  overflow-wrap: anywhere;
+}
+.apertura-contactos li.hecho {
+  opacity: 0.75;
+}
+.apertura-contactos .boton {
+  white-space: nowrap;
+}
+.apertura-hecho {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+@media (max-width: 480px) {
+  .apertura-contactos li {
+    grid-template-columns: auto 1fr;
+  }
+  .apertura-contactos li > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* C-ESPERA-LUGAR-REAL: «Usar mi ubicación» y la ciudad real en la lista de espera de la web. */
+.ld-ubicacion {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.ld-ubicacion .boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ld-ubicacion-ciudad {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+}
+.ld-ubicacion-ciudad > span {
+  display: grid;
+}
+.ld-ubicacion-ciudad small {
+  color: #666b73;
+}
+.ld-ubicacion > .enlace {
+  justify-self: start;
+}

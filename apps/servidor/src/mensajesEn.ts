@@ -1283,7 +1283,21 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe la dirección del restaurante.', 'Enter the restaurant address.'],
   ['Escribe la placa del vehículo.', 'Enter the vehicle’s license plate.'],
   ['Escribe tu ciudad.', 'Enter your city.'],
-  ['Escribe el nombre de tu ciudad.', 'Enter the name of your city.'],
+  // C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA (2 dic 2026).
+  [
+    'Escribe tu ciudad o pueblo, no solo el estado o el país.',
+    'Enter your city or town, not just the state or country.',
+  ],
+  ['Elige qué vende tu negocio.', 'Choose what your business sells.'],
+  ['Escribe la dirección de tu negocio.', 'Enter your business address.'],
+  ['Escribe el teléfono de tu negocio.', 'Enter your business phone number.'],
+  ['Elige con qué vehículo vas a repartir.', 'Choose the vehicle you’ll deliver with.'],
+  ['Confirma la apertura para mandar el aviso.', 'Confirm the opening to send the notice.'],
+  [
+    'Esa zona no está abierta: abre la zona antes de avisar.',
+    'That zone isn’t open: open the zone before sending the notice.',
+  ],
+  ['Ese pendiente no existe.', 'That item doesn’t exist.'],
   [
     'La mejora de redacción no está disponible en este momento. Tu texto quedó igual.',
     'Writing help isn’t available right now. Your text stayed the same.',

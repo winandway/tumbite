@@ -22,15 +22,26 @@ export type CiudadEspera = {
   lugarId: string;
   conductores: number;
   clientes: number;
-  /** Los de la lista de espera de la web (por correo, sin cuenta). */
+  /**
+   * C-ESPERA-TIPO-CLARO: los negocios anotados en la lista de espera. `clientes` y `conductores` ya
+   * incluyen a los anotados sin cuenta; `anonimos` dice cuántos de todos ellos no tienen cuenta.
+   */
+  negocios?: number;
+  /** Los de la lista de espera (por correo, sin cuenta): ya están sumados en los de arriba. */
   anonimos: number;
   /** La fecha del primero que se anotó (ISO), para ver hace cuánto esperan. */
   desde?: string | null;
 };
 
 /** Quién se cuenta: todos, solo conductores, solo clientes o solo los anónimos de la web. */
-export type RolEspera = '' | 'conductores' | 'clientes' | 'anonimos';
-export const ROLES_ESPERA: readonly RolEspera[] = ['', 'conductores', 'clientes', 'anonimos'];
+export type RolEspera = '' | 'conductores' | 'clientes' | 'negocios' | 'anonimos';
+export const ROLES_ESPERA: readonly RolEspera[] = [
+  '',
+  'clientes',
+  'conductores',
+  'negocios',
+  'anonimos',
+];
 export const leerRolEspera = (v: string | undefined): RolEspera =>
   ROLES_ESPERA.find((r) => r === v) ?? '';
 
@@ -39,8 +50,10 @@ export function totalCiudad(c: CiudadEspera, rol: RolEspera = ''): number {
   const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : 0);
   if (rol === 'conductores') return n(c.conductores);
   if (rol === 'clientes') return n(c.clientes);
+  if (rol === 'negocios') return n(c.negocios);
   if (rol === 'anonimos') return n(c.anonimos);
-  return n(c.conductores) + n(c.clientes) + n(c.anonimos);
+  // C-ESPERA-TIPO-CLARO: los anotados sin cuenta ya van dentro de clientes, conductores y negocios.
+  return n(c.conductores) + n(c.clientes) + n(c.negocios);
 }
 
 /** El nombre del estado (o su código si no está en el catálogo). */

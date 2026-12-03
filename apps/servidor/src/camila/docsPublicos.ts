@@ -22,10 +22,10 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Abre Divoox y pon tu dirección.",
-   "Si ves «Todavía no llegamos a tu zona», escribe tu ciudad y tu país en «Avísame cuando llegue».",
+   "Si ves «Todavía no llegamos a tu zona», revisa tu ciudad en «Avísame cuando llegue» (o escríbela si no compartiste tu ubicación).",
    "Toca el botón. Te escribimos al correo de tu cuenta el día que abramos."
   ],
-  "cuerpo": "Creas tu cuenta una sola vez y te sirve en cualquier lugar donde Divoox esté disponible. Cuando pones una dirección donde todavía no llegamos, la app te lo dice con claridad y te ofrece «Avísame cuando llegue». Escribes tu ciudad y tu país y listo: el aviso va al correo de tu cuenta. Cada aviso cuenta: abrimos primero en las ciudades donde más personas y más restaurantes nos lo piden. Si ya creaste tu cuenta y dijiste dónde vives, no hace falta anotarte aparte: tu cuenta queda en espera de tu ciudad y te avisamos apenas abramos ahí."
+  "cuerpo": "Creas tu cuenta una sola vez y te sirve en cualquier lugar donde Divoox esté disponible. Cuando pones una dirección donde todavía no llegamos, la app te lo dice con claridad y te ofrece «Avísame cuando llegue». Con tu ubicación, la app ya sabe tu ciudad, tu municipio y tu estado: solo tocas el botón. Si no compartes tu ubicación, escribes tu ciudad o pueblo (no solo el estado). El aviso va al correo de tu cuenta. En la web también puedes tocar «Usar mi ubicación»: ves tu ciudad en el mapa antes de anotarte. Si tienes un negocio, te pedimos su nombre, qué vende, su dirección y su teléfono, para llamarte el día que abramos. Cada aviso cuenta: abrimos primero en las ciudades donde más personas y más restaurantes nos lo piden. Si ya creaste tu cuenta y dijiste dónde vives, no hace falta anotarte aparte: tu cuenta queda en espera de tu ciudad y te avisamos apenas abramos ahí."
  },
  {
   "idioma": "es",
@@ -2993,10 +2993,10 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Open Divoox and enter your address.",
-   "If you see “We’re not in your area yet,” type your city and country under “Notify me when it arrives.”",
+   "If you see “We’re not in your area yet,” check your city under “Notify me when it arrives” (or type it if you didn’t share your location).",
    "Tap the button. We’ll write to your account’s email the day we open."
   ],
-  "cuerpo": "You create your account once and it works anywhere Divoox is available. When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” You type your city and country and that’s it: the notice goes to your account’s email. Every request counts: we open first in the cities where the most people and restaurants ask. If you already created your account and said where you live, there is no need to sign up again: your account waits for your city and we let you know as soon as we open there."
+  "cuerpo": "You create your account once and it works anywhere Divoox is available. When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” With your location, the app already knows your city, county and state: you just tap the button. If you don’t share your location, type your city or town (not just the state). The notice goes to your account’s email. On the website you can also tap “Use my location” to see your city on the map before signing up. If you own a business, we ask for its name, what it sells, its address and its phone, so we can call you the day we open. Every request counts: we open first in the cities where the most people and restaurants ask. If you already created your account and said where you live, there is no need to sign up again: your account waits for your city and we let you know as soon as we open there."
  },
  {
   "idioma": "en",

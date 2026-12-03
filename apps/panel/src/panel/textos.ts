@@ -87,7 +87,7 @@ const es = {
     // C-RASTRO: el embudo del registro.
     signups: 'Embudo de registro',
     // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
-    'city-waitlist': 'Espera por ciudad',
+    'city-waitlist': 'Ciudades por abrir',
     agents: 'Gerentes de Zona: saldo',
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
@@ -204,7 +204,7 @@ const en: T = {
     // C-CAMPANA-PANEL
     campaign: 'Campaign',
     signups: 'Sign-up funnel',
-    'city-waitlist': 'Waitlist by city',
+    'city-waitlist': 'Cities to open',
     agents: 'Zone Managers: balance',
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { esquemaEspera } from '@tumbite/compartido';
+import { nombreRubro, ciudadEscritaValida, esquemaEspera, lugarEscrito } from '@tumbite/compartido';
+import { lugarAlAnotarse } from '../esperaLugar';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { limiteIntentos } from '../seguridad';
@@ -40,12 +41,20 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
       403,
     );
   const db = base(c);
-  // Zona por ubicación; si no la dio, por el nombre de la ciudad que escribió.
+  // C-ESPERA-LUGAR-REAL: la ciudad real sale de su ubicación (o del lugar que eligió). Lo escrito a mano
+  // solo vale si no hay ninguno de los dos, y entonces tiene que decir una ciudad.
+  const { lugar, origen: origenLugar } = await lugarAlAnotarse(c.env, d);
+  if (!lugar && !ciudadEscritaValida(d.ciudad))
+    throw new ErrorDatos('Escribe tu ciudad o pueblo, no solo el estado o el país.', 'ciudad', 422);
+  const ciudad = lugar ? lugar.ciudad : d.ciudad;
+  const donde = lugar ? lugarEscrito(lugar) : d.ciudad;
+  // Zona por su punto (la ubicación o el de su ciudad); si no hay punto, por el nombre de la ciudad.
+  const punto = d.lat != null && d.lng != null ? d : lugar;
   const zona =
-    (await zonaPara(db, d.lat, d.lng, false)) ??
+    (punto ? await zonaPara(db, punto.lat, punto.lng, false) : null) ??
     (await db
       .prepare('SELECT id, nombre FROM zonas WHERE lower(nombre) = lower(?)')
-      .bind(d.ciudad)
+      .bind(ciudad)
       .first<{ id: string; nombre: string }>());
   const paisZona = zona
     ? await db
@@ -53,17 +62,30 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
         .bind(zona.id)
         .first<{ pais: string }>()
     : null;
-  const pais = d.pais || paisZona?.pais || '';
+  const pais = lugar?.pais || d.pais || paisZona?.pais || '';
+  const esNegocio = d.tipo === 'restaurante';
   // Si ya estaba anotado, se actualizan sus datos en vez de dar error: lo importante es no perderlo.
   await db
     .prepare(
-      `INSERT INTO lista_espera (id, tipo, zona_id, nombre, correo, telefono, ciudad, codigo_postal, negocio, vehiculo, idioma, pais, lat, lng, origen)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      `INSERT INTO lista_espera (id, tipo, zona_id, nombre, correo, telefono, ciudad, codigo_postal, negocio, vehiculo, idioma, pais, lat, lng, origen,
+         lugar_pais, lugar_estado, lugar_municipio, lugar_ciudad, lugar_id, lugar_lat, lugar_lng, lugar_origen,
+         rubro, direccion_negocio, telefono_negocio, negocio_lat, negocio_lng)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(tipo, correo) DO UPDATE SET nombre=excluded.nombre, telefono=excluded.telefono, ciudad=excluded.ciudad,
        codigo_postal=excluded.codigo_postal, negocio=excluded.negocio, vehiculo=excluded.vehiculo, idioma=excluded.idioma,
        pais=CASE WHEN excluded.pais <> '' THEN excluded.pais ELSE lista_espera.pais END,
        lat=COALESCE(excluded.lat, lista_espera.lat), lng=COALESCE(excluded.lng, lista_espera.lng), origen=excluded.origen,
-       zona_id=COALESCE(excluded.zona_id, lista_espera.zona_id)`,
+       zona_id=COALESCE(excluded.zona_id, lista_espera.zona_id),
+       lugar_pais=COALESCE(excluded.lugar_pais, lista_espera.lugar_pais),
+       lugar_estado=COALESCE(excluded.lugar_estado, lista_espera.lugar_estado),
+       lugar_municipio=CASE WHEN excluded.lugar_id IS NOT NULL THEN excluded.lugar_municipio ELSE lista_espera.lugar_municipio END,
+       lugar_ciudad=COALESCE(excluded.lugar_ciudad, lista_espera.lugar_ciudad),
+       lugar_id=COALESCE(excluded.lugar_id, lista_espera.lugar_id),
+       lugar_lat=COALESCE(excluded.lugar_lat, lista_espera.lugar_lat),
+       lugar_lng=COALESCE(excluded.lugar_lng, lista_espera.lugar_lng),
+       lugar_origen=COALESCE(excluded.lugar_origen, lista_espera.lugar_origen),
+       rubro=excluded.rubro, direccion_negocio=excluded.direccion_negocio, telefono_negocio=excluded.telefono_negocio,
+       negocio_lat=excluded.negocio_lat, negocio_lng=excluded.negocio_lng`,
     )
     .bind(
       nuevoId(),
@@ -72,7 +94,7 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
       d.nombre,
       d.correo,
       d.telefono,
-      d.ciudad,
+      ciudad,
       d.codigoPostal,
       d.negocio,
       d.vehiculo,
@@ -81,6 +103,19 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
       d.lat,
       d.lng,
       d.origen,
+      lugar?.pais ?? null,
+      lugar?.estado ?? null,
+      lugar?.municipio ?? null,
+      lugar?.ciudad ?? null,
+      lugar?.lugarId ?? null,
+      lugar?.lat ?? null,
+      lugar?.lng ?? null,
+      lugar ? origenLugar : null,
+      esNegocio ? d.rubro : '',
+      esNegocio ? d.direccionNegocio : '',
+      esNegocio ? d.telefonoNegocio : '',
+      esNegocio ? d.negocioLat : null,
+      esNegocio ? d.negocioLng : null,
     )
     .run();
   // Cada anotación abre un ticket: la persona recibe su bienvenida con su enlace privado para
@@ -97,31 +132,48 @@ espera.post('/lista-espera', limiteIntentos(5, 60_000), async (c) => {
         restaurante: 'traer tu negocio',
         repartidor: 'empezar a repartir',
       }[d.tipo];
+  const municipio = lugar?.municipio ? ` (municipio ${lugar.municipio})` : '';
   await crearTicket(c.env, db, {
     tipo: `espera_${d.tipo}`,
     nombre: d.nombre,
     correo: d.correo,
     telefono: d.telefono,
-    ciudad: d.ciudad,
+    ciudad,
     idioma: d.idioma,
-    asunto: en ? `Waitlist in ${d.ciudad}` : `Lista de espera en ${d.ciudad}`,
+    asunto: en ? `Waitlist in ${donde}` : `Lista de espera en ${donde}`,
     // C-TICKET-ESPERA: el mensaje es para el equipo y va siempre en español (antes salía mezclado:
     // «Se anotó para order food en Madrid»). La persona recibe su correo en su idioma (`intro`).
     mensaje: [
-      d.negocio ? `Restaurante: ${d.negocio}` : '',
+      esNegocio && d.negocio ? `Negocio: ${d.negocio}` : '',
+      esNegocio && d.rubro ? `Rubro: ${nombreRubro(d.rubro, 'es')}` : '',
+      esNegocio && d.direccionNegocio ? `Dirección del negocio: ${d.direccionNegocio}` : '',
+      esNegocio && d.telefonoNegocio ? `Teléfono del negocio: ${d.telefonoNegocio}` : '',
       d.vehiculo ? `Vehículo: ${d.vehiculo}` : '',
       d.codigoPostal ? `Código postal: ${d.codigoPostal}` : '',
-      `Se anotó para ${QUE_EQUIPO[d.tipo]} en ${d.ciudad}.`,
+      `Se anotó para ${QUE_EQUIPO[d.tipo]} en ${donde}${municipio}.`,
+      lugar
+        ? origenLugar === 'ubicacion'
+          ? 'La ciudad salió de su ubicación.'
+          : 'Eligió su ciudad de la lista.'
+        : 'Escribió su ciudad a mano (no dio su ubicación).',
     ]
       .filter(Boolean)
       .join('\n'),
     zonaId: zona?.id ?? null,
     asuntoCorreo: en ? `You're on the list, ${d.nombre}` : `Ya estás en la lista, ${d.nombre}`,
     intro: en
-      ? `You're signed up to ${que} with Divoox in ${d.ciudad}. We'll email you first the moment we open in your area. Thanks for being early.`
-      : `Quedaste anotado para ${que} con Divoox en ${d.ciudad}. Te avisamos primero, por este correo, en cuanto abramos en tu zona. Gracias por llegar temprano.`,
+      ? `You're signed up to ${que} with Divoox in ${donde}. We'll email you first the moment we open in your area. Thanks for being early.`
+      : `Quedaste anotado para ${que} con Divoox en ${donde}. Te avisamos primero, por este correo, en cuanto abramos en tu zona. Gracias por llegar temprano.`,
   });
-  return c.json({ ok: true, zona: zona ? { id: zona.id, nombre: zona.nombre } : null }, 201);
+  return c.json(
+    {
+      ok: true,
+      zona: zona ? { id: zona.id, nombre: zona.nombre } : null,
+      // C-ESPERA-LUGAR-REAL: la ciudad que quedó guardada, para mostrársela a la persona.
+      lugar: lugar ? { ...lugar, escrito: donde, origen: origenLugar } : null,
+    },
+    201,
+  );
 });
 
 espera.get('/admin/lista-espera', async (c) => {

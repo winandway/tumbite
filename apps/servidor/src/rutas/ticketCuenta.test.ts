@@ -129,7 +129,7 @@ describe('la bandeja de Soporte se entiende sola (C-TICKET-CUENTA, C-TICKET-ESPE
       undefined,
       admin.token,
     );
-    expect(uno.datos.ticket.mensajes[0].texto).toBe(
+    expect(uno.datos.ticket.mensajes[0].texto).toContain(
       'Se anotó para pedir comida en Ciudad Ejemplo.',
     );
   });

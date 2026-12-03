@@ -9258,3 +9258,44 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - No escribir nada al abrir un ticket: ni cerrarlo, ni enlazar la cuenta.
   - No hacer que «Mejorar redacción» mande la respuesta.
   - No subirle el modelo a uno caro.
+
+## C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA · La lista de espera da datos claros y sirve el día que se abre la ciudad (2 dic 2026, Richard por Gerencia: «Guiomara puso "Zulia Venezuela" y no se sabe de qué ciudad es») — Venezuela y Estados Unidos (los países con catálogo); lo demás, todos los países
+
+- **Lo que se encontró en producción (solo lectura).**
+  - La lista de espera guardaba la ciudad escrita a mano («Zulia Venezuela», un correo, «MI»).
+  - Las seis anotaciones de la app sí traían coordenadas, pero no se usaban.
+  - «Espera por ciudad» solo casaba a los anotados por el nombre escrito, sin contar los negocios.
+  - Al abrir una zona, Camila avisaba sola, en el mismo momento, sin que nadie lo confirmara.
+- **Ciudad real (C-ESPERA-LUGAR-REAL).**
+  - `lugarDeCoordenadas` (compartido, `lugarCercano.ts`) busca el pueblo del catálogo para un punto: dentro de los estados cuya caja lo contiene, gana el MÁS POBLADO a 3 km o menos (en Caja Seca hay tres caseríos a menos de 2 km), o el más cercano hasta 30 km.
+  - El servidor la vuelve a calcular con el punto (`esperaLugar.ts`, catálogo leído de los archivos del sitio por `ASSETS`, uno nuevo por petición). No confía en lo que mande la página.
+  - Sin ubicación vale el lugar elegido del catálogo. Lo escrito, solo con `ciudadEscritaValida`: nada de estados o países solos, correos ni números. «Mérida», «Barinas» y «Trujillo» solas sí valen.
+  - Columnas `lugar_*` y `lugar_origen` (ubicacion, elegido, cuenta, escrito) en `lista_espera`, en COLUMNAS.
+  - «Completar la ciudad de la lista de espera» (`POST /admin/lista-espera/completar`) completa a los de antes: por su punto o por el lugar de su cuenta del mismo correo o celular. Solo con el botón: mirar no escribe.
+- **Tipo claro (C-ESPERA-TIPO-CLARO).**
+  - El negocio deja nombre, rubro (`RUBROS_NEGOCIO`), dirección (con `CampoDireccion`) y teléfono. El conductor deja su vehículo.
+  - La app del cliente solo anota clientes; el comercio se anota en la web o desde su panel (`TraerDivoox` manda su dirección y teléfono).
+- **Ciudades por abrir.**
+  - `GET /admin/espera-ciudades` cuenta por `lugar_id`: clientes, conductores y negocios, sumando cuentas en espera y anotados.
+  - Quien ya tiene cuenta no se cuenta dos veces. Un negocio, salvo que ya tenga su cuenta de comercio.
+  - Los anotados de antes sin ciudad real se siguen casando por nombre.
+  - La pantalla pasó a llamarse «Ciudades por abrir».
+- **Apertura con confirmación (C-ESPERA-APERTURA).**
+  - Tabla `apertura_pendientes` (zona, cuenta o anotación, aviso y contacto).
+  - Al abrir la zona, `pasarEspera` ya NO avisa: anota por avisar a las cuentas que pasaron, y `anotarEsperaPorAvisar` hace lo mismo con los anotados de la lista cuyo punto cae en la zona.
+  - Los negocios y los conductores quedan además pendientes para contactar.
+  - El aviso sale solo con `POST /admin/aperturas/:zona/avisar` y `{ confirmo: true }`: dos toques en «Ciudades recién abiertas». Cada persona se marca ANTES de mandar, así un doble toque no duplica nada.
+  - Canales: Camila por la app y el correo a las cuentas, y a los conductores, lo que les falta. Correo a los anotados sin cuenta. WhatsApp con la plantilla nueva `divoox_ciudad_abierta`, solo a clientes con cuenta y permiso, cuando Meta la apruebe.
+  - Un anotado que ya tiene cuenta en la misma zona no recibe dos avisos.
+- **Pruebas en rojo comprobadas (12).**
+  - `rutas/esperaCiudadesAbrir.test.ts` (6).
+  - `registroTodoElPais.test.ts` (c) y (f).
+  - `panel/aperturas.test.tsx` (2).
+  - `sitio/FormEspera.test.tsx` (2).
+  - Además, `compartido/lugarCercano.test.ts` con el catálogo real: Caja Seca, Nueva Bolivia y el punto de «Zulia Venezuela».
+- **Candado visual.** «Ciudades por abrir» (`super-ciudades-por-abrir`).
+- **Ayuda interna.** `city-waitlist`. **Docs públicos.** `where-divoox-works`.
+- **Qué NO tocar.**
+  - Que abrir una zona vuelva a avisar solo.
+  - Que el servidor confíe en el nombre de ciudad que manda la página.
+  - Volver a contar dos veces a quien tiene cuenta y anotación.

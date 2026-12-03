@@ -211,6 +211,20 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['lista_espera', 'lat', 'REAL'],
   ['lista_espera', 'lng', 'REAL'],
   ['lista_espera', 'origen', "TEXT NOT NULL DEFAULT 'web'"],
+  // C-ESPERA-LUGAR-REAL y C-ESPERA-TIPO-CLARO (2 dic 2026): la ciudad real y los datos del negocio.
+  ['lista_espera', 'lugar_pais', 'TEXT'],
+  ['lista_espera', 'lugar_estado', 'TEXT'],
+  ['lista_espera', 'lugar_municipio', 'TEXT'],
+  ['lista_espera', 'lugar_ciudad', 'TEXT'],
+  ['lista_espera', 'lugar_id', 'TEXT'],
+  ['lista_espera', 'lugar_lat', 'REAL'],
+  ['lista_espera', 'lugar_lng', 'REAL'],
+  ['lista_espera', 'lugar_origen', 'TEXT'],
+  ['lista_espera', 'rubro', "TEXT NOT NULL DEFAULT ''"],
+  ['lista_espera', 'direccion_negocio', "TEXT NOT NULL DEFAULT ''"],
+  ['lista_espera', 'telefono_negocio', "TEXT NOT NULL DEFAULT ''"],
+  ['lista_espera', 'negocio_lat', 'REAL'],
+  ['lista_espera', 'negocio_lng', 'REAL'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
@@ -560,6 +574,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   'CREATE INDEX IF NOT EXISTS pedidos_repartidor_estado ON pedidos(repartidor_id, estado)',
   'CREATE INDEX IF NOT EXISTS lista_espera_zona ON lista_espera(zona_id, tipo, creado_en)',
+  // C-ESPERA-LUGAR-REAL: los anotados de cada ciudad del catálogo.
+  'CREATE INDEX IF NOT EXISTS lista_espera_lugar ON lista_espera(lugar_id, tipo) WHERE lugar_id IS NOT NULL',
   // Buscadores del superadmin pensados para millones de cuentas: por ID, por nombre (que empiece
   // por…), por teléfono, y listas por ciudad paginadas por clave (sin OFFSET).
   'CREATE UNIQUE INDEX IF NOT EXISTS repartidores_codigo ON repartidores(codigo)',

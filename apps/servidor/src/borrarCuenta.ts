@@ -476,6 +476,13 @@ export async function borrarCuenta(
     // C-RECUPERAR-WHATSAPP: sus códigos para recuperar la cuenta y su rastro de recuperaciones.
     db.prepare('DELETE FROM codigos_recuperacion WHERE instr(usuarios, ?) > 0').bind(u.id),
     db.prepare('DELETE FROM auditoria_recuperacion WHERE usuario_id = ?').bind(u.id),
+    // C-ESPERA-APERTURA: sus pendientes de apertura (por su cuenta o por su anotación) se van con ella.
+    db
+      .prepare(
+        `DELETE FROM apertura_pendientes WHERE (origen = 'cuenta' AND destino_id = ?)
+           OR (origen = 'espera' AND destino_id IN (SELECT id FROM lista_espera WHERE correo = ?))`,
+      )
+      .bind(u.id, u.correo),
     db.prepare('DELETE FROM lista_espera WHERE correo = ?').bind(u.correo),
     // C-BORRADO-ESQUEMA: su correo en la lista de correos que rebotaron.
     db.prepare('DELETE FROM correos_rebotados WHERE correo = ?').bind(u.correo),

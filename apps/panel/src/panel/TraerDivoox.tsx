@@ -47,6 +47,7 @@ export function TraerDivoox({
   correo,
   negocio,
   telefono,
+  direccion = '',
   punto,
 }: {
   idioma: Idioma;
@@ -55,6 +56,8 @@ export function TraerDivoox({
   correo: string;
   negocio: string;
   telefono: string;
+  /** C-ESPERA-TIPO-CLARO: la dirección del comercio (va con su rubro y su teléfono). */
+  direccion?: string;
   punto: { lat: number; lng: number } | null;
 }) {
   const t = enIdioma(T, idioma);
@@ -73,19 +76,29 @@ export function TraerDivoox({
     setEnviando(true);
     setError('');
     try {
-      await pedir('POST', '/datos/lista-espera', {
-        tipo: 'restaurante',
-        nombre,
-        correo,
-        negocio,
-        telefono,
-        ciudad: b.valores.ciudad,
-        idioma,
-        origen: 'web',
-        lat: punto?.lat ?? null,
-        lng: punto?.lng ?? null,
-      });
-      setHecho(b.valores.ciudad);
+      const r = await pedir<{ lugar?: { escrito?: string } | null }>(
+        'POST',
+        '/datos/lista-espera',
+        {
+          tipo: 'restaurante',
+          nombre,
+          correo,
+          negocio,
+          telefono,
+          ciudad: b.valores.ciudad,
+          idioma,
+          origen: 'web',
+          lat: punto?.lat ?? null,
+          lng: punto?.lng ?? null,
+          // C-ESPERA-TIPO-CLARO: el comercio deja su rubro, su dirección y su teléfono.
+          rubro: 'restaurante',
+          direccionNegocio: direccion,
+          telefonoNegocio: telefono,
+          negocioLat: punto?.lat ?? null,
+          negocioLng: punto?.lng ?? null,
+        },
+      );
+      setHecho(r?.lugar?.escrito || b.valores.ciudad);
       await b.limpiar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
