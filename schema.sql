@@ -6371,7 +6371,7 @@ CREATE INDEX IF NOT EXISTS gerente_partes_viaje_pedido ON gerente_partes_viaje(p
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
 -- bono; «OR IGNORE» salta a quien ya lo tiene (la regla de la base: uno por conductor). No mueve dinero.
 UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
-  WHERE tipo = 'manual' AND motivo = 'Regalo de arranque'
+  WHERE tipo = 'manual' AND motivo IN ('Regalo de arranque', 'Starter gift')
     AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
                      WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
 

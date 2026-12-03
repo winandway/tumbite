@@ -9083,6 +9083,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Lo que NO se hizo.** No se quitó saldo a nadie: el ajuste de los 13 lo decide Richard.
 - **Candados.** `bonoUnaVez.test.ts` (rojo comprobado sin el arreglo), `BonoBienvenida.test.tsx`, `rutas/clientesNuevos.test.ts`.
 - **Qué NO tocar.** No volver a guardar un bono de bienvenida como carga «manual».
+- **Arreglo del 2 dic (noche).** El panel en inglés llama al mismo motivo «Starter gift»: el servidor solo reconocía el texto en español y un segundo bono dado desde el panel en inglés se colaba como carga del equipo. Ahora `esMotivoRegaloArranque` reconoce los dos (sin importar mayúsculas), la corrección de `schema.sql` también, y una prueba lee el panel para que todo motivo de bono de cada idioma lo reconozca el servidor (rojo comprobado). El recorrido de regalos hacía su carga a mano con el motivo del bono sobre un conductor que ya lo tenía: ahora usa «Corrección del equipo». En producción nadie había usado «Starter gift».
 
 ## C-BONO-TOPE-DIARIO · el bono de bienvenida frena por el tope del día, no por un total (2 dic 2026, Richard: «póngale $300 por día… nosotros prometemos una cosa en un anuncio y luego no la cumplimos») — todos los países
 
