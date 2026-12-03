@@ -524,8 +524,47 @@ CREATE TABLE IF NOT EXISTS lista_espera (
   lat REAL,
   lng REAL,
   origen TEXT NOT NULL DEFAULT 'web',
+  -- C-ESPERA-LUGAR-REAL y C-ESPERA-TIPO-CLARO (2 dic 2026; también en COLUMNAS).
+  lugar_pais TEXT,
+  lugar_estado TEXT,
+  lugar_municipio TEXT,
+  lugar_ciudad TEXT,
+  lugar_id TEXT,
+  lugar_lat REAL,
+  lugar_lng REAL,
+  lugar_origen TEXT,
+  rubro TEXT NOT NULL DEFAULT '',
+  direccion_negocio TEXT NOT NULL DEFAULT '',
+  telefono_negocio TEXT NOT NULL DEFAULT '',
+  negocio_lat REAL,
+  negocio_lng REAL,
+  avisado_en TEXT,
   UNIQUE (tipo, correo)
 );
+
+-- C-ESPERA-APERTURA (2 dic 2026, Richard por Gerencia): al abrir una zona, quienes esperaban ahí
+-- (cuentas en espera y anotados de la lista de espera) quedan POR AVISAR hasta que el equipo confirma
+-- la apertura; los negocios y conductores, además, quedan pendientes para contactar. Nada sale solo.
+CREATE TABLE IF NOT EXISTS apertura_pendientes (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  -- 'cuenta' (usuarios.id) o 'espera' (lista_espera.id).
+  origen TEXT NOT NULL CHECK (origen IN ('cuenta', 'espera')),
+  destino_id TEXT NOT NULL,
+  -- 'cliente', 'conductor' o 'negocio'.
+  tipo TEXT NOT NULL,
+  nombre TEXT NOT NULL DEFAULT '',
+  aviso TEXT NOT NULL DEFAULT 'por_avisar' CHECK (aviso IN ('por_avisar', 'avisado', 'fallido')),
+  avisado_en TEXT,
+  aviso_detalle TEXT,
+  confirmado_por TEXT,
+  contacto TEXT NOT NULL DEFAULT '' CHECK (contacto IN ('', 'pendiente', 'contactado')),
+  contactado_en TEXT,
+  contactado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (zona_id, origen, destino_id)
+);
+CREATE INDEX IF NOT EXISTS apertura_pendientes_zona ON apertura_pendientes(zona_id, aviso, contacto);
 
 -- Tickets: cada formulario abre una conversación (como en YaDominios Cloud). La persona no necesita
 -- cuenta: su llave es el código largo del enlace /t/<codigo> que recibe por correo (no se indexa).
