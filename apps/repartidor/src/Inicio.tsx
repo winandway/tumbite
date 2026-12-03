@@ -4443,7 +4443,9 @@ export function Inicio() {
               testID="inicio-cuenta-cargada"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              style={{ width: 0, height: 0 }}
+              // Fuera del flujo: un hijo más de la hoja sumaba su separación y bajaba todo 12 px
+              // (el candado visual de Driver lo vio). En absoluto no ocupa lugar ni suma separación.
+              style={{ position: 'absolute', width: 0, height: 0 }}
             />
           ) : null}
           {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al conectarse. */}
