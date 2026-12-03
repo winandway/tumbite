@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
+import { avanzarConductor } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 
 /**
@@ -181,6 +182,7 @@ describe('viaje con tarjeta (C-VIAJE-TARJETA)', () => {
     )
       .bind(b.id)
       .run();
+    await avanzarConductor(e.m.DB, b.id);
     expect(await (await cancelar(b.id)).json()).toMatchObject({ ok: true, cargo: 150 });
     expect(
       e.stripe.some(

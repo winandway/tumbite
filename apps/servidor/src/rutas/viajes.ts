@@ -34,7 +34,9 @@ import {
   reservarComisionViaje,
 } from '../finanzas/conductor';
 import {
+  ESPERA_NO_SE_PRESENTO_S,
   cargoEspera,
+  cargoNoSePresentoJusto,
   esPagoACelular,
   esquemaTarifaViaje,
   recargoNocheDe,
@@ -67,6 +69,7 @@ const str = (x: unknown): string | null => (x == null ? null : String(x));
 import { revisarReferidos } from '../programaReferidos';
 import {
   cerrarSaldoDeViaje,
+  cobrarDeudasConSaldo,
   liberarSaldoViaje,
   saldoDeOperacion,
   soltarSaldoConductor,
@@ -183,6 +186,47 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
  * M3 (C-OFERTA-COMPLETA): lo que el conductor ve ANTES de aceptar, como en Uber Moto: cuánto gana,
  * qué tan lejos está la recogida, a dónde va el viaje, cuánto dura y cómo paga el pasajero.
  */
+/**
+ * C-CANCELACION-JUSTA (2 dic 2026, Richard): las cancelaciones y «no se presentó» a favor del conductor,
+ * con su estado: «Por cobrar» (el pasajero todavía no pagó: lo recibe en cuanto pague, al recargar o en
+ * su próximo viaje) o «Cobrado» (ya está en sus ganancias). Las de los últimos 30 días.
+ */
+viajes.get('/conductor/cancelaciones', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const { results } = await base(c)
+    .prepare(
+      `SELECT id, motivo, monto, moneda, estado, creado_en, resuelta_en FROM deudas_pasajero
+        WHERE conductor_id = ? AND estado IN ('pendiente', 'cobrada') AND creado_en >= datetime('now', '-30 days')
+        ORDER BY creado_en DESC LIMIT 50`,
+    )
+    .bind(u.id)
+    .all<{
+      id: string;
+      motivo: 'cancelacion' | 'no_se_presento';
+      monto: number;
+      moneda: string;
+      estado: 'pendiente' | 'cobrada';
+      creado_en: string;
+      resuelta_en: string | null;
+    }>();
+  const porCobrar = results
+    .filter((r) => r.estado === 'pendiente')
+    .reduce((t, r) => t + r.monto, 0);
+  return c.json({
+    porCobrar,
+    moneda: results[0]?.moneda ?? 'USD',
+    cancelaciones: results.map((r) => ({
+      id: r.id,
+      motivo: r.motivo,
+      monto: r.monto,
+      moneda: r.moneda,
+      cobrada: r.estado === 'cobrada',
+      creadaEn: r.creado_en,
+      cobradaEn: r.resuelta_en,
+    })),
+  });
+});
+
 viajes.get('/conductor/operaciones/ofertas', async (c) => {
   const u = exigir(c, 'repartidor');
   // C-REOFERTA-VENCIDA: sin reloj (o entre vuelta y vuelta), el sondeo del conductor también mueve
@@ -629,6 +673,8 @@ viajes.post(
       } catch {
         console.error('viajes: copia de tarifa dañada en la cotización', id);
       }
+      // C-CANCELACION-JUSTA: «no se presentó» después de 5 minutos de espera como mínimo.
+      espera = Math.max(espera, ESPERA_NO_SE_PRESENTO_S);
       if ((op.espera_s ?? 0) < espera)
         throw new ErrorDatos(
           'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
@@ -831,16 +877,45 @@ viajes.post(
         .bind(id)
         .first<{ cargo: number | null }>();
       await soltarCobroViaje(c.env, db, id, Number(q?.cargo ?? 0));
-    } else if (nombre === 'no-se-presento')
-      await db
+    } else if (nombre === 'no-se-presento') {
+      // C-CANCELACION-JUSTA: lo recorrido hasta llegar (con su mínimo y tope), a favor del conductor.
+      const q = await db
         .prepare(
-          `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
-           SELECT ?, o.cliente_id, o.id, 'no_se_presento', json_extract(q.tarifa_json, '$.cargoNoSePresento'), q.moneda, o.conductor_id
-             FROM operaciones o JOIN cotizaciones_viaje q ON q.operacion_id = o.id
-            WHERE o.id = ? AND json_extract(q.tarifa_json, '$.cargoNoSePresento') > 0`,
+          `SELECT o.cliente_id, q.tarifa_json, q.moneda,
+                  (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km,
+                  (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
+                     AND dp.creado_en >= date('now')) AS cobradas_hoy
+             FROM operaciones o JOIN cotizaciones_viaje q ON q.operacion_id = o.id WHERE o.id = ?`,
         )
-        .bind(nuevoId(), id)
-        .run();
+        .bind(id)
+        .first<{
+          cliente_id: string;
+          tarifa_json: string;
+          moneda: string;
+          km: number | null;
+          cobradas_hoy: number;
+        }>();
+      let monto = 0;
+      try {
+        const t = esquemaTarifaViaje.parse(JSON.parse(q?.tarifa_json ?? '{}'));
+        monto = cargoNoSePresentoJusto(t, {
+          kmAlAceptar: q?.km ?? null,
+          cobradasHoy: Number(q?.cobradas_hoy ?? 0),
+        });
+      } catch {
+        console.error('viajes: copia de tarifa dañada en «no se presentó»', id);
+      }
+      if (q && monto > 0) {
+        await db
+          .prepare(
+            `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
+             SELECT ?, o.cliente_id, o.id, 'no_se_presento', ?, ?, o.conductor_id FROM operaciones o WHERE o.id = ?`,
+          )
+          .bind(nuevoId(), monto, q.moneda, id)
+          .run();
+        await cobrarDeudasConSaldo(db, q.cliente_id);
+      }
+    }
     return c.json({ ok: true, estado: paso.hacia });
   },
 );

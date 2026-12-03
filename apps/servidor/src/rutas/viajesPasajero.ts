@@ -24,7 +24,8 @@ import {
   SERVICIOS_VIAJE,
   type TarifaViaje,
   VIGENCIA_COTIZACION_S,
-  cargoCancelacionViaje,
+  cargoCancelacionJusto,
+  formatearMonto,
   cotizarViaje,
   conRecargoNoche,
   esHoraDeNoche,
@@ -65,7 +66,12 @@ import { smsEquipo } from '../avisosEquipo';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { cambiarEstadoViaje, hayConductorQueRecibe, repartirOperaciones } from '../operaciones';
-import { apartarSaldoViaje, liberarSaldoViaje, saldoDeCliente } from '../saldoCliente';
+import {
+  apartarSaldoViaje,
+  cobrarDeudasConSaldo,
+  liberarSaldoViaje,
+  saldoDeCliente,
+} from '../saldoCliente';
 import { DIAS_VENCE_PRONTO, detalleSaldo } from '../saldoLotes';
 import { bienvenidaPendiente } from '../saldoRegalos';
 import {
@@ -953,6 +959,32 @@ function claveDe(c: Ctx, accion: string, id: string): string {
  * cotización se marca usada, nacen la operación y el viaje, o no pasa nada.
  * M2: efectivo (el conductor cobra en mano). La tarjeta llega con el dinero (M7).
  */
+/**
+ * C-CANCELACION-JUSTA (2 dic 2026, Richard): con una cancelación o un «no se presentó» sin pagar, no se
+ * pide otro viaje hasta pagarlo. Primero se intenta con su Saldo Divoox; si no alcanza, el pedido se
+ * frena con el monto y por qué, salvo que acepte sumarlo a este viaje (lo cobra el conductor y va al
+ * afectado). Divoox nunca pone dinero propio.
+ */
+export async function exigirSinDeuda(db: D1Database, clienteId: string, aceptaDeuda: boolean) {
+  await cobrarDeudasConSaldo(db, clienteId);
+  const deuda = await db
+    .prepare(
+      `SELECT COALESCE(SUM(monto), 0) AS monto, MAX(moneda) AS moneda, MIN(motivo) AS motivo
+         FROM deudas_pasajero WHERE cliente_id = ? AND estado = 'pendiente'`,
+    )
+    .bind(clienteId)
+    .first<{ monto: number; moneda: string | null; motivo: string | null }>();
+  if (!deuda?.monto || aceptaDeuda) return;
+  const monto = formatearMonto(deuda.monto, deuda.moneda ?? 'USD', 'es');
+  throw new ErrorDatos(
+    deuda.motivo === 'no_se_presento'
+      ? `Tienes ${monto} pendientes porque tu conductor te esperó y no te presentaste. Págalos para pedir tu próximo viaje.`
+      : `Tienes ${monto} pendientes por una cancelación. Págalos para pedir tu próximo viaje.`,
+    'deuda',
+    409,
+  );
+}
+
 viajesPasajero.post('/viajes', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -979,8 +1011,11 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-PAGO-DIVIDIDO: con Pago Móvil, cuánto del resto va por Pago Móvil (centavos); lo que falte
       // se paga en efectivo. Sin el campo, todo el resto va por el método elegido, como siempre.
       pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
+      // C-CANCELACION-JUSTA: acepta que su cancelación pendiente se sume a este viaje.
+      aceptaDeuda: z.boolean().default(false),
     }),
   );
+  await exigirSinDeuda(db, u.id, d.aceptaDeuda);
   const cot = await db
     .prepare(
       `SELECT id, servicio_id, zona_id, usada_en, operacion_id, total, moneda, tarifa_json, desglose_json, origen_lat, origen_lng, vence_en > datetime('now') AS vigente
@@ -1382,6 +1417,10 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   /** C-SALDO-CLIENTE: lo que cubre el Saldo Divoox en este viaje y lo que volvió si no se hizo. */
   saldo_divoox: number | null;
   saldo_devuelto: number | null;
+  /** C-CANCELACION-JUSTA: km del conductor a la recogida al aceptar, si su GPS es reciente y sus cobradas de hoy. */
+  km_oferta?: number | null;
+  conductor_gps_fresco?: number | null;
+  cobradas_hoy?: number | null;
 };
 
 async function viajeDelCliente(
@@ -1409,6 +1448,10 @@ async function viajeDelCliente(
               v.origen_direccion_id IS NOT NULL AS recogida_guardada,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
               (SELECT us.apartado FROM usos_saldo_divoox us WHERE us.operacion_id = o.id AND us.estado = 'liberado') AS saldo_devuelto,
+              (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km_oferta,
+              d.ubicacion_en >= datetime('now', '-2 minutes') AS conductor_gps_fresco,
+              (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
+                 AND dp.creado_en >= date('now')) AS cobradas_hoy,
               ${COLUMNAS_REGALO_PASAJERO}
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          ${JOIN_REGALO_PASAJERO}
@@ -1468,9 +1511,33 @@ async function llegadaDelViaje(db: D1Database, id: string, estado: string) {
   return fase ? llegadaParaMostrar(await leerLlegada(db, `viaje:${id}`), fase) : null;
 }
 
+/**
+ * C-CANCELACION-JUSTA: lo que pagaría el pasajero si cancela ahora (gratis a tiempo o sin avance; si
+ * no, lo que el conductor ya se acercó por la tarifa por km, con mínimo y tope).
+ */
+export function cancelacionDe(f: FilaViajeCliente) {
+  const t = tarifaDeCopia(f.tarifa_json);
+  if (!t) return null;
+  const kmAhora =
+    Number(f.conductor_gps_fresco) === 1 && f.conductor_lat != null && f.conductor_lng != null
+      ? distanciaKm(
+          { lat: f.conductor_lat, lng: f.conductor_lng },
+          { lat: f.origen_lat, lng: f.origen_lng },
+        )
+      : null;
+  return cargoCancelacionJusto(t, {
+    estado: f.estado,
+    segundosDesdeAsignacion: f.segundos_asignado,
+    kmAlAceptar: f.km_oferta ?? null,
+    kmAhora,
+    cobradasHoy: Number(f.cobradas_hoy ?? 0),
+  });
+}
+
 function viajePublico(f: FilaViajeCliente) {
   const t = tarifaDeCopia(f.tarifa_json);
-  const cargo = t ? cargoCancelacionViaje(t, f.estado, f.segundos_asignado) : null;
+  const justo = cancelacionDe(f);
+  const cargo = justo ? justo.cargo : null;
   const conConductor = ['asignado', 'conductor_llego', 'en_curso'].includes(f.estado);
   return {
     id: f.id,
@@ -1542,6 +1609,9 @@ function viajePublico(f: FilaViajeCliente) {
         ? null
         : {
             cargo,
+            // C-CANCELACION-JUSTA: por qué (gratis a tiempo, sin avance o lo recorrido) y cuánto recorrió.
+            motivo: justo?.motivo ?? null,
+            km: justo?.km ?? 0,
             gratisPorS:
               t && cargo === 0 && f.segundos_asignado != null
                 ? Math.max(0, t.cancelacionGratisS - f.segundos_asignado)
@@ -1786,12 +1856,9 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   const f = await viajeDelCliente(db, u.id, id);
   if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   if (f.estado === 'cancelado') return c.json({ ok: true, cargo: 0 }); // reintento
-  const t = tarifaDeCopia(f.tarifa_json);
-  const cargo = cargoCancelacionViaje(
-    t ?? { cancelacionGratisS: 0, cargoCancelacion: 0 },
-    f.estado,
-    f.segundos_asignado,
-  );
+  // C-CANCELACION-JUSTA: el cargo se calcula con el recorrido del conductor (su GPS) en el servidor.
+  const cargo =
+    cancelacionDe(f)?.cargo ?? (['pago_pendiente', 'buscando'].includes(f.estado) ? 0 : null);
   if (cargo === null)
     throw new ErrorDatos(
       'El viaje ya empezó: ya no se puede cancelar desde la app.',
@@ -1830,7 +1897,10 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
       )
       .bind(nuevoId(), u.id, id, cargo, f.moneda, id)
       .run();
-  return c.json({ ok: true, cargo });
+  // C-CANCELACION-JUSTA: con Saldo Divoox se paga ya y el conductor lo recibe al instante; sin saldo,
+  // queda como deuda a su favor (Divoox no adelanta nada).
+  const pagada = cargo > 0 ? (await cobrarDeudasConSaldo(db, u.id)) > 0 : false;
+  return c.json({ ok: true, cargo, pagadaConSaldo: pagada });
 });
 
 /** C-VIAJE-PROPINA: propina después del viaje, con la tarjeta guardada (como Uber y Comida). */

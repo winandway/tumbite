@@ -537,6 +537,8 @@ export const TELEFONO_DIEZ =
 
 /** Índices compuestos: primero la zona (filtra casi todo), luego el estado, luego orden o celda. */
 const INDICES = [
+  // C-CANCELACION-JUSTA: las cancelaciones de cada conductor (su lista y su tope del día).
+  'CREATE INDEX IF NOT EXISTS deudas_pasajero_conductor ON deudas_pasajero(conductor_id, creado_en)',
   // C-AVISOS-WEB: sobre la columna sesion_id (llega con COLUMNAS). Una sesión cerrada, vencida o
   // borrada por cualquier camino (salir, cambio de clave, el reloj, el superadmin) se lleva sus
   // suscripciones web: el navegador deja de recibir los pedidos de esa cuenta.

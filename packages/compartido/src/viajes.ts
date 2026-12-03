@@ -657,6 +657,68 @@ export function cargoCancelacionViaje(
 }
 
 /**
+ * C-CANCELACION-JUSTA (2 dic 2026, Richard: «si el cliente cancela, se le cobra al cliente como saldo
+ * deudor y se le suma directamente al mototaxista… no tenemos plata para quemarla») — todos los
+ * países. Como Uber, DiDi y Bolt: gratis en los primeros minutos o si el conductor no avanzó; después,
+ * lo que el conductor ya se acercó a la recogida (según su GPS) por la tarifa por km de la ciudad, con
+ * el cargo de cancelación de la ciudad como mínimo y el mínimo de un viaje como tope.
+ */
+export const AVANCE_MINIMO_KM = 0.3;
+/** «No se presentó»: el conductor espera al menos esto en el punto (5 minutos). */
+export const ESPERA_NO_SE_PRESENTO_S = 300;
+/** Cancelaciones cobrables por conductor por día (lo demás es gratis para el cliente: anti-abuso). */
+export const TOPE_CANCELACIONES_COBRABLES_DIA = 3;
+export type MotivoCargoCancelacion =
+  'antes_de_asignar' | 'a_tiempo' | 'sin_avance' | 'recorrido' | 'tope_diario';
+export function cargoCancelacionJusto(
+  t: Pick<TarifaViaje, 'cancelacionGratisS' | 'cargoCancelacion' | 'porKm' | 'minimo'>,
+  p: {
+    estado: string;
+    segundosDesdeAsignacion: number | null;
+    /** Km del conductor a la recogida cuando aceptó (la oferta). */
+    kmAlAceptar: number | null;
+    /** Km del conductor a la recogida ahora, por su GPS (null sin lectura reciente). */
+    kmAhora: number | null;
+    /** Cancelaciones ya cobradas a favor de este conductor hoy. */
+    cobradasHoy: number;
+  },
+): { cargo: number; km: number; motivo: MotivoCargoCancelacion } | null {
+  if (p.estado === 'pago_pendiente' || p.estado === 'buscando')
+    return { cargo: 0, km: 0, motivo: 'antes_de_asignar' };
+  if (p.estado !== 'asignado' && p.estado !== 'conductor_llego') return null;
+  if ((p.segundosDesdeAsignacion ?? 0) <= t.cancelacionGratisS)
+    return { cargo: 0, km: 0, motivo: 'a_tiempo' };
+  const inicial = Math.max(0, p.kmAlAceptar ?? 0);
+  // Ya llegó: recorrió todo; si no, lo que se acercó (sin GPS reciente, nada comprobado).
+  const km =
+    p.estado === 'conductor_llego'
+      ? inicial
+      : p.kmAhora == null
+        ? 0
+        : Math.max(0, inicial - p.kmAhora);
+  const kmRedondo = Math.round(km * 100) / 100;
+  if (km < AVANCE_MINIMO_KM) return { cargo: 0, km: kmRedondo, motivo: 'sin_avance' };
+  if (p.cobradasHoy >= TOPE_CANCELACIONES_COBRABLES_DIA)
+    return { cargo: 0, km: kmRedondo, motivo: 'tope_diario' };
+  const minimo = Math.max(0, t.cargoCancelacion);
+  const tope = Math.max(minimo, t.minimo);
+  const cargo = Math.min(tope, Math.max(minimo, Math.round(t.porKm * km)));
+  return { cargo, km: kmRedondo, motivo: 'recorrido' };
+}
+
+/** «No se presentó»: lo recorrido hasta llegar (con su mínimo) o el cargo de la ciudad, lo que sea mayor. */
+export function cargoNoSePresentoJusto(
+  t: Pick<TarifaViaje, 'cargoNoSePresento' | 'cargoCancelacion' | 'porKm' | 'minimo'>,
+  p: { kmAlAceptar: number | null; cobradasHoy: number },
+): number {
+  if (p.cobradasHoy >= TOPE_CANCELACIONES_COBRABLES_DIA) return 0;
+  const km = Math.max(0, p.kmAlAceptar ?? 0);
+  const tope = Math.max(t.cargoNoSePresento, t.minimo);
+  const recorrido = Math.max(t.cargoCancelacion, Math.round(t.porKm * km));
+  return Math.min(tope, Math.max(t.cargoNoSePresento, recorrido));
+}
+
+/**
  * El número de emergencias de cada país (M6). El botón de emergencia de las dos apps llama aquí
  * y además avisa al equipo de Divoox con la ubicación. Uber Moto Colombia lleva al 123 [OBS].
  */
