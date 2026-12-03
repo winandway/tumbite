@@ -43,7 +43,17 @@ for i in $(seq 1 $INTENTOS); do
       # C-SEMAFORO-DICE-LA-PIEZA (26 nov 2026): si lo que frena es la salud, se imprime qué pieza está
       # mal (el 26 nov fueron horas adivinando: era una revisión de regalo olvidada siete días).
       echo "Salud del sitio de pruebas (piezas que no están bien):"
-      curl -s -m 30 "$URL/datos/salud?v=$RANDOM" | tr ',{' '\n\n' | grep -E '"(error|atrasado|tope)"|"commit"' || true
+      # C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): además de la pieza, el POR QUÉ que da la salud
+      # (qué columna falta, cuántas revisiones olvidadas…). Antes fue un 503 mudo durante horas.
+      curl -s -m 30 "$URL/datos/salud?v=$RANDOM" | node -e '
+        let t = ""; process.stdin.on("data", (d) => (t += d)).on("end", () => {
+          try {
+            const s = JSON.parse(t);
+            for (const [k, v] of Object.entries(s.piezas ?? {})) if (!["ok", "pendiente"].includes(v)) console.log(`  ${k}: ${v}`);
+            for (const [k, v] of Object.entries(s.detalles ?? {})) console.log(`  ::error::${k} → ${JSON.stringify(v)}`);
+            console.log(`  versión: ${s.version?.commit ?? "?"}`);
+          } catch { console.log(t.slice(0, 500)); }
+        });' || true
       echo "::error::La página sirve $VERSION pero el servidor no la confirmó tres veces seguidas en cinco minutos."
       exit 1
     fi

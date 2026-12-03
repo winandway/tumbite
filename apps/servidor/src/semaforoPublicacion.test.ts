@@ -55,7 +55,9 @@ describe('semáforo de la publicación', () => {
 
   it('C-SEMAFORO-DICE-LA-PIEZA: si la salud frena, el registro dice qué pieza está mal', () => {
     expect(script).toMatch(/piezas que no están bien/);
-    expect(script).toMatch(/grep -E '"\(error\|atrasado\|tope\)"/);
+    // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): cada pieza que no está bien y el detalle de la salud.
+    expect(script).toMatch(/!\["ok", "pendiente"\]\.includes\(v\)/);
+    expect(script).toMatch(/s\.detalles/);
   });
 
   it('dos publicaciones nunca corren a la vez', () => {

@@ -79,5 +79,9 @@ describe('el esquema completo existe en la base', () => {
     reiniciarEsquema();
     const salud = await m.llamar('GET', '/datos/salud');
     expect(salud.datos.piezas.esquema).toBe('error');
+    // C-SEMAFORO-DICE-LA-CAUSA: y dice cuál falta (antes el semáforo veía un 503 mudo).
+    expect(salud.datos.detalles.esquema.faltan).toEqual(
+      expect.arrayContaining(['avisos_pedido.creado_en']),
+    );
   });
 });

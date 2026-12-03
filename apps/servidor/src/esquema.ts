@@ -73,7 +73,7 @@ import {
  * revisa qué columnas faltan, las agrega, y crea los índices que dependen de ellas.
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
-const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
@@ -225,6 +225,9 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['lista_espera', 'telefono_negocio', "TEXT NOT NULL DEFAULT ''"],
   ['lista_espera', 'negocio_lat', 'REAL'],
   ['lista_espera', 'negocio_lng', 'REAL'],
+  // C-ESPERA-APERTURA (2 dic 2026): cuándo se le avisó al anotado que abrió su ciudad. Faltaba aquí y
+  // la salud de las dos bases quedó en «esquema: error» (C-COLUMNA-NUEVA-MIGRADA, 3 dic 2026).
+  ['lista_espera', 'avisado_en', 'TEXT'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
