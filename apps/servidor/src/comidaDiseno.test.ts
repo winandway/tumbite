@@ -29,7 +29,10 @@ describe('pantallas de Comida con el diseño aprobado', () => {
   it('la lista filtra por las categorías de los restaurantes reales y el corazón guarda el favorito (desde el 18 oct 2026)', () => {
     const lista = leer(...CLIENTE, 'app', 'restaurants.tsx');
     expect(lista).toMatch(/new Set\(\(lista \?\? \[\]\)\.map\(\(r\) => r\.categoria\)/);
-    expect(lista).toMatch(/onPress=\{\(\) => void alternarFavorito\(r\.id\)\}/);
+    // C-TOQUE-MIENTRAS-CARGA: el corazón pasa por useConCuenta (espera a la sesión que todavía carga).
+    expect(lista).toMatch(
+      /onPress=\{\(\) => conCuenta\(\(\) => void alternarFavorito\(r\.id\)\)\}/,
+    );
     expect(lista).not.toMatch(/setPronto\(true\)/);
   });
   it('el menú tiene Menú e Información con datos reales, sin una pestaña de opiniones vacía', () => {
