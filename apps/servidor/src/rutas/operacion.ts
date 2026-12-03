@@ -1496,6 +1496,14 @@ operacion.get('/repartidor/estado', async (c) => {
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
+    // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi no encontraban su equipo): si es Gerente (lidera
+    // un equipo activo), Driver le pone «Mi equipo» arriba en Cuenta y una tarjeta en Inicio. Solo lee.
+    lideraEquipo: Boolean(
+      await db
+        .prepare('SELECT 1 AS si FROM equipos WHERE lider_id = ? AND activo = 1 LIMIT 1')
+        .bind(u.id)
+        .first(),
+    ),
     // C-GANAR-POR-TIEMPO: si está encendido, el repartidor elige cómo cobrar.
     ganarPorTiempo: await (async () => {
       const t = await leerPorTiempo(db);

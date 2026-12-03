@@ -175,3 +175,14 @@ describe('C-ESTADO-MIEMBRO', () => {
     expect(ajeno).not.toContain('Luis Miembro');
   });
 });
+
+describe('C-MI-EQUIPO-A-LA-VISTA', () => {
+  it('el estado de Driver dice si es Gerente (lidera un equipo activo); un conductor cualquiera, no', async () => {
+    const { m, elensi } = await escenario();
+    const otro = await m.cuenta('repartidor', 'Pablo Conductor');
+    const estado = async (token: string) =>
+      (await m.llamar('GET', '/datos/repartidor/estado', undefined, token)).datos;
+    expect((await estado(elensi.token)).lideraEquipo).toBe(true);
+    expect((await estado(otro.token)).lideraEquipo).toBe(false);
+  });
+});

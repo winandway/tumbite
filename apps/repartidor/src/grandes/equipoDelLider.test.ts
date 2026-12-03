@@ -170,3 +170,29 @@ describe('C-EQUIPO-SIN-ACEPTAR · Mi equipo sin aceptar', () => {
     expect(s).not.toMatch(/equipo-por-aceptar|equipo-aceptar-/);
   });
 });
+
+/**
+ * C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi, Gerentes de El Vigía, no encontraban su equipo: era
+ * la fila diez de «Cuenta»). Para el Gerente, «Mi equipo» va arriba de todo en «Cuenta» y en una
+ * tarjeta en Inicio.
+ */
+describe('C-MI-EQUIPO-A-LA-VISTA', () => {
+  const cuenta = readFileSync(
+    join(import.meta.dirname, '..', 'rediseno', 'CuentaDriver.tsx'),
+    'utf8',
+  );
+  const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+  it('en «Cuenta», la lista del Gerente va antes que todo lo de conductor y no se repite abajo', () => {
+    const cuerpo = cuenta.slice(cuenta.indexOf('export function CuentaDriver'));
+    expect(cuerpo.indexOf('testID="cuenta-lista-gerente"')).toBeGreaterThan(-1);
+    expect(cuerpo.indexOf('testID="cuenta-lista-gerente"')).toBeLessThan(
+      cuerpo.indexOf('testID="cuenta-lista-trabajo"'),
+    );
+    expect(cuerpo).toContain('{gerente ? null : (');
+  });
+  it('Inicio muestra «Mi equipo» al Gerente y «Cuenta» recibe si es Gerente', () => {
+    expect(inicio).toContain('{estado?.lideraEquipo ? (');
+    expect(inicio).toContain('testID="inicio-mi-equipo-abrir"');
+    expect(inicio).toContain('gerente={Boolean(estado?.lideraEquipo)}');
+  });
+});

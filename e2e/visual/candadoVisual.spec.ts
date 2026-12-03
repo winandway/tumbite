@@ -435,6 +435,23 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(clientes).toHaveScreenshot('driver-mi-equipo-clientes.png');
   });
 
+  // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): para el Gerente, «Mi equipo» arriba de todo en «Cuenta». El
+  // estado de Driver se pide al servidor de verdad y solo se le suma que es Gerente.
+  test('driver-cuenta-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/estado', async (r) => {
+      const res = await r.fetch();
+      r.fulfill({ response: res, json: { ...(await res.json()), lideraEquipo: true } });
+    });
+    await page.goto('/driver');
+    await page.getByRole('tab', { name: en() ? /Account/ : /Cuenta/ }).click({ timeout: 45_000 });
+    const lista = page.getByTestId('cuenta-lista-gerente');
+    await expect(lista).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(lista).toHaveScreenshot('driver-cuenta-gerente.png');
+  });
+
   // C-TABULADOR-SERVIDOR (2 dic 2026): el tabulador del Gerente de Zona en el panel web (datos neutros).
   test('panel-tabulador-gerente', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
