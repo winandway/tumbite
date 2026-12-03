@@ -20,7 +20,9 @@ describe('C-VERIFY-EN-FILA', () => {
     const c = nuevo();
     expect(tomar(c, { pid: process.pid, carpeta: '/x/tableros' })).toBe(true);
     expect(tomar(c, { pid: process.pid + 1, carpeta: '/x/agentes' })).toBe(false);
-    expect(avisoEspera(dueno(c))).toMatch(/^esperando turno de verify, va tableros/);
+    expect(avisoEspera(dueno(c))).toMatch(
+      /^esperando turno de la compuerta \(otra sesión está verificando: tableros/,
+    );
     expect(soltar(c, process.pid)).toBe(true);
     expect(tomar(c, { pid: process.pid, carpeta: '/x/agentes' })).toBe(true);
   });
