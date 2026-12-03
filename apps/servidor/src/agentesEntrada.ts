@@ -48,7 +48,15 @@ export type Bienvenida = {
 export async function bienvenidaAgente(
   env: Env | undefined,
   db: D1Database,
-  a: { nombre: string; telefono: string | null; idioma: 'es' | 'en'; ciudad: string },
+  a: {
+    nombre: string;
+    telefono: string | null;
+    idioma: 'es' | 'en';
+    ciudad: string;
+    /** C-ENTREGA-NO-RETROCEDE: la cuenta de la persona, para dejar la fila del envío en su historial. */
+    usuarioId?: string | null;
+    agenteId?: string;
+  },
 ): Promise<Bienvenida> {
   const mensaje = mensajeBienvenida(a.nombre, a.ciudad, a.idioma);
   const base = {
@@ -83,7 +91,27 @@ export async function bienvenidaAgente(
       },
     );
     const j = (await res.json().catch(() => null)) as { messages?: { id?: string }[] } | null;
-    return { enviado: Boolean(j?.messages?.[0]?.id), ...base };
+    const wamid = j?.messages?.[0]?.id ?? null;
+    // C-ENTREGA-NO-RETROCEDE (3 dic 2026): la bienvenida deja SU fila, como todo aviso por WhatsApp
+    // (antes no dejaba ninguna: Meta la cobraba y ni «Gastos» ni el historial la veían). Una escritura
+    // por envío; su entrega la anota el mismo aviso de Meta que los demás avisos.
+    if (a.usuarioId)
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO rezagados_mensajes (id, usuario_id, paso, canal, origen, estado, referencia, texto)
+           VALUES (?, ?, 'agente_bienvenida', 'whatsapp_aviso', ?, ?, ?, ?)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          a.usuarioId,
+          `agente:${a.agenteId ?? ''}`.slice(0, 120),
+          wamid ? 'enviado' : 'fallido',
+          wamid,
+          textoAviso(def, [a.nombre.split(' ')[0] ?? a.nombre, a.ciudad]).slice(0, 1000),
+        )
+        .run()
+        .catch((e: unknown) => console.error('agentes: la bienvenida no quedó anotada', String(e)));
+    return { enviado: Boolean(wamid), ...base };
   } catch (e) {
     console.error('agentes: la bienvenida por WhatsApp no salió', String(e));
     return { enviado: false, ...base };

@@ -271,14 +271,18 @@ export async function anotarEstadosWhatsapp(db: D1Database, aviso: AvisoMeta): P
         const motivo = err
           ? `${err.code ?? ''} ${err.title ?? err.message ?? ''}`.trim().slice(0, 200)
           : null;
-        await db
+        // C-ENTREGA-NO-RETROCEDE (3 dic 2026): un «failed» que llega después de «delivered» o «read» no
+        // pisa la entrega: el mensaje llegó y Meta lo cobró. Tampoco dispara el SMS de respaldo.
+        const r = await db
           .prepare(
             `UPDATE sms_enviados SET entrega = ?1, entrega_error = COALESCE(?2, entrega_error), entrega_en = datetime('now')
               WHERE referencia = ?3 AND proveedor IN ('whatsapp_meta','whatsapp_twilio')
-                AND (CASE COALESCE(entrega,'') WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 WHEN 'failed' THEN 4 ELSE 0 END) < ?4`,
+                AND (CASE COALESCE(entrega,'') WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 WHEN 'failed' THEN 4 ELSE 0 END) < ?4
+                AND NOT (?1 = 'failed' AND COALESCE(entrega,'') IN ('delivered','read'))`,
           )
           .bind(estado, motivo, e.id, rango)
           .run();
+        if (estado === 'failed' && !Number(r.meta?.changes ?? 0)) continue;
         if (estado === 'failed') {
           fallidas.push(e.id);
           console.error('whatsapp: Meta no entregó el código', motivo ?? '');

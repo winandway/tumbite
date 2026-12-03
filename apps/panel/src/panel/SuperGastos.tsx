@@ -35,6 +35,8 @@ export type Tarifas = {
   pushUsd: number;
   fijos: { id: string; nombre: string; usd: number; cada: 'mes' | 'anio' | 'unico' }[];
   inicioFactura: string;
+  /** C-GASTOS-META-OFICIAL: la zona horaria de la cuenta de Meta (corta los días y la factura). */
+  zonaHoraria?: string;
   facturas: {
     id: string;
     proveedor: 'whatsapp' | 'sms';
@@ -53,7 +55,19 @@ export type Linea = {
   tarifaUsd: number;
   usd: number;
 };
+/** C-GASTOS-META-OFICIAL: lo que Meta dice que cobró por WhatsApp (su dato oficial). */
+export type LineaMeta = {
+  categoria: string;
+  tipo: string;
+  pais: string;
+  cantidad: number;
+  usd: number;
+};
+export type SegunMeta =
+  | { ok: true; usd: number; cobrados: number; gratis: number; lineas: LineaMeta[] }
+  | { ok: false; motivo: string };
 export type Resumen = {
+  segunMeta?: SegunMeta | null;
   desde: string;
   hasta: string;
   totalUsd: number;
@@ -67,6 +81,7 @@ export type Cuadre = Tarifas['facturas'][number] & {
   mensajes: number;
   sinConfirmar: number;
   lineas: Linea[];
+  segunMeta?: SegunMeta | null;
 };
 export type RespuestaGastos = {
   tarifas: Tarifas;
@@ -75,6 +90,15 @@ export type RespuestaGastos = {
 };
 
 const PERIODOS = ['hoy', 'semana', 'mes', 'factura'] as const;
+/** Las zonas que puede tener la cuenta de Meta (la de Windoce LLC es Nueva York). */
+const ZONAS_META = [
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Caracas',
+  'UTC',
+] as const;
 type Periodo = (typeof PERIODOS)[number];
 
 const T = {
@@ -126,6 +150,24 @@ const T = {
       `${c.proveedor === 'whatsapp' ? 'WhatsApp' : 'SMS'}, del ${d(c.desde)} al ${d(c.hasta)}: factura ${f(c.usd)}${c.nota ? ` (${c.nota})` : ''}. Calculado: ${f(c.calculadoUsd)} con ${c.mensajes} mensajes.`,
     diferencia: (d: string) => `Diferencia: ${d}.`,
     cuadra: 'Cuadra.',
+    metaTitulo: 'WhatsApp según Meta (oficial)',
+    metaResumen: (usd: string, cobrados: number, gratis: number) =>
+      `Meta cobró ${usd} por ${cobrados} mensajes entregados; ${gratis} salieron gratis.`,
+    metaNoCoincide: (meta: string, divoox: string) =>
+      `No coincide: Meta cobró ${meta} y Divoox anotó ${divoox}. Lo de Meta es lo que va en la factura. La diferencia suele venir del sitio de pruebas, que usa el mismo número de WhatsApp, o de mensajes enviados desde el administrador de Meta.`,
+    metaCoincide: 'Coincide con lo que anotó Divoox.',
+    metaSinConexion: 'Sin conexión con Meta: falta la cuenta de WhatsApp en el servidor.',
+    metaError: (m: string) =>
+      `No se pudo leer a Meta ahora (${m}). Se vuelve a intentar en un minuto.`,
+    metaEnCuadre: (usd: string) => `Según Meta, en esos mismos días: ${usd}.`,
+    colsMetaOficial: ['Categoría', 'Precio', 'País', 'Cantidad', 'Costo'],
+    tiposMeta: {
+      cobrado: 'Cobrado',
+      gratis_servicio: 'Gratis (respuesta en 24 horas)',
+      gratis_entrada: 'Gratis (entrada por anuncio)',
+      gratis: 'Gratis',
+    },
+    zonaHoraria: 'Zona horaria de la cuenta de Meta',
     porQue:
       'Por qué puede haber diferencia: mensajes que Meta entregó pero cuya confirmación no llegó, mensajes enviados desde la app de WhatsApp Business o el administrador de Meta (fuera de Divoox), impuestos del país de la tarjeta, y que Meta corta el día por la zona horaria de la cuenta.',
     fijosTitulo: 'Gastos fijos',
@@ -206,6 +248,23 @@ const T = {
       `${c.proveedor === 'whatsapp' ? 'WhatsApp' : 'SMS'}, ${d(c.desde)} to ${d(c.hasta)}: invoice ${f(c.usd)}${c.nota ? ` (${c.nota})` : ''}. Calculated: ${f(c.calculadoUsd)} from ${c.mensajes} messages.`,
     diferencia: (d: string) => `Difference: ${d}.`,
     cuadra: 'It matches.',
+    metaTitulo: 'WhatsApp according to Meta (official)',
+    metaResumen: (usd: string, cobrados: number, gratis: number) =>
+      `Meta charged ${usd} for ${cobrados} delivered messages; ${gratis} were free.`,
+    metaNoCoincide: (meta: string, divoox: string) =>
+      `It doesn’t match: Meta charged ${meta} and Divoox recorded ${divoox}. Meta’s figure is what goes on the invoice. The difference usually comes from the test site, which uses the same WhatsApp number, or from messages sent from Meta’s manager.`,
+    metaCoincide: 'It matches what Divoox recorded.',
+    metaSinConexion: 'No connection to Meta: the WhatsApp account is missing on the server.',
+    metaError: (m: string) => `Couldn’t read Meta right now (${m}). It will retry in a minute.`,
+    metaEnCuadre: (usd: string) => `According to Meta, on those same days: ${usd}.`,
+    colsMetaOficial: ['Category', 'Pricing', 'Country', 'Count', 'Cost'],
+    tiposMeta: {
+      cobrado: 'Charged',
+      gratis_servicio: 'Free (reply within 24 hours)',
+      gratis_entrada: 'Free (ad entry point)',
+      gratis: 'Free',
+    },
+    zonaHoraria: 'Meta account time zone',
     porQue:
       'Why there may be a difference: messages Meta delivered whose confirmation never arrived, messages sent from the WhatsApp Business app or Meta’s manager (outside Divoox), taxes in the card’s country, and Meta cutting days by the account’s time zone.',
     fijosTitulo: 'Fixed costs',
@@ -257,6 +316,72 @@ function useDia(idioma: Idioma) {
   const h = useHora(idioma);
   // A mediodía: ninguna zona horaria la corre de día.
   return (d: string) => h.fecha(`${d.slice(0, 10)} 12:00:00`, null, 'fecha');
+}
+
+/** C-GASTOS-META-OFICIAL: el dato oficial de Meta al lado de lo que anotó Divoox, con su aviso. */
+function SegunMetaBloque({
+  meta,
+  divooxUsd,
+  idioma,
+}: {
+  meta: SegunMeta | null | undefined;
+  divooxUsd: number;
+  idioma: Idioma;
+}) {
+  const t = enIdioma(T, idioma);
+  const f = (n: number) => usd(n, idioma);
+  if (!meta) return null;
+  if (!meta.ok)
+    return (
+      <div className="gastos-meta-oficial" data-testid="gastos-segun-meta">
+        <h3>{t.metaTitulo}</h3>
+        <p className="gastos-nota">
+          {meta.motivo === 'sin_conexion' ? t.metaSinConexion : t.metaError(meta.motivo)}
+        </p>
+      </div>
+    );
+  const difiere = Math.abs(meta.usd - divooxUsd) >= 0.01;
+  return (
+    <div className="gastos-meta-oficial" data-testid="gastos-segun-meta">
+      <h3>{t.metaTitulo}</h3>
+      <p>{t.metaResumen(f(meta.usd), meta.cobrados, meta.gratis)}</p>
+      <p
+        className={difiere ? 'gastos-aviso' : 'gastos-coincide'}
+        role={difiere ? 'alert' : 'status'}
+        data-testid="gastos-meta-aviso"
+      >
+        {difiere ? t.metaNoCoincide(f(meta.usd), f(divooxUsd)) : t.metaCoincide}
+      </p>
+      {meta.lineas.length ? (
+        <div className="tabla-scroll">
+          <table className="gastos-tabla">
+            <thead>
+              <tr>
+                {t.colsMetaOficial.map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {meta.lineas.map((l) => (
+                <tr key={`${l.categoria}|${l.tipo}|${l.pais}`}>
+                  <td>{palabra(t.categorias, l.categoria)}</td>
+                  <td>{palabra(t.tiposMeta, l.tipo)}</td>
+                  <td>{l.pais || '—'}</td>
+                  <td className="gastos-num">
+                    {l.cantidad.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE')}
+                  </td>
+                  <td className="gastos-num">{f(l.usd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function Detalle({ r, idioma }: { r: Resumen; idioma: Idioma }) {
@@ -400,6 +525,19 @@ function Editor({
             value={v.inicioFactura}
             onChange={(e) => poner((x) => ({ ...x, inicioFactura: e.target.value }))}
           />
+        </label>
+        <label>
+          {t.zonaHoraria}
+          <select
+            value={v.zonaHoraria ?? 'America/New_York'}
+            onChange={(e) => poner((x) => ({ ...x, zonaHoraria: e.target.value }))}
+          >
+            {ZONAS_META.map((z) => (
+              <option key={z} value={z}>
+                {z}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           {t.servicioGratis}
@@ -762,6 +900,11 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
           ))}
         </ul>
         <Detalle r={actual} idioma={idioma} />
+        <SegunMetaBloque
+          meta={actual.segunMeta}
+          divooxUsd={actual.porCanal.whatsapp}
+          idioma={idioma}
+        />
       </div>
 
       <div className="tarjeta-form" data-testid="gastos-gratis">
@@ -793,6 +936,11 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
             </p>
             {c.sinConfirmar ? (
               <p className="gastos-nota">{t.sinConfirmar(c.sinConfirmar)}</p>
+            ) : null}
+            {c.segunMeta?.ok ? (
+              <p data-testid="gastos-cuadre-meta">
+                <strong>{t.metaEnCuadre(f(c.segunMeta.usd))}</strong>
+              </p>
             ) : null}
           </div>
         ))}

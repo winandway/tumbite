@@ -7,10 +7,13 @@ import {
   TARIFAS_DE_FABRICA,
   type TarifasGastos,
   cuadres,
+  fechaEnZona,
   fijosDelRango,
+  medianocheEnZona,
   gastosDelRango,
 } from './gastos';
 import { mercadoMeta } from './gastosTarifasMeta';
+import { olvidarCacheMeta, whatsappSegunMeta } from './gastosMeta';
 
 /**
  * C-GASTOS-ENVIOS (2 dic 2026, Richard vía Gerencia; todos los países): «yo quiero ver cuánto estoy
@@ -19,6 +22,7 @@ import { mercadoMeta } from './gastosTarifasMeta';
  * entregado), SMS por proveedor y país, y aparte lo que sale gratis. Mirar no escribe nada.
  */
 afterEach(() => {
+  olvidarCacheMeta();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -121,7 +125,7 @@ describe('C-GASTOS-ENVIOS', () => {
   it('el cuadre compara la factura con lo calculado en sus mismos días', async () => {
     const m = mundo();
     await sembrar(m);
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = fechaEnZona(new Date(), 'America/New_York');
     const [c] = await cuadres(m.DB, {
       ...sinFijos,
       facturas: [
@@ -193,5 +197,119 @@ describe('C-GASTOS-ENVIOS', () => {
     expect(g.estado).toBe(200);
     const otra = await m.llamar('GET', '/datos/admin/gastos', undefined, admin.token);
     expect(otra.datos.tarifas.correoUsd).toBe(0.001);
+  });
+
+  // C-GASTOS-META-OFICIAL (3 dic 2026): el cuadre de la factura del 22 nov al 1 dic dejaba fuera la
+  // noche del 1 dic en América (00:00-05:00 UTC del 2 dic): 13 códigos y 4 avisos que Meta sí cobró.
+  it('los días se cortan a la medianoche de la zona de Meta (Nueva York), no a la universal', async () => {
+    expect(medianocheEnZona('2026-11-22', 'America/New_York').toISOString()).toBe(
+      '2026-11-22T05:00:00.000Z',
+    );
+    expect(medianocheEnZona('2026-07-01', 'America/New_York').toISOString()).toBe(
+      '2026-07-01T04:00:00.000Z',
+    );
+    const m = mundo();
+    const u = await m.cuenta('cliente');
+    // La noche del 1 dic en Nueva York (2 dic a las 03:00 UTC): va en la factura del 22 nov al 1 dic.
+    await m.DB.prepare(
+      `INSERT INTO sms_enviados (id, usuario_id, tipo, estado, proveedor, referencia, entrega, prefijo_destino, creado_en)
+       VALUES ('n1', ?, 'codigo_telefono', 'enviado', 'whatsapp_meta', 'rn1', 'delivered', '5841', '2026-12-02 03:00:00')`,
+    )
+      .bind(u.id)
+      .run();
+    const [c] = await cuadres(m.DB, {
+      ...sinFijos,
+      facturas: [
+        {
+          id: 'f',
+          proveedor: 'whatsapp',
+          desde: '2026-11-22',
+          hasta: '2026-12-01',
+          usd: 1,
+          nota: '',
+        },
+      ],
+    });
+    expect(c?.mensajes).toBe(1);
+    expect(c?.calculadoUsd).toBe(0.0113);
+  });
+
+  it('lee de Meta lo cobrado por categoría y país, lo guarda 10 minutos y mirar no escribe nada', async () => {
+    const pedidos: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      pedidos.push(String(url));
+      return Response.json({
+        pricing_analytics: {
+          data: [
+            {
+              data_points: [
+                {
+                  start: 1,
+                  pricing_category: 'AUTHENTICATION',
+                  pricing_type: 'REGULAR',
+                  country: 'VE',
+                  volume: 46,
+                  cost: 0.5198,
+                },
+                {
+                  start: 2,
+                  pricing_category: 'UTILITY',
+                  pricing_type: 'REGULAR',
+                  country: 'VE',
+                  volume: 57,
+                  cost: 0.6441,
+                },
+                {
+                  start: 3,
+                  pricing_category: 'SERVICE',
+                  pricing_type: 'FREE_CUSTOMER_SERVICE',
+                  country: 'US',
+                  volume: 16,
+                  cost: 0,
+                },
+              ],
+            },
+          ],
+        },
+      });
+    });
+    const env = { META_WHATSAPP_TOKEN: 't', META_WHATSAPP_WABA_ID: 'waba1' } as unknown as Env;
+    const desde = new Date('2026-11-22T05:00:00Z');
+    const hasta = new Date('2026-12-02T05:00:00Z');
+    const r = await whatsappSegunMeta(env, desde, hasta);
+    expect(r).toMatchObject({ ok: true, usd: 1.1639, cobrados: 103, gratis: 16 });
+    expect(r.ok && r.lineas[0]).toMatchObject({
+      categoria: 'utilidad',
+      tipo: 'cobrado',
+      pais: 'VE',
+    });
+    expect(pedidos[0]).toContain('/waba1?fields=');
+    expect(decodeURIComponent(pedidos[0]!)).toContain(
+      `pricing_analytics.start(${desde.getTime() / 1000}).end(${hasta.getTime() / 1000})`,
+    );
+    // Dentro de los 10 minutos no se le vuelve a pedir a Meta.
+    await whatsappSegunMeta(env, desde, hasta);
+    expect(pedidos).toHaveLength(1);
+    // Sin token o sin cuenta, dice que no hay conexión (y no llama).
+    expect(await whatsappSegunMeta({} as Env, desde, hasta)).toEqual({
+      ok: false,
+      motivo: 'sin_conexion',
+    });
+    expect(pedidos).toHaveLength(1);
+
+    // La pantalla trae lo de Meta al lado de lo anotado, y mirarla no escribe en la base.
+    let conteo!: ReturnType<typeof contarFilas>;
+    const m = mundo(
+      { META_WHATSAPP_TOKEN: 't', META_WHATSAPP_WABA_ID: 'waba1' },
+      { envolver: (db) => (conteo = contarFilas(db)).db },
+    );
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    await m.sesionLista(admin.token);
+    const antes = conteo.cuenta.escritas;
+    const g = await m.llamar('GET', '/datos/admin/gastos', undefined, admin.token);
+    expect(g.estado).toBe(200);
+    expect(g.datos.periodos.mes.segunMeta).toMatchObject({ ok: true, usd: 1.1639 });
+    expect(g.datos.cuadres[0].segunMeta).toMatchObject({ ok: true });
+    expect(conteo.cuenta.escritas - antes, 'mirar no escribe').toBe(0);
   });
 });
