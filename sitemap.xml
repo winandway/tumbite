@@ -93,6 +93,7 @@
   <url><loc>https://divoox.com/docs/ordering/ride-change-destination</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-waiting-screen</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-notifications</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/cancel-a-ride</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/customer-notifications</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-service-fee</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/local-fixed-price</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
@@ -183,6 +184,7 @@
   <url><loc>https://divoox.com/docs/drivers/face-photo</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/what-you-need</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-notifications</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/cancellation-fees-drivers</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-moto</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-moto-alta</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-moto-saldo</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
@@ -422,6 +424,7 @@
   <url><loc>https://divoox.com/es/docs/ordering/ride-change-destination</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-waiting-screen</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-notifications</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/cancel-a-ride</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/customer-notifications</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-service-fee</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/local-fixed-price</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
@@ -512,6 +515,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/face-photo</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/what-you-need</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-notifications</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/cancellation-fees-drivers</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-moto</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-moto-alta</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-moto-saldo</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
