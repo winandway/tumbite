@@ -47,6 +47,8 @@ describe('las páginas legales se abren dentro de la app', () => {
       'apps/repartidor/src/comoLlegar.ts',
       // C-REDES-SOCIALES: «Síguenos en redes» abre la app de cada red (o su web) a propósito.
       'packages/movil/src/RedesSociales.tsx',
+      // C-CUENTA-OTRA-APP: el botón que lleva a la otra app de Divoox en la tienda.
+      'packages/movil/src/abrirOtraApp.ts',
     ]);
     const malos = [
       'apps/cliente/src',

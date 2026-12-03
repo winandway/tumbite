@@ -1,15 +1,7 @@
 import { abrirPagina } from './PaginaEnApp';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text } from './diseno';
-import {
-  BackHandler,
-  Keyboard,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { BackHandler, Keyboard, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   correoEjemplo,
@@ -63,6 +55,7 @@ import { SelectorLugar } from './SelectorLugar';
 import { marcarOtroPais } from './LugarCuenta';
 import { medirRegistro, referrerDeInstalacion } from './medicionMeta';
 import { appDeLaCuenta } from './appDeLaCuenta';
+import { abrirOtraApp } from './abrirOtraApp';
 
 const INICIAL = {
   nombre: '',
@@ -983,7 +976,7 @@ export function Acceso({
         <Boton
           texto={otraApp.boton}
           secundario
-          alTocar={() => void Linking.openURL(otraApp.enlace)}
+          alTocar={() => abrirOtraApp(otraApp.enlace)}
           testID="acceso-otra-app"
         />
       ) : null}
