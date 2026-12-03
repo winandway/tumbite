@@ -124,6 +124,7 @@ import {
   algunSmsEncendido,
   anularCodigoAnterior,
   canalesPara,
+  celularYaConfirmado,
   comprobarCodigo,
   estadoCodigo,
   mandarCodigo,
@@ -1702,7 +1703,9 @@ cuentas.post('/telefono/codigo', async (c) => {
 cuentas.post('/telefono/verificar', async (c) => {
   const u = exigir(c);
   const { codigo } = await leerCuerpo(c, esquemaCodigo);
-  await comprobarCodigo(base(c), u.id, codigo);
+  // C-CELULAR-REINTENTO: el reintento de una respuesta perdida es un sí, no «venció».
+  const yaConfirmado = await celularYaConfirmado(base(c), u.id);
+  if (!yaConfirmado) await comprobarCodigo(base(c), u.id, codigo);
   // C-SALDO-BIENVENIDA: el cliente nuevo que confirma su celular recibe la bienvenida de su ciudad (si
   // la regla está encendida); sin ciudad, queda para su primera cotización. Nunca frena la respuesta.
   if (u.rol === 'cliente')
@@ -1713,7 +1716,7 @@ cuentas.post('/telefono/verificar', async (c) => {
       await huellaAparato(c.req.header('x-aparato')),
       (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
     );
-  return c.json({ ok: true });
+  return c.json({ ok: true, ...(yaConfirmado ? { yaConfirmado: true } : {}) });
 });
 
 /**

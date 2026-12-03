@@ -2,6 +2,12 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CELULAR-REINTENTO · confirmar el celular dos veces (respuesta perdida) es un sí, no «venció» (3 dic 2026, corrida 47049581484) — todos los países · servidor
+- **Qué se rompió:** se cortó la respuesta de «confirmar mi celular» (en la corrida, «Network connection lost»). El celular ya estaba confirmado y el código gastado; al reintentar, la app recibía «Ese código ya venció. Pide uno nuevo.» y la persona quedaba trabada en la pantalla del código. Le puede pasar a cualquier cliente o conductor con mala señal, en cualquier idioma.
+- **Qué se hizo:** `celularYaConfirmado` (telefonoVuelta.ts). Las dos rutas de CONFIRMAR (`/datos/cuentas/telefono/verificar` y `/datos/repartidor/telefono/verificar`) contestan `{ ok: true, yaConfirmado: true }` si el celular ya está confirmado, sin escribir nada. La bienvenida de saldo no se repite (es de una sola vez).
+- **Cómo se comprueba:** `rutas/telefonoRegistro.test.ts` › «cliente nuevo en Estados Unidos…» (en rojo antes: 409 «That code has expired»).
+- **Qué NO tocar:** NUNCA meter este atajo dentro de `comprobarCodigo`: la usan también «Olvidé mi contraseña» y otras entradas con el celular YA confirmado; ahí el código tiene que coincidir siempre (si no, cualquiera entraría).
+
 ## C-MI-EQUIPO-A-LA-VISTA · el Gerente encuentra «Mi equipo» de un toque (2 dic 2026, URGENTE por Gerencia: Rubén y Elensi, Gerentes de El Vigía, no lo encontraban) — todos los países · servidor y Driver (celular y web)
 
 - **Causa real (producción, solo lectura):**
