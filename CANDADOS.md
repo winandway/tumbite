@@ -9110,3 +9110,8 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** La página manda solo lo que el equipo cambió (distinto de la lista original o nuevo). Al abrirla, si hay cambios sin enviar, avisa «Enviando tus N precios a Divoox…» y abre «Tabulador de mi zona» en el panel con `#importar=…&auto=1&firma=…&volver=…`. El panel, con la sesión del Gerente (si no la tiene, pide entrar y el enlace se conserva), los manda solo, dice «Tus precios se enviaron a Divoox ✅» y vuelve a la página (solo a divoox-progreso.sitios.dev) con `#enviado=<firma>`; la página lo guarda, lo dice y no los vuelve a mandar.
 - **Candado.** `tabuladorGuardar.test.ts` (solo lo cambiado, vuelta solo a la página de Divoox, ningún texto de «esperando») y `TabuladorGerente.test.tsx` (con `auto=1` manda solo). Rojo comprobado.
 - **Qué NO tocar.** No volver a mandar la lista entera. No escribir en la página que algo quedó guardado si no llegó a Divoox.
+
+## Excepción a C-PLAY-NO-CANCELAR · 2 dic 2026, una sola vez, por orden de Richard
+
+- Richard (2 dic 2026, 23:10, en el chat de Gerencia): «es mejor cancelar y actualizar… va a la segura con esta última versión, va más completa». Por ESTA vez se reemplazan en Google Play las revisiones abiertas de Divoox 0.1.77 y Driver 0.1.88 por la compilación final de la noche, que ya lleva todo lo que estaba en revisión.
+- La regla C-PLAY-NO-CANCELAR sigue vigente para todo lo demás: sin una orden así de Richard, una versión en revisión no se cancela.
