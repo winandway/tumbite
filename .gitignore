@@ -74,3 +74,6 @@ repaso-pantallas/
 simulador/reportes/
 .marca-kit/
 e2e/visual/.privadas/
+
+# C-GENERADOS-FUERA: lo que la compilación de la web trae de producción (países, ciudades y precios).
+apps/panel/src/sitio/generado/

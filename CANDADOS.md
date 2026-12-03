@@ -9149,3 +9149,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - En el tablero de Clientes: «Sin celular confirmado: N» (últimos 30 días) que deja la lista solo con esos (`sinCelular=1`).
 - **Candados.** `rutas/bonoFaltaCelular.test.ts` y `BonoFaltaCelular.test.tsx` (rojo comprobado sin el arreglo); captura de referencia de Clientes.
 - **Qué NO tocar.** El botón nunca confirma el celular ni da el bono: eso es solo de la persona, con su código.
+
+## C-GENERADOS-FUERA · Lo que la compilación trae de producción no ensucia el repositorio ni las pruebas (2 dic 2026, Gerencia) — herramientas · web
+
+- **Qué pasó.** Al compilar la web, `apps/panel/scripts/estado-paises.mjs` preguntaba a producción qué países y ciudades están abiertos y sus precios, y REESCRIBÍA `src/sitio/paisesAbiertos.json` y `tarifasCiudades.json`, que están en el repositorio. Cada compilación local ensuciaba la copia de trabajo, y las pruebas de ciudades abiertas leían esos datos de producción. Así rompían la compuerta de otras sesiones (por ejemplo, fase-clientes-ciudad-real).
+- **Qué se hizo.** Lo de producción va a `src/sitio/generado/` (en `.gitignore`). Los dos archivos del repositorio quedan como datos FIJOS. `paisesAbiertos.ts` y `tarifasCiudades.ts` usan lo generado si existe (con `import.meta.glob`, sin fallar si no está) y, en las pruebas (`MODE === 'test'`) o si no hay nada generado, los datos fijos. Si producción no responde, el generador parte de lo último generado o, si no hay, de los fijos.
+- **Candado.** `apps/panel/src/sitio/generadosFuera.test.ts`: corre el generador contra un «producción» falso y exige que los archivos del repositorio no cambien, que lo nuevo quede en la carpeta ignorada (git check-ignore) y que las pruebas lean los datos fijos. Rojo comprobado con el generador viejo, que los reescribía.
+- **Qué NO tocar.** No volver a escribir datos de producción en archivos versionados durante la compilación. Para cambiar los datos fijos de las pruebas, se edita el archivo a mano con su commit.
