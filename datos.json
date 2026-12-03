@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-02 15:40",
+  "actualizado": "2026-12-03",
   "version": "fe71f3f",
   "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
   "proximo": [
@@ -568,6 +568,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-03",
+      "titulo": "Mensajes y Gastos en el panel",
+      "texto": "En la ficha de cada persona hay una pestaña «Mensajes» con todo lo que se le envió y lo conversado (correo, SMS, WhatsApp, avisos, soporte, tickets y chat del pedido). En Configuración hay «Gastos»: cuánto cuestan los envíos hoy, en la semana, el mes y el periodo de factura, con la tarifa oficial de Meta y el cuadre contra la factura de WhatsApp. Publicado y comprobado en vivo."
+    },
     {
       "fecha": "2026-12-02",
       "titulo": "Los comercios se revisan solos",
