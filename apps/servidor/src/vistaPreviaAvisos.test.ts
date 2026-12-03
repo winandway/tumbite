@@ -17,6 +17,7 @@ const r = reglas as {
     o: {
       vivas: string[];
       existentes?: string[];
+      quietas?: string[];
       propio?: string;
       tope?: number;
       margen?: number;
@@ -116,5 +117,29 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
     });
     expect(ok.alarma).toBe(false);
+  });
+
+  it('una rama abierta que lleva más de 24 horas sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
+    // Autorizado por Gerencia el 3 dic 2026: el aviso se rehace solo en su próxima subida.
+    const p = r.planPodaAvisos(
+      [
+        aviso('divoox-preview-quieta', AHORA - 30 * 3600),
+        aviso('divoox-preview-activa', AHORA - 30 * 3600),
+        aviso('divoox-preview-quieta-recien', AHORA - 3600),
+        { id: 'we_yadominios', url: 'https://app.yadominios.com/ipn.php?gateway_id=3', created: 0 },
+        { id: 'we_alira', url: 'https://staging.aliramoney.com/api/webhooks/stripe', created: 0 },
+      ],
+      {
+        vivas: ['divoox-preview-quieta', 'divoox-preview-activa', 'divoox-preview-quieta-recien'],
+        existentes: [
+          'divoox-preview-quieta',
+          'divoox-preview-activa',
+          'divoox-preview-quieta-recien',
+        ],
+        quietas: ['divoox-preview-quieta', 'divoox-preview-quieta-recien'],
+        ahora: AHORA,
+      },
+    );
+    expect(p.borrar).toEqual(['we_divoox-preview-quieta']);
   });
 });

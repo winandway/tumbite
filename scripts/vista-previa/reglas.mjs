@@ -152,11 +152,20 @@ export function nombreDeAviso(url) {
  */
 export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
 
+/**
+ * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 24
+ * horas sin subir nada suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
+ * (`avisoStripe` lo crea en cada publicación). Los avisos que no son de vistas previas (los de otros
+ * proyectos de la misma cuenta) nunca se tocan.
+ */
+export const QUIETA_S = 24 * 3600;
+
 export function planPodaAvisos(
   avisos,
   {
     vivas,
     existentes = null,
+    quietas = [],
     propio = null,
     tope = TOPE_AVISOS_STRIPE,
     margen = MARGEN_AVISOS_STRIPE,
@@ -169,11 +178,14 @@ export function planPodaAvisos(
   // se va enseguida: las ramas se fusionan y se borran en horas, y con la gracia para todas Stripe
   // llegó a 16 de 16 sin que la poda borrara ninguno.
   const siguen = existentes ? new Set(existentes) : null;
+  const sinSubir = new Set(quietas);
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
-      if (nombre === null || nombre === propio || abiertas.has(nombre)) return false;
+      if (nombre === null || nombre === propio) return false;
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
+      // Abierta: solo si lleva más de 24 horas sin subir nada (su aviso se rehace al volver a subir).
+      if (abiertas.has(nombre)) return sinSubir.has(nombre) && !reciente;
       return !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);
