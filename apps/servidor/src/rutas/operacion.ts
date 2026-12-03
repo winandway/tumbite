@@ -477,6 +477,31 @@ export function hayQueGuardarMuestra(anterior: Muestra | null, nueva: Muestra): 
  * Una lectura con un salto imposible respecto a la anterior (más de 180 km/h) no se guarda: es un
  * GPS simulado o roto, y queda anotada en la bitácora de su pedido activo.
  */
+/**
+ * C-ESCRITURAS-GPS (3 dic 2026, Gerencia: el 2 dic la base escribió 19.320 filas, casi el doble del
+ * tope; el 54 % era GPS de conductores SIN trabajo). Las muestras seguidas solo hacen falta mientras
+ * lleva un pedido o un viaje (hitos de llegada, llegada confiable, hora de llegada). Sin trabajo se
+ * guarda como mucho UNA por MUESTRA_LIBRE_S: alcanza para revisar el salto imposible (la ventana es
+ * de 2 minutos) sin escribir cada lectura. La posición actual vive en la ficha y sigue al día.
+ */
+export const MUESTRA_LIBRE_S = 60;
+
+export async function conTrabajoActivo(db: D1Database, repartidorId: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM pedidos WHERE repartidor_id = ?1 AND estado IN ('aceptado','listo','en_camino'))
+           OR EXISTS (SELECT 1 FROM operaciones WHERE conductor_id = ?1 AND estado_general IN ('asignada','en_curso')) AS si`,
+    )
+    .bind(repartidorId)
+    .first<{ si: number }>();
+  return Boolean(f?.si);
+}
+
+/** Sin trabajo: se guarda la primera, y después una por MUESTRA_LIBRE_S. */
+export function hayQueGuardarMuestraLibre(anterior: Muestra | null, nueva: Muestra): boolean {
+  return !anterior || nueva.en - anterior.en >= MUESTRA_LIBRE_S * 1000;
+}
+
 async function guardarMuestra(
   db: D1Database,
   repartidorId: string,
@@ -505,9 +530,12 @@ async function guardarMuestra(
   };
   if (saltoImposible(previas[0] ?? null, nueva)) return { muestras: previas, salto: true };
   // C-GPS-MUESTRA-FILTRADA: casi en el mismo sitio y pocos segundos después no se escribe; la
-  // lectura sí cuenta en memoria para los hitos de esta llamada.
-  if (!hayQueGuardarMuestra(previas[0] ?? null, nueva))
-    return { muestras: [nueva, ...previas], salto: false };
+  // lectura sí cuenta en memoria para los hitos de esta llamada. C-ESCRITURAS-GPS: sin pedido ni
+  // viaje, una por minuto como mucho.
+  const guardar = (await conTrabajoActivo(db, repartidorId))
+    ? hayQueGuardarMuestra(previas[0] ?? null, nueva)
+    : hayQueGuardarMuestraLibre(previas[0] ?? null, nueva);
+  if (!guardar) return { muestras: [nueva, ...previas], salto: false };
   await db.batch([
     db
       .prepare(
@@ -1948,6 +1976,23 @@ export function hayQueReescribirPosicion(
 }
 
 /**
+ * C-ESCRITURAS-GPS: la nueva lectura deja igual todo lo que tiene índice en la ficha (zona, área y
+ * celda del mapa). `null` en zona o área significa «se queda la que tenía» (como el COALESCE).
+ */
+export function soloPosicion(
+  ficha: { zona_id?: unknown; area_id?: unknown; geohash?: unknown },
+  zona: string | null,
+  area: string | null,
+  celda: string,
+): boolean {
+  return (
+    (zona == null || zona === ficha.zona_id) &&
+    (area == null || area === ficha.area_id) &&
+    celda === ficha.geohash
+  );
+}
+
+/**
  * C-REGALO-VIAJE-REAL: los metros entre la posición guardada y la nueva, para sumarlos al recorrido
  * del viaje en curso. Un movimiento menor que el mínimo (el temblor del GPS con el vehículo quieto)
  * no cuenta; los saltos imposibles ya se descartaron antes.
@@ -2005,19 +2050,23 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   if (hayQueReescribirPosicion(ficha, d)) {
     const aqui = await cobertura(db, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
+    const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
+    const area = aqui.area?.id ?? null;
+    const celda = geohash(d.lat, d.lng);
     await db.batch([
-      db
-        .prepare(
-          "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-        )
-        .bind(
-          d.lat,
-          d.lng,
-          aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null,
-          aqui.area?.id ?? null,
-          geohash(d.lat, d.lng),
-          u.id,
-        ),
+      // C-ESCRITURAS-GPS: si la zona, el área y la celda no cambian, solo se tocan la posición y la
+      // hora (una fila); los índices de la ficha se reescriben solo cuando de verdad cambian.
+      soloPosicion(ficha, zona, area, celda)
+        ? db
+            .prepare(
+              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+            )
+            .bind(d.lat, d.lng, u.id)
+        : db
+            .prepare(
+              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+            )
+            .bind(d.lat, d.lng, zona, area, celda, u.id),
       // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
       // viaje en curso no escribe nada (cero filas).
       ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),

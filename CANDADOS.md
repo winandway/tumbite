@@ -9393,3 +9393,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - Los dos despliegues (pruebas y producción) dicen `deploy: <versión compilada>`.
 - **Candado.** `apps/servidor/src/despliegueDiceSuVersion.test.ts`: los dos mensajes del despliegue, y cada columna de lista_espera agregada después de crearla está en COLUMNAS. Comprobado en ROJO.
 - **Qué NO tocar.** Una columna nueva en una tabla que ya existe va SIEMPRE en COLUMNAS, nunca solo en el CREATE.
+
+## C-ESCRITURAS-GPS · El GPS del conductor libre guarda una muestra por minuto y la ficha toca sus índices solo si cambian (3 dic 2026, Gerencia) — todos los países
+
+- **Qué pasó.** El 2 dic la base de producción escribió 19.320 filas, casi el doble del tope diario de 10 mil. El 54 % (5.628) era el GPS de conductores conectados SIN pedido ni viaje: 2.760 de altas en `ubicaciones_recientes` más 748 de su borrado, y 2.120 de la ficha (`UPDATE repartidores`, que reescribía tres índices en cada lectura). Ese día hubo una sola carrera terminada.
+- **Qué se hizo.**
+  - `guardarMuestra` (`apps/servidor/src/rutas/operacion.ts`): con trabajo activo (`conTrabajoActivo`: pedido aceptado, listo o en camino, u operación asignada o en curso) todo sigue igual (C-GPS-MUESTRA-FILTRADA, cada 10 s o 25 m). Sin trabajo se guarda como mucho UNA muestra por `MUESTRA_LIBRE_S` (60 s): alcanza para revisar el salto imposible (ventana de 2 minutos) sin escribir cada lectura.
+  - La posición ACTUAL del conductor libre sigue en la ficha, al día cada 60 s o 25 m (la usa el reparto para el más cercano). Se reescribe ligera (lat, lng y hora: una sola fila) cuando la zona, el área y la celda del mapa no cambian (`soloPosicion`); con índices solo cuando cambian. Ningún disparador de `repartidores` depende de esas columnas.
+  - «Mi equipo» («conectado hace X», `equipoLider.ts`) y la ubicación compartida de seguridad (`seguridadRepartidor.ts`) leen `lat`, `lng` y `ubicacion_en` de la ficha, que la escritura ligera sigue poniendo al día.
+  - `POST /datos/cuentas/dispositivo` no reescribe el token de avisos si nada cambió (`dispositivoSinCambios`): solo anota la visita, como mucho cada `VISITA_DISPOSITIVO_MIN` (10) minutos, porque «En vivo» cuenta las apps abiertas en 15.
+- **Candados.** `apps/servidor/src/escriturasGps.test.ts` (rojo comprobado sin el arreglo) y `gpsMuestraFiltrada.test.ts` (ahora con un pedido en marcha).
+- **Qué NO tocar.** No volver a guardar cada lectura del conductor libre; no reescribir zona, área y celda si no cambian; no bajar de 2 minutos la frescura de la ficha (`MINUTOS_UBICACION_VIGENTE`): el refresco por tiempo sigue cada 60 s. La marca del reloj (unas 1.200 filas al día en `config`) es necesaria: evita que una vuelta corra dos veces.
+
+## C-ALARMA-ESCRITURAS · Alarma diaria de escrituras de la base de producción (3 dic 2026, Gerencia)
+
+- **Qué hace.** `scripts/vigilancia/escrituras-base.mjs` lee, cada mañana a las 06:30 (LaunchAgent `com.windoce.divoox.escrituras-base`, copia del guion en `~/.config/tumbite/escrituras-base/`), las estadísticas de Cloudflare de la base de producción del día anterior (UTC). Deja el reparto por tabla en `~/.config/tumbite/escrituras-base/AAAA-MM-DD.txt` y, si pasó del 80 % del tope de 10 mil filas, escribe el aviso en `~/Gerencia/ALERTAS-MAC.md` con las tres tablas culpables (🟡 desde el 80 %, 🔴 desde el 100 %). Si no puede medir, también avisa. Solo lee: no toca la base.
+- **Candado.** `scripts/vigilancia/escriturasBase.test.mjs` (rojo comprobado subiendo el umbral).
+- **Qué NO tocar.** Al cambiar el guion en el repositorio, copiarlo otra vez a `~/.config/tumbite/escrituras-base/`.

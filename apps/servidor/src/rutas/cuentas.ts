@@ -943,6 +943,39 @@ cuentas.post('/dispositivo', async (c) => {
   // o, si no eligió, el del teléfono). Las apps ya publicadas lo mandan en la cabecera x-idioma de
   // cada petición: con eso los avisos salen bien sin esperar una versión nueva.
   const idioma = idiomaDeLaApp(d.idioma, c.req.header('x-idioma'));
+  const capacidades = d.capacidades?.length ? d.capacidades.join(',') : null;
+  // C-CUENTA-UNICA-AVISOS: de qué app es este token, para que el aviso de conductor llegue a
+  // Driver y el de cliente a la app de clientes aunque sea la misma cuenta en el mismo teléfono.
+  const app = papelDeLaApp(c.req.header('x-tumbite-app'));
+  // C-ESCRITURAS-GPS (presupuesto de escrituras): la app registra su token cada vez que se abre.
+  // Si nada cambió, no se reescribe la fila con su índice; solo la hora de la visita, y como mucho
+  // cada VISITA_DISPOSITIVO_MIN minutos (la usa «En vivo» para contar apps abiertas en 15 minutos).
+  const previo = await db
+    .prepare(
+      `SELECT usuario_id, activo, plataforma, idioma, capacidades, app,
+         visto_en >= datetime('now', '-${VISITA_DISPOSITIVO_MIN} minutes') AS reciente
+       FROM dispositivos WHERE token = ?`,
+    )
+    .bind(d.token)
+    .first<DispositivoGuardado>();
+  if (
+    previo &&
+    dispositivoSinCambios(previo, {
+      usuarioId: u.id,
+      plataforma: d.plataforma,
+      idioma,
+      capacidades,
+      app,
+    })
+  ) {
+    if (!previo.reciente)
+      await db
+        .prepare("UPDATE dispositivos SET visto_en = datetime('now') WHERE token = ?")
+        .bind(d.token)
+        .run();
+    await guardarIdiomaDeCuenta(db, u.id, idioma);
+    return c.json({ ok: true });
+  }
   const r = await db
     .prepare(
       `INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, capacidades, app) VALUES (?, ?, ?, ?, ?, ?)
@@ -952,16 +985,7 @@ cuentas.post('/dispositivo', async (c) => {
          app = COALESCE(excluded.app, dispositivos.app)
        WHERE dispositivos.usuario_id = excluded.usuario_id OR dispositivos.activo = 0`,
     )
-    .bind(
-      d.token,
-      u.id,
-      d.plataforma,
-      idioma,
-      d.capacidades?.length ? d.capacidades.join(',') : null,
-      // C-CUENTA-UNICA-AVISOS: de qué app es este token, para que el aviso de conductor llegue a
-      // Driver y el de cliente a la app de clientes aunque sea la misma cuenta en el mismo teléfono.
-      papelDeLaApp(c.req.header('x-tumbite-app')),
-    )
+    .bind(d.token, u.id, d.plataforma, idioma, capacidades, app)
     .run();
   if (!r.meta.changes)
     throw new ErrorDatos(
@@ -969,14 +993,51 @@ cuentas.post('/dispositivo', async (c) => {
       undefined,
       409,
     );
-  // El idioma de la app también es el de la cuenta (correos y SMS). No escribe si ya es ese.
-  if (idioma)
-    await db
-      .prepare('UPDATE usuarios SET idioma = ?1 WHERE id = ?2 AND idioma IS NOT ?1')
-      .bind(idioma, u.id)
-      .run();
+  await guardarIdiomaDeCuenta(db, u.id, idioma);
   return c.json({ ok: true });
 });
+
+/** El idioma de la app también es el de la cuenta (correos y SMS). No escribe si ya es ese. */
+async function guardarIdiomaDeCuenta(db: D1Database, usuarioId: string, idioma: string | null) {
+  if (!idioma) return;
+  await db
+    .prepare('UPDATE usuarios SET idioma = ?1 WHERE id = ?2 AND idioma IS NOT ?1')
+    .bind(idioma, usuarioId)
+    .run();
+}
+
+export const VISITA_DISPOSITIVO_MIN = 10;
+type DispositivoGuardado = {
+  usuario_id: string;
+  activo: number;
+  plataforma: string;
+  idioma: string | null;
+  capacidades: string | null;
+  app: string | null;
+  reciente: number;
+};
+
+/** El token ya está con esta cuenta, activo y con los mismos datos (null = «se queda el que tenía»). */
+export function dispositivoSinCambios(
+  previo: Omit<DispositivoGuardado, 'reciente'>,
+  nuevo: {
+    usuarioId: string;
+    plataforma: string;
+    idioma: string | null;
+    capacidades: string | null;
+    app: string | null;
+  },
+): boolean {
+  const igual = (n: string | null, v: string | null) => n == null || n === v;
+  return (
+    previo.usuario_id === nuevo.usuarioId &&
+    Number(previo.activo) === 1 &&
+    previo.plataforma === nuevo.plataforma &&
+    igual(nuevo.idioma, previo.idioma) &&
+    igual(nuevo.capacidades, previo.capacidades) &&
+    igual(nuevo.app, previo.app)
+  );
+}
 
 cuentas.delete('/dispositivo', async (c) => {
   const u = exigir(c);
