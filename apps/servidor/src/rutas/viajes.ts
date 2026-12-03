@@ -5,6 +5,8 @@ import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { z } from 'zod';
 import type { Env } from '../env';
+import { CUENTA_TUMBITE } from '../internacional/libro';
+import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   cobroEnManoDeViaje,
@@ -34,7 +36,9 @@ import {
   reservarComisionViaje,
 } from '../finanzas/conductor';
 import {
+  ESPERA_NO_SE_PRESENTO_S,
   cargoEspera,
+  cargoNoSePresentoJusto,
   esPagoACelular,
   esquemaTarifaViaje,
   recargoNocheDe,
@@ -109,6 +113,7 @@ const MINUTOS_UBICACION_LLEGADA = 2;
  * una respuesta perdida no repiten nada.
  */
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
+import { ultimoCambioDestino } from './destinoViaje';
 import { contarUsoRegreso } from '../modoDestino';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -183,6 +188,44 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
  * M3 (C-OFERTA-COMPLETA): lo que el conductor ve ANTES de aceptar, como en Uber Moto: cuánto gana,
  * qué tan lejos está la recogida, a dónde va el viaje, cuánto dura y cómo paga el pasajero.
  */
+/**
+ * C-CANCELACION-JUSTA, ajuste de Richard (2 dic 2026): lo que el conductor recibió por las cancelaciones
+ * y los «no se presentó» de sus pasajeros, de los últimos 30 días. Cada una se le acredita al instante
+ * en su saldo para trabajar (lo pague o no el pasajero): «Te acreditamos 0,50 por la cancelación del…».
+ */
+viajes.get('/conductor/cancelaciones', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const { results } = await base(c)
+    .prepare(
+      `SELECT d.id, d.motivo, d.monto, d.moneda, d.creado_en,
+              EXISTS (SELECT 1 FROM libro l WHERE l.referencia = 'cancelacion-credito:' || d.id) AS acreditada
+         FROM deudas_pasajero d
+        WHERE d.conductor_id = ? AND d.creado_en >= datetime('now', '-30 days')
+        ORDER BY d.creado_en DESC LIMIT 50`,
+    )
+    .bind(u.id)
+    .all<{
+      id: string;
+      motivo: 'cancelacion' | 'no_se_presento';
+      monto: number;
+      moneda: string;
+      creado_en: string;
+      acreditada: number;
+    }>();
+  const acreditadas = results.filter((r) => Number(r.acreditada) === 1);
+  return c.json({
+    acreditado: acreditadas.reduce((t, r) => t + r.monto, 0),
+    moneda: results[0]?.moneda ?? 'USD',
+    cancelaciones: acreditadas.map((r) => ({
+      id: r.id,
+      motivo: r.motivo,
+      monto: r.monto,
+      moneda: r.moneda,
+      creadaEn: r.creado_en,
+    })),
+  });
+});
+
 viajes.get('/conductor/operaciones/ofertas', async (c) => {
   const u = exigir(c, 'repartidor');
   // C-REOFERTA-VENCIDA: sin reloj (o entre vuelta y vuelta), el sondeo del conductor también mueve
@@ -404,6 +447,8 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       pasajero: String(f.pasajero ?? '').split(' ')[0] ?? '',
       // C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera.
       paradas: await paradasDe(base(c), String(f.id)),
+      // C-CAMBIAR-DESTINO: el último cambio de destino del pasajero (la franja del aviso).
+      destino_cambiado: await ultimoCambioDestino(base(c), String(f.id)),
       espera_parada_gratis_s:
         f.espera_parada_gratis_s == null ? 120 : Number(f.espera_parada_gratis_s),
       espera_gratis_s:
@@ -629,6 +674,8 @@ viajes.post(
       } catch {
         console.error('viajes: copia de tarifa dañada en la cotización', id);
       }
+      // C-CANCELACION-JUSTA: «no se presentó» después de 5 minutos de espera como mínimo.
+      espera = Math.max(espera, ESPERA_NO_SE_PRESENTO_S);
       if ((op.espera_s ?? 0) < espera)
         throw new ErrorDatos(
           'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
@@ -831,16 +878,51 @@ viajes.post(
         .bind(id)
         .first<{ cargo: number | null }>();
       await soltarCobroViaje(c.env, db, id, Number(q?.cargo ?? 0));
-    } else if (nombre === 'no-se-presento')
-      await db
+    } else if (nombre === 'no-se-presento') {
+      // C-CANCELACION-JUSTA: lo recorrido hasta llegar (con su mínimo y tope), a favor del conductor.
+      const q = await db
         .prepare(
-          `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
-           SELECT ?, o.cliente_id, o.id, 'no_se_presento', json_extract(q.tarifa_json, '$.cargoNoSePresento'), q.moneda, o.conductor_id
-             FROM operaciones o JOIN cotizaciones_viaje q ON q.operacion_id = o.id
-            WHERE o.id = ? AND json_extract(q.tarifa_json, '$.cargoNoSePresento') > 0`,
+          `SELECT o.cliente_id, q.tarifa_json, q.moneda,
+                  (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km,
+                  (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
+                     AND dp.creado_en >= date('now')) AS cobradas_hoy
+             FROM operaciones o JOIN cotizaciones_viaje q ON q.operacion_id = o.id WHERE o.id = ?`,
         )
-        .bind(nuevoId(), id)
-        .run();
+        .bind(id)
+        .first<{
+          cliente_id: string;
+          tarifa_json: string;
+          moneda: string;
+          km: number | null;
+          cobradas_hoy: number;
+        }>();
+      let monto = 0;
+      try {
+        const t = esquemaTarifaViaje.parse(JSON.parse(q?.tarifa_json ?? '{}'));
+        monto = cargoNoSePresentoJusto(t, {
+          kmAlAceptar: q?.km ?? null,
+          cobradasHoy: Number(q?.cobradas_hoy ?? 0),
+        });
+      } catch {
+        console.error('viajes: copia de tarifa dañada en «no se presentó»', id);
+      }
+      if (q && monto > 0) {
+        await db
+          .prepare(
+            `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
+             SELECT ?, o.cliente_id, o.id, 'no_se_presento', ?, ?, o.conductor_id FROM operaciones o WHERE o.id = ?`,
+          )
+          .bind(nuevoId(), monto, q.moneda, id)
+          .run();
+        const deuda = await db
+          .prepare(
+            "SELECT id FROM deudas_pasajero WHERE operacion_id = ? AND motivo = 'no_se_presento'",
+          )
+          .bind(id)
+          .first<{ id: string }>();
+        if (deuda) await despuesDelCargo(c.env, db, q.cliente_id, deuda.id);
+      }
+    }
     return c.json({ ok: true, estado: paso.hacia });
   },
 );
@@ -1165,7 +1247,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       )
       .bind(f.total, espera, operacionId, operacionId),
   ]);
-  await pasarDeudasAlAfectado(db, operacionId, conductorId);
+  await pasarDeudasAlAfectado(c.env, db, operacionId, conductorId);
   const fin = await db
     .prepare('SELECT total_final_centavos FROM viajes WHERE operacion_id = ?')
     .bind(operacionId)
@@ -1174,31 +1256,52 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
 }
 
 /**
- * C-CARGO-AL-AFECTADO (30 oct 2026), como Uber: el cargo de cancelación o de «no se presentó» es del
- * conductor al que le pasó. Si se cobra en un viaje siguiente, quien lo cobra (en efectivo lo tiene en
- * la mano; con tarjeta se le acredita entero) lo devuelve de sus ganancias y va al afectado. Una vez
- * por deuda.
+ * C-CARGO-AL-AFECTADO (30 oct 2026) con el ajuste de C-CANCELACION-JUSTA (2 dic 2026, Richard): el
+ * conductor afectado ya recibió el cargo al cancelar, en su saldo para trabajar (si una deuda vieja no
+ * lo tenía, se le acredita ahora). Lo que el cliente paga en el viaje siguiente es de Divoox: quien lo
+ * cobra (en efectivo lo tiene en la mano; con tarjeta va en su total) lo devuelve de sus ganancias. Una
+ * vez por deuda.
  */
-async function pasarDeudasAlAfectado(db: D1Database, operacionId: string, cobradorId: string) {
+async function pasarDeudasAlAfectado(
+  env: Env | undefined,
+  db: D1Database,
+  operacionId: string,
+  cobradorId: string,
+) {
   const { results } = await db
     .prepare(
-      `SELECT id, conductor_id, monto FROM deudas_pasajero
-        WHERE cobrada_en = ? AND conductor_id IS NOT NULL AND conductor_id <> ?`,
+      `SELECT d.id, d.monto, (SELECT z.pais FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = ?1) AS pais,
+              d.moneda FROM deudas_pasajero d WHERE d.cobrada_en = ?1`,
     )
-    .bind(operacionId, cobradorId)
-    .all<{ id: string; conductor_id: string; monto: number }>();
-  const mov = (usuario: string, monto: number, concepto: string, ref: string) =>
-    db
-      .prepare(
-        `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
-         SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?)`,
-      )
-      .bind(nuevoId(), usuario, monto, concepto, ref, ref);
-  for (const d of results)
+    .bind(operacionId)
+    .all<{ id: string; monto: number; pais: string | null; moneda: string }>();
+  for (const d of results) {
+    await acreditarCancelacion(env, db, d.id);
+    const ref = `deuda-viaje:${d.id}:cobrador`;
     await db.batch([
-      mov(d.conductor_id, d.monto, 'entrega', `deuda-viaje:${d.id}:afectado`),
-      mov(cobradorId, -d.monto, 'ajuste', `deuda-viaje:${d.id}:cobrador`),
+      db
+        .prepare(
+          `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+           SELECT ?, ?, ?, 'ajuste', ? WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?)`,
+        )
+        .bind(nuevoId(), cobradorId, -d.monto, ref, ref),
+      db
+        .prepare(
+          `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+           SELECT ?, ?, 'comisiones', ?, ?, ?, 'cancelacion_recuperada', ?
+            WHERE NOT EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          CUENTA_TUMBITE,
+          d.pais ?? 'VE',
+          d.moneda,
+          d.monto,
+          `${ref}:recuperada`,
+          `${ref}:recuperada`,
+        ),
     ]);
+  }
 }
 
 /**

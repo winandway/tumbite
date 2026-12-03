@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, ErrorApi, enIdioma, estadosDelPais } from '@tumbite/compartido';
+import { AperturasPorConfirmar } from './AperturasPorConfirmar';
+import { type Idioma, ErrorApi, nombreRubro, enIdioma, estadosDelPais } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
@@ -31,6 +32,22 @@ import {
  */
 /** Una fila de `GET /datos/admin/espera-ciudades/personas` (servidor, parte B). Sin código: quien
  * espera su ciudad todavía no tiene ID (sin ciudad real no hay ID). */
+/** C-ESPERA-TIPO-CLARO: un anotado de la lista de espera (sin cuenta) con lo de su tipo. */
+type Anotado = {
+  id: string;
+  tipo: 'comensal' | 'repartidor' | 'restaurante' | string;
+  nombre: string;
+  correo?: string;
+  telefono?: string;
+  vehiculo?: string;
+  negocio?: string;
+  rubro?: string;
+  direccionNegocio?: string;
+  telefonoNegocio?: string;
+  lugarOrigen?: string | null;
+  creadoEn?: string | null;
+};
+
 type Persona = {
   id: string;
   rol: 'repartidor' | 'cliente' | string;
@@ -42,9 +59,9 @@ type Persona = {
 
 const T = {
   es: {
-    titulo: 'Lista de espera por ciudad',
+    titulo: 'Ciudades por abrir',
     ayuda:
-      'Personas que se registraron en una ciudad donde todavía no hay zona abierta. Su cuenta ya está creada. El día que abras una zona que cubre su ciudad, pasan solas a ella y Camila les avisa.',
+      'Cada ciudad donde todavía no hay servicio, con cuántos clientes, conductores y negocios esperan, la de más demanda arriba. Cuentan las cuentas en espera y los anotados de la lista de espera, por la ciudad real de su ubicación. El día que abras una zona que cubre su ciudad, quedan arriba, en «Ciudades recién abiertas», hasta que confirmes la apertura y les avises.',
     pais: 'País',
     estado: 'Estado',
     quien: 'Quién',
@@ -53,7 +70,8 @@ const T = {
       '': 'Todos',
       conductores: 'Conductores',
       clientes: 'Clientes',
-      anonimos: 'Anotados en la web',
+      negocios: 'Negocios',
+      anonimos: 'Sin cuenta todavía',
     } as Record<RolEspera, string>,
     buscar: 'Buscar por ciudad, municipio o estado',
     buscarEtiqueta: 'Buscar',
@@ -64,24 +82,40 @@ const T = {
     ciudad: 'Ciudad',
     conductores: 'Conductores',
     clientes: 'Clientes',
-    anonimos: 'Web',
+    negocios: 'Negocios',
+    anonimos: 'Sin cuenta',
     esperando: 'Esperando',
     desde: 'Desde',
     verPersonas: (c: string) => `Ver quiénes esperan en ${c}`,
     ocultar: 'Ocultar',
     personas: (c: string) => `Quiénes esperan en ${c}`,
-    sinPersonas:
-      'Todavía no hay cuentas aquí: solo personas anotadas en la web con su correo (las ves en «Lista de espera»).',
+    sinPersonas: 'Todavía no hay cuentas aquí.',
     rol: { repartidor: 'Conductor', cliente: 'Cliente' } as Record<string, string>,
+    anotados: 'Anotados sin cuenta',
+    tipoAnotado: {
+      comensal: 'Cliente',
+      repartidor: 'Conductor',
+      restaurante: 'Negocio',
+    } as Record<string, string>,
+    vehiculos: { moto: 'Moto', carro: 'Carro', bicicleta: 'Bicicleta', otro: 'Otro' } as Record<
+      string,
+      string
+    >,
+    telNegocio: 'Teléfono del negocio',
+    porUbicacion: 'Ciudad por su ubicación',
+    completar: 'Completar la ciudad de la lista de espera',
+    completando: 'Completando…',
+    completado: (u: number, c: number, s: number) =>
+      `Listo: ${u} por su ubicación y ${c} por su cuenta.${s ? ` ${s} no tienen ni ubicación ni cuenta.` : ''}`,
     alta: 'Se registró',
     papeles: (n: number) => (n === 1 ? '1 papel subido' : `${n} papeles subidos`),
     abrirFicha: 'Abrir su ficha',
     cargando: 'Cargando…',
   },
   en: {
-    titulo: 'Waitlist by city',
+    titulo: 'Cities to open',
     ayuda:
-      'People who signed up in a city with no open zone yet. Their account already exists. The day you open a zone that covers their city, they move into it on their own and Camila lets them know.',
+      'Every city with no service yet, with how many customers, drivers and businesses are waiting, highest demand first. It counts accounts waiting for their city and people on the waitlist, by the real city of their location. The day you open a zone that covers their city, they show up above, under “Recently opened cities,” until you confirm the opening and notify them.',
     pais: 'Country',
     estado: 'State',
     quien: 'Who',
@@ -90,7 +124,8 @@ const T = {
       '': 'Everyone',
       conductores: 'Drivers',
       clientes: 'Customers',
-      anonimos: 'Signed up on the website',
+      negocios: 'Businesses',
+      anonimos: 'No account yet',
     } as Record<RolEspera, string>,
     buscar: 'Search by city, county or state',
     buscarEtiqueta: 'Search',
@@ -101,15 +136,31 @@ const T = {
     ciudad: 'City',
     conductores: 'Drivers',
     clientes: 'Customers',
-    anonimos: 'Website',
+    negocios: 'Businesses',
+    anonimos: 'No account',
     esperando: 'Waiting',
     desde: 'Since',
     verPersonas: (c: string) => `See who is waiting in ${c}`,
     ocultar: 'Hide',
     personas: (c: string) => `Who is waiting in ${c}`,
-    sinPersonas:
-      'No accounts here yet: only people who left their email on the website (see “Waitlist”).',
+    sinPersonas: 'No accounts here yet.',
     rol: { repartidor: 'Driver', cliente: 'Customer' } as Record<string, string>,
+    anotados: 'On the waitlist, no account',
+    tipoAnotado: {
+      comensal: 'Customer',
+      repartidor: 'Driver',
+      restaurante: 'Business',
+    } as Record<string, string>,
+    vehiculos: { moto: 'Motorcycle', carro: 'Car', bicicleta: 'Bicycle', otro: 'Other' } as Record<
+      string,
+      string
+    >,
+    telNegocio: 'Business phone',
+    porUbicacion: 'City from their location',
+    completar: 'Fill in the waitlist cities',
+    completando: 'Filling in…',
+    completado: (u: number, c: number, s: number) =>
+      `Done: ${u} from their location and ${c} from their account.${s ? ` ${s} have neither a location nor an account.` : ''}`,
     alta: 'Signed up',
     papeles: (n: number) => (n === 1 ? '1 document uploaded' : `${n} documents uploaded`),
     abrirFicha: 'Open their file',
@@ -131,6 +182,25 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
   const [q, setQ] = useState('');
   const [res, setRes] = useState<{ ciudades?: CiudadEspera[]; error?: string } | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
+  const [recarga, setRecarga] = useState(0);
+  const [completando, setCompletando] = useState(false);
+  const [completado, setCompletado] = useState('');
+  async function completar() {
+    setCompletando(true);
+    try {
+      const r = await pedir<{ porUbicacion: number; porCuenta: number; sinDato: number }>(
+        'POST',
+        '/datos/admin/lista-espera/completar',
+        {},
+      );
+      setCompletado(t.completado(r.porUbicacion, r.porCuenta, r.sinDato));
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setCompletado(e instanceof ErrorApi ? e.message : String(e));
+    } finally {
+      setCompletando(false);
+    }
+  }
 
   const consulta = new URLSearchParams();
   if (pais) consulta.set('pais', pais);
@@ -150,7 +220,7 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
     return () => {
       vivo = false;
     };
-  }, [qs, pref.listo]);
+  }, [qs, pref.listo, recarga]);
 
   const todas = res?.ciudades ?? [];
   // Sin texto: lo del país, estado y quién. Con texto: además lo que coincide.
@@ -164,6 +234,7 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
         {t.titulo} <AyudaAqui guia="city-waitlist" idioma={idioma} />
       </h1>
       <p className="pista">{t.ayuda}</p>
+      <AperturasPorConfirmar idioma={idioma} />
       <div className="super-busqueda" role="search">
         <label>
           {t.pais}
@@ -232,6 +303,22 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
         idioma={idioma}
         restablecer={pref.restablecer}
       />
+      <div className="fila-botones">
+        <button
+          type="button"
+          className="boton secundario"
+          disabled={completando}
+          onClick={() => void completar()}
+          data-testid="espera-completar"
+        >
+          {completando ? t.completando : t.completar}
+        </button>
+        {completado ? (
+          <span className="ok" role="status">
+            {completado}
+          </span>
+        ) : null}
+      </div>
       {res?.error ? (
         <p className="error-general" role="alert">
           {res.error}
@@ -254,8 +341,9 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
               <tr>
                 <th scope="col">{t.ciudad}</th>
                 <th scope="col">{t.esperando}</th>
-                <th scope="col">{t.conductores}</th>
                 <th scope="col">{t.clientes}</th>
+                <th scope="col">{t.conductores}</th>
+                <th scope="col">{t.negocios}</th>
                 <th scope="col">{t.anonimos}</th>
                 <th scope="col">{t.desde}</th>
               </tr>
@@ -321,14 +409,15 @@ function FilaCiudad({
         <td>
           <strong data-testid={`espera-n-${c.lugarId}`}>{totalCiudad(c, rol)}</strong>
         </td>
-        <td>{c.conductores}</td>
         <td>{c.clientes}</td>
+        <td>{c.conductores}</td>
+        <td>{c.negocios ?? 0}</td>
         <td>{c.anonimos}</td>
         <td>{fechaSuper(c.desde ?? null, idioma, { estilo: 'fecha' })}</td>
       </tr>
       {abierto ? (
         <tr>
-          <td colSpan={6}>
+          <td colSpan={7}>
             <PersonasCiudad lugarId={c.lugarId} nombre={nombre} base={base} idioma={idioma} />
           </td>
         </tr>
@@ -349,14 +438,25 @@ function PersonasCiudad({
   idioma: Idioma;
 }) {
   const t = enIdioma(T, idioma);
-  const [res, setRes] = useState<{ personas?: Persona[]; error?: string } | null>(null);
+  const [res, setRes] = useState<{
+    personas?: Persona[];
+    anotados?: Anotado[];
+    error?: string;
+  } | null>(null);
   useEffect(() => {
     let vivo = true;
-    pedir<{ personas: Persona[] }>(
+    pedir<{ personas: Persona[]; anotados?: Anotado[] }>(
       'GET',
       `/datos/admin/espera-ciudades/personas?lugarId=${encodeURIComponent(lugarId)}`,
     )
-      .then((r) => vivo && setRes({ personas: Array.isArray(r.personas) ? r.personas : [] }))
+      .then(
+        (r) =>
+          vivo &&
+          setRes({
+            personas: Array.isArray(r.personas) ? r.personas : [],
+            anotados: Array.isArray(r.anotados) ? r.anotados : [],
+          }),
+      )
       .catch(
         (e: unknown) => vivo && setRes({ error: e instanceof ErrorApi ? e.message : String(e) }),
       );
@@ -375,7 +475,9 @@ function PersonasCiudad({
           {res.error}
         </p>
       ) : null}
-      {res?.personas?.length === 0 ? <p className="pista">{t.sinPersonas}</p> : null}
+      {res?.personas?.length === 0 && !res.anotados?.length ? (
+        <p className="pista">{t.sinPersonas}</p>
+      ) : null}
       {res?.personas?.length ? (
         <ul className="super-lista">
           {res.personas.map((p) => (
@@ -393,6 +495,39 @@ function PersonasCiudad({
             </li>
           ))}
         </ul>
+      ) : null}
+      {res?.anotados?.length ? (
+        <>
+          <h3>{t.anotados}</h3>
+          <ul className="super-lista" data-testid="espera-anotados">
+            {res.anotados.map((a) => (
+              <li key={a.id}>
+                <strong>{a.tipo === 'restaurante' && a.negocio ? a.negocio : a.nombre}</strong>{' '}
+                <Insignia tono="apagado">
+                  {new Map(Object.entries(t.tipoAnotado)).get(a.tipo) ?? a.tipo}
+                </Insignia>{' '}
+                {a.tipo === 'restaurante' && a.rubro ? (
+                  <Insignia tono="apagado">{nombreRubro(a.rubro, idioma)}</Insignia>
+                ) : null}{' '}
+                {a.tipo === 'repartidor' && a.vehiculo ? (
+                  <Insignia tono="apagado">
+                    {new Map(Object.entries(t.vehiculos)).get(a.vehiculo) ?? a.vehiculo}
+                  </Insignia>
+                ) : null}
+                <small className="suave">
+                  {' '}
+                  {a.tipo === 'restaurante' ? `${a.nombre} · ` : ''}
+                  {a.direccionNegocio ? `${a.direccionNegocio} · ` : ''}
+                  {a.telefono ? `${a.telefono} · ` : ''}
+                  {a.telefonoNegocio ? `${t.telNegocio}: ${a.telefonoNegocio} · ` : ''}
+                  {a.correo ? `${a.correo} · ` : ''}
+                  {t.alta}: {fechaSuper(a.creadoEn ?? null, idioma, { estilo: 'fecha' })}
+                  {a.lugarOrigen === 'ubicacion' ? ` · ${t.porUbicacion}` : ''}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
     </div>
   );

@@ -22,6 +22,8 @@ const SOPORTE = [
   'aprobaciones-dinero',
   'disputas',
   'viajes',
+  // C-CANCELACION-JUSTA: el tablero de cancelaciones de viajes y sus reglas.
+  'cancelaciones-viaje',
   // C-LUGARES-PROPIOS: los lugares de la ciudad van con los precios del tabulador (viajes).
   'lugares-propios',
   // C-ESTOY-AQUI: las tareas de medición de esos lugares y su aprobación.

@@ -16,6 +16,7 @@ import {
   leerLugar,
   lugarDeFila,
   leerLugarDeFuera,
+  anotarEsperaPorAvisar,
   pasarEsperaLotes,
   respuestaLugar,
   zonaDeLugar,
@@ -23,6 +24,14 @@ import {
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { SQL_CUENTA_INTERNA } from '../whatsappFalta';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  avisarApertura,
+  marcarContactado,
+  pendientesDeContacto,
+  resumenAperturas,
+} from '../aperturaZona';
+import { completarListaEspera } from '../esperaLugar';
+import { limiteIntentos } from '../seguridad';
 import { HORAS_ENTRE_CAMBIOS_CIUDAD } from './conductorPapeles';
 
 /**
@@ -161,7 +170,8 @@ const filtrosEspera = z.object({
     .optional()
     .catch(undefined),
   estado: z.string().trim().toUpperCase().max(3).optional().catch(undefined),
-  rol: z.enum(['repartidor', 'cliente']).optional().catch(undefined),
+  // C-ESPERA-TIPO-CLARO: «restaurante» = los negocios anotados en la lista de espera.
+  rol: z.enum(['repartidor', 'cliente', 'restaurante']).optional().catch(undefined),
 });
 
 /**
@@ -182,9 +192,22 @@ lugarCuenta.get('/admin/espera-ciudades', async (c) => {
   const db = base(c);
   const f = filtrosEspera.parse(c.req.query());
   const al = alcanceEspera(c);
-  const { results } = await db
-    .prepare(
-      `SELECT u.lugar_pais AS pais, u.lugar_estado AS estado, u.lugar_municipio AS municipio,
+  type Fila = {
+    pais: string;
+    estado: string;
+    municipio: string | null;
+    ciudad: string;
+    lugarId: string;
+    conductores: number;
+    clientes: number;
+    desde: string | null;
+  };
+  const { results } =
+    f.rol === 'restaurante'
+      ? { results: [] as Fila[] }
+      : await db
+          .prepare(
+            `SELECT u.lugar_pais AS pais, u.lugar_estado AS estado, u.lugar_municipio AS municipio,
               u.lugar_ciudad AS ciudad, u.lugar_id AS lugarId,
               SUM(u.rol = 'repartidor') AS conductores, SUM(u.rol = 'cliente') AS clientes,
               MIN(u.lugar_en) AS desde
@@ -192,65 +215,100 @@ lugarCuenta.get('/admin/espera-ciudades', async (c) => {
         WHERE ${EN_ESPERA} AND (?1 IS NULL OR u.lugar_pais = ?1) AND (?2 IS NULL OR u.lugar_estado = ?2)
           AND (?3 IS NULL OR u.rol = ?3)${al.sql}
         GROUP BY u.lugar_id ORDER BY COUNT(*) DESC, u.lugar_ciudad LIMIT 500`,
-    )
-    .bind(f.pais ?? null, f.estado ?? null, f.rol ?? null, ...al.valores)
-    .all<{
-      pais: string;
-      estado: string;
-      municipio: string | null;
-      ciudad: string;
-      lugarId: string;
-      conductores: number;
-      clientes: number;
-      desde: string | null;
-    }>();
-  // Los anónimos de la web (lista_espera, por correo): se casan por país y ciudad sin acentos. Con un
-  // filtro de rol se cuentan solo los de ese tipo (comensal = cliente).
-  const anonimos = new Map<string, number>();
+          )
+          .bind(f.pais ?? null, f.estado ?? null, f.rol ?? null, ...al.valores)
+          .all<Fila>();
+  // C-ESPERA-LUGAR-REAL (2 dic 2026): los anotados de la lista de espera, por la ciudad REAL de su
+  // ubicación (lugar_id), de cada tipo: clientes, conductores y negocios. Quien ya tiene cuenta no se
+  // cuenta dos veces (lo cuenta su cuenta); un negocio, salvo que ya tenga su cuenta de comercio.
+  type Anotados = { clientes: number; conductores: number; negocios: number; desde: string | null };
+  const anotados = new Map<string, Anotados & Omit<Fila, 'conductores' | 'clientes' | 'desde'>>();
+  const porNombre = new Map<string, Anotados>();
   if (al.sql === '') {
-    const tipo = f.rol === 'repartidor' ? 'repartidor' : f.rol === 'cliente' ? 'comensal' : null;
+    const tipo =
+      f.rol === 'repartidor' ? 'repartidor' : f.rol === 'cliente' ? 'comensal' : (f.rol ?? null);
+    // Solo los que siguen esperando: sin zona abierta que los cubra (ni al anotarse ni al abrirse una).
+    const SIN_CUENTA = `l.zona_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM apertura_pendientes ap WHERE ap.origen = 'espera' AND ap.destino_id = l.id)
+      AND NOT EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = l.correo
+        AND (l.tipo <> 'restaurante' OR cu.rol = 'restaurante'))`;
+    const { results: conLugar } = await db
+      .prepare(
+        `SELECT l.lugar_pais AS pais, l.lugar_estado AS estado, l.lugar_municipio AS municipio,
+                l.lugar_ciudad AS ciudad, l.lugar_id AS lugarId,
+                SUM(l.tipo = 'comensal') AS clientes, SUM(l.tipo = 'repartidor') AS conductores,
+                SUM(l.tipo = 'restaurante') AS negocios, MIN(l.creado_en) AS desde
+           FROM lista_espera l
+          WHERE l.lugar_id IS NOT NULL AND (?1 IS NULL OR l.tipo = ?1)
+            AND (?2 IS NULL OR l.lugar_pais = ?2) AND (?3 IS NULL OR l.lugar_estado = ?3) AND ${SIN_CUENTA}
+          GROUP BY l.lugar_id LIMIT 2000`,
+      )
+      .bind(tipo, f.pais ?? null, f.estado ?? null)
+      .all<Anotados & Omit<Fila, 'conductores' | 'clientes' | 'desde'>>();
+    for (const w of conLugar) anotados.set(w.lugarId, w);
+    // Los de antes que todavía no tienen su ciudad real: se casan por país y nombre de ciudad.
     const { results: web } = await db
       .prepare(
-        `SELECT upper(pais) AS pais, ciudad, COUNT(*) AS n FROM lista_espera
-          WHERE ciudad <> '' AND tipo IN ('comensal', 'repartidor') AND (?1 IS NULL OR tipo = ?1)
-            AND (?2 IS NULL OR upper(pais) = ?2)
-          GROUP BY upper(pais), lower(ciudad) LIMIT 2000`,
+        `SELECT upper(l.pais) AS pais, l.ciudad, SUM(l.tipo = 'comensal') AS clientes,
+                SUM(l.tipo = 'repartidor') AS conductores, SUM(l.tipo = 'restaurante') AS negocios
+           FROM lista_espera l
+          WHERE l.lugar_id IS NULL AND l.ciudad <> '' AND (?1 IS NULL OR l.tipo = ?1)
+            AND (?2 IS NULL OR upper(l.pais) = ?2) AND ${SIN_CUENTA}
+          GROUP BY upper(l.pais), lower(l.ciudad) LIMIT 2000`,
       )
       .bind(tipo, f.pais ?? null)
-      .all<{ pais: string; ciudad: string; n: number }>();
+      .all<{ pais: string; ciudad: string } & Anotados>();
     for (const w of web) {
       const clave = `${w.pais}|${sinAcentos(w.ciudad)}`;
-      anonimos.set(clave, (anonimos.get(clave) ?? 0) + Number(w.n));
+      const a = porNombre.get(clave) ?? { clientes: 0, conductores: 0, negocios: 0, desde: null };
+      a.clientes += Number(w.clientes ?? 0);
+      a.conductores += Number(w.conductores ?? 0);
+      a.negocios += Number(w.negocios ?? 0);
+      porNombre.set(clave, a);
     }
   }
-  const ciudades = results
-    .map((r) => {
-      const n = anonimos.get(`${r.pais}|${sinAcentos(r.ciudad)}`) ?? 0;
-      return {
-        pais: r.pais,
+  const vacio: Anotados = { clientes: 0, conductores: 0, negocios: 0, desde: null };
+  const fila = (r: Omit<Fila, 'conductores' | 'clientes' | 'desde'>, cuentas: Fila | null) => {
+    const a = anotados.get(r.lugarId) ?? vacio;
+    const v = porNombre.get(`${r.pais}|${sinAcentos(r.ciudad)}`) ?? vacio;
+    const anotadosClientes = Number(a.clientes ?? 0) + v.clientes;
+    const anotadosConductores = Number(a.conductores ?? 0) + v.conductores;
+    const negocios = Number(a.negocios ?? 0) + v.negocios;
+    const desdes = [cuentas?.desde, a.desde].filter(Boolean) as string[];
+    return {
+      pais: r.pais,
+      estado: r.estado,
+      estadoNombre: estadosDelPais(r.pais).find((e) => e.codigo === r.estado)?.nombre ?? r.estado,
+      municipio: r.municipio,
+      ciudad: r.ciudad,
+      lugarId: r.lugarId,
+      lugarEscrito: lugarEscrito({
+        pais: r.pais as LugarCuenta['pais'],
         estado: r.estado,
-        estadoNombre: estadosDelPais(r.pais).find((e) => e.codigo === r.estado)?.nombre ?? r.estado,
-        municipio: r.municipio,
         ciudad: r.ciudad,
-        lugarId: r.lugarId,
-        lugarEscrito: lugarEscrito({
-          pais: r.pais as LugarCuenta['pais'],
-          estado: r.estado,
-          ciudad: r.ciudad,
-        }),
-        conductores: Number(r.conductores ?? 0),
-        clientes: Number(r.clientes ?? 0),
-        anonimos: n,
-        desde: r.desde,
-      };
-    })
+      }),
+      conductores: Number(cuentas?.conductores ?? 0) + anotadosConductores,
+      clientes: Number(cuentas?.clientes ?? 0) + anotadosClientes,
+      negocios,
+      // Cuántos de esos son anotados de la lista de espera (sin cuenta).
+      anonimos: anotadosClientes + anotadosConductores + negocios,
+      desde: desdes.length ? desdes.sort()[0] : null,
+    };
+  };
+  const vistos = new Set(results.map((r) => r.lugarId));
+  const ciudades = [
+    ...results.map((r) => fila(r, r)),
+    // Ciudades donde solo hay anotados (nadie con cuenta todavía).
+    ...[...anotados.values()].filter((a) => !vistos.has(a.lugarId)).map((a) => fila(a, null)),
+  ]
+    .filter((x) => x.conductores + x.clientes + x.negocios > 0)
     .sort(
       (a, b) =>
-        b.conductores + b.clientes + b.anonimos - (a.conductores + a.clientes + a.anonimos) ||
+        b.conductores + b.clientes + b.negocios - (a.conductores + a.clientes + a.negocios) ||
         a.ciudad.localeCompare(b.ciudad),
     );
   return c.json({
-    total: ciudades.reduce((s, x) => s + x.conductores + x.clientes, 0),
+    total: ciudades.reduce((s, x) => s + x.conductores + x.clientes + x.negocios, 0),
     ciudades,
   });
 });
@@ -278,8 +336,30 @@ lugarCuenta.get('/admin/espera-ciudades/personas', async (c) => {
     )
     .bind(lugarId, ...al.valores)
     .all<Record<string, unknown>>();
+  // C-ESPERA-TIPO-CLARO: los anotados de la lista de espera de esa ciudad (sin cuenta), con su tipo y
+  // lo de cada uno: el vehículo del conductor y el nombre, rubro, dirección y teléfono del negocio.
+  const anotados =
+    al.sql === ''
+      ? (
+          await db
+            .prepare(
+              `SELECT l.id, l.tipo, l.nombre, l.correo, l.telefono, l.vehiculo, l.negocio, l.rubro,
+                      l.direccion_negocio AS direccionNegocio, l.telefono_negocio AS telefonoNegocio,
+                      l.lugar_origen AS lugarOrigen, l.origen, l.creado_en AS creadoEn
+                 FROM lista_espera l
+                WHERE l.lugar_id = ? AND l.zona_id IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM apertura_pendientes ap WHERE ap.origen = 'espera' AND ap.destino_id = l.id)
+                  AND NOT EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = l.correo
+                  AND (l.tipo <> 'restaurante' OR cu.rol = 'restaurante'))
+                ORDER BY l.tipo = 'comensal', l.creado_en LIMIT 200`,
+            )
+            .bind(lugarId)
+            .all<Record<string, unknown>>()
+        ).results
+      : [];
   return c.json({
     lugarId,
+    anotados,
     personas: results.map((r) => {
       const lugar = lugarDeFila(r as never);
       return {
@@ -400,10 +480,68 @@ lugarCuenta.post('/admin/zonas/:id/pasar-espera', async (c) => {
   const zona = c.req.param('id');
   if (!(await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(zona).first()))
     throw new ErrorDatos('Esa zona no existe.', undefined, 404);
-  return c.json(
-    await pasarEsperaLotes(c.env, db, zona, {
-      desde: leido.data.desde ?? null,
-      produccion: enProduccion(c),
+  const r = await pasarEsperaLotes(c.env, db, zona, {
+    desde: leido.data.desde ?? null,
+    produccion: enProduccion(c),
+  });
+  // C-ESPERA-APERTURA: los anotados de la lista de espera de la zona también quedan por avisar.
+  if (!r.siguiente) await anotarEsperaPorAvisar(db, zona, enProduccion(c));
+  return c.json(r);
+});
+
+// ───────── C-ESPERA-APERTURA y C-ESPERA-LUGAR-REAL (2 dic 2026, Richard por Gerencia) ─────────
+
+/** `GET /datos/admin/aperturas`: las zonas abiertas con gente por avisar o por contactar. Solo lee. */
+lugarCuenta.get('/admin/aperturas', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ aperturas: await resumenAperturas(base(c)) });
+});
+
+/** `GET /datos/admin/aperturas/:zona/contactos`: negocios y conductores para contactar. Solo lee. */
+lugarCuenta.get('/admin/aperturas/:zona/contactos', async (c) => {
+  exigir(c, 'admin');
+  const idioma = c.req.query('idioma') === 'en' ? 'en' : 'es';
+  return c.json({
+    contactos: await pendientesDeContacto(base(c), c.req.param('zona'), idioma),
+  });
+});
+
+/**
+ * `POST /datos/admin/aperturas/:zona/avisar` `{ confirmo: true }`: el equipo CONFIRMA la apertura y sale
+ * el aviso a quienes esperaban en esa zona (de a AVISOS_POR_VUELTA). Sin la confirmación no sale nada.
+ */
+lugarCuenta.post('/admin/aperturas/:zona/avisar', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c, 'admin');
+  await leerCuerpo(
+    c,
+    z.object({
+      confirmo: z.literal(true, { error: 'Confirma la apertura para mandar el aviso.' }),
     }),
   );
+  const db = base(c);
+  const zona = await db
+    .prepare('SELECT id FROM zonas WHERE id = ? AND activa = 1')
+    .bind(c.req.param('zona'))
+    .first();
+  if (!zona)
+    throw new ErrorDatos('Esa zona no está abierta: abre la zona antes de avisar.', undefined, 409);
+  return c.json(await avisarApertura(c.env, db, c.req.param('zona'), u.id));
+});
+
+/** `PATCH /datos/admin/aperturas/pendientes/:id` `{ contactado }`: marca (o desmarca) el contacto. */
+lugarCuenta.patch('/admin/aperturas/pendientes/:id', async (c) => {
+  const u = exigir(c, 'admin');
+  const { contactado } = await leerCuerpo(c, z.object({ contactado: z.boolean() }));
+  if (!(await marcarContactado(base(c), c.req.param('id'), u.id, contactado)))
+    throw new ErrorDatos('Ese pendiente no existe.', undefined, 404);
+  return c.json({ ok: true });
+});
+
+/**
+ * `POST /datos/admin/lista-espera/completar`: completa la ciudad real de los anotados que todavía no
+ * la tienen (por su ubicación o por el lugar de su cuenta). Solo con el botón del equipo.
+ */
+lugarCuenta.post('/admin/lista-espera/completar', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await completarListaEspera(c.env, base(c)));
 });

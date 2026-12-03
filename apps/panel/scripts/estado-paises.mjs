@@ -11,18 +11,21 @@
 // (GET /datos/web/tarifas/<ciudad>, en src/sitio/tarifasCiudades.json). Un servidor que todavía no
 // conoce las ciudades (sin la clave `ciudades`) no toca nada; una ciudad sin precios publicados (404)
 // se quita, porque la página no puede mostrar precios que el sistema no cobra.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const archivo = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'src',
-  'sitio',
-  'paisesAbiertos.json',
-);
-const archivoTarifas = join(dirname(archivo), 'tarifasCiudades.json');
+// C-GENERADOS-FUERA (2 dic 2026, Gerencia): lo que dice producción va a src/sitio/generado/ (ignorado
+// por git): compilar ya no ensucia la copia de trabajo ni cambia los datos con que corren las pruebas.
+// Los archivos del repositorio (src/sitio/paisesAbiertos.json y tarifasCiudades.json) son los datos
+// FIJOS: las pruebas los leen, y la web los usa solo si no hay nada generado.
+const sitio = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'sitio');
+const carpeta = join(sitio, 'generado');
+const archivo = join(carpeta, 'paisesAbiertos.json');
+const archivoTarifas = join(carpeta, 'tarifasCiudades.json');
+/** Lo último generado; si no hay, los datos fijos del repositorio. */
+const leerGuardado = (generado, fijo) =>
+  JSON.parse(readFileSync(existsSync(generado) ? generado : join(sitio, fijo), 'utf8'));
 const origen = process.env.DIVOOX_ESTADO_URL || 'https://divoox.com';
 
 /** Valida la respuesta: { paises: { XX: [{ id, es, en }] } }. Devuelve null si no sirve. */
@@ -161,7 +164,8 @@ async function pedirTarifas(clave) {
 /** Escribe un archivo solo si cambió (sin fecha adentro: compilar no ensucia el repositorio). */
 function guardar(ruta, datos) {
   const nuevo = `${JSON.stringify(datos, null, 2)}\n`;
-  if (readFileSync(ruta, 'utf8') === nuevo) return false;
+  mkdirSync(carpeta, { recursive: true });
+  if (existsSync(ruta) && readFileSync(ruta, 'utf8') === nuevo) return false;
   writeFileSync(ruta, nuevo);
   return true;
 }
@@ -184,7 +188,7 @@ async function main() {
     return;
   }
   // Un servidor de antes no da las ciudades: se conservan las guardadas.
-  const guardado = JSON.parse(readFileSync(archivo, 'utf8'));
+  const guardado = leerGuardado(archivo, 'paisesAbiertos.json');
   const ciudades = datos.ciudades ?? guardado.ciudades ?? {};
   if (guardar(archivo, { paises: datos.paises, ciudades }))
     console.log(
@@ -192,7 +196,7 @@ async function main() {
     );
   // Un servidor de antes (sin ciudades) no confirma precios: no se toca lo guardado (vacío en el repo).
   if (!datos.ciudades) return;
-  const guardadas = JSON.parse(readFileSync(archivoTarifas, 'utf8')).tarifas ?? {};
+  const guardadas = leerGuardado(archivoTarifas, 'tarifasCiudades.json').tarifas ?? {};
   const { tarifas, avisos } = await tarifasDe(datos.ciudades, guardadas);
   for (const a of avisos) console.warn(`estado-paises: ${a}`);
   if (guardar(archivoTarifas, { tarifas }))

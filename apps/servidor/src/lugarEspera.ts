@@ -5,6 +5,7 @@ import {
   lugarEscrito,
 } from '@tumbite/compartido';
 import { bienvenidaPendiente } from './saldoRegalos';
+import { anotarClienteDeGerente } from './clientesGerente';
 import { mensajeDeCamila } from './camila/cerebro';
 import { personaDeUsuario } from './camila/memoria';
 import { alSaberseLaCiudad, asignarCiudadElegida } from './ciudadConductor';
@@ -280,12 +281,17 @@ export async function aplicarLugar(
   // pendiente (si la ciudad la tiene encendida). Nunca frena.
   if (usuario.rol === 'cliente' && zona)
     await bienvenidaPendiente(env, db, { clienteId: usuario.id, zonaId: zona.id, aparato: null });
+  // C-CLIENTES-GERENTE-OFICIAL: con su ciudad ya sabida, queda bajo el Gerente oficial (si no tiene código).
+  if (usuario.rol === 'cliente' && zona)
+    await anotarClienteDeGerente(db, usuario.id, zona.id).catch((e: unknown) =>
+      console.error('lugar: cliente del Gerente oficial', e),
+    );
   return zona;
 }
 
 // ───────────────────────── Al abrir una zona: los que esperan pasan solos ─────────────────────────
 
-type Candidato = {
+export type Candidato = {
   id: string;
   rol: string;
   nombre: string;
@@ -432,9 +438,9 @@ export async function pasarEspera(
       );
     }
   }
-  // Los que pasaron reciben su aviso SIEMPRE (antes de cualquier otra lectura que pudiera fallar),
-  // aunque otra cuenta del lote haya fallado.
-  await avisarCiudadAbierta(env, db, z, pasados);
+  // C-ESPERA-APERTURA (2 dic 2026): los que pasaron quedan POR AVISAR (antes de cualquier otra
+  // lectura que pudiera fallar). El aviso de apertura sale solo cuando el equipo confirma la apertura.
+  await anotarCuentasPorAvisar(db, z.id, pasados);
   const ultimo = lote.at(-1)?.id ?? null;
   const quedan =
     results.length > tope && ultimo
@@ -464,6 +470,106 @@ export async function pasarEspera(
 }
 
 /**
+ * C-ESPERA-APERTURA (2 dic 2026, Richard por Gerencia: «el aviso sale solo después de que el equipo
+ * confirme la apertura, nunca sin querer»). Las cuentas que pasaron a la zona quedan por avisar; los
+ * conductores, además, pendientes para contactar. Una fila por cuenta y zona (repetir no duplica).
+ */
+async function anotarCuentasPorAvisar(
+  db: D1Database,
+  zonaId: string,
+  pasados: readonly Candidato[],
+) {
+  if (!pasados.length) return;
+  await db.batch(
+    pasados.map((p) =>
+      db
+        .prepare(
+          `INSERT INTO apertura_pendientes (id, zona_id, origen, destino_id, tipo, nombre, contacto)
+           VALUES (?, ?, 'cuenta', ?, ?, ?, ?) ON CONFLICT(zona_id, origen, destino_id) DO NOTHING`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          zonaId,
+          p.id,
+          p.rol === 'repartidor' ? 'conductor' : 'cliente',
+          p.nombre.slice(0, 80),
+          p.rol === 'repartidor' ? 'pendiente' : '',
+        ),
+    ),
+  );
+}
+
+/**
+ * C-ESPERA-APERTURA: los anotados de la lista de espera (sin cuenta o con ella) cuyo punto cae en la
+ * zona que se abre quedan por avisar; los negocios y los conductores, además, pendientes para
+ * contactar. Devuelve cuántos se anotaron. Nunca manda nada.
+ */
+export async function anotarEsperaPorAvisar(
+  db: D1Database,
+  zonaId: string,
+  produccion: boolean,
+): Promise<number> {
+  const z = await db
+    .prepare('SELECT id, nombre, pais, lat, lng, radio_km, activa FROM zonas WHERE id = ?')
+    .bind(zonaId)
+    .first<{
+      id: string;
+      nombre: string;
+      pais: string;
+      lat: number;
+      lng: number;
+      radio_km: number;
+      activa: number;
+    }>();
+  if (!z || Number(z.activa) !== 1) return 0;
+  if (z.id === ZONA_REVISION_TIENDAS || (produccion && ZONA_DE_PRUEBA.test(z.nombre))) return 0;
+  const caja = await cajaDeZona(db, z);
+  if (!caja) return 0;
+  const pais = z.pais.toUpperCase();
+  const { results } = await db
+    .prepare(
+      `SELECT l.id, l.tipo, l.nombre, COALESCE(l.lugar_lat, l.lat) AS lat, COALESCE(l.lugar_lng, l.lng) AS lng
+         FROM lista_espera l
+        WHERE COALESCE(l.lugar_lat, l.lat) BETWEEN ? AND ? AND COALESCE(l.lugar_lng, l.lng) BETWEEN ? AND ?
+          AND NOT EXISTS (SELECT 1 FROM apertura_pendientes a
+                           WHERE a.zona_id = ? AND a.origen = 'espera' AND a.destino_id = l.id)
+        LIMIT 500`,
+    )
+    .bind(caja.minLat, caja.maxLat, caja.minLng, caja.maxLng, z.id)
+    .all<{ id: string; tipo: string; nombre: string; lat: number; lng: number }>();
+  const dentro: typeof results = [];
+  for (const f of results) {
+    const zona = await zonaDeLugar(
+      db,
+      { pais: pais as LugarCuenta['pais'], lat: f.lat, lng: f.lng },
+      produccion,
+    );
+    if (zona?.id === z.id) dentro.push(f);
+  }
+  if (!dentro.length) return 0;
+  const tipoDe = (t: string) =>
+    t === 'restaurante' ? 'negocio' : t === 'repartidor' ? 'conductor' : 'cliente';
+  await db.batch(
+    dentro.map((f) =>
+      db
+        .prepare(
+          `INSERT INTO apertura_pendientes (id, zona_id, origen, destino_id, tipo, nombre, contacto)
+           VALUES (?, ?, 'espera', ?, ?, ?, ?) ON CONFLICT(zona_id, origen, destino_id) DO NOTHING`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          z.id,
+          f.id,
+          tipoDe(f.tipo),
+          f.nombre.slice(0, 80),
+          f.tipo === 'comensal' ? '' : 'pendiente',
+        ),
+    ),
+  );
+  return dentro.length;
+}
+
+/**
  * Pasa UNA cuenta. El conductor en un solo lote de escritura (ficha con su ciudad elegida + cuenta con
  * su zona), los dos con la condición «todavía en espera»: si algo falla, no cambia nada y la cuenta
  * sigue en espera para el próximo paso; si otra llamada ya la pasó, aquí no cambia nada. Su ID y su
@@ -479,6 +585,11 @@ async function pasarUna(env: Env, db: D1Database, zonaId: string, cand: Candidat
       )
       .bind(zonaId, cand.id)
       .run();
+    // C-CLIENTES-GERENTE-OFICIAL: el cliente que esperaba su ciudad queda bajo su Gerente oficial.
+    if (r.meta.changes && cand.rol === 'cliente')
+      await anotarClienteDeGerente(db, cand.id, zonaId).catch((e: unknown) =>
+        console.error('espera: cliente del Gerente oficial', cand.id, e),
+      );
     return Boolean(r.meta.changes);
   }
   const [, cuenta] = await db.batch([
@@ -585,7 +696,13 @@ export async function pasarEsperaAlAbrir(
   produccion: boolean,
 ): Promise<ResultadoPaso | null> {
   try {
-    return await pasarEsperaLotes(env, db, zonaId, { produccion });
+    const r = await pasarEsperaLotes(env, db, zonaId, { produccion });
+    // C-ESPERA-APERTURA: también los anotados de la lista de espera (por avisar, nunca avisados aquí).
+    await anotarEsperaPorAvisar(db, zonaId, produccion).catch(async (e: unknown) => {
+      console.error('espera: no se pudo anotar la lista de espera de la zona', zonaId, e);
+      await guardarError(db, 'ESPERA', `espera/${zonaId}/lista`, e).catch(() => undefined);
+    });
+    return r;
   } catch (e) {
     console.error('espera: no se pudo pasar a los que esperan', zonaId, e);
     await guardarError(db, 'ESPERA', `espera/${zonaId}`, e).catch(() => undefined);
@@ -634,7 +751,7 @@ export function textoCiudadAbierta(
  * falta» si su plantilla está aprobada, con TODAS sus compuertas (consentimiento, país, tope del día,
  * 24 horas, tres por paso). Nunca frena el paso.
  */
-async function avisarCiudadAbierta(
+export async function avisarCiudadAbierta(
   env: Env,
   db: D1Database,
   z: { id: string; nombre: string; pais: string },

@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
 import type { Idioma } from '@tumbite/compartido';
 import type { Estado, Lugar } from './cobertura';
-import FOTO from './paisesAbiertos.json';
+import FIJO from './paisesAbiertos.json';
+
+/**
+ * C-GENERADOS-FUERA: lo que dijo producción al compilar (src/sitio/generado/, ignorado por git); si no
+ * hay, o en las pruebas, los datos fijos del repositorio.
+ */
+const GENERADO = Object.values(
+  import.meta.glob<{ paises: unknown; ciudades?: unknown }>('./generado/paisesAbiertos.json', {
+    eager: true,
+    import: 'default',
+  }),
+)[0];
+const FOTO = (import.meta.env.MODE !== 'test' && GENERADO) || FIJO;
 
 /**
  * C-PAIS-ABIERTO-SIN-PRONTO (25 nov 2026, Venezuela y todos los países): un país con al menos un

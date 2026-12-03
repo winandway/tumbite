@@ -246,6 +246,36 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
+  // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
+  [
+    'Este viaje ya no admite cambiar el destino.',
+    'This ride’s destination can’t be changed anymore.',
+  ],
+  [
+    'Un envío no admite cambiar la dirección de entrega. Si necesitas otra, cancela y pide otro envío.',
+    'A delivery’s drop-off address can’t be changed. If you need another one, cancel and request a new delivery.',
+  ],
+  [
+    'Este viaje tiene precio de la zona: no admite cambiar el destino. Si necesitas ir a otro lugar, pide otro viaje.',
+    'This ride has a local fixed price: its destination can’t be changed. If you need to go somewhere else, request another ride.',
+  ],
+  ['Mira el precio nuevo antes de confirmar.', 'Check the new price before you confirm.'],
+  [
+    'El precio del viaje cambió. Revísalo y confirma otra vez.',
+    'The ride price changed. Check it and confirm again.',
+  ],
+  [
+    'Con tarjeta, el precio no puede subir después de pedir el viaje. Elige un destino que no suba el precio o pide otro viaje.',
+    'With a card, the price can’t go up after you request the ride. Choose a destination that doesn’t raise the price, or request another ride.',
+  ],
+  [
+    'Ya cambiaste el destino de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
+    'You’ve changed this ride’s destination many times. If you need another change, tell your driver.',
+  ],
+  [
+    'El precio con ese destino cambió. Revísalo y confirma otra vez.',
+    'The price with that destination changed. Check it and confirm again.',
+  ],
   // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS (14 nov 2026, bloque propio)
   [
     'Ya cambiaste las paradas de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
@@ -1253,6 +1283,25 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe la dirección del restaurante.', 'Enter the restaurant address.'],
   ['Escribe la placa del vehículo.', 'Enter the vehicle’s license plate.'],
   ['Escribe tu ciudad.', 'Enter your city.'],
+  // C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA (2 dic 2026).
+  [
+    'Escribe tu ciudad o pueblo, no solo el estado o el país.',
+    'Enter your city or town, not just the state or country.',
+  ],
+  ['Elige qué vende tu negocio.', 'Choose what your business sells.'],
+  ['Escribe la dirección de tu negocio.', 'Enter your business address.'],
+  ['Escribe el teléfono de tu negocio.', 'Enter your business phone number.'],
+  ['Elige con qué vehículo vas a repartir.', 'Choose the vehicle you’ll deliver with.'],
+  ['Confirma la apertura para mandar el aviso.', 'Confirm the opening to send the notice.'],
+  [
+    'Esa zona no está abierta: abre la zona antes de avisar.',
+    'That zone isn’t open: open the zone before sending the notice.',
+  ],
+  ['Ese pendiente no existe.', 'That item doesn’t exist.'],
+  [
+    'La mejora de redacción no está disponible en este momento. Tu texto quedó igual.',
+    'Writing help isn’t available right now. Your text stayed the same.',
+  ],
   ['Escribe tu contraseña actual.', 'Enter your current password.'],
   ['Escribe tu contraseña para confirmar.', 'Enter your password to confirm.'],
   ['Escribe tu contraseña.', 'Enter your password.'],
@@ -2777,6 +2826,12 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-CANCELACION-JUSTA (2 dic 2026): la suspensión por strikes (apagada hasta que el equipo la encienda).
+  [
+    /^Tu cuenta no puede pedir viajes hasta el (\S+) por cancelar viajes cuando tu conductor ya iba en camino\.$/,
+    (m) =>
+      `Your account can’t request rides until ${m[1]} for canceling rides after your driver was already on the way.`,
+  ],
   // C-PAGO-DIVIDIDO: el rango de la parte por Pago Móvil.
   [
     /^Por Pago Móvil puedes mandar entre ([\d.]+) y ([\d.]+) ([A-Z]{3}); el resto va en efectivo\.$/,

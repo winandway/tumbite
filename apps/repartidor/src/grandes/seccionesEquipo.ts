@@ -15,3 +15,42 @@ export function seccionesEquipo<P extends { puede: boolean; estado: 'miembro' | 
     pendientes: miembros.filter((p) => !p.puede),
   };
 }
+
+/**
+ * C-ESTADO-MIEMBRO (2 dic 2026, Richard por Gerencia: Yusbaldo preguntó dónde ve lo que le falta a su
+ * gente) — todos los países. Una sola lista en «Mi equipo»: primero quien tiene algo pendiente (lo que el
+ * Gerente tiene que resolver) y después quien ya puede trabajar; dentro de cada grupo, primero quien está
+ * conectado o en una carrera. Sin cambiar el orden de llegada entre iguales.
+ */
+export function ordenEquipo<P extends { puede: boolean; conectado: boolean; trabajando?: boolean }>(
+  personas: readonly P[],
+): P[] {
+  const peso = (p: P) => (p.puede ? 2 : 0) + (p.conectado || p.trabajando ? 0 : 1);
+  return personas
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => peso(a.p) - peso(b.p) || a.i - b.i)
+    .map((x) => x.p);
+}
+
+/**
+ * C-ESTADO-MIEMBRO: «hace 5 min», «hace 2 h», «hace 3 días» desde la última vez que la app mandó su
+ * ubicación (fecha de la base en UTC, «2026-12-01 10:00:00»). Vacío si no se sabe.
+ */
+export function haceCuanto(
+  vistoEn: string | null | undefined,
+  idioma: 'es' | 'en',
+  ahora = Date.now(),
+): string {
+  if (!vistoEn) return '';
+  const t = new Date(`${vistoEn.replace(' ', 'T')}${vistoEn.endsWith('Z') ? '' : 'Z'}`).getTime();
+  if (Number.isNaN(t)) return '';
+  const min = Math.max(0, Math.floor((ahora - t) / 60_000));
+  const en = idioma === 'en';
+  if (min < 1) return en ? 'just now' : 'hace un momento';
+  if (min < 60) return en ? `${min} min ago` : `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return en ? `${h} h ago` : `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  if (en) return d === 1 ? '1 day ago' : `${d} days ago`;
+  return d === 1 ? 'hace 1 día' : `hace ${d} días`;
+}

@@ -268,3 +268,30 @@ export async function conPermisoIaDelChat(db: D1Database) {
     )
     .run();
 }
+
+/**
+ * C-CANCELACION-JUSTA: el conductor de la operación aceptó a `kmAlAceptar` km de la recogida y su GPS
+ * (reciente) lo pone ahora a `kmAhora` km: se acercó lo que cobra una cancelación.
+ */
+export async function avanzarConductor(
+  DB: D1Database,
+  operacionId: string,
+  p: { kmAlAceptar?: number; kmAhora?: number } = {},
+) {
+  const o = await DB.prepare(
+    'SELECT o.conductor_id, v.origen_lat, v.origen_lng FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?',
+  )
+    .bind(operacionId)
+    .first<{ conductor_id: string; origen_lat: number; origen_lng: number }>();
+  if (!o) throw new Error('avanzarConductor: no hay operación');
+  await DB.prepare(
+    'UPDATE ofertas_operacion SET km = ? WHERE operacion_id = ? AND conductor_id = ?',
+  )
+    .bind(p.kmAlAceptar ?? 2, operacionId, o.conductor_id)
+    .run();
+  await DB.prepare(
+    "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+  )
+    .bind(o.origen_lat + (p.kmAhora ?? 0.5) / 111.2, o.origen_lng, o.conductor_id)
+    .run();
+}

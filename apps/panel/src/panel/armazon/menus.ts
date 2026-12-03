@@ -336,7 +336,7 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'signup-reminders',
     ],
   ],
-  // C-REGISTRO-TODO-EL-PAIS: «Espera por ciudad» es un dato para decidir dónde abrir, sin número.
+  // C-REGISTRO-TODO-EL-PAIS: «Ciudades por abrir» es un dato para decidir dónde abrir, sin número.
   [
     g.personas,
     [
