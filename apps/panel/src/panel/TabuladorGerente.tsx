@@ -93,7 +93,7 @@ const T = {
     importar: 'Tienes {n} precios guardados en la página de referencia.',
     importarBoton: 'Mandarlos a Divoox',
     importando: 'Mandando {i} de {n}…',
-    importado: 'Tus precios se enviaron a Divoox ✅ ({n}). Abajo ves en qué quedó cada uno.',
+    importado: 'Tus precios se enviaron a Divoox ({n}). Abajo ves en qué quedó cada uno.',
     error: 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.',
     confirmar: 'Confirmar',
   },
@@ -128,7 +128,7 @@ const T = {
     importar: 'You have {n} prices saved on the reference page.',
     importarBoton: 'Send them to Divoox',
     importando: 'Sending {i} of {n}…',
-    importado: 'Your prices were sent to Divoox ✅ ({n}). See below how each one ended up.',
+    importado: 'Your prices were sent to Divoox ({n}). See below how each one ended up.',
     error: 'Could not save. Check your connection and try again.',
     confirmar: 'Confirm',
   },
@@ -159,7 +159,7 @@ export function leerImportacion(hash: string): FilaImportada[] {
  * C-TABULADOR-ENVIO-SOLO (2 dic 2026, Richard por Gerencia: «nunca más un texto que diga que algo quedó
  * guardado sin guardarlo»). La página de referencia abre este enlace con `auto=1` cuando el equipo
  * tiene precios sin enviar: el panel los manda solo y vuelve a la página (solo a la del sitio de
- * progreso de Divoox) con `#enviado=<firma>`, donde se dice «Tus precios se enviaron a Divoox ✅».
+ * progreso de Divoox) con `#enviado=<firma>`, donde se dice «Tus precios se enviaron a Divoox».
  */
 const VUELTA_PERMITIDA = /^https:\/\/divoox-progreso\.sitios\.dev\//;
 export function leerEnvioAutomatico(hash: string): {

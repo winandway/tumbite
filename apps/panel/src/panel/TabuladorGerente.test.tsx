@@ -142,7 +142,7 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
         expect.objectContaining({ servicio: 'carro', precio: 250, lugar: 'Castillito' }),
       ]),
     );
-    expect(await screen.findByText(/Tus precios se enviaron a Divoox ✅/)).toBeTruthy();
+    expect(await screen.findByText(/Tus precios se enviaron a Divoox \(/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Mandarlos a Divoox' })).toBeNull();
   });
 
