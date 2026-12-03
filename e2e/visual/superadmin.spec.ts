@@ -197,6 +197,59 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 
+  // C-FICHA-CIUDAD-REAL y C-BONO-FALTA-CELULAR (3 dic 2026, Gerencia): la ficha del cliente dice su
+  // ciudad real sin servicio (nunca una raya), su saldo en cero con el bono pendiente por el celular y
+  // el botón de Soporte para reenviarle el código. Datos fijos de EJEMPLO para comparar el DISEÑO.
+  test('Ficha del cliente', async ({ page }) => {
+    const ID = 'cli-ejemplo-ficha';
+    await page.route(new RegExp(`/datos/admin/clientes/${ID}$`), (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          cliente: {
+            id: ID,
+            nombre: 'Cliente de Ejemplo',
+            correo: 'c•••@ejemplo.com',
+            telefono: '+58 ••• ••• 0000',
+            telefonoVerificado: false,
+            correoConfirmado: false,
+            fechaNacimiento: null,
+            alta: '2026-12-01 10:00:00',
+            ciudad: 'Pueblo de Ejemplo',
+            sinServicio: true,
+            pedidos: 0,
+            gastado: 0,
+            compras: [],
+            quejas: [],
+            bono: { estado: 'pendiente', motivo: 'falta_celular', monto: 500, moneda: 'USD' },
+          },
+        }),
+      }),
+    );
+    await page.route(new RegExp(`/datos/admin/saldo-clientes/${ID}$`), (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ saldo: 0, regalo: 0, prepago: 0, moneda: 'USD' }),
+      }),
+    );
+    await abrir(page, `customers/${ID}`);
+    const cabecera = page.getByTestId('cabecera-cliente');
+    await expect(cabecera.getByTestId('reenviar-codigo')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('ficha-cliente-ciudad')).toHaveText(
+      idioma() === 'en' ? 'Pueblo de Ejemplo · no service yet' : 'Pueblo de Ejemplo · sin servicio',
+    );
+    await quieta(page);
+    await expect(cabecera).toHaveScreenshot('super-ficha-cliente-cabecera.png', {
+      stylePath: ESTABLE,
+    });
+    await expect(
+      page.getByTestId('ficha-cliente-ciudad').locator('xpath=ancestor::dl'),
+    ).toHaveScreenshot('super-ficha-cliente-datos.png', {
+      mask: [page.locator('time'), page.getByText(FECHA_REAL)],
+      stylePath: ESTABLE,
+    });
+  });
+
   // C-COMERCIOS-REVISOR (2 dic 2026, Richard por Gerencia): «Comercios» debajo de «Clientes», con lo
   // que el revisor automático le pidió a cada uno y los que necesitan a una persona arriba. Datos fijos
   // de EJEMPLO para comparar el DISEÑO.

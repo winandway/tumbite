@@ -1016,7 +1016,7 @@ superadmin.get('/admin/clientes/:id', async (c) => {
   const id = c.req.param('id');
   const u = await db
     .prepare(
-      `SELECT u.id, u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.idioma, u.creado_en, u.correo_confirmado_en, u.telefono_verificado_en, u.zona_id, u.activo, u.es_prueba, z.nombre AS ciudad
+      `SELECT u.id, u.nombre, u.correo, u.telefono, u.fecha_nacimiento, u.idioma, u.creado_en, u.correo_confirmado_en, u.telefono_verificado_en, u.zona_id, u.activo, u.es_prueba, z.nombre AS ciudad, u.lugar_ciudad
        FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id WHERE u.id = ? AND u.rol = 'cliente'`,
     )
     .bind(id)
@@ -1074,7 +1074,10 @@ superadmin.get('/admin/clientes/:id', async (c) => {
       correoEstado: await estadoCorreoDe(db, id),
       historialCorreo: await historialCorreoDe(db, id),
       activo: Number(u.activo ?? 1) === 1,
-      ciudad: u.ciudad ? String(u.ciudad) : null,
+      // C-FICHA-CIUDAD-REAL (3 dic 2026, Gerencia): como el tablero de Clientes, la ciudad real que dio
+      // al registrarse aunque todavía no tenga servicio («Caja Seca · sin servicio»); nunca una raya.
+      ciudad: u.ciudad ? String(u.ciudad) : u.lugar_ciudad ? String(u.lugar_ciudad) : null,
+      sinServicio: !u.ciudad && Boolean(u.lugar_ciudad),
       notaRepartidores: {
         promedio: notas?.promedio == null ? null : Math.round(Number(notas.promedio) * 10) / 10,
         cuantas: Number(notas?.n ?? 0),

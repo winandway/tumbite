@@ -210,3 +210,29 @@ describe('C-CLIENTES-CIUDAD-REAL · nadie sale «sin ciudad» si dio su ciudad',
     expect(r.datos.sinCiudad7d).toBe(1);
   });
 });
+
+describe('C-FICHA-CIUDAD-REAL · la ficha del cliente dice su ciudad real, como el tablero', () => {
+  it('sin servicio: «Caja Seca» con su marca; con servicio: su zona; sin ningún dato: nada', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Equipo Divoox');
+    const sql = (q: string, ...v: unknown[]) =>
+      m.DB.prepare(q)
+        .bind(...v)
+        .run();
+    const caja = await m.cuenta('cliente', 'Ana Espera');
+    await sql(
+      "UPDATE usuarios SET zona_id = NULL, lugar_pais = 'VE', lugar_ciudad = 'Caja Seca', lugar_id = 'gn:3647462', lugar_espera = 1 WHERE id = ?",
+      caja.id,
+    );
+    const miami = await m.cuenta('cliente', 'Luis Miami');
+    await sql('UPDATE usuarios SET zona_id = ? WHERE id = ?', ZONA, miami.id);
+    const nada = await m.cuenta('cliente', 'Sin Dato');
+    await sql('UPDATE usuarios SET zona_id = NULL, lugar_ciudad = NULL WHERE id = ?', nada.id);
+    const ficha = async (id: string) =>
+      (await m.llamar('GET', `/datos/admin/clientes/${id}`, undefined, admin.token)).datos.cliente;
+    expect(await ficha(caja.id)).toMatchObject({ ciudad: 'Caja Seca', sinServicio: true });
+    expect((await ficha(miami.id)).sinServicio).toBe(false);
+    expect((await ficha(miami.id)).ciudad).toBeTruthy();
+    expect(await ficha(nada.id)).toMatchObject({ ciudad: null, sinServicio: false });
+  });
+});
