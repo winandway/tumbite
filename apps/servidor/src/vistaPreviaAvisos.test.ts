@@ -17,7 +17,7 @@ const r = reglas as {
     o: {
       vivas: string[];
       existentes?: string[];
-      quietas?: string[];
+      fusionadas?: string[];
       propio?: string;
       tope?: number;
       margen?: number;
@@ -38,7 +38,7 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
   it('borra los de ramas que ya no existen o ya están en main; deja los vivos y los que no son de vistas previas', () => {
     const avisos = [
       aviso('divoox-preview-pago-dividido', 1),
-      aviso('divoox-preview-gerentes-zona', 2),
+      aviso('divoox-preview-gerentes-zona', AHORA - 60),
       aviso('divoox-preview-robot-c', 3),
       { id: 'we_staging', url: 'https://staging.tumbite.com/datos/stripe/aviso', created: 0 },
     ];
@@ -108,38 +108,48 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
   });
 
   it('con menos de 3 lugares libres después de podar, alarma', () => {
-    const vivos = Array.from({ length: 14 }, (_, i) => aviso(`divoox-preview-r${i}`, i));
-    const p = r.planPodaAvisos(vivos, { vivas: vivos.map((_, i) => `divoox-preview-r${i}`) });
+    const vivos = Array.from({ length: 14 }, (_, i) =>
+      aviso(`divoox-preview-r${i}`, AHORA - 60 - i),
+    );
+    const p = r.planPodaAvisos(vivos, {
+      vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+      ahora: AHORA,
+    });
     expect(p.borrar).toEqual([]);
     expect(p.libres).toBe(2);
     expect(p.alarma).toBe(true);
     const ok = r.planPodaAvisos(vivos.slice(0, 13), {
       vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+      ahora: AHORA,
     });
     expect(ok.alarma).toBe(false);
   });
 
-  it('una rama abierta que lleva más de 24 horas sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
-    // Autorizado por Gerencia el 3 dic 2026: el aviso se rehace solo en su próxima subida.
+  // 3 dic 2026, autorizado por Gerencia: 13 ramas activas a la vez llenaban los 13 lugares. El aviso
+  // solo hace falta mientras corre la vuelta (menos de una hora) y «abrir» lo rehace en cada subida.
+  it('suelta el aviso de CUALQUIER vista previa con más de 3 horas, abierta o no; nunca los de otros proyectos', () => {
     const p = r.planPodaAvisos(
       [
-        aviso('divoox-preview-quieta', AHORA - 30 * 3600),
-        aviso('divoox-preview-activa', AHORA - 30 * 3600),
-        aviso('divoox-preview-quieta-recien', AHORA - 3600),
-        { id: 'we_yadominios', url: 'https://app.yadominios.com/ipn.php?gateway_id=3', created: 0 },
-        { id: 'we_alira', url: 'https://staging.aliramoney.com/api/webhooks/stripe', created: 0 },
+        aviso('divoox-preview-abierta-vieja', AHORA - 4 * 3600),
+        aviso('divoox-preview-abierta-nueva', AHORA - 3600),
+        { id: 'we_yadominios', url: 'https://www.yadominios.com/paymentpage.php', created: 0 },
       ],
       {
-        vivas: ['divoox-preview-quieta', 'divoox-preview-activa', 'divoox-preview-quieta-recien'],
-        existentes: [
-          'divoox-preview-quieta',
-          'divoox-preview-activa',
-          'divoox-preview-quieta-recien',
-        ],
-        quietas: ['divoox-preview-quieta', 'divoox-preview-quieta-recien'],
+        vivas: ['divoox-preview-abierta-vieja', 'divoox-preview-abierta-nueva'],
+        existentes: ['divoox-preview-abierta-vieja', 'divoox-preview-abierta-nueva'],
         ahora: AHORA,
       },
     );
-    expect(p.borrar).toEqual(['we_divoox-preview-quieta']);
+    expect(p.borrar).toEqual(['we_divoox-preview-abierta-vieja']);
+  });
+
+  it('la rama ya fusionada en main suelta su aviso al instante, sin esperar las 3 horas', () => {
+    const p = r.planPodaAvisos([aviso('divoox-preview-fusionada-recien', AHORA - 600)], {
+      vivas: ['divoox-preview-fusionada-recien'],
+      existentes: ['divoox-preview-fusionada-recien'],
+      fusionadas: ['divoox-preview-fusionada-recien'],
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual(['we_divoox-preview-fusionada-recien']);
   });
 });

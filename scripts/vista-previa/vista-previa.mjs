@@ -37,7 +37,6 @@ import {
   configWorker,
   nombreVistaPrevia,
   planPodaAvisos,
-  QUIETA_S,
   sqlSemillaConfig,
   urlAvisoStripe,
   urlVistaPrevia,
@@ -145,7 +144,25 @@ function vistasDeRamas() {
   const repo = process.env.GITHUB_REPOSITORY ?? 'winandway/tumbite';
   const vivas = [];
   const existentes = [];
-  const quietas = [];
+  const fusionadas = [];
+  // C-STRIPE-AVISOS-PODA: para saber si una rama ya está fusionada aunque la hayan rebasado al subirla
+  // (sus commits tienen otro código en main), se compara su contenido con `git cherry`.
+  let conHistoria = true;
+  try {
+    execFileSync(
+      'git',
+      [
+        'fetch',
+        '--quiet',
+        'origin',
+        '+refs/heads/main:refs/remotes/origin/main',
+        '+refs/heads/fase-*:refs/remotes/origin/fase-*',
+      ],
+      { stdio: 'ignore' },
+    );
+  } catch {
+    conHistoria = false;
+  }
   for (const l of lineas) {
     const r = l.split('refs/heads/')[1];
     if (!r) continue;
@@ -161,19 +178,23 @@ function vistasDeRamas() {
       adelante = 1;
     }
     if (adelante > 0) vivas.push(nombreVistaPrevia(r));
-    // C-STRIPE-AVISOS-PODA: la última subida de la rama. Si GitHub no contesta, no cuenta como quieta.
-    try {
-      const fecha = execFileSync(
-        'gh',
-        ['api', `repos/${repo}/branches/${r}`, '--jq', '.commit.commit.committer.date'],
-        { encoding: 'utf8' },
-      ).trim();
-      if (Date.now() - Date.parse(fecha) > QUIETA_S * 1000) quietas.push(nombreVistaPrevia(r));
-    } catch {
-      // Sin respuesta: la rama se trata como activa.
+    // Ya fusionada: nada por delante de main, o todos sus commits ya tienen su igual en main.
+    if (adelante === 0) fusionadas.push(nombreVistaPrevia(r));
+    else if (conHistoria) {
+      try {
+        const commits = execFileSync('git', ['cherry', 'origin/main', `origin/${r}`], {
+          encoding: 'utf8',
+        })
+          .split('\n')
+          .filter(Boolean);
+        if (commits.length && commits.every((x) => x.startsWith('-')))
+          fusionadas.push(nombreVistaPrevia(r));
+      } catch {
+        // Sin historia para comparar: se trata como abierta.
+      }
     }
   }
-  return { vivas, existentes, quietas };
+  return { vivas, existentes, fusionadas };
 }
 
 /**
@@ -182,8 +203,8 @@ function vistasDeRamas() {
  */
 async function podarAvisos(sk, propio = null, { ensayo = false } = {}) {
   const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
-  const { vivas, existentes, quietas } = vistasDeRamas();
-  const plan = planPodaAvisos(data, { vivas, existentes, quietas, propio });
+  const { vivas, existentes, fusionadas } = vistasDeRamas();
+  const plan = planPodaAvisos(data, { vivas, existentes, fusionadas, propio });
   // Antes de borrar, la lista de lo que se borra (y nada que no sea de una vista previa).
   for (const id of plan.borrar)
     console.log(

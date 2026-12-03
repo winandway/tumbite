@@ -152,41 +152,31 @@ export function nombreDeAviso(url) {
  */
 export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
 
-/**
- * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 24
- * horas sin subir nada suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
- * (`avisoStripe` lo crea en cada publicación). Los avisos que no son de vistas previas (los de otros
- * proyectos de la misma cuenta) nunca se tocan.
- */
-export const QUIETA_S = 24 * 3600;
-
 export function planPodaAvisos(
   avisos,
   {
-    vivas,
     existentes = null,
-    quietas = [],
+    fusionadas = [],
     propio = null,
     tope = TOPE_AVISOS_STRIPE,
     margen = MARGEN_AVISOS_STRIPE,
     ahora = Math.floor(Date.now() / 1000),
   },
 ) {
-  const abiertas = new Set(vivas);
-  // C-STRIPE-AVISOS-PODA (2 dic 2026): la gracia de dos días protege a una vista previa recién abierta
-  // de una rama que SIGUE existiendo (aunque ya esté entera en main). Si la rama ya se borró, su aviso
-  // se va enseguida: las ramas se fusionan y se borran en horas, y con la gracia para todas Stripe
-  // llegó a 16 de 16 sin que la poda borrara ninguno.
+  // C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): el aviso solo hace falta mientras corre
+  // la vuelta de su vista previa (menos de una hora) y «abrir» lo rehace en cada subida. Se suelta:
+  // al instante, el de una rama ya fusionada en main o ya borrada; y el de CUALQUIER vista previa
+  // (abierta o no) con más de 3 horas. Nunca el de la rama que se está abriendo, y nunca un aviso que
+  // no es de una vista previa (los de otros proyectos de la misma cuenta de Stripe).
   const siguen = existentes ? new Set(existentes) : null;
-  const sinSubir = new Set(quietas);
+  const yaEnMain = new Set(fusionadas);
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
       if (nombre === null || nombre === propio) return false;
-      const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
-      // Abierta: solo si lleva más de 24 horas sin subir nada (su aviso se rehace al volver a subir).
-      if (abiertas.has(nombre)) return sinSubir.has(nombre) && !reciente;
-      return !reciente || (siguen !== null && !siguen.has(nombre));
+      if (yaEnMain.has(nombre)) return true;
+      if (siguen !== null && !siguen.has(nombre)) return true;
+      return Number(a.created ?? 0) <= ahora - GRACIA_AVISOS_STRIPE_S;
     })
     .map((a) => a.id);
   const libres = tope - (avisos.length - borrar.length);
