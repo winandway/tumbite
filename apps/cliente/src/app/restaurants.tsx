@@ -22,6 +22,7 @@ import { textosComida } from '../comida/textos';
 import { MapaLocales } from '../comida/MapaLocales';
 import { useCarrito } from '../carrito';
 import { Calificacion } from '../comida/Calificacion';
+import { useConCuenta } from '../toqueConCuenta';
 
 /**
  * Restaurantes de Comida (diseño aprobado, pantalla 2, mejorada el 18 oct 2026 «como los grandes»):
@@ -30,6 +31,7 @@ import { Calificacion } from '../comida/Calificacion';
  */
 export default function Restaurantes() {
   const { api, idioma, usuario } = useSesion();
+  const conCuenta = useConCuenta();
   const t = textosComida(idioma);
   const [busqueda, setBusqueda] = useState('');
   // POR-1: las categorías en círculos del inicio llegan ya elegidas (?categoria=).
@@ -68,11 +70,7 @@ export default function Restaurantes() {
     };
   }, [api, usuario]);
   async function alternarFavorito(id: string) {
-    // C-MIRAR-SIN-CUENTA: sin cuenta, el corazón lleva a entrar.
-    if (!usuario) {
-      router.push('/sign-in');
-      return;
-    }
+    // C-MIRAR-SIN-CUENTA y C-TOQUE-MIENTRAS-CARGA: quien la llama ya pasó por useConCuenta.
     const era = favoritos.has(id);
     cambiosFavoritos.current.set(id, !era);
     setFavoritos((f) => {
@@ -391,7 +389,7 @@ export default function Restaurantes() {
               </View>
             </Pressable>
             <Pressable
-              onPress={() => void alternarFavorito(r.id)}
+              onPress={() => conCuenta(() => void alternarFavorito(r.id))}
               accessibilityRole="button"
               accessibilityLabel={`${favoritos.has(r.id) ? t.quitarFavorito : t.favorito}: ${r.nombre}`}
               accessibilityState={{ selected: favoritos.has(r.id) }}

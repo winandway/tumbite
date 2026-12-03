@@ -197,6 +197,8 @@ import {
   Deslizador,
   MontoEnMano,
   AnchoDriver,
+  FilaDriver,
+  ListaDriver,
   BarraActivacionDriver,
   BotonDriver,
   BotonRedondoDriver,
@@ -305,6 +307,8 @@ type Pedido = {
 };
 type Estado = {
   conectado: boolean;
+  /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
+  lideraEquipo?: boolean;
   pausado?: boolean;
   puntos: number;
   nivel: Nivel;
@@ -2971,6 +2975,7 @@ export function Inicio() {
         }
         alPapeles={() => abrirPapeles('datos')}
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
+        gerente={Boolean(estado?.lideraEquipo)}
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);
@@ -4212,6 +4217,23 @@ export function Inicio() {
           enEspera={enEspera}
         />
       ) : null}
+      {/* C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): el Gerente llega a su equipo desde el Inicio, de un toque. */}
+      {estado?.lideraEquipo ? (
+        <ListaDriver testID="inicio-mi-equipo">
+          <FilaDriver
+            primera
+            icono="people-outline"
+            titulo={idioma === 'en' ? 'My team' : 'Mi equipo'}
+            detalle={
+              idioma === 'en'
+                ? 'Your people: who’s online and what each one is missing'
+                : 'Tu gente: quién está conectado y qué le falta a cada uno'
+            }
+            alTocar={() => setVista('miEquipo')}
+            testID="inicio-mi-equipo-abrir"
+          />
+        </ListaDriver>
+      ) : null}
       {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
@@ -4412,6 +4434,18 @@ export function Inicio() {
             />
           )}
           {panelInicio}
+          {/* C-INICIO-CUENTA-CARGADA (2 dic 2026): marca sin tamaño que aparece cuando ya llegó todo lo
+              que mueve la hoja (el estado, lo que le falta y sus papeles). Las pruebas la esperan antes
+              de deslizar: si se desliza antes, la barra de activación empuja la hoja y el gesto cae en
+              el vacío. No se ve ni se lee en voz alta. */}
+          {estado && faltas !== null && papeles.v ? (
+            <View
+              testID="inicio-cuenta-cargada"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ width: 0, height: 0 }}
+            />
+          ) : null}
           {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al conectarse. */}
           <TarjetaAvisosWeb visible={Boolean(estado?.conectado)} />
           {estado?.conectado && estado.ocupadoEn ? (

@@ -395,6 +395,9 @@ export function Inicio() {
   const [cocina, setCocina] = useState({ prepSugerida: 20, cocinaOcupada: 0 });
   const [rest, setRest] = useState<Restaurante | null | undefined>(undefined);
   const [error, setError] = useState('');
+  // C-TOQUE-ESTABLE: el error de la consulta de fondo va aparte; si no, cada consulta (cada pocos
+  // segundos) borraba el de la acción («El PIN no es correcto») antes de que se pudiera leer.
+  const [errorCarga, setErrorCarga] = useState('');
   const [menuDe, setMenuDe] = useState<string | null>(null);
   // C-CANCELAR-LISTO: el pedido listo cuya cancelación se está pidiendo a soporte.
   const [cancelando, setCancelando] = useState<string | null>(null);
@@ -426,11 +429,11 @@ export function Inicio() {
       setPedidos(p.pedidos);
       setCocina({ prepSugerida: p.prepSugerida, cocinaOcupada: p.cocinaOcupada });
       setRest(r.restaurante);
-      setError('');
+      setErrorCarga('');
     } catch (x) {
       if (x instanceof ErrorApi && x.estado === 404) setRest(null);
       else {
-        setError(x instanceof ErrorApi ? x.message : String(x));
+        setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
         return false;
       }
     }
@@ -1528,6 +1531,11 @@ export function Inicio() {
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
             {error}
+          </Text>
+        ) : null}
+        {errorCarga && errorCarga !== error ? (
+          <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
+            {errorCarga}
           </Text>
         ) : null}
         {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al abrir sesión. */}

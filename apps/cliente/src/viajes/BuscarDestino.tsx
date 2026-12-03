@@ -34,6 +34,7 @@ export function BuscarDestino({
   modo,
   cerca,
   lugares,
+  lugaresCargados = true,
   guardar,
   borrar,
   volver,
@@ -43,6 +44,8 @@ export function BuscarDestino({
   modo: 'destino' | 'recogida';
   cerca: Punto | null;
   lugares: LugarGuardado[];
+  /** C-TOQUE-ESTABLE: la lista guardada ya llegó (si no, tocar Casa o Trabajo espera a la lista). */
+  lugaresCargados?: boolean;
   guardar: (d: LugarAGuardar, id?: string) => Promise<LugarGuardado>;
   borrar: (id: string) => Promise<void>;
   volver: () => void;
@@ -203,6 +206,7 @@ export function BuscarDestino({
             <View style={{ marginTop: 14 }}>
               <LugaresFila
                 lista={lugares}
+                cargada={lugaresCargados}
                 alElegir={(l, f) => tomarLugar(l, f)}
                 guardar={guardar}
                 borrar={borrar}

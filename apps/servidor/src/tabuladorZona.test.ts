@@ -215,6 +215,63 @@ describe('C-TABULADOR-SERVIDOR', () => {
       ).toBe(403);
   });
 
+  it('C-TABULADOR-APROBAR-TODAS: primero muestra viejo → nuevo sin escribir; confirmado, aplica todo junto con auditoría', async () => {
+    const { m, proponer, calculado, rutas, equipo } = await escenario();
+    const alto = await proponer({ precio: calculado * 3, ...PUNTO });
+    const bajo = await proponer({
+      lugar: 'Sector Bajo',
+      precio: Math.round(calculado / 3),
+      ...PUNTO,
+    });
+    const sinPunto = await proponer({ lugar: 'Sector Sin Punto', precio: calculado });
+    expect([alto, bajo, sinPunto].map((x) => x.datos.propuesta.estado)).toEqual([
+      'pendiente',
+      'pendiente',
+      'revisar',
+    ]);
+    const ruta = `/datos/admin/tabulador/zonas/${ZONA}/aprobar-todas`;
+    const escrituras = () =>
+      m.DB.prepare(
+        "SELECT (SELECT COUNT(*) FROM rutas_precio_zona) AS r, (SELECT COUNT(*) FROM tabulador_propuestas WHERE estado = 'aplicada') AS a",
+      ).first();
+    const antes = await escrituras();
+    const vista = await equipo('POST', ruta, {});
+    expect(vista.estado, JSON.stringify(vista.datos)).toBe(200);
+    expect(vista.datos).toMatchObject({ aplicado: false, aplicables: 2, sinPunto: 1 });
+    // Viejo → nuevo de cada una: hoy paga la tarifa; el fijo solo baja (el pasajero paga el menor).
+    const deBajo = vista.datos.cambios.find((x: { lugar: string }) => x.lugar === 'Sector Bajo');
+    expect(deBajo).toMatchObject({ antes: calculado, despues: Math.round(calculado / 3) });
+    const deAlto = vista.datos.cambios.find((x: { lugar: string }) => x.lugar === 'Sector Ejemplo');
+    expect(deAlto).toMatchObject({ antes: calculado, despues: calculado, precio: calculado * 3 });
+    expect(await escrituras()).toEqual(antes);
+    const hecho = await equipo('POST', ruta, { confirmar: true });
+    expect(hecho.datos).toMatchObject({ aplicado: true, aplicables: 2, sinPunto: 1 });
+    expect(await rutas()).toEqual([expect.objectContaining({ precio: calculado * 3, activa: 1 })]);
+    const lista = await equipo('GET', '/datos/admin/tabulador');
+    const estados = new Map(
+      lista.datos.propuestas.map((x: { lugar: string; estado: string }) => [x.lugar, x.estado]),
+    );
+    expect(estados.get('Sector Bajo')).toBe('aplicada');
+    expect(estados.get('Sector Sin Punto')).toBe('revisar');
+    const audit = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'tabulador.aprobar_todas'",
+    ).first<{ n: number }>();
+    expect(audit?.n).toBe(1);
+  });
+
+  it('C-TABULADOR-APROBAR-TODAS: soporte (solo ve) no puede aprobar todo junto', async () => {
+    const { m, admin } = await escenario();
+    const ayuda = await m.cuenta('admin', 'Soporte Ayuda');
+    await m.llamar('PUT', `/datos/admin/equipo/${ayuda.id}`, { perfil: 'soporte' }, admin.token);
+    const r = await m.llamar(
+      'POST',
+      `/datos/admin/tabulador/zonas/${ZONA}/aprobar-todas`,
+      { confirmar: true },
+      ayuda.token,
+    );
+    expect(r.estado).toBe(403);
+  });
+
   it('el Gerente ve el tabulador de su zona con sus sectores y propuestas', async () => {
     const { m, proponer, calculado, gerente } = await escenario();
     await proponer({ precio: calculado, ...PUNTO });

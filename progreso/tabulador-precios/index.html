@@ -1443,7 +1443,7 @@
   </head>
   <body>
     <div class="aviso aviso-con-boton">
-      <b>Referencia</b> · lo que cambies aquí queda en este celular hasta que lo guardes en Divoox ·
+      <b>Referencia</b> · tus cambios se envían a Divoox con tu cuenta de Gerente ·
       <a id="guardarEnDivoox" class="guardar-divoox" href="https://divoox.com/es/panel/zone-prices"
         >Guardar en Divoox</a
       >
@@ -3344,10 +3344,20 @@
       // agregárselos al sistema»): «Guardar en Divoox» abre el tabulador del Gerente en el panel de
       // Divoox con los precios de la ciudad abierta en el enlace (#importar=…); allí, con su sesión, se
       // mandan con un toque y el servidor aplica los razonables. Nada se queda solo en el celular.
-      function filasParaDivoox(z) {
+      // C-TABULADOR-ENVIO-SOLO (2 dic 2026, Richard por Gerencia): solo van los precios que el EQUIPO
+      // cambió (los que difieren de la lista original de Divoox o son nuevos). Mandar la lista entera
+      // volvía a subir como propuesta del Gerente los precios viejos que nadie tocó.
+      function filasParaDivoox(z, original) {
+        const base = {};
+        for (const f of (original && original.filas && original.filas[z]) || [])
+          if (!f.ejemplo) base[f.id] = f;
         return S.filas[z]
           .filter((f) => !f.ejemplo && f.estado !== 'rechazado' && f.estado !== 'reemplazado')
           .filter((f) => Number(f.moto) > 0 || Number(f.carro) > 0)
+          .filter((f) => {
+            const b = base[f.id];
+            return !b || Number(b.moto) !== Number(f.moto) || Number(b.carro) !== Number(f.carro);
+          })
           .map((f) => ({
             lugar: f.lugar,
             via: f.via,
@@ -3355,16 +3365,74 @@
             carro: Number(f.carro) > 0 ? Number(f.carro) : null,
           }));
       }
-      function enlaceDivoox(z) {
-        const json = JSON.stringify(filasParaDivoox(z));
+      function firmaDe(filas) {
+        let h = 0;
+        for (const c of JSON.stringify(filas)) h = (h * 31 + c.charCodeAt(0)) | 0;
+        return (h >>> 0).toString(36);
+      }
+      function enlaceDivoox(z, filas) {
+        const json = JSON.stringify(filas);
         const codigo = btoa(unescape(encodeURIComponent(json)));
-        return `https://divoox.com/es/panel/zone-prices#importar=${encodeURIComponent(codigo)}`;
+        const volver = location.href.split('#')[0];
+        return (
+          `https://divoox.com/es/panel/zone-prices#importar=${encodeURIComponent(codigo)}` +
+          `&auto=1&firma=${firmaDe(filas)}&volver=${encodeURIComponent(volver)}`
+        );
+      }
+      const ENVIADO = 'divoox-tab-enviado-';
+      function enviadoDe(z) {
+        try {
+          return localStorage.getItem(ENVIADO + z) || '';
+        } catch (e) {
+          return '';
+        }
       }
       document.addEventListener('click', (e) => {
         const a = e.target && e.target.closest ? e.target.closest('#guardarEnDivoox') : null;
         if (!a) return;
-        a.href = enlaceDivoox(S.zona);
+        a.href = enlaceDivoox(S.zona, filasParaDivoox(S.zona, nuevoEstado()));
       });
+      // Vuelta del panel: los precios ya están en Divoox.
+      (function alVolver() {
+        const m = /enviado=([a-z0-9]+)/.exec(location.hash || '');
+        if (!m) return;
+        try {
+          localStorage.setItem(ENVIADO + S.zona, m[1]);
+        } catch (e) {}
+        history.replaceState(null, '', location.pathname);
+        const aviso = document.createElement('div');
+        aviso.className = 'aviso aviso-enviado';
+        aviso.setAttribute('role', 'status');
+        aviso.textContent = 'Tus precios se enviaron a Divoox ✅';
+        document.body.prepend(aviso);
+      })();
+      // Al abrir: lo que el equipo cambió y todavía no llegó a Divoox se manda solo.
+      (function mandarPendientes() {
+        if (/enviado=/.test(location.hash || '')) return;
+        const filas = filasParaDivoox(S.zona, nuevoEstado());
+        const firma = firmaDe(filas);
+        if (!filas.length || enviadoDe(S.zona) === firma) return;
+        const aviso = document.createElement('div');
+        aviso.className = 'aviso aviso-enviando';
+        aviso.setAttribute('role', 'status');
+        // Una sola vez por cada lista de cambios: si no volvió marcada como enviada, se ofrece el botón
+        // (nunca un salto en cada visita).
+        let intentada = '';
+        try {
+          intentada = localStorage.getItem(ENVIADO + 'intento-' + S.zona) || '';
+          localStorage.setItem(ENVIADO + 'intento-' + S.zona, firma);
+        } catch (e) {}
+        if (intentada === firma) {
+          aviso.innerHTML = `Tienes ${filas.length} precios que todavía no llegaron a Divoox. <a href="${enlaceDivoox(S.zona, filas)}">Enviarlos a Divoox</a>`;
+          document.body.prepend(aviso);
+          return;
+        }
+        aviso.textContent = `Enviando tus ${filas.length} precios a Divoox… Entra con tu cuenta si te la pide.`;
+        document.body.prepend(aviso);
+        setTimeout(() => {
+          location.href = enlaceDivoox(S.zona, filas);
+        }, 2000);
+      })();
       function usd(v) {
         return v == null || v === '' ? '—' : '$' + Number(v).toFixed(2).replace('.', ',');
       }
@@ -3608,8 +3676,8 @@
         $('eB').textContent = destino(f, z);
         $('eTitulo').textContent = `Editar ${ZONAS[z].salida.corto} a ${destino(f, z)}`;
         $('eAyuda').textContent = prop
-          ? `${grupo(f.via, z)}. Es una propuesta: cambia el precio y queda esperando a Gerencia.`
-          : `${grupo(f.via, z)}. Está cerrado: tu precio entra como propuesta y, mientras tanto, sigue valiendo el actual.`;
+          ? `${grupo(f.via, z)}. Se guarda en este celular. Para que cuente en Divoox, toca «Guardar en Divoox» arriba.`
+          : `${grupo(f.via, z)}. Tu precio se guarda en este celular y, mientras tanto, sigue valiendo el actual. Para que cuente en Divoox, toca «Guardar en Divoox» arriba.`;
         $('eMoto').value = fmt(f.moto);
         $('eCarro').value = fmt(f.carro);
         vistaBs();
@@ -3671,7 +3739,7 @@
         }
         if (S.filas[z].some((x) => x.reemplaza === f.id && x.estado === 'propuesto'))
           return ($('eErr').textContent =
-            'Ya hay un cambio de este recorrido esperando a Gerencia. Edita ese.');
+            'Ya hay un cambio de este recorrido guardado en este celular. Edita ese.');
         S.filas[z].push({
           id: 'n' + Date.now(),
           via: f.via,

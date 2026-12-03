@@ -40,6 +40,7 @@ import {
 import { textosComida } from '../../comida/textos';
 import { fichaGuardada, pedirFicha } from '../../comida/fichaRestaurante';
 import { Calificacion, ResenasRestaurante } from '../../comida/Calificacion';
+import { useConCuenta } from '../../toqueConCuenta';
 
 function confirmar(mensaje: string, si: string, no: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(mensaje));
@@ -59,7 +60,8 @@ function confirmar(mensaje: string, si: string, no: string): Promise<boolean> {
 export default function MenuRestaurante() {
   // C-PEDIDO-GRUPO: con ?grupo=<código>, lo que se agrega va al pedido en grupo, no al carrito.
   const { id, grupo } = useLocalSearchParams<{ id: string; grupo?: string }>();
-  const { api, idioma, usuario } = useSesion();
+  const { api, idioma } = useSesion();
+  const conCuenta = useConCuenta();
   const t = enIdioma(TEXTOS, idioma);
   const tc = textosComida(idioma);
   const { agregar, vaciar, cantidadTotal, carrito } = useCarrito();
@@ -110,11 +112,7 @@ export default function MenuRestaurante() {
     }
   }
   async function crearGrupo() {
-    // C-MIRAR-SIN-CUENTA: el pedido en grupo es de la cuenta.
-    if (!usuario) {
-      router.push('/sign-in');
-      return;
-    }
+    // C-MIRAR-SIN-CUENTA y C-TOQUE-MIENTRAS-CARGA: quien la llama ya pasó por useConCuenta.
     try {
       const r = await api.pedir<{ codigo: string }>('POST', '/datos/grupos', { restauranteId: id });
       router.push(`/group/${r.codigo}`);
@@ -359,7 +357,7 @@ export default function MenuRestaurante() {
           ) : (
             <Text
               style={[e.enlace, { marginTop: 12 }]}
-              onPress={() => void crearGrupo()}
+              onPress={() => conCuenta(() => void crearGrupo())}
               accessibilityRole="button"
             >
               {idioma === 'en' ? 'Start a group order' : 'Hacer un pedido en grupo'}

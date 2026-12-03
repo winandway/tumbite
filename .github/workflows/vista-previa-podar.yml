@@ -6,10 +6,17 @@ name: vista-previa-podar
 # trabajo queda en ROJO (la alarma). Abrir una vista previa también poda antes de crear su aviso.
 # 2 dic 2026: cada 3 horas (antes una vez al día), y un aviso cuya rama ya se borró se va sin esperar
 # los dos días de gracia: las ramas se fusionan y se borran en horas.
+# 3 dic 2026: la programación de GitHub se atrasa o se salta; la poda corre TAMBIÉN cada vez que algo
+# entra en main (con la regla de main, aunque la rama que abre su vista previa tenga una vieja).
 on:
   schedule:
     - cron: '23 */3 * * *'
+  push:
+    branches: [main]
   workflow_dispatch:
+concurrency:
+  group: vista-previa-podar
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

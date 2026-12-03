@@ -301,6 +301,37 @@ describe('superadmin: ciudades, repartidores, clientes y restaurantes', () => {
     expect(screen.getByText('US-MIA-000001')).toBeInTheDocument();
   });
 
+  it('C-FICHA-CIUDAD-REAL: la ficha dice la ciudad real sin servicio, o que se le pregunta; nunca una raya', async () => {
+    const ficha = (extra: Record<string, unknown>) => ({
+      cliente: {
+        id: REP_ID,
+        nombre: 'Ana',
+        correo: 'ana@ejemplo.com',
+        telefono: '',
+        fechaNacimiento: null,
+        alta: '2026-12-02 10:00:00',
+        pedidos: 0,
+        gastado: 0,
+        compras: [],
+        quejas: [],
+        ...extra,
+      },
+    });
+    servidor((url) =>
+      url.includes('/admin/clientes/') ? ficha({ ciudad: 'Caja Seca', sinServicio: true }) : {},
+    );
+    const { unmount } = render(<SuperCliente base="/panel/control-x" id={REP_ID} idioma="es" />);
+    expect((await screen.findByTestId('ficha-cliente-ciudad')).textContent).toBe(
+      'Caja Seca · sin servicio',
+    );
+    unmount();
+    servidor((url) => (url.includes('/admin/clientes/') ? ficha({ ciudad: null }) : {}));
+    render(<SuperCliente base="/panel/control-x" id={REP_ID} idioma="es" />);
+    expect((await screen.findByTestId('ficha-cliente-ciudad')).textContent).toBe(
+      'Sin ciudad (se le pregunta al abrir la app)',
+    );
+  });
+
   it('la ficha del restaurante muestra empresa, dueño y manager, o avisa si faltan', async () => {
     const empresa = {
       nombreLegal: 'Sabor LLC',

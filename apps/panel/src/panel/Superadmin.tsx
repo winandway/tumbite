@@ -1,9 +1,18 @@
+import { PenLine } from 'lucide-react';
 import { Insignia } from './diseno/Insignia';
 import { IconoServicio } from './FichaPiezas';
 import { Hora } from './horario';
 import { NuevoReclamo, TEXTO_RECLAMO_ABIERTO } from './NuevoReclamo';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { usePreferencias } from './usePreferencias';
+import {
+  type CuentaDelTicket,
+  EtiquetaEspera,
+  FranjaCuenta,
+  T_TICKET_CUENTA,
+  esConsulta,
+  tituloTicket,
+} from './ticketCuenta';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   correoEjemplo,
@@ -727,7 +736,12 @@ type FilaTicket = {
   servicio?: string | null;
   pedidoId?: string | null;
   operacionId?: string | null;
+  /** C-TICKET-CUENTA: si quien escribió ya tiene cuenta. */
+  tieneCuenta?: boolean;
 };
+
+/** C-TICKET-ESPERA: los grupos de la bandeja (quien pide ayuda o quien se anotó en la espera). */
+const GRUPOS_TICKET = ['ayuda', 'espera', 'todos'] as const;
 
 /** Los servicios del filtro de la bandeja (los mismos de «Pedidos en curso», más «general»). */
 const SERVICIOS_TICKET = [
@@ -755,6 +769,11 @@ const TK = {
     elegir: 'Elegir…',
     guardarPlantilla: 'Guardar este texto como respuesta',
     tituloPlantilla: 'Título de la respuesta',
+    grupos: { ayuda: 'Piden ayuda', espera: 'Lista de espera', todos: 'Todo' },
+    mejorar: 'Mejorar redacción',
+    mejorando: 'Mejorando…',
+    mejorado: 'Revisa el texto mejorado antes de mandarlo.',
+    deshacer: 'Volver a mi texto',
   },
   en: {
     servicio: 'Service',
@@ -770,6 +789,11 @@ const TK = {
     elegir: 'Choose…',
     guardarPlantilla: 'Save this text as a reply',
     tituloPlantilla: 'Reply title',
+    grupos: { ayuda: 'Need help', espera: 'Waitlist', todos: 'All' },
+    mejorar: 'Improve writing',
+    mejorando: 'Improving…',
+    mejorado: 'Check the improved text before sending it.',
+    deshacer: 'Back to my text',
   },
 };
 const PRIORIDADES = ['urgente', 'alta', 'normal', 'baja'] as const;
@@ -795,7 +819,16 @@ function BandejaTickets({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const filtroTipo = new URLSearchParams(window.location.search).get('tipo') ?? '';
   const tk = enIdioma(TK, idioma);
-  const pref = usePreferencias('tickets', { estado: 'abierto', asignado: '', servicio: 'todos' });
+  const pref = usePreferencias('tickets', {
+    estado: 'abierto',
+    asignado: '',
+    servicio: 'todos',
+    grupo: 'ayuda',
+  });
+  const grupo = (GRUPOS_TICKET as readonly string[]).includes(pref.valores.grupo ?? '')
+    ? (pref.valores.grupo ?? 'ayuda')
+    : 'ayuda';
+  const [porGrupo, setPorGrupo] = useState<{ ayuda: number; espera: number } | null>(null);
   const servicio = (SERVICIOS_TICKET as readonly string[]).includes(pref.valores.servicio ?? '')
     ? (pref.valores.servicio ?? 'todos')
     : 'todos';
@@ -822,10 +855,18 @@ function BandejaTickets({ base, idioma }: { base: string; idioma: Idioma }) {
     if (filtroTipo) q.set('tipo', filtroTipo);
     if (asignado) q.set('asignado', asignado);
     if (servicio !== 'todos') q.set('servicio', servicio);
-    pedir<{ tickets: FilaTicket[] }>('GET', `/datos/admin/tickets?${q.toString()}`)
-      .then((r) => setLista(r.tickets))
+    if (grupo !== 'todos') q.set('grupo', grupo);
+    pedir<{ tickets: FilaTicket[]; abiertosPorGrupo?: { ayuda: number; espera: number } }>(
+      'GET',
+      `/datos/admin/tickets?${q.toString()}`,
+    )
+      .then((r) => {
+        setLista(r.tickets);
+        setPorGrupo(r.abiertosPorGrupo ?? null);
+      })
       .catch(() => setLista([]));
-  }, [estado, filtroTipo, asignado, servicio, recarga]);
+  }, [estado, filtroTipo, asignado, servicio, grupo, recarga]);
+  const tc = enIdioma(T_TICKET_CUENTA, idioma);
 
   return (
     <section className="super">
@@ -875,6 +916,23 @@ function BandejaTickets({ base, idioma }: { base: string; idioma: Idioma }) {
           </button>
         ))}
       </div>
+      <div className="super-filtros ticket-grupos" data-testid="ticket-grupos">
+        {GRUPOS_TICKET.map((g) => {
+          const n = g === 'ayuda' ? porGrupo?.ayuda : g === 'espera' ? porGrupo?.espera : null;
+          return (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={grupo === g}
+              className={grupo === g ? 'activa' : undefined}
+              onClick={() => pref.cambiar('grupo', g)}
+            >
+              {new Map(Object.entries(tk.grupos)).get(g)}
+              {n ? <span className="ticket-grupo-n">{n}</span> : null}
+            </button>
+          );
+        })}
+      </div>
       <div className="super-busqueda super-pedidos-filtros">
         <label className="campo campo-en-linea">
           <span>{tk.servicio}</span>
@@ -911,13 +969,16 @@ function BandejaTickets({ base, idioma }: { base: string; idioma: Idioma }) {
             <li key={x.id}>
               <Enlace a={`${base}/tickets/${x.id}`}>
                 <IconoServicio servicio={x.servicio ?? 'general'} idioma={idioma} />{' '}
-                <span className="insignia">{t.tipos[x.tipo]}</span>{' '}
+                <span className="insignia">{esConsulta(x) ? tc.consulta : t.tipos[x.tipo]}</span>{' '}
                 {x.prioridad && x.prioridad !== 'normal' ? (
                   <Insignia tono={x.prioridad === 'urgente' ? 'problema' : 'apagado'}>
                     {nombrePrioridad(tk, x.prioridad)}
                   </Insignia>
                 ) : null}{' '}
-                <strong>{x.asunto}</strong> · {x.nombre}
+                <strong>{tituloTicket(x, idioma)}</strong> · {x.nombre}{' '}
+                <span className={x.tieneCuenta ? 'ticket-con-cuenta' : 'ticket-sin-cuenta'}>
+                  {x.tieneCuenta ? tc.tieneCuenta : tc.sinCuenta}
+                </span>
                 {x.asignadoNombre ? ` · ${tk.asignado}: ${x.asignadoNombre}` : ''}
                 <small>
                   {t.estadosTicket[x.estado]} · <Hora fecha={x.actualizado} idioma={idioma} /> ·{' '}
@@ -941,6 +1002,8 @@ type Ticket = FilaTicket & {
   idioma?: string;
   datos: Record<string, unknown>;
   enlace: string;
+  /** C-TICKET-CUENTA: la cuenta que coincide (null: todavía no tiene). */
+  cuenta?: CuentaDelTicket | null;
   mensajes: { autor: 'persona' | 'equipo'; texto: string; fecha: string }[];
 };
 
@@ -968,6 +1031,10 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
   const [x, setX] = useState<Ticket | null>(null);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const tc = enIdioma(T_TICKET_CUENTA, idioma);
+  // C-MEJORAR-REDACCION: el texto de antes de mejorarlo, para volver a él.
+  const [antes, setAntes] = useState<string | null>(null);
+  const [mejorando, setMejorando] = useState(false);
   const b = useBorrador({
     formulario: 'respuesta-ticket',
     cuenta: id,
@@ -989,11 +1056,29 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
     try {
       await pedir('POST', `/datos/admin/tickets/${id}/mensajes`, { texto: b.valores.texto });
       await b.limpiar();
+      setAntes(null);
       cargar();
     } catch (er) {
       setError(er instanceof ErrorApi ? er.message : String(er));
     } finally {
       setEnviando(false);
+    }
+  }
+  async function mejorar() {
+    const texto = b.valores.texto.trim();
+    if (!texto) return;
+    setMejorando(true);
+    setError('');
+    try {
+      const r = await pedir<{ texto: string }>('POST', `/datos/admin/tickets/${id}/mejorar`, {
+        texto,
+      });
+      setAntes(b.valores.texto);
+      b.cambiar('texto', r.texto);
+    } catch (er) {
+      setError(er instanceof ErrorApi ? er.message : String(er));
+    } finally {
+      setMejorando(false);
     }
   }
   async function cambiarEstado(estado: string) {
@@ -1031,10 +1116,12 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
       <Enlace a={`${base}/tickets`} className="docs-volver">
         {t.volver}
       </Enlace>
-      <h1>{x.asunto}</h1>
+      <h1>{tituloTicket(x, idioma)}</h1>
+      <FranjaCuenta cuenta={x.cuenta} base={base} idioma={idioma} />
+      <EtiquetaEspera tipo={x.tipo} ciudad={x.ciudad} idioma={idioma} />
       <p>
-        <span className="insignia">{t.tipos[x.tipo]}</span> {t.estadosTicket[x.estado]} ·{' '}
-        <strong>{x.nombre}</strong> ·{' '}
+        <span className="insignia">{esConsulta(x) ? tc.consulta : t.tipos[x.tipo]}</span>{' '}
+        {t.estadosTicket[x.estado]} · <strong>{x.nombre}</strong> ·{' '}
         {/* C-PERMISOS-FINOS: el contacto va enmascarado; «Ver dato» con su permiso (queda registrado). */}
         <VerDato
           tipo="ticket"
@@ -1147,9 +1234,40 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
           <textarea
             rows={5}
             value={b.valores.texto}
-            onChange={(e) => b.cambiar('texto', e.target.value)}
+            onChange={(e) => {
+              b.cambiar('texto', e.target.value);
+              if (!e.target.value.trim()) setAntes(null);
+            }}
           />
         </label>
+        <div className="ticket-mejorar">
+          <button
+            type="button"
+            className="boton secundario"
+            data-testid="mejorar-redaccion"
+            disabled={mejorando || enviando || b.valores.texto.trim().length < 2}
+            onClick={() => void mejorar()}
+          >
+            <PenLine size={16} aria-hidden="true" /> {mejorando ? tk.mejorando : tk.mejorar}
+          </button>
+          {antes !== null ? (
+            <>
+              <span className="ticket-mejorado" role="status">
+                {tk.mejorado}
+              </span>
+              <button
+                type="button"
+                className="enlace-boton"
+                onClick={() => {
+                  b.cambiar('texto', antes);
+                  setAntes(null);
+                }}
+              >
+                {tk.deshacer}
+              </button>
+            </>
+          ) : null}
+        </div>
         {error && (
           <p className="error-general" role="alert">
             {error}

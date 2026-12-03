@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -93,7 +93,7 @@ const T = {
     importar: 'Tienes {n} precios guardados en la página de referencia.',
     importarBoton: 'Mandarlos a Divoox',
     importando: 'Mandando {i} de {n}…',
-    importado: 'Listo: se mandaron {n} precios. Abajo ves en qué quedó cada uno.',
+    importado: 'Tus precios se enviaron a Divoox ({n}). Abajo ves en qué quedó cada uno.',
     error: 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.',
     confirmar: 'Confirmar',
   },
@@ -128,7 +128,7 @@ const T = {
     importar: 'You have {n} prices saved on the reference page.',
     importarBoton: 'Send them to Divoox',
     importando: 'Sending {i} of {n}…',
-    importado: 'Done: {n} prices sent. See below how each one ended up.',
+    importado: 'Your prices were sent to Divoox ({n}). See below how each one ended up.',
     error: 'Could not save. Check your connection and try again.',
     confirmar: 'Confirm',
   },
@@ -153,6 +153,27 @@ export function leerImportacion(hash: string): FilaImportada[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * C-TABULADOR-ENVIO-SOLO (2 dic 2026, Richard por Gerencia: «nunca más un texto que diga que algo quedó
+ * guardado sin guardarlo»). La página de referencia abre este enlace con `auto=1` cuando el equipo
+ * tiene precios sin enviar: el panel los manda solo y vuelve a la página (solo a la del sitio de
+ * progreso de Divoox) con `#enviado=<firma>`, donde se dice «Tus precios se enviaron a Divoox».
+ */
+const VUELTA_PERMITIDA = /^https:\/\/divoox-progreso\.sitios\.dev\//;
+export function leerEnvioAutomatico(hash: string): {
+  auto: boolean;
+  volver: string | null;
+  firma: string;
+} {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const volver = p.get('volver');
+  return {
+    auto: p.get('auto') === '1',
+    volver: volver && VUELTA_PERMITIDA.test(volver) ? volver : null,
+    firma: (p.get('firma') ?? '').slice(0, 64),
+  };
 }
 
 const sinAcentos = (s: string) =>
@@ -192,6 +213,15 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
   }, [cargar]);
 
   const z0 = zonas?.[0];
+  // C-TABULADOR-ENVIO-SOLO: con `auto=1`, apenas se sabe la zona del Gerente, se mandan solos (una vez).
+  const autoHecho = useRef(false);
+  useEffect(() => {
+    if (autoHecho.current || !z0 || !importar.length) return;
+    if (typeof window === 'undefined' || !leerEnvioAutomatico(window.location.hash).auto) return;
+    autoHecho.current = true;
+    void Promise.resolve().then(() => mandarImportados());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [z0, importar]);
   if (zonas && !z0)
     return (
       <section className="super" data-testid="tabulador-gerente">
@@ -335,8 +365,14 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
     setProgreso('');
     setAviso(t.importado.replace('{n}', String(cola.length)));
     setImportar([]);
+    const envio = typeof window === 'undefined' ? null : leerEnvioAutomatico(window.location.hash);
     if (typeof window !== 'undefined') history.replaceState(null, '', window.location.pathname);
     await cargar();
+    // Vuelve a la página de referencia para que marque los precios como enviados.
+    if (envio?.volver)
+      window.setTimeout(() => {
+        window.location.href = `${envio.volver}#enviado=${encodeURIComponent(envio.firma)}`;
+      }, 2500);
   }
 
   const precio = (n: number | null) => (n == null ? '—' : montoATexto(n, moneda));

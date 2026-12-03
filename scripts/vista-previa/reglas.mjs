@@ -145,16 +145,27 @@ export function nombreDeAviso(url) {
 }
 
 /**
- * Un aviso de menos de dos días nunca se borra, aunque su rama ya esté entera en main: su vuelta
- * puede estar corriendo (el 1 dic 2026 una poda le borró el aviso a una vista previa recién abierta).
+ * Un aviso de menos de TRES HORAS de una rama que sigue existiendo no se borra, aunque la rama ya esté
+ * entera en main: su vuelta puede estar corriendo (el 1 dic 2026 una poda le borró el aviso a una vista
+ * previa recién abierta). Una vuelta dura menos de una hora. Antes eran dos días, y las ramas fusionadas
+ * que nadie borra guardaban su aviso: Stripe volvió a 16 de 16 el 3 dic (C-STRIPE-AVISOS-PODA).
  */
-export const GRACIA_AVISOS_STRIPE_S = 2 * 86_400;
+export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
+
+/**
+ * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 24
+ * horas sin subir nada suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
+ * (`avisoStripe` lo crea en cada publicación). Los avisos que no son de vistas previas (los de otros
+ * proyectos de la misma cuenta) nunca se tocan.
+ */
+export const QUIETA_S = 24 * 3600;
 
 export function planPodaAvisos(
   avisos,
   {
     vivas,
     existentes = null,
+    quietas = [],
     propio = null,
     tope = TOPE_AVISOS_STRIPE,
     margen = MARGEN_AVISOS_STRIPE,
@@ -167,11 +178,14 @@ export function planPodaAvisos(
   // se va enseguida: las ramas se fusionan y se borran en horas, y con la gracia para todas Stripe
   // llegó a 16 de 16 sin que la poda borrara ninguno.
   const siguen = existentes ? new Set(existentes) : null;
+  const sinSubir = new Set(quietas);
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
-      if (nombre === null || nombre === propio || abiertas.has(nombre)) return false;
+      if (nombre === null || nombre === propio) return false;
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
+      // Abierta: solo si lleva más de 24 horas sin subir nada (su aviso se rehace al volver a subir).
+      if (abiertas.has(nombre)) return sinSubir.has(nombre) && !reciente;
       return !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);

@@ -65,14 +65,15 @@ async function quieta(page: Page) {
 }
 
 /** Lo que cambia solo de una corrida a otra (horas relativas, mapas de terceros) se tapa. */
-const tapar = (page: Page) => [
+const tapar = (page: Page, o: { esperaVisible?: boolean } = {}) => [
   page.locator('.leaflet-container'),
   page.locator('.gm-style'),
   page.locator('time'),
   page.locator('[data-dinamico]'),
   // «Espera hace 30 h»: cuenta desde la hora real del servidor.
   page.getByTestId('ficha-estado'),
-  page.locator('.kyc-espera, [data-testid^="espera-"]'),
+  // «Ciudades por abrir» usa testids «espera-…» en TODA la pantalla: ahí solo se tapa lo de la KYC.
+  page.locator(o.esperaVisible ? '.kyc-espera' : '.kyc-espera, [data-testid^="espera-"]'),
   // Fechas que pone el servidor con la hora real («Desde 30 nov», «hace 2 h») y lo que nace al azar
   // en cada corrida (el código del equipo, su enlace y su QR).
   page.getByText(FECHA_REAL),
@@ -147,6 +148,36 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 
+  // C-TICKET-CUENTA, C-TICKET-ESPERA y C-MEJORAR-REDACCION (2 dic 2026, Richard por Gerencia):
+  // un ticket de la lista de espera con la cuenta que coincide, la nota de que se registró después,
+  // su etiqueta y el botón «Mejorar redacción» junto a la respuesta.
+  test('Soporte · ticket', async ({ page }) => {
+    await abrir(page, 'tickets/ticket-visual-espera');
+    await expect(page.getByTestId('ticket-cuenta')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('ticket-cuenta-despues')).toBeVisible();
+    await expect(page.getByTestId('mejorar-redaccion')).toBeVisible();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-soporte-ticket.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
+  // C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA (2 dic 2026): «Ciudades por abrir»
+  // con clientes, conductores y negocios por ciudad, y la zona recién abierta con su aviso por confirmar.
+  test('Ciudades por abrir', async ({ page }) => {
+    await abrir(page, 'city-waitlist');
+    await expect(page.getByTestId('espera-tabla')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('aperturas')).toBeVisible();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-ciudades-por-abrir.png', {
+      fullPage: true,
+      mask: tapar(page, { esperaVisible: true }),
+      stylePath: ESTABLE,
+    });
+  });
+
   test('Gerentes de Zona', async ({ page }) => {
     await abrir(page, 'zone-managers');
     await expect(page.getByText('Mateo Herrera').first()).toBeVisible({ timeout: 30_000 });
@@ -193,6 +224,59 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await expect(page).toHaveScreenshot('super-clientes.png', {
       fullPage: true,
       mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
+  // C-FICHA-CIUDAD-REAL y C-BONO-FALTA-CELULAR (3 dic 2026, Gerencia): la ficha del cliente dice su
+  // ciudad real sin servicio (nunca una raya), su saldo en cero con el bono pendiente por el celular y
+  // el botón de Soporte para reenviarle el código. Datos fijos de EJEMPLO para comparar el DISEÑO.
+  test('Ficha del cliente', async ({ page }) => {
+    const ID = 'cli-ejemplo-ficha';
+    await page.route(new RegExp(`/datos/admin/clientes/${ID}$`), (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          cliente: {
+            id: ID,
+            nombre: 'Cliente de Ejemplo',
+            correo: 'c•••@ejemplo.com',
+            telefono: '+58 ••• ••• 0000',
+            telefonoVerificado: false,
+            correoConfirmado: false,
+            fechaNacimiento: null,
+            alta: '2026-12-01 10:00:00',
+            ciudad: 'Pueblo de Ejemplo',
+            sinServicio: true,
+            pedidos: 0,
+            gastado: 0,
+            compras: [],
+            quejas: [],
+            bono: { estado: 'pendiente', motivo: 'falta_celular', monto: 500, moneda: 'USD' },
+          },
+        }),
+      }),
+    );
+    await page.route(new RegExp(`/datos/admin/saldo-clientes/${ID}$`), (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ saldo: 0, regalo: 0, prepago: 0, moneda: 'USD' }),
+      }),
+    );
+    await abrir(page, `customers/${ID}`);
+    const cabecera = page.getByTestId('cabecera-cliente');
+    await expect(cabecera.getByTestId('reenviar-codigo')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('ficha-cliente-ciudad')).toHaveText(
+      idioma() === 'en' ? 'Pueblo de Ejemplo · no service yet' : 'Pueblo de Ejemplo · sin servicio',
+    );
+    await quieta(page);
+    await expect(cabecera).toHaveScreenshot('super-ficha-cliente-cabecera.png', {
+      stylePath: ESTABLE,
+    });
+    await expect(
+      page.getByTestId('ficha-cliente-ciudad').locator('xpath=ancestor::dl'),
+    ).toHaveScreenshot('super-ficha-cliente-datos.png', {
+      mask: [page.locator('time'), page.getByText(FECHA_REAL)],
       stylePath: ESTABLE,
     });
   });

@@ -379,7 +379,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pais",
     "lat",
     "lng",
-    "origen"
+    "origen",
+    "lugar_pais",
+    "lugar_estado",
+    "lugar_municipio",
+    "lugar_ciudad",
+    "lugar_id",
+    "lugar_lat",
+    "lugar_lng",
+    "lugar_origen",
+    "rubro",
+    "direccion_negocio",
+    "telefono_negocio",
+    "negocio_lat",
+    "negocio_lng",
+    "avisado_en"
+  ],
+  "apertura_pendientes": [
+    "id",
+    "zona_id",
+    "origen",
+    "destino_id",
+    "tipo",
+    "nombre",
+    "aviso",
+    "avisado_en",
+    "aviso_detalle",
+    "confirmado_por",
+    "contacto",
+    "contactado_en",
+    "contactado_por",
+    "creado_en"
   ],
   "tickets": [
     "id",
@@ -2271,7 +2301,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "total_antes",
     "total_despues",
     "paradas_json",
-    "creado_en"
+    "creado_en",
+    "tipo",
+    "destino_json"
   ],
   "dinamica_zona": [
     "servicio_id",
@@ -3167,6 +3199,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "origen",
     "por",
     "desde"
+  ],
+  "clientes_de_gerente": [
+    "cliente_id",
+    "gerente_id",
+    "zona_id",
+    "creado_en"
   ],
   "miembros_equipo": [
     "usuario_id",

@@ -58,6 +58,14 @@ const T = {
     ubicar: 'Punto del sector',
     buscar: 'Busca el sector en el mapa',
     error: 'No se pudo hacer. Inténtalo otra vez.',
+    todas: 'Aprobar todas las de {zona}',
+    todasDetalle:
+      'Así cambia lo que paga el pasajero en cada sector (paga el menor entre el precio fijo y la tarifa). Nada cambia hasta que confirmes.',
+    confirmarTodas: 'Confirmar y aplicar {n}',
+    cancelar: 'Cancelar',
+    sinPuntoTodas: '{n} sin punto en el mapa: quedan como están.',
+    hechoTodas: (n: number) =>
+      n === 1 ? 'Listo: 1 precio aplicado.' : `Listo: ${n} precios aplicados.`,
   },
   en: {
     titulo: 'Zone Manager price lists',
@@ -82,7 +90,29 @@ const T = {
     ubicar: 'Area point',
     buscar: 'Find the area on the map',
     error: 'That did not work. Try again.',
+    todas: 'Approve all in {zona}',
+    todasDetalle:
+      'This is how the rider’s price changes in each area (they pay the lower of the fixed price and the fare). Nothing changes until you confirm.',
+    confirmarTodas: 'Confirm and apply {n}',
+    cancelar: 'Cancel',
+    sinPuntoTodas: '{n} without a map point: they stay as they are.',
+    hechoTodas: (n: number) => (n === 1 ? 'Done: 1 price applied.' : `Done: ${n} prices applied.`),
   },
+};
+
+type Cambio = {
+  id: string;
+  lugar: string;
+  servicio: 'moto' | 'carro';
+  aplicable: boolean;
+  antes?: number | null;
+  despues?: number;
+};
+type VistaTodas = {
+  zona: { id: string; nombre: string; moneda: string };
+  aplicables: number;
+  sinPunto: number;
+  cambios: Cambio[];
 };
 
 export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
@@ -128,12 +158,98 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
 
   const m = (n: number, moneda: string) => montoATexto(n, moneda);
 
+  // C-TABULADOR-APROBAR-TODAS: primero se ve viejo → nuevo de cada sector; aplica solo al confirmar.
+  const [vista, setVista] = useState<VistaTodas | null>(null);
+  const [hecho, setHecho] = useState('');
+  const zonasPorDecidir = [
+    ...new Set(
+      (lista ?? [])
+        .filter((p) => p.estado === 'pendiente' || p.estado === 'revisar')
+        .map((p) => p.zona),
+    ),
+  ];
+  async function todas(zona: string, confirmar: boolean) {
+    setOcupado(`zona:${zona}`);
+    setError('');
+    setHecho('');
+    try {
+      const r = await api.pedir<VistaTodas & { aplicado: boolean }>(
+        'POST',
+        `/datos/admin/tabulador/zonas/${zona}/aprobar-todas`,
+        { confirmar },
+      );
+      if (confirmar) {
+        setVista(null);
+        setHecho(t.hechoTodas(r.aplicables));
+        await cargar();
+      } else setVista(r);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : t.error);
+    } finally {
+      setOcupado(null);
+    }
+  }
+
   return (
     <section className="tarjeta-form" id="tabulador" data-testid="tabulador-propuestas-admin">
       <h2>{t.titulo}</h2>
       <p className="pd-detalle">{t.detalle}</p>
       {error ? <p role="alert">{error}</p> : null}
       {lista && !lista.length ? <p>{t.nada}</p> : null}
+      {hecho ? (
+        <p className="insignia insignia-aprobado" role="status">
+          {hecho}
+        </p>
+      ) : null}
+      {puedeDecidir && !vista
+        ? zonasPorDecidir.map((zona) => (
+            <button
+              key={zona}
+              type="button"
+              className="boton"
+              data-testid={`aprobar-todas-${zona}`}
+              disabled={ocupado === `zona:${zona}`}
+              onClick={() => void todas(zona, false)}
+            >
+              {t.todas.replace('{zona}', zona)}
+            </button>
+          ))
+        : null}
+      {vista ? (
+        <div className="tarjeta-form" data-testid="aprobar-todas-vista">
+          <h3>{t.todas.replace('{zona}', vista.zona.nombre)}</h3>
+          <p className="pd-detalle">{t.todasDetalle}</p>
+          <ul className="tabulador-lista">
+            {vista.cambios
+              .filter((x) => x.aplicable)
+              .map((x) => (
+                <li key={x.id} data-testid="aprobar-todas-cambio">
+                  <b>{x.lugar}</b> ·{' '}
+                  {x.servicio === 'moto' ? 'Moto' : idioma === 'en' ? 'Car' : 'Carro'} ·{' '}
+                  {x.antes != null ? m(x.antes, vista.zona.moneda) : '—'} →{' '}
+                  <b>{m(x.despues ?? 0, vista.zona.moneda)}</b>
+                </li>
+              ))}
+          </ul>
+          {vista.sinPunto ? (
+            <p className="pd-detalle">{t.sinPuntoTodas.replace('{n}', String(vista.sinPunto))}</p>
+          ) : null}
+          <div className="acciones">
+            <button
+              type="button"
+              className="boton"
+              data-testid="aprobar-todas-confirmar"
+              disabled={!vista.aplicables || ocupado === `zona:${vista.zona.id}`}
+              onClick={() => void todas(vista.zona.id, true)}
+            >
+              {t.confirmarTodas.replace('{n}', String(vista.aplicables))}
+            </button>
+            <button type="button" className="boton secundario" onClick={() => setVista(null)}>
+              {t.cancelar}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <ul className="tabulador-lista">
         {(lista ?? []).map((p) => (
           <li key={p.id} data-testid={`propuesta-${p.estado}`}>

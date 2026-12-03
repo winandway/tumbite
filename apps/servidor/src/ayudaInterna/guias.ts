@@ -19,6 +19,7 @@ import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { esperaCiudad } from './esperaCiudad';
+import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
@@ -4068,6 +4069,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.
         de(whatsappFalta),
+        // C-TICKET-CUENTA: leer un ticket de un vistazo y «Mejorar redacción».
+        de(soporteTickets),
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
         de(dobleFirma),
         de(cambiarCiudad),

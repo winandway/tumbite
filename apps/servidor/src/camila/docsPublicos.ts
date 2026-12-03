@@ -22,10 +22,10 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Abre Divoox y pon tu dirección.",
-   "Si ves «Todavía no llegamos a tu zona», escribe tu ciudad y tu país en «Avísame cuando llegue».",
+   "Si ves «Todavía no llegamos a tu zona», revisa tu ciudad en «Avísame cuando llegue» (o escríbela si no compartiste tu ubicación).",
    "Toca el botón. Te escribimos al correo de tu cuenta el día que abramos."
   ],
-  "cuerpo": "Creas tu cuenta una sola vez y te sirve en cualquier lugar donde Divoox esté disponible. Cuando pones una dirección donde todavía no llegamos, la app te lo dice con claridad y te ofrece «Avísame cuando llegue». Escribes tu ciudad y tu país y listo: el aviso va al correo de tu cuenta. Cada aviso cuenta: abrimos primero en las ciudades donde más personas y más restaurantes nos lo piden. Si ya creaste tu cuenta y dijiste dónde vives, no hace falta anotarte aparte: tu cuenta queda en espera de tu ciudad y te avisamos apenas abramos ahí."
+  "cuerpo": "Creas tu cuenta una sola vez y te sirve en cualquier lugar donde Divoox esté disponible. Cuando pones una dirección donde todavía no llegamos, la app te lo dice con claridad y te ofrece «Avísame cuando llegue». Con tu ubicación, la app ya sabe tu ciudad, tu municipio y tu estado: solo tocas el botón. Si no compartes tu ubicación, escribes tu ciudad o pueblo (no solo el estado). El aviso va al correo de tu cuenta. En la web también puedes tocar «Usar mi ubicación»: ves tu ciudad en el mapa antes de anotarte. Si tienes un negocio, te pedimos su nombre, qué vende, su dirección y su teléfono, para llamarte el día que abramos. Cada aviso cuenta: abrimos primero en las ciudades donde más personas y más restaurantes nos lo piden. Si ya creaste tu cuenta y dijiste dónde vives, no hace falta anotarte aparte: tu cuenta queda en espera de tu ciudad y te avisamos apenas abramos ahí."
  },
  {
   "idioma": "es",
@@ -941,6 +941,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-change-destination",
+  "titulo": "Cambia el destino de tu viaje",
+  "resumen": "Con el viaje pedido o ya en marcha puedes cambiar a dónde vas. Ves el precio nuevo antes de confirmar y tu conductor recibe la ruta nueva al momento.",
+  "preguntas": [
+   "¿Puedo cambiar el destino con el viaje en marcha?",
+   "¿Cuánto cuesta cambiar el destino?",
+   "¿Mi conductor se entera de que cambié el destino?",
+   "¿Qué pasa con mis paradas si cambio el destino?"
+  ],
+  "pasos": [
+   "En la pantalla de tu viaje, toca «Cambiar destino».",
+   "Escribe la dirección nueva y elígela de la lista de sugerencias.",
+   "Toca «Ver precio nuevo» y revisa el precio.",
+   "Toca «Confirmar cambio». Tu conductor ya va al destino nuevo."
+  ],
+  "cuerpo": "Si cambias de planes, no tienes que cancelar ni pedir otro viaje. Mientras se busca conductor, cuando ya viene a recogerte o con el viaje en marcha, toca «Cambiar destino» debajo del destino. Escribe la dirección nueva y elígela de la lista de sugerencias. Toca «Ver precio nuevo»: la app te muestra cuánto queda el viaje con ese destino y cuánto costaba antes. El precio sale de la misma tarifa con la que pediste el viaje. Nada cambia hasta que tocas «Confirmar cambio». En ese momento tu conductor recibe un aviso y su mapa y su navegación van al destino nuevo. Si tu viaje tiene paradas, se quedan como están y entran en el precio nuevo. Pagas el precio nuevo: en efectivo o pago móvil se lo pagas al conductor al llegar. Si pagas con tarjeta, el precio no puede subir después de pedir: puedes cambiar a un destino que cueste lo mismo o menos, y se cobra el precio nuevo. Puedes cambiar el destino hasta cinco veces por viaje. Un envío de paquete y un viaje con precio de la zona no cambian de destino: si necesitas otra dirección, pide otro."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-waiting-screen",
   "titulo": "Mientras buscamos a tu conductor",
   "resumen": "Apenas pides un viaje o un envío, ves una escena con el vehículo que pediste y la ruta con el precio. Casi siempre tarda menos de un minuto, y cancelar es gratis mientras buscamos.",
@@ -978,6 +997,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Al terminar, toca el aviso «Viaje terminado» para calificar a tu conductor."
   ],
   "cuerpo": "Apenas un conductor acepta tu viaje te avisamos con su nombre, su vehículo y su placa, para que lo reconozcas en la calle. Cuando llega a tu punto de recogida te llega «Tu conductor llegó»; cuando arranca, «Empezó tu viaje»; y al llegar a tu destino, «Viaje terminado», con la invitación a calificar a tu conductor. Si tu conductor cancela o no puede llegar, te avisamos que ya estamos buscando otro: no tienes que hacer nada. Si ningún conductor acepta a tiempo, también te lo decimos, para que lo pidas otra vez. En un envío los avisos hablan de tu paquete: «Tu conductor llegó por tu paquete», «Tu paquete va en camino» y «Paquete entregado». Cada aviso queda guardado en la campana de la app con su hora. El número rojo de la campana cuenta solo lo que todavía no viste y se va a cero al abrirla. Al tocar un aviso de viaje, en la bandeja del celular o en la campana, se abre ese viaje. Si tú cancelas un viaje que ya tenía conductor, a él también le llega un aviso, para que quede libre de una vez."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/cancel-a-ride",
+  "titulo": "Cancelar un viaje: cuándo es gratis y cuándo pagas",
+  "resumen": "Cancelar es gratis en los primeros minutos o si tu conductor todavía no avanzó hacia ti. Si ya hizo camino para buscarte, pagas lo que recorrió, y ese monto va completo a tu conductor.",
+  "preguntas": [
+   "¿Cuánto cuesta cancelar un viaje?",
+   "¿Por qué me cobraron por cancelar?",
+   "¿Cuándo se paga lo que quedó pendiente?",
+   "¿Qué es «No se presentó»?"
+  ],
+  "pasos": [
+   "En la pantalla de tu viaje, mira la nota debajo de «Cancelar el viaje»: dice si es gratis o cuánto pagarías.",
+   "Toca «Cancelar el viaje». Si tiene cargo, la app te dice cuánto y por qué.",
+   "Toca «Cancelar y pagar» para confirmar, o «No, seguir esperando».",
+   "Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje."
+  ],
+  "cuerpo": "Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti. Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: lo que recorrió, con la tarifa por kilómetro de tu ciudad, con un mínimo y un tope. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas. Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje. Puedes seguir pidiendo viajes. Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar. Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor."
  },
  {
   "idioma": "es",
@@ -1295,7 +1333,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo invito a otros conductores?",
    "¿Cuándo gano el saldo por invitar?",
    "¿Cómo veo a los conductores de mi equipo?",
-   "¿Cómo sé qué le falta a cada persona de mi equipo?"
+   "¿Cómo sé qué le falta a cada persona de mi equipo?",
+   "¿Cómo sé quién de mi equipo está conectado?",
+   "¿Dónde está «Mi equipo» en Divoox Driver?"
   ],
   "pasos": [
    "Abre Cuenta → «Mi equipo e invitaciones».",
@@ -1303,7 +1343,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tu invitado escribe tu código al crear su cuenta.",
    "Cuando complete sus carreras, el saldo entra solo."
   ],
-  "cuerpo": "Abre Cuenta → «Mi equipo e invitaciones». Ahí está tu código, tu QR y el botón «Compartir mi enlace» para mandarlo por WhatsApp. Tu invitado abre el enlace, baja Divoox Driver y escribe tu código en «Código de invitación» al crear su cuenta. Si se le olvidó, lo escribe después en «Mi equipo e invitaciones» → «¿Te invitaron?», antes de su primera carrera. Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones. Tu invitado recibe el regalo de arranque de su ciudad, si está encendido. Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes. Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar. Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona."
+  "cuerpo": "Abre Cuenta → «Mi equipo e invitaciones». Ahí está tu código, tu QR y el botón «Compartir mi enlace» para mandarlo por WhatsApp. Tu invitado abre el enlace, baja Divoox Driver y escribe tu código en «Código de invitación» al crear su cuenta. Si se le olvidó, lo escribe después en «Mi equipo e invitaciones» → «¿Te invitaron?», antes de su primera carrera. Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones. Tu invitado recibe el regalo de arranque de su ciudad, si está encendido. Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes. Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Como Gerente, en Divoox Driver tienes «Mi equipo» arriba de todo en Cuenta y también en Inicio, de un toque. Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar. Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se con…"
  },
  {
   "idioma": "es",
@@ -1808,6 +1848,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/cancellation-fees-drivers",
+  "titulo": "Cobra las cancelaciones de tus pasajeros",
+  "resumen": "Si un pasajero cancela cuando ya hiciste camino para buscarlo, o no se presenta, te pagamos lo que recorriste al instante, en tu saldo para trabajar, aunque el pasajero todavía no haya pagado.",
+  "preguntas": [
+   "¿Me pagan si el pasajero cancela?",
+   "¿Cuándo recibo el pago de una cancelación?",
+   "¿Puedo retirar lo de las cancelaciones?",
+   "¿Cuándo puedo marcar «No se presentó»?"
+  ],
+  "pasos": [
+   "Acepta el viaje y ve hacia la recogida con tu ubicación encendida.",
+   "Si el pasajero cancela, te llega el aviso y quedas libre para otro viaje.",
+   "Abre «Mis viajes»: en «Cancelaciones» ves cada monto que te acreditamos.",
+   "Si llegaste y el pasajero no aparece, espera 5 minutos y toca «No se presentó»."
+  ],
+  "cuerpo": "Cuando aceptas un viaje y vas hacia la recogida, tu GPS cuenta lo que avanzas. Si el pasajero cancela después de los primeros minutos, paga ese recorrido con la tarifa por kilómetro de tu ciudad, con un mínimo y un tope. Si llegas, esperas en el punto y el pasajero no aparece, después de 5 minutos puedes tocar «No se presentó». También cobras lo que recorriste para buscarlo. Te lo acreditamos al momento en tu saldo para trabajar, el mismo de tu regalo de arranque: paga tus comisiones y tus carreras dentro de Divoox. No es efectivo y no se retira. Te llega un aviso: «Te acreditamos 0,50». Cada cancelación queda en «Mis viajes», en «Cancelaciones»: «Te acreditamos 0,50 por la cancelación del…». Lo que el pasajero debe se lo cobramos nosotros."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/drive-moto",
   "titulo": "Conducir con Divoox Moto",
   "resumen": "Recibe ofertas de viaje con la ganancia a la vista, recoge al pasajero con su código y termina el viaje en la app.",
@@ -1953,6 +2012,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Con todas las paradas hechas, lleva a tu pasajero al destino y desliza «Desliza para terminar el viaje»."
   ],
   "cuerpo": "Un pasajero puede agregar paradas al pedir o con el viaje en marcha. La oferta te dice cuántas son y dónde quedan, y lo que ganas ya cuenta todo el recorrido. Con el viaje en curso, la app te lleva a la parada que sigue. Al llegar deslizas la barra «Desliza al llegar a la parada» (tienes que estar ahí) y corre la espera gratis. Si tu pasajero se tarda más, la espera se cobra por minuto y se suma a lo que cobras al terminar. Cuando vuelve, deslizas la barra «Desliza para seguir el viaje». Si tu pasajero ya no quiere parar, toca «Saltar parada» dos veces. El precio se recalcula y nunca sube por saltarla. Mientras quede una parada por hacer, la app no te deja terminar el viaje. Si el pasajero agrega o quita una parada en el camino, te llega un aviso y la pantalla te muestra la ruta nueva. La comisión se ajusta sola al precio nuevo. Cuando hay tarifa dinámica en tu ciudad, la oferta lo dice con su multiplicador. Ya está incluida en lo que ganas."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-destination-changed",
+  "titulo": "Cuando el pasajero cambia el destino",
+  "resumen": "Si el pasajero cambia el destino, te llega un aviso y la pantalla del viaje te muestra el destino nuevo y el precio nuevo. El mapa y «Navegar» ya van al destino nuevo.",
+  "preguntas": [
+   "¿Qué hago si el pasajero cambia el destino?",
+   "¿Cobro más si el pasajero cambia el destino?"
+  ],
+  "pasos": [
+   "Lee el recuadro «El pasajero cambió el destino».",
+   "Toca «Entendido».",
+   "Sigue la navegación al destino nuevo y cobra el precio que ves en la pantalla."
+  ],
+  "cuerpo": "El pasajero puede cambiar a dónde va mientras vas a recogerlo o con el viaje en marcha, como en las apps de viajes más grandes. Te llega un aviso al celular: «El pasajero cambió el destino». En la pantalla del viaje aparece un recuadro con el destino nuevo, el de antes y el precio nuevo del viaje. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al destino nuevo. Si el viaje tiene paradas, siguen igual. Lo que cobras es el precio nuevo: en efectivo o pago móvil, cobras el total que ves en la pantalla. Lo que ganas se calcula con ese precio."
  },
  {
   "idioma": "es",
@@ -2918,10 +2993,10 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Open Divoox and enter your address.",
-   "If you see “We’re not in your area yet,” type your city and country under “Notify me when it arrives.”",
+   "If you see “We’re not in your area yet,” check your city under “Notify me when it arrives” (or type it if you didn’t share your location).",
    "Tap the button. We’ll write to your account’s email the day we open."
   ],
-  "cuerpo": "You create your account once and it works anywhere Divoox is available. When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” You type your city and country and that’s it: the notice goes to your account’s email. Every request counts: we open first in the cities where the most people and restaurants ask. If you already created your account and said where you live, there is no need to sign up again: your account waits for your city and we let you know as soon as we open there."
+  "cuerpo": "You create your account once and it works anywhere Divoox is available. When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” With your location, the app already knows your city, county and state: you just tap the button. If you don’t share your location, type your city or town (not just the state). The notice goes to your account’s email. On the website you can also tap “Use my location” to see your city on the map before signing up. If you own a business, we ask for its name, what it sells, its address and its phone, so we can call you the day we open. Every request counts: we open first in the cities where the most people and restaurants ask. If you already created your account and said where you live, there is no need to sign up again: your account waits for your city and we let you know as soon as we open there."
  },
  {
   "idioma": "en",
@@ -3827,6 +3902,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/ride-change-destination",
+  "titulo": "Change your ride’s destination",
+  "resumen": "Once you request a ride, or during it, you can change where you are going. You see the new price before you confirm, and your driver gets the new route right away.",
+  "preguntas": [
+   "Can I change my destination during the ride?",
+   "How much does it cost to change the destination?",
+   "Does my driver know I changed the destination?",
+   "What happens to my stops if I change the destination?"
+  ],
+  "pasos": [
+   "On your ride screen, tap “Change destination.”",
+   "Type the new address and pick it from the suggestions.",
+   "Tap “See new price” and check the price.",
+   "Tap “Confirm change.” Your driver is now heading to the new destination."
+  ],
+  "cuerpo": "If your plans change, you don’t need to cancel or request another ride. While we find a driver, while your driver is on the way, or during the ride, tap “Change destination” under the destination. Type the new address and pick it from the suggestions. Tap “See new price”: the app shows the new ride total with that destination and what it was before. The price comes from the same rates you requested the ride with. Nothing changes until you tap “Confirm change.” At that moment your driver gets a notification, and their map and navigation go to the new destination. If your ride has stops, they stay as they are and are included in the new price. You pay the new price: in cash, you pay your driver when you arrive. If you pay by card, the price can’t go up after you request: you can switch to a destination that costs the same or less, and the new price is charged. You can change the destination up to five times per ride. Package deliveries and rides with a local fixed price can’t change destination: if you need another address, request a new one."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/ride-waiting-screen",
   "titulo": "While we find your driver",
   "resumen": "As soon as you request a ride or a delivery, you see a scene with the vehicle you chose, plus the route and the price. It usually takes less than a minute, and canceling is free while we search.",
@@ -3864,6 +3958,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When you arrive, tap the “Ride complete” notification to rate your driver."
   ],
   "cuerpo": "As soon as a driver accepts your ride, we let you know their name, vehicle, and plate so you can spot them on the street. When they reach your pickup spot you get “Your driver has arrived”; when you set off, “Your ride has started”; and when you reach your destination, “Ride complete,” with an invitation to rate your driver. If your driver cancels or can’t make it, we let you know we’re already finding another one: there’s nothing you need to do. If no driver accepts in time, we tell you that too, so you can request it again. On a delivery, the notifications are about your package: “Your driver is here for your package,” “Your package is on its way,” and “Package delivered.” Every notification is saved in the app’s bell with its time. The red number on the bell counts only what you haven’t seen yet and goes back to zero when you open it. Tapping a ride notification, in your phone’s notification tray or in the bell, opens that ride. If you cancel a ride that already had a driver, they get a notification too, so they’re free right away."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/cancel-a-ride",
+  "titulo": "Canceling a ride: when it’s free and when you pay",
+  "resumen": "Canceling is free in the first few minutes or if your driver hasn’t started heading your way. If they already drove toward you, you pay for the distance they covered, and that amount goes entirely to your driver.",
+  "preguntas": [
+   "How much does it cost to cancel a ride?",
+   "Why was I charged for canceling?",
+   "When is what’s pending paid?",
+   "What is a “No-show”?"
+  ],
+  "pasos": [
+   "On your ride screen, check the note below “Cancel ride”: it says whether it’s free or how much you’d pay.",
+   "Tap “Cancel ride.” If there’s a fee, the app tells you how much and why.",
+   "Tap “Cancel and pay” to confirm, or “No, keep waiting.”",
+   "If you have an amount pending, it’s paid automatically when you top up your balance or on your next ride."
+  ],
+  "cuerpo": "While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet. If your driver already drove toward you, canceling has a fee: the distance they covered, at your city’s distance rate, with a minimum and a cap. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm. Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next ride. You can keep requesting rides. If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling. If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver."
  },
  {
   "idioma": "en",
@@ -4177,7 +4290,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I invite other drivers?",
    "When do I earn the balance for inviting?",
    "How do I see the drivers on my team?",
-   "How do I know what each person on my team is missing?"
+   "How do I know what each person on my team is missing?",
+   "How do I know who on my team is online?",
+   "Where is “My team” in Divoox Driver?"
   ],
   "pasos": [
    "Open Account → “My team and invitations.”",
@@ -4185,7 +4300,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Your invitee enters your code when creating their account.",
    "When they complete their trips, the balance goes in on its own."
   ],
-  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish. You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is."
+  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away. At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work. Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”). Tap a person to open their details: what they need to do, where to do it in the ap…"
  },
  {
   "idioma": "en",
@@ -4689,6 +4804,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/cancellation-fees-drivers",
+  "titulo": "Get paid for your riders’ cancellations",
+  "resumen": "If a rider cancels after you already drove toward them, or doesn’t show up, we pay you for the distance you covered right away, in your balance to work with, even if the rider hasn’t paid yet.",
+  "preguntas": [
+   "Do I get paid if the rider cancels?",
+   "When do I get paid for a cancellation?",
+   "Can I withdraw what I get from cancellations?",
+   "When can I mark “No-show”?"
+  ],
+  "pasos": [
+   "Accept the ride and head to the pickup with your location on.",
+   "If the rider cancels, you get a notification and you’re free for another ride.",
+   "Open “My rides”: under “Cancellations” you see each amount we credited you.",
+   "If you arrived and the rider doesn’t show up, wait 5 minutes and tap “No-show.”"
+  ],
+  "cuerpo": "When you accept a ride and head to the pickup, your GPS counts how far you drive. If the rider cancels after the first few minutes, they pay for that distance at your city’s distance rate, with a minimum and a cap. If you arrive, wait at the pickup spot, and the rider doesn’t show up, after 5 minutes you can tap “No-show.” You also get paid for the distance you drove to pick them up. We credit it at that moment to your balance to work with, the same one as your starter gift: it pays your commissions and rides inside Divoox. It’s not cash and can’t be withdrawn. You get a notification: “We credited you $0.50.” Every cancellation stays in “My rides,” under “Cancellations”: “We credited you $0.50 for the cancellation on…”. We collect what the rider owes."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/drive-moto",
   "titulo": "Driving with Divoox Moto",
   "resumen": "Get ride offers with your earnings upfront, pick up the rider with their code and end the ride in the app.",
@@ -4834,6 +4968,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "With every stop done, take your rider to the destination and slide “Slide to end the ride.”"
   ],
   "cuerpo": "A rider can add stops when requesting or with the ride underway. The offer tells you how many there are and where, and what you earn already counts the whole trip. With the ride in progress, the app takes you to the next stop. When you get there, slide the bar “Slide when you reach the stop” (you have to be there) and the free wait starts. If your rider takes longer, wait time is charged per minute and added to what you collect at the end. When they’re back, slide the bar “Slide to continue the ride.” If your rider no longer wants to stop, tap “Skip stop” twice. The price is recalculated and never goes up for skipping it. While there’s a stop left to make, the app won’t let you end the ride. If the rider adds or removes a stop along the way, you get a notification and the screen shows the new route. The commission adjusts on its own to the new price. When there’s dynamic pricing in your city, the offer says so with its multiplier. It’s already included in what you earn."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-destination-changed",
+  "titulo": "When the rider changes the destination",
+  "resumen": "If the rider changes the destination, you get a notification and the ride screen shows the new destination and the new price. The map and “Navigate” already go to the new destination.",
+  "preguntas": [
+   "What do I do if the rider changes the destination?",
+   "Do I collect more if the rider changes the destination?"
+  ],
+  "pasos": [
+   "Read the “The rider changed the destination” box.",
+   "Tap “Got it.”",
+   "Follow navigation to the new destination and collect the price you see on screen."
+  ],
+  "cuerpo": "The rider can change where they are going while you head to the pickup or during the ride, as in the largest ride apps. You get a notification on your phone: “The rider changed the destination.” On the ride screen, a box shows the new destination, the previous one and the new ride price. Tap “Got it” to dismiss it. The map and the “Navigate” button already take you to the new destination. If the ride has stops, they stay the same. You collect the new price: in cash, you collect the total you see on screen. Your earnings are calculated from that price."
  },
  {
   "idioma": "en",

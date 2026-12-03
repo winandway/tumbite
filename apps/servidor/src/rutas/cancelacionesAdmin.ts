@@ -1,0 +1,89 @@
+import { Hono } from 'hono';
+import type { Env } from '../env';
+import { type Variables, base, exigir } from '../sesion';
+import { leerCuerpo } from '../validar';
+import {
+  esquemaReglasCancelacion,
+  guardarReglasCancelacion,
+  leerReglasCancelacion,
+} from '../cancelacionCredito';
+
+/**
+ * C-CANCELACION-JUSTA, ajuste de Richard (2 dic 2026) — todos los países. El tablero de cancelaciones
+ * del superadmin: cuántas hubo, cuánto se acreditó a los conductores, cuánto se cobró de las deudas y
+ * quiénes tienen más strikes; y las reglas (aviso de strikes, borrón tras N viajes y la suspensión,
+ * apagada hasta que el equipo la encienda). Mirar no escribe.
+ */
+export const cancelacionesAdmin = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+cancelacionesAdmin.get('/admin/cancelaciones-viaje', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const dias = Math.min(90, Math.max(1, Number(c.req.query('dias') ?? 30) || 30));
+  const desde = `-${dias} days`;
+  const reglas = await leerReglasCancelacion(db);
+  const resumen = await db
+    .prepare(
+      `SELECT d.moneda,
+              COUNT(*) AS cuantas,
+              SUM(d.motivo = 'cancelacion') AS cancelaciones,
+              SUM(d.motivo = 'no_se_presento') AS no_se_presento,
+              SUM(CASE WHEN EXISTS (SELECT 1 FROM libro l WHERE l.referencia = 'cancelacion-credito:' || d.id)
+                       THEN d.monto ELSE 0 END) AS acreditado,
+              SUM(CASE WHEN d.estado = 'cobrada' THEN d.monto ELSE 0 END) AS cobrado,
+              SUM(CASE WHEN d.estado = 'pendiente' THEN d.monto ELSE 0 END) AS pendiente
+         FROM deudas_pasajero d
+         JOIN usuarios u ON u.id = d.cliente_id AND u.es_prueba = 0
+        WHERE d.creado_en >= datetime('now', ?)
+        GROUP BY d.moneda`,
+    )
+    .bind(desde)
+    .all<{
+      moneda: string;
+      cuantas: number;
+      cancelaciones: number;
+      no_se_presento: number;
+      acreditado: number;
+      cobrado: number;
+      pendiente: number;
+    }>();
+  // Los que más cancelan (strikes del período; el borrón por viajes se ve en la ficha de cada uno).
+  const { results: top } = await db
+    .prepare(
+      `SELECT d.cliente_id AS id, u.nombre, COUNT(*) AS strikes, SUM(CASE WHEN d.estado = 'pendiente' THEN d.monto ELSE 0 END) AS debe,
+              MAX(d.moneda) AS moneda, MAX(d.creado_en) AS ultima
+         FROM deudas_pasajero d JOIN usuarios u ON u.id = d.cliente_id AND u.es_prueba = 0
+        WHERE d.creado_en >= datetime('now', ?)
+        GROUP BY d.cliente_id ORDER BY strikes DESC, ultima DESC LIMIT 20`,
+    )
+    .bind(desde)
+    .all<{
+      id: string;
+      nombre: string;
+      strikes: number;
+      debe: number;
+      moneda: string;
+      ultima: string;
+    }>();
+  c.header('Cache-Control', 'no-store');
+  return c.json({
+    dias,
+    reglas,
+    porMoneda: resumen.results.map((r) => ({
+      moneda: r.moneda,
+      cuantas: Number(r.cuantas),
+      cancelaciones: Number(r.cancelaciones),
+      noSePresento: Number(r.no_se_presento),
+      acreditado: Number(r.acreditado),
+      cobrado: Number(r.cobrado),
+      pendiente: Number(r.pendiente),
+    })),
+    masStrikes: top.map((t) => ({ ...t, strikes: Number(t.strikes), debe: Number(t.debe) })),
+  });
+});
+
+cancelacionesAdmin.put('/admin/cancelaciones-viaje/reglas', async (c) => {
+  const u = exigir(c, 'admin');
+  const reglas = await leerCuerpo(c, esquemaReglasCancelacion);
+  return c.json({ reglas: await guardarReglasCancelacion(base(c), reglas, u.id) });
+});

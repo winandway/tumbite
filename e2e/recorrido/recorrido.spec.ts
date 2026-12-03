@@ -1,4 +1,4 @@
-import { dejarConectado, deslizar } from './deslizar';
+import { dejarConectado, deslizar, esperarQuieto } from './deslizar';
 import { execFileSync } from 'node:child_process';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { createHmac } from 'node:crypto';
@@ -126,13 +126,18 @@ for (const idioma of ['en', 'es'] as const) {
   test(`recorrido completo de un pedido (${idioma})`, async ({ browser, request }) => {
     test.setTimeout(STAGING ? 900_000 : 600_000);
     const L = TEXTOS[idioma];
-    const id = `${idioma}${Date.now().toString(36)}`;
+    // C-INICIO-CUENTA-CARGADA: con una parte al azar, para que dos corridas que arrancan en el mismo
+    // milisegundo (carriles en paralelo) nunca compartan correos ni celulares.
+    const id = `${idioma}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const correo = (quien: string) => `${quien}.${id}@recorrido.test`;
     // En el sitio de pruebas los datos de corridas anteriores se quedan: el nombre lleva la corrida.
     const restaurante = `${idioma === 'en' ? 'Bella Pizza' : 'Pizza Bella'}${STAGING ? ` ${id.slice(-5)}` : ''}`;
     // Un teléfono no abre dos cuentas del mismo tipo (29 oct): en el sitio de pruebas, cuyas cuentas
     // se quedan, cada corrida usa sus propios números; aquí, los de siempre.
-    const corrida = String(Date.now() % 100_000).padStart(5, '0');
+    const corrida = String((Date.now() + Math.floor(Math.random() * 100_000)) % 100_000).padStart(
+      5,
+      '0',
+    );
     // C-TELEFONO-E164: en el sitio de pruebas cada corrida usa un celular distinto, y tiene que ser un
     // número de EE. UU. que exista: la central (los tres dígitos después del 305) no puede empezar
     // por 0 ni por 1. Antes salía «305-10x» o «305-00x» y el registro lo rechazaba (22 nov 2026).
@@ -609,6 +614,10 @@ for (const idioma of ['en', 'es'] as const) {
     if (!STAGING) await cruzarPuertaCelular(rep, correo('repartidor'));
     // Identidad continua: al intentar conectarse, la app le pide una foto de control (en el
     // recorrido se pide siempre). La toma y recién ahí se conecta.
+    // C-INICIO-CUENTA-CARGADA (2 dic 2026): antes de deslizar, la cuenta tiene que haber terminado de
+    // cargar (estado, lo que le falta y sus papeles): si no, la barra de activación llega tarde, empuja
+    // la hoja y el gesto cae en el vacío (falló así en la vista previa de fase-gerente-equipo).
+    await expect(rep.getByTestId('inicio-cuenta-cargada')).toBeAttached({ timeout: 30_000 });
     await deslizar(rep, 'conectarme');
     await expect(rep.getByRole('button', { name: L.tomarSelfie })).toBeVisible({ timeout: 20_000 });
     await foto(rep, 'repartidor-foto-identidad');
@@ -1391,19 +1400,21 @@ for (const idioma of ['en', 'es'] as const) {
       `${idioma === 'en' ? 'Save to favorites' : 'Guardar en favoritos'}: ${restaurante}`,
     );
     await expect(corazon).toBeVisible({ timeout: 20_000 });
-    // El corazón cambia al instante; se espera la respuesta del servidor antes de salir de la
-    // pantalla (en staging, salir enseguida cortaba la petición y el favorito no se guardaba).
+    const quitarFavorito = cli.getByLabel(
+      `${idioma === 'en' ? 'Remove from favorites' : 'Quitar de favoritos'}: ${restaurante}`,
+    );
+    // C-TOQUE-MIENTRAS-CARGA (2 dic 2026): la vuelta 10 de 20 tocó el corazón mientras la sesión todavía
+    // se confirmaba y la app mandaba a «Entrar» (arreglado en la app: el toque espera a la cuenta). Un
+    // solo toque, como una persona, con el corazón quieto; se espera la respuesta del servidor antes de
+    // salir de la pantalla (en staging, salir enseguida cortaba la petición y no se guardaba).
+    await esperarQuieto(corazon);
     await Promise.all([
       cli.waitForResponse(
         (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT' && r.ok(),
       ),
       corazon.click(),
     ]);
-    await expect(
-      cli.getByLabel(
-        `${idioma === 'en' ? 'Remove from favorites' : 'Quitar de favoritos'}: ${restaurante}`,
-      ),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(quitarFavorito).toBeVisible({ timeout: 20_000 });
     await cli.goto('/app/favorites');
     await expect(cli.getByText(restaurante).first()).toBeVisible({ timeout: 20_000 });
     await foto(cli, 'cliente-favoritos');

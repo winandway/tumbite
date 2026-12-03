@@ -1,0 +1,38 @@
+import { GOOGLE_PLAY, type Idioma, type Rol } from '@tumbite/compartido';
+
+/**
+ * C-CUENTA-OTRA-APP (2 dic 2026, Richard por Gerencia; caso de un Gerente de El Vigía que intentaba
+ * entrar con su cuenta de conductor en la app de cliente) — todos los países. Cuando la cuenta es de
+ * otra app, se dice CUÁL, con su enlace: «Esta cuenta es de conductor: entra en Divoox Driver».
+ */
+export function appDeLaCuenta(
+  rol: Rol,
+  idioma: Idioma,
+): { mensaje: string; boton: string; enlace: string } | null {
+  const en = idioma === 'en';
+  if (rol === 'repartidor')
+    return {
+      mensaje: en
+        ? 'This is a driver account: sign in with Divoox Driver.'
+        : 'Esta cuenta es de conductor: entra en Divoox Driver.',
+      boton: en ? 'Open Divoox Driver' : 'Abrir Divoox Driver',
+      enlace: GOOGLE_PLAY.driver,
+    };
+  if (rol === 'restaurante')
+    return {
+      mensaje: en
+        ? 'This is a business account: sign in with Divoox Merchant.'
+        : 'Esta cuenta es de comercio: entra en Divoox Merchant.',
+      boton: en ? 'Open Divoox Merchant' : 'Abrir Divoox Merchant',
+      enlace: GOOGLE_PLAY.restaurantes,
+    };
+  if (rol === 'cliente')
+    return {
+      mensaje: en
+        ? 'This is a customer account: sign in with the Divoox app.'
+        : 'Esta cuenta es de cliente: entra en la app Divoox.',
+      boton: en ? 'Open Divoox' : 'Abrir Divoox',
+      enlace: GOOGLE_PLAY.cliente,
+    };
+  return null;
+}

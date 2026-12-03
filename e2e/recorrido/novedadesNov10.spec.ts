@@ -278,7 +278,9 @@ for (const idioma of ['es', 'en'] as const)
     const avisame = a.getByTestId('avisame-comensal').first();
     await expect(avisame).toBeVisible({ timeout: 60_000 });
     await avisame.scrollIntoViewIfNeeded();
-    await avisame.getByPlaceholder(en ? 'City, country' : 'Ciudad, país').fill('Santiago, Chile');
+    await avisame
+      .getByPlaceholder(en ? 'For example, Novi' : 'Por ejemplo, Caja Seca')
+      .fill('Santiago, Chile');
     // En la foto, un correo neutro (el de la corrida lleva letras al azar).
     await a
       .getByTestId('avisame-correo')

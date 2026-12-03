@@ -7,6 +7,7 @@ import { Linking, Pressable, Switch, TextInput, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
+  type DestinoCambiado,
   type MontoEnMano as Monto,
   type Referencia,
   enIdioma,
@@ -52,6 +53,7 @@ const deArchivosEntrega = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 import { TEXTOS_VIAJE } from './textos';
+import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar } from '@tumbite/movil';
@@ -127,6 +129,8 @@ export type ViajeConductor = {
     llegoEn?: string | null;
   }[];
   espera_parada_gratis_s?: number;
+  /** C-CAMBIAR-DESTINO: el último cambio de destino que hizo el pasajero (la franja del aviso). */
+  destino_cambiado?: DestinoCambiado | null;
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
@@ -652,6 +656,14 @@ export function ViajeActivo({
               style={[estiloCasillaCodigo, { fontSize: 24 }]}
             />
           </CodigoALaVistaDriver>
+        ) : null}
+        {/* C-CAMBIAR-DESTINO: el pasajero cambió el destino; el mapa y «Navegar» ya van al nuevo. */}
+        {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
+          <AvisoDestinoCambiado
+            cambio={viaje.destino_cambiado}
+            moneda={viaje.moneda ?? 'USD'}
+            idioma={idioma}
+          />
         ) : null}
         {/* C-CHAT-VIAJE-LLEGA: arriba, el último mensaje y lo no leído; tocar abre el chat. */}
         {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (

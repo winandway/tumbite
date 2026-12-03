@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ErrorApi, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
+import { CancelacionesConductor } from './CancelacionesConductor';
 
 /**
  * C-VIAJES-HISTORIAL (13 nov 2026) — todos los países. «Mis viajes» del Motodriver y del Autodriver: la
@@ -143,6 +144,8 @@ export function MisViajesConductor() {
     <View style={{ gap: 8, paddingVertical: 8 }} testID="mis-viajes-conductor">
       <Text style={{ fontSize: 18, fontWeight: '800', color: C.secundario }}>{t.titulo}</Text>
       {error ? <Text style={{ color: C.primario }}>{error}</Text> : null}
+      {/* C-CANCELACION-JUSTA: lo cobrado y lo por cobrar de las cancelaciones de sus pasajeros. */}
+      <CancelacionesConductor />
       {olvidados.length ? (
         <View style={e.tarjeta}>
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.olvidados}</Text>

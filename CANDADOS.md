@@ -2,6 +2,90 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-INICIO-CUENTA-CARGADA · el recorrido de Comida ya no se cae en la selfie (2 dic 2026, Gerencia) — todos los países · Driver y pruebas
+
+- **Qué pasaba:** en las vistas previas, «Recorrido completo de Comida» fallaba a veces en «Tomarme la foto ahora». No era un fallo de producción: ese día doce conductores se conectaron y se tomó una selfie de control en vivo.
+- **Causa real (rastro de la vista previa de fase-gerente-equipo):** la prueba deslizaba «Conectarme» antes de que llegaran el estado de la cuenta, lo que le falta y sus papeles. La barra de activación aparecía tarde y empujaba la hoja, así que el arrastre caía en el vacío: no hubo ninguna llamada a `/datos/repartidor/conectar`. Además, el `id` y el celular de cada corrida salían solo de la hora, así que dos corridas del mismo milisegundo podían compartirlos.
+- **Qué se hizo (sin subir tiempos de espera):**
+  - Driver pinta una marca sin tamaño, `inicio-cuenta-cargada`, cuando ya llegaron el estado, las faltas y los papeles.
+  - El recorrido la espera antes de deslizar.
+  - `deslizar` no arrastra hasta que el pulgar está quieto (`esperarQuieto`), y eso vale para todos los deslizadores.
+  - El `id` y el celular de cada corrida llevan una parte al azar.
+  - La vista previa puede repetir el recorrido N veces con «[repetir-recorrido: N]» en el commit, una detrás de otra (en paralelo se roban las ofertas porque comparten la ciudad: así lo probé y nunca falló en la selfie, falló después). Cada repetición lleva su propia vuelta de pruebas, en la base de esa vista previa.
+- **Primera tanda de 20 seguidas: 19 de 20 en verde, y la selfie pasó las 20.** La vuelta 10 cayó en el corazón de favoritos, y era un fallo REAL de la app (C-TOQUE-MIENTRAS-CARGA): el toque llegó un segundo después de abrir la pantalla, con la sesión guardada todavía confirmándose. Con `usuario` vacío, la app mandaba a «Entrar» a quien sí tenía la sesión abierta, así que no hubo ningún PUT. Le pasa a cualquier cliente con la red lenta. Pasaba en cuatro lugares: el corazón de la lista, el de la portada (`useFavoritos`) y «Pedido en grupo» del restaurante y de la tienda.
+- **Arreglo en la app:** `apps/cliente/src/toqueConCuenta.ts` (`useConCuenta`). Con cuenta, la acción se hace ya; mientras la sesión carga, el toque espera y se hace al llegar la cuenta; sin cuenta de verdad, va a «Entrar». La prueba roja es `toqueConCuenta.test.ts`. El recorrido vuelve a un solo toque, como una persona.
+- **Prueba en rojo:** `apps/repartidor/src/inicioCuentaCargada.test.ts`, que falla sin la marca, sin la espera o sin el pulgar quieto.
+- **Qué NO tocar:** no quitar la marca ni la espera, ni volver a deslizar sin `esperarQuieto`. Si el recorrido vuelve a fallar en un deslizador, se busca qué llega tarde; nunca se sube el tiempo.
+
+## C-TOQUE-ESTABLE · lo que la persona toca mientras la app termina de leer algo no se pierde (3 dic 2026, corrida 47049581484, recorridos en inglés que fallaban a veces) — todos los países · Divoox (web y apps), compartido
+
+- **Qué se rompió (le pasaba a usuarios reales, sobre todo con señal lenta):**
+  - Comida: la tienda se ve mientras la sesión guardada se confirma con el servidor. Si la persona tocaba «Agregar» en ese instante, al confirmarse la sesión el carrito se reemplazaba por el guardado de la cuenta (vacío): el plato desaparecía y «Ver carrito» se borraba bajo el dedo. En la corrida: `<html> intercepts pointer events` y luego `element was detached`; el `lang="es"` del html es el de la plantilla, no un cambio de idioma.
+  - Envíos, Moto y Carro: Casa y Trabajo se dibujan antes de que llegue la lista guardada. Tocar «Trabajo» en ese instante abría «Guardar Trabajo» aunque ya estaba guardado, y el destino no se fijaba.
+  - Mismo fallo en los borradores (`useBorrador`): lo que la persona escribía mientras se leía el borrador lo pisaba el borrador viejo.
+  - App del restaurante (salió en la repetición en la nube): en el mostrador, con un PIN equivocado, «El PIN no es correcto» lo borraba la siguiente consulta de pedidos (cada pocos segundos) antes de poder leerlo.
+- **Causa exacta:** `apps/cliente/src/carrito.tsx` pasaba al leer el guardado solo el carrito del invitado (`deAntes === null`), nunca el de «sesión sin confirmar» (`undefined`), y con el carrito de cuando EMPEZÓ la lectura. `LugaresFila.tsx` no sabía si la lista había llegado. `borrador.ts` hacía `setValores({ ...base, ...borrador })` sin mirar lo tocado.
+- **Qué se hizo:** `carritoAlCargar` (carritoGuardado.ts) con `setCarrito((enPantalla) => …)`; `alTocarLugar` (lugaresGuardados.ts) + `useLugares().cargada`: mientras la lista no llegó, el toque espera y se resuelve al llegar; `useBorrador` recuerda las casillas tocadas y las deja encima del borrador; en `apps/restaurante/src/Inicio.tsx` el error de la consulta de fondo va en `errorCarga` y ya no borra el de la acción.
+- **Cómo se comprueba:** `apps/cliente/src/carritoAlCargar.test.ts`, `packages/compartido/src/lugaresGuardados.test.ts` (C-TOQUE-ESTABLE) y `packages/compartido/src/borrador.test.tsx` (C-TOQUE-ESTABLE) y `apps/restaurante/src/errorNoSeBorraSolo.test.ts`: las cuatro en rojo con el código de antes. En la nube, el flujo temporal `toque-estable-repetir` repite 20 veces los dos recorridos con el código de antes y con el de después.
+- **Qué NO tocar:** no volver a `deAntes === null` en el carrito ni a leer el carrito por una referencia tomada antes de la lectura. No esconder el fallo subiendo tiempos en las pruebas. Al cambiar de una cuenta a OTRA, su carrito no pasa (eso sí se conserva).
+
+- **Carrito guardado (revisor de calidad, 3 dic):** con la sesión confirmándose y un carrito guardado del MISMO restaurante, lo recién agregado y lo guardado se juntan (`juntarLineas`, misma línea suma cantidad); de otro restaurante gana lo recién agregado. Prueba: `carritoAlCargar.test.ts` › «mismo restaurante…» (en rojo antes).
+
+## C-CELULAR-REINTENTO · confirmar el celular dos veces (respuesta perdida) es un sí, no «venció» (3 dic 2026, corrida 47049581484) — todos los países · servidor
+
+- **Qué se rompió:** se cortó la respuesta de «confirmar mi celular» (en la corrida, «Network connection lost»). El celular ya estaba confirmado y el código gastado; al reintentar, la app recibía «Ese código ya venció. Pide uno nuevo.» y la persona quedaba trabada en la pantalla del código. Le puede pasar a cualquier cliente o conductor con mala señal, en cualquier idioma.
+- **Qué se hizo:** `celularYaConfirmado` (telefonoVuelta.ts). Las dos rutas de CONFIRMAR (`/datos/cuentas/telefono/verificar` y `/datos/repartidor/telefono/verificar`) contestan `{ ok: true, yaConfirmado: true }` si el celular ya está confirmado, sin escribir nada. La bienvenida de saldo no se repite (es de una sola vez).
+- **Cómo se comprueba:** `rutas/telefonoRegistro.test.ts` › «cliente nuevo en Estados Unidos…» (en rojo antes: 409 «That code has expired»).
+- **Qué NO tocar:** NUNCA meter este atajo dentro de `comprobarCodigo`: la usan también «Olvidé mi contraseña» y otras entradas con el celular YA confirmado; ahí el código tiene que coincidir siempre (si no, cualquiera entraría).
+
+## C-MI-EQUIPO-A-LA-VISTA · el Gerente encuentra «Mi equipo» de un toque (2 dic 2026, URGENTE por Gerencia: Rubén y Elensi, Gerentes de El Vigía, no lo encontraban) — todos los países · servidor y Driver (celular y web)
+
+- **Causa real (producción, solo lectura):**
+  - Elensi (oficial, 4 miembros) entraba con Driver 0.1.88, que ya trae la vista de Gerente, pero «Mi equipo e invitaciones» era la fila diez de «Cuenta», debajo de todo lo de conductor.
+  - Rubén entraba con la app de CLIENTES, donde no existe «Mi equipo», y su equipo tiene 0 miembros.
+- **Qué se hizo:**
+  - `/datos/repartidor/estado` dice `lideraEquipo`. Es un solo `SELECT` de lectura y no escribe nada.
+  - Para el Gerente, «Cuenta» abre con su propia lista «Mi equipo» arriba de todo y no la repite abajo; Inicio muestra la tarjeta «Mi equipo».
+  - Docs explica dónde está.
+- **Pruebas en rojo:**
+  - `clientesGerente.test.ts`: `lideraEquipo` es verdadero para el Gerente y falso para un conductor cualquiera.
+  - `equipoDelLider.test.ts`: el orden en «Cuenta» y la tarjeta de Inicio.
+- **Candado visual:** `driver-cuenta-gerente`.
+- **Qué NO tocar:** «Mi equipo» del Gerente no vuelve al fondo de la lista ni debajo de «Más opciones».
+
+## C-ESTADO-MIEMBRO y C-CLIENTES-GERENTE-OFICIAL · «Mi equipo» con el estado de cada miembro y los clientes del Gerente oficial (2 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver (celular y web) y Docs
+
+- **Qué se pidió:** Yusbaldo (EQUIPOYBH, VE-BOL-GUAYANA) preguntó dónde ve lo que le falta a su gente. Comprobado en producción, solo leyendo: es el Gerente de su equipo (10 miembros) y el servidor ya le manda la vista de Gerente, pero entra con Driver 0.1.82 (29 nov), anterior a las luces y fichas. Con Driver 0.1.86 (publicada el 1 dic) ya las ve. Además se pidió que el cliente nuevo sin código de una ciudad con Gerente oficial quede bajo ese Gerente, sin tocar ganancias.
+- **Qué se hizo:**
+  - Driver: arriba tres cifras (listos, con pendientes, conectados). Una sola lista con primero los pendientes y, dentro de cada grupo, primero los conectados (`ordenEquipo`). Cada persona con chulito verde o X roja, su bombillo y «Desconectado · hace X» (`haceCuanto`). Al tocarla se abre su ficha: la ficha única de `fichasDe`, su número, Llamar y WhatsApp. Registrados, trabajando y directos pasan a la línea de resumen.
+  - Servidor: `vistoEn` de cada miembro se LEE de `repartidores.ubicacion_en`, sin escrituras nuevas.
+  - Tabla `clientes_de_gerente`: el cliente sin código (sin `team_code` ni fila en `referidos`) se anota al registrarse, al elegir su ciudad (`aplicarLugar`) y cuando su ciudad abre (`pasarUna`). Es un solo `INSERT … SELECT` que no escribe nada si no aplica. Nunca entra a `miembros_equipo` y no da ganancias.
+  - El Gerente oficial ve «Clientes de tu ciudad» con el nombre, si confirmó su celular y si hizo su primer viaje. Sin dinero ni contacto, y la pantalla no promete ganancias.
+  - El vínculo se borra con la cuenta del cliente o del Gerente.
+- **Pruebas en rojo (comprobadas):**
+  - `clientesGerente.test.ts`: anotado al registrarse, la última conexión del miembro y el borrado con la cuenta.
+  - `equipoDelLider.test.ts`: el orden, «hace X» y la sección sin dinero.
+  - Otro Gerente de la misma ciudad no ve ni el celular de los miembros ni los clientes.
+- **Candado visual:** `driver-mi-equipo-gente` (con la ficha abierta) y `driver-mi-equipo-clientes`, con datos neutros. La persona desconectada va sin hora para que la captura no cambie con el reloj.
+- **Qué NO tocar:**
+  - No meter clientes en `miembros_equipo`: rompe «Registrados» y la comisión del equipo.
+  - No mostrar el celular, el correo ni el dinero de los clientes.
+  - No escribir nada para medir la conexión: se lee `ubicacion_en`.
+  - Las pantallas de alta del conductor no se tocaron.
+
+## C-CAMBIAR-DESTINO · El pasajero cambia el destino con el viaje en curso, ve el precio nuevo y confirma (2 dic 2026, orden de Richard por Gerencia) — todos los países · Moto y Carro · servidor, Divoox y Driver (las apps necesitan compilación nueva)
+
+- **Qué hace:** como «Change destination» de Uber y «Editar ruta» de DiDi (ficha `docs/investigaciones-rea/2026-12-02-cambiar-destino.md`). `POST /datos/viajes/:id/destino` (`apps/servidor/src/rutas/destinoViaje.ts`): con `confirmar: false` devuelve el precio nuevo sin guardar nada; con `confirmar: true` y `totalVisto` (obligatorio) igual al que calcula el servidor, lo aplica. Estados: buscando, asignado, conductor llegó, en curso. El precio sale de `precioDelRecorrido` (`rutas/paradasViaje.ts`, compartida con C-VIAJE-PARADAS): tarifa y multiplicador COPIADOS en la cotización, la noche con que nació el viaje y la tarifa de servicio de quien paga en ese viaje. Las paradas que siguen en pie se conservan y entran en el precio.
+- **Se guarda:** en un lote que solo corre si nada se movió (mismo total, mismo destino, mismas paradas, viaje activo): `cambios_viaje` (tipo `destino`, `destino_json` con antes y después, total antes y después, quién), `viajes.destino_*`, `cotizaciones_viaje` (destino, distancia, desglose y total) y se borra la hora de llegada guardada (`llegadas_estimadas`, clave `viaje:<id>`). La comisión apartada del conductor se pone al día (`reajustarReservaViaje`). Confirmar otra vez el mismo destino responde «aplicado» sin repetir nada ni avisar dos veces.
+- **Límites:** terminado, cancelado o pago pendiente: 409. Destino en otro país: 422 (C-DESTINO-EN-EL-PAIS, la misma regla de cotizar; sin Google responde 503). Más lejos que el tope del servicio: 422. Tope de 5 cambios de destino por viaje (`CAMBIOS_DESTINO_MAXIMOS`; también cuentan para el tope de 10 cambios de paradas). Envíos: 422 (el destinatario y su código van con esa dirección). Precio de la zona: 409 (C-PRECIO-ZONA, decisión del 24 nov: «si necesitas otro destino, pide otro viaje»).
+- **Dinero:** efectivo, pago móvil, Yape y Plin: el conductor cobra el total nuevo (`q.total`). Tarjeta (EE. UU.): igual que las paradas, el precio nuevo no puede pasar de lo autorizado en Stripe (`permitido: false` con su motivo y 409 al confirmar); si baja, al terminar se captura el total nuevo.
+- **Conductor:** aviso al celular «El pasajero cambió el destino» (queda en su campana) y, en `GET /datos/conductor/operaciones/actual`, `destino_cambiado` (antes, después, precio antes y después). Driver (`apps/repartidor/src/viajes/AvisoDestinoCambiado.tsx`) muestra la franja hasta «Entendido»; el mapa y «Navegar» ya leen el destino nuevo.
+- **Pasajero:** Divoox (`apps/cliente/src/viajes/CambiarDestino.tsx`): «Cambiar destino» junto al destino (y en su tarjeta mientras busca conductor), buscador único `CampoDireccion` (C-DIRECCION-SUGERENCIAS), «Ver precio nuevo», precio de antes y «Confirmar cambio». Es/en.
+- **Equipo:** la ficha del viaje (`fichaOperacion.ts`) pone cada cambio en la línea de tiempo («El pasajero cambió el destino», de dónde a dónde y el precio).
+- **Columnas nuevas:** `cambios_viaje.tipo` y `cambios_viaje.destino_json` van en COLUMNAS (`esquema.ts`) y en `schema.sql`. Al borrar una cuenta, `destino_json` se vacía con las paradas (`borrarCuenta.ts`).
+- **Cómo se comprueba:** `apps/servidor/src/rutas/cambiarDestino.test.ts` (8 pruebas): mirar sin aplicar; confirmar aplica destino y precio, el pasajero y el conductor lo ven, aviso, ficha y cobro en efectivo; precio inventado por la app ignorado; idempotencia; terminado y cancelado 409; otro país; tarjeta (sube no, baja se captura el nuevo); paradas conservadas; tope, envíos y precio de la zona. Vistas en ROJO el 2 dic 2026 sin la ruta (8 de 8). Las de paradas (`carroFase2.test.ts`) siguen en verde con la pieza compartida.
+- **Qué NO tocar:** nunca aceptar un precio de la app ni confirmar sin `totalVisto`; no quitar la guarda del lote (destino y total iguales); no dejar subir con tarjeta por encima de lo autorizado sin ampliar la autorización en Stripe; no abrirlo a envíos ni a precio de la zona sin decidirlo con su candado.
+
 ## C-EAS-SIN-IGNORADOS · la compilación de Expo dejaba fuera el SDK de Meta por la regla «android/» de los ignorados (2 dic 2026, tanda de Gerencia) — todos los países · Divoox y Driver para Android
 
 - **Qué se rompió:** Divoox 0.1.76 y Driver 0.1.87 salieron de la compilación con el ID de Meta y AutoLogAppEvents en el manifiesto, pero sin el SDK adentro (ninguna clase `com/facebook/appevents` en el código, sin el permiso del ID de publicidad). Así Meta no podía medir ninguna instalación. Se detectaron antes de subirlas; no llegaron a Google Play.
@@ -8805,6 +8889,8 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba.** `vistaPreviaAvisos.test.ts`, rojo comprobado (la regla no existía).
 - **Qué NO tocar.** No crear avisos de Stripe de prueba fuera de `avisoStripe` (que poda antes). No subir el margen de la alarma para callarla: se cierran vistas previas viejas (`vista-previa-cerrar`).
 - **Tercera vez (2 dic 2026, Gerencia).** Volvió a 16 de 16 y la poda no borraba nada. Causa real: la gracia de dos días valía para TODOS los avisos, y las ramas se fusionan y se borran en horas, así que sus avisos siempre caían dentro de la gracia; además, borrar una rama no siempre dispara `vista-previa-cerrar`. Arreglo: la gracia solo protege avisos de ramas que SIGUEN existiendo (`existentes` en `planPodaAvisos`); si la rama ya se borró, su aviso se va enseguida. `podar --ensayo` lista lo que borraría sin borrar, y `podar` siempre lista antes de borrar. El flujo poda cada 3 horas (antes una vez al día). La alarma sigue en 14 de 16 usados (menos de 3 libres). OJO: 3 de los 16 son de otros proyectos de la misma cuenta de Stripe (yadominios y aliramoney): la poda nunca los toca, así que a las vistas previas les quedan 13. Se borraron 6 avisos de ramas cerradas y quedaron 6 libres. Prueba en rojo en `vistaPreviaAvisos.test.ts`.
+- **Cuarta vez (3 dic 2026, Gerencia).** Volvió a 16 de 16 con la regla nueva ya en main. Causas: (1) la programación cada 3 horas de GitHub no corrió ni una vez desde que entró (la del 2 dic corrió con dos horas de atraso); (2) cada rama abre su vista previa con SU copia del guion, y las cortadas antes del arreglo podan con la regla vieja; (3) la gracia de dos días protegía a las ramas fusionadas que nadie borra. Arreglo: la gracia baja a TRES HORAS (una vuelta dura menos de una hora) y el flujo `vista-previa-podar` corre también en cada entrada a main (con la regla de main), además de la programación. Prueba en rojo en `vistaPreviaAvisos.test.ts`. Con 3 de los 16 avisos de otros proyectos y unas 10 ramas abiertas a la vez, el margen es corto: la alarma de 14 de 16 sigue.
+- **Ramas quietas (3 dic 2026, autorizado por Gerencia).** Una rama ABIERTA que lleva más de 24 horas sin subir nada (`QUIETA_S`, por la fecha de su último commit en GitHub) suelta su aviso de Stripe de prueba; se rehace solo en su próxima subida. Los 3 avisos de otros proyectos de la cuenta (yadominios y aliramoney) nunca se tocan: no son de vistas previas. Ese día se soltaron 4 (apple-checkout, candado-visual, tableros, mis-comercios) y quedaron 7 lugares libres. Prueba en rojo en `vistaPreviaAvisos.test.ts`.
 
 ## C-META-MEDICION — píxel de Meta, API de Conversiones, SDK de Android y origen de cada cuenta (30 nov 2026, Richard vía Gerencia, campaña de Ciudad Guayana del 12 dic) — todos los países · servidor, web, Divoox y Driver
 
@@ -9152,6 +9238,44 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué pasaba.** «Demasiados intentos. Espera un momento y vuelve a probar.» no tenía traducción: salía en español a quien usa la app en inglés. El candado de mensajes no miraba los textos que se traducen a mano con `enIdiomaDePeticion('…')`.
 - **Qué se hizo.** La traducción («Too many attempts. Wait a moment and try again.») y el candado `mensajesEn.test.ts` ahora también revisa esos textos (rojo comprobado). Además el candado mira los mensajes de validación de TODOS los archivos del servidor (antes solo algunos): salieron 16 más sin inglés (PIN de 4 números, metas del bono, campaña, fecha, papeles, motivo del cambio, importación de Flex y respaldo) y quedaron traducidos. Los errores por fila de la importación de Flex se guardan en español y ahora se leen en el idioma de quien mira, también los que llevan la referencia (prueba C-INGLES-LIMITE en `flex/flex.test.ts`, rojo comprobado). Quedan fuera solo los diccionarios de pantalla que ya traen su inglés al lado (`camilaChat.ts`, `permisoIaPorPlataforma.ts`).
 
+## C-TABULADOR-APROBAR-TODAS · Una acción aprueba todas las propuestas de una ciudad, mostrando antes viejo → nuevo (2 dic 2026, Richard por Gerencia) — todos los países
+
+- **Qué pasaba.** El equipo de Puerto Ordaz cargó sus precios en la página de referencia del sitio de progreso, que decía «queda esperando a Gerencia». Esa página guarda en el celular y manda por WhatsApp: a Divoox no llegó nada. En Divoox solo estaban las 52 propuestas que cargó Divoox, todas «por revisar» y de a una.
+- **Qué se hizo.** `POST /datos/admin/tabulador/zonas/:zona/aprobar-todas` (permiso `viajes.aprobar_tabulador`): sin `confirmar` solo muestra, sin escribir, lo que paga hoy el pasajero y lo que pagaría (el menor entre el precio fijo y la tarifa); con `confirmar` aplica todas las que tienen punto en un lote, con su auditoría una por una y una de la acción entera (`tabulador.aprobar_todas`). Las que no tienen punto quedan como están y se dicen. En el panel, Viajes → «Aprobar todas las de {ciudad}» → la lista viejo → nuevo → «Confirmar y aplicar». La página de referencia ya no dice «esperando a Gerencia»: dice que se guarda en el celular y que hay que tocar «Guardar en Divoox».
+- **Candado.** `tabuladorZona.test.ts` (mirar no escribe; confirmar aplica y audita; soporte 403; rojo sin la ruta) y `TabuladorGerente.test.tsx` (vista previa sin confirmar, aplica solo al confirmar; rojo sin la pieza).
+- **Qué NO tocar.** Nunca aplicar al mostrar. Nunca aplicar sin punto.
+
+## C-TABULADOR-ENVIO-SOLO · Lo que el equipo cambia en la página de precios llega solo a Divoox (2 dic 2026, Richard por Gerencia: «nunca más un texto que diga que algo quedó guardado sin guardarlo») — todos los países
+
+- **Qué pasaba.** El equipo de Puerto Ordaz cambió sus precios en la página de referencia (sitio de progreso), que decía «queda esperando a Gerencia». Se quedaban en su celular: a Divoox no llegó nada. Y «Guardar en Divoox» mandaba la lista ENTERA, también lo que nadie tocó, así que podía volver a subir los precios viejos de Divoox como propuesta del Gerente.
+- **Qué se hizo.** La página manda solo lo que el equipo cambió (distinto de la lista original o nuevo). Al abrirla, si hay cambios sin enviar, avisa «Enviando tus N precios a Divoox…» y abre «Tabulador de mi zona» en el panel con `#importar=…&auto=1&firma=…&volver=…`. El panel, con la sesión del Gerente (si no la tiene, pide entrar y el enlace se conserva), los manda solo, dice «Tus precios se enviaron a Divoox ✅» y vuelve a la página (solo a divoox-progreso.sitios.dev) con `#enviado=<firma>`; la página lo guarda, lo dice y no los vuelve a mandar.
+- **Candado.** `tabuladorGuardar.test.ts` (solo lo cambiado, vuelta solo a la página de Divoox, ningún texto de «esperando») y `TabuladorGerente.test.tsx` (con `auto=1` manda solo). Rojo comprobado.
+- **Qué NO tocar.** No volver a mandar la lista entera. No escribir en la página que algo quedó guardado si no llegó a Divoox.
+
+## Excepción a C-PLAY-NO-CANCELAR · 2 dic 2026, una sola vez, por orden de Richard
+
+- Richard (2 dic 2026, 23:10, en el chat de Gerencia): «es mejor cancelar y actualizar… va a la segura con esta última versión, va más completa». Por ESTA vez se reemplazan en Google Play las revisiones abiertas de Divoox 0.1.77 y Driver 0.1.88 por la compilación final de la noche, que ya lleva todo lo que estaba en revisión.
+- La regla C-PLAY-NO-CANCELAR sigue vigente para todo lo demás: sin una orden así de Richard, una versión en revisión no se cancela.
+
+## C-RECUPERAR-SIN-VERIFICAR · Nadie se queda sin forma de recuperar su cuenta (2 dic 2026, Richard por Gerencia; caso de un Gerente de El Vigía) — todos los países
+
+- **Qué pasaba.** «Olvidé mi contraseña» y «Entrar con mi celular» mandaban el código solo a un celular o correo CONFIRMADOS. Quien nunca confirmó ninguno (14 cuentas reales de 111 el 2 dic) no tenía cómo entrar si olvidaba la contraseña. Un Gerente de El Vigía quedó afuera en plena reunión.
+- **Qué se hizo.** `recuperarCodigo.ts`: el celular REGISTRADO también recibe el código aunque no esté confirmado, salvo que otra cuenta tenga ese número confirmado (entonces es de esa otra persona). El correo sin confirmar recibe cuando el celular tampoco está confirmado. Al usar el código, ese medio queda confirmado. Y la app que no es la de la cuenta lo dice: «Esta cuenta es de conductor: entra en Divoox Driver», con el botón a su tienda (`packages/movil/src/appDeLaCuenta.ts`).
+- **Candado.** `rutas/recuperarWhatsapp.test.ts` bloque C-RECUPERAR-SIN-VERIFICAR (rojo con la regla vieja), `rutas/altaEquipo.test.ts` (el número confirmado por otra cuenta no abre) y `packages/movil/src/appDeLaCuenta.test.ts` (rojo sin la pantalla).
+- **Qué NO tocar.** No volver a exigir medio confirmado para recuperar. No mandar el código a un número que otra cuenta confirmó.
+
+## C-CANCELACION-JUSTA · Cancelar cuesta lo que el conductor recorrió y lo recibe él, sin que Divoox adelante nada (2 dic 2026, Richard: «se le cobra al cliente como saldo deudor y se le suma directamente al mototaxista… no tenemos plata para quemarla») — todos los países
+
+- **Qué pasaba.** Cancelar costaba un monto fijo pasados 2 minutos, aunque el conductor no se hubiera movido. En efectivo quedaba como deuda que el conductor afectado recibía solo si ese cliente volvía a viajar; si no volvía, el conductor no cobraba nada (el mismo fallo que los conductores de Guayana le ven a Yummy).
+- **Qué se hizo.**
+  - `cargoCancelacionJusto` (`packages/compartido/src/viajes.ts`): gratis antes de asignar, en la ventana gratis de la ciudad o si el conductor no se acercó 300 m a la recogida según su GPS (km de la oferta menos km de su última ubicación reciente; si ya llegó, todo lo recorrido). Con avance: km × tarifa por km, con el cargo de cancelación de la ciudad como mínimo y el mínimo de un viaje como tope. Pasadas 3 cobradas en el día a favor de un conductor, gratis para el cliente (anti-abuso; no se publica).
+  - «No se presentó» solo tras 5 minutos de espera (`ESPERA_NO_SE_PRESENTO_S`), con `cargoNoSePresentoJusto`.
+  - **Ajuste de Richard (2 dic 2026, mismo día):** «al conductor afectado se le paga AL INSTANTE, pero en su billetera de saldo para trabajar… Así Divoox no saca dinero de caja». `acreditarCancelacion` (`cancelacionCredito.ts`) acredita el cargo al conductor en el bolsillo `prepago` del libro (el de su regalo de arranque: paga comisiones y carreras, no es efectivo ni se retira), una vez por deuda, con su contrapartida en la cuenta de Divoox y el aviso «Te acreditamos X». El cliente queda debiéndolo a Divoox: `cobrarDeudasConSaldo` lo cobra solo de su Saldo Divoox (al cancelar, al recargar o al pedir) y si no, se suma a su próximo viaje (quien lo cobra en ese viaje lo devuelve de sus ganancias: vuelve a Divoox).
+  - El cliente NO se bloquea. Cada cargo es un strike; al llegar a `strikesParaAviso` (3) la app le pide con amabilidad que pague. Los strikes se borran tras `borrarTrasViajes` (10) viajes completados. La suspensión de 7 o 15 días por strikes existe APAGADA y se enciende en el panel (Viajes → «Cancelaciones de viajes», config `cancelaciones_reglas`). El mismo tablero dice cuántas hubo, cuánto se acreditó, cuánto se cobró y quién tiene más strikes (`GET /datos/admin/cancelaciones-viaje`).
+  - El cliente ve el cargo antes de cancelar («Si cancelas ahora pagas X, porque tu conductor ya recorrió Y km») y lo confirma; Driver ve «Cancelaciones» en «Mis viajes» con «Te acreditamos X por la cancelación del…» (`GET /datos/conductor/cancelaciones`). Guías públicas «Cancelar un viaje» y «Cobra las cancelaciones de tus pasajeros».
+- **Candado.** `packages/compartido/src/cancelacionJusta.test.ts`, `apps/servidor/src/cancelacionJusta.test.ts` (10 casos; rojo comprobado sin el servidor), `apps/panel/src/panel/TableroCancelaciones.test.tsx`, `apps/cliente/src/viajes/cancelacionJusta.test.ts` y `apps/repartidor/src/viajes/cancelacionesConductor.test.ts` (rojo comprobado sin las pantallas).
+- **Qué NO tocar.** El crédito del conductor va a su saldo para trabajar, nunca a ganancias retirables (Divoox no saca caja). No bloquear al cliente por una deuda (solo la suspensión, si el equipo la enciende). Nunca cobrar sin recorrido comprobado por GPS. No publicar los topes anti-abuso.
+
 ## C-BONO-FALTA-CELULAR · el bono que espera el celular se dice, y Soporte reenvía el código (2 dic 2026, Richard por Gerencia) — todos los países
 
 - **Qué pasaba.** Nueve clientes reales tenían el saldo en cero porque no habían confirmado su celular, y el panel solo decía «Bono de bienvenida: 5 USD pendiente». Soporte no tenía cómo ayudarlos sin confirmarles el número a mano.
@@ -9168,3 +9292,91 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Lo de producción va a `src/sitio/generado/` (en `.gitignore`). Los dos archivos del repositorio quedan como datos FIJOS. `paisesAbiertos.ts` y `tarifasCiudades.ts` usan lo generado si existe (con `import.meta.glob`, sin fallar si no está) y, en las pruebas (`MODE === 'test'`) o si no hay nada generado, los datos fijos. Si producción no responde, el generador parte de lo último generado o, si no hay, de los fijos.
 - **Candado.** `apps/panel/src/sitio/generadosFuera.test.ts`: corre el generador contra un «producción» falso y exige que los archivos del repositorio no cambien, que lo nuevo quede en la carpeta ignorada (git check-ignore) y que las pruebas lean los datos fijos. Rojo comprobado con el generador viejo, que los reescribía.
 - **Qué NO tocar.** No volver a escribir datos de producción en archivos versionados durante la compilación. Para cambiar los datos fijos de las pruebas, se edita el archivo a mano con su commit.
+
+## C-TICKET-CUENTA, C-TICKET-ESPERA y C-MEJORAR-REDACCION · Un ticket se entiende de un vistazo (2 dic 2026, Richard por Gerencia: «en el ticket no sé si la persona ya tiene cuenta») — todos los países
+
+- **Lo que se encontró en producción (solo lectura).**
+  - Había nueve tickets abiertos y ocho eran de la lista de espera. Cinco de esas personas ya tenían cuenta de cliente: la crearon uno o dos minutos antes de anotarse.
+  - El panel no decía nada de la cuenta. El título «Lista de espera en Nueva Bolivia» no explicaba qué quería la persona.
+  - El mensaje del ticket mezclaba idiomas («Se anotó para order food en Madrid»).
+  - La casilla de ciudad aceptó un correo, y el título quedó «Lista de espera en nombre@correo».
+  - Una pregunta («¿cómo trabajo con ustedes?») entró como «Queja», porque la app la manda por «Reportar un problema».
+- **Cuenta (C-TICKET-CUENTA).**
+  - `cuentaDelTicket` (servidor, `cuentaDelTicket.ts`) busca primero la cuenta enlazada al ticket, después la del mismo correo y después la del mismo celular (últimos diez dígitos).
+  - Devuelve qué es la persona, si está verificada, la fecha de alta, la ciudad, el saldo y su ficha.
+  - Se calcula AL LEER el ticket, sin escribir nada. Por eso se pone al día sola: «Ya creó su cuenta el …» sale cuando la cuenta es más nueva que el ticket.
+  - El ticket NUNCA se cierra solo: eso lo decide Soporte.
+  - La bandeja marca cada fila «Tiene cuenta» o «Todavía no tiene cuenta».
+- **Lista de espera (C-TICKET-ESPERA).**
+  - Filtro `grupo` (`ayuda`, `espera` o todos) con su número de abiertos (`abiertosPorGrupo`). Se guarda por empleado (clave de preferencia `grupo`).
+  - Título y etiqueta claros, calculados en el panel (`ticketCuenta.tsx`), así que también valen para los tickets viejos.
+  - Una «queja» sin pedido ni viaje se muestra como «Consulta».
+  - El mensaje del ticket va siempre en español para el equipo (`QUE_EQUIPO`). La persona recibe su correo en su idioma.
+  - La ciudad de la lista de espera rechaza un correo o solo números.
+- **Mejorar redacción (C-MEJORAR-REDACCION).**
+  - `POST /admin/tickets/:id/mejorar` con el permiso `tickets.responder`.
+  - Usa el modelo BARATO de Camila por `preguntarAlModelo`, que mira el tope diario antes de llamar y suma el gasto. Sin IA, apagada o con el tope alcanzado, responde 503 y el texto queda igual.
+  - No manda ni guarda nada en el ticket: el texto vuelve a la casilla, Soporte lo lee y decide. «Volver a mi texto» lo deshace.
+  - En la pantalla nunca se nombra la marca del proveedor.
+- **Pruebas en rojo comprobadas.** `apps/servidor/src/rutas/ticketCuenta.test.ts` (6) y `apps/panel/src/panel/ticketCuenta.test.tsx` (4) fallan todas sin el arreglo.
+- **Candado visual.** «Soporte · ticket» (`super-soporte-ticket`), con referencias privadas cifradas.
+- **Ayuda interna.** `support-ticket-account`.
+- **Qué NO tocar.**
+  - No escribir nada al abrir un ticket: ni cerrarlo, ni enlazar la cuenta.
+  - No hacer que «Mejorar redacción» mande la respuesta.
+  - No subirle el modelo a uno caro.
+
+## C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA · La lista de espera da datos claros y sirve el día que se abre la ciudad (2 dic 2026, Richard por Gerencia: «Guiomara puso "Zulia Venezuela" y no se sabe de qué ciudad es») — Venezuela y Estados Unidos (los países con catálogo); lo demás, todos los países
+
+- **Lo que se encontró en producción (solo lectura).**
+  - La lista de espera guardaba la ciudad escrita a mano («Zulia Venezuela», un correo, «MI»).
+  - Las seis anotaciones de la app sí traían coordenadas, pero no se usaban.
+  - «Espera por ciudad» solo casaba a los anotados por el nombre escrito, sin contar los negocios.
+  - Al abrir una zona, Camila avisaba sola, en el mismo momento, sin que nadie lo confirmara.
+- **Ciudad real (C-ESPERA-LUGAR-REAL).**
+  - `lugarDeCoordenadas` (compartido, `lugarCercano.ts`) busca el pueblo del catálogo para un punto: dentro de los estados cuya caja lo contiene, gana el MÁS POBLADO a 3 km o menos (en Caja Seca hay tres caseríos a menos de 2 km), o el más cercano hasta 30 km.
+  - El servidor la vuelve a calcular con el punto (`esperaLugar.ts`, catálogo leído de los archivos del sitio por `ASSETS`, uno nuevo por petición). No confía en lo que mande la página.
+  - Sin ubicación vale el lugar elegido del catálogo. Lo escrito, solo con `ciudadEscritaValida`: nada de estados o países solos, correos ni números. «Mérida», «Barinas» y «Trujillo» solas sí valen.
+  - Columnas `lugar_*` y `lugar_origen` (ubicacion, elegido, cuenta, escrito) en `lista_espera`, en COLUMNAS.
+  - «Completar la ciudad de la lista de espera» (`POST /admin/lista-espera/completar`) completa a los de antes: por su punto o por el lugar de su cuenta del mismo correo o celular. Solo con el botón: mirar no escribe.
+- **Tipo claro (C-ESPERA-TIPO-CLARO).**
+  - El negocio deja nombre, rubro (`RUBROS_NEGOCIO`), dirección (con `CampoDireccion`) y teléfono. El conductor deja su vehículo.
+  - La app del cliente solo anota clientes; el comercio se anota en la web o desde su panel (`TraerDivoox` manda su dirección y teléfono).
+- **Ciudades por abrir.**
+  - `GET /admin/espera-ciudades` cuenta por `lugar_id`: clientes, conductores y negocios, sumando cuentas en espera y anotados.
+  - Quien ya tiene cuenta no se cuenta dos veces. Un negocio, salvo que ya tenga su cuenta de comercio.
+  - Los anotados de antes sin ciudad real se siguen casando por nombre.
+  - La pantalla pasó a llamarse «Ciudades por abrir».
+- **Apertura con confirmación (C-ESPERA-APERTURA).**
+  - Tabla `apertura_pendientes` (zona, cuenta o anotación, aviso y contacto).
+  - Al abrir la zona, `pasarEspera` ya NO avisa: anota por avisar a las cuentas que pasaron, y `anotarEsperaPorAvisar` hace lo mismo con los anotados de la lista cuyo punto cae en la zona.
+  - Los negocios y los conductores quedan además pendientes para contactar.
+  - El aviso sale solo con `POST /admin/aperturas/:zona/avisar` y `{ confirmo: true }`: dos toques en «Ciudades recién abiertas». Cada persona se marca ANTES de mandar, así un doble toque no duplica nada.
+  - Canales: Camila por la app y el correo a las cuentas, y a los conductores, lo que les falta. Correo a los anotados sin cuenta. WhatsApp con la plantilla nueva `divoox_ciudad_abierta`, solo a clientes con cuenta y permiso, cuando Meta la apruebe.
+  - Un anotado que ya tiene cuenta en la misma zona no recibe dos avisos.
+- **Pruebas en rojo comprobadas (12).**
+  - `rutas/esperaCiudadesAbrir.test.ts` (6).
+  - `registroTodoElPais.test.ts` (c) y (f).
+  - `panel/aperturas.test.tsx` (2).
+  - `sitio/FormEspera.test.tsx` (2).
+  - Además, `compartido/lugarCercano.test.ts` con el catálogo real: Caja Seca, Nueva Bolivia y el punto de «Zulia Venezuela».
+- **Candado visual.** «Ciudades por abrir» (`super-ciudades-por-abrir`).
+- **Ayuda interna.** `city-waitlist`. **Docs públicos.** `where-divoox-works`.
+- **Qué NO tocar.**
+  - Que abrir una zona vuelva a avisar solo.
+  - Que el servidor confíe en el nombre de ciudad que manda la página.
+  - Volver a contar dos veces a quien tiene cuenta y anotación.
+
+## C-CSS-ENTERO · Una hoja de estilos nunca queda a medias tras unir ramas (2 dic 2026) — todos los países
+
+- **Qué se rompió.** Al unir con main se perdió la llave de cierre de un bloque de «Gastos» en `estilos.css`. Todo lo de abajo quedó dentro de ese bloque y las tarjetas de «Ciudades recién abiertas» salían sin borde, sin ningún error.
+- **Además.** Mi estilo `.ld-ubicacion` chocaba con el botón de ubicación de la portada. Pasó a llamarse `.ld-espera-ubicacion`.
+- **Candado.** `apps/panel/src/estilosEnteros.test.ts`: cada llave se cierra y no quedan marcas de unión. Comprobado en ROJO quitando la llave.
+- **Lista de espera.** Los anotados cuya zona ya se abrió (o que se anotaron dentro de una zona) salen de «Ciudades por abrir».
+
+## C-FICHA-CIUDAD-REAL · la ficha del cliente dice su ciudad real, nunca una raya (3 dic 2026, Gerencia) — todos los países
+
+- **Qué pasaba.** La ficha del cliente leía solo la zona con servicio: quien dio su ciudad real al registrarse pero vive donde todavía no hay servicio (Caja Seca, Nueva Bolivia…) salía con «Ciudad: —», aunque el tablero de Clientes ya decía «Caja Seca · sin servicio» (C-CLIENTES-CIUDAD-REAL). Eran 13 clientes reales.
+- **Qué se hizo.** `GET /datos/admin/clientes/:id` devuelve la zona o, si no tiene, la ciudad que dio (`lugar_ciudad`) con `sinServicio`. La ficha dice «Caja Seca · sin servicio» o, sin ningún dato, «Sin ciudad (se le pregunta al abrir la app)», igual que el tablero.
+- **Dónde más se buscó.** La ficha del conductor ya decía dónde vive con «En espera de su ciudad»; la del comercio siempre tiene su zona (ninguno sin zona en producción); pedidos, tickets y el buscador usan la zona del pedido. La lista de Clientes no muestra ciudad.
+- **Candados.** `rutas/clientesNuevos.test.ts` y `SuperFichas.test.tsx` (rojo comprobado sin el arreglo); candado visual «Ficha del cliente» (cabecera y datos).

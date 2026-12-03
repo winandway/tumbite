@@ -55,6 +55,14 @@ export const TEXTOS_MOTO = {
     confirmarParadas: 'Confirmar cambio',
     noCambiar: 'No cambiar',
     paradasCambiadas: 'Listo. Tu conductor ya ve la ruta nueva.',
+    // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
+    destinoTitulo: 'Destino',
+    cambiarDestino: 'Cambiar destino',
+    destinoNuevo: 'Destino nuevo',
+    destinoNuevoAyuda: 'Escribe la dirección y elígela de la lista',
+    faltaDestinoNuevo: 'Elige el destino nuevo en la lista de sugerencias.',
+    destinoCambiado: 'Listo. Tu conductor ya va al destino nuevo.',
+    destinoParadasSeQuedan: 'Tus paradas se quedan como están.',
     tituloCarro: 'Carro',
     carroNormal: 'Carro',
     carroXl: 'Carro XL (6 plazas)',
@@ -207,6 +215,17 @@ export const TEXTOS_MOTO = {
     cancelarGratis: 'Cancelar es gratis por ahora',
     cancelarCargo: 'Si cancelas ahora pagas',
     cargoCobrado: 'Se cobrará en tu próximo viaje:',
+    // C-CANCELACION-JUSTA (2 dic 2026, Richard): el cargo dice por qué, y va entero al conductor.
+    cancelarCargoKm: (m: string, km: number) =>
+      `Si cancelas ahora pagas ${m}, porque tu conductor ya recorrió ${km.toFixed(1).replace('.', ',')} km para buscarte.`,
+    cancelarParaQuien: 'Ese monto va completo a tu conductor por el camino que ya hizo.',
+    cancelarConfirmar: (m: string) => `Cancelar y pagar ${m}`,
+    cancelarSeguir: 'No, seguir esperando',
+    cargoConSaldo: (m: string) => `Pagaste ${m} con tu Saldo Divoox. Tu conductor ya lo recibió.`,
+    cargoPendiente: (m: string) =>
+      `Quedan ${m} pendientes: se pagan solos al recargar tu saldo o se suman a tu próximo viaje. Tu conductor ya los recibió.`,
+    avisoStrikes: (n: number) =>
+      `Ya van ${n} cancelaciones con cargo. Te pedimos pagar lo pendiente y cancelar solo si de verdad lo necesitas: tu conductor hace el camino por ti.`,
     etiquetaRecogida: 'Recogida',
     etiquetaDestino: 'Destino',
     etiquetaConductor: 'Tu conductor',
@@ -294,6 +313,14 @@ export const TEXTOS_MOTO = {
     confirmarParadas: 'Confirm change',
     noCambiar: 'Keep as is',
     paradasCambiadas: 'Done. Your driver can see the new route.',
+    // C-CAMBIAR-DESTINO (2 dic 2026): change the destination during the ride.
+    destinoTitulo: 'Destination',
+    cambiarDestino: 'Change destination',
+    destinoNuevo: 'New destination',
+    destinoNuevoAyuda: 'Type the address and pick it from the list',
+    faltaDestinoNuevo: 'Pick the new destination from the suggestions.',
+    destinoCambiado: 'Done. Your driver is heading to the new destination.',
+    destinoParadasSeQuedan: 'Your stops stay as they are.',
     tituloCarro: 'Car',
     carroNormal: 'Car',
     carroXl: 'Car XL (6 seats)',
@@ -435,6 +462,17 @@ export const TEXTOS_MOTO = {
     cancelarGratis: 'Canceling is free for now',
     cancelarCargo: 'If you cancel now you pay',
     cargoCobrado: 'It will be charged on your next ride:',
+    cancelarCargoKm: (m: string, km: number) =>
+      `If you cancel now you pay ${m}, because your driver already drove ${km.toFixed(1)} km to pick you up.`,
+    cancelarParaQuien: 'That amount goes entirely to your driver for the distance already driven.',
+    cancelarConfirmar: (m: string) => `Cancel and pay ${m}`,
+    cancelarSeguir: 'No, keep waiting',
+    cargoConSaldo: (m: string) =>
+      `You paid ${m} with your Divoox Balance. Your driver already got it.`,
+    cargoPendiente: (m: string) =>
+      `${m} is pending: it’s paid automatically when you top up your balance or added to your next ride. Your driver already got it.`,
+    avisoStrikes: (n: number) =>
+      `That’s ${n} cancellations with a fee. Please pay what’s pending and cancel only when you really need to: your driver drives to you.`,
     etiquetaRecogida: 'Pickup',
     etiquetaDestino: 'Destination',
     etiquetaConductor: 'Your driver',

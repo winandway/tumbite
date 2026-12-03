@@ -211,6 +211,20 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['lista_espera', 'lat', 'REAL'],
   ['lista_espera', 'lng', 'REAL'],
   ['lista_espera', 'origen', "TEXT NOT NULL DEFAULT 'web'"],
+  // C-ESPERA-LUGAR-REAL y C-ESPERA-TIPO-CLARO (2 dic 2026): la ciudad real y los datos del negocio.
+  ['lista_espera', 'lugar_pais', 'TEXT'],
+  ['lista_espera', 'lugar_estado', 'TEXT'],
+  ['lista_espera', 'lugar_municipio', 'TEXT'],
+  ['lista_espera', 'lugar_ciudad', 'TEXT'],
+  ['lista_espera', 'lugar_id', 'TEXT'],
+  ['lista_espera', 'lugar_lat', 'REAL'],
+  ['lista_espera', 'lugar_lng', 'REAL'],
+  ['lista_espera', 'lugar_origen', 'TEXT'],
+  ['lista_espera', 'rubro', "TEXT NOT NULL DEFAULT ''"],
+  ['lista_espera', 'direccion_negocio', "TEXT NOT NULL DEFAULT ''"],
+  ['lista_espera', 'telefono_negocio', "TEXT NOT NULL DEFAULT ''"],
+  ['lista_espera', 'negocio_lat', 'REAL'],
+  ['lista_espera', 'negocio_lng', 'REAL'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
@@ -457,6 +471,10 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['repartidores', 'zona_base_id', 'TEXT'],
   ['modo_destino', 'tipo', "TEXT NOT NULL DEFAULT 'destino'"],
   ['modo_destino', 'uso_contado', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-CAMBIAR-DESTINO (2 dic 2026): el tipo de cambio de un viaje ('paradas' o 'destino') y, con
+  // destino, de dónde a dónde (JSON con antes y después).
+  ['cambios_viaje', 'tipo', "TEXT NOT NULL DEFAULT 'paradas'"],
+  ['cambios_viaje', 'destino_json', 'TEXT'],
   // C-PAGO-MOVIL-CORREGIR (13 nov 2026): el «no me llegó» corregido a «sí me llegó» (una sola vez).
   ['viajes_pago_movil', 'corregido_en', 'TEXT'],
   // C-VIAJE-PROGRAMADO (14 nov 2026): la hora reservada del viaje (sin valor, es para ya) y cuántos
@@ -537,6 +555,8 @@ export const TELEFONO_DIEZ =
 
 /** Índices compuestos: primero la zona (filtra casi todo), luego el estado, luego orden o celda. */
 const INDICES = [
+  // C-CANCELACION-JUSTA: las cancelaciones de cada conductor (su lista y su tope del día).
+  'CREATE INDEX IF NOT EXISTS deudas_pasajero_conductor ON deudas_pasajero(conductor_id, creado_en)',
   // C-AVISOS-WEB: sobre la columna sesion_id (llega con COLUMNAS). Una sesión cerrada, vencida o
   // borrada por cualquier camino (salir, cambio de clave, el reloj, el superadmin) se lleva sus
   // suscripciones web: el navegador deja de recibir los pedidos de esa cuenta.
@@ -554,6 +574,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   'CREATE INDEX IF NOT EXISTS pedidos_repartidor_estado ON pedidos(repartidor_id, estado)',
   'CREATE INDEX IF NOT EXISTS lista_espera_zona ON lista_espera(zona_id, tipo, creado_en)',
+  // C-ESPERA-LUGAR-REAL: los anotados de cada ciudad del catálogo.
+  'CREATE INDEX IF NOT EXISTS lista_espera_lugar ON lista_espera(lugar_id, tipo) WHERE lugar_id IS NOT NULL',
   // Buscadores del superadmin pensados para millones de cuentas: por ID, por nombre (que empiece
   // por…), por teléfono, y listas por ciudad paginadas por clave (sin OFFSET).
   'CREATE UNIQUE INDEX IF NOT EXISTS repartidores_codigo ON repartidores(codigo)',

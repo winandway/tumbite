@@ -71,6 +71,8 @@ export const AVISO = {
   agenteBienvenida: 'divoox_agente_bienvenida',
   // C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo.
   comercioFalta: 'divoox_comercio_falta',
+  // C-ESPERA-APERTURA: Divoox abrió en la ciudad donde pidió que le avisáramos.
+  ciudadAbierta: 'divoox_ciudad_abierta',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -294,6 +296,21 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 {{2}} was added to your Divoox balance for {{3}}. Your balance is now {{4}}. If you don’t recognize this transaction, reply to this message.',
       ejemplos: ['Maria', '$5.00', 'a top-up at a Divoox Point', '$7.50'],
+    },
+  ),
+  // ───────── Apertura de ciudad (C-ESPERA-APERTURA): lo pidió al anotarse en la lista de espera.
+  par(
+    AVISO.ciudadAbierta,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Divoox ya está disponible en {{2}}, la ciudad donde nos pediste que te avisáramos. Abre la app de Divoox cuando quieras hacer tu primer pedido.',
+      ejemplos: ['María', 'Caja Seca'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Divoox is now available in {{2}}, the city where you asked us to let you know. Open the Divoox app whenever you want to place your first order.',
+      ejemplos: ['Maria', 'Caja Seca'],
     },
   ),
   // ───────── Conductores (0.5b-2 y 0.5b-3)

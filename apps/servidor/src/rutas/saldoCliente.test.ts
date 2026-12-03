@@ -803,7 +803,7 @@ describe('C-SALDO-CLIENTE (revisión): ganancias, billetera y antifraude del con
 });
 
 describe('C-SALDO-CLIENTE (revisión): no-show, carreras simultáneas y el reloj', () => {
-  it('I6: «no se presentó» devuelve el saldo apartado', async () => {
+  it('I6: «no se presentó» devuelve el saldo apartado y de ahí paga su cargo al conductor (C-CANCELACION-JUSTA)', async () => {
     const p = await preparar();
     await p.cargar(2000);
     const c = await conductorListoVe(p.e, 2000);
@@ -822,7 +822,14 @@ describe('C-SALDO-CLIENTE (revisión): no-show, carreras simultáneas y el reloj
       .bind(id)
       .run();
     expect((await c.paso(id, 'no-se-presento')).estado).toBe(200);
-    expect(await saldoDeCliente(p.e.m.DB, p.e.cliente.id)).toBe(2000);
+    // El apartado vuelve entero y de ahí sale el cargo de «no se presentó» (al conductor, al instante).
+    const cargo = await p.e.m.DB.prepare(
+      "SELECT monto, estado, cobrada_en FROM deudas_pasajero WHERE operacion_id = ? AND motivo = 'no_se_presento'",
+    )
+      .bind(id)
+      .first<{ monto: number; estado: string; cobrada_en: string }>();
+    expect(cargo).toMatchObject({ estado: 'cobrada', cobrada_en: 'saldo' });
+    expect(await saldoDeCliente(p.e.m.DB, p.e.cliente.id)).toBe(2000 - (cargo?.monto ?? 0));
   });
 
   it('I6: cerrar y liberar a la vez: el dinero sale una sola vez (o al conductor o de vuelta al cliente)', async () => {

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
   type FilaLugar,
   ICONOS_LUGAR,
   type LugarGuardado,
+  alTocarLugar,
   esCasa,
   esTrabajo,
   filaLugares,
@@ -39,6 +40,8 @@ const ico = (x: string) => (ICONOS.get(x) ?? 'star-outline') as NombreIcono;
  * Trabajo, los lugares propios y un «+» al final. Tocar un lugar con dirección lo pone como destino;
  * Casa o Trabajo sin dirección abren la hoja con el nombre puesto. Mantener presionado abre editar y
  * borrar (borrar dentro de los tres puntos, con confirmación).
+ * C-TOQUE-ESTABLE: si la lista guardada todavía no llegó (`cargada` en false), tocar Casa o Trabajo
+ * no abre «Guardar…»: el toque espera a la lista y entonces elige el lugar guardado.
  */
 export function LugaresFila({
   lista,
@@ -47,6 +50,7 @@ export function LugaresFila({
   guardar,
   borrar,
   cerca,
+  cargada = true,
   testID = 'lugares-fila',
 }: {
   lista: LugarGuardado[];
@@ -56,6 +60,8 @@ export function LugaresFila({
   guardar: (d: LugarAGuardar, id?: string) => Promise<LugarGuardado>;
   borrar: (id: string) => Promise<void>;
   cerca: Punto | null;
+  /** C-TOQUE-ESTABLE: la lista guardada ya llegó del servidor. */
+  cargada?: boolean;
   testID?: string;
 }) {
   const { idioma } = useSesion();
@@ -64,10 +70,26 @@ export function LugaresFila({
   const [hoja, setHoja] = useState<{ fila: FilaLugar | null; nombre?: string } | null>(null);
   const [opciones, setOpciones] = useState<FilaLugar | null>(null);
   const [aviso, setAviso] = useState('');
-  const tocar = (f: FilaLugar) => {
-    if (f.lugar && f.conDireccion) return alElegir(f.lugar, f);
+  // C-TOQUE-ESTABLE: la pastilla tocada antes de que llegara la lista (se resuelve al llegar).
+  const enEspera = useRef<string | null>(null);
+  const tocar = (f: FilaLugar, listaCargada = cargada) => {
+    const accion = alTocarLugar(f, listaCargada);
+    if (accion === 'esperar') {
+      enEspera.current = f.clave;
+      return;
+    }
+    if (accion === 'elegir' && f.lugar) return alElegir(f.lugar, f);
     setHoja({ fila: f, nombre: f.nombre });
   };
+  useEffect(() => {
+    const clave = enEspera.current;
+    if (!cargada || !clave) return;
+    enEspera.current = null;
+    const f = fila.find((x) => x.clave === clave);
+    if (f) tocar(f, true);
+    // Solo cuando llega la lista con un toque pendiente.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cargada]);
   return (
     <View>
       <ScrollView
@@ -87,7 +109,9 @@ export function LugaresFila({
                 f.lugar ? setOpciones(f) : setHoja({ fila: f, nombre: f.nombre })
               }
               accessibilityRole="button"
-              accessibilityLabel={f.conDireccion ? f.nombre : `${f.nombre}. ${t.sinDireccion}`}
+              accessibilityLabel={
+                f.conDireccion || !cargada ? f.nombre : `${f.nombre}. ${t.sinDireccion}`
+              }
               accessibilityHint={t.mantener}
               testID={`lugar-${f.clave}`}
               style={{

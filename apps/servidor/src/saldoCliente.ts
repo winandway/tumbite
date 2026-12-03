@@ -316,6 +316,9 @@ export async function cargarSaldoCliente(
       'monto',
       422,
     );
+  // C-CANCELACION-JUSTA: con saldo nuevo, primero se pagan sus cancelaciones pendientes (el conductor
+  // las recibe en ese momento).
+  await cobrarDeudasConSaldo(db, p.clienteId);
   const saldo = await saldoDeCliente(db, p.clienteId);
   await avisarSaldoCliente(env, db, p.clienteId, saldo);
   // 0.46 (30 nov 2026): el cliente también recibe «saldo cargado» por WhatsApp.
@@ -352,6 +355,95 @@ async function avisarSaldoCliente(
   } catch (e) {
     console.error('saldo cliente: no salió el aviso de la carga', String(e));
   }
+}
+
+/**
+ * C-CANCELACION-JUSTA (2 dic 2026, Richard). Las cancelaciones y «no se presentó» que el cliente debe a
+ * Divoox se pagan solas con su Saldo Divoox (recargado o de regalo), una por una y en el orden en que
+ * nacieron, mientras le alcance. El conductor ya las recibió al cancelar (en su saldo para trabajar):
+ * lo que paga el cliente vuelve a Divoox. Sin saldo, la deuda sigue y se suma a su próximo viaje.
+ * Idempotente por deuda.
+ */
+export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): Promise<number> {
+  const { results: deudas } = await db
+    .prepare(
+      `SELECT d.id, d.monto, d.conductor_id, d.operacion_id,
+              (SELECT z.pais FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = d.operacion_id) AS pais
+         FROM deudas_pasajero d
+        WHERE d.cliente_id = ? AND d.estado = 'pendiente' AND d.moneda = '${MONEDA_SALDO_DIVOOX}'
+        ORDER BY d.creado_en LIMIT 20`,
+    )
+    .bind(clienteId)
+    .all<{
+      id: string;
+      monto: number;
+      conductor_id: string | null;
+      operacion_id: string;
+      pais: string | null;
+    }>();
+  if (!deudas.length) return 0;
+  await asegurarLotes(db, clienteId);
+  let cobradas = 0;
+  for (const d of deudas) {
+    const lotes = await lotesVigentes(db, clienteId);
+    const plan = planDeConsumo(lotes, d.monto);
+    if (!plan) break;
+    const tipos = new Map(lotes.map((l) => [l.id, l.tipo]));
+    const prepago = plan
+      .filter((x) => tipos.get(x.loteId) === 'prepago')
+      .reduce((t, x) => t + x.monto, 0);
+    const ref = `deuda:${d.id}`;
+    const movimientoId = nuevoId();
+    const pais = d.pais ?? 'VE';
+    const hay = `EXISTS (SELECT 1 FROM saldo_cliente_movimientos WHERE id = '${movimientoId}')`;
+    try {
+      const [mov] = await db.batch([
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO saldo_cliente_movimientos (id, cliente_id, monto, moneda, concepto, referencia, operacion_id, motivo)
+             SELECT ?1, ?2, -?3, '${MONEDA_SALDO_DIVOOX}', 'uso_viaje', ?4, ?5, 'cargo_cancelacion' WHERE ${ALCANZA('?2', '?3')}`,
+          )
+          .bind(movimientoId, clienteId, d.monto, ref, d.operacion_id),
+        ...sentenciasConsumir(db, {
+          clienteId,
+          referencia: ref,
+          movimientoId,
+          operacionId: d.operacion_id,
+          plan,
+        }),
+        db
+          .prepare(
+            `UPDATE deudas_pasajero SET estado = 'cobrada', resuelta_en = datetime('now'), cobrada_en = 'saldo'
+              WHERE id = ? AND estado = 'pendiente' AND ${hay}`,
+          )
+          .bind(d.id),
+        // C-CANCELACION-JUSTA (ajuste de Richard): el conductor ya lo recibió al cancelar, en su saldo
+        // para trabajar; lo que el cliente paga ahora vuelve a Divoox. Lo que salió de su PREPAGO es
+        // dinero que Divoox ya recibió (entra a comisiones); lo que salió de un regalo de Divoox no mueve
+        // caja (el regalo cubrió el crédito).
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+             SELECT ?, ?, 'directo', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'saldo_cliente_prepago_usado', ?, NULL
+              WHERE ? > 0 AND ${hay}`,
+          )
+          .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, -prepago, `${ref}:prepago`, prepago),
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+             SELECT ?, ?, 'comisiones', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'cancelacion_recuperada', ?, NULL
+              WHERE ? > 0 AND ${hay}`,
+          )
+          .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, prepago, `${ref}:recuperada`, prepago),
+      ]);
+      if (mov?.meta.changes) cobradas++;
+      else break;
+    } catch (e) {
+      if (!/lote_insuficiente|lote_vencido|saldo_insuficiente/.test(String(e))) throw e;
+      break;
+    }
+  }
+  return cobradas;
 }
 
 /** Los últimos movimientos del saldo de un cliente (lo más nuevo primero). */
