@@ -37,6 +37,7 @@ describe('carrito sin cuenta', () => {
     const c = readFileSync(join(__dirname, '..', '..', 'cliente', 'src', 'carrito.tsx'), 'utf8');
     expect(c).toMatch(/llaveCarrito\(usuario\?\.id\)/);
     expect(c).toMatch(/almacenTelefono\.borrar\(LLAVE_CARRITO_INVITADO\)/);
-    expect(c).toMatch(/carritoAlEntrar\(/);
+    // C-TOQUE-ESTABLE: la regla de entrar va dentro de carritoAlCargar, con el carrito de ahora.
+    expect(c).toMatch(/setCarrito\(\(enPantalla\) => carritoAlCargar\(/);
   });
 });

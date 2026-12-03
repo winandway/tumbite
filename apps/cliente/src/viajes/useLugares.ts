@@ -17,6 +17,10 @@ export type LugarAGuardar = {
  */
 export function useLugares(api: Api, conCuenta: boolean) {
   const [lista, setLista] = useState<LugarGuardado[]>([]);
+  // C-TOQUE-ESTABLE: la lista ya llegó (o falló: entonces se puede guardar igual). Sin cuenta no hay
+  // nada que esperar; con la cuenta recién confirmada, sí.
+  const [leida, setLeida] = useState(false);
+  const cargada = !conCuenta || leida;
   const cargar = useCallback(async () => {
     if (!conCuenta) return;
     const r = await api
@@ -30,7 +34,8 @@ export function useLugares(api: Api, conCuenta: boolean) {
     void api
       .pedir<{ direcciones: LugarGuardado[] }>('GET', '/datos/mis-direcciones')
       .then((r) => vivo && setLista(r.direcciones))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => vivo && setLeida(true));
     return () => {
       vivo = false;
     };
@@ -55,5 +60,5 @@ export function useLugares(api: Api, conCuenta: boolean) {
     },
     [api, cargar],
   );
-  return { lista, guardar, borrar, recargar: cargar };
+  return { lista, cargada, guardar, borrar, recargar: cargar };
 }

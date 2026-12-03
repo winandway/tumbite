@@ -56,6 +56,25 @@ describe('useBorrador: ningún formulario pierde lo escrito', () => {
     expect(localStorage.getItem(llaveBorrador('desmonta'))).toContain('Leo');
   });
 
+  it('C-TOQUE-ESTABLE: lo tocado mientras se leía el borrador no lo pisa el borrador viejo', async () => {
+    let soltar: (v: string) => void = () => undefined;
+    const lento = {
+      leer: () => new Promise<string | null>((r) => (soltar = r)),
+      guardar: () => undefined,
+      borrar: () => undefined,
+    };
+    const { result } = renderHook(() =>
+      useBorrador({ formulario: 'lento', inicial, almacen: lento, esperaMs: 10_000 }),
+    );
+    act(() => result.current.cambiar('correo', 'nuevo@correo.com'));
+    await act(async () => {
+      soltar(JSON.stringify({ nombre: 'Ana', correo: 'viejo@correo.com' }));
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    expect(result.current.valores.correo).toBe('nuevo@correo.com');
+    expect(result.current.valores.nombre).toBe('Ana');
+  });
+
   it('devuelve lo escrito al volver y avisa que lo recuperó', async () => {
     localStorage.setItem(
       llaveBorrador('registro'),
