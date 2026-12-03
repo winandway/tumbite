@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { useConCuenta } from '../toqueConCuenta';
 import type { Api } from '@tumbite/compartido';
 import type { Favoritos } from './Restaurantes';
 import { mezclarFavoritos } from './favoritosEstado';
@@ -35,21 +35,20 @@ export function useFavoritos(api: Api, conSesion: boolean): Favoritos {
       return n;
     });
   };
+  // C-MIRAR-SIN-CUENTA y C-TOQUE-MIENTRAS-CARGA: sin cuenta lleva a entrar; mientras la sesión carga,
+  // el toque espera y se hace al llegar la cuenta (useConCuenta).
+  const conCuenta = useConCuenta();
   const alternar = useCallback(
-    (id: string) => {
-      // C-MIRAR-SIN-CUENTA: sin cuenta, el corazón lleva a entrar.
-      if (!conSesion) {
-        router.push('/sign-in');
-        return;
-      }
-      const era = ids.has(id);
-      cambiar(id, !era);
-      api.pedir(era ? 'DELETE' : 'PUT', `/datos/favoritos/${id}`).catch((e: unknown) => {
-        console.warn('favoritos: no se pudo guardar', e);
-        cambiar(id, era);
-      });
-    },
-    [api, ids, conSesion],
+    (id: string) =>
+      conCuenta(() => {
+        const era = ids.has(id);
+        cambiar(id, !era);
+        api.pedir(era ? 'DELETE' : 'PUT', `/datos/favoritos/${id}`).catch((e: unknown) => {
+          console.warn('favoritos: no se pudo guardar', e);
+          cambiar(id, era);
+        });
+      }),
+    [api, ids, conCuenta],
   );
   return useMemo(() => ({ ids, alternar }), [ids, alternar]);
 }

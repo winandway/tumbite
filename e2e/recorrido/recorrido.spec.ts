@@ -1403,21 +1403,18 @@ for (const idioma of ['en', 'es'] as const) {
     const quitar = cli.getByLabel(
       `${idioma === 'en' ? 'Remove from favorites' : 'Quitar de favoritos'}: ${restaurante}`,
     );
-    // C-INICIO-CUENTA-CARGADA (2 dic 2026): la lista se vuelve a dibujar cuando llega la búsqueda; un
-    // toque en ese instante cae en el corazón viejo y se pierde (vuelta 10 de 20: ningún PUT, la prueba
-    // esperó hasta su tope). Se espera el corazón quieto y se comprueba que el toque cambió el corazón;
-    // si no cambió, se vuelve a tocar, como una persona (nunca se toca si ya cambió: lo quitaría).
+    // C-TOQUE-MIENTRAS-CARGA (2 dic 2026): la vuelta 10 de 20 tocó el corazón mientras la sesión todavía
+    // se confirmaba y la app mandaba a «Entrar» (arreglado en la app: el toque espera a la cuenta). Un
+    // solo toque, como una persona, con el corazón quieto; se espera la respuesta del servidor antes de
+    // salir de la pantalla (en staging, salir enseguida cortaba la petición y no se guardaba).
     await esperarQuieto(corazon);
-    const guardado = cli.waitForResponse(
-      (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT' && r.ok(),
-    );
-    await expect(async () => {
-      if (!(await quitar.isVisible())) await corazon.click({ timeout: 3_000 });
-      await expect(quitar).toBeVisible({ timeout: 3_000 });
-    }).toPass({ timeout: 20_000 });
-    // El corazón cambia al instante; se espera la respuesta del servidor antes de salir de la
-    // pantalla (en staging, salir enseguida cortaba la petición y el favorito no se guardaba).
-    await guardado;
+    await Promise.all([
+      cli.waitForResponse(
+        (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT' && r.ok(),
+      ),
+      corazon.click(),
+    ]);
+    await expect(quitar).toBeVisible({ timeout: 20_000 });
     await cli.goto('/app/favorites');
     await expect(cli.getByText(restaurante).first()).toBeVisible({ timeout: 20_000 });
     await foto(cli, 'cliente-favoritos');

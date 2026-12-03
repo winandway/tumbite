@@ -23,6 +23,7 @@ import {
   detalleProducto,
   fotoProducto,
 } from '../../tiendas/tipos';
+import { useConCuenta } from '../../toqueConCuenta';
 
 function confirmar(mensaje: string, si: string, no: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(mensaje));
@@ -46,7 +47,8 @@ export default function Tienda() {
     q: qInicial,
     grupo,
   } = useLocalSearchParams<{ id: string; q?: string; grupo?: string }>();
-  const { api, idioma, usuario } = useSesion();
+  const { api, idioma } = useSesion();
+  const conCuenta = useConCuenta();
   const t = textosTiendas(idioma);
   const tc = textosComida(idioma);
   const { agregar, vaciar, cantidadTotal, carrito } = useCarrito();
@@ -113,11 +115,7 @@ export default function Tienda() {
 
   const [avisoGrupo, setAvisoGrupo] = useState('');
   async function crearGrupo() {
-    // C-MIRAR-SIN-CUENTA: el pedido en grupo es de la cuenta.
-    if (!usuario) {
-      router.push('/sign-in');
-      return;
-    }
+    // C-MIRAR-SIN-CUENTA y C-TOQUE-MIENTRAS-CARGA: quien la llama ya pasó por useConCuenta.
     try {
       const r = await api.pedir<{ codigo: string }>('POST', '/datos/grupos', { restauranteId: id });
       router.push(`/group/${r.codigo}`);
@@ -239,7 +237,7 @@ export default function Tienda() {
           ) : (
             <Text
               style={{ color: C.primario, fontWeight: '700', marginTop: 8 }}
-              onPress={() => void crearGrupo()}
+              onPress={() => conCuenta(() => void crearGrupo())}
               accessibilityRole="button"
             >
               {idioma === 'en' ? 'Start a group order' : 'Hacer un pedido en grupo'}
