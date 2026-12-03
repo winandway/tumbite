@@ -305,12 +305,12 @@ const PARES: readonly Par[] = [
     {
       cuerpo:
         'Hola {{1}} 👋 Divoox ya está disponible en {{2}}, la ciudad donde nos pediste que te avisáramos. Abre la app de Divoox cuando quieras hacer tu primer pedido.',
-      ejemplos: ['María', 'Caja Seca'],
+      ejemplos: ['María', 'Ciudad Ejemplo'],
     },
     {
       cuerpo:
         'Hi {{1}} 👋 Divoox is now available in {{2}}, the city where you asked us to let you know. Open the Divoox app whenever you want to place your first order.',
-      ejemplos: ['Maria', 'Caja Seca'],
+      ejemplos: ['Maria', 'Example City'],
     },
   ),
   // ───────── Conductores (0.5b-2 y 0.5b-3)
