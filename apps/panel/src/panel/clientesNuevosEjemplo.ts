@@ -79,4 +79,5 @@ export const CLIENTES_NUEVOS_EJEMPLO: DatosClientesNuevos = {
       bono: { estado: 'sin_derecho', motivo: 'celular_ya_usado', monto: 500, moneda: 'USD' },
     },
   ],
+  sinCelular30d: 1,
 };

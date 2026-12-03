@@ -545,6 +545,19 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Espera un momento para pedir otro código.', 'Wait a moment before requesting another code.'],
   ['Esa cuenta ya tiene su celular confirmado.', 'That account’s cell phone is already confirmed.'],
+  [
+    'Esa cuenta no tiene celular: la persona tiene que escribirlo en la app.',
+    'That account has no cell phone: the person has to enter it in the app.',
+  ],
+  [
+    'A esa cuenta ya se le mandaron varios códigos hace poco o hoy. Inténtalo más tarde.',
+    'That account was already sent several codes recently or today. Try again later.',
+  ],
+  ['Ahora el código no sale por ningún canal.', 'The code can’t go out on any channel right now.'],
+  [
+    'A esa cuenta hoy no se le puede pedir el código (su país lo tiene apagado o su número no recibe).',
+    'That account can’t be asked for the code today (it’s turned off in their country or their number doesn’t receive it).',
+  ],
   ['Esa cuenta no existe.', 'That account doesn’t exist.'],
   [
     'Pediste demasiados códigos hoy. Inténtalo mañana o escribe a soporte.',

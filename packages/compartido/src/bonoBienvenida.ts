@@ -78,6 +78,20 @@ export function partesBono(
         (en ? `on ${fechaCorta(b.fecha, idioma)}` : `el ${fechaCorta(b.fecha, idioma)}`) +
         (b.manual ? (en ? ' (given by the team)' : ' (dado a mano por el equipo)') : ''),
     };
+  // C-BONO-FALTA-CELULAR (2 dic 2026, Richard por Gerencia): junto al saldo en cero se dice por qué,
+  // con sus palabras: «Bono de 5 USD pendiente: falta confirmar su celular».
+  if (b.estado === 'pendiente' && b.motivo === 'falta_celular') {
+    const v = valor.trim();
+    return {
+      tono: 'pendiente',
+      cabeza: en
+        ? `${v ? `${v} bonus` : 'Bonus'} pending: phone not confirmed yet`
+        : `Bono ${v ? `de ${v} ` : ''}pendiente: falta confirmar su celular`,
+      detalle: en
+        ? 'It arrives as soon as they confirm their phone with the code.'
+        : 'Le llega apenas confirme su celular con el código.',
+    };
+  }
   if (b.estado === 'pendiente')
     return {
       tono: 'pendiente',
