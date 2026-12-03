@@ -338,5 +338,10 @@ describe('al abrir una zona, el aviso sale solo con la confirmación del equipo 
     expect(marcar.estado).toBe(200);
     const despues = await m.llamar('GET', '/datos/admin/aperturas', undefined, admin.token);
     expect(despues.datos.aperturas[0]).toMatchObject({ porAvisar: 0, porContactar: 1 });
+    // Ya con su zona abierta, Caja Seca deja de estar en «Ciudades por abrir».
+    const porAbrir = await m.llamar('GET', '/datos/admin/espera-ciudades', undefined, admin.token);
+    expect(porAbrir.datos.ciudades.map((x: { ciudad: string }) => x.ciudad)).not.toContain(
+      'Caja Seca',
+    );
   });
 });

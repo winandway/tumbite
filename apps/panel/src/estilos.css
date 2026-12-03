@@ -9279,6 +9279,7 @@ body.modo-tableta .cabecera {
 .gastos-editor .gastos-fila > strong {
   align-self: center;
   min-width: 7em;
+}
 
 /* C-TICKET-CUENTA y C-TICKET-ESPERA (2 dic 2026): la cuenta de quien escribió, la etiqueta de la
    lista de espera y el botón «Mejorar redacción». Borde fino gris, sin franjas de color. */
@@ -9489,29 +9490,29 @@ body.modo-tableta .cabecera {
 }
 
 /* C-ESPERA-LUGAR-REAL: «Usar mi ubicación» y la ciudad real en la lista de espera de la web. */
-.ld-ubicacion {
+.ld-espera-ubicacion {
   display: grid;
   gap: 8px;
   margin: 4px 0 12px;
 }
-.ld-ubicacion .boton {
+.ld-espera-ubicacion .boton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
-.ld-ubicacion-ciudad {
+.ld-espera-ubicacion-ciudad {
   display: flex;
   gap: 8px;
   align-items: flex-start;
   margin: 0;
 }
-.ld-ubicacion-ciudad > span {
+.ld-espera-ubicacion-ciudad > span {
   display: grid;
 }
-.ld-ubicacion-ciudad small {
+.ld-espera-ubicacion-ciudad small {
   color: #666b73;
 }
-.ld-ubicacion > .enlace {
+.ld-espera-ubicacion > .enlace {
   justify-self: start;
 }
