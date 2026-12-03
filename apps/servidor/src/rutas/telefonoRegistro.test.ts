@@ -123,10 +123,26 @@ describe('C-TELEFONO-AL-REGISTRARSE · el celular se confirma por SMS al crear l
     expect(
       (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta,
     ).toBeNull();
-    // El mismo código no sirve dos veces.
+    // C-CELULAR-REINTENTO (3 dic 2026, corrida 47049581484): si la respuesta se pierde, la app
+    // reintenta con el mismo código. El celular YA quedó confirmado: contesta que sí, no «venció».
+    const reintento = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/verificar',
+      { codigo },
+      cli.token,
+    );
+    expect(reintento.estado, JSON.stringify(reintento.datos)).toBe(200);
+    expect(reintento.datos).toMatchObject({ ok: true, yaConfirmado: true });
+    // Y no paga la bienvenida dos veces (acreditarBienvenida es de una sola vez).
     expect(
-      (await m.llamar('POST', '/datos/cuentas/telefono/verificar', { codigo }, cli.token)).estado,
-    ).toBe(409);
+      Number(
+        (
+          await m.DB.prepare('SELECT COUNT(*) AS n FROM saldo_bienvenidas WHERE cliente_id = ?')
+            .bind(cli.id)
+            .first<{ n: number }>()
+        )?.n ?? 0,
+      ),
+    ).toBeLessThanOrEqual(1);
   });
 
   it('conductor nuevo en Venezuela: el código sale por el proveedor local, sin acentos, y frena conectarse', async () => {

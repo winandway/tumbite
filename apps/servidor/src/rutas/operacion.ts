@@ -59,6 +59,7 @@ import {
 } from '../internacional/pagoComida';
 import { cuentaVigente } from '../internacional/cuentasCobro';
 import {
+  celularYaConfirmado,
   comprobarCodigo,
   mandarCodigo,
   puertaTelefono,
@@ -1415,6 +1416,8 @@ operacion.post('/repartidor/telefono/verificar', async (c) => {
         .regex(/^\d{6}$/),
     }),
   );
+  // C-CELULAR-REINTENTO: el reintento de una respuesta perdida es un sí, no «venció».
+  if (await celularYaConfirmado(db, u.id)) return c.json({ ok: true, yaConfirmado: true });
   await comprobarCodigo(db, u.id, codigo);
   return c.json({ ok: true });
 });
