@@ -84,6 +84,18 @@ export function filaLugares(lista: LugarGuardado[], idioma: Idioma): FilaLugar[]
   return [fija('casa', casa), fija('trabajo', trabajo), ...propios];
 }
 
+/**
+ * C-TOQUE-ESTABLE (3 dic 2026): qué hace tocar una pastilla de la fila. Casa y Trabajo se dibujan
+ * antes de que llegue la lista guardada; tocar «Trabajo» en ese instante abría «Guardar Trabajo»
+ * aunque la persona ya lo tenía guardado, y el destino no se fijaba. Mientras la lista no llegó, el
+ * toque espera a la lista y entonces elige (o abre la hoja si de verdad no tiene dirección).
+ */
+export function alTocarLugar(f: FilaLugar, listaCargada: boolean): 'elegir' | 'hoja' | 'esperar' {
+  if (f.lugar && f.conDireccion) return 'elegir';
+  if (!listaCargada) return 'esperar';
+  return 'hoja';
+}
+
 export function puedeGuardarLugar(x: {
   nombre: string;
   direccion: string;

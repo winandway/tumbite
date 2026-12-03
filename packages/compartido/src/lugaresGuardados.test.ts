@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ICONOS_LUGAR,
+  alTocarLugar,
   filaLugares,
   iconoDeLugar,
   lugaresQueCoinciden,
@@ -164,5 +165,20 @@ describe('Resultados por cercanía', () => {
     expect(textoDistanciaLugar(600, 'es')).toBe('0,6 km');
     expect(textoDistanciaLugar(1609, 'en')).toBe('1.0 mi');
     expect(textoDistanciaLugar(22_000, 'en')).toBe('14 mi');
+  });
+});
+
+describe('C-TOQUE-ESTABLE: tocar Casa o Trabajo antes de que llegue la lista', () => {
+  const trabajo = lugar('Work', '2500 Oak Avenue');
+  it('con la lista sin llegar, Trabajo espera: no abre «Guardar Trabajo» encima de uno guardado', () => {
+    const antes = filaLugares([], 'en').find((f) => f.clave === 'trabajo')!;
+    expect(alTocarLugar(antes, false)).toBe('esperar');
+    // Al llegar la lista, la misma pastilla tiene dirección: se elige como destino.
+    const despues = filaLugares([trabajo], 'en').find((f) => f.clave === 'trabajo')!;
+    expect(alTocarLugar(despues, true)).toBe('elegir');
+  });
+  it('con la lista ya leída y sin dirección, abre la hoja para guardarlo', () => {
+    const sin = filaLugares([], 'es').find((f) => f.clave === 'casa')!;
+    expect(alTocarLugar(sin, true)).toBe('hoja');
   });
 });

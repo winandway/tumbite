@@ -177,6 +177,8 @@ export function useBorrador<T extends Record<string, unknown>>(op: OpcionesBorra
   const [noCuentan] = useState<(keyof T)[]>(() => [...sensibles, ...noBastan]);
   const noCuentanRef = useRef(noCuentan);
   const valoresRef = useRef<T>(inicial);
+  // C-TOQUE-ESTABLE: las casillas que la persona cambió con su mano (no las que llenó el borrador).
+  const tocados = useRef(new Set<keyof T>());
   useEffect(() => {
     valoresRef.current = valores;
   }, [valores]);
@@ -196,7 +198,15 @@ export function useBorrador<T extends Record<string, unknown>>(op: OpcionesBorra
             void Promise.resolve(almacen.borrar(llave)).catch(() => {});
             return;
           }
-          setValores({ ...baseRef.current, ...datos });
+          // C-TOQUE-ESTABLE (3 dic 2026): lo que la persona tocó mientras se leía el borrador (p. ej.
+          // mientras se confirmaba su sesión) manda: el borrador viejo no lo pisa.
+          setValores((ahora) => ({
+            ...baseRef.current,
+            ...datos,
+            ...(Object.fromEntries(
+              Object.entries(ahora).filter(([campo]) => tocados.current.has(campo as keyof T)),
+            ) as Partial<T>),
+          }));
           recuperadoRef.current = true;
           setRecuperado(true);
         } catch {
@@ -250,6 +260,7 @@ export function useBorrador<T extends Record<string, unknown>>(op: OpcionesBorra
   }, [alSalir, guardarYa]);
 
   const cambiar = useCallback(<K extends keyof T>(campo: K, valor: T[K]) => {
+    tocados.current.add(campo);
     setValores((v) => ({ ...v, [campo]: valor }));
   }, []);
 

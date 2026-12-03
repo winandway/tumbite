@@ -786,6 +786,7 @@ export function PedirMoto({
             </View>
             <LugaresFila
               lista={lugares.lista}
+              cargada={lugares.cargada}
               elegido={claveDestino}
               alElegir={(l, f) => {
                 if (l.lat == null || l.lng == null) return;
@@ -821,6 +822,7 @@ export function PedirMoto({
               modo={buscando}
               cerca={recogida}
               lugares={lugares.lista}
+              lugaresCargados={lugares.cargada}
               guardar={lugares.guardar}
               borrar={lugares.borrar}
               volver={() => setBuscando(null)}

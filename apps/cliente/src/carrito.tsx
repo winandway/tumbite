@@ -3,7 +3,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useMemo,
   useState,
   type ReactNode,
@@ -16,7 +15,7 @@ import {
   limpiarNotaPlato,
 } from '@tumbite/compartido';
 import { almacenTelefono, useSesion } from '@tumbite/movil';
-import { LLAVE_CARRITO_INVITADO, carritoAlEntrar, llaveCarrito } from './carritoGuardado';
+import { LLAVE_CARRITO_INVITADO, carritoAlCargar, llaveCarrito } from './carritoGuardado';
 
 export type LineaCarrito = {
   /** Plato + opciones elegidas: el mismo plato con otras opciones es otra línea. */
@@ -113,10 +112,6 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
   // Para qué cuenta está cargado el carrito (si cambia la cuenta, se vuelve a leer).
   const [cargadoPara, setCargadoPara] = useState<string | null | undefined>(undefined);
   const cargado = cargadoPara === llave;
-  const actual = useRef(carrito);
-  useEffect(() => {
-    actual.current = carrito;
-  }, [carrito]);
 
   useEffect(() => {
     if (cargando) return;
@@ -132,11 +127,12 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
         });
       return;
     }
-    const delInvitado = deAntes === null ? actual.current : null;
     Promise.resolve(almacenTelefono.leer(llave))
       .then((g) => {
         const guardado = g ? { ...VACIO, ...(JSON.parse(g) as Carrito) } : null;
-        setCarrito(carritoAlEntrar(delInvitado, guardado, VACIO));
+        // C-TOQUE-ESTABLE: con el carrito de AHORA (lo agregado mientras se leía o se confirmaba la
+        // sesión), no con el de cuando empezó la lectura.
+        setCarrito((enPantalla) => carritoAlCargar(deAntes, enPantalla, guardado, VACIO));
       })
       .catch((e) => console.warn('carrito: no se pudo leer', e))
       .finally(() => setCargadoPara(llave));

@@ -2,6 +2,17 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-TOQUE-ESTABLE · lo que la persona toca mientras la app termina de leer algo no se pierde (3 dic 2026, corrida 47049581484, recorridos en inglés que fallaban a veces) — todos los países · Divoox (web y apps), compartido
+
+- **Qué se rompió (le pasaba a usuarios reales, sobre todo con señal lenta):**
+  - Comida: la tienda se ve mientras la sesión guardada se confirma con el servidor. Si la persona tocaba «Agregar» en ese instante, al confirmarse la sesión el carrito se reemplazaba por el guardado de la cuenta (vacío): el plato desaparecía y «Ver carrito» se borraba bajo el dedo. En la corrida: `<html> intercepts pointer events` y luego `element was detached`; el `lang="es"` del html es el de la plantilla, no un cambio de idioma.
+  - Envíos, Moto y Carro: Casa y Trabajo se dibujan antes de que llegue la lista guardada. Tocar «Trabajo» en ese instante abría «Guardar Trabajo» aunque ya estaba guardado, y el destino no se fijaba.
+  - Mismo fallo en los borradores (`useBorrador`): lo que la persona escribía mientras se leía el borrador lo pisaba el borrador viejo.
+- **Causa exacta:** `apps/cliente/src/carrito.tsx` pasaba al leer el guardado solo el carrito del invitado (`deAntes === null`), nunca el de «sesión sin confirmar» (`undefined`), y con el carrito de cuando EMPEZÓ la lectura. `LugaresFila.tsx` no sabía si la lista había llegado. `borrador.ts` hacía `setValores({ ...base, ...borrador })` sin mirar lo tocado.
+- **Qué se hizo:** `carritoAlCargar` (carritoGuardado.ts) con `setCarrito((enPantalla) => …)`; `alTocarLugar` (lugaresGuardados.ts) + `useLugares().cargada`: mientras la lista no llegó, el toque espera y se resuelve al llegar; `useBorrador` recuerda las casillas tocadas y las deja encima del borrador.
+- **Cómo se comprueba:** `apps/cliente/src/carritoAlCargar.test.ts`, `packages/compartido/src/lugaresGuardados.test.ts` (C-TOQUE-ESTABLE) y `packages/compartido/src/borrador.test.tsx` (C-TOQUE-ESTABLE): las tres en rojo con el código de antes. En la nube, el flujo temporal `toque-estable-repetir` repite 20 veces los dos recorridos con el código de antes y con el de después.
+- **Qué NO tocar:** no volver a `deAntes === null` en el carrito ni a leer el carrito por una referencia tomada antes de la lectura. No esconder el fallo subiendo tiempos en las pruebas. Al cambiar de una cuenta a OTRA, su carrito no pasa (eso sí se conserva).
+
 ## C-CELULAR-REINTENTO · confirmar el celular dos veces (respuesta perdida) es un sí, no «venció» (3 dic 2026, corrida 47049581484) — todos los países · servidor
 - **Qué se rompió:** se cortó la respuesta de «confirmar mi celular» (en la corrida, «Network connection lost»). El celular ya estaba confirmado y el código gastado; al reintentar, la app recibía «Ese código ya venció. Pide uno nuevo.» y la persona quedaba trabada en la pantalla del código. Le puede pasar a cualquier cliente o conductor con mala señal, en cualquier idioma.
 - **Qué se hizo:** `celularYaConfirmado` (telefonoVuelta.ts). Las dos rutas de CONFIRMAR (`/datos/cuentas/telefono/verificar` y `/datos/repartidor/telefono/verificar`) contestan `{ ok: true, yaConfirmado: true }` si el celular ya está confirmado, sin escribir nada. La bienvenida de saldo no se repite (es de una sola vez).

@@ -19,3 +19,20 @@ export function carritoAlEntrar<T extends { lineas: unknown[] }>(
   if (delInvitado?.lineas.length) return delInvitado;
   return guardado ?? vacio;
 }
+
+/**
+ * C-TOQUE-ESTABLE (3 dic 2026): qué carrito queda al terminar de leer el guardado de la cuenta.
+ * La tienda se ve mientras la sesión guardada se confirma con el servidor (C-MIRAR-SIN-CUENTA); lo
+ * que la persona agregó en ese instante (`antes` sin decidir: `undefined`) o sin cuenta (`null`) es
+ * suyo y pasa a su cuenta. Antes solo se pasaba lo del invitado: el plato agregado mientras se
+ * confirmaba la sesión desaparecía, y «Ver carrito» se borraba bajo el dedo. Al cambiar de una
+ * cuenta a otra (`antes` es la llave de otra cuenta), lo de la otra no pasa.
+ */
+export function carritoAlCargar<T extends { lineas: unknown[] }>(
+  antes: string | null | undefined,
+  enPantalla: T,
+  guardado: T | null,
+  vacio: T,
+): T {
+  return carritoAlEntrar(antes == null ? enPantalla : null, guardado, vacio);
+}
