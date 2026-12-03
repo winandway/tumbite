@@ -5054,6 +5054,7 @@ La anulación de códigos ya iba en un lote (C-RIESGOS-19OCT). Las llamadas a St
   4. Comprobar que la salud de pruebas diga reloj «ok» a los 5 minutos.
 - **Mientras dure la pausa:** las ofertas a repartidores que dependen del reloj NO se reparten solas en el sitio de pruebas.
 - **Prueba:** `reloj.test.ts`, «C-RELOJ-PRUEBAS-PAUSA». Se comprobó en rojo con el interruptor en false.
+- **Tiempo real (3 dic 2026):** la pieza `tiempoReal` mide la última vuelta del reloj; con el reloj de pruebas en pausa salía «atrasado» (ruido en el semáforo). Ahora, como el reloj, queda «pendiente» en pruebas; en producción se mide igual (hoy «pendiente» porque allí no hay `TIEMPO_REAL_URL`). Prueba: `rutas/interno.test.ts`, «C-RELOJ-PRUEBAS-PAUSA · tiempo real» (rojo comprobado).
 
 ## C-PRUEBAS-SIN-INDEXAR: el sitio de pruebas no sale en Google (8 nov 2026, Richard) — todos los países
 

@@ -611,7 +611,10 @@ app.get('/datos/salud', async (c) => {
       return 'error' as const;
     });
   // Fase 2: tiempo real (apagado = «pendiente»; las apps siguen con la consulta normal).
-  if (c.env.DB)
+  // C-RELOJ-PRUEBAS-PAUSA (3 dic 2026): el tiempo real mide la última vuelta del reloj; con el reloj
+  // de pruebas en pausa a propósito, «atrasado» era ruido. Queda «pendiente», como el reloj.
+  if (relojEnPausa(c.req.url)) piezas.tiempoReal = 'pendiente';
+  else if (c.env.DB)
     piezas.tiempoReal = await saludTiempoReal(c.env, c.env.DB).catch((e: unknown) => {
       console.error('salud: tiempo real', e);
       return 'pendiente' as const;

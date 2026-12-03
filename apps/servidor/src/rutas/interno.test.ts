@@ -368,3 +368,19 @@ describe('avisos hacia el Worker', () => {
     );
   });
 });
+
+describe('C-RELOJ-PRUEBAS-PAUSA · tiempo real', () => {
+  it('con el reloj de pruebas en pausa, el tiempo real queda «pendiente», no «atrasado»; producción sí lo mide', async () => {
+    const prod = mundo(VARIABLES);
+    // Una vuelta vieja del reloj (hace dos horas) en cada base.
+    await prod.DB.prepare(
+      "INSERT INTO tareas_programadas (clave, tarea, empezada_en, terminada_en) VALUES ('reloj:vieja', 'reloj', datetime('now', '-2 hours'), datetime('now', '-2 hours'))",
+    ).run();
+    expect((await prod.llamar('GET', '/datos/salud')).datos.piezas.tiempoReal).toBe('atrasado');
+    const pruebas = mundo(VARIABLES, { host: 'staging.tumbite.com' });
+    await pruebas.DB.prepare(
+      "INSERT INTO tareas_programadas (clave, tarea, empezada_en, terminada_en) VALUES ('reloj:vieja', 'reloj', datetime('now', '-2 hours'), datetime('now', '-2 hours'))",
+    ).run();
+    expect((await pruebas.llamar('GET', '/datos/salud')).datos.piezas.tiempoReal).toBe('pendiente');
+  });
+});
