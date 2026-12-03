@@ -125,14 +125,16 @@ for (const idioma of ['es', 'en'] as const) {
     browser,
   }) => {
     // C-BORRAR-SIN-CARRERA: cada corrida con su propia dirección; repetida 20 veces seguidas, el
-    // freno de intentos por dirección del alta no se cruza con la corrida anterior. La dirección va
-    // SOLO en las llamadas a nuestro servidor (/datos): puesta a toda la página, también salía en las
-    // peticiones de fuera y en la vista previa de Cloudflare la pantalla no cargaba.
+    // freno de intentos por dirección del alta no se cruza con la corrida anterior. Solo en local:
+    // Cloudflare (sitio de pruebas y vistas previas) rechaza con 403 toda petición del navegador que
+    // trae esa cabecera inventada, y allí cada corrida ya sale de una máquina distinta.
     const ctx = await browser.newContext(contexto);
-    const ipPrueba = `10.61.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
-    await ctx.route('**/datos/**', (ruta) =>
-      ruta.continue({ headers: { ...ruta.request().headers(), 'cf-connecting-ip': ipPrueba } }),
-    );
+    if (!STAGING) {
+      const ipPrueba = `10.61.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+      await ctx.route('**/datos/**', (ruta) =>
+        ruta.continue({ headers: { ...ruta.request().headers(), 'cf-connecting-ip': ipPrueba } }),
+      );
+    }
     await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
     const p = await ctx.newPage();
     await p.goto('/restaurant/');
