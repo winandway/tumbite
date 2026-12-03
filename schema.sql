@@ -1007,13 +1007,37 @@ CREATE TABLE IF NOT EXISTS sms_enviados (
   -- C-WHATSAPP-ENTREGA: lo que dijo Meta de la entrega (sent, delivered, read, failed), su error y cuándo (COLUMNAS).
   entrega TEXT,
   entrega_error TEXT,
-  entrega_en TEXT
+  entrega_en TEXT,
+  -- C-HISTORIAL-COMUNICACIONES (2 dic 2026): el texto que salió, con los códigos y enlaces de acceso
+  -- tapados (COLUMNAS). Va en la MISMA fila del envío: ninguna escritura de más.
+  texto TEXT,
+  -- C-GASTOS-ENVIOS (2 dic 2026): los primeros cuatro dígitos del número de destino (código de país y,
+  -- en el +1, el de área), para saber la tarifa por país. Nunca el número entero (COLUMNAS).
+  prefijo_destino TEXT
 );
 -- C-WHATSAPP-ENTREGA: el aviso de Meta busca el mensaje por su referencia.
 CREATE INDEX IF NOT EXISTS sms_enviados_referencia ON sms_enviados(referencia);
 -- C-SMS-GASTO (22 nov 2026): el gasto del día, el tope de Venezuela y el de pánico cuentan las últimas 24 h;
 -- sin este índice cada cuenta recorría la tabla entera.
 CREATE INDEX IF NOT EXISTS sms_enviados_dia ON sms_enviados(creado_en);
+
+-- C-HISTORIAL-COMUNICACIONES (2 dic 2026, Richard: «para uno saber qué se le envió o qué se conversó
+-- con ese usuario»). Lo que sale por un canal que no dejaba rastro por persona (hoy, el correo). Los
+-- avisos al celular, los SMS, el WhatsApp, Camila, los tickets y el chat se leen de sus propias tablas.
+-- UNA escritura por envío: sin índice aparte (la llave ya ordena por persona y fecha) y nada al mirar.
+CREATE TABLE IF NOT EXISTS comunicaciones (
+  usuario_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  id TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('correo', 'sms', 'whatsapp', 'push')),
+  direccion TEXT NOT NULL DEFAULT 'enviado' CHECK (direccion IN ('enviado', 'recibido')),
+  asunto TEXT NOT NULL DEFAULT '',
+  texto TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'enviado',
+  autor TEXT NOT NULL DEFAULT 'sistema' CHECK (autor IN ('sistema', 'camila', 'soporte')),
+  autor_id TEXT,
+  PRIMARY KEY (usuario_id, creado_en, id)
+) WITHOUT ROWID;
 
 -- Llamadas con número oculto entre repartidor y cliente (Twilio puentea con el número de Tumbite).
 CREATE TABLE IF NOT EXISTS llamadas (
@@ -6341,6 +6365,15 @@ CREATE TABLE IF NOT EXISTS gerente_partes_viaje (
 CREATE UNIQUE INDEX IF NOT EXISTS gerente_partes_viaje_unica ON gerente_partes_viaje(liquidacion_id, libro_id);
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_operacion ON gerente_partes_viaje(operacion_id) WHERE operacion_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_pedido ON gerente_partes_viaje(pedido_id) WHERE pedido_id IS NOT NULL;
+
+-- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
+-- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
+-- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
+-- bono; «OR IGNORE» salta a quien ya lo tiene (la regla de la base: uno por conductor). No mueve dinero.
+UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
+  WHERE tipo = 'manual' AND motivo IN ('Regalo de arranque', 'Starter gift')
+    AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
+                     WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
 
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las

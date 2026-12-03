@@ -163,12 +163,50 @@ describe('C-CLIENTES-PANEL · clientes nuevos', () => {
     const r = await m.llamar('GET', '/datos/admin/clientes-nuevos?tz=0', undefined, admin.token);
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(r.datos.lista.find((x: { id: string }) => x.id === c.id).bono).toMatchObject({
-      estado: 'sin_derecho',
+      estado: 'pendiente',
       motivo: 'tope_ciudad',
     });
     expect(r.datos.lista.find((x: { id: string }) => x.id === e.id).bono).toMatchObject({
       estado: 'pendiente',
       motivo: 'en_espera',
     });
+  });
+});
+
+describe('C-CLIENTES-CIUDAD-REAL · nadie sale «sin ciudad» si dio su ciudad', () => {
+  it('la ciudad sin servicio sale con su nombre; las borradas no cuentan; sin ningún dato, alarma', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Equipo Divoox');
+    const sql = (q: string, ...v: unknown[]) =>
+      m.DB.prepare(q)
+        .bind(...v)
+        .run();
+    // Dio su ciudad (Caja Seca), que todavía no tiene servicio: queda en la lista de espera.
+    const caja = await m.cuenta('cliente', 'Ana Espera');
+    await sql(
+      "UPDATE usuarios SET zona_id = NULL, lugar_pais = 'VE', lugar_ciudad = 'Caja Seca', lugar_id = 'gn:3647462', lugar_espera = 1 WHERE id = ?",
+      caja.id,
+    );
+    // Una cuenta borrada no es un cliente nuevo.
+    const borrada = await m.cuenta('cliente', 'Persona Borrada');
+    await sql(
+      "UPDATE usuarios SET nombre = 'Cuenta borrada', zona_id = NULL WHERE id = ?",
+      borrada.id,
+    );
+    // Sin ningún dato de ciudad: cuenta en la alarma.
+    const nada = await m.cuenta('cliente', 'Luis Nada');
+    await sql('UPDATE usuarios SET zona_id = NULL, lugar_ciudad = NULL WHERE id = ?', nada.id);
+    const r = await m.llamar('GET', '/datos/admin/clientes-nuevos?tz=0', undefined, admin.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const caja1 = r.datos.porCiudad.find((c: { ciudad: string }) => c.ciudad === 'Caja Seca');
+    expect(caja1).toMatchObject({ sinServicio: true, hoy: 1 });
+    expect(r.datos.lista.find((c: { id: string }) => c.id === caja.id)).toMatchObject({
+      ciudad: 'Caja Seca',
+      sinServicio: true,
+    });
+    expect(r.datos.lista.some((c: { id: string }) => c.id === borrada.id)).toBe(false);
+    const sinCiudad = r.datos.porCiudad.find((c: { ciudad: string | null }) => c.ciudad === null);
+    expect(sinCiudad).toMatchObject({ hoy: 1 });
+    expect(r.datos.sinCiudad7d).toBe(1);
   });
 });

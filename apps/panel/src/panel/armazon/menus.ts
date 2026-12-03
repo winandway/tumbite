@@ -38,6 +38,7 @@ import {
   Send,
   Settings,
   SlidersHorizontal,
+  Calculator,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -123,6 +124,8 @@ export const ICONOS_MENU = {
   // C-BANNERS: los banners del inicio de la app.
   banners: GalleryHorizontal,
   configuration: SlidersHorizontal,
+  // C-GASTOS-ENVIOS: el calculador de lo que se gasta en envíos.
+  costs: Calculator,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -365,7 +368,18 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
   // C-HORARIO-EMPLEADO / C-PERMISOS-FINOS: Configuración (horario, límites) y «Equipo interno».
   [
     g.configuracion,
-    ['configuration', 'moto', 'cities', 'zones', 'franchises', 'waitlist', 'team', 'approvals'],
+    // C-GASTOS-ENVIOS (2 dic 2026, Richard): «Gastos» junto a la Configuración (se mira, no se toca a diario).
+    [
+      'configuration',
+      'costs',
+      'moto',
+      'cities',
+      'zones',
+      'franchises',
+      'waitlist',
+      'team',
+      'approvals',
+    ],
   ],
 ];
 

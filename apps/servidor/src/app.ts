@@ -176,7 +176,11 @@ import { lugares } from './rutas/lugares';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
-import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
+import {
+  PIEZAS_DE_OPERACION,
+  olvidarPuedenTrabajar,
+  saludAprobadosNoElegibles,
+} from './aprobadosNoElegibles';
 import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
 import { ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
@@ -192,6 +196,8 @@ import { saludWhatsappEntrante } from './whatsappEntrante';
 import { whatsappFaltaRutas } from './rutas/whatsappFalta';
 import { avisosWhatsappRutas } from './rutas/avisosWhatsapp';
 import { rastroRutas } from './rutas/rastro';
+import { comunicacionesRutas } from './rutas/comunicaciones';
+import { gastosRutas } from './rutas/gastos';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
 import { historialDineroRutas } from './rutas/historialDinero';
@@ -255,6 +261,12 @@ app.use('/datos/*', async (c, next) => {
 // C-PRESUPUESTO-VUELTA-PRUEBAS: las pruebas automáticas contra el sitio de pruebas tienen tope
 // de filas por vuelta y por día; en producción no hace nada.
 app.use('/datos/*', presupuestoVueltaPruebas);
+// C-PENDIENTES-SOLO-NUEVOS: después de cualquier decisión del equipo (aprobar, rechazar, cargar), la
+// lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
+app.use('/datos/admin/*', async (c, next) => {
+  await next();
+  if (c.req.method !== 'GET') olvidarPuedenTrabajar();
+});
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {
   await next();
@@ -976,6 +988,10 @@ app.route('/datos/cuentas', cuentas);
 // C-WHATSAPP-ENTREGA: el aviso de estados de Meta (firmado; sin sesión).
 app.route('/datos', whatsappAviso);
 app.route('/datos', rastroRutas);
+// C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de las fichas (antes de las fichas).
+app.route('/datos', comunicacionesRutas);
+// C-GASTOS-ENVIOS: la sección «Gastos» del superadmin (solo calcula; nunca frena un envío).
+app.route('/datos', gastosRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);

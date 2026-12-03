@@ -595,6 +595,8 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
       .map((l) => `${l.filas} (${l.escaneos.join(', ')}): ${l.sql.slice(0, 160)}`)
       .join('\n');
     // Cinco aperturas de la bandeja: unas pocas filas por consulta, nunca una tabla grande entera.
-    expect(filas, detalle).toBeLessThan(600);
+    // C-PENDIENTES-SOLO-NUEVOS (2 dic 2026): +100 por el contador de «Le falta algo» (unas 20 filas por
+    // apertura) y la lista corta de «ya pueden trabajar» (una vez, guardada 20 s).
+    expect(filas, detalle).toBeLessThan(700);
   });
 });

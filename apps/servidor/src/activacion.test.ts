@@ -239,6 +239,26 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
     expect(await s.menu()).toBe(0);
   });
 
+  it('C-PENDIENTES-SOLO-NUEVOS: quien ya puede trabajar sale de Pendientes aunque tenga un papel extra sin revisar; va a «Le falta algo»', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    // El caso de Kriss y Jeferson (2 dic): moto aprobada, puede trabajar, y subió una licencia de
+    // carro que nadie revisó todavía.
+    await s.m.DB.prepare(
+      "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado) VALUES ('doc-extra', ?, 'licencia_conducir', 'conductores/x.jpg', 'pendiente')",
+    )
+      .bind(s.rep.id)
+      .run();
+    const pend = await s.equipo('GET', '/datos/admin/kyc?estado=pendiente&cuentas=todas');
+    expect(pend.datos.solicitudes.some((x: { id: string }) => x.id === s.rep.id)).toBe(false);
+    expect(pend.datos.totales.pendiente ?? 0).toBe(0);
+    expect(await s.menu()).toBe(0);
+    const falta = await s.equipo('GET', '/datos/admin/kyc?estado=le_falta_algo&cuentas=todas');
+    expect(falta.estado, JSON.stringify(falta.datos)).toBe(200);
+    expect(falta.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id]);
+    expect(falta.datos.totales.le_falta_algo).toBe(1);
+  });
+
   it('«más cerca de activarse» pone primero a quien le falta menos', async () => {
     const s = await escenario();
     const otro = await s.m.cuenta('repartidor', 'Conductor sin moto');

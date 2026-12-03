@@ -1,6 +1,7 @@
 import { correoDelDueno, esCorreoDeNegocio } from './cuentaUnica';
 import { CORREOS_SOPORTE, MARCA } from '@tumbite/compartido';
 import type { Env } from './env';
+import { anotarCorreoEnHistorial } from './comunicaciones';
 
 /**
  * Correos que manda el sitio, por la API de YaDominios Cloud (incluida en el plan,
@@ -77,6 +78,14 @@ export type Correo = {
    * esas dos; cualquier otra se descarta.
    */
   cabeceras?: Record<string, string>;
+  /**
+   * C-HISTORIAL-COMUNICACIONES: `false` cuando el correo ya queda en otro hilo de la persona (Camila,
+   * un ticket), para no escribir dos veces lo mismo. Por defecto se anota en su ficha.
+   */
+  historial?: false;
+  /** Quién lo manda, para el historial: el sistema (por defecto), Camila o una persona de Soporte. */
+  autor?: 'sistema' | 'camila' | 'soporte';
+  autorId?: string;
 };
 
 const CABECERAS_DE_HILO = ['In-Reply-To', 'References'] as const;
@@ -270,7 +279,26 @@ async function falloDeDestinatario(
   return { ok: false, motivo, rebotado: true };
 }
 
-export async function enviarCorreo(env: Env, correoPedido: Correo): Promise<ResultadoCorreo> {
+/**
+ * C-HISTORIAL-COMUNICACIONES (2 dic 2026): el ÚNICO punto de salida del correo. Lo que sale (o no
+ * sale) queda en la ficha de la persona dueña de esa dirección: UNA escritura por envío. Si el
+ * historial no se puede anotar, el correo igual cuenta como enviado.
+ */
+export async function enviarCorreo(env: Env, correo: Correo): Promise<ResultadoCorreo> {
+  const r = await entregarCorreo(env, correo);
+  if (correo.historial === false || !env.DB || (r.ok && r.id === 'omitido-de-prueba')) return r;
+  await anotarCorreoEnHistorial(env.DB, {
+    para: correo.para,
+    asunto: correo.asunto,
+    texto: correo.texto,
+    estado: r.ok ? 'enviado' : r.rebotado ? 'rebotado' : 'fallido',
+    autor: correo.autor ?? 'sistema',
+    autorId: correo.autorId ?? null,
+  }).catch((e: unknown) => console.error('correo: no quedó en el historial', String(e)));
+  return r;
+}
+
+async function entregarCorreo(env: Env, correoPedido: Correo): Promise<ResultadoCorreo> {
   // C-CUENTA-UNICA-RESTAURANTE: la cuenta de un restaurante de una persona no tiene buzón propio; lo
   // que se le escribe al restaurante le llega a su dueño. Una sola lectura, y solo para esas cuentas.
   let correo = correoPedido;

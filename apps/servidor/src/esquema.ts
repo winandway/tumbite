@@ -431,6 +431,10 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['sms_enviados', 'entrega', 'TEXT'],
   ['sms_enviados', 'entrega_error', 'TEXT'],
   ['sms_enviados', 'entrega_en', 'TEXT'],
+  // C-HISTORIAL-COMUNICACIONES (2 dic 2026): el texto del SMS para la pestaña «Mensajes» de la ficha.
+  ['sms_enviados', 'texto', 'TEXT'],
+  // C-GASTOS-ENVIOS (2 dic 2026): el prefijo del destino, para la tarifa por país en «Gastos».
+  ['sms_enviados', 'prefijo_destino', 'TEXT'],
   // C-CUPON-USOS (20 nov 2026): tope por número de usos de un cupón de Divoox.
   ['cupones_divoox', 'usos_maximos', 'INTEGER'],
   // C-SMS-CONSENTIMIENTO (9 nov 2026): la casilla de SMS (fecha, versión del texto y canal).

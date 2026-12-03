@@ -1,3 +1,4 @@
+import { porDecidirQuePuedenTrabajar, puedeTrabajarSql } from '../aprobadosNoElegibles';
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { zonaRealSql } from '../cuentaPais';
@@ -194,6 +195,8 @@ export async function pendientesDelMenu(
   const ticket = alcanceObjetoSql(acceso, 'ticket', 't.id');
   const restaurante = alcanceObjetoSql(acceso, 'restaurante', 'r.id');
   const viaje = alcanceObjetoSql(acceso, 'viaje', 'e.operacion_id');
+  // C-PENDIENTES-SOLO-NUEVOS: el número de Verificaciones no cuenta a quien ya puede trabajar.
+  const puedenTrabajar = await porDecidirQuePuedenTrabajar(db);
   const f = await db
     .prepare(
       `SELECT
@@ -203,8 +206,8 @@ export async function pendientesDelMenu(
            WHERE cc.estado = 'abierto' AND (cp.usuario_id IS NULL OR ${REAL('cp.usuario_id')})) AS camila,
         (SELECT COUNT(*) FROM reportes_contenido rc WHERE rc.estado = 'abierto') AS moderacion,
         (SELECT COUNT(*) FROM aprobaciones_dinero a WHERE a.estado = 'pendiente') AS aprobaciones,
-        (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}) AS verificaciones,
-        (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}
+        (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')} AND NOT ${puedeTrabajarSql('p.id')}${conductor.sql}) AS verificaciones,
+        (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')} AND NOT ${puedeTrabajarSql('p.id')}${conductor.sql}
            AND p.desde <= datetime('now', '-${HORAS_VERIFICACION_URGENTE} hours')) AS verificaciones_viejas,
         (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}) AS restaurantes,
         (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}
@@ -220,7 +223,9 @@ export async function pendientesDelMenu(
     )
     .bind(
       ...ticket.valores,
+      puedenTrabajar,
       ...conductor.valores,
+      puedenTrabajar,
       ...conductor.valores,
       ...restaurante.valores,
       ...restaurante.valores,

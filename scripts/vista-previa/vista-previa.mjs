@@ -9,7 +9,7 @@
 //   node scripts/vista-previa/vista-previa.mjs abrir  <rama> [--paquete out-pruebas] [--reiniciar]
 //   node scripts/vista-previa/vista-previa.mjs cerrar <rama>
 //   node scripts/vista-previa/vista-previa.mjs listar
-//   node scripts/vista-previa/vista-previa.mjs podar   (avisos de Stripe de prueba de ramas cerradas)
+//   node scripts/vista-previa/vista-previa.mjs podar [--ensayo]   (avisos de Stripe de prueba de ramas cerradas; con --ensayo solo lista)
 //
 // Credenciales: en GitHub, CLOUDFLARE_API_TOKEN (secreto CLOUDFLARE_TOKEN_VISTAS_PREVIAS). En esta Mac,
 // la sesión aparte HOME=~/.tumbite-cloudflare (se pone sola si no hay token).
@@ -131,7 +131,11 @@ async function borrarAvisosStripe(sk, nombre) {
  * existen en GitHub y tienen algo que main no tiene. Si GitHub no contesta por una rama, se cuenta
  * como abierta (nunca se borra el aviso de una rama viva por una duda).
  */
-function vistasVivas() {
+/**
+ * Las vistas previas de las ramas «fase-*» que existen en GitHub (`existentes`) y, de ellas, las que
+ * tienen algo que main no tiene (`vivas`).
+ */
+function vistasDeRamas() {
   const lineas = execFileSync('git', ['ls-remote', '--heads', 'origin', 'refs/heads/fase-*'], {
     encoding: 'utf8',
   })
@@ -139,9 +143,11 @@ function vistasVivas() {
     .filter(Boolean);
   const repo = process.env.GITHUB_REPOSITORY ?? 'winandway/tumbite';
   const vivas = [];
+  const existentes = [];
   for (const l of lineas) {
     const r = l.split('refs/heads/')[1];
     if (!r) continue;
+    existentes.push(nombreVistaPrevia(r));
     let adelante;
     try {
       adelante = Number(
@@ -154,16 +160,28 @@ function vistasVivas() {
     }
     if (adelante > 0) vivas.push(nombreVistaPrevia(r));
   }
-  return vivas;
+  return { vivas, existentes };
 }
 
 /**
  * C-STRIPE-AVISOS-PODA (1 dic 2026): borra los avisos de vistas previas cerradas o ya fusionadas y
  * avisa (en el registro de GitHub y en su resumen) si quedan menos de 3 lugares de los 16 de Stripe.
  */
-async function podarAvisos(sk, propio = null) {
+async function podarAvisos(sk, propio = null, { ensayo = false } = {}) {
   const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
-  const plan = planPodaAvisos(data, { vivas: vistasVivas(), propio });
+  const { vivas, existentes } = vistasDeRamas();
+  const plan = planPodaAvisos(data, { vivas, existentes, propio });
+  // Antes de borrar, la lista de lo que se borra (y nada que no sea de una vista previa).
+  for (const id of plan.borrar)
+    console.log(
+      `${ensayo ? 'se borraría' : 'se borra'}: ${id} ${data.find((a) => a.id === id)?.url ?? ''}`,
+    );
+  if (ensayo) {
+    console.log(
+      `ensayo: ${plan.borrar.length} por borrar; quedarían ${plan.libres} lugares libres`,
+    );
+    return plan;
+  }
   for (const id of plan.borrar) await stripe(sk, 'DELETE', `/webhook_endpoints/${id}`);
   console.log(
     `avisos de Stripe de prueba: ${plan.borrar.length} borrados de vistas previas cerradas; quedan ${plan.libres} lugares libres`,
@@ -368,7 +386,8 @@ try {
     // C-STRIPE-AVISOS-PODA: la poda diaria; con menos de 3 lugares libres, el trabajo queda en rojo.
     const { STRIPE_SECRET_KEY: sk } = llavesStripePrueba();
     if (!sk) throw new Error('Faltan las llaves de Stripe de prueba (STRIPE_SECRET_KEY_PRUEBA)');
-    if ((await podarAvisos(sk)).alarma) process.exitCode = 1;
+    const ensayo = process.argv.includes('--ensayo');
+    if ((await podarAvisos(sk, null, { ensayo })).alarma && !ensayo) process.exitCode = 1;
   } else {
     console.error('Uso: vista-previa.mjs abrir|cerrar <rama> | listar | podar');
     process.exit(2);

@@ -108,7 +108,9 @@ type Respuesta = {
 type Ciudad = { id: string; nombre: string; pais: string };
 
 // C-VERIFICACIONES-SIN-ENVIAR: la cuarta pestaña son las cuentas que todavía no mandan sus fotos.
-const ESTADOS = ['pendiente', 'aprobado', 'rechazado', 'sin_enviar'] as const;
+// C-PENDIENTES-SOLO-NUEVOS: «Le falta algo», justo después de Pendientes: ya pueden trabajar y tienen
+// algo extra por revisar; Pendientes queda solo con lo nuevo.
+const ESTADOS = ['pendiente', 'le_falta_algo', 'aprobado', 'rechazado', 'sin_enviar'] as const;
 /** El contador de «Sin enviar» se detiene en 100 en el servidor: se muestra «99+». */
 const TOPE_SIN_ENVIAR = 100;
 type Estado = (typeof ESTADOS)[number];
@@ -316,11 +318,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const nombreDe = (e: Estado) =>
     e === 'pendiente'
       ? t.pendientes
-      : e === 'aprobado'
-        ? t.aprobadas
-        : e === 'rechazado'
-          ? t.rechazadas
-          : t.sinEnviar;
+      : e === 'le_falta_algo'
+        ? t.leFaltaAlgo
+        : e === 'aprobado'
+          ? t.aprobadas
+          : e === 'rechazado'
+            ? t.rechazadas
+            : t.sinEnviar;
   const cuantas = (e: Estado) => {
     const n = totales.get(e) ?? 0;
     return e === 'sin_enviar' && n >= TOPE_SIN_ENVIAR ? `${TOPE_SIN_ENVIAR - 1}+` : String(n);
@@ -447,6 +451,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       </div>
 
       {pestana === 'sin_enviar' ? <p className="suave">{t.sinEnviarDetalle}</p> : null}
+      {pestana === 'le_falta_algo' ? <p className="suave">{t.leFaltaAlgoDetalle}</p> : null}
 
       <div className="super-busqueda kyc-busqueda" role="search">
         <input
@@ -702,7 +707,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   cara={s.cara ?? null}
                   idioma={idioma}
                 />
-                {estado === 'pendiente' && s.porDecidir?.length ? (
+                {(estado === 'pendiente' || estado === 'le_falta_algo') && s.porDecidir?.length ? (
                   <ul className="kyc-comprobaciones" aria-label={t.porDecidir}>
                     {s.porDecidir.map((x) => (
                       <li key={x}>
