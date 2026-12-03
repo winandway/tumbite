@@ -154,6 +154,7 @@ import { saludLibro } from './internacional/libro';
 import { viajes } from './rutas/viajes';
 import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
+import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -1053,6 +1054,8 @@ app.route('/datos', viajesPasajero);
 app.route('/datos', preciosZona);
 // C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
 app.route('/datos', tabuladorZona);
+// C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
+app.route('/datos', cancelacionesAdmin);
 app.route('/datos', lugaresPropios);
 app.route('/datos', medicionesLugares);
 app.route('/datos', comidaCiudad);

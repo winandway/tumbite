@@ -408,6 +408,7 @@ export function ViajeEnCurso({
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
   const [pagadoConSaldo, setPagadoConSaldo] = useState(false);
+  const [strikes, setStrikes] = useState(0);
   async function cancelar() {
     if ((viaje.cancelacion?.cargo ?? 0) > 0 && !confirmarCancelar) {
       setConfirmarCancelar(true);
@@ -417,7 +418,12 @@ export function ViajeEnCurso({
     setCancelando(true);
     setError('');
     try {
-      const r = await api.pedir<{ cargo: number; pagadaConSaldo?: boolean }>(
+      const r = await api.pedir<{
+        cargo: number;
+        pagadaConSaldo?: boolean;
+        strikes?: number;
+        avisoStrikes?: boolean;
+      }>(
         'POST',
         `/datos/viajes/${viaje.id}/cancelar`,
         {},
@@ -429,6 +435,8 @@ export function ViajeEnCurso({
       );
       if (r.cargo > 0) setCargoCobrado(r.cargo);
       setPagadoConSaldo(Boolean(r.pagadaConSaldo));
+      // C-CANCELACION-JUSTA: al llegar a los strikes de las reglas, un pedido amable de pagar.
+      setStrikes(r.avisoStrikes ? (r.strikes ?? 0) : 0);
       alCambiar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -905,6 +913,11 @@ export function ViajeEnCurso({
           {pagadoConSaldo
             ? t.cargoConSaldo(monto(cargoCobrado))
             : t.cargoPendiente(monto(cargoCobrado))}
+        </Text>
+      ) : null}
+      {strikes > 0 ? (
+        <Text style={{ color: C.secundario, fontWeight: '700' }} testID="viaje-aviso-strikes">
+          {t.avisoStrikes(strikes)}
         </Text>
       ) : null}
       {viaje.cancelacion ? (

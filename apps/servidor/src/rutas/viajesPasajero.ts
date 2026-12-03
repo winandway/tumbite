@@ -25,7 +25,6 @@ import {
   type TarifaViaje,
   VIGENCIA_COTIZACION_S,
   cargoCancelacionJusto,
-  formatearMonto,
   cotizarViaje,
   conRecargoNoche,
   esHoraDeNoche,
@@ -66,6 +65,7 @@ import { smsEquipo } from '../avisosEquipo';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { cambiarEstadoViaje, hayConductorQueRecibe, repartirOperaciones } from '../operaciones';
+import { despuesDelCargo, exigirSinSuspension } from '../cancelacionCredito';
 import {
   apartarSaldoViaje,
   cobrarDeudasConSaldo,
@@ -959,32 +959,6 @@ function claveDe(c: Ctx, accion: string, id: string): string {
  * cotización se marca usada, nacen la operación y el viaje, o no pasa nada.
  * M2: efectivo (el conductor cobra en mano). La tarjeta llega con el dinero (M7).
  */
-/**
- * C-CANCELACION-JUSTA (2 dic 2026, Richard): con una cancelación o un «no se presentó» sin pagar, no se
- * pide otro viaje hasta pagarlo. Primero se intenta con su Saldo Divoox; si no alcanza, el pedido se
- * frena con el monto y por qué, salvo que acepte sumarlo a este viaje (lo cobra el conductor y va al
- * afectado). Divoox nunca pone dinero propio.
- */
-export async function exigirSinDeuda(db: D1Database, clienteId: string, aceptaDeuda: boolean) {
-  await cobrarDeudasConSaldo(db, clienteId);
-  const deuda = await db
-    .prepare(
-      `SELECT COALESCE(SUM(monto), 0) AS monto, MAX(moneda) AS moneda, MIN(motivo) AS motivo
-         FROM deudas_pasajero WHERE cliente_id = ? AND estado = 'pendiente'`,
-    )
-    .bind(clienteId)
-    .first<{ monto: number; moneda: string | null; motivo: string | null }>();
-  if (!deuda?.monto || aceptaDeuda) return;
-  const monto = formatearMonto(deuda.monto, deuda.moneda ?? 'USD', 'es');
-  throw new ErrorDatos(
-    deuda.motivo === 'no_se_presento'
-      ? `Tienes ${monto} pendientes porque tu conductor te esperó y no te presentaste. Págalos para pedir tu próximo viaje.`
-      : `Tienes ${monto} pendientes por una cancelación. Págalos para pedir tu próximo viaje.`,
-    'deuda',
-    409,
-  );
-}
-
 viajesPasajero.post('/viajes', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -1011,11 +985,12 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-PAGO-DIVIDIDO: con Pago Móvil, cuánto del resto va por Pago Móvil (centavos); lo que falte
       // se paga en efectivo. Sin el campo, todo el resto va por el método elegido, como siempre.
       pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
-      // C-CANCELACION-JUSTA: acepta que su cancelación pendiente se sume a este viaje.
-      aceptaDeuda: z.boolean().default(false),
     }),
   );
-  await exigirSinDeuda(db, u.id, d.aceptaDeuda);
+  // C-CANCELACION-JUSTA: lo que debe se paga solo con su saldo (si no alcanza, se suma a este viaje);
+  // solo frena la suspensión por strikes, si el equipo la encendió.
+  await cobrarDeudasConSaldo(db, u.id);
+  await exigirSinSuspension(db, u.id);
   const cot = await db
     .prepare(
       `SELECT id, servicio_id, zona_id, usada_en, operacion_id, total, moneda, tarifa_json, desglose_json, origen_lat, origen_lng, vence_en > datetime('now') AS vigente
@@ -1889,18 +1864,16 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
     const cobrado = await soltarCobroViaje(c.env, db, id, cargo);
     return c.json({ ok: true, cargo: cobrado });
   }
-  if (cargo > 0 && f.moneda)
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
-         VALUES (?, ?, ?, 'cancelacion', ?, ?, (SELECT conductor_id FROM operaciones WHERE id = ?))`,
-      )
-      .bind(nuevoId(), u.id, id, cargo, f.moneda, id)
-      .run();
-  // C-CANCELACION-JUSTA: con Saldo Divoox se paga ya y el conductor lo recibe al instante; sin saldo,
-  // queda como deuda a su favor (Divoox no adelanta nada).
-  const pagada = cargo > 0 ? (await cobrarDeudasConSaldo(db, u.id)) > 0 : false;
-  return c.json({ ok: true, cargo, pagadaConSaldo: pagada });
+  if (!(cargo > 0 && f.moneda)) return c.json({ ok: true, cargo });
+  const deudaId = nuevoId();
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
+       VALUES (?, ?, ?, 'cancelacion', ?, ?, (SELECT conductor_id FROM operaciones WHERE id = ?))`,
+    )
+    .bind(deudaId, u.id, id, cargo, f.moneda, id)
+    .run();
+  return c.json({ ok: true, cargo, ...(await despuesDelCargo(c.env, db, u.id, deudaId)) });
 });
 
 /** C-VIAJE-PROPINA: propina después del viaje, con la tarjeta guardada (como Uber y Comida). */

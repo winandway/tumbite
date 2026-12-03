@@ -825,7 +825,7 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     expect(luego.deudaPendiente).toBeNull();
   });
 
-  it('el cargo de cancelación es del conductor que fue a buscarlo, no del que cobra el viaje siguiente (C-CARGO-AL-AFECTADO)', async () => {
+  it('el cargo de cancelación es del conductor que fue a buscarlo (al instante, en su saldo para trabajar), no del que cobra el viaje siguiente (C-CARGO-AL-AFECTADO)', async () => {
     const e = await listo(false);
     const afectado = await conductorDeMoto(e.m, ORIGEN);
     const viejo = await pedir(e);
@@ -860,8 +860,15 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
           .bind(u)
           .all()
       ).results;
-    // El que cobró la deuda en efectivo la tiene en la mano: se le descuenta y va al afectado.
-    expect(await mov(afectado.id)).toEqual([{ concepto: 'entrega', monto: 150 }]);
+    // C-CANCELACION-JUSTA (ajuste de Richard): el afectado lo recibió AL CANCELAR, en su saldo para
+    // trabajar; el que cobró la deuda en efectivo la tiene en la mano y se le descuenta (vuelve a Divoox).
+    const credito = await e.m.DB.prepare(
+      "SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = 'prepago' AND concepto = 'regalo_cancelacion'",
+    )
+      .bind(afectado.id)
+      .first<{ s: number }>();
+    expect(credito?.s).toBe(150);
+    expect(await mov(afectado.id)).toEqual([]);
     expect(await mov(otro.id)).toEqual([{ concepto: 'ajuste', monto: -150 }]);
     // Repetir el cierre no lo duplica.
     await e.m.crudo(`/datos/conductor/operaciones/${id}/terminar`, {
@@ -873,7 +880,7 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
       },
       body: '{}',
     });
-    expect(await mov(afectado.id)).toHaveLength(1);
+    expect(await mov(otro.id)).toHaveLength(1);
   });
 });
 

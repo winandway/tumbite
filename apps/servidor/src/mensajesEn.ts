@@ -2764,15 +2764,11 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
-  // C-CANCELACION-JUSTA (2 dic 2026): el viaje se frena hasta pagar la cancelación pendiente.
+  // C-CANCELACION-JUSTA (2 dic 2026): la suspensión por strikes (apagada hasta que el equipo la encienda).
   [
-    /^Tienes (.+) pendientes por una cancelación\. Págalos para pedir tu próximo viaje\.$/,
-    (m) => `You have ${m[1]} pending for a cancellation. Pay it to request your next ride.`,
-  ],
-  [
-    /^Tienes (.+) pendientes porque tu conductor te esperó y no te presentaste\. Págalos para pedir tu próximo viaje\.$/,
+    /^Tu cuenta no puede pedir viajes hasta el (\S+) por cancelar viajes cuando tu conductor ya iba en camino\.$/,
     (m) =>
-      `You have ${m[1]} pending because your driver waited and you didn’t show up. Pay it to request your next ride.`,
+      `Your account can’t request rides until ${m[1]} for canceling rides after your driver was already on the way.`,
   ],
   // C-PAGO-DIVIDIDO: el rango de la parte por Pago Móvil.
   [

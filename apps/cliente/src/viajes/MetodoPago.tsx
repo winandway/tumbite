@@ -13,7 +13,7 @@ import {
   pagaEnMano,
   textoLocal,
 } from '@tumbite/compartido';
-import { Boton, C, COLOR, Icono, MontoEnMano, type NombreIcono, Text } from '@tumbite/movil';
+import { C, COLOR, Icono, MontoEnMano, type NombreIcono, Text } from '@tumbite/movil';
 import { IMG_COMIDA } from '../comida/recursos';
 import { BotonGrande } from './BotonGrande';
 import {
@@ -129,7 +129,6 @@ export function MetodoPago({
   error,
   alSolicitar,
   volver,
-  alAceptarDeuda,
 }: {
   cotizacion: CotizacionViaje;
   idioma: Idioma;
@@ -149,11 +148,6 @@ export function MetodoPago({
     pagoMovilParte?: number;
   }) => void;
   volver: () => void;
-  /**
-   * C-CANCELACION-JUSTA: el pedido se frenó por una cancelación sin pagar; con esto la persona acepta
-   * pagarla en este viaje (la cobra el conductor y va al que fue a buscarla).
-   */
-  alAceptarDeuda?: (() => void) | null;
 }) {
   const t = idioma === 'en' ? TEXTOS_METODO_PAGO.en : TEXTOS_METODO_PAGO.es;
   const i = idioma === 'en' ? 'en' : 'es';
@@ -597,16 +591,7 @@ export function MetodoPago({
             <Text accessibilityRole="alert" style={{ color: C.acento, fontWeight: '700' }}>
               {error}
             </Text>
-          ) : null}
-          {error && alAceptarDeuda ? (
-            <Boton
-              texto={i === 'en' ? 'Pay it on this ride' : 'Pagarlos en este viaje'}
-              secundario
-              alTocar={alAceptarDeuda}
-              testID="pago-aceptar-deuda"
-            />
-          ) : null}
-          {error ? null : d.falta ? (
+          ) : d.falta ? (
             <Text testID="pago-por-que" style={{ color: COLOR.textoSuave }}>
               {t.faltaElegir}
             </Text>

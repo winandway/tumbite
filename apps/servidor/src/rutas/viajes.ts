@@ -5,6 +5,8 @@ import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { z } from 'zod';
 import type { Env } from '../env';
+import { CUENTA_TUMBITE } from '../internacional/libro';
+import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   cobroEnManoDeViaje,
@@ -69,7 +71,6 @@ const str = (x: unknown): string | null => (x == null ? null : String(x));
 import { revisarReferidos } from '../programaReferidos';
 import {
   cerrarSaldoDeViaje,
-  cobrarDeudasConSaldo,
   liberarSaldoViaje,
   saldoDeOperacion,
   soltarSaldoConductor,
@@ -187,17 +188,19 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
  * qué tan lejos está la recogida, a dónde va el viaje, cuánto dura y cómo paga el pasajero.
  */
 /**
- * C-CANCELACION-JUSTA (2 dic 2026, Richard): las cancelaciones y «no se presentó» a favor del conductor,
- * con su estado: «Por cobrar» (el pasajero todavía no pagó: lo recibe en cuanto pague, al recargar o en
- * su próximo viaje) o «Cobrado» (ya está en sus ganancias). Las de los últimos 30 días.
+ * C-CANCELACION-JUSTA, ajuste de Richard (2 dic 2026): lo que el conductor recibió por las cancelaciones
+ * y los «no se presentó» de sus pasajeros, de los últimos 30 días. Cada una se le acredita al instante
+ * en su saldo para trabajar (lo pague o no el pasajero): «Te acreditamos 0,50 por la cancelación del…».
  */
 viajes.get('/conductor/cancelaciones', async (c) => {
   const u = exigir(c, 'repartidor');
   const { results } = await base(c)
     .prepare(
-      `SELECT id, motivo, monto, moneda, estado, creado_en, resuelta_en FROM deudas_pasajero
-        WHERE conductor_id = ? AND estado IN ('pendiente', 'cobrada') AND creado_en >= datetime('now', '-30 days')
-        ORDER BY creado_en DESC LIMIT 50`,
+      `SELECT d.id, d.motivo, d.monto, d.moneda, d.creado_en,
+              EXISTS (SELECT 1 FROM libro l WHERE l.referencia = 'cancelacion-credito:' || d.id) AS acreditada
+         FROM deudas_pasajero d
+        WHERE d.conductor_id = ? AND d.creado_en >= datetime('now', '-30 days')
+        ORDER BY d.creado_en DESC LIMIT 50`,
     )
     .bind(u.id)
     .all<{
@@ -205,24 +208,19 @@ viajes.get('/conductor/cancelaciones', async (c) => {
       motivo: 'cancelacion' | 'no_se_presento';
       monto: number;
       moneda: string;
-      estado: 'pendiente' | 'cobrada';
       creado_en: string;
-      resuelta_en: string | null;
+      acreditada: number;
     }>();
-  const porCobrar = results
-    .filter((r) => r.estado === 'pendiente')
-    .reduce((t, r) => t + r.monto, 0);
+  const acreditadas = results.filter((r) => Number(r.acreditada) === 1);
   return c.json({
-    porCobrar,
+    acreditado: acreditadas.reduce((t, r) => t + r.monto, 0),
     moneda: results[0]?.moneda ?? 'USD',
-    cancelaciones: results.map((r) => ({
+    cancelaciones: acreditadas.map((r) => ({
       id: r.id,
       motivo: r.motivo,
       monto: r.monto,
       moneda: r.moneda,
-      cobrada: r.estado === 'cobrada',
       creadaEn: r.creado_en,
-      cobradaEn: r.resuelta_en,
     })),
   });
 });
@@ -913,7 +911,13 @@ viajes.post(
           )
           .bind(nuevoId(), monto, q.moneda, id)
           .run();
-        await cobrarDeudasConSaldo(db, q.cliente_id);
+        const deuda = await db
+          .prepare(
+            "SELECT id FROM deudas_pasajero WHERE operacion_id = ? AND motivo = 'no_se_presento'",
+          )
+          .bind(id)
+          .first<{ id: string }>();
+        if (deuda) await despuesDelCargo(c.env, db, q.cliente_id, deuda.id);
       }
     }
     return c.json({ ok: true, estado: paso.hacia });
@@ -1240,7 +1244,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       )
       .bind(f.total, espera, operacionId, operacionId),
   ]);
-  await pasarDeudasAlAfectado(db, operacionId, conductorId);
+  await pasarDeudasAlAfectado(c.env, db, operacionId, conductorId);
   const fin = await db
     .prepare('SELECT total_final_centavos FROM viajes WHERE operacion_id = ?')
     .bind(operacionId)
@@ -1249,31 +1253,52 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
 }
 
 /**
- * C-CARGO-AL-AFECTADO (30 oct 2026), como Uber: el cargo de cancelación o de «no se presentó» es del
- * conductor al que le pasó. Si se cobra en un viaje siguiente, quien lo cobra (en efectivo lo tiene en
- * la mano; con tarjeta se le acredita entero) lo devuelve de sus ganancias y va al afectado. Una vez
- * por deuda.
+ * C-CARGO-AL-AFECTADO (30 oct 2026) con el ajuste de C-CANCELACION-JUSTA (2 dic 2026, Richard): el
+ * conductor afectado ya recibió el cargo al cancelar, en su saldo para trabajar (si una deuda vieja no
+ * lo tenía, se le acredita ahora). Lo que el cliente paga en el viaje siguiente es de Divoox: quien lo
+ * cobra (en efectivo lo tiene en la mano; con tarjeta va en su total) lo devuelve de sus ganancias. Una
+ * vez por deuda.
  */
-async function pasarDeudasAlAfectado(db: D1Database, operacionId: string, cobradorId: string) {
+async function pasarDeudasAlAfectado(
+  env: Env | undefined,
+  db: D1Database,
+  operacionId: string,
+  cobradorId: string,
+) {
   const { results } = await db
     .prepare(
-      `SELECT id, conductor_id, monto FROM deudas_pasajero
-        WHERE cobrada_en = ? AND conductor_id IS NOT NULL AND conductor_id <> ?`,
+      `SELECT d.id, d.monto, (SELECT z.pais FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = ?1) AS pais,
+              d.moneda FROM deudas_pasajero d WHERE d.cobrada_en = ?1`,
     )
-    .bind(operacionId, cobradorId)
-    .all<{ id: string; conductor_id: string; monto: number }>();
-  const mov = (usuario: string, monto: number, concepto: string, ref: string) =>
-    db
-      .prepare(
-        `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
-         SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?)`,
-      )
-      .bind(nuevoId(), usuario, monto, concepto, ref, ref);
-  for (const d of results)
+    .bind(operacionId)
+    .all<{ id: string; monto: number; pais: string | null; moneda: string }>();
+  for (const d of results) {
+    await acreditarCancelacion(env, db, d.id);
+    const ref = `deuda-viaje:${d.id}:cobrador`;
     await db.batch([
-      mov(d.conductor_id, d.monto, 'entrega', `deuda-viaje:${d.id}:afectado`),
-      mov(cobradorId, -d.monto, 'ajuste', `deuda-viaje:${d.id}:cobrador`),
+      db
+        .prepare(
+          `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+           SELECT ?, ?, ?, 'ajuste', ? WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?)`,
+        )
+        .bind(nuevoId(), cobradorId, -d.monto, ref, ref),
+      db
+        .prepare(
+          `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+           SELECT ?, ?, 'comisiones', ?, ?, ?, 'cancelacion_recuperada', ?
+            WHERE NOT EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          CUENTA_TUMBITE,
+          d.pais ?? 'VE',
+          d.moneda,
+          d.monto,
+          `${ref}:recuperada`,
+          `${ref}:recuperada`,
+        ),
     ]);
+  }
 }
 
 /**

@@ -29,9 +29,12 @@ describe('C-CANCELACION-JUSTA · app del cliente', () => {
     expect(s).toContain('t.cargoPendiente(monto(cargoCobrado))');
   });
 
-  it('un pedido frenado por una cancelación sin pagar ofrece pagarla en este viaje', () => {
-    expect(leer('PedirMoto.tsx')).toContain("x.campo === 'deuda'");
-    expect(leer('PedirMoto.tsx')).toContain('aceptaDeuda: true');
-    expect(leer('MetodoPago.tsx')).toContain('testID="pago-aceptar-deuda"');
+  it('nunca bloquea: al llegar a los strikes, un pedido amable de pagar, en los dos idiomas', () => {
+    expect(TEXTOS_VIAJE.es.avisoStrikes(3)).toMatch(
+      /^Ya van 3 cancelaciones con cargo\. Te pedimos pagar/,
+    );
+    expect(TEXTOS_VIAJE.en.avisoStrikes(3)).toMatch(/^That’s 3 cancellations with a fee\./);
+    expect(leer('ViajeEnCurso.tsx')).toContain('testID="viaje-aviso-strikes"');
+    expect(leer('PedirMoto.tsx')).not.toContain('aceptaDeuda');
   });
 });

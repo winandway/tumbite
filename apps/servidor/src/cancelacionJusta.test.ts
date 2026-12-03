@@ -82,16 +82,43 @@ async function escenario() {
     await m.DB.prepare('UPDATE repartidores SET lat = ?, lng = ? WHERE usuario_id = ?')
       .bind(ORIGEN.lat, ORIGEN.lng, cond.id)
       .run();
-    return { id, vista, r: (await c.json()) as { cargo: number; pagadaConSaldo?: boolean } };
+    return {
+      id,
+      vista,
+      r: (await c.json()) as {
+        cargo: number;
+        pagadaConSaldo?: boolean;
+        strikes?: number;
+        avisoStrikes?: boolean;
+      },
+    };
   }
+  // C-CANCELACION-JUSTA (ajuste de Richard): lo acreditado al conductor en su saldo para trabajar.
   const ganado = async () =>
     (
       await m.DB.prepare(
-        "SELECT COALESCE(SUM(monto), 0) AS s FROM movimientos WHERE usuario_id = ? AND referencia LIKE 'deuda-viaje:%'",
+        "SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = 'prepago' AND concepto = 'regalo_cancelacion'",
       )
         .bind(cond.id)
         .first<{ s: number }>()
     )?.s;
+  async function viajeCompleto() {
+    const r = await pedir();
+    const id = r.datos.viaje.id as string;
+    expect(await cond.paso(id, 'aceptar')).toBe(200);
+    expect(await cond.paso(id, 'llegue')).toBe(200);
+    const pin = (await m.llamar('GET', '/datos/viajes/actual', undefined, cliente.token)).datos
+      .viaje.pin;
+    expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+    await m.DB.prepare('UPDATE repartidores SET lat = ?, lng = ? WHERE usuario_id = ?')
+      .bind(DESTINO.lat, DESTINO.lng, cond.id)
+      .run();
+    expect(await cond.paso(id, 'terminar')).toBe(200);
+    await m.DB.prepare('UPDATE repartidores SET lat = ?, lng = ? WHERE usuario_id = ?')
+      .bind(ORIGEN.lat, ORIGEN.lng, cond.id)
+      .run();
+    return id;
+  }
   const cargarSaldo = (monto: number, idem: string) =>
     m.llamar(
       'POST',
@@ -99,7 +126,7 @@ async function escenario() {
       { monto, motivo: 'prepago', comprobante: 'REF-123', idempotencia: idem },
       admin.token,
     );
-  return { m, admin, cliente, cond, pedir, aceptadoYCancelado, ganado, cargarSaldo };
+  return { m, admin, cliente, cond, pedir, aceptadoYCancelado, ganado, cargarSaldo, viajeCompleto };
 }
 
 describe('C-CANCELACION-JUSTA', () => {
@@ -120,11 +147,11 @@ describe('C-CANCELACION-JUSTA', () => {
     expect(r.cargo).toBe(150);
   });
 
-  it('con Saldo Divoox se descuenta al instante y el conductor lo recibe entero al momento', async () => {
+  it('con Saldo Divoox: el cliente paga al instante y el conductor lo recibe en su saldo para trabajar', async () => {
     const e = await escenario();
     expect((await e.cargarSaldo(1_000, 'carga-prepago-1')).estado).toBe(201);
     const { id, r } = await e.aceptadoYCancelado({ avanza: true });
-    expect(r).toMatchObject({ cargo: 150, pagadaConSaldo: true });
+    expect(r).toMatchObject({ cargo: 150, pagadaConSaldo: true, strikes: 1 });
     expect(await e.ganado()).toBe(150);
     expect(
       await e.m.DB.prepare('SELECT estado, cobrada_en FROM deudas_pasajero WHERE operacion_id = ?')
@@ -140,11 +167,11 @@ describe('C-CANCELACION-JUSTA', () => {
     expect(saldo.datos.disponible).toBe(850);
   });
 
-  it('sin saldo: «Por cobrar» para el conductor, el cliente no pide otro viaje hasta pagar, y al recargar se le paga', async () => {
+  it('SIN saldo: el conductor cobra IGUAL al instante (saldo para trabajar) y el cliente NO se bloquea', async () => {
     const e = await escenario();
     const { r } = await e.aceptadoYCancelado({ avanza: true });
-    expect(r).toMatchObject({ cargo: 150, pagadaConSaldo: false });
-    expect(await e.ganado()).toBe(0);
+    expect(r).toMatchObject({ cargo: 150, pagadaConSaldo: false, strikes: 1, avisoStrikes: false });
+    expect(await e.ganado()).toBe(150);
     const lista = await e.m.llamar(
       'GET',
       '/datos/conductor/cancelaciones',
@@ -152,32 +179,101 @@ describe('C-CANCELACION-JUSTA', () => {
       e.cond.token,
     );
     expect(lista.datos).toMatchObject({
-      porCobrar: 150,
-      cancelaciones: [{ motivo: 'cancelacion', monto: 150, cobrada: false }],
+      acreditado: 150,
+      cancelaciones: [{ motivo: 'cancelacion', monto: 150 }],
     });
-    // Divoox no adelanta nada: el siguiente viaje se frena con el monto y por qué.
+    // Divoox no lo bloquea: puede seguir pidiendo; la deuda se suma a su próximo viaje.
+    expect((await e.pedir()).estado).toBe(201);
+    // Nunca se le acredita dos veces al conductor.
+    expect(await e.ganado()).toBe(150);
+  });
+
+  it('al recargar, la deuda se cobra sola y vuelve a Divoox (el conductor ya la tenía)', async () => {
+    const e = await escenario();
+    await e.aceptadoYCancelado({ avanza: true });
+    expect((await e.cargarSaldo(1_000, 'carga-prepago-2')).estado).toBe(201);
+    expect(
+      await e.m.DB.prepare(
+        "SELECT estado FROM deudas_pasajero WHERE motivo = 'cancelacion'",
+      ).first(),
+    ).toEqual({ estado: 'cobrada' });
+    expect(await e.ganado()).toBe(150);
+    const saldo = await e.m.llamar(
+      'GET',
+      '/datos/cuentas/yo/saldo-divoox',
+      undefined,
+      e.cliente.token,
+    );
+    expect(saldo.datos.disponible).toBe(850);
+  });
+
+  it('cada cancelación cobrable es un strike: al tercero se le pide con amabilidad que pague', async () => {
+    const e = await escenario();
+    const uno = await e.aceptadoYCancelado({ avanza: true });
+    const dos = await e.aceptadoYCancelado({ avanza: true });
+    const tres = await e.aceptadoYCancelado({ avanza: true });
+    expect([uno.r, dos.r, tres.r].map((x) => (x as { strikes?: number }).strikes)).toEqual([
+      1, 2, 3,
+    ]);
+    expect((tres.r as { avisoStrikes?: boolean }).avisoStrikes).toBe(true);
+  });
+
+  it('la suspensión existe APAGADA; encendida desde el panel, frena al llegar a sus strikes', async () => {
+    const e = await escenario();
+    await e.aceptadoYCancelado({ avanza: true });
+    await e.aceptadoYCancelado({ avanza: true });
+    const t = await e.m.llamar('GET', '/datos/admin/cancelaciones-viaje', undefined, e.admin.token);
+    expect(t.datos.reglas.suspension.activa).toBe(false);
+    const r = await e.m.llamar(
+      'PUT',
+      '/datos/admin/cancelaciones-viaje/reglas',
+      {
+        strikesParaAviso: 3,
+        borrarTrasViajes: 10,
+        suspension: { activa: true, strikes: 2, dias: 7 },
+      },
+      e.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const frenado = await e.pedir();
     expect(frenado.estado).toBe(409);
-    expect(frenado.datos.error).toBe(
-      'You have $1.50 pending for a cancellation. Pay it to request your next ride.',
-    );
-    // Al recargar, se paga solo y el conductor lo recibe.
-    expect((await e.cargarSaldo(1_000, 'carga-prepago-2')).estado).toBe(201);
-    expect(await e.ganado()).toBe(150);
-    const luego = await e.m.llamar(
-      'GET',
-      '/datos/conductor/cancelaciones',
-      undefined,
-      e.cond.token,
-    );
-    expect(luego.datos).toMatchObject({ porCobrar: 0, cancelaciones: [{ cobrada: true }] });
+    expect(frenado.datos.error).toMatch(/can’t request rides until/);
+  });
+
+  it('los strikes se borran solos tras N viajes completados sin cancelar', async () => {
+    const e = await escenario();
+    await e.aceptadoYCancelado({ avanza: true });
+    const reglas = (activa: boolean) =>
+      e.m.llamar(
+        'PUT',
+        '/datos/admin/cancelaciones-viaje/reglas',
+        { strikesParaAviso: 3, borrarTrasViajes: 1, suspension: { activa, strikes: 1, dias: 15 } },
+        e.admin.token,
+      );
+    await reglas(true);
+    expect((await e.pedir()).estado).toBe(409);
+    // Con la suspensión apagada hace un viaje completo; con eso su strike se borra.
+    await reglas(false);
+    await e.viajeCompleto();
+    await reglas(true);
     expect((await e.pedir()).estado).toBe(201);
   });
 
-  it('sin saldo, puede aceptar pagarla en el viaje siguiente (la cobra ese conductor y va al afectado)', async () => {
+  it('el tablero del panel: cuántas, cuánto se acreditó, cuánto se cobró y quién tiene más strikes', async () => {
     const e = await escenario();
+    expect((await e.cargarSaldo(1_000, 'carga-prepago-3')).estado).toBe(201);
     await e.aceptadoYCancelado({ avanza: true });
-    expect((await e.pedir({ aceptaDeuda: true })).estado).toBe(201);
+    const t = await e.m.llamar('GET', '/datos/admin/cancelaciones-viaje', undefined, e.admin.token);
+    expect(t.datos.porMoneda).toEqual([
+      expect.objectContaining({
+        moneda: 'USD',
+        cuantas: 1,
+        acreditado: 150,
+        cobrado: 150,
+        pendiente: 0,
+      }),
+    ]);
+    expect(t.datos.masStrikes[0]).toMatchObject({ id: e.cliente.id, strikes: 1 });
   });
 
   it('«no se presentó» solo después de 5 minutos de espera', async () => {

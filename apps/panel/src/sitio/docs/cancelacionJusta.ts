@@ -16,7 +16,8 @@ const PASAJERO_ES: Guia = {
   explicacion: [
     'Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti.',
     'Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: lo que recorrió, con la tarifa por kilómetro de tu ciudad, con un mínimo y un tope. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas.',
-    'Si tienes Saldo Divoox, el cargo se descuenta de tu saldo y tu conductor lo recibe al instante. Si no tienes saldo, queda pendiente: lo pagas al recargar tu saldo o en tu próximo viaje, y no puedes pedir otro viaje hasta pagarlo. La app te ofrece pagarlo en ese mismo viaje.',
+    'Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje. Puedes seguir pidiendo viajes.',
+    'Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar.',
     'Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor.',
   ],
   capturas: [
@@ -29,14 +30,14 @@ const PASAJERO_ES: Guia = {
   preguntas: [
     '¿Cuánto cuesta cancelar un viaje?',
     '¿Por qué me cobraron por cancelar?',
-    '¿Por qué no puedo pedir otro viaje?',
+    '¿Cuándo se paga lo que quedó pendiente?',
     '¿Qué es «No se presentó»?',
   ],
   pasos: [
     'En la pantalla de tu viaje, mira la nota debajo de «Cancelar el viaje»: dice si es gratis o cuánto pagarías.',
     'Toca «Cancelar el viaje». Si tiene cargo, la app te dice cuánto y por qué.',
     'Toca «Cancelar y pagar» para confirmar, o «No, seguir esperando».',
-    'Si te queda un monto pendiente, recarga tu saldo o toca «Pagarlos en este viaje» al pedir el siguiente.',
+    'Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje.',
   ],
   nota: 'El cargo de una cancelación nunca se queda en Divoox: va completo al conductor que hizo el camino para buscarte.',
 };
@@ -49,7 +50,8 @@ const PASAJERO_EN: Guia = {
   explicacion: [
     'While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet.',
     'If your driver already drove toward you, canceling has a fee: the distance they covered, at your city’s distance rate, with a minimum and a cap. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm.',
-    'If you have Divoox Balance, the fee comes out of your balance and your driver gets it right away. If you don’t, it stays pending: you pay it when you top up your balance or on your next ride, and you can’t request another ride until you pay it. The app offers to add it to that ride.',
+    'Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next ride. You can keep requesting rides.',
+    'If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling.',
     'If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver.',
   ],
   capturas: [
@@ -62,14 +64,14 @@ const PASAJERO_EN: Guia = {
   preguntas: [
     'How much does it cost to cancel a ride?',
     'Why was I charged for canceling?',
-    'Why can’t I request another ride?',
+    'When is what’s pending paid?',
     'What is a “No-show”?',
   ],
   pasos: [
     'On your ride screen, check the note below “Cancel ride”: it says whether it’s free or how much you’d pay.',
     'Tap “Cancel ride.” If there’s a fee, the app tells you how much and why.',
     'Tap “Cancel and pay” to confirm, or “No, keep waiting.”',
-    'If you have an amount pending, top up your balance or tap “Pay it on this ride” when you request the next one.',
+    'If you have an amount pending, it’s paid automatically when you top up your balance or on your next ride.',
   ],
   nota: 'A cancellation fee never stays with Divoox: it goes entirely to the driver who drove to pick you up.',
 };
@@ -78,12 +80,12 @@ const CONDUCTOR_ES: Guia = {
   id: 'cancellation-fees-drivers',
   titulo: 'Cobra las cancelaciones de tus pasajeros',
   resumen:
-    'Si un pasajero cancela cuando ya hiciste camino para buscarlo, o no se presenta, te paga lo que recorriste. Lo recibes completo y sin comisión: al instante si tiene saldo, o en cuanto pague.',
+    'Si un pasajero cancela cuando ya hiciste camino para buscarlo, o no se presenta, te pagamos lo que recorriste al instante, en tu saldo para trabajar, aunque el pasajero todavía no haya pagado.',
   explicacion: [
     'Cuando aceptas un viaje y vas hacia la recogida, tu GPS cuenta lo que avanzas. Si el pasajero cancela después de los primeros minutos, paga ese recorrido con la tarifa por kilómetro de tu ciudad, con un mínimo y un tope.',
     'Si llegas, esperas en el punto y el pasajero no aparece, después de 5 minutos puedes tocar «No se presentó». También cobras lo que recorriste para buscarlo.',
-    'Si el pasajero tiene Saldo Divoox, el monto pasa a tus ganancias al instante. Si no tiene, en «Mis viajes» lo ves como «Por cobrar»: lo recibes en cuanto el pasajero pague, al recargar su saldo o en su próximo viaje. Mientras tanto, ese pasajero no puede pedir otro viaje.',
-    'Cada cancelación queda en «Mis viajes» con su estado: «Por cobrar» o «Cobrado». Lo cobrado va a tus ganancias sin comisión.',
+    'Te lo acreditamos al momento en tu saldo para trabajar, el mismo de tu regalo de arranque: paga tus comisiones y tus carreras dentro de Divoox. No es efectivo y no se retira. Te llega un aviso: «Te acreditamos 0,50».',
+    'Cada cancelación queda en «Mis viajes», en «Cancelaciones»: «Te acreditamos 0,50 por la cancelación del…». Lo que el pasajero debe se lo cobramos nosotros.',
   ],
   capturas: [
     {
@@ -95,28 +97,28 @@ const CONDUCTOR_ES: Guia = {
   preguntas: [
     '¿Me pagan si el pasajero cancela?',
     '¿Cuándo recibo el pago de una cancelación?',
-    '¿Qué significa «Por cobrar»?',
+    '¿Puedo retirar lo de las cancelaciones?',
     '¿Cuándo puedo marcar «No se presentó»?',
   ],
   pasos: [
     'Acepta el viaje y ve hacia la recogida con tu ubicación encendida.',
     'Si el pasajero cancela, te llega el aviso y quedas libre para otro viaje.',
-    'Abre «Mis viajes»: en «Cancelaciones» ves cuánto cobraste y cuánto está «Por cobrar».',
+    'Abre «Mis viajes»: en «Cancelaciones» ves cada monto que te acreditamos.',
     'Si llegaste y el pasajero no aparece, espera 5 minutos y toca «No se presentó».',
   ],
-  nota: 'Divoox no se queda con nada de una cancelación: lo que paga el pasajero va completo a ti.',
+  nota: 'Divoox no se queda con nada de una cancelación: el monto completo es para ti, al instante.',
 };
 
 const CONDUCTOR_EN: Guia = {
   id: 'cancellation-fees-drivers',
   titulo: 'Get paid for your riders’ cancellations',
   resumen:
-    'If a rider cancels after you already drove toward them, or doesn’t show up, they pay for the distance you covered. You get all of it, with no commission: right away if they have balance, or as soon as they pay.',
+    'If a rider cancels after you already drove toward them, or doesn’t show up, we pay you for the distance you covered right away, in your balance to work with, even if the rider hasn’t paid yet.',
   explicacion: [
     'When you accept a ride and head to the pickup, your GPS counts how far you drive. If the rider cancels after the first few minutes, they pay for that distance at your city’s distance rate, with a minimum and a cap.',
     'If you arrive, wait at the pickup spot, and the rider doesn’t show up, after 5 minutes you can tap “No-show.” You also get paid for the distance you drove to pick them up.',
-    'If the rider has Divoox Balance, the amount goes to your earnings right away. If not, you see it in “My rides” as “To collect”: you get it as soon as the rider pays, when they top up their balance or on their next ride. Meanwhile, that rider can’t request another ride.',
-    'Every cancellation stays in “My rides” with its status: “To collect” or “Collected.” What you collect goes to your earnings with no commission.',
+    'We credit it at that moment to your balance to work with, the same one as your starter gift: it pays your commissions and rides inside Divoox. It’s not cash and can’t be withdrawn. You get a notification: “We credited you $0.50.”',
+    'Every cancellation stays in “My rides,” under “Cancellations”: “We credited you $0.50 for the cancellation on…”. We collect what the rider owes.',
   ],
   capturas: [
     {
@@ -128,16 +130,16 @@ const CONDUCTOR_EN: Guia = {
   preguntas: [
     'Do I get paid if the rider cancels?',
     'When do I get paid for a cancellation?',
-    'What does “To collect” mean?',
+    'Can I withdraw what I get from cancellations?',
     'When can I mark “No-show”?',
   ],
   pasos: [
     'Accept the ride and head to the pickup with your location on.',
     'If the rider cancels, you get a notification and you’re free for another ride.',
-    'Open “My rides”: under “Cancellations” you see what you collected and what’s “To collect.”',
+    'Open “My rides”: under “Cancellations” you see each amount we credited you.',
     'If you arrived and the rider doesn’t show up, wait 5 minutes and tap “No-show.”',
   ],
-  nota: 'Divoox keeps nothing from a cancellation: what the rider pays goes entirely to you.',
+  nota: 'Divoox keeps nothing from a cancellation: the full amount is yours, right away.',
 };
 
 export const GUIAS_CANCELACION: Record<Idioma, { pasajero: Guia; conductor: Guia }> = {

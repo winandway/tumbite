@@ -19,6 +19,7 @@ import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
 import { TabuladorPropuestas } from './TabuladorPropuestas';
+import { TableroCancelaciones } from './TableroCancelaciones';
 import { LugaresPropios } from './LugaresPropios';
 import { MedicionesLugares } from './MedicionesLugares';
 
@@ -742,6 +743,8 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       </form>
       {/* C-TABULADOR-SERVIDOR: lo que proponen los Gerentes de Zona, arriba de los precios fijos. */}
       <TabuladorPropuestas idioma={idioma} />
+      {/* C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas (la suspensión, apagada). */}
+      <TableroCancelaciones idioma={idioma} />
       <PreciosZona
         idioma={idioma}
         monedaDe={(zona) => datos?.tarifas.find((x) => x.zona === zona)?.moneda ?? 'USD'}

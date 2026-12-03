@@ -358,12 +358,11 @@ async function avisarSaldoCliente(
 }
 
 /**
- * C-CANCELACION-JUSTA (2 dic 2026, Richard: «se le cobra al cliente como saldo deudor y se le suma
- * directamente al mototaxista… no tenemos plata para quemarla»). Las cancelaciones y «no se presentó»
- * que el cliente debe se pagan con su Saldo Divoox (recargado o de regalo), una por una y en el orden
- * en que nacieron, mientras le alcance: sale del saldo, la deuda queda cobrada y el conductor afectado
- * la recibe en sus ganancias al 100 % y sin comisión, en el MISMO lote de sentencias. Divoox nunca
- * adelanta nada: sin saldo, la deuda sigue pendiente. Idempotente por deuda.
+ * C-CANCELACION-JUSTA (2 dic 2026, Richard). Las cancelaciones y «no se presentó» que el cliente debe a
+ * Divoox se pagan solas con su Saldo Divoox (recargado o de regalo), una por una y en el orden en que
+ * nacieron, mientras le alcance. El conductor ya las recibió al cancelar (en su saldo para trabajar):
+ * lo que paga el cliente vuelve a Divoox. Sin saldo, la deuda sigue y se suma a su próximo viaje.
+ * Idempotente por deuda.
  */
 export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): Promise<number> {
   const { results: deudas } = await db
@@ -393,7 +392,6 @@ export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): P
     const prepago = plan
       .filter((x) => tipos.get(x.loteId) === 'prepago')
       .reduce((t, x) => t + x.monto, 0);
-    const regalo = d.monto - prepago;
     const ref = `deuda:${d.id}`;
     const movimientoId = nuevoId();
     const pais = d.pais ?? 'VE';
@@ -419,16 +417,10 @@ export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): P
               WHERE id = ? AND estado = 'pendiente' AND ${hay}`,
           )
           .bind(d.id),
-        // Al conductor afectado, entero (la misma referencia que el cobro en un viaje: nunca dos veces).
-        db
-          .prepare(
-            `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
-             SELECT ?1, ?2, ?3, 'entrega', ?4 WHERE ?2 IS NOT NULL AND ${hay}
-               AND NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?4)`,
-          )
-          .bind(nuevoId(), d.conductor_id, d.monto, `deuda-viaje:${d.id}:afectado`),
-        // El libro: lo que salió del prepago es dinero que Divoox ya recibió del cliente; lo que salió
-        // de un regalo lo paga la cuenta de regalos (como un viaje pagado con regalo).
+        // C-CANCELACION-JUSTA (ajuste de Richard): el conductor ya lo recibió al cancelar, en su saldo
+        // para trabajar; lo que el cliente paga ahora vuelve a Divoox. Lo que salió de su PREPAGO es
+        // dinero que Divoox ya recibió (entra a comisiones); lo que salió de un regalo de Divoox no mueve
+        // caja (el regalo cubrió el crédito).
         db
           .prepare(
             `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
@@ -439,10 +431,10 @@ export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): P
         db
           .prepare(
             `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
-             SELECT ?, ?, 'comisiones', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'saldo_divoox_pagado', ?, NULL
+             SELECT ?, ?, 'comisiones', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'cancelacion_recuperada', ?, NULL
               WHERE ? > 0 AND ${hay}`,
           )
-          .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, -regalo, `${ref}:divoox`, regalo),
+          .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, prepago, `${ref}:recuperada`, prepago),
       ]);
       if (mov?.meta.changes) cobradas++;
       else break;

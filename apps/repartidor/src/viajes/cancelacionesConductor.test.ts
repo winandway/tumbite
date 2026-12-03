@@ -9,12 +9,13 @@ import { describe, expect, it } from 'vitest';
 const leer = (f: string) => readFileSync(join(__dirname, f), 'utf8');
 
 describe('C-CANCELACION-JUSTA · Driver', () => {
-  it('la lista lee lo del servidor y dice «Por cobrar» o «Cobrado», en los dos idiomas', () => {
+  it('la lista lee lo del servidor y dice «Te acreditamos…» al instante, en su saldo para trabajar, en los dos idiomas', () => {
     const s = leer('CancelacionesConductor.tsx');
     expect(s).toContain("'/datos/conductor/cancelaciones'");
-    expect(s).toContain("'Cobrado' : 'Por cobrar'");
-    expect(s).toContain("'Collected' : 'To collect'");
-    expect(s).toContain('El pasajero no puede pedir otro viaje hasta pagarlo.');
+    expect(s).toContain('`Te acreditamos ${m} por ${que} del ${dia}`');
+    expect(s).toContain('`We credited you ${m} for ${que} on ${dia}`');
+    expect(s).toContain('No es efectivo y no se retira.');
+    expect(s).not.toContain('Por cobrar');
   });
 
   it('está en «Mis viajes» del conductor', () => {

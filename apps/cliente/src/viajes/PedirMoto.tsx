@@ -388,14 +388,7 @@ export function PedirMoto({
     return !motivo && !f.size;
   }
 
-  // C-CANCELACION-JUSTA: el pedido frenado por una cancelación sin pagar (y con qué se pidió).
-  const [pagoConDeuda, setPagoConDeuda] = useState<Parameters<typeof pedir>[0] | null>(null);
-  async function pedir(pago: {
-    metodoPago: string;
-    usarSaldo?: boolean;
-    pagoMovilParte?: number;
-    aceptaDeuda?: boolean;
-  }) {
+  async function pedir(pago: { metodoPago: string; usarSaldo?: boolean; pagoMovilParte?: number }) {
     if (!cotizacion) return;
     setError('');
     setErrorPago('');
@@ -440,7 +433,6 @@ export function PedirMoto({
         ...(pago.usarSaldo ? { usarSaldo: true } : {}),
         // C-PAGO-DIVIDIDO: la parte por Pago Móvil (el resto en efectivo).
         ...(pago.pagoMovilParte ? { pagoMovilParte: pago.pagoMovilParte } : {}),
-        ...(pago.aceptaDeuda ? { aceptaDeuda: true } : {}),
         ...(servicio === 'envios'
           ? {
               paquete: {
@@ -480,7 +472,6 @@ export function PedirMoto({
       // C-METODO-PAGO-PANTALLA: el error se dice en la pantalla de pago, que sigue abierta con todo lo
       // elegido (p. ej. Pago Móvil ya no disponible: la nueva cotización lo apaga y pasa a Efectivo).
       setErrorPago(x instanceof ErrorApi ? x.message : String(x));
-      setPagoConDeuda(x instanceof ErrorApi && x.campo === 'deuda' ? pago : null);
       // C-CONDUCTOR-CONFIANZA: si lo quitó en otra pantalla, vuelve a «que elija el servidor».
       if (x instanceof ErrorApi && x.campo === 'confianza') cambiar('confianza', '');
       // Si el precio venció entre medio, se trae uno nuevo.
@@ -1331,9 +1322,6 @@ export function PedirMoto({
             trabajando={trabajando}
             error={errorPago}
             alSolicitar={(pago) => void pedir(pago)}
-            alAceptarDeuda={
-              pagoConDeuda ? () => void pedir({ ...pagoConDeuda, aceptaDeuda: true }) : null
-            }
             volver={() => setVerPago(false)}
           />
         ) : null}

@@ -4,38 +4,35 @@ import { enIdioma, formatearMonto } from '@tumbite/compartido';
 import { C, e, useSesion, Text } from '@tumbite/movil';
 
 /**
- * C-CANCELACION-JUSTA (2 dic 2026, Richard: «se le suma directamente al mototaxista») — todos los
- * países. Lo que el conductor cobra por las cancelaciones y los «no se presentó» de sus pasajeros:
- * «Cobrado» (ya está en sus ganancias) o «Por cobrar» (lo recibe en cuanto el pasajero pague, al
- * recargar su saldo o en su próximo viaje). Divoox no lo adelanta: se dice tal cual.
+ * C-CANCELACION-JUSTA, ajuste de Richard (2 dic 2026: «al conductor afectado se le paga AL INSTANTE…
+ * en su billetera de saldo para trabajar») — todos los países. Lo que el conductor recibió por las
+ * cancelaciones y los «no se presentó» de sus pasajeros: cada uno se acredita al momento en su saldo
+ * para trabajar (paga comisiones y carreras dentro de Divoox; no es efectivo y no se retira).
  */
 type Cancelacion = {
   id: string;
   motivo: 'cancelacion' | 'no_se_presento';
   monto: number;
   moneda: string;
-  cobrada: boolean;
   creadaEn: string;
 };
 
 const T = {
   es: {
     titulo: 'Cancelaciones',
-    porCobrar: (m: string) => `Por cobrar: ${m}`,
+    total: (m: string) => `Recibiste ${m} en los últimos 30 días`,
+    linea: (m: string, que: string, dia: string) => `Te acreditamos ${m} por ${que} del ${dia}`,
+    que: { cancelacion: 'la cancelación', no_se_presento: 'el «no se presentó»' },
     ayuda:
-      'Lo recibes en cuanto el pasajero pague: al recargar su saldo o en su próximo viaje. El pasajero no puede pedir otro viaje hasta pagarlo.',
-    linea: (estado: 'cobrado' | 'pendiente', m: string, que: string, dia: string) =>
-      `${estado === 'cobrado' ? 'Cobrado' : 'Por cobrar'}: ${m} por ${que} del ${dia}`,
-    que: { cancelacion: 'la cancelación', no_se_presento: '«no se presentó»' },
+      'Va a tu saldo para trabajar: paga tus comisiones y carreras dentro de Divoox. No es efectivo y no se retira.',
   },
   en: {
     titulo: 'Cancellations',
-    porCobrar: (m: string) => `To collect: ${m}`,
-    ayuda:
-      'You get it as soon as the rider pays: when they top up their balance or on their next ride. The rider can’t request another ride until they pay.',
-    linea: (estado: 'cobrado' | 'pendiente', m: string, que: string, dia: string) =>
-      `${estado === 'cobrado' ? 'Collected' : 'To collect'}: ${m} for ${que} on ${dia}`,
+    total: (m: string) => `You received ${m} in the last 30 days`,
+    linea: (m: string, que: string, dia: string) => `We credited you ${m} for ${que} on ${dia}`,
     que: { cancelacion: 'the cancellation', no_se_presento: 'the no-show' },
+    ayuda:
+      'It goes to your balance to work with: it pays your commissions and rides inside Divoox. It’s not cash and can’t be withdrawn.',
   },
 };
 
@@ -43,14 +40,14 @@ export function CancelacionesConductor() {
   const { api, idioma } = useSesion();
   const t = enIdioma(T, idioma);
   const [d, setD] = useState<{
-    porCobrar: number;
+    acreditado: number;
     moneda: string;
     cancelaciones: Cancelacion[];
   } | null>(null);
   useEffect(() => {
     let vivo = true;
     api
-      .pedir<{ porCobrar: number; moneda: string; cancelaciones: Cancelacion[] }>(
+      .pedir<{ acreditado: number; moneda: string; cancelaciones: Cancelacion[] }>(
         'GET',
         '/datos/conductor/cancelaciones',
       )
@@ -67,24 +64,19 @@ export function CancelacionesConductor() {
   return (
     <View style={e.tarjeta} testID="cancelaciones-conductor">
       <Text style={{ fontWeight: '800', color: C.secundario }}>{t.titulo}</Text>
-      {d.porCobrar > 0 ? (
-        <Text style={{ fontWeight: '700', color: C.secundario }} testID="cancelaciones-por-cobrar">
-          {t.porCobrar(m(d.porCobrar, d.moneda))}
-        </Text>
-      ) : null}
+      <Text style={{ fontWeight: '700', color: C.exito }} testID="cancelaciones-acreditado">
+        {t.total(m(d.acreditado, d.moneda))}
+      </Text>
       {d.cancelaciones.map((c) => (
-        <Text key={c.id} style={{ color: c.cobrada ? C.exito : C.secundario }}>
+        <Text key={c.id} style={{ color: C.secundario }}>
           {t.linea(
-            c.cobrada ? 'cobrado' : 'pendiente',
             m(c.monto, c.moneda),
             c.motivo === 'no_se_presento' ? t.que.no_se_presento : t.que.cancelacion,
             c.creadaEn.slice(0, 10),
           )}
         </Text>
       ))}
-      {d.porCobrar > 0 ? (
-        <Text style={{ color: '#666B73', fontSize: 12, marginTop: 4 }}>{t.ayuda}</Text>
-      ) : null}
+      <Text style={{ color: '#666B73', fontSize: 12, marginTop: 4 }}>{t.ayuda}</Text>
     </View>
   );
 }

@@ -69,6 +69,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
+  'GET /admin/cancelaciones-viaje': 'viajes.ver',
+  'PUT /admin/cancelaciones-viaje/reglas': 'viajes.configurar',
   'POST /admin/tabulador/propuestas': 'viajes.aprobar_tabulador',
   'POST /admin/tabulador/propuestas/:id/aprobar': 'viajes.aprobar_tabulador',
   'POST /admin/tabulador/propuestas/:id/rechazar': 'viajes.aprobar_tabulador',
@@ -693,6 +695,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
   'GET /admin/tabulador': CONFIG,
+  'GET /admin/cancelaciones-viaje': CONFIG,
+  'PUT /admin/cancelaciones-viaje/reglas': CONFIG,
   'POST /admin/tabulador/propuestas': CONFIG,
   'POST /admin/tabulador/propuestas/:id/aprobar': CONFIG,
   'POST /admin/tabulador/propuestas/:id/rechazar': CONFIG,
