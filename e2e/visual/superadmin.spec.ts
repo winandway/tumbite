@@ -65,14 +65,15 @@ async function quieta(page: Page) {
 }
 
 /** Lo que cambia solo de una corrida a otra (horas relativas, mapas de terceros) se tapa. */
-const tapar = (page: Page) => [
+const tapar = (page: Page, o: { esperaVisible?: boolean } = {}) => [
   page.locator('.leaflet-container'),
   page.locator('.gm-style'),
   page.locator('time'),
   page.locator('[data-dinamico]'),
   // «Espera hace 30 h»: cuenta desde la hora real del servidor.
   page.getByTestId('ficha-estado'),
-  page.locator('.kyc-espera, [data-testid^="espera-"]'),
+  // «Ciudades por abrir» usa testids «espera-…» en TODA la pantalla: ahí solo se tapa lo de la KYC.
+  page.locator(o.esperaVisible ? '.kyc-espera' : '.kyc-espera, [data-testid^="espera-"]'),
   // Fechas que pone el servidor con la hora real («Desde 30 nov», «hace 2 h») y lo que nace al azar
   // en cada corrida (el código del equipo, su enlace y su QR).
   page.getByText(FECHA_REAL),
@@ -172,7 +173,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await quieta(page);
     await expect(page).toHaveScreenshot('super-ciudades-por-abrir.png', {
       fullPage: true,
-      mask: tapar(page),
+      mask: tapar(page, { esperaVisible: true }),
       stylePath: ESTABLE,
     });
   });
