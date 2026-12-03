@@ -154,6 +154,7 @@ export function planPodaAvisos(
   avisos,
   {
     vivas,
+    existentes = null,
     propio = null,
     tope = TOPE_AVISOS_STRIPE,
     margen = MARGEN_AVISOS_STRIPE,
@@ -161,11 +162,17 @@ export function planPodaAvisos(
   },
 ) {
   const abiertas = new Set(vivas);
+  // C-STRIPE-AVISOS-PODA (2 dic 2026): la gracia de dos días protege a una vista previa recién abierta
+  // de una rama que SIGUE existiendo (aunque ya esté entera en main). Si la rama ya se borró, su aviso
+  // se va enseguida: las ramas se fusionan y se borran en horas, y con la gracia para todas Stripe
+  // llegó a 16 de 16 sin que la poda borrara ninguno.
+  const siguen = existentes ? new Set(existentes) : null;
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
+      if (nombre === null || nombre === propio || abiertas.has(nombre)) return false;
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
-      return nombre !== null && nombre !== propio && !abiertas.has(nombre) && !reciente;
+      return !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);
   const libres = tope - (avisos.length - borrar.length);

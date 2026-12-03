@@ -163,7 +163,7 @@ describe('C-CLIENTES-PANEL · clientes nuevos', () => {
     const r = await m.llamar('GET', '/datos/admin/clientes-nuevos?tz=0', undefined, admin.token);
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(r.datos.lista.find((x: { id: string }) => x.id === c.id).bono).toMatchObject({
-      estado: 'sin_derecho',
+      estado: 'pendiente',
       motivo: 'tope_ciudad',
     });
     expect(r.datos.lista.find((x: { id: string }) => x.id === e.id).bono).toMatchObject({

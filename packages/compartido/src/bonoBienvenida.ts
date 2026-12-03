@@ -12,7 +12,15 @@ export type BonoBienvenida =
       estado: 'pendiente';
       // C-CLIENTES-PANEL: el cliente lo recibe al confirmar su celular («falta_celular»); confirmado y
       // sin regalo todavía, lo entrega el reloj en el minuto siguiente («en_camino»).
-      motivo: 'falta_listo' | 'tope_del_dia' | 'falta_celular' | 'en_camino' | 'en_espera';
+      // C-BONO-UNA-VEZ: a quien se le prometió el bono nunca se le dice «no le toca»; si quedó sin
+      // entregar por el tope del día cuando confirmó, está pendiente («tope_ciudad»).
+      motivo:
+        | 'falta_listo'
+        | 'tope_del_dia'
+        | 'falta_celular'
+        | 'en_camino'
+        | 'en_espera'
+        | 'tope_ciudad';
       monto: number;
       moneda: string;
     }
@@ -24,8 +32,7 @@ export type BonoBienvenida =
         | 'presupuesto_agotado'
         | 'sin_ciudad'
         | 'celular_ya_usado'
-        | 'regalo_apagado'
-        | 'tope_ciudad';
+        | 'regalo_apagado';
       monto?: number;
       moneda?: string;
     };
@@ -80,21 +87,25 @@ export function partesBono(
           ? en
             ? 'It arrives as soon as they confirm their phone with the code.'
             : 'Le llega apenas confirme su celular con el código.'
-          : b.motivo === 'en_espera'
+          : b.motivo === 'tope_ciudad'
             ? en
-              ? 'Their city’s daily gift limit was full: they’re on the waiting list and it arrives on its own as soon as it fits.'
-              : 'El tope del día de su ciudad estaba lleno: queda en espera y le llega solo apenas vuelva a caber.'
-            : b.motivo === 'en_camino'
+              ? 'Their city’s daily gift limit was full when they confirmed their phone; it hasn’t been delivered yet.'
+              : 'Cuando confirmó su celular se había llenado el tope del día de su ciudad; todavía no se le entrega.'
+            : b.motivo === 'en_espera'
               ? en
-                ? 'Phone confirmed: it arrives within the next minute.'
-                : 'Celular confirmado: le llega en el próximo minuto.'
-              : b.motivo === 'tope_del_dia'
+                ? 'Their city’s daily gift limit was full: they’re on the waiting list and it arrives on its own as soon as it fits.'
+                : 'El tope del día de su ciudad estaba lleno: queda en espera y le llega solo apenas vuelva a caber.'
+              : b.motivo === 'en_camino'
                 ? en
-                  ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
-                  : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
-                : en
-                  ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
-                  : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
+                  ? 'Phone confirmed: it arrives within the next minute.'
+                  : 'Celular confirmado: le llega en el próximo minuto.'
+                : b.motivo === 'tope_del_dia'
+                  ? en
+                    ? 'Today’s limit for the city is full; it arrives when they go online once it fits again.'
+                    : 'Hoy se llenó el tope diario de su ciudad; le llega al conectarse cuando vuelva a caber.'
+                  : en
+                    ? 'It arrives on its own once they’re ready to work (identity, license and vehicle approved) or when they go online.'
+                    : 'Le llega solo cuando quede listo para trabajar (identidad, licencia y vehículo aprobados) o al conectarse.',
     };
   const detalle = {
     cuenta_anterior: en
@@ -107,9 +118,6 @@ export function partesBono(
     celular_ya_usado: en
       ? 'That phone number already received it on another account (one per phone).'
       : 'Ese celular ya lo recibió en otra cuenta (uno por número).',
-    tope_ciudad: en
-      ? 'When they confirmed, their city had reached its gift limit (per 24 hours or its budget) and the gift for all accounts had used up its budget. It doesn’t arrive on its own.'
-      : 'Cuando confirmó, su ciudad ya había llegado a su tope de regalos (de 24 horas o de presupuesto) y el regalo para todas las cuentas había usado su presupuesto. No le llega solo.',
     regalo_apagado: en
       ? 'The welcome gift for customers is turned off.'
       : 'El regalo de bienvenida de los clientes está apagado.',

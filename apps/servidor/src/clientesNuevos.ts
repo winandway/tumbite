@@ -318,7 +318,7 @@ export async function bonosDeClientes(
       return { estado: 'pendiente', motivo: 'en_camino', monto: cfg.monto, moneda: 'USD' };
     // Confirmado y sin regalo, sin presupuesto para todas: el de su ciudad ya no alcanzó (tope de 24
     // horas o presupuesto) cuando confirmó. No llega solo.
-    return { estado: 'sin_derecho', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
+    return { estado: 'pendiente', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
   };
 
   return new Map(lista.map((f) => [f.id, bonoDe(f)]));
