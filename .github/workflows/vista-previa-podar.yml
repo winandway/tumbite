@@ -4,9 +4,11 @@ name: vista-previa-podar
 # frenaban las vistas previas nuevas (30 nov y 1 dic). Cada día se borran los avisos de vistas previas
 # cuya rama ya no existe o ya está entera en main; si aun así quedan menos de 3 lugares libres, este
 # trabajo queda en ROJO (la alarma). Abrir una vista previa también poda antes de crear su aviso.
+# 2 dic 2026: cada 3 horas (antes una vez al día), y un aviso cuya rama ya se borró se va sin esperar
+# los dos días de gracia: las ramas se fusionan y se borran en horas.
 on:
   schedule:
-    - cron: '23 10 * * *'
+    - cron: '23 */3 * * *'
   workflow_dispatch:
 permissions:
   contents: read

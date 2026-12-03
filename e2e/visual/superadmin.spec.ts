@@ -242,6 +242,42 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
       stylePath: ESTABLE,
     });
   });
+
+  // C-HISTORIAL-COMUNICACIONES (2 dic 2026, Richard por Gerencia): la pestaña «Mensajes» de la ficha,
+  // abierta, con todos los canales. Datos fijos de EJEMPLO para comparar el DISEÑO.
+  test('Ficha de cliente · Mensajes', async ({ page }) => {
+    await page.route('**/datos/admin/clientes/cliente-ejemplo', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(FICHA_CLIENTE) }),
+    );
+    await page.route('**/datos/admin/clientes/cliente-ejemplo/mensajes*', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(MENSAJES_EJEMPLO) }),
+    );
+    await abrir(page, 'customers/cliente-ejemplo');
+    const pestana = page.getByTestId('mensajes-cuenta');
+    await pestana.locator('summary').click();
+    await expect(page.getByTestId('mensaje-cuenta').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(pestana).toHaveScreenshot('super-ficha-mensajes.png', {
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
+  // C-GASTOS-ENVIOS (2 dic 2026, Richard por Gerencia): la sección «Gastos», con los cuatro periodos, el
+  // detalle, lo gratis y el cuadre. Datos fijos de EJEMPLO para comparar el DISEÑO.
+  test('Gastos', async ({ page }) => {
+    await page.route('**/datos/admin/gastos', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(GASTOS_EJEMPLO) }),
+    );
+    await abrir(page, 'costs');
+    await expect(page.getByTestId('gastos-detalle')).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-gastos.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
 });
 
 const COMERCIO_BASE = {
@@ -466,4 +502,113 @@ const CAMPANA_EJEMPLO = {
     conductores: { personas: 5, monto: 2500 },
   },
   sinGerente: 4,
+};
+
+const MENSAJES_EJEMPLO = {
+  mensajes: [
+    {
+      id: 'push:1',
+      canal: 'push',
+      direccion: 'enviado',
+      autor: 'sistema',
+      asunto: 'Pedido en camino',
+      texto: 'El comercio de ejemplo ya lo entregó. Llega en unos 15 minutos.',
+      estado: 'enviado',
+      fecha: '2026-12-01 14:50:00',
+      referencia: null,
+    },
+    {
+      id: 'chat:1',
+      canal: 'chat',
+      direccion: 'recibido',
+      autor: 'persona',
+      asunto: '',
+      texto: 'Te espero en la puerta.',
+      estado: 'recibido',
+      fecha: '2026-12-01 14:45:00',
+      referencia: 'EJEMPLO-PED-01',
+    },
+    {
+      id: 'correo:1',
+      canal: 'correo',
+      direccion: 'enviado',
+      autor: 'sistema',
+      asunto: 'Recibo de ejemplo',
+      texto: 'Gracias por tu pedido de ejemplo.',
+      estado: 'enviado',
+      fecha: '2026-12-01 14:30:00',
+      referencia: null,
+    },
+    {
+      id: 'sms:1',
+      canal: 'sms',
+      direccion: 'enviado',
+      autor: 'sistema',
+      asunto: 'codigo_telefono',
+      texto: 'Tu código de Divoox es ••••••',
+      estado: 'delivered',
+      fecha: '2026-11-30 10:00:00',
+      referencia: null,
+    },
+  ],
+};
+
+const linea = (
+  canal: string,
+  categoria: string,
+  donde: string,
+  cantidad: number,
+  tarifaUsd: number,
+) => ({ canal, categoria, donde, cantidad, sinConfirmar: 0, tarifaUsd, usd: cantidad * tarifaUsd });
+const RESUMEN_EJEMPLO = {
+  desde: '2026-12-01 00:00:00',
+  hasta: '2026-12-01 20:00:00',
+  totalUsd: 1.2,
+  fijosUsd: 0.75,
+  porCanal: { whatsapp: 0.33, sms: 0.12, correo: 0, push: 0, ia: 0 },
+  lineas: [
+    linea('whatsapp', 'autenticacion', 'Rest of Latin America', 20, 0.0113),
+    linea('sms', 'sms', 'twilio · US', 10, 0.012),
+    linea('whatsapp', 'utilidad', 'North America', 30, 0.0034),
+    linea('whatsapp', 'servicio_gratis', 'Rest of Latin America', 12, 0),
+    linea('push', 'push', '', 40, 0),
+  ],
+};
+const GASTOS_EJEMPLO = {
+  tarifas: {
+    actualizadas: '2026-12-01',
+    whatsapp: {
+      vigentesDesde: '2026-10-01',
+      fuente: 'https://developers.facebook.com/docs/whatsapp/pricing',
+      servicioGratisMes: 1000,
+      mercados: { 'North America': [0.025, 0.0034, 0.0034, null, 0.0034] },
+    },
+    sms: { twilio: { US: 0.012, '*': 0.09 } },
+    correoUsd: 0,
+    pushUsd: 0,
+    fijos: [{ id: 'fijo-ejemplo', nombre: 'Gasto fijo de ejemplo', usd: 20, cada: 'mes' }],
+    inicioFactura: '2026-12-01',
+    facturas: [],
+  },
+  periodos: {
+    hoy: RESUMEN_EJEMPLO,
+    semana: RESUMEN_EJEMPLO,
+    mes: RESUMEN_EJEMPLO,
+    factura: RESUMEN_EJEMPLO,
+  },
+  cuadres: [
+    {
+      id: 'factura-ejemplo',
+      proveedor: 'whatsapp',
+      desde: '2026-11-01',
+      hasta: '2026-11-30',
+      usd: 1,
+      nota: 'Ejemplo',
+      calculadoUsd: 0.98,
+      diferenciaUsd: 0.02,
+      mensajes: 90,
+      sinConfirmar: 0,
+      lineas: [],
+    },
+  ],
 };

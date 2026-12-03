@@ -20,13 +20,20 @@ type Origen = 'meta' | 'codigo' | 'directo';
 export type DatosClientesNuevos = {
   periodos: { hoy: string; ayer: string; semana: string; mes: string; mesPasado: string };
   total: Contadores;
-  porCiudad: ({ zonaId: string | null; ciudad: string | null } & Contadores)[];
+  porCiudad: ({
+    zonaId: string | null;
+    ciudad: string | null;
+    sinServicio?: boolean;
+  } & Contadores)[];
+  /** C-CLIENTES-CIUDAD-REAL: clientes de los últimos 7 días sin ningún dato de ciudad. */
+  sinCiudad7d?: number;
   lista: {
     id: string;
     nombre: string;
     alta: string;
     zonaId: string | null;
     ciudad: string | null;
+    sinServicio?: boolean;
     origen: Origen;
     celularVerificado: boolean;
     activo: boolean;
@@ -65,7 +72,10 @@ const T = {
     mesPasado: 'Mes pasado',
     desde: (d: string) => `desde el ${d}`,
     porCiudad: 'Por ciudad',
-    sinCiudad: 'Sin ciudad todavía',
+    sinCiudad: 'Sin ciudad (se le pregunta al abrir la app)',
+    sinServicio: 'sin servicio',
+    alarma: (n: number) =>
+      `${n === 1 ? '1 cliente nuevo' : `${n} clientes nuevos`} de esta semana sin ningún dato de ciudad: revisa el registro.`,
     lista: 'Los últimos 30 días',
     vacio: 'No hay clientes nuevos en los últimos 30 días.',
     sinCiudades: 'Todavía no hay clientes nuevos este mes ni el anterior.',
@@ -87,7 +97,10 @@ const T = {
     mesPasado: 'Last month',
     desde: (d: string) => `since ${d}`,
     porCiudad: 'By city',
-    sinCiudad: 'No city yet',
+    sinCiudad: 'No city (asked when they open the app)',
+    sinServicio: 'no service yet',
+    alarma: (n: number) =>
+      `${n === 1 ? '1 new customer' : `${n} new customers`} this week with no city at all: check sign-up.`,
     lista: 'Last 30 days',
     vacio: 'No new customers in the last 30 days.',
     sinCiudades: 'No new customers this month or last month yet.',
@@ -148,6 +161,11 @@ export function ClientesNuevos({
   return (
     <div className="clientes-nuevos" data-testid="clientes-nuevos">
       <h2 className="clientes-nuevos-titulo">{t.titulo}</h2>
+      {datos.sinCiudad7d ? (
+        <p className="error-general" role="alert" data-testid="alarma-sin-ciudad">
+          {t.alarma(datos.sinCiudad7d)}
+        </p>
+      ) : null}
       <ul className="pd-metricas cn-metricas">
         <TarjetaMetrica
           etiqueta={t.hoy}
@@ -185,7 +203,11 @@ export function ClientesNuevos({
             {datos.porCiudad.map((c) => (
               <li key={c.zonaId ?? 'sin-ciudad'} data-testid="cliente-ciudad">
                 <strong className="cn-ciudad">
-                  {c.zonaId ? (c.ciudad ?? c.zonaId) : t.sinCiudad}
+                  {c.ciudad
+                    ? c.sinServicio
+                      ? `${c.ciudad} · ${t.sinServicio}`
+                      : c.ciudad
+                    : t.sinCiudad}
                 </strong>
                 <dl className="cn-numeros">
                   {(
@@ -234,8 +256,13 @@ export function ClientesNuevos({
                   </Insignia>
                 </div>
                 <p className="cn-datos">
-                  {t.alta} {cuando(c.alta, idioma)} · {c.ciudad ?? t.sinCiudad} ·{' '}
-                  <span className={`cn-origen cn-origen-${c.origen}`}>{t.origen[c.origen]}</span>
+                  {t.alta} {cuando(c.alta, idioma)} ·{' '}
+                  {c.ciudad
+                    ? c.sinServicio
+                      ? `${c.ciudad} · ${t.sinServicio}`
+                      : c.ciudad
+                    : t.sinCiudad}{' '}
+                  · <span className={`cn-origen cn-origen-${c.origen}`}>{t.origen[c.origen]}</span>
                 </p>
                 <BonoBienvenidaLinea bono={c.bono} idioma={idioma} />
                 <p className="cn-pedido">

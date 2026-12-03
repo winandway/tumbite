@@ -30,7 +30,7 @@ export const T_VERIFICACIONES = {
     pendientes: 'Pendientes',
     leFaltaAlgo: 'Le falta algo',
     leFaltaAlgoDetalle:
-      'Ya pueden trabajar y tienen algo extra por revisar (por ejemplo, la licencia de carro de un conductor de moto). Pendientes queda solo con lo nuevo.',
+      'Ya pueden trabajar y tienen algo extra por revisar (por ejemplo, la licencia de carro de un Motodriver). Pendientes queda solo con lo nuevo.',
     aprobadas: 'Aprobadas',
     rechazadas: 'Rechazadas',
     sinEnviar: 'Sin enviar',
@@ -200,7 +200,7 @@ export const T_VERIFICACIONES = {
     pendientes: 'Pending',
     leFaltaAlgo: 'Something missing',
     leFaltaAlgoDetalle:
-      'They can already work and have something extra to review (for example, a car license from a moto driver). Pending keeps only what’s new.',
+      'They can already work and have something extra to review (for example, a car license from a Motodriver). Pending keeps only what’s new.',
     aprobadas: 'Approved',
     rechazadas: 'Rejected',
     sinEnviar: 'Not submitted',

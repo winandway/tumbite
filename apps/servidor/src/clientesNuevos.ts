@@ -1,5 +1,5 @@
 import type { BonoBienvenida } from '@tumbite/compartido';
-import { SQL_GASTADO, leerRegaloTodas } from './regaloTodas';
+import { CUENTA_REAL_SQL, SQL_GASTADO, leerRegaloTodas } from './regaloTodas';
 import { huellaTelefono } from './regalosDivoox';
 import { ORIGEN_SQL, type OrigenCampana } from './rutas/campana';
 
@@ -28,6 +28,8 @@ export type ClienteNuevo = {
   alta: string;
   zonaId: string | null;
   ciudad: string | null;
+  /** C-CLIENTES-CIUDAD-REAL: su ciudad real no tiene servicio todavía (está en la lista de espera). */
+  sinServicio: boolean;
   origen: OrigenCampana;
   celularVerificado: boolean;
   activo: boolean;
@@ -39,9 +41,26 @@ export type ClientesNuevos = {
   /** Días locales de cada período (AAAA-MM-DD), para que la pantalla los diga. */
   periodos: { hoy: string; ayer: string; semana: string; mes: string; mesPasado: string };
   total: ContadoresClientes;
-  porCiudad: ({ zonaId: string | null; ciudad: string | null } & ContadoresClientes)[];
+  porCiudad: ({
+    zonaId: string | null;
+    ciudad: string | null;
+    sinServicio: boolean;
+  } & ContadoresClientes)[];
   lista: ClienteNuevo[];
+  /** C-CLIENTES-CIUDAD-REAL: clientes de los últimos 7 días sin NINGÚN dato de ciudad (alarma). */
+  sinCiudad7d: number;
 };
+
+/**
+ * C-CLIENTES-CIUDAD-REAL (2 dic 2026, Richard: «los clientes es la vida»). La ciudad de cada cliente
+ * en el tablero: la zona con servicio, o la ciudad real que dio al registrarse aunque todavía no tenga
+ * servicio («Caja Seca · sin servicio»). Solo es «sin ciudad» quien no dio ningún dato.
+ */
+const CLAVE_CIUDAD_SQL = `CASE WHEN u.zona_id IS NOT NULL THEN u.zona_id
+  WHEN u.lugar_ciudad IS NOT NULL THEN 'lugar:' || COALESCE(u.lugar_id, u.lugar_ciudad) END`;
+const NOMBRE_CIUDAD_SQL = 'COALESCE(z.nombre, u.lugar_ciudad)';
+const SIN_SERVICIO_SQL =
+  'CASE WHEN u.zona_id IS NULL AND u.lugar_ciudad IS NOT NULL THEN 1 ELSE 0 END';
 
 const dia = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -91,15 +110,17 @@ export async function leerClientesNuevos(
   const [grupos, filas] = await db.batch([
     db
       .prepare(
-        `SELECT date(u.creado_en, ?1) AS dia, u.zona_id AS zona, z.nombre AS ciudad, COUNT(*) AS n
+        `SELECT date(u.creado_en, ?1) AS dia, ${CLAVE_CIUDAD_SQL} AS clave, u.zona_id AS zona,
+                ${NOMBRE_CIUDAD_SQL} AS ciudad, ${SIN_SERVICIO_SQL} AS sin_servicio, COUNT(*) AS n
            FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id
-          WHERE u.rol = 'cliente' AND u.es_prueba = 0 AND u.creado_en >= ?2${zonaSql}${alSql}
-          GROUP BY dia, u.zona_id`,
+          WHERE u.rol = 'cliente' AND ${CUENTA_REAL_SQL} AND u.creado_en >= ?2${zonaSql}${alSql}
+          GROUP BY dia, clave`,
       )
       .bind(...base, ...o.alcance.valores),
     db
       .prepare(
-        `SELECT u.id, u.nombre, datetime(u.creado_en, ?1) AS alta, u.zona_id AS zona, z.nombre AS ciudad,
+        `SELECT u.id, u.nombre, datetime(u.creado_en, ?1) AS alta, u.zona_id AS zona,
+                ${NOMBRE_CIUDAD_SQL} AS ciudad, ${SIN_SERVICIO_SQL} AS sin_servicio,
                 ${ORIGEN_SQL} AS origen,
                 u.telefono, u.telefono_canonico,
                 CASE WHEN u.telefono_verificado_en IS NOT NULL THEN 1 ELSE 0 END AS verificado,
@@ -113,7 +134,7 @@ export async function leerClientesNuevos(
                 (SELECT l.monto_inicial FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_monto,
                 (SELECT l.moneda FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_moneda
            FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id
-          WHERE u.rol = 'cliente' AND u.es_prueba = 0 AND u.creado_en >= ?2${zonaSql}${alSql}
+          WHERE u.rol = 'cliente' AND ${CUENTA_REAL_SQL} AND u.creado_en >= ?2${zonaSql}${alSql}
           ORDER BY u.creado_en DESC
           LIMIT ${Math.max(1, Math.min(200, Math.floor(o.limite)))}`,
       )
@@ -121,15 +142,26 @@ export async function leerClientesNuevos(
   ]);
 
   const total = vacios();
+  let sinCiudad7d = 0;
+  const hace7 = new Date(Date.parse(`${p.hoy}T00:00:00Z`) - 6 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   const ciudades = new Map<string, ClientesNuevos['porCiudad'][number]>();
   for (const g of (grupos?.results ?? []) as {
     dia: string;
+    clave: string | null;
     zona: string | null;
     ciudad: string | null;
+    sin_servicio: number;
     n: number;
   }[]) {
     const n = Number(g.n ?? 0);
-    const c = ciudades.get(g.zona ?? '') ?? { zonaId: g.zona, ciudad: g.ciudad, ...vacios() };
+    const c = ciudades.get(g.clave ?? '') ?? {
+      zonaId: g.zona,
+      ciudad: g.clave ? g.ciudad : null,
+      sinServicio: Number(g.sin_servicio) === 1,
+      ...vacios(),
+    };
     for (const t of [total, c]) {
       if (g.dia === p.hoy) t.hoy += n;
       if (g.dia === p.ayer) t.ayer += n;
@@ -137,7 +169,8 @@ export async function leerClientesNuevos(
       if (g.dia >= p.mes && g.dia <= p.hoy) t.mes += n;
       if (g.dia >= p.mesPasado && g.dia < p.mes) t.mesPasado += n;
     }
-    ciudades.set(g.zona ?? '', c);
+    ciudades.set(g.clave ?? '', c);
+    if (!g.clave && g.dia >= hace7) sinCiudad7d += n;
   }
 
   type Fila = {
@@ -146,6 +179,7 @@ export async function leerClientesNuevos(
     alta: string;
     zona: string | null;
     ciudad: string | null;
+    sin_servicio: number;
     origen: OrigenCampana;
     telefono: string | null;
     telefono_canonico: string | null;
@@ -170,12 +204,14 @@ export async function leerClientesNuevos(
       alta: f.alta,
       zonaId: f.zona,
       ciudad: f.ciudad,
+      sinServicio: Number(f.sin_servicio) === 1,
       origen: f.origen,
       celularVerificado: Number(f.verificado) === 1,
       activo: Number(f.activo) === 1,
       primerPedido: f.primer,
       bono: bonos.get(f.id)!,
     })),
+    sinCiudad7d,
   };
 }
 
@@ -282,7 +318,7 @@ export async function bonosDeClientes(
       return { estado: 'pendiente', motivo: 'en_camino', monto: cfg.monto, moneda: 'USD' };
     // Confirmado y sin regalo, sin presupuesto para todas: el de su ciudad ya no alcanzó (tope de 24
     // horas o presupuesto) cuando confirmó. No llega solo.
-    return { estado: 'sin_derecho', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
+    return { estado: 'pendiente', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
   };
 
   return new Map(lista.map((f) => [f.id, bonoDe(f)]));

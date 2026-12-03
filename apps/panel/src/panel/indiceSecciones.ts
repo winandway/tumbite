@@ -337,6 +337,10 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['lista de espera', 'espera', 'interesados', 'prospectos'],
     en: ['waitlist', 'waiting list', 'leads', 'prospects'],
   },
+  costs: {
+    es: ['gastos', 'costos', 'cuánto gasto', 'whatsapp', 'sms', 'factura', 'tarifas', 'meta'],
+    en: ['costs', 'spending', 'expenses', 'whatsapp', 'sms', 'invoice', 'rates', 'meta'],
+  },
   configuration: {
     es: [
       'configuración',

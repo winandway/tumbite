@@ -23,7 +23,16 @@ export const CLIENTES_NUEVOS_EJEMPLO: DatosClientesNuevos = {
       mes: 8,
       mesPasado: 4,
     },
-    { zonaId: null, ciudad: null, hoy: 1, ayer: 0, semana: 1, mes: 1, mesPasado: 1 },
+    {
+      zonaId: null,
+      ciudad: 'Pueblo de Ejemplo',
+      sinServicio: true,
+      hoy: 1,
+      ayer: 0,
+      semana: 1,
+      mes: 1,
+      mesPasado: 1,
+    },
   ],
   lista: [
     {
@@ -61,7 +70,8 @@ export const CLIENTES_NUEVOS_EJEMPLO: DatosClientesNuevos = {
       nombre: 'Sara Ejemplo',
       alta: '2026-11-30 10:30:00',
       zonaId: null,
-      ciudad: null,
+      ciudad: 'Pueblo de Ejemplo',
+      sinServicio: true,
       origen: 'codigo',
       celularVerificado: true,
       activo: false,

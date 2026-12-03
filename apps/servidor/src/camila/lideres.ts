@@ -121,6 +121,7 @@ export async function correoBienvenidaLider(
   const hilo = l.personaId ? await direccionDeHilo(env, l.personaId) : null;
   const r = await enviarCorreo(env, {
     de: 'soporte',
+    autor: 'camila',
     para: l.correo,
     idioma: l.idioma,
     responderA: hilo ?? CORREOS_SOPORTE.camila,
