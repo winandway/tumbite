@@ -88,8 +88,8 @@ export function UbicacionEspera({
   if (valor?.lugar) {
     const e = estadoDelPais(valor.lugar.pais, valor.lugar.estado);
     return (
-      <div className="ld-ubicacion" data-testid="espera-ubicacion">
-        <p className="ld-ubicacion-ciudad">
+      <div className="ld-espera-ubicacion" data-testid="espera-ubicacion">
+        <p className="ld-espera-ubicacion-ciudad">
           <Icono nombre="pin" tamano={18} />
           <span>
             <small>{t.tuCiudad}</small>
@@ -121,7 +121,7 @@ export function UbicacionEspera({
   }
 
   return (
-    <div className="ld-ubicacion">
+    <div className="ld-espera-ubicacion">
       <button
         type="button"
         className="boton secundario ancho"

@@ -227,7 +227,10 @@ lugarCuenta.get('/admin/espera-ciudades', async (c) => {
   if (al.sql === '') {
     const tipo =
       f.rol === 'repartidor' ? 'repartidor' : f.rol === 'cliente' ? 'comensal' : (f.rol ?? null);
-    const SIN_CUENTA = `NOT EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = l.correo
+    // Solo los que siguen esperando: sin zona abierta que los cubra (ni al anotarse ni al abrirse una).
+    const SIN_CUENTA = `l.zona_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM apertura_pendientes ap WHERE ap.origen = 'espera' AND ap.destino_id = l.id)
+      AND NOT EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = l.correo
         AND (l.tipo <> 'restaurante' OR cu.rol = 'restaurante'))`;
     const { results: conLugar } = await db
       .prepare(
@@ -344,7 +347,9 @@ lugarCuenta.get('/admin/espera-ciudades/personas', async (c) => {
                       l.direccion_negocio AS direccionNegocio, l.telefono_negocio AS telefonoNegocio,
                       l.lugar_origen AS lugarOrigen, l.origen, l.creado_en AS creadoEn
                  FROM lista_espera l
-                WHERE l.lugar_id = ? AND NOT EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = l.correo
+                WHERE l.lugar_id = ? AND l.zona_id IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM apertura_pendientes ap WHERE ap.origen = 'espera' AND ap.destino_id = l.id)
+                  AND NOT EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = l.correo
                   AND (l.tipo <> 'restaurante' OR cu.rol = 'restaurante'))
                 ORDER BY l.tipo = 'comensal', l.creado_en LIMIT 200`,
             )
