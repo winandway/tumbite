@@ -1,3 +1,4 @@
+import { CAMBIOS_PARADAS_MAXIMOS } from './paradasViaje';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
@@ -460,6 +461,28 @@ describe(
       );
       expect(r.estado, JSON.stringify(r.datos)).toBe(201);
       expect((await env.destino(r.datos.viaje.id as string, { destino: LEJOS })).estado).toBe(422);
+    });
+  },
+);
+
+describe(
+  'los topes de destino y de paradas se cuentan por separado (C-CAMBIAR-DESTINO)',
+  { timeout: 60_000 },
+  () => {
+    it('cambiar el destino no gasta los cambios de paradas', async () => {
+      const e = await ciudad();
+      const id = await e.pedir((await e.cotizar()).id);
+      for (let i = 0; i < CAMBIOS_DESTINO_MAXIMOS; i++)
+        expect((await e.cambiar(id, i % 2 ? LEJOS : CERCA)).estado, `destino ${i + 1}`).toBe(200);
+      for (let i = 0; i < CAMBIOS_PARADAS_MAXIMOS; i++) {
+        const r = await e.m.llamar(
+          'POST',
+          `/datos/viajes/${id}/paradas`,
+          { paradas: i % 2 ? [] : [PARADA], confirmar: true },
+          e.cliente.token,
+        );
+        expect(r.estado, `paradas ${i + 1}: ${JSON.stringify(r.datos)}`).toBe(200);
+      }
     });
   },
 );
