@@ -1107,6 +1107,12 @@ export const TAREA_SALDO_LOTES = {
  * dos llaves lo impiden), si lo apartado no cuadra con su viaje (apartado en un viaje cerrado hace más
  * de una hora, o un uso cobrado sin su crédito al conductor) o si una revisión lleva días olvidada.
  */
+/**
+ * C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): lo que contó la última revisión de la pieza, para que la salud
+ * diga POR QUÉ está en rojo (solo conteos, nada de personas).
+ */
+export let detalleSaldoClientes: Record<string, number> | null = null;
+
 export async function saludSaldoClientes(db: D1Database): Promise<'ok' | 'error'> {
   const f = await db
     .prepare(
@@ -1119,7 +1125,10 @@ export async function saludSaldoClientes(db: D1Database): Promise<'ok' | 'error'
              AND u.cerrado_en > datetime('now', '-7 days')
              AND NOT EXISTS (SELECT 1 FROM movimientos m WHERE m.usuario_id = u.conductor_id AND m.referencia = 'saldo-divoox:' || u.operacion_id)) AS sin_credito,
          (SELECT COUNT(*) FROM usos_saldo_divoox u WHERE u.estado = 'en_revision'
-             AND u.creado_en < datetime('now', '-7 days')) AS olvidadas`,
+             AND u.creado_en < datetime('now', '-7 days')
+             -- C-SALUD-SIN-CUENTAS-DE-EJEMPLO (3 dic 2026): la revisión olvidada de una cuenta de prueba
+             -- (un guion cortado en el sitio de pruebas) no es dinero real y no frena el semáforo.
+             AND NOT EXISTS (SELECT 1 FROM usuarios x WHERE x.id = u.cliente_id AND x.es_prueba = 1)) AS olvidadas`,
     )
     .first<{ colgados: number; sin_credito: number; olvidadas: number }>();
   // Los clientes que se movieron en el último día (UN recorrido del índice de fecha): ninguno en
@@ -1189,6 +1198,16 @@ export async function saludSaldoClientes(db: D1Database): Promise<'ok' | 'error'
     Number(f?.colgados ?? 0) +
     Number(f?.sin_credito ?? 0) +
     Number(f?.olvidadas ?? 0);
+  detalleSaldoClientes =
+    malos > 0
+      ? {
+          descuadre: descuadre ? 1 : 0,
+          negativos: Number(c?.negativos ?? 0),
+          colgados: Number(f?.colgados ?? 0),
+          sinCredito: Number(f?.sin_credito ?? 0),
+          revisionesOlvidadas: Number(f?.olvidadas ?? 0),
+        }
+      : null;
   return malos > 0 ? 'error' : 'ok';
 }
 

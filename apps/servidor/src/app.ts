@@ -132,7 +132,7 @@ import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
 import { saludAgentes } from './agentes';
 import { saludRegalos } from './regalosDivoox';
-import { saludSaldoClientes } from './saldoCliente';
+import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
 import { saludCamila } from './camila/salud';
@@ -784,6 +784,21 @@ app.get('/datos/salud', async (c) => {
       correoEntrante,
       esperaCiudades: espera?.ultimoPaso ?? null,
       ultimoRespaldo: fechaRespaldo,
+      // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
+      // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
+      detalles: {
+        ...(piezas.esquema === 'error'
+          ? {
+              esquema: {
+                error: ultimoErrorEsquema?.slice(0, 300) ?? null,
+                faltan: columnasFaltantes.slice(0, 30),
+              },
+            }
+          : {}),
+        ...(piezas.saldo_clientes === 'error' && detalleSaldoClientes
+          ? { saldo_clientes: detalleSaldoClientes }
+          : {}),
+      },
       version: VERSION_SERVIDOR,
     },
     algunError ? 503 : 200,
