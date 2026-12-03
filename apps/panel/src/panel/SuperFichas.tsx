@@ -188,6 +188,8 @@ const T = {
     nacimiento: 'Fecha de nacimiento',
     alta: 'Alta',
     ciudad: 'Ciudad',
+    sinServicio: 'sin servicio',
+    sinCiudadCliente: 'Sin ciudad (se le pregunta al abrir la app)',
     tipo: 'Tipo',
     tipos: { independiente: 'Independiente', empleado: 'Empleado' } as Record<string, string>,
     marcaModelo: 'Marca y modelo',
@@ -360,6 +362,8 @@ const T = {
     nacimiento: 'Date of birth',
     alta: 'Joined',
     ciudad: 'City',
+    sinServicio: 'no service yet',
+    sinCiudadCliente: 'No city (asked when they open the app)',
     tipo: 'Type',
     tipos: { independiente: 'Independent', empleado: 'Employee' } as Record<string, string>,
     marcaModelo: 'Make and model',
@@ -1943,6 +1947,8 @@ type Cliente = {
   fechaNacimiento: string | null;
   alta: string;
   ciudad: string | null;
+  /** C-FICHA-CIUDAD-REAL: dio su ciudad real, que todavía no tiene servicio. */
+  sinServicio?: boolean;
   pedidos: number;
   gastado: number;
   /** C-MONEDA-RECORRIDO: lo gastado por moneda. */
@@ -2051,7 +2057,14 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
             <dt>{t.nacimiento}</dt>
             <dd>{c.fechaNacimiento ?? '—'}</dd>
             <dt>{t.ciudad}</dt>
-            <dd>{c.ciudad ?? '—'}</dd>
+            {/* C-FICHA-CIUDAD-REAL: la ciudad real, como el tablero; nunca una raya. */}
+            <dd data-testid="ficha-cliente-ciudad">
+              {c.ciudad
+                ? c.sinServicio
+                  ? `${c.ciudad} · ${t.sinServicio}`
+                  : c.ciudad
+                : t.sinCiudadCliente}
+            </dd>
             <dt>{t.alta}</dt>
             <dd>{fechaCorta(c.alta, idioma)}</dd>
           </dl>
