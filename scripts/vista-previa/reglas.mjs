@@ -145,10 +145,12 @@ export function nombreDeAviso(url) {
 }
 
 /**
- * Un aviso de menos de dos días nunca se borra, aunque su rama ya esté entera en main: su vuelta
- * puede estar corriendo (el 1 dic 2026 una poda le borró el aviso a una vista previa recién abierta).
+ * Un aviso de menos de TRES HORAS de una rama que sigue existiendo no se borra, aunque la rama ya esté
+ * entera en main: su vuelta puede estar corriendo (el 1 dic 2026 una poda le borró el aviso a una vista
+ * previa recién abierta). Una vuelta dura menos de una hora. Antes eran dos días, y las ramas fusionadas
+ * que nadie borra guardaban su aviso: Stripe volvió a 16 de 16 el 3 dic (C-STRIPE-AVISOS-PODA).
  */
-export const GRACIA_AVISOS_STRIPE_S = 2 * 86_400;
+export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
 
 export function planPodaAvisos(
   avisos,
