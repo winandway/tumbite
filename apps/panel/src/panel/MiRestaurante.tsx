@@ -430,6 +430,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
           correo={usuario.correo}
           negocio={rest.nombre}
           telefono={rest.telefono}
+          direccion={rest.direccion}
           punto={rest.lat != null && rest.lng != null ? { lat: rest.lat, lng: rest.lng } : null}
         />
       ) : null}

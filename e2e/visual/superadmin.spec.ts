@@ -163,6 +163,20 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 
+  // C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA (2 dic 2026): «Ciudades por abrir»
+  // con clientes, conductores y negocios por ciudad, y la zona recién abierta con su aviso por confirmar.
+  test('Ciudades por abrir', async ({ page }) => {
+    await abrir(page, 'city-waitlist');
+    await expect(page.getByTestId('espera-tabla')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('aperturas')).toBeVisible();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-ciudades-por-abrir.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
   test('Gerentes de Zona', async ({ page }) => {
     await abrir(page, 'zone-managers');
     await expect(page.getByText('Mateo Herrera').first()).toBeVisible({ timeout: 30_000 });

@@ -110,6 +110,10 @@ describe('disponibilidad en el mundo', () => {
       correo: 'rosa@ejemplo.com',
       ciudad: 'Santiago',
       negocio: 'Sabor',
+      // C-ESPERA-TIPO-CLARO: el negocio deja su rubro, su dirección y su teléfono.
+      rubro: 'restaurante',
+      direccionNegocio: 'Avenida Ejemplo 100',
+      telefonoNegocio: '+56912345679',
       telefono: '+56912345678',
       pais: 'CL',
     });

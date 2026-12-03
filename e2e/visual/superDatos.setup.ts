@@ -157,6 +157,21 @@ setup('arma los datos del superadmin', async ({ request, page }) => {
     VALUES ('tm-visual-espera', 'ticket-visual-espera', 'persona',
       'Se anotó para pedir comida en Ciudad Ejemplo.', '2026-11-28 15:00:00')`);
 
+  // C-ESPERA-LUGAR-REAL, C-ESPERA-TIPO-CLARO y C-ESPERA-APERTURA (2 dic 2026): «Ciudades por abrir»
+  // con clientes, conductores y negocios anotados en dos ciudades sin zona, y una zona recién abierta
+  // con su aviso por confirmar y un negocio por contactar. Datos de ejemplo, fijos.
+  sqlLocalTexto(`INSERT INTO lista_espera (id, tipo, nombre, correo, telefono, ciudad, negocio, vehiculo, rubro,
+      direccion_negocio, telefono_negocio, pais, creado_en, lugar_pais, lugar_estado, lugar_municipio,
+      lugar_ciudad, lugar_id, lugar_lat, lugar_lng, lugar_origen) VALUES
+    ('le-visual-1', 'comensal', 'Ana Ejemplo', 'ana.espera.visual@recorrido.test', '', 'Gilroy', '', '', '', '', '', 'US', '2026-11-29 15:00:00', 'US', 'CA', 'Santa Clara County', 'Gilroy', 'gn:5352214', 37.0058, -121.5683, 'ubicacion'),
+    ('le-visual-2', 'comensal', 'Luis Ejemplo', 'luis.espera.visual@recorrido.test', '', 'Gilroy', '', '', '', '', '', 'US', '2026-11-29 16:00:00', 'US', 'CA', 'Santa Clara County', 'Gilroy', 'gn:5352214', 37.0058, -121.5683, 'ubicacion'),
+    ('le-visual-3', 'repartidor', 'Leo Ejemplo', 'leo.espera.visual@recorrido.test', '+13055550121', 'Gilroy', '', 'moto', '', '', '', 'US', '2026-11-29 17:00:00', 'US', 'CA', 'Santa Clara County', 'Gilroy', 'gn:5352214', 37.0058, -121.5683, 'ubicacion'),
+    ('le-visual-4', 'restaurante', 'Rosa Ejemplo', 'rosa.espera.visual@recorrido.test', '+13055550122', 'Gilroy', 'Pizzería Ejemplo', '', 'restaurante', '100 Calle Ejemplo', '+13055550123', 'US', '2026-11-29 18:00:00', 'US', 'CA', 'Santa Clara County', 'Gilroy', 'gn:5352214', 37.0058, -121.5683, 'ubicacion'),
+    ('le-visual-5', 'comensal', 'Eva Ejemplo', 'eva.espera.visual@recorrido.test', '', 'Ocala', '', '', '', '', '', 'US', '2026-11-30 15:00:00', 'US', 'FL', 'Marion County', 'Ocala', 'gn:4166673', 29.1872, -82.1401, 'ubicacion'),
+    ('le-visual-6', 'restaurante', 'Mario Ejemplo', 'mario.espera.visual@recorrido.test', '+13055550124', 'Miami', 'Panadería Ejemplo', '', 'panaderia', '200 Calle Ejemplo', '+13055550125', 'US', '2026-11-30 16:00:00', 'US', 'FL', 'Miami-Dade County', 'Miami', 'gn:4164138', 25.7743, -80.1937, 'ubicacion')`);
+  sqlLocalTexto(`INSERT INTO apertura_pendientes (id, zona_id, origen, destino_id, tipo, nombre, aviso, contacto, creado_en) VALUES
+    ('ap-visual-1', '${ZONA}', 'espera', 'le-visual-6', 'negocio', 'Mario Ejemplo', 'por_avisar', 'pendiente', '2026-12-01 15:00:00')`);
+
   const ruta = await rutaSuperadmin(request, equipo);
   expect(ruta).toBeTruthy();
   writeFileSync(

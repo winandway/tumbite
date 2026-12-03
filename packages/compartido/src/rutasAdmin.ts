@@ -496,6 +496,13 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PATCH /admin/areas/:id': 'config.editar',
   // C-REGISTRO-TODO-EL-PAIS: los que esperan en la ciudad pasan a la zona abierta.
   'POST /admin/zonas/:id/pasar-espera': 'config.editar',
+  // C-ESPERA-APERTURA y C-ESPERA-LUGAR-REAL (2 dic 2026): avisos de apertura (solo confirmados por el
+  // equipo), pendientes para contactar y completar la ciudad real de la lista de espera.
+  'GET /admin/aperturas': 'monitoreo.ver',
+  'GET /admin/aperturas/:zona/contactos': 'repartidores.ver',
+  'POST /admin/aperturas/:zona/avisar': 'config.editar',
+  'PATCH /admin/aperturas/pendientes/:id': 'config.editar',
+  'POST /admin/lista-espera/completar': 'restaurantes.editar',
   'POST /admin/comida/ciudades': 'config.editar',
   'GET /admin/web/ciudades': 'config.ver',
   'PUT /admin/web/ciudades/:slug': 'config.editar',
@@ -1060,6 +1067,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/zonas/:id/areas': CONFIG,
   'PATCH /admin/areas/:id': CONFIG,
   'POST /admin/zonas/:id/pasar-espera': CONFIG,
+  'GET /admin/aperturas': CONFIG,
+  'GET /admin/aperturas/:zona/contactos': CONFIG,
+  'POST /admin/aperturas/:zona/avisar': CONFIG,
+  'PATCH /admin/aperturas/pendientes/:id': CONFIG,
+  'POST /admin/lista-espera/completar': CONFIG,
   'POST /admin/comida/ciudades': CONFIG,
   'GET /admin/web/ciudades': CONFIG,
   'PUT /admin/web/ciudades/:slug': CONFIG,

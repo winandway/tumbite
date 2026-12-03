@@ -22,6 +22,9 @@ describe('lista de espera de la landing', () => {
           correo: 'rosa@ejemplo.com',
           ciudad: 'Miami',
           negocio: 'Sabor',
+          rubro: 'restaurante',
+          direccionNegocio: '100 Calle Ejemplo, Miami',
+          telefonoNegocio: '3055550001',
           telefono: '3055550000',
         })
       ).estado,
@@ -75,6 +78,7 @@ describe('lista de espera de la landing', () => {
       nombre: 'Leo',
       correo: 'l@ejemplo.com',
       ciudad: 'Miami',
+      vehiculo: 'moto',
     });
     expect(sinTel.datos.campo).toBe('telefono');
     const cliente = await m.cuenta('cliente');
