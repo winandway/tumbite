@@ -1,1 +1,0 @@
-export{r as aprobarIdentidad}from"./PanelApp-3AHniS_x.js";
