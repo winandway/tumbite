@@ -1,4 +1,5 @@
 import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
+import { anotarClienteDeGerente } from '../clientesGerente';
 import { alRegistrarseConductor } from '../camila/bienvenida';
 import { anotarPaso, anotarRastro, origenDePeticion } from '../rastro';
 import {
@@ -123,6 +124,7 @@ import {
   algunSmsEncendido,
   anularCodigoAnterior,
   canalesPara,
+  celularYaConfirmado,
   comprobarCodigo,
   estadoCodigo,
   mandarCodigo,
@@ -663,6 +665,13 @@ cuentas.post('/registro', async (c) => {
       // canario), no solo en la consola.
       console.error('registro: invitación', e instanceof ErrorDatos ? e.message : e);
       await guardarError(db, 'POST', '/datos/cuentas/registro#invitacion', e, id).catch(() => {});
+    });
+  // C-CLIENTES-GERENTE-OFICIAL: el cliente que llega SIN código a una ciudad con Gerente oficial queda
+  // anotado bajo ese Gerente (solo para que le ayude; no da ganancias). Nunca frena el registro.
+  if (rol === 'cliente')
+    await anotarClienteDeGerente(db, id, zonaCuenta).catch(async (e: unknown) => {
+      console.error('registro: cliente del Gerente oficial', e);
+      await guardarError(db, 'POST', '/datos/cuentas/registro#gerente', e, id).catch(() => {});
     });
   // C-LINEA-SE-UNE-SOLA (21 nov 2026): la línea que esperaba a este correo o celular se crea en este
   // mismo momento, sin que el líder tenga que abrir «Mi línea». Si algo falla, la invitación sigue
@@ -1694,7 +1703,9 @@ cuentas.post('/telefono/codigo', async (c) => {
 cuentas.post('/telefono/verificar', async (c) => {
   const u = exigir(c);
   const { codigo } = await leerCuerpo(c, esquemaCodigo);
-  await comprobarCodigo(base(c), u.id, codigo);
+  // C-CELULAR-REINTENTO: el reintento de una respuesta perdida es un sí, no «venció».
+  const yaConfirmado = await celularYaConfirmado(base(c), u.id);
+  if (!yaConfirmado) await comprobarCodigo(base(c), u.id, codigo);
   // C-SALDO-BIENVENIDA: el cliente nuevo que confirma su celular recibe la bienvenida de su ciudad (si
   // la regla está encendida); sin ciudad, queda para su primera cotización. Nunca frena la respuesta.
   if (u.rol === 'cliente')
@@ -1705,7 +1716,7 @@ cuentas.post('/telefono/verificar', async (c) => {
       await huellaAparato(c.req.header('x-aparato')),
       (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
     );
-  return c.json({ ok: true });
+  return c.json({ ok: true, ...(yaConfirmado ? { yaConfirmado: true } : {}) });
 });
 
 /**

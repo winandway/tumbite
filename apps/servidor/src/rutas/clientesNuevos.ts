@@ -18,6 +18,7 @@ clientesNuevosRutas.get('/admin/clientes-nuevos', async (c) => {
       zona: c.req.query('zona')?.slice(0, 40) || null,
       limite: Number.isFinite(limite) && limite > 0 ? limite : 100,
       alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'u.id'),
+      sinCelular: c.req.query('sinCelular') === '1',
     }),
   );
 });

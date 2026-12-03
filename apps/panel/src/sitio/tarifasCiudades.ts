@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { type Idioma, formatearMonto } from '@tumbite/compartido';
-import FOTO from './tarifasCiudades.json';
+import FIJO from './tarifasCiudades.json';
+
+/** C-GENERADOS-FUERA: lo generado al compilar; si no hay, o en las pruebas, los datos fijos. */
+const GENERADO = Object.values(
+  import.meta.glob<{ tarifas: unknown }>('./generado/tarifasCiudades.json', {
+    eager: true,
+    import: 'default',
+  }),
+)[0];
+const FOTO = (import.meta.env.MODE !== 'test' && GENERADO) || FIJO;
 
 /**
  * C-TARIFAS-PUBLICAS (25 nov 2026, encargo de Richard: que Google y los buscadores de IA digan cuánto

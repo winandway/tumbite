@@ -46,6 +46,8 @@ const T = {
     fijosDetalle: 'Quién te eligió y tus viajes fijos',
     equipo: 'Mi equipo e invitaciones',
     equipoDetalle: 'Tu código y tu gente',
+    equipoGerente: 'Mi equipo',
+    equipoGerenteDetalle: 'Tu gente: quién está conectado y qué le falta a cada uno',
     calificaciones: 'Mis calificaciones',
     calificacionesDetalle: 'Lo que dicen de ti',
     asiTeVen: 'Así te ven los pasajeros',
@@ -76,6 +78,8 @@ const T = {
     fijosDetalle: 'Who picked you and your regular rides',
     equipo: 'My team and invitations',
     equipoDetalle: 'Your code and your people',
+    equipoGerente: 'My team',
+    equipoGerenteDetalle: 'Your people: who’s online and what each one is missing',
     calificaciones: 'My ratings',
     calificacionesDetalle: 'What people say about you',
     asiTeVen: 'How riders see you',
@@ -107,6 +111,7 @@ export function CuentaDriver({
   alPapeles,
   alIr,
   puntosPorMedir = null,
+  gerente = false,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -119,6 +124,11 @@ export function CuentaDriver({
   alIr: (v: DestinoCuenta) => void;
   /** C-ESTOY-AQUI: con una tarea de medición asignada, cuántos lugares le faltan (null = sin tarea). */
   puntosPorMedir?: number | null;
+  /**
+   * C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi no lo encontraban: era la fila diez): si es
+   * Gerente, «Mi equipo» va arriba de todo, en su propia lista, y no se repite abajo.
+   */
+  gerente?: boolean;
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
@@ -133,6 +143,18 @@ export function CuentaDriver({
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
         <TarjetaRegalo regalo={regalo} quien="conductor" />
+        {gerente ? (
+          <ListaDriver testID="cuenta-lista-gerente">
+            <FilaDriver
+              primera
+              icono="people-outline"
+              titulo={t.equipoGerente}
+              detalle={t.equipoGerenteDetalle}
+              alTocar={() => alIr('miEquipo')}
+              testID="cuenta-mi-equipo"
+            />
+          </ListaDriver>
+        ) : null}
         <ListaDriver testID="cuenta-lista-trabajo">
           <FilaDriver
             primera
@@ -220,13 +242,15 @@ export function CuentaDriver({
             alTocar={() => alIr('asiTeVen')}
             testID="cuenta-asi-te-ven"
           />
-          <FilaDriver
-            icono="people-outline"
-            titulo={t.equipo}
-            detalle={t.equipoDetalle}
-            alTocar={() => alIr('miEquipo')}
-            testID="cuenta-mi-equipo"
-          />
+          {gerente ? null : (
+            <FilaDriver
+              icono="people-outline"
+              titulo={t.equipo}
+              detalle={t.equipoDetalle}
+              alTocar={() => alIr('miEquipo')}
+              testID="cuenta-mi-equipo"
+            />
+          )}
         </ListaDriver>
         <ListaDriver testID="cuenta-lista-ayuda">
           <FilaDriver

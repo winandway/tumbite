@@ -37,6 +37,7 @@ import {
   configWorker,
   nombreVistaPrevia,
   planPodaAvisos,
+  QUIETA_S,
   sqlSemillaConfig,
   urlAvisoStripe,
   urlVistaPrevia,
@@ -144,6 +145,7 @@ function vistasDeRamas() {
   const repo = process.env.GITHUB_REPOSITORY ?? 'winandway/tumbite';
   const vivas = [];
   const existentes = [];
+  const quietas = [];
   for (const l of lineas) {
     const r = l.split('refs/heads/')[1];
     if (!r) continue;
@@ -159,8 +161,19 @@ function vistasDeRamas() {
       adelante = 1;
     }
     if (adelante > 0) vivas.push(nombreVistaPrevia(r));
+    // C-STRIPE-AVISOS-PODA: la última subida de la rama. Si GitHub no contesta, no cuenta como quieta.
+    try {
+      const fecha = execFileSync(
+        'gh',
+        ['api', `repos/${repo}/branches/${r}`, '--jq', '.commit.commit.committer.date'],
+        { encoding: 'utf8' },
+      ).trim();
+      if (Date.now() - Date.parse(fecha) > QUIETA_S * 1000) quietas.push(nombreVistaPrevia(r));
+    } catch {
+      // Sin respuesta: la rama se trata como activa.
+    }
   }
-  return { vivas, existentes };
+  return { vivas, existentes, quietas };
 }
 
 /**
@@ -169,8 +182,8 @@ function vistasDeRamas() {
  */
 async function podarAvisos(sk, propio = null, { ensayo = false } = {}) {
   const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
-  const { vivas, existentes } = vistasDeRamas();
-  const plan = planPodaAvisos(data, { vivas, existentes, propio });
+  const { vivas, existentes, quietas } = vistasDeRamas();
+  const plan = planPodaAvisos(data, { vivas, existentes, quietas, propio });
   // Antes de borrar, la lista de lo que se borra (y nada que no sea de una vista previa).
   for (const id of plan.borrar)
     console.log(

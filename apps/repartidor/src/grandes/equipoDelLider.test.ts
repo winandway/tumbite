@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { celularVisible, mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
-import { seccionesEquipo } from './seccionesEquipo';
+import { haceCuanto, ordenEquipo, seccionesEquipo } from './seccionesEquipo';
 
 /**
  * C-EQUIPO-LIDER-REYES (29 nov 2026) — todos los países. «Mi equipo» del líder en Driver (celular y
@@ -53,20 +53,19 @@ describe('C-FICHA-FALTA · el número a la vista junto a WhatsApp y Llamar', () 
 describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
   const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
   const equipo = readFileSync(join(import.meta.dirname, 'MiEquipo.tsx'), 'utf8');
-  it('C-FICHA-FALTA: los cuatro contadores arriba (conectados, trabajando, registrados, directos) y el resumen', () => {
-    for (const id of [
-      'equipo-conectados',
-      'equipo-trabajando',
-      'equipo-registrados',
-      'equipo-directos',
-    ])
+  it('C-ESTADO-MIEMBRO: arriba listos, con pendientes y conectados; registrados, trabajando y directos en el resumen', () => {
+    for (const id of ['equipo-listos', 'equipo-con-pendientes', 'equipo-conectados'])
       expect(s).toContain(`'${id}'`);
     expect(s).toContain('testID="equipo-resumen"');
+    expect(s).toContain('t.resumenEquipo(k.registrados, k.trabajando ?? 0, k.directos ?? 0)');
   });
-  it('C-FICHA-FALTA: «Pueden trabajar» arriba y «Le falta a mi equipo» abajo, con la ficha única y sin «+N»', () => {
-    expect(s).toContain('testID="equipo-pueden"');
-    expect(s).toContain('testID="equipo-le-falta"');
-    expect(s.indexOf('testID="equipo-pueden"')).toBeLessThan(s.indexOf('testID="equipo-le-falta"'));
+  it('C-ESTADO-MIEMBRO: una sola lista ordenada, chulito o X, bombillo y la ficha al tocar, con la ficha única y sin «+N»', () => {
+    expect(s).toContain('testID="equipo-gente"');
+    expect(s).toContain('ordenEquipo(personas)');
+    expect(s).toContain("nombre={p.puede ? 'checkmark-circle' : 'close-circle'}");
+    expect(s).toContain('testID={`equipo-bombillo-${p.id}`}');
+    expect(s).toContain('testID={`equipo-ficha-${p.id}`}');
+    expect(s).toContain('haceCuanto(p.vistoEn, idioma)');
     // La ficha es la pieza única del paquete compartido (la misma del buscador público).
     expect(s).toMatch(/fichasDe\(/);
     expect(s).toMatch(/mensajeFaltas\(/);
@@ -76,7 +75,7 @@ describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
     expect(s).toMatch(/https:\/\/wa\.me\/\$\{digitos\}/);
     expect(s).toMatch(/tel:\+\$\{digitos\}/);
     expect(s).toContain("conectado: 'Conectado ahora'");
-    expect(s).toContain("puede: 'Puede trabajar'");
+    expect(s).toContain("listoTrabajar: 'Listo para trabajar'");
   });
   it('dice «equipo», nunca «línea», y no muestra nada sensible', () => {
     const textos = s.slice(s.indexOf('const T = {'), s.indexOf('export type PersonaEquipo'));
@@ -91,6 +90,50 @@ describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
   it('«Mi equipo» usa la vista del líder', () => {
     expect(equipo).toMatch(/<EquipoDelLider/);
     expect(equipo).toMatch(/ayudaLider:\s+'Tu gente desde que se registra/);
+  });
+});
+
+describe('C-ESTADO-MIEMBRO · el orden y la última conexión', () => {
+  const p = (id: string, puede: boolean, conectado: boolean, trabajando = false) => ({
+    id,
+    puede,
+    conectado,
+    trabajando,
+  });
+  it('primero los pendientes (conectados antes), después los listos (conectados antes)', () => {
+    const orden = ordenEquipo([
+      p('listo-off', true, false),
+      p('falta-off', false, false),
+      p('listo-on', true, true),
+      p('falta-on', false, true),
+      p('falta-viaje', false, false, true),
+    ]).map((x) => x.id);
+    expect(orden).toEqual(['falta-on', 'falta-viaje', 'falta-off', 'listo-on', 'listo-off']);
+  });
+  it('«hace X» desde la fecha de la base, en los dos idiomas', () => {
+    const ahora = Date.parse('2026-12-02T12:00:00Z');
+    expect(haceCuanto('2026-12-02 11:59:40', 'es', ahora)).toBe('hace un momento');
+    expect(haceCuanto('2026-12-02 11:45:00', 'es', ahora)).toBe('hace 15 min');
+    expect(haceCuanto('2026-12-02 09:00:00', 'es', ahora)).toBe('hace 3 h');
+    expect(haceCuanto('2026-12-01 10:00:00', 'es', ahora)).toBe('hace 1 día');
+    expect(haceCuanto('2026-11-28 10:00:00', 'en', ahora)).toBe('4 days ago');
+    expect(haceCuanto(null, 'es', ahora)).toBe('');
+  });
+});
+
+describe('C-CLIENTES-GERENTE-OFICIAL · la sección de clientes', () => {
+  const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
+  it('solo con nombre, celular confirmado y primer viaje; sin dinero ni promesas de ganancia', () => {
+    expect(s).toContain('testID="equipo-clientes"');
+    const textos = s.slice(s.indexOf('// C-CLIENTES-GERENTE-OFICIAL\n'), s.indexOf('  en: {'));
+    expect(textos).toContain('Clientes de tu ciudad');
+    expect(textos).not.toMatch(/gan(a|á)|comisi|USD|saldo|dinero/i);
+    const tipo = s.slice(
+      s.indexOf('export type ClienteDeGerente'),
+      s.indexOf('export type EquipoLider'),
+    );
+    for (const prohibido of ['telefono', 'correo', 'monto', 'saldo'])
+      expect(tipo).not.toContain(prohibido);
   });
 });
 
@@ -125,5 +168,31 @@ describe('C-EQUIPO-SIN-ACEPTAR · Mi equipo sin aceptar', () => {
     expect(s).not.toMatch(/linea\/solicitudes/);
     expect(s).not.toMatch(/Por aceptar|To accept|'Aceptar'|'Accept'|Rechazar|Decline/);
     expect(s).not.toMatch(/equipo-por-aceptar|equipo-aceptar-/);
+  });
+});
+
+/**
+ * C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi, Gerentes de El Vigía, no encontraban su equipo: era
+ * la fila diez de «Cuenta»). Para el Gerente, «Mi equipo» va arriba de todo en «Cuenta» y en una
+ * tarjeta en Inicio.
+ */
+describe('C-MI-EQUIPO-A-LA-VISTA', () => {
+  const cuenta = readFileSync(
+    join(import.meta.dirname, '..', 'rediseno', 'CuentaDriver.tsx'),
+    'utf8',
+  );
+  const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+  it('en «Cuenta», la lista del Gerente va antes que todo lo de conductor y no se repite abajo', () => {
+    const cuerpo = cuenta.slice(cuenta.indexOf('export function CuentaDriver'));
+    expect(cuerpo.indexOf('testID="cuenta-lista-gerente"')).toBeGreaterThan(-1);
+    expect(cuerpo.indexOf('testID="cuenta-lista-gerente"')).toBeLessThan(
+      cuerpo.indexOf('testID="cuenta-lista-trabajo"'),
+    );
+    expect(cuerpo).toContain('{gerente ? null : (');
+  });
+  it('Inicio muestra «Mi equipo» al Gerente y «Cuenta» recibe si es Gerente', () => {
+    expect(inicio).toContain('{estado?.lideraEquipo ? (');
+    expect(inicio).toContain('testID="inicio-mi-equipo-abrir"');
+    expect(inicio).toContain('gerente={Boolean(estado?.lideraEquipo)}');
   });
 });

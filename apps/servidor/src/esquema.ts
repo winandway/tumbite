@@ -457,6 +457,10 @@ const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
   ['repartidores', 'zona_base_id', 'TEXT'],
   ['modo_destino', 'tipo', "TEXT NOT NULL DEFAULT 'destino'"],
   ['modo_destino', 'uso_contado', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-CAMBIAR-DESTINO (2 dic 2026): el tipo de cambio de un viaje ('paradas' o 'destino') y, con
+  // destino, de dónde a dónde (JSON con antes y después).
+  ['cambios_viaje', 'tipo', "TEXT NOT NULL DEFAULT 'paradas'"],
+  ['cambios_viaje', 'destino_json', 'TEXT'],
   // C-PAGO-MOVIL-CORREGIR (13 nov 2026): el «no me llegó» corregido a «sí me llegó» (una sola vez).
   ['viajes_pago_movil', 'corregido_en', 'TEXT'],
   // C-VIAJE-PROGRAMADO (14 nov 2026): la hora reservada del viaje (sin valor, es para ya) y cuántos

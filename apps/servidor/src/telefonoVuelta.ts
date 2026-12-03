@@ -643,6 +643,21 @@ export async function respaldoDeReferencia(env: Env, db: D1Database, referencia:
   if (f) await respaldoPorSms(env, db, f.usuario_id, true);
 }
 
+/**
+ * C-CELULAR-REINTENTO (3 dic 2026, corrida 47049581484): si la respuesta de «confirmar mi celular» se
+ * pierde, la app reintenta con el mismo código, que ya quedó gastado. Las rutas de CONFIRMAR el celular
+ * preguntan esto antes de comprobar el código: si ya está confirmado, contestan que sí (no escriben
+ * nada) en vez de «Ese código ya venció». NUNCA se usa para entrar ni para cambiar la contraseña: ahí
+ * el celular ya está confirmado y el código tiene que coincidir siempre.
+ */
+export async function celularYaConfirmado(db: D1Database, usuarioId: string): Promise<boolean> {
+  const f = await db
+    .prepare('SELECT telefono_verificado_en FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ telefono_verificado_en: string | null }>();
+  return Boolean(f?.telefono_verificado_en);
+}
+
 export async function comprobarCodigo(db: D1Database, usuarioId: string, codigo: string) {
   const f = await db
     .prepare(

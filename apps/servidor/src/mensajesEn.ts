@@ -246,6 +246,36 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
+  // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
+  [
+    'Este viaje ya no admite cambiar el destino.',
+    'This ride’s destination can’t be changed anymore.',
+  ],
+  [
+    'Un envío no admite cambiar la dirección de entrega. Si necesitas otra, cancela y pide otro envío.',
+    'A delivery’s drop-off address can’t be changed. If you need another one, cancel and request a new delivery.',
+  ],
+  [
+    'Este viaje tiene precio de la zona: no admite cambiar el destino. Si necesitas ir a otro lugar, pide otro viaje.',
+    'This ride has a local fixed price: its destination can’t be changed. If you need to go somewhere else, request another ride.',
+  ],
+  ['Mira el precio nuevo antes de confirmar.', 'Check the new price before you confirm.'],
+  [
+    'El precio del viaje cambió. Revísalo y confirma otra vez.',
+    'The ride price changed. Check it and confirm again.',
+  ],
+  [
+    'Con tarjeta, el precio no puede subir después de pedir el viaje. Elige un destino que no suba el precio o pide otro viaje.',
+    'With a card, the price can’t go up after you request the ride. Choose a destination that doesn’t raise the price, or request another ride.',
+  ],
+  [
+    'Ya cambiaste el destino de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
+    'You’ve changed this ride’s destination many times. If you need another change, tell your driver.',
+  ],
+  [
+    'El precio con ese destino cambió. Revísalo y confirma otra vez.',
+    'The price with that destination changed. Check it and confirm again.',
+  ],
   // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS (14 nov 2026, bloque propio)
   [
     'Ya cambiaste las paradas de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
@@ -545,6 +575,19 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Espera un momento para pedir otro código.', 'Wait a moment before requesting another code.'],
   ['Esa cuenta ya tiene su celular confirmado.', 'That account’s cell phone is already confirmed.'],
+  [
+    'Esa cuenta no tiene celular: la persona tiene que escribirlo en la app.',
+    'That account has no cell phone: the person has to enter it in the app.',
+  ],
+  [
+    'A esa cuenta ya se le mandaron varios códigos hace poco o hoy. Inténtalo más tarde.',
+    'That account was already sent several codes recently or today. Try again later.',
+  ],
+  ['Ahora el código no sale por ningún canal.', 'The code can’t go out on any channel right now.'],
+  [
+    'A esa cuenta hoy no se le puede pedir el código (su país lo tiene apagado o su número no recibe).',
+    'That account can’t be asked for the code today (it’s turned off in their country or their number doesn’t receive it).',
+  ],
   ['Esa cuenta no existe.', 'That account doesn’t exist.'],
   [
     'Pediste demasiados códigos hoy. Inténtalo mañana o escribe a soporte.',

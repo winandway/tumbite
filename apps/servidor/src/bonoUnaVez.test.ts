@@ -8,6 +8,7 @@ import { sentencias } from './migraciones/sentencias';
 import {
   MOTIVO_REGALO_ARRANQUE,
   cargarSaldoConductor,
+  esMotivoRegaloArranque,
   guardarRegaloConductorNuevo,
 } from './saldoConductores';
 import { regalosTodasAtrasados } from './regaloTodas';
@@ -78,6 +79,31 @@ describe('C-BONO-UNA-VEZ: un solo bono de bienvenida por conductor', () => {
       .bind(e.conductor.id)
       .first<{ n: number }>();
     expect(libro?.n).toBe(1);
+  });
+
+  it('en inglés («Starter gift») también es el bono: el segundo se rechaza', async () => {
+    const e = await escenario();
+    const una = (motivo: string) =>
+      cargarSaldoConductor(e.m.DB, {
+        conductorId: e.conductor.id,
+        monto: 500,
+        motivo,
+        comprobante: '',
+        autorId: e.admin.id,
+      });
+    await una(MOTIVO_REGALO_ARRANQUE);
+    await expect(una('Starter gift')).rejects.toThrow(/ya recibió su bono de bienvenida/);
+    await expect(una('  starter GIFT ')).rejects.toThrow(/ya recibió su bono de bienvenida/);
+  });
+
+  it('el motivo del bono de cada idioma del panel lo reconoce el servidor', () => {
+    const panel = readFileSync(
+      join(__dirname, '../../panel/src/panel/SuperSaldoConductores.tsx'),
+      'utf8',
+    );
+    const primeros = [...panel.matchAll(/motivos:\s*\[\s*'([^']+)'/g)].map((x) => x[1] ?? '');
+    expect(primeros.length).toBeGreaterThanOrEqual(2);
+    for (const m of primeros) expect(esMotivoRegaloArranque(m), m).toBe(true);
   });
 
   it('una carga a mano con otro motivo sigue siendo carga del equipo (no es el bono)', async () => {

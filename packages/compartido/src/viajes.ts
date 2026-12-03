@@ -573,6 +573,27 @@ export const esquemaCambiarParadas = z.object({
   totalVisto: z.number().int().min(0).optional(),
 });
 
+/**
+ * C-CAMBIAR-DESTINO: lo que manda la app para cambiar el destino de un viaje ya pedido. Nunca un
+ * precio: el servidor lo calcula con la tarifa de la cotización.
+ */
+export const esquemaCambiarDestino = z.object({
+  destino: punto,
+  /** false = solo dime cuánto costaría; true = aplícalo (con el total que la persona vio). */
+  confirmar: z.boolean().default(false),
+  totalVisto: z.number().int().min(0).optional(),
+});
+
+/** C-CAMBIAR-DESTINO: el último cambio de destino que ve el conductor en la pantalla del viaje. */
+export type DestinoCambiado = {
+  id: string;
+  antes: string;
+  despues: string;
+  totalAntes: number;
+  totalDespues: number;
+  en: string;
+};
+
 /** Lo que devuelve POST /datos/viajes/cotizar. */
 export type CotizacionViaje = {
   id: string;

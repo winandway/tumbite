@@ -17,6 +17,7 @@ const r = reglas as {
     o: {
       vivas: string[];
       existentes?: string[];
+      quietas?: string[];
       propio?: string;
       tope?: number;
       margen?: number;
@@ -53,10 +54,27 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
     expect(p.alarma).toBe(false);
   });
 
-  it('un aviso de menos de dos días no se borra aunque su rama ya esté en main: su vuelta puede estar corriendo', () => {
+  it('una rama ya fusionada que nadie borró suelta su aviso a las tres horas, no a los dos días', () => {
+    // Pasó el 3 dic 2026: con dos días de gracia, las ramas fusionadas y sin borrar guardaban su aviso
+    // y Stripe volvió a 16 de 16. Una vuelta de vista previa dura menos de una hora.
+    const p = r.planPodaAvisos([aviso('divoox-preview-fusionada', AHORA - 4 * 3600)], {
+      vivas: [],
+      existentes: ['divoox-preview-fusionada'],
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual(['we_divoox-preview-fusionada']);
+    const recien = r.planPodaAvisos([aviso('divoox-preview-fusionada', AHORA - 3600)], {
+      vivas: [],
+      existentes: ['divoox-preview-fusionada'],
+      ahora: AHORA,
+    });
+    expect(recien.borrar).toEqual([]);
+  });
+
+  it('un aviso de menos de tres horas no se borra aunque su rama ya esté en main: su vuelta puede estar corriendo', () => {
     // Pasó el 1 dic 2026: una rama recién subida con todo ya en main contaba como fusionada y la poda
     // le borró el aviso en medio de su vuelta (el pago con tarjeta de la comida quedó sin aviso).
-    const p = r.planPodaAvisos([aviso('divoox-preview-recien', AHORA - DIA)], {
+    const p = r.planPodaAvisos([aviso('divoox-preview-recien', AHORA - 3600)], {
       vivas: [],
       ahora: AHORA,
     });
@@ -99,5 +117,29 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
     });
     expect(ok.alarma).toBe(false);
+  });
+
+  it('una rama abierta que lleva más de 24 horas sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
+    // Autorizado por Gerencia el 3 dic 2026: el aviso se rehace solo en su próxima subida.
+    const p = r.planPodaAvisos(
+      [
+        aviso('divoox-preview-quieta', AHORA - 30 * 3600),
+        aviso('divoox-preview-activa', AHORA - 30 * 3600),
+        aviso('divoox-preview-quieta-recien', AHORA - 3600),
+        { id: 'we_yadominios', url: 'https://app.yadominios.com/ipn.php?gateway_id=3', created: 0 },
+        { id: 'we_alira', url: 'https://staging.aliramoney.com/api/webhooks/stripe', created: 0 },
+      ],
+      {
+        vivas: ['divoox-preview-quieta', 'divoox-preview-activa', 'divoox-preview-quieta-recien'],
+        existentes: [
+          'divoox-preview-quieta',
+          'divoox-preview-activa',
+          'divoox-preview-quieta-recien',
+        ],
+        quietas: ['divoox-preview-quieta', 'divoox-preview-quieta-recien'],
+        ahora: AHORA,
+      },
+    );
+    expect(p.borrar).toEqual(['we_divoox-preview-quieta']);
   });
 });

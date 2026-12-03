@@ -49,7 +49,16 @@ export type ClientesNuevos = {
   lista: ClienteNuevo[];
   /** C-CLIENTES-CIUDAD-REAL: clientes de los últimos 7 días sin NINGÚN dato de ciudad (alarma). */
   sinCiudad7d: number;
+  /**
+   * C-BONO-FALTA-CELULAR: clientes de los últimos 30 días que todavía no confirmaron su celular (y por
+   * eso no recibieron su bono). El tablero lo dice y lleva a esa lista.
+   */
+  sinCelular30d: number;
 };
+
+/** C-BONO-FALTA-CELULAR: sin el celular confirmado y sin su regalo de bienvenida todavía. */
+const SIN_CELULAR_SQL = `u.telefono_verificado_en IS NULL
+  AND NOT EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida')`;
 
 /**
  * C-CLIENTES-CIUDAD-REAL (2 dic 2026, Richard: «los clientes es la vida»). La ciudad de cada cliente
@@ -88,6 +97,8 @@ export async function leerClientesNuevos(
     zona: string | null;
     limite: number;
     alcance: { sql: string; valores: unknown[] };
+    /** C-BONO-FALTA-CELULAR: la lista solo con quienes todavía no confirmaron su celular. */
+    sinCelular?: boolean;
   },
 ): Promise<ClientesNuevos> {
   const p = periodosClientes(o.ahora, o.tz);
@@ -107,7 +118,8 @@ export async function leerClientesNuevos(
     .replace('T', ' ')
     .slice(0, 19);
   const baseLista = o.zona ? [corrimiento, desdeLista, o.zona] : [corrimiento, desdeLista];
-  const [grupos, filas] = await db.batch([
+  const soloSinCelular = o.sinCelular ? ` AND ${SIN_CELULAR_SQL}` : '';
+  const [grupos, filas, sinCel] = await db.batch([
     db
       .prepare(
         `SELECT date(u.creado_en, ?1) AS dia, ${CLAVE_CIUDAD_SQL} AS clave, u.zona_id AS zona,
@@ -134,9 +146,16 @@ export async function leerClientesNuevos(
                 (SELECT l.monto_inicial FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_monto,
                 (SELECT l.moneda FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1) AS regalo_moneda
            FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id
-          WHERE u.rol = 'cliente' AND ${CUENTA_REAL_SQL} AND u.creado_en >= ?2${zonaSql}${alSql}
+          WHERE u.rol = 'cliente' AND ${CUENTA_REAL_SQL} AND u.creado_en >= ?2${zonaSql}${alSql}${soloSinCelular}
           ORDER BY u.creado_en DESC
           LIMIT ${Math.max(1, Math.min(200, Math.floor(o.limite)))}`,
+      )
+      .bind(...baseLista, ...o.alcance.valores),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM usuarios u
+          WHERE u.rol = 'cliente' AND ${CUENTA_REAL_SQL} AND u.creado_en >= ?2${zonaSql}${alSql}
+            AND ${SIN_CELULAR_SQL} AND ?1 IS NOT NULL`,
       )
       .bind(...baseLista, ...o.alcance.valores),
   ]);
@@ -212,6 +231,7 @@ export async function leerClientesNuevos(
       bono: bonos.get(f.id)!,
     })),
     sinCiudad7d,
+    sinCelular30d: Number((sinCel?.results?.[0] as { n?: number } | undefined)?.n ?? 0),
   };
 }
 
