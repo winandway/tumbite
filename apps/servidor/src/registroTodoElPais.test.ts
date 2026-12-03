@@ -265,7 +265,7 @@ describe('C-REGISTRO-TODO-EL-PAIS · (b) ciudad sin zona: en espera, nunca error
   });
 });
 
-describe('C-REGISTRO-TODO-EL-PAIS · (c) al abrir una zona, los que esperan pasan solos y se les avisa una vez', () => {
+describe('C-REGISTRO-TODO-EL-PAIS · (c) al abrir una zona, los que esperan pasan solos y se les avisa una vez, al confirmar', () => {
   it('PUT /admin/zonas activa Maracaibo: pasan conductor y cliente; repetir no avisa otra vez', async () => {
     const e = await escenarioVe();
     expect((await abrirComida(e)).estado).toBe(201);
@@ -317,7 +317,9 @@ describe('C-REGISTRO-TODO-EL-PAIS · (c) al abrir una zona, los que esperan pasa
             .first<{ n: number }>()
         )?.n ?? 0,
       );
-    expect(await avisos(cond.id)).toBe(1);
+    // C-ESPERA-APERTURA (2 dic 2026): abrir la zona NO avisa; quedan por avisar hasta que el equipo
+    // confirma la apertura.
+    expect(await avisos(cond.id)).toBe(0);
     const otra = await e.m.llamar(
       'POST',
       '/datos/admin/zonas/VE-ZUL-MARACAIBO/pasar-espera',
@@ -325,6 +327,17 @@ describe('C-REGISTRO-TODO-EL-PAIS · (c) al abrir una zona, los que esperan pasa
       e.admin.token,
     );
     expect(otra.datos).toMatchObject({ pasaron: 0 });
+    expect(await avisos(cond.id)).toBe(0);
+    const confirmar = () =>
+      e.m.llamar(
+        'POST',
+        '/datos/admin/aperturas/VE-ZUL-MARACAIBO/avisar',
+        { confirmo: true },
+        e.admin.token,
+      );
+    expect((await confirmar()).datos).toMatchObject({ avisados: 2, quedan: 0 });
+    expect(await avisos(cond.id)).toBe(1);
+    expect((await confirmar()).datos).toMatchObject({ avisados: 0, quedan: 0 });
     expect(await avisos(cond.id)).toBe(1);
     // Ya con su zona, se conecta como cualquiera (no recibe el mensaje de espera).
     const l = await e.m.llamar('GET', '/datos/cuentas/lugar', undefined, cond.token);
@@ -526,12 +539,12 @@ describe('C-REGISTRO-TODO-EL-PAIS · (e) las cuentas de prueba y de revisión no
 const ZONA_MARACAIBO = `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
   VALUES ('VE-ZUL-MARACAIBO', 'Maracaibo', 'VE', 'USD', 'America/Caracas', 10.6427, -71.6125, 20, 1)`;
 
-const avisosDe = async (m: M, id: string) =>
+/** C-ESPERA-APERTURA: cuántas veces quedó anotada la cuenta para el aviso de apertura. */
+const porAvisarDe = async (m: M, id: string) =>
   Number(
     (
       await m.DB.prepare(
-        `SELECT COUNT(*) AS n FROM camila_mensajes x JOIN camila_personas p ON p.id = x.persona_id
-          WHERE p.usuario_id = ? AND x.autor = 'camila' AND x.texto LIKE '%Maracaibo%'`,
+        `SELECT COUNT(*) AS n FROM apertura_pendientes WHERE origen = 'cuenta' AND destino_id = ?`,
       )
         .bind(id)
         .first<{ n: number }>()
@@ -548,7 +561,7 @@ const ESQUINA: LugarCuenta = {
 };
 
 describe('C-REGISTRO-TODO-EL-PAIS · (f) un fallo con un conductor no frena el lote ni lo deja a medias', () => {
-  it('falla la asignación del segundo: el primero y el tercero pasan y se les avisa una vez; el segundo sigue en espera y pasa al reintentar', async () => {
+  it('falla la asignación del segundo: el primero y el tercero pasan y quedan por avisar una vez; el segundo sigue en espera y pasa al reintentar', async () => {
     const e = await escenarioVe();
     expect((await abrirComida(e)).estado).toBe(201);
     const tres = [];
@@ -576,9 +589,9 @@ describe('C-REGISTRO-TODO-EL-PAIS · (f) un fallo con un conductor no frena el l
     });
     // El que falló NO queda a medias: sin zona en la cuenta y todavía en espera (se reintenta).
     expect(await fila(e.m, dos)).toMatchObject({ zona_id: null, lugar_espera: 1 });
-    expect(await avisosDe(e.m, uno)).toBe(1);
-    expect(await avisosDe(e.m, tresId)).toBe(1);
-    expect(await avisosDe(e.m, dos)).toBe(0);
+    expect(await porAvisarDe(e.m, uno)).toBe(1);
+    expect(await porAvisarDe(e.m, tresId)).toBe(1);
+    expect(await porAvisarDe(e.m, dos)).toBe(0);
     // El fallo queda a la vista: registro de errores y canario en rojo.
     expect(
       await e.m.DB.prepare("SELECT 1 FROM errores_servidor WHERE metodo = 'ESPERA'").first(),
@@ -594,8 +607,8 @@ describe('C-REGISTRO-TODO-EL-PAIS · (f) un fallo con un conductor no frena el l
       lugar_espera: null,
     });
     expect(String(f?.codigo)).toMatch(/^VE-[A-Z]{3}-\d{6}$/);
-    expect(await avisosDe(e.m, uno)).toBe(1);
-    expect(await avisosDe(e.m, dos)).toBe(1);
+    expect(await porAvisarDe(e.m, uno)).toBe(1);
+    expect(await porAvisarDe(e.m, dos)).toBe(1);
     expect((await saludEspera(e.m.DB)).estado).toBe('ok');
   });
 });

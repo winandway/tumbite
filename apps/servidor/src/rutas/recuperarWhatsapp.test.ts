@@ -256,16 +256,61 @@ describe('C-RECUPERAR-WHATSAPP · recuperar la cuenta con un código', () => {
     expect(viejo.datos).toEqual({ ok: true });
   });
 
-  it('un celular sin confirmar no recibe código', async () => {
+  it('C-RECUPERAR-SIN-VERIFICAR: sin celular ni correo confirmados, el celular REGISTRADO recibe el código, y al usarlo queda confirmado', async () => {
     const salidas = simular();
     const m = mundo(ENV);
-    const k = await cuentaConCelular(m);
+    const k = await cuentaConCelular(m, { correoOk: false });
     await m.DB.prepare('UPDATE usuarios SET telefono_verificado_en = NULL WHERE id = ?')
       .bind(k.id)
       .run();
     const antes = salidas.length;
     expect((await pedir(m, k.telefono)).estado).toBe(200);
-    expect(salidas.length).toBe(antes);
+    const llegó = salidas.slice(antes).find((s) => s.canal === 'whatsapp');
+    expect(llegó, 'el celular registrado no recibió el código').toBeTruthy();
+    expect((await verificar(m, k.telefono, codigoDe(llegó))).estado).toBe(200);
+    const fila = await m.DB.prepare('SELECT telefono_verificado_en AS v FROM usuarios WHERE id = ?')
+      .bind(k.id)
+      .first<{ v: string | null }>();
+    expect(fila?.v).toBeTruthy();
+    // Lo mismo con el correo sin confirmar (cuando el celular tampoco está confirmado).
+    const otra = await cuentaConCelular(m, { correoOk: false });
+    await m.DB.prepare('UPDATE usuarios SET telefono_verificado_en = NULL WHERE id = ?')
+      .bind(otra.id)
+      .run();
+    const antes2 = salidas.length;
+    expect((await pedir(m, otra.correo, 'correo')).estado).toBe(200);
+    const correo = salidas.slice(antes2).find((s) => s.canal === 'correo');
+    expect(correo?.para).toBe(otra.correo);
+    expect((await verificar(m, otra.correo, codigoDe(correo))).estado).toBe(200);
+    const fila2 = await m.DB.prepare('SELECT correo_confirmado_en AS v FROM usuarios WHERE id = ?')
+      .bind(otra.id)
+      .first<{ v: string | null }>();
+    expect(fila2?.v).toBeTruthy();
+  });
+
+  it('un celular sin confirmar que OTRA cuenta ya confirmó no recibe código (es de esa otra persona)', async () => {
+    const salidas = simular();
+    const m = mundo(ENV);
+    const duena = await cuentaConCelular(m);
+    const otra = await cuentaConCelular(m);
+    await m.DB.prepare(
+      'UPDATE usuarios SET telefono = ?, telefono_canonico = (SELECT telefono_canonico FROM usuarios WHERE id = ?), telefono_verificado_en = NULL WHERE id = ?',
+    )
+      .bind(duena.telefono, duena.id, otra.id)
+      .run();
+    const antes = salidas.length;
+    expect((await pedir(m, duena.telefono)).estado).toBe(200);
+    const llegó = salidas.slice(antes).find((s) => s.canal === 'whatsapp');
+    // El código llega, pero solo abre la cuenta que lo confirmó.
+    const r = await verificar(m, duena.telefono, codigoDe(llegó));
+    expect(r.estado).toBe(200);
+    expect(r.datos.cuentas).toHaveLength(1);
+    const sigue = await m.DB.prepare(
+      'SELECT telefono_verificado_en AS v FROM usuarios WHERE id = ?',
+    )
+      .bind(otra.id)
+      .first<{ v: string | null }>();
+    expect(sigue?.v).toBeNull();
   });
 
   it('si WhatsApp falla, el código sale por SMS de respaldo', async () => {

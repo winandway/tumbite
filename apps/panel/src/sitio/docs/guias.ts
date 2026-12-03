@@ -9,8 +9,10 @@ import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
+import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
+import { GUIAS_CANCELACION } from './cancelacionJusta';
 import { GUIAS_AVISOS_QUE_RECIBES } from './avisosQueRecibes';
 import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
@@ -241,7 +243,8 @@ const es: SeccionDocs[] = [
           'Cualquier persona, en cualquier país, puede crear su cuenta. Si Divoox todavía no llega a tu zona, la app te lo dice y te avisa por correo el día que llegue.',
         explicacion: [
           'Creas tu cuenta una sola vez y te sirve en cualquier lugar donde Divoox esté disponible.',
-          'Cuando pones una dirección donde todavía no llegamos, la app te lo dice con claridad y te ofrece «Avísame cuando llegue». Escribes tu ciudad y tu país y listo: el aviso va al correo de tu cuenta.',
+          'Cuando pones una dirección donde todavía no llegamos, la app te lo dice con claridad y te ofrece «Avísame cuando llegue». Con tu ubicación, la app ya sabe tu ciudad, tu municipio y tu estado: solo tocas el botón. Si no compartes tu ubicación, escribes tu ciudad o pueblo (no solo el estado). El aviso va al correo de tu cuenta.',
+          'En la web también puedes tocar «Usar mi ubicación»: ves tu ciudad en el mapa antes de anotarte. Si tienes un negocio, te pedimos su nombre, qué vende, su dirección y su teléfono, para llamarte el día que abramos.',
           'Cada aviso cuenta: abrimos primero en las ciudades donde más personas y más restaurantes nos lo piden.',
         ],
         capturas: [
@@ -262,7 +265,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Abre Divoox y pon tu dirección.',
-          'Si ves «Todavía no llegamos a tu zona», escribe tu ciudad y tu país en «Avísame cuando llegue».',
+          'Si ves «Todavía no llegamos a tu zona», revisa tu ciudad en «Avísame cuando llegue» (o escríbela si no compartiste tu ubicación).',
           'Toca el botón. Te escribimos al correo de tu cuenta el día que abramos.',
         ],
       },
@@ -3050,15 +3053,23 @@ const es: SeccionDocs[] = [
           'Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones.',
           'Tu invitado recibe el regalo de arranque de su ciudad, si está encendido.',
           'Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes.',
-          'Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante.',
-          'Arriba ves cuántos están registrados, cuántos ya pueden trabajar, cuántos están conectados ahora y a cuántos les falta algo. Debajo, cada persona con su luz: verde «Puede trabajar» o roja «Le falta algo», con lo que tiene que hacer y lo que está revisando Divoox, y los botones de WhatsApp y Llamar para ayudarla a terminar.',
+          'Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Como Gerente, en Divoox Driver tienes «Mi equipo» arriba de todo en Cuenta y también en Inicio, de un toque.',
+          'Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar.',
+          'Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se conectó por última vez («Desconectado · hace 2 h»).',
+          'Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox. Ahí mismo tienes su número y los botones Llamar y WhatsApp, con el mensaje listo.',
+          'Si eres el Gerente oficial de tu ciudad, también ves a los clientes que llegaron a Divoox sin código en tu ciudad: si ya confirmaron su celular y si ya hicieron su primer viaje, para que les ayudes a empezar.',
           'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona.',
         ],
         capturas: [
           {
             src: '/docs/invitar-mi-equipo-es.webp',
-            alt: 'Mi equipo en Divoox Driver: los contadores de registrados, listos para trabajar, conectados ahora y les falta algo, y cada persona con su luz, lo que le falta y los botones WhatsApp y Llamar.',
-            pie: 'Tu gente desde que se registra: quién está conectado y qué le falta a cada uno. Los nombres y el código de la imagen son de ejemplo.',
+            alt: 'Mi equipo en Divoox Driver: arriba los listos, los que tienen pendientes y los conectados; debajo cada persona con su chulito verde o su X roja, su bombillo de conexión y la ficha abierta con lo que le falta y los botones Llamar y WhatsApp.',
+            pie: 'Tu gente en una sola lista, primero quien tiene algo pendiente. Los nombres de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/mi-equipo-clientes-es.webp',
+            alt: 'Clientes de tu ciudad en Mi equipo de Divoox Driver: cada cliente que llegó sin código con su nombre, si confirmó su celular y si ya hizo su primer viaje.',
+            pie: 'Solo el Gerente oficial de la ciudad ve a estos clientes, para ayudarles a empezar. Los nombres de la imagen son de ejemplo.',
           },
           {
             src: '/docs/invitar-enlace-es.webp',
@@ -3071,6 +3082,8 @@ const es: SeccionDocs[] = [
           '¿Cuándo gano el saldo por invitar?',
           '¿Cómo veo a los conductores de mi equipo?',
           '¿Cómo sé qué le falta a cada persona de mi equipo?',
+          '¿Cómo sé quién de mi equipo está conectado?',
+          '¿Dónde está «Mi equipo» en Divoox Driver?',
         ],
         pasos: [
           'Abre Cuenta → «Mi equipo e invitaciones».',
@@ -6263,7 +6276,8 @@ const en: SeccionDocs[] = [
           'Anyone, in any country, can create an account. If Divoox isn’t in your area yet, the app tells you and emails you the day it arrives.',
         explicacion: [
           'You create your account once and it works anywhere Divoox is available.',
-          'When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” You type your city and country and that’s it: the notice goes to your account’s email.',
+          'When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” With your location, the app already knows your city, county and state: you just tap the button. If you don’t share your location, type your city or town (not just the state). The notice goes to your account’s email.',
+          'On the website you can also tap “Use my location” to see your city on the map before signing up. If you own a business, we ask for its name, what it sells, its address and its phone, so we can call you the day we open.',
           'Every request counts: we open first in the cities where the most people and restaurants ask.',
         ],
         capturas: [
@@ -6284,7 +6298,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Open Divoox and enter your address.',
-          'If you see “We’re not in your area yet,” type your city and country under “Notify me when it arrives.”',
+          'If you see “We’re not in your area yet,” check your city under “Notify me when it arrives” (or type it if you didn’t share your location).',
           'Tap the button. We’ll write to your account’s email the day we open.',
         ],
       },
@@ -9051,15 +9065,23 @@ const en: SeccionDocs[] = [
           'You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions.',
           'Your invitee gets their city’s starter gift, if it’s on.',
           'Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person.',
-          'Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away.',
-          'At the top you see how many signed up, how many can already work, how many are online now and how many are missing something. Below, each person with their light: green “Can work” or red “Missing something,” with what they need to do and what Divoox is reviewing, plus WhatsApp and Call buttons to help them finish.',
+          'Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away.',
+          'At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work.',
+          'Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”).',
+          'Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing. Right there you have their number and the Call and WhatsApp buttons, with the message ready.',
+          'If you’re the official Zone Manager of your city, you also see the customers who joined Divoox in your city without a code: whether they confirmed their phone and whether they took their first trip, so you can help them get started.',
           'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is.',
         ],
         capturas: [
           {
             src: '/docs/invitar-mi-equipo-en.webp',
-            alt: 'My team in Divoox Driver: the counters for signed up, ready to work, online now and missing something, and each person with their light, what they’re missing and the WhatsApp and Call buttons.',
-            pie: 'Your people from the moment they sign up: who’s online and what each one is missing. The names and code in the image are examples.',
+            alt: 'My team in Divoox Driver: at the top the ready, the ones with pending steps and the online; below each person with their green check or red X, their online light and the open details with what they’re missing and the Call and WhatsApp buttons.',
+            pie: 'Your people in a single list, anyone with something pending first. The names in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-clientes-en.webp',
+            alt: 'Customers in your city in My team on Divoox Driver: each customer who joined without a code with their name, whether they confirmed their phone and whether they took their first trip.',
+            pie: 'Only the official Zone Manager of the city sees these customers, to help them get started. The names in the image are examples.',
           },
           {
             src: '/docs/invitar-enlace-en.webp',
@@ -9072,6 +9094,8 @@ const en: SeccionDocs[] = [
           'When do I earn the balance for inviting?',
           'How do I see the drivers on my team?',
           'How do I know what each person on my team is missing?',
+          'How do I know who on my team is online?',
+          'Where is “My team” in Divoox Driver?',
         ],
         pasos: [
           'Open Account → “My team and invitations.”',
@@ -12085,6 +12109,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const espera = idioma === 'es' ? GUIA_ESPERA.es : GUIA_ESPERA.en;
   // C-AVISOS-VIAJE: qué avisos recibe el pasajero en cada paso de su viaje.
   const avisosViaje = idioma === 'es' ? GUIA_AVISOS_VIAJE.es : GUIA_AVISOS_VIAJE.en;
+  // C-CANCELACION-JUSTA: cuándo es gratis cancelar y cómo cobra el conductor las cancelaciones.
+  const cancelacion = idioma === 'es' ? GUIAS_CANCELACION.es : GUIAS_CANCELACION.en;
   // C-AVISOS-COMIDA y C-SALDO-BAJO: «Qué avisos recibes», una guía por actor.
   const avisosActor = idioma === 'es' ? GUIAS_AVISOS_QUE_RECIBES.es : GUIAS_AVISOS_QUE_RECIBES.en;
   // C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox, para el pasajero y para el conductor.
@@ -12102,6 +12128,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cu = idioma === 'es' ? GUIAS_CUENTA_UNICA.es : GUIAS_CUENTA_UNICA.en;
   const cuentaUnica = CUENTA_UNICA_PUBLICADA ? [cu.cuenta] : [];
   const restaurantesUnica = CUENTA_UNICA_PUBLICADA ? [cu.restaurantes] : [];
+  // C-CAMBIAR-DESTINO: cambiar el destino con el viaje en curso (pasajero) y el aviso (conductor).
+  const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
+  const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
+  const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
   const base = secciones.map((s) => {
     if (s.id === 'ordering')
       return {
@@ -12110,8 +12140,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...moto.pasajero,
           ...carro.pasajero,
+          ...destinoPasajero,
           espera,
           avisosViaje,
+          cancelacion.pasajero,
           avisosActor.cliente,
           ...tarifaPasajero,
           ...precioZona,
@@ -12128,8 +12160,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...fotoCara,
           avisosActor.conductor,
+          cancelacion.conductor,
           ...moto.conductor,
           ...carro.conductor,
+          ...destinoConductor,
           ...tarifaConductor,
           ...fijosConductor,
           ...lineasDocs,

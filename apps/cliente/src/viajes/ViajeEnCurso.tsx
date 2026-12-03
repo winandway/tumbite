@@ -39,6 +39,7 @@ import { Tarjeta } from '../comida/piezas';
 import { miUbicacion } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
 import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
+import { CambiarDestino } from './CambiarDestino';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
@@ -86,7 +87,13 @@ export type ViajePasajero = {
     /** Hay foto verificada del conductor (su selfie aprobada). */
     foto?: boolean;
   } | null;
-  cancelacion: { cargo: number; gratisPorS: number | null } | null;
+  /** C-CANCELACION-JUSTA: el cargo de cancelar ahora, por qué y cuánto recorrió el conductor. */
+  cancelacion: {
+    cargo: number;
+    gratisPorS: number | null;
+    motivo?: string | null;
+    km?: number;
+  } | null;
   /** C-PAGO-MOVIL-VIAJE: a quién pagar y si el conductor ya confirmó que le llegó. */
   pagoMovil?: {
     datos: {
@@ -345,6 +352,11 @@ export function ViajeEnCurso({
   const [anchoEscena, setAnchoEscena] = useState(0);
   const te = enIdioma(TEXTOS_ESPERA, idioma);
   const buscando = BUSCANDO.has(viaje.estado);
+  // C-CAMBIAR-DESTINO: Moto y Carro, con el viaje activo y sin precio de la zona (C-PRECIO-ZONA).
+  const puedeCambiarDestino =
+    viaje.servicio !== 'envios' &&
+    !viaje.precioZona &&
+    ['buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   // C-ESPERA-VEHICULO: cada servicio espera con su vehículo (y el envío, según el tamaño del paquete).
   const vehiculoEspera = vehiculoDeEspera(viaje.servicio, paquete?.tamano);
   const esEnvio = viaje.servicio === 'envios';
@@ -399,11 +411,25 @@ export function ViajeEnCurso({
         : t.moto;
   const llegada = viaje.conductor?.llegadaMin;
 
+  // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false);
+  const [pagadoConSaldo, setPagadoConSaldo] = useState(false);
+  const [strikes, setStrikes] = useState(0);
   async function cancelar() {
+    if ((viaje.cancelacion?.cargo ?? 0) > 0 && !confirmarCancelar) {
+      setConfirmarCancelar(true);
+      return;
+    }
+    setConfirmarCancelar(false);
     setCancelando(true);
     setError('');
     try {
-      const r = await api.pedir<{ cargo: number }>(
+      const r = await api.pedir<{
+        cargo: number;
+        pagadaConSaldo?: boolean;
+        strikes?: number;
+        avisoStrikes?: boolean;
+      }>(
         'POST',
         `/datos/viajes/${viaje.id}/cancelar`,
         {},
@@ -414,6 +440,9 @@ export function ViajeEnCurso({
         },
       );
       if (r.cargo > 0) setCargoCobrado(r.cargo);
+      setPagadoConSaldo(Boolean(r.pagadaConSaldo));
+      // C-CANCELACION-JUSTA: al llegar a los strikes de las reglas, un pedido amable de pagar.
+      setStrikes(r.avisoStrikes ? (r.strikes ?? 0) : 0);
       alCambiar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -765,6 +794,17 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
 
+      {/* C-CAMBIAR-DESTINO: mientras busca conductor, el destino y «Cambiar destino» en su tarjeta. */}
+      {buscando && viaje.servicio !== 'envios' ? (
+        <CambiarDestino
+          viajeId={viaje.id}
+          destino={viaje.destino}
+          puedeCambiar={puedeCambiarDestino}
+          conParadas={(viaje.paradas ?? []).some((p) => p.estado !== 'visitada')}
+          cerca={{ lat: viaje.destino.lat, lng: viaje.destino.lng }}
+          alCambiar={alCambiar}
+        />
+      ) : null}
       {buscando ? (
         // Fase cero: «Parada» (o «Qué envías» en un envío) y «Compartir», lado a lado.
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -813,6 +853,18 @@ export function ViajeEnCurso({
           <Text style={{ fontWeight: '700', color: C.secundario }}>{viaje.destino.direccion}</Text>
           {viaje.estado !== 'terminado' ? (
             <AsiSeVeElLugar punto={viaje.destino} idioma={idioma} testID="asi-se-ve-destino" />
+          ) : null}
+          {/* C-CAMBIAR-DESTINO: «Cambiar destino» junto al destino, como «Edit» en Uber. */}
+          {!FINALES.has(viaje.estado) && viaje.servicio !== 'envios' ? (
+            <CambiarDestino
+              viajeId={viaje.id}
+              destino={viaje.destino}
+              puedeCambiar={puedeCambiarDestino}
+              conParadas={(viaje.paradas ?? []).some((p) => p.estado !== 'visitada')}
+              cerca={{ lat: viaje.destino.lat, lng: viaje.destino.lng }}
+              alCambiar={alCambiar}
+              enLinea
+            />
           ) : null}
           {/* C-PRECIO-CON-REGALO: el precio tachado, el regalo en verde y lo que se paga de verdad. */}
           <PrecioDelViaje
@@ -886,8 +938,15 @@ export function ViajeEnCurso({
         </View>
       ) : null}
       {cargoCobrado ? (
-        <Text style={{ color: '#666B73' }}>
-          {t.cargoCobrado} {monto(cargoCobrado)}
+        <Text style={{ color: '#666B73' }} testID="viaje-cargo-cobrado">
+          {pagadoConSaldo
+            ? t.cargoConSaldo(monto(cargoCobrado))
+            : t.cargoPendiente(monto(cargoCobrado))}
+        </Text>
+      ) : null}
+      {strikes > 0 ? (
+        <Text style={{ color: C.secundario, fontWeight: '700' }} testID="viaje-aviso-strikes">
+          {t.avisoStrikes(strikes)}
         </Text>
       ) : null}
       {viaje.cancelacion ? (
@@ -904,8 +963,28 @@ export function ViajeEnCurso({
               ? buscando
                 ? te.cancelarNota
                 : t.cancelarGratis
-              : `${t.cancelarCargo} ${monto(viaje.cancelacion.cargo)}`}
+              : t.cancelarCargoKm(monto(viaje.cancelacion.cargo), viaje.cancelacion.km ?? 0)}
           </Text>
+          {confirmarCancelar && viaje.cancelacion.cargo > 0 ? (
+            <Tarjeta>
+              <View style={{ gap: 8 }} testID="viaje-confirmar-cancelar">
+                <Text style={{ fontWeight: '700', color: C.secundario }}>
+                  {t.cancelarCargoKm(monto(viaje.cancelacion.cargo), viaje.cancelacion.km ?? 0)}
+                </Text>
+                <Text style={{ color: '#666B73' }}>{t.cancelarParaQuien}</Text>
+                <Boton
+                  texto={t.cancelarConfirmar(monto(viaje.cancelacion.cargo))}
+                  alTocar={() => void cancelar()}
+                  cargando={cancelando}
+                />
+                <Boton
+                  texto={t.cancelarSeguir}
+                  secundario
+                  alTocar={() => setConfirmarCancelar(false)}
+                />
+              </View>
+            </Tarjeta>
+          ) : null}
         </>
       ) : null}
       {viaje.estado === 'terminado' && !calificado ? (

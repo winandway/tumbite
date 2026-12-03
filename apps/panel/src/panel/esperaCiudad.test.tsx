@@ -45,7 +45,8 @@ const CIUDADES: CiudadEspera[] = [
     ciudad: 'Maracaibo',
     lugarId: 'gn:3633009',
     conductores: 9,
-    clientes: 4,
+    // C-ESPERA-TIPO-CLARO: los clientes ya incluyen al anotado sin cuenta (anonimos: 1).
+    clientes: 5,
     anonimos: 1,
     desde: '2026-11-18T12:00:00Z',
   },
@@ -56,7 +57,7 @@ const CIUDADES: CiudadEspera[] = [
     ciudad: 'San José',
     lugarId: 'gn:5392171',
     conductores: 3,
-    clientes: 0,
+    clientes: 2,
     anonimos: 2,
     desde: null,
   },
@@ -88,10 +89,12 @@ describe('C-REGISTRO-TODO-EL-PAIS (parte C): la lógica de la lista de espera', 
     expect(ciudadesVisibles(CIUDADES, { pais: 'VE', estado: 'V' }).map((c) => c.ciudad)).toEqual([
       'Maracaibo',
     ]);
-    // Solo clientes: San José (0 clientes) sale de la lista; el orden es por clientes.
+    // Solo clientes (con los anotados sin cuenta): el orden es por clientes; empate, por nombre.
     const clientes = ciudadesVisibles(CIUDADES, { rol: 'clientes' });
-    expect(clientes.map((c) => c.ciudad)).toEqual(['Maracaibo', 'Gilroy', 'Mérida']);
-    expect(sumaEspera(clientes, 'clientes')).toBe(6);
+    expect(clientes.map((c) => c.ciudad)).toEqual(['Maracaibo', 'San José', 'Gilroy', 'Mérida']);
+    expect(sumaEspera(clientes, 'clientes')).toBe(9);
+    // Solo negocios: nadie en estos datos.
+    expect(ciudadesVisibles(CIUDADES, { rol: 'negocios' })).toEqual([]);
   });
 
   it('el buscador encuentra sin acentos, sin mayúsculas, desde la primera letra y por estado o municipio', () => {
@@ -149,7 +152,7 @@ describe('C-REGISTRO-TODO-EL-PAIS (parte C): la lógica de la lista de espera', 
       const personas = grupos.find((g) => g.items.some((i) => i.clave === 'drivers'));
       const item = personas?.items.find((i) => i.clave === 'city-waitlist');
       expect(item?.a).toBe('/x/city-waitlist');
-      expect(item?.texto).toBe(idioma === 'es' ? 'Espera por ciudad' : 'Waitlist by city');
+      expect(item?.texto).toBe(idioma === 'es' ? 'Ciudades por abrir' : 'Cities to open');
       expect(grupos[0]?.items.some((i) => i.clave === 'city-waitlist')).toBe(false);
     }
   });

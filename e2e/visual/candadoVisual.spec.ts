@@ -321,6 +321,137 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(seccion).toHaveScreenshot('driver-mis-comercios.png');
   });
 
+  // C-ESTADO-MIEMBRO y C-CLIENTES-GERENTE-OFICIAL (2 dic 2026): «Mi equipo» del Gerente con la lista
+  // única (primero los pendientes), chulito o X, bombillo y la ficha abierta de quien tiene pendientes;
+  // y los clientes que llegaron sin código a su ciudad. Datos fijos y neutros; la persona desconectada
+  // va sin hora («hace X» cambiaría con el reloj). Los datos reales los cuida clientesGerente.test.ts.
+  test('driver-mi-equipo-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    const persona = (id: string, extra: Record<string, unknown>) => ({
+      id,
+      telefono: '+12485550111',
+      estado: 'miembro',
+      desde: '2026-12-01 10:00:00',
+      aprobado: false,
+      conectado: false,
+      trabajando: false,
+      directo: true,
+      puede: false,
+      enEspera: false,
+      faltan: [],
+      hechos: 3,
+      total: 6,
+      carreras: 0,
+      activo: false,
+      vistoEn: null,
+      ...extra,
+    });
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({
+        json: {
+          codigo: 'EJEMPLO01',
+          enlace: 'https://divoox.com/join/EJEMPLO01',
+          ganado: 0,
+          invitados: [],
+          equipo: {
+            nombre: en() ? 'Sample Team' : 'Equipo Ejemplo',
+            codigo: 'EJEMPLO01',
+            enlace: 'https://divoox.com/join/EJEMPLO01',
+            ciudad: en() ? 'Sample City' : 'Ciudad Ejemplo',
+            contadores: {
+              registrados: 3,
+              aprobados: 1,
+              listos: 1,
+              conectados: 2,
+              trabajando: 0,
+              directos: 3,
+              lesFalta: 2,
+              solicitudes: 0,
+              activos: 1,
+              carreras: 12,
+            },
+            personas: [
+              persona('p-listo', {
+                nombre: en() ? 'Alex Example' : 'Ana Ejemplo',
+                aprobado: true,
+                conectado: true,
+                puede: true,
+                hechos: 6,
+                carreras: 12,
+                activo: true,
+              }),
+              persona('p-falta-on', {
+                nombre: en() ? 'Ben Sample' : 'Beto Muestra',
+                conectado: true,
+                faltan: [
+                  { clave: 'documento', quien: 'conductor' },
+                  { clave: 'vehiculo_aprobado', quien: 'equipo' },
+                ],
+              }),
+              persona('p-falta-off', {
+                nombre: en() ? 'Cleo Demo' : 'Carla Demo',
+                telefono: null,
+                faltan: [{ clave: 'telefono', quien: 'conductor' }],
+              }),
+            ],
+            comercios: [],
+            clientes: {
+              total: 2,
+              confirmaron: 1,
+              conPrimerViaje: 1,
+              lista: [
+                {
+                  id: 'cl-1',
+                  nombre: en() ? 'Dana Example' : 'Dora Ejemplo',
+                  celularConfirmado: true,
+                  primerViaje: true,
+                  desde: '2026-12-01 10:00:00',
+                },
+                {
+                  id: 'cl-2',
+                  nombre: en() ? 'Eli Sample' : 'Eva Muestra',
+                  celularConfirmado: false,
+                  primerViaje: false,
+                  desde: '2026-12-01 11:00:00',
+                },
+              ],
+            },
+          },
+        },
+      }),
+    );
+    await page.goto('/driver/equipo');
+    const gente = page.getByTestId('equipo-gente');
+    await expect(gente).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId('equipo-abrir-p-falta-on').click();
+    await expect(page.getByTestId('equipo-ficha-p-falta-on')).toBeVisible();
+    await gente.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(gente).toHaveScreenshot('driver-mi-equipo-gente.png');
+    const clientes = page.getByTestId('equipo-clientes');
+    await clientes.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(clientes).toHaveScreenshot('driver-mi-equipo-clientes.png');
+  });
+
+  // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): para el Gerente, «Mi equipo» arriba de todo en «Cuenta». El
+  // estado de Driver se pide al servidor de verdad y solo se le suma que es Gerente.
+  test('driver-cuenta-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/estado', async (r) => {
+      const res = await r.fetch();
+      r.fulfill({ response: res, json: { ...(await res.json()), lideraEquipo: true } });
+    });
+    await page.goto('/driver');
+    await page.getByRole('tab', { name: en() ? /Account/ : /Cuenta/ }).click({ timeout: 45_000 });
+    const lista = page.getByTestId('cuenta-lista-gerente');
+    await expect(lista).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(lista).toHaveScreenshot('driver-cuenta-gerente.png');
+  });
+
   // C-TABULADOR-SERVIDOR (2 dic 2026): el tabulador del Gerente de Zona en el panel web (datos neutros).
   test('panel-tabulador-gerente', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
@@ -401,5 +532,180 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await tipos.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(tipos).toHaveScreenshot('driver-agrega-tu-vehiculo.png');
+  });
+});
+
+/**
+ * C-CAMBIAR-DESTINO (2 dic 2026): «Cambiar destino» del pasajero con el precio nuevo antes de
+ * confirmar, y la franja «El pasajero cambió el destino» del conductor. Los datos del viaje van fijos y
+ * neutros (sin ciudad ni datos reales): aquí se cuida la pantalla; el servidor lo cuida
+ * cambiarDestino.test.ts. Estas mismas capturas son las de la guía de Docs.
+ */
+const VIAJE_EJEMPLO = 'viaje-ejemplo-0001';
+const lugar = (es: string, en_: string) => (en() ? en_ : es);
+function viajeEjemplo() {
+  return {
+    id: VIAJE_EJEMPLO,
+    servicio: 'carro',
+    categoria: 'estandar',
+    estado: 'en_curso',
+    pin: null,
+    metodoPago: 'efectivo',
+    origen: {
+      direccion: lugar('Calle Ejemplo 100', '100 Sample Street'),
+      lat: 25.7617,
+      lng: -80.1918,
+    },
+    destino: {
+      direccion: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+      lat: 25.79,
+      lng: -80.13,
+    },
+    total: 1450,
+    tarifaServicio: 0,
+    moneda: 'USD',
+    regalo: null,
+    saldoDivoox: 0,
+    conductor: {
+      nombre: lugar('Carlos', 'Alex'),
+      ubicacion: null,
+      vehiculo: {
+        tipo: 'carro',
+        marca: 'Toyota',
+        modelo: 'Corolla',
+        color: lugar('Gris', 'Gray'),
+        placa: 'EJM0001',
+      },
+      llegadaMin: 9,
+      foto: false,
+    },
+    cancelacion: null,
+    paradas: [],
+    paradasMaximas: 3,
+    precioZona: false,
+    multiplicadorPb: 10_000,
+  };
+}
+
+test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () => {
+  test('cliente-cambiar-destino', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    const NUEVO = {
+      lat: 25.8,
+      lng: -80.125,
+      direccion: lugar('Plaza Ejemplo 300', '300 Sample Plaza'),
+    };
+    await page.route('**/datos/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
+        return r.fulfill({ json: { viaje: viajeEjemplo(), deudaPendiente: null, alerta: null } });
+      if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/destino`))
+        return r.fulfill({
+          json: {
+            cambio: {
+              totalActual: 1450,
+              totalNuevo: 1780,
+              diferencia: 330,
+              moneda: 'USD',
+              permitido: true,
+              motivo: null,
+              aplicado: false,
+            },
+            destino: null,
+            referencia: null,
+          },
+        });
+      // Lo demás (programados, historial, chat del viaje de ejemplo) lo responde el servidor local.
+      return r.continue();
+    });
+    await page.route('**/datos/lugares/sugerencias*', (r) =>
+      r.fulfill({ json: { sugerencias: [{ id: 'ejemplo-1', texto: NUEVO.direccion }] } }),
+    );
+    await page.route('**/datos/lugares/punto/*', (r) =>
+      r.fulfill({
+        json: { punto: { lat: NUEVO.lat, lng: NUEVO.lng }, direccion: NUEVO.direccion },
+      }),
+    );
+    await page.goto('/app/ride?servicio=carro');
+    const boton = page.getByTestId('viaje-destino-cambiar');
+    await expect(boton).toBeVisible({ timeout: 45_000 });
+    const tarjeta = page.getByTestId('viaje-destino').locator('xpath=..');
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('cliente-destino-boton.png', { mask: tapar(page) });
+    await boton.click();
+    await page.getByTestId('viaje-destino-nuevo').fill(NUEVO.direccion.slice(0, 6));
+    await page.getByTestId('sugerencia-direccion-0').click({ timeout: 30_000 });
+    await page.getByTestId('viaje-destino-ver-precio').click();
+    await expect(page.getByTestId('viaje-destino-precio')).toBeVisible({ timeout: 30_000 });
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('cliente-cambiar-destino.png', { mask: tapar(page) });
+  });
+
+  test('driver-destino-cambiado', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    const v = viajeEjemplo();
+    await page.route('**/datos/conductor/operaciones/actual', (r) =>
+      r.fulfill({
+        json: {
+          operacion: {
+            id: VIAJE_EJEMPLO,
+            servicio_id: 'carro',
+            version: 3,
+            estado: 'en_curso',
+            origen_direccion: v.origen.direccion,
+            destino_direccion: lugar('Plaza Ejemplo 300', '300 Sample Plaza'),
+            origen_lat: v.origen.lat,
+            origen_lng: v.origen.lng,
+            destino_lat: 25.8,
+            destino_lng: -80.125,
+            pasajeros: 1,
+            metodo_pago: 'efectivo',
+            intentos_pin: 0,
+            pin_requerido: 1,
+            llego_en: null,
+            segundos_esperando: null,
+            espera_gratis_s: 120,
+            intentos_pin_quedan: 3,
+            total: 1780,
+            moneda: 'USD',
+            pasajero: lugar('Ana', 'Emma'),
+            cobrar_en_mano: 1780,
+            regalo_divoox: 0,
+            saldo_divoox: 0,
+            tarifa_servicio: 0,
+            comision_divoox: 0,
+            referencia: null,
+            en_mano: null,
+            partes: null,
+            efectivo_confirmado: null,
+            precio_zona: 0,
+            paradas: [],
+            espera_parada_gratis_s: 120,
+            menor_nombre: null,
+            viaje_fijo: 0,
+            mensajesSinLeer: 0,
+            ultimoMensaje: null,
+            destino_cambiado: {
+              id: 'cambio-ejemplo-1',
+              antes: v.destino.direccion,
+              despues: lugar('Plaza Ejemplo 300', '300 Sample Plaza'),
+              totalAntes: 1450,
+              totalDespues: 1780,
+              en: '2026-12-01 20:00:00',
+            },
+          },
+        },
+      }),
+    );
+    await page.goto('/driver');
+    const franja = page.getByTestId('viaje-destino-cambiado');
+    await expect(franja).toBeVisible({ timeout: 45_000 });
+    await franja.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(franja).toHaveScreenshot('driver-destino-cambiado.png');
   });
 });

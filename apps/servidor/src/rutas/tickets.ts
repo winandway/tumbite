@@ -23,6 +23,8 @@ import { SOY_CONTACTO, rangoPrefijo, topeReembolsoSinRevision } from '@tumbite/c
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { rutaSuperadmin } from '../superadmin';
+import { cuentaDelTicket } from '../cuentaDelTicket';
+import { LARGO_MAXIMO_REDACCION, mejorarRedaccion } from '../mejorarRedaccion';
 import {
   accesoDe,
   alcancePedidosDe,
@@ -739,6 +741,10 @@ tickets.get('/admin/ruta', async (c) => {
   return c.json({ ruta: await rutaSuperadmin(c.env) });
 });
 
+/** C-TICKET-ESPERA: un ticket que nació de anotarse en la lista de espera de una ciudad. */
+const GRUPO_ESPERA_SQL =
+  "(tickets.tipo IN ('espera_comensal', 'espera_restaurante', 'espera_repartidor'))";
+
 tickets.get('/admin/tickets', async (c) => {
   const u = exigir(c, 'admin');
   const estado = c.req.query('estado');
@@ -759,6 +765,10 @@ tickets.get('/admin/tickets', async (c) => {
     filtros.push('asignado_a = ?');
     valores.push(u.id);
   } else if (asignado === 'sin') filtros.push('asignado_a IS NULL');
+  // C-TICKET-ESPERA: las anotaciones en la lista de espera van aparte de quien pide ayuda.
+  const grupo = c.req.query('grupo');
+  if (grupo === 'espera') filtros.push(GRUPO_ESPERA_SQL);
+  else if (grupo === 'ayuda') filtros.push(`NOT ${GRUPO_ESPERA_SQL}`);
   // C-MONITOREO-SERVICIOS: el servicio de cada reclamo, calculado al leer (sin escribir nada).
   const servicio = c.req.query('servicio');
   if (servicio && servicio !== 'todos' && SERVICIOS_TICKET.includes(servicio)) {
@@ -780,7 +790,9 @@ tickets.get('/admin/tickets', async (c) => {
        operacion_id AS operacionId, ${SERVICIO_TICKET_SQL} AS servicio,
        creado_en AS creado, actualizado_en AS actualizado, prioridad, asignado_a AS asignadoA,
        (SELECT nombre FROM usuarios a WHERE a.id = tickets.asignado_a) AS asignadoNombre,
-       (SELECT texto FROM ticket_mensajes m WHERE m.ticket_id = tickets.id ORDER BY creado_en DESC, rowid DESC LIMIT 1) AS ultimo
+       (SELECT texto FROM ticket_mensajes m WHERE m.ticket_id = tickets.id ORDER BY creado_en DESC, rowid DESC LIMIT 1) AS ultimo,
+       -- C-TICKET-CUENTA: si quien escribió ya tiene cuenta (la enlazada o la de su correo).
+       (usuario_id IS NOT NULL OR EXISTS (SELECT 1 FROM usuarios cu WHERE cu.correo = tickets.correo)) AS tieneCuenta
        FROM tickets ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
        ORDER BY (estado = 'abierto') DESC,
          CASE prioridad WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
@@ -792,9 +804,21 @@ tickets.get('/admin/tickets', async (c) => {
     .prepare(`SELECT estado, COUNT(*) AS n FROM tickets WHERE 1 = 1${alc.sql} GROUP BY estado`)
     .bind(...alc.valores)
     .all<{ estado: string; n: number }>();
+  // C-TICKET-ESPERA: cuántos abiertos hay en cada grupo, para los números de los filtros.
+  const abiertosPorGrupo = await base(c)
+    .prepare(
+      `SELECT SUM(${GRUPO_ESPERA_SQL}) AS espera, SUM(NOT ${GRUPO_ESPERA_SQL}) AS ayuda
+         FROM tickets WHERE estado = 'abierto'${alc.sql}`,
+    )
+    .bind(...alc.valores)
+    .first<{ espera: number | null; ayuda: number | null }>();
   return c.json({
-    tickets: results,
+    tickets: results.map((r) => ({ ...r, tieneCuenta: Boolean(r.tieneCuenta) })),
     totales: Object.fromEntries(totales.map((t) => [t.estado, Number(t.n)])),
+    abiertosPorGrupo: {
+      espera: Number(abiertosPorGrupo?.espera ?? 0),
+      ayuda: Number(abiertosPorGrupo?.ayuda ?? 0),
+    },
   });
 });
 
@@ -1012,6 +1036,8 @@ tickets.get('/admin/tickets/:id', async (c) => {
       creado: t.creado_en,
       enlace: `/t/${t.codigo}`,
       mensajes: await mensajesDe(c.env, base(c), t.id),
+      // C-TICKET-CUENTA: la cuenta que coincide, calculada al leer (se pone al día sola).
+      cuenta: await cuentaDelTicket(base(c), t),
     },
   });
 });
@@ -1056,6 +1082,32 @@ tickets.post('/admin/tickets/:id/mensajes', async (c) => {
     ].join('\n'),
   });
   return c.json({ ok: true, mensajes: await mensajesDe(c.env, db, t.id) }, 201);
+});
+
+/**
+ * C-MEJORAR-REDACCION: el texto que Soporte escribió, corregido y más cálido en el idioma de la
+ * persona. No manda nada ni guarda nada del ticket: lo devuelve para que Soporte lo vea y decida.
+ */
+tickets.post('/admin/tickets/:id/mejorar', limiteIntentos(20, 60_000), async (c) => {
+  exigir(c, 'admin');
+  const { texto } = await leerCuerpo(
+    c,
+    z.object({ texto: z.string().trim().min(2).max(LARGO_MAXIMO_REDACCION) }),
+  );
+  const db = base(c);
+  const t = await db
+    .prepare('SELECT idioma FROM tickets WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ idioma: string }>();
+  if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
+  const mejorado = await mejorarRedaccion(c.env, db, texto, t.idioma === 'en' ? 'en' : 'es');
+  if (!mejorado)
+    throw new ErrorDatos(
+      'La mejora de redacción no está disponible en este momento. Tu texto quedó igual.',
+      undefined,
+      503,
+    );
+  return c.json({ texto: mejorado });
 });
 
 const esquemaCambioTicket = z

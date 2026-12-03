@@ -3,6 +3,8 @@ import { Icono } from './Icono';
 import {
   correoEjemplo,
   ErrorApi,
+  nombreRubro,
+  RUBROS_NEGOCIO,
   type Idioma,
   type TipoEspera,
   almacenNavegador,
@@ -11,6 +13,8 @@ import {
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { TEXTOS_SITIO } from './textos';
+import { CampoDireccion } from './CampoDireccion';
+import { type UbicacionElegida, UbicacionEspera } from './UbicacionEspera';
 
 const INICIAL = {
   nombre: '',
@@ -20,6 +24,10 @@ const INICIAL = {
   codigoPostal: '',
   negocio: '',
   vehiculo: '',
+  // C-ESPERA-TIPO-CLARO: lo del negocio.
+  rubro: '',
+  direccionNegocio: '',
+  telefonoNegocio: '',
 };
 
 /** Formulario de lista de espera. Nunca pierde lo escrito: si falla, todo se queda en pantalla. */
@@ -42,6 +50,10 @@ export function FormEspera({
   const [error, setError] = useState<{ mensaje: string; campo?: string } | null>(null);
   const id = useId();
   const v = b.valores;
+  // C-ESPERA-LUGAR-REAL: la ubicación (con su ciudad real) y el punto de la dirección del negocio.
+  const [ubicacion, setUbicacion] = useState<UbicacionElegida | null>(null);
+  const [puntoNegocio, setPuntoNegocio] = useState<{ lat: number; lng: number } | null>(null);
+  const negocio = tipo === 'restaurante';
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -52,7 +64,16 @@ export function FormEspera({
         tipo,
         idioma,
         ...v,
+        // Con su ubicación, la ciudad la pone el servidor con el punto (lo escrito no cuenta).
+        ciudad: ubicacion?.lugar ? '' : v.ciudad,
+        lat: ubicacion?.lugar ? ubicacion.lat : null,
+        lng: ubicacion?.lugar ? ubicacion.lng : null,
         vehiculo: tipo === 'repartidor' ? v.vehiculo : '',
+        rubro: negocio ? v.rubro : '',
+        direccionNegocio: negocio ? v.direccionNegocio : '',
+        telefonoNegocio: negocio ? v.telefonoNegocio : '',
+        negocioLat: negocio ? (puntoNegocio?.lat ?? null) : null,
+        negocioLng: negocio ? (puntoNegocio?.lng ?? null) : null,
       });
       await b.limpiar();
       setEstado('listo');
@@ -104,8 +125,50 @@ export function FormEspera({
           </button>
         </p>
       )}
-      {tipo === 'restaurante' &&
-        campo('negocio', v.negocio, t.negocio, { autoComplete: 'organization' })}
+      {negocio && campo('negocio', v.negocio, t.negocio, { autoComplete: 'organization' })}
+      {negocio && (
+        <div className="campo">
+          <label htmlFor={`${id}-rubro`}>{t.rubro}</label>
+          <select
+            id={`${id}-rubro`}
+            value={v.rubro}
+            onChange={(e) => b.cambiar('rubro', e.target.value)}
+            aria-invalid={error?.campo === 'rubro'}
+          >
+            <option value="">{t.elegir}</option>
+            {RUBROS_NEGOCIO.map((r) => (
+              <option key={r} value={r}>
+                {nombreRubro(r, idioma)}
+              </option>
+            ))}
+          </select>
+          {error?.campo === 'rubro' && <p className="error-campo">{error.mensaje}</p>}
+        </div>
+      )}
+      {negocio && (
+        <div className="campo">
+          <label htmlFor={`${id}-direccionNegocio`}>{t.direccionNegocio}</label>
+          <CampoDireccion
+            id={`${id}-direccionNegocio`}
+            valor={v.direccionNegocio}
+            cambiar={(x) => {
+              b.cambiar('direccionNegocio', x);
+              setPuntoNegocio(null);
+            }}
+            alElegir={(d) => {
+              b.cambiar('direccionNegocio', d.direccion);
+              setPuntoNegocio(d.punto);
+            }}
+            placeholder={t.direccionNegocio}
+          />
+          {error?.campo === 'direccionNegocio' && <p className="error-campo">{error.mensaje}</p>}
+        </div>
+      )}
+      {negocio &&
+        campo('telefonoNegocio', v.telefonoNegocio, t.telefonoNegocio, {
+          type: 'tel',
+          autoComplete: 'tel',
+        })}
       {campo('nombre', v.nombre, t.nombre, { autoComplete: 'name' })}
       {campo('correo', v.correo, t.correo, {
         type: 'email',
@@ -114,8 +177,11 @@ export function FormEspera({
       })}
       {tipo !== 'comensal' &&
         campo('telefono', v.telefono, t.telefono, { type: 'tel', autoComplete: 'tel' })}
+      <UbicacionEspera idioma={idioma} valor={ubicacion} cambiar={setUbicacion} />
       <div className="ld-dos">
-        {campo('ciudad', v.ciudad, t.ciudad, { autoComplete: 'address-level2' })}
+        {ubicacion?.lugar
+          ? null
+          : campo('ciudad', v.ciudad, t.ciudad, { autoComplete: 'address-level2' })}
         {campo('codigoPostal', v.codigoPostal, t.codigoPostal, {
           autoComplete: 'postal-code',
           inputMode: 'numeric',
@@ -130,6 +196,7 @@ export function FormEspera({
             id={`${id}-vehiculo`}
             value={v.vehiculo}
             onChange={(e) => b.cambiar('vehiculo', e.target.value)}
+            aria-invalid={error?.campo === 'vehiculo'}
           >
             <option value="">{t.elegir}</option>
             <option value="carro">{t.vehiculos.carro}</option>
@@ -137,6 +204,7 @@ export function FormEspera({
             <option value="bicicleta">{t.vehiculos.bicicleta}</option>
             <option value="otro">{t.vehiculos.otro}</option>
           </select>
+          {error?.campo === 'vehiculo' && <p className="error-campo">{error.mensaje}</p>}
         </div>
       )}
       {error && !error.campo && (

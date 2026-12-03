@@ -337,7 +337,7 @@ export async function borrarCuenta(
       .bind(u.id),
     db
       .prepare(
-        `UPDATE cambios_viaje SET paradas_json = '[]' WHERE operacion_id IN (${comoPasajero})`,
+        `UPDATE cambios_viaje SET paradas_json = '[]', destino_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
@@ -476,6 +476,13 @@ export async function borrarCuenta(
     // C-RECUPERAR-WHATSAPP: sus códigos para recuperar la cuenta y su rastro de recuperaciones.
     db.prepare('DELETE FROM codigos_recuperacion WHERE instr(usuarios, ?) > 0').bind(u.id),
     db.prepare('DELETE FROM auditoria_recuperacion WHERE usuario_id = ?').bind(u.id),
+    // C-ESPERA-APERTURA: sus pendientes de apertura (por su cuenta o por su anotación) se van con ella.
+    db
+      .prepare(
+        `DELETE FROM apertura_pendientes WHERE (origen = 'cuenta' AND destino_id = ?)
+           OR (origen = 'espera' AND destino_id IN (SELECT id FROM lista_espera WHERE correo = ?))`,
+      )
+      .bind(u.id, u.correo),
     db.prepare('DELETE FROM lista_espera WHERE correo = ?').bind(u.correo),
     // C-BORRADO-ESQUEMA: su correo en la lista de correos que rebotaron.
     db.prepare('DELETE FROM correos_rebotados WHERE correo = ?').bind(u.correo),
@@ -530,6 +537,10 @@ export async function borrarCuenta(
       'comercios_equipo',
     ].map((t) => db.prepare(`DELETE FROM ${t} WHERE usuario_id = ?`).bind(u.id)),
     db.prepare('DELETE FROM ajustes_seguridad WHERE cliente_id = ?').bind(u.id),
+    // C-CLIENTES-GERENTE-OFICIAL: el vínculo cliente ↔ Gerente oficial, sea quien sea el que se va.
+    db
+      .prepare('DELETE FROM clientes_de_gerente WHERE cliente_id = ?1 OR gerente_id = ?1')
+      .bind(u.id),
     db.prepare('DELETE FROM recorridos_compartidos WHERE repartidor_id = ?').bind(u.id),
     db.prepare('DELETE FROM pedidos_compartidos WHERE creado_por = ?').bind(u.id),
     // Lo que contó en un incidente (y dónde estaba) y en una apelación. El registro del hecho queda.

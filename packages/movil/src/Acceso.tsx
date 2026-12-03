@@ -54,6 +54,8 @@ import { ActivarPapel } from './ActivarPapel';
 import { SelectorLugar } from './SelectorLugar';
 import { marcarOtroPais } from './LugarCuenta';
 import { medirRegistro, referrerDeInstalacion } from './medicionMeta';
+import { appDeLaCuenta } from './appDeLaCuenta';
+import { abrirOtraApp } from './abrirOtraApp';
 
 const INICIAL = {
   nombre: '',
@@ -130,6 +132,7 @@ export function Acceso({
     sensibles: ['clave'],
     alSalir: alSalirTelefono,
   });
+  const [otraApp, setOtraApp] = useState<ReturnType<typeof appDeLaCuenta>>(null);
   const [error, setError] = useState<{ mensaje: string; campo?: string; codigo?: unknown } | null>(
     null,
   );
@@ -335,7 +338,10 @@ export function Acceso({
         ...(papelApp ? { cuentaUnica: true } : {}),
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
-        setError({ mensaje: t.rolEquivocado });
+        // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        setOtraApp(otra);
+        setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
       await b.limpiar();
@@ -362,7 +368,10 @@ export function Acceso({
         aceptaTerminosPapel: true,
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
-        setError({ mensaje: t.rolEquivocado });
+        // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        setOtraApp(otra);
+        setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
       setError(null);
@@ -462,7 +471,10 @@ export function Acceso({
         ...(installReferrer ? { origen: { installReferrer } } : {}),
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
-        setError({ mensaje: t.rolEquivocado });
+        // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        setOtraApp(otra);
+        setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
       // C-REGISTRO-OTRO-PAIS: dijo «Otro país»; al entrar no se le vuelve a preguntar dónde vive.
@@ -959,6 +971,14 @@ export function Acceso({
         >
           {mensajeGeneral}
         </Text>
+      ) : null}
+      {otraApp && mensajeGeneral === otraApp.mensaje ? (
+        <Boton
+          texto={otraApp.boton}
+          secundario
+          alTocar={() => abrirOtraApp(otraApp.enlace)}
+          testID="acceso-otra-app"
+        />
       ) : null}
       {terminos}
       {casillaSms}

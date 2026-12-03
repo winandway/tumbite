@@ -188,32 +188,25 @@ for (const idioma of ['es', 'en'] as const) {
     });
     await pr.goto('/driver');
     await pr.getByTestId('pestana-cuenta').click();
-    await pr.getByTestId('cuenta-vehiculo').click();
-    // Tramo 1 del registro (C-QUE-TE-FALTA): con el registro sin terminar, lo de después va plegado en
-    // «Más opciones».
-    const mas = pr.getByText(idioma === 'es' ? 'Más opciones' : 'More options', { exact: true });
-    if (
-      await mas
-        .waitFor({ timeout: 10_000 })
-        .then(() => true)
-        .catch(() => false)
-    )
-      await mas.click();
-    await pr
-      .getByText(idioma === 'es' ? 'Mi equipo e invitaciones' : 'My team and invitations')
-      .first()
-      .click();
+    // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): para el Gerente, «Mi equipo» va arriba de todo en Cuenta
+    // (antes era la fila diez, o quedaba plegada en «Más opciones» con el registro sin terminar).
+    await expect(pr.getByTestId('cuenta-lista-gerente')).toBeVisible({ timeout: 30_000 });
+    await pr.getByTestId('cuenta-mi-equipo').click();
     const lideres = pr.getByTestId('mi-equipo-lider');
     await expect(lideres).toBeVisible({ timeout: 30_000 });
     await expect(lideres).toContainText(C.equipo);
-    // C-EQUIPO-LIDER-CUENTA: los tres que se registraron con el código cuentan desde ese momento, y
-    // cada uno sale con su luz y qué le falta.
-    await expect(pr.getByTestId('equipo-registrados')).toContainText('3');
-    // C-FICHA-FALTA (30 nov 2026): los tres entraron con su código (directos) y a los tres les falta
-    // algo: «Le falta a mi equipo (3)»; al tocarla sale cada uno con su ficha detallada.
-    await expect(pr.getByTestId('equipo-directos')).toContainText('3');
-    await expect(pr.getByTestId('equipo-le-falta')).toContainText('3');
-    await pr.getByTestId('equipo-le-falta-abrir').click();
+    // C-EQUIPO-LIDER-CUENTA: los tres que se registraron con el código cuentan desde ese momento.
+    // C-ESTADO-MIEMBRO (2 dic 2026): arriba listos, con pendientes y conectados; registrados y directos
+    // en el resumen. Los tres entraron con su código (directos) y a los tres les falta algo.
+    const resumen = pr.getByTestId('equipo-resumen');
+    await expect(resumen).toContainText(idioma === 'es' ? 'Registrados: 3' : 'Signed up: 3');
+    await expect(resumen).toContainText(idioma === 'es' ? 'Directos: 3' : 'Direct: 3');
+    await expect(pr.getByTestId('equipo-con-pendientes')).toContainText('3');
+    await expect(pr.getByTestId('equipo-listos')).toContainText('0');
+    // Una sola lista; al tocar a una persona se abre su ficha con lo que le falta.
+    const primera = pr.locator('[data-testid^="equipo-abrir-"]').first();
+    await primera.click();
+    await expect(pr.locator('[data-testid^="equipo-ficha-"]').first()).toBeVisible();
     for (const nombre of C.miembros) await expect(lideres).toContainText(nombre);
     const sobraDriver = await pr.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

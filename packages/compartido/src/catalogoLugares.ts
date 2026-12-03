@@ -30,6 +30,8 @@ export type LugarCatalogo = {
   lng: number;
   /** Peso para ordenar: más alto = más poblado (sale del orden del archivo). */
   poblacion: number;
+  /** C-ESPERA-LUGAR-REAL: su puesto en el archivo (0 = el más poblado del estado). */
+  orden?: number;
 };
 
 export function rutaCatalogo(pais: PaisConCatalogo, estado: string | 'principales'): string {
@@ -64,6 +66,7 @@ export function leerArchivoCatalogo(
       lat: Number(f[3]) / 1000,
       lng: Number(f[4]) / 1000,
       poblacion: n - i,
+      orden: i,
     });
   });
   return lugares;
