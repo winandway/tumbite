@@ -32,16 +32,18 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - name: Veinte vueltas (diez por parte), sin reintentos
+        timeout-minutes: 50
+        run: >-
+          npm run recorrido -- ${{ matrix.prueba }} -g "\(en\)" --repeat-each=20 --retries=0
+          --shard=${{ matrix.parte }}/2 --max-failures=0 2>&1 | tee salida.txt; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Resumen
+        if: always()
         run: |
-          set +e
-          npm run recorrido -- ${{ matrix.prueba }} -g "\(en\)" --repeat-each=20 --retries=0 --shard=${{ matrix.parte }}/2 --max-failures=0 > salida.txt 2>&1
-          codigo=$?
-          tail -40 salida.txt
           {
             echo "### ${{ matrix.version }} · ${{ matrix.prueba }} · parte ${{ matrix.parte }}/2"
-            grep -E '^\s+[0-9]+ (passed|failed|flaky)' salida.txt || echo "sin resumen (código $codigo)"
+            grep -E '^\s+[0-9]+ (passed|failed|flaky|did not run)|✘|✓' salida.txt | tail -30 || echo "sin resumen"
           } >> "$GITHUB_STEP_SUMMARY"
-          exit $codigo
       - name: Rastros si falló
         if: failure()
         uses: actions/upload-artifact@v4
