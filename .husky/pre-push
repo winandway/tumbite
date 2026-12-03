@@ -1,1 +1,2 @@
-node scripts/verify/verify-en-fila.mjs
+# C-COMPUERTA-EN-FILA: el verify completo, en la fila única de la máquina (scripts/verify/en-fila.mjs).
+npm run verify

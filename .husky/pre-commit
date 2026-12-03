@@ -1,3 +1,2 @@
-npx lint-staged
-gitleaks git --pre-commit --staged --no-banner --redact
-npx vitest run --changed --passWithNoTests
+# C-COMPUERTA-EN-FILA: la compuerta del commit, en la misma fila única de la máquina.
+node scripts/verify/en-fila.mjs sh scripts/verify/compuerta-commit.sh

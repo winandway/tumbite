@@ -73,12 +73,12 @@ export function soltar(candado = CANDADO, pid = process.pid) {
 
 /** El aviso mientras se espera: quién va y desde cuándo. */
 export function avisoEspera(d, ahora = Date.now()) {
-  if (!d) return 'esperando turno de verify…';
+  if (!d) return 'esperando turno de la compuerta (otra sesión está verificando)…';
   const min = Math.max(0, Math.round((ahora - d.desde) / 60_000));
   const donde =
     String(d.carpeta ?? '')
       .split('/')
       .filter(Boolean)
       .pop() ?? 'otra sesión';
-  return `esperando turno de verify, va ${donde} (proceso ${d.pid}, hace ${min} min)`;
+  return `esperando turno de la compuerta (otra sesión está verificando: ${donde}, proceso ${d.pid}, hace ${min} min)`;
 }
