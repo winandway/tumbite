@@ -35,4 +35,13 @@ describe('C-INICIO-CUENTA-CARGADA', () => {
     );
     expect(cuerpo).toContain('await esperarQuieto(pulgar);');
   });
+  it('el corazón de favoritos: quieto antes del toque y nunca un segundo toque si ya cambió', () => {
+    const s = leer('e2e/recorrido/recorrido.spec.ts');
+    const tramo = s.slice(
+      s.indexOf('// Favoritos:'),
+      s.indexOf("await cli.goto('/app/favorites')"),
+    );
+    expect(tramo).toContain('await esperarQuieto(corazon);');
+    expect(tramo).toContain('if (!(await quitar.isVisible())) await corazon.click(');
+  });
 });

@@ -1,4 +1,4 @@
-import { dejarConectado, deslizar } from './deslizar';
+import { dejarConectado, deslizar, esperarQuieto } from './deslizar';
 import { execFileSync } from 'node:child_process';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { createHmac } from 'node:crypto';
@@ -1400,19 +1400,24 @@ for (const idioma of ['en', 'es'] as const) {
       `${idioma === 'en' ? 'Save to favorites' : 'Guardar en favoritos'}: ${restaurante}`,
     );
     await expect(corazon).toBeVisible({ timeout: 20_000 });
+    const quitar = cli.getByLabel(
+      `${idioma === 'en' ? 'Remove from favorites' : 'Quitar de favoritos'}: ${restaurante}`,
+    );
+    // C-INICIO-CUENTA-CARGADA (2 dic 2026): la lista se vuelve a dibujar cuando llega la búsqueda; un
+    // toque en ese instante cae en el corazón viejo y se pierde (vuelta 10 de 20: ningún PUT, la prueba
+    // esperó hasta su tope). Se espera el corazón quieto y se comprueba que el toque cambió el corazón;
+    // si no cambió, se vuelve a tocar, como una persona (nunca se toca si ya cambió: lo quitaría).
+    await esperarQuieto(corazon);
+    const guardado = cli.waitForResponse(
+      (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT' && r.ok(),
+    );
+    await expect(async () => {
+      if (!(await quitar.isVisible())) await corazon.click({ timeout: 3_000 });
+      await expect(quitar).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     // El corazón cambia al instante; se espera la respuesta del servidor antes de salir de la
     // pantalla (en staging, salir enseguida cortaba la petición y el favorito no se guardaba).
-    await Promise.all([
-      cli.waitForResponse(
-        (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT' && r.ok(),
-      ),
-      corazon.click(),
-    ]);
-    await expect(
-      cli.getByLabel(
-        `${idioma === 'en' ? 'Remove from favorites' : 'Quitar de favoritos'}: ${restaurante}`,
-      ),
-    ).toBeVisible({ timeout: 20_000 });
+    await guardado;
     await cli.goto('/app/favorites');
     await expect(cli.getByText(restaurante).first()).toBeVisible({ timeout: 20_000 });
     await foto(cli, 'cliente-favoritos');
