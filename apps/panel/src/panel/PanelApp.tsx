@@ -87,6 +87,7 @@ import { SuperAprobaciones } from './SuperAprobaciones';
 import { SuperPiloto } from './SuperPiloto';
 import { SuperRewards } from './SuperRewards';
 import { SuperBanners } from './SuperBanners';
+import { SuperGastos } from './SuperGastos';
 import { SuperRegalosDivoox } from './SuperRegalosDivoox';
 import { SuperSaldoConductores } from './SuperSaldoConductores';
 import { SuperSaldoClientes } from './SuperSaldoClientes';
@@ -214,6 +215,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-HORARIO-EMPLEADO: Configuración del superadmin (Horario; «Equipo interno» se suma aquí).
   if (sub === '/configuration')
     return <SuperConfiguracion idioma={idioma} base={base} miId={usuario.id} />;
+  // C-GASTOS-ENVIOS: cuánto se gasta en envíos (solo calcula).
+  if (sub === '/costs') return <SuperGastos idioma={idioma} />;
   if (sub === '/moto') return <SuperMoto base={base} idioma={idioma} />;
   if (sub === '/team') return <SuperEquipo base={base} idioma={idioma} miId={usuario.id} />;
   if (sub === '/approvals')

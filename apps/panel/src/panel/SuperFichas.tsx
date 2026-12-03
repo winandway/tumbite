@@ -1,5 +1,6 @@
 import { Insignia } from './diseno/Insignia';
 import { ActividadCuenta } from './ActividadCuenta';
+import { MensajesCuenta } from './MensajesCuenta';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fechaSuper } from './horario';
 import { ImportarMenu } from './ImportarMenu';
@@ -1821,6 +1822,8 @@ export function SuperRepartidor({
         idioma={idioma}
         recarga={vueltaActividad}
       />
+      {/* C-HISTORIAL-COMUNICACIONES: todo lo que se le envió y lo que se conversó con él. */}
+      <MensajesCuenta ruta={`/datos/admin/repartidores/${id}/mensajes`} idioma={idioma} />
       {/* C-HISTORIAL-DINERO: cada viaje con su pago, comisión y lo que recibió; recargas y regalos. */}
       <HistorialDinero persona={id} idioma={idioma} />
       <div className="tarjeta-form">
@@ -2062,6 +2065,8 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
         idioma={idioma}
         recarga={vueltaActividad}
       />
+      {/* C-HISTORIAL-COMUNICACIONES: todo lo que se le envió y lo que se conversó con ella. */}
+      <MensajesCuenta ruta={`/datos/admin/clientes/${id}/mensajes`} idioma={idioma} />
       {/* C-HISTORIAL-DINERO: cada viaje con su pago, regalo usado y comisiones; recargas y regalos. */}
       <HistorialDinero persona={c.id} idioma={idioma} />
       <div className="tarjeta-form">
@@ -2165,6 +2170,8 @@ export function SuperRestaurante({
       </p>
       <KycFicha base={base} kyc={r.kyc} idioma={idioma} />
       <HistorialCorreo lista={r.historialCorreo} idioma={idioma} />
+      {/* C-HISTORIAL-COMUNICACIONES: lo que se le envió al comercio y lo conversado con él. */}
+      <MensajesCuenta ruta={`/datos/admin/restaurantes/${id}/mensajes`} idioma={idioma} />
       <ul className="super-tarjetas">
         <li className="super-tarjeta">
           <span>{t.pedidos30}</span>

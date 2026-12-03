@@ -192,6 +192,8 @@ import { saludWhatsappEntrante } from './whatsappEntrante';
 import { whatsappFaltaRutas } from './rutas/whatsappFalta';
 import { avisosWhatsappRutas } from './rutas/avisosWhatsapp';
 import { rastroRutas } from './rutas/rastro';
+import { comunicacionesRutas } from './rutas/comunicaciones';
+import { gastosRutas } from './rutas/gastos';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
 import { historialDineroRutas } from './rutas/historialDinero';
@@ -976,6 +978,10 @@ app.route('/datos/cuentas', cuentas);
 // C-WHATSAPP-ENTREGA: el aviso de estados de Meta (firmado; sin sesión).
 app.route('/datos', whatsappAviso);
 app.route('/datos', rastroRutas);
+// C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de las fichas (antes de las fichas).
+app.route('/datos', comunicacionesRutas);
+// C-GASTOS-ENVIOS: la sección «Gastos» del superadmin (solo calcula; nunca frena un envío).
+app.route('/datos', gastosRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);
