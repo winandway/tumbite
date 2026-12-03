@@ -207,6 +207,15 @@ export const TEXTOS_MOTO = {
     cancelarGratis: 'Cancelar es gratis por ahora',
     cancelarCargo: 'Si cancelas ahora pagas',
     cargoCobrado: 'Se cobrará en tu próximo viaje:',
+    // C-CANCELACION-JUSTA (2 dic 2026, Richard): el cargo dice por qué, y va entero al conductor.
+    cancelarCargoKm: (m: string, km: number) =>
+      `Si cancelas ahora pagas ${m}, porque tu conductor ya recorrió ${km.toFixed(1).replace('.', ',')} km para buscarte.`,
+    cancelarParaQuien: 'Ese monto va completo a tu conductor por el camino que ya hizo.',
+    cancelarConfirmar: (m: string) => `Cancelar y pagar ${m}`,
+    cancelarSeguir: 'No, seguir esperando',
+    cargoConSaldo: (m: string) => `Pagaste ${m} con tu Saldo Divoox. Tu conductor ya lo recibió.`,
+    cargoPendiente: (m: string) =>
+      `Quedan ${m} pendientes. Los pagas al recargar tu saldo o en tu próximo viaje, y tu conductor los recibe en ese momento.`,
     etiquetaRecogida: 'Recogida',
     etiquetaDestino: 'Destino',
     etiquetaConductor: 'Tu conductor',
@@ -435,6 +444,15 @@ export const TEXTOS_MOTO = {
     cancelarGratis: 'Canceling is free for now',
     cancelarCargo: 'If you cancel now you pay',
     cargoCobrado: 'It will be charged on your next ride:',
+    cancelarCargoKm: (m: string, km: number) =>
+      `If you cancel now you pay ${m}, because your driver already drove ${km.toFixed(1)} km to pick you up.`,
+    cancelarParaQuien: 'That amount goes entirely to your driver for the distance already driven.',
+    cancelarConfirmar: (m: string) => `Cancel and pay ${m}`,
+    cancelarSeguir: 'No, keep waiting',
+    cargoConSaldo: (m: string) =>
+      `You paid ${m} with your Divoox Balance. Your driver already got it.`,
+    cargoPendiente: (m: string) =>
+      `${m} is pending. You pay it when you top up your balance or on your next ride, and your driver gets it then.`,
     etiquetaRecogida: 'Pickup',
     etiquetaDestino: 'Destination',
     etiquetaConductor: 'Your driver',

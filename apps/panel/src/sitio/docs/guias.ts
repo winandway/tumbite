@@ -11,6 +11,7 @@ import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServic
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
+import { GUIAS_CANCELACION } from './cancelacionJusta';
 import { GUIAS_AVISOS_QUE_RECIBES } from './avisosQueRecibes';
 import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
@@ -12085,6 +12086,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const espera = idioma === 'es' ? GUIA_ESPERA.es : GUIA_ESPERA.en;
   // C-AVISOS-VIAJE: qué avisos recibe el pasajero en cada paso de su viaje.
   const avisosViaje = idioma === 'es' ? GUIA_AVISOS_VIAJE.es : GUIA_AVISOS_VIAJE.en;
+  // C-CANCELACION-JUSTA: cuándo es gratis cancelar y cómo cobra el conductor las cancelaciones.
+  const cancelacion = idioma === 'es' ? GUIAS_CANCELACION.es : GUIAS_CANCELACION.en;
   // C-AVISOS-COMIDA y C-SALDO-BAJO: «Qué avisos recibes», una guía por actor.
   const avisosActor = idioma === 'es' ? GUIAS_AVISOS_QUE_RECIBES.es : GUIAS_AVISOS_QUE_RECIBES.en;
   // C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox, para el pasajero y para el conductor.
@@ -12112,6 +12115,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...carro.pasajero,
           espera,
           avisosViaje,
+          cancelacion.pasajero,
           avisosActor.cliente,
           ...tarifaPasajero,
           ...precioZona,
@@ -12128,6 +12132,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...fotoCara,
           avisosActor.conductor,
+          cancelacion.conductor,
           ...moto.conductor,
           ...carro.conductor,
           ...tarifaConductor,
