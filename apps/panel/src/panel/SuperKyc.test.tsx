@@ -176,6 +176,26 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     );
   });
 
+  it('C-PENDIENTES-SOLO-NUEVOS: «Le falta algo» va justo después de Pendientes, con su contador y su explicación', async () => {
+    const llamadas = bandeja([fila()], { pendiente: 0, le_falta_algo: 2, aprobado: 4 });
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    await screen.findByRole('tab', { name: 'Le falta algo (2)' });
+    const pestanas = screen
+      .getAllByRole('tab')
+      .map((t) => t.textContent)
+      .filter((x) => !x?.startsWith('Divoox'));
+    expect(pestanas.slice(0, 2)).toEqual(['Pendientes (0)', 'Le falta algo (2)']);
+    await userEvent.click(screen.getByRole('tab', { name: 'Le falta algo (2)' }));
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=le_falta_algo'))).toBe(
+        true,
+      ),
+    );
+    expect(
+      screen.getByText(/Ya pueden trabajar y tienen algo extra por revisar/),
+    ).toBeInTheDocument();
+  });
+
   it('el buscador sugiere desde la primera letra y dice si lo buscado está en otra pestaña', async () => {
     const llamadas = servidor((url) => {
       if (url.startsWith('/datos/admin/kyc?'))

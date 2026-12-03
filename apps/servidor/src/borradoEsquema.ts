@@ -182,7 +182,6 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   rewards_eventos: 'historial',
   ruta_asignaciones: 'historial',
   rutina_salidas: 'historial',
-  sms_enviados: 'historial',
   solicitudes_cancelacion: 'historial',
   turnos_repartidor: 'historial',
   vehiculo_revisiones: 'historial',

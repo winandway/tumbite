@@ -108,6 +108,7 @@ const es = {
     // C-BANNERS: el administrador de banners del inicio de la app.
     banners: 'Banners de la app',
     configuration: 'Configuración',
+    costs: 'Gastos',
   },
   bienvenidaRest: 'Desde aquí manejas tu comercio en Divoox.',
   bienvenidaAdmin: 'Panel de administración de Divoox.',
@@ -221,6 +222,7 @@ const en: T = {
     rewards: 'Rewards',
     banners: 'App banners',
     configuration: 'Configuration',
+    costs: 'Costs',
   },
   bienvenidaRest: 'Manage your business on Divoox from here.',
   bienvenidaAdmin: 'Divoox admin dashboard.',

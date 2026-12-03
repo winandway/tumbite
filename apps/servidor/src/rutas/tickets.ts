@@ -1041,6 +1041,8 @@ tickets.post('/admin/tickets/:id/mensajes', async (c) => {
   await enviarCorreo(c.env, {
     de: REMITENTE_DE[t.tipo],
     para: t.correo,
+    // C-HISTORIAL-COMUNICACIONES: la respuesta ya queda en el ticket (ticket_mensajes); no se repite.
+    historial: false,
     asunto: en ? `New reply · ${t.asunto}` : `Nueva respuesta · ${t.asunto}`,
     texto: [
       en ? `Hi ${t.nombre},` : `Hola, ${t.nombre}.`,

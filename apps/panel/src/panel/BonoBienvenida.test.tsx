@@ -47,4 +47,17 @@ describe('C-BONO-VISIBLE en el panel', () => {
     for (const a of ['SuperKyc.tsx', 'KycSimple.tsx'])
       expect(readFileSync(join(__dirname, a), 'utf8'), a).toContain('<BonoBienvenidaLinea');
   });
+
+  it('C-BONO-UNA-VEZ: quien quedó sin bono por el tope del día está «pendiente», nunca «no le toca»', () => {
+    render(
+      <BonoBienvenidaLinea
+        bono={{ estado: 'pendiente', motivo: 'tope_ciudad', monto: 500, moneda: 'USD' }}
+        idioma="es"
+      />,
+    );
+    const b = screen.getByTestId('bono-bienvenida');
+    expect(b.textContent).toContain('Bono de bienvenida: 5 USD pendiente');
+    expect(b.textContent).not.toMatch(/no le toca/);
+    expect(b.querySelector('.insignia')?.getAttribute('data-tono')).toBe('pendiente');
+  });
 });
