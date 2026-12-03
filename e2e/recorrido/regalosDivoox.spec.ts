@@ -508,6 +508,12 @@ for (const idioma of ['es', 'en'] as const) {
         });
       await tabla.getByRole('button').first().click();
       await sp.getByTestId('saldo-carga').locator('input[type="number"]').fill('5');
+      // C-BONO-UNA-VEZ: este conductor ya recibió su bono, así que la carga va como corrección del
+      // equipo (el motivo «Regalo de arranque» la rechazaría: el bono es uno solo por cuenta).
+      await sp
+        .getByTestId('saldo-carga')
+        .locator('select')
+        .selectOption(idioma === 'es' ? 'Corrección del equipo' : 'Team correction');
       await sp
         .getByRole('button', { name: idioma === 'es' ? 'Revisar la carga' : 'Review the top-up' })
         .click();

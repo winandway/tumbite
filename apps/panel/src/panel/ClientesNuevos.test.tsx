@@ -19,7 +19,7 @@ describe('C-CLIENTES-PANEL en el panel', () => {
       HTMLElement,
     ];
     expect(ciudad.textContent).toBe('Ciudad de EjemploHoy8Ayer3Esta semana11Este mes8Mes pasado4');
-    expect(sinCiudad.textContent).toContain('Sin ciudad todavía');
+    expect(sinCiudad.textContent).toContain('Pueblo de Ejemplo · sin servicio');
     const filas = screen.getAllByTestId('cliente-nuevo');
     expect(filas).toHaveLength(3);
     const [ana, luis, sara] = filas as [HTMLElement, HTMLElement, HTMLElement];
@@ -38,7 +38,7 @@ describe('C-CLIENTES-PANEL en el panel', () => {
     expect(within(luis).queryByTestId('cliente-nuevo-hoy')).toBeTruthy();
     expect(within(sara).queryByTestId('cliente-nuevo-hoy')).toBeNull();
     expect(sara.textContent).toContain('Código de Gerente');
-    expect(sara.textContent).toContain('Sin ciudad todavía');
+    expect(sara.textContent).toContain('Pueblo de Ejemplo · sin servicio');
     expect(sara.textContent).toContain('Ese celular ya lo recibió en otra cuenta');
     expect(within(sara).getByTestId('cliente-activo').textContent).toBe('Suspendido');
   });
@@ -50,5 +50,18 @@ describe('C-CLIENTES-PANEL en el panel', () => {
     expect(caja.textContent).toContain('Meta ad');
     expect(caja.textContent).toContain('It arrives as soon as they confirm their phone');
     expect(caja.textContent).not.toMatch(/Hoy|Directo|Sin pedidos/);
+  });
+
+  it('C-CLIENTES-CIUDAD-REAL: alarma si entra alguien sin ningún dato de ciudad', () => {
+    render(
+      <ClientesNuevos
+        base="/panel/x"
+        idioma="es"
+        datosFijos={{ ...CLIENTES_NUEVOS_EJEMPLO, sinCiudad7d: 2 }}
+      />,
+    );
+    expect(screen.getByTestId('alarma-sin-ciudad').textContent).toContain(
+      '2 clientes nuevos de esta semana sin ningún dato de ciudad',
+    );
   });
 });

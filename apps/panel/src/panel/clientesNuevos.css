@@ -116,3 +116,45 @@
   font-size: 1.05rem;
   color: var(--pd-negro, #101010);
 }
+
+/* C-BONO-FALTA-CELULAR: «Sin celular confirmado: N» lleva a esa lista; el botón de Soporte debajo del bono. */
+.cn-sin-celular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: var(--pd-blanco, #ffffff);
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.08);
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.cn-sin-celular strong {
+  color: var(--pd-pendiente, #92400e);
+}
+.cn-sin-celular span {
+  color: var(--pd-gris, #666b73);
+  font-size: 0.875rem;
+}
+.cn-sin-celular.activo {
+  background: var(--pd-pendiente-fondo, #fffbeb);
+}
+.cn-sin-celular:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 2px;
+}
+.reenviar-codigo {
+  margin: 6px 0 0;
+}
+.reenviar-codigo .boton {
+  white-space: normal;
+  text-align: left;
+}
+.reenviar-codigo p {
+  margin: 6px 0 0;
+}

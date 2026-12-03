@@ -2172,6 +2172,178 @@ const rastroActividad: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// ───────── C-GASTOS-ENVIOS: la sección «Gastos» (2 dic 2026) ─────────
+const gastosEnvios: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'sending-costs',
+    titulo: 'Gastos: cuánto cuestan los envíos y cómo cuadran con la factura',
+    resumen:
+      'Cómo leer lo que se gasta hoy, en la semana, en el mes y en el periodo de factura en WhatsApp, SMS, correo, avisos al celular, inteligencia artificial y gastos fijos, qué sale gratis y cómo se cuadra contra la factura real.',
+    explicacion: [
+      '«Gastos» está en el menú, en el grupo de Sistema y configuración. Solo calcula: cuenta lo que ya se envió y lo multiplica por la tarifa de cada proveedor. Nunca frena un mensaje ni le pone tope.',
+      'Arriba van cuatro tarjetas: hoy, esta semana, este mes y el periodo de factura. Cada una suma los envíos y la parte que le toca de los gastos fijos. Al tocar una tarjeta, el detalle de abajo cambia a ese periodo.',
+      'El detalle dice cada canal, el tipo de mensaje, el mercado o país, cuántos salieron, la tarifa y el costo. WhatsApp se cobra por mensaje entregado, según su categoría (código de verificación, aviso de utilidad, promoción o respuesta de soporte) y el país de quien lo recibe. Lo que todavía no tiene confirmación de entrega se ve aparte y no se cobra hasta entregarse.',
+      'Lo que sale gratis: lo que la persona nos escribe por WhatsApp nunca se cobra. Las respuestas de texto dentro de las 24 horas son gratis hasta 1.000 por mes en cada número, y desde la 1.001 se cobran. Las plantillas de utilidad mandadas con la ventana abierta se cobran desde el 1 de octubre de 2026. El correo va incluido en el plan del sitio y los avisos al celular no cobran por envío.',
+      'El cuadre pone cada factura real al lado de lo que calcula el sistema para esos mismos días. Si no cuadra, dice la diferencia. Las razones más comunes: mensajes entregados cuya confirmación no llegó, mensajes enviados desde la app de WhatsApp Business o el administrador de Meta, impuestos del país de la tarjeta, y que Meta corta el día con la zona horaria de su cuenta.',
+      'En «Tarifas, fijos y facturas» se cambia la tabla de Meta cuando publique otra, las tarifas de SMS por proveedor y país, los gastos fijos (por mes, por año o una sola vez), las facturas reales y el inicio del periodo de factura. Lo que se escribe queda guardado como borrador hasta tocar «Guardar». «Volver a las tarifas oficiales» pone otra vez las de Meta y Twilio con que nació la sección.',
+      'Mirar esta sección no escribe nada en la base.',
+    ],
+    capturas: [
+      {
+        archivo: 'gastos-resumen-es.webp',
+        alt: 'Sección «Gastos» con las tarjetas de hoy, la semana, el mes y el periodo de factura, y el detalle del mes por canal, tipo y mercado.',
+        pie: 'Lo gastado por periodo y el detalle de cada envío.',
+      },
+      {
+        archivo: 'gastos-cuadre-es.webp',
+        alt: 'Las tarjetas «Lo que sale gratis» y «Cuadre contra la factura» con una factura de ejemplo de WhatsApp.',
+        pie: 'Lo que no se cobra y el cuadre contra la factura real.',
+      },
+      {
+        archivo: 'gastos-tarifas-es.webp',
+        alt: 'El editor de tarifas con el inicio del periodo de factura, los gastos fijos, las facturas, los SMS por país y la tabla de WhatsApp por mercado.',
+        pie: 'Las tarifas, los gastos fijos y las facturas se cambian aquí.',
+      },
+    ],
+    preguntas: [
+      '¿Cuánto estamos gastando en WhatsApp?',
+      '¿Se cobran las conversaciones por WhatsApp?',
+      '¿Por qué la factura de Meta no cuadra?',
+      '¿Dónde anoto un gasto fijo nuevo?',
+    ],
+    pasos: [
+      'En el menú, entra a «Gastos».',
+      'Toca el periodo que quieres ver: hoy, semana, mes o factura.',
+      'Baja a «Cuadre contra la factura» para compararlo con lo cobrado.',
+      'Para anotar una factura o cambiar una tarifa, abre «Tarifas, fijos y facturas» y toca «Guardar».',
+    ],
+  },
+  en: {
+    id: 'sending-costs',
+    titulo: 'Costs: what sending costs and how it matches the invoice',
+    resumen:
+      'How to read what is spent today, this week, this month and in the billing period on WhatsApp, SMS, email, phone notifications, artificial intelligence and fixed costs, what is free, and how it is checked against the actual invoice.',
+    explicacion: [
+      '“Costs” is in the menu, in the System and configuration group. It only calculates: it counts what was already sent and multiplies it by each provider’s rate. It never holds back or caps a message.',
+      'At the top there are four cards: today, this week, this month and the billing period. Each adds up the messages sent and its share of fixed costs. Tap a card to switch the breakdown below to that period.',
+      'The breakdown shows each channel, the message type, the market or country, how many went out, the rate and the cost. WhatsApp charges per delivered message, by category (verification code, utility notice, promotion or support reply) and the recipient’s country. Messages still without delivery confirmation are shown separately and are not charged until delivered.',
+      'What is free: messages people write to us on WhatsApp are never charged. Free-form replies within 24 hours are free up to 1,000 per month per number, and charged from the 1,001st. Utility templates sent while the window is open are charged since October 1, 2026. Email is included in the site plan, and phone notifications have no per-message charge.',
+      'The check puts each actual invoice next to what the system calculates for those same days. If it doesn’t match, it shows the difference. The most common reasons: delivered messages whose confirmation never arrived, messages sent from the WhatsApp Business app or Meta’s manager, taxes in the card’s country, and Meta cutting days by its account’s time zone.',
+      'In “Rates, fixed costs and invoices” you can update Meta’s table when it publishes a new one, SMS rates by provider and country, fixed costs (monthly, yearly or one time), actual invoices and the billing period start. What you type is kept as a draft until you tap “Save.” “Back to the official rates” restores the Meta and Twilio rates the section started with.',
+      'Viewing this section writes nothing to the database.',
+    ],
+    capturas: [
+      {
+        archivo: 'gastos-resumen-en.webp',
+        alt: 'The “Costs” section with today, this week, this month and billing period cards, and the month’s breakdown by channel, type and market.',
+        pie: 'Spending by period and the breakdown of every message.',
+      },
+      {
+        archivo: 'gastos-cuadre-en.webp',
+        alt: 'The “What’s free” and “Check against the invoice” cards with a sample WhatsApp invoice.',
+        pie: 'What isn’t charged and the check against the actual invoice.',
+      },
+      {
+        archivo: 'gastos-tarifas-en.webp',
+        alt: 'The rates editor with the billing period start, fixed costs, invoices, SMS by country and the WhatsApp table by market.',
+        pie: 'Rates, fixed costs and invoices are changed here.',
+      },
+    ],
+    preguntas: [
+      'How much are we spending on WhatsApp?',
+      'Are WhatsApp conversations charged?',
+      'Why doesn’t Meta’s invoice match?',
+      'Where do I record a new fixed cost?',
+    ],
+    pasos: [
+      'In the menu, go to “Costs.”',
+      'Tap the period you want: today, week, month or billing.',
+      'Scroll to “Check against the invoice” to compare it with what was charged.',
+      'To record an invoice or change a rate, open “Rates, fixed costs and invoices” and tap “Save.”',
+    ],
+  },
+};
+
+// ───────── C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de la ficha (2 dic 2026) ─────────
+const mensajesCuenta: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'user-messages-history',
+    titulo: 'Mensajes: todo lo que se le envió a una persona y lo que se conversó con ella',
+    resumen:
+      'Cómo ver, en la ficha de un cliente, un conductor, un comercio o un Gerente de Zona, cada correo, SMS, WhatsApp, aviso al celular, conversación de soporte, ticket y chat del pedido, en una sola lista.',
+    explicacion: [
+      'En la ficha de cada persona hay una pestaña «Mensajes». Se abre tocando su título. Junta en una sola lista, del más nuevo al más viejo, todo lo que Divoox le mandó y todo lo que se habló con ella: correos, SMS, WhatsApp, avisos al celular, el chat de soporte con Camila o con el equipo, los tickets y el chat de sus pedidos y viajes.',
+      'Cada mensaje dice el canal, si se le envió o si lo escribió ella, quién lo mandó (Divoox, Camila, Soporte, la persona o la otra parte del pedido), la fecha y la hora, y cómo quedó: enviado, entregado, leído, no salió o rebotó. Los tickets y el chat del pedido llevan su referencia.',
+      'Los botones de arriba filtran por canal. Por ejemplo, «Correo» deja solo los correos. Un texto largo se ve cortado; «Ver el texto completo» lo abre entero.',
+      'Por seguridad, los códigos para entrar o confirmar el celular y los enlaces que llevan una llave se ven tapados con puntos. Nadie del equipo puede entrar a una cuenta con lo que ve aquí.',
+      'Los correos y el texto de los SMS se guardan desde el 2 de diciembre de 2026. Un SMS de antes dice «texto no guardado». Los avisos al celular se ven por 30 días. Si la persona borra su cuenta, sus mensajes se borran con ella.',
+      'Mirar esta pestaña no cambia nada ni le avisa a la persona.',
+    ],
+    capturas: [
+      {
+        archivo: 'mensajes-cuenta-todo-es.webp',
+        alt: 'Pestaña «Mensajes» de la ficha de una clienta de El Vigía con avisos al celular, chat del pedido, WhatsApp, correo, chat de soporte, tickets y un SMS con el código tapado.',
+        pie: 'Todo lo que se le envió y lo que se conversó con la persona, del más nuevo al más viejo.',
+      },
+      {
+        archivo: 'mensajes-cuenta-filtro-es.webp',
+        alt: 'Pestaña «Mensajes» con el filtro «Correo» elegido y el recibo de un pedido abierto completo.',
+        pie: 'El filtro por canal y el texto completo de un correo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué correos se le mandaron a un cliente?',
+      '¿Le llegó el código por SMS a un conductor?',
+      '¿Qué le dijo Camila a esta persona?',
+      '¿Qué se habló en el chat de un pedido?',
+    ],
+    pasos: [
+      'Abre la ficha de la persona: cliente, conductor o comercio.',
+      'Toca «Mensajes».',
+      'Elige un canal arriba si buscas algo en particular.',
+      'Toca «Ver el texto completo» para leer un mensaje largo.',
+    ],
+  },
+  en: {
+    id: 'user-messages-history',
+    titulo: 'Messages: everything sent to a person and every conversation with them',
+    resumen:
+      'How to see, on a customer, driver, store or Zone Manager file, every email, SMS, WhatsApp, phone notification, support conversation, ticket and order chat in one list.',
+    explicacion: [
+      'Every person’s file has a “Messages” tab. Tap its title to open it. It gathers in one list, newest first, everything Divoox sent them and every conversation with them: emails, SMS, WhatsApp, phone notifications, support chat with Camila or the team, tickets, and the chat of their orders and rides.',
+      'Each message shows the channel, whether it was sent to them or written by them, who sent it (Divoox, Camila, Support, the person or the other party of the order), the date and time, and how it ended up: sent, delivered, read, not sent or bounced. Tickets and order chats show their reference.',
+      'The buttons at the top filter by channel. For example, “Email” shows only emails. Long text is cut short; “Show full text” opens it in full.',
+      'For security, sign-in and phone confirmation codes, and links that carry a key, are hidden with dots. No one on the team can get into an account with what they see here.',
+      'Emails and SMS text are saved starting December 2, 2026. An earlier SMS says “text not saved.” Phone notifications are kept for 30 days. If the person deletes their account, their messages are deleted with it.',
+      'Viewing this tab changes nothing and doesn’t notify the person.',
+    ],
+    capturas: [
+      {
+        archivo: 'mensajes-cuenta-todo-en.webp',
+        alt: 'The “Messages” tab on a Novi, Michigan customer file with phone notifications, order chat, WhatsApp, email, support chat, tickets and an SMS with the code hidden.',
+        pie: 'Everything sent to the person and every conversation with them, newest first.',
+      },
+      {
+        archivo: 'mensajes-cuenta-filtro-en.webp',
+        alt: 'The “Messages” tab with the “Email” filter selected and an order receipt opened in full.',
+        pie: 'The channel filter and the full text of an email.',
+      },
+    ],
+    preguntas: [
+      'Which emails were sent to a customer?',
+      'Did a driver get the SMS code?',
+      'What did Camila tell this person?',
+      'What was said in an order chat?',
+    ],
+    pasos: [
+      'Open the person’s file: customer, driver or store.',
+      'Tap “Messages.”',
+      'Pick a channel at the top if you’re looking for something specific.',
+      'Tap “Show full text” to read a long message.',
+    ],
+  },
+};
+
 // ───────────────────── Saldo de restaurantes (C-SALDO-RESTAURANTE, 22 nov 2026) — Venezuela ─────────
 
 const capSaldoRest = (idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
@@ -3889,6 +4061,9 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Soporte' : 'Support',
       guias: [
         de(camilaBuzon),
+        de(mensajesCuenta),
+        // C-GASTOS-ENVIOS: cuánto cuestan los envíos.
+        de(gastosEnvios),
         de(verificacionesEnVivo),
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.

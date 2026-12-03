@@ -1,3 +1,4 @@
+import { porDecidirQuePuedenTrabajar } from '../aprobadosNoElegibles';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
 import { cargoDeUsuario, gerentesDeVarios } from '../gerentesZona';
@@ -7,6 +8,7 @@ import {
   CLAVE_PAISES,
   canalesPara,
   gastoHoy,
+  mandarCodigo,
   paisesApagados,
   presupuestoSmsDia,
   topeCodigosDia,
@@ -591,6 +593,14 @@ kyc.get('/admin/kyc', async (c) => {
   };
   const despues = (c.req.query('despues') ?? '').slice(0, 120);
   const db = base(c);
+  // C-PENDIENTES-SOLO-NUEVOS: quien ya puede trabajar sale de Pendientes (va a «Le falta algo»).
+  const filtrosConLuz = {
+    ...filtros,
+    puedenTrabajar:
+      !despues || filtros.estado === 'pendiente' || filtros.estado === 'le_falta_algo'
+        ? await porDecidirQuePuedenTrabajar(db)
+        : '[]',
+  };
   // C-VERIFICACIONES-SIN-ENVIAR: quien se registró y no mandó sus fotos sale de las cuentas (no de
   // la tabla de verificaciones), con los mismos filtros y el alcance sobre la persona.
   const deCuentas = {
@@ -600,7 +610,7 @@ kyc.get('/admin/kyc', async (c) => {
   const totales = despues
     ? null
     : await (async () => {
-        const t = consultaTotales(filtros);
+        const t = consultaTotales(filtrosConLuz);
         const s = consultaTotalSinEnviar(deCuentas);
         const [porEstado, sinEnviar] = await db.batch<{ estado?: string; n: number }>([
           db.prepare(t.sql).bind(...t.valores),
@@ -633,7 +643,7 @@ kyc.get('/admin/kyc', async (c) => {
       totales,
     });
   }
-  const p = consultaPagina(filtros, despues);
+  const p = consultaPagina(filtrosConLuz, despues);
   const { results } = await db
     .prepare(p.sql)
     .bind(...p.valores)
@@ -1366,6 +1376,66 @@ kyc.post('/admin/usuarios/:id/telefono/confirmar', async (c) => {
   // tiene encendida) se decide en su primera cotización, con su aparato y la ciudad del viaje.
   await alConfirmarCelular(c.env, db, id, null);
   return c.json({ ok: true });
+});
+
+/**
+ * C-BONO-FALTA-CELULAR (2 dic 2026, Richard por Gerencia): Soporte le reenvía al cliente el código para
+ * confirmar su celular (WhatsApp primero y, si no llega, SMS), con los mismos topes de siempre por cuenta y
+ * por número. SOLO manda el código: no confirma nada ni regala nada. El bono le llega solo cuando la
+ * persona escribe el código en la app. Queda en el registro de acciones del equipo.
+ */
+kyc.post('/admin/usuarios/:id/telefono/codigo', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const id = c.req.param('id');
+  const f = await db
+    .prepare('SELECT idioma, telefono, telefono_verificado_en AS v FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<{ idioma: string | null; telefono: string | null; v: string | null }>();
+  if (!f) throw new ErrorDatos('Esa cuenta no existe.', undefined, 404);
+  if (f.v) throw new ErrorDatos('Esa cuenta ya tiene su celular confirmado.', undefined, 409);
+  if (!f.telefono)
+    throw new ErrorDatos(
+      'Esa cuenta no tiene celular: la persona tiene que escribirlo en la app.',
+      undefined,
+      422,
+    );
+  let enviado: Awaited<ReturnType<typeof mandarCodigo>>;
+  try {
+    enviado = await mandarCodigo(c.env, db, id, f.idioma === 'en' ? 'en' : 'es', null);
+  } catch (e) {
+    // Los mensajes de mandarCodigo le hablan a la persona («Pediste…»): al equipo se le dice qué pasa.
+    if (e instanceof ErrorDatos) {
+      if (e.estado === 429)
+        throw new ErrorDatos(
+          'A esa cuenta ya se le mandaron varios códigos hace poco o hoy. Inténtalo más tarde.',
+          undefined,
+          429,
+        );
+      if (e.estado === 503)
+        throw new ErrorDatos('Ahora el código no sale por ningún canal.', undefined, 503);
+      if (e.estado === 409)
+        throw new ErrorDatos(
+          'A esa cuenta hoy no se le puede pedir el código (su país lo tiene apagado o su número no recibe).',
+          undefined,
+          409,
+        );
+    }
+    throw e;
+  }
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      admin.id,
+      'reenviar_codigo_celular',
+      `usuario:${id}`,
+      null,
+      JSON.stringify({ canal: enviado.canal, ultimos: enviado.ultimos }),
+    )
+    .run();
+  return c.json({ ok: true, canal: enviado.canal, ultimos: enviado.ultimos });
 });
 
 kyc.put('/admin/telefono-codigo', async (c) => {

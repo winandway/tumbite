@@ -1,3 +1,4 @@
+import { puedeTrabajarSql } from '../aprobadosNoElegibles';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import {
   claseDePaso,
@@ -24,7 +25,14 @@ import { sqlFiltroCuentas } from './cuentaPrueba';
  * Las pestañas de la bandeja. «sin_enviar» (C-VERIFICACIONES-SIN-ENVIAR) no sale de la tabla de
  * verificaciones: son las cuentas que se registraron y todavía no mandaron sus fotos.
  */
-export const ESTADOS_BANDEJA = ['pendiente', 'aprobado', 'rechazado', 'sin_enviar'] as const;
+// C-PENDIENTES-SOLO-NUEVOS: «le_falta_algo» = ya puede trabajar y tiene algo extra por revisar.
+export const ESTADOS_BANDEJA = [
+  'pendiente',
+  'le_falta_algo',
+  'aprobado',
+  'rechazado',
+  'sin_enviar',
+] as const;
 export type EstadoBandeja = (typeof ESTADOS_BANDEJA)[number];
 export const leerEstadoBandeja = (v: string | undefined | null): EstadoBandeja =>
   (ESTADOS_BANDEJA as readonly string[]).includes(v ?? '') ? (v as EstadoBandeja) : 'pendiente';
@@ -215,6 +223,11 @@ export type FiltrosBandeja = {
   tipo?: TipoBandeja;
   /** C-ROBOT-IDENTIDAD: solo esta persona (el robot al instante, tras su envío). */
   soloId?: string;
+  /**
+   * C-PENDIENTES-SOLO-NUEVOS: quiénes de los que tienen algo por decidir ya pueden trabajar (lista en
+   * JSON de `porDecidirQuePuedenTrabajar`). Sin ella, nadie cuenta como «puede trabajar».
+   */
+  puedenTrabajar?: string;
 };
 
 export const TIPOS_BANDEJA = ['conductores', 'negocios'] as const;
@@ -286,6 +299,16 @@ export const PAPEL_POR_DECIDIR = (col: string) =>
   `EXISTS (SELECT 1 FROM conductor_documentos cd WHERE cd.conductor_id = ${col} AND cd.estado = 'pendiente')`;
 export const POR_DECIDIR_SQL = (kyc = 'k') =>
   `(${kyc}.estado = 'pendiente' OR ${VEHICULO_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${PAPEL_POR_DECIDIR(`${kyc}.usuario_id`)})`;
+/**
+ * C-PENDIENTES-SOLO-NUEVOS (2 dic 2026, Richard: «en pendiente siempre entro yo para ver qué hay nuevo…
+ * me engaña porque siempre hay dos cosas allí»). «Pendientes» es lo que espera una decisión de alguien
+ * que TODAVÍA NO puede trabajar: se vacía al decidir. Quien ya puede trabajar y tiene algo extra sin
+ * revisar (por ejemplo la licencia de carro de un conductor de moto) va a «Le falta algo».
+ */
+export const PENDIENTE_SQL = (kyc = 'k') =>
+  `(${POR_DECIDIR_SQL(kyc)} AND NOT ${puedeTrabajarSql(`${kyc}.usuario_id`)})`;
+export const LE_FALTA_ALGO_SQL = (kyc = 'k') =>
+  `(${POR_DECIDIR_SQL(kyc)} AND ${puedeTrabajarSql(`${kyc}.usuario_id`)})`;
 /** «Más cerca de activarse»: cuántas cosas le faltan (identidad, vehículo aprobado, papeles). */
 const LEJANIA_SQL = `((k.estado != 'aprobado')
   + (NOT EXISTS (SELECT 1 FROM vehiculos va WHERE va.conductor_id = k.usuario_id AND va.estado IN ('aprobado', 'en_revision')))
@@ -295,9 +318,20 @@ const LEJANIA_SQL = `((k.estado != 'aprobado')
 /** La consulta de UNA página de la bandeja. */
 export function consultaPagina(f: FiltrosBandeja, despues: string) {
   const comun = condicionesBandeja(f);
-  const pendientes = f.estado === 'pendiente';
-  const donde = [pendientes ? POR_DECIDIR_SQL() : 'k.estado = ?', ...comun.sql];
-  const valores: unknown[] = [...(pendientes ? [] : [f.estado]), ...comun.valores];
+  // «Le falta algo» se ordena y pagina como Pendientes (por llegada).
+  const pendientes = f.estado === 'pendiente' || f.estado === 'le_falta_algo';
+  const donde = [
+    f.estado === 'pendiente'
+      ? PENDIENTE_SQL()
+      : f.estado === 'le_falta_algo'
+        ? LE_FALTA_ALGO_SQL()
+        : 'k.estado = ?',
+    ...comun.sql,
+  ];
+  const valores: unknown[] = [
+    ...(pendientes ? [f.puedenTrabajar ?? '[]'] : [f.estado]),
+    ...comun.valores,
+  ];
   // «Más cerca de activarse» ordena de otra forma: una sola página, sin cursor.
   const cerca = pendientes && f.orden === 'cerca';
   const cursor = cerca ? null : leerCursor(despues);
@@ -353,9 +387,19 @@ export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
       GROUP BY k.estado
       UNION ALL
       SELECT 'pendiente' AS estado, COUNT(*) AS n ${DESDE_BANDEJA}
-      WHERE ${POR_DECIDIR_SQL()}${comun.sql.map((s) => ` AND ${s}`).join('')}
+      WHERE ${PENDIENTE_SQL()}${comun.sql.map((s) => ` AND ${s}`).join('')}
+      HAVING COUNT(*) > 0
+      UNION ALL
+      SELECT 'le_falta_algo' AS estado, COUNT(*) AS n ${DESDE_BANDEJA}
+      WHERE ${LE_FALTA_ALGO_SQL()}${comun.sql.map((s) => ` AND ${s}`).join('')}
       HAVING COUNT(*) > 0`,
-    valores: [...comun.valores, ...comun.valores],
+    valores: [
+      ...comun.valores,
+      f.puedenTrabajar ?? '[]',
+      ...comun.valores,
+      f.puedenTrabajar ?? '[]',
+      ...comun.valores,
+    ],
   };
 }
 

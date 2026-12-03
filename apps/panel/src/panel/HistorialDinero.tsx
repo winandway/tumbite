@@ -4,6 +4,7 @@ import { Wallet } from 'lucide-react';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { MarcaVerificado } from './MarcaVerificado';
+import { ReenviarCodigoCelular } from './ReenviarCodigoCelular';
 import { usePermisos } from './permisosPanel';
 import './cabeceraFicha.css';
 import './historialDinero.css';
@@ -333,6 +334,10 @@ export function CabeceraCliente({
         </div>
       ) : null}
       <BonoBienvenidaLinea bono={bono} idioma={idioma} />
+      {/* C-BONO-FALTA-CELULAR: el bono espera su celular: Soporte le reenvía el código. */}
+      {bono?.estado === 'pendiente' && bono.motivo === 'falta_celular' && !celular ? (
+        <ReenviarCodigoCelular id={id} idioma={idioma} />
+      ) : null}
     </div>
   );
 }

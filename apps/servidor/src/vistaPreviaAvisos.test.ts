@@ -16,6 +16,7 @@ const r = reglas as {
     avisos: Aviso[],
     o: {
       vivas: string[];
+      existentes?: string[];
       propio?: string;
       tope?: number;
       margen?: number;
@@ -65,6 +66,19 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       ahora: AHORA,
     });
     expect(viejo.borrar).toEqual(['we_divoox-preview-viejo']);
+  });
+
+  it('la gracia de dos días es solo para ramas que siguen existiendo: si la rama ya se borró, su aviso se va enseguida', () => {
+    // Pasó el 2 dic 2026: seis ramas se fusionaron y se borraron en horas; sus avisos tenían menos de
+    // dos días, la poda no borró ninguno y Stripe llegó a 16 de 16 (ninguna vista previa podía abrirse).
+    const p = r.planPodaAvisos(
+      [
+        aviso('divoox-preview-ya-borrada', AHORA - 3600),
+        aviso('divoox-preview-existe-sin-cambios', AHORA - 3600),
+      ],
+      { vivas: [], existentes: ['divoox-preview-existe-sin-cambios'], ahora: AHORA },
+    );
+    expect(p.borrar).toEqual(['we_divoox-preview-ya-borrada']);
   });
 
   it('el aviso de la rama que se está abriendo nunca se borra (se rehace aparte)', () => {
