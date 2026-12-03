@@ -70,6 +70,15 @@ export async function cuentaDeConductor(db: D1Database, conductorId: string) {
 
 /** El motivo del panel que marca una carga como EL bono de bienvenida del conductor. */
 export const MOTIVO_REGALO_ARRANQUE = 'Regalo de arranque';
+/**
+ * C-BONO-UNA-VEZ: el mismo motivo en cada idioma del panel. En inglés el panel dice «Starter gift»:
+ * sin esto, un segundo bono dado desde el panel en inglés se colaba como carga del equipo.
+ */
+export const MOTIVOS_REGALO_ARRANQUE: readonly string[] = [MOTIVO_REGALO_ARRANQUE, 'Starter gift'];
+export function esMotivoRegaloArranque(motivo: string): boolean {
+  const m = motivo.trim().toLowerCase();
+  return MOTIVOS_REGALO_ARRANQUE.some((x) => x.toLowerCase() === m);
+}
 
 /** Una carga al saldo prepago, en un lote: la fila de la carga y su asiento en el libro. */
 function sentenciasCarga(
@@ -143,7 +152,7 @@ export async function cargarSaldoConductor(
   // C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque»
   // dado a mano ES el bono de bienvenida. Se guarda como tal (`regalo_nuevo`), y la regla de la base
   // (un `regalo_nuevo` por conductor) no deja dar un segundo por ningún camino.
-  const esBono = p.motivo.trim() === MOTIVO_REGALO_ARRANQUE;
+  const esBono = esMotivoRegaloArranque(p.motivo);
   const res = await db.batch(
     sentenciasCarga(db, {
       id,
