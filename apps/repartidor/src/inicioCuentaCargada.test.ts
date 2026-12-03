@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -43,5 +43,15 @@ describe('C-INICIO-CUENTA-CARGADA', () => {
     );
     expect(tramo).toContain('await esperarQuieto(corazon);');
     expect(tramo).not.toContain('toPass');
+  });
+  it('los archivos del recorrido compilan (un nombre repetido no llega a la nube: 0 de 20 el 2 dic)', async () => {
+    const { transform } = await import('esbuild');
+    const carpeta = join(raiz, 'e2e', 'recorrido');
+    for (const f of readdirSync(carpeta).filter((x) => x.endsWith('.ts'))) {
+      await expect(
+        transform(readFileSync(join(carpeta, f), 'utf8'), { loader: 'ts', sourcefile: f }),
+        f,
+      ).resolves.toBeTruthy();
+    }
   });
 });

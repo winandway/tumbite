@@ -1400,7 +1400,7 @@ for (const idioma of ['en', 'es'] as const) {
       `${idioma === 'en' ? 'Save to favorites' : 'Guardar en favoritos'}: ${restaurante}`,
     );
     await expect(corazon).toBeVisible({ timeout: 20_000 });
-    const quitar = cli.getByLabel(
+    const quitarFavorito = cli.getByLabel(
       `${idioma === 'en' ? 'Remove from favorites' : 'Quitar de favoritos'}: ${restaurante}`,
     );
     // C-TOQUE-MIENTRAS-CARGA (2 dic 2026): la vuelta 10 de 20 tocó el corazón mientras la sesión todavía
@@ -1414,7 +1414,7 @@ for (const idioma of ['en', 'es'] as const) {
       ),
       corazon.click(),
     ]);
-    await expect(quitar).toBeVisible({ timeout: 20_000 });
+    await expect(quitarFavorito).toBeVisible({ timeout: 20_000 });
     await cli.goto('/app/favorites');
     await expect(cli.getByText(restaurante).first()).toBeVisible({ timeout: 20_000 });
     await foto(cli, 'cliente-favoritos');
