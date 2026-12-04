@@ -1,0 +1,1 @@
+export{r as aprobarIdentidad}from"./PanelApp-C2_Rh_oM.js";
