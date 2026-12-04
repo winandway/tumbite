@@ -16,9 +16,30 @@ describe('C-TELEFONO-AL-REGISTRARSE · la puerta del celular en las apps', () =>
   });
 
   it('la app del cliente y Driver pasan por la puerta', () => {
-    expect(leer('apps/cliente/src/ConCuenta.tsx')).toMatch(/\bexigeTelefono\b/);
+    // C-TELEFONO-AL-REGISTRARSE (4 dic 2026): en la app del cliente la puerta envuelve TODA la app,
+    // no solo las pantallas de la cuenta: la cuenta nueva ve el código de una vez y al volver también.
+    expect(leer('apps/cliente/src/app/_layout.tsx')).toMatch(
+      /<PuertaTelefonoSiHayCuenta[\s\S]*<Stack/,
+    );
+    expect(leer('packages/movil/src/PuertaTelefono.tsx')).toMatch(
+      /function PuertaTelefonoSiHayCuenta/,
+    );
+    // La cuenta vieja sin confirmar también ve el código en la app del cliente (no una franja).
+    expect(leer('packages/movil/src/PuertaTelefono.tsx')).toMatch(/forzarSugerido/);
     expect(leer('packages/movil/src/ConSesion.tsx')).toMatch(/<PuertaTelefono/);
     expect(leer('apps/repartidor/src/app/index.tsx')).toMatch(/<PuertaTelefono[\s\S]*<Inicio \/>/);
+  });
+
+  it('el registro de cliente y conductor no avanza sin celular, y la ciudad se puede leer del teléfono', () => {
+    const acceso = leer('packages/movil/src/Acceso.tsx');
+    expect(acceso).toMatch(/celularObligatorio/);
+    expect(acceso).toMatch(/telefonoObligatorio: celularObligatorio/);
+    expect(leer('packages/compartido/src/revisarRegistro.ts')).toMatch(/telefonoFalta/);
+    expect(leer('packages/movil/src/SelectorLugar.tsx')).toMatch(/selector-lugar-ubicacion/);
+    expect(leer('apps/cliente/src/ubicacion.ts')).toMatch(/lugarPorMiUbicacion/);
+    expect(leer('apps/cliente/src/app/_layout.tsx')).toMatch(
+      /fijarDetectorDeLugar\(lugarPorMiUbicacion\)/,
+    );
   });
 
   it('el código se pega solo, no se guarda en el borrador y nadie queda atrapado', () => {

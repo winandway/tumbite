@@ -93,6 +93,7 @@ const ES = {
     correoTerminacion: 'Revisa el final del correo, por ejemplo .com.',
     correoErrata: 'Lo que va después de la arroba tiene un error. ¿Quisiste decir {correo}?',
     nombreVacio: 'Escribe tu nombre.',
+    telefonoFalta: 'Escribe tu celular. Lo necesitamos para confirmar tu cuenta.',
     telefonoLetras: 'El celular lleva solo números.',
     telefonoCorto: 'Al celular le faltan números.',
     telefonoLargo: 'El celular tiene números de más.',
@@ -148,6 +149,7 @@ const EN: typeof ES = {
     correoTerminacion: 'Check the end of your email, for example .com.',
     correoErrata: 'The part after the @ has a typo. Did you mean {correo}?',
     nombreVacio: 'Enter your name.',
+    telefonoFalta: 'Enter your cell phone. We need it to confirm your account.',
     telefonoLetras: 'Use numbers only.',
     telefonoCorto: 'Your phone number is missing digits.',
     telefonoLargo: 'Your phone number has too many digits.',
@@ -221,18 +223,20 @@ export function soloNumerosTelefono(texto: string): string {
 }
 
 /**
- * El celular es opcional: vacío está bien; escrito, solo números. C-TELEFONO-E164: con el país del
- * celular (o un «+»), se valida con libphonenumber como lo hará el servidor (que exista en ese país y
- * sea celular); sin país, de 7 a 15 cifras como siempre.
+ * El celular es opcional en la web del panel; en el registro de cliente y conductor es obligatorio
+ * (C-TELEFONO-AL-REGISTRARSE: la cuenta no queda lista sin el código). Escrito, solo números.
+ * C-TELEFONO-E164: con el país del celular (o un «+»), se valida con libphonenumber como lo hará el
+ * servidor (que exista en ese país y sea celular); sin país, de 7 a 15 cifras como siempre.
  */
 export function errorTelefono(
   telefono: string,
   idioma: Idioma,
   pais?: string | null,
+  obligatorio = false,
 ): string | null {
   const e = textosRevisar(idioma).errores;
   const limpio = telefono.trim();
-  if (!limpio) return null;
+  if (!limpio) return obligatorio ? e.telefonoFalta : null;
   if (!/^\+?\d+$/.test(limpio)) return e.telefonoLetras;
   if (pais || limpio.startsWith('+')) {
     const r = leerTelefono(limpio, pais, { soloCelular: true });
@@ -250,6 +254,7 @@ export function validarRegistro(
   datos: DatosRegistroEscritos,
   idioma: Idioma,
   casillas: readonly CasillaRegistro[],
+  opciones: { telefonoObligatorio?: boolean } = {},
 ): FalloCasilla[] {
   const e = textosRevisar(idioma).errores;
   const fallos: FalloCasilla[] = [];
@@ -262,7 +267,10 @@ export function validarRegistro(
     if (campo === 'nombre') fallo(campo, errorNombre(datos.nombre, idioma, true));
     else if (campo === 'correo') fallo(campo, errorCorreo(datos.correo, idioma));
     else if (campo === 'telefono')
-      fallo(campo, errorTelefono(datos.telefono, idioma, datos.paisTelefono));
+      fallo(
+        campo,
+        errorTelefono(datos.telefono, idioma, datos.paisTelefono, opciones.telefonoObligatorio),
+      );
     else if (campo === 'clave') fallo(campo, datos.clave.length < 8 ? e.claveCorta : null);
     else if (campo === 'invitacion') {
       const codigo = (datos.invitacion ?? '').trim();

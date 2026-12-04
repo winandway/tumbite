@@ -212,6 +212,9 @@ export function Acceso({
   }, [paisSugerido]);
   const r = textosRevisar(idioma);
   const registro = modo === 'registro' && rolRegistro;
+  // C-TELEFONO-AL-REGISTRARSE: el cliente y el conductor no terminan el registro sin celular; el
+  // restaurante lo deja para su ficha. Es el dato con el que se confirma la cuenta.
+  const celularObligatorio = Boolean(registro) && rolRegistro !== 'restaurante';
   // C-FORMULARIO-POR-PASOS: la app de clientes y Driver crean la cuenta paso a paso. Divoox
   // Restaurants (caso abierto con Apple) sigue con su formulario de siempre, sin ningún cambio.
   const porPasos = rolRegistro === 'cliente' || rolRegistro === 'repartidor';
@@ -392,7 +395,9 @@ export function Acceso({
   function continuar() {
     setError(null);
     Keyboard.dismiss();
-    const malos = validarRegistro(v, idioma, casillasRegistro);
+    const malos = validarRegistro(v, idioma, casillasRegistro, {
+      telefonoObligatorio: celularObligatorio,
+    });
     setFallos(malos);
     if (malos.length) {
       avisarIntento('formulario', 'validacion', malos.map((m) => m.campo).join(','));
@@ -422,6 +427,7 @@ export function Acceso({
       v,
       idioma,
       casillasRegistro.filter((c) => delPaso.includes(c)),
+      { telefonoObligatorio: celularObligatorio },
     );
     setFallos(malos);
     if (malos.length) {

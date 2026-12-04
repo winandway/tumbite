@@ -62,6 +62,7 @@ export * from './FormularioPorPasos';
 export * from './driverKit';
 export * from './TarjetaChatViaje';
 export * from './SelectorLugar';
+export * from './ubicacionRegistro';
 export * from './LugarCuenta';
 export * from './hojaLugar';
 export * from './AsiSeVeElLugar';

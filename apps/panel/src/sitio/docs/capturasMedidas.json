@@ -493,8 +493,8 @@
   "recorrido-cliente-recoger-pin-es": [540, 167, 998, 307, "36f00e01"],
   "recorrido-cliente-regalo-en": [540, 1099, 1082, 2202, "2e8bc0ea"],
   "recorrido-cliente-regalo-es": [540, 1099, 1082, 2202, "aab03a09"],
-  "recorrido-cliente-registro-en": [540, 1140],
-  "recorrido-cliente-registro-es": [540, 1140],
+  "recorrido-cliente-registro-en": [540, 1169],
+  "recorrido-cliente-registro-es": [540, 1169],
   "recorrido-cliente-restaurantes-en": [540, 1099, 1082, 2202, "8e228c7c"],
   "recorrido-cliente-restaurantes-es": [540, 1099, 1082, 2202, "b02ba35c"],
   "recorrido-cliente-sellado-en": [540, 1099, 1082, 2202, "78b80063"],
@@ -1180,5 +1180,7 @@
   "web-comparar-restaurante-en": [960, 675],
   "web-comparar-restaurante-es": [960, 675],
   "web-flota-enlace-en": [540, 1099, 1082, 2202, "dbcbcdff"],
-  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"]
+  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"],
+  "registro-cliente-ciudad-ubicacion-es": [390, 844],
+  "registro-cliente-ciudad-ubicacion-en": [390, 844]
 }

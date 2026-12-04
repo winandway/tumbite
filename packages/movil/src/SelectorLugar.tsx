@@ -20,6 +20,7 @@ import { Icono, Text } from './diseno';
 import { COLOR, RADIO } from './tokens';
 import { URL_SERVIDOR } from './sesion';
 import { banderaDe } from './SelectorPaisTelefono';
+import { hayDetectorDeLugar, lugarPorUbicacionDelTelefono } from './ubicacionRegistro';
 import { e } from './ui';
 
 /**
@@ -151,6 +152,23 @@ export function PanelSelectorLugar({
 }) {
   const t = textosSelectorLugar(idioma);
   const s = useSelectorLugar({ catalogo: CATALOGO_LUGARES, paisSugerido, inicial, alElegir });
+  // C-TELEFONO-AL-REGISTRARSE: la ciudad se puede tomar de la ubicación del teléfono. El botón
+  // solo sale en las apps que registraron su lector (la del cliente); en las demás, el selector
+  // funciona igual a mano.
+  const puedeUbicacion = hayDetectorDeLugar();
+  const [detectando, setDetectando] = useState(false);
+  const [errorUbicacion, setErrorUbicacion] = useState('');
+  async function usarUbicacion() {
+    setErrorUbicacion('');
+    setDetectando(true);
+    try {
+      const l = await lugarPorUbicacionDelTelefono();
+      if (l) alElegir(l);
+      else setErrorUbicacion(t.sinUbicacion);
+    } finally {
+      setDetectando(false);
+    }
+  }
   const est = s.pais && s.estado ? estadoDelPais(s.pais, s.estado) : null;
   const esUS = s.pais === 'US';
   const tituloPaso =
@@ -211,6 +229,29 @@ export function PanelSelectorLugar({
           ) : null}
         </View>
       </View>
+
+      {puedeUbicacion && (s.paso === 'pais' || s.paso === 'estado') ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.usarUbicacion}
+            testID="selector-lugar-ubicacion"
+            onPress={() => void usarUbicacion()}
+            disabled={detectando}
+            style={[
+              e.input,
+              { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+            ]}
+          >
+            <Icono nombre="location-outline" color={COLOR.marcaOscuro} />
+            <Text style={{ flex: 1, fontSize: 16, color: COLOR.marcaOscuro, fontWeight: '700' }}>
+              {detectando ? t.buscandoUbicacion : t.usarUbicacion}
+            </Text>
+            {detectando ? <ActivityIndicator color={COLOR.marcaOscuro} /> : null}
+          </Pressable>
+          {errorUbicacion ? <Text style={e.error}>{errorUbicacion}</Text> : null}
+        </View>
+      ) : null}
 
       {s.paso !== 'pais' ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>

@@ -5619,7 +5619,8 @@ const es: SeccionDocs[] = [
         explicacion: [
           'En Divoox hay tres puertas de entrada, una por cada forma de usarlo. Quien pide comida se registra en la app de Divoox. Los restaurantes y comercios crean su cuenta en la app Divoox Merchant o en el panel web. Quien conduce o reparte se registra en la app Divoox Driver.',
           'Tu cuenta es una sola. Si ya eres conductor y quieres pedir, entra a la app de Divoox con tu mismo correo y tu misma contraseña: la app te ofrece «Activar mi cuenta de cliente». Si ya pides y quieres conducir, entra a Divoox Driver igual y toca «Empezar mi registro de conductor». Lo explicamos en «Una cuenta para todo».',
-          'En las tres se pide lo mismo: tu nombre, tu correo, tu celular y una contraseña, que puedes ver con el ojito antes de guardarla. En la app de Divoox y en Divoox Driver vas paso a paso, una pregunta por pantalla, como en las apps grandes: «¿Cómo te llamas?», «¿Cuál es tu correo?», «¿Cuál es tu celular?», «Crea tu contraseña» y «Último paso». Arriba ves cuántos pasos te faltan en una barra verde, y abajo tienes «Atrás» y «Siguiente».',
+          'En las tres se pide lo mismo: tu nombre, dónde vives, tu correo, tu celular y una contraseña, que puedes ver con el ojito antes de guardarla. En la app de Divoox y en Divoox Driver vas paso a paso, una pregunta por pantalla, como en las apps grandes: «¿Cómo te llamas?», «¿Dónde vives?», «¿Cuál es tu correo?», «¿Cuál es tu celular?», «Crea tu contraseña» y «Último paso». En «¿Dónde vives?» puedes tocar «Usar mi ubicación» y la app elige tu ciudad; si no la encuentra, la eliges tú. Arriba ves cuántos pasos te faltan en una barra verde, y abajo tienes «Atrás» y «Siguiente».',
+          'El celular es obligatorio: sin él no se crea la cuenta. Al tocar «Crear mi cuenta», la app te lleva directo a «Confirma tu celular», con un código de 6 números por WhatsApp o SMS. Hasta que lo escribas, la cuenta no queda lista. Si cierras la app y vuelves, te vuelve a pedir el código; no te deja en la portada. Si el código no te llega, puedes pedirlo por SMS, cambiar el número o escribir a soporte.',
           'Si algo falta o está mal, el paso no avanza: la casilla se marca en rojo con lo que pasa a su lado, y junto al botón te decimos qué revisar. Si se te cierra la pantalla a mitad de camino, al volver estás en el mismo paso y con todo lo que habías escrito (menos la contraseña, que por tu seguridad nunca se guarda).',
           'Nada se envía solo. Al tocar «Continuar» ves «Revisa tus datos»: tu correo arriba y en grande, porque ahí te mandamos el enlace para activar tu cuenta, y debajo tus demás datos, cada uno con «Editar». Si el correo parece mal escrito (por ejemplo «gmial.com»), te sugerimos el correcto y lo cambias con un toque. Tu cuenta se crea solo cuando tocas «Crear mi cuenta». Si te equivocas en algo, tocas «Editar» (o «Editar datos») y vuelves al formulario con todo lo que escribiste, sin empezar de cero.',
           'Mientras ves «Revisa tus datos», tu cuenta todavía no existe: la pantalla te lo dice arriba. Si sales ahí, no se creó nada. Y si al tocar «Siguiente» o «Continuar» alguna casilla está mal, junto al botón te decimos cuál («Revisa lo marcado en rojo: Celular»), para que no tengas que buscarla.',
@@ -5628,8 +5629,13 @@ const es: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/recorrido-cliente-registro-es.webp',
-            alt: 'Primer paso de «Crear cuenta» en la app de Divoox: la barra verde «Paso 1 de 5», la pregunta «¿Cómo te llamas?», el nombre escrito, el cumpleaños y los botones «Atrás» y «Siguiente».',
+            alt: 'Primer paso de «Crear cuenta» en la app de Divoox: la barra verde «Paso 1 de 6», la pregunta «¿Cómo te llamas?», el nombre escrito, el cumpleaños y los botones «Atrás» y «Siguiente».',
             pie: 'Te registras paso a paso: primero tu nombre.',
+          },
+          {
+            src: '/docs/registro-cliente-ciudad-ubicacion-es.webp',
+            alt: 'El paso «¿Dónde vives?» con la ventana «Elige tu país» y el botón «Usar mi ubicación» arriba de la lista de países.',
+            pie: 'Si no sabes cómo se llama tu ciudad en la lista, toca «Usar mi ubicación» y la app la elige.',
           },
           {
             src: '/docs/recorrido-pasos-registro-cliente-error-es.webp',
@@ -5678,10 +5684,10 @@ const es: SeccionDocs[] = [
           '¿Cómo creo una cuenta de repartidor?',
         ],
         pasos: [
-          'Para pedir: abre la app de Divoox, toca «¿Eres nuevo? Crea tu cuenta», completa tus datos, toca «Continuar», revisa que tu correo esté bien escrito y toca «Crear mi cuenta». Si pones tu cumpleaños, tus restaurantes favoritos te pueden mandar un regalo.',
+          'Para pedir: abre la app de Divoox, toca «¿Eres nuevo? Crea tu cuenta», completa tus datos (nombre, dónde vives, correo, celular y contraseña), toca «Continuar», revisa que tu correo esté bien escrito y toca «Crear mi cuenta». Al crearla, confirma tu celular con el código de 6 números; hasta que lo escribas, la cuenta no queda lista. Si pones tu cumpleaños, tus restaurantes favoritos te pueden mandar un regalo.',
           'Para tu restaurante: entra a divoox.com, toca «Panel», luego «¿Tu restaurante aún no está en Divoox? Crea tu cuenta», y completa tus datos.',
           'Para repartir: abre la app Divoox Driver, toca «¿Eres nuevo? Crea tu cuenta» y completa tus datos.',
-          'Te llega un correo para confirmar que es tuyo. Mientras tanto ya puedes usar Divoox.',
+          'El correo se confirma en segundo plano. Mientras tanto, ya puedes usar Divoox.',
         ],
       },
       {
@@ -11619,7 +11625,8 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Divoox has three front doors, one for each way to use it. People who order food sign up in the Divoox app. Restaurants and other businesses create their account in the Divoox Merchant app or in the web dashboard. Drivers sign up in the Divoox Driver app.',
           'You have just one account. If you already drive and want to order, sign in to the Divoox app with the same email and password: the app offers “Activate my customer account.” If you already order and want to drive, sign in to Divoox Driver the same way and tap “Start my driver sign-up.” We explain it in “One account for everything.”',
-          'All three ask for the same things: your name, your email, your phone, and a password, which you can check with the eye icon before saving. In the Divoox app and in Divoox Driver you go step by step, one question per screen, like in the big apps: “What’s your name?”, “What’s your email?”, “What’s your mobile number?”, “Create your password,” and “Last step.” A green bar at the top shows how many steps are left, and “Back” and “Next” are at the bottom.',
+          'All three ask for the same things: your name, where you live, your email, your phone, and a password, which you can check with the eye icon before saving. In the Divoox app and in Divoox Driver you go step by step, one question per screen, like in the big apps: “What’s your name?”, “Where do you live?”, “What’s your email?”, “What’s your mobile number?”, “Create your password,” and “Last step.” On “Where do you live?” you can tap “Use my location” and the app picks your city; if it can’t find it, you choose it. A green bar at the top shows how many steps are left, and “Back” and “Next” are at the bottom.',
+          'Your mobile number is required: the account isn’t created without it. When you tap “Create my account,” the app takes you straight to “Confirm your cell phone,” with a 6-digit code by WhatsApp or SMS. Until you enter it, the account isn’t ready. If you close the app and come back, it asks for the code again; it doesn’t drop you on the home screen. If the code doesn’t arrive, you can ask for it by SMS, change the number, or contact support.',
           'If something is missing or wrong, the step doesn’t move on: the field turns red with what happened right next to it, and next to the button we tell you what to check. If the screen closes halfway, when you come back you’re on the same step with everything you typed (except your password, which we never save, for your security).',
           'Nothing is sent on its own. When you tap “Continue,” you see “Review your details”: your email at the top in large type, because that’s where we send the link to activate your account, and your other details below, each with “Edit.” If your email looks misspelled (for example, “gmial.com”), we suggest the right one and you fix it with one tap. Your account is created only when you tap “Create my account.” If something is wrong, tap “Edit” (or “Edit details”) and you’re back on the form with everything you typed, so you don’t start over.',
           'While you see “Review your details,” your account doesn’t exist yet: the screen says so at the top. If you leave there, nothing was created. And if a field is wrong when you tap “Next” or “Continue,” we tell you which one right next to the button (“Check what’s marked in red: Mobile phone”), so you don’t have to hunt for it.',
@@ -11628,8 +11635,13 @@ const en: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/recorrido-cliente-registro-en.webp',
-            alt: 'First step of “Create account” in the Divoox app: the green “Step 1 of 5” bar, the question “What’s your name?”, the name typed in, the birthday, and the “Back” and “Next” buttons.',
+            alt: 'First step of “Create account” in the Divoox app: the green “Step 1 of 6” bar, the question “What’s your name?”, the name typed in, the birthday, and the “Back” and “Next” buttons.',
             pie: 'You sign up step by step, starting with your name.',
+          },
+          {
+            src: '/docs/registro-cliente-ciudad-ubicacion-en.webp',
+            alt: 'The “Where do you live?” step with the “Choose your country” window and the “Use my location” button above the list of countries.',
+            pie: 'If you don’t know your city’s name in the list, tap “Use my location” and the app picks it.',
           },
           {
             src: '/docs/recorrido-pasos-registro-cliente-error-en.webp',
@@ -11678,10 +11690,10 @@ const en: SeccionDocs[] = [
           'How do I create a driver account?',
         ],
         pasos: [
-          'To order: open the Divoox app, tap “New here? Create your account,” fill in your details, tap “Continue,” check that your email is spelled right, and tap “Create my account.” If you add your birthday, your favorite restaurants can send you a gift.',
+          'To order: open the Divoox app, tap “New here? Create your account,” fill in your details (name, where you live, email, mobile number, and password), tap “Continue,” check that your email is spelled right, and tap “Create my account.” When you create it, confirm your mobile number with the 6-digit code; until you enter it, the account isn’t ready. If you add your birthday, your favorite restaurants can send you a gift.',
           'For your restaurant: go to divoox.com, tap “Dashboard,” then “Restaurant not on Divoox yet? Create your account,” and fill in your details.',
           'To deliver: open the Divoox Driver app, tap “New here? Create your account,” and fill in your details.',
-          'We email you a link to confirm it’s yours. Meanwhile, you can already use Divoox.',
+          'Your email is confirmed in the background. Meanwhile, you can already use Divoox.',
         ],
       },
       {

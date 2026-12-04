@@ -78,6 +78,8 @@ describe('el celular: solo números', () => {
   });
   it('vacío está bien (es opcional); escrito, de 7 a 15 cifras', () => {
     expect(errorTelefono('', 'es')).toBeNull();
+    expect(errorTelefono('', 'es', null, true)).toMatch(/Escribe tu celular/);
+    expect(errorTelefono('', 'en', null, true)).toMatch(/Enter your cell phone/);
     expect(errorTelefono('3055550100', 'es')).toBeNull();
     expect(errorTelefono('+584141234567', 'es')).toBeNull();
     expect(errorTelefono('305-555', 'es')).toMatch(/solo números/);
@@ -102,6 +104,18 @@ describe('validarRegistro: cada fallo con su casilla, solo las casillas de esa p
       'telefono',
       'invitacion',
       'clave',
+    ]);
+  });
+  it('en el registro de cliente y conductor el celular vacío es un fallo', () => {
+    expect(
+      validarRegistro({ ...DATOS, telefono: '' }, 'es', ['telefono'], {
+        telefonoObligatorio: true,
+      }),
+    ).toEqual([
+      {
+        campo: 'telefono',
+        mensaje: 'Escribe tu celular. Lo necesitamos para confirmar tu cuenta.',
+      },
     ]);
   });
   it('no valida lo que la pantalla no pide (la web no lleva invitación)', () => {

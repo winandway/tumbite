@@ -1,6 +1,12 @@
 import { AppState } from 'react-native';
 import * as Location from 'expo-location';
-import { conLimite, direccionDelSitio } from '@tumbite/compartido';
+import { CATALOGO_LUGARES } from '@tumbite/movil';
+import {
+  conLimite,
+  direccionDelSitio,
+  lugarDeCoordenadas,
+  type LugarCuenta,
+} from '@tumbite/compartido';
 import {
   type EstadoReintento,
   SIN_FALLOS,
@@ -131,6 +137,30 @@ export function miUbicacion(opciones: { aMano?: boolean } = {}): Promise<Punto |
  * Si tarda, falla o no hay calle, devuelve '' y cada pantalla usa su texto de siempre. Es la ÚNICA
  * forma de leer una calle en la app (ninguna pantalla llama a reverseGeocodeAsync directo).
  */
+/**
+ * C-TELEFONO-AL-REGISTRARSE (4 dic 2026, Richard): la ciudad del catálogo más cercana al teléfono,
+ * para llenar «Dónde vives» sin que la cuenta quede sin ciudad. Pide el permiso solo cuando la
+ * persona toca «Usar mi ubicación» (`aMano`). Si no hay permiso, señal o un pueblo a menos de
+ * 30 km, devuelve null y el selector sigue a mano.
+ */
+export async function lugarPorMiUbicacion(): Promise<LugarCuenta | null> {
+  const p = await miUbicacion({ aMano: true });
+  if (!p) return null;
+  // La lista del catálogo puede tardar o quedarse sin red: se corta a los 8 s y se elige a mano.
+  const l = await conLimite(lugarDeCoordenadas(CATALOGO_LUGARES, p.lat, p.lng), 8000, null);
+  return l
+    ? {
+        pais: l.pais,
+        estado: l.estado,
+        municipio: l.municipio ?? null,
+        ciudad: l.ciudad,
+        lugarId: l.lugarId,
+        lat: l.lat,
+        lng: l.lng,
+      }
+    : null;
+}
+
 export const ESPERA_CALLE_MS = 4000;
 export async function calleDelPunto(p: Punto): Promise<string> {
   const leida = await conLimite<string | null>(

@@ -11,11 +11,14 @@ import {
   useFuentesDivoox,
   HojaFoto,
   PreguntaLugar,
+  PuertaTelefonoSiHayCuenta,
+  fijarDetectorDeLugar,
   fijarMedidorMeta,
 } from '@tumbite/movil';
 import { MetaEventos } from '@tumbite/meta-eventos';
 import { AbrirAvisos } from '../AbrirAvisos';
 import { CarritoProvider } from '../carrito';
+import { lugarPorMiUbicacion } from '../ubicacion';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -23,6 +26,9 @@ fijarPantallaCarga({ fondo: '#F20D20', logo: logoArranque });
 
 // C-NUNCA-EN-BLANCO: todo error de la app llega al registro, con la app y la versión.
 registrarAtrapaFallos('cliente');
+
+// C-TELEFONO-AL-REGISTRARSE: «Usar mi ubicación» en el selector de ciudad del registro.
+fijarDetectorDeLugar(lugarPorMiUbicacion);
 
 // C-META-MEDICION: los eventos de Meta (SDK de Android). En iPhone y en la web el módulo no existe.
 const meta = MetaEventos;
@@ -63,16 +69,19 @@ export default function Raiz() {
       <SesionProvider roles={['cliente']}>
         <CarritoProvider>
           <StatusBar style="dark" />
-          {/* C-MIRAR-SIN-CUENTA: sin cuenta se mira; cada pantalla de la cuenta la pide (ConCuenta). */}
+          {/* C-MIRAR-SIN-CUENTA: sin cuenta se mira; la puerta del celular solo actúa con sesión. */}
           <AbrirAvisos />
-          {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
-          <PreguntaLugar rol="cliente" />
-          {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
-          <SobreLosBotones>
-            <Stack screenOptions={{ headerShown: false }} />
-            {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
-            <HojaFoto />
-          </SobreLosBotones>
+          {/* C-TELEFONO-AL-REGISTRARSE: la cuenta nueva ve el código de una vez, y al volver también. */}
+          <PuertaTelefonoSiHayCuenta>
+            {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
+            <PreguntaLugar rol="cliente" />
+            {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
+            <SobreLosBotones>
+              <Stack screenOptions={{ headerShown: false }} />
+              {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
+              <HojaFoto />
+            </SobreLosBotones>
+          </PuertaTelefonoSiHayCuenta>
         </CarritoProvider>
       </SesionProvider>
     </SafeAreaProvider>
