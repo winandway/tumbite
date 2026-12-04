@@ -454,10 +454,10 @@ describe('verificaciones (KYC) y empresa', () => {
     expect(screen.getByText(/lejos de su dirección/)).toBeInTheDocument();
     unmount();
     render(<SuperKyc base="/panel/control-x" idioma="es" id={REP_ID} />);
-    expect(await screen.findByAltText('Cara')).toHaveAttribute(
-      'src',
-      `/datos/admin/kyc/${REP_ID}/foto/selfie`,
-    );
+    // C-FOTO-RAPIDA: la foto se pide una vez y se reusa en memoria (llega como «blob:»), sin caché en
+    // disco porque es un documento de identidad.
+    const cara = await screen.findByAltText('Cara');
+    expect(cara.getAttribute('src')).toMatch(/^blob:/);
     // C-VERIFICACIONES-BANDEJA: «Rechazar» abre el motivo; el rechazo sale con su motivo escrito.
     await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
     await userEvent.type(

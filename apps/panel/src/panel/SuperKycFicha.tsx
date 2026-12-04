@@ -16,6 +16,7 @@ import { EtiquetaPrueba } from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { HacerGerente } from './HacerGerente';
 import { api, pedir } from './api';
+import { FotoDeKyc } from './FotoDeKyc';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
 import { Insignia } from './diseno/Insignia';
 import {
@@ -612,14 +613,12 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             const c = comprobacion.get(pz);
             return (
               <figure key={pz} className="kyc-foto">
-                <button
-                  type="button"
-                  className="kyc-foto-boton"
-                  aria-label={t.ampliar(nombre)}
-                  onClick={() => setGrande({ src, titulo: nombre })}
-                >
-                  <img src={src} alt={nombre} loading="lazy" />
-                </button>
+                <FotoDeKyc
+                  url={src}
+                  alt={nombre}
+                  etiqueta={t.ampliar(nombre)}
+                  onAbrir={(foto) => setGrande({ src: foto, titulo: nombre })}
+                />
                 <figcaption>
                   <strong>{nombre}</strong>
                   {c ? (

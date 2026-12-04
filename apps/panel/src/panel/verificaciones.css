@@ -167,6 +167,26 @@
   height: 300px;
   object-fit: contain;
 }
+/* C-FOTO-RAPIDA: mientras la foto viaja, un hueco del mismo tamaño (el diseño no salta). */
+.kyc-foto-espera {
+  display: block;
+  width: 100%;
+  height: 300px;
+  background: linear-gradient(100deg, #f4f5f7 30%, #e9ecf1 50%, #f4f5f7 70%);
+  background-size: 200% 100%;
+  animation: kyc-foto-latido 1.2s ease-in-out infinite;
+}
+.kyc-foto-espera[data-fallo='si'] {
+  animation: none;
+}
+@keyframes kyc-foto-latido {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
 .kyc-foto figcaption {
   display: grid;
   gap: 6px;

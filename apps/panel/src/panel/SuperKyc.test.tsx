@@ -660,11 +660,12 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
     ficha();
     render(<SuperKyc base={BASE} idioma="es" id={ID} />);
     const fotos = await screen.findByTestId('kyc-fotos');
-    expect(
-      within(fotos)
-        .getAllByRole('img')
-        .map((i) => i.getAttribute('alt')),
-    ).toEqual(['Documento (frente)', 'Documento (reverso)', 'Cara']);
+    // C-FOTO-RAPIDA: la foto se pide una vez y se reusa; llega en un momento.
+    expect((await within(fotos).findAllByRole('img')).map((i) => i.getAttribute('alt'))).toEqual([
+      'Documento (frente)',
+      'Documento (reverso)',
+      'Cara',
+    ]);
     expect(screen.getByTestId('ficha-comprobacion-doc_reverso')).toHaveTextContent(
       'no se lee bien',
     );
