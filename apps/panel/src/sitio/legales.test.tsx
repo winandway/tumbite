@@ -200,8 +200,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('la fecha de la política es la del cambio', () => {
     // C-LICENCIA-REVERSO-OPCIONAL (26 nov 2026): la fecha de nacimiento leída y el reverso opcional.
-    expect(PRIVACIDAD.es.actualizado).toContain('1 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 1, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('3 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 3, 2026');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -379,8 +379,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 1 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 1, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 3 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 3, 2026');
   });
 });
 
@@ -416,5 +416,24 @@ describe('fotos del catálogo leídas con inteligencia artificial', () => {
     expect(en).toMatch(
       /artificial intelligence provider \(only if.*reads the product and price list photos/,
     );
+  });
+});
+
+describe('C-CLIENTES-GERENTE-OFICIAL: la política dice que el Gerente oficial ve a los clientes nuevos', () => {
+  it('en los dos idiomas, con lo que no ve', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/Clientes en una ciudad con Gerente de Zona oficial/);
+    expect(es).toMatch(/si confirmaste tu número de celular y si ya hiciste tu primer viaje/);
+    expect(es).toMatch(/Nunca ve tu teléfono, tu correo, tus direcciones, tus pagos, tu saldo/);
+    expect(en).toMatch(/Customers in a city with an official Zone Manager/);
+    expect(en).toMatch(
+      /whether you have confirmed your phone number and whether you have taken your first trip/,
+    );
+    expect(en).toMatch(/They never see your phone number, email, addresses, payments, balance/);
+  });
+  it('el líder del equipo ve cuándo estuvo en línea el conductor', () => {
+    expect(texto(PRIVACIDAD.es)).toMatch(/cuándo fue la última vez que tu app estuvo en línea/);
+    expect(texto(PRIVACIDAD.en)).toMatch(/when your app was last online/);
   });
 });
