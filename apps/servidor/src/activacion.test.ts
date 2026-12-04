@@ -3,6 +3,7 @@ import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { aptosDeVarios, avisarSiQuedoActivo, barraActivacion } from './activacion';
+import { faltanDeBarra } from './kycSimple';
 import type { Env } from './env';
 
 /**
@@ -192,6 +193,30 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
     ]);
     expect(await aptosDeVarios(s.m.DB, [s.rep.id])).toEqual(new Set([s.rep.id]));
   });
+
+  // C-WHATSAPP-FALTA-COHERENTE (4 dic 2026, caso Nefer Dario): a quien espera su ciudad no se le
+  // inventa un «requisito del equipo» cuando su registro ya está completo. Su freno es la ciudad, y la
+  // ficha dice «En espera de su ciudad»; el WhatsApp tampoco le manda «conéctate».
+  it('en espera de su ciudad con el registro completo: sin «requisito del equipo» inventado', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    await s.m.DB.prepare(
+      `UPDATE usuarios SET zona_id = NULL, lugar_pais = 'VE', lugar_ciudad = 'Nueva Bolivia',
+         lugar_espera = 1, telefono_verificado_en = datetime('now') WHERE id = ?`,
+    )
+      .bind(s.rep.id)
+      .run();
+    await s.m.DB.prepare(
+      `UPDATE repartidores SET zona_id = 'US-FL-MIAMI', vehiculo_activo_id = ?,
+         ciudad_elegida_en = NULL, ubicacion_en = NULL WHERE usuario_id = ?`,
+    )
+      .bind(s.id, s.rep.id)
+      .run();
+    const b = await barraActivacion(s.m.DB, s.rep.id);
+    expect(b.enEspera).toBe(true);
+    expect(b.pasos.find((p) => p.clave === 'requisitos')).toBeUndefined();
+    expect(faltanDeBarra(b).filter((f) => f.quien === 'equipo')).toEqual([]);
+  }, 30_000);
 
   it('el aviso «Ya puedes recibir carreras» sale una sola vez, al quedar listo; mirar no escribe', async () => {
     const s = await escenario();

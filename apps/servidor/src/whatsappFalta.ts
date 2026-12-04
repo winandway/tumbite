@@ -391,8 +391,9 @@ export function faltaDeBarra(
         (p) =>
           p.estado !== 'hecho' && !p.opcional && p.clave !== 'conectado' && p.quien === 'conductor',
       ) ??
-      // Si lo único que queda es conectarse, se le recuerda (el panel dice «puede trabajar»).
-      (b.siguiente?.clave === 'conectado' && b.siguiente.quien === 'conductor'
+      // Si lo único que queda es conectarse, se le recuerda (el panel dice «puede trabajar»), salvo
+      // que espere su ciudad: ahí conectarse no le da viajes todavía y el perfil no se lo pide.
+      (!b.enEspera && b.siguiente?.clave === 'conectado' && b.siguiente.quien === 'conductor'
         ? b.siguiente
         : null));
   if (!suyo) return sinEnviar ? { clave: 'vehiculo_enviar', texto: T.enviar(veh) } : null;

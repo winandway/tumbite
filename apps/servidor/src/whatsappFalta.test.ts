@@ -247,6 +247,10 @@ describe('C-WHATSAPP-FALTA: la plantilla', () => {
     expect(
       faltaDeBarra(barra(paso('cara'), { enEspera: true }), { ...ve, idioma: 'en' })?.texto,
     ).toBe('take your face photo for when we open in your city');
+    // Conectarse mientras la ciudad está cerrada no es algo que le toque: nadie le da viajes todavía.
+    expect(
+      faltaDeBarra(barra(paso('conectado', { falta: 'desconectado' }), { enEspera: true }), ve),
+    ).toBeNull();
     // Lo que le toca al equipo nunca se le manda al conductor.
     expect(faltaDeBarra(barra(paso('identidad', { quien: 'equipo' })), ve)).toBeNull();
     expect(faltaDeBarra(barra(null, { recibiendo: true }), ve)).toBeNull();

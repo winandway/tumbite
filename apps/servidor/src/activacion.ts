@@ -307,7 +307,10 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     );
   // Ningún paso nombrado lo frena y aun así el reparto no lo toma: un requisito de su servicio (un
   // papel del vehículo o la habilitación) sigue sin aprobar. Nunca «todo en verde» y «todavía no».
-  if (!listo && ![...porPaso.values()].some(bloquea))
+  // C-WHATSAPP-FALTA-COHERENTE: a quien espera su ciudad no se le inventa un requisito del equipo: lo
+  // que lo frena es que su ciudad no abre, y eso ya lo dice `enEspera`. Si no le falta nada de su
+  // registro, la ficha dice «En espera de su ciudad», no «le falta aprobar un requisito».
+  if (!q.enEspera && !listo && ![...porPaso.values()].some(bloquea))
     poner({ clave: 'requisitos', estado: 'pendiente', quien: 'equipo', opcional: false });
 
   const pasos: Paso[] = ORDEN_PASOS.filter(
