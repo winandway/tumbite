@@ -115,46 +115,28 @@ type Puerta = {
  * de la cuenta, y así no aparece la ruedita cada vez (se vuelve a preguntar igual, en silencio).
  */
 const recordado = new Map<string, Puerta | null>();
-const abre = (p: Puerta | null | undefined, forzarSugerido = false) =>
-  (p?.obligatorio && p.motivo === 'registro') || (forzarSugerido && p?.motivo === 'sugerido')
-    ? ('puerta' as const)
-    : ('dentro' as const);
+const abre = (p: Puerta | null | undefined) =>
+  p?.obligatorio && p.motivo === 'registro' ? ('puerta' as const) : ('dentro' as const);
 
 /** Llave de la franja cerrada, por cuenta (en este teléfono). */
 const llaveFranja = (id: string) => `franja-celular:${id}`;
 
 /**
- * C-TELEFONO-AL-REGISTRARSE (4 dic 2026, Richard): en la app del cliente la puerta va ENVUELTA a
- * toda la app, no solo a las pantallas de la cuenta. Así la cuenta nueva que acaba de crearse ve el
- * código de una vez, y el que cierra y vuelve lo vuelve a ver, en vez de caer en la portada y no
- * enterarse de que su registro quedó a medias.
- *
- * Sin sesión no se pide nada: se sigue mirando la portada como siempre (C-MIRAR-SIN-CUENTA).
+ * C-TELEFONO-AL-REGISTRARSE (4 dic 2026, Richard): la app del cliente envuelve su navegador con la
+ * puerta. La cuenta NUEVA (`registro`) ve el código de una vez y al volver a abrir; la cuenta vieja
+ * (`sugerido`) solo ve la franja, nunca una ventana que le tape la portada. Sin sesión, nada.
  */
 export function PuertaTelefonoSiHayCuenta({ children }: { children: ReactNode }) {
   const { usuario } = useSesion();
   if (!usuario) return <>{children}</>;
-  // En la app del cliente, la cuenta que todavía no confirmó su celular ve el código al abrir, no una
-  // franja que puede cerrar: es una campaña de lanzamiento y el registro no está terminado sin él.
-  return (
-    <PuertaTelefono key={`tel-global-${usuario.id}`} forzarSugerido>
-      {children}
-    </PuertaTelefono>
-  );
+  return <PuertaTelefono key={`tel-global-${usuario.id}`}>{children}</PuertaTelefono>;
 }
 
-export function PuertaTelefono({
-  children,
-  forzarSugerido = false,
-}: {
-  children: ReactNode;
-  /** La cuenta que ya existía y no confirmó también ve el código (la app del cliente). */
-  forzarSugerido?: boolean;
-}) {
+export function PuertaTelefono({ children }: { children: ReactNode }) {
   const { api, usuario } = useSesion();
   const yaSabido = usuario && recordado.has(usuario.id) ? recordado.get(usuario.id) : undefined;
   const [estado, setEstado] = useState<'mirando' | 'puerta' | 'listo' | 'dentro' | 'sinRed'>(
-    yaSabido === undefined ? 'mirando' : abre(yaSabido, forzarSugerido),
+    yaSabido === undefined ? 'mirando' : abre(yaSabido),
   );
   const [puerta, setPuerta] = useState<Puerta | null>(yaSabido ?? null);
   const [franjaCerrada, setFranjaCerrada] = useState(true);
@@ -166,11 +148,11 @@ export function PuertaTelefono({
       setPuerta(r.puerta);
       if (usuario) recordado.set(usuario.id, r.puerta);
       // Driver: la vuelta tras 14 días tiene su tarjeta en Inicio (no bloquea la app).
-      setEstado((e) => (e === 'listo' ? e : abre(r.puerta, forzarSugerido)));
+      setEstado((e) => (e === 'listo' ? e : abre(r.puerta)));
     } catch {
       setEstado((e) => (e === 'mirando' ? 'sinRed' : e));
     }
-  }, [api, usuario, forzarSugerido]);
+  }, [api, usuario]);
 
   useEffect(() => {
     const t = setTimeout(() => void mirar(), 0);
@@ -210,7 +192,7 @@ export function PuertaTelefono({
         esperaInicial={puerta?.proximoEnSegundos ?? 0}
         canalInicial={puerta?.canal ?? null}
         smsInicial={puerta?.smsDisponible === true}
-        opcional={!puerta?.obligatorio && !(forzarSugerido && puerta?.motivo === 'sugerido')}
+        opcional={!puerta?.obligatorio}
         alAhoraNo={() => {
           setAbiertaPorFranja(false);
           cerrarFranja();

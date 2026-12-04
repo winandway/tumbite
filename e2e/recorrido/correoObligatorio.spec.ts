@@ -155,15 +155,18 @@ for (const idioma of ['en', 'es'] as const) {
     await p.goto('/app/');
     await expect(p.getByTestId('entrar-invitado')).toBeVisible({ timeout: 20_000 });
     await crearCuenta(p, idioma, correo);
-    await expect(p.getByTestId('aviso-correo')).toBeVisible({ timeout: 20_000 });
     // C-TELEFONO-SIN-CANAL: el código no pudo salir por ningún canal (por ejemplo, el proveedor rechazó
-    // el número): la puerta del celular se abre sola y queda la del correo.
+    // el número): la puerta del celular se abre sola y queda la del correo. Se marca ANTES de que la
+    // app vuelva a mirar la puerta, para que no se quede en la pantalla del código.
+    await expect.poll(() => idDe(correo), { timeout: 20_000 }).not.toBe('');
     const usuario = idDe(correo);
     sqlLocal(
       `INSERT INTO codigos_telefono (usuario_id, telefono, codigo_hash, intentos, enviados_hoy, creado_en, sin_canal_en)
        VALUES ('${usuario}', '', '-', 0, 0, datetime('now'), datetime('now'))
        ON CONFLICT(usuario_id) DO UPDATE SET sin_canal_en = datetime('now')`,
     );
+    await p.reload();
+    await expect(p.getByTestId('aviso-correo')).toBeVisible({ timeout: 20_000 });
     await p.goto('/app/cart');
     await expect(p.getByTestId('confirma-tu-correo')).toBeVisible({ timeout: 20_000 });
     await expect(p.getByTestId('correo-a-confirmar')).toHaveText(correo);
