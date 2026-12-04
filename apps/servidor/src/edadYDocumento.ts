@@ -386,7 +386,15 @@ export async function guardarDatosLeidos(
   ) {
     const r = await db
       .prepare(
-        "UPDATE usuarios SET fecha_nacimiento = ? WHERE id = ? AND (fecha_nacimiento IS NULL OR fecha_nacimiento = '')",
+        // C-EDAD-NO-NEGATIVA (4 dic 2026): también se corrige sola una fecha guardada IMPOSIBLE (en el
+        // futuro, ilegible o de hace más de 120 años) con la del documento, que sí se validó. Antes
+        // quedaba pegada y la ficha decía «Esta persona tiene -1 años».
+        `UPDATE usuarios SET fecha_nacimiento = ? WHERE id = ? AND (
+           fecha_nacimiento IS NULL OR fecha_nacimiento = ''
+           OR date(fecha_nacimiento) IS NULL
+           OR date(fecha_nacimiento) > date('now')
+           OR date(fecha_nacimiento) < date('now', '-120 years')
+         )`,
       )
       .bind(datos.nacimiento, id)
       .run();

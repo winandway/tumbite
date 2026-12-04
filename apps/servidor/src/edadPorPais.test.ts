@@ -168,6 +168,33 @@ describe('C-FECHA-GUARDADA: lo leído se guarda al leerlo y la edad sale de la f
     expect((await guardarDatosLeidos(s.m.DB, b.id)).fecha).toBe(false);
   });
 
+  it('C-EDAD-NO-NEGATIVA: una fecha guardada en el futuro se corrige con la del documento', async () => {
+    // El caso real del 4 dic 2026: la cuenta tenía una fecha imposible y la ficha decía «-1 años».
+    const s = await escenario();
+    const a = await s.conductor('Conductor Fecha Rara', '2030-01-01');
+    await s.lectura(a.id, {
+      nombre: 'Conductor Fecha Rara',
+      numero: 'V12345678',
+      vence: '2031-01-01',
+      nacimiento: '1974-03-10',
+      confianzaNacimiento: 93,
+      confianza: 95,
+    });
+    expect((await guardarDatosLeidos(s.m.DB, a.id)).fecha).toBe(true);
+    const u = await s.m.DB.prepare('SELECT fecha_nacimiento FROM usuarios WHERE id = ?')
+      .bind(a.id)
+      .first<{ fecha_nacimiento: string }>();
+    expect(u?.fecha_nacimiento).toBe('1974-03-10');
+    // Una fecha buena ya no se pisa.
+    const b = await s.conductor('Conductor Con Fecha', '1980-05-05');
+    await s.lectura(b.id, { nacimiento: '1974-03-10', confianzaNacimiento: 93, confianza: 95 });
+    expect((await guardarDatosLeidos(s.m.DB, b.id)).fecha).toBe(false);
+    const u2 = await s.m.DB.prepare('SELECT fecha_nacimiento FROM usuarios WHERE id = ?')
+      .bind(b.id)
+      .first<{ fecha_nacimiento: string }>();
+    expect(u2?.fecha_nacimiento).toBe('1980-05-05');
+  });
+
   it('«Usar esta fecha»: un toque guarda la leída de su documento con auditoría y nunca pisa una escrita', async () => {
     const s = await escenario();
     const c = await s.conductor('Conductor Un Toque', null);
