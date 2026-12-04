@@ -212,8 +212,13 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
     )
       .bind(s.id, s.rep.id)
       .run();
+    // Sin la habilitación de su servicio (recién registrado): el reparto no lo toma, pero eso no es un
+    // requisito del equipo; mientras espera su ciudad, el servicio no aplica.
+    await s.m.DB.prepare('DELETE FROM habilitaciones WHERE conductor_id = ?').bind(s.rep.id).run();
+    await s.m.DB.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(s.rep.id).run();
     const b = await barraActivacion(s.m.DB, s.rep.id);
     expect(b.enEspera).toBe(true);
+    expect(b.listo).toBe(false);
     expect(b.pasos.find((p) => p.clave === 'requisitos')).toBeUndefined();
     expect(faltanDeBarra(b).filter((f) => f.quien === 'equipo')).toEqual([]);
   }, 30_000);
