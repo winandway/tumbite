@@ -45,5 +45,10 @@ export function edadEnAnios(fecha: string | null | undefined, hoy = new Date()):
   let edad = hoy.getUTCFullYear() - a;
   const mes = hoy.getUTCMonth() + 1;
   if (mes < me || (mes === me && hoy.getUTCDate() < d)) edad -= 1;
-  return edad;
+  // C-EDAD-NO-NEGATIVA (4 dic 2026, Richard: «el sí es mayor de edad… ¿por qué ese error?»): una fecha
+  // en el futuro no es una fecha de nacimiento. Antes devolvía una edad negativa, la ficha de una
+  // persona con un dato mal escrito quedaba frenada con «Esta persona tiene -1 años» y el equipo no
+  // podía aprobarla. Ahora se trata como fecha desconocida (lo revisa una persona con el documento) y
+  // una edad imposible (más de 120) tampoco cuenta.
+  return edad >= 0 && edad <= 120 ? edad : null;
 }
