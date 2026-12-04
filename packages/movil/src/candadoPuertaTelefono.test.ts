@@ -16,14 +16,12 @@ describe('C-TELEFONO-AL-REGISTRARSE · la puerta del celular en las apps', () =>
   });
 
   it('la app del cliente y Driver pasan por la puerta', () => {
-    // C-TELEFONO-AL-REGISTRARSE (4 dic 2026): en la app del cliente la puerta envuelve el navegador.
-    // La cuenta nueva (registro) ve el código al crear y al volver; la vieja (sugerido) ve la franja.
-    expect(leer('apps/cliente/src/app/_layout.tsx')).toMatch(
-      /<PuertaTelefonoSiHayCuenta[\s\S]*<Stack/,
+    // C-TELEFONO-AL-REGISTRARSE (4 dic 2026): en la app del cliente la cuenta nueva ve el código al
+    // terminar el registro (en «Entrar»), y las pantallas de la cuenta siguen pasando por la puerta.
+    expect(leer('apps/cliente/src/app/sign-in.tsx')).toMatch(
+      /<PuertaTelefono[\s\S]*<DespuesDeEntrar/,
     );
-    expect(leer('packages/movil/src/PuertaTelefono.tsx')).toMatch(
-      /function PuertaTelefonoSiHayCuenta/,
-    );
+    expect(leer('apps/cliente/src/ConCuenta.tsx')).toMatch(/\bexigeTelefono\b/);
     expect(leer('packages/movil/src/ConSesion.tsx')).toMatch(/<PuertaTelefono/);
     expect(leer('apps/repartidor/src/app/index.tsx')).toMatch(/<PuertaTelefono[\s\S]*<Inicio \/>/);
   });

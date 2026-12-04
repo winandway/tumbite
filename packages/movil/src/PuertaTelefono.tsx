@@ -121,17 +121,6 @@ const abre = (p: Puerta | null | undefined) =>
 /** Llave de la franja cerrada, por cuenta (en este teléfono). */
 const llaveFranja = (id: string) => `franja-celular:${id}`;
 
-/**
- * C-TELEFONO-AL-REGISTRARSE (4 dic 2026, Richard): la app del cliente envuelve su navegador con la
- * puerta. La cuenta NUEVA (`registro`) ve el código de una vez y al volver a abrir; la cuenta vieja
- * (`sugerido`) solo ve la franja, nunca una ventana que le tape la portada. Sin sesión, nada.
- */
-export function PuertaTelefonoSiHayCuenta({ children }: { children: ReactNode }) {
-  const { usuario } = useSesion();
-  if (!usuario) return <>{children}</>;
-  return <PuertaTelefono key={`tel-global-${usuario.id}`}>{children}</PuertaTelefono>;
-}
-
 export function PuertaTelefono({ children }: { children: ReactNode }) {
   const { api, usuario } = useSesion();
   const yaSabido = usuario && recordado.has(usuario.id) ? recordado.get(usuario.id) : undefined;

@@ -11,7 +11,6 @@ import {
   useFuentesDivoox,
   HojaFoto,
   PreguntaLugar,
-  PuertaTelefonoSiHayCuenta,
   fijarDetectorDeLugar,
   fijarMedidorMeta,
 } from '@tumbite/movil';
@@ -69,19 +68,16 @@ export default function Raiz() {
       <SesionProvider roles={['cliente']}>
         <CarritoProvider>
           <StatusBar style="dark" />
-          {/* C-MIRAR-SIN-CUENTA: sin cuenta se mira; la puerta del celular solo actúa con sesión. */}
+          {/* C-MIRAR-SIN-CUENTA: sin cuenta se mira; cada pantalla de la cuenta la pide (ConCuenta). */}
           <AbrirAvisos />
-          {/* C-TELEFONO-AL-REGISTRARSE: la cuenta nueva ve el código de una vez, y al volver también. */}
-          <PuertaTelefonoSiHayCuenta>
-            {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
-            <PreguntaLugar rol="cliente" />
-            {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
-            <SobreLosBotones>
-              <Stack screenOptions={{ headerShown: false }} />
-              {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
-              <HojaFoto />
-            </SobreLosBotones>
-          </PuertaTelefonoSiHayCuenta>
+          {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
+          <PreguntaLugar rol="cliente" />
+          {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
+          <SobreLosBotones>
+            <Stack screenOptions={{ headerShown: false }} />
+            {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
+            <HojaFoto />
+          </SobreLosBotones>
         </CarritoProvider>
       </SesionProvider>
     </SafeAreaProvider>
