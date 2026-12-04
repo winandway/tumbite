@@ -14,7 +14,7 @@ INTENTOS="${SEMAFORO_INTENTOS:-180}" # cada 15 s = 45 minutos
 EMPUJON="${SEMAFORO_EMPUJON:-32}"  # cada 8 minutos
 PAUSA="${SEMAFORO_PAUSA:-15}"
 PAUSA_SERVIDOR="${SEMAFORO_PAUSA_SERVIDOR:-5}"
-echo "Esperando que $URL sirva la versión $VERSION…"
+echo "Esperando que $URL sirva la versión ${VERSION}…"
 for i in $(seq 1 $INTENTOS); do
   if curl -fsS "$URL/?v=$RANDOM" | grep -q "name=\"version\" content=\"$VERSION\""; then
     echo "Pruebas ya sirve $VERSION (tras $((i*PAUSA)) s)."
