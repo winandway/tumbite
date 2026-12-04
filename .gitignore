@@ -77,3 +77,6 @@ e2e/visual/.privadas/
 
 # C-GENERADOS-FUERA: lo que la compilación de la web trae de producción (países, ciudades y precios).
 apps/panel/src/sitio/generado/
+
+# instaladores de Android compilados en esta Mac (no van al repositorio)
+.aab/

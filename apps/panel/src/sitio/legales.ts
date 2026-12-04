@@ -61,6 +61,12 @@ const FECHA_CHAT = {
   es: 'Actualizado: 18 de noviembre de 2026',
   en: 'Last updated: November 18, 2026',
 };
+// C-CANCELAR-VIAJE (3 dic 2026, auditor de tiendas): los términos del cliente dicen el cargo por cancelar
+// un viaje (la distancia que el conductor ya recorrió) y que la deuda se suma al próximo viaje.
+const FECHA_TERMINOS = {
+  es: 'Actualizado: 3 de diciembre de 2026',
+  en: 'Last updated: December 3, 2026',
+};
 
 // ─────────────────────────────── Privacidad ───────────────────────────────
 
@@ -366,7 +372,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
 export const TERMINOS: Record<Idioma, DocumentoLegal> = {
   es: {
     titulo: 'Términos de uso',
-    actualizado: FECHA_CHAT.es,
+    actualizado: FECHA_TERMINOS.es,
     intro: `Estos términos son un acuerdo entre tú y ${EMPRESA} para usar Divoox. Al crear una cuenta o hacer un pedido los aceptas. Los restaurantes y los repartidores tienen además sus propios términos.`,
     secciones: [
       {
@@ -395,6 +401,7 @@ export const TERMINOS: Record<Idioma, DocumentoLegal> = {
         titulo: '4. Cancelaciones y reembolsos',
         parrafos: [
           'Puedes cancelar sin costo mientras el restaurante no haya aceptado el pedido. Después de aceptado, la comida ya se está preparando y puede que no haya reembolso.',
+          'Viajes: puedes cancelar sin costo hasta que un conductor acepte el viaje. Después de aceptado, si cancelas, la app te muestra el monto y el motivo antes de que confirmes: se calcula con la distancia que el conductor ya había recorrido para ir a buscarte, y ese monto se le paga al conductor. Si no tienes saldo, queda como deuda a tu nombre y se suma a tu próximo viaje. Si cancelas varias veces, te pedimos que pongas esa deuda al día antes de seguir pidiendo.',
           `Si tu pedido no llega, llega incompleto o equivocado, escríbenos dentro de las 48 horas a ${CONTACTO} con el número de pedido. Lo revisamos y, si corresponde, te devolvemos el dinero de lo que falló al mismo método de pago. El banco puede tardar de 5 a 10 días hábiles en mostrarlo.`,
           'Si el restaurante cancela el pedido, te devolvemos todo.',
         ],
@@ -450,7 +457,7 @@ export const TERMINOS: Record<Idioma, DocumentoLegal> = {
   },
   en: {
     titulo: 'Terms of Service',
-    actualizado: FECHA_CHAT.en,
+    actualizado: FECHA_TERMINOS.en,
     intro: `These terms are an agreement between you and ${EMPRESA} for using Divoox. By creating an account or placing an order you accept them. Restaurants and drivers also have their own terms.`,
     secciones: [
       {
@@ -479,6 +486,7 @@ export const TERMINOS: Record<Idioma, DocumentoLegal> = {
         titulo: '4. Cancellations and refunds',
         parrafos: [
           'You can cancel at no cost until the restaurant accepts the order. Once accepted, the food is being prepared and a refund may not be available.',
+          'Rides: you can cancel at no cost until a driver accepts the ride. After that, if you cancel, the app shows you the amount and the reason before you confirm: it is based on the distance the driver had already traveled to pick you up, and that amount is paid to the driver. If you have no balance, it stays as a debt in your name and is added to your next ride. If you cancel several times, we ask you to settle that debt before you keep requesting rides.',
           `If your order doesn’t arrive, or arrives incomplete or wrong, email ${CONTACTO} within 48 hours with your order number. We’ll review it and, when appropriate, refund what went wrong to your original payment method. Your bank may take 5 to 10 business days to show it.`,
           'If the restaurant cancels the order, we refund everything.',
         ],

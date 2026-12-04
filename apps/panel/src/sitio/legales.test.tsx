@@ -437,3 +437,20 @@ describe('C-CLIENTES-GERENTE-OFICIAL: la política dice que el Gerente oficial v
     expect(texto(PRIVACIDAD.en)).toMatch(/when your app was last online/);
   });
 });
+
+describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancelar un viaje', () => {
+  it('en los dos idiomas, con la deuda que se suma al próximo viaje', () => {
+    const es = texto(TERMINOS.es);
+    const en = texto(TERMINOS.en);
+    expect(es).toMatch(/Viajes: puedes cancelar sin costo hasta que un conductor acepte el viaje/);
+    expect(es).toMatch(/la distancia que el conductor ya había recorrido para ir a buscarte/);
+    expect(es).toMatch(/queda como deuda a tu nombre y se suma a tu próximo viaje/);
+    expect(en).toMatch(/Rides: you can cancel at no cost until a driver accepts the ride/);
+    expect(en).toMatch(/based on the distance the driver had already traveled to pick you up/);
+    expect(en).toMatch(/stays as a debt in your name and is added to your next ride/);
+  });
+  it('la fecha de los términos es la del cambio', () => {
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 3 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 3, 2026');
+  });
+});
