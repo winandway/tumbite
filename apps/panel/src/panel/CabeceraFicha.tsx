@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
-import { Check, Copy, Mail, Phone, X } from 'lucide-react';
+import { Check, Clock, Copy, Mail, Phone, X } from 'lucide-react';
 import type { Luz } from './KycSimple';
 import { type TipoDato, VerDato } from './DatoProtegido';
 import { MarcaVerificado } from './MarcaVerificado';
@@ -24,6 +24,7 @@ const T = {
     recibiendo: 'Trabajando ahora',
     gerente: 'Gerente de Zona',
     leFalta: (n: number) => (n === 1 ? 'Le falta 1 paso' : `Le faltan ${n} pasos`),
+    esperaCiudad: 'En espera de su ciudad',
     foto: (n: string) => `Foto de la cara de ${n}`,
   },
   en: {
@@ -37,6 +38,7 @@ const T = {
     recibiendo: 'Working now',
     gerente: 'Zone Manager',
     leFalta: (n: number) => (n === 1 ? '1 step missing' : `${n} steps missing`),
+    esperaCiudad: 'Waiting for their city',
     foto: (n: string) => `Face photo of ${n}`,
   },
 };
@@ -145,14 +147,25 @@ export function PildoraLuz({ luz, idioma }: { luz: Luz | null; idioma: Idioma })
   const t = enIdioma(T, idioma);
   if (!luz) return null;
   const verde = luz.puede || (luz.gerente && !luz.faltan.length);
+  // C-WHATSAPP-FALTA-COHERENTE: si su ciudad todavía no abre y no le falta nada, nunca «Le faltan 0
+  // pasos»: se dice que espera a su ciudad. Si algo suyo le falta, se cuenta igual (y el WhatsApp lo
+  // dice con las mismas palabras).
+  const esperaSinFaltas = !verde && luz.enEspera && !luz.faltan.length;
   return (
     <span
-      className={`cab-luz ${verde ? 'cab-luz-verde' : 'cab-luz-roja'}`}
+      className={`cab-luz ${verde ? 'cab-luz-verde' : esperaSinFaltas ? 'cab-luz-espera' : 'cab-luz-roja'}`}
       data-testid="cabecera-luz"
       data-puede={verde ? 'si' : 'no'}
+      data-espera={esperaSinFaltas ? 'si' : undefined}
     >
       <span className="cab-luz-icono" aria-hidden="true">
-        {verde ? <Check size={13} strokeWidth={3} /> : <X size={13} strokeWidth={3} />}
+        {verde ? (
+          <Check size={13} strokeWidth={3} />
+        ) : esperaSinFaltas ? (
+          <Clock size={13} strokeWidth={3} />
+        ) : (
+          <X size={13} strokeWidth={3} />
+        )}
       </span>
       {luz.puede
         ? luz.recibiendo
@@ -160,7 +173,9 @@ export function PildoraLuz({ luz, idioma }: { luz: Luz | null; idioma: Idioma })
           : t.puede
         : verde
           ? t.gerente
-          : t.leFalta(luz.faltan.length)}
+          : esperaSinFaltas
+            ? t.esperaCiudad
+            : t.leFalta(luz.faltan.length)}
     </span>
   );
 }

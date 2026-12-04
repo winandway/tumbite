@@ -238,9 +238,44 @@ describe('C-WHATSAPP-FALTA: la plantilla', () => {
     expect(faltaDeBarra(barra(paso('cara')), { pais: 'VE', appVieja: true })?.texto).toBe(
       'actualizar la app Divoox Driver',
     );
+    expect(faltaDeBarra(barra(paso('telefono')), ve)?.texto).toBe('confirmar tu celular');
+    // C-WHATSAPP-FALTA-COHERENTE: a quien espera su ciudad se le dice lo suyo, con la aclaración.
+    expect(
+      faltaDeBarra(barra(paso('vehiculo', { falta: 'sin_vehiculo' }), { enEspera: true }), ve)
+        ?.texto,
+    ).toBe('registrar tu moto con su placa para cuando abramos en tu ciudad');
+    expect(
+      faltaDeBarra(barra(paso('cara'), { enEspera: true }), { ...ve, idioma: 'en' })?.texto,
+    ).toBe('take your face photo for when we open in your city');
     // Lo que le toca al equipo nunca se le manda al conductor.
     expect(faltaDeBarra(barra(paso('identidad', { quien: 'equipo' })), ve)).toBeNull();
     expect(faltaDeBarra(barra(null, { recibiendo: true }), ve)).toBeNull();
+  });
+
+  it('C-WHATSAPP-FALTA-COHERENTE: manda el primer paso SUYO aunque el siguiente sea del equipo', () => {
+    // El panel muestra los dos: «aprobar su identidad — el equipo» y «registrar su vehículo — el
+    // conductor». Antes el WhatsApp decía «no hay nada que le toque» y se contradecía.
+    const equipo = {
+      clave: 'identidad',
+      quien: 'equipo',
+      estado: 'pendiente',
+      opcional: false,
+    } as never;
+    const suyo = {
+      clave: 'vehiculo',
+      quien: 'conductor',
+      estado: 'pendiente',
+      opcional: false,
+      falta: 'sin_vehiculo',
+    } as never;
+    const b = {
+      listo: false,
+      recibiendo: false,
+      siguiente: equipo,
+      pasos: [equipo, suyo],
+      vehiculo: null,
+    };
+    expect(faltaDeBarra(b, { pais: 'VE', appVieja: false })).toMatchObject({ clave: 'vehiculo' });
   });
 });
 

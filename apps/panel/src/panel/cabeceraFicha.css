@@ -143,6 +143,14 @@
 .cab-luz-roja .cab-luz-icono {
   background: var(--pd-problema, #c20a1a);
 }
+/* C-WHATSAPP-FALTA-COHERENTE: espera de ciudad, sin pasos pendientes: ámbar, no alarma. */
+.cab-luz-espera {
+  background: var(--pd-pendiente-fondo, #fff3d4);
+  color: var(--pd-pendiente, #7a4b00);
+}
+.cab-luz-espera .cab-luz-icono {
+  background: var(--pd-pendiente-punto, #e0a100);
+}
 .cab-acciones {
   display: flex;
   flex-wrap: wrap;

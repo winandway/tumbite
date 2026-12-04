@@ -735,10 +735,13 @@ describe('C-REGISTRO-TODO-EL-PAIS · (k) borrar la cuenta borra dónde vivía', 
 describe('C-REGISTRO-TODO-EL-PAIS · (l) a quien espera no se le promete trabajar hoy', () => {
   /**
    * Comprobado en ROJO (26 nov): sin el filtro de `FALTAS_EN_ESPERA` le salían lo de recibir carreras
-   * hoy (aprobación, servicio de la ciudad por defecto…) y sin el `enEspera` de la barra el WhatsApp
-   * de «para que tu cuenta empiece a recibir carreras te falta…» se armaba igual.
+   * hoy (aprobación, servicio de la ciudad por defecto…).
+   *
+   * C-WHATSAPP-FALTA-COHERENTE (4 dic 2026, caso Nefer Dario): el WhatsApp SÍ se arma con lo de su
+   * registro (registrar su vehículo), porque el perfil se lo está pidiendo; lo que nunca hace es
+   * prometerle viajes hoy: el texto dice «para cuando abramos en tu ciudad».
    */
-  it('que-te-falta dice `enEspera` y solo lo de su registro; la barra y el WhatsApp no le prometen viajes', async () => {
+  it('que-te-falta dice `enEspera` y solo lo de su registro; el WhatsApp dice lo mismo, para cuando abra', async () => {
     const m = mundo();
     const c = await registrar(m, 'repartidor', MARACAIBO);
     // Con su ficha de conductor ya creada (la de la ciudad por defecto de la tabla, que no es su zona).
@@ -764,10 +767,15 @@ describe('C-REGISTRO-TODO-EL-PAIS · (l) a quien espera no se le promete trabaja
       expect(claves, operativa).not.toContain(operativa);
     const barra = await barraActivacion(m.DB, c.id);
     expect(barra.enEspera).toBe(true);
-    expect(faltaDeBarra(barra, { pais: 'VE', appVieja: false })).toBeNull();
+    // El perfil le pide lo suyo (su documento y su vehículo); el WhatsApp dice lo mismo, lo primero
+    // que le toca, y aclara que es para cuando abra su ciudad.
+    const wa = faltaDeBarra(barra, { pais: 'VE', appVieja: false });
+    expect(wa).toMatchObject({ clave: 'documento' });
+    expect(wa?.texto).toContain('subir la foto de tu cédula');
+    expect(wa?.texto).toContain('para cuando abramos en tu ciudad');
   });
 
-  it('quien ya tiene su ciudad abierta sigue igual: `enEspera` en falso y su WhatsApp se arma', async () => {
+  it('quien ya tiene su ciudad abierta sigue igual: `enEspera` en falso y su WhatsApp se arma sin la aclaración', async () => {
     const e = await escenarioVe();
     expect((await abrirComida(e)).estado).toBe(201);
     const c = await registrar(e.m, 'repartidor', EL_VIGIA_LUGAR);
@@ -775,6 +783,8 @@ describe('C-REGISTRO-TODO-EL-PAIS · (l) a quien espera no se le promete trabaja
     expect(q.datos.enEspera).toBe(false);
     const barra = await barraActivacion(e.m.DB, c.id);
     expect(barra.enEspera).toBe(false);
-    expect(faltaDeBarra(barra, { pais: 'VE', appVieja: false })).not.toBeNull();
+    const wa = faltaDeBarra(barra, { pais: 'VE', appVieja: false });
+    expect(wa).not.toBeNull();
+    expect(wa?.texto).not.toContain('para cuando abramos en tu ciudad');
   });
 });

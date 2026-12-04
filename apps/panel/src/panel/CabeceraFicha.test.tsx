@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { CabeceraFicha, iniciales } from './CabeceraFicha';
+import { CabeceraFicha, PildoraLuz, iniciales } from './CabeceraFicha';
 
 // C-FICHA-CABECERA: correo y teléfono completos con copiar; si llegan tapados, nunca se copia lo tapado.
 describe('C-FICHA-CABECERA · la cabecera fija', () => {
@@ -32,6 +32,37 @@ describe('C-FICHA-CABECERA · la cabecera fija', () => {
     render(<CabeceraFicha {...base} correo="valeria@ejemplo.com" telefono="+13055550111" />);
     expect(screen.getByRole('button', { name: 'Copiar el correo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copiar el teléfono' })).toBeInTheDocument();
+  });
+});
+
+// C-WHATSAPP-FALTA-COHERENTE (4 dic 2026, caso Nefer Dario): la píldora de la cabecera nunca dice
+// «Le faltan 0 pasos»; si su ciudad no abre y no le falta nada, dice que espera a su ciudad.
+describe('C-WHATSAPP-FALTA-COHERENTE · la píldora de la cabecera', () => {
+  const luz = (extra: Record<string, unknown>) =>
+    ({
+      puede: false,
+      recibiendo: false,
+      servicios: [],
+      enEspera: false,
+      faltan: [],
+      ...extra,
+    }) as never;
+
+  it('en espera de su ciudad y sin nada pendiente: «En espera de su ciudad», nunca «0 pasos»', () => {
+    render(<PildoraLuz idioma="es" luz={luz({ enEspera: true })} />);
+    const p = screen.getByTestId('cabecera-luz');
+    expect(p).toHaveTextContent('En espera de su ciudad');
+    expect(p).not.toHaveTextContent('0 pasos');
+  });
+
+  it('en espera con un paso suyo: lo cuenta igual («Le falta 1 paso»)', () => {
+    render(
+      <PildoraLuz
+        idioma="es"
+        luz={luz({ enEspera: true, faltan: [{ clave: 'vehiculo', quien: 'conductor' }] })}
+      />,
+    );
+    expect(screen.getByTestId('cabecera-luz')).toHaveTextContent('Le falta 1 paso');
   });
 });
 

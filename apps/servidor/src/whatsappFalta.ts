@@ -285,6 +285,7 @@ function canalDeIdioma(
 /** Las faltas que se le dicen por WhatsApp (solo lo que depende del conductor). */
 export const FALTAS_WHATSAPP = [
   'actualizar',
+  'telefono',
   'cara',
   'documento',
   'repetir',
@@ -319,6 +320,7 @@ const TEXTOS_FALTA = {
     documento: (pais: string | null) =>
       `subir la foto de ${DOCUMENTO_DEL_PAIS[pais ?? ''] ?? 'tu documento de identidad'}`,
     actualizar: 'actualizar la app Divoox Driver',
+    telefono: 'confirmar tu celular',
     enviar: (v: string) => `enviar ${v} a revisión`,
     cara: 'tomarte la foto de la cara',
     repetir: 'repetir la foto que te pedimos',
@@ -331,6 +333,7 @@ const TEXTOS_FALTA = {
     papeles: 'subir tus papeles',
     encender: 'encender tu servicio y conectarte',
     conectarte: 'conectarte en la app',
+    cuandoAbra: 'para cuando abramos en tu ciudad',
   },
   en: {
     veh: (tipo: string | null | undefined) =>
@@ -338,6 +341,7 @@ const TEXTOS_FALTA = {
     documento: (pais: string | null) =>
       `upload a photo of ${pais === 'US' ? 'your driver’s license or state ID' : 'your ID'}`,
     actualizar: 'update the Divoox Driver app',
+    telefono: 'confirm your phone number',
     enviar: (v: string) => `send ${v} for review`,
     cara: 'take your face photo',
     repetir: 'retake the photo we asked for',
@@ -350,12 +354,21 @@ const TEXTOS_FALTA = {
     papeles: 'upload your documents',
     encender: 'turn on your service and go online',
     conectarte: 'go online in the app',
+    cuandoAbra: 'for when we open in your city',
   },
 } as const;
 
 /**
- * La falta y su texto corto (va en {{2}}): sale del PRIMER paso de su barra de activación que le toca
- * a él. Lo que le toca al equipo, o nada, devuelve null (no se le escribe). Pieza pura.
+ * La falta y su texto corto (va en {{2}}): sale del PRIMER paso que le toca A ÉL en su barra de
+ * activación, en el MISMO orden que ve el panel. Lo que le toca al equipo, o nada, devuelve null
+ * (no se le escribe). Pieza pura.
+ *
+ * C-WHATSAPP-FALTA-COHERENTE (4 dic 2026, caso Nefer Dario): antes solo se miraba `siguiente`. Si el
+ * primer paso era del equipo (por ejemplo, aprobar la identidad) y más abajo había uno suyo (registrar
+ * el vehículo), el perfil decía «le falta» y el WhatsApp «no hay nada que le toque»: dos pantallas
+ * contradiciéndose. También devolvía null a quien espera su ciudad aunque el perfil sí le pidiera su
+ * vehículo. Ahora se busca el primer paso suyo en toda la barra y, a quien espera, se le dice que es
+ * «para cuando abramos en tu ciudad»: la plantilla aprobada no le promete viajes hoy.
  */
 export function faltaDeBarra(
   b: Pick<Activacion, 'listo' | 'recibiendo' | 'siguiente' | 'pasos' | 'vehiculo' | 'enEspera'>,
@@ -363,9 +376,6 @@ export function faltaDeBarra(
 ): { clave: FaltaWhatsapp; texto: string } | null {
   const T = TEXTOS_FALTA[o.idioma === 'en' ? 'en' : 'es'];
   if (b.recibiendo) return null;
-  // C-REGISTRO-TODO-EL-PAIS: la plantilla dice «para que tu cuenta empiece a recibir carreras te
-  // falta…»; a quien espera su ciudad eso es falso aunque lo complete. Al abrir su ciudad sí le llega.
-  if (b.enEspera) return null;
   // Con la app vieja no puede dar ningún otro paso: esto va primero.
   if (o.appVieja) return { clave: 'actualizar', texto: T.actualizar };
   const veh = T.veh(b.vehiculo?.tipo);
@@ -373,42 +383,71 @@ export function faltaDeBarra(
   const sinEnviar = b.pasos.find(
     (p) => p.falta === 'vehiculo_sin_enviar' && p.estado !== 'hecho' && p.quien === 'conductor',
   );
-  const s = b.listo ? null : b.siguiente;
-  if (!s || s.quien !== 'conductor') {
-    return sinEnviar ? { clave: 'vehiculo_enviar', texto: T.enviar(veh) } : null;
-  }
-  switch (s.clave) {
+  // El primer paso suyo que de verdad lo frena, igual que la lista de «lo que le falta» del panel.
+  // No se mira solo `siguiente`: puede ser del equipo y el suyo venir después.
+  const suyo = b.listo
+    ? null
+    : (b.pasos.find(
+        (p) =>
+          p.estado !== 'hecho' && !p.opcional && p.clave !== 'conectado' && p.quien === 'conductor',
+      ) ??
+      // Si lo único que queda es conectarse, se le recuerda (el panel dice «puede trabajar»).
+      (b.siguiente?.clave === 'conectado' && b.siguiente.quien === 'conductor'
+        ? b.siguiente
+        : null));
+  if (!suyo) return sinEnviar ? { clave: 'vehiculo_enviar', texto: T.enviar(veh) } : null;
+  let r: { clave: FaltaWhatsapp; texto: string } | null;
+  switch (suyo.clave) {
+    case 'telefono':
+      r = { clave: 'telefono', texto: T.telefono };
+      break;
     case 'cara':
-      return { clave: 'cara', texto: T.cara };
+      r = { clave: 'cara', texto: T.cara };
+      break;
     case 'documento':
-      return { clave: 'documento', texto: T.documento(o.pais) };
+      r = { clave: 'documento', texto: T.documento(o.pais) };
+      break;
     case 'identidad':
-      return s.estado === 'problema'
-        ? { clave: 'repetir', texto: T.repetir }
-        : { clave: 'documento', texto: T.enviarFotos };
+      r =
+        suyo.estado === 'problema'
+          ? { clave: 'repetir', texto: T.repetir }
+          : { clave: 'documento', texto: T.enviarFotos };
+      break;
     case 'vehiculo':
-      return s.falta === 'sin_placa'
-        ? { clave: 'placa', texto: T.placa(veh) }
-        : { clave: 'vehiculo', texto: T.registrar(veh) };
+      r =
+        suyo.falta === 'sin_placa'
+          ? { clave: 'placa', texto: T.placa(veh) }
+          : { clave: 'vehiculo', texto: T.registrar(veh) };
+      break;
     case 'vehiculo_aprobado':
-      if (s.falta === 'vehiculo_rechazado' || s.estado === 'problema')
-        return { clave: 'vehiculo_corregir', texto: T.corregir(veh) };
-      return { clave: 'vehiculo_enviar', texto: T.enviar(veh) };
+      r =
+        suyo.falta === 'vehiculo_rechazado' || suyo.estado === 'problema'
+          ? { clave: 'vehiculo_corregir', texto: T.corregir(veh) }
+          : { clave: 'vehiculo_enviar', texto: T.enviar(veh) };
+      break;
     case 'vehiculo_activo':
-      return { clave: 'vehiculo_enviar', texto: T.elegir(veh) };
+      r = { clave: 'vehiculo_enviar', texto: T.elegir(veh) };
+      break;
     case 'saldo':
-      return { clave: 'saldo', texto: T.saldo };
+      r = { clave: 'saldo', texto: T.saldo };
+      break;
     case 'papeles':
     case 'papeles_pais':
-      return { clave: 'papeles', texto: T.papeles };
+      r = { clave: 'papeles', texto: T.papeles };
+      break;
     case 'conectado':
-      return {
+      r = {
         clave: 'conectarse',
-        texto: s.falta === 'sin_servicio_encendido' ? T.encender : T.conectarte,
+        texto: suyo.falta === 'sin_servicio_encendido' ? T.encender : T.conectarte,
       };
+      break;
     default:
-      return sinEnviar ? { clave: 'vehiculo_enviar', texto: T.enviar(veh) } : null;
+      r = sinEnviar ? { clave: 'vehiculo_enviar', texto: T.enviar(veh) } : null;
   }
+  // A quien espera su ciudad no se le promete que hoy empieza: lo suyo es para el día que abramos.
+  if (r && b.enEspera && r.clave !== 'actualizar')
+    return { ...r, texto: `${r.texto} ${T.cuandoAbra}` };
+  return r;
 }
 
 /** ¿Su última entrada fue con un Driver más viejo que el mínimo (APP_VERSION_MINIMA)? */
