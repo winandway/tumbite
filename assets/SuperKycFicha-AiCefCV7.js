@@ -1,1 +1,0 @@
-export{r as aprobarIdentidad}from"./PanelApp-9UA87s9i.js";
