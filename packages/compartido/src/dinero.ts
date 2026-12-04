@@ -28,6 +28,8 @@ export const DECIMALES_MONEDA = new Map<string, number>([
   ['MXN', 2],
   // C-PERFIL-PERU (19 nov 2026): el sol lleva dos decimales (céntimos).
   ['PEN', 2],
+  // C-PAIS-PARAGUAY (4 dic 2026): el guaraní no lleva decimales.
+  ['PYG', 0],
 ]);
 const REGION_MONEDA = new Map<string, string>([
   ['USD', 'US'],
@@ -36,6 +38,7 @@ const REGION_MONEDA = new Map<string, string>([
   ['VES', 'VE'],
   ['MXN', 'MX'],
   ['PEN', 'PE'],
+  ['PYG', 'PY'],
 ]);
 
 /**

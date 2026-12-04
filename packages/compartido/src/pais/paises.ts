@@ -66,6 +66,18 @@ export const PAISES: Readonly<Record<string, DatosPais>> = {
     direccion: ['calle', 'referencia', 'sector', 'municipio', 'departamento'],
     ejemploCelular: '300 0000000',
   },
+  // C-PAIS-PARAGUAY (4 dic 2026, Richard: «vamos a abrir Paraguay en Ciudad del Este y lanzar en PY»).
+  // Guaraní sin decimales, prefijo 595, hora de Asunción. Ciudad del Este usa la misma hora del país.
+  PY: {
+    iso: 'PY',
+    moneda: 'PYG',
+    monedaCobro: 'PYG',
+    prefijo: '595',
+    zonaHoraria: 'America/Asuncion',
+    idioma: 'es',
+    direccion: ['calle', 'referencia', 'sector', 'ciudad', 'departamento'],
+    ejemploCelular: '981 000000',
+  },
   PE: {
     iso: 'PE',
     moneda: 'PEN',
