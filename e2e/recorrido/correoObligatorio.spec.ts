@@ -49,6 +49,8 @@ async function crearCuenta(p: Page, idioma: 'en' | 'es', correo: string) {
   await p.getByText(L.appCrear).click();
   await (await enPaso(p, p.getByLabel(L.nombreCompleto))).fill('Ana García');
   await (await enPaso(p, p.getByLabel(L.correo))).fill(correo);
+  // C-TELEFONO-AL-REGISTRARSE: el celular es obligatorio en el formulario; la puerta lo confirma.
+  await (await enPaso(p, p.getByLabel(L.celular))).fill(celular());
   await (await enPaso(p, p.getByLabel(L.clave, { exact: true }))).fill(DATOS!.clave);
   await aceptarTerminos(p); // acepta los términos (último paso)
   // C-REVISA-TUS-DATOS: «Continuar» abre «Revisa tus datos»; la cuenta se crea con «Crear mi cuenta».
@@ -97,6 +99,8 @@ for (const idioma of ['en', 'es'] as const) {
     await expect(p.getByTestId('entrar-invitado')).toBeVisible({ timeout: 20_000 });
     await foto(p, `cliente-portada-sin-cuenta-${idioma}`);
     await crearCuenta(p, idioma, correo);
+    // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma el celular de una vez, antes de la portada.
+    await cruzarPuertaCelular(p, correo, celular());
 
     // 1. Vuelve a la portada con la franja del correo (no frena nada).
     await expect(p.getByTestId('aviso-correo')).toBeVisible({ timeout: 20_000 });
@@ -105,9 +109,9 @@ for (const idioma of ['en', 'es'] as const) {
     await expect(p.getByTestId('aviso-correo-cambiar')).toBeVisible();
     await foto(p, `cliente-aviso-correo-${idioma}`);
 
-    // 2. Al ir a pagar, el celular con su código, y al carrito SIN confirmar el correo.
+    // 2. Al ir a pagar, el celular ya está confirmado: el carrito no lo vuelve a pedir.
     await p.goto('/app/cart');
-    await cruzarPuertaCelular(p, correo, celular());
+    await expect(p.getByTestId('confirma-tu-celular')).toHaveCount(0);
     await expect(
       p.getByText(idioma === 'en' ? 'Find food' : 'Buscar comida', { exact: true }),
     ).toBeVisible({ timeout: 20_000 });

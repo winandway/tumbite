@@ -463,14 +463,9 @@ for (const P of PAISES) {
       // C-REVISA-TUS-DATOS: «Continuar» abre «Revisa tus datos»; la cuenta se crea con «Crear mi cuenta».
       await cli.getByTestId('registro-continuar').click();
       await cli.getByTestId('crear-mi-cuenta').click();
+      // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma el celular de una vez, antes de la portada.
+      if (!STAGING) await cruzarPuertaCelular(cli, correo('cliente'));
       await expect(cli.getByText(nombreRest).first()).toBeVisible({ timeout: 30_000 });
-      // C-TELEFONO-AL-REGISTRARSE: en las pantallas de la cuenta, primero confirma su celular.
-      if (!STAGING) {
-        await cli.goto('/app/account');
-        await cruzarPuertaCelular(cli, correo('cliente'));
-        await cli.goto('/app/');
-        await expect(cli.getByText(nombreRest).first()).toBeVisible({ timeout: 30_000 });
-      }
       await cli.getByText(nombreRest).first().click();
       await expect(cli.getByText(P.visto).first()).toBeVisible({ timeout: 20_000 });
       await fotos(cli, 'cliente-menu');

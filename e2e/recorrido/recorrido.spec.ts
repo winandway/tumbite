@@ -683,6 +683,8 @@ for (const idioma of ['en', 'es'] as const) {
     // C-REVISA-TUS-DATOS: «Continuar» abre «Revisa tus datos»; la cuenta se crea con «Crear mi cuenta».
     await cli.getByTestId('registro-continuar').click();
     await cli.getByTestId('crear-mi-cuenta').click();
+    // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma el celular de una vez, antes de la portada.
+    if (!STAGING) await cruzarPuertaCelular(cli, correo('cliente'));
     await expect(cli.getByText(restaurante).first()).toBeVisible({ timeout: 20_000 });
     await cli.waitForTimeout(CAPTURAS ? 1500 : 0);
     await foto(cli, 'cliente-inicio');
@@ -753,8 +755,6 @@ for (const idioma of ['en', 'es'] as const) {
     ).toBeVisible();
     await foto(cli, 'cliente-buscar');
     await cli.goto('/app/notifications');
-    // C-TELEFONO-AL-REGISTRARSE: la primera pantalla de la cuenta pide confirmar el celular.
-    if (!STAGING) await cruzarPuertaCelular(cli, correo('cliente'));
     await expect(cli.getByTestId('avisos-vacio')).toBeVisible({ timeout: 20_000 });
     // Staging acumula un restaurante por corrida y el inicio no los muestra todos: los de corridas
     // viejas se pausan (nunca los de la corrida en curso, que corre en los dos idiomas a la vez).
