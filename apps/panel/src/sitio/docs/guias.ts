@@ -3152,6 +3152,8 @@ const es: SeccionDocs[] = [
           'Si el sector no tiene su punto en el mapa, queda «Por revisar» y no se cobra como precio fijo hasta que se ubique.',
           'Algunos precios pueden estar ya propuestos por Divoox. Si estás de acuerdo, toca «Confirmar» y queda como tuyo. Si no, guarda el tuyo: el precio nuevo reemplaza al anterior.',
           'Si usas la página de referencia del tabulador, toca «Guardar en Divoox»: se abre el panel con tus precios y los mandas con un toque.',
+          'Encuesta a tu equipo: en la misma pantalla creas un enlace con TUS precios. Tu equipo lo abre y solo vota: de acuerdo o en desacuerdo con cada sector, y si no está de acuerdo dice cuánto cobraría. Nadie puede cambiar un precio desde ese enlace, así nadie sabotea la lista.',
+          'Cuando ya votaron, en esa misma pantalla ves cuántos votaron a favor y en contra de cada sector, quiénes fueron y qué precio sugieren. Apruebas uno o todos y el precio queda cobrándose en la app al momento.',
         ],
         capturas: [
           {
@@ -3175,6 +3177,7 @@ const es: SeccionDocs[] = [
           'Escribe el sector y elígelo de la lista.',
           'Elige Moto o Carro, escribe el precio y toca «Guardar precio».',
           'Mira en «Tus últimos cambios» si se aplicó o si lo revisa Divoox.',
+          'Para preguntarle a tu equipo: crea la encuesta, manda el enlace y, cuando voten, aprueba los precios.',
         ],
       },
       {
@@ -9170,6 +9173,8 @@ const en: SeccionDocs[] = [
           'If the area has no point on the map, it shows “To review” and no fixed price applies until it is placed.',
           'Some prices may already be proposed by Divoox. If you agree, tap “Confirm” and it becomes yours. If not, save your own: the new price replaces the old one.',
           'If you use the reference price page, tap “Guardar en Divoox”: the dashboard opens with your prices and you send them in one tap.',
+          'Survey your team: on the same screen you create a link with YOUR prices. Your team opens it and only votes: agree or disagree with each area, and if they disagree they say what they would charge. Nobody can change a price from that link, so nobody can sabotage the list.',
+          'Once they vote, on that same screen you see how many voted for and against each area, who they were and what price they suggest. You approve one or all, and the price is charged in the app right away.',
         ],
         capturas: [
           {
@@ -9193,6 +9198,7 @@ const en: SeccionDocs[] = [
           'Type the area and pick it from the list.',
           'Choose Moto or Car, type the price and tap “Save price.”',
           'Check “Your latest changes” to see whether it went live or Divoox is reviewing it.',
+          'To ask your team: create the survey, share the link and, once they vote, approve the prices.',
         ],
       },
       {

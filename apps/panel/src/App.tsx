@@ -42,7 +42,7 @@ import {
   TERMINOS_RESTAURANTES,
 } from './sitio/legales';
 import { Sitio } from './sitio/Sitio';
-import { PreciosEquipo } from './sitio/PreciosEquipo';
+import { EncuestaPrecios } from './sitio/EncuestaPrecios';
 import { RUTAS_VUELTA, Vuelta } from './sitio/Vuelta';
 import { TEXTOS_SITIO } from './sitio/textos';
 import { tituloPagina } from './tituloPagina';
@@ -218,11 +218,12 @@ export function App() {
         <ViajeCompartido codigo={compartido[1]} idioma={idioma} />
       </Sitio>
     );
-  // C-TABULADOR-EQUIPO: el formulario sencillo de precios del equipo local (sin cuenta).
-  if (ruta === '/precios-equipo')
+  // C-TABULADOR-ENCUESTA: el equipo del Gerente vota sus precios (sin cuenta, solo votar).
+  const encuesta = /^\/precios\/encuesta\/([A-Za-z0-9]{10,40})$/.exec(ruta);
+  if (encuesta?.[1])
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
-        <PreciosEquipo idioma={idioma} />
+        <EncuestaPrecios token={encuesta[1]} idioma={idioma} />
       </Sitio>
     );
   // C-DESCARGAS: la zona de descarga de las tres apps.

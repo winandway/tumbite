@@ -21,6 +21,25 @@ export const MENSAJES_EN = new Map<string, string>([
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
     'That driver already received their welcome bonus: it is one per account.',
   ],
+  // C-TABULADOR-ENCUESTA
+  [
+    'Solo puedes manejar los precios de tu propia zona.',
+    'You can only manage the prices of your own zone.',
+  ],
+  [
+    'Tu lista todavía no tiene precios. Escribe al menos uno.',
+    'Your list has no prices yet. Enter at least one.',
+  ],
+  ['Esa encuesta no es de tu zona.', 'That survey is not from your zone.'],
+  [
+    'Ese enlace de encuesta no existe o ya no está activo.',
+    'That survey link does not exist or is no longer active.',
+  ],
+  [
+    'Esta encuesta ya cerró: el Gerente aprobó los precios.',
+    'This survey is closed: the Zone Manager approved the prices.',
+  ],
+  ['Escribe bien tu número de celular.', 'Enter a valid phone number.'],
   // C-TABULADOR-EQUIPO
   ['Esa clave del equipo no es válida.', 'That team code isn’t valid.'],
   [

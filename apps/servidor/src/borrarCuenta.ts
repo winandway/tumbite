@@ -588,6 +588,22 @@ export async function borrarCuenta(
         "UPDATE vehiculos SET placa = '', marca = '', modelo = '', color = '' WHERE conductor_id = ?",
       )
       .bind(u.id),
+    // C-TABULADOR-ENCUESTA: las encuestas que creó el Gerente, con sus recorridos y los votos (que
+    // llevan el nombre y el celular de cada votante).
+    db
+      .prepare(
+        `DELETE FROM tabulador_encuesta_votos WHERE fila_id IN (
+           SELECT id FROM tabulador_encuesta_filas WHERE encuesta_id IN (
+             SELECT id FROM tabulador_encuestas WHERE creada_por = ?))`,
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        `DELETE FROM tabulador_encuesta_filas WHERE encuesta_id IN (
+           SELECT id FROM tabulador_encuestas WHERE creada_por = ?)`,
+      )
+      .bind(u.id),
+    db.prepare('DELETE FROM tabulador_encuestas WHERE creada_por = ?').bind(u.id),
     // C-BORRADO-VEHICULO (20 oct 2026): los documentos del vehículo (registro, seguro, fotos de la
     // placa) también son datos personales: se quita el archivo y queda la fila sin él.
     db

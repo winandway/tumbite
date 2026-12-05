@@ -11,6 +11,7 @@ import {
 import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CampoDireccion } from '../sitio/CampoDireccion';
+import { EncuestaTabulador } from './EncuestaTabulador';
 
 /** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
 const CLASE_ESTADO = new Map<string, string>([
@@ -381,6 +382,14 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
     <section className="super" data-testid="tabulador-gerente">
       <h1>{t.titulo}</h1>
       {z0 ? <p className="pd-detalle">{t.detalle.replace('{salida}', z0.salida.nombre)}</p> : null}
+      {z0 ? (
+        <EncuestaTabulador
+          zonaId={z0.zona.id}
+          moneda={z0.zona.moneda}
+          idioma={idioma}
+          alAprobar={() => void cargar()}
+        />
+      ) : null}
       {importar.length ? (
         <div className="tarjeta-form" data-testid="tabulador-importar">
           <p>{t.importar.replace('{n}', String(importar.length))}</p>

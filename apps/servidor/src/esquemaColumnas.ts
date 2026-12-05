@@ -2186,6 +2186,39 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "decidida_en",
     "motivo"
   ],
+  "tabulador_encuestas": [
+    "id",
+    "zona_id",
+    "token",
+    "titulo",
+    "estado",
+    "creada_por",
+    "creada_en",
+    "cerrada_en"
+  ],
+  "tabulador_encuesta_filas": [
+    "id",
+    "encuesta_id",
+    "lugar",
+    "grupo",
+    "precio_moto",
+    "precio_carro",
+    "lat",
+    "lng",
+    "radio_km",
+    "aplicada",
+    "aplicada_en"
+  ],
+  "tabulador_encuesta_votos": [
+    "id",
+    "fila_id",
+    "nombre",
+    "telefono",
+    "de_acuerdo",
+    "sugerido_moto",
+    "sugerido_carro",
+    "creado_en"
+  ],
   "tabulador_salidas": [
     "zona_id",
     "nombre",

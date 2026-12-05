@@ -3506,6 +3506,52 @@ CREATE TABLE IF NOT EXISTS tabulador_propuestas (
 );
 CREATE INDEX IF NOT EXISTS tabulador_propuestas_zona ON tabulador_propuestas(zona_id, creada_en);
 CREATE INDEX IF NOT EXISTS tabulador_propuestas_estado ON tabulador_propuestas(estado, creada_en);
+-- C-TABULADOR-ENCUESTA (5 dic 2026, Richard: «el Gerente pone los precios, su equipo vota y él
+-- aprueba; cuando él aprueba, sale en los precios nuestros»): la encuesta de precios de una zona. El
+-- Gerente la crea desde su cuenta con SUS precios; el equipo entra con un enlace y SOLO vota (a favor o en
+-- contra, con su precio sugerido). Nadie más puede cambiar un precio: lo aprobado queda en
+-- `rutas_precio_zona` y se cobra en la app.
+CREATE TABLE IF NOT EXISTS tabulador_encuestas (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  token TEXT NOT NULL UNIQUE,
+  titulo TEXT,
+  estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'cerrada')),
+  creada_por TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrada_en TEXT
+);
+CREATE INDEX IF NOT EXISTS tabulador_encuestas_zona ON tabulador_encuestas(zona_id, creada_en);
+-- Cada recorrido (un sector) con los DOS precios que puso el Gerente y su punto en el mapa.
+CREATE TABLE IF NOT EXISTS tabulador_encuesta_filas (
+  id TEXT PRIMARY KEY,
+  encuesta_id TEXT NOT NULL,
+  lugar TEXT NOT NULL,
+  grupo TEXT,
+  precio_moto INTEGER CHECK (precio_moto IS NULL OR precio_moto > 0),
+  precio_carro INTEGER CHECK (precio_carro IS NULL OR precio_carro > 0),
+  lat REAL,
+  lng REAL,
+  radio_km REAL,
+  -- 1 cuando el Gerente ya la aprobó y sus precios quedaron cobrándose en la app.
+  aplicada INTEGER NOT NULL DEFAULT 0 CHECK (aplicada IN (0, 1)),
+  aplicada_en TEXT
+);
+CREATE INDEX IF NOT EXISTS tabulador_encuesta_filas_de ON tabulador_encuesta_filas(encuesta_id, lugar);
+-- Un voto por persona (su celular) y por recorrido: puede repetirlo y se queda con el último.
+CREATE TABLE IF NOT EXISTS tabulador_encuesta_votos (
+  id TEXT PRIMARY KEY,
+  fila_id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  de_acuerdo INTEGER NOT NULL CHECK (de_acuerdo IN (0, 1)),
+  sugerido_moto INTEGER,
+  sugerido_carro INTEGER,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (fila_id, telefono)
+);
+CREATE INDEX IF NOT EXISTS tabulador_encuesta_votos_fila ON tabulador_encuesta_votos(fila_id);
+
 -- C-TABULADOR-SERVIDOR: la salida de referencia de cada ciudad (Alta Vista en Puerto Ordaz, el casco de
 -- El Vigía). Desde ahí se mide la distancia de cada sector y desde ahí rige su precio fijo.
 CREATE TABLE IF NOT EXISTS tabulador_salidas (
