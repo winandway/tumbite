@@ -2838,6 +2838,17 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Escribe el asunto.', 'Type the subject.'],
   ['Cuenta qué pasó.', 'Tell us what happened.'],
+  // C-PLACA-CRUZADA (5 dic 2026)
+  ['Ese documento no existe.', 'That document does not exist.'],
+  ['No encontramos el archivo.', 'We could not find that file.'],
+  [
+    'La placa solo se lee en la foto de la placa o en el registro.',
+    'The plate is only read from the photo of the plate or the registration.',
+  ],
+  [
+    'La lectura automática no está disponible en este momento; la revisa una persona.',
+    'Automatic reading is not available right now; a person will review it.',
+  ],
 ]);
 
 /** El idioma que pidió quien llama: «x-idioma» (apps y panel) o, si no viene, el del navegador. */

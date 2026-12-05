@@ -228,6 +228,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-ESPERA-APERTURA (2 dic 2026): cuándo se le avisó al anotado que abrió su ciudad. Faltaba aquí y
   // la salud de las dos bases quedó en «esquema: error» (C-COLUMNA-NUEVA-MIGRADA, 3 dic 2026).
   ['lista_espera', 'avisado_en', 'TEXT'],
+  // C-PLACA-CRUZADA (5 dic 2026): la placa que la IA lee en la foto de la placa y en el registro del
+  // vehículo. Va aquí porque la tabla ya existe en producción y schema.sql no toca tablas viejas.
+  ['vehiculo_documentos', 'placa_leida', "TEXT NOT NULL DEFAULT ''"],
+  ['vehiculo_documentos', 'placa_clase', "TEXT NOT NULL DEFAULT ''"],
+  ['vehiculo_documentos', 'placa_confianza', 'INTEGER'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],

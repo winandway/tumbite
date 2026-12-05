@@ -939,6 +939,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vence_en",
     "estado",
     "motivo",
+    "placa_leida",
+    "placa_clase",
+    "placa_confianza",
     "revisado_por",
     "revisado_en",
     "creado_en"

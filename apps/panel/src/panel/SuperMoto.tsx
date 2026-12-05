@@ -2052,7 +2052,14 @@ export type Moto = {
   estado: string;
   /** C-PAPELES-POR-PAIS: el país de la ciudad del conductor. */
   pais?: string | null;
-  documentos: { id: string; tipo: string; estado: string; venceEn: string | null }[];
+  documentos: {
+    id: string;
+    tipo: string;
+    estado: string;
+    venceEn: string | null;
+    /** C-PLACA-CRUZADA: lo que la IA leyó en la foto de la placa o en el registro. */
+    cruce?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  }[];
   /** C-SEGURO-EN-PLAZO: la póliza puede llegar dentro del plazo de papeles del conductor. */
   seguroEnPlazo?: { venceEn: string | null } | null;
 };
@@ -2150,6 +2157,27 @@ export function FilaMoto({
               >
                 {t.verArchivo}
               </a>
+              {/* C-PLACA-CRUZADA: la placa que leyó la IA, cruzada con el registro y con la escrita. */}
+              {d.cruce ? (
+                <span
+                  className="suave"
+                  data-testid={`placa-leida-${d.id}`}
+                  data-cruce={d.cruce.estado}
+                >
+                  {idioma === 'es'
+                    ? `Placa leída: ${d.cruce.placa}`
+                    : `Plate read: ${d.cruce.placa}`}
+                  {d.cruce.estado === 'igual'
+                    ? idioma === 'es'
+                      ? ' · coincide'
+                      : ' · matches'
+                    : d.cruce.estado === 'distinta'
+                      ? idioma === 'es'
+                        ? ` · ⚠ no coincide con ${d.cruce.contra}`
+                        : ` · ⚠ does not match ${d.cruce.contra}`
+                      : ''}
+                </span>
+              ) : null}
               {/* C-FICHA-VEHICULO-SIEMPRE: las fotos del vehículo se ven ahí mismo. */}
               {d.tipo.startsWith('foto_') ? (
                 // C-LUPA-DOCUMENTOS: la miniatura abre el original en grande, con lupa.

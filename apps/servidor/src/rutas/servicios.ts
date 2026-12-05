@@ -26,6 +26,8 @@ import { nuevoId } from '../cripto';
 import { SERVICIOS_EN_PRUEBA, SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
 import { esParticipante } from './piloto';
 import { esCuentaPrueba } from './cuentaPrueba';
+import { leerPlacaDeVehiculo } from '../verificacionIa';
+import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
@@ -1194,6 +1196,19 @@ export async function subirDocumentoVehiculo(
     )
     .bind(id, v.id, tipoDoc, clave, vence)
     .run();
+  // C-PLACA-CRUZADA (5 dic 2026): la foto de la placa y el título/registro pasan por la IA para leer
+  // la matrícula; así el panel las puede cruzar. Si la IA no está o el archivo es PDF, no pasa nada:
+  // las revisa una persona como siempre.
+  if ((tipoDoc === 'foto_placa' || tipoDoc === 'registro') && tipo[1] !== 'pdf') {
+    const lectura = await leerPlacaDeVehiculo(env, db, { bytes, mime: tipo[0] }).catch(() => null);
+    if (lectura)
+      await db
+        .prepare(
+          'UPDATE vehiculo_documentos SET placa_leida = ?, placa_clase = ?, placa_confianza = ? WHERE id = ?',
+        )
+        .bind(lectura.placa, lectura.clase, lectura.confianza, id)
+        .run();
+  }
   // C-PAPELES-POR-PAIS: con la lista del país encendida, un papel que «también» vale por otro (en
   // Venezuela, la póliza RCV es también la póliza de pasajeros) se guarda en las dos casillas con el
   // mismo archivo, como ya hace el asistente de fotos. Apagada, nada cambia.
@@ -1911,20 +1926,27 @@ servicios.get('/admin/vehiculos', async (c) => {
     ? (
         await db
           .prepare(
-            `SELECT id, vehiculo_id AS vehiculoId, tipo, estado, motivo, vence_en AS venceEn FROM vehiculo_documentos
+            `SELECT id, vehiculo_id AS vehiculoId, tipo, estado, motivo, vence_en AS venceEn,
+                    placa_leida AS placaLeida, placa_confianza AS placaConfianza
+               FROM vehiculo_documentos
               WHERE estado != 'reemplazado' AND vehiculo_id IN (${ids.map(() => '?').join(',')})`,
           )
           .bind(...ids)
-          .all<{ vehiculoId: string }>()
+          .all<{ vehiculoId: string; id: string }>()
       ).results
     : [];
   return c.json({
     vehiculos: results.map((v) => {
       const g = gracias.get(v.conductor_id);
       const documentos = docs.filter((d) => d.vehiculoId === v.id);
+      // C-PLACA-CRUZADA: la placa de la foto, la del registro y la escrita, cruzadas para el panel.
+      const cruces = cruceDePlacas(
+        documentos as unknown as { id: string; tipo: string; placaLeida: string | null }[],
+        (v as unknown as { placa?: string | null }).placa ?? null,
+      );
       return {
         ...v,
-        documentos,
+        documentos: documentos.map((d) => ({ ...d, cruce: cruces.get(d.id) ?? null })),
         // C-FICHA-VEHICULO-SIN-ENVIAR: lo que le falta a uno sin enviar para que el equipo lo apruebe.
         ...(v.estado === 'registrado'
           ? {
@@ -2904,3 +2926,43 @@ export async function encenderTodosSiNinguno(db: Db, conductorId: string) {
     posibles.map((s) => db.prepare(UPSERT_PREFERENCIA).bind(conductorId, s.servicioId, 1)),
   );
 }
+
+/**
+ * C-PLACA-CRUZADA (5 dic 2026): vuelve a leer la placa de una foto que ya estaba subida (las que
+ * entraron antes del cambio). Solo el equipo, y solo en la foto de la placa y en el registro.
+ */
+servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const d = await db
+    .prepare('SELECT tipo, clave FROM vehiculo_documentos WHERE id = ? AND vehiculo_id = ?')
+    .bind(c.req.param('doc'), c.req.param('id'))
+    .first<{ tipo: string; clave: string }>();
+  if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
+  if (d.tipo !== 'foto_placa' && d.tipo !== 'registro')
+    throw new ErrorDatos(
+      'La placa solo se lee en la foto de la placa o en el registro.',
+      undefined,
+      422,
+    );
+  const obj = await c.env.BUCKET?.get(d.clave);
+  if (!obj) throw new ErrorDatos('No encontramos el archivo.', undefined, 404);
+  const bytes = new Uint8Array(await obj.arrayBuffer());
+  const lectura = await leerPlacaDeVehiculo(c.env, db, {
+    bytes,
+    mime: obj.httpMetadata?.contentType ?? 'image/jpeg',
+  });
+  if (!lectura)
+    throw new ErrorDatos(
+      'La lectura automática no está disponible en este momento; la revisa una persona.',
+      undefined,
+      503,
+    );
+  await db
+    .prepare(
+      'UPDATE vehiculo_documentos SET placa_leida = ?, placa_clase = ?, placa_confianza = ? WHERE id = ?',
+    )
+    .bind(lectura.placa, lectura.clase, lectura.confianza, c.req.param('doc'))
+    .run();
+  return c.json({ datos: lectura });
+});

@@ -169,6 +169,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'DELETE /admin/repartidores/:id/equipo': 'repartidores.editar',
   'POST /admin/repartidores/equipo/lote': 'repartidores.editar',
   'PUT /admin/vehiculos/:id/documentos/:doc': 'repartidores.editar',
+  // C-PLACA-CRUZADA (5 dic 2026): volver a leer la placa de una foto ya subida.
+  'POST /admin/vehiculos/:id/documentos/:doc/leer-placa': 'repartidores.editar',
   'GET /admin/habilitaciones': 'repartidores.ver',
   'PUT /admin/habilitaciones/:conductor/:servicio': 'repartidores.habilitar',
   'PUT /admin/cumplimientos/:conductor/:requisito': 'repartidores.gestionar',
@@ -789,6 +791,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   // El lote filtra en la consulta por el alcance de quien mira.
   'POST /admin/repartidores/equipo/lote': CONSULTA,
   'PUT /admin/vehiculos/:id/documentos/:doc': ficha('vehiculo'),
+  // C-PLACA-CRUZADA: volver a leer la placa de una foto ya subida.
+  'POST /admin/vehiculos/:id/documentos/:doc/leer-placa': ficha('vehiculo'),
   'GET /admin/habilitaciones': CONSULTA,
   'PUT /admin/habilitaciones/:conductor/:servicio': ficha('repartidor', 'conductor'),
   'PUT /admin/cumplimientos/:conductor/:requisito': ficha('repartidor', 'conductor'),
