@@ -1,4 +1,5 @@
 import { colorGuardadoConFecha, lecturaGuardadaConFecha } from './verificacionIa';
+import { cruceDePlacas } from './placaCruzada';
 import {
   type PasoVerificacion,
   faltaParaAprobarSinEnviar,
@@ -78,6 +79,11 @@ export type DocKyc = {
   ia: LecturaDoc | null;
   motivo: string;
   accion: AccionDoc | null;
+  /**
+   * C-PLACA-CRUZADA: en la foto de la placa y en el registro, la matrícula que leyó la IA cruzada con
+   * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
+   */
+  placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
   /** El vehículo: placa, marca y lo que le falta para aprobarlo. */
   vehiculo?: {
     id: string;
@@ -301,11 +307,17 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     vId
       ? db
           .prepare(
-            `SELECT id, tipo, estado, motivo FROM vehiculo_documentos
+            `SELECT id, tipo, estado, motivo, placa_leida AS placaLeida FROM vehiculo_documentos
               WHERE vehiculo_id = ? AND estado != 'reemplazado' ORDER BY creado_en DESC`,
           )
           .bind(vId)
-          .all<{ id: string; tipo: string; estado: string; motivo: string }>()
+          .all<{
+            id: string;
+            tipo: string;
+            estado: string;
+            motivo: string;
+            placaLeida: string | null;
+          }>()
       : null,
     db
       .prepare(
@@ -315,8 +327,13 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       .bind(id, e.tipoLicencia)
       .first<{ id: string; estado: string; motivo: string }>(),
   ]);
-  const docV = new Map<string, { id: string; tipo: string; estado: string; motivo: string }>();
+  const docV = new Map<
+    string,
+    { id: string; tipo: string; estado: string; motivo: string; placaLeida?: string | null }
+  >();
   for (const d of docsV?.results ?? []) if (!docV.has(d.tipo)) docV.set(d.tipo, d);
+  // C-PLACA-CRUZADA: la placa de la foto y la del registro, cruzadas también con la escrita.
+  const cruces = cruceDePlacas([...docV.values()], veh?.placa ?? null);
 
   const pendienteEnBarra = (pasos: readonly ClavePaso[]) =>
     !barra.listo &&
@@ -519,6 +536,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
             ]
           : [],
       ia: null,
+      // C-PLACA-CRUZADA: lo leído en la foto de la placa y en el registro, ya cruzado.
+      placa: (d && cruces.get(d.id)) || null,
       motivo: d?.estado === 'rechazado' ? d.motivo : '',
       accion: d && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: d.id } : null,
     });

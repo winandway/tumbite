@@ -87,6 +87,8 @@ export type DocKyc = {
   } | null;
   motivo: string;
   accion: AccionDoc | null;
+  /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
+  placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
   vehiculo?: {
     id: string;
     tipo: string;
@@ -644,6 +646,21 @@ export function useLuces(ids: readonly string[]): Map<string, Luz> {
   return luces;
 }
 
+/** C-PLACA-CRUZADA: lee la placa de una foto ya subida y recarga la ficha. */
+async function leerPlacaKyc(m: { vehiculoId: string; docId: string }) {
+  try {
+    await pedir(
+      'POST',
+      `/datos/admin/vehiculos/${encodeURIComponent(m.vehiculoId)}/documentos/${encodeURIComponent(m.docId)}/leer-placa`,
+      {},
+    );
+    window.location.reload();
+  } catch (e) {
+    // Si la lectura no se puede hacer, se dice: antes el botón se quedaba mudo.
+    window.alert(e instanceof Error ? e.message : String(e));
+  }
+}
+
 /** Aprobar la identidad (con la miniatura de la cara que verá el pasajero). */
 async function aprobarIdentidad(id: string) {
   const { aprobarIdentidad: aprobar } = await import('./SuperKycFicha');
@@ -1011,6 +1028,42 @@ function TarjetaDoc({
           ) : null}
           {d.ia.vencido ? <span className="kyc-doc-motivo"> · {t.vencido}</span> : null}
         </div>
+      ) : null}
+      {/* C-PLACA-CRUZADA: la matrícula que leyó la IA en la foto de la placa y en el registro. */}
+      {d.placa ? (
+        <p className="kyc-doc-ia" data-color={d.placa.estado === 'distinta' ? 'rojo' : 'verde'}>
+          <span className="suave">{idioma === 'es' ? 'Placa leída' : 'Plate read'}:</span>{' '}
+          <strong data-testid={`placa-${d.clave}`}>{d.placa.placa}</strong>
+          {d.placa.estado === 'igual'
+            ? idioma === 'es'
+              ? ' · coincide'
+              : ' · matches'
+            : d.placa.estado === 'distinta'
+              ? idioma === 'es'
+                ? ` · no coincide con ${d.placa.contra}`
+                : ` · does not match ${d.placa.contra}`
+              : ''}
+        </p>
+      ) : d.clave === 'foto_placa' || d.clave === 'registro' ? (
+        <p className="kyc-doc-ia">
+          <span className="suave">
+            {idioma === 'es'
+              ? 'La placa todavía no se ha leído en esta foto.'
+              : 'The plate has not been read in this photo yet.'}
+          </span>
+          {d.accion?.tipo === 'vehiculo_doc' ? (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="boton secundario chico"
+                onClick={() => void leerPlacaKyc(d.accion as { vehiculoId: string; docId: string })}
+              >
+                {idioma === 'es' ? 'Leer la placa' : 'Read the plate'}
+              </button>
+            </>
+          ) : null}
+        </p>
       ) : null}
       {cara ? (
         // C-FICHA-CABECERA: lo que hizo la comprobación con la cara, como antes: «Comparó la cara con
