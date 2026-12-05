@@ -2107,6 +2107,19 @@ export function FilaMoto({
     }
   }
 
+  /** C-PLACA-CRUZADA: relee la placa de una foto ya subida (las que entraron antes del cambio). */
+  async function leerPlacaDocumento(docId: string) {
+    setError('');
+    setOk('');
+    try {
+      await pedir('POST', `/datos/admin/vehiculos/${m.id}/documentos/${docId}/leer-placa`, {});
+      setOk(idioma === 'es' ? 'Placa leída.' : 'Plate read.');
+      alCambiar();
+    } catch (x) {
+      setError(mensaje(x));
+    }
+  }
+
   return (
     <li className="tarjeta-form" data-testid={`moto-${m.id}`}>
       <div className="lista-texto">
@@ -2157,6 +2170,15 @@ export function FilaMoto({
               >
                 {t.verArchivo}
               </a>
+              {d.tipo === 'foto_placa' || d.tipo === 'registro' ? (
+                <button
+                  type="button"
+                  className="boton secundario chico"
+                  onClick={() => void leerPlacaDocumento(d.id)}
+                >
+                  {idioma === 'es' ? 'Leer la placa' : 'Read the plate'}
+                </button>
+              ) : null}
               {/* C-PLACA-CRUZADA: la placa que leyó la IA, cruzada con el registro y con la escrita. */}
               {d.cruce ? (
                 <span
