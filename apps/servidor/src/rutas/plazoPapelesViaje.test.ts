@@ -47,6 +47,26 @@ async function nuevoEnCaracas() {
     e.m.llamar(metodo, ruta, cuerpo, rep.token);
   let n = 0;
   const paso = async (op: string, nombre: string, cuerpo: unknown = {}) => {
+    // C-VIAJE-DESTINO: la prueba simula el recorrido (recogida al llegar/empezar, destino al terminar).
+    if (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'terminar') {
+      const v = await e.m.DB.prepare(
+        `SELECT o.conductor_id AS conductor, v.origen_lat AS olat, v.origen_lng AS olng,
+                v.destino_lat AS dlat, v.destino_lng AS dlng
+           FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
+      )
+        .bind(op)
+        .first<{ conductor: string; olat: number; olng: number; dlat: number; dlng: number }>();
+      if (v)
+        await e.m.DB.prepare(
+          "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+        )
+          .bind(
+            nombre === 'terminar' ? v.dlat : v.olat,
+            nombre === 'terminar' ? v.dlng : v.olng,
+            v.conductor,
+          )
+          .run();
+    }
     n++;
     const r = await e.m.crudo(`/datos/conductor/operaciones/${op}/${nombre}`, {
       method: 'POST',

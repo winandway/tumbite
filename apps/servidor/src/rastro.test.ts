@@ -99,9 +99,9 @@ async function hacerViaje(m: ReturnType<typeof mundo>, { cliente, cond }: Actore
   expect(await cond.paso(id, 'llegue')).toBe(200);
   const pin = (await m.llamar('GET', '/datos/viajes/actual', undefined, cliente.token)).datos.viaje
     .pin;
-  // El conductor se movió hasta el destino antes de terminar.
-  await mover(m, cond.id, DESTINO);
   expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+  // C-VIAJE-DESTINO: se movió hasta el destino después de arrancar, y ahí termina.
+  await mover(m, cond.id, DESTINO);
   expect(await cond.paso(id, 'terminar')).toBe(200);
   return id;
 }

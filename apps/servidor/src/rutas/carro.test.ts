@@ -77,6 +77,12 @@ describe('Divoox Carro (C-CARRO-PRUEBAS)', () => {
     expect(viaje.conductor.vehiculo.marca).toBe('Toyota');
     expect(await carro.paso(id, 'llegue')).toBe(200);
     expect(await carro.paso(id, 'iniciar', { pin: viaje.pin })).toBe(200);
+    // C-VIAJE-DESTINO: la carrera se termina en el destino.
+    await m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(DESTINO.lat, DESTINO.lng, carro.id)
+      .run();
     const fin = await m.crudo(`/datos/conductor/operaciones/${id}/terminar`, {
       method: 'POST',
       headers: {

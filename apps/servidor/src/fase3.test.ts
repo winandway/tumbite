@@ -724,6 +724,12 @@ describe('Fase 3 · rutas del conductor', () => {
         )
       ).status,
     ).toBe(200);
+    // C-VIAJE-DESTINO: la carrera se termina en el destino.
+    await q(
+      m,
+      "UPDATE repartidores SET lat = 25.78, lng = -80.2, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      c.id,
+    );
     expect(
       (await llamar(`/datos/conductor/operaciones/${op}/terminar`, {}, 'clave-terminar-1')).status,
     ).toBe(200);
@@ -776,6 +782,46 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     expect(await paso('llegue')).toBe(409);
     await q(m, "UPDATE repartidores SET ubicacion_en = datetime('now') WHERE usuario_id = ?", c.id);
     expect(await paso('llegue')).toBe(200);
+  });
+
+  it('«Empezar» exige seguir en la recogida, no solo haber llegado (C-VIAJE-DESTINO)', async () => {
+    const { m, c, paso } = await asignado();
+    expect(await paso('llegue')).toBe(200);
+    await q(
+      m,
+      "UPDATE repartidores SET lat = 25.9, lng = -80.3, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      c.id,
+    );
+    expect(await paso('iniciar', { pin: '4321' })).toBe(409);
+    await q(
+      m,
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      PUNTO.lat,
+      PUNTO.lng,
+      c.id,
+    );
+    expect(await paso('iniciar', { pin: '4321' })).toBe(200);
+  });
+
+  it('«Terminar» exige estar a 100 m o menos del destino (C-VIAJE-DESTINO)', async () => {
+    const { m, c, paso } = await asignado();
+    expect(await paso('llegue')).toBe(200);
+    expect(await paso('iniciar', { pin: '4321' })).toBe(200);
+    // Sigue en la recogida: no puede cerrar la carrera sin haber ido al destino.
+    expect(await paso('terminar')).toBe(409);
+    // En el destino pero con una ubicación vieja: tampoco (el GPS tiene que estar vivo).
+    await q(
+      m,
+      "UPDATE repartidores SET lat = 25.78, lng = -80.2, ubicacion_en = datetime('now', '-10 minutes') WHERE usuario_id = ?",
+      c.id,
+    );
+    expect(await paso('terminar')).toBe(409);
+    await q(
+      m,
+      "UPDATE repartidores SET lat = 25.78, lng = -80.2, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      c.id,
+    );
+    expect(await paso('terminar')).toBe(200);
   });
 
   it('«No se presentó» solo después de la espera gratis', async () => {

@@ -7,6 +7,14 @@ import { distanciaKm } from './catalogo';
  */
 export const RADIO_LLEGADA_M = 200;
 
+/**
+ * C-VIAJE-DESTINO (5 dic 2026, orden de Richard): al terminar un viaje de pasajero, el conductor
+ * tiene que estar a 100 m o menos del destino. Sin esto, cualquiera aceptaba y terminaba en el mismo
+ * punto de recogida: la carrera quedaba «terminada» sin haber ido a ninguna parte (y el regalo de
+ * 5 USD se podía usar con pasajeros fantasma). 100 m cubre el error normal del GPS en la ciudad.
+ */
+export const RADIO_DESTINO_VIAJE_M = 100;
+
 export type Punto = { lat: number; lng: number };
 
 /** Metros entre dos puntos, redondeados. */

@@ -52,7 +52,7 @@ import {
   puedeRecibirOferta,
   repartirOperaciones,
 } from '../operaciones';
-import { RADIO_LLEGADA_M, llego, metrosEntre } from '@tumbite/compartido';
+import { RADIO_DESTINO_VIAJE_M, RADIO_LLEGADA_M, llego, metrosEntre } from '@tumbite/compartido';
 import { capturarCobroViaje, soltarCobroViaje } from '../viajesCobro';
 import {
   type TasaFijada,
@@ -133,7 +133,8 @@ function claveDe(c: Ctx, accion: string, operacionId: string): string {
 async function miOperacion(c: Ctx, id: string, conductorId: string) {
   const f = await base(c)
     .prepare(
-      `SELECT o.id, o.estado_general, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin, v.origen_lat, v.origen_lng,
+      `SELECT o.id, o.estado_general, o.tipo_operacion, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin,
+              v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s,
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json
          FROM operaciones o
@@ -143,12 +144,15 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
     .first<{
       id: string;
       estado_general: string;
+      tipo_operacion: string;
       estado: string;
       pin_recogida: string;
       pin_requerido: number;
       intentos_pin: number;
       origen_lat: number;
       origen_lng: number;
+      destino_lat: number;
+      destino_lng: number;
       espera_s: number | null;
       tarifa_json: string | null;
     }>();
@@ -652,16 +656,35 @@ viajes.post(
     const clave = claveDe(c, nombre, id);
     const op = await miOperacion(c, id, u.id);
     const db = base(c);
-    if (nombre === 'llegue' && op.estado === paso.desde) {
-      const yo = await db
+    // C-VIAJE-DESTINO (5 dic 2026, orden de Richard): la carrera se cumple de verdad. Al llegar y al
+    // empezar tiene que estar en el punto de recogida; al terminar, a 100 m o menos del destino. Antes
+    // `terminar` no miraba dónde estaba: cualquiera aceptaba y terminaba en el mismo punto de recogida
+    // sin haber ido a ninguna parte (el viaje de prueba con código 7304 lo hizo en 14 segundos).
+    const ubicacionFresca = () =>
+      db
         .prepare(
           "SELECT lat, lng FROM repartidores WHERE usuario_id = ? AND lat IS NOT NULL AND ubicacion_en > datetime('now', ?)",
         )
         .bind(u.id, `-${MINUTOS_UBICACION_LLEGADA} minutes`)
         .first<{ lat: number; lng: number }>();
+    if ((nombre === 'llegue' || nombre === 'iniciar') && op.estado === paso.desde) {
+      const yo = await ubicacionFresca();
       if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, RADIO_LLEGADA_M))
         throw new ErrorDatos(
           'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
+          undefined,
+          409,
+        );
+    }
+    if (
+      nombre === 'terminar' &&
+      op.estado === paso.desde &&
+      op.tipo_operacion === 'viaje_pasajero'
+    ) {
+      const yo = await ubicacionFresca();
+      if (!llego(yo ?? null, { lat: op.destino_lat, lng: op.destino_lng }, RADIO_DESTINO_VIAJE_M))
+        throw new ErrorDatos(
+          'Todavía no estás en el destino. Acércate al punto y vuelve a intentarlo.',
           undefined,
           409,
         );

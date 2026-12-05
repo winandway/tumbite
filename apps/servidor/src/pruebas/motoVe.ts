@@ -167,6 +167,25 @@ export async function conductorListoEn(
   await yo('POST', '/datos/repartidor/ubicacion', { lat: ORIGEN.lat, lng: ORIGEN.lng });
   let n = 0;
   const paso = async (op: string, nombre: string, cuerpo: unknown = {}) => {
+    // C-VIAJE-DESTINO: la prueba simula el recorrido. En «llegué» y «empezar» el conductor está en
+    // la recogida; al terminar, en el destino. Directo en la base: un salto de la recogida al destino
+    // lo rechaza el antirrobo de la ubicación (la app real llega moviéndose).
+    const punto = async () => {
+      const v = await e.m.DB.prepare(
+        nombre === 'terminar'
+          ? 'SELECT destino_lat AS lat, destino_lng AS lng FROM viajes WHERE operacion_id = ?'
+          : 'SELECT origen_lat AS lat, origen_lng AS lng FROM viajes WHERE operacion_id = ?',
+      )
+        .bind(op)
+        .first<{ lat: number; lng: number }>();
+      if (v)
+        await e.m.DB.prepare(
+          "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+        )
+          .bind(v.lat, v.lng, rep.id)
+          .run();
+    };
+    if (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'terminar') await punto();
     n++;
     const r = await e.m.crudo(`/datos/conductor/operaciones/${op}/${nombre}`, {
       method: 'POST',

@@ -72,6 +72,13 @@ async function mover(m: Mundo, conductorId: string, a: { lat: number; lng: numbe
 }
 
 async function terminar(m: Mundo, token: string, id: string, clave: string) {
+  // C-VIAJE-DESTINO: la prueba termina en el destino actual del viaje.
+  const v = await m.DB.prepare(
+    'SELECT o.conductor_id, v.destino_lat, v.destino_lng FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?',
+  )
+    .bind(id)
+    .first<{ conductor_id: string; destino_lat: number; destino_lng: number }>();
+  if (v) await mover(m, v.conductor_id, { lat: v.destino_lat, lng: v.destino_lng });
   const r = await m.crudo(`/datos/conductor/operaciones/${id}/terminar`, {
     method: 'POST',
     headers: {

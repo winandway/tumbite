@@ -170,6 +170,19 @@ async function hacerViaje(
   const pin = (await p.llamar('GET', '/datos/viajes/actual')).datos.viaje.pin;
   expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
   await enCurso();
+  // C-VIAJE-DESTINO: para poder terminar, el conductor está en el destino. Las pruebas de un viaje
+  // falso siguen mandando el regalo a revisión por el recorrido y la duración, no por la ubicación.
+  const v = await e.m.DB.prepare(
+    'SELECT destino_lat, destino_lng FROM viajes WHERE operacion_id = ?',
+  )
+    .bind(id)
+    .first<{ destino_lat: number; destino_lng: number }>();
+  if (v)
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(v.destino_lat, v.destino_lng, cond.id)
+      .run();
   const r = await e.m.crudo(`/datos/conductor/operaciones/${id}/terminar`, {
     method: 'POST',
     headers: {
@@ -856,26 +869,9 @@ describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real',
     expect(r.alertas.map((a: { tipo: string }) => a.tipo)).toContain('muy_corto');
   });
 
-  it('recorrió lo cotizado pero terminó lejos del destino, o sin ubicación reciente', async () => {
-    const lejos = await conRegalo();
-    const fin = await hacerViaje(lejos.e, lejos.cond, lejos.p, lejos.id, () =>
-      recorrer(lejos.e, lejos.cond.id, lejos.id, { ...DESTINO, lat: DESTINO.lat + 0.01 }),
-    );
-    expect(fin.regaloEnRevision).toBe(true);
-    expect((await reporte(lejos.e)).revisiones[0].motivos).toEqual(['lejos_destino']);
-
-    const sin = await conRegalo();
-    await hacerViaje(sin.e, sin.cond, sin.p, sin.id, async () => {
-      await recorrer(sin.e, sin.cond.id, sin.id);
-      await sin.e.m.DB.prepare(
-        "UPDATE repartidores SET ubicacion_en = datetime('now', '-10 minutes') WHERE usuario_id = ?",
-      )
-        .bind(sin.cond.id)
-        .run();
-    });
-    expect((await reporte(sin.e)).revisiones[0].motivos).toEqual(['sin_ubicacion']);
-    expect(await ganancias(sin.e, sin.cond.id)).toBe(0);
-  });
+  // C-VIAJE-DESTINO (5 dic 2026): terminar lejos del destino o sin ubicación reciente ya NO se
+  // permite; el viaje sigue en curso (lo prueba fase3.test.ts). El motivo «lejos_destino» queda para
+  // viajes viejos o cerrados por el reloj; la regla pura se prueba abajo.
 
   it('el servidor suma el recorrido con las ubicaciones del conductor, solo con el viaje en curso', async () => {
     const { e, cond, p, id } = await conRegalo();

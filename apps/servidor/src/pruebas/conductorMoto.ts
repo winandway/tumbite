@@ -62,6 +62,24 @@ export async function conductorDeMoto(
   /** Un paso del conductor con su clave de idempotencia (la app manda una nueva por acción). */
   let n = 0;
   const paso = async (operacion: string, nombre: string, cuerpo: unknown = {}) => {
+    // C-VIAJE-DESTINO: la prueba simula el recorrido (recogida al llegar y al empezar; destino al
+    // terminar). Directo en la base, porque el antirrobo rechaza un salto entre los dos puntos.
+    const punto = async () => {
+      const v = await m.DB.prepare(
+        nombre === 'terminar'
+          ? 'SELECT destino_lat AS lat, destino_lng AS lng FROM viajes WHERE operacion_id = ?'
+          : 'SELECT origen_lat AS lat, origen_lng AS lng FROM viajes WHERE operacion_id = ?',
+      )
+        .bind(operacion)
+        .first<{ lat: number; lng: number }>();
+      if (v)
+        await m.DB.prepare(
+          "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+        )
+          .bind(v.lat, v.lng, c.id)
+          .run();
+    };
+    if (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'terminar') await punto();
     n++;
     const r = await m.crudo(`/datos/conductor/operaciones/${operacion}/${nombre}`, {
       method: 'POST',

@@ -141,11 +141,16 @@ async function enCurso(
 }
 
 async function terminar(m: Mundo, conductor: { id: string; token: string }, id: string) {
-  await m.DB.prepare(
-    "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-  )
-    .bind(LEJOS.lat, LEJOS.lng, conductor.id)
-    .run();
+  // C-VIAJE-DESTINO: se termina en el destino que el viaje tiene en ese momento (pudo cambiar).
+  const v = await m.DB.prepare('SELECT destino_lat, destino_lng FROM viajes WHERE operacion_id = ?')
+    .bind(id)
+    .first<{ destino_lat: number; destino_lng: number }>();
+  if (v)
+    await m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(v.destino_lat, v.destino_lng, conductor.id)
+      .run();
   const r = await m.crudo(`/datos/conductor/operaciones/${id}/terminar`, {
     method: 'POST',
     headers: {

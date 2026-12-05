@@ -3196,8 +3196,14 @@ export function Inicio() {
             // C-ENVIOS: la foto del paquete al recogerlo.
             subirFoto: (foto, ruta) => api.subirFoto(foto, ruta),
             pedir: async (metodo, ruta, cuerpo, extra) => {
-              // Antes de «Llegué», la posición de AHORA (el servidor exige estar en la recogida).
-              if (ruta.endsWith('/llegue')) {
+              // C-VIAJE-DESTINO: antes de «Llegué», «Empezar» y «Terminar», la posición de AHORA. El
+              // servidor exige la recogida al llegar y al arrancar, y el destino (100 m) al terminar;
+              // una lectura de hace unos segundos podía quedar fuera del radio sin culpa del conductor.
+              if (
+                ruta.endsWith('/llegue') ||
+                ruta.endsWith('/iniciar') ||
+                ruta.endsWith('/terminar')
+              ) {
                 const p = await ubicacionConLimite();
                 if (p)
                   await api

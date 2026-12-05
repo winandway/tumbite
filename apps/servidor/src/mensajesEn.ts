@@ -2760,6 +2760,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'You’re not at the pickup point yet. Get closer and try again.',
   ],
   [
+    'Todavía no estás en el destino. Acércate al punto y vuelve a intentarlo.',
+    'You’re not at the destination yet. Get closer and try again.',
+  ],
+  [
     'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
     'Wait for your rider until the free waiting time is over.',
   ],

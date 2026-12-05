@@ -700,6 +700,12 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     const pin = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token)).datos
       .viaje.pin;
     expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+    // C-VIAJE-DESTINO: la prueba termina en el destino.
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(DESTINO.lat, DESTINO.lng, cond.id)
+      .run();
     const r = await e.m.crudo(`/datos/conductor/operaciones/${id}/terminar`, {
       method: 'POST',
       headers: {
