@@ -7,6 +7,8 @@ import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { filaATarifa, tarifaActiva } from './rutas/viajesPasajero';
 import { olvidarLugaresDe } from './lugaresPropios';
+import { SECTORES_GUAYANA } from './tabuladorGuayana';
+import { ROBOT_TABULADOR, asegurarCuentaTabulador } from './semillaTabuladorGuayana';
 
 /**
  * C-TABULADOR-SERVIDOR (2 dic 2026, Richard: «yo no tengo tiempo para darle aceptar, aceptar… el deber de
@@ -436,6 +438,92 @@ async function tabuladorDe(db: D1Database, zona: Zona) {
     propuestas: ((props?.results ?? []) as FilaPropuesta[]).map(propuestaPublica),
   };
 }
+
+// ── El equipo local: el formulario sencillo de precios ───────────────────────────────────────────
+
+/**
+ * C-TABULADOR-EQUIPO (5 dic 2026, Richard: «ellos ya cargaron los precios; queremos que entren en
+ * función, sin que sea el Gerente»). El equipo de Puerto Ordaz y San Félix entra a un formulario
+ * público, revisa sus precios y los aplica. No hay cuenta ni panel: una clave corta del equipo
+ * (TABULADOR_EQUIPO_CLAVE, por defecto «guayana») y el rango de siempre (de la mitad al doble de la
+ * tarifa) impiden que un precio absurdo se cuele. Lo que cae en el rango se aplica al momento; lo que
+ * no, queda para revisión y se dice en la misma pantalla.
+ */
+const ZONA_EQUIPO: Record<string, string> = { guayana: 'VE-BOL-GUAYANA' };
+const sinTildes = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+const PUNTOS_GUAYANA = new Map(SECTORES_GUAYANA.map((s) => [sinTildes(s.lugar), s]));
+
+const esquemaEquipo = z.object({
+  zona: z.string().trim().min(1).max(40),
+  clave: z.string().trim().max(40),
+  filas: z
+    .array(
+      z.object({
+        lugar: z.string().trim().min(2).max(80),
+        via: z.string().trim().max(80).optional(),
+        // En dólares (o la moneda de la ciudad), como los escribe la página de referencia.
+        moto: z.number().positive().max(100_000).nullable().optional(),
+        carro: z.number().positive().max(100_000).nullable().optional(),
+      }),
+    )
+    .max(200),
+});
+
+tabuladorZona.post('/tabulador/equipo', async (c) => {
+  const d = await leerCuerpo(c, esquemaEquipo);
+  const clave = c.env.TABULADOR_EQUIPO_CLAVE ?? 'guayana';
+  if (d.clave !== clave) throw new ErrorDatos('Esa clave del equipo no es válida.', 'clave', 403);
+  const zonaId = ZONA_EQUIPO[d.zona.toLowerCase()];
+  if (!zonaId)
+    throw new ErrorDatos(
+      'Ese formulario todavía no está abierto para esa ciudad. Escríbenos a soporte.',
+      'zona',
+      404,
+    );
+  const db = base(c);
+  await asegurarCuentaTabulador(db);
+  const zona = await zonaDe(db, zonaId);
+  const resultados: {
+    lugar: string;
+    servicio: ServicioTabulador;
+    precio: number;
+    estado: FilaPropuesta['estado'];
+    motivo: string | null;
+  }[] = [];
+  for (const f of d.filas) {
+    const punto = PUNTOS_GUAYANA.get(sinTildes(f.lugar));
+    for (const servicio of SERVICIOS_TABULADOR) {
+      const precio = Math.round(((servicio === 'moto' ? f.moto : f.carro) as number) * 100);
+      if (!precio) continue;
+      const p = await proponer(db, ROBOT_TABULADOR, {
+        zona: zona.id,
+        servicio,
+        lugar: f.lugar,
+        grupo: punto?.grupo ?? null,
+        precio,
+        lat: punto?.lat ?? null,
+        lng: punto?.lng ?? null,
+      });
+      resultados.push({
+        lugar: f.lugar,
+        servicio,
+        precio,
+        estado: p.estado,
+        motivo: p.motivo,
+      });
+    }
+  }
+  return c.json({
+    resultados,
+    aplicados: resultados.filter((r) => r.estado === 'aplicada').length,
+    pendientes: resultados.filter((r) => r.estado !== 'aplicada').length,
+  });
+});
 
 // ── El Gerente de Zona ─────────────────────────────────────────────────────────────────────────────
 

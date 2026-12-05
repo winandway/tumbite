@@ -21,6 +21,12 @@ export const MENSAJES_EN = new Map<string, string>([
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
     'That driver already received their welcome bonus: it is one per account.',
   ],
+  // C-TABULADOR-EQUIPO
+  ['Esa clave del equipo no es válida.', 'That team code isn’t valid.'],
+  [
+    'Ese formulario todavía no está abierto para esa ciudad. Escríbenos a soporte.',
+    'That form isn’t open for that city yet. Contact support.',
+  ],
   // C-TABULADOR-SERVIDOR
   [
     'Llegaste al tope de propuestas de hoy. Sigue mañana.',

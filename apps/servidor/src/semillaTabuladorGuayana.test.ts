@@ -55,6 +55,26 @@ async function escenario() {
 }
 
 describe('C-TABULADOR-SERVIDOR · semilla de Guayana', () => {
+  it('el formulario del equipo aplica solo, sin cuenta, y guarda los dólares como centavos', async () => {
+    const m = await escenario();
+    const r = await m.llamar('POST', '/datos/tabulador/equipo', {
+      zona: 'guayana',
+      clave: 'guayana',
+      filas: [{ lugar: 'Alta Vista', moto: 1.3, carro: 2.5 }],
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.aplicados).toBe(2);
+    const rutas = await m.DB.prepare(
+      "SELECT servicio_id, precio FROM rutas_precio_zona WHERE zona_id = ? AND lower(hasta_nombre) = 'alta vista' ORDER BY servicio_id",
+    )
+      .bind(ZONA_GUAYANA)
+      .all<{ servicio_id: string; precio: number }>();
+    expect(rutas.results).toEqual([
+      { servicio_id: 'carro', precio: 250 },
+      { servicio_id: 'moto', precio: 130 },
+    ]);
+  });
+
   it('entran TODOS en «revisar» (no son del Gerente), con su punto cuando lo tienen, y nada se cobra fijo', async () => {
     const m = await escenario();
     const r = await sembrarTabuladorGuayana(m.DB);

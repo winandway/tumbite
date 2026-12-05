@@ -42,6 +42,7 @@ import {
   TERMINOS_RESTAURANTES,
 } from './sitio/legales';
 import { Sitio } from './sitio/Sitio';
+import { PreciosEquipo } from './sitio/PreciosEquipo';
 import { RUTAS_VUELTA, Vuelta } from './sitio/Vuelta';
 import { TEXTOS_SITIO } from './sitio/textos';
 import { tituloPagina } from './tituloPagina';
@@ -215,6 +216,13 @@ export function App() {
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
         <ViajeCompartido codigo={compartido[1]} idioma={idioma} />
+      </Sitio>
+    );
+  // C-TABULADOR-EQUIPO: el formulario sencillo de precios del equipo local (sin cuenta).
+  if (ruta === '/precios-equipo')
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <PreciosEquipo idioma={idioma} />
       </Sitio>
     );
   // C-DESCARGAS: la zona de descarga de las tres apps.
