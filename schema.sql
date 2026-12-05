@@ -1505,6 +1505,10 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   vence_en TEXT,
   estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado', 'vencido', 'reemplazado')),
   motivo TEXT NOT NULL DEFAULT '',
+  -- C-PLACA-CRUZADA (5 dic 2026): lo que la IA lee en la foto de la placa y en el registro del vehículo.
+  placa_leida TEXT NOT NULL DEFAULT '',
+  placa_clase TEXT NOT NULL DEFAULT '',
+  placa_confianza INTEGER,
   revisado_por TEXT REFERENCES usuarios(id),
   revisado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
