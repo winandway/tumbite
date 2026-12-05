@@ -1443,20 +1443,9 @@
   </head>
   <body>
     <div class="aviso aviso-con-boton">
-      <b>Referencia</b> · aplica los precios del equipo en Divoox ·
-      <a
-        id="aplicarEnDivoox"
-        class="guardar-divoox"
-        href="https://divoox.com/es/precios-equipo"
-        style="background: #d7192a; border-color: #d7192a"
-        >Aplicar en Divoox</a
-      >
-      <a
-        id="guardarEnDivoox"
-        class="guardar-divoox"
-        href="https://divoox.com/es/panel/zone-prices"
-        style="background: #fff; color: #101010"
-        >Panel del Gerente</a
+      <b>Referencia</b> · los precios los maneja el Gerente de Zona en su cuenta de Divoox ·
+      <a id="guardarEnDivoox" class="guardar-divoox" href="https://divoox.com/es/panel/zone-prices"
+        >Precios de mi ciudad (Gerente)</a
       >
       <button type="button" id="mandarPrecios" class="mandar-precios">
         Mandar mis precios a Divoox
@@ -4138,28 +4127,6 @@
         const url = `https://wa.me/${WHATSAPP_DIVOOX}?text=${encodeURIComponent(textoParaDivoox(S.zona))}`;
         window.open(url, '_blank', 'noopener');
       };
-    </script>
-    <script>
-      // C-TABULADOR-EQUIPO: el botón del equipo arma el enlace con sus precios y abre el formulario
-      // público, donde se aplican sin cuenta de Gerente. El enlace del panel queda como respaldo.
-      (function () {
-        var a = document.getElementById('aplicarEnDivoox');
-        if (!a) return;
-        a.addEventListener('click', function () {
-          try {
-            var filas = filasParaDivoox(S.zona, nuevoEstado());
-            var codigo = btoa(unescape(encodeURIComponent(JSON.stringify(filas))));
-            var volver = location.href.split('#')[0];
-            a.href =
-              'https://divoox.com/es/precios-equipo#importar=' +
-              encodeURIComponent(codigo) +
-              '&zona=' +
-              encodeURIComponent(S.zona) +
-              '&clave=guayana&volver=' +
-              encodeURIComponent(volver);
-          } catch (e) {}
-        });
-      })();
     </script>
   </body>
 </html>
