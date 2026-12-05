@@ -300,6 +300,15 @@ for (const idioma of ['es', 'en'] as const) {
         sql(`SELECT pin_recogida FROM viajes WHERE operacion_id = '${op}'`)[0]?.pin_recogida,
       );
       expect((await paso('iniciar', { pin })).status()).toBe(200);
+      // C-VIAJE-DESTINO: para cerrar tiene que estar en el destino. Se le pone la ubicación ahí
+      // directo en la base (como si hubiera llegado); el recorrido medido sigue en 0, que es lo que
+      // prueba C-REGALO-VIAJE-REAL.
+      const dest = sql(
+        `SELECT destino_lat, destino_lng FROM viajes WHERE operacion_id = '${op}'`,
+      )[0] as { destino_lat: number; destino_lng: number };
+      sql(
+        `UPDATE repartidores SET lat = ${dest.destino_lat}, lng = ${dest.destino_lng}, ubicacion_en = datetime('now') WHERE usuario_id = '${c}'`,
+      );
       // C-REGALO-VIAJE-REAL: el conductor termina sin haberse movido. El viaje se cierra y el
       // pasajero paga solo su parte, pero el regalo queda en revisión: nada entra a sus ganancias.
       const fin = await paso('terminar');
