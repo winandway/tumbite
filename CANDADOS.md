@@ -9459,6 +9459,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Límites.** Sin punto en el mapa un recorrido no se puede aprobar: se cuenta como «sin punto» y se avisa. El voto es por celular y por recorrido: repetir reemplaza el anterior. La encuesta se cierra sola cuando todos sus recorridos quedaron aprobados; una encuesta cerrada ya no recibe votos.
 - **Cómo se comprueba.** Prueba `apps/servidor/src/encuestasPrecios.test.ts` (sin aprobar no hay rutas; voto anónimo; aprobar deja la ruta y el precio; el enlace no cambia precios). En vivo: panel del Gerente → «Encuesta a mi equipo» → crear → abrir el enlace en otro navegador → votar → aprobar → cotizar un viaje a ese sector.
 - **Qué NO tocar.** No volver a poner un enlace público que aplique precios (el único que aplica es el Gerente con su sesión). No aprobar filas sin punto. No cambiar `sentenciasAplicar` ni la regla del «menor precio» (C-PRECIO-ZONA) desde aquí.
+
 ## C-MARKETING-AVISOS: los avisos al celular salen por grupos y solo desde plantillas verificadas (5 dic 2026, pedido de Richard para las pruebas y el lanzamiento del 12) — todos los países
 
 - **Qué es:** sección **Marketing** en el panel del equipo. Elige grupo (clientes, todos los conductores, moto o carro), ciudad y una plantilla ya escrita; muestra cómo llega al teléfono en español y en inglés, cuenta personas y teléfonos, manda una prueba al teléfono propio y después el envío real con confirmación. El texto de fábrica y las reglas están en `docs/MARKETING-AVISOS.md`.
@@ -9469,6 +9470,6 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - Panel: `apps/panel/src/panel/Marketing.tsx`, entrada **Marketing** en el menú del superadmin y estilos (escritorio y celular).
 - **Ciudad:** la de la cuenta, la del último viaje o pedido, la de la lista de espera con el mismo correo o la del vehículo. Así entra quien se registró y todavía no ha pedido. Sin ciudad solo entra en «Todas las ciudades».
 - **Candados:** un minuto contra el mismo envío repetido (409); confirmación en pantalla; prueba solo a los teléfonos de la cuenta que la manda; revisión que frena emojis, mayúsculas sostenidas, letras alargadas, signos repetidos, «Tumbite» y errores comunes; solo `{ciudad}` como dato variable; el teléfono con `DeviceNotRegistered` se apaga.
-- **Commit:** `05bdcf3c3a`.
+- **Commit:** `cc61d976c7`.
 - **Pruebas:** `apps/servidor/src/rutas/marketing.test.ts` (9) y `apps/panel/src/panel/Marketing.test.tsx` (3). La revisión de fábrica se prueba contra las 28 plantillas. Visto en el navegador a 1280 y a 375, sin errores de consola; capturas en `~/Documents/Entregas/Divoox/marketing-notificaciones/`.
 - **Qué NO tocar:** no abrir una ruta de texto libre; no quitar el minuto ni la confirmación; no cambiar el canal `pedidos` por uno que la app no crea; no bajar los límites de 60/180 sin medir el corte en el teléfono; no poner fechas fijas en las plantillas de fábrica.
