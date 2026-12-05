@@ -463,6 +463,47 @@ export const MENSAJES_EN = new Map<string, string>([
     'Escribe tu presupuesto semanal para encender el anuncio.',
     'Enter your weekly budget to turn on your ad.',
   ],
+  // C-TABULADOR-ENCUESTA
+  ['Solo puedes manejar los precios de tu propia zona.', 'You can only manage prices for your own zone.'],
+  ['Tu lista todavía no tiene precios. Escribe al menos uno.', 'Your list has no prices yet. Enter at least one.'],
+  ['Esa encuesta no es de tu zona.', 'That survey is not from your zone.'],
+  [
+    'Ese enlace de encuesta no existe o ya no está activo.',
+    'That survey link doesn’t exist or is no longer active.',
+  ],
+  [
+    'Esta encuesta ya cerró: el Gerente aprobó los precios.',
+    'This survey is closed: the Zone Manager approved the prices.',
+  ],
+  ['Escribe bien tu número de celular.', 'Enter a valid mobile number.'],
+  // C-MARKETING-AVISOS
+  ['Elige un grupo para contar.', 'Choose a group to count.'],
+  ['Revisa la plantilla.', 'Check the template.'],
+  [
+    'Ya hay una plantilla con ese nombre. Ponle otro para no confundirlas.',
+    'A template with that name already exists. Use another name so you don’t mix them up.',
+  ],
+  ['Esa plantilla es de fábrica o ya no existe.', 'That template is built in or no longer exists.'],
+  [
+    'Esa plantilla no existe. Elige una de la lista.',
+    'That template doesn’t exist. Choose one from the list.',
+  ],
+  [
+    'Tu teléfono no tiene las notificaciones activas. Entra a la app con tu cuenta y vuelve a intentarlo.',
+    'Your phone doesn’t have notifications on. Open the app with your account and try again.',
+  ],
+  [
+    'Esa plantilla es para otro grupo. Elige una del grupo que quieres avisar.',
+    'That template is for another group. Choose one from the group you want to notify.',
+  ],
+  [
+    'Ese mismo aviso ya salió hace un momento. Espera un minuto antes de repetirlo.',
+    'That same notice just went out. Wait a minute before sending it again.',
+  ],
+  [
+    'Nadie de ese grupo tiene las notificaciones activas. Revisa el grupo o la ciudad.',
+    'Nobody in that group has notifications on. Check the group or the city.',
+  ],
   // C-GANAR-POR-TIEMPO
   [
     'Ganar por tiempo todavía no está disponible en tu zona.',

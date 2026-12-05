@@ -33,6 +33,14 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/embudo': 'monitoreo.ver',
   // C-CAMPANA-PANEL: cómo va la campaña (números, sin personas).
   'GET /admin/campana': 'monitoreo.ver',
+  // C-MARKETING-AVISOS: los avisos al celular por grupos y sus plantillas.
+  'GET /admin/marketing': 'marketing.ver',
+  'GET /admin/marketing/alcance': 'marketing.ver',
+  'POST /admin/marketing/revisar': 'marketing.editar',
+  'POST /admin/marketing/plantillas': 'marketing.editar',
+  'DELETE /admin/marketing/plantillas/:id': 'marketing.editar',
+  'POST /admin/marketing/prueba': 'marketing.enviar',
+  'POST /admin/marketing/enviar': 'marketing.enviar',
   // C-INTENTOS-ACCESO: los intentos de crear cuenta, entrar y recuperar (llevan el correo escrito).
   'GET /admin/accesos': 'tickets.ver',
   'GET /admin/buscar': 'monitoreo.buscar',
@@ -668,6 +676,10 @@ const PROPIO = sinCiudad(
   'propio',
   'Solo lo de quien mira: sus avisos, sus filtros, su hora y la lista de ciudades.',
 );
+const MARKETING = sinCiudad(
+  'empresa',
+  'Los avisos al celular llegan a personas de todas las ciudades: se mandan desde la empresa.',
+);
 const PROPIO_DINERO = sinCiudad(
   'propio',
   'Sin dinero.ver ni dinero.aprobar (que solo valen con alcance total) solo ve lo que pidió esa persona.',
@@ -682,6 +694,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/tablero': CONSULTA,
   'GET /admin/embudo': CONSULTA,
   'GET /admin/campana': CONSULTA,
+  'GET /admin/marketing': MARKETING,
+  'GET /admin/marketing/alcance': MARKETING,
+  'POST /admin/marketing/revisar': MARKETING,
+  'POST /admin/marketing/plantillas': MARKETING,
+  'DELETE /admin/marketing/plantillas/:id': MARKETING,
+  'POST /admin/marketing/prueba': MARKETING,
+  'POST /admin/marketing/enviar': MARKETING,
   'GET /admin/accesos': CONSULTA,
   'GET /admin/buscar': CONSULTA,
   'GET /admin/informes': CONSULTA,

@@ -65,6 +65,10 @@ export const PERMISOS_INTERNOS = [
   'dinero.conciliar',
   'dinero.configurar',
   'dinero.limites',
+  // Marketing
+  'marketing.ver',
+  'marketing.editar',
+  'marketing.enviar',
   // Equipo, avisos y auditoría
   'equipo.ver',
   'equipo.gestionar',
@@ -668,6 +672,18 @@ export const NOMBRES_PERMISOS: Record<PermisoInterno, { es: string; en: string }
   'equipo.ver': { es: 'Ver el equipo', en: 'See the team' },
   'equipo.gestionar': { es: 'Gestionar el equipo', en: 'Manage the team' },
   'avisos.recibir': { es: 'Elegir sus avisos por correo', en: 'Choose email alerts' },
+  'marketing.ver': {
+    es: 'Ver el marketing y las plantillas',
+    en: 'See marketing and templates',
+  },
+  'marketing.editar': {
+    es: 'Crear y borrar plantillas de avisos',
+    en: 'Create and delete notice templates',
+  },
+  'marketing.enviar': {
+    es: 'Enviar avisos al celular',
+    en: 'Send push notices',
+  },
   'auditoria.ver': { es: 'Ver el registro de cambios', en: 'See the change log' },
   'auditoria.accesos': { es: 'Ver lo que vio cada persona', en: 'See what each person viewed' },
   'config.ver': { es: 'Ver la configuración', en: 'See settings' },

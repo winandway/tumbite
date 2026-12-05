@@ -30,6 +30,94 @@ export function usarTransporteAvisos(t: Transporte | null) {
   ultimoErrorAviso = null;
 }
 
+export type MensajeAviso = {
+  to: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+  sound?: string;
+};
+
+export type ResultadoLote = {
+  ok: number;
+  fallos: number;
+  /** Teléfonos que ya no existen (app borrada): se apagan para no insistir. */
+  noRegistrados: string[];
+  motivo: string | null;
+};
+
+/**
+ * C-MARKETING-AVISOS (5 dic 2026): habla con Expo por un lote de hasta 100 mensajes, sin idioma ni
+ * canales por aparato (el aviso de marketing ya viene escrito por persona). Nunca lanza: devuelve
+ * cuántos salieron y qué falló. Los avisos de siempre no pasan por aquí.
+ */
+export async function enviarALosTelefonos(
+  env: Env,
+  mensajes: MensajeAviso[],
+): Promise<ResultadoLote> {
+  if (!mensajes.length) return { ok: 0, fallos: 0, noRegistrados: [], motivo: null };
+  const cuerpo = mensajes.map((m) => ({
+    ...m,
+    data: m.data ?? {},
+    sound: m.sound ?? 'default',
+    priority: 'high',
+    // Android: el canal que crea la app. Es el de siempre; un aviso de marketing no usa los
+    // canales de pedido nuevo, pánico ni dinero.
+    channelId: 'pedidos',
+  }));
+  try {
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      accept: 'application/json',
+    };
+    if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
+    const res = await transporte(ENDPOINT, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(cuerpo),
+      // C-LLAMADAS-CON-LIMITE: un Expo que no contesta no deja colgada la petición.
+      signal: AbortSignal.timeout(10_000),
+    });
+    const r = (await res.json().catch(() => null)) as {
+      data?: { status: string; message?: string; details?: { error?: string } }[];
+    } | null;
+    if (!res.ok || !r?.data) {
+      ultimoErrorAviso = {
+        cuando: new Date().toISOString(),
+        motivo: `Expo respondió ${res.status}`,
+      };
+      console.error('avisos:', ultimoErrorAviso.motivo);
+      return {
+        ok: 0,
+        fallos: mensajes.length,
+        noRegistrados: [],
+        motivo: ultimoErrorAviso.motivo,
+      };
+    }
+    const noRegistrados: string[] = [];
+    const fallos: string[] = [];
+    for (const [i, d] of r.data.entries()) {
+      if (d.status === 'ok') continue;
+      if (d.details?.error === 'DeviceNotRegistered') noRegistrados.push(mensajes.at(i)?.to ?? '');
+      else fallos.push(d.message ?? 'error');
+    }
+    if (fallos.length) {
+      ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: fallos[0] ?? 'error' };
+      console.error('avisos:', ultimoErrorAviso.motivo);
+    }
+    return {
+      ok: r.data.filter((d) => d.status === 'ok').length,
+      fallos: fallos.length,
+      noRegistrados: noRegistrados.filter(Boolean),
+      motivo: fallos[0] ?? null,
+    };
+  } catch (e) {
+    ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
+    console.error('avisos: no se pudo hablar con Expo', e);
+    return { ok: 0, fallos: mensajes.length, noRegistrados: [], motivo: String(e) };
+  }
+}
+
 /**
  * `sonido`: archivo de sonido incluido en la app (iOS lo toma del aviso; Android, del canal).
  * Sin él suena el sonido normal del teléfono.

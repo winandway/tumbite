@@ -112,6 +112,7 @@ import { tasasReferencia } from './rutas/tasasReferencia';
 import { buscar } from './rutas/buscar';
 import { demanda } from './rutas/demanda';
 import { avisos } from './rutas/avisos';
+import { marketing } from './rutas/marketing';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
@@ -1051,6 +1052,7 @@ app.route('/datos', tasasReferencia);
 app.route('/datos', buscar);
 app.route('/datos', demanda);
 app.route('/datos', avisos);
+app.route('/datos', marketing);
 app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
 app.route('/datos', perfilConductor);

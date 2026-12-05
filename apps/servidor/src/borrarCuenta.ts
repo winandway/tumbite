@@ -252,6 +252,10 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
     db.prepare('DELETE FROM avisos_enviados WHERE usuario_id = ?').bind(u.id),
+    // C-MARKETING-AVISOS: las plantillas y el historial de avisos son de la empresa; se les quita
+    // quién los escribió o los mandó, pero no se borran (el equipo los sigue usando).
+    db.prepare('UPDATE plantillas_aviso SET creado_por = NULL WHERE creado_por = ?').bind(u.id),
+    db.prepare('UPDATE avisos_masivos SET enviado_por = NULL WHERE enviado_por = ?').bind(u.id),
     // C-HISTORIAL-COMUNICACIONES: los correos que se le mandaron y el texto de sus SMS se van con la
     // cuenta. La fila del SMS queda sin texto (tipo, estado y proveedor: cuenta el gasto y los topes
     // del día), así que `sms_enviados` ya no figura entre las que se conservan en borradoEsquema.ts.

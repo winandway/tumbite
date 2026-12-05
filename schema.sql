@@ -55,6 +55,41 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   app TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
+
+-- C-MARKETING-AVISOS (5 dic 2026): plantillas propias del equipo para los avisos al celular.
+-- Las plantillas de fábrica viven en el código (apps/servidor/src/marketing.ts); aquí solo las que
+-- el equipo escribe y verifica. Un aviso SOLO sale de una plantilla guardada: nunca de texto suelto.
+CREATE TABLE IF NOT EXISTS plantillas_aviso (
+  id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  publico TEXT NOT NULL CHECK (publico IN ('clientes', 'repartidores', 'moto', 'carro')),
+  titulo_es TEXT NOT NULL,
+  cuerpo_es TEXT NOT NULL,
+  titulo_en TEXT NOT NULL,
+  cuerpo_en TEXT NOT NULL,
+  creado_por TEXT REFERENCES usuarios(id),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Cada envío queda anotado (a quién, cuántos, cuándo y quién lo mandó) para poder revisarlo.
+CREATE TABLE IF NOT EXISTS avisos_masivos (
+  id TEXT PRIMARY KEY,
+  plantilla_id TEXT NOT NULL,
+  plantilla_nombre TEXT NOT NULL,
+  publico TEXT NOT NULL,
+  zona_id TEXT NOT NULL DEFAULT '',
+  titulo_es TEXT NOT NULL,
+  cuerpo_es TEXT NOT NULL,
+  titulo_en TEXT NOT NULL,
+  cuerpo_en TEXT NOT NULL,
+  personas INTEGER NOT NULL DEFAULT 0,
+  telefonos INTEGER NOT NULL DEFAULT 0,
+  enviados INTEGER NOT NULL DEFAULT 0,
+  fallos INTEGER NOT NULL DEFAULT 0,
+  enviado_por TEXT REFERENCES usuarios(id),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS avisos_masivos_fecha ON avisos_masivos(creado_en);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.

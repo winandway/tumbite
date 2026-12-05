@@ -111,6 +111,8 @@ export const ICONOS_MENU = {
   zones: IconoMapa,
   waitlist: Hourglass,
   reports: ChartColumn,
+  // C-MARKETING-AVISOS: los avisos al celular por grupos.
+  marketing: Megaphone,
   // C-RASTRO: el embudo del registro.
   signups: Filter,
   // C-CAMPANA-PANEL: cómo va la campaña.
@@ -364,7 +366,7 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     ],
   ],
   [g.servicios, ['rewards', 'pilot', 'test-city']],
-  [g.crecer, ['banners']],
+  [g.crecer, ['marketing', 'banners']],
   // C-HORARIO-EMPLEADO / C-PERMISOS-FINOS: Configuración (horario, límites) y «Equipo interno».
   [
     g.configuracion,

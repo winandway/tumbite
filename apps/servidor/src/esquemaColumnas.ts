@@ -42,6 +42,34 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "visto_en",
     "app"
   ],
+  "plantillas_aviso": [
+    "id",
+    "nombre",
+    "publico",
+    "titulo_es",
+    "cuerpo_es",
+    "titulo_en",
+    "cuerpo_en",
+    "creado_por",
+    "creado_en"
+  ],
+  "avisos_masivos": [
+    "id",
+    "plantilla_id",
+    "plantilla_nombre",
+    "publico",
+    "zona_id",
+    "titulo_es",
+    "cuerpo_es",
+    "titulo_en",
+    "cuerpo_en",
+    "personas",
+    "telefonos",
+    "enviados",
+    "fallos",
+    "enviado_por",
+    "creado_en"
+  ],
   "suscripciones_web": [
     "endpoint",
     "usuario_id",

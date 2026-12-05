@@ -128,6 +128,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   // C-POSTULACION-GERENTE: las postulaciones son de toda la empresa (como las de franquicia).
   'zone-manager-applications': 'config.ver',
   reports: 'monitoreo.exportar',
+  // C-MARKETING-AVISOS: ver la sección; enviar y guardar piden sus permisos de acción.
+  marketing: 'marketing.ver',
   rides: 'viajes.ver',
   moto: 'viajes.ver',
   rewards: 'config.ver',

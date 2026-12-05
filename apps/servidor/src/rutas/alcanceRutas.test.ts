@@ -351,6 +351,9 @@ describe('C-PERMISOS-FINOS: cada ruta del mapa dice «con alcance» o «global»
       'dinero.reembolsar',
       'dinero.solicitar',
       'dinero.ver',
+      'marketing.editar',
+      'marketing.enviar',
+      'marketing.ver',
     ]);
     const plantilla = PLANTILLAS_SISTEMA.find((p) => p.id === 'supervisor');
     const base = {
