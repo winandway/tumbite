@@ -83,35 +83,55 @@ function borradorGuayana() {
   }));
 }
 
-async function borradorDe(db: D1Database, zona: Zona) {
-  const { results } = await db
-    .prepare(
-      `SELECT hasta_nombre, grupo, servicio_id, precio, hasta_lat, hasta_lng FROM rutas_precio_zona
-        WHERE zona_id = ? AND activa = 1 AND servicio_id IN ('moto', 'carro')
-        ORDER BY grupo, hasta_nombre LIMIT 400`,
-    )
-    .bind(zona.id)
-    .all<{
-      hasta_nombre: string;
-      grupo: string | null;
-      servicio_id: string;
-      precio: number;
-      hasta_lat: number | null;
-      hasta_lng: number | null;
-    }>();
-  if (!results.length) return zona.id === 'VE-BOL-GUAYANA' ? borradorGuayana() : [];
-  const mapa = new Map<string, ReturnType<typeof filaVacia>>();
-  function filaVacia(lugar: string) {
-    return {
-      lugar,
-      grupo: null as string | null,
-      moto: null as number | null,
-      carro: null as number | null,
-      lat: null as number | null,
-      lng: null as number | null,
-    };
-  }
-  for (const r of results) {
+type FilaBorrador = {
+  lugar: string;
+  grupo: string | null;
+  moto: number | null;
+  carro: number | null;
+  lat: number | null;
+  lng: number | null;
+};
+
+/**
+ * La lista con la que el Gerente arma la encuesta: sus precios vigentes Y los que él dejó guardados en el
+ * tabulador (aunque todavía esperen revisión). Así una ciudad nueva, donde el Gerente acaba de escribir sus
+ * precios, ya los ve en la encuesta. Los precios de Divoox (la cuenta de sistema) NO entran: para Guayana
+ * se usa la lista del equipo que viene en `SECTORES_GUAYANA`.
+ */
+async function borradorDe(db: D1Database, zona: Zona, usuarioId: string) {
+  const [rutas, suyas] = await db.batch([
+    db
+      .prepare(
+        `SELECT hasta_nombre, grupo, servicio_id, precio, hasta_lat, hasta_lng FROM rutas_precio_zona
+          WHERE zona_id = ? AND activa = 1 AND servicio_id IN ('moto', 'carro')
+          ORDER BY grupo, hasta_nombre LIMIT 400`,
+      )
+      .bind(zona.id),
+    db
+      .prepare(
+        `SELECT lugar, grupo, servicio_id, precio, lat, lng FROM tabulador_propuestas
+          WHERE zona_id = ? AND propuesta_por = ? AND estado IN ('aplicada', 'pendiente', 'revisar')
+          ORDER BY creada_en ASC LIMIT 400`,
+      )
+      .bind(zona.id, usuarioId),
+  ]);
+  const filaVacia = (lugar: string): FilaBorrador => ({
+    lugar,
+    grupo: null,
+    moto: null,
+    carro: null,
+    lat: null,
+    lng: null,
+  });
+  const mapa = new Map<string, FilaBorrador>();
+  for (const r of (rutas?.results ?? []) as {
+    hasta_nombre: string;
+    grupo: string | null;
+    servicio_id: string;
+    precio: number;
+    hasta_lat: number | null;
+    hasta_lng: number | null;
+  }[]) {
     const k = r.hasta_nombre.toLowerCase();
     const f = mapa.get(k) ?? filaVacia(r.hasta_nombre);
     f.grupo = f.grupo ?? r.grupo;
@@ -121,6 +141,25 @@ async function borradorDe(db: D1Database, zona: Zona) {
     if (r.servicio_id === 'carro') f.carro = r.precio;
     mapa.set(k, f);
   }
+  // Lo último que escribió el Gerente manda (aunque todavía espere revisión); el punto se conserva.
+  for (const r of (suyas?.results ?? []) as {
+    lugar: string;
+    grupo: string | null;
+    servicio_id: string;
+    precio: number;
+    lat: number | null;
+    lng: number | null;
+  }[]) {
+    const k = r.lugar.toLowerCase();
+    const f = mapa.get(k) ?? filaVacia(r.lugar);
+    f.grupo = f.grupo ?? r.grupo;
+    f.lat = f.lat ?? r.lat;
+    f.lng = f.lng ?? r.lng;
+    if (r.servicio_id === 'moto') f.moto = r.precio;
+    if (r.servicio_id === 'carro') f.carro = r.precio;
+    mapa.set(k, f);
+  }
+  if (!mapa.size) return zona.id === 'VE-BOL-GUAYANA' ? borradorGuayana() : [];
   return [...mapa.values()];
 }
 
@@ -138,7 +177,7 @@ encuestasPrecios.get('/gerente-zona/tabulador/borrador', async (c) => {
   return c.json({
     zona: { id: zona.id, nombre: zona.nombre, moneda: zona.moneda },
     salida: await salidaDe(db, zona),
-    filas: await borradorDe(db, zona),
+    filas: await borradorDe(db, zona, u.id),
   });
 });
 
@@ -150,7 +189,7 @@ encuestasPrecios.post('/gerente-zona/tabulador/encuestas', async (c) => {
   if (!zonas.includes(d.zona.toUpperCase()))
     throw new ErrorDatos('Solo puedes manejar los precios de tu propia zona.', 'zona', 403);
   const zona = await zonaDe(db, d.zona);
-  const filas = d.filas.length ? d.filas : await borradorDe(db, zona);
+  const filas = d.filas.length ? d.filas : await borradorDe(db, zona, u.id);
   const conPrecio = filas.filter((f) => f.moto || f.carro);
   if (!conPrecio.length)
     throw new ErrorDatos('Tu lista todavía no tiene precios. Escribe al menos uno.', 'filas', 422);
