@@ -2173,8 +2173,8 @@ export function FilaMoto({
                       : ' · matches'
                     : d.cruce.estado === 'distinta'
                       ? idioma === 'es'
-                        ? ` · ⚠ no coincide con ${d.cruce.contra}`
-                        : ` · ⚠ does not match ${d.cruce.contra}`
+                        ? ` · no coincide con ${d.cruce.contra}`
+                        : ` · does not match ${d.cruce.contra}`
                       : ''}
                 </span>
               ) : null}
