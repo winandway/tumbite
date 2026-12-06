@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type DatosOperacion, OperacionCiudad } from './OperacionCiudad';
+import {
+  COLOR_PEDIDO,
+  type DatosOperacion,
+  OperacionCiudad,
+  marcasDelMapa,
+} from './OperacionCiudad';
 
 /**
  * C-OPERACION-CIUDAD en el panel: los números grandes, el aviso de quién NO recibe avisos con cómo
@@ -173,5 +178,44 @@ describe('C-OPERACION-CIUDAD: Operación de ciudad', () => {
     expect(await screen.findByText('Online now')).toBeInTheDocument();
     expect(screen.getByText('2 drivers can’t get notifications')).toBeInTheDocument();
     expect(screen.getByText('1 car · 1 motorcycle')).toBeInTheDocument();
+  });
+});
+
+describe('C-OPERACION-MAPA-PEDIDOS: el mapa enseña dónde están los conductores y dónde piden', () => {
+  const pedidos = [
+    { lat: 8.297, lng: -62.711, tipo: 'atendido' as const, cantidad: 3 },
+    { lat: 8.271, lng: -62.77, tipo: 'sin_conductor' as const, cantidad: 1 },
+  ];
+  it('cada pedido es un punto del color de cómo terminó, con su número, y la leyenda los nombra', () => {
+    const { puntos, leyenda } = marcasDelMapa(
+      DATOS.conductores.filter((c) => c.ubicacion),
+      pedidos,
+      'es',
+    );
+    const dePedidos = puntos.filter((p) => !p.isotipo);
+    expect(dePedidos).toHaveLength(2);
+    expect(dePedidos[0]).toMatchObject({
+      color: COLOR_PEDIDO.atendido,
+      etiqueta: '3 pedidos · Pedido de hoy atendido',
+    });
+    expect(dePedidos[1]).toMatchObject({ color: COLOR_PEDIDO.sin_conductor });
+    expect(puntos.some((p) => p.isotipo)).toBe(true);
+    expect(leyenda.map((r) => r.texto)).toEqual([
+      'Conductor conectado',
+      'Pedido de hoy atendido',
+      'Pedido de hoy sin conductor',
+    ]);
+    const en = marcasDelMapa([], pedidos, 'en');
+    expect(en.leyenda.map((r) => r.texto)).toEqual([
+      'Today’s request, served',
+      'Today’s request, no driver',
+    ]);
+  });
+  it('ningún color de pedido es morado ni el rojo de la marca de los conductores', () => {
+    for (const color of Object.values(COLOR_PEDIDO)) {
+      expect(color.toUpperCase()).not.toBe('#F20D20');
+      const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+      expect(r - g > 30 && b - g > 30).toBe(false);
+    }
   });
 });

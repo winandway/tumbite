@@ -29,6 +29,17 @@ const CLAVE_CIUDAD = 'divoox.operacion-ciudad';
 /** Sin la llave del mapa web (un sitio local) el mapa no se dibuja: se dice en palabras. */
 const LLAVE_MAPA = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
 
+type TipoPedidoMapa = 'atendido' | 'buscando' | 'sin_conductor' | 'cancelado';
+
+/** C-OPERACION-MAPA-PEDIDOS: verde atendido, ámbar buscando, rojo oscuro sin conductor, gris cancelado. */
+export const COLOR_PEDIDO: Record<TipoPedidoMapa, string> = {
+  atendido: '#1B7A3A',
+  buscando: '#D98A00',
+  sin_conductor: '#C20A1A',
+  cancelado: '#666B73',
+};
+const LEYENDA_PEDIDOS = Object.entries(COLOR_PEDIDO);
+
 type Estado = 'en_viaje' | 'libre' | 'pausa' | 'sin_senal' | 'desconectado';
 type Campana = 'entregado' | 'enviado' | 'fallo' | 'sin_recibo' | 'no_enviado' | null;
 
@@ -50,6 +61,8 @@ export type DatosOperacion = {
   zona: { id: string; nombre: string; pais: string };
   generadoEn: string;
   conUbicacion: boolean;
+  /** C-OPERACION-MAPA-PEDIDOS: dónde se pidió cada carrera de hoy (redondeado a ~100 m). */
+  pedidosMapa?: { lat: number; lng: number; tipo: TipoPedidoMapa; cantidad: number }[];
   resumen: {
     conectados: number;
     carros: number;
@@ -130,11 +143,19 @@ const T = {
     campana: (nombre: string, e: number, f: number, p: number) =>
       `Última campaña a conductores: «${nombre}». Le llegó a ${e}${f ? `, falló en ${f}` : ''}${p ? `, ${p} esperando el recibo` : ''}.`,
     sinCampana: 'Esta ciudad todavía no tiene campañas a conductores.',
-    mapa: 'Dónde están los conectados',
-    sinMapa: 'Nadie conectado con señal en este momento.',
+    mapa: 'Dónde están los conectados y dónde piden',
+    sinMapa: 'Nadie conectado con señal y ningún pedido hoy.',
     sinPermisoMapa: 'Tu acceso no incluye ver la ubicación en vivo.',
     sinLlaveMapa: 'El mapa no está disponible en este sitio.',
     leyendaConductor: 'Conductor conectado',
+    leyendaPedidos: {
+      atendido: 'Pedido de hoy atendido',
+      buscando: 'Pedido buscando conductor ahora',
+      sin_conductor: 'Pedido de hoy sin conductor',
+      cancelado: 'Pedido de hoy cancelado',
+    } as Record<TipoPedidoMapa, string>,
+    pedidosAqui: (n: number, tipo: string) =>
+      n === 1 ? `1 pedido · ${tipo}` : `${n} pedidos · ${tipo}`,
     lista: 'Cada conductor',
     columnas: {
       nombre: 'Conductor',
@@ -229,11 +250,19 @@ const T = {
     campana: (nombre: string, e: number, f: number, p: number) =>
       `Latest driver campaign: “${nombre}.” Reached ${e}${f ? `, failed for ${f}` : ''}${p ? `, ${p} awaiting receipt` : ''}.`,
     sinCampana: 'This city has no driver campaigns yet.',
-    mapa: 'Where online drivers are',
-    sinMapa: 'Nobody is online with a signal right now.',
+    mapa: 'Where drivers are and where people request',
+    sinMapa: 'Nobody online with a signal and no requests today.',
     sinPermisoMapa: 'Your access doesn’t include live location.',
     sinLlaveMapa: 'The map isn’t available on this site.',
     leyendaConductor: 'Online driver',
+    leyendaPedidos: {
+      atendido: 'Today’s request, served',
+      buscando: 'Request looking for a driver now',
+      sin_conductor: 'Today’s request, no driver',
+      cancelado: 'Today’s request, canceled',
+    } as Record<TipoPedidoMapa, string>,
+    pedidosAqui: (n: number, tipo: string) =>
+      n === 1 ? `1 request · ${tipo}` : `${n} requests · ${tipo}`,
     lista: 'Every driver',
     columnas: {
       nombre: 'Driver',
@@ -390,12 +419,58 @@ export function OperacionCiudad({ idioma }: { idioma: Idioma }) {
   );
 }
 
+/**
+ * C-OPERACION-MAPA-PEDIDOS: las marcas del mapa de la ciudad. Cada conductor con señal es el isotipo
+ * (apagado si se quedó sin señal); cada sitio donde se pidió hoy es un punto del color de cómo
+ * terminó. La leyenda solo nombra lo que de verdad aparece en el mapa.
+ */
+export function marcasDelMapa(
+  conectados: Conductor[],
+  pedidos: NonNullable<DatosOperacion['pedidosMapa']>,
+  idioma: Idioma,
+) {
+  const t = enIdioma(T, idioma);
+  const puntos = conectados
+    .map((c) => ({
+      id: c.id,
+      lat: c.ubicacion?.lat ?? 0,
+      lng: c.ubicacion?.lng ?? 0,
+      color: '#F20D20',
+      isotipo: true,
+      apagado: c.estado === 'sin_senal',
+      etiqueta: `${c.nombre} · ${t.estados[c.estado]}${c.vehiculo ? ` · ${t.tipos[c.vehiculo.tipo] ?? c.vehiculo.tipo}` : ''}`,
+    }))
+    .concat(
+      pedidos.map((p, k) => ({
+        id: `pedido-${k}`,
+        lat: p.lat,
+        lng: p.lng,
+        color: COLOR_PEDIDO[p.tipo],
+        isotipo: false,
+        apagado: false,
+        etiqueta: t.pedidosAqui(p.cantidad, t.leyendaPedidos[p.tipo]),
+      })),
+    );
+  const leyenda = [
+    ...(conectados.length ? [{ texto: t.leyendaConductor, isotipo: true }] : []),
+    ...LEYENDA_PEDIDOS.filter(([tipo]) => pedidos.some((p) => p.tipo === tipo)).map(
+      ([tipo, color]) => ({
+        texto: t.leyendaPedidos[tipo as keyof typeof t.leyendaPedidos],
+        color,
+      }),
+    ),
+  ];
+  return { puntos, leyenda };
+}
+
 export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const [soloSinAvisos, setSoloSinAvisos] = useState(false);
   const r = d.resumen;
   const h = d.hoy;
   const conectadosConMapa = d.conductores.filter((c) => c.ubicacion);
+  const pedidosMapa = d.pedidosMapa ?? [];
+  const marcas = marcasDelMapa(conectadosConMapa, pedidosMapa, idioma);
   const lista = soloSinAvisos ? d.conductores.filter((c) => !c.avisos) : d.conductores;
   return (
     <>
@@ -502,7 +577,7 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
       <Tarjeta titulo={t.mapa}>
         {!d.conUbicacion ? (
           <p className="suave">{t.sinPermisoMapa}</p>
-        ) : conectadosConMapa.length === 0 ? (
+        ) : conectadosConMapa.length === 0 && pedidosMapa.length === 0 ? (
           <p className="suave">{t.sinMapa}</p>
         ) : !LLAVE_MAPA ? (
           <p className="suave">{t.sinLlaveMapa}</p>
@@ -512,16 +587,8 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
             etiqueta={t.mapa}
             enVivo
             zoom={12}
-            puntos={conectadosConMapa.map((c) => ({
-              id: c.id,
-              lat: c.ubicacion?.lat ?? 0,
-              lng: c.ubicacion?.lng ?? 0,
-              color: '#F20D20',
-              isotipo: true,
-              apagado: c.estado === 'sin_senal',
-              etiqueta: `${c.nombre} · ${t.estados[c.estado]}${c.vehiculo ? ` · ${t.tipos[c.vehiculo.tipo] ?? c.vehiculo.tipo}` : ''}`,
-            }))}
-            leyenda={[{ texto: t.leyendaConductor, isotipo: true }]}
+            puntos={marcas.puntos}
+            leyenda={marcas.leyenda}
           />
         )}
       </Tarjeta>

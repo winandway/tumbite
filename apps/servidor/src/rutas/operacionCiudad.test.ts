@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contarFilas, type CuentaFilas } from '../presupuestoFilas';
 import { mundo } from '../pruebas/ayuda';
-import { inicioDelDia } from './operacionCiudad';
+import { inicioDelDia, puntosDePedidos } from './operacionCiudad';
 
 /**
  * C-OPERACION-CIUDAD (6 dic 2026, apertura de Guayana) — todos los países. La pantalla de una
@@ -222,6 +222,51 @@ describe('C-OPERACION-CIUDAD: la operación de una ciudad', () => {
     });
     // El orden: primero quien está trabajando.
     expect(d.conductores[0]?.estado).toBe('en_viaje');
+  });
+
+  it('C-OPERACION-MAPA-PEDIDOS: el mapa trae dónde se pidió cada carrera de hoy, redondeado', async () => {
+    const m = mundo();
+    const p = await preparar(m);
+    await q(
+      m,
+      `INSERT INTO viajes (operacion_id, estado, ultimo_actor, ultima_clave, origen_lat, origen_lng, origen_direccion,
+         destino_lat, destino_lng, destino_direccion, pin_recogida, metodo_pago, total_final_centavos)
+       VALUES ('op-1', 'en_curso', 'sistema', 'alta:op-1', 8.296712, -62.711234, 'Origen', 8.3, -62.72, 'Destino', '4321', 'efectivo', 500),
+              ('op-2', 'sin_conductor', 'sistema', 'alta:op-2', 8.2711, -62.7699, 'Origen', 8.28, -62.77, 'Destino', '4321', 'efectivo', 500)`,
+    );
+    const r = await m.llamar(
+      'GET',
+      `/datos/admin/operacion-ciudad?zona=${Z}`,
+      undefined,
+      p.admin.token,
+    );
+    const d = r.datos as Respuesta & {
+      pedidosMapa: { lat: number; lng: number; tipo: string; cantidad: number }[];
+    };
+    // Los números de hoy siguen iguales con la lectura nueva.
+    expect(d.hoy).toMatchObject({ pedidos: 2, aceptados: 1, sinConductor: 1 });
+    expect(d.pedidosMapa).toEqual(
+      expect.arrayContaining([
+        { lat: 8.297, lng: -62.711, tipo: 'atendido', cantidad: 1 },
+        { lat: 8.271, lng: -62.77, tipo: 'sin_conductor', cantidad: 1 },
+      ]),
+    );
+    // Ni el de hace tres días ni el de pago pendiente.
+    expect(d.pedidosMapa).toHaveLength(2);
+  });
+
+  it('C-OPERACION-MAPA-PEDIDOS: los pedidos del mismo sitio y tipo van en una marca con su número', () => {
+    expect(
+      puntosDePedidos([
+        { estado: 'terminada', aceptado: 1, lat: 8.29671, lng: -62.71123 },
+        { estado: 'en_curso', aceptado: 1, lat: 8.29669, lng: -62.71118 },
+        { estado: 'cancelada', aceptado: 0, lat: 8.29671, lng: -62.71123 },
+        { estado: 'buscando', aceptado: 0, lat: null, lng: null },
+      ]),
+    ).toEqual([
+      { lat: 8.297, lng: -62.711, tipo: 'atendido', cantidad: 2 },
+      { lat: 8.297, lng: -62.711, tipo: 'cancelado', cantidad: 1 },
+    ]);
   });
 
   it('mirar la pantalla no escribe nada en la base', async () => {

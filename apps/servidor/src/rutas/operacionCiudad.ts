@@ -57,6 +57,48 @@ export function inicioDelDia(zonaHoraria: string, ahora = new Date()): string {
 
 export type EstadoConductor = 'en_viaje' | 'libre' | 'pausa' | 'sin_senal' | 'desconectado';
 
+type FilaPedido = { estado: string; aceptado: number; lat: number | null; lng: number | null };
+
+/** Cómo se pinta un pedido en el mapa: atendido, buscando, sin conductor o cancelado. */
+export type TipoPedidoMapa = 'atendido' | 'buscando' | 'sin_conductor' | 'cancelado';
+
+/** Como mucho tantas marcas de pedidos en el mapa (las más recientes). */
+export const MAX_PEDIDOS_MAPA = 300;
+
+/**
+ * C-OPERACION-MAPA-PEDIDOS (6 dic 2026, Richard: «ver dónde están pidiendo carreras») — todos los
+ * países. Cada pedido de hoy con su punto de recogida. El punto va redondeado a tres decimales
+ * (unos cien metros): se ve la parte de la ciudad, no la puerta del cliente. Los pedidos del mismo
+ * sitio y del mismo tipo se juntan en una marca con su número.
+ */
+export function puntosDePedidos(
+  filas: FilaPedido[],
+): { lat: number; lng: number; tipo: TipoPedidoMapa; cantidad: number }[] {
+  const tipoDe = (f: FilaPedido): TipoPedidoMapa =>
+    f.estado === 'sin_conductor'
+      ? 'sin_conductor'
+      : f.estado === 'cancelada'
+        ? 'cancelado'
+        : f.estado === 'buscando'
+          ? 'buscando'
+          : 'atendido';
+  const juntos = new Map<
+    string,
+    { lat: number; lng: number; tipo: TipoPedidoMapa; cantidad: number }
+  >();
+  for (const f of filas.slice(0, MAX_PEDIDOS_MAPA)) {
+    if (f.lat == null || f.lng == null) continue;
+    const lat = Math.round(f.lat * 1000) / 1000;
+    const lng = Math.round(f.lng * 1000) / 1000;
+    const tipo = tipoDe(f);
+    const llave = `${lat},${lng},${tipo}`;
+    const hay = juntos.get(llave);
+    if (hay) hay.cantidad += 1;
+    else juntos.set(llave, { lat, lng, tipo, cantidad: 1 });
+  }
+  return [...juntos.values()];
+}
+
 type Fila = {
   id: string;
   nombre: string;
@@ -148,19 +190,18 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       .all<Fila>(),
     db
       .prepare(
-        `SELECT
-           COUNT(*) AS pedidos,
-           SUM(CASE WHEN conductor_id IS NOT NULL THEN 1 ELSE 0 END) AS aceptados,
-           SUM(CASE WHEN estado_general = 'terminada' THEN 1 ELSE 0 END) AS completados,
-           SUM(CASE WHEN estado_general = 'sin_conductor' THEN 1 ELSE 0 END) AS sin_conductor,
-           SUM(CASE WHEN estado_general = 'cancelada' THEN 1 ELSE 0 END) AS cancelados,
-           SUM(CASE WHEN estado_general = 'buscando' THEN 1 ELSE 0 END) AS buscando
-         FROM operaciones
-        WHERE zona_id = ? AND creado_en >= ? AND estado_general <> 'pago_pendiente'`,
+        // C-OPERACION-MAPA-PEDIDOS: una sola lectura de los pedidos de hoy da los números y dónde
+        // se pidió cada uno (la recogida del viaje, por su llave primaria).
+        `SELECT o.estado_general AS estado, o.conductor_id IS NOT NULL AS aceptado,
+                v.origen_lat AS lat, v.origen_lng AS lng
+           FROM operaciones o LEFT JOIN viajes v ON v.operacion_id = o.id
+          WHERE o.zona_id = ? AND o.creado_en >= ? AND o.estado_general <> 'pago_pendiente'
+          ORDER BY o.creado_en DESC`,
       )
       .bind(zona.id, desde)
-      .first<Record<string, number | null>>(),
+      .all<FilaPedido>(),
   ]);
+  const pedidosHoy = hoy.results ?? [];
   const conUbicacion = tienePermiso(c, 'viajes.ubicacion_en_vivo');
   const ahora = Date.now();
   const haceMin = (f: string | null) =>
@@ -219,7 +260,6 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
     ['en_viaje', 'libre', 'pausa'].includes(x.estado),
   );
   const cuenta = (tipo: string) => ahoraConectados.filter((x) => x.vehiculo?.tipo === tipo).length;
-  const n = (x: number | null | undefined) => Number(x ?? 0);
   c.header('Cache-Control', 'private, no-store');
   return c.json({
     zona: { id: zona.id, nombre: zona.nombre, pais: zona.pais },
@@ -241,13 +281,14 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       sinAvisos: conductores.filter((x) => !x.avisos).length,
     },
     hoy: {
-      pedidos: n(hoy?.pedidos),
-      aceptados: n(hoy?.aceptados),
-      completados: n(hoy?.completados),
-      sinConductor: n(hoy?.sin_conductor),
-      cancelados: n(hoy?.cancelados),
-      buscando: n(hoy?.buscando),
+      pedidos: pedidosHoy.length,
+      aceptados: pedidosHoy.filter((p) => p.aceptado).length,
+      completados: pedidosHoy.filter((p) => p.estado === 'terminada').length,
+      sinConductor: pedidosHoy.filter((p) => p.estado === 'sin_conductor').length,
+      cancelados: pedidosHoy.filter((p) => p.estado === 'cancelada').length,
+      buscando: pedidosHoy.filter((p) => p.estado === 'buscando').length,
     },
+    pedidosMapa: conUbicacion ? puntosDePedidos(pedidosHoy) : [],
     ultimaCampana: ultima
       ? {
           nombre: ultima.nombre,

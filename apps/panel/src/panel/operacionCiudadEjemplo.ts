@@ -111,6 +111,13 @@ export function operacionEjemplo(idioma: 'es' | 'en'): DatosOperacion {
       fallidos: 1,
       pendientes: 0,
     },
+    // C-OPERACION-MAPA-PEDIDOS: dónde se pidió hoy (coordenadas inventadas, ninguna ciudad real).
+    pedidosMapa: [
+      { lat: 10.004, lng: -70.006, tipo: 'atendido', cantidad: 4 },
+      { lat: 10.018, lng: -70.021, tipo: 'atendido', cantidad: 3 },
+      { lat: 10.031, lng: -70.012, tipo: 'sin_conductor', cantidad: 2 },
+      { lat: 9.996, lng: -70.027, tipo: 'cancelado', cantidad: 1 },
+    ],
     conductores,
   };
 }
