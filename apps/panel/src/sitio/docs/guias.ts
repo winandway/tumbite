@@ -3076,6 +3076,16 @@ const es: SeccionDocs[] = [
             pie: 'Tu gente en una sola lista, primero quien tiene algo pendiente. Los nombres de la imagen son de ejemplo.',
           },
           {
+            src: '/docs/mi-equipo-mapa-es.webp',
+            alt: 'El mapa de Mi equipo en Divoox Driver con la gente conectada ahora, cada una con su punto verde, y debajo la lista con el vehículo, la placa y los botones Llamar y WhatsApp.',
+            pie: 'Tu gente conectada ahora, en el mapa de tu ciudad. Los nombres y las placas de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/mi-equipo-filtros-es.webp',
+            alt: 'Los filtros Todos, Conectados ahora, Carros y Motos, el buscador por nombre o placa y el botón Pedirle que se conecte de quien está desconectado.',
+            pie: 'Con un toque ves solo los carros o solo las motos. Los datos de la imagen son de ejemplo.',
+          },
+          {
             src: '/docs/mi-equipo-clientes-es.webp',
             alt: 'Clientes de tu ciudad en Mi equipo de Divoox Driver: cada cliente que llegó sin código con su nombre, si confirmó su celular y si ya hizo su primer viaje.',
             pie: 'Solo el Gerente oficial de la ciudad ve a estos clientes, para ayudarles a empezar. Los nombres de la imagen son de ejemplo.',
@@ -9099,6 +9109,16 @@ const en: SeccionDocs[] = [
             src: '/docs/invitar-mi-equipo-en.webp',
             alt: 'My team in Divoox Driver: at the top the ready, the ones with pending steps and the online; below each person with their green check or red X, their online light and the open details with what they’re missing and the Call and WhatsApp buttons.',
             pie: 'Your people in a single list, anyone with something pending first. The names in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-mapa-en.webp',
+            alt: 'The My team map in Divoox Driver with the people online now, each with a green dot, and below the list with the vehicle, the plate and the Call and WhatsApp buttons.',
+            pie: 'Your people online now, on the map of your city. The names and plates in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-filtros-en.webp',
+            alt: 'The filters All, Online now, Cars and Motorcycles, the search by name or plate and the Ask them to go online button for someone offline.',
+            pie: 'One tap shows only cars or only motorcycles. The details in the image are examples.',
           },
           {
             src: '/docs/mi-equipo-clientes-en.webp',
