@@ -160,6 +160,26 @@ export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
  */
 export const QUIETA_S = 24 * 3600;
 
+/**
+ * C-VISTAS-PREVIAS-PODADAS (6 dic 2026, Gerencia): main recibe las ramas REBASADAS (otros códigos de
+ * commit, mismos cambios), así que «adelante de main» de GitHub nunca daba 0 para una rama fusionada y
+ * su aviso no se soltaba: la poda salía en rojo sin borrar nada y Stripe llegó a 16 de 16. Una rama
+ * está entera en main cuando «git cherry main rama» no tiene ninguna línea «+» (cada cambio suyo ya
+ * está en main, aunque con otro código).
+ */
+export function ramaEnteraEnMain(salidaCherry) {
+  return !String(salidaCherry)
+    .split('\n')
+    .some((l) => l.startsWith('+'));
+}
+
+/**
+ * C-VISTAS-PREVIAS-PODADAS: con 14 de los 16 lugares ocupados (aviso temprano), la poda ya no espera
+ * las tres horas de gracia para las ramas enteras en main: suelta sus avisos antes de que una vista
+ * previa nueva no pueda abrirse. Con lugar de sobra, la gracia sigue igual.
+ */
+export const UMBRAL_PODA_APRETADA = TOPE_AVISOS_STRIPE - 2;
+
 export function planPodaAvisos(
   avisos,
   {
@@ -179,6 +199,7 @@ export function planPodaAvisos(
   // llegó a 16 de 16 sin que la poda borrara ninguno.
   const siguen = existentes ? new Set(existentes) : null;
   const sinSubir = new Set(quietas);
+  const apretado = avisos.length >= tope - 2;
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
@@ -186,7 +207,7 @@ export function planPodaAvisos(
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
       // Abierta: solo si lleva más de 24 horas sin subir nada (su aviso se rehace al volver a subir).
       if (abiertas.has(nombre)) return sinSubir.has(nombre) && !reciente;
-      return !reciente || (siguen !== null && !siguen.has(nombre));
+      return apretado || !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);
   const libres = tope - (avisos.length - borrar.length);

@@ -25,6 +25,8 @@ const r = reglas as {
     },
   ) => { borrar: string[]; libres: number; alarma: boolean };
   TOPE_AVISOS_STRIPE: number;
+  UMBRAL_PODA_APRETADA: number;
+  ramaEnteraEnMain: (salidaCherry: string) => boolean;
 };
 const DIA = 86_400;
 const AHORA = 1_800_000_000;
@@ -141,5 +143,36 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       },
     );
     expect(p.borrar).toEqual(['we_divoox-preview-quieta']);
+  });
+
+  // C-VISTAS-PREVIAS-PODADAS (6 dic 2026, Gerencia): la poda automática salía en rojo y no borraba
+  // nada. main recibe las ramas rebasadas (otros códigos de commit), así que GitHub decía que toda
+  // rama fusionada seguía «adelante» de main y su aviso no se soltaba nunca: Stripe llegó a 16 de 16.
+  it('EN ROJO: una rama que entró a main rebasada (otros códigos, mismos cambios) cuenta como entera en main', () => {
+    // Salida de «git cherry main rama»: «-» = ese cambio ya está en main; «+» = todavía no.
+    expect(r.ramaEnteraEnMain('- 1111111\n- 2222222\n')).toBe(true);
+    expect(r.ramaEnteraEnMain('')).toBe(true);
+    expect(r.ramaEnteraEnMain('- 1111111\n+ 3333333\n')).toBe(false);
+  });
+
+  it('EN ROJO: con 14 de 16 lugares ocupados, la poda suelta YA los avisos de ramas enteras en main, sin esperar las tres horas', () => {
+    expect(r.UMBRAL_PODA_APRETADA).toBe(14);
+    const vivos = Array.from({ length: 12 }, (_, i) => aviso(`divoox-preview-v${i}`, AHORA - 3600));
+    const fusionada = aviso('divoox-preview-fusionada', AHORA - 3600);
+    const p = r.planPodaAvisos([...vivos, fusionada, aviso('divoox-preview-nueva', AHORA - 60)], {
+      vivas: vivos.map((_, i) => `divoox-preview-v${i}`),
+      existentes: [...vivos.map((_, i) => `divoox-preview-v${i}`), 'divoox-preview-fusionada'],
+      propio: 'divoox-preview-nueva',
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual(['we_divoox-preview-fusionada']);
+    expect(p.libres).toBe(r.TOPE_AVISOS_STRIPE - 13);
+    // Con lugar de sobra, la gracia de tres horas sigue protegiendo a la recién abierta.
+    const holgado = r.planPodaAvisos([fusionada], {
+      vivas: [],
+      existentes: ['divoox-preview-fusionada'],
+      ahora: AHORA,
+    });
+    expect(holgado.borrar).toEqual([]);
   });
 });
