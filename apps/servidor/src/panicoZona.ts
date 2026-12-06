@@ -7,6 +7,7 @@ import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
 import { correoNoDePruebaSql } from './correosDePrueba';
+import { conductorEnZonaSql, zonaRealSql } from './cuentaPais';
 
 /**
  * C-PANICO-ZONA (16 nov 2026, piloto de El Vigía y Tucaní; aplica a todos los países).
@@ -302,7 +303,7 @@ async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
         WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', ?)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')
        UNION ALL
-       SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng,
+       SELECT i.id, i.repartidor_id, 'repartidor', ${zonaRealSql('d', 'u')}, u.nombre, u.telefono, i.lat, i.lng,
               CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
               CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
@@ -367,7 +368,8 @@ async function zonaDePanico(db: D1Database, id: string) {
   const f = await db
     .prepare(
       `SELECT o.zona_id AS zona, e.lat, e.lng FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id WHERE e.id = ?1
-       UNION ALL SELECT d.zona_id, i.lat, i.lng FROM incidentes_repartidor i
+       UNION ALL SELECT ${zonaRealSql('d', 'u')}, i.lat, i.lng FROM incidentes_repartidor i
+         LEFT JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id WHERE i.id = ?1 AND i.tipo = 'emergencia'
        LIMIT 1`,
     )
@@ -450,14 +452,14 @@ export async function panicosSinAtender(db: D1Database) {
  * real, sí.
  */
 export const ZONA_REVISION_TIENDAS = 'VE-ZZ-REVIEW';
-const SQL_ZONAS_CON_CONDUCTORES_REALES = `
-  SELECT z.id, z.nombre, z.responsable_telefono AS t
-    FROM zonas z
-   WHERE z.activa = 1
-     AND z.id <> ?
-     AND EXISTS (
-           SELECT 1 FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
-            WHERE r.zona_id = z.id
+/**
+ * C-ZONA-REAL-EN-CONTEOS (6 dic 2026): el conductor cuenta en su zona REAL. Antes se miraba
+ * `r.zona_id`, que nace en Miami (valor por defecto de la tabla): cinco venezolanos de Agua Blanca,
+ * Caja Seca y Nueva Bolivia ponían Miami en rojo y sus pueblos sin responsable no se veían.
+ */
+const conductorRealEn = (mitad: string, desde: string) => `
+           SELECT 1 FROM ${desde}
+            WHERE ${mitad}
               AND u.es_prueba = 0
               AND lower(u.correo) NOT LIKE '%@windoce.com'
               AND ${correoNoDePruebaSql('u.correo')}
@@ -466,7 +468,15 @@ const SQL_ZONAS_CON_CONDUCTORES_REALES = `
                             WHERE v.conductor_id = r.usuario_id AND v.estado = 'aprobado')
                    OR EXISTS (SELECT 1 FROM plazo_papeles pp
                                WHERE pp.conductor_id = r.usuario_id AND pp.estado = 'en_plazo'
-                                 AND pp.vence_en > datetime('now'))))
+                                 AND pp.vence_en > datetime('now')))`;
+const EN_ZONA = conductorEnZonaSql('z.id');
+const SQL_ZONAS_CON_CONDUCTORES_REALES = `
+  SELECT z.id, z.nombre, z.responsable_telefono AS t
+    FROM zonas z
+   WHERE z.activa = 1
+     AND z.id <> ?
+     AND (EXISTS (${conductorRealEn(EN_ZONA.porFicha, 'repartidores r JOIN usuarios u ON u.id = r.usuario_id')})
+          OR EXISTS (${conductorRealEn(EN_ZONA.porCuenta, 'usuarios u JOIN repartidores r ON r.usuario_id = u.id')}))
    LIMIT 500`;
 const zonasConConductoresReales = (db: D1Database) =>
   db

@@ -1,4 +1,5 @@
 import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
+import { conductorEnZonaUnaSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -645,7 +646,8 @@ agentes.get('/agent/photo/:objeto', limiteIntentos(40, 60_000), async (c) => {
     .prepare(
       `SELECT k.selfie FROM kyc k
         WHERE k.usuario_id = COALESCE((SELECT conductor_id FROM cobros_efectivo WHERE id = ?1 AND zona_id = ?2), ?1)
-          AND EXISTS (SELECT 1 FROM repartidores r WHERE r.usuario_id = k.usuario_id AND r.zona_id = ?2)`,
+          AND EXISTS (SELECT 1 FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
+                       WHERE r.usuario_id = k.usuario_id AND ${conductorEnZonaUnaSql('?2')})`,
     )
     .bind(objeto, a.zona_id)
     .first<{ selfie: string | null }>();

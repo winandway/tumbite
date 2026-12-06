@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 /**
  * C-MODO-DESTINO (BRE-6, 2 nov 2026), como «Driver Destinations» de Uber (REA de su ayuda pública,
  * ficha docs/investigaciones-rea/2026-11-02-promociones-y-destino.md): el repartidor pone su
@@ -199,7 +200,8 @@ export async function contarUsoRegreso(db: D1Database, repartidorId: string): Pr
 async function hoyDe(db: D1Database, repartidorId: string): Promise<string> {
   const z = await db
     .prepare(
-      'SELECT z.zona_horaria FROM repartidores r JOIN zonas z ON z.id = r.zona_id WHERE r.usuario_id = ?',
+      `SELECT z.zona_horaria FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
+         JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')} WHERE r.usuario_id = ?`,
     )
     .bind(repartidorId)
     .first<{ zona_horaria: string }>();

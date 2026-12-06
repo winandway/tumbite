@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import { PORCENTAJES_GERENTE_FABRICA } from '@tumbite/compartido';
 import { leerPorcentajes } from './gerentesZona';
 import { distanciaKm } from '@tumbite/compartido';
@@ -758,7 +759,7 @@ export const whatsappDe = (telefono: string | null) => {
 export async function agentesCerca(db: D1Database, conductorId: string) {
   const f = await db
     .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS zona_id, r.lat, r.lng FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      `SELECT ${zonaDeLaFichaSql('r', 'u')} AS zona_id, r.lat, r.lng FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(conductorId)
     .first<{ zona_id: string | null; lat: number | null; lng: number | null }>();

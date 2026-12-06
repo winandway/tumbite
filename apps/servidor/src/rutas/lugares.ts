@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -250,7 +251,7 @@ async function ciudadDeLaPersona(
     .prepare(
       `SELECT z.id, z.nombre, z.pais, z.lat, z.lng, z.zona_horaria AS zonaHoraria FROM usuarios u
          LEFT JOIN repartidores r ON r.usuario_id = u.id
-         JOIN zonas z ON z.id = COALESCE(r.zona_id, u.zona_id) AND z.activa = 1
+         JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')} AND z.activa = 1
         WHERE u.id = ?`,
     )
     .bind(usuarioId)

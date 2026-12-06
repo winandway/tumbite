@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zonaDeLaFichaSql } from './cuentaPais';
 import { formatearMonto } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import { nuevoId } from './cripto';
@@ -150,7 +151,7 @@ export async function misMetas(db: D1Database, conductorId: string) {
                 OR (m.tope_ganadores IS NOT NULL AND (SELECT COUNT(*) FROM metas_bono_premios p WHERE p.meta_id = m.id) >= m.tope_ganadores) AS agotada
          FROM metas_bono m
         WHERE m.activa = 1 AND m.inicio <= datetime('now') AND m.fin > datetime('now')
-          AND m.zona_id = (SELECT COALESCE(r.zona_id, u.zona_id) FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?1)
+          AND m.zona_id = (SELECT ${zonaDeLaFichaSql('r', 'u')} FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?1)
         ORDER BY m.fin LIMIT 20`,
     )
     .bind(conductorId)

@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import { LINEAS_CON_JEFE_ACTIVAS, pareceTelefono, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId, nuevoToken } from './cripto';
 import { sqlFiltroCuentas } from './rutas/cuentaPrueba';
@@ -699,7 +700,7 @@ export async function lineasDeCiudad(db: D1Database, zonaId: string, q = '') {
 async function zonaDelConductor(db: D1Database, usuarioId: string): Promise<string | null> {
   const f = await db
     .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS zona FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      `SELECT ${zonaDeLaFichaSql('r', 'u')} AS zona FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(usuarioId)
     .first<{ zona: string | null }>();

@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import type { PasoRegalo, RegaloCuenta } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -104,7 +105,7 @@ async function leerCuenta(db: D1Database, id: string): Promise<Cuenta | null> {
   return db
     .prepare(
       `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
-              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre
+              u.telefono_verificado_en AS verificado, ${zonaDeLaFichaSql('r', 'u')} AS zona_id, u.nombre
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(id)

@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { verificarClave } from '../cripto';
@@ -330,7 +331,7 @@ async function monedaYMonto(
                     )
                   : tipo === 'saldo_conductor'
                     ? await una(
-                        "SELECT z.moneda FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id JOIN zonas z ON z.id = r.zona_id WHERE u.id = ? AND u.rol = 'repartidor'",
+                        `SELECT z.moneda FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')} WHERE u.id = ? AND u.rol = 'repartidor'`,
                       )
                     : await una(
                         "SELECT p.moneda, l.monto FROM liquidaciones l JOIN pedidos p ON p.id = l.pedido_id WHERE l.pedido_id = ? AND l.estado <> 'capturada'",

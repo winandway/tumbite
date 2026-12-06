@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 /**
  * C-TICKET-CUENTA (2 dic 2026) — todos los países. Arriba de cada ticket, la cuenta de Divoox que
  * coincide con quien escribió: primero la cuenta enlazada al ticket, después por correo y después por
@@ -46,7 +47,7 @@ type FilaCuenta = {
 const COLUMNAS = `u.id, u.nombre, u.correo, u.telefono, u.rol, u.creado_en,
   u.correo_confirmado_en AS correo_ok, u.telefono_verificado_en AS telefono_ok,
   (SELECT z.nombre FROM zonas z WHERE z.id = COALESCE(
-     (SELECT r.zona_id FROM repartidores r WHERE r.usuario_id = u.id), u.zona_id)) AS ciudad,
+     (SELECT ${zonaDeLaFichaSql('r', 'u')} FROM repartidores r WHERE r.usuario_id = u.id), u.zona_id)) AS ciudad,
   EXISTS (SELECT 1 FROM gerentes_zona g WHERE g.usuario_id = u.id AND g.fin_en IS NULL) AS gerente,
   (SELECT re.id FROM restaurantes re WHERE re.dueno_id = u.id) AS restaurante_id
   FROM usuarios u`;

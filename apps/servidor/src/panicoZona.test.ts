@@ -620,6 +620,29 @@ describe('C-PANICO-SOLO-REALES · la alarma de pánico cuenta solo zonas con con
     expect(await mirar(m)).toEqual({ salud: 'error', zonas: [ZONA] });
   });
 
+  it('C-ZONA-REAL-EN-CONTEOS: cuenta la zona REAL del conductor, no el Miami por defecto de su fila', async () => {
+    // Caso de producción (6 dic 2026): conductores venezolanos con la fila en el valor por defecto
+    // (Miami, sin ubicación ni elección) y la cuenta en su pueblo sin responsable de pánico. La alarma
+    // pintaba Miami en rojo y no veía su pueblo.
+    capturarTodo();
+    const m = mundo(TWILIO, { host: 'staging.tumbite.com' });
+    await q(
+      m,
+      "INSERT OR IGNORE INTO zonas (id, nombre, pais, lat, lng, activa) VALUES ('VE-ZZ-AGUA', 'Agua Blanca', 'VE', 8.6, -71.6, 1)",
+    );
+    const c = await conductorDeMoto(m, ORIGEN);
+    await q(
+      m,
+      "UPDATE repartidores SET zona_id = 'US-FL-MIAMI', ubicacion_en = NULL, ciudad_elegida_en = NULL, conectado = 0 WHERE usuario_id = ?",
+      c.id,
+    );
+    await q(m, "UPDATE usuarios SET zona_id = 'VE-ZZ-AGUA' WHERE id = ?", c.id);
+    expect(await mirar(m)).toEqual({ salud: 'error', zonas: ['VE-ZZ-AGUA'] });
+    // Con su ubicación en Miami, la fila manda: ahí sí es Miami.
+    await q(m, "UPDATE repartidores SET ubicacion_en = datetime('now') WHERE usuario_id = ?", c.id);
+    expect(await mirar(m)).toEqual({ salud: 'error', zonas: [ZONA] });
+  });
+
   it('la zona de revisión de las tiendas nunca cuenta, aunque tenga un conductor real', async () => {
     capturarTodo();
     const m = mundo(TWILIO, { host: 'staging.tumbite.com' });

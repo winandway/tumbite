@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from '../cuentaPais';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { enviarCorreo } from '../correo';
@@ -87,9 +88,9 @@ async function conductorDe(c: Contexto) {
   if (!c.persona.usuario_id) return null;
   return c.db
     .prepare(
-      `SELECT u.id, u.nombre, COALESCE(r.zona_id, u.zona_id) AS zona_id, z.pais, z.moneda, z.nombre AS ciudad
+      `SELECT u.id, u.nombre, ${zonaDeLaFichaSql('r', 'u')} AS zona_id, z.pais, z.moneda, z.nombre AS ciudad
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-         LEFT JOIN zonas z ON z.id = COALESCE(r.zona_id, u.zona_id)
+         LEFT JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')}
         WHERE u.id = ? AND u.rol = 'repartidor' AND u.activo = 1`,
     )
     .bind(c.persona.usuario_id)

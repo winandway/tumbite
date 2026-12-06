@@ -1,3 +1,4 @@
+import { zonaRealSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
@@ -50,7 +51,7 @@ export const PRIMER_VIAJE_SQL = `CASE WHEN EXISTS (SELECT 1 FROM operaciones op 
   THEN 1 ELSE 0 END`;
 
 const ZONA_SQL = `CASE WHEN u.rol = 'repartidor'
-  THEN COALESCE((SELECT r.zona_id FROM repartidores r WHERE r.usuario_id = u.id), u.zona_id)
+  THEN COALESCE((SELECT ${zonaRealSql('r', 'u')} FROM repartidores r WHERE r.usuario_id = u.id), u.zona_id)
   ELSE u.zona_id END`;
 
 type Cuenta = { registros: number; meta: number; codigo: number; directo: number };

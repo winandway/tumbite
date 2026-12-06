@@ -31,9 +31,62 @@ export const ZONA_POR_DEFECTO_TABLA = 'US-FL-MIAMI';
  * si salió de una ubicación o de su elección; si no, la de su cuenta (la elegida o la de su
  * invitación). NULL si todavía no se sabe.
  */
+const filaConZonaReal = (r: string) =>
+  `${r}.ubicacion_en IS NOT NULL OR ${r}.ciudad_elegida_en IS NOT NULL OR ${r}.zona_id <> '${ZONA_POR_DEFECTO_TABLA}'`;
 export const zonaRealSql = (r = 'r', u = 'u') =>
-  `COALESCE(CASE WHEN ${r}.ubicacion_en IS NOT NULL OR ${r}.ciudad_elegida_en IS NOT NULL OR ${r}.zona_id <> '${ZONA_POR_DEFECTO_TABLA}' THEN ${r}.zona_id END, ${u}.zona_id)`;
+  `COALESCE(CASE WHEN ${filaConZonaReal(r)} THEN ${r}.zona_id END, ${u}.zona_id)`;
 export const ZONA_REAL_SQL = zonaRealSql();
+
+/**
+ * C-ZONA-REAL-EN-CONTEOS (6 dic 2026) — todos los países. La zona de UNA persona cuando hace falta
+ * una aunque no tenga ciudad real: la real y, si no hay, la de su fila (lo que antes daba
+ * `COALESCE(r.zona_id, u.zona_id)`, que con la fila en el valor por defecto decía Miami a un
+ * conductor cuya cuenta es de otra ciudad).
+ */
+export const zonaDeLaFichaSql = (r = 'r', u = 'u') =>
+  `COALESCE(${zonaRealSql(r, u)}, ${r}.zona_id)`;
+
+/**
+ * C-ZONA-REAL-EN-CONTEOS: «la zona real del conductor es `zona`», partida en sus dos mitades para
+ * que cada una use su índice al contar por ciudad (un OR entre dos tablas obliga a recorrerlas):
+ *  - `porFicha`: la fila tiene ciudad real (ubicación, elección o puesta por el equipo) y es esa
+ *    (índice `repartidores_zona_*`);
+ *  - `porCuenta`: la fila no tiene ciudad real y la cuenta es de esa ciudad (índice
+ *    `usuarios_rol_zona`; por eso exige `rol = 'repartidor'`).
+ * Una consulta que cuenta conductores de una zona suma (o une con OR entre EXISTS) las dos mitades:
+ * nunca `r.zona_id = zona` sola (candado en `zonaRealEnConteos.test.ts`).
+ */
+export const conductorEnZonaSql = (zona: string, r = 'r', u = 'u') => ({
+  porFicha: `${r}.zona_id = ${zona} AND (${filaConZonaReal(r)})`,
+  porCuenta: `${u}.rol = 'repartidor' AND ${u}.zona_id = ${zona} AND ((${filaConZonaReal(r)}) AND ${r}.zona_id IS NOT NULL) IS NOT 1`,
+});
+
+/**
+ * C-ZONA-REAL-EN-CONTEOS: cuántos conductores tiene `zona` por su zona real (cada mitad con su
+ * índice). `extra` se suma a las dos mitades (empieza con « AND »; alias `d` y `u`).
+ */
+export const contarConductoresEnZonaSql = (zona: string, extra = '') => {
+  const m = conductorEnZonaSql(zona, 'd', 'u');
+  return `((SELECT COUNT(*) FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id WHERE ${m.porFicha}${extra})
+    + (SELECT COUNT(*) FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id WHERE ${m.porCuenta}${extra}))`;
+};
+
+/**
+ * C-ZONA-REAL-EN-CONTEOS: los ids de los conductores cuya zona real es `zona`, como subconsulta para
+ * `x.usuario_id IN (…)` (cada mitad con su índice; nunca recorre todos los conductores). Con `?`
+ * sin número, `zona` se enlaza DOS veces.
+ */
+export const idsConductoresEnZonaSql = (zona: string) => {
+  const m = conductorEnZonaSql(zona, 'rz', 'uz');
+  return `SELECT rz.usuario_id FROM repartidores rz WHERE ${m.porFicha}
+    UNION ALL SELECT uz.id FROM usuarios uz JOIN repartidores rz ON rz.usuario_id = uz.id WHERE ${m.porCuenta}`;
+};
+
+/** Las dos mitades unidas en una sola condición (para filtrar UNA fila ya elegida por otro índice). */
+export const conductorEnZonaUnaSql = (zona: string, r = 'r', u = 'u') => {
+  const { porFicha, porCuenta } = conductorEnZonaSql(zona, r, u);
+  return `((${porFicha}) OR (${porCuenta}))`;
+};
 
 /**
  * La zona con que se decide algo del conductor (su país, sus papeles, sus servicios): la real, y si

@@ -64,7 +64,8 @@ describe('C-EN-VIVO-ZONA · tablero en vivo por zona', () => {
       .bind(conductor.id, ZONA)
       .run();
     await m.DB.prepare(
-      'UPDATE repartidores SET conectado = 1, pausado = 0, zona_id = ? WHERE usuario_id = ?',
+      // Conectado = con su ubicación (C-ZONA-REAL-EN-CONTEOS: sin ella, la fila en Miami es «sin zona»).
+      "UPDATE repartidores SET conectado = 1, pausado = 0, zona_id = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
     )
       .bind(ZONA, conductor.id)
       .run();

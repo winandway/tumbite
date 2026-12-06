@@ -96,7 +96,7 @@ type FilaGracia = {
 
 const SQL_GRACIA = `SELECT u.id, ${paisConLugarSql()} AS pais, p.estado, p.vence_en,
         (SELECT valor FROM config WHERE clave = 'pais:' || ${paisConLugarSql()}) AS cfg,
-        EXISTS (SELECT 1 FROM ciudades_piloto cp WHERE cp.zona_id = r.zona_id) AS piloto
+        EXISTS (SELECT 1 FROM ciudades_piloto cp WHERE cp.zona_id = z.id) AS piloto
    FROM usuarios u
    LEFT JOIN repartidores r ON r.usuario_id = u.id
    LEFT JOIN zonas z ON z.id = COALESCE(${ZONA_REAL_SQL}, r.zona_id, 'US-FL-MIAMI')

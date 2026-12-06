@@ -1,3 +1,4 @@
+import { zonaRealSql } from './cuentaPais';
 import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
@@ -230,7 +231,7 @@ export async function muestraDelRobot(db: D1Database) {
         `SELECT k.usuario_id AS id, u.nombre, k.revisado_en AS aprobada, z.nombre AS ciudad
            FROM kyc k JOIN usuarios u ON u.id = k.usuario_id
            LEFT JOIN repartidores d ON d.usuario_id = k.usuario_id
-           LEFT JOIN zonas z ON z.id = d.zona_id
+           LEFT JOIN zonas z ON z.id = ${zonaRealSql('d', 'u')}
           WHERE k.revisado_por = ? AND k.estado = 'aprobado' AND k.revisado_en > datetime('now', '-1 day')
           ORDER BY substr(hex(k.usuario_id || ?), 1, 16) LIMIT ?`,
       )

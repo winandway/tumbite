@@ -1,7 +1,7 @@
 import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
-import { ZONA_REAL_SQL } from './cuentaPais';
+import { ZONA_REAL_SQL, zonaDeLaFichaSql } from './cuentaPais';
 import { comisionTipicaComida } from './internacional/cobroDirecto';
 import { saldoLibro } from './internacional/libro';
 import { leerConfigPais } from './internacional/paises';
@@ -115,16 +115,17 @@ export async function queTeFalta(
     db.batch([
       db
         .prepare(
-          `SELECT d.conectado, d.vehiculo_activo_id AS activo, z.pais, z.moneda, d.zona_id AS zona,
+          `SELECT d.conectado, d.vehiculo_activo_id AS activo, z.pais, z.moneda, ${zonaDeLaFichaSql('d', 'u')} AS zona,
              (d.ubicacion_en IS NOT NULL AND d.ubicacion_en > datetime('now', '-${MINUTOS_UBICACION_VIGENTE} minutes')) AS ubicacion,
              EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id) AS elegible,
              EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id AND e.servicio_id != 'comida') AS elegible_sin_comida,
-             EXISTS (SELECT 1 FROM restaurantes r WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado') AS restaurantes,
+             EXISTS (SELECT 1 FROM restaurantes r WHERE r.zona_id = z.id AND r.estado = 'aprobado') AS restaurantes,
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL) AS cara,
              EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = d.usuario_id AND p.activa = 1) AS encendido,
              EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = d.usuario_id AND h.estado = 'aprobada') AS habilitado,
-             EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto
-             FROM repartidores d LEFT JOIN zonas z ON z.id = d.zona_id
+             EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = z.id AND sz.estado = 'disponible') AS abierto
+             FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id
+             LEFT JOIN zonas z ON z.id = ${zonaDeLaFichaSql('d', 'u')}
             WHERE d.usuario_id = ?`,
         )
         .bind(id),

@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { idsConductoresEnZonaSql, zonaRealSql } from './cuentaPais';
 import { notificar } from './notificaciones';
 import { ErrorDatos } from './validar';
 
@@ -22,7 +23,7 @@ export async function entrarAlUnicoGerente(
 ): Promise<string | null> {
   const ficha = await db
     .prepare(
-      `SELECT d.zona_id,
+      `SELECT ${zonaRealSql('d', 'u')} AS zona_id,
          EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = d.usuario_id) AS tiene,
          EXISTS (SELECT 1 FROM pedidos_linea p WHERE p.usuario_id = d.usuario_id) AS historia,
          EXISTS (SELECT 1 FROM equipos e WHERE e.lider_id = d.usuario_id AND e.activo = 1) AS lidera,
@@ -152,7 +153,7 @@ export async function marcarGerenteOficial(
   const { results } = await db
     .prepare(
       `SELECT d.usuario_id FROM repartidores d
-        WHERE d.zona_id = ? AND NOT EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = d.usuario_id)
+        WHERE d.usuario_id IN (${idsConductoresEnZonaSql('?1')}) AND NOT EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = d.usuario_id)
         LIMIT 500`,
     )
     .bind(g.zona_id)

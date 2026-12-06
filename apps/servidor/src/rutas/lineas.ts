@@ -1,3 +1,4 @@
+import { idsConductoresEnZonaSql, zonaDeLaFichaSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import { enlaceInvitacionLider, mandarInvitacionLider } from '../correoInvitacionLider';
 import { z } from 'zod';
@@ -77,7 +78,7 @@ lineas.get('/admin/lineas', async (c) => {
     ? await db
         .prepare(
           `SELECT u.id, u.nombre, u.telefono FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-            WHERE u.rol = 'repartidor' AND u.activo = 1 AND COALESCE(r.zona_id, u.zona_id) = ?
+            WHERE u.rol = 'repartidor' AND u.activo = 1 AND u.id IN (${idsConductoresEnZonaSql('?1')})
               AND NOT EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = u.id)
               AND NOT EXISTS (SELECT 1 FROM equipos e JOIN lineas l ON l.equipo_id = e.id WHERE e.lider_id = u.id)
             ORDER BY u.nombre LIMIT 100`,
@@ -449,7 +450,7 @@ lineas.get('/repartidor/lineas', async (c) => {
   const db = base(c);
   const f = await db
     .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS zona FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      `SELECT ${zonaDeLaFichaSql('r', 'u')} AS zona FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(u.id)
     .first<{ zona: string | null }>();

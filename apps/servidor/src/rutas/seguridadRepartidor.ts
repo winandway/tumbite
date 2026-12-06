@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql, zonaRealSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { numeroEmergencia } from '@tumbite/compartido';
@@ -31,8 +32,10 @@ const lugar = {
 async function datosRepartidor(db: D1Database, id: string) {
   return db
     .prepare(
-      `SELECT u.nombre, u.telefono, d.codigo, d.zona_id, z.pais FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
-         LEFT JOIN zonas z ON z.id = d.zona_id WHERE u.id = ?`,
+      // C-ZONA-REAL-EN-CONTEOS: el pánico va al responsable de su zona REAL; sin ella, al de donde lo
+      // tocó (avisarResponsableZona). Nunca al de Miami por el valor por defecto de la fila.
+      `SELECT u.nombre, u.telefono, d.codigo, ${zonaRealSql('d', 'u')} AS zona_id, z.pais FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
+         LEFT JOIN zonas z ON z.id = ${zonaDeLaFichaSql('d', 'u')} WHERE u.id = ?`,
     )
     .bind(id)
     .first<{

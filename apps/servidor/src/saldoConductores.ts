@@ -5,6 +5,7 @@ import { nuevoId } from './cripto';
 import { ErrorDatos } from './validar';
 import { paisDeZona } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
+import { idsConductoresEnZonaSql, zonaDeLaFichaSql } from './cuentaPais';
 
 /**
  * C-SALDO-CONDUCTOR (17 nov 2026, piloto de El Vigía y Tucaní) — todos los países con prepago.
@@ -56,7 +57,7 @@ export const topesSaldoDe = (moneda: string | null | undefined) =>
 export async function cuentaDeConductor(db: D1Database, conductorId: string) {
   const f = await db
     .prepare(
-      `SELECT u.id, COALESCE(r.zona_id, u.zona_id) AS zona_id FROM usuarios u
+      `SELECT u.id, ${zonaDeLaFichaSql('r', 'u')} AS zona_id FROM usuarios u
          LEFT JOIN repartidores r ON r.usuario_id = u.id
         WHERE u.id = ? AND u.rol = 'repartidor'`,
     )
@@ -485,7 +486,7 @@ export async function conductoresDeCiudad(db: D1Database, zonaId: string) {
          (SELECT MAX(o.actualizado_en) FROM operaciones o WHERE o.conductor_id = u.id AND o.estado_general = 'terminada') AS ultima,
          EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo') AS con_regalo
          FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
-        WHERE r.zona_id = ?1 AND u.rol = 'repartidor' AND u.activo = 1
+        WHERE r.usuario_id IN (${idsConductoresEnZonaSql('?1')}) AND u.rol = 'repartidor' AND u.activo = 1
         ORDER BY r.conectado DESC, u.nombre LIMIT 500`,
     )
     .bind(zonaId, pais, moneda)
@@ -684,7 +685,7 @@ export async function bonoBienvenidaDe(
 ): Promise<BonoBienvenida> {
   const f = await db
     .prepare(
-      `SELECT ${bonoSql('u.id', 'COALESCE(r.zona_id, u.zona_id)')} AS bono
+      `SELECT ${bonoSql('u.id', zonaDeLaFichaSql('r', 'u'))} AS bono
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(conductorId)
@@ -706,7 +707,7 @@ export async function bonosDeVarios(
     .prepare(
       // Entra por la lista de ids (json_each): nunca recorre a todos los conductores.
       // (CROSS JOIN fija el orden en SQLite; el rol se mira después para no usar su índice.)
-      `SELECT u.id, u.rol, ${bonoSql('u.id', 'COALESCE(r.zona_id, u.zona_id)')} AS bono
+      `SELECT u.id, u.rol, ${bonoSql('u.id', zonaDeLaFichaSql('r', 'u'))} AS bono
          FROM json_each(?) j CROSS JOIN usuarios u ON u.id = j.value
          LEFT JOIN repartidores r ON r.usuario_id = u.id`,
     )

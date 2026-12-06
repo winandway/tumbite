@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import {
   type AccesoInterno,
   type Alcance,
@@ -521,7 +522,7 @@ function condCliente(a: AccesoInterno, id: string): Condicion {
  */
 function condRepartidor(a: AccesoInterno, id: string): Condicion {
   const f = filtroAlcance(a, {
-    zona: 'COALESCE(ard.zona_id, aru.zona_id)',
+    zona: zonaDeLaFichaSql('ard', 'aru'),
     servicioEn: (lista) =>
       `EXISTS (SELECT 1 FROM habilitaciones arh WHERE arh.conductor_id = aru.id AND (${servicioHabilitacion('arh')} IN ${lista} OR (arh.servicio_id = 'comida' AND 'tiendas' IN ${lista})))`,
   });

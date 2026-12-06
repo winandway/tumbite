@@ -69,7 +69,15 @@ const POR_PAGINA = 50;
 // C-ID-DEL-PAIS (21 nov 2026): el ID sale de la zona REAL del conductor (nunca la ciudad por defecto de la tabla)
 // y se corrige solo si quedó con el país equivocado. La lógica vive en cuentaPais.ts.
 export { asegurarCodigoRepartidor, codigoCiudad } from '../cuentaPais';
-import { asegurarCodigoRepartidor, codigoCiudad, zonaRealDe, zonaRealSql } from '../cuentaPais';
+import {
+  asegurarCodigoRepartidor,
+  codigoCiudad,
+  contarConductoresEnZonaSql,
+  idsConductoresEnZonaSql,
+  zonaDeLaFichaSql,
+  zonaRealDe,
+  zonaRealSql,
+} from '../cuentaPais';
 import { saldoLibro } from '../internacional/libro';
 import { bonoBienvenidaDe, topesSaldoDe } from '../saldoConductores';
 import { paisDelRepartidor } from './internacional';
@@ -361,8 +369,8 @@ superadmin.get('/admin/ciudades', async (c) => {
     .prepare(
       `SELECT z.id, z.nombre, z.pais, z.codigo_ciudad, z.activa,
         (SELECT COUNT(*) FROM restaurantes r WHERE r.zona_id = z.id) AS restaurantes,
-        (SELECT COUNT(*) FROM repartidores d WHERE d.zona_id = z.id) AS repartidores,
-        (SELECT COUNT(*) FROM repartidores d WHERE d.zona_id = z.id AND d.conectado = 1) AS conectados,
+        ${contarConductoresEnZonaSql('z.id')} AS repartidores,
+        ${contarConductoresEnZonaSql('z.id', ' AND d.conectado = 1')} AS conectados,
         (SELECT COUNT(*) FROM usuarios u WHERE u.rol = 'cliente' AND u.zona_id = z.id AND u.activo = 1) AS clientes,
         (SELECT COUNT(*) FROM pedidos p WHERE p.zona_id = z.id AND p.estado = 'entregado' AND p.creado_en >= datetime('now','-30 days')) AS pedidos30
        FROM zonas z ORDER BY z.pais, z.nombre`,
@@ -459,8 +467,9 @@ superadmin.get('/admin/repartidores', async (c) => {
   else if (zona === 'en_espera')
     filtros.push(`${zonaRealSql('d', 'u')} IS NULL AND u.lugar_id IS NOT NULL`);
   else if (zona) {
-    filtros.push('d.zona_id = ?');
-    valores.push(zona);
+    // C-ZONA-REAL-EN-CONTEOS: por su zona real (la fila nace en la ciudad por defecto de la tabla).
+    filtros.push(`d.usuario_id IN (${idsConductoresEnZonaSql('?')})`);
+    valores.push(zona, zona);
   }
   if (q) {
     // ID (US-MIA-000123 o parte), correo, teléfono o nombre: siempre «empieza por», con índice.
@@ -484,7 +493,7 @@ superadmin.get('/admin/repartidores', async (c) => {
   const paisQ = (c.req.query('pais') ?? '').trim().toUpperCase();
   if (/^[A-Z]{2}$/.test(paisQ)) {
     filtros.push(
-      `COALESCE(CASE WHEN ${zonaRealSql('d', 'u')} IS NULL THEN u.lugar_pais END, (SELECT zp.pais FROM zonas zp WHERE zp.id = d.zona_id)) = ?`,
+      `COALESCE(CASE WHEN ${zonaRealSql('d', 'u')} IS NULL THEN u.lugar_pais END, (SELECT zp.pais FROM zonas zp WHERE zp.id = ${zonaDeLaFichaSql('d', 'u')})) = ?`,
     );
     valores.push(paisQ);
   }
@@ -530,7 +539,7 @@ superadmin.get('/admin/repartidores', async (c) => {
   }
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.nombre, u.correo, u.telefono, u.es_prueba, ${esGerenteSql('u.id')} AS es_gerente, d.codigo, d.zona_id AS zonaId, ${zonaRealSql('d', 'u')} IS NULL AS sin_zona,
+      `SELECT u.id, u.nombre, u.correo, u.telefono, u.es_prueba, ${esGerenteSql('u.id')} AS es_gerente, d.codigo, ${zonaDeLaFichaSql('d', 'u')} AS zonaId, ${zonaRealSql('d', 'u')} IS NULL AS sin_zona,
         u.lugar_pais, u.lugar_estado, u.lugar_municipio, u.lugar_ciudad, u.lugar_id, u.lugar_lat, u.lugar_lng, u.creado_en AS creado, d.conectado, d.puntos, d.ubicacion_en AS visto, d.tipo,
         (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS entregas,
         (SELECT e.nombre || ' · ' || lu.nombre FROM miembros_equipo me JOIN equipos e ON e.id = me.equipo_id JOIN usuarios lu ON lu.id = e.lider_id WHERE me.usuario_id = u.id) AS equipo,

@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { idsConductoresEnZonaSql, zonaDeLaFichaSql } from './cuentaPais';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { notificar } from './notificaciones';
 
@@ -16,8 +17,9 @@ export async function hayRestaurantesDelConductor(db: D1Database, conductorId: s
   return Boolean(
     await db
       .prepare(
-        `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
-          WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado' LIMIT 1`,
+        `SELECT 1 FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
+           JOIN restaurantes r ON r.zona_id = ${zonaDeLaFichaSql('d', 'u')}
+          WHERE u.id = ? AND r.estado = 'aprobado' LIMIT 1`,
       )
       .bind(conductorId)
       .first(),
@@ -38,7 +40,7 @@ export async function avisarComidaAbierta(env: Env, db: D1Database, zonaId: stri
     const { results } = await db
       .prepare(
         `SELECT d.usuario_id AS id FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id
-          WHERE d.zona_id = ? AND u.activo = 1 AND u.rol = 'repartidor' LIMIT 500`,
+          WHERE d.usuario_id IN (${idsConductoresEnZonaSql('?1')}) AND u.activo = 1 AND u.rol = 'repartidor' LIMIT 500`,
       )
       .bind(zonaId)
       .all<{ id: string }>();

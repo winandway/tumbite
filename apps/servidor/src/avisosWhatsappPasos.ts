@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import { formatearMonto, telefonoCanonico } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
@@ -345,7 +346,7 @@ export async function whatsappSaldoCargado(
   try {
     const u = await db
       .prepare(
-        `SELECT u.nombre, COALESCE(r.zona_id, u.zona_id) AS zona,
+        `SELECT u.nombre, ${zonaDeLaFichaSql('r', 'u')} AS zona,
            (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = u.id AND l.bolsillo = 'prepago' AND l.moneda = ?2) AS saldo
            FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?1`,
       )

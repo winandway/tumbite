@@ -33,6 +33,10 @@ async function escenario() {
     m.DB.prepare(
       "INSERT OR IGNORE INTO repartidores (usuario_id, zona_id) VALUES (?, 'US-FL-MIAMI')",
     ).bind(repartidorPrueba.id),
+    // C-ZONA-REAL-EN-CONTEOS: Miami de verdad (eligieron la ciudad); la fila sola en Miami es «sin zona».
+    m.DB.prepare(
+      "UPDATE repartidores SET ciudad_elegida_en = datetime('now') WHERE usuario_id IN (?, ?)",
+    ).bind(repartidor.id, repartidorPrueba.id),
     m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id IN (?, ?, ?)').bind(
       clientePrueba.id,
       duenoPrueba.id,

@@ -9,7 +9,7 @@ import {
 } from '@tumbite/compartido';
 import { accesoDe, dentroDelAlcance, filtroAlcance } from '../accesoInterno';
 import { hashClave, nuevoId, nuevoToken } from '../cripto';
-import { TelefonoInvalido, telefonoParaGuardar } from '../cuentaPais';
+import { TelefonoInvalido, telefonoParaGuardar, zonaRealSql } from '../cuentaPais';
 import { sentenciaTerminosPapel } from '../cuentaUnica';
 import type { Env } from '../env';
 import { cargarSaldoCliente } from '../saldoCliente';
@@ -58,7 +58,7 @@ enVivo.get('/admin/en-vivo', async (c) => {
   const [conductores, clientes, viajes, comida, esperas] = await Promise.all([
     db
       .prepare(
-        `SELECT d.zona_id AS zona,
+        `SELECT ${zonaRealSql('d', 'u')} AS zona,
            SUM(CASE WHEN EXISTS (SELECT 1 FROM vehiculos v WHERE v.conductor_id = d.usuario_id AND v.estado = 'aprobado') THEN 1 ELSE 0 END) AS aprobados,
            SUM(CASE WHEN d.conectado = 1 THEN 1 ELSE 0 END) AS conectados,
            SUM(CASE WHEN d.conectado = 1 AND d.pausado = 1 THEN 1 ELSE 0 END) AS pausados,
@@ -66,7 +66,7 @@ enVivo.get('/admin/en-vivo', async (c) => {
                  EXISTS (SELECT 1 FROM operaciones o WHERE o.conductor_id = d.usuario_id AND o.estado_general IN ('asignada', 'en_curso'))
               OR EXISTS (SELECT 1 FROM pedidos p WHERE p.repartidor_id = d.usuario_id AND p.estado IN ('aceptado', 'listo', 'en_camino'))
              ) THEN 1 ELSE 0 END) AS ocupados
-         FROM repartidores d GROUP BY d.zona_id`,
+         FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id GROUP BY 1`,
       )
       .all<Fila>(),
     db

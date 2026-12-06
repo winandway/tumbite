@@ -1,6 +1,6 @@
 import { correoCanonico, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
-import { paisConLugarSql } from '../cuentaPais';
+import { paisConLugarSql, zonaDeLaFichaSql } from '../cuentaPais';
 import { TOPE_DIARIO_CENTAVOS, TOPE_MAXIMO_CENTAVOS } from './modelo';
 import type { IdiomaCamila } from './identidad';
 
@@ -90,7 +90,7 @@ export async function personaDeUsuario(db: D1Database, usuarioId: string) {
       `SELECT u.nombre, u.correo, u.idioma, u.telefono_canonico, u.correo_confirmado_en,
               ${paisConLugarSql('z', 'r', 'u')} AS pais, z.id AS zona_id
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-         LEFT JOIN zonas z ON z.id = COALESCE(r.zona_id, u.zona_id) WHERE u.id = ?`,
+         LEFT JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')} WHERE u.id = ?`,
     )
     .bind(usuarioId)
     .first<{

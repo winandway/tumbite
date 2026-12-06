@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from '../cuentaPais';
 import { avisarSaldoRecargado } from '../avisoSaldo';
 import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConductorVence';
 import { anotarCambioDinero } from './dinero';
@@ -81,7 +82,7 @@ export async function paisDelRepartidor(db: D1Database, repartidorId: string) {
   // C-PAPELES-CONDUCTOR: antes de conectarse, la ciudad que eligió el conductor (usuarios.zona_id).
   const d = await db
     .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS zona_id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      `SELECT ${zonaDeLaFichaSql('r', 'u')} AS zona_id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(repartidorId)
     .first<{ zona_id: string | null }>();
@@ -335,7 +336,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
   // C-SALDO-CARRERAS: «te alcanza para unas N carreras» (saldo ÷ comisión de un viaje típico).
   const zona = await db
     .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      `SELECT ${zonaDeLaFichaSql('r', 'u')} AS id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(u.id)
     .first<{ id: string | null }>();

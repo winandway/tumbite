@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from '../cuentaPais';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import { turnoDatoSuelto } from './datoSuelto';
@@ -675,7 +676,7 @@ export async function recibirMensaje(
           .prepare(
             `SELECT u.rol, z.pais, z.id AS zona_id FROM usuarios u
                LEFT JOIN repartidores r ON r.usuario_id = u.id
-               LEFT JOIN zonas z ON z.id = COALESCE(r.zona_id, u.zona_id) WHERE u.id = ?`,
+               LEFT JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')} WHERE u.id = ?`,
           )
           .bind(persona.usuario_id)
           .first<{ rol: Contexto['rol']; pais: string | null; zona_id: string | null }>()

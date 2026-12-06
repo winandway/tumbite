@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import { nuevoId, sha256 } from './cripto';
 import type { Env } from './env';
 import { telefonoCanonico } from '@tumbite/compartido';
@@ -486,7 +487,7 @@ export async function resolverCodigo(db: D1Database, escrito: string) {
     };
   const p = await db
     .prepare(
-      `SELECT c.usuario_id, u.nombre, u.rol, COALESCE(r.zona_id, u.zona_id) AS zona_id FROM codigos_referido c
+      `SELECT c.usuario_id, u.nombre, u.rol, ${zonaDeLaFichaSql('r', 'u')} AS zona_id FROM codigos_referido c
          JOIN usuarios u ON u.id = c.usuario_id LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE c.codigo = ?`,
     )
     .bind(codigo)

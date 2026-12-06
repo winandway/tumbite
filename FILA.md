@@ -12,6 +12,11 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Zona real en los disparadores y en Operación de ciudad (6 dic 2026, C-ZONA-REAL-EN-CONTEOS) — todos los países
+
+- [ ] [para: desarrollador] Migración aparte para los disparadores de `esquemaPlazo.ts` (aprobar vehículo y habilitación): miran `r.zona_id` para el país (exenciones) y la ciudad piloto; con la fila en el valor por defecto deciden con Estados Unidos a un venezolano sin ubicación. Rehacerlos con `zonaDeLaFichaSql` (DROP + CREATE en una migración anotada en CANDADOS.md) y quitar su excepción en `zonaRealEnConteos.test.ts`.
+- [ ] [para: desarrollador] En la rama `fase-operacion-ciudad`: revisar `rutas/operacionCiudad.ts` con las piezas de `cuentaPais.ts` (`contarConductoresEnZonaSql`, `idsConductoresEnZonaSql`) al traer C-ZONA-REAL-EN-CONTEOS; el candado de texto la va a marcar si cuenta por la columna cruda.
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).

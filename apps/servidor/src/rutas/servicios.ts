@@ -5,7 +5,7 @@ import {
   hayQuienLoTome,
 } from '../servicioSinOferta';
 import { avisarSiQuedoActivo } from '../activacion';
-import { ZONA_CONDUCTOR_SQL } from '../cuentaPais';
+import { idsConductoresEnZonaSql, ZONA_CONDUCTOR_SQL, zonaDeLaFichaSql } from '../cuentaPais';
 import { cuantosHay } from '../canarioLecturas';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import {
@@ -1873,7 +1873,7 @@ servicios.get('/admin/vehiculos', async (c) => {
   const alc = alcanceObjetoSql(accesoDe(c), 'repartidor', 'v.conductor_id');
   const filtros = `(? = '' OR v.conductor_id = ?)
           AND (? = 'todas' OR COALESCE(u.es_prueba, 0) = (? = 'prueba'))
-          AND (? = '' OR EXISTS (SELECT 1 FROM repartidores rz WHERE rz.usuario_id = v.conductor_id AND rz.zona_id = ?))
+          AND (? = '' OR v.conductor_id IN (${idsConductoresEnZonaSql('?')}))
           AND (? = '' OR ${sqlPlano('u.nombre')} LIKE '%' || ? || '%' OR lower(v.placa) LIKE '%' || ? || '%'
                OR ${sqlPlano("v.marca || ' ' || v.modelo")} LIKE '%' || ? || '%'
                OR EXISTS (SELECT 1 FROM repartidores rc WHERE rc.usuario_id = v.conductor_id AND lower(rc.codigo) LIKE '%' || ? || '%'))${alc.sql}`;
@@ -1882,6 +1882,7 @@ servicios.get('/admin/vehiculos', async (c) => {
     conductor,
     cuentas,
     cuentas,
+    zona,
     zona,
     zona,
     q,
@@ -1897,9 +1898,11 @@ servicios.get('/admin/vehiculos', async (c) => {
         // C-PAPELES-POR-PAIS: el país del conductor, para nombrar sus papeles como se llaman allá.
         `SELECT v.*, u.nombre AS conductor, COALESCE(u.es_prueba, 0) AS es_prueba,
                 (SELECT d.codigo FROM repartidores d WHERE d.usuario_id = v.conductor_id) AS codigo,
-                (SELECT z.nombre FROM repartidores r JOIN zonas z ON z.id = r.zona_id
+                (SELECT z.nombre FROM repartidores r JOIN usuarios ur ON ur.id = r.usuario_id
+                   JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'ur')}
                   WHERE r.usuario_id = v.conductor_id) AS zona,
-                (SELECT z.pais FROM repartidores r JOIN zonas z ON z.id = r.zona_id
+                (SELECT z.pais FROM repartidores r JOIN usuarios ur ON ur.id = r.usuario_id
+                   JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'ur')}
                   WHERE r.usuario_id = v.conductor_id) AS pais
            FROM vehiculos v JOIN usuarios u ON u.id = v.conductor_id
           WHERE (? = 'todos' OR v.estado = ?) AND ${filtros} ORDER BY v.actualizado_en LIMIT 100`,

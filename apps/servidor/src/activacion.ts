@@ -1,3 +1,4 @@
+import { zonaRealSql } from './cuentaPais';
 import { sqlAptos } from './aprobadosNoElegibles';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
@@ -395,9 +396,11 @@ export const LOTE_REGALOS_ATRASADOS = 25;
 export async function regalosAtrasados(env: Env | undefined, db: D1Database): Promise<string[]> {
   const { results } = await db
     .prepare(
+      // C-ZONA-REAL-EN-CONTEOS: el regalo de la ciudad REAL del conductor (la fila nace en Miami).
+      // La búsqueda del regalo es por su llave (zona_id): no lee más que antes.
       `SELECT u.id FROM usuarios u
          JOIN repartidores r ON r.usuario_id = u.id
-         JOIN regalo_conductor_nuevo g ON g.zona_id = r.zona_id AND g.activo = 1
+         JOIN regalo_conductor_nuevo g ON g.zona_id = ${zonaRealSql('r', 'u')} AND g.activo = 1
         WHERE u.rol = 'repartidor' AND u.activo = 1 AND COALESCE(u.es_prueba, 0) = 0
           AND u.creado_en >= COALESCE(g.encendido_en, g.actualizado_en)
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c

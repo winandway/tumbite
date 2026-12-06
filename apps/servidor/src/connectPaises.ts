@@ -1,3 +1,4 @@
+import { zonaDeLaFichaSql } from './cuentaPais';
 import type { Env } from './env';
 import { ErrorStripe, type Stripe } from './stripe';
 import { ErrorDatos } from './validar';
@@ -50,7 +51,8 @@ export async function paisDeCobros(db: D1Database, u: { id: string; rol: string 
           .first<{ pais: string }>()
       : await db
           .prepare(
-            'SELECT z.pais FROM repartidores r JOIN zonas z ON z.id = r.zona_id WHERE r.usuario_id = ?',
+            `SELECT z.pais FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
+               JOIN zonas z ON z.id = ${zonaDeLaFichaSql('r', 'u')} WHERE r.usuario_id = ?`,
           )
           .bind(u.id)
           .first<{ pais: string }>();

@@ -1,4 +1,5 @@
 import { gerentesDeVarios } from '../gerentesZona';
+import { zonaDeLaFichaSql } from '../cuentaPais';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -190,7 +191,7 @@ saldoConductores.post('/admin/regalo-arranque/lote', async (c) => {
   for (const id of ids) {
     const f = await db
       .prepare(
-        `SELECT u.nombre, u.rol, r.zona_id,
+        `SELECT u.nombre, u.rol, ${zonaDeLaFichaSql('r', 'u')} AS zona_id,
                 EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo') AS ya
            FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
       )

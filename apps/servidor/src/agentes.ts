@@ -1,4 +1,5 @@
 import { equivalenteLocal, telefonoCanonico } from '@tumbite/compartido';
+import { conductorEnZonaUnaSql } from './cuentaPais';
 import { correosEquipo } from './avisosEquipo';
 import { cuantosHay, disparadoresPresentes } from './canarioLecturas';
 import { DISPARADORES_AGENTE } from './esquemaAgentes';
@@ -739,7 +740,7 @@ export async function buscarConductor(
         .prepare(
           `SELECT u.id, u.nombre, u.telefono, (SELECT k.selfie FROM kyc k WHERE k.usuario_id = u.id) AS selfie
              FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
-            WHERE u.id = ? AND u.rol = 'repartidor' AND u.activo = 1 AND r.zona_id = ?`,
+            WHERE u.id = ?1 AND u.rol = 'repartidor' AND u.activo = 1 AND ${conductorEnZonaUnaSql('?2')}`,
         )
         .bind(id, a.zona_id)
         .first<{ id: string; nombre: string; telefono: string | null; selfie: string | null }>()
@@ -824,7 +825,7 @@ export async function venderSaldo(
           AND (SELECT COALESCE(SUM(x.monto), 0) FROM ventas_saldo_agente x WHERE x.agente_id = ?2 AND x.creado_en > datetime('now', '-1 day')
                  AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = x.id)) + ?7 <= ?14
           AND EXISTS (SELECT 1 FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
-                       WHERE u.id = ?3 AND u.rol = 'repartidor' AND u.activo = 1 AND r.zona_id = ?4)
+                       WHERE u.id = ?3 AND u.rol = 'repartidor' AND u.activo = 1 AND ${conductorEnZonaUnaSql('?4')})
           AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12`,
     )
     .bind(

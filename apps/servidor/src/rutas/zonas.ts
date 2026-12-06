@@ -4,6 +4,7 @@ import { asignarMunicipio, municipioParaMostrar } from '../municipioDeZona';
 import { claveMunicipio, resolverMunicipio } from '@tumbite/compartido/src/pais/territorio';
 import { Hono } from 'hono';
 import { usuarioPorCuentas } from '../cuentasPruebaSql';
+import { contarConductoresEnZonaSql } from '../cuentaPais';
 import { z } from 'zod';
 import {
   ESTADOS_AREA,
@@ -128,7 +129,7 @@ zonas.get('/admin/zonas', async (c) => {
   const { results } = await base(c)
     .prepare(
       `SELECT z.*, (SELECT COUNT(*) FROM restaurantes r WHERE r.zona_id = z.id${usuarioPorCuentas(cuentas, 'r.dueno_id')}) AS restaurantes,
-      (SELECT COUNT(*) FROM repartidores d WHERE d.zona_id = z.id${usuarioPorCuentas(cuentas, 'd.usuario_id')}) AS repartidores,
+      ${contarConductoresEnZonaSql('z.id', usuarioPorCuentas(cuentas, 'd.usuario_id'))} AS repartidores,
       (SELECT COUNT(*) FROM lista_espera l WHERE l.zona_id = z.id) AS en_espera FROM zonas z ORDER BY z.activa DESC, z.nombre`,
     )
     .all<Record<string, unknown>>();

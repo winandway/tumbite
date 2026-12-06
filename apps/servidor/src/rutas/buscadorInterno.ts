@@ -29,7 +29,7 @@ import type { Env } from '../env';
 import { ESTADOS_US, ESTADOS_VE, lugarEscrito, sinAcentos } from '@tumbite/compartido';
 import { LUGAR_CIUDAD_PLANA } from '../esquemaLugar';
 import { lugarDeFila } from '../lugarEspera';
-import { zonaRealSql } from '../cuentaPais';
+import { zonaDeLaFichaSql, zonaRealSql } from '../cuentaPais';
 import { TELEFONO_DIEZ } from '../esquema';
 import {
   CON_TELEFONO,
@@ -596,7 +596,7 @@ async function grupoCuentas(
        FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
        LEFT JOIN repartidor_datos x ON x.usuario_id = u.id
        LEFT JOIN kyc k ON k.usuario_id = u.id
-       LEFT JOIN zonas z ON z.id = ${rol === 'repartidor' ? 'COALESCE(d.zona_id, u.zona_id)' : 'u.zona_id'}
+       LEFT JOIN zonas z ON z.id = ${rol === 'repartidor' ? zonaDeLaFichaSql('d', 'u') : 'u.zona_id'}
       WHERE u.id IN (${marcas(ids.length)})`,
     ...ids,
   );
