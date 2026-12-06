@@ -345,6 +345,9 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
       carreras: 0,
       activo: false,
       vistoEn: null,
+      // C-EQUIPO-CONTACTAR: sin ubicación (el mapa de calles cambiaría la captura en cada corrida).
+      vehiculo: null,
+      ubicacion: null,
       ...extra,
     });
     await page.route('**/datos/repartidor/invitaciones', (r) =>
@@ -374,6 +377,7 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
             personas: [
               persona('p-listo', {
                 nombre: en() ? 'Alex Example' : 'Ana Ejemplo',
+                vehiculo: { tipo: 'carro', placa: 'EJE123', marca: 'Toyota', modelo: 'Corolla' },
                 aprobado: true,
                 conectado: true,
                 puede: true,
@@ -383,6 +387,7 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
               }),
               persona('p-falta-on', {
                 nombre: en() ? 'Ben Sample' : 'Beto Muestra',
+                vehiculo: { tipo: 'moto', placa: 'MOT45', marca: 'Motos Divoox', modelo: 'M150' },
                 conectado: true,
                 faltan: [
                   { clave: 'documento', quien: 'conductor' },
