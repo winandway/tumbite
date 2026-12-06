@@ -39,6 +39,18 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['asistente', 'chat de soporte', 'buzón', 'conversaciones'],
     en: ['assistant', 'support chat', 'conversations'],
   },
+  'city-operations': {
+    es: [
+      'operación de ciudad',
+      'flota',
+      'conductores conectados',
+      'avisos',
+      'notificaciones',
+      'campaña',
+      'llamar conductor',
+    ],
+    en: ['city operations', 'fleet', 'online drivers', 'notifications', 'campaign', 'call driver'],
+  },
   live: {
     es: [
       'en vivo',

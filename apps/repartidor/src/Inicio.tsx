@@ -25,6 +25,8 @@ import { detenerUbicacionFondo, fijarModoRastreo, iniciarUbicacionFondo } from '
 import * as ImagePicker from 'expo-image-picker';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
+import { BajarApp } from './piezas/BajarApp';
+import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
 import { estadoSinConectar, tituloActivacion } from './piezas/esperaCiudadTextos';
 import {
   type AccionFalta,
@@ -959,6 +961,8 @@ export function Inicio() {
   // El error de la recarga automática va aparte: si no, cada recarga borraba el aviso de un botón.
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState('');
+  // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
+  const bateria = usePedirBateria();
   // Cola sin señal: lo que no se pudo mandar se guarda en el celular y se reintenta solo.
   const cola = useMemo(
     () =>
@@ -1548,6 +1552,8 @@ export function Inicio() {
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       // C-DESPACHO-CATALOGO (NXT-6y): conectado para otros servicios, pero sin Comida: el porqué.
       else if (r.avisoComida) setAviso(r.avisoComida);
+      // C-BATERIA-AL-CONECTAR: ya conectado, se revisa el ahorro de batería de Android.
+      void bateria.revisar();
       await cargar();
     } catch (x) {
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
@@ -1583,6 +1589,7 @@ export function Inicio() {
         { conectado: true, lat: p.lat, lng: p.lng },
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
+      void bateria.revisar();
       return true;
     } catch (x) {
       setMotivoConexion({
@@ -2321,6 +2328,9 @@ export function Inicio() {
             textoVolver={idioma === 'en' ? 'Back' : 'Volver'}
           />
         ) : null}
+        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play. */}
+        <BajarApp idioma={idioma} />
+        <PedirBateria visible={bateria.ver} idioma={idioma} alCerrar={bateria.cerrar} />
         <View style={{ flex: 1 }}>
           {sinScroll ? (
             <View style={{ flex: 1 }}>{cuerpo}</View>

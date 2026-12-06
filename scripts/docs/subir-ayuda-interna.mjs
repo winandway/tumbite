@@ -4,7 +4,7 @@
 // Las WebP viven en la carpeta privada (~/Divoox-privado/ayuda-interna/capturas), nunca en el repo.
 // Comprueba que estén todas las que nombran las guías y solo sube las que cambiaron (anota la huella
 // de cada una por sitio en la carpeta privada).
-// Uso: node scripts/docs/subir-ayuda-interna.mjs [pruebas|produccion]   (sin nada: los dos)
+// Uso: node scripts/docs/subir-ayuda-interna.mjs [pruebas|produccion] [--solo=prefijo]   (sin sitio: los dos)
 // Las llaves salen del llavero de esta computadora (Acceso para IA de cada sitio); nunca del repo.
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local sobre la carpeta privada y dos sitios fijos */
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,11 @@ const SITIOS = {
   pruebas: { llave: 'yadominios-llave-ia-tumbite-pruebas' },
   produccion: { llave: 'yadominios-llave-ia-tumbite' },
 };
-const elegidos = process.argv[2] ? [process.argv[2]] : Object.keys(SITIOS);
+// `--solo=<prefijo>`: sube solo las capturas de una guía (las demás no se revisan ni se suben). Sirve
+// cuando otra guía todavía espera sus capturas y no debe frenar la que ya está lista.
+const solo = process.argv.find((a) => a.startsWith('--solo='))?.slice('--solo='.length) ?? '';
+const sitioPedido = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const elegidos = sitioPedido ? [sitioPedido] : Object.keys(SITIOS);
 
 // Los archivos que nombran las guías (apps/servidor/src/ayudaInterna/guias.ts).
 const guias = readFileSync(
@@ -107,6 +111,7 @@ for (const f of readdirSync(carpetaAyuda)) {
   for (const [, nombre, idioma] of texto.matchAll(/\bcap\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
     archivos.add(`${prefijo}-${nombre}-${idioma}.webp`);
 }
+if (solo) for (const a of [...archivos]) if (!a.startsWith(solo)) archivos.delete(a);
 const faltan = [...archivos].filter((a) => !existsSync(join(CAPTURAS_PRIVADAS, a)));
 if (faltan.length) {
   console.error(

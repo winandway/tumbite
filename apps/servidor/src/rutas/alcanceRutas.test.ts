@@ -250,6 +250,8 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/resumen',
   // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: números por zona, con el alcance en la consulta.
   'GET /admin/en-vivo',
+  // C-OPERACION-CIUDAD: una ciudad elegida, que pasa por zonaVisible (fuera del alcance: 404).
+  'GET /admin/operacion-ciudad',
   'GET /admin/piloto/tablero',
   'GET /admin/piloto/clientes',
   // C-FOTO-CONDUCTOR-SE-VE: solo ids, con el alcance sobre la persona (como la bandeja).

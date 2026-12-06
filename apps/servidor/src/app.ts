@@ -70,6 +70,7 @@ import { cuentaPrueba } from './rutas/cuentaPrueba';
 import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
+import { operacionCiudad } from './rutas/operacionCiudad';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -119,6 +120,7 @@ import { interno, saludTiempoReal } from './rutas/interno';
 import { relojEnPausa, saludReloj } from './reloj';
 import { alertarCanario } from './canario';
 import { versionMinimaApp } from './versionApp';
+import { compuertaInstaladorViejo } from './instaladorViejo';
 import { saludDisputas } from './disputas';
 import { internacional } from './rutas/internacional';
 import { favoritos } from './rutas/favoritos';
@@ -425,6 +427,13 @@ app.use('/datos/*', (c, next) =>
   ['/datos/publico', '/datos/version', '/datos/salud', '/datos/whatsapp/aviso'].includes(c.req.path)
     ? next()
     : versionMinimaApp(c, next),
+);
+// C-INSTALADOR-VIEJO: el instalador directo viejo de Driver deja de trabajar el 10 dic (producción).
+const instaladorViejo = compuertaInstaladorViejo();
+app.use('/datos/*', (c, next) =>
+  ['/datos/publico', '/datos/version', '/datos/salud', '/datos/whatsapp/aviso'].includes(c.req.path)
+    ? next()
+    : instaladorViejo(c, next),
 );
 app.use('/datos/*', async (c, next) => {
   if (c.env.DB)
@@ -1117,6 +1126,8 @@ app.route('/datos', informes);
 // C-PANEL-ARMAZON: lecturas de los tableros del panel web (nunca escriben).
 app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
+// C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
+app.route('/datos', operacionCiudad);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);

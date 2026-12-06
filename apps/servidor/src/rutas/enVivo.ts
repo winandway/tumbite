@@ -172,7 +172,7 @@ enVivo.get('/admin/en-vivo', async (c) => {
 // ───────────────────────── Prueba piloto (P4) ─────────────────────────
 
 /** La zona del pedido, dentro del alcance de quien mira (un Gerente de Zona, solo las suyas). */
-async function zonaVisible(c: Parameters<typeof exigir>[0], zonaId: string | undefined) {
+export async function zonaVisible(c: Parameters<typeof exigir>[0], zonaId: string | undefined) {
   if (!zonaId) throw new ErrorDatos('Elige la ciudad.', 'zona', 422);
   const z = await base(c)
     .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ?')
