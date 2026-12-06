@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, Share, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import {
   type Api,
   ErrorApi,
@@ -499,7 +499,12 @@ export function EquipoDelLider({
             <Text style={{ color: GRIS, fontSize: 13 }}>{t.genteAyuda}</Text>
           </View>
           {/* C-EQUIPO-CONTACTAR: filtros y buscador por nombre o placa. */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+            testID="equipo-filtros"
+          >
             {(['todos', 'conectados', 'carros', 'motos'] as const).map((f) => (
               <Pildora
                 key={f}
@@ -509,7 +514,7 @@ export function EquipoDelLider({
                 testID={`equipo-filtro-${f}`}
               />
             ))}
-          </View>
+          </ScrollView>
           <Campo
             etiqueta={t.buscar}
             value={busqueda}
