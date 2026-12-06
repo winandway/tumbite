@@ -190,4 +190,11 @@ describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => 
     expect(agregar).toMatch(/carroceria: v\.carroceria/);
     expect(agregar).toContain('etiquetaCarroceria(');
   });
+
+  it('el alta de Carro con pasajeros también elige auto, camioneta o van y lo manda', () => {
+    const alta = leer('viajes/AltaPasajeros.tsx');
+    expect(alta).toContain('CARROCERIAS_PASAJEROS.map(');
+    expect(alta).toMatch(/carroceria: esCarroceria\(v\.carroceria\)/);
+    expect(alta).toContain('PLAZAS_GRANDES');
+  });
 });
