@@ -12,6 +12,12 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Avisos al celular para todos (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-avisos-todos`, sin fusionar
+
+- [ ] [para: revisor-calidad] Revisar C-AVISOS-PARA-TODOS una vez antes de fusionar (`packages/movil/src/avisos.ts`, `AvisosActivar.tsx`, `avisosPermisoLogica.ts`, la hoja de Driver al conectarse y `POST /datos/cuentas/avisos-permiso`).
+- [ ] [para: tiendas-lanzamientos] Con el visto bueno, compilar cliente, Driver y Merchant con C-AVISOS-PARA-TODOS y subirlas (sin cancelar revisiones en curso, C-PLAY-NO-CANCELAR).
+- [ ] [para: desarrollador] Mostrar en la ficha de cada cuenta del panel el estado de `avisos_permiso` (concedido, negado, sin preguntar) junto a «sin token».
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).

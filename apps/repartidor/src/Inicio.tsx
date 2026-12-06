@@ -210,6 +210,10 @@ import {
   PildoraGanancias,
   SegmentadoDriver,
   AvisoLugarCuenta,
+  AvisoActivarAvisos,
+  HojaAvisosApagados,
+  avisarAlConectar,
+  useAvisoActivarVisible,
   useHojaLugar,
 } from '@tumbite/movil';
 import {
@@ -672,6 +676,7 @@ export function Inicio() {
     cambiarIdioma: cambiarIdiomaSesion,
     usuario,
     permisosPorExplicar,
+    avisos,
   } = useSesion();
   // C-ELEGIR-MAPAS: «Cómo llegar» deja elegir la app de mapas, igual que en Flex.
   const abrirMapa = (lat: number | null, lng: number | null, direccion: string) =>
@@ -739,6 +744,11 @@ export function Inicio() {
   const [altoBarra, setAltoBarra] = useState(0);
   // C-UNA-HOJA-A-LA-VEZ: el aviso de IA espera a que «¿Dónde vives?» esté cerrada.
   const hojaLugar = useHojaLugar();
+  // C-AVISOS-PARA-TODOS: la tarjeta «Activa los avisos» arriba del inicio y, al conectarse sin
+  // avisos, la hoja que lo dice claro (sin avisos no llegan carreras con la app cerrada).
+  const verAvisoAvisos = useAvisoActivarVisible();
+  const [hojaSinAvisos, setHojaSinAvisos] = useState(false);
+  const cerrarHojaSinAvisos = useCallback(() => setHojaSinAvisos(false), []);
   const [vista, setVista] = useState<
     | 'inicio'
     | 'billetera'
@@ -1548,6 +1558,8 @@ export function Inicio() {
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       // C-DESPACHO-CATALOGO (NXT-6y): conectado para otros servicios, pero sin Comida: el porqué.
       else if (r.avisoComida) setAviso(r.avisoComida);
+      // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
+      if (avisarAlConectar(avisos.permiso)) setHojaSinAvisos(true);
       await cargar();
     } catch (x) {
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
@@ -1583,6 +1595,8 @@ export function Inicio() {
         { conectado: true, lat: p.lat, lng: p.lng },
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
+      // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
+      if (avisarAlConectar(avisos.permiso)) setHojaSinAvisos(true);
       return true;
     } catch (x) {
       setMotivoConexion({
@@ -2349,6 +2363,11 @@ export function Inicio() {
             titulo={desconectado ? ts.avisoTitulo(desconectado.nombre, desconectado.id) : ''}
             texto={`${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`}
             alCerrar={() => setDesconectado(null)}
+          />
+          {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
+          <HojaAvisosApagados
+            visible={hojaSinAvisos && !ofertaViaje && !ofertaComida}
+            alCerrar={cerrarHojaSinAvisos}
           />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
           {hojasVisibles}
@@ -4156,8 +4175,10 @@ export function Inicio() {
     </View>
   ) : null;
   const arribaInicio =
-    franjaEfectivo || arribaSinFranja ? (
+    verAvisoAvisos || franjaEfectivo || arribaSinFranja ? (
       <View style={{ gap: 10 }}>
+        {/* C-AVISOS-PARA-TODOS: sin avisos no llegan carreras ni pedidos; va primero. */}
+        {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
         {franjaEfectivo}
         {arribaSinFranja}
       </View>

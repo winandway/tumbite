@@ -56,6 +56,19 @@ CREATE TABLE IF NOT EXISTS dispositivos (
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
 
+-- C-AVISOS-PARA-TODOS (6 dic 2026): el permiso de avisos de cada cuenta en cada app del celular
+-- (concedido, negado o sin preguntar). La app lo manda solo cuando cambia; el servidor no reescribe
+-- la fila si llega igual. Sirve para saber quién no recibe avisos y por qué (sin token ≠ sin permiso).
+CREATE TABLE IF NOT EXISTS avisos_permiso (
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  app TEXT NOT NULL,
+  plataforma TEXT NOT NULL DEFAULT 'desconocida',
+  estado TEXT NOT NULL CHECK (estado IN ('concedido', 'negado', 'sin_preguntar')),
+  puede_preguntar INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (usuario_id, app)
+);
+
 -- C-MARKETING-AVISOS (5 dic 2026): plantillas propias del equipo para los avisos al celular.
 -- Las plantillas de fábrica viven en el código (apps/servidor/src/marketing.ts); aquí solo las que
 -- el equipo escribe y verifica. Un aviso SOLO sale de una plantilla guardada: nunca de texto suelto.
