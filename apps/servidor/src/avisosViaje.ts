@@ -1,3 +1,4 @@
+import { esServicioPaquete } from '@tumbite/compartido';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
 
@@ -29,6 +30,8 @@ export const PASOS_PASAJERO = [
   'sin_senal',
   'no_show',
   'sin_conductor',
+  // C-ENCARGOS: el comercio no entregó la compra; el conductor cerró el encargo con la foto del lugar.
+  'no_entregado',
 ] as const;
 /** Pasos que avisan al CONDUCTOR. */
 export const PASOS_CONDUCTOR = ['cancelado_pasajero'] as const;
@@ -162,6 +165,18 @@ export function textoAvisoViaje(
             cuerpo:
               'Esperó en el punto de recogida y cerró el viaje. Abre la app para ver el detalle.',
           };
+    case 'no_entregado':
+      return en
+        ? {
+            titulo: 'The store didn’t hand over your order',
+            cuerpo:
+              'Your driver closed the pickup with a photo of the place. Open the app for details.',
+          }
+        : {
+            titulo: 'El comercio no entregó tu compra',
+            cuerpo:
+              'Tu conductor cerró el encargo con una foto del lugar. Abre la app para ver el detalle.',
+          };
     case 'sin_conductor':
       return en
         ? {
@@ -230,7 +245,7 @@ export async function avisarPasoViaje(
     // C-VIAJE-PROGRAMADO: el programado sin conductor ya tiene su propio aviso.
     if (paso === 'sin_conductor' && f.programado_para) return;
     const datos: DatosAvisoViaje = {
-      envio: f.servicio_id === 'envios',
+      envio: esServicioPaquete(f.servicio_id),
       conductor: primerNombre(f.nombre),
       vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
       placa: f.placa ?? '',

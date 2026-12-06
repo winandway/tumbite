@@ -1429,6 +1429,9 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('carro',    'viaje_pasajero',  'Carro',    'Car',      'Viajes en carro a donde necesites.',           'Car rides wherever you need to go.',        'servicio-carro',    30, 'proximamente', 1),
   ('mercado',  'compra_encargo',  'Mercado',  'Grocery',  'El mercado de la semana, sin salir de casa.',  'Your weekly groceries, without leaving home.', 'servicio-mercado', 40, 'proximamente', 0),
   ('envios',   'envio_paquete',   'Envíos',   'Delivery', 'Envía paquetes por la ciudad.',                'Send packages across town.',                'servicio-envios',   50, 'proximamente', 0),
+  -- C-ENCARGOS (6 dic 2026): retirar una compra ya pagada. Vive dentro del ícono de Envíos (los ocho
+  -- íconos no cambian); en Driver es un servicio propio con su interruptor.
+  ('encargos', 'envio_paquete',   'Encargos', 'Pickups',  'Retiramos tu compra ya pagada y te la llevamos.', 'We pick up your paid order and bring it to you.', 'servicio-envios', 55, 'proximamente', 0),
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('mas',      'enlace',          'Más',      'More',     'Todo lo que viene en Divoox.',                 'Everything coming to Divoox.',             'servicio-mas',      80, 'proximamente', 0);
@@ -1447,6 +1450,7 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('carro', 'carro'),
   ('mercado', 'carro'), ('mercado', 'moto'), ('mercado', 'scooter'), ('mercado', 'bicicleta'),
   ('envios', 'carro'), ('envios', 'moto'), ('envios', 'scooter'), ('envios', 'bicicleta'),
+  ('encargos', 'carro'), ('encargos', 'moto'), ('encargos', 'scooter'), ('encargos', 'bicicleta'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta');
 
@@ -1461,6 +1465,7 @@ INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) 
   ('carro', 'inspeccion_vehiculo', 1),
   ('mercado', 'identidad', 1), ('mercado', 'antecedentes', 1),
   ('envios', 'identidad', 1), ('envios', 'antecedentes', 1),
+  ('encargos', 'identidad', 1), ('encargos', 'antecedentes', 1),
   ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1);
 
 INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, requisito) VALUES
@@ -1473,7 +1478,9 @@ INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, 
   ('licores', 'carro', 'licencia'), ('licores', 'carro', 'seguro_vehiculo'),
   ('licores', 'moto', 'licencia_moto'), ('licores', 'moto', 'seguro_vehiculo'),
   ('envios', 'carro', 'licencia'), ('envios', 'carro', 'seguro_vehiculo'),
-  ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo');
+  ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo'),
+  ('encargos', 'carro', 'licencia'), ('encargos', 'carro', 'seguro_vehiculo'),
+  ('encargos', 'moto', 'licencia_moto'), ('encargos', 'moto', 'seguro_vehiculo');
 
 -- Una ciudad nueva nace con todo el catálogo «próximamente» y con Comida abierta si la ciudad
 -- está activa (como funciona Comida hoy). Prender una ciudad abre Comida, salvo que una persona
@@ -3097,6 +3104,8 @@ INSERT OR IGNORE INTO transiciones_viaje (desde, hacia, actor) VALUES
   ('conductor_llego', 'no_show', 'conductor'),
   ('conductor_llego', 'buscando', 'conductor'), ('conductor_llego', 'buscando', 'soporte'),
   ('conductor_llego', 'cancelado', 'cliente'), ('conductor_llego', 'cancelado', 'soporte'),
+  -- C-ENCARGOS: «No me lo entregaron» (solo la ruta del encargo lo usa, con la foto del lugar).
+  ('conductor_llego', 'cancelado', 'conductor'),
   ('en_curso', 'terminado', 'conductor'), ('en_curso', 'terminado', 'soporte');
 
 CREATE TABLE IF NOT EXISTS ofertas_operacion (
@@ -4008,6 +4017,26 @@ CREATE TABLE IF NOT EXISTS envios_persona (
   foto_recogida TEXT,
   recogido_en TEXT,
   entregado_en TEXT
+);
+
+-- C-ENCARGOS (6 dic 2026, todos los países): la compra ya pagada que el conductor retira en un
+-- comercio y lleva al cliente. Va junto a su fila de envios_persona (foto al retirar, PIN de entrega).
+-- El código de retiro (4 cifras) lo ve el cliente y lo puede pasar al comercio. «No me lo
+-- entregaron» termina el viaje con la foto del lugar y su motivo.
+CREATE TABLE IF NOT EXISTS encargos (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  comercio_nombre TEXT NOT NULL,
+  que_retirar TEXT NOT NULL,
+  a_nombre_de TEXT NOT NULL,
+  numero_pedido TEXT,
+  ya_pagado INTEGER NOT NULL CHECK (ya_pagado = 1),
+  valor_declarado INTEGER CHECK (valor_declarado IS NULL OR valor_declarado >= 0),
+  codigo_retiro TEXT NOT NULL CHECK (length(codigo_retiro) = 4),
+  foto_en_puerta INTEGER NOT NULL DEFAULT 0 CHECK (foto_en_puerta IN (0, 1)),
+  no_entregado_en TEXT,
+  no_entregado_motivo TEXT CHECK (no_entregado_motivo IS NULL OR no_entregado_motivo IN ('no_pagado', 'no_aparece', 'cerrado')),
+  foto_lugar TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 -- C-VIAJE-PROGRAMADO (14 nov 2026, todos los países): un viaje o envío reservado para más tarde,

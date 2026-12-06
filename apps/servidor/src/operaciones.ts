@@ -1,3 +1,4 @@
+import { esServicioPaquete } from '@tumbite/compartido';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
 import { liberarRegalo } from './regalosDivoox';
@@ -624,7 +625,7 @@ export function avisoOfertaOperacion(
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
   const distancia = Number.isFinite(km) ? km.toFixed(1) : null;
-  const envio = servicio === 'envios';
+  const envio = esServicioPaquete(servicio);
   return {
     titulo: en
       ? `${envio ? 'New delivery' : 'New ride'}: ${pago}`

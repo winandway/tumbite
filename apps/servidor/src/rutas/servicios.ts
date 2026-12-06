@@ -180,7 +180,7 @@ export type Servicio = {
  * zona»), aunque estén encendidos: antes el cliente veía Envíos y al pedir le salía «todavía no
  * tiene precio en tu ciudad», con el botón de solicitar activo.
  */
-export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios']);
+export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios', 'encargos']);
 
 export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[]> {
   const { results } = await db
@@ -2904,7 +2904,7 @@ export async function saludTarifas(
  * Los servicios «al momento» (Richard, 16 nov 2026): se conectan varios a la vez mientras espera;
  * al aceptar uno, los demás quedan en pausa solos. Divoox Flex va aparte: es exclusivo.
  */
-export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'moto', 'carro'] as const;
+export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'encargos', 'moto', 'carro'] as const;
 const AL_MOMENTO = new Set<string>(SERVICIOS_AL_MOMENTO);
 export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, ?)
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;

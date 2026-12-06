@@ -31,6 +31,16 @@ const ESTADO_GENERAL = new Map([
 /** «2026-11-14T15:30:00.000Z» → «2026-11-14 15:30:00» (el formato de datetime() de SQLite). */
 export const fechaSql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
 
+export type FilaEncargoNueva = {
+  comercio: string;
+  queRetirar: string;
+  aNombreDe: string;
+  numeroPedido: string | null;
+  valorDeclarado: number | null;
+  codigoRetiro: string;
+  fotoEnPuerta: boolean;
+};
+
 export type NuevoViaje = {
   op: string;
   cotizacionId: string;
@@ -40,6 +50,8 @@ export type NuevoViaje = {
   metodoPago: string;
   paquete: PaqueteEnvio | null;
   pinEntrega: string;
+  /** C-ENCARGOS: la compra ya pagada que se retira; nace en el mismo lote que el viaje. */
+  encargo?: FilaEncargoNueva | null;
   /**
    * «Pedir ya»: marca la cotización usada y exige que no haya otro viaje activo del mismo tipo.
    * Programado: la cotización ya quedó apartada al reservar (no se vuelve a marcar).
@@ -82,7 +94,9 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
               `UPDATE cotizaciones_viaje SET usada_en = datetime('now'), operacion_id = ?1
                 WHERE id = ?2 AND cliente_id = ?3 AND usada_en IS NULL AND vence_en > datetime('now')
                   AND NOT EXISTS (SELECT 1 FROM operaciones o WHERE o.cliente_id = ?3
-                                   AND o.tipo_operacion = ?4 AND o.estado_general IN ${ESTADOS_ACTIVOS})`,
+                                   AND o.tipo_operacion = ?4 AND o.estado_general IN ${ESTADOS_ACTIVOS}
+                                   -- C-ENCARGOS: un envío y un encargo pueden ir a la vez (uno de cada uno).
+                                   AND (?4 != 'envio_paquete' OR o.servicio_id = cotizaciones_viaje.servicio_id))`,
             )
             .bind(v.op, v.cotizacionId, v.clienteId, v.tipo),
         ]
@@ -150,9 +164,30 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
               v.paquete.descripcion,
               v.paquete.valorDeclarado,
               v.paquete.destinatario.nombre,
-              telefonoCanonico(v.paquete.destinatario.telefono),
+              // C-ENCARGOS: quien recibe es el mismo cliente (su celular, si lo tiene).
+              telefonoCanonico(v.paquete.destinatario.telefono) ?? v.paquete.destinatario.telefono,
               v.pinEntrega,
               v.paquete.tamano ?? 'pequeno',
+              v.op,
+            ),
+        ]
+      : []),
+    ...(v.encargo
+      ? [
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO encargos (operacion_id, comercio_nombre, que_retirar, a_nombre_de, numero_pedido, ya_pagado, valor_declarado, codigo_retiro, foto_en_puerta)
+               SELECT ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE EXISTS (SELECT 1 FROM operaciones WHERE id = ?)`,
+            )
+            .bind(
+              v.op,
+              v.encargo.comercio,
+              v.encargo.queRetirar,
+              v.encargo.aNombreDe,
+              v.encargo.numeroPedido,
+              v.encargo.valorDeclarado,
+              v.encargo.codigoRetiro,
+              v.encargo.fotoEnPuerta ? 1 : 0,
               v.op,
             ),
         ]

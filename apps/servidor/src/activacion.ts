@@ -190,7 +190,12 @@ export async function aptosDeVarios(db: D1Database, ids: readonly string[]): Pro
 }
 
 /** Los servicios que se reparten como operación (viaje o envío): ahí el saldo prepago frena la oferta. */
-export const SERVICIOS_CON_SALDO: ReadonlySet<string> = new Set(['moto', 'carro', 'envios']);
+export const SERVICIOS_CON_SALDO: ReadonlySet<string> = new Set([
+  'moto',
+  'carro',
+  'envios',
+  'encargos',
+]);
 
 const bloquea = (p: Paso) => !p.opcional && p.clave !== 'conectado';
 

@@ -111,7 +111,18 @@ export async function borrarCuenta(
       .all<{ clave: string }>()
   ).results.map((f) => f.clave);
   // C-UNIONES-D1: la base real no admite más de cinco consultas unidas; el comprobante del pago de
-  // la comida (C-COMIDA-PAGO-RESTAURANTE) va en su propia consulta.
+  // la comida (C-COMIDA-PAGO-RESTAURANTE) y la foto del lugar de un encargo no entregado
+  // (C-ENCARGOS) van en una consulta aparte.
+  fotosServicios.push(
+    ...(
+      await db
+        .prepare(
+          `SELECT foto_lugar AS clave FROM encargos WHERE foto_lugar IS NOT NULL AND operacion_id IN (${misOperaciones})`,
+        )
+        .bind(u.id)
+        .all<{ clave: string }>()
+    ).results.map((f) => f.clave),
+  );
   fotosServicios.push(
     ...(
       await db
@@ -354,13 +365,21 @@ export async function borrarCuenta(
        WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
+    // C-ENCARGOS: lo que retiraba, en qué comercio, a nombre de quién y su número de pedido.
+    db
+      .prepare(
+        `UPDATE encargos SET comercio_nombre = '', que_retirar = '', a_nombre_de = '', numero_pedido = NULL
+       WHERE operacion_id IN (${comoPasajero})`,
+      )
+      .bind(u.id),
     // Fotos de recogida y de entrega (de sus pedidos y envíos, como cliente o como quien las tomó):
     // primero la ubicación sacada de cada foto, después la referencia y el punto de entrega.
     db
       .prepare(
         `DELETE FROM fotos_gps WHERE clave IN (SELECT clave FROM evidencias WHERE pedido_id IN (${misPedidos}))
          OR clave IN (SELECT foto_recogida FROM envios_persona WHERE operacion_id IN (${misOperaciones}))
-         OR clave IN (SELECT foto_entrega FROM envios_persona WHERE operacion_id IN (${misOperaciones}))`,
+         OR clave IN (SELECT foto_entrega FROM envios_persona WHERE operacion_id IN (${misOperaciones}))
+         OR clave IN (SELECT foto_lugar FROM encargos WHERE operacion_id IN (${misOperaciones}))`,
       )
       .bind(u.id),
     db
@@ -372,6 +391,9 @@ export async function borrarCuenta(
       .prepare(
         `UPDATE envios_persona SET foto_recogida = NULL, foto_entrega = NULL WHERE operacion_id IN (${misOperaciones})`,
       )
+      .bind(u.id),
+    db
+      .prepare(`UPDATE encargos SET foto_lugar = NULL WHERE operacion_id IN (${misOperaciones})`)
       .bind(u.id),
     db
       .prepare(

@@ -96,9 +96,20 @@ describe('catálogo de servicios (GET /datos/servicios)', () => {
     );
     expect(por.get('comida')).toMatchObject({ estado: 'disponible', accion: 'abrir' });
     // Licores y Más también están en el catálogo (inicio «como los grandes», 18 oct 2026).
-    for (const id of ['moto', 'carro', 'mercado', 'envios', 'farmacia', 'licores', 'mas'])
+    for (const id of [
+      'moto',
+      'carro',
+      'mercado',
+      'envios',
+      'encargos',
+      'farmacia',
+      'licores',
+      'mas',
+    ])
       expect(por.get(id)?.accion).toBe('muy_pronto');
-    expect(r.datos.servicios).toHaveLength(8);
+    // C-ENCARGOS: Encargos está en el catálogo (para saber si abre en la zona), pero el inicio sigue
+    // con sus ocho íconos fijos (SERVICIOS_INICIO): va dentro de Envíos.
+    expect(r.datos.servicios).toHaveLength(9);
   });
 
   it('fuera de una zona activa nada se abre', async () => {

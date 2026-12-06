@@ -26,6 +26,7 @@ import { type PasoPasajero, avisarPasoViaje } from '../avisosViaje';
 import {
   calificarViaje,
   esquemaCalificacionViaje,
+  encargoDe,
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
@@ -39,6 +40,8 @@ import {
   ESPERA_NO_SE_PRESENTO_S,
   cargoEspera,
   cargoNoSePresentoJusto,
+  cargoNoEntregadoJusto,
+  MOTIVOS_NO_ENTREGADO,
   esPagoACelular,
   esquemaTarifaViaje,
   recargoNocheDe,
@@ -458,6 +461,8 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       espera_gratis_s:
         f.espera_gratis_s == null ? ESPERA_GRATIS_S_POR_DEFECTO : Number(f.espera_gratis_s),
       intentos_pin_quedan: Math.max(0, INTENTOS_PIN_MAXIMOS - Number(f.intentos_pin ?? 0)),
+      // C-ENCARGOS: en el comercio, a nombre de quién, el número de pedido y el código de retiro.
+      encargo: await encargoDe(base(c), String(f.id)),
       // C-CHAT-VIAJE-LLEGA: lo que el conductor no ha visto del chat y el último mensaje.
       ...(await resumenChatViaje(base(c), String(f.id), u.id)),
     },
@@ -1334,16 +1339,32 @@ async function pasarDeudasAlAfectado(
 async function revisarPaquete(c: Ctx, db: D1Database, id: string, paso: string) {
   const p = await db
     .prepare(
-      'SELECT pin_entrega, intentos_pin, foto_recogida FROM envios_persona WHERE operacion_id = ?',
+      `SELECT p.pin_entrega, p.intentos_pin, p.foto_recogida, p.foto_entrega,
+              (SELECT e.foto_en_puerta FROM encargos e WHERE e.operacion_id = p.operacion_id) AS foto_en_puerta
+         FROM envios_persona p WHERE p.operacion_id = ?`,
     )
     .bind(id)
-    .first<{ pin_entrega: string; intentos_pin: number; foto_recogida: string | null }>();
+    .first<{
+      pin_entrega: string;
+      intentos_pin: number;
+      foto_recogida: string | null;
+      foto_entrega: string | null;
+      foto_en_puerta: number | null;
+    }>();
   if (!p) return;
   if (paso === 'iniciar') {
     if (!p.foto_recogida)
       throw new ErrorDatos('Toma la foto del paquete antes de salir.', 'foto_paquete', 409);
     await db
       .prepare("UPDATE envios_persona SET recogido_en = datetime('now') WHERE operacion_id = ?")
+      .bind(id)
+      .run();
+    return;
+  }
+  // C-ENCARGOS: si el cliente autorizó dejarlo en la puerta, la foto de la entrega reemplaza al PIN.
+  if (p.foto_en_puerta === 1 && p.foto_entrega) {
+    await db
+      .prepare("UPDATE envios_persona SET entregado_en = datetime('now') WHERE operacion_id = ?")
       .bind(id)
       .run();
     return;
@@ -1420,6 +1441,117 @@ viajes.post('/conductor/operaciones/:id/foto-paquete', async (c) => {
     .run();
   // C-FOTO-ENTREGA-IPHONE: la referencia de la foto guardada; las apps viejas la exigían.
   return c.json({ ok: true, url: clave }, 201);
+});
+
+/**
+ * C-ENCARGOS (6 dic 2026): «No me lo entregaron». En el comercio, el conductor elige el motivo (no
+ * estaba pagado, no aparece, cerrado) y manda la foto del lugar en el cuerpo, como la foto del
+ * paquete. El encargo se cierra (cancelado), el cliente paga lo justo (camino hasta el comercio y la
+ * espera que pasó de la gratis; mismo tope diario que «no se presentó») y recibe el aviso. Una vez.
+ */
+viajes.post('/conductor/operaciones/:id/no-entregado', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const id = c.req.param('id');
+  const motivo = MOTIVOS_NO_ENTREGADO.find((m) => m === c.req.query('motivo'));
+  if (!motivo) throw new ErrorDatos('Elige por qué no te lo entregaron.', 'motivo', 400);
+  const db = base(c);
+  const f = await db
+    .prepare(
+      `SELECT v.estado, v.metodo_pago, o.cliente_id, e.no_entregado_en, q.tarifa_json, q.moneda,
+              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
+              (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km,
+              (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
+                 AND dp.creado_en >= date('now')) AS cobradas_hoy
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+         JOIN encargos e ON e.operacion_id = o.id
+         LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+        WHERE o.id = ? AND o.conductor_id = ?`,
+    )
+    .bind(id, u.id)
+    .first<{
+      estado: string;
+      metodo_pago: string;
+      cliente_id: string;
+      no_entregado_en: string | null;
+      tarifa_json: string | null;
+      moneda: string | null;
+      segundos_esperando: number | null;
+      km: number | null;
+      cobradas_hoy: number;
+    }>();
+  if (!f) throw new ErrorDatos('Este encargo ya no está asignado a ti.', undefined, 404);
+  if (f.estado !== 'conductor_llego' || f.no_entregado_en)
+    throw new ErrorDatos(
+      'Esto se marca en el comercio, antes de tocar «Lo tengo».',
+      undefined,
+      409,
+    );
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0)
+    throw new ErrorDatos('Toma la foto del lugar para cerrar el encargo.', 'foto', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const clave = `encargos/${id}/lugar-${nuevoId()}`;
+  const { gps } = await guardarFoto(c.env.BUCKET, clave, bytes, tipo, {
+    cacheControl: 'private, no-store',
+  });
+  if (gps) await anotarGpsFoto(db, clave, gps);
+  const ok = await cambiarEstadoViaje(db, {
+    operacionId: id,
+    desde: 'conductor_llego',
+    hacia: 'cancelado',
+    actor: 'conductor',
+    actorId: u.id,
+    // Una sola vez por encargo: la clave es fija (la foto viaja en el cuerpo, sin clave de la app).
+    clave: `no-entregado:${id}`,
+    motivo: `no_entregado:${motivo}`,
+  });
+  if (!ok)
+    throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
+  // C-AVISOS-VIAJE: el cliente sabe al momento que el comercio no entregó su compra.
+  await avisarPasoViaje(c.env, db, id, 'no_entregado');
+  await db
+    .prepare(
+      `UPDATE encargos SET no_entregado_en = datetime('now'), no_entregado_motivo = ?, foto_lugar = ?
+        WHERE operacion_id = ? AND no_entregado_en IS NULL`,
+    )
+    .bind(motivo, clave, id)
+    .run();
+  await devolverReservaViaje(db, id, u.id, 'no_entregado');
+  await liberarRegalo(db, id, 'no_entregado');
+  await liberarSaldoViaje(db, id, 'no_entregado');
+  let cargo = 0;
+  try {
+    const t = esquemaTarifaViaje.parse(JSON.parse(f.tarifa_json ?? '{}'));
+    cargo = cargoNoEntregadoJusto(t, {
+      kmAlAceptar: f.km,
+      segundosEsperando: Math.max(0, Number(f.segundos_esperando ?? 0)),
+      cobradasHoy: Number(f.cobradas_hoy ?? 0),
+    }).total;
+  } catch {
+    console.error('encargos: copia de tarifa dañada en «no me lo entregaron»', id);
+  }
+  if (f.metodo_pago === 'tarjeta') cargo = await soltarCobroViaje(c.env, db, id, cargo);
+  else if (cargo > 0 && f.moneda) {
+    const deudaId = nuevoId();
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda, conductor_id)
+         VALUES (?, ?, ?, 'cancelacion', ?, ?, ?)`,
+      )
+      .bind(deudaId, f.cliente_id, id, cargo, f.moneda, u.id)
+      .run();
+    await despuesDelCargo(c.env, db, f.cliente_id, deudaId);
+  }
+  return c.json({ ok: true, estado: 'cancelado', cargo });
 });
 
 /** M8: el conductor califica al pasajero al terminar. */

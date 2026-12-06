@@ -32,6 +32,8 @@ import {
   direccionConReferencia,
   esquemaTarifaViaje,
   esquemaPaqueteEnvio,
+  esquemaEncargo,
+  esServicioPaquete,
   type PaqueteEnvio,
   type PedidoCotizacion,
   telefonoCanonico,
@@ -570,7 +572,7 @@ export async function exigirParadasValidas(
   paradas: readonly PuntoViaje[],
 ): Promise<void> {
   if (!paradas.length) return;
-  if (servicio === 'envios')
+  if (esServicioPaquete(servicio))
     throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
   const maximo = perfilPasajeros(zona.pais).carro.paradasMaximas;
   if (paradas.length > maximo)
@@ -628,7 +630,9 @@ export async function cotizarParaCliente(
   const idaVuelta = d.idaVuelta === true;
   if (
     idaVuelta &&
-    (d.servicio === 'envios' || d.categoria !== 'estandar' || rutaZona?.precio_ida_vuelta == null)
+    (esServicioPaquete(d.servicio) ||
+      d.categoria !== 'estandar' ||
+      rutaZona?.precio_ida_vuelta == null)
   )
     throw new ErrorDatos('Este trayecto no tiene precio de ida y vuelta.', 'idaVuelta', 422);
   // C-PRECIO-ZONA: ida y vuelta = la vuelta como una parada en el destino y el viaje termina donde
@@ -652,7 +656,7 @@ export async function cotizarParaCliente(
   // servicio al pasajero si su app la muestra en una línea aparte; si no, como siempre (conductor).
   // Solo viajes de personas (Moto y Carro): los envíos siguen como siempre.
   const quienPaga =
-    d.tarifaServicio && d.servicio !== 'envios'
+    d.tarifaServicio && !esServicioPaquete(d.servicio)
       ? await quienPagaViaje(db, zona.pais, zona.id, d.servicio)
       : 'conductor';
   const conTarifa = async (dg: DesgloseViaje): Promise<DesgloseViaje> => {
@@ -712,7 +716,7 @@ export async function cotizarParaCliente(
   const vueltaDg =
     !idaVuelta &&
     rutaZona?.precio_ida_vuelta != null &&
-    d.servicio !== 'envios' &&
+    !esServicioPaquete(d.servicio) &&
     d.categoria === 'estandar'
       ? precioDe(
           tarifa,
@@ -754,10 +758,9 @@ export async function cotizarParaCliente(
   );
   // C-FOTO-RECOGIDA: si la recogida cae en una dirección guardada del pasajero (solo viajes de
   // personas), queda anotada con la cotización: el conductor asignado verá la foto de esa entrada.
-  const recogida =
-    d.servicio === 'envios'
-      ? { direccionId: null, conFotos: false }
-      : await direccionDeRecogida(db, clienteId, d.origen);
+  const recogida = esServicioPaquete(d.servicio)
+    ? { direccionId: null, conFotos: false }
+    : await direccionDeRecogida(db, clienteId, d.origen);
   const id = nuevoId();
   const venceEn = sqlFecha(new Date(Date.now() + VIGENCIA_COTIZACION_S * 1000));
   // C-BS-EN-MANO: la tasa del día queda FIJADA con la cotización (y pasa al viaje al pedirlo).
@@ -810,7 +813,9 @@ export async function cotizarParaCliente(
     servicio: d.servicio,
     categoria: d.categoria,
     paradas,
-    paradasMaximas: d.servicio === 'envios' ? 0 : perfilPasajeros(zona.pais).carro.paradasMaximas,
+    paradasMaximas: esServicioPaquete(d.servicio)
+      ? 0
+      : perfilPasajeros(zona.pais).carro.paradasMaximas,
     multiplicadorPb,
     zona: { id: zona.id, nombre: zona.nombre },
     moneda: fila.moneda,
@@ -972,6 +977,8 @@ viajesPasajero.post('/viajes', async (c) => {
       metodoPago: z.enum([...METODOS_PAGO_VIAJE, 'saldo']).default('efectivo'),
       // C-ENVIOS: qué se envía y quién lo recibe (solo en Envíos).
       paquete: esquemaPaqueteEnvio.optional(),
+      // C-ENCARGOS: la compra ya pagada que se retira (solo en Encargos).
+      encargo: esquemaEncargo.optional(),
       // C-VIAJE-PROGRAMADO: la hora reservada (desde 30 minutos hasta 7 días).
       programadoPara: z.iso.datetime().optional(),
       // C-CONDUCTOR-CONFIANZA: a cuál de sus conductores de confianza se le ofrece primero
@@ -1060,9 +1067,27 @@ viajesPasajero.post('/viajes', async (c) => {
   )
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);
   // C-ENVIOS: el paquete es obligatorio en Envíos, con su valor dentro del tope de la ciudad.
-  const esEnvio = cot.servicio_id === 'envios';
+  const esEncargo = cot.servicio_id === 'encargos';
+  const esEnvio = esServicioPaquete(cot.servicio_id);
   const tipo = esEnvio ? 'envio_paquete' : 'viaje_pasajero';
-  if (esEnvio) {
+  // C-ENCARGOS: el paquete de un encargo sale de la compra; quien recibe es el mismo cliente.
+  if (esEncargo) {
+    if (!d.encargo) throw new ErrorDatos('Cuéntanos qué retiramos y dónde.', 'encargo', 422);
+    if (d.programadoPara)
+      throw new ErrorDatos('Los encargos se piden para ahora.', 'programadoPara', 422);
+    const yo = await db
+      .prepare('SELECT nombre, telefono FROM usuarios WHERE id = ?')
+      .bind(u.id)
+      .first<{ nombre: string; telefono: string | null }>();
+    d.paquete = {
+      descripcion: d.encargo.queRetirar.slice(0, 120),
+      tamano: d.encargo.tamano,
+      valorDeclarado: d.encargo.valorDeclarado ?? 0,
+      destinatario: { nombre: yo?.nombre ?? u.nombre, telefono: yo?.telefono ?? '' },
+      sinProhibidos: true,
+    };
+  }
+  if (esEnvio && !esEncargo) {
     if (!d.paquete) throw new ErrorDatos('Cuéntanos qué envías y quién lo recibe.', 'paquete', 422);
     const tope = tarifaDeCopia(cot.tarifa_json)?.valorMaximo ?? VALOR_MAXIMO_ENVIO_POR_DEFECTO;
     if (d.paquete.valorDeclarado > tope)
@@ -1197,6 +1222,18 @@ viajesPasajero.post('/viajes', async (c) => {
     metodoPago,
     paquete: esEnvio ? (d.paquete ?? null) : null,
     pinEntrega,
+    encargo:
+      esEncargo && d.encargo
+        ? {
+            comercio: d.encargo.comercio.nombre,
+            queRetirar: d.encargo.queRetirar,
+            aNombreDe: d.encargo.aNombreDe ?? d.paquete?.destinatario.nombre ?? u.nombre,
+            numeroPedido: d.encargo.numeroPedido ?? null,
+            valorDeclarado: d.encargo.valorDeclarado ?? null,
+            codigoRetiro: pinNuevo(),
+            fotoEnPuerta: d.encargo.fotoEnPuerta,
+          }
+        : null,
     exigirSinActivo: true,
     conductorPreferidoId,
     // C-SALDO-CLIENTE: lo que cubre el saldo nace con el viaje, en el mismo lote.
@@ -1221,12 +1258,16 @@ viajesPasajero.post('/viajes', async (c) => {
       .first<{ operacion_id: string }>();
     if (otra) return c.json({ viaje: { id: otra.operacion_id } });
     throw new ErrorDatos(
-      esEnvio ? 'Ya tienes un envío en curso.' : 'Ya tienes un viaje en curso.',
+      esEncargo
+        ? 'Ya tienes un encargo en curso.'
+        : esEnvio
+          ? 'Ya tienes un envío en curso.'
+          : 'Ya tienes un viaje en curso.',
       undefined,
       409,
     );
   }
-  if (esEnvio && d.paquete)
+  if (esEnvio && !esEncargo && d.paquete)
     await avisarDestinatario(c.env, db, sitioDe(c), op, d.paquete, pinEntrega, u.nombre).catch(
       (e: unknown) => console.error('envios: aviso a quien recibe', e),
     );
@@ -1272,6 +1313,48 @@ async function paqueteDe(db: D1Database, operacionId: string) {
         entregado: Boolean(p.entregado_en),
         tamano: p.tamano ?? 'pequeno',
         fotoEntrega: Boolean(p.foto_entrega),
+      }
+    : null;
+}
+
+/**
+ * C-ENCARGOS: lo que el cliente ve de su encargo: dónde se retira, a nombre de quién, el código de
+ * retiro (lo puede pasar al comercio), si el conductor ya lo tiene y, si no se lo entregaron, por qué.
+ */
+export async function encargoDe(db: D1Database, operacionId: string) {
+  const e = await db
+    .prepare(
+      `SELECT e.comercio_nombre, e.que_retirar, e.a_nombre_de, e.numero_pedido, e.valor_declarado,
+              e.codigo_retiro, e.foto_en_puerta, e.no_entregado_en, e.no_entregado_motivo,
+              p.recogido_en
+         FROM encargos e LEFT JOIN envios_persona p ON p.operacion_id = e.operacion_id
+        WHERE e.operacion_id = ?`,
+    )
+    .bind(operacionId)
+    .first<{
+      comercio_nombre: string;
+      que_retirar: string;
+      a_nombre_de: string;
+      numero_pedido: string | null;
+      valor_declarado: number | null;
+      codigo_retiro: string;
+      foto_en_puerta: number;
+      no_entregado_en: string | null;
+      no_entregado_motivo: string | null;
+      recogido_en: string | null;
+    }>();
+  return e
+    ? {
+        comercio: e.comercio_nombre,
+        queRetirar: e.que_retirar,
+        aNombreDe: e.a_nombre_de,
+        numeroPedido: e.numero_pedido,
+        valorDeclarado: e.valor_declarado,
+        codigoRetiro: e.codigo_retiro,
+        fotoEnPuerta: Boolean(e.foto_en_puerta),
+        loTiene: Boolean(e.recogido_en),
+        noEntregado: Boolean(e.no_entregado_en),
+        motivo: e.no_entregado_motivo,
       }
     : null;
 }
@@ -1403,6 +1486,8 @@ async function viajeDelCliente(
   clienteId: string,
   id: string | null,
   tipo: 'viaje_pasajero' | 'envio_paquete' = 'viaje_pasajero',
+  /** C-ENCARGOS: entre los paquetes, el de ese servicio (un envío y un encargo pueden ir a la vez). */
+  servicio: string | null = null,
 ) {
   return db
     .prepare(
@@ -1442,10 +1527,11 @@ async function viajeDelCliente(
               AND c2.activa = 1 ORDER BY c2.creado_en DESC LIMIT 1)
          LEFT JOIN viajes_pago_movil pm ON pm.operacion_id = o.id
         WHERE o.cliente_id = ?1
-          AND (?2 IS NULL AND o.tipo_operacion = ?3 AND o.estado_general IN ${ESTADOS_ACTIVOS} OR o.id = ?2)
+          AND (?2 IS NULL AND o.tipo_operacion = ?3 AND (?4 IS NULL OR o.servicio_id = ?4)
+               AND o.estado_general IN ${ESTADOS_ACTIVOS} OR o.id = ?2)
         ORDER BY o.creado_en DESC LIMIT 1`,
     )
-    .bind(clienteId, id, tipo)
+    .bind(clienteId, id, tipo, servicio)
     .first<FilaViajeCliente>();
 }
 
@@ -1655,8 +1741,11 @@ viajesPasajero.get('/viajes/actual', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
   // C-ENVIOS: ?servicio=envios devuelve el envío en curso (uno de cada tipo a la vez).
-  const tipo = c.req.query('servicio') === 'envios' ? 'envio_paquete' : 'viaje_pasajero';
-  let f = await viajeDelCliente(db, u.id, null, tipo);
+  // C-ENCARGOS: ?servicio=encargos, el encargo en curso (va aparte del envío).
+  const pedido = c.req.query('servicio');
+  const servicioPaquete = esServicioPaquete(pedido) ? (pedido ?? null) : null;
+  const tipo = servicioPaquete ? 'envio_paquete' : 'viaje_pasajero';
+  let f = await viajeDelCliente(db, u.id, null, tipo, servicioPaquete);
   // M3: el sitio no tiene reloj propio (el de afuera pasa cada 5 minutos). Mientras el pasajero
   // espera, su consulta mueve el despacho si la oferta anterior venció o fue rechazada.
   if (f?.estado === 'buscando') {
@@ -1670,7 +1759,7 @@ viajesPasajero.get('/viajes/actual', async (c) => {
       await repartirOperaciones(c.env, db).catch((e: unknown) =>
         console.error('viajes: despacho al consultar', e),
       );
-      f = await viajeDelCliente(db, u.id, null, tipo);
+      f = await viajeDelCliente(db, u.id, null, tipo, servicioPaquete);
     }
   }
   const deuda = await db
@@ -1694,6 +1783,7 @@ viajesPasajero.get('/viajes/actual', async (c) => {
   return c.json({
     viaje,
     paquete: viaje ? await paqueteDe(db, viaje.id) : null,
+    encargo: viaje ? await encargoDe(db, viaje.id) : null,
     // C-VIAJE-SEGURIDAD-2 (RideCheck): si el conductor se salió de la ruta, la app pregunta.
     alerta: viaje
       ? await revisarDesvio(db, {
@@ -1728,6 +1818,7 @@ viajesPasajero.get('/viajes/:id', async (c) => {
   return c.json({
     viaje,
     paquete: await paqueteDe(db, viaje.id),
+    encargo: await encargoDe(db, viaje.id),
     alerta: await revisarDesvio(db, {
       id: viaje.id,
       estado: viaje.estado,
@@ -1737,6 +1828,34 @@ viajesPasajero.get('/viajes/:id', async (c) => {
       conductor: viaje.conductor?.ubicacion ?? null,
     }),
   });
+});
+
+/**
+ * C-ENCARGOS: las fotos de SU encargo para el cliente: la del producto en cuanto el conductor toca
+ * «Lo tengo» y la de la entrega en la puerta. Solo el dueño del encargo; privadas y sin caché.
+ */
+viajesPasajero.get('/viajes/:id/foto/:tipo', async (c) => {
+  const u = exigir(c, 'cliente');
+  const tipo = c.req.param('tipo');
+  if (tipo !== 'producto' && tipo !== 'entrega') return c.text('No encontrado', 404);
+  const f = await base(c)
+    .prepare(
+      `SELECT CASE WHEN ?3 = 'producto' THEN (CASE WHEN p.recogido_en IS NOT NULL THEN p.foto_recogida END)
+                   ELSE p.foto_entrega END AS clave
+         FROM operaciones o JOIN encargos e ON e.operacion_id = o.id
+         JOIN envios_persona p ON p.operacion_id = o.id
+        WHERE o.id = ?1 AND o.cliente_id = ?2`,
+    )
+    .bind(c.req.param('id'), u.id, tipo)
+    .first<{ clave: string | null }>();
+  if (!f?.clave || !c.env.BUCKET) return c.text('No encontrado', 404);
+  const obj = await c.env.BUCKET.get(f.clave);
+  if (!obj) return c.text('No encontrado', 404);
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('cache-control', 'private, no-store');
+  headers.set('x-content-type-options', 'nosniff');
+  return new Response(obj.body, { headers });
 });
 
 /**

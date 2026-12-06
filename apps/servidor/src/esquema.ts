@@ -691,6 +691,8 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['carro', 1],
   // Envíos (30 oct 2026): paquetes de persona a persona sobre el motor de viajes, solo en pruebas.
   ['envios', 1],
+  // Encargos (C-ENCARGOS, 6 dic 2026): retirar una compra ya pagada, sobre el motor de Envíos.
+  ['encargos', 1],
   // Tiendas (C-TIENDAS-VITRINA, 28 oct 2026): solo en pruebas hasta que Richard abra cada país.
   ['mercado', 1],
   ['farmacia', 1],
@@ -702,7 +704,14 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
  * C-PILOTO-SERVICIOS (30 oct 2026): lo que se puede encender «solo piloto» en producción para los
  * participantes autorizados. Moto y Carro NO: llevan pasajeros y esperan lo legal y el seguro.
  */
-export const SERVICIOS_PILOTO = new Set(['envios', 'mercado', 'farmacia', 'licores', 'mas']);
+export const SERVICIOS_PILOTO = new Set([
+  'envios',
+  'encargos',
+  'mercado',
+  'farmacia',
+  'licores',
+  'mas',
+]);
 
 /** Lo que este código atiende en ese entorno (el entorno sale del dominio que sirve la petición). */
 export function serviciosImplementados(entorno: Entorno | null): Map<string, number> {

@@ -1,3 +1,4 @@
+import { esServicioPaquete } from '@tumbite/compartido';
 import { formatearMonto, telefonoCanonico } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
@@ -120,7 +121,7 @@ export async function whatsappPasoViaje(
       .bind(operacionId)
       .first<FilaViaje>();
     if (!f || f.menor) return;
-    const envio = f.servicio_id === 'envios';
+    const envio = esServicioPaquete(f.servicio_id);
     const evento = `viaje:${operacionId}`;
     const cliente = primerNombre(f.cliente);
     const conductor = primerNombre(f.conductor);

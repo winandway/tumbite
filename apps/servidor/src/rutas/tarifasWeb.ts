@@ -1,3 +1,4 @@
+import { esServicioPaquete } from '@tumbite/compartido';
 import { type Entorno, NOCHE_DESDE_H, NOCHE_HASTA_H } from '@tumbite/compartido';
 import { servicioFinancieroViaje } from '../finanzas/conductor';
 import { politicaVigente } from '../finanzas/politicas';
@@ -162,7 +163,7 @@ export async function tarifasPublicas(
       moneda,
     }),
     // Envíos va siempre con «conductor» (como la cotización).
-    servicio === 'envios'
+    esServicioPaquete(servicio)
       ? Promise.resolve('conductor' as const)
       : quienPagaViaje(db, zona.pais, zona.id, servicio),
   ]);

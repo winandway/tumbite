@@ -11,8 +11,17 @@ import { distanciaKm } from './catalogo';
  */
 
 /** Servicios de pasajeros que se cotizan con tarifa (Carro viene después con lo mismo). */
-export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios'] as const;
+export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios', 'encargos'] as const;
 export type ServicioViaje = (typeof SERVICIOS_VIAJE)[number];
+
+/**
+ * C-ENCARGOS (6 dic 2026): los servicios que llevan una COSA (no personas) sobre el motor de viajes.
+ * Encargos es un envío más por dentro: retira una compra ya pagada y la lleva al cliente. Todo lo
+ * que vale para un paquete (foto al recoger, PIN de entrega, sin paradas) vale para los dos.
+ */
+export const SERVICIOS_PAQUETE = ['envios', 'encargos'] as const;
+export const esServicioPaquete = (servicio: string | null | undefined): boolean =>
+  servicio === 'envios' || servicio === 'encargos';
 
 const monto = z.number().int().min(0).max(100_000_000);
 const segundos = (max: number) => z.number().int().min(0).max(max);
@@ -105,6 +114,7 @@ export const DISTANCIA_MAXIMA_KM: Record<ServicioViaje, number> = {
   moto: 1500,
   carro: 1500,
   envios: 1500,
+  encargos: 1500,
 };
 /** El tope de un viaje con la tarifa de su ciudad. */
 export const kmMaximoDe = (servicio: ServicioViaje, t: { kmMaximo?: number }) =>
@@ -153,6 +163,29 @@ export const esquemaPaqueteEnvio = z.object({
   sinProhibidos: z.literal(true),
 });
 export type PaqueteEnvio = z.infer<typeof esquemaPaqueteEnvio>;
+
+/** C-ENCARGOS: por qué el comercio no entregó la compra (el conductor elige uno y toma la foto). */
+export const MOTIVOS_NO_ENTREGADO = ['no_pagado', 'no_aparece', 'cerrado'] as const;
+export type MotivoNoEntregado = (typeof MOTIVOS_NO_ENTREGADO)[number];
+
+/**
+ * C-ENCARGOS: lo que el cliente cuenta de la compra que se retira. La casilla «Ya está pagado» es
+ * obligatoria: Divoox solo cobra el traslado, nunca la compra. «A nombre de» sale del nombre del
+ * cliente si no lo cambia; el número de pedido, el valor y la foto del recibo son opcionales.
+ */
+export const esquemaEncargo = z.object({
+  comercio: z.object({ nombre: z.string().trim().min(2).max(80) }),
+  queRetirar: z.string().trim().min(3).max(200),
+  aNombreDe: z.string().trim().min(2).max(60).optional(),
+  numeroPedido: z.string().trim().min(1).max(40).optional(),
+  yaPagado: z.literal(true),
+  /** Solo informativo (no se cobra ni se asegura por él). Unidad menor de la moneda. */
+  valorDeclarado: z.number().int().min(0).max(100_000_000).optional(),
+  tamano: z.enum(TAMANOS_PAQUETE).default('pequeno'),
+  /** El cliente autoriza dejarlo en la puerta con una foto en vez del PIN de entrega. */
+  fotoEnPuerta: z.boolean().default(false),
+});
+export type Encargo = z.infer<typeof esquemaEncargo>;
 /** Sin tope en la tarifa de la ciudad: 100 en la unidad mayor de la moneda. */
 export const VALOR_MAXIMO_ENVIO_POR_DEFECTO = 10_000;
 /** Cuánto dura la cotización: después hay que volver a cotizar (precio fijo, no eterno). */
@@ -737,6 +770,28 @@ export function cargoNoSePresentoJusto(
   const tope = Math.max(t.cargoNoSePresento, t.minimo);
   const recorrido = Math.max(t.cargoCancelacion, Math.round(t.porKm * km));
   return Math.min(tope, Math.max(t.cargoNoSePresento, recorrido));
+}
+
+/**
+ * C-ENCARGOS (6 dic 2026): el comercio no entregó la compra ya pagada. Como la cancelación justa: el
+ * conductor ya hizo el camino hasta el comercio (por km, con el mínimo de un viaje como piso, porque
+ * fue y volvió sin nada) y esperó (la espera que pasa de la gratis, por minuto). Con el tope diario de
+ * cargos por conductor, igual que «no se presentó», para que nadie lo use contra los clientes.
+ */
+export function cargoNoEntregadoJusto(
+  t: Pick<
+    TarifaViaje,
+    'cargoCancelacion' | 'porKm' | 'minimo' | 'esperaGratisS' | 'porMinutoEspera'
+  >,
+  p: { kmAlAceptar: number | null; segundosEsperando: number; cobradasHoy: number },
+): { traslado: number; espera: number; total: number } {
+  if (p.cobradasHoy >= TOPE_CANCELACIONES_COBRABLES_DIA)
+    return { traslado: 0, espera: 0, total: 0 };
+  const km = Math.max(0, p.kmAlAceptar ?? 0);
+  const traslado = Math.max(t.minimo, t.cargoCancelacion, Math.round(t.porKm * km));
+  const extra = Math.max(0, p.segundosEsperando - t.esperaGratisS);
+  const espera = extra === 0 ? 0 : Math.ceil(extra / 60) * t.porMinutoEspera;
+  return { traslado, espera, total: traslado + espera };
 }
 
 /**

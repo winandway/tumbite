@@ -464,8 +464,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'Enter your weekly budget to turn on your ad.',
   ],
   // C-TABULADOR-ENCUESTA
-  ['Solo puedes manejar los precios de tu propia zona.', 'You can only manage prices for your own zone.'],
-  ['Tu lista todavía no tiene precios. Escribe al menos uno.', 'Your list has no prices yet. Enter at least one.'],
+  [
+    'Solo puedes manejar los precios de tu propia zona.',
+    'You can only manage prices for your own zone.',
+  ],
+  [
+    'Tu lista todavía no tiene precios. Escribe al menos uno.',
+    'Your list has no prices yet. Enter at least one.',
+  ],
   ['Esa encuesta no es de tu zona.', 'That survey is not from your zone.'],
   [
     'Ese enlace de encuesta no existe o ya no está activo.',
@@ -1696,6 +1702,20 @@ export const MENSAJES_EN = new Map<string, string>([
     'The recipient’s mobile number doesn’t look valid.',
   ],
   ['Ya tienes un envío en curso.', 'You already have a delivery in progress.'],
+  // C-ENCARGOS (6 dic 2026).
+  ['Ya tienes un encargo en curso.', 'You already have a pickup in progress.'],
+  ['Cuéntanos qué retiramos y dónde.', 'Tell us what to pick up and where.'],
+  ['Los encargos se piden para ahora.', 'Pickups are requested for right now.'],
+  ['Elige por qué no te lo entregaron.', 'Choose why the store didn’t hand it over.'],
+  ['Este encargo ya no está asignado a ti.', 'This pickup is no longer assigned to you.'],
+  [
+    'Esto se marca en el comercio, antes de tocar «Lo tengo».',
+    'Mark this at the store, before tapping “Got it.”',
+  ],
+  [
+    'Toma la foto del lugar para cerrar el encargo.',
+    'Take a photo of the place to close the pickup.',
+  ],
   ['Toma la foto del paquete antes de salir.', 'Take a photo of the package before you leave.'],
   ['Escribe el PIN de entrega.', 'Enter the delivery PIN.'],
   [

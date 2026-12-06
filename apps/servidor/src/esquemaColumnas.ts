@@ -2548,6 +2548,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "recogido_en",
     "entregado_en"
   ],
+  "encargos": [
+    "operacion_id",
+    "comercio_nombre",
+    "que_retirar",
+    "a_nombre_de",
+    "numero_pedido",
+    "ya_pagado",
+    "valor_declarado",
+    "codigo_retiro",
+    "foto_en_puerta",
+    "no_entregado_en",
+    "no_entregado_motivo",
+    "foto_lugar",
+    "creado_en"
+  ],
   "viajes_programados": [
     "id",
     "cliente_id",

@@ -13,7 +13,7 @@ export async function conductorDeMoto(
   m: Mundo,
   donde: { lat: number; lng: number },
   zona = 'US-FL-MIAMI',
-  servicio: 'moto' | 'carro' | 'envios' = 'moto',
+  servicio: 'moto' | 'carro' | 'envios' | 'encargos' = 'moto',
 ) {
   const q = (sql: string, ...v: unknown[]) =>
     m.DB.prepare(sql)

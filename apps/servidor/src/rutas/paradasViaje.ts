@@ -1,3 +1,4 @@
+import { esServicioPaquete } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import {
   kmMaximoDe,
@@ -260,7 +261,7 @@ export async function cambiarParadas(
 ): Promise<CambioParadas> {
   if (!CAMBIABLE.has(v.estado))
     throw new ErrorDatos('Este viaje ya no admite cambios de paradas.', undefined, 409);
-  if (v.servicio_id === 'envios')
+  if (esServicioPaquete(v.servicio_id))
     throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
   // C-PRECIO-ZONA: el precio de la zona es de ESE trayecto (y la ida y vuelta, de esa vuelta). No se
   // recalcula a mitad de viaje: ni el pasajero agrega o quita paradas ni el conductor salta la vuelta.
