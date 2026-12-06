@@ -12,6 +12,14 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Camioneta de pasajeros, van y camiones (6 dic 2026, orden de Richard por Gerencia, URGENTE) — todos los países · rama `fase-camioneta`, sin fusionar
+
+- [x] [para: desarrollador] Carrocería del vehículo (columna, Driver, despacho, panel con auditoría), «Camioneta» / «SUV» para el pasajero sobre la categoría XL, «Muy pronto en tu zona» en la hoja de lo cerrado, guion de reclasificación y guías de Docs (C-CAMIONETA).
+- [ ] [para: revisor-calidad] Revisar C-CAMIONETA una vez antes de fusionar (columna por COLUMNAS, filtro del despacho, ruta del equipo con auditoría, guion de reclasificación).
+- [ ] [para: desarrollador] Tras fusionar y publicar: correr `node scripts/produccion/reclasificar-camionetas.mjs` (solo mira) y, con permiso, `--aplicar` (la Explorer de Ciudad Guayana pasa a camioneta de 6 plazas, sigue aprobada).
+- [ ] [para: desarrollador] Tomar las capturas reales con `node scripts/recorrido/capturas-carro.mjs` y `npm run recorrido:docs` (rehace también «Elige tu carro», que hoy muestra el nombre viejo del viaje grande), y poner `CAMIONETA_PUBLICADA = true` en `apps/panel/src/sitio/docs/camioneta.ts`. Captura de «Agrega tu vehículo» con un camión elegido para la guía del conductor.
+- [ ] [para: desarrollador] Compilar Driver y Divoox con estos cambios para las tiendas (auditor-tiendas antes; sin cancelar revisiones en curso).
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).
