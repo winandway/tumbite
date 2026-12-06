@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { mundo } from './pruebas/ayuda';
+import { conductorDeMoto } from './pruebas/conductorMoto';
+import {
+  CONSULTA_CANDIDATOS,
+  planReclasificar,
+  sentenciasDe,
+} from '../../../scripts/produccion/reclasificarCamionetas.lib.mjs';
+
+/**
+ * C-CAMIONETA (6 dic 2026) — todos los países. El guion scripts/produccion/reclasificar-camionetas.mjs
+ * corre estas mismas sentencias contra la base: aquí se prueban contra una base de prueba.
+ */
+const AQUI = { lat: 25.7617, lng: -80.1918 };
+
+describe('Reclasificar camionetas registradas como auto (C-CAMIONETA)', () => {
+  it('propone por marca y modelo y deja lo que no reconoce', () => {
+    const plan = planReclasificar([
+      { id: 'a', marca: 'Ford', modelo: 'Explorer Límited', plazas: 4, estado: 'aprobado' },
+      { id: 'b', marca: 'Kia', modelo: 'Sportage', plazas: 5, estado: 'aprobado' },
+      { id: 'c', marca: 'Toyota', modelo: 'Hilux', plazas: 4, estado: 'en_revision' },
+      { id: 'd', marca: 'Toyota', modelo: 'Corolla', plazas: 4, estado: 'aprobado' },
+      { id: 'e', marca: 'Chevrolet', modelo: 'Suburban', plazas: 8, estado: 'aprobado' },
+    ]);
+    expect(plan.map((c) => [c.id, c.despues])).toEqual([
+      ['a', { carroceria: 'camioneta', plazas: 7 }],
+      // Una Sportage es camioneta, pero de 5 plazas: no sube a 7 (no recibe la Camioneta XL).
+      ['b', { carroceria: 'camioneta', plazas: 5 }],
+      ['c', { carroceria: 'pickup', plazas: 4 }],
+      ['e', { carroceria: 'camioneta', plazas: 8 }],
+    ]);
+  });
+
+  it('la Explorer aprobada pasa a camioneta de 7 plazas sin perder la aprobación, y queda auditada una vez', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductorDeMoto(m, AQUI, 'US-FL-MIAMI', 'carro');
+    await m.DB.prepare(
+      "UPDATE vehiculos SET marca = 'Ford', modelo = 'Explorer Límited', anio = 2010, plazas = 4, aprobado_en = '2026-11-30 10:00:00', aprobado_por = ? WHERE id = ?",
+    )
+      .bind(admin.id, c.vehiculo)
+      .run();
+    const antes = await m.DB.prepare(
+      'SELECT estado, aprobado_en, aprobado_por, categoria FROM vehiculos WHERE id = ?',
+    )
+      .bind(c.vehiculo)
+      .first();
+    const correr = async () => {
+      const { results } = await m.DB.prepare(CONSULTA_CANDIDATOS).all();
+      const plan = planReclasificar(results as never[]);
+      for (const cambio of plan)
+        for (const s of sentenciasDe(cambio, admin.id))
+          await m.DB.prepare(s.sql)
+            .bind(...s.params)
+            .run();
+      return plan;
+    };
+    const plan = await correr();
+    expect(plan.find((x) => x.id === c.vehiculo)?.despues).toEqual({
+      carroceria: 'camioneta',
+      plazas: 7,
+    });
+    const despues = await m.DB.prepare(
+      'SELECT estado, aprobado_en, aprobado_por, categoria, carroceria, plazas FROM vehiculos WHERE id = ?',
+    )
+      .bind(c.vehiculo)
+      .first<Record<string, unknown>>();
+    expect(despues).toMatchObject({ ...antes, carroceria: 'camioneta', plazas: 7 });
+    // Correrlo otra vez no cambia nada ni duplica la auditoría.
+    expect((await correr()).find((x) => x.id === c.vehiculo)).toBeUndefined();
+    const aud = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'vehiculo.carroceria' AND objeto = ?",
+    )
+      .bind(`vehiculo:${c.vehiculo}`)
+      .first<{ n: number }>();
+    expect(aud?.n).toBe(1);
+  });
+});

@@ -1,3 +1,4 @@
+import { carroceriaRecibePasajeros } from './carrocerias';
 import { z } from 'zod';
 import { distanciaKm } from './catalogo';
 
@@ -465,9 +466,17 @@ export const rangoCategoria = (c: string | null | undefined): number =>
  * («aceptaMenores»); nunca recibe los de una categoría de arriba. El XL va por plazas.
  */
 export function carroRecibeCategoria(
-  carro: { categoria: string | null; plazas: number | null; aceptaMenores: boolean },
+  carro: {
+    categoria: string | null;
+    plazas: number | null;
+    aceptaMenores: boolean;
+    /** C-CAMIONETA: sin carrocería (vehículos de antes) cuenta como auto. */
+    carroceria?: string | null;
+  },
   categoriaViaje: string | null,
 ): boolean {
+  // C-CAMIONETA: un vehículo de carga (pick-up o camión) no lleva pasajeros.
+  if (!carroceriaRecibePasajeros(carro.carroceria)) return false;
   if (categoriaViaje === 'xl') return (carro.plazas ?? 0) >= PLAZAS_XL;
   const mio = rangoCategoria(carro.categoria);
   const pedido = rangoCategoria(categoriaViaje);
