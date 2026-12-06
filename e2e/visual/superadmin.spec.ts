@@ -6,6 +6,8 @@ import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuev
 
 /** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
 const ESTABLE = join(__dirname, 'estable.css');
+/** Para piezas más altas que la pantalla: la barra pegada no se cuela en la foto (6 dic 2026). */
+const SIN_PEGADO = join(__dirname, 'sin-pegado.css');
 
 /**
  * C-CANDADO-VISUAL-PRIVADO (30 nov 2026, orden de Richard por Gerencia: «cada rato rompen los
@@ -343,7 +345,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await quieta(page);
     await expect(pestana).toHaveScreenshot('super-ficha-mensajes.png', {
       mask: tapar(page),
-      stylePath: ESTABLE,
+      stylePath: [ESTABLE, SIN_PEGADO],
     });
   });
 

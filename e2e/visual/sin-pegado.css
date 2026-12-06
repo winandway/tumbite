@@ -1,0 +1,10 @@
+/*
+ * C-CANDADO-VISUAL-PRIVADO (6 dic 2026): solo para las fotos de UNA pieza más alta que la pantalla
+ * (la pestaña «Mensajes» en celular). Playwright la fotografía por partes al desplazarse, y la barra de
+ * arriba, que se queda pegada, caía cada vez en otro lugar de la foto: main en rojo sin que nada cambiara.
+ * Mientras se toma la foto, la barra y las cabeceras pegadas se quedan en su sitio. El diseño real no cambia.
+ */
+.pd-cabecera,
+.cab-ficha {
+  position: static !important;
+}
