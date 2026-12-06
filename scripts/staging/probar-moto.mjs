@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 // Divoox Moto · M10: viaje de Moto de PUNTA A PUNTA en el SITIO DE PRUEBAS, por la API, como lo
 // hacen las apps. La herramienta interna del sitio (doble cerrojo: dominio de pruebas + secreto del
 // reloj) arma un pasajero y un conductor temporales («zz-mt-…») y al final los borra.
@@ -41,7 +42,12 @@ const comoCliente = { authorization: `Bearer ${tokens.cliente}` };
 const comoConductor = { authorization: `Bearer ${tokens.conductor}` };
 const casos = [];
 let n = 0;
-const paso = (id, nombre, cuerpo = {}) =>
+// C-VIAJE-DESTINO: el conductor queda en la recogida o en el destino antes de su paso.
+const paso = async (...a) => {
+  await ubicarEnElPaso(interno, a[0], a[1]);
+  return pasoSinLugar(...a);
+};
+const pasoSinLugar = (id, nombre, cuerpo = {}) =>
   pedir('POST', `/datos/conductor/operaciones/${id}/${nombre}`, cuerpo, {
     ...comoConductor,
     'idempotency-key': `m10-${nombre}-${++n}-${sufijo}`,

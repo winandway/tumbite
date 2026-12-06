@@ -464,8 +464,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'Enter your weekly budget to turn on your ad.',
   ],
   // C-TABULADOR-ENCUESTA
-  ['Solo puedes manejar los precios de tu propia zona.', 'You can only manage prices for your own zone.'],
-  ['Tu lista todavía no tiene precios. Escribe al menos uno.', 'Your list has no prices yet. Enter at least one.'],
+  [
+    'Solo puedes manejar los precios de tu propia zona.',
+    'You can only manage prices for your own zone.',
+  ],
+  [
+    'Tu lista todavía no tiene precios. Escribe al menos uno.',
+    'Your list has no prices yet. Enter at least one.',
+  ],
   ['Esa encuesta no es de tu zona.', 'That survey is not from your zone.'],
   [
     'Ese enlace de encuesta no existe o ya no está activo.',
@@ -2825,10 +2831,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
     'You’re not at the pickup point yet. Get closer and try again.',
   ],
-  [
-    'Todavía no estás en el destino. Acércate al punto y vuelve a intentarlo.',
-    'You’re not at the destination yet. Get closer and try again.',
-  ],
+  ['¿El pasajero se bajó antes del destino?', 'Did the rider get off before the drop-off?'],
   [
     'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
     'Wait for your rider until the free waiting time is over.',

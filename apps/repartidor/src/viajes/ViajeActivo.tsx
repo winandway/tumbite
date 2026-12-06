@@ -3,7 +3,7 @@ import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, Switch, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, Switch, TextInput, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
@@ -27,6 +27,7 @@ import {
   AnchoDriver,
   BarraPasosDriver,
   BotonDriver,
+  HojaDriver,
   CodigoALaVistaDriver,
   TarjetaChatViaje,
   type UltimoMensajeViaje,
@@ -280,6 +281,8 @@ export function ViajeActivo({
   // C-VIAJE-PARADAS: «Saltar parada» pide un segundo toque.
   const [saltar, setSaltar] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  // C-VIAJE-DESTINO-TOLERANTE: lejos del destino, el servidor pregunta si el pasajero se bajó antes.
+  const [preguntaBajoAntes, setPreguntaBajoAntes] = useState(false);
   // M7 y C-CIERRE-VIAJE-QUEDA: lo que cobra al terminar (precio fijo + espera + lo que el pasajero
   // debía), tal como lo devolvió el servidor al cerrar; vive en el cierre del inicio.
   const respuesta = cierre?.viaje.id === viaje.id ? cierre.respuesta : null;
@@ -405,6 +408,10 @@ export function ViajeActivo({
       } catch (x) {
         // El paso no se hizo: el cierre se suelta y vuelve el viaje en curso (o el inicio).
         if (final) alCierre(null);
+        if (x instanceof ErrorApi && x.campo === 'confirmar_fuera_destino') {
+          setPreguntaBajoAntes(true);
+          return;
+        }
         setError(x instanceof ErrorApi ? x.message : String(x));
         // C-CODIGO-A-LA-VISTA: tras un código equivocado se relee el viaje (los intentos que quedan).
         if (!final) alCambiar();
@@ -1131,10 +1138,57 @@ export function ViajeActivo({
               ocupado={enviando}
               // Revisor (18 nov 2026): con lector de pantalla, cerrar pregunta antes.
               confirmar={esEnvio ? t.confirmarEntregar : t.confirmarTerminar}
-              alConfirmar={() => paso('terminar', esEnvio ? { pinEntrega } : {}, 'terminado')}
+              alConfirmar={() =>
+                paso(
+                  'terminar',
+                  esEnvio ? { pinEntrega } : { fueraDestino: 'preguntar' },
+                  'terminado',
+                )
+              }
             />
           </AccionFija>
         ) : null}
+        <Modal
+          visible={preguntaBajoAntes}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setPreguntaBajoAntes(false)}
+        >
+          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+            <HojaDriver testID="hoja-bajo-antes">
+              <View style={{ padding: 20, gap: 12 }}>
+                <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700' }}>
+                  {t.bajoAntes.titulo}
+                </Text>
+                <Text>{t.bajoAntes.texto}</Text>
+                {/* C-CERRAR-DESLIZANDO: también aquí el viaje se termina deslizando, nunca con un toque. */}
+                <Deslizador
+                  variante="accion"
+                  tono="neutro"
+                  testID="bajo-antes-si"
+                  texto={t.bajoAntes.deslizar}
+                  accionLector={t.bajoAntes.si}
+                  ocupado={enviando}
+                  confirmar={{
+                    pregunta: t.bajoAntes.titulo,
+                    si: t.bajoAntes.si,
+                    no: t.bajoAntes.no,
+                  }}
+                  alConfirmar={() => {
+                    setPreguntaBajoAntes(false);
+                    void paso('terminar', { fueraDestino: 'confirmado' }, 'terminado');
+                  }}
+                />
+                <BotonDriver
+                  testID="bajo-antes-no"
+                  variante="borde"
+                  texto={t.bajoAntes.no}
+                  alTocar={() => setPreguntaBajoAntes(false)}
+                />
+              </View>
+            </HojaDriver>
+          </View>
+        </Modal>
 
         {error ? (
           <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>

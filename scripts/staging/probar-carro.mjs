@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 // Divoox Carro de punta a punta (C-CARRO-GUION, 14 nov 2026) — Venezuela y EE. UU. Hermano de
 // probar-moto-venezuela.mjs: pide por la API, como las apps y el panel,
 //   El Vigía (VE-MER-ELVIGIA): el equipo abre Carro si hace falta → el taxista con saldo recarga en
@@ -75,7 +76,12 @@ const equipo = (m, r, c) => pedir(m, r, c, tokens.equipo);
 const pasajero = (m, r, c, cab) => pedir(m, r, c, tokens.cliente, cab);
 const taxistaVe = (m, r, c) => pedir(m, r, c, tokens.conductorVe);
 const taxistaUs = (m, r, c) => pedir(m, r, c, tokens.conductorUs);
-const paso = (token, op, nombre, cuerpo = {}) =>
+// C-VIAJE-DESTINO: el conductor queda en la recogida o en el destino antes de su paso.
+const paso = async (...a) => {
+  await ubicarEnElPaso(interno, a[1], a[2]);
+  return pasoSinLugar(...a);
+};
+const pasoSinLugar = (token, op, nombre, cuerpo = {}) =>
   pedir('POST', `/datos/conductor/operaciones/${op}/${nombre}`, cuerpo, token, {
     'idempotency-key': `car-${nombre}-${++n}-${VUELTA}`.slice(0, 80),
   });

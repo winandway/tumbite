@@ -52,7 +52,13 @@ import {
   puedeRecibirOferta,
   repartirOperaciones,
 } from '../operaciones';
-import { RADIO_DESTINO_VIAJE_M, RADIO_LLEGADA_M, llego, metrosEntre } from '@tumbite/compartido';
+import {
+  RADIO_DESTINO_VIAJE_M,
+  RADIO_LLEGADA_M,
+  llego,
+  metrosEntre,
+  radioConPrecision,
+} from '@tumbite/compartido';
 import { capturarCobroViaje, soltarCobroViaje } from '../viajesCobro';
 import {
   type TasaFijada,
@@ -80,6 +86,7 @@ import { contarViajeFidelidad } from '../saldoRegalos';
 import { aparatoDe } from './regalosDivoox';
 import { SQL_TARIFA_SERVICIO } from '../finanzas/quienPaga';
 import {
+  alerta,
   cerrarRegaloDeViaje,
   liberarRegalo,
   regaloDeOperacion,
@@ -637,6 +644,62 @@ const AVISO_DEL_PASO = new Map<string, PasoPasajero>([
   ['no-se-presento', 'no_show'],
 ]);
 
+/** Cómo terminó el viaje respecto del destino (C-VIAJE-DESTINO-TOLERANTE). */
+export type MotivoFinFuera = 'pasajero_bajo_antes' | 'ubicacion_vieja' | 'app_sin_confirmacion';
+export type FinViaje = {
+  lat: number | null;
+  lng: number | null;
+  distanciaM: number | null;
+  fuera: MotivoFinFuera | null;
+};
+
+/**
+ * C-VIAJE-DESTINO-TOLERANTE: decide cómo se termina. Dentro del radio (100 m más la precisión, tope
+ * 300 m) termina normal. Sin lectura reciente termina igual y queda marcado: una ubicación vieja no
+ * prueba que no llegó. Fuera del radio, la app nueva manda «preguntar» y recibe la pregunta; con
+ * «confirmado» termina marcado. La app vieja (sin el campo) nunca queda trabada: termina marcado.
+ */
+export function decidirFinViaje(
+  yo: { lat: number; lng: number; precision_m: number | null } | null | undefined,
+  destino: { lat: number; lng: number },
+  fueraDestino: unknown,
+): FinViaje {
+  if (!yo) return { lat: null, lng: null, distanciaM: null, fuera: 'ubicacion_vieja' };
+  const distanciaM = metrosEntre(yo, destino);
+  const base = { lat: yo.lat, lng: yo.lng, distanciaM };
+  if (distanciaM <= radioConPrecision(RADIO_DESTINO_VIAJE_M, yo.precision_m))
+    return { ...base, fuera: null };
+  if (fueraDestino === 'confirmado') return { ...base, fuera: 'pasajero_bajo_antes' };
+  if (fueraDestino === 'preguntar')
+    throw new ErrorDatos('¿El pasajero se bajó antes del destino?', 'confirmar_fuera_destino', 409);
+  return { ...base, fuera: 'app_sin_confirmacion' };
+}
+
+const DETALLE_FIN_FUERA = new Map<MotivoFinFuera, string>([
+  ['pasajero_bajo_antes', 'El conductor confirmó que el pasajero se bajó antes del destino'],
+  ['ubicacion_vieja', 'Terminado sin una ubicación reciente del conductor'],
+  ['app_sin_confirmacion', 'Terminado lejos del destino desde una app sin la pregunta'],
+]);
+
+/** Guarda el punto real de fin y, si fue fuera del destino, lo deja para revisión. */
+async function guardarFinViaje(db: D1Database, id: string, conductorId: string, f: FinViaje) {
+  await db
+    .prepare(
+      'UPDATE viajes SET fin_lat = ?, fin_lng = ?, fin_distancia_destino_m = ?, fin_fuera_destino = ? WHERE operacion_id = ?',
+    )
+    .bind(f.lat, f.lng, f.distanciaM, f.fuera, id)
+    .run();
+  if (!f.fuera) return;
+  await alerta(db, {
+    tipo: 'fin_fuera_destino',
+    operacionId: id,
+    conductorId,
+    detalle: `${DETALLE_FIN_FUERA.get(f.fuera) ?? f.fuera}${
+      f.distanciaM != null ? ` (a ${f.distanciaM} m del destino)` : ''
+    }.`,
+  });
+}
+
 const PASOS = new Map([
   ['llegue', { desde: 'asignado', hacia: 'conductor_llego' }],
   ['iniciar', { desde: 'conductor_llego', hacia: 'en_curso' }],
@@ -660,34 +723,45 @@ viajes.post(
     // empezar tiene que estar en el punto de recogida; al terminar, a 100 m o menos del destino. Antes
     // `terminar` no miraba dónde estaba: cualquiera aceptaba y terminaba en el mismo punto de recogida
     // sin haber ido a ninguna parte (el viaje de prueba con código 7304 lo hizo en 14 segundos).
+    // C-VIAJE-DESTINO-TOLERANTE (6 dic 2026, decisión de Gerencia): el radio suma la precisión que
+    // informa la app (tope 300 m); una lectura de más de 2 minutos no prueba que no llegó; y fuera
+    // del radio «Terminar» no da error: pregunta si el pasajero se bajó antes, termina igual (el
+    // precio no cambia) y deja el viaje marcado para revisión.
     const ubicacionFresca = () =>
       db
         .prepare(
-          "SELECT lat, lng FROM repartidores WHERE usuario_id = ? AND lat IS NOT NULL AND ubicacion_en > datetime('now', ?)",
+          `SELECT r.lat, r.lng,
+                  (SELECT x.precision_m FROM ubicaciones_recientes x WHERE x.usuario_id = r.usuario_id
+                    ORDER BY x.id DESC LIMIT 1) AS precision_m
+             FROM repartidores r
+            WHERE r.usuario_id = ? AND r.lat IS NOT NULL AND r.ubicacion_en > datetime('now', ?)`,
         )
         .bind(u.id, `-${MINUTOS_UBICACION_LLEGADA} minutes`)
-        .first<{ lat: number; lng: number }>();
+        .first<{ lat: number; lng: number; precision_m: number | null }>();
     if ((nombre === 'llegue' || nombre === 'iniciar') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
-      if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, RADIO_LLEGADA_M))
+      const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
+      if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
         throw new ErrorDatos(
           'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
           undefined,
           409,
         );
     }
+    let finViaje: FinViaje | null = null;
     if (
       nombre === 'terminar' &&
       op.estado === paso.desde &&
-      op.tipo_operacion === 'viaje_pasajero'
+      op.tipo_operacion === 'viaje_pasajero' &&
+      op.destino_lat != null &&
+      op.destino_lng != null
     ) {
-      const yo = await ubicacionFresca();
-      if (!llego(yo ?? null, { lat: op.destino_lat, lng: op.destino_lng }, RADIO_DESTINO_VIAJE_M))
-        throw new ErrorDatos(
-          'Todavía no estás en el destino. Acércate al punto y vuelve a intentarlo.',
-          undefined,
-          409,
-        );
+      const cuerpo = (await c.req.json().catch(() => ({}))) as { fueraDestino?: unknown };
+      finViaje = decidirFinViaje(
+        await ubicacionFresca(),
+        { lat: op.destino_lat, lng: op.destino_lng },
+        cuerpo?.fueraDestino,
+      );
     }
     if (nombre === 'no-se-presento' && op.estado === paso.desde) {
       let espera = ESPERA_GRATIS_S_POR_DEFECTO;
@@ -783,6 +857,7 @@ viajes.post(
       await avisarContactos(c, id).catch((e: unknown) =>
         console.error('viajes: aviso a contactos de confianza', e),
       );
+    if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
       const totalFinal = await cerrarCuentaViaje(c, id, u.id);
       // C-VIAJE-TARJETA: con tarjeta, se cobra al terminar (nunca más de lo autorizado).

@@ -87,6 +87,42 @@ diagnostico.use('/interno/diagnostico/*', async (c, next) => {
   await next();
 });
 
+/**
+ * C-VIAJE-DESTINO en los guiones (6 dic 2026): la carrera se empieza en la recogida y se termina a
+ * 100 m del destino. Los guiones de la vista previa y del sitio de pruebas no se mueven por la calle:
+ * antes de «llegué», «iniciar» y «terminar» ponen al conductor de ESE viaje en el punto que toca, como
+ * la prueba del servidor (`pruebas/conductorMoto.ts`). Solo en los sitios de pruebas (la vista previa
+ * y staging, nunca producción) y con el secreto del reloj, como toda ruta de diagnóstico.
+ */
+diagnostico.post('/interno/diagnostico/ubicar', async (c) => {
+  const d = (await c.req.json().catch(() => ({}))) as { operacionId?: string; paso?: string };
+  const db = base(c);
+  const v = await db
+    .prepare(
+      `SELECT o.conductor_id AS conductor, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng
+         FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+        WHERE v.operacion_id = ? AND o.conductor_id IS NOT NULL`,
+    )
+    .bind(String(d.operacionId ?? ''))
+    .first<{
+      conductor: string;
+      origen_lat: number;
+      origen_lng: number;
+      destino_lat: number;
+      destino_lng: number;
+    }>();
+  if (!v) return c.json({ ok: false });
+  const [lat, lng] =
+    d.paso === 'terminar' ? [v.destino_lat, v.destino_lng] : [v.origen_lat, v.origen_lng];
+  await db
+    .prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+    .bind(lat, lng, v.conductor)
+    .run();
+  return c.json({ ok: true });
+});
+
 type Caso = { nombre: string; ok: boolean; detalle?: string };
 const sufijo = () =>
   nuevoId()

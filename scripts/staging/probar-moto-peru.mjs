@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(URL_PRUEBAS);
@@ -109,7 +110,12 @@ const equipo = (m, r, c) => pedir(m, r, c, tokens.equipo);
 const pasajero = (m, r, c) => pedir(m, r, c, tokens.cliente);
 const yo = (m, r, c) => pedir(m, r, c, tokens.conductor);
 const sinSaldo = (m, r, c) => pedir(m, r, c, tokens.sinSaldo);
-const paso = (op, nombre, cuerpo = {}) =>
+// C-VIAJE-DESTINO: el conductor queda en la recogida o en el destino antes de su paso.
+const paso = async (...a) => {
+  await ubicarEnElPaso(interno, a[0], a[1]);
+  return pasoSinLugar(...a);
+};
+const pasoSinLugar = (op, nombre, cuerpo = {}) =>
   pedir('POST', `/datos/conductor/operaciones/${op}/${nombre}`, cuerpo, tokens.conductor, {
     'idempotency-key': `mtpe-${nombre}-${++n}-${VUELTA}`.slice(0, 80),
   });

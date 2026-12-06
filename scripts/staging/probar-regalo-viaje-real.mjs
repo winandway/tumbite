@@ -12,6 +12,7 @@
 // Uso: URL_PRUEBAS=https://staging.tumbite.com RELOJ_SECRETO=… node scripts/staging/probar-regalo-viaje-real.mjs
 import { createHash, randomBytes } from 'node:crypto';
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
 if (
@@ -60,7 +61,12 @@ const comoConductor = { authorization: `Bearer ${tokens.conductor}` };
 const comoEquipo = { authorization: `Bearer ${tokenEquipo}` };
 const casos = [];
 let n = 0;
-const paso = (id, nombre, cuerpo = {}) =>
+// C-VIAJE-DESTINO: el conductor queda en la recogida o en el destino antes de su paso.
+const paso = async (...a) => {
+  await ubicarEnElPaso(interno, a[0], a[1]);
+  return pasoSinLugar(...a);
+};
+const pasoSinLugar = (id, nombre, cuerpo = {}) =>
   pedir('POST', `/datos/conductor/operaciones/${id}/${nombre}`, cuerpo, {
     ...comoConductor,
     'idempotency-key': `rvr-${nombre}-${++n}-${sufijo}`,

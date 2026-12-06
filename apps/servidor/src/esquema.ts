@@ -552,6 +552,12 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['usuarios', 'fbclid', 'TEXT'],
   ['usuarios', 'team_code', 'TEXT'],
   ['usuarios', 'install_referrer', 'TEXT'],
+  // C-VIAJE-DESTINO-TOLERANTE (6 dic 2026): dónde terminó de verdad el viaje, a cuántos metros del
+  // destino, y si fue fuera del destino (pasajero_bajo_antes, ubicacion_vieja, app_sin_confirmacion).
+  ['viajes', 'fin_lat', 'REAL'],
+  ['viajes', 'fin_lng', 'REAL'],
+  ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
+  ['viajes', 'fin_fuera_destino', 'TEXT'],
 ];
 
 /**
