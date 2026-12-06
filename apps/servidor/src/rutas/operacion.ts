@@ -179,6 +179,7 @@ import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from 
 import { ofertasPractica, practicaActiva } from '../entregaPractica';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
   CON_AJUSTE,
   CON_EVIDENCIAS,
@@ -2015,9 +2016,102 @@ const sumarRecorrido = (db: D1Database, conductorId: string, metros: number) =>
     )
     .bind(metros, conductorId);
 
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026): la app manda el viaje con su ubicación. Si ese viaje ya no es
+ * suyo (el pasajero canceló o pidió otro), se rechaza con el código `viaje_no_es_tuyo` y la app pone
+ * la pantalla roja «Esta carrera ya no es tuya, no vayas». Sin el campo (apps viejas), como siempre.
+ */
+const conViaje = { viajeId: z.string().min(8).max(64).optional() };
+
+async function exigirViajeSuyo(db: D1Database, conductorId: string, viajeId: string | undefined) {
+  if (!viajeId) return;
+  const es = await db
+    .prepare(
+      `SELECT 1 FROM operaciones WHERE id = ? AND conductor_id = ?
+          AND estado_general IN ('asignada', 'en_curso')`,
+    )
+    .bind(viajeId, conductorId)
+    .first();
+  if (!es)
+    throw new ErrorDatos(
+      'Esta carrera ya no es tuya. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
+}
+
+/** Puntos que la app guardó sin señal y manda juntos al volver (tope por envío). */
+export const MAX_PUNTOS_LOTE = 300;
+
 operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
-  const d = await leerCuerpo(c, puntoConPrecision);
+  const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
+  await exigirViajeSuyo(db, u.id, d.viajeId);
+  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+});
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR: el lote de puntos que el celular guardó mientras no tenía internet (en
+ * orden, el más nuevo al final). El más nuevo pasa por el camino de siempre (si ya es viejo, no cuenta
+ * como señal: C-LATIDO-UBICACION); los anteriores suman al recorrido real del viaje en curso lo que la
+ * línea recta no cuenta (C-REGALO-VIAJE-REAL). Nada cambia de dueño por llegar tarde.
+ */
+operacion.post('/repartidor/ubicaciones', async (c) => {
+  const { u, db, ficha } = await miFicha(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      puntos: z.array(puntoConPrecision).min(1).max(MAX_PUNTOS_LOTE),
+      ...conViaje,
+    }),
+  );
+  await exigirViajeSuyo(db, u.id, d.viajeId);
+  const buenos = d.puntos.filter((p) => !p.simulada);
+  const ultimo = d.puntos.at(-1)!;
+  if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
+    const extra = recorridoDeMas(
+      { lat: Number(ficha.lat), lng: Number(ficha.lng) },
+      buenos.map((p) => ({ lat: p.lat, lng: p.lng })),
+    );
+    if (extra > 0) await sumarRecorrido(db, u.id, extra).run();
+  }
+  return c.json({
+    ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
+    recibidos: d.puntos.length,
+  });
+});
+
+/**
+ * Lo que el camino por los puntos del lote recorre de más sobre la línea recta desde la posición
+ * guardada hasta el último (esa recta ya la suma `tramoRecorrido`). Solo tramos de verdad: el temblor
+ * del GPS no cuenta y un salto imposible (más de 2 km entre dos puntos seguidos) se descarta.
+ */
+export function recorridoDeMas(
+  desde: { lat: number; lng: number },
+  puntos: { lat: number; lng: number }[],
+): number {
+  let camino = 0;
+  let previo = desde;
+  for (const p of puntos) {
+    const m = metrosEntre(previo, p);
+    if (m > 2000) continue;
+    if (m >= MOVIDO_MIN_M) camino += m;
+    previo = p;
+  }
+  const ultimo = puntos.at(-1);
+  const recta = ultimo ? metrosEntre(desde, ultimo) : 0;
+  return Math.max(0, Math.round(camino - (recta >= MOVIDO_MIN_M ? recta : 0)));
+}
+
+async function recibirUbicacion(
+  c: Ctx,
+  uid: string,
+  db: D1Database,
+  ficha: Record<string, unknown>,
+  d: z.infer<typeof puntoConPrecision>,
+) {
+  const u = { id: uid };
   // G2: una ubicación que el propio celular marca como simulada no se guarda ni cuenta; queda
   // anotada en el pedido activo para que soporte la vea.
   if (d.simulada) {
@@ -2029,11 +2123,11 @@ operacion.post('/repartidor/ubicacion', async (c) => {
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_simulado', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return c.json({ ok: true, simulada: true });
+    return { ok: true, simulada: true };
   }
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
-  if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return c.json({ ok: true, lecturaVieja: true });
+  if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
   const { muestras, salto } = await guardarMuestra(db, u.id, d);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
@@ -2045,7 +2139,7 @@ operacion.post('/repartidor/ubicacion', async (c) => {
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return c.json({ ok: true, salto: true });
+    return { ok: true, salto: true };
   }
   if (hayQueReescribirPosicion(ficha, d)) {
     const aqui = await cobertura(db, d.lat, d.lng);
@@ -2084,8 +2178,8 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   );
   if (c.env.ESPERAR_DESPUES) c.env.ESPERAR_DESPUES(llegada);
   else await llegada;
-  return c.json({ ok: true });
-});
+  return { ok: true };
+}
 
 /**
  * Reparto: cada pedido listo para buscar repartidor se ofrece primero al más CERCANO al restaurante.

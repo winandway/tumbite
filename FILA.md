@@ -12,6 +12,15 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Un viaje, un conductor (6 dic 2026, emergencia autorizada por Richard vía Gerencia) — todos los países · rama `fase-viaje-sin-senal-no-se-quita`, sin fusionar
+
+- [x] [para: desarrollador] C-UN-VIAJE-UN-CONDUCTOR: la falta de GPS no quita un viaje aceptado; señal débil al pasajero; cola de puntos en Driver; 409 `viaje_no_es_tuyo`; pantalla roja; pedido repetido devuelve la activa.
+- [ ] [para: revisor-calidad] Revisar C-UN-VIAJE-UN-CONDUCTOR una vez antes de fusionar (servidor, Driver, app de clientes, `schema.sql`).
+- [ ] [para: desarrollador] Crear y mandar a aprobar en Meta las plantillas `divoox_driver_sigues_en_camino` y `divoox_driver_carrera_ya_no_es_tuya` (es y en); retirar las pendientes `divoox_driver_sin_ubicacion` y `divoox_driver_viaje_quitado`.
+- [ ] [para: desarrollador] Capturas de Docs (es en El Vigía, en en Novi) de la señal débil del pasajero, la pantalla roja de Driver y el aviso de carrera activa, en las guías de avisos.
+- [ ] [para: desarrollador] «Pedir otra para otra persona» en el aviso de carrera activa: hoy el servidor permite una carrera activa por tipo; hace falta pedir a nombre de otra persona (estándar de Uber «pedir para alguien más») antes de mostrar el botón.
+- [ ] [para: tiendas-lanzamientos] Compilar Driver y Divoox con este cambio, con el APTO del auditor de tiendas, al fusionar a main.
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).

@@ -3,6 +3,8 @@ import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
 import { avisarPasoViaje } from '../avisosViaje';
+import { MOTIVO_CLIENTE_PIDIO_OTRO, senalDelConductor } from '../unViajeUnConductor';
+import { enIdiomaDePeticion, idiomaDeLaPeticion } from '../mensajesEn';
 import { leerLlegada, llegadaParaMostrar } from '../llegadaEstimada';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
@@ -76,6 +78,7 @@ import { DIAS_VENCE_PRONTO, detalleSaldo } from '../saldoLotes';
 import { bienvenidaPendiente } from '../saldoRegalos';
 import {
   comisionConductor,
+  devolverReservaViaje,
   devolverReservasViaje,
   exigirComisionEnMoneda,
 } from '../finanzas/conductor';
@@ -1220,9 +1223,21 @@ viajesPasajero.post('/viajes', async (c) => {
       .bind(cot.id)
       .first<{ operacion_id: string }>();
     if (otra) return c.json({ viaje: { id: otra.operacion_id } });
-    throw new ErrorDatos(
-      esEnvio ? 'Ya tienes un envío en curso.' : 'Ya tienes un viaje en curso.',
-      undefined,
+    // C-UN-VIAJE-UN-CONDUCTOR: nunca un pedido repetido. Con una carrera activa, se rechaza y se
+    // devuelve esa carrera (con su conductor y su placa) para que la app la muestre: «Ya tienes una
+    // carrera en camino con …» y «Ver mi carrera».
+    const activa = await carreraActiva(db, u.id, tipo);
+    const mensaje = esEnvio ? 'Ya tienes un envío en curso.' : 'Ya tienes un viaje en curso.';
+    if (!activa) throw new ErrorDatos(mensaje, undefined, 409);
+    return c.json(
+      {
+        error: enIdiomaDePeticion(
+          mensaje,
+          idiomaDeLaPeticion((n) => c.req.header(n)),
+        ),
+        codigo: CODIGO_CARRERA_ACTIVA,
+        viaje: activa,
+      },
       409,
     );
   }
@@ -1346,6 +1361,9 @@ export async function avisarDestinatario(
 
 type FilaViajeCliente = FilaRegaloPasajero & {
   recogida_guardada?: number | null;
+  /** C-UN-VIAJE-UN-CONDUCTOR: minutos desde la última ubicación del conductor (señal débil). */
+  min_sin_ubicacion?: number | null;
+  conductor_ubicacion_en?: string | null;
   ref_tasa: number | null;
   ref_fecha: string | null;
   ref_monto: number | null;
@@ -1425,6 +1443,8 @@ async function viajeDelCliente(
               (SELECT us.apartado FROM usos_saldo_divoox us WHERE us.operacion_id = o.id AND us.estado = 'liberado') AS saldo_devuelto,
               (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km_oferta,
               d.ubicacion_en >= datetime('now', '-2 minutes') AS conductor_gps_fresco,
+              (julianday('now') - julianday(d.ubicacion_en)) * 1440 AS min_sin_ubicacion,
+              d.ubicacion_en AS conductor_ubicacion_en,
               (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
                  AND dp.creado_en >= date('now')) AS cobradas_hoy,
               ${COLUMNAS_REGALO_PASAJERO}
@@ -1562,8 +1582,15 @@ function viajePublico(f: FilaViajeCliente) {
             },
             llegadaMin: minutosEstimados(f, t),
             foto: f.conductor_foto === 1,
+            // C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación, con los
+            // minutos y la hora del último punto (el mapa lo deja donde se vio por última vez).
+            senal: senalDelConductor(f.estado, f.min_sin_ubicacion),
+            ubicacionEn: f.conductor_ubicacion_en ?? null,
           }
         : null,
+    // C-UN-VIAJE-UN-CONDUCTOR: antes de empezar, el pasajero puede pedir otro conductor (el viaje
+    // vuelve a buscar sin cargo y este conductor ya no lo recibe).
+    puedePedirOtro: ['asignado', 'conductor_llego'].includes(f.estado),
     // C-PAGO-MOVIL-VIAJE: a quién se le paga y si el conductor ya confirmó que le llegó.
     pagoMovil: esPagoACelular(f.metodo_pago)
       ? {
@@ -1874,6 +1901,105 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
     .bind(deudaId, u.id, id, cargo, f.moneda, id)
     .run();
   return c.json({ ok: true, cargo, ...(await despuesDelCargo(c.env, db, u.id, deudaId)) });
+});
+
+/** C-UN-VIAJE-UN-CONDUCTOR: código estable de «ya tienes una carrera activa» (no se crea otra). */
+export const CODIGO_CARRERA_ACTIVA = 'carrera_activa';
+
+/** La carrera activa del pasajero, con lo que reconoce en la calle: nombre de pila y placa. */
+async function carreraActiva(
+  db: D1Database,
+  clienteId: string,
+  tipo: 'viaje_pasajero' | 'envio_paquete',
+) {
+  const f = await db
+    .prepare(
+      `SELECT o.id, o.servicio_id, v.estado, u.nombre, h.placa, h.marca, h.modelo
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+         LEFT JOIN usuarios u ON u.id = o.conductor_id
+         LEFT JOIN vehiculos h ON h.id = o.vehiculo_id
+        WHERE o.cliente_id = ? AND o.tipo_operacion = ? AND o.estado_general IN ${ESTADOS_ACTIVOS}
+        ORDER BY o.creado_en DESC LIMIT 1`,
+    )
+    .bind(clienteId, tipo)
+    .first<{
+      id: string;
+      servicio_id: string;
+      estado: string;
+      nombre: string | null;
+      placa: string | null;
+      marca: string | null;
+      modelo: string | null;
+    }>();
+  if (!f) return null;
+  return {
+    id: f.id,
+    servicio: f.servicio_id,
+    estado: f.estado,
+    conductor: f.nombre
+      ? {
+          nombre: f.nombre.trim().split(/\s+/)[0] ?? '',
+          placa: f.placa ?? '',
+          vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
+        }
+      : null,
+  };
+}
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026): «Buscar otro conductor». Antes de empezar, el pasajero puede
+ * soltar a su conductor (por ejemplo, si lleva minutos sin señal). Es la única forma, aparte de que
+ * el conductor lo suelte o el pasajero cancele, de que un viaje aceptado cambie de conductor. Sin
+ * cargo. El viaje vuelve a buscar, este conductor ya no lo recibe (su oferta queda rechazada) y al
+ * instante ve «Esta carrera ya no es tuya, no vayas» (aviso por la app y WhatsApp de respaldo).
+ */
+viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
+  const u = exigir(c, 'cliente');
+  const db = base(c);
+  const id = c.req.param('id');
+  const clave = claveDe(c, 'otro-conductor', id);
+  const f = await viajeDelCliente(db, u.id, id);
+  if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  // Reintento de la misma solicitud: la misma respuesta.
+  const hecho = await db
+    .prepare('SELECT 1 FROM eventos_operacion WHERE idempotencia = ?')
+    .bind(clave)
+    .first();
+  if (hecho) return c.json({ ok: true });
+  if (f.estado !== 'asignado' && f.estado !== 'conductor_llego')
+    throw new ErrorDatos(
+      f.estado === 'en_curso'
+        ? 'El viaje ya empezó: ya no se puede cambiar de conductor.'
+        : 'Este viaje ya no tiene conductor asignado. Actualiza la pantalla.',
+      undefined,
+      409,
+    );
+  const conductor = await db
+    .prepare('SELECT conductor_id FROM operaciones WHERE id = ?')
+    .bind(id)
+    .first<{ conductor_id: string | null }>();
+  const ok = await cambiarEstadoViaje(db, {
+    operacionId: id,
+    desde: f.estado,
+    hacia: 'buscando',
+    actor: 'cliente',
+    actorId: u.id,
+    clave,
+    motivo: MOTIVO_CLIENTE_PIDIO_OTRO,
+  });
+  if (!ok) throw new ErrorDatos('El viaje cambió. Actualiza la pantalla.', undefined, 409);
+  if (conductor?.conductor_id) {
+    // C-AVISOS-VIAJE: el conductor sabe al instante que ya no es suya (pantalla roja en su app).
+    await avisarPasoViaje(c.env, db, id, 'otro_conductor_pedido', {
+      conductorId: conductor.conductor_id,
+    });
+    // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo).
+    await devolverReservaViaje(db, id, conductor.conductor_id, MOTIVO_CLIENTE_PIDIO_OTRO);
+  }
+  await repartirOperaciones(c.env, db).catch((e: unknown) =>
+    console.error('viajes: despacho al pedir otro conductor', e),
+  );
+  return c.json({ ok: true });
 });
 
 /** C-VIAJE-PROPINA: propina después del viaje, con la tarjeta guardada (como Uber y Comida). */

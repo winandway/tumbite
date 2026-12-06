@@ -173,7 +173,7 @@ describe('C-AVISOS-COMIDA · el restaurante', () => {
 });
 
 describe('C-AVISOS-COMIDA · el conductor', () => {
-  it('sin señal 10 minutos: el sistema le quita el pedido y se lo dice (antes solo el equipo)', async () => {
+  it('C-UN-VIAJE-UN-CONDUCTOR: sin señal 10 minutos el pedido SIGUE siendo suyo y se le pregunta «¿Sigues en camino?», una vez', async () => {
     const { m, conConductor, avisos } = await escenario();
     const { id, rep } = await conConductor();
     await m.DB.prepare(
@@ -183,10 +183,14 @@ describe('C-AVISOS-COMIDA · el conductor', () => {
       .run();
     await vigilarPedidos({ DB: m.DB, STRIPE_SECRET_KEY: 'sk_test_x' } as unknown as Env, m.DB, id);
     await vigilarPedidos({ DB: m.DB, STRIPE_SECRET_KEY: 'sk_test_x' } as unknown as Env, m.DB, id);
-    const a = await avisos(rep.id, 'soltado_sin_senal');
+    const a = await avisos(rep.id, 'sin_senal_sigue');
     expect(a).toHaveLength(1);
-    expect(a[0]!.titulo_es).toBe('Te quitamos el pedido de Sabor Prueba');
-    expect(a[0]!.cuerpo_es).toContain('otro conductor');
+    expect(a[0]!.titulo_es).toBe('¿Sigues en camino?');
+    expect(a[0]!.cuerpo_es).toContain('sigue siendo tuyo');
+    const fila = await m.DB.prepare('SELECT repartidor_id FROM pedidos WHERE id = ?')
+      .bind(id)
+      .first<{ repartidor_id: string | null }>();
+    expect(fila?.repartidor_id).toBe(rep.id);
   });
 
   it('soporte le quita el pedido: se lo dice', async () => {
@@ -225,7 +229,7 @@ describe('C-AVISOS-COMIDA · los textos', () => {
       expect(`${a.titulo} ${a.cuerpo}`).not.toMatch(/\$|\d+[.,]\d{2}|repartidor/);
       expect(a.titulo.length).toBeGreaterThan(5);
     }
-    expect(AVISOS_COMIDA.conductorSinSenal('es', 'Local').cuerpo).toContain('conductor');
+    expect(AVISOS_COMIDA.conductorSinSenal('es', 'Local').cuerpo).toContain('sigue siendo tuyo');
   });
 });
 

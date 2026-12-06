@@ -104,6 +104,8 @@ const T = {
       paquete_recogido: 'Paquete recogido',
       destino_cambiado: 'El pasajero cambió el destino',
       reclamo_abierto: 'Se abrió un reclamo',
+      // C-UN-VIAJE-UN-CONDUCTOR: el aviso informativo al conductor a los 3 minutos sin ubicación.
+      aviso_sigues_en_camino: 'Preguntamos al conductor si sigue en camino (sin ubicación)',
     } as Record<string, string>,
     estadosTicket: { abierto: 'Abierto', respondido: 'Respondido', cerrado: 'Cerrado' } as Record<
       string,
@@ -185,6 +187,7 @@ const T = {
       paquete_recogido: 'Package picked up',
       destino_cambiado: 'The rider changed the destination',
       reclamo_abierto: 'A claim was opened',
+      aviso_sigues_en_camino: 'We asked the driver if they’re still on the way (no location)',
     } as Record<string, string>,
     estadosTicket: { abierto: 'Open', respondido: 'Replied', cerrado: 'Closed' } as Record<
       string,

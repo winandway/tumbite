@@ -67,6 +67,9 @@ export const AVISO = {
   saldoCargado: 'divoox_saldo_cargado',
   llamadoConectarse: 'divoox_driver_zona_ocupada',
   bonoMeta: 'divoox_driver_bono_meta',
+  // C-UN-VIAJE-UN-CONDUCTOR: respaldo del aviso al conductor sin avisos de Driver en el celular.
+  conductorSiguesEnCamino: 'divoox_driver_sigues_en_camino',
+  conductorCarreraYaNoEsTuya: 'divoox_driver_carrera_ya_no_es_tuya',
   // C-AGENTE-SOLO-CELULAR: bienvenida del Agente Divoox con el enlace a su panel.
   agenteBienvenida: 'divoox_agente_bienvenida',
   // C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo.
@@ -340,6 +343,38 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 You reached the goal {{2}} and your {{3}} bonus was added to your Divoox balance. You can see it in Earnings, in the app.',
       ejemplos: ['Maria', '20 trips this week', '$5.00'],
+    },
+  ),
+  // ───────── Un viaje, un conductor (C-UN-VIAJE-UN-CONDUCTOR, 6 dic 2026): solo cuando su celular no
+  // tiene avisos activos de Divoox Driver; si los tiene, el aviso va por la app. Ninguno quita nada
+  // por falta de señal: el primero solo informa y el segundo sale cuando el pasajero canceló o pidió
+  // otro conductor.
+  par(
+    AVISO.conductorSiguesEnCamino,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 ¿Sigues en camino? No recibimos tu ubicación. El viaje sigue siendo tuyo: cuando vuelva la señal, abre Divoox Driver para que el pasajero te vea.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Are you still on your way? We’re not getting your location. The trip is still yours: when your signal is back, open Divoox Driver so the rider can see you.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.conductorCarreraYaNoEsTuya,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Esta carrera ya no es tuya, no vayas a la recogida. {{2}} Quedas libre para recibir otros viajes en Divoox Driver.',
+      ejemplos: ['María', 'El pasajero canceló.'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 This trip is no longer yours, don’t go to the pickup. {{2}} You can take other trips in Divoox Driver.',
+      ejemplos: ['Maria', 'The rider canceled.'],
     },
   ),
   // ───────── Agentes Divoox (C-AGENTE-SOLO-CELULAR)

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
   kmMaximoDe,
   type DesgloseViaje,
@@ -485,7 +486,13 @@ paradasViaje.post('/viajes/:id/paradas', async (c) => {
 async function viajeDelConductor(db: D1Database, id: string, conductorId: string) {
   const v = await viajeParaCambiar(db, id);
   if (!v || v.conductor_id !== conductorId)
-    throw new ErrorDatos('Este viaje ya no está asignado a ti.', undefined, 404);
+    // C-UN-VIAJE-UN-CONDUCTOR: quien ya no es el dueño recibe el código de la pantalla roja.
+    throw new ErrorDatos(
+      'Esta carrera ya no es tuya. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
   return v;
 }
 

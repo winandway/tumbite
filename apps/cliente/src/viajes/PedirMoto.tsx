@@ -63,6 +63,7 @@ import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
 import { InvitacionFotoEntrada } from './FotoEntradaViaje';
 import { MetodoPago } from './MetodoPago';
+import { AvisoCarreraActiva, type CarreraActiva, carreraActivaDe } from './AvisoCarreraActiva';
 import {
   EditorParadas,
   PARADAS_SIN_SABER,
@@ -98,6 +99,8 @@ export function PedirMoto({
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
+  // C-UN-VIAJE-UN-CONDUCTOR: la carrera activa que devolvió el servidor al no crear una repetida.
+  const [carreraActiva, setCarreraActiva] = useState<CarreraActiva | null>(null);
   const textosRegalo = enIdioma(TEXTOS_REGALO, idioma);
   const b = useBorrador({
     formulario: servicio,
@@ -469,6 +472,14 @@ export function PedirMoto({
       await b.limpiar();
       alPedir(r.viaje.id);
     } catch (x) {
+      // C-UN-VIAJE-UN-CONDUCTOR: ya tenía una carrera activa; el servidor no creó otra. Se dice
+      // primero, con su conductor y su placa, y «Ver mi carrera».
+      const activa = carreraActivaDe(x);
+      if (activa) {
+        setVerPago(false);
+        setCarreraActiva(activa);
+        return;
+      }
       // C-METODO-PAGO-PANTALLA: el error se dice en la pantalla de pago, que sigue abierta con todo lo
       // elegido (p. ej. Pago Móvil ya no disponible: la nueva cotización lo apaga y pasa a Efectivo).
       setErrorPago(x instanceof ErrorApi ? x.message : String(x));
@@ -810,6 +821,15 @@ export function PedirMoto({
             cerca={recogida}
           />
         ) : null}
+        <AvisoCarreraActiva
+          carrera={carreraActiva}
+          idioma={idioma}
+          alCerrar={() => setCarreraActiva(null)}
+          alVer={(c) => {
+            setCarreraActiva(null);
+            alPedir(c.id);
+          }}
+        />
         <Modal
           visible={buscando != null}
           animationType="slide"

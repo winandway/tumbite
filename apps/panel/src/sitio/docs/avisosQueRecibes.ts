@@ -49,7 +49,8 @@ const ES: Tres = {
       'Además de tus ofertas, te avisamos cuando te queda poco saldo para la comisión, cuando un pedido se cancela o se te quita, y cuando te recargan. Cada clase de aviso tiene su sonido, y el de pánico es fuerte y distinto de todos.',
     explicacion: [
       'Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona.',
-      'Si estás conectado con un pedido y tu celular deja de mandar tu ubicación por 10 minutos antes de llegar al restaurante, se lo ofrecemos a otro conductor y te llega «Te quitamos el pedido», para que revises tu conexión y tu GPS. Si soporte te quita o cancela un pedido, también te avisamos.',
+      'Lo que aceptaste es tuyo: perder la señal nunca te quita un viaje, un envío ni un pedido. Si tu celular deja de mandar tu ubicación unos minutos, te llega «¿Sigues en camino?» solo para avisarte; la app guarda tu recorrido y lo manda en cuanto vuelve la señal.',
+      'Un viaje o un envío aceptado solo deja de ser tuyo si tú lo sueltas, o si el pasajero cancela o pide otro conductor. En ese momento te llega «Esta carrera ya no es tuya, no vayas» y la app lo muestra en rojo a pantalla completa, también al volver la señal. Si tu celular no tiene los avisos de Divoox Driver encendidos, te lo mandamos por WhatsApp. Si soporte te quita o cancela un pedido, también te avisamos.',
       'Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo.',
       'Las recargas, los cobros con el Gerente de Zona y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar» (donde el celular lo permite) y se repite unos minutos hasta que lo abres.',
       'Todo queda en la campana de la app con su hora.',
@@ -75,7 +76,8 @@ const ES: Tres = {
     pasos: [
       'Permite los avisos de Divoox Driver la primera vez que abras la app.',
       'Cuando te llegue «Te queda saldo para…», toca «Ver mi saldo» en el inicio para recargar o acude al Gerente de Zona.',
-      'Si te llega «Te quitamos el pedido», revisa tu conexión y que el GPS esté encendido.',
+      'Si te llega «¿Sigues en camino?», sigue tu camino y abre Divoox Driver cuando tengas señal: el viaje sigue siendo tuyo.',
+      'Si ves «Esta carrera ya no es tuya, no vayas», no vayas a la recogida y toca «Entendido» para recibir otras ofertas.',
       'Toca la campana para ver todos tus avisos.',
     ],
     nota: 'Los sonidos propios (dinero y pánico) suenan con la versión más reciente de Divoox Driver; con una versión anterior, los avisos te llegan igual con el sonido de siempre.',
@@ -154,7 +156,8 @@ const EN: Tres = {
       'Besides your offers, we notify you when your balance for the commission is running low, when an order is canceled or taken off your list, and when you top up. Each kind of notification has its own sound, and the panic one is loud and unlike any other.',
     explicacion: [
       'Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager.',
-      'If you’re online with an order and your phone stops sending your location for 10 minutes before you reach the restaurant, we offer it to another driver and you get “We took the order off your list,” so you can check your connection and GPS. If support takes an order off your list or cancels it, we let you know too.',
+      'What you accept is yours: losing signal never takes a ride, delivery, or order off your list. If your phone stops sending your location for a few minutes, you get “Are you still on your way?” just to let you know; the app saves your route and sends it as soon as your signal is back.',
+      'An accepted ride or delivery only stops being yours if you release it, or if the rider cancels or asks for another driver. Right then you get “This ride is no longer yours. Don’t go.” and the app shows it in red, full screen, also when your signal comes back. If Divoox Driver notifications are off on your phone, we send it to you on WhatsApp. If support takes an order off your list or cancels it, we let you know too.',
       'When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips.',
       'Top-ups, cash-outs with your Zone Manager, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows up even in “do not disturb” (where your phone allows it), and repeats for a few minutes until you open it.',
       'Everything stays in the app’s bell with its time.',
@@ -180,7 +183,8 @@ const EN: Tres = {
     pasos: [
       'Allow Divoox Driver notifications the first time you open the app.',
       'When you get “Balance for … more trips,” tap “View my balance” on the home screen to top up, or go to your Zone Manager.',
-      'If you get “We took the order off your list,” check your connection and that GPS is on.',
+      'If you get “Are you still on your way?”, keep going and open Divoox Driver when you have signal: the ride is still yours.',
+      'If you see “This ride is no longer yours. Don’t go.”, don’t go to the pickup and tap “Got it” to get new offers.',
       'Tap the bell to see all your notifications.',
     ],
     nota: 'The special sounds (money and panic) play on the latest version of Divoox Driver; on an earlier version, notifications still arrive with the usual sound.',

@@ -20,6 +20,7 @@ export * from './calculadora';
 export * from './llegada';
 export * from './latidoUbicacion';
 export * from './rastreoConductor';
+export * from './colaPuntosGps';
 export * from './decisionesMercado';
 export * from './huellaPedido';
 export * from './cuerpoPedido';

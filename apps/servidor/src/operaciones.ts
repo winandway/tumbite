@@ -1,5 +1,6 @@
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
+import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
 import { liberarRegalo } from './regalosDivoox';
 import { liberarSaldoViaje } from './saldoCliente';
 import type { Env } from './env';
@@ -18,7 +19,7 @@ import {
   vehiculoLlevaPaquete,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
-import { comisionConductor, devolverReservaViaje } from './finanzas/conductor';
+import { comisionConductor } from './finanzas/conductor';
 import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
@@ -72,8 +73,6 @@ const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
   ['moto', 'ride'],
   ['carro', 'car'],
 ]);
-/** Sin ubicación por este tiempo, un viaje asignado (sin iniciar) vuelve a buscar conductor. */
-export const MINUTOS_SIN_SENAL = 5;
 /** Cuánto busca conductor un viaje antes de cerrarse como «sin conductor» (M2). */
 export const MINUTOS_SIN_CONDUCTOR = 10;
 /** Ubicación más vieja que esto no cuenta para ofrecer. */
@@ -648,35 +647,18 @@ export async function repartirOperaciones(
       "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now') WHERE estado = 'ofrecida' AND expira_en <= datetime('now')",
     )
     .run();
-  // Recuperación: un conductor sin señal no deja un viaje secuestrado.
-  const { results: sinSenal } = await db
-    .prepare(
-      `SELECT v.operacion_id, o.conductor_id FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
-         JOIN repartidores d ON d.usuario_id = o.conductor_id
-        WHERE v.estado = 'asignado' AND (d.ubicacion_en IS NULL OR d.ubicacion_en < datetime('now', ?))
-          AND v.asignado_en < datetime('now', ?)`,
-    )
-    .bind(`-${MINUTOS_SIN_SENAL} minutes`, `-${MINUTOS_SIN_SENAL} minutes`)
-    .all<{ operacion_id: string; conductor_id: string }>();
-  let liberados = 0;
-  for (const s of sinSenal) {
-    const ok = await cambiarEstadoViaje(db, {
-      operacionId: s.operacion_id,
-      desde: 'asignado',
-      hacia: 'buscando',
-      actor: 'sistema',
-      actorId: null,
-      clave: `sin-senal:${s.operacion_id}:${s.conductor_id}:${Date.now()}`,
-      motivo: 'sin_senal',
-    });
-    if (ok) {
-      liberados++;
-      // C-AVISOS-VIAJE: el pasajero sabe que le buscamos otro conductor.
-      await avisarPasoViaje(env, db, s.operacion_id, 'sin_senal');
-      // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo).
-      await devolverReservaViaje(db, s.operacion_id, s.conductor_id, 'sin_senal');
-    }
-  }
+  // C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): la falta de ubicación NUNCA quita un viaje
+  // aceptado (antes, a los 5 minutos, volvía a «buscando»). Solo cambia de conductor si él lo suelta o
+  // si el pasajero cancela o pide otro. A los 3 minutos sin ubicación, UN aviso informativo al
+  // conductor («¿Sigues en camino?»); el pasajero ve «señal débil» desde los 2 (viajesPasajero.ts).
+  if (env)
+    for (const s of await viajesPorAvisarSiguesEnCamino(db))
+      await avisarSiguesEnCamino(env, db, {
+        operacionId: s.operacion_id,
+        conductorId: s.conductor_id,
+        servicioId: s.servicio_id,
+        zonaId: s.zona_id,
+      });
   // M2: un viaje que lleva demasiado buscando (desde que empezó a buscar, también tras una
   // liberación) se cierra como «sin conductor» y el pasajero lo ve en vez de esperar para siempre.
   // C-VIAJE-PROGRAMADO: un viaje reservado empieza a buscar unos minutos antes de su hora; se
@@ -969,7 +951,7 @@ export async function repartirOperaciones(
         ),
       ).catch((x: unknown) => console.error('operaciones: aviso de la oferta', x));
   }
-  return { ofrecidas, liberados };
+  return { ofrecidas };
 }
 
 /** Los disparadores que sostienen la exclusividad (esquemaFase3.ts). Si falta uno, la salud lo dice. */

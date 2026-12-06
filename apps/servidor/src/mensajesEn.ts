@@ -724,6 +724,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'This request is missing its key. Please update the app.',
   ],
   ['Este viaje ya no está asignado a ti.', 'This trip is no longer assigned to you.'],
+  [
+    'Esta carrera ya no es tuya. No vayas a la recogida.',
+    'This ride is no longer yours. Don’t go to the pickup.',
+  ],
+  [
+    'Este envío ya no es tuyo. No vayas a la recogida.',
+    'This delivery is no longer yours. Don’t go to the pickup.',
+  ],
   ['Otro conductor ya tomó este viaje.', 'Another driver already took this trip.'],
   ['Este viaje ya no se puede soltar.', 'This trip can no longer be released.'],
   [
@@ -2821,6 +2829,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'The price expired. Get a new quote for the ride.',
   ],
   ['Ya tienes un viaje en curso.', 'You already have a ride in progress.'],
+  [
+    'El viaje ya empezó: ya no se puede cambiar de conductor.',
+    'The ride already started: you can’t change drivers anymore.',
+  ],
+  [
+    'Este viaje ya no tiene conductor asignado. Actualiza la pantalla.',
+    'This ride no longer has a driver assigned. Refresh the screen.',
+  ],
   ['Ese viaje no existe.', 'That ride doesn’t exist.'],
   [
     'El viaje ya empezó: ya no se puede cancelar desde la app.',

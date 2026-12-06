@@ -21,7 +21,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
-import { detenerUbicacionFondo, fijarModoRastreo, iniciarUbicacionFondo } from './ubicacionFondo';
+import {
+  alPerderViaje,
+  detenerUbicacionFondo,
+  enviarUbicacionConCola,
+  fijarModoRastreo,
+  fijarViajeRastreado,
+  iniciarUbicacionFondo,
+} from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
@@ -42,6 +49,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
   ErrorApi,
+  esViajeNoEsTuyo,
   MARCA,
   type Idioma,
   type Nivel,
@@ -62,7 +70,6 @@ import {
   LATIDO_UBICACION_MS,
   cuerpoUbicacion,
   marcarRecibida,
-  paraEnviarUbicacion,
   modoRastreo,
   tocaMandarSegunModo,
   type MontoEnMano as MontoEnManoTipo,
@@ -164,6 +171,11 @@ import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
 import { claveOferta, ofertaParaMostrar } from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
+import {
+  PantallaViajePerdido,
+  type ViajePerdido,
+  useViajePerdidoPorMostrar,
+} from './viajes/AvisoViajePerdido';
 import {
   abrirPagina,
   abrirPanel,
@@ -698,6 +710,10 @@ export function Inicio() {
   // Divoox Moto (M4): la oferta de un viaje y el viaje en curso (otra operación, no un pedido).
   const [ofertasViaje, setOfertasViaje] = useState<OfertaViaje[]>([]);
   const [viajeActivo, setViajeActivo] = useState<ViajeConductor | null>(null);
+  // C-UN-VIAJE-UN-CONDUCTOR: el viaje que dejó de ser suyo (el pasajero canceló o pidió otro): la
+  // pantalla roja «Esta carrera ya no es tuya, no vayas», por encima de todo hasta «Entendido».
+  const [viajePerdido, setViajePerdido] = useState<ViajePerdido | null>(null);
+  const perdidoVista = useViajePerdidoPorMostrar(viajePerdido);
   // C-CIERRE-VIAJE-QUEDA: el cierre del viaje («Viaje terminado» / «Envío entregado»: cobro y
   // calificación). Se guarda ANTES de mandar el paso final y se sigue pintando hasta «Listo» aunque el
   // sondeo ya no vea el viaje; vive solo en memoria (si la app se reinicia, nadie queda atrapado).
@@ -1034,9 +1050,15 @@ export function Inicio() {
       else setOfertas([]);
       // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
       const v = await api
-        .pedir<{ operacion: ViajeConductor | null }>('GET', '/datos/conductor/operaciones/actual')
-        .catch(() => ({ operacion: null }));
+        .pedir<{
+          operacion: ViajeConductor | null;
+          perdido?: ViajePerdido | null;
+        }>('GET', '/datos/conductor/operaciones/actual')
+        .catch(() => ({ operacion: null, perdido: null }));
       setViajeActivo(v.operacion);
+      // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
+      // estaba se queda hasta «Entendido».
+      setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
       // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
       // cierre del anterior.
       setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
@@ -1184,6 +1206,24 @@ export function Inicio() {
     [],
   );
 
+  // C-UN-VIAJE-UN-CONDUCTOR: el viaje que lleva viaja con su ubicación (el servidor rechaza la de un
+  // viaje que ya no es suyo). Si al volver la señal resulta que ya no lo es, la pantalla roja al
+  // instante y el inicio se vuelve a leer.
+  useEffect(() => {
+    fijarViajeRastreado(viajeActivo?.id ?? null);
+  }, [viajeActivo?.id]);
+  const viajeRastreadoId = viajeActivo?.id ?? null;
+  useEffect(
+    () =>
+      alPerderViaje((p) => {
+        setViajePerdido(
+          p ?? (viajeRastreadoId ? { id: viajeRastreadoId, envio: false, motivo: 'otro' } : null),
+        );
+        void cargar();
+      }),
+    [cargar, viajeRastreadoId],
+  );
+
   // C-GPS-PANTALLA-APAGADA: se rastrea conectado o con un pedido, viaje o ruta en curso; nunca
   // desconectado sin trabajo. Activo manda cada 25 m; libre cada 250 m; quieto, el latido de 2 min.
   const modoGps = modoRastreo({
@@ -1208,10 +1248,9 @@ export function Inicio() {
       if (!forzar && !tocaMandarSegunModo(modoGps, ultimoEnvio, cuerpo)) return;
       ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
       // C-LATIDO-UBICACION: viaja con la hora de la lectura y la del envío; el servidor no cuenta
-      // como señal nueva una lectura vieja.
-      return api
-        .pedir('POST', '/datos/repartidor/ubicacion', paraEnviarUbicacion(cuerpo))
-        .catch(() => undefined);
+      // como señal nueva una lectura vieja. C-UN-VIAJE-UN-CONDUCTOR: sin señal, a la cola del
+      // teléfono (la misma de la tarea de fondo) y todo junto al volver.
+      return enviarUbicacionConCola(cuerpo, modoGps, true).catch(() => undefined);
     };
     // GPS en segundo plano (punto 23): sigue mandando posición con la pantalla apagada o detrás del
     // mapa. La primera vez, una explicación antes del cuadro del sistema (como Dasher).
@@ -2389,6 +2428,20 @@ export function Inicio() {
     </ZonaAccionFija>
   );
 
+  // C-UN-VIAJE-UN-CONDUCTOR: «Esta carrera ya no es tuya, no vayas», a pantalla completa y por encima
+  // de todo, hasta que toca «Entendido» (también lo primero que ve al volver la señal).
+  if (perdidoVista.mostrar && viajePerdido)
+    return (
+      <PantallaViajePerdido
+        perdido={viajePerdido}
+        idioma={idioma}
+        alEntendido={() => {
+          perdidoVista.entendido();
+          void cargar();
+        }}
+      />
+    );
+
   // C-AVISO-IA-UNICO: la cuenta que no contestó el aviso de IA lo ve una vez al entrar, en su propia
   // pantalla. Nunca en medio de un pedido o de un viaje, ni encima de la ayuda.
   if (
@@ -3215,7 +3268,17 @@ export function Inicio() {
                     })
                     .catch(() => undefined);
               }
-              return api.pedir(metodo, ruta, cuerpo, extra);
+              try {
+                return await api.pedir(metodo, ruta, cuerpo, extra);
+              } catch (x) {
+                // C-UN-VIAJE-UN-CONDUCTOR: «llegué» o «inicié» de un viaje que ya no es suyo: la
+                // pantalla roja y el inicio se vuelve a leer (el servidor dice por qué).
+                if (esViajeNoEsTuyo(x)) {
+                  setViajePerdido({ id: viajeMostrado.id, envio: false, motivo: 'otro' });
+                  void cargar();
+                }
+                throw x;
+              }
             },
           }}
           idioma={idioma}
