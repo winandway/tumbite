@@ -98,7 +98,7 @@ export function carroceriasDelCarro(): Carroceria[] {
   return [...CARROCERIAS];
 }
 
-/** Pick-up y camiones: se registran con sus papeles; su servicio de carga todavía no se pide. */
+/** Pick-up de cabina sencilla y camiones: se registran con sus papeles; su servicio de carga todavía no se pide. La pick-up doble cabina lleva pasajeros. */
 export const esDeCarga = (c: string | undefined | null): boolean =>
   esCarroceria(c) && CARROCERIAS_CARGA.includes(c);
 

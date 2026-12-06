@@ -18,10 +18,19 @@ export const CONSULTA_CANDIDATOS = `SELECT v.id, v.marca, v.modelo, v.anio, v.pl
 export function planReclasificar(filas) {
   const cambios = [];
   for (const f of filas) {
-    const carroceria = carroceriaSugerida(f.marca ?? '', f.modelo ?? '');
-    if (!carroceria) continue;
+    const sugerida = carroceriaSugerida(f.marca ?? '', f.modelo ?? '');
+    if (!sugerida) continue;
+    // Pick-up: el modelo no dice la cabina. Registrada con 3 plazas o más (o sin plazas anotadas) es
+    // de doble cabina y sigue llevando pasajeros; con menos es de cabina sencilla (solo carga).
+    const sencilla = sugerida === 'pickup' && f.plazas != null && f.plazas < 3;
+    const carroceria = sugerida === 'pickup' && !sencilla ? 'pickup_doble' : sugerida;
     const deFabrica = plazasDelModelo(f.marca ?? '', f.modelo ?? '');
-    const plazas = deFabrica && deFabrica > (f.plazas ?? 0) ? deFabrica : (f.plazas ?? null);
+    const plazas =
+      deFabrica && deFabrica > (f.plazas ?? 0)
+        ? deFabrica
+        : carroceria === 'pickup_doble' && f.plazas == null
+          ? 4
+          : (f.plazas ?? null);
     cambios.push({
       id: f.id,
       vehiculo: `${f.marca ?? ''} ${f.modelo ?? ''}`.trim(),

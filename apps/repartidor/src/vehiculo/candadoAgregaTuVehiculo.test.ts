@@ -154,12 +154,13 @@ describe('tipos y fotos del recorrido', () => {
 describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => {
   const agregar = leer('vehiculo/AgregarVehiculo.tsx');
 
-  it('las siete carrocerías se ofrecen siempre dentro de Carro, sin quitar las cinco tarjetas', () => {
+  it('las ocho carrocerías se ofrecen siempre dentro de Carro, sin quitar las cinco tarjetas', () => {
     expect(carroceriasDelCarro()).toEqual([
       'auto',
       'camioneta',
       'van',
       'pickup',
+      'pickup_doble',
       'camion_350',
       'camion_cerrado',
       'camion_mudanza',
@@ -180,6 +181,9 @@ describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => 
     expect(serviciosParaActivar('carro', ['moto'])).toEqual(['carro']);
     expect(esDeCarga('pickup')).toBe(true);
     expect(esDeCarga('van')).toBe(false);
+    // La pick-up doble cabina lleva pasajeros (además de carga): ofrece encender Carro.
+    expect(esDeCarga('pickup_doble')).toBe(false);
+    expect(serviciosParaActivar('carro', ['moto'], 'pickup_doble')).toEqual(['carro']);
     expect(esDeCarga(undefined)).toBe(false);
   });
 

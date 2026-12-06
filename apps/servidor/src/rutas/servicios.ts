@@ -51,6 +51,7 @@ import {
   CARROCERIAS,
   type Carroceria,
   carroceriaRecibePasajeros,
+  plazasMinimasPasajeros,
   plazasPorDefecto,
   CATEGORIAS_CARRO,
   type CategoriaCarro,
@@ -835,7 +836,18 @@ export function carroceriaYPlazas(d: {
     (d.tipo === 'carro' && d.carroceria && d.carroceria !== 'auto'
       ? plazasPorDefecto(carroceria)
       : null);
+  exigirPlazasDeLaCarroceria(carroceria, plazas);
   return { carroceria, plazas };
+}
+
+/** C-CAMIONETA: la pick-up doble cabina tiene 4 asientos o más con el conductor (3 plazas o más). */
+export function exigirPlazasDeLaCarroceria(carroceria: Carroceria, plazas: number | null): void {
+  if (plazas != null && plazas < plazasMinimasPasajeros(carroceria))
+    throw new ErrorDatos(
+      'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
+      'plazas',
+      422,
+    );
 }
 
 /**
@@ -2142,6 +2154,7 @@ servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
   if (!v) throw new ErrorDatos('No encontramos ese vehículo.', undefined, 404);
   if (v.tipo !== 'carro')
     throw new ErrorDatos('Solo un carro tiene carrocería.', 'carroceria', 422);
+  exigirPlazasDeLaCarroceria(d.carroceria, d.plazas);
   await db
     .prepare(
       "UPDATE vehiculos SET carroceria = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ?",

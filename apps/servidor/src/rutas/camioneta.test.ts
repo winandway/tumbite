@@ -181,6 +181,30 @@ describe('Carrocería del vehículo (C-CAMIONETA)', () => {
     expect(await pickup.paso(id, 'aceptar')).toBe(409);
   });
 
+  it('una pick-up doble cabina recibe viajes de pasajeros; la de cabina sencilla no', async () => {
+    const { m, pedir } = await ciudad();
+    const doble = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
+    await poner(m, doble.vehiculo, 'pickup_doble', 4);
+    const id = await pedir();
+    expect(await doble.paso(id, 'aceptar')).toBe(200);
+  });
+
+  it('la pick-up doble cabina se registra con 3 plazas o más; con menos el equipo recibe el motivo', async () => {
+    const { m, admin } = await ciudad();
+    const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');
+    const corregir = (plazas: number) =>
+      m.llamar(
+        'PUT',
+        `/datos/admin/vehiculos/${c.vehiculo}/carroceria`,
+        { carroceria: 'pickup_doble', plazas },
+        admin.token,
+      );
+    const mal = await corregir(2);
+    expect(mal.estado).toBe(422);
+    expect(JSON.stringify(mal.datos)).toContain('crew-cab pickup');
+    expect((await corregir(4)).estado).toBe(200);
+  });
+
   it('con un camión activo, Carro con pasajeros dice que ese vehículo no sirve', async () => {
     const { m } = await ciudad();
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'carro');

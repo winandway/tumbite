@@ -65,10 +65,10 @@ const ES: { pasajero: Guia; conductor: Guia } = {
     resumen:
       'Al registrar tu vehículo eliges si es auto, camioneta de pasajeros, van, pick-up o camión, y cuántas plazas tiene para pasajeros.',
     explicacion: [
-      'En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up abierta, camión 350 de estacas, camión cerrado o camión de mudanza.',
+      'En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza.',
       'También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta.',
       'Los papeles son los mismos del carro: el título o carnet de circulación, la póliza, la que cubre a los pasajeros donde tu país la pide, y las fotos del vehículo.',
-      'Los vehículos de carga (pick-up y camiones) quedan registrados con sus papeles. No reciben viajes de pasajeros: la app te avisa apenas abramos los envíos de carga en tu ciudad.',
+      'La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. La app te avisa apenas abramos los envíos de carga en tu ciudad.',
       'Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación.',
     ],
     capturas: [
@@ -141,10 +141,10 @@ const EN: { pasajero: Guia; conductor: Guia } = {
     resumen:
       'When you register your vehicle you choose whether it’s a car, SUV, van, pickup, or truck, and how many passenger seats it has.',
     explicacion: [
-      'In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, pickup truck, stake-bed truck (350), box truck, or moving truck.',
+      'In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck.',
       'You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides.',
       'The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos.',
-      'Cargo vehicles (pickups and trucks) stay registered with their documents. They don’t get passenger rides: the app lets you know as soon as cargo deliveries open in your city.',
+      'A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. The app lets you know as soon as cargo deliveries open in your city.',
       'If your SUV was registered as a car, contact support and our team fixes the type without losing your approval.',
     ],
     capturas: [

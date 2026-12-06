@@ -6,8 +6,10 @@
  *
  * - auto, camioneta (camioneta de pasajeros / SUV / rústico) y van llevan pasajeros en Carro.
  * - Con 6 plazas o más reciben los viajes grandes (XL, «Camioneta» para el pasajero; C-CARRO-XL).
- * - pickup y los camiones son de carga: se registran con sus papeles, pero no reciben viajes de
- *   pasajeros y su servicio todavía no se abre a pedir.
+ * - pickup_doble (pick-up doble cabina: 4 puertas, 4 asientos o más contando al conductor) lleva
+ *   pasajeros según sus plazas, además de carga (decisión de Gerencia con Richard, 6 dic 2026).
+ * - pickup (cabina sencilla) y los camiones son de carga: se registran con sus papeles, pero no
+ *   reciben viajes de pasajeros y su servicio todavía no se abre a pedir.
  *
  * NOMBRE FIJO (otra sesión lo importa para el filtro de Verificaciones): `CARROCERIAS`,
  * `type Carroceria` y `etiquetaCarroceria`. Sin importaciones: el guion de reclasificación lo lee
@@ -19,19 +21,33 @@ export const CARROCERIAS = [
   'camioneta',
   'van',
   'pickup',
+  'pickup_doble',
   'camion_350',
   'camion_cerrado',
   'camion_mudanza',
 ] as const;
 export type Carroceria = (typeof CARROCERIAS)[number];
 
-export const CARROCERIAS_PASAJEROS: readonly Carroceria[] = ['auto', 'camioneta', 'van'];
+export const CARROCERIAS_PASAJEROS: readonly Carroceria[] = [
+  'auto',
+  'camioneta',
+  'van',
+  'pickup_doble',
+];
 export const CARROCERIAS_CARGA: readonly Carroceria[] = [
   'pickup',
   'camion_350',
   'camion_cerrado',
   'camion_mudanza',
 ];
+
+/**
+ * Plazas para pasajeros (sin el conductor) que pide cada carrocería para registrarse. La pick-up doble
+ * cabina tiene 4 asientos o más contando al conductor: 3 plazas o más.
+ */
+export function plazasMinimasPasajeros(c: Carroceria): number {
+  return c === 'pickup_doble' ? 3 : 1;
+}
 
 /** Plazas mínimas para el viaje grande (igual que PLAZAS_XL de viajes.ts). */
 const PLAZAS_GRANDE = 6;
@@ -40,7 +56,8 @@ const ETIQUETAS: Record<Carroceria, { es: string; en: string }> = {
   auto: { es: 'Auto', en: 'Car' },
   camioneta: { es: 'Camioneta de pasajeros', en: 'SUV' },
   van: { es: 'Van', en: 'Van' },
-  pickup: { es: 'Pick-up abierta', en: 'Pickup truck' },
+  pickup: { es: 'Pick-up cabina sencilla', en: 'Single-cab pickup' },
+  pickup_doble: { es: 'Pick-up doble cabina', en: 'Crew-cab pickup' },
   camion_350: { es: 'Camión 350 (estacas)', en: 'Stake-bed truck (350)' },
   camion_cerrado: { es: 'Camión cerrado', en: 'Box truck' },
   camion_mudanza: { es: 'Camión de mudanza', en: 'Moving truck' },
@@ -54,7 +71,8 @@ const AYUDAS: Record<Carroceria, { es: string; en: string }> = {
     en: 'SUV or minivan with 5 to 8 seats',
   },
   van: { es: 'Van de pasajeros', en: 'Passenger van' },
-  pickup: { es: 'Para carga en el platón', en: 'For cargo in the bed' },
+  pickup: { es: '2 puertas, solo carga en el platón', en: '2 doors, cargo in the bed only' },
+  pickup_doble: { es: '4 puertas: pasajeros y carga', en: '4 doors: riders and cargo' },
   camion_350: { es: 'Carga con estacas', en: 'Cargo with stake sides' },
   camion_cerrado: { es: 'Carga en caja cerrada', en: 'Cargo in a closed box' },
   camion_mudanza: { es: 'Mudanzas completas', en: 'Full moves' },
@@ -91,7 +109,7 @@ export function carroceriaRecibeXl(c: string | null | undefined, plazas: number 
 export function plazasPorDefecto(c: Carroceria): number {
   if (c === 'camioneta') return 6;
   if (c === 'van') return 8;
-  if (c === 'auto') return 4;
+  if (c === 'auto' || c === 'pickup_doble') return 4;
   return 2;
 }
 

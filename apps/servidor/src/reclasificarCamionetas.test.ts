@@ -21,13 +21,20 @@ describe('Reclasificar camionetas registradas como auto (C-CAMIONETA)', () => {
       { id: 'c', marca: 'Toyota', modelo: 'Hilux', plazas: 4, estado: 'en_revision' },
       { id: 'd', marca: 'Toyota', modelo: 'Corolla', plazas: 4, estado: 'aprobado' },
       { id: 'e', marca: 'Chevrolet', modelo: 'Suburban', plazas: 8, estado: 'aprobado' },
+      { id: 'f', marca: 'Toyota', modelo: 'Hilux', plazas: 2, estado: 'aprobado' },
+      { id: 'g', marca: 'Ford', modelo: 'Ranger', plazas: null, estado: 'aprobado' },
     ]);
     expect(plan.map((c) => [c.id, c.despues])).toEqual([
       ['a', { carroceria: 'camioneta', plazas: 6 }],
       // Una Sportage es camioneta, pero de 5 asientos: no sube (no recibe la Camioneta XL).
       ['b', { carroceria: 'camioneta', plazas: 5 }],
-      ['c', { carroceria: 'pickup', plazas: 4 }],
+      // Una pick-up registrada con 3 plazas o más es de doble cabina: sigue llevando pasajeros.
+      ['c', { carroceria: 'pickup_doble', plazas: 4 }],
       ['e', { carroceria: 'camioneta', plazas: 8 }],
+      // Con 2 plazas es de cabina sencilla: solo carga.
+      ['f', { carroceria: 'pickup', plazas: 2 }],
+      // Sin plazas anotadas no se le quita nada: doble cabina con 4.
+      ['g', { carroceria: 'pickup_doble', plazas: 4 }],
     ]);
   });
 
@@ -96,7 +103,7 @@ describe('Reclasificar camionetas registradas como auto (C-CAMIONETA)', () => {
       )?.n;
     // Corte: solo corre la PRIMERA sentencia del cambio.
     const cambio = (await plan()).find((x) => x.id === c.vehiculo)!;
-    const [primera] = sentenciasDe(cambio, admin.id);
+    const primera = sentenciasDe(cambio, admin.id)[0]!;
     await m.DB.prepare(primera.sql)
       .bind(...primera.params)
       .run();

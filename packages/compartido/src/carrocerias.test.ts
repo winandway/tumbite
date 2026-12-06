@@ -3,6 +3,7 @@ import {
   CARROCERIAS,
   CARROCERIAS_CARGA,
   carroceriaRecibePasajeros,
+  plazasMinimasPasajeros,
   carroceriaRecibeXl,
   carroceriaSugerida,
   esCarroceria,
@@ -20,6 +21,7 @@ describe('Carrocerías (C-CAMIONETA)', () => {
       'camioneta',
       'van',
       'pickup',
+      'pickup_doble',
       'camion_350',
       'camion_cerrado',
       'camion_mudanza',
@@ -34,7 +36,7 @@ describe('Carrocerías (C-CAMIONETA)', () => {
     expect(etiquetaCarroceria('camion_350', 'en')).toBe('Stake-bed truck (350)');
     expect(etiquetaCarroceria('camion_cerrado', 'en')).toBe('Box truck');
     expect(etiquetaCarroceria('camion_mudanza', 'en')).toBe('Moving truck');
-    expect(etiquetaCarroceria('pickup', 'en')).toBe('Pickup truck');
+    expect(etiquetaCarroceria('pickup', 'en')).toBe('Single-cab pickup');
     for (const c of CARROCERIAS) {
       expect(etiquetaCarroceria(c, 'es').length).toBeGreaterThan(2);
       expect(etiquetaCarroceria(c, 'en').length).toBeGreaterThan(2);
@@ -43,8 +45,13 @@ describe('Carrocerías (C-CAMIONETA)', () => {
     expect(etiquetaCarroceria('otra cosa', 'es')).toBe('Auto');
   });
 
-  it('solo auto, camioneta y van llevan pasajeros; la carga solo se registra', () => {
-    expect(CARROCERIAS.filter(carroceriaRecibePasajeros)).toEqual(['auto', 'camioneta', 'van']);
+  it('auto, camioneta, van y pick-up doble cabina llevan pasajeros; la carga solo se registra', () => {
+    expect(CARROCERIAS.filter(carroceriaRecibePasajeros)).toEqual([
+      'auto',
+      'camioneta',
+      'van',
+      'pickup_doble',
+    ]);
     expect(CARROCERIAS_CARGA).toEqual(['pickup', 'camion_350', 'camion_cerrado', 'camion_mudanza']);
     expect(carroceriaRecibePasajeros(null)).toBe(true); // vehículos de antes (sin carrocería) = auto
   });
@@ -105,5 +112,20 @@ describe('Carrocerías (C-CAMIONETA)', () => {
     expect(plazasDelModelo('Chevrolet', 'Suburban')).toBe(7);
     expect(plazasDelModelo('Kia', 'Sportage')).toBeNull();
     expect(plazasDelModelo('Toyota', 'RAV4')).toBeNull();
+  });
+
+  // Decisión de Gerencia con Richard (6 dic 2026): la pick-up doble cabina (4 puertas, 4 asientos o
+  // más contando al conductor) lleva pasajeros según sus plazas, además de carga; la de cabina
+  // sencilla solo carga.
+  it('la pick-up doble cabina lleva pasajeros con 3 plazas o más; la de cabina sencilla solo carga', () => {
+    expect(etiquetaCarroceria('pickup_doble', 'es')).toBe('Pick-up doble cabina');
+    expect(etiquetaCarroceria('pickup_doble', 'en')).toBe('Crew-cab pickup');
+    expect(etiquetaCarroceria('pickup', 'es')).toBe('Pick-up cabina sencilla');
+    expect(carroceriaRecibePasajeros('pickup_doble')).toBe(true);
+    expect(carroceriaRecibePasajeros('pickup')).toBe(false);
+    expect(plazasPorDefecto('pickup_doble')).toBe(4);
+    expect(plazasMinimasPasajeros('pickup_doble')).toBe(3);
+    expect(plazasMinimasPasajeros('auto')).toBe(1);
+    expect(carroceriaRecibeXl('pickup_doble', 4)).toBe(false);
   });
 });
