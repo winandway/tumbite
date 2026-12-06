@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { join } from 'node:path';
 import { DATOS_SUPER } from './datosSuper';
 import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuevosEjemplo';
@@ -42,6 +42,21 @@ async function entrar(page: Page, d: Datos) {
 }
 
 /** Quieta: sin peticiones, letras cargadas e imágenes terminadas. */
+/**
+ * C-CANDADO-VISUAL-PRIVADO (6 dic 2026): una pieza más alta que la pantalla se fotografía por partes y
+ * las tapas (fechas, códigos) se ponen según dónde quedó el desplazamiento: cada corrida salía distinta y
+ * main quedaba en rojo sin que nada cambiara. Aquí la pantalla crece hasta que la pieza entra entera,
+ * arriba del todo, y se fotografía de una sola vez.
+ */
+async function enteraEnPantalla(page: Page, pieza: Locator) {
+  const ancho = page.viewportSize()?.width ?? 375;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const caja = await pieza.boundingBox();
+  if (!caja) throw new Error('La pieza no está en la pantalla.');
+  await page.setViewportSize({ width: ancho, height: Math.ceil(caja.y + caja.height) + 40 });
+  await quieta(page);
+}
+
 async function quieta(page: Page) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
   await page.evaluate(async () => {
@@ -343,6 +358,7 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await pestana.locator('summary').click();
     await expect(page.getByTestId('mensaje-cuenta').first()).toBeVisible({ timeout: 30_000 });
     await quieta(page);
+    await enteraEnPantalla(page, pestana);
     await expect(pestana).toHaveScreenshot('super-ficha-mensajes.png', {
       mask: tapar(page),
       stylePath: [ESTABLE, SIN_PEGADO],
