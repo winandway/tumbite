@@ -339,6 +339,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Primero marca que llegaste a la parada.', 'First mark that you arrived at the stop.'],
   ['Esa parada ya se hizo. Toca «Seguir».', 'That stop is already done. Tap “Continue.”'],
   ['Solo un carro puede ser Comfort o Premium.', 'Only a car can be Comfort or Premium.'],
+  // C-CAMIONETA: corregir la carrocería de un vehículo que no es carro.
+  ['Solo un carro tiene carrocería.', 'Only a car has a body type.'],
   [
     'Te falta una parada. Si tu pasajero ya no va a parar, toca «Saltar parada».',
     'You still have a stop to make. If your rider no longer wants to stop, tap “Skip stop.”',

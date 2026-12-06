@@ -299,6 +299,17 @@ async function correr(M, idiomas) {
   // ───────── 2. Driver: el alta antes de registrar el carro
   for (const idioma of idiomas)
     await altaCarro(idioma, 'driver-alta', (d) => arribaDe(d.getByTestId('alta-carro')));
+  // C-CAMIONETA (6 dic 2026): el tipo de vehículo (camioneta de pasajeros o van) y sus plazas.
+  for (const idioma of idiomas) {
+    await altaCarro(idioma, 'camioneta-driver', async (d) => {
+      await d.getByTestId('carro-carroceria-camioneta').click();
+      await arribaDe(d.getByTestId('carro-carroceria'));
+    });
+    await altaCarro(idioma, 'camioneta-driver-van', async (d) => {
+      await d.getByTestId('carro-carroceria-van').click();
+      await arribaDe(d.getByTestId('carro-carroceria'));
+    });
+  }
 
   const carro = (
     await conductor('POST', '/datos/conductor/vehiculos', {
@@ -486,10 +497,12 @@ async function correr(M, idiomas) {
     await foto(c, 'pasajero-comfort', idioma);
     await c.getByTestId('carro-categoria-xl').click();
     await c
-      .getByRole('button', { name: en ? 'Request Car XL' : 'Pedir Carro XL' })
+      .getByRole('button', { name: en ? 'Request SUV' : 'Pedir Camioneta' })
       .waitFor({ timeout: 30_000 });
     await verCategorias();
     await foto(c, 'pasajero-xl', idioma);
+    // C-CAMIONETA (6 dic 2026): la misma lista con «Camioneta» elegida, para su guía propia.
+    await foto(c, 'camioneta-pasajero', idioma);
     // Vuelve a Carro normal y pide con pago móvil.
     await c.getByTestId('carro-categoria-estandar').click();
     await c
