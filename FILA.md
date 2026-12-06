@@ -19,6 +19,7 @@
 - [ ] [para: desarrollador] Tras fusionar y publicar: correr `node scripts/produccion/reclasificar-camionetas.mjs` (solo mira) y, con permiso, `--aplicar` (la Explorer de Ciudad Guayana pasa a camioneta de 6 plazas, sigue aprobada).
 - [ ] [para: desarrollador] Tomar las capturas reales con `node scripts/recorrido/capturas-carro.mjs` y `npm run recorrido:docs` (rehace también «Elige tu carro», que hoy muestra el nombre viejo del viaje grande), y poner `CAMIONETA_PUBLICADA = true` en `apps/panel/src/sitio/docs/camioneta.ts`. Captura de «Agrega tu vehículo» con un camión elegido para la guía del conductor.
 - [ ] [para: desarrollador] Compilar Driver y Divoox con estos cambios para las tiendas (auditor-tiendas antes; sin cancelar revisiones en curso).
+- [ ] [para: desarrollador] Fallo AJENO visto en la verificación de la rama (6 dic): los guiones de punta a punta de Moto, Moto Venezuela, Regalo con viaje real, Perú y Carro fallan al terminar con «Todavía no estás en el destino» (409). Sale igual en fase-avisos-todos, fase-operacion-ciudad, fase-fin-bono-12dic y en pruebas-continuas de main del 6 dic: no viene de C-CAMIONETA. Todos los países.
 
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
