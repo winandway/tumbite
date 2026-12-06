@@ -3662,6 +3662,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ip",
     "creado_en"
   ],
+  "promo_gerente_libro": [
+    "id",
+    "agente_id",
+    "concepto",
+    "monto",
+    "pais",
+    "moneda",
+    "persona_id",
+    "persona_tipo",
+    "motivo",
+    "prueba",
+    "autor_id",
+    "referencia",
+    "creado_en"
+  ],
   "agentes_ciudad": [
     "zona_id",
     "activo",

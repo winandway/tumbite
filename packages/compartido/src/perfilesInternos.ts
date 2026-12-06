@@ -82,6 +82,8 @@ const FINANZAS = [
   // C-AGENTE-DIVOOX: los agentes (fondo, topes y conciliación) son de finanzas.
   'agentes',
   'agentes-ciudad',
+  // C-PROMO-GERENTE: el saldo promocional de los Gerentes (tope y reporte).
+  'agentes-promo',
   'stripe',
   'bandeja-dinero',
   'aprobaciones-dinero',

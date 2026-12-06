@@ -31,6 +31,7 @@ import { rutaPanelGerente } from '@tumbite/compartido';
 import { conIdioma } from '../rutaIdioma';
 import { TEXTOS_AGENTE } from './textos';
 import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
+import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import './agente.css';
 
 /**
@@ -500,8 +501,10 @@ function Dentro({
   recargar: () => Promise<void>;
 }) {
   const [vista, setVista] = useState<
-    'inicio' | 'pagar' | 'vender' | 'historial' | 'caja' | 'ayuda'
+    'inicio' | 'pagar' | 'vender' | 'promo' | 'historial' | 'caja' | 'ayuda'
   >('inicio');
+  // C-PROMO-GERENTE: su saldo promocional, aparte del de venta.
+  const { promo, setPromo } = usePromo();
   const tc = textosCaja(idioma);
   const [recibo, setRecibo] = useState<Recibo | null>(null);
   const dinero = (c: number) => formatearMonto(c, yo.moneda, idioma);
@@ -553,7 +556,15 @@ function Dentro({
           }}
         />
       ) : vista === 'inicio' ? (
-        <Inicio t={t} idioma={idioma} yo={yo} dinero={dinero} ir={setVista} />
+        <Inicio t={t} idioma={idioma} yo={yo} dinero={dinero} ir={setVista} promo={promo} />
+      ) : vista === 'promo' ? (
+        <DarPromo
+          idioma={idioma}
+          cuenta={yo.nombre}
+          promo={promo}
+          alCambiar={setPromo}
+          alVolver={() => setVista('inicio')}
+        />
       ) : vista === 'pagar' ? (
         <Pagar
           t={t}
@@ -591,12 +602,14 @@ function Inicio({
   yo,
   dinero,
   ir: abrir,
+  promo,
 }: {
   t: T;
   idioma: Idioma;
   yo: Yo;
   dinero: (c: number) => string;
-  ir: (v: 'pagar' | 'vender') => void;
+  ir: (v: 'pagar' | 'vender' | 'promo') => void;
+  promo: EstadoPromo | null;
 }) {
   const sinFondo = yo.fondo <= 0;
   return (
@@ -662,6 +675,7 @@ function Inicio({
           <strong>{dinero(yo.vendidoHoy)}</strong>
         </div>
       </div>
+      <TarjetaPromo idioma={idioma} promo={promo} alDar={() => abrir('promo')} />
       {yo.pagaEn === 'VES' && yo.tasa ? (
         <p className="pista">
           {t.tasa(

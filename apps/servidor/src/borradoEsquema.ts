@@ -325,6 +325,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // Cuentas de agentes
   agente_acciones: 'agente',
   agente_libro: 'agente',
+  // C-PROMO-GERENTE: el libro del saldo promocional (quién lo cargó, quién lo dio y a quién) es dinero.
+  promo_gerente_libro: 'dinero',
   agentes: 'agente',
   agentes_enlaces: 'agente',
   agentes_sesiones: 'agente',

@@ -5572,6 +5572,29 @@ CREATE TABLE IF NOT EXISTS agente_acciones (
 );
 CREATE INDEX IF NOT EXISTS agente_acciones_agente ON agente_acciones(agente_id, id);
 
+-- C-PROMO-GERENTE (6 dic 2026, orden de Richard vía Gerencia) — todos los países. El saldo promocional
+-- del Gerente de Zona: un libro APARTE de su venta de saldo. Divoox se lo carga (o le retira lo no
+-- usado) y él lo da a conductores o clientes con un motivo. Nunca entra en ventas_saldo_agente ni en
+-- agente_libro: no cuenta para su comisión del 10 % ni para su entrega del lunes. Solo se agregan
+-- filas (los disparadores de esquemaAgentes.ts impiden cambiarlas, borrarlas o quedar en negativo).
+CREATE TABLE IF NOT EXISTS promo_gerente_libro (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  concepto TEXT NOT NULL CHECK (concepto IN ('carga', 'retiro', 'entrega', 'devolucion')),
+  monto INTEGER NOT NULL CHECK (monto <> 0),
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  persona_id TEXT,
+  persona_tipo TEXT CHECK (persona_tipo IS NULL OR persona_tipo IN ('conductor', 'cliente')),
+  motivo TEXT NOT NULL,
+  prueba TEXT NOT NULL DEFAULT '',
+  autor_id TEXT NOT NULL,
+  referencia TEXT NOT NULL UNIQUE,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS promo_gerente_libro_agente ON promo_gerente_libro(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS promo_gerente_libro_persona ON promo_gerente_libro(persona_id, creado_en);
+
 -- El servicio se enciende por ciudad (apagado de fábrica). Mínimo del cobro y tope diario por conductor.
 CREATE TABLE IF NOT EXISTS agentes_ciudad (
   zona_id TEXT PRIMARY KEY,
