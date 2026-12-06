@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
 import {
+  CARROCERIAS,
   ErrorApi,
   type Idioma,
+  esCarroceria,
+  etiquetaCarroceria,
+  plazasPorDefecto,
   almacenNavegador,
   enIdioma,
   useBorrador,
@@ -101,6 +105,9 @@ export type VehiculoFicha = {
   placa: string | null;
   placaEstado?: string | null;
   estado: string;
+  /** C-CAMIONETA: la carrocería del carro y sus plazas para pasajeros. */
+  carroceria?: string | null;
+  plazas?: number | null;
 };
 export type DocumentoFicha = {
   id: string;
@@ -330,6 +337,142 @@ export function FotosVehiculoEquipo({
           );
         })}
       </ul>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {ok ? (
+        <p className="texto-exito" role="status">
+          {ok}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const TC = {
+  es: {
+    titulo: 'Carrocería',
+    plazas: 'Plazas para pasajeros',
+    nPlazas: (n: number | null | undefined) => (n ? `${n} plazas` : 'sin plazas'),
+    corregir: 'Corregir carrocería',
+    motivo: 'Motivo',
+    guardar: 'Guardar',
+    cancelar: 'Cancelar',
+    guardado: 'Listo, la carrocería quedó guardada. La aprobación del vehículo sigue igual.',
+  },
+  en: {
+    titulo: 'Body type',
+    plazas: 'Passenger seats',
+    nPlazas: (n: number | null | undefined) => (n ? `${n} seats` : 'no seats'),
+    corregir: 'Fix body type',
+    motivo: 'Reason',
+    guardar: 'Save',
+    cancelar: 'Cancel',
+    guardado: 'Done, the body type is saved. The vehicle approval stays the same.',
+  },
+};
+
+/**
+ * C-CAMIONETA (6 dic 2026, orden de Richard por Gerencia) — todos los países. La carrocería y las
+ * plazas de un carro en su ficha, y «Corregir carrocería» para el equipo (`PUT
+ * /admin/vehiculos/:id/carroceria`): el servidor guarda quién, cuándo, antes y después en la
+ * auditoría y no toca la aprobación. Sin el permiso de editar conductores solo se ve.
+ */
+export function CarroceriaVehiculoEquipo({
+  v,
+  idioma,
+  alCambiar,
+}: {
+  v: VehiculoFicha;
+  idioma: Idioma;
+  alCambiar: () => void;
+}) {
+  const t = enIdioma(TC, idioma);
+  const puede = usePermisos().puedeVer('repartidores.editar');
+  const actual = esCarroceria(v.carroceria) ? v.carroceria : 'auto';
+  const [abierto, setAbierto] = useState(false);
+  const [carroceria, setCarroceria] = useState<string>(actual);
+  const [plazas, setPlazas] = useState<number>(v.plazas ?? plazasPorDefecto(actual));
+  const [motivo, setMotivo] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  const [ok, setOk] = useState('');
+  if (v.tipo !== 'carro') return null;
+  const lengua = idioma === 'en' ? 'en' : 'es';
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setOk('');
+    setEnviando(true);
+    try {
+      await pedir('PUT', `/datos/admin/vehiculos/${encodeURIComponent(v.id)}/carroceria`, {
+        carroceria,
+        plazas,
+        motivo: motivo.trim(),
+      });
+      setAbierto(false);
+      setOk(t.guardado);
+      alCambiar();
+    } catch (x) {
+      setError(mensaje(x));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <div className="vehiculo-equipo">
+      <p data-testid={`carroceria-${v.id}`}>
+        <strong>{t.titulo}:</strong> {etiquetaCarroceria(actual, lengua)} · {t.nPlazas(v.plazas)}
+      </p>
+      {!puede || v.estado === 'retirado' ? null : !abierto ? (
+        <button type="button" className="boton secundario" onClick={() => setAbierto(true)}>
+          {t.corregir}
+        </button>
+      ) : (
+        <form className="formulario" noValidate onSubmit={(e) => void guardar(e)}>
+          <label className="campo">
+            <span>{t.titulo}</span>
+            <select
+              value={carroceria}
+              onChange={(e) => {
+                const nueva = e.target.value;
+                setCarroceria(nueva);
+                if (esCarroceria(nueva)) setPlazas(plazasPorDefecto(nueva));
+              }}
+            >
+              {CARROCERIAS.map((c) => (
+                <option key={c} value={c}>
+                  {etiquetaCarroceria(c, lengua)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>{t.plazas}</span>
+            <select value={plazas} onChange={(e) => setPlazas(Number(e.target.value))}>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>{t.motivo}</span>
+            <input value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} />
+          </label>
+          <div className="fila-botones">
+            <button type="submit" className="boton" disabled={enviando}>
+              {t.guardar}
+            </button>
+            <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>
+              {t.cancelar}
+            </button>
+          </div>
+        </form>
+      )}
       {error ? (
         <p className="error-general" role="alert">
           {error}
