@@ -169,8 +169,9 @@ for (const idioma of ['es', 'en'] as const)
     const cli = await ctxCli.newPage();
     await cli.goto('/app/');
     await cli
-      .getByTestId('lista-restaurantes')
+      .getByTestId('portada-cliente')
       .getByRole('button', { name: nombreRest, exact: true })
+      .last()
       .click({ timeout: 60_000 });
     await cli
       .getByRole('button', { name: `${L.agregar} ${en ? 'Coconut lemonade' : 'Limonada de coco'}` })
