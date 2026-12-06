@@ -9551,6 +9551,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar.** No volver a entrar «al que pregunte primero». No usar `DIVOOX_COMPUERTA_ESPERA_MS` para colarse: con turnos ya no sirve, y solo cambia cada cuánto se mira.
 - **Ojo.** Las ramas que todavía no tienen este cambio siguen sorteando. Entran en orden en cuanto rebasan sobre main.
 
+## C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
+
+- **Qué pidió:** la bienvenida de Camila al conductor nuevo termina, después de «Si te trabas en algún paso, escríbeme por aquí», con «Únete al grupo de WhatsApp del equipo de <Gerente>: <enlace>» y «Tu Gerente de Zona: <Gerente>, WhatsApp <número>». El nombre va con mayúscula inicial («Yuswaldo», nunca «YUSWALDO»).
+- **Cómo está hecho:** `alRegistrarseConductor` (apps/servidor/src/camila/bienvenida.ts) usa `gerenteParaConductor` (apps/servidor/src/gerenteContacto.ts), la MISMA pieza que «Tu Gerente de Zona» en Driver. Los datos salen de «Datos para mi equipo» de cada Gerente, nunca del código. El grupo sale solo si el conductor es de la zona del Gerente; si el Gerente no cargó el enlace, esa línea no sale. Sin Gerente, la bienvenida termina como antes. `nombrePropio` (packages/compartido/src/casillas.ts) arregla las mayúsculas.
+- **Canales:** chat de la app, correo y WhatsApp. Por WhatsApp sale como mensaje libre SOLO si el conductor nos escribió por WhatsApp en las últimas 24 horas (la ventana de Meta, la comprueba `enviarPorCanal`); fuera de la ventana no sale nada por ahí (no hay plantilla de Meta para la bienvenida del conductor).
+- **Prueba de WhatsApp:** «EN ROJO: por WhatsApp (dentro de las 24 horas) la bienvenida lleva el grupo de SU Gerente». Se comprobó en rojo quitando WhatsApp de los canales.
+- **Prueba:** `gerenteContacto.test.ts`, «EN ROJO: la bienvenida de Camila lleva el grupo y el WhatsApp de SU Gerente». Se comprobó en rojo haciendo que el Gerente se eligiera sin mirar al conductor.
+- **No tocar:** no elegir el Gerente de la bienvenida por otra consulta; siempre `gerenteParaConductor`.
+
 ## C-GERENTE-CONTACTO — «Tu Gerente de Zona»: el conductor ve a su Gerente y el grupo solo lo ve su zona (6 dic 2026, Richard por Gerencia) — todos los países; el pago móvil, solo en Venezuela
 
 - **Qué hace.** El Gerente de Zona carga una vez, en su panel («Datos para mi equipo», `/panel/team-details`, `apps/panel/src/panel/DatosEquipoGerente.tsx`), su teléfono, su WhatsApp, el enlace del grupo de WhatsApp del equipo, dónde vende saldo (dirección con su punto y horario) y cómo se le paga. Se guarda en `gerente_contacto` (`apps/servidor/src/gerenteContacto.ts`). Cada conductor lo ve en Driver (`apps/repartidor/src/grandes/TuGerente.tsx`): arriba en el inicio los primeros 14 días y siempre en Cuenta › Mi equipo, con Llamar, WhatsApp, el grupo, dónde comprar con su mapa y el pago móvil con «Copiar». Sin Gerente, Soporte Divoox.

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { nombrePropio } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
+import { alRegistrarseConductor, textoBienvenida } from './camila/bienvenida';
 import { TAREAS_RELOJ } from './rutas/operacion';
 import { TAREA_COMPLETAR_DATOS_GERENTE, normalizarGrupoWhatsapp } from './gerenteContacto';
 
@@ -16,8 +18,13 @@ const NORTE = 'VE-EJ-NORTE';
 const SUR = 'VE-EJ-SUR';
 const GRUPO = 'https://chat.whatsapp.com/EJEMPLO00000000000000';
 
-async function conGerente() {
-  const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
+afterEach(() => vi.unstubAllGlobals());
+
+async function conGerente(extra: Record<string, unknown> = {}) {
+  const m = mundo(
+    { ADMIN_CORREOS: 'dueno@ejemplo.com', ...extra },
+    { host: 'staging.tumbite.com' },
+  );
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   for (const [id, nombre] of [
     [NORTE, 'Zona Norte Ejemplo'],
@@ -203,5 +210,162 @@ describe('C-GERENTE-CONTACTO: «Tu Gerente de Zona»', () => {
       "SELECT COUNT(*) AS n FROM avisos_enviados WHERE tipo = 'gerente_completar_datos'",
     ).first<{ n: number }>();
     expect(otros?.n).toBe(1);
+  });
+
+  it('EN ROJO: la bienvenida de Camila lleva el grupo y el WhatsApp de SU Gerente, nunca los de otro; el nombre con mayúscula inicial', async () => {
+    const { m, admin, guardar, conductor } = await conGerente();
+    await guardar(DATOS);
+    // Un segundo Gerente, en la zona sur, con su propio grupo (nombre guardado en mayúsculas).
+    const otro = await m.cuenta('repartidor', 'LUCIA EJEMPLO');
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/gerentes-zona',
+      { usuarioId: otro.id, zonaId: SUR },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const GRUPO_SUR = 'https://chat.whatsapp.com/EJEMPLOSUR000000000000';
+    const g2 = await m.llamar(
+      'PUT',
+      '/datos/gerente-zona/datos-equipo',
+      { ...DATOS, whatsapp: '0414-000-0009', grupoUrl: GRUPO_SUR },
+      otro.token,
+    );
+    expect(g2.estado, JSON.stringify(g2.datos)).toBe(200);
+    const codigoSur = r.datos.gerente.equipo.codigo as string;
+
+    const norte = await conductor('Andrés Ejemplo', NORTE, true);
+    const sur = await m.cuenta('repartidor', 'Bruno Ejemplo');
+    await m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(SUR, sur.id).run();
+    expect(
+      (await m.llamar('POST', '/datos/repartidor/invitacion', { codigo: codigoSur }, sur.token))
+        .estado,
+    ).toBe(201);
+
+    const bienvenida = async (c: { id: string; token: string }, nombre: string) => {
+      await alRegistrarseConductor(m.extra as never, m.DB, { id: c.id, nombre, idioma: 'es' });
+      const hilo = await m.llamar('GET', '/datos/camila/hilo', undefined, c.token);
+      return (
+        (hilo.datos.mensajes as { texto: string }[])
+          .map((x) => x.texto)
+          .find((t) => t.includes('te doy la bienvenida')) ?? ''
+      );
+    };
+    const tNorte = await bienvenida(norte, 'andrés ejemplo');
+    expect(tNorte).toMatch(/^Hola, Andrés, te doy la bienvenida/);
+    expect(tNorte).toMatch(
+      new RegExp(
+        `Si te trabas en algún paso, escríbeme por aquí\\.\\n\\nÚnete al grupo de WhatsApp del equipo de Mariana: ${GRUPO}\\nTu Gerente de Zona: Mariana, WhatsApp \\+584120000002$`,
+      ),
+    );
+    expect(tNorte).not.toContain(GRUPO_SUR);
+
+    const tSur = await bienvenida(sur, 'Bruno Ejemplo');
+    expect(tSur).toContain(`Únete al grupo de WhatsApp del equipo de Lucia: ${GRUPO_SUR}`);
+    expect(tSur).toContain('Tu Gerente de Zona: Lucia, WhatsApp +584140000009');
+    expect(tSur).not.toContain(GRUPO);
+    expect(tSur).not.toContain('LUCIA');
+  });
+
+  it('EN ROJO: por WhatsApp (dentro de las 24 horas) la bienvenida lleva el grupo de SU Gerente, nunca el de otro', async () => {
+    const salidas: { para: string; texto: string }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (String(url).includes('graph.facebook.com') && init?.method === 'POST') {
+        const b = JSON.parse(String(init.body)) as { to: string; text?: { body: string } };
+        salidas.push({ para: b.to, texto: b.text?.body ?? '' });
+        return new Response(JSON.stringify({ messages: [{ id: `wamid.${salidas.length}` }] }), {
+          status: 200,
+        });
+      }
+      return new Response('{}', { status: 200 });
+    });
+    const { m, admin, guardar, conductor } = await conGerente({
+      META_WHATSAPP_TOKEN: 'token-meta-de-prueba',
+      META_WHATSAPP_PHONE_ID: '1000000000000001',
+    });
+    await guardar(DATOS);
+    const otro = await m.cuenta('repartidor', 'LUCIA EJEMPLO');
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/gerentes-zona',
+      { usuarioId: otro.id, zonaId: SUR },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const GRUPO_SUR = 'https://chat.whatsapp.com/EJEMPLOSUR000000000000';
+    await m.llamar(
+      'PUT',
+      '/datos/gerente-zona/datos-equipo',
+      { ...DATOS, whatsapp: '0414-000-0009', grupoUrl: GRUPO_SUR },
+      otro.token,
+    );
+    const norte = await conductor('Andrés Ejemplo', NORTE, true);
+    const sur = await m.cuenta('repartidor', 'Bruno Ejemplo');
+    await m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(SUR, sur.id).run();
+    await m.llamar(
+      'POST',
+      '/datos/repartidor/invitacion',
+      { codigo: r.datos.gerente.equipo.codigo },
+      sur.token,
+    );
+    // Los dos nos escribieron por WhatsApp hace un rato (la ventana de 24 horas está abierta).
+    const escribio = async (id: string, tel: string) => {
+      await m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
+        .bind(`+${tel}`, tel, id)
+        .run();
+      await m.DB.prepare(
+        `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto)
+         SELECT ?, id, 'whatsapp', 'persona', 'Hola' FROM camila_personas WHERE usuario_id = ?`,
+      )
+        .bind(crypto.randomUUID(), id)
+        .run();
+    };
+    await escribio(norte.id, '584120000101');
+    await escribio(sur.id, '584140000202');
+    salidas.length = 0;
+    await alRegistrarseConductor(m.extra as never, m.DB, {
+      id: norte.id,
+      nombre: 'Andrés Ejemplo',
+      idioma: 'es',
+    });
+    await alRegistrarseConductor(m.extra as never, m.DB, {
+      id: sur.id,
+      nombre: 'Bruno Ejemplo',
+      idioma: 'es',
+    });
+    const aNorte = salidas.find((x) => x.para.endsWith('584120000101'))?.texto ?? '';
+    const aSur = salidas.find((x) => x.para.endsWith('584140000202'))?.texto ?? '';
+    expect(aNorte).toContain('Si te trabas en algún paso, escríbeme por aquí.');
+    expect(aNorte).toContain(`Únete al grupo de WhatsApp del equipo de Mariana: ${GRUPO}`);
+    expect(aNorte).toContain('Tu Gerente de Zona: Mariana, WhatsApp +584120000002');
+    expect(aNorte).not.toContain(GRUPO_SUR);
+    expect(aSur).toContain(`Únete al grupo de WhatsApp del equipo de Lucia: ${GRUPO_SUR}`);
+    expect(aSur).toContain('Tu Gerente de Zona: Lucia, WhatsApp +584140000009');
+    expect(aSur).not.toContain(GRUPO);
+    expect(aSur).not.toContain('LUCIA');
+  });
+
+  it('la bienvenida sin enlace del grupo no trae esa línea; sin Gerente, termina como siempre', async () => {
+    const solo = textoBienvenida('Ana', 'es', null, {
+      nombre: 'Mariana',
+      grupoUrl: null,
+      whatsapp: '584120000002',
+    });
+    expect(solo).not.toContain('Únete al grupo');
+    expect(solo).toMatch(
+      /escríbeme por aquí\.\n\nTu Gerente de Zona: Mariana, WhatsApp \+584120000002$/,
+    );
+    expect(textoBienvenida('Ana', 'es')).toMatch(/escríbeme por aquí\.$/);
+    expect(
+      textoBienvenida('Megan', 'en', 'YUSWALDO', {
+        nombre: 'Yuswaldo',
+        grupoUrl: GRUPO,
+        whatsapp: null,
+      }),
+    ).toMatch(
+      /signed up on Yuswaldo's team[\s\S]*write to me here\.\n\nJoin the WhatsApp group of Yuswaldo's team: \S+\nYour Zone Manager: Yuswaldo$/,
+    );
+    expect(nombrePropio('YUSWALDO')).toBe('Yuswaldo');
+    expect(nombrePropio('  maría   josé ')).toBe('María José');
   });
 });

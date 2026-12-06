@@ -4,6 +4,7 @@ import {
   bancoVenezuela,
   documentoVenezuela,
   leerTelefono,
+  nombrePropio,
   normalizarGrupoWhatsapp,
   telefonoCanonico,
   usaPagoMovil,
@@ -292,21 +293,24 @@ const iniciales = (nombre: string) =>
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
 
-gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
-  const u = exigir(c, 'repartidor');
-  const db = base(c);
+/**
+ * El Gerente de un conductor con lo que se le puede mostrar: lo usan «Tu Gerente de Zona» en Driver y
+ * la bienvenida de Camila (C-CAMILA-BIENVENIDA-GERENTE). El grupo del equipo sale SOLO si el conductor
+ * es de la zona del Gerente (C-GERENTE-CONTACTO); nunca se elige en otro lado.
+ */
+export async function gerenteParaConductor(db: D1Database, usuarioId: string) {
   const yo = await db
     .prepare(
       `SELECT COALESCE(r.zona_id, u.zona_id) AS zona,
               u.creado_en > datetime('now', ?) AS nuevo
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
-    .bind(`-${DIAS_CONDUCTOR_NUEVO} days`, u.id)
+    .bind(`-${DIAS_CONDUCTOR_NUEVO} days`, usuarioId)
     .first<{ zona: string | null; nuevo: number }>();
   const zona = yo?.zona ?? null;
   const nuevo = Number(yo?.nuevo ?? 0) === 1;
-  const cargo = await gerenteDelConductor(db, u.id, zona);
-  if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null });
+  const cargo = await gerenteDelConductor(db, usuarioId, zona);
+  if (!cargo) return { nuevo, cargo: null } as const;
   const [persona, contacto, n] = await Promise.all([
     db
       .prepare('SELECT nombre, telefono FROM usuarios WHERE id = ?')
@@ -318,12 +322,31 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
       .bind(cargo.equipo_id)
       .first<{ n: number }>(),
   ]);
-  const nombre = persona?.nombre ?? '';
+  const nombre = nombrePropio(persona?.nombre ?? '');
   const telefono = contacto?.telefono ?? persona?.telefono ?? null;
   const whatsapp = contacto?.whatsapp ?? persona?.telefono ?? null;
   const waDigitos = telefonoCanonico(whatsapp, cargo.pais);
   // C-GERENTE-CONTACTO: el grupo del equipo, SOLO para los conductores de la zona del Gerente.
   const mismaZona = zona !== null && zona.toUpperCase() === cargo.zona_id.toUpperCase();
+  return {
+    nuevo,
+    cargo,
+    contacto,
+    nombre,
+    telefono,
+    waDigitos,
+    conductores: Number(n?.n ?? 0),
+    grupoUrl: mismaZona ? (contacto?.grupo_url ?? null) : null,
+  } as const;
+}
+
+gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const g = await gerenteParaConductor(db, u.id);
+  const { nuevo, cargo } = g;
+  if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null });
+  const { contacto, nombre, telefono, waDigitos } = g;
   const pm = usaPagoMovil(cargo.pais) && contacto?.pm_banco ? contacto : null;
   return c.json({
     tipo: 'gerente' as const,
@@ -332,12 +355,12 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
       nombre,
       iniciales: iniciales(nombre),
       esUsted: cargo.usuario_id === u.id,
-      conductores: Number(n?.n ?? 0),
+      conductores: g.conductores,
       pais: cargo.pais,
       telefono,
       telefonoUrl: telefono ? `tel:${telefonoCanonico(telefono, cargo.pais) ?? telefono}` : null,
       whatsappUrl: waDigitos ? `https://wa.me/${waDigitos}` : null,
-      grupoUrl: mismaZona ? (contacto?.grupo_url ?? null) : null,
+      grupoUrl: g.grupoUrl,
       venta: contacto?.venta_direccion
         ? {
             direccion: contacto.venta_direccion,
