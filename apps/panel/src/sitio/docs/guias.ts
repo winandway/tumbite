@@ -3510,7 +3510,7 @@ const es: SeccionDocs[] = [
           'Si el pedido se cancela después de que pagaste la comida, ese pago queda registrado a tu nombre como pérdida pendiente de revisión; nunca desaparece. Una vez pagada la comida ya no puedes soltar el pedido tú solo: entrégalo o escribe a soporte.',
           'Si el cliente no paga, toca «El cliente no pagó»: el pedido se cancela, el cliente queda con deuda y tu comisión apartada vuelve a tu saldo. Lleva la comida de vuelta al restaurante.',
           'Un pedido cobrado en mano no se deja en un lugar seguro: si el cliente no aparece, el camino es «El cliente no pagó». Y si ya confirmaste el cobro, ese botón ya no aplica.',
-          'Para recibir transferencias, publica tu cuenta en tu perfil: nombre del titular y número. Un cambio de cuenta pide tu contraseña, te avisa por correo y entra en vigor a las 24 horas (o antes si el equipo lo confirma). Tú confirmas cada transferencia mirando tu propio banco: Divoox no entra a tu cuenta.',
+          'Para recibir transferencias, publica tu cuenta en tu perfil: nombre del titular y número. La primera que publicas vale al instante. Un cambio de cuenta pide tu contraseña, te avisa por correo y entra en vigor a las 24 horas (o antes si el equipo lo confirma). Tú confirmas cada transferencia mirando tu propio banco: Divoox no entra a tu cuenta.',
           'La propina en efectivo es tuya y no se cuenta en el cobro.',
         ],
         capturas: [
@@ -9526,7 +9526,7 @@ const en: SeccionDocs[] = [
           'If the order is canceled after you paid for the food, that payment stays recorded under your name as a loss pending review; it never disappears. Once you paid for the food you can’t drop the order on your own: deliver it or contact support.',
           'If the customer doesn’t pay, tap “The customer didn’t pay”: the order is canceled, the customer gets a debt and your reserved fee goes back to your balance. Take the food back to the restaurant.',
           'An order paid in person can’t be left in a safe place: if the customer doesn’t show up, use “The customer didn’t pay.” Once you’ve confirmed the payment, that button no longer applies.',
-          'To receive transfers, publish your account in your profile: account holder’s name and number. Changing it asks for your password, emails you, and takes effect in 24 hours (or sooner if the team confirms it). You confirm each transfer by checking your own bank: Divoox never accesses your account.',
+          'To receive transfers, publish your account in your profile: account holder’s name and number. The first one you publish is live right away. Changing it asks for your password, emails you, and takes effect in 24 hours (or sooner if the team confirms it). You confirm each transfer by checking your own bank: Divoox never accesses your account.',
           'A cash tip is yours and isn’t counted in the payment.',
         ],
         capturas: [

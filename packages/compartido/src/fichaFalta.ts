@@ -278,6 +278,11 @@ const NUESTRO: Record<string, Record<Idioma, string>> = {
   requisitos: { es: 'Revisión de un requisito', en: 'Requirement review' },
   saldo: { es: 'Su saldo', en: 'Their balance' },
   pago_movil: { es: 'Su cuenta de pago móvil', en: 'Their payment account' },
+  // C-PAGO-MOVIL-VALE-YA: la cuenta nueva espera su hora tras reemplazar una que valía.
+  pago_movil_en_revision: {
+    es: 'Revisión de su cuenta de pago móvil',
+    en: 'Mobile payment account review',
+  },
 };
 
 /** Faltas que siempre son de Divoox aunque el paso diga otra cosa (nada que tocar en la app). */
@@ -286,6 +291,7 @@ const SIEMPRE_NUESTRAS = new Set([
   'sin_habilitacion',
   'servicio_no_disponible',
   'sin_restaurantes',
+  'pago_movil_en_revision',
 ]);
 
 const FRASE_NUESTRA: Record<Idioma, (que: string) => string> = {

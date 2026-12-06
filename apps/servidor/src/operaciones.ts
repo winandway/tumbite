@@ -23,6 +23,7 @@ import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
+import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 
 /**
  * Fase 3 · Exclusividad y asignación (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md; V1.2 §3 y §5).
@@ -350,9 +351,9 @@ export async function conductoresConPagoMovil(
   if (!ids.length || !tipos.length) return new Set();
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT usuario_id FROM cuentas_cobro WHERE tipo IN (${tipos.map(() => '?').join(',')})
-          AND pais = ? AND activa = 1
-          AND activa_desde <= datetime('now') AND usuario_id IN (${ids.map(() => '?').join(',')})`,
+      `SELECT DISTINCT k.usuario_id FROM cuentas_cobro k WHERE k.tipo IN (${tipos.map(() => '?').join(',')})
+          AND k.pais = ? AND k.usuario_id IN (${ids.map(() => '?').join(',')})
+          AND ${cuentaCobroVigenteSql('k')}`,
     )
     .bind(...tipos, pais, ...ids)
     .all<{ usuario_id: string }>();
@@ -379,8 +380,8 @@ export async function hayConductorQueRecibe(
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND EXISTS (SELECT 1 FROM cuentas_cobro k WHERE k.usuario_id = e.conductor_id
-                AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ? AND k.activa = 1
-                AND k.activa_desde <= datetime('now'))
+                AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ?
+                AND ${cuentaCobroVigenteSql('k')})
         LIMIT 1`,
     )
     .bind(p.servicioId, p.zonaId, `-${MINUTOS_UBICACION_VIGENTE} minutes`, ...tipos, p.pais)
