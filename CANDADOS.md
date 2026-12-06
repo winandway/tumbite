@@ -9524,3 +9524,22 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 ## C-F2-ZONA-PROPIA — F2 del sitio de pruebas no choca con Carro y Moto (6 dic 2026)
 
 **Qué se rompió.** Las pruebas continuas fallaron a ratos (30 nov, 2, 3 y 6 dic) en F2, «el lote mueve al repartidor libre». El lote estaba bien: las pruebas de Carro y Moto del sitio de pruebas desconectan a TODOS los conductores de Miami (`diagnosticoCarro.ts`, `diagnosticoMotoVe.ts`) y, cuando coincidían con F2, su repartidor quedaba desconectado. Producción nunca estuvo afectada. **Qué se hizo.** Los repartidores y los lotes de F2 viven en una zona solo suya (`zz-f2z-…`). Prueba: `diagnostico.test.ts` «F2 no se rompe si a la vez otra prueba desconecta a todos los conductores de Miami» (mete el choque con `esperasDiagnostico.antesDelLote`); comprobada en rojo con la zona de Miami. **Qué NO tocar.** No volver a poner a F2 en una zona compartida.
+
+## C-PUNTOS-POR-COMISION — los puntos salen de la comisión pagada con saldo, en todos los servicios (6 dic 2026)
+
+**Qué se rompió.** Los conductores reclamaban que hacían carreras y sus puntos salían en 0 («Tu nivel: Bronce · 0 puntos · Te faltan 500 para Plata»). El sistema viejo (`packages/compartido/src/niveles.ts`) sumaba 10 puntos SOLO al entregar un pedido de comida (`UPDATE repartidores SET puntos = puntos + 10` en la entrega). Las carreras de Moto, Carro y Envíos y los paquetes de Flex no sumaban nada. En producción, el 6 dic: 107 conductores reales, los 107 con 0 puntos; 4 con carreras terminadas (Tucaní, El Vigía y Guayana). Los 21 con puntos eran cuentas de prueba.
+
+**Qué se hizo** (plan de Richard del 5 dic, `docs/PUNTOS-Y-PREMIOS.md`, orden de Gerencia del 6 dic):
+
+- Un punto = 0,10 USD de comisión de Divoox pagada con el saldo (`puntos_valor` por ciudad y moneda; sin fila, 10 centavos de dólar).
+- Los puntos salen del LIBRO: cada fila del bolsillo `reservado` con `comision_viaje`, `comision_cobrada` o `comision_flex:*` es una fila de `puntos_movimientos` con clave = id de la fila del libro (contar dos veces no suma dos veces). Se guarda en centésimos de punto (una carrera de 0,11 son 1,1 puntos). No suman: lo pedido por el mismo conductor ni los pedidos con reclamo aprobado (se anulan).
+- `acreditarPuntos` corre al entregar un pedido, al terminar un viaje y en la vuelta del reloj cada media hora (`ponerAlDiaPuntos`, tarea «puntos»), que también pasa a TODOS los conductores de antes con su auditoría (`puntos_auditoria`: antes, después, motivo).
+- Ocho hitos con nombre (Bronce 2.000 … Corona 400.000), premio y calidad mínima de la lámina (Plata 63+, Oro 77+, Diamante 85+). Los premios viven en `puntos_premios` (Richard decide; por ahora la propuesta 20, 30, 25, 50, 150, 250, 500 y 1.000 USD). Al pasar un hito se registra en `rewards_hitos` (programa `puntos-2026`) con el tope mensual por ciudad (`rewards_presupuesto`) y el antifraude de Rewards.
+- **El pago a la billetera está APAGADO** (`config.puntos_pagos` ≠ `activos`): `pagarPremios` no paga nada del programa `puntos-2026` hasta que el equipo lo encienda en Rewards → «Puntos y premios», cuando Gerencia confirme los montos.
+- Driver: la tarjeta «Tus puntos» (siempre a la vista): puntos, nivel, cuánto falta y el premio del siguiente hito. Panel: Rewards → «Puntos y premios». Docs `drivers/driver-points` (es y en) y Camila (`puntos-y-niveles`).
+
+**Candados en código.** `packages/compartido/src/niveles.test.ts` (los ocho hitos, la cuenta de la comisión) y `apps/servidor/src/puntos.test.ts` (una carrera de Moto de punta a punta suma puntos; idempotencia; propio y reclamo; valor por ciudad; paso de los de antes con auditoría; hitos sin presupuesto, condicionados y ganados; el pago apagado no paga y encendido paga una sola vez). Comprobado en rojo: con el `+10` viejo y sin `acreditarPuntos`, la carrera de Moto deja 0 puntos.
+
+**Qué NO tocar.** No volver a sumar puntos por cantidad de entregas. No encender `puntos_pagos` sin la confirmación escrita de Gerencia sobre los montos. No cambiar la clave de `puntos_movimientos` (el id del libro): es lo que impide contar dos veces.
+
+**Cómo comprobar.** En producción, solo lectura: `SELECT COUNT(*), SUM(puntos > 0) FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id WHERE u.es_prueba = 0` y `SELECT * FROM puntos_auditoria ORDER BY creado_en DESC LIMIT 20`.

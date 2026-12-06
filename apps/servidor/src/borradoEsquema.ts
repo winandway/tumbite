@@ -38,6 +38,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-REGRESO-PASAJERO: los números del regreso por país.
   ajustes_regreso_pais: 'sin_persona',
   alertas_canario: 'sin_persona',
+  // C-PUNTOS-POR-COMISION: el valor del punto por ciudad y los premios de los hitos.
+  puntos_valor: 'equipo',
+  puntos_premios: 'equipo',
   // C-RASTRO: contadores por día, app, país y paso; sin persona.
   embudo_anonimo: 'sin_persona',
   anuncios_dia: 'sin_persona',
@@ -232,6 +235,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   referidos: 'dinero',
   retiros: 'dinero',
   rewards_hitos: 'dinero',
+  // C-PUNTOS-POR-COMISION: los puntos salen de comisiones cobradas (importes por número interno).
+  puntos_movimientos: 'dinero',
+  puntos_auditoria: 'dinero',
   rewards_reservas: 'dinero',
   suscripciones_plus: 'dinero',
   tarjetas_regalo: 'dinero',

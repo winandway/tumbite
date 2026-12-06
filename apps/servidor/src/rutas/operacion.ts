@@ -86,6 +86,7 @@ import {
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
 import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra';
+import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
 import {
@@ -1553,7 +1554,8 @@ operacion.get('/repartidor/estado', async (c) => {
     pausado: Number(ficha.pausado ?? 0) === 1,
     tipo: ficha.tipo,
     puntos: Number(ficha.puntos),
-    nivel: nivelDe(Number(ficha.puntos)),
+    // C-PUNTOS-POR-COMISION: el nivel por puntos y el premio del siguiente hito (tabla de configuración).
+    nivel: nivelDe(Number(ficha.puntos), await hitosConfig(db)),
     // C-REWARDS-PILOTO: el nivel de reputación, solo si Rewards está activo para este repartidor.
     reputacion:
       (await reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id)) ??
@@ -3426,7 +3428,6 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
           ]),
       // C-ANUNCIOS: si el pedido llegó desde un anuncio, se le cobra al restaurante al entregar.
       ...sentenciasCobroAnuncio(db, id, String(p.dueno_id), nuevoId()),
-      db.prepare('UPDATE repartidores SET puntos = puntos + 10 WHERE usuario_id = ?').bind(u.id),
     ]);
   } catch (e) {
     if (esEntregaRepetida(e)) throw new ErrorDatos('Este pedido ya se entregó.', undefined, 409);
@@ -3437,6 +3438,10 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
   // C-COBRO-SEGUNDO-PLANO: el cobro va primero, enseguida del lote (lo demás no lo hace esperar).
   await liquidar(c.env, db, id).catch((e: unknown) =>
     console.error('entrega: el cobro queda para el reloj', id, e),
+  );
+  // C-PUNTOS-POR-COMISION: la comisión que se acaba de cobrar con su saldo se vuelve puntos.
+  await acreditarPuntos(db, u.id).catch((e: unknown) =>
+    console.error('puntos: al entregar (los pone la vuelta del reloj)', id, e),
   );
   // C-REFERIDOS: si era el primer pedido de un amigo invitado, quien lo invitó recibe su crédito.
   await premiarReferidoDelPedido(db, id).catch((e: unknown) =>
@@ -3794,6 +3799,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   },
   // Divoox Rewards · Fase 2: reputación en MODO SOMBRA (solo en pruebas; en producción no hace nada).
   { nombre: 'rewards_sombra', critica: false, correr: (env, db) => correrSombra(env, db) },
+  // C-PUNTOS-POR-COMISION: cada media hora, las comisiones que todavía no sumaron puntos (lo normal es
+  // que sumen al terminar la carrera; esto pone al día a los de antes y lo que se haya escapado).
+  // De a 25 conductores: una fila de puntos por comisión nueva, su ficha y su auditoría.
+  {
+    nombre: 'puntos',
+    critica: false,
+    cada: 'media_hora',
+    escriturasEsperadas: 25 * 4,
+    correr: (_env, db) => ponerAlDiaPuntos(db),
+  },
   // C-AGOTADO-HOY: los platos agotados «por hoy» vuelven a la medianoche del restaurante.
   { nombre: 'platos_vuelven', critica: false, correr: (_env, db) => volverPlatosAgotados(db) },
   // C-COBRO-AL-ENTREGAR: termina los cobros de entregas que Stripe no pudo capturar en el momento.

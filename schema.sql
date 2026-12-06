@@ -4215,6 +4215,54 @@ CREATE TABLE IF NOT EXISTS rewards_eventos (
   motivo TEXT NOT NULL DEFAULT '',
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-PUNTOS-POR-COMISION (6 dic 2026, orden de Richard vía Gerencia; docs/PUNTOS-Y-PREMIOS.md).
+-- Un punto = 0,10 USD de comisión de Divoox pagada con el saldo del conductor. Una fila por
+-- comisión del libro (clave: el id de esa fila): contarla dos veces no suma dos veces.
+CREATE TABLE IF NOT EXISTS puntos_movimientos (
+  libro_id TEXT PRIMARY KEY,
+  repartidor_id TEXT NOT NULL,
+  origen TEXT NOT NULL,
+  operacion_id TEXT,
+  pedido_id TEXT,
+  comision_centavos INTEGER NOT NULL CHECK (comision_centavos >= 0),
+  moneda TEXT NOT NULL,
+  zona_id TEXT,
+  centipuntos INTEGER NOT NULL CHECK (centipuntos >= 0),
+  anulado INTEGER NOT NULL DEFAULT 0 CHECK (anulado IN (0, 1)),
+  motivo TEXT NOT NULL DEFAULT '',
+  hecho_en TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS puntos_movimientos_repartidor ON puntos_movimientos(repartidor_id, anulado);
+-- Valor del punto por ciudad y moneda (centavos de comisión por punto); «*» vale para todas.
+-- Sin fila: 10 centavos de dólar.
+CREATE TABLE IF NOT EXISTS puntos_valor (
+  zona_id TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  centavos_por_punto INTEGER NOT NULL CHECK (centavos_por_punto > 0),
+  autor_id TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, moneda)
+);
+-- Los premios de los ocho hitos (Richard decide los montos). Sin fila, la propuesta del código.
+CREATE TABLE IF NOT EXISTS puntos_premios (
+  hito_puntos INTEGER PRIMARY KEY,
+  premio_centavos INTEGER NOT NULL CHECK (premio_centavos >= 0),
+  nivel_minimo TEXT NOT NULL CHECK (nivel_minimo IN ('inicial', 'plata', 'oro', 'diamante')),
+  autor_id TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- De cuánto a cuánto pasó cada conductor al sistema por comisión (y quién lo hizo, si fue a mano).
+CREATE TABLE IF NOT EXISTS puntos_auditoria (
+  id TEXT PRIMARY KEY,
+  repartidor_id TEXT NOT NULL,
+  antes INTEGER NOT NULL,
+  despues INTEGER NOT NULL,
+  motivo TEXT NOT NULL,
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS puntos_auditoria_repartidor ON puntos_auditoria(repartidor_id);
 CREATE TABLE IF NOT EXISTS apelaciones_repartidor (
   id TEXT PRIMARY KEY,
   repartidor_id TEXT NOT NULL REFERENCES usuarios(id),

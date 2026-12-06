@@ -16,6 +16,13 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-PUNTOS-POR-COMISION
+  ['Ese hito no existe.', 'That milestone does not exist.'],
+  [
+    'La moneda va en tres letras (USD, VES, COP, PEN).',
+    'The currency goes in three letters (USD, VES, COP, PEN).',
+  ],
+  ['El mes va como AAAA-MM.', 'The month goes as YYYY-MM.'],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
@@ -464,8 +471,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'Enter your weekly budget to turn on your ad.',
   ],
   // C-TABULADOR-ENCUESTA
-  ['Solo puedes manejar los precios de tu propia zona.', 'You can only manage prices for your own zone.'],
-  ['Tu lista todavía no tiene precios. Escribe al menos uno.', 'Your list has no prices yet. Enter at least one.'],
+  [
+    'Solo puedes manejar los precios de tu propia zona.',
+    'You can only manage prices for your own zone.',
+  ],
+  [
+    'Tu lista todavía no tiene precios. Escribe al menos uno.',
+    'Your list has no prices yet. Enter at least one.',
+  ],
   ['Esa encuesta no es de tu zona.', 'That survey is not from your zone.'],
   [
     'Ese enlace de encuesta no existe o ya no está activo.',
