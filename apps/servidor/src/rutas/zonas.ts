@@ -14,6 +14,7 @@ import {
 } from '@tumbite/compartido';
 import { type Disponibilidad, aE164, nombrePais, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
+import { abrirZonasDeConductores } from '../zonasAutomaticas';
 import { cobertura, leerPoligono, recalcularAreasCiudad } from '../territorio';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -117,6 +118,11 @@ function nombreMunicipio(f: Record<string, unknown>) {
 
 zonas.get('/admin/zonas', async (c) => {
   exigir(c, 'admin');
+  // C-ZONA-SE-ABRE-SOLA: antes de listar, crea y enciende la ciudad de cada repartidor que esté en un
+  // lugar sin zona (Caja Seca, Nueva Bolivia…). Nunca queda una ciudad apagada con gente adentro.
+  await abrirZonasDeConductores(base(c)).catch((e: unknown) =>
+    console.error('zonas automáticas:', e instanceof Error ? e.message : e),
+  );
   // C-CUENTA-PRUEBA: los conteos por ciudad dejan fuera las cuentas de prueba (?cuentas=prueba|todas).
   const cuentas = c.req.query('cuentas');
   const { results } = await base(c)

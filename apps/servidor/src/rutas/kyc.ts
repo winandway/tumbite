@@ -16,6 +16,7 @@ import {
 import { presupuestoWhatsappDia, whatsappEncendido } from '../whatsapp';
 import { ZONA_CONDUCTOR_SQL, zonaRealSql } from '../cuentaPais';
 import { guardarFoto } from '../fotoLimpia';
+import { abrirZonasDeConductores } from '../zonasAutomaticas';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { avisarVerificacionLista } from '../avisoVerificacion';
 import { Hono } from 'hono';
@@ -1492,6 +1493,11 @@ export async function decidirKyc(
     d.estado === 'aprobado' && u.rol === 'repartidor' ? await nacimientoLeidoDe(db, id) : null;
   const leida = nacimientoSeGuardaSolo(leido) ? leido.fecha : null;
   if (d.estado === 'aprobado' && u.rol === 'repartidor') await exigirEdadRepartidor(db, id, leida);
+  // C-ZONA-SE-ABRE-SOLA: al aprobar a un repartidor, si su ciudad no tiene zona, se crea y se enciende.
+  if (d.estado === 'aprobado' && u.rol === 'repartidor')
+    await abrirZonasDeConductores(db).catch((e: unknown) =>
+      console.error('zonas automáticas:', e instanceof Error ? e.message : e),
+    );
   // C-MERCHANT-POR-FOTO (29 nov 2026): un negocio solo se aprueba con su zona y con CADA foto aprobada
   // con su botón (nunca «a mano» de un solo golpe, como entró Villa Recarga).
   if (d.estado === 'aprobado' && u.rol === 'restaurante') await exigirNegocioCompleto(db, id);
