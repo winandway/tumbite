@@ -199,9 +199,9 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     );
   });
   it('la fecha de la política es la del cambio', () => {
-    // C-LICENCIA-REVERSO-OPCIONAL (26 nov 2026): la fecha de nacimiento leída y el reverso opcional.
-    expect(PRIVACIDAD.es.actualizado).toContain('3 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 3, 2026');
+    // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
+    expect(PRIVACIDAD.es.actualizado).toContain('6 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 6, 2026');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -379,8 +379,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 3 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 3, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 6 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 6, 2026');
   });
 });
 
@@ -452,5 +452,20 @@ describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancela
   it('la fecha de los términos es la del cambio', () => {
     expect(TERMINOS.es.actualizado).toBe('Actualizado: 3 de diciembre de 2026');
     expect(TERMINOS.en.actualizado).toBe('Last updated: December 3, 2026');
+  });
+});
+
+/**
+ * C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): la foto de la placa y el título o registro
+ * del vehículo están en la lista de lo que analiza la IA con el permiso del conductor.
+ */
+describe('C-PLACA-CON-PERMISO: la placa y el título en la política', () => {
+  it('lo nombra en los dos idiomas, dentro del permiso de la IA', () => {
+    expect(texto(PRIVACIDAD.es)).toMatch(
+      /foto de la placa y del título o registro de tu vehículo\. Con tu permiso.*lee el número de la placa.*Sin ese permiso, tus fotos no se envían/,
+    );
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /license plate and of its title or registration\. With your permission.*reads the plate number.*Without that permission, your photos are not sent/,
+    );
   });
 });

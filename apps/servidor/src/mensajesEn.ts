@@ -2922,6 +2922,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'La lectura automática no está disponible en este momento; la revisa una persona.',
     'Automatic reading is not available right now; a person will review it.',
   ],
+  // C-PLACA-CON-PERMISO (6 dic 2026)
+  [
+    'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
+    'This driver did not allow automated review: a person reviews the plate.',
+  ],
 ]);
 
 /** El idioma que pidió quien llama: «x-idioma» (apps y panel) o, si no viene, el del navegador. */

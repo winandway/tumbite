@@ -8,6 +8,7 @@ import {
   confianzaDe,
 } from '@tumbite/compartido';
 import { z } from 'zod';
+import { VERSION_AVISO_IA } from './avisoIaVersion';
 import { normalizarPlaca } from './placaCruzada';
 import type { Env } from './env';
 
@@ -562,12 +563,31 @@ export type LecturaPlaca = {
   confianza: number;
 };
 
-/** Lee la matrícula de la foto de la placa o del registro. Sin IA (o sin tope), devuelve null. */
+/**
+ * C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): ¿dio el conductor el permiso de la IA con el
+ * aviso vigente? Es la misma condición que usa la revisión automática de identidad (C-AVISO-IA-ROBOT).
+ */
+export async function permisoIaVigente(db: D1Database, conductorId: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      'SELECT 1 AS si FROM verificacion_permiso_ia WHERE conductor_id = ? AND acepto = 1 AND texto_version LIKE ?',
+    )
+    .bind(conductorId, `${VERSION_AVISO_IA}/%`)
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
+/**
+ * Lee la matrícula de la foto de la placa o del registro. Sin el permiso vigente del conductor
+ * (C-PLACA-CON-PERMISO), sin IA o sin tope, devuelve null sin llamar a nadie: la revisa una persona.
+ */
 export async function leerPlacaDeVehiculo(
   env: Env,
   db: D1Database,
+  conductorId: string,
   imagen: Imagen,
 ): Promise<LecturaPlaca | null> {
+  if (!(await permisoIaVigente(db, conductorId))) return null;
   const r = esquemaPlaca.safeParse(
     await preguntar(env, db, {
       sistema: SISTEMA_PLACA,
