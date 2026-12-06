@@ -28,6 +28,7 @@ import { URL_SERVIDOR } from './servidor';
 import { cierraPorSesionTerminada } from './sesionBorrado';
 import { almacenTelefono } from './almacen';
 import { llavero } from './llavero';
+import { llaveViva } from './llaveViva';
 import { idAparato, prepararAparato } from './aparato';
 import {
   darDeBajaAvisos,
@@ -146,11 +147,15 @@ export function SesionProvider({
     setUsuario(null);
   }
 
+  // C-TOQUE-CON-LLAVE-VIVA: toda API de la sesión lee la llave de AHORA (un toque guardado mientras la
+  // sesión cargaba guardó la API de antes, con la llave vacía, y su PUT salía sin llave: 401).
+  const llave = useMemo(() => llaveViva(), []);
+  llave.poner(token);
   const api = useMemo(
     () =>
       crearApi({
         base: URL_SERVIDOR,
-        token: () => token,
+        token: llave.leer,
         idioma: () => idioma,
         pase: paseTurnstile,
         // C-RASTRO: la plataforma (android, ios o web) viaja al final; el servidor la lee del alta.
@@ -158,7 +163,9 @@ export function SesionProvider({
         aparato: idAparato,
         alSesionTerminada: terminarSesion,
       }),
-    [token, idioma, roles, terminarSesion],
+    // `token` queda a propósito: al entrar o salir, la API cambia y las pantallas vuelven a pedir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [token, idioma, roles, terminarSesion, llave],
   );
 
   // Confirma con el servidor la sesión guardada, con tiempo máximo (C-SESION-CON-LIMITE). Antes no

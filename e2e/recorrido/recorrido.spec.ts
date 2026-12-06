@@ -1409,12 +1409,16 @@ for (const idioma of ['en', 'es'] as const) {
     // solo toque, como una persona, con el corazón quieto; se espera la respuesta del servidor antes de
     // salir de la pantalla (en staging, salir enseguida cortaba la petición y no se guardaba).
     await esperarQuieto(corazon);
-    await Promise.all([
+    // C-TOQUE-CON-LLAVE-VIVA (6 dic 2026): se espera el PUT con cualquier respuesta y con tope, y se
+    // exige que salga bien. Antes se esperaba solo uno «ok», sin tope: un 401 colgaba la prueba 15 min.
+    const [guardado] = await Promise.all([
       cli.waitForResponse(
-        (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT' && r.ok(),
+        (r) => r.url().includes('/datos/favoritos/') && r.request().method() === 'PUT',
+        { timeout: 30_000 },
       ),
       corazon.click(),
     ]);
+    expect(guardado.status(), 'guardar en favoritos').toBe(200);
     await expect(quitarFavorito).toBeVisible({ timeout: 20_000 });
     await cli.goto('/app/favorites');
     await expect(cli.getByText(restaurante).first()).toBeVisible({ timeout: 20_000 });
