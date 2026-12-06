@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml:2:13-83
+INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml:2:13-83
+	package
+		INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml
+	xmlns:android
+		ADDED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml:2:23-81
+uses-sdk
+INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml reason: use-sdk injection requested
+INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml
+INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml
+	android:targetSdkVersion
+		INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml
+	android:minSdkVersion
+		INJECTED from /Users/windocellc/Divoox/packages/meta-eventos/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest15796866714924714878.xml

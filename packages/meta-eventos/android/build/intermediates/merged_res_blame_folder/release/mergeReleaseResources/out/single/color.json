@@ -1,0 +1,14 @@
+[
+  {
+    "merged": "expo.modules.metaeventos.tumbite-meta-eventos-release-7:/color/common_google_signin_btn_tint.xml",
+    "source": "expo.modules.metaeventos.tumbite-meta-eventos-play-services-base-18.5.0-0:/color/common_google_signin_btn_tint.xml"
+  },
+  {
+    "merged": "expo.modules.metaeventos.tumbite-meta-eventos-release-7:/color/common_google_signin_btn_text_light.xml",
+    "source": "expo.modules.metaeventos.tumbite-meta-eventos-play-services-base-18.5.0-0:/color/common_google_signin_btn_text_light.xml"
+  },
+  {
+    "merged": "expo.modules.metaeventos.tumbite-meta-eventos-release-7:/color/common_google_signin_btn_text_dark.xml",
+    "source": "expo.modules.metaeventos.tumbite-meta-eventos-play-services-base-18.5.0-0:/color/common_google_signin_btn_text_dark.xml"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "merged": "expo.modules.metaeventos.tumbite-meta-eventos-release-7:/layout/custom_dialog.xml",
+    "source": "expo.modules.metaeventos.tumbite-meta-eventos-core-1.3.2-3:/layout/custom_dialog.xml"
+  },
+  {
+    "merged": "expo.modules.metaeventos.tumbite-meta-eventos-release-7:/layout/notification_template_part_time.xml",
+    "source": "expo.modules.metaeventos.tumbite-meta-eventos-core-1.3.2-3:/layout/notification_template_part_time.xml"
+  },
+  {
+    "merged": "expo.modules.metaeventos.tumbite-meta-eventos-release-7:/layout/notification_template_part_chronometer.xml",
+    "source": "expo.modules.metaeventos.tumbite-meta-eventos-core-1.3.2-3:/layout/notification_template_part_chronometer.xml"
+  }
+]
