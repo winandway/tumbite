@@ -75,4 +75,49 @@ describe('Reclasificar camionetas registradas como auto (C-CAMIONETA)', () => {
       .first<{ n: number }>();
     expect(aud?.n).toBe(1);
   });
+  it('si el guion se corta entre la primera y la segunda sentencia, nunca queda un cambio sin su auditoría', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const c = await conductorDeMoto(m, AQUI, 'US-FL-MIAMI', 'carro');
+    await m.DB.prepare(
+      "UPDATE vehiculos SET marca = 'Ford', modelo = 'Explorer', plazas = 4 WHERE id = ?",
+    )
+      .bind(c.vehiculo)
+      .run();
+    const plan = async () =>
+      planReclasificar((await m.DB.prepare(CONSULTA_CANDIDATOS).all()).results as never[]);
+    const auditadas = async () =>
+      (
+        await m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'vehiculo.carroceria' AND objeto = ?",
+        )
+          .bind(`vehiculo:${c.vehiculo}`)
+          .first<{ n: number }>()
+      )?.n;
+    // Corte: solo corre la PRIMERA sentencia del cambio.
+    const cambio = (await plan()).find((x) => x.id === c.vehiculo)!;
+    const [primera] = sentenciasDe(cambio, admin.id);
+    await m.DB.prepare(primera.sql)
+      .bind(...primera.params)
+      .run();
+    const tras = await m.DB.prepare('SELECT carroceria FROM vehiculos WHERE id = ?')
+      .bind(c.vehiculo)
+      .first<{ carroceria: string }>();
+    // Si el vehículo ya cambió, tiene que tener su línea de auditoría.
+    if (tras?.carroceria !== 'auto') expect(await auditadas()).toBe(1);
+    // La siguiente pasada termina el trabajo con una sola línea.
+    for (const x of await plan())
+      for (const s of sentenciasDe(x, admin.id))
+        await m.DB.prepare(s.sql)
+          .bind(...s.params)
+          .run();
+    expect(
+      (
+        await m.DB.prepare('SELECT carroceria FROM vehiculos WHERE id = ?')
+          .bind(c.vehiculo)
+          .first<{ carroceria: string }>()
+      )?.carroceria,
+    ).toBe('camioneta');
+    expect(await auditadas()).toBe(1);
+  });
 });

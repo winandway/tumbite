@@ -37,16 +37,14 @@ export function planReclasificar(filas) {
 
 /**
  * Las sentencias de UN cambio: solo carrocería y plazas (el estado, la aprobación y los papeles no se
- * tocan) y, si de verdad cambió (sigue en «auto»), su línea en la auditoría con quién lo hizo.
+ * tocan) y, si de verdad cambia (sigue en «auto»), su línea en la auditoría con quién lo hizo.
+ * La auditoría va PRIMERO: si el guion se corta entre las dos, el vehículo sigue en «auto», la
+ * siguiente pasada lo vuelve a ver y aplica el cambio sin duplicar la línea (nunca un cambio sin rastro).
  */
 export function sentenciasDe(cambio, actorId) {
   return [
     {
-      sql: "UPDATE vehiculos SET carroceria = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ? AND COALESCE(carroceria, 'auto') = 'auto'",
-      params: [cambio.despues.carroceria, cambio.despues.plazas, cambio.id],
-    },
-    {
-      sql: "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) SELECT ?, 'vehiculo.carroceria', ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM auditoria_admin WHERE accion = 'vehiculo.carroceria' AND objeto = ?)",
+      sql: "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) SELECT ?, 'vehiculo.carroceria', ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM auditoria_admin WHERE accion = 'vehiculo.carroceria' AND objeto = ?) AND EXISTS (SELECT 1 FROM vehiculos WHERE id = ? AND COALESCE(carroceria, 'auto') = 'auto')",
       params: [
         actorId,
         `vehiculo:${cambio.id}`,
@@ -56,7 +54,12 @@ export function sentenciasDe(cambio, actorId) {
           motivo: 'Reclasificación por marca y modelo (C-CAMIONETA)',
         }),
         `vehiculo:${cambio.id}`,
+        cambio.id,
       ],
+    },
+    {
+      sql: "UPDATE vehiculos SET carroceria = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ? AND COALESCE(carroceria, 'auto') = 'auto'",
+      params: [cambio.despues.carroceria, cambio.despues.plazas, cambio.id],
     },
   ];
 }
