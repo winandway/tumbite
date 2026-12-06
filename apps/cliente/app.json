@@ -135,6 +135,16 @@
     "scheme": "tumbite-cliente",
     "plugins": [
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-dontwarn com.stripe.android.pushProvisioning.**"
+          }
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Divoox uses your photos so you can attach a picture when you report a wrong or damaged item, or add a photo of your door or building entrance so your courier can find you.",
@@ -182,6 +192,7 @@
         }
       ],
       "../../plugins/escenas-ios",
+      "../../plugins/gradle-memoria",
       "../../plugins/pantalla-vertical-opcional",
       "../../plugins/meta-sdk-android",
       "../../plugins/firma-ios-local",

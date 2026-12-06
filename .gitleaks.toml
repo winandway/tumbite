@@ -1,0 +1,14 @@
+# Escaneo de secretos del repositorio (la compuerta de cada commit y del CI).
+# Se extiende la lista de reglas de fábrica de gitleaks y se añade UNA excepción explicada:
+#
+# Los eas.json de las apps llevan identificadores PÚBLICOS de App Store Connect
+# (`ascApiKeyIssuerId`, `ascApiKeyId`). No son secretos: la llave privada (.p8) vive fuera del
+# repositorio, en ~/.config/tumbite/apple-asc. gitleaks los leía como «clave de API genérica» y
+# frenaba TODOS los commits (5 dic 2026). La excepción es solo para esas dos etiquetas.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Identificadores públicos de App Store Connect en eas.json (la llave privada vive fuera del repositorio)"
+regexTarget = "line"
+regexes = ['''"ascApiKey(Issuer)?Id"\s*:\s*"[A-Za-z0-9-]+"''']

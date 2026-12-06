@@ -37,7 +37,7 @@ const envioDe = (r: Restaurante, idioma: Idioma) =>
  * grande, corazón real (Favoritos), nombre, nota o «Nuevo», categoría, distancia, tiempo y envío.
  * La misma pieza sirve para la fila deslizable y para la lista vertical.
  */
-function TarjetaRestaurante({
+export function TarjetaRestaurante({
   r,
   ancho,
   idioma,
@@ -167,7 +167,7 @@ function TarjetaRestaurante({
   );
 }
 
-const Titulo = ({ texto, verTodos }: { texto: string; verTodos?: string }) => (
+export const TituloSeccion = ({ texto, verTodos }: { texto: string; verTodos?: string }) => (
   <View
     style={{
       flexDirection: 'row',
@@ -213,7 +213,7 @@ export function FilaRestaurantes({
   if (!lista.length) return null;
   return (
     <View style={{ marginTop: 20 }} testID={testID}>
-      <Titulo texto={titulo} verTodos={lista.length > 3 ? t.verTodos : undefined} />
+      <TituloSeccion texto={titulo} verTodos={lista.length > 3 ? t.verTodos : undefined} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -236,68 +236,6 @@ export function FilaRestaurantes({
   );
 }
 
-/**
- * «Todos los restaurantes»: lista VERTICAL con foto grande, como el final de la portada de
- * DoorDash y Uber Eats. Va dentro del scroll único del inicio; se muestran por tandas y la
- * siguiente tanda sale sola al llegar abajo (o con «Ver más restaurantes»).
- */
-export function ListaRestaurantes({
-  idioma,
-  lista,
-  cuantos,
-  verMas,
-  cargando,
-  favoritos,
-  alTocar,
-  vacio,
-}: {
-  idioma: Idioma;
-  lista: Restaurante[];
-  cuantos: number;
-  verMas: () => void;
-  cargando: boolean;
-  favoritos: Favoritos;
-  alTocar: (r: Restaurante) => void;
-  /** Texto cuando los filtros dejan la lista vacía (sin filtros, lo dice EstadoCatalogo). */
-  vacio?: string;
-}) {
-  const t = textosInicio(idioma);
-  const ancho = Math.min(useWindowDimensions().width, ANCHO_PORTADA) - 32;
-  const vistos = lista.slice(0, cuantos);
-  return (
-    <View style={{ marginTop: 22 }} testID="lista-restaurantes">
-      <Titulo texto={t.todos} />
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 22 }}>
-        {vistos.map((r) => (
-          <TarjetaRestaurante
-            key={r.id}
-            r={r}
-            ancho={ancho}
-            idioma={idioma}
-            favoritos={favoritos}
-            alTocar={alTocar}
-          />
-        ))}
-        {!cargando && !lista.length && vacio ? (
-          <Text style={{ color: '#666B73' }}>{vacio}</Text>
-        ) : null}
-        {lista.length > cuantos ? (
-          <Pressable
-            onPress={verMas}
-            accessibilityRole="button"
-            style={{
-              alignItems: 'center',
-              paddingVertical: 12,
-              borderRadius: 999,
-              borderWidth: 1,
-              borderColor: '#E3E5E8',
-              backgroundColor: '#fff',
-            }}
-          >
-            <Text style={{ fontWeight: '700', color: C.secundario }}>{t.verMas}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
+// C-NO-RESPONDE-ANR (5 dic 2026): «Todos los restaurantes» ya no se dibuja aquí con `.map`.
+// La portada la pinta con una lista virtualizada (FlatList) para no montar cientos de tarjetas de
+// una vez; esta pieza entrega la tarjeta y el título de la sección.

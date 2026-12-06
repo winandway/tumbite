@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -43,7 +43,7 @@ import { useServicios } from './inicio/useServicios';
 import { useAvisos } from './inicio/useAvisos';
 import { useFavoritos } from './inicio/useFavoritos';
 import { EstadoCatalogo } from './comida/EstadoCatalogo';
-import { FilaRestaurantes, ListaRestaurantes } from './inicio/Restaurantes';
+import { FilaRestaurantes, TarjetaRestaurante, TituloSeccion } from './inicio/Restaurantes';
 import { textosInicio } from './inicio/textos';
 import {
   CarruselPromos,
@@ -293,95 +293,146 @@ export function Inicio() {
       ? ti.ubicacionActual
       : ti.elegirDireccion;
   const ancho = { width: '100%', maxWidth: ANCHO_PORTADA, alignSelf: 'center' } as const;
+  // C-NO-RESPONDE-ANR (5 dic 2026): «Todos los restaurantes» va en una lista VIRTUALIZADA. Antes la
+  // portada montaba de una vez las veinticinco tarjetas de la primera tanda (más las dos filas
+  // deslizables): cientos de textos y fotos en el mismo cuadro. En un teléfono humilde eso congela
+  // el hilo principal y Android saca el cartel de «la aplicación no responde». Ahora se montan
+  // cuatro, el resto se monta al bajar, y la siguiente tanda sale sola al llegar abajo.
+  const anchoTarjeta = Math.min(useWindowDimensions().width, ANCHO_PORTADA) - 32;
+  const tituloTodos = textosInicio(idioma).todos;
+  const enLista = catalogo.restaurantes.slice(0, cuantos);
+  const hayMas = catalogo.restaurantes.length > cuantos;
+  const verMas = () => setCuantos((n) => (catalogo.restaurantes.length > n ? n + TANDA : n));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} edges={['left', 'right']}>
       <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: cantidadTotal > 0 ? 96 : 28 }}
-        keyboardShouldPersistTaps="handled"
-        testID="portada-cliente"
-      >
-        <View style={{ backgroundColor: '#1A0607' }}>
-          <SafeAreaView edges={['top']} style={{ backgroundColor: '#3A0A0E' }} />
-          <View style={ancho}>
-            <PortadaRotativa
-              idioma={idioma}
-              cambiarIdioma={cambiarIdioma}
-              banner={cabecera}
-              pendientes={avisos?.sinLeer ?? 0}
-              alCampana={() => router.push('/notifications')}
-              alTocar={abrirBanner}
-            />
-          </View>
-        </View>
-        <View style={ancho}>
-          <TarjetaEntregarEn
-            idioma={idioma}
-            direccion={direccion}
-            alTocar={() => setCambiandoDireccion(true)}
-          />
-          {/* C-REGISTRO-TODO-EL-PAIS: si en su ciudad todavía no hay servicio, se dice una vez. */}
-          <AvisoLugarCuenta rol="cliente" estilo={{ marginTop: 12 }} />
-          <View style={{ marginTop: 12 }}>
-            <Buscador idioma={idioma} alTocar={() => router.push('/search')} />
-          </View>
-          {usuario ? <AvisoCorreo /> : <EntrarInvitado idioma={idioma} />}
-          {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, si tiene o le toca regalo. */}
-          {usuario ? (
-            <View style={{ marginTop: 12 }}>
-              <TarjetaRegaloCuenta quien="cliente" />
-            </View>
-          ) : null}
-          <CuadriculaServicios
-            idioma={idioma}
-            lista={grilla}
-            ordenado={ordenado}
-            alTocar={abrirServicio}
-          />
-          <AvisoPago
-            idioma={idioma}
-            centavos={carritoCentavos}
-            moneda={carrito.moneda ?? 'USD'}
-            alPagar={() => router.push('/cart')}
-          />
-          <CarruselPromos idioma={idioma} promos={promos} alTocar={abrirBanner} />
-          {disponible('comida') ? (
-            <RestaurantesCerca
-              idioma={idioma}
-              lista={cerca}
-              alTocar={abrirRestaurante}
-              verTodos={() => router.push('/restaurants')}
-            />
-          ) : null}
-          {disponible('comida') ? (
-            <>
-              <FilaRestaurantes
+      <View style={{ flex: 1 }} testID="lista-restaurantes">
+        <FlatList
+          testID="portada-cliente"
+          data={disponible('comida') ? enLista : []}
+          keyExtractor={(r) => r.id}
+          renderItem={({ item }) => (
+            <View style={[ancho, { paddingHorizontal: 16, paddingTop: 22 }]}>
+              <TarjetaRestaurante
+                r={item}
+                ancho={anchoTarjeta}
                 idioma={idioma}
-                lista={recomendados}
-                titulo={idioma === 'en' ? 'You might like' : 'Te puede gustar'}
-                testID="te-puede-gustar"
                 favoritos={favoritos}
                 alTocar={abrirRestaurante}
               />
-              <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
-              {/* «Todos los restaurantes» solo cuando hay alguno (sin título suelto en una zona vacía). */}
-              {catalogo.restaurantes.length ? (
-                <ListaRestaurantes
+            </View>
+          )}
+          // C-NO-RESPONDE-ANR: pocas tarjetas por tanda y ventana corta; el resto se monta al bajar.
+          initialNumToRender={4}
+          maxToRenderPerBatch={4}
+          updateCellsBatchingPeriod={50}
+          windowSize={7}
+          onEndReached={verMas}
+          onEndReachedThreshold={0.8}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: cantidadTotal > 0 ? 96 : 28 }}
+          ListHeaderComponent={
+            <>
+              <View style={{ backgroundColor: '#1A0607' }}>
+                <SafeAreaView edges={['top']} style={{ backgroundColor: '#3A0A0E' }} />
+                <View style={ancho}>
+                  <PortadaRotativa
+                    idioma={idioma}
+                    cambiarIdioma={cambiarIdioma}
+                    banner={cabecera}
+                    pendientes={avisos?.sinLeer ?? 0}
+                    alCampana={() => router.push('/notifications')}
+                    alTocar={abrirBanner}
+                  />
+                </View>
+              </View>
+              <View style={ancho}>
+                <TarjetaEntregarEn
                   idioma={idioma}
-                  lista={catalogo.restaurantes}
-                  cuantos={cuantos}
-                  verMas={() => setCuantos((n) => n + TANDA)}
-                  cargando={catalogo.estado === 'cargando' && !catalogo.restaurantes.length}
-                  favoritos={favoritos}
-                  alTocar={abrirRestaurante}
-                  vacio={catalogo.restaurantes.length ? textosInicio(idioma).sinFiltro : undefined}
+                  direccion={direccion}
+                  alTocar={() => setCambiandoDireccion(true)}
                 />
-              ) : null}
+                {/* C-REGISTRO-TODO-EL-PAIS: si en su ciudad todavía no hay servicio, se dice una vez. */}
+                <AvisoLugarCuenta rol="cliente" estilo={{ marginTop: 12 }} />
+                <View style={{ marginTop: 12 }}>
+                  <Buscador idioma={idioma} alTocar={() => router.push('/search')} />
+                </View>
+                {usuario ? <AvisoCorreo /> : <EntrarInvitado idioma={idioma} />}
+                {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, si tiene o le toca regalo. */}
+                {usuario ? (
+                  <View style={{ marginTop: 12 }}>
+                    <TarjetaRegaloCuenta quien="cliente" />
+                  </View>
+                ) : null}
+                <CuadriculaServicios
+                  idioma={idioma}
+                  lista={grilla}
+                  ordenado={ordenado}
+                  alTocar={abrirServicio}
+                />
+                <AvisoPago
+                  idioma={idioma}
+                  centavos={carritoCentavos}
+                  moneda={carrito.moneda ?? 'USD'}
+                  alPagar={() => router.push('/cart')}
+                />
+                <CarruselPromos idioma={idioma} promos={promos} alTocar={abrirBanner} />
+                {disponible('comida') ? (
+                  <RestaurantesCerca
+                    idioma={idioma}
+                    lista={cerca}
+                    alTocar={abrirRestaurante}
+                    verTodos={() => router.push('/restaurants')}
+                  />
+                ) : null}
+                {disponible('comida') ? (
+                  <>
+                    <FilaRestaurantes
+                      idioma={idioma}
+                      lista={recomendados}
+                      titulo={idioma === 'en' ? 'You might like' : 'Te puede gustar'}
+                      testID="te-puede-gustar"
+                      favoritos={favoritos}
+                      alTocar={abrirRestaurante}
+                    />
+                    <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
+                    {/* «Todos los restaurantes» solo cuando hay alguno (sin título suelto en una zona
+                        vacía); el título va en la cabecera de la lista virtualizada. */}
+                    {catalogo.restaurantes.length ? (
+                      <View style={{ marginTop: 22 }}>
+                        <TituloSeccion texto={tituloTodos} />
+                      </View>
+                    ) : null}
+                  </>
+                ) : null}
+              </View>
             </>
-          ) : null}
-        </View>
-      </ScrollView>
+          }
+          ListFooterComponent={
+            hayMas ? (
+              <View style={[ancho, { paddingHorizontal: 16, paddingTop: 22 }]}>
+                <Pressable
+                  onPress={verMas}
+                  accessibilityRole="button"
+                  style={{
+                    alignItems: 'center',
+                    paddingVertical: 12,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: '#E3E5E8',
+                    backgroundColor: '#fff',
+                  }}
+                >
+                  <Text style={{ fontWeight: '700', color: C.secundario }}>
+                    {textosInicio(idioma).verMas}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null
+          }
+        />
+      </View>
       {cantidadTotal > 0 ? (
         <Pressable
           onPress={() => router.push('/cart')}

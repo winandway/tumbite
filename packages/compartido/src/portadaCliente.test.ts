@@ -31,6 +31,19 @@ describe('portada del cliente como los grandes', () => {
     expect(leer(...CLIENTE, 'inicio', 'BarraInferior.tsx')).toContain("clave: 'wallet'");
   });
 
+  // C-NO-RESPONDE-ANR (5 dic 2026): la portada se scrollea con UNA lista virtualizada. Antes
+  // montaba las veinticinco tarjetas de la primera tanda de golpe y Android sacaba el cartel de
+  // «la aplicación no responde» en un teléfono humilde (Play Console, 0.64 % de ANR).
+  it('la lista de restaurantes va virtualizada y monta pocas tarjetas por tanda', () => {
+    expect(inicio).toContain('<FlatList');
+    expect(inicio).toContain('initialNumToRender={4}');
+    expect(inicio).toContain('maxToRenderPerBatch={4}');
+    expect(inicio).toContain('windowSize={7}');
+    expect(inicio).toContain('onEndReached={verMas}');
+    expect(inicio).not.toContain('<ListaRestaurantes');
+    expect(inicio).not.toContain('<ScrollView');
+  });
+
   it('«Entregar en» abre la casilla de dirección de siempre', () => {
     expect(leer(...CLIENTE, 'inicio', 'Cabecera.tsx')).toContain('t.entregarEn');
     expect(inicio).toContain('<ElegirDireccion');
