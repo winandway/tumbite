@@ -97,18 +97,29 @@ try {
     await pedir('POST', '/datos/cuentas/entrar', { correo: DATOS.correoEquipo, clave: DATOS.clave })
   ).token;
   const ruta = (await pedir('GET', '/datos/admin/ruta', undefined, dueno)).ruta;
-  navegador = await chromium.launch();
+  // El mapa de Google solo abre en los dominios de Divoox: con CAPTURA_HOST (p. ej. el sitio de
+  // pruebas) el navegador llama a este servidor local con ese nombre y el mapa sale en la foto.
+  const host = process.env.CAPTURA_HOST;
+  navegador = await chromium.launch(
+    host ? { args: [`--host-resolver-rules=MAP ${host}:80 127.0.0.1:${PUERTO}`] } : {},
+  );
 
   for (const idioma of ['es', 'en']) {
     const ctx = await navegador.newContext({
-      baseURL: URL,
+      baseURL: host ? `http://${host}` : URL,
       viewport: { width: 1180, height: 860 },
       deviceScaleFactor: 1,
       locale: idioma === 'en' ? 'en-US' : 'es-US',
     });
     await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
     await ctx.addCookies([
-      { name: 'tumbite_sesion', value: dueno, domain: 'localhost', path: '/', httpOnly: true },
+      {
+        name: 'tumbite_sesion',
+        value: dueno,
+        domain: host ?? 'localhost',
+        path: '/',
+        httpOnly: true,
+      },
     ]);
     const s = await ctx.newPage();
     await s.route('**/datos/admin/operacion-ciudad*', (r) =>
