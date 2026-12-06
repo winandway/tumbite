@@ -140,6 +140,7 @@ export * from './permisoIaPorPlataforma';
 export * from './categoriaRestaurante';
 export * from './sugerirCorreo';
 export * from './bonoBienvenida';
+export * from './finBono';
 export * from './regaloCuenta';
 export * from './revisarRegistro';
 export * from './casillas';

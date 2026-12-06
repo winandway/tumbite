@@ -2,7 +2,7 @@ import {
   type Idioma,
   type ParaQuien,
   type TipoPieza,
-  VIDEOS_PUBLICADOS,
+  videosVigentes,
   type VideoPublicado,
   enIdioma,
   redesDePieza,
@@ -95,7 +95,8 @@ const fecha = (f: string, idioma: Idioma) =>
 export function PaginaMarketing({
   idioma,
   piezaId,
-  piezas = VIDEOS_PUBLICADOS,
+  // C-FIN-BONO-12DIC: sin las piezas que prometen el regalo terminado.
+  piezas = videosVigentes(),
 }: {
   idioma: Idioma;
   piezaId?: string;

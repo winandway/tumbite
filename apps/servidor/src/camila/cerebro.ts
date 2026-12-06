@@ -1,3 +1,4 @@
+import { bonoBienvenidaVigente } from '@tumbite/compartido';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import { turnoDatoSuelto } from './datoSuelto';
@@ -176,10 +177,21 @@ const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la pe
 - Solo explica cómo funciona algo (saldo, recargas, pagos, comisiones, borrar la cuenta, requisitos) si está en los hechos de arriba o en las guías que recibes con el mensaje. Lo que NO esté ahí no lo inventes ni lo supongas: di con sencillez que ese punto te lo confirma el equipo. Nunca inventes direcciones de correo, teléfonos ni enlaces.
 - Sin emojis. NO firmes ni te despidas con tu nombre: la firma la pone el sistema. NO escribas el asunto.`;
 
+/**
+ * C-FIN-BONO-12DIC (orden de Richard): lo que Camila sabe hoy del regalo de bienvenida de 5 US$. Cambia
+ * solo el 12 dic 2026 a las 00:00 de Venezuela, sin que nadie toque su conocimiento.
+ */
+export function regaloDeBienvenidaHoy(ahora: Date = new Date()): string {
+  return bonoBienvenidaVigente(ahora)
+    ? '- Regalo de bienvenida: hasta el 12 de diciembre de 2026 (00:00, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.'
+    : '- Regalo de bienvenida: el regalo de 5 US$ para cuentas nuevas TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas creadas desde ese momento no lo reciben, ni clientes ni conductores: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos).';
+}
+
 function instrucciones(idioma: IdiomaCamila, porCorreo = false) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
 ${QUE_ES_DIVOOX}
+${regaloDeBienvenidaHoy()}
 
 Cómo hablas:
 ${porCorreo ? COMO_HABLA_POR_CORREO : `- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.\n${COMO_ESCRIBE_EN_CHAT}`}

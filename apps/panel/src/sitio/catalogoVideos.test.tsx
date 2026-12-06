@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { videoDeGuia, videosEnSuIdioma } from '@tumbite/compartido';
 import { App } from '../App';
@@ -9,6 +9,14 @@ import { Docs } from './docs/Docs';
  * nuestros videos» de la portada y la guía de Docs que explica lo mismo.
  */
 describe('C-CATALOGO-VIDEOS en la web', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 

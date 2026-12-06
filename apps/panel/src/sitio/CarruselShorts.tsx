@@ -4,6 +4,7 @@ import {
   type Idioma,
   type VideoPublicado,
   VIDEOS_PUBLICADOS,
+  videosVigentes,
   enIdioma,
   idYoutube,
   miniaturaDe,
@@ -65,7 +66,8 @@ const VELOCIDAD = 0.35; // píxeles por cuadro (~20 px por segundo): se lee sin 
 
 export function CarruselShorts({
   idioma,
-  lista = VIDEOS_PUBLICADOS,
+  // C-FIN-BONO-12DIC: sin las piezas que prometen el regalo terminado.
+  lista = videosVigentes(),
 }: {
   idioma: Idioma;
   lista?: readonly VideoPublicado[];

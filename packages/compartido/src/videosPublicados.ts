@@ -1,3 +1,4 @@
+import { bonoBienvenidaVigente } from './finBono';
 import type { Idioma } from './idiomas';
 import { REDES_SOCIALES } from './redesSociales';
 
@@ -50,11 +51,17 @@ export type VideoPublicado = {
    * pregunta por ella; a los demás, el video general de la misma guía.
    */
   ciudad?: { zona: string; nombres: readonly string[] };
+  /**
+   * C-FIN-BONO-12DIC: la pieza promete el regalo de bienvenida. Desde el fin del regalo (12 dic 2026,
+   * 00:00 de Venezuela) la web y Camila ya no la ofrecen (`videosVigentes`).
+   */
+  anunciaBono?: boolean;
 };
 
 export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
     id: 'tucani-first-ride-gift',
+    anunciaBono: true,
     ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
@@ -86,6 +93,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'tucani-motorbike-deliveries',
+    anunciaBono: true,
     ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
@@ -208,6 +216,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'forgot-something-send-it',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -238,6 +247,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'ride-with-peace-of-mind',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -268,6 +278,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'no-more-haggling',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -298,6 +309,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'first-ride-gift',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -364,8 +376,10 @@ export const textoPieza = (v: VideoPublicado, idioma: Idioma): TextoPieza =>
   idioma === 'en' ? v.en : v.es;
 
 /** Las piezas que se recomiendan en un idioma: todas (las de otro idioma lo dicen en su resumen). */
-export const videosEnSuIdioma = (idioma: Idioma) =>
-  [...VIDEOS_PUBLICADOS].sort((a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma));
+export const videosEnSuIdioma = (idioma: Idioma, ahora: Date = new Date()) =>
+  [...videosVigentes(ahora)].sort(
+    (a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma),
+  );
 
 /** La pieza que explica una guía de Docs («seccion/guia»), si la hay (en cualquier idioma). */
 /** Sin tildes ni mayúsculas, para comparar nombres de ciudades. */
@@ -386,7 +400,7 @@ export const esParaQuien = (v: VideoPublicado, quien?: { zona?: string | null; t
   (!!quien?.texto && v.ciudad.nombres.some((n) => plano(quien.texto ?? '').includes(plano(n))));
 
 export const videoDeGuia = (guia: string, quien?: { zona?: string | null; texto?: string }) =>
-  VIDEOS_PUBLICADOS.find((v) => v.guia === guia && esParaQuien(v, quien)) ?? null;
+  videosVigentes().find((v) => v.guia === guia && esParaQuien(v, quien)) ?? null;
 
 /** La página pública de la pieza en Docs. */
 export const paginaDePieza = (v: VideoPublicado, idioma: Idioma) =>
@@ -414,3 +428,9 @@ export const redesEnTexto = (idioma: Idioma) => {
   const n = REDES_SOCIALES.map((r) => r.nombre);
   return `${n.slice(0, -1).join(', ')} ${idioma === 'en' ? 'and' : 'y'} ${n.at(-1) ?? ''}`;
 };
+
+/** C-FIN-BONO-12DIC: las piezas que se pueden ofrecer hoy (sin las que prometen el regalo terminado). */
+export function videosVigentes(ahora: Date = new Date()): readonly VideoPublicado[] {
+  const bono = bonoBienvenidaVigente(ahora);
+  return VIDEOS_PUBLICADOS.filter((v) => bono || !v.anunciaBono);
+}

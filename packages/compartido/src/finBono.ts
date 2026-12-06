@@ -1,0 +1,22 @@
+/**
+ * C-FIN-BONO-12DIC (6 dic 2026, orden de Richard por Gerencia: «a partir del día 12… ya nosotros no
+ * vamos a regalar $5»). El regalo de bienvenida de 5 USD (clientes y conductores, por cualquier camino)
+ * se acaba para las cuentas creadas desde el 12 dic 2026 a las 00:00 en hora de Venezuela (UTC-4), es
+ * decir, el 12 dic a las 04:00 UTC. Una sola pieza: el servidor corta la entrega y la web, Camila y los
+ * videos dejan de anunciarlo solos a esa hora. Lo ya prometido a las cuentas de antes se respeta
+ * (con un plazo que decide Richard: `bono_bienvenida_gracia_hasta` en la configuración del servidor).
+ */
+export const FIN_BONO_BIENVENIDA = '2026-12-12T04:00:00Z';
+/** La misma hora en el formato de la base (UTC, «AAAA-MM-DD HH:MM:SS»). */
+export const FIN_BONO_BIENVENIDA_SQL = '2026-12-12 04:00:00';
+
+/** ¿Todavía se anuncia y se da el regalo de bienvenida a las cuentas nuevas? */
+export function bonoBienvenidaVigente(ahora: Date = new Date()): boolean {
+  return ahora.getTime() < Date.parse(FIN_BONO_BIENVENIDA);
+}
+
+/** ¿Una cuenta creada en `creadoEn` (texto de la base, UTC) nació después del fin del regalo? */
+export function cuentaDespuesDelFinBono(creadoEn: string | null | undefined): boolean {
+  if (!creadoEn) return false;
+  return creadoEn.replace('T', ' ').slice(0, 19) >= FIN_BONO_BIENVENIDA_SQL;
+}

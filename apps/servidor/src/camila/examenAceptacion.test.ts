@@ -1,5 +1,5 @@
 import { formatoDeChat } from './formatoChat';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CIUDAD_EL_VIGIA as EVG,
   REDES_SOCIALES,
@@ -459,6 +459,14 @@ describe('C-CAMILA-SIN-CUPONES y C-CAMILA-ESTADO-DE-LA-BASE (examen unido del 26
  * los videos salen de las listas únicas de compartido; el idioma, del mensaje.
  */
 describe('examen: canales, videos e idioma del mensaje', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   const decirEn = (
     e: Awaited<ReturnType<typeof escenario>>,
     token: string,
