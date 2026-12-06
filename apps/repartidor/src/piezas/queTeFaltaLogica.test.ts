@@ -23,6 +23,15 @@ describe('C-SOLO-EFECTIVO · la franja «solo recibes carreras en efectivo»', (
     expect(franjaSoloEfectivo([{ clave: 'desconectado', quien: 'conductor' }], 'es')).toBeNull();
     expect(franjaSoloEfectivo(null, 'es')).toBeNull();
   });
+  it('C-PAGO-MOVIL-VALE-YA: con su pago móvil en revisión dice la verdad, nunca «solo efectivo», y no es un paso que falta', () => {
+    const f = [{ clave: 'pago_movil_en_revision', quien: 'divoox' as const }];
+    const es = franjaSoloEfectivo(f, 'es');
+    expect(es?.texto).toBe('Tu pago móvil está en revisión');
+    expect(es?.texto).not.toMatch(/efectivo/);
+    expect(es?.boton).toBeNull();
+    expect(franjaSoloEfectivo(f, 'en')?.texto).toBe('Your mobile payment account is under review');
+    expect(primeraFalta(f, 'es')).toBeNull();
+  });
   it('es una franja fija del inicio, no una ventana que haya que cerrar', () => {
     const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
     expect(inicio).toContain('testID="franja-solo-efectivo"');

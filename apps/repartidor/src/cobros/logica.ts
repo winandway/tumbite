@@ -125,3 +125,32 @@ export function identificadorPagoMovil(telefono: string, cedula: string): string
 /** Lo que se muestra de la cuenta guardada: del pago móvil, el teléfono (no la cédula) enmascarado. */
 export const identificadorVisible = (c: Pick<CuentaCobroApp, 'tipo' | 'identificador'>) =>
   enmascarado(c.tipo === 'pago_movil' ? (c.identificador.split('·').at(0) ?? '') : c.identificador);
+
+/**
+ * C-PAGO-MOVIL-VALE-YA: ¿el error del servidor se ve junto a su casilla? Solo si esa casilla está
+ * dibujada (con una sola billetera no hay selector; banco y cédula son del pago móvil). Si no, se dice
+ * en el mensaje general: un fallo al guardar nunca se traga.
+ */
+export function errorEnCasilla(
+  campo: string | undefined,
+  tipos: readonly string[],
+  tipo: string,
+): boolean {
+  if (!campo) return false;
+  if (campo === 'titular' || campo === 'identificador' || campo === 'clave') return true;
+  if (campo === 'tipo') return tipos.length > 1;
+  if (campo === 'banco' || campo === 'cedula') return tipo === 'pago_movil';
+  return false;
+}
+
+/** C-PAGO-MOVIL-VALE-YA: el aviso al guardar dice la verdad (si ya vale, no habla de esperar). */
+export function avisoGuardada(vigente: boolean, idioma: 'es' | 'en'): string {
+  const en = idioma === 'en';
+  if (vigente)
+    return en
+      ? 'Done. It’s live: riders can already see it.'
+      : 'Listo. Ya está en uso: los pasajeros ya lo ven.';
+  return en
+    ? 'Done. We emailed you about the change.'
+    : 'Listo. Te avisamos por correo del cambio.';
+}

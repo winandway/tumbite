@@ -4184,11 +4184,13 @@ export function Inicio() {
       }}
     >
       <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600' }}>{efectivo.texto}</Text>
-      <Boton
-        texto={efectivo.boton}
-        secundario
-        alTocar={() => void accionFalta('pago_movil', efectivo.falta)}
-      />
+      {efectivo.boton ? (
+        <Boton
+          texto={efectivo.boton}
+          secundario
+          alTocar={() => void accionFalta('pago_movil', efectivo.falta)}
+        />
+      ) : null}
     </View>
   ) : null;
   const arribaSinFranja = !estado?.activo ? (
