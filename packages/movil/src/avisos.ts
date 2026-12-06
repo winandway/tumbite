@@ -26,6 +26,7 @@ import {
   debeRegistrar,
   firmaPermiso,
   leerPermiso,
+  registroDeCuenta,
   type PermisoAvisos,
   type UltimoRegistro,
 } from './avisosPermisoLogica';
@@ -124,10 +125,11 @@ export function useAvisosCelular(
   const revisarRef = useRef<(modo: ModoRevision) => Promise<void>>(async () => undefined);
 
   useEffect(() => {
+    // Revisor (6 dic 2026): al salir se olvida lo registrado (salir() dio de baja el token); si la
+    // misma cuenta vuelve a entrar, se registra enseguida en vez de esperar el freno.
+    registro.current = registroDeCuenta(registro.current, usuario?.id ?? null);
     if (!usuario || Platform.OS === 'web') return;
     let vivo = true;
-    if (registro.current.usuarioId !== usuario.id)
-      registro.current = { ...SIN_REGISTRO, usuarioId: usuario.id };
     // C-PERMISOS-PRIMER-PLANO: la espera del primer plano se suelta al desmontar.
     let espera: ReturnType<typeof cuandoEsteActiva> | null = null;
 

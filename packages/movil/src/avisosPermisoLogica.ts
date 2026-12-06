@@ -201,3 +201,33 @@ export const PERMISOS_EXPLICADOS: Record<
 export function avisarAlConectar(p: PermisoAvisos | null): boolean {
   return p !== null && p.estado !== 'concedido';
 }
+
+/**
+ * Revisor (6 dic 2026): lo registrado vale solo para la cuenta con sesión. Al salir (usuario null) se
+ * olvida: `salir()` da de baja el token en el servidor, y si la MISMA cuenta vuelve a entrar el freno
+ * de 30 minutos no puede impedir que se registre otra vez (quedaba sin avisos hasta media hora).
+ */
+export function registroDeCuenta(
+  previo: UltimoRegistro & { usuarioId: string | null },
+  usuarioId: string | null,
+): UltimoRegistro & { usuarioId: string | null } {
+  if (usuarioId && previo.usuarioId === usuarioId) return previo;
+  return { ...SIN_REGISTRO, usuarioId };
+}
+
+/** La hoja «Tus avisos están apagados» de Driver, como mucho una vez cada estas horas. */
+export const DESCANSO_HOJA_AL_CONECTAR_H = 4;
+
+/**
+ * ¿Sale la hoja al conectarse? Solo con el permiso leído y sin conceder, sin una oferta abierta (la
+ * oferta va primero y la hoja no vuelve después) y si no salió en las últimas horas.
+ */
+export function hojaAlConectar(
+  p: PermisoAvisos | null,
+  ultimaVez: number | null,
+  ahora: number,
+  hayOferta: boolean,
+): boolean {
+  if (!avisarAlConectar(p) || hayOferta) return false;
+  return ultimaVez == null || ahora - ultimaVez >= DESCANSO_HOJA_AL_CONECTAR_H * 3_600_000;
+}

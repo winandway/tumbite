@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enIdioma } from '@tumbite/compartido';
@@ -15,6 +15,7 @@ import {
   TEXTOS_ACTIVAR_AVISOS,
   accionActivar,
   avisoActivarVisible,
+  hojaAlConectar,
   type AppAvisos,
 } from './avisosPermisoLogica';
 
@@ -46,7 +47,10 @@ function cargarCerrado(uid: string) {
   leyendoCerrado.add(uid);
   void Promise.resolve(almacenTelefono.leer(llaveCerrado(uid)))
     .then((v) => (v && Number.isFinite(Number(v)) ? Number(v) : null))
-    .catch(() => null)
+    .catch((e: unknown) => {
+      console.warn('avisos: no se pudo leer cuándo se cerró la tarjeta', e);
+      return null;
+    })
     .then((v) => {
       leyendoCerrado.delete(uid);
       publicarCerrado(uid, v);
@@ -55,8 +59,8 @@ function cargarCerrado(uid: string) {
 function cerrarAvisoAvisos(uid: string) {
   const ya = Date.now();
   publicarCerrado(uid, ya);
-  void Promise.resolve(almacenTelefono.guardar(llaveCerrado(uid), String(ya))).catch(
-    () => undefined,
+  void Promise.resolve(almacenTelefono.guardar(llaveCerrado(uid), String(ya))).catch((e: unknown) =>
+    console.warn('avisos: no se pudo guardar el cierre de la tarjeta', e),
   );
 }
 
@@ -194,6 +198,55 @@ export function PermisosAvisosExplicados({ app }: { app: 'cliente' | 'restaurant
       alAceptar={aceptarPermisos}
     />
   );
+}
+
+const llaveHoja = (usuarioId: string) => `divoox.avisos.hoja-conectar.${usuarioId}`;
+
+/**
+ * Cuándo se mostró la hoja de Driver al conectarse (revisor, 6 dic 2026): como mucho una vez cada
+ * DESCANSO_HOJA_AL_CONECTAR_H horas (no en cada servicio que se conecta) y, si llega una oferta
+ * mientras está abierta, se cierra y no vuelve después. `intentar` se llama al conectarse.
+ */
+export function useHojaSinAvisos(hayOferta: boolean) {
+  const { avisos, usuario } = useSesion();
+  const uid = usuario?.id ?? '';
+  const [abierta, setAbierta] = useState(false);
+  // La oferta va primero: si llega con la hoja abierta, la hoja se cierra (y no reaparece).
+  const [conOferta, setConOferta] = useState(hayOferta);
+  if (conOferta !== hayOferta) {
+    setConOferta(hayOferta);
+    if (hayOferta && abierta) setAbierta(false);
+  }
+  const ultimaVez = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    ultimaVez.current = undefined;
+    if (!uid) return;
+    let vivo = true;
+    void Promise.resolve(almacenTelefono.leer(llaveHoja(uid)))
+      .then((v) => (v && Number.isFinite(Number(v)) ? Number(v) : null))
+      .catch((e: unknown) => {
+        console.warn('avisos: no se pudo leer cuándo salió la hoja al conectarse', e);
+        return null;
+      })
+      .then((v) => {
+        if (vivo && ultimaVez.current === undefined) ultimaVez.current = v;
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [uid]);
+  const intentar = useCallback(() => {
+    if (!uid) return;
+    const ahora = Date.now();
+    if (!hojaAlConectar(avisos.permiso, ultimaVez.current ?? null, ahora, hayOferta)) return;
+    ultimaVez.current = ahora;
+    void Promise.resolve(almacenTelefono.guardar(llaveHoja(uid), String(ahora))).catch(
+      (e: unknown) => console.warn('avisos: no se pudo guardar la hora de la hoja', e),
+    );
+    setAbierta(true);
+  }, [uid, avisos.permiso, hayOferta]);
+  const cerrar = useCallback(() => setAbierta(false), []);
+  return { abierta, intentar, cerrar };
 }
 
 /**

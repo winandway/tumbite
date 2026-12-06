@@ -11,8 +11,11 @@ import {
   debeContarPermiso,
   debePreguntarSolo,
   debeRegistrar,
+  DESCANSO_HOJA_AL_CONECTAR_H,
   firmaPermiso,
+  hojaAlConectar,
   leerPermiso,
+  registroDeCuenta,
 } from './avisosPermisoLogica';
 
 /**
@@ -79,6 +82,19 @@ describe('C-AVISOS-PARA-TODOS: el token se registra al abrir y al volver, con fr
     expect(debeRegistrar(ok, 'a', t0 + FRENO_REGISTRO_MIN * MIN)).toBe(true);
     expect(debeRegistrar(ok, 'b', t0 + MIN)).toBe(true);
   });
+  it('al salir se olvida lo registrado: la misma cuenta que vuelve a entrar se registra ya', () => {
+    // Revisor (6 dic 2026): salir() da de baja el token; sin olvidar, el freno lo dejaba sin avisos.
+    let r = registroDeCuenta({ ...SIN_REGISTRO, usuarioId: null }, 'u1');
+    r = { ...r, exitoEn: t0, firma: 'a', fallo: false };
+    expect(registroDeCuenta(r, 'u1')).toBe(r); // misma sesión: el freno sigue
+    expect(debeRegistrar(registroDeCuenta(r, 'u1'), 'a', t0 + MIN)).toBe(false);
+    r = registroDeCuenta(r, null); // cerró sesión
+    r = registroDeCuenta(r, 'u1'); // volvió a entrar la misma cuenta
+    expect(debeRegistrar(r, 'a', t0 + MIN)).toBe(true);
+    // Otra cuenta, también de cero.
+    const otra = registroDeCuenta({ exitoEn: t0, firma: 'a', fallo: false, usuarioId: 'u1' }, 'u2');
+    expect(debeRegistrar(otra, 'a', t0 + MIN)).toBe(true);
+  });
   it('el estado del permiso se le dice al servidor solo cuando cambia', () => {
     const negado = leerPermiso({ status: 'denied', canAskAgain: false });
     expect(debeContarPermiso(null, negado)).toBe(true);
@@ -96,6 +112,15 @@ describe('C-AVISOS-PARA-TODOS: la tarjeta «Activa los avisos» y la hoja al con
     expect(avisoActivarVisible(negado, t0, t0 + DESCANSO_AVISO_H * 60 * MIN)).toBe(true);
     expect(avisoActivarVisible(leerPermiso({ granted: true }), null, t0)).toBe(false);
     expect(avisoActivarVisible(null, null, t0)).toBe(false);
+  });
+  it('la hoja al conectarse descansa unas horas y nunca sale con una oferta abierta', () => {
+    expect(hojaAlConectar(negado, null, t0, false)).toBe(true);
+    expect(hojaAlConectar(negado, null, t0, true)).toBe(false);
+    expect(hojaAlConectar(negado, t0, t0 + 60 * MIN, false)).toBe(false);
+    expect(hojaAlConectar(negado, t0, t0 + DESCANSO_HOJA_AL_CONECTAR_H * 60 * MIN, false)).toBe(
+      true,
+    );
+    expect(hojaAlConectar(leerPermiso({ granted: true }), null, t0, false)).toBe(false);
   });
   it('Driver avisa al conectarse solo con el permiso leído y sin conceder', () => {
     expect(avisarAlConectar(negado)).toBe(true);
@@ -144,12 +169,20 @@ describe('C-AVISOS-PARA-TODOS: candados en el código', () => {
       '<AvisoActivarAvisos app="repartidor"',
     );
   });
-  it('Driver dice al conectarse (todo o un servicio) que sin avisos no llegan carreras', () => {
+  it('Driver intenta la hoja al conectarse (todo o un servicio), con su descanso', () => {
     const inicio = leer('apps/repartidor/src/Inicio.tsx');
-    expect(
-      inicio.match(/if \(avisarAlConectar\(avisos\.permiso\)\) setHojaSinAvisos\(true\)/g),
-    ).toHaveLength(2);
-    expect(inicio).toContain('<HojaAvisosApagados');
+    expect(inicio.match(/hojaSinAvisos\.intentar\(\)/g)).toHaveLength(2);
+    expect(inicio).toContain('useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida))');
+    expect(inicio).toContain('<HojaAvisosApagados visible={hojaSinAvisos.abierta}');
+    const piezas = leer('packages/movil/src/AvisosActivar.tsx');
+    expect(piezas).toContain('hojaAlConectar(avisos.permiso');
+    // Ningún .catch silencioso en las piezas: cada fallo deja su rastro.
+    expect(piezas).not.toMatch(/\.catch\(\s*\(\)\s*=>/);
+  });
+  it('el hook olvida lo registrado al cambiar de cuenta o salir', () => {
+    expect(avisos).toContain(
+      'registro.current = registroDeCuenta(registro.current, usuario?.id ?? null);',
+    );
   });
   it('las piezas usan el Modal de la casa y nunca dicen «asistente virtual»', () => {
     const piezas = leer('packages/movil/src/AvisosActivar.tsx');
