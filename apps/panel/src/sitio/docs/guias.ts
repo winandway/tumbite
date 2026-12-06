@@ -19,6 +19,7 @@ import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
+import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
 
 /**
  * Docs de Divoox: cada guía es su propia página (/docs/<seccion>/<guia>), para poder pasarle
@@ -39,6 +40,12 @@ export type Guia = {
   nota?: string;
   /** Archivos para descargar (las presentaciones en PDF). */
   descargas?: { texto: string; href: string }[];
+  /**
+   * C-GUIA-GERENTE (6 dic 2026): una guía que es la portada de un manual lleva su índice, en orden, con
+   * las guías que lo forman («seccion/guia»). Se muestran como tarjetas numeradas con el título y el
+   * resumen de cada guía en el idioma de la página: nada se copia dos veces.
+   */
+  indice?: string[];
 };
 export type SeccionDocs = {
   id: 'courses' | 'ordering' | 'restaurants' | 'drivers' | 'trust' | 'business' | 'account';
@@ -4959,7 +4966,7 @@ const es: SeccionDocs[] = [
           'Cada persona que se registra con su código entra a su equipo. Conductores, dueños de motos y líneas de taxi o mototaxi que quieran trabajar con Divoox se unen al equipo del Gerente de Zona. En Divoox Driver, «Mi equipo» le muestra en vivo quién se registró, quién está aprobado y quién está conectado.',
           'Los comercios también: un restaurante, un supermercado, una tienda de repuestos o cualquier negocio que se registre en Divoox Merchant con su código entra a «Mis comercios», dentro de «Mi equipo». Ahí el Gerente de Zona ve cada comercio con su teléfono, si ya está aprobado, si subió sus productos, su saldo y si recibió su primer pedido, con lo que le falta y los botones de WhatsApp y Llamar con el mensaje listo.',
           'El Gerente de Zona es un empresario: invierte su tiempo y sus propios recursos en su operación, su movilidad, su local u oficina, las reuniones con su gente y la publicidad local con la que mueve a su equipo. Cuanto más mueve a su equipo, más personas trabajan con él y más crece lo que gana.',
-          'El Gerente de Zona gana un porcentaje de lo que se mueve en su zona y por la venta de saldo. Los porcentajes y las condiciones se conversan directamente con la Gerencia de Divoox.',
+          'El Gerente de Zona gana el 10 % del saldo que vende y el 15 % de lo que Divoox gana con los conductores de su equipo, mientras sea Gerente de Zona y sin fecha de vencimiento. Todo lo que hace está en el «Manual del Gerente de Zona», en Docs.',
           'La postulación se hace en un formulario: tus datos, tu zona, si tienes local, tu experiencia y por qué quieres el cargo. Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo de confirmación y la Gerencia de Divoox te contacta si tu perfil encaja.',
         ],
         capturas: [
@@ -10978,7 +10985,7 @@ const en: SeccionDocs[] = [
           'Everyone who signs up with their code joins their team. Drivers, motorbike owners, and taxi or moto-taxi lines that want to work with Divoox join the Zone Manager’s team. In Divoox Driver, “My team” shows them live who signed up, who is approved and who is online.',
           'Businesses too: a restaurant, a supermarket, an auto parts store or any business that signs up in Divoox Merchant with their code joins “My businesses,” inside “My team.” There the Zone Manager sees each business with its phone number, whether it’s approved, whether it uploaded its products, its balance and whether it got its first order, with what’s missing and WhatsApp and Call buttons with the message ready.',
           'A Zone Manager is an entrepreneur: they invest their own time and resources in their operation, from getting around and their shop or office to meetings with their people and the local advertising that keeps their team moving. The more they move their team, the more people work with them and the more their earnings grow.',
-          'A Zone Manager earns a percentage of what moves through their area and of the balance they sell. Percentages and terms are discussed directly with Divoox Management.',
+          'A Zone Manager earns 10% of the balance they sell and 15% of what Divoox earns from the drivers on their team, for as long as they are Zone Manager and with no end date. Everything they do is in the “Zone Manager handbook,” in Docs.',
           'You apply with a form: your details, your area, whether you have a shop, your experience and why you want the role. What you type is saved automatically in case the page closes. When you send it, you get a confirmation email, and Divoox Management contacts you if your profile is a fit.',
         ],
         capturas: [
@@ -12209,6 +12216,24 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...(idioma === 'es' ? GUIAS_DOCS.es : GUIAS_DOCS.en),
         ],
       };
+    // C-GUIA-GERENTE: el manual del Gerente de Zona (la portada va antes de «Gerente de Zona»).
+    if (s.id === 'business') {
+      const manual = idioma === 'es' ? GUIAS_MANUAL_GERENTE.es : GUIAS_MANUAL_GERENTE.en;
+      const portada = manual.filter((g) => g.id === PORTADA_MANUAL_GERENTE);
+      const partes = manual.filter((g) => g.id !== PORTADA_MANUAL_GERENTE);
+      const i = s.guias.findIndex((g) => g.id === 'zone-manager');
+      return {
+        ...s,
+        guias: [
+          ...s.guias.slice(0, i),
+          ...portada,
+          ...s.guias.slice(i, i + 1),
+          ...partes,
+          ...s.guias.slice(i + 1),
+          ...de(s.id),
+        ],
+      };
+    }
     return { ...s, guias: [...s.guias, ...de(s.id)] };
   });
   // C-AYUDA-INTERNA (16 nov 2026, Richard): Docs es solo para clientes y terceros. Las guías del

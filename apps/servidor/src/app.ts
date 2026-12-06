@@ -26,6 +26,7 @@ import {
   MARCA,
   direccionNueva,
   direccionRetirada,
+  enlaceCortoDocs,
   enIdiomaDireccion,
   panelNuevo,
 } from '@tumbite/compartido';
@@ -333,6 +334,9 @@ app.use('*', async (c, next) => {
   // C-REZAGADOS: la dirección corta de los SMS de registro (cada letra cuenta dentro de los 160).
   if (ruta === '/go') return c.redirect('/driver', 302);
   if (/^\/(datos|media|panel|app|driver|restaurant|t)(\/|$)/.test(ruta)) return next();
+  // C-GUIA-GERENTE: el enlace corto del manual del Gerente de Zona (divoox.com/docs/gerente-de-zona).
+  const corto = enlaceCortoDocs(ruta);
+  if (corto) return c.redirect(`${corto}${url.search}`, 302);
   // C-SIN-FRANQUICIAS: lo público de franquicias se retiró; va a Gerente de Zona en su mismo idioma.
   {
     const es = ruta === '/es' || ruta.startsWith('/es/');

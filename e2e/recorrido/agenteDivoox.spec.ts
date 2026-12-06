@@ -205,7 +205,11 @@ for (const idioma of ['es', 'en'] as const) {
 
     // ── El agente: entra SOLO con su celular (C-AGENTE-SOLO-CELULAR), desde un celular de 375 px. ──
     // 375 px de ancho (el celular más chico común); el deslizador se mueve con el ratón.
-    const ctxAgente = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    // C-GUIA-GERENTE: con CAPTURAS=1, a doble densidad (750 px de ancho), como el resto de Docs.
+    const ctxAgente = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      deviceScaleFactor: CAPTURAS ? 2 : 1,
+    });
     const pa = await ctxAgente.newPage();
     await pa.goto(idioma === 'es' ? '/es/gerente' : '/manager');
     const entrar = pa.getByTestId('agente-entrar');
@@ -391,6 +395,12 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pa.getByTestId('agente-caja-comision')).toContainText('$1.00');
     await expect(pa.getByTestId('agente-caja-comision')).toContainText('10 %');
     await foto(pa, 'agente-caja');
+    // C-GUIA-GERENTE: la comisión de la semana y lo que queda por liquidar a Divoox, a la vista.
+    if (CAPTURAS) {
+      await pa.getByTestId('agente-caja-liquidar').scrollIntoViewIfNeeded();
+      await pa.evaluate(() => window.scrollBy(0, 160));
+      await foto(pa, 'agente-caja-liquidar');
+    }
     await pa.getByTestId('agente-cerrar-dia').click();
     await pa.getByTestId('agente-pin-cierre').fill(PIN);
     await foto(pa, 'agente-cierre');

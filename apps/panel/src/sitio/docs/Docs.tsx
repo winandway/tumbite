@@ -562,6 +562,21 @@ function PaginaGuia({
         <IconoGuia id={guia.id} tamano={30} /> {guia.titulo}
       </h1>
       <p className="docs-resumen">{guia.resumen}</p>
+      {/* C-GUIA-GERENTE: la portada de un manual, con sus partes en orden y el menú siempre a la vista. */}
+      {guia.indice?.length ? (
+        <ol className="docs-indice" data-testid="docs-indice">
+          {guia.indice.map((ref) => {
+            const [sid, gid] = ref.split('/');
+            const s = secciones.find((x) => x.id === sid);
+            const g = s?.guias.find((x) => x.id === gid);
+            return s && g ? (
+              <li key={ref}>
+                <TarjetaGuia seccion={s} guia={g} />
+              </li>
+            ) : null;
+          })}
+        </ol>
+      ) : null}
       {guia.descargas && guia.descargas.length > 0 && (
         <ul className="docs-descargas">
           {guia.descargas.map((d) => (

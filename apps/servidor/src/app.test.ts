@@ -275,3 +275,34 @@ describe('C-SIN-FRANQUICIAS · lo público de franquicias se retiró', () => {
     );
   });
 });
+
+/**
+ * C-GUIA-GERENTE (6 dic 2026): el enlace corto del manual del Gerente de Zona, para mandarlo por
+ * WhatsApp, lleva a la portada en español (también con barra al final, mayúsculas o parámetros).
+ */
+describe('C-GUIA-GERENTE · enlace corto del manual del Gerente de Zona', () => {
+  const pedir = (ruta: string) =>
+    app.request(
+      ruta,
+      { method: 'GET', redirect: 'manual' },
+      { ASSETS: { fetch: async () => new Response('ok') } },
+    );
+  it('divoox.com/docs/gerente-de-zona lleva a la portada del manual en español', async () => {
+    const casos: [string, string][] = [
+      ['/docs/gerente-de-zona', '/es/docs/business/zone-manager-handbook'],
+      ['/docs/gerente-de-zona/', '/es/docs/business/zone-manager-handbook'],
+      ['/docs/Gerente-de-Zona', '/es/docs/business/zone-manager-handbook'],
+      ['/es/docs/gerente-de-zona', '/es/docs/business/zone-manager-handbook'],
+      [
+        '/docs/gerente-de-zona?utm_source=wa',
+        '/es/docs/business/zone-manager-handbook?utm_source=wa',
+      ],
+    ];
+    for (const [corto, destino] of casos) {
+      const r = await pedir(corto);
+      expect(r.status, corto).toBe(302);
+      const u = new URL(r.headers.get('location') ?? '', 'https://divoox.com');
+      expect(u.pathname + u.search, corto).toBe(destino);
+    }
+  });
+});
