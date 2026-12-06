@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { app } from '../app';
 import { mundo } from '../pruebas/ayuda';
+import { esperasDiagnostico } from './diagnostico';
 
 /**
  * Diagnóstico del sitio de pruebas (Fase 0): doble cerrojo (dominio de pruebas + secreto del
@@ -82,6 +83,23 @@ describe('diagnóstico del sitio de pruebas', () => {
 });
 
 describe('diagnóstico de las fases 1 y 2 (validación en staging)', () => {
+  // C-F2-ZONA-PROPIA (6 dic 2026): en el sitio de pruebas, Carro y Moto desconectan a todos los
+  // conductores de Miami mientras F2 corre. F2 no puede depender de eso: su zona es solo suya.
+  it('F2 no se rompe si a la vez otra prueba desconecta a todos los conductores de Miami', async () => {
+    const { pedir } = preparar();
+    const choque = vi.spyOn(esperasDiagnostico, 'antesDelLote').mockImplementation(async (db) => {
+      await db
+        .prepare(
+          "UPDATE repartidores SET conectado = 0 WHERE conectado = 1 AND zona_id = 'US-FL-MIAMI'",
+        )
+        .run();
+    });
+    const f2 = await pedir('f2');
+    expect(choque).toHaveBeenCalledTimes(1);
+    choque.mockRestore();
+    expect(f2.datos.ok, JSON.stringify(f2.datos.casos)).toBe(true);
+  });
+
   it('F1, F2 y las migraciones pasan contra la base y no dejan rastro', async () => {
     const { m, pedir } = preparar();
     const dueno = await m.cuenta('restaurante');
@@ -529,9 +547,18 @@ describe('diagnóstico del reloj seguro', () => {
         return Response.json({ id: 'pi_diag', status: 'canceled' });
       return Response.json({});
     });
+    // C-RELOJ-DIAG-RAPIDO: las esperas que simulan una vuelta lenta (3 s contra la nube) van en 0 ms
+    // aquí: el caso prueba el candado y el dinero, no el reloj de la pared. Debe durar milisegundos.
+    const espera = vi
+      .spyOn(esperasDiagnostico, 'espera')
+      .mockImplementation(() => Promise.resolve());
     const { m, pedir } = preparar({ STRIPE_SECRET_KEY: 'sk_test_diag' });
     await m.cuenta('cliente');
+    const inicio = performance.now();
     const r = await pedir('reloj');
+    expect(performance.now() - inicio).toBeLessThan(1_500);
+    expect(espera).toHaveBeenCalledWith(3000);
+    espera.mockRestore();
     expect(r.datos.casos?.filter((x: { ok: boolean }) => !x.ok)).toEqual([]);
     expect(r.datos.ok).toBe(true);
     vi.unstubAllGlobals();
