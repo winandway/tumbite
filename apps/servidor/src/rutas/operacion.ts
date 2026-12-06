@@ -73,6 +73,7 @@ import { paisDeZona } from '../internacional/paises';
 import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
+import { revisarRecibosAvisos } from '../recibosAvisos';
 import {
   type TareaReloj,
   anotarTareas,
@@ -3753,6 +3754,14 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-RECIBOS-AVISOS: los recibos de entrega de los avisos de campaña. Lee por índice; escribe solo
+  // cuando hay tickets de más de 15 minutos sin revisar (una fila por ticket, hasta 1000).
+  {
+    nombre: 'recibos_avisos',
+    critica: false,
+    escriturasEsperadas: 1100,
+    correr: (env, db) => revisarRecibosAvisos(env, db),
+  },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
   // 0.5b-3: los bonos por meta de quien la cumplió entran solos a su saldo. Una lectura por meta

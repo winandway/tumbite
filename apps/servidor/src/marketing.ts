@@ -612,7 +612,12 @@ export async function destinatariosDe(
   return results;
 }
 
-export type ResultadoCampana = Alcance & { enviados: number; fallos: number };
+export type ResultadoCampana = Alcance & {
+  enviados: number;
+  fallos: number;
+  /** C-RECIBOS-AVISOS: un ticket por aviso que Expo tomó, con su persona. */
+  tickets: { usuarioId: string; token: string; id: string }[];
+};
 
 /**
  * Manda la plantilla a su público, en el idioma de cada persona y con SU ciudad en {ciudad}.
@@ -630,6 +635,8 @@ export async function enviarCampana(
   let enviados = 0;
   let fallos = 0;
   const borrados = new Set<string>();
+  const tickets: ResultadoCampana['tickets'] = [];
+  const duenoDe = new Map(gente.map((d) => [d.token, d.usuarioId]));
   for (let i = 0; i < gente.length; i += 100) {
     const lote = gente.slice(i, i + 100);
     const r = await enviarALosTelefonos(
@@ -649,6 +656,7 @@ export async function enviarCampana(
     enviados += r.ok;
     fallos += r.fallos;
     for (const token of r.noRegistrados) borrados.add(token);
+    for (const t of r.tickets) tickets.push({ ...t, usuarioId: duenoDe.get(t.token) ?? '' });
   }
   if (borrados.size)
     await db.batch(
@@ -656,5 +664,11 @@ export async function enviarCampana(
         db.prepare('UPDATE dispositivos SET activo = 0 WHERE token = ?').bind(token),
       ),
     );
-  return { ...alcance, personas: new Set(gente.map((d) => d.usuarioId)).size, enviados, fallos };
+  return {
+    ...alcance,
+    personas: new Set(gente.map((d) => d.usuarioId)).size,
+    enviados,
+    fallos,
+    tickets,
+  };
 }

@@ -44,6 +44,8 @@ export type ResultadoLote = {
   /** Teléfonos que ya no existen (app borrada): se apagan para no insistir. */
   noRegistrados: string[];
   motivo: string | null;
+  /** C-RECIBOS-AVISOS: el ticket de Expo de cada aviso que tomó, para pedir su recibo después. */
+  tickets: { token: string; id: string }[];
 };
 
 /**
@@ -55,7 +57,7 @@ export async function enviarALosTelefonos(
   env: Env,
   mensajes: MensajeAviso[],
 ): Promise<ResultadoLote> {
-  if (!mensajes.length) return { ok: 0, fallos: 0, noRegistrados: [], motivo: null };
+  if (!mensajes.length) return { ok: 0, fallos: 0, noRegistrados: [], motivo: null, tickets: [] };
   const cuerpo = mensajes.map((m) => ({
     ...m,
     data: m.data ?? {},
@@ -79,7 +81,7 @@ export async function enviarALosTelefonos(
       signal: AbortSignal.timeout(10_000),
     });
     const r = (await res.json().catch(() => null)) as {
-      data?: { status: string; message?: string; details?: { error?: string } }[];
+      data?: { status: string; id?: string; message?: string; details?: { error?: string } }[];
     } | null;
     if (!res.ok || !r?.data) {
       ultimoErrorAviso = {
@@ -92,12 +94,18 @@ export async function enviarALosTelefonos(
         fallos: mensajes.length,
         noRegistrados: [],
         motivo: ultimoErrorAviso.motivo,
+        tickets: [],
       };
     }
     const noRegistrados: string[] = [];
     const fallos: string[] = [];
+    const tickets: { token: string; id: string }[] = [];
     for (const [i, d] of r.data.entries()) {
-      if (d.status === 'ok') continue;
+      if (d.status === 'ok') {
+        const token = mensajes.at(i)?.to;
+        if (d.id && token) tickets.push({ token, id: d.id });
+        continue;
+      }
       if (d.details?.error === 'DeviceNotRegistered') noRegistrados.push(mensajes.at(i)?.to ?? '');
       else fallos.push(d.message ?? 'error');
     }
@@ -110,12 +118,39 @@ export async function enviarALosTelefonos(
       fallos: fallos.length,
       noRegistrados: noRegistrados.filter(Boolean),
       motivo: fallos[0] ?? null,
+      tickets,
     };
   } catch (e) {
     ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('avisos: no se pudo hablar con Expo', e);
-    return { ok: 0, fallos: mensajes.length, noRegistrados: [], motivo: String(e) };
+    return { ok: 0, fallos: mensajes.length, noRegistrados: [], motivo: String(e), tickets: [] };
   }
+}
+
+const RECIBOS = 'https://exp.host/--/api/v2/push/getReceipts';
+
+export type Recibo = { status: string; message?: string; details?: { error?: string } };
+
+/**
+ * C-RECIBOS-AVISOS: pide a Expo los recibos de hasta 1000 tickets. Devuelve solo los que Expo ya
+ * tiene; los que faltan siguen pendientes. Lanza si Expo no contesta (el reloj lo anota).
+ */
+export async function pedirRecibos(env: Env, ids: string[]): Promise<Record<string, Recibo>> {
+  if (!ids.length) return {};
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    accept: 'application/json',
+  };
+  if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
+  const res = await transporte(RECIBOS, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ ids }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const r = (await res.json().catch(() => null)) as { data?: Record<string, Recibo> } | null;
+  if (!res.ok || !r?.data) throw new Error(`recibos de avisos: Expo respondió ${res.status}`);
+  return r.data;
 }
 
 /**

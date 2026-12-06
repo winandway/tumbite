@@ -17,6 +17,7 @@ import {
   textoDePlantilla,
 } from '../marketing';
 import { enviarALosTelefonos } from '../notificaciones';
+import { guardarTickets } from '../recibosAvisos';
 
 /**
  * C-MARKETING-AVISOS (5 dic 2026): la sección Marketing del panel del equipo. Elige un grupo
@@ -211,6 +212,7 @@ marketing.post('/admin/marketing/enviar', limiteIntentos(6, 60_000), async (c) =
       409,
     );
   const r = await enviarCampana(c.env, db, plantilla, d.publico as Publico, zona);
+  const avisoId = nuevoId();
   // El historial no puede convertir un envío que ya salió en un error en pantalla.
   await db
     .prepare(
@@ -220,7 +222,7 @@ marketing.post('/admin/marketing/enviar', limiteIntentos(6, 60_000), async (c) =
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
-      nuevoId(),
+      avisoId,
       plantilla.id,
       plantilla.nombre,
       d.publico,
@@ -237,5 +239,15 @@ marketing.post('/admin/marketing/enviar', limiteIntentos(6, 60_000), async (c) =
     )
     .run()
     .catch((e: unknown) => console.error('marketing: no se pudo anotar el envío', e));
-  return c.json(r);
+  // C-RECIBOS-AVISOS: el ticket de cada aviso, para que el reloj pida su recibo de entrega.
+  await guardarTickets(db, avisoId, r.tickets).catch((e: unknown) =>
+    console.error('marketing: no se pudieron guardar los tickets', e),
+  );
+  return c.json({
+    personas: r.personas,
+    conTelefono: r.conTelefono,
+    telefonos: r.telefonos,
+    enviados: r.enviados,
+    fallos: r.fallos,
+  });
 });
