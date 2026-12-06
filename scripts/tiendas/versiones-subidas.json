@@ -8,9 +8,9 @@
   },
   "cliente": {
     "paquete": "com.windoce.tumbite",
-    "version": "0.1.80",
-    "commit": "6db4a8f9591f8bd8b1943d1a2c98b6e75f844b59",
-    "fecha": "2026-12-05T02:30:41.336Z"
+    "version": "0.1.84 (C-NO-RESPONDE-ANR)",
+    "commit": "3d7bfe4e0b43e7d3bace49895f1f8509ff7f539a",
+    "fecha": "2026-12-06T01:00:33.243Z"
   },
   "restaurante": {
     "paquete": "com.windoce.tumbite.restaurants",
