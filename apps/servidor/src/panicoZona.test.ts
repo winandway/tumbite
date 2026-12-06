@@ -348,6 +348,46 @@ describe('C-PANICO-CENTRAL · el pánico de un viaje también va por SMS al equi
   });
 });
 
+/**
+ * C-PANICO-RELOJ (6 dic 2026) — todos los países. Las pruebas del pánico que insiste corren con un
+ * reloj fijo (`RELOJ`), nunca con la hora real: antes la cuenta de minutos con julianday daba 1,9999…
+ * en vez de 2 cuando la vuelta caía en el mismo milisegundo que el atraso, y se perdía una repetición
+ * (4 avisos esperados, 3 recibidos, en la compuerta con la máquina cargada).
+ */
+const RELOJ = '2026-12-06 12:00:00';
+const atrasarPanicos = (db: D1Database, min: number) =>
+  db
+    .prepare(`UPDATE emergencias_viaje SET creado_en = datetime(?, '-${min} minutes')`)
+    .bind(RELOJ)
+    .run();
+
+describe('C-PANICO-RELOJ · los minutos del pánico se cuentan exactos', () => {
+  it('a los 2, 4 y 6 minutos justos (segundo exacto) toca su vuelta, nunca una menos', async () => {
+    capturarTodo();
+    const m = mundo(TWILIO, { host: 'staging.tumbite.com' });
+    const admin = await equipoConTelefono(m);
+    await viajeConEmergencia(m, admin);
+    const { insistirPanicos } = await import('./panicoZona');
+    const env = { ...TWILIO, DB: m.DB } as unknown as Env;
+    const vueltas = async () =>
+      (
+        await m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM flex_avisos WHERE tipo = 'panico_repetido'",
+        ).first<{ n: number }>()
+      )?.n;
+    for (const [min, esperadas] of [
+      [1, 0],
+      [2, 1],
+      [4, 2],
+      [6, 3],
+    ] as const) {
+      await atrasarPanicos(m.DB, min);
+      await insistirPanicos(env, m.DB, RELOJ);
+      expect(await vueltas(), `a los ${min} minutos`).toBe(esperadas);
+    }
+  });
+});
+
 describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo atiende', () => {
   it('se repite a los 2, 4 y 6 minutos, nunca más, y para al abrirlo', async () => {
     const { expo } = capturarTodo();
@@ -370,14 +410,12 @@ describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo 
     expect(al()[0]!.channelId).toBe('panico');
     const { insistirPanicos } = await import('./panicoZona');
     const env = { ...TWILIO, DB: m.DB } as unknown as Env;
-    const atrasar = (min: number) =>
-      m.DB.prepare(
-        `UPDATE emergencias_viaje SET creado_en = datetime('now', '-${min} minutes')`,
-      ).run();
-    expect(await insistirPanicos(env, m.DB)).toBe(0); // recién tocado: nada
-    await atrasar(2);
-    expect(await insistirPanicos(env, m.DB)).toBe(1);
-    expect(await insistirPanicos(env, m.DB)).toBe(0); // misma vuelta: no repite
+    const insistir = () => insistirPanicos(env, m.DB, RELOJ);
+    await atrasarPanicos(m.DB, 0);
+    expect(await insistir()).toBe(0); // recién tocado: nada
+    await atrasarPanicos(m.DB, 2);
+    expect(await insistir()).toBe(1);
+    expect(await insistir()).toBe(0); // misma vuelta: no repite
     expect(al()).toHaveLength(2);
     expect(al()[1]!.title).toContain('still unanswered');
     // Lo abre en el teléfono: deja de insistir.
@@ -385,8 +423,8 @@ describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo 
     expect(
       (await m.llamar('POST', `/datos/panico/${id}/visto`, {}, responsable.token)).estado,
     ).toBe(200);
-    await atrasar(5);
-    expect(await insistirPanicos(env, m.DB)).toBe(0);
+    await atrasarPanicos(m.DB, 5);
+    expect(await insistir()).toBe(0);
     expect(al()).toHaveLength(2);
   });
 
@@ -399,18 +437,17 @@ describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo 
     const { insistirPanicos } = await import('./panicoZona');
     const env = { ...TWILIO, DB: m.DB } as unknown as Env;
     for (const min of [2, 4, 7, 9]) {
-      await m.DB.prepare(
-        `UPDATE emergencias_viaje SET creado_en = datetime('now', '-${min} minutes')`,
-      ).run();
-      await insistirPanicos(env, m.DB);
+      await atrasarPanicos(m.DB, min);
+      await insistirPanicos(env, m.DB, RELOJ);
     }
     const al = expo.filter((x) => x.to === 'ExponentPushToken[equipo-central-2]');
     expect(al).toHaveLength(4); // el primero y tres repeticiones
+    const viejo = (await m.DB.prepare('SELECT id FROM emergencias_viaje').first<{ id: string }>())!;
     // Uno nuevo, atendido en el panel antes de los 2 minutos: no se repite.
     await viajeConEmergencia(m, admin);
-    const nuevo = await m.DB.prepare(
-      'SELECT id FROM emergencias_viaje ORDER BY creado_en DESC LIMIT 1',
-    ).first<{ id: string }>();
+    const nuevo = await m.DB.prepare('SELECT id FROM emergencias_viaje WHERE id != ?')
+      .bind(viejo.id)
+      .first<{ id: string }>();
     const sinAtender = await m.llamar(
       'GET',
       '/datos/admin/panico/sin-atender',
@@ -425,12 +462,12 @@ describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo 
       admin.token,
     );
     await m.DB.prepare(
-      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-3 minutes') WHERE id = ?",
+      "UPDATE emergencias_viaje SET creado_en = datetime(?, '-3 minutes') WHERE id = ?",
     )
-      .bind(nuevo!.id)
+      .bind(RELOJ, nuevo!.id)
       .run();
     const antes = expo.length;
-    await insistirPanicos(env, m.DB);
+    await insistirPanicos(env, m.DB, RELOJ);
     expect(expo.length).toBe(antes);
   });
 

@@ -290,36 +290,48 @@ type Abierto = {
   minutos: number;
 };
 
-/** Los pánicos de los últimos minutos sin atender ni abiertos por nadie. */
-async function panicosAbiertos(db: D1Database): Promise<Abierto[]> {
+/**
+ * Los pánicos de los últimos minutos sin atender ni abiertos por nadie. C-PANICO-RELOJ: los minutos
+ * salen de segundos enteros (strftime '%s'); con julianday, 2 minutos justos daban 1,9999… y se
+ * perdía una repetición.
+ */
+async function panicosAbiertos(db: D1Database, ahora: string | null): Promise<Abierto[]> {
   const { results } = await db
     .prepare(
       `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng,
               'Viaje ' || e.operacion_id AS referencia,
-              CAST((julianday('now') - julianday(e.creado_en)) * 1440 AS INTEGER) AS minutos
+              (CAST(strftime('%s', COALESCE(?3, 'now')) AS INTEGER) - CAST(strftime('%s', e.creado_en) AS INTEGER)) / 60 AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
-        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime('now', ?)
+        WHERE e.atendida_en IS NULL AND e.creado_en >= datetime(COALESCE(?3, 'now'), ?1)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || e.id || ':visto')
        UNION ALL
        SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng,
               CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
-              CAST((julianday('now') - julianday(i.creado_en)) * 1440 AS INTEGER)
+              (CAST(strftime('%s', COALESCE(?3, 'now')) AS INTEGER) - CAST(strftime('%s', i.creado_en) AS INTEGER)) / 60
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
-        WHERE i.tipo = 'emergencia' AND i.creado_en >= datetime('now', ?)
+        WHERE i.tipo = 'emergencia' AND i.creado_en >= datetime(COALESCE(?3, 'now'), ?2)
           AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')
        LIMIT 20`,
     )
-    .bind(`-${VENTANA_MIN} minutes`, `-${VENTANA_MIN} minutes`)
+    .bind(`-${VENTANA_MIN} minutes`, `-${VENTANA_MIN} minutes`, ahora)
     .all<Abierto>();
   return results;
 }
 
-/** Una vuelta del reloj: repite lo que toca repetir. Devuelve cuántos avisos repitió. */
-export async function insistirPanicos(env: Env, db: D1Database): Promise<number> {
+/**
+ * Una vuelta del reloj: repite lo que toca repetir. Devuelve cuántos avisos repitió.
+ * `ahora` ('AAAA-MM-DD HH:MM:SS', UTC) solo lo pasan las pruebas (reloj inyectado, C-PANICO-RELOJ);
+ * el reloj de verdad usa la hora de la base.
+ */
+export async function insistirPanicos(
+  env: Env,
+  db: D1Database,
+  ahora: string | null = null,
+): Promise<number> {
   let repetidos = 0;
-  for (const a of await panicosAbiertos(db)) {
+  for (const a of await panicosAbiertos(db, ahora)) {
     const vuelta = PANICO_REPETIR_MIN.filter((m) => a.minutos >= m).length;
     if (!vuelta) continue;
     const marca = await db
