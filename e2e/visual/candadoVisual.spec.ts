@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Page, expect, test } from '../recorrido/fixtures';
+import { enteraEnPantalla } from './enteraEnPantalla';
 
 /**
  * C-CANDADO-VISUAL (30 nov 2026, paquete F del roadmap). Una captura de referencia por pantalla clave,
@@ -508,6 +509,8 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await page.goto(`${en() ? '' : '/es'}/panel/zone-prices`);
     const seccion = page.getByTestId('tabulador-gerente');
     await expect(page.getByTestId('tabulador-sectores')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await enteraEnPantalla(page, seccion);
     await quieta(page);
     await expect(seccion).toHaveScreenshot('panel-tabulador-gerente.png');
   });
