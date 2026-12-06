@@ -5,6 +5,7 @@ import {
   CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  etiquetaCarroceria,
   type Idioma,
 } from '@tumbite/compartido';
 import {
@@ -52,6 +53,8 @@ type Vehiculo = {
   modelo: string;
   placa: string;
   placaEstado?: string;
+  /** C-CAMIONETA: la carrocería del carro. */
+  carroceria?: string;
   estado: string;
   motivo: string;
   documentos: Doc[];
@@ -703,7 +706,9 @@ export function PerfilAcordeon({
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 17 }}>
-                          {de(t.vehiculoDe, v.tipo) ?? v.tipo}
+                          {v.tipo === 'carro' && v.carroceria && v.carroceria !== 'auto'
+                            ? etiquetaCarroceria(v.carroceria, idioma === 'en' ? 'en' : 'es')
+                            : (de(t.vehiculoDe, v.tipo) ?? v.tipo)}
                           {v.id === activoId ? (
                             <Text style={{ color: COLOR.exito, fontSize: 13 }}>
                               {'  '}· {t.vehiculoEnUso}

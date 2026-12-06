@@ -50,7 +50,7 @@ describe('Carrocerías (C-CAMIONETA)', () => {
   });
 
   it('un viaje grande (XL) va a un vehículo de pasajeros con 6 plazas o más', () => {
-    expect(carroceriaRecibeXl('camioneta', 7)).toBe(true);
+    expect(carroceriaRecibeXl('camioneta', 6)).toBe(true);
     expect(carroceriaRecibeXl('van', 8)).toBe(true);
     expect(carroceriaRecibeXl('auto', 6)).toBe(true); // como hoy: el carro de 6 plazas sigue
     expect(carroceriaRecibeXl('camioneta', 5)).toBe(false);
@@ -58,8 +58,8 @@ describe('Carrocerías (C-CAMIONETA)', () => {
     expect(carroceriaRecibeXl('camion_mudanza', 8)).toBe(false);
   });
 
-  it('la camioneta nace con 7 plazas; la van, con 8', () => {
-    expect(plazasPorDefecto('camioneta')).toBe(7);
+  it('las plazas son para pasajeros (sin el conductor): la camioneta nace con 6; la van, con 8', () => {
+    expect(plazasPorDefecto('camioneta')).toBe(6);
     expect(plazasPorDefecto('van')).toBe(8);
     expect(plazasPorDefecto('auto')).toBe(4);
   });
@@ -100,8 +100,9 @@ describe('Carrocerías (C-CAMIONETA)', () => {
   });
 
   it('las plazas de fábrica solo de los modelos de tres filas', () => {
-    expect(plazasDelModelo('Ford', 'Explorer Límited')).toBe(7);
-    expect(plazasDelModelo('Chevrolet', 'Suburban')).toBe(8);
+    // Una Explorer de 7 asientos: 6 plazas para pasajeros (recibe la Camioneta XL).
+    expect(plazasDelModelo('Ford', 'Explorer Límited')).toBe(6);
+    expect(plazasDelModelo('Chevrolet', 'Suburban')).toBe(7);
     expect(plazasDelModelo('Kia', 'Sportage')).toBeNull();
     expect(plazasDelModelo('Toyota', 'RAV4')).toBeNull();
   });

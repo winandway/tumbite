@@ -72,7 +72,7 @@ describe('Carrocería del vehículo (C-CAMIONETA)', () => {
     expect(v?.carroceria).toBe('auto');
   });
 
-  it('el conductor registra una camioneta (7 plazas si no las dice) y un camión 350', async () => {
+  it('el conductor registra una camioneta (6 plazas para pasajeros si no las dice) y un camión 350', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const rep = await m.cuenta('repartidor', 'Conductor Camioneta');
     const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
@@ -110,7 +110,7 @@ describe('Carrocería del vehículo (C-CAMIONETA)', () => {
     }[];
     expect(lista.find((v) => v.id === a.datos.id)).toMatchObject({
       carroceria: 'camioneta',
-      plazas: 7,
+      plazas: 6,
     });
     expect(lista.find((v) => v.id === b.datos.id)).toMatchObject({
       carroceria: 'camion_350',

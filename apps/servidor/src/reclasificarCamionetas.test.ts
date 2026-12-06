@@ -23,15 +23,15 @@ describe('Reclasificar camionetas registradas como auto (C-CAMIONETA)', () => {
       { id: 'e', marca: 'Chevrolet', modelo: 'Suburban', plazas: 8, estado: 'aprobado' },
     ]);
     expect(plan.map((c) => [c.id, c.despues])).toEqual([
-      ['a', { carroceria: 'camioneta', plazas: 7 }],
-      // Una Sportage es camioneta, pero de 5 plazas: no sube a 7 (no recibe la Camioneta XL).
+      ['a', { carroceria: 'camioneta', plazas: 6 }],
+      // Una Sportage es camioneta, pero de 5 asientos: no sube (no recibe la Camioneta XL).
       ['b', { carroceria: 'camioneta', plazas: 5 }],
       ['c', { carroceria: 'pickup', plazas: 4 }],
       ['e', { carroceria: 'camioneta', plazas: 8 }],
     ]);
   });
 
-  it('la Explorer aprobada pasa a camioneta de 7 plazas sin perder la aprobación, y queda auditada una vez', async () => {
+  it('la Explorer aprobada pasa a camioneta de 6 plazas para pasajeros sin perder la aprobación, y queda auditada una vez', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const admin = await m.cuenta('admin', 'Soporte Divoox');
     const c = await conductorDeMoto(m, AQUI, 'US-FL-MIAMI', 'carro');
@@ -58,14 +58,14 @@ describe('Reclasificar camionetas registradas como auto (C-CAMIONETA)', () => {
     const plan = await correr();
     expect(plan.find((x) => x.id === c.vehiculo)?.despues).toEqual({
       carroceria: 'camioneta',
-      plazas: 7,
+      plazas: 6,
     });
     const despues = await m.DB.prepare(
       'SELECT estado, aprobado_en, aprobado_por, categoria, carroceria, plazas FROM vehiculos WHERE id = ?',
     )
       .bind(c.vehiculo)
       .first<Record<string, unknown>>();
-    expect(despues).toMatchObject({ ...antes, carroceria: 'camioneta', plazas: 7 });
+    expect(despues).toMatchObject({ ...antes, carroceria: 'camioneta', plazas: 6 });
     // Correrlo otra vez no cambia nada ni duplica la auditoría.
     expect((await correr()).find((x) => x.id === c.vehiculo)).toBeUndefined();
     const aud = await m.DB.prepare(

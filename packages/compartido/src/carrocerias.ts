@@ -84,9 +84,12 @@ export function carroceriaRecibeXl(c: string | null | undefined, plazas: number 
   return carroceriaRecibePasajeros(c) && (plazas ?? 0) >= PLAZAS_GRANDE;
 }
 
-/** Las plazas con que nace el formulario al elegir la carrocería (la persona las cambia). */
+/**
+ * Las plazas para pasajeros (sin contar al conductor) con que nace el formulario al elegir la
+ * carrocería; la persona las cambia. La camioneta de tres filas típica (7 asientos) son 6 plazas.
+ */
 export function plazasPorDefecto(c: Carroceria): number {
-  if (c === 'camioneta') return 7;
+  if (c === 'camioneta') return 6;
   if (c === 'van') return 8;
   if (c === 'auto') return 4;
   return 2;
@@ -221,41 +224,43 @@ export function carroceriaSugerida(marca: string, modelo: string): Carroceria | 
 }
 
 /**
- * Modelos de tres filas (7 plazas o más de fábrica). Solo con estos el guion de reclasificación sube
- * las plazas: una Sportage o una RAV4 son camionetas de 5 plazas y NO reciben la Camioneta (XL).
+ * Modelos de tres filas, con sus PLAZAS PARA PASAJEROS (sin contar al conductor, como guarda
+ * `vehiculos.plazas` desde C-CARRO-XL: un Corolla es 4). Una Explorer de 7 asientos son 6 plazas.
+ * Solo con estos el guion de reclasificación sube las plazas: una Sportage o una RAV4 son camionetas
+ * de 4 plazas y NO reciben la Camioneta (XL). El tope de la base es 8.
  */
 const TRES_FILAS: readonly [string, number][] = [
-  ['explorer', 7],
-  ['expedition', 8],
-  ['fortuner', 7],
-  ['land cruiser', 7],
-  ['prado', 7],
-  ['sequoia', 8],
-  ['highlander', 7],
-  ['tahoe', 7],
-  ['suburban', 8],
-  ['traverse', 8],
-  ['montero', 7],
-  ['pajero', 7],
-  ['durango', 7],
-  ['escalade', 7],
-  ['yukon', 7],
-  ['pilot', 8],
-  ['pathfinder', 7],
-  ['patrol', 7],
-  ['captiva', 7],
-  ['sorento', 7],
+  ['explorer', 6],
+  ['expedition', 7],
+  ['fortuner', 6],
+  ['land cruiser', 6],
+  ['prado', 6],
+  ['sequoia', 7],
+  ['highlander', 6],
+  ['tahoe', 6],
+  ['suburban', 7],
+  ['traverse', 7],
+  ['montero', 6],
+  ['pajero', 6],
+  ['durango', 6],
+  ['escalade', 6],
+  ['yukon', 6],
+  ['pilot', 7],
+  ['pathfinder', 6],
+  ['patrol', 6],
+  ['captiva', 6],
+  ['sorento', 6],
   ['hiace', 8],
-  ['caravan', 7],
-  ['sienna', 8],
-  ['odyssey', 8],
+  ['caravan', 6],
+  ['sienna', 7],
+  ['odyssey', 7],
   ['express', 8],
   ['sprinter', 8],
   ['urvan', 8],
   ['h1', 8],
 ];
 
-/** Las plazas de fábrica de un modelo de tres filas, o null si no es uno conocido. */
+/** Las plazas para pasajeros de fábrica de un modelo de tres filas, o null si no es uno conocido. */
 export function plazasDelModelo(marca: string, modelo: string): number | null {
   const texto = plano(`${marca} ${modelo}`);
   for (const [m, n] of TRES_FILAS) if (texto.includes(` ${m} `)) return n;
