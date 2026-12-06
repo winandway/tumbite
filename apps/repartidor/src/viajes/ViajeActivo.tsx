@@ -3,7 +3,7 @@ import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, Switch, TextInput, View } from 'react-native';
+import { Linking, Pressable, Switch, TextInput, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
@@ -28,6 +28,7 @@ import {
   BarraPasosDriver,
   BotonDriver,
   HojaDriver,
+  Modal,
   CodigoALaVistaDriver,
   TarjetaChatViaje,
   type UltimoMensajeViaje,
