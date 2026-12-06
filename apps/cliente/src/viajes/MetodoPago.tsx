@@ -23,6 +23,7 @@ import {
   metodoDisponible,
   planDividir,
 } from './decisionPago';
+import { pila, textosParaOtro } from './paraOtro';
 
 /**
  * C-METODO-PAGO-PANTALLA (25 nov 2026, Venezuela; sirve a todos los países con los métodos de su
@@ -129,6 +130,7 @@ export function MetodoPago({
   error,
   alSolicitar,
   volver,
+  paraOtro = null,
 }: {
   cotizacion: CotizacionViaje;
   idioma: Idioma;
@@ -146,8 +148,11 @@ export function MetodoPago({
     metodoPago: string;
     usarSaldo?: boolean;
     pagoMovilParte?: number;
+    conQuienPide?: boolean;
   }) => void;
   volver: () => void;
+  /** C-VIAJE-TERCERO: el viaje es para otra persona (paga quien pide; la persona no paga nada). */
+  paraOtro?: { nombre: string } | null;
 }) {
   const t = idioma === 'en' ? TEXTOS_METODO_PAGO.en : TEXTOS_METODO_PAGO.es;
   const i = idioma === 'en' ? 'en' : 'es';
@@ -165,9 +170,18 @@ export function MetodoPago({
   // C-PAGO-DIVIDIDO: «Pago Móvil + Efectivo» es Pago Móvil con una parte; lo demás va en efectivo.
   const [dividir, setDividir] = useState(false);
   const [parteElegida, setParteElegida] = useState<number | null>(null);
-  const plan = d.cubreTodo ? null : planDividir(cotizacion, d.resto, parteElegida);
+  // C-VIAJE-TERCERO: para otra persona no se divide el pago (un solo cobro, confirmado antes de subir).
+  const plan = d.cubreTodo || paraOtro ? null : planDividir(cotizacion, d.resto, parteElegida);
   const divide = dividir && metodoVigente === 'pago_movil' && plan != null;
-  const cuerpo = divide && plan ? { ...d.cuerpo, pagoMovilParte: plan.parte } : d.cuerpo;
+  const cuerpoBase = divide && plan ? { ...d.cuerpo, pagoMovilParte: plan.parte } : d.cuerpo;
+  // C-VIAJE-TERCERO: en efectivo, quien pide confirma que estará con la persona al recogerla (el
+  // servidor lo exige y revisa que esté en el punto). Si no, elige saldo, pago móvil o tarjeta.
+  const tpo = textosParaOtro(idioma);
+  const quien = paraOtro ? pila(paraOtro.nombre) : '';
+  const [conQuienPide, setConQuienPide] = useState(false);
+  const enEfectivo = Boolean(paraOtro) && !d.cubreTodo && metodoVigente === 'efectivo';
+  const faltaCasilla = enEfectivo && !conQuienPide;
+  const cuerpo = enEfectivo && conQuienPide ? { ...cuerpoBase, conQuienPide: true } : cuerpoBase;
   // Arriba, lo que cuesta el viaje (después del regalo de código): en dólares y en bolívares.
   const arriba = cotizacion.enMano ?? null;
   const resto = enManoCon(arriba, d.resto);
@@ -194,7 +208,7 @@ export function MetodoPago({
           accessibilityRole="header"
           style={{ flex: 1, textAlign: 'center', fontSize: 20, fontWeight: '700', marginRight: 44 }}
         >
-          {t.titulo}
+          {paraOtro ? tpo.pagarViajeDe(quien) : t.titulo}
         </Text>
       </View>
       <ScrollView
@@ -344,15 +358,21 @@ export function MetodoPago({
                   ? i === 'en'
                     ? TEXTO_METODO_NO_DISPONIBLE.en
                     : TEXTO_METODO_NO_DISPONIBLE.es
-                  : m === 'efectivo'
-                    ? t.ayudas.efectivo
-                    : m === 'pago_movil'
-                      ? t.ayudas.pago_movil
+                  : paraOtro
+                    ? m === 'efectivo'
+                      ? tpo.efectivoAyuda(quien)
                       : m === 'tarjeta'
-                        ? t.ayudas.tarjeta
-                        : esPagoACelular(m)
-                          ? t.ayudas.celular(nombre)
-                          : '';
+                        ? tpo.tarjetaAyuda(quien)
+                        : tpo.pagoMovilAyuda(quien)
+                    : m === 'efectivo'
+                      ? t.ayudas.efectivo
+                      : m === 'pago_movil'
+                        ? t.ayudas.pago_movil
+                        : m === 'tarjeta'
+                          ? t.ayudas.tarjeta
+                          : esPagoACelular(m)
+                            ? t.ayudas.celular(nombre)
+                            : '';
                 return (
                   <Pressable
                     key={m}
@@ -565,6 +585,43 @@ export function MetodoPago({
                 </View>
               </View>
             ) : null}
+            {enEfectivo ? (
+              <Pressable
+                onPress={() => setConQuienPide((x) => !x)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: conQuienPide }}
+                testID="pago-tercero-con-quien"
+                style={{
+                  flexDirection: 'row',
+                  gap: 10,
+                  alignItems: 'center',
+                  padding: 14,
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: conQuienPide ? C.exito : COLOR.borde,
+                }}
+              >
+                <View
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 6,
+                    borderWidth: 2,
+                    borderColor: conQuienPide ? C.exito : '#6B7078',
+                    backgroundColor: conQuienPide ? C.exito : '#fff',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {conQuienPide ? (
+                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>✓</Text>
+                  ) : null}
+                </View>
+                <Text style={{ flex: 1, color: C.secundario, fontWeight: '600' }}>
+                  {tpo.casillaEfectivo(quien)}
+                </Text>
+              </Pressable>
+            ) : null}
             {paso ? (
               <Text testID="pago-paso-efectivo" style={{ color: COLOR.textoSuave, fontSize: 13 }}>
                 {t.pasamosAEfectivo}
@@ -572,6 +629,11 @@ export function MetodoPago({
             ) : null}
           </View>
         )}
+        {paraOtro ? (
+          <Text testID="pago-tercero-nota" style={{ color: COLOR.textoSuave, fontSize: 13 }}>
+            {enEfectivo ? tpo.notaEfectivo(quien) : tpo.notaPagado(quien)}
+          </Text>
+        ) : null}
       </ScrollView>
       <SafeAreaView
         edges={['bottom']}
@@ -595,6 +657,10 @@ export function MetodoPago({
             <Text testID="pago-por-que" style={{ color: COLOR.textoSuave }}>
               {t.faltaElegir}
             </Text>
+          ) : faltaCasilla ? (
+            <Text testID="pago-por-que" style={{ color: COLOR.textoSuave }}>
+              {tpo.faltaCasilla(quien)}
+            </Text>
           ) : null}
           <BotonGrande
             texto={
@@ -603,7 +669,7 @@ export function MetodoPago({
                 : `${textoBoton} · ${dinero(pagaEnMano(cotizacion.total, d.conSaldo || metodoVigente !== 'tarjeta' ? cotizacion.regalo : null, d.saldoUsado))}`
             }
             alTocar={() => alSolicitar(cuerpo)}
-            apagado={d.falta}
+            apagado={d.falta || faltaCasilla}
             cargando={trabajando}
             testID="pago-solicitar"
           />

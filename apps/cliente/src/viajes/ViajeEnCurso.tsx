@@ -45,6 +45,7 @@ import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
+import { pila, textosParaOtro } from './paraOtro';
 
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
@@ -58,6 +59,8 @@ export type ViajePasajero = {
   estado: string;
   pin: string | null;
   metodoPago: string;
+  /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
+  paraOtro?: { nombre: string; conCelular: boolean } | null;
   origen: { direccion: string; lat: number; lng: number };
   /** C-FOTO-RECOGIDA: false = salió de un punto suelto (no de una dirección guardada). */
   recogidaGuardada?: boolean;
@@ -387,7 +390,22 @@ export function ViajeEnCurso({
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
-  const titulo = new Map([
+  // C-VIAJE-TERCERO: los títulos hablan de la persona («José va por Rosa»).
+  const tercero = viaje.paraOtro ? pila(viaje.paraOtro.nombre) : '';
+  const tpo = textosParaOtro(idioma);
+  const chofer = pila(viaje.conductor?.nombre ?? '');
+  const tituloTercero = !tercero
+    ? undefined
+    : viaje.estado === 'asignado' && chofer
+      ? tpo.vaPor(chofer, tercero)
+      : viaje.estado === 'conductor_llego' && chofer
+        ? tpo.llegoPor(chofer, tercero)
+        : viaje.estado === 'en_curso'
+          ? tpo.vaEnCamino(tercero)
+          : viaje.estado === 'terminado'
+            ? tpo.llegoDestino(tercero)
+            : undefined;
+  const tituloBase = new Map([
     ['buscando', t.buscando],
     ['pago_pendiente', t.buscando],
     ['asignado', t.asignado],
@@ -398,6 +416,7 @@ export function ViajeEnCurso({
     ['sin_conductor', t.sinConductor],
     ['no_show', t.noShow],
   ]).get(viaje.estado);
+  const titulo = tituloTercero ?? tituloBase;
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
   // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Carro XL, Envío).
@@ -745,13 +764,21 @@ export function ViajeEnCurso({
       {viaje.pin && viaje.estado !== 'buscando' ? (
         <Tarjeta>
           <View testID="viaje-codigo" style={{ alignItems: 'center', gap: 4 }}>
-            <Text style={{ color: '#666B73', fontWeight: '700' }}>{t.codigo}</Text>
+            <Text style={{ color: '#666B73', fontWeight: '700' }}>
+              {tercero ? tpo.codigoDe(tercero) : t.codigo}
+            </Text>
             <Text
               style={{ fontSize: 40, fontWeight: '700', letterSpacing: 10, color: C.secundario }}
             >
               {viaje.pin}
             </Text>
-            <Text style={{ color: '#666B73', textAlign: 'center' }}>{t.codigoAyuda}</Text>
+            <Text style={{ color: '#666B73', textAlign: 'center' }}>
+              {!tercero
+                ? t.codigoAyuda
+                : viaje.paraOtro?.conCelular
+                  ? tpo.codigoAyudaConCel(tercero)
+                  : tpo.codigoAyudaSinCel(tercero)}
+            </Text>
           </View>
         </Tarjeta>
       ) : null}
@@ -991,7 +1018,7 @@ export function ViajeEnCurso({
         <Tarjeta>
           <View testID="viaje-calificar" style={{ gap: 8 }}>
             <Text style={{ fontWeight: '700', fontSize: 18, color: C.secundario }}>
-              {t.calificar}
+              {tercero && chofer ? tpo.calificar(tercero, chofer) : t.calificar}
             </Text>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (

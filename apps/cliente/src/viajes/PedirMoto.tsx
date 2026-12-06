@@ -63,6 +63,8 @@ import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
 import { InvitacionFotoEntrada } from './FotoEntradaViaje';
 import { MetodoPago } from './MetodoPago';
+import { ChipParaQuien, HojaParaQuien } from './ParaQuien';
+import { cuerpoParaOtro, personaDelBorrador, pila, textosParaOtro } from './paraOtro';
 import {
   EditorParadas,
   PARADAS_SIN_SABER,
@@ -135,11 +137,19 @@ export function PedirMoto({
       confianza: '',
       // C-FORMULARIO-POR-PASOS: en Envíos, el paso en el que iba (vuelve al reabrir).
       pasoEnvio: '',
+      // C-VIAJE-TERCERO: '' = para mí; si no, la persona para quien se pide (JSON {nombre, telefono}).
+      tercero: '',
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
   });
   const { valores: v, cambiar } = b;
+  // C-VIAJE-TERCERO (borrador aprobado por Richard, 6 dic 2026): «Para mí ▾» arriba a la derecha, como
+  // Uber. Solo en Moto y Carro; un envío ya tiene su «quién recibe».
+  const persona = servicio === 'envios' ? null : personaDelBorrador(v.tercero);
+  const quien = persona ? pila(persona.nombre) : '';
+  const tpo = textosParaOtro(idioma);
+  const [verParaQuien, setVerParaQuien] = useState(false);
   // C-FORMULARIO-POR-PASOS (24 nov 2026): Envíos va por pasos, como Uber Courier y Rappi: la ruta, el
   // paquete, quién lo recibe y el precio con el pago. Moto y Carro siguen en una sola pantalla (tres
   // toques: servicio, destino, pedir), que es su estándar.
@@ -388,10 +398,26 @@ export function PedirMoto({
     return !motivo && !f.size;
   }
 
-  async function pedir(pago: { metodoPago: string; usarSaldo?: boolean; pagoMovilParte?: number }) {
+  async function pedir(pago: {
+    metodoPago: string;
+    usarSaldo?: boolean;
+    pagoMovilParte?: number;
+    conQuienPide?: boolean;
+  }) {
     if (!cotizacion) return;
     setError('');
     setErrorPago('');
+    // C-VIAJE-TERCERO: en efectivo, quien pide tiene que estar en el punto (se manda su ubicación).
+    let paraOtro: ReturnType<typeof cuerpoParaOtro> | null = null;
+    if (persona) {
+      if (cuando) return setErrorPago(tpo.soloAhora);
+      const ubicacion = pago.conQuienPide ? await miUbicacion({ aMano: true }) : null;
+      if (pago.conQuienPide && !ubicacion) return setErrorPago(tpo.sinUbicacion);
+      paraOtro = cuerpoParaOtro(persona, {
+        conQuienPide: Boolean(pago.conQuienPide),
+        ubicacion: ubicacion ? { lat: ubicacion.lat, lng: ubicacion.lng } : null,
+      });
+    }
     // C-ENVIO-SIN-SILENCIO (31 oct 2026, Richard en TestFlight): «Enviar» no hacía nada porque la
     // casilla de prohibidos no estaba marcada y el aviso salía arriba, fuera de la vista. Se avisa
     // aquí, junto al botón, antes de mandar nada.
@@ -445,6 +471,7 @@ export function PedirMoto({
             }
           : {}),
         ...(cuando ? { programadoPara: cuando } : {}),
+        ...(paraOtro ? { paraOtro } : {}),
         // C-CONDUCTOR-CONFIANZA: solo si la persona eligió («Pedir primero a»).
         ...(v.confianza ? { confianza: v.confianza } : {}),
         // C-CUPON-DIVOOX: el regalo que vio; si ya no está, el servidor avisa en vez de pedir a ciegas.
@@ -525,13 +552,15 @@ export function PedirMoto({
   });
   // C-METODO-PAGO-PANTALLA: el botón final (en la pantalla de pago) dice lo de siempre; el de aquí,
   // con precio, lleva a «Método de pago».
-  const textoSolicitar = cuando
-    ? t.reservar
-    : servicio === 'envios'
-      ? tn.solicitarEnvio
-      : servicio === 'carro'
-        ? textoPedirViaje
-        : tn.solicitar(categoria);
+  const textoSolicitar = persona
+    ? tpo.pedirPara(servicio === 'carro' ? (idioma === 'en' ? 'Car' : 'Carro') : 'Moto', quien)
+    : cuando
+      ? t.reservar
+      : servicio === 'envios'
+        ? tn.solicitarEnvio
+        : servicio === 'carro'
+          ? textoPedirViaje
+          : tn.solicitar(categoria);
   const textoBoton = sinDestino
     ? tn.eligeDestino
     : estadoBoton === 'pedir'
@@ -604,6 +633,10 @@ export function PedirMoto({
             </Text>
           </View>
         ) : null}
+        {/* C-VIAJE-TERCERO: «Para mí ▾» arriba a la derecha (Moto y Carro). */}
+        {servicio !== 'envios' && ver('ruta') ? (
+          <ChipParaQuien persona={persona} idioma={idioma} alTocar={() => setVerParaQuien(true)} />
+        ) : null}
         {/* El encabezado del servicio: dibujo, titular y una frase. */}
         {ver('ruta') ? (
           <View
@@ -651,7 +684,7 @@ export function PedirMoto({
             testID="envios-tipos"
           />
         ) : null}
-        {ver('ruta') ? (
+        {ver('ruta') && !persona ? (
           <ElegirCuando valor={cuando} cambiar={(iso) => cambiar('cuando', iso)} />
         ) : null}
         {reservado ? (
@@ -698,7 +731,11 @@ export function PedirMoto({
                 >
                   {/* C-RECOGIDA-REAL: «Tu ubicación actual» con la calle debajo, como en el borrador. */}
                   <Text style={{ fontSize: 13, color: COLOR.textoSuave, fontWeight: '600' }}>
-                    {!v.recogida.trim() && calleRecogida ? tn.ubicacionActual : tn.recogerEn}
+                    {persona
+                      ? tpo.recogerA(quien)
+                      : !v.recogida.trim() && calleRecogida
+                        ? tn.ubicacionActual
+                        : tn.recogerEn}
                   </Text>
                   <Text
                     numberOfLines={1}
@@ -706,6 +743,7 @@ export function PedirMoto({
                     style={{ fontSize: 16, fontWeight: '700', color: C.secundario }}
                   >
                     {v.recogida.trim() ||
+                      (persona && !recogida ? tpo.dondeEsta(quien) : '') ||
                       calleRecogida ||
                       (recogida ? tn.ubicacionActual : tn.eligeRecogida)}
                   </Text>
@@ -743,7 +781,11 @@ export function PedirMoto({
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 13, color: COLOR.textoSuave, fontWeight: '600' }}>
-                    {servicio === 'envios' ? tn.entregarEn : t.destino}
+                    {servicio === 'envios'
+                      ? tn.entregarEn
+                      : persona
+                        ? tpo.llevarA(quien)
+                        : t.destino}
                   </Text>
                   <Text
                     numberOfLines={1}
@@ -1325,9 +1367,37 @@ export function PedirMoto({
             error={errorPago}
             alSolicitar={(pago) => void pedir(pago)}
             volver={() => setVerPago(false)}
+            paraOtro={persona}
           />
         ) : null}
       </Modal>
+      {/* C-VIAJE-TERCERO: la hoja «¿Para quién es el viaje?». Al elegir a otra persona, la recogida
+          queda vacía para poner dónde está ella (no es la ubicación de quien pide) y el viaje va para
+          ahora; al volver a «Para mí», la recogida vuelve a la ubicación de ahora. */}
+      <HojaParaQuien
+        visible={verParaQuien}
+        idioma={idioma}
+        usuarioId={usuario?.id}
+        elegida={persona}
+        elegir={(p) => {
+          const antes = persona ? pila(persona.nombre).toLocaleLowerCase() : '';
+          const ahora = p ? pila(p.nombre).toLocaleLowerCase() : '';
+          cambiar('tercero', p ? JSON.stringify(p) : '');
+          if (antes === ahora) return;
+          setCotizacion(null);
+          if (p) {
+            cambiar('cuando', '');
+            cambiar('recogida', '');
+            cambiar('recogidaLat', '');
+            cambiar('recogidaLng', '');
+            cambiar('recogidaRef', '');
+          } else
+            void miUbicacion().then((x) => {
+              if (x) ponerPunto('recogida', x, '');
+            });
+        }}
+        cerrar={() => setVerParaQuien(false)}
+      />
       {cobro?.clavePublica ? null : (
         <SafeAreaView
           edges={['bottom']}

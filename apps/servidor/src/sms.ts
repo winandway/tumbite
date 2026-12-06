@@ -139,6 +139,8 @@ export const SMS_A_TERCEROS: ReadonlySet<string> = new Set([
   'regalo_destinatario',
   'envio_destinatario',
   'viaje_compartido',
+  // C-VIAJE-TERCERO: la persona para quien otro pidió el viaje (quien pide da su número a propósito).
+  'viaje_tercero',
   'flex_invitacion',
   'flex_invitar_conductor',
 ]);

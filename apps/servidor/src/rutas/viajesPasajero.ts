@@ -82,6 +82,7 @@ import {
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
 import { pinParaViajeNuevo } from './ajustesViaje';
 import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } from '../viajeCrear';
@@ -985,6 +986,8 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-PAGO-DIVIDIDO: con Pago Móvil, cuánto del resto va por Pago Móvil (centavos); lo que falte
       // se paga en efectivo. Sin el campo, todo el resto va por el método elegido, como siempre.
       pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
+      // C-VIAJE-TERCERO: el viaje es para otra persona que no tiene la app (paga quien pide).
+      paraOtro: esquemaParaOtro.optional(),
     }),
   );
   // C-CANCELACION-JUSTA: lo que debe se paga solo con su saldo (si no alcanza, se suma a este viaje);
@@ -1074,6 +1077,23 @@ viajesPasajero.post('/viajes', async (c) => {
     if (!telefonoCanonico(d.paquete.destinatario.telefono))
       throw new ErrorDatos('El celular de quien recibe no parece válido.', 'telefono', 422);
   }
+  // C-VIAJE-TERCERO: los datos de la persona y la forma de pago (efectivo solo con quien pide en el
+  // punto de recogida). Se revisa antes de apartar nada.
+  const tercero = d.paraOtro
+    ? revisarParaOtro(d.paraOtro, {
+        pais: paisViaje?.pais,
+        origen: { lat: cot.origen_lat, lng: cot.origen_lng },
+        metodoPago: d.metodoPago,
+        pagoMovilParte: d.pagoMovilParte,
+        esEnvio,
+      })
+    : null;
+  if (tercero && d.programadoPara)
+    throw new ErrorDatos(
+      'El viaje para otra persona se pide para ahora. Para reservar, pídelo cuando falte poco.',
+      'programadoPara',
+      422,
+    );
   const op = nuevoId();
   // C-CUPON-DIVOOX: el regalo se aparta ANTES de crear el viaje, contra el presupuesto, en un solo
   // paso. Si la persona lo vio y ya no está (otro lo gastó, se apagó), no se pide a ciegas.
@@ -1202,14 +1222,19 @@ viajesPasajero.post('/viajes', async (c) => {
     // C-SALDO-CLIENTE: lo que cubre el saldo nace con el viaje, en el mismo lote.
     saldoDivoox: saldoUsado,
     pagoMovilParte,
+    paraOtro: tercero,
   });
   // C-MOTO-CIUDAD: el código para empezar según la ciudad y la hora (se decide al pedir).
   // C-ENVIOS: un envío no lleva código al recoger (lleva foto); el PIN es de quien recibe.
   // C-REGALO-VIAJE-REAL: un viaje con regalo de Divoox SIEMPRE pide el código, aunque la ciudad no.
+  // C-VIAJE-TERCERO: el viaje para otra persona también (que no se lleven a quien no es).
   if (
     creado &&
     (esEnvio ||
-      (!regalo && saldoUsado === 0 && !(await pinParaViajeNuevo(db, cot.servicio_id, cot.zona_id))))
+      (!regalo &&
+        !tercero &&
+        saldoUsado === 0 &&
+        !(await pinParaViajeNuevo(db, cot.servicio_id, cot.zona_id))))
   )
     await db.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?').bind(op).run();
   if (!creado) {
@@ -1346,6 +1371,9 @@ export async function avisarDestinatario(
 
 type FilaViajeCliente = FilaRegaloPasajero & {
   recogida_guardada?: number | null;
+  /** C-VIAJE-TERCERO: la persona que viaja, si el viaje es para otra persona. */
+  pasajero_nombre?: string | null;
+  pasajero_telefono?: string | null;
   ref_tasa: number | null;
   ref_fecha: string | null;
   ref_monto: number | null;
@@ -1422,6 +1450,7 @@ async function viajeDelCliente(
               v.ref_tasa, v.ref_fecha, v.ref_monto, v.total_final_centavos,
               v.origen_direccion_id IS NOT NULL AS recogida_guardada,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
+              v.pasajero_nombre, v.pasajero_telefono,
               (SELECT us.apartado FROM usos_saldo_divoox us WHERE us.operacion_id = o.id AND us.estado = 'liberado') AS saldo_devuelto,
               (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km_oferta,
               d.ubicacion_en >= datetime('now', '-2 minutes') AS conductor_gps_fresco,
@@ -1531,6 +1560,10 @@ function viajePublico(f: FilaViajeCliente) {
         ? f.pin_recogida
         : null,
     metodoPago: f.metodo_pago,
+    // C-VIAJE-TERCERO: para quién es el viaje (el celular no se devuelve: solo si lo tiene).
+    paraOtro: f.pasajero_nombre
+      ? { nombre: f.pasajero_nombre, conCelular: Boolean(f.pasajero_telefono) }
+      : null,
     // C-SIN-PLUS-CODE: también los viajes guardados antes del arreglo.
     origen: { direccion: sinCodigo(f.origen_direccion), lat: f.origen_lat, lng: f.origen_lng },
     destino: { direccion: sinCodigo(f.destino_direccion), lat: f.destino_lat, lng: f.destino_lng },
@@ -1799,6 +1832,8 @@ viajesPasajero.post('/viajes/:id/mi-ubicacion', async (c) => {
       `SELECT r.lat, r.lng FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          JOIN repartidores r ON r.usuario_id = o.conductor_id
         WHERE o.id = ?1 AND o.cliente_id = ?2 AND v.estado = 'en_curso' AND r.lat IS NOT NULL
+          -- C-VIAJE-TERCERO: quien pidió para otra persona no va en el carro; su teléfono no cuenta.
+          AND v.pasajero_nombre IS NULL
           AND r.ubicacion_en > datetime('now', '-2 minutes')
           AND (v.pasajero_ubicacion_en IS NULL OR v.pasajero_ubicacion_en < datetime('now', '-45 seconds'))
           AND (EXISTS (SELECT 1 FROM usos_cupon_divoox x WHERE x.operacion_id = o.id AND x.estado = 'apartado')
@@ -1904,6 +1939,8 @@ export async function registrarEmergencia(
     rol: 'pasajero' | 'conductor';
     lat?: number;
     lng?: number;
+    /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
+    quien?: string;
   },
 ) {
   const db = base(c);
@@ -1924,14 +1961,14 @@ export async function registrarEmergencia(
   await avisoEmergenciaViaje(c.env, {
     operacionId: p.operacionId,
     rol: p.rol,
-    nombre: f?.nombre ?? '',
+    nombre: p.quien ?? f?.nombre ?? '',
     donde: p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : 'sin ubicación',
   }).catch((e: unknown) => console.error('viajes: correo de emergencia', e));
   const panico = {
     usuarioId: p.actorId,
     zonaId: f?.zona_id,
     rol: p.rol,
-    nombre: f?.nombre ?? '',
+    nombre: p.quien ?? f?.nombre ?? '',
     telefono: f?.telefono,
     lat: p.lat,
     lng: p.lng,
@@ -1997,7 +2034,11 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
   const f = await base(c)
     .prepare(
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
-              o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa
+              o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
+              s.motivo, v.pasajero_nombre, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
+              (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
+              (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
+                 AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto
          FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN usuarios u ON u.id = o.conductor_id
@@ -2031,8 +2072,87 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
         : null,
       ubicacion: f.lat != null && f.lng != null ? { lat: Number(f.lat), lng: Number(f.lng) } : null,
       ubicacionEn: f.ubicacion_en ?? null,
+      // C-VIAJE-TERCERO: el enlace que le llegó a la persona dice que es para ella, quién lo pidió, su
+      // código (hasta que sube), si ya está pagado, la foto del conductor y el botón de seguridad.
+      paraTi:
+        f.motivo === 'tercero' && f.pasajero_nombre
+          ? {
+              nombre: primerNombre(String(f.pasajero_nombre)),
+              pidio: primerNombre(String(f.quien_pide ?? '')),
+              pin: ['asignado', 'conductor_llego'].includes(estado) ? String(f.pin_recogida) : null,
+              pagado: !llevaEfectivo(
+                String(f.metodo_pago),
+                f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+              ),
+              conductorFoto: Boolean(f.conductor) && Number(f.conductor_foto) === 1,
+            }
+          : null,
     },
   });
+});
+
+/** C-VIAJE-TERCERO: el enlace de la persona (solo ese), si el viaje sigue en marcha. */
+async function enlaceDeTercero(c: Ctx) {
+  const codigo = c.req.param('codigo') ?? '';
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(codigo))
+    throw new ErrorDatos('Este enlace no existe.', undefined, 404);
+  const f = await base(c)
+    .prepare(
+      `SELECT o.id, o.cliente_id, o.conductor_id, v.estado, v.pasajero_nombre
+         FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
+         JOIN viajes v ON v.operacion_id = o.id
+        WHERE s.huella = ? AND s.motivo = 'tercero' AND v.pasajero_nombre IS NOT NULL`,
+    )
+    .bind(await sha256(codigo))
+    .first<{
+      id: string;
+      cliente_id: string;
+      conductor_id: string | null;
+      estado: string;
+      pasajero_nombre: string;
+    }>();
+  if (!f || !['asignado', 'conductor_llego', 'en_curso'].includes(f.estado))
+    throw new ErrorDatos('Este enlace ya no está activo.', undefined, 404);
+  return f;
+}
+
+/** C-VIAJE-TERCERO: la foto del conductor (la miniatura verificada) para la persona, sin app. */
+viajesPasajero.get('/publico/viaje/:codigo/foto', async (c) => {
+  const v = await enlaceDeTercero(c);
+  const f = v.conductor_id
+    ? await base(c)
+        .prepare("SELECT selfie_miniatura FROM kyc WHERE usuario_id = ? AND estado = 'aprobado'")
+        .bind(v.conductor_id)
+        .first<{ selfie_miniatura: string | null }>()
+    : null;
+  const obj =
+    f?.selfie_miniatura && c.env.BUCKET ? await c.env.BUCKET.get(f.selfie_miniatura) : null;
+  if (!obj) throw new ErrorDatos('No hay foto para mostrar.', undefined, 404);
+  return new Response(obj.body, {
+    headers: {
+      'content-type': 'image/webp',
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+});
+
+/**
+ * C-VIAJE-TERCERO: el botón de seguridad del enlace de la persona. Llega al equipo como el de la app
+ * (con la ubicación del carro y, si la dio, la suya) y queda a nombre de quien pidió el viaje.
+ */
+viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
+  const v = await enlaceDeTercero(c);
+  const d = await leerCuerpo(c, cuerpoEmergencia);
+  return c.json(
+    await registrarEmergencia(c, {
+      operacionId: v.id,
+      actorId: v.cliente_id,
+      rol: 'pasajero',
+      quien: `${primerNombre(v.pasajero_nombre)} (viaje para otra persona)`,
+      ...d,
+    }),
+  );
 });
 
 /**

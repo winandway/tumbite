@@ -3443,6 +3443,35 @@ button {
   background: #fff1ee;
   color: #b42200;
 }
+/* C-VIAJE-TERCERO: el código, la foto y la seguridad en el enlace de la persona sin app. */
+.viaje-codigo {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: center;
+}
+.viaje-codigo-cifras {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  color: #101010;
+}
+.viaje-foto-conductor {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #2a2a2a;
+}
+.boton.boton-peligro {
+  background: #c20a1a;
+  color: #fff;
+  min-height: 48px;
+}
 .ticket-hilo {
   list-style: none;
   padding: 0;
