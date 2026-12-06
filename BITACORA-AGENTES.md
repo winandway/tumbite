@@ -286,3 +286,4 @@
 
 - 2026-12-01 · revisor-calidad · fase-alarma-verificado (alarma, dato suelto, chulito) · DEVUELTO con 3 puntos (falsa alarma al tocar un ticket, reporte de fallo a medias, aviso de toque sin motivo); corregidos con prueba en rojo
 - 2026-12-01 · revisor-calidad · fase-alarma-verificado tras correcciones · APTO · 00e11a6c10
+- 6 dic 2026 · [Guayana] C-TIMBRE-UNA-VEZ: el timbre normal del panel suena una sola vez (antes se repetía hasta 4 s); el pánico sigue igual.
