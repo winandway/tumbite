@@ -58,6 +58,7 @@ export * from './motivosCancelacion';
 export * from './mapas';
 export * from './flexCobro';
 export * from './lugares';
+export * from './bancosVenezuela';
 export * from './medicionLugares';
 export * from './tiendas';
 export * from './palabrasComercio';

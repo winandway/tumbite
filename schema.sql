@@ -6440,6 +6440,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_activa ON gerentes_zona(
 -- `gerentes_zona_zona_activa` se quitó (en producción, con DROP INDEX aparte; ver CANDADOS.md).
 CREATE INDEX IF NOT EXISTS gerentes_zona_zona ON gerentes_zona(zona_id) WHERE fin_en IS NULL;
 CREATE INDEX IF NOT EXISTS gerentes_zona_usuario ON gerentes_zona(usuario_id, inicio_en);
+-- C-GERENTE-CONTACTO (6 dic 2026, «Tu Gerente de Zona»): lo que el Gerente carga una vez para su
+-- equipo y cada conductor de su equipo ve en Driver. El grupo de WhatsApp solo lo ven los conductores
+-- de la zona del Gerente (se filtra al leer). El pago móvil, solo donde el país lo usa (Venezuela).
+-- `aviso_completar_en`: el aviso único «Completa los datos para tu equipo» (una sola vez, registrado).
+CREATE TABLE IF NOT EXISTS gerente_contacto (
+  usuario_id TEXT PRIMARY KEY,
+  telefono TEXT,
+  whatsapp TEXT,
+  grupo_url TEXT,
+  venta_direccion TEXT,
+  venta_lat REAL,
+  venta_lng REAL,
+  venta_horario TEXT,
+  pm_banco TEXT,
+  pm_telefono TEXT,
+  pm_documento TEXT,
+  formas_pago TEXT,
+  actualizado_en TEXT,
+  aviso_completar_en TEXT
+);
 -- Lo que gana cada semana (lunes UTC) y moneda, en centavos, con los porcentajes que se usaron. Se
 -- calcula sola el lunes; el equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.
 CREATE TABLE IF NOT EXISTS gerente_liquidaciones (

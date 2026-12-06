@@ -12,6 +12,7 @@ import {
   TAREA_CAMILA_SEMANAL,
 } from '../camila/aprendizaje';
 import { TAREA_GERENTES_SEMANAL } from '../gerentesZona';
+import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '../llegadaEstimada';
 import { avisarAutorizacionesPorVencer } from '../autorizacionVencida';
@@ -3922,6 +3923,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_SEMANAL,
   // C-GERENTE-ZONA: deja «por pagar» la semana pasada de cada Gerente de Zona (una vez por semana).
   TAREA_GERENTES_SEMANAL,
+  TAREA_COMPLETAR_DATOS_GERENTE,
   // C-CAMILA: una vez al día borra los contadores de códigos de días anteriores y los códigos vencidos.
   TAREA_CAMILA_LIMPIEZA,
   // C-CAMILA-FALLOS: el resumen diario de fallos reportados, por correo al equipo.
