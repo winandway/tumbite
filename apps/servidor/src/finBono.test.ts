@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
-import { entregarRegaloTodas } from './regaloTodas';
+import { cuentasSinRegalo, entregarRegaloTodas } from './regaloTodas';
 import { acreditarBienvenida } from './saldoRegalos';
 import { regaloDeBienvenidaHoy } from './camila/cerebro';
 import {
@@ -12,7 +12,7 @@ import {
   darRegaloConductorNuevo,
   guardarRegaloConductorNuevo,
 } from './saldoConductores';
-import { CLAVE_FIN_BONO, CLAVE_GRACIA_BONO, corteBono, motivoFinBono } from './finBono';
+import { CLAVES_FIN_BONO, CLAVE_GRACIA_BONO, corteBono, motivoFinBono } from './finBono';
 
 /**
  * C-FIN-BONO-12DIC (6 dic 2026, orden de Richard por Gerencia: «a partir del día 12… ya nosotros no
@@ -26,7 +26,7 @@ const DESPUES = '2026-12-12 04:00:01';
 /** Un mundo con la fecha de fin de FÁBRICA (el mundo de pruebas la mueve lejos para las demás). */
 function mundoConCorte() {
   const m = mundo({}, { host: 'staging.tumbite.com' });
-  void m.DB.prepare('DELETE FROM config WHERE clave = ?').bind(CLAVE_FIN_BONO).run();
+  void m.DB.prepare('DELETE FROM config WHERE clave = ?').bind(CLAVES_FIN_BONO.clientes).run();
   return m;
 }
 
@@ -64,7 +64,7 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
     expect(lotes.results.map((l) => l.cliente_id)).toEqual([antes.id]);
   });
 
-  it('conductor: el regalo de arranque de su ciudad, ni solo ni a mano, después del corte', async () => {
+  it('conductor: cortar a los clientes NO toca a los conductores; con su propia fecha, ni solo ni a mano', async () => {
     const m = mundoConCorte();
     const admin = await m.cuenta('admin', 'Soporte Divoox');
     const c0 = await m.cuenta('cliente', 'Pasajero de ejemplo');
@@ -92,6 +92,15 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
         .run();
       return r;
     };
+    // Gerencia (6 dic): el de conductores sigue mientras Richard no decida. Sin fecha propia, el
+    // conductor creado después del corte de los clientes lo recibe igual.
+    const sigue = await conductor('Ana Sigue', DESPUES);
+    expect(await darRegaloConductorNuevo(m.DB, sigue.id)).toBe(500);
+    expect(await bonoBienvenidaDe(m.DB, sigue.id)).toMatchObject({ estado: 'entregado' });
+    // Cuando Richard decida, se pone su fecha y listo (sin publicar).
+    await m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+      .bind(CLAVES_FIN_BONO.conductores, '2026-12-12 04:00:00')
+      .run();
     const antes = await conductor('Elena Antes', ANTES);
     const despues = await conductor('Mario Despues', DESPUES);
     expect(await darRegaloConductorNuevo(m.DB, antes.id)).toBe(500);
@@ -131,7 +140,7 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
     await m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
       .bind(CLAVE_GRACIA_BONO, '2026-12-19 04:00:00')
       .run();
-    const corte = await corteBono(m.DB);
+    const corte = await corteBono(m.DB, 'clientes');
     expect(corte).toEqual({ fin: '2026-12-12 04:00:00', gracia: '2026-12-19 04:00:00' });
     expect(motivoFinBono(ANTES, corte, new Date('2026-12-15T12:00:00Z'))).toBeNull();
     expect(motivoFinBono(ANTES, corte, new Date('2026-12-20T12:00:00Z'))).toBe('plazo_vencido');
@@ -164,5 +173,29 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
     expect(regaloDeBienvenidaHoy(new Date('2026-12-12T04:00:01Z'))).toMatch(
       /TERMINÓ el 12 de diciembre/,
     );
+  });
+
+  it('la configuración: clientes con el 12 dic de fábrica; conductores y comercios sin corte', async () => {
+    const m = mundoConCorte();
+    expect(await corteBono(m.DB, 'clientes')).toEqual({ fin: '2026-12-12 04:00:00', gracia: null });
+    expect(await corteBono(m.DB, 'conductores')).toEqual({ fin: null, gracia: null });
+    expect(await corteBono(m.DB, 'comercios')).toEqual({ fin: null, gracia: null });
+    // Un valor vacío en clientes apaga el corte (por si Richard lo pospone).
+    await m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+      .bind(CLAVES_FIN_BONO.clientes, '')
+      .run();
+    expect((await corteBono(m.DB, 'clientes')).fin).toBeNull();
+  });
+
+  it('la lista del reloj deja fuera al cliente de después del corte, pero no al conductor', async () => {
+    const { m } = await conRegaloTodas();
+    const cli = await cliente(m, 'Rita Despues', DESPUES, '+584141110005');
+    const cond = await m.cuenta('repartidor', 'Juan Despues');
+    await m.DB.prepare('UPDATE usuarios SET creado_en = ?, es_prueba = 0 WHERE id = ?')
+      .bind(DESPUES, cond.id)
+      .run();
+    const lista = await cuentasSinRegalo(m.DB, 500, true);
+    expect(lista).toContain(cond.id);
+    expect(lista).not.toContain(cli.id);
   });
 });

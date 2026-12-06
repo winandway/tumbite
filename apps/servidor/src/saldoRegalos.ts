@@ -311,7 +311,7 @@ export async function acreditarBienvenida(
   if (Number(u.ya)) return 'ya_tenia';
   // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido); si estaba en
   // la fila de espera, sale de ella para que el reloj no lo reintente.
-  if (await bonoCerradoPara(db, u.creado_en)) {
+  if (await bonoCerradoPara(db, 'clientes', u.creado_en)) {
     await db
       .prepare('DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
       .bind(p.clienteId)

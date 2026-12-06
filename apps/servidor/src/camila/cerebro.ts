@@ -184,7 +184,7 @@ const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la pe
 export function regaloDeBienvenidaHoy(ahora: Date = new Date()): string {
   return bonoBienvenidaVigente(ahora)
     ? '- Regalo de bienvenida: hasta el 12 de diciembre de 2026 (00:00, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.'
-    : '- Regalo de bienvenida: el regalo de 5 US$ para cuentas nuevas TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas creadas desde ese momento no lo reciben, ni clientes ni conductores: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos).';
+    : '- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.';
 }
 
 function instrucciones(idioma: IdiomaCamila, porCorreo = false) {

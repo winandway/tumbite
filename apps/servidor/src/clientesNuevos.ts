@@ -261,7 +261,7 @@ export async function bonosDeClientes(
   lista: FilaBono[],
 ): Promise<Map<string, BonoBienvenida>> {
   const cfg = await leerRegaloTodas(db);
-  const corte = await corteBono(db);
+  const corte = await corteBono(db, 'clientes');
   // ¿Cabe todavía un regalo? El de todas las cuentas (su presupuesto) y el de cada ciudad (presupuesto
   // y tope de 24 horas). Si ninguno cabe, el regalo NO llega solo: la pantalla lo dice (nunca «en camino»).
   const zonas = [...new Set(lista.map((f) => f.zona).filter((z): z is string => !!z))];

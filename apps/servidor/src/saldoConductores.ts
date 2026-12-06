@@ -1,4 +1,4 @@
-import { type BonoBienvenida, FIN_BONO_BIENVENIDA_SQL } from '@tumbite/compartido';
+import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { nuevoId } from './cripto';
@@ -159,7 +159,7 @@ export async function cargarSaldoConductor(
       .prepare('SELECT creado_en FROM usuarios WHERE id = ?')
       .bind(p.conductorId)
       .first<{ creado_en: string | null }>();
-    if (await bonoCerradoPara(db, u?.creado_en))
+    if (await bonoCerradoPara(db, 'conductores', u?.creado_en))
       throw new ErrorDatos(
         'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
         'motivo',
@@ -233,7 +233,7 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
     }>();
   if (!g || Number(g.ya) === 1 || Number(g.nuevo) !== 1) return 0;
   // C-FIN-BONO-12DIC: tras el corte no se le dice que sus 5 $ lo esperan.
-  if (await bonoCerradoPara(db, g.creado)) return 0;
+  if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   return Math.max(
     0,
     Math.min(
@@ -293,7 +293,7 @@ export async function darRegaloConductorNuevo(
   // le regala a quien ya estaba registrado.
   if (!g || Number(g.ya) === 1 || (!manual && Number(g.nuevo) !== 1)) return 0;
   // C-FIN-BONO-12DIC: ni solo ni a mano para una cuenta creada desde el corte (o con el plazo vencido).
-  if (await bonoCerradoPara(db, g.creado)) return 0;
+  if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   const monto = Math.min(
     Number(g.monto),
     topesSaldoDe(cuenta.moneda).regaloNuevoMaximo,
@@ -673,7 +673,7 @@ export function leerBono(
   texto: unknown,
   moneda: string,
   /** C-FIN-BONO-12DIC: el plazo de gracia de la configuración (`corteBono`). */
-  corte: CorteBono = { fin: FIN_BONO_BIENVENIDA_SQL, gracia: null },
+  corte: CorteBono = { fin: null, gracia: null },
 ): BonoBienvenida {
   let d: DatosBono;
   try {
@@ -723,7 +723,7 @@ export async function bonoBienvenidaDe(
   if (!f) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
   const zona = (JSON.parse(f.bono) as DatosBono).zona;
   const moneda = zona ? (await paisDeZona(db, zona)).moneda : 'USD';
-  return leerBono(f.bono, moneda, await corteBono(db));
+  return leerBono(f.bono, moneda, await corteBono(db, 'conductores'));
 }
 
 /** C-BONO-VISIBLE: el bono de los conductores de una página de Verificaciones (una lectura). */
@@ -744,7 +744,7 @@ export async function bonosDeVarios(
     .bind(JSON.stringify(ids))
     .all<{ id: string; rol: string; bono: string }>();
   const monedas = new Map<string, string>();
-  const corte = await corteBono(db);
+  const corte = await corteBono(db, 'conductores');
   for (const f of results) {
     if (f.rol !== 'repartidor') continue;
     const zona = (JSON.parse(f.bono) as DatosBono).zona;

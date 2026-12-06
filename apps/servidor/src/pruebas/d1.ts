@@ -25,7 +25,7 @@ export function crearBasePruebas(archivo?: string): D1Database {
     // las pruebas del regalo de bienvenida verían el corte. Las del corte (finBono.test.ts) borran esta
     // fila y usan la fecha de fábrica.
     db.exec(
-      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('bono_bienvenida_fin', '2999-01-01 00:00:00')",
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('bono_bienvenida_fin_clientes', '2999-01-01 00:00:00')",
     );
   }
 
