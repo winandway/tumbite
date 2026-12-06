@@ -194,6 +194,7 @@ import { AVISOS, notificar } from '../notificaciones';
 import { crearStripe } from '../stripe';
 import { anotarEvento, cancelarConReembolso, vigilarPedidos } from '../manager';
 import { anotarSenal, pausarSinSenal } from '../pausa';
+import { minutosSql } from '../tiempoSql';
 import {
   esEntregaRepetida,
   estadoInicial,
@@ -2232,7 +2233,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       `SELECT p.id, p.zona_id, p.pago_repartidor, p.moneda, p.estado, p.aceptado_en, p.tiempo_prep_min, r.lat, r.lng, r.geohash,
         EXISTS (SELECT 1 FROM pagos_comida pc WHERE pc.pedido_id = p.id) AS pago_directo,
         p.lat AS e_lat, p.lng AS e_lng, p.restaurante_id, r.flota_modo, r.flota_respaldo, r.dueno_id, p.flota_aviso_en, p.cliente_id,
-        CAST((julianday(p.programado_para) - julianday('now')) * 1440 AS INTEGER) AS min_franja
+        ${minutosSql("'now'", 'p.programado_para')} AS min_franja
       FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
       WHERE p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)

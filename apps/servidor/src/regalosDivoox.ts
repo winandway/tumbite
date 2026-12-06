@@ -10,6 +10,7 @@ import {
   detalleRevision,
   evaluarViajeReal,
 } from './viajeReal';
+import { segundosSql } from './tiempoSql';
 
 /**
  * C-CUPON-DIVOOX (17 nov 2026, piloto de El Vigía y Tucaní) — Venezuela primero, sirve en todos los
@@ -609,7 +610,7 @@ export async function medirViajeReal(
     .prepare(
       `SELECT v.destino_lat, v.destino_lng, COALESCE(v.distancia_m_real, 0) AS recorrido,
               v.pasajero_cerca, v.pasajero_lejos,
-              CAST((julianday(COALESCE(v.terminado_en, 'now')) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS duracion,
+              ${segundosSql('v.iniciado_en', "COALESCE(v.terminado_en, 'now')")} AS duracion,
               q.distancia_m, q.duracion_s, r.lat, r.lng,
               r.ubicacion_en > datetime('now', ?2) AS fresca
          FROM viajes v LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id

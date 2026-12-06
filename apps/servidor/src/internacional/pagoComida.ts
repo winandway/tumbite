@@ -17,6 +17,7 @@ import { abrirIncidencia } from './bandeja';
 import { CUENTA_TUMBITE, saldoLibro, sentenciaDescontar, sentenciaLibro } from './libro';
 import { MINUTOS_CORREGIR_PAGO_MOVIL, decidirPagoMovil } from './pagoMovil';
 import { type ConfigPais, TIEMPOS_PAGO_COMIDA, leerConfigPais, paisDeZona } from './paises';
+import { minutosSql, segundosSql } from '../tiempoSql';
 
 /**
  * C-COMIDA-PAGO-RESTAURANTE (22 nov 2026) — Venezuela y todo país con `comidaPagoRestaurante`.
@@ -106,7 +107,7 @@ type FilaPago = {
 };
 
 const SELECT_PAGO = `SELECT pc.*, p.zona_id, p.estado AS pedido_estado, p.total, p.propina, p.repartidor_id, r.dueno_id,
-    CAST((julianday(pc.vence_en) - julianday('now')) * 86400 AS INTEGER) AS segundos_vence,
+    ${segundosSql("'now'", 'pc.vence_en')} AS segundos_vence,
     (pc.no_llego_en > datetime('now', '-${MINUTOS_CORREGIR_PAGO_MOVIL} minutes')) AS a_tiempo_restaurante
   FROM pagos_comida pc JOIN pedidos p ON p.id = pc.pedido_id JOIN restaurantes r ON r.id = pc.restaurante_id`;
 
@@ -936,9 +937,9 @@ export async function vigilarPagosComida(env: Env, db: D1Database, pedidoId?: st
   const { results } = await db
     .prepare(
       `SELECT pc.*, p.zona_id, p.estado AS pedido_estado, p.repartidor_id, r.dueno_id,
-         CAST((julianday('now') - julianday(p.aceptado_en)) * 1440 AS INTEGER) AS min_aceptado,
+         ${minutosSql('p.aceptado_en', "'now'")} AS min_aceptado,
          (pc.vence_en <= datetime('now')) AS vencido,
-         CAST((julianday('now') - julianday(pc.reportado_en)) * 1440 AS INTEGER) AS min_reportado,
+         ${minutosSql('pc.reportado_en', "'now'")} AS min_reportado,
          EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = pc.pedido_id) AS recogida
        FROM pagos_comida pc CROSS JOIN pedidos p ON p.id = pc.pedido_id CROSS JOIN restaurantes r ON r.id = pc.restaurante_id
        WHERE pc.estado IN ('esperando_conductor', 'por_pagar', 'reportado') AND p.estado IN ('aceptado', 'listo')${solo}

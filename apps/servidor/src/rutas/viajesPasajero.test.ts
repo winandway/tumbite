@@ -690,6 +690,8 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     cond: Awaited<ReturnType<typeof conductorDeMoto>>,
     id: string,
     esperaS = 0,
+    /** C-TIEMPOS-EXACTOS: llegada e inicio con hora fija (se ponen después de «iniciar»). */
+    fijas?: { llego: string; iniciado: string },
   ) {
     expect(await cond.paso(id, 'aceptar')).toBe(200);
     expect(await cond.paso(id, 'llegue')).toBe(200);
@@ -700,6 +702,10 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     const pin = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token)).datos
       .viaje.pin;
     expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+    if (fijas)
+      await e.m.DB.prepare('UPDATE viajes SET llego_en = ?, iniciado_en = ? WHERE operacion_id = ?')
+        .bind(fijas.llego, fijas.iniciado, id)
+        .run();
     // C-VIAJE-DESTINO: la prueba termina en el destino.
     await e.m.DB.prepare(
       "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
@@ -829,6 +835,18 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     const luego = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token))
       .datos;
     expect(luego.deudaPendiente).toBeNull();
+  });
+
+  it('C-TIEMPOS-EXACTOS: 301 segundos justos de espera (5 gratis + 1 s) cobran su minuto empezado', async () => {
+    const e = await listo(false);
+    const cond = await conductorDeMoto(e.m, ORIGEN);
+    const { cot, id } = await pedir(e);
+    // Con julianday truncado, este par exacto daba 300 s: ni un centavo de espera.
+    const r = await hacerViaje(e, cond, id, 0, {
+      llego: '2026-12-06 12:00:04',
+      iniciado: '2026-12-06 12:05:05',
+    });
+    expect(r.totalFinal).toBe(cot.total + 20);
   });
 
   it('el cargo de cancelación es del conductor que fue a buscarlo (al instante, en su saldo para trabajar), no del que cobra el viaje siguiente (C-CARGO-AL-AFECTADO)', async () => {

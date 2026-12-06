@@ -26,6 +26,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { tasaDeOperacion } from './tasasReferencia';
 import { exigirParadasValidas } from './viajesPasajero';
+import { segundosSql } from '../tiempoSql';
 
 /**
  * C-VIAJE-PARADAS (14 nov 2026, todos los países): paradas intermedias de un viaje, como «Agregar
@@ -70,7 +71,7 @@ export async function paradasDe(db: D1Database, operacionId: string) {
     .prepare(
       `SELECT orden, lat, lng, direccion, estado, llego_en,
               CASE WHEN llego_en IS NULL THEN NULL ELSE
-                CAST((julianday(COALESCE(salio_en, datetime('now'))) - julianday(llego_en)) * 86400 AS INTEGER) END AS espera_s
+                ${segundosSql('llego_en', "COALESCE(salio_en, datetime('now'))")} END AS espera_s
          FROM paradas_viaje WHERE operacion_id = ? AND estado != 'quitada' ORDER BY orden`,
     )
     .bind(operacionId)

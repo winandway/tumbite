@@ -10,6 +10,7 @@ import { contarFilas, type CuentaFilas } from './presupuestoFilas';
 import { zonaPara } from './rutas/zonas';
 import { ErrorDatos } from './validar';
 import { AVISO_DIA_PRUEBAS as TOPE_DIA_PRUEBAS } from './vueltaPruebas';
+import { segundosSql } from './tiempoSql';
 
 /**
  * C-CIUDAD-JUEGO (SIM-7, 13 nov 2026, pedido de Richard): la ciudad de pruebas en MODO JUEGO. Una
@@ -823,7 +824,7 @@ export async function latido(
   const rids = [...restaurantes.keys()];
   const uids = [...repartidores.keys()];
   if (!rids.length || !uids.length) return { estado: 'corriendo' };
-  const seg = (col: string) => `CAST((julianday('now') - julianday(${col})) * 86400 AS INTEGER)`;
+  const seg = (col: string) => segundosSql(col, "'now'");
   const { results: pedidos } = await ctx.db
     .prepare(
       `SELECT p.id, p.estado, p.restaurante_id, p.repartidor_id, p.lat, p.lng, COALESCE(p.metodo_pago, 'tarjeta') AS metodo_pago,

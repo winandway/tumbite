@@ -7,6 +7,7 @@ import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
 import { correoNoDePruebaSql } from './correosDePrueba';
+import { minutosSql } from './tiempoSql';
 
 /**
  * C-PANICO-ZONA (16 nov 2026, piloto de El Vigía y Tucaní; aplica a todos los países).
@@ -292,15 +293,15 @@ type Abierto = {
 
 /**
  * Los pánicos de los últimos minutos sin atender ni abiertos por nadie. C-PANICO-RELOJ: los minutos
- * salen de segundos enteros (strftime '%s'); con julianday, 2 minutos justos daban 1,9999… y se
- * perdía una repetición.
+ * salen de minutosSql (C-TIEMPOS-EXACTOS); con julianday truncado, 2 minutos justos daban 1,9999… y
+ * se perdía una repetición.
  */
 async function panicosAbiertos(db: D1Database, ahora: string | null): Promise<Abierto[]> {
   const { results } = await db
     .prepare(
       `SELECT e.id, e.actor_id AS actor, e.rol, o.zona_id AS zona, u.nombre, u.telefono, e.lat, e.lng,
               'Viaje ' || e.operacion_id AS referencia,
-              (CAST(strftime('%s', COALESCE(?3, 'now')) AS INTEGER) - CAST(strftime('%s', e.creado_en) AS INTEGER)) / 60 AS minutos
+              ${minutosSql('e.creado_en', "COALESCE(?3, 'now')")} AS minutos
          FROM emergencias_viaje e JOIN operaciones o ON o.id = e.operacion_id
          JOIN usuarios u ON u.id = e.actor_id
         WHERE e.atendida_en IS NULL AND e.creado_en >= datetime(COALESCE(?3, 'now'), ?1)
@@ -308,7 +309,7 @@ async function panicosAbiertos(db: D1Database, ahora: string | null): Promise<Ab
        UNION ALL
        SELECT i.id, i.repartidor_id, 'repartidor', d.zona_id, u.nombre, u.telefono, i.lat, i.lng,
               CASE WHEN i.pedido_id IS NULL THEN '' ELSE 'Pedido ' || i.pedido_id END,
-              (CAST(strftime('%s', COALESCE(?3, 'now')) AS INTEGER) - CAST(strftime('%s', i.creado_en) AS INTEGER)) / 60
+              ${minutosSql('i.creado_en', "COALESCE(?3, 'now')")}
          FROM incidentes_repartidor i JOIN usuarios u ON u.id = i.repartidor_id
          LEFT JOIN repartidores d ON d.usuario_id = i.repartidor_id
         WHERE i.tipo = 'emergencia' AND i.creado_en >= datetime(COALESCE(?3, 'now'), ?2)

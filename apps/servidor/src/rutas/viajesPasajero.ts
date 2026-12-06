@@ -112,6 +112,7 @@ import {
 } from '../regalosDivoox';
 import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 import { marcasVerificadoSql } from '../marcasVerificado';
+import { segundosSql } from '../tiempoSql';
 
 /**
  * Divoox Moto · Fase M1 (docs/PLAN-MOTO-PASAJEROS.md): la tarifa por ciudad que guarda el
@@ -1408,7 +1409,7 @@ async function viajeDelCliente(
     .prepare(
       `SELECT o.id, o.servicio_id, v.estado, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.origen_direccion,
               v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
-              CAST((julianday('now') - julianday(v.asignado_en)) * 86400 AS INTEGER) AS segundos_asignado,
+              ${segundosSql('v.asignado_en', "'now'")} AS segundos_asignado,
               q.total, q.moneda, q.tarifa_json, q.multiplicador_pb,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,

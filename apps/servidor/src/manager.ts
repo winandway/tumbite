@@ -16,6 +16,7 @@ import { guardarError } from './errores';
 import { ErrorDatos } from './validar';
 import { aceptarSiEsAutomatico, soltarPedido } from './rutas/operacion';
 import { aplicarAjuste } from './rutas/pedidos';
+import { minutosSql } from './tiempoSql';
 
 /**
  * El Manager de Divoox, fase de reglas (sin IA y sin costo): vigila que ningún pedido pagado
@@ -300,7 +301,7 @@ export async function vigilarPedidos(env: Env, db: D1Database, pedidoId?: string
   const { results: esperando } = await db
     .prepare(
       `SELECT p.id, p.cliente_id, r.dueno_id, r.nombre AS restaurante, uc.idioma AS idioma_cliente, ud.idioma AS idioma_dueno,
-        CAST((julianday('now') - julianday(COALESCE((SELECT a.resuelto_en FROM ajustes_pedido a WHERE a.pedido_id = p.id AND a.estado = 'quitado'), CASE WHEN p.programado_para IS NOT NULL THEN MAX(COALESCE(p.pagado_en, p.creado_en), datetime(p.programado_para, '-45 minutes')) END, p.pagado_en, p.creado_en))) * 1440 AS INTEGER) AS minutos
+        ${minutosSql("COALESCE((SELECT a.resuelto_en FROM ajustes_pedido a WHERE a.pedido_id = p.id AND a.estado = 'quitado'), CASE WHEN p.programado_para IS NOT NULL THEN MAX(COALESCE(p.pagado_en, p.creado_en), datetime(p.programado_para, '-45 minutes')) END, p.pagado_en, p.creado_en)", "'now'")} AS minutos
        FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
        JOIN usuarios uc ON uc.id = p.cliente_id JOIN usuarios ud ON ud.id = r.dueno_id
        WHERE p.estado = 'pagado' AND COALESCE((SELECT a.resuelto_en FROM ajustes_pedido a WHERE a.pedido_id = p.id AND a.estado = 'quitado'), CASE WHEN p.programado_para IS NOT NULL THEN MAX(COALESCE(p.pagado_en, p.creado_en), datetime(p.programado_para, '-45 minutes')) END, p.pagado_en, p.creado_en) <= datetime('now', ?)
@@ -393,7 +394,7 @@ export async function vigilarPedidos(env: Env, db: D1Database, pedidoId?: string
   const { results: solos } = await db
     .prepare(
       `SELECT p.id, r.nombre AS restaurante, p.direccion,
-        CAST((julianday('now') - julianday(MAX(p.aceptado_en, COALESCE(datetime(p.programado_para, '-45 minutes'), p.aceptado_en)))) * 1440 AS INTEGER) AS minutos
+        ${minutosSql("MAX(p.aceptado_en, COALESCE(datetime(p.programado_para, '-45 minutes'), p.aceptado_en))", "'now'")} AS minutos
        FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
        WHERE p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL AND MAX(p.aceptado_en, COALESCE(datetime(p.programado_para, '-45 minutes'), p.aceptado_en)) <= datetime('now', ?)
        AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)${solo}

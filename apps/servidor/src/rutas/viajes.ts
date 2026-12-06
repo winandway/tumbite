@@ -122,6 +122,7 @@ const MINUTOS_UBICACION_LLEGADA = 2;
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
 import { ultimoCambioDestino } from './destinoViaje';
 import { contarUsoRegreso } from '../modoDestino';
+import { segundosSql } from '../tiempoSql';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -142,7 +143,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
     .prepare(
       `SELECT o.id, o.estado_general, o.tipo_operacion, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s,
+              ${segundosSql('v.llego_en', "'now'")} AS espera_s,
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ? AND o.conductor_id = ?`,
@@ -387,7 +388,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
               v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, q.multiplicador_pb,
               json_extract(q.tarifa_json, '$.esperaParadaGratisS') AS espera_parada_gratis_s,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
+              ${segundosSql('v.llego_en', "'now'")} AS segundos_esperando,
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
@@ -1300,7 +1301,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     .prepare(
       `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
-              CAST((julianday(v.iniciado_en) - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s
+              ${segundosSql('v.llego_en', 'v.iniciado_en')} AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE o.id = ?`,
     )

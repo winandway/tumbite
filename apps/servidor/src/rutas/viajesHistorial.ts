@@ -12,6 +12,7 @@ import {
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { crearTicket } from './tickets';
+import { segundosSql } from '../tiempoSql';
 
 /**
  * C-VIAJES-HISTORIAL (13 nov 2026) — todos los países. «Mis viajes» del pasajero y del conductor, el
@@ -291,7 +292,7 @@ async function filaRecibo(db: D1Database, id: string, quien: 'cliente' | 'conduc
     .prepare(
       `SELECT o.id, o.servicio_id AS servicio, v.categoria, v.estado, v.metodo_pago, v.origen_direccion AS origen,
               v.destino_direccion AS destino, o.creado_en, v.iniciado_en, v.terminado_en,
-              CAST((julianday(v.terminado_en) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS segundos,
+              ${segundosSql('v.iniciado_en', 'v.terminado_en')} AS segundos,
               q.total, q.moneda, q.distancia_m, q.duracion_s, q.desglose_json, cv.propina,
               u.nombre AS conductor, h.marca, h.modelo, h.color, h.placa, h.plazas, h.tipo AS vehiculo_tipo,
               v.ref_tasa AS refTasa, v.ref_fecha AS refFecha, v.ref_monto AS refMonto,
