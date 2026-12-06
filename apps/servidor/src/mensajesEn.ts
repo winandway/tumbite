@@ -1688,7 +1688,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Un envío va solo de ida.', 'A delivery is one-way only.'],
   ['Ese número ya está en tus contactos.', 'That number is already in your contacts.'],
   ['Ese aviso ya no está abierto.', 'That alert is no longer open.'],
-  ['Carro XL todavía no está disponible en tu ciudad.', 'Car XL isn’t available in your city yet.'],
+  ['Camioneta todavía no está disponible en tu ciudad.', 'SUV isn’t available in your city yet.'],
   [
     'Cuéntanos qué envías y quién lo recibe.',
     'Tell us what you’re sending and who’s receiving it.',

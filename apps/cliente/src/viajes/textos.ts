@@ -8,7 +8,7 @@ export const TEXTOS_MOTO = {
       estandar: 'Carro',
       comfort: 'Carro Comfort',
       premium: 'Carro Premium',
-      xl: 'Carro XL',
+      xl: 'Camioneta',
     },
     categoriasAyuda: {
       estandar: 'El de siempre, para el día a día',
@@ -20,13 +20,13 @@ export const TEXTOS_MOTO = {
       estandar: 'Pedir Carro',
       comfort: 'Pedir Carro Comfort',
       premium: 'Pedir Carro Premium',
-      xl: 'Pedir Carro XL',
+      xl: 'Pedir Camioneta',
     },
     vehiculoCategoria: {
       estandar: 'Carro',
       comfort: 'Carro Comfort',
       premium: 'Carro Premium',
-      xl: 'Carro XL',
+      xl: 'Camioneta',
     },
     dinamicaTitulo: 'Tarifa más alta por demanda',
     dinamicaAyuda:
@@ -65,7 +65,7 @@ export const TEXTOS_MOTO = {
     destinoParadasSeQuedan: 'Tus paradas se quedan como están.',
     tituloCarro: 'Carro',
     carroNormal: 'Carro',
-    carroXl: 'Carro XL (6 plazas)',
+    carroXl: 'Camioneta (6 plazas)',
     tituloEnvios: 'Envíos',
     paqueteQue: '¿Qué envías?',
     paqueteQueEjemplo: 'Por ejemplo: llaves, documentos, un regalo',
@@ -89,12 +89,12 @@ export const TEXTOS_MOTO = {
     pedirMoto: 'Pedir Moto',
     // C-CARRO-VIAJE-PASAJERO: cada servicio dice lo suyo.
     pedirCarro: 'Pedir Carro',
-    pedirCarroXl: 'Pedir Carro XL',
+    pedirCarroXl: 'Pedir Camioneta',
     recogida: 'Punto de recogida',
     recogidaAyuda: 'Dónde te recoge el conductor',
     recogidaEnvio: 'Dónde recogemos el paquete',
     destinoEnvio: '¿A dónde lo llevamos?',
-    avisoCarro: 'Hasta 4 pasajeros con equipaje de mano. Para 6, elige Carro XL.',
+    avisoCarro: 'Hasta 4 pasajeros con equipaje de mano. Para 6, elige Camioneta.',
     avisoEnvio:
       'Algo que quepa en el maletero de un carro mediano. Quien recibe tendrá un PIN de entrega.',
     destino: '¿A dónde vas?',
@@ -201,7 +201,7 @@ export const TEXTOS_MOTO = {
     codigoAyuda: 'Díselo a tu conductor cuando te recoja. No lo compartas por mensaje.',
     moto: 'Moto',
     vehiculoCarro: 'Carro',
-    vehiculoCarroXl: 'Carro XL',
+    vehiculoCarroXl: 'Camioneta',
     vehiculoEnvio: 'Envío',
     plazas: (n: number) => `${n} plazas`,
     llegaEn: (n: number) => `Llega en unos ${n} min`,
@@ -268,7 +268,7 @@ export const TEXTOS_MOTO = {
       estandar: 'Car',
       comfort: 'Car Comfort',
       premium: 'Car Premium',
-      xl: 'Car XL',
+      xl: 'SUV',
     },
     categoriasAyuda: {
       estandar: 'The everyday ride for daily trips',
@@ -280,13 +280,13 @@ export const TEXTOS_MOTO = {
       estandar: 'Request Car',
       comfort: 'Request Car Comfort',
       premium: 'Request Car Premium',
-      xl: 'Request Car XL',
+      xl: 'Request SUV',
     },
     vehiculoCategoria: {
       estandar: 'Car',
       comfort: 'Car Comfort',
       premium: 'Car Premium',
-      xl: 'Car XL',
+      xl: 'SUV',
     },
     dinamicaTitulo: 'Fares are higher due to demand',
     dinamicaAyuda:
@@ -323,7 +323,7 @@ export const TEXTOS_MOTO = {
     destinoParadasSeQuedan: 'Your stops stay as they are.',
     tituloCarro: 'Car',
     carroNormal: 'Car',
-    carroXl: 'Car XL (6 seats)',
+    carroXl: 'SUV (6 seats)',
     tituloEnvios: 'Delivery',
     paqueteQue: 'What are you sending?',
     paqueteQueEjemplo: 'For example: keys, documents, a gift',
@@ -345,12 +345,12 @@ export const TEXTOS_MOTO = {
     paraQuien: 'To',
     pedirMoto: 'Request Moto',
     pedirCarro: 'Request Car',
-    pedirCarroXl: 'Request Car XL',
+    pedirCarroXl: 'Request SUV',
     recogida: 'Pickup point',
     recogidaAyuda: 'Where your driver picks you up',
     recogidaEnvio: 'Where we pick up the package',
     destinoEnvio: 'Where are we taking it?',
-    avisoCarro: 'Up to 4 riders with carry-on bags. For 6, choose Car XL.',
+    avisoCarro: 'Up to 4 riders with carry-on bags. For 6, choose SUV.',
     avisoEnvio:
       'Something that fits in the trunk of a midsize car. The recipient gets a delivery PIN.',
     destino: 'Where to?',
@@ -449,7 +449,7 @@ export const TEXTOS_MOTO = {
     codigoAyuda: 'Tell it to your driver at pickup. Don’t share it by message.',
     moto: 'Motorcycle',
     vehiculoCarro: 'Car',
-    vehiculoCarroXl: 'Car XL',
+    vehiculoCarroXl: 'SUV',
     vehiculoEnvio: 'Delivery',
     plazas: (n: number) => `${n} seats`,
     llegaEn: (n: number) => `Arrives in about ${n} min`,
@@ -523,7 +523,7 @@ export const TEXTOS_MIS_VIAJES = {
     volver: 'Volver a mis viajes',
     recibo: 'Recibo del viaje',
     pagadoEnMano: 'Pagado en mano, en bolívares',
-    servicios: { moto: 'Moto', carro: 'Carro', carro_xl: 'Carro XL', envios: 'Envío' } as Record<
+    servicios: { moto: 'Moto', carro: 'Carro', carro_xl: 'Camioneta', envios: 'Envío' } as Record<
       string,
       string
     >,
@@ -532,7 +532,7 @@ export const TEXTOS_MIS_VIAJES = {
       estandar: 'Carro',
       comfort: 'Carro Comfort',
       premium: 'Carro Premium',
-      xl: 'Carro XL',
+      xl: 'Camioneta',
     } as Record<string, string>,
     estados: {
       terminado: 'Completado',
@@ -625,7 +625,7 @@ export const TEXTOS_MIS_VIAJES = {
     volver: 'Back to my rides',
     recibo: 'Ride receipt',
     pagadoEnMano: 'Paid in hand, in bolívares',
-    servicios: { moto: 'Moto', carro: 'Car', carro_xl: 'Car XL', envios: 'Delivery' } as Record<
+    servicios: { moto: 'Moto', carro: 'Car', carro_xl: 'SUV', envios: 'Delivery' } as Record<
       string,
       string
     >,
@@ -634,7 +634,7 @@ export const TEXTOS_MIS_VIAJES = {
       estandar: 'Car',
       comfort: 'Car Comfort',
       premium: 'Car Premium',
-      xl: 'Car XL',
+      xl: 'SUV',
     } as Record<string, string>,
     estados: {
       terminado: 'Completed',

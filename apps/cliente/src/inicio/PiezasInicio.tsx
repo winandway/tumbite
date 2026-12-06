@@ -479,6 +479,13 @@ export function HojaAunNoHay({
     >
       <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 14 }}>
         <Text
+          style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', color: COLOR.texto }}
+          testID="aun-no-hay-muy-pronto"
+          accessibilityRole="header"
+        >
+          {t.aunNoHay.muyPronto}
+        </Text>
+        <Text
           style={{ fontSize: 16, lineHeight: 22, color: C.secundario }}
           testID="aun-no-hay-texto"
         >

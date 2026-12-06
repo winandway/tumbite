@@ -94,7 +94,7 @@ type ServicioConductor = {
   requisitosFaltantes: string[];
 };
 
-/** Plazas de un carro (sin contar al conductor): 4 normal; 6 o más también recibe Carro XL. */
+/** Plazas de un carro (sin contar al conductor): 4 normal; 6 o más también recibe Camioneta. */
 export const PLAZAS_CARRO = [4, 6] as const;
 /** C-CAMIONETA: una camioneta de pasajeros o una van elige de 4 a 8 plazas. */
 export const PLAZAS_GRANDES = [4, 5, 6, 7, 8] as const;
@@ -323,7 +323,7 @@ export const POR_SERVICIO = {
         vehiculo_incompatible: 'Elige tu carro aprobado como vehículo activo.',
         habilitado: 'Todo listo.',
       } as Record<string, string>,
-      xl: 'Tu carro tiene 6 plazas o más: también recibes viajes de Carro XL.',
+      xl: 'Tu carro tiene 6 plazas o más: también recibes viajes de Camioneta.',
       // C-CARRO-CATEGORIAS (14 nov 2026): la categoría del carro y los viajes de categorías menores.
       categorias: {
         estandar: 'Tu carro recibe viajes de Carro.',
@@ -384,7 +384,7 @@ export const POR_SERVICIO = {
         vehiculo_incompatible: 'Choose your approved car as your active vehicle.',
         habilitado: 'All set.',
       } as Record<string, string>,
-      xl: 'Your car has 6 or more seats: you also get Car XL rides.',
+      xl: 'Your car has 6 or more seats: you also get SUV rides.',
       // C-CARRO-CATEGORIAS (Nov 14, 2026): the car's category and lower-category rides.
       categorias: {
         estandar: 'Your car gets Car rides.',

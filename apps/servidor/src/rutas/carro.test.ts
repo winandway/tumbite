@@ -97,7 +97,7 @@ describe('Divoox Carro (C-CARRO-PRUEBAS)', () => {
   });
 });
 
-describe('Carro XL (C-CARRO-XL)', () => {
+describe('Camioneta (C-CARRO-XL)', () => {
   it('cuesta el factor de la ciudad, solo se ofrece a carros de 6 plazas y sin factor no existe', async () => {
     const { m, admin, cliente } = await encender('staging.tumbite.com');
     const tarifa = (extra: object) =>

@@ -43,6 +43,8 @@ const ES = {
       moto: 'Moto',
       envios: 'Envíos Express',
     } as Record<string, string>,
+    // C-CAMIONETA (6 dic 2026, orden de Richard): arriba de la hoja, solo aquí (nunca en los íconos).
+    muyPronto: 'Muy pronto en tu zona',
     frase: (nombre: string) => `En esta zona aún no hay ${nombre}. Estamos llegando.`,
     avisame: 'Avísame cuando llegue',
     crearCuenta: 'Crea tu cuenta y te avisamos',
@@ -93,6 +95,7 @@ const EN: typeof ES = {
       moto: 'Moto rides',
       envios: 'Express delivery',
     },
+    muyPronto: 'Coming soon to your area',
     frase: (nombre: string) => `${nombre}: not available in this area yet. We're on our way.`,
     avisame: 'Notify me when it arrives',
     crearCuenta: 'Create your account and we’ll notify you',

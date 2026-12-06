@@ -77,6 +77,19 @@ describe('C-OCHO-ICONOS-SIEMPRE · el inicio del cliente', () => {
     expect(c).not.toMatch(/[Pp]ronto|[Ss]oon/);
   });
 
+  // C-CAMIONETA (6 dic 2026, orden explícita de Richard por Gerencia): la hoja de un servicio que
+  // todavía no abre en la zona dice arriba «Muy pronto en tu zona». Solo en la hoja (aviso real de
+  // cobertura, la excepción de C-SOLO-LO-TERMINADO); los íconos siguen sin «Pronto».
+  it('la hoja de lo cerrado dice «Muy pronto en tu zona» / «Coming soon to your area»', () => {
+    expect(textosInicioNuevo('es').aunNoHay.muyPronto).toBe('Muy pronto en tu zona');
+    expect(textosInicioNuevo('en').aunNoHay.muyPronto).toBe('Coming soon to your area');
+    const p = leer('inicio', 'PiezasInicio.tsx');
+    const i = p.indexOf('export function HojaAunNoHay');
+    const hoja = p.slice(i, p.indexOf('export type ItemMas', i));
+    expect(hoja).toMatch(/testID="aun-no-hay-muy-pronto"[\s\S]{0,200}t\.aunNoHay\.muyPronto/);
+    expect(hoja.indexOf('aun-no-hay-muy-pronto')).toBeLessThan(hoja.indexOf('aun-no-hay-texto'));
+  });
+
   // Decisión de Gerencia (18 nov 2026): la 47 no puede depender del servidor ni guardar nada de
   // quien no tiene cuenta.
   it('«Avísame» solo con cuenta; sin cuenta ofrece crearla; con 404 el botón se retira sin error', () => {

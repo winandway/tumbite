@@ -1490,8 +1490,8 @@ function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios')
       servicio === 'carro'
         ? c === 'xl'
           ? en
-            ? 'Request Car XL'
-            : 'Solicitar carro XL'
+            ? 'Request SUV'
+            : 'Solicitar camioneta'
           : en
             ? 'Request car'
             : 'Solicitar carro'

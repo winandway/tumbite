@@ -8,7 +8,7 @@ export const TEXTOS_VIAJE = {
       tituloCategoria: {
         comfort: 'Nuevo viaje en Carro Comfort',
         premium: 'Nuevo viaje en Carro Premium',
-        xl: 'Nuevo viaje en Carro XL',
+        xl: 'Nuevo viaje en Camioneta',
       } as Record<string, string>,
       dinamica: 'Tarifa dinámica',
       dinamicaAyuda: 'Ya está incluida en lo que ganas.',
@@ -216,7 +216,7 @@ export const TEXTOS_VIAJE = {
       tituloCategoria: {
         comfort: 'New Car Comfort ride',
         premium: 'New Car Premium ride',
-        xl: 'New Car XL ride',
+        xl: 'New SUV ride',
       } as Record<string, string>,
       dinamica: 'Dynamic pricing',
       dinamicaAyuda: 'Already included in what you earn.',
