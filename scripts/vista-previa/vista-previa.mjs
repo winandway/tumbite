@@ -175,7 +175,7 @@ function vistasDeRamas() {
     existentes.push(nombreVistaPrevia(r));
     // C-VISTAS-PREVIAS-PODADAS: entera en main = cada cambio suyo ya está en main, aunque haya
     // entrado rebasado con otro código («git cherry»). Si git no puede decirlo, cuenta como abierta.
-    let enMain = false;
+    let enMain;
     try {
       enMain = ramaEnteraEnMain(
         execFileSync('git', ['cherry', 'origin/main', `origin/${r}`], { encoding: 'utf8' }),
