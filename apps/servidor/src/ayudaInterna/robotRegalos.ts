@@ -36,7 +36,7 @@ export const robotIdentidad: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'identidad-lista',
         'es',
-        'La pestaña Aprobadas de Verificaciones con un conductor marcado «Aprobada por el robot».',
+        'La pestaña Pueden trabajar de Verificaciones con un conductor marcado «Aprobada por el robot».',
         'En la lista, lo que aprobó el robot dice «Aprobada por el robot».',
       ),
     ],
@@ -76,7 +76,7 @@ export const robotIdentidad: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'identidad-lista',
         'en',
-        'The Approved tab of Verifications with a driver marked “Approved by the robot”.',
+        'The Can work tab of Verifications with a driver marked “Approved by the robot”.',
         'In the list, what the robot approved says “Approved by the robot”.',
       ),
     ],

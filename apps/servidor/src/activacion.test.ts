@@ -254,52 +254,156 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
 });
 
 describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', () => {
-  it('la moto por aprobar lo pone en Pendientes y en el número del menú; al aprobarla, baja', async () => {
+  it('la moto por aprobar lo pone en «Por revisar» y en el número del menú; al aprobarla, baja', async () => {
     const s = await escenario();
-    const pend = await s.equipo('GET', '/datos/admin/kyc?estado=pendiente&cuentas=todas');
+    const pend = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
     const fila = pend.datos.solicitudes.find((x: { id: string }) => x.id === s.rep.id);
     expect(fila?.porDecidir).toEqual(['vehiculo']);
     expect(fila?.enVerde).toBe(false);
-    expect(pend.datos.totales.pendiente).toBe(1);
+    expect(pend.datos.totales.por_revisar).toBe(1);
+    // Lo que subió y cuándo (la moto, recién enviada: «Nuevo»).
+    expect(fila?.subido).toMatchObject({ que: 'vehiculo:moto', nuevo: true });
     // El número del menú cuenta solo cuentas reales: este conductor lo es.
     expect(await s.menu()).toBe(1);
     await s.aprobarMoto();
-    const despues = await s.equipo('GET', '/datos/admin/kyc?estado=pendiente&cuentas=todas');
+    const despues = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
     expect(despues.datos.solicitudes.some((x: { id: string }) => x.id === s.rep.id)).toBe(false);
     expect(await s.menu()).toBe(0);
   });
 
-  it('C-PENDIENTES-SOLO-NUEVOS: quien ya puede trabajar sale de Pendientes aunque tenga un papel extra sin revisar; va a «Le falta algo»', async () => {
+  it('«más cerca de activarse» pone primero a quien le falta menos; por llegada, lo más nuevo arriba', async () => {
+    const s = await escenario();
+    const otro = await s.m.cuenta('repartidor', 'Conductor sin moto');
+    // Envió su identidad DESPUÉS de que la moto del primero llegara a revisión.
+    await s.m.DB.prepare(
+      "INSERT INTO kyc (usuario_id, estado, enviado_en) VALUES (?, 'pendiente', datetime('now', '+1 hours'))",
+    )
+      .bind(otro.id)
+      .run();
+    const r = await s.equipo(
+      'GET',
+      '/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=cerca',
+    );
+    expect(r.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
+    const llegada = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    expect(llegada.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([otro.id, s.rep.id]);
+  });
+});
+
+/**
+ * C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard: «cuando yo le dé a ese filtro, todo el tiempo voy a andar
+ * allí… muy confuso») — todos los países. Cada persona está en UN solo lugar de Verificaciones, según su
+ * estado real, y ese lugar lo decide la MISMA función que pinta «Puede trabajar» en la ficha:
+ * «Por revisar» (algo suyo subido y sin revisar, venga de donde venga), «Pueden trabajar» y «No pueden
+ * trabajar todavía».
+ */
+describe('C-KYC-UN-SOLO-LUGAR: cada persona en un solo lugar de Verificaciones', () => {
+  const ids = (r: { datos: { solicitudes: { id: string }[] } }) =>
+    r.datos.solicitudes.map((x) => x.id);
+  const POLITICA_VE = `INSERT OR IGNORE INTO politicas_financieras (id, servicio, tipo_cuenta, pais, modalidad, moneda, regla_json, vigente_desde, revision_legal_aprobada)
+       VALUES ('pol-ride-ve', 'ride', 'conductor', 'VE', 'prepago', 'USD', '{"tipo":"porcentaje","pb":1000}', datetime('now', '-1 day'), 1)`;
+
+  it('alguien que puede trabajar y sube un documento pasa a «Por revisar» (primero, con «Nuevo» y lo que subió), y sale de «Pueden trabajar»', async () => {
     const s = await escenario();
     await s.aprobarMoto();
-    // El caso de Kriss y Jeferson (2 dic): moto aprobada, puede trabajar, y subió una licencia de
-    // carro que nadie revisó todavía.
+    const antes = await s.equipo('GET', '/datos/admin/kyc?estado=pueden_trabajar&cuentas=todas');
+    expect(antes.estado, JSON.stringify(antes.datos)).toBe(200);
+    expect(ids(antes)).toEqual([s.rep.id]);
     await s.m.DB.prepare(
       "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado) VALUES ('doc-extra', ?, 'licencia_conducir', 'conductores/x.jpg', 'pendiente')",
     )
       .bind(s.rep.id)
       .run();
-    const pend = await s.equipo('GET', '/datos/admin/kyc?estado=pendiente&cuentas=todas');
-    expect(pend.datos.solicitudes.some((x: { id: string }) => x.id === s.rep.id)).toBe(false);
-    expect(pend.datos.totales.pendiente ?? 0).toBe(0);
-    expect(await s.menu()).toBe(0);
-    const falta = await s.equipo('GET', '/datos/admin/kyc?estado=le_falta_algo&cuentas=todas');
-    expect(falta.estado, JSON.stringify(falta.datos)).toBe(200);
-    expect(falta.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id]);
-    expect(falta.datos.totales.le_falta_algo).toBe(1);
+    const revisar = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    expect(ids(revisar)).toEqual([s.rep.id]);
+    expect(revisar.datos.solicitudes[0].subido).toMatchObject({
+      que: 'licencia_conducir',
+      nuevo: true,
+    });
+    expect(revisar.datos.totales.por_revisar).toBe(1);
+    expect(revisar.datos.totales.pueden_trabajar ?? 0).toBe(0);
+    const pueden = await s.equipo('GET', '/datos/admin/kyc?estado=pueden_trabajar&cuentas=todas');
+    expect(ids(pueden)).toEqual([]);
+    // El número del menú es el de «Por revisar».
+    expect(await s.menu()).toBe(1);
   });
 
-  it('«más cerca de activarse» pone primero a quien le falta menos', async () => {
+  it('al aprobarle ese documento sale de «Por revisar» y vuelve a «Pueden trabajar»', async () => {
     const s = await escenario();
-    const otro = await s.m.cuenta('repartidor', 'Conductor sin moto');
+    await s.aprobarMoto();
     await s.m.DB.prepare(
-      "INSERT INTO kyc (usuario_id, estado, enviado_en) VALUES (?, 'pendiente', datetime('now', '-5 hours'))",
+      "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado) VALUES ('doc-extra', ?, 'licencia_conducir', 'conductores/x.jpg', 'pendiente')",
     )
-      .bind(otro.id)
+      .bind(s.rep.id)
       .run();
-    const r = await s.equipo('GET', '/datos/admin/kyc?estado=pendiente&cuentas=todas&orden=cerca');
-    expect(r.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
-    const llegada = await s.equipo('GET', '/datos/admin/kyc?estado=pendiente&cuentas=todas');
-    expect(llegada.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([otro.id, s.rep.id]);
+    expect(
+      (await s.equipo('PUT', '/datos/admin/papeles-conductor/doc-extra', { estado: 'aprobado' }))
+        .estado,
+    ).toBe(200);
+    const revisar = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    expect(ids(revisar)).toEqual([]);
+    const pueden = await s.equipo('GET', '/datos/admin/kyc?estado=pueden_trabajar&cuentas=todas');
+    expect(ids(pueden)).toEqual([s.rep.id]);
+    expect(pueden.datos.totales.pueden_trabajar).toBe(1);
+    expect(await s.menu()).toBe(0);
+  });
+
+  it('quien no puede trabajar nunca aparece en «Pueden trabajar»: va a «No pueden trabajar todavía», igual que su ficha', async () => {
+    // El caso del saldo: todo aprobado, pero donde rige el prepago no le alcanza para la comisión. La
+    // ficha dice «todavía no»; el filtro tiene que decir lo mismo.
+    const s = await escenario({ conSaldo: false });
+    await s.m.DB.prepare(POLITICA_VE).run();
+    await s.aprobarMoto();
+    expect((await barraActivacion(s.m.DB, s.rep.id)).listo).toBe(false);
+    const pueden = await s.equipo('GET', '/datos/admin/kyc?estado=pueden_trabajar&cuentas=todas');
+    expect(ids(pueden)).toEqual([]);
+    const no = await s.equipo('GET', '/datos/admin/kyc?estado=no_pueden&cuentas=todas');
+    expect(ids(no)).toEqual([s.rep.id]);
+    expect(no.datos.totales.no_pueden).toBe(1);
+    // El caso de Denis y Daniel: identidad aprobada, la moto guardada sin enviar. Tampoco puede.
+    const d = await escenario();
+    const nuevo = await d.m.cuenta('repartidor', 'Conductor sin moto enviada');
+    await d.m.DB.prepare(
+      "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en, revisado_en) VALUES (?, 'aprobado', 'kyc/doc', 'kyc/cara', datetime('now', '-3 hours'), datetime('now'))",
+    )
+      .bind(nuevo.id)
+      .run();
+    const p2 = await d.equipo('GET', '/datos/admin/kyc?estado=pueden_trabajar&cuentas=todas');
+    expect(ids(p2)).not.toContain(nuevo.id);
+    const n2 = await d.equipo('GET', '/datos/admin/kyc?estado=no_pueden&cuentas=todas');
+    expect(ids(n2)).toContain(nuevo.id);
+  });
+
+  it('cada persona está en una sola pestaña', async () => {
+    const s = await escenario();
+    const pestanas = ['por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado'];
+    const donde = async () => {
+      const r: string[] = [];
+      for (const p of pestanas) {
+        const x = await s.equipo('GET', `/datos/admin/kyc?estado=${p}&cuentas=todas`);
+        if (ids(x).includes(s.rep.id)) r.push(p);
+      }
+      return r;
+    };
+    expect(await donde()).toEqual(['por_revisar']);
+    await s.aprobarMoto();
+    expect(await donde()).toEqual(['pueden_trabajar']);
+  });
+
+  it('el aviso dice quién fue y qué subió, y a qué documento de su ficha lleva', async () => {
+    const s = await escenario();
+    await s.aprobarMoto();
+    await s.m.DB.prepare(
+      "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado, creado_en) VALUES ('doc-extra', ?, 'licencia_conducir', 'conductores/x.jpg', 'pendiente', datetime('now', '+1 second'))",
+    )
+      .bind(s.rep.id)
+      .run();
+    const marca = await s.equipo('GET', '/datos/admin/kyc/marca');
+    expect(marca.datos.ultimo).toMatchObject({
+      id: s.rep.id,
+      nombre: 'Conductor de ejemplo',
+      que: 'licencia_conducir',
+      doc: 'licencia_conducir',
+    });
   });
 });

@@ -99,7 +99,8 @@ describe('C-ROBOT-IDENTIDAD', () => {
       .bind(a.id)
       .first<{ si: number }>();
     expect(aviso?.si).toBe(1);
-    const lista = await e.equipo('GET', '/datos/admin/kyc?estado=aprobado&cuentas=todas');
+    // C-KYC-UN-SOLO-LUGAR: identidad aprobada y sin vehículo: «No pueden trabajar todavía».
+    const lista = await e.equipo('GET', '/datos/admin/kyc?estado=no_pueden&cuentas=todas');
     const fila = lista.datos.solicitudes.find((x: { id: string }) => x.id === a.id);
     expect(fila?.porRobot).toBe(true);
     const muestra = await e.equipo('GET', '/datos/admin/robot-identidad');

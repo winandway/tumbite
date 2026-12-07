@@ -2,7 +2,7 @@
 // constantemente») — la alarma del panel del equipo cuando llega un mensaje a soporte, un documento o
 // una verificación. ORIGINAL de Divoox: sale entero de esta síntesis (ninguna grabación ni sonido de
 // otra app). No es un «plin»: tres pares de tonos alternados (la5 y mi6) con onda cuadrada suavizada,
-// fuertes y claros, en poco más de un segundo. El panel lo repite durante 30 s o hasta «Visto».
+// fuertes y claros, en poco más de un segundo. El panel lo toca UNA vez por evento (C-TIMBRE-UNA-VEZ, 6 dic 2026).
 // Distinto de la sirena de pánico (subida continua) y del tono de ofertas de Driver.
 // Uso: node scripts/sonidos/generar-alarma-panel.mjs
 // Escribe apps/panel/public/sonidos/alarma-panel.wav (mono, 22 050 Hz, 16 bits).

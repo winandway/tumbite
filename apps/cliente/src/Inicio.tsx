@@ -20,6 +20,7 @@ import {
   serviciosDelInicio,
 } from '@tumbite/compartido';
 import {
+  AvisoActivarAvisos,
   AvisoCorreo,
   AvisoLugarCuenta,
   C,
@@ -355,6 +356,8 @@ export function Inicio() {
                 />
                 {/* C-REGISTRO-TODO-EL-PAIS: si en su ciudad todavía no hay servicio, se dice una vez. */}
                 <AvisoLugarCuenta rol="cliente" estilo={{ marginTop: 12 }} />
+                {/* C-AVISOS-PARA-TODOS: sin avisos no se entera de su pedido ni de su viaje. */}
+                <AvisoActivarAvisos app="cliente" estilo={{ marginTop: 12 }} />
                 <View style={{ marginTop: 12 }}>
                   <Buscador idioma={idioma} alTocar={() => router.push('/search')} />
                 </View>

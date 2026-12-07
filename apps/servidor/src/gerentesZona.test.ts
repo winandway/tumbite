@@ -7,7 +7,13 @@ import { TAREAS_RELOJ } from './rutas/operacion';
 import { queTeFalta } from './queTeFalta';
 import { barraActivacion } from './activacion';
 import { fichaKyc } from './kycSimple';
-import { esGerenteSql, liquidarSemana, liquidarSemanaPasada, repartirParte } from './gerentesZona';
+import {
+  esGerenteSql,
+  liquidarSemana,
+  liquidarSemanaPasada,
+  promoEnBaseEquipo,
+  repartirParte,
+} from './gerentesZona';
 import { ACUERDO_GERENTE_ANTERIOR, ACUERDO_GERENTE_VERSION } from '@tumbite/compartido';
 
 /**
@@ -468,6 +474,60 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
         estado: 'por_pagar',
       },
     ]);
+  });
+
+  it('C-PROMO-SIN-COMISION: la comisión pagada con saldo promocional no entra en la base del 15 %', async () => {
+    const { m, g } = await conGanancias();
+    const mio = (await m.DB.prepare(
+      "SELECT usuario_id AS id FROM miembros_equipo WHERE equipo_id = ? AND creado_en = '2026-11-10 00:00:00'",
+    )
+      .bind(g.equipo.id)
+      .first<{ id: string }>())!;
+    // Un Gerente (cualquiera) le dio 6 dólares de saldo promocional después de entrar al equipo.
+    await m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en) VALUES ('l-promo', ?, 'prepago', 'VE', 'USD', 600, 'carga_promocional', 'promo-gerente:x', '2026-11-10 06:00:00')",
+    )
+      .bind(mio.id)
+      .run();
+    await liquidarSemana(m.DB, SEMANA);
+    const usd = (await leerLiq(m, g.id))[0] as { comision_equipo: number; monto_equipo: number };
+    // 1300 de comisiones: la de 1000 se paga primero con los 600 de promoción; la devolución de 200
+    // vuelve primero a la promoción. Base: 1300 − 400 = 900 → 15 % = 135 (antes, 195).
+    expect(usd).toMatchObject({ comision_equipo: 900, monto_equipo: 135 });
+  });
+
+  it('C-PROMO-SIN-COMISION: el reparto del saldo promocional (primero se gasta el regalo)', () => {
+    const ev = (
+      t: 'p' | 'c',
+      monto: number,
+      enBase: boolean,
+      moneda = 'USD',
+    ): Parameters<typeof promoEnBaseEquipo>[0][number] => ({
+      tipo: t,
+      cuenta: 'c1',
+      moneda,
+      monto,
+      enBase,
+    });
+    // La promoción de antes de entrar al equipo la gasta una comisión de antes: no descuenta nada.
+    expect(
+      promoEnBaseEquipo([ev('p', 500, false), ev('c', 500, false), ev('c', 800, true)]),
+    ).toEqual(new Map());
+    // Cubre solo hasta lo que hay; cada moneda va aparte.
+    expect(
+      promoEnBaseEquipo([
+        ev('p', 300, false),
+        ev('c', 1000, true),
+        ev('c', 400, true),
+        ev('p', 100, false, 'VES'),
+        ev('c', 50, true, 'VES'),
+      ]),
+    ).toEqual(
+      new Map([
+        ['USD', 300],
+        ['VES', 50],
+      ]),
+    );
   });
 
   it('el Director de Zona gana el 15 % más el extra (20 %)', async () => {

@@ -2,6 +2,8 @@
 
 ## En cola (pedido por Richard el 23 oct 2026)
 
+- [ ] 👤 **Celular de José Martínez, Gerente oficial de Valencia (6 dic 2026, C-ZONA-VALENCIA):** sin su número la zona queda abierta pero sin recibir conductores (falta el contacto de pánico). Con el número, Gerencia corre el paso único `activar --celular +58…` del guion de Valencia: crea su cuenta, lo nombra Gerente, enciende los cupos de campaña y abre la zona. Venezuela.
+
 - [ ] **Cambiar el destino con tarjeta: ampliar la autorización en Stripe (punto abierto, Novi · Estados Unidos, 2 dic 2026).** Con «Cambiar destino» (C-CAMBIAR-DESTINO), si el precio nuevo supera lo autorizado en la tarjeta, hoy se rechaza con un mensaje claro (lo mismo que con las paradas). Falta ampliar la autorización en Stripe para aceptarlo. En Venezuela se paga en efectivo y con saldo, y la prueba piloto de Richard en Novi es en efectivo: no la frena.
 
 - [ ] 👤 **Search Console, cambio de dirección (27 nov 2026, Progreso 42, C-TUMBITE-REDIRIGE):** con su cuenta de Google, propiedad tumbite.com → Ajustes → Cambio de dirección → divoox.com → Validar y actualizar → Confirmar. Paso exacto en `docs/SEARCH-CONSOLE-DIVOOX.md`. Los 301 ya están en el código; solo acelera que Google pase los resultados.

@@ -199,6 +199,14 @@ export const esquemaEnv = z.object({
    * se guarda huella (rige un tope general) y la pieza `whatsappEntrante` del canario lo dice.
    */
   WHATSAPP_HUELLA_SECRETO: z.string().optional(),
+  /**
+   * C-CODIGO-LLEGA: el número oficial de WhatsApp de Divoox (solo dígitos, con prefijo), el que recibe los
+   * mensajes del aviso de Meta. Vacío = se lee de Meta (display_phone_number del número de envío).
+   */
+  WHATSAPP_NUMERO_OFICIAL: z
+    .string()
+    .regex(/^\d{8,15}$/)
+    .optional(),
   TWILIO_WHATSAPP_FROM: z.string().optional(),
   TWILIO_WHATSAPP_PLANTILLA_ES: z.string().optional(),
   TWILIO_WHATSAPP_PLANTILLA_EN: z.string().optional(),

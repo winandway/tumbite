@@ -38,6 +38,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-REGRESO-PASAJERO: los números del regreso por país.
   ajustes_regreso_pais: 'sin_persona',
   alertas_canario: 'sin_persona',
+  // C-PUNTOS-POR-COMISION: el valor del punto por ciudad y los premios de los hitos.
+  puntos_valor: 'equipo',
+  puntos_premios: 'equipo',
   // C-RASTRO: contadores por día, app, país y paso; sin persona.
   embudo_anonimo: 'sin_persona',
   anuncios_dia: 'sin_persona',
@@ -86,11 +89,15 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   promociones_restaurante: 'sin_persona',
   regalo_conductor_nuevo: 'sin_persona',
   regalo_comercio_nuevo: 'sin_persona',
+  // C-CUPOS-REGALO-ZONA: los cupos de campaña por zona (configuración, sin persona).
+  campana_cupos: 'sin_persona',
   // C-COMERCIOS-REVISOR: lo que dijo el revisor automático de un comercio (es del negocio).
   revision_comercios: 'empresa',
   canario_regalos: 'sin_persona',
   // C-CUENTA-UNICA: qué aceptó en cada papel (como terminos_aceptados) y quién unió dos cuentas.
   terminos_papel: 'legal',
+  // C-CONTRATO-FIRMA: el contrato de zona firmado es un documento legal entre Windoce LLC y el Gerente.
+  contratos: 'legal',
   uniones_cuenta: 'equipo',
   suspensiones_negocio: 'equipo',
   regalos_config: 'sin_persona',
@@ -139,6 +146,12 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   whatsapp_entrantes: 'antifraude',
   // C-RECUPERAR-WHATSAPP: los topes de recuperar la cuenta, solo con huellas (sin celular ni correo).
   envios_recuperacion: 'antifraude',
+  // C-CODIGO-LLEGA: los «Mi código Divoox» que no sirvieron, solo la huella del número (sin cuenta ni
+  // texto), para el tope del día. Se borra sola a los dos días.
+  verificar_whatsapp_fallos: 'antifraude',
+  // C-CODIGO-LLEGA: las tandas del enlace «confirma tu celular»: contadores y quién del equipo la
+  // empezó, sin datos de la persona que la recibe.
+  tandas_verificar_celular: 'equipo',
   // Historial de la operación por número interno (estados, ofertas, asignaciones, habilitaciones), sin nombre, contacto, dirección ni texto de la persona; la cuenta a la que apunta queda como «Cuenta borrada»
   abandonos_repartidor: 'historial',
   ajustes_pedido: 'historial',
@@ -218,6 +231,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   recargas_restaurante: 'dinero',
   cargas_saldo_restaurante: 'dinero',
   regalos_comercio_dados: 'dinero',
+  // C-CUPOS-REGALO-ZONA: cada regalo de campaña dado (importe y número interno: el cupo se cuenta con él).
+  campana_regalos_dados: 'dinero',
   pagos_regalo_conductor: 'dinero',
   pedidos_anuncio: 'dinero',
   pedidos_pago_movil: 'dinero',
@@ -232,6 +247,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   referidos: 'dinero',
   retiros: 'dinero',
   rewards_hitos: 'dinero',
+  // C-PUNTOS-POR-COMISION: los puntos salen de comisiones cobradas (importes por número interno).
+  puntos_movimientos: 'dinero',
+  puntos_auditoria: 'dinero',
   rewards_reservas: 'dinero',
   suscripciones_plus: 'dinero',
   tarjetas_regalo: 'dinero',
@@ -325,6 +343,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // Cuentas de agentes
   agente_acciones: 'agente',
   agente_libro: 'agente',
+  // C-PROMO-GERENTE: el libro del saldo promocional (quién lo cargó, quién lo dio y a quién) es dinero.
+  promo_gerente_libro: 'dinero',
   agentes: 'agente',
   agentes_enlaces: 'agente',
   agentes_sesiones: 'agente',

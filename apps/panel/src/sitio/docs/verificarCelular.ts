@@ -2,6 +2,8 @@ import type { Idioma } from '@tumbite/compartido';
 import type { Captura, Guia } from './guias';
 
 /**
+ * C-CODIGO-LLEGA (6 dic 2026): suma «Verificar por WhatsApp» y «un número, una cuenta» (solo texto; la
+ * captura del botón se toma con el recorrido de capturas, anotado en FILA.md).
  * C-TELEFONO-AL-REGISTRARSE (22 nov 2026) — Venezuela y Estados Unidos (donde el SMS está activo). La
  * guía pública «Confirma tu celular» (sección «Tu cuenta»), en español e inglés, para clientes y
  * conductores.
@@ -33,7 +35,9 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
       'Confirmar el celular protege tu cuenta: así sabemos que el número es tuyo, podemos avisarte de tus pedidos y viajes, y nadie puede crear cuentas a tu nombre.',
       'Apenas creas tu cuenta, la app te muestra «Confirma tu celular» y te envía el código por WhatsApp, desde la cuenta oficial de Divoox, al número que escribiste. En el mensaje toca «Copiar código» y pégalo en la app. Si WhatsApp no está disponible, el código te llega por SMS, y en muchos teléfonos aparece solo encima del teclado.',
       'El código vale 10 minutos. Si no te llega por WhatsApp, espera unos segundos y toca «Enviármelo por SMS»: la app te dice cuánto falta para poder pedirlo. Si escribiste mal el número, toca «¿Número equivocado? Cámbialo», corrígelo y te enviamos el código al número nuevo.',
+      '¿No te llega el código? Toca «Verificar por WhatsApp». Se abre WhatsApp con tu código ya escrito, dirigido a la cuenta oficial de Divoox: envía el mensaje tal cual, desde el mismo número de tu cuenta, y vuelve a la app. En unos segundos tu celular queda confirmado y la pantalla avanza sola. Funciona igual en la app de Divoox, en Divoox Driver y en divoox.com.',
       'Si después de varios intentos sigue sin llegar, en la misma pantalla tienes cómo escribirnos. Nunca te quedas sin salida.',
+      'Cada número de celular se confirma en una sola cuenta. Si tu número ya está confirmado en otra cuenta de Divoox, entra con esa cuenta o escríbenos a Soporte.',
       'Si ya tenías tu cuenta de antes, no tienes que hacer nada para seguir usándola. Puedes confirmar tu celular cuando quieras desde el aviso de arriba de la app.',
       'Nunca te vamos a pedir ese código por teléfono, por chat ni por correo. No se lo des a nadie.',
     ],
@@ -72,6 +76,7 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
     preguntas: [
       '¿Por qué me piden un código por WhatsApp o SMS al crear mi cuenta?',
       '¿Qué hago si no me llega el código?',
+      '¿Cómo confirmo mi celular por WhatsApp?',
       '¿Cómo cambio el número si lo escribí mal?',
       '¿Tengo que confirmar mi celular si ya tenía cuenta?',
     ],
@@ -79,7 +84,7 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
       'Crea tu cuenta en la app de Divoox o en Divoox Driver con tu número de celular.',
       'En «Confirma tu celular», abre el mensaje de Divoox en WhatsApp con tu código de 6 números.',
       'Toca «Copiar código» y pégalo en la app, o escríbelo. Se confirma solo al completar los 6 números.',
-      'Si no llega, toca «Enviármelo por SMS» cuando la app te lo permita, o cambia el número si estaba mal.',
+      'Si no llega, toca «Verificar por WhatsApp» y envía el mensaje tal cual, o «Enviármelo por SMS» cuando la app te lo permita, o cambia el número si estaba mal.',
       'Cuando veas «Tu celular quedó confirmado», toca «Continuar» y sigue usando la app.',
     ],
     nota: 'Divoox nunca te pide el código por teléfono ni por chat. Si alguien te lo pide, no se lo des.',
@@ -93,7 +98,9 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
       'Confirming your cell phone protects your account: it tells us the number is yours, lets us update you about your orders and rides, and keeps anyone from opening accounts in your name.',
       'Right after you create your account, the app shows “Confirm your cell phone” and sends the code on WhatsApp, from Divoox’s official account, to the number you entered. In the message, tap “Copy code” and paste it in the app. If WhatsApp isn’t available, the code comes by text, and on many phones it shows up above the keyboard.',
       'The code is good for 10 minutes. If it doesn’t arrive on WhatsApp, wait a few seconds and tap “Text it to me instead”: the app tells you how long until you can request it. If you mistyped your number, tap “Wrong number? Change it,” fix it, and we’ll send the code to the new number.',
+      'Not getting the code? Tap “Verify with WhatsApp.” WhatsApp opens with your code already typed, addressed to Divoox’s official account: send the message as is, from the same number on your account, and come back to the app. In a few seconds your cell phone is confirmed and the screen moves on by itself. It works the same in the Divoox app, in Divoox Driver and on divoox.com.',
       'If it still doesn’t arrive after a few tries, the same screen shows you how to reach us. You’re never stuck.',
+      'Each cell phone number is confirmed on one account only. If your number is already confirmed on another Divoox account, sign in with that account or contact Support.',
       'If you already had an account, you don’t need to do anything to keep using it. You can confirm your cell phone anytime from the notice at the top of the app.',
       'We will never ask you for that code by phone, chat or email. Don’t share it with anyone.',
     ],
@@ -132,6 +139,7 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
     preguntas: [
       'Why do I get a code on WhatsApp or by text when I create my account?',
       'What do I do if the code doesn’t arrive?',
+      'How do I confirm my cell phone with WhatsApp?',
       'How do I change the number if I typed it wrong?',
       'Do I have to confirm my cell phone if I already had an account?',
     ],
@@ -139,7 +147,7 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
       'Create your account in the Divoox app or in Divoox Driver with your cell phone number.',
       'On “Confirm your cell phone,” open the Divoox message on WhatsApp with your 6-digit code.',
       'Tap “Copy code” and paste it in the app, or type it. It confirms on its own once all 6 digits are in.',
-      'If it doesn’t arrive, tap “Text it to me instead” when the app lets you, or change the number if it was wrong.',
+      'If it doesn’t arrive, tap “Verify with WhatsApp” and send the message as is, or “Text it to me instead” when the app lets you, or change the number if it was wrong.',
       'When you see “Your cell phone is confirmed,” tap “Continue” and keep using the app.',
     ],
     nota: 'Divoox never asks for the code by phone or chat. If someone asks you for it, don’t give it to them.',

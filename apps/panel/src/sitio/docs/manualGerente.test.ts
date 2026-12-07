@@ -14,12 +14,12 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
     return DOCS[idioma].find((s) => s.id === sid)?.guias.find((g) => g.id === gid);
   };
 
-  it('la portada existe en los dos idiomas, en «business», con el índice de las nueve partes', () => {
+  it('la portada existe en los dos idiomas, en «business», con el índice de las diez partes', () => {
     for (const idioma of ['es', 'en'] as const) {
       const portada = buscar(idioma, `business/${PORTADA_MANUAL_GERENTE}`);
       expect(portada, idioma).toBeDefined();
       expect(portada?.indice).toEqual(INDICE_MANUAL_GERENTE);
-      expect(portada?.indice).toHaveLength(9);
+      expect(portada?.indice).toHaveLength(10);
     }
   });
 
@@ -38,6 +38,20 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
     const en = buscar('en', 'business/zone-manager-earnings');
     expect(es?.resumen).toContain(`el ${saldo} % del saldo que vendes y el ${equipo} %`);
     expect(en?.resumen).toContain(`${saldo}% of the balance you sell and ${equipo}%`);
+  });
+
+  it('C-PROMO-SIN-COMISION: las ganancias y el saldo promocional dicen que el saldo promocional no genera comisión', () => {
+    for (const ref of [
+      'business/zone-manager-earnings',
+      'business/zone-manager-promotional-balance',
+    ]) {
+      expect(JSON.stringify(buscar('es', ref)), ref).toContain(
+        'El saldo promocional no genera comisión',
+      );
+      expect(JSON.stringify(buscar('en', ref)), ref).toContain(
+        'Promotional balance does not generate commission',
+      );
+    }
   });
 
   it('el manual no promete «gratis» ni pone plazos al acuerdo (modelo del Gerente de Zona)', () => {

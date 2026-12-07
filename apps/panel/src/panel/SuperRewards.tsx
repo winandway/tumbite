@@ -15,6 +15,7 @@ import { SuperAnuncios } from './SuperAnuncios';
 import { SuperPromociones } from './SuperPromociones';
 import { SuperPlus } from './SuperPlus';
 import { SuperTarjetasRegalo } from './SuperTarjetasRegalo';
+import { SuperPuntos } from './SuperPuntos';
 
 /**
  * C-REWARDS-AJUSTES (30 oct 2026, R3): el equipo ajusta Divoox Rewards sin publicar de nuevo:
@@ -197,6 +198,7 @@ export function SuperRewards({ idioma }: { idioma: Idioma }) {
     <section className="super" data-testid="super-rewards">
       <h1>{t.titulo}</h1>
       <p className="pista">{t.ayuda}</p>
+      <SuperPuntos idioma={idioma} />
       <AvisoBorrador
         visible={b.recuperado}
         idioma={idioma}

@@ -25,6 +25,9 @@ const r = reglas as {
     },
   ) => { borrar: string[]; libres: number; alarma: boolean };
   TOPE_AVISOS_STRIPE: number;
+  UMBRAL_PODA_APRETADA: number;
+  ramaEnteraEnMain: (salidaCherry: string) => boolean;
+  QUIETA_S: number;
 };
 const DIA = 86_400;
 const AHORA = 1_800_000_000;
@@ -107,19 +110,25 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
     expect(p.borrar).toEqual([]);
   });
 
-  it('con menos de 3 lugares libres después de podar, alarma', () => {
-    const vivos = Array.from({ length: 14 }, (_, i) => aviso(`divoox-preview-r${i}`, i));
-    const p = r.planPodaAvisos(vivos, { vivas: vivos.map((_, i) => `divoox-preview-r${i}`) });
+  it('con menos de 3 lugares libres después de podar, alarma (solo si todos son de menos de tres horas)', () => {
+    const vivos = Array.from({ length: 14 }, (_, i) =>
+      aviso(`divoox-preview-r${i}`, AHORA - 600 - i),
+    );
+    const p = r.planPodaAvisos(vivos, {
+      vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+      ahora: AHORA,
+    });
     expect(p.borrar).toEqual([]);
     expect(p.libres).toBe(2);
     expect(p.alarma).toBe(true);
     const ok = r.planPodaAvisos(vivos.slice(0, 13), {
       vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+      ahora: AHORA,
     });
     expect(ok.alarma).toBe(false);
   });
 
-  it('una rama abierta que lleva más de 24 horas sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
+  it('una rama abierta que lleva tiempo sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
     // Autorizado por Gerencia el 3 dic 2026: el aviso se rehace solo en su próxima subida.
     const p = r.planPodaAvisos(
       [
@@ -141,5 +150,103 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       },
     );
     expect(p.borrar).toEqual(['we_divoox-preview-quieta']);
+  });
+
+  // C-VISTAS-PREVIAS-PODADAS (6 dic 2026, Gerencia): la poda automática salía en rojo y no borraba
+  // nada. main recibe las ramas rebasadas (otros códigos de commit), así que GitHub decía que toda
+  // rama fusionada seguía «adelante» de main y su aviso no se soltaba nunca: Stripe llegó a 16 de 16.
+  it('EN ROJO: una rama que entró a main rebasada (otros códigos, mismos cambios) cuenta como entera en main', () => {
+    // Salida de «git cherry main rama»: «-» = ese cambio ya está en main; «+» = todavía no.
+    expect(r.ramaEnteraEnMain('- 1111111\n- 2222222\n')).toBe(true);
+    expect(r.ramaEnteraEnMain('')).toBe(true);
+    expect(r.ramaEnteraEnMain('- 1111111\n+ 3333333\n')).toBe(false);
+  });
+
+  it('EN ROJO: con 14 de 16 lugares ocupados, la poda suelta YA los avisos de ramas enteras en main, sin esperar las tres horas', () => {
+    expect(r.UMBRAL_PODA_APRETADA).toBe(14);
+    const vivos = Array.from({ length: 12 }, (_, i) => aviso(`divoox-preview-v${i}`, AHORA - 3600));
+    const fusionada = aviso('divoox-preview-fusionada', AHORA - 3600);
+    const p = r.planPodaAvisos([...vivos, fusionada, aviso('divoox-preview-nueva', AHORA - 60)], {
+      vivas: vivos.map((_, i) => `divoox-preview-v${i}`),
+      existentes: [...vivos.map((_, i) => `divoox-preview-v${i}`), 'divoox-preview-fusionada'],
+      propio: 'divoox-preview-nueva',
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual(['we_divoox-preview-fusionada']);
+    expect(p.libres).toBe(r.TOPE_AVISOS_STRIPE - 13);
+    // Con lugar de sobra, la gracia de tres horas sigue protegiendo a la recién abierta.
+    const holgado = r.planPodaAvisos([fusionada], {
+      vivas: [],
+      existentes: ['divoox-preview-fusionada'],
+      ahora: AHORA,
+    });
+    expect(holgado.borrar).toEqual([]);
+  });
+
+  // C-VISTAS-PREVIAS-QUIETA-2H (6 dic 2026, Gerencia): con 13 ramas abiertas a la vez, las 24 horas
+  // dejaban el cupo lleno de vistas previas de ramas que nadie subía hacía horas.
+  it('EN ROJO: una rama abierta que lleva más de 2 horas sin subir suelta su aviso, aunque el aviso tenga menos de 3 horas', () => {
+    expect(r.QUIETA_S).toBe(2 * 3600);
+    const p = r.planPodaAvisos(
+      [
+        aviso('divoox-preview-quieta-2h', AHORA - 2.5 * 3600),
+        aviso('divoox-preview-corriendo', AHORA - 30 * 60),
+      ],
+      {
+        vivas: ['divoox-preview-quieta-2h', 'divoox-preview-corriendo'],
+        existentes: ['divoox-preview-quieta-2h', 'divoox-preview-corriendo'],
+        quietas: ['divoox-preview-quieta-2h', 'divoox-preview-corriendo'],
+        ahora: AHORA,
+      },
+    );
+    // La de media hora puede estar en plena vuelta: su aviso no se toca.
+    expect(p.borrar).toEqual(['we_divoox-preview-quieta-2h']);
+  });
+
+  it('C-STRIPE-AVISOS-POR-ANTIGUEDAD: con el cupo lleno de ramas vivas, se suelta el aviso más viejo hasta dejar 3 lugares', () => {
+    // Pasó el 6 dic 2026: trece ramas vivas con subidas del mismo día y tres avisos de otros servicios
+    // llenaron los 16 lugares; la poda no podía borrar ninguno y quedó en rojo siete vueltas seguidas.
+    // El aviso de una vista previa se rehace en su próxima subida, así que el más viejo se suelta.
+    const ajenos = [
+      { id: 'we_yadominios', url: 'https://app.yadominios.com/ipn.php?gateway_id=3', created: 0 },
+      { id: 'we_alira', url: 'https://staging.aliramoney.com/api/webhooks/stripe', created: 0 },
+      { id: 'we_yd2', url: 'https://www.yadominios.com/paymentpage.php', created: 0 },
+    ];
+    const nombres = Array.from({ length: 13 }, (_, i) => `divoox-preview-v${i}`);
+    // v0 es el más viejo (8 h), v12 el más nuevo; los cuatro últimos tienen menos de tres horas.
+    const vivos = nombres.map((n, i) => aviso(n, AHORA - (8 * 3600 - i * 1800)));
+    const p = r.planPodaAvisos([...vivos, ...ajenos], {
+      vivas: nombres,
+      existentes: nombres,
+      quietas: [],
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual([
+      'we_divoox-preview-v0',
+      'we_divoox-preview-v1',
+      'we_divoox-preview-v2',
+    ]);
+    expect(p.libres).toBe(3);
+    expect(p.alarma).toBe(false);
+    // Nunca el propio, nunca uno de menos de tres horas, nunca uno ajeno.
+    const soloRecientes = nombres.map((n) => aviso(n, AHORA - 600));
+    const q = r.planPodaAvisos([...soloRecientes, ...ajenos], {
+      vivas: nombres,
+      existentes: nombres,
+      ahora: AHORA,
+    });
+    expect(q.borrar).toEqual([]);
+    expect(q.alarma).toBe(true);
+    const conPropio = r.planPodaAvisos([...vivos, ...ajenos], {
+      vivas: nombres,
+      existentes: nombres,
+      propio: 'divoox-preview-v0',
+      ahora: AHORA,
+    });
+    expect(conPropio.borrar).toEqual([
+      'we_divoox-preview-v1',
+      'we_divoox-preview-v2',
+      'we_divoox-preview-v3',
+    ]);
   });
 });

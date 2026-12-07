@@ -55,6 +55,7 @@ import {
   OpcionesCuenta,
   Pantalla,
   TarjetaAvisosWeb,
+  AvisoActivarAvisos,
   URL_SERVIDOR,
   abrirPanel,
   e,
@@ -1540,6 +1541,10 @@ export function Inicio() {
         ) : null}
         {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al abrir sesión. */}
         <TarjetaAvisosWeb visible={!detalle && vista === 'inicio'} />
+        {/* C-AVISOS-PARA-TODOS: en el celular, sin avisos no suenan los pedidos nuevos. */}
+        {!detalle && vista === 'inicio' ? (
+          <AvisoActivarAvisos app="restaurante" estilo={{ marginBottom: 16 }} />
+        ) : null}
         {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en Inicio. */}
         {!detalle && vista === 'inicio' ? (
           <View style={{ marginBottom: 16 }}>

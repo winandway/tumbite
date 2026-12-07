@@ -100,7 +100,7 @@ describe('C-GPS-PANTALLA-APAGADA: la app usa esta lógica', () => {
   it('la tarea de fondo filtra por modo, usa la cola y se apaga en modo apagado', () => {
     const src = readFileSync(join(raiz, 'apps/repartidor/src/ubicacionFondo.ts'), 'utf8');
     expect(src).toContain('tocaMandarSegunModo(');
-    expect(src).toContain('colaUbicacion(');
+    expect(src).toContain('colaPuntos(');
     expect(src).toContain("if (modo === 'apagado') return detenerUbicacionFondo();");
     expect(src).toContain('necesitaExplicacionPrevia(');
   });

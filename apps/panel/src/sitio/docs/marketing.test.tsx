@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { VIDEOS_PUBLICADOS, redesDePieza, textoPieza } from '@tumbite/compartido';
 import { Docs } from './Docs';
@@ -12,6 +12,14 @@ import { RUTAS_MARKETING, datosMarketing } from './datosMarketing';
  * idiomas, con sus redes, sus datos estructurados y en el mapa del sitio.
  */
 describe('C-MARKETING-TUTORIALES: la sección de Docs', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('la lista muestra cada pieza publicada con su título en el idioma de la página', () => {
     for (const idioma of ['es', 'en'] as const) {
       const { unmount } = render(<Docs ruta="/docs/marketing" idioma={idioma} videos={[]} />);

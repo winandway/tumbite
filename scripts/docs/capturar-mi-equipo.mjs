@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, getComputedStyle */
 // C-ESTADO-MIEMBRO (2 dic 2026): las capturas de Docs de «Mi equipo» del Gerente, sacadas de la pantalla
 // REAL de Driver en la web (un sitio de pruebas o una vista previa), con datos neutros fijos (la
 // respuesta del servidor se fija aquí, como en el candado visual). Celular de 375 px a 2x → 750 × 1624.
@@ -14,7 +14,10 @@ if (!base || !salida) {
 if (/(^|\.)divoox\.com|tumbite\.com(?!.*staging)/.test(new URL(base).host) && !/staging/.test(base))
   throw new Error('Solo contra un sitio de pruebas o una vista previa, nunca producción.');
 
+// C-CAPTURAS-POR-IDIOMA: en inglés, ejemplos de Estados Unidos (Novi, Michigan); en español, El Vigía.
+const centro = (en) => (en ? { lat: 42.4806, lng: -83.4755 } : { lat: 8.6219, lng: -71.6506 });
 const datos = (en) => {
+  const c = centro(en);
   const persona = (id, extra) => ({
     id,
     telefono: '+12485550111',
@@ -59,6 +62,8 @@ const datos = (en) => {
       personas: [
         persona('p-listo', {
           nombre: en ? 'Alex Example' : 'Ana Ejemplo',
+          vehiculo: { tipo: 'carro', placa: 'EJE123', marca: 'Toyota', modelo: 'Corolla' },
+          ubicacion: { lat: c.lat + 0.004, lng: c.lng - 0.006 },
           aprobado: true,
           conectado: true,
           puede: true,
@@ -68,6 +73,13 @@ const datos = (en) => {
         }),
         persona('p-falta-on', {
           nombre: en ? 'Ben Sample' : 'Beto Muestra',
+          vehiculo: {
+            tipo: 'moto',
+            placa: 'MOT45',
+            marca: 'Motos Divoox',
+            modelo: 'M150',
+          },
+          ubicacion: { lat: c.lat - 0.005, lng: c.lng + 0.004 },
           conectado: true,
           faltan: [
             { clave: 'documento', quien: 'conductor' },
@@ -76,6 +88,12 @@ const datos = (en) => {
         }),
         persona('p-falta-off', {
           nombre: en ? 'Cleo Demo' : 'Carla Demo',
+          vehiculo: {
+            tipo: 'carro',
+            placa: 'DEM789',
+            marca: 'Chevrolet',
+            modelo: en ? 'Malibu' : 'Aveo',
+          },
           faltan: [{ clave: 'telefono', quien: 'conductor' }],
         }),
       ],
@@ -156,6 +174,14 @@ for (const idioma of ['es', 'en']) {
     deviceScaleFactor: 2,
   });
   const page = await ctx.newPage();
+  // El reloj fijo (para el «hace X») congela el fundido de los cuadros del mapa: se muestran de una.
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style');
+      s.textContent = '.leaflet-tile{opacity:1!important}';
+      document.head.appendChild(s);
+    });
+  });
   await page.clock.setFixedTime(new Date('2026-12-01T20:00:00Z'));
   await page.addInitScript(
     ([i, t, id]) => {
@@ -193,6 +219,44 @@ for (const idioma of ['es', 'en']) {
   });
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(salida, `invitar-mi-equipo-${idioma}.png`) });
+  // C-EQUIPO-CONTACTAR: el mapa de los conectados con la ficha de quien se tocó.
+  const mapa = page.getByTestId('equipo-mapa');
+  await mapa.scrollIntoViewIfNeeded();
+  // Que se vean las calles (no un recuadro gris): se espera a que carguen los cuadros del mapa.
+  await page
+    .waitForFunction(
+      () =>
+        document.querySelectorAll('.leaflet-tile-loaded').length >= 4 ||
+        document.querySelectorAll('[data-testid="equipo-mapa"] img[src*="googleapis"]').length > 0,
+      undefined,
+      { timeout: 30_000 },
+    )
+    .catch(() => console.warn('el mapa no cargó sus calles'));
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="equipo-mapa"]');
+    if (el) window.scrollBy(0, el.getBoundingClientRect().top - 16);
+  });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(salida, `mi-equipo-mapa-${idioma}.png`) });
+  // Los filtros y el botón «Pedirle que se conecte» de quien está desconectado.
+  await page.getByTestId('equipo-filtro-carros').click();
+  // La pantalla se desplaza dentro de su propia caja (no la ventana): se sube al título «Tu gente».
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="equipo-filtro-carros"]');
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    let caja = el.parentElement;
+    while (
+      caja &&
+      !(caja.scrollHeight > caja.clientHeight + 4 && getComputedStyle(caja).overflowY !== 'visible')
+    )
+      caja = caja.parentElement;
+    (caja ?? window).scrollBy(0, -170);
+  });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(salida, `mi-equipo-filtros-${idioma}.png`) });
+  await page.getByTestId('equipo-filtro-todos').click();
   await page.getByTestId('equipo-clientes').scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(salida, `mi-equipo-clientes-${idioma}.png`) });
   await ctx.close();

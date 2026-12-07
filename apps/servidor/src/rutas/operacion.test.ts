@@ -251,7 +251,9 @@ describe('ciclo del pedido', () => {
     const bRep = await m.llamar('GET', '/datos/billetera', undefined, rep.token);
     expect(bRep.datos.saldo).toBe(900);
     const estado = await m.llamar('GET', '/datos/repartidor/estado', undefined, rep.token);
-    expect(estado.datos.puntos).toBe(10);
+    // C-PUNTOS-POR-COMISION (6 dic 2026): los puntos salen de la comisión que el conductor paga con su
+    // saldo, no de contar entregas. Aquí la comisión la paga el restaurante: el repartidor no suma.
+    expect(estado.datos.puntos).toBe(0);
     // Al terminar, la ubicación del repartidor deja de mostrarse al cliente.
     const fin = await m.llamar('GET', `/datos/pedidos/${id}/seguimiento`, undefined, cliente.token);
     expect(fin.datos.pedido.repartidor.lat).toBeNull();
@@ -1561,7 +1563,7 @@ describe('código QR, entrega en mano o en lugar seguro, chat y repartidor que s
     ).toBe(409);
   });
 
-  it('el Manager reasigna el pedido de un repartidor sin señal por 10 minutos (C-PERDIDO)', async () => {
+  it('C-UN-VIAJE-UN-CONDUCTOR: el Manager NO le quita el pedido a un repartidor sin señal por 10 minutos (antes C-PERDIDO)', async () => {
     const { m, rep, id } = await hastaListo();
     await m.DB.prepare(
       "UPDATE repartidores SET ubicacion_en = datetime('now','-11 minutes') WHERE usuario_id = ?",
@@ -1573,9 +1575,9 @@ describe('código QR, entrega en mano o en lugar seguro, chat y repartidor que s
     const fila = await m.DB.prepare('SELECT repartidor_id FROM pedidos WHERE id = ?')
       .bind(id)
       .first<{ repartidor_id: string | null }>();
-    expect(fila?.repartidor_id).toBeNull();
+    expect(fila?.repartidor_id).toBe(rep.id);
     const ev = await m.DB.prepare(
-      "SELECT 1 FROM bitacora_pedidos WHERE pedido_id = ? AND evento = 'repartidor_perdido'",
+      "SELECT 1 FROM bitacora_pedidos WHERE pedido_id = ? AND evento = 'repartidor_sin_senal'",
     )
       .bind(id)
       .first();

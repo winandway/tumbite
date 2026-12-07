@@ -108,7 +108,7 @@ describe('soporte por WhatsApp', () => {
         ? new Response(JSON.stringify({ whatsapp: '13055550100' }), { status: 200 })
         : new Response('{}', { status: 404 }),
     );
-    render(<Landing idioma="es" />);
+    render(<Landing idioma="es" ahora={new Date('2026-12-06T12:00:00Z')} />);
     await waitFor(() =>
       expect(screen.getByRole('link', { name: 'Escríbenos por WhatsApp' })).toHaveAttribute(
         'href',

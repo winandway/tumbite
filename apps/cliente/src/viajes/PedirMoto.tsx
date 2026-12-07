@@ -28,6 +28,7 @@ import {
   useBorrador,
   type PasoDeFormulario,
   errorCasilla,
+  llaveBorrador,
 } from '@tumbite/compartido';
 import { MapaEntrega } from '../MapaEntrega';
 import {
@@ -54,7 +55,8 @@ import { type Punto, calleDelPunto, miUbicacion, ultimaUbicacionConocida } from 
 import { TEXTOS_MOTO } from './textos';
 import { AgregarCodigoRegalo, LineaRegalo, TEXTOS_REGALO } from '../RegaloDivoox';
 import { PedirPrimeroA } from './ConductoresConfianza';
-import { tomarRelleno } from './relleno';
+import { marcarRelleno, tomarRelleno } from './relleno';
+import { AvisoSinConductores } from './AvisoSinConductores';
 import { ElegirCuando, MisProgramados, Segmentos, horaCorta } from './Programar';
 import { IMG_NUEVO } from '../inicio/recursosNuevo';
 import { BotonGrande } from './BotonGrande';
@@ -63,6 +65,7 @@ import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
 import { InvitacionFotoEntrada } from './FotoEntradaViaje';
 import { MetodoPago } from './MetodoPago';
+import { AvisoCarreraActiva, type CarreraActiva, carreraActivaDe } from './AvisoCarreraActiva';
 import { ChipParaQuien, HojaParaQuien } from './ParaQuien';
 import { cuerpoParaOtro, personaDelBorrador, pila, textosParaOtro } from './paraOtro';
 import {
@@ -100,6 +103,8 @@ export function PedirMoto({
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
+  // C-UN-VIAJE-UN-CONDUCTOR: la carrera activa que devolvió el servidor al no crear una repetida.
+  const [carreraActiva, setCarreraActiva] = useState<CarreraActiva | null>(null);
   const textosRegalo = enIdioma(TEXTOS_REGALO, idioma);
   const b = useBorrador({
     formulario: servicio,
@@ -204,6 +209,31 @@ export function PedirMoto({
     setCotizacion(null);
   };
   const [cotizacion, setCotizacion] = useState<CotizacionViaje | null>(null);
+  /**
+   * C-SIN-CONDUCTORES-CERCA: «Prueba con Moto» (o Carro) abre el otro servicio con la MISMA recogida,
+   * destino, paradas y pago ya escritos (como «Cambiar algo» de Mis viajes).
+   */
+  async function probarOtroServicio(otro: 'moto' | 'carro') {
+    const escrito = {
+      recogida: v.recogida,
+      recogidaLat: v.recogidaLat,
+      recogidaLng: v.recogidaLng,
+      recogidaRef: v.recogidaRef,
+      destino: v.destino,
+      destinoLat: v.destinoLat,
+      destinoLng: v.destinoLng,
+      destinoRef: v.destinoRef,
+      paradas: v.paradas,
+      metodo: v.metodo,
+      categoria: 'estandar',
+      cuando: v.cuando,
+    };
+    await Promise.resolve(
+      almacenTelefono.guardar(llaveBorrador(otro, usuario?.id), JSON.stringify(escrito)),
+    ).catch((e: unknown) => console.warn('probar otro servicio: no se pudo dejar escrito', e));
+    marcarRelleno(otro);
+    router.replace({ pathname: '/ride', params: { servicio: otro } });
+  }
   // C-PRECIO-ZONA: el trayecto (clave de la ruta) para el que el pasajero eligió ida y vuelta. Si
   // cambia la recogida, el destino o las paradas, vuelve solo a «Solo ida».
   const [idaVueltaEn, setIdaVueltaEn] = useState('');
@@ -496,6 +526,14 @@ export function PedirMoto({
       await b.limpiar();
       alPedir(r.viaje.id);
     } catch (x) {
+      // C-UN-VIAJE-UN-CONDUCTOR: ya tenía una carrera activa; el servidor no creó otra. Se dice
+      // primero, con su conductor y su placa, y «Ver mi carrera».
+      const activa = carreraActivaDe(x);
+      if (activa) {
+        setVerPago(false);
+        setCarreraActiva(activa);
+        return;
+      }
       // C-METODO-PAGO-PANTALLA: el error se dice en la pantalla de pago, que sigue abierta con todo lo
       // elegido (p. ej. Pago Móvil ya no disponible: la nueva cotización lo apaga y pasa a Efectivo).
       setErrorPago(x instanceof ErrorApi ? x.message : String(x));
@@ -852,6 +890,15 @@ export function PedirMoto({
             cerca={recogida}
           />
         ) : null}
+        <AvisoCarreraActiva
+          carrera={carreraActiva}
+          idioma={idioma}
+          alCerrar={() => setCarreraActiva(null)}
+          alVer={(c) => {
+            setCarreraActiva(null);
+            alPedir(c.id);
+          }}
+        />
         <Modal
           visible={buscando != null}
           animationType="slide"
@@ -1200,6 +1247,19 @@ export function PedirMoto({
             {/* C-CUPON-DIVOOX: el código se agrega a la cuenta y el precio se vuelve a calcular. */}
             {cotizacion.regalo ? null : <AgregarCodigoRegalo alAgregar={() => void cotizar()} />}
           </View>
+        ) : null}
+
+        {/* C-SIN-CONDUCTORES-CERCA: si no hay conductores de este servicio conectados cerca, se dice
+            ANTES de pedir, con la sugerencia del otro servicio (si de ese sí hay) y «Avísame». */}
+        {cotizacion?.conductoresCerca &&
+        !cotizacion.conductoresCerca.hay &&
+        (servicio === 'moto' || servicio === 'carro') ? (
+          <AvisoSinConductores
+            servicio={servicio}
+            otro={cotizacion.conductoresCerca.otro}
+            origen={recogida ? { lat: recogida.lat, lng: recogida.lng } : null}
+            alProbarOtro={(otro) => void probarOtroServicio(otro)}
+          />
         ) : null}
 
         {/* C-FOTO-RECOGIDA: invitación discreta si sale de una dirección guardada sin fotos. */}

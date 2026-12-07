@@ -1,3 +1,4 @@
+import { bonoBienvenidaVigente } from './finBono';
 import type { Idioma } from './idiomas';
 import { REDES_SOCIALES } from './redesSociales';
 
@@ -50,11 +51,140 @@ export type VideoPublicado = {
    * pregunta por ella; a los demás, el video general de la misma guía.
    */
   ciudad?: { zona: string; nombres: readonly string[] };
+  /**
+   * C-FIN-BONO-12DIC: la pieza promete el regalo de bienvenida. Desde el fin del regalo (12 dic 2026,
+   * 00:00 de Venezuela) la web y Camila ya no la ofrecen (`videosVigentes`).
+   */
+  anunciaBono?: boolean;
 };
 
 export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   {
+    id: 'guayana-how-a-divoox-rider-works',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
+    fecha: '2026-12-06',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['cliente', 'conductor'],
+    guia: 'ordering/ride-moto',
+    segundos: 19,
+    es: {
+      titulo: 'Así trabaja un motorizado de Divoox',
+      resumen:
+        'Un motorizado real de Divoox, con su uniforme y su moto, trabajando en la calle. Las carreras llegan por la app y el pago está claro antes de aceptar.',
+    },
+    en: {
+      titulo: 'How a Divoox rider works in Ciudad Guayana',
+      resumen:
+        'A real Divoox rider, in uniform and on his bike, working the streets. Rides come through the app and the fare is clear before accepting. The video is in Spanish.',
+    },
+    dice: [
+      'Así trabaja un motorizado de Divoox en Ciudad Guayana, con su uniforme y su moto.',
+      'Las carreras le llegan por la app y ve lo que va a ganar antes de aceptar.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/1lV8JDUWR9Q',
+      facebook: 'https://www.facebook.com/reel/1629091761746951',
+      instagram: 'https://www.instagram.com/reel/DgnW_pvqS7o/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7716239213179522335',
+    },
+  },
+  {
+    id: 'guayana-order-a-ride-in-four-steps',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
+    fecha: '2026-12-06',
+    tipo: 'tutorial',
+    idioma: 'es',
+    para: ['cliente'],
+    guia: 'ordering/ride-moto',
+    segundos: 53,
+    es: {
+      titulo: 'Cómo pedir tu carrera en Divoox, en cuatro pasos',
+      resumen:
+        'Descargas la app, creas tu cuenta, dices a dónde vas y ves el precio, y confirmas. También nombra Divoox Driver para quien tiene moto o carro y Divoox Merchant para los negocios.',
+    },
+    en: {
+      titulo: 'How to order a ride in Divoox, in four steps',
+      resumen:
+        'Download the app, create your account, say where you are going and see the price, then confirm. It also mentions Divoox Driver for people with a motorbike or car, and Divoox Merchant for businesses. The video is in Spanish.',
+    },
+    dice: [
+      'Paso uno: descargas la app Divoox.',
+      'Paso dos: creas tu cuenta.',
+      'Paso tres: dices a dónde vas y ves el precio antes de pedir.',
+      'Paso cuatro: confirmas, y tu carrera va en camino.',
+      'Si tienes moto o carro, trabaja con Divoox Driver. Si tienes un negocio, véndelo con Divoox Merchant.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/sAJ_MOsbrNk',
+      facebook: 'https://www.facebook.com/reel/29279863785038376',
+      instagram: 'https://www.instagram.com/reel/DgnB07QhTSV/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7716191751433669919',
+    },
+  },
+  {
+    id: 'guayana-order-your-ride-now',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
+    fecha: '2026-12-05',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['cliente'],
+    guia: 'ordering/ride-moto',
+    segundos: 19,
+    es: {
+      titulo: 'Ya puedes pedir tu carrera en Divoox',
+      resumen:
+        'Los motorizados de Divoox ya están listos en la calle; descargas la app y pides tu carrera ahora mismo.',
+    },
+    en: {
+      titulo: 'You can now order your ride in Divoox',
+      resumen:
+        'Divoox riders are already on the street; download the app and order your ride right now. The video is in Spanish.',
+    },
+    dice: [
+      'Los motorizados de Divoox ya están listos en la calle de Ciudad Guayana.',
+      'Descarga la app y pide tu carrera ahora mismo.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/L4J6kNaCU-s',
+      facebook: 'https://www.facebook.com/reel/1177650248096218',
+      instagram: 'https://www.instagram.com/reel/DgkyJ4-J8sE/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7715868324504014093',
+    },
+  },
+  {
+    id: 'guayana-why-not-your-usual-rider',
+    ciudad: { zona: 'VE-BOL-GUAYANA', nombres: ['Guayana', 'Puerto Ordaz', 'San Félix'] },
+    fecha: '2026-12-04',
+    tipo: 'video',
+    idioma: 'es',
+    para: ['cliente'],
+    guia: 'ordering/ride-moto',
+    segundos: 39,
+    es: {
+      titulo: '¿Por qué a veces no te toca tu moto de siempre?',
+      resumen:
+        'La app busca al motorizado más cercano y libre. No es un rechazo: si tu moto de siempre no toma la carrera, no canceles y espera, que la app ya está buscando.',
+    },
+    en: {
+      titulo: 'Why you don’t always get your usual rider',
+      resumen:
+        'The app looks for the nearest available rider. It is not a rejection: if your usual rider does not take the trip, don’t cancel; wait, the app is already searching. The video is in Spanish.',
+    },
+    dice: [
+      '¿Por qué a veces no te toca tu moto de siempre? La app busca al motorizado más cercano y libre.',
+      'No es un rechazo. Si tu moto de siempre no toma la carrera, no canceles: espera, que la app ya está buscando.',
+    ],
+    enlaces: {
+      youtube: 'https://www.youtube.com/shorts/QMzu-Ux_MdQ',
+      facebook: 'https://www.facebook.com/reel/1852987445811345',
+      instagram: 'https://www.instagram.com/reel/DgiN3uShO-y/',
+      tiktok: 'https://www.tiktok.com/@divooxapp/video/7715497029937466655',
+    },
+  },
+  {
     id: 'tucani-first-ride-gift',
+    anunciaBono: true,
     ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
@@ -86,6 +216,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'tucani-motorbike-deliveries',
+    anunciaBono: true,
     ciudad: { zona: 'VE-MER-TUCANI', nombres: ['Tucaní'] },
     fecha: '2026-12-02',
     tipo: 'video',
@@ -208,6 +339,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'forgot-something-send-it',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -238,6 +370,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'ride-with-peace-of-mind',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -268,6 +401,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'no-more-haggling',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -298,6 +432,7 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
   },
   {
     id: 'first-ride-gift',
+    anunciaBono: true,
     fecha: '2026-11-30',
     tipo: 'video',
     idioma: 'es',
@@ -364,8 +499,10 @@ export const textoPieza = (v: VideoPublicado, idioma: Idioma): TextoPieza =>
   idioma === 'en' ? v.en : v.es;
 
 /** Las piezas que se recomiendan en un idioma: todas (las de otro idioma lo dicen en su resumen). */
-export const videosEnSuIdioma = (idioma: Idioma) =>
-  [...VIDEOS_PUBLICADOS].sort((a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma));
+export const videosEnSuIdioma = (idioma: Idioma, ahora: Date = new Date()) =>
+  [...videosVigentes(ahora)].sort(
+    (a, b) => Number(b.idioma === idioma) - Number(a.idioma === idioma),
+  );
 
 /** La pieza que explica una guía de Docs («seccion/guia»), si la hay (en cualquier idioma). */
 /** Sin tildes ni mayúsculas, para comparar nombres de ciudades. */
@@ -385,8 +522,18 @@ export const esParaQuien = (v: VideoPublicado, quien?: { zona?: string | null; t
   (!!quien?.zona && quien.zona === v.ciudad.zona) ||
   (!!quien?.texto && v.ciudad.nombres.some((n) => plano(quien.texto ?? '').includes(plano(n))));
 
-export const videoDeGuia = (guia: string, quien?: { zona?: string | null; texto?: string }) =>
-  VIDEOS_PUBLICADOS.find((v) => v.guia === guia && esParaQuien(v, quien)) ?? null;
+/** ¿Lo que escribió nombra la ciudad de la pieza? (con o sin tilde). */
+const nombraSuCiudad = (v: VideoPublicado, texto?: string) =>
+  !!v.ciudad && !!texto && v.ciudad.nombres.some((n) => plano(texto).includes(plano(n)));
+
+/**
+ * El video de una guía para quien mira. Si nombra una ciudad, primero el de ESA ciudad (aunque viva en
+ * otra); después el de su zona; si no, el general.
+ */
+export const videoDeGuia = (guia: string, quien?: { zona?: string | null; texto?: string }) => {
+  const suyas = videosVigentes().filter((v) => v.guia === guia && esParaQuien(v, quien));
+  return suyas.find((v) => nombraSuCiudad(v, quien?.texto)) ?? suyas[0] ?? null;
+};
 
 /** La página pública de la pieza en Docs. */
 export const paginaDePieza = (v: VideoPublicado, idioma: Idioma) =>
@@ -414,3 +561,9 @@ export const redesEnTexto = (idioma: Idioma) => {
   const n = REDES_SOCIALES.map((r) => r.nombre);
   return `${n.slice(0, -1).join(', ')} ${idioma === 'en' ? 'and' : 'y'} ${n.at(-1) ?? ''}`;
 };
+
+/** C-FIN-BONO-12DIC: las piezas que se pueden ofrecer hoy (sin las que prometen el regalo terminado). */
+export function videosVigentes(ahora: Date = new Date()): readonly VideoPublicado[] {
+  const bono = bonoBienvenidaVigente(ahora);
+  return VIDEOS_PUBLICADOS.filter((v) => bono || !v.anunciaBono);
+}

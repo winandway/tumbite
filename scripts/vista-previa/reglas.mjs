@@ -153,12 +153,40 @@ export function nombreDeAviso(url) {
 export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
 
 /**
- * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 24
- * horas sin subir nada suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
+ * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 2
+ * horas sin subir nada (24 hasta el 6 dic) suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
  * (`avisoStripe` lo crea en cada publicación). Los avisos que no son de vistas previas (los de otros
  * proyectos de la misma cuenta) nunca se tocan.
  */
-export const QUIETA_S = 24 * 3600;
+export const QUIETA_S = 2 * 3600;
+
+/**
+ * C-VISTAS-PREVIAS-QUIETA-2H (6 dic 2026, Gerencia): bajó de 24 a 2 horas, porque con 13 ramas abiertas
+ * a la vez el cupo de 16 se llenaba. Una vuelta de vista previa dura menos de una hora: el aviso de una
+ * rama quieta se suelta cuando tiene más de una hora (nunca en plena vuelta), sin esperar las tres horas
+ * de gracia de las ramas fusionadas.
+ */
+export const VUELTA_S = 3600;
+
+/**
+ * C-VISTAS-PREVIAS-PODADAS (6 dic 2026, Gerencia): main recibe las ramas REBASADAS (otros códigos de
+ * commit, mismos cambios), así que «adelante de main» de GitHub nunca daba 0 para una rama fusionada y
+ * su aviso no se soltaba: la poda salía en rojo sin borrar nada y Stripe llegó a 16 de 16. Una rama
+ * está entera en main cuando «git cherry main rama» no tiene ninguna línea «+» (cada cambio suyo ya
+ * está en main, aunque con otro código).
+ */
+export function ramaEnteraEnMain(salidaCherry) {
+  return !String(salidaCherry)
+    .split('\n')
+    .some((l) => l.startsWith('+'));
+}
+
+/**
+ * C-VISTAS-PREVIAS-PODADAS: con 14 de los 16 lugares ocupados (aviso temprano), la poda ya no espera
+ * las tres horas de gracia para las ramas enteras en main: suelta sus avisos antes de que una vista
+ * previa nueva no pueda abrirse. Con lugar de sobra, la gracia sigue igual.
+ */
+export const UMBRAL_PODA_APRETADA = TOPE_AVISOS_STRIPE - 2;
 
 export function planPodaAvisos(
   avisos,
@@ -179,16 +207,34 @@ export function planPodaAvisos(
   // llegó a 16 de 16 sin que la poda borrara ninguno.
   const siguen = existentes ? new Set(existentes) : null;
   const sinSubir = new Set(quietas);
+  const apretado = avisos.length >= tope - 2;
   const borrar = avisos
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
       if (nombre === null || nombre === propio) return false;
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
-      // Abierta: solo si lleva más de 24 horas sin subir nada (su aviso se rehace al volver a subir).
-      if (abiertas.has(nombre)) return sinSubir.has(nombre) && !reciente;
-      return !reciente || (siguen !== null && !siguen.has(nombre));
+      // Abierta: solo si lleva más de 2 horas sin subir nada (su aviso se rehace al volver a subir).
+      if (abiertas.has(nombre))
+        return sinSubir.has(nombre) && Number(a.created ?? 0) < ahora - VUELTA_S;
+      return apretado || !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);
+  // C-STRIPE-AVISOS-POR-ANTIGUEDAD (6 dic 2026): si aun así faltan lugares (muchas ramas vivas a la vez
+  // y avisos de otros servicios que nunca se tocan), se sueltan los avisos de vistas previas más viejos,
+  // de uno en uno, hasta dejar el margen. Nunca el propio ni uno de menos de tres horas: el aviso se
+  // rehace en la próxima subida de su rama.
+  const yaSale = new Set(borrar);
+  const sueltos = avisos
+    .filter((a) => {
+      const nombre = nombreDeAviso(a.url);
+      if (nombre === null || nombre === propio || yaSale.has(a.id)) return false;
+      return Number(a.created ?? 0) <= ahora - GRACIA_AVISOS_STRIPE_S;
+    })
+    .sort((x, y) => Number(x.created ?? 0) - Number(y.created ?? 0));
+  for (const a of sueltos) {
+    if (tope - (avisos.length - borrar.length) >= margen) break;
+    borrar.push(a.id);
+  }
   const libres = tope - (avisos.length - borrar.length);
   return { borrar, libres, alarma: libres < margen };
 }

@@ -59,7 +59,7 @@ describe('la ubicación de fondo no insiste', () => {
   it('con la sesión vencida se apaga y queda apagada', () => {
     expect(s).toMatch(/esSesionTerminada\(r, datos\)\)[\s\S]{0,250}fijarModoRastreo\('apagado'\)/);
     // Un 429 (freno) no pierde la lectura: queda en la cola para reintentar.
-    expect(s).toContain('r.status >= 500 || r.status === 429) fallo(cuerpo)');
+    expect(s).toContain('r.status >= 500 || r.status === 429) fallo(cuerpo, pendientes)');
   });
   it('si el servidor falla, el reintento espera cada vez más (no en cada lectura de 15 s)', () => {
     expect(s).toContain('esperaSondeo(');

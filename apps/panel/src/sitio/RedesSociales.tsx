@@ -56,9 +56,10 @@ export function SiguenosPie({ idioma }: { idioma: Idioma }) {
  * Franja discreta de la portada, arriba del pie: «Mira nuestros videos». C-CATALOGO-VIDEOS: debajo,
  * los tres videos más nuevos en el idioma de la página (del catálogo único).
  */
-export function FranjaVideos({ idioma }: { idioma: Idioma }) {
+export function FranjaVideos({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
   const t = enIdioma(TEXTOS_REDES, idioma);
-  const ultimos = videosEnSuIdioma(idioma).slice(0, 3);
+  // C-FIN-BONO-12DIC: sin las piezas que prometen el regalo terminado.
+  const ultimos = videosEnSuIdioma(idioma, ahora).slice(0, 3);
   return (
     <section className="franja-videos" aria-labelledby="franja-videos-titulo">
       <div>

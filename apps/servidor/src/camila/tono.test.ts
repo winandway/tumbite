@@ -1,7 +1,7 @@
 import { formatoDeChat } from './formatoChat';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { aHtml, usarTransporteCorreo } from '../correo';
 import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
 import { trozosDeMensaje } from '@tumbite/compartido';
@@ -292,6 +292,14 @@ describe('C-CAMILA-TONO: la conversación que leyó Richard, arreglada', () => {
 });
 
 describe('C-CAMILA-ENLACE-GUIA: toda respuesta que sale de una guía termina con su enlace', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   const rutasDe = (t: string) =>
     [...t.matchAll(/https:\/\/divoox\.com(?:\/es)?\/docs\/([a-z0-9/-]+)/g)].map((m) => m[1]);
 
@@ -531,5 +539,56 @@ describe('C-CAMILA-VISITANTE: sin IA también se contesta la primera pregunta de
       /No estoy segura|not sure I understood|asistente virtual|virtual assistant/i,
     );
     expect(texto.split('\n').at(-1)).toMatch(/docs\/ordering\/where-divoox-works$/);
+  });
+});
+
+// C-CODIGO-LLEGA (6 dic 2026): «no me llega el código» se contesta con «Verificar por WhatsApp» y la
+// guía, desde el código, sin abrir un reporte de fallo ni llamar al modelo.
+describe('C-CODIGO-LLEGA: Camila y «no me llega el código»', () => {
+  it('reconoce la queja en los dos idiomas y no confunde otras', async () => {
+    const { noLeLlegaElCodigo } = await import('./codigoNoLlega');
+    for (const t of [
+      'no me llega el código',
+      'Hola, no me ha llegado el SMS',
+      'el codigo no me llega',
+      'nunca me llegó el código de verificación',
+      "I didn't get the code",
+      'the code never arrives',
+      'not receiving the text',
+    ])
+      expect(noLeLlegaElCodigo(t), t).toBe(true);
+    for (const t of [
+      '¿cómo pido una moto?',
+      'quiero un código de descuento',
+      'my order never arrived',
+    ])
+      expect(noLeLlegaElCodigo(t), t).toBe(false);
+  });
+
+  it('contesta «Verificar por WhatsApp» con la guía, sin reporte de fallo y sin modelo', async () => {
+    const e = await escenario();
+    let llamoAlModelo = false;
+    modelo(async () => {
+      llamoAlModelo = true;
+      return { partes: [{ text: 'no' }], entrada: 1, salida: 1 };
+    });
+    const r = (await e.decir('no me llega el código')).datos.respuesta as string;
+    expect(r).toContain('«Verificar por WhatsApp»');
+    expect(r).toContain('desde el mismo número de tu cuenta');
+    expect(r.split('\n').at(-1)).toBe(
+      'Ver la guía con capturas → https://divoox.com/es/docs/account/verify-your-phone',
+    );
+    expect(r.toLowerCase()).not.toContain('asistente virtual');
+    expect(llamoAlModelo).toBe(false);
+    const reportes = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_reportes_fallo').first<{
+      n: number;
+    }>();
+    expect(Number(reportes?.n ?? 0)).toBe(0);
+    const en = (await e.decir("I didn't get the code", e.cliente.token, 'en')).datos
+      .respuesta as string;
+    expect(en).toContain('“Verify with WhatsApp”');
+    expect(en.split('\n').at(-1)).toBe(
+      'See the guide with screenshots → https://divoox.com/docs/account/verify-your-phone',
+    );
   });
 });

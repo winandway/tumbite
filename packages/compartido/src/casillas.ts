@@ -129,6 +129,18 @@ const NOMBRE_PERMITIDO = /^[\p{L}\p{M}' ’-]+$/u;
 export const nombreLimpio = (texto: string) => texto.trim().replace(/\s+/g, ' ');
 
 /**
+ * C-NOMBRE-PROPIO (6 dic 2026, Gerencia): un nombre guardado en mayúsculas o en minúsculas se muestra
+ * con mayúscula inicial en cada palabra («YUSWALDO» → «Yuswaldo», «maría josé» → «María José»).
+ */
+export const nombrePropio = (texto: string) =>
+  nombreLimpio(texto)
+    .toLocaleLowerCase('es')
+    .replace(
+      /(^|[\s'-])(\p{L})/gu,
+      (_t, antes: string, letra: string) => antes + letra.toLocaleUpperCase('es'),
+    );
+
+/**
  * Por qué el nombre no sirve, en palabras; null si está bien. `completo`: pide nombre Y apellido
  * (dos palabras, cada una con al menos dos letras), como en «Nombre y apellido».
  */

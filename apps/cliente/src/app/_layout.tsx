@@ -10,6 +10,7 @@ import {
   registrarAtrapaFallos,
   useFuentesDivoox,
   HojaFoto,
+  PermisosAvisosExplicados,
   PreguntaLugar,
   fijarDetectorDeLugar,
   fijarMedidorMeta,
@@ -65,7 +66,7 @@ export default function Raiz() {
   if (!fuentes) return null;
   return (
     <SafeAreaProvider>
-      <SesionProvider roles={['cliente']}>
+      <SesionProvider roles={['cliente']} explicarPermisos="avisos">
         <CarritoProvider>
           <StatusBar style="dark" />
           {/* C-MIRAR-SIN-CUENTA: sin cuenta se mira; cada pantalla de la cuenta la pide (ConCuenta). */}
@@ -77,6 +78,8 @@ export default function Raiz() {
             <Stack screenOptions={{ headerShown: false }} />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
             <HojaFoto />
+            {/* C-AVISOS-PARA-TODOS: para qué son los avisos, antes de la ventana del sistema. */}
+            <PermisosAvisosExplicados app="cliente" />
           </SobreLosBotones>
         </CarritoProvider>
       </SesionProvider>

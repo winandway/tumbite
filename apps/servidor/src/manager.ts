@@ -14,7 +14,7 @@ import { notificar } from './notificaciones';
 import { ErrorStripe, crearStripe, type Stripe } from './stripe';
 import { guardarError } from './errores';
 import { ErrorDatos } from './validar';
-import { aceptarSiEsAutomatico, soltarPedido } from './rutas/operacion';
+import { aceptarSiEsAutomatico } from './rutas/operacion';
 import { aplicarAjuste } from './rutas/pedidos';
 
 /**
@@ -30,7 +30,7 @@ export const REGLAS = {
   recordatorio2: 3,
   /** Cancelación con devolución automática del dinero. */
   cancelar: 6,
-  /** Minutos sin señal del repartidor (con pedido asignado y sin haber llegado): se reasigna. */
+  /** Minutos sin señal del repartidor (con pedido y sin llegar): solo avisa, nunca se lo quita. */
   repartidorPerdido: 10,
   /** Minutos que tiene el cliente para decidir sobre un plato agotado; después se quita solo. */
   ajusteSinRespuesta: 5,
@@ -361,33 +361,43 @@ export async function vigilarPedidos(env: Env, db: D1Database, pedidoId?: string
     }
   }
 
-  // Repartidor perdido: aceptó, no ha llegado al restaurante y su celular lleva 10 minutos sin
-  // mandar ubicación. Se le quita el pedido y vuelve a la fila de ofertas; se avisa al equipo.
-  const { results: perdidos } = await db
+  // C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): la falta de señal NUNCA le quita un pedido
+  // aceptado al conductor (antes, a los 10 minutos sin ubicación, se le quitaba y se ofrecía a otro).
+  // Solo cambia de conductor si él lo suelta, si soporte lo pasa o si se cancela. A los 10 minutos sin
+  // ubicación: UN aviso informativo al conductor («¿Sigues en camino?») y UN correo al equipo para que
+  // lo mire. La marca de la bitácora (única por pedido y evento) evita repetirlos.
+  const { results: sinSenal } = await db
     .prepare(
       `SELECT p.id, p.repartidor_id AS repartidor, r.nombre AS restaurante
        FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id JOIN repartidores d ON d.usuario_id = p.repartidor_id
        WHERE p.estado IN ('aceptado','listo') AND p.repartidor_id IS NOT NULL
        AND d.ubicacion_en <= datetime('now', ?)
-       AND NOT EXISTS (SELECT 1 FROM hitos_pedido h WHERE h.pedido_id = p.id AND h.hito = 'llego_restaurante')${solo}
+       AND NOT EXISTS (SELECT 1 FROM hitos_pedido h WHERE h.pedido_id = p.id AND h.hito = 'llego_restaurante')
+       AND NOT EXISTS (SELECT 1 FROM bitacora_pedidos b WHERE b.pedido_id = p.id AND b.evento = 'repartidor_sin_senal')${solo}
        LIMIT 20`,
     )
     .bind(`-${REGLAS.repartidorPerdido} minutes`, ...(pedidoId ? [pedidoId] : []))
     .all<{ id: string; repartidor: string; restaurante: string }>();
-  for (const p of perdidos) {
-    // C-AVISOS-COMIDA: el conductor sabe por qué se le quitó (antes solo se enteraba el equipo).
-    if (await soltarPedido(db, p.id, p.repartidor, 'perdido'))
-      await avisarPasoComida(env, db, p.id, 'soltado_sin_senal', p.repartidor);
-    await anotarEvento(db, p.id, 'repartidor_perdido', `${REGLAS.repartidorPerdido} min sin señal`);
+  for (const p of sinSenal) {
+    if (
+      !(await anotarEvento(
+        db,
+        p.id,
+        'repartidor_sin_senal',
+        `${REGLAS.repartidorPerdido} min sin señal (sigue asignado)`,
+      ))
+    )
+      continue;
     resumen.perdidos++;
+    await avisarPasoComida(env, db, p.id, 'sin_senal_sigue', p.repartidor);
     const corto = p.id.slice(0, 6).toUpperCase();
     for (const para of await correosEquipo(env, 'pedidos'))
       await enviarCorreo(env, {
         de: 'avisos',
         para,
-        asunto: `Pedido #${corto}: el repartidor se perdió, se volvió a ofrecer`,
-        texto: `El repartidor del pedido #${corto} de ${p.restaurante} llevaba ${REGLAS.repartidorPerdido} minutos sin mandar su ubicación y no había llegado al restaurante. Se le quitó el pedido y se está ofreciendo a otros.`,
-      }).catch((e: unknown) => console.error('manager: correo repartidor perdido', e));
+        asunto: `Pedido #${corto}: el repartidor lleva ${REGLAS.repartidorPerdido} min sin señal`,
+        texto: `El repartidor del pedido #${corto} de ${p.restaurante} lleva ${REGLAS.repartidorPerdido} minutos sin mandar su ubicación y no ha llegado al restaurante. El pedido SIGUE siendo suyo (la falta de señal nunca quita un pedido). Si hace falta, llámalo; solo soporte puede pasarlo a otro conductor desde la ficha del pedido.`,
+      }).catch((e: unknown) => console.error('manager: correo repartidor sin señal', e));
   }
 
   const { results: solos } = await db

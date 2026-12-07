@@ -227,7 +227,10 @@ async function ubicacion(): Promise<{ lat: number; lng: number } | null> {
 
 /** C-FLEX-MAPAS / C-ELEGIR-MAPAS: el repartidor elige su app de mapas (pieza única comoLlegar). */
 function navegar(lat: number | null, lng: number | null, direccion: string, t?: Textos) {
-  comoLlegar({ lat, lng, direccion }, t ? { titulo: t.elegirMapa, cancelar: t.cancelar } : 'es');
+  void comoLlegar(
+    { lat, lng, direccion },
+    t ? { titulo: t.elegirMapa, cancelar: t.cancelar, recordamos: t.recordamosMapa } : 'es',
+  );
 }
 
 const fecha = (f: string) => new Date(`${f.replace(' ', 'T')}${f.includes('Z') ? '' : 'Z'}`);

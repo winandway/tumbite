@@ -618,10 +618,11 @@ describe('Paradas de un viaje (C-VIAJE-PARADAS)', () => {
       .viaje;
     await c.paso(id, 'llegue');
     await c.paso(id, 'iniciar', { pin: viaje.pin });
-    // Otro conductor no puede marcar ni saltar las paradas de este viaje.
+    // Otro conductor no puede marcar ni saltar las paradas de este viaje: el servidor lo rechaza con
+    // el código propio de C-UN-VIAJE-UN-CONDUCTOR (409 `viaje_no_es_tuyo`).
     const intruso = await conductorDeMoto(m, PARADA, 'US-FL-MIAMI', 'carro');
-    expect(await intruso.paso(id, 'paradas/1/llegue')).toBe(404);
-    expect(await intruso.paso(id, 'paradas/1/saltar')).toBe(404);
+    expect(await intruso.paso(id, 'paradas/1/llegue')).toBe(409);
+    expect(await intruso.paso(id, 'paradas/1/saltar')).toBe(409);
     await mover(m, c.id, PARADA);
     expect(await c.paso(id, 'paradas/1/llegue')).toBe(200);
     // Se quedó tres horas «en la parada»: se cobran 10 minutos (a 50), no tres horas.

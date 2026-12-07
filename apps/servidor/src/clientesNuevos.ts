@@ -1,6 +1,7 @@
 import type { BonoBienvenida } from '@tumbite/compartido';
 import { CUENTA_REAL_SQL, SQL_GASTADO, leerRegaloTodas } from './regaloTodas';
 import { huellaTelefono } from './regalosDivoox';
+import { corteBono, motivoFinBono } from './finBono';
 import { ORIGEN_SQL, type OrigenCampana } from './rutas/campana';
 
 /**
@@ -134,7 +135,7 @@ export async function leerClientesNuevos(
         `SELECT u.id, u.nombre, datetime(u.creado_en, ?1) AS alta, u.zona_id AS zona,
                 ${NOMBRE_CIUDAD_SQL} AS ciudad, ${SIN_SERVICIO_SQL} AS sin_servicio,
                 ${ORIGEN_SQL} AS origen,
-                u.telefono, u.telefono_canonico,
+                u.telefono, u.telefono_canonico, u.creado_en AS creado,
                 CASE WHEN u.telefono_verificado_en IS NOT NULL THEN 1 ELSE 0 END AS verificado,
                 COALESCE(u.activo, 1) AS activo,
                 EXISTS (SELECT 1 FROM saldo_bienvenida_pendiente bp WHERE bp.cliente_id = u.id) AS en_espera,
@@ -202,6 +203,7 @@ export async function leerClientesNuevos(
     origen: OrigenCampana;
     telefono: string | null;
     telefono_canonico: string | null;
+    creado: string | null;
     verificado: number;
     activo: number;
     en_espera: number;
@@ -238,6 +240,8 @@ export async function leerClientesNuevos(
 /** Lo que hace falta de cada cliente para decir su regalo de bienvenida (la lista y la ficha). */
 export type FilaBono = {
   id: string;
+  /** C-FIN-BONO-12DIC: cuándo nació la cuenta (UTC, como lo guarda la base). */
+  creado?: string | null;
   zona: string | null;
   telefono: string | null;
   telefono_canonico: string | null;
@@ -257,6 +261,7 @@ export async function bonosDeClientes(
   lista: FilaBono[],
 ): Promise<Map<string, BonoBienvenida>> {
   const cfg = await leerRegaloTodas(db);
+  const corte = await corteBono(db, 'clientes');
   // ¿Cabe todavía un regalo? El de todas las cuentas (su presupuesto) y el de cada ciudad (presupuesto
   // y tope de 24 horas). Si ninguno cabe, el regalo NO llega solo: la pantalla lo dice (nunca «en camino»).
   const zonas = [...new Set(lista.map((f) => f.zona).filter((z): z is string => !!z))];
@@ -324,6 +329,9 @@ export async function bonosDeClientes(
         fecha: f.regalo_fecha,
         manual: false,
       };
+    // C-FIN-BONO-12DIC: desde el corte (o con el plazo vencido) ya no le llega, y así se dice.
+    const fin = motivoFinBono(f.creado, corte);
+    if (fin) return { estado: 'sin_derecho', motivo: fin };
     const hayCiudad = !!f.zona && ciudadCabe.has(f.zona);
     if (!cfg.activo && !hayCiudad) return { estado: 'sin_derecho', motivo: 'regalo_apagado' };
     if (!f.verificado)
@@ -347,7 +355,7 @@ export async function bonosDeClientes(
 /** Las columnas de `FilaBono` sobre `u` (usuarios), con la fecha del regalo corrida por `corrimiento`. */
 export const COLUMNAS_BONO_SQL = (
   corrimiento: string,
-) => `u.id, u.zona_id AS zona, u.telefono, u.telefono_canonico,
+) => `u.id, u.zona_id AS zona, u.telefono, u.telefono_canonico, u.creado_en AS creado,
   CASE WHEN u.telefono_verificado_en IS NOT NULL THEN 1 ELSE 0 END AS verificado,
   EXISTS (SELECT 1 FROM saldo_bienvenida_pendiente bp WHERE bp.cliente_id = u.id) AS en_espera,
   datetime((SELECT l.creado_en FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida' ORDER BY l.creado_en LIMIT 1), '${corrimiento}') AS regalo_fecha,

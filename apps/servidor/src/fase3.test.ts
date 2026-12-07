@@ -647,7 +647,7 @@ describe('Fase 3 · despacho con tiempo real y recuperación', () => {
     ).toEqual({ estado: 'vencida' });
   });
 
-  it('un conductor que pierde la señal no deja el viaje secuestrado', async () => {
+  it('C-UN-VIAJE-UN-CONDUCTOR: un conductor que pierde la señal NO pierde el viaje aceptado', async () => {
     const { m, cliente } = await escenario();
     const c = await conductor(m);
     const op = await operacion(m, cliente.id);
@@ -668,14 +668,13 @@ describe('Fase 3 · despacho con tiempo real y recuperación', () => {
       "UPDATE viajes SET asignado_en = datetime('now', '-10 minutes') WHERE operacion_id = ?",
       op,
     );
-    const r = await repartirOperaciones(undefined, m.DB);
-    expect(r.liberados).toBe(1);
+    await repartirOperaciones(undefined, m.DB);
     expect(
       await uno(m, 'SELECT estado_general, conductor_id FROM operaciones WHERE id = ?', op),
-    ).toEqual({ estado_general: 'buscando', conductor_id: null });
+    ).toEqual({ estado_general: 'asignada', conductor_id: c.id });
     expect(
       await uno(m, 'SELECT resultado FROM asignaciones_operacion WHERE operacion_id = ?', op),
-    ).toEqual({ resultado: 'liberada_sistema' });
+    ).toEqual({ resultado: null });
     expect(await inconsistencias(m)).toEqual([]);
   });
 });

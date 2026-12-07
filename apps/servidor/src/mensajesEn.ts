@@ -5,9 +5,11 @@ import { MENSAJES_EN_REGALOS } from './mensajesEnRegalos';
 import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
+import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
+import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 
 /**
  * Los mensajes que el servidor le muestra a la persona, en inglés (el idioma principal de
@@ -16,6 +18,32 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-PANICO-ANTES-DE-ACTIVAR
+  [
+    'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
+    'This zone has no panic contact: add one before activating drivers.',
+  ],
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES y C-CUPOS-REGALO-ZONA
+  [
+    'Esta ciudad todavía no recibe conductores. Te avisamos apenas abra.',
+    "This city isn't taking drivers yet. We'll let you know as soon as it opens.",
+  ],
+  [
+    'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+    'This city is not taking drivers yet: it needs its panic contact (Zones).',
+  ],
+  ['Ese cupo no existe.', 'That quota does not exist.'],
+  [
+    'Ese regalo pasa el máximo permitido de Divoox por persona.',
+    'That gift is over the maximum Divoox allows per person.',
+  ],
+  // C-PUNTOS-POR-COMISION
+  ['Ese hito no existe.', 'That milestone does not exist.'],
+  [
+    'La moneda va en tres letras (USD, VES, COP, PEN).',
+    'The currency goes in three letters (USD, VES, COP, PEN).',
+  ],
+  ['El mes va como AAAA-MM.', 'The month goes as YYYY-MM.'],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
@@ -263,11 +291,13 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-PERMISOS-FINOS (MON-5): los del equipo interno viven en su propio archivo.
   ...MENSAJES_EN_EQUIPO,
   ...MENSAJES_EN_REGALOS,
+  ...MENSAJES_EN_CELULAR,
   ...MENSAJES_EN_SALDO_CLIENTE,
   ...MENSAJES_EN_LINEAS,
   ...MENSAJES_EN_CLASIFICAR,
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_BANNERS,
+  ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
@@ -724,6 +754,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'This request is missing its key. Please update the app.',
   ],
   ['Este viaje ya no está asignado a ti.', 'This trip is no longer assigned to you.'],
+  [
+    'Esta carrera ya no es tuya. No vayas a la recogida.',
+    'This ride is no longer yours. Don’t go to the pickup.',
+  ],
+  [
+    'Este envío ya no es tuyo. No vayas a la recogida.',
+    'This delivery is no longer yours. Don’t go to the pickup.',
+  ],
   ['Otro conductor ya tomó este viaje.', 'Another driver already took this trip.'],
   ['Este viaje ya no se puede soltar.', 'This trip can no longer be released.'],
   [
@@ -2843,6 +2881,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'The price expired. Get a new quote for the ride.',
   ],
   ['Ya tienes un viaje en curso.', 'You already have a ride in progress.'],
+  [
+    'El viaje ya empezó: ya no se puede cambiar de conductor.',
+    'The ride already started: you can’t change drivers anymore.',
+  ],
+  [
+    'Este viaje ya no tiene conductor asignado. Actualiza la pantalla.',
+    'This ride no longer has a driver assigned. Refresh the screen.',
+  ],
   ['Ese viaje no existe.', 'That ride doesn’t exist.'],
   [
     'El viaje ya empezó: ya no se puede cancelar desde la app.',
@@ -2948,6 +2994,24 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
     'This driver did not allow automated review: a person reviews the plate.',
+  ],
+  // C-GERENTE-CONTACTO: «Datos para mi equipo».
+  [
+    'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
+    'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',
+  ],
+  [
+    'Ese número no parece un teléfono válido.',
+    "That number doesn't look like a valid phone number.",
+  ],
+  ['Elige tu banco de la lista.', 'Pick your bank from the list.'],
+  [
+    'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
+    'Enter the ID or RIF with its letter, for example V-12345678.',
+  ],
+  [
+    'Solo un Gerente de Zona puede cargar los datos para su equipo.',
+    'Only a Zone Manager can enter the details for their team.',
   ],
 ]);
 

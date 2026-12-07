@@ -36,6 +36,8 @@ type Zona = {
   fotoPuertaObligatoria: boolean;
   responsableNombre?: string;
   responsableTelefono?: string;
+  /** C-PANICO-ANTES-DE-ACTIVAR: la zona de la que se copió el responsable (vacío = el propio). */
+  responsableHeredadoDe?: string;
   /** C-TERRITORIO-OFICIAL: el municipio oficial donde cae su centro. */
   municipio?: { pcode: string; nombre: string; entidad: { pcode: string; nombre: string } } | null;
   /** C-ZONA-MUNICIPIO: el que eligió el equipo (o el oficial) y su clave para el filtro. */
@@ -160,6 +162,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
   );
   // Cada respuesta nueva arranca el aviso de cero (la clave de la pieza).
   const vueltas = useRef(0);
+  const [pidePanico, setPidePanico] = useState<{ zona: string; vez: number } | null>(null);
   // C-ZONA-MUNICIPIO: el filtro por municipio, guardado por empleado (C-FILTROS-GUARDADOS).
   const pref = usePreferencias('zonas', { municipio: '' });
   const filtro = pref.valores.municipio ?? '';
@@ -197,8 +200,22 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
       const r = await pedir<unknown>('PATCH', `/datos/admin/zonas/${z.id}`, { activa: !z.activa });
       const paso = pasoDeRespuesta(r);
       if (!z.activa && paso) setPasaron({ zona: z.id, paso, vez: (vueltas.current += 1) });
+      // C-PANICO-ANTES-DE-ACTIVAR: encendida sin responsable (todavía sin conductores): se pide ya.
+      if (
+        !z.activa &&
+        typeof r === 'object' &&
+        r !== null &&
+        (r as { sinResponsablePanico?: boolean }).sinResponsablePanico
+      )
+        setPidePanico({ zona: z.id, vez: (vueltas.current += 1) });
       await cargar();
     } catch (e) {
+      // C-PANICO-ANTES-DE-ACTIVAR: con conductores y sin responsable no se enciende: se pide el celular
+      // en la misma zona (casilla enfocada), no abajo de la página.
+      if (e instanceof ErrorApi && e.campo === 'responsableTelefono') {
+        setPidePanico({ zona: z.id, vez: (vueltas.current += 1) });
+        return;
+      }
       setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
     }
   }
@@ -348,7 +365,19 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
               yaUsados={usadosEn(z.pais)}
               alGuardar={cargar}
             />
-            <ResponsableZona zona={z} cuenta={usuario.id} idioma={idioma} alGuardar={cargar} />
+            <ResponsableZona
+              zona={z}
+              cuenta={usuario.id}
+              idioma={idioma}
+              alGuardar={cargar}
+              heredadoDe={
+                z.responsableHeredadoDe
+                  ? (zonas.find((o) => o.id === z.responsableHeredadoDe)?.nombre ??
+                    z.responsableHeredadoDe)
+                  : ''
+              }
+              pedido={pidePanico?.zona === z.id ? pidePanico.vez : 0}
+            />
             {conAreas === z.id && <AreasCiudad zona={z} usuario={usuario} idioma={idioma} />}
           </li>
         ))}

@@ -350,6 +350,9 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
       carreras: 0,
       activo: false,
       vistoEn: null,
+      // C-EQUIPO-CONTACTAR: sin ubicación (el mapa de calles cambiaría la captura en cada corrida).
+      vehiculo: null,
+      ubicacion: null,
       ...extra,
     });
     await page.route('**/datos/repartidor/invitaciones', (r) =>
@@ -379,6 +382,7 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
             personas: [
               persona('p-listo', {
                 nombre: en() ? 'Alex Example' : 'Ana Ejemplo',
+                vehiculo: { tipo: 'carro', placa: 'EJE123', marca: 'Toyota', modelo: 'Corolla' },
                 aprobado: true,
                 conectado: true,
                 puede: true,
@@ -388,6 +392,7 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
               }),
               persona('p-falta-on', {
                 nombre: en() ? 'Ben Sample' : 'Beto Muestra',
+                vehiculo: { tipo: 'moto', placa: 'MOT45', marca: 'Motos Divoox', modelo: 'M150' },
                 conectado: true,
                 faltan: [
                   { clave: 'documento', quien: 'conductor' },
@@ -517,6 +522,162 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await enteraEnPantalla(page, seccion);
     await quieta(page);
     await expect(seccion).toHaveScreenshot('panel-tabulador-gerente.png');
+  });
+
+  // C-GERENTE-CONTACTO (6 dic 2026): «Tu Gerente de Zona» en Driver (Mi equipo y el inicio del conductor
+  // nuevo), Soporte Divoox sin Gerente y «Datos para mi equipo» en el panel. Datos fijos y neutros: en
+  // español, pago móvil (Venezuela); en inglés, lo que el Gerente acepta en persona (Estados Unidos).
+  const miGerenteEjemplo = (nuevo: boolean) => ({
+    tipo: 'gerente',
+    nuevo,
+    gerente: {
+      nombre: en() ? 'Megan Ross' : 'Mariana Rojas',
+      iniciales: 'MR',
+      esUsted: false,
+      conductores: 48,
+      pais: en() ? 'US' : 'VE',
+      telefono: en() ? '(248) 555-0100' : '0412-000-0000',
+      telefonoUrl: 'tel:+10000000000',
+      whatsappUrl: 'https://wa.me/10000000000',
+      grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+      venta: {
+        direccion: en()
+          ? '120 Main Street, Suite 3, across from the square'
+          : 'Calle Principal 120, local 3, frente a la plaza',
+        lat: null,
+        lng: null,
+        horario: en()
+          ? 'Monday to Saturday, 8:00 AM to 6:00 PM'
+          : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+      },
+      pagoMovil: en()
+        ? null
+        : {
+            banco: '0000',
+            bancoNombre: 'Banco de ejemplo',
+            telefono: '0412-000-0000',
+            documento: 'V-00000000',
+          },
+      formasPago: en() ? ['efectivo', 'tarjeta'] : [],
+    },
+  });
+  const miembroEjemplo = () => ({
+    codigo: 'EJEMPLO01',
+    enlace: 'https://divoox.com/join/EJEMPLO01',
+    ganado: 0,
+    invitados: [],
+    yaInvitado: true,
+    miEquipo: {
+      nombre: en() ? 'Sample Team' : 'Equipo Ejemplo',
+      lider: en() ? 'Megan' : 'Mariana',
+    },
+    equipo: null,
+  });
+
+  test('driver-tu-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/mi-gerente', (r) =>
+      r.fulfill({ json: miGerenteEjemplo(false) }),
+    );
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({ json: miembroEjemplo() }),
+    );
+    await page.goto('/driver/equipo');
+    const tarjeta = page.getByTestId('tu-gerente');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-tu-gerente.png');
+  });
+
+  test('driver-inicio-tu-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/mi-gerente', (r) =>
+      r.fulfill({ json: miGerenteEjemplo(true) }),
+    );
+    await page.goto('/driver');
+    const tarjeta = page.getByTestId('inicio-tu-gerente');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-inicio-tu-gerente.png');
+  });
+
+  test('driver-tu-gerente-soporte', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/mi-gerente', (r) =>
+      r.fulfill({ json: { tipo: 'soporte', nuevo: false, gerente: null } }),
+    );
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({ json: { ...miembroEjemplo(), miEquipo: null, yaInvitado: false } }),
+    );
+    await page.goto('/driver/equipo');
+    const tarjeta = page.getByTestId('tu-gerente-soporte');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-tu-gerente-soporte.png');
+  });
+
+  test('panel-datos-equipo', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page
+      .context()
+      .addCookies([{ name: 'tumbite_sesion', value: c.token, domain: 'localhost', path: '/' }]);
+    await page.route('**/datos/gerente-zona/datos-equipo', (r) =>
+      r.fulfill({
+        json: {
+          zona: {
+            id: 'XX-EJEMPLO',
+            nombre: en() ? 'Sample City' : 'Ciudad Ejemplo',
+            pais: en() ? 'US' : 'VE',
+          },
+          pagoMovilDelPais: !en(),
+          conductores: 48,
+          incompleto: false,
+          datos: {
+            telefono: en() ? '(248) 555-0100' : '0412-000-0000',
+            whatsapp: en() ? '(248) 555-0100' : '0412-000-0000',
+            grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+            venta: {
+              direccion: en()
+                ? '120 Main Street, Suite 3, across from the square'
+                : 'Calle Principal 120, local 3, frente a la plaza',
+              lat: null,
+              lng: null,
+              horario: en()
+                ? 'Monday to Saturday, 8:00 AM to 6:00 PM'
+                : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+            },
+            pagoMovil: en()
+              ? null
+              : { banco: '0102', telefono: '0412-000-0000', documento: 'V-00000000' },
+            formasPago: en() ? ['efectivo', 'tarjeta'] : [],
+            actualizadoEn: '2026-12-01 10:00:00',
+          },
+        },
+      }),
+    );
+    await page.route('**/datos/gerente-zona/tabulador', (r) =>
+      r.fulfill({
+        json: {
+          zonas: [
+            {
+              zona: { id: 'XX-EJEMPLO', nombre: 'Ejemplo', moneda: 'USD' },
+              salida: { nombre: '' },
+              sectores: [],
+              propuestas: [],
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto(`${en() ? '' : '/es'}/panel/team-details`);
+    const seccion = page.getByTestId('datos-equipo');
+    await expect(page.getByTestId('datos-equipo-previa')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(seccion).toHaveScreenshot('panel-datos-equipo.png');
   });
 
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
@@ -1003,5 +1164,82 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
     await caja.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-tercero-recogida.png', { mask: tapar(page) });
+  });
+});
+
+/**
+ * C-MAPA-SIN-SENAL (6 dic 2026): la tarjeta «Descarga el mapa de tu zona para no perderte sin señal»
+ * del inicio de Driver al conectarse, y los mismos pasos en Ayuda → «Mapa sin señal». Sin ciudades:
+ * la zona la marca el conductor en Google Maps. De estas referencias salen las capturas de Docs
+ * (scripts/docs/capturas-mapa-sin-senal.mjs).
+ */
+/**
+ * Una cuenta recién creada no tiene ciudad ni contestó el aviso de IA: «¿Dónde vives?» y «Cómo
+ * revisamos tus documentos» taparían el inicio (como en neutro.mjs y capturas-tarifa-servicio.mjs).
+ */
+async function conCiudad(
+  p: Page,
+  request: import('@playwright/test').APIRequestContext,
+  c: { token: string },
+) {
+  const r = await request.post('/datos/conductor/aviso-ia', {
+    headers: { authorization: `Bearer ${c.token}` },
+    data: { acepto: true, plataforma: 'web', desde: 'aviso' },
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+  await p.addInitScript(() => {
+    const leer = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (llave: string) {
+      if (String(llave).startsWith('divoox.lugar-preguntado.')) return '1';
+      return leer.call(this, llave);
+    };
+  });
+  await p.route('**/datos/cuentas/lugar', async (r) => {
+    if (r.request().method() !== 'GET') return r.fallback();
+    const real = await r.fetch();
+    const d = (await real.json()) as Record<string, unknown>;
+    return r.fulfill({ response: real, json: { ...d, falta: false } });
+  });
+}
+
+test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
+  test('driver-mapa-sin-senal', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await conCiudad(page, request, c);
+    // Conectado, como queda al tocar «Conectarse»: se toma el estado real y solo se enciende.
+    await page.route('**/datos/repartidor/estado', async (r) => {
+      const real = await r.fetch();
+      const d = (await real.json()) as Record<string, unknown>;
+      await r.fulfill({ response: real, json: { ...d, conectado: true } });
+    });
+    await page.goto('/driver');
+    await expect(page.getByTestId('mapa-sin-senal')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    const tarjeta = page.getByTestId('mapa-sin-senal');
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-mapa-sin-senal.png');
+    // Se cierra con la X y no vuelve al recargar.
+    await page.getByTestId('mapa-sin-senal-cerrar').click();
+    await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('pestana-cuenta')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
+  });
+
+  test('driver-ayuda-mapa-sin-senal', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await conCiudad(page, request, c);
+    await page.goto('/driver');
+    await page.getByTestId('pestana-cuenta').click({ timeout: 60_000 });
+    await page.getByText(en() ? 'Help' : 'Ayuda', { exact: true }).click();
+    await page.getByTestId('ayuda-mapa-sin-senal').click({ timeout: 30_000 });
+    const pasos = page.getByTestId('ayuda-mapa-sin-senal-pasos');
+    await expect(pasos).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(pasos).toHaveScreenshot('driver-ayuda-mapa-sin-senal.png');
   });
 });

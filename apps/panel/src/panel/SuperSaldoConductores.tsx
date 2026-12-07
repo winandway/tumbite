@@ -11,6 +11,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
+import { CuposCampana } from './CuposCampana';
 import { pedir } from './api';
 
 /**
@@ -372,6 +373,8 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
             }}
             setError={setError}
           />
+          {/* C-CUPOS-REGALO-ZONA: los cupos de campaña de la ciudad, con su contador. */}
+          <CuposCampana key={`cupos-${ciudad.zonaId}`} zonaId={ciudad.zonaId} idioma={idioma} />
         </>
       ) : null}
     </div>

@@ -62,6 +62,8 @@ const FINANZAS = [
   'saldo-clientes',
   // C-SALDO-BIENVENIDA / C-SALDO-MASIVO: los regalos automáticos del Saldo Divoox.
   'saldo-regalos',
+  // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.
+  'campana-cupos',
   // C-REFERIDOS-EQUIPOS: los programas de referidos y los equipos.
   'referidos-programas',
   'equipos',
@@ -71,6 +73,8 @@ const FINANZAS = [
   'lineas-invitaciones',
   // C-GERENTE-ZONA: los Gerentes de Zona, sus porcentajes y sus liquidaciones, como los equipos.
   'gerentes-zona',
+  // C-CONTRATO-FIRMA: los contratos de los Gerentes de Zona (su aporte y sus ganancias), como ellos.
+  'contratos',
   'comercios-equipo',
   'regalo-conductor-nuevo',
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio nuevo, como el del conductor.
@@ -82,6 +86,8 @@ const FINANZAS = [
   // C-AGENTE-DIVOOX: los agentes (fondo, topes y conciliación) son de finanzas.
   'agentes',
   'agentes-ciudad',
+  // C-PROMO-GERENTE: el saldo promocional de los Gerentes (tope y reporte).
+  'agentes-promo',
   'stripe',
   'bandeja-dinero',
   'aprobaciones-dinero',

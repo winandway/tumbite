@@ -56,10 +56,52 @@ type Respuesta = {
   id?: string;
   status?: string;
   errorCode?: string;
-  error?: string | { code?: string; message?: string };
+  code?: string | number;
+  error?: string | { code?: string | number; message?: string; details?: unknown };
+  errors?: unknown;
   message?: string;
+  msg?: string;
+  detail?: string;
+  reason?: string;
+  description?: string;
   data?: Respuesta;
 };
+
+/**
+ * C-CODIGO-LLEGA (6 dic 2026): el motivo de un fallo sin números de teléfono, códigos ni llaves, para
+ * guardarlo en `sms_enviados.entrega_error` (antes se perdía y la fila quedaba «error» sin causa).
+ */
+export function motivoSeguro(texto: string, max = 300): string {
+  return texto
+    .replace(/bearer\s+\S+/gi, 'Bearer [llave]')
+    .replace(/\+?\d[\d\s().-]{4,}\d/g, '[número]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+/** Lo que dicen los errores en lista (`errors: [{ message }]` o `errors: { campo: [..] }`). */
+function deErrores(e: unknown): string {
+  if (!e) return '';
+  if (typeof e === 'string') return e;
+  if (Array.isArray(e))
+    return e
+      .map((x) =>
+        typeof x === 'string'
+          ? x
+          : typeof x === 'object' && x
+            ? String(
+                (x as { message?: unknown; msg?: unknown; code?: unknown }).message ??
+                  (x as { msg?: unknown }).msg ??
+                  (x as { code?: unknown }).code ??
+                  JSON.stringify(x),
+              )
+            : String(x),
+      )
+      .join('; ');
+  if (typeof e === 'object') return JSON.stringify(e);
+  return String(e);
+}
 const ESTADOS_FALLIDOS: ReadonlySet<string> = new Set([
   'FAILED',
   'REJECTED',
@@ -67,14 +109,43 @@ const ESTADOS_FALLIDOS: ReadonlySet<string> = new Set([
   'UNDELIVERED',
 ]);
 
-function leer(r: Respuesta | null) {
-  const d = r?.data ?? r ?? {};
-  const error = typeof d.error === 'object' ? (d.error?.code ?? d.error?.message) : d.error;
+function leer(r: Respuesta | null, crudo = '') {
+  const d = r?.data && typeof r.data === 'object' ? { ...r, ...r.data } : (r ?? {});
+  // C-CODIGO-LLEGA: antes solo se miraba el código del error; el mensaje, la lista de errores y el
+  // detalle se perdían (23 de 44 fallos de la semana quedaron sin causa). Ahora se junta todo lo que diga.
+  const partes = [
+    d.errorCode,
+    typeof d.error === 'object' && d.error
+      ? [d.error.code, d.error.message, deErrores(d.error.details)].filter(Boolean).join(' ')
+      : d.error,
+    deErrores(d.errors),
+    d.message,
+    d.msg,
+    d.detail,
+    d.reason,
+    d.description,
+    d.code,
+  ]
+    .map((x) => (x === undefined || x === null ? '' : String(x).trim()))
+    .filter(Boolean);
+  const motivo = [...new Set(partes)].join(' · ') || (r ? '' : crudo);
   return {
-    requestId: d.requestId ?? d.id ?? '',
+    requestId: String(d.requestId ?? d.id ?? ''),
     estado: String(d.status ?? '').toUpperCase(),
-    motivo: d.errorCode ?? error ?? d.message ?? '',
+    motivo: motivoSeguro(motivo),
   };
+}
+
+/** Lee la respuesta una sola vez: JSON si se puede; si no, el texto (una página de error, por ejemplo). */
+async function respuestaDe(res: Response) {
+  const crudo = await res.text().catch(() => '');
+  let json: Respuesta | null;
+  try {
+    json = crudo ? (JSON.parse(crudo) as Respuesta) : null;
+  } catch {
+    json = null;
+  }
+  return leer(json && typeof json === 'object' ? json : null, motivoSeguro(crudo, 200));
 }
 
 /** Cuántos SMS salieron por este proveedor en las últimas 24 horas (cuentan también los fallidos). */
@@ -142,14 +213,17 @@ export async function enviarPorSmsMasivo(
     await esperar(ms);
     res = await pedir();
   }
-  const r = leer((await res.json().catch(() => null)) as Respuesta | null);
+  const r = await respuestaDe(res);
   if (!res.ok)
     throw new Error(
-      `SMS Masivo Venezuela respondió ${res.status}${r.motivo ? `: ${r.motivo}` : ''}`,
+      `SMS Masivo Venezuela respondió ${res.status}${r.motivo ? `: ${r.motivo}` : ' sin decir por qué'}`,
     );
   if (ESTADOS_FALLIDOS.has(r.estado))
     throw new Error(`SMS Masivo Venezuela: ${r.estado}${r.motivo ? ` / ${r.motivo}` : ''}`);
-  if (!r.requestId) throw new Error('SMS Masivo Venezuela no devolvió el número de solicitud');
+  if (!r.requestId)
+    throw new Error(
+      `SMS Masivo Venezuela no devolvió el número de solicitud${r.motivo ? `: ${r.motivo}` : ''}`,
+    );
   return r.requestId;
 }
 
@@ -163,8 +237,11 @@ export async function estadoEnSmsMasivo(
     headers: { authorization: `Bearer ${env.SMSMASIVO_API_KEY}` },
     signal: AbortSignal.timeout(TIEMPO_MS),
   });
-  const r = leer((await res.json().catch(() => null)) as Respuesta | null);
-  if (!res.ok) throw new Error(`SMS Masivo Venezuela respondió ${res.status}`);
+  const r = await respuestaDe(res);
+  if (!res.ok)
+    throw new Error(
+      `SMS Masivo Venezuela respondió ${res.status}${r.motivo ? `: ${r.motivo}` : ''}`,
+    );
   return { estado: r.estado || 'DESCONOCIDO', motivo: r.motivo };
 }
 

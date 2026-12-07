@@ -274,7 +274,7 @@ export function primeraFalta(
   // C-SOLO-EFECTIVO: el pago móvil es opcional («recibe más carreras»): no cuenta como paso que
   // falta para empezar; lo avisa su propia franja fija (`franjaSoloEfectivo`).
   const lista = (faltas ?? [])
-    .filter((f) => f.clave !== 'sin_pago_movil')
+    .filter((f) => f.clave !== 'sin_pago_movil' && f.clave !== 'pago_movil_en_revision')
     .map((f) => ({ f, aviso: avisoDeFalta(f, idioma, enEspera) }))
     .filter((x): x is { f: FaltaServidor; aviso: AvisoFalta } => x.aviso !== null);
   const p = lista[0];
@@ -291,10 +291,19 @@ export function primeraFalta(
 export function franjaSoloEfectivo(
   faltas: readonly FaltaServidor[] | null | undefined,
   idioma: Idioma,
-): { falta: FaltaServidor; texto: string; boton: string } | null {
+): { falta: FaltaServidor; texto: string; boton: string | null } | null {
+  const en = idioma === 'en';
+  // C-PAGO-MOVIL-VALE-YA: la cuenta nueva espera su hora (reemplazó una que valía): se dice la verdad,
+  // sin botón (no hay nada que hacer) y nunca «solo efectivo».
+  const revision = (faltas ?? []).find((f) => f.clave === 'pago_movil_en_revision');
+  if (revision)
+    return {
+      falta: revision,
+      texto: en ? 'Your mobile payment account is under review' : 'Tu pago móvil está en revisión',
+      boton: null,
+    };
   const falta = (faltas ?? []).find((f) => f.clave === 'sin_pago_movil');
   if (!falta) return null;
-  const en = idioma === 'en';
   return {
     falta,
     texto: en

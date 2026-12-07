@@ -8,6 +8,7 @@ import { asegurarLotes } from './saldoLotes';
 import { sentenciaMovimientoDeLote } from './saldoRegalos';
 import { cuentaDeConductor } from './saldoConductores';
 import { regaloVigenteConductor } from './regaloConductorVence';
+import { SQL_ANTES_DEL_FIN, bonoCerradoPara, tipoBonoDeRol } from './finBono';
 
 /**
  * C-REGALO-TODAS (1 dic 2026, decisión de Richard): «todas las cuentas deben de tener $5. Todas,
@@ -98,13 +99,14 @@ type Cuenta = {
   verificado: string | null;
   zona_id: string | null;
   nombre: string;
+  creado_en: string | null;
 };
 
 async function leerCuenta(db: D1Database, id: string): Promise<Cuenta | null> {
   return db
     .prepare(
       `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
-              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre
+              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre, u.creado_en
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(id)
@@ -144,6 +146,8 @@ export async function entregarRegaloTodas(
     const c = await leerCuenta(db, id);
     if (!c || Number(c.real) !== 1 || (c.rol !== 'repartidor' && c.rol !== 'cliente')) return 0;
     if (await yaRecibido(db, c)) return 0;
+    // C-FIN-BONO-12DIC: cuenta creada desde el 12 dic 2026 (00:00 de Venezuela), o plazo vencido.
+    if (await bonoCerradoPara(db, tipoBonoDeRol(c.rol) ?? 'clientes', c.creado_en)) return 0;
     return c.rol === 'repartidor'
       ? await alConductor(env, db, c, cfg)
       : await alCliente(db, c, cfg);
@@ -279,6 +283,8 @@ export async function regaloDeCuenta(
   const ya = await yaRecibido(db, c);
   if (!ya) {
     if (!cfg.activo || Number(c.real) !== 1) return null;
+    // C-FIN-BONO-12DIC: tras el corte (o con el plazo vencido) no se promete un regalo que no llega.
+    if (await bonoCerradoPara(db, tipoBonoDeRol(c.rol) ?? 'clientes', c.creado_en)) return null;
     const falta: PasoRegalo[] = c.rol === 'cliente' && !c.verificado ? ['confirmar_celular'] : [];
     // Le toca y todavía no le llegó por otra razón (presupuesto): no se muestra una promesa vacía.
     if (!falta.length) return null;
@@ -314,6 +320,7 @@ export async function cuentasSinRegalo(
     .prepare(
       `SELECT u.id FROM usuarios u
         WHERE u.rol IN ('cliente', 'repartidor') AND ${CUENTA_REAL_SQL}
+          AND ${SQL_ANTES_DEL_FIN('u.rol', 'u.creado_en')}
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
           AND NOT EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida')
           ${soloEntregables ? "AND (u.rol = 'repartidor' OR u.telefono_verificado_en IS NOT NULL)" : ''}

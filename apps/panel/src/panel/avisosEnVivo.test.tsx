@@ -13,14 +13,9 @@ import {
   SONDEO_QUIETO_MS,
   compararMarca,
   intervaloSondeo,
+  textoQuienSubio,
 } from './avisosEnVivo';
-import {
-  ALARMA_PANEL,
-  DURACION_ALARMA_MS,
-  SONIDOS,
-  type Entorno,
-  crearSonador,
-} from './sonarEvento';
+import { ALARMA_PANEL, SONIDOS, type Entorno, crearSonador, entornoNavegador } from './sonarEvento';
 import { SuperKyc } from './SuperKyc';
 
 /**
@@ -39,23 +34,19 @@ const usuario = {
 function navegadorDeMentira(oculta = false): Entorno & {
   sonidos: string[];
   titulos: string[];
-  duraciones: number[];
   callados: number;
   terminar: () => void;
 } {
   const sonidos: string[] = [];
   const titulos: string[] = [];
-  const duraciones: number[] = [];
   let fin: () => void = () => undefined;
   const nav = {
     sonidos,
     titulos,
-    duraciones,
     callados: 0,
     terminar: () => fin(),
-    sonarEnBucle: (src: string, ms: number, alTerminar: () => void) => {
+    sonarUnaVez: (src: string, alTerminar: () => void) => {
       sonidos.push(src);
-      duraciones.push(ms);
       fin = alTerminar;
       return () => {
         nav.callados++;
@@ -214,7 +205,7 @@ describe('C-VERIFICACIONES-EN-VIVO · sonar por evento nuevo', () => {
   });
 });
 
-describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () => {
+describe('C-ALARMA-INSISTENTE · el aviso insiste hasta «Visto»', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
   const conEventos = (
@@ -222,7 +213,7 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     eventos: { verificacion?: string | null; documento?: string | null; soporte?: string | null },
   ): Marca => ({ pendientes: 0, ultimaEnviada: eventos.verificacion ?? null, firma, eventos });
 
-  it('la pieza: suena 4 s y para; el aviso sigue hasta «Visto»; un evento nuevo vuelve a empezar', () => {
+  it('la pieza: suena una vez y para; el aviso sigue hasta «Visto»; un evento nuevo vuelve a empezar', () => {
     const nav = navegadorDeMentira();
     const estados: unknown[] = [];
     const s = crearSonador(
@@ -231,14 +222,13 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
       (e) => estados.push(e),
     );
     expect(s.sonar('soporte', '1', { titulo: 'Mensaje', cuerpo: '' })).toBe(true);
-    expect(nav.duraciones).toEqual([DURACION_ALARMA_MS]);
-    // Ajuste de Richard (1 dic): el sonido para a los 4 s; la franja sigue hasta «Visto».
-    expect(DURACION_ALARMA_MS).toBe(4_000);
+    // C-TIMBRE-UNA-VEZ (6 dic): el sonido suena una vez; la franja sigue hasta «Visto».
+    expect(nav.sonidos).toEqual([ALARMA_PANEL]);
     expect(s.sonando()).toBe(true);
     s.visto();
     expect(s.sonando()).toBe(false);
     expect(nav.callados).toBe(1);
-    // A los 4 s calla el sonido, pero el aviso (franja y título) sigue hasta «Visto».
+    // Al terminar calla el sonido, pero el aviso (franja y título) sigue hasta «Visto».
     s.sonar('documento', '2', { titulo: 'Documento', cuerpo: '' });
     nav.terminar();
     expect(s.sonando()).toBe(true);
@@ -293,6 +283,56 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     r.unmount();
   });
 
+  it('C-KYC-UN-SOLO-LUGAR: la franja dice quién fue y qué subió, y «Revisar» abre su ficha en ese documento', async () => {
+    const nav = navegadorDeMentira();
+    const ultimo = {
+      id: 'conductor-1',
+      nombre: 'Persona Uno',
+      que: 'licencia_conducir',
+      en: '2026-12-06 10:00:00',
+      doc: 'licencia_conducir',
+    };
+    servidor([
+      conEventos('a', { documento: null }),
+      { ...conEventos('b', { documento: '2026-12-06 10:00:00' }), ultimo },
+    ]);
+    window.history.pushState(null, '', '/panel/control-x/verifications');
+    const r = render(
+      <SesionArmazon.Provider value={{ usuario, idioma: 'es', cambiar: vi.fn(), salir: vi.fn() }}>
+        <ProveedorAvisosEnVivo
+          activo
+          idioma="es"
+          base="/panel/control-x"
+          entorno={nav}
+          intervalo={() => 15}
+        >
+          {null}
+        </ProveedorAvisosEnVivo>
+      </SesionArmazon.Provider>,
+    );
+    const titulo = await screen.findByTestId('alarma-titulo');
+    expect(titulo).toHaveTextContent('Nuevo: Persona Uno subió licencia de conducir');
+    // El título de la pestaña también lo dice.
+    expect(nav.titulos).toEqual(['Nuevo: Persona Uno subió licencia de conducir']);
+    await userEvent.click(screen.getByTestId('alarma-revisar'));
+    expect(window.location.pathname).toBe('/panel/control-x/verifications/conductor-1');
+    expect(window.location.hash).toBe('#doc-licencia_conducir');
+    await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
+    r.unmount();
+  });
+
+  it('C-KYC-UN-SOLO-LUGAR: en inglés, «New: … uploaded …»', () => {
+    expect(
+      textoQuienSubio('en', {
+        id: 'x',
+        nombre: 'Jane Doe',
+        que: 'vehiculo:carro',
+        en: '',
+        doc: 'vehiculo',
+      }),
+    ).toBe('New: Jane Doe uploaded their vehicle');
+  });
+
   it('un toque en cualquier parte de la pantalla también la calla', async () => {
     const nav = navegadorDeMentira();
     servidor([
@@ -306,15 +346,64 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     r.unmount();
   });
 
-  it('candados: el interruptor está en Configuración y en Soporte; el navegador real repite por el sonido', () => {
+  it('candados: el interruptor está en Configuración y en Soporte; el sonido nunca se repite solo', () => {
     const conf = readFileSync(join(__dirname, 'SuperConfiguracion.tsx'), 'utf8');
     expect(conf).toContain('<ControlesAvisos idioma={idioma} />');
     const camila = readFileSync(join(__dirname, 'SuperCamila.tsx'), 'utf8');
     expect(camila).toContain('<ControlesAvisos idioma={idioma} />');
     const pieza = readFileSync(join(__dirname, 'sonarEvento.ts'), 'utf8');
-    // Se repite con «ended» (llega con la pestaña detrás), no con un reloj que el navegador frena.
-    expect(pieza).toContain("audio.addEventListener('ended', otraVez)");
+    // C-TIMBRE-UNA-VEZ: «ended» solo cierra; nada vuelve a empezar el sonido.
+    expect(pieza).toContain("audio.addEventListener('ended', acabo)");
+    expect(pieza).not.toMatch(/currentTime = 0/);
     expect(pieza).not.toMatch(/setInterval\([^)]*play/);
+  });
+});
+
+describe('C-TIMBRE-UNA-VEZ · el timbre del panel suena UNA sola vez', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('el navegador de verdad: suena una vez, no se repite al terminar, y avisa que acabó', () => {
+    // 6 dic 2026, Richard por Gerencia: «suena tres veces y dura unos 3 segundos… que suene UNA sola
+    // vez». Antes el sonido se volvía a empezar en su evento «ended» hasta cumplir 4 s.
+    vi.useFakeTimers();
+    const audios: { src: string; plays: number; fin: () => void }[] = [];
+    class AudioDeMentira {
+      currentTime = 0;
+      private oyentes: (() => void)[] = [];
+      readonly registro: { src: string; plays: number; fin: () => void };
+      constructor(src: string) {
+        this.registro = { src, plays: 0, fin: () => this.oyentes.forEach((f) => f()) };
+        audios.push(this.registro);
+      }
+      play() {
+        this.registro.plays++;
+        return Promise.resolve();
+      }
+      pause() {}
+      addEventListener(_e: string, f: () => void) {
+        this.oyentes.push(f);
+      }
+      removeEventListener(_e: string, f: () => void) {
+        this.oyentes = this.oyentes.filter((x) => x !== f);
+      }
+    }
+    vi.stubGlobal('Audio', AudioDeMentira);
+    const terminado = vi.fn();
+    entornoNavegador().sonarUnaVez(ALARMA_PANEL, terminado);
+    expect(audios).toHaveLength(1);
+    expect(audios[0]?.src).toBe(ALARMA_PANEL);
+    expect(audios[0]?.plays).toBe(1);
+    // Termina el sonido (1,2 s): no vuelve a empezar.
+    vi.advanceTimersByTime(1_300);
+    audios[0]?.fin();
+    expect(audios[0]?.plays).toBe(1);
+    expect(terminado).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(audios[0]?.plays).toBe(1);
+    expect(terminado).toHaveBeenCalledTimes(1);
   });
 });
 

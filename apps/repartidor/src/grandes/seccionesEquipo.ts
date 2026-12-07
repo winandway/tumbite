@@ -54,3 +54,36 @@ export function haceCuanto(
   if (en) return d === 1 ? '1 day ago' : `${d} days ago`;
   return d === 1 ? 'hace 1 día' : `hace ${d} días`;
 }
+
+/** C-EQUIPO-CONTACTAR: los filtros de arriba de «Mi equipo». */
+export type FiltroEquipo = 'todos' | 'conectados' | 'carros' | 'motos';
+
+const sinAcentos = (x: string) =>
+  x
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[\s-]+/g, '');
+
+/**
+ * C-EQUIPO-CONTACTAR (6 dic 2026, Richard: a Yusbaldo le piden carros y no sabe a quién llamar) — todos
+ * los países. Filtra la gente del equipo: conectados ahora (o en una carrera), carros, motos, y la
+ * búsqueda por nombre o por placa (sin acentos, mayúsculas, espacios ni guiones).
+ */
+export function filtrarEquipo<
+  P extends {
+    nombre: string;
+    conectado: boolean;
+    trabajando?: boolean;
+    vehiculo?: { tipo: string; placa: string } | null;
+  },
+>(personas: readonly P[], filtro: FiltroEquipo, busqueda: string): P[] {
+  const q = sinAcentos(busqueda.trim());
+  return personas.filter((p) => {
+    if (filtro === 'conectados' && !(p.conectado || p.trabajando)) return false;
+    if (filtro === 'carros' && p.vehiculo?.tipo !== 'carro') return false;
+    if (filtro === 'motos' && p.vehiculo?.tipo !== 'moto') return false;
+    if (!q) return true;
+    return sinAcentos(p.nombre).includes(q) || sinAcentos(p.vehiculo?.placa ?? '').includes(q);
+  });
+}

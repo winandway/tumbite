@@ -141,7 +141,7 @@ lugarCuenta.put('/cuentas/lugar', async (c) => {
       u.id,
       actual.lugar,
       nuevo,
-      await zonaDeLugar(db, nuevo, produccion),
+      await zonaDeLugar(db, nuevo, produccion, { conductor: true }),
     );
   await aplicarLugar(c.env, db, { id: u.id, rol }, nuevo, produccion);
   return c.json(await respuestaLugar(db, u.id, produccion));
@@ -400,7 +400,9 @@ lugarCuenta.put('/admin/usuarios/:id/lugar', async (c) => {
     throw new ErrorDatos('No encontramos a esa persona.', undefined, 404);
   if (actual.rol === 'cliente') exigirPermiso(c, 'clientes.corregir_correo');
   const produccion = enProduccion(c);
-  const zonaNueva = await zonaDeLugar(db, nuevo, produccion);
+  const zonaNueva = await zonaDeLugar(db, nuevo, produccion, {
+    conductor: actual.rol === 'repartidor',
+  });
   if (actual.rol === 'repartidor') {
     const real = await zonaRealDe(db, id);
     if (real && zonaNueva && zonaNueva.id !== real.zonaId)

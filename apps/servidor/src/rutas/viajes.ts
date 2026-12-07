@@ -122,6 +122,7 @@ const MINUTOS_UBICACION_LLEGADA = 2;
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
 import { ultimoCambioDestino } from './destinoViaje';
 import { contarUsoRegreso } from '../modoDestino';
+import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido } from '../unViajeUnConductor';
 import {
   avisarPasajeroTercero,
   llevaEfectivo,
@@ -129,6 +130,7 @@ import {
   terceroParaConductor,
   textoPagoMovilNoLlego,
 } from '../viajeTercero';
+import { acreditarPuntos } from '../puntos';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -178,7 +180,15 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       pago_movil_estado: string | null;
       cliente_nombre: string | null;
     }>();
-  if (!f) throw new ErrorDatos('Este viaje ya no está asignado a ti.', undefined, 404);
+  // C-UN-VIAJE-UN-CONDUCTOR: «llegué», «inicié» o cualquier paso de quien ya no es el dueño se rechaza
+  // con su código propio; la app pone la pantalla roja «Esta carrera ya no es tuya, no vayas».
+  if (!f)
+    throw new ErrorDatos(
+      'Esta carrera ya no es tuya. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
   return f;
 }
 
@@ -437,7 +447,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     )
     .bind(u.id)
     .first<Record<string, unknown>>();
-  if (!f) return c.json({ operacion: null });
+  // C-UN-VIAJE-UN-CONDUCTOR: sin viaje en curso, si en las últimas horas uno dejó de ser suyo sin que
+  // él lo soltara (el pasajero canceló o pidió otro), la app pone la pantalla roja (una vez).
+  if (!f) return c.json({ operacion: null, perdido: await viajePerdido(base(c), u.id) });
   // C-VIAJE-TERCERO: a quién recoge (la persona) y quién pidió y paga (a quien llama si hace falta).
   const paraOtro = terceroParaConductor({
     pasajero_nombre: str(f.tercero_nombre),
@@ -1414,6 +1426,10 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       espera_s: number | null;
     }>();
   await cobrarReservaViaje(db, operacionId, conductorId);
+  // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
+  await acreditarPuntos(db, conductorId).catch((e: unknown) =>
+    console.error('puntos: al terminar el viaje (los pone la vuelta del reloj)', operacionId, e),
+  );
   if (!f || f.total == null) return null;
   if (f.total_final_centavos != null) return f.total_final_centavos;
   let espera = 0;
@@ -1562,7 +1578,14 @@ viajes.post('/conductor/operaciones/:id/foto-paquete', async (c) => {
     )
     .bind(id, u.id)
     .first<{ estado: string }>();
-  if (!es) throw new ErrorDatos('Este envío ya no está asignado a ti.', undefined, 404);
+  // C-UN-VIAJE-UN-CONDUCTOR: la foto de un envío que ya no es suyo se rechaza con su código.
+  if (!es)
+    throw new ErrorDatos(
+      'Este envío ya no es tuyo. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
   if (entrega && es.estado !== 'en_curso')
     throw new ErrorDatos('La foto de entrega se toma con el paquete a bordo.', undefined, 409);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
