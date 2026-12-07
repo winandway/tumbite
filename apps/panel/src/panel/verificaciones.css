@@ -507,3 +507,14 @@
   display: grid;
   gap: 6px;
 }
+
+/* C-KYC-UN-SOLO-LUGAR: «Nuevo · Subió licencia de conducir · hace 2 min», arriba del nombre. */
+.kyc-subido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  color: var(--texto-suave, #666b73);
+}

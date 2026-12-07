@@ -21,6 +21,50 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué se hizo:** `averiaEnEntregas` recorre los WhatsApp de la media hora del más nuevo al más viejo. Una entrega vista («delivered»/«read») dice que el canal anda. Un error del lado nuestro o de Meta (el proveedor rechazó el envío, o «failed» con un código que no es del destinatario: credenciales, plantilla, cuota, caída) es avería enseguida. Un fallo del destinatario (`CODIGOS_META_DEL_DESTINATARIO`: 131026, 131021, 131030, 131047, 131049, 131050, 130472) o un «sent» viejo solo cuenta si se repite SEGUIDO con `FALLOS_SEGUIDOS_AVERIA` (3) personas distintas (así se ve también un webhook caído). Lo que todavía está en su espera no cuenta. La misma regla vale para la salud y para elegir canal del código (`telefonoVuelta.ts`): los demás siguen por WhatsApp. La persona afectada igual recibe su código por SMS de respaldo (aviso «failed» y el reloj, sin cambios).
 - **Cómo se comprueba:** `npx vitest run src/rutas/codigoCanales.test.ts` en `apps/servidor`. Las pruebas «un número sin WhatsApp (131026) no es avería» y «un sent viejo sin delivered no es avería» se vieron en ROJO con la función vieja; «tres personas distintas seguidas sin recibir sí es avería» y «failed del canal» siguen exigiendo el rojo de la salud cuando toca.
 - **Qué NO tocar:** no volver a decidir con una sola fila; no sacar un código de la lista del destinatario sin mirar la tabla pública de errores de la Cloud API de Meta; no contar dos veces a la misma persona en la racha.
+## C-KYC-UN-SOLO-LUGAR · en Verificaciones cada persona está en UN solo lugar, según su estado real (6 dic 2026, Richard vía Gerencia: «en "Aprobados" hay gente que no puede trabajar… muy confuso») — todos los países · servidor y panel del superadmin
+
+- **Qué se rompió.**
+  - «Aprobadas» mezclaba a quien recibe viajes con quien no puede trabajar. Por ejemplo, Denis (Degnis Mendez) y Daniel Bellorin tenían la identidad aprobada, pero su moto estaba registrada y sin enviar.
+  - «Pendientes» y «Le falta algo» partían por «¿ya puede trabajar?» con una regla que no miraba el saldo. La luz de la ficha sí lo miraba, así que las dos se contradecían.
+  - Un aprobado que subía un papel nuevo no aparecía donde el equipo mira lo nuevo.
+  - El timbre decía «documento por revisar» sin quién ni qué.
+- **Causa real.**
+  - Había tres reglas de «puede trabajar»: la luz de la ficha (`barraActivacion`, con saldo), `porDecidirQuePuedenTrabajar` (sin saldo) y el estado del KYC («aprobado»).
+  - Las pestañas filtraban por el estado del KYC y no por si la persona trabaja de verdad.
+- **Qué se hizo.**
+  - **Una sola regla:** `apps/servidor/src/puedeTrabajar.ts`. Puede trabajar = la misma vista del reparto sin «conectado» (`sqlAptos`) más el saldo prepago para la comisión de un viaje típico (`comisionPrepago`, `leFaltaSaldo`, `serviciosQueRecibe`).
+    - La usan la luz de la ficha (`veredictoTrabajo`), «Qué te falta» de Driver y las pestañas (`quienesPuedenTrabajar`).
+    - Lee por lotes: una lectura de la vista y una del saldo para todos, y la comisión una vez por ciudad. Guarda el resultado 20 s y lo olvida tras cualquier escritura (`olvidarQuienesPuedenTrabajar` en `app.ts`).
+  - **Pestañas** (`rutas/kycBandeja.ts`), en este orden y excluyentes:
+    - «Por revisar»: algo subido sin revisar, esté como esté. Lo más nuevo arriba (`ULTIMA_SUBIDA_SQL` sobre `SUBIDAS_SQL`), con «Nuevo» (menos de 24 h) y qué subió.
+    - «Pueden trabajar»: aprobado, nada por decidir y está en la lista.
+    - «No pueden trabajar todavía»: aprobado, nada por decidir y no está en la lista, con lo que le falta.
+    - Siguen igual «Rechazados», «Sin enviar» y «Vehículos».
+    - Los enlaces y preferencias viejos (`pendiente`, `le_falta_algo`, `aprobado`) se traducen solos (`leerEstadoBandeja`, `leerEstado` del panel).
+  - **Totales:** un solo recorrido con `CASE` en el mismo orden. Así nunca suman a alguien dos veces. El tope de lecturas de `kycBandeja.test.ts` sigue en 700 sin subirlo.
+  - **Número del menú:** `pendientesDelMenu` (`tableroPanel.ts`) cuenta a todos los que tienen algo por decidir. Es el mismo número que «Por revisar».
+  - **Plazo de papeles:** quien trabaja con el plazo de su país sale en «Pueden trabajar» con «Faltan papeles · quedan N días» (`luz.plazo`, `faltanEnPlazo`). Los pasos en plazo se marcan `enPlazo` en `barraActivacion`.
+  - **La otra licencia pendiente:** ahora tiene su tarjeta con «Aprobar» y «Pedir de nuevo» en la ficha (`fichaKyc`). Antes, quien la subía quedaba atascado sin botón.
+  - **Timbre:** `/datos/admin/kyc/marca` devuelve `ultimo` (quién, qué y cuándo). La franja dice «Nuevo: <nombre> subió <documento>» / «New: <name> uploaded <document>».
+    - El botón «Revisar» abre `/verifications/<id>#doc-<documento>`. La ficha baja a ese documento y lo resalta 6 s (`anclaDoc`, `RESALTE_DOC_MS`).
+- **Commit:** el de la rama `fase-kyc-un-solo-lugar` que trae este candado (anotado en `BITACORA-AGENTES.md`).
+- **Cómo se comprueba.**
+  - `apps/servidor/src/activacion.test.ts` › «C-KYC-UN-SOLO-LUGAR». Son cinco pruebas, y las cinco estaban en rojo con el código de antes:
+    - un aprobado sube un papel y pasa a Por revisar, y el menú marca 1;
+    - al aprobarlo vuelve a Pueden trabajar, y el menú vuelve a 0;
+    - sin saldo, nunca aparece en Pueden trabajar (también en rojo al volver a la regla sin saldo);
+    - cada persona aparece en una sola pestaña;
+    - el timbre dice quién y qué.
+  - Además: `kycBandeja.test.ts`, `robotIdentidad.test.ts`, `apps/panel/src/panel/SuperKyc.test.tsx` (orden de pestañas, «Nuevo», «Subió … · hace N min», preferencia vieja), `avisosEnVivo.test.tsx` (franja y «Revisar») y `KycSimple.test.tsx` (luz con plazo y ancla).
+  - En el panel: Verificaciones abre en «Por revisar». Un aprobado que sube una licencia aparece arriba con «Nuevo». Al aprobarla pasa a «Pueden trabajar». Si le falta el vehículo o el saldo, está en «No pueden trabajar todavía».
+- **Qué NO tocar.**
+  - No volver a filtrar «Pueden trabajar» por el estado del KYC ni por una regla distinta de `puedeTrabajar.ts`.
+  - No sacar a un aprobado de «Por revisar» porque ya trabaja: lo nuevo manda.
+  - No leer la vista por persona (rompe el tope de lecturas).
+  - No subir el tope de 700.
+  - No guardar una promesa compartida en la memoria de 20 s (C-SIN-PROMESA-COMPARTIDA).
+  - La métrica «Aprobados» de Campañas no se tocó: cuenta identidades aprobadas, no quién trabaja.
+- **Reemplaza a** C-PENDIENTES-SOLO-NUEVOS: «Pendientes» y «Le falta algo» ya no existen.
 
 ## C-REGISTRO-TERMINA-EN-EL-CODIGO · el registro de cliente y conductor termina en la pantalla del celular, no en la portada (4 dic 2026, lanzamiento en frío) — todos los países · apps y web
 
@@ -9253,6 +9297,8 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Límite.** Por ahora es para conductores (los clientes y el saldo no entran a equipos por ciudad).
 
 ## C-PENDIENTES-SOLO-NUEVOS · en Verificaciones, «Pendientes» solo con lo nuevo; quien ya puede trabajar va a «Le falta algo» (2 dic 2026, Richard: «en pendiente siempre entro yo para ver qué hay nuevo… me engaña porque siempre hay dos cosas allí») — todos los países
+
+> **Reemplazado el 6 dic 2026 por C-KYC-UN-SOLO-LUGAR** (arriba): las pestañas ya no parten por «Pendientes» y «Le falta algo». Se deja como historia.
 
 - **Qué pasó.** Kriss Gutiérrez y Jeferson Rangel (Puerto Ordaz) ya podían trabajar en moto (identidad, moto y licencia de moto aprobadas) pero subieron una licencia de carro que nadie revisó: «Pendientes» contaba cualquier papel sin revisar y los dejaba ahí siempre, igual que el número del menú.
 - **Qué se hizo.** «Pendientes» = algo por decidir de alguien que TODAVÍA NO puede trabajar (`PENDIENTE_SQL`); quien ya puede trabajar y tiene algo extra sin revisar va a la pestaña nueva «Le falta algo» (`LE_FALTA_ALGO_SQL`), justo después. El número de Verificaciones del menú cuenta solo Pendientes. «Puede trabajar» es la misma vista del reparto (la luz verde): `porDecidirQuePuedenTrabajar` la calcula SOLO para quienes tienen algo por decidir, una vez, guardada 20 s (el resultado, nunca una promesa) y se olvida tras cualquier decisión del equipo.

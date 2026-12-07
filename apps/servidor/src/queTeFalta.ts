@@ -2,12 +2,10 @@ import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
-import { comisionTipicaComida } from './internacional/cobroDirecto';
 import { saldoLibro } from './internacional/libro';
-import { leerConfigPais } from './internacional/paises';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
 import { empezarPlazo, graciaDe } from './plazoPapeles';
-import { comisionTipicaMoto } from './rutas/viajesPasajero';
+import { comisionPrepago, leFaltaSaldo } from './puedeTrabajar';
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
 import { regaloConductorPorDar } from './saldoConductores';
@@ -250,14 +248,12 @@ export async function queTeFalta(
 
   // 6. El dinero: saldo para la comisión y la cuenta donde le pagan los pasajeros a celular.
   if (f?.zona && f.moneda) {
-    const cfg = await leerConfigPais(db, pais);
-    const comision = Math.max(
-      await comisionTipicaMoto(db, { id: f.zona, pais, moneda: f.moneda }).catch(() => 0),
-      cfg.efectivoActivo || cfg.transferenciaRepartidorActiva
-        ? await comisionTipicaComida(db, pais, f.moneda).catch(() => 0)
-        : 0,
-    );
-    if (comision > 0 && (await saldoLibro(db, id, 'prepago', pais, f.moneda)) < comision) {
+    // C-KYC-UN-SOLO-LUGAR: la misma comisión y la misma comparación que la regla única de «puede trabajar».
+    const comision = await comisionPrepago(db, { id: f.zona, pais, moneda: f.moneda });
+    if (
+      comision > 0 &&
+      leFaltaSaldo(await saldoLibro(db, id, 'prepago', pais, f.moneda), comision)
+    ) {
       // C-REGALO-ESPERA: si su ciudad le regala el arranque, se le dice que lo espera.
       const regalo = await regaloConductorPorDar(db, id).catch(() => 0);
       poner({

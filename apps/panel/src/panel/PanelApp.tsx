@@ -720,7 +720,7 @@ function ConAvisosEnVivo({
   children: React.ReactNode;
 }) {
   return activo ? (
-    <ProveedorAvisosEnVivo activo idioma={idioma}>
+    <ProveedorAvisosEnVivo activo idioma={idioma} base={base ?? null}>
       {/* C-PANICO-PANEL: un pánico sin atender suena y se ve en rojo aunque la pestaña esté detrás. */}
       {base ? <AlarmaPanico idioma={idioma} base={base} /> : null}
       {children}

@@ -181,11 +181,8 @@ import { lugares } from './rutas/lugares';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
-import {
-  PIEZAS_DE_OPERACION,
-  olvidarPuedenTrabajar,
-  saludAprobadosNoElegibles,
-} from './aprobadosNoElegibles';
+import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
+import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
 import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
 import { ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
@@ -270,7 +267,7 @@ app.use('/datos/*', presupuestoVueltaPruebas);
 // lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
 app.use('/datos/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET') olvidarPuedenTrabajar();
+  if (c.req.method !== 'GET') olvidarQuienesPuedenTrabajar();
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {

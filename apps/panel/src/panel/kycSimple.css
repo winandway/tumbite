@@ -249,3 +249,10 @@
   margin: 6px 0 0;
   padding-left: 18px;
 }
+
+/* C-KYC-UN-SOLO-LUGAR: el documento al que llevó «Revisar» del timbre, resaltado unos segundos. */
+.kyc-doc.kyc-doc-resaltado {
+  outline: 2px solid #f20d20;
+  outline-offset: 2px;
+  transition: outline-color 0.6s ease;
+}

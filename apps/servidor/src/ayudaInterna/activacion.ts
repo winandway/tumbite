@@ -17,7 +17,8 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
     resumen:
       'Cada conductor tiene UNA pantalla. Arriba, una cabecera que no se va al bajar: su foto redonda, su nombre, su código y su ciudad, su correo y su teléfono con el botón de copiar, y si puede trabajar. Debajo, la luz con lo que le falta y a quién le toca, y sus documentos en cuadros, cada uno con su foto, lo que vio la comprobación automática, su estado y los botones «Aprobar» y «Pedir de nuevo».',
     explicacion: [
-      'Verificaciones tiene un pendiente por conductor, no uno por papel. En «Pendientes» está quien tiene algo por decidir. Debajo de los datos de cada persona sale la misma luz de su ficha: verde «Puede trabajar», o roja con «Le falta: …». El número del menú cuenta esas personas y baja en cuanto decides lo último que esperaba.',
+      'Verificaciones tiene un pendiente por conductor, no uno por papel, y cada persona está en UN solo lugar. «Por revisar» va primero y es tu fila de trabajo: quien subió un documento, una foto o un vehículo que nadie ha revisado, esté como esté (aunque ya trabaje). Va lo más nuevo arriba, con la etiqueta «Nuevo» y lo que subió («Subió licencia de conducir · hace 2 min»). En cuanto revisas lo último, sale sola de ahí. El número del menú cuenta esas personas.',
+      '«Pueden trabajar» trae solo a quien de verdad recibe viajes hoy. Si trabaja con el plazo de papeles de su país, dice «Faltan papeles · quedan N días» y qué le falta. «No pueden trabajar todavía» trae a quien está frenado, con la lista de lo que le falta (por ejemplo, enviar su vehículo o recargar saldo). «Rechazados», «Sin enviar» y «Vehículos» siguen igual. Las dos pestañas y la luz de la ficha salen de la misma regla del servidor: nunca se contradicen.',
       'La luz no se adivina: sale de la misma regla con la que el reparto elige a quién ofrecerle un viaje, con el saldo incluido. Verde quiere decir que, si se conecta ahora, el reparto lo toma. Roja dice qué falta, en palabras («aprobar su vehículo», «recargar saldo»), y quién lo hace: el conductor o el equipo.',
       'Debajo de la luz va la lista de sus documentos, siempre en el mismo orden: cédula (o documento de identidad), foto de la cara, licencia, seguro, su moto o carro con la placa, la foto del frente, la foto de la placa y el título o registro. El vehículo va dentro de esa misma lista: si todavía no lo envió, la tarjeta dice «Le toca al conductor: enviar su vehículo».',
       'Cada tarjeta dice su estado: «Aprobado», «Por revisar» (le toca al equipo), «Falta» o «Pedido de nuevo» (le toca al conductor). Todo lo que está por revisar trae «Aprobar» y «Pedir de nuevo»: ningún documento se queda sin botón. Lo que todavía no lo frena para trabajar lo dice («No lo frena: tiene plazo hasta el …»).',
@@ -49,7 +50,7 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'bandeja',
         'es',
-        'La pestaña Pendientes de Verificaciones con «Por decidir: Vehículo», las casillas «En verde» y el orden «Más cerca de activarse».',
+        'La pestaña Por revisar de Verificaciones con la etiqueta «Nuevo», lo que subió cada persona, las casillas «En verde» y el orden «Más cerca de activarse».',
         'Un pendiente por conductor, con lo que espera.',
       ),
       cap(
@@ -60,7 +61,7 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
       ),
     ],
     pasos: [
-      'Entra a Verificaciones, pestaña «Pendientes». Si es un registro masivo, elige la zona y el orden «Más cerca de activarse».',
+      'Entra a Verificaciones, pestaña «Por revisar». Si es un registro masivo, elige la zona y el orden «Más cerca de activarse».',
       'Abre a la persona. Mira la luz de arriba: dice si puede trabajar y, si no, qué le falta y a quién le toca.',
       'Baja por la lista. En cada documento «Por revisar», toca la foto para verla en grande y toca «Aprobar», o «Pedir de nuevo» con el motivo.',
       'Cuando apruebes lo último que faltaba, la luz se pone verde y al conductor le llega «Tu cuenta fue activada».',
@@ -75,7 +76,8 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
     resumen:
       'Each driver has ONE screen. At the top, a header that stays put as you scroll: their round photo, name, code and city, email and phone with a copy button, and whether they can work. Below, the light with what is missing and whose turn it is, and their documents in boxes, each with its photo, what the automatic check saw, its status and the «Approve» and «Ask again» buttons.',
     explicacion: [
-      'Verifications has one pending item per driver, not one per document. «Pending» shows anyone with something to decide. Under each person’s details you see the same light as in their file: green «Can work», or red with «Still needs to: …». The menu number counts those people and goes down as soon as you decide the last thing they were waiting for.',
+      'Verifications has one pending item per driver, not one per document, and each person is in ONE place only. «To review» comes first and is your work queue: anyone who uploaded a document, photo or vehicle nobody has reviewed, whatever their status (even if they already work). Newest first, with the «New» label and what they uploaded («Uploaded driver’s license · 2 min ago»). As soon as you review the last item, they leave it on their own. The menu number counts those people.',
+      '«Can work» shows only people who really get trips today. If they work under their country’s documents grace period, it says «Documents missing · N days left» and what is missing. «Can’t work yet» shows people who are blocked, with the list of what they still need (for example, sending their vehicle or adding balance). «Rejected», «Not sent» and «Vehicles» stay the same. Both tabs and the light in the file come from the same server rule: they never contradict each other.',
       'The light is not a guess: it comes from the same rule dispatch uses to choose who gets a trip offer, balance included. Green means that if they go online now, dispatch picks them. Red says what is missing, in words («approve their vehicle», «add balance»), and who does it: the driver or the team.',
       'Under the light is the list of their documents, always in the same order: ID card, face photo, driver’s license, insurance, their motorbike or car with its plate, the front photo, the plate photo and the title or registration. The vehicle is part of that same list: if they have not sent it yet, the card says «The driver’s turn: send their vehicle».',
       'Each card shows its status: «Approved», «To review» (the team’s turn), «Missing» or «Requested again» (the driver’s turn). Everything to review has «Approve» and «Ask again»: no document is left without a button. Anything that does not stop them from working yet says so («Not blocking: they have until …»).',
@@ -107,7 +109,7 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'bandeja',
         'en',
-        'The Pending tab in Verifications with «To decide: Vehicle», the «In green» boxes and the «Closest to activation» order.',
+        'The To review tab in Verifications with the «New» label, what each person uploaded, the «In green» boxes and the «Closest to activation» order.',
         'One pending item per driver, with what is waiting.',
       ),
       cap(
@@ -118,7 +120,7 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
       ),
     ],
     pasos: [
-      'Go to Verifications, «Pending» tab. For a bulk sign-up, choose the area and the «Closest to activation» order.',
+      'Go to Verifications, «To review» tab. For a bulk sign-up, choose the area and the «Closest to activation» order.',
       'Open the person. Look at the light at the top: it says whether they can work and, if not, what is missing and whose turn it is.',
       'Go down the list. On each document «To review», tap the photo to see it full size and tap «Approve», or «Ask again» with the reason.',
       'When you approve the last thing missing, the light turns green and the driver gets «Your account is active».',

@@ -12,6 +12,13 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Verificaciones: cada persona en un solo lugar (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-kyc-un-solo-lugar`, sin fusionar
+
+- [x] [para: desarrollador] C-KYC-UN-SOLO-LUGAR: pestañas «Por revisar» (primera, con «Nuevo» y qué subió), «Pueden trabajar» (con «Faltan papeles · quedan N días»), «No pueden trabajar todavía»; una sola regla del servidor (`puedeTrabajar.ts`) para la luz, las pestañas y los contadores; franja «Nuevo: … subió …» con «Revisar» que abre la ficha en el documento; ayuda interna es/en.
+- [ ] [para: revisor-calidad] Revisar C-KYC-UN-SOLO-LUGAR una vez antes de fusionar (servidor, panel del superadmin, referencias visuales de Verificaciones regeneradas en la nube).
+- [ ] [para: desarrollador] `correoNoFrena.test.ts` › «el enlace vencido no sirve…» falla también en main (dd85d6e30b, 6 dic): el registro de prueba responde 422 en vez de 201. No es de C-KYC-UN-SOLO-LUGAR; revisar si es una fecha fija o un límite.
+- [ ] [para: desarrollador] Rehacer las capturas privadas de la ayuda interna de Verificaciones con las pestañas nuevas y subirlas (`node scripts/docs/subir-ayuda-interna.mjs`) cuando la rama esté en main.
+
 ## Un viaje, un conductor (6 dic 2026, emergencia autorizada por Richard vía Gerencia) — todos los países · rama `fase-viaje-sin-senal-no-se-quita`, sin fusionar
 
 - [x] [para: desarrollador] C-UN-VIAJE-UN-CONDUCTOR: la falta de GPS no quita un viaje aceptado; señal débil al pasajero; cola de puntos en Driver; 409 `viaje_no_es_tuyo`; pantalla roja; pedido repetido devuelve la activa.

@@ -159,10 +159,10 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
   });
 
   it('las pestañas piden su estado y muestran cuántas hay', async () => {
-    const llamadas = bandeja([fila()], { pendiente: 1, aprobado: 4, rechazado: 2 });
+    const llamadas = bandeja([fila()], { por_revisar: 1, pueden_trabajar: 4, rechazado: 2 });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
-    expect(await screen.findByRole('tab', { name: 'Aprobadas (4)' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Pendientes (1)' })).toHaveAttribute(
+    expect(await screen.findByRole('tab', { name: 'Pueden trabajar (4)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Por revisar (1)' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -176,32 +176,77 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     );
   });
 
-  it('C-PENDIENTES-SOLO-NUEVOS: «Le falta algo» va justo después de Pendientes, con su contador y su explicación', async () => {
-    const llamadas = bandeja([fila()], { pendiente: 0, le_falta_algo: 2, aprobado: 4 });
+  it('C-KYC-UN-SOLO-LUGAR: «Por revisar» va primero; luego «Pueden trabajar» y «No pueden trabajar todavía», cada una con su explicación', async () => {
+    const llamadas = bandeja([fila()], { por_revisar: 1, pueden_trabajar: 4, no_pueden: 2 });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
-    await screen.findByRole('tab', { name: 'Le falta algo (2)' });
+    await screen.findByRole('tab', { name: 'No pueden trabajar todavía (2)' });
     const pestanas = screen
       .getAllByRole('tab')
       .map((t) => t.textContent)
       .filter((x) => !x?.startsWith('Divoox'));
-    expect(pestanas.slice(0, 2)).toEqual(['Pendientes (0)', 'Le falta algo (2)']);
-    await userEvent.click(screen.getByRole('tab', { name: 'Le falta algo (2)' }));
+    expect(pestanas.slice(0, 5)).toEqual([
+      'Por revisar (1)',
+      'Pueden trabajar (4)',
+      'No pueden trabajar todavía (2)',
+      'Rechazadas',
+      'Sin enviar',
+    ]);
+    // Ya no existen «Pendientes», «Le falta algo» ni «Aprobadas».
+    expect(screen.queryByRole('tab', { name: /Le falta algo|Aprobadas|Pendientes/ })).toBeNull();
+    expect(screen.getByText(/lo más nuevo arriba/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'No pueden trabajar todavía (2)' }));
     await waitFor(() =>
-      expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=le_falta_algo'))).toBe(
+      expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=no_pueden'))).toBe(true),
+    );
+    expect(screen.getByText(/algo suyo los frena/)).toBeInTheDocument();
+  });
+
+  it('C-KYC-UN-SOLO-LUGAR: en «Por revisar» cada fila dice «Nuevo» y qué subió exactamente', async () => {
+    const hace2 = new Date(Date.now() - 2 * 60_000).toISOString().slice(0, 19).replace('T', ' ');
+    bandeja(
+      [
+        fila({
+          estado: 'aprobado',
+          porDecidir: ['papeles'],
+          subido: { que: 'licencia_conducir', en: hace2, nuevo: true },
+        }),
+      ],
+      { por_revisar: 1 },
+    );
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    const subido = await screen.findByTestId('kyc-subido');
+    expect(within(subido).getByTestId('kyc-nuevo')).toHaveTextContent('Nuevo');
+    expect(subido).toHaveTextContent('Subió licencia de conducir · hace 2 min');
+    // La espera cuenta desde lo que subió, no desde su identidad aprobada hace días.
+    expect(screen.getByTestId('kyc-espera')).not.toHaveClass('insignia-problema');
+  });
+
+  it('C-KYC-UN-SOLO-LUGAR: una preferencia guardada con el nombre viejo abre su pestaña nueva', async () => {
+    const llamadas = servidor((url) => {
+      if (url.startsWith('/datos/admin/kyc?'))
+        return { solicitudes: [fila()], siguiente: null, totales: { pueden_trabajar: 1 } };
+      if (url.includes('/preferencias/'))
+        return { valor: { estado: 'aprobado', tipo: 'conductores' }, guardada: true };
+      return {};
+    });
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    await screen.findByText('Persona Uno');
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=pueden_trabajar'))).toBe(
         true,
       ),
     );
-    expect(
-      screen.getByText(/Ya pueden trabajar y tienen algo extra por revisar/),
-    ).toBeInTheDocument();
+    expect(llamadas.some((l) => /estado=(aprobado|pendiente|le_falta_algo)&/.test(l.url))).toBe(
+      false,
+    );
   });
 
   it('el buscador sugiere desde la primera letra y dice si lo buscado está en otra pestaña', async () => {
     const llamadas = servidor((url) => {
       if (url.startsWith('/datos/admin/kyc?'))
         return url.includes('q=')
-          ? { solicitudes: [], siguiente: null, totales: { aprobado: 1 } }
-          : { solicitudes: [fila()], siguiente: null, totales: { pendiente: 1 } };
+          ? { solicitudes: [], siguiente: null, totales: { pueden_trabajar: 1 } }
+          : { solicitudes: [fila()], siguiente: null, totales: { por_revisar: 1 } };
       return {};
     });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
@@ -210,10 +255,10 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     await waitFor(() =>
       expect(llamadas.some((l) => /\/datos\/admin\/kyc\?.*q=m(&|$)/.test(l.url))).toBe(true),
     );
-    expect(await screen.findByText('Hay 1 en Aprobadas.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Ver Aprobadas' }));
+    expect(await screen.findByText('Hay 1 en Pueden trabajar.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver Pueden trabajar' }));
     await waitFor(() =>
-      expect(llamadas.some((l) => /estado=aprobado.*q=m/.test(l.url))).toBe(true),
+      expect(llamadas.some((l) => /estado=pueden_trabajar.*q=m/.test(l.url))).toBe(true),
     );
   });
 
