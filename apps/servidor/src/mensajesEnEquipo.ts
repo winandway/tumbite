@@ -222,4 +222,7 @@ export const MENSAJES_EN_EQUIPO: [string, string][] = [
     'There’s already a replacement charge for this payment, done or in progress: it can’t be closed without a charge. Reopen the order.',
   ],
   ['Esa cuenta ya no existe.', 'That account no longer exists.'],
+  // C-GERENTE-VE-CON-PERMISO.
+  ['Todavía no estás en un equipo.', 'You are not on a team yet.'],
+  ['Dinos si lo permites o no.', 'Tell us whether you allow it or not.'],
 ];
