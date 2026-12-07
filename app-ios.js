@@ -5,6 +5,6 @@
 // chat de IA (la regla 2.3.10 y el permiso de IA de terceros): se marca la página y el CSS lo esconde.
 (function () {
   var ua = navigator.userAgent || '';
-  if (/\bDivooxApp\b/.test(ua) && /iPhone|iPad|iPod/.test(ua))
+  if (/\bDivooxApp\b/.test(ua) && /iPhone|iPad|iPod|Macintosh/.test(ua))
     document.documentElement.classList.add('en-app-ios');
 })();
