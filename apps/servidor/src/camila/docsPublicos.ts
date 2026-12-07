@@ -1337,7 +1337,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo veo a los conductores de mi equipo?",
    "¿Cómo sé qué le falta a cada persona de mi equipo?",
    "¿Cómo sé quién de mi equipo está conectado?",
-   "¿Dónde está «Mi equipo» en Divoox Driver?"
+   "¿Dónde está «Mi equipo» en Divoox Driver?",
+   "¿Cómo encuentro a alguien de mi equipo que tenga carro?",
+   "¿Cómo le pido a alguien de mi equipo que se conecte?"
   ],
   "pasos": [
    "Abre Cuenta → «Mi equipo e invitaciones».",
@@ -4338,7 +4340,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I see the drivers on my team?",
    "How do I know what each person on my team is missing?",
    "How do I know who on my team is online?",
-   "Where is “My team” in Divoox Driver?"
+   "Where is “My team” in Divoox Driver?",
+   "How do I find someone on my team who has a car?",
+   "How do I ask someone on my team to go online?"
   ],
   "pasos": [
    "Open Account → “My team and invitations.”",
@@ -4346,7 +4350,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Your invitee enters your code when creating their account.",
    "When they complete their trips, the balance goes in on its own."
   ],
-  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away. At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work. Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”). Tap a person to open their details: what they need to do, where to do it in the ap…"
+  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away. At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work. Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”). Each person shows their vehicle (car or motorcycle, with its plate) and their numb…"
  },
  {
   "idioma": "en",

@@ -3067,7 +3067,9 @@ const es: SeccionDocs[] = [
           'Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Como Gerente, en Divoox Driver tienes «Mi equipo» arriba de todo en Cuenta y también en Inicio, de un toque.',
           'Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar.',
           'Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se conectó por última vez («Desconectado · hace 2 h»).',
-          'Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox. Ahí mismo tienes su número y los botones Llamar y WhatsApp, con el mensaje listo.',
+          'Cada persona lleva su vehículo (carro o moto, con su placa) y su número con los botones Llamar y WhatsApp a un toque. Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox.',
+          'Cuando te piden un carro o una moto: arriba de la lista tienes los filtros Todos, Conectados ahora, Carros y Motos, y un buscador por nombre o placa. El mapa muestra a tu gente conectada ahora en tu ciudad; toca a una persona para ver su nombre, su vehículo y su número. De quien está en un viaje solo ves «en viaje», y de quien está desconectado nunca ves dónde está.',
+          'A quien está desconectado puedes tocarle «Pedirle que se conecte»: le llega un aviso, «Hay una carrera esperando cerca de ti». Para que no se vuelva molesto, a la misma persona se le puede pedir una vez cada 30 minutos.',
           'Si eres el Gerente oficial de tu ciudad, también ves a los clientes que llegaron a Divoox sin código en tu ciudad: si ya confirmaron su celular y si ya hicieron su primer viaje, para que les ayudes a empezar.',
           'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona.',
         ],
@@ -3076,6 +3078,16 @@ const es: SeccionDocs[] = [
             src: '/docs/invitar-mi-equipo-es.webp',
             alt: 'Mi equipo en Divoox Driver: arriba los listos, los que tienen pendientes y los conectados; debajo cada persona con su chulito verde o su X roja, su bombillo de conexión y la ficha abierta con lo que le falta y los botones Llamar y WhatsApp.',
             pie: 'Tu gente en una sola lista, primero quien tiene algo pendiente. Los nombres de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/mi-equipo-mapa-es.webp',
+            alt: 'El mapa de Mi equipo en Divoox Driver con la gente conectada ahora, cada una con su punto verde, y debajo la lista con el vehículo, la placa y los botones Llamar y WhatsApp.',
+            pie: 'Tu gente conectada ahora, en el mapa de tu ciudad. Los nombres y las placas de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/mi-equipo-filtros-es.webp',
+            alt: 'Los filtros Todos, Conectados ahora, Carros y Motos, el buscador por nombre o placa y el botón Pedirle que se conecte de quien está desconectado.',
+            pie: 'Con un toque ves solo los carros o solo las motos. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/mi-equipo-clientes-es.webp',
@@ -3095,6 +3107,8 @@ const es: SeccionDocs[] = [
           '¿Cómo sé qué le falta a cada persona de mi equipo?',
           '¿Cómo sé quién de mi equipo está conectado?',
           '¿Dónde está «Mi equipo» en Divoox Driver?',
+          '¿Cómo encuentro a alguien de mi equipo que tenga carro?',
+          '¿Cómo le pido a alguien de mi equipo que se conecte?',
         ],
         pasos: [
           'Abre Cuenta → «Mi equipo e invitaciones».',
@@ -9180,7 +9194,9 @@ const en: SeccionDocs[] = [
           'Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away.',
           'At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work.',
           'Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”).',
-          'Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing. Right there you have their number and the Call and WhatsApp buttons, with the message ready.',
+          'Each person shows their vehicle (car or motorcycle, with its plate) and their number with the Call and WhatsApp buttons, one tap away. Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing.',
+          'When someone asks you for a car or a motorcycle: above the list you have the filters All, Online now, Cars and Motorcycles, and a search by name or plate. The map shows your people online now in your city; tap a person to see their name, vehicle and number. For anyone on a trip you only see “on a trip,” and you never see where someone offline is.',
+          'For anyone offline you can tap “Ask them to go online”: they get a notice, “A trip is waiting near you.” So it never becomes a nuisance, you can ask the same person once every 30 minutes.',
           'If you’re the official Zone Manager of your city, you also see the customers who joined Divoox in your city without a code: whether they confirmed their phone and whether they took their first trip, so you can help them get started.',
           'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is.',
         ],
@@ -9189,6 +9205,16 @@ const en: SeccionDocs[] = [
             src: '/docs/invitar-mi-equipo-en.webp',
             alt: 'My team in Divoox Driver: at the top the ready, the ones with pending steps and the online; below each person with their green check or red X, their online light and the open details with what they’re missing and the Call and WhatsApp buttons.',
             pie: 'Your people in a single list, anyone with something pending first. The names in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-mapa-en.webp',
+            alt: 'The My team map in Divoox Driver with the people online now, each with a green dot, and below the list with the vehicle, the plate and the Call and WhatsApp buttons.',
+            pie: 'Your people online now, on the map of your city. The names and plates in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-filtros-en.webp',
+            alt: 'The filters All, Online now, Cars and Motorcycles, the search by name or plate and the Ask them to go online button for someone offline.',
+            pie: 'One tap shows only cars or only motorcycles. The details in the image are examples.',
           },
           {
             src: '/docs/mi-equipo-clientes-en.webp',
@@ -9208,6 +9234,8 @@ const en: SeccionDocs[] = [
           'How do I know what each person on my team is missing?',
           'How do I know who on my team is online?',
           'Where is “My team” in Divoox Driver?',
+          'How do I find someone on my team who has a car?',
+          'How do I ask someone on my team to go online?',
         ],
         pasos: [
           'Open Account → “My team and invitations.”',

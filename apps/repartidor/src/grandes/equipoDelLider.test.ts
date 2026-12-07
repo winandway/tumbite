@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { celularVisible, mensajeWhatsApp, queLeFalta, soloDigitos } from './equipoLiderTextos';
-import { haceCuanto, ordenEquipo, seccionesEquipo } from './seccionesEquipo';
+import { filtrarEquipo, haceCuanto, ordenEquipo, seccionesEquipo } from './seccionesEquipo';
 
 /**
  * C-EQUIPO-LIDER-REYES (29 nov 2026) — todos los países. «Mi equipo» del líder en Driver (celular y
@@ -61,7 +61,7 @@ describe('C-EQUIPO-LIDER-REYES · la pantalla', () => {
   });
   it('C-ESTADO-MIEMBRO: una sola lista ordenada, chulito o X, bombillo y la ficha al tocar, con la ficha única y sin «+N»', () => {
     expect(s).toContain('testID="equipo-gente"');
-    expect(s).toContain('ordenEquipo(personas)');
+    expect(s).toContain('ordenEquipo(filtrarEquipo(personas, filtro, busqueda))');
     expect(s).toContain("nombre={p.puede ? 'checkmark-circle' : 'close-circle'}");
     expect(s).toContain('testID={`equipo-bombillo-${p.id}`}');
     expect(s).toContain('testID={`equipo-ficha-${p.id}`}');
@@ -194,5 +194,59 @@ describe('C-MI-EQUIPO-A-LA-VISTA', () => {
     expect(inicio).toContain('{estado?.lideraEquipo ? (');
     expect(inicio).toContain('testID="inicio-mi-equipo-abrir"');
     expect(inicio).toContain('gerente={Boolean(estado?.lideraEquipo)}');
+  });
+});
+
+/**
+ * C-EQUIPO-CONTACTAR (6 dic 2026, Richard: a Yusbaldo lo llaman pidiendo carros y no sabe cómo contactar a
+ * su gente). Filtros (todos, conectados, carros, motos), búsqueda por nombre o placa, el vehículo y el
+ * teléfono de cada uno a un toque, el mapa de los conectados y «Pedirle que se conecte».
+ */
+describe('C-EQUIPO-CONTACTAR', () => {
+  const s = readFileSync(join(import.meta.dirname, 'EquipoDelLider.tsx'), 'utf8');
+  const g = (id: string, nombre: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    nombre,
+    conectado: false,
+    trabajando: false,
+    vehiculo: null as { tipo: string; placa: string } | null,
+    ...extra,
+  });
+  const gente = [
+    g('a', 'Ana Pérez', { conectado: true, vehiculo: { tipo: 'carro', placa: 'AB123CD' } }),
+    g('b', 'Beto Ruiz', { vehiculo: { tipo: 'moto', placa: 'XY-45' } }),
+    g('c', 'Carla Díaz', { trabajando: true, vehiculo: { tipo: 'carro', placa: 'ZZ9' } }),
+    g('d', 'Dora Sin Vehículo'),
+  ];
+  it('filtra por conectados (o en viaje), carros y motos', () => {
+    const ids = (f: Parameters<typeof filtrarEquipo>[1]) =>
+      filtrarEquipo(gente, f, '').map((p) => p.id);
+    expect(ids('todos')).toEqual(['a', 'b', 'c', 'd']);
+    expect(ids('conectados')).toEqual(['a', 'c']);
+    expect(ids('carros')).toEqual(['a', 'c']);
+    expect(ids('motos')).toEqual(['b']);
+  });
+  it('busca por nombre sin acentos y por placa sin guiones ni espacios', () => {
+    expect(filtrarEquipo(gente, 'todos', 'diaz').map((p) => p.id)).toEqual(['c']);
+    expect(filtrarEquipo(gente, 'todos', 'xy45').map((p) => p.id)).toEqual(['b']);
+    expect(filtrarEquipo(gente, 'motos', 'ana')).toEqual([]);
+  });
+  it('la pantalla trae filtros, buscador, mapa, vehículo, teléfono a la vista y pedir conexión', () => {
+    for (const id of [
+      'testID={`equipo-filtro-${f}`}',
+      'testID="equipo-buscar"',
+      'testID="equipo-mapa"',
+      'testID="equipo-mapa-ficha"',
+      'testID={`equipo-vehiculo-${p.id}`}',
+      'testID={`equipo-pedir-conexion-${p.id}`}',
+    ])
+      expect(s).toContain(id);
+    expect(s).toContain('`/datos/repartidor/mi-equipo/${p.id}/pedir-conexion`');
+    // El botón solo aparece para quien NO está conectado ni en un viaje.
+    expect(s).toMatch(
+      /\{!enLinea\(p\) \? \(\s*<View style=\{\{ gap: 4 \}\}>\s*<Boton\s*texto=\{t\.pedirConexion\}/,
+    );
+    // El mapa solo con quien trae ubicación (el servidor la manda solo de conectados y libres).
+    expect(s).toContain('.filter((p) => p.ubicacion)');
   });
 });
