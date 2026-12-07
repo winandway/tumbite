@@ -9991,3 +9991,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** `saldoConductores.ts`: el presupuesto, el tope del día, el apagado automático y el panel cuentan solo los motivos de la regla de arranque (incluido el dado a mano). `cobroComoCliente` frena el segundo cobro en la regla de ciudad, en «para todas» y en la carga a mano. No se subió ningún presupuesto.
 - **Cómo comprobar.** `apps/servidor/src/regaloPresupuestoCiudad.test.ts`; en vivo, el canario de regalos del día en verde.
 - **Qué NO tocar.** Un regalo nuevo de conductor lleva su propia bolsa: no se agrega su motivo a `DE_LA_CIUDAD`.
+
+## C-DOCS-SIN-BUSCAR-ENLACES (7 dic 2026) — todos los países
+
+- **Qué se rompió:** la publicación de `3eab8f1` quedó frenada porque «la lista muestra cada pieza publicada» (`marketing.test.tsx`) tardó 5166 ms en la nube contra el tope de 5 s.
+- **Causa real:** `getByRole('link', { name })` sobre la página entera de Docs calcula el nombre de sus 263 enlaces (cuatro quintas partes del tiempo de la prueba). Crece con cada guía nueva.
+- **Qué se hizo:** el enlace del menú se toma directo (`a.docs-inicio.activo`) y las páginas de cada pieza se pintan solas (`PaginaMarketing`). No se subió ningún tope.
+- **Cómo se comprueba:** `npx vitest run apps/panel/src/sitio/docs/marketing.test.tsx`; la prueba candado falla si una prueba que pinta `<Docs>` vuelve a buscar un enlace por su rol.
+- **Qué NO tocar:** no «arreglar» una prueba lenta de Docs subiendo el tope; buscar directo.
