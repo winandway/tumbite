@@ -240,6 +240,47 @@ async function agentesDelGerente(db: D1Database, usuarioId: string) {
 }
 
 /**
+ * C-PROMO-SIN-COMISION (6 dic 2026, decisión de Gerencia sobre la regla de Richard: el Gerente gana el
+ * 15 % de lo que Divoox GANA con su equipo). Una comisión pagada con saldo promocional no es ganancia de
+ * Divoox: es su propio regalo. Por conductor y moneda, el saldo promocional (`carga_promocional`, lo dé
+ * quien lo dé) se gasta PRIMERO en sus comisiones, como el regalo del Saldo Divoox del cliente
+ * (C-SALDO-LOTES); si una comisión se devuelve, vuelve primero al saldo promocional. Devuelve, por moneda,
+ * la parte de las comisiones dentro de la base (`enBase`) que se pagó con saldo promocional.
+ * Los eventos van en orden de tiempo.
+ */
+export type EventoPromoEquipo = {
+  tipo: 'p' | 'c';
+  cuenta: string;
+  moneda: string;
+  monto: number;
+  enBase: boolean;
+};
+export function promoEnBaseEquipo(eventos: readonly EventoPromoEquipo[]): Map<string, number> {
+  const estado = new Map<string, { hay: number; usado: number }>();
+  const total = new Map<string, number>();
+  for (const e of eventos) {
+    const clave = `${e.cuenta}\u0000${e.moneda}`;
+    const x = estado.get(clave) ?? { hay: 0, usado: 0 };
+    estado.set(clave, x);
+    let cambio = 0;
+    if (e.tipo === 'p') x.hay += Math.max(0, e.monto);
+    else if (e.monto > 0) {
+      cambio = Math.min(e.monto, x.hay);
+      x.hay -= cambio;
+      x.usado += cambio;
+    } else if (e.monto < 0) {
+      const vuelve = Math.min(-e.monto, x.usado);
+      x.usado -= vuelve;
+      x.hay += vuelve;
+      cambio = -vuelve;
+    }
+    if (e.enBase && cambio !== 0) total.set(e.moneda, (total.get(e.moneda) ?? 0) + cambio);
+  }
+  for (const [m, v] of total) if (v === 0) total.delete(m);
+  return total;
+}
+
+/**
  * Lo que gana en [desde, hasta) por moneda. `desde`/`hasta` ya recortados a la ventana del cargo.
  * - Saldo vendido: las ventas de saldo de sus agentes.
  * - Equipo: las filas de la cuenta de Divoox, bolsillo `comisiones`, cuya referencia lleva el id de un
@@ -256,7 +297,7 @@ async function calcularVentana(
 ): Promise<LiquidacionGerente[]> {
   if (desde >= hasta) return [];
   const ags = agentes ?? (await agentesDelGerente(db, g.usuario_id));
-  const [ventas, equipo] = await db.batch([
+  const [ventas, equipo, promo] = await db.batch([
     db
       .prepare(
         `SELECT moneda, SUM(monto) AS total FROM ventas_saldo_agente
@@ -273,7 +314,45 @@ async function calcularVentana(
           GROUP BY l.moneda`,
       )
       .bind(g.equipo_id, g.usuario_id, CUENTA_TUMBITE, desde, hasta),
+    // C-PROMO-SIN-COMISION: solo de los miembros que alguna vez recibieron saldo promocional, toda su
+    // historia hasta `hasta` (lo de antes también gasta la promoción), marcando lo que entra en la base.
+    db
+      .prepare(
+        `WITH con_promo AS (
+           SELECT m.usuario_id, m.creado_en FROM miembros_equipo m
+            WHERE m.equipo_id = ?1 AND m.usuario_id <> ?2
+              AND EXISTS (SELECT 1 FROM libro p WHERE p.cuenta_id = m.usuario_id AND p.bolsillo = 'prepago'
+                            AND p.concepto = 'carga_promocional')
+         )
+         SELECT 'p' AS tipo, l.cuenta_id AS cuenta, l.moneda, l.monto, 0 AS en_base, l.creado_en, l.id
+           FROM libro l JOIN con_promo m ON l.cuenta_id = m.usuario_id
+          WHERE l.bolsillo = 'prepago' AND l.concepto = 'carga_promocional' AND l.creado_en < ?5
+         UNION ALL
+         SELECT 'c', m.usuario_id, l.moneda, l.monto,
+                CASE WHEN l.creado_en >= m.creado_en AND l.creado_en >= ?4 THEN 1 ELSE 0 END, l.creado_en, l.id
+           FROM libro l JOIN con_promo m ON instr(l.referencia, ':' || m.usuario_id || ':') > 0
+          WHERE l.cuenta_id = ?3 AND l.bolsillo = 'comisiones' AND l.creado_en < ?5
+         ORDER BY 6, 1 DESC, 7`,
+      )
+      .bind(g.equipo_id, g.usuario_id, CUENTA_TUMBITE, desde, hasta),
   ]);
+  const pagadoConPromo = promoEnBaseEquipo(
+    (
+      (promo?.results ?? []) as {
+        tipo: 'p' | 'c';
+        cuenta: string;
+        moneda: string;
+        monto: number;
+        en_base: number;
+      }[]
+    ).map((r) => ({
+      tipo: r.tipo,
+      cuenta: r.cuenta,
+      moneda: r.moneda,
+      monto: Number(r.monto),
+      enBase: Number(r.en_base) === 1,
+    })),
+  );
   const porMoneda = new Map<string, { saldo: number; equipo: number }>();
   const de = (m: string) => {
     const x = porMoneda.get(m) ?? { saldo: 0, equipo: 0 };
@@ -284,6 +363,8 @@ async function calcularVentana(
     de(r.moneda).saldo += Number(r.total ?? 0);
   for (const r of (equipo?.results ?? []) as { moneda: string; total: number }[])
     de(r.moneda).equipo += Number(r.total ?? 0);
+  // C-PROMO-SIN-COMISION: lo pagado con saldo promocional sale de la base.
+  for (const [moneda, monto] of pagadoConPromo) de(moneda).equipo -= monto;
   const pctEquipo = pctEquipoDe(p, g.cargo);
   return [...porMoneda.entries()]
     .filter(([, v]) => v.saldo !== 0 || v.equipo !== 0)

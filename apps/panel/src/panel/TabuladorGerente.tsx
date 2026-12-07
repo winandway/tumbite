@@ -67,6 +67,8 @@ const T = {
     titulo: 'Tabulador de mi zona',
     detalle:
       'Los precios fijos de tu ciudad desde {salida}. Lo razonable se aplica al momento; lo demás lo revisa Divoox.',
+    promoSinComision:
+      'El saldo promocional no genera comisión: lo que un conductor paga con él no cuenta para tu parte del equipo.',
     nada: 'Todavía no eres Gerente de Zona. Cuando Divoox te nombre, aquí verás el tabulador de tu ciudad.',
     sector: 'Sector',
     buscar: 'Escribe el sector y elígelo de la lista',
@@ -102,6 +104,8 @@ const T = {
     titulo: 'My zone price list',
     detalle:
       'Fixed prices in your city from {salida}. Reasonable prices apply right away; Divoox reviews the rest.',
+    promoSinComision:
+      'Promotional balance does not generate commission: what a driver pays with it does not count toward your team share.',
     nada: 'You are not a Zone Manager yet. Once Divoox names you, your city price list shows up here.',
     sector: 'Area',
     buscar: 'Type the area and pick it from the list',
@@ -382,6 +386,12 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
     <section className="super" data-testid="tabulador-gerente">
       <h1>{t.titulo}</h1>
       {z0 ? <p className="pd-detalle">{t.detalle.replace('{salida}', z0.salida.nombre)}</p> : null}
+      {/* C-PROMO-SIN-COMISION (6 dic 2026, Gerencia): dicho con claridad donde el Gerente fija precios. */}
+      {z0 ? (
+        <p className="pd-detalle" data-testid="tabulador-promo-sin-comision">
+          {t.promoSinComision}
+        </p>
+      ) : null}
       {z0 ? (
         <EncuestaTabulador
           zonaId={z0.zona.id}

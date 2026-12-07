@@ -91,6 +91,19 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     expect(tabla.textContent).toMatch(/2[.,]00/);
   });
 
+  it('C-PROMO-SIN-COMISION: el tabulador dice que el saldo promocional no genera comisión (es y en)', async () => {
+    servidor();
+    const { unmount } = render(<TabuladorGerente idioma="es" />);
+    expect((await screen.findByTestId('tabulador-promo-sin-comision')).textContent).toContain(
+      'El saldo promocional no genera comisión',
+    );
+    unmount();
+    render(<TabuladorGerente idioma="en" />);
+    expect((await screen.findByTestId('tabulador-promo-sin-comision')).textContent).toContain(
+      'Promotional balance does not generate commission',
+    );
+  });
+
   it('guardar manda el precio al SERVIDOR en centavos, con la zona del Gerente', async () => {
     const llamadas = servidor();
     render(<TabuladorGerente idioma="es" />);

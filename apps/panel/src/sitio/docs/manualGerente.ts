@@ -19,6 +19,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
   'business/zone-manager-earnings',
+  'business/zone-manager-promotional-balance',
   'drivers/invite-drivers-and-teams',
   'drivers/zone-price-list',
   'business/zone-manager-panic-alerts',
@@ -47,7 +48,7 @@ const es: Guia[] = [
     id: PORTADA_MANUAL_GERENTE,
     titulo: 'Manual del Gerente de Zona',
     resumen:
-      'Todo lo que hace un Gerente de Zona de Divoox, en un solo lugar: tu cargo, cómo vendes saldo y pagas ganancias en efectivo, cómo entregas lo vendido a Divoox, cuánto ganas, tu equipo, el tabulador, los avisos de pánico y las reglas de seguridad.',
+      'Todo lo que hace un Gerente de Zona de Divoox, en un solo lugar: tu cargo, cómo vendes saldo y pagas ganancias en efectivo, cómo entregas lo vendido a Divoox, cuánto ganas, el saldo promocional que repartes, tu equipo, el tabulador, los avisos de pánico y las reglas de seguridad.',
     indice: INDICE_MANUAL_GERENTE,
     explicacion: [
       'Como Gerente de Zona trabajas con dos herramientas. La primera es tu panel de Gerente de Zona, en divoox.com/es/gerente: ahí vendes saldo a los conductores, les pagas sus ganancias en efectivo y llevas tu caja. Entras con tu celular y un código que te llega por WhatsApp, y cada operación se confirma con tu PIN de 4 números.',
@@ -224,7 +225,7 @@ const es: Guia[] = [
       'Ganas el 10 % del saldo que vendes y el 15 % de lo que Divoox gana con los conductores de tu equipo, mientras seas Gerente de Zona y sin fecha de vencimiento. Se calcula solo y se liquida cada semana.',
     explicacion: [
       'Por el saldo que vendes: el 10 % de cada venta es tuyo. No se paga aparte: te lo quedas al hacer tu entrega semanal a Divoox, que es lo vendido menos tu comisión. En «Mi caja» ves «Tu comisión ganada esta semana».',
-      'Por tu equipo: el 15 % de lo que Divoox gana con los conductores de tu equipo, es decir, de la comisión de Divoox en sus viajes y pedidos, desde el día en que cada uno entró a tu equipo. Si Divoox devuelve una comisión, se descuenta.',
+      'Por tu equipo: el 15 % de lo que Divoox gana con los conductores de tu equipo, es decir, de la comisión de Divoox en sus viajes y pedidos, desde el día en que cada uno entró a tu equipo. Si Divoox devuelve una comisión, se descuenta. El saldo promocional no genera comisión: la parte de una comisión que un conductor paga con saldo promocional no cuenta, porque es un regalo de Divoox y no una ganancia.',
       'Todo se calcula solo. Cada lunes se arma la liquidación de la semana anterior y queda «Por pagar» hasta que Divoox te la paga; entonces pasa a «Pagada».',
       'En Divoox Driver, en «Mi equipo», ves «Mis ganancias de Gerente de Zona»: lo de esta semana por lo que Divoox ganó con tu equipo, el total de la semana y tus últimas liquidaciones con su estado.',
       'Para cobrar tienes que aceptar el acuerdo del Gerente de Zona: aparece en «Mi equipo» y lo aceptas con «Acepto». Lo que ganas es tuyo y siempre se te paga. Mientras más gente trabaje en tu equipo y más se mueva, más crece lo que ganas.',
@@ -322,6 +323,60 @@ const es: Guia[] = [
       'Para soporte, abre «Ayuda» en Divoox Driver y toca «Habla con soporte».',
     ],
   },
+  {
+    id: 'zone-manager-promotional-balance',
+    titulo: 'Dar saldo promocional',
+    resumen:
+      'Divoox te carga un saldo promocional, aparte de tu saldo de venta, para premiar a quien ayuda a la marca: un video, una carrera de prueba, publicidad en sus redes o ayuda en un evento. Así lo das, paso a paso.',
+    explicacion: [
+      'El saldo promocional es un regalo de Divoox que tú repartes. No lo cobras, no lo vendes y no cuenta para tu entrega a Divoox: va aparte, en su propia tarjeta.',
+      'El saldo promocional no genera comisión, para ningún Gerente de Zona: lo que un conductor paga con él no suma a tu 15 % del equipo, porque Divoox no gana nada con su propio regalo.',
+      'Se lo puedes dar a un conductor o a un cliente. Al conductor le llega a su saldo para comisiones y al cliente a su Saldo Divoox. Ninguno de los dos lo puede retirar en efectivo ni pasarlo a sus ganancias.',
+      'Cada entrega lleva un motivo y, si quieres, una foto o un enlace de prueba. La persona recibe un aviso con el monto y el motivo. Divoox ve en su reporte todo lo que diste, a quién y por qué.',
+      'Reglas: no te lo puedes dar a ti mismo ni a otra cuenta con tu celular; cada persona tiene un tope por día; y si das varias veces a la misma persona en pocos días, nuestro equipo lo revisa.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-promo-tarjeta-es.webp',
+        alt: 'La tarjeta Saldo promocional disponible en el inicio del panel de Gerente de Zona, con el botón Dar saldo promocional.',
+        pie: 'Tu saldo promocional va en su propia tarjeta, aparte de tu caja. Montos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-buscar-es.webp',
+        alt: 'La pantalla Dar saldo promocional con la elección entre Conductor y Cliente, la casilla del celular y el botón Buscar.',
+        pie: 'Eliges a quién se lo das y lo buscas por su celular o su código. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-monto-es.webp',
+        alt: 'La ficha del conductor con el monto, los motivos de ejemplo y las casillas de prueba opcionales.',
+        pie: 'El monto y el motivo. La prueba es opcional. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-confirmar-es.webp',
+        alt: 'La confirmación con el monto, el nombre del conductor, el motivo y la casilla del PIN.',
+        pie: 'Revisas y confirmas con tu PIN. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-listo-es.webp',
+        alt: 'El aviso de que el saldo promocional se entregó, con el monto, el nombre y el motivo.',
+        pie: 'Listo: la persona ya tiene el saldo y su aviso. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué es el saldo promocional del Gerente de Zona?',
+      '¿Cómo doy saldo promocional a un conductor o a un cliente?',
+      '¿El saldo promocional genera comisión?',
+      '¿Se puede retirar el saldo promocional?',
+    ],
+    pasos: [
+      'En el inicio de tu panel, mira la tarjeta «Saldo promocional disponible» y toca «Dar saldo promocional».',
+      'Elige «Conductor» o «Cliente», escribe su celular o su código y toca «Buscar».',
+      'Revisa el nombre y el final del teléfono. Escribe el monto.',
+      'Toca un motivo de ejemplo o escribe el tuyo (mínimo 10 letras). Si quieres, pega un enlace o sube una foto de prueba.',
+      'Toca «Revisar», escribe tu PIN y toca «Dar el saldo». La persona recibe su aviso al momento.',
+    ],
+    nota: 'El saldo promocional es para premiar ayuda real a la marca. No lo vendas ni lo cambies por dinero.',
+  },
 ];
 
 const en: Guia[] = [
@@ -329,7 +384,7 @@ const en: Guia[] = [
     id: PORTADA_MANUAL_GERENTE,
     titulo: 'Zone Manager handbook',
     resumen:
-      'Everything a Divoox Zone Manager does, in one place: your role, how you sell balance and pay out earnings in cash, how you hand over what you sold to Divoox, how much you earn, your team, the zone price list, panic alerts and the safety rules.',
+      'Everything a Divoox Zone Manager does, in one place: your role, how you sell balance and pay out earnings in cash, how you hand over what you sold to Divoox, how much you earn, the promotional balance you hand out, your team, the zone price list, panic alerts and the safety rules.',
     indice: INDICE_MANUAL_GERENTE,
     explicacion: [
       'As a Zone Manager you work with two tools. The first is your Zone Manager panel, at divoox.com/manager: there you sell balance to drivers, pay out their earnings in cash and keep your register. You sign in with your phone and a code sent to you on WhatsApp, and you confirm every transaction with your 4-digit PIN.',
@@ -506,7 +561,7 @@ const en: Guia[] = [
       'You earn 10% of the balance you sell and 15% of what Divoox earns from the drivers on your team, for as long as you are Zone Manager and with no end date. It is calculated automatically and settled every week.',
     explicacion: [
       'From the balance you sell: 10% of each sale is yours. It isn’t paid separately: you keep it when you make your weekly handover to Divoox, which is what you sold minus your commission. In “My register” you see “Your commission earned this week.”',
-      'From your team: 15% of what Divoox earns from the drivers on your team, meaning the Divoox commission on their trips and orders, starting the day each of them joined your team. If Divoox refunds a commission, it is deducted.',
+      'From your team: 15% of what Divoox earns from the drivers on your team, meaning the Divoox commission on their trips and orders, starting the day each of them joined your team. If Divoox refunds a commission, it is deducted. Promotional balance does not generate commission: the part of a commission a driver pays with promotional balance does not count, because it is a Divoox gift and not earnings.',
       'Everything is calculated automatically. Every Monday the settlement for the previous week is prepared and shows “To be paid” until Divoox pays it; then it changes to “Paid.”',
       'In Divoox Driver, under “My team,” you see “My Zone Manager earnings”: this week’s amount from what Divoox earned with your team, the week’s total and your latest settlements with their status.',
       'To get paid you need to accept the Zone Manager agreement: it shows in “My team” and you accept it with “I accept.” What you earn is yours and is always paid to you. The more people work on your team and the more they move, the more you earn.',
@@ -603,6 +658,60 @@ const en: Guia[] = [
       'Tap “Sign out” when you finish if you use a shared computer.',
       'For support, open “Help” in Divoox Driver and tap “Talk to support.”',
     ],
+  },
+  {
+    id: 'zone-manager-promotional-balance',
+    titulo: 'Give promotional balance',
+    resumen:
+      'Divoox loads you a promotional balance, separate from your sales balance, to reward people who help the brand: a video, a test ride, a social media post or help at an event. Here is how to give it, step by step.',
+    explicacion: [
+      'Promotional balance is a Divoox gift that you hand out. You do not charge for it or sell it, and it does not count toward your settlement with Divoox: it has its own card.',
+      'Promotional balance does not generate commission, for any Zone Manager: what a driver pays with it does not add to your 15% team share, because Divoox earns nothing from its own gift.',
+      'You can give it to a driver or a customer. Drivers get it in their commission balance and customers in their Divoox Balance. Neither can withdraw it as cash or move it to their earnings.',
+      'Every grant has a reason and, if you want, a proof photo or link. The person gets a notice with the amount and the reason. Divoox sees in its report everything you gave, to whom and why.',
+      'Rules: you cannot give it to yourself or to another account with your phone number; each person has a daily limit; and if you give to the same person several times in a few days, our team reviews it.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-promo-tarjeta-en.webp',
+        alt: 'The Promotional balance available card on the Zone Manager panel home, with the Give promotional balance button.',
+        pie: 'Your promotional balance has its own card, separate from your register. Sample amounts.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-buscar-en.webp',
+        alt: 'The Give promotional balance screen with the Driver or Customer choice, the phone number box and the Look up button.',
+        pie: 'Choose who gets it and look them up by phone number or code. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-monto-en.webp',
+        alt: 'The driver details with the amount, the example reasons and the optional proof boxes.',
+        pie: 'The amount and the reason. Proof is optional. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-confirmar-en.webp',
+        alt: 'The confirmation with the amount, the driver name, the reason and the PIN box.',
+        pie: 'Review and confirm with your PIN. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-listo-en.webp',
+        alt: 'The notice that the promotional balance was given, with the amount, the name and the reason.',
+        pie: 'Done: the person already has the balance and their notice. Sample details.',
+      },
+    ],
+    preguntas: [
+      'What is the Zone Manager promotional balance?',
+      'How do I give promotional balance to a driver or a customer?',
+      'Does promotional balance generate commission?',
+      'Can promotional balance be withdrawn?',
+    ],
+    pasos: [
+      'On your panel home, check the “Promotional balance available” card and tap “Give promotional balance.”',
+      'Choose “Driver” or “Customer,” type their phone number or code and tap “Look up.”',
+      'Check the name and the last digits of the phone. Type the amount.',
+      'Tap an example reason or write your own (at least 10 letters). If you want, paste a link or upload a proof photo.',
+      'Tap “Review,” type your PIN and tap “Give the balance.” The person gets their notice right away.',
+    ],
+    nota: 'Promotional balance is for rewarding real help to the brand. Do not sell it or trade it for cash.',
   },
 ];
 
