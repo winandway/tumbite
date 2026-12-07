@@ -210,6 +210,18 @@ export const CONOCIMIENTO_DOCS: readonly EntradaDocs[] = [
     es: 'Puedes escribirnos por el chat de divoox.com, por el chat de la app Divoox Driver (Ayuda) o por correo. Es la misma conversación por cualquier camino: si empiezas por correo y sigues por el chat, ya sabemos lo que hablamos. Si prefieres hablar con una persona del equipo, solo dilo.',
     en: 'You can write to us through the chat on divoox.com, the chat in the Divoox Driver app (Help) or by email. It is the same conversation on every channel: if you start by email and continue in the chat, we already know what we talked about. If you would rather talk to a person on the team, just say so.',
   },
+  {
+    // C-VIAJE-TERCERO: pedir el viaje para alguien que no tiene la app.
+    id: 'viaje-para-otro',
+    guia: 'ordering/ride-for-someone-else',
+    palabras: [
+      ...['para otra persona', 'viaje para otro', 'viaje para alguien', 'pedir para otro'],
+      ...['para mi mama', 'para mi papa', 'para mi hijo', 'para mi familia', 'no tiene la app'],
+      ...['for someone else', 'ride for another', 'for my mom', 'for my dad', 'without the app'],
+    ],
+    es: 'Puedes pedir una moto o un carro para otra persona: al pedir, toca «Para mí», elige «Otra persona», escribe su nombre y, si quieres, su celular, y marca dónde la recogen. Tú pagas y sigues el viaje en vivo. Esa persona no necesita la app: con su celular le llegan por mensaje la placa, su código para subir y un enlace para seguir el viaje. En efectivo solo si tú estás con ella al recogerla.',
+    en: 'You can request a moto or car ride for someone else: when ordering, tap “For me”, choose “Someone else”, enter their name and, if you want, their mobile number, and set where they get picked up. You pay and follow the ride live. They do not need the app: with their number they get a text with the plate, their code to get in and a link to follow the ride. Cash only works if you are with them at pickup.',
+  },
 ];
 
 /** Para comparar sin acentos ni mayúsculas. */

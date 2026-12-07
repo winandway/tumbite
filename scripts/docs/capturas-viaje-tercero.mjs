@@ -5,8 +5,9 @@
 // apps/panel/public/docs/recorrido-viaje-tercero-<nombre>-<es|en>.webp.
 // Uso (desde la raíz, después de que la nube deje las referencias): node scripts/docs/capturas-viaje-tercero.mjs
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 
 // Rutas fijas de este mismo repositorio (nombres de la lista de abajo).
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -26,12 +27,38 @@ const PARES = [
   ['driver-tercero-oferta', 'oferta'],
   ['driver-tercero-recogida', 'recogida'],
 ];
+
+/**
+ * El candado visual tapa en magenta lo que cambia solo (el mapa y su barra). En una guía eso se ve
+ * roto: el mapa queda como un cuadro gris claro, y en «recogida» se recorta la barra de abajo.
+ */
+async function limpiar(desde, hacia, nombre) {
+  const { data, info } = await sharp(desde)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let primera = info.height;
+  for (let i = 0; i < data.length; i += 3) {
+    if (data.readUInt8(i) > 240 && data.readUInt8(i + 1) < 15 && data.readUInt8(i + 2) > 240) {
+      primera = Math.min(primera, Math.floor(i / 3 / info.width));
+      data.set([232, 234, 237], i);
+    }
+  }
+  let imagen = sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } });
+  if (nombre === 'recogida' && primera < info.height) {
+    // Hasta el borde de arriba de la barra del botón (queda a unos 40 px sobre lo tapado).
+    const alto = primera - Math.round(info.width * 0.11);
+    imagen = imagen.extract({ left: 0, top: 0, width: info.width, height: alto });
+  }
+  await imagen.png().toFile(hacia);
+}
+
 for (const idioma of ['es', 'en'])
   for (const [referencia, nombre] of PARES) {
     const desde = join(referencias, `${referencia}-chico-${idioma}.png`);
     if (!existsSync(desde)) throw new Error(`falta la referencia ${desde}`);
     const original = join(originales, `viaje-tercero-${nombre}-${idioma}.png`);
-    copyFileSync(desde, original);
+    await limpiar(desde, original, nombre);
     execFileSync('cwebp', [
       '-quiet',
       '-q',

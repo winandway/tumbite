@@ -11,7 +11,7 @@ import type { Captura, Guia } from './guias';
  * la nube (`e2e/visual/candadoVisual.spec.ts`, celular de 375) y `scripts/docs/capturas-viaje-tercero.mjs`
  * las convierte a `apps/panel/public/docs/recorrido-viaje-tercero-<nombre>-<es|en>.webp`.
  */
-export const VIAJE_TERCERO_PUBLICADA = false;
+export const VIAJE_TERCERO_PUBLICADA = true;
 
 export const CAPTURAS_VIAJE_TERCERO = [
   'chip',
