@@ -6,7 +6,7 @@ import { avisarSaldoRecargado } from './avisoSaldo';
 import { huellaTelefono } from './regalosDivoox';
 import { asegurarLotes } from './saldoLotes';
 import { sentenciaMovimientoDeLote } from './saldoRegalos';
-import { cuentaDeConductor } from './saldoConductores';
+import { cuentaDeConductor, cobroComoCliente } from './saldoConductores';
 import { regaloVigenteConductor } from './regaloConductorVence';
 import { SQL_ANTES_DEL_FIN, bonoCerradoPara, tipoBonoDeRol } from './finBono';
 
@@ -174,7 +174,7 @@ async function alConductor(
       .prepare(
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, vence_en)
          SELECT ?1, ?2, ?3, ?4, 'USD', ?5, 'regalo_nuevo', '${MOTIVO_CONDUCTOR}', datetime('now', '+${VIGENCIA_DIAS} days')
-          WHERE ${SQL_GASTADO} + ?5 <= ?6`,
+          WHERE ${SQL_GASTADO} + ?5 <= ?6 AND NOT ${cobroComoCliente('?2')}`,
       )
       .bind(id, c.id, cuenta.zonaId, cuenta.pais, cfg.monto, cfg.presupuesto),
     db

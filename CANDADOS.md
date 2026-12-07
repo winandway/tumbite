@@ -9969,6 +9969,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Causa:** `waitForLoadState('networkidle')` sin tope, y Stripe mete su marco de medición después del toque.
 - **Arreglo:** `e2e/visual/redQuieta.ts` (espera con tope y sin la medición de Stripe). Prueba «C-ESPERA-CON-TOPE» en el candado visual.
 - **No tocar:** no volver a llamar `waitForLoadState` suelto en `e2e/visual`.
+
 ## C-TREN-VERDE-ANTES-DE-MAIN — el tren de publicación solo sube a main con su verify de la nube en verde (7 dic 2026, Gerencia) — todos los países
 
 **Qué se rompió.** El 7 dic el tren juntó 25 ramas y subió directo a main con la compuerta local en verde. La compuerta local no fotografía pantallas ni corre los recorridos: el verify de la nube salió rojo dos veces seguidas (pantallas nuevas sin sus fotos de referencia y la tabla de Rewards que se salía a 375 px) y producción se quedó en 6394d0c.
@@ -9982,3 +9983,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 **Candado.** `scripts/verify/tren.test.mjs`: sin verify, en rojo, corriendo o verde de otro commit no sube (rojo comprobado quitando la regla: 3 de 6 fallan).
 
 **Qué NO tocar.** No subir un tren a main con `git push … HEAD:main` a mano. No cambiar el nombre de la rama del tren fuera de `fase-tren-*`. Ningún tren nuevo mientras main esté rojo o sin publicar.
+
+## C-PRESUPUESTO-CIUDAD-PROPIO · el regalo de arranque de una ciudad gasta solo su bolsa, y nadie cobra los 5 $ dos veces (7 dic 2026, canario de regalos en rojo) — Venezuela y países con regalo
+
+- **Qué se rompió.** En producción, el conductor de prueba de Guayana no recibió su regalo: el presupuesto de la ciudad figuraba agotado.
+- **Causa real.** La cuenta de «lo dado» sumaba todo `regalo_nuevo` de la ciudad, también el «para todas las cuentas» (C-REGALO-TODAS) y el de campaña. Además, quien recibió los 5 $ como cliente y se hizo conductor con la misma cuenta podía recibirlos otra vez.
+- **Qué se hizo.** `saldoConductores.ts`: el presupuesto, el tope del día, el apagado automático y el panel cuentan solo los motivos de la regla de arranque (incluido el dado a mano). `cobroComoCliente` frena el segundo cobro en la regla de ciudad, en «para todas» y en la carga a mano. No se subió ningún presupuesto.
+- **Cómo comprobar.** `apps/servidor/src/regaloPresupuestoCiudad.test.ts`; en vivo, el canario de regalos del día en verde.
+- **Qué NO tocar.** Un regalo nuevo de conductor lleva su propia bolsa: no se agrega su motivo a `DE_LA_CIUDAD`.
