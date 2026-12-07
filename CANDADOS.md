@@ -10259,3 +10259,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Driver.** El retiro dice «En proceso» mientras espera; «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave que ya existía (también «En proceso» hasta cobrarlo).
 - **Cómo comprobar.** `retirosPagoMovil.test.ts` («el bono, el saldo promocional y los premios no salen» y «tampoco en el cobro en la oficina»), en rojo si se quita la resta de los premios de `retirable.ts`.
 - **Qué NO tocar.** Ningún camino de retiro con su propia suma de ganancias: todos pasan por `sqlRetirable`.
+
+## C-BONO-PASA-A-CONDUCTOR · los 5 $ que recibió como cliente pasan a su saldo de conductor si siguen intactos (7 dic 2026, Richard: «ya intentamos cargarle esos $5 de bono y no se puede») — Venezuela y países con regalo
+
+- **Qué se rompió.** Un conductor de Guayana aprobado mostraba «Bono de bienvenida: 5 USD pendiente» con saldo en cero. Ni el reloj, ni «Dar regalo de arranque», ni la carga a mano con el motivo «Regalo de arranque» le daban el bono.
+- **Causa real.** Se registró primero como cliente y al confirmar su celular recibió 5 $ en su Saldo Divoox de cliente. Después se hizo conductor con la misma cuenta. El candado C-PRESUPUESTO-CIUDAD-PROPIO (`cobroComoCliente`) frenaba el bono de conductor por haber cobrado como cliente, aunque esos 5 $ seguían sin usar en un saldo que un conductor no usa. El panel no lo sabía y decía «pendiente» para siempre. Le pasaba a todo cliente que se hacía conductor desde el 7 dic (otro caso: Jean Piero Malavé).
+- **Qué se hizo.** `cobroComoCliente` frena solo si el regalo de cliente ya se usó o venció. Si sigue intacto, el bono de conductor entra y, en el MISMO lote, el regalo de cliente se cierra (`sentenciasPasarBonoCliente` en `saldoLotes.ts`: movimiento «ajuste» y consumo «cierre»). Vale para los tres caminos: el regalo de la ciudad (solo o por el equipo), «para todas las cuentas» y la carga a mano. El panel muestra «recibido como cliente» cuando ya lo usó.
+- **Cómo comprobar.** `apps/servidor/src/regaloPresupuestoCiudad.test.ts` (C-BONO-PASA-A-CONDUCTOR, en rojo sin el arreglo).
+- **Qué NO tocar.** No volver a frenar el bono por el regalo de cliente intacto. No dar el bono de conductor sin cerrar el de cliente en el mismo lote: serían 10 $.

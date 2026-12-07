@@ -33,6 +33,8 @@ export type BonoBienvenida =
         | 'sin_ciudad'
         | 'celular_ya_usado'
         | 'regalo_apagado'
+        // C-BONO-PASA-A-CONDUCTOR: recibió sus 5 $ como cliente y ya los usó (o se le vencieron).
+        | 'cobrado_como_cliente'
         // C-FIN-BONO-12DIC: cuenta creada desde el 12 dic 2026 (00:00 de Venezuela), o de antes con el
         // plazo para reclamarlo ya vencido.
         | 'bono_terminado'
@@ -136,6 +138,9 @@ export function partesBono(
     celular_ya_usado: en
       ? 'That phone number already received it on another account (one per phone).'
       : 'Ese celular ya lo recibió en otra cuenta (uno por número).',
+    cobrado_como_cliente: en
+      ? 'They already received it as a customer and used it (one per person).'
+      : 'Ya lo recibió como cliente y lo usó (es uno solo por persona).',
     regalo_apagado: en
       ? 'The welcome gift for customers is turned off.'
       : 'El regalo de bienvenida de los clientes está apagado.',
@@ -154,13 +159,17 @@ export function partesBono(
       ? en
         ? `${titulo}: not delivered`
         : `${titulo}: no se entregó`
-      : b.motivo === 'bono_terminado' || b.motivo === 'plazo_vencido'
+      : b.motivo === 'cobrado_como_cliente'
         ? en
-          ? `${titulo}: ended`
-          : `${titulo}: terminado`
-        : en
-          ? `${titulo}: not included`
-          : `${titulo}: no le toca`;
+          ? `${titulo}: received as a customer`
+          : `${titulo}: recibido como cliente`
+        : b.motivo === 'bono_terminado' || b.motivo === 'plazo_vencido'
+          ? en
+            ? `${titulo}: ended`
+            : `${titulo}: terminado`
+          : en
+            ? `${titulo}: not included`
+            : `${titulo}: no le toca`;
   return { tono: 'apagado', cabeza, detalle };
 }
 
