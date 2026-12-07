@@ -4291,5 +4291,33 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pct",
     "parte",
     "creado_en"
+  ],
+  "contratos": [
+    "id",
+    "zona_id",
+    "plantilla",
+    "datos",
+    "texto_final",
+    "huella",
+    "token_hash",
+    "descarga_hash",
+    "estado",
+    "visto_en",
+    "firmado_en",
+    "firma_nombre",
+    "firma_cedula",
+    "firma_correo",
+    "firma_celular",
+    "firma_ip",
+    "firma_aparato",
+    "firma_imagen",
+    "contrafirmado_en",
+    "contrafirma_por",
+    "contrafirma_nombre",
+    "pdf_firmado",
+    "escaneo_papel",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
   ]
 };

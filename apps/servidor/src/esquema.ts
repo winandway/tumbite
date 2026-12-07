@@ -60,6 +60,7 @@ import {
   repararServiciosVehiculo,
 } from './reparacionServiciosVehiculo';
 import { ESQUEMA_CUENTA_UNICA } from './esquemaCuentaUnica';
+import { ESQUEMA_CONTRATOS } from './esquemaContratos';
 import {
   DISPARADORES_RASTRO,
   FUENTES_PASO,
@@ -843,6 +844,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_FLEX,
     ...ESQUEMA_AGENTES,
     ...ESQUEMA_CUENTA_UNICA,
+    // C-CONTRATO-FIRMA: lo firmado no se edita ni se borra.
+    ...ESQUEMA_CONTRATOS,
     // C-SALDO-CLIENTE: el libro del Saldo Divoox, inmutable y nunca en negativo.
     ...ESQUEMA_SALDO_CLIENTE,
   ];
@@ -910,6 +913,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_FLEX,
         ESQUEMA_AGENTES,
         ESQUEMA_CUENTA_UNICA,
+        ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,
         MOVIMIENTOS_DDL,
         String(rehacerSaldoClienteMovimientos),

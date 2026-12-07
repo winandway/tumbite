@@ -152,6 +152,7 @@ export * from './pais/telefono';
 export * from './invitacionEnlace';
 export * from './modeloZona';
 export * from './gerenteZona';
+export * from './contratoZona';
 export * from './fichaFalta';
 export * from './fichaComercio';
 export * from './rastro';

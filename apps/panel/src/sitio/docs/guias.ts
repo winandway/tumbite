@@ -20,6 +20,7 @@ import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
+import { GUIA_FIRMAR_CONTRATO } from './firmarContrato';
 
 /**
  * Docs de Divoox: cada guía es su propia página (/docs/<seccion>/<guia>), para poder pasarle
@@ -12229,6 +12230,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...portada,
           ...s.guias.slice(i, i + 1),
           ...partes,
+          // C-CONTRATO-FIRMA: cómo firma el Gerente de Zona su contrato en línea.
+          idioma === 'es' ? GUIA_FIRMAR_CONTRATO.es : GUIA_FIRMAR_CONTRATO.en,
           ...s.guias.slice(i + 1),
           ...de(s.id),
         ],

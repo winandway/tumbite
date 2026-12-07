@@ -24,6 +24,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
+import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4137,6 +4138,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(cuentasPrueba),
         de(zonaMunicipio),
         de(celularAlRegistrarse),
+        // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
+        de(contratosZona),
       ],
     },
   ];
