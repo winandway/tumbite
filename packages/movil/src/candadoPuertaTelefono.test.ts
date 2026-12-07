@@ -62,7 +62,7 @@ describe('C-TELEFONO-AL-REGISTRARSE · la puerta del celular en las apps', () =>
     expect(s).toMatch(/testID="verificar-por-whatsapp"/);
     expect(s).toMatch(/Verificar por WhatsApp/);
     expect(s).toMatch(/'\/datos\/cuentas\/telefono\/whatsapp'/);
-    expect(s).toMatch(/Linking\.openURL\(r\.enlace\)/);
+    expect(s).toMatch(/abrirEnlaceWhatsapp\(r\.enlace\)/);
     // Se mira cada 5 segundos y, cuando el servidor ya no tiene puerta, se entra.
     expect(s).toMatch(/r\.puerta === null[\s\S]{0,80}alConfirmarRef\.current\(\)/);
     expect(s).toMatch(/whatsappVerificar/);

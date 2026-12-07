@@ -7,7 +7,7 @@ import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorPaisTelefono, usePaisSugerido } from './SelectorPaisTelefono';
 import { useSesion } from './sesion';
-import { useSoporte } from './soporte';
+import { abrirEnlaceWhatsapp, useSoporte } from './soporte';
 import { Boton, C, Campo, e } from './ui';
 import { COLOR_TEXTO_DE_FONDO } from './tokens';
 
@@ -389,7 +389,7 @@ function ConfirmaTuCelular({
     try {
       const r = await api.pedir<{ enlace: string }>('POST', '/datos/cuentas/telefono/whatsapp', {});
       setWaEsperando(true);
-      await Linking.openURL(r.enlace);
+      await abrirEnlaceWhatsapp(r.enlace);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     } finally {
