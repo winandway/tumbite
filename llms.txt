@@ -4,7 +4,7 @@
 
 ## Where Divoox is live
 
-- Live today in Venezuela (El Vigía, Tucaní): Food, Moto, Car, Delivery. https://divoox.com/country/venezuela
+- Live today in Venezuela (El Vigía, Tucaní, Valencia): Food, Moto, Car, Delivery. https://divoox.com/country/venezuela
 
 ## Main pages
 
@@ -328,7 +328,7 @@
 - [Divoox in Tucaní: now live](https://divoox.com/city/tucani): In Tucaní you can already request motorbike and car rides and package delivery with Divoox. You see the price before you request, follow your driver on the
 - [Divoox in Caracas](https://divoox.com/city/caracas): Caracas (Distrito Capital): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in 
 - [Divoox in Maracaibo](https://divoox.com/city/maracaibo): Maracaibo (Zulia): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Divoox Dr
-- [Divoox in Valencia](https://divoox.com/city/valencia-venezuela): Valencia (Carabobo): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Divoox 
+- [Divoox in Valencia: now live](https://divoox.com/city/valencia-venezuela): In Valencia you can already request motorbike and car rides with Divoox. You see the price before you request, follow your driver on the map, and pay in ca
 - [Divoox in Barquisimeto](https://divoox.com/city/barquisimeto): Barquisimeto (Lara): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Divoox 
 - [Divoox in Mérida](https://divoox.com/city/merida-venezuela): Mérida (Mérida): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Divoox Driv
 - [Divoox in San Cristóbal](https://divoox.com/city/san-cristobal-venezuela): San Cristóbal (Táchira): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Div
@@ -339,6 +339,7 @@
 ## Fares
 
 - [Moto taxi fares in El Vigía · Divoox](https://divoox.com/city/el-vigia/prices): What a Divoox moto taxi costs from downtown El Vigía, by road, by day and by night. These are the same prices the app charges: what you see here is what th
+- [Moto taxi fares in Valencia · Divoox](https://divoox.com/city/valencia-venezuela/prices): What a Divoox moto taxi costs from Centro, by road, by day and by night. These are the same prices the app charges: what you see here is what the rider pay
 
 ## Food types
 
