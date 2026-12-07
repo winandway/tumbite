@@ -74,6 +74,20 @@ describe('C-BARRA-LIGERA: la barra de Docs prearmada no repite todas las guías'
     expect(() => barraLigera(rara)).toThrow(/barra/);
   });
 
+  it('el pie no repite en cada página los dibujos grandes (se dibujan al cargar la app)', () => {
+    const grande = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="${'M1 1 '.repeat(80)}"></path></svg>`;
+    const chico = '<svg width="16"><path d="M1 1"></path></svg>';
+    const html = barraLigera(
+      `<main>${grande}</main><footer><a href="/red" aria-label="Red">${grande}</a>${chico}</footer>`,
+    );
+    // Fuera del pie no cambia nada; en el pie queda el hueco con su tamaño y el enlace.
+    expect(html).toContain(`<main>${grande}</main>`);
+    expect(html).toContain(
+      '<footer><a href="/red" aria-label="Red"><svg viewBox="0 0 24 24" width="22" height="22"></svg></a>',
+    );
+    expect(html).toContain(chico);
+  });
+
   it('el prearmado la usa y la barra ligera tiene su estilo', () => {
     const raiz = join(__dirname, '..', '..', '..');
     const prerender = readFileSync(join(raiz, 'scripts', 'prerender.mjs'), 'utf8');
