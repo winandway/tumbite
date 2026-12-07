@@ -165,6 +165,16 @@ export async function cargarSaldoConductor(
         'motivo',
         409,
       );
+    const antes = await db
+      .prepare(`SELECT ${cobroComoCliente('?1')} AS si`)
+      .bind(p.conductorId)
+      .first<{ si: number }>();
+    if (Number(antes?.si) === 1)
+      throw new ErrorDatos(
+        'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
+        'motivo',
+        409,
+      );
   }
   const res = await db.batch(
     sentenciasCarga(db, {
@@ -195,11 +205,31 @@ export async function cargarSaldoConductor(
 
 // ───────────────────── Regalo de arranque para conductores nuevos ─────────────────────
 
-const SQL_DADO =
-  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
+/**
+ * C-PRESUPUESTO-CIUDAD-PROPIO (7 dic 2026): lo que sale por la regla de arranque de la ciudad (sola,
+ * por el equipo o a mano desde el panel). El regalo «para todas las cuentas» y el de campaña son
+ * también `regalo_nuevo`, pero tienen su propia bolsa: no gastan el presupuesto de la ciudad.
+ */
+const DE_LA_CIUDAD = `lower(c.motivo) IN (${[
+  'Regalo de arranque de Divoox',
+  'Regalo de arranque de Divoox (dado por el equipo)',
+  ...MOTIVOS_REGALO_ARRANQUE,
+]
+  .map((m) => `'${m.toLowerCase()}'`)
+  .join(', ')})`;
+/** Lo gastado de la bolsa de la ciudad `zona` (las cuentas de prueba no la gastan). */
+const dadoEn = (zona: string, extra = '') =>
+  `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = ${zona} AND ${DE_LA_CIUDAD} AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)${extra})`;
+const SQL_DADO = dadoEn('g.zona_id');
 /** C-REGALO-CONDUCTOR-TOPE-VENCE: lo regalado en la ciudad en las últimas 24 horas. */
-const SQL_DADO_24H =
-  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.creado_en > datetime('now', '-1 day') AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
+const SQL_DADO_24H = dadoEn('g.zona_id', " AND c.creado_en > datetime('now', '-1 day')");
+
+/**
+ * Una cuenta nunca cobra los 5 $ dos veces: quien los recibió como CLIENTE (y después se hizo
+ * conductor con la misma cuenta) no los recibe como conductor. `?id` = el parámetro con la cuenta.
+ */
+export const cobroComoCliente = (id: string) =>
+  `(EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ${id}) OR EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = ${id} AND l.origen = 'bienvenida'))`;
 
 /**
  * C-REGALO-ESPERA (30 nov 2026, prueba real de los 5 $): cuánto le regalaría HOY su ciudad a este
@@ -217,7 +247,7 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
   const g = await db
     .prepare(
       `SELECT g.monto, g.presupuesto, ${SQL_DADO} AS dado,
-              EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
+              (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?2')}) AS ya,
               (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
               (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
          FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
@@ -273,7 +303,7 @@ export async function darRegaloConductorNuevo(
   const g = await db
     .prepare(
       `SELECT g.monto, g.presupuesto, g.tope_diario, ${SQL_DADO} AS dado, ${SQL_DADO_24H} AS dado_24h,
-              EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
+              (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?2')}) AS ya,
               (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
               (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
          FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
@@ -313,6 +343,7 @@ export async function darRegaloConductorNuevo(
                 CASE WHEN g.vigencia_dias IS NULL THEN NULL ELSE datetime('now', '+' || g.vigencia_dias || ' days') END
            FROM regalo_conductor_nuevo g
           WHERE g.zona_id = ?6 AND g.activo = 1 AND ${SQL_DADO} + ?5 <= g.presupuesto
+            AND NOT ${cobroComoCliente('?2')}
             AND (?7 = 1 OR (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en))
             AND (?7 = 1 OR g.tope_diario IS NULL OR ${SQL_DADO_24H} + ?5 <= g.tope_diario)`,
       )
@@ -335,9 +366,7 @@ export async function darRegaloConductorNuevo(
     db
       .prepare(
         `UPDATE regalo_conductor_nuevo SET activo = 0, actualizado_en = datetime('now')
-          WHERE zona_id = ? AND activo = 1 AND (SELECT COALESCE(SUM(monto), 0) FROM cargas_saldo_conductor
-                 WHERE tipo = 'regalo_nuevo' AND zona_id = regalo_conductor_nuevo.zona_id
-                   AND conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)) >= presupuesto`,
+          WHERE zona_id = ? AND activo = 1 AND ${dadoEn('regalo_conductor_nuevo.zona_id')} >= presupuesto`,
       )
       .bind(cuenta.zonaId),
   ]);
@@ -412,7 +441,7 @@ export async function guardarRegaloConductorNuevo(
     (
       await db
         .prepare(
-          "SELECT COALESCE(SUM(monto), 0) AS s FROM cargas_saldo_conductor WHERE tipo = 'regalo_nuevo' AND zona_id = ?",
+          `SELECT COALESCE(SUM(c.monto), 0) AS s FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = ? AND ${DE_LA_CIUDAD}`,
         )
         .bind(p.zonaId)
         .first<{ s: number }>()
