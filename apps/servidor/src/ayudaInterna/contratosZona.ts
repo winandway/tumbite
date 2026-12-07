@@ -68,6 +68,7 @@ export const contratosZona: Record<IdiomaAyuda, GuiaAyuda> = {
     pasos: [
       'Abre el menú y, en Sistema y configuración, toca «Contratos».',
       'Llena el nombre del Gerente, el lugar, la moneda, el aporte y el regalo. Revisa el contrato a la derecha.',
+      'Si la zona tiene dos ciudades, llena «Segunda ciudad» y su estado. Si el Gerente compra los derechos de la zona, marca «Derechos de operación sin plazo»: el contrato dice que puede cederlos, traspasarlos o venderlos.',
       'Toca «Crear contrato», luego «Copiar enlace», y mándaselo al Gerente.',
       'Cuando en la lista diga Firmado, toca «Abrir», revisa sus datos y toca «Contrafirmar».',
       'Si firmó en papel, abre el contrato y sube el escaneo o toma la foto.',
@@ -126,6 +127,7 @@ export const contratosZona: Record<IdiomaAyuda, GuiaAyuda> = {
     pasos: [
       'Open the menu and, under System and settings, tap “Agreements”.',
       'Fill in the Zone Manager’s name, the place, currency, contribution and gift. Check the agreement on the right.',
+      'If the zone has two cities, fill in “Second city” and its state. If the Zone Manager holds the zone rights, check “Operating rights with no time limit”: the agreement says they may assign, transfer or sell them.',
       'Tap “Create agreement”, then “Copy link”, and send it to the Zone Manager.',
       'When the list says Signed, tap “Open”, check their details and tap “Countersign”.',
       'If they signed on paper, open the agreement and upload the scan or take the photo.',

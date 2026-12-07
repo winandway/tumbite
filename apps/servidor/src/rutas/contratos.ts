@@ -128,6 +128,10 @@ const esquemaDatos = z.object({
     .max(2, 'Van hasta dos ejemplos.')
     .optional()
     .default([]),
+  // C-CONTRATO-TRASPASO: segunda ciudad (opcional) y derechos de operación traspasables.
+  ciudad2: z.string().trim().max(80).optional().default(''),
+  estado2: z.string().trim().max(80).optional().default(''),
+  derechosTraspasables: z.boolean().optional().default(false),
 });
 
 const esquemaCrear = z.object({

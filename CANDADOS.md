@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CONTRATO-TRASPASO · contrato de zona con dos ciudades y derechos de operación traspasables (7 dic 2026, orden de Richard por Gerencia) — Venezuela y todos los países · compartido, servidor y panel
+
+- **Qué pedía Richard:** José Martínez lleva Valencia (Carabobo) y Maracay (Aragua). Sus palabras: «es Valencia y Maracay… le estamos entregando a él como unos derechos… que eso es traspasable o vendible a otra persona… que sea un contrato flexible para él».
+- **Qué se hizo:** la plantilla (`packages/compartido/src/contratoZona.ts`) acepta `ciudad2`, `estado2` y `derechosTraspasables`. Con segunda ciudad, el alcance, la campaña, el regalo y la marca nombran las dos ciudades y los dos estados (`lugaresContrato`). Con la casilla, la cláusula 6 dice que los derechos de operación son del Gerente o de su empresa, sin plazo, y que puede cederlos, traspasarlos o venderlos avisando por escrito y con un nuevo titular que acepte el mismo contrato y pase la verificación de identidad; la licencia de marca (cláusula 9) dura mientras tenga esos derechos y pasa a quien los reciba. Con dos ciudades el contrato vale como dos contratos en uno (orden de Richard del 7 dic): el aporte semanal y el total van por cada ciudad, con la suma de las dos; el regalo de bienvenida va en cada ciudad por separado; Divoox hace la publicidad y el soporte de las dos en paralelo, y el reporte semanal va separado por ciudad. El texto de José sale idéntico, letra por letra, al aprobado en `~/Gerencia/divoox/contrato-jose-valencia-maracay-texto-final-es.md`. El servidor valida los campos nuevos y el panel tiene sus casillas.
+- **Cómo se comprueba:** `npx vitest run packages/compartido/src/contratoZona.test.ts` desde la raíz (bloque C-CONTRATO-TRASPASO; en rojo con la plantilla anterior).
+- **Qué NO tocar:** sin la casilla ni segunda ciudad el texto es exactamente el de antes (lo cuida la prueba): los contratos ya creados guardan su texto y su huella y no cambian.
+
 ## C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 
 - **Qué pasaba:** VE-AGUABLANCA, VE-CAJASECA y VE-NUEVABOLIVIA se abrieron (la última, sola, por C-ZONA-SE-ABRE-SOLA) con conductores reales y sin `responsable_telefono`. La pieza `panicoZonas` de la salud se puso en rojo, la salud dio 503 y el semáforo de publicar frenó TODA subida a producción. Se arregló a mano copiando el teléfono de VE-MER-ELVIGIA. El aviso solo llegaba después, en la salud y en Viajes.

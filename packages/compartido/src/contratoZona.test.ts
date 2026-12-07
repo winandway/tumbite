@@ -208,3 +208,95 @@ describe('C-CONTRATO-FIRMA: plantilla del contrato de Gerente de Zona', () => {
     expect(montoContrato(1_050, 'USD', 'es')).toBe('10,50 USD');
   });
 });
+
+/**
+ * C-CONTRATO-TRASPASO (7 dic 2026, orden de Richard por Gerencia): una zona de dos ciudades en dos
+ * estados y derechos de operación sin plazo que el Gerente de Zona puede ceder, traspasar o vender.
+ * Sin la casilla, el texto queda exactamente como antes (los contratos ya firmados no cambian).
+ */
+describe('C-CONTRATO-TRASPASO: dos ciudades y derechos traspasables', () => {
+  const DOS: DatosContratoZona = {
+    ...DATOS,
+    ciudadGrande: true,
+    ciudad2: 'Segunda Ejemplo',
+    estado2: 'Otro Estado',
+    derechosTraspasables: true,
+  };
+
+  it('en español nombra las dos ciudades y los dos estados, y el traspaso', () => {
+    const t = textoContratoZona({ ...DOS, idioma: 'es' });
+    expect(t).toContain(
+      'en toda la ciudad de Ciudad Ejemplo, estado Estado Ejemplo, y en toda la ciudad de Segunda Ejemplo, estado Otro Estado, País Ejemplo.',
+    );
+    expect(t).toContain('Ciudad Ejemplo y Segunda Ejemplo son ciudades grandes');
+    expect(t).toContain('## 6. Duración y derechos de operación de la zona');
+    expect(t).toContain('pueden cederlos, traspasarlos o venderlos a otra persona o empresa');
+    expect(t).toContain('avisarle a Divoox por escrito');
+    expect(t).toContain('pase la verificación de identidad de Divoox');
+    expect(t).toContain('en todo el territorio de los estados Estado Ejemplo y Otro Estado');
+    expect(t).toContain('pasa a quien los reciba por traspaso');
+    expect(t).not.toMatch(/cargo|sea Gerente de Zona|mientras tenga la gerencia/i);
+    expect(prohibidasEnContrato(t)).toEqual([]);
+  });
+
+  it('en inglés dice lo mismo', () => {
+    const t = textoContratoZona({ ...DOS, idioma: 'en' });
+    expect(t).toContain(
+      'for the entire city of Ciudad Ejemplo, in the state of Estado Ejemplo, and the entire city of Segunda Ejemplo, in the state of Otro Estado, País Ejemplo.',
+    );
+    expect(t).toContain('## 6. Term and zone operating rights');
+    expect(t).toContain('may assign, transfer or sell them to another person or company');
+    expect(t).toContain('passes to whoever receives them by transfer');
+    expect(t).not.toMatch(/step down|is the Zone Manager|handover/i);
+    expect(prohibidasEnContrato(t)).toEqual([]);
+  });
+
+  it('dos ciudades valen como dos contratos en uno: aporte, regalo, campaña y reporte por ciudad', () => {
+    const es = textoContratoZona({ ...DOS, idioma: 'es' });
+    expect(es).toContain(
+      'Este contrato vale como dos contratos en uno: uno por Ciudad Ejemplo y otro por Segunda Ejemplo, con las mismas condiciones para cada ciudad.',
+    );
+    expect(es).toContain(
+      'aporta 1.000 USD cada semana por Ciudad Ejemplo y 1.000 USD cada semana por Segunda Ejemplo, es decir, 2.000 USD por semana entre las dos ciudades',
+    );
+    expect(es).toContain(
+      '5.000 USD o más por Ciudad Ejemplo y 5.000 USD o más por Segunda Ejemplo, es decir, 10.000 USD o más entre las dos',
+    );
+    expect(es).toContain(
+      'en cada ciudad por separado. En Ciudad Ejemplo, a: a) los primeros 200 clientes que se registren; b) las primeras 500 motos aprobadas; y c) los primeros 500 autos y camionetas aprobados. En Segunda Ejemplo, lo mismo:',
+    );
+    expect(es).toContain('lleva la publicidad de Ciudad Ejemplo y de Segunda Ejemplo en paralelo');
+    expect(es).toContain(
+      'reporte del uso del aporte, separado por ciudad (Ciudad Ejemplo y Segunda Ejemplo)',
+    );
+    const en = textoContratoZona({ ...DOS, idioma: 'en' });
+    expect(en).toContain('This agreement works as two agreements in one');
+    expect(en).toContain('that is, 2,000 USD a week for the two cities');
+    expect(en).toContain('that is, 10,000 USD or more for the two');
+    expect(en).toContain('In Segunda Ejemplo, the same:');
+    expect(en).toContain('separated by city (Ciudad Ejemplo and Segunda Ejemplo)');
+  });
+
+  it('dos ciudades del mismo estado nombran el estado una vez', () => {
+    const t = textoContratoZona({ ...DOS, estado2: '', idioma: 'es' });
+    expect(t).toContain(
+      'en todas las ciudades de Ciudad Ejemplo y Segunda Ejemplo, estado Estado Ejemplo',
+    );
+    expect(t).toContain('en todo el estado Estado Ejemplo');
+  });
+
+  it('sin la casilla ni segunda ciudad el texto no cambia', () => {
+    const viejo = { ...DATOS, ciudad2: '', estado2: '', derechosTraspasables: false };
+    const sinCampos: DatosContratoZona = { ...DATOS };
+    delete sinCampos.ciudad2;
+    delete sinCampos.estado2;
+    delete sinCampos.derechosTraspasables;
+    for (const idioma of ['es', 'en'] as const)
+      expect(textoContratoZona({ ...viejo, idioma })).toBe(
+        textoContratoZona({ ...sinCampos, idioma }),
+      );
+    expect(textoContratoZona({ ...viejo, idioma: 'es' })).toContain(
+      'Si algún día decide dejar el cargo',
+    );
+  });
+});
