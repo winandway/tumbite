@@ -82,6 +82,9 @@ type Formulario = {
   fecha: string;
   pctComision: string;
   ciudadGrande: '' | 'si';
+  ciudad2: string;
+  estado2: string;
+  derechosTraspasables: '' | 'si';
   e1Nombre: string;
   e1Motos: string;
   e1RecargaMoto: string;
@@ -119,6 +122,9 @@ function formularioDe(d: DatosContratoZona, zonaId = ''): Formulario {
     fecha: d.fecha,
     pctComision: d.pctComision ? String(d.pctComision) : '',
     ciudadGrande: d.ciudadGrande ? 'si' : '',
+    ciudad2: d.ciudad2 ?? '',
+    estado2: d.estado2 ?? '',
+    derechosTraspasables: d.derechosTraspasables ? 'si' : '',
     ...ejemplosAFormulario(d.ejemplos ?? []),
   };
 }
@@ -187,6 +193,9 @@ function datosDe(f: Formulario): DatosContratoZona {
     fecha: f.fecha,
     pctComision: Number(f.pctComision.replace(',', '.')) || 0,
     ciudadGrande: f.ciudadGrande === 'si',
+    ciudad2: f.ciudad2.trim(),
+    estado2: f.ciudad2.trim() ? f.estado2.trim() : '',
+    derechosTraspasables: f.derechosTraspasables === 'si',
     ejemplos: [
       {
         nombre: f.e1Nombre,
@@ -252,6 +261,10 @@ const T = {
     pctEquipo: '% de lo que Divoox gana con su equipo',
     pctComision: 'Comisión de Divoox por carrera (%)',
     ciudadGrande: 'Ciudad grande y extensa (más consumo de saldo)',
+    ciudad2: 'Segunda ciudad de la zona (opcional)',
+    estado2: 'Estado de la segunda ciudad (vacío = el mismo)',
+    derechosTraspasables:
+      'Derechos de operación sin plazo, que el Gerente puede ceder, traspasar o vender',
     ejemplosTitulo: 'Ejemplos de ganancia (van en tabla, como ejemplo ilustrativo)',
     ejemplosAyuda:
       'Un ejemplo sin nombre no va al contrato. Los montos son la recarga diaria por vehículo.',
@@ -356,6 +369,10 @@ const T = {
     pctEquipo: '% of what Divoox earns from the team',
     pctComision: 'Divoox commission per ride (%)',
     ciudadGrande: 'Large, wide city (more balance used)',
+    ciudad2: 'Second city in the zone (optional)',
+    estado2: 'State of the second city (blank = the same)',
+    derechosTraspasables:
+      'Operating rights with no time limit, which the manager may assign, transfer or sell',
     ejemplosTitulo: 'Earnings examples (shown in a table, as illustrative examples)',
     ejemplosAyuda:
       'An example without a name is left out. Amounts are the daily top-up per vehicle.',
@@ -705,6 +722,19 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
             {campo('ciudad', t.ciudad)}
             {campo('estado', t.estado)}
           </div>
+          <div className="fila-campos">
+            {campo('ciudad2', t.ciudad2)}
+            {campo('estado2', t.estado2)}
+          </div>
+          <label className="casilla-fila">
+            <input
+              type="checkbox"
+              name="derechosTraspasables"
+              checked={f.derechosTraspasables === 'si'}
+              onChange={(e) => b.cambiar('derechosTraspasables', e.target.checked ? 'si' : '')}
+            />
+            <span>{t.derechosTraspasables}</span>
+          </label>
           <div className="fila-campos">
             {campo('pais', t.pais)}
             {campo('paisIso', t.paisIso, { maxLength: 2, autoCapitalize: 'characters' })}
