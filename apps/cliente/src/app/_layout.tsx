@@ -5,6 +5,7 @@ import logoArranque from '../../assets/splash-logo.png';
 import {
   fijarPantallaCarga,
   SesionProvider,
+  AvisoVersion,
   SobreLosBotones,
   PantallaConFallo,
   registrarAtrapaFallos,
@@ -76,6 +77,8 @@ export default function Raiz() {
           {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
           <SobreLosBotones>
             <Stack screenOptions={{ headerShown: false }} />
+            {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
+            <AvisoVersion app="cliente" />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
             <HojaFoto />
             {/* C-AVISOS-PARA-TODOS: para qué son los avisos, antes de la ventana del sistema. */}

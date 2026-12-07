@@ -955,12 +955,15 @@ cuentas.post('/dispositivo', async (c) => {
   // C-CUENTA-UNICA-AVISOS: de qué app es este token, para que el aviso de conductor llegue a
   // Driver y el de cliente a la app de clientes aunque sea la misma cuenta en el mismo teléfono.
   const app = papelDeLaApp(c.req.header('x-tumbite-app'));
+  // C-AVISO-ACTUALIZAR: la versión instalada, para avisar solo a los teléfonos que van atrás.
+  const leida = leerCabeceraApp(c.req.header('x-tumbite-app'));
+  const version = leida ? leida.version.join('.') : null;
   // C-ESCRITURAS-GPS (presupuesto de escrituras): la app registra su token cada vez que se abre.
   // Si nada cambió, no se reescribe la fila con su índice; solo la hora de la visita, y como mucho
   // cada VISITA_DISPOSITIVO_MIN minutos (la usa «En vivo» para contar apps abiertas en 15 minutos).
   const previo = await db
     .prepare(
-      `SELECT usuario_id, activo, plataforma, idioma, capacidades, app,
+      `SELECT usuario_id, activo, plataforma, idioma, capacidades, app, version,
          visto_en >= datetime('now', '-${VISITA_DISPOSITIVO_MIN} minutes') AS reciente
        FROM dispositivos WHERE token = ?`,
     )
@@ -974,6 +977,7 @@ cuentas.post('/dispositivo', async (c) => {
       idioma,
       capacidades,
       app,
+      version,
     })
   ) {
     if (!previo.reciente)
@@ -986,14 +990,15 @@ cuentas.post('/dispositivo', async (c) => {
   }
   const r = await db
     .prepare(
-      `INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, capacidades, app) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, capacidades, app, version) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(token) DO UPDATE SET usuario_id = excluded.usuario_id, plataforma = excluded.plataforma, activo = 1, visto_en = datetime('now'),
          idioma = COALESCE(excluded.idioma, dispositivos.idioma),
          capacidades = COALESCE(excluded.capacidades, dispositivos.capacidades),
-         app = COALESCE(excluded.app, dispositivos.app)
+         app = COALESCE(excluded.app, dispositivos.app),
+         version = COALESCE(excluded.version, dispositivos.version)
        WHERE dispositivos.usuario_id = excluded.usuario_id OR dispositivos.activo = 0`,
     )
-    .bind(d.token, u.id, d.plataforma, idioma, capacidades, app)
+    .bind(d.token, u.id, d.plataforma, idioma, capacidades, app, version)
     .run();
   if (!r.meta.changes)
     throw new ErrorDatos(
@@ -1022,6 +1027,7 @@ type DispositivoGuardado = {
   idioma: string | null;
   capacidades: string | null;
   app: string | null;
+  version?: string | null;
   reciente: number;
 };
 
@@ -1034,6 +1040,7 @@ export function dispositivoSinCambios(
     idioma: string | null;
     capacidades: string | null;
     app: string | null;
+    version?: string | null;
   },
 ): boolean {
   const igual = (n: string | null, v: string | null) => n == null || n === v;
@@ -1043,7 +1050,8 @@ export function dispositivoSinCambios(
     previo.plataforma === nuevo.plataforma &&
     igual(nuevo.idioma, previo.idioma) &&
     igual(nuevo.capacidades, previo.capacidades) &&
-    igual(nuevo.app, previo.app)
+    igual(nuevo.app, previo.app) &&
+    igual(nuevo.version ?? null, previo.version ?? null)
   );
 }
 

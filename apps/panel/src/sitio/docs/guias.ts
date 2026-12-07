@@ -3131,6 +3131,8 @@ const es: SeccionDocs[] = [
           'En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante.',
           'En los países sin pago móvil ves cómo le pagas en persona en su punto de venta: efectivo, tarjeta o transferencia, según lo que acepte.',
           'Si tu ciudad todavía no tiene Gerente de Zona, ves a Soporte Divoox: «Escribir a Soporte», las guías de ayuda y «Recargar saldo» en la app con las formas de pago de tu país. Nunca te queda una tarjeta vacía.',
+          'La primera vez, Divoox Driver te pregunta si tu Gerente puede ver dónde estás. Toca «Permitir» o «Ahora no». Si lo permites, te ve en su mapa solo mientras estás conectado y sin viaje, para pasarte carreras de sus clientes. Desconectado no se comparte.',
+          'Puedes cambiarlo cuando quieras en «Mi equipo», con «Mi Gerente ve mi ubicación». Si dices que no, sigues trabajando igual. Como en todo equipo, tu Gerente ve tu nombre, tu teléfono, tu vehículo con su placa y si estás conectado o en viaje.',
         ],
         capturas: [
           {
@@ -3152,6 +3154,16 @@ const es: SeccionDocs[] = [
             src: '/docs/tu-gerente-soporte-es.webp',
             alt: 'Mi equipo en una ciudad sin Gerente de Zona: Soporte Divoox con Escribir a Soporte y Ver guías de ayuda, y Tu saldo con Recargar saldo.',
             pie: 'Sin Gerente en tu ciudad, te atiende Soporte Divoox.',
+          },
+          {
+            src: '/docs/permiso-gerente-pregunta-es.webp',
+            alt: 'La pregunta en Divoox Driver para permitir que el Gerente de Zona vea la ubicación, con los botones Permitir y Ahora no.',
+            pie: 'Decides tú: «Permitir» o «Ahora no». Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/permiso-gerente-interruptor-es.webp',
+            alt: 'El interruptor Mi Gerente ve mi ubicación en Mi equipo de Divoox Driver.',
+            pie: 'Lo enciendes y lo apagas cuando quieras. Los datos de la imagen son de ejemplo.',
           },
         ],
         preguntas: [
@@ -9258,6 +9270,8 @@ const en: SeccionDocs[] = [
           '"Where to buy balance" shows your Manager\'s address or landmark, their hours and the "Directions" button, which opens your maps app.',
           'You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly.',
           'If your city does not have a Zone Manager yet, you see Divoox Support: "Message Support", the help guides and "Top up balance" in the app with the payment methods of your country. You never get an empty card.',
+          'The first time, Divoox Driver asks whether your Zone Manager can see where you are. Tap “Allow” or “Not now”. If you allow it, they see you on their map only while you are online and not on a trip, so they can send you ride requests from their customers. Nothing is shared while you are offline.',
+          'You can change it any time under “My team” with “My Zone Manager sees my location”. If you say no, you keep working as usual. As on any team, your Zone Manager sees your name, phone, vehicle with its plate, and whether you are online or on a trip.',
         ],
         capturas: [
           {
@@ -9279,6 +9293,16 @@ const en: SeccionDocs[] = [
             src: '/docs/tu-gerente-soporte-en.webp',
             alt: 'My team in a city without a Zone Manager: Divoox Support with Message Support and See help guides, and Your balance with Top up balance.',
             pie: 'With no Manager in your city, Divoox Support helps you.',
+          },
+          {
+            src: '/docs/permiso-gerente-pregunta-en.webp',
+            alt: 'The question in Divoox Driver to let the Zone Manager see your location, with the Allow and Not now buttons.',
+            pie: 'You decide: “Allow” or “Not now”. The details in the image are examples.',
+          },
+          {
+            src: '/docs/permiso-gerente-interruptor-en.webp',
+            alt: 'The “My Zone Manager sees my location” switch under My team in Divoox Driver.',
+            pie: 'Turn it on or off any time. The details in the image are examples.',
           },
         ],
         preguntas: [

@@ -1,5 +1,6 @@
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
+import { TAREA_AVISO_VERSION } from './versionesApp';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { avisarPasoComida } from '../avisosComida';
@@ -75,6 +76,9 @@ import { paisDeZona } from '../internacional/paises';
 import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
+import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
+import { revisarRecibosAvisos } from '../recibosAvisos';
+import { avisoInstaladorViejo } from '../instaladorViejo';
 import {
   type TareaReloj,
   anotarTareas,
@@ -1731,9 +1735,20 @@ operacion.post('/repartidor/conectar', async (c) => {
         s.puedeActivar,
     );
     if (ofrece.length && ofrece.every((s) => s.servicioId === 'comida'))
-      return c.json({ ...r, avisoComida: MENSAJE_SIN_RESTAURANTES });
+      return c.json(conAvisoInstalador({ ...r, avisoComida: MENSAJE_SIN_RESTAURANTES }));
   }
-  return c.json(r);
+  return c.json(conAvisoInstalador(r));
+
+  /**
+   * C-INSTALADOR-VIEJO (paso 1): el instalador directo viejo pinta `avisoComida` al conectarse; ahí
+   * va el pedido de actualizar desde Google Play (primero), sin frenar la conexión.
+   */
+  function conAvisoInstalador<T extends { avisoComida?: string }>(x: T): T {
+    if (!d.conectado) return x;
+    const aviso = avisoInstaladorViejo((n) => c.req.header(n));
+    if (!aviso) return x;
+    return { ...x, avisoComida: [aviso, x.avisoComida].filter(Boolean).join('\n\n') };
+  }
 });
 
 /**
@@ -2266,7 +2281,8 @@ async function libresEn(
           AND t.inicio <= datetime('now') AND t.fin > datetime('now')) AS en_turno
       FROM repartidores d
       WHERE ${donde} AND d.conectado = 1 AND d.pausado = 0 ${filtroCeldas} AND d.lat IS NOT NULL
-      AND d.ubicacion_en > datetime('now','-10 minutes')
+      -- C-CONECTADO-REAL: solo quien mandó ubicación en los últimos minutos (antes 10: fantasmas).
+      AND d.ubicacion_en > datetime('now','-${MINUTOS_CONECTADO_SIN_UBICACION} minutes')
       AND NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.repartidor_id = d.usuario_id AND p.estado IN ('aceptado','listo','en_camino'))
       AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.repartidor_id = d.usuario_id AND o.estado = 'ofrecida')
       AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = d.usuario_id)
@@ -3908,6 +3924,22 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-RECIBOS-AVISOS: los recibos de entrega de los avisos de campaña. Lee por índice; escribe solo
+  // cuando hay tickets de más de 15 minutos sin revisar (una fila por ticket, hasta 1000).
+  {
+    nombre: 'recibos_avisos',
+    critica: false,
+    escriturasEsperadas: 1100,
+    correr: (env, db) => revisarRecibosAvisos(env, db),
+  },
+  // C-CONECTADO-REAL: quien lleva 5 minutos «conectado» sin mandar ubicación pasa solo a desconectado
+  // y recibe el aviso. Una lectura; escribe solo a quien desconecta (hasta 100 por vuelta, con aviso).
+  {
+    nombre: 'desconectar_sin_ubicacion',
+    critica: false,
+    escriturasEsperadas: 300,
+    correr: (env, db) => desconectarSinUbicacion(env, db),
+  },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
   // 0.5b-3: los bonos por meta de quien la cumplió entran solos a su saldo. Una lectura por meta
@@ -4105,6 +4137,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_RESUMEN_FALLOS,
   // Divoox Flex · Fase 3: ofertas vencidas, avisos por vencer, integraciones y limpieza (mismo reloj).
   ...TAREAS_FLEX,
+  // C-AVISO-ACTUALIZAR: un aviso al celular por versión nueva en la tienda, a quien va atrás.
+  TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
 ];

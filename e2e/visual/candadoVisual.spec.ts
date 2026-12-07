@@ -65,6 +65,16 @@ async function cuenta(
   });
   expect(r.ok(), await r.text()).toBe(true);
   const d = (await r.json()) as { token: string; usuario: { id: string } };
+  if (rol === 'repartidor') {
+    // C-GERENTE-VE-CON-PERMISO: el conductor que cae en un equipo ve una sola vez la pregunta «¿Tu
+    // Gerente de Zona puede ver dónde estás?», encima de todo. Aquí ya la respondió, para que la hoja
+    // no tape las pantallas que este candado compara (la hoja se cuida en permisoUbicacion.test.ts).
+    // Sin equipo el servidor responde 404 y no hay pregunta: se ignora.
+    await request.put('/datos/repartidor/mi-gerente/ubicacion', {
+      headers: { authorization: `Bearer ${d.token}` },
+      data: { permitir: true },
+    });
+  }
   return { token: d.token, id: d.usuario.id };
 }
 

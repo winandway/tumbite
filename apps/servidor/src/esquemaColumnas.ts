@@ -40,7 +40,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "activo",
     "creado_en",
     "visto_en",
-    "app"
+    "app",
+    "version",
+    "aviso_version"
+  ],
+  "versiones_app": [
+    "app",
+    "ultima",
+    "minima",
+    "actualizado_por",
+    "actualizado_en"
   ],
   "avisos_permiso": [
     "usuario_id",
@@ -77,6 +86,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "fallos",
     "enviado_por",
     "creado_en"
+  ],
+  "avisos_recibos": [
+    "ticket_id",
+    "aviso_id",
+    "usuario_id",
+    "token",
+    "estado",
+    "error",
+    "creado_en",
+    "revisado_en"
   ],
   "suscripciones_web": [
     "endpoint",
@@ -3962,6 +3981,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "acepto",
     "texto_version",
+    "decidido_en"
+  ],
+  "permisos_ubicacion_equipo": [
+    "conductor_id",
+    "equipo_id",
+    "permitido",
     "decidido_en"
   ],
   "verificacion_ia_gasto": [

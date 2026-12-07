@@ -18,6 +18,7 @@ import { menuPorUso, verificacionUnica } from './activacion';
 import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
+import { versionesApps } from './versionesApps';
 import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
@@ -25,6 +26,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
+import { operacionCiudad } from './operacionCiudad';
 import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
@@ -4108,6 +4110,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(postulacionesGerente),
         // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: el tablero en vivo y la prueba piloto.
         de(enVivo),
+        // C-OPERACION-CIUDAD: la flota de una ciudad ahora y quién no recibe avisos.
+        de(operacionCiudad),
       ],
     },
     {
@@ -4147,6 +4151,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(cuentasPrueba),
         de(zonaMunicipio),
         de(celularAlRegistrarse),
+        // C-AVISO-ACTUALIZAR: la última versión en la tienda y el aviso de actualizar.
+        de(versionesApps),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
         de(contratosZona),
       ],

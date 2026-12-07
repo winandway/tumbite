@@ -18,6 +18,20 @@ import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-AVISO-ACTUALIZAR
+  ['Esa app no existe.', 'That app does not exist.'],
+  [
+    'Pon primero la última versión aprobada en la tienda.',
+    'First enter the latest version approved in the store.',
+  ],
+  [
+    'La versión mínima no puede ser más nueva que la última aprobada en la tienda.',
+    'The minimum version cannot be newer than the latest one approved in the store.',
+  ],
+  [
+    'Escribe la versión con tres números, como 0.1.52.',
+    'Write the version with three numbers, like 0.1.52.',
+  ],
   // C-PANICO-ANTES-DE-ACTIVAR
   [
     'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
@@ -1305,6 +1319,15 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Stripe no muestra ese cobro como capturado.', 'Stripe doesn’t show that charge as captured.'],
   ['Ese abono fallido no existe.', 'That failed payout doesn’t exist.'],
+  // C-INSTALADOR-VIEJO: el instalador directo viejo de Driver pasa a Google Play.
+  [
+    'Hay una versión nueva de Divoox Driver. Actualízala desde Google Play (busca «Divoox Driver») para recibir viajes y avisos.',
+    'There’s a new version of Divoox Driver. Update it from Google Play (search “Divoox Driver”) to get requests and notifications.',
+  ],
+  [
+    'Esta versión de Divoox Driver ya no funciona. Instala la nueva desde Google Play (busca «Divoox Driver») para seguir recibiendo viajes.',
+    'This version of Divoox Driver no longer works. Install the new one from Google Play (search “Divoox Driver”) to keep getting requests.',
+  ],
   [
     'Hay una versión nueva de la app. Actualízala desde la tienda para seguir.',
     'There is a new version of the app. Update it from the store to continue.',

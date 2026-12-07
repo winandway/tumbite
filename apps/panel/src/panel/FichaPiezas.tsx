@@ -549,6 +549,7 @@ export function MapaFicha({
   lineas = [],
   enVivo = false,
   leyenda,
+  zoom = 14,
 }: {
   puntos: (PuntoFicha & { isotipo?: boolean; apagado?: boolean })[];
   idioma: Idioma;
@@ -559,6 +560,8 @@ export function MapaFicha({
   enVivo?: boolean;
   /** C-MAPA-LEYENDA: qué es cada marca, siempre visible debajo del mapa. */
   leyenda?: RenglonLeyenda[];
+  /** C-OPERACION-CIUDAD: una ciudad entera se ve más de lejos que una ficha. */
+  zoom?: number;
 }) {
   const [tocado, setTocado] = useState<string | null>(null);
   const llave = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
@@ -575,7 +578,7 @@ export function MapaFicha({
       mapId={mapId}
       idioma={idioma === 'en' ? 'en' : 'es'}
       centro={centro}
-      zoom={14}
+      zoom={zoom}
       alto={enVivo ? 340 : 240}
       etiqueta={etiqueta}
       puntos={puntos.map((p) => ({ ...p, radio: 8, alTocar: () => setTocado(p.id) }))}

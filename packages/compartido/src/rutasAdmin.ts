@@ -25,6 +25,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/tablero': 'monitoreo.ver',
   // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): el tablero en vivo y la prueba piloto.
   'GET /admin/en-vivo': 'monitoreo.ver',
+  // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
+  'GET /admin/operacion-ciudad': 'monitoreo.ver',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -117,6 +119,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
   'GET /admin/reemplazo-plazo': 'config.ver',
   'PUT /admin/reemplazo-plazo': 'config.editar',
+  // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
+  'GET /admin/versiones-app': 'config.ver',
+  'PUT /admin/versiones-app': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -723,6 +728,7 @@ const PROPIO_DINERO = sinCiudad(
 export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
   'GET /admin/en-vivo': CONSULTA,
+  'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/piloto/clientes': CONSULTA,
   'GET /admin/piloto/tablero': CONSULTA,
   'POST /admin/saldo-clientes/piloto': CONSULTA,
@@ -756,6 +762,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
+  'GET /admin/versiones-app': CONFIG,
+  'PUT /admin/versiones-app': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,

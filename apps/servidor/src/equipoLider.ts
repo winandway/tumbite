@@ -56,6 +56,8 @@ export type PersonaEquipo = {
    * equipo, con una ubicación de los últimos 15 minutos. Desconectado o en viaje: nunca.
    */
   ubicacion: { lat: number; lng: number } | null;
+  /** C-GERENTE-VE-CON-PERMISO: aceptó en Driver que su líder lo vea en el mapa. */
+  comparteUbicacion: boolean;
   /** C-FICHA-FALTA: en una carrera ahora mismo (asignada o en curso). */
   trabajando: boolean;
   /** C-FICHA-FALTA: entró al equipo con el código del Gerente (no lo puso el equipo de Divoox). */
@@ -164,6 +166,9 @@ export async function equipoDelLider(
                        AND d.ubicacion_en > datetime('now', '-15 minutes')
                   THEN d.lat || ',' || d.lng END
             FROM repartidores d WHERE d.usuario_id = g.id) AS donde,
+         -- C-GERENTE-VE-CON-PERMISO: solo cuenta el permiso dado a ESTE equipo.
+         EXISTS (SELECT 1 FROM permisos_ubicacion_equipo p WHERE p.conductor_id = g.id
+            AND p.equipo_id = ?1 AND p.permitido = 1) AS permite,
          (SELECT v.tipo || '|' || v.placa || '|' || v.marca || '|' || v.modelo FROM vehiculos v
            WHERE v.conductor_id = g.id AND v.estado NOT IN ('retirado', 'rechazado')
            ORDER BY (v.estado = 'aprobado') DESC, v.creado_en DESC LIMIT 1) AS vehiculo,
@@ -189,6 +194,7 @@ export async function equipoDelLider(
       tel: string | null;
       visto: string | null;
       donde: string | null;
+      permite: number;
       vehiculo: string | null;
       aprobado: number;
       carreras: number;
@@ -217,7 +223,13 @@ export async function equipoDelLider(
       vistoEn: r.visto ?? null,
       vehiculo: vehiculoDe(r.vehiculo),
       // C-EQUIPO-CONTACTAR: la ubicación solo de quien está conectado y libre (en viaje: «en viaje»).
-      ubicacion: ubicacionVisible(b.recibiendo, Number(r.trabajando) === 1, r.donde),
+      ubicacion: ubicacionVisible(
+        b.recibiendo,
+        Number(r.trabajando) === 1,
+        r.donde,
+        Number(r.permite) === 1,
+      ),
+      comparteUbicacion: Number(r.permite) === 1,
       trabajando: Number(r.trabajando) === 1,
       directo: Number(r.directo) === 1,
       puede: b.listo,
@@ -345,6 +357,7 @@ export function ubicacionVisible(
   conectado: boolean,
   enViaje: boolean,
   donde: string | null,
+  permitido: boolean,
 ): PersonaEquipo['ubicacion'] {
-  return conectado && !enViaje ? ubicacionDe(donde) : null;
+  return permitido && conectado && !enViaje ? ubicacionDe(donde) : null;
 }

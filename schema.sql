@@ -52,9 +52,23 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   visto_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-CUENTA-UNICA-AVISOS: de qué app es el token (cliente, repartidor, restaurante). También en COLUMNAS.
-  app TEXT
+  app TEXT,
+  -- C-AVISO-ACTUALIZAR: la versión instalada (de la cabecera de la app) y la última versión de la que ya
+  -- se le avisó a este teléfono (un aviso por versión). También en COLUMNAS.
+  version TEXT,
+  aviso_version TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
+
+-- C-AVISO-ACTUALIZAR (6 dic 2026): la última versión aprobada en la tienda y la mínima que sigue
+-- sirviendo, por app. La pone el equipo en Configuración → Versiones de las apps. Sin fila, sin aviso.
+CREATE TABLE IF NOT EXISTS versiones_app (
+  app TEXT PRIMARY KEY CHECK (app IN ('cliente', 'repartidor', 'restaurante')),
+  ultima TEXT,
+  minima TEXT,
+  actualizado_por TEXT REFERENCES usuarios(id),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 -- C-AVISOS-PARA-TODOS (6 dic 2026): el permiso de avisos de cada cuenta en cada app del celular
 -- (concedido, negado o sin preguntar). La app lo manda solo cuando cambia; el servidor no reescribe
@@ -103,6 +117,20 @@ CREATE TABLE IF NOT EXISTS avisos_masivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS avisos_masivos_fecha ON avisos_masivos(creado_en);
+-- C-RECIBOS-AVISOS (6 dic 2026, todos los países): el ticket de Expo de cada aviso de campaña. El reloj
+-- pide su recibo y anota si se entregó o por qué falló (DeviceNotRegistered apaga el teléfono).
+CREATE TABLE IF NOT EXISTS avisos_recibos (
+  ticket_id TEXT PRIMARY KEY,
+  aviso_id TEXT NOT NULL,
+  usuario_id TEXT NOT NULL,
+  token TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'enviado' CHECK (estado IN ('enviado', 'entregado', 'fallo', 'sin_recibo')),
+  error TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  revisado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS avisos_recibos_pendientes ON avisos_recibos(estado, creado_en);
+CREATE INDEX IF NOT EXISTS avisos_recibos_persona ON avisos_recibos(usuario_id, aviso_id);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.
@@ -6014,6 +6042,16 @@ CREATE TABLE IF NOT EXISTS verificacion_permiso_ia (
   conductor_id TEXT PRIMARY KEY,
   acepto INTEGER NOT NULL,
   texto_version TEXT NOT NULL DEFAULT '',
+  decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-GERENTE-VE-CON-PERMISO (7 dic 2026, auditor de tiendas): si el miembro de un equipo deja que su
+-- líder (el Gerente de Zona) vea su posición. Sin fila o de otro equipo: no la ve. Sin REFERENCES a
+-- propósito (C-LECTURAS-VUELTA-RUTAS); la fila se borra en borrarCuenta.ts.
+CREATE TABLE IF NOT EXISTS permisos_ubicacion_equipo (
+  conductor_id TEXT PRIMARY KEY,
+  equipo_id TEXT NOT NULL,
+  permitido INTEGER NOT NULL,
   decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

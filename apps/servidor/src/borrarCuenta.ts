@@ -254,6 +254,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
     db.prepare('DELETE FROM avisos_enviados WHERE usuario_id = ?').bind(u.id),
+    // C-RECIBOS-AVISOS: los tickets de sus avisos de campaña (llevan el token de su teléfono).
+    db.prepare('DELETE FROM avisos_recibos WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-PARA-TODOS: el permiso de avisos de su teléfono se va con la cuenta.
     db.prepare('DELETE FROM avisos_permiso WHERE usuario_id = ?').bind(u.id),
     // C-MARKETING-AVISOS: las plantillas y el historial de avisos son de la empresa; se les quita
@@ -517,6 +519,7 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_caras WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM permisos_ubicacion_equipo WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(u.id),
     db
       .prepare("UPDATE repartidores SET idiomas_perfil = '', dato_perfil = '' WHERE usuario_id = ?")

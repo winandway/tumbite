@@ -91,6 +91,10 @@ const T = {
     buscar: 'Buscar por nombre o placa',
     mapaTitulo: 'Tu gente conectada ahora',
     mapaVacio: 'Nadie de tu equipo está conectado en tu ciudad en este momento.',
+    sinCompartir: (n: number) =>
+      n === 1
+        ? '1 persona conectada todavía no te comparte su ubicación.'
+        : `${n} personas conectadas todavía no te comparten su ubicación.`,
     enViajeAhora: (n: number) =>
       n === 1 ? '1 persona en viaje ahora' : `${n} personas en viaje ahora`,
     enViaje: 'En viaje',
@@ -166,6 +170,10 @@ const T = {
     buscar: 'Search by name or plate',
     mapaTitulo: 'Your people online now',
     mapaVacio: 'No one on your team is online in your city right now.',
+    sinCompartir: (n: number) =>
+      n === 1
+        ? '1 online person hasn’t shared their location with you yet.'
+        : `${n} online people haven’t shared their location with you yet.`,
     enViajeAhora: (n: number) => (n === 1 ? '1 person on a trip now' : `${n} people on a trip now`),
     enViaje: 'On a trip',
     tipoVehiculo: { carro: 'Car', moto: 'Motorcycle' } as Record<string, string>,
@@ -209,6 +217,8 @@ export type PersonaEquipo = {
   vehiculo?: { tipo: string; placa: string; marca: string; modelo: string } | null;
   /** C-EQUIPO-CONTACTAR: dónde está, SOLO si está conectado y libre en su ciudad (lo decide el servidor). */
   ubicacion?: { lat: number; lng: number } | null;
+  /** C-GERENTE-VE-CON-PERMISO: aceptó que su líder lo vea en el mapa. */
+  comparteUbicacion?: boolean;
   /** C-FICHA-FALTA: en una carrera ahora mismo. */
   trabajando?: boolean;
   /** C-FICHA-FALTA: entró con el código del Gerente. */
@@ -326,6 +336,9 @@ export function EquipoDelLider({
     .filter((p) => p.ubicacion)
     .map((p) => ({ id: p.id, nombre: p.nombre, lat: p.ubicacion!.lat, lng: p.ubicacion!.lng }));
   const enViajeAhora = personas.filter((p) => p.trabajando).length;
+  const sinCompartir = personas.filter(
+    (p) => p.conectado && !p.trabajando && p.comparteUbicacion === false,
+  ).length;
   const elegidoMapa = personas.find((p) => p.id === enMapa && p.ubicacion) ?? null;
   async function pedirConexion(p: PersonaEquipo) {
     try {
@@ -467,9 +480,14 @@ export function EquipoDelLider({
           </Text>
           {puntosMapa.length ? (
             <MapaEquipo puntos={puntosMapa} alElegir={setEnMapa} />
-          ) : (
+          ) : sinCompartir ? null : (
             <Text style={{ color: GRIS }}>{t.mapaVacio}</Text>
           )}
+          {sinCompartir ? (
+            <Text style={{ color: GRIS }} testID="equipo-sin-compartir">
+              {t.sinCompartir(sinCompartir)}
+            </Text>
+          ) : null}
           {enViajeAhora ? (
             <Text style={{ color: C.exito, fontWeight: '700' }} testID="equipo-en-viaje">
               {t.enViajeAhora(enViajeAhora)}

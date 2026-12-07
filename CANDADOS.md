@@ -2,6 +2,28 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CONTRATO-TRASPASO · contrato de zona con dos ciudades y derechos de operación traspasables (7 dic 2026, orden de Richard por Gerencia) — Venezuela y todos los países · compartido, servidor y panel
+
+- **Qué pedía Richard:** José Martínez lleva Valencia (Carabobo) y Maracay (Aragua). Sus palabras: «es Valencia y Maracay… le estamos entregando a él como unos derechos… que eso es traspasable o vendible a otra persona… que sea un contrato flexible para él».
+- **Qué se hizo:** la plantilla (`packages/compartido/src/contratoZona.ts`) acepta `ciudad2`, `estado2` y `derechosTraspasables`. Con segunda ciudad, el alcance, la campaña, el regalo y la marca nombran las dos ciudades y los dos estados (`lugaresContrato`). Con la casilla, la cláusula 6 dice que los derechos de operación son del Gerente o de su empresa, sin plazo, y que puede cederlos, traspasarlos o venderlos avisando por escrito y con un nuevo titular que acepte el mismo contrato y pase la verificación de identidad; la licencia de marca (cláusula 9) dura mientras tenga esos derechos y pasa a quien los reciba. Con dos ciudades el contrato vale como dos contratos en uno (orden de Richard del 7 dic): el aporte semanal y el total van por cada ciudad, con la suma de las dos; el regalo de bienvenida va en cada ciudad por separado; Divoox hace la publicidad y el soporte de las dos en paralelo, y el reporte semanal va separado por ciudad. El texto de José sale idéntico, letra por letra, al aprobado en `~/Gerencia/divoox/contrato-jose-valencia-maracay-texto-final-es.md`. El servidor valida los campos nuevos y el panel tiene sus casillas.
+- **Cómo se comprueba:** `npx vitest run packages/compartido/src/contratoZona.test.ts` desde la raíz (bloque C-CONTRATO-TRASPASO; en rojo con la plantilla anterior).
+- **Qué NO tocar:** sin la casilla ni segunda ciudad el texto es exactamente el de antes (lo cuida la prueba): los contratos ya creados guardan su texto y su huella y no cambian.
+
+## C-AVISO-ACTUALIZAR · las tres apps avisan cuando hay una versión nueva en la tienda (6 dic 2026, orden de Richard por Gerencia) — todos los países · apps, servidor y panel
+
+- **Qué pasaba:** el 1 dic, Heriberto (Gerente de Zona) no veía «Mi equipo» con su equipo reunido: estaba en la web desde el 30 nov y su app de Google Play era vieja. Nada le decía que había una versión nueva, y los del instalador directo del piloto nunca se enteran.
+- **Causa real:** las apps no preguntaban por la versión de la tienda. Solo existía el corte duro 426 por la variable `APP_VERSION_MINIMA`, que deja la app sin servir y sin un botón para actualizar.
+- **Qué se hizo:**
+  - Tabla `versiones_app` (última aprobada y mínima por app) y columnas `dispositivos.version` y `dispositivos.aviso_version` (en COLUMNAS). El registro del teléfono guarda la versión de la cabecera `x-tumbite-app`.
+  - `GET /datos/version-app/<app>` (público, cacheable 5 min) y `GET/PUT /datos/admin/versiones-app` (permiso `config.ver` / `config.editar`). La mínima es la más nueva entre la tabla y la variable. La mínima nunca puede pasar a la última.
+  - Tarea del reloj `aviso_version` (cada media hora): a cada teléfono activo con una versión más vieja que la última le manda «Hay una versión nueva de Divoox Driver. Actualiza para recibir lo último», en su idioma, UNA vez por versión (marca `aviso_version`). Si Expo no contesta nada, no marca y reintenta.
+  - `packages/movil/src/AvisoVersion.tsx`, montado en la raíz de las tres apps: por debajo de la mínima, pantalla que no se cierra; por debajo de la última, tarjeta que se cierra una vez por versión; con `EXPO_PUBLIC_CANAL=apk` (perfil `preview` de Driver y Merchant), «Pásate a la app de Google Play». La decisión vive en `packages/compartido/src/avisoVersion.ts`.
+  - Configuración → «Versiones de las apps» (`apps/panel/src/panel/VersionesApps.tsx`) con su «?» y su guía interna (`apps/servidor/src/ayudaInterna/versionesApps.ts`, capturas con `scripts/recorrido/capturas-versiones-apps.mjs`).
+  - iPhone: ninguna app responde todavía en el App Store público (404 comprobado el 6 dic), así que `appStoreDe` devuelve null y en iPhone no se avisa. El día que Apple apruebe una, se pone su enlace ahí.
+- **Cómo se comprueba:** en Configuración poner la última de Driver por encima de la instalada: al abrir Driver sale la tarjeta y, en los minutos siguientes, el aviso al celular (una sola vez). Poner la mínima por encima: la pantalla no se puede cerrar.
+- **Pruebas:** `packages/compartido/src/avisoVersion.test.ts` (decisión), `apps/servidor/src/rutas/versionesApp.test.ts` (rutas, permisos y el aviso una vez por versión). Rojo comprobado: sin marcar `aviso_version`, el aviso sale dos veces y la prueba falla.
+- **Qué NO tocar:** no poner una versión que la tienda no aprobó (la gente toca «Actualizar» y no hay nada nuevo); no avisar en iPhone sin enlace del App Store; no quitar la marca `aviso_version` (sin ella el aviso sale cada media hora); no usar la mínima para empujar una versión que solo trae mejoras.
+
 ## C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 
 - **Qué pasaba:** VE-AGUABLANCA, VE-CAJASECA y VE-NUEVABOLIVIA se abrieron (la última, sola, por C-ZONA-SE-ABRE-SOLA) con conductores reales y sin `responsable_telefono`. La pieza `panicoZonas` de la salud se puso en rojo, la salud dio 503 y el semáforo de publicar frenó TODA subida a producción. Se arregló a mano copiando el teléfono de VE-MER-ELVIGIA. El aviso solo llegaba después, en la salud y en Viajes.
@@ -9700,6 +9722,53 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado.** `scripts/vigilancia/escriturasBase.test.mjs` (rojo comprobado subiendo el umbral).
 - **Qué NO tocar.** Al cambiar el guion en el repositorio, copiarlo otra vez a `~/.config/tumbite/escrituras-base/`.
 
+## C-RECIBOS-AVISOS: cada aviso de campaña guarda su ticket y el reloj pide el recibo de entrega (6 dic 2026, apertura de Guayana) — todos los países
+
+- **Qué se rompió:** la campaña «28 personas · 9 con notificaciones activas» decía que los avisos salían «sin fallos», pero nadie sabía si llegaban. Expo contesta «ok» cuando TOMA el aviso; si llegó al teléfono se sabe solo por el **recibo**, que se pide aparte con el número del ticket. No se guardaba el ticket: el recibo nunca se pedía.
+- **Prueba real del 6 dic:** la cuenta de prueba «Soporte Prueba Conductor» tenía su teléfono «activo» en la base; el aviso de prueba salió «ok» y el recibo dijo `DeviceNotRegistered` (la app ya no estaba en ese teléfono). Es decir: **«con notificaciones activas» contaba teléfonos muertos**.
+- **Qué se hizo:** tabla `avisos_recibos` (ticket, campaña, persona, token, estado, motivo). `enviarALosTelefonos` devuelve los tickets; la ruta de envío de Marketing los guarda; la tarea del reloj `recibos_avisos` pide los recibos pasados 15 minutos (hasta 1000 por vuelta), anota `entregado` o `fallo` con el motivo y apaga el teléfono con `DeviceNotRegistered`. Un ticket sin recibo pasado un día queda `sin_recibo`. Se borra con la cuenta.
+- **Prueba en rojo:** `apps/servidor/src/recibosAvisos.test.ts` (comprobada en rojo quitando el guardado de tickets).
+- **Guion:** `scripts/produccion/aviso-prueba-cuenta.mjs <id> [--esperar]` manda un aviso de prueba a UNA cuenta marcada de prueba y espera su recibo (solo lee la base).
+- **Qué NO tocar:** no pedir recibos antes de 15 minutos (Expo todavía no los tiene); no quitar el apagado por `DeviceNotRegistered`; no contar como «avisos activos» lo que el recibo ya dio por muerto.
+
+## C-OPERACION-CIUDAD: la flota de una ciudad ahora, quién no recibe avisos y los pedidos de hoy (6 dic 2026, Richard vía Gerencia, apertura de Guayana) — todos los países
+
+- **Por qué:** para abrir Puerto Ordaz y San Félix había que saber al instante cuántos conductores estaban conectados DE VERDAD y a quién no le llegaban los avisos. El 6 dic la base marcaba diez «conectados» en Guayana, pero solo dos mandaban ubicación: ocho habían cerrado la app sin desconectarse.
+- **Qué se hizo:** `GET /datos/admin/operacion-ciudad` (`apps/servidor/src/rutas/operacionCiudad.ts`), SOLO LECTURA; sin ciudad devuelve la lista para el selector. «Conectado ahora» = marca de conectado Y ubicación de los últimos 5 minutos (la misma regla de C-CONECTADO-REAL); con la marca y sin señal es «Sin señal». Los pedidos de hoy cuentan desde la medianoche de la ciudad (`inicioDelDia`). Pantalla `apps/panel/src/panel/OperacionCiudad.tsx` en Operación, justo arriba de «En vivo», con el aviso de quién no recibe avisos y cómo se arregla, el mapa (solo con `viajes.ubicacion_en_vivo`) y Llamar/WhatsApp que piden el número por la ruta de datos personales (queda registrado).
+- **Pruebas:** `apps/servidor/src/rutas/operacionCiudad.test.ts` (comprobada en rojo quitando la regla de la señal; mirar no escribe), `apps/panel/src/panel/OperacionCiudad.test.tsx` y el candado visual `super-operacion-ciudad.png` en `e2e/visual/superadmin.spec.ts` (datos de ejemplo de `operacionCiudadEjemplo.ts`).
+- **Ayuda interna:** guía `city-operations` (`apps/servidor/src/ayudaInterna/operacionCiudad.ts`) con capturas reales (`scripts/recorrido/capturas-operacion-ciudad.mjs`), subidas con `subir-ayuda-interna.mjs --solo=operacion-ciudad-`.
+- **Qué NO tocar:** no contar como conectado a quien no manda ubicación; no escribir nada al mirar; no mostrar el teléfono completo sin pasar por la ruta de datos personales.
+
+## C-CONECTADO-REAL: «conectado» es la marca Y ubicación de los últimos 5 minutos; el reloj desconecta a los fantasmas (6 dic 2026, Richard vía Gerencia, apertura de Guayana) — todos los países
+
+- **Qué se rompió:** en Guayana 8 de 10 «conectados» llevaban de 17 minutos a 4 días sin mandar ubicación. Cerraron la app sin desconectarse (o el celular la apagó) y la marca se quedaba en 1 para siempre: los paneles los contaban, el llamado a conectarse no los buscaba (busca a los desconectados) y el despacho de comida y el del conductor de confianza aceptaban ubicaciones de hasta 10 minutos.
+- **Causa real:** nadie apagaba la marca cuando dejaba de llegar la ubicación. Siete de esos ocho usan el instalador directo de Driver del 16 nov (versión 0.1.0, sin teléfono registrado para avisos): el arreglo de la app va aparte, en Driver.
+- **Qué se hizo:** pieza única `apps/servidor/src/conectadosReales.ts`: `MINUTOS_CONECTADO_SIN_UBICACION = 5`, `SQL_CONECTADO_REAL` y `desconectarSinUbicacion` (tarea del reloj `desconectar_sin_ubicacion`, cada minuto, hasta 100 por vuelta). Pasa a `conectado = 0` a quien lleva más de 5 minutos sin ubicación y le manda «Te desconectamos / You’re offline» (como Uber y DoorDash). No toca a quien tiene trabajo en curso (`conductor_ocupacion` o pedido aceptado/listo/en camino): ahí manda la recuperación «sin señal» de cada servicio. El despacho de viajes ya pedía 2 minutos; comida (`libresEn`) y el conductor de confianza bajaron de 10 a 5. «Operación de ciudad» usa la misma regla.
+- **Pruebas:** `apps/servidor/src/conectadosReales.test.ts` — desconecta al fantasma y al de 6 minutos; deja al de 1 minuto y al ocupado; deja el aviso; la segunda vuelta no repite; y ningún despacho de `operaciones.ts` ni `rutas/operacion.ts` acepta una ubicación más vieja que la regla. Comprobada en ROJO (sin apagar la marca y con los 10 minutos de antes, fallan las dos).
+- **Cómo comprobar en producción:** `SELECT zona_id, count(*), sum(ubicacion_en > datetime('now','-5 minutes')) FROM repartidores WHERE conectado = 1 GROUP BY zona_id` → las dos cifras iguales (salvo quien tiene trabajo en curso).
+- **Qué NO tocar:** no subir el umbral por encima de 5 sin cambiarlo en la pieza única; no ofrecer a quien no mandó ubicación reciente; no desconectar a quien tiene un trabajo en curso.
+
+## C-INSTALADOR-VIEJO: el instalador directo viejo de Driver pasa a Google Play en dos pasos (6 dic 2026, decisión de Gerencia, apertura de Guayana) — todos los países
+
+- **Qué se rompió:** el instalador directo de Driver que daba la página de apps (perfil «preview», compilado el 16 nov, versión «0.1.0» sin número de tienda) casi nunca registra el teléfono para avisos. En Venezuela, 7 de 43 conductores con esa versión recibían avisos; con la de Google Play, 34 de 37; en Driver web, 0 de 13. Siete de los ocho «conectados fantasma» de Guayana la usaban.
+- **Qué se hizo:** `apps/servidor/src/instaladorViejo.ts`. Paso 1 (ya): al conectarse, el instalador viejo recibe en `avisoComida` (el campo que esa versión ya pinta) «Hay una versión nueva de Divoox Driver. Actualízala desde Google Play…» y sigue trabajando. Paso 2: desde `DESDE_OBLIGATORIO` (10 dic 2026, 6:00 de Venezuela = 10:00 UTC), en producción (divoox.com / tumbite.com, nunca staging ni vistas previas), toda la API le responde 426 «Esta versión de Divoox Driver ya no funciona. Instala la nueva desde Google Play…». Driver web en Android muestra el aviso «Baja la app Divoox Driver» con botón a Google Play (`piezas/BajarApp.tsx`, se cierra y vuelve al día siguiente; no en iPhone). La página de apps manda las tres apps a Google Play y ya no publica instaladores (`scripts/progreso/apps-de-prueba.mjs`, `progreso/apps.html`).
+- **Pruebas:** `apps/servidor/src/instaladorViejo.test.ts` (aviso al conectarse, 426 desde la fecha solo en producción, versiones de tienda intactas) y `apps/repartidor/src/piezas/bajarAppLogica.test.ts`. Las dos comprobadas en ROJO.
+- **Qué NO tocar:** no adelantar la fecha sin orden de Gerencia; no aplicar la compuerta a versiones con número de tienda; no volver a publicar el instalador directo.
+
+## C-BATERIA-AL-CONECTAR: Driver pide dejar la app sin ahorro de batería al conectarse (6 dic 2026, Gerencia) — todos los países, Android
+
+- **Por qué:** con el ahorro de batería encendido, Xiaomi, Tecno, Infinix y Samsung cortan la ubicación de Driver con la pantalla apagada y el conductor queda «conectado fantasma» (ver C-CONECTADO-REAL). Uber Driver y DoorDash Dasher lo piden igual.
+- **Qué se hizo:** `apps/repartidor/src/piezas/PedirBateria.tsx` y `bateriaLogica.ts`. Al conectarse (general y por servicio; NUNCA en el alta, que sigue congelada) se mira `expo-battery` `isBatteryOptimizationEnabledAsync`; si está encendido, una hoja explica y abre los ajustes de optimización de batería con `expo-intent-launcher` (`IGNORE_BATTERY_OPTIMIZATION_SETTINGS`, sin el permiso restringido de Google Play). «Ahora no» calla un día.
+- **Pruebas:** `apps/repartidor/src/piezas/bateriaLogica.test.ts`, comprobada en ROJO. Llega a los celulares con la próxima compilación de Driver.
+- **Qué NO tocar:** no pedir el permiso REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Google Play lo restringe); no ponerlo en el alta.
+
+## C-OPERACION-MAPA-PEDIDOS — el mapa de la ciudad enseña dónde piden (6 dic 2026, Richard) — todos los países
+
+- **Pedido:** Richard quería en «Operación de ciudad» ver dónde están los conductores y dónde están pidiendo carreras.
+- **Qué se hizo:** la misma lectura de los pedidos de hoy (una sola consulta, por la llave primaria del viaje) trae el punto de recogida. `puntosDePedidos` (servidor) lo redondea a tres decimales (unos cien metros: se ve la parte de la ciudad, no la puerta del cliente) y junta los del mismo sitio y tipo en una marca con su número; máximo 300. Solo llega con el permiso de ubicación en vivo. En el panel, `marcasDelMapa` pinta al conductor con el isotipo y cada pedido con su color: verde atendido, ámbar buscando, rojo oscuro sin conductor, gris cancelado. La leyenda nombra solo lo que aparece.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/rutas/operacionCiudad.test.ts apps/panel/src/panel/OperacionCiudad.test.tsx`.
+- **No tocar:** el redondeo (privacidad del cliente) ni la lectura única (presupuesto de lecturas).
+
 ## C-RELOJ-DIAG-RAPIDO — la prueba del «reloj seguro» dura milisegundos, sin subir topes (6 dic 2026)
 
 **Qué se rompió.** Main quedó en rojo en c5294325d3: la prueba del diagnóstico del reloj esperaba de verdad la vuelta lenta de 3 s y pasó el tope de 5 s de la nube. **Qué se hizo.** Las esperas del diagnóstico salen de `esperasDiagnostico.espera` (`apps/servidor/src/rutas/diagnostico.ts`); en la nube siguen siendo reales, en la prueba automática se inyecta una espera de 0 ms y se exige que el caso dure menos de 1,5 s. Comprobado en rojo: con la espera real tarda 3,3 s y falla. **Qué NO tocar.** No se tapan pruebas lentas subiendo el tiempo límite (orden de Gerencia, 6 dic).
@@ -10048,3 +10117,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** en `viajesPasajero.ts`, `comidaCiudad.ts` y `zonas.ts`, primero se crea la ciudad si no existe y después se actualiza aparte (dos órdenes en un lote); si la actualización no tocó ninguna fila, error claro («No pudimos guardar la ciudad»).
 - **Cómo comprobar:** `apps/servidor/src/reabrirCiudad.test.ts` (tres pruebas, en rojo con el código anterior).
 - **Qué NO tocar:** no volver a escribir ciudades con `INSERT … ON CONFLICT DO UPDATE` mientras exista ese disparador.
+
+## C-GERENTE-VE-CON-PERMISO (7 dic 2026) — todos los países
+
+- **Qué pasaba:** desde C-EQUIPO-CONTACTAR el líder de un equipo veía en el mapa a sus conductores conectados, y la política de privacidad no lo decía ni el conductor lo aceptaba. El auditor de tiendas frenó la Driver 0.1.93 (regla de datos del usuario de Google).
+- **Qué se hizo:** tabla `permisos_ubicacion_equipo` (permiso por equipo); el servidor no manda la ubicación de quien no aceptó, así quedan cubiertas las apps viejas; Driver pregunta en el inicio («Permitir» / «Ahora no») y lo apaga en «Mi equipo»; el mapa del líder dice cuántos no comparten; la política declara lo que ve el líder, lo que el equipo ve del Gerente y el viaje para otra persona.
+- **Cómo se comprueba:** `apps/servidor/src/clientesGerente.test.ts` (en rojo si se quita `permitido &&` de `ubicacionVisible`) y `apps/repartidor/src/grandes/permisoUbicacion.test.ts`.
+- **Qué NO tocar:** nunca mandar la ubicación de un miembro a su líder sin ese permiso; un dato nuevo que vea el líder se declara en `legales.ts` en el mismo cambio.

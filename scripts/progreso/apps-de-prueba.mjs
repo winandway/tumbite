@@ -94,26 +94,20 @@ for (const app of APPS) {
     },
   });
 }
-// C-APPS-VERSION-REAL (16 nov 2026, piloto en vivo de El Vigía y Tucaní): el APK de PRODUCCIÓN
-// (perfil «preview»: habla con divoox.com, sin «PRUEBAS» en el nombre) va en su propia sección,
-// arriba y aparte de las de prueba. Se instala directo; no depende de Google Play.
-const real = [];
-for (const app of APPS) {
-  const b = ultima(app.id, 'android', 'preview');
-  if (!b?.artifacts?.buildUrl) continue;
-  real.push({
-    id: app.id,
-    nombre: app.nombre,
-    para: app.para,
-    android: {
-      url: b.artifacts.buildUrl,
-      numero: b.appBuildVersion,
-      codigo: String(b.gitCommitHash ?? '').slice(0, 7),
-      fecha: b.completedAt ?? b.createdAt,
-      qr: await qr(b.artifacts.buildUrl),
-    },
-  });
-}
+// C-INSTALADOR-VIEJO (6 dic 2026, Gerencia; reemplaza C-APPS-VERSION-REAL del 16 nov): la versión
+// real se baja SOLO de Google Play. El instalador directo (perfil «preview») casi nunca recibía avisos
+// y se quedaba viejo; su enlace ya no se publica en ninguna parte de la página.
+const PLAY = {
+  cliente: 'https://play.google.com/store/apps/details?id=com.windoce.tumbite',
+  repartidor: 'https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver',
+  restaurante: 'https://play.google.com/store/apps/details?id=com.windoce.tumbite.restaurants',
+};
+const real = APPS.map((app) => ({
+  id: app.id,
+  nombre: app.nombre,
+  para: app.para,
+  play: PLAY[app.id],
+}));
 writeFileSync(
   join(raiz, 'progreso', 'apps.json'),
   JSON.stringify({ actualizado: new Date().toISOString(), real, apps }, null, 2) + '\n',

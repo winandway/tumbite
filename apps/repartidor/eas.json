@@ -21,7 +21,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://divoox.com"
+        "EXPO_PUBLIC_API_URL": "https://divoox.com",
+        "EXPO_PUBLIC_CANAL": "apk"
       },
       "android": {
         "buildType": "apk",

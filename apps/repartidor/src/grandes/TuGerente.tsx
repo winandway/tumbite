@@ -5,6 +5,7 @@ import { type Api, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Boton, C, Text, abrirPagina } from '@tumbite/movil';
 import { comoLlegar } from '../comoLlegar';
 import { Mapa } from '../piezas/Mapa';
+import type { UbicacionLider } from './PermisoUbicacion';
 
 /**
  * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia: «Tu Gerente de Zona», borrador aprobado tal
@@ -19,6 +20,8 @@ import { Mapa } from '../piezas/Mapa';
 export type MiGerente = {
   tipo: 'gerente' | 'soporte';
   nuevo: boolean;
+  /** C-GERENTE-VE-CON-PERMISO: quién puede verlo en el mapa y qué decidió. */
+  ubicacionLider?: UbicacionLider | null;
   gerente: {
     nombre: string;
     iniciales: string;

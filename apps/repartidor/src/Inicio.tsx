@@ -34,6 +34,8 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
+import { BajarApp } from './piezas/BajarApp';
+import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
 import { estadoSinConectar, tituloActivacion } from './piezas/esperaCiudadTextos';
 import {
   type AccionFalta,
@@ -125,6 +127,11 @@ import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
 import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
+import {
+  InterruptorUbicacionLider,
+  PreguntaUbicacionLider,
+  useUbicacionLider,
+} from './grandes/PermisoUbicacion';
 import { MetasBono } from './grandes/MetasBono';
 import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
@@ -975,6 +982,8 @@ export function Inicio() {
   useToqueAviso(alTocarAviso);
   // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».
   const miGerente = useMiGerente(api);
+  // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
+  const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -1011,6 +1020,8 @@ export function Inicio() {
   // El error de la recarga automática va aparte: si no, cada recarga borraba el aviso de un botón.
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState('');
+  // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
+  const bateria = usePedirBateria();
   // Cola sin señal: lo que no se pudo mandar se guarda en el celular y se reintenta solo.
   const cola = useMemo(
     () =>
@@ -1625,6 +1636,8 @@ export function Inicio() {
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       // C-DESPACHO-CATALOGO (NXT-6y): conectado para otros servicios, pero sin Comida: el porqué.
       else if (r.avisoComida) setAviso(r.avisoComida);
+      // C-BATERIA-AL-CONECTAR: ya conectado, se revisa el ahorro de batería de Android.
+      void bateria.revisar();
       // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
       hojaSinAvisos.intentar();
       await cargar();
@@ -1662,6 +1675,7 @@ export function Inicio() {
         { conectado: true, lat: p.lat, lng: p.lng },
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
+      void bateria.revisar();
       // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
       hojaSinAvisos.intentar();
       return true;
@@ -2402,6 +2416,14 @@ export function Inicio() {
             textoVolver={idioma === 'en' ? 'Back' : 'Volver'}
           />
         ) : null}
+        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play. */}
+        <BajarApp idioma={idioma} />
+        {/* La hoja de avisos va primero; la de batería sale cuando esa se cierra (nunca dos a la vez). */}
+        <PedirBateria
+          visible={bateria.ver && !hojaSinAvisos.abierta}
+          idioma={idioma}
+          alCerrar={bateria.cerrar}
+        />
         <View style={{ flex: 1 }}>
           {sinScroll ? (
             <View style={{ flex: 1 }}>{cuerpo}</View>
@@ -2433,6 +2455,20 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-GERENTE-VE-CON-PERMISO: en el inicio, sin viaje ni oferta, y una hoja a la vez. */}
+          <PreguntaUbicacionLider
+            estado={ubicacionLider}
+            idioma={idioma}
+            visible={
+              vista === 'inicio' &&
+              !estado?.activo &&
+              !viajeActivo &&
+              !ofertaViaje &&
+              !ofertaComida &&
+              !hojaSinAvisos.abierta &&
+              !bateria.ver
+            }
+          />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
           {hojasVisibles}
         </View>
@@ -2864,6 +2900,9 @@ export function Inicio() {
               void abrirPanel(api, URL_SERVIDOR, '/panel/team-details').catch(() => {})
             }
           />
+        </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <InterruptorUbicacionLider estado={ubicacionLider} idioma={idioma} />
         </View>
         <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
       </View>,

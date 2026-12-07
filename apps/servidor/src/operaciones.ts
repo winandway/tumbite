@@ -24,6 +24,7 @@ import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
+import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 
 /**
@@ -441,8 +442,11 @@ async function vehiculosConMenores(db: D1Database, vehiculos: string[]): Promise
   return new Set(results.map((r) => r.id));
 }
 
-/** Minutos de ubicación que le valen al conductor de confianza (puede tener la app en segundo plano). */
-const MINUTOS_UBICACION_CONFIANZA = 10;
+/**
+ * Minutos de ubicación que le valen al conductor de confianza (puede tener la app en segundo plano).
+ * C-CONECTADO-REAL: nunca más que la regla de «conectado» (antes 10: se le ofrecía a un fantasma).
+ */
+const MINUTOS_UBICACION_CONFIANZA = MINUTOS_CONECTADO_SIN_UBICACION;
 
 type OpConfianza = {
   id: string;
