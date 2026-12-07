@@ -139,6 +139,12 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   whatsapp_entrantes: 'antifraude',
   // C-RECUPERAR-WHATSAPP: los topes de recuperar la cuenta, solo con huellas (sin celular ni correo).
   envios_recuperacion: 'antifraude',
+  // C-CODIGO-LLEGA: los «Mi código Divoox» que no sirvieron, solo la huella del número (sin cuenta ni
+  // texto), para el tope del día. Se borra sola a los dos días.
+  verificar_whatsapp_fallos: 'antifraude',
+  // C-CODIGO-LLEGA: las tandas del enlace «confirma tu celular»: contadores y quién del equipo la
+  // empezó, sin datos de la persona que la recibe.
+  tandas_verificar_celular: 'equipo',
   // Historial de la operación por número interno (estados, ofertas, asignaciones, habilitaciones), sin nombre, contacto, dirección ni texto de la persona; la cuenta a la que apunta queda como «Cuenta borrada»
   abandonos_repartidor: 'historial',
   ajustes_pedido: 'historial',

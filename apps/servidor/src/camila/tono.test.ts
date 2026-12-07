@@ -533,3 +533,54 @@ describe('C-CAMILA-VISITANTE: sin IA también se contesta la primera pregunta de
     expect(texto.split('\n').at(-1)).toMatch(/docs\/ordering\/where-divoox-works$/);
   });
 });
+
+// C-CODIGO-LLEGA (6 dic 2026): «no me llega el código» se contesta con «Verificar por WhatsApp» y la
+// guía, desde el código, sin abrir un reporte de fallo ni llamar al modelo.
+describe('C-CODIGO-LLEGA: Camila y «no me llega el código»', () => {
+  it('reconoce la queja en los dos idiomas y no confunde otras', async () => {
+    const { noLeLlegaElCodigo } = await import('./codigoNoLlega');
+    for (const t of [
+      'no me llega el código',
+      'Hola, no me ha llegado el SMS',
+      'el codigo no me llega',
+      'nunca me llegó el código de verificación',
+      "I didn't get the code",
+      'the code never arrives',
+      'not receiving the text',
+    ])
+      expect(noLeLlegaElCodigo(t), t).toBe(true);
+    for (const t of [
+      '¿cómo pido una moto?',
+      'quiero un código de descuento',
+      'my order never arrived',
+    ])
+      expect(noLeLlegaElCodigo(t), t).toBe(false);
+  });
+
+  it('contesta «Verificar por WhatsApp» con la guía, sin reporte de fallo y sin modelo', async () => {
+    const e = await escenario();
+    let llamoAlModelo = false;
+    modelo(async () => {
+      llamoAlModelo = true;
+      return { partes: [{ text: 'no' }], entrada: 1, salida: 1 };
+    });
+    const r = (await e.decir('no me llega el código')).datos.respuesta as string;
+    expect(r).toContain('«Verificar por WhatsApp»');
+    expect(r).toContain('desde el mismo número de tu cuenta');
+    expect(r.split('\n').at(-1)).toBe(
+      'Ver la guía con capturas → https://divoox.com/es/docs/account/verify-your-phone',
+    );
+    expect(r.toLowerCase()).not.toContain('asistente virtual');
+    expect(llamoAlModelo).toBe(false);
+    const reportes = await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_reportes_fallo').first<{
+      n: number;
+    }>();
+    expect(Number(reportes?.n ?? 0)).toBe(0);
+    const en = (await e.decir("I didn't get the code", e.cliente.token, 'en')).datos
+      .respuesta as string;
+    expect(en).toContain('“Verify with WhatsApp”');
+    expect(en.split('\n').at(-1)).toBe(
+      'See the guide with screenshots → https://divoox.com/docs/account/verify-your-phone',
+    );
+  });
+});

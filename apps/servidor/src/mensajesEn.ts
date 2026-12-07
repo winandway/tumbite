@@ -8,6 +8,7 @@ import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
+import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 
 /**
  * Los mensajes que el servidor le muestra a la persona, en inglés (el idioma principal de
@@ -263,6 +264,7 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-PERMISOS-FINOS (MON-5): los del equipo interno viven en su propio archivo.
   ...MENSAJES_EN_EQUIPO,
   ...MENSAJES_EN_REGALOS,
+  ...MENSAJES_EN_CELULAR,
   ...MENSAJES_EN_SALDO_CLIENTE,
   ...MENSAJES_EN_LINEAS,
   ...MENSAJES_EN_CLASIFICAR,

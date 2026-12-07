@@ -107,6 +107,7 @@ import { borrarCuenta } from '../borrarCuenta';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { guardarConsentimientoSms } from '../sms';
 import { TELEFONO_DIEZ } from '../esquema';
+import { pedirCodigoWhatsapp, whatsappEntranteDisponible } from '../verificarWhatsapp';
 import { mensajeYaTienesCuenta } from '../mensajesYaTienesCuenta';
 import {
   TelefonoInvalido,
@@ -1200,7 +1201,8 @@ cuentas.post('/restablecer', async (c) => {
         'codigo',
         409,
       );
-    await comprobarCodigo(db, u.id, d.codigo);
+    // Recuperar: el celular ya está confirmado en ESTA cuenta (sin la regla de «un número, una cuenta»).
+    await comprobarCodigo(db, u.id, d.codigo, { unico: false });
     await db.batch([
       db
         .prepare('UPDATE usuarios SET clave_hash = ? WHERE id = ?')
@@ -1737,6 +1739,8 @@ cuentas.get('/telefono', async (c) => {
           ...(await estadoCodigo(db, u.id)),
           // C-CODIGO-CANALES: si se puede pedir por SMS cuando no llega por WhatsApp.
           smsDisponible: e164 ? (await canalesPara(c.env, db, e164)).includes('sms') : false,
+          // C-CODIGO-LLEGA: «Verificar por WhatsApp» (la persona nos escribe; no depende de que le llegue).
+          whatsappVerificar: await whatsappEntranteDisponible(c.env),
         }
       : null,
   });
@@ -1778,6 +1782,24 @@ cuentas.post('/telefono/verificar', async (c) => {
       (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
     );
   return c.json({ ok: true, ...(yaConfirmado ? { yaConfirmado: true } : {}) });
+});
+
+/**
+ * C-CODIGO-LLEGA (6 dic 2026): «Verificar por WhatsApp». Devuelve el código corto y el enlace que abre
+ * WhatsApp hacia el número oficial con «Mi código Divoox: X» ya escrito. El celular se confirma cuando
+ * ese mensaje entra por el aviso de Meta desde el número de la cuenta (verificarWhatsapp.ts); la
+ * pantalla se entera sola mirando GET /telefono.
+ */
+cuentas.post('/telefono/whatsapp', async (c) => {
+  const u = exigir(c);
+  const r = await pedirCodigoWhatsapp(
+    c.env,
+    base(c),
+    u.id,
+    u.idioma === 'en' ? 'en' : 'es',
+    await huellaAparato(c.req.header('x-aparato')),
+  );
+  return c.json({ ok: true, ...r });
 });
 
 /**

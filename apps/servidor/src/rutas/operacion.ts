@@ -3846,6 +3846,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-WHATSAPP-ENTREGA: los códigos por WhatsApp sin «delivered» a los 30 segundos salen por SMS.
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
+  // C-CODIGO-LLEGA: la tanda lenta del enlace «confirma tu celular». Sin tanda corriendo, una lectura;
+  // con tanda, como mucho `porMinuto` mensajes (de fábrica 5) y una fila por cada uno.
+  {
+    nombre: 'verificar_celular',
+    critica: false,
+    escriturasEsperadas: 40,
+    correr: async (env, db) => {
+      await (await import('../verificarCelularEnlace')).vueltaTandaVerificar(env, db);
+    },
+  },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).

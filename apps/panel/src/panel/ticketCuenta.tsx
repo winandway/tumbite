@@ -8,6 +8,7 @@
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { CircleCheck, CircleDashed, Hourglass, UserRound, UserRoundX } from 'lucide-react';
 import { Enlace } from '../Enlace';
+import { MandarEnlaceVerificar } from './VerificarCelularPanel';
 
 export type TipoCuenta = 'cliente' | 'conductor' | 'comercio' | 'gerente' | 'equipo';
 
@@ -203,6 +204,11 @@ export function FranjaCuenta({
           ) : null}
           <Enlace a={`${base}${cuenta.ficha}`}>{t.verFicha} →</Enlace>
         </p>
+        {/* C-CODIGO-LLEGA: si no confirmó su celular, el enlace para hacerlo por WhatsApp. */}
+        {!cuenta.telefonoVerificado &&
+        (cuenta.tipos.includes('cliente') || cuenta.tipos.includes('conductor')) ? (
+          <MandarEnlaceVerificar id={cuenta.id} idioma={idioma} />
+        ) : null}
         {cuenta.creadaDespues ? (
           <p className="ticket-cuenta-nota" data-testid="ticket-cuenta-despues">
             {t.yaCreo(fechaCorta(cuenta.creado, idioma))}

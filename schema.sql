@@ -4274,8 +4274,43 @@ CREATE TABLE IF NOT EXISTS codigos_telefono (
   referencia TEXT,
   respaldo_en TEXT,
   -- C-TELEFONO-SIN-CANAL: cuándo el código no pudo salir por ningún canal (la puerta se abre; COLUMNAS).
-  sin_canal_en TEXT
+  sin_canal_en TEXT,
+  -- C-CODIGO-LLEGA (6 dic 2026): «Verificar por WhatsApp». El código corto (hash), el número para el que
+  -- se pidió, cuándo, sus fallos, cuántos se pidieron en el día y el aparato (para el regalo). COLUMNAS.
+  wa_codigo_hash TEXT,
+  wa_telefono TEXT,
+  wa_creado_en TEXT,
+  wa_intentos INTEGER NOT NULL DEFAULT 0,
+  wa_generados_hoy INTEGER NOT NULL DEFAULT 0,
+  wa_dia TEXT,
+  wa_aparato TEXT
 );
+-- C-CODIGO-LLEGA (6 dic 2026): los mensajes «Mi código Divoox» que no sirvieron, por número (solo su
+-- huella sha256, nunca el número en claro), para el tope del día. Se limpia sola a los dos días.
+CREATE TABLE IF NOT EXISTS verificar_whatsapp_fallos (
+  numero_hash TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS verificar_whatsapp_fallos_numero ON verificar_whatsapp_fallos(numero_hash, creado_en);
+CREATE INDEX IF NOT EXISTS verificar_whatsapp_fallos_dia ON verificar_whatsapp_fallos(creado_en);
+-- C-CODIGO-LLEGA (6 dic 2026): el envío del enlace «confirma tu celular» a todos los sin verificar de un
+-- rol, en tanda lenta (la corre el reloj). Estados: corriendo, parada (a mano), frenada (sola: fallos,
+-- calidad del número o interruptor apagado) y terminada. `ultimo_id` = hasta dónde llegó.
+CREATE TABLE IF NOT EXISTS tandas_verificar_celular (
+  id TEXT PRIMARY KEY,
+  rol TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'corriendo',
+  motivo TEXT,
+  total INTEGER NOT NULL DEFAULT 0,
+  enviados INTEGER NOT NULL DEFAULT 0,
+  fallidos INTEGER NOT NULL DEFAULT 0,
+  omitidos INTEGER NOT NULL DEFAULT 0,
+  ultimo_id TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS tandas_verificar_celular_estado ON tandas_verificar_celular(estado, creado_en);
 -- C-TELEFONO-TOPES (22 nov 2026): cada código por SMS que salió, para los topes por número, por red (IP) y
 -- del día, que valen aunque la persona cambie de cuenta. Una fila por envío; los índices son los que leen los topes.
 CREATE TABLE IF NOT EXISTS envios_codigo_telefono (
@@ -5937,6 +5972,9 @@ CREATE INDEX IF NOT EXISTS rezagados_mensajes_whatsapp ON rezagados_mensajes(ref
 -- evento (se aparta ANTES de llamar a Meta) y su búsqueda por la referencia de Meta para el estado.
 CREATE UNIQUE INDEX IF NOT EXISTS rezagados_mensajes_aviso_unico ON rezagados_mensajes(usuario_id, paso, origen) WHERE canal = 'whatsapp_aviso';
 CREATE INDEX IF NOT EXISTS rezagados_mensajes_aviso_ref ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp_aviso';
+-- C-CODIGO-LLEGA: Los estados de Meta de los mensajes «confirma tu celular» buscan su fila por la referencia (wamid).
+CREATE INDEX IF NOT EXISTS rezagados_mensajes_verificar_ref ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp_verificar';
+CREATE INDEX IF NOT EXISTS rezagados_mensajes_verificar_origen ON rezagados_mensajes(origen, creado_en) WHERE canal = 'whatsapp_verificar';
 -- C-WHATSAPP-ENTRANTE (25 nov 2026): cada mensaje que nos escriben por WhatsApp, por su id de Meta, para
 -- que un reintento de Meta no lo procese dos veces, y el tope por número al día. Sin el número en claro:
 -- solo su huella (HMAC). Se limpia sola a los 7 días. Sin REFERENCES a propósito.

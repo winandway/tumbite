@@ -110,6 +110,8 @@ export async function guardarAjustesAvisos(db: D1Database, a: AjustesAvisos) {
 
 /** El servicio está encendido en esa ciudad. */
 export function encendidoEn(a: AjustesAvisos, servicio: Servicio, zonaId: string | null) {
+  // C-CODIGO-LLEGA: «confirma tu celular» no es un aviso de pedido; tiene su propio interruptor.
+  if (servicio === 'cuenta') return false;
   if (!new Map(Object.entries(a.servicios)).get(servicio)) return false;
   return !(
     zonaId && (new Map(Object.entries(a.apagadosPorZona)).get(zonaId) ?? []).includes(servicio)

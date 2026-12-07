@@ -1,5 +1,6 @@
 import type { Env } from './env';
 import { cuentaDeGuion } from './entorno';
+import { TELEFONO_DIEZ } from './esquema';
 import { sha256, nuevoId } from './cripto';
 import {
   destinoPermitido,
@@ -384,6 +385,9 @@ export async function mandarCodigo(
   const para = telefonoE164(u?.telefono) ?? '';
   if (!para)
     throw new ErrorDatos('Escribe tu número de celular para mandarte el código.', 'telefono', 422);
+  // C-CODIGO-LLEGA: «un número, una cuenta»: no se gasta un código en un número que ya confirmó otra.
+  if (proposito === 'confirmar' && (await numeroConfirmadoEnOtraCuenta(db, usuarioId)))
+    throw errorNumeroEnOtraCuenta();
   // C-CODIGO-CANALES: WhatsApp primero y el SMS de respaldo (o solo el SMS, si lo pidió la persona).
   const disponibles = await canalesPara(env, db, para);
   const orden = canalPedido === 'sms' ? disponibles.filter((c) => c === 'sms') : disponibles;
@@ -644,6 +648,47 @@ export async function respaldoDeReferencia(env: Env, db: D1Database, referencia:
 }
 
 /**
+ * C-CODIGO-LLEGA (6 dic 2026, regla de Richard: «un número, una cuenta»): el mismo celular no confirma
+ * dos cuentas del mismo tipo. Se mira la cuenta ACTIVA del mismo rol con ese celular (canónico, o los
+ * últimos diez dígitos de las de antes del teléfono único) que ya lo confirmó. Nunca se dice cuál es.
+ */
+export const MENSAJE_NUMERO_EN_OTRA_CUENTA =
+  'Este número ya está confirmado en otra cuenta de Divoox. Entra con esa cuenta o escribe a Soporte.';
+export async function numeroConfirmadoEnOtraCuenta(
+  db: D1Database,
+  usuarioId: string,
+): Promise<boolean> {
+  const u = await db
+    .prepare('SELECT rol, telefono, telefono_canonico FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ rol: string; telefono: string | null; telefono_canonico: string | null }>();
+  const canonico =
+    u?.telefono_canonico ?? (telefonoE164(u?.telefono) ?? '').replace(/\D/g, '') ?? '';
+  if (!u || canonico.length < 8) return false;
+  const otra = await db
+    .prepare(
+      `SELECT 1 FROM usuarios WHERE telefono_canonico = ?2 AND rol = ?1 AND id != ?3
+         AND activo = 1 AND telefono_verificado_en IS NOT NULL
+       UNION ALL
+       SELECT 1 FROM usuarios WHERE ${TELEFONO_DIEZ} = substr(?2, -10)
+         AND telefono_canonico IS NULL AND telefono IS NOT NULL AND telefono != '' AND rol = ?1
+         AND id != ?3 AND activo = 1 AND telefono_verificado_en IS NOT NULL
+       LIMIT 1`,
+    )
+    .bind(u.rol, canonico, usuarioId)
+    .first();
+  return Boolean(otra);
+}
+
+/** El 409 de «un número, una cuenta» (la pantalla lo muestra junto a la casilla del celular). */
+export const errorNumeroEnOtraCuenta = () =>
+  new ErrorDatos(
+    'Este número ya está confirmado en otra cuenta de Divoox. Entra con esa cuenta o escribe a Soporte.',
+    'telefono',
+    409,
+  );
+
+/**
  * C-CELULAR-REINTENTO (3 dic 2026, corrida 47049581484): si la respuesta de «confirmar mi celular» se
  * pierde, la app reintenta con el mismo código, que ya quedó gastado. Las rutas de CONFIRMAR el celular
  * preguntan esto antes de comprobar el código: si ya está confirmado, contestan que sí (no escriben
@@ -658,7 +703,16 @@ export async function celularYaConfirmado(db: D1Database, usuarioId: string): Pr
   return Boolean(f?.telefono_verificado_en);
 }
 
-export async function comprobarCodigo(db: D1Database, usuarioId: string, codigo: string) {
+export async function comprobarCodigo(
+  db: D1Database,
+  usuarioId: string,
+  codigo: string,
+  /**
+   * C-CODIGO-LLEGA: al CONFIRMAR un celular, «un número, una cuenta». Solo la recuperación de la
+   * contraseña (la cuenta ya lo tiene confirmado) pasa `false`.
+   */
+  { unico = true }: { unico?: boolean } = {},
+) {
   const f = await db
     .prepare(
       `SELECT codigo_hash, intentos, creado_en > datetime('now', '-${MINUTOS_VIGENCIA} minutes') AS vigente
@@ -674,6 +728,14 @@ export async function comprobarCodigo(db: D1Database, usuarioId: string, codigo:
       .bind(usuarioId)
       .run();
     throw new ErrorDatos('El código no coincide. Revísalo e inténtalo otra vez.', 'codigo', 409);
+  }
+  if (unico && (await numeroConfirmadoEnOtraCuenta(db, usuarioId))) {
+    // El código queda gastado: no se confirma y la persona no puede reintentar con él.
+    await db
+      .prepare("UPDATE codigos_telefono SET codigo_hash = '-' WHERE usuario_id = ?")
+      .bind(usuarioId)
+      .run();
+    throw errorNumeroEnOtraCuenta();
   }
   await db.batch([
     db

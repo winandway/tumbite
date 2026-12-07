@@ -21,6 +21,12 @@
 - [ ] [para: desarrollador] «Pedir otra para otra persona» en el aviso de carrera activa: hoy el servidor permite una carrera activa por tipo; hace falta pedir a nombre de otra persona (estándar de Uber «pedir para alguien más») antes de mostrar el botón.
 - [ ] [para: tiendas-lanzamientos] Compilar Driver y Divoox con este cambio, con el APTO del auditor de tiendas, al fusionar a main.
 
+## El código del celular llega (C-CODIGO-LLEGA, 6 dic 2026, urgente de Richard por Gerencia) — todos los países · rama `fase-celular-verificado-para-todos`, sin commit
+
+- [ ] [para: revisor-calidad] Revisar C-CODIGO-LLEGA una vez antes de subir: «Verificar por WhatsApp» (webhook, número exacto, huella y vencimiento), un número una cuenta (código, WhatsApp y Verificaciones), la pantalla del celular en la web, el error real del SMS, el enlace y el envío a todos del equipo (interruptor apagado), Camila y Docs. Correr `npm run verify` completo.
+- [ ] [para: desarrollador] Tomar las capturas del botón «Verificar por WhatsApp» (es con ciudad hispana, en con Novi) para la guía pública «Confirma tu celular» y las dos de la ayuda interna `phone-verification-team` (`verificar-celular-equipo-lista` y `-ficha`, es/en). Todos los países.
+- [ ] [para: tiendas-lanzamientos] Compilar Divoox y Driver con el botón «Verificar por WhatsApp» y subirlos con el APTO del auditor, sin cancelar revisiones en curso.
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).

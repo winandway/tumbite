@@ -21,7 +21,15 @@
  * texto, se crea otra con `_v2`.
  */
 
-export type Servicio = 'viaje' | 'envio' | 'comida' | 'logistica' | 'saldo' | 'conductor';
+export type Servicio =
+  | 'viaje'
+  | 'envio'
+  | 'comida'
+  | 'logistica'
+  | 'saldo'
+  | 'conductor'
+  // C-CODIGO-LLEGA: la cuenta de la persona (confirmar su celular). No es un aviso de pedido.
+  | 'cuenta';
 
 export type PlantillaAviso = {
   nombre: string;
@@ -33,15 +41,25 @@ export type PlantillaAviso = {
   ejemplos: readonly string[];
   /** Lleva una foto arriba (la del paquete o la comida al recogerlos). */
   imagen?: boolean;
+  /**
+   * C-CODIGO-LLEGA: un botón de enlace. `url` termina en `{{1}}` (el final del enlace se pone al
+   * mandarla); `ejemplo` es un enlace completo de muestra para la revisión de Meta.
+   */
+  boton?: { texto: string; url: string; ejemplo: string };
 };
 
 type Par = { es: Omit<PlantillaAviso, 'idioma'>; en: Omit<PlantillaAviso, 'idioma'> };
 
+type Idiomas = {
+  cuerpo: string;
+  ejemplos: readonly string[];
+  boton?: { texto: string; url: string; ejemplo: string };
+};
 const par = (
   nombre: string,
   servicio: Servicio,
-  es: { cuerpo: string; ejemplos: readonly string[] },
-  en: { cuerpo: string; ejemplos: readonly string[] },
+  es: Idiomas,
+  en: Idiomas,
   imagen = false,
 ): Par => ({
   es: { nombre, categoria: 'UTILITY', servicio, imagen, ...es },
@@ -76,6 +94,8 @@ export const AVISO = {
   comercioFalta: 'divoox_comercio_falta',
   // C-ESPERA-APERTURA: Divoox abrió en la ciudad donde pidió que le avisáramos.
   ciudadAbierta: 'divoox_ciudad_abierta',
+  // C-CODIGO-LLEGA: a quien no confirmó su celular, el enlace que abre la pantalla de confirmarlo.
+  verificarCelular: 'divoox_verificar_celular',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -407,6 +427,34 @@ const PARES: readonly Par[] = [
       ejemplos: ['Maria', 'Central Pizza', 'your cover photo'],
     },
   ),
+  // ───────── La cuenta (C-CODIGO-LLEGA, 6 dic 2026)
+  // Habla de SU cuenta y lleva un botón al enlace de la app (o la web) en la pantalla de confirmar.
+  // Sin «código» ni números en el texto (Meta lo leería como AUTENTICACIÓN). El final del enlace es
+  // `app` (clientes) o `driver` (conductores): divoox.com/app y divoox.com/driver abren la app si está
+  // instalada (C-ENLACES-ABREN-APP) y la web si no.
+  par(
+    AVISO.verificarCelular,
+    'cuenta',
+    {
+      cuerpo: 'Hola {{1}}, para usar Divoox confirma tu celular con un toque 👇',
+      ejemplos: ['María'],
+      boton: {
+        texto: 'Confirmar mi celular',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, the phone number on your Divoox account is not confirmed yet. Tap the button to confirm it.',
+      ejemplos: ['Maria'],
+      boton: {
+        texto: 'Confirm my phone',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+  ),
 ];
 
 /** Todas, por idioma (español `es`, inglés `en_US`). */
@@ -443,6 +491,16 @@ export function creacionAvisoEnMeta(p: PlantillaAviso, muestraImagen?: string) {
         ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [muestraImagen ?? ''] } }]
         : []),
       { type: 'BODY', text: p.cuerpo, example: { body_text: [[...p.ejemplos]] } },
+      ...(p.boton
+        ? [
+            {
+              type: 'BUTTONS',
+              buttons: [
+                { type: 'URL', text: p.boton.texto, url: p.boton.url, example: [p.boton.ejemplo] },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -453,6 +511,8 @@ export function envioAvisoEnMeta(
   para: string,
   valores: readonly string[],
   imagen?: string | null,
+  /** C-CODIGO-LLEGA: el final del enlace del botón (lo que va en su `{{1}}`). */
+  finalEnlace?: string,
 ) {
   return {
     messaging_product: 'whatsapp',
@@ -467,6 +527,16 @@ export function envioAvisoEnMeta(
           ? [{ type: 'header', parameters: [{ type: 'image', image: { link: imagen } }] }]
           : []),
         { type: 'body', parameters: valores.map((text) => ({ type: 'text', text })) },
+        ...(p.boton && finalEnlace
+          ? [
+              {
+                type: 'button',
+                sub_type: 'url',
+                index: '0',
+                parameters: [{ type: 'text', text: finalEnlace }],
+              },
+            ]
+          : []),
       ],
     },
   };

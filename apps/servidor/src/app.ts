@@ -205,6 +205,7 @@ import { comunicacionesRutas } from './rutas/comunicaciones';
 import { gastosRutas } from './rutas/gastos';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
+import { verificarCelularAdmin } from './rutas/verificarCelularAdmin';
 import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
@@ -405,6 +406,8 @@ app.use('/datos/cuentas/restablecer', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/telefono/codigo', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/codigo', limiteIntentos(5, 60_000));
 app.use('/datos/cuentas/telefono/verificar', limiteIntentos(10, 60_000));
+// C-CODIGO-LLEGA: «Verificar por WhatsApp» (además del tope de códigos por cuenta al día).
+app.use('/datos/cuentas/telefono/whatsapp', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/verificar', limiteIntentos(10, 60_000));
 app.use('/datos/equipo-interno/invitacion/*', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/mi-restaurante/fotos', limiteIntentos(30, 60_000));
@@ -1020,6 +1023,8 @@ app.route('/datos', gastosRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);
+// C-CODIGO-LLEGA: el enlace para confirmar el celular (a una persona o en tanda lenta).
+app.route('/datos', verificarCelularAdmin);
 app.route('/datos', historialDineroRutas);
 app.route('/datos', rezagadosRutas);
 app.route('/datos', whatsappFaltaRutas);

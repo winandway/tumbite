@@ -33,6 +33,7 @@ import { NuevoHoy } from './NuevoHoy';
 import { CabeceraCliente, HistorialDinero } from './HistorialDinero';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
+import { MandarEnlaceVerificar, SinVerificarLista } from './VerificarCelularPanel';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { HacerGerente } from './HacerGerente';
@@ -883,6 +884,8 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
   const [plazoDeEnlace, setPlazoDeEnlace] = useState<string | null>(q0.get('plazo') || null);
   const plazo = clave === 'repartidores' ? (plazoDeEnlace ?? pref.valores.estado ?? '') : '';
   const [q, setQ] = useState(q0.get('q') ?? '');
+  // C-CODIGO-LLEGA: «Celular sin verificar» (no se recuerda: arranca siempre en «todos»).
+  const [celular, setCelularFiltro] = useState(q0.get('celular') === 'sin_verificar');
   const textoActual = useRef(q);
   useEffect(() => {
     textoActual.current = q;
@@ -902,8 +905,10 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
       lp: string,
       le: string,
       eq: string,
+      cel = false,
     ) => {
       const p = new URLSearchParams();
+      if (cel) p.set('celular', 'sin_verificar');
       if (eq) p.set('equipo', eq);
       p.set('cuentas', cu);
       if (z) p.set('zona', z);
@@ -939,8 +944,9 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
       lugarPais,
       lugarEstado,
       equipo,
+      celular,
     );
-  }, [pedirPagina, zona, plazo, cuentas, lugarPais, lugarEstado, equipo]);
+  }, [pedirPagina, zona, plazo, cuentas, lugarPais, lugarEstado, equipo, celular]);
   return {
     zona,
     setZona: (z: string) => {
@@ -978,8 +984,12 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
       setEquipoDeEnlace(null);
       pref.cambiar('equipo', v);
     },
-    buscar: () => void pedirPagina(null, q, zona, plazo, cuentas, lugarPais, lugarEstado, equipo),
-    mas: () => void pedirPagina(siguiente, q, zona, plazo, cuentas, lugarPais, lugarEstado, equipo),
+    celular,
+    setCelular: setCelularFiltro,
+    buscar: () =>
+      void pedirPagina(null, q, zona, plazo, cuentas, lugarPais, lugarEstado, equipo, celular),
+    mas: () =>
+      void pedirPagina(siguiente, q, zona, plazo, cuentas, lugarPais, lugarEstado, equipo, celular),
   };
 }
 
@@ -1100,6 +1110,12 @@ export function SuperRepartidores({ base, idioma }: { base: string; idioma: Idio
         </button>
       </div>
       <AvisoFiltrosGuardados visible={b.guardados} idioma={idioma} restablecer={b.restablecer} />
+      <SinVerificarLista
+        rol="repartidor"
+        idioma={idioma}
+        activo={b.celular}
+        alCambiar={b.setCelular}
+      />
       <AvisoNoElegibles base={base} idioma={idioma} />
       {b.sinZona > 0 && b.zona !== 'sin_zona' ? (
         <p className="aviso-alarma" role="status" data-testid="aviso-sin-zona">
@@ -1654,6 +1670,10 @@ export function SuperRepartidor({
                 idioma={idioma}
                 verificado={r.telefonoVerificado}
               />
+              {/* C-CODIGO-LLEGA: el enlace para que confirme su celular por WhatsApp. */}
+              {r.telefono && !r.telefonoVerificado ? (
+                <MandarEnlaceVerificar id={id} idioma={idioma} />
+              ) : null}
             </dd>
             <dt>{t.nacimiento}</dt>
             <dd>{r.fechaNacimiento ?? '—'}</dd>
@@ -1889,6 +1909,12 @@ export function SuperClientes({ base, idioma }: { base: string; idioma: Idioma }
         </button>
       </div>
       <AvisoFiltrosGuardados visible={b.guardados} idioma={idioma} restablecer={b.restablecer} />
+      <SinVerificarLista
+        rol="cliente"
+        idioma={idioma}
+        activo={b.celular}
+        alCambiar={b.setCelular}
+      />
       {b.error && (
         <p className="error-general" role="alert">
           {b.error}
@@ -2053,6 +2079,10 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
                 idioma={idioma}
                 verificado={c.telefonoVerificado}
               />
+              {/* C-CODIGO-LLEGA: el enlace para que confirme su celular por WhatsApp. */}
+              {c.telefono && !c.telefonoVerificado ? (
+                <MandarEnlaceVerificar id={id} idioma={idioma} />
+              ) : null}
             </dd>
             <dt>{t.nacimiento}</dt>
             <dd>{c.fechaNacimiento ?? '—'}</dd>
