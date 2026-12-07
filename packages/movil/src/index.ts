@@ -22,6 +22,7 @@ export * from './Moderacion';
 export * from './CodigoQR';
 export * from './CampoDireccion';
 export * from './version';
+export * from './AvisoVersion';
 export * from './PantallaPermisos';
 export * from './AvisosActivar';
 export * from './avisosPermisoLogica';

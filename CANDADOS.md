@@ -9,6 +9,21 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo se comprueba:** `npx vitest run packages/compartido/src/contratoZona.test.ts` desde la raíz (bloque C-CONTRATO-TRASPASO; en rojo con la plantilla anterior).
 - **Qué NO tocar:** sin la casilla ni segunda ciudad el texto es exactamente el de antes (lo cuida la prueba): los contratos ya creados guardan su texto y su huella y no cambian.
 
+## C-AVISO-ACTUALIZAR · las tres apps avisan cuando hay una versión nueva en la tienda (6 dic 2026, orden de Richard por Gerencia) — todos los países · apps, servidor y panel
+
+- **Qué pasaba:** el 1 dic, Heriberto (Gerente de Zona) no veía «Mi equipo» con su equipo reunido: estaba en la web desde el 30 nov y su app de Google Play era vieja. Nada le decía que había una versión nueva, y los del instalador directo del piloto nunca se enteran.
+- **Causa real:** las apps no preguntaban por la versión de la tienda. Solo existía el corte duro 426 por la variable `APP_VERSION_MINIMA`, que deja la app sin servir y sin un botón para actualizar.
+- **Qué se hizo:**
+  - Tabla `versiones_app` (última aprobada y mínima por app) y columnas `dispositivos.version` y `dispositivos.aviso_version` (en COLUMNAS). El registro del teléfono guarda la versión de la cabecera `x-tumbite-app`.
+  - `GET /datos/version-app/<app>` (público, cacheable 5 min) y `GET/PUT /datos/admin/versiones-app` (permiso `config.ver` / `config.editar`). La mínima es la más nueva entre la tabla y la variable. La mínima nunca puede pasar a la última.
+  - Tarea del reloj `aviso_version` (cada media hora): a cada teléfono activo con una versión más vieja que la última le manda «Hay una versión nueva de Divoox Driver. Actualiza para recibir lo último», en su idioma, UNA vez por versión (marca `aviso_version`). Si Expo no contesta nada, no marca y reintenta.
+  - `packages/movil/src/AvisoVersion.tsx`, montado en la raíz de las tres apps: por debajo de la mínima, pantalla que no se cierra; por debajo de la última, tarjeta que se cierra una vez por versión; con `EXPO_PUBLIC_CANAL=apk` (perfil `preview` de Driver y Merchant), «Pásate a la app de Google Play». La decisión vive en `packages/compartido/src/avisoVersion.ts`.
+  - Configuración → «Versiones de las apps» (`apps/panel/src/panel/VersionesApps.tsx`) con su «?» y su guía interna (`apps/servidor/src/ayudaInterna/versionesApps.ts`, capturas con `scripts/recorrido/capturas-versiones-apps.mjs`).
+  - iPhone: ninguna app responde todavía en el App Store público (404 comprobado el 6 dic), así que `appStoreDe` devuelve null y en iPhone no se avisa. El día que Apple apruebe una, se pone su enlace ahí.
+- **Cómo se comprueba:** en Configuración poner la última de Driver por encima de la instalada: al abrir Driver sale la tarjeta y, en los minutos siguientes, el aviso al celular (una sola vez). Poner la mínima por encima: la pantalla no se puede cerrar.
+- **Pruebas:** `packages/compartido/src/avisoVersion.test.ts` (decisión), `apps/servidor/src/rutas/versionesApp.test.ts` (rutas, permisos y el aviso una vez por versión). Rojo comprobado: sin marcar `aviso_version`, el aviso sale dos veces y la prueba falla.
+- **Qué NO tocar:** no poner una versión que la tienda no aprobó (la gente toca «Actualizar» y no hay nada nuevo); no avisar en iPhone sin enlace del App Store; no quitar la marca `aviso_version` (sin ella el aviso sale cada media hora); no usar la mínima para empujar una versión que solo trae mejoras.
+
 ## C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 
 - **Qué pasaba:** VE-AGUABLANCA, VE-CAJASECA y VE-NUEVABOLIVIA se abrieron (la última, sola, por C-ZONA-SE-ABRE-SOLA) con conductores reales y sin `responsable_telefono`. La pieza `panicoZonas` de la salud se puso en rojo, la salud dio 503 y el semáforo de publicar frenó TODA subida a producción. Se arregló a mano copiando el teléfono de VE-MER-ELVIGIA. El aviso solo llegaba después, en la salud y en Viajes.

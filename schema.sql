@@ -52,9 +52,23 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   visto_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-CUENTA-UNICA-AVISOS: de qué app es el token (cliente, repartidor, restaurante). También en COLUMNAS.
-  app TEXT
+  app TEXT,
+  -- C-AVISO-ACTUALIZAR: la versión instalada (de la cabecera de la app) y la última versión de la que ya
+  -- se le avisó a este teléfono (un aviso por versión). También en COLUMNAS.
+  version TEXT,
+  aviso_version TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
+
+-- C-AVISO-ACTUALIZAR (6 dic 2026): la última versión aprobada en la tienda y la mínima que sigue
+-- sirviendo, por app. La pone el equipo en Configuración → Versiones de las apps. Sin fila, sin aviso.
+CREATE TABLE IF NOT EXISTS versiones_app (
+  app TEXT PRIMARY KEY CHECK (app IN ('cliente', 'repartidor', 'restaurante')),
+  ultima TEXT,
+  minima TEXT,
+  actualizado_por TEXT REFERENCES usuarios(id),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 -- C-AVISOS-PARA-TODOS (6 dic 2026): el permiso de avisos de cada cuenta en cada app del celular
 -- (concedido, negado o sin preguntar). La app lo manda solo cuando cambia; el servidor no reescribe

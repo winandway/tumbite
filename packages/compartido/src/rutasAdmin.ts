@@ -117,6 +117,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
   'GET /admin/reemplazo-plazo': 'config.ver',
   'PUT /admin/reemplazo-plazo': 'config.editar',
+  // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
+  'GET /admin/versiones-app': 'config.ver',
+  'PUT /admin/versiones-app': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -756,6 +759,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
+  'GET /admin/versiones-app': CONFIG,
+  'PUT /admin/versiones-app': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,

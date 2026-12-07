@@ -543,6 +543,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['sesiones', 'papel', 'TEXT'],
   ['sesiones', 'actua_como', 'TEXT'],
   ['dispositivos', 'app', 'TEXT'],
+  // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
+  ['dispositivos', 'version', 'TEXT'],
+  ['dispositivos', 'aviso_version', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1
