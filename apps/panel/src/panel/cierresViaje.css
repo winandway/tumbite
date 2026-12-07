@@ -1,0 +1,74 @@
+/* C-CIERRES-A-LA-VISTA: «Qué pasó con los viajes». Sobrio: borde fino, sin franjas ni degradados;
+   verde solo para lo que salió bien. */
+.cierres {
+  margin: 8px 0 18px;
+}
+.cierres-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cierres-cabeza h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.cierres-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+.cierres-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+  cursor: pointer;
+  font: inherit;
+  color: #101010;
+}
+.cierres-tarjeta:hover {
+  background: #f6f6f7;
+}
+.cierres-nombre {
+  font-size: 13px;
+  color: #666b73;
+}
+.cierres-tarjeta strong {
+  font-size: 26px;
+  color: #101010;
+}
+.cierres-tarjeta small {
+  font-size: 14px;
+  font-weight: 500;
+  color: #666b73;
+}
+.cierres-exito strong {
+  color: #0d7a3a;
+}
+.cierres-consejo {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #333;
+}
+.cierres-hallazgos {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: #333;
+}
+.cierres-hallazgos li {
+  margin: 2px 0;
+}
+.encurso-cierre {
+  display: block;
+  font-size: 14px;
+  color: #444;
+  margin-top: 2px;
+}

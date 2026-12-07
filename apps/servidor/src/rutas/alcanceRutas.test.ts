@@ -269,6 +269,8 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/accesos',
   'GET /admin/informes',
   'GET /admin/pedidos/contadores',
+  // C-CIERRES-A-LA-VISTA: el resumen de cierres filtra por la zona y servicios de quien mira.
+  'GET /admin/pedidos/cierres',
   'GET /admin/datos-personales/:tipo/:id/:campo',
   'POST /admin/tickets',
   // C-MODERACION: la consulta lleva el alcance (la prueba propia está en moderacion.test.ts).
