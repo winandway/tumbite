@@ -1,0 +1,136 @@
+import type { Idioma } from './idiomas';
+import { GOOGLE_PLAY } from './enlacesTiendas';
+
+/**
+ * C-AVISO-ACTUALIZAR (6 dic 2026, orden de Richard por Gerencia, tras el caso de Heriberto del 1 dic:
+ * estaba en la web y la app de Play era vieja). Las tres apps preguntan al servidor cuál es la última
+ * versión aprobada en la tienda y cuál es la mínima que sigue sirviendo:
+ *  - por debajo de la mínima, un aviso que NO se cierra, con «Actualizar»;
+ *  - por debajo de la última, un aviso que se cierra, una vez por versión;
+ *  - instalada sin la tienda (el instalador directo del piloto), pasarse a Google Play.
+ * Aquí vive la decisión, sin pantalla (se prueba sola). La pantalla está en packages/movil.
+ */
+export type AppConVersion = 'cliente' | 'repartidor' | 'restaurante';
+export const APPS_CON_VERSION: readonly AppConVersion[] = ['cliente', 'repartidor', 'restaurante'];
+
+/** El nombre público de cada app, el que dicen el aviso y la tienda. */
+export function nombreApp(app: AppConVersion): string {
+  if (app === 'repartidor') return 'Divoox Driver';
+  if (app === 'restaurante') return 'Divoox Merchant';
+  return 'Divoox';
+}
+
+/** La ficha de cada app en Google Play (una sola lista: enlacesTiendas.ts). */
+export function playDeApp(app: AppConVersion): string {
+  if (app === 'repartidor') return GOOGLE_PLAY.driver;
+  if (app === 'restaurante') return GOOGLE_PLAY.restaurantes;
+  return GOOGLE_PLAY.cliente;
+}
+
+/** Lo que contesta el servidor en /datos/version-app/<app>. */
+export type VersionesTienda = {
+  ultima: string | null;
+  minima: string | null;
+  tienda: { android: string; ios: string | null };
+};
+
+export type AvisoVersion =
+  | { tipo: 'obligatorio'; version: string }
+  | { tipo: 'nueva'; version: string }
+  | { tipo: 'pasarse-a-play' }
+  | null;
+
+/** «0.1.47» → [0, 1, 47]; cualquier otra cosa → null. */
+export function partesVersion(v: string | null | undefined): [number, number, number] | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec((v ?? '').trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** ¿a es más vieja que b? Si alguna no se entiende, no (nunca se avisa por un número dañado). */
+export function versionMenor(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = partesVersion(a);
+  const y = partesVersion(b);
+  if (!x || !y) return false;
+  const [x0, x1, x2] = x;
+  const [y0, y1, y2] = y;
+  if (x0 !== y0) return x0 < y0;
+  if (x1 !== y1) return x1 < y1;
+  return x2 < y2;
+}
+
+/** La más nueva de dos versiones (la que se entienda, si solo una se entiende). */
+export function versionMayor(a: string | null | undefined, b: string | null | undefined) {
+  if (!partesVersion(a)) return partesVersion(b) ? (b ?? null) : null;
+  if (!partesVersion(b)) return a ?? null;
+  return versionMenor(a, b) ? (b ?? null) : (a ?? null);
+}
+
+/**
+ * Qué aviso le toca a esta instalación. `cerrada` es la última versión cuyo aviso la persona ya
+ * cerró; `canal` es «apk» en el instalador directo (EXPO_PUBLIC_CANAL); `plataforma` de React Native.
+ */
+export function decidirAviso(p: {
+  instalada: string;
+  versiones: VersionesTienda | null;
+  cerrada?: string | null;
+  canal?: string | null;
+  plataforma: string;
+}): AvisoVersion {
+  if (p.plataforma === 'web') return null;
+  const v = p.versiones;
+  // Sin ficha en la tienda de este teléfono no hay a dónde mandarlo: no se avisa.
+  if (v && !enlaceTienda(v, p.plataforma)) return null;
+  if (v?.minima && versionMenor(p.instalada, v.minima))
+    return {
+      tipo: 'obligatorio',
+      version: v.ultima && !versionMenor(v.ultima, v.minima) ? v.ultima : v.minima,
+    };
+  if (p.plataforma === 'android' && p.canal === 'apk') return { tipo: 'pasarse-a-play' };
+  if (v?.ultima && versionMenor(p.instalada, v.ultima) && p.cerrada !== v.ultima)
+    return { tipo: 'nueva', version: v.ultima };
+  return null;
+}
+
+/** A dónde lleva «Actualizar» en este teléfono (Google Play en Android, el App Store en iPhone). */
+export function enlaceTienda(v: VersionesTienda, plataforma: string): string | null {
+  if (plataforma === 'android') return v.tienda.android;
+  if (plataforma === 'ios') return v.tienda.ios;
+  return null;
+}
+
+/** La llave del celular donde queda la última versión cuyo aviso se cerró. */
+export const LLAVE_AVISO_CERRADO = 'divoox:aviso-version-cerrado';
+
+export const TEXTOS_AVISO_VERSION = {
+  es: {
+    tituloNueva: (app: string) => `Hay una versión nueva de ${app}`,
+    cuerpoNueva: 'Actualiza para recibir lo último.',
+    tituloObligatorio: (app: string) => `Actualiza ${app} para seguir`,
+    cuerpoObligatorio:
+      'Esta versión ya no funciona. Toca «Actualizar», instala la nueva desde la tienda y vuelve a abrir la app. Tu cuenta y tu saldo se quedan igual.',
+    tituloPlay: 'Pásate a la app de Google Play',
+    cuerpoPlay:
+      'Esta app se instaló sin la tienda y no recibe las actualizaciones. Desinstálala y bájala de Google Play: ahí se actualiza sola. Tu cuenta y tu saldo se quedan igual.',
+    actualizar: 'Actualizar',
+    abrirPlay: 'Abrir Google Play',
+    ahoraNo: 'Ahora no',
+    aviso: (app: string) => `Hay una versión nueva de ${app}. Actualiza para recibir lo último.`,
+  },
+  en: {
+    tituloNueva: (app: string) => `A new version of ${app} is available`,
+    cuerpoNueva: 'Update to get the latest.',
+    tituloObligatorio: (app: string) => `Update ${app} to continue`,
+    cuerpoObligatorio:
+      'This version no longer works. Tap “Update”, install the new one from the store and open the app again. Your account and balance stay the same.',
+    tituloPlay: 'Switch to the Google Play app',
+    cuerpoPlay:
+      'This app was installed outside the store and doesn’t get updates. Uninstall it and get it from Google Play, where it updates on its own. Your account and balance stay the same.',
+    actualizar: 'Update',
+    abrirPlay: 'Open Google Play',
+    ahoraNo: 'Not now',
+    aviso: (app: string) => `There’s a new version of ${app}. Update to get the latest.`,
+  },
+} as const;
+
+export const textosAvisoVersion = (idioma: Idioma) =>
+  idioma === 'en' ? TEXTOS_AVISO_VERSION.en : TEXTOS_AVISO_VERSION.es;

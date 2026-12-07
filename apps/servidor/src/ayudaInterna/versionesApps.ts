@@ -1,0 +1,101 @@
+import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
+
+/**
+ * C-AVISO-ACTUALIZAR (6 dic 2026) — todos los países. «Versiones de las apps» en Configuración: la
+ * última versión aprobada en la tienda y la mínima que sirve, el aviso «Actualizar» en las apps y el
+ * aviso al celular. Ayuda INTERNA (no va a Docs públicos).
+ */
+const cap = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
+  archivo: `versiones-apps-${nombre}-${idioma}.webp`,
+  alt,
+  pie,
+});
+
+export const versionesApps: Record<IdiomaAyuda, GuiaAyuda> = {
+  es: {
+    id: 'app-versions-update-notice',
+    titulo: 'Versiones de las apps y el aviso de actualizar',
+    resumen:
+      'Cuando la tienda aprueba una versión de Divoox, Divoox Driver o Divoox Merchant, se pone aquí su número. Quien tiene una más vieja ve «Actualizar» al abrir la app y recibe un aviso en el celular, una sola vez por versión.',
+    explicacion: [
+      'Dónde está: Configuración, tarjeta «Versiones de las apps». Hay una fila por app: Divoox (clientes), Divoox Driver (conductores) y Divoox Merchant (comercios). Cada una tiene dos casillas: «Última aprobada en la tienda» y «Mínima que sigue sirviendo», que es opcional.',
+      'Cuándo se toca: solo cuando Google Play (o el App Store) APRUEBA la versión, no cuando se sube. La versión de cada compilación se ve abajo del menú de la app y en la consola de la tienda, con tres números, como 0.1.52. Si se pone antes de que la tienda la apruebe, la gente toca «Actualizar» y la tienda todavía no tiene nada nuevo.',
+      'Qué pasa con la «Última»: al abrir la app (o al volver a ella), quien tiene una versión más vieja ve una tarjeta arriba: «Hay una versión nueva de Divoox Driver. Actualiza para recibir lo último», con el botón «Actualizar», que abre la ficha de la tienda. Se puede cerrar con «Ahora no» y no vuelve a salir para esa misma versión. Además, en los minutos siguientes, cada teléfono con una versión más vieja recibe ese mismo aviso en el celular, en su idioma, una sola vez por versión.',
+      'Qué pasa con la «Mínima»: quien tiene una versión más vieja que la mínima ve una pantalla completa que NO se puede cerrar: «Actualiza Divoox Driver para seguir», con el botón «Actualizar». Úsala solo cuando una versión vieja ya no funciona bien (por ejemplo, cuando cambió algo del servidor que la versión vieja no entiende). La mínima nunca puede ser más nueva que la última: el panel no lo deja guardar.',
+      'El instalador directo: los teléfonos que instalaron Driver o Merchant con el instalador directo (sin Google Play) ven la tarjeta «Pásate a la app de Google Play», que les explica que la desinstalen y la bajen de Google Play. Su cuenta y su saldo se quedan igual. La tarjeta se cierra, pero vuelve a salir la próxima vez que abran la app.',
+      'El iPhone: mientras una app no tenga su ficha pública en el App Store, en el iPhone no sale el aviso (no hay a dónde mandarlo). El aviso al celular igual llega.',
+      'Quién lo cambia: cualquiera del equipo con permiso de configuración. Quien solo puede ver, ve las casillas apagadas.',
+    ],
+    capturas: [
+      cap(
+        'tarjeta',
+        'es',
+        'La tarjeta «Versiones de las apps» de Configuración con las tres filas (Divoox, Divoox Driver y Divoox Merchant), cada una con «Última aprobada en la tienda», «Mínima que sigue sirviendo» y el botón «Guardar».',
+        'Una fila por app: la última aprobada y, si hace falta, la mínima.',
+      ),
+      cap(
+        'guardado',
+        'es',
+        'La fila de Divoox Driver con la última versión puesta y el mensaje verde «Guardado. Los avisos salen en los próximos minutos».',
+        'Al guardar, los avisos salen solos en los próximos minutos.',
+      ),
+    ],
+    preguntas: [
+      '¿Cómo aviso a los conductores que hay una versión nueva de Driver?',
+      '¿Cómo obligo a actualizar una app vieja?',
+      '¿Por qué un conductor no ve el aviso de actualizar?',
+      '¿Cómo se pasan a Google Play los que tienen el instalador directo?',
+    ],
+    pasos: [
+      'Espera a que la tienda apruebe la versión y copia su número (tres números, como 0.1.52).',
+      'Abre Configuración y baja a «Versiones de las apps».',
+      'En la fila de esa app, escribe el número en «Última aprobada en la tienda».',
+      'Solo si la versión vieja ya no sirve, escribe en «Mínima que sigue sirviendo» la primera versión que sí funciona.',
+      'Toca «Guardar». Los avisos salen solos en los próximos minutos.',
+    ],
+    nota: 'Nunca pongas una versión que la tienda todavía no aprobó.',
+  },
+  en: {
+    id: 'app-versions-update-notice',
+    titulo: 'App versions and the update notice',
+    resumen:
+      'When the store approves a version of Divoox, Divoox Driver or Divoox Merchant, enter its number here. Anyone on an older version sees “Update” when opening the app and gets a notification on their phone, once per version.',
+    explicacion: [
+      'Where it is: Settings, the “App versions” card. There is one row per app: Divoox (customers), Divoox Driver (drivers) and Divoox Merchant (merchants). Each has two boxes: “Latest approved in the store” and “Minimum that still works,” which is optional.',
+      'When to change it: only when Google Play (or the App Store) APPROVES the version, not when it is uploaded. Each build’s version shows at the bottom of the app menu and in the store console, with three numbers, like 0.1.52. If you enter it before the store approves it, people tap “Update” and the store has nothing new yet.',
+      'What “Latest” does: when opening the app (or coming back to it), anyone on an older version sees a card at the top: “A new version of Divoox Driver is available. Update to get the latest,” with an “Update” button that opens the store listing. It can be closed with “Not now” and doesn’t come back for that same version. Also, within the next few minutes, every phone on an older version gets the same message as a notification, in its language, once per version.',
+      'What “Minimum” does: anyone on a version older than the minimum sees a full screen that CANNOT be closed: “Update Divoox Driver to continue,” with an “Update” button. Use it only when an old version no longer works well (for example, when something changed on the server that the old version doesn’t understand). The minimum can never be newer than the latest: the panel won’t save it.',
+      'The direct installer: phones that installed Driver or Merchant with the direct installer (outside Google Play) see the “Switch to the Google Play app” card, which tells them to uninstall it and get it from Google Play. Their account and balance stay the same. The card can be closed, but it shows again the next time they open the app.',
+      'iPhone: while an app doesn’t have its public App Store listing, the notice doesn’t show on iPhone (there is nowhere to send people). The phone notification still arrives.',
+      'Who can change it: anyone on the team with settings permission. People who can only view see the boxes turned off.',
+    ],
+    capturas: [
+      cap(
+        'tarjeta',
+        'en',
+        'The “App versions” card in Settings with three rows (Divoox, Divoox Driver and Divoox Merchant), each with “Latest approved in the store,” “Minimum that still works” and the Save button.',
+        'One row per app: the latest approved and, if needed, the minimum.',
+      ),
+      cap(
+        'guardado',
+        'en',
+        'The Divoox Driver row with the latest version entered and the green message “Saved. Notifications go out in the next few minutes.”',
+        'After saving, the notifications go out on their own within minutes.',
+      ),
+    ],
+    preguntas: [
+      'How do I tell drivers there is a new version of Driver?',
+      'How do I force an old app to update?',
+      'Why doesn’t a driver see the update notice?',
+      'How do people with the direct installer move to Google Play?',
+    ],
+    pasos: [
+      'Wait for the store to approve the version and copy its number (three numbers, like 0.1.52).',
+      'Open Settings and scroll to “App versions.”',
+      'In that app’s row, type the number in “Latest approved in the store.”',
+      'Only if the old version no longer works, type the first version that does work in “Minimum that still works.”',
+      'Click “Save.” The notifications go out on their own within minutes.',
+    ],
+    nota: 'Never enter a version the store hasn’t approved yet.',
+  },
+};

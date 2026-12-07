@@ -108,6 +108,7 @@ export * from './fotosLivianas';
 export * from './comanda';
 export * from './escpos';
 export * from './enlacesTiendas';
+export * from './avisoVersion';
 export * from './smsConsentimiento';
 export * from './perfilPasajeros';
 export * from './vehiculoSinEnviar';

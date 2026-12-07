@@ -1,4 +1,5 @@
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
+import { TAREA_AVISO_VERSION } from './versionesApp';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { avisarPasoComida } from '../avisosComida';
@@ -3928,6 +3929,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_RESUMEN_FALLOS,
   // Divoox Flex · Fase 3: ofertas vencidas, avisos por vencer, integraciones y limpieza (mismo reloj).
   ...TAREAS_FLEX,
+  // C-AVISO-ACTUALIZAR: un aviso al celular por versión nueva en la tienda, a quien va atrás.
+  TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
 ];

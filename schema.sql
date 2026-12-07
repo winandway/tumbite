@@ -52,9 +52,23 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   visto_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-CUENTA-UNICA-AVISOS: de qué app es el token (cliente, repartidor, restaurante). También en COLUMNAS.
-  app TEXT
+  app TEXT,
+  -- C-AVISO-ACTUALIZAR: la versión instalada (de la cabecera de la app) y la última versión de la que ya
+  -- se le avisó a este teléfono (un aviso por versión). También en COLUMNAS.
+  version TEXT,
+  aviso_version TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
+
+-- C-AVISO-ACTUALIZAR (6 dic 2026): la última versión aprobada en la tienda y la mínima que sigue
+-- sirviendo, por app. La pone el equipo en Configuración → Versiones de las apps. Sin fila, sin aviso.
+CREATE TABLE IF NOT EXISTS versiones_app (
+  app TEXT PRIMARY KEY CHECK (app IN ('cliente', 'repartidor', 'restaurante')),
+  ultima TEXT,
+  minima TEXT,
+  actualizado_por TEXT REFERENCES usuarios(id),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 -- C-MARKETING-AVISOS (5 dic 2026): plantillas propias del equipo para los avisos al celular.
 -- Las plantillas de fábrica viven en el código (apps/servidor/src/marketing.ts); aquí solo las que

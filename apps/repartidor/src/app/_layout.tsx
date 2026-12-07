@@ -7,6 +7,7 @@ import {
   fijarPantallaCarga,
   PantallaPermisos,
   SesionProvider,
+  AvisoVersion,
   SobreLosBotones,
   useSesion,
   PantallaConFallo,
@@ -121,6 +122,8 @@ export default function Raiz() {
           {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
           <SobreLosBotones>
             <Stack screenOptions={{ headerShown: false }} />
+            {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
+            <AvisoVersion app="repartidor" />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
             <HojaFoto />
             <Permisos />

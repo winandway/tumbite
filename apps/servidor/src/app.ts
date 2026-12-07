@@ -177,6 +177,7 @@ import { pagoComidaRutas } from './rutas/pagoComida';
 import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
+import { versionesApp } from './rutas/versionesApp';
 import { lugares } from './rutas/lugares';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
@@ -1089,6 +1090,8 @@ app.route('/datos', comidaCiudad);
 app.route('/datos', pruebasComidaVe);
 app.route('/datos', seguridadViaje);
 app.route('/datos', ajustesViaje);
+// C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
+app.route('/datos', versionesApp);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
 app.route('/datos', tiendasPeso);

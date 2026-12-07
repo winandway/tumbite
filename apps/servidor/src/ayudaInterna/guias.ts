@@ -18,6 +18,7 @@ import { menuPorUso, verificacionUnica } from './activacion';
 import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
+import { versionesApps } from './versionesApps';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
@@ -4135,6 +4136,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(cuentasPrueba),
         de(zonaMunicipio),
         de(celularAlRegistrarse),
+        // C-AVISO-ACTUALIZAR: la última versión en la tienda y el aviso de actualizar.
+        de(versionesApps),
       ],
     },
   ];

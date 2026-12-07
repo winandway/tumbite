@@ -17,6 +17,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { LimitesPorMoneda } from './SuperAprobaciones';
 import { SaldoRegalosAutomaticos } from './SaldoRegalosAutomaticos';
 import { MetasBono } from './MetasBono';
+import { VersionesApps } from './VersionesApps';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 
@@ -180,6 +181,8 @@ export function SuperConfiguracion({
       {base && puedeVer('tickets.ver') ? <WhatsappAvisos idioma={idioma} /> : null}
       {/* 0.5b-2: el llamado a conectarse cuando la ciudad está en rojo. */}
       {base && puedeVer('tickets.ver') ? <LlamadoConectarse idioma={idioma} /> : null}
+      {/* C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve. */}
+      {base && puedeVer('config.ver') ? <VersionesApps idioma={idioma} /> : null}
       <section className="tarjeta-form configuracion-horario" aria-labelledby="horario-titulo">
         <h2 id="horario-titulo">
           {t.horario}
