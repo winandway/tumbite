@@ -20,6 +20,7 @@ import {
   PLANTILLAS_AVISOS as TODAS,
   creacionAvisoEnMeta,
 } from '../../apps/servidor/src/whatsappPlantillasAvisos.ts';
+import { palabrasProhibidasEn } from '../../apps/servidor/src/plantillaPalabras.ts';
 import { VERSION_META, credenciales, errorEnPalabras, meta } from './meta-comun.mjs';
 
 const enviar = process.argv.includes('--enviar');
@@ -110,6 +111,13 @@ for (const p of PLANTILLAS_AVISOS) {
     console.log(
       `«${p.nombre}» (${p.idioma}) ya existe: ${ya.status}, ${ya.category}. No se duplica.`,
     );
+    continue;
+  }
+  // C-PLANTILLA-UTILITY: una plantilla con palabra de promoción («regalo», «bono»…) nunca va a Meta.
+  const prohibidas = palabrasProhibidasEn(`${p.cuerpo} ${p.boton?.texto ?? ''}`);
+  if (prohibidas.length) {
+    fallas++;
+    console.error(`NO se manda «${p.nombre}» (${p.idioma}): lleva ${prohibidas.join(', ')}.`);
     continue;
   }
   if (p.imagen && !muestra) muestra = await subirMuestra();
