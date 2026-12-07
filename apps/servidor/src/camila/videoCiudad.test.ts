@@ -17,11 +17,15 @@ describe('C-VIDEO-CIUDAD · el video de una ciudad, solo para esa ciudad', () =>
     expect(conVideoRecomendado(`Abre Moto.\n\n${GUIA_MOTO}`, 'es')).toContain(GENERAL);
   });
 
-  it('quien es de Tucaní recibe el de Tucaní; quien es de Guayana o El Vigía, el general', () => {
+  it('quien es de Tucaní recibe el de Tucaní; de Guayana, el de Guayana; de El Vigía, el general', () => {
     expect(videoDeGuia('ordering/ride-moto', { zona: 'VE-MER-TUCANI' })?.id).toBe(
       'tucani-first-ride-gift',
     );
-    for (const zona of ['VE-BOL-GUAYANA', 'VE-MER-ELVIGIA'])
+    // 6 dic 2026: Guayana ya tiene sus propios videos de cómo pedir la carrera.
+    expect(videoDeGuia('ordering/ride-moto', { zona: 'VE-BOL-GUAYANA' })?.ciudad?.zona).toBe(
+      'VE-BOL-GUAYANA',
+    );
+    for (const zona of ['VE-MER-ELVIGIA'])
       expect(
         conVideoRecomendado(`Abre Moto.\n\n${GUIA_MOTO}`, 'es', {
           zona,
