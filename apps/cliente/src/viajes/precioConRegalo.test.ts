@@ -50,6 +50,7 @@ describe('la recogida viaja con su calle real', () => {
   it('el formulario muestra «Tu ubicación actual» con la calle debajo', () => {
     const s = leer('PedirMoto.tsx');
     expect(s).toContain("'moto-recogida-calle'");
-    expect(s).toMatch(/calleRecogida \? tn\.ubicacionActual : tn\.recogerEn/);
+    // C-VIAJE-TERCERO: si el viaje es para otra persona, arriba dice «Recoger a Rosa en».
+    expect(s).toMatch(/calleRecogida\s*\?\s*tn\.ubicacionActual\s*:\s*tn\.recogerEn/);
   });
 });

@@ -316,6 +316,14 @@ export async function borrarCuenta(
         'UPDATE viajes SET menor_nombre = NULL WHERE menor_nombre IS NOT NULL AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
       )
       .bind(u.id),
+    // C-VIAJE-TERCERO: el nombre y el celular de la persona para quien pidió un viaje se van con la cuenta.
+    db
+      .prepare(
+        `UPDATE viajes SET pasajero_nombre = NULL, pasajero_telefono = NULL
+          WHERE (pasajero_nombre IS NOT NULL OR pasajero_telefono IS NOT NULL)
+            AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)`,
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM suscripciones_web WHERE usuario_id = ?').bind(u.id),
     // C-MODERACION: sus bloqueos (los que hizo y los que le hicieron) y la nota de sus reportes.
     db.prepare('DELETE FROM bloqueos_usuario WHERE usuario_id = ?').bind(u.id),

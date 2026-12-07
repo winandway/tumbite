@@ -517,6 +517,15 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'conductor_preferido_id', 'TEXT'],
   ['viajes', 'rutina_id', 'TEXT'],
   ['viajes', 'menor_nombre', 'TEXT'],
+  // C-VIAJE-TERCERO (6 dic 2026): el viaje que alguien pide para otra persona sin la app. Su nombre y su
+  // celular (canónico, para el mensaje con el seguimiento), cuándo el conductor confirmó «Cobré en
+  // efectivo» a quien pidió, y cuándo se avisó a quien pidió que su Pago Móvil sigue sin confirmar.
+  ['viajes', 'pasajero_nombre', 'TEXT'],
+  ['viajes', 'pasajero_telefono', 'TEXT'],
+  ['viajes', 'efectivo_cobrado_en', 'TEXT'],
+  ['viajes', 'pago_movil_avisado_en', 'TEXT'],
+  // C-VIAJE-TERCERO: por qué nació el enlace de seguimiento («tercero»: el que va a la persona).
+  ['viajes_compartidos', 'motivo', 'TEXT'],
   // C-VIAJES-FIJOS: el conductor decide si lleva menores en ESE vehículo (nace apagado). No es
   // `acepta_menores`, que en Carro significa «recibir también los viajes de categorías de abajo».
   ['vehiculos', 'lleva_menores', 'INTEGER NOT NULL DEFAULT 0'],

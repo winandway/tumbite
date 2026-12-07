@@ -59,7 +59,74 @@ export type DatosAvisoViaje = {
   conductor: string;
   vehiculo: string;
   placa: string;
+  /** C-VIAJE-TERCERO: el nombre de pila de la persona, si el viaje es para otra persona. */
+  tercero?: string;
 };
+
+/**
+ * C-VIAJE-TERCERO: los pasos de un viaje para otra persona, con su nombre («José va por Rosa»). Al
+ * llegar, el aviso que aprobó Richard: «Rosa llegó a su destino. ¡Viaje exitoso! Califica a tu
+ * conductor.». Los demás pasos (cancelaciones, sin conductor) son los de siempre.
+ */
+function textoTercero(
+  paso: PasoViaje,
+  d: DatosAvisoViaje,
+  i: Idioma,
+): { titulo: string; cuerpo: string } | null {
+  const rosa = d.tercero ?? '';
+  const carro = vehiculoYPlaca(d, i);
+  const en = i === 'en';
+  const quien = d.conductor || (en ? 'Your driver' : 'Tu conductor');
+  switch (paso) {
+    case 'aceptado':
+      return en
+        ? {
+            titulo: `${quien} is on the way for ${rosa}`,
+            cuerpo: `${carro ? `${carro}. ` : ''}Follow the ride live in the app.`,
+          }
+        : {
+            titulo: `${quien} va por ${rosa}`,
+            cuerpo: `${carro ? `${carro}. ` : ''}Sigue el viaje en vivo en la app.`,
+          };
+    case 'llego':
+      return en
+        ? {
+            titulo: `${quien} arrived for ${rosa}`,
+            cuerpo: `${rosa} gives the driver the code to get in${carro ? ` · ${carro}` : ''}.`,
+          }
+        : {
+            titulo: `${quien} llegó por ${rosa}`,
+            cuerpo: `${rosa} le da el código al conductor para subir${carro ? ` · ${carro}` : ''}.`,
+          };
+    case 'en_curso':
+      return en
+        ? { titulo: `${rosa} is on the way`, cuerpo: 'Follow the ride live in the app.' }
+        : { titulo: `${rosa} va en camino`, cuerpo: 'Sigue el viaje en vivo en la app.' };
+    case 'terminado':
+      return en
+        ? {
+            titulo: `${rosa} arrived at the destination.`,
+            cuerpo: 'Successful ride! Rate your driver.',
+          }
+        : {
+            titulo: `${rosa} llegó a su destino.`,
+            cuerpo: '¡Viaje exitoso! Califica a tu conductor.',
+          };
+    case 'no_show':
+      return en
+        ? {
+            titulo: `Your driver couldn’t find ${rosa}`,
+            cuerpo: 'They waited at the pickup spot and closed the trip. Open the app for details.',
+          }
+        : {
+            titulo: `Tu conductor no encontró a ${rosa}`,
+            cuerpo:
+              'Esperó en el punto de recogida y cerró el viaje. Abre la app para ver el detalle.',
+          };
+    default:
+      return null;
+  }
+}
 
 /** Lo que el pasajero reconoce en la calle: «Toyota Corolla · placa ABC123». */
 function vehiculoYPlaca(d: DatosAvisoViaje, i: Idioma) {
@@ -87,6 +154,8 @@ export function textoAvisoViaje(
   d: DatosAvisoViaje,
   i: Idioma,
 ): { titulo: string; cuerpo: string } {
+  const otro = d.tercero ? textoTercero(paso, d, i) : null;
+  if (otro) return otro;
   const quien = d.conductor;
   const carro = vehiculoYPlaca(d, i);
   const en = i === 'en';
@@ -206,6 +275,7 @@ type Fila = {
   zona_id: string | null;
   menor_nombre: string | null;
   programado_para: string | null;
+  pasajero_nombre: string | null;
   nombre: string | null;
   marca: string | null;
   modelo: string | null;
@@ -229,7 +299,7 @@ export async function avisarPasoViaje(
     const f = await db
       .prepare(
         `SELECT o.cliente_id, o.conductor_id, o.servicio_id, o.zona_id, v.menor_nombre, v.programado_para,
-                u.nombre, h.marca, h.modelo, h.placa
+                v.pasajero_nombre, u.nombre, h.marca, h.modelo, h.placa
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN usuarios u ON u.id = o.conductor_id
            LEFT JOIN vehiculos h ON h.id = o.vehiculo_id
@@ -249,6 +319,7 @@ export async function avisarPasoViaje(
       conductor: primerNombre(f.nombre),
       vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
       placa: f.placa ?? '',
+      ...(f.pasajero_nombre ? { tercero: primerNombre(f.pasajero_nombre) } : {}),
     };
     await notificar(
       env,

@@ -1731,6 +1731,28 @@ export const MENSAJES_EN = new Map<string, string>([
     'The recipient’s mobile number doesn’t look valid.',
   ],
   ['Ya tienes un envío en curso.', 'You already have a delivery in progress.'],
+  // C-VIAJE-TERCERO (6 dic 2026): el viaje para otra persona.
+  [
+    'Un envío no se pide para otra persona: pon sus datos en quien recibe.',
+    'A delivery isn’t requested for someone else: add their details as the recipient.',
+  ],
+  [
+    'El celular de la persona que viaja no parece válido. Revísalo o déjalo en blanco.',
+    'The rider’s phone number doesn’t look valid. Check it or leave it blank.',
+  ],
+  [
+    'Para pagar en efectivo tienes que estar en el punto de recogida. Si no estás ahí, elige saldo o pago móvil.',
+    'To pay in cash you need to be at the pickup point. If you’re not there, choose balance or another payment method.',
+  ],
+  [
+    'El viaje para otra persona se pide para ahora. Para reservar, pídelo cuando falte poco.',
+    'A ride for someone else is requested for now. To plan ahead, request it shortly before.',
+  ],
+  ['Este enlace ya no está activo.', 'This link is no longer active.'],
+  [
+    'Antes de empezar, cobra el viaje en efectivo y toca «Cobré en efectivo».',
+    'Before starting, collect the cash and tap “Cash collected”.',
+  ],
   ['Toma la foto del paquete antes de salir.', 'Take a photo of the package before you leave.'],
   ['Escribe el PIN de entrega.', 'Enter the delivery PIN.'],
   [
@@ -3001,6 +3023,20 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-VIAJE-TERCERO (6 dic 2026): los mensajes con el nombre de la persona o de quien pidió.
+  [
+    /^Para pagar en efectivo tienes que estar con (.+) cuando la recojan\. Si no, elige saldo o pago móvil\.$/,
+    (m) =>
+      `To pay in cash you need to be with ${m[1]} at pickup. If not, choose balance or another payment method.`,
+  ],
+  [
+    /^Antes de que (.+) suba, confirma que te llegó el pago móvil\.$/,
+    (m) => `Before ${m[1]} gets in, confirm you received the mobile payment.`,
+  ],
+  [
+    /^Antes de empezar, cobra el viaje en efectivo a (.+) y toca «Cobré en efectivo»\.$/,
+    (m) => `Before starting, collect the cash from ${m[1]} and tap “Cash collected”.`,
+  ],
   // C-INGLES-LIMITE (2 dic 2026): los errores por fila de la importación de Flex.
   [
     /^Ya existe un envío con la referencia «(.+)»\.$/,

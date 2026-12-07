@@ -89,7 +89,11 @@ async function quieta(p: Page) {
       new Promise((r) => setTimeout(r, 10_000)),
     ]);
     // Y que el navegador las haya pintado.
-    await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
+    // (con tope: una imagen de un mapa de terceros que nunca termina no puede colgar la prueba).
+    await Promise.race([
+      Promise.all(imgs.map((i) => i.decode().catch(() => undefined))),
+      new Promise((r) => setTimeout(r, 10_000)),
+    ]);
   });
 }
 
@@ -866,5 +870,294 @@ test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () =
     await franja.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(franja).toHaveScreenshot('driver-destino-cambiado.png');
+  });
+});
+
+/**
+ * C-VIAJE-TERCERO (6 dic 2026, borrador aprobado por Richard): «Viaje para otra persona». Quien pide
+ * elige para quién es el viaje, dónde la recogen y cómo paga; lo sigue con el código de la persona; la
+ * persona sin app abre su enlace; y Driver ve la franja en la oferta y cobra antes de que suba. Datos
+ * neutros (sin ciudades). Estas mismas capturas son las de la guía de Docs
+ * (scripts/docs/capturas-viaje-tercero.mjs). El servidor lo cuida viajeTercero.test.ts.
+ */
+const ROSA = () => lugar('Rosa Pérez', 'Rose Miller');
+const PIN_EJEMPLO = '4827';
+const CODIGO_ENLACE = 'enlaceEjemploViajeParaOtraPersona0000000001';
+
+function cotizacionEjemplo() {
+  return {
+    id: 'cotizacion-ejemplo-0001',
+    servicio: 'carro',
+    categoria: 'estandar',
+    zona: { id: 'zona-ejemplo', nombre: lugar('Zona Ejemplo', 'Sample Zone') },
+    moneda: 'USD',
+    distanciaM: 5200,
+    duracionS: 840,
+    desglose: {
+      base: 250,
+      distancia: 150,
+      tiempo: 50,
+      ajusteMinimo: 0,
+      dinamico: 0,
+      cargoFijo: 0,
+      redondeo: 0,
+      total: 450,
+    },
+    total: 450,
+    tarifaServicio: 0,
+    venceEn: '2026-12-01 21:00:00',
+    dePrueba: false,
+    metodosPago: ['efectivo', 'tarjeta'],
+    disponibles: { efectivo: true, tarjeta: true },
+    opciones: [{ categoria: 'estandar', total: 450 }],
+    saldoDivoox: null,
+    regalo: null,
+    multiplicadorPb: 10_000,
+    paradasMaximas: 3,
+  };
+}
+
+test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', () => {
+  test('cliente-tercero-elegir', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    await page.addInitScript(
+      ([id, guardadas]) => localStorage.setItem(`divoox:viaje-para:${id}`, guardadas),
+      [c.id, JSON.stringify([{ nombre: ROSA(), telefono: '' }])] as const,
+    );
+    await page.goto('/app/ride?servicio=carro');
+    const chip = page.getByTestId('viaje-para-quien');
+    await expect(chip).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-tercero-chip.png', { mask: taparCliente(page) });
+    await chip.click();
+    await expect(page.getByTestId('para-quien-persona-0')).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-tercero-hoja.png', { mask: taparCliente(page) });
+    await page.getByTestId('para-quien-otra').click();
+    await page.getByTestId('para-quien-nombre').fill(lugar('Luis Gómez', 'Liam Carter'));
+    await page.getByTestId('para-quien-celular').fill(lugar('3055550199', '3055550199'));
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-tercero-formulario.png', {
+      mask: taparCliente(page),
+    });
+  });
+
+  test('cliente-tercero-pedir-y-pagar', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    await page.addInitScript(
+      ([id, borrador]) => localStorage.setItem(`tumbite.borrador.carro.${id}`, borrador),
+      [
+        c.id,
+        JSON.stringify({
+          tercero: JSON.stringify({ nombre: ROSA(), telefono: '3055550123' }),
+          recogida: lugar('Calle Ejemplo 100', '100 Sample Street'),
+          recogidaLat: '25.7617',
+          recogidaLng: '-80.1918',
+          destino: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+          destinoLat: '25.79',
+          destinoLng: '-80.13',
+          metodo: 'efectivo',
+        }),
+      ] as const,
+    );
+    await page.route('**/datos/viajes/cotizar', (r) =>
+      r.fulfill({ json: { cotizacion: cotizacionEjemplo() } }),
+    );
+    await page.goto('/app/ride?servicio=carro');
+    await expect(page.getByTestId('moto-precio')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-tercero-pedir.png', { mask: taparCliente(page) });
+    await page.getByTestId('pedir-boton').first().click();
+    await expect(page.getByTestId('pago-tercero-con-quien')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('pago-tercero-con-quien').click();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-tercero-pago.png', { mask: taparCliente(page) });
+  });
+
+  test('cliente-tercero-en-curso', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    const viaje = {
+      ...viajeEjemplo(),
+      estado: 'asignado',
+      pin: PIN_EJEMPLO,
+      paraOtro: { nombre: ROSA(), conCelular: true },
+    };
+    await page.route('**/datos/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
+        return r.fulfill({ json: { viaje, deudaPendiente: null, alerta: null } });
+      return r.continue();
+    });
+    await page.goto('/app/ride?servicio=carro');
+    await expect(page.getByTestId('viaje-codigo')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('cliente-tercero-en-curso.png', {
+      mask: taparCliente(page),
+    });
+  });
+
+  test('persona-tercero-enlace', async ({ page }) => {
+    await preparar(page);
+    await page.route(`**/datos/publico/viaje/${CODIGO_ENLACE}`, (r) =>
+      r.fulfill({
+        json: {
+          viaje: {
+            estado: 'asignado',
+            servicio: 'carro',
+            terminado: false,
+            origen: lugar('Calle Ejemplo 100', '100 Sample Street'),
+            destino: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+            conductor: lugar('Carlos', 'Alex'),
+            vehiculo: {
+              marca: 'Toyota',
+              modelo: 'Corolla',
+              color: lugar('Gris', 'Gray'),
+              placa: 'EJM0001',
+            },
+            ubicacion: null,
+            paradas: [],
+            paraTi: {
+              nombre: ROSA().split(' ')[0],
+              pidio: lugar('Ana', 'Emma'),
+              pin: PIN_EJEMPLO,
+              pagado: true,
+              conductorFoto: false,
+            },
+          },
+        },
+      }),
+    );
+    await page.goto(`${en() ? '' : '/es'}/ride/${CODIGO_ENLACE}`);
+    await expect(page.getByTestId('compartido-codigo')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('persona-tercero-enlace.png', { mask: tapar(page) });
+  });
+
+  /** Driver «conectado» con el estado real de la cuenta; solo la oferta y el viaje son de ejemplo. */
+  async function driverConectado(page: Page) {
+    await page.route('**/datos/repartidor/estado', async (r) => {
+      const real = await r.fetch();
+      const json = (await real.json()) as Record<string, unknown>;
+      return r.fulfill({ json: { ...json, conectado: true, activo: null } });
+    });
+    await page.route('**/datos/repartidor/ofertas', (r) => r.fulfill({ json: { ofertas: [] } }));
+  }
+
+  test('driver-tercero-oferta', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await driverConectado(page);
+    await page.route('**/datos/conductor/operaciones/actual', (r) =>
+      r.fulfill({ json: { operacion: null } }),
+    );
+    await page.route('**/datos/conductor/operaciones/ofertas', (r) =>
+      r.fulfill({
+        json: {
+          ofertas: [
+            {
+              operacionId: VIAJE_EJEMPLO,
+              gananciaCentavos: 450,
+              comisionDivoox: 0,
+              moneda: 'USD',
+              expiraEn: '2026-12-01T20:10:00.000Z',
+              segundosRestantes: 30,
+              origen: lugar('Calle Ejemplo 100', '100 Sample Street'),
+              destino: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+              recogidaM: 1100,
+              viajeM: 5200,
+              viajeS: 840,
+              metodoPago: 'efectivo',
+              servicioId: 'carro',
+              categoria: 'estandar',
+              regaloDivoox: 0,
+              saldoDivoox: 0,
+              enMano: null,
+              partes: null,
+              paraOtro: {
+                nombre: ROSA().split(' ')[0],
+                pagado: false,
+                cobrarEfectivo: true,
+                pide: lugar('Ana', 'Emma'),
+              },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto('/driver');
+    const franja = page.getByTestId('oferta-viaje-tercero');
+    await expect(franja).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page.getByTestId('oferta-viaje')).toHaveScreenshot('driver-tercero-oferta.png', {
+      mask: tapar(page),
+    });
+  });
+
+  test('driver-tercero-recogida', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await driverConectado(page);
+    const v = viajeEjemplo();
+    await page.route('**/datos/conductor/operaciones/actual', (r) =>
+      r.fulfill({
+        json: {
+          operacion: {
+            id: VIAJE_EJEMPLO,
+            servicio_id: 'carro',
+            version: 3,
+            estado: 'conductor_llego',
+            origen_direccion: v.origen.direccion,
+            destino_direccion: v.destino.direccion,
+            origen_lat: v.origen.lat,
+            origen_lng: v.origen.lng,
+            destino_lat: v.destino.lat,
+            destino_lng: v.destino.lng,
+            pasajeros: 1,
+            metodo_pago: 'efectivo',
+            intentos_pin: 0,
+            pin_requerido: 1,
+            llego_en: '2026-12-01 20:00:00',
+            segundos_esperando: 30,
+            espera_gratis_s: 300,
+            intentos_pin_quedan: 3,
+            total: 450,
+            moneda: 'USD',
+            pasajero: ROSA().split(' ')[0],
+            cobrar_en_mano: 450,
+            regalo_divoox: 0,
+            saldo_divoox: 0,
+            tarifa_servicio: 0,
+            comision_divoox: 0,
+            referencia: null,
+            en_mano: null,
+            partes: null,
+            efectivo_confirmado: null,
+            precio_zona: 0,
+            paradas: [],
+            espera_parada_gratis_s: 120,
+            menor_nombre: null,
+            viaje_fijo: 0,
+            mensajesSinLeer: 0,
+            ultimoMensaje: null,
+            destino_cambiado: null,
+            paraOtro: { nombre: ROSA().split(' ')[0], pagado: false, cobrarEfectivo: true },
+            pide_nombre: lugar('Ana', 'Emma'),
+            efectivo_cobrado: false,
+            pago_movil_estado: null,
+          },
+        },
+      }),
+    );
+    await page.goto('/driver');
+    const caja = page.getByTestId('viaje-tercero');
+    await expect(caja).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId('viaje-pin').fill(PIN_EJEMPLO);
+    await page.getByTestId('viaje-tercero-cobre').click();
+    await caja.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('driver-tercero-recogida.png', { mask: tapar(page) });
   });
 });

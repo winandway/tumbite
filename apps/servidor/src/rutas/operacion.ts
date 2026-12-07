@@ -1,3 +1,4 @@
+import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
@@ -3691,6 +3692,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // ofrece viajes y devuelve a «buscando» los de un conductor sin señal. Sin catch propio: si falla,
   // lo atrapa correrTareas, queda en reloj_tareas y la salud lo ve.
   { nombre: 'operaciones', critica: true, correr: (env, db) => repartirOperaciones(env, db) },
+  // C-VIAJE-TERCERO: a quien pidió un viaje para otra persona con pago móvil, si a los cinco minutos
+  // de tener conductor el pago sigue sin confirmar, se le avisa UNA vez (el viaje no arranca sin pago).
+  // Lee solo los viajes así en marcha; escribe una marca y un aviso por cada uno que avisa.
+  {
+    nombre: 'pago_movil_tercero',
+    critica: false,
+    escriturasEsperadas: 100,
+    correr: async (env, db) => {
+      await avisarPagoMovilSinConfirmar(env, db);
+    },
+  },
   // C-PLAZO-PAPELES: recordatorios y vencimientos del plazo de papeles. Corre en la vuelta de cada
   // hora y solo trabaja una vez al día; escribe una fila por conductor al que hoy le toca aviso.
   // C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque a quien ya cumple y quedó atrás (la reparación
