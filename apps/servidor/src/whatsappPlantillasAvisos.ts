@@ -76,6 +76,10 @@ export const AVISO = {
   comercioFalta: 'divoox_comercio_falta',
   // C-ESPERA-APERTURA: Divoox abrió en la ciudad donde pidió que le avisáramos.
   ciudadAbierta: 'divoox_ciudad_abierta',
+  // C-PLANTILLA-UTILITY (6 dic 2026): las variantes transaccionales que reemplazan a las que Meta pasó a
+  // marketing o que llevaban una palabra prohibida. Se usan apenas Meta las aprueba como UTILITY.
+  metaCumplida: 'divoox_driver_meta_cumplida',
+  avisoCiudadPedido: 'divoox_aviso_ciudad_pedido',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -316,6 +320,21 @@ const PARES: readonly Par[] = [
       ejemplos: ['Maria', 'Caja Seca'],
     },
   ),
+  // C-PLANTILLA-UTILITY: el aviso que la persona misma pidió, dicho como respuesta a su pedido.
+  par(
+    AVISO.avisoCiudadPedido,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}}, este es el aviso que pediste en Divoox: el servicio ya funciona en {{2}}. Puedes hacer tu pedido desde la app de Divoox.',
+      ejemplos: ['María', 'Ciudad Ejemplo'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the alert you requested on Divoox: the service now works in {{2}}. You can place your order in the Divoox app.',
+      ejemplos: ['Maria', 'Example City'],
+    },
+  ),
   // ───────── Conductores (0.5b-2 y 0.5b-3)
   par(
     AVISO.llamadoConectarse,
@@ -342,6 +361,21 @@ const PARES: readonly Par[] = [
     {
       cuerpo:
         'Hi {{1}} 👋 You reached the goal {{2}} and your {{3}} bonus was added to your Divoox balance. You can see it in Earnings, in the app.',
+      ejemplos: ['Maria', '20 trips this week', '$5.00'],
+    },
+  ),
+  // C-PLANTILLA-UTILITY: la misma noticia, sin «bono» (Meta la lee como promoción).
+  par(
+    AVISO.metaCumplida,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, cumpliste la meta {{2}} y se acreditaron {{3}} en tu saldo de Divoox. Puedes verlo en Ganancias, dentro de la app.',
+      ejemplos: ['María', '20 viajes esta semana', '5,00 USD'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, you reached the goal {{2}} and {{3}} was credited to your Divoox balance. You can see it in Earnings, in the app.',
       ejemplos: ['Maria', '20 trips this week', '$5.00'],
     },
   ),
@@ -409,6 +443,23 @@ const PARES: readonly Par[] = [
   ),
 ];
 
+/**
+ * C-PLANTILLA-UTILITY (6 dic 2026, orden de Richard): la variante UTILITY que reemplaza a cada
+ * plantilla vieja. Al mandar, si la variante ya está aprobada como UTILITY se usa ella; si no, la
+ * vieja (que solo sale si sigue siendo UTILITY). Cuando la variante esté aprobada en los dos idiomas,
+ * la vieja se puede borrar de aquí y de `LEGADO_CON_PALABRA_PROHIBIDA`.
+ */
+export const REEMPLAZO_UTILITY: Readonly<Partial<Record<NombreAviso, NombreAviso>>> = {
+  [AVISO.bonoMeta]: AVISO.metaCumplida,
+  [AVISO.ciudadAbierta]: AVISO.avisoCiudadPedido,
+};
+
+/**
+ * Las ÚNICAS viejas que todavía llevan una palabra prohibida (C-PLANTILLA-UTILITY). Se quedan solo
+ * como respaldo mientras Meta aprueba su variante. Esta lista no crece: el candado lo exige.
+ */
+export const LEGADO_CON_PALABRA_PROHIBIDA: readonly string[] = [AVISO.bonoMeta];
+
 /** Todas, por idioma (español `es`, inglés `en_US`). */
 export const PLANTILLAS_AVISOS: readonly PlantillaAviso[] = PARES.flatMap((p) => [
   { ...p.es, idioma: 'es' as const },
@@ -470,4 +521,24 @@ export function envioAvisoEnMeta(
       ],
     },
   };
+}
+
+/**
+ * C-PLANTILLA-UTILITY (6 dic 2026): qué plantilla sale para un aviso. Si tiene variante UTILITY
+ * (`REEMPLAZO_UTILITY`) y Meta ya la aprobó como UTILITY, sale la variante; si no, la vieja, solo si
+ * sigue aprobada como UTILITY. Ninguna aprobada → null (no se manda nada como marketing).
+ */
+export async function plantillaParaMandar<E>(
+  aviso: NombreAviso,
+  idioma: 'es' | 'en',
+  estadoDe: (d: PlantillaAviso) => Promise<E>,
+  usable: (e: E) => boolean,
+): Promise<PlantillaAviso | null> {
+  const otra = new Map(Object.entries(REEMPLAZO_UTILITY)).get(aviso);
+  if (otra) {
+    const variante = plantillaAviso(otra, idioma);
+    if (usable(await estadoDe(variante))) return variante;
+  }
+  const vieja = plantillaAviso(aviso, idioma);
+  return usable(await estadoDe(vieja)) ? vieja : null;
 }
