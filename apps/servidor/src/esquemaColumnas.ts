@@ -87,6 +87,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "enviado_por",
     "creado_en"
   ],
+  "avisos_recibos": [
+    "ticket_id",
+    "aviso_id",
+    "usuario_id",
+    "token",
+    "estado",
+    "error",
+    "creado_en",
+    "revisado_en"
+  ],
   "suscripciones_web": [
     "endpoint",
     "usuario_id",

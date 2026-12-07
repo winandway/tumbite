@@ -117,6 +117,20 @@ CREATE TABLE IF NOT EXISTS avisos_masivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS avisos_masivos_fecha ON avisos_masivos(creado_en);
+-- C-RECIBOS-AVISOS (6 dic 2026, todos los países): el ticket de Expo de cada aviso de campaña. El reloj
+-- pide su recibo y anota si se entregó o por qué falló (DeviceNotRegistered apaga el teléfono).
+CREATE TABLE IF NOT EXISTS avisos_recibos (
+  ticket_id TEXT PRIMARY KEY,
+  aviso_id TEXT NOT NULL,
+  usuario_id TEXT NOT NULL,
+  token TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'enviado' CHECK (estado IN ('enviado', 'entregado', 'fallo', 'sin_recibo')),
+  error TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  revisado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS avisos_recibos_pendientes ON avisos_recibos(estado, creado_en);
+CREATE INDEX IF NOT EXISTS avisos_recibos_persona ON avisos_recibos(usuario_id, aviso_id);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.

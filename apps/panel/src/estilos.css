@@ -9708,6 +9708,26 @@ body.modo-tableta .cabecera {
 .gastos-coincide {
   color: #1b7a3a;
 }
+/* C-OPERACION-CIUDAD: la operación de una ciudad (títulos de bloque, avisos y contacto). */
+.operacion-ciudad .operacion-subtitulo {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+.operacion-ciudad .aviso-no-elegibles p {
+  margin: 6px 0 10px;
+  font-weight: 400;
+}
+.operacion-celda {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.operacion-contacto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 
 /* C-CONTRATO-FIRMA (6 dic 2026): la página privada donde el Gerente de Zona lee y firma su contrato. */
 .contrato {

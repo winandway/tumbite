@@ -26,6 +26,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
+import { operacionCiudad } from './operacionCiudad';
 import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
@@ -4109,6 +4110,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(postulacionesGerente),
         // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: el tablero en vivo y la prueba piloto.
         de(enVivo),
+        // C-OPERACION-CIUDAD: la flota de una ciudad ahora y quién no recibe avisos.
+        de(operacionCiudad),
       ],
     },
     {

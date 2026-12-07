@@ -653,6 +653,10 @@ const INDICES = [
   // activo y se escribe solo cuando ese vehículo cambia: la ubicación, que cambia cada pocos
   // segundos, no lo toca.
   'CREATE INDEX IF NOT EXISTS repartidores_vehiculo_activo ON repartidores(vehiculo_activo_id) WHERE vehiculo_activo_id IS NOT NULL',
+  // C-CONECTADO-REAL: el reloj busca cada minuto a los conectados sin ubicación reciente (solo los conectados).
+  // Índice parcial que SOLO sirve a esa búsqueda (con «conectado = 1» a secas, otras consultas lo
+  // tomaban y leían la tabla entera: lo vio el canario de lecturas).
+  'CREATE INDEX IF NOT EXISTS repartidores_conectados_ubicacion ON repartidores(ubicacion_en) WHERE conectado = 1 AND ubicacion_en IS NOT NULL',
   // C-BUSCADOR-SERIO (15 nov 2026): los índices del buscador del superadmin (buscadorSql.ts).
   ...INDICES_BUSCADOR,
   // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la persona (esquemaLugar.ts).

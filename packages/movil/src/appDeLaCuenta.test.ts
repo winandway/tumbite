@@ -49,6 +49,8 @@ describe('C-CUENTA-OTRA-APP', () => {
       'packages/movil/src/appDeLaCuenta.ts': "sistema === 'ios' ? null",
       // Solo para Android en el navegador (C-CAMARA-WEB-NATIVA).
       'apps/repartidor/src/papeles/AsistentePapeles.tsx': "sistemaWeb() === 'android'",
+      // C-INSTALADOR-VIEJO: solo en Driver web de Android (mostrarBajarApp mira el navegador).
+      'apps/repartidor/src/piezas/BajarApp.tsx': 'mostrarBajarApp({',
     };
     const usos = execFileSync(
       'git',

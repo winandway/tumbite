@@ -1,6 +1,7 @@
 import { PuertaCiudad } from './PuertaCiudad';
 import { PuertaCelular } from './PuertaCelular';
 import { EnVivo } from './EnVivo';
+import { OperacionCiudad } from './OperacionCiudad';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
@@ -254,6 +255,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-REZAGADOS: Camila le recuerda su paso a quien se quedó a medio registro (por zona).
   if (sub === '/signup-reminders') return <SuperRezagados base={base} idioma={idioma} />;
   if (sub === '/live') return <EnVivo idioma={idioma} />;
+  // C-OPERACION-CIUDAD: la flota de una ciudad ahora.
+  if (sub === '/city-operations') return <OperacionCiudad idioma={idioma} />;
   if (sub === '/reports') return <SuperInformes idioma={idioma} />;
   // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
   if (sub === '/campaign') return <SuperCampana base={base} idioma={idioma} />;

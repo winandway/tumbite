@@ -95,6 +95,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   inicio: 'monitoreo.ver',
   // C-EN-VIVO-ZONA: el tablero en vivo y la prueba piloto de cada zona.
   live: 'monitoreo.ver',
+  // C-OPERACION-CIUDAD: la flota de una ciudad (solo lectura).
+  'city-operations': 'monitoreo.ver',
   orders: 'pedidos.ver',
   tickets: 'tickets.ver',
   // C-CAMILA-BUZON: el buzón de Camila es parte del soporte.
