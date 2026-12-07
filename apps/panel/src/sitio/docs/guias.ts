@@ -10,6 +10,7 @@ import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificar
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
+import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
@@ -12157,6 +12158,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-MAPA-SIN-SENAL: el mapa de su zona en Google Maps y «Navegar con».
+  const mapaSinSenal = MAPA_SIN_SENAL_PUBLICADA
+    ? [idioma === 'es' ? GUIA_MAPA_SIN_SENAL.es : GUIA_MAPA_SIN_SENAL.en]
+    : [];
   const base = secciones.map((s) => {
     if (s.id === 'ordering')
       return {
@@ -12189,6 +12194,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.conductor,
           ...carro.conductor,
           ...destinoConductor,
+          ...mapaSinSenal,
           ...tarifaConductor,
           ...fijosConductor,
           ...lineasDocs,

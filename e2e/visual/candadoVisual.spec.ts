@@ -712,3 +712,80 @@ test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () =
     await expect(franja).toHaveScreenshot('driver-destino-cambiado.png');
   });
 });
+
+/**
+ * C-MAPA-SIN-SENAL (6 dic 2026): la tarjeta «Descarga el mapa de tu zona para no perderte sin señal»
+ * del inicio de Driver al conectarse, y los mismos pasos en Ayuda → «Mapa sin señal». Sin ciudades:
+ * la zona la marca el conductor en Google Maps. De estas referencias salen las capturas de Docs
+ * (scripts/docs/capturas-mapa-sin-senal.mjs).
+ */
+/**
+ * Una cuenta recién creada no tiene ciudad ni contestó el aviso de IA: «¿Dónde vives?» y «Cómo
+ * revisamos tus documentos» taparían el inicio (como en neutro.mjs y capturas-tarifa-servicio.mjs).
+ */
+async function conCiudad(
+  p: Page,
+  request: import('@playwright/test').APIRequestContext,
+  c: { token: string },
+) {
+  const r = await request.post('/datos/conductor/aviso-ia', {
+    headers: { authorization: `Bearer ${c.token}` },
+    data: { acepto: true, plataforma: 'web', desde: 'aviso' },
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+  await p.addInitScript(() => {
+    const leer = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (llave: string) {
+      if (String(llave).startsWith('divoox.lugar-preguntado.')) return '1';
+      return leer.call(this, llave);
+    };
+  });
+  await p.route('**/datos/cuentas/lugar', async (r) => {
+    if (r.request().method() !== 'GET') return r.fallback();
+    const real = await r.fetch();
+    const d = (await real.json()) as Record<string, unknown>;
+    return r.fulfill({ response: real, json: { ...d, falta: false } });
+  });
+}
+
+test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
+  test('driver-mapa-sin-senal', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await conCiudad(page, request, c);
+    // Conectado, como queda al tocar «Conectarse»: se toma el estado real y solo se enciende.
+    await page.route('**/datos/repartidor/estado', async (r) => {
+      const real = await r.fetch();
+      const d = (await real.json()) as Record<string, unknown>;
+      await r.fulfill({ response: real, json: { ...d, conectado: true } });
+    });
+    await page.goto('/driver');
+    await expect(page.getByTestId('mapa-sin-senal')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    const tarjeta = page.getByTestId('mapa-sin-senal');
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-mapa-sin-senal.png');
+    // Se cierra con la X y no vuelve al recargar.
+    await page.getByTestId('mapa-sin-senal-cerrar').click();
+    await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('pestana-cuenta')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
+  });
+
+  test('driver-ayuda-mapa-sin-senal', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await conCiudad(page, request, c);
+    await page.goto('/driver');
+    await page.getByTestId('pestana-cuenta').click({ timeout: 60_000 });
+    await page.getByText(en() ? 'Help' : 'Ayuda', { exact: true }).click();
+    await page.getByTestId('ayuda-mapa-sin-senal').click({ timeout: 30_000 });
+    const pasos = page.getByTestId('ayuda-mapa-sin-senal-pasos');
+    await expect(pasos).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(pasos).toHaveScreenshot('driver-ayuda-mapa-sin-senal.png');
+  });
+});

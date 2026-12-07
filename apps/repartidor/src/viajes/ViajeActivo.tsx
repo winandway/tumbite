@@ -799,7 +799,7 @@ export function ViajeActivo({
           pantalla hasta el deslizador) y tocarlo abre la navegación. */}
         <Pressable
           testID="viaje-mapa"
-          onPress={() => comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+          onPress={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
           accessibilityRole="button"
           accessibilityLabel={t.navegar}
           style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#2a2a2a' }}
@@ -841,7 +841,7 @@ export function ViajeActivo({
         {viaje.estado !== 'conductor_llego' && !enParada ? (
           <Boton
             texto={t.navegar}
-            alTocar={() => comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+            alTocar={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
             secundario
           />
         ) : null}

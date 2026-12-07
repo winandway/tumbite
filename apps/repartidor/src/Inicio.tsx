@@ -1,4 +1,6 @@
 import { AjusteIaChat } from './soporte/AjusteIaChat';
+import { AjusteNavegacion } from './AjusteNavegacion';
+import { TarjetaMapaSinSenal } from './mapaSinSenal/TarjetaMapaSinSenal';
 import { CuentaCobro } from './cobros/CuentaCobro';
 import { RecargaTarjeta } from './cobros/RecargaTarjeta';
 import { ubicacionParaConectar } from './ubicacionParaConectar';
@@ -675,7 +677,7 @@ export function Inicio() {
   } = useSesion();
   // C-ELEGIR-MAPAS: «Cómo llegar» deja elegir la app de mapas, igual que en Flex.
   const abrirMapa = (lat: number | null, lng: number | null, direccion: string) =>
-    comoLlegar({ lat, lng, direccion }, idioma);
+    void comoLlegar({ lat, lng, direccion }, idioma);
   // El idioma de los avisos al celular sigue al de la app (antes se quedaba el del registro).
   const cambiarIdioma = useCallback(
     (i: Idioma) => {
@@ -3158,6 +3160,8 @@ export function Inicio() {
         />
         {/* C-MAPA-DIA-NOCHE: colores del mapa (automático, claro u oscuro). */}
         <AjusteMapa />
+        {/* C-NAVEGAR-CON-SU-APP: con qué app abre «Cómo llegar». */}
+        <AjusteNavegacion />
         {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (fotos y chat de ayuda). */}
         <AjusteIaChat />
         {/* C-MODERACION: a quién bloqueó y «Desbloquear». */}
@@ -4242,6 +4246,8 @@ export function Inicio() {
       ) : null}
       {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
+      {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
+      <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
       {!estado?.activo ? (
         <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />
