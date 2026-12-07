@@ -3,47 +3,65 @@ User-agent: *
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 # Buscadores y asistentes de IA, invitados por nombre
 User-agent: GPTBot
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: Claude-User
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: Perplexity-User
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 User-agent: Google-Extended
 Allow: /
@@ -55,5 +73,7 @@ User-agent: Bingbot
 Allow: /
 Disallow: /panel
 Disallow: /t/
+Disallow: /contract/
+Disallow: /es/contract/
 
 Sitemap: https://divoox.com/sitemap.xml

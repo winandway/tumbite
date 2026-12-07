@@ -1,1 +1,0 @@
-export{r as aprobarIdentidad}from"./PanelApp-B6_OTY1F.js";
