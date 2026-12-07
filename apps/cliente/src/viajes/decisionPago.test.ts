@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { CotizacionViaje } from '@tumbite/compartido';
 import {
   decisionDePago,
+  estadoSaldo,
   lineaOrigenSaldo,
   lineaRegaloPorVencer,
   metodoDisponible,
   planDividir,
+  razonNoDisponible,
 } from './decisionPago';
 
 /**
@@ -103,14 +105,13 @@ describe('C-METODO-PAGO-PANTALLA: la pantalla existe y Pedir viaje lleva a ella'
       "montoAPagar: 'Amount to pay'",
       "saldo: 'Saldo Divoox'",
       "saldo: 'Divoox Balance'",
-      "sinSaldo: 'Sin saldo por ahora'",
       "pago_movil: 'Pago Móvil'",
       "efectivo: 'Efectivo'",
       "efectivo: 'Cash'",
     ])
       expect(s).toContain(texto);
     expect(s).toContain('<MontoEnMano');
-    expect(s).toContain('TEXTO_METODO_NO_DISPONIBLE');
+    expect(s).toContain('razonNoDisponible(m, nombre, idioma)');
     expect(s).toContain('testID="pago-solicitar"');
     // Sin «pronto» ni ventanas de error.
     expect(s).not.toMatch(/[Pp]ronto|Alert\.alert/);
@@ -246,5 +247,70 @@ describe('C-PAGO-DIVIDIDO: «Pago Móvil + Efectivo» en la pantalla de pago', (
       planDividir(cot({ disponibles: { efectivo: true, pago_movil: false } }), 1000, null),
     ).toBeNull();
     expect(planDividir(cot(), 150, null)).toBeNull();
+  });
+});
+
+/**
+ * C-PAGO-CLARO (6 dic 2026, emergencia de Richard): en «Método de pago» el Saldo Divoox salía en gris
+ * («Sin saldo por ahora», interruptor apagado) y Pago Móvil con «Aún no disponible para este viaje»;
+ * nadie entendía qué hacer. Ahora el saldo dice cuánto tiene y cuánto le falta, con «Recargar saldo»;
+ * el regalo que espera al celular se ofrece ahí; lo apagado dice por qué; y «¿Cómo pagar?» lo explica.
+ * En ROJO antes: no existían ni la cuenta ni los textos.
+ */
+describe('C-PAGO-CLARO', () => {
+  it('el saldo dice cuánto falta para este viaje, y nada si alcanza o es reserva', () => {
+    const c = cot({ saldoDivoox: { disponible: 0, moneda: 'USD' } });
+    expect(estadoSaldo(c, 347, false)).toMatchObject({ disponible: 0, faltan: 347 });
+    expect(estadoSaldo(cot(), 300, false).faltan).toBe(200);
+    expect(
+      estadoSaldo(cot({ saldoDivoox: { disponible: 500, moneda: 'USD' } }), 300, false).faltan,
+    ).toBe(0);
+    expect(estadoSaldo(c, 347, true).faltan).toBe(0);
+  });
+
+  it('el regalo que espera al celular se ofrece (y no en una reserva)', () => {
+    const c = cot({ saldoDivoox: { disponible: 0, moneda: 'USD', bienvenidaPorConfirmar: 500 } });
+    expect(estadoSaldo(c, 347, false).bienvenida).toBe(500);
+    expect(estadoSaldo(c, 347, true).bienvenida).toBeNull();
+    expect(estadoSaldo(cot(), 347, false).bienvenida).toBeNull();
+  });
+
+  it('lo apagado dice por qué, nunca «Aún no disponible»', () => {
+    const es = razonNoDisponible('pago_movil', 'Pago Móvil', 'es');
+    expect(es).toMatch(/no hay conductores cerca que reciban Pago Móvil/);
+    expect(es).toMatch(/efectivo/);
+    expect(razonNoDisponible('pago_movil', 'Pago Móvil', 'en')).toMatch(
+      /No nearby drivers take Pago Móvil/,
+    );
+    for (const t of [es, razonNoDisponible('tarjeta', 'Tarjeta', 'es')])
+      expect(t).not.toMatch(/Aún no disponible|[Pp]ronto/);
+  });
+
+  it('la pantalla: nunca gris, «Tienes», «Te faltan», «Recargar saldo», el regalo y «¿Cómo pagar?»', () => {
+    const s = leer('MetodoPago.tsx');
+    expect(s).not.toMatch(/opacity: saldo\.disponible/);
+    expect(s).not.toMatch(/Sin saldo por ahora|No balance right now/);
+    for (const id of [
+      'pago-saldo-faltan',
+      'pago-saldo-recargar',
+      'pago-saldo-bienvenida',
+      'pago-saldo-confirmar-celular',
+      'pago-como-pagar-abrir',
+      'pago-como-pagar',
+    ])
+      expect(s).toContain(`testID="${id}"`);
+    for (const texto of [
+      'Tienes ${m}',
+      'You have ${m}',
+      "recargar: 'Recargar saldo'",
+      "comoPagar: '¿Cómo pagar?'",
+    ])
+      expect(s).toContain(texto);
+    expect(s).toContain('<ConfirmarCelularAhora');
+  });
+
+  it('las dos pantallas que piden vuelven a cotizar al confirmar el celular', () => {
+    expect(leer('PedirMoto.tsx')).toMatch(/<MetodoPago[\s\S]{0,900}actualizar=\{/);
+    expect(leer('ConfirmarMismaRuta.tsx')).toMatch(/<MetodoPago[\s\S]{0,900}actualizar=\{/);
   });
 });

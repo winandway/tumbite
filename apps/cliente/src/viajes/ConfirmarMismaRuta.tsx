@@ -429,6 +429,7 @@ function Contenido({
             error={errorPago}
             alSolicitar={(elegido) => void pedir(elegido)}
             volver={() => setVerPago(false)}
+            actualizar={() => void cotizar()}
           />
         ) : null}
       </Modal>

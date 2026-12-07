@@ -654,3 +654,53 @@ function ConfirmaTuCelular({
     </ScrollView>
   );
 }
+
+/**
+ * C-PAGO-CLARO (6 dic 2026): «Confirma tu celular» abierta desde otra pantalla (la de «Método de
+ * pago», para recibir el regalo de bienvenida). Pregunta al servidor como la puerta y, si ya estaba
+ * confirmado, termina enseguida. `alTerminar(true)` cuando quedó confirmado.
+ */
+export function ConfirmarCelularAhora({
+  alTerminar,
+}: {
+  alTerminar: (confirmado: boolean) => void;
+}) {
+  const { api, usuario } = useSesion();
+  const [puerta, setPuerta] = useState<Puerta | null | undefined>(undefined);
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
+      .then((r) => vivo && setPuerta(r.puerta))
+      .catch(() => vivo && alTerminar(false));
+    return () => {
+      vivo = false;
+    };
+  }, [api, alTerminar]);
+  useEffect(() => {
+    if (puerta === null) alTerminar(true);
+  }, [puerta, alTerminar]);
+  if (!puerta)
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={C.primario} size="large" />
+      </View>
+    );
+  return (
+    <ConfirmaTuCelular
+      ultimosInicial={puerta.ultimos ?? null}
+      paisInicial={puerta.pais ?? null}
+      vigente={puerta.vigente === true}
+      esperaInicial={puerta.proximoEnSegundos ?? 0}
+      canalInicial={puerta.canal ?? null}
+      smsInicial={puerta.smsDisponible === true}
+      waInicial={puerta.whatsappVerificar === true}
+      opcional
+      alAhoraNo={() => alTerminar(false)}
+      alConfirmar={() => {
+        if (usuario) recordado.set(usuario.id, null);
+        alTerminar(true);
+      }}
+    />
+  );
+}

@@ -760,7 +760,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Al terminar, califica el viaje y, si pagaste con tarjeta, deja propina si quieres. Va entera al conductor.",
    "Si cancelaste tarde un viaje en efectivo, el cargo se suma a tu próximo viaje."
   ],
-  "cuerpo": "Después de ver el precio tocas «Continuar» y llegas a «Método de pago»: ahí ves el monto a pagar y eliges cómo pagas antes de solicitar. Está en su propia guía, «Elegir cómo pagas un viaje». Con tarjeta, apartamos el precio al pedir y lo cobramos al terminar. En efectivo, le pagas al conductor al llegar. Donde existe el Pago Móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de Pago Móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale con «Aún no disponible para este viaje» y puedes pagar en efectivo. En Venezuela también puedes pagar con tu Saldo Divoox: si alcanza, pagas todo con saldo; si no, usas lo que tienes y el resto lo pagas en efectivo o por Pago Móvil. Está en la guía «Tu Saldo Divoox». En Venezuela todo lo que pagas en mano se ve en dólares y en bolívares: antes de confirmar, durante el viaje, al terminar y en tu recibo. La tasa queda fijada al pedir el viaje, así tú y tu conductor ven exactamente el mismo monto aunque la tasa cambie después; la app te dice qué tasa se usó y de qué día. Si tienes un regalo de Divoox, ves la diferencia que te toca pagar en las dos monedas. Si ese día no hay tasa disponible, la app lo dice y pagas en dólares. Cancelar es gratis mientras buscamos conductor y durante los primeros minutos después de que acepta. Después, la app te dice antes cuánto cuesta cancelar; ese cargo es para el conductor que fue a buscarte. Si el conductor espera más de lo incluido…"
+  "cuerpo": "Después de ver el precio tocas «Continuar» y llegas a «Método de pago»: ahí ves el monto a pagar y eliges cómo pagas antes de solicitar. Está en su propia guía, «Elegir cómo pagas un viaje». Con tarjeta, apartamos el precio al pedir y lo cobramos al terminar. En efectivo, le pagas al conductor al llegar. Donde existe el Pago Móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de Pago Móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale apagada y dice por qué, y puedes pagar en efectivo. En Venezuela también puedes pagar con tu Saldo Divoox: si alcanza, pagas todo con saldo; si no, usas lo que tienes y el resto lo pagas en efectivo o por Pago Móvil. Está en la guía «Tu Saldo Divoox». En Venezuela todo lo que pagas en mano se ve en dólares y en bolívares: antes de confirmar, durante el viaje, al terminar y en tu recibo. La tasa queda fijada al pedir el viaje, así tú y tu conductor ven exactamente el mismo monto aunque la tasa cambie después; la app te dice qué tasa se usó y de qué día. Si tienes un regalo de Divoox, ves la diferencia que te toca pagar en las dos monedas. Si ese día no hay tasa disponible, la app lo dice y pagas en dólares. Cancelar es gratis mientras buscamos conductor y durante los primeros minutos después de que acepta. Después, la app te dice antes cuánto cuesta cancelar; ese cargo es para el conductor que fue a buscarte. Si el conductor espera más de lo incluido en el punto de r…"
  },
  {
   "idioma": "es",
@@ -769,7 +769,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "resumen": "Después de ver el precio, la pantalla «Método de pago» te muestra el monto a pagar y eliges cómo pagas antes de solicitar.",
   "preguntas": [
    "¿Dónde elijo cómo pago el viaje?",
-   "¿Por qué Pago Móvil dice «Aún no disponible para este viaje»?",
+   "¿Por qué Pago Móvil sale apagado?",
    "¿Puedo pagar parte con saldo y parte en efectivo?"
   ],
   "pasos": [
@@ -779,7 +779,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Elige cómo pagas el resto: Pago Móvil o efectivo.",
    "Toca «Solicitar»."
   ],
-  "cuerpo": "Al tocar «Continuar» en Moto, Carro o Envíos llegas a «Método de pago». Arriba ves el monto a pagar en grande; en Venezuela, también en bolívares con la tasa del día y su fecha. De noche, en las ciudades con tarifa nocturna, ese monto ya la trae y debajo dice «Incluye la tarifa nocturna» con su porcentaje: tu Saldo Divoox se descuenta de ese total. Debajo ves las formas de pago de tu ciudad. En Venezuela: tu Saldo Divoox, Pago Móvil y efectivo. Con Pago Móvil le pagas al conductor y ves sus datos cuando acepta; con efectivo le pagas al terminar. Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale con «Aún no disponible para este viaje» y la app elige efectivo por ti. No pierdes nada de lo que escribiste. El botón «Solicitar» dice cuánto pagas en mano. Si algo cambió mientras elegías, la app te lo dice en la misma pantalla y puedes elegir otra forma de pago."
+  "cuerpo": "Al tocar «Continuar» en Moto, Carro o Envíos llegas a «Método de pago». Arriba ves el monto a pagar en grande; en Venezuela, también en bolívares con la tasa del día y su fecha. De noche, en las ciudades con tarifa nocturna, ese monto ya la trae y debajo dice «Incluye la tarifa nocturna» con su porcentaje: tu Saldo Divoox se descuenta de ese total. Debajo ves las formas de pago de tu ciudad. En Venezuela: tu Saldo Divoox, Pago Móvil y efectivo. Con Pago Móvil le pagas al conductor y ves sus datos cuando acepta; con efectivo le pagas al terminar. Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale apagada y dice por qué, y la app elige efectivo por ti. No pierdes nada de lo que escribiste. El botón «Solicitar» dice cuánto pagas en mano. Si algo cambió mientras elegías, la app te lo dice en la misma pantalla y puedes elegir otra forma de pago."
  },
  {
   "idioma": "es",
@@ -870,18 +870,20 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "¿Cómo pago un viaje en carro?",
    "¿Puedo pagar el taxi por pago móvil?",
+   "¿Cómo uso mi Saldo Divoox en un viaje?",
    "¿Puedo dejarle propina al conductor?",
    "¿Dónde veo el recibo de mi viaje?",
    "¿Qué hago si olvidé algo en el carro?"
   ],
   "pasos": [
    "Al pedir, elige la forma de pago que te muestra la app.",
+   "Si tienes Saldo Divoox, en «Método de pago» déjalo encendido. Si te falta, toca «Recargar saldo».",
    "Con pago móvil, paga a los datos que aparecen en el viaje; con efectivo, paga al llegar.",
    "Al llegar, califica el viaje. Si pagaste con tarjeta, puedes dejar propina en la app.",
    "Para ver un viaje anterior, abre «Carro» y baja hasta «Mis viajes». Toca el viaje para ver su recibo.",
    "Si olvidaste algo, en ese viaje toca «Olvidé algo en el vehículo», cuéntanos qué y dónde lo dejaste, y toca «Enviar a soporte»."
   ],
-  "cuerpo": "En efectivo, le pagas al conductor al llegar. Con tarjeta, autorizamos el precio fijo al pedir y lo cobramos al terminar el viaje. Donde existe el pago móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de pago móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Al llegar calificas el viaje con estrellas y un comentario. Si pagaste con tarjeta, además puedes dejarle propina desde la app; la recibe completa. En efectivo o pago móvil, la propina se la das directamente. En «Mis viajes», debajo de la pantalla Carro, están tus viajes anteriores. Cada uno abre su recibo con el detalle del precio, la forma de pago, el conductor y el carro. Si olvidaste algo en el carro, abre ese viaje y elige «Olvidé algo en el vehículo». Le avisamos al conductor y abrimos tu caso; nuestro equipo coordina la devolución contigo. Por seguridad no compartimos teléfonos."
+  "cuerpo": "En efectivo, le pagas al conductor al llegar. Con tarjeta, autorizamos el precio fijo al pedir y lo cobramos al terminar el viaje. Donde existe el pago móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de pago móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Donde existe el Saldo Divoox (por ejemplo, en Venezuela), la pantalla «Método de pago» te dice cuánto tienes: «Tienes …». Si te alcanza, el viaje se paga solo con tu saldo. Si no te alcanza, te dice cuánto te falta y te muestra «Recargar saldo»: lo tocas, nos escribes por WhatsApp, te decimos a dónde enviar el pago y lo sumamos a tu saldo. Si todavía no confirmaste tu celular y tu ciudad tiene regalo de bienvenida, en esa misma pantalla ves «Confirma tu celular y recibe tu regalo de bienvenida». Escribes el código que te llega y el regalo se suma a tu saldo. Si una forma de pago sale apagada, debajo dice por qué. El pago móvil, por ejemplo, se apaga cuando no hay conductores cerca que lo reciban: eliges otra forma de pago o vuelves a intentarlo en unos minutos. Arriba, «¿Cómo pagar?» te explica las formas de pago de tu ciudad y cómo recargar. Al llegar calificas el viaje con estrellas y un comentario. Si pagaste con tarjeta, además puedes dejarle propina desde la app; la recibe completa. En efectivo o pago móvil, la propina se la das directamente. En «Mis viajes», debajo de la pantalla Carro, están tus viajes anteriores. Cada uno abre su recibo con el detalle del precio, la forma de pago, el conductor y el carro. Si o…"
  },
  {
   "idioma": "es",
@@ -3814,7 +3816,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "Where do I choose how to pay for a ride?",
    "Can I pay for a ride with a card?",
-   "What does “Not available for this trip yet” mean?"
+   "Why is a payment method turned off?"
   ],
   "pasos": [
    "Choose your destination and check the price.",
@@ -3822,7 +3824,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Choose cash or card.",
    "Tap “Request.”"
   ],
-  "cuerpo": "When you tap “Continue” on Moto, Car or Deliveries, you get to “Payment method.” At the top you see the amount to pay in large type. At night, in cities with a night fare, that amount already includes it and the line below says “Includes the night fare” with its percentage: your Divoox Balance comes off that total. Below it are the payment methods available in your city. In the United States: cash or card. With cash, you pay the driver when the ride ends; with a card, we hold the price when you request and charge it when the ride ends. If a method can’t be used for a ride, it shows “Not available for this trip yet” and the app picks another one for you. Nothing you entered is lost. The “Request” button shows what you’ll pay. If something changed while you were choosing, the app tells you on the same screen and you can pick another method."
+  "cuerpo": "When you tap “Continue” on Moto, Car or Deliveries, you get to “Payment method.” At the top you see the amount to pay in large type. At night, in cities with a night fare, that amount already includes it and the line below says “Includes the night fare” with its percentage: your Divoox Balance comes off that total. Below it are the payment methods available in your city. In the United States: cash or card. With cash, you pay the driver when the ride ends; with a card, we hold the price when you request and charge it when the ride ends. If a method can’t be used for a ride, it’s turned off with the reason right below it, and the app picks another one for you. Nothing you entered is lost. The “Request” button shows what you’ll pay. If something changed while you were choosing, the app tells you on the same screen and you can pick another method."
  },
  {
   "idioma": "en",
@@ -3910,12 +3912,13 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "When you request, choose the payment method the app shows you.",
+   "If you have Divoox Balance, leave it on in “Payment method.” If it’s not enough, tap “Add balance.”",
    "With card, we charge the fixed price when the ride ends; with cash, pay your driver when you arrive.",
    "When you arrive, rate the ride. If you paid by card, you can tip in the app.",
    "To see a past ride, open “Car” and scroll down to “My rides.” Tap the ride to see its receipt.",
    "If you left something, in that ride tap “I left something in the vehicle,” tell us what and where, and tap “Send to support.”"
   ],
-  "cuerpo": "With cash, you pay the driver when you arrive. With a card, we authorize the fixed price when you request and charge it when the ride ends. Before you request, you choose how to pay, and the ride shows it the whole way: next to the fixed price you see whether you’re paying by card or with cash. In some countries the app also offers local payment methods; it only shows the ones available where you are. When you arrive you rate the ride with stars and a comment. If you paid by card, you can also tip your driver in the app; they get the whole tip. With cash, you tip them directly. “My rides,” below the Car screen, lists your past rides. Each one opens its receipt with the price breakdown, payment method, driver, and car. If you left something in the car, open that ride and choose “I left something in the vehicle.” We let the driver know and open your case; our team arranges the return with you. For safety, we don’t share phone numbers."
+  "cuerpo": "With cash, you pay the driver when you arrive. With a card, we authorize the fixed price when you request and charge it when the ride ends. Before you request, you choose how to pay, and the ride shows it the whole way: next to the fixed price you see whether you’re paying by card or with cash. In some countries the app also offers local payment methods; it only shows the ones available where you are. Where Divoox Balance is available, “Payment method” shows how much you have. If it covers the ride, the ride is paid with your balance. If it doesn’t, the app tells you how much you need and shows “Add balance”: tap it, chat with us on WhatsApp, and we’ll tell you where to send the payment and add it to your balance. If you haven’t confirmed your phone number yet and your city has a welcome gift, that same screen shows “Confirm your phone number and get your welcome gift.” Enter the code we send you and the gift is added to your balance. If a payment method is turned off, the app tells you why right below it. “How to pay?” at the top of “Payment method” explains the options where you are and how to add balance. When you arrive you rate the ride with stars and a comment. If you paid by card, you can also tip your driver in the app; they get the whole tip. With cash, you tip them directly. “My rides,” below the Car screen, lists your past rides. Each one opens its receipt with the price breakdown, payment method, driver, and car. If you left something in the car, open that ride and choose “I left something in the vehicle.” We let the driver know and open your case; our team arr…"
  },
  {
   "idioma": "en",

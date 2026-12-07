@@ -44,6 +44,11 @@ export type SaldoDivooxCotizacion = {
   prepago?: number;
   /** El regalo que vence primero, si vence pronto (lo demás no se anuncia en la pantalla de pago). */
   vencePronto?: { monto: number; venceEn: string } | null;
+  /**
+   * C-PAGO-CLARO (6 dic 2026): el regalo de bienvenida de su ciudad que espera solo a que confirme su
+   * celular (centavos), o null. La pantalla «Método de pago» le ofrece confirmarlo ahí mismo.
+   */
+  bienvenidaPorConfirmar?: number | null;
 };
 
 /** C-SALDO-LOTES: de dónde vino cada crédito del saldo (lo ve el equipo; el cliente ve «regalo»). */
@@ -102,12 +107,6 @@ export function cuentaConSaldo(p: {
     saldoQueQueda: Math.max(0, Math.floor(p.saldoDisponible) - saldoUsado),
   };
 }
-
-/** Frase exacta de un método que no se puede usar en este viaje (nunca una ventana de error). */
-export const TEXTO_METODO_NO_DISPONIBLE = {
-  es: 'Aún no disponible para este viaje',
-  en: 'Not available for this trip yet',
-} as const;
 
 /**
  * El mismo monto en mano con otra cifra (el resto después del saldo) y la MISMA tasa fijada de la

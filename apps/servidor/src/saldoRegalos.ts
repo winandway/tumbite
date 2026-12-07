@@ -270,6 +270,27 @@ async function zonaHoraria(db: D1Database, zonaId: string) {
 
 // ───────────────────────── Bienvenida ─────────────────────────
 
+/**
+ * C-PAGO-CLARO (6 dic 2026): el regalo de bienvenida de esta ciudad que el cliente recibe apenas
+ * confirme su celular (centavos), o null si no aplica (ya lo tiene, ya confirmó o la ciudad no lo da).
+ */
+export async function bienvenidaPorConfirmar(
+  db: D1Database,
+  clienteId: string,
+  zonaId: string,
+): Promise<number | null> {
+  const r = await db
+    .prepare(
+      `SELECT r.monto FROM saldo_reglas_regalo r JOIN usuarios u ON u.id = ?
+        WHERE r.tipo = 'bienvenida' AND r.zona_id = ? AND r.encendida = 1
+          AND u.rol = 'cliente' AND u.telefono_verificado_en IS NULL
+          AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = u.id)`,
+    )
+    .bind(clienteId, zonaId)
+    .first<{ monto: number }>();
+  return r ? Number(r.monto) : null;
+}
+
 export type ResultadoBienvenida =
   | 'acreditada'
   | 'pendiente'
