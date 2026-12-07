@@ -342,7 +342,7 @@ export function Acceso({
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
         // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
-        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma, Platform.OS);
         setOtraApp(otra);
         setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
@@ -372,7 +372,7 @@ export function Acceso({
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
         // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
-        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma, Platform.OS);
         setOtraApp(otra);
         setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
@@ -478,7 +478,7 @@ export function Acceso({
       });
       if (!rolesPermitidos.includes(sesion.usuario.rol)) {
         // C-CUENTA-OTRA-APP: se dice de qué app es la cuenta, con su enlace.
-        const otra = appDeLaCuenta(sesion.usuario.rol, idioma);
+        const otra = appDeLaCuenta(sesion.usuario.rol, idioma, Platform.OS);
         setOtraApp(otra);
         setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
@@ -978,11 +978,11 @@ export function Acceso({
           {mensajeGeneral}
         </Text>
       ) : null}
-      {otraApp && mensajeGeneral === otraApp.mensaje ? (
+      {otraApp?.enlace && mensajeGeneral === otraApp.mensaje ? (
         <Boton
           texto={otraApp.boton}
           secundario
-          alTocar={() => abrirOtraApp(otraApp.enlace)}
+          alTocar={() => otraApp.enlace && abrirOtraApp(otraApp.enlace)}
           testID="acceso-otra-app"
         />
       ) : null}
