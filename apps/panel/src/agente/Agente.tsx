@@ -9,6 +9,7 @@ import {
   Printer,
   ScanLine,
   ShieldCheck,
+  Users,
   Wallet,
 } from 'lucide-react';
 import {
@@ -32,6 +33,8 @@ import { conIdioma } from '../rutaIdioma';
 import { TEXTOS_AGENTE } from './textos';
 import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
 import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
+import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
+import { RegistrarGerente } from './Registrar';
 import './agente.css';
 
 /**
@@ -41,6 +44,8 @@ import './agente.css';
  * correo y contraseña y confirma siempre con un código que llega a su correo.
  */
 type T = (typeof TEXTOS_AGENTE)['es'];
+/** C-PIN-OLVIDADO: el WhatsApp oficial de Divoox (lo atiende el equipo de soporte). */
+const WHATSAPP_DIVOOX = '18665695258';
 
 type Yo = {
   nombre: string;
@@ -405,6 +410,18 @@ function SegundoPaso({
           {enviando ? t.enviando : t.confirmar}
         </button>
       </form>
+      {pidePin ? (
+        <p className="pista" data-testid="agente-olvide-pin">
+          {t.olvidePin}{' '}
+          <a
+            href={`https://wa.me/${WHATSAPP_DIVOOX}?text=${encodeURIComponent(t.olvidePinMensaje)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.olvidePinBoton}
+          </a>
+        </p>
+      ) : null}
       <button type="button" className="enlace" onClick={alVolver}>
         {t.otroCodigo}
       </button>
@@ -501,8 +518,19 @@ function Dentro({
   recargar: () => Promise<void>;
 }) {
   const [vista, setVista] = useState<
-    'inicio' | 'pagar' | 'vender' | 'promo' | 'historial' | 'caja' | 'ayuda'
+    | 'inicio'
+    | 'equipo'
+    | 'registrar'
+    | 'pagar'
+    | 'vender'
+    | 'promo'
+    | 'historial'
+    | 'caja'
+    | 'ayuda'
   >('inicio');
+  // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
+  const equipo = useEquipo();
+  const te = enIdioma(TEXTOS_EQUIPO, idioma);
   // C-PROMO-GERENTE: su saldo promocional, aparte del de venta.
   const { promo, setPromo } = usePromo();
   const tc = textosCaja(idioma);
@@ -514,6 +542,7 @@ function Dentro({
   };
   const pestanas = [
     ['inicio', t.inicio, House],
+    ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
     ['ayuda', t.ayuda, CircleHelp],
@@ -556,7 +585,24 @@ function Dentro({
           }}
         />
       ) : vista === 'inicio' ? (
-        <Inicio t={t} idioma={idioma} yo={yo} dinero={dinero} ir={setVista} promo={promo} />
+        <Inicio
+          t={t}
+          idioma={idioma}
+          yo={yo}
+          dinero={dinero}
+          ir={setVista}
+          promo={promo}
+          equipo={equipo.vista}
+        />
+      ) : vista === 'equipo' ? (
+        <MiEquipo idioma={idioma} vista={equipo.vista} fallo={equipo.fallo} />
+      ) : vista === 'registrar' && equipo.vista?.zona ? (
+        <RegistrarGerente
+          idioma={idioma}
+          zona={equipo.vista.zona}
+          alTerminar={() => void equipo.recargar()}
+          alVolver={() => setVista('inicio')}
+        />
       ) : vista === 'promo' ? (
         <DarPromo
           idioma={idioma}
@@ -603,17 +649,25 @@ function Inicio({
   dinero,
   ir: abrir,
   promo,
+  equipo,
 }: {
   t: T;
   idioma: Idioma;
   yo: Yo;
   dinero: (c: number) => string;
-  ir: (v: 'pagar' | 'vender' | 'promo') => void;
+  ir: (v: 'pagar' | 'vender' | 'promo' | 'equipo' | 'registrar') => void;
   promo: EstadoPromo | null;
+  equipo: VistaEquipo | null;
 }) {
   const sinFondo = yo.fondo <= 0;
   return (
     <section data-testid="agente-inicio">
+      <TarjetaEnVivo
+        idioma={idioma}
+        vista={equipo}
+        alVer={() => abrir('equipo')}
+        alRegistrar={() => abrir('registrar')}
+      />
       {!yo.servicioActivo ? (
         <p className="agente-aviso" role="status">
           {t.apagado}

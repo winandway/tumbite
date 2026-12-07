@@ -1,0 +1,123 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MiEquipo, TarjetaEnVivo, type PersonaEquipo, type VistaEquipo } from './Equipo';
+
+/**
+ * C-PANEL-GERENTE (7 dic 2026, Richard: «cuántas personas están en vivo») en el panel del Gerente:
+ * la franja «En vivo» del inicio y «Mi equipo» con su estado, lo que le falta y cómo hablarle.
+ */
+const persona = (p: Partial<PersonaEquipo>): PersonaEquipo => ({
+  id: Math.random().toString(36).slice(2),
+  nombre: 'Persona Ejemplo',
+  telefono: '+584140000001',
+  conectado: false,
+  trabajando: false,
+  puede: false,
+  enEspera: false,
+  faltan: [],
+  vehiculo: null,
+  carreras: 0,
+  activo: false,
+  ...p,
+});
+const VISTA: VistaEquipo = {
+  esGerente: true,
+  zona: {
+    id: 'Z',
+    nombre: 'Tu ciudad',
+    pais: 'VE',
+    tituloOpcional: false,
+    recibeConductores: true,
+  },
+  equipo: {
+    codigo: 'EJEMPLO01',
+    contadores: {
+      registrados: 3,
+      listos: 2,
+      conectados: 1,
+      trabajando: 1,
+      lesFalta: 1,
+      activos: 2,
+      carreras: 9,
+    },
+    personas: [
+      persona({
+        nombre: 'Ana Conectada',
+        conectado: true,
+        puede: true,
+        vehiculo: { tipo: 'moto', placa: 'AA1B22C', marca: 'Motos', modelo: 'M1' },
+      }),
+      persona({ nombre: 'Beto Listo', puede: true, telefono: null }),
+      persona({ nombre: 'Carla Pendiente', faltan: [{ clave: 'saldo', quien: 'conductor' }] }),
+    ],
+  },
+};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('C-PANEL-GERENTE · «En vivo» y «Mi equipo»', () => {
+  it('el inicio muestra los conectados ahora y lleva a su equipo y a registrar', async () => {
+    const ver = vi.fn();
+    const registrar = vi.fn();
+    render(<TarjetaEnVivo idioma="es" vista={VISTA} alVer={ver} alRegistrar={registrar} />);
+    expect(screen.getByTestId('gerente-conectados').textContent).toBe('1');
+    expect(screen.getByText('Conectados ahora')).toBeTruthy();
+    await userEvent.click(screen.getByTestId('gerente-ver-equipo'));
+    await userEvent.click(screen.getByTestId('gerente-ir-registrar'));
+    expect(ver).toHaveBeenCalledOnce();
+    expect(registrar).toHaveBeenCalledOnce();
+  });
+
+  it('quien no es Gerente no ve la franja, y sin ciudad abierta no hay botón de registrar', () => {
+    const { container } = render(
+      <TarjetaEnVivo
+        idioma="es"
+        vista={{ ...VISTA, esGerente: false }}
+        alVer={vi.fn()}
+        alRegistrar={vi.fn()}
+      />,
+    );
+    expect(container.textContent).toBe('');
+    cleanup();
+    render(
+      <TarjetaEnVivo
+        idioma="es"
+        vista={{ ...VISTA, zona: { ...VISTA.zona!, recibeConductores: false } }}
+        alVer={vi.fn()}
+        alRegistrar={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('gerente-ir-registrar')).toBeNull();
+  });
+
+  it('la lista pone primero a los conectados, filtra y da WhatsApp y llamar', async () => {
+    render(<MiEquipo idioma="es" vista={VISTA} fallo={false} />);
+    const filas = screen.getAllByTestId('gerente-persona');
+    expect(filas[0]?.textContent).toContain('Ana Conectada');
+    expect(within(filas[0]!).getByText('Conectado ahora')).toBeTruthy();
+    expect(
+      within(filas[0]!)
+        .getByRole('link', { name: /WhatsApp/ })
+        .getAttribute('href'),
+    ).toBe('https://wa.me/584140000001');
+    // Sin teléfono, no hay botones vacíos.
+    const beto = filas.find((f) => f.textContent?.includes('Beto Listo'))!;
+    expect(within(beto).queryByRole('link')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Les falta algo' }));
+    const quedan = screen.getAllByTestId('gerente-persona');
+    expect(quedan).toHaveLength(1);
+    expect(quedan[0]?.textContent).toContain('Carla Pendiente');
+    expect(quedan[0]?.textContent).toMatch(/Le falta:/);
+    expect(screen.getByTestId('gerente-codigo').textContent).toBe('EJEMPLO01');
+  });
+
+  it('en inglés todo se dice en inglés', () => {
+    render(<MiEquipo idioma="en" vista={VISTA} fallo={false} />);
+    expect(screen.getAllByText('Online now').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Missing something' })).toBeTruthy();
+  });
+});

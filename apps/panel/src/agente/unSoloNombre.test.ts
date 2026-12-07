@@ -53,6 +53,8 @@ describe('C-UN-SOLO-NOMBRE · nada visible dice «Agente» ni «Agent»', () => 
     expect(conPalabra(DOCS)).toEqual([]);
   });
   it('la palabra se detecta (el candado no está ciego)', () => {
-    expect(conPalabra({ a: 'Agente Divoox', b: 'Divoox Agent', c: 'Gerente de Zona' })).toHaveLength(2);
+    expect(
+      conPalabra({ a: 'Agente Divoox', b: 'Divoox Agent', c: 'Gerente de Zona' }),
+    ).toHaveLength(2);
   });
 });

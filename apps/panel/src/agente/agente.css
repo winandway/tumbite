@@ -616,3 +616,215 @@
   color: #0a7a3c;
   white-space: nowrap;
 }
+
+/* C-PANEL-GERENTE: «En vivo» y «Mi equipo» del Gerente de Zona. */
+.gerente-vivo {
+  background: #101010;
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 0 0 16px;
+}
+.gerente-vivo-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gerente-vivo-cabeza strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+.gerente-vivo-cabeza small {
+  color: #b8bcc2;
+  font-size: 0.78rem;
+  margin-left: auto;
+}
+.gerente-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1fbf63;
+  box-shadow: 0 0 0 4px rgb(31 191 99 / 25%);
+}
+.gerente-vivo-numeros {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.gerente-numero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 1px solid #2a2a2a;
+  padding-left: 12px;
+}
+.gerente-numero:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.gerente-numero strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.gerente-numero.grande strong {
+  font-size: 2.6rem;
+  color: #1fbf63;
+  line-height: 1;
+}
+.gerente-numero span {
+  font-size: 0.8rem;
+  color: #b8bcc2;
+}
+.gerente-vivo-botones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gerente-vivo-botones .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gerente-vivo .boton {
+  background: #f20d20;
+  border-color: #f20d20;
+  color: #fff;
+}
+.gerente-vivo .boton.secundario {
+  background: transparent;
+  border: 1px solid #fff;
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .gerente-vivo-numeros {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gerente-numero:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+.gerente-equipo .verde {
+  color: #0a7a3c;
+}
+.gerente-codigo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+}
+.gerente-codigo div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gerente-codigo small,
+.gerente-codigo span {
+  color: #666b73;
+  font-size: 0.8rem;
+}
+.gerente-codigo strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+}
+.gerente-codigo .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gerente-filtros {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin: 0 0 12px;
+}
+.gerente-filtros button {
+  flex: none;
+  border: 1px solid #2a2a2a;
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.gerente-filtros button.activa {
+  background: #101010;
+  color: #fff;
+}
+.gerente-filtros input {
+  flex: 1;
+  min-width: 180px;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+}
+.gerente-personas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gerente-personas li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.gerente-persona-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.gerente-persona-datos .suave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.gerente-estado {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.gerente-estado.conectado,
+.gerente-estado.carrera,
+.gerente-estado.puede {
+  color: #0a7a3c;
+}
+.gerente-estado.falta {
+  color: #c4001d;
+}
+.gerente-estado.espera {
+  color: #666b73;
+}
+.gerente-persona-botones {
+  display: flex;
+  gap: 8px;
+}
+.gerente-persona-botones .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

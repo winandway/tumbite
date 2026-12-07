@@ -3,6 +3,11 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-REGISTRO-GERENTE (7 dic 2026).
+  [
+    'Solo el Gerente de Zona registra conductores desde aquí.',
+    'Only the Zone Manager can register drivers from here.',
+  ],
   [
     'Todavía no hay tasa del día. Intenta de nuevo en unos minutos.',
     'Today’s exchange rate isn’t available yet. Try again in a few minutes.',
