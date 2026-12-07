@@ -2710,6 +2710,44 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "creado_en"
   ],
+  "puntos_movimientos": [
+    "libro_id",
+    "repartidor_id",
+    "origen",
+    "operacion_id",
+    "pedido_id",
+    "comision_centavos",
+    "moneda",
+    "zona_id",
+    "centipuntos",
+    "anulado",
+    "motivo",
+    "hecho_en",
+    "creado_en"
+  ],
+  "puntos_valor": [
+    "zona_id",
+    "moneda",
+    "centavos_por_punto",
+    "autor_id",
+    "actualizado_en"
+  ],
+  "puntos_premios": [
+    "hito_puntos",
+    "premio_centavos",
+    "nivel_minimo",
+    "autor_id",
+    "actualizado_en"
+  ],
+  "puntos_auditoria": [
+    "id",
+    "repartidor_id",
+    "antes",
+    "despues",
+    "motivo",
+    "autor_id",
+    "creado_en"
+  ],
   "apelaciones_repartidor": [
     "id",
     "repartidor_id",

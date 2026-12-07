@@ -36,6 +36,13 @@ export const MENSAJES_EN = new Map<string, string>([
     'Ese regalo pasa el máximo permitido de Divoox por persona.',
     'That gift is over the maximum Divoox allows per person.',
   ],
+  // C-PUNTOS-POR-COMISION
+  ['Ese hito no existe.', 'That milestone does not exist.'],
+  [
+    'La moneda va en tres letras (USD, VES, COP, PEN).',
+    'The currency goes in three letters (USD, VES, COP, PEN).',
+  ],
+  ['El mes va como AAAA-MM.', 'The month goes as YYYY-MM.'],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',

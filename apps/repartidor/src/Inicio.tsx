@@ -322,6 +322,15 @@ type Pedido = {
     opciones?: OpcionElegida[];
   }[];
 };
+/** Miles con su separador: 2.000 en español, 2,000 en inglés (sin depender de Intl en el celular). */
+const miles = (n: number, idioma: string) => {
+  const cifras = String(Math.max(0, Math.floor(n)));
+  const grupos: string[] = [];
+  for (let fin = cifras.length; fin > 0; fin -= 3)
+    grupos.unshift(cifras.slice(Math.max(0, fin - 3), fin));
+  return grupos.join(idioma === 'en' ? ',' : '.');
+};
+
 type Estado = {
   conectado: boolean;
   /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
@@ -512,6 +521,10 @@ const T = {
     listoYa: 'Ya está listo para recoger.',
     nivel: 'Tu nivel',
     puntos: 'puntos',
+    tusPuntos: 'Tus puntos',
+    premioDe: 'premio de',
+    nivelMaximo: 'Llegaste al nivel más alto: Corona.',
+    unPunto: 'Cada punto son 0,10 USD de comisión pagada con tu saldo.',
     faltan: 'Te faltan',
     deCien: 'de 100',
     provisional: 'Provisional: se afina con tus próximas entregas.',
@@ -656,6 +669,10 @@ const T = {
     listoYa: 'Ready for pickup now.',
     nivel: 'Your level',
     puntos: 'points',
+    tusPuntos: 'Your points',
+    premioDe: 'reward of',
+    nivelMaximo: 'You reached the top level: Crown.',
+    unPunto: 'Each point is USD 0.10 of commission paid from your balance.',
     faltan: 'You need',
     deCien: 'out of 100',
     provisional: 'Provisional: it gets sharper with your next deliveries.',
@@ -4655,22 +4672,32 @@ export function Inicio() {
             </View>
           ) : null}
           {estado?.reputacion ? <MiNivel api={api} idioma={idioma} /> : null}
-          {estado && !estado.reputacion && (
-            <View style={e.tarjeta}>
+          {/* C-PUNTOS-POR-COMISION: los puntos (0,10 USD de comisión cada uno), el nivel, cuánto falta
+              y el premio del siguiente hito. Siempre a la vista, también con el puntaje de calidad. */}
+          {estado && (
+            <View style={e.tarjeta} testID="tus-puntos">
+              <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.tusPuntos}</Text>
+              <Text style={{ fontSize: 28, fontWeight: '800' }}>
+                {miles(estado.puntos, idioma)} {t.puntos}
+              </Text>
               <Text style={{ fontWeight: '800' }}>
-                {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)} ·{' '}
-                {estado.puntos} {t.puntos}
+                {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)}
               </Text>
               {estado.nivel.siguiente ? (
                 <Text style={{ color: '#666B73' }}>
-                  {t.faltan} {estado.nivel.siguiente.faltan} {t.puntos} {t.para}{' '}
+                  {t.faltan} {miles(estado.nivel.siguiente.faltan, idioma)} {t.puntos} {t.para}{' '}
                   {enIdioma(
                     { es: estado.nivel.siguiente.es, en: estado.nivel.siguiente.en },
                     idioma,
                   )}
+                  {estado.nivel.siguiente.premioCentavos
+                    ? ` · ${t.premioDe} ${formatearMonto(estado.nivel.siguiente.premioCentavos, 'USD', idioma)}`
+                    : ''}
                 </Text>
-              ) : null}
-              {/* Barra de avance al siguiente nivel, en verde: cada entrega es un paso hacia adelante. */}
+              ) : (
+                <Text style={{ color: '#666B73' }}>{t.nivelMaximo}</Text>
+              )}
+              {/* Barra de avance al siguiente nivel, en verde: cada carrera es un paso hacia adelante. */}
               <View
                 accessibilityRole="progressbar"
                 accessibilityValue={{
@@ -4695,6 +4722,7 @@ export function Inicio() {
                   }}
                 />
               </View>
+              <Text style={{ color: '#666B73', fontSize: 12, marginTop: 6 }}>{t.unPunto}</Text>
             </View>
           )}
           {billetera && (

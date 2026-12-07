@@ -130,6 +130,7 @@ import {
   terceroParaConductor,
   textoPagoMovilNoLlego,
 } from '../viajeTercero';
+import { acreditarPuntos } from '../puntos';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -1425,6 +1426,10 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       espera_s: number | null;
     }>();
   await cobrarReservaViaje(db, operacionId, conductorId);
+  // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
+  await acreditarPuntos(db, conductorId).catch((e: unknown) =>
+    console.error('puntos: al terminar el viaje (los pone la vuelta del reloj)', operacionId, e),
+  );
   if (!f || f.total == null) return null;
   if (f.total_final_centavos != null) return f.total_final_centavos;
   let espera = 0;
