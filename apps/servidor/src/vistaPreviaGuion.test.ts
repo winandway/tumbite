@@ -122,4 +122,17 @@ describe('C-VISTA-PREVIA-RAMA: reglas del guion', () => {
     );
     expect(viejo).toContain("if: ${{ vars.VISTA_PREVIA_POR_RAMA != 'si' }}");
   });
+  it('C-VISTA-PREVIA-TIEMPO: una rama de viajes cabe entera en el tiempo del trabajo', () => {
+    // El 7 dic una rama de viajes corrió Perú, Carro y las pruebas S además del recorrido
+    // de Comida y se cortó dos veces a los 90 minutos sin ninguna prueba fallida.
+    const y = readFileSync(
+      fileURLToPath(
+        new URL('../../../.github/workflows/vista-previa-rama.yml', import.meta.url).href,
+      ),
+      'utf8',
+    );
+    const m = y.match(/timeout-minutes: \$\{\{ contains\([^)]*\) && (\d+) \|\| (\d+) \}\}/);
+    expect(m).not.toBeNull();
+    expect(Number(m![2])).toBeGreaterThanOrEqual(120);
+  });
 });

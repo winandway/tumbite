@@ -10098,3 +10098,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** `apps/repartidor/src/viajes/AvisoViajePerdido.tsx` va en fondo blanco con el logo de Driver, un círculo rojo suave con el ícono, título claro («El pasajero canceló: te pagamos X» o «Esta carrera ya no es tuya»), la tarjeta verde del pago con la aclaración «saldo para trabajar, no es efectivo y no se retira», y la tarjeta «La carrera» con la recogida, la hora en que se canceló, a cuántos km aceptó y el tiempo con la carrera. El servidor (`viajePerdido` en `unViajeUnConductor.ts`) manda recogida (sin código de lugar), km y minutos.
 - **Cómo se comprueba:** `apps/repartidor/src/viajes/viajePerdido.test.ts` (fondo blanco, logo, ningún fondo rojo entero, filas y pago) y las capturas `docs/capturas/recorrido/driver-cancelada-pagada-es.png` y `driver-cancelada-gratis-es.png` (guion `scripts/recorrido/capturas-cancelada-pagada.mjs`).
 - **Qué NO tocar:** nunca volver al fondo rojo entero; el pago siempre se nombra en la misma pantalla; el «No vayas» sigue visible cuando no hay pago.
+
+## C-VISTA-PREVIA-TIEMPO · La vista previa de una rama de viajes cabe en su tiempo (7 dic 2026) — todos los países
+
+- **Qué pasó:** la rama de la cancelación pagada se cortó dos veces a los 90 minutos sin ninguna prueba fallida: por tocar viajes corre además Perú, Carro y las pruebas S, y el recorrido de Comida quedó a la mitad.
+- **Qué se hizo:** el trabajo `pruebas` de `.github/workflows/vista-previa-rama.yml` tiene 120 minutos (330 con `[repetir-recorrido:`).
+- **Cómo se comprueba:** `apps/servidor/src/vistaPreviaGuion.test.ts` (en rojo con 90).
+- **Qué NO tocar:** no bajarlo de 120 sin medir cuánto tarda una rama que corre todos los recorridos.

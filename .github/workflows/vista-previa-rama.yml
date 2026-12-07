@@ -23,7 +23,8 @@ jobs:
     if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
     runs-on: ubuntu-latest
     # Con «[repetir-recorrido: N]» el recorrido de Comida se repite una vez detrás de otra: más tiempo.
-    timeout-minutes: ${{ contains(github.event.head_commit.message, '[repetir-recorrido:') && 330 || 90 }}
+    # 120 y no 90: una rama de viajes corre también Perú, Carro y las pruebas S (C-VISTA-PREVIA-TIEMPO).
+    timeout-minutes: ${{ contains(github.event.head_commit.message, '[repetir-recorrido:') && 330 || 120 }}
     env:
       VERSION: ${{ github.sha }}
     steps:
