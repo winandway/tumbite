@@ -1,4 +1,5 @@
 import { FotoConLupa } from './KycPiezas';
+import { T_PANICO } from './AvisoPanico';
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
 import { Hora } from './horario';
@@ -622,6 +623,8 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   });
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [sinPanico, setSinPanico] = useState(false);
+  const tp = enIdioma(T_PANICO, idioma);
   const [enviando, setEnviando] = useState(false);
   const v = b.valores;
   const servicio =
@@ -674,9 +677,11 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
     setEnviando(true);
     try {
       const moneda = v.moneda.trim().toUpperCase();
+      setSinPanico(false);
       const r = await pedir<{
         zona: { id: string; pais: string; moneda: string };
         estado: string;
+        sinResponsablePanico?: boolean;
       }>('POST', comida ? '/datos/admin/comida/ciudades' : '/datos/admin/viajes/ciudades', {
         ...(comida ? {} : { servicio }),
         zona: {
@@ -701,6 +706,8 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
           enPalabras(t.estados, String(r.estado)),
         ),
       );
+      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico: se pide antes de activar conductores.
+      setSinPanico(Boolean(r.sinResponsablePanico));
     } catch (x) {
       // Lo escrito se queda para corregirlo.
       setError(mensaje(x));
@@ -913,6 +920,11 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       {ok ? (
         <p className="texto-exito" role="status">
           {ok}
+        </p>
+      ) : null}
+      {sinPanico ? (
+        <p className="error-general" role="alert" data-testid="abrir-ciudad-sin-panico">
+          {tp.sinResponsable} {tp.irAZonas}
         </p>
       ) : null}
       <button type="submit" className="boton" disabled={!listo || enviando}>

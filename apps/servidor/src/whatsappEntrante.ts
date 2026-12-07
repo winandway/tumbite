@@ -10,6 +10,12 @@ import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
 import { type Persona, personaDeTelefono, sentenciaMensaje } from './camila/memoria';
+import {
+  RESPUESTAS_VERIFICAR,
+  codigoDelMensaje,
+  idiomaDelMensaje,
+  verificarDesdeWhatsapp,
+} from './verificarWhatsapp';
 
 /**
  * C-WHATSAPP-ENTRANTE (25 nov 2026, encargo de Richard por el coordinador) — todos los países.
@@ -199,6 +205,44 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
     const persona: Persona = await personaDeTelefono(db, para);
     const idioma = persona.idioma === 'en' ? 'en' : 'es';
     const texto = textoDe(m, idioma) || OTRO[idioma];
+    // C-CODIGO-LLEGA: «Mi código Divoox: 48213» confirma el celular de la cuenta con ESTE número (sin IA).
+    const codigoWa = m.type === 'text' ? codigoDelMensaje(texto) : null;
+    if (codigoWa) {
+      const v = await verificarDesdeWhatsapp(env, db, para, codigoWa);
+      const idiomaR = v.idioma ?? (persona.usuario_id ? idioma : idiomaDelMensaje(texto));
+      const respuesta = RESPUESTAS_VERIFICAR[v.resultado][idiomaR];
+      await db.batch([
+        sentenciaMensaje(db, {
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'persona',
+          // El código ya no sirve después, pero igual no queda escrito en el hilo.
+          texto: texto.replace(codigoWa, '•'.repeat(codigoWa.length)),
+        }),
+        sentenciaMensaje(db, {
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'camila',
+          texto: respuesta,
+          herramienta: 'verificar_whatsapp',
+        }),
+      ]);
+      const salida = await enviarPorCanal(
+        env,
+        db,
+        { ...persona, idioma: idiomaR },
+        'whatsapp',
+        respuesta,
+      );
+      if (!salida.enviado)
+        await guardarError(
+          db,
+          'WHATSAPP',
+          'whatsapp/verificar',
+          new Error(`la respuesta no salió: ${salida.motivo ?? 'sin motivo'}`),
+        ).catch(() => undefined);
+      return { wamid, resultado: 'atendido', persona: persona.id };
+    }
     if (m.type === 'text' && esBaja(texto)) {
       if (persona.usuario_id)
         await db

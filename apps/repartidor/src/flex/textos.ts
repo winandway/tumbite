@@ -74,6 +74,8 @@ export const TEXTOS_RUTA = {
     llamar: 'Llamar',
     llegue: 'Ya estacioné',
     elegirMapa: 'Elige la app de mapas',
+    recordamosMapa:
+      'La recordamos para la próxima. Puedes cambiarla en tu perfil, en «Navegar con».',
     fotoAnterior: 'Entrega anterior en esta puerta',
     dondeLoDejaste: '¿Dónde dejaste el paquete?',
     lugares: {
@@ -374,6 +376,8 @@ export const TEXTOS_RUTA = {
     llamar: 'Call',
     llegue: 'I’ve parked',
     elegirMapa: 'Choose a maps app',
+    recordamosMapa:
+      'We’ll remember it next time. You can change it in your profile, under “Navigate with.”',
     fotoAnterior: 'Earlier delivery at this door',
     dondeLoDejaste: 'Where did you leave the package?',
     lugares: {

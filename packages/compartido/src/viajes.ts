@@ -649,6 +649,12 @@ export type CotizacionViaje = {
    * solo si en la zona hay un conductor conectado que lo tenga cargado). Ausente = todos disponibles.
    */
   disponibles?: Partial<Record<import('./perfilPasajeros').MetodoPagoViaje, boolean>>;
+  /**
+   * C-SIN-CONDUCTORES-CERCA: Moto y Carro. `hay`: al menos un conductor de este servicio conectado
+   * cerca de la recogida (el radio y la frescura del despacho). Sin nadie, `otro` es el servicio
+   * (Moto ↔ Carro) que sí tiene a alguien cerca, o null. Ausente (envíos o apps viejas) = no se dice nada.
+   */
+  conductoresCerca?: { hay: boolean; otro: 'moto' | 'carro' | null } | null;
   /** C-PRECIO-ZONA: el precio es el fijo de la zona (etiqueta de ruta), no el calculado. */
   precioZona?: boolean;
   /** C-PRECIO-ZONA: el lugar de destino de la ruta («hasta»), para decirlo en la app. */

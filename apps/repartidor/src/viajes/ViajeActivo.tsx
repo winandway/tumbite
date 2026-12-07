@@ -1,4 +1,5 @@
 import { CuentaTarifa } from './CuentaTarifa';
+import { type TerceroOferta, textosTercero } from './tercero';
 import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
@@ -136,6 +137,11 @@ export type ViajeConductor = {
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
+  /** C-VIAJE-TERCERO: el viaje es para otra persona; quién lo pidió (paga) y si ya se cobró. */
+  paraOtro?: TerceroOferta | null;
+  pide_nombre?: string | null;
+  efectivo_cobrado?: boolean;
+  pago_movil_estado?: 'recibido' | 'no_recibido' | null;
 };
 
 /** Lo que devuelve el servidor al cerrar un viaje (el cobro final). */
@@ -445,8 +451,22 @@ export function ViajeActivo({
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
-  // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla).
-  const [pagoMovil, setPagoMovil] = useState<'recibido' | 'no_recibido' | null>(null);
+  // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla). En un
+  // viaje para otra persona se confirma ANTES de que suba (C-VIAJE-TERCERO), así que se recuerda.
+  const [pagoMovil, setPagoMovil] = useState<'recibido' | 'no_recibido' | null>(
+    viaje.paraOtro ? (viaje.pago_movil_estado ?? null) : null,
+  );
+  // C-VIAJE-TERCERO: en efectivo, «Cobré en efectivo» (a quien pidió) antes de empezar.
+  const tercero = viaje.paraOtro ?? null;
+  const tt = textosTercero(idioma);
+  const pide = viaje.pide_nombre ?? '';
+  const [cobre, setCobre] = useState(Boolean(viaje.efectivo_cobrado));
+  const antesDeSubir = viaje.estado === 'asignado' || viaje.estado === 'conductor_llego';
+  const pagoListoTercero = !tercero
+    ? true
+    : tercero.cobrarEfectivo
+      ? cobre
+      : !aCelular || pagoMovil === 'recibido';
   async function confirmarPagoMovil(recibido: boolean) {
     setError('');
     try {
@@ -623,7 +643,7 @@ export function ViajeActivo({
         {/* C-CODIGO-A-LA-VISTA: el código se pide arriba, sin bajar, con los intentos que quedan. */}
         {viaje.estado === 'conductor_llego' && conCodigo ? (
           <CodigoALaVistaDriver
-            titulo={t.avisoCodigo}
+            titulo={tercero ? tt.pideCodigo(tercero.nombre) : t.avisoCodigo}
             ayuda={t.codigoAyuda}
             error={error || null}
             intentos={
@@ -685,6 +705,60 @@ export function ViajeActivo({
             />
             {verChat ? <ChatPedido pedidoId={viaje.id} ruta={`/datos/viajes/${viaje.id}`} /> : null}
           </>
+        ) : null}
+        {tercero && antesDeSubir ? (
+          // C-VIAJE-TERCERO: quién viaja y cómo se paga, antes de que suba.
+          <View
+            testID="viaje-tercero"
+            style={{
+              borderWidth: 1,
+              borderColor: '#2a2a2a',
+              borderRadius: 12,
+              padding: 12,
+              gap: 8,
+            }}
+          >
+            <Text style={{ fontWeight: '800', color: C.secundario }}>{tt.pedidoPor(pide)}</Text>
+            {tercero.cobrarEfectivo ? (
+              <>
+                <Text style={{ color: C.secundario }}>{tt.cobrarEfectivo(pide)}</Text>
+                <Pressable
+                  onPress={() => setCobre((x) => !x)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: cobre }}
+                  testID="viaje-tercero-cobre"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+                >
+                  <View
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 6,
+                      borderWidth: 2,
+                      borderColor: cobre ? C.exito : '#6B7078',
+                      backgroundColor: cobre ? C.exito : '#fff',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {cobre ? <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text> : null}
+                  </View>
+                  <Text style={{ flex: 1, fontWeight: '800', color: C.secundario }}>
+                    {tt.cobre}
+                  </Text>
+                </Pressable>
+                {cobre ? null : (
+                  <Text style={{ color: '#666B73', fontSize: 13 }}>{tt.cobreAyuda(pide)}</Text>
+                )}
+              </>
+            ) : aCelular ? (
+              <Text style={{ color: C.secundario }}>{tt.pagoMovilAntes(tercero.nombre)}</Text>
+            ) : (
+              <Text testID="viaje-tercero-pagado" style={{ fontWeight: '800', color: C.exito }}>
+                {tt.yaPagado(tercero.nombre)}
+              </Text>
+            )}
+          </View>
         ) : null}
         {viaje.menor_nombre || viaje.viaje_fijo ? (
           // C-VIAJES-FIJOS: el viaje de un menor se recuerda en todo el viaje (y su PIN, al recogerlo).
@@ -799,7 +873,7 @@ export function ViajeActivo({
           pantalla hasta el deslizador) y tocarlo abre la navegación. */}
         <Pressable
           testID="viaje-mapa"
-          onPress={() => comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+          onPress={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
           accessibilityRole="button"
           accessibilityLabel={t.navegar}
           style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#2a2a2a' }}
@@ -841,7 +915,7 @@ export function ViajeActivo({
         {viaje.estado !== 'conductor_llego' && !enParada ? (
           <Boton
             texto={t.navegar}
-            alTocar={() => comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+            alTocar={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
             secundario
           />
         ) : null}
@@ -900,7 +974,7 @@ export function ViajeActivo({
                 <Text style={{ color: '#666B73', fontSize: 12 }}>{t.cascoAviso}</Text>
               </>
             ) : null}
-            {casco && (!conCodigo || pin.length === 4) ? (
+            {casco && (!conCodigo || pin.length === 4) && pagoListoTercero ? (
               // C-PASOS-DESLIZANDO: iniciar el viaje (o «recogí el paquete») se desliza.
               <AccionFija testID="accion-fija-viaje-iniciar">
                 <Deslizador
@@ -911,7 +985,12 @@ export function ViajeActivo({
                   accionLector={t.iniciar}
                   ocupado={enviando}
                   confirmar={t.confirmarIniciar}
-                  alConfirmar={() => paso('iniciar', conCodigo ? { pin } : {})}
+                  alConfirmar={() =>
+                    paso('iniciar', {
+                      ...(conCodigo ? { pin } : {}),
+                      ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
+                    })
+                  }
                 />
               </AccionFija>
             ) : null}
@@ -953,7 +1032,7 @@ export function ViajeActivo({
           </>
         ) : null}
         {/* C-PAGO-MOVIL-VIAJE: confirmación MANUAL de que el pago móvil llegó (nunca «del banco»). */}
-        {viaje.estado === 'en_curso' && aCelular ? (
+        {(viaje.estado === 'en_curso' || (tercero && antesDeSubir)) && aCelular ? (
           <View
             testID="viaje-pago-movil"
             style={{

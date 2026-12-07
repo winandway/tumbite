@@ -202,6 +202,16 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(libro, 'super-fondo');
     await libro.locator('button.exito').click();
     await expect(sp.getByTestId('agente-conciliacion')).toContainText('$200.00');
+    // C-PROMO-GERENTE: el equipo le carga 50 dólares de saldo promocional, aparte del fondo.
+    const promoAdmin = sp.getByTestId('agente-promo-admin');
+    await promoAdmin.locator('input[type="number"]').fill('50');
+    await promoAdmin
+      .locator('input:not([type="number"])')
+      .fill(idioma === 'es' ? 'Campaña de videos de diciembre' : 'December video campaign');
+    await promoAdmin.locator('button[type="submit"]').click();
+    await expect(sp.getByTestId('agente-promo-confirmar-admin')).toBeVisible();
+    await promoAdmin.locator('button.exito').click();
+    await expect(sp.getByTestId('agente-promo-queda')).toHaveText('$50.00', { timeout: 30_000 });
 
     // ── El agente: entra SOLO con su celular (C-AGENTE-SOLO-CELULAR), desde un celular de 375 px. ──
     // 375 px de ancho (el celular más chico común); el deslizador se mueve con el ratón.
@@ -401,6 +411,38 @@ for (const idioma of ['es', 'en'] as const) {
       await pa.evaluate(() => window.scrollBy(0, 160));
       await foto(pa, 'agente-caja-liquidar');
     }
+    // ── C-PROMO-GERENTE: el Gerente da 5 dólares de saldo promocional al conductor, con su motivo. ──
+    await pa
+      .locator('.agente-pestanas')
+      .getByRole('button', { name: idioma === 'es' ? 'Inicio' : 'Home' })
+      .click();
+    await expect(pa.getByTestId('agente-promo-disponible')).toHaveText('$50.00', {
+      timeout: 30_000,
+    });
+    await pa.getByTestId('agente-promo').scrollIntoViewIfNeeded();
+    await foto(pa, 'agente-promo-tarjeta');
+    await pa.getByTestId('agente-ir-promo').click();
+    const darPromo = pa.getByTestId('agente-promo-dar');
+    await darPromo.locator('input[type="tel"]').fill(telefonoEscrito);
+    await foto(pa, 'agente-promo-buscar');
+    await pa.getByTestId('agente-promo-buscar').click();
+    const fichaPromo = pa.getByTestId('agente-promo-ficha');
+    await expect(fichaPromo).toContainText(C.conductor, { timeout: 30_000 });
+    await fichaPromo.locator('input').first().fill('5');
+    await pa.getByTestId('agente-promo-ejemplos').getByRole('button').first().click();
+    await foto(pa, 'agente-promo-monto');
+    await pa.getByTestId('agente-promo-revisar').click();
+    await pa.getByTestId('agente-pin-promo').fill(PIN);
+    await foto(pa, 'agente-promo-confirmar');
+    await pa.getByTestId('agente-promo-dar-boton').click();
+    await expect(pa.getByTestId('agente-promo-listo')).toContainText('$5.00', { timeout: 30_000 });
+    await foto(pa, 'agente-promo-listo');
+    // No cuenta para la caja ni para la comisión: «Mi caja» sigue en lo vendido.
+    await pa
+      .locator('.agente-pestanas')
+      .getByRole('button', { name: idioma === 'es' ? 'Mi caja' : 'My register' })
+      .click();
+    await expect(pa.getByTestId('agente-caja-hoy')).toContainText('$10.00', { timeout: 30_000 });
     await pa.getByTestId('agente-cerrar-dia').click();
     await pa.getByTestId('agente-pin-cierre').fill(PIN);
     await foto(pa, 'agente-cierre');
@@ -455,7 +497,8 @@ for (const idioma of ['es', 'en'] as const) {
     const saldo = sql(
       `SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = '${conductor.usuario.id}' AND bolsillo = 'prepago'`,
     )[0]?.s;
-    expect(Number(saldo)).toBe(1_000);
+    // 10 dólares vendidos + 5 de saldo promocional (C-PROMO-GERENTE).
+    expect(Number(saldo)).toBe(1_500);
     expect(tel).toBeTruthy();
     // El conductor ve su cobro en el historial de la tarjeta.
     await pr.reload();

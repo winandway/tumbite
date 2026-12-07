@@ -24,6 +24,7 @@ import {
   Text,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
+import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
 import { useAlarmaOferta } from '../sonidoOferta';
@@ -78,6 +79,8 @@ export type OfertaViaje = {
   /** C-VIAJES-FIJOS: sale de un viaje fijo, y el nombre del menor si lleva a uno. */
   viajeFijo?: boolean;
   menor?: string | null;
+  /** C-VIAJE-TERCERO: el viaje es para otra persona (y, en efectivo, el nombre de quien paga). */
+  paraOtro?: (TerceroOferta & { pide?: string | null }) | null;
 };
 
 const distancia = (m: number, i: Idioma) =>
@@ -133,6 +136,7 @@ export function OfertaViajeModal({
     alRechazar();
   };
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
+  const tercero = lineasOfertaTercero(oferta.paraOtro, idioma, oferta.paraOtro?.pide ?? '');
   useEffect(() => {
     if (quedan === 0) alVencer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -310,6 +314,39 @@ export function OfertaViajeModal({
         </>
       }
     >
+      {tercero ? (
+        // C-VIAJE-TERCERO: quién viaja y si ya está pagado o se cobra en efectivo a quien pidió.
+        <View
+          testID="oferta-viaje-tercero"
+          style={{
+            borderWidth: 1,
+            borderColor: '#2a2a2a',
+            borderRadius: 10,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          <Text style={{ fontWeight: '800', color: C.secundario }}>{tercero.pasajero}</Text>
+          {tercero.pagado ? (
+            <View
+              testID="oferta-viaje-tercero-pagado"
+              style={{
+                alignSelf: 'flex-start',
+                backgroundColor: C.exito,
+                borderRadius: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{tercero.pago}</Text>
+            </View>
+          ) : (
+            <Text testID="oferta-viaje-tercero-efectivo" style={{ color: C.secundario }}>
+              {tercero.pago}
+            </Text>
+          )}
+        </View>
+      ) : null}
       {lineas.length ? (
         // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: confianza, viaje fijo y menor, arriba de todo.
         <View

@@ -57,39 +57,6 @@ export function sqlAptos(vista: string | undefined = VISTA, desde?: string): str
  */
 export const puedeTrabajarSql = (col: string) => `${col} IN (SELECT value FROM json_each(?))`;
 
-/**
- * Quiénes de los que tienen algo por decidir ya pueden trabajar: UNA lectura corta (solo esos, cada
- * parte por su índice de estado), para pasarla como lista a `puedeTrabajarSql`. La vista del reparto
- * para todos los conductores leería la tabla entera en cada vistazo.
- */
-const MS_MEMORIA_PUEDEN = 20_000;
-let memoriaPueden: { db: D1Database; en: number; lista: string } | null = null;
-/** Al decidir algo en Verificaciones, la próxima mirada recalcula (sin esperar los 20 s). */
-export const olvidarPuedenTrabajar = () => {
-  memoriaPueden = null;
-};
-export async function porDecidirQuePuedenTrabajar(
-  db: D1Database,
-  ahora = Date.now(),
-): Promise<string> {
-  // El panel mira la bandeja y el menú a menudo: el RESULTADO (nunca una promesa,
-  // C-SIN-PROMESA-COMPARTIDA) se guarda 20 s por base.
-  if (memoriaPueden && memoriaPueden.db === db && ahora - memoriaPueden.en < MS_MEMORIA_PUEDEN)
-    return memoriaPueden.lista;
-  const { results } = await db
-    .prepare(
-      `WITH por_decidir(id) AS MATERIALIZED (
-         SELECT usuario_id FROM kyc WHERE estado = 'pendiente'
-         UNION SELECT conductor_id FROM vehiculos WHERE estado = 'en_revision'
-         UNION SELECT conductor_id FROM conductor_documentos WHERE estado = 'pendiente')
-       SELECT DISTINCT conductor_id FROM (${sqlAptos(undefined, 'por_decidir')})`,
-    )
-    .all<{ conductor_id: string }>();
-  const lista = JSON.stringify(results.map((r) => r.conductor_id));
-  memoriaPueden = { db, en: ahora, lista };
-  return lista;
-}
-
 export type MotivoNoElegible =
   | 'sin_vehiculo_activo'
   | 'vehiculo_activo_sin_aprobar'

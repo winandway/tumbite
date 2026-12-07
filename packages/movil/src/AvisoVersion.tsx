@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, View } from 'react-native';
+import { AppState, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   type AppConVersion,
@@ -11,6 +11,7 @@ import {
   nombreApp,
   textosAvisoVersion,
 } from '@tumbite/compartido';
+import { abrirOtraApp } from './abrirOtraApp';
 import { almacenTelefono } from './almacen';
 import { Icono, Text } from './diseno';
 import { Modal } from './Hoja';
@@ -64,12 +65,13 @@ export function AvisoVersion({ app }: { app: AppConVersion }) {
   });
   if (!aviso || !versiones) return null;
   const tienda = enlaceTienda(versiones, Platform.OS) ?? versiones.tienda.android;
-  const abrir = () => void Linking.openURL(tienda).catch(() => undefined);
+  const abrir = () => abrirOtraApp(tienda);
 
   if (aviso.tipo === 'obligatorio')
     return (
       <Modal
         visible
+        transparent
         animationType="fade"
         onRequestClose={() => undefined}
         testID="aviso-version-obligatorio"

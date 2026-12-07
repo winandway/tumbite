@@ -1,4 +1,5 @@
 import { PuertaCiudad } from './PuertaCiudad';
+import { PuertaCelular } from './PuertaCelular';
 import { EnVivo } from './EnVivo';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
@@ -52,6 +53,7 @@ import { Menu } from './Menu';
 import { Productos } from './Productos';
 import { AdminRestaurantes } from './AdminRestaurantes';
 import { TabuladorGerente } from './TabuladorGerente';
+import { DatosEquipoGerente } from './DatosEquipoGerente';
 import { AdminDinero } from './AdminDinero';
 import { Resenas } from './Resenas';
 import { Anuncios } from './Anuncios';
@@ -94,6 +96,7 @@ import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
 import { SuperGerentesZona } from './SuperGerentesZona';
+import { SuperContratos } from './SuperContratos';
 import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 import { SuperCampana } from './SuperCampana';
 import { Marketing } from './Marketing';
@@ -240,6 +243,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/referrals') return <SuperReferidosEquipos idioma={idioma} />;
   // C-GERENTE-ZONA: un Gerente de Zona por zona; «Equipos de zona» (/lines) se retiró y lleva aquí.
   if (sub === '/zone-managers') return <SuperGerentesZona base={base} idioma={idioma} />;
+  // C-CONTRATO-FIRMA: los contratos de zona.
+  if (sub === '/contracts') return <SuperContratos idioma={idioma} />;
   if (sub === '/lines') return <Redirigir a={`${base}/zone-managers`} />;
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona (la ficha va por fichaAdmin).
   if (sub === '/zone-manager-applications')
@@ -545,7 +550,10 @@ export function PanelApp({ ruta }: { ruta: string }) {
     return (
       <SesionArmazon.Provider value={sesion}>
         <div className="pagina panel">
-          <PanelEmpresa ruta={ruta} idioma={idioma} />
+          {/* C-CODIGO-LLEGA: la cuenta de empresa también confirma su celular en la web. */}
+          <PuertaCelular activa idioma={idioma}>
+            <PanelEmpresa ruta={ruta} idioma={idioma} />
+          </PuertaCelular>
           {esRestaurante && <AyudaBurbuja idioma={idioma} />}
         </div>
       </SesionArmazon.Provider>
@@ -582,6 +590,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   if (ruta === '/panel/settings') contenido = configuracion;
   else if (!esAdmin && !esRestaurante && ruta === '/panel/zone-prices')
     contenido = <TabuladorGerente idioma={idioma} />;
+  else if (!esAdmin && !esRestaurante && ruta === '/panel/team-details')
+    contenido = <DatosEquipoGerente idioma={idioma} nombre={usuario.nombre} />;
   else if (usuario.rol === 'repartidor' && ruta === '/panel/earnings')
     // C-ALTA-COBROS-DENTRO: Driver abre aquí sus cobros (puente con la sesión ya iniciada).
     contenido = <Billetera usuario={usuario} idioma={idioma} />;
@@ -614,6 +624,15 @@ export function PanelApp({ ruta }: { ruta: string }) {
               valor=""
               detalle={t.tabuladorZonaAyuda}
               a="/panel/zone-prices"
+            />
+          ) : null}
+          {esGerenteZona ? (
+            <TarjetaMetrica
+              icono="myteam"
+              etiqueta={t.datosEquipo}
+              valor=""
+              detalle={t.datosEquipoAyuda}
+              a="/panel/team-details"
             />
           ) : null}
           <TarjetaMetrica
@@ -665,6 +684,13 @@ export function PanelApp({ ruta }: { ruta: string }) {
       <PuertaCiudad activa negocio={esRestaurante} idioma={idioma}>
         {contenido}
       </PuertaCiudad>
+    );
+  // C-CODIGO-LLEGA: la misma pantalla de confirmar el celular que las apps (código, WhatsApp y SMS).
+  if (!esAdmin)
+    contenido = (
+      <PuertaCelular activa idioma={idioma}>
+        {contenido}
+      </PuertaCelular>
     );
 
   return (
@@ -720,7 +746,7 @@ function ConAvisosEnVivo({
   children: React.ReactNode;
 }) {
   return activo ? (
-    <ProveedorAvisosEnVivo activo idioma={idioma}>
+    <ProveedorAvisosEnVivo activo idioma={idioma} base={base ?? null}>
       {/* C-PANICO-PANEL: un pánico sin atender suena y se ve en rojo aunque la pestaña esté detrás. */}
       {base ? <AlarmaPanico idioma={idioma} base={base} /> : null}
       {children}

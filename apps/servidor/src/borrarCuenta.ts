@@ -248,10 +248,14 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM duenos_negocio WHERE persona_id = ?').bind(u.id),
     // C-CAMPANA-SE-VACIA: hasta cuándo vio cada campana.
     db.prepare('DELETE FROM campana_vista WHERE usuario_id = ?').bind(u.id),
+    // C-GERENTE-CONTACTO: los datos que el Gerente dejó para su equipo (teléfono, pago móvil, dónde vende).
+    db.prepare('DELETE FROM gerente_contacto WHERE usuario_id = ?').bind(u.id),
     // C-VERIFICACIONES-EN-VIVO: el aviso al equipo de su verificación.
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
     db.prepare('DELETE FROM avisos_enviados WHERE usuario_id = ?').bind(u.id),
+    // C-AVISOS-PARA-TODOS: el permiso de avisos de su teléfono se va con la cuenta.
+    db.prepare('DELETE FROM avisos_permiso WHERE usuario_id = ?').bind(u.id),
     // C-MARKETING-AVISOS: las plantillas y el historial de avisos son de la empresa; se les quita
     // quién los escribió o los mandó, pero no se borran (el equipo los sigue usando).
     db.prepare('UPDATE plantillas_aviso SET creado_por = NULL WHERE creado_por = ?').bind(u.id),
@@ -274,6 +278,8 @@ export async function borrarCuenta(
     // 0.5b-2: sus llamados a conectarse y su baja de esos avisos.
     db.prepare('DELETE FROM llamados_conectarse WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_bajas WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM llamados_cliente_cerca WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM avisame_conductor WHERE cliente_id = ?').bind(u.id),
     // C-OCHO-ICONOS-SIEMPRE: sus «Avísame cuando llegue» (llevan su zona y su punto aproximado).
     db.prepare('DELETE FROM avisos_servicio WHERE usuario_id = ?').bind(u.id),
     // C-CUPON-DIVOOX: los códigos de regalo que agregó. Los usos quedan (son contabilidad) y solo
@@ -310,6 +316,14 @@ export async function borrarCuenta(
     db
       .prepare(
         'UPDATE viajes SET menor_nombre = NULL WHERE menor_nombre IS NOT NULL AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
+      )
+      .bind(u.id),
+    // C-VIAJE-TERCERO: el nombre y el celular de la persona para quien pidió un viaje se van con la cuenta.
+    db
+      .prepare(
+        `UPDATE viajes SET pasajero_nombre = NULL, pasajero_telefono = NULL
+          WHERE (pasajero_nombre IS NOT NULL OR pasajero_telefono IS NOT NULL)
+            AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)`,
       )
       .bind(u.id),
     db.prepare('DELETE FROM suscripciones_web WHERE usuario_id = ?').bind(u.id),

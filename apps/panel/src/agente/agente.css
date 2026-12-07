@@ -512,3 +512,107 @@
     white-space: nowrap;
   }
 }
+
+/* C-PROMO-GERENTE: el saldo promocional, aparte del saldo de venta. */
+.agente-promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.agente-promo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.agente-promo span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #666b73;
+}
+.agente-promo strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.agente-promo small {
+  font-size: 0.78rem;
+  color: #666b73;
+}
+.agente-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.agente-ejemplos .boton {
+  width: auto;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  min-height: 0;
+}
+.agente-ejemplos .boton.activo {
+  border-color: #101010;
+  background: #101010;
+  color: #fff;
+}
+#agente-promo-motivo {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #c9ccd1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  resize: vertical;
+}
+.agente-promo-foto label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.agente-promo-historial {
+  margin-top: 24px;
+}
+.agente-promo-historial ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agente-promo-historial li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #e3e4e6;
+}
+.agente-promo-historial li > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.agente-promo-historial small {
+  color: #666b73;
+  overflow-wrap: anywhere;
+}
+.agente-promo-historial .sale {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.agente-promo-historial .entra {
+  font-weight: 700;
+  color: #0a7a3c;
+  white-space: nowrap;
+}

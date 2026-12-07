@@ -23,7 +23,7 @@ export const VERSION_GRAPH = 'v21.0';
 
 /** Las páginas que NO se miden: el panel del equipo y lo privado (tickets, viaje compartido). */
 // Las mismas que RUTAS_PRIVADAS de app.ts (el seguimiento de una entrega también es privado).
-const SIN_MEDICION = ['/panel', '/t', '/ride', '/deliver', '/agent', '/agente'];
+const SIN_MEDICION = ['/panel', '/t', '/ride', '/deliver', '/agent', '/agente', '/contract'];
 
 export function seMide(ruta: string): boolean {
   const sinIdioma = ruta === '/es' || ruta.startsWith('/es/') ? ruta.slice(3) || '/' : ruta;

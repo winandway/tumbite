@@ -107,6 +107,11 @@ export type FichaKyc = {
     faltan: { clave: ClavePaso; quien: Quien }[];
     enEspera: boolean;
     /**
+     * C-KYC-UN-SOLO-LUGAR: puede trabajar DENTRO del plazo de papeles. Lo que le falta y cuándo vence:
+     * la lista dice «Faltan papeles · quedan N días» y qué.
+     */
+    plazo?: { venceEn: string | null; faltan: { clave: ClavePaso; quien: Quien }[] };
+    /**
      * C-GERENTE-ZONA: es Gerente de Zona. `faltan` solo trae identidad; con la identidad completa y sin
      * recibir viajes, `puede` es false y `faltan` vacío: el panel dice «Gerente de Zona» en vez de «Le falta».
      */
@@ -258,13 +263,30 @@ export function faltanDeBarra(b: Activacion): FichaKyc['luz']['faltan'] {
     .map((p) => ({ clave: p.clave, quien: p.quien }));
 }
 
-export function luzDeBarra(b: Activacion): FichaKyc['luz'] {
+/** C-KYC-UN-SOLO-LUGAR: lo que todavía le falta a quien ya trabaja dentro del plazo de papeles. */
+export function faltanEnPlazo(b: Activacion): FichaKyc['luz']['faltan'] {
+  if (!b.listo) return [];
+  let vehiculoNombrado = false;
+  return b.pasos
+    .filter((p) => p.enPlazo && p.estado !== 'hecho')
+    .filter((p) => {
+      if (!PASOS_VEHICULO.has(p.clave)) return true;
+      if (vehiculoNombrado) return false;
+      vehiculoNombrado = true;
+      return true;
+    })
+    .map((p) => ({ clave: p.clave, quien: p.quien }));
+}
+
+export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaKyc['luz'] {
+  const enPlazo = faltanEnPlazo(b);
   return {
     puede: b.listo,
     recibiendo: b.recibiendo,
     servicios: b.servicios,
     faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
+    ...(enPlazo.length ? { plazo: { venceEn, faltan: enPlazo } } : {}),
     ...(b.gerente ? { gerente: true } : {}),
   };
 }
@@ -542,9 +564,35 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       accion: d && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: d.id } : null,
     });
   }
+  // C-KYC-UN-SOLO-LUGAR: la licencia del OTRO vehículo que subió y nadie revisa (la de carro de quien
+  // trabaja en moto, el caso de Kriss y Jeferson). Lo que está «Por revisar» tiene que poder decidirse
+  // aquí: antes no tenía tarjeta y la persona se quedaba para siempre en la lista. No frena: es para el
+  // otro servicio.
+  const { results: otrasLic } = await db
+    .prepare(
+      `SELECT id, tipo FROM conductor_documentos
+        WHERE conductor_id = ? AND estado = 'pendiente'
+          AND tipo IN ('licencia_moto', 'licencia_conducir') AND tipo != ?
+        ORDER BY creado_en DESC LIMIT 1`,
+    )
+    .bind(id, e.tipoLicencia ?? '')
+    .all<{ id: string; tipo: string }>();
+  for (const o of otrasLic)
+    docs.push({
+      clave: 'licencia',
+      tipoLicencia: o.tipo,
+      estado: 'revision',
+      quien: 'equipo',
+      opcional: true,
+      frena: false,
+      fotos: [{ url: `/datos/admin/papeles-conductor/${encodeURIComponent(o.id)}/archivo` }],
+      ia: null,
+      motivo: '',
+      accion: { tipo: 'papel', id: o.id },
+    });
   return {
     pais: e.pais,
-    luz: luzDeBarra(barra),
+    luz: luzDeBarra(barra, g.estado === 'en_plazo' ? (g.venceEn ?? null) : null),
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
     vehiculos: barra.gerente ? [] : await vehiculosDeFicha(db, id, barra.listo),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
@@ -611,11 +659,23 @@ export async function lucesDeVarios(
 ): Promise<Record<string, FichaKyc['luz']>> {
   const lista = [...new Set(ids)].slice(0, 50);
   const r = new Map<string, FichaKyc['luz']>();
+  // C-KYC-UN-SOLO-LUGAR: cuándo vence el plazo de papeles de cada uno (una lectura para la página).
+  const vence = new Map<string, string>();
+  if (lista.length) {
+    const { results } = await db
+      .prepare(
+        `SELECT conductor_id AS id, vence_en FROM plazo_papeles
+          WHERE estado = 'en_plazo' AND conductor_id IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(JSON.stringify(lista))
+      .all<{ id: string; vence_en: string | null }>();
+    for (const x of results) if (x.vence_en) vence.set(x.id, x.vence_en);
+  }
   // De a diez, para no abrir cincuenta lecturas a la vez.
   for (let i = 0; i < lista.length; i += 10) {
     const lote = lista.slice(i, i + 10);
     const barras = await Promise.all(lote.map((id) => barraActivacion(db, id, env)));
-    lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!)));
+    lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!, vence.get(id) ?? null)));
   }
   return Object.fromEntries(r);
 }

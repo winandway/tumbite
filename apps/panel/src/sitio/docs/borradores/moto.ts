@@ -51,7 +51,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         explicacion: [
           'Después de ver el precio tocas «Continuar» y llegas a «Método de pago»: ahí ves el monto a pagar y eliges cómo pagas antes de solicitar. Está en su propia guía, «Elegir cómo pagas un viaje».',
           'Con tarjeta, apartamos el precio al pedir y lo cobramos al terminar. En efectivo, le pagas al conductor al llegar.',
-          'Donde existe el Pago Móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de Pago Móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale con «Aún no disponible para este viaje» y puedes pagar en efectivo.',
+          'Donde existe el Pago Móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de Pago Móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale apagada y dice por qué, y puedes pagar en efectivo.',
           'En Venezuela también puedes pagar con tu Saldo Divoox: si alcanza, pagas todo con saldo; si no, usas lo que tienes y el resto lo pagas en efectivo o por Pago Móvil. Está en la guía «Tu Saldo Divoox».',
           'En Venezuela todo lo que pagas en mano se ve en dólares y en bolívares: antes de confirmar, durante el viaje, al terminar y en tu recibo. La tasa queda fijada al pedir el viaje, así tú y tu conductor ven exactamente el mismo monto aunque la tasa cambie después; la app te dice qué tasa se usó y de qué día. Si tienes un regalo de Divoox, ves la diferencia que te toca pagar en las dos monedas. Si ese día no hay tasa disponible, la app lo dice y pagas en dólares.',
           'Cancelar es gratis mientras buscamos conductor y durante los primeros minutos después de que acepta. Después, la app te dice antes cuánto cuesta cancelar; ese cargo es para el conductor que fue a buscarte.',
@@ -79,12 +79,12 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         explicacion: [
           'Al tocar «Continuar» en Moto, Carro o Envíos llegas a «Método de pago». Arriba ves el monto a pagar en grande; en Venezuela, también en bolívares con la tasa del día y su fecha. De noche, en las ciudades con tarifa nocturna, ese monto ya la trae y debajo dice «Incluye la tarifa nocturna» con su porcentaje: tu Saldo Divoox se descuenta de ese total.',
           'Debajo ves las formas de pago de tu ciudad. En Venezuela: tu Saldo Divoox, Pago Móvil y efectivo. Con Pago Móvil le pagas al conductor y ves sus datos cuando acepta; con efectivo le pagas al terminar.',
-          'Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale con «Aún no disponible para este viaje» y la app elige efectivo por ti. No pierdes nada de lo que escribiste.',
+          'Si en ese momento no hay conductores cerca que reciban Pago Móvil, la opción sale apagada y dice por qué, y la app elige efectivo por ti. No pierdes nada de lo que escribiste.',
           'El botón «Solicitar» dice cuánto pagas en mano. Si algo cambió mientras elegías, la app te lo dice en la misma pantalla y puedes elegir otra forma de pago.',
         ],
         preguntas: [
           '¿Dónde elijo cómo pago el viaje?',
-          '¿Por qué Pago Móvil dice «Aún no disponible para este viaje»?',
+          '¿Por qué Pago Móvil sale apagado?',
           '¿Puedo pagar parte con saldo y parte en efectivo?',
         ],
         pasos: [
@@ -329,13 +329,13 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         explicacion: [
           'When you tap “Continue” on Moto, Car or Deliveries, you get to “Payment method.” At the top you see the amount to pay in large type. At night, in cities with a night fare, that amount already includes it and the line below says “Includes the night fare” with its percentage: your Divoox Balance comes off that total.',
           'Below it are the payment methods available in your city. In the United States: cash or card. With cash, you pay the driver when the ride ends; with a card, we hold the price when you request and charge it when the ride ends.',
-          'If a method can’t be used for a ride, it shows “Not available for this trip yet” and the app picks another one for you. Nothing you entered is lost.',
+          'If a method can’t be used for a ride, it’s turned off with the reason right below it, and the app picks another one for you. Nothing you entered is lost.',
           'The “Request” button shows what you’ll pay. If something changed while you were choosing, the app tells you on the same screen and you can pick another method.',
         ],
         preguntas: [
           'Where do I choose how to pay for a ride?',
           'Can I pay for a ride with a card?',
-          'What does “Not available for this trip yet” mean?',
+          'Why is a payment method turned off?',
         ],
         pasos: [
           'Choose your destination and check the price.',
@@ -545,7 +545,7 @@ const CAPTURAS: Record<Idioma, Record<string, Captura[]>> = {
       foto(
         'pago-sin-saldo',
         'es',
-        'Pago Móvil apagado con «Aún no disponible para este viaje» y Efectivo elegido.',
+        'Pago Móvil apagado con su razón debajo y Efectivo elegido.',
         'Si nadie cerca recibe Pago Móvil, la opción sale apagada.',
       ),
       foto(

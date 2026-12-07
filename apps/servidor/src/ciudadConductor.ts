@@ -3,7 +3,9 @@ import { asegurarCodigoRepartidor } from './cuentaPais';
 import { empezarPlazo } from './plazoPapeles';
 import { entrarAlUnicoGerente } from './equipoAutomatico';
 import { cobertura } from './territorio';
+import { heredarResponsablesPanico } from './panicoZona';
 import { ALTA_REPARTIDOR } from './zonaConductor';
+import { zonaRecibeConductores } from './zonaRecibeConductores';
 
 /**
  * C-PAIS-DE-LA-CUENTA (21 nov 2026): lo que depende de la ciudad del conductor se decide en cuanto
@@ -22,6 +24,14 @@ export async function alSaberseLaCiudad(
   // C-EQUIPO-UNICO-GERENTE: en una ciudad con UN solo Gerente de Zona, entra solo a su equipo.
   // Quien se registra con un código de equipo entra con ESE código (se aplica después), nunca por aquí.
   if (!opciones.conCodigo) await entrarAlUnicoGerente(env, db, usuarioId);
+  // C-PANICO-ANTES-DE-ACTIVAR: con su ciudad real (y su plazo) ya cuenta para la alarma de pánico; si
+  // su zona no tiene responsable, se copia el de la ciudad más cercana del mismo país. Nunca lo frena.
+  const ficha = await db
+    .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+    .bind(usuarioId)
+    .first<{ zona_id: string }>()
+    .catch(() => null);
+  if (ficha?.zona_id) await heredarResponsablesPanico(db, ficha.zona_id);
 }
 
 /**
@@ -45,6 +55,9 @@ export async function fijarZonaPorUbicacion(
   const aqui = await cobertura(db, lat, lng);
   const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
   if (!zona) return null;
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: la ubicación tampoco mete a un conductor en una zona que
+  // todavía no recibe conductores (sin su contacto de pánico donde se exige).
+  if (!(await zonaRecibeConductores(db, zona))) return null;
   const cuenta = await db
     .prepare('SELECT zona_id, lugar_pais FROM usuarios WHERE id = ?')
     .bind(usuarioId)

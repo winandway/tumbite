@@ -51,6 +51,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "avisos_permiso": [
+    "usuario_id",
+    "app",
+    "plataforma",
+    "estado",
+    "puede_preguntar",
+    "actualizado_en"
+  ],
   "plantillas_aviso": [
     "id",
     "nombre",
@@ -2711,6 +2719,44 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "creado_en"
   ],
+  "puntos_movimientos": [
+    "libro_id",
+    "repartidor_id",
+    "origen",
+    "operacion_id",
+    "pedido_id",
+    "comision_centavos",
+    "moneda",
+    "zona_id",
+    "centipuntos",
+    "anulado",
+    "motivo",
+    "hecho_en",
+    "creado_en"
+  ],
+  "puntos_valor": [
+    "zona_id",
+    "moneda",
+    "centavos_por_punto",
+    "autor_id",
+    "actualizado_en"
+  ],
+  "puntos_premios": [
+    "hito_puntos",
+    "premio_centavos",
+    "nivel_minimo",
+    "autor_id",
+    "actualizado_en"
+  ],
+  "puntos_auditoria": [
+    "id",
+    "repartidor_id",
+    "antes",
+    "despues",
+    "motivo",
+    "autor_id",
+    "creado_en"
+  ],
   "apelaciones_repartidor": [
     "id",
     "repartidor_id",
@@ -2747,7 +2793,32 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "canal",
     "referencia",
     "respaldo_en",
-    "sin_canal_en"
+    "sin_canal_en",
+    "wa_codigo_hash",
+    "wa_telefono",
+    "wa_creado_en",
+    "wa_intentos",
+    "wa_generados_hoy",
+    "wa_dia",
+    "wa_aparato"
+  ],
+  "verificar_whatsapp_fallos": [
+    "numero_hash",
+    "creado_en"
+  ],
+  "tandas_verificar_celular": [
+    "id",
+    "rol",
+    "estado",
+    "motivo",
+    "total",
+    "enviados",
+    "fallidos",
+    "omitidos",
+    "ultimo_id",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
   ],
   "envios_codigo_telefono": [
     "id",
@@ -3671,6 +3742,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ip",
     "creado_en"
   ],
+  "promo_gerente_libro": [
+    "id",
+    "agente_id",
+    "concepto",
+    "monto",
+    "pais",
+    "moneda",
+    "persona_id",
+    "persona_tipo",
+    "motivo",
+    "prueba",
+    "autor_id",
+    "referencia",
+    "creado_en"
+  ],
   "agentes_ciudad": [
     "zona_id",
     "activo",
@@ -4139,6 +4225,24 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vencido_en",
     "creado_en"
   ],
+  "campana_cupos": [
+    "zona_id",
+    "tipo",
+    "monto",
+    "cupo",
+    "vigencia_dias",
+    "encendido",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "campana_regalos_dados": [
+    "id",
+    "zona_id",
+    "tipo",
+    "usuario_id",
+    "monto",
+    "creado_en"
+  ],
   "canario_regalos": [
     "dia",
     "zona_id",
@@ -4221,6 +4325,25 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "conectado_en"
   ],
+  "llamados_cliente_cerca": [
+    "operacion_id",
+    "conductor_id",
+    "tanda",
+    "km",
+    "canal",
+    "creado_en"
+  ],
+  "avisame_conductor": [
+    "id",
+    "cliente_id",
+    "servicio_id",
+    "zona_id",
+    "lat",
+    "lng",
+    "creado_en",
+    "vence_en",
+    "avisado_en"
+  ],
   "llamados_bajas": [
     "usuario_id",
     "creado_en"
@@ -4261,6 +4384,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "acuerdo_aceptado_en",
     "creado_en"
   ],
+  "gerente_contacto": [
+    "usuario_id",
+    "telefono",
+    "whatsapp",
+    "grupo_url",
+    "venta_direccion",
+    "venta_lat",
+    "venta_lng",
+    "venta_horario",
+    "pm_banco",
+    "pm_telefono",
+    "pm_documento",
+    "formas_pago",
+    "actualizado_en",
+    "aviso_completar_en"
+  ],
   "gerente_liquidaciones": [
     "id",
     "gerente_id",
@@ -4300,5 +4439,35 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pct",
     "parte",
     "creado_en"
+  ],
+  "contratos": [
+    "id",
+    "zona_id",
+    "plantilla",
+    "datos",
+    "texto_final",
+    "huella",
+    "token_hash",
+    "descarga_hash",
+    "estado",
+    "visto_en",
+    "firmado_en",
+    "firma_nombre",
+    "firma_cedula",
+    "firma_correo",
+    "firma_celular",
+    "firma_ip",
+    "firma_aparato",
+    "firma_empresa",
+    "firma_rif",
+    "firma_imagen",
+    "contrafirmado_en",
+    "contrafirma_por",
+    "contrafirma_nombre",
+    "pdf_firmado",
+    "escaneo_papel",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
   ]
 };

@@ -945,7 +945,7 @@ export const SOPORTE: Record<Idioma, DocumentoLegal> = {
 export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   es: {
     titulo: 'Condiciones de las promociones de bienvenida',
-    actualizado: 'Actualizado: 30 de noviembre de 2026',
+    actualizado: 'Actualizado: 6 de diciembre de 2026',
     intro:
       'Estas son las condiciones de los regalos de bienvenida de Divoox: los 5 US$ de Saldo Divoox para cuentas nuevas y el regalo de primer viaje en Divoox Moto. Se suman a los Términos de uso.',
     secciones: [
@@ -955,6 +955,8 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
           'Al crear tu cuenta de cliente y confirmar tu número de celular con el código que te enviamos, recibes 5 US$ de Saldo Divoox, en las ciudades donde el regalo está activo. Te llega un aviso en la app con el monto y la fecha en que vence.',
           'Un regalo por persona, por número de celular y por teléfono, solo para cuentas nuevas. Vence a los 30 días de recibirlo. El Saldo Divoox de regalo se usa para pagar tus viajes en la app; no se cambia por dinero ni se transfiere a otra persona.',
           'La promoción tiene un presupuesto: cuando se acaba en una ciudad, el regalo deja de entregarse allí. Divoox puede anular los regalos obtenidos con cuentas duplicadas, números o teléfonos repetidos, viajes simulados o cualquier otro uso indebido.',
+          // C-FIN-BONO-12DIC: la fecha de fin (la misma que corta la entrega en el servidor).
+          'El regalo de bienvenida de 5 US$ termina el 12 de diciembre de 2026 a las 00:00, hora de Venezuela: las cuentas creadas desde ese momento ya no lo reciben.',
         ],
       },
       {
@@ -1006,7 +1008,7 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   },
   en: {
     titulo: 'Welcome promotion terms',
-    actualizado: 'Last updated: November 30, 2026',
+    actualizado: 'Last updated: December 6, 2026',
     intro:
       'These are the terms of the Divoox welcome gifts: the $5 of Divoox Balance for new accounts and the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.',
     secciones: [
@@ -1016,6 +1018,7 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
           'When you create your customer account and confirm your phone number with the code we send you, you get $5 of Divoox Balance, in the cities where the gift is active. You receive an in-app notification with the amount and the date it expires.',
           'One gift per person, per phone number and per device, for new accounts only. It expires 30 days after you receive it. The gift balance is used to pay for your rides in the app; it cannot be exchanged for cash or transferred to someone else.',
           'The promotion has a budget: when it runs out in a city, the gift is no longer given there. Divoox may void gifts obtained with duplicate accounts, repeated numbers or devices, simulated rides or any other misuse.',
+          'The $5 welcome gift ends on December 12, 2026 at 12:00 a.m. Venezuela time: accounts created from that moment on no longer receive it.',
         ],
       },
       {

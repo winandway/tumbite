@@ -17,7 +17,7 @@ import {
   resolverCodigo,
 } from '../programaReferidos';
 import { esEquipoDeGerente, esLinea, usarCodigoDeConductor } from '../lineas';
-import { equipoDelLider } from '../equipoLider';
+import { equipoDelLider, pedirQueSeConecte } from '../equipoLider';
 
 /**
  * C-REFERIDOS-EQUIPOS: las rutas del superadmin (programas y equipos), la página pública de una
@@ -186,6 +186,19 @@ programaReferidos.get('/repartidor/mi-equipo', async (c) => {
     gerente: await gerenteParaDriver(base(c), u.id, c.req.query('acuerdo') === '2'),
   });
 });
+
+/**
+ * C-EQUIPO-CONTACTAR: el Gerente le pide a un miembro desconectado de su equipo que se conecte (aviso
+ * «Hay una carrera esperando cerca de ti»). Solo su equipo; una vez cada 30 minutos por persona.
+ */
+programaReferidos.post(
+  '/repartidor/mi-equipo/:id/pedir-conexion',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    return c.json(await pedirQueSeConecte(c.env, base(c), u.id, c.req.param('id')));
+  },
+);
 
 /** Un conductor nuevo escribe el código con el que lo invitaron (si no lo puso al registrarse). */
 programaReferidos.post('/repartidor/invitacion', limiteIntentos(10, 60_000), async (c) => {

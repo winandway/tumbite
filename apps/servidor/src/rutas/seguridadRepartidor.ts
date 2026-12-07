@@ -6,6 +6,7 @@ import {
   smsDePanicoPermitido,
   marcarPanicoVisto,
   panicosSinAtender,
+  zonasConResponsableHeredado,
   zonasSinResponsable,
 } from '../panicoZona';
 import type { Env } from '../env';
@@ -193,9 +194,15 @@ seguridadRepartidor.post('/panico/:id/visto', async (c) => {
 seguridadRepartidor.get('/admin/panico/sin-atender', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  const [abiertos, sinResponsable] = await Promise.all([
+  const [abiertos, sinResponsable, heredado] = await Promise.all([
     panicosSinAtender(db),
     zonasSinResponsable(db),
+    // C-PANICO-ANTES-DE-ACTIVAR: las que tienen un responsable copiado de otra zona, por confirmar.
+    zonasConResponsableHeredado(db),
   ]);
-  return c.json({ ...abiertos, zonasSinResponsable: sinResponsable });
+  return c.json({
+    ...abiertos,
+    zonasSinResponsable: sinResponsable,
+    zonasResponsableHeredado: heredado,
+  });
 });

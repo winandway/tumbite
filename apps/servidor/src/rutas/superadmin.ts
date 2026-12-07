@@ -1,4 +1,5 @@
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
+import { SQL_SIN_VERIFICAR } from '../verificarCelularEnlace';
 import { cargoDeUsuario, esGerenteSql } from '../gerentesZona';
 import { exigirCorreoQueRecibe } from '../dominioCorreo';
 import { leerLugar, lugarDeFila } from '../lugarEspera';
@@ -499,6 +500,8 @@ superadmin.get('/admin/repartidores', async (c) => {
     filtros.push(
       'NOT EXISTS (SELECT 1 FROM miembros_equipo me WHERE me.usuario_id = u.id) AND NOT EXISTS (SELECT 1 FROM equipos el WHERE el.lider_id = u.id AND el.activo = 1)',
     );
+  // C-CODIGO-LLEGA: «Celular sin verificar» (la misma condición del contador y del envío a todos).
+  if (c.req.query('celular') === 'sin_verificar') filtros.push(`(${SQL_SIN_VERIFICAR})`);
   const lugarQ = (c.req.query('lugarId') ?? '').trim();
   if (/^[a-z]{2,4}:[A-Za-z0-9_-]{1,24}$/.test(lugarQ)) {
     filtros.push('u.lugar_id = ?');
@@ -937,6 +940,8 @@ superadmin.get('/admin/clientes', async (c) => {
   const valores: unknown[] = [];
   const cuentas = sqlFiltroCuentas(c.req.query('cuentas'));
   if (cuentas) filtros.push(cuentas);
+  // C-CODIGO-LLEGA: «Celular sin verificar» (la misma condición del contador y del envío a todos).
+  if (c.req.query('celular') === 'sin_verificar') filtros.push(`(${SQL_SIN_VERIFICAR})`);
   if (zona) {
     filtros.push('u.zona_id = ?');
     valores.push(zona);

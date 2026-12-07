@@ -5,9 +5,11 @@ import { MENSAJES_EN_REGALOS } from './mensajesEnRegalos';
 import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
+import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
+import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 
 /**
  * Los mensajes que el servidor le muestra a la persona, en inglés (el idioma principal de
@@ -30,6 +32,32 @@ export const MENSAJES_EN = new Map<string, string>([
     'Escribe la versión con tres números, como 0.1.52.',
     'Write the version with three numbers, like 0.1.52.',
   ],
+  // C-PANICO-ANTES-DE-ACTIVAR
+  [
+    'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
+    'This zone has no panic contact: add one before activating drivers.',
+  ],
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES y C-CUPOS-REGALO-ZONA
+  [
+    'Esta ciudad todavía no recibe conductores. Te avisamos apenas abra.',
+    "This city isn't taking drivers yet. We'll let you know as soon as it opens.",
+  ],
+  [
+    'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+    'This city is not taking drivers yet: it needs its panic contact (Zones).',
+  ],
+  ['Ese cupo no existe.', 'That quota does not exist.'],
+  [
+    'Ese regalo pasa el máximo permitido de Divoox por persona.',
+    'That gift is over the maximum Divoox allows per person.',
+  ],
+  // C-PUNTOS-POR-COMISION
+  ['Ese hito no existe.', 'That milestone does not exist.'],
+  [
+    'La moneda va en tres letras (USD, VES, COP, PEN).',
+    'The currency goes in three letters (USD, VES, COP, PEN).',
+  ],
+  ['El mes va como AAAA-MM.', 'The month goes as YYYY-MM.'],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
@@ -277,11 +305,13 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-PERMISOS-FINOS (MON-5): los del equipo interno viven en su propio archivo.
   ...MENSAJES_EN_EQUIPO,
   ...MENSAJES_EN_REGALOS,
+  ...MENSAJES_EN_CELULAR,
   ...MENSAJES_EN_SALDO_CLIENTE,
   ...MENSAJES_EN_LINEAS,
   ...MENSAJES_EN_CLASIFICAR,
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_BANNERS,
+  ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
@@ -738,6 +768,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'This request is missing its key. Please update the app.',
   ],
   ['Este viaje ya no está asignado a ti.', 'This trip is no longer assigned to you.'],
+  [
+    'Esta carrera ya no es tuya. No vayas a la recogida.',
+    'This ride is no longer yours. Don’t go to the pickup.',
+  ],
+  [
+    'Este envío ya no es tuyo. No vayas a la recogida.',
+    'This delivery is no longer yours. Don’t go to the pickup.',
+  ],
   ['Otro conductor ya tomó este viaje.', 'Another driver already took this trip.'],
   ['Este viaje ya no se puede soltar.', 'This trip can no longer be released.'],
   [
@@ -1716,6 +1754,28 @@ export const MENSAJES_EN = new Map<string, string>([
     'The recipient’s mobile number doesn’t look valid.',
   ],
   ['Ya tienes un envío en curso.', 'You already have a delivery in progress.'],
+  // C-VIAJE-TERCERO (6 dic 2026): el viaje para otra persona.
+  [
+    'Un envío no se pide para otra persona: pon sus datos en quien recibe.',
+    'A delivery isn’t requested for someone else: add their details as the recipient.',
+  ],
+  [
+    'El celular de la persona que viaja no parece válido. Revísalo o déjalo en blanco.',
+    'The rider’s phone number doesn’t look valid. Check it or leave it blank.',
+  ],
+  [
+    'Para pagar en efectivo tienes que estar en el punto de recogida. Si no estás ahí, elige saldo o pago móvil.',
+    'To pay in cash you need to be at the pickup point. If you’re not there, choose balance or another payment method.',
+  ],
+  [
+    'El viaje para otra persona se pide para ahora. Para reservar, pídelo cuando falte poco.',
+    'A ride for someone else is requested for now. To plan ahead, request it shortly before.',
+  ],
+  ['Este enlace ya no está activo.', 'This link is no longer active.'],
+  [
+    'Antes de empezar, cobra el viaje en efectivo y toca «Cobré en efectivo».',
+    'Before starting, collect the cash and tap “Cash collected”.',
+  ],
   ['Toma la foto del paquete antes de salir.', 'Take a photo of the package before you leave.'],
   ['Escribe el PIN de entrega.', 'Enter the delivery PIN.'],
   [
@@ -2835,6 +2895,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'The price expired. Get a new quote for the ride.',
   ],
   ['Ya tienes un viaje en curso.', 'You already have a ride in progress.'],
+  [
+    'El viaje ya empezó: ya no se puede cambiar de conductor.',
+    'The ride already started: you can’t change drivers anymore.',
+  ],
+  [
+    'Este viaje ya no tiene conductor asignado. Actualiza la pantalla.',
+    'This ride no longer has a driver assigned. Refresh the screen.',
+  ],
   ['Ese viaje no existe.', 'That ride doesn’t exist.'],
   [
     'El viaje ya empezó: ya no se puede cancelar desde la app.',
@@ -2941,6 +3009,24 @@ export const MENSAJES_EN = new Map<string, string>([
     'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
     'This driver did not allow automated review: a person reviews the plate.',
   ],
+  // C-GERENTE-CONTACTO: «Datos para mi equipo».
+  [
+    'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
+    'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',
+  ],
+  [
+    'Ese número no parece un teléfono válido.',
+    "That number doesn't look like a valid phone number.",
+  ],
+  ['Elige tu banco de la lista.', 'Pick your bank from the list.'],
+  [
+    'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
+    'Enter the ID or RIF with its letter, for example V-12345678.',
+  ],
+  [
+    'Solo un Gerente de Zona puede cargar los datos para su equipo.',
+    'Only a Zone Manager can enter the details for their team.',
+  ],
 ]);
 
 /** El idioma que pidió quien llama: «x-idioma» (apps y panel) o, si no viene, el del navegador. */
@@ -2960,6 +3046,20 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-VIAJE-TERCERO (6 dic 2026): los mensajes con el nombre de la persona o de quien pidió.
+  [
+    /^Para pagar en efectivo tienes que estar con (.+) cuando la recojan\. Si no, elige saldo o pago móvil\.$/,
+    (m) =>
+      `To pay in cash you need to be with ${m[1]} at pickup. If not, choose balance or another payment method.`,
+  ],
+  [
+    /^Antes de que (.+) suba, confirma que te llegó el pago móvil\.$/,
+    (m) => `Before ${m[1]} gets in, confirm you received the mobile payment.`,
+  ],
+  [
+    /^Antes de empezar, cobra el viaje en efectivo a (.+) y toca «Cobré en efectivo»\.$/,
+    (m) => `Before starting, collect the cash from ${m[1]} and tap “Cash collected”.`,
+  ],
   // C-INGLES-LIMITE (2 dic 2026): los errores por fila de la importación de Flex.
   [
     /^Ya existe un envío con la referencia «(.+)»\.$/,

@@ -73,6 +73,37 @@ BEGIN
   INSERT INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia)
   VALUES ('al-anula-' || NEW.venta_id, NEW.agente_id, 'deuda', -NEW.monto, 'venta_anulada', 'venta-anulada:' || NEW.venta_id);
 END`,
+  // C-PROMO-GERENTE (6 dic 2026): el saldo promocional del Gerente nunca queda en negativo (ni por dos
+  // toques a la vez): dar o retirar más de lo que hay se frena en la base, no solo en el código.
+  `CREATE TRIGGER IF NOT EXISTS promo_gerente_no_negativo
+BEFORE INSERT ON promo_gerente_libro
+WHEN NEW.monto < 0 AND (SELECT COALESCE(SUM(p.monto), 0) FROM promo_gerente_libro p
+                         WHERE p.agente_id = NEW.agente_id AND p.moneda = NEW.moneda) + NEW.monto < 0
+BEGIN
+  SELECT RAISE(ABORT, 'saldo promocional: no alcanza');
+END`,
+  // Lo anotado no se cambia ni se borra: es el registro de quién dio qué, cuándo y por qué.
+  `CREATE TRIGGER IF NOT EXISTS promo_gerente_no_cambia
+BEFORE UPDATE ON promo_gerente_libro
+BEGIN
+  SELECT RAISE(ABORT, 'saldo promocional: lo anotado no se cambia');
+END`,
+  `CREATE TRIGGER IF NOT EXISTS promo_gerente_no_borra
+BEFORE DELETE ON promo_gerente_libro
+BEGIN
+  SELECT RAISE(ABORT, 'saldo promocional: lo anotado no se borra');
+END`,
+  // Darlo a un conductor acredita su saldo para comisiones (bolsillo prepago, que nunca se retira en
+  // efectivo ni pasa a ganancias) en la MISMA sentencia. Sin fila en ventas_saldo_agente ni en
+  // agente_libro: no es una venta del Gerente.
+  `CREATE TRIGGER IF NOT EXISTS promo_gerente_acredita_conductor
+AFTER INSERT ON promo_gerente_libro
+WHEN NEW.concepto = 'entrega' AND NEW.persona_tipo = 'conductor'
+BEGIN
+  INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+  VALUES ('lib-promo-' || NEW.id, NEW.persona_id, 'prepago', NEW.pais, NEW.moneda, -NEW.monto,
+          'carga_promocional', 'promo-gerente:' || NEW.id, 'agente:' || NEW.agente_id);
+END`,
 ];
 
 export const DISPARADORES_AGENTE = ESQUEMA_AGENTES.map(

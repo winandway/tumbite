@@ -5,6 +5,7 @@ import { disparadoresPresentes } from './canarioLecturas';
 import { presupuestoVueltaPruebas, saludVueltasPruebas } from './vueltaPruebas';
 import { CARPETA_PAGINAS, DOMINIO_PRINCIPAL, esDominioViejo, redireccionDominio } from './dominio';
 import { rewardsSombra } from './rewards/rutas';
+import { puntosAdmin } from './rutas/puntos';
 import { guardarError, saludErrores } from './errores';
 import { saludBandeja } from './internacional/bandeja';
 import { finanzasAdmin } from './finanzas/rutasAdmin';
@@ -114,6 +115,7 @@ import { buscar } from './rutas/buscar';
 import { demanda } from './rutas/demanda';
 import { avisos } from './rutas/avisos';
 import { marketing } from './rutas/marketing';
+import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
@@ -128,6 +130,7 @@ import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { saldoConductores } from './rutas/saldoConductores';
 import { regaloTodas } from './rutas/regaloTodas';
+import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
 import { programaReferidos } from './rutas/programaReferidos';
@@ -158,6 +161,7 @@ import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
 import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
+import { gerenteContacto } from './gerenteContacto';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -182,11 +186,8 @@ import { lugares } from './rutas/lugares';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
-import {
-  PIEZAS_DE_OPERACION,
-  olvidarPuedenTrabajar,
-  saludAprobadosNoElegibles,
-} from './aprobadosNoElegibles';
+import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
+import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
 import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
 import { ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
@@ -206,6 +207,7 @@ import { comunicacionesRutas } from './rutas/comunicaciones';
 import { gastosRutas } from './rutas/gastos';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
+import { verificarCelularAdmin } from './rutas/verificarCelularAdmin';
 import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
@@ -271,7 +273,7 @@ app.use('/datos/*', presupuestoVueltaPruebas);
 // lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
 app.use('/datos/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET') olvidarPuedenTrabajar();
+  if (c.req.method !== 'GET') olvidarQuienesPuedenTrabajar();
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {
@@ -376,6 +378,8 @@ export const RUTAS_PRIVADAS = [
   '/t/',
   '/ride/',
   '/deliver/',
+  // C-CONTRATO-FIRMA: el enlace privado de un contrato.
+  '/contract/',
   '/panel',
   '/agent',
   '/manager',
@@ -406,6 +410,8 @@ app.use('/datos/cuentas/restablecer', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/telefono/codigo', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/codigo', limiteIntentos(5, 60_000));
 app.use('/datos/cuentas/telefono/verificar', limiteIntentos(10, 60_000));
+// C-CODIGO-LLEGA: «Verificar por WhatsApp» (además del tope de códigos por cuenta al día).
+app.use('/datos/cuentas/telefono/whatsapp', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/verificar', limiteIntentos(10, 60_000));
 app.use('/datos/equipo-interno/invitacion/*', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/mi-restaurante/fotos', limiteIntentos(30, 60_000));
@@ -1021,6 +1027,8 @@ app.route('/datos', gastosRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);
+// C-CODIGO-LLEGA: el enlace para confirmar el celular (a una persona o en tanda lenta).
+app.route('/datos', verificarCelularAdmin);
 app.route('/datos', historialDineroRutas);
 app.route('/datos', rezagadosRutas);
 app.route('/datos', whatsappFaltaRutas);
@@ -1058,6 +1066,8 @@ app.route('/datos', buscar);
 app.route('/datos', demanda);
 app.route('/datos', avisos);
 app.route('/datos', marketing);
+// C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
+app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
 app.route('/datos', perfilConductor);
@@ -1081,6 +1091,7 @@ app.route('/datos', viajesPasajero);
 app.route('/datos', preciosZona);
 // C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
 app.route('/datos', tabuladorZona);
+app.route('/datos', gerenteContacto);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
 app.route('/datos', cancelacionesAdmin);
@@ -1141,6 +1152,8 @@ app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
 app.route('/datos', saldoConductores);
 app.route('/datos', regaloTodas);
+// C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).
+app.route('/datos', cuposCampanaRutas);
 app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
 app.route('/datos', programaReferidos);
@@ -1176,6 +1189,7 @@ app.route('/datos', flexRecargasLocalesAdmin);
 app.route('/datos', excepcionesConciliacion);
 // Divoox Rewards · Fase 2: lectura del modo sombra (solo admin y solo en pruebas).
 app.route('/datos', rewardsSombra);
+app.route('/datos', puntosAdmin);
 
 app.onError(async (err, c) => {
   // Cada mensaje sale en el idioma de quien pidió (el inglés es el principal).

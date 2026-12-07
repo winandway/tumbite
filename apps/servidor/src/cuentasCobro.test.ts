@@ -5,7 +5,7 @@ import { enmascarar } from './internacional/cuentasCobro';
 
 /** B.5: cuentas del repartidor para transferencias del cliente (C-CUENTAS-COBRO). */
 describe('cuentas de cobro del repartidor (C-CUENTAS-COBRO)', () => {
-  it('el alta exige la contraseña, avisa por correo, deja historial y entra en vigor a las 24 h (o antes si el equipo la confirma)', async () => {
+  it('el alta exige la contraseña, avisa por correo, deja historial; la primera vale ya y el reemplazo de una vigente espera 24 h (o antes si el equipo la confirma)', async () => {
     const enviados: string[] = [];
     usarTransporteCorreo(async (_e, init) => {
       enviados.push((JSON.parse(String(init.body)) as { subject: string }).subject);
@@ -34,7 +34,8 @@ describe('cuentas de cobro del repartidor (C-CUENTAS-COBRO)', () => {
       rep.token,
     );
     expect(ok.estado).toBe(201);
-    expect(ok.datos.cuenta.vigente).toBe(false);
+    // C-PAGO-MOVIL-VALE-YA: la primera cuenta vale al instante.
+    expect(ok.datos.cuenta.vigente).toBe(true);
     expect(enviados.some((s) => /cuenta de cobro|payout account/i.test(s))).toBe(true);
     const lista = await m.llamar('GET', '/datos/repartidor/cuentas-cobro', undefined, rep.token);
     expect(lista.datos.cuentas).toHaveLength(1);
@@ -57,6 +58,18 @@ describe('cuentas de cobro del repartidor (C-CUENTAS-COBRO)', () => {
       rep.token,
     );
     expect(otra.estado).toBe(201);
+    // Reemplaza una que ya valía: espera sus 24 h.
+    expect(otra.datos.cuenta.vigente).toBe(false);
+    await m.llamar('PATCH', `/datos/admin/cuentas-cobro/${otra.datos.cuenta.id}`, {}, admin.token);
+    const confirmada = await m.llamar(
+      'GET',
+      '/datos/repartidor/cuentas-cobro',
+      undefined,
+      rep.token,
+    );
+    expect(
+      confirmada.datos.cuentas.find((c: { id: string }) => c.id === otra.datos.cuenta.id),
+    ).toMatchObject({ vigente: true, verificacion: 'confirmada' });
     const final = await m.llamar('GET', '/datos/repartidor/cuentas-cobro', undefined, rep.token);
     expect(final.datos.cuentas.filter((c: { activa: boolean }) => c.activa)).toHaveLength(1);
     expect(

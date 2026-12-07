@@ -4,6 +4,7 @@ import { nuevoId } from './cripto';
 import {
   type NombreAviso,
   type Servicio,
+  plantillaParaMandar,
   envioAvisoEnMeta,
   plantillaAviso,
   textoAviso,
@@ -110,6 +111,8 @@ export async function guardarAjustesAvisos(db: D1Database, a: AjustesAvisos) {
 
 /** El servicio está encendido en esa ciudad. */
 export function encendidoEn(a: AjustesAvisos, servicio: Servicio, zonaId: string | null) {
+  // C-CODIGO-LLEGA: «confirma tu celular» no es un aviso de pedido; tiene su propio interruptor.
+  if (servicio === 'cuenta') return false;
   if (!new Map(Object.entries(a.servicios)).get(servicio)) return false;
   return !(
     zonaId && (new Map(Object.entries(a.apagadosPorZona)).get(zonaId) ?? []).includes(servicio)
@@ -166,10 +169,15 @@ export async function avisarPorWhatsapp(
       .first<{ idioma: string | null }>();
     if (!persona) return 'sin_permiso';
     const idioma: 'es' | 'en' = persona.idioma === 'en' ? 'en' : 'es';
-    const def = plantillaAviso(p.aviso, idioma);
     const wf = await import('./whatsappFalta');
-    const estado = await wf.estadoDePlantilla(db, def);
-    if (!wf.plantillaUsable(estado)) return 'plantilla_no_aprobada';
+    // C-PLANTILLA-UTILITY: la variante transaccional si Meta ya la aprobó como UTILITY; si no, la vieja.
+    const def = await plantillaParaMandar(
+      p.aviso,
+      idioma,
+      (d) => wf.estadoDePlantilla(db, d),
+      wf.plantillaUsable,
+    );
+    if (!def) return 'plantilla_no_aprobada';
     const permiso = (await wf.consentimientos(db, [p.usuarioId])).get(p.usuarioId);
     if (!permiso?.ok || !permiso.para) return 'sin_permiso';
     const hoy = await db

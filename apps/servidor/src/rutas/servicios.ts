@@ -44,6 +44,7 @@ import {
   serviciosQuePidenEdad,
   sincronizarEdad,
 } from '../edadYDocumento';
+import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
@@ -2329,6 +2330,16 @@ export async function decidirVehiculo(
     ).catch((e: unknown) => console.error('vehículos: encender los servicios del vehículo', e));
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
   if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, antes.conductor_id);
+  // C-PANICO-ANTES-DE-ACTIVAR: aprobar nunca se frena; si su zona quedó sin responsable de pánico, se
+  // copia el de la ciudad más cercana del mismo país (la ficha lo avisaba antes y pide confirmarlo).
+  if (d.estado === 'aprobado') {
+    const ficha = await db
+      .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+      .bind(antes.conductor_id)
+      .first<{ zona_id: string }>()
+      .catch(() => null);
+    if (ficha?.zona_id) await heredarResponsablesPanico(db, ficha.zona_id);
+  }
   // C-PLAZO-SIN-TITULO: dentro del plazo ya pudo quedar en uso estando en revisión; «activo» dice si
   // quedó en uso, no si lo puso esta llamada.
   const enUso =

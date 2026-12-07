@@ -107,6 +107,7 @@ import { borrarCuenta } from '../borrarCuenta';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { guardarConsentimientoSms } from '../sms';
 import { TELEFONO_DIEZ } from '../esquema';
+import { pedirCodigoWhatsapp, whatsappEntranteDisponible } from '../verificarWhatsapp';
 import { mensajeYaTienesCuenta } from '../mensajesYaTienesCuenta';
 import {
   TelefonoInvalido,
@@ -192,6 +193,13 @@ const esquemaCambiarCorreo = z.object({
   clave: z.string().min(1, { error: 'Escribe tu contraseña para confirmar.' }).max(200),
 });
 const esquemaConfirmar = z.object({ token: z.string().min(20).max(200) });
+// C-AVISOS-PARA-TODOS: el estado del permiso de avisos que manda la app del celular.
+const esquemaPermisoAvisos = z.object({
+  estado: z.enum(['concedido', 'negado', 'sin_preguntar']),
+  puedePreguntar: z.boolean(),
+  plataforma: z.enum(['ios', 'android', 'web', 'desconocida']).default('desconocida'),
+});
+
 const esquemaDispositivo = z.object({
   token: z.string().regex(/^(ExponentPushToken|ExpoPushToken)\[[\w-]+\]$/, {
     error: 'Ese token de avisos no es válido.',
@@ -1047,6 +1055,31 @@ export function dispositivoSinCambios(
   );
 }
 
+/**
+ * C-AVISOS-PARA-TODOS (6 dic 2026) — todos los países. La app dice el estado del permiso de avisos de
+ * este teléfono (concedido, negado o sin preguntar) cuando cambia. Una fila por cuenta y app; si llega
+ * igual, no se escribe nada (presupuesto de escrituras).
+ */
+cuentas.post('/avisos-permiso', async (c) => {
+  const u = exigir(c);
+  const d = await leerCuerpo(c, esquemaPermisoAvisos);
+  const app = papelDeLaApp(c.req.header('x-tumbite-app')) ?? 'desconocida';
+  await base(c)
+    .prepare(
+      `INSERT INTO avisos_permiso (usuario_id, app, plataforma, estado, puede_preguntar)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(usuario_id, app) DO UPDATE SET plataforma = excluded.plataforma,
+         estado = excluded.estado, puede_preguntar = excluded.puede_preguntar,
+         actualizado_en = datetime('now')
+       WHERE avisos_permiso.estado IS NOT excluded.estado
+          OR avisos_permiso.puede_preguntar IS NOT excluded.puede_preguntar
+          OR avisos_permiso.plataforma IS NOT excluded.plataforma`,
+    )
+    .bind(u.id, app, d.plataforma, d.estado, d.puedePreguntar ? 1 : 0)
+    .run();
+  return c.json({ ok: true });
+});
+
 cuentas.delete('/dispositivo', async (c) => {
   const u = exigir(c);
   const d = await leerCuerpo(c, esquemaDispositivo);
@@ -1208,7 +1241,8 @@ cuentas.post('/restablecer', async (c) => {
         'codigo',
         409,
       );
-    await comprobarCodigo(db, u.id, d.codigo);
+    // Recuperar: el celular ya está confirmado en ESTA cuenta (sin la regla de «un número, una cuenta»).
+    await comprobarCodigo(db, u.id, d.codigo, { unico: false });
     await db.batch([
       db
         .prepare('UPDATE usuarios SET clave_hash = ? WHERE id = ?')
@@ -1745,6 +1779,8 @@ cuentas.get('/telefono', async (c) => {
           ...(await estadoCodigo(db, u.id)),
           // C-CODIGO-CANALES: si se puede pedir por SMS cuando no llega por WhatsApp.
           smsDisponible: e164 ? (await canalesPara(c.env, db, e164)).includes('sms') : false,
+          // C-CODIGO-LLEGA: «Verificar por WhatsApp» (la persona nos escribe; no depende de que le llegue).
+          whatsappVerificar: await whatsappEntranteDisponible(c.env),
         }
       : null,
   });
@@ -1786,6 +1822,24 @@ cuentas.post('/telefono/verificar', async (c) => {
       (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
     );
   return c.json({ ok: true, ...(yaConfirmado ? { yaConfirmado: true } : {}) });
+});
+
+/**
+ * C-CODIGO-LLEGA (6 dic 2026): «Verificar por WhatsApp». Devuelve el código corto y el enlace que abre
+ * WhatsApp hacia el número oficial con «Mi código Divoox: X» ya escrito. El celular se confirma cuando
+ * ese mensaje entra por el aviso de Meta desde el número de la cuenta (verificarWhatsapp.ts); la
+ * pantalla se entera sola mirando GET /telefono.
+ */
+cuentas.post('/telefono/whatsapp', async (c) => {
+  const u = exigir(c);
+  const r = await pedirCodigoWhatsapp(
+    c.env,
+    base(c),
+    u.id,
+    u.idioma === 'en' ? 'en' : 'es',
+    await huellaAparato(c.req.header('x-aparato')),
+  );
+  return c.json({ ok: true, ...r });
 });
 
 /**
