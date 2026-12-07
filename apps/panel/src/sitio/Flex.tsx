@@ -9,7 +9,27 @@ import { Enlace } from '../Enlace';
  * Estados Unidos (Novi, Michigan). En inglés la sección del pago no enseña el cobro contra entrega
  * (allá no existe): enseña la recarga con tarjeta y la parada sin nada que cobrar.
  */
-const img = (n: string, i: Idioma) => `/flex/${n}-${i}.webp`;
+/**
+ * C-PAQUETE-DIETA (7 dic 2026): las capturas que también usan las guías de Docs se sirven UNA sola vez,
+ * desde public/docs (antes iban copiadas idénticas en public/flex y engordaban el paquete del sitio).
+ * En public/flex quedan solo las que no están en Docs. Exportado para su candado.
+ */
+export const FLEX_EN_DOCS = new Set([
+  'app-mis-paquetes',
+  'destinatario-confirmar',
+  'driver-mis-rutas',
+  'driver-ruta',
+  'panel-claves',
+  'panel-etiquetas',
+  'panel-nuevo-envio',
+  'panel-pedir-ubicacion',
+  'panel-rutas',
+  'panel-ubicacion-app',
+  'rastreo',
+]);
+export const imgFlex = (n: string, i: Idioma) =>
+  FLEX_EN_DOCS.has(n) ? `/docs/flex-${n}-${i}.webp` : `/flex/${n}-${i}.webp`;
+const img = imgFlex;
 /** Las capturas de celular se muestran a tamaño de celular (no estiradas al ancho). */
 const deCelular = (n: string) => /^(destinatario|rastreo|driver|app)-/.test(n);
 
