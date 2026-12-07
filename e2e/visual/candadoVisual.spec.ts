@@ -89,7 +89,11 @@ async function quieta(p: Page) {
       new Promise((r) => setTimeout(r, 10_000)),
     ]);
     // Y que el navegador las haya pintado.
-    await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
+    // (con tope: una imagen de un mapa de terceros que nunca termina no puede colgar la prueba).
+    await Promise.race([
+      Promise.all(imgs.map((i) => i.decode().catch(() => undefined))),
+      new Promise((r) => setTimeout(r, 10_000)),
+    ]);
   });
 }
 
@@ -745,7 +749,7 @@ function cotizacionEjemplo() {
     },
     total: 450,
     tarifaServicio: 0,
-    venceEn: '2026-12-01T21:00:00.000Z',
+    venceEn: '2026-12-01 21:00:00',
     dePrueba: false,
     metodosPago: ['efectivo', 'tarjeta'],
     disponibles: { efectivo: true, tarjeta: true },
@@ -899,8 +903,7 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
           ofertas: [
             {
               operacionId: VIAJE_EJEMPLO,
-              ganancia: 450,
-              total: 450,
+              gananciaCentavos: 450,
               comisionDivoox: 0,
               moneda: 'USD',
               expiraEn: '2026-12-01T20:10:00.000Z',
