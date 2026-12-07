@@ -1,5 +1,6 @@
 import { sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
+import { heredarResponsablesPanico } from './panicoZona';
 
 /**
  * C-ZONA-SE-ABRE-SOLA (6 dic 2026, Richard: «donde quiera que haya una moto, ya tiene que encenderse»).
@@ -163,5 +164,8 @@ export async function abrirZonasDeConductores(db: D1Database): Promise<{ creadas
     await asignarConductores(db, pais, ciudad, id);
     creadas.push({ id, nombre: ciudad, conductores: Number(g.conductores ?? 0) });
   }
+  // C-PANICO-ANTES-DE-ACTIVAR: una ciudad que se abre sola con conductores no queda sin responsable de
+  // pánico: se copia el de la ciudad más cercana del mismo país (el panel pide confirmarlo).
+  if (creadas.length) await heredarResponsablesPanico(db);
   return { creadas };
 }

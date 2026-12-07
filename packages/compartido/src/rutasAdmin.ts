@@ -126,6 +126,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-FECHA-GUARDADA: la fecha de nacimiento escrita a mano (con motivo y auditoría).
   'PUT /admin/conductores/:id/fecha-nacimiento': 'repartidores.gestionar',
   'GET /admin/conductores/:id/ciudades-destino': 'repartidores.ver',
+  // C-PANICO-ANTES-DE-ACTIVAR: si su zona tiene responsable de pánico (solo lee).
+  'GET /admin/conductores/:id/panico-zona': 'repartidores.ver',
   // C-REGRESO-PASAJERO (25 nov 2026): la ciudad base del conductor y los números del regreso por país.
   'GET /admin/conductores/:id/ciudad-base': 'repartidores.ver',
   'PUT /admin/conductores/:id/ciudad-base': 'repartidores.gestionar',
@@ -773,6 +775,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/usuarios/:id/lugar': ficha('persona'),
   'PUT /admin/conductores/:id/fecha-nacimiento': ficha('repartidor'),
   'GET /admin/conductores/:id/ciudades-destino': ficha('repartidor'),
+  'GET /admin/conductores/:id/panico-zona': ficha('repartidor'),
   'GET /admin/conductores/:id/ciudad-base': ficha('repartidor'),
   'PUT /admin/conductores/:id/ciudad-base': ficha('repartidor'),
   'GET /admin/regreso/ajustes': CONFIG,

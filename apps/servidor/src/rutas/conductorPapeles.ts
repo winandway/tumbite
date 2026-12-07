@@ -13,6 +13,8 @@ import type { Env } from '../env';
 import { guardarFoto } from '../fotoLimpia';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { heredarResponsablesPanico } from '../panicoZona';
+import { telefonoE164 } from '../sms';
 import { MAX_DOC_BYTES, estadoDelConductor } from './servicios';
 import { paisDelConductor } from '../paisConductor';
 import { anotarDecisionHumana } from './verificacionConductor';
@@ -275,8 +277,15 @@ conductorPapeles.get('/admin/conductores/:id/ciudades-destino', async (c) => {
   const id = c.req.param('id');
   const actual = await paisDelConductor(db, id);
   const { results } = await db
-    .prepare('SELECT id, nombre, pais FROM zonas WHERE activa = 1 ORDER BY pais, nombre')
-    .all<{ id: string; nombre: string; pais: string | null }>();
+    .prepare(
+      'SELECT id, nombre, pais, responsable_telefono FROM zonas WHERE activa = 1 ORDER BY pais, nombre',
+    )
+    .all<{
+      id: string;
+      nombre: string;
+      pais: string | null;
+      responsable_telefono: string | null;
+    }>();
   const acceso = accesoDe(c);
   const ciudades = results
     .filter((z) => z.id !== actual.zona_id)
@@ -289,8 +298,37 @@ conductorPapeles.get('/admin/conductores/:id/ciudades-destino', async (c) => {
           { zona: z.id, pais: z.pais, servicio: null },
         ),
     )
-    .map((z) => ({ id: z.id, nombre: z.nombre, pais: z.pais ?? 'US' }));
+    .map((z) => ({
+      id: z.id,
+      nombre: z.nombre,
+      pais: z.pais ?? 'US',
+      // C-PANICO-ANTES-DE-ACTIVAR: el panel avisa ANTES de pasar a alguien a una ciudad sin responsable.
+      sinResponsablePanico: !telefonoE164(z.responsable_telefono),
+    }));
   return c.json({ actual: { zonaId: actual.zona_id, pais: actual.pais }, ciudades });
+});
+
+/**
+ * C-PANICO-ANTES-DE-ACTIVAR: la ficha del conductor (Verificaciones y su ficha) avisa ANTES de aprobarlo
+ * si su zona no tiene responsable de pánico, o si el que tiene se copió de otra zona. Solo lee.
+ */
+conductorPapeles.get('/admin/conductores/:id/panico-zona', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare(
+      `SELECT z.id, z.nombre, z.responsable_telefono AS t, f.nombre AS de
+         FROM repartidores r JOIN zonas z ON z.id = r.zona_id
+         LEFT JOIN zonas f ON f.id = z.responsable_heredado_de AND z.responsable_heredado_de <> ''
+        WHERE r.usuario_id = ?`,
+    )
+    .bind(c.req.param('id'))
+    .first<{ id: string; nombre: string; t: string | null; de: string | null }>();
+  if (!f) return c.json({ zona: null });
+  return c.json({
+    zona: { id: f.id, nombre: f.nombre },
+    sinResponsable: !telefonoE164(f.t),
+    heredadoDe: f.de ?? '',
+  });
 });
 
 conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
@@ -499,7 +537,10 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
       undefined,
       409,
     );
-  return c.json({ zonaId: zona.id, codigo });
+  // C-PANICO-ANTES-DE-ACTIVAR: cambiar de ciudad nunca se frena; si quedó sin responsable, se hereda
+  // el de la ciudad más cercana del mismo país y el panel lo dice.
+  const heredado = (await heredarResponsablesPanico(db, zona.id)).find((h) => h.zonaId === zona.id);
+  return c.json({ zonaId: zona.id, codigo, responsableHeredadoDe: heredado?.deNombre ?? '' });
 });
 
 conductorPapeles.post('/conductor/papeles', async (c) => {

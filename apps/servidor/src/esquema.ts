@@ -311,6 +311,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-PANICO-ZONA (16 nov 2026): la persona responsable de la zona que recibe el SMS de pánico.
   ['zonas', 'responsable_nombre', "TEXT NOT NULL DEFAULT ''"],
   ['zonas', 'responsable_telefono', "TEXT NOT NULL DEFAULT ''"],
+  // C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026): de qué zona se copió el responsable (vacío = el propio).
+  ['zonas', 'responsable_heredado_de', "TEXT NOT NULL DEFAULT ''"],
   // C-OPCIONES-ANIDADAS: la opción abre otro grupo del mismo plato (combo → bebida → tamaño).
   ['opciones', 'abre_grupo_id', 'TEXT'],
   // C-CHAT-FOTOS: foto dentro del chat del pedido (privada, en chat/<pedido>/…).

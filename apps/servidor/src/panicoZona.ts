@@ -7,6 +7,7 @@ import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
 import { correoNoDePruebaSql } from './correosDePrueba';
+import { ErrorDatos } from './validar';
 
 /**
  * C-PANICO-ZONA (16 nov 2026, piloto de El Vigía y Tucaní; aplica a todos los países).
@@ -450,12 +451,8 @@ export async function panicosSinAtender(db: D1Database) {
  * real, sí.
  */
 export const ZONA_REVISION_TIENDAS = 'VE-ZZ-REVIEW';
-const SQL_ZONAS_CON_CONDUCTORES_REALES = `
-  SELECT z.id, z.nombre, z.responsable_telefono AS t
-    FROM zonas z
-   WHERE z.activa = 1
-     AND z.id <> ?
-     AND EXISTS (
+/** Hay al menos un conductor REAL que puede trabajar en la zona `z` (C-PANICO-SOLO-REALES). */
+const CONDUCTOR_REAL_EN_ZONA = `EXISTS (
            SELECT 1 FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
             WHERE r.zona_id = z.id
               AND u.es_prueba = 0
@@ -466,7 +463,13 @@ const SQL_ZONAS_CON_CONDUCTORES_REALES = `
                             WHERE v.conductor_id = r.usuario_id AND v.estado = 'aprobado')
                    OR EXISTS (SELECT 1 FROM plazo_papeles pp
                                WHERE pp.conductor_id = r.usuario_id AND pp.estado = 'en_plazo'
-                                 AND pp.vence_en > datetime('now'))))
+                                 AND pp.vence_en > datetime('now'))))`;
+const SQL_ZONAS_CON_CONDUCTORES_REALES = `
+  SELECT z.id, z.nombre, z.responsable_telefono AS t
+    FROM zonas z
+   WHERE z.activa = 1
+     AND z.id <> ?
+     AND ${CONDUCTOR_REAL_EN_ZONA}
    LIMIT 500`;
 const zonasConConductoresReales = (db: D1Database) =>
   db
@@ -494,4 +497,139 @@ export async function saludPanicoZonas(db: D1Database): Promise<'ok' | 'error'> 
 export async function zonasSinResponsable(db: D1Database) {
   const { results } = await zonasConConductoresReales(db);
   return results.filter((z) => !telefonoE164(z.t)).map((z) => ({ id: z.id, nombre: z.nombre }));
+}
+
+/**
+ * C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026, Gerencia) — todos los países. El aviso de «zona sin responsable
+ * de pánico» tiene que llegar ANTES de que la salud se ponga en rojo (el 6 dic, VE-AGUABLANCA,
+ * VE-CAJASECA y VE-NUEVABOLIVIA se abrieron con conductores y sin responsable: la salud dio 503 y frenó
+ * toda publicación). Criterio:
+ * - Se frena la CONFIGURACIÓN, nunca a un conductor. Encender una ciudad (Zonas, abrir Moto/Carro o
+ *   Comida en Países y servicios) o borrarle el teléfono, cuando ya tiene conductores reales y quedaría
+ *   sin responsable, se rechaza con el pedido del teléfono (409, casilla `responsableTelefono`). Sin
+ *   conductores reales todavía, se enciende y el panel avisa.
+ * - Aprobar un conductor, cambiarlo de ciudad, que elija su ciudad o que una ciudad se abra sola
+ *   (C-ZONA-SE-ABRE-SOLA) nunca se frena: si su zona quedó sin responsable, se copia el de la ciudad más
+ *   cercana del mismo país que sí tiene (lo mismo que hizo el equipo a mano), queda marcado como
+ *   heredado y el panel pide confirmarlo o poner el de la zona.
+ */
+export const MENSAJE_SIN_RESPONSABLE_PANICO =
+  'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.';
+
+/** ¿Esta zona (activa o no) tiene al menos un conductor real? (la zona de las tiendas nunca cuenta) */
+export async function zonaTieneConductoresReales(db: D1Database, zonaId: string): Promise<boolean> {
+  const z = await db
+    .prepare(
+      `SELECT (${CONDUCTOR_REAL_EN_ZONA}) AS reales FROM zonas z WHERE z.id = ? AND z.id <> ?`,
+    )
+    .bind(zonaId, ZONA_REVISION_TIENDAS)
+    .first<{ reales: number }>();
+  return Number(z?.reales ?? 0) === 1;
+}
+
+/** ¿Esta zona tiene conductores reales y ningún responsable con teléfono válido? */
+export async function zonaConConductoresSinResponsable(
+  db: D1Database,
+  zonaId: string,
+): Promise<boolean> {
+  return (
+    (await zonaSinTelefonoPanico(db, zonaId)) && (await zonaTieneConductoresReales(db, zonaId))
+  );
+}
+
+/** ¿La zona no tiene responsable de pánico con teléfono válido? (para el aviso del panel) */
+export async function zonaSinTelefonoPanico(db: D1Database, zonaId: string): Promise<boolean> {
+  const z = await db
+    .prepare('SELECT responsable_telefono AS t FROM zonas WHERE id = ?')
+    .bind(zonaId)
+    .first<{ t: string | null }>();
+  return Boolean(z) && zonaId !== ZONA_REVISION_TIENDAS && !telefonoE164(z?.t);
+}
+
+const zonaActiva = async (db: D1Database, zonaId: string) =>
+  Boolean(await db.prepare('SELECT 1 FROM zonas WHERE id = ? AND activa = 1').bind(zonaId).first());
+
+/** Antes de encender una zona: con conductores reales y sin responsable, no se enciende. */
+export async function exigirResponsableAlActivar(db: D1Database, zonaId: string) {
+  if (await zonaConConductoresSinResponsable(db, zonaId))
+    throw new ErrorDatos(MENSAJE_SIN_RESPONSABLE_PANICO, 'responsableTelefono', 409);
+}
+
+export type ResponsableHeredado = { zonaId: string; deZonaId: string; deNombre: string };
+
+/**
+ * Red de seguridad: a cada zona activa con conductores reales y sin responsable le copia el de la zona
+ * activa más cercana del mismo país que sí tiene teléfono válido, y lo marca como heredado. Escribe
+ * solo cuando falta. Nunca rompe a quien la llama.
+ */
+export async function heredarResponsablesPanico(
+  db: D1Database,
+  soloZona?: string | null,
+): Promise<ResponsableHeredado[]> {
+  try {
+    // Con una zona dada (el conductor que se acaba de ubicar), solo se mira esa: es una lectura.
+    const faltan =
+      soloZona === undefined
+        ? await zonasSinResponsable(db)
+        : soloZona &&
+            (await zonaActiva(db, soloZona)) &&
+            (await zonaConConductoresSinResponsable(db, soloZona))
+          ? [{ id: soloZona }]
+          : [];
+    const hechos: ResponsableHeredado[] = [];
+    for (const z of faltan) {
+      const destino = await db
+        .prepare('SELECT pais, lat, lng FROM zonas WHERE id = ?')
+        .bind(z.id)
+        .first<{ pais: string; lat: number; lng: number }>();
+      if (!destino) continue;
+      const { results } = await db
+        .prepare(
+          `SELECT id, nombre, responsable_nombre AS n, responsable_telefono AS t FROM zonas
+            WHERE upper(pais) = upper(?) AND activa = 1 AND id <> ? AND id <> ?
+              AND responsable_telefono <> ''
+            ORDER BY (lat - ?) * (lat - ?) + (lng - ?) * (lng - ?) LIMIT 20`,
+        )
+        .bind(
+          destino.pais,
+          z.id,
+          ZONA_REVISION_TIENDAS,
+          destino.lat,
+          destino.lat,
+          destino.lng,
+          destino.lng,
+        )
+        .all<{ id: string; nombre: string; n: string; t: string }>();
+      const fuente = results.find((f) => telefonoE164(f.t));
+      if (!fuente) continue;
+      const r = await db
+        .prepare(
+          `UPDATE zonas SET responsable_nombre = ?, responsable_telefono = ?, responsable_heredado_de = ?
+            WHERE id = ?`,
+        )
+        .bind(fuente.n, telefonoE164(fuente.t), fuente.id, z.id)
+        .run();
+      if (Number(r.meta?.changes ?? 0))
+        hechos.push({ zonaId: z.id, deZonaId: fuente.id, deNombre: fuente.nombre });
+    }
+    if (hechos.length) {
+      olvidarSaludPanico();
+      console.warn('pánico: responsable heredado', JSON.stringify(hechos));
+    }
+    return hechos;
+  } catch (e) {
+    console.error('pánico: no se pudo heredar el responsable', e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
+/** Las zonas activas cuyo responsable se copió de otra y el equipo todavía no confirmó. */
+export async function zonasConResponsableHeredado(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT z.id, z.nombre, f.nombre AS de FROM zonas z LEFT JOIN zonas f ON f.id = z.responsable_heredado_de
+        WHERE z.activa = 1 AND z.responsable_heredado_de <> '' LIMIT 500`,
+    )
+    .all<{ id: string; nombre: string; de: string | null }>();
+  return results.map((z) => ({ id: z.id, nombre: z.nombre, de: z.de ?? '' }));
 }

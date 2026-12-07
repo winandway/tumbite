@@ -185,25 +185,79 @@ export async function enviarCodigoWhatsapp(
 export const SEGUNDOS_ENTREGA_WHATSAPP = 30;
 
 /**
- * C-WHATSAPP-ENTREGA (23 nov 2026, Gerencia): WhatsApp se da por bueno SOLO con entregas vistas. El
- * último código por WhatsApp de la última media hora cuenta como avería si el proveedor lo rechazó,
- * si el aviso de Meta dijo «failed», o si pasaron más de SEGUNDOS_ENTREGA_WHATSAPP sin «delivered»
- * (por ejemplo, sin webhook). Mientras haya avería, el código sale directo por SMS; a la media hora se
- * vuelve a intentar UNA vez por WhatsApp.
+ * C-WHATSAPP-ENTREGA (23 nov 2026, Gerencia): WhatsApp se da por bueno SOLO con entregas vistas.
+ * Mientras haya avería, el código sale directo por SMS; a la media hora se vuelve a intentar UNA vez
+ * por WhatsApp.
+ *
+ * C-WHATSAPP-AVERIA-REAL (6 dic 2026, Gerencia) — todos los países. Un solo mensaje que no llega a UN
+ * destinatario no es avería del canal: un código a un número sin WhatsApp (Meta 131026 «Message
+ * undeliverable») o un «sent» viejo sin «delivered» (el celular sin conexión, normal en Venezuela)
+ * pusieron la salud en 503 y frenaron toda publicación. Ahora, mirando los WhatsApp de la última media
+ * hora del más nuevo al más viejo:
+ * - una entrega vista («delivered» o «read») dice que el canal anda: no hay avería;
+ * - un error del lado nuestro o de Meta (el proveedor rechazó el envío, o «failed» con un código que no
+ *   es del destinatario: credenciales, plantilla, cuota, caída de Meta) es avería enseguida;
+ * - un fallo del destinatario (`CODIGOS_META_DEL_DESTINATARIO`) o un «sent» sin entregar pasados
+ *   SEGUNDOS_ENTREGA_WHATSAPP solo cuenta si se repite SEGUIDO con FALLOS_SEGUIDOS_AVERIA personas
+ *   distintas (así también se ve un webhook caído: nada llega a «delivered»);
+ * - lo que todavía está dentro de su espera no dice nada.
+ * El código de esa persona igual sale por SMS de respaldo (anotarEstadosWhatsapp y el reloj); lo que
+ * cambia es que los demás siguen recibiendo por WhatsApp.
  */
+export const FALLOS_SEGUIDOS_AVERIA = 3;
+/**
+ * Códigos de la Cloud API de Meta que son problema del número que recibe, no del canal (lista pública
+ * de códigos de error de WhatsApp Cloud API): 131026 mensaje no entregable (sin WhatsApp, versión
+ * vieja, no aceptó los términos), 131021 destinatario igual al remitente, 131030 número fuera de la
+ * lista permitida, 131047 fuera de la ventana de 24 horas de esa persona, 131049 Meta no lo entregó a
+ * esa persona (tope por persona), 131050 la persona dejó de recibir mensajes de la empresa y 130472
+ * número dentro de un experimento de Meta.
+ */
+export const CODIGOS_META_DEL_DESTINATARIO = new Set([
+  '131026',
+  '131021',
+  '131030',
+  '131047',
+  '131049',
+  '131050',
+  '130472',
+]);
+/** El código de Meta va al principio de entrega_error («131026 Message undeliverable»). */
+export const fallaDelDestinatario = (entregaError: string | null | undefined) =>
+  CODIGOS_META_DEL_DESTINATARIO.has(/^\s*(\d+)/.exec(entregaError ?? '')?.[1] ?? '');
+
+type FilaEntrega = {
+  estado: string;
+  entrega: string | null;
+  entrega_error: string | null;
+  quien: string;
+  viejo: number;
+};
+export function averiaEnEntregas(filas: FilaEntrega[]): boolean {
+  const personas = new Set<string>();
+  for (const f of filas) {
+    if (f.entrega === 'delivered' || f.entrega === 'read') return false;
+    if (f.estado === 'error') return true;
+    if (f.entrega === 'failed') {
+      if (!fallaDelDestinatario(f.entrega_error)) return true;
+    } else if (Number(f.viejo) !== 1) continue;
+    personas.add(f.quien);
+    if (personas.size >= FALLOS_SEGUIDOS_AVERIA) return true;
+  }
+  return false;
+}
+
 export async function whatsappConAveria(db: D1Database): Promise<boolean> {
-  const f = await db
+  const r = await db
     .prepare(
-      `SELECT estado, entrega,
+      `SELECT estado, entrega, entrega_error, COALESCE(usuario_id, id) AS quien,
               creado_en < datetime('now', '-${SEGUNDOS_ENTREGA_WHATSAPP} seconds') AS viejo
          FROM sms_enviados WHERE proveedor IN ('whatsapp_meta','whatsapp_twilio')
-          AND creado_en >= datetime('now', '-30 minutes') ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
+          AND creado_en >= datetime('now', '-30 minutes') ORDER BY creado_en DESC, rowid DESC LIMIT 50`,
     )
-    .first<{ estado: string; entrega: string | null; viejo: number }>()
+    .all<FilaEntrega>()
     .catch(() => null);
-  if (!f) return false;
-  if (f.estado === 'error' || f.entrega === 'failed') return true;
-  return Number(f.viejo) === 1 && f.entrega !== 'delivered' && f.entrega !== 'read';
+  return averiaEnEntregas(r?.results ?? []);
 }
 
 /** C-WHATSAPP-ENTREGA: la firma del aviso de Meta (X-Hub-Signature-256 = sha256 HMAC del cuerpo crudo). */
