@@ -397,6 +397,33 @@ describe('C-CODIGO-LLEGA · el enlace para verificar y el envío a todos', () =>
     return { m, admin, ids };
   }
 
+  it('si Meta pasó la plantilla vieja a promoción, sale la de «confirmar cuenta» ya aprobada como utilidad', async () => {
+    const llamadas = simularMetaPlantillas(
+      () => new Response(JSON.stringify({ messages: [{ id: 'wamid.enlace2' }] })),
+    );
+    const { m, admin, ids } = await conGente(1);
+    const { guardarEstadoPlantilla } = await import('../whatsappFalta');
+    const poner = (nombre: string, categoria: string) =>
+      guardarEstadoPlantilla(m.DB, nombre, 'es', {
+        estado: 'APPROVED',
+        categoria,
+        motivo: null,
+        fuente: 'equipo',
+      });
+    await poner('divoox_verificar_celular', 'MARKETING');
+    await poner('divoox_confirmar_cuenta', 'UTILITY');
+    const r = await m.llamar(
+      'POST',
+      `/datos/admin/usuarios/${ids[0]}/telefono/enlace`,
+      {},
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(llamadas).toEqual([
+      { para: '13055551000', plantilla: 'divoox_confirmar_cuenta', boton: 'app' },
+    ]);
+  });
+
   it('a una persona: sale la plantilla con el botón a la app del cliente y queda en su registro', async () => {
     const llamadas = simularMetaPlantillas(
       () => new Response(JSON.stringify({ messages: [{ id: 'wamid.enlace1' }] })),
