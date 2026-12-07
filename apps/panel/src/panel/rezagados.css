@@ -264,7 +264,14 @@
   gap: 8px;
 }
 .wa-plantillas code {
-  word-break: break-all;
+  /* C-PANEL-CELULAR: un nombre de plantilla largo no se parte en dos renglones; se recorta con «…» y
+     el nombre entero queda en el globo (title). */
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 /* C-ASIGNAR-EQUIPO: la lista de equipos de Gerente en la ventana «Asignar a un equipo». */

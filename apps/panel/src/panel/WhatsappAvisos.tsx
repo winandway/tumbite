@@ -303,7 +303,7 @@ export function WhatsappAvisos({ idioma }: { idioma: Idioma }) {
       <ul className="wa-plantillas" data-testid="whatsapp-avisos-plantillas">
         {[...porNombre.entries()].map(([nombre, ps]) => (
           <li key={nombre}>
-            <code>{nombre}</code>
+            <code title={nombre}>{nombre}</code>
             {ps[0]?.imagen ? <span className="pista"> · {t.conFoto}</span> : null}{' '}
             {ps.map((p) => (
               <Insignia key={p.idioma} tono={tonoDe(p.estado?.estado)}>

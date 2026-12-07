@@ -9588,3 +9588,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - No quitar `exigirViajeSuyo` / `miOperacion` / el código `viaje_no_es_tuyo`: Driver lo usa para poner la pantalla roja.
 - No cambiar los nombres de plantillas `divoox_driver_sigues_en_camino` y `divoox_driver_carrera_ya_no_es_tuya` (Meta las aprueba por nombre). Las viejas `divoox_driver_sin_ubicacion` y `divoox_driver_viaje_quitado` quedan retiradas.
 - No meter la pantalla roja dentro de la hoja ni en un Modal: va por encima de todo, antes del aviso de IA.
+
+## C-PLANTILLA-NOMBRE-CABE (6 dic 2026) — todos los países
+
+- **Qué se rompió:** en Configuración → WhatsApp, a 375 px, el nombre largo de la plantilla `divoox_driver_carrera_ya_no_es_tuya` se partía en dos renglones (`word-break: break-all`) y el recorrido del panel en celular dejó main en rojo tras d0543c8529.
+- **Qué se hizo:** el nombre va en un solo renglón, recortado con «…» (`.wa-plantillas code` en `rezagados.css`), y entero en el globo (`title`).
+- **Cómo comprobar:** `npx vitest run apps/panel/src/panel/plantillaNombreCabe.test.ts` (rojo sin el arreglo) y `e2e/recorrido/panelCelular.spec.ts`.
+- **Qué NO tocar:** no volver a `break-all` ni `overflow-wrap: anywhere` en los nombres de plantilla.
