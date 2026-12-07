@@ -10018,3 +10018,44 @@ body.modo-tableta .cabecera {
     position: static;
   }
 }
+
+/* C-CONTRATO-FIRMA (6 dic 2026): las tablas de ejemplos de ganancia del contrato. */
+.contrato-tabla {
+  overflow-x: auto;
+  margin: 4px 0 14px;
+  border: 1px solid #d9dbe0;
+  border-radius: 10px;
+}
+.contrato-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.contrato-tabla th,
+.contrato-tabla td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #ececef;
+}
+.contrato-tabla thead th {
+  background: #f6f6f7;
+  color: #101010;
+  font-weight: 600;
+}
+.contrato-tabla tbody th {
+  font-weight: 400;
+  color: #101010;
+}
+.contrato-tabla td {
+  min-width: 7.5em;
+  text-align: right;
+}
+.contrato-tabla thead th:not(:first-child) {
+  text-align: right;
+}
+.contrato-tabla tbody tr:last-child th,
+.contrato-tabla tbody tr:last-child td {
+  border-bottom: 0;
+}

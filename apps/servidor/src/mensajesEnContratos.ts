@@ -3,6 +3,9 @@
  * la sección del panel). Se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_CONTRATOS: [string, string][] = [
+  ['Ponle nombre al ejemplo.', 'Give the example a name.'],
+  ['El nombre del ejemplo no lleva «|».', 'The example name can’t include «|».'],
+  ['Van hasta dos ejemplos.', 'Up to two examples.'],
   ['Escribe el RIF de la empresa.', 'Enter the company tax ID.'],
   [
     'Este enlace de contrato no existe o ya no está activo.',

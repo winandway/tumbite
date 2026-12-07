@@ -106,6 +106,28 @@ const esquemaDatos = z.object({
   pctSaldo: z.number().min(0).max(100),
   pctEquipo: z.number().min(0).max(100),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha va como AAAA-MM-DD.'),
+  // Ganancias (orden de Richard, 6 dic): comisión por carrera y ejemplos ilustrativos en tabla.
+  pctComision: z.number().min(0).max(100).optional().default(0),
+  ciudadGrande: z.boolean().optional().default(false),
+  ejemplos: z
+    .array(
+      z.object({
+        nombre: z
+          .string()
+          .trim()
+          .min(1, 'Ponle nombre al ejemplo.')
+          .max(60)
+          .refine((v) => !v.includes('|'), 'El nombre del ejemplo no lleva «|».'),
+        motos: entero(1_000_000),
+        recargaMoto: entero(100_000_000),
+        autos: entero(1_000_000),
+        recargaAuto: entero(100_000_000),
+        carreras: entero(1_000),
+      }),
+    )
+    .max(2, 'Van hasta dos ejemplos.')
+    .optional()
+    .default([]),
 });
 
 const esquemaCrear = z.object({
@@ -213,7 +235,9 @@ async function guardarPdfFirmado(env: Env, db: D1Database, f: FilaContrato): Pro
     const clave = `contratos/${f.id}/firmado-${nuevoId()}.pdf`;
     await env.BUCKET.put(clave, pdf, { httpMetadata: { contentType: 'application/pdf' } });
     await db
-      .prepare("UPDATE contratos SET pdf_firmado = ?, actualizado_en = datetime('now') WHERE id = ?")
+      .prepare(
+        "UPDATE contratos SET pdf_firmado = ?, actualizado_en = datetime('now') WHERE id = ?",
+      )
       .bind(clave, f.id)
       .run();
     if (f.pdf_firmado) await env.BUCKET.delete(f.pdf_firmado).catch(() => undefined);
@@ -223,12 +247,13 @@ async function guardarPdfFirmado(env: Env, db: D1Database, f: FilaContrato): Pro
 
 const nombreArchivo = (f: FilaContrato, tipo: 'firmado' | 'a-mano') => {
   const d = datosDe(f);
-  const base = `${d.idioma === 'en' ? 'zone-manager-agreement' : 'contrato-gerente-de-zona'}-${d.ciudad}`
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+  const base =
+    `${d.idioma === 'en' ? 'zone-manager-agreement' : 'contrato-gerente-de-zona'}-${d.ciudad}`
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
   return `${base}${tipo === 'a-mano' ? (d.idioma === 'en' ? '-print-and-sign' : '-para-firmar-a-mano') : d.idioma === 'en' ? '-signed' : '-firmado'}.pdf`;
 };
 
@@ -336,14 +361,19 @@ function leerFirma(dato: string): Uint8Array {
   if (bytes.length < 200 || !png.every((b, i) => bytes.at(i) === b))
     throw new ErrorDatos('Dibuja tu firma en el recuadro antes de firmar.', 'firma');
   if (bytes.length > MAX_FIRMA)
-    throw new ErrorDatos('La imagen de la firma es demasiado grande. Bórrala y dibújala de nuevo.', 'firma', 413);
+    throw new ErrorDatos(
+      'La imagen de la firma es demasiado grande. Bórrala y dibújala de nuevo.',
+      'firma',
+      413,
+    );
   return bytes;
 }
 
 contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
   const db = base(c);
   const f = await porToken(db, c.req.param('token'));
-  if (!ESTADOS_EDITABLES.includes(f.estado)) throw new ErrorDatos(YA_FIRMADO, undefined, 409, 'ya_firmado');
+  if (!ESTADOS_EDITABLES.includes(f.estado))
+    throw new ErrorDatos(YA_FIRMADO, undefined, 409, 'ya_firmado');
   const d = datosDe(f);
   const idioma = c.req.header('x-idioma') === 'en' ? 'en' : 'es';
   const cuerpo = await leerCuerpo(
@@ -366,8 +396,7 @@ contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
     }),
   );
   const malCelular = errorCelularServidor(cuerpo.celular, d.paisIso, idioma);
-  if (cuerpo.empresa && !cuerpo.rif)
-    throw new ErrorDatos('Escribe el RIF de la empresa.', 'rif');
+  if (cuerpo.empresa && !cuerpo.rif) throw new ErrorDatos('Escribe el RIF de la empresa.', 'rif');
   if (malCelular) throw new ErrorDatos(malCelular, 'celular');
   // Lo que se firma es exactamente lo que se mostró: la huella que vio la persona tiene que ser la
   // guardada, y el texto guardado tiene que seguir dando esa huella.
@@ -380,7 +409,11 @@ contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
     );
   const imagen = leerFirma(cuerpo.firma);
   if (!c.env.BUCKET)
-    throw new ErrorDatos('No pudimos guardar la firma. Intenta de nuevo en unos minutos.', undefined, 503);
+    throw new ErrorDatos(
+      'No pudimos guardar la firma. Intenta de nuevo en unos minutos.',
+      undefined,
+      503,
+    );
   const clave = `contratos/${f.id}/firma-${nuevoId()}.png`;
   await c.env.BUCKET.put(clave, imagen, { httpMetadata: { contentType: 'image/png' } });
   const ip = c.req.header('cf-connecting-ip') ?? '';
@@ -414,7 +447,10 @@ contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
   const firmado = await porId(db, f.id);
   // El PDF firmado se guarda ya; si fallara, la descarga lo vuelve a hacer (nada se pierde).
   await guardarPdfFirmado(c.env, db, firmado).catch((e: unknown) =>
-    console.error('contratos: el PDF firmado no se guardó al firmar; se hará al descargar', String(e)),
+    console.error(
+      'contratos: el PDF firmado no se guardó al firmar; se hará al descargar',
+      String(e),
+    ),
   );
   sinCache(c);
   return c.json({ contrato: vistaPublica(firmado) });
@@ -460,9 +496,7 @@ const detalleAdmin = async (f: FilaContrato) => ({
         en: f.firmado_en,
       }
     : null,
-  contrafirma: f.contrafirmado_en
-    ? { nombre: f.contrafirma_nombre, en: f.contrafirmado_en }
-    : null,
+  contrafirma: f.contrafirmado_en ? { nombre: f.contrafirma_nombre, en: f.contrafirmado_en } : null,
 });
 
 contratos.get('/admin/contratos', async (c) => {
@@ -499,7 +533,16 @@ contratos.post('/admin/contratos', async (c) => {
       `INSERT INTO contratos (id, zona_id, plantilla, datos, texto_final, huella, token_hash, creado_por)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, d.zonaId, d.plantilla, JSON.stringify(d.datos), textoFinal, huella, await sha256(token), yo.id)
+    .bind(
+      id,
+      d.zonaId,
+      d.plantilla,
+      JSON.stringify(d.datos),
+      textoFinal,
+      huella,
+      await sha256(token),
+      yo.id,
+    )
     .run();
   return c.json(
     {
@@ -576,18 +619,28 @@ contratos.post('/admin/contratos/:id/escaneo', async (c) => {
   const f = await porId(db, c.req.param('id'));
   const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim() ?? '';
   const ext = TIPOS_ESCANEO.get(tipo);
-  if (!ext)
-    throw new ErrorDatos('Sube el escaneo en PDF, JPG o PNG.', undefined, 415);
+  if (!ext) throw new ErrorDatos('Sube el escaneo en PDF, JPG o PNG.', undefined, 415);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.length < 100) throw new ErrorDatos('El archivo del escaneo está vacío.', undefined, 422);
+  if (bytes.length < 100)
+    throw new ErrorDatos('El archivo del escaneo está vacío.', undefined, 422);
   if (bytes.length > MAX_ESCANEO)
-    throw new ErrorDatos('El escaneo pesa más de 10 MB. Súbelo con menos resolución.', undefined, 413);
+    throw new ErrorDatos(
+      'El escaneo pesa más de 10 MB. Súbelo con menos resolución.',
+      undefined,
+      413,
+    );
   if (!c.env.BUCKET)
-    throw new ErrorDatos('No pudimos guardar el escaneo. Intenta de nuevo en unos minutos.', undefined, 503);
+    throw new ErrorDatos(
+      'No pudimos guardar el escaneo. Intenta de nuevo en unos minutos.',
+      undefined,
+      503,
+    );
   const clave = `contratos/${f.id}/escaneo-${nuevoId()}.${ext}`;
   await c.env.BUCKET.put(clave, bytes, { httpMetadata: { contentType: tipo } });
   await db
-    .prepare("UPDATE contratos SET escaneo_papel = ?, actualizado_en = datetime('now') WHERE id = ?")
+    .prepare(
+      "UPDATE contratos SET escaneo_papel = ?, actualizado_en = datetime('now') WHERE id = ?",
+    )
     .bind(clave, f.id)
     .run();
   if (f.escaneo_papel) await c.env.BUCKET.delete(f.escaneo_papel).catch(() => undefined);
@@ -649,7 +702,9 @@ contratos.post('/admin/contratos/:id/contrafirmar', async (c) => {
   if (!(await integro(f))) {
     // El texto guardado ya no da la huella firmada: queda a la vista como «alterado» y no sigue.
     await db
-      .prepare("UPDATE contratos SET estado = 'alterado', actualizado_en = datetime('now') WHERE id = ? AND estado = 'firmado'")
+      .prepare(
+        "UPDATE contratos SET estado = 'alterado', actualizado_en = datetime('now') WHERE id = ? AND estado = 'firmado'",
+      )
       .bind(f.id)
       .run();
     throw new ErrorDatos(

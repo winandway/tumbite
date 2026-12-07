@@ -1,4 +1,11 @@
-import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, StandardFonts, rgb } from 'pdf-lib';
+import {
+  PDFDocument,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+  StandardFonts,
+  rgb,
+} from 'pdf-lib';
 import { bloquesContrato } from '@tumbite/compartido';
 
 /**
@@ -39,6 +46,7 @@ const ROJO = rgb(0.949, 0.051, 0.125);
 const NEGRO = rgb(0.063, 0.063, 0.063);
 const GRIS = rgb(0.4, 0.42, 0.45);
 const LINEA = rgb(0.82, 0.83, 0.85);
+const FONDO_TABLA = rgb(0.965, 0.965, 0.97);
 
 const ANCHO = 841.89;
 const ALTO = 595.28;
@@ -95,7 +103,8 @@ const T = {
     contrafirma: 'Countersigned by',
     sinContrafirma: 'Awaiting the countersignature of Windoce LLC.',
     nota: 'The fingerprint proves the signed text did not change: any change, however small, produces a different fingerprint.',
-    notaMano: 'Print it, have each party sign on their line and deliver the signed original to Divoox.',
+    notaMano:
+      'Print it, have each party sign on their line and deliver the signed original to Divoox.',
   },
 } as const;
 
@@ -158,7 +167,13 @@ function nuevaPagina(l: Lienzo, titulo: string, sub: string) {
     font: l.negrita,
     color: NEGRO,
   });
-  p.drawText(aWinAnsi(sub), { x: MARGEN + 92, y: ALTO - 60, size: 8.5, font: l.normal, color: GRIS });
+  p.drawText(aWinAnsi(sub), {
+    x: MARGEN + 92,
+    y: ALTO - 60,
+    size: 8.5,
+    font: l.normal,
+    color: GRIS,
+  });
   const empresa = 'Windoce LLC';
   p.drawText(empresa, {
     x: ANCHO - MARGEN - l.negrita.widthOfTextAtSize(empresa, 9),
@@ -199,7 +214,13 @@ const x0 = (l: Lienzo) => MARGEN + (l.columna === 1 ? COLUMNA + SEPARACION : 0);
 function escribir(
   l: Lienzo,
   texto: string,
-  o: { tam: number; negrita?: boolean; color?: ReturnType<typeof rgb>; antes?: number; interlinea?: number },
+  o: {
+    tam: number;
+    negrita?: boolean;
+    color?: ReturnType<typeof rgb>;
+    antes?: number;
+    interlinea?: number;
+  },
   titulo: string,
   sub: string,
 ) {
@@ -209,9 +230,80 @@ function escribir(
   if (o.antes) l.y -= o.antes;
   for (const linea of lineas) {
     espacio(l, salto, titulo, sub);
-    l.pagina.drawText(linea, { x: x0(l), y: l.y - o.tam, size: o.tam, font: letra, color: o.color ?? NEGRO });
+    l.pagina.drawText(linea, {
+      x: x0(l),
+      y: l.y - o.tam,
+      size: o.tam,
+      font: letra,
+      color: o.color ?? NEGRO,
+    });
     l.y -= salto;
   }
+}
+
+/** Una tabla del contrato (ejemplos de ganancia): la primera fila va en negrita y con fondo gris. */
+function tabla(l: Lienzo, filas: string[][], titulo: string, sub: string, rotulo = '') {
+  const tam = 7.6;
+  const salto = tam * 1.3;
+  const relleno = 3;
+  const columnas = Math.max(1, ...filas.map((f) => f.length));
+  // La primera columna (el concepto) lleva la mitad del ancho; las cifras se reparten el resto.
+  const anchos = Array.from({ length: columnas }, (_, k) =>
+    columnas === 1 ? COLUMNA : k === 0 ? COLUMNA * 0.46 : (COLUMNA * 0.54) / (columnas - 1),
+  );
+  const medidas = filas.map((fila, r) => {
+    const letra = r === 0 ? l.negrita : l.normal;
+    const celdas = anchos.map((w, k) => renglones(fila.at(k) ?? '', letra, tam, w - relleno * 2));
+    return {
+      letra,
+      celdas,
+      alto: Math.max(1, ...celdas.map((c) => c.length)) * salto + relleno * 2,
+    };
+  });
+  // La tabla se lee entera: si cabe en una columna, no se parte entre dos.
+  // El rótulo que la presenta («Ejemplo A: …») va pegado a ella.
+  const altoRotulo = rotulo ? renglones(rotulo, l.normal, 9, COLUMNA).length * 9 * 1.38 + 4 : 0;
+  const total = medidas.reduce((t, m) => t + m.alto, 0) + 3 + altoRotulo;
+  if (total <= ARRIBA - ABAJO) espacio(l, total, titulo, sub);
+  if (rotulo) escribir(l, rotulo, { tam: 9, antes: 4 }, titulo, sub);
+  l.y -= 3;
+  medidas.forEach(({ letra, celdas, alto }, r) => {
+    espacio(l, alto, titulo, sub);
+    const x = x0(l);
+    if (r === 0)
+      l.pagina.drawRectangle({
+        x,
+        y: l.y - alto,
+        width: COLUMNA,
+        height: alto,
+        color: FONDO_TABLA,
+      });
+    let cx = x;
+    celdas.forEach((lineas, k) => {
+      const w = anchos.at(k) ?? 0;
+      lineas.forEach((linea, j) => {
+        const ancho = letra.widthOfTextAtSize(linea, tam);
+        // Las cifras se alinean a la derecha; el concepto, a la izquierda.
+        const lx = k === 0 ? cx + relleno : cx + w - relleno - ancho;
+        l.pagina.drawText(linea, {
+          x: lx,
+          y: l.y - relleno - tam - j * salto,
+          size: tam,
+          font: letra,
+          color: NEGRO,
+        });
+      });
+      cx += w;
+    });
+    l.y -= alto;
+    l.pagina.drawLine({
+      start: { x, y: l.y },
+      end: { x: x + COLUMNA, y: l.y },
+      thickness: 0.4,
+      color: LINEA,
+    });
+  });
+  l.y -= 6;
 }
 
 /** Un dato de la firma: etiqueta pequeña gris y su valor debajo. */
@@ -229,11 +321,20 @@ function rayaFirma(l: Lienzo, etiqueta: string, titulo: string, sub: string) {
     thickness: 0.8,
     color: NEGRO,
   });
-  l.pagina.drawText(aWinAnsi(etiqueta), { x: x0(l), y: l.y - 10, size: 7.5, font: l.normal, color: GRIS });
+  l.pagina.drawText(aWinAnsi(etiqueta), {
+    x: x0(l),
+    y: l.y - 10,
+    size: 7.5,
+    font: l.normal,
+    color: GRIS,
+  });
   l.y -= 14;
 }
 
-export async function pdfContrato(d: DatosPdfContrato, modo: 'firmado' | 'a-mano'): Promise<Uint8Array> {
+export async function pdfContrato(
+  d: DatosPdfContrato,
+  modo: 'firmado' | 'a-mano',
+): Promise<Uint8Array> {
   const t = T[d.idioma];
   const doc = await PDFDocument.create();
   const titulo = bloquesContrato(d.texto).find((b) => b.tipo === 'titulo')?.texto ?? 'Divoox';
@@ -253,13 +354,21 @@ export async function pdfContrato(d: DatosPdfContrato, modo: 'firmado' | 'a-mano
   };
   nuevaPagina(l, titulo, sub);
 
-  for (const b of bloquesContrato(d.texto)) {
-    if (b.tipo === 'titulo') escribir(l, b.texto, { tam: 13, negrita: true, antes: 0 }, titulo, sub);
+  const bloques = bloquesContrato(d.texto);
+  for (const [k, b] of bloques.entries()) {
+    const siguiente = bloques.at(k + 1);
+    // Un párrafo que presenta una tabla se escribe con ella; la tabla ya trae su rótulo.
+    if (b.tipo === 'parrafo' && siguiente?.tipo === 'tabla') continue;
+    const anterior = bloques.at(k - 1);
+    if (b.tipo === 'titulo')
+      escribir(l, b.texto, { tam: 13, negrita: true, antes: 0 }, titulo, sub);
     else if (b.tipo === 'clausula') {
       // El título de la cláusula no queda solo al pie de una columna.
       espacio(l, 44, titulo, sub);
       escribir(l, b.texto, { tam: 9.5, negrita: true, antes: 8 }, titulo, sub);
-    } else escribir(l, b.texto, { tam: 9, antes: 4 }, titulo, sub);
+    } else if (b.tipo === 'tabla')
+      tabla(l, b.filas, titulo, sub, k > 0 && anterior?.tipo === 'parrafo' ? anterior.texto : '');
+    else escribir(l, b.texto, { tam: 9, antes: 4 }, titulo, sub);
   }
 
   // Firmas: siempre empiezan en una columna nueva para que se lean juntas.

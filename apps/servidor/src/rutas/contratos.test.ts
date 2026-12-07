@@ -54,7 +54,12 @@ const FIRMANTE = {
 async function preparar() {
   const m = mundo({ YAD_TOKEN: 'token-de-prueba' });
   const admin = await m.cuenta('admin', 'Equipo Ejemplo');
-  const r = await m.llamar('POST', '/datos/admin/contratos', { plantilla: 'gerente-zona', datos: DATOS }, admin.token);
+  const r = await m.llamar(
+    'POST',
+    '/datos/admin/contratos',
+    { plantilla: 'gerente-zona', datos: DATOS },
+    admin.token,
+  );
   expect(r.estado).toBe(201);
   const enlace = String(r.datos.enlace);
   const token = enlace.split('/contract/')[1] ?? '';
@@ -130,7 +135,10 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     const { m, id, token } = await preparar();
     const vista = await m.llamar('GET', `/datos/contratos/${token}`);
     const base = { ...FIRMANTE, huella: vista.datos.contrato.huella, firma: firmaPng() };
-    const sinRif = await m.llamar('POST', `/datos/contratos/${token}/firmar`, { ...base, empresa: 'Empresa Ejemplo' });
+    const sinRif = await m.llamar('POST', `/datos/contratos/${token}/firmar`, {
+      ...base,
+      empresa: 'Empresa Ejemplo',
+    });
     expect(sinRif.estado).toBe(400);
     expect(sinRif.datos.campo).toBe('rif');
     expect((await fila(m, id))?.estado).toBe('visto');
@@ -149,15 +157,58 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     ).rejects.toThrow(/contrato_firmado_no_se_edita/);
   });
 
+  it('crea el contrato con los ejemplos de ganancia en tabla, y el PDF los pinta', async () => {
+    const m = mundo({ YAD_TOKEN: 'token-de-prueba' });
+    const admin = await m.cuenta('admin', 'Equipo Ejemplo');
+    const ejemplos = [
+      {
+        nombre: 'Ciudad grande',
+        motos: 1000,
+        recargaMoto: 1500,
+        autos: 500,
+        recargaAuto: 2000,
+        carreras: 20,
+      },
+    ];
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/contratos',
+      {
+        plantilla: 'gerente-zona',
+        datos: { ...DATOS, pctComision: 10, ciudadGrande: true, ejemplos },
+      },
+      admin.token,
+    );
+    expect(r.estado).toBe(201);
+    const f = await fila(m, String(r.datos.contrato.id));
+    expect(String(f?.texto_final)).toContain(
+      '| Saldo vendido en la zona | 25.000 USD | 750.000 USD |',
+    );
+    const token = String(r.datos.enlace).split('/contract/')[1] ?? '';
+    const pdf = await m.crudo(`/datos/contratos/${token}/pdf-a-mano`, {});
+    expect(pdf.status).toBe(200);
+    const malo = await m.llamar(
+      'POST',
+      '/datos/admin/contratos',
+      {
+        plantilla: 'gerente-zona',
+        datos: { ...DATOS, ejemplos: [{ ...ejemplos[0], nombre: 'A | B' }] },
+      },
+      admin.token,
+    );
+    expect(malo.estado).toBe(400);
+  });
+
   it('firmar dos veces da un error claro y no cambia nada', async () => {
     const { m, id, token } = await preparar();
     expect((await firmar(m, token)).estado).toBe(200);
     const antes = await fila(m, id);
-    const otra = await m.llamar(
-      'POST',
-      `/datos/contratos/${token}/firmar`,
-      { ...FIRMANTE, nombre: 'Otra Persona', huella: antes?.huella, firma: firmaPng() },
-    );
+    const otra = await m.llamar('POST', `/datos/contratos/${token}/firmar`, {
+      ...FIRMANTE,
+      nombre: 'Otra Persona',
+      huella: antes?.huella,
+      firma: firmaPng(),
+    });
     expect(otra.estado).toBe(409);
     expect(otra.datos.error).toBe('This agreement is already signed. It can’t be signed again.');
     expect(await fila(m, id)).toEqual(antes);
@@ -187,7 +238,9 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     expect((await firmar(m, token)).estado).toBe(200);
     // Alguien con acceso directo a la base se salta el freno y cambia el texto firmado.
     await m.DB.prepare('DROP TRIGGER IF EXISTS contratos_firmado_inmutable').run();
-    await m.DB.prepare("UPDATE contratos SET texto_final = replace(texto_final, '1.000 USD', '100 USD') WHERE id = ?")
+    await m.DB.prepare(
+      "UPDATE contratos SET texto_final = replace(texto_final, '1.000 USD', '100 USD') WHERE id = ?",
+    )
       .bind(id)
       .run();
     const r = await m.llamar('POST', `/datos/admin/contratos/${id}/contrafirmar`, {}, admin.token);
@@ -213,10 +266,13 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     ];
     for (const [metodo, ruta] of rutas) {
       const cuerpo = metodo === 'GET' ? undefined : {};
-      expect((await m.llamar(metodo, ruta, cuerpo)).estado, `${metodo} ${ruta} sin sesión`).toBe(401);
-      expect((await m.llamar(metodo, ruta, cuerpo, cliente.token)).estado, `${metodo} ${ruta} cliente`).toBe(
-        403,
+      expect((await m.llamar(metodo, ruta, cuerpo)).estado, `${metodo} ${ruta} sin sesión`).toBe(
+        401,
       );
+      expect(
+        (await m.llamar(metodo, ruta, cuerpo, cliente.token)).estado,
+        `${metodo} ${ruta} cliente`,
+      ).toBe(403);
     }
   });
 
@@ -224,9 +280,16 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     const { m, admin, id, token } = await preparar();
     expect((await firmar(m, token)).estado).toBe(200);
     const antes = await fila(m, id);
-    const editar = await m.llamar('PUT', `/datos/admin/contratos/${id}`, { datos: { ...DATOS, aporteSemanal: 1 } }, admin.token);
+    const editar = await m.llamar(
+      'PUT',
+      `/datos/admin/contratos/${id}`,
+      { datos: { ...DATOS, aporteSemanal: 1 } },
+      admin.token,
+    );
     expect(editar.estado).toBe(409);
-    expect((await m.llamar('DELETE', `/datos/admin/contratos/${id}`, undefined, admin.token)).estado).toBe(409);
+    expect(
+      (await m.llamar('DELETE', `/datos/admin/contratos/${id}`, undefined, admin.token)).estado,
+    ).toBe(409);
     await expect(
       m.DB.prepare("UPDATE contratos SET texto_final = 'otro' WHERE id = ?").bind(id).run(),
     ).rejects.toThrow(/contrato_firmado_no_se_edita/);
@@ -246,7 +309,9 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     );
     expect(r.estado).toBe(200);
     expect(r.datos.contrato.texto).toContain('300');
-    expect((await m.llamar('DELETE', `/datos/admin/contratos/${id}`, undefined, admin.token)).estado).toBe(200);
+    expect(
+      (await m.llamar('DELETE', `/datos/admin/contratos/${id}`, undefined, admin.token)).estado,
+    ).toBe(200);
     expect(await fila(m, id)).toBeNull();
   });
 
@@ -276,13 +341,17 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     expect(r.datos.contrato.contrafirma.nombre).toBe('Equipo Ejemplo');
     expect(correos.map((c) => c.para)).toContain('gerente@ejemplo.com');
     expect(correos).toHaveLength(2);
-    const enlace = /\/datos\/contratos\/descarga\/([A-Za-z0-9_-]{43})/.exec(correos[0]?.texto ?? '')?.[1];
+    const enlace = /\/datos\/contratos\/descarga\/([A-Za-z0-9_-]{43})/.exec(
+      correos[0]?.texto ?? '',
+    )?.[1];
     expect(enlace).toBeTruthy();
     const pdf = await m.crudo(`/datos/contratos/descarga/${enlace}`, {});
     expect(pdf.status).toBe(200);
     expect(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0, 5))).toBe('%PDF-');
     // Contrafirmar otra vez no repite nada.
-    expect((await m.llamar('POST', `/datos/admin/contratos/${id}/contrafirmar`, {}, admin.token)).estado).toBe(409);
+    expect(
+      (await m.llamar('POST', `/datos/admin/contratos/${id}/contrafirmar`, {}, admin.token)).estado,
+    ).toBe(409);
   });
 
   it('el PDF para firmar a mano sale antes de firmar, en horizontal', async () => {
@@ -299,7 +368,10 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
 
   it('el escaneo firmado a mano se sube y se descarga; sin escaneo, 404', async () => {
     const { m, admin, id } = await preparar();
-    expect((await m.llamar('GET', `/datos/admin/contratos/${id}/escaneo`, undefined, admin.token)).estado).toBe(404);
+    expect(
+      (await m.llamar('GET', `/datos/admin/contratos/${id}/escaneo`, undefined, admin.token))
+        .estado,
+    ).toBe(404);
     const pdf = new Uint8Array(400).fill(37);
     const sube = await m.crudo(`/datos/admin/contratos/${id}/escaneo`, {
       method: 'POST',

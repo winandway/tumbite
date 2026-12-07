@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { TablaContrato } from './TablaContrato';
 import {
   ErrorApi,
   type Idioma,
@@ -139,7 +140,15 @@ const T = {
   },
 } as const;
 
-const INICIAL = { nombre: '', cedula: '', correo: '', celular: '', empresa: '', rif: '', acepta: '' };
+const INICIAL = {
+  nombre: '',
+  cedula: '',
+  correo: '',
+  celular: '',
+  empresa: '',
+  rif: '',
+  acepta: '',
+};
 type Campo = keyof typeof INICIAL | 'firma';
 
 /** La fecha de la base («2026-12-06 20:31:00», UTC) en la hora y el idioma de quien mira. */
@@ -343,7 +352,16 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
     setGeneral('');
     const locales = revisar();
     setErrores(locales);
-    const orden: Campo[] = ['nombre', 'cedula', 'correo', 'celular', 'empresa', 'rif', 'firma', 'acepta'];
+    const orden: Campo[] = [
+      'nombre',
+      'cedula',
+      'correo',
+      'celular',
+      'empresa',
+      'rif',
+      'firma',
+      'acepta',
+    ];
     const primero = orden.find((c) => new Map(Object.entries(locales)).get(c));
     if (primero) {
       setGeneral(t.revisa);
@@ -437,6 +455,8 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
             <h1 key={i}>{bl.texto}</h1>
           ) : bl.tipo === 'clausula' ? (
             <h2 key={i}>{bl.texto}</h2>
+          ) : bl.tipo === 'tabla' ? (
+            <TablaContrato key={i} filas={bl.filas} />
           ) : (
             <p key={i}>{bl.texto}</p>
           ),
@@ -512,7 +532,11 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
             <div className="campo">
               <label htmlFor={`${id}-empresa`}>{t.empresa}</label>
               <small className="contrato-ayuda">{t.empresaAyuda}</small>
-              <input {...props('empresa')} autoComplete="organization" placeholder={t.empresaEjemplo} />
+              <input
+                {...props('empresa')}
+                autoComplete="organization"
+                placeholder={t.empresaEjemplo}
+              />
               {aviso('empresa')}
             </div>
             <div className="campo">

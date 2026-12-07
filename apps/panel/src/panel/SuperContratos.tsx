@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TablaContrato } from '../sitio/TablaContrato';
 import {
   ErrorApi,
   type DatosContratoZona,
+  type EjemploGanancia,
   type EstadoContrato,
   type Idioma,
   almacenNavegador,
@@ -78,6 +80,20 @@ type Formulario = {
   pctSaldo: string;
   pctEquipo: string;
   fecha: string;
+  pctComision: string;
+  ciudadGrande: '' | 'si';
+  e1Nombre: string;
+  e1Motos: string;
+  e1RecargaMoto: string;
+  e1Autos: string;
+  e1RecargaAuto: string;
+  e1Carreras: string;
+  e2Nombre: string;
+  e2Motos: string;
+  e2RecargaMoto: string;
+  e2Autos: string;
+  e2RecargaAuto: string;
+  e2Carreras: string;
 };
 
 const unidades = (centavos: number) => (centavos ? String(centavos / 100) : '');
@@ -101,6 +117,50 @@ function formularioDe(d: DatosContratoZona, zonaId = ''): Formulario {
     pctSaldo: String(d.pctSaldo),
     pctEquipo: String(d.pctEquipo),
     fecha: d.fecha,
+    pctComision: d.pctComision ? String(d.pctComision) : '',
+    ciudadGrande: d.ciudadGrande ? 'si' : '',
+    ...ejemplosAFormulario(d.ejemplos ?? []),
+  };
+}
+
+const VACIO_EJEMPLO = {
+  nombre: '',
+  motos: '',
+  recargaMoto: '',
+  autos: '',
+  recargaAuto: '',
+  carreras: '',
+};
+
+/** Los dos ejemplos de ganancia como casillas de texto (montos en unidades, no centavos). */
+function ejemplosAFormulario(ej: EjemploGanancia[]) {
+  const [a, b] = [ej.at(0), ej.at(1)].map((e) =>
+    e
+      ? {
+          nombre: e.nombre,
+          motos: String(e.motos),
+          recargaMoto: unidades(e.recargaMoto),
+          autos: String(e.autos),
+          recargaAuto: unidades(e.recargaAuto),
+          carreras: String(e.carreras),
+        }
+      : VACIO_EJEMPLO,
+  );
+  const x = a ?? VACIO_EJEMPLO;
+  const y = b ?? VACIO_EJEMPLO;
+  return {
+    e1Nombre: x.nombre,
+    e1Motos: x.motos,
+    e1RecargaMoto: x.recargaMoto,
+    e1Autos: x.autos,
+    e1RecargaAuto: x.recargaAuto,
+    e1Carreras: x.carreras,
+    e2Nombre: y.nombre,
+    e2Motos: y.motos,
+    e2RecargaMoto: y.recargaMoto,
+    e2Autos: y.autos,
+    e2RecargaAuto: y.recargaAuto,
+    e2Carreras: y.carreras,
   };
 }
 
@@ -125,6 +185,36 @@ function datosDe(f: Formulario): DatosContratoZona {
     pctSaldo: Number(f.pctSaldo.replace(',', '.')) || 0,
     pctEquipo: Number(f.pctEquipo.replace(',', '.')) || 0,
     fecha: f.fecha,
+    pctComision: Number(f.pctComision.replace(',', '.')) || 0,
+    ciudadGrande: f.ciudadGrande === 'si',
+    ejemplos: [
+      {
+        nombre: f.e1Nombre,
+        motos: f.e1Motos,
+        recargaMoto: f.e1RecargaMoto,
+        autos: f.e1Autos,
+        recargaAuto: f.e1RecargaAuto,
+        carreras: f.e1Carreras,
+      },
+      {
+        nombre: f.e2Nombre,
+        motos: f.e2Motos,
+        recargaMoto: f.e2RecargaMoto,
+        autos: f.e2Autos,
+        recargaAuto: f.e2RecargaAuto,
+        carreras: f.e2Carreras,
+      },
+    ]
+      // Un ejemplo sin nombre no va al contrato.
+      .filter((e) => e.nombre.trim())
+      .map((e) => ({
+        nombre: e.nombre.trim(),
+        motos: entero(e.motos),
+        recargaMoto: centavos(e.recargaMoto),
+        autos: entero(e.autos),
+        recargaAuto: centavos(e.recargaAuto),
+        carreras: entero(e.carreras),
+      })),
   };
 }
 
@@ -160,6 +250,18 @@ const T = {
     ganancias: 'Ganancias del Gerente de Zona',
     pctSaldo: '% del saldo vendido',
     pctEquipo: '% de lo que Divoox gana con su equipo',
+    pctComision: 'Comisión de Divoox por carrera (%)',
+    ciudadGrande: 'Ciudad grande y extensa (más consumo de saldo)',
+    ejemplosTitulo: 'Ejemplos de ganancia (van en tabla, como ejemplo ilustrativo)',
+    ejemplosAyuda:
+      'Un ejemplo sin nombre no va al contrato. Los montos son la recarga diaria por vehículo.',
+    ejemplo: (n: string) => `Ejemplo ${n}`,
+    eNombre: 'Nombre del ejemplo',
+    eMotos: 'Motos',
+    eRecargaMoto: 'Recarga diaria por moto',
+    eAutos: 'Autos y camionetas',
+    eRecargaAuto: 'Recarga diaria por auto',
+    eCarreras: 'Carreras diarias por conductor',
     fecha: 'Fecha de emisión',
     vista: 'Así queda el contrato',
     prohibidas: (p: string) => `El texto lleva palabras que no se usan en Divoox: ${p}.`,
@@ -173,8 +275,7 @@ const T = {
     copiar: 'Copiar enlace',
     copiado: 'Enlace copiado.',
     nuevoEnlace: 'Copiar un enlace nuevo',
-    confirmarEnlace:
-      'Se crea un enlace nuevo y el anterior deja de funcionar. ¿Seguimos?',
+    confirmarEnlace: 'Se crea un enlace nuevo y el anterior deja de funcionar. ¿Seguimos?',
     lista: 'Contratos creados',
     sinContratos: 'Todavía no hay contratos.',
     cargando: 'Cargando…',
@@ -202,7 +303,9 @@ const T = {
     confirmarContrafirma: (n: string) =>
       `¿Contrafirmar el contrato de ${n} a nombre de Windoce LLC? Los dos recibirán el PDF final por correo.`,
     contrafirmado: (n: number): string =>
-      n === 2 ? 'Contrafirmado. El PDF final salió por correo a las dos partes.' : 'Contrafirmado. Revisa: algún correo no salió.',
+      n === 2
+        ? 'Contrafirmado. El PDF final salió por correo a las dos partes.'
+        : 'Contrafirmado. Revisa: algún correo no salió.',
     pdf: 'Descargar PDF firmado',
     aMano: 'Descargar para firmar a mano',
     escaneo: 'Escaneo firmado a mano',
@@ -211,7 +314,8 @@ const T = {
     escaneoSubido: 'Escaneo guardado.',
     borrar: 'Borrar contrato',
     masAcciones: 'Más acciones',
-    confirmarBorrar: (n: string) => `¿Borrar el contrato de ${n}? Todavía no está firmado. No se puede deshacer.`,
+    confirmarBorrar: (n: string) =>
+      `¿Borrar el contrato de ${n}? Todavía no está firmado. No se puede deshacer.`,
     borrado: 'Contrato borrado.',
     abrir: 'Abrir',
     creadoEn: 'Creado',
@@ -250,6 +354,18 @@ const T = {
     ganancias: 'Zone Manager earnings',
     pctSaldo: '% of balance sold',
     pctEquipo: '% of what Divoox earns from the team',
+    pctComision: 'Divoox commission per ride (%)',
+    ciudadGrande: 'Large, wide city (more balance used)',
+    ejemplosTitulo: 'Earnings examples (shown in a table, as illustrative examples)',
+    ejemplosAyuda:
+      'An example without a name is left out. Amounts are the daily top-up per vehicle.',
+    ejemplo: (n: string) => `Example ${n}`,
+    eNombre: 'Example name',
+    eMotos: 'Motorcycles',
+    eRecargaMoto: 'Daily top-up per motorcycle',
+    eAutos: 'Cars and SUVs',
+    eRecargaAuto: 'Daily top-up per car',
+    eCarreras: 'Daily rides per driver',
     fecha: 'Issue date',
     vista: 'How the agreement reads',
     prohibidas: (p: string) => `The text contains words Divoox doesn’t use: ${p}.`,
@@ -291,7 +407,9 @@ const T = {
     confirmarContrafirma: (n: string) =>
       `Countersign ${n}’s agreement on behalf of Windoce LLC? Both parties will get the final PDF by email.`,
     contrafirmado: (n: number): string =>
-      n === 2 ? 'Countersigned. The final PDF was emailed to both parties.' : 'Countersigned. Check: an email didn’t go out.',
+      n === 2
+        ? 'Countersigned. The final PDF was emailed to both parties.'
+        : 'Countersigned. Check: an email didn’t go out.',
     pdf: 'Download signed PDF',
     aMano: 'Download to sign by hand',
     escaneo: 'Hand-signed scan',
@@ -300,7 +418,8 @@ const T = {
     escaneoSubido: 'Scan saved.',
     borrar: 'Delete agreement',
     masAcciones: 'More actions',
-    confirmarBorrar: (n: string) => `Delete ${n}’s agreement? It isn’t signed yet. This can’t be undone.`,
+    confirmarBorrar: (n: string) =>
+      `Delete ${n}’s agreement? It isn’t signed yet. This can’t be undone.`,
     borrado: 'Agreement deleted.',
     abrir: 'Open',
     creadoEn: 'Created',
@@ -328,7 +447,16 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
     cuenta: 'superadmin',
     inicial: formularioDe(datosContratoNuevo()),
     almacen: almacenNavegador,
-    noBastan: ['idioma', 'paisIso', 'moneda', 'pctSaldo', 'pctEquipo', 'fecha', 'zonaId'],
+    noBastan: [
+      'idioma',
+      'paisIso',
+      'moneda',
+      'pctSaldo',
+      'pctEquipo',
+      'fecha',
+      'zonaId',
+      'pctComision',
+    ],
   });
   const f = b.valores;
   const datos = useMemo(() => datosDe(f), [f]);
@@ -377,11 +505,15 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
         setEditando(null);
         setOk(t.guardado);
       } else {
-        const r = await pedir<{ contrato: Detalle; enlace: string }>('POST', '/datos/admin/contratos', {
-          plantilla: 'gerente-zona',
-          zonaId: f.zonaId,
-          datos,
-        });
+        const r = await pedir<{ contrato: Detalle; enlace: string }>(
+          'POST',
+          '/datos/admin/contratos',
+          {
+            plantilla: 'gerente-zona',
+            zonaId: f.zonaId,
+            datos,
+          },
+        );
         setAbierto(r.contrato);
         setEnlace(r.enlace);
         setOk(t.creado);
@@ -408,7 +540,11 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
   async function enlaceNuevo(c: Detalle) {
     if (!window.confirm(t.confirmarEnlace)) return;
     try {
-      const r = await pedir<{ enlace: string }>('POST', `/datos/admin/contratos/${c.id}/enlace`, {});
+      const r = await pedir<{ enlace: string }>(
+        'POST',
+        `/datos/admin/contratos/${c.id}/enlace`,
+        {},
+      );
       setEnlace(r.enlace);
       await copiar(r.enlace);
     } catch (x) {
@@ -523,7 +659,11 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
       <div className="contratos-dos">
         <form className="formulario tarjeta-form" onSubmit={(e) => void guardar(e)} noValidate>
           <h2>{editando ? t.editar : t.nuevo}</h2>
-          <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={() => void b.empezarDeNuevo()} />
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => void b.empezarDeNuevo()}
+          />
           <div className="fila-campos">
             <label className="campo">
               <span>{t.plantilla}</span>
@@ -533,7 +673,11 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
             </label>
             <label className="campo">
               <span>{t.idioma}</span>
-              <select name="idioma" value={f.idioma} onChange={(e) => b.cambiar('idioma', e.target.value as Idioma)}>
+              <select
+                name="idioma"
+                value={f.idioma}
+                onChange={(e) => b.cambiar('idioma', e.target.value as Idioma)}
+              >
                 <option value="es">{t.espanol}</option>
                 <option value="en">{t.ingles}</option>
               </select>
@@ -544,7 +688,11 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
           <h3>{t.lugar}</h3>
           <label className="campo">
             <span>{t.zona}</span>
-            <select name="zonaId" value={f.zonaId} onChange={(e) => b.cambiar('zonaId', e.target.value)}>
+            <select
+              name="zonaId"
+              value={f.zonaId}
+              onChange={(e) => b.cambiar('zonaId', e.target.value)}
+            >
               <option value="">{t.sinZona}</option>
               {zonas.map((z) => (
                 <option key={z.id} value={z.id}>
@@ -581,6 +729,46 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
             {campo('pctEquipo', t.pctEquipo, { inputMode: 'decimal' })}
             {campo('fecha', t.fecha, { type: 'date' })}
           </div>
+          <div className="fila-campos">
+            {campo('pctComision', t.pctComision, { inputMode: 'decimal' })}
+            <label className="casilla-fila">
+              <input
+                type="checkbox"
+                name="ciudadGrande"
+                checked={f.ciudadGrande === 'si'}
+                onChange={(e) => b.cambiar('ciudadGrande', e.target.checked ? 'si' : '')}
+              />
+              <span>{t.ciudadGrande}</span>
+            </label>
+          </div>
+          <h3>{t.ejemplosTitulo}</h3>
+          <p className="pista">{t.ejemplosAyuda}</p>
+          <h4>{t.ejemplo('A')}</h4>
+          <div className="fila-campos">
+            {campo('e1Nombre', t.eNombre)}
+            {campo('e1Carreras', t.eCarreras, { inputMode: 'numeric' })}
+          </div>
+          <div className="fila-campos">
+            {campo('e1Motos', t.eMotos, { inputMode: 'numeric' })}
+            {campo('e1RecargaMoto', t.eRecargaMoto, { inputMode: 'decimal' })}
+          </div>
+          <div className="fila-campos">
+            {campo('e1Autos', t.eAutos, { inputMode: 'numeric' })}
+            {campo('e1RecargaAuto', t.eRecargaAuto, { inputMode: 'decimal' })}
+          </div>
+          <h4>{t.ejemplo('B')}</h4>
+          <div className="fila-campos">
+            {campo('e2Nombre', t.eNombre)}
+            {campo('e2Carreras', t.eCarreras, { inputMode: 'numeric' })}
+          </div>
+          <div className="fila-campos">
+            {campo('e2Motos', t.eMotos, { inputMode: 'numeric' })}
+            {campo('e2RecargaMoto', t.eRecargaMoto, { inputMode: 'decimal' })}
+          </div>
+          <div className="fila-campos">
+            {campo('e2Autos', t.eAutos, { inputMode: 'numeric' })}
+            {campo('e2RecargaAuto', t.eRecargaAuto, { inputMode: 'decimal' })}
+          </div>
           {prohibidas.length > 0 && (
             <p className="error-general" role="alert">
               {t.prohibidas(prohibidas.join(', '))}
@@ -607,12 +795,17 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
 
         <div className="contratos-vista">
           <h2>{t.vista}</h2>
-          <article className="contratos-texto" lang={abierto && !editando ? abierto.idioma : datos.idioma}>
+          <article
+            className="contratos-texto"
+            lang={abierto && !editando ? abierto.idioma : datos.idioma}
+          >
             {bloquesContrato(abierto && !editando ? abierto.texto : vista).map((bl, i) =>
               bl.tipo === 'titulo' ? (
                 <h3 key={i}>{bl.texto}</h3>
               ) : bl.tipo === 'clausula' ? (
                 <h4 key={i}>{bl.texto}</h4>
+              ) : bl.tipo === 'tabla' ? (
+                <TablaContrato key={i} filas={bl.filas} />
               ) : (
                 <p key={i}>{bl.texto}</p>
               ),
@@ -637,7 +830,8 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
           </div>
           <p className="pista">
             {t.creadoEn}: {fecha(abierto.creadoEn)} · {t.vistoEn}: {fecha(abierto.vistoEn)} ·{' '}
-            {t.firmadoEn}: {fecha(abierto.firmadoEn)} · {t.contrafirmadoEn}: {fecha(abierto.contrafirmadoEn)}
+            {t.firmadoEn}: {fecha(abierto.firmadoEn)} · {t.contrafirmadoEn}:{' '}
+            {fecha(abierto.contrafirmadoEn)}
           </p>
           {!abierto.integro && (
             <p className="error-general" role="alert">
@@ -676,12 +870,20 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
           </p>
           <div className="fila-botones">
             {abierto.estado !== 'contrafirmado' && abierto.estado !== 'alterado' && (
-              <button type="button" className="boton secundario" onClick={() => void enlaceNuevo(abierto)}>
+              <button
+                type="button"
+                className="boton secundario"
+                onClick={() => void enlaceNuevo(abierto)}
+              >
                 {t.nuevoEnlace}
               </button>
             )}
             {editable(abierto.estado) && !abierto.escaneo && (
-              <button type="button" className="boton secundario" onClick={() => empezarEdicion(abierto)}>
+              <button
+                type="button"
+                className="boton secundario"
+                onClick={() => empezarEdicion(abierto)}
+              >
                 {t.editar}
               </button>
             )}
@@ -695,19 +897,32 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
                 {t.contrafirmar}
               </button>
             )}
-            {(abierto.estado === 'firmado' || abierto.estado === 'contrafirmado') && abierto.integro && (
-              <a className="boton secundario" href={`/datos/admin/contratos/${abierto.id}/pdf`} download>
-                {t.pdf}
-              </a>
-            )}
-            <a className="boton secundario" href={`/datos/admin/contratos/${abierto.id}/pdf-a-mano`} download>
+            {(abierto.estado === 'firmado' || abierto.estado === 'contrafirmado') &&
+              abierto.integro && (
+                <a
+                  className="boton secundario"
+                  href={`/datos/admin/contratos/${abierto.id}/pdf`}
+                  download
+                >
+                  {t.pdf}
+                </a>
+              )}
+            <a
+              className="boton secundario"
+              href={`/datos/admin/contratos/${abierto.id}/pdf-a-mano`}
+              download
+            >
               {t.aMano}
             </a>
           </div>
           <div className="contratos-escaneo">
             <h3>{t.escaneo}</h3>
             {abierto.escaneo && (
-              <a className="boton secundario" href={`/datos/admin/contratos/${abierto.id}/escaneo`} download>
+              <a
+                className="boton secundario"
+                href={`/datos/admin/contratos/${abierto.id}/escaneo`}
+                download
+              >
                 {t.verEscaneo}
               </a>
             )}
@@ -750,7 +965,9 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
                   {c.zonaNombre ?? c.ciudad} · {fecha(c.creadoEn)}
                 </small>
               </div>
-              <span className={`contratos-estado contratos-estado-${c.integro ? c.estado : 'alterado'}`}>
+              <span
+                className={`contratos-estado contratos-estado-${c.integro ? c.estado : 'alterado'}`}
+              >
                 {new Map(Object.entries(t.estados)).get(c.integro ? c.estado : 'alterado')}
               </span>
               <button type="button" className="boton secundario" onClick={() => void abrir(c.id)}>
