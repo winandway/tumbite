@@ -111,6 +111,21 @@ export function llevaRelleno(bytesDelManifiesto) {
 }
 
 /**
+ * C-MAPA-EN-LA-SUBIDA (6 dic 2026, auditor de tiendas): las apps que pintan el mapa nativo de Google
+ * (su app.json trae googleMaps) y lo que le falta al manifiesto de un paquete para subir a la tienda:
+ * «relleno» (salió sin la llave) o «sin-llave» (ni siquiera trae una llave de Google). Vacío = sube.
+ */
+export const APPS_CON_MAPA = ['cliente', 'repartidor'];
+export function faltasDelPaquete(app, bytesDelManifiesto) {
+  const b = Buffer.from(bytesDelManifiesto);
+  const tiene = (t) => b.includes(Buffer.from(t, 'utf8')) || b.includes(Buffer.from(t, 'utf16le'));
+  const faltas = [];
+  if (llevaRelleno(b)) faltas.push('relleno');
+  else if (APPS_CON_MAPA.includes(app) && !tiene('AIza')) faltas.push('sin-llave');
+  return faltas;
+}
+
+/**
  * C-EAS-SIN-IGNORADOS (2 dic 2026): Divoox 0.1.76 y Driver 0.1.87 se compilaron con los datos de Meta en
  * el manifiesto pero SIN el SDK (la compilación de Expo dejó fuera packages/meta-eventos/android por la
  * regla «android/» de .gitignore). Las apps que miden con Meta y la clase que tiene que estar adentro.

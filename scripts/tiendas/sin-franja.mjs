@@ -3,6 +3,7 @@
 // cliente, la 42 de Driver y la 18 de Restaurants se publicaron pintando la franja «PRUEBAS».
 // Sin salida de emergencia: si el emulador no está, se enciende; no se salta.
 import { execFileSync } from 'node:child_process';
+import { faltasDelPaquete } from './guardia-nube.mjs';
 
 export const APP_DE_PAQUETE = {
   'com.windoce.tumbite': 'cliente',
@@ -15,6 +16,24 @@ export function exigirSinFranja(paquete, aab) {
   const app = new Map(Object.entries(APP_DE_PAQUETE)).get(paquete);
   if (!app) {
     console.error(`NO SE SUBE ${paquete}: no es un paquete de la tienda conocido.`);
+    process.exit(4);
+  }
+  // C-MAPA-EN-LA-SUBIDA: sin la llave del mapa no sube, venga de donde venga la compilación.
+  let manifiesto;
+  try {
+    manifiesto = execFileSync('unzip', ['-p', aab, 'base/manifest/AndroidManifest.xml'], {
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch {
+    console.error(`NO SE SUBE ${paquete}: no se pudo leer el manifiesto de ${aab}.`);
+    process.exit(4);
+  }
+  const faltas = faltasDelPaquete(app, manifiesto);
+  if (faltas.length) {
+    console.error(
+      `NO SE SUBE ${paquete}: el paquete salió sin la llave del mapa (${faltas.join(', ')}). ` +
+        'Compílalo con node scripts/tiendas/compilar.mjs, que pone la llave.',
+    );
     process.exit(4);
   }
   try {
