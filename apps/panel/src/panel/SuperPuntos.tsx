@@ -248,63 +248,65 @@ export function SuperPuntos({ idioma }: { idioma: Idioma }) {
           });
         }}
       >
-        <table className="tabla" data-testid="puntos-hitos">
-          <thead>
-            <tr>
-              <th>{t.hito}</th>
-              <th>{t.puntos}</th>
-              <th>{t.premio}</th>
-              <th>{t.calidad}</th>
-              <th>{t.estados}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(d?.hitos ?? []).map((h) => {
-              const p = premiosMap.get(h.puntos);
-              return (
-                <tr key={h.puntos}>
-                  <td>
-                    <strong>{enIdioma({ es: h.es, en: h.en }, idioma)}</strong>
-                  </td>
-                  <td>{h.puntos.toLocaleString(idioma)}</td>
-                  <td>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      aria-label={`${t.premio} ${h.es}`}
-                      value={p?.monto ?? ''}
-                      onChange={(e) =>
-                        setPremios({
-                          ...premios,
-                          [h.puntos]: { nivel: p?.nivel ?? h.nivelMinimo, monto: e.target.value },
-                        })
-                      }
-                    />
-                  </td>
-                  <td>
-                    <select
-                      aria-label={`${t.calidad} ${h.es}`}
-                      value={p?.nivel ?? h.nivelMinimo}
-                      onChange={(e) =>
-                        setPremios({
-                          ...premios,
-                          [h.puntos]: { monto: p?.monto ?? '', nivel: e.target.value as Nivel },
-                        })
-                      }
-                    >
-                      {Object.entries(t.niveles).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="pista">{estadosDe(h.puntos)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="tabla-scroll">
+          <table className="tabla" data-testid="puntos-hitos">
+            <thead>
+              <tr>
+                <th>{t.hito}</th>
+                <th>{t.puntos}</th>
+                <th>{t.premio}</th>
+                <th>{t.calidad}</th>
+                <th>{t.estados}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(d?.hitos ?? []).map((h) => {
+                const p = premiosMap.get(h.puntos);
+                return (
+                  <tr key={h.puntos}>
+                    <td>
+                      <strong>{enIdioma({ es: h.es, en: h.en }, idioma)}</strong>
+                    </td>
+                    <td>{h.puntos.toLocaleString(idioma)}</td>
+                    <td>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        aria-label={`${t.premio} ${h.es}`}
+                        value={p?.monto ?? ''}
+                        onChange={(e) =>
+                          setPremios({
+                            ...premios,
+                            [h.puntos]: { nivel: p?.nivel ?? h.nivelMinimo, monto: e.target.value },
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`${t.calidad} ${h.es}`}
+                        value={p?.nivel ?? h.nivelMinimo}
+                        onChange={(e) =>
+                          setPremios({
+                            ...premios,
+                            [h.puntos]: { monto: p?.monto ?? '', nivel: e.target.value as Nivel },
+                          })
+                        }
+                      >
+                        {Object.entries(t.niveles).map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="pista">{estadosDe(h.puntos)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         <button type="submit" className="boton">
           {t.guardarPremios}
         </button>
