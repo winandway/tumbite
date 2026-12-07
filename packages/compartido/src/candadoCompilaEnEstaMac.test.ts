@@ -120,7 +120,8 @@ describe('C-COMPILA-EN-ESTA-MAC', () => {
   it('los guiones que compilan aquí usan ese entorno y comprueban el archivo', () => {
     const general = readFileSync(join(GUIONES, 'compilar.mjs'), 'utf8');
     expect(general).toContain('entornoLocal()');
-    expect(general).toContain('llevaRelleno(');
+    // C-COMPILA-CON-LLAVE-REAL: compilar.mjs revisa el archivo con faltasDelPaquete, que usa llevaRelleno.
+    expect(general).toMatch(/llevaRelleno\(|faltasDelPaquete\(/);
     expect(general).toContain('archivoSinSdkMeta(app, salida)');
     const android = readFileSync(join(GUIONES, 'compilar-local-y-subir.sh'), 'utf8');
     expect(android).toContain('GOOGLE_MAPS_ANDROID_KEY');

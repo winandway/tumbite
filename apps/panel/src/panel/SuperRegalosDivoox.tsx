@@ -104,6 +104,7 @@ const T = {
       sin_ubicacion: 'Viaje con regalo terminado sin ubicación',
       pasajero_lejos: 'El pasajero no iba con el conductor',
       cuentas_mismo_dia: 'Regalos con cuentas creadas el mismo día',
+      fin_fuera_destino: 'Viaje terminado fuera del destino',
     } as Record<string, string>,
     revisiones: 'Regalos en revisión',
     revisionesAyuda:
@@ -211,6 +212,7 @@ const T = {
       sin_ubicacion: 'Gift trip ended with no location',
       pasajero_lejos: 'The rider wasn’t with the driver',
       cuentas_mismo_dia: 'Gifts with accounts created the same day',
+      fin_fuera_destino: 'Trip completed away from the drop-off',
     } as Record<string, string>,
     revisiones: 'Gifts under review',
     revisionesAyuda:

@@ -3,6 +3,11 @@
  * MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_REGALOS: [string, string][] = [
+  // C-FIN-BONO-12DIC
+  [
+    'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
+    'The welcome gift ended on December 12, 2026: this account no longer receives it.',
+  ],
   [
     'No puedes tomar un viaje con regalo de Divoox pedido desde tu propia cuenta o tu propio teléfono.',
     'You can’t take a trip with a Divoox gift that was requested from your own account or phone.',

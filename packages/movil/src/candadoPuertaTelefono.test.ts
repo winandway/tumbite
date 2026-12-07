@@ -56,4 +56,15 @@ describe('C-TELEFONO-AL-REGISTRARSE · la puerta del celular en las apps', () =>
     expect(s).toMatch(/por WhatsApp al número/);
     expect(s).not.toMatch(/<Modal/);
   });
+
+  it('C-CODIGO-LLEGA: «Verificar por WhatsApp» abre WhatsApp con el código y la puerta se cierra sola', () => {
+    const s = leer('packages/movil/src/PuertaTelefono.tsx');
+    expect(s).toMatch(/testID="verificar-por-whatsapp"/);
+    expect(s).toMatch(/Verificar por WhatsApp/);
+    expect(s).toMatch(/'\/datos\/cuentas\/telefono\/whatsapp'/);
+    expect(s).toMatch(/abrirEnlaceWhatsapp\(r\.enlace\)/);
+    // Se mira cada 5 segundos y, cuando el servidor ya no tiene puerta, se entra.
+    expect(s).toMatch(/r\.puerta === null[\s\S]{0,80}alConfirmarRef\.current\(\)/);
+    expect(s).toMatch(/whatsappVerificar/);
+  });
 });

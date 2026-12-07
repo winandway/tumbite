@@ -89,17 +89,16 @@ export const AVISOS_COMIDA = {
           titulo: 'Soporte canceló tu pedido',
           cuerpo: `Se canceló el pedido de ${rest}. Quedas libre para el siguiente.`,
         },
+  // C-UN-VIAJE-UN-CONDUCTOR: solo informa; el pedido sigue siendo suyo.
   conductorSinSenal: (i: Idioma, rest: string): Aviso =>
     i === 'en'
       ? {
-          titulo: `We took the ${rest} order off your list`,
-          cuerpo:
-            'We lost your signal for 10 minutes and offered it to another driver. Check your connection and GPS to get the next one.',
+          titulo: 'Are you still on your way?',
+          cuerpo: `We’re not getting your location. The ${rest} order is still yours: when your signal is back, open Divoox Driver so the store and the customer can see you.`,
         }
       : {
-          titulo: `Te quitamos el pedido de ${rest}`,
-          cuerpo:
-            'Perdimos tu señal por 10 minutos y se lo ofrecimos a otro conductor. Revisa tu conexión y tu GPS para recibir el siguiente.',
+          titulo: '¿Sigues en camino?',
+          cuerpo: `No recibimos tu ubicación. El pedido de ${rest} sigue siendo tuyo: cuando vuelva la señal, abre Divoox Driver para que el local y el cliente te vean.`,
         },
   conductorQuitadoSoporte: (i: Idioma, rest: string): Aviso =>
     i === 'en'
@@ -138,7 +137,7 @@ export const PASOS_COMIDA = [
   'cancelado_restaurante',
   'cancelado_soporte',
   'cancelado_cliente',
-  'soltado_sin_senal',
+  'sin_senal_sigue',
   'soltado_soporte',
   'rest_llega_5',
   'rest_llego',
@@ -220,7 +219,7 @@ export async function avisarPasoComida(
         );
       case 'cancelado_cliente':
         return await a(f.dueno_id, (i) => AVISOS_COMIDA.clienteCancelo(i, corto(pedidoId)));
-      case 'soltado_sin_senal':
+      case 'sin_senal_sigue':
         return await a(repartidorId, (i) => AVISOS_COMIDA.conductorSinSenal(i, f.restaurante));
       case 'soltado_soporte':
         return await a(repartidorId, (i) =>

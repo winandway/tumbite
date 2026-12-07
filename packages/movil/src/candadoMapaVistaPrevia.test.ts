@@ -63,7 +63,7 @@ describe('C-MAPA-VISTA-PREVIA: el mapa pequeño no se toca', () => {
     const o = leer('apps/repartidor/src/viajes/OfertaViaje.tsx');
     expect(o).toMatch(/testID="oferta-viaje-mapa"[\s\S]{0,300}<Mapa[^>]*vistaPrevia/);
     const v = leer('apps/repartidor/src/viajes/ViajeActivo.tsx');
-    expect(v).toMatch(/testID="viaje-mapa"[\s\S]{0,400}onPress=\{\(\) => comoLlegar\(/);
+    expect(v).toMatch(/testID="viaje-mapa"[\s\S]{0,400}onPress=\{\(\) => (?:void )?comoLlegar\(/);
     expect(v).toMatch(/<Mapa[^>]*vistaPrevia/);
   });
 

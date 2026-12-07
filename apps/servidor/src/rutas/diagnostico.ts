@@ -53,6 +53,21 @@ const HOSTS_PRUEBAS = new Set([
 ]);
 const TABLA_S5 = /^zz_s5_[a-z0-9]{8,24}$/;
 
+/**
+ * C-RELOJ-DIAG-RAPIDO (6 dic 2026, Gerencia: «no se tapan pruebas lentas subiendo tiempos»). Las esperas
+ * del diagnóstico del reloj (la vuelta lenta de 3 s que se cruza con la siguiente) son reales contra la
+ * base de la nube; en las pruebas automáticas se inyecta una espera de 0 ms y el caso dura milisegundos.
+ */
+export const esperasDiagnostico = {
+  espera: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+  /**
+   * C-F2-ZONA-PROPIA: lo que pasa en el sitio de pruebas justo antes del lote de F2. En la nube no
+   * hace nada; la prueba automática mete aquí lo que hacen a la vez las pruebas de Carro y Moto
+   * (desconectar a todos los conductores de Miami) para comprobar que F2 no depende de ellas.
+   */
+  antesDelLote: (db: D1Database): Promise<void> => Promise.resolve(void db),
+};
+
 async function iguales(a: string, b: string): Promise<boolean> {
   const h = async (x: string) =>
     new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
@@ -70,6 +85,42 @@ diagnostico.use('/interno/diagnostico/*', async (c, next) => {
   )
     throw new ErrorDatos('No encontrado.', undefined, 404);
   await next();
+});
+
+/**
+ * C-VIAJE-DESTINO en los guiones (6 dic 2026): la carrera se empieza en la recogida y se termina a
+ * 100 m del destino. Los guiones de la vista previa y del sitio de pruebas no se mueven por la calle:
+ * antes de «llegué», «iniciar» y «terminar» ponen al conductor de ESE viaje en el punto que toca, como
+ * la prueba del servidor (`pruebas/conductorMoto.ts`). Solo en los sitios de pruebas (la vista previa
+ * y staging, nunca producción) y con el secreto del reloj, como toda ruta de diagnóstico.
+ */
+diagnostico.post('/interno/diagnostico/ubicar', async (c) => {
+  const d = (await c.req.json().catch(() => ({}))) as { operacionId?: string; paso?: string };
+  const db = base(c);
+  const v = await db
+    .prepare(
+      `SELECT o.conductor_id AS conductor, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng
+         FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+        WHERE v.operacion_id = ? AND o.conductor_id IS NOT NULL`,
+    )
+    .bind(String(d.operacionId ?? ''))
+    .first<{
+      conductor: string;
+      origen_lat: number;
+      origen_lng: number;
+      destino_lat: number;
+      destino_lng: number;
+    }>();
+  if (!v) return c.json({ ok: false });
+  const [lat, lng] =
+    d.paso === 'terminar' ? [v.destino_lat, v.destino_lng] : [v.origen_lat, v.origen_lng];
+  await db
+    .prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+    .bind(lat, lng, v.conductor)
+    .run();
+  return c.json({ ok: true });
 });
 
 type Caso = { nombre: string; ok: boolean; detalle?: string };
@@ -811,6 +862,11 @@ diagnostico.post('/interno/diagnostico/f2', async (c) => {
   const db = base(c);
   const libre = `zz-f2a-${sufijo()}`;
   const ocupado = `zz-f2b-${sufijo()}`;
+  // C-F2-ZONA-PROPIA (6 dic 2026): los repartidores de F2 viven en una zona solo suya. En Miami,
+  // las pruebas de Carro y Moto del sitio de pruebas desconectan a TODOS los conductores de la zona;
+  // cuando coincidían con F2, su repartidor quedaba desconectado y el lote no lo movía (F2 falló a
+  // ratos del 30 nov al 6 dic sin ningún fallo real en el lote).
+  const zonaF2 = `zz-f2z-${sufijo()}`;
   const casos: Caso[] = [];
   const ahora = Date.now();
   // El reloj se prueba ANTES de crear los repartidores temporales: así sus tareas reales (ofertas,
@@ -850,14 +906,14 @@ diagnostico.post('/interno/diagnostico/f2', async (c) => {
       .bind(ocupado, `${ocupado}@prueba.invalid`),
     db
       .prepare(
-        "INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES (?, 1, 25.7, -80.2, datetime('now', '-1 minute'), 'US-FL-MIAMI')",
+        "INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES (?, 1, 25.7, -80.2, datetime('now', '-1 minute'), ?)",
       )
-      .bind(libre),
+      .bind(libre, zonaF2),
     db
       .prepare(
-        "INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES (?, 1, 25.7, -80.2, datetime('now', '-1 minute'), 'US-FL-MIAMI')",
+        "INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES (?, 1, 25.7, -80.2, datetime('now', '-1 minute'), ?)",
       )
-      .bind(ocupado),
+      .bind(ocupado, zonaF2),
   ]);
   // «Ocupado» con un pedido en curso sintético (sin dinero: no hay cobro ni movimientos).
   // Restaurante y dueño temporales (el sitio de pruebas puede no tener ninguno).
@@ -897,11 +953,12 @@ diagnostico.post('/interno/diagnostico/f2', async (c) => {
         .first<{ n: number; s: number }>();
     const dineroAntes = await dineroDe();
     const muestras = [libre, ocupado].map((id) => ({ c: id, lat: 25.81, lng: -80.13, t: ahora }));
-    const r1 = await aplicarLote(db, { loteId, zona: 'US-FL-MIAMI', muestras });
-    const r2 = await aplicarLote(db, { loteId, zona: 'US-FL-MIAMI', muestras });
+    await esperasDiagnostico.antesDelLote(db);
+    const r1 = await aplicarLote(db, { loteId, zona: zonaF2, muestras });
+    const r2 = await aplicarLote(db, { loteId, zona: zonaF2, muestras });
     const vieja = await aplicarLote(db, {
       loteId: `${loteId}-v`,
-      zona: 'US-FL-MIAMI',
+      zona: zonaF2,
       muestras: [{ c: libre, lat: 10, lng: -80, t: ahora - 30_000 }],
     });
     const pos = await db
@@ -1873,7 +1930,7 @@ diagnostico.post('/interno/diagnostico/reloj', async (c) => {
   const ventana = (n: number) => new Date(base0 + n * 60_000).toISOString().slice(0, 16);
   const vuelta = (n: number, tareas: TareaReloj[], origen: 'github' | 'externo' = 'externo') =>
     correrRelojUnaVez(c.env, db, ventana(n), origen, { tareas, tarea: 'reloj-diag' });
-  const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const espera = (ms: number) => esperasDiagnostico.espera(ms);
   // LECT-3: la marca de las vueltas de diagnóstico empieza vacía (sus ventanas son de 2020).
   await db.prepare('DELETE FROM config WHERE clave = ?').bind(claveMarca('reloj-diag')).run();
   await db.exec(`CREATE TABLE ${tabla} (nombre TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`);

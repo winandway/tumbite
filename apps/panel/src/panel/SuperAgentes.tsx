@@ -13,6 +13,7 @@ import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
+import { PromoDeGerente, ReporteSaldoPromocional } from './SuperPromoGerente';
 import { type Bienvenida, BienvenidaAgente } from './BienvenidaAgente';
 import {
   type AlertaAgente,
@@ -438,6 +439,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
         dinero={dinero}
         alCambiar={recargar}
       />
+      <ReporteSaldoPromocional idioma={idioma} />
       <h3>{t.agentes}</h3>
       {datos.agentes.length === 0 ? (
         <p className="pista">{t.sinAgentes}</p>
@@ -1079,6 +1081,7 @@ function FichaAgente({
               recargar();
             }}
           />
+          <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <FormLibro
             a={a}
             t={t}

@@ -38,6 +38,7 @@ import {
 import { marcarRelleno } from './relleno';
 import { TEXTOS_MIS_VIAJES, TEXTOS_MOTO } from './textos';
 import { MetodoPago } from './MetodoPago';
+import { AvisoCarreraActiva, type CarreraActiva, carreraActivaDe } from './AvisoCarreraActiva';
 
 /**
  * C-MISMA-RUTA (15 nov 2026) — todos los países. La hoja «De X a Y, ¿confirmas?» (pantalla 8 del
@@ -179,6 +180,7 @@ function Contenido({
   const [metodoElegido, setMetodoElegido] = useState<string | null>(null);
   const [usarSaldo, setUsarSaldo] = useState(true);
   const [errorPago, setErrorPago] = useState('');
+  const [carreraActiva, setCarreraActiva] = useState<CarreraActiva | null>(null);
   async function pedir(elegido: {
     metodoPago: string;
     usarSaldo?: boolean;
@@ -212,6 +214,13 @@ function Contenido({
       }
       alPedir(r.viaje.id, viaje.servicio);
     } catch (x) {
+      // C-UN-VIAJE-UN-CONDUCTOR: ya tenía una carrera activa: no se crea otra; se dice primero.
+      const activa = carreraActivaDe(x);
+      if (activa) {
+        setVerPago(false);
+        setCarreraActiva(activa);
+        return;
+      }
       setErrorPago(x instanceof ErrorApi ? x.message : String(x));
       // Si el precio venció entre medio, se trae uno nuevo.
       void cotizar();
@@ -244,6 +253,19 @@ function Contenido({
   const paradas = viaje.puntos?.paradas ?? [];
   const monto = (n: number) => formatearMonto(n, cot?.moneda ?? viaje.moneda ?? 'USD', idioma);
 
+  // C-UN-VIAJE-UN-CONDUCTOR: «Ya tienes una carrera en camino…» en vez de pedir otra.
+  if (carreraActiva)
+    return (
+      <AvisoCarreraActiva
+        carrera={carreraActiva}
+        idioma={idioma}
+        alCerrar={() => setCarreraActiva(null)}
+        alVer={(c) => {
+          setCarreraActiva(null);
+          alPedir(c.id, c.servicio);
+        }}
+      />
+    );
   return (
     <ScrollView
       contentContainerStyle={{
@@ -407,6 +429,7 @@ function Contenido({
             error={errorPago}
             alSolicitar={(elegido) => void pedir(elegido)}
             volver={() => setVerPago(false)}
+            actualizar={() => void cotizar()}
           />
         ) : null}
       </Modal>

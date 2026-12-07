@@ -3,6 +3,8 @@ import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
 import { avisarPasoViaje } from '../avisosViaje';
+import { MOTIVO_CLIENTE_PIDIO_OTRO, senalDelConductor } from '../unViajeUnConductor';
+import { enIdiomaDePeticion, idiomaDeLaPeticion } from '../mensajesEn';
 import { leerLlegada, llegadaParaMostrar } from '../llegadaEstimada';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
@@ -73,15 +75,18 @@ import {
   saldoDeCliente,
 } from '../saldoCliente';
 import { DIAS_VENCE_PRONTO, detalleSaldo } from '../saldoLotes';
-import { bienvenidaPendiente } from '../saldoRegalos';
+import { bienvenidaPendiente, bienvenidaPorConfirmar } from '../saldoRegalos';
 import {
   comisionConductor,
+  devolverReservaViaje,
   devolverReservasViaje,
   exigirComisionEnMoneda,
 } from '../finanzas/conductor';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { exigirResponsableAlActivar, zonaSinTelefonoPanico } from '../panicoZona';
+import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
 import { pinParaViajeNuevo } from './ajustesViaje';
 import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } from '../viajeCrear';
@@ -419,6 +424,8 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
   // Antes de tocar nada: la compuerta del servicio y la comisión en la moneda de la ciudad.
   await exigirPuedeEncender(c, d.servicio, pais);
   await exigirComisionEnMoneda(db, d.servicio, { pais, moneda });
+  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se abre.
+  await exigirResponsableAlActivar(db, d.zona.id);
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
   await db
     .prepare(
@@ -470,7 +477,13 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
     entornoDeHost(new URL(c.req.url).host) === 'produccion',
   );
   return c.json(
-    { zona: { id: d.zona.id, pais, moneda }, tarifa: fila ? tarifaPublica(fila) : null, estado },
+    {
+      zona: { id: d.zona.id, pais, moneda },
+      tarifa: fila ? tarifaPublica(fila) : null,
+      estado,
+      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico (todavía sin conductores).
+      sinResponsablePanico: await zonaSinTelefonoPanico(db, d.zona.id),
+    },
     201,
   );
 });
@@ -864,6 +877,8 @@ export async function cotizarParaCliente(
   if (conSaldo) await bienvenidaPendiente(env, db, { clienteId, zonaId: zona.id, aparato });
   // C-SALDO-LOTES: lo disponible, cuánto es regalo y cuánto prepago, y el regalo que vence pronto.
   const detalle = conSaldo ? await detalleSaldo(db, clienteId) : null;
+  // C-PAGO-CLARO: el regalo que espera a que confirme su celular (se le ofrece en «Método de pago»).
+  const porConfirmar = conSaldo ? await bienvenidaPorConfirmar(db, clienteId, zona.id) : null;
   const pronto = Date.now() + DIAS_VENCE_PRONTO * 86_400_000;
   const saldoDivoox = detalle
     ? {
@@ -876,11 +891,12 @@ export async function cotizarParaCliente(
           Date.parse(`${detalle.proximoVence.venceEn.replace(' ', 'T')}Z`) <= pronto
             ? detalle.proximoVence
             : null,
+        bienvenidaPorConfirmar: porConfirmar,
       }
     : null;
   // C-PAGO-MOVIL-DISPONIBLE: Pago Móvil solo si en la zona hay un conductor conectado y habilitado
   // para este servicio con su Pago Móvil cargado (una lectura con LIMIT 1). Si no, la opción sale
-  // apagada con «Aún no disponible para este viaje», nunca una ventana de error.
+  // apagada y la app dice por qué (C-PAGO-CLARO), nunca una ventana de error.
   const disponibles = Object.fromEntries(
     await Promise.all(
       perfil.metodosPago.map(async (m) => [
@@ -896,8 +912,22 @@ export async function cotizarParaCliente(
       ]),
     ),
   ) as CotizacionViaje['disponibles'];
+  // C-SIN-CONDUCTORES-CERCA: antes de pedir, si hay un conductor de este servicio conectado cerca
+  // (el mismo radio y la misma frescura que el despacho) y, si no, si del otro (Moto ↔ Carro) sí hay.
+  const conductoresCerca =
+    d.servicio === 'moto' || d.servicio === 'carro'
+      ? await (
+          await import('../sinConductoresCerca')
+        ).disponibilidadCerca(db, {
+          servicioId: d.servicio,
+          zonaId: zona.id,
+          lat: d.origen.lat,
+          lng: d.origen.lng,
+        })
+      : null;
   return {
     ...cotizacion,
+    conductoresCerca,
     referencia,
     opciones,
     regalo,
@@ -985,6 +1015,8 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-PAGO-DIVIDIDO: con Pago Móvil, cuánto del resto va por Pago Móvil (centavos); lo que falte
       // se paga en efectivo. Sin el campo, todo el resto va por el método elegido, como siempre.
       pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
+      // C-VIAJE-TERCERO: el viaje es para otra persona que no tiene la app (paga quien pide).
+      paraOtro: esquemaParaOtro.optional(),
     }),
   );
   // C-CANCELACION-JUSTA: lo que debe se paga solo con su saldo (si no alcanza, se suma a este viaje);
@@ -1074,6 +1106,23 @@ viajesPasajero.post('/viajes', async (c) => {
     if (!telefonoCanonico(d.paquete.destinatario.telefono))
       throw new ErrorDatos('El celular de quien recibe no parece válido.', 'telefono', 422);
   }
+  // C-VIAJE-TERCERO: los datos de la persona y la forma de pago (efectivo solo con quien pide en el
+  // punto de recogida). Se revisa antes de apartar nada.
+  const tercero = d.paraOtro
+    ? revisarParaOtro(d.paraOtro, {
+        pais: paisViaje?.pais,
+        origen: { lat: cot.origen_lat, lng: cot.origen_lng },
+        metodoPago: d.metodoPago,
+        pagoMovilParte: d.pagoMovilParte,
+        esEnvio,
+      })
+    : null;
+  if (tercero && d.programadoPara)
+    throw new ErrorDatos(
+      'El viaje para otra persona se pide para ahora. Para reservar, pídelo cuando falte poco.',
+      'programadoPara',
+      422,
+    );
   const op = nuevoId();
   // C-CUPON-DIVOOX: el regalo se aparta ANTES de crear el viaje, contra el presupuesto, en un solo
   // paso. Si la persona lo vio y ya no está (otro lo gastó, se apagó), no se pide a ciegas.
@@ -1202,14 +1251,19 @@ viajesPasajero.post('/viajes', async (c) => {
     // C-SALDO-CLIENTE: lo que cubre el saldo nace con el viaje, en el mismo lote.
     saldoDivoox: saldoUsado,
     pagoMovilParte,
+    paraOtro: tercero,
   });
   // C-MOTO-CIUDAD: el código para empezar según la ciudad y la hora (se decide al pedir).
   // C-ENVIOS: un envío no lleva código al recoger (lleva foto); el PIN es de quien recibe.
   // C-REGALO-VIAJE-REAL: un viaje con regalo de Divoox SIEMPRE pide el código, aunque la ciudad no.
+  // C-VIAJE-TERCERO: el viaje para otra persona también (que no se lleven a quien no es).
   if (
     creado &&
     (esEnvio ||
-      (!regalo && saldoUsado === 0 && !(await pinParaViajeNuevo(db, cot.servicio_id, cot.zona_id))))
+      (!regalo &&
+        !tercero &&
+        saldoUsado === 0 &&
+        !(await pinParaViajeNuevo(db, cot.servicio_id, cot.zona_id))))
   )
     await db.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?').bind(op).run();
   if (!creado) {
@@ -1220,9 +1274,21 @@ viajesPasajero.post('/viajes', async (c) => {
       .bind(cot.id)
       .first<{ operacion_id: string }>();
     if (otra) return c.json({ viaje: { id: otra.operacion_id } });
-    throw new ErrorDatos(
-      esEnvio ? 'Ya tienes un envío en curso.' : 'Ya tienes un viaje en curso.',
-      undefined,
+    // C-UN-VIAJE-UN-CONDUCTOR: nunca un pedido repetido. Con una carrera activa, se rechaza y se
+    // devuelve esa carrera (con su conductor y su placa) para que la app la muestre: «Ya tienes una
+    // carrera en camino con …» y «Ver mi carrera».
+    const activa = await carreraActiva(db, u.id, tipo);
+    const mensaje = esEnvio ? 'Ya tienes un envío en curso.' : 'Ya tienes un viaje en curso.';
+    if (!activa) throw new ErrorDatos(mensaje, undefined, 409);
+    return c.json(
+      {
+        error: enIdiomaDePeticion(
+          mensaje,
+          idiomaDeLaPeticion((n) => c.req.header(n)),
+        ),
+        codigo: CODIGO_CARRERA_ACTIVA,
+        viaje: activa,
+      },
       409,
     );
   }
@@ -1346,6 +1412,12 @@ export async function avisarDestinatario(
 
 type FilaViajeCliente = FilaRegaloPasajero & {
   recogida_guardada?: number | null;
+  /** C-UN-VIAJE-UN-CONDUCTOR: minutos desde la última ubicación del conductor (señal débil). */
+  min_sin_ubicacion?: number | null;
+  conductor_ubicacion_en?: string | null;
+  /** C-VIAJE-TERCERO: la persona que viaja, si el viaje es para otra persona. */
+  pasajero_nombre?: string | null;
+  pasajero_telefono?: string | null;
   ref_tasa: number | null;
   ref_fecha: string | null;
   ref_monto: number | null;
@@ -1422,9 +1494,12 @@ async function viajeDelCliente(
               v.ref_tasa, v.ref_fecha, v.ref_monto, v.total_final_centavos,
               v.origen_direccion_id IS NOT NULL AS recogida_guardada,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
+              v.pasajero_nombre, v.pasajero_telefono,
               (SELECT us.apartado FROM usos_saldo_divoox us WHERE us.operacion_id = o.id AND us.estado = 'liberado') AS saldo_devuelto,
               (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km_oferta,
               d.ubicacion_en >= datetime('now', '-2 minutes') AS conductor_gps_fresco,
+              (julianday('now') - julianday(d.ubicacion_en)) * 1440 AS min_sin_ubicacion,
+              d.ubicacion_en AS conductor_ubicacion_en,
               (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
                  AND dp.creado_en >= date('now')) AS cobradas_hoy,
               ${COLUMNAS_REGALO_PASAJERO}
@@ -1531,6 +1606,10 @@ function viajePublico(f: FilaViajeCliente) {
         ? f.pin_recogida
         : null,
     metodoPago: f.metodo_pago,
+    // C-VIAJE-TERCERO: para quién es el viaje (el celular no se devuelve: solo si lo tiene).
+    paraOtro: f.pasajero_nombre
+      ? { nombre: f.pasajero_nombre, conCelular: Boolean(f.pasajero_telefono) }
+      : null,
     // C-SIN-PLUS-CODE: también los viajes guardados antes del arreglo.
     origen: { direccion: sinCodigo(f.origen_direccion), lat: f.origen_lat, lng: f.origen_lng },
     destino: { direccion: sinCodigo(f.destino_direccion), lat: f.destino_lat, lng: f.destino_lng },
@@ -1562,8 +1641,15 @@ function viajePublico(f: FilaViajeCliente) {
             },
             llegadaMin: minutosEstimados(f, t),
             foto: f.conductor_foto === 1,
+            // C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación, con los
+            // minutos y la hora del último punto (el mapa lo deja donde se vio por última vez).
+            senal: senalDelConductor(f.estado, f.min_sin_ubicacion),
+            ubicacionEn: f.conductor_ubicacion_en ?? null,
           }
         : null,
+    // C-UN-VIAJE-UN-CONDUCTOR: antes de empezar, el pasajero puede pedir otro conductor (el viaje
+    // vuelve a buscar sin cargo y este conductor ya no lo recibe).
+    puedePedirOtro: ['asignado', 'conductor_llego'].includes(f.estado),
     // C-PAGO-MOVIL-VIAJE: a quién se le paga y si el conductor ya confirmó que le llegó.
     pagoMovil: esPagoACelular(f.metodo_pago)
       ? {
@@ -1651,6 +1737,38 @@ async function enDosMonedas(
   };
 }
 
+/** C-SIN-CONDUCTORES-CERCA: solo mientras busca (sin lectura en los demás estados). */
+async function sinConductoresTodavia(db: D1Database, id: string, estado: string) {
+  if (estado !== 'buscando') return false;
+  return (await import('../sinConductoresCerca')).sinOfertaTodavia(db, id);
+}
+
+const esquemaAvisame = z.object({
+  servicio: z.enum(['moto', 'carro']),
+  origen: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+});
+
+/**
+ * C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno». Guarda la petición (una por servicio; caduca a
+ * las 2 horas) y el reloj le avisa UNA vez por la app cuando aparece un conductor de ese servicio cerca.
+ */
+viajesPasajero.post('/viajes/avisame', async (c) => {
+  const u = exigir(c, 'cliente');
+  const d = await leerCuerpo(c, esquemaAvisame);
+  const db = base(c);
+  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
+  const { guardarAvisame } = await import('../sinConductoresCerca');
+  const r = await guardarAvisame(db, {
+    clienteId: u.id,
+    servicioId: d.servicio,
+    zonaId: zona.id,
+    lat: d.origen.lat,
+    lng: d.origen.lng,
+  });
+  return c.json({ ok: true, venceEn: r.venceEn }, 201);
+});
+
 viajesPasajero.get('/viajes/actual', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -1689,6 +1807,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
         // C-CHAT-VIAJE-LLEGA: lo que el pasajero no ha visto del chat y el último mensaje.
         ...(await resumenChatViaje(db, f.id, u.id)),
+        // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
+        sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
       }
     : null;
   return c.json({
@@ -1724,6 +1844,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
     // C-CHAT-VIAJE-LLEGA: también aquí (la pantalla del viaje abierta desde un aviso usa esta ficha).
     ...(await resumenChatViaje(db, f.id, u.id)),
+    // C-SIN-CONDUCTORES-CERCA: también aquí.
+    sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
   };
   return c.json({
     viaje,
@@ -1799,6 +1921,8 @@ viajesPasajero.post('/viajes/:id/mi-ubicacion', async (c) => {
       `SELECT r.lat, r.lng FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          JOIN repartidores r ON r.usuario_id = o.conductor_id
         WHERE o.id = ?1 AND o.cliente_id = ?2 AND v.estado = 'en_curso' AND r.lat IS NOT NULL
+          -- C-VIAJE-TERCERO: quien pidió para otra persona no va en el carro; su teléfono no cuenta.
+          AND v.pasajero_nombre IS NULL
           AND r.ubicacion_en > datetime('now', '-2 minutes')
           AND (v.pasajero_ubicacion_en IS NULL OR v.pasajero_ubicacion_en < datetime('now', '-45 seconds'))
           AND (EXISTS (SELECT 1 FROM usos_cupon_divoox x WHERE x.operacion_id = o.id AND x.estado = 'apartado')
@@ -1876,6 +2000,105 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   return c.json({ ok: true, cargo, ...(await despuesDelCargo(c.env, db, u.id, deudaId)) });
 });
 
+/** C-UN-VIAJE-UN-CONDUCTOR: código estable de «ya tienes una carrera activa» (no se crea otra). */
+export const CODIGO_CARRERA_ACTIVA = 'carrera_activa';
+
+/** La carrera activa del pasajero, con lo que reconoce en la calle: nombre de pila y placa. */
+async function carreraActiva(
+  db: D1Database,
+  clienteId: string,
+  tipo: 'viaje_pasajero' | 'envio_paquete',
+) {
+  const f = await db
+    .prepare(
+      `SELECT o.id, o.servicio_id, v.estado, u.nombre, h.placa, h.marca, h.modelo
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+         LEFT JOIN usuarios u ON u.id = o.conductor_id
+         LEFT JOIN vehiculos h ON h.id = o.vehiculo_id
+        WHERE o.cliente_id = ? AND o.tipo_operacion = ? AND o.estado_general IN ${ESTADOS_ACTIVOS}
+        ORDER BY o.creado_en DESC LIMIT 1`,
+    )
+    .bind(clienteId, tipo)
+    .first<{
+      id: string;
+      servicio_id: string;
+      estado: string;
+      nombre: string | null;
+      placa: string | null;
+      marca: string | null;
+      modelo: string | null;
+    }>();
+  if (!f) return null;
+  return {
+    id: f.id,
+    servicio: f.servicio_id,
+    estado: f.estado,
+    conductor: f.nombre
+      ? {
+          nombre: f.nombre.trim().split(/\s+/)[0] ?? '',
+          placa: f.placa ?? '',
+          vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
+        }
+      : null,
+  };
+}
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026): «Buscar otro conductor». Antes de empezar, el pasajero puede
+ * soltar a su conductor (por ejemplo, si lleva minutos sin señal). Es la única forma, aparte de que
+ * el conductor lo suelte o el pasajero cancele, de que un viaje aceptado cambie de conductor. Sin
+ * cargo. El viaje vuelve a buscar, este conductor ya no lo recibe (su oferta queda rechazada) y al
+ * instante ve «Esta carrera ya no es tuya, no vayas» (aviso por la app y WhatsApp de respaldo).
+ */
+viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
+  const u = exigir(c, 'cliente');
+  const db = base(c);
+  const id = c.req.param('id');
+  const clave = claveDe(c, 'otro-conductor', id);
+  const f = await viajeDelCliente(db, u.id, id);
+  if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  // Reintento de la misma solicitud: la misma respuesta.
+  const hecho = await db
+    .prepare('SELECT 1 FROM eventos_operacion WHERE idempotencia = ?')
+    .bind(clave)
+    .first();
+  if (hecho) return c.json({ ok: true });
+  if (f.estado !== 'asignado' && f.estado !== 'conductor_llego')
+    throw new ErrorDatos(
+      f.estado === 'en_curso'
+        ? 'El viaje ya empezó: ya no se puede cambiar de conductor.'
+        : 'Este viaje ya no tiene conductor asignado. Actualiza la pantalla.',
+      undefined,
+      409,
+    );
+  const conductor = await db
+    .prepare('SELECT conductor_id FROM operaciones WHERE id = ?')
+    .bind(id)
+    .first<{ conductor_id: string | null }>();
+  const ok = await cambiarEstadoViaje(db, {
+    operacionId: id,
+    desde: f.estado,
+    hacia: 'buscando',
+    actor: 'cliente',
+    actorId: u.id,
+    clave,
+    motivo: MOTIVO_CLIENTE_PIDIO_OTRO,
+  });
+  if (!ok) throw new ErrorDatos('El viaje cambió. Actualiza la pantalla.', undefined, 409);
+  if (conductor?.conductor_id) {
+    // C-AVISOS-VIAJE: el conductor sabe al instante que ya no es suya (pantalla roja en su app).
+    await avisarPasoViaje(c.env, db, id, 'otro_conductor_pedido', {
+      conductorId: conductor.conductor_id,
+    });
+    // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo).
+    await devolverReservaViaje(db, id, conductor.conductor_id, MOTIVO_CLIENTE_PIDIO_OTRO);
+  }
+  await repartirOperaciones(c.env, db).catch((e: unknown) =>
+    console.error('viajes: despacho al pedir otro conductor', e),
+  );
+  return c.json({ ok: true });
+});
+
 /** C-VIAJE-PROPINA: propina después del viaje, con la tarjeta guardada (como Uber y Comida). */
 viajesPasajero.post('/viajes/:id/propina', async (c) => {
   const u = exigir(c, 'cliente');
@@ -1904,6 +2127,8 @@ export async function registrarEmergencia(
     rol: 'pasajero' | 'conductor';
     lat?: number;
     lng?: number;
+    /** C-VIAJE-TERCERO: quién tocó el botón si no es el dueño de la cuenta («Rosa, viaje para otra persona»). */
+    quien?: string;
   },
 ) {
   const db = base(c);
@@ -1924,14 +2149,14 @@ export async function registrarEmergencia(
   await avisoEmergenciaViaje(c.env, {
     operacionId: p.operacionId,
     rol: p.rol,
-    nombre: f?.nombre ?? '',
+    nombre: p.quien ?? f?.nombre ?? '',
     donde: p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : 'sin ubicación',
   }).catch((e: unknown) => console.error('viajes: correo de emergencia', e));
   const panico = {
     usuarioId: p.actorId,
     zonaId: f?.zona_id,
     rol: p.rol,
-    nombre: f?.nombre ?? '',
+    nombre: p.quien ?? f?.nombre ?? '',
     telefono: f?.telefono,
     lat: p.lat,
     lng: p.lng,
@@ -1997,7 +2222,11 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
   const f = await base(c)
     .prepare(
       `SELECT o.id, v.estado, v.origen_direccion, v.destino_direccion, v.destino_lat, v.destino_lng,
-              o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa
+              o.servicio_id, u.nombre AS conductor, d.lat, d.lng, d.ubicacion_en, h.marca, h.modelo, h.color, h.placa,
+              s.motivo, v.pasajero_nombre, v.pin_recogida, v.metodo_pago, v.pago_movil_parte,
+              (SELECT c2.nombre FROM usuarios c2 WHERE c2.id = o.cliente_id) AS quien_pide,
+              (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
+                 AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto
          FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN usuarios u ON u.id = o.conductor_id
@@ -2031,8 +2260,87 @@ viajesPasajero.get('/publico/viaje/:codigo', async (c) => {
         : null,
       ubicacion: f.lat != null && f.lng != null ? { lat: Number(f.lat), lng: Number(f.lng) } : null,
       ubicacionEn: f.ubicacion_en ?? null,
+      // C-VIAJE-TERCERO: el enlace que le llegó a la persona dice que es para ella, quién lo pidió, su
+      // código (hasta que sube), si ya está pagado, la foto del conductor y el botón de seguridad.
+      paraTi:
+        f.motivo === 'tercero' && f.pasajero_nombre
+          ? {
+              nombre: primerNombre(String(f.pasajero_nombre)),
+              pidio: primerNombre(String(f.quien_pide ?? '')),
+              pin: ['asignado', 'conductor_llego'].includes(estado) ? String(f.pin_recogida) : null,
+              pagado: !llevaEfectivo(
+                String(f.metodo_pago),
+                f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+              ),
+              conductorFoto: Boolean(f.conductor) && Number(f.conductor_foto) === 1,
+            }
+          : null,
     },
   });
+});
+
+/** C-VIAJE-TERCERO: el enlace de la persona (solo ese), si el viaje sigue en marcha. */
+async function enlaceDeTercero(c: Ctx) {
+  const codigo = c.req.param('codigo') ?? '';
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(codigo))
+    throw new ErrorDatos('Este enlace no existe.', undefined, 404);
+  const f = await base(c)
+    .prepare(
+      `SELECT o.id, o.cliente_id, o.conductor_id, v.estado, v.pasajero_nombre
+         FROM viajes_compartidos s JOIN operaciones o ON o.id = s.operacion_id
+         JOIN viajes v ON v.operacion_id = o.id
+        WHERE s.huella = ? AND s.motivo = 'tercero' AND v.pasajero_nombre IS NOT NULL`,
+    )
+    .bind(await sha256(codigo))
+    .first<{
+      id: string;
+      cliente_id: string;
+      conductor_id: string | null;
+      estado: string;
+      pasajero_nombre: string;
+    }>();
+  if (!f || !['asignado', 'conductor_llego', 'en_curso'].includes(f.estado))
+    throw new ErrorDatos('Este enlace ya no está activo.', undefined, 404);
+  return f;
+}
+
+/** C-VIAJE-TERCERO: la foto del conductor (la miniatura verificada) para la persona, sin app. */
+viajesPasajero.get('/publico/viaje/:codigo/foto', async (c) => {
+  const v = await enlaceDeTercero(c);
+  const f = v.conductor_id
+    ? await base(c)
+        .prepare("SELECT selfie_miniatura FROM kyc WHERE usuario_id = ? AND estado = 'aprobado'")
+        .bind(v.conductor_id)
+        .first<{ selfie_miniatura: string | null }>()
+    : null;
+  const obj =
+    f?.selfie_miniatura && c.env.BUCKET ? await c.env.BUCKET.get(f.selfie_miniatura) : null;
+  if (!obj) throw new ErrorDatos('No hay foto para mostrar.', undefined, 404);
+  return new Response(obj.body, {
+    headers: {
+      'content-type': 'image/webp',
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+});
+
+/**
+ * C-VIAJE-TERCERO: el botón de seguridad del enlace de la persona. Llega al equipo como el de la app
+ * (con la ubicación del carro y, si la dio, la suya) y queda a nombre de quien pidió el viaje.
+ */
+viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
+  const v = await enlaceDeTercero(c);
+  const d = await leerCuerpo(c, cuerpoEmergencia);
+  return c.json(
+    await registrarEmergencia(c, {
+      operacionId: v.id,
+      actorId: v.cliente_id,
+      rol: 'pasajero',
+      quien: `${primerNombre(v.pasajero_nombre)} (viaje para otra persona)`,
+      ...d,
+    }),
+  );
 });
 
 /**

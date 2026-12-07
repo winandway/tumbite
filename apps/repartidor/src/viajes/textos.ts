@@ -141,6 +141,15 @@ export const TEXTOS_VIAJE = {
       confirmarIniciar: { pregunta: '¿Iniciar el viaje?', si: 'Iniciar', no: 'Cancelar' },
       terminar: 'Desliza para terminar el viaje',
       confirmarTerminar: { pregunta: '¿Terminar el viaje?', si: 'Terminar', no: 'Cancelar' },
+      // C-VIAJE-DESTINO-TOLERANTE: fuera del destino, terminar pregunta en vez de dar error.
+      bajoAntes: {
+        titulo: '¿El pasajero se bajó antes del destino?',
+        texto:
+          'Todavía no estás en el destino. Si tu pasajero ya se bajó, termina el viaje aquí. El precio no cambia.',
+        si: 'Sí, se bajó aquí',
+        deslizar: 'Desliza: se bajó aquí',
+        no: 'No, sigo al destino',
+      },
       confirmarEntregar: { pregunta: '¿Entregar el paquete?', si: 'Entregar', no: 'Cancelar' },
       para: 'para',
       fotoPaquete: 'Tomar la foto del paquete',
@@ -331,6 +340,14 @@ export const TEXTOS_VIAJE = {
       confirmarIniciar: { pregunta: 'Start the ride?', si: 'Start', no: 'Cancel' },
       terminar: 'Slide to end the ride',
       confirmarTerminar: { pregunta: 'End the ride?', si: 'End ride', no: 'Cancel' },
+      bajoAntes: {
+        titulo: 'Did the rider get off before the drop-off?',
+        texto:
+          'You’re not at the drop-off yet. If your rider already got off, end the ride here. The fare doesn’t change.',
+        si: 'Yes, they got off here',
+        deslizar: 'Slide: they got off here',
+        no: 'No, keep driving',
+      },
       confirmarEntregar: { pregunta: 'Deliver the package?', si: 'Deliver', no: 'Cancel' },
       para: 'for',
       fotoPaquete: 'Take a photo of the package',

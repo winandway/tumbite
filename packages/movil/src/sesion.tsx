@@ -31,6 +31,7 @@ import { llavero } from './llavero';
 import { idAparato, prepararAparato } from './aparato';
 import {
   darDeBajaAvisos,
+  type EstadoAvisosCelular,
   useAvisosCelular,
   useAvisosWebSilencioso,
   usePanicoVisto,
@@ -78,6 +79,11 @@ type Sesion = {
   sesionTerminada: boolean;
   aceptarPermisos: () => void;
   /**
+   * C-AVISOS-PARA-TODOS: el permiso de avisos de este teléfono (concedido, negado o sin preguntar) y
+   * el botón que lo activa. Lo usan el aviso «Activa los avisos» y la hoja de Driver al conectarse.
+   */
+  avisos: EstadoAvisosCelular;
+  /**
    * C-BORRAR-SIN-CARRERA: la app está borrando la cuenta (true antes de pedirlo; false si falló). Un
    * «sesión terminada» de esa llave mientras tanto es el efecto del borrado, no cierra la sesión.
    */
@@ -108,8 +114,12 @@ export function SesionProvider({
 }: {
   roles: Rol[];
   children: ReactNode;
-  /** C-PERMISOS-EXPLICADOS: la app muestra primero para qué pide los permisos. */
-  explicarPermisos?: boolean;
+  /**
+   * C-PERMISOS-EXPLICADOS: la app muestra primero para qué pide los permisos. `true` (Driver): la
+   * primera vez de cada cuenta. `'avisos'` (clientes y Merchant, C-AVISOS-PARA-TODOS): solo si el
+   * permiso de avisos nunca se preguntó en este teléfono (a quien ya lo dio no se le muestra).
+   */
+  explicarPermisos?: boolean | 'avisos';
 }) {
   const [token, setToken] = useState<string | null>(null);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -280,8 +290,18 @@ export function SesionProvider({
     setPermisosLeidos((x) => ({ ...x, [llavePermisos]: true }));
     void almacenTelefono.guardar(llavePermisos, '1');
   }, [llavePermisos]);
-  const permisosPorExplicar = Boolean(explicarPermisos && usuario && permisosVistos === false);
-  useAvisosCelular(api, usuario, !explicarPermisos || permisosVistos === true, idioma);
+  const avisos = useAvisosCelular(
+    api,
+    usuario,
+    !explicarPermisos || permisosVistos === true,
+    idioma,
+  );
+  const permisosPorExplicar = Boolean(
+    explicarPermisos &&
+    usuario &&
+    permisosVistos === false &&
+    (explicarPermisos !== 'avisos' || avisos.permiso?.estado === 'sin_preguntar'),
+  );
   // C-PANICO-INSISTE: abrir un aviso de pánico lo marca visto (deja de repetirse).
   usePanicoVisto(api, usuario);
   // C-AVISOS-WEB: en la versión web, renueva la suscripción si el permiso ya estaba dado.
@@ -312,6 +332,7 @@ export function SesionProvider({
     rolesPermitidos: roles,
     permisosPorExplicar,
     aceptarPermisos,
+    avisos,
     sesionTerminada,
     borrandoCuenta,
   };

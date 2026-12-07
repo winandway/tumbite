@@ -1,9 +1,23 @@
 import { useState } from 'react';
-import { Linking, Pressable, Share, View } from 'react-native';
-import { type Api, type Idioma, enIdioma, fichasDe, mensajeFaltas } from '@tumbite/compartido';
-import { Boton, C, CodigoQR, Icono, Text } from '@tumbite/movil';
+import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  fichasDe,
+  mensajeFaltas,
+} from '@tumbite/compartido';
+import { Boton, C, Campo, CodigoQR, Icono, Pildora, Text } from '@tumbite/movil';
 import { celularVisible, type Falta, soloDigitos } from './equipoLiderTextos';
-import { haceCuanto, ordenEquipo, seccionesEquipo } from './seccionesEquipo';
+import {
+  type FiltroEquipo,
+  filtrarEquipo,
+  haceCuanto,
+  ordenEquipo,
+  seccionesEquipo,
+} from './seccionesEquipo';
+import { MapaEquipo } from './MapaEquipo';
 import { AcuerdoGerente, GananciasGerente, useGerenteZona } from './GerenteZonaDriver';
 import { type ComercioEquipo, MisComercios } from './MisComercios';
 
@@ -67,6 +81,25 @@ const T = {
     compartir: 'Compartir mi enlace',
     mensaje: (enlace: string, codigo: string) =>
       `Trabaja conmigo en Divoox. Baja Divoox Driver y al registrarte escribe mi código ${codigo}: ${enlace}`,
+    // C-EQUIPO-CONTACTAR (6 dic 2026)
+    filtrosEquipo: {
+      todos: 'Todos',
+      conectados: 'Conectados ahora',
+      carros: 'Carros',
+      motos: 'Motos',
+    } as Record<FiltroEquipo, string>,
+    buscar: 'Buscar por nombre o placa',
+    mapaTitulo: 'Tu gente conectada ahora',
+    mapaVacio: 'Nadie de tu equipo está conectado en tu ciudad en este momento.',
+    enViajeAhora: (n: number) =>
+      n === 1 ? '1 persona en viaje ahora' : `${n} personas en viaje ahora`,
+    enViaje: 'En viaje',
+    tipoVehiculo: { carro: 'Carro', moto: 'Moto' } as Record<string, string>,
+    vehiculo: 'Vehículo',
+    sinVehiculo: 'Sin vehículo registrado',
+    pedirConexion: 'Pedirle que se conecte',
+    pedido: 'Listo: le llegó el aviso para que se conecte.',
+    sinResultados: 'Nadie de tu equipo coincide con ese filtro o esa búsqueda.',
     // C-ESTADO-MIEMBRO
     conPendientes: 'Con pendientes',
     gente: (n: number) => `Tu gente (${n})`,
@@ -124,6 +157,23 @@ const T = {
     compartir: 'Share my link',
     mensaje: (enlace: string, codigo: string) =>
       `Work with me on Divoox. Get Divoox Driver and enter my code ${codigo} when you sign up: ${enlace}`,
+    filtrosEquipo: {
+      todos: 'All',
+      conectados: 'Online now',
+      carros: 'Cars',
+      motos: 'Motorcycles',
+    } as Record<FiltroEquipo, string>,
+    buscar: 'Search by name or plate',
+    mapaTitulo: 'Your people online now',
+    mapaVacio: 'No one on your team is online in your city right now.',
+    enViajeAhora: (n: number) => (n === 1 ? '1 person on a trip now' : `${n} people on a trip now`),
+    enViaje: 'On a trip',
+    tipoVehiculo: { carro: 'Car', moto: 'Motorcycle' } as Record<string, string>,
+    vehiculo: 'Vehicle',
+    sinVehiculo: 'No vehicle added',
+    pedirConexion: 'Ask them to go online',
+    pedido: 'Done: they got the notice to go online.',
+    sinResultados: 'No one on your team matches that filter or search.',
     conPendientes: 'With pending steps',
     gente: (n: number) => `Your people (${n})`,
     genteAyuda: 'People with pending steps come first. Tap anyone to see their details.',
@@ -155,6 +205,10 @@ export type PersonaEquipo = {
   conectado: boolean;
   /** C-ESTADO-MIEMBRO: la última vez que su app mandó la ubicación (UTC); un servidor viejo no la manda. */
   vistoEn?: string | null;
+  /** C-EQUIPO-CONTACTAR: su vehículo (tipo y placa), nada de sus papeles. */
+  vehiculo?: { tipo: string; placa: string; marca: string; modelo: string } | null;
+  /** C-EQUIPO-CONTACTAR: dónde está, SOLO si está conectado y libre en su ciudad (lo decide el servidor). */
+  ubicacion?: { lat: number; lng: number } | null;
   /** C-FICHA-FALTA: en una carrera ahora mismo. */
   trabajando?: boolean;
   /** C-FICHA-FALTA: entró con el código del Gerente. */
@@ -261,8 +315,49 @@ export function EquipoDelLider({
   };
   // Los mismos grupos de la luz (C-FICHA-FALTA): los números de arriba salen de aquí.
   const { pueden, pendientes } = seccionesEquipo(personas);
+  // C-EQUIPO-CONTACTAR: filtros, búsqueda, la persona elegida en el mapa y los avisos ya pedidos.
+  const [filtro, setFiltro] = useState<FiltroEquipo>('todos');
+  const [busqueda, setBusqueda] = useState('');
+  const [enMapa, setEnMapa] = useState<string | null>(null);
+  const [pedidos, setPedidos] = useState<Record<string, string>>({});
   // C-ESTADO-MIEMBRO: una sola lista, primero los pendientes y después los conectados.
-  const lista = ordenEquipo(personas);
+  const lista = ordenEquipo(filtrarEquipo(personas, filtro, busqueda));
+  const puntosMapa = personas
+    .filter((p) => p.ubicacion)
+    .map((p) => ({ id: p.id, nombre: p.nombre, lat: p.ubicacion!.lat, lng: p.ubicacion!.lng }));
+  const enViajeAhora = personas.filter((p) => p.trabajando).length;
+  const elegidoMapa = personas.find((p) => p.id === enMapa && p.ubicacion) ?? null;
+  async function pedirConexion(p: PersonaEquipo) {
+    try {
+      await api.pedir('POST', `/datos/repartidor/mi-equipo/${p.id}/pedir-conexion`, {});
+      setPedidos((x) => ({ ...x, [p.id]: t.pedido }));
+    } catch (e) {
+      setPedidos((x) => ({ ...x, [p.id]: e instanceof ErrorApi ? e.message : String(e) }));
+    }
+  }
+  const avisoPedido = (id: string) => new Map(Object.entries(pedidos)).get(id);
+  /** «Carro · AB123CD · Toyota Corolla», o «Sin vehículo registrado». */
+  const vehiculoDe = (p: PersonaEquipo) => {
+    const v = p.vehiculo;
+    if (!v) return t.sinVehiculo;
+    const tipo = new Map(Object.entries(t.tipoVehiculo)).get(v.tipo) ?? t.vehiculo;
+    return [tipo, v.placa, `${v.marca} ${v.modelo}`.trim()].filter(Boolean).join(' · ');
+  };
+  const lineaVehiculo = (p: PersonaEquipo) => (
+    <View
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      testID={`equipo-vehiculo-${p.id}`}
+    >
+      <Icono
+        nombre={p.vehiculo?.tipo === 'moto' ? 'bicycle-outline' : 'car-outline'}
+        tamano={16}
+        color={GRIS}
+      />
+      <Text style={{ color: C.secundario, fontSize: 13, flex: 1 }} numberOfLines={1}>
+        {vehiculoDe(p)}
+      </Text>
+    </View>
+  );
   // C-GERENTE-ZONA: su cargo, su acuerdo y sus ganancias (null si no es Gerente de Zona).
   const gerente = useGerenteZona(api);
   const cifra = (etiqueta: string, n: number, color: string, testID: string) => (
@@ -364,6 +459,33 @@ export function EquipoDelLider({
         {t.aprobados(k.aprobados)} · {t.activos(k.activos)} · {t.carreras(k.carreras)}
       </Text>
       <GananciasGerente estado={gerente} idioma={idioma} />
+      {/* C-EQUIPO-CONTACTAR: el mapa con la gente conectada y libre de su ciudad. */}
+      {personas.length ? (
+        <View style={{ gap: 8 }} testID="equipo-mapa">
+          <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+            {t.mapaTitulo}
+          </Text>
+          {puntosMapa.length ? (
+            <MapaEquipo puntos={puntosMapa} alElegir={setEnMapa} />
+          ) : (
+            <Text style={{ color: GRIS }}>{t.mapaVacio}</Text>
+          )}
+          {enViajeAhora ? (
+            <Text style={{ color: C.exito, fontWeight: '700' }} testID="equipo-en-viaje">
+              {t.enViajeAhora(enViajeAhora)}
+            </Text>
+          ) : null}
+          {elegidoMapa ? (
+            <View style={tarjeta} testID="equipo-mapa-ficha">
+              <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+                {elegidoMapa.nombre}
+              </Text>
+              {lineaVehiculo(elegidoMapa)}
+              {contacto(elegidoMapa, mensajeFaltas(elegidoMapa.nombre, [], idioma))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       {!personas.length ? (
         <Text style={{ color: GRIS }} testID="equipo-vacio">
           {t.sinGente}
@@ -376,6 +498,35 @@ export function EquipoDelLider({
             </Text>
             <Text style={{ color: GRIS, fontSize: 13 }}>{t.genteAyuda}</Text>
           </View>
+          {/* C-EQUIPO-CONTACTAR: filtros y buscador por nombre o placa. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+            testID="equipo-filtros"
+          >
+            {(['todos', 'conectados', 'carros', 'motos'] as const).map((f) => (
+              <Pildora
+                key={f}
+                texto={new Map(Object.entries(t.filtrosEquipo)).get(f) ?? f}
+                activa={filtro === f}
+                alTocar={() => setFiltro(f)}
+                testID={`equipo-filtro-${f}`}
+              />
+            ))}
+          </ScrollView>
+          <Campo
+            etiqueta={t.buscar}
+            value={busqueda}
+            onChangeText={setBusqueda}
+            autoCorrect={false}
+            testID="equipo-buscar"
+          />
+          {!lista.length ? (
+            <Text style={{ color: GRIS }} testID="equipo-sin-resultados">
+              {t.sinResultados}
+            </Text>
+          ) : null}
           {lista.map((p) => {
             const fichas = p.puede ? [] : fichasDe(p.faltan, idioma);
             const abierta = abierto === p.id;
@@ -423,6 +574,28 @@ export function EquipoDelLider({
                     </Text>
                   </View>
                 </Pressable>
+                {/* C-EQUIPO-CONTACTAR: su vehículo y su teléfono a un toque, sin abrir la ficha. */}
+                {lineaVehiculo(p)}
+                {contacto(p, mensajeFaltas(p.nombre, fichas, idioma))}
+                {!enLinea(p) ? (
+                  <View style={{ gap: 4 }}>
+                    <Boton
+                      texto={t.pedirConexion}
+                      secundario
+                      icono="notifications-outline"
+                      alTocar={() => void pedirConexion(p)}
+                      testID={`equipo-pedir-conexion-${p.id}`}
+                    />
+                    {avisoPedido(p.id) ? (
+                      <Text
+                        style={{ color: avisoPedido(p.id) === t.pedido ? C.exito : C.primario }}
+                        testID={`equipo-pedido-${p.id}`}
+                      >
+                        {avisoPedido(p.id)}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
                 {abierta ? (
                   <View style={{ gap: 8 }} testID={`equipo-ficha-${p.id}`}>
                     <Text style={{ color: GRIS, fontSize: 13 }}>
@@ -462,7 +635,6 @@ export function EquipoDelLider({
                         )}
                       </View>
                     ))}
-                    {contacto(p, mensajeFaltas(p.nombre, fichas, idioma))}
                   </View>
                 ) : null}
               </View>

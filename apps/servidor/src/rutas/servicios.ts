@@ -26,7 +26,7 @@ import { nuevoId } from '../cripto';
 import { SERVICIOS_EN_PRUEBA, SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
 import { esParticipante } from './piloto';
 import { esCuentaPrueba } from './cuentaPrueba';
-import { leerPlacaDeVehiculo } from '../verificacionIa';
+import { leerPlacaDeVehiculo, permisoIaVigente } from '../verificacionIa';
 import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
@@ -44,6 +44,7 @@ import {
   serviciosQuePidenEdad,
   sincronizarEdad,
 } from '../edadYDocumento';
+import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
@@ -1198,9 +1199,12 @@ export async function subirDocumentoVehiculo(
     .run();
   // C-PLACA-CRUZADA (5 dic 2026): la foto de la placa y el título/registro pasan por la IA para leer
   // la matrícula; así el panel las puede cruzar. Si la IA no está o el archivo es PDF, no pasa nada:
-  // las revisa una persona como siempre.
+  // las revisa una persona como siempre. C-PLACA-CON-PERMISO: solo con el permiso de la IA vigente.
   if ((tipoDoc === 'foto_placa' || tipoDoc === 'registro') && tipo[1] !== 'pdf') {
-    const lectura = await leerPlacaDeVehiculo(env, db, { bytes, mime: tipo[0] }).catch(() => null);
+    const lectura = await leerPlacaDeVehiculo(env, db, conductorId, {
+      bytes,
+      mime: tipo[0],
+    }).catch(() => null);
     if (lectura)
       await db
         .prepare(
@@ -2326,6 +2330,16 @@ export async function decidirVehiculo(
     ).catch((e: unknown) => console.error('vehículos: encender los servicios del vehículo', e));
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
   if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, antes.conductor_id);
+  // C-PANICO-ANTES-DE-ACTIVAR: aprobar nunca se frena; si su zona quedó sin responsable de pánico, se
+  // copia el de la ciudad más cercana del mismo país (la ficha lo avisaba antes y pide confirmarlo).
+  if (d.estado === 'aprobado') {
+    const ficha = await db
+      .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+      .bind(antes.conductor_id)
+      .first<{ zona_id: string }>()
+      .catch(() => null);
+    if (ficha?.zona_id) await heredarResponsablesPanico(db, ficha.zona_id);
+  }
   // C-PLAZO-SIN-TITULO: dentro del plazo ya pudo quedar en uso estando en revisión; «activo» dice si
   // quedó en uso, no si lo puso esta llamada.
   const enUso =
@@ -2935,10 +2949,20 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   const d = await db
-    .prepare('SELECT tipo, clave FROM vehiculo_documentos WHERE id = ? AND vehiculo_id = ?')
+    .prepare(
+      `SELECT d.tipo, d.clave, v.conductor_id AS conductorId FROM vehiculo_documentos d
+         JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.id = ? AND d.vehiculo_id = ?`,
+    )
     .bind(c.req.param('doc'), c.req.param('id'))
-    .first<{ tipo: string; clave: string }>();
+    .first<{ tipo: string; clave: string; conductorId: string }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
+  // C-PLACA-CON-PERMISO: el equipo tampoco la manda a la IA si el conductor no dio el permiso.
+  if (!(await permisoIaVigente(db, d.conductorId)))
+    throw new ErrorDatos(
+      'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
+      undefined,
+      409,
+    );
   if (d.tipo !== 'foto_placa' && d.tipo !== 'registro')
     throw new ErrorDatos(
       'La placa solo se lee en la foto de la placa o en el registro.',
@@ -2948,7 +2972,7 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   const obj = await c.env.BUCKET?.get(d.clave);
   if (!obj) throw new ErrorDatos('No encontramos el archivo.', undefined, 404);
   const bytes = new Uint8Array(await obj.arrayBuffer());
-  const lectura = await leerPlacaDeVehiculo(c.env, db, {
+  const lectura = await leerPlacaDeVehiculo(c.env, db, d.conductorId, {
     bytes,
     mime: obj.httpMetadata?.contentType ?? 'image/jpeg',
   });

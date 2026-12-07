@@ -22,6 +22,8 @@ const PERMITIDOS = new Set([
   'saldoRegalos.ts',
   // C-REGALO-TODAS: los 5 USD para toda cuenta real (un lote de bienvenida, como saldoRegalos.ts).
   'regaloTodas.ts',
+  // C-CUPOS-REGALO-ZONA: el regalo de campaña de una zona (un lote, como regaloTodas.ts).
+  'cuposCampana.ts',
   'esquemaSaldoCliente.ts',
   // La guarda del borrado (un movimiento de 0 que frena el lote si el saldo cambió).
   'borrarCuenta.ts',

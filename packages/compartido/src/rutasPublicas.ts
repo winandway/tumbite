@@ -154,6 +154,19 @@ export const RUTAS_RETIRADAS = new Map<string, string>([
 export const direccionRetirada = (ruta: string): string | null =>
   RUTAS_RETIRADAS.get(ruta.replace(/\/+$/, '') || '/') ?? null;
 
+/**
+ * C-GUIA-GERENTE (6 dic 2026): enlaces cortos de Docs para compartir por WhatsApp, ya con su idioma.
+ * El inglés no necesita uno: /docs/zone-manager-handbook abre la guía sin escribir la sección.
+ */
+const ENLACES_CORTOS_DOCS = new Map([
+  ['/docs/gerente-de-zona', '/es/docs/business/zone-manager-handbook'],
+  ['/es/docs/gerente-de-zona', '/es/docs/business/zone-manager-handbook'],
+]);
+
+/** A dónde lleva un enlace corto de Docs, o null si no lo es. */
+export const enlaceCortoDocs = (ruta: string): string | null =>
+  ENLACES_CORTOS_DOCS.get(ruta.toLowerCase().replace(/\/+$/, '')) ?? null;
+
 /** Dirección pública con su idioma: inglés sin prefijo, español bajo /es. */
 export const enIdiomaDireccion = (ruta: string, idioma: 'es' | 'en') =>
   idioma === 'es' ? (ruta === '/' ? '/es' : `/es${ruta}`) : ruta;

@@ -46,6 +46,8 @@ const es = {
   miFranquiciaAyuda: 'Tu territorio, tus comercios y tus repartidores.',
   tabuladorZona: 'Tabulador de mi zona',
   tabuladorZonaAyuda: 'Los precios fijos de tu ciudad, guardados en Divoox.',
+  datosEquipo: 'Datos para mi equipo',
+  datosEquipoAyuda: 'Tu WhatsApp, el grupo del equipo, dónde vendes saldo y cómo te pagan.',
   configuracionAyuda: 'Tu nombre, tu contraseña y tu cuenta.',
   volverSuperadmin: 'Volver al superadmin',
   menuRest: {
@@ -92,6 +94,7 @@ const es = {
     agents: 'Gerentes de Zona: saldo',
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
+    contracts: 'Contratos',
     // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
     'zone-manager-applications': 'Postulaciones de Gerente de Zona',
     approvals: 'Para aprobar',
@@ -167,6 +170,8 @@ const en: T = {
   miFranquiciaAyuda: 'Your territory, your merchants and your drivers.',
   tabuladorZona: 'My zone price list',
   tabuladorZonaAyuda: 'Fixed prices in your city, saved in Divoox.',
+  datosEquipo: 'Details for my team',
+  datosEquipoAyuda: 'Your WhatsApp, the team group, where you sell balance and how you get paid.',
   configuracionAyuda: 'Your name, your password and your account.',
   volverSuperadmin: 'Back to superadmin',
   menuRest: {
@@ -211,6 +216,7 @@ const en: T = {
     agents: 'Zone Managers: balance',
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',
+    contracts: 'Agreements',
     'zone-manager-applications': 'Zone Manager applications',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',

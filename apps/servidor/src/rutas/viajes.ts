@@ -52,7 +52,13 @@ import {
   puedeRecibirOferta,
   repartirOperaciones,
 } from '../operaciones';
-import { RADIO_DESTINO_VIAJE_M, RADIO_LLEGADA_M, llego, metrosEntre } from '@tumbite/compartido';
+import {
+  RADIO_DESTINO_VIAJE_M,
+  RADIO_LLEGADA_M,
+  llego,
+  metrosEntre,
+  radioConPrecision,
+} from '@tumbite/compartido';
 import { capturarCobroViaje, soltarCobroViaje } from '../viajesCobro';
 import {
   type TasaFijada,
@@ -80,6 +86,7 @@ import { contarViajeFidelidad } from '../saldoRegalos';
 import { aparatoDe } from './regalosDivoox';
 import { SQL_TARIFA_SERVICIO } from '../finanzas/quienPaga';
 import {
+  alerta,
   cerrarRegaloDeViaje,
   liberarRegalo,
   regaloDeOperacion,
@@ -115,6 +122,15 @@ const MINUTOS_UBICACION_LLEGADA = 2;
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
 import { ultimoCambioDestino } from './destinoViaje';
 import { contarUsoRegreso } from '../modoDestino';
+import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido } from '../unViajeUnConductor';
+import {
+  avisarPasajeroTercero,
+  llevaEfectivo,
+  terceroOferta,
+  terceroParaConductor,
+  textoPagoMovilNoLlego,
+} from '../viajeTercero';
+import { acreditarPuntos } from '../puntos';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -136,7 +152,10 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       `SELECT o.id, o.estado_general, o.tipo_operacion, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s,
-              (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json
+              (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
+              v.pasajero_nombre, v.metodo_pago, v.pago_movil_parte,
+              (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
+              (SELECT p.nombre FROM usuarios p WHERE p.id = o.cliente_id) AS cliente_nombre
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ? AND o.conductor_id = ?`,
     )
@@ -155,8 +174,21 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       destino_lng: number;
       espera_s: number | null;
       tarifa_json: string | null;
+      pasajero_nombre: string | null;
+      metodo_pago: string;
+      pago_movil_parte: number | null;
+      pago_movil_estado: string | null;
+      cliente_nombre: string | null;
     }>();
-  if (!f) throw new ErrorDatos('Este viaje ya no está asignado a ti.', undefined, 404);
+  // C-UN-VIAJE-UN-CONDUCTOR: «llegué», «inicié» o cualquier paso de quien ya no es el dueño se rechaza
+  // con su código propio; la app pone la pantalla roja «Esta carrera ya no es tuya, no vayas».
+  if (!f)
+    throw new ErrorDatos(
+      'Esta carrera ya no es tuya. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
   return f;
 }
 
@@ -248,10 +280,13 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               json_extract(q.desglose_json, '$.idaVuelta') AS ida_vuelta,
               CASE WHEN v.conductor_preferido_id = f.conductor_id
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS cliente_nombre,
+              -- C-VIAJE-TERCERO: en efectivo, a quién se le cobra (quien pidió, estará en el punto).
+              CASE WHEN v.pasajero_nombre IS NOT NULL
+                   THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS pide_nombre,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre
          FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -363,6 +398,15 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
           f.conductor_preferido_id === u.id ? primerNombre(str(f.cliente_nombre)) || null : null,
         viajeFijo: f.rutina_id != null,
         menor: f.menor_nombre == null ? null : String(f.menor_nombre),
+        // C-VIAJE-TERCERO: «Pasajero: Rosa (viaje para otra persona) · Pagado / Cobrar en efectivo».
+        paraOtro: terceroOferta(
+          terceroParaConductor({
+            pasajero_nombre: str(f.pasajero_nombre),
+            metodo_pago: String(f.metodo_pago ?? 'efectivo'),
+            pago_movil_parte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+          }),
+          str(f.pide_nombre),
+        ),
       };
     }),
   });
@@ -392,7 +436,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               -- C-PRECIO-ZONA: con precio de la zona no se saltan paradas (la app esconde el botón).
               json_extract(q.desglose_json, '$.precioZona') IS NOT NULL AS precio_zona,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte,
+              v.pasajero_nombre AS tercero_nombre, v.efectivo_cobrado_en IS NOT NULL AS efectivo_cobrado,
+              (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN envios_persona e ON e.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -401,7 +447,16 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     )
     .bind(u.id)
     .first<Record<string, unknown>>();
-  if (!f) return c.json({ operacion: null });
+  // C-UN-VIAJE-UN-CONDUCTOR: sin viaje en curso, si en las últimas horas uno dejó de ser suyo sin que
+  // él lo soltara (el pasajero canceló o pidió otro), la app pone la pantalla roja (una vez).
+  if (!f) return c.json({ operacion: null, perdido: await viajePerdido(base(c), u.id) });
+  // C-VIAJE-TERCERO: a quién recoge (la persona) y quién pidió y paga (a quien llama si hace falta).
+  const paraOtro = terceroParaConductor({
+    pasajero_nombre: str(f.tercero_nombre),
+    metodo_pago: String(f.metodo_pago ?? 'efectivo'),
+    pago_movil_parte: f.pago_movil_parte == null ? null : Number(f.pago_movil_parte),
+  });
+  const quienPide = String(f.pasajero ?? '').split(' ')[0] ?? '';
   // C-CUPON-DIVOOX: «Cobra X · Divoox te paga Y».
   const regaloDivoox = f.regalo_monto == null ? 0 : Number(f.regalo_monto);
   // C-SALDO-CLIENTE: «Cobras en mano X · Divoox te paga Y» también con el Saldo Divoox del pasajero.
@@ -448,7 +503,14 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
             ),
       efectivo_confirmado: await efectivoConfirmado(base(c), String(f.id)),
       total_local: f.total == null ? null : referenciaConTasa(Number(f.total), tasa),
-      pasajero: String(f.pasajero ?? '').split(' ')[0] ?? '',
+      pasajero: paraOtro ? paraOtro.nombre : quienPide,
+      tercero_nombre: undefined,
+      paraOtro,
+      // C-VIAJE-TERCERO: quien pidió el viaje (el que paga y a quien se llama), y si ya cobró el
+      // efectivo o le llegó el pago móvil (sin eso, «Empezar viaje» no se enciende).
+      pide_nombre: paraOtro ? quienPide : null,
+      efectivo_cobrado: Number(f.efectivo_cobrado ?? 0) === 1,
+      pago_movil_estado: str(f.pago_movil_estado),
       // C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera.
       paradas: await paradasDe(base(c), String(f.id)),
       // C-CAMBIAR-DESTINO: el último cambio de destino del pasajero (la franja del aviso).
@@ -556,6 +618,14 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
     if (r.resultado === 'tomada') await avisarResponsableMenor(c.env, base(c), id, 'aceptado');
     // C-AVISOS-VIAJE: el pasajero sabe que su conductor va por él (nombre, vehículo y placa).
     if (r.resultado === 'tomada') await avisarPasoViaje(c.env, base(c), id, 'aceptado');
+    // C-VIAJE-TERCERO: la persona que viaja recibe la placa, su código y el seguimiento (una vez).
+    if (r.resultado === 'tomada')
+      await avisarPasajeroTercero(
+        c.env,
+        base(c),
+        (c.env.SITIO_URL ?? new URL(c.req.url).origin).replace(/\/$/, ''),
+        id,
+      );
     // C-BS-EN-MANO: un viaje cotizado sin tasa la fija al tener conductor (los dos ven la misma).
     if (r.resultado === 'tomada') await fijarTasaViaje(base(c), id);
     // C-REGRESO-PASAJERO: si iba de regreso, el uso del día se cuenta ahora (al aceptar).
@@ -637,6 +707,62 @@ const AVISO_DEL_PASO = new Map<string, PasoPasajero>([
   ['no-se-presento', 'no_show'],
 ]);
 
+/** Cómo terminó el viaje respecto del destino (C-VIAJE-DESTINO-TOLERANTE). */
+export type MotivoFinFuera = 'pasajero_bajo_antes' | 'ubicacion_vieja' | 'app_sin_confirmacion';
+export type FinViaje = {
+  lat: number | null;
+  lng: number | null;
+  distanciaM: number | null;
+  fuera: MotivoFinFuera | null;
+};
+
+/**
+ * C-VIAJE-DESTINO-TOLERANTE: decide cómo se termina. Dentro del radio (100 m más la precisión, tope
+ * 300 m) termina normal. Sin lectura reciente termina igual y queda marcado: una ubicación vieja no
+ * prueba que no llegó. Fuera del radio, la app nueva manda «preguntar» y recibe la pregunta; con
+ * «confirmado» termina marcado. La app vieja (sin el campo) nunca queda trabada: termina marcado.
+ */
+export function decidirFinViaje(
+  yo: { lat: number; lng: number; precision_m: number | null } | null | undefined,
+  destino: { lat: number; lng: number },
+  fueraDestino: unknown,
+): FinViaje {
+  if (!yo) return { lat: null, lng: null, distanciaM: null, fuera: 'ubicacion_vieja' };
+  const distanciaM = metrosEntre(yo, destino);
+  const base = { lat: yo.lat, lng: yo.lng, distanciaM };
+  if (distanciaM <= radioConPrecision(RADIO_DESTINO_VIAJE_M, yo.precision_m))
+    return { ...base, fuera: null };
+  if (fueraDestino === 'confirmado') return { ...base, fuera: 'pasajero_bajo_antes' };
+  if (fueraDestino === 'preguntar')
+    throw new ErrorDatos('¿El pasajero se bajó antes del destino?', 'confirmar_fuera_destino', 409);
+  return { ...base, fuera: 'app_sin_confirmacion' };
+}
+
+const DETALLE_FIN_FUERA = new Map<MotivoFinFuera, string>([
+  ['pasajero_bajo_antes', 'El conductor confirmó que el pasajero se bajó antes del destino'],
+  ['ubicacion_vieja', 'Terminado sin una ubicación reciente del conductor'],
+  ['app_sin_confirmacion', 'Terminado lejos del destino desde una app sin la pregunta'],
+]);
+
+/** Guarda el punto real de fin y, si fue fuera del destino, lo deja para revisión. */
+async function guardarFinViaje(db: D1Database, id: string, conductorId: string, f: FinViaje) {
+  await db
+    .prepare(
+      'UPDATE viajes SET fin_lat = ?, fin_lng = ?, fin_distancia_destino_m = ?, fin_fuera_destino = ? WHERE operacion_id = ?',
+    )
+    .bind(f.lat, f.lng, f.distanciaM, f.fuera, id)
+    .run();
+  if (!f.fuera) return;
+  await alerta(db, {
+    tipo: 'fin_fuera_destino',
+    operacionId: id,
+    conductorId,
+    detalle: `${DETALLE_FIN_FUERA.get(f.fuera) ?? f.fuera}${
+      f.distanciaM != null ? ` (a ${f.distanciaM} m del destino)` : ''
+    }.`,
+  });
+}
+
 const PASOS = new Map([
   ['llegue', { desde: 'asignado', hacia: 'conductor_llego' }],
   ['iniciar', { desde: 'conductor_llego', hacia: 'en_curso' }],
@@ -660,34 +786,45 @@ viajes.post(
     // empezar tiene que estar en el punto de recogida; al terminar, a 100 m o menos del destino. Antes
     // `terminar` no miraba dónde estaba: cualquiera aceptaba y terminaba en el mismo punto de recogida
     // sin haber ido a ninguna parte (el viaje de prueba con código 7304 lo hizo en 14 segundos).
+    // C-VIAJE-DESTINO-TOLERANTE (6 dic 2026, decisión de Gerencia): el radio suma la precisión que
+    // informa la app (tope 300 m); una lectura de más de 2 minutos no prueba que no llegó; y fuera
+    // del radio «Terminar» no da error: pregunta si el pasajero se bajó antes, termina igual (el
+    // precio no cambia) y deja el viaje marcado para revisión.
     const ubicacionFresca = () =>
       db
         .prepare(
-          "SELECT lat, lng FROM repartidores WHERE usuario_id = ? AND lat IS NOT NULL AND ubicacion_en > datetime('now', ?)",
+          `SELECT r.lat, r.lng,
+                  (SELECT x.precision_m FROM ubicaciones_recientes x WHERE x.usuario_id = r.usuario_id
+                    ORDER BY x.id DESC LIMIT 1) AS precision_m
+             FROM repartidores r
+            WHERE r.usuario_id = ? AND r.lat IS NOT NULL AND r.ubicacion_en > datetime('now', ?)`,
         )
         .bind(u.id, `-${MINUTOS_UBICACION_LLEGADA} minutes`)
-        .first<{ lat: number; lng: number }>();
+        .first<{ lat: number; lng: number; precision_m: number | null }>();
     if ((nombre === 'llegue' || nombre === 'iniciar') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
-      if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, RADIO_LLEGADA_M))
+      const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
+      if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
         throw new ErrorDatos(
           'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
           undefined,
           409,
         );
     }
+    let finViaje: FinViaje | null = null;
     if (
       nombre === 'terminar' &&
       op.estado === paso.desde &&
-      op.tipo_operacion === 'viaje_pasajero'
+      op.tipo_operacion === 'viaje_pasajero' &&
+      op.destino_lat != null &&
+      op.destino_lng != null
     ) {
-      const yo = await ubicacionFresca();
-      if (!llego(yo ?? null, { lat: op.destino_lat, lng: op.destino_lng }, RADIO_DESTINO_VIAJE_M))
-        throw new ErrorDatos(
-          'Todavía no estás en el destino. Acércate al punto y vuelve a intentarlo.',
-          undefined,
-          409,
-        );
+      const cuerpo = (await c.req.json().catch(() => ({}))) as { fueraDestino?: unknown };
+      finViaje = decidirFinViaje(
+        await ubicacionFresca(),
+        { lat: op.destino_lat, lng: op.destino_lng },
+        cuerpo?.fueraDestino,
+      );
     }
     if (nombre === 'no-se-presento' && op.estado === paso.desde) {
       let espera = ESPERA_GRATIS_S_POR_DEFECTO;
@@ -727,6 +864,39 @@ viajes.post(
             409,
           );
         }
+      }
+    }
+    // C-VIAJE-TERCERO: en un viaje para otra persona, la persona sube con el viaje ya pagado. Con
+    // pago móvil, el conductor confirma ANTES que le llegó; con efectivo, que se lo cobró a quien
+    // pidió (que está en el punto). Sin eso, el viaje no arranca.
+    if (nombre === 'iniciar' && op.estado === paso.desde && op.pasajero_nombre) {
+      const pila = primerNombre(op.pasajero_nombre);
+      if (esPagoACelular(op.metodo_pago) && op.pago_movil_estado !== 'recibido')
+        throw new ErrorDatos(
+          `Antes de que ${pila} suba, confirma que te llegó el pago móvil.`,
+          'pagoMovil',
+          409,
+        );
+      if (llevaEfectivo(op.metodo_pago, op.pago_movil_parte)) {
+        const { efectivoCobrado } = await leerCuerpo(
+          c,
+          z.object({ efectivoCobrado: z.boolean().optional() }),
+        );
+        const pide = primerNombre(op.cliente_nombre);
+        if (!efectivoCobrado)
+          throw new ErrorDatos(
+            pide
+              ? `Antes de empezar, cobra el viaje en efectivo a ${pide} y toca «Cobré en efectivo».`
+              : 'Antes de empezar, cobra el viaje en efectivo y toca «Cobré en efectivo».',
+            'efectivoCobrado',
+            409,
+          );
+        await db
+          .prepare(
+            "UPDATE viajes SET efectivo_cobrado_en = datetime('now') WHERE operacion_id = ? AND efectivo_cobrado_en IS NULL",
+          )
+          .bind(id)
+          .run();
       }
     }
     // C-VIAJE-PARADAS: con una parada por hacer (o detenido en una) el viaje no se termina.
@@ -783,6 +953,7 @@ viajes.post(
       await avisarContactos(c, id).catch((e: unknown) =>
         console.error('viajes: aviso a contactos de confianza', e),
       );
+    if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
       const totalFinal = await cerrarCuentaViaje(c, id, u.id);
       // C-VIAJE-TARJETA: con tarjeta, se cobra al terminar (nunca más de lo autorizado).
@@ -972,7 +1143,7 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
   const db = base(c);
   const f = await db
     .prepare(
-      `SELECT v.estado, v.metodo_pago, v.pago_movil_parte, q.total, q.moneda, z.pais FROM operaciones o
+      `SELECT v.estado, v.metodo_pago, v.pago_movil_parte, v.pasajero_nombre, o.cliente_id, q.total, q.moneda, z.pais FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id JOIN zonas z ON z.id = o.zona_id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
         WHERE o.id = ? AND o.conductor_id = ?`,
@@ -982,6 +1153,8 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
       estado: string;
       metodo_pago: string;
       pago_movil_parte: number | null;
+      pasajero_nombre: string | null;
+      cliente_id: string;
       total: number | null;
       moneda: string | null;
       pais: string;
@@ -989,7 +1162,12 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
   if (!f) throw new ErrorDatos('Este viaje no es tuyo.', undefined, 404);
   if (!esPagoACelular(f.metodo_pago))
     throw new ErrorDatos('Este viaje no se paga por pago móvil.', undefined, 409);
-  if (!['en_curso', 'terminado'].includes(f.estado))
+  // C-VIAJE-TERCERO: en un viaje para otra persona el pago llega ANTES de que suba (quien pide paga
+  // apenas hay conductor), así que se confirma desde que lo aceptó.
+  const desde = f.pasajero_nombre
+    ? ['asignado', 'conductor_llego', 'en_curso', 'terminado']
+    : ['en_curso', 'terminado'];
+  if (!desde.includes(f.estado))
     throw new ErrorDatos('Confirma el pago cuando el pasajero ya esté a bordo.', undefined, 409);
   const r = await db
     .prepare(
@@ -1054,6 +1232,14 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
     if (!cambio?.meta.changes)
       throw new ErrorDatos('El pago cambió. Actualiza la pantalla.', undefined, 409);
     return c.json({ estado: 'recibido', corregido: true });
+  }
+  // C-VIAJE-TERCERO: si no le llegó antes de recoger, quien pidió lo sabe y lo vuelve a mandar.
+  if (!d.recibido && f.pasajero_nombre && ['asignado', 'conductor_llego'].includes(f.estado)) {
+    const pila = primerNombre(f.pasajero_nombre);
+    await notificar(c.env, db, { id: f.cliente_id, app: 'cliente' }, (i) => ({
+      ...textoPagoMovilNoLlego(i, pila),
+      datos: { tipo: 'viaje', viajeId: id, paso: 'pago_movil_no_llego' },
+    })).catch((e: unknown) => console.error('viajes: aviso de pago móvil que no llegó', id, e));
   }
   if (!d.recibido)
     await abrirIncidencia(db, {
@@ -1240,6 +1426,10 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       espera_s: number | null;
     }>();
   await cobrarReservaViaje(db, operacionId, conductorId);
+  // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
+  await acreditarPuntos(db, conductorId).catch((e: unknown) =>
+    console.error('puntos: al terminar el viaje (los pone la vuelta del reloj)', operacionId, e),
+  );
   if (!f || f.total == null) return null;
   if (f.total_final_centavos != null) return f.total_final_centavos;
   let espera = 0;
@@ -1388,7 +1578,14 @@ viajes.post('/conductor/operaciones/:id/foto-paquete', async (c) => {
     )
     .bind(id, u.id)
     .first<{ estado: string }>();
-  if (!es) throw new ErrorDatos('Este envío ya no está asignado a ti.', undefined, 404);
+  // C-UN-VIAJE-UN-CONDUCTOR: la foto de un envío que ya no es suyo se rechaza con su código.
+  if (!es)
+    throw new ErrorDatos(
+      'Este envío ya no es tuyo. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
   if (entrega && es.estado !== 'en_curso')
     throw new ErrorDatos('La foto de entrega se toma con el paquete a bordo.', undefined, 409);
   const bytes = new Uint8Array(await c.req.arrayBuffer());

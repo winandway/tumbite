@@ -549,8 +549,11 @@ describe('C-AUTORIZACION-VENCIDA: lo que pidió la revisión de calidad (16 nov 
     expect([200, 202]).toContain(cerrar.estado);
   });
 
-  it('B1: con el interruptor encendido, el cliente recibe UN correo en su idioma con el pedido y el monto', async () => {
-    for (const idioma of ['es', 'en'] as const) {
+  // C-PRUEBA-AGUANTA-CARGA: un idioma por prueba (antes los dos mundos iban en una sola y con la Mac
+  // cargada pasaban de los cinco segundos).
+  it.each(['es', 'en'] as const)(
+    'B1: con el interruptor encendido, el cliente recibe UN correo en su idioma (%s) con el pedido y el monto',
+    async (idioma) => {
       stripeSimulado();
       const enviados = correoSimulado();
       const m = mundo({ ...ENCENDIDO, YAD_TOKEN: 'tok_prueba' });
@@ -585,8 +588,8 @@ describe('C-AUTORIZACION-VENCIDA: lo que pidió la revisión de calidad (16 nov 
           ? 'temporary hold on your card expired'
           : 'retención temporal de tu tarjeta venció',
       );
-    }
-  });
+    },
+  );
 
   it('B1: si el correo al cliente no sale, el cobro queda igual y el fallo va al registro de errores', async () => {
     stripeSimulado();

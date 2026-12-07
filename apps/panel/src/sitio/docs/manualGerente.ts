@@ -1,0 +1,718 @@
+import type { Guia } from './guias';
+
+/**
+ * C-GUIA-GERENTE (6 dic 2026, orden de Richard por Gerencia) — todos los países. El manual del Gerente de
+ * Zona en Docs, en un solo enlace para mandárselo a todos: una portada con el índice y una guía por parte.
+ * Todo sale del código de verdad (panel del Gerente de Zona en /manager, Driver y servidor), no de memoria.
+ * Las partes que ya tenían guía («Mi equipo», el tabulador) se enlazan desde el índice, no se copian.
+ * Modelo: docs/MODELO-GERENTE-DE-ZONA.md (un Gerente por zona, «equipo», acuerdo sin vencimiento).
+ *
+ * Enlaces cortos para compartir: divoox.com/docs/gerente-de-zona (español, ver `enlaceCortoDocs` en
+ * packages/compartido/src/rutasPublicas.ts) y divoox.com/docs/zone-manager-handbook (inglés).
+ */
+
+/** La portada y su índice: las partes del manual en orden («seccion/guia»). */
+export const PORTADA_MANUAL_GERENTE = 'zone-manager-handbook';
+export const INDICE_MANUAL_GERENTE = [
+  'business/zone-manager',
+  'business/zone-manager-settle-with-divoox',
+  'business/zone-manager-sell-balance',
+  'business/zone-manager-pay-cash-outs',
+  'business/zone-manager-earnings',
+  'business/zone-manager-promotional-balance',
+  'drivers/invite-drivers-and-teams',
+  'drivers/zone-price-list',
+  'business/zone-manager-panic-alerts',
+  'business/zone-manager-support-and-safety',
+];
+
+/**
+ * Los datos de la cuenta de Divoox donde el Gerente de Zona hace su entrega semanal, por país. Los da
+ * Richard (banco, titular, RIF o número de cuenta, pago móvil). Mientras falten, la guía dice que la
+ * Gerencia de Divoox se los da al nombrarlo; cuando se anoten aquí, la guía los muestra tal cual.
+ */
+export const DATOS_ENTREGA_DIVOOX: { es: string | null; en: string | null } = {
+  es: null,
+  en: null,
+};
+
+const entregaEs =
+  DATOS_ENTREGA_DIVOOX.es ??
+  'La Gerencia de Divoox te da, al nombrarte, los datos de la cuenta donde haces tu entrega. Usa siempre esos datos y ningún otro.';
+const entregaEn =
+  DATOS_ENTREGA_DIVOOX.en ??
+  'When you are appointed, Divoox management gives you the details of the account where you hand over your settlement. Always use those details and no others.';
+
+const es: Guia[] = [
+  {
+    id: PORTADA_MANUAL_GERENTE,
+    titulo: 'Manual del Gerente de Zona',
+    resumen:
+      'Todo lo que hace un Gerente de Zona de Divoox, en un solo lugar: tu cargo, cómo vendes saldo y pagas ganancias en efectivo, cómo entregas lo vendido a Divoox, cuánto ganas, el saldo promocional que repartes, tu equipo, el tabulador, los avisos de pánico y las reglas de seguridad.',
+    indice: INDICE_MANUAL_GERENTE,
+    explicacion: [
+      'Como Gerente de Zona trabajas con dos herramientas. La primera es tu panel de Gerente de Zona, en divoox.com/es/gerente: ahí vendes saldo a los conductores, les pagas sus ganancias en efectivo y llevas tu caja. Entras con tu celular y un código que te llega por WhatsApp, y cada operación se confirma con tu PIN de 4 números.',
+      'La segunda es Divoox Driver, la app de los conductores. En «Mi equipo» ves a tu gente, la invitas con tu código, la contactas con un toque y sigues tus ganancias de Gerente de Zona.',
+      'Lee las partes en orden la primera vez. Después, vuelve a la que necesites: cada una tiene sus pasos y capturas de la pantalla real.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-panel-es.webp',
+        alt: 'El panel de Gerente de Zona de Divoox en el celular, con los botones Pagar y Vender saldo, el fondo para pagar y lo que se debe a Divoox por saldo vendido.',
+        pie: 'Tu panel de Gerente de Zona: pagar ganancias, vender saldo y tu caja, en una sola pantalla. Los nombres y montos de la imagen son de ejemplo.',
+      },
+      {
+        src: '/docs/invitar-mi-equipo-es.webp',
+        alt: '«Mi equipo» en Divoox Driver con las cifras del equipo y la lista de la gente, cada una con lo que le falta.',
+        pie: '«Mi equipo» en Divoox Driver: tu gente, en vivo. Los datos de la imagen son de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Dónde está la guía completa del Gerente de Zona?',
+      '¿Qué herramientas usa un Gerente de Zona?',
+      '¿Cómo entro a mi panel de Gerente de Zona?',
+    ],
+    pasos: [
+      'Abre divoox.com/es/gerente en tu celular o tu computadora.',
+      'Escribe tu celular y toca «Recibir mi código». Escribe el código que te llega por WhatsApp y toca «Confirmar».',
+      'La primera vez, crea tu PIN de 4 números y toca «Guardar mi PIN». Lo vas a escribir en cada venta, cada pago y al cerrar el día.',
+      'Abre Divoox Driver y entra a «Mi equipo» para ver a tu gente y tus ganancias.',
+      'Sigue el índice de arriba, parte por parte.',
+    ],
+    nota: 'Comparte este manual con el enlace corto divoox.com/docs/gerente-de-zona.',
+  },
+  {
+    id: 'zone-manager-settle-with-divoox',
+    titulo: 'Cómo consigues el saldo que vendes y cómo entregas a Divoox',
+    resumen:
+      'No compras saldo por adelantado: cada venta se acredita al conductor en el momento y queda anotada en «Debes a Divoox». Cada lunes se arma tu liquidación de la semana anterior y entregas lo vendido menos tu 10 %.',
+    explicacion: [
+      'Cuando vendes saldo, el conductor lo recibe al instante y tú te quedas con el dinero que te pagó. Ese dinero es de Divoox, salvo tu comisión: por eso cada venta suma en «Debes a Divoox por saldo vendido», en el inicio de tu panel.',
+      'Cada lunes se arma la liquidación de la semana anterior, de lunes a domingo. Lo que entregas es lo que vendiste menos tu comisión del 10 %: tu comisión no se paga aparte, te la quedas al entregar. En «Mi caja» lo ves como «Por liquidar a Divoox».',
+      entregaEs,
+      'Cuando hagas la entrega, guarda la referencia o el número de la operación y mándasela a la Gerencia de Divoox. El equipo de Divoox marca la liquidación como pagada con esa referencia, y desde ese momento lo debido vuelve a bajar en tu panel.',
+      'Tienes un tope de saldo vendido sin entregar; debajo de «Debes a Divoox» ves hasta cuánto. Si llegas al tope, el panel te avisa «Llegaste al tope de saldo vendido sin entregar a Divoox» y no deja vender más hasta que entregues. Por eso conviene entregar cada semana, sin dejar que se acumule.',
+      'El fondo para pagar es otra cosa: es el dinero que Divoox te transfiere para que pagues en efectivo las ganancias de los conductores. Divoox lo anota en tu panel y lo ves en «Tu fondo para pagar».',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-panel-es.webp',
+        alt: 'El inicio del panel de Gerente de Zona con «Tu fondo para pagar» y «Debes a Divoox por saldo vendido» con su tope debajo.',
+        pie: '«Debes a Divoox» sube con cada venta; debajo, el tope de lo que puedes vender sin entregar. Montos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-caja-liquidar-es.webp',
+        alt: '«Mi caja» con tu comisión ganada esta semana, el 10 % de lo vendido, y lo que queda por liquidar a Divoox.',
+        pie: 'En «Mi caja» ves tu comisión de la semana y lo que te toca entregar. Montos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo consigo el saldo que vendo?',
+      '¿Cuánto le entrego a Divoox cada semana?',
+      '¿Cuándo se marca pagada mi liquidación?',
+      '¿Por qué no me deja vender más saldo?',
+    ],
+    pasos: [
+      'Vende saldo como siempre: cada venta suma en «Debes a Divoox».',
+      'Cada lunes, abre «Mi caja» y mira «Por liquidar a Divoox»: es lo vendido menos tu 10 %.',
+      'Haz la entrega a la cuenta que te dio la Gerencia de Divoox y guarda la referencia.',
+      'Manda la referencia a la Gerencia de Divoox. Cuando el equipo la anota, tu liquidación queda pagada y lo debido baja.',
+    ],
+    nota: 'Nunca entregues a otra cuenta ni a otra persona, aunque te lo pidan en nombre de Divoox.',
+  },
+  {
+    id: 'zone-manager-sell-balance',
+    titulo: 'Vender saldo a un conductor, paso a paso',
+    resumen:
+      'El conductor viene a recargar su saldo y te paga. Lo buscas por su teléfono o su código, cobras el monto a la tasa del día, confirmas con tu PIN y el saldo le llega en el momento, con su recibo.',
+    explicacion: [
+      'Los conductores usan su saldo para pagar la comisión de Divoox de cada viaje. Cuando se les acaba, vienen contigo a recargarlo y te pagan.',
+      'Buscas al conductor por su número de teléfono completo o por su código de invitación. Solo aparecen los conductores de tu ciudad. Antes de cobrar, comprueba que la persona es la de la foto y pídele su documento de identidad. Si el conductor no tiene foto, compara el nombre del documento con el de la pantalla.',
+      'Eliges el monto en dólares, con los botones rápidos o escribiéndolo. Donde se paga en bolívares, el panel muestra «Le cobras» con el monto ya calculado en bolívares a la tasa del día. Esa tasa queda fija en la venta.',
+      'Antes de confirmar, eliges cómo te pagó: en efectivo o por pago móvil. Al tocar «Ya cobré: acreditar el saldo» con tu PIN, el saldo le llega al conductor en el momento, recibe el aviso en su app y tú ves el recibo, que puedes imprimir.',
+      'Si te equivocaste, puedes anular la venta desde «Historial» en los primeros 10 minutos, siempre que el conductor no haya usado ese saldo.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-vender-buscar-es.webp',
+        alt: 'La pantalla Vender saldo a un conductor con la casilla del teléfono del conductor, la de su código de invitación y el botón Buscar.',
+        pie: 'Buscas al conductor por su teléfono o su código. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-vender-monto-es.webp',
+        alt: 'El monto del saldo en dólares con los botones rápidos y lo que le cobras en bolívares.',
+        pie: 'El monto en dólares y lo que cobras en bolívares a la tasa del día. Montos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-vender-confirmar-es.webp',
+        alt: 'La confirmación de la venta con cuánto cobrar, si te pagó en efectivo o por pago móvil, la casilla del PIN y el botón Ya cobré: acreditar el saldo.',
+        pie: 'Confirmas cómo te pagó y escribes tu PIN. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-vender-recibo-es.webp',
+        alt: 'El recibo Saldo acreditado con la fecha, el saldo nuevo del conductor y lo que debes a Divoox.',
+        pie: 'El recibo: el saldo ya está en la cuenta del conductor. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo le vendo saldo a un conductor?',
+      '¿A qué tasa cobro el saldo en bolívares?',
+      '¿Puedo anular una venta de saldo?',
+      '¿Qué hago si el conductor no tiene foto?',
+    ],
+    pasos: [
+      'En el inicio de tu panel, toca «Vender saldo».',
+      'Escribe el teléfono del conductor o su código de invitación y toca «Buscar».',
+      'Comprueba que es la persona de la foto y pídele su documento de identidad.',
+      'Elige el monto en dólares. Si cobras en bolívares, mira «Le cobras»: ya está calculado a la tasa del día.',
+      'Toca «Revisar la venta», cobra el monto y elige si te pagó en efectivo o por pago móvil.',
+      'Escribe tu PIN y toca «Ya cobré: acreditar el saldo». Entrégale el recibo o tócalo para imprimirlo.',
+    ],
+    nota: 'Cobra siempre primero y acredita después: una venta confirmada no se puede deshacer pasados 10 minutos.',
+  },
+  {
+    id: 'zone-manager-pay-cash-outs',
+    titulo: 'Pagar a un conductor sus ganancias en efectivo',
+    resumen:
+      'El conductor pide en su app un código de cobro de 6 números. Tú lo escribes o lo escaneas, compruebas que es la persona de la foto, le entregas el efectivo y deslizas para marcarlo pagado.',
+    explicacion: [
+      'Los conductores pueden cobrar sus ganancias en efectivo contigo. En Divoox Driver abren «Ganancias», tocan «Cobrar en efectivo», eligen el monto y piden su código. El código dura 24 horas.',
+      'Le pagas con tu fondo para pagar, el dinero que Divoox te transfiere para esto. Si el fondo no alcanza, el panel te avisa «Tu fondo no alcanza para este pago».',
+      'Antes de entregar el dinero, comprueba que la persona es la de la foto y pídele su documento de identidad. Si no coincide, no pagues.',
+      'Primero entregas el efectivo y después lo marcas pagado deslizando. El pago no se puede deshacer. Por seguridad, si se escriben varios códigos equivocados seguidos, los pagos se bloquean.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-pagar-codigo-es.webp',
+        alt: 'La pantalla Pagar a un conductor con la casilla del código de cobro de 6 números, el botón para escanear el código y el botón Buscar.',
+        pie: 'Escribes o escaneas el código de cobro del conductor. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-ficha-es.webp',
+        alt: 'El conductor encontrado con su foto o su nombre, lo que le entregas y el aviso de comprobar su documento de identidad.',
+        pie: 'Compruebas que es la persona correcta antes de pagar. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-deslizar-es.webp',
+        alt: 'El botón para deslizar y marcar pagado, después de entregar el efectivo.',
+        pie: 'Entregas el efectivo y deslizas para marcarlo pagado. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-recibo-es.webp',
+        alt: 'El recibo Pago hecho con el monto entregado al conductor.',
+        pie: 'El recibo del pago. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo le pago a un conductor sus ganancias en efectivo?',
+      '¿Qué hago si mi fondo no alcanza?',
+      '¿Cuánto dura el código de cobro del conductor?',
+    ],
+    pasos: [
+      'Pídele al conductor su código de cobro: lo ve en su app, en «Ganancias», «Cobrar en efectivo».',
+      'En el inicio de tu panel, toca «Pagar».',
+      'Escribe el código de 6 números o toca «Escanear el código», y toca «Buscar».',
+      'Comprueba que es la persona de la foto y pídele su documento de identidad.',
+      'Entrégale el efectivo que dice «Le entregas» y toca «Ya le entregué el efectivo».',
+      'Escribe tu PIN y desliza para marcar pagado. Verás el recibo «Pago hecho».',
+    ],
+    nota: 'Nunca pagues sin el código de cobro, aunque conozcas al conductor.',
+  },
+  {
+    id: 'zone-manager-earnings',
+    titulo: 'Tus ganancias de Gerente de Zona',
+    resumen:
+      'Ganas el 10 % del saldo que vendes y el 15 % de lo que Divoox gana con los conductores de tu equipo, mientras seas Gerente de Zona y sin fecha de vencimiento. Se calcula solo y se liquida cada semana.',
+    explicacion: [
+      'Por el saldo que vendes: el 10 % de cada venta es tuyo. No se paga aparte: te lo quedas al hacer tu entrega semanal a Divoox, que es lo vendido menos tu comisión. En «Mi caja» ves «Tu comisión ganada esta semana».',
+      'Por tu equipo: el 15 % de lo que Divoox gana con los conductores de tu equipo, es decir, de la comisión de Divoox en sus viajes y pedidos, desde el día en que cada uno entró a tu equipo. Si Divoox devuelve una comisión, se descuenta. El saldo promocional no genera comisión: la parte de una comisión que un conductor paga con saldo promocional no cuenta, porque es un regalo de Divoox y no una ganancia.',
+      'Todo se calcula solo. Cada lunes se arma la liquidación de la semana anterior y queda «Por pagar» hasta que Divoox te la paga; entonces pasa a «Pagada».',
+      'En Divoox Driver, en «Mi equipo», ves «Mis ganancias de Gerente de Zona»: lo de esta semana por lo que Divoox ganó con tu equipo, el total de la semana y tus últimas liquidaciones con su estado.',
+      'Para cobrar tienes que aceptar el acuerdo del Gerente de Zona: aparece en «Mi equipo» y lo aceptas con «Acepto». Lo que ganas es tuyo y siempre se te paga. Mientras más gente trabaje en tu equipo y más se mueva, más crece lo que ganas.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-ganancias-es.webp',
+        alt: 'La tarjeta Mis ganancias de Gerente de Zona en Divoox Driver con los porcentajes, lo de esta semana y las últimas liquidaciones, pagadas o por pagar.',
+        pie: 'Tus ganancias de Gerente de Zona, en «Mi equipo». Montos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-caja-liquidar-es.webp',
+        alt: '«Mi caja» en el panel con tu comisión ganada esta semana, el 10 % de lo vendido.',
+        pie: 'Tu 10 % por el saldo vendido, en «Mi caja». Montos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cuánto gana un Gerente de Zona?',
+      '¿Cuándo me pagan mis ganancias de Gerente de Zona?',
+      '¿Dónde veo cuánto he ganado?',
+    ],
+    pasos: [
+      'En Divoox Driver, abre «Mi equipo».',
+      'Si aparece el acuerdo del Gerente de Zona, léelo y toca «Acepto».',
+      'Baja hasta «Mis ganancias de Gerente de Zona» para ver la semana y tus liquidaciones.',
+      'En tu panel, abre «Mi caja» para ver tu 10 % por el saldo vendido.',
+    ],
+  },
+  {
+    id: 'zone-manager-panic-alerts',
+    titulo: 'Ser responsable de los avisos de pánico de tu zona',
+    resumen:
+      'Si eres el responsable de tu zona, cuando un conductor o un pasajero toca el botón de emergencia te llega un mensaje de texto y un aviso fuerte en el celular, con su nombre, su teléfono y dónde está. Lo primero es llamarlo.',
+    explicacion: [
+      'Cada zona puede tener una persona responsable que recibe los avisos de pánico. Para serlo, pídeselo a la Gerencia de Divoox: el equipo de Divoox anota tu nombre y tu celular en tu zona.',
+      'Cuando alguien toca el botón de emergencia en su app, te llega un mensaje de texto con su nombre, su teléfono, un enlace al mapa con su ubicación y su viaje o pedido.',
+      'Si usas Divoox en ese mismo celular, también te llega el aviso «PÁNICO en» y el nombre de tu zona. Suena fuerte y distinto a todos, pasa aunque tengas «no molestar» donde el teléfono lo permite y se repite a los 2, 4 y 6 minutos hasta que lo abres.',
+      'Si tu zona todavía no tiene responsable, el aviso le llega al equipo central de Divoox.',
+    ],
+    capturas: [
+      {
+        src: '/docs/driver-seguridad-es.webp',
+        alt: 'La pantalla Seguridad de Divoox Driver con el botón de emergencia, compartir el recorrido y reportar un incidente.',
+        pie: 'Este es el botón que toca tu gente cuando necesita ayuda: el aviso te llega a ti.',
+      },
+    ],
+    preguntas: [
+      '¿Qué hago si me llega un aviso de pánico?',
+      '¿Cómo me hago responsable de los avisos de pánico de mi zona?',
+      '¿Por qué el aviso de pánico se repite?',
+    ],
+    pasos: [
+      'Llama ya a la persona que pidió ayuda, al teléfono del aviso.',
+      'Abre el enlace del mapa para ver dónde está.',
+      'Abre el aviso en tu celular: así deja de repetirse.',
+      'Si hay peligro, llama a los servicios de emergencia de tu país y quédate en contacto con la persona.',
+      'Cuéntale a la Gerencia de Divoox lo que pasó.',
+    ],
+    nota: 'Mantén tu celular cargado y con el sonido de Divoox permitido: el aviso de pánico es el más importante que vas a recibir.',
+  },
+  {
+    id: 'zone-manager-support-and-safety',
+    titulo: 'Soporte y reglas de seguridad del Gerente de Zona',
+    resumen:
+      'Las reglas que protegen tu dinero y el de tu gente: tu contraseña y tu PIN no se comparten con nadie, nunca pagas sin el código de cobro, siempre compruebas la identidad, y Divoox nunca te pide tu contraseña.',
+    explicacion: [
+      'Tu contraseña y el código que te llega por WhatsApp o por correo no se comparten con nadie. Tu PIN de 4 números tampoco, ni con tus empleados: con él se mueve dinero.',
+      'Nunca pagues sin el código de cobro. Si se escriben varios códigos equivocados seguidos, los pagos se bloquean por seguridad.',
+      'Antes de pagar o de vender, comprueba que la persona es la de la foto y pídele su documento de identidad. Si no coincide, no pagues ni vendas.',
+      'Tu panel cierra la sesión sola después de 30 minutos sin uso. Si entras desde una computadora compartida, toca «Salir» al terminar.',
+      'Divoox nunca te pide tu contraseña, tu PIN ni tus códigos, ni por teléfono, ni por WhatsApp, ni por correo. Tú tampoco se los pides a tu gente.',
+      'Para cualquier duda, en Divoox Driver abre «Ayuda» y toca «Habla con soporte»: te responde el equipo de soporte de Divoox. En tu panel, la pestaña «Ayuda» explica cada pantalla.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-pin-es.webp',
+        alt: 'La pantalla Crea tu PIN de 4 números del panel de Gerente de Zona.',
+        pie: 'Tu PIN confirma cada venta, cada pago y el cierre del día: no lo compartas.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-ficha-es.webp',
+        alt: 'La ficha del conductor con el aviso de comprobar que es la persona de la foto y pedirle su documento de identidad.',
+        pie: 'Siempre compruebas la identidad antes de entregar dinero. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Puedo compartir mi PIN con mis empleados?',
+      '¿Divoox me puede pedir mi contraseña?',
+      '¿Dónde pido ayuda como Gerente de Zona?',
+    ],
+    pasos: [
+      'Guarda tu contraseña y tu PIN solo para ti.',
+      'Pide siempre el código de cobro y el documento de identidad antes de pagar.',
+      'Toca «Salir» al terminar si usas una computadora compartida.',
+      'Para soporte, abre «Ayuda» en Divoox Driver y toca «Habla con soporte».',
+    ],
+  },
+  {
+    id: 'zone-manager-promotional-balance',
+    titulo: 'Dar saldo promocional',
+    resumen:
+      'Divoox te carga un saldo promocional, aparte de tu saldo de venta, para premiar a quien ayuda a la marca: un video, una carrera de prueba, publicidad en sus redes o ayuda en un evento. Así lo das, paso a paso.',
+    explicacion: [
+      'El saldo promocional es un regalo de Divoox que tú repartes. No lo cobras, no lo vendes y no cuenta para tu entrega a Divoox: va aparte, en su propia tarjeta.',
+      'El saldo promocional no genera comisión, para ningún Gerente de Zona: lo que un conductor paga con él no suma a tu 15 % del equipo, porque Divoox no gana nada con su propio regalo.',
+      'Se lo puedes dar a un conductor o a un cliente. Al conductor le llega a su saldo para comisiones y al cliente a su Saldo Divoox. Ninguno de los dos lo puede retirar en efectivo ni pasarlo a sus ganancias.',
+      'Cada entrega lleva un motivo y, si quieres, una foto o un enlace de prueba. La persona recibe un aviso con el monto y el motivo. Divoox ve en su reporte todo lo que diste, a quién y por qué.',
+      'Reglas: no te lo puedes dar a ti mismo ni a otra cuenta con tu celular; cada persona tiene un tope por día; y si das varias veces a la misma persona en pocos días, nuestro equipo lo revisa.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-promo-tarjeta-es.webp',
+        alt: 'La tarjeta Saldo promocional disponible en el inicio del panel de Gerente de Zona, con el botón Dar saldo promocional.',
+        pie: 'Tu saldo promocional va en su propia tarjeta, aparte de tu caja. Montos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-buscar-es.webp',
+        alt: 'La pantalla Dar saldo promocional con la elección entre Conductor y Cliente, la casilla del celular y el botón Buscar.',
+        pie: 'Eliges a quién se lo das y lo buscas por su celular o su código. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-monto-es.webp',
+        alt: 'La ficha del conductor con el monto, los motivos de ejemplo y las casillas de prueba opcionales.',
+        pie: 'El monto y el motivo. La prueba es opcional. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-confirmar-es.webp',
+        alt: 'La confirmación con el monto, el nombre del conductor, el motivo y la casilla del PIN.',
+        pie: 'Revisas y confirmas con tu PIN. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-listo-es.webp',
+        alt: 'El aviso de que el saldo promocional se entregó, con el monto, el nombre y el motivo.',
+        pie: 'Listo: la persona ya tiene el saldo y su aviso. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué es el saldo promocional del Gerente de Zona?',
+      '¿Cómo doy saldo promocional a un conductor o a un cliente?',
+      '¿El saldo promocional genera comisión?',
+      '¿Se puede retirar el saldo promocional?',
+    ],
+    pasos: [
+      'En el inicio de tu panel, mira la tarjeta «Saldo promocional disponible» y toca «Dar saldo promocional».',
+      'Elige «Conductor» o «Cliente», escribe su celular o su código y toca «Buscar».',
+      'Revisa el nombre y el final del teléfono. Escribe el monto.',
+      'Toca un motivo de ejemplo o escribe el tuyo (mínimo 10 letras). Si quieres, pega un enlace o sube una foto de prueba.',
+      'Toca «Revisar», escribe tu PIN y toca «Dar el saldo». La persona recibe su aviso al momento.',
+    ],
+    nota: 'El saldo promocional es para premiar ayuda real a la marca. No lo vendas ni lo cambies por dinero.',
+  },
+];
+
+const en: Guia[] = [
+  {
+    id: PORTADA_MANUAL_GERENTE,
+    titulo: 'Zone Manager handbook',
+    resumen:
+      'Everything a Divoox Zone Manager does, in one place: your role, how you sell balance and pay out earnings in cash, how you hand over what you sold to Divoox, how much you earn, the promotional balance you hand out, your team, the zone price list, panic alerts and the safety rules.',
+    indice: INDICE_MANUAL_GERENTE,
+    explicacion: [
+      'As a Zone Manager you work with two tools. The first is your Zone Manager panel, at divoox.com/manager: there you sell balance to drivers, pay out their earnings in cash and keep your register. You sign in with your phone and a code sent to you on WhatsApp, and you confirm every transaction with your 4-digit PIN.',
+      'The second is Divoox Driver, the drivers’ app. In “My team” you see your people, invite them with your code, reach them with one tap and follow your Zone Manager earnings.',
+      'Read the parts in order the first time. After that, go back to the one you need: each has its steps and screenshots of the real screen.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-panel-en.webp',
+        alt: 'The Divoox Zone Manager panel on a phone, with the Pay and Sell balance buttons, the fund for payouts and what you owe Divoox for balance sold.',
+        pie: 'Your Zone Manager panel: pay out earnings, sell balance and your register, on one screen. Names and amounts in the image are examples.',
+      },
+      {
+        src: '/docs/invitar-mi-equipo-en.webp',
+        alt: '“My team” in Divoox Driver with the team numbers and the list of people, each with what they still need.',
+        pie: '“My team” in Divoox Driver: your people, live. The details in the image are examples.',
+      },
+    ],
+    preguntas: [
+      'Where is the complete Zone Manager guide?',
+      'Which tools does a Zone Manager use?',
+      'How do I sign in to my Zone Manager panel?',
+    ],
+    pasos: [
+      'Open divoox.com/manager on your phone or computer.',
+      'Enter your phone number and tap “Get my code.” Enter the code you get on WhatsApp and tap “Confirm.”',
+      'The first time, create your 4-digit PIN and tap “Save my PIN.” You will enter it for every sale, every payout and when you close the day.',
+      'Open Divoox Driver and go to “My team” to see your people and your earnings.',
+      'Follow the table of contents above, part by part.',
+    ],
+    nota: 'Share this handbook with the short link divoox.com/docs/zone-manager-handbook.',
+  },
+  {
+    id: 'zone-manager-settle-with-divoox',
+    titulo: 'How you get the balance you sell and how you settle with Divoox',
+    resumen:
+      'You don’t buy balance in advance: each sale is credited to the driver right away and recorded under “You owe Divoox.” Every Monday your settlement for the previous week is prepared, and you hand over what you sold minus your 10%.',
+    explicacion: [
+      'When you sell balance, the driver gets it instantly and you keep the money they paid you. That money belongs to Divoox, except for your commission: that is why each sale adds to “You owe Divoox for balance sold” on your panel’s home screen.',
+      'Every Monday the settlement for the previous week, Monday through Sunday, is prepared. What you hand over is what you sold minus your 10% commission: your commission is not paid separately, you keep it when you settle. In “My register” it shows as “To settle with Divoox.”',
+      entregaEn,
+      'When you make the handover, keep the reference or transaction number and send it to Divoox management. The Divoox team marks the settlement as paid with that reference, and from then on what you owe goes back down on your panel.',
+      'There is a limit on balance sold and not yet handed over; you see it under “You owe Divoox.” If you reach it, the panel tells you “You reached the limit of balance sold and not yet handed over to Divoox” and won’t let you sell more until you settle. That is why it pays to settle every week instead of letting it pile up.',
+      'The fund for payouts is something else: it is the money Divoox transfers to you so you can pay drivers their earnings in cash. Divoox records it on your panel and you see it under “Your fund for payouts.”',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-panel-en.webp',
+        alt: 'The Zone Manager panel home with “Your fund for payouts” and “You owe Divoox for balance sold” with its limit underneath.',
+        pie: '“You owe Divoox” goes up with each sale; underneath, the limit on what you can sell before settling. Sample amounts.',
+      },
+      {
+        src: '/docs/gerente-manual-caja-liquidar-en.webp',
+        alt: '“My register” with your commission earned this week, 10% of what you sold, and what is left to settle with Divoox.',
+        pie: 'In “My register” you see your commission for the week and what you need to hand over. Sample amounts.',
+      },
+    ],
+    preguntas: [
+      'How do I get the balance I sell?',
+      'How much do I hand over to Divoox each week?',
+      'When is my settlement marked as paid?',
+      'Why won’t it let me sell more balance?',
+    ],
+    pasos: [
+      'Sell balance as usual: each sale adds to “You owe Divoox.”',
+      'Every Monday, open “My register” and check “To settle with Divoox”: it is what you sold minus your 10%.',
+      'Make the handover to the account Divoox management gave you and keep the reference.',
+      'Send the reference to Divoox management. Once the team records it, your settlement is paid and what you owe goes down.',
+    ],
+    nota: 'Never hand over money to another account or another person, even if someone asks in Divoox’s name.',
+  },
+  {
+    id: 'zone-manager-sell-balance',
+    titulo: 'Sell balance to a driver, step by step',
+    resumen:
+      'A driver comes to top up their balance and pays you. You find them by phone number or code, collect the amount, confirm with your PIN and the balance reaches them right away, with a receipt.',
+    explicacion: [
+      'Drivers use their balance to pay the Divoox commission on each trip. When it runs out, they come to you to top it up and pay you.',
+      'You find the driver by their full phone number or by their invite code. Only drivers in your city show up. Before you collect, check that the person matches the photo and ask for their ID. If the driver has no photo, compare the name on the ID with the one on the screen.',
+      'You choose the amount with the quick buttons or by typing it. Where drivers pay in another currency, the panel shows “You collect” with the amount already converted at the day’s rate, which stays fixed for that sale.',
+      'When you tap “I collected: credit the balance” with your PIN, the balance reaches the driver right away, they get a notification in their app and you see the receipt, which you can print.',
+      'If you made a mistake, you can void the sale from “History” within the first 10 minutes, as long as the driver hasn’t used that balance.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-vender-buscar-en.webp',
+        alt: 'The Sell balance to a driver screen with the driver’s phone field, the invite code field and the Search button.',
+        pie: 'You find the driver by phone number or code. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-vender-monto-en.webp',
+        alt: 'The balance amount in dollars with the quick buttons and what you collect.',
+        pie: 'The amount and what you collect. Sample amounts.',
+      },
+      {
+        src: '/docs/gerente-manual-vender-confirmar-en.webp',
+        alt: 'The sale confirmation with how much to collect, the PIN field and the I collected: credit the balance button.',
+        pie: 'You enter your PIN to confirm. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-vender-recibo-en.webp',
+        alt: 'The Balance credited receipt with the date, the driver’s new balance and what you owe Divoox.',
+        pie: 'The receipt: the balance is already in the driver’s account. Sample details.',
+      },
+    ],
+    preguntas: [
+      'How do I sell balance to a driver?',
+      'What exchange rate do I use when I collect in another currency?',
+      'Can I void a balance sale?',
+      'What if the driver has no photo?',
+    ],
+    pasos: [
+      'On your panel’s home screen, tap “Sell balance.”',
+      'Enter the driver’s phone number or invite code and tap “Search.”',
+      'Check that they match the photo and ask for their ID.',
+      'Choose the amount. If you collect in another currency, check “You collect”: it is already converted at the day’s rate.',
+      'Tap “Review the sale” and collect the amount.',
+      'Enter your PIN and tap “I collected: credit the balance.” Give them the receipt or tap it to print.',
+    ],
+    nota: 'Always collect first and credit after: a confirmed sale can’t be undone after 10 minutes.',
+  },
+  {
+    id: 'zone-manager-pay-cash-outs',
+    titulo: 'Pay a driver their earnings in cash',
+    resumen:
+      'The driver requests a 6-digit cash-out code in their app. You type or scan it, check that they match the photo, hand over the cash and slide to mark it paid.',
+    explicacion: [
+      'Drivers can cash out their earnings with you. In Divoox Driver they open “Earnings,” tap “Cash out,” choose the amount and request their code. The code lasts 24 hours.',
+      'You pay from your fund for payouts, the money Divoox transfers to you for this. If the fund isn’t enough, the panel tells you “Your fund isn’t enough for this payout.”',
+      'Before you hand over the money, check that the person matches the photo and ask for their ID. If it doesn’t match, don’t pay.',
+      'You hand over the cash first and then slide to mark it paid. The payout can’t be undone. For security, if several wrong codes are entered in a row, payouts are blocked.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-pagar-codigo-en.webp',
+        alt: 'The Pay a driver screen with the 6-digit cash-out code field, the button to scan the code and the Search button.',
+        pie: 'You type or scan the driver’s cash-out code. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-ficha-en.webp',
+        alt: 'The driver found, with their photo or name, what you hand over and the reminder to check their ID.',
+        pie: 'You check it’s the right person before paying. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-deslizar-en.webp',
+        alt: 'The slider to mark the payout as paid, after handing over the cash.',
+        pie: 'You hand over the cash and slide to mark it paid. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-recibo-en.webp',
+        alt: 'The Payout done receipt with the amount handed to the driver.',
+        pie: 'The payout receipt. Sample details.',
+      },
+    ],
+    preguntas: [
+      'How do I pay a driver their earnings in cash?',
+      'What if my fund isn’t enough?',
+      'How long does a driver’s cash-out code last?',
+    ],
+    pasos: [
+      'Ask the driver for their cash-out code: they see it in their app, under “Earnings,” “Cash out.”',
+      'On your panel’s home screen, tap “Pay.”',
+      'Type the 6-digit code or tap “Scan the code,” then tap “Search.”',
+      'Check that they match the photo and ask for their ID.',
+      'Hand over the cash shown under “You hand over” and tap “I handed over the cash.”',
+      'Enter your PIN and slide to mark it paid. You’ll see the “Payout done” receipt.',
+    ],
+    nota: 'Never pay without the cash-out code, even if you know the driver.',
+  },
+  {
+    id: 'zone-manager-earnings',
+    titulo: 'Your Zone Manager earnings',
+    resumen:
+      'You earn 10% of the balance you sell and 15% of what Divoox earns from the drivers on your team, for as long as you are Zone Manager and with no end date. It is calculated automatically and settled every week.',
+    explicacion: [
+      'From the balance you sell: 10% of each sale is yours. It isn’t paid separately: you keep it when you make your weekly handover to Divoox, which is what you sold minus your commission. In “My register” you see “Your commission earned this week.”',
+      'From your team: 15% of what Divoox earns from the drivers on your team, meaning the Divoox commission on their trips and orders, starting the day each of them joined your team. If Divoox refunds a commission, it is deducted. Promotional balance does not generate commission: the part of a commission a driver pays with promotional balance does not count, because it is a Divoox gift and not earnings.',
+      'Everything is calculated automatically. Every Monday the settlement for the previous week is prepared and shows “To be paid” until Divoox pays it; then it changes to “Paid.”',
+      'In Divoox Driver, under “My team,” you see “My Zone Manager earnings”: this week’s amount from what Divoox earned with your team, the week’s total and your latest settlements with their status.',
+      'To get paid you need to accept the Zone Manager agreement: it shows in “My team” and you accept it with “I accept.” What you earn is yours and is always paid to you. The more people work on your team and the more they move, the more you earn.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-ganancias-en.webp',
+        alt: 'The My Zone Manager earnings card in Divoox Driver with the percentages, this week’s amount and the latest settlements, paid or to be paid.',
+        pie: 'Your Zone Manager earnings, in “My team.” Sample amounts.',
+      },
+      {
+        src: '/docs/gerente-manual-caja-liquidar-en.webp',
+        alt: '“My register” on the panel with your commission earned this week, 10% of what you sold.',
+        pie: 'Your 10% from balance sold, in “My register.” Sample amounts.',
+      },
+    ],
+    preguntas: [
+      'How much does a Zone Manager earn?',
+      'When are my Zone Manager earnings paid?',
+      'Where do I see how much I’ve earned?',
+    ],
+    pasos: [
+      'In Divoox Driver, open “My team.”',
+      'If the Zone Manager agreement shows up, read it and tap “I accept.”',
+      'Scroll down to “My Zone Manager earnings” to see the week and your settlements.',
+      'On your panel, open “My register” to see your 10% from balance sold.',
+    ],
+  },
+  {
+    id: 'zone-manager-panic-alerts',
+    titulo: 'Be the person who gets your zone’s panic alerts',
+    resumen:
+      'If you are your zone’s responsible person, when a driver or a rider taps the emergency button you get a text message and a loud alert on your phone, with their name, phone number and location. The first thing to do is call them.',
+    explicacion: [
+      'Each zone can have one responsible person who gets the panic alerts. To be that person, ask Divoox management: the Divoox team records your name and phone number for your zone.',
+      'When someone taps the emergency button in their app, you get a text message with their name, phone number, a map link with their location and their trip or order.',
+      'If you use Divoox on that same phone, you also get the alert “PANIC in” followed by your zone’s name. It sounds loud and unlike any other, comes through even on “do not disturb” where the phone allows it, and repeats at 2, 4 and 6 minutes until you open it.',
+      'If your zone doesn’t have a responsible person yet, the alert goes to the Divoox central team.',
+    ],
+    capturas: [
+      {
+        src: '/docs/driver-seguridad-en.webp',
+        alt: 'The Safety screen in Divoox Driver with the emergency button, share your trip and report an incident.',
+        pie: 'This is the button your people tap when they need help: the alert comes to you.',
+      },
+    ],
+    preguntas: [
+      'What do I do if I get a panic alert?',
+      'How do I become the person who gets my zone’s panic alerts?',
+      'Why does the panic alert repeat?',
+    ],
+    pasos: [
+      'Call the person who asked for help right away, at the phone number in the alert.',
+      'Open the map link to see where they are.',
+      'Open the alert on your phone: that stops it from repeating.',
+      'If there is danger, call your country’s emergency services and stay in touch with the person.',
+      'Tell Divoox management what happened.',
+    ],
+    nota: 'Keep your phone charged and Divoox sounds allowed: the panic alert is the most important one you will get.',
+  },
+  {
+    id: 'zone-manager-support-and-safety',
+    titulo: 'Zone Manager support and safety rules',
+    resumen:
+      'The rules that protect your money and your people’s: you never share your password or PIN, you never pay without the cash-out code, you always check ID, and Divoox never asks for your password.',
+    explicacion: [
+      'Don’t share your password or the code you get on WhatsApp or by email with anyone. Not your 4-digit PIN either, not even with your employees: it moves money.',
+      'Never pay without the cash-out code. If several wrong codes are entered in a row, payouts are blocked for security.',
+      'Before you pay or sell, check that the person matches the photo and ask for their ID. If it doesn’t match, don’t pay or sell.',
+      'Your panel signs you out on its own after 30 minutes without use. If you sign in on a shared computer, tap “Sign out” when you finish.',
+      'Divoox never asks for your password, PIN or codes, not by phone, WhatsApp or email. You don’t ask your people for theirs either.',
+      'For any question, open “Help” in Divoox Driver and tap “Talk to support”: the Divoox support team answers. On your panel, the “Help” tab explains each screen.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-pin-en.webp',
+        alt: 'The Create your 4-digit PIN screen on the Zone Manager panel.',
+        pie: 'Your PIN confirms every sale, every payout and closing the day: don’t share it.',
+      },
+      {
+        src: '/docs/gerente-manual-pagar-ficha-en.webp',
+        alt: 'The driver’s details with the reminder to check they match the photo and ask for their ID.',
+        pie: 'You always check ID before handing over money. Sample details.',
+      },
+    ],
+    preguntas: [
+      'Can I share my PIN with my employees?',
+      'Can Divoox ask for my password?',
+      'Where do I get help as a Zone Manager?',
+    ],
+    pasos: [
+      'Keep your password and your PIN to yourself.',
+      'Always ask for the cash-out code and an ID before paying.',
+      'Tap “Sign out” when you finish if you use a shared computer.',
+      'For support, open “Help” in Divoox Driver and tap “Talk to support.”',
+    ],
+  },
+  {
+    id: 'zone-manager-promotional-balance',
+    titulo: 'Give promotional balance',
+    resumen:
+      'Divoox loads you a promotional balance, separate from your sales balance, to reward people who help the brand: a video, a test ride, a social media post or help at an event. Here is how to give it, step by step.',
+    explicacion: [
+      'Promotional balance is a Divoox gift that you hand out. You do not charge for it or sell it, and it does not count toward your settlement with Divoox: it has its own card.',
+      'Promotional balance does not generate commission, for any Zone Manager: what a driver pays with it does not add to your 15% team share, because Divoox earns nothing from its own gift.',
+      'You can give it to a driver or a customer. Drivers get it in their commission balance and customers in their Divoox Balance. Neither can withdraw it as cash or move it to their earnings.',
+      'Every grant has a reason and, if you want, a proof photo or link. The person gets a notice with the amount and the reason. Divoox sees in its report everything you gave, to whom and why.',
+      'Rules: you cannot give it to yourself or to another account with your phone number; each person has a daily limit; and if you give to the same person several times in a few days, our team reviews it.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-manual-promo-tarjeta-en.webp',
+        alt: 'The Promotional balance available card on the Zone Manager panel home, with the Give promotional balance button.',
+        pie: 'Your promotional balance has its own card, separate from your register. Sample amounts.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-buscar-en.webp',
+        alt: 'The Give promotional balance screen with the Driver or Customer choice, the phone number box and the Look up button.',
+        pie: 'Choose who gets it and look them up by phone number or code. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-monto-en.webp',
+        alt: 'The driver details with the amount, the example reasons and the optional proof boxes.',
+        pie: 'The amount and the reason. Proof is optional. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-confirmar-en.webp',
+        alt: 'The confirmation with the amount, the driver name, the reason and the PIN box.',
+        pie: 'Review and confirm with your PIN. Sample details.',
+      },
+      {
+        src: '/docs/gerente-manual-promo-listo-en.webp',
+        alt: 'The notice that the promotional balance was given, with the amount, the name and the reason.',
+        pie: 'Done: the person already has the balance and their notice. Sample details.',
+      },
+    ],
+    preguntas: [
+      'What is the Zone Manager promotional balance?',
+      'How do I give promotional balance to a driver or a customer?',
+      'Does promotional balance generate commission?',
+      'Can promotional balance be withdrawn?',
+    ],
+    pasos: [
+      'On your panel home, check the “Promotional balance available” card and tap “Give promotional balance.”',
+      'Choose “Driver” or “Customer,” type their phone number or code and tap “Look up.”',
+      'Check the name and the last digits of the phone. Type the amount.',
+      'Tap an example reason or write your own (at least 10 letters). If you want, paste a link or upload a proof photo.',
+      'Tap “Review,” type your PIN and tap “Give the balance.” The person gets their notice right away.',
+    ],
+    nota: 'Promotional balance is for rewarding real help to the brand. Do not sell it or trade it for cash.',
+  },
+];
+
+export const GUIAS_MANUAL_GERENTE = { es, en };

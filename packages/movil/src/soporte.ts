@@ -19,3 +19,9 @@ export function useSoporte(api: Api) {
       ),
   };
 }
+
+/** C-CODIGO-LLEGA: abre el enlace de WhatsApp que arma el servidor. Solo WhatsApp sale de la app. */
+export async function abrirEnlaceWhatsapp(enlace: string) {
+  if (!enlace.startsWith('https://wa.me/')) throw new Error('enlace-no-valido');
+  await Linking.openURL(enlace);
+}

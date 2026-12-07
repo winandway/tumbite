@@ -10,6 +10,7 @@ import {
   registrarAtrapaFallos,
   useFuentesDivoox,
   HojaFoto,
+  PermisosAvisosExplicados,
 } from '@tumbite/movil';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
@@ -47,13 +48,15 @@ export default function Raiz() {
   if (!fuentes) return null;
   return (
     <SafeAreaProvider>
-      <SesionProvider roles={['restaurante']}>
+      <SesionProvider roles={['restaurante']} explicarPermisos="avisos">
         <StatusBar style="dark" />
         {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
         <SobreLosBotones>
           <Stack screenOptions={{ headerShown: false }} />
           {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
           <HojaFoto />
+          {/* C-AVISOS-PARA-TODOS: para qué son los avisos, antes de la ventana del sistema. */}
+          <PermisosAvisosExplicados app="restaurante" />
         </SobreLosBotones>
       </SesionProvider>
     </SafeAreaProvider>

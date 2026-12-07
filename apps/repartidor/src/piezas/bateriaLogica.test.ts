@@ -50,7 +50,7 @@ describe('C-BATERIA-AL-CONECTAR', () => {
   it('se revisa al conectarse (general y por servicio), nunca en el alta', () => {
     const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
     expect(inicio.match(/void bateria\.revisar\(\);/g)?.length).toBe(2);
-    expect(inicio).toMatch(/<PedirBateria visible=\{bateria\.ver\}/);
+    expect(inicio).toMatch(/<PedirBateria\s+visible=\{bateria\.ver && !hojaSinAvisos\.abierta\}/);
     const alta = readFileSync(join(__dirname, '..', 'grandes', 'Alta.tsx'), 'utf8');
     expect(alta).not.toMatch(/PedirBateria|bateria\.revisar/);
   });

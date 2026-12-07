@@ -177,7 +177,7 @@ describe('C-AVISOS-VIAJE · el pasajero recibe cada paso de su viaje', () => {
     expect(a?.titulo_en).toMatch(/canceled/);
   });
 
-  it('el conductor pierde la señal: el pasajero sabe que le buscamos otro', async () => {
+  it('C-UN-VIAJE-UN-CONDUCTOR: el conductor pierde la señal: el viaje sigue suyo y al pasajero no se le dice que le buscan otro', async () => {
     const { m, cliente, cond, id, avisos } = await escenario();
     expect(await cond.paso(id, 'aceptar')).toBe(200);
     await m.DB.prepare(
@@ -191,9 +191,8 @@ describe('C-AVISOS-VIAJE · el pasajero recibe cada paso de su viaje', () => {
       .bind(id)
       .run();
     await repartirOperaciones(m.extra as unknown as Env, m.DB);
-    expect((await avisos(cliente.id, 'sin_senal'))[0]?.titulo_es).toBe(
-      'Te buscamos otro conductor',
-    );
+    expect(await avisos(cliente.id, 'sin_senal')).toHaveLength(0);
+    expect(await avisos(cliente.id, 'liberado')).toHaveLength(0);
   });
 
   it('nadie acepta a tiempo: «No encontramos conductor»', async () => {
@@ -241,8 +240,10 @@ describe('C-AVISOS-VIAJE · el conductor sabe que el pasajero canceló', () => {
     });
     const a = await avisos(cond.id, 'cancelado_pasajero');
     expect(a).toHaveLength(1);
-    expect(a[0]?.titulo_es).toBe('El pasajero canceló el viaje');
-    expect(a[0]?.titulo_en).toBe('The rider canceled the trip');
+    // C-UN-VIAJE-UN-CONDUCTOR: el texto de la pantalla roja.
+    expect(a[0]?.titulo_es).toBe('Esta carrera ya no es tuya, no vayas');
+    expect(a[0]?.cuerpo_es).toContain('El pasajero canceló el viaje.');
+    expect(a[0]?.titulo_en).toBe('This ride is no longer yours. Don’t go.');
   });
 
   it('cancelar mientras busca conductor no le avisa a nadie (la oferta se retira sola en su pantalla)', async () => {
@@ -273,7 +274,7 @@ describe('C-AVISOS-VIAJE · los textos', () => {
           expect(todo).not.toMatch(/[$€]|Bs\.?\s|USD|COP|VES|PEN|S\/\s|\d+[.,]\d{2}/);
           expect(todo).not.toMatch(/\b(Miami|Novi|Vigía|Caracas|Ica|Michigan|Florida)\b/i);
           expect(todo).not.toMatch(/repartidor|rider app|courier/i);
-          if (paso !== 'cancelado_pasajero')
+          if (paso !== 'cancelado_pasajero' && paso !== 'otro_conductor_pedido')
             expect(todo).toMatch(i === 'en' ? /driver|package|ride/i : /conductor|paquete|viaje/i);
         });
 
@@ -285,7 +286,10 @@ describe('C-AVISOS-VIAJE · los textos', () => {
       'Paquete entregado',
     );
     expect(textoAvisoViaje('cancelado_pasajero', { ...datos, envio: true }, 'es').titulo).toBe(
-      'El cliente canceló el envío',
+      'Este envío ya no es tuyo, no vayas',
+    );
+    expect(textoAvisoViaje('cancelado_pasajero', { ...datos, envio: true }, 'es').cuerpo).toContain(
+      'El cliente canceló el envío.',
     );
   });
 

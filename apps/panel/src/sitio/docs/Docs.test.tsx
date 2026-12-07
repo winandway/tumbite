@@ -22,6 +22,21 @@ describe('Docs', { timeout: 30_000 }, () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  // C-GUIA-GERENTE: la portada del manual muestra su índice numerado, con un enlace a cada parte.
+  it('la portada del manual del Gerente de Zona muestra el índice con un enlace a cada parte', () => {
+    window.history.pushState(null, '', '/docs/business/zone-manager-handbook');
+    render(<App />);
+    const indice = screen.getByTestId('docs-indice');
+    const enlaces = [...indice.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(enlaces).toHaveLength(10);
+    expect(enlaces[0]).toBe('/docs/business/zone-manager');
+    expect(enlaces).toContain('/docs/business/zone-manager-sell-balance');
+    expect(enlaces).toContain('/docs/drivers/invite-drivers-and-teams');
+    expect(
+      screen.getByRole('navigation', { name: /Secciones de Docs|Docs sections/ }),
+    ).toBeInTheDocument();
+  });
+
   it('cada guía tiene su propia dirección y el menú de la izquierda nunca se pierde', async () => {
     window.history.pushState(null, '', '/docs');
     render(<App />);

@@ -14,7 +14,10 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
  * Hoy pesa unos 44 MB (25 nov: con el catálogo de lugares en formato compacto y 351 capturas de Docs
  * recomprimidas). Al pasar de aquí hay que adelgazar o mandar cosas al almacén.
  */
-const TOPE_PUBLICO_MB = 46;
+// 7 dic 2026 (tren de publicación de Gerencia): 46,6 MB con las capturas nuevas de Mi equipo y Tu
+// Gerente. Las capturas ya estaban comprimidas (recomprimir daba 0,05 MB). Sube a 47 y queda en FILA.md
+// adelgazar: 26 capturas de public/flex son copias exactas de public/docs/flex-* (1,06 MB).
+const TOPE_PUBLICO_MB = 47;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

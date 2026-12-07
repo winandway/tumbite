@@ -12,6 +12,7 @@ import {
   Filter,
   ClipboardCheck,
   FileUp,
+  FileSignature,
   FlaskConical,
   Gift,
   GalleryHorizontal,
@@ -81,6 +82,8 @@ export const ICONOS_MENU = {
   verifications: ShieldCheck,
   cash: HandCoins,
   customers: Users,
+  // C-GERENTE-CONTACTO: «Datos para mi equipo» del Gerente de Zona.
+  myteam: Users,
   restaurants: Store,
   money: Wallet,
   flexfinance: Landmark,
@@ -131,6 +134,8 @@ export const ICONOS_MENU = {
   configuration: SlidersHorizontal,
   // C-GASTOS-ENVIOS: el calculador de lo que se gasta en envíos.
   costs: Calculator,
+  // C-CONTRATO-FIRMA: los contratos de zona que el Gerente de Zona firma en línea.
+  contracts: FileSignature,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -380,6 +385,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     [
       'configuration',
       'costs',
+      // C-CONTRATO-FIRMA: se usa poco (un contrato por zona), junto a la configuración.
+      'contracts',
       'moto',
       'cities',
       'zones',
@@ -471,6 +478,13 @@ export function gruposCuenta(
       texto: t.tabuladorZona,
       a: '/panel/zone-prices',
       activo: ruta === '/panel/zone-prices',
+    });
+  if (esGerenteZona)
+    items.push({
+      clave: 'myteam',
+      texto: t.datosEquipo,
+      a: '/panel/team-details',
+      activo: ruta === '/panel/team-details',
     });
   if (miFranquicia)
     items.push({ clave: 'franchise', texto: t.miFranquicia, a: miFranquicia, activo: false });

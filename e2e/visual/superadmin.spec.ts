@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { enteraEnPantalla } from './enteraEnPantalla';
 import { join } from 'node:path';
 import { DATOS_SUPER } from './datosSuper';
 import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuevosEjemplo';
 import { operacionEjemplo, zonasEjemplo } from '../../apps/panel/src/panel/operacionCiudadEjemplo';
+import { redQuieta } from './redQuieta';
 
 /** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
 const ESTABLE = join(__dirname, 'estable.css');
@@ -44,7 +46,7 @@ async function entrar(page: Page, d: Datos) {
 
 /** Quieta: sin peticiones, letras cargadas e imágenes terminadas. */
 async function quieta(page: Page) {
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await redQuieta(page);
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Las fotos «lazy» de abajo no cargan hasta bajar: se piden ya, con un tope por si una no existe.
@@ -365,6 +367,8 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     const pestana = page.getByTestId('mensajes-cuenta');
     await pestana.locator('summary').click();
     await expect(page.getByTestId('mensaje-cuenta').first()).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await enteraEnPantalla(page, pestana);
     await quieta(page);
     await expect(pestana).toHaveScreenshot('super-ficha-mensajes.png', {
       mask: tapar(page),

@@ -37,6 +37,7 @@ import {
   configWorker,
   nombreVistaPrevia,
   planPodaAvisos,
+  ramaEnteraEnMain,
   QUIETA_S,
   sqlSemillaConfig,
   urlAvisoStripe,
@@ -143,6 +144,28 @@ function vistasDeRamas() {
     .split('\n')
     .filter(Boolean);
   const repo = process.env.GITHUB_REPOSITORY ?? 'winandway/tumbite';
+  // C-VISTAS-PREVIAS-PODADAS: main y las ramas al día (con historia completa) para «git cherry».
+  try {
+    const corta =
+      execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() ===
+      'true';
+    execFileSync(
+      'git',
+      [
+        'fetch',
+        '--quiet',
+        ...(corta ? ['--unshallow'] : []),
+        'origin',
+        '+refs/heads/main:refs/remotes/origin/main',
+        '+refs/heads/fase-*:refs/remotes/origin/fase-*',
+      ],
+      { stdio: 'inherit' },
+    );
+  } catch {
+    console.log(
+      'no se pudieron traer las ramas: las que no se puedan comparar cuentan como abiertas',
+    );
+  }
   const vivas = [];
   const existentes = [];
   const quietas = [];
@@ -150,17 +173,18 @@ function vistasDeRamas() {
     const r = l.split('refs/heads/')[1];
     if (!r) continue;
     existentes.push(nombreVistaPrevia(r));
-    let adelante;
+    // C-VISTAS-PREVIAS-PODADAS: entera en main = cada cambio suyo ya está en main, aunque haya
+    // entrado rebasado con otro código («git cherry»). Si git no puede decirlo, cuenta como abierta.
+    let enMain;
     try {
-      adelante = Number(
-        execFileSync('gh', ['api', `repos/${repo}/compare/main...${r}`, '--jq', '.ahead_by'], {
-          encoding: 'utf8',
-        }).trim(),
+      enMain = ramaEnteraEnMain(
+        execFileSync('git', ['cherry', 'origin/main', `origin/${r}`], { encoding: 'utf8' }),
       );
     } catch {
-      adelante = 1;
+      enMain = false;
     }
-    if (adelante > 0) vivas.push(nombreVistaPrevia(r));
+    if (enMain) console.log(`rama entera en main: ${r}`);
+    if (!enMain) vivas.push(nombreVistaPrevia(r));
     // C-STRIPE-AVISOS-PODA: la última subida de la rama. Si GitHub no contesta, no cuenta como quieta.
     try {
       const fecha = execFileSync(

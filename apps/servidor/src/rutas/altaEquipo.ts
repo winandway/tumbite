@@ -12,6 +12,7 @@ import {
 import { accesoDe, dentroDelAlcance } from '../accesoInterno';
 import { barraActivacion } from '../activacion';
 import { asignarCiudadElegida } from '../ciudadConductor';
+import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { hashClave, nuevoId, nuevoToken } from '../cripto';
 import { TelefonoInvalido, telefonoParaGuardar } from '../cuentaPais';
 import { sentenciaTerminosPapel } from '../cuentaUnica';
@@ -197,6 +198,15 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
     .first<{ id: string; pais: string; nombre: string }>();
   if (!zona || !dentroDelAlcance(accesoDe(c), { zona: zona.id, pais: zona.pais, servicio: 'moto' }))
     throw new ErrorDatos('No encontramos esa ciudad.', 'zonaId', 404);
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: tampoco desde el panel entra un conductor a una zona sin su
+  // contacto de pánico (donde se exige). Se dice antes de escribir nada.
+  if (!(await zonaRecibeConductores(db, zona.id)))
+    throw new ErrorDatos(
+      'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+      'zonaId',
+      409,
+      'zona_sin_conductores',
+    );
   const pais = zona.pais.toUpperCase();
   // 2. El celular, con el país de la ciudad, y que nadie lo tenga ya.
   let tel: { telefono: string | null; canonico: string | null };

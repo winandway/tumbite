@@ -8,7 +8,8 @@ import { EL_VIGIA, abrirComida, escenarioVe } from './comidaVe';
 export const PIN_PRUEBA = '2580';
 
 export type Mundo = Awaited<ReturnType<typeof mundo>>;
-const metodoConPin = (ruta: string) => /^payouts\/[^/]+\/pay$|^sales$|^business-sales$/.test(ruta);
+const metodoConPin = (ruta: string) =>
+  /^payouts\/[^/]+\/pay$|^sales$|^business-sales$|^promo\/grants$/.test(ruta);
 
 export async function mundo() {
   const e = await escenarioVe();

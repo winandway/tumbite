@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  anclaDoc,
+  diasQuedan,
   FichaKycSimple,
   LuzTrabajo,
   VehiculosFicha,
@@ -95,6 +97,35 @@ describe('C-KYC-SIMPLE: la luz', () => {
     render(<LuzTrabajo luz={{ ...FICHA.luz, puede: true, faltan: [] }} idioma="es" />);
     expect(screen.getByTestId('luz-trabajo')).toHaveAttribute('data-puede', 'si');
     expect(screen.getByTestId('luz-trabajo')).toHaveTextContent('Puede trabajar');
+  });
+  it('C-KYC-UN-SOLO-LUGAR: puede trabajar con el plazo de papeles: «Faltan papeles · quedan N días» y lo que le falta', () => {
+    const vence = new Date(Date.now() + 12 * 86_400_000 - 3_600_000)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+    render(
+      <LuzTrabajo
+        luz={{
+          ...FICHA.luz,
+          puede: true,
+          faltan: [],
+          plazo: { venceEn: vence, faltan: [{ clave: 'vehiculo_aprobado', quien: 'equipo' }] },
+        }}
+        idioma="es"
+        chica
+      />,
+    );
+    const luz = screen.getByTestId('luz-trabajo');
+    expect(luz).toHaveAttribute('data-puede', 'si');
+    expect(screen.getByTestId('luz-plazo')).toHaveTextContent('Faltan papeles · quedan 12 días');
+    expect(screen.getByTestId('luz-plazo')).toHaveTextContent('Le falta');
+  });
+  it('C-KYC-UN-SOLO-LUGAR: cada tarjeta de documento tiene su ancla; la licencia lleva su tipo', () => {
+    expect(anclaDoc({ clave: 'licencia', tipoLicencia: 'licencia_conducir' })).toBe(
+      'doc-licencia_conducir',
+    );
+    expect(anclaDoc({ clave: 'vehiculo' })).toBe('doc-vehiculo');
+    expect(diasQuedan(null)).toBeNull();
   });
   it('C-GERENTE-ZONA: el Gerente con su identidad completa sale «Gerente de Zona», nunca «Todavía no puede trabajar» sin motivo', () => {
     render(

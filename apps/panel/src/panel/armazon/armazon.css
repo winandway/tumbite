@@ -2722,3 +2722,132 @@ body.modo-tableta .pd .pd-contenido {
   max-width: 520px;
   margin-top: 16px;
 }
+
+/* ───────── C-GERENTE-CONTACTO: «Datos para mi equipo» con su vista previa en vivo ───────── */
+.pd-contenido .datos-equipo-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .pd-contenido .datos-equipo-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pd-contenido .datos-equipo h2 {
+  font-size: 1rem;
+  margin: 18px 0 8px;
+}
+.pd-contenido .datos-equipo .campo-bien {
+  color: #0d7a3a;
+}
+.pd-contenido .datos-equipo .campo-error {
+  color: #c20a1a;
+}
+.pd-contenido .datos-equipo .campo-ayuda {
+  color: #666b73;
+  display: block;
+  margin: 6px 0 14px;
+}
+.pd-contenido .datos-equipo .aviso-suave {
+  background: #fff4e0;
+  color: #9a5b00;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.datos-equipo-previa {
+  position: sticky;
+  top: 16px;
+}
+.datos-equipo-previa-titulo {
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.telefono-previa {
+  border: 1px solid #2a2a2a;
+  border-radius: 28px;
+  padding: 18px 16px 22px;
+  background: #f6f6f6;
+  box-shadow: 0 8px 24px rgba(16, 16, 16, 0.08);
+  display: grid;
+  gap: 10px;
+}
+.telefono-previa-barra {
+  font-family: Poppins, sans-serif;
+  font-weight: 600;
+  margin: 0;
+}
+.tarjeta-gerente {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #1f4d69;
+  color: #fff;
+  border-radius: 16px;
+  padding: 14px;
+}
+.pd-contenido .datos-equipo .tarjeta-gerente strong {
+  color: #fff;
+}
+.pd-contenido .datos-equipo .tarjeta-gerente small {
+  display: block;
+  color: #d9e4ea;
+}
+.avatar-gerente {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #d9e4ea;
+  color: #143447;
+  display: grid;
+  place-items: center;
+  font-family: Poppins, sans-serif;
+  font-weight: 700;
+  flex: none;
+}
+.fila-botones-previa {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.telefono-previa .bt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-family: Poppins, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  background: #5ab4e5;
+  color: #143447;
+}
+.telefono-previa .bt-verde {
+  background: #25d366;
+  color: #0b3d20;
+}
+.telefono-previa .bt.apagado {
+  background: #e6e7ea;
+  color: #666b73;
+}
+.previa-bloque {
+  background: #fff;
+  border: 1px solid #e6e7ea;
+  border-radius: 14px;
+  padding: 12px;
+}
+.previa-bloque p {
+  margin: 4px 0;
+}
+.previa-bloque small {
+  display: block;
+  color: #666b73;
+}
+.previa-recarga {
+  font-size: 0.85rem;
+  color: #666b73;
+  margin: 0;
+}

@@ -83,26 +83,13 @@ describe('M10: viaje de Moto de punta a punta con la herramienta del sitio de pr
     expect(ofertas.datos.ofertas[0]).toMatchObject({ operacionId: id });
     let n = 0;
     const paso = async (nombre: string, cuerpo: unknown = {}) => {
-      // C-VIAJE-DESTINO: la prueba simula el recorrido (recogida al llegar/empezar, destino al terminar).
-      if (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'terminar') {
-        const v = await m.DB.prepare(
-          `SELECT o.conductor_id AS conductor, v.origen_lat AS olat, v.origen_lng AS olng,
-                  v.destino_lat AS dlat, v.destino_lng AS dlng
-             FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
-        )
-          .bind(id)
-          .first<{ conductor: string; olat: number; olng: number; dlat: number; dlng: number }>();
-        if (v)
-          await m.DB.prepare(
-            "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-          )
-            .bind(
-              nombre === 'terminar' ? v.dlat : v.olat,
-              nombre === 'terminar' ? v.dlng : v.olng,
-              v.conductor,
-            )
-            .run();
-      }
+      // C-VIAJE-DESTINO: como los guiones, el conductor queda en la recogida o en el destino con la
+      // ruta interna `ubicar` (solo sitios de pruebas, con el secreto y cuentas de prueba).
+      if (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'terminar')
+        expect(
+          (await interno('/datos/interno/diagnostico/ubicar', { operacionId: id, paso: nombre }))
+            .datos,
+        ).toEqual({ ok: true });
       return (
         await m.crudo(`/datos/conductor/operaciones/${id}/${nombre}`, {
           method: 'POST',
