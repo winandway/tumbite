@@ -274,6 +274,8 @@ export async function borrarCuenta(
     // 0.5b-2: sus llamados a conectarse y su baja de esos avisos.
     db.prepare('DELETE FROM llamados_conectarse WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_bajas WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM llamados_cliente_cerca WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM avisame_conductor WHERE cliente_id = ?').bind(u.id),
     // C-OCHO-ICONOS-SIEMPRE: sus «Avísame cuando llegue» (llevan su zona y su punto aproximado).
     db.prepare('DELETE FROM avisos_servicio WHERE usuario_id = ?').bind(u.id),
     // C-CUPON-DIVOOX: los códigos de regalo que agregó. Los usos quedan (son contabilidad) y solo

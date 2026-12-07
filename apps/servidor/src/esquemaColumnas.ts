@@ -4227,6 +4227,25 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "conectado_en"
   ],
+  "llamados_cliente_cerca": [
+    "operacion_id",
+    "conductor_id",
+    "tanda",
+    "km",
+    "canal",
+    "creado_en"
+  ],
+  "avisame_conductor": [
+    "id",
+    "cliente_id",
+    "servicio_id",
+    "zona_id",
+    "lat",
+    "lng",
+    "creado_en",
+    "vence_en",
+    "avisado_en"
+  ],
   "llamados_bajas": [
     "usuario_id",
     "creado_en"

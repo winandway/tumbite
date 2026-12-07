@@ -66,6 +66,14 @@ export const AVISO = {
   paqueteEntregado: 'divoox_paquete_entregado',
   saldoCargado: 'divoox_saldo_cargado',
   llamadoConectarse: 'divoox_driver_zona_ocupada',
+  // C-SIN-CONDUCTORES-CERCA: un cliente espera un viaje cerca del conductor desconectado (Camila).
+  clienteCerca: 'divoox_driver_cliente_cerca',
+  // Lo mismo para quien usa el instalador viejo de Driver (C-INSTALADOR-VIEJO): con el enlace a Play.
+  clienteCercaActualiza: 'divoox_driver_cliente_cerca_actualiza',
+  // C-PLANTILLA-UTILITY (6 dic 2026): Meta pasó las dos de arriba a MARKETING. Sus reemplazos de
+  // UTILIDAD, mismos parámetros ({{1}} = km): se mandan estos cuando Meta los tiene aprobados.
+  viajeCerca: 'divoox_driver_viaje_cerca',
+  viajeCercaVersion: 'divoox_driver_viaje_cerca_version',
   bonoMeta: 'divoox_driver_bono_meta',
   // C-UN-VIAJE-UN-CONDUCTOR: respaldo del aviso al conductor sin avisos de Driver en el celular.
   conductorSiguesEnCamino: 'divoox_driver_sigues_en_camino',
@@ -329,6 +337,65 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 Right now there are many requests in {{2}} and few drivers online. If you’re available, open Divoox Driver and go online. You can stop these alerts from your profile.',
       ejemplos: ['Maria', 'Downtown'],
+    },
+  ),
+  // C-SIN-CONDUCTORES-CERCA (6 dic 2026, Richard): textos IDÉNTICOS a los creados en Meta
+  // (scripts/whatsapp/crear-plantillas-cliente-cerca.mjs). {{1}} = km aproximados.
+  par(
+    AVISO.clienteCerca,
+    'conductor',
+    {
+      cuerpo:
+        'Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos {{1}} km. Abre Divoox Driver y conéctate para recibirlo.',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Camila from Divoox: a rider is waiting for a trip near you, about {{1}} km away. Open Divoox Driver and go online to get it.',
+      ejemplos: ['2'],
+    },
+  ),
+  par(
+    AVISO.clienteCercaActualiza,
+    'conductor',
+    {
+      cuerpo:
+        'Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos {{1}} km. Abre Divoox Driver y conéctate para recibirlo. Actualiza Divoox Driver desde Play Store para recibir los viajes aunque la app esté cerrada: https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Camila from Divoox: a rider is waiting for a trip near you, about {{1}} km away. Open Divoox Driver and go online to get it. Update Divoox Driver from the Play Store to get trips even when the app is closed: https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver',
+      ejemplos: ['2'],
+    },
+  ),
+  // C-PLANTILLA-UTILITY: textos IDÉNTICOS a los creados en Meta el 6 dic 2026 (UTILITY).
+  par(
+    AVISO.viajeCerca,
+    'conductor',
+    {
+      cuerpo:
+        'Tu cuenta de conductor Divoox: hay una solicitud de viaje a unos {{1}} km de tu ubicación. Conéctate en Divoox Driver para aceptarla.',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Your Divoox driver account: there is a trip request about {{1}} km from your location. Go online in Divoox Driver to accept it.',
+      ejemplos: ['2'],
+    },
+  ),
+  par(
+    AVISO.viajeCercaVersion,
+    'conductor',
+    {
+      cuerpo:
+        'Tu cuenta de conductor Divoox: hay una solicitud de viaje a unos {{1}} km de tu ubicación. Conéctate en Divoox Driver para aceptarla. Tu versión de la app no recibe solicitudes con la app cerrada; actualízala en Play Store.',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Your Divoox driver account: there is a trip request about {{1}} km from your location. Go online in Divoox Driver to accept it. Your app version does not get requests while closed; update it in the Play Store.',
+      ejemplos: ['2'],
     },
   ),
   par(

@@ -3869,6 +3869,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await vueltaLlamadoConectarse(env, db);
     },
   },
+  // C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno» del pasajero. Mirar no escribe (índice parcial
+  // de las peticiones vigentes); escribe una marca por pasajero avisado, una sola vez.
+  {
+    nombre: 'avisame_conductor',
+    critica: false,
+    escriturasEsperadas: 50,
+    correr: async (env, db) => {
+      const { vueltaAvisame } = await import('../sinConductoresCerca');
+      await vueltaAvisame(env, db);
+    },
+  },
   { nombre: 'manager', critica: true, correr: (env, db) => vigilarPedidos(env, db) },
   // C-PANICO-INSISTE: el pánico sin abrir ni atender se repite a los 2, 4 y 6 minutos. Mirar no
   // escribe; como mucho tres marcas por pánico en toda su vida.

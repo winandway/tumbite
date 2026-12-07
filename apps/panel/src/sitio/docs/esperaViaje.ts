@@ -25,6 +25,8 @@ const ES: Guia = {
     'Al pedir, Divoox les avisa a los conductores más cerca de tu recogida. Mientras alguien acepta, la pantalla te muestra una escena tranquila con el vehículo de lo que pediste: un carro si pediste Carro, una moto con el casco del pasajero si pediste Moto, una moto con su caja de reparto si mandas un paquete pequeño y un carro con una caja en el techo si mandas algo mediano o grande.',
     'Debajo ves el título de lo que estamos buscando, la recogida, el destino, el vehículo y el precio fijo. En un viaje puedes agregar una parada desde «Parada»; en un envío ves el paquete, quién lo recibe y su PIN de entrega, y «Qué envías» suma el tamaño y el valor que declaraste. «Compartir» manda el enlace del viaje a quien tú quieras.',
     'Si tu teléfono tiene activado «reducir movimiento», la escena se queda quieta. Cuando un conductor acepta, la escena se cambia suavemente por el mapa con el conductor en camino.',
+    'Si en este momento no hay conductores conectados cerca, te lo decimos antes de pedir: «Ahora no hay Autodrivers conectados cerca». Si de Moto sí hay (o de Carro, si pediste Moto), ves «Prueba con Moto», que abre Moto con tu recogida y tu destino ya escritos. Con «Avísame cuando haya uno» te llega un aviso en la app apenas aparezca uno cerca, durante las próximas 2 horas.',
+    'Si pides igual y en un minuto ningún conductor recibió tu viaje, la pantalla te lo dice: «Todavía no hay conductores conectados cerca. Seguimos buscando y te avisamos». Mientras tanto les avisamos a los conductores más cercanos para que se conecten.',
   ],
   capturas: [
     foto(
@@ -57,6 +59,7 @@ const ES: Guia = {
     '¿Puedo cancelar mientras buscan?',
     '¿Puedo agregar una parada mientras buscan?',
     '¿Cómo detengo la animación de la pantalla de espera?',
+    '¿Qué pasa si no hay conductores cerca?',
   ],
   pasos: [
     'Pide tu viaje o tu envío como siempre y toca el botón para confirmarlo.',
@@ -77,6 +80,8 @@ const EN: Guia = {
     'When you request, Divoox lets the drivers closest to your pickup know. While someone accepts, the screen shows a calm scene with the vehicle for what you requested: a car for Car, a motorcycle carrying the passenger’s helmet for Moto, a motorcycle with a delivery box if you’re sending a small package, and a car with a box on the roof if you’re sending something medium or large.',
     'Below it you see what we’re looking for, the pickup, the destination, the vehicle, and the upfront price. On a ride you can add a stop from “Stop”; on a delivery you see the package, who receives it, and their delivery PIN, and “Your package” adds the size and the value you declared. “Share” sends the trip link to anyone you choose.',
     'If your phone has “reduce motion” turned on, the scene stays still. When a driver accepts, the scene fades into the map with your driver on the way.',
+    'If no drivers are online near you right now, we tell you before you request: “No car drivers are online near you right now.” If Moto has drivers nearby (or Car, if you chose Moto), you see “Try Moto,” which opens Moto with your pickup and destination already filled in. With “Notify me when one is available,” you get an alert in the app as soon as one is nearby, over the next 2 hours.',
+    'If you request anyway and no driver has received your trip within a minute, the screen tells you: “No drivers are online near you yet. We’re still searching and will let you know.” Meanwhile, we let the closest drivers know so they go online.',
   ],
   capturas: [
     foto(
@@ -109,6 +114,7 @@ const EN: Guia = {
     'Can I cancel while you search?',
     'Can I add a stop while you search?',
     'How do I stop the animation on the waiting screen?',
+    'What happens if there are no drivers nearby?',
   ],
   pasos: [
     'Request your ride or delivery as usual and tap the button to confirm it.',

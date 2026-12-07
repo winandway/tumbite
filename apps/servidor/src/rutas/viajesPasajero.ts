@@ -908,8 +908,22 @@ export async function cotizarParaCliente(
       ]),
     ),
   ) as CotizacionViaje['disponibles'];
+  // C-SIN-CONDUCTORES-CERCA: antes de pedir, si hay un conductor de este servicio conectado cerca
+  // (el mismo radio y la misma frescura que el despacho) y, si no, si del otro (Moto ↔ Carro) sí hay.
+  const conductoresCerca =
+    d.servicio === 'moto' || d.servicio === 'carro'
+      ? await (
+          await import('../sinConductoresCerca')
+        ).disponibilidadCerca(db, {
+          servicioId: d.servicio,
+          zonaId: zona.id,
+          lat: d.origen.lat,
+          lng: d.origen.lng,
+        })
+      : null;
   return {
     ...cotizacion,
+    conductoresCerca,
     referencia,
     opciones,
     regalo,
@@ -1687,6 +1701,38 @@ async function enDosMonedas(
   };
 }
 
+/** C-SIN-CONDUCTORES-CERCA: solo mientras busca (sin lectura en los demás estados). */
+async function sinConductoresTodavia(db: D1Database, id: string, estado: string) {
+  if (estado !== 'buscando') return false;
+  return (await import('../sinConductoresCerca')).sinOfertaTodavia(db, id);
+}
+
+const esquemaAvisame = z.object({
+  servicio: z.enum(['moto', 'carro']),
+  origen: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+});
+
+/**
+ * C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno». Guarda la petición (una por servicio; caduca a
+ * las 2 horas) y el reloj le avisa UNA vez por la app cuando aparece un conductor de ese servicio cerca.
+ */
+viajesPasajero.post('/viajes/avisame', async (c) => {
+  const u = exigir(c, 'cliente');
+  const d = await leerCuerpo(c, esquemaAvisame);
+  const db = base(c);
+  const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
+  if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
+  const { guardarAvisame } = await import('../sinConductoresCerca');
+  const r = await guardarAvisame(db, {
+    clienteId: u.id,
+    servicioId: d.servicio,
+    zonaId: zona.id,
+    lat: d.origen.lat,
+    lng: d.origen.lng,
+  });
+  return c.json({ ok: true, venceEn: r.venceEn }, 201);
+});
+
 viajesPasajero.get('/viajes/actual', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -1725,6 +1771,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
         // C-CHAT-VIAJE-LLEGA: lo que el pasajero no ha visto del chat y el último mensaje.
         ...(await resumenChatViaje(db, f.id, u.id)),
+        // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
+        sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
       }
     : null;
   return c.json({
@@ -1760,6 +1808,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     llegadaEnVivo: await llegadaDelViaje(db, f.id, f.estado),
     // C-CHAT-VIAJE-LLEGA: también aquí (la pantalla del viaje abierta desde un aviso usa esta ficha).
     ...(await resumenChatViaje(db, f.id, u.id)),
+    // C-SIN-CONDUCTORES-CERCA: también aquí.
+    sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
   };
   return c.json({
     viaje,
