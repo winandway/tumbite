@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-02 15:40",
+  "actualizado": "2026-12-07 13:30",
   "version": "fe71f3f",
   "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
   "proximo": [
@@ -35,6 +35,15 @@
     }
   ],
   "esperando": [
+    {
+      "id": "recargar-sms-masivo",
+      "numero": 44,
+      "prioridad": "alta",
+      "titulo": "Recargar saldo en SMS Masivo Venezuela",
+      "para": "Entra a tu cuenta de SMS Masivo Venezuela y recarga saldo. Desde el 3 de diciembre los mensajes de texto de respaldo no salen («saldo insuficiente»): quien no tiene WhatsApp en ese número no recibe el código para confirmar su celular. Avísame al recargar y compruebo que vuelvan a salir.",
+      "destraba": "Que las personas sin WhatsApp reciban el código por mensaje de texto y confirmen su celular.",
+      "hecho": false
+    },
     {
       "id": "play-merchant-fotos",
       "prioridad": "alta",
@@ -568,6 +577,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-07",
+      "titulo": "Por qué algunas personas no confirman su celular",
+      "texto": "Venezuela. El código sale primero por WhatsApp y casi siempre llega. Falla en dos casos: el número no tiene WhatsApp, y entonces el mensaje de texto de respaldo tampoco sale porque la cuenta de SMS Masivo se quedó sin saldo desde el 3 de diciembre; o la persona tiene una versión vieja de la app. De ocho reportes, cinco ya confirmaron. Falta recargar SMS Masivo (Progreso 44)."
+    },
     {
       "fecha": "2026-12-02",
       "titulo": "Los comercios se revisan solos",
@@ -1663,5 +1677,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 44
+  "siguienteProgreso": 45
 }
