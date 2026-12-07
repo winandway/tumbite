@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -75,5 +75,17 @@ describe('C-FILA-POR-LLEGADA', () => {
     const mio = sacarTurno(c, { pid: process.pid, carpeta: '/x/nueva' }, 900);
     expect(meToca(c, mio)).toBe(true);
     expect(turnosVivos(c)).toEqual([mio]);
+  });
+});
+
+/** C-FILA-SOLTAR-SOLO-LO-SUYO (6 dic 2026): quien sale nunca borra un candado que se está tomando. */
+describe('C-FILA-SOLTAR-SOLO-LO-SUYO', () => {
+  it('un candado recién creado, todavía sin dueño escrito, no lo suelta nadie', () => {
+    const c = nuevo();
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpeta temporal de la prueba
+    mkdirSync(c); // otra sesión acaba de crearlo y aún no escribe dueno.json
+    expect(soltar(c, process.pid)).toBe(false);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpeta temporal de la prueba
+    expect(existsSync(c)).toBe(true);
   });
 });

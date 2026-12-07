@@ -50,7 +50,11 @@ export function tomar(candado = CANDADO, yo = { pid: process.pid, carpeta: proce
       return false;
     }
   }
-  writeFileSync(join(candado, 'dueno.json'), JSON.stringify({ ...yo, desde: Date.now() }));
+  try {
+    writeFileSync(join(candado, 'dueno.json'), JSON.stringify({ ...yo, desde: Date.now() }));
+  } catch {
+    return false; // la carpeta desapareció entre crearla y escribir: se vuelve a esperar, sin caerse
+  }
   return true;
 }
 
@@ -63,10 +67,16 @@ function statEn(candado) {
   }
 }
 
-/** Suelta el candado solo si es nuestro (nunca el de otro). */
+/**
+ * Suelta el candado solo si es nuestro (nunca el de otro). C-FILA-SOLTAR-SOLO-LO-SUYO (6 dic 2026):
+ * antes, si el dueño todavía no estaba escrito (otra sesión acababa de crear la carpeta y aún no
+ * escribía dueno.json), cualquiera que saliera lo borraba: la que entraba se caía al escribir su
+ * dueño, o dos compuertas corrían a la vez. Sin dueño escrito no se suelta: si de verdad quedó
+ * huérfano, `tomar` lo limpia al minuto.
+ */
 export function soltar(candado = CANDADO, pid = process.pid) {
   const d = dueno(candado);
-  if (d && d.pid !== pid) return false;
+  if (!d || d.pid !== pid) return false;
   rmSync(candado, { recursive: true, force: true });
   return true;
 }

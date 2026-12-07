@@ -7,6 +7,9 @@
 // (DIVOOX_VERIFY_LOCAL, en vitest.config.mts), también las del pre-commit.
 // Dentro de una compuerta que ya tiene el turno (DIVOOX_COMPUERTA_TOMADA), corre directo: el pre-push
 // llama a `npm run verify`, que también pasa por aquí, y no se espera a sí mismo.
+// REGLA (Gerencia, 6 dic 2026): todo guardado y toda compuerta se lanzan en segundo plano, con su
+// registro. La espera por orden de llegada puede pasar de diez minutos, y una orden en primer plano
+// se corta sola a los diez (sale con 130 o 143 mientras espera turno).
 // Uso: node scripts/verify/en-fila.mjs <comando> [argumentos…]
 import { spawn } from 'node:child_process';
 import {
