@@ -22,6 +22,12 @@ function textos(dir: string, acc: string[] = []): string[] {
  * captura nueva entra aquí: va con su guion en el mismo cambio.
  */
 const SIN_GUION_ANTERIORES: readonly string[] = [
+  // Hechas el 6 dic en fase-celular-verificado-para-todos, antes de que existiera este candado; las dos
+  // ramas se juntaron en el tren del 7 dic. Su guion queda en FILA.md (se borran de aquí al tenerlo).
+  'verificar-celular-equipo-ficha-en.webp',
+  'verificar-celular-equipo-ficha-es.webp',
+  'verificar-celular-equipo-lista-en.webp',
+  'verificar-celular-equipo-lista-es.webp',
   'agentes-agente-caja-en.webp',
   'agentes-agente-caja-es.webp',
   'agentes-agente-entrar-en.webp',

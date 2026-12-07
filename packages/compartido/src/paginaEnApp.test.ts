@@ -51,6 +51,8 @@ describe('las páginas legales se abren dentro de la app', () => {
       'packages/movil/src/abrirOtraApp.ts',
       // C-GERENTE-CONTACTO: «Tu Gerente de Zona» llama y abre WhatsApp (su chat y el grupo del equipo).
       'apps/repartidor/src/grandes/TuGerente.tsx',
+      // C-MAPA-SIN-SENAL: «Abrir Google Maps» lleva a la app de mapas para descargar el mapa de su zona.
+      'apps/repartidor/src/mapaSinSenal/TarjetaMapaSinSenal.tsx',
     ]);
     const malos = [
       'apps/cliente/src',

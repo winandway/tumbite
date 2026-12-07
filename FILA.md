@@ -18,12 +18,14 @@
 - [ ] [para: revisor-calidad] Revisar C-KYC-UN-SOLO-LUGAR una vez antes de fusionar (servidor, panel del superadmin, referencias visuales de Verificaciones regeneradas en la nube).
 - [ ] [para: desarrollador] `correoNoFrena.test.ts` › «el enlace vencido no sirve…» falla también en main (dd85d6e30b, 6 dic): el registro de prueba responde 422 en vez de 201. No es de C-KYC-UN-SOLO-LUGAR; revisar si es una fecha fija o un límite.
 - [ ] [para: desarrollador] Rehacer las capturas privadas de la ayuda interna de Verificaciones con las pestañas nuevas y subirlas (`node scripts/docs/subir-ayuda-interna.mjs`) cuando la rama esté en main.
+
 ## Contratos de zona firmados en línea (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-contratos-zona`, sin fusionar
 
 - [x] [para: desarrollador] C-CONTRATO-FIRMA: contratos de Gerente de Zona con enlace privado, firma en línea, huella, contrafirma, PDF horizontal, escaneo en papel, sección «Contratos» del superadmin, guía pública de cómo firmar y guía interna, con capturas reales.
 - [ ] [para: revisor-calidad] Revisar C-CONTRATO-FIRMA una vez antes de fusionar (servidor `apps/servidor/src/rutas/contratos.ts`, disparadores, `schema.sql`, página `FirmaContrato.tsx`, panel `SuperContratos.tsx`).
 - [ ] [para: desarrollador] Al publicar: subir las capturas de la ayuda interna (`node scripts/docs/subir-ayuda-interna.mjs`) y crear el contrato de Valencia (lo hace Gerencia).
 - [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope).
+
 ## Zona Valencia (6 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-zona-valencia`, sin fusionar
 
 - [x] [para: desarrollador] Zona VE-CAR-VALENCIA (Valencia, Naguanagua, San Diego, Los Guayos y Libertador; 224 vértices, `docs/zonas/valencia-poligono.geojson`), Moto y Carro, tarifas, tabulador de 48 sectores con ida y vuelta y cargo por «no se presentó» copiados de Guayana; guion idempotente `scripts/zonas/abrir-valencia.mjs` con `--ensayo` y `activar --celular` (C-ZONA-VALENCIA).
@@ -49,11 +51,13 @@
 - [ ] [para: revisor-calidad] Revisar C-SIN-CONDUCTORES-CERCA una vez antes de fusionar (dos tablas nuevas, despacho, cotización, plantillas de WhatsApp).
 - [ ] [para: desarrollador] Capturas reales (es en El Vigía, en en Novi) del aviso «Ahora no hay conductores… cerca» en Pedir y de la búsqueda «Todavía no hay conductores conectados cerca» para la guía «Mientras buscamos a tu conductor» y la del conductor (aviso de Camila), con el guion del recorrido. Todos los países.
 - [ ] [para: tiendas-lanzamientos] Compilar la app de cliente con el aviso nuevo y subirla con el APTO del auditor de tiendas, después de fusionar.
+
 ## Avisos al celular para todos (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-avisos-todos`, sin fusionar
 
 - [ ] [para: revisor-calidad] Revisar C-AVISOS-PARA-TODOS una vez antes de fusionar (`packages/movil/src/avisos.ts`, `AvisosActivar.tsx`, `avisosPermisoLogica.ts`, la hoja de Driver al conectarse y `POST /datos/cuentas/avisos-permiso`).
 - [ ] [para: tiendas-lanzamientos] Con el visto bueno, compilar cliente, Driver y Merchant con C-AVISOS-PARA-TODOS y subirlas (sin cancelar revisiones en curso, C-PLAY-NO-CANCELAR).
 - [ ] [para: desarrollador] Mostrar en la ficha de cada cuenta del panel el estado de `avisos_permiso` (concedido, negado, sin preguntar) junto a «sin token».
+
 ## El código del celular llega (C-CODIGO-LLEGA, 6 dic 2026, urgente de Richard por Gerencia) — todos los países · rama `fase-celular-verificado-para-todos`, sin commit
 
 - [ ] [para: revisor-calidad] Revisar C-CODIGO-LLEGA una vez antes de subir: «Verificar por WhatsApp» (webhook, número exacto, huella y vencimiento), un número una cuenta (código, WhatsApp y Verificaciones), la pantalla del celular en la web, el error real del SMS, el enlace y el envío a todos del equipo (interruptor apagado), Camila y Docs. Correr `npm run verify` completo.
@@ -923,3 +927,6 @@
 - [ ] [para: Richard] 👤 Decidir la comisión del Agente Divoox (Progreso 43). Hasta entonces queda «Sin definir» (C-AGENTE-COMISION).
 - [ ] [para: desarrollador] Compilar Driver con «Agentes cerca de ti» y subirla cuando Google apruebe la versión que revisa ahora (candado play-en-revision, C-PLAY-NO-CANCELAR). El servidor ya responde; la app vieja simplemente no muestra la tarjeta.
 - [x] HECHO 6 dic (C-PRUEBA-AGUANTA-CARGA) Utilidad para correr pruebas con la Mac cargada: `node scripts/verify/con-carga.mjs --veces 20 -- <archivos>`. Se usa antes de dar por buena una prueba que salió roja al azar en la compuerta. Todos los países.
+
+- [ ] [para: desarrollador] Guion de capturas de la ayuda interna «Celular sin verificar» (verificar-celular-equipo-ficha y -lista, es y en) y sacarlas de SIN_GUION_ANTERIORES en guionCapturas.test.ts (C-GUIA-CAPTURA-CON-GUION; quedaron ahí por el tren del 7 dic).
+- [ ] [para: desarrollador] Adelgazar lo público del sitio: 26 capturas de apps/panel/public/flex son copias exactas de public/docs/flex-* (1,06 MB). Que Flex.tsx y los guiones de Flex usen una sola copia y bajar TOPE_PUBLICO_MB de 47 a 46 (C-PAQUETE-DIETA).
