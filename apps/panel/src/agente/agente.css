@@ -828,3 +828,8 @@
   align-items: center;
   gap: 6px;
 }
+/* C-PIN-OLVIDADO: el enlace de ayuda con los colores de la marca. */
+[data-testid='agente-olvide-pin'] a {
+  color: #c20a1a;
+  font-weight: 600;
+}

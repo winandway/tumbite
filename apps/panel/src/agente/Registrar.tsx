@@ -16,17 +16,25 @@ import '../panel/registrarConductor.css';
 const T_GERENTE = {
   es: {
     intro:
-      'Verifica a la persona en persona: escribe sus datos como están en su cédula y toma las fotos con la cámara. Al terminar, la cuenta queda aprobada, entra a tu equipo y le llega un WhatsApp para entrar con su celular.',
+      'Verifica a la persona en persona: escribe sus datos como están en su cédula y toma las fotos con la cámara. Al terminar, entra a tu equipo y el equipo de Divoox revisa sus fotos: le avisamos por WhatsApp apenas su cuenta quede activa.',
     ciudad: 'Ciudad',
     volver: 'Volver al inicio',
+    guardar: 'Registrar y enviar a Divoox',
+    listo: 'Conductor registrado',
+    enRevision:
+      'Ya está en tu equipo. El equipo de Divoox revisa sus fotos y le avisa por WhatsApp apenas su cuenta quede activa.',
     cerrada:
       'Tu ciudad todavía no recibe conductores. Escríbele al equipo de Divoox para encenderla.',
   },
   en: {
     intro:
-      'Verify the person face to face: type their details exactly as on their ID and take the photos with the camera. When you finish, the account is approved, joins your team and they get a WhatsApp to sign in with their phone.',
+      'Verify the person face to face: type their details exactly as on their ID and take the photos with the camera. When you finish, they join your team and the Divoox team reviews their photos: we let them know on WhatsApp as soon as their account is active.',
     ciudad: 'City',
     volver: 'Back to home',
+    guardar: 'Register and send to Divoox',
+    listo: 'Driver registered',
+    enRevision:
+      'They are already on your team. The Divoox team reviews their photos and lets them know on WhatsApp as soon as their account is active.',
     cerrada: 'Your city is not taking drivers yet. Write to the Divoox team to turn it on.',
   },
 };
@@ -150,7 +158,10 @@ export function RegistrarGerente({
     const wa = `https://wa.me/${hecho.aviso.telefono.replace(/\D/g, '')}?text=${encodeURIComponent(hecho.aviso.texto)}`;
     return (
       <section className="registrar-conductor" data-testid="gerente-registro-hecho">
-        <h2>{t.listo}</h2>
+        <h2>{tg.listo}</h2>
+        <p className="aviso-ok" role="status">
+          {tg.enRevision}
+        </p>
         {hecho.codigo ? (
           <p>
             {t.codigo}: <strong>{hecho.codigo}</strong>
@@ -271,7 +282,7 @@ export function RegistrarGerente({
       <small className="suave">{t.borrador}</small>
       <div className="fila-botones">
         <button type="submit" className="boton" disabled={enviando || !acepto || faltaFoto}>
-          {enviando ? t.guardando : t.guardar}
+          {enviando ? t.guardando : tg.guardar}
         </button>
         <button type="button" className="boton secundario" onClick={alVolver}>
           {t.cancelar}

@@ -141,6 +141,9 @@ export function Agente({
   // C-AGENTE-CODIGO-WHATSAPP: por dónde llegó el código (WhatsApp o correo), para decirlo bien.
   const [canal, setCanal] = useState<'whatsapp' | 'correo'>('whatsapp');
   const [pidePin, setPidePin] = useState(true);
+  // C-CODIGO-EN-PRUEBAS (7 dic 2026): SOLO el sitio de pruebas devuelve el código (el servidor lo decide
+  // por el dominio); ahí se muestra para entrar a las cuentas de demostración sin WhatsApp.
+  const [codigoPrueba, setCodigoPrueba] = useState('');
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<{ agente: Yo }>('GET', '/datos/agent/me');
@@ -208,9 +211,10 @@ export function Agente({
         <Entrar
           t={t}
           idioma={idioma}
-          alPasar={(c, p) => {
+          alPasar={(c, p, prueba) => {
             setCanal(c);
             setPidePin(p);
+            setCodigoPrueba(prueba ?? '');
             setPaso('codigo');
           }}
         />
@@ -219,6 +223,7 @@ export function Agente({
           t={t}
           canal={canal}
           pidePin={pidePin}
+          codigoPrueba={codigoPrueba}
           alEntrar={() => void cargar()}
           alVolver={() => setPaso('entrar')}
         />
@@ -244,7 +249,7 @@ function Entrar({
 }: {
   t: T;
   idioma: Idioma;
-  alPasar: (canal: 'whatsapp' | 'correo', pidePin: boolean) => void;
+  alPasar: (canal: 'whatsapp' | 'correo', pidePin: boolean, codigoPrueba?: string) => void;
 }) {
   // C-AGENTE-SOLO-CELULAR: el agente entra solo con su número de celular (nada de correo ni
   // contraseña). El número sí se guarda como borrador; el código y el PIN, nunca.
@@ -277,12 +282,12 @@ function Entrar({
     }
     setEnviando(true);
     try {
-      const r = await pedir<{ canal?: string; pidePin?: boolean }>(
+      const r = await pedir<{ canal?: string; pidePin?: boolean; codigoPrueba?: string }>(
         'POST',
         '/datos/agent/login/phone',
         { telefono: v.telefono },
       );
-      alPasar(r.canal === 'correo' ? 'correo' : 'whatsapp', r.pidePin !== false);
+      alPasar(r.canal === 'correo' ? 'correo' : 'whatsapp', r.pidePin !== false, r.codigoPrueba);
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -333,12 +338,14 @@ function SegundoPaso({
   alVolver,
   canal,
   pidePin,
+  codigoPrueba = '',
 }: {
   t: T;
   alEntrar: () => void;
   alVolver: () => void;
   canal: 'whatsapp' | 'correo';
   pidePin: boolean;
+  codigoPrueba?: string;
 }) {
   // El código de un solo uso y el PIN nunca se guardan en el navegador (lo sensible no).
   const [codigo, setCodigo] = useState('');
@@ -370,6 +377,11 @@ function SegundoPaso({
       <p className="pista" data-testid="agente-codigo-canal" data-canal={canal}>
         {canal === 'whatsapp' ? t.ayudaCodigoWhatsapp : t.ayudaCodigo}
       </p>
+      {/^\d{6}$/.test(codigoPrueba) ? (
+        <p className="agente-aviso" role="status" data-testid="agente-codigo-prueba">
+          {t.codigoDePrueba(codigoPrueba)}
+        </p>
+      ) : null}
       <form onSubmit={enviar} noValidate>
         <div className="campo">
           <label htmlFor="agente-codigo-entrada">{t.codigo}</label>
