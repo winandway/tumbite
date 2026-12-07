@@ -91,6 +91,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   canario_regalos: 'sin_persona',
   // C-CUENTA-UNICA: qué aceptó en cada papel (como terminos_aceptados) y quién unió dos cuentas.
   terminos_papel: 'legal',
+  // C-CONTRATO-FIRMA: el contrato de zona firmado es un documento legal entre Windoce LLC y el Gerente.
+  contratos: 'legal',
   uniones_cuenta: 'equipo',
   suspensiones_negocio: 'equipo',
   regalos_config: 'sin_persona',

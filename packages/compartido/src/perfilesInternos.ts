@@ -71,6 +71,8 @@ const FINANZAS = [
   'lineas-invitaciones',
   // C-GERENTE-ZONA: los Gerentes de Zona, sus porcentajes y sus liquidaciones, como los equipos.
   'gerentes-zona',
+  // C-CONTRATO-FIRMA: los contratos de los Gerentes de Zona (su aporte y sus ganancias), como ellos.
+  'contratos',
   'comercios-equipo',
   'regalo-conductor-nuevo',
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio nuevo, como el del conductor.

@@ -18,6 +18,12 @@
 - [ ] [para: revisor-calidad] Revisar C-KYC-UN-SOLO-LUGAR una vez antes de fusionar (servidor, panel del superadmin, referencias visuales de Verificaciones regeneradas en la nube).
 - [ ] [para: desarrollador] `correoNoFrena.test.ts` › «el enlace vencido no sirve…» falla también en main (dd85d6e30b, 6 dic): el registro de prueba responde 422 en vez de 201. No es de C-KYC-UN-SOLO-LUGAR; revisar si es una fecha fija o un límite.
 - [ ] [para: desarrollador] Rehacer las capturas privadas de la ayuda interna de Verificaciones con las pestañas nuevas y subirlas (`node scripts/docs/subir-ayuda-interna.mjs`) cuando la rama esté en main.
+## Contratos de zona firmados en línea (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-contratos-zona`, sin fusionar
+
+- [x] [para: desarrollador] C-CONTRATO-FIRMA: contratos de Gerente de Zona con enlace privado, firma en línea, huella, contrafirma, PDF horizontal, escaneo en papel, sección «Contratos» del superadmin, guía pública de cómo firmar y guía interna, con capturas reales.
+- [ ] [para: revisor-calidad] Revisar C-CONTRATO-FIRMA una vez antes de fusionar (servidor `apps/servidor/src/rutas/contratos.ts`, disparadores, `schema.sql`, página `FirmaContrato.tsx`, panel `SuperContratos.tsx`).
+- [ ] [para: desarrollador] Al publicar: subir las capturas de la ayuda interna (`node scripts/docs/subir-ayuda-interna.mjs`) y crear el contrato de Valencia (lo hace Gerencia).
+- [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope).
 
 ## Un viaje, un conductor (6 dic 2026, emergencia autorizada por Richard vía Gerencia) — todos los países · rama `fase-viaje-sin-senal-no-se-quita`, sin fusionar
 

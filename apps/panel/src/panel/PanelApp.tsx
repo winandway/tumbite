@@ -94,6 +94,7 @@ import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
 import { SuperGerentesZona } from './SuperGerentesZona';
+import { SuperContratos } from './SuperContratos';
 import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 import { SuperCampana } from './SuperCampana';
 import { Marketing } from './Marketing';
@@ -240,6 +241,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/referrals') return <SuperReferidosEquipos idioma={idioma} />;
   // C-GERENTE-ZONA: un Gerente de Zona por zona; «Equipos de zona» (/lines) se retiró y lleva aquí.
   if (sub === '/zone-managers') return <SuperGerentesZona base={base} idioma={idioma} />;
+  // C-CONTRATO-FIRMA: los contratos de zona.
+  if (sub === '/contracts') return <SuperContratos idioma={idioma} />;
   if (sub === '/lines') return <Redirigir a={`${base}/zone-managers`} />;
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona (la ficha va por fichaAdmin).
   if (sub === '/zone-manager-applications')

@@ -91,6 +91,7 @@ const es = {
     agents: 'Gerentes de Zona: saldo',
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
+    contracts: 'Contratos',
     // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
     'zone-manager-applications': 'Postulaciones de Gerente de Zona',
     approvals: 'Para aprobar',
@@ -209,6 +210,7 @@ const en: T = {
     agents: 'Zone Managers: balance',
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',
+    contracts: 'Agreements',
     'zone-manager-applications': 'Zone Manager applications',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',

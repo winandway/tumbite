@@ -114,6 +114,7 @@ import { buscar } from './rutas/buscar';
 import { demanda } from './rutas/demanda';
 import { avisos } from './rutas/avisos';
 import { marketing } from './rutas/marketing';
+import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
@@ -372,6 +373,8 @@ export const RUTAS_PRIVADAS = [
   '/t/',
   '/ride/',
   '/deliver/',
+  // C-CONTRATO-FIRMA: el enlace privado de un contrato.
+  '/contract/',
   '/panel',
   '/agent',
   '/manager',
@@ -1054,6 +1057,8 @@ app.route('/datos', buscar);
 app.route('/datos', demanda);
 app.route('/datos', avisos);
 app.route('/datos', marketing);
+// C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
+app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
 app.route('/datos', perfilConductor);

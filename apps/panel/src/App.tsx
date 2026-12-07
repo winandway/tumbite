@@ -43,6 +43,7 @@ import {
 } from './sitio/legales';
 import { Sitio } from './sitio/Sitio';
 import { EncuestaPrecios } from './sitio/EncuestaPrecios';
+import { FirmaContrato } from './sitio/FirmaContrato';
 import { RUTAS_VUELTA, Vuelta } from './sitio/Vuelta';
 import { TEXTOS_SITIO } from './sitio/textos';
 import { tituloPagina } from './tituloPagina';
@@ -224,6 +225,14 @@ export function App() {
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
         <EncuestaPrecios token={encuesta[1]} idioma={idioma} />
+      </Sitio>
+    );
+  // C-CONTRATO-FIRMA: el contrato de zona que el Gerente de Zona firma en línea (enlace privado).
+  const contrato = /^\/contract\/([A-Za-z0-9_-]{43})$/.exec(ruta);
+  if (contrato?.[1])
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <FirmaContrato token={contrato[1]} idioma={idioma} />
       </Sitio>
     );
   // C-DESCARGAS: la zona de descarga de las tres apps.

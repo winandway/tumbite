@@ -6561,6 +6561,45 @@ CREATE UNIQUE INDEX IF NOT EXISTS gerente_partes_viaje_unica ON gerente_partes_v
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_operacion ON gerente_partes_viaje(operacion_id) WHERE operacion_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_pedido ON gerente_partes_viaje(pedido_id) WHERE pedido_id IS NOT NULL;
 
+-- C-CONTRATO-FIRMA (6 dic 2026, orden de Richard por Gerencia): los contratos de zona que el Gerente de
+-- Zona firma en línea con un enlace único y privado. Solo se guarda la huella (sha256) del enlace; el
+-- texto firmado queda con su huella sha256 y ya no se edita (los frenos de la base están en
+-- esquemaContratos.ts). Las imágenes y los PDF van en el almacén de archivos (claves en *_imagen, pdf_*).
+CREATE TABLE IF NOT EXISTS contratos (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL DEFAULT '',
+  plantilla TEXT NOT NULL,
+  datos TEXT NOT NULL DEFAULT '{}',
+  texto_final TEXT NOT NULL,
+  huella TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  descarga_hash TEXT,
+  estado TEXT NOT NULL DEFAULT 'enviado'
+    CHECK (estado IN ('enviado', 'visto', 'firmado', 'contrafirmado', 'alterado')),
+  visto_en TEXT,
+  firmado_en TEXT,
+  firma_nombre TEXT,
+  firma_cedula TEXT,
+  firma_correo TEXT,
+  firma_celular TEXT,
+  firma_ip TEXT,
+  firma_aparato TEXT,
+  firma_empresa TEXT,
+  firma_rif TEXT,
+  firma_imagen TEXT,
+  contrafirmado_en TEXT,
+  contrafirma_por TEXT,
+  contrafirma_nombre TEXT,
+  pdf_firmado TEXT,
+  escaneo_papel TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS contratos_token ON contratos(token_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS contratos_descarga ON contratos(descarga_hash) WHERE descarga_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS contratos_fecha ON contratos(creado_en);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
