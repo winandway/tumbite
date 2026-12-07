@@ -2950,6 +2950,24 @@ export const MENSAJES_EN = new Map<string, string>([
     'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
     'This driver did not allow automated review: a person reviews the plate.',
   ],
+  // C-GERENTE-CONTACTO: «Datos para mi equipo».
+  [
+    'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
+    'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',
+  ],
+  [
+    'Ese número no parece un teléfono válido.',
+    "That number doesn't look like a valid phone number.",
+  ],
+  ['Elige tu banco de la lista.', 'Pick your bank from the list.'],
+  [
+    'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
+    'Enter the ID or RIF with its letter, for example V-12345678.',
+  ],
+  [
+    'Solo un Gerente de Zona puede cargar los datos para su equipo.',
+    'Only a Zone Manager can enter the details for their team.',
+  ],
 ]);
 
 /** El idioma que pidió quien llama: «x-idioma» (apps y panel) o, si no viene, el del navegador. */

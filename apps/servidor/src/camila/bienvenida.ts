@@ -1,4 +1,6 @@
+import { nombrePropio } from '@tumbite/compartido';
 import type { Env } from '../env';
+import { gerenteParaConductor } from '../gerenteContacto';
 import { mensajeDeCamila } from './cerebro';
 import {
   contadorDelLider,
@@ -21,10 +23,48 @@ import { anotarPais, personaDeUsuario } from './memoria';
  * La bienvenida se presenta UNA sola vez: «Soy Camila, del equipo de soporte». Nunca dice «asistente
  * virtual» (C-CAMILA-SIN-AVISO) y nunca ofrece por sí sola hablar con una persona.
  */
-export function textoBienvenida(nombre: string, idioma: 'es' | 'en', lider?: string | null) {
-  const primer = nombre.split(' ')[0] ?? nombre;
+/** Lo que la bienvenida dice del Gerente de Zona del conductor (sale de «Datos para mi equipo»). */
+export type GerenteEnBienvenida = {
+  nombre: string;
+  /** Solo si el conductor es de la zona del Gerente y el Gerente lo cargó (C-GERENTE-CONTACTO). */
+  grupoUrl: string | null;
+  /** Dígitos con su código de país (sin «+»), o null si el Gerente no tiene WhatsApp. */
+  whatsapp: string | null;
+};
+
+/**
+ * C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia): después de «escríbeme por aquí», el
+ * grupo de WhatsApp del equipo de SU Gerente y el contacto del Gerente. Si el Gerente no cargó el
+ * enlace, esa línea no sale; sin Gerente, la bienvenida termina como siempre.
+ */
+function lineasGerente(g: GerenteEnBienvenida | null | undefined, idioma: 'es' | 'en') {
+  if (!g?.nombre) return '';
+  const lineas: string[] = [];
+  if (g.grupoUrl)
+    lineas.push(
+      idioma === 'en'
+        ? `Join the WhatsApp group of ${g.nombre}'s team: ${g.grupoUrl}`
+        : `Únete al grupo de WhatsApp del equipo de ${g.nombre}: ${g.grupoUrl}`,
+    );
+  const wa = g.whatsapp ? `, WhatsApp +${g.whatsapp}` : '';
+  lineas.push(
+    idioma === 'en'
+      ? `Your Zone Manager: ${g.nombre}${wa}`
+      : `Tu Gerente de Zona: ${g.nombre}${wa}`,
+  );
+  return `\n\n${lineas.join('\n')}`;
+}
+
+export function textoBienvenida(
+  nombre: string,
+  idioma: 'es' | 'en',
+  lider?: string | null,
+  gerente?: GerenteEnBienvenida | null,
+) {
+  const primer = nombrePropio(nombre.split(' ')[0] ?? nombre);
+  const delLider = lider ? nombrePropio(lider) : null;
   return idioma === 'en'
-    ? `Hi ${primer}, welcome to Divoox. I am Camila, from the support team, and I will walk you through it.${lider ? ` You signed up on ${lider}'s team.` : ''}
+    ? `Hi ${primer}, welcome to Divoox. I am Camila, from the support team, and I will walk you through it.${delLider ? ` You signed up on ${delLider}'s team.` : ''}
 
 Your steps to start:
 1. In Divoox Driver, open Profile, “Start driving.”
@@ -32,8 +72,8 @@ Your steps to start:
 3. Add your motorcycle details. The team reviews everything.
 4. When you are approved, top up your balance for fees and slide to go online.
 
-If you get stuck on any step, write to me here.`
-    : `Hola, ${primer}, te doy la bienvenida a Divoox. Soy Camila, del equipo de soporte, y te acompaño en todo el proceso.${lider ? ` Te registraste en el equipo de ${lider}.` : ''}
+If you get stuck on any step, write to me here.${lineasGerente(gerente, idioma)}`
+    : `Hola, ${primer}, te doy la bienvenida a Divoox. Soy Camila, del equipo de soporte, y te acompaño en todo el proceso.${delLider ? ` Te registraste en el equipo de ${delLider}.` : ''}
 
 Tus pasos para empezar:
 1. En Divoox Driver, abre Perfil, «Empieza a repartir».
@@ -41,7 +81,7 @@ Tus pasos para empezar:
 3. Agrega los datos de tu moto. El equipo lo revisa todo.
 4. Cuando te aprueben, recarga tu saldo para comisiones y desliza para conectarte.
 
-Si te trabas en algún paso, escríbeme por aquí.`;
+Si te trabas en algún paso, escríbeme por aquí.${lineasGerente(gerente, idioma)}`;
 }
 
 async function avisarAlLider(
@@ -90,12 +130,29 @@ export async function alRegistrarseConductor(
           .first<{ nombre: string }>()
       : null;
     const persona = await anotarPais(db, await personaDeUsuario(db, u.id), paisPeticion);
+    // C-CAMILA-BIENVENIDA-GERENTE: el Gerente de SU zona y SU equipo (la misma pieza que «Tu Gerente
+    // de Zona» en Driver). Si falla, la bienvenida sale igual, sin esas líneas.
+    const g = await gerenteParaConductor(db, u.id).catch((e: unknown) => {
+      console.error('camila: Gerente de la bienvenida', e);
+      return null;
+    });
+    const gerente =
+      g?.cargo && g.cargo.usuario_id !== u.id
+        ? {
+            nombre: g.nombre.split(' ')[0] ?? g.nombre,
+            grupoUrl: g.grupoUrl,
+            whatsapp: g.waDigitos,
+          }
+        : null;
     await mensajeDeCamila(
       env,
       db,
       persona,
-      textoBienvenida(u.nombre, u.idioma, lider?.nombre.split(' ')[0] ?? null),
-      ['app', 'correo'],
+      textoBienvenida(u.nombre, u.idioma, lider?.nombre.split(' ')[0] ?? null, gerente),
+      // C-CAMILA-BIENVENIDA-GERENTE: también por WhatsApp, como mensaje libre, SOLO si nos escribió por
+      // WhatsApp en las últimas 24 horas (la ventana de Meta; enviarPorCanal lo comprueba). Fuera de la
+      // ventana no sale nada por ahí: no hay plantilla de bienvenida del conductor.
+      ['app', 'correo', 'whatsapp'],
       u.idioma === 'en' ? 'Welcome to Divoox Driver' : 'Bienvenido a Divoox Driver',
     );
     if (liderId) await avisarAlLider(env, db, liderId, u.nombre, 'registro');

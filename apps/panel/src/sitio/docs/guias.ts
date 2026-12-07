@@ -3103,6 +3103,96 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'your-zone-manager',
+        titulo: 'Tu Gerente de Zona: llámalo, únete al grupo del equipo y recarga tu saldo con él',
+        resumen:
+          'En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.',
+        explicacion: [
+          'Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre.',
+          'Los primeros días, la tarjeta de tu Gerente también sale arriba en el Inicio, con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto.',
+          '«Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo.',
+          '«Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas.',
+          'En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante.',
+          'En los países sin pago móvil ves cómo le pagas en persona en su punto de venta: efectivo, tarjeta o transferencia, según lo que acepte.',
+          'Si tu ciudad todavía no tiene Gerente de Zona, ves a Soporte Divoox: «Escribir a Soporte», las guías de ayuda y «Recargar saldo» en la app con las formas de pago de tu país. Nunca te queda una tarjeta vacía.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-inicio-es.webp',
+            alt: 'Inicio de Divoox Driver con la tarjeta Tu Gerente de Zona arriba: las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo.',
+            pie: 'Los primeros días, tu Gerente sale arriba en el Inicio. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-es.webp',
+            alt: 'Mi equipo en Divoox Driver: la tarjeta de tu Gerente de Zona con Llamar y WhatsApp, el botón para unirte al grupo de WhatsApp del equipo y Dónde comprar saldo con la dirección, el horario y Cómo llegar.',
+            pie: 'Siempre en Cuenta → Mi equipo: tu Gerente, el grupo del equipo y dónde comprar saldo.',
+          },
+          {
+            src: '/docs/tu-gerente-pago-es.webp',
+            alt: 'El pago móvil del Gerente en Divoox Driver: banco, teléfono y cédula o RIF, cada uno con su botón Copiar, y la confirmación de lo copiado.',
+            pie: 'Cada dato del pago móvil con su botón «Copiar», para pegarlo en la app de tu banco.',
+          },
+          {
+            src: '/docs/tu-gerente-soporte-es.webp',
+            alt: 'Mi equipo en una ciudad sin Gerente de Zona: Soporte Divoox con Escribir a Soporte y Ver guías de ayuda, y Tu saldo con Recargar saldo.',
+            pie: 'Sin Gerente en tu ciudad, te atiende Soporte Divoox.',
+          },
+        ],
+        preguntas: [
+          '¿Quién es mi Gerente de Zona?',
+          '¿Cómo llamo o escribo a mi Gerente de Zona?',
+          '¿Cómo me uno al grupo de WhatsApp de mi equipo?',
+          '¿Dónde compro saldo?',
+          '¿Cuál es el pago móvil de mi Gerente?',
+          '¿Qué hago si mi ciudad no tiene Gerente de Zona?',
+        ],
+        pasos: [
+          'Abre Cuenta → «Mi equipo e invitaciones».',
+          'Arriba está tu Gerente: toca Llamar o WhatsApp.',
+          'Toca «Unirme al grupo de WhatsApp del equipo».',
+          'Para recargar, ve a su punto de venta o págale por pago móvil con «Copiar».',
+        ],
+      },
+      {
+        id: 'zone-manager-team-details',
+        titulo:
+          'Gerente de Zona: carga los datos para tu equipo (WhatsApp, grupo, dónde vendes saldo y pago)',
+        resumen:
+          'En tu panel, «Datos para mi equipo» guarda tu teléfono, tu WhatsApp, el enlace del grupo de tu equipo, dónde vendes saldo y cómo te pagan. Cada conductor de tu equipo lo ve en Divoox Driver desde que se registra.',
+        explicacion: [
+          'Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo».',
+          'Llena tu teléfono para llamadas y tu WhatsApp. Pega el enlace de invitación del grupo de WhatsApp de tu equipo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento.',
+          'En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario.',
+          'En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia.',
+          'Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar».',
+          'El grupo de WhatsApp solo lo ven los conductores de tu ciudad. Si a un Gerente le faltan datos, le llega una sola vez el aviso «Completa los datos para tu equipo», con el botón que abre esta pantalla.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-panel-es.webp',
+            alt: 'Datos para mi equipo en el panel del Gerente de Zona: contacto, enlace del grupo de WhatsApp validado, dónde comprar saldo, pago móvil y, a la derecha, la vista previa de cómo lo ve el equipo en Divoox Driver.',
+            pie: 'A la izquierda tus datos; a la derecha, en vivo, cómo los ve tu equipo. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-es.webp',
+            alt: 'Lo que ve cada conductor del equipo en Divoox Driver: la tarjeta del Gerente con Llamar y WhatsApp, el grupo del equipo y dónde comprar saldo.',
+            pie: 'Así lo ve cada conductor de tu equipo al publicar.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pongo mi WhatsApp y el grupo para mi equipo?',
+          '¿Dónde cargo mi pago móvil para que me paguen el saldo?',
+          '¿Por qué no me acepta el enlace del grupo?',
+          '¿Cómo ve mi equipo mis datos?',
+        ],
+        pasos: [
+          'Abre tu panel → «Datos para mi equipo».',
+          'Llena tu teléfono, tu WhatsApp y pega el enlace del grupo.',
+          'Escribe tu punto de venta, tu horario y cómo te pagan.',
+          'Revisa la vista previa y toca «Guardar y publicar».',
+        ],
+      },
+      {
         id: 'driver-balance',
         titulo:
           'Tu saldo en Divoox Driver: cómo funciona, cómo recargar y qué se descuenta por carrera',
@@ -9123,6 +9213,96 @@ const en: SeccionDocs[] = [
           'Tap “Share my link” or show your QR.',
           'Your invitee enters your code when creating their account.',
           'When they complete their trips, the balance goes in on its own.',
+        ],
+      },
+      {
+        id: 'your-zone-manager',
+        titulo:
+          'Your Zone Manager: call them, join the team group and top up your balance with them',
+        resumen:
+          'In Divoox Driver you see your Zone Manager from the moment you sign up: their name, Call and WhatsApp, your team WhatsApp group, where to buy balance with their hours, and how to pay them. Where there is no Manager, Divoox Support helps you.',
+        explicacion: [
+          'Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → "My team and invitations", at the top, always.',
+          'For your first days, your Manager\'s card also shows at the top of Home, with Call and WhatsApp one tap away. "See all in My team" opens the rest.',
+          '"Join the team WhatsApp group" takes you to the group for drivers in your city. Only drivers in the Manager\'s city see that button: if you move to another city, you still see your Manager, but not the group.',
+          '"Where to buy balance" shows your Manager\'s address or landmark, their hours and the "Directions" button, which opens your maps app.',
+          'You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly.',
+          'If your city does not have a Zone Manager yet, you see Divoox Support: "Message Support", the help guides and "Top up balance" in the app with the payment methods of your country. You never get an empty card.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-inicio-en.webp',
+            alt: 'Divoox Driver home with the Your Zone Manager card at the top: initials, name, Call and WhatsApp buttons and the See all in My team link.',
+            pie: 'For your first days, your Manager shows at the top of Home. Sample data.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-en.webp',
+            alt: 'My team in Divoox Driver: your Zone Manager card with Call and WhatsApp, the button to join the team WhatsApp group, and Where to buy balance with the address, hours and Directions.',
+            pie: 'Always under Account → My team: your Manager, the team group and where to buy balance.',
+          },
+          {
+            src: '/docs/tu-gerente-pago-en.webp',
+            alt: 'How you pay your Manager in Divoox Driver: cash or card, in person at their sales point.',
+            pie: 'How your Manager gets paid, in person at their sales point.',
+          },
+          {
+            src: '/docs/tu-gerente-soporte-en.webp',
+            alt: 'My team in a city without a Zone Manager: Divoox Support with Message Support and See help guides, and Your balance with Top up balance.',
+            pie: 'With no Manager in your city, Divoox Support helps you.',
+          },
+        ],
+        preguntas: [
+          'Who is my Zone Manager?',
+          'How do I call or message my Zone Manager?',
+          'How do I join my team WhatsApp group?',
+          'Where do I buy balance?',
+          'How do I pay my Manager?',
+          'What if my city has no Zone Manager?',
+        ],
+        pasos: [
+          'Open Account → "My team and invitations".',
+          'Your Manager is at the top: tap Call or WhatsApp.',
+          'Tap "Join the team WhatsApp group".',
+          'To top up, go to their sales point and pay them in person.',
+        ],
+      },
+      {
+        id: 'zone-manager-team-details',
+        titulo:
+          'Zone Manager: enter the details for your team (WhatsApp, group, where you sell balance and payment)',
+        resumen:
+          'In your panel, "Details for my team" saves your phone, your WhatsApp, your team group link, where you sell balance and how you get paid. Every driver on your team sees it in Divoox Driver from the moment they sign up.',
+        explicacion: [
+          'Sign in to your panel at divoox.com/panel and open "Details for my team". You also get there from Divoox Driver: Account → "My team" → "Edit details for my team".',
+          'Enter your phone for calls and your WhatsApp. Paste the invite link of your team WhatsApp group: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away.',
+          'Under "Where to buy balance", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours.',
+          'Check what you accept in person: cash, card or bank transfer.',
+          'What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap "Save and publish".',
+          'Only drivers in your city see the WhatsApp group. If a Manager is missing details, they get the "Complete the details for your team" notice once, with a button that opens this screen.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-panel-en.webp',
+            alt: 'Details for my team in the Zone Manager panel: contact, checked WhatsApp group link, where to buy balance, how the team pays, and on the right the live preview of how the team sees it in Divoox Driver.',
+            pie: 'Your details on the left; on the right, live, how your team sees them. Sample data.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-en.webp',
+            alt: 'What each driver on the team sees in Divoox Driver: the Manager card with Call and WhatsApp, the team group and where to buy balance.',
+            pie: 'This is what each driver on your team sees once you publish.',
+          },
+        ],
+        preguntas: [
+          'How do I add my WhatsApp and the group for my team?',
+          'Where do I say how my team pays me?',
+          'Why is my group link not accepted?',
+          'How does my team see my details?',
+        ],
+        pasos: [
+          'Open your panel → "Details for my team".',
+          'Enter your phone and WhatsApp and paste the group link.',
+          'Type your sales point, your hours and how you get paid.',
+          'Check the preview and tap "Save and publish".',
         ],
       },
       {

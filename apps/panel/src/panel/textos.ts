@@ -46,6 +46,8 @@ const es = {
   miFranquiciaAyuda: 'Tu territorio, tus comercios y tus repartidores.',
   tabuladorZona: 'Tabulador de mi zona',
   tabuladorZonaAyuda: 'Los precios fijos de tu ciudad, guardados en Divoox.',
+  datosEquipo: 'Datos para mi equipo',
+  datosEquipoAyuda: 'Tu WhatsApp, el grupo del equipo, dónde vendes saldo y cómo te pagan.',
   configuracionAyuda: 'Tu nombre, tu contraseña y tu cuenta.',
   volverSuperadmin: 'Volver al superadmin',
   menuRest: {
@@ -167,6 +169,8 @@ const en: T = {
   miFranquiciaAyuda: 'Your territory, your merchants and your drivers.',
   tabuladorZona: 'My zone price list',
   tabuladorZonaAyuda: 'Fixed prices in your city, saved in Divoox.',
+  datosEquipo: 'Details for my team',
+  datosEquipoAyuda: 'Your WhatsApp, the team group, where you sell balance and how you get paid.',
   configuracionAyuda: 'Your name, your password and your account.',
   volverSuperadmin: 'Back to superadmin',
   menuRest: {

@@ -81,6 +81,8 @@ export const ICONOS_MENU = {
   verifications: ShieldCheck,
   cash: HandCoins,
   customers: Users,
+  // C-GERENTE-CONTACTO: «Datos para mi equipo» del Gerente de Zona.
+  myteam: Users,
   restaurants: Store,
   money: Wallet,
   flexfinance: Landmark,
@@ -470,6 +472,13 @@ export function gruposCuenta(
       texto: t.tabuladorZona,
       a: '/panel/zone-prices',
       activo: ruta === '/panel/zone-prices',
+    });
+  if (esGerenteZona)
+    items.push({
+      clave: 'myteam',
+      texto: t.datosEquipo,
+      a: '/panel/team-details',
+      activo: ruta === '/panel/team-details',
     });
   if (miFranquicia)
     items.push({ clave: 'franchise', texto: t.miFranquicia, a: miFranquicia, activo: false });

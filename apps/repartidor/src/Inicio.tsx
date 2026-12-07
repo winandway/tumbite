@@ -122,6 +122,7 @@ import { textosDriver } from './piezas/textos';
 import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
+import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
 import { MetasBono } from './grandes/MetasBono';
 import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
@@ -921,24 +922,33 @@ export function Inicio() {
   const [rutaDelAviso, setRutaDelAviso] = useState<string | null>(null);
   // C-CHAT-VIAJE-LLEGA: tocar el aviso de un mensaje abre el viaje con el chat abierto.
   const [chatDelAviso, setChatDelAviso] = useState(0);
-  const alTocarAviso = useCallback((d: Record<string, unknown>) => {
-    if (d.tipo === 'viaje' && d.mensaje === '1') {
-      setVista('inicio');
-      setChatDelAviso(Date.now());
-      return;
-    }
-    // C-EQUIPO-LIDER-AVISO: «alguien entró con tu código» abre «Mi equipo» del líder.
-    if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
-      setUltimaPestana('cuenta');
-      setVista('miEquipo');
-      return;
-    }
-    if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
-      setRutaDelAviso(d.rutaId);
-      setVista('miRuta');
-    }
-  }, []);
+  const alTocarAviso = useCallback(
+    (d: Record<string, unknown>) => {
+      if (d.tipo === 'viaje' && d.mensaje === '1') {
+        setVista('inicio');
+        setChatDelAviso(Date.now());
+        return;
+      }
+      // C-EQUIPO-LIDER-AVISO: «alguien entró con tu código» abre «Mi equipo» del líder.
+      if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
+        setUltimaPestana('cuenta');
+        setVista('miEquipo');
+        return;
+      }
+      if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
+        setRutaDelAviso(d.rutaId);
+        setVista('miRuta');
+        return;
+      }
+      // C-GERENTE-CONTACTO: «Completa los datos para tu equipo» abre «Datos para mi equipo» en su panel.
+      if (d.tipo === 'gerente_completar_datos' && typeof d.ruta === 'string')
+        void abrirPanel(api, URL_SERVIDOR, d.ruta).catch(() => {});
+    },
+    [api],
+  );
   useToqueAviso(alTocarAviso);
+  // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».
+  const miGerente = useMiGerente(api);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -2805,7 +2815,24 @@ export function Inicio() {
   if (vista === 'miEquipo')
     return lienzo(
       'perfil',
-      <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />,
+      <View>
+        {/* C-GERENTE-CONTACTO: arriba, su Gerente de Zona (o Soporte Divoox). */}
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <TuGerente
+            datos={miGerente}
+            idioma={idioma}
+            alEscribirSoporte={() => {
+              setAyudaEnChat(true);
+              setVista('ayuda');
+            }}
+            alRecargar={() => verBilletera()}
+            alEditar={() =>
+              void abrirPanel(api, URL_SERVIDOR, '/panel/team-details').catch(() => {})
+            }
+          />
+        </View>
+        <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
+      </View>,
     );
   // C-LINEAS-TAXI: su línea de taxi o mototaxi, las solicitudes y su equipo.
   if (vista === 'miLinea' && LINEAS_CON_JEFE_ACTIVAS)
@@ -3134,7 +3161,9 @@ export function Inicio() {
                 idioma === 'en' ? 'My team and invitations' : 'Mi equipo e invitaciones',
                 () => setVista('miEquipo'),
                 false,
-                idioma === 'en' ? 'Your code and your people' : 'Tu código y tu gente',
+                idioma === 'en'
+                  ? 'Your Zone Manager, your code and your people'
+                  : 'Tu Gerente de Zona, tu código y tu gente',
               )}
               {/* C-MODELO-GERENTE-ZONA: «Equipo de taxi o mototaxi» era del modelo viejo de líneas con jefe; queda
                   apagado. Se entra al equipo del Gerente de Zona con su código desde «Mi equipo e invitaciones». */}
@@ -4195,6 +4224,15 @@ export function Inicio() {
   ) : null;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
+      {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
+      <TarjetaGerenteInicio
+        datos={miGerente}
+        idioma={idioma}
+        alVerTodo={() => {
+          setUltimaPestana('cuenta');
+          setVista('miEquipo');
+        }}
+      />
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
       <QueTeFalta

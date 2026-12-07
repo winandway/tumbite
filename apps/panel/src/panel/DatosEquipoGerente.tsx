@@ -1,0 +1,459 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  BANCOS_VENEZUELA,
+  ErrorApi,
+  type Idioma,
+  almacenNavegador,
+  bancoVenezuela,
+  enIdioma,
+  normalizarGrupoWhatsapp,
+  useBorrador,
+} from '@tumbite/compartido';
+import { api } from './api';
+import { AvisoBorrador } from './AvisoBorrador';
+import { CampoDireccion } from '../sitio/CampoDireccion';
+
+/**
+ * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia, borrador aprobado tal cual): «Datos para mi
+ * equipo». El Gerente de Zona carga una vez su teléfono, su WhatsApp, el enlace del grupo del equipo,
+ * dónde vende saldo y cómo se le paga. Se guarda solo mientras escribe (borrador) y a la derecha ve, en
+ * vivo, cómo lo ve su equipo en Driver. El enlace del grupo se valida al escribir y en el servidor.
+ * El pago sigue al país: en Venezuela, pago móvil con el banco de una lista; en los demás, lo que
+ * acepta en persona.
+ */
+type Datos = {
+  telefono: string | null;
+  whatsapp: string | null;
+  grupoUrl: string | null;
+  venta: {
+    direccion: string;
+    lat: number | null;
+    lng: number | null;
+    horario: string | null;
+  } | null;
+  pagoMovil: { banco: string; telefono: string | null; documento: string | null } | null;
+  formasPago: string[];
+};
+type Respuesta = {
+  zona: { id: string; nombre: string; pais: string } | null;
+  pagoMovilDelPais: boolean;
+  conductores: number;
+  datos: Datos;
+  incompleto: boolean;
+};
+
+const VACIO = {
+  telefono: '',
+  whatsapp: '',
+  grupoUrl: '',
+  direccion: '',
+  lat: '',
+  lng: '',
+  horario: '',
+  banco: '',
+  pmTelefono: '',
+  documento: '',
+  efectivo: false,
+  tarjeta: false,
+  transferencia: false,
+};
+type Valores = typeof VACIO;
+const FORMAS = ['efectivo', 'tarjeta', 'transferencia'] as const;
+const marcada = (v: Valores, f: (typeof FORMAS)[number]) =>
+  f === 'efectivo' ? v.efectivo : f === 'tarjeta' ? v.tarjeta : v.transferencia;
+
+const desdeServidor = (d: Datos): Valores => ({
+  telefono: d.telefono ?? '',
+  whatsapp: d.whatsapp ?? '',
+  grupoUrl: d.grupoUrl ?? '',
+  direccion: d.venta?.direccion ?? '',
+  lat: d.venta?.lat != null ? String(d.venta.lat) : '',
+  lng: d.venta?.lng != null ? String(d.venta.lng) : '',
+  horario: d.venta?.horario ?? '',
+  banco: d.pagoMovil?.banco ?? '',
+  pmTelefono: d.pagoMovil?.telefono ?? '',
+  documento: d.pagoMovil?.documento ?? '',
+  efectivo: d.formasPago.includes('efectivo'),
+  tarjeta: d.formasPago.includes('tarjeta'),
+  transferencia: d.formasPago.includes('transferencia'),
+});
+
+const T = {
+  es: {
+    titulo: 'Datos para mi equipo',
+    detalle: 'Esto lo ve cada conductor de tu equipo en Driver, desde que se registra.',
+    nada: 'Todavía no eres Gerente de Zona. Cuando Divoox te nombre, aquí cargarás los datos para tu equipo.',
+    contacto: 'Contacto',
+    telefono: 'Tu teléfono para llamadas',
+    whatsapp: 'Tu WhatsApp',
+    grupo: 'Enlace del grupo de WhatsApp del equipo',
+    grupoBien: 'Es un enlace de grupo de WhatsApp.',
+    grupoMal:
+      'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
+    donde: 'Dónde comprar saldo',
+    direccion: 'Dirección o punto de referencia',
+    direccionAyuda: 'Elige una sugerencia: así el mapa marca el punto exacto.',
+    buscar: 'Busca la dirección de tu punto de venta',
+    horario: 'Horario',
+    horarioEjemplo: 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+    pagoMovil: 'Pago móvil',
+    banco: 'Banco',
+    elegirBanco: 'Elige tu banco',
+    pmTelefono: 'Teléfono',
+    documento: 'Cédula o RIF',
+    comoPagan: 'Cómo te paga tu equipo',
+    comoPaganAyuda: 'Marca lo que aceptas en persona en tu punto de venta.',
+    efectivo: 'Efectivo',
+    tarjeta: 'Tarjeta',
+    transferencia: 'Transferencia',
+    publicar: 'Guardar y publicar',
+    publicando: 'Publicando…',
+    publicado: 'Listo: tu equipo ya ve estos datos en Driver.',
+    error: 'No pudimos guardar. Revisa tu conexión e inténtalo de nuevo.',
+    faltan: 'Te falta completar: WhatsApp, dónde vendes saldo y cómo te pagan.',
+    previa: 'Así lo ve tu equipo',
+    miEquipo: 'Mi equipo',
+    tuGerente: 'Tu Gerente de Zona',
+    llamar: 'Llamar',
+    unirme: 'Unirme al grupo del equipo',
+    recarga: 'Recarga tu saldo con tu Gerente: le pagas y te llega al instante.',
+    conductores: (n: number) => (n === 1 ? '1 conductor' : `${n} conductores`),
+  },
+  en: {
+    titulo: 'Details for my team',
+    detalle: 'Every driver on your team sees this in Driver from the moment they sign up.',
+    nada: 'You are not a Zone Manager yet. Once Divoox names you, you will enter the details for your team here.',
+    contacto: 'Contact',
+    telefono: 'Your phone for calls',
+    whatsapp: 'Your WhatsApp',
+    grupo: 'Team WhatsApp group link',
+    grupoBien: 'This is a WhatsApp group link.',
+    grupoMal:
+      'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',
+    donde: 'Where to buy balance',
+    direccion: 'Address or landmark',
+    direccionAyuda: 'Pick a suggestion so the map marks the exact spot.',
+    buscar: 'Search for the address of your sales point',
+    horario: 'Hours',
+    horarioEjemplo: 'Monday to Saturday, 8:00 AM to 6:00 PM',
+    pagoMovil: 'Pago Móvil',
+    banco: 'Bank',
+    elegirBanco: 'Choose your bank',
+    pmTelefono: 'Phone',
+    documento: 'ID or RIF',
+    comoPagan: 'How your team pays you',
+    comoPaganAyuda: 'Check what you accept in person at your sales point.',
+    efectivo: 'Cash',
+    tarjeta: 'Card',
+    transferencia: 'Bank transfer',
+    publicar: 'Save and publish',
+    publicando: 'Publishing…',
+    publicado: 'Done: your team now sees these details in Driver.',
+    error: "We couldn't save. Check your connection and try again.",
+    faltan: 'Still missing: WhatsApp, where you sell balance and how you get paid.',
+    previa: 'How your team sees it',
+    miEquipo: 'My team',
+    tuGerente: 'Your Zone Manager',
+    llamar: 'Call',
+    unirme: 'Join the team group',
+    recarga: 'Top up your balance with your Manager: you pay them and it arrives instantly.',
+    conductores: (n: number) => (n === 1 ? '1 driver' : `${n} drivers`),
+  },
+};
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
+export function DatosEquipoGerente({
+  idioma,
+  nombre = '',
+}: {
+  idioma: Idioma;
+  /** El nombre del Gerente, para la vista previa. */
+  nombre?: string;
+}) {
+  const t = enIdioma(T, idioma);
+  const [r, setR] = useState<Respuesta | null>(null);
+  const [sinCargo, setSinCargo] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const b = useBorrador({
+    formulario: 'datos-equipo-gerente',
+    inicial: VACIO,
+    almacen: almacenNavegador,
+    noBastan: ['banco'],
+  });
+  const v = b.valores;
+  const { cargarBase, cargar: cargarGuardado } = b;
+
+  const cargar = useCallback(
+    () =>
+      api
+        .pedir<Respuesta>('GET', '/datos/gerente-zona/datos-equipo')
+        .then((d) => {
+          setR(d);
+          cargarBase(desdeServidor(d.datos));
+        })
+        .catch((e: unknown) => {
+          if (e instanceof ErrorApi && e.estado === 403) setSinCargo(true);
+          else setError(t.error);
+        }),
+    [cargarBase, t.error],
+  );
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  if (sinCargo)
+    return (
+      <section className="super" data-testid="datos-equipo">
+        <h1>{t.titulo}</h1>
+        <p>{t.nada}</p>
+      </section>
+    );
+
+  const pais = r?.zona?.pais ?? null;
+  const pm = r?.pagoMovilDelPais ?? false;
+  const grupoEscrito = v.grupoUrl.trim();
+  const grupo = grupoEscrito ? normalizarGrupoWhatsapp(grupoEscrito) : null;
+  const grupoMal = Boolean(grupoEscrito) && !grupo;
+
+  async function publicar(e: React.FormEvent) {
+    e.preventDefault();
+    if (grupoMal) return;
+    setEnviando(true);
+    setAviso('');
+    setError('');
+    const formas = FORMAS.filter((f) => marcada(v, f));
+    try {
+      const d = await api.pedir<Respuesta>('PUT', '/datos/gerente-zona/datos-equipo', {
+        telefono: v.telefono.trim() || null,
+        whatsapp: v.whatsapp.trim() || null,
+        grupoUrl: grupoEscrito || null,
+        venta: v.direccion.trim()
+          ? {
+              direccion: v.direccion.trim(),
+              lat: v.lat ? Number(v.lat) : null,
+              lng: v.lng ? Number(v.lng) : null,
+              horario: v.horario.trim() || null,
+            }
+          : null,
+        pagoMovil:
+          pm && v.banco
+            ? { banco: v.banco, telefono: v.pmTelefono.trim(), documento: v.documento.trim() }
+            : null,
+        formasPago: pm ? null : formas,
+      });
+      setR(d);
+      cargarGuardado(desdeServidor(d.datos));
+      setAviso(t.publicado);
+    } catch (x: unknown) {
+      setError(x instanceof ErrorApi && x.message ? x.message : t.error);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const banco = bancoVenezuela(v.banco);
+  return (
+    <section className="super datos-equipo" data-testid="datos-equipo">
+      <h1>{t.titulo}</h1>
+      <p className="detalle">{t.detalle}</p>
+      {aviso ? (
+        <p role="status" className="exito" data-testid="datos-equipo-aviso">
+          {aviso}
+        </p>
+      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {r?.incompleto && !aviso ? <p className="aviso-suave">{t.faltan}</p> : null}
+      <div className="datos-equipo-columnas">
+        <form className="flex-form" onSubmit={(e) => void publicar(e)} noValidate>
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => void b.empezarDeNuevo()}
+          />
+          <h2>{t.contacto}</h2>
+          <label className="campo">
+            <span>{t.telefono}</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={v.telefono}
+              onChange={(e) => b.cambiar('telefono', e.target.value)}
+              data-testid="datos-equipo-telefono"
+            />
+          </label>
+          <label className="campo">
+            <span>{t.whatsapp}</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              value={v.whatsapp}
+              onChange={(e) => b.cambiar('whatsapp', e.target.value)}
+              data-testid="datos-equipo-whatsapp"
+            />
+          </label>
+          <label className="campo">
+            <span>{t.grupo}</span>
+            <input
+              type="url"
+              inputMode="url"
+              placeholder="https://chat.whatsapp.com/…"
+              value={v.grupoUrl}
+              aria-invalid={grupoMal}
+              onChange={(e) => b.cambiar('grupoUrl', e.target.value)}
+              data-testid="datos-equipo-grupo"
+            />
+            {grupo ? <small className="campo-bien">✓ {t.grupoBien}</small> : null}
+            {grupoMal ? (
+              <small className="campo-error" role="alert">
+                {t.grupoMal}
+              </small>
+            ) : null}
+          </label>
+          <h2>{t.donde}</h2>
+          <CampoDireccion
+            etiqueta={t.direccion}
+            placeholder={t.buscar}
+            valor={v.direccion}
+            pais={pais}
+            cambiar={(x) => b.setValores((o) => ({ ...o, direccion: x, lat: '', lng: '' }))}
+            alElegir={(d) =>
+              b.setValores((o) => ({
+                ...o,
+                direccion: d.direccion,
+                lat: String(d.punto.lat),
+                lng: String(d.punto.lng),
+              }))
+            }
+          />
+          <small className="campo-ayuda">{t.direccionAyuda}</small>
+          <label className="campo">
+            <span>{t.horario}</span>
+            <input
+              value={v.horario}
+              placeholder={t.horarioEjemplo}
+              maxLength={120}
+              onChange={(e) => b.cambiar('horario', e.target.value)}
+              data-testid="datos-equipo-horario"
+            />
+          </label>
+          {pm ? (
+            <>
+              <h2>{t.pagoMovil}</h2>
+              <label className="campo">
+                <span>{t.banco}</span>
+                <select
+                  value={v.banco}
+                  onChange={(e) => b.cambiar('banco', e.target.value)}
+                  data-testid="datos-equipo-banco"
+                >
+                  <option value="">{t.elegirBanco}</option>
+                  {BANCOS_VENEZUELA.map((x) => (
+                    <option key={x.codigo} value={x.codigo}>
+                      {x.nombre} ({x.codigo})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="campo">
+                <span>{t.pmTelefono}</span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={v.pmTelefono}
+                  onChange={(e) => b.cambiar('pmTelefono', e.target.value)}
+                  data-testid="datos-equipo-pm-telefono"
+                />
+              </label>
+              <label className="campo">
+                <span>{t.documento}</span>
+                <input
+                  value={v.documento}
+                  placeholder="V-00.000.000"
+                  onChange={(e) => b.cambiar('documento', e.target.value)}
+                  data-testid="datos-equipo-documento"
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <h2>{t.comoPagan}</h2>
+              <small className="campo-ayuda">{t.comoPaganAyuda}</small>
+              {FORMAS.map((f) => (
+                <label key={f} className="casilla-fila">
+                  <input
+                    type="checkbox"
+                    checked={marcada(v, f)}
+                    onChange={(e) => b.cambiar(f, e.target.checked)}
+                  />
+                  <span>
+                    {f === 'efectivo' ? t.efectivo : f === 'tarjeta' ? t.tarjeta : t.transferencia}
+                  </span>
+                </label>
+              ))}
+            </>
+          )}
+          <button
+            type="submit"
+            className="boton"
+            disabled={enviando || grupoMal || !r}
+            data-testid="datos-equipo-publicar"
+          >
+            {enviando ? t.publicando : t.publicar}
+          </button>
+        </form>
+
+        <aside
+          className="datos-equipo-previa"
+          aria-label={t.previa}
+          data-testid="datos-equipo-previa"
+        >
+          <p className="datos-equipo-previa-titulo">{t.previa}</p>
+          <div className="telefono-previa">
+            <p className="telefono-previa-barra">‹ {t.miEquipo}</p>
+            <div className="tarjeta-gerente">
+              <span className="avatar-gerente">{iniciales(nombre) || '·'}</span>
+              <div>
+                <strong>{nombre}</strong>
+                <small>
+                  {t.tuGerente}
+                  {r ? ` · ${t.conductores(r.conductores)}` : ''}
+                </small>
+              </div>
+            </div>
+            <div className="fila-botones-previa">
+              <span className={v.telefono ? 'bt' : 'bt apagado'}>{t.llamar}</span>
+              <span className={v.whatsapp ? 'bt bt-verde' : 'bt apagado'}>WhatsApp</span>
+            </div>
+            {grupo ? <span className="bt bt-verde bt-ancho">{t.unirme}</span> : null}
+            {v.direccion ? (
+              <div className="previa-bloque">
+                <strong>{t.donde}</strong>
+                <p>{v.direccion}</p>
+                {v.horario ? <small>{v.horario}</small> : null}
+              </div>
+            ) : null}
+            {pm && v.banco ? (
+              <div className="previa-bloque">
+                <strong>{t.pagoMovil}</strong>
+                <p>{banco ? `${banco.nombre} (${banco.codigo})` : v.banco}</p>
+                {v.pmTelefono ? <small>{v.pmTelefono}</small> : null}
+                {v.documento ? <small>{v.documento}</small> : null}
+              </div>
+            ) : null}
+            <p className="previa-recarga">{t.recarga}</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+}

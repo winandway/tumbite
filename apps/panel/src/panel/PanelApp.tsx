@@ -52,6 +52,7 @@ import { Menu } from './Menu';
 import { Productos } from './Productos';
 import { AdminRestaurantes } from './AdminRestaurantes';
 import { TabuladorGerente } from './TabuladorGerente';
+import { DatosEquipoGerente } from './DatosEquipoGerente';
 import { AdminDinero } from './AdminDinero';
 import { Resenas } from './Resenas';
 import { Anuncios } from './Anuncios';
@@ -585,6 +586,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   if (ruta === '/panel/settings') contenido = configuracion;
   else if (!esAdmin && !esRestaurante && ruta === '/panel/zone-prices')
     contenido = <TabuladorGerente idioma={idioma} />;
+  else if (!esAdmin && !esRestaurante && ruta === '/panel/team-details')
+    contenido = <DatosEquipoGerente idioma={idioma} nombre={usuario.nombre} />;
   else if (usuario.rol === 'repartidor' && ruta === '/panel/earnings')
     // C-ALTA-COBROS-DENTRO: Driver abre aquí sus cobros (puente con la sesión ya iniciada).
     contenido = <Billetera usuario={usuario} idioma={idioma} />;
@@ -617,6 +620,15 @@ export function PanelApp({ ruta }: { ruta: string }) {
               valor=""
               detalle={t.tabuladorZonaAyuda}
               a="/panel/zone-prices"
+            />
+          ) : null}
+          {esGerenteZona ? (
+            <TarjetaMetrica
+              icono="myteam"
+              etiqueta={t.datosEquipo}
+              valor=""
+              detalle={t.datosEquipoAyuda}
+              a="/panel/team-details"
             />
           ) : null}
           <TarjetaMetrica

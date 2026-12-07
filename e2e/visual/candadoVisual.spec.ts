@@ -515,6 +515,162 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(seccion).toHaveScreenshot('panel-tabulador-gerente.png');
   });
 
+  // C-GERENTE-CONTACTO (6 dic 2026): «Tu Gerente de Zona» en Driver (Mi equipo y el inicio del conductor
+  // nuevo), Soporte Divoox sin Gerente y «Datos para mi equipo» en el panel. Datos fijos y neutros: en
+  // español, pago móvil (Venezuela); en inglés, lo que el Gerente acepta en persona (Estados Unidos).
+  const miGerenteEjemplo = (nuevo: boolean) => ({
+    tipo: 'gerente',
+    nuevo,
+    gerente: {
+      nombre: en() ? 'Megan Ross' : 'Mariana Rojas',
+      iniciales: 'MR',
+      esUsted: false,
+      conductores: 48,
+      pais: en() ? 'US' : 'VE',
+      telefono: en() ? '(248) 555-0100' : '0412-000-0000',
+      telefonoUrl: 'tel:+10000000000',
+      whatsappUrl: 'https://wa.me/10000000000',
+      grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+      venta: {
+        direccion: en()
+          ? '120 Main Street, Suite 3, across from the square'
+          : 'Calle Principal 120, local 3, frente a la plaza',
+        lat: null,
+        lng: null,
+        horario: en()
+          ? 'Monday to Saturday, 8:00 AM to 6:00 PM'
+          : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+      },
+      pagoMovil: en()
+        ? null
+        : {
+            banco: '0000',
+            bancoNombre: 'Banco de ejemplo',
+            telefono: '0412-000-0000',
+            documento: 'V-00000000',
+          },
+      formasPago: en() ? ['efectivo', 'tarjeta'] : [],
+    },
+  });
+  const miembroEjemplo = () => ({
+    codigo: 'EJEMPLO01',
+    enlace: 'https://divoox.com/join/EJEMPLO01',
+    ganado: 0,
+    invitados: [],
+    yaInvitado: true,
+    miEquipo: {
+      nombre: en() ? 'Sample Team' : 'Equipo Ejemplo',
+      lider: en() ? 'Megan' : 'Mariana',
+    },
+    equipo: null,
+  });
+
+  test('driver-tu-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/mi-gerente', (r) =>
+      r.fulfill({ json: miGerenteEjemplo(false) }),
+    );
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({ json: miembroEjemplo() }),
+    );
+    await page.goto('/driver/equipo');
+    const tarjeta = page.getByTestId('tu-gerente');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-tu-gerente.png');
+  });
+
+  test('driver-inicio-tu-gerente', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/mi-gerente', (r) =>
+      r.fulfill({ json: miGerenteEjemplo(true) }),
+    );
+    await page.goto('/driver');
+    const tarjeta = page.getByTestId('inicio-tu-gerente');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-inicio-tu-gerente.png');
+  });
+
+  test('driver-tu-gerente-soporte', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/mi-gerente', (r) =>
+      r.fulfill({ json: { tipo: 'soporte', nuevo: false, gerente: null } }),
+    );
+    await page.route('**/datos/repartidor/invitaciones', (r) =>
+      r.fulfill({ json: { ...miembroEjemplo(), miEquipo: null, yaInvitado: false } }),
+    );
+    await page.goto('/driver/equipo');
+    const tarjeta = page.getByTestId('tu-gerente-soporte');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('driver-tu-gerente-soporte.png');
+  });
+
+  test('panel-datos-equipo', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page
+      .context()
+      .addCookies([{ name: 'tumbite_sesion', value: c.token, domain: 'localhost', path: '/' }]);
+    await page.route('**/datos/gerente-zona/datos-equipo', (r) =>
+      r.fulfill({
+        json: {
+          zona: {
+            id: 'XX-EJEMPLO',
+            nombre: en() ? 'Sample City' : 'Ciudad Ejemplo',
+            pais: en() ? 'US' : 'VE',
+          },
+          pagoMovilDelPais: !en(),
+          conductores: 48,
+          incompleto: false,
+          datos: {
+            telefono: en() ? '(248) 555-0100' : '0412-000-0000',
+            whatsapp: en() ? '(248) 555-0100' : '0412-000-0000',
+            grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+            venta: {
+              direccion: en()
+                ? '120 Main Street, Suite 3, across from the square'
+                : 'Calle Principal 120, local 3, frente a la plaza',
+              lat: null,
+              lng: null,
+              horario: en()
+                ? 'Monday to Saturday, 8:00 AM to 6:00 PM'
+                : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+            },
+            pagoMovil: en()
+              ? null
+              : { banco: '0102', telefono: '0412-000-0000', documento: 'V-00000000' },
+            formasPago: en() ? ['efectivo', 'tarjeta'] : [],
+            actualizadoEn: '2026-12-01 10:00:00',
+          },
+        },
+      }),
+    );
+    await page.route('**/datos/gerente-zona/tabulador', (r) =>
+      r.fulfill({
+        json: {
+          zonas: [
+            {
+              zona: { id: 'XX-EJEMPLO', nombre: 'Ejemplo', moneda: 'USD' },
+              salida: { nombre: '' },
+              sectores: [],
+              propuestas: [],
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto(`${en() ? '' : '/es'}/panel/team-details`);
+    const seccion = page.getByTestId('datos-equipo');
+    await expect(page.getByTestId('datos-equipo-previa')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(seccion).toHaveScreenshot('panel-datos-equipo.png');
+  });
+
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);

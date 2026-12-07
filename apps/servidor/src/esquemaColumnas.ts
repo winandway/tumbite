@@ -4286,6 +4286,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "acuerdo_aceptado_en",
     "creado_en"
   ],
+  "gerente_contacto": [
+    "usuario_id",
+    "telefono",
+    "whatsapp",
+    "grupo_url",
+    "venta_direccion",
+    "venta_lat",
+    "venta_lng",
+    "venta_horario",
+    "pm_banco",
+    "pm_telefono",
+    "pm_documento",
+    "formas_pago",
+    "actualizado_en",
+    "aviso_completar_en"
+  ],
   "gerente_liquidaciones": [
     "id",
     "gerente_id",
