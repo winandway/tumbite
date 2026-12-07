@@ -15,7 +15,9 @@ import {
 import {
   BORRADOR_CUENTA,
   type CuentaCobroApp,
+  avisoGuardada,
   cuentaActiva,
+  errorEnCasilla,
   estadoCuenta,
   falloCuenta,
   identificadorPagoMovil,
@@ -90,7 +92,9 @@ export function CuentaCobro({ tipos, idioma }: { tipos: readonly string[]; idiom
   const medios = tipos
     .map((x) => nombreFormaPago(x, idioma))
     .join(idioma === 'en' ? ' or ' : ' o ');
-  const errorDe = (c: string) => (error?.campo === c ? error.mensaje : undefined);
+  // C-PAGO-MOVIL-VALE-YA: un error de una casilla que no está a la vista va al mensaje general.
+  const enCasilla = errorEnCasilla(error?.campo, tipos, tipo);
+  const errorDe = (c: string) => (enCasilla && error?.campo === c ? error.mensaje : undefined);
   const aCelularPeru = tipo === 'yape' || tipo === 'plin';
   // C-CUENTA-COBRO-VENEZUELA: con solo pago móvil en el país, la tarjeta habla de pago móvil.
   const soloPagoMovil = tipos.length === 1 && tipos.at(0) === 'pago_movil';
@@ -109,22 +113,26 @@ export function CuentaCobro({ tipos, idioma }: { tipos: readonly string[]; idiom
     setError(null);
     setGuardando(true);
     try {
-      await api.pedir('POST', '/datos/repartidor/cuentas-cobro', {
-        clave,
-        tipo,
-        banco: tipo === 'pago_movil' ? v.banco.trim() : '',
-        titular: v.titular.trim(),
-        identificador:
-          tipo === 'pago_movil'
-            ? identificadorPagoMovil(v.identificador, v.cedula)
-            : v.identificador.trim(),
-      });
+      const r = await api.pedir<{ cuenta?: { vigente?: boolean } }>(
+        'POST',
+        '/datos/repartidor/cuentas-cobro',
+        {
+          clave,
+          tipo,
+          banco: tipo === 'pago_movil' ? v.banco.trim() : '',
+          titular: v.titular.trim(),
+          identificador:
+            tipo === 'pago_movil'
+              ? identificadorPagoMovil(v.identificador, v.cedula)
+              : v.identificador.trim(),
+        },
+      );
       // Solo después de la confirmación del servidor se limpia lo escrito.
       await b.limpiar();
       setClave('');
       setAbierto(false);
       setCerrado(true);
-      setAviso(t.guardada);
+      setAviso(avisoGuardada(r?.cuenta?.vigente === true, idioma === 'en' ? 'en' : 'es'));
       cargar();
     } catch (x) {
       setError(
@@ -290,7 +298,7 @@ export function CuentaCobro({ tipos, idioma }: { tipos: readonly string[]; idiom
             alEnviar={() => void guardar()}
           />
           <Text style={{ color: '#666B73', fontSize: 12 }}>{t.claveAyuda}</Text>
-          {error && !error.campo ? (
+          {error && !enCasilla ? (
             <Text accessibilityRole="alert" style={{ color: C.primario }}>
               {error.mensaje}
             </Text>

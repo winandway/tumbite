@@ -1177,6 +1177,12 @@ export async function correrRezagados(env: Env, db: D1Database, ahora = new Date
   await limpiarEntrantes(db).catch((e: unknown) =>
     console.error('rezagados: no se pudo limpiar los entrantes de WhatsApp', String(e)),
   );
+  // C-CODIGO-LLEGA: los fallos de «Verificar por WhatsApp» de más de dos días.
+  await (
+    await import('./verificarWhatsapp')
+  )
+    .limpiarFallosVerificar(db)
+    .catch((e: unknown) => console.error('rezagados: limpiar fallos de verificar', String(e)));
   const a = await leerAjustesRezagados(db);
   const encendidas = new Set(
     Object.entries(a.zonas)

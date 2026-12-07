@@ -95,6 +95,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   inicio: 'monitoreo.ver',
   // C-EN-VIVO-ZONA: el tablero en vivo y la prueba piloto de cada zona.
   live: 'monitoreo.ver',
+  // C-OPERACION-CIUDAD: la flota de una ciudad (solo lectura).
+  'city-operations': 'monitoreo.ver',
   orders: 'pedidos.ver',
   tickets: 'tickets.ver',
   // C-CAMILA-BUZON: el buzón de Camila es parte del soporte.
@@ -125,6 +127,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   referrals: 'dinero.ver',
   // C-GERENTE-ZONA: los Gerentes de Zona y sus liquidaciones.
   'zone-managers': 'dinero.ver',
+  // C-CONTRATO-FIRMA: los contratos de zona (los mismos permisos que Gerentes de Zona).
+  contracts: 'dinero.ver',
   // C-POSTULACION-GERENTE: las postulaciones son de toda la empresa (como las de franquicia).
   'zone-manager-applications': 'config.ver',
   reports: 'monitoreo.exportar',

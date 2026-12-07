@@ -186,3 +186,119 @@ describe('C-MI-EQUIPO-A-LA-VISTA', () => {
     expect((await estado(otro.token)).lideraEquipo).toBe(false);
   });
 });
+
+/**
+ * C-EQUIPO-CONTACTAR (6 dic 2026, Richard: a Yusbaldo lo llaman pidiendo carros y no sabe cómo contactar
+ * a su gente) — todos los países. El Gerente ve el vehículo de cada miembro, la ubicación SOLO de quien
+ * está conectado y libre en su ciudad, y puede pedirle a un desconectado que se conecte.
+ */
+describe('C-EQUIPO-CONTACTAR', () => {
+  async function conMiembro() {
+    const e = await escenario();
+    const { m } = e;
+    const luis = await m.cuenta('repartidor', 'Luis Miembro');
+    await m.DB.batch([
+      m.DB.prepare(
+        "INSERT INTO repartidores (usuario_id, zona_id, lat, lng, ubicacion_en) VALUES (?, ?, 8.62, -71.65, datetime('now'))",
+      ).bind(luis.id, EL_VIGIA.id),
+      m.DB.prepare('INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)').bind(
+        luis.id,
+        'eqoficial',
+      ),
+      m.DB.prepare(
+        "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, placa, estado) VALUES ('v1', ?, 'carro', 'Toyota', 'Corolla', 'ab123cd', 'aprobado')",
+      ).bind(luis.id),
+    ]);
+    return { ...e, luis };
+  }
+
+  it('cada miembro trae su vehículo con la placa; desconectado, su ubicación NO llega', async () => {
+    const { elensi, luis, miEquipo } = await conMiembro();
+    const p = (await miEquipo(elensi.token)).personas.find((x: { id: string }) => x.id === luis.id);
+    expect(p.vehiculo).toEqual({
+      tipo: 'carro',
+      placa: 'AB123CD',
+      marca: 'Toyota',
+      modelo: 'Corolla',
+    });
+    expect(p.conectado).toBe(false);
+    expect(p.ubicacion).toBeNull();
+  });
+
+  it('la ubicación solo de quien está conectado y libre: en viaje o desconectado, nunca', async () => {
+    const { ubicacionVisible } = await import('./equipoLider');
+    expect(ubicacionVisible(true, false, '8.62,-71.65', true)).toEqual({ lat: 8.62, lng: -71.65 });
+    expect(ubicacionVisible(true, true, '8.62,-71.65', true)).toBeNull();
+    expect(ubicacionVisible(false, false, '8.62,-71.65', true)).toBeNull();
+    expect(ubicacionVisible(true, false, null, true)).toBeNull();
+    // C-GERENTE-VE-CON-PERMISO: conectado y libre, pero sin su permiso, nunca.
+    expect(ubicacionVisible(true, false, '8.62,-71.65', false)).toBeNull();
+  });
+
+  it('C-GERENTE-VE-CON-PERMISO: el miembro decide; sin decidir no comparte, y puede apagarlo', async () => {
+    const { m, elensi, luis, miEquipo } = await conMiembro();
+    const mio = async () =>
+      (await m.llamar('GET', '/datos/repartidor/mi-gerente', undefined, luis.token)).datos
+        .ubicacionLider;
+    const comparte = async () =>
+      (await miEquipo(elensi.token)).personas.find((x: { id: string }) => x.id === luis.id)
+        .comparteUbicacion;
+    const decidir = (permitir: boolean, token = luis.token) =>
+      m.llamar('PUT', '/datos/repartidor/mi-gerente/ubicacion', { permitir }, token);
+    expect(await mio()).toMatchObject({ permitido: null });
+    expect((await mio()).nombre).toBeTruthy();
+    expect(await comparte()).toBe(false);
+    expect((await decidir(true)).estado).toBe(200);
+    expect(await mio()).toMatchObject({ permitido: true });
+    expect(await comparte()).toBe(true);
+    expect((await decidir(false)).estado).toBe(200);
+    expect(await mio()).toMatchObject({ permitido: false });
+    expect(await comparte()).toBe(false);
+    // Quien no está en ningún equipo no tiene a quién permitirle.
+    const solo = await m.cuenta('repartidor', 'Pedro Sinequipo');
+    expect((await decidir(true, solo.token)).estado).toBe(404);
+    // Un permiso dado a OTRO equipo no sirve para este.
+    await m.DB.prepare(
+      "UPDATE permisos_ubicacion_equipo SET equipo_id = 'otroequipo', permitido = 1 WHERE conductor_id = ?",
+    )
+      .bind(luis.id)
+      .run();
+    expect(await comparte()).toBe(false);
+    expect(await mio()).toMatchObject({ permitido: null });
+  });
+
+  it('pedir que se conecte: llega el aviso, una vez cada 30 minutos, y nunca a quien ya está conectado', async () => {
+    const { m, elensi, luis } = await conMiembro();
+    const pedir = () =>
+      m.llamar('POST', `/datos/repartidor/mi-equipo/${luis.id}/pedir-conexion`, {}, elensi.token);
+    const r = await pedir();
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const aviso = await m.DB.prepare(
+      "SELECT titulo_es FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'pedir_conexion'",
+    )
+      .bind(luis.id)
+      .first<{ titulo_es: string }>();
+    expect(aviso?.titulo_es).toBe('Hay una carrera esperando cerca de ti');
+    expect((await pedir()).estado).toBe(429);
+    await m.DB.prepare("DELETE FROM avisos_enviados WHERE tipo = 'pedir_conexion'").run();
+    await m.DB.prepare('UPDATE repartidores SET conectado = 1 WHERE usuario_id = ?')
+      .bind(luis.id)
+      .run();
+    expect((await pedir()).estado).toBe(409);
+  });
+
+  it('otro Gerente no puede pedírselo a alguien que no es de su equipo', async () => {
+    const { m, otro, luis } = await conMiembro();
+    const r = await m.llamar(
+      'POST',
+      `/datos/repartidor/mi-equipo/${luis.id}/pedir-conexion`,
+      {},
+      otro.token,
+    );
+    expect(r.estado).toBe(404);
+    const n = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM avisos_enviados WHERE tipo = 'pedir_conexion'",
+    ).first<{ n: number }>();
+    expect(n?.n).toBe(0);
+  });
+});

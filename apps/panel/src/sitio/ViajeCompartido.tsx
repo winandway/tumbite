@@ -43,6 +43,18 @@ const T = {
     mapa: 'Ver la ubicación del conductor en el mapa',
     actualizado: 'Se actualiza solo cada pocos segundos.',
     volver: '← Volver al inicio',
+    // C-VIAJE-TERCERO (6 dic 2026): el enlace que le llega a la persona sin app.
+    tuViaje: (n: string) => `Tu viaje, ${n}`,
+    pedidoPor: (p: string) => (p ? `Viaje pedido por ${p}` : 'Viaje pedido para ti'),
+    pagado: 'Pagado',
+    pagaQuienPide: (p: string) => (p ? `Paga ${p} en el punto` : 'Paga quien lo pidió'),
+    tuCodigo: 'Tu código para subir',
+    codigoAyuda: 'Díselo al conductor al subir. Sin el código, el viaje no empieza.',
+    fotoConductor: 'Foto del conductor',
+    seguridad: 'Seguridad',
+    seguridadAyuda:
+      'Si algo no va bien, toca «Seguridad»: avisamos al equipo de Divoox con la ubicación del vehículo y te comunicamos con emergencias.',
+    seguridadListo: 'Avisamos al equipo de Divoox. Te estamos comunicando con emergencias.',
   },
   en: {
     titulo: 'Live Moto ride',
@@ -81,6 +93,17 @@ const T = {
     mapa: 'See the driver’s location on the map',
     actualizado: 'Updates on its own every few seconds.',
     volver: '← Back to home',
+    tuViaje: (n: string) => `Your ride, ${n}`,
+    pedidoPor: (p: string) => (p ? `Ride requested by ${p}` : 'Ride requested for you'),
+    pagado: 'Paid',
+    pagaQuienPide: (p: string) => (p ? `${p} pays at pickup` : 'The requester pays'),
+    tuCodigo: 'Your code to get in',
+    codigoAyuda: 'Tell it to the driver when you get in. Without the code, the ride doesn’t start.',
+    fotoConductor: 'Driver’s photo',
+    seguridad: 'Safety',
+    seguridadAyuda:
+      'If something isn’t right, tap «Safety»: we alert the Divoox team with the vehicle’s location and connect you with emergency services.',
+    seguridadListo: 'We alerted the Divoox team. Connecting you with emergency services.',
   },
 };
 
@@ -99,6 +122,14 @@ type Compartido = {
   } | null;
   ubicacion?: { lat: number; lng: number } | null;
   paradas?: { direccion: string; hecha: boolean }[];
+  /** C-VIAJE-TERCERO: solo en el enlace de la persona para quien se pidió el viaje. */
+  paraTi?: {
+    nombre: string;
+    pidio: string;
+    pin: string | null;
+    pagado: boolean;
+    conductorFoto: boolean;
+  } | null;
 };
 
 /**
@@ -109,6 +140,32 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
   const t = enIdioma(T, idioma);
   const [viaje, setViaje] = useState<Compartido | null>(null);
   const [falla, setFalla] = useState('');
+  const [avisado, setAvisado] = useState(false);
+  // C-VIAJE-TERCERO: el pánico del enlace llega al equipo como el de la app; después, la llamada.
+  const seguridad = () => {
+    const ubicar = () =>
+      new Promise<{ lat: number; lng: number } | null>((ok) => {
+        if (!navigator.geolocation) return ok(null);
+        navigator.geolocation.getCurrentPosition(
+          (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }),
+          () => ok(null),
+          { timeout: 4_000, maximumAge: 60_000 },
+        );
+      });
+    void ubicar()
+      .then((u) =>
+        api.pedir<{ numero?: string }>(
+          'POST',
+          `/datos/publico/viaje/${codigo}/emergencia`,
+          u ? { lat: u.lat, lng: u.lng } : {},
+        ),
+      )
+      .catch(() => ({ numero: '911' }))
+      .then((r) => {
+        setAvisado(true);
+        window.location.href = `tel:${r.numero ?? '911'}`;
+      });
+  };
 
   useEffect(() => {
     const meta = document.createElement('meta');
@@ -149,13 +206,36 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
     );
 
   const v = viaje.vehiculo;
+  const ti = viaje.paraTi ?? null;
   return (
     <main className="ticket">
-      <h1>{titulo}</h1>
+      <h1>{ti ? t.tuViaje(ti.nombre) : titulo}</h1>
+      {ti ? (
+        <p data-testid="compartido-para-ti">
+          {t.pedidoPor(ti.pidio)} ·{' '}
+          <strong>{ti.pagado ? t.pagado : t.pagaQuienPide(ti.pidio)}</strong>
+        </p>
+      ) : null}
       <p className="ticket-estado">
         <span className="insignia ticket-abierto">{estados[viaje.estado] ?? viaje.estado}</span>{' '}
         {envio ? t.privadoEnvio : t.privado}
       </p>
+      {ti?.pin ? (
+        <section className="viaje-codigo" data-testid="compartido-codigo" aria-live="polite">
+          <strong>{t.tuCodigo}</strong>
+          <span className="viaje-codigo-cifras">{ti.pin}</span>
+          <small>{t.codigoAyuda}</small>
+        </section>
+      ) : null}
+      {ti?.conductorFoto ? (
+        <img
+          className="viaje-foto-conductor"
+          src={`/datos/publico/viaje/${codigo}/foto`}
+          alt={t.fotoConductor}
+          width={72}
+          height={72}
+        />
+      ) : null}
       {viaje.conductor ? (
         <p>
           <strong>{t.conductor}:</strong> {viaje.conductor}
@@ -199,6 +279,16 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
             {t.mapa}
           </a>
         </p>
+      ) : null}
+      {ti ? (
+        <section data-testid="compartido-seguridad">
+          <button type="button" className="boton boton-peligro" onClick={seguridad}>
+            {t.seguridad}
+          </button>
+          <p className="ticket-estado" role={avisado ? 'status' : undefined}>
+            {avisado ? t.seguridadListo : t.seguridadAyuda}
+          </p>
+        </section>
       ) : null}
       <p className="ticket-estado">{t.actualizado}</p>
     </main>

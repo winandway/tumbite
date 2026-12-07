@@ -4,6 +4,7 @@ import { type ClientesDelGerente, clientesDelGerente } from './clientesGerente';
 import { gerenteOficialDe } from './equipoAutomatico';
 import type { Env } from './env';
 import { faltanDeBarra } from './kycSimple';
+import { notificar } from './notificaciones';
 import { ErrorDatos } from './validar';
 
 /**
@@ -45,6 +46,18 @@ export type PersonaEquipo = {
    * para «Conectado hace X». Se LEE de `repartidores.ubicacion_en` (ninguna escritura nueva).
    */
   vistoEn: string | null;
+  /**
+   * C-EQUIPO-CONTACTAR (6 dic 2026): su vehículo (el último que no está retirado, primero el aprobado),
+   * para que el Gerente sepa a quién llamar cuando le piden un carro o una moto. Sin documentos.
+   */
+  vehiculo: { tipo: string; placa: string; marca: string; modelo: string } | null;
+  /**
+   * C-EQUIPO-CONTACTAR: dónde está, SOLO si está conectado, libre (no en una carrera) y en la ciudad del
+   * equipo, con una ubicación de los últimos 15 minutos. Desconectado o en viaje: nunca.
+   */
+  ubicacion: { lat: number; lng: number } | null;
+  /** C-GERENTE-VE-CON-PERMISO: aceptó en Driver que su líder lo vea en el mapa. */
+  comparteUbicacion: boolean;
   /** C-FICHA-FALTA: en una carrera ahora mismo (asignada o en curso). */
   trabajando: boolean;
   /** C-FICHA-FALTA: entró al equipo con el código del Gerente (no lo puso el equipo de Divoox). */
@@ -147,6 +160,18 @@ export async function equipoDelLider(
        -- asignado desde su ficha días después seguía con la fecha de la asignación).
        SELECT g.id, g.estado, u.creado_en AS desde, u.nombre, u.telefono_canonico AS tel,
          (SELECT d.ubicacion_en FROM repartidores d WHERE d.usuario_id = g.id) AS visto,
+         -- C-EQUIPO-CONTACTAR: su ubicación solo si es reciente y en la ciudad del equipo (se decide abajo
+         -- con «conectado» y «trabajando»; si no aplica, ni se manda).
+         (SELECT CASE WHEN d.zona_id = ?3 AND d.lat IS NOT NULL AND d.lng IS NOT NULL
+                       AND d.ubicacion_en > datetime('now', '-15 minutes')
+                  THEN d.lat || ',' || d.lng END
+            FROM repartidores d WHERE d.usuario_id = g.id) AS donde,
+         -- C-GERENTE-VE-CON-PERMISO: solo cuenta el permiso dado a ESTE equipo.
+         EXISTS (SELECT 1 FROM permisos_ubicacion_equipo p WHERE p.conductor_id = g.id
+            AND p.equipo_id = ?1 AND p.permitido = 1) AS permite,
+         (SELECT v.tipo || '|' || v.placa || '|' || v.marca || '|' || v.modelo FROM vehiculos v
+           WHERE v.conductor_id = g.id AND v.estado NOT IN ('retirado', 'rechazado')
+           ORDER BY (v.estado = 'aprobado') DESC, v.creado_en DESC LIMIT 1) AS vehiculo,
          EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = g.id AND h.estado = 'aprobada') AS aprobado,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada') AS carreras,
          (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada'
@@ -160,7 +185,7 @@ export async function equipoDelLider(
         WHERE g.id <> ?2
         ORDER BY g.desde DESC LIMIT ${TOPE_PERSONAS_EQUIPO}`,
     )
-    .bind(e.id, liderId)
+    .bind(e.id, liderId, e.zona_id)
     .all<{
       id: string;
       estado: 'miembro' | 'solicitud';
@@ -168,6 +193,9 @@ export async function equipoDelLider(
       nombre: string;
       tel: string | null;
       visto: string | null;
+      donde: string | null;
+      permite: number;
+      vehiculo: string | null;
       aprobado: number;
       carreras: number;
       carreras_7d: number;
@@ -193,6 +221,15 @@ export async function equipoDelLider(
       aprobado: Number(r.aprobado) === 1,
       conectado: b.recibiendo,
       vistoEn: r.visto ?? null,
+      vehiculo: vehiculoDe(r.vehiculo),
+      // C-EQUIPO-CONTACTAR: la ubicación solo de quien está conectado y libre (en viaje: «en viaje»).
+      ubicacion: ubicacionVisible(
+        b.recibiendo,
+        Number(r.trabajando) === 1,
+        r.donde,
+        Number(r.permite) === 1,
+      ),
+      comparteUbicacion: Number(r.permite) === 1,
       trabajando: Number(r.trabajando) === 1,
       directo: Number(r.directo) === 1,
       puede: b.listo,
@@ -245,4 +282,82 @@ async function clientesSiAplica(
   const clientes = await clientesDelGerente(db, liderId);
   if (clientes.total || (await gerenteOficialDe(db, zonaId)) === liderId) return { clientes };
   return {};
+}
+
+/** C-EQUIPO-CONTACTAR: «carro|ABC123|Toyota|Corolla» → el vehículo (o null). */
+function vehiculoDe(x: string | null): PersonaEquipo['vehiculo'] {
+  if (!x) return null;
+  const [tipo = '', placa = '', marca = '', modelo = ''] = x.split('|');
+  return { tipo, placa: placa.toUpperCase(), marca, modelo };
+}
+
+/** C-EQUIPO-CONTACTAR: «10.5,-71.6» → la ubicación (o null). */
+function ubicacionDe(x: string | null): PersonaEquipo['ubicacion'] {
+  if (!x) return null;
+  const [lat, lng] = x.split(',').map(Number);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat: lat!, lng: lng! } : null;
+}
+
+/** C-EQUIPO-CONTACTAR: cada cuánto se le puede pedir a la misma persona que se conecte. */
+export const MINUTOS_ENTRE_PEDIDOS_CONEXION = 30;
+
+/**
+ * C-EQUIPO-CONTACTAR (6 dic 2026, Richard: a Yusbaldo lo llaman pidiendo carros y no sabe cómo contactar a
+ * su gente) — todos los países. El Gerente le pide a un miembro DESCONECTADO de SU equipo que se conecte:
+ * le llega un aviso «Hay una carrera esperando cerca de ti, conéctate». Solo su propio equipo (si no, 404),
+ * nunca a quien ya está conectado (409) y una vez cada 30 minutos a la misma persona (429), para que el
+ * aviso nunca se vuelva ruido.
+ */
+export async function pedirQueSeConecte(
+  env: Env,
+  db: D1Database,
+  liderId: string,
+  miembroId: string,
+): Promise<{ ok: true }> {
+  const e = await equipoDe(db, liderId);
+  if (!e) throw new ErrorDatos('Solo un Gerente de Zona puede pedir esto.', undefined, 403);
+  const m = await db
+    .prepare(
+      `SELECT u.id,
+         COALESCE((SELECT d.conectado FROM repartidores d WHERE d.usuario_id = u.id), 0) AS conectado,
+         EXISTS (SELECT 1 FROM avisos_enviados a WHERE a.usuario_id = u.id AND a.tipo = 'pedir_conexion'
+            AND a.creado_en > datetime('now', ?3)) AS reciente
+         FROM usuarios u
+        WHERE u.id = ?1 AND u.id <> ?4
+          AND (EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = u.id AND x.equipo_id = ?2)
+            OR EXISTS (SELECT 1 FROM pedidos_linea p WHERE p.usuario_id = u.id AND p.equipo_id = ?2
+                         AND p.estado = 'pendiente'))`,
+    )
+    .bind(miembroId, e.id, `-${MINUTOS_ENTRE_PEDIDOS_CONEXION} minutes`, liderId)
+    .first<{ id: string; conectado: number; reciente: number }>();
+  if (!m) throw new ErrorDatos('Esa persona no está en tu equipo.', undefined, 404);
+  if (Number(m.conectado) === 1) throw new ErrorDatos('Ya está conectado.', undefined, 409);
+  if (Number(m.reciente) === 1)
+    throw new ErrorDatos(
+      `Ya se lo pediste hace poco. Puedes volver a pedírselo en ${MINUTOS_ENTRE_PEDIDOS_CONEXION} minutos.`,
+      undefined,
+      429,
+    );
+  await notificar(env, db, { id: m.id, app: 'repartidor' }, (i) => ({
+    titulo: i === 'es' ? 'Hay una carrera esperando cerca de ti' : 'A trip is waiting near you',
+    cuerpo:
+      i === 'es'
+        ? `Conéctate en Divoox Driver. Te lo pide tu Gerente de Zona, del equipo «${e.nombre}».`
+        : `Go online in Divoox Driver. Your Zone Manager from the “${e.nombre}” team is asking.`,
+    datos: { tipo: 'pedir_conexion' },
+  }));
+  return { ok: true };
+}
+
+/**
+ * C-EQUIPO-CONTACTAR: la ubicación que ve el Gerente. Solo de quien está conectado y libre; en viaje o
+ * desconectado, nunca (la consulta ya la deja en null si no es reciente o es de otra ciudad).
+ */
+export function ubicacionVisible(
+  conectado: boolean,
+  enViaje: boolean,
+  donde: string | null,
+  permitido: boolean,
+): PersonaEquipo['ubicacion'] {
+  return permitido && conectado && !enViaje ? ubicacionDe(donde) : null;
 }

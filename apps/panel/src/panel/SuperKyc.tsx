@@ -23,6 +23,8 @@ import {
   T_VERIFICACIONES,
   deTabla,
   enlaceFicha,
+  minutosDesde,
+  queSubio,
 } from './KycPiezas';
 import { RevisarKyc, aprobarIdentidad, guardarMiniatura } from './SuperKycFicha';
 import { usePreferencias } from './usePreferencias';
@@ -51,8 +53,9 @@ const enPalabras = (tabla: Record<string, string>, clave: string) =>
  * profesional») — todos los países. Verificaciones del superadmin:
  * - ARRIBA, lo primero, la lista de personas por verificar: miniatura (se abre en grande), nombre,
  *   ID, zona, cuánto lleva esperando y lo que dijo la comprobación automática de CADA foto.
- * - Pestañas Pendientes / Aprobadas / Rechazadas / Sin enviar (quien se registró y no mandó sus
- *   fotos, C-VERIFICACIONES-SIN-ENVIAR), buscador por todo desde la primera letra y filtros
+ * - Pestañas Por revisar / Pueden trabajar / No pueden trabajar todavía / Rechazados / Sin enviar
+ *   (C-KYC-UN-SOLO-LUGAR: cada persona en UN solo lugar, con la regla del servidor que decide si
+ *   puede trabajar; C-VERIFICACIONES-SIN-ENVIAR), buscador por todo desde la primera letra y filtros
  *   de zona y de cuentas reales o de prueba (se recuerdan por empleado).
  * - Las reglas y el gasto de la comprobación automática viven en «Configuración de verificaciones».
  * La comprobación automática nunca aprueba ni rechaza aquí: decide una persona.
@@ -99,6 +102,10 @@ type Solicitud = {
   enVerde?: boolean;
   /** C-CRUCES-DOCUMENTO: lo que no cuadra entre lo leído y la cuenta. */
   cruces?: CruceDocumento[];
+  /** C-KYC-UN-SOLO-LUGAR: lo último que subió y si es «Nuevo» (solo en «Por revisar»). */
+  subido?: { que: string; en: string; nuevo: boolean } | null;
+  /** El estado de su comercio (negocios). */
+  estadoComercio?: string | null;
 };
 type Respuesta = {
   solicitudes: Solicitud[];
@@ -107,18 +114,26 @@ type Respuesta = {
 };
 type Ciudad = { id: string; nombre: string; pais: string };
 
-// C-VERIFICACIONES-SIN-ENVIAR: la cuarta pestaña son las cuentas que todavía no mandan sus fotos.
-// C-PENDIENTES-SOLO-NUEVOS: «Le falta algo», justo después de Pendientes: ya pueden trabajar y tienen
-// algo extra por revisar; Pendientes queda solo con lo nuevo.
-const ESTADOS = ['pendiente', 'le_falta_algo', 'aprobado', 'rechazado', 'sin_enviar'] as const;
+// C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard): cada persona en UNA sola pestaña, según su estado real. Lo
+// decide el servidor con la misma regla de la luz de la ficha. «Por revisar» es la cola de trabajo y va
+// primero; «Sin enviar» son las cuentas que todavía no mandan sus fotos (C-VERIFICACIONES-SIN-ENVIAR).
+const ESTADOS = ['por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado', 'sin_enviar'] as const;
 /** El contador de «Sin enviar» se detiene en 100 en el servidor: se muestra «99+». */
 const TOPE_SIN_ENVIAR = 100;
 type Estado = (typeof ESTADOS)[number];
 /** C-VERIFICACIONES-VEHICULOS: la quinta pestaña, los vehículos (otra fuente que las de identidad). */
 const PESTANAS = [...ESTADOS, 'vehiculos'] as const;
 type Pestana = (typeof PESTANAS)[number];
-const leerEstado = (v: string | undefined): Pestana =>
-  (PESTANAS as readonly string[]).includes(v ?? '') ? (v as Pestana) : 'pendiente';
+/** Una preferencia guardada con el nombre viejo cae en su pestaña nueva. */
+const VIEJAS: Readonly<Record<string, Pestana>> = {
+  pendiente: 'por_revisar',
+  le_falta_algo: 'por_revisar',
+  aprobado: 'pueden_trabajar',
+};
+export const leerEstado = (v: string | undefined): Pestana =>
+  (PESTANAS as readonly string[]).includes(v ?? '')
+    ? (v as Pestana)
+    : (new Map(Object.entries(VIEJAS)).get(v ?? '') ?? 'por_revisar');
 
 /** El nombre con lo que coincidió con la búsqueda resaltado. */
 function Resaltado({ texto, q }: { texto: string; q: string }) {
@@ -175,7 +190,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     {
       // C-MERCHANT-PESTANA: «Divoox Driver» (conductores) o «Divoox Merchant» (negocios).
       tipo: 'conductores',
-      estado: 'pendiente',
+      estado: 'por_revisar',
       zona: '',
       cuentas: 'reales',
       orden: 'llegada',
@@ -195,10 +210,10 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const pestanaGuardada = leerEstado(pref.valores.estado);
   // Los negocios no tienen vehículos: en Merchant esa pestaña no existe.
   const pestana =
-    tipo === 'negocios' && pestanaGuardada === 'vehiculos' ? 'pendiente' : pestanaGuardada;
+    tipo === 'negocios' && pestanaGuardada === 'vehiculos' ? 'por_revisar' : pestanaGuardada;
   const enVehiculos = pestana === 'vehiculos';
   // En «Vehículos» la consulta de identidad sigue trayendo los totales de las otras pestañas.
-  const estado: Estado = enVehiculos ? 'pendiente' : pestana;
+  const estado: Estado = enVehiculos ? 'por_revisar' : pestana;
   const tv = enIdioma(T_VEHICULOS, idioma);
   const zona = pref.valores.zona ?? '';
   const cuentas = pref.valores.cuentas || 'reales';
@@ -234,7 +249,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const parametros = useCallback(
     (despues?: string) => {
       const p = new URLSearchParams({ estado, cuentas, tipo });
-      if (estado === 'pendiente' && orden === 'cerca') p.set('orden', 'cerca');
+      if (estado === 'por_revisar' && orden === 'cerca') p.set('orden', 'cerca');
       if (zona) p.set('zona', zona);
       if (q) p.set('q', q);
       if (despues) p.set('despues', despues);
@@ -316,12 +331,12 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   };
 
   const nombreDe = (e: Estado) =>
-    e === 'pendiente'
-      ? t.pendientes
-      : e === 'le_falta_algo'
-        ? t.leFaltaAlgo
-        : e === 'aprobado'
-          ? t.aprobadas
+    e === 'por_revisar'
+      ? t.porRevisar
+      : e === 'pueden_trabajar'
+        ? t.puedenTrabajar
+        : e === 'no_pueden'
+          ? t.noPueden
           : e === 'rechazado'
             ? t.rechazadas
             : t.sinEnviar;
@@ -430,6 +445,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             aria-selected={pestana === e}
             className={pestana === e ? 'activa' : undefined}
             onClick={() => pref.cambiar('estado', e)}
+            data-testid={`pestana-${e}`}
           >
             {nombreDe(e)}
             {totales.has(e) ? ` (${cuantas(e)})` : ''}
@@ -451,7 +467,9 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       </div>
 
       {pestana === 'sin_enviar' ? <p className="suave">{t.sinEnviarDetalle}</p> : null}
-      {pestana === 'le_falta_algo' ? <p className="suave">{t.leFaltaAlgoDetalle}</p> : null}
+      {pestana === 'por_revisar' ? <p className="suave">{t.porRevisarDetalle}</p> : null}
+      {pestana === 'pueden_trabajar' ? <p className="suave">{t.puedenTrabajarDetalle}</p> : null}
+      {pestana === 'no_pueden' ? <p className="suave">{t.noPuedenDetalle}</p> : null}
 
       <div className="super-busqueda kyc-busqueda" role="search">
         <input
@@ -478,7 +496,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           idioma={idioma}
         />
       </div>
-      {pestana === 'pendiente' ? (
+      {pestana === 'por_revisar' ? (
         <div className="fila-botones kyc-verdes">
           <label>
             {t.orden}{' '}
@@ -538,7 +556,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           }}
         />
       ) : null}
-      {pestana === 'pendiente' && lista.some((s) => s.enVerde) ? (
+      {pestana === 'por_revisar' && lista.some((s) => s.enVerde) ? (
         <p className="pista">{t.aprobarVerdesAyuda}</p>
       ) : null}
       {avisoVerde ? (
@@ -596,7 +614,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         {(enVehiculos ? [] : lista).map((s) => {
           const ficha = enlaceFicha(base, s);
           const sinEnviar = s.estado === 'sin_enviar';
-          const horas = horasDesde(sinEnviar ? (s.creado ?? '') : s.enviado);
+          // C-KYC-UN-SOLO-LUGAR: en «Por revisar» la espera cuenta desde lo que subió (no desde su identidad).
+          const horas = horasDesde(
+            sinEnviar
+              ? (s.creado ?? '')
+              : estado === 'por_revisar' && s.subido
+                ? s.subido.en
+                : s.enviado,
+          );
           // Quien no ha enviado no tiene fotos que revisar: su nombre lleva a su ficha completa.
           const destino = sinEnviar && ficha ? ficha : `${base}/verifications/${s.id}`;
           const src =
@@ -611,7 +636,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
               className={nuevas.has(s.id) ? 'kyc-fila kyc-fila-nueva' : 'kyc-fila'}
               data-testid="kyc-fila"
             >
-              {(estado === 'pendiente' && s.enVerde) || s.rol === 'repartidor' ? (
+              {(estado === 'por_revisar' && s.enVerde) || s.rol === 'repartidor' ? (
                 <input
                   type="checkbox"
                   className="kyc-elegir"
@@ -651,6 +676,18 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                 </span>
               )}
               <div className="kyc-fila-cuerpo">
+                {estado === 'por_revisar' && s.subido ? (
+                  <p className="kyc-subido" data-testid="kyc-subido">
+                    {s.subido.nuevo ? (
+                      <Insignia tono="pendiente" testId="kyc-nuevo">
+                        {t.nuevo}
+                      </Insignia>
+                    ) : null}{' '}
+                    <span>
+                      {t.subio(queSubio(t, s.subido.que), t.hace(minutosDesde(s.subido.en)))}
+                    </span>
+                  </p>
+                ) : null}
                 <p className="kyc-fila-nombre">
                   <Enlace a={destino}>
                     <strong>
@@ -699,6 +736,9 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                 {s.rol === 'repartidor' ? (
                   <LuzTrabajo luz={luces.get(s.id)} idioma={idioma} chica />
                 ) : null}
+                {s.rol === 'restaurante' && estado === 'no_pueden' ? (
+                  <Insignia tono="pendiente">{t.comercioSinAprobar}</Insignia>
+                ) : null}
                 {s.rol === 'repartidor' ? (
                   <BonoBienvenidaLinea bono={s.bono} idioma={idioma} />
                 ) : null}
@@ -707,7 +747,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   cara={s.cara ?? null}
                   idioma={idioma}
                 />
-                {(estado === 'pendiente' || estado === 'le_falta_algo') && s.porDecidir?.length ? (
+                {estado === 'por_revisar' && s.porDecidir?.length ? (
                   <ul className="kyc-comprobaciones" aria-label={t.porDecidir}>
                     {s.porDecidir.map((x) => (
                       <li key={x}>
@@ -752,7 +792,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   <Insignia tono="apagado" testId="kyc-registro">
                     {t.registro(horas)}
                   </Insignia>
-                ) : s.estado === 'pendiente' || estado === 'pendiente' ? (
+                ) : s.estado === 'pendiente' || estado === 'por_revisar' ? (
                   <Insignia
                     tono={horas >= HORAS_URGENTE ? 'problema' : 'pendiente'}
                     testId="kyc-espera"

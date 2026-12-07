@@ -5,6 +5,7 @@ import { respaldoDeReferencia } from '../telefonoVuelta';
 import { anotarEstadosWhatsapp, firmaMetaValida } from '../whatsapp';
 import { anotarAvisoFalta } from '../whatsappFalta';
 import { recibirWhatsappEntrantes } from '../whatsappEntrante';
+import { anotarEstadosVerificar } from '../verificarCelularEnlace';
 
 /**
  * C-WHATSAPP-ENTREGA (23 nov 2026, Gerencia): el aviso de estados de la app de Meta «Divoox Avisos»
@@ -54,6 +55,11 @@ whatsappAviso.post('/whatsapp/aviso', async (c) => {
   }
   await anotarAvisoFalta(db, aviso as Parameters<typeof anotarAvisoFalta>[1]).catch((e: unknown) =>
     console.error('whatsapp: aviso de la plantilla «te falta»', String(e)),
+  );
+  // C-CODIGO-LLEGA: la entrega de los enlaces «confirma tu celular» y la calidad del número (la tanda
+  // se frena sola si Meta la baja).
+  await anotarEstadosVerificar(db, aviso as Parameters<typeof anotarEstadosVerificar>[1]).catch(
+    (e: unknown) => console.error('whatsapp: estados de «confirma tu celular»', String(e)),
   );
   for (const ref of fallidas)
     await respaldoDeReferencia(c.env, db, ref).catch((e: unknown) =>

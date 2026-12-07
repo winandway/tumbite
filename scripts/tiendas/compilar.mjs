@@ -11,7 +11,7 @@ import {
   archivoSinSdkMeta,
   autorizarCompilacion,
   entornoLocal,
-  llevaRelleno,
+  faltasDelPaquete,
   pidioNube,
 } from './guardia-nube.mjs';
 import { entornoNumeroCompilacion } from './numero-compilacion.mjs';
@@ -84,7 +84,8 @@ if (!nube && plataforma === 'android') {
     ],
     { maxBuffer: 20 * 1024 * 1024 },
   );
-  if (llevaRelleno(manifiesto)) {
+  // C-COMPILA-CON-LLAVE-REAL: ni relleno ni, en Divoox y Driver, un manifiesto sin llave de Google.
+  if (faltasDelPaquete(app, manifiesto).length > 0) {
     renameSync(salida, `${salida}.SIN-MAPA`);
     console.error(
       `\nLa compilación salió SIN la llave del mapa. Quedó apartada: ${salida}.SIN-MAPA`,

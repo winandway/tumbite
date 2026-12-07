@@ -5,7 +5,8 @@
 // Google sigue llegando a todas las guías: cada página de sección las enlaza a todas.
 
 /** Devuelve el HTML con la barra ligera. Lo que está fuera de la barra de Docs no se toca. */
-export function barraLigera(html) {
+export function barraLigera(pagina) {
+  const html = pieLigero(pagina);
   const inicio = html.indexOf('<aside class="docs-barra');
   if (inicio === -1) return html;
   const fin = html.indexOf('</aside>', inicio);
@@ -34,5 +35,18 @@ function soloIconosUsados(html) {
   const usados = new Set([...html.matchAll(/href="#(ig-[A-Za-z0-9]+)"/g)].map((m) => m[1]));
   return html.replace(/<symbol id="(ig-[A-Za-z0-9]+)"[^>]*>[\s\S]*?<\/symbol>/g, (dibujo, id) =>
     usados.has(id) ? dibujo : '',
+  );
+}
+
+/**
+ * Los dibujos grandes del pie (las redes sociales, unos 5 KB) también se repetían en cada página: con
+ * unas 700 páginas eran 3 MB. En la página prearmada queda el hueco con su tamaño; la app los dibuja
+ * al cargar (arranca con `createRoot`, que no reutiliza este HTML).
+ */
+function pieLigero(html) {
+  return html.replace(/<footer\b[\s\S]*?<\/footer>/g, (pie) =>
+    pie.replace(/(<svg\b[^>]*>)([\s\S]*?)<\/svg>/g, (todo, abre, dibujo) =>
+      dibujo.length > 200 ? `${abre}</svg>` : todo,
+    ),
   );
 }

@@ -25,6 +25,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/tablero': 'monitoreo.ver',
   // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): el tablero en vivo y la prueba piloto.
   'GET /admin/en-vivo': 'monitoreo.ver',
+  // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
+  'GET /admin/operacion-ciudad': 'monitoreo.ver',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -117,6 +119,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/conductores/:id/kyc/pedido': 'repartidores.gestionar',
   'GET /admin/reemplazo-plazo': 'config.ver',
   'PUT /admin/reemplazo-plazo': 'config.editar',
+  // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
+  'GET /admin/versiones-app': 'config.ver',
+  'PUT /admin/versiones-app': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -126,6 +131,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-FECHA-GUARDADA: la fecha de nacimiento escrita a mano (con motivo y auditoría).
   'PUT /admin/conductores/:id/fecha-nacimiento': 'repartidores.gestionar',
   'GET /admin/conductores/:id/ciudades-destino': 'repartidores.ver',
+  // C-PANICO-ANTES-DE-ACTIVAR: si su zona tiene responsable de pánico (solo lee).
+  'GET /admin/conductores/:id/panico-zona': 'repartidores.ver',
   // C-REGRESO-PASAJERO (25 nov 2026): la ciudad base del conductor y los números del regreso por país.
   'GET /admin/conductores/:id/ciudad-base': 'repartidores.ver',
   'PUT /admin/conductores/:id/ciudad-base': 'repartidores.gestionar',
@@ -152,6 +159,13 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/usuarios/:id/rebote/quitar': 'clientes.corregir_correo',
   // C-TELEFONO-AL-REGISTRARSE: soporte confirma a mano el celular de quien no recibe el SMS (con registro).
   'POST /admin/usuarios/:id/telefono/confirmar': 'clientes.corregir_correo',
+  // C-CODIGO-LLEGA: «Mandarle el enlace para verificar» (ficha y ticket) y el envío a todos los sin
+  // verificar, en tanda lenta (el interruptor y los topes van con los avisos al celular).
+  'POST /admin/usuarios/:id/telefono/enlace': 'clientes.corregir_correo',
+  'GET /admin/verificar-celular': 'marketing.ver',
+  'PUT /admin/verificar-celular/ajustes': 'marketing.editar',
+  'POST /admin/verificar-celular/tanda': 'marketing.enviar',
+  'POST /admin/verificar-celular/tanda/:id/parar': 'marketing.enviar',
   // C-BONO-FALTA-CELULAR: Soporte le reenvía el código del celular (solo el código, con sus topes).
   'POST /admin/usuarios/:id/telefono/codigo': 'clientes.corregir_correo',
   'GET /admin/datos-personales/:tipo/:id/:campo': 'clientes.datos_personales',
@@ -358,6 +372,18 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/gerentes-zona/:id/quitar': 'dinero.configurar',
   'PUT /admin/gerentes-zona/porcentajes': 'dinero.configurar',
   'POST /admin/gerentes-zona/liquidaciones/:id/pagada': 'dinero.configurar',
+  // C-CONTRATO-FIRMA: los contratos de zona del Gerente de Zona (los mismos permisos que Gerentes de Zona).
+  'GET /admin/contratos': 'dinero.ver',
+  'POST /admin/contratos': 'dinero.configurar',
+  'GET /admin/contratos/:id': 'dinero.ver',
+  'PUT /admin/contratos/:id': 'dinero.configurar',
+  'DELETE /admin/contratos/:id': 'dinero.configurar',
+  'POST /admin/contratos/:id/enlace': 'dinero.configurar',
+  'POST /admin/contratos/:id/escaneo': 'dinero.configurar',
+  'GET /admin/contratos/:id/escaneo': 'dinero.ver',
+  'POST /admin/contratos/:id/contrafirmar': 'dinero.configurar',
+  'GET /admin/contratos/:id/pdf': 'dinero.ver',
+  'GET /admin/contratos/:id/pdf-a-mano': 'dinero.ver',
   'GET /admin/conductores-ciudad': 'dinero.ver',
   'GET /admin/conductores-ciudad/:id/cargas': 'dinero.ver',
   'POST /admin/conductores-ciudad/:id/saldo': 'dinero.reembolsar',
@@ -398,6 +424,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/regalo-todas': 'dinero.ver',
   'PUT /admin/regalo-todas': 'dinero.configurar',
   'POST /admin/regalo-todas/entregar': 'dinero.reembolsar',
+  // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.
+  'GET /admin/campana-cupos': 'dinero.ver',
+  'PUT /admin/campana-cupos/:zona/:tipo': 'dinero.configurar',
   'GET /admin/regalo-comercio-nuevo': 'dinero.ver',
   'PUT /admin/regalo-comercio-nuevo/:zona': 'dinero.configurar',
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo (fondo, topes y conciliación).
@@ -415,6 +444,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/agentes/cuentas': 'dinero.ver',
   'POST /admin/agentes/desde-cuenta': 'dinero.configurar',
   'POST /admin/agentes/:id/liquidaciones/:lid/pagar': 'dinero.reembolsar',
+  // C-PROMO-GERENTE: el saldo promocional del Gerente (cargar, retirar, tope y reporte).
+  'GET /admin/agentes-promo': 'dinero.ver',
+  'PUT /admin/agentes-promo/topes': 'dinero.configurar',
+  'GET /admin/agentes-promo/prueba': 'dinero.ver',
+  'POST /admin/agentes/:id/promo': 'dinero.reembolsar',
   'POST /admin/regalos-divoox': 'dinero.configurar',
   'PATCH /admin/regalos-divoox/:codigo': 'dinero.configurar',
   'GET /admin/regalos-divoox/:codigo/usos': 'dinero.ver',
@@ -566,6 +600,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/rewards/ajustes': 'config.editar',
   'PUT /admin/rewards/apelaciones/:id': 'config.editar',
   'POST /admin/rewards/sombra/:repartidorId/calcular': 'config.editar',
+  // C-PUNTOS-POR-COMISION: puntos y premios (premios por hito, valor del punto, tope y el pago).
+  'GET /admin/puntos': 'config.ver',
+  'PUT /admin/puntos/premios': 'config.editar',
+  'PUT /admin/puntos/valor': 'config.editar',
+  'PUT /admin/puntos/tope': 'config.editar',
+  'PUT /admin/puntos/pagos': 'config.editar',
   'GET /admin/anuncios': 'config.ver',
   'PUT /admin/anuncios': 'config.editar',
   // C-BANNERS: el administrador de banners del inicio de la app.
@@ -690,6 +730,7 @@ const PROPIO_DINERO = sinCiudad(
 export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
   'GET /admin/en-vivo': CONSULTA,
+  'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/piloto/clientes': CONSULTA,
   'GET /admin/piloto/tablero': CONSULTA,
   'POST /admin/saldo-clientes/piloto': CONSULTA,
@@ -723,6 +764,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
+  'GET /admin/versiones-app': CONFIG,
+  'PUT /admin/versiones-app': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,
@@ -775,6 +818,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/usuarios/:id/lugar': ficha('persona'),
   'PUT /admin/conductores/:id/fecha-nacimiento': ficha('repartidor'),
   'GET /admin/conductores/:id/ciudades-destino': ficha('repartidor'),
+  'GET /admin/conductores/:id/panico-zona': ficha('repartidor'),
   'GET /admin/conductores/:id/ciudad-base': ficha('repartidor'),
   'PUT /admin/conductores/:id/ciudad-base': ficha('repartidor'),
   'GET /admin/regreso/ajustes': CONFIG,
@@ -790,6 +834,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/usuarios/:id/borrar': ficha('persona'),
   'POST /admin/usuarios/:id/correo': ficha('persona'),
   'POST /admin/usuarios/:id/telefono/confirmar': ficha('persona'),
+  'POST /admin/usuarios/:id/telefono/enlace': ficha('persona'),
+  'GET /admin/verificar-celular': MARKETING,
+  'PUT /admin/verificar-celular/ajustes': MARKETING,
+  'POST /admin/verificar-celular/tanda': MARKETING,
+  'POST /admin/verificar-celular/tanda/:id/parar': MARKETING,
   'POST /admin/usuarios/:id/telefono/codigo': ficha('persona'),
   'POST /admin/usuarios/:id/confirmacion': ficha('persona'),
   'POST /admin/usuarios/:id/rebote/quitar': ficha('persona'),
@@ -965,6 +1014,17 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/gerentes-zona/:id/quitar': DINERO,
   'PUT /admin/gerentes-zona/porcentajes': DINERO,
   'POST /admin/gerentes-zona/liquidaciones/:id/pagada': DINERO,
+  'GET /admin/contratos': DINERO,
+  'POST /admin/contratos': DINERO,
+  'GET /admin/contratos/:id': DINERO,
+  'PUT /admin/contratos/:id': DINERO,
+  'DELETE /admin/contratos/:id': DINERO,
+  'POST /admin/contratos/:id/enlace': DINERO,
+  'POST /admin/contratos/:id/escaneo': DINERO,
+  'GET /admin/contratos/:id/escaneo': DINERO,
+  'POST /admin/contratos/:id/contrafirmar': DINERO,
+  'GET /admin/contratos/:id/pdf': DINERO,
+  'GET /admin/contratos/:id/pdf-a-mano': DINERO,
   'GET /admin/conductores-ciudad': DINERO,
   'GET /admin/conductores-ciudad/:id/cargas': DINERO,
   'POST /admin/conductores-ciudad/:id/saldo': DINERO,
@@ -998,6 +1058,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/regalo-todas': DINERO,
   'PUT /admin/regalo-todas': DINERO,
   'POST /admin/regalo-todas/entregar': DINERO,
+  'GET /admin/campana-cupos': DINERO,
+  'PUT /admin/campana-cupos/:zona/:tipo': DINERO,
   'GET /admin/regalo-comercio-nuevo': DINERO,
   'PUT /admin/regalo-comercio-nuevo/:zona': DINERO,
   'GET /admin/agentes': DINERO,
@@ -1013,6 +1075,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/agentes/cuentas': DINERO,
   'POST /admin/agentes/desde-cuenta': DINERO,
   'POST /admin/agentes/:id/liquidaciones/:lid/pagar': DINERO,
+  'GET /admin/agentes-promo': DINERO,
+  'PUT /admin/agentes-promo/topes': DINERO,
+  'GET /admin/agentes-promo/prueba': DINERO,
+  'POST /admin/agentes/:id/promo': DINERO,
   'POST /admin/regalos-divoox': DINERO,
   'PATCH /admin/regalos-divoox/:codigo': DINERO,
   'GET /admin/regalos-divoox/:codigo/usos': DINERO,
@@ -1151,6 +1217,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/rewards/ajustes': CONFIG,
   'PUT /admin/rewards/apelaciones/:id': CENTRAL,
   'POST /admin/rewards/sombra/:repartidorId/calcular': CENTRAL,
+  'GET /admin/puntos': CONFIG,
+  'PUT /admin/puntos/premios': CONFIG,
+  'PUT /admin/puntos/valor': CONFIG,
+  'PUT /admin/puntos/tope': CONFIG,
+  'PUT /admin/puntos/pagos': CONFIG,
   'GET /admin/anuncios': CONFIG,
   'PUT /admin/anuncios': CONFIG,
   'GET /admin/banners': CONFIG,

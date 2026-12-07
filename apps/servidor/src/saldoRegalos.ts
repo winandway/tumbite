@@ -6,6 +6,7 @@ import { notificar } from './notificaciones';
 import { alerta, huellaTelefono, medirViajeReal } from './regalosDivoox';
 import { asegurarLotes, fechaVence } from './saldoLotes';
 import { zonaPorUbicacionDelRegistro } from './cuentaPais';
+import { bonoCerradoPara } from './finBono';
 
 /**
  * Los regalos AUTOMÁTICOS del Saldo Divoox (26 nov 2026, todos los países; encendido por ciudad,
@@ -269,6 +270,27 @@ async function zonaHoraria(db: D1Database, zonaId: string) {
 
 // ───────────────────────── Bienvenida ─────────────────────────
 
+/**
+ * C-PAGO-CLARO (6 dic 2026): el regalo de bienvenida de esta ciudad que el cliente recibe apenas
+ * confirme su celular (centavos), o null si no aplica (ya lo tiene, ya confirmó o la ciudad no lo da).
+ */
+export async function bienvenidaPorConfirmar(
+  db: D1Database,
+  clienteId: string,
+  zonaId: string,
+): Promise<number | null> {
+  const r = await db
+    .prepare(
+      `SELECT r.monto FROM saldo_reglas_regalo r JOIN usuarios u ON u.id = ?
+        WHERE r.tipo = 'bienvenida' AND r.zona_id = ? AND r.encendida = 1
+          AND u.rol = 'cliente' AND u.telefono_verificado_en IS NULL
+          AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = u.id)`,
+    )
+    .bind(clienteId, zonaId)
+    .first<{ monto: number }>();
+  return r ? Number(r.monto) : null;
+}
+
 export type ResultadoBienvenida =
   | 'acreditada'
   | 'pendiente'
@@ -276,7 +298,9 @@ export type ResultadoBienvenida =
   | 'ya_tenia'
   | 'repetida'
   | 'sin_presupuesto'
-  | 'no_aplica';
+  | 'no_aplica'
+  // C-FIN-BONO-12DIC: cuenta creada desde el corte, o plazo para reclamarlo vencido.
+  | 'bono_terminado';
 
 /**
  * Acredita la bienvenida de esta ciudad a este cliente (una vez). `aparato` = la huella del aparato
@@ -289,7 +313,7 @@ export async function acreditarBienvenida(
 ): Promise<ResultadoBienvenida> {
   const u = await db
     .prepare(
-      `SELECT rol, activo, telefono, telefono_canonico, telefono_verificado_en,
+      `SELECT rol, activo, telefono, telefono_canonico, telefono_verificado_en, creado_en,
               EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = usuarios.id) AS ya
          FROM usuarios WHERE id = ?`,
     )
@@ -300,11 +324,21 @@ export async function acreditarBienvenida(
       telefono: string | null;
       telefono_canonico: string | null;
       telefono_verificado_en: string | null;
+      creado_en: string | null;
       ya: number;
     }>();
   if (!u || u.rol !== 'cliente' || !Number(u.activo) || !u.telefono_verificado_en)
     return 'no_aplica';
   if (Number(u.ya)) return 'ya_tenia';
+  // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido); si estaba en
+  // la fila de espera, sale de ella para que el reloj no lo reintente.
+  if (await bonoCerradoPara(db, 'clientes', u.creado_en)) {
+    await db
+      .prepare('DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
+      .bind(p.clienteId)
+      .run();
+    return 'bono_terminado';
+  }
   const tel = await huellaTelefono(u.telefono_canonico ?? u.telefono);
   if (!tel) return 'no_aplica';
   // C-BIENVENIDA-LLEGA (29 nov 2026): solo la falta de CIUDAD la deja pendiente. Sin huella del aparato

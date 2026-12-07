@@ -184,6 +184,8 @@ export async function cargarSaldoCliente(
     idempotencia: string;
     /** C-SALDO-LOTES: días hasta que vence este regalo (sin valor, no vence). El prepago nunca vence. */
     vigenciaDias?: number | null;
+    /** C-PROMO-GERENTE: el saldo promocional manda su propio aviso («Recibiste X… Motivo: …»). */
+    sinAviso?: boolean;
   },
 ) {
   if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
@@ -320,6 +322,7 @@ export async function cargarSaldoCliente(
   // las recibe en ese momento).
   await cobrarDeudasConSaldo(db, p.clienteId);
   const saldo = await saldoDeCliente(db, p.clienteId);
+  if (p.sinAviso) return { id, saldo, repetida: false };
   await avisarSaldoCliente(env, db, p.clienteId, saldo);
   // 0.46 (30 nov 2026): el cliente también recibe «saldo cargado» por WhatsApp.
   const { whatsappSaldoCargado } = await import('./avisosWhatsappPasos');

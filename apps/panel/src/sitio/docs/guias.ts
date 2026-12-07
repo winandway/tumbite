@@ -11,6 +11,8 @@ import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificar
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
+import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
+import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
@@ -20,6 +22,8 @@ import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
+import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
+import { GUIA_FIRMAR_CONTRATO } from './firmarContrato';
 
 /**
  * Docs de Divoox: cada guía es su propia página (/docs/<seccion>/<guia>), para poder pasarle
@@ -40,6 +44,12 @@ export type Guia = {
   nota?: string;
   /** Archivos para descargar (las presentaciones en PDF). */
   descargas?: { texto: string; href: string }[];
+  /**
+   * C-GUIA-GERENTE (6 dic 2026): una guía que es la portada de un manual lleva su índice, en orden, con
+   * las guías que lo forman («seccion/guia»). Se muestran como tarjetas numeradas con el título y el
+   * resumen de cada guía en el idioma de la página: nada se copia dos veces.
+   */
+  indice?: string[];
 };
 export type SeccionDocs = {
   id: 'courses' | 'ordering' | 'restaurants' | 'drivers' | 'trust' | 'business' | 'account';
@@ -3019,6 +3029,7 @@ const es: SeccionDocs[] = [
           'Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez.',
           'Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay.',
           'Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
+          'Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 30 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga.',
         ],
         capturas: [
           {
@@ -3036,6 +3047,7 @@ const es: SeccionDocs[] = [
           '¿Cómo gano un bono por meta?',
           '¿Cuándo me pagan el bono de una meta?',
           '¿Cómo dejo de recibir los avisos de mucha demanda?',
+          '¿Por qué me avisan que hay un cliente esperando cerca de mí?',
         ],
         pasos: [
           'Abre Ganancias: tus metas con bono están arriba.',
@@ -3057,7 +3069,9 @@ const es: SeccionDocs[] = [
           'Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Como Gerente, en Divoox Driver tienes «Mi equipo» arriba de todo en Cuenta y también en Inicio, de un toque.',
           'Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar.',
           'Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se conectó por última vez («Desconectado · hace 2 h»).',
-          'Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox. Ahí mismo tienes su número y los botones Llamar y WhatsApp, con el mensaje listo.',
+          'Cada persona lleva su vehículo (carro o moto, con su placa) y su número con los botones Llamar y WhatsApp a un toque. Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox.',
+          'Cuando te piden un carro o una moto: arriba de la lista tienes los filtros Todos, Conectados ahora, Carros y Motos, y un buscador por nombre o placa. El mapa muestra a tu gente conectada ahora en tu ciudad; toca a una persona para ver su nombre, su vehículo y su número. De quien está en un viaje solo ves «en viaje», y de quien está desconectado nunca ves dónde está.',
+          'A quien está desconectado puedes tocarle «Pedirle que se conecte»: le llega un aviso, «Hay una carrera esperando cerca de ti». Para que no se vuelva molesto, a la misma persona se le puede pedir una vez cada 30 minutos.',
           'Si eres el Gerente oficial de tu ciudad, también ves a los clientes que llegaron a Divoox sin código en tu ciudad: si ya confirmaron su celular y si ya hicieron su primer viaje, para que les ayudes a empezar.',
           'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona.',
         ],
@@ -3066,6 +3080,16 @@ const es: SeccionDocs[] = [
             src: '/docs/invitar-mi-equipo-es.webp',
             alt: 'Mi equipo en Divoox Driver: arriba los listos, los que tienen pendientes y los conectados; debajo cada persona con su chulito verde o su X roja, su bombillo de conexión y la ficha abierta con lo que le falta y los botones Llamar y WhatsApp.',
             pie: 'Tu gente en una sola lista, primero quien tiene algo pendiente. Los nombres de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/mi-equipo-mapa-es.webp',
+            alt: 'El mapa de Mi equipo en Divoox Driver con la gente conectada ahora, cada una con su punto verde, y debajo la lista con el vehículo, la placa y los botones Llamar y WhatsApp.',
+            pie: 'Tu gente conectada ahora, en el mapa de tu ciudad. Los nombres y las placas de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/mi-equipo-filtros-es.webp',
+            alt: 'Los filtros Todos, Conectados ahora, Carros y Motos, el buscador por nombre o placa y el botón Pedirle que se conecte de quien está desconectado.',
+            pie: 'Con un toque ves solo los carros o solo las motos. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/mi-equipo-clientes-es.webp',
@@ -3085,12 +3109,116 @@ const es: SeccionDocs[] = [
           '¿Cómo sé qué le falta a cada persona de mi equipo?',
           '¿Cómo sé quién de mi equipo está conectado?',
           '¿Dónde está «Mi equipo» en Divoox Driver?',
+          '¿Cómo encuentro a alguien de mi equipo que tenga carro?',
+          '¿Cómo le pido a alguien de mi equipo que se conecte?',
         ],
         pasos: [
           'Abre Cuenta → «Mi equipo e invitaciones».',
           'Toca «Compartir mi enlace» o muestra tu QR.',
           'Tu invitado escribe tu código al crear su cuenta.',
           'Cuando complete sus carreras, el saldo entra solo.',
+        ],
+      },
+      {
+        id: 'your-zone-manager',
+        titulo: 'Tu Gerente de Zona: llámalo, únete al grupo del equipo y recarga tu saldo con él',
+        resumen:
+          'En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.',
+        explicacion: [
+          'Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre.',
+          'Los primeros días, la tarjeta de tu Gerente también sale arriba en el Inicio, con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto.',
+          '«Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo.',
+          '«Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas.',
+          'En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante.',
+          'En los países sin pago móvil ves cómo le pagas en persona en su punto de venta: efectivo, tarjeta o transferencia, según lo que acepte.',
+          'Si tu ciudad todavía no tiene Gerente de Zona, ves a Soporte Divoox: «Escribir a Soporte», las guías de ayuda y «Recargar saldo» en la app con las formas de pago de tu país. Nunca te queda una tarjeta vacía.',
+          'La primera vez, Divoox Driver te pregunta si tu Gerente puede ver dónde estás. Toca «Permitir» o «Ahora no». Si lo permites, te ve en su mapa solo mientras estás conectado y sin viaje, para pasarte carreras de sus clientes. Desconectado no se comparte.',
+          'Puedes cambiarlo cuando quieras en «Mi equipo», con «Mi Gerente ve mi ubicación». Si dices que no, sigues trabajando igual. Como en todo equipo, tu Gerente ve tu nombre, tu teléfono, tu vehículo con su placa y si estás conectado o en viaje.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-inicio-es.webp',
+            alt: 'Inicio de Divoox Driver con la tarjeta Tu Gerente de Zona arriba: las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo.',
+            pie: 'Los primeros días, tu Gerente sale arriba en el Inicio. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-es.webp',
+            alt: 'Mi equipo en Divoox Driver: la tarjeta de tu Gerente de Zona con Llamar y WhatsApp, el botón para unirte al grupo de WhatsApp del equipo y Dónde comprar saldo con la dirección, el horario y Cómo llegar.',
+            pie: 'Siempre en Cuenta → Mi equipo: tu Gerente, el grupo del equipo y dónde comprar saldo.',
+          },
+          {
+            src: '/docs/tu-gerente-pago-es.webp',
+            alt: 'El pago móvil del Gerente en Divoox Driver: banco, teléfono y cédula o RIF, cada uno con su botón Copiar, y la confirmación de lo copiado.',
+            pie: 'Cada dato del pago móvil con su botón «Copiar», para pegarlo en la app de tu banco.',
+          },
+          {
+            src: '/docs/tu-gerente-soporte-es.webp',
+            alt: 'Mi equipo en una ciudad sin Gerente de Zona: Soporte Divoox con Escribir a Soporte y Ver guías de ayuda, y Tu saldo con Recargar saldo.',
+            pie: 'Sin Gerente en tu ciudad, te atiende Soporte Divoox.',
+          },
+          {
+            src: '/docs/permiso-gerente-pregunta-es.webp',
+            alt: 'La pregunta en Divoox Driver para permitir que el Gerente de Zona vea la ubicación, con los botones Permitir y Ahora no.',
+            pie: 'Decides tú: «Permitir» o «Ahora no». Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/permiso-gerente-interruptor-es.webp',
+            alt: 'El interruptor Mi Gerente ve mi ubicación en Mi equipo de Divoox Driver.',
+            pie: 'Lo enciendes y lo apagas cuando quieras. Los datos de la imagen son de ejemplo.',
+          },
+        ],
+        preguntas: [
+          '¿Quién es mi Gerente de Zona?',
+          '¿Cómo llamo o escribo a mi Gerente de Zona?',
+          '¿Cómo me uno al grupo de WhatsApp de mi equipo?',
+          '¿Dónde compro saldo?',
+          '¿Cuál es el pago móvil de mi Gerente?',
+          '¿Qué hago si mi ciudad no tiene Gerente de Zona?',
+        ],
+        pasos: [
+          'Abre Cuenta → «Mi equipo e invitaciones».',
+          'Arriba está tu Gerente: toca Llamar o WhatsApp.',
+          'Toca «Unirme al grupo de WhatsApp del equipo».',
+          'Para recargar, ve a su punto de venta o págale por pago móvil con «Copiar».',
+        ],
+      },
+      {
+        id: 'zone-manager-team-details',
+        titulo:
+          'Gerente de Zona: carga los datos para tu equipo (WhatsApp, grupo, dónde vendes saldo y pago)',
+        resumen:
+          'En tu panel, «Datos para mi equipo» guarda tu teléfono, tu WhatsApp, el enlace del grupo de tu equipo, dónde vendes saldo y cómo te pagan. Cada conductor de tu equipo lo ve en Divoox Driver desde que se registra.',
+        explicacion: [
+          'Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo».',
+          'Llena tu teléfono para llamadas y tu WhatsApp. Pega el enlace de invitación del grupo de WhatsApp de tu equipo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento.',
+          'En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario.',
+          'En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia.',
+          'Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar».',
+          'El grupo de WhatsApp solo lo ven los conductores de tu ciudad. Si a un Gerente le faltan datos, le llega una sola vez el aviso «Completa los datos para tu equipo», con el botón que abre esta pantalla.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-panel-es.webp',
+            alt: 'Datos para mi equipo en el panel del Gerente de Zona: contacto, enlace del grupo de WhatsApp validado, dónde comprar saldo, pago móvil y, a la derecha, la vista previa de cómo lo ve el equipo en Divoox Driver.',
+            pie: 'A la izquierda tus datos; a la derecha, en vivo, cómo los ve tu equipo. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-es.webp',
+            alt: 'Lo que ve cada conductor del equipo en Divoox Driver: la tarjeta del Gerente con Llamar y WhatsApp, el grupo del equipo y dónde comprar saldo.',
+            pie: 'Así lo ve cada conductor de tu equipo al publicar.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pongo mi WhatsApp y el grupo para mi equipo?',
+          '¿Dónde cargo mi pago móvil para que me paguen el saldo?',
+          '¿Por qué no me acepta el enlace del grupo?',
+          '¿Cómo ve mi equipo mis datos?',
+        ],
+        pasos: [
+          'Abre tu panel → «Datos para mi equipo».',
+          'Llena tu teléfono, tu WhatsApp y pega el enlace del grupo.',
+          'Escribe tu punto de venta, tu horario y cómo te pagan.',
+          'Revisa la vista previa y toca «Guardar y publicar».',
         ],
       },
       {
@@ -3511,7 +3639,7 @@ const es: SeccionDocs[] = [
           'Si el pedido se cancela después de que pagaste la comida, ese pago queda registrado a tu nombre como pérdida pendiente de revisión; nunca desaparece. Una vez pagada la comida ya no puedes soltar el pedido tú solo: entrégalo o escribe a soporte.',
           'Si el cliente no paga, toca «El cliente no pagó»: el pedido se cancela, el cliente queda con deuda y tu comisión apartada vuelve a tu saldo. Lleva la comida de vuelta al restaurante.',
           'Un pedido cobrado en mano no se deja en un lugar seguro: si el cliente no aparece, el camino es «El cliente no pagó». Y si ya confirmaste el cobro, ese botón ya no aplica.',
-          'Para recibir transferencias, publica tu cuenta en tu perfil: nombre del titular y número. Un cambio de cuenta pide tu contraseña, te avisa por correo y entra en vigor a las 24 horas (o antes si el equipo lo confirma). Tú confirmas cada transferencia mirando tu propio banco: Divoox no entra a tu cuenta.',
+          'Para recibir transferencias, publica tu cuenta en tu perfil: nombre del titular y número. La primera que publicas vale al instante. Un cambio de cuenta pide tu contraseña, te avisa por correo y entra en vigor a las 24 horas (o antes si el equipo lo confirma). Tú confirmas cada transferencia mirando tu propio banco: Divoox no entra a tu cuenta.',
           'La propina en efectivo es tuya y no se cuenta en el cobro.',
         ],
         capturas: [
@@ -4960,7 +5088,7 @@ const es: SeccionDocs[] = [
           'Cada persona que se registra con su código entra a su equipo. Conductores, dueños de motos y líneas de taxi o mototaxi que quieran trabajar con Divoox se unen al equipo del Gerente de Zona. En Divoox Driver, «Mi equipo» le muestra en vivo quién se registró, quién está aprobado y quién está conectado.',
           'Los comercios también: un restaurante, un supermercado, una tienda de repuestos o cualquier negocio que se registre en Divoox Merchant con su código entra a «Mis comercios», dentro de «Mi equipo». Ahí el Gerente de Zona ve cada comercio con su teléfono, si ya está aprobado, si subió sus productos, su saldo y si recibió su primer pedido, con lo que le falta y los botones de WhatsApp y Llamar con el mensaje listo.',
           'El Gerente de Zona es un empresario: invierte su tiempo y sus propios recursos en su operación, su movilidad, su local u oficina, las reuniones con su gente y la publicidad local con la que mueve a su equipo. Cuanto más mueve a su equipo, más personas trabajan con él y más crece lo que gana.',
-          'El Gerente de Zona gana un porcentaje de lo que se mueve en su zona y por la venta de saldo. Los porcentajes y las condiciones se conversan directamente con la Gerencia de Divoox.',
+          'El Gerente de Zona gana el 10 % del saldo que vende y el 15 % de lo que Divoox gana con los conductores de su equipo, mientras sea Gerente de Zona y sin fecha de vencimiento. Todo lo que hace está en el «Manual del Gerente de Zona», en Docs.',
           'La postulación se hace en un formulario: tus datos, tu zona, si tienes local, tu experiencia y por qué quieres el cargo. Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo de confirmación y la Gerencia de Divoox te contacta si tu perfil encaja.',
         ],
         capturas: [
@@ -9040,6 +9168,7 @@ const en: SeccionDocs[] = [
           'When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once.',
           'Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available.',
           'High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”',
+          'A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 30 minutes. The same “High-demand alerts” switch turns them off.',
         ],
         capturas: [
           {
@@ -9057,6 +9186,7 @@ const en: SeccionDocs[] = [
           'How do I earn a goal bonus?',
           'When do I get paid a goal bonus?',
           'How do I stop high-demand alerts?',
+          'Why am I told a rider is waiting near me?',
         ],
         pasos: [
           'Open Earnings: your goals with a bonus are at the top.',
@@ -9078,7 +9208,9 @@ const en: SeccionDocs[] = [
           'Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away.',
           'At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work.',
           'Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”).',
-          'Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing. Right there you have their number and the Call and WhatsApp buttons, with the message ready.',
+          'Each person shows their vehicle (car or motorcycle, with its plate) and their number with the Call and WhatsApp buttons, one tap away. Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing.',
+          'When someone asks you for a car or a motorcycle: above the list you have the filters All, Online now, Cars and Motorcycles, and a search by name or plate. The map shows your people online now in your city; tap a person to see their name, vehicle and number. For anyone on a trip you only see “on a trip,” and you never see where someone offline is.',
+          'For anyone offline you can tap “Ask them to go online”: they get a notice, “A trip is waiting near you.” So it never becomes a nuisance, you can ask the same person once every 30 minutes.',
           'If you’re the official Zone Manager of your city, you also see the customers who joined Divoox in your city without a code: whether they confirmed their phone and whether they took their first trip, so you can help them get started.',
           'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is.',
         ],
@@ -9087,6 +9219,16 @@ const en: SeccionDocs[] = [
             src: '/docs/invitar-mi-equipo-en.webp',
             alt: 'My team in Divoox Driver: at the top the ready, the ones with pending steps and the online; below each person with their green check or red X, their online light and the open details with what they’re missing and the Call and WhatsApp buttons.',
             pie: 'Your people in a single list, anyone with something pending first. The names in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-mapa-en.webp',
+            alt: 'The My team map in Divoox Driver with the people online now, each with a green dot, and below the list with the vehicle, the plate and the Call and WhatsApp buttons.',
+            pie: 'Your people online now, on the map of your city. The names and plates in the image are examples.',
+          },
+          {
+            src: '/docs/mi-equipo-filtros-en.webp',
+            alt: 'The filters All, Online now, Cars and Motorcycles, the search by name or plate and the Ask them to go online button for someone offline.',
+            pie: 'One tap shows only cars or only motorcycles. The details in the image are examples.',
           },
           {
             src: '/docs/mi-equipo-clientes-en.webp',
@@ -9106,12 +9248,116 @@ const en: SeccionDocs[] = [
           'How do I know what each person on my team is missing?',
           'How do I know who on my team is online?',
           'Where is “My team” in Divoox Driver?',
+          'How do I find someone on my team who has a car?',
+          'How do I ask someone on my team to go online?',
         ],
         pasos: [
           'Open Account → “My team and invitations.”',
           'Tap “Share my link” or show your QR.',
           'Your invitee enters your code when creating their account.',
           'When they complete their trips, the balance goes in on its own.',
+        ],
+      },
+      {
+        id: 'your-zone-manager',
+        titulo:
+          'Your Zone Manager: call them, join the team group and top up your balance with them',
+        resumen:
+          'In Divoox Driver you see your Zone Manager from the moment you sign up: their name, Call and WhatsApp, your team WhatsApp group, where to buy balance with their hours, and how to pay them. Where there is no Manager, Divoox Support helps you.',
+        explicacion: [
+          'Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → "My team and invitations", at the top, always.',
+          'For your first days, your Manager\'s card also shows at the top of Home, with Call and WhatsApp one tap away. "See all in My team" opens the rest.',
+          '"Join the team WhatsApp group" takes you to the group for drivers in your city. Only drivers in the Manager\'s city see that button: if you move to another city, you still see your Manager, but not the group.',
+          '"Where to buy balance" shows your Manager\'s address or landmark, their hours and the "Directions" button, which opens your maps app.',
+          'You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly.',
+          'If your city does not have a Zone Manager yet, you see Divoox Support: "Message Support", the help guides and "Top up balance" in the app with the payment methods of your country. You never get an empty card.',
+          'The first time, Divoox Driver asks whether your Zone Manager can see where you are. Tap “Allow” or “Not now”. If you allow it, they see you on their map only while you are online and not on a trip, so they can send you ride requests from their customers. Nothing is shared while you are offline.',
+          'You can change it any time under “My team” with “My Zone Manager sees my location”. If you say no, you keep working as usual. As on any team, your Zone Manager sees your name, phone, vehicle with its plate, and whether you are online or on a trip.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-inicio-en.webp',
+            alt: 'Divoox Driver home with the Your Zone Manager card at the top: initials, name, Call and WhatsApp buttons and the See all in My team link.',
+            pie: 'For your first days, your Manager shows at the top of Home. Sample data.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-en.webp',
+            alt: 'My team in Divoox Driver: your Zone Manager card with Call and WhatsApp, the button to join the team WhatsApp group, and Where to buy balance with the address, hours and Directions.',
+            pie: 'Always under Account → My team: your Manager, the team group and where to buy balance.',
+          },
+          {
+            src: '/docs/tu-gerente-pago-en.webp',
+            alt: 'How you pay your Manager in Divoox Driver: cash or card, in person at their sales point.',
+            pie: 'How your Manager gets paid, in person at their sales point.',
+          },
+          {
+            src: '/docs/tu-gerente-soporte-en.webp',
+            alt: 'My team in a city without a Zone Manager: Divoox Support with Message Support and See help guides, and Your balance with Top up balance.',
+            pie: 'With no Manager in your city, Divoox Support helps you.',
+          },
+          {
+            src: '/docs/permiso-gerente-pregunta-en.webp',
+            alt: 'The question in Divoox Driver to let the Zone Manager see your location, with the Allow and Not now buttons.',
+            pie: 'You decide: “Allow” or “Not now”. The details in the image are examples.',
+          },
+          {
+            src: '/docs/permiso-gerente-interruptor-en.webp',
+            alt: 'The “My Zone Manager sees my location” switch under My team in Divoox Driver.',
+            pie: 'Turn it on or off any time. The details in the image are examples.',
+          },
+        ],
+        preguntas: [
+          'Who is my Zone Manager?',
+          'How do I call or message my Zone Manager?',
+          'How do I join my team WhatsApp group?',
+          'Where do I buy balance?',
+          'How do I pay my Manager?',
+          'What if my city has no Zone Manager?',
+        ],
+        pasos: [
+          'Open Account → "My team and invitations".',
+          'Your Manager is at the top: tap Call or WhatsApp.',
+          'Tap "Join the team WhatsApp group".',
+          'To top up, go to their sales point and pay them in person.',
+        ],
+      },
+      {
+        id: 'zone-manager-team-details',
+        titulo:
+          'Zone Manager: enter the details for your team (WhatsApp, group, where you sell balance and payment)',
+        resumen:
+          'In your panel, "Details for my team" saves your phone, your WhatsApp, your team group link, where you sell balance and how you get paid. Every driver on your team sees it in Divoox Driver from the moment they sign up.',
+        explicacion: [
+          'Sign in to your panel at divoox.com/panel and open "Details for my team". You also get there from Divoox Driver: Account → "My team" → "Edit details for my team".',
+          'Enter your phone for calls and your WhatsApp. Paste the invite link of your team WhatsApp group: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away.',
+          'Under "Where to buy balance", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours.',
+          'Check what you accept in person: cash, card or bank transfer.',
+          'What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap "Save and publish".',
+          'Only drivers in your city see the WhatsApp group. If a Manager is missing details, they get the "Complete the details for your team" notice once, with a button that opens this screen.',
+        ],
+        capturas: [
+          {
+            src: '/docs/tu-gerente-panel-en.webp',
+            alt: 'Details for my team in the Zone Manager panel: contact, checked WhatsApp group link, where to buy balance, how the team pays, and on the right the live preview of how the team sees it in Divoox Driver.',
+            pie: 'Your details on the left; on the right, live, how your team sees them. Sample data.',
+          },
+          {
+            src: '/docs/tu-gerente-mi-equipo-en.webp',
+            alt: 'What each driver on the team sees in Divoox Driver: the Manager card with Call and WhatsApp, the team group and where to buy balance.',
+            pie: 'This is what each driver on your team sees once you publish.',
+          },
+        ],
+        preguntas: [
+          'How do I add my WhatsApp and the group for my team?',
+          'Where do I say how my team pays me?',
+          'Why is my group link not accepted?',
+          'How does my team see my details?',
+        ],
+        pasos: [
+          'Open your panel → "Details for my team".',
+          'Enter your phone and WhatsApp and paste the group link.',
+          'Type your sales point, your hours and how you get paid.',
+          'Check the preview and tap "Save and publish".',
         ],
       },
       {
@@ -9527,7 +9773,7 @@ const en: SeccionDocs[] = [
           'If the order is canceled after you paid for the food, that payment stays recorded under your name as a loss pending review; it never disappears. Once you paid for the food you can’t drop the order on your own: deliver it or contact support.',
           'If the customer doesn’t pay, tap “The customer didn’t pay”: the order is canceled, the customer gets a debt and your reserved fee goes back to your balance. Take the food back to the restaurant.',
           'An order paid in person can’t be left in a safe place: if the customer doesn’t show up, use “The customer didn’t pay.” Once you’ve confirmed the payment, that button no longer applies.',
-          'To receive transfers, publish your account in your profile: account holder’s name and number. Changing it asks for your password, emails you, and takes effect in 24 hours (or sooner if the team confirms it). You confirm each transfer by checking your own bank: Divoox never accesses your account.',
+          'To receive transfers, publish your account in your profile: account holder’s name and number. The first one you publish is live right away. Changing it asks for your password, emails you, and takes effect in 24 hours (or sooner if the team confirms it). You confirm each transfer by checking your own bank: Divoox never accesses your account.',
           'A cash tip is yours and isn’t counted in the payment.',
         ],
         capturas: [
@@ -10979,7 +11225,7 @@ const en: SeccionDocs[] = [
           'Everyone who signs up with their code joins their team. Drivers, motorbike owners, and taxi or moto-taxi lines that want to work with Divoox join the Zone Manager’s team. In Divoox Driver, “My team” shows them live who signed up, who is approved and who is online.',
           'Businesses too: a restaurant, a supermarket, an auto parts store or any business that signs up in Divoox Merchant with their code joins “My businesses,” inside “My team.” There the Zone Manager sees each business with its phone number, whether it’s approved, whether it uploaded its products, its balance and whether it got its first order, with what’s missing and WhatsApp and Call buttons with the message ready.',
           'A Zone Manager is an entrepreneur: they invest their own time and resources in their operation, from getting around and their shop or office to meetings with their people and the local advertising that keeps their team moving. The more they move their team, the more people work with them and the more their earnings grow.',
-          'A Zone Manager earns a percentage of what moves through their area and of the balance they sell. Percentages and terms are discussed directly with Divoox Management.',
+          'A Zone Manager earns 10% of the balance they sell and 15% of what Divoox earns from the drivers on their team, for as long as they are Zone Manager and with no end date. Everything they do is in the “Zone Manager handbook,” in Docs.',
           'You apply with a form: your details, your area, whether you have a shop, your experience and why you want the role. What you type is saved automatically in case the page closes. When you send it, you get a confirmation email, and Divoox Management contacts you if your profile is a fit.',
         ],
         capturas: [
@@ -12155,6 +12401,14 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
   const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
   const camionetaConductor = CAMIONETA_PUBLICADA ? [cam.conductor] : [];
+  // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
+  const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
+    ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
+    : [];
+  // C-MAPA-SIN-SENAL: el mapa de su zona en Google Maps y «Navegar con».
+  const mapaSinSenal = MAPA_SIN_SENAL_PUBLICADA
+    ? [idioma === 'es' ? GUIA_MAPA_SIN_SENAL.es : GUIA_MAPA_SIN_SENAL.en]
+    : [];
   const base = secciones.map((s) => {
     if (s.id === 'ordering')
       return {
@@ -12165,6 +12419,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...carro.pasajero,
           ...camionetaPasajero,
           ...destinoPasajero,
+          ...paraOtraPersona,
           espera,
           avisosViaje,
           cancelacion.pasajero,
@@ -12189,6 +12444,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...carro.conductor,
           ...camionetaConductor,
           ...destinoConductor,
+          ...mapaSinSenal,
           ...tarifaConductor,
           ...fijosConductor,
           ...lineasDocs,
@@ -12216,6 +12472,26 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...(idioma === 'es' ? GUIAS_DOCS.es : GUIAS_DOCS.en),
         ],
       };
+    // C-GUIA-GERENTE: el manual del Gerente de Zona (la portada va antes de «Gerente de Zona»).
+    if (s.id === 'business') {
+      const manual = idioma === 'es' ? GUIAS_MANUAL_GERENTE.es : GUIAS_MANUAL_GERENTE.en;
+      const portada = manual.filter((g) => g.id === PORTADA_MANUAL_GERENTE);
+      const partes = manual.filter((g) => g.id !== PORTADA_MANUAL_GERENTE);
+      const i = s.guias.findIndex((g) => g.id === 'zone-manager');
+      return {
+        ...s,
+        guias: [
+          ...s.guias.slice(0, i),
+          ...portada,
+          ...s.guias.slice(i, i + 1),
+          ...partes,
+          // C-CONTRATO-FIRMA: cómo firma el Gerente de Zona su contrato en línea.
+          idioma === 'es' ? GUIA_FIRMAR_CONTRATO.es : GUIA_FIRMAR_CONTRATO.en,
+          ...s.guias.slice(i + 1),
+          ...de(s.id),
+        ],
+      };
+    }
     return { ...s, guias: [...s.guias, ...de(s.id)] };
   });
   // C-AYUDA-INTERNA (16 nov 2026, Richard): Docs es solo para clientes y terceros. Las guías del

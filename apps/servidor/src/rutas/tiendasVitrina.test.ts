@@ -77,18 +77,16 @@ describe('C-TIENDAS-VITRINA · lo que ve el cliente', () => {
     ).toHaveLength(0);
   });
 
-  it('en la computadora solo con TIENDAS_LOCAL, y en producción nunca, aunque la tenga', async () => {
-    const local = await escenario('localhost', { TIENDAS_LOCAL: '1' });
-    expect(
-      (await local.m.llamar('GET', `/datos/tiendas?servicio=mercado&${EN_MIAMI}`)).estado,
-    ).toBe(200);
-    const sin = await escenario('localhost');
-    expect((await sin.m.llamar('GET', `/datos/tiendas?servicio=mercado&${EN_MIAMI}`)).estado).toBe(
-      404,
-    );
-    const prod = await escenario('divoox.com', { TIENDAS_LOCAL: '1' });
-    expect((await prod.m.llamar('GET', `/datos/tiendas?servicio=mercado&${EN_MIAMI}`)).estado).toBe(
-      404,
+  // C-PRUEBA-AGUANTA-CARGA: un mundo por prueba (antes eran tres en una sola y con la Mac cargada pasaban
+  // de los cinco segundos).
+  it.each([
+    ['en la computadora con TIENDAS_LOCAL se ven', 'localhost', { TIENDAS_LOCAL: '1' }, 200],
+    ['en la computadora sin TIENDAS_LOCAL no se ven', 'localhost', {}, 404],
+    ['en producción nunca, aunque tenga TIENDAS_LOCAL', 'divoox.com', { TIENDAS_LOCAL: '1' }, 404],
+  ] as const)('%s', async (_nombre, host, extra, esperado) => {
+    const { m } = await escenario(host, extra);
+    expect((await m.llamar('GET', `/datos/tiendas?servicio=mercado&${EN_MIAMI}`)).estado).toBe(
+      esperado,
     );
   });
 

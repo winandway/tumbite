@@ -9,6 +9,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { T_PANICO } from './AvisoPanico';
 
 /**
  * C-CAMBIAR-CIUDAD-ADMIN (piloto, 18 nov 2026; todos los países): desde los tres puntos de la ficha
@@ -62,7 +63,8 @@ const T = {
 
 type Destinos = {
   actual: { zonaId: string; pais: string };
-  ciudades: { id: string; nombre: string; pais: string }[];
+  /** C-PANICO-ANTES-DE-ACTIVAR: si la ciudad no tiene responsable de pánico con teléfono. */
+  ciudades: { id: string; nombre: string; pais: string; sinResponsablePanico?: boolean }[];
 };
 
 export function CambiarCiudadConductor({
@@ -77,6 +79,7 @@ export function CambiarCiudadConductor({
   alCambiar: (aviso: string) => void;
 }) {
   const t = enIdioma(T, idioma);
+  const tp = enIdioma(T_PANICO, idioma);
   const b = useBorrador({
     formulario: `ciudad-conductor-${id}`,
     cuenta: 'superadmin',
@@ -113,13 +116,22 @@ export function CambiarCiudadConductor({
     setError('');
     setEnviando(true);
     try {
-      const r = await pedir<{ codigo: string }>('PUT', `/datos/admin/conductores/${id}/ciudad`, {
-        zonaId: destino.id,
-        motivo: b.valores.motivo.trim(),
-        ...(otroPais ? { cambioPais: true } : {}),
-      });
+      const r = await pedir<{ codigo: string; responsableHeredadoDe?: string }>(
+        'PUT',
+        `/datos/admin/conductores/${id}/ciudad`,
+        {
+          zonaId: destino.id,
+          motivo: b.valores.motivo.trim(),
+          ...(otroPais ? { cambioPais: true } : {}),
+        },
+      );
       await b.limpiar();
-      alCambiar(t.listo(r.codigo ?? ''));
+      // C-PANICO-ANTES-DE-ACTIVAR: si la ciudad heredó el responsable de pánico, se dice al momento.
+      alCambiar(
+        r.responsableHeredadoDe
+          ? `${t.listo(r.codigo ?? '')} ${tp.heredado(r.responsableHeredadoDe)}`
+          : t.listo(r.codigo ?? ''),
+      );
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     } finally {
@@ -186,6 +198,11 @@ export function CambiarCiudadConductor({
           <p>
             <strong>{t.confirmar(destino?.nombre ?? '')}</strong>
           </p>
+          {destino?.sinResponsablePanico ? (
+            <p className="error" role="alert" data-testid="cambiar-ciudad-sin-panico">
+              {tp.sinResponsableCiudad(destino.nombre)} {tp.siSigues}
+            </p>
+          ) : null}
           {otroPais && destinos && destino ? (
             <>
               <p className="pista">{t.pais(destinos.actual.pais, destino.pais)}</p>

@@ -23,6 +23,8 @@ export const RUTAS_CORTAS_ADMIN = [
   'cities',
   'agents',
   'zone-managers',
+  // C-CONTRATO-FIRMA: el enlace de Gerencia a los contratos de zona.
+  'contracts',
 ] as const;
 
 const CORTAS = new Set<string>(RUTAS_CORTAS_ADMIN.map((r) => `/panel/${r}`));

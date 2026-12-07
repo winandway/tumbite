@@ -7,7 +7,7 @@ import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorPaisTelefono, usePaisSugerido } from './SelectorPaisTelefono';
 import { useSesion } from './sesion';
-import { useSoporte } from './soporte';
+import { abrirEnlaceWhatsapp, useSoporte } from './soporte';
 import { Boton, C, Campo, e } from './ui';
 import { COLOR_TEXTO_DE_FONDO } from './tokens';
 
@@ -57,6 +57,10 @@ const T = {
     sinConexion: 'No pudimos conectarnos. Revisa tu internet e inténtalo otra vez.',
     reintentar: 'Reintentar',
     mensajeSoporte: 'Hola, no me llega el código por SMS para confirmar mi celular en Divoox.',
+    porWhatsapp: 'Verificar por WhatsApp',
+    porWhatsappAyuda:
+      'Se abre WhatsApp con tu código ya escrito. Envía el mensaje tal cual, desde este mismo número, y vuelve aquí.',
+    porWhatsappEsperando: 'Esperando tu mensaje de WhatsApp… Esta pantalla avanza sola.',
   },
   en: {
     titulo: 'Confirm your cell phone',
@@ -89,6 +93,10 @@ const T = {
     sinConexion: 'We couldn’t connect. Check your internet and try again.',
     reintentar: 'Try again',
     mensajeSoporte: 'Hi, I’m not getting the text code to confirm my cell phone on Divoox.',
+    porWhatsapp: 'Verify with WhatsApp',
+    porWhatsappAyuda:
+      'WhatsApp opens with your code already typed. Send the message as is, from this same number, and come back here.',
+    porWhatsappEsperando: 'Waiting for your WhatsApp message… This screen moves on by itself.',
   },
 };
 
@@ -108,6 +116,8 @@ type Puerta = {
   /** C-CODIGO-CANALES: por dónde salió el último código, y si se puede pedir por SMS. */
   canal?: 'whatsapp' | 'sms' | null;
   smsDisponible?: boolean;
+  /** C-CODIGO-LLEGA: la persona puede confirmar mandando su código por WhatsApp al número oficial. */
+  whatsappVerificar?: boolean;
 };
 
 /**
@@ -181,6 +191,7 @@ export function PuertaTelefono({ children }: { children: ReactNode }) {
         esperaInicial={puerta?.proximoEnSegundos ?? 0}
         canalInicial={puerta?.canal ?? null}
         smsInicial={puerta?.smsDisponible === true}
+        waInicial={puerta?.whatsappVerificar === true}
         opcional={!puerta?.obligatorio}
         alAhoraNo={() => {
           setAbiertaPorFranja(false);
@@ -294,6 +305,7 @@ function ConfirmaTuCelular({
   esperaInicial,
   canalInicial,
   smsInicial,
+  waInicial,
   opcional,
   alConfirmar,
   alAhoraNo,
@@ -304,6 +316,7 @@ function ConfirmaTuCelular({
   esperaInicial: number;
   canalInicial: 'whatsapp' | 'sms' | null;
   smsInicial: boolean;
+  waInicial: boolean;
   opcional: boolean;
   alConfirmar: () => void;
   alAhoraNo: () => void;
@@ -316,7 +329,7 @@ function ConfirmaTuCelular({
   const [ultimos, setUltimos] = useState(ultimosInicial);
   const [codigo, setCodigo] = useState('');
   const [error, setError] = useState('');
-  const [ocupado, setOcupado] = useState<'' | 'enviar' | 'confirmar' | 'cambiar'>('');
+  const [ocupado, setOcupado] = useState<'' | 'enviar' | 'confirmar' | 'cambiar' | 'whatsapp'>('');
   const [enviado, setEnviado] = useState(vigente);
   const [espera, setEspera] = useState(Math.max(0, esperaInicial));
   // C-CODIGO-CANALES: WhatsApp primero; si no llega, «Enviármelo por SMS» cuando termina la espera.
@@ -344,6 +357,45 @@ function ConfirmaTuCelular({
     }, 5000);
     return () => clearInterval(reloj);
   }, [api, canal, enviado, t.pasoASms]);
+  // C-CODIGO-LLEGA: «Verificar por WhatsApp». La persona manda su código al número oficial; el servidor
+  // lo comprueba con el número de la cuenta y la puerta se cierra sola (se mira cada 5 segundos).
+  const [waEsperando, setWaEsperando] = useState(false);
+  const alConfirmarRef = useRef(alConfirmar);
+  useEffect(() => {
+    alConfirmarRef.current = alConfirmar;
+  }, [alConfirmar]);
+  useEffect(() => {
+    if (!waEsperando) return;
+    const reloj = setInterval(() => {
+      void api
+        .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
+        .then((r) => {
+          if (r.puerta === null) {
+            setWaEsperando(false);
+            alConfirmarRef.current();
+          }
+        })
+        .catch(() => {
+          // Sin red se vuelve a mirar en la próxima vuelta.
+        });
+    }, 5000);
+    return () => clearInterval(reloj);
+  }, [api, waEsperando]);
+
+  async function verificarPorWhatsapp() {
+    if (ocupado) return;
+    setError('');
+    setOcupado('whatsapp');
+    try {
+      const r = await api.pedir<{ enlace: string }>('POST', '/datos/cuentas/telefono/whatsapp', {});
+      setWaEsperando(true);
+      await abrirEnlaceWhatsapp(r.enlace);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setOcupado('');
+    }
+  }
   const [cambiando, setCambiando] = useState(!ultimosInicial);
   // NINGÚN FORMULARIO PIERDE LO ESCRITO: el número nuevo se guarda solo. El código no (es de un solo uso).
   const b = useBorrador({
@@ -524,6 +576,23 @@ function ConfirmaTuCelular({
               }}
             />
           )}
+          {waInicial ? (
+            <View style={{ gap: 6 }}>
+              <Boton
+                testID="verificar-por-whatsapp"
+                texto={t.porWhatsapp}
+                secundario
+                cargando={ocupado === 'whatsapp'}
+                alTocar={() => void verificarPorWhatsapp()}
+              />
+              <Text
+                testID="verificar-por-whatsapp-ayuda"
+                style={{ fontSize: 13, color: '#666B73' }}
+              >
+                {waEsperando ? t.porWhatsappEsperando : t.porWhatsappAyuda}
+              </Text>
+            </View>
+          ) : null}
           <Boton texto={t.cambiar} secundario alTocar={() => setCambiando(true)} />
         </>
       ) : (
@@ -583,5 +652,55 @@ function ConfirmaTuCelular({
         <Boton texto={t.salir} secundario alTocar={() => void salir()} />
       )}
     </ScrollView>
+  );
+}
+
+/**
+ * C-PAGO-CLARO (6 dic 2026): «Confirma tu celular» abierta desde otra pantalla (la de «Método de
+ * pago», para recibir el regalo de bienvenida). Pregunta al servidor como la puerta y, si ya estaba
+ * confirmado, termina enseguida. `alTerminar(true)` cuando quedó confirmado.
+ */
+export function ConfirmarCelularAhora({
+  alTerminar,
+}: {
+  alTerminar: (confirmado: boolean) => void;
+}) {
+  const { api, usuario } = useSesion();
+  const [puerta, setPuerta] = useState<Puerta | null | undefined>(undefined);
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono')
+      .then((r) => vivo && setPuerta(r.puerta))
+      .catch(() => vivo && alTerminar(false));
+    return () => {
+      vivo = false;
+    };
+  }, [api, alTerminar]);
+  useEffect(() => {
+    if (puerta === null) alTerminar(true);
+  }, [puerta, alTerminar]);
+  if (!puerta)
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={C.primario} size="large" />
+      </View>
+    );
+  return (
+    <ConfirmaTuCelular
+      ultimosInicial={puerta.ultimos ?? null}
+      paisInicial={puerta.pais ?? null}
+      vigente={puerta.vigente === true}
+      esperaInicial={puerta.proximoEnSegundos ?? 0}
+      canalInicial={puerta.canal ?? null}
+      smsInicial={puerta.smsDisponible === true}
+      waInicial={puerta.whatsappVerificar === true}
+      opcional
+      alAhoraNo={() => alTerminar(false)}
+      alConfirmar={() => {
+        if (usuario) recordado.set(usuario.id, null);
+        alTerminar(true);
+      }}
+    />
   );
 }

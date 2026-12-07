@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { PORCENTAJES_GERENTE_FABRICA } from '@tumbite/compartido';
+import { DOCS } from './guias';
+import { INDICE_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
+
+/**
+ * C-GUIA-GERENTE (6 dic 2026, orden de Richard por Gerencia) — todos los países. El manual del Gerente
+ * de Zona en Docs: una portada con su índice en los dos idiomas, cada parte existe y tiene capturas
+ * reales, y lo que dice de su comisión es lo que de verdad calcula el código.
+ */
+describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
+  const buscar = (idioma: 'es' | 'en', ref: string) => {
+    const [sid, gid] = ref.split('/');
+    return DOCS[idioma].find((s) => s.id === sid)?.guias.find((g) => g.id === gid);
+  };
+
+  it('la portada existe en los dos idiomas, en «business», con el índice de las diez partes', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const portada = buscar(idioma, `business/${PORTADA_MANUAL_GERENTE}`);
+      expect(portada, idioma).toBeDefined();
+      expect(portada?.indice).toEqual(INDICE_MANUAL_GERENTE);
+      expect(portada?.indice).toHaveLength(10);
+    }
+  });
+
+  it('cada parte del índice existe en los dos idiomas y lleva capturas reales', () => {
+    for (const idioma of ['es', 'en'] as const)
+      for (const ref of INDICE_MANUAL_GERENTE) {
+        const g = buscar(idioma, ref);
+        expect(g, `${idioma} ${ref}`).toBeDefined();
+        expect(g?.capturas?.length, `${idioma} ${ref}`).toBeGreaterThan(0);
+      }
+  });
+
+  it('la comisión que explica es la que calcula el código (10 % del saldo y 15 % del equipo)', () => {
+    const { saldo, equipo } = PORCENTAJES_GERENTE_FABRICA;
+    const es = buscar('es', 'business/zone-manager-earnings');
+    const en = buscar('en', 'business/zone-manager-earnings');
+    expect(es?.resumen).toContain(`el ${saldo} % del saldo que vendes y el ${equipo} %`);
+    expect(en?.resumen).toContain(`${saldo}% of the balance you sell and ${equipo}%`);
+  });
+
+  it('C-PROMO-SIN-COMISION: las ganancias y el saldo promocional dicen que el saldo promocional no genera comisión', () => {
+    for (const ref of [
+      'business/zone-manager-earnings',
+      'business/zone-manager-promotional-balance',
+    ]) {
+      expect(JSON.stringify(buscar('es', ref)), ref).toContain(
+        'El saldo promocional no genera comisión',
+      );
+      expect(JSON.stringify(buscar('en', ref)), ref).toContain(
+        'Promotional balance does not generate commission',
+      );
+    }
+  });
+
+  it('el manual no promete «gratis» ni pone plazos al acuerdo (modelo del Gerente de Zona)', () => {
+    for (const idioma of ['es', 'en'] as const)
+      for (const ref of [`business/${PORTADA_MANUAL_GERENTE}`, ...INDICE_MANUAL_GERENTE]) {
+        const g = buscar(idioma, ref);
+        const texto = JSON.stringify(g);
+        expect(texto, ref).not.toMatch(
+          /gratis|sin costo|free of charge|12 meses|12 months|se te retira/i,
+        );
+      }
+  });
+});

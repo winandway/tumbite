@@ -84,6 +84,8 @@ async function conductor(m: Mundo, p: Persona) {
 
 const bandeja = (m: Mundo, token: string, q = '') =>
   m.llamar('GET', `/datos/admin/kyc${q ? `?${q}` : ''}`, undefined, token);
+/** La bandeja en una pestaña (C-KYC-UN-SOLO-LUGAR). */
+const pestana = (m: Mundo, token: string, estado: string) => bandeja(m, token, `estado=${estado}`);
 const nombres = (r: { datos: { solicitudes: { nombre: string }[] } }) =>
   r.datos.solicitudes.map((s) => s.nombre).sort();
 
@@ -162,16 +164,27 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     return { m, admin, jose, ana };
   }
 
-  it('cada pestaña trae lo suyo, la espera más larga primero, y los totales por pestaña', async () => {
+  it('cada pestaña trae lo suyo, «Por revisar» con lo más nuevo arriba, y los totales por pestaña', async () => {
     const { m, admin } = await preparar();
     const r = await bandeja(m, admin.token);
     expect(r.estado).toBe(200);
+    // C-KYC-UN-SOLO-LUGAR: «Por revisar» es la cola de trabajo, lo más nuevo arriba.
     expect(r.datos.solicitudes.map((s: { nombre: string }) => s.nombre)).toEqual([
-      'José Pérez',
       'Ana Ruiz',
+      'José Pérez',
     ]);
-    expect(r.datos.totales).toEqual({ pendiente: 2, aprobado: 1, rechazado: 1, sin_enviar: 0 });
-    expect(nombres(await bandeja(m, admin.token, 'estado=aprobado'))).toEqual(['Marta Lista']);
+    // Marta tiene la identidad aprobada y no tiene vehículo: no puede trabajar todavía.
+    expect(r.datos.totales).toEqual({
+      por_revisar: 2,
+      pueden_trabajar: 0,
+      no_pueden: 1,
+      rechazado: 1,
+      sin_enviar: 0,
+    });
+    expect(nombres(await pestana(m, admin.token, 'no_pueden'))).toEqual(['Marta Lista']);
+    expect(nombres(await pestana(m, admin.token, 'pueden_trabajar'))).toEqual([]);
+    // Un enlace viejo («aprobado») cae en «Pueden trabajar», nunca en una lista mezclada.
+    expect(nombres(await bandeja(m, admin.token, 'estado=aprobado'))).toEqual([]);
     expect(nombres(await bandeja(m, admin.token, 'estado=rechazado'))).toEqual(['Pablo Otro']);
   });
 
@@ -239,7 +252,13 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     const { m, admin } = await preparar();
     const r = await bandeja(m, admin.token, 'q=marta');
     expect(r.datos.solicitudes).toEqual([]);
-    expect(r.datos.totales).toEqual({ aprobado: 1, sin_enviar: 0 });
+    expect(r.datos.totales).toEqual({
+      por_revisar: 0,
+      pueden_trabajar: 0,
+      no_pueden: 1,
+      rechazado: 0,
+      sin_enviar: 0,
+    });
   });
 
   it('filtra por zona y por cuentas reales (por defecto), de prueba o todas', async () => {
@@ -343,7 +362,13 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     const sur = a.datos.token as string;
     const r = await bandeja(m, sur);
     expect(nombres(r)).toEqual(['Ana Ruiz']);
-    expect(r.datos.totales).toEqual({ pendiente: 1, sin_enviar: 0 });
+    expect(r.datos.totales).toEqual({
+      por_revisar: 1,
+      pueden_trabajar: 0,
+      no_pueden: 0,
+      rechazado: 0,
+      sin_enviar: 0,
+    });
     expect(nombres(await bandeja(m, sur, 'q=jose'))).toEqual([]);
   });
 });
@@ -426,10 +451,12 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
       comprobaciones: [],
     });
     expect(String(fila.creado)).toMatch(/^\d{4}-\d{2}-\d{2}/);
-    // El contador sale también al abrir Pendientes (lo primero que se ve).
+    // El contador sale también al abrir Por revisar (lo primero que se ve).
     expect((await bandeja(m, admin.token)).datos.totales).toEqual({
-      pendiente: 1,
-      aprobado: 1,
+      por_revisar: 1,
+      pueden_trabajar: 0,
+      no_pueden: 1,
+      rechazado: 0,
       sin_enviar: 4,
     });
   });
@@ -442,7 +469,13 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
       expect(await con(`q=${q}`), q).toEqual(['Andrés Peñalver Ejemplo']);
     expect(await con(`zona=${ZONA_SUR}`)).toEqual(['Dueña Cocina', 'Rosa Campos']);
     expect(await con('cuentas=prueba')).toEqual(['Luis Prueba']);
-    expect((await bandeja(m, admin.token, 'q=penalver')).datos.totales).toEqual({ sin_enviar: 1 });
+    expect((await bandeja(m, admin.token, 'q=penalver')).datos.totales).toEqual({
+      por_revisar: 0,
+      pueden_trabajar: 0,
+      no_pueden: 0,
+      rechazado: 0,
+      sin_enviar: 1,
+    });
   });
 
   it('quien ya envió deja de salir; la cuenta borrada tampoco sale', async () => {
@@ -525,7 +558,13 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     const r = await bandeja(m, a.datos.token as string, 'estado=sin_enviar');
     // La dueña todavía no tiene comercio, así que no tiene zona: la ve quien tiene alcance total.
     expect(nombres(r)).toEqual(['Rosa Campos']);
-    expect(r.datos.totales).toEqual({ sin_enviar: 1 });
+    expect(r.datos.totales).toEqual({
+      por_revisar: 0,
+      pueden_trabajar: 0,
+      no_pueden: 0,
+      rechazado: 0,
+      sin_enviar: 1,
+    });
   });
 });
 
@@ -563,7 +602,13 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     escrituras.length = 0;
     const antes = { ...conteo.cuenta };
     const medida = await medidor.medir(async () => {
-      for (const q of ['', 'estado=aprobado', 'q=persona', `zona=${ZONA_NORTE}`, 'cuentas=todas'])
+      for (const q of [
+        '',
+        'estado=pueden_trabajar',
+        'q=persona',
+        `zona=${ZONA_NORTE}`,
+        'cuentas=todas',
+      ])
         expect((await bandeja(m, admin.token, q)).estado).toBe(200);
     });
     expect(escrituras, escrituras.join('\n')).toEqual([]);

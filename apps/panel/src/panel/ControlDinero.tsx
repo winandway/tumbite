@@ -506,8 +506,10 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
     setDisputas(d?.disputas ?? []);
     setCupones(k?.cupones ?? []);
     setQuejas(q?.config ?? null);
-    setRetiros(r);
-    setLiq(l);
+    // C-PANEL-DINERO-ESTABLE: solo se guarda lo que trae su forma (una respuesta rara no tumba la
+    // pantalla de dinero entera).
+    setRetiros(r && Array.isArray(r.porEstado) ? r : null);
+    setLiq(l && Array.isArray(l.revision) && Array.isArray(l.atrasadas) ? l : null);
     setAbonos(a?.abonos ?? []);
     setConc(c?.conciliaciones ?? []);
   }, []);

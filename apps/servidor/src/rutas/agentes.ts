@@ -47,6 +47,17 @@ import {
 } from '../agentesCaja';
 import { bienvenidaAgente, correoInterno, esCorreoInterno } from '../agentesEntrada';
 import { enviarCorreo } from '../correo';
+import { guardarFoto } from '../fotoLimpia';
+import {
+  PROMO_CARGA_MAXIMA,
+  buscarPersonaPromo,
+  darPromo,
+  guardarTopesPromo,
+  moverPromoEquipo,
+  promoDelGerente,
+  reportePromo,
+} from '../promoGerente';
+import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
@@ -603,6 +614,82 @@ agentes.post('/agent/sales/:id/undo', limiteIntentos(10, 60_000), async (c) => {
   return c.json({ anulada: r, historial: await historialAgente(db, a.id) });
 });
 
+/** C-PROMO-GERENTE: su saldo promocional (aparte de lo que vende) y lo que dio. */
+agentes.get('/agent/promo', async (c) => {
+  const a = await exigirAgente(c);
+  return c.json(await promoDelGerente(base(c), a));
+});
+
+agentes.post('/agent/promo/find', limiteIntentos(12, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z
+      .object({
+        tipo: z.enum(['conductor', 'cliente']),
+        telefono: zCelular().pipe(z.string().trim().max(30)).optional(),
+        codigo: z.string().trim().max(20).optional(),
+      })
+      .refine((x) => Boolean(x.telefono || x.codigo), {
+        error: 'Escribe el teléfono o el código de la persona.',
+      }),
+  );
+  return c.json({ persona: await buscarPersonaPromo(base(c), a, { ...d, ip: ipDe(c) }) });
+});
+
+/** La foto de prueba (opcional): se guarda privada y la entrega la nombra. */
+agentes.post('/agent/promo/proof', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const clave = `promo-prueba/${a.id}/${nuevoId()}`;
+  await guardarFoto(c.env.BUCKET, clave, bytes, tipo, { cacheControl: 'private, no-store' });
+  return c.json({ prueba: `foto:${clave}` }, 201);
+});
+
+agentes.post('/agent/promo/grants', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      personaId: z.string().min(1).max(64),
+      tipo: z.enum(['conductor', 'cliente']),
+      monto: z.number().int().min(1).max(PROMO_CARGA_MAXIMA),
+      motivo: z.string().trim().max(200),
+      prueba: z.string().trim().max(300).default(''),
+      idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+      pin: zPin,
+    }),
+  );
+  const db = base(c);
+  await exigirPin(db, a, d.pin);
+  return c.json(
+    {
+      recibo: await darPromo(c.env, db, a, {
+        personaId: d.personaId,
+        tipo: d.tipo,
+        monto: d.monto,
+        motivo: d.motivo,
+        prueba: d.prueba,
+        idem: d.idem,
+        ip: ipDe(c),
+      }),
+      promo: await promoDelGerente(db, a),
+    },
+    201,
+  );
+});
+
 /** C-AGENTE-CAJA: su caja, sus liquidaciones y sus últimos cierres. */
 agentes.get('/agent/cash', async (c) => {
   const a = await exigirAgente(c);
@@ -731,6 +818,60 @@ agentes.get('/admin/agentes', async (c) => {
     alertas: await alertasAbiertas(db),
     porFirmar: await fondosPorFirmar(db),
   });
+});
+
+/** C-PROMO-GERENTE: el reporte del saldo promocional (cargado, dado y lo que queda por Gerente). */
+agentes.get('/admin/agentes-promo', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await reportePromo(base(c)));
+});
+
+agentes.put('/admin/agentes-promo/topes', async (c) => {
+  const u = exigir(c, 'admin');
+  const { topePersonaDia } = await leerCuerpo(
+    c,
+    z.object({ topePersonaDia: z.number().int().min(1) }),
+  );
+  const db = base(c);
+  await guardarTopesPromo(db, topePersonaDia, u.id);
+  return c.json(await reportePromo(db));
+});
+
+/** La foto de prueba de una entrega, solo para el equipo. */
+agentes.get('/admin/agentes-promo/prueba', async (c) => {
+  exigir(c, 'admin');
+  const clave = c.req.query('clave') ?? '';
+  if (!/^promo-prueba\/[\w-]+\/[\w-]+$/.test(clave) || !c.env.BUCKET)
+    throw new ErrorDatos('No encontramos esa foto.', undefined, 404);
+  const o = await c.env.BUCKET.get(clave);
+  if (!o) throw new ErrorDatos('No encontramos esa foto.', undefined, 404);
+  return new Response(o.body, {
+    headers: {
+      'content-type': o.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
+});
+
+/** Cargar saldo promocional a un Gerente, o retirarle el que no usó (monto y motivo). */
+agentes.post('/admin/agentes/:id/promo', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      accion: z.enum(['cargar', 'retirar']),
+      monto: z.number().int().min(1).max(PROMO_CARGA_MAXIMA),
+      motivo: z.string().trim().max(200),
+      idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+    }),
+  );
+  const db = base(c);
+  const disponible = await moverPromoEquipo(db, {
+    agenteId: c.req.param('id'),
+    ...d,
+    autorId: u.id,
+  });
+  return c.json({ disponible, reporte: await reportePromo(db) });
 });
 
 /** C-AGENTE-ALERTAS: la bandeja (ventas raras, mismo conductor, fondo bajo, PIN bloqueado). */

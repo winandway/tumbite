@@ -4,6 +4,8 @@ import { enteraEnPantalla } from './enteraEnPantalla';
 import { join } from 'node:path';
 import { DATOS_SUPER } from './datosSuper';
 import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuevosEjemplo';
+import { operacionEjemplo, zonasEjemplo } from '../../apps/panel/src/panel/operacionCiudadEjemplo';
+import { redQuieta } from './redQuieta';
 
 /** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
 const ESTABLE = join(__dirname, 'estable.css');
@@ -44,7 +46,7 @@ async function entrar(page: Page, d: Datos) {
 
 /** Quieta: sin peticiones, letras cargadas e imágenes terminadas. */
 async function quieta(page: Page) {
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await redQuieta(page);
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Las fotos «lazy» de abajo no cargan hasta bajar: se piden ya, con un tope por si una no existe.
@@ -204,6 +206,28 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
     await quieta(page);
     await expect(page).toHaveScreenshot('super-campana.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
+  // C-OPERACION-CIUDAD (6 dic 2026, apertura de Guayana): la flota de una ciudad ahora, quién no
+  // recibe avisos y los pedidos de hoy. Datos fijos de EJEMPLO para comparar el DISEÑO (el mapa de
+  // Google va tapado).
+  test('Operación de ciudad', async ({ page }) => {
+    await page.route('**/datos/admin/operacion-ciudad*', (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(
+          r.request().url().includes('zona=') ? operacionEjemplo(idioma()) : zonasEjemplo(idioma()),
+        ),
+      }),
+    );
+    await abrir(page, 'city-operations');
+    await expect(page.getByTestId('sin-avisos')).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-operacion-ciudad.png', {
       fullPage: true,
       mask: tapar(page),
       stylePath: ESTABLE,

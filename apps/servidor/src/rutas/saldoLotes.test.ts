@@ -138,7 +138,7 @@ async function preparar() {
     return c;
   };
   /** Confirma el celular como lo hace la app: el código del SMS y la huella del aparato. */
-  const confirmar = async (c: { id: string; token: string }, aparato: string) => {
+  const confirmar = async (c: { id: string; token: string }, aparato: string, esperado = 200) => {
     await db
       .prepare(
         "INSERT OR REPLACE INTO codigos_telefono (usuario_id, telefono, codigo_hash) VALUES (?, 'x', ?)",
@@ -152,7 +152,7 @@ async function preparar() {
       c.token,
       { 'x-aparato': aparato },
     );
-    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(esperado);
   };
   const regla = async (d: Record<string, unknown>) => {
     const r = await admin('PUT', '/datos/admin/saldo-regalos/reglas', {
@@ -594,14 +594,15 @@ describe('C-SALDO-BIENVENIDA: el regalo de bienvenida por ciudad', () => {
     const otra = await p.cliente({ zona: EVG.id, telefono: '584141110002' });
     await p.confirmar(otra, 'aparato-bienvenida-1');
     expect(await p.lotes(otra.id)).toEqual([]);
-    // Otra cuenta con el mismo número (el teléfono único se saltó a mano): tampoco.
+    // Otra cuenta con el mismo número (el teléfono único se saltó a mano): desde C-CODIGO-LLEGA
+    // («un número, una cuenta») ni siquiera se confirma, así que tampoco hay regalo.
     const tercera = await p.cliente({ zona: EVG.id, telefono: '584141110001' });
-    await p.confirmar(tercera, 'aparato-bienvenida-3');
+    await p.confirmar(tercera, 'aparato-bienvenida-3', 409);
     expect(await p.lotes(tercera.id)).toEqual([]);
     const alertas = await p.db
       .prepare("SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'saldo_bienvenida_repetida'")
       .first<{ n: number }>();
-    expect(alertas?.n).toBe(2);
+    expect(alertas?.n).toBe(1);
     // El panel lo ve en el presupuesto de la regla: gastado / disponible.
     const panel = (await p.admin('GET', '/datos/admin/saldo-regalos/reglas')).datos.reglas[0];
     expect(panel).toMatchObject({ gastado: 300, disponible: 2700, personas: 1, encendida: true });
@@ -1865,5 +1866,58 @@ describe('C-SALDO-MASIVO (revisión 2): lecturas, cargas con cupo y 24 h por mov
       .bind(id)
       .first<{ revisados: number; acreditados: number }>();
     expect(c).toEqual({ revisados: 50, acreditados: 50 });
+  });
+});
+
+/**
+ * C-PAGO-CLARO (6 dic 2026, emergencia de Richard): el cliente sin celular confirmado no sabía que
+ * tenía un regalo esperando. La cotización dice cuánto recibe al confirmarlo, para ofrecérselo en
+ * «Método de pago». En ROJO antes: el campo no existía.
+ */
+describe('C-PAGO-CLARO · el regalo que espera a que confirme su celular', () => {
+  const cotizar = (p: Awaited<ReturnType<typeof preparar>>, token: string) =>
+    p.e.m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      {
+        servicio: 'moto',
+        origen: CENTRO,
+        destino: destino('Alcabala Vera Agua'),
+        tarifaServicio: true,
+      },
+      token,
+      { 'x-aparato': `aparato-${token.slice(-8)}` },
+    );
+
+  it('sin celular confirmado y con la bienvenida encendida: la cotización dice cuánto recibe', async () => {
+    const p = await preparar();
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 500,
+      encendida: true,
+      presupuesto: 30000,
+      topeDiario: 5000,
+    });
+    const c = await p.cliente({ zona: EVG.id, telefono: '584141229001' });
+    const q = await cotizar(p, c.token);
+    expect(q.estado, JSON.stringify(q.datos)).toBe(201);
+    expect(q.datos.cotizacion.saldoDivoox).toMatchObject({
+      disponible: 0,
+      bienvenidaPorConfirmar: 500,
+    });
+    // Ya confirmado: no se le vuelve a ofrecer.
+    await p.db
+      .prepare("UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = ?")
+      .bind(c.id)
+      .run();
+    const q2 = await cotizar(p, c.token);
+    expect(q2.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
+  });
+
+  it('con la bienvenida apagada no se promete nada', async () => {
+    const p = await preparar();
+    const c = await p.cliente({ zona: EVG.id, telefono: '584141229002' });
+    const q = await cotizar(p, c.token);
+    expect(q.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
   });
 });

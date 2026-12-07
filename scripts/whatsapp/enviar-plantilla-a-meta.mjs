@@ -13,6 +13,7 @@ import {
   TODAS_LAS_PLANTILLAS,
   creacionEnMeta,
 } from '../../apps/servidor/src/whatsappPlantillaFalta.ts';
+import { palabrasProhibidasEn } from '../../apps/servidor/src/plantillaPalabras.ts';
 import { credenciales, errorEnPalabras, meta } from './meta-comun.mjs';
 
 const enviar = process.argv.includes('--enviar');
@@ -30,6 +31,13 @@ if (!enviar) {
 const { token, waba } = credenciales();
 let fallas = 0;
 for (const def of defs) {
+  // C-PLANTILLA-UTILITY: una plantilla con palabra de promoción («regalo», «bono»…) nunca va a Meta.
+  const prohibidas = palabrasProhibidasEn(def.cuerpo);
+  if (prohibidas.length) {
+    fallas++;
+    console.error(`NO se manda «${def.nombre}» (${def.idioma}): lleva ${prohibidas.join(', ')}.`);
+    continue;
+  }
   const ya = await meta(
     `${waba}/message_templates?name=${encodeURIComponent(def.nombre)}&fields=name,language,status,category`,
     { token },

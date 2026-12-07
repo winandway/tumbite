@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { T_PANICO } from './AvisoPanico';
 import {
   ErrorApi,
   type Idioma,
@@ -260,6 +261,9 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
   const [datos, setDatos] = useState<Datos | null>(null);
   // C-PANICO-ZONA-A-LA-VISTA: las zonas cuyo pánico cae al equipo central, por su nombre.
   const [sinResponsable, setSinResponsable] = useState<{ id: string; nombre: string }[]>([]);
+  // C-PANICO-ANTES-DE-ACTIVAR: zonas cuyo responsable se copió de otra ciudad (por confirmar).
+  const [heredadas, setHeredadas] = useState<{ id: string; nombre: string; de: string }[]>([]);
+  const tp = enIdioma(T_PANICO, idioma);
   const [falla, setFalla] = useState('');
   const [aviso, setAviso] = useState('');
   const [notas, setNotas] = useState<Map<string, string>>(() => new Map());
@@ -303,11 +307,14 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       .then(setDatos)
       .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
     api
-      .pedir<{ zonasSinResponsable?: { id: string; nombre: string }[] }>(
-        'GET',
-        '/datos/admin/panico/sin-atender',
-      )
-      .then((r) => setSinResponsable(r.zonasSinResponsable ?? []))
+      .pedir<{
+        zonasSinResponsable?: { id: string; nombre: string }[];
+        zonasResponsableHeredado?: { id: string; nombre: string; de: string }[];
+      }>('GET', '/datos/admin/panico/sin-atender')
+      .then((r) => {
+        setSinResponsable(r.zonasSinResponsable ?? []);
+        setHeredadas(r.zonasResponsableHeredado ?? []);
+      })
       .catch((x: unknown) => console.error('viajes: zonas sin responsable de pánico', x));
   }, []);
   useEffect(() => {
@@ -438,6 +445,16 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             ))}
           </ul>
           <p>{t.sinResponsableAyuda}</p>
+        </div>
+      ) : null}
+      {heredadas.length ? (
+        <div className="tarjeta-form" role="status" data-testid="zonas-panico-heredado">
+          <strong>{tp.heredadas}</strong>
+          <ul>
+            {heredadas.map((z) => (
+              <li key={z.id}>{tp.heredadoCiudad(z.nombre, z.de)}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

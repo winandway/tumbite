@@ -10,18 +10,28 @@
 //   node scripts/whatsapp/enviar-avisos-a-meta.mjs           → muestra lo que mandaría, sin llamar a Meta
 //   node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar  → las crea en Meta
 //   node scripts/whatsapp/enviar-avisos-a-meta.mjs --estado  → solo dice el estado de cada una en Meta
+//   … --solo divoox_verificar_celular                        → solo esa plantilla (es y en_US)
 /* eslint-disable security/detect-non-literal-fs-filename -- archivos fijos de ~/.config y del repositorio */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  PLANTILLAS_AVISOS,
+  PLANTILLAS_AVISOS as TODAS,
   creacionAvisoEnMeta,
 } from '../../apps/servidor/src/whatsappPlantillasAvisos.ts';
+import { palabrasProhibidasEn } from '../../apps/servidor/src/plantillaPalabras.ts';
 import { VERSION_META, credenciales, errorEnPalabras, meta } from './meta-comun.mjs';
 
 const enviar = process.argv.includes('--enviar');
+// C-CODIGO-LLEGA: --solo <nombre> limita la corrida a una plantilla (sus dos idiomas).
+const iSolo = process.argv.indexOf('--solo');
+const solo = iSolo > -1 ? process.argv[iSolo + 1] : null;
+const PLANTILLAS_AVISOS = solo ? TODAS.filter((p) => p.nombre === solo) : TODAS;
+if (solo && !PLANTILLAS_AVISOS.length) {
+  console.error(`No hay ninguna plantilla llamada «${solo}».`);
+  process.exit(1);
+}
 const soloEstado = process.argv.includes('--estado');
 
 if (!enviar && !soloEstado) {
@@ -101,6 +111,13 @@ for (const p of PLANTILLAS_AVISOS) {
     console.log(
       `«${p.nombre}» (${p.idioma}) ya existe: ${ya.status}, ${ya.category}. No se duplica.`,
     );
+    continue;
+  }
+  // C-PLANTILLA-UTILITY: una plantilla con palabra de promoción («regalo», «bono»…) nunca va a Meta.
+  const prohibidas = palabrasProhibidasEn(`${p.cuerpo} ${p.boton?.texto ?? ''}`);
+  if (prohibidas.length) {
+    fallas++;
+    console.error(`NO se manda «${p.nombre}» (${p.idioma}): lleva ${prohibidas.join(', ')}.`);
     continue;
   }
   if (p.imagen && !muestra) muestra = await subirMuestra();

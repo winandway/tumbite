@@ -10,6 +10,7 @@ import { prefijoDestino, textoSeguro } from './comunicaciones';
 import {
   PROVEEDOR_SMSMASIVO,
   anotarErrorSmsMasivo,
+  motivoSeguro,
   enviarPorSmsMasivo,
   smsMasivoDeHoy,
   topeSmsMasivo,
@@ -139,6 +140,8 @@ export const SMS_A_TERCEROS: ReadonlySet<string> = new Set([
   'regalo_destinatario',
   'envio_destinatario',
   'viaje_compartido',
+  // C-VIAJE-TERCERO: la persona para quien otro pidió el viaje (quien pide da su número a propósito).
+  'viaje_tercero',
   'flex_invitacion',
   'flex_invitar_conductor',
 ]);
@@ -350,6 +353,8 @@ export async function enviarSms(
   const caminos: string[] = local
     ? [PROVEEDOR_SMSMASIVO, ...(dePanico && smsConfigurado(env) ? [proveedorSms(env).nombre] : [])]
     : [proveedorSmsPara(env, para).nombre];
+  // C-CODIGO-LLEGA: la causa real del último intento, para la fila del fallo (antes quedaba vacía).
+  let causa = '';
   for (const camino of caminos) {
     try {
       let referencia: string;
@@ -405,6 +410,7 @@ export async function enviarSms(
       return true;
     } catch (e) {
       const fallo = String(e);
+      causa = motivoSeguro(`${camino}: ${e instanceof Error ? e.message : fallo}`);
       if (camino !== PROVEEDOR_SMSMASIVO)
         ultimoErrorSms = { cuando: new Date().toISOString(), motivo: fallo };
       console.error('sms:', fallo);
@@ -412,7 +418,7 @@ export async function enviarSms(
   }
   await db
     .prepare(
-      'INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto, prefijo_destino) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO sms_enviados (id, usuario_id, pedido_id, tipo, estado, proveedor, texto, prefijo_destino, entrega_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     // Un texto frenado por la compuerta no gastó nada: queda «bloqueado» y sin proveedor (no cuenta en el tope).
     .bind(
@@ -424,6 +430,7 @@ export async function enviarSms(
       bloqueado ? null : (caminos[0] ?? null),
       textoSeguro(a.texto),
       prefijoDestino(para),
+      causa || null,
     )
     .run()
     .catch((e: unknown) => console.error('sms: no se pudo anotar el fallo', String(e)));

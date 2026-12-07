@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { VIDEOS_PUBLICADOS, redesDePieza, textoPieza } from '@tumbite/compartido';
 import { Docs } from './Docs';
+import { PaginaMarketing } from './Marketing';
 import { RUTAS_MARKETING, datosMarketing } from './datosMarketing';
 
 /**
@@ -12,20 +13,34 @@ import { RUTAS_MARKETING, datosMarketing } from './datosMarketing';
  * idiomas, con sus redes, sus datos estructurados y en el mapa del sitio.
  */
 describe('C-MARKETING-TUTORIALES: la sección de Docs', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('la lista muestra cada pieza publicada con su título en el idioma de la página', () => {
     for (const idioma of ['es', 'en'] as const) {
       const { unmount } = render(<Docs ruta="/docs/marketing" idioma={idioma} videos={[]} />);
       const lista = screen.getByTestId('docs-marketing');
       for (const v of VIDEOS_PUBLICADOS)
         expect(lista).toHaveTextContent(textoPieza(v, idioma).titulo);
-      expect(screen.getByRole('link', { name: /Marketing (y|and) tutori/ })).toBeInTheDocument();
+      // C-DOCS-SIN-BUSCAR-ENLACES: el enlace del menú se toma directo; buscarlo por su rol calcula el
+      // nombre de los cientos de enlaces de la página y pasaba de 5 s en la nube.
+      const enMenu = document.querySelector('a.docs-inicio.activo');
+      expect(enMenu).toHaveAttribute('href', '/docs/marketing');
+      expect(enMenu).toHaveTextContent(/Marketing (y|and) tutori/);
       unmount();
     }
   });
 
   it('cada pieza tiene su página con para quién es, fecha y el enlace de cada red', () => {
     for (const v of VIDEOS_PUBLICADOS) {
-      const { unmount } = render(<Docs ruta={`/docs/marketing/${v.id}`} idioma="es" videos={[]} />);
+      // La pieza sola, sin el resto de Docs: así el costo no crece con cada guía nueva. Que Docs
+      // la abre en su dirección lo cubre la prueba en inglés de abajo.
+      const { unmount } = render(<PaginaMarketing idioma="es" piezaId={v.id} />);
       const pieza = screen.getByTestId('docs-pieza');
       expect(pieza.querySelector('h1')).toHaveTextContent(v.es.titulo);
       for (const r of redesDePieza(v))
@@ -85,5 +100,18 @@ describe('C-MARKETING-TUTORIALES: la sección de Docs', () => {
     );
     expect(prerender).toContain('...RUTAS_MARKETING,');
     expect(prerender).toContain('...datosMarketing(ruta, lengua, DOMINIO),');
+  });
+
+  it('C-DOCS-SIN-BUSCAR-ENLACES: ninguna prueba que pinta Docs busca un enlace por su rol', () => {
+    const carpetas = [__dirname, join(__dirname, '..')];
+    const culpables = carpetas.flatMap((c) =>
+      readdirSync(c)
+        .filter((f) => f.endsWith('.test.tsx'))
+        .filter((f) => {
+          const codigo = readFileSync(join(c, f), 'utf8');
+          return /<Docs[\s/>]/.test(codigo) && /ByRole\(\s*['"]link['"]/.test(codigo);
+        }),
+    );
+    expect(culpables).toEqual([]);
   });
 });

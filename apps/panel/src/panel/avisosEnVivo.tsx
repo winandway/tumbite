@@ -17,6 +17,8 @@ import {
 import './alarmaInsistente.css';
 import { usePreferencias } from './usePreferencias';
 import { AyudaAqui } from './AyudaAqui';
+import { T_VERIFICACIONES, queSubio } from './KycPiezas';
+import { ir } from '../ruta';
 
 /**
  * C-VERIFICACIONES-EN-VIVO (23 nov 2026, Richard): «que suene cuando llegue una persona completa
@@ -34,7 +36,23 @@ export type Marca = {
   ultimaEnviada: string | null;
   /** C-ALARMA-INSISTENTE: lo más nuevo de cada clase (verificación, documento, soporte). */
   eventos?: EventosMarca;
+  /** C-KYC-UN-SOLO-LUGAR: quién fue y qué subió (lo último por revisar), y a qué tarjeta de su ficha lleva. */
+  ultimo?: QuienSubio | null;
 };
+export type QuienSubio = { id: string; nombre: string; que: string; en: string; doc: string };
+
+/**
+ * C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard: «cuando suena el aviso, no sé quién fue»): la franja dice
+ * «Nuevo: <nombre> subió <documento>» y «Revisar» abre esa ficha en ese documento.
+ */
+export function textoQuienSubio(idioma: Idioma, u: QuienSubio): string {
+  const tv = enIdioma(T_VERIFICACIONES, idioma);
+  return idioma === 'en'
+    ? `New: ${u.nombre} uploaded ${queSubio(tv, u.que)}`
+    : `Nuevo: ${u.nombre} subió ${queSubio(tv, u.que)}`;
+}
+export const enlaceQuienSubio = (base: string, u: QuienSubio) =>
+  `${base}/verifications/${encodeURIComponent(u.id)}#doc-${encodeURIComponent(u.doc)}`;
 export const CLASES_EVENTO: readonly NombreEvento[] = [
   'soporte',
   'comercio',
@@ -84,6 +102,7 @@ const T = {
       comercio: 'Un comercio necesita que lo revises',
     } as Record<NombreEvento, string>,
     visto: 'Visto',
+    revisar: 'Revisar',
     sonando: 'Suena unos segundos. Este aviso sigue aquí hasta que toques «Visto» o la pantalla.',
     activar: 'Toca aquí para activar la alarma de avisos',
     activarAyuda: 'El navegador pide un primer toque para dejar sonar el panel.',
@@ -106,6 +125,7 @@ const T = {
       comercio: 'A business needs your review',
     } as Record<NombreEvento, string>,
     visto: 'Seen',
+    revisar: 'Review',
     sonando:
       'It rings for a few seconds. This notice stays here until you tap «Seen» or the screen.',
     activar: 'Tap here to turn on the alert sound',
@@ -135,6 +155,7 @@ const AvisosEnVivo = createContext<Contexto | null>(null);
 export function ProveedorAvisosEnVivo({
   activo,
   idioma,
+  base = null,
   entorno,
   intervalo = intervaloSondeo,
   children,
@@ -142,6 +163,8 @@ export function ProveedorAvisosEnVivo({
   /** Solo el equipo (superadmin) vigila las verificaciones. */
   activo: boolean;
   idioma: Idioma;
+  /** La dirección del superadmin (para «Revisar»: abre la ficha de quien subió algo). */
+  base?: string | null;
   /** Para las pruebas: el navegador de mentira. */
   entorno?: Entorno;
   intervalo?: (oculta: boolean, inactivoMs: number) => number;
@@ -154,15 +177,19 @@ export function ProveedorAvisosEnVivo({
   const silenciado = pref.valores.sonido === 'no';
   const silencio = useRef(silenciado);
   const textos = useRef(t);
+  const idiomaActual = useRef(idioma);
   const espera = useRef(intervalo);
   // Lo último de cada render, para el sondeo (que vive fuera del render).
   useEffect(() => {
     silencio.current = silenciado;
     textos.current = t;
+    idiomaActual.current = idioma;
     espera.current = intervalo;
   });
 
   const [alarma, setAlarma] = useState<EstadoAlarma>(null);
+  // C-KYC-UN-SOLO-LUGAR: quién subió lo que hizo sonar el timbre (verificación o documento).
+  const [quien, setQuien] = useState<QuienSubio | null>(null);
   // C-ALARMA-INSISTENTE: si el navegador exige un primer toque para sonar, se pide UNA vez al entrar.
   const [pideToque, setPideToque] = useState(() => {
     const ua = (globalThis.navigator as { userActivation?: { hasBeenActive: boolean } } | undefined)
@@ -189,7 +216,12 @@ export function ProveedorAvisosEnVivo({
   // Mientras suena, cualquier toque en la pantalla (o una tecla) la calla.
   useEffect(() => {
     if (!alarma) return;
-    const visto = () => callar.current();
+    // «Revisar» calla la alarma al tocarlo (con su clic): si se callara antes, el botón desaparecería.
+    const visto = (e: Event) => {
+      const el = e.target as Element | null;
+      if (el?.closest?.('[data-testid="alarma-revisar"]')) return;
+      callar.current();
+    };
     window.addEventListener('pointerdown', visto, { passive: true });
     window.addEventListener('keydown', visto);
     return () => {
@@ -225,11 +257,18 @@ export function ProveedorAvisosEnVivo({
           const [nueva] = eventosNuevos(previa, m);
           if (nueva) {
             const [k, v] = nueva;
-            sonador.sonar(k, v, {
-              titulo:
-                new Map(Object.entries(textos.current.titulos)).get(k) ?? textos.current.aviso,
-              cuerpo: k === 'verificacion' ? textos.current.esperan(m.pendientes) : '',
-            });
+            const persona =
+              (k === 'verificacion' || k === 'documento') && m.ultimo ? m.ultimo : null;
+            const titulo =
+              new Map(Object.entries(textos.current.titulos)).get(k) ?? textos.current.aviso;
+            if (
+              sonador.sonar(k, v, {
+                // El aviso del navegador y el título de la pestaña también dicen quién fue.
+                titulo: persona ? textoQuienSubio(idiomaActual.current, persona) : titulo,
+                cuerpo: k === 'verificacion' ? textos.current.esperan(m.pendientes) : '',
+              })
+            )
+              setQuien(persona);
           }
           if (r.cambio)
             window.dispatchEvent(
@@ -295,9 +334,22 @@ export function ProveedorAvisosEnVivo({
         <div className="alarma-insistente" role="alert" data-testid="alarma-insistente">
           <BellRing size={20} aria-hidden="true" className="alarma-insistente-icono" />
           <div className="alarma-insistente-texto">
-            <strong>{alarma.aviso.titulo}</strong>
+            <strong data-testid="alarma-titulo">{alarma.aviso.titulo}</strong>
             <span>{t.sonando}</span>
           </div>
+          {quien && base ? (
+            <button
+              type="button"
+              className="boton"
+              data-testid="alarma-revisar"
+              onClick={() => {
+                callar.current();
+                ir(enlaceQuienSubio(base, quien));
+              }}
+            >
+              {t.revisar}
+            </button>
+          ) : null}
           <button
             type="button"
             className="boton"

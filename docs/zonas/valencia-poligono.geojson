@@ -1,0 +1,1620 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Zona VE-CAR-VALENCIA",
+    "vertices": 224,
+    "stroke": "#F20D20"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -67.924,
+       9.8088
+      ],
+      [
+       -67.914,
+       9.8088
+      ],
+      [
+       -67.914,
+       9.8113
+      ],
+      [
+       -67.899,
+       9.8163
+      ],
+      [
+       -67.8965,
+       9.8213
+      ],
+      [
+       -67.8765,
+       9.8288
+      ],
+      [
+       -67.874,
+       9.8338
+      ],
+      [
+       -67.824,
+       9.8338
+      ],
+      [
+       -67.824,
+       9.8363
+      ],
+      [
+       -67.814,
+       9.8388
+      ],
+      [
+       -67.8115,
+       9.8438
+      ],
+      [
+       -67.8065,
+       9.8438
+      ],
+      [
+       -67.804,
+       9.8463
+      ],
+      [
+       -67.804,
+       9.8588
+      ],
+      [
+       -67.8065,
+       9.8588
+      ],
+      [
+       -67.809,
+       9.8713
+      ],
+      [
+       -67.8115,
+       9.8713
+      ],
+      [
+       -67.8115,
+       9.8963
+      ],
+      [
+       -67.809,
+       9.8963
+      ],
+      [
+       -67.809,
+       9.9138
+      ],
+      [
+       -67.8065,
+       9.9138
+      ],
+      [
+       -67.804,
+       9.9263
+      ],
+      [
+       -67.8015,
+       9.9263
+      ],
+      [
+       -67.8015,
+       9.9338
+      ],
+      [
+       -67.8065,
+       9.9338
+      ],
+      [
+       -67.819,
+       9.9463
+      ],
+      [
+       -67.8415,
+       9.9463
+      ],
+      [
+       -67.8465,
+       9.9513
+      ],
+      [
+       -67.859,
+       9.9538
+      ],
+      [
+       -67.859,
+       9.9738
+      ],
+      [
+       -67.864,
+       9.9788
+      ],
+      [
+       -67.869,
+       9.9788
+      ],
+      [
+       -67.8715,
+       9.9838
+      ],
+      [
+       -67.8815,
+       9.9838
+      ],
+      [
+       -67.8815,
+       9.9813
+      ],
+      [
+       -67.9065,
+       9.9713
+      ],
+      [
+       -67.9065,
+       9.9763
+      ],
+      [
+       -67.9215,
+       9.9913
+      ],
+      [
+       -67.9265,
+       10.0038
+      ],
+      [
+       -67.934,
+       10.0088
+      ],
+      [
+       -67.934,
+       10.0138
+      ],
+      [
+       -67.9415,
+       10.0188
+      ],
+      [
+       -67.9415,
+       10.0238
+      ],
+      [
+       -67.949,
+       10.0288
+      ],
+      [
+       -67.949,
+       10.0338
+      ],
+      [
+       -67.9565,
+       10.0388
+      ],
+      [
+       -67.9565,
+       10.0438
+      ],
+      [
+       -67.964,
+       10.0488
+      ],
+      [
+       -67.964,
+       10.0538
+      ],
+      [
+       -67.9715,
+       10.0588
+      ],
+      [
+       -67.9715,
+       10.0638
+      ],
+      [
+       -67.979,
+       10.0688
+      ],
+      [
+       -67.979,
+       10.0738
+      ],
+      [
+       -67.9765,
+       10.0738
+      ],
+      [
+       -67.9765,
+       10.0938
+      ],
+      [
+       -67.969,
+       10.0938
+      ],
+      [
+       -67.969,
+       10.0963
+      ],
+      [
+       -67.9265,
+       10.0963
+      ],
+      [
+       -67.9265,
+       10.0938
+      ],
+      [
+       -67.919,
+       10.0938
+      ],
+      [
+       -67.919,
+       10.0913
+      ],
+      [
+       -67.9115,
+       10.0913
+      ],
+      [
+       -67.9115,
+       10.0888
+      ],
+      [
+       -67.889,
+       10.0888
+      ],
+      [
+       -67.889,
+       10.0913
+      ],
+      [
+       -67.884,
+       10.0913
+      ],
+      [
+       -67.879,
+       10.0963
+      ],
+      [
+       -67.8715,
+       10.0963
+      ],
+      [
+       -67.8715,
+       10.0988
+      ],
+      [
+       -67.859,
+       10.1038
+      ],
+      [
+       -67.859,
+       10.1213
+      ],
+      [
+       -67.8665,
+       10.1288
+      ],
+      [
+       -67.864,
+       10.1563
+      ],
+      [
+       -67.884,
+       10.1613
+      ],
+      [
+       -67.8865,
+       10.1763
+      ],
+      [
+       -67.889,
+       10.1763
+      ],
+      [
+       -67.889,
+       10.1863
+      ],
+      [
+       -67.904,
+       10.2013
+      ],
+      [
+       -67.909,
+       10.2213
+      ],
+      [
+       -67.9265,
+       10.2363
+      ],
+      [
+       -67.9265,
+       10.2663
+      ],
+      [
+       -67.929,
+       10.2663
+      ],
+      [
+       -67.929,
+       10.2738
+      ],
+      [
+       -67.9265,
+       10.2738
+      ],
+      [
+       -67.9265,
+       10.2788
+      ],
+      [
+       -67.9215,
+       10.2838
+      ],
+      [
+       -67.9215,
+       10.2913
+      ],
+      [
+       -67.919,
+       10.2913
+      ],
+      [
+       -67.9165,
+       10.3013
+      ],
+      [
+       -67.914,
+       10.3013
+      ],
+      [
+       -67.914,
+       10.3088
+      ],
+      [
+       -67.9115,
+       10.3088
+      ],
+      [
+       -67.914,
+       10.3338
+      ],
+      [
+       -67.919,
+       10.3388
+      ],
+      [
+       -67.919,
+       10.3463
+      ],
+      [
+       -67.924,
+       10.3513
+      ],
+      [
+       -67.9265,
+       10.3638
+      ],
+      [
+       -67.939,
+       10.3638
+      ],
+      [
+       -67.9415,
+       10.3613
+      ],
+      [
+       -67.9415,
+       10.3563
+      ],
+      [
+       -67.944,
+       10.3563
+      ],
+      [
+       -67.9465,
+       10.3463
+      ],
+      [
+       -67.949,
+       10.3463
+      ],
+      [
+       -67.949,
+       10.3388
+      ],
+      [
+       -67.979,
+       10.3388
+      ],
+      [
+       -67.979,
+       10.3363
+      ],
+      [
+       -67.989,
+       10.3363
+      ],
+      [
+       -67.989,
+       10.3338
+      ],
+      [
+       -67.9965,
+       10.3338
+      ],
+      [
+       -67.999,
+       10.3388
+      ],
+      [
+       -68.014,
+       10.3388
+      ],
+      [
+       -68.0215,
+       10.3313
+      ],
+      [
+       -68.0565,
+       10.3338
+      ],
+      [
+       -68.0565,
+       10.3313
+      ],
+      [
+       -68.0715,
+       10.3263
+      ],
+      [
+       -68.079,
+       10.3388
+      ],
+      [
+       -68.0865,
+       10.3388
+      ],
+      [
+       -68.0865,
+       10.3413
+      ],
+      [
+       -68.099,
+       10.3438
+      ],
+      [
+       -68.099,
+       10.3463
+      ],
+      [
+       -68.109,
+       10.3463
+      ],
+      [
+       -68.109,
+       10.3413
+      ],
+      [
+       -68.1165,
+       10.3363
+      ],
+      [
+       -68.119,
+       10.3288
+      ],
+      [
+       -68.1615,
+       10.3238
+      ],
+      [
+       -68.1615,
+       10.3163
+      ],
+      [
+       -68.154,
+       10.3088
+      ],
+      [
+       -68.154,
+       10.3038
+      ],
+      [
+       -68.1515,
+       10.3038
+      ],
+      [
+       -68.1515,
+       10.2888
+      ],
+      [
+       -68.149,
+       10.2888
+      ],
+      [
+       -68.1465,
+       10.2613
+      ],
+      [
+       -68.144,
+       10.2613
+      ],
+      [
+       -68.144,
+       10.2463
+      ],
+      [
+       -68.1465,
+       10.2463
+      ],
+      [
+       -68.1465,
+       10.2363
+      ],
+      [
+       -68.149,
+       10.2363
+      ],
+      [
+       -68.149,
+       10.2288
+      ],
+      [
+       -68.1515,
+       10.2288
+      ],
+      [
+       -68.1515,
+       10.2213
+      ],
+      [
+       -68.154,
+       10.2213
+      ],
+      [
+       -68.154,
+       10.2113
+      ],
+      [
+       -68.1565,
+       10.2113
+      ],
+      [
+       -68.1565,
+       10.1963
+      ],
+      [
+       -68.154,
+       10.1963
+      ],
+      [
+       -68.1515,
+       10.1813
+      ],
+      [
+       -68.154,
+       10.1813
+      ],
+      [
+       -68.154,
+       10.1738
+      ],
+      [
+       -68.1565,
+       10.1738
+      ],
+      [
+       -68.1565,
+       10.1638
+      ],
+      [
+       -68.169,
+       10.1538
+      ],
+      [
+       -68.169,
+       10.1488
+      ],
+      [
+       -68.174,
+       10.1463
+      ],
+      [
+       -68.174,
+       10.1413
+      ],
+      [
+       -68.1815,
+       10.1338
+      ],
+      [
+       -68.184,
+       10.1238
+      ],
+      [
+       -68.189,
+       10.1188
+      ],
+      [
+       -68.194,
+       10.1188
+      ],
+      [
+       -68.204,
+       10.1063
+      ],
+      [
+       -68.2115,
+       10.1038
+      ],
+      [
+       -68.204,
+       10.0613
+      ],
+      [
+       -68.2115,
+       10.0538
+      ],
+      [
+       -68.2165,
+       10.0538
+      ],
+      [
+       -68.224,
+       10.0438
+      ],
+      [
+       -68.229,
+       10.0438
+      ],
+      [
+       -68.2365,
+       10.0338
+      ],
+      [
+       -68.244,
+       10.0313
+      ],
+      [
+       -68.2465,
+       10.0188
+      ],
+      [
+       -68.249,
+       10.0188
+      ],
+      [
+       -68.249,
+       10.0088
+      ],
+      [
+       -68.2515,
+       10.0088
+      ],
+      [
+       -68.2515,
+       10.0013
+      ],
+      [
+       -68.254,
+       10.0013
+      ],
+      [
+       -68.2515,
+       9.9813
+      ],
+      [
+       -68.249,
+       9.9813
+      ],
+      [
+       -68.2465,
+       9.9688
+      ],
+      [
+       -68.244,
+       9.9688
+      ],
+      [
+       -68.2415,
+       9.9613
+      ],
+      [
+       -68.2165,
+       9.9613
+      ],
+      [
+       -68.214,
+       9.9488
+      ],
+      [
+       -68.209,
+       9.9438
+      ],
+      [
+       -68.209,
+       9.9363
+      ],
+      [
+       -68.199,
+       9.9363
+      ],
+      [
+       -68.199,
+       9.9388
+      ],
+      [
+       -68.1915,
+       9.9388
+      ],
+      [
+       -68.1915,
+       9.9413
+      ],
+      [
+       -68.189,
+       9.9388
+      ],
+      [
+       -68.179,
+       9.9388
+      ],
+      [
+       -68.179,
+       9.9363
+      ],
+      [
+       -68.1715,
+       9.9338
+      ],
+      [
+       -68.169,
+       9.9188
+      ],
+      [
+       -68.149,
+       9.9163
+      ],
+      [
+       -68.1465,
+       9.9038
+      ],
+      [
+       -68.1415,
+       9.8988
+      ],
+      [
+       -68.1365,
+       9.8788
+      ],
+      [
+       -68.134,
+       9.8788
+      ],
+      [
+       -68.1315,
+       9.8563
+      ],
+      [
+       -68.1265,
+       9.8538
+      ],
+      [
+       -68.1265,
+       9.8488
+      ],
+      [
+       -68.1215,
+       9.8463
+      ],
+      [
+       -68.119,
+       9.8388
+      ],
+      [
+       -68.084,
+       9.8388
+      ],
+      [
+       -68.0715,
+       9.8538
+      ],
+      [
+       -68.0265,
+       9.8588
+      ],
+      [
+       -68.019,
+       9.8663
+      ],
+      [
+       -68.0065,
+       9.8713
+      ],
+      [
+       -68.0065,
+       9.8613
+      ],
+      [
+       -68.0165,
+       9.8538
+      ],
+      [
+       -68.0165,
+       9.8438
+      ],
+      [
+       -68.0115,
+       9.8388
+      ],
+      [
+       -68.0115,
+       9.8313
+      ],
+      [
+       -67.999,
+       9.8288
+      ],
+      [
+       -67.999,
+       9.8263
+      ],
+      [
+       -67.954,
+       9.8263
+      ],
+      [
+       -67.954,
+       9.8238
+      ],
+      [
+       -67.949,
+       9.8238
+      ],
+      [
+       -67.949,
+       9.8213
+      ],
+      [
+       -67.944,
+       9.8213
+      ],
+      [
+       -67.944,
+       9.8188
+      ],
+      [
+       -67.939,
+       9.8188
+      ],
+      [
+       -67.939,
+       9.8163
+      ],
+      [
+       -67.934,
+       9.8163
+      ],
+      [
+       -67.934,
+       9.8138
+      ],
+      [
+       -67.929,
+       9.8138
+      ],
+      [
+       -67.924,
+       9.8088
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Centro",
+    "marker-color": "#101010"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00327,
+     10.1828
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Candelaria",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00553,
+     10.17691
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "El Socorro",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00751,
+     10.18459
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "El Palotal",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00378,
+     10.16261
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Fundación Mendoza",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00453,
+     10.15805
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Michelena",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.99335,
+     10.17635
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "San Blas",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.9926,
+     10.18354
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Los Colorados",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00974,
+     10.19199
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Lomas del Este",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.99559,
+     10.19428
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Los Nísperos",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.0131,
+     10.19519
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Santa Cecilia",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01322,
+     10.19942
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Kerdell",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00527,
+     10.20089
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Agua Blanca",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01571,
+     10.20031
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Las Acacias",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00527,
+     10.20484
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Prebo",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01645,
+     10.20629
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Los Sauces",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00565,
+     10.20717
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Camoruco",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01049,
+     10.2085
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "El Viñedo",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01273,
+     10.21327
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "El Trigal",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.00752,
+     10.21634
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Viña",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.02092,
+     10.21846
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Guaparo",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01645,
+     10.22736
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Isabelica",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.97284,
+     10.16358
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Big Low Center",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.9674,
+     10.19297
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Altos de Guataparo",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.04552,
+     10.18133
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Florida",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.04328,
+     10.15287
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Santa Inés",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.97174,
+     10.13996
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Parque Valencia",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.9628,
+     10.15512
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Mañongo",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.0008,
+     10.23482
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Granja",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01153,
+     10.24145
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "El Rincón",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.99907,
+     10.24796
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Los Jarales",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.96316,
+     10.20714
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Esmeralda",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.97155,
+     10.2283
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Valle de Oro",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.95981,
+     10.2339
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Yuma",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.9652,
+     10.23595
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Monteserino",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.9616,
+     10.25452
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "San Diego",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.96296,
+     10.25901
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Tarapío",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.02016,
+     10.25794
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "La Campiña",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01447,
+     10.26751
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Naguanagua",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01794,
+     10.26832
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Bárbula",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.01663,
+     10.28315
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Los Guayos",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.93129,
+     10.18044
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Paraparal",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.91734,
+     10.18679
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Flor Amarilla",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.93932,
+     10.13538
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Rafael Urdaneta",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.9467,
+     10.13152
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Lomas de Funval",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.02057,
+     10.11814
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Tocuyito",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.08157,
+     10.10686
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Pocaterra",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.08754,
+     10.09653
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Safari Country Club",
+    "marker-color": "#F20D20"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.11631,
+     10.06714
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Guacara (fuera)",
+    "marker-color": "#666B73"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -67.8927,
+     10.2647
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Puerto Cabello (fuera)",
+    "marker-color": "#666B73"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.012,
+     10.473
+    ]
+   }
+  }
+ ]
+}

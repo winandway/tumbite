@@ -4,7 +4,9 @@
 // pruebas ni producción. Datos neutros.
 //   activacion-kyc-<es|en>       → la ficha: luz roja «Le falta…» y la lista con sus botones
 //   activacion-kyc-verde-<es|en> → la misma, con la luz verde «Puede trabajar»
-//   activacion-bandeja-<es|en>   → la pestaña Pendientes con la luz debajo de cada persona
+//   activacion-bandeja-<es|en>   → la pestaña «Por revisar» con la luz debajo de cada persona
+//   C-KYC-UN-SOLO-LUGAR (6 dic 2026): en ENTREGAS, además, «Pueden trabajar», la fila «Nuevo» de quien
+//   ya trabaja y sube otra licencia, y la franja «Nuevo: … subió …» con «Revisar», a 375 px y en escritorio.
 // Además deja en ENTREGAS (si se da) las mismas en PNG, la del celular (375 px) y la lista de Repartidores.
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio)
 // En español, una ciudad de habla hispana (El Vigía); en inglés, Estados Unidos (Miami).
@@ -239,7 +241,9 @@ try {
     await s
       .locator('select', { has: s.locator(`option[value="${zonaId}"]`) })
       .first()
-      .selectOption(zonaId);
+      // El filtro de ciudad ya no es un <select> en todas las pantallas: si no está, se sigue sin él.
+      .selectOption(zonaId, { timeout: 3000 })
+      .catch(() => null);
     await s.getByText(nombre).first().waitFor({ timeout: 30_000 });
     await s.getByTestId('luz-trabajo').first().waitFor({ timeout: 30_000 });
     await espera(800);
@@ -278,6 +282,47 @@ try {
       (e) => console.error('saldo de prueba', e.message),
     );
     await ficha(`activacion-kyc-verde-${idioma}`);
+
+    // 4b. C-KYC-UN-SOLO-LUGAR: con todo aprobado y saldo, está en «Pueden trabajar»; si sube otra
+    // licencia, pasa a «Por revisar» con «Nuevo» y suena la franja con quién y qué subió.
+    if (ENTREGAS) {
+      const pestana = async (estado, archivo) => {
+        for (const [ancho, alto] of [
+          [1280, 900],
+          [375, 812],
+        ]) {
+          await s.setViewportSize({ width: ancho, height: alto });
+          await s.goto(`/panel/${ruta}/verifications`);
+          await s.getByTestId(`pestana-${estado}`).click({ timeout: 60_000 });
+          await s.getByText(nombre).first().waitFor({ timeout: 30_000 });
+          await espera(900);
+          await s.screenshot({
+            path: join(
+              ENTREGAS,
+              `${archivo}-${ancho === 375 ? '375' : 'escritorio'}-${idioma}.png`,
+            ),
+            fullPage: ancho === 375,
+          });
+        }
+        await s.setViewportSize({ width: 1180, height: 900 });
+      };
+      await pestana('pueden_trabajar', 'pueden-trabajar');
+      // La franja solo suena por lo que llega con el panel abierto: se abre primero y se sube después.
+      await s.goto(`/panel/${ruta}/verifications`);
+      await s.getByTestId('pestana-por_revisar').waitFor({ timeout: 60_000 });
+      await espera(6000);
+      await subir('/datos/conductor/papeles?tipo=licencia_conducir&vence=2030-01-01', c.token);
+      const franja = s.getByTestId('alarma-revisar');
+      await franja.waitFor({ timeout: 60_000 }).catch(() => null);
+      await espera(600);
+      await s.screenshot({ path: join(ENTREGAS, `franja-revisar-escritorio-${idioma}.png`) });
+      await pestana('por_revisar', 'por-revisar-nuevo');
+      // «Revisar» abre la ficha en el documento que llegó.
+      await s.goto(`/panel/${ruta}/verifications/${c.usuario.id}#doc-licencia_conducir`);
+      await s.getByTestId('kyc-simple').waitFor({ timeout: 60_000 });
+      await espera(1500);
+      await s.screenshot({ path: join(ENTREGAS, `ficha-en-el-documento-${idioma}.png`) });
+    }
 
     // 5. La lista de Repartidores con su columna «Activación» (solo para la entrega).
     if (ENTREGAS) {
