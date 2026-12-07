@@ -3025,6 +3025,7 @@ const es: SeccionDocs[] = [
           'Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez.',
           'Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay.',
           'Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
+          'Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 30 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga.',
         ],
         capturas: [
           {
@@ -3042,6 +3043,7 @@ const es: SeccionDocs[] = [
           '¿Cómo gano un bono por meta?',
           '¿Cuándo me pagan el bono de una meta?',
           '¿Cómo dejo de recibir los avisos de mucha demanda?',
+          '¿Por qué me avisan que hay un cliente esperando cerca de mí?',
         ],
         pasos: [
           'Abre Ganancias: tus metas con bono están arriba.',
@@ -9046,6 +9048,7 @@ const en: SeccionDocs[] = [
           'When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once.',
           'Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available.',
           'High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”',
+          'A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 30 minutes. The same “High-demand alerts” switch turns them off.',
         ],
         capturas: [
           {
@@ -9063,6 +9066,7 @@ const en: SeccionDocs[] = [
           'How do I earn a goal bonus?',
           'When do I get paid a goal bonus?',
           'How do I stop high-demand alerts?',
+          'Why am I told a rider is waiting near me?',
         ],
         pasos: [
           'Open Earnings: your goals with a bonus are at the top.',

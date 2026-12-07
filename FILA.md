@@ -21,6 +21,13 @@
 - [ ] [para: desarrollador] «Pedir otra para otra persona» en el aviso de carrera activa: hoy el servidor permite una carrera activa por tipo; hace falta pedir a nombre de otra persona (estándar de Uber «pedir para alguien más») antes de mostrar el botón.
 - [ ] [para: tiendas-lanzamientos] Compilar Driver y Divoox con este cambio, con el APTO del auditor de tiendas, al fusionar a main.
 
+## Sin conductores cerca (6 dic 2026, emergencia de Gerencia) — todos los países · rama `fase-sin-conductores-cerca`, sin fusionar
+
+- [x] [para: desarrollador] Aviso antes de pedir, «Avísame», la verdad a los 60 s y el llamado de Camila de 5 en 5 (C-SIN-CONDUCTORES-CERCA).
+- [ ] [para: revisor-calidad] Revisar C-SIN-CONDUCTORES-CERCA una vez antes de fusionar (dos tablas nuevas, despacho, cotización, plantillas de WhatsApp).
+- [ ] [para: desarrollador] Capturas reales (es en El Vigía, en en Novi) del aviso «Ahora no hay conductores… cerca» en Pedir y de la búsqueda «Todavía no hay conductores conectados cerca» para la guía «Mientras buscamos a tu conductor» y la del conductor (aviso de Camila), con el guion del recorrido. Todos los países.
+- [ ] [para: tiendas-lanzamientos] Compilar la app de cliente con el aviso nuevo y subirla con el APTO del auditor de tiendas, después de fusionar.
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).

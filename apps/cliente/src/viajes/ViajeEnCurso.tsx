@@ -44,12 +44,15 @@ import { CambiarDestino } from './CambiarDestino';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
+import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
 
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
   id: string;
+  /** C-SIN-CONDUCTORES-CERCA: lleva 60 segundos buscando y nadie recibió la oferta todavía. */
+  sinConductoresCerca?: boolean;
   /** C-CHAT-VIAJE-LLEGA: lo que no ha visto del chat y el último mensaje (de la ficha del viaje). */
   mensajesSinLeer?: number;
   ultimoMensaje?: UltimoMensajeViaje | null;
@@ -357,6 +360,7 @@ export function ViajeEnCurso({
   // C-ESPERA-ADELANTE: ancho de la escena animada mientras se busca conductor.
   const [anchoEscena, setAnchoEscena] = useState(0);
   const te = enIdioma(TEXTOS_ESPERA, idioma);
+  const tsc = enIdioma(TEXTOS_SIN_CONDUCTORES, idioma);
   const buscando = BUSCANDO.has(viaje.estado);
   // C-CAMBIAR-DESTINO: Moto y Carro, con el viaje activo y sin precio de la zona (C-PRECIO-ZONA).
   const puedeCambiarDestino =
@@ -525,10 +529,18 @@ export function ViajeEnCurso({
             testID={`viaje-estado-${viaje.estado}`}
             style={[LETRA.titulo, { fontSize: 26, lineHeight: 32, marginTop: 16 }]}
           >
-            {new Map(Object.entries(te.titulo)).get(vehiculoEspera)}
+            {/* C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, la verdad. */}
+            {viaje.sinConductoresCerca && viaje.estado === 'buscando'
+              ? tsc.buscandoTitulo
+              : new Map(Object.entries(te.titulo)).get(vehiculoEspera)}
           </Text>
-          <Text style={[LETRA.secundario, { marginTop: 6 }]}>
-            {new Map(Object.entries(te.calma)).get(vehiculoEspera)}
+          <Text
+            testID={viaje.sinConductoresCerca ? 'buscando-sin-conductores' : undefined}
+            style={[LETRA.secundario, { marginTop: 6 }]}
+          >
+            {viaje.sinConductoresCerca && viaje.estado === 'buscando'
+              ? tsc.buscandoCuerpo
+              : new Map(Object.entries(te.calma)).get(vehiculoEspera)}
           </Text>
           <BarraBuscando />
           <View testID="buscando-lista" style={es.lista}>

@@ -77,7 +77,7 @@ const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
 export const MINUTOS_SIN_CONDUCTOR = 10;
 /** Ubicación más vieja que esto no cuenta para ofrecer. */
 export const MINUTOS_UBICACION_VIGENTE = 2;
-const KM_MAXIMO_OFERTA = 15;
+export const KM_MAXIMO_OFERTA = 15;
 
 /** El error de la base que significa «ese conductor ya está ocupado». */
 export function esConductorOcupado(e: unknown): boolean {
@@ -888,7 +888,22 @@ export async function repartirOperaciones(
       vaDeRegreso,
       (c) => destinos.get(c.conductorId)?.ajustes.extraRecogidaKm ?? 0,
     );
-    if (!elegido) continue;
+    if (!elegido) {
+      // C-SIN-CONDUCTORES-CERCA: nadie a quien ofrecerlo: Camila llama a los desconectados más
+      // cercanos, de 5 en 5 (una tanda más cada 60 segundos mientras el viaje siga buscando).
+      const { llamarConductoresCerca } = await import('./sinConductoresCerca');
+      await llamarConductoresCerca(env, db, {
+        id: op.id,
+        servicioId: op.servicio_id,
+        zonaId: op.zona_id,
+        lat: Number(op.origen_lat),
+        lng: Number(op.origen_lng),
+        pais: op.pais,
+        moneda: op.moneda,
+        comision,
+      }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
+      continue;
+    }
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
     const r = await db

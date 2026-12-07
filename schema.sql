@@ -6391,6 +6391,34 @@ CREATE TABLE IF NOT EXISTS llamados_conectarse (
 );
 CREATE INDEX IF NOT EXISTS llamados_conectarse_conductor ON llamados_conectarse(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS llamados_conectarse_dia ON llamados_conectarse(creado_en);
+-- C-SIN-CONDUCTORES-CERCA (6 dic 2026): el llamado de Camila a los conductores DESCONECTADOS más
+-- cercanos cuando un viaje no tiene a quién ofrecerse: de 5 en 5, una tanda más cada 60 segundos. Una
+-- fila por viaje y conductor (el tope de 30 minutos por conductor se cuenta aquí).
+CREATE TABLE IF NOT EXISTS llamados_cliente_cerca (
+  operacion_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  tanda INTEGER NOT NULL,
+  km REAL,
+  canal TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_id, conductor_id)
+);
+CREATE INDEX IF NOT EXISTS llamados_cliente_cerca_conductor ON llamados_cliente_cerca(conductor_id, creado_en);
+-- C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno»: el pasajero pide que le avisemos (UNA vez, por la
+-- app) cuando aparezca un conductor conectado de ese servicio cerca de su recogida. Caduca a las 2 horas.
+CREATE TABLE IF NOT EXISTS avisame_conductor (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  vence_en TEXT NOT NULL,
+  avisado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS avisame_conductor_pendientes ON avisame_conductor(vence_en) WHERE avisado_en IS NULL;
+CREATE INDEX IF NOT EXISTS avisame_conductor_cliente ON avisame_conductor(cliente_id, servicio_id);
 -- Quien no quiere recibir los llamados a conectarse (lo apaga en su perfil de Driver).
 CREATE TABLE IF NOT EXISTS llamados_bajas (
   usuario_id TEXT PRIMARY KEY,
