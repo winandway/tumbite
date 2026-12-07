@@ -53,6 +53,8 @@ type FilaContrato = {
   firma_celular: string | null;
   firma_ip: string | null;
   firma_aparato: string | null;
+  firma_empresa: string | null;
+  firma_rif: string | null;
   firma_imagen: string | null;
   contrafirmado_en: string | null;
   contrafirma_por: string | null;
@@ -193,6 +195,8 @@ async function datosPdf(env: Env, f: FilaContrato): Promise<DatosPdfContrato> {
           fecha: f.firmado_en,
           ip: f.firma_ip ?? '',
           aparato: f.firma_aparato ?? '',
+          empresa: f.firma_empresa ?? '',
+          rif: f.firma_rif ?? '',
           imagen: await bytesDe(env, f.firma_imagen),
         }
       : null,
@@ -353,12 +357,17 @@ contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
         .toLowerCase()
         .pipe(z.email({ error: 'Escribe un correo válido.' })),
       celular: z.string().trim().min(1, 'Escribe tu número de celular.').max(30),
+      // Opcionales: la empresa que el Gerente designa para firmar con él (cláusula de las partes).
+      empresa: z.string().trim().max(160).optional().default(''),
+      rif: z.string().trim().max(40).optional().default(''),
       acepta: z.literal(true, { error: 'Marca «Leí y acepto» para firmar.' }),
       huella: z.string().regex(/^[0-9a-f]{64}$/, 'Recarga la página y vuelve a firmar.'),
       firma: z.string().min(1, 'Dibuja tu firma en el recuadro antes de firmar.').max(500_000),
     }),
   );
   const malCelular = errorCelularServidor(cuerpo.celular, d.paisIso, idioma);
+  if (cuerpo.empresa && !cuerpo.rif)
+    throw new ErrorDatos('Escribe el RIF de la empresa.', 'rif');
   if (malCelular) throw new ErrorDatos(malCelular, 'celular');
   // Lo que se firma es exactamente lo que se mostró: la huella que vio la persona tiene que ser la
   // guardada, y el texto guardado tiene que seguir dando esa huella.
@@ -380,7 +389,7 @@ contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
     .prepare(
       `UPDATE contratos SET estado = 'firmado', firmado_en = datetime('now'), firma_nombre = ?,
          firma_cedula = ?, firma_correo = ?, firma_celular = ?, firma_ip = ?, firma_aparato = ?,
-         firma_imagen = ?, visto_en = COALESCE(visto_en, datetime('now')), actualizado_en = datetime('now')
+         firma_imagen = ?, firma_empresa = ?, firma_rif = ?, visto_en = COALESCE(visto_en, datetime('now')), actualizado_en = datetime('now')
        WHERE id = ? AND estado IN ('enviado', 'visto') AND huella = ?`,
     )
     .bind(
@@ -391,6 +400,8 @@ contratos.post('/contratos/:token/firmar', limiteFirmar, async (c) => {
       ip,
       aparato,
       clave,
+      cuerpo.empresa || null,
+      cuerpo.rif.toUpperCase() || null,
       f.id,
       cuerpo.huella,
     )
@@ -444,6 +455,8 @@ const detalleAdmin = async (f: FilaContrato) => ({
         celular: f.firma_celular,
         ip: f.firma_ip,
         aparato: f.firma_aparato,
+        empresa: f.firma_empresa,
+        rif: f.firma_rif,
         en: f.firmado_en,
       }
     : null,

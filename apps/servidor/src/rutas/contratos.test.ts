@@ -126,6 +126,29 @@ describe('C-CONTRATO-FIRMA: contratos de zona firmados en línea', () => {
     expect(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0, 5))).toBe('%PDF-');
   });
 
+  it('firma con la empresa que designa el Gerente: nombre y RIF guardados; empresa sin RIF se rechaza', async () => {
+    const { m, id, token } = await preparar();
+    const vista = await m.llamar('GET', `/datos/contratos/${token}`);
+    const base = { ...FIRMANTE, huella: vista.datos.contrato.huella, firma: firmaPng() };
+    const sinRif = await m.llamar('POST', `/datos/contratos/${token}/firmar`, { ...base, empresa: 'Empresa Ejemplo' });
+    expect(sinRif.estado).toBe(400);
+    expect(sinRif.datos.campo).toBe('rif');
+    expect((await fila(m, id))?.estado).toBe('visto');
+    const r = await m.llamar('POST', `/datos/contratos/${token}/firmar`, {
+      ...base,
+      empresa: 'Empresa Ejemplo',
+      rif: 'j-12345678-9',
+    });
+    expect(r.estado).toBe(200);
+    const f = await fila(m, id);
+    expect(f?.firma_empresa).toBe('Empresa Ejemplo');
+    expect(f?.firma_rif).toBe('J-12345678-9');
+    // Lo firmado no cambia: la empresa queda protegida igual que el resto de la firma.
+    await expect(
+      m.DB.prepare("UPDATE contratos SET firma_empresa = 'Otra' WHERE id = ?").bind(id).run(),
+    ).rejects.toThrow(/contrato_firmado_no_se_edita/);
+  });
+
   it('firmar dos veces da un error claro y no cambia nada', async () => {
     const { m, id, token } = await preparar();
     expect((await firmar(m, token)).estado).toBe(200);

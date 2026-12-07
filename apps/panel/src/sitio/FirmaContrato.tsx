@@ -55,6 +55,12 @@ const T = {
     nombre: 'Nombre y apellido',
     cedula: 'Cédula o documento de identidad',
     cedulaEjemplo: 'V-12345678',
+    empresa: 'Empresa que firma contigo (opcional)',
+    empresaAyuda: 'Si firmas también con tu empresa, escribe su nombre y su RIF.',
+    empresaEjemplo: 'Nombre de la empresa',
+    rif: 'RIF de la empresa',
+    rifEjemplo: 'J-12345678-9',
+    sinRif: 'Escribe el RIF de la empresa.',
     correo: 'Correo',
     celular: 'Celular',
     celularEjemplo: '+58 412 0000000',
@@ -98,6 +104,12 @@ const T = {
     nombre: 'Full name',
     cedula: 'ID number',
     cedulaEjemplo: 'ID number',
+    empresa: 'Company signing with you (optional)',
+    empresaAyuda: 'If you also sign on behalf of your company, enter its name and tax ID.',
+    empresaEjemplo: 'Company name',
+    rif: 'Company tax ID',
+    rifEjemplo: 'Tax ID',
+    sinRif: 'Enter the company tax ID.',
     correo: 'Email',
     celular: 'Mobile number',
     celularEjemplo: '+1 248 000 0000',
@@ -127,7 +139,7 @@ const T = {
   },
 } as const;
 
-const INICIAL = { nombre: '', cedula: '', correo: '', celular: '', acepta: '' };
+const INICIAL = { nombre: '', cedula: '', correo: '', celular: '', empresa: '', rif: '', acepta: '' };
 type Campo = keyof typeof INICIAL | 'firma';
 
 /** La fecha de la base («2026-12-06 20:31:00», UTC) en la hora y el idioma de quien mira. */
@@ -319,6 +331,7 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
     poner('cedula', errorCasilla('documento', v.cedula, { idioma, pais }));
     poner('correo', errorCasilla('correo', v.correo, { idioma }));
     poner('celular', errorCasilla('celular', v.celular, { idioma, pais }));
+    if (v.empresa.trim() && !v.rif.trim()) e.rif = t.sinRif;
     if (!hayFirma) e.firma = t.sinFirma;
     if (v.acepta !== 'si') e.acepta = t.noAcepta;
     return e;
@@ -330,7 +343,7 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
     setGeneral('');
     const locales = revisar();
     setErrores(locales);
-    const orden: Campo[] = ['nombre', 'cedula', 'correo', 'celular', 'firma', 'acepta'];
+    const orden: Campo[] = ['nombre', 'cedula', 'correo', 'celular', 'empresa', 'rif', 'firma', 'acepta'];
     const primero = orden.find((c) => new Map(Object.entries(locales)).get(c));
     if (primero) {
       setGeneral(t.revisa);
@@ -347,6 +360,8 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
           cedula: v.cedula,
           correo: v.correo,
           celular: v.celular,
+          empresa: v.empresa,
+          rif: v.rif,
           acepta: true,
           huella: contrato.huella,
           firma: lienzo.current?.toDataURL('image/png') ?? '',
@@ -492,6 +507,19 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
               aceptar={(c) => cambiar('correo', c)}
             />
             {aviso('correo')}
+          </div>
+          <div className="contrato-dos">
+            <div className="campo">
+              <label htmlFor={`${id}-empresa`}>{t.empresa}</label>
+              <small className="contrato-ayuda">{t.empresaAyuda}</small>
+              <input {...props('empresa')} autoComplete="organization" placeholder={t.empresaEjemplo} />
+              {aviso('empresa')}
+            </div>
+            <div className="campo">
+              <label htmlFor={`${id}-rif`}>{t.rif}</label>
+              <input {...props('rif')} autoCapitalize="characters" placeholder={t.rifEjemplo} />
+              {aviso('rif')}
+            </div>
           </div>
           <div className="campo">
             <label htmlFor={`${id}-firma`}>{t.firma}</label>

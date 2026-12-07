@@ -3,6 +3,7 @@
  * la sección del panel). Se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_CONTRATOS: [string, string][] = [
+  ['Escribe el RIF de la empresa.', 'Enter the company tax ID.'],
   [
     'Este enlace de contrato no existe o ya no está activo.',
     'This agreement link does not exist or is no longer active.',

@@ -4310,6 +4310,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "firma_celular",
     "firma_ip",
     "firma_aparato",
+    "firma_empresa",
+    "firma_rif",
     "firma_imagen",
     "contrafirmado_en",
     "contrafirma_por",

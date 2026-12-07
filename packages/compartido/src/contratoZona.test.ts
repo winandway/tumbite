@@ -55,6 +55,28 @@ describe('C-CONTRATO-FIRMA: plantilla del contrato de Gerente de Zona', () => {
       expect(texto).toMatch(idioma === 'es' ? /según los datos que Divoox comparta por escrito/ : /shares in writing/);
     });
 
+    it(`${idioma}: orden de Richard (6 dic): merchandising aparte, reporte de operación, licencia de marca y empresa designada`, () => {
+      const es = idioma === 'es';
+      // Partes: el Gerente y/o la empresa que designe, con su nombre y RIF en las firmas.
+      expect(texto).toMatch(es ? /Gerente Ejemplo y\/o la empresa que él designe/ : /Gerente Ejemplo and\/or the company he or she designates/);
+      expect(texto).toContain('RIF');
+      // Cláusula 2: el merchandising lo paga el Gerente y no pasa por Divoox.
+      expect(texto).toMatch(es ? /no pasa por Divoox ni Divoox rinde cuentas/ : /does not go through Divoox, nor does Divoox account for it/);
+      expect(texto).toMatch(es ? /gastos de operación de la campaña/ : /operating expenses/);
+      // Cláusula 7: el reporte no habla de merchandising y sí de los gastos de operación.
+      const c7 = texto.split(es ? '## 7.' : '## 7.')[1]?.split('## 8.')[0] ?? '';
+      expect(c7).not.toMatch(/merchandis/i);
+      expect(c7).toMatch(es ? /servidores, bases de datos, mantenimiento de las apps/ : /servers, databases, app maintenance/);
+      // Cláusula 9: licencia de uso en todo el estado, no la propiedad, mientras sea Gerente.
+      const c9 = texto.split('## 9.')[1]?.split('## 10.')[0] ?? '';
+      expect(c9).toMatch(es ? /cede .*el derecho de uso/ : /grants .*the right to use/);
+      expect(c9).toMatch(es ? /en todo el estado Estado Ejemplo, incluida toda la ciudad de Ciudad Ejemplo/ : /throughout the state of Estado Ejemplo, including the entire city of Ciudad Ejemplo/);
+      expect(c9).toMatch(es ? /licencia de uso: la propiedad de la marca sigue siendo de Windoce LLC/ : /license to use: ownership of the brand remains with Windoce LLC/);
+      expect(c9).toMatch(es ? /cajas de moto; rotulado y ploteo de motos, carros y camionetas/ : /motorcycle delivery boxes/);
+      expect(c9).toMatch(es ? /logos oficiales/ : /official logos/);
+      expect(c9).toMatch(es ? /termina únicamente cuando deje de ser Gerente de Zona/ : /ends only when he or she stops being the Zone Manager/);
+    });
+
     it(`${idioma}: título y doce cláusulas para pintar`, () => {
       const b = bloquesContrato(texto);
       expect(b[0]?.tipo).toBe('titulo');

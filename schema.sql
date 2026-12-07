@@ -6533,6 +6533,8 @@ CREATE TABLE IF NOT EXISTS contratos (
   firma_celular TEXT,
   firma_ip TEXT,
   firma_aparato TEXT,
+  firma_empresa TEXT,
+  firma_rif TEXT,
   firma_imagen TEXT,
   contrafirmado_en TEXT,
   contrafirma_por TEXT,

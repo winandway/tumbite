@@ -12,7 +12,7 @@ const FIRMADO = "OLD.estado IN ('firmado', 'contrafirmado', 'alterado')";
 export const ESQUEMA_CONTRATOS: readonly string[] = [
   `CREATE TRIGGER IF NOT EXISTS contratos_firmado_inmutable
    BEFORE UPDATE OF texto_final, huella, datos, plantilla, zona_id, firmado_en, firma_nombre,
-     firma_cedula, firma_correo, firma_celular, firma_ip, firma_aparato, firma_imagen ON contratos
+     firma_cedula, firma_correo, firma_celular, firma_ip, firma_aparato, firma_imagen, firma_empresa, firma_rif ON contratos
    WHEN ${FIRMADO}
      AND (NEW.texto_final IS NOT OLD.texto_final OR NEW.huella IS NOT OLD.huella
        OR NEW.datos IS NOT OLD.datos OR NEW.plantilla IS NOT OLD.plantilla
@@ -20,7 +20,8 @@ export const ESQUEMA_CONTRATOS: readonly string[] = [
        OR NEW.firma_nombre IS NOT OLD.firma_nombre OR NEW.firma_cedula IS NOT OLD.firma_cedula
        OR NEW.firma_correo IS NOT OLD.firma_correo OR NEW.firma_celular IS NOT OLD.firma_celular
        OR NEW.firma_ip IS NOT OLD.firma_ip OR NEW.firma_aparato IS NOT OLD.firma_aparato
-       OR NEW.firma_imagen IS NOT OLD.firma_imagen)
+       OR NEW.firma_imagen IS NOT OLD.firma_imagen
+       OR NEW.firma_empresa IS NOT OLD.firma_empresa OR NEW.firma_rif IS NOT OLD.firma_rif)
    BEGIN SELECT RAISE(ABORT, 'contrato_firmado_no_se_edita'); END`,
   `CREATE TRIGGER IF NOT EXISTS contratos_firmado_no_vuelve
    BEFORE UPDATE OF estado ON contratos

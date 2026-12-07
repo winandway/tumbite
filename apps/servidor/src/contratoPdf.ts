@@ -27,6 +27,9 @@ export type DatosPdfContrato = {
     fecha: string;
     ip: string;
     aparato: string;
+    /** Empresa que el Gerente designa para firmar con él, y su RIF (opcionales). */
+    empresa?: string;
+    rif?: string;
     imagen: Uint8Array | null;
   } | null;
   contrafirma?: { nombre: string; fecha: string } | null;
@@ -57,6 +60,8 @@ const T = {
     firma: 'Firma',
     nombre: 'Nombre y apellido',
     cedula: 'Cédula o documento',
+    empresaGerente: 'Empresa designada (si firma con su empresa)',
+    rif: 'RIF de la empresa',
     correo: 'Correo',
     celular: 'Celular',
     fecha: 'Fecha y hora',
@@ -79,6 +84,8 @@ const T = {
     firma: 'Signature',
     nombre: 'Full name',
     cedula: 'ID number',
+    empresaGerente: 'Designated company (if signing with a company)',
+    rif: 'Company tax ID (RIF)',
     correo: 'Email',
     celular: 'Mobile',
     fecha: 'Date and time',
@@ -288,6 +295,10 @@ export async function pdfContrato(d: DatosPdfContrato, modo: 'firmado' | 'a-mano
     dato(l, t.cedula, f.cedula, titulo, sub);
     dato(l, t.correo, f.correo, titulo, sub);
     dato(l, t.celular, f.celular, titulo, sub);
+    if (f.empresa) {
+      dato(l, t.empresaGerente, f.empresa, titulo, sub);
+      dato(l, t.rif, f.rif ?? '', titulo, sub);
+    }
     dato(l, t.fecha, `${f.fecha} UTC`, titulo, sub);
     dato(l, t.ip, f.ip, titulo, sub);
     dato(l, t.aparato, f.aparato, titulo, sub);
@@ -295,6 +306,8 @@ export async function pdfContrato(d: DatosPdfContrato, modo: 'firmado' | 'a-mano
     rayaFirma(l, t.firma, titulo, sub);
     rayaFirma(l, `${t.nombre}: ${d.gerenteNombre}`, titulo, sub);
     rayaFirma(l, t.cedula, titulo, sub);
+    rayaFirma(l, t.empresaGerente, titulo, sub);
+    rayaFirma(l, t.rif, titulo, sub);
     rayaFirma(l, t.fechaMano, titulo, sub);
   }
 
