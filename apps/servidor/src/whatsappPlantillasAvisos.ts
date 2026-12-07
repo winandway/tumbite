@@ -104,6 +104,7 @@ export const AVISO = {
   ciudadAbierta: 'divoox_ciudad_abierta',
   // C-CODIGO-LLEGA: a quien no confirmó su celular, el enlace que abre la pantalla de confirmarlo.
   verificarCelular: 'divoox_verificar_celular',
+  confirmarCuenta: 'divoox_confirmar_cuenta',
   // C-PLANTILLA-UTILITY (6 dic 2026): las variantes transaccionales que reemplazan a las que Meta pasó a
   // marketing o que llevaban una palabra prohibida. Se usan apenas Meta las aprueba como UTILITY.
   metaCumplida: 'divoox_driver_meta_cumplida',
@@ -556,6 +557,32 @@ const PARES: readonly Par[] = [
       },
     },
   ),
+  // La variante que Meta sí aprobó como UTILITY en los dos idiomas (7 dic 2026): la vieja en español
+  // quedó como promoción y el botón del equipo no mandaba nada.
+  par(
+    AVISO.confirmarCuenta,
+    'cuenta',
+    {
+      cuerpo:
+        'Hola {{1}}, tu cuenta Divoox está casi lista. Falta confirmar este celular para completar tu registro.',
+      ejemplos: ['María'],
+      boton: {
+        texto: 'Confirmar celular',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, your Divoox account is almost ready. Confirm this phone number to complete your sign-up.',
+      ejemplos: ['Maria'],
+      boton: {
+        texto: 'Confirm phone',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+  ),
 ];
 
 /**
@@ -567,6 +594,7 @@ const PARES: readonly Par[] = [
 export const REEMPLAZO_UTILITY: Readonly<Partial<Record<NombreAviso, NombreAviso>>> = {
   [AVISO.bonoMeta]: AVISO.metaCumplida,
   [AVISO.ciudadAbierta]: AVISO.avisoCiudadPedido,
+  [AVISO.verificarCelular]: AVISO.confirmarCuenta,
 };
 
 /**
