@@ -126,17 +126,21 @@ async function pagina(idioma, ancho, conSesion) {
 async function guardar(buffer, nombre, idioma, publica) {
   if (publica) {
     // Las del celular van livianas (C-PAQUETE-DIETA: lo público tiene tope); la original queda aparte.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion de capturas
     fs.writeFileSync(join(ORIGINALES_PUBLICAS, `contrato-${nombre}-${idioma}.png`), buffer);
     const webp = await sharp(buffer)
       .resize({ width: 480 })
       .webp({ quality: 55, effort: 6 })
       .toBuffer();
     const destino = join(PUBLICAS, `contrato-${nombre}-${idioma}.webp`);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion de capturas
     fs.writeFileSync(destino, webp);
     console.log('captura pública:', destino.replace(`${RAIZ}/`, ''));
   } else {
     const webp = await sharp(buffer).webp({ quality: 82 }).toBuffer();
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion de capturas
     fs.writeFileSync(join(ORIGINALES_PRIVADAS, `contratos-${nombre}-${idioma}.png`), buffer);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion de capturas
     fs.writeFileSync(join(CAPTURAS_PRIVADAS, `contratos-${nombre}-${idioma}.webp`), webp);
     console.log('captura privada:', `contratos-${nombre}-${idioma}.webp`);
   }
@@ -167,7 +171,7 @@ async function dibujarFirma(p) {
 
 for (const idioma of ['en', 'es']) {
   const t = idioma === 'es';
-  const ej = EJEMPLO[idioma];
+  const ej = idioma === 'es' ? EJEMPLO.es : EJEMPLO.en;
 
   // 1. El superadmin crea el contrato desde la plantilla.
   const panel = await pagina(idioma, 1280, true);
@@ -215,12 +219,7 @@ for (const idioma of ['en', 'es']) {
   await dibujarFirma(cel.p);
   await cel.p.locator('.contrato-acepta input[type="checkbox"]').check();
   await cel.p.waitForTimeout(400);
-  await guardar(
-    await cel.p.locator('form.contrato-form').screenshot(),
-    'firmar',
-    idioma,
-    true,
-  );
+  await guardar(await cel.p.locator('form.contrato-form').screenshot(), 'firmar', idioma, true);
   await cel.p.getByRole('button', { name: t ? 'Firmar' : 'Sign', exact: true }).click();
   await cel.p
     .locator('.contrato-listo')

@@ -87,7 +87,12 @@ export function datosContratoNuevo(hoy: Date = new Date()): DatosContratoZona {
 /** Miles con punto en español y con coma en inglés; decimales solo si los hay. */
 function numero(n: number, idioma: 'es' | 'en'): string {
   const [entero = '0', dec] = (Math.round(n * 100) / 100).toFixed(2).split('.');
-  const miles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, idioma === 'es' ? '.' : ',');
+  const sep = idioma === 'es' ? '.' : ',';
+  let miles = '';
+  for (let i = 0; i < entero.length; i++) {
+    if (i > 0 && (entero.length - i) % 3 === 0) miles += sep;
+    miles += entero.charAt(i);
+  }
   return dec && dec !== '00' ? `${miles}${idioma === 'es' ? ',' : '.'}${dec}` : miles;
 }
 
@@ -132,10 +137,8 @@ export function fechaContrato(iso: string, idioma: 'es' | 'en'): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return iso;
   const [, a, mes, d] = m;
-  const nombre = MESES[idioma].at(Number(mes) - 1) ?? mes;
-  return idioma === 'es'
-    ? `${Number(d)} de ${nombre} de ${a}`
-    : `${nombre} ${Number(d)}, ${a}`;
+  const nombre = (idioma === 'es' ? MESES.es : MESES.en).at(Number(mes) - 1) ?? mes;
+  return idioma === 'es' ? `${Number(d)} de ${nombre} de ${a}` : `${nombre} ${Number(d)}, ${a}`;
 }
 
 /** El texto completo del contrato de Gerente de Zona, listo para mostrar, firmar y guardar. */

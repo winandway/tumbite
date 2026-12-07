@@ -45,10 +45,13 @@ const T = {
     etiqueta: 'Contrato privado',
     para: (n: string) => `Preparado para ${n}`,
     otroIdioma: (i: Idioma) =>
-      i === 'en' ? 'Este contrato está redactado en inglés.' : 'Este contrato está redactado en español.',
+      i === 'en'
+        ? 'Este contrato está redactado en inglés.'
+        : 'Este contrato está redactado en español.',
     leer: 'Lee el contrato completo antes de firmar.',
     firmar: 'Firmar el contrato',
-    firmarAyuda: 'Escribe tus datos tal como aparecen en tu documento de identidad y dibuja tu firma.',
+    firmarAyuda:
+      'Escribe tus datos tal como aparecen en tu documento de identidad y dibuja tu firma.',
     nombre: 'Nombre y apellido',
     cedula: 'Cédula o documento de identidad',
     cedulaEjemplo: 'V-12345678',
@@ -59,7 +62,8 @@ const T = {
     firmaAyuda: 'Dibuja tu firma dentro del recuadro con el dedo o con el mouse.',
     borrar: 'Borrar firma',
     sinFirma: 'Dibuja tu firma en el recuadro antes de firmar.',
-    acepto: 'Leí el contrato completo y acepto sus cláusulas. Entiendo que mi firma electrónica vale igual que mi firma a mano.',
+    acepto:
+      'Leí el contrato completo y acepto sus cláusulas. Entiendo que mi firma electrónica vale igual que mi firma a mano.',
     noAcepta: 'Marca «Leí y acepto» para firmar.',
     boton: 'Firmar',
     firmando: 'Firmando…',
@@ -67,11 +71,14 @@ const T = {
     recuperado: 'Recuperamos lo que estabas escribiendo.',
     empezar: 'Empezar de nuevo',
     listo: 'Contrato firmado',
-    listoTexto: (n: string, f: string) => `Firmado por ${n} el ${f}. Divoox te enviará por correo el PDF final cuando lo contrafirme.`,
-    contrafirmado: (f: string) => `Contrafirmado por Windoce LLC el ${f}. El contrato está completo.`,
+    listoTexto: (n: string, f: string) =>
+      `Firmado por ${n} el ${f}. Divoox te enviará por correo el PDF final cuando lo contrafirme.`,
+    contrafirmado: (f: string) =>
+      `Contrafirmado por Windoce LLC el ${f}. El contrato está completo.`,
     pdf: 'Descargar PDF firmado',
     aMano: 'Descargar para firmar a mano',
-    aManoAyuda: '¿Prefieres firmar en papel? Descarga la versión para firmar a mano, imprímela, fírmala y entrégala a Divoox.',
+    aManoAyuda:
+      '¿Prefieres firmar en papel? Descarga la versión para firmar a mano, imprímela, fírmala y entrégala a Divoox.',
     huella: 'Huella del texto (SHA-256)',
     privado: 'Este enlace es privado. No lo compartas.',
   },
@@ -82,7 +89,9 @@ const T = {
     etiqueta: 'Private agreement',
     para: (n: string) => `Prepared for ${n}`,
     otroIdioma: (i: Idioma) =>
-      i === 'es' ? 'This agreement is written in Spanish.' : 'This agreement is written in English.',
+      i === 'es'
+        ? 'This agreement is written in Spanish.'
+        : 'This agreement is written in English.',
     leer: 'Read the full agreement before signing.',
     firmar: 'Sign the agreement',
     firmarAyuda: 'Enter your details exactly as they appear on your ID and draw your signature.',
@@ -96,7 +105,8 @@ const T = {
     firmaAyuda: 'Draw your signature inside the box with your finger or your mouse.',
     borrar: 'Clear signature',
     sinFirma: 'Draw your signature in the box before signing.',
-    acepto: 'I have read the full agreement and accept its clauses. I understand my electronic signature is as valid as my handwritten signature.',
+    acepto:
+      'I have read the full agreement and accept its clauses. I understand my electronic signature is as valid as my handwritten signature.',
     noAcepta: 'Check “I have read and accept” to sign.',
     boton: 'Sign',
     firmando: 'Signing…',
@@ -104,11 +114,14 @@ const T = {
     recuperado: 'We restored what you were typing.',
     empezar: 'Start over',
     listo: 'Agreement signed',
-    listoTexto: (n: string, f: string) => `Signed by ${n} on ${f}. Divoox will email you the final PDF once it countersigns.`,
-    contrafirmado: (f: string) => `Countersigned by Windoce LLC on ${f}. The agreement is complete.`,
+    listoTexto: (n: string, f: string) =>
+      `Signed by ${n} on ${f}. Divoox will email you the final PDF once it countersigns.`,
+    contrafirmado: (f: string) =>
+      `Countersigned by Windoce LLC on ${f}. The agreement is complete.`,
     pdf: 'Download signed PDF',
     aMano: 'Download to sign by hand',
-    aManoAyuda: 'Prefer to sign on paper? Download the print-and-sign version, print it, sign it and deliver it to Divoox.',
+    aManoAyuda:
+      'Prefer to sign on paper? Download the print-and-sign version, print it, sign it and deliver it to Divoox.',
     huella: 'Text fingerprint (SHA-256)',
     privado: 'This link is private. Don’t share it.',
   },
@@ -299,6 +312,7 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
   const revisar = (): Partial<Record<Campo, string>> => {
     const e: Partial<Record<Campo, string>> = {};
     const poner = (c: Campo, m: string | null) => {
+      // eslint-disable-next-line security/detect-object-injection -- c es una de las casillas fijas del formulario
       if (m) e[c] = m;
     };
     poner('nombre', errorCasilla('nombreCompleto', v.nombre, { idioma }));
@@ -376,7 +390,9 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
         <Icono nombre="proteccion" tamano={16} /> {t.etiqueta}
       </p>
       <p className="contrato-para">{t.para(contrato.gerenteNombre)}</p>
-      {contrato.idioma !== idioma && <p className="contrato-nota">{t.otroIdioma(contrato.idioma)}</p>}
+      {contrato.idioma !== idioma && (
+        <p className="contrato-nota">{t.otroIdioma(contrato.idioma)}</p>
+      )}
 
       {firmado && (
         <section className="contrato-listo" role="status">
@@ -384,9 +400,14 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
           <div>
             <h2>{t.listo}</h2>
             <p>
-              {t.listoTexto(contrato.firmaNombre ?? contrato.gerenteNombre, fechaLocal(contrato.firmadoEn ?? '', idioma))}
+              {t.listoTexto(
+                contrato.firmaNombre ?? contrato.gerenteNombre,
+                fechaLocal(contrato.firmadoEn ?? '', idioma),
+              )}
             </p>
-            {contrato.contrafirmadoEn && <p>{t.contrafirmado(fechaLocal(contrato.contrafirmadoEn, idioma))}</p>}
+            {contrato.contrafirmadoEn && (
+              <p>{t.contrafirmado(fechaLocal(contrato.contrafirmadoEn, idioma))}</p>
+            )}
             <a className="boton" href={`${base}/pdf`} download>
               {t.pdf}
             </a>
@@ -425,13 +446,22 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
           )}
           <div className="campo">
             <label htmlFor={`${id}-nombre`}>{t.nombre}</label>
-            <input {...props('nombre')} autoComplete="name" autoCapitalize="words" placeholder={t.nombre} />
+            <input
+              {...props('nombre')}
+              autoComplete="name"
+              autoCapitalize="words"
+              placeholder={t.nombre}
+            />
             {aviso('nombre')}
           </div>
           <div className="contrato-dos">
             <div className="campo">
               <label htmlFor={`${id}-cedula`}>{t.cedula}</label>
-              <input {...props('cedula')} autoCapitalize="characters" placeholder={t.cedulaEjemplo} />
+              <input
+                {...props('cedula')}
+                autoCapitalize="characters"
+                placeholder={t.cedulaEjemplo}
+              />
               {aviso('cedula')}
             </div>
             <div className="campo">
@@ -456,7 +486,11 @@ export function FirmaContrato({ token, idioma }: { token: string; idioma: Idioma
               autoCapitalize="none"
               placeholder={correoEjemplo(idioma)}
             />
-            <SugerenciaCorreo correo={v.correo} idioma={idioma} aceptar={(c) => cambiar('correo', c)} />
+            <SugerenciaCorreo
+              correo={v.correo}
+              idioma={idioma}
+              aceptar={(c) => cambiar('correo', c)}
+            />
             {aviso('correo')}
           </div>
           <div className="campo">
