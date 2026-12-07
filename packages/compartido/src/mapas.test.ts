@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { appsDeMapa } from './mapas';
+import { appPreferida, appsDeMapa, leerPreferenciaMapa, preferenciasDe } from './mapas';
 
 /** C-ELEGIR-MAPAS (todos los países): el repartidor elige con qué app navega, también en comida. */
 describe('apps de mapas para «Cómo llegar»', () => {
@@ -37,5 +37,19 @@ describe('apps de mapas para «Cómo llegar»', () => {
       return /maps\.apple\.com|google\.com\/maps\/dir|waze\.com\/ul/.test(readFileSync(f, 'utf8'));
     });
     expect(sueltos.map((f) => f.slice(raiz.length + 1))).toEqual([]);
+  });
+
+  it('C-NAVEGAR-CON-SU-APP: con su app guardada abre esa directo; sin nada, la lista', () => {
+    const apps = appsDeMapa('android', { lat: 1, lng: 2 });
+    expect(appPreferida(apps, 'waze')?.id).toBe('waze');
+    expect(appPreferida(apps, 'google')?.id).toBe('google');
+    expect(appPreferida(apps, 'preguntar')).toBeNull();
+    // Apple Maps guardado en un Android (cambió de teléfono): la lista, nunca un enlace roto.
+    expect(appPreferida(apps, 'apple')).toBeNull();
+    expect(leerPreferenciaMapa('waze')).toBe('waze');
+    expect(leerPreferenciaMapa('cualquier cosa')).toBe('preguntar');
+    expect(leerPreferenciaMapa(null)).toBe('preguntar');
+    expect(preferenciasDe('android')).toEqual(['google', 'waze', 'preguntar']);
+    expect(preferenciasDe('ios')).toEqual(['google', 'waze', 'apple', 'preguntar']);
   });
 });

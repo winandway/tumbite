@@ -3,13 +3,15 @@ import { Pressable, View } from 'react-native';
 import { enIdiomaDireccion } from '@tumbite/compartido';
 import { C, Text, URL_SERVIDOR, abrirPagina, e, useSesion } from '@tumbite/movil';
 import { ChatSoporteApp } from './ChatSoporteApp';
+import { PasosMapaSinSenal } from '../mapaSinSenal/TarjetaMapaSinSenal';
+import { textosMapaSinSenal } from '../mapaSinSenal/logica';
 import { textosSoporte } from './textos';
 
 /**
  * Ayuda de Divoox Driver (C-CAMILA-CHAT, 17 nov 2026) — todos los países. Desde el
  * menú: «Habla con soporte» (el chat con Camila), «Mis casos y reportes» y las guías de Docs.
  */
-type Parte = 'menu' | 'chat';
+type Parte = 'menu' | 'chat' | 'mapa';
 
 export function AyudaDriver({
   alCasos,
@@ -21,6 +23,7 @@ export function AyudaDriver({
 }) {
   const { idioma } = useSesion();
   const t = textosSoporte(idioma);
+  const tm = textosMapaSinSenal(idioma);
   const [parte, setParte] = useState<Parte>(inicial);
 
   const volver = (
@@ -37,6 +40,25 @@ export function AyudaDriver({
       <View>
         {volver}
         <ChatSoporteApp />
+      </View>
+    );
+
+  // C-MAPA-SIN-SENAL: los mismos pasos de la tarjeta del inicio, siempre a mano en Ayuda.
+  if (parte === 'mapa')
+    return (
+      <View>
+        {volver}
+        <View style={{ padding: 16, gap: 12 }} testID="ayuda-mapa-sin-senal-pasos">
+          <Text
+            accessibilityRole="header"
+            style={{ fontWeight: '800', fontSize: 20, color: C.secundario, lineHeight: 26 }}
+          >
+            {tm.titulo}
+          </Text>
+          <View style={e.tarjeta}>
+            <PasosMapaSinSenal />
+          </View>
+        </View>
       </View>
     );
 
@@ -77,6 +99,7 @@ export function AyudaDriver({
       <View style={[e.tarjeta, { paddingVertical: 2 }]}>
         {fila(t.hablar, t.hablarDetalle, () => setParte('chat'), 'ayuda-hablar')}
         {fila(t.casos, t.casosDetalle, alCasos, 'ayuda-casos')}
+        {fila(tm.enAyuda, tm.enAyudaDetalle, () => setParte('mapa'), 'ayuda-mapa-sin-senal')}
         {fila(
           t.guias,
           t.guiasDetalle,
