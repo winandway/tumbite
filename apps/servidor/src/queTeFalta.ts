@@ -2,7 +2,6 @@ import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
-import { comisionTipicaComida } from './internacional/cobroDirecto';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { saldoLibro } from './internacional/libro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';

@@ -111,7 +111,9 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
   });
 
   it('con menos de 3 lugares libres después de podar, alarma (solo si todos son de menos de tres horas)', () => {
-    const vivos = Array.from({ length: 14 }, (_, i) => aviso(`divoox-preview-r${i}`, AHORA - 600 - i));
+    const vivos = Array.from({ length: 14 }, (_, i) =>
+      aviso(`divoox-preview-r${i}`, AHORA - 600 - i),
+    );
     const p = r.planPodaAvisos(vivos, {
       vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
       ahora: AHORA,

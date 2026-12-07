@@ -155,7 +155,14 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
   },
   contracts: {
     es: ['contratos', 'contrato de zona', 'firmar contrato', 'firma', 'gerente de zona', 'acuerdo'],
-    en: ['agreements', 'contracts', 'zone agreement', 'sign agreement', 'signature', 'zone manager'],
+    en: [
+      'agreements',
+      'contracts',
+      'zone agreement',
+      'sign agreement',
+      'signature',
+      'zone manager',
+    ],
   },
   'zone-managers': {
     es: [
