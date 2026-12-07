@@ -9588,3 +9588,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - No quitar `exigirViajeSuyo` / `miOperacion` / el código `viaje_no_es_tuyo`: Driver lo usa para poner la pantalla roja.
 - No cambiar los nombres de plantillas `divoox_driver_sigues_en_camino` y `divoox_driver_carrera_ya_no_es_tuya` (Meta las aprueba por nombre). Las viejas `divoox_driver_sin_ubicacion` y `divoox_driver_viaje_quitado` quedan retiradas.
 - No meter la pantalla roja dentro de la hoja ni en un Modal: va por encima de todo, antes del aviso de IA.
+
+## C-GUIA-CAPTURA-CON-GUION — toda captura de la ayuda interna sale de un guion del repositorio (6 dic 2026, Gerencia) — todos los países
+
+- Qué se rompió: la guía interna «support-ticket-account» nombró las capturas `soporte-ticket-cuenta-<es|en>.webp` (commit 1e8fdc9963) sin un guion que las sacara. La sesión que la hizo ya no estaba, faltaban los archivos, y el guion que sube la ayuda (`scripts/docs/subir-ayuda-interna.mjs`) se frenaba para todos.
+- Qué se hizo: `scripts/recorrido/capturas-soporte-ticket.mjs` saca las dos contra un servidor local, con datos neutros y sin ningún lugar real: Ana Ejemplo, «Tu zona» en español y «Your area» en inglés. El guion falla si la captura nombra una ciudad, estado o zona real (su lista fija más las zonas de la base local), y la guía tampoco nombra lugares en sus ejemplos (C-DOCS-SIN-DATOS-REALES, corrección de Gerencia del mismo día). Comprueba la franja de la cuenta, la nota de después, la etiqueta de la lista de espera y «Mejorar redacción». Ayuda subida a pruebas y producción.
+- Candado: `apps/servidor/src/ayudaInterna/guionCapturas.test.ts`. Toda captura de `CAPTURAS_AYUDA` tiene que salir de un guion en scripts/ o e2e/: el nombre entero, o el armado `` `prefijo-${…}` `` con el resto como texto. Las viejas sin guion están en `SIN_GUION_ANTERIORES`, que solo se achica (la prueba también falla si una ganó su guion y sigue en la lista). Rojo comprobado quitando el guion nuevo.
+- No tocar: no agregar capturas nuevas a esa lista; una captura nueva va con su guion en el mismo cambio.
