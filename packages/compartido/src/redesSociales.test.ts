@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { REDES_SOCIALES, TEXTOS_REDES } from './redesSociales';
 
 /**
@@ -12,6 +12,14 @@ const RAIZ = join(__dirname, '..', '..', '..');
 const leer = (...p: string[]) => readFileSync(join(RAIZ, ...p), 'utf8');
 
 describe('C-REDES-SOCIALES: redes sociales de Divoox', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('están las cuatro redes, cada una con su dirección https de su propio dominio', () => {
     expect(REDES_SOCIALES.map((r) => r.id)).toEqual(['facebook', 'instagram', 'tiktok', 'youtube']);
     for (const red of REDES_SOCIALES) {
@@ -41,7 +49,7 @@ describe('C-REDES-SOCIALES: redes sociales de Divoox', () => {
       '<SiguenosPie idioma={idioma} />',
     );
     expect(leer('apps', 'panel', 'src', 'sitio', 'Landing.tsx')).toContain(
-      '<FranjaVideos idioma={idioma} />',
+      '<FranjaVideos idioma={idioma} ahora={ahora} />',
     );
     const css = leer('apps', 'panel', 'src', 'estilos.css');
     expect(css).toMatch(/\.redes \.red \{[^}]*width: 44px;[^}]*height: 44px;/);

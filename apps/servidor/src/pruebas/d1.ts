@@ -21,6 +21,12 @@ export function crearBasePruebas(archivo?: string): D1Database {
       'utf8',
     );
     db.exec(schema);
+    // C-FIN-BONO-12DIC: las pruebas crean cuentas con la hora REAL; sin esto, desde el 12 dic 2026 todas
+    // las pruebas del regalo de bienvenida verían el corte. Las del corte (finBono.test.ts) borran esta
+    // fila y usan la fecha de fábrica.
+    db.exec(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('bono_bienvenida_fin_clientes', '2999-01-01 00:00:00')",
+    );
   }
 
   function sentencia(sql: string, valores: unknown[] = []) {

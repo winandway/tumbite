@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { VIDEOS_PUBLICADOS, videoDeGuia } from '@tumbite/compartido';
 import { conVideoRecomendado } from './redes';
 
@@ -12,6 +12,14 @@ const TUCANI = 'https://www.youtube.com/shorts/CszqeQLFHmU';
 const GENERAL = 'https://www.youtube.com/shorts/G3A3HVCeaNM';
 
 describe('C-VIDEO-CIUDAD · el video de una ciudad, solo para esa ciudad', () => {
+  // C-FIN-BONO-12DIC: estas piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; la regla de la ciudad se prueba con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('sin ciudad (Docs y quien no dijo dónde vive): el general, nunca el de Tucaní', () => {
     expect(videoDeGuia('ordering/ride-moto')?.id).toBe('first-ride-gift');
     expect(conVideoRecomendado(`Abre Moto.\n\n${GUIA_MOTO}`, 'es')).toContain(GENERAL);

@@ -5,6 +5,7 @@ import { nuevoId } from './cripto';
 import { ErrorDatos } from './validar';
 import { paisDeZona } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
+import { type CorteBono, bonoCerradoPara, corteBono, motivoFinBono } from './finBono';
 
 /**
  * C-SALDO-CONDUCTOR (17 nov 2026, piloto de El Vigía y Tucaní) — todos los países con prepago.
@@ -153,6 +154,18 @@ export async function cargarSaldoConductor(
   // dado a mano ES el bono de bienvenida. Se guarda como tal (`regalo_nuevo`), y la regla de la base
   // (un `regalo_nuevo` por conductor) no deja dar un segundo por ningún camino.
   const esBono = esMotivoRegaloArranque(p.motivo);
+  if (esBono) {
+    const u = await db
+      .prepare('SELECT creado_en FROM usuarios WHERE id = ?')
+      .bind(p.conductorId)
+      .first<{ creado_en: string | null }>();
+    if (await bonoCerradoPara(db, 'conductores', u?.creado_en))
+      throw new ErrorDatos(
+        'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
+        'motivo',
+        409,
+      );
+  }
   const res = await db.batch(
     sentenciasCarga(db, {
       id,
@@ -205,7 +218,8 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
     .prepare(
       `SELECT g.monto, g.presupuesto, ${SQL_DADO} AS dado,
               EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
-              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
          FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
     )
     .bind(cuenta.zonaId, conductorId)
@@ -215,8 +229,11 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
       dado: number;
       ya: number;
       nuevo: number | null;
+      creado: string | null;
     }>();
   if (!g || Number(g.ya) === 1 || Number(g.nuevo) !== 1) return 0;
+  // C-FIN-BONO-12DIC: tras el corte no se le dice que sus 5 $ lo esperan.
+  if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   return Math.max(
     0,
     Math.min(
@@ -257,7 +274,8 @@ export async function darRegaloConductorNuevo(
     .prepare(
       `SELECT g.monto, g.presupuesto, g.tope_diario, ${SQL_DADO} AS dado, ${SQL_DADO_24H} AS dado_24h,
               EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
-              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
          FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
     )
     .bind(cuenta.zonaId, conductorId)
@@ -269,10 +287,13 @@ export async function darRegaloConductorNuevo(
       dado_24h: number;
       ya: number;
       nuevo: number | null;
+      creado: string | null;
     }>();
   // Solo conductores NUEVOS: cuentas creadas desde que la ciudad encendió el regalo. Encenderlo no
   // le regala a quien ya estaba registrado.
   if (!g || Number(g.ya) === 1 || (!manual && Number(g.nuevo) !== 1)) return 0;
+  // C-FIN-BONO-12DIC: ni solo ni a mano para una cuenta creada desde el corte (o con el plazo vencido).
+  if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   const monto = Math.min(
     Number(g.monto),
     topesSaldoDe(cuenta.moneda).regaloNuevoMaximo,
@@ -624,6 +645,7 @@ export const bonoSql = (usuario: string, zona: string) => `json_object(
     'monedaDado', (SELECT c.moneda FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'motivoDado', (SELECT c.motivo FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'zona', ${zona},
+    'creado', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}),
     'ciudad', json((SELECT json_object('activo', g.activo, 'monto', g.monto, 'restante', g.presupuesto - ${SQL_DADO},
         'topeDia', g.tope_diario, 'dado24h', ${SQL_DADO_24H},
         'nueva', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}) >= COALESCE(g.encendido_en, g.actualizado_en))
@@ -635,6 +657,7 @@ type DatosBono = {
   monedaDado: string | null;
   motivoDado: string | null;
   zona: string | null;
+  creado?: string | null;
   ciudad: {
     activo: number;
     monto: number;
@@ -646,7 +669,12 @@ type DatosBono = {
 };
 
 /** El estado del bono a partir de la columna de `bonoSql` y la moneda del saldo de su ciudad. */
-export function leerBono(texto: unknown, moneda: string): BonoBienvenida {
+export function leerBono(
+  texto: unknown,
+  moneda: string,
+  /** C-FIN-BONO-12DIC: el plazo de gracia de la configuración (`corteBono`). */
+  corte: CorteBono = { fin: null, gracia: null },
+): BonoBienvenida {
   let d: DatosBono;
   try {
     d = (typeof texto === 'string' ? JSON.parse(texto) : texto) as DatosBono;
@@ -661,6 +689,9 @@ export function leerBono(texto: unknown, moneda: string): BonoBienvenida {
       fecha: d.dadoEn ?? '',
       manual: /equipo/i.test(d.motivoDado ?? ''),
     };
+  // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido).
+  const fin = motivoFinBono(d?.creado, corte);
+  if (fin) return { estado: 'sin_derecho', motivo: fin };
   if (!d?.zona) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
   const g = d.ciudad;
   if (!g) return { estado: 'sin_derecho', motivo: 'ciudad_sin_bono' };
@@ -692,7 +723,7 @@ export async function bonoBienvenidaDe(
   if (!f) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
   const zona = (JSON.parse(f.bono) as DatosBono).zona;
   const moneda = zona ? (await paisDeZona(db, zona)).moneda : 'USD';
-  return leerBono(f.bono, moneda);
+  return leerBono(f.bono, moneda, await corteBono(db, 'conductores'));
 }
 
 /** C-BONO-VISIBLE: el bono de los conductores de una página de Verificaciones (una lectura). */
@@ -713,6 +744,7 @@ export async function bonosDeVarios(
     .bind(JSON.stringify(ids))
     .all<{ id: string; rol: string; bono: string }>();
   const monedas = new Map<string, string>();
+  const corte = await corteBono(db, 'conductores');
   for (const f of results) {
     if (f.rol !== 'repartidor') continue;
     const zona = (JSON.parse(f.bono) as DatosBono).zona;
@@ -721,7 +753,7 @@ export async function bonosDeVarios(
       moneda = monedas.get(zona) ?? (await paisDeZona(db, zona)).moneda;
       monedas.set(zona, moneda);
     }
-    salida.set(f.id, leerBono(f.bono, moneda));
+    salida.set(f.id, leerBono(f.bono, moneda, corte));
   }
   return salida;
 }
