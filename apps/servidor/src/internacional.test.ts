@@ -933,9 +933,10 @@ describe('pago de la comida en el local y casos límite (C-COBRO-DIRECTO-LOCAL)'
     expect(ev?.detalle).toMatch(/pago \+150 · ticket \+300/);
   });
 
-  it('cancelación ANTES de comprar: solo vuelve la reserva; DESPUÉS de comprar: la comida queda como pérdida pendiente de decisión, una sola vez', async () => {
+  // C-PRUEBA-AGUANTA-CARGA: un mundo por prueba (antes eran tres mundos en una sola y con la Mac cargada
+  // pasaban de los cinco segundos).
+  it('cancelación ANTES de comprar: solo vuelve la reserva', async () => {
     const e = await escenario();
-    // Antes de comprar.
     const a = await hastaListo(e);
     await e.m.llamar(
       'POST',
@@ -946,7 +947,9 @@ describe('pago de la comida en el local y casos límite (C-COBRO-DIRECTO-LOCAL)'
     expect((await conceptosDe(e, a.id)).map((x) => x.concepto)).not.toContain(
       'comida_comprada_sin_entregar',
     );
-    // Después de comprar (mundo nuevo: el repartidor anterior sigue libre y se llevaría la oferta).
+  });
+
+  it('cancelación DESPUÉS de comprar: la comida queda como pérdida pendiente de decisión, una sola vez', async () => {
     const e2 = await escenario();
     const b = await hastaListo(e2);
     await e2.pagarLocal(b.id, b.rep);
@@ -976,7 +979,9 @@ describe('pago de la comida en el local y casos límite (C-COBRO-DIRECTO-LOCAL)'
       b.rep.token,
     );
     expect(saldo.datos.reservado).toBe(0);
-    // Soporte suelta al repartidor después de comprar: también queda la pérdida y el siguiente paga lo suyo.
+  });
+
+  it('soporte suelta al repartidor después de comprar: también queda la pérdida y el siguiente paga lo suyo', async () => {
     const e3 = await escenario();
     const c = await hastaListo(e3);
     await e3.pagarLocal(c.id, c.rep);

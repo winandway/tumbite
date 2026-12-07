@@ -9626,3 +9626,19 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/promoGerente.test.ts` (10 casos, en rojo quitando el freno a uno mismo y el disparador), `apps/panel/src/agente/Promo.test.tsx`, y el recorrido `e2e/recorrido/agenteDivoox.spec.ts` (el equipo carga 50, el Gerente da 5, «Mi caja» sigue en lo vendido y el saldo del conductor suma los 5).
 - **C-PROMO-SIN-COMISION (cerrado el 6 dic 2026, decisión de Gerencia).** El riesgo era que un Gerente regalara saldo promocional a su propio equipo y cobrara su 15 % sobre las comisiones pagadas con él. Ahora, en `calcularVentana` (`gerentesZona.ts`), `promoEnBaseEquipo` gasta el saldo promocional de cada conductor PRIMERO en sus comisiones (como el regalo del Saldo Divoox del cliente) y esa parte sale de la base del 15 %, para cualquier Gerente y lo haya dado quien lo haya dado; una comisión devuelta vuelve primero al saldo promocional. Prueba: `gerentesZona.test.ts` «C-PROMO-SIN-COMISION» (rojo comprobado: cobraba 195 en vez de 135). El tabulador del panel y las guías de ganancias y de saldo promocional dicen «el saldo promocional no genera comisión», en español y en inglés (pruebas en `TabuladorGerente.test.tsx` y `manualGerente.test.ts`).
 - **Qué NO tocar.** El saldo promocional nunca entra a `ganancias` ni se retira en efectivo. Ninguna escritura de este libro sin pasar por los disparadores.
+
+## C-PRUEBA-AGUANTA-CARGA — las pruebas pasan igual con la Mac cargada (6 dic 2026, Gerencia) — todos los países
+
+**Qué pasaba.** La compuerta local corre mientras otras sesiones compilan y prueban. Con la máquina cargada, algunas pruebas pasaban de los cinco segundos o salían rojas al azar, y frenaban guardados ajenos.
+
+**Causa real.** No era el producto. Tres pruebas del servidor armaban dos o tres mundos completos (base nueva, cuentas, restaurante, pedido) dentro de UNA sola prueba: con la Mac libre cabían en cinco segundos; cargada, no.
+
+- `apps/servidor/src/rutas/tiendasVitrina.test.ts` — «solo con TIENDAS_LOCAL…» (tres mundos).
+- `apps/servidor/src/internacional.test.ts` — «cancelación ANTES / DESPUÉS de comprar…» (tres mundos).
+- `apps/servidor/src/autorizacionVencida.test.ts` — «B1: … correo en su idioma» (dos mundos en un bucle).
+
+**Qué se hizo.** Un mundo por prueba (`it.each` o pruebas separadas), con los mismos controles. PROHIBIDO subir esperas o tiempos límite.
+
+**Cómo se comprueba.** `node scripts/verify/con-carga.mjs --veces 20 --procesos 8 -- <archivos> --maxWorkers=5`: carga la CPU con prioridad baja (y memoria si se pide, sin dejar menos de cuatro gigas libres) y exige veinte corridas verdes, sin «Unhandled». Su prueba: `scripts/verify/conCarga.test.mjs` (la carga se apaga sola si el guion muere).
+
+**Qué NO tocar.** No volver a juntar varios mundos completos en una sola prueba. No arreglar una prueba lenta subiendo el tiempo límite: se parte o se quita la preparación de más.
