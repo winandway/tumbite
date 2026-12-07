@@ -9602,3 +9602,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** `appDeLaCuenta(rol, idioma, sistema)` devuelve `enlace: null` en iOS, y `Acceso.tsx` solo pinta el botón si hay enlace. En iPhone queda el mensaje, que ya dice qué app usar. En Android y en la web todo sigue igual.
 - **Candado:** `packages/movil/src/appDeLaCuenta.test.ts`. Comprueba que en iOS no hay enlace, y además recorre todas las pantallas de las tres apps: ninguna usa `GOOGLE_PLAY` sin mirar el sistema. La única excepción es el asistente de papeles, que solo invita a la app en Android desde el navegador. La prueba sale en rojo con el código viejo.
 - **Qué NO tocar:** no agregar enlaces de Google Play a las apps sin la guarda de iOS. El enlace de la App Store entra cuando Apple apruebe cada app.
+
+## C-IOS-WEB-SIN-PLAY (6 dic 2026, auditoría del reenvío a Apple) — todos los países
+
+- **Qué se rompía:** las páginas web que la app de iPhone abre por dentro (términos, privacidad, guías, borrar la cuenta, alta de comercios) llevan el pie con los botones de Google Play, el menú «Descarga las apps» y el chat de IA. Apple lee eso como tiendas de otra plataforma (2.3.10) y como IA de terceros sin permiso (5.1.2).
+- **Qué se hizo:** la app ya manda el agente `DivooxApp`. `apps/panel/public/app-ios.js` marca la página con `en-app-ios` solo si además es iPhone. El CSS esconde los enlaces a Google Play, `/download` y los botones de tienda, y `Sitio.tsx` no monta el chat de IA. En Android y en el navegador todo sigue igual.
+- **Candado:** `apps/panel/src/sitio/enAppIos.test.ts` (solo iPhone con `DivooxApp` marca la página; la página carga el script; las reglas CSS y el chat sin montar están en su sitio).
+- **Qué NO tocar:** no quitar `app-ios.js` de `index.html`; una pantalla web nueva con un enlace a otra tienda debe llevar su enlace a `play.google.com` o la clase `pie-tienda` para que el CSS la esconda.
