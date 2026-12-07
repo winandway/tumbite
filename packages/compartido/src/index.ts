@@ -126,6 +126,7 @@ export * from './viajesProgramados';
 export * from './formaDePago';
 export * from './fotoPuerta';
 export * from './busquedaInterna';
+export * from './cierresViaje';
 export * from './ubicacionFresca';
 export * from './permisosInternos';
 export * from './rutasAdmin';
