@@ -55,4 +55,13 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · Driver: «Esta carrera ya no es tuya, no va
     expect(pantalla).toContain('No vayas a la recogida.');
     expect(pantalla).toContain('almacenTelefono.guardar(LLAVE');
   });
+
+  it('C-CANCELACION-TIEMPO-Y-DISTANCIA: si se le pagó la cancelación, la pantalla dice cuánto y no dice «no vayas»', () => {
+    const pantalla = leer('AvisoViajePerdido.tsx');
+    expect(pantalla).toContain('canceló: te pagamos ${monto}');
+    expect(pantalla).toContain('canceled: you get ${monto}');
+    expect(pantalla).toContain("cuerpoPagado: 'Quedas libre para recibir otras ofertas.'");
+    expect(pantalla).toContain("perdido.motivo === 'cliente_cancelo' && perdido.pago");
+    expect(pantalla).toContain('{pago ? t.cuerpoPagado : t.cuerpo}');
+  });
 });

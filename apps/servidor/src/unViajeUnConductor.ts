@@ -204,7 +204,15 @@ export function motivoPerdido(resultado: string, motivo: string | null): MotivoP
 export async function viajePerdido(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
-      `SELECT a.operacion_id, a.fin, a.resultado, a.motivo, o.servicio_id FROM asignaciones_operacion a
+      `SELECT a.operacion_id, a.fin, a.resultado, a.motivo, o.servicio_id,
+              -- C-CANCELACION-TIEMPO-Y-DISTANCIA: lo que se le acreditó por esta cancelación (si hubo).
+              (SELECT d.monto FROM deudas_pasajero d JOIN libro l ON l.referencia = 'cancelacion-credito:' || d.id
+                WHERE d.operacion_id = a.operacion_id AND d.conductor_id = a.conductor_id
+                  AND d.motivo = 'cancelacion' LIMIT 1) AS pago_monto,
+              (SELECT d.moneda FROM deudas_pasajero d
+                WHERE d.operacion_id = a.operacion_id AND d.conductor_id = a.conductor_id
+                  AND d.motivo = 'cancelacion' LIMIT 1) AS pago_moneda
+         FROM asignaciones_operacion a
          JOIN operaciones o ON o.id = a.operacion_id
         WHERE a.conductor_id = ? AND a.inicio > datetime('now', ?) AND a.fin IS NOT NULL
           AND a.resultado IN ('cancelada', 'reasignada_soporte', 'liberada_sistema')
@@ -217,11 +225,23 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
       resultado: string;
       motivo: string | null;
       servicio_id: string;
+      pago_monto: number | null;
+      pago_moneda: string | null;
     }>();
   for (const f of results) {
     const motivo = motivoPerdido(f.resultado, f.motivo);
     if (motivo)
-      return { id: f.operacion_id, fin: f.fin, envio: f.servicio_id === 'envios', motivo };
+      return {
+        id: f.operacion_id,
+        fin: f.fin,
+        envio: f.servicio_id === 'envios',
+        motivo,
+        // C-CANCELACION-TIEMPO-Y-DISTANCIA: la pantalla roja dice cuánto se le pagó.
+        pago:
+          motivo === 'cliente_cancelo' && Number(f.pago_monto ?? 0) > 0 && f.pago_moneda
+            ? { monto: Number(f.pago_monto), moneda: f.pago_moneda }
+            : null,
+      };
   }
   return null;
 }

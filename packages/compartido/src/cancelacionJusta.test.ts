@@ -82,6 +82,42 @@ describe('C-CANCELACION-JUSTA · el cargo', () => {
     expect(cargoNoSePresentoJusto(MOTO, { kmAlAceptar: 2, cobradasHoy: 3 })).toBe(0);
   });
 
+  it('C-CANCELACION-TIEMPO-Y-DISTANCIA: lo mayor entre el cargo fijo y el tiempo y la distancia, hasta el precio del viaje', () => {
+    // El caso real (Guayana, 7 dic 2026): Raúl aceptó a 4,96 km, manejó 14 minutos y estaba en la
+    // recogida cuando la pasajera canceló un viaje de 2,43. Antes recibía 1,00 (el mínimo de la ciudad).
+    const MOTO_GUAYANA = { ...MOTO, porMinuto: 3 };
+    const raul = {
+      estado: 'asignado',
+      segundosDesdeAsignacion: 854,
+      kmAlAceptar: 4.96,
+      kmAhora: 0,
+      cobradasHoy: 0,
+      precioViaje: 243,
+    };
+    // 4,96 km × 0,22 = 1,09 + 14,2 min × 0,03 = 0,43 → 1,52.
+    expect(cargoCancelacionJusto(MOTO_GUAYANA, raul)).toEqual({
+      cargo: 152,
+      km: 4.96,
+      motivo: 'recorrido',
+    });
+    // Nunca más que el viaje.
+    expect(cargoCancelacionJusto(MOTO_GUAYANA, { ...raul, precioViaje: 120 })?.cargo).toBe(120);
+    // Cerca y rápido: el cargo fijo de la ciudad.
+    expect(
+      cargoCancelacionJusto(MOTO_GUAYANA, { ...raul, kmAlAceptar: 0.8, segundosDesdeAsignacion: 180 })
+        ?.cargo,
+    ).toBe(50);
+    // «No se presentó» con el mismo camino y 5 minutos de espera: también por tiempo y distancia.
+    expect(
+      cargoNoSePresentoJusto(MOTO_GUAYANA, {
+        kmAlAceptar: 4.96,
+        cobradasHoy: 0,
+        segundosDesdeAsignacion: 1154,
+        precioViaje: 243,
+      }),
+    ).toBe(167);
+  });
+
   it('«no se presentó»: lo recorrido con su mínimo, hasta el tope', () => {
     expect(cargoNoSePresentoJusto(MOTO, { kmAlAceptar: 1, cobradasHoy: 0 })).toBe(50);
     expect(cargoNoSePresentoJusto(CARRO, { kmAlAceptar: 4, cobradasHoy: 0 })).toBe(180);

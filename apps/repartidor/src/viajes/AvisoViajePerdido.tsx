@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, Icono, Text, almacenTelefono } from '@tumbite/movil';
 
 /**
@@ -15,7 +15,16 @@ import { Boton, Icono, Text, almacenTelefono } from '@tumbite/movil';
  */
 /** `otro`: el servidor rechazó un paso con `viaje_no_es_tuyo` y todavía no dijo por qué. */
 export type MotivoPerdido = 'cliente_cancelo' | 'cliente_pidio_otro' | 'soporte' | 'otro';
-export type ViajePerdido = { id: string; envio: boolean; motivo: MotivoPerdido };
+export type ViajePerdido = {
+  id: string;
+  envio: boolean;
+  motivo: MotivoPerdido;
+  /**
+   * C-CANCELACION-TIEMPO-Y-DISTANCIA (7 dic 2026): lo que se le acreditó por la cancelación (su tiempo
+   * y su recorrido hasta la recogida). Con pago, la pantalla lo dice primero y no dice «no vayas».
+   */
+  pago?: { monto: number; moneda: string } | null;
+};
 
 /** Rojo de la marca (Divoox, #F20D20) y su acento oscuro. */
 const ROJO = '#F20D20';
@@ -38,6 +47,10 @@ export const TEXTOS_PERDIDO = {
             ? `Soporte le pasó el ${envio ? 'envío' : 'viaje'} a otro conductor.`
             : `Este ${envio ? 'envío' : 'viaje'} ya no está a tu nombre.`,
     cuerpo: 'No vayas a la recogida. Quedas libre para recibir otras ofertas.',
+    tituloPagado: (envio: boolean, monto: string): string =>
+      `El ${envio ? 'cliente' : 'pasajero'} canceló: te pagamos ${monto}`,
+    porquePagado: 'Es por tu tiempo y lo que manejaste hasta la recogida. Ya está en tu saldo para trabajar.',
+    cuerpoPagado: 'Quedas libre para recibir otras ofertas.',
     entendido: 'Entendido',
   },
   en: {
@@ -54,6 +67,11 @@ export const TEXTOS_PERDIDO = {
             ? `Support passed the ${envio ? 'delivery' : 'ride'} to another driver.`
             : `This ${envio ? 'delivery' : 'ride'} is no longer under your name.`,
     cuerpo: 'Don’t go to the pickup. You’re free to get new offers.',
+    tituloPagado: (envio: boolean, monto: string): string =>
+      `The ${envio ? 'customer' : 'rider'} canceled: you get ${monto}`,
+    porquePagado:
+      'For your time and the distance you drove to the pickup. It’s in your balance to work with.',
+    cuerpoPagado: 'You’re free to get new offers.',
     entendido: 'Got it',
   },
 };
@@ -102,6 +120,10 @@ export function PantallaViajePerdido({
   alEntendido: () => void;
 }) {
   const t = enIdioma(TEXTOS_PERDIDO, idioma);
+  const pago =
+    perdido.motivo === 'cliente_cancelo' && perdido.pago && perdido.pago.monto > 0
+      ? formatearMonto(perdido.pago.monto, perdido.pago.moneda, idioma)
+      : null;
   return (
     <SafeAreaView
       testID="viaje-perdido-pantalla-roja"
@@ -111,12 +133,14 @@ export function PantallaViajePerdido({
       <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 18 }}>
         <Icono nombre="close-circle-outline" tamano={72} color="#FFFFFF" />
         <Text style={{ color: '#FFFFFF', fontSize: 30, fontWeight: '800', lineHeight: 36 }}>
-          {t.titulo(perdido.envio)}
+          {pago ? t.tituloPagado(perdido.envio, pago) : t.titulo(perdido.envio)}
         </Text>
         <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 25 }}>
-          {t.porque(perdido.motivo, perdido.envio)}
+          {pago ? t.porquePagado : t.porque(perdido.motivo, perdido.envio)}
         </Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 25 }}>{t.cuerpo}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 25 }}>
+          {pago ? t.cuerpoPagado : t.cuerpo}
+        </Text>
       </View>
       <View style={{ padding: 20 }}>
         <Boton

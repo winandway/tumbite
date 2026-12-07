@@ -140,6 +140,51 @@ describe('C-CANCELACION-JUSTA', () => {
     });
   });
 
+  it('C-CANCELACION-TIEMPO-Y-DISTANCIA: el conductor ve en el aviso y en la pantalla roja cuánto se le pagó', async () => {
+    const e = await escenario();
+    const { id } = await e.aceptadoYCancelado({ avanza: true });
+    const actual = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      e.cond.token,
+    );
+    expect(actual.datos.perdido).toMatchObject({
+      id,
+      motivo: 'cliente_cancelo',
+      pago: { monto: 150, moneda: 'USD' },
+    });
+    // UN solo aviso, con el monto: ni «no vayas» a quien ya iba en camino ni otro aviso aparte.
+    const { results } = await e.m.DB.prepare(
+      'SELECT titulo_es, cuerpo_es, titulo_en FROM avisos_enviados WHERE usuario_id = ? ORDER BY id',
+    )
+      .bind(e.cond.id)
+      .all<{ titulo_es: string; cuerpo_es: string; titulo_en: string }>();
+    const delViaje = results.filter((a) => /cancel|carrera|acreditamos|credited/i.test(a.titulo_es + a.titulo_en));
+    expect(delViaje).toHaveLength(1);
+    expect(delViaje[0]?.titulo_es).toBe('El pasajero canceló: te pagamos $1.50');
+    expect(delViaje[0]?.titulo_en).toBe('The rider canceled: you get $1.50');
+    expect(delViaje[0]?.cuerpo_es).toContain('Ya está en tu saldo para trabajar');
+  });
+
+  it('sin cargo (no avanzó), el aviso sigue diciendo «no vayas» y no habla de pago', async () => {
+    const e = await escenario();
+    await e.aceptadoYCancelado({ avanza: false });
+    const actual = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      e.cond.token,
+    );
+    expect(actual.datos.perdido).toMatchObject({ motivo: 'cliente_cancelo', pago: null });
+    const a = await e.m.DB.prepare(
+      'SELECT titulo_es FROM avisos_enviados WHERE usuario_id = ? ORDER BY id DESC LIMIT 1',
+    )
+      .bind(e.cond.id)
+      .first<{ titulo_es: string }>();
+    expect(a?.titulo_es).toBe('Esta carrera ya no es tuya, no vayas');
+  });
+
   it('el cliente ve el cargo ANTES de cancelar: lo recorrido y cuánto', async () => {
     const e = await escenario();
     const { vista, r } = await e.aceptadoYCancelado({ avanza: true });
