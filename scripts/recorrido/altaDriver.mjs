@@ -14,7 +14,18 @@ export async function abrirPerfil(d, en) {
   // «Ahora no» como lo haría el conductor.
   const ahoraNo = d.getByText(en ? 'Not now' : 'Ahora no', { exact: true }).first();
   if (await ahoraNo.isVisible().catch(() => false)) await ahoraNo.click().catch(() => {});
-  await d.getByRole('tab', { name: en ? 'Account' : 'Cuenta' }).click({ timeout: 60_000 });
+  // C-PERMISO-IA: el aviso «Cómo revisamos tus documentos» tapa toda la app la primera vez; se
+  // responde como lo haría el conductor.
+  const pestana = d.getByRole('tab', { name: en ? 'Account' : 'Cuenta' });
+  const aviso = d.getByTestId('aviso-ia');
+  await pestana.or(aviso).first().waitFor({ timeout: 60_000 });
+  await aviso.waitFor({ timeout: 4_000 }).catch(() => {});
+  if (await aviso.isVisible()) {
+    await d.getByTestId('aviso-ia-casilla').click();
+    await d.getByTestId('aviso-ia-aceptar').click();
+    await aviso.waitFor({ state: 'hidden', timeout: 30_000 });
+  }
+  await pestana.click({ timeout: 60_000 });
   await d.getByTestId('cuenta-vehiculo').first().click({ timeout: 30_000 });
 }
 
