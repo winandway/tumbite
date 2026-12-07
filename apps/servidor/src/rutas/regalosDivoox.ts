@@ -1,3 +1,4 @@
+import { esPromo, estadoPromo, guardarPromo } from '../promoCarreras';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -251,6 +252,8 @@ regalosDivoox.get('/admin/regalos-divoox', async (c) => {
     conductores: await liquidacionConductores(db),
     // C-DINERO-REGALOS: los totales de arriba (cuánto falta por pasar o pagar).
     resumen: await resumenRegalos(db),
+    // C-PROMO-CARRERAS: cómo va la promo.
+    promo: await estadoPromo(db),
     alertas: await alertasRegalo(db),
     // C-REGALO-VIAJE-REAL: los regalos de viajes que no se pudieron comprobar como reales.
     revisiones: await revisionesRegalo(db),
@@ -258,6 +261,29 @@ regalosDivoox.get('/admin/regalos-divoox', async (c) => {
     servicios: SERVICIOS_REGALO,
     topes: TOPES_REGALO,
   });
+});
+
+/** C-PROMO-CARRERAS: encender, apagar o cambiar fechas, carreras, monto y tope (queda en auditoría). */
+regalosDivoox.put('/admin/regalos-divoox/promo', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      activa: z.boolean(),
+      desde: z.string(),
+      hasta: z.string(),
+      carreras: z.number().int(),
+      monto: z.number().int(),
+      tope: z.number().int(),
+      pais: z.string(),
+      vigenciaDias: z.number().int(),
+    }),
+  );
+  if (!esPromo(d))
+    throw new ErrorDatos('Revisa las fechas y los números de la promoción.', 'promo', 422);
+  await guardarPromo(db, u.id, d);
+  return c.json({ promo: await estadoPromo(db) });
 });
 
 regalosDivoox.post('/admin/regalos-divoox', async (c) => {

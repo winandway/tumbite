@@ -10090,3 +10090,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - Qué se hizo: arriba de la pantalla, «Dinero de regalos» (sin pasar, pasado a saldo, pagado por pago móvil, en revisión, regalo de clientes sin usar) y la tabla justo debajo, primero quien tiene dinero sin pasar. Todos los países; las cuentas de prueba no suman.
 - Cómo comprobar: `SuperRegalosDivoox.test.tsx` y `saldoConductores.test.ts` (C-DINERO-REGALOS).
 - No tocar: los totales salen de la misma consulta de lo acreditado (`COBRADO_POR_DIVOOX`) que usa «Pasar a mi saldo».
+
+## C-PROMO-CARRERAS y C-REGALO-VIEJO-VENCE (7 dic 2026, Richard) — Venezuela
+
+- Pedido: desde el 12 dic, 5 carreras pagadas dan 5 USD, hasta el 31 dic y con tope; el regalo de bienvenida vence el 17.
+- Cómo quedó: `promoCarreras.ts`. Config `promo_carreras` (sin fila no corre nada), `bono_bienvenida_gracia_hasta` y `bono_bienvenida_saldo_vence`. Una vez por cuenta y por número, celular confirmado, solo viaje real sin regalo, tope en la misma sentencia. Panel: «Regalos Divoox», arriba.
+- No tocar: las apps publicadas muestran tal cual las frases de «falta» que manda el servidor; así la tarjeta cuenta las carreras sin compilar.
+- Cómo comprobar: `saldoLotes.test.ts` (C-PROMO-CARRERAS).

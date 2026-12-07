@@ -115,6 +115,7 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'The budget cannot be lower than what was already given.',
   ],
   ['No tienes regalos por pasar a tu saldo.', 'You have no gifts to move to your balance.'],
+  ['Revisa las fechas y los números de la promoción.', 'Check the promotion dates and numbers.'],
   // C-REFERIDOS-EQUIPOS (17 nov 2026)
   [
     'El premio tiene que ser menor que lo que deja el invitado en comisiones.',
