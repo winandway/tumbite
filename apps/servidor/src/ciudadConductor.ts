@@ -5,6 +5,7 @@ import { entrarAlUnicoGerente } from './equipoAutomatico';
 import { cobertura } from './territorio';
 import { heredarResponsablesPanico } from './panicoZona';
 import { ALTA_REPARTIDOR } from './zonaConductor';
+import { zonaRecibeConductores } from './zonaRecibeConductores';
 
 /**
  * C-PAIS-DE-LA-CUENTA (21 nov 2026): lo que depende de la ciudad del conductor se decide en cuanto
@@ -54,6 +55,9 @@ export async function fijarZonaPorUbicacion(
   const aqui = await cobertura(db, lat, lng);
   const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
   if (!zona) return null;
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: la ubicación tampoco mete a un conductor en una zona que
+  // todavía no recibe conductores (sin su contacto de pánico donde se exige).
+  if (!(await zonaRecibeConductores(db, zona))) return null;
   const cuenta = await db
     .prepare('SELECT zona_id, lugar_pais FROM usuarios WHERE id = ?')
     .bind(usuarioId)

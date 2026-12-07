@@ -23,6 +23,7 @@ import { porCobrarRegalos } from '../regalosDivoox';
 import { entornoDeHost } from '@tumbite/compartido';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { alSaberseLaCiudad, asignarCiudadElegida, fijarZonaPorUbicacion } from '../ciudadConductor';
+import { MENSAJE_ZONA_SIN_CONDUCTORES, zonaRecibeConductores } from '../zonaRecibeConductores';
 import { accesoDe, alcanceObjetoSql, dentroDelAlcance } from '../accesoInterno';
 import { listaEncendidaDelConductor } from '../papelesPais';
 import { respuestaLugar } from '../lugarEspera';
@@ -248,6 +249,9 @@ conductorPapeles.put('/conductor/ciudad', async (c) => {
         429,
       );
   }
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: una ciudad que todavía no recibe conductores no se elige.
+  if (!(await zonaRecibeConductores(db, zona.id)))
+    throw new ErrorDatos(MENSAJE_ZONA_SIN_CONDUCTORES, 'zonaId', 409, 'zona_sin_conductores');
   await asignarCiudadElegida(c.env, db, u.id, zona.id);
   return c.json({ zonaId: zona.id });
 });

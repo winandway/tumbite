@@ -654,6 +654,9 @@ async function guardarEnFicha(
   if (campo === 'ciudad') {
     const zona = await ciudadDe(c.db, d.ciudad ?? '', f.pais);
     if (!zona) return null;
+    // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: Camila tampoco le da una ciudad que aún no recibe conductores.
+    const { zonaRecibeConductores } = await import('../zonaRecibeConductores');
+    if (!(await zonaRecibeConductores(c.db, zona.id))) return null;
     const { asignarCiudadElegida } = await import('../ciudadConductor');
     await asignarCiudadElegida(c.env, c.db, f.usuarioId, zona.id);
     await auditar(c.db, f.usuarioId, 'camila.ficha_ciudad', { zonaId: zona.id });

@@ -4145,6 +4145,24 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vencido_en",
     "creado_en"
   ],
+  "campana_cupos": [
+    "zona_id",
+    "tipo",
+    "monto",
+    "cupo",
+    "vigencia_dias",
+    "encendido",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "campana_regalos_dados": [
+    "id",
+    "zona_id",
+    "tipo",
+    "usuario_id",
+    "monto",
+    "creado_en"
+  ],
   "canario_regalos": [
     "dia",
     "zona_id",

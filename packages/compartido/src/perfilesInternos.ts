@@ -62,6 +62,8 @@ const FINANZAS = [
   'saldo-clientes',
   // C-SALDO-BIENVENIDA / C-SALDO-MASIVO: los regalos automáticos del Saldo Divoox.
   'saldo-regalos',
+  // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.
+  'campana-cupos',
   // C-REFERIDOS-EQUIPOS: los programas de referidos y los equipos.
   'referidos-programas',
   'equipos',

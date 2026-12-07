@@ -129,6 +129,7 @@ import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { saldoConductores } from './rutas/saldoConductores';
 import { regaloTodas } from './rutas/regaloTodas';
+import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
 import { programaReferidos } from './rutas/programaReferidos';
@@ -1142,6 +1143,8 @@ app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
 app.route('/datos', saldoConductores);
 app.route('/datos', regaloTodas);
+// C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).
+app.route('/datos', cuposCampanaRutas);
 app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
 app.route('/datos', programaReferidos);

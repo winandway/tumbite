@@ -86,6 +86,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   promociones_restaurante: 'sin_persona',
   regalo_conductor_nuevo: 'sin_persona',
   regalo_comercio_nuevo: 'sin_persona',
+  // C-CUPOS-REGALO-ZONA: los cupos de campaña por zona (configuración, sin persona).
+  campana_cupos: 'sin_persona',
   // C-COMERCIOS-REVISOR: lo que dijo el revisor automático de un comercio (es del negocio).
   revision_comercios: 'empresa',
   canario_regalos: 'sin_persona',
@@ -220,6 +222,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   recargas_restaurante: 'dinero',
   cargas_saldo_restaurante: 'dinero',
   regalos_comercio_dados: 'dinero',
+  // C-CUPOS-REGALO-ZONA: cada regalo de campaña dado (importe y número interno: el cupo se cuenta con él).
+  campana_regalos_dados: 'dinero',
   pagos_regalo_conductor: 'dinero',
   pedidos_anuncio: 'dinero',
   pedidos_pago_movil: 'dinero',

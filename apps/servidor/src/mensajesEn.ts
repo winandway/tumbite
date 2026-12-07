@@ -22,6 +22,20 @@ export const MENSAJES_EN = new Map<string, string>([
     'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
     'This zone has no panic contact: add one before activating drivers.',
   ],
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES y C-CUPOS-REGALO-ZONA
+  [
+    'Esta ciudad todavía no recibe conductores. Te avisamos apenas abra.',
+    "This city isn't taking drivers yet. We'll let you know as soon as it opens.",
+  ],
+  [
+    'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+    'This city is not taking drivers yet: it needs its panic contact (Zones).',
+  ],
+  ['Ese cupo no existe.', 'That quota does not exist.'],
+  [
+    'Ese regalo pasa el máximo permitido de Divoox por persona.',
+    'That gift is over the maximum Divoox allows per person.',
+  ],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
