@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Modal, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { type Api, type Idioma, enIdioma } from '@tumbite/compartido';
-import { Boton, C, Text } from '@tumbite/movil';
+import { Boton, C, Modal, Text } from '@tumbite/movil';
 import { TEXTOS_PERMISO_UBICACION } from './permisoUbicacionTextos';
 
 /**
