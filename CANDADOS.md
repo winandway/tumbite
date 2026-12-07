@@ -9789,6 +9789,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** la app ya manda el agente `DivooxApp`. `apps/panel/public/app-ios.js` marca la página con `en-app-ios` solo si además es iPhone. El CSS esconde los enlaces a Google Play, `/download` y los botones de tienda, y `Sitio.tsx` no monta el chat de IA. En Android y en el navegador todo sigue igual.
 - **Candado:** `apps/panel/src/sitio/enAppIos.test.ts` (solo iPhone con `DivooxApp` marca la página; la página carga el script; las reglas CSS y el chat sin montar están en su sitio).
 - **Qué NO tocar:** no quitar `app-ios.js` de `index.html`; una pantalla web nueva con un enlace a otra tienda debe llevar su enlace a `play.google.com` o la clase `pie-tienda` para que el CSS la esconda.
+- 7 dic 2026: en iPad las páginas se piden como «Macintosh»; con la marca «DivooxApp» también se esconden las tiendas y el chat. No quitar «Macintosh» de `app-ios.js`.
 
 ## C-VISTAS-PREVIAS-PODADAS — la poda reconoce las ramas que entraron a main rebasadas y aprieta a los 14 de 16 (6 dic 2026, Gerencia) — todos los países (solo Stripe de PRUEBA)
 
