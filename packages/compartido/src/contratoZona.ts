@@ -210,6 +210,8 @@ export function lugaresContrato(d: DatosContratoZona) {
       region: dosEstados ? `the states of ${e1} and ${e2}` : `the state of ${e1}`,
       regionToda: dosEstados ? `the states of ${e1} and ${e2}` : `the state of ${e1}`,
       ciudades: dos ? `${c1} and ${c2}` : c1,
+      c1,
+      c2,
       dos,
     };
   return {
@@ -223,6 +225,8 @@ export function lugaresContrato(d: DatosContratoZona) {
       ? `todo el territorio de los estados ${e1} y ${e2}`
       : `todo el estado ${e1}`,
     ciudades: dos ? `${c1} y ${c2}` : c1,
+    c1,
+    c2,
     dos,
   };
 }
@@ -338,11 +342,19 @@ export function textoContratoZona(d: DatosContratoZona): string {
       '## 1. Purpose and scope',
       `Divoox appoints ${g} as the Divoox Zone Manager for ${l.alcance}. The Zone Manager welcomes the drivers, motorcycle and car owners, merchants and customers who join the Divoox team in the zone, organizes the team, runs the local office and handles on site whatever is needed, with a single team code: the Zone Manager's own.`,
       '## 2. Zone Manager contribution to the launch campaign',
-      `The Zone Manager contributes ${$(d.aporteSemanal)} each week to the Divoox launch campaign in ${region}, for an estimated total of ${$(d.aporteTotal)} or more, depending on how the campaign performs. The contribution covers advertising, the welcome gift described in clause 3 and the campaign's operating expenses. Divoox-branded merchandise (apparel, caps, uniforms and other items) is not part of the contribution: the Zone Manager buys and produces it directly, with his or her own money, and that money does not go through Divoox, nor does Divoox account for it. The parties agree in writing on the final campaign amount based on each week's results.`,
+      `${
+        l.dos
+          ? `This agreement works as two agreements in one: one for ${l.c1} and another for ${l.c2}, with the same terms for each city. That is why there is one contribution for each city. The Zone Manager contributes ${$(d.aporteSemanal)} each week for ${l.c1} and ${$(d.aporteSemanal)} each week for ${l.c2}, that is, ${$(d.aporteSemanal * 2)} a week for the two cities. The estimated total is ${$(d.aporteTotal)} or more for ${l.c1} and ${$(d.aporteTotal)} or more for ${l.c2}, that is, ${$(d.aporteTotal * 2)} or more for the two, depending on how the campaign performs.`
+          : `The Zone Manager contributes ${$(d.aporteSemanal)} each week to the Divoox launch campaign in ${region}, for an estimated total of ${$(d.aporteTotal)} or more, depending on how the campaign performs.`
+      } The contribution covers advertising, the welcome gift described in clause 3 and the campaign's operating expenses. Divoox-branded merchandise (apparel, caps, uniforms and other items) is not part of the contribution: the Zone Manager buys and produces it directly, with his or her own money, and that money does not go through Divoox, nor does Divoox account for it. The parties agree in writing on the final campaign amount based on each week's results.`,
       '## 3. Welcome gift',
-      `The Zone Manager's contribution funds a welcome gift of ${$(d.regalo)} in Divoox balance for: (a) the first ${n(d.regaloClientes)} customers who register in ${region}; (b) the first ${n(d.regaloMotos)} motorcycles approved in ${region}; and (c) the first ${n(d.regaloAutos)} cars and SUVs approved in ${region}. Each person and each vehicle receives the gift only once.`,
+      l.dos
+        ? `The Zone Manager's contribution funds a welcome gift of ${$(d.regalo)} in Divoox balance, in each city separately. In ${l.c1}, for: (a) the first ${n(d.regaloClientes)} customers who register; (b) the first ${n(d.regaloMotos)} motorcycles approved; and (c) the first ${n(d.regaloAutos)} cars and SUVs approved. In ${l.c2}, the same: (a) the first ${n(d.regaloClientes)} customers who register; (b) the first ${n(d.regaloMotos)} motorcycles approved; and (c) the first ${n(d.regaloAutos)} cars and SUVs approved. Each person and each vehicle receives the gift only once.`
+        : `The Zone Manager's contribution funds a welcome gift of ${$(d.regalo)} in Divoox balance for: (a) the first ${n(d.regaloClientes)} customers who register in ${region}; (b) the first ${n(d.regaloMotos)} motorcycles approved in ${region}; and (c) the first ${n(d.regaloAutos)} cars and SUVs approved in ${region}. Each person and each vehicle receives the gift only once.`,
       '## 4. What Divoox does',
-      'Divoox runs the campaign: it produces and publishes the videos, manages the advertising and gives the Zone Manager a zone control panel to see the team, sales and earnings. Divoox keeps the platform and the apps running and provides support to customers, drivers and merchants.',
+      l.dos
+        ? `Divoox runs the campaign in both cities at the same time: it produces and publishes the videos and manages the advertising for ${l.c1} and for ${l.c2} in parallel, and provides support in both cities in parallel. It also gives the Zone Manager a zone control panel to see the team, sales and earnings. Divoox keeps the platform and the apps running and provides support to customers, drivers and merchants.`
+        : 'Divoox runs the campaign: it produces and publishes the videos, manages the advertising and gives the Zone Manager a zone control panel to see the team, sales and earnings. Divoox keeps the platform and the apps running and provides support to customers, drivers and merchants.',
       ...clausulaGanancias(d, 5),
       ...(traspaso
         ? [
@@ -354,7 +366,7 @@ export function textoContratoZona(d: DatosContratoZona): string {
             `This agreement has no end date: it remains in effect for as long as ${g} is the Zone Manager. If the Zone Manager ever decides to step down, the parties will agree together on an orderly handover of the team, with a fair arrangement for both sides. Earnings already accrued are always paid.`,
           ]),
       '## 7. Weekly contribution report',
-      'Every week Divoox gives the Zone Manager a report on how the contribution was used: how much went to advertising, how much to welcome gifts and how much to operating expenses (servers, databases, app maintenance, operations, marketing and miscellaneous expenses), and the balance still available.',
+      `Every week Divoox gives the Zone Manager a report on how the contribution was used${l.dos ? `, separated by city (${l.c1} and ${l.c2})` : ''}: how much went to advertising, how much to welcome gifts and how much to operating expenses (servers, databases, app maintenance, operations, marketing and miscellaneous expenses), and the balance still available.`,
       '## 8. How the contribution is paid',
       'The Zone Manager pays the contribution according to the payment details that Divoox shares in writing. No payment is made to accounts or people that are not listed in that written communication from Divoox.',
       '## 9. Right to use the Divoox brand',
@@ -377,11 +389,19 @@ export function textoContratoZona(d: DatosContratoZona): string {
     '## 1. Objeto y alcance',
     `Divoox designa a ${g} como Gerente de Zona de Divoox en ${l.alcance}. El Gerente de Zona recibe a los conductores, dueños de motos y autos, comercios y clientes que se unen al equipo de Divoox en su zona, organiza su equipo, atiende su oficina y resuelve en sitio lo que haga falta, con un solo código de equipo: el suyo.`,
     '## 2. Aporte del Gerente de Zona a la campaña de lanzamiento',
-    `El Gerente de Zona aporta ${$(d.aporteSemanal)} cada semana a la campaña de lanzamiento de Divoox en ${region}, por un total estimado de ${$(d.aporteTotal)} o más, según la marcha de la campaña. El aporte cubre la publicidad, el regalo de bienvenida de la cláusula 3 y los gastos de operación de la campaña. El merchandising con la marca Divoox (ropa, gorras, uniformes y demás artículos) no forma parte del aporte: lo compra y lo produce directamente el Gerente de Zona, con su propio dinero, y ese dinero no pasa por Divoox ni Divoox rinde cuentas de él. Las partes acuerdan por escrito el monto final de la campaña según los resultados de cada semana.`,
+    `${
+      l.dos
+        ? `Este contrato vale como dos contratos en uno: uno por ${l.c1} y otro por ${l.c2}, con las mismas condiciones para cada ciudad. Por eso el aporte es uno por cada ciudad. El Gerente de Zona aporta ${$(d.aporteSemanal)} cada semana por ${l.c1} y ${$(d.aporteSemanal)} cada semana por ${l.c2}, es decir, ${$(d.aporteSemanal * 2)} por semana entre las dos ciudades. El total estimado es de ${$(d.aporteTotal)} o más por ${l.c1} y ${$(d.aporteTotal)} o más por ${l.c2}, es decir, ${$(d.aporteTotal * 2)} o más entre las dos, según la marcha de la campaña.`
+        : `El Gerente de Zona aporta ${$(d.aporteSemanal)} cada semana a la campaña de lanzamiento de Divoox en ${region}, por un total estimado de ${$(d.aporteTotal)} o más, según la marcha de la campaña.`
+    } El aporte cubre la publicidad, el regalo de bienvenida de la cláusula 3 y los gastos de operación de la campaña. El merchandising con la marca Divoox (ropa, gorras, uniformes y demás artículos) no forma parte del aporte: lo compra y lo produce directamente el Gerente de Zona, con su propio dinero, y ese dinero no pasa por Divoox ni Divoox rinde cuentas de él. Las partes acuerdan por escrito el monto final de la campaña según los resultados de cada semana.`,
     '## 3. Regalo de bienvenida',
-    `Con el aporte del Gerente de Zona se paga un regalo de bienvenida de ${$(d.regalo)} en saldo Divoox a: a) los primeros ${n(d.regaloClientes)} clientes que se registren en ${region}; b) las primeras ${n(d.regaloMotos)} motos aprobadas en ${region}; y c) los primeros ${n(d.regaloAutos)} autos y camionetas aprobados en ${region}. Cada persona y cada vehículo recibe el regalo una sola vez.`,
+    l.dos
+      ? `Con el aporte del Gerente de Zona se paga un regalo de bienvenida de ${$(d.regalo)} en saldo Divoox, en cada ciudad por separado. En ${l.c1}, a: a) los primeros ${n(d.regaloClientes)} clientes que se registren; b) las primeras ${n(d.regaloMotos)} motos aprobadas; y c) los primeros ${n(d.regaloAutos)} autos y camionetas aprobados. En ${l.c2}, lo mismo: a) los primeros ${n(d.regaloClientes)} clientes que se registren; b) las primeras ${n(d.regaloMotos)} motos aprobadas; y c) los primeros ${n(d.regaloAutos)} autos y camionetas aprobados. Cada persona y cada vehículo recibe el regalo una sola vez.`
+      : `Con el aporte del Gerente de Zona se paga un regalo de bienvenida de ${$(d.regalo)} en saldo Divoox a: a) los primeros ${n(d.regaloClientes)} clientes que se registren en ${region}; b) las primeras ${n(d.regaloMotos)} motos aprobadas en ${region}; y c) los primeros ${n(d.regaloAutos)} autos y camionetas aprobados en ${region}. Cada persona y cada vehículo recibe el regalo una sola vez.`,
     '## 4. Lo que hace Divoox',
-    'Divoox se encarga de la campaña: hace y publica los videos, lleva la publicidad y le da al Gerente de Zona su panel de control de zona para ver su equipo, sus ventas y sus ganancias. Divoox mantiene la plataforma y las apps funcionando y atiende el soporte de clientes, conductores y comercios.',
+    l.dos
+      ? `Divoox se encarga de la campaña en las dos ciudades al mismo tiempo: hace y publica los videos y lleva la publicidad de ${l.c1} y de ${l.c2} en paralelo, y da el soporte en paralelo en las dos ciudades. También le da al Gerente de Zona su panel de control de zona para ver su equipo, sus ventas y sus ganancias. Divoox mantiene la plataforma y las apps funcionando y atiende el soporte de clientes, conductores y comercios.`
+      : 'Divoox se encarga de la campaña: hace y publica los videos, lleva la publicidad y le da al Gerente de Zona su panel de control de zona para ver su equipo, sus ventas y sus ganancias. Divoox mantiene la plataforma y las apps funcionando y atiende el soporte de clientes, conductores y comercios.',
     ...clausulaGanancias(d, 5),
     ...(traspaso
       ? [
@@ -393,7 +413,7 @@ export function textoContratoZona(d: DatosContratoZona): string {
           `Este contrato no tiene fecha de vencimiento: rige mientras ${g} sea Gerente de Zona. Si algún día decide dejar el cargo, las partes acuerdan juntas un traspaso ordenado de su equipo, con un arreglo justo para ambas. Lo ya ganado siempre se paga.`,
         ]),
     '## 7. Reporte semanal del aporte',
-    'Cada semana Divoox le entrega al Gerente de Zona un reporte del uso del aporte: cuánto se invirtió en publicidad, cuánto en regalos de bienvenida y cuánto en gastos de operación (servidores, bases de datos, mantenimiento de las apps, operaciones, marketing y gastos varios), y lo que queda disponible.',
+    `Cada semana Divoox le entrega al Gerente de Zona un reporte del uso del aporte${l.dos ? `, separado por ciudad (${l.c1} y ${l.c2})` : ''}: cuánto se invirtió en publicidad, cuánto en regalos de bienvenida y cuánto en gastos de operación (servidores, bases de datos, mantenimiento de las apps, operaciones, marketing y gastos varios), y lo que queda disponible.`,
     '## 8. Forma de pago del aporte',
     'El Gerente de Zona entrega su aporte según los datos que Divoox comparta por escrito. Ningún pago se hace a cuentas o personas que no figuren en esa comunicación escrita de Divoox.',
     '## 9. Derecho de uso de la marca Divoox',

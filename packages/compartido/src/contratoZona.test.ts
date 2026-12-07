@@ -228,9 +228,6 @@ describe('C-CONTRATO-TRASPASO: dos ciudades y derechos traspasables', () => {
     expect(t).toContain(
       'en toda la ciudad de Ciudad Ejemplo, estado Estado Ejemplo, y en toda la ciudad de Segunda Ejemplo, estado Otro Estado, País Ejemplo.',
     );
-    expect(t).toContain(
-      'campaña de lanzamiento de Divoox en los estados Estado Ejemplo y Otro Estado',
-    );
     expect(t).toContain('Ciudad Ejemplo y Segunda Ejemplo son ciudades grandes');
     expect(t).toContain('## 6. Duración y derechos de operación de la zona');
     expect(t).toContain('pueden cederlos, traspasarlos o venderlos a otra persona o empresa');
@@ -247,7 +244,6 @@ describe('C-CONTRATO-TRASPASO: dos ciudades y derechos traspasables', () => {
     expect(t).toContain(
       'for the entire city of Ciudad Ejemplo, in the state of Estado Ejemplo, and the entire city of Segunda Ejemplo, in the state of Otro Estado, País Ejemplo.',
     );
-    expect(t).toContain('launch campaign in the states of Estado Ejemplo and Otro Estado');
     expect(t).toContain('## 6. Term and zone operating rights');
     expect(t).toContain('may assign, transfer or sell them to another person or company');
     expect(t).toContain('passes to whoever receives them by transfer');
@@ -255,12 +251,38 @@ describe('C-CONTRATO-TRASPASO: dos ciudades y derechos traspasables', () => {
     expect(prohibidasEnContrato(t)).toEqual([]);
   });
 
+  it('dos ciudades valen como dos contratos en uno: aporte, regalo, campaña y reporte por ciudad', () => {
+    const es = textoContratoZona({ ...DOS, idioma: 'es' });
+    expect(es).toContain(
+      'Este contrato vale como dos contratos en uno: uno por Ciudad Ejemplo y otro por Segunda Ejemplo, con las mismas condiciones para cada ciudad.',
+    );
+    expect(es).toContain(
+      'aporta 1.000 USD cada semana por Ciudad Ejemplo y 1.000 USD cada semana por Segunda Ejemplo, es decir, 2.000 USD por semana entre las dos ciudades',
+    );
+    expect(es).toContain(
+      '5.000 USD o más por Ciudad Ejemplo y 5.000 USD o más por Segunda Ejemplo, es decir, 10.000 USD o más entre las dos',
+    );
+    expect(es).toContain(
+      'en cada ciudad por separado. En Ciudad Ejemplo, a: a) los primeros 200 clientes que se registren; b) las primeras 500 motos aprobadas; y c) los primeros 500 autos y camionetas aprobados. En Segunda Ejemplo, lo mismo:',
+    );
+    expect(es).toContain('lleva la publicidad de Ciudad Ejemplo y de Segunda Ejemplo en paralelo');
+    expect(es).toContain(
+      'reporte del uso del aporte, separado por ciudad (Ciudad Ejemplo y Segunda Ejemplo)',
+    );
+    const en = textoContratoZona({ ...DOS, idioma: 'en' });
+    expect(en).toContain('This agreement works as two agreements in one');
+    expect(en).toContain('that is, 2,000 USD a week for the two cities');
+    expect(en).toContain('that is, 10,000 USD or more for the two');
+    expect(en).toContain('In Segunda Ejemplo, the same:');
+    expect(en).toContain('separated by city (Ciudad Ejemplo and Segunda Ejemplo)');
+  });
+
   it('dos ciudades del mismo estado nombran el estado una vez', () => {
     const t = textoContratoZona({ ...DOS, estado2: '', idioma: 'es' });
     expect(t).toContain(
       'en todas las ciudades de Ciudad Ejemplo y Segunda Ejemplo, estado Estado Ejemplo',
     );
-    expect(t).toContain('en el estado Estado Ejemplo');
+    expect(t).toContain('en todo el estado Estado Ejemplo');
   });
 
   it('sin la casilla ni segunda ciudad el texto no cambia', () => {
