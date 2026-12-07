@@ -160,6 +160,9 @@ import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
+import { regalosCampanaAtrasados } from '../cuposCampana';
+import { pasarEsperasPedidas } from '../esperaPedida';
+import { activacionesPedidas } from '../zonaActivacion';
 import { canarioRegalos } from '../canarioRegalos';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
@@ -3774,6 +3777,36 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 75,
     correr: async (env, db) => {
       await regalosTodasAtrasados(env, db);
+    },
+  },
+  // C-CUPOS-REGALO-ZONA: los cupos de campaña encendidos, a quienes ya califican (de a 25 por cupo).
+  {
+    nombre: 'regalos_campana',
+    critica: false,
+    escriturasEsperadas: 300,
+    correr: async (env, db) => {
+      await regalosCampanaAtrasados(env, db);
+    },
+  },
+  // C-ZONA-VALENCIA: la activación de una zona con su Gerente que pidió un guion (config
+  // «zona_activar:<zona>»). Sin pedidos, una lectura por el índice de la llave.
+  {
+    nombre: 'zonas_activar',
+    critica: false,
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      await activacionesPedidas(env, db);
+    },
+  },
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de
+  // apertura (config «espera_pedida:<zona>»), por tandas.
+  {
+    nombre: 'esperas_pedidas',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 400,
+    correr: async (env, db) => {
+      await pasarEsperasPedidas(env, db, env.SITIO_DE_PRUEBAS !== 'si');
     },
   },
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio aprobado que quedó atrás, y su vencimiento.

@@ -14,6 +14,7 @@ import type { Env } from './env';
 import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
 import { cobertura } from './territorio';
+import { zonaRecibeConductores } from './zonaRecibeConductores';
 import { SQL_CUENTA_INTERNA, evaluarVarios } from './whatsappFalta';
 
 /**
@@ -76,12 +77,18 @@ export async function zonaDeLugar(
   db: D1Database,
   lugar: Pick<LugarCuenta, 'pais' | 'lat' | 'lng'>,
   produccion: boolean,
+  /**
+   * C-ZONA-SIN-PANICO-SIN-CONDUCTORES: para un CONDUCTOR, la zona que todavía no recibe conductores (sin
+   * contacto de pánico donde se exige) no cuenta: queda en espera de su ciudad. Negocios: sin cambio.
+   */
+  opciones: { conductor?: boolean } = {},
 ): Promise<ZonaDeLugar | null> {
   const c = await cobertura(db, lugar.lat, lugar.lng);
   if (c.estado !== 'dentro' || !c.zona) return null;
   const z = c.zona;
   if (z.pais.toUpperCase() !== lugar.pais) return null;
   if (z.id === ZONA_REVISION_TIENDAS || (produccion && ZONA_DE_PRUEBA.test(z.nombre))) return null;
+  if (opciones.conductor && !(await zonaRecibeConductores(db, z.id))) return null;
   return { id: z.id, nombre: z.nombre, pais: z.pais.toUpperCase() };
 }
 
@@ -107,7 +114,10 @@ export const zonaSegunRol = (
   rol: string,
   lugar: Pick<LugarCuenta, 'pais' | 'lat' | 'lng'>,
   produccion: boolean,
-) => (rol === 'cliente' ? zonaDelCliente(db, lugar) : zonaDeLugar(db, lugar, produccion));
+) =>
+  rol === 'cliente'
+    ? zonaDelCliente(db, lugar)
+    : zonaDeLugar(db, lugar, produccion, { conductor: rol === 'repartidor' });
 
 type FilaLugar = {
   rol: string;
@@ -426,6 +436,8 @@ export async function pasarEspera(
         db,
         { pais: cand.lugar_pais as LugarCuenta['pais'], lat: cand.lugar_lat, lng: cand.lugar_lng },
         o.produccion,
+        // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el conductor sigue esperando si su zona aún no los recibe.
+        { conductor: cand.rol === 'repartidor' },
       );
       if (zona?.id !== z.id) continue;
       if (await pasarUna(env, db, z.id, cand)) pasados.push(cand);

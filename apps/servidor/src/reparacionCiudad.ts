@@ -3,6 +3,7 @@ import { zonaRealSql } from './cuentaPais';
 import type { Env } from './env';
 import { lugarDeFila, zonaSegunRol } from './lugarEspera';
 import { cobertura } from './territorio';
+import { zonaRecibeConductores } from './zonaRecibeConductores';
 
 /**
  * C-SIN-CIUDAD-NO-EXISTE (29 nov 2026, orden de Richard por Gerencia) — todos los países.
@@ -125,10 +126,15 @@ async function aplicar(
   env: Env,
   db: D1Database,
   f: Fila,
-  zona: string | null,
+  zonaPedida: string | null,
   lugar: ReturnType<typeof lugarDeFila>,
   motivo: string,
 ) {
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: un conductor no recibe una zona que todavía no recibe conductores.
+  const zona =
+    zonaPedida && (f.rol !== 'repartidor' || (await zonaRecibeConductores(db, zonaPedida)))
+      ? zonaPedida
+      : null;
   const sentencias = [];
   if (lugar && !f.lugar_id)
     sentencias.push(

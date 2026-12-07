@@ -16,6 +16,20 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES y C-CUPOS-REGALO-ZONA
+  [
+    'Esta ciudad todavía no recibe conductores. Te avisamos apenas abra.',
+    "This city isn't taking drivers yet. We'll let you know as soon as it opens.",
+  ],
+  [
+    'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+    'This city is not taking drivers yet: it needs its panic contact (Zones).',
+  ],
+  ['Ese cupo no existe.', 'That quota does not exist.'],
+  [
+    'Ese regalo pasa el máximo permitido de Divoox por persona.',
+    'That gift is over the maximum Divoox allows per person.',
+  ],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',

@@ -6288,6 +6288,33 @@ CREATE TABLE IF NOT EXISTS regalos_comercio_dados (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS regalos_comercio_dados_zona ON regalos_comercio_dados(zona_id, prueba, creado_en);
+-- C-CUPOS-REGALO-ZONA (6 dic 2026, apertura de Valencia, Richard por Gerencia): los cupos de regalo de
+-- campaña de una zona, que paga el aporte de su Gerente de Zona. Un cupo por zona y tipo ('clientes',
+-- 'motos' o 'autos'): monto en centavos de dólar, cuántas personas lo reciben como máximo y por cuántos
+-- días vale. Nace apagado. Va aparte del regalo general (C-REGALO-TODAS) y nunca se suma a él: usa el
+-- mismo hueco de «una vez en la vida», así que quien ya recibió el general no recibe el de campaña.
+CREATE TABLE IF NOT EXISTS campana_cupos (
+  zona_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('clientes', 'motos', 'autos')),
+  monto INTEGER NOT NULL CHECK (monto > 0 AND monto <= 2000),
+  cupo INTEGER NOT NULL CHECK (cupo > 0 AND cupo <= 100000),
+  vigencia_dias INTEGER NOT NULL DEFAULT 30 CHECK (vigencia_dias > 0 AND vigencia_dias <= 365),
+  encendido INTEGER NOT NULL DEFAULT 0,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, tipo)
+);
+-- Cada regalo de campaña entregado: uno por persona en la vida (la llave única). El conteo y la
+-- entrega van en la MISMA sentencia: el cupo nunca se pasa, aunque lleguen dos a la vez.
+CREATE TABLE IF NOT EXISTS campana_regalos_dados (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  usuario_id TEXT NOT NULL UNIQUE,
+  monto INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS campana_regalos_dados_cupo ON campana_regalos_dados(zona_id, tipo);
 -- C-CANARIO-REGALOS (29 nov 2026): lo que vio el robot diario de los regalos, por día, ciudad y papel.
 CREATE TABLE IF NOT EXISTS canario_regalos (
   dia TEXT NOT NULL,
