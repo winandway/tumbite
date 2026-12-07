@@ -3964,6 +3964,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "texto_version",
     "decidido_en"
   ],
+  "permisos_ubicacion_equipo": [
+    "conductor_id",
+    "equipo_id",
+    "permitido",
+    "decidido_en"
+  ],
   "verificacion_ia_gasto": [
     "dia",
     "microdolares",

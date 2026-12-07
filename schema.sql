@@ -6017,6 +6017,16 @@ CREATE TABLE IF NOT EXISTS verificacion_permiso_ia (
   decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-GERENTE-VE-CON-PERMISO (7 dic 2026, auditor de tiendas): si el miembro de un equipo deja que su
+-- líder (el Gerente de Zona) vea su posición. Sin fila o de otro equipo: no la ve. Sin REFERENCES a
+-- propósito (C-LECTURAS-VUELTA-RUTAS); la fila se borra en borrarCuenta.ts.
+CREATE TABLE IF NOT EXISTS permisos_ubicacion_equipo (
+  conductor_id TEXT PRIMARY KEY,
+  equipo_id TEXT NOT NULL,
+  permitido INTEGER NOT NULL,
+  decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS verificacion_ia_gasto (
   dia TEXT PRIMARY KEY,
   microdolares INTEGER NOT NULL DEFAULT 0,

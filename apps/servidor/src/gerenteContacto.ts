@@ -14,6 +14,7 @@ import { notificar } from './notificaciones';
 import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { gerenteOficialDe } from './equipoAutomatico';
+import { decidirUbicacionLider, ubicacionLiderDe } from './permisoUbicacionEquipo';
 
 export { normalizarGrupoWhatsapp };
 
@@ -345,12 +346,15 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
   const db = base(c);
   const g = await gerenteParaConductor(db, u.id);
   const { nuevo, cargo } = g;
-  if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null });
+  // C-GERENTE-VE-CON-PERMISO: quién puede verlo en el mapa y qué decidió.
+  const ubicacionLider = await ubicacionLiderDe(db, u.id);
+  if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null, ubicacionLider });
   const { contacto, nombre, telefono, waDigitos } = g;
   const pm = usaPagoMovil(cargo.pais) && contacto?.pm_banco ? contacto : null;
   return c.json({
     tipo: 'gerente' as const,
     nuevo,
+    ubicacionLider,
     gerente: {
       nombre,
       iniciales: iniciales(nombre),
@@ -380,6 +384,14 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
       formasPago: usaPagoMovil(cargo.pais) ? [] : formasDe(contacto?.formas_pago ?? null),
     },
   });
+});
+
+gerenteContacto.put('/repartidor/mi-gerente/ubicacion', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const cuerpo = (await c.req.json().catch(() => null)) as { permitir?: unknown } | null;
+  if (typeof cuerpo?.permitir !== 'boolean')
+    throw new ErrorDatos('Dinos si lo permites o no.', 'permitir', 400);
+  return c.json(await decidirUbicacionLider(base(c), u.id, cuerpo.permitir));
 });
 
 // ── El aviso único del reloj ────────────────────────────────────────────────────────────────────

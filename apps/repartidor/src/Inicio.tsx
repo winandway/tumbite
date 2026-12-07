@@ -125,6 +125,11 @@ import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
 import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
+import {
+  InterruptorUbicacionLider,
+  PreguntaUbicacionLider,
+  useUbicacionLider,
+} from './grandes/PermisoUbicacion';
 import { MetasBono } from './grandes/MetasBono';
 import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
@@ -975,6 +980,8 @@ export function Inicio() {
   useToqueAviso(alTocarAviso);
   // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».
   const miGerente = useMiGerente(api);
+  // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
+  const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -2433,6 +2440,19 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-GERENTE-VE-CON-PERMISO: en el inicio, sin viaje ni oferta, y una hoja a la vez. */}
+          <PreguntaUbicacionLider
+            estado={ubicacionLider}
+            idioma={idioma}
+            visible={
+              vista === 'inicio' &&
+              !estado?.activo &&
+              !viajeActivo &&
+              !ofertaViaje &&
+              !ofertaComida &&
+              !hojaSinAvisos.abierta
+            }
+          />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
           {hojasVisibles}
         </View>
@@ -2864,6 +2884,9 @@ export function Inicio() {
               void abrirPanel(api, URL_SERVIDOR, '/panel/team-details').catch(() => {})
             }
           />
+        </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <InterruptorUbicacionLider estado={ubicacionLider} idioma={idioma} />
         </View>
         <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
       </View>,
