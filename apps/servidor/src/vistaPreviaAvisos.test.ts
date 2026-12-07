@@ -199,6 +199,8 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
     );
     // La de media hora puede estar en plena vuelta: su aviso no se toca.
     expect(p.borrar).toEqual(['we_divoox-preview-quieta-2h']);
+  });
+
   it('C-STRIPE-AVISOS-POR-ANTIGUEDAD: con el cupo lleno de ramas vivas, se suelta el aviso más viejo hasta dejar 3 lugares', () => {
     // Pasó el 6 dic 2026: trece ramas vivas con subidas del mismo día y tres avisos de otros servicios
     // llenaron los 16 lugares; la poda no podía borrar ninguno y quedó en rojo siete vueltas seguidas.
