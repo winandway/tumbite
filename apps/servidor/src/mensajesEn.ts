@@ -16,6 +16,11 @@ import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-PANICO-ANTES-DE-ACTIVAR
+  [
+    'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
+    'This zone has no panic contact: add one before activating drivers.',
+  ],
   // C-BONO-UNA-VEZ
   [
     'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',

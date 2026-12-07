@@ -3,6 +3,7 @@ import { asegurarCodigoRepartidor } from './cuentaPais';
 import { empezarPlazo } from './plazoPapeles';
 import { entrarAlUnicoGerente } from './equipoAutomatico';
 import { cobertura } from './territorio';
+import { heredarResponsablesPanico } from './panicoZona';
 import { ALTA_REPARTIDOR } from './zonaConductor';
 
 /**
@@ -22,6 +23,14 @@ export async function alSaberseLaCiudad(
   // C-EQUIPO-UNICO-GERENTE: en una ciudad con UN solo Gerente de Zona, entra solo a su equipo.
   // Quien se registra con un código de equipo entra con ESE código (se aplica después), nunca por aquí.
   if (!opciones.conCodigo) await entrarAlUnicoGerente(env, db, usuarioId);
+  // C-PANICO-ANTES-DE-ACTIVAR: con su ciudad real (y su plazo) ya cuenta para la alarma de pánico; si
+  // su zona no tiene responsable, se copia el de la ciudad más cercana del mismo país. Nunca lo frena.
+  const ficha = await db
+    .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+    .bind(usuarioId)
+    .first<{ zona_id: string }>()
+    .catch(() => null);
+  if (ficha?.zona_id) await heredarResponsablesPanico(db, ficha.zona_id);
 }
 
 /**

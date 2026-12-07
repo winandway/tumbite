@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -9,6 +9,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
 import { Campo } from './CampoClave';
+import { T_PANICO } from './AvisoPanico';
 
 /**
  * C-PANICO-ZONA (16 nov 2026): la persona responsable de cada zona. Cuando un conductor, un
@@ -41,13 +42,29 @@ export function ResponsableZona({
   cuenta,
   idioma,
   alGuardar,
+  heredadoDe = '',
+  pedido = 0,
 }: {
   zona: { id: string; responsableNombre?: string; responsableTelefono?: string };
   cuenta: string;
   idioma: Idioma;
   alGuardar: () => Promise<unknown>;
+  /** C-PANICO-ANTES-DE-ACTIVAR: el nombre de la zona de la que se copió el responsable. */
+  heredadoDe?: string;
+  /**
+   * C-PANICO-ANTES-DE-ACTIVAR: sube cada vez que el servidor pide el teléfono (al activar la zona sin
+   * responsable): la casilla se muestra, se enfoca y se dice qué hacer.
+   */
+  pedido?: number;
 }) {
   const t = enIdioma(T, idioma);
+  const tp = enIdioma(T_PANICO, idioma);
+  const forma = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!pedido || !forma.current) return;
+    forma.current.scrollIntoView?.({ block: 'center' });
+    forma.current.querySelector<HTMLInputElement>('input[type="tel"]')?.focus();
+  }, [pedido]);
   const b = useBorrador({
     formulario: `responsable-zona-${zona.id}`,
     cuenta,
@@ -76,6 +93,7 @@ export function ResponsableZona({
 
   return (
     <form
+      ref={forma}
       onSubmit={guardar}
       className="formulario"
       style={{ flexBasis: '100%' }}
@@ -88,6 +106,16 @@ export function ResponsableZona({
           ? `${zona.responsableNombre || '—'} · ${zona.responsableTelefono}`
           : t.nadie}
       </span>
+      {zona.responsableTelefono ? null : (
+        <p className="error-general" role="alert" data-testid={`zona-sin-panico-${zona.id}`}>
+          {tp.sinResponsable} {pedido ? tp.pideTelefono : ''}
+        </p>
+      )}
+      {zona.responsableTelefono && heredadoDe ? (
+        <p className="pista" role="status" data-testid={`zona-panico-heredado-${zona.id}`}>
+          {tp.heredado(heredadoDe)}
+        </p>
+      ) : null}
       <AvisoBorrador
         visible={b.recuperado}
         idioma={idioma}
