@@ -2,6 +2,7 @@ import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { nuevoId } from './cripto';
+import { loteClienteIntacto, sentenciasPasarBonoCliente } from './saldoLotes';
 import { ErrorDatos } from './validar';
 import { paisDeZona } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
@@ -176,8 +177,8 @@ export async function cargarSaldoConductor(
         409,
       );
   }
-  const res = await db.batch(
-    sentenciasCarga(db, {
+  const res = await db.batch([
+    ...sentenciasCarga(db, {
       id,
       conductorId: p.conductorId,
       zonaId: cuenta.zonaId,
@@ -189,7 +190,9 @@ export async function cargarSaldoConductor(
       comprobante: p.comprobante.trim(),
       autorId: p.autorId,
     }),
-  );
+    // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
+    ...(esBono ? sentenciasPasarBonoCliente(db, p.conductorId, id) : []),
+  ]);
   if (esBono && !Number(res[0]?.meta?.changes ?? 0))
     throw new ErrorDatos(
       'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
@@ -225,11 +228,12 @@ const SQL_DADO = dadoEn('g.zona_id');
 const SQL_DADO_24H = dadoEn('g.zona_id', " AND c.creado_en > datetime('now', '-1 day')");
 
 /**
- * Una cuenta nunca cobra los 5 $ dos veces: quien los recibió como CLIENTE (y después se hizo
- * conductor con la misma cuenta) no los recibe como conductor. `?id` = el parámetro con la cuenta.
+ * Una cuenta nunca cobra los 5 $ dos veces: quien los recibió como CLIENTE y ya los USÓ (o se le
+ * vencieron) no los recibe como conductor. Si siguen intactos, no frena: pasan a su saldo de
+ * conductor (C-BONO-PASA-A-CONDUCTOR). `?id` = el parámetro con la cuenta.
  */
 export const cobroComoCliente = (id: string) =>
-  `(EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ${id}) OR EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = ${id} AND l.origen = 'bienvenida'))`;
+  `((EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ${id}) OR EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = ${id} AND l.origen = 'bienvenida')) AND ${loteClienteIntacto(id)} IS NULL)`;
 
 /**
  * C-REGALO-ESPERA (30 nov 2026, prueba real de los 5 $): cuánto le regalaría HOY su ciudad a este
@@ -362,6 +366,8 @@ export async function darRegaloConductorNuevo(
         `carga-saldo:${id}`,
         id,
       ),
+    // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
+    ...sentenciasPasarBonoCliente(db, conductorId, id),
     // Presupuesto agotado: el regalo de la ciudad se apaga solo.
     db
       .prepare(
@@ -675,6 +681,7 @@ export const bonoSql = (usuario: string, zona: string) => `json_object(
     'motivoDado', (SELECT c.motivo FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'zona', ${zona},
     'creado', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}),
+    'comoCliente', ${cobroComoCliente(usuario)},
     'ciudad', json((SELECT json_object('activo', g.activo, 'monto', g.monto, 'restante', g.presupuesto - ${SQL_DADO},
         'topeDia', g.tope_diario, 'dado24h', ${SQL_DADO_24H},
         'nueva', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}) >= COALESCE(g.encendido_en, g.actualizado_en))
@@ -687,6 +694,8 @@ type DatosBono = {
   motivoDado: string | null;
   zona: string | null;
   creado?: string | null;
+  /** C-BONO-PASA-A-CONDUCTOR: ya cobró y usó (o venció) sus 5 $ como cliente. */
+  comoCliente?: number | null;
   ciudad: {
     activo: number;
     monto: number;
@@ -721,6 +730,8 @@ export function leerBono(
   // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido).
   const fin = motivoFinBono(d?.creado, corte);
   if (fin) return { estado: 'sin_derecho', motivo: fin };
+  if (Number(d?.comoCliente) === 1)
+    return { estado: 'sin_derecho', motivo: 'cobrado_como_cliente' };
   if (!d?.zona) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
   const g = d.ciudad;
   if (!g) return { estado: 'sin_derecho', motivo: 'ciudad_sin_bono' };
