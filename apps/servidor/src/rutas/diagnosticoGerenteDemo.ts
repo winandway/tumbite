@@ -1,5 +1,7 @@
 import type { Hono } from 'hono';
 import { anotarEnAgente } from '../agentes';
+import { nuevoToken, sha256 } from '../cripto';
+import { equipoDelLider } from '../equipoLider';
 import { cargoDeUsuario, nombrarGerente } from '../gerentesZona';
 import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
@@ -8,37 +10,36 @@ import { type Variables, base } from '../sesion';
  * C-GERENTE-DEMO (7 dic 2026, Richard: «quiero el link, todo listo, usuario, contraseña… llave en
  * mano») — todos los países. Arma, en un sitio de pruebas o una vista previa (detrás de la puerta del
  * diagnóstico: nunca producción, siempre con el secreto del reloj), un Gerente de Zona de demostración
- * con las MISMAS piezas del sistema: el nombramiento de siempre, su caja encendida con un fondo anotado
- * en el libro y un equipo de seis conductores (tres conectados). Así se muestra el panel completo sin
- * tocar a nadie real. Las cuentas son fijas (zz-demo-…), en una ciudad de pruebas apagada para el
- * público, y se reutilizan; con `reiniciarPin` el PIN se borra para estrenarlo otra vez.
+ * con las MISMAS piezas del sistema: el nombramiento de siempre y su caja encendida con un fondo anotado
+ * en el libro. Devuelve una sesión del equipo de 30 minutos para que el guion
+ * (scripts/staging/armar-gerente-demo.mjs) haga lo demás por las rutas de siempre: abrir Moto en la
+ * ciudad y dar de alta a sus conductores con sus fotos, aprobados por el equipo. Nada inventado en la
+ * base salvo la conexión: con `conectar` pone en línea a los primeros que pueden trabajar (como si
+ * hubieran deslizado en Driver). Cuentas fijas (zz-dgz-…) que se reutilizan; con `reiniciarPin` el PIN
+ * se borra para estrenarlo otra vez.
  */
 export const GERENTE_DEMO = {
-  zona: 'ZZ-DEMO-GERENTE',
-  equipoInterno: 'zz-demo-eq',
-  gerente: 'zz-demo-ge',
-  agente: 'zz-demo-ag',
+  zona: 'VE-ZZ-DEMO-GERENTE',
+  equipoInterno: 'zz-dgz-eq',
+  gerente: 'zz-dgz-ge',
+  agente: 'zz-dgz-ag',
   // C-CASILLA-CON-SU-TIPO: un celular de Venezuela del plan de numeración (0412), ficticio.
   telefono: '+584120000201',
   fondo: 50_000,
+  lat: 10.2,
+  lng: -68.0,
 } as const;
-
-const CONDUCTORES: { id: string; nombre: string; conectado: boolean }[] = [
-  { id: 'zz-demo-c1', nombre: 'Andrés Ejemplo', conectado: true },
-  { id: 'zz-demo-c2', nombre: 'Brenda Muestra', conectado: true },
-  { id: 'zz-demo-c3', nombre: 'Carlos Ejemplo', conectado: true },
-  { id: 'zz-demo-c4', nombre: 'Diana Muestra', conectado: false },
-  { id: 'zz-demo-c5', nombre: 'Eduardo Ejemplo', conectado: false },
-  { id: 'zz-demo-c6', nombre: 'Fabiola Muestra', conectado: false },
-];
 
 type App = Hono<{ Bindings: Env; Variables: Variables }>;
 
 export function rutasGerenteDemo(diagnostico: App) {
   diagnostico.post('/interno/diagnostico/gerente/demo', async (c) => {
     const db = base(c);
-    const cuerpo = (await c.req.json().catch(() => ({}))) as { reiniciarPin?: boolean };
-    const { zona, equipoInterno, gerente, agente, telefono, fondo } = GERENTE_DEMO;
+    const cuerpo = (await c.req.json().catch(() => ({}))) as {
+      reiniciarPin?: boolean;
+      conectar?: number;
+    };
+    const { zona, equipoInterno, gerente, agente, telefono, fondo, lat, lng } = GERENTE_DEMO;
     const usuario = (id: string, rol: string, nombre: string, tel: string | null) =>
       db
         .prepare(
@@ -54,27 +55,23 @@ export function rutasGerenteDemo(diagnostico: App) {
           tel,
           tel ? tel.replace(/\D/g, '') : null,
         );
+    const token = nuevoToken();
     await db.batch([
-      // Una ciudad solo de pruebas, apagada: no sale en ninguna lista del público.
+      // La ciudad nace apagada; el guion la abre para Moto por la ruta del equipo.
       db
         .prepare(
           `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
-           VALUES (?, 'Ciudad de demostración', 'VE', 'USD', 'America/Caracas', 1, -66, 5, 0)`,
+           VALUES (?, 'Ciudad de demostración', 'VE', 'USD', 'America/Caracas', ?, ?, 15, 0)`,
         )
-        .bind(zona),
+        .bind(zona, lat, lng),
+      // C-PANICO-ANTES-DE-ACTIVAR: el responsable de pánico de la ciudad es su Gerente (como en la vida real).
+      db
+        .prepare(
+          "UPDATE zonas SET responsable_nombre = ?, responsable_telefono = ? WHERE id = ? AND COALESCE(responsable_telefono, '') = ''",
+        )
+        .bind('Gerente de demostración', telefono, zona),
       usuario(equipoInterno, 'admin', 'Soporte de demostración', null),
       usuario(gerente, 'cliente', 'Gerente de demostración', telefono),
-      ...CONDUCTORES.map((k, i) =>
-        usuario(k.id, 'repartidor', k.nombre, `+58414000020${String(i + 1)}`),
-      ),
-      ...CONDUCTORES.map((k) =>
-        db
-          .prepare(
-            `INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES (?, ?, 1, -66, datetime('now'), ?)
-             ON CONFLICT(usuario_id) DO UPDATE SET conectado = excluded.conectado, ubicacion_en = excluded.ubicacion_en, zona_id = excluded.zona_id`,
-          )
-          .bind(k.id, k.conectado ? 1 : 0, zona),
-      ),
       // La caja de la ciudad encendida, en dólares (como la enciende el equipo en el superadmin).
       db
         .prepare(
@@ -82,14 +79,16 @@ export function rutasGerenteDemo(diagnostico: App) {
            VALUES (?, 1, 'USD', 500, 20000, ?) ON CONFLICT(zona_id) DO UPDATE SET activo = 1`,
         )
         .bind(zona, equipoInterno),
+      db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(equipoInterno),
+      db
+        .prepare(
+          "INSERT INTO sesiones (id, usuario_id, expira_en) VALUES (?, ?, datetime('now', '+30 minutes'))",
+        )
+        .bind(await sha256(token), equipoInterno),
     ]);
     // El nombramiento de siempre (crea su equipo con su código).
     if (!(await cargoDeUsuario(db, gerente)))
       await nombrarGerente(c.env, db, { usuarioId: gerente, zonaId: zona, actorId: equipoInterno });
-    const equipo = await db
-      .prepare('SELECT equipo_id AS id FROM gerentes_zona WHERE usuario_id = ? AND fin_en IS NULL')
-      .bind(gerente)
-      .first<{ id: string }>();
     await db.batch([
       db
         .prepare(
@@ -105,14 +104,6 @@ export function rutasGerenteDemo(diagnostico: App) {
             db.prepare('DELETE FROM agentes_sesiones WHERE agente_id = ?').bind(agente),
           ]
         : []),
-      ...CONDUCTORES.map((k) =>
-        db
-          .prepare(
-            `INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)
-             ON CONFLICT(usuario_id) DO UPDATE SET equipo_id = excluded.equipo_id`,
-          )
-          .bind(k.id, equipo?.id ?? ''),
-      ),
     ]);
     // El fondo, anotado en el libro una sola vez (el comprobante fijo no se repite).
     const yaTiene = await db
@@ -128,10 +119,33 @@ export function rutasGerenteDemo(diagnostico: App) {
         motivo: 'Fondo de la demostración',
         autorId: equipoInterno,
       });
+    // En línea: los primeros de SU equipo que pueden trabajar (la misma luz de «En vivo»).
+    let conectados = 0;
+    const cuantos = Math.min(Math.max(0, Math.floor(Number(cuerpo.conectar ?? 0))), 10);
+    if (cuantos) {
+      const vista = await equipoDelLider(db, gerente, c.env);
+      const listos = (vista?.personas ?? []).filter((p) => p.puede).slice(0, cuantos);
+      for (const p of listos)
+        await db
+          .prepare(
+            `UPDATE repartidores SET conectado = 1, pausado = 0, lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?`,
+          )
+          .bind(lat, lng, p.id)
+          .run();
+      conectados = listos.length;
+    }
     const pin = await db
       .prepare('SELECT pin_hash IS NOT NULL AS tiene FROM agentes WHERE id = ?')
       .bind(agente)
       .first<{ tiene: number }>();
-    return c.json({ zona, telefono, equipo: equipo?.id ?? null, tienePin: Boolean(pin?.tiene) });
+    return c.json({
+      zona,
+      agente,
+      telefono,
+      tienePin: Boolean(pin?.tiene),
+      conectados,
+      // Sesión del equipo de 30 minutos, solo para el guion (nunca sale de una vista previa o pruebas).
+      equipo: token,
+    });
   });
 }

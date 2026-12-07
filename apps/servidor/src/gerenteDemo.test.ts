@@ -5,13 +5,35 @@ import { GERENTE_DEMO } from './rutas/diagnosticoGerenteDemo';
 /**
  * C-GERENTE-DEMO (7 dic 2026) — todos los países. La demostración del panel del Gerente de Zona se arma
  * con las piezas de siempre, solo detrás de la puerta del diagnóstico, y se puede repetir sin duplicar.
+ * El guion abre Moto y da de alta conductores por las rutas del equipo; aquí se recorre igual.
  */
 const SECRETO = `prueba-${crypto.randomUUID()}`;
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
 
-async function armar(m: ReturnType<typeof mundo>, cuerpo: Record<string, unknown> = {}) {
-  return m.llamar('POST', '/datos/interno/diagnostico/gerente/demo', cuerpo, undefined, {
+const armar = (m: ReturnType<typeof mundo>, cuerpo: Record<string, unknown> = {}) =>
+  m.llamar('POST', '/datos/interno/diagnostico/gerente/demo', cuerpo, undefined, {
     'x-reloj-secreto': SECRETO,
   });
+
+function forma() {
+  const f = new FormData();
+  const campos: Record<string, string> = {
+    nombre: 'Andrés Ejemplo',
+    telefono: '04141230001',
+    zonaId: GERENTE_DEMO.zona,
+    fechaNacimiento: '1994-03-02',
+    cedula: 'V-21.555.001',
+    marca: 'Moto Ejemplo',
+    modelo: '150',
+    color: 'Rojo',
+    anio: '2022',
+    placa: 'AA1B01C',
+    consentimiento: 'si',
+  };
+  for (const [k, v] of Object.entries(campos)) f.set(k, v);
+  for (const foto of ['doc_frente', 'cara', 'moto_frente', 'moto_placa', 'registro'])
+    f.set(foto, new Blob([JPEG], { type: 'image/jpeg' }), `${foto}.jpg`);
+  return f;
 }
 
 describe('C-GERENTE-DEMO · el Gerente de demostración', () => {
@@ -25,18 +47,70 @@ describe('C-GERENTE-DEMO · el Gerente de demostración', () => {
     expect(z).toBeNull();
   });
 
-  it('arma un Gerente nombrado con su caja, su fondo y su equipo; entra con su celular y ve a su gente', async () => {
-    const m = mundo({ RELOJ_SECRETO: SECRETO });
+  it('arma un Gerente nombrado con su caja y su fondo; con un conductor real en línea, lo ve en vivo', async () => {
+    // En el sitio de pruebas (ahí Moto se puede abrir, C-MOTO-SOLO-PRUEBAS), como la vista previa.
+    const m = mundo({ RELOJ_SECRETO: SECRETO }, { host: 'staging.tumbite.com' });
     const r = await armar(m);
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
-    // Repetirlo no duplica nada (el fondo se anota una sola vez).
-    expect((await armar(m)).estado).toBe(200);
+    // Repetirlo no duplica nada (el fondo se anota una sola vez); cada vez, una sesión nueva del equipo.
+    const otra = await armar(m);
+    expect(otra.estado).toBe(200);
+    const equipo = otra.datos.equipo as string;
     const libro = await m.DB.prepare(
       "SELECT COUNT(*) AS n FROM agente_libro WHERE agente_id = ? AND concepto = 'fondo'",
     )
       .bind(GERENTE_DEMO.agente)
       .first<{ n: number }>();
     expect(Number(libro?.n)).toBe(1);
+
+    // Lo que hace el guion por las rutas del equipo: abrir Moto y dar de alta a un conductor aprobado.
+    const abrir = await m.llamar(
+      'POST',
+      '/datos/admin/viajes/ciudades',
+      {
+        servicio: 'moto',
+        zona: {
+          id: GERENTE_DEMO.zona,
+          nombre: 'Ciudad de demostración',
+          lat: GERENTE_DEMO.lat,
+          lng: GERENTE_DEMO.lng,
+          radioKm: 15,
+          zonaHoraria: 'America/Caracas',
+        },
+        motivo: 'Demostración del panel del Gerente',
+      },
+      equipo,
+    );
+    expect(abrir.estado, JSON.stringify(abrir.datos)).toBe(201);
+    const alta = await m.crudo('/datos/admin/kyc/alta-conductor', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${equipo}` },
+      body: forma(),
+    });
+    expect(alta.status, await alta.clone().text()).toBe(201);
+    // Repetir el guion con conductores ya en la ciudad: se vuelve a abrir (su Gerente es el responsable
+    // de pánico, C-PANICO-ANTES-DE-ACTIVAR).
+    const deNuevo = await armar(m);
+    const reabrir = await m.llamar(
+      'POST',
+      '/datos/admin/viajes/ciudades',
+      {
+        servicio: 'moto',
+        zona: {
+          id: GERENTE_DEMO.zona,
+          nombre: 'Ciudad de demostración',
+          lat: GERENTE_DEMO.lat,
+          lng: GERENTE_DEMO.lng,
+          radioKm: 15,
+          zonaHoraria: 'America/Caracas',
+        },
+        motivo: 'Demostración del panel del Gerente',
+      },
+      deNuevo.datos.equipo as string,
+    );
+    expect(reabrir.estado, JSON.stringify(reabrir.datos)).toBe(201);
+    const conectar = await armar(m, { conectar: 3 });
+    expect(conectar.datos.conectados).toBe(1);
 
     const entrada = await m.llamar('POST', '/datos/agent/login/phone', {
       telefono: GERENTE_DEMO.telefono,
@@ -47,18 +121,17 @@ describe('C-GERENTE-DEMO · el Gerente de demostración', () => {
     const v = await m.llamar(
       'POST',
       '/datos/agent/verify',
-      { codigo: entrada.datos.codigoPrueba, pin: '4826' },
+      { codigo: entrada.datos.codigoPrueba },
       undefined,
       { cookie },
     );
     expect(v.estado, JSON.stringify(v.datos)).toBe(200);
     const sesion = (v.res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-    const equipo = await m.llamar('GET', '/datos/agent/team', undefined, undefined, {
+    const enVivo = await m.llamar('GET', '/datos/agent/team', undefined, undefined, {
       cookie: sesion,
     });
-    expect(equipo.estado, JSON.stringify(equipo.datos)).toBe(200);
-    expect(equipo.datos.esGerente).toBe(true);
-    expect(equipo.datos.equipo.contadores.registrados).toBe(6);
+    expect(enVivo.datos.esGerente).toBe(true);
+    expect(enVivo.datos.equipo.contadores).toMatchObject({ registrados: 1, conectados: 1 });
     const yo = await m.llamar('GET', '/datos/agent/me', undefined, undefined, { cookie: sesion });
     expect(yo.datos.agente.fondo).toBe(GERENTE_DEMO.fondo);
 

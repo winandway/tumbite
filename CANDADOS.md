@@ -10036,7 +10036,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 ## C-GERENTE-DEMO · el Gerente de Zona de demostración (7 dic 2026) — todos los países
 
-- **Qué es:** para mostrar el panel del Gerente «llave en mano» sin tocar a nadie real, la ruta interna `POST /datos/interno/diagnostico/gerente/demo` arma en un sitio de pruebas o una vista previa un Gerente nombrado con las piezas de siempre (`nombrarGerente`, su caja encendida, un fondo de 500 dólares anotado una sola vez en el libro y un equipo de seis conductores, tres conectados) en la ciudad apagada `ZZ-DEMO-GERENTE`. Celular ficticio de Venezuela (0412). Con `reiniciarPin` se borra su PIN y se cierran sus sesiones.
+- **Qué es:** para mostrar el panel del Gerente «llave en mano» sin tocar a nadie real. La ruta interna `POST /datos/interno/diagnostico/gerente/demo` (solo pruebas o vista previa, con el secreto del reloj) arma un Gerente nombrado con `nombrarGerente`, su caja encendida, un fondo de 500 dólares anotado una sola vez y su ciudad `VE-ZZ-DEMO-GERENTE` con él como responsable de pánico; devuelve una sesión del equipo de 30 minutos. El guion `scripts/staging/armar-gerente-demo.mjs` hace lo demás por las rutas de siempre: abre Moto, da de alta seis conductores con fotos (aprobados por el equipo) y carga 50 dólares de saldo promocional. Con `conectar` la ruta pone en línea a los primeros que pueden trabajar (lo único que no pasa por Driver). Celular ficticio de Venezuela (0412). Con `reiniciarPin` se borra su PIN y se cierran sus sesiones.
 - **Cómo se usa:** `URL_PRUEBAS=<url> RELOJ_SECRETO=<secreto> node scripts/staging/armar-gerente-demo.mjs [--reiniciar-pin]`. El código de entrada se ve en pantalla solo en pruebas (C-CODIGO-EN-PRUEBAS).
-- **Qué NO tocar:** vive detrás de la puerta del diagnóstico (secreto del reloj, nunca producción). El guion se niega con divoox.com o tumbite.com. Repetirlo no duplica nada.
-- **Prueba:** `apps/servidor/src/gerenteDemo.test.ts` (en rojo al repetir el fondo, antes de comprobar si ya estaba).
+- **Qué NO tocar:** vive detrás de la puerta del diagnóstico (nunca producción). El guion se niega con divoox.com o tumbite.com. Repetirlo no duplica nada (fondo, altas ni promocional).
+- **Prueba:** `apps/servidor/src/gerenteDemo.test.ts` (en rojo al repetir el fondo y al reabrir la ciudad con conductores sin responsable de pánico).
+
+## C-REABRIR-CIUDAD · una ciudad apagada se vuelve a abrir sin error (7 dic 2026) — todos los países
+
+- **Qué se rompió:** volver a abrir una ciudad que estaba apagada (abrir Moto o Carro, abrir Comida, o encenderla en «Zonas») respondía error del servidor.
+- **Causa real:** las tres rutas escribían la ciudad con un «insertar o actualizar» en una sola orden. En SQLite esa orden anula el «ignorar duplicados» del disparador `zonas_catalogo_activa`, que al pasar de apagada a encendida vuelve a insertar el catálogo en `servicios_zona`: chocaba con las filas que ya estaban.
+- **Qué se hizo:** en `viajesPasajero.ts`, `comidaCiudad.ts` y `zonas.ts`, primero se crea la ciudad si no existe y después se actualiza aparte (dos órdenes en un lote); si la actualización no tocó ninguna fila, error claro («No pudimos guardar la ciudad»).
+- **Cómo comprobar:** `apps/servidor/src/reabrirCiudad.test.ts` (tres pruebas, en rojo con el código anterior).
+- **Qué NO tocar:** no volver a escribir ciudades con `INSERT … ON CONFLICT DO UPDATE` mientras exista ese disparador.

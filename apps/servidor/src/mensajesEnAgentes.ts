@@ -3,6 +3,11 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-REABRIR-CIUDAD (7 dic 2026).
+  [
+    'No pudimos guardar la ciudad. Revisa sus datos.',
+    'We couldn’t save the city. Check its details.',
+  ],
   // C-REGISTRO-GERENTE (7 dic 2026).
   [
     'Solo el Gerente de Zona registra conductores desde aquí.',
