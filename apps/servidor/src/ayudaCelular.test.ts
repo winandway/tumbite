@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { avisarSaldoSmsAgotado } from './alarmaSaldoSms';
 import { pideAyudaCelular } from './ayudaCelular';
 import { usarTransporteCorreo } from './correo';
+import type { Env } from './env';
 import { limpiarRedaccion } from './mejorarRedaccion';
 import { mundo } from './pruebas/ayuda';
 
@@ -91,10 +92,10 @@ describe('C-ALARMA-SALDO-SMS', () => {
     const enviados = buzon();
     const m = mundo(ENV);
     const sinSaldo = 'smsmasivo: respondió 422: INSUFFICIENT_BALANCE Saldo insuficiente';
-    await avisarSaldoSmsAgotado({ ...m.extra, DB: m.DB }, m.DB, 'smsmasivo: respondió 500');
+    await avisarSaldoSmsAgotado({ ...m.extra, DB: m.DB } as Env, m.DB, 'smsmasivo: respondió 500');
     expect(enviados).toHaveLength(0);
-    await avisarSaldoSmsAgotado({ ...m.extra, DB: m.DB }, m.DB, sinSaldo);
-    await avisarSaldoSmsAgotado({ ...m.extra, DB: m.DB }, m.DB, sinSaldo);
+    await avisarSaldoSmsAgotado({ ...m.extra, DB: m.DB } as Env, m.DB, sinSaldo);
+    await avisarSaldoSmsAgotado({ ...m.extra, DB: m.DB } as Env, m.DB, sinSaldo);
     expect(para(enviados, 'jefe@ejemplo.com')).toHaveLength(1);
     expect(enviados[0]?.subject).toContain('saldo');
   });
