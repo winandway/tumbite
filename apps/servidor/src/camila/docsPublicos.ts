@@ -960,6 +960,32 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-for-someone-else",
+  "titulo": "Pide un viaje para otra persona",
+  "resumen": "Pide un Moto o un Carro para alguien que no tiene la app: un familiar, un amigo o una visita. Tú lo pagas y lo sigues en vivo; la persona no paga nada y recibe por mensaje su código y el seguimiento.",
+  "preguntas": [
+   "¿Cómo pido un viaje para otra persona?",
+   "¿Puedo pedir un viaje para alguien que no tiene la app?",
+   "¿Quién paga el viaje para otra persona?",
+   "¿Puedo pagar en efectivo un viaje para otra persona?",
+   "¿Cómo sabe la persona qué carro la recoge?",
+   "¿Qué es el código de la persona?",
+   "¿Puedo seguir en vivo el viaje de otra persona?",
+   "¿Qué ve el conductor en un viaje para otra persona?"
+  ],
+  "pasos": [
+   "En la pantalla para pedir Moto o Carro, toca «Para mí» arriba a la derecha.",
+   "Elige una persona guardada o «Otra persona», y escribe su nombre y, si quieres, su celular.",
+   "Marca dónde está la persona y a dónde va.",
+   "Toca el botón para seguir y elige cómo pagas. En efectivo, marca que vas a estar con ella.",
+   "Toca «Pedir Carro para…» (o Moto). Si pusiste su celular, le llega un mensaje con la placa, su código y el enlace.",
+   "Sigue el viaje en tu app. La persona le dice su código al conductor al subir.",
+   "Cuando llegue, te avisamos. Califica al conductor."
+  ],
+  "cuerpo": "No es un servicio aparte: es la misma pantalla de siempre para pedir Moto o Carro. Arriba a la derecha está «Para mí». Tócalo y elige para quién es el viaje: para ti, una de las personas que guardaste o «Otra persona». Para otra persona pones su nombre y apellido. El celular es opcional: si lo pones, le mandamos un mensaje de texto con la placa del vehículo, su código para subir y un enlace para seguir el viaje en vivo con la foto del conductor. No necesita la app. Después marcas dónde está la persona (no tu ubicación) y a dónde va. El viaje para otra persona se pide para ahora. Pagas tú. Con saldo, tarjeta o pago móvil, el conductor ve el viaje como pagado y no le cobra nada a la persona. Con pago móvil, el conductor confirma que le llegó antes de que la persona suba. El efectivo solo se puede si vas a estar con la persona en el punto de recogida: marcas la casilla y tu celular tiene que estar cerca de ese punto. Sigues el viaje igual que si viajaras tú. En tu pantalla ves el código de cuatro cifras de la persona: el conductor se lo pide antes de arrancar, y sin el código el viaje no empieza. Así nadie se lleva a quien no es. El botón de seguridad funciona desde tu app y desde el enlace de la persona. Avisa al equipo de Divoox con la ubicación del vehículo. Cuando la persona llega, te avisamos al celular y calificas al conductor en su nombre. El enlace de la persona deja de funcionar al terminar el viaje. Si eres conductor, la oferta te dice que el viaje es para otra persona, su nombre y si ya está pagado. Si es en efectivo, dice a quién cobrarle: a quien pidió, que estar…"
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-waiting-screen",
   "titulo": "Mientras buscamos a tu conductor",
   "resumen": "Apenas pides un viaje o un envío, ves una escena con el vehículo que pediste y la ruta con el precio. Casi siempre tarda menos de un minuto, y cancelar es gratis mientras buscamos.",
@@ -3919,6 +3945,32 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Confirm change.” Your driver is now heading to the new destination."
   ],
   "cuerpo": "If your plans change, you don’t need to cancel or request another ride. While we find a driver, while your driver is on the way, or during the ride, tap “Change destination” under the destination. Type the new address and pick it from the suggestions. Tap “See new price”: the app shows the new ride total with that destination and what it was before. The price comes from the same rates you requested the ride with. Nothing changes until you tap “Confirm change.” At that moment your driver gets a notification, and their map and navigation go to the new destination. If your ride has stops, they stay as they are and are included in the new price. You pay the new price: in cash, you pay your driver when you arrive. If you pay by card, the price can’t go up after you request: you can switch to a destination that costs the same or less, and the new price is charged. You can change the destination up to five times per ride. Package deliveries and rides with a local fixed price can’t change destination: if you need another address, request a new one."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-for-someone-else",
+  "titulo": "Request a ride for someone else",
+  "resumen": "Request a Moto or a Car for someone who doesn’t have the app: a relative, a friend or a guest. You pay and follow it live; they don’t pay anything and get their code and live tracking by text.",
+  "preguntas": [
+   "How do I request a ride for someone else?",
+   "Can I request a ride for someone who doesn’t have the app?",
+   "Who pays for a ride for someone else?",
+   "Can I pay cash for a ride for someone else?",
+   "How does the rider know which car is picking them up?",
+   "What is the rider’s code?",
+   "Can I follow someone else’s ride live?",
+   "What does the driver see on a ride for someone else?"
+  ],
+  "pasos": [
+   "On the screen to request a Moto or a Car, tap “For me” at the top right.",
+   "Choose a saved person or “Someone else,” and enter their name and, if you want, their mobile number.",
+   "Set where they are and where they’re going.",
+   "Tap the button to continue and choose how you pay. For cash, check that you’ll be with them.",
+   "Tap “Request Car for…” (or Moto). If you added their number, they get a text with the plate, their code and the link.",
+   "Follow the ride in your app. They tell the driver their code when getting in.",
+   "When they arrive, we notify you. Rate the driver."
+  ],
+  "cuerpo": "It isn’t a separate service: it’s the same screen you always use to request a Moto or a Car. At the top right you’ll see “For me.” Tap it and choose who the ride is for: you, someone you saved, or “Someone else.” For someone else, enter their first and last name. Their mobile number is optional: if you add it, we text them the vehicle’s plate, their code to get in and a link to follow the ride live with the driver’s photo. They don’t need the app. Then set where they are (not your location) and where they’re going. A ride for someone else is requested for now. You pay. With balance or card, the driver sees the ride as paid and never charges them. Cash is only allowed if you’ll be with them at the pickup point: you check the box and your phone has to be near that point. You follow the ride as if you were riding. Your screen shows their four-digit code: the driver asks them for it before starting, and without the code the ride doesn’t start. That way no one picks up the wrong person. The safety button works from your app and from their link. It alerts the Divoox team with the vehicle’s location. When they arrive, we notify you and you rate the driver on their behalf. Their link stops working when the ride ends. If you’re a driver, the offer tells you the ride is for someone else, their name and whether it’s already paid. If it’s cash, it tells you who to collect from: the requester, who will be at the pickup point. At pickup, ask the rider for their code and, if it’s cash, check “I collected cash” before starting."
  },
  {
   "idioma": "en",
