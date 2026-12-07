@@ -244,6 +244,42 @@ describe('C-REGALO-HEREDADO: un regalo ya acreditado en el saldo con la versión
   });
 });
 
+describe('C-DINERO-REGALOS: los totales que ve el equipo', () => {
+  it('suma lo que está sin pasar y lo ya pasado, sin las cuentas de prueba', async () => {
+    const { e, conductor } = await mundo();
+    const { resumenRegalos } = await import('../regalosDivoox');
+    const { regalosASaldo } = await import('../saldoConductores');
+    const pasa = await conductor('Conductor Pasa');
+    const guarda = await conductor('Conductor Guarda');
+    const prueba = await conductor('Conductor Ensayo');
+    await e.m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(prueba.id).run();
+    await e.m.DB.prepare('PRAGMA foreign_keys = OFF').run();
+    for (const [id, quien, monto] of [
+      ['u1', pasa.id, 150],
+      ['u2', guarda.id, 200],
+      ['u3', prueba.id, 900],
+    ] as const)
+      await e.m.DB.batch([
+        e.m.DB.prepare(
+          `INSERT INTO usos_cupon_divoox (id, codigo, cliente_id, telefono, aparato, servicio, zona_id, pais, operacion_id, conductor_id, monto, moneda, estado)
+           VALUES (?1, 'PRUEBA', ?1, ?1, ?1, 'moto', ?2, 'VE', ?1, ?3, ?4, 'USD', 'cobrado')`,
+        ).bind(id, EL_VIGIA.id, quien, monto),
+        e.m.DB.prepare(
+          "INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia) VALUES (?1, ?2, ?3, 'regalo', 'regalo-divoox:' || ?1)",
+        ).bind(id, quien, monto),
+      ]);
+    await e.m.DB.prepare('PRAGMA foreign_keys = ON').run();
+    await regalosASaldo(e.m.DB, pasa.id);
+    expect((await resumenRegalos(e.m.DB)).find((r) => r.moneda === 'USD')).toMatchObject({
+      porCobrar: 200,
+      conductoresPorCobrar: 1,
+      pasadoASaldo: 150,
+      pagadoPagoMovil: 0,
+      enRevision: 0,
+    });
+  });
+});
+
 /**
  * C-REGALO-CONDUCTOR-TOPE-VENCE (26 nov 2026, Richard: 5 USD a cada conductor nuevo, solos al
  * registrarse; 50 USD al día por ciudad; 30 días si no se usan).

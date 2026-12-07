@@ -10083,3 +10083,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** tabla `permisos_ubicacion_equipo` (permiso por equipo); el servidor no manda la ubicación de quien no aceptó, así quedan cubiertas las apps viejas; Driver pregunta en el inicio («Permitir» / «Ahora no») y lo apaga en «Mi equipo»; el mapa del líder dice cuántos no comparten; la política declara lo que ve el líder, lo que el equipo ve del Gerente y el viaje para otra persona.
 - **Cómo se comprueba:** `apps/servidor/src/clientesGerente.test.ts` (en rojo si se quita `permitido &&` de `ubicacionVisible`) y `apps/repartidor/src/grandes/permisoUbicacion.test.ts`.
 - **Qué NO tocar:** nunca mandar la ubicación de un miembro a su líder sin ese permiso; un dato nuevo que vea el líder se declara en `legales.ts` en el mismo cambio.
+
+## C-DINERO-REGALOS (7 dic 2026, Richard) — el equipo ve cuánto dinero de regalos hay sin pasar
+
+- Qué faltaba: la lista por conductor estaba al fondo de «Regalos Divoox», sin totales ni estado.
+- Qué se hizo: arriba de la pantalla, «Dinero de regalos» (sin pasar, pasado a saldo, pagado por pago móvil, en revisión, regalo de clientes sin usar) y la tabla justo debajo, primero quien tiene dinero sin pasar. Todos los países; las cuentas de prueba no suman.
+- Cómo comprobar: `SuperRegalosDivoox.test.tsx` y `saldoConductores.test.ts` (C-DINERO-REGALOS).
+- No tocar: los totales salen de la misma consulta de lo acreditado (`COBRADO_POR_DIVOOX`) que usa «Pasar a mi saldo».

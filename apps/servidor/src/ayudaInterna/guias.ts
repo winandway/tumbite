@@ -1435,7 +1435,7 @@ const regalosDivoox: Record<IdiomaAyuda, Guia> = {
       'Antes de rechazar, mira la ficha del viaje y, si hace falta, llama al pasajero: un GPS malo puede mandar a revisión un viaje honesto. Un viaje con regalo siempre pide el código de inicio, aunque la ciudad lo tenga apagado.',
       'Alertas nuevas al final de la pantalla: viaje con regalo terminado sin moverse, demasiado corto, lejos del destino o sin ubicación, pasajero lejos del conductor, y tres o más regalos del mismo conductor en una semana con pasajeros que crearon su cuenta el mismo día (esta última es solo aviso: el día que abre una ciudad es normal).',
       'Todo cupón nace APAGADO. Revísalo y enciéndelo cuando el equipo de la ciudad esté listo.',
-      'Lo acreditado a cada conductor sale en la tabla de abajo. Pásaselo por pago móvil y regístralo con la referencia del banco (sale de sus ganancias, una vez por referencia y nunca más de lo acreditado), o el conductor lo pasa a su saldo con un toque desde su app.',
+      'Arriba de la pantalla, en «Dinero de regalos», ves cuánto tienen los conductores sin pasar a su saldo, cuánto ya pasaron, lo pagado por pago móvil, lo que está en revisión y el regalo que los clientes todavía no usan. Lo acreditado a cada conductor sale en la tabla de justo debajo, primero los que tienen dinero sin pasar. Pásaselo por pago móvil y regístralo con la referencia del banco (sale de sus ganancias, una vez por referencia y nunca más de lo acreditado), o el conductor lo pasa a su saldo con un toque desde su app.',
     ],
     capturas: [
       capRegalo(
@@ -1496,7 +1496,7 @@ const regalosDivoox: Record<IdiomaAyuda, Guia> = {
       'Before rejecting, check the trip record and, if needed, call the rider: bad GPS can send an honest trip to review. A gift trip always asks for the start code, even if the city has it turned off.',
       'New alerts at the bottom of the screen: gift trip ended without moving, too short, far from the drop-off or with no location, rider far from the driver, and three or more gifts for the same driver in a week with riders who created their account the same day (this last one is only a heads-up: on a city’s opening day it’s normal).',
       'Every code is created OFF. Review it and turn it on when the city team is ready.',
-      'What was credited to each driver is in the table below. Send it by mobile payment and record it with the bank reference (it comes out of their earnings, once per reference and never more than was credited), or the driver moves it to their balance with one tap in their app.',
+      'At the top of the screen, “Gift money” shows how much drivers hold without moving it to their balance, how much they already moved, what was paid by mobile payment, what is under review, and the gift customers haven’t used yet. What each driver was credited is in the table right below, drivers with money not moved first. Send it by mobile payment and record it with the bank reference, or the driver moves it to their balance with one tap in their app.',
     ],
     capturas: [
       capRegalo(

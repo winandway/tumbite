@@ -1144,6 +1144,87 @@ export async function liquidacionConductores(db: D1Database) {
   }));
 }
 
+export type ResumenRegalos = {
+  moneda: string;
+  /** En las ganancias de los conductores, sin pasar a su saldo ni pagar. */
+  porCobrar: number;
+  conductoresPorCobrar: number;
+  pasadoASaldo: number;
+  pagadoPagoMovil: number;
+  /** Regalos de viajes que el equipo todavía no revisa. */
+  enRevision: number;
+  /** Regalo que los clientes todavía no usan (vigente). */
+  clientesSinUsar: number;
+  clientesConRegalo: number;
+};
+
+/**
+ * C-DINERO-REGALOS (7 dic 2026, Richard: «cuánto saldo hay acumulado… quiénes lo tienen y quiénes no
+ * lo pasan») — todos los países. Los totales de arriba del panel, por moneda. Solo lee; las cuentas de
+ * prueba no cuentan. Suma TODOS los conductores (la tabla muestra los primeros 200).
+ */
+export async function resumenRegalos(db: D1Database): Promise<ResumenRegalos[]> {
+  const real = (id: string) =>
+    `NOT EXISTS (SELECT 1 FROM usuarios t WHERE t.id = ${id} AND t.es_prueba = 1)`;
+  const [conductores, revision, clientes] = await db.batch([
+    db.prepare(
+      `SELECT moneda, SUM(por_cobrar) AS por_cobrar, SUM(por_cobrar > 0) AS quienes,
+              SUM(a_saldo) AS a_saldo, SUM(pagado - a_saldo) AS pago_movil
+         FROM (SELECT x.moneda,
+                  MAX(0, MIN(x.acreditado
+                    - COALESCE((SELECT SUM(monto) FROM pagos_regalo_conductor p WHERE p.conductor_id = x.conductor_id AND p.moneda = x.moneda), 0),
+                    COALESCE((SELECT SUM(m.monto) FROM movimientos m WHERE m.usuario_id = x.conductor_id), 0))) AS por_cobrar,
+                  COALESCE((SELECT SUM(monto) FROM pagos_regalo_conductor p WHERE p.conductor_id = x.conductor_id AND p.moneda = x.moneda), 0) AS pagado,
+                  COALESCE((SELECT SUM(monto) FROM pagos_regalo_conductor p WHERE p.conductor_id = x.conductor_id AND p.moneda = x.moneda AND p.referencia LIKE 'saldo:%'), 0) AS a_saldo
+                 FROM (SELECT conductor_id, moneda, SUM(monto) AS acreditado FROM (${COBRADO_POR_DIVOOX})
+                        GROUP BY conductor_id, moneda) x
+                WHERE ${real('x.conductor_id')})
+        GROUP BY moneda`,
+    ),
+    db.prepare(
+      `SELECT r.moneda, SUM(r.monto) AS monto FROM regalos_en_revision r
+        WHERE r.estado = 'pendiente' AND ${real('r.conductor_id')} GROUP BY r.moneda`,
+    ),
+    db.prepare(
+      `SELECT l.moneda, SUM(l.restante) AS monto, COUNT(DISTINCT l.cliente_id) AS quienes
+         FROM saldo_cliente_lotes l
+        WHERE l.tipo = 'regalo' AND l.restante > 0 AND (l.vence_en IS NULL OR l.vence_en > datetime('now'))
+          AND ${real('l.cliente_id')}
+        GROUP BY l.moneda`,
+    ),
+  ]);
+  const por = new Map<string, ResumenRegalos>();
+  const de = (moneda: string) => {
+    const r = por.get(moneda) ?? {
+      moneda,
+      porCobrar: 0,
+      conductoresPorCobrar: 0,
+      pasadoASaldo: 0,
+      pagadoPagoMovil: 0,
+      enRevision: 0,
+      clientesSinUsar: 0,
+      clientesConRegalo: 0,
+    };
+    por.set(moneda, r);
+    return r;
+  };
+  type F = Record<string, number> & { moneda: string };
+  for (const f of (conductores?.results ?? []) as F[])
+    Object.assign(de(f.moneda), {
+      porCobrar: Number(f.por_cobrar),
+      conductoresPorCobrar: Number(f.quienes),
+      pasadoASaldo: Number(f.a_saldo),
+      pagadoPagoMovil: Number(f.pago_movil),
+    });
+  for (const f of (revision?.results ?? []) as F[]) de(f.moneda).enRevision = Number(f.monto);
+  for (const f of (clientes?.results ?? []) as F[])
+    Object.assign(de(f.moneda), {
+      clientesSinUsar: Number(f.monto),
+      clientesConRegalo: Number(f.quienes),
+    });
+  return [...por.values()];
+}
+
 /**
  * El equipo le paga al conductor por pago móvil lo acreditado por regalos: sale de su saldo prepago
  * (nunca más de lo acreditado ni de lo que tiene), una vez por referencia bancaria.

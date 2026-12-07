@@ -16,6 +16,7 @@ import {
   listarCupones,
   normalizarCodigoRegalo,
   pagarRegaloConductor,
+  resumenRegalos,
   regaloParaCliente,
   revisarTopes,
 } from '../regalosDivoox';
@@ -248,6 +249,8 @@ regalosDivoox.get('/admin/regalos-divoox', async (c) => {
   return c.json({
     cupones: await listarCupones(db),
     conductores: await liquidacionConductores(db),
+    // C-DINERO-REGALOS: los totales de arriba (cuánto falta por pasar o pagar).
+    resumen: await resumenRegalos(db),
     alertas: await alertasRegalo(db),
     // C-REGALO-VIAJE-REAL: los regalos de viajes que no se pudieron comprobar como reales.
     revisiones: await revisionesRegalo(db),
