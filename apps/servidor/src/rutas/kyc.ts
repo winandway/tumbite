@@ -12,6 +12,7 @@ import {
   paisesApagados,
   presupuestoSmsDia,
   topeCodigosDia,
+  numeroConfirmadoEnOtraCuenta,
 } from '../telefonoVuelta';
 import { presupuestoWhatsappDia, whatsappEncendido } from '../whatsapp';
 import { ZONA_CONDUCTOR_SQL, zonaRealSql } from '../cuentaPais';
@@ -1394,6 +1395,13 @@ kyc.post('/admin/usuarios/:id/telefono/confirmar', async (c) => {
     .first<{ v: string | null }>();
   if (!f) throw new ErrorDatos('Esa cuenta no existe.', undefined, 404);
   if (f.v) throw new ErrorDatos('Esa cuenta ya tiene su celular confirmado.', undefined, 409);
+  // C-CODIGO-LLEGA: «un número, una cuenta» también a mano.
+  if (await numeroConfirmadoEnOtraCuenta(db, id))
+    throw new ErrorDatos(
+      'Ese número ya está confirmado en otra cuenta del mismo tipo. Una cuenta por número.',
+      undefined,
+      409,
+    );
   await db
     .prepare("UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = ?")
     .bind(id)

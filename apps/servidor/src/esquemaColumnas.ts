@@ -2784,7 +2784,32 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "canal",
     "referencia",
     "respaldo_en",
-    "sin_canal_en"
+    "sin_canal_en",
+    "wa_codigo_hash",
+    "wa_telefono",
+    "wa_creado_en",
+    "wa_intentos",
+    "wa_generados_hoy",
+    "wa_dia",
+    "wa_aparato"
+  ],
+  "verificar_whatsapp_fallos": [
+    "numero_hash",
+    "creado_en"
+  ],
+  "tandas_verificar_celular": [
+    "id",
+    "rol",
+    "estado",
+    "motivo",
+    "total",
+    "enviados",
+    "fallidos",
+    "omitidos",
+    "ultimo_id",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
   ],
   "envios_codigo_telefono": [
     "id",

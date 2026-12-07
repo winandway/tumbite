@@ -18,6 +18,7 @@ import { menuPorUso, verificacionUnica } from './activacion';
 import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
+import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
@@ -4082,6 +4083,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.
         de(whatsappFalta),
+        // C-CODIGO-LLEGA: celular sin verificar, el enlace y el envío a todos.
+        de(verificarCelularEquipo),
         // C-TICKET-CUENTA: leer un ticket de un vistazo y «Mejorar redacción».
         de(soporteTickets),
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),

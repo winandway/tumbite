@@ -1,4 +1,5 @@
 import { PuertaCiudad } from './PuertaCiudad';
+import { PuertaCelular } from './PuertaCelular';
 import { EnVivo } from './EnVivo';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
@@ -549,7 +550,10 @@ export function PanelApp({ ruta }: { ruta: string }) {
     return (
       <SesionArmazon.Provider value={sesion}>
         <div className="pagina panel">
-          <PanelEmpresa ruta={ruta} idioma={idioma} />
+          {/* C-CODIGO-LLEGA: la cuenta de empresa también confirma su celular en la web. */}
+          <PuertaCelular activa idioma={idioma}>
+            <PanelEmpresa ruta={ruta} idioma={idioma} />
+          </PuertaCelular>
           {esRestaurante && <AyudaBurbuja idioma={idioma} />}
         </div>
       </SesionArmazon.Provider>
@@ -680,6 +684,13 @@ export function PanelApp({ ruta }: { ruta: string }) {
       <PuertaCiudad activa negocio={esRestaurante} idioma={idioma}>
         {contenido}
       </PuertaCiudad>
+    );
+  // C-CODIGO-LLEGA: la misma pantalla de confirmar el celular que las apps (código, WhatsApp y SMS).
+  if (!esAdmin)
+    contenido = (
+      <PuertaCelular activa idioma={idioma}>
+        {contenido}
+      </PuertaCelular>
     );
 
   return (

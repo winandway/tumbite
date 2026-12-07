@@ -10,6 +10,7 @@ import {
   preguntaPorRedes,
   respuestaDeRedes,
 } from './redes';
+import { noLeLlegaElCodigo, respuestaCodigoNoLlega } from './codigoNoLlega';
 import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { type Salida, enviarPorCanal } from './canales';
@@ -798,6 +799,9 @@ export async function recibirMensaje(
   const papeles = !molesta && !dinero && !cupon && !suEstado ? await papelesDelMensaje(c) : null;
   // C-CAMILA-REDES-VIDEOS: «¿tienen YouTube / redes?» se contesta desde las listas únicas, sin modelo.
   const redes = !molesta && !dinero && !cupon && !suEstado && !papeles && preguntaPorRedes(escrito);
+  // C-CODIGO-LLEGA: «no me llega el código» se contesta con «Verificar por WhatsApp», sin reporte.
+  const codigoNoLlega =
+    !molesta && !dinero && !cupon && !suEstado && !papeles && !redes && noLeLlegaElCodigo(escrito);
   const especial =
     preguntaSiEsHumana(escrito) ||
     pideHumano(escrito) ||
@@ -806,7 +810,8 @@ export async function recibirMensaje(
     cupon ||
     suEstado ||
     Boolean(papeles) ||
-    redes;
+    redes ||
+    codigoNoLlega;
   const preguntaComoAdjuntar = enPantalla && !adjunto && quiereAdjuntar(escrito);
   // C-CAMILA-CORREO-HILO: un correo que pregunta «¿eres una persona?» Y además trae su consulta no se
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
@@ -858,6 +863,8 @@ export async function recibirMensaje(
     respuesta = papeles.respuesta;
   } else if (redes) {
     respuesta = respuestaDeRedes(idioma);
+  } else if (codigoNoLlega) {
+    respuesta = respuestaCodigoNoLlega(idioma);
   } else if (molesta) {
     await abrirCaso(c, texto, 'molesta');
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);

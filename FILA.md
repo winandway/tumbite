@@ -54,6 +54,11 @@
 - [ ] [para: revisor-calidad] Revisar C-AVISOS-PARA-TODOS una vez antes de fusionar (`packages/movil/src/avisos.ts`, `AvisosActivar.tsx`, `avisosPermisoLogica.ts`, la hoja de Driver al conectarse y `POST /datos/cuentas/avisos-permiso`).
 - [ ] [para: tiendas-lanzamientos] Con el visto bueno, compilar cliente, Driver y Merchant con C-AVISOS-PARA-TODOS y subirlas (sin cancelar revisiones en curso, C-PLAY-NO-CANCELAR).
 - [ ] [para: desarrollador] Mostrar en la ficha de cada cuenta del panel el estado de `avisos_permiso` (concedido, negado, sin preguntar) junto a «sin token».
+## El código del celular llega (C-CODIGO-LLEGA, 6 dic 2026, urgente de Richard por Gerencia) — todos los países · rama `fase-celular-verificado-para-todos`, sin commit
+
+- [ ] [para: revisor-calidad] Revisar C-CODIGO-LLEGA una vez antes de subir: «Verificar por WhatsApp» (webhook, número exacto, huella y vencimiento), un número una cuenta (código, WhatsApp y Verificaciones), la pantalla del celular en la web, el error real del SMS, el enlace y el envío a todos del equipo (interruptor apagado), Camila y Docs. Correr `npm run verify` completo.
+- [ ] [para: desarrollador] Tomar las capturas del botón «Verificar por WhatsApp» (es con ciudad hispana, en con Novi) para la guía pública «Confirma tu celular» y las dos de la ayuda interna `phone-verification-team` (`verificar-celular-equipo-lista` y `-ficha`, es/en). Todos los países.
+- [ ] [para: tiendas-lanzamientos] Compilar Divoox y Driver con el botón «Verificar por WhatsApp» y subirlos con el APTO del auditor, sin cancelar revisiones en curso.
 
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 

@@ -451,6 +451,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['codigos_telefono', 'respaldo_en', 'TEXT'],
   // C-TELEFONO-SIN-CANAL (23 nov 2026): el código no salió por ningún canal; la puerta se abre.
   ['codigos_telefono', 'sin_canal_en', 'TEXT'],
+  // C-CODIGO-LLEGA (6 dic 2026): «Verificar por WhatsApp», el código corto que la persona nos manda.
+  ['codigos_telefono', 'wa_codigo_hash', 'TEXT'],
+  ['codigos_telefono', 'wa_telefono', 'TEXT'],
+  ['codigos_telefono', 'wa_creado_en', 'TEXT'],
+  ['codigos_telefono', 'wa_intentos', 'INTEGER NOT NULL DEFAULT 0'],
+  ['codigos_telefono', 'wa_generados_hoy', 'INTEGER NOT NULL DEFAULT 0'],
+  ['codigos_telefono', 'wa_dia', 'TEXT'],
+  ['codigos_telefono', 'wa_aparato', 'TEXT'],
   // C-COMIDA-VE-QUIEN-PAGA (23 nov 2026): la comisión del restaurante congelada al pedir.
   ['pagos_comida', 'comision_regla_json', 'TEXT'],
   ['sms_enviados', 'entrega', 'TEXT'],
@@ -627,6 +635,8 @@ const INDICES = [
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.
   'CREATE INDEX IF NOT EXISTS usuarios_correo_canonico ON usuarios(correo_canonico)',
   'CREATE INDEX IF NOT EXISTS usuarios_telefono_canonico ON usuarios(telefono_canonico)',
+  // C-CODIGO-LLEGA: el mensaje «Mi código Divoox» busca la cuenta por el número que escribe.
+  'CREATE INDEX IF NOT EXISTS codigos_telefono_wa ON codigos_telefono(wa_telefono) WHERE wa_telefono IS NOT NULL',
   // Solo las cuentas viejas sin teléfono único (de antes del 29 oct): las nuevas no escriben aquí.
   `CREATE INDEX IF NOT EXISTS usuarios_telefono_viejo ON usuarios(${TELEFONO_DIEZ})
      WHERE telefono_canonico IS NULL AND telefono IS NOT NULL AND telefono != ''`,
