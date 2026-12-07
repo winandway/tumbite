@@ -274,6 +274,50 @@ describe('C-KYC-SIMPLE: una ficha, una luz, el mismo cálculo que el reparto', (
     expect(aviso?.cuerpo_es).toContain('el título o registro del vehículo');
   });
 
+  // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard con la ficha de un conductor de Guayana: «yo lo pedí de
+  // nuevo y arriba debería salir pendiente en amarillo, no en verde. Al conductor debería salirle que
+  // se lo tiene que volver a enviar»). El pedido se guardaba, pero nadie lo leía: la tarjeta seguía
+  // «Aprobado» y la app del conductor no le enseñaba nada que corregir.
+  it('pedir de nuevo una foto ya aprobada: la ficha dice «pedido», el conductor la ve por corregir y sigue trabajando', async () => {
+    const s = await escenario();
+    for (const tipo of ['foto_frente', 'foto_placa'])
+      await subirA(
+        { m: s.m } as Parameters<typeof subirA>[0],
+        `/datos/conductor/vehiculos/${s.id}/documentos?tipo=${tipo}`,
+        s.rep.token,
+      );
+    await s.aprobarMoto();
+    const antes = await fichaKyc(s.m.DB, s.rep.id);
+    expect(antes.documentos.find((d) => d.clave === 'foto_frente')?.estado).toBe('aprobado');
+    const r = await s.equipo('POST', `/datos/admin/conductores/${s.rep.id}/kyc/pedido`, {
+      clave: 'foto_frente',
+      motivo: 'No es la foto de la moto',
+    });
+    expect(r.estado).toBe(200);
+    const f = await fichaKyc(s.m.DB, s.rep.id);
+    const foto = f.documentos.find((d) => d.clave === 'foto_frente')!;
+    expect(foto).toMatchObject({
+      estado: 'pedido',
+      quien: 'conductor',
+      motivo: 'No es la foto de la moto',
+      frena: false,
+    });
+    expect(foto.pedido?.venceEn).toBeTruthy();
+    expect(foto.pedido?.bloquea).toBe(false);
+    // C-PEDIR-NO-QUITA-VERDE: mientras corre su plazo sigue pudiendo trabajar.
+    expect(f.luz.puede).toBe(true);
+    // Su app (la ya publicada) enseña «Hay que corregir», el motivo y los botones de subir.
+    const v = await s.m.llamar('GET', '/datos/conductor/vehiculos', undefined, s.rep.token);
+    const docs = (
+      v.datos as { vehiculos: { documentos: { tipo: string; estado: string; motivo: string }[] }[] }
+    ).vehiculos.flatMap((x) => x.documentos);
+    expect(docs.find((d) => d.tipo === 'foto_frente')).toMatchObject({
+      estado: 'rechazado',
+      motivo: 'No es la foto de la moto',
+    });
+    expect(docs.find((d) => d.tipo === 'foto_placa')?.estado).toBe('aprobado');
+  });
+
   it('al aprobar lo último: «Tu cuenta fue activada, ya puedes trabajar», una sola vez (C-KYC-ACTIVADO)', async () => {
     const s = await escenario();
     await s.aprobarMoto();
