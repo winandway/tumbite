@@ -67,7 +67,9 @@ export function MiPuntoVenta({ idioma, cuenta = '' }: { idioma: Idioma; cuenta?:
   const [error, setError] = useState('');
   const cargar = () =>
     pedir<Datos>('GET', '/datos/punto-venta')
-      .then(setDatos)
+      // C-PANEL-DINERO-ESTABLE: solo se muestra con un punto de verdad. Una respuesta sin «punto»
+      // (cuenta sin punto de venta, o un simulador que contesta otra cosa) ya no tumba la página.
+      .then((d) => setDatos(d?.punto?.moneda ? d : null))
       .catch(() => setDatos(null));
   useEffect(() => {
     void cargar();
