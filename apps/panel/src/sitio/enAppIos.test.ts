@@ -18,6 +18,11 @@ describe('C-IOS-WEB-SIN-PLAY', () => {
   it('solo la app de iPhone marca la página', () => {
     correr('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit Mobile DivooxApp');
     expect(enAppIos()).toBe(true);
+    // El iPad pide las páginas como «Macintosh»: con la marca de la app también cuenta.
+    correr('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit DivooxApp');
+    expect(enAppIos()).toBe(true);
+    correr('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15');
+    expect(enAppIos()).toBe(false);
     correr('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile DivooxApp');
     expect(enAppIos()).toBe(false);
     correr('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1');

@@ -9609,14 +9609,16 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** la app ya manda el agente `DivooxApp`. `apps/panel/public/app-ios.js` marca la página con `en-app-ios` solo si además es iPhone. El CSS esconde los enlaces a Google Play, `/download` y los botones de tienda, y `Sitio.tsx` no monta el chat de IA. En Android y en el navegador todo sigue igual.
 - **Candado:** `apps/panel/src/sitio/enAppIos.test.ts` (solo iPhone con `DivooxApp` marca la página; la página carga el script; las reglas CSS y el chat sin montar están en su sitio).
 - **Qué NO tocar:** no quitar `app-ios.js` de `index.html`; una pantalla web nueva con un enlace a otra tienda debe llevar su enlace a `play.google.com` o la clase `pie-tienda` para que el CSS la esconda.
+- 7 dic 2026: en iPad las páginas se piden como «Macintosh»; con la marca «DivooxApp» también se esconden las tiendas y el chat. No quitar «Macintosh» de `app-ios.js`.
 
 ## C-VISTAS-PREVIAS-PODADAS — la poda reconoce las ramas que entraron a main rebasadas y aprieta a los 14 de 16 (6 dic 2026, Gerencia) — todos los países (solo Stripe de PRUEBA)
 
 **Qué se rompió.** El trabajo vista-previa-podar salía en rojo sin borrar nada, y Stripe de prueba llegó a 16 de 16 avisos. Las vistas previas nuevas no podían abrirse («maximum of 16 test webhook endpoints»). **Causa real.** main recibe las ramas rebasadas, con otros códigos de commit. La poda preguntaba a GitHub si la rama estaba «adelante» de main (compare ahead_by), y una rama fusionada así siempre lo está, de modo que su aviso nunca se soltaba. **Qué se hizo.**
+
 - Entera en main = `git cherry origin/main origin/<rama>` sin ninguna línea «+» (`ramaEnteraEnMain` en `scripts/vista-previa/reglas.mjs`). El guion trae main y las ramas con historia completa antes de comparar; si git no puede decirlo, la rama cuenta como abierta.
 - Aviso temprano: con 14 de 16 lugares ocupados (`UMBRAL_PODA_APRETADA`), la poda (al abrir una vista previa y cada tres horas) suelta ya los avisos de ramas enteras en main, sin las tres horas de gracia.
 - El 6 dic se cerraron a mano las vistas previas de fase-foto-mensajes-ref (entera en main) y fase-encargos-dev (propia). Las otras once tienen cambios sin fusionar y no se tocaron.
-**Candados.** Dos pruebas «EN ROJO» en `apps/servidor/src/vistaPreviaAvisos.test.ts`, con el rojo comprobado antes del arreglo. **Qué NO tocar.** No volver a juzgar «fusionada» con el compare de GitHub ni por ancestro: main rebasa. Los avisos que no son de vistas previas (otros proyectos de la cuenta) nunca se borran.
+  **Candados.** Dos pruebas «EN ROJO» en `apps/servidor/src/vistaPreviaAvisos.test.ts`, con el rojo comprobado antes del arreglo. **Qué NO tocar.** No volver a juzgar «fusionada» con el compare de GitHub ni por ancestro: main rebasa. Los avisos que no son de vistas previas (otros proyectos de la cuenta) nunca se borran.
 
 ## C-PROMO-GERENTE — saldo promocional del Gerente de Zona, aparte de su caja (6 dic 2026, orden de Gerencia) — todos los países
 
