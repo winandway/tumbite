@@ -2649,6 +2649,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Topes: hasta 50 dólares por carga (fijo en el código). Si con esa carga pasas tu límite del día, no se mueve nada: queda en «Para aprobar» para que otra persona del equipo la firme.',
       'Regalo de arranque: en la misma pantalla, por ciudad, pones cuánto saldo recibe cada conductor nuevo, el presupuesto total, el tope por día (cada 24 horas) y los días que vale si no lo usa, y lo enciendes. Lo reciben solo las cuentas que se registran desde que lo enciendes: quien ya estaba registrado no lo recibe. Le llega solo, una vez, al aprobarlo o al conectarse por primera vez con permiso para trabajar. Si el tope del día está lleno, lo recibe al conectarse cuando vuelva a caber. Al vencer se le retira solo lo que no usó, nunca su dinero. Cada cambio queda en la auditoría con tu nombre. Al gastarse el presupuesto se apaga solo.',
       'Dónde se ve si le llegó: en Verificaciones, debajo de cada conductor, y en su ficha, la línea «Bono de bienvenida». En verde dice «entregado» con la fecha. En ámbar dice «pendiente» con el motivo: todavía no está listo para trabajar, o se llenó el tope del día. En gris dice por qué no le toca: su cuenta es de antes del encendido, la ciudad no tiene bono o se acabó el presupuesto. A una cuenta de antes del encendido se le puede dar a mano con «Dar regalo de arranque» en Verificaciones.',
+      'Cupos de regalo de campaña (abajo, «Cupos de regalo de campaña»): por ciudad, tres cupos con su contador: los primeros clientes con su celular confirmado, las primeras motos aprobadas y los primeros autos aprobados. Cada uno lleva el regalo por persona, cuántas personas como máximo y los días para usarlo. Lo paga el aporte del Gerente de Zona. Cada cupo muestra cuántos se dieron y cuántos quedan, y se cierra solo al llenarse: nunca se pasa, aunque lleguen dos a la vez. Va aparte del regalo para todas las cuentas: quien ya recibió ese (o el de arranque de su ciudad) no recibe el de campaña, y nunca se suman. El cupo no puede bajar de lo ya dado. Cada cambio queda en la auditoría con tu nombre. Nace apagado; en una ciudad abierta por guion se enciende solo el día que se activa con su Gerente.',
     ],
     capturas: [
       capSaldo(
@@ -2668,6 +2669,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       '¿Cómo le cargo saldo a un conductor que me pagó por pago móvil?',
       '¿Por qué un conductor no recibe carreras?',
       '¿Cómo enciendo el regalo de arranque de una ciudad?',
+      '¿Cuántos regalos de campaña quedan en una ciudad?',
     ],
     pasos: [
       'Abre «Saldo de conductores» en el menú de Dinero y elige la ciudad.',
@@ -2675,6 +2677,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Escribe el monto, elige el motivo y la referencia si la hay; toca «Revisar la carga».',
       'Lee el resumen y toca «Confirmar la carga».',
       'Para el regalo de arranque, llena el monto, el presupuesto, el tope por día y los días de vigencia abajo, marca «Encendido» y guarda.',
+      'Para los cupos de campaña, en «Cupos de regalo de campaña» escribe el regalo por persona, las personas como máximo y los días, marca «Encendido» y toca «Guardar cupo».',
     ],
   },
   en: {
@@ -2691,6 +2694,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Limits: up to 50 dollars per top-up (fixed in the code). If that top-up takes you over your daily limit, nothing moves: it waits in “To approve” for another team member to sign off.',
       'Starter gift: on the same screen, per city, set how much balance each new driver gets, the total budget, the daily cap (every 24 hours) and how many days it lasts if unused, and turn it on. Only accounts that sign up after you turn it on get it: drivers who were already signed up don’t. It arrives on its own, once, when they are approved or the first time they go online with permission to drive. If the daily cap is full, they get it when they go online once it fits again. When it expires, only the unused part is removed, never their own money. Every change is logged in the audit with your name. When the budget runs out, it turns off on its own.',
       'Where to see if they got it: in Verifications, under each driver, and in their file, the “Welcome bonus” line. In green it says “delivered” with the date. In amber it says “pending” with the reason: they aren’t ready to work yet, or today’s cap is full. In grey it says why they don’t get it: their account is older than the bonus, the city has no bonus, or the budget ran out. An account older than the bonus can get it by hand with “Give the starter gift” in Verifications.',
+      'Campaign gift quotas (below, “Campaign gift quotas”): per city, three quotas with their counter: the first customers with a confirmed phone, the first approved motorcycles and the first approved cars. Each one has the gift per person, the maximum number of people and the days to use it. The Zone Manager’s contribution pays for it. Each quota shows how many were given and how many are left, and closes on its own when it fills up: it never goes over, even if two arrive at once. It is separate from the gift for every account: whoever already got that one (or their city’s starter gift) does not get the campaign gift, and they never add up. A quota can’t go below what was already given. Every change is logged in the audit with your name. It starts off; in a city opened by script it turns on by itself the day the city is activated with its Zone Manager.',
     ],
     capturas: [
       capSaldo(
@@ -2710,6 +2714,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'How do I top up a driver’s balance?',
       'Why isn’t a driver getting trips?',
       'How do I turn on a city’s starter gift?',
+      'How many campaign gifts are left in a city?',
     ],
     pasos: [
       'Open “Driver balances” in the Money menu and pick the city.',
@@ -2717,6 +2722,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Enter the amount, choose the reason and add the reference if there is one; tap “Review the top-up.”',
       'Read the summary and tap “Confirm the top-up.”',
       'For the starter gift, fill in the amount, budget, daily cap and days it lasts below, check “On” and save.',
+      'For the campaign quotas, in “Campaign gift quotas” enter the gift per person, the maximum people and the days, check “On” and tap “Save quota.”',
     ],
   },
 };
@@ -3799,7 +3805,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'La campana de arriba cuenta lo que llegó y todavía no viste: al abrirla vuelve a cero. Los números del menú de la izquierda cuentan lo que espera una acción: no bajan por mirarlos, bajan cuando haces la tarea.',
     explicacion: [
-      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas.',
+      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas. Una ciudad abierta por guion (como Valencia) además exige ese contacto para recibir conductores: mientras no lo tenga, quien se registra como conductor allí queda en espera de su ciudad, sin perder la cuenta; el día que se carga el contacto con un celular válido, la ciudad recibe conductores sola y los que esperaban pasan.',
       'La campana es para LEER. Su número cuenta solo lo que tú todavía no viste: un ticket nuevo, un caso nuevo de Camila, una verificación enviada, un restaurante o una solicitud de línea por aprobar, un movimiento de dinero por aprobar, una emergencia en un viaje, un reporte de un mensaje o reseña, o un conductor que se registró sin ciudad.',
       'Al abrir la campana, el número vuelve a cero en ese momento. Lo que ya viste queda en la lista como historial, más apagado; lo nuevo va arriba, con su punto rojo. Cada aviso dice qué pasó, hace cuánto, y si ya se resolvió (en verde). Tócalo y te lleva al lugar donde se resuelve: la ficha del ticket, la del conductor, la del restaurante, la bandeja de Camila.',
       'Lo que viste se guarda con tu cuenta, no en el navegador: si lo leíste en la computadora, tampoco te sale nuevo en el celular ni en otra computadora. Es de cada persona: lo que tú viste no se le apaga a tu compañero. La campana vuelve a contar solo cuando llega algo nuevo.',
@@ -3840,7 +3846,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'The bell at the top counts what came in that you haven’t seen yet: opening it clears it back to zero. The numbers in the left menu count what is waiting for action: they don’t go down by looking, they go down when you do the task.',
     explicacion: [
-      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas.',
+      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas. A city opened by script (like Valencia) also requires that contact to take drivers: until it has one, whoever signs up as a driver there waits for their city without losing the account; the day the contact is added with a valid phone, the city takes drivers on its own and those who were waiting move in.',
       'The bell is for READING. Its number only counts what you haven’t seen yet: a new ticket, a new Camila case, a verification submitted, a restaurant or a line request to approve, a money movement to approve, an emergency on a ride, a reported message or review, or a driver who signed up with no city.',
       'When you open the bell, the number goes back to zero right away. What you’ve seen stays in the list as history, dimmed; new items are on top, with a red dot. Each notification says what happened, how long ago, and whether it’s already resolved (in green). Tap it to go where it gets resolved: the ticket, the driver’s or the restaurant’s file, Camila’s inbox.',
       'What you’ve seen is saved with your account, not in the browser: if you read it on the computer, it won’t show up as new on your phone or on another computer either. It’s per person: what you saw doesn’t clear for your teammate. The bell only counts again when something new arrives.',

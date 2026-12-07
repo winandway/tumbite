@@ -12,6 +12,16 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Zona Valencia (6 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-zona-valencia`, sin fusionar
+
+- [x] [para: desarrollador] Zona VE-CAR-VALENCIA (Valencia, Naguanagua, San Diego, Los Guayos y Libertador; 224 vértices, `docs/zonas/valencia-poligono.geojson`), Moto y Carro, tarifas, tabulador de 48 sectores con ida y vuelta y cargo por «no se presentó» copiados de Guayana; guion idempotente `scripts/zonas/abrir-valencia.mjs` con `--ensayo` y `activar --celular` (C-ZONA-VALENCIA).
+- [x] [para: desarrollador] Cupos de regalo de campaña por zona (200 clientes, 500 motos, 500 autos a 5 USD), atómicos, aparte del regalo general y sin sumarse, en Saldo de conductores con auditoría (C-CUPOS-REGALO-ZONA).
+- [x] [para: desarrollador] Zona sin contacto de pánico no recibe conductores; los que piden quedan en espera y entran solos al activarse (C-ZONA-SIN-PANICO-SIN-CONDUCTORES). Todos los países.
+- [ ] [para: revisor-calidad] Revisar la rama `fase-zona-valencia` una vez antes de fusionar (cupos atómicos, guardas de pánico, plan de apertura, panel).
+- [ ] [para: jefe-operaciones] Después de publicar: Gerencia corre la apertura con `AUTORIZACION_RICHARD` (el ensayo de hoy contra producción dio 303 pasos nuevos, nada escrito).
+- [ ] [para: desarrollador] Sumar los sectores de Valencia al catálogo de alias de lugares, para que «Naguanagua» o «San Diego» escritos a mano caigan en su sector. Venezuela.
+- [ ] [para: desarrollador] Camioneta en Valencia cuando el servicio exista en main (hoy no existe; autos = Carro). Venezuela.
+
 ## Un viaje, un conductor (6 dic 2026, emergencia autorizada por Richard vía Gerencia) — todos los países · rama `fase-viaje-sin-senal-no-se-quita`, sin fusionar
 
 - [x] [para: desarrollador] C-UN-VIAJE-UN-CONDUCTOR: la falta de GPS no quita un viaje aceptado; señal débil al pasajero; cola de puntos en Driver; 409 `viaje_no_es_tuyo`; pantalla roja; pedido repetido devuelve la activa.
