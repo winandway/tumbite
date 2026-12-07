@@ -3091,13 +3091,18 @@ INSERT OR IGNORE INTO transiciones_viaje (desde, hacia, actor) VALUES
   ('buscando', 'sin_conductor', 'sistema'),
   ('buscando', 'cancelado', 'cliente'), ('buscando', 'cancelado', 'soporte'),
   ('asignado', 'conductor_llego', 'conductor'), ('asignado', 'conductor_llego', 'sistema'),
-  ('asignado', 'buscando', 'conductor'), ('asignado', 'buscando', 'sistema'), ('asignado', 'buscando', 'soporte'),
+  ('asignado', 'buscando', 'conductor'), ('asignado', 'buscando', 'cliente'), ('asignado', 'buscando', 'soporte'),
   ('asignado', 'cancelado', 'cliente'), ('asignado', 'cancelado', 'soporte'),
   ('conductor_llego', 'en_curso', 'conductor'),
   ('conductor_llego', 'no_show', 'conductor'),
-  ('conductor_llego', 'buscando', 'conductor'), ('conductor_llego', 'buscando', 'soporte'),
+  ('conductor_llego', 'buscando', 'conductor'), ('conductor_llego', 'buscando', 'cliente'), ('conductor_llego', 'buscando', 'soporte'),
   ('conductor_llego', 'cancelado', 'cliente'), ('conductor_llego', 'cancelado', 'soporte'),
   ('en_curso', 'terminado', 'conductor'), ('en_curso', 'terminado', 'soporte');
+-- C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): el sistema NUNCA le quita a un conductor un
+-- viaje aceptado (antes lo hacía a los 5 minutos sin ubicación). Se borra en cada publicación: si
+-- alguien vuelve a escribir esa regla en el código, la base la rechaza. El pasajero sí puede pedir
+-- otro conductor («cliente»).
+DELETE FROM transiciones_viaje WHERE desde IN ('asignado', 'conductor_llego', 'en_curso') AND hacia = 'buscando' AND actor = 'sistema';
 
 CREATE TABLE IF NOT EXISTS ofertas_operacion (
   operacion_id TEXT NOT NULL REFERENCES operaciones(id),
