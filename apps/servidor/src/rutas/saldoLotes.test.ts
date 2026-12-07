@@ -1868,3 +1868,56 @@ describe('C-SALDO-MASIVO (revisión 2): lecturas, cargas con cupo y 24 h por mov
     expect(c).toEqual({ revisados: 50, acreditados: 50 });
   });
 });
+
+/**
+ * C-PAGO-CLARO (6 dic 2026, emergencia de Richard): el cliente sin celular confirmado no sabía que
+ * tenía un regalo esperando. La cotización dice cuánto recibe al confirmarlo, para ofrecérselo en
+ * «Método de pago». En ROJO antes: el campo no existía.
+ */
+describe('C-PAGO-CLARO · el regalo que espera a que confirme su celular', () => {
+  const cotizar = (p: Awaited<ReturnType<typeof preparar>>, token: string) =>
+    p.e.m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      {
+        servicio: 'moto',
+        origen: CENTRO,
+        destino: destino('Alcabala Vera Agua'),
+        tarifaServicio: true,
+      },
+      token,
+      { 'x-aparato': `aparato-${token.slice(-8)}` },
+    );
+
+  it('sin celular confirmado y con la bienvenida encendida: la cotización dice cuánto recibe', async () => {
+    const p = await preparar();
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 500,
+      encendida: true,
+      presupuesto: 30000,
+      topeDiario: 5000,
+    });
+    const c = await p.cliente({ zona: EVG.id, telefono: '584141229001' });
+    const q = await cotizar(p, c.token);
+    expect(q.estado, JSON.stringify(q.datos)).toBe(201);
+    expect(q.datos.cotizacion.saldoDivoox).toMatchObject({
+      disponible: 0,
+      bienvenidaPorConfirmar: 500,
+    });
+    // Ya confirmado: no se le vuelve a ofrecer.
+    await p.db
+      .prepare("UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = ?")
+      .bind(c.id)
+      .run();
+    const q2 = await cotizar(p, c.token);
+    expect(q2.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
+  });
+
+  it('con la bienvenida apagada no se promete nada', async () => {
+    const p = await preparar();
+    const c = await p.cliente({ zona: EVG.id, telefono: '584141229002' });
+    const q = await cotizar(p, c.token);
+    expect(q.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
+  });
+});

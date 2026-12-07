@@ -104,3 +104,34 @@ export function planDividir(cot: CotizacionViaje, resto: number, parteElegida: n
   const partes = partesEnMano({ enMano: resto, metodo: 'pago_movil', pagoMovilParte: parte });
   return { rango, parte, partes };
 }
+
+/**
+ * C-PAGO-CLARO (6 dic 2026, emergencia de Richard): los clientes no sabían cómo pagar con su saldo. La
+ * tarjeta del Saldo Divoox nunca va gris: dice cuánto tiene, cuánto le falta para este viaje y, si
+ * tiene un regalo de bienvenida esperando, que confirme su celular.
+ */
+export function estadoSaldo(cot: CotizacionViaje, despuesDelRegalo: number, reserva: boolean) {
+  const disponible = cot.saldoDivoox?.disponible ?? 0;
+  return {
+    disponible,
+    /** Lo que le falta al saldo para pagar este viaje entero (0 si alcanza o es una reserva). */
+    faltan: reserva ? 0 : Math.max(0, despuesDelRegalo - disponible),
+    bienvenida: reserva ? null : (cot.saldoDivoox?.bienvenidaPorConfirmar ?? null),
+  };
+}
+
+/**
+ * C-PAGO-CLARO: por qué una forma de pago no se puede usar, en palabras claras. Nunca «Aún no
+ * disponible». Hoy el servidor solo apaga las que se pagan al celular del conductor (Pago Móvil, Yape,
+ * Plin) cuando no hay ningún conductor cerca que las reciba.
+ */
+export function razonNoDisponible(m: string, nombre: string, idioma: Idioma): string {
+  const alCelular = m === 'pago_movil' || m === 'yape' || m === 'plin';
+  if (idioma === 'en')
+    return alCelular
+      ? `No nearby drivers take ${nombre} right now. Pay in cash, or try again in a few minutes.`
+      : `${nombre} can’t be used on this ride. Choose another way to pay.`;
+  return alCelular
+    ? `Ahora no hay conductores cerca que reciban ${nombre}. Paga en efectivo o vuelve a intentarlo en unos minutos.`
+    : `${nombre} no se puede usar en este viaje. Elige otra forma de pago.`;
+}

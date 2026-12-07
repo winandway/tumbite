@@ -1428,6 +1428,7 @@ export function PedirMoto({
             alSolicitar={(pago) => void pedir(pago)}
             volver={() => setVerPago(false)}
             paraOtro={persona}
+            actualizar={() => void cotizar()}
           />
         ) : null}
       </Modal>

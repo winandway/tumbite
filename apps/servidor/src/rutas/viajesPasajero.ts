@@ -75,7 +75,7 @@ import {
   saldoDeCliente,
 } from '../saldoCliente';
 import { DIAS_VENCE_PRONTO, detalleSaldo } from '../saldoLotes';
-import { bienvenidaPendiente } from '../saldoRegalos';
+import { bienvenidaPendiente, bienvenidaPorConfirmar } from '../saldoRegalos';
 import {
   comisionConductor,
   devolverReservaViaje,
@@ -877,6 +877,8 @@ export async function cotizarParaCliente(
   if (conSaldo) await bienvenidaPendiente(env, db, { clienteId, zonaId: zona.id, aparato });
   // C-SALDO-LOTES: lo disponible, cuánto es regalo y cuánto prepago, y el regalo que vence pronto.
   const detalle = conSaldo ? await detalleSaldo(db, clienteId) : null;
+  // C-PAGO-CLARO: el regalo que espera a que confirme su celular (se le ofrece en «Método de pago»).
+  const porConfirmar = conSaldo ? await bienvenidaPorConfirmar(db, clienteId, zona.id) : null;
   const pronto = Date.now() + DIAS_VENCE_PRONTO * 86_400_000;
   const saldoDivoox = detalle
     ? {
@@ -889,11 +891,12 @@ export async function cotizarParaCliente(
           Date.parse(`${detalle.proximoVence.venceEn.replace(' ', 'T')}Z`) <= pronto
             ? detalle.proximoVence
             : null,
+        bienvenidaPorConfirmar: porConfirmar,
       }
     : null;
   // C-PAGO-MOVIL-DISPONIBLE: Pago Móvil solo si en la zona hay un conductor conectado y habilitado
   // para este servicio con su Pago Móvil cargado (una lectura con LIMIT 1). Si no, la opción sale
-  // apagada con «Aún no disponible para este viaje», nunca una ventana de error.
+  // apagada y la app dice por qué (C-PAGO-CLARO), nunca una ventana de error.
   const disponibles = Object.fromEntries(
     await Promise.all(
       perfil.metodosPago.map(async (m) => [

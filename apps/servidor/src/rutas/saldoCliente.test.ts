@@ -270,6 +270,8 @@ describe('C-SALDO-CLIENTE: pagar el viaje con Saldo Divoox', () => {
       regalo: 2000,
       prepago: 0,
       vencePronto: null,
+      // C-PAGO-CLARO: sin regalo de bienvenida esperando (su celular ya está confirmado).
+      bienvenidaPorConfirmar: null,
     });
     const { id, q } = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
     expect(q.total).toBeLessThan(2000);
