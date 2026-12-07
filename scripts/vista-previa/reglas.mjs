@@ -153,12 +153,20 @@ export function nombreDeAviso(url) {
 export const GRACIA_AVISOS_STRIPE_S = 3 * 3600;
 
 /**
- * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 24
- * horas sin subir nada suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
+ * C-STRIPE-AVISOS-PODA (3 dic 2026, autorizado por Gerencia): una rama abierta que lleva más de 2
+ * horas sin subir nada (24 hasta el 6 dic) suelta su aviso de Stripe de PRUEBA; se rehace solo en su próxima subida
  * (`avisoStripe` lo crea en cada publicación). Los avisos que no son de vistas previas (los de otros
  * proyectos de la misma cuenta) nunca se tocan.
  */
-export const QUIETA_S = 24 * 3600;
+export const QUIETA_S = 2 * 3600;
+
+/**
+ * C-VISTAS-PREVIAS-QUIETA-2H (6 dic 2026, Gerencia): bajó de 24 a 2 horas, porque con 13 ramas abiertas
+ * a la vez el cupo de 16 se llenaba. Una vuelta de vista previa dura menos de una hora: el aviso de una
+ * rama quieta se suelta cuando tiene más de una hora (nunca en plena vuelta), sin esperar las tres horas
+ * de gracia de las ramas fusionadas.
+ */
+export const VUELTA_S = 3600;
 
 /**
  * C-VISTAS-PREVIAS-PODADAS (6 dic 2026, Gerencia): main recibe las ramas REBASADAS (otros códigos de
@@ -205,8 +213,9 @@ export function planPodaAvisos(
       const nombre = nombreDeAviso(a.url);
       if (nombre === null || nombre === propio) return false;
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
-      // Abierta: solo si lleva más de 24 horas sin subir nada (su aviso se rehace al volver a subir).
-      if (abiertas.has(nombre)) return sinSubir.has(nombre) && !reciente;
+      // Abierta: solo si lleva más de 2 horas sin subir nada (su aviso se rehace al volver a subir).
+      if (abiertas.has(nombre))
+        return sinSubir.has(nombre) && Number(a.created ?? 0) < ahora - VUELTA_S;
       return apretado || !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);

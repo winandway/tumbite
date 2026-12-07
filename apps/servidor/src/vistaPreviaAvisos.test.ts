@@ -27,6 +27,7 @@ const r = reglas as {
   TOPE_AVISOS_STRIPE: number;
   UMBRAL_PODA_APRETADA: number;
   ramaEnteraEnMain: (salidaCherry: string) => boolean;
+  QUIETA_S: number;
 };
 const DIA = 86_400;
 const AHORA = 1_800_000_000;
@@ -121,7 +122,7 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
     expect(ok.alarma).toBe(false);
   });
 
-  it('una rama abierta que lleva más de 24 horas sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
+  it('una rama abierta que lleva tiempo sin subir nada suelta su aviso; los de otros proyectos nunca', () => {
     // Autorizado por Gerencia el 3 dic 2026: el aviso se rehace solo en su próxima subida.
     const p = r.planPodaAvisos(
       [
@@ -174,5 +175,25 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       ahora: AHORA,
     });
     expect(holgado.borrar).toEqual([]);
+  });
+
+  // C-VISTAS-PREVIAS-QUIETA-2H (6 dic 2026, Gerencia): con 13 ramas abiertas a la vez, las 24 horas
+  // dejaban el cupo lleno de vistas previas de ramas que nadie subía hacía horas.
+  it('EN ROJO: una rama abierta que lleva más de 2 horas sin subir suelta su aviso, aunque el aviso tenga menos de 3 horas', () => {
+    expect(r.QUIETA_S).toBe(2 * 3600);
+    const p = r.planPodaAvisos(
+      [
+        aviso('divoox-preview-quieta-2h', AHORA - 2.5 * 3600),
+        aviso('divoox-preview-corriendo', AHORA - 30 * 60),
+      ],
+      {
+        vivas: ['divoox-preview-quieta-2h', 'divoox-preview-corriendo'],
+        existentes: ['divoox-preview-quieta-2h', 'divoox-preview-corriendo'],
+        quietas: ['divoox-preview-quieta-2h', 'divoox-preview-corriendo'],
+        ahora: AHORA,
+      },
+    );
+    // La de media hora puede estar en plena vuelta: su aviso no se toca.
+    expect(p.borrar).toEqual(['we_divoox-preview-quieta-2h']);
   });
 });
