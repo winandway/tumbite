@@ -21,8 +21,12 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · Driver: «Esta carrera ya no es tuya, no va
     expect(roja).toBeLessThan(inicio.indexOf('<ViajeActivo'));
     expect(inicio).not.toContain('<AvisoViajePerdido');
     const pantalla = leer('AvisoViajePerdido.tsx');
-    expect(pantalla).toContain('backgroundColor: ROJO');
-    expect(pantalla).toContain("const ROJO = '#F20D20'");
+    // C-AVISO-CANCELADA-CLARO (7 dic 2026, Richard: «la pantalla roja asusta»): blanca, con el logo,
+    // el aviso en un círculo rojo suave y a pantalla completa (nunca un Modal que se pueda tapar).
+    expect(pantalla).toContain('style={{ flex: 1, backgroundColor: DK.blanco }}');
+    expect(pantalla).toContain('source={IMG.logo}');
+    expect(pantalla).toContain('backgroundColor: ROJO_SUAVE');
+    expect(pantalla).not.toMatch(/backgroundColor: ROJO[,\s}]/);
     expect(pantalla).not.toMatch(/\bModal\b/);
   });
 
@@ -62,6 +66,15 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · Driver: «Esta carrera ya no es tuya, no va
     expect(pantalla).toContain('canceled: you get ${monto}');
     expect(pantalla).toContain("cuerpoPagado: 'Quedas libre para recibir otras ofertas.'");
     expect(pantalla).toContain("perdido.motivo === 'cliente_cancelo' && perdido.pago");
-    expect(pantalla).toContain('{pago ? t.cuerpoPagado : t.cuerpo}');
+    expect(pantalla).toContain('testID="viaje-perdido-pago"');
+    expect(pantalla).toContain('No es efectivo y no se retira.');
+  });
+
+  it('C-AVISO-CANCELADA-CLARO: dice qué carrera era (recogida, hora, distancia y minutos)', () => {
+    const pantalla = leer('AvisoViajePerdido.tsx');
+    for (const fila of ['t.filaRecogida', 't.filaHora', 't.filaKm', 't.filaMinutos'])
+      expect(pantalla).toContain(fila);
+    expect(pantalla).toContain("filaHora: 'Cancelada a las'");
+    expect(pantalla).toContain("filaHora: 'Canceled at'");
   });
 });

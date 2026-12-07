@@ -153,14 +153,19 @@ describe('C-CANCELACION-JUSTA', () => {
       id,
       motivo: 'cliente_cancelo',
       pago: { monto: 150, moneda: 'USD' },
+      // C-AVISO-CANCELADA-CLARO: los datos para que reconozca la carrera.
+      recogida: 'Punto de recogida',
     });
+    expect(typeof actual.datos.perdido.minutos).toBe('number');
     // UN solo aviso, con el monto: ni «no vayas» a quien ya iba en camino ni otro aviso aparte.
     const { results } = await e.m.DB.prepare(
       'SELECT titulo_es, cuerpo_es, titulo_en FROM avisos_enviados WHERE usuario_id = ? ORDER BY id',
     )
       .bind(e.cond.id)
       .all<{ titulo_es: string; cuerpo_es: string; titulo_en: string }>();
-    const delViaje = results.filter((a) => /cancel|carrera|acreditamos|credited/i.test(a.titulo_es + a.titulo_en));
+    const delViaje = results.filter((a) =>
+      /cancel|carrera|acreditamos|credited/i.test(a.titulo_es + a.titulo_en),
+    );
     expect(delViaje).toHaveLength(1);
     expect(delViaje[0]?.titulo_es).toBe('El pasajero canceló: te pagamos $1.50');
     expect(delViaje[0]?.titulo_en).toBe('The rider canceled: you get $1.50');

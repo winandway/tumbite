@@ -104,8 +104,11 @@ describe('C-CANCELACION-JUSTA · el cargo', () => {
     expect(cargoCancelacionJusto(MOTO_GUAYANA, { ...raul, precioViaje: 120 })?.cargo).toBe(120);
     // Cerca y rápido: el cargo fijo de la ciudad.
     expect(
-      cargoCancelacionJusto(MOTO_GUAYANA, { ...raul, kmAlAceptar: 0.8, segundosDesdeAsignacion: 180 })
-        ?.cargo,
+      cargoCancelacionJusto(MOTO_GUAYANA, {
+        ...raul,
+        kmAlAceptar: 0.8,
+        segundosDesdeAsignacion: 180,
+      })?.cargo,
     ).toBe(50);
     // «No se presentó» con el mismo camino y 5 minutos de espera: también por tiempo y distancia.
     expect(

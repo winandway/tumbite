@@ -1,3 +1,4 @@
+import { sinPlusCode } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
@@ -211,7 +212,12 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
                   AND d.motivo = 'cancelacion' LIMIT 1) AS pago_monto,
               (SELECT d.moneda FROM deudas_pasajero d
                 WHERE d.operacion_id = a.operacion_id AND d.conductor_id = a.conductor_id
-                  AND d.motivo = 'cancelacion' LIMIT 1) AS pago_moneda
+                  AND d.motivo = 'cancelacion' LIMIT 1) AS pago_moneda,
+              -- C-AVISO-CANCELADA-CLARO: lo que el conductor necesita saber de esa carrera.
+              (SELECT v.origen_direccion FROM viajes v WHERE v.operacion_id = a.operacion_id) AS recogida,
+              (SELECT oo.km FROM ofertas_operacion oo
+                WHERE oo.operacion_id = a.operacion_id AND oo.conductor_id = a.conductor_id) AS km,
+              CAST((julianday(a.fin) - julianday(a.inicio)) * 1440 AS INTEGER) AS minutos
          FROM asignaciones_operacion a
          JOIN operaciones o ON o.id = a.operacion_id
         WHERE a.conductor_id = ? AND a.inicio > datetime('now', ?) AND a.fin IS NOT NULL
@@ -227,6 +233,9 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
       servicio_id: string;
       pago_monto: number | null;
       pago_moneda: string | null;
+      recogida: string | null;
+      km: number | null;
+      minutos: number | null;
     }>();
   for (const f of results) {
     const motivo = motivoPerdido(f.resultado, f.motivo);
@@ -241,6 +250,10 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
           motivo === 'cliente_cancelo' && Number(f.pago_monto ?? 0) > 0 && f.pago_moneda
             ? { monto: Number(f.pago_monto), moneda: f.pago_moneda }
             : null,
+        // C-AVISO-CANCELADA-CLARO: la recogida, a cuántos km aceptó y cuántos minutos fue suya.
+        recogida: f.recogida ? sinPlusCode(f.recogida) || f.recogida : null,
+        km: f.km == null ? null : Math.round(Number(f.km) * 10) / 10,
+        minutos: f.minutos == null ? null : Math.max(0, Number(f.minutos)),
       };
   }
   return null;

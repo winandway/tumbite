@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
-import { Boton, Icono, Text, almacenTelefono } from '@tumbite/movil';
+import { BotonDriver, DK, FUENTE, Icono, Text, almacenTelefono } from '@tumbite/movil';
+import { IMG } from '../piezas/recursos';
 
 /**
  * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard) — todos los países, Moto, Carro y Envíos.
@@ -24,10 +25,23 @@ export type ViajePerdido = {
    * y su recorrido hasta la recogida). Con pago, la pantalla lo dice primero y no dice «no vayas».
    */
   pago?: { monto: number; moneda: string } | null;
+  /** C-AVISO-CANCELADA-CLARO: los datos de la carrera para que la reconozca. */
+  recogida?: string | null;
+  /** Km a la recogida cuando aceptó. */
+  km?: number | null;
+  /** Minutos que la carrera fue suya (de aceptar a la cancelación). */
+  minutos?: number | null;
+  /** Cuándo dejó de ser suya (UTC, «AAAA-MM-DD HH:MM:SS»). */
+  fin?: string | null;
 };
 
-/** Rojo de la marca (Divoox, #F20D20) y su acento oscuro. */
-const ROJO = '#F20D20';
+/**
+ * C-AVISO-CANCELADA-CLARO (7 dic 2026, Richard: «esa pantalla roja asusta… uno cree que se le cerró la
+ * cuenta… fondo blanco, una cosita rojita, el logo de la empresa… le falta información»). Pantalla
+ * blanca con el logo de Divoox Driver, el aviso en un círculo rojo suave, el pago en verde y los datos
+ * de la carrera (recogida, hora, distancia y minutos). Sigue a pantalla completa y por encima de todo.
+ */
+const ROJO_SUAVE = '#FDE7E9';
 
 const LLAVE = 'divoox.viajes-perdidos-vistos';
 /** Lo visto en esta sesión (y lo leído del teléfono): no se vuelve a mostrar. */
@@ -47,9 +61,25 @@ export const TEXTOS_PERDIDO = {
             ? `Soporte le pasó el ${envio ? 'envío' : 'viaje'} a otro conductor.`
             : `Este ${envio ? 'envío' : 'viaje'} ya no está a tu nombre.`,
     cuerpo: 'No vayas a la recogida. Quedas libre para recibir otras ofertas.',
+    noVayas: 'No vayas a la recogida.',
+    libre: 'Quedas libre para recibir otras ofertas.',
+    pagamos: 'Te pagamos',
+    saldo:
+      'Ya está en tu saldo para trabajar: paga tus comisiones dentro de Divoox. No es efectivo y no se retira.',
+    detalle: 'La carrera',
+    filaRecogida: 'Recogida',
+    filaHora: 'Cancelada a las',
+    filaKm: 'Aceptaste a',
+    km: (km: string): string => `${km} km de la recogida`,
+    filaMinutos: 'Tiempo con la carrera',
+    minutos: (min: number): string => `${min} min`,
     tituloPagado: (envio: boolean, monto: string): string =>
       `El ${envio ? 'cliente' : 'pasajero'} canceló: te pagamos ${monto}`,
-    porquePagado: 'Es por tu tiempo y lo que manejaste hasta la recogida. Ya está en tu saldo para trabajar.',
+    tituloCancelo: (envio: boolean): string =>
+      `El ${envio ? 'cliente canceló el envío' : 'pasajero canceló la carrera'}`,
+    porquePagado: 'Es por tu tiempo y lo que manejaste hasta la recogida.',
+    sinPago:
+      'Canceló en los primeros minutos o antes de que avanzaras hacia la recogida, por eso esta cancelación no lleva pago.',
     cuerpoPagado: 'Quedas libre para recibir otras ofertas.',
     entendido: 'Entendido',
   },
@@ -67,10 +97,25 @@ export const TEXTOS_PERDIDO = {
             ? `Support passed the ${envio ? 'delivery' : 'ride'} to another driver.`
             : `This ${envio ? 'delivery' : 'ride'} is no longer under your name.`,
     cuerpo: 'Don’t go to the pickup. You’re free to get new offers.',
+    noVayas: 'Don’t go to the pickup.',
+    libre: 'You’re free to get new offers.',
+    pagamos: 'We paid you',
+    saldo:
+      'It’s in your balance to work with: it pays your commissions inside Divoox. It’s not cash and can’t be withdrawn.',
+    detalle: 'The ride',
+    filaRecogida: 'Pickup',
+    filaHora: 'Canceled at',
+    filaKm: 'You accepted at',
+    km: (km: string): string => `${km} km from the pickup`,
+    filaMinutos: 'Time on the ride',
+    minutos: (min: number): string => `${min} min`,
     tituloPagado: (envio: boolean, monto: string): string =>
       `The ${envio ? 'customer' : 'rider'} canceled: you get ${monto}`,
-    porquePagado:
-      'For your time and the distance you drove to the pickup. It’s in your balance to work with.',
+    tituloCancelo: (envio: boolean): string =>
+      `The ${envio ? 'customer canceled the delivery' : 'rider canceled the ride'}`,
+    porquePagado: 'For your time and the distance you drove to the pickup.',
+    sinPago:
+      'They canceled in the first few minutes or before you headed to the pickup, so this cancellation has no payment.',
     cuerpoPagado: 'You’re free to get new offers.',
     entendido: 'Got it',
   },
@@ -124,31 +169,142 @@ export function PantallaViajePerdido({
     perdido.motivo === 'cliente_cancelo' && perdido.pago && perdido.pago.monto > 0
       ? formatearMonto(perdido.pago.monto, perdido.pago.moneda, idioma)
       : null;
+  const titulo = pago
+    ? t.tituloCancelo(perdido.envio)
+    : perdido.motivo === 'cliente_cancelo'
+      ? t.tituloCancelo(perdido.envio)
+      : t.titulo(perdido.envio);
+  const hora = perdido.fin
+    ? new Date(`${perdido.fin.replace(' ', 'T')}Z`).toLocaleTimeString(
+        idioma === 'en' ? 'en-US' : 'es-US',
+        { hour: 'numeric', minute: '2-digit' },
+      )
+    : null;
+  const km =
+    perdido.km != null && perdido.km > 0
+      ? perdido.km.toLocaleString(idioma === 'en' ? 'en-US' : 'es-US', {
+          maximumFractionDigits: 1,
+        })
+      : null;
+  const filas = [
+    perdido.recogida ? { nombre: t.filaRecogida, valor: perdido.recogida } : null,
+    hora ? { nombre: t.filaHora, valor: hora } : null,
+    km ? { nombre: t.filaKm, valor: t.km(km) } : null,
+    perdido.minutos != null ? { nombre: t.filaMinutos, valor: t.minutos(perdido.minutos) } : null,
+  ].filter((x): x is { nombre: string; valor: string } => Boolean(x));
   return (
     <SafeAreaView
-      testID="viaje-perdido-pantalla-roja"
+      testID="viaje-perdido-pantalla"
       accessibilityRole="alert"
-      style={{ flex: 1, backgroundColor: ROJO }}
+      style={{ flex: 1, backgroundColor: DK.blanco }}
     >
-      <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 18 }}>
-        <Icono nombre="close-circle-outline" tamano={72} color="#FFFFFF" />
-        <Text style={{ color: '#FFFFFF', fontSize: 30, fontWeight: '800', lineHeight: 36 }}>
-          {pago ? t.tituloPagado(perdido.envio, pago) : t.titulo(perdido.envio)}
-        </Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 25 }}>
-          {pago ? t.porquePagado : t.porque(perdido.motivo, perdido.envio)}
-        </Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 25 }}>
-          {pago ? t.cuerpoPagado : t.cuerpo}
-        </Text>
-      </View>
-      <View style={{ padding: 20 }}>
-        <Boton
-          texto={t.entendido}
-          alTocar={alEntendido}
-          testID="viaje-perdido-entendido"
-          secundario
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 18 }}>
+        <Image
+          source={IMG.logo}
+          style={{ width: 150, height: 37, alignSelf: 'center' }}
+          resizeMode="contain"
+          accessibilityLabel="Divoox Driver"
         />
+        <View style={{ alignItems: 'center', gap: 14, marginTop: 12 }}>
+          <View
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 36,
+              backgroundColor: ROJO_SUAVE,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icono nombre="close-circle-outline" tamano={40} color={DK.rojo} />
+          </View>
+          <Text
+            style={{
+              fontFamily: FUENTE.titulo,
+              fontSize: 24,
+              lineHeight: 30,
+              color: DK.negro,
+              textAlign: 'center',
+            }}
+          >
+            {titulo}
+          </Text>
+          <Text style={{ color: DK.gris, fontSize: 15.5, lineHeight: 22, textAlign: 'center' }}>
+            {pago
+              ? t.libre
+              : perdido.motivo === 'cliente_cancelo'
+                ? t.sinPago
+                : t.porque(perdido.motivo, perdido.envio)}
+          </Text>
+        </View>
+        {pago ? (
+          <View
+            testID="viaje-perdido-pago"
+            style={{ backgroundColor: DK.verdeSuave, borderRadius: 14, padding: 16, gap: 6 }}
+          >
+            <Text style={{ color: DK.verde, fontSize: 14, fontFamily: FUENTE.tituloMedio }}>
+              {t.pagamos}
+            </Text>
+            <Text style={{ color: DK.verde, fontSize: 32, fontFamily: FUENTE.titulo }}>{pago}</Text>
+            <Text style={{ color: DK.negro, fontSize: 14, lineHeight: 20 }}>{t.porquePagado}</Text>
+            <Text style={{ color: DK.gris, fontSize: 13, lineHeight: 19 }}>{t.saldo}</Text>
+          </View>
+        ) : (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: ROJO_SUAVE,
+              borderRadius: 14,
+              padding: 14,
+            }}
+          >
+            <Icono nombre="alert-circle-outline" tamano={22} color={DK.rojo} />
+            <Text style={{ flex: 1, color: DK.negro, fontSize: 15, lineHeight: 21 }}>
+              {t.noVayas} {t.libre}
+            </Text>
+          </View>
+        )}
+        {filas.length ? (
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: DK.borde,
+              borderRadius: 14,
+              paddingHorizontal: 16,
+              paddingVertical: 6,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: FUENTE.tituloMedio,
+                fontSize: 13,
+                color: DK.gris,
+                paddingVertical: 8,
+              }}
+            >
+              {t.detalle.toUpperCase()}
+            </Text>
+            {filas.map((f, i) => (
+              <View
+                key={f.nombre}
+                style={{
+                  paddingVertical: 10,
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: DK.borde,
+                  gap: 2,
+                }}
+              >
+                <Text style={{ color: DK.gris, fontSize: 13 }}>{f.nombre}</Text>
+                <Text style={{ color: DK.negro, fontSize: 15, lineHeight: 21 }}>{f.valor}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
+      <View style={{ padding: 20 }}>
+        <BotonDriver texto={t.entendido} alTocar={alEntendido} testID="viaje-perdido-entendido" />
       </View>
     </SafeAreaView>
   );
