@@ -110,14 +110,18 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
     expect(p.borrar).toEqual([]);
   });
 
-  it('con menos de 3 lugares libres después de podar, alarma', () => {
-    const vivos = Array.from({ length: 14 }, (_, i) => aviso(`divoox-preview-r${i}`, i));
-    const p = r.planPodaAvisos(vivos, { vivas: vivos.map((_, i) => `divoox-preview-r${i}`) });
+  it('con menos de 3 lugares libres después de podar, alarma (solo si todos son de menos de tres horas)', () => {
+    const vivos = Array.from({ length: 14 }, (_, i) => aviso(`divoox-preview-r${i}`, AHORA - 600 - i));
+    const p = r.planPodaAvisos(vivos, {
+      vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+      ahora: AHORA,
+    });
     expect(p.borrar).toEqual([]);
     expect(p.libres).toBe(2);
     expect(p.alarma).toBe(true);
     const ok = r.planPodaAvisos(vivos.slice(0, 13), {
       vivas: vivos.map((_, i) => `divoox-preview-r${i}`),
+      ahora: AHORA,
     });
     expect(ok.alarma).toBe(false);
   });
@@ -195,5 +199,50 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
     );
     // La de media hora puede estar en plena vuelta: su aviso no se toca.
     expect(p.borrar).toEqual(['we_divoox-preview-quieta-2h']);
+  it('C-STRIPE-AVISOS-POR-ANTIGUEDAD: con el cupo lleno de ramas vivas, se suelta el aviso más viejo hasta dejar 3 lugares', () => {
+    // Pasó el 6 dic 2026: trece ramas vivas con subidas del mismo día y tres avisos de otros servicios
+    // llenaron los 16 lugares; la poda no podía borrar ninguno y quedó en rojo siete vueltas seguidas.
+    // El aviso de una vista previa se rehace en su próxima subida, así que el más viejo se suelta.
+    const ajenos = [
+      { id: 'we_yadominios', url: 'https://app.yadominios.com/ipn.php?gateway_id=3', created: 0 },
+      { id: 'we_alira', url: 'https://staging.aliramoney.com/api/webhooks/stripe', created: 0 },
+      { id: 'we_yd2', url: 'https://www.yadominios.com/paymentpage.php', created: 0 },
+    ];
+    const nombres = Array.from({ length: 13 }, (_, i) => `divoox-preview-v${i}`);
+    // v0 es el más viejo (8 h), v12 el más nuevo; los cuatro últimos tienen menos de tres horas.
+    const vivos = nombres.map((n, i) => aviso(n, AHORA - (8 * 3600 - i * 1800)));
+    const p = r.planPodaAvisos([...vivos, ...ajenos], {
+      vivas: nombres,
+      existentes: nombres,
+      quietas: [],
+      ahora: AHORA,
+    });
+    expect(p.borrar).toEqual([
+      'we_divoox-preview-v0',
+      'we_divoox-preview-v1',
+      'we_divoox-preview-v2',
+    ]);
+    expect(p.libres).toBe(3);
+    expect(p.alarma).toBe(false);
+    // Nunca el propio, nunca uno de menos de tres horas, nunca uno ajeno.
+    const soloRecientes = nombres.map((n) => aviso(n, AHORA - 600));
+    const q = r.planPodaAvisos([...soloRecientes, ...ajenos], {
+      vivas: nombres,
+      existentes: nombres,
+      ahora: AHORA,
+    });
+    expect(q.borrar).toEqual([]);
+    expect(q.alarma).toBe(true);
+    const conPropio = r.planPodaAvisos([...vivos, ...ajenos], {
+      vivas: nombres,
+      existentes: nombres,
+      propio: 'divoox-preview-v0',
+      ahora: AHORA,
+    });
+    expect(conPropio.borrar).toEqual([
+      'we_divoox-preview-v1',
+      'we_divoox-preview-v2',
+      'we_divoox-preview-v3',
+    ]);
   });
 });
