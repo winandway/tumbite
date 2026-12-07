@@ -13,6 +13,7 @@ import {
   SONDEO_QUIETO_MS,
   compararMarca,
   intervaloSondeo,
+  textoQuienSubio,
 } from './avisosEnVivo';
 import {
   ALARMA_PANEL,
@@ -291,6 +292,56 @@ describe('C-ALARMA-INSISTENTE · la alarma insiste 30 s o hasta «Visto»', () =
     await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
     expect(nav.callados).toBeGreaterThanOrEqual(1);
     r.unmount();
+  });
+
+  it('C-KYC-UN-SOLO-LUGAR: la franja dice quién fue y qué subió, y «Revisar» abre su ficha en ese documento', async () => {
+    const nav = navegadorDeMentira();
+    const ultimo = {
+      id: 'conductor-1',
+      nombre: 'Persona Uno',
+      que: 'licencia_conducir',
+      en: '2026-12-06 10:00:00',
+      doc: 'licencia_conducir',
+    };
+    servidor([
+      conEventos('a', { documento: null }),
+      { ...conEventos('b', { documento: '2026-12-06 10:00:00' }), ultimo },
+    ]);
+    window.history.pushState(null, '', '/panel/control-x/verifications');
+    const r = render(
+      <SesionArmazon.Provider value={{ usuario, idioma: 'es', cambiar: vi.fn(), salir: vi.fn() }}>
+        <ProveedorAvisosEnVivo
+          activo
+          idioma="es"
+          base="/panel/control-x"
+          entorno={nav}
+          intervalo={() => 15}
+        >
+          {null}
+        </ProveedorAvisosEnVivo>
+      </SesionArmazon.Provider>,
+    );
+    const titulo = await screen.findByTestId('alarma-titulo');
+    expect(titulo).toHaveTextContent('Nuevo: Persona Uno subió licencia de conducir');
+    // El título de la pestaña también lo dice.
+    expect(nav.titulos).toEqual(['Nuevo: Persona Uno subió licencia de conducir']);
+    await userEvent.click(screen.getByTestId('alarma-revisar'));
+    expect(window.location.pathname).toBe('/panel/control-x/verifications/conductor-1');
+    expect(window.location.hash).toBe('#doc-licencia_conducir');
+    await waitFor(() => expect(screen.queryByTestId('alarma-insistente')).toBeNull());
+    r.unmount();
+  });
+
+  it('C-KYC-UN-SOLO-LUGAR: en inglés, «New: … uploaded …»', () => {
+    expect(
+      textoQuienSubio('en', {
+        id: 'x',
+        nombre: 'Jane Doe',
+        que: 'vehiculo:carro',
+        en: '',
+        doc: 'vehiculo',
+      }),
+    ).toBe('New: Jane Doe uploaded their vehicle');
   });
 
   it('un toque en cualquier parte de la pantalla también la calla', async () => {

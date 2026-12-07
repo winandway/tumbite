@@ -156,7 +156,7 @@ export async function correrRobotIdentidad(
   if (quedan <= 0) return { aprobadas: [], revisadas: 0, tope: true };
   const q = consultaPagina(
     {
-      estado: 'pendiente',
+      estado: 'por_revisar',
       tipo: 'conductores',
       zona: '',
       // Reales y de prueba: la cuenta de prueba pasa por el mismo camino (no gasta nada real).

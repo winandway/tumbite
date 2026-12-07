@@ -1,4 +1,4 @@
-import { porDecidirQuePuedenTrabajar } from '../aprobadosNoElegibles';
+import { quienesPuedenTrabajar } from '../puedeTrabajar';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
 import { cargoDeUsuario, gerentesDeVarios } from '../gerentesZona';
@@ -83,6 +83,8 @@ import {
   comprobacionReal,
   resumenComprobacion,
   ZONA_BANDEJA_SQL,
+  SUBIDAS_SQL,
+  documentoDeSubida,
 } from './kycBandeja';
 
 /**
@@ -565,9 +567,26 @@ kyc.get('/admin/kyc/marca', async (c) => {
       .filter((x): x is string => Boolean(x))
       .sort()
       .at(-1) ?? null;
+  // C-KYC-UN-SOLO-LUGAR: quién fue y qué subió (lo último por revisar), para la franja «Nuevo: …» del
+  // timbre y su botón «Revisar», que abre esa ficha en ese documento. Una fila, por los índices de estado.
+  const ultimo = await db
+    .prepare(
+      `SELECT s.id, s.que, s.en, u.nombre FROM (${SUBIDAS_SQL}) s JOIN usuarios u ON u.id = s.id
+        ORDER BY s.en DESC LIMIT 1`,
+    )
+    .first<{ id: string; que: string; en: string; nombre: string }>();
   c.header('Cache-Control', 'no-store');
   return c.json({
     pendientes,
+    ultimo: ultimo
+      ? {
+          id: ultimo.id,
+          nombre: ultimo.nombre,
+          que: ultimo.que,
+          en: ultimo.en,
+          doc: documentoDeSubida(ultimo.que),
+        }
+      : null,
     ultimaEnviada: ultima,
     eventos: {
       verificacion: ultima,
@@ -594,12 +613,13 @@ kyc.get('/admin/kyc', async (c) => {
   };
   const despues = (c.req.query('despues') ?? '').slice(0, 120);
   const db = base(c);
-  // C-PENDIENTES-SOLO-NUEVOS: quien ya puede trabajar sale de Pendientes (va a «Le falta algo»).
+  // C-KYC-UN-SOLO-LUGAR: «Pueden trabajar» y «No pueden trabajar todavía» los separa la regla única de
+  // la ficha (la misma luz). La lista se pide para los totales (primera página) y para esas pestañas.
   const filtrosConLuz = {
     ...filtros,
     puedenTrabajar:
-      !despues || filtros.estado === 'pendiente' || filtros.estado === 'le_falta_algo'
-        ? await porDecidirQuePuedenTrabajar(db)
+      !despues || filtros.estado === 'pueden_trabajar' || filtros.estado === 'no_pueden'
+        ? await quienesPuedenTrabajar(db)
         : '[]',
   };
   // C-VERIFICACIONES-SIN-ENVIAR: quien se registró y no mandó sus fotos sale de las cuentas (no de
@@ -618,6 +638,11 @@ kyc.get('/admin/kyc', async (c) => {
           db.prepare(s.sql).bind(...s.valores),
         ]);
         return {
+          // Cada pestaña lleva su número, también en cero (si no, «Por revisar» sale sin contador).
+          por_revisar: 0,
+          pueden_trabajar: 0,
+          no_pueden: 0,
+          rechazado: 0,
           ...Object.fromEntries((porEstado?.results ?? []).map((x) => [x.estado, Number(x.n)])),
           sin_enviar: Number(sinEnviar?.results[0]?.n ?? 0),
         };

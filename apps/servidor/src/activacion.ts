@@ -1,4 +1,5 @@
 import { sqlAptos } from './aprobadosNoElegibles';
+import { veredictoTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { avisarActivadoPorWhatsapp } from './whatsappFalta';
@@ -55,6 +56,11 @@ export type Paso = {
   motivo?: string;
   /** C-PAPELES-POR-PAIS: en el paso `papeles_pais`, cuáles faltan o esperan revisión. */
   papelesPais?: PapelQueFalta[];
+  /**
+   * C-KYC-UN-SOLO-LUGAR: lo frenaría, pero ya trabaja dentro del plazo de papeles (Venezuela): sigue
+   * faltando y la lista «Pueden trabajar» lo dice con los días que le quedan.
+   */
+  enPlazo?: boolean;
 };
 
 export type Activacion = {
@@ -190,12 +196,12 @@ export async function aptosDeVarios(db: D1Database, ids: readonly string[]): Pro
 }
 
 /** Los servicios que se reparten como operación (viaje o envío): ahí el saldo prepago frena la oferta. */
-export const SERVICIOS_CON_SALDO: ReadonlySet<string> = new Set(['moto', 'carro', 'envios']);
+export { SERVICIOS_CON_SALDO } from './puedeTrabajar';
 
 const bloquea = (p: Paso) => !p.opcional && p.clave !== 'conectado';
 
 export async function barraActivacion(db: D1Database, id: string, env?: Env): Promise<Activacion> {
-  const [q, kyc, aptos, delPais, encendidos] = await Promise.all([
+  const [q, kyc, veredicto, delPais, encendidos] = await Promise.all([
     queTeFalta(db, id, env),
     db
       .prepare(
@@ -211,7 +217,8 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
         documento: number;
         celular: number;
       }>(),
-    serviciosAptos(db, id),
+    // C-KYC-UN-SOLO-LUGAR: «listo» sale de la regla ÚNICA (la misma de las pestañas de Verificaciones).
+    veredictoTrabajo(db, id),
     papelesPaisQueFaltan(db, id),
     // C-APTO-SIN-CONECTAR: los servicios que tiene encendidos (estar conectado a cada uno). «Apto» ya no
     // los mira; el regalo de arranque sí, igual que antes (es dinero: no cambia sin orden).
@@ -226,8 +233,9 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
   // C-BARRA-SALDO (ensayo general, 24 nov 2026): donde rige el prepago, el reparto de viajes y envíos
   // salta a quien no le alcanza el saldo para la comisión (C-SALDO-OFERTAS, en operaciones.ts). La
   // vista no lo sabe: sin esto la barra decía «Ya puede recibir carreras» y «Saldo · No lo frena».
-  const sinSaldo = q.faltas.some((f) => f.clave === 'sin_saldo');
-  const aptosDeVerdad = sinSaldo ? aptos.filter((sv) => !SERVICIOS_CON_SALDO.has(sv)) : aptos;
+  // C-KYC-UN-SOLO-LUGAR: la comisión y el saldo salen de la regla única (`veredictoTrabajo`).
+  const aptos = veredicto.aptos;
+  const aptosDeVerdad = veredicto.servicios;
   const listo = aptosDeVerdad.length > 0;
   const recibiendo = q.recibeViajes && listo;
   const porPaso = new Map<ClavePaso, Paso>();
@@ -337,7 +345,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
       if (!p)
         return { clave: c, estado: 'hecho', quien: quienBase(c), opcional: c === 'pago_movil' };
       // El reparto ya lo toma (p. ej. dentro del plazo de papeles): lo pendiente no lo frena.
-      return listo && bloquea(p) ? { ...p, opcional: true } : p;
+      return listo && bloquea(p) ? { ...p, opcional: true, enPlazo: true } : p;
     });
   const siguiente = recibiendo
     ? null

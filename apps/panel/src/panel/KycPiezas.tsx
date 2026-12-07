@@ -27,11 +27,39 @@ export const T_VERIFICACIONES = {
       ferreteria: 'Ferretería',
       tienda: 'Tienda',
     } as Record<string, string>,
-    pendientes: 'Pendientes',
-    leFaltaAlgo: 'Le falta algo',
-    leFaltaAlgoDetalle:
-      'Ya pueden trabajar y tienen algo extra por revisar (por ejemplo, la licencia de carro de un Motodriver). Pendientes queda solo con lo nuevo.',
-    aprobadas: 'Aprobadas',
+    // C-KYC-UN-SOLO-LUGAR: cada persona en una sola pestaña, según su estado real.
+    porRevisar: 'Por revisar',
+    porRevisarDetalle:
+      'Todo lo que alguien subió y nadie ha revisado, lo más nuevo arriba. Al revisarlo todo, la persona sale sola de aquí y pasa a su lugar.',
+    puedenTrabajar: 'Pueden trabajar',
+    puedenTrabajarDetalle:
+      'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
+    noPueden: 'No pueden trabajar todavía',
+    noPuedenDetalle:
+      'Su identidad está aprobada, pero algo suyo los frena. Cada uno dice lo que le falta y nada espera por el equipo.',
+    nuevo: 'Nuevo',
+    // «subió Licencia · hace 2 min»
+    subio: (que: string, cuando: string) => `Subió ${que} · ${cuando}`,
+    hace: (min: number) =>
+      min < 1
+        ? 'ahora'
+        : min < 60
+          ? `hace ${min} min`
+          : min < 24 * 60
+            ? `hace ${Math.floor(min / 60)} h`
+            : Math.floor(min / (24 * 60)) === 1
+              ? 'hace 1 día'
+              : `hace ${Math.floor(min / (24 * 60))} días`,
+    subidas: {
+      identidad: 'su identidad',
+      vehiculo: 'su vehículo',
+      licencia_moto: 'licencia de moto',
+      licencia_conducir: 'licencia de conducir',
+      antecedentes_penales: 'antecedentes penales',
+      certificado_medico: 'certificado médico',
+    } as Record<string, string>,
+    otroPapel: 'un papel',
+    comercioSinAprobar: 'Su comercio todavía no está aprobado',
     rechazadas: 'Rechazadas',
     sinEnviar: 'Sin enviar',
     sinEnviarDetalle:
@@ -60,8 +88,9 @@ export const T_VERIFICACIONES = {
     zona: 'Zona',
     todasZonas: 'Todas las zonas',
     vacio: {
-      pendiente: 'No hay verificaciones pendientes.',
-      aprobado: 'No hay verificaciones aprobadas.',
+      por_revisar: 'No hay nada por revisar.',
+      pueden_trabajar: 'Nadie puede trabajar todavía con estos filtros.',
+      no_pueden: 'Nadie está frenado: todos pueden trabajar o tienen algo por revisar.',
       rechazado: 'No hay verificaciones rechazadas.',
       sin_enviar: 'Nadie se quedó sin enviar sus fotos.',
     } as Record<string, string>,
@@ -197,11 +226,37 @@ export const T_VERIFICACIONES = {
       ferreteria: 'Hardware store',
       tienda: 'Store',
     } as Record<string, string>,
-    pendientes: 'Pending',
-    leFaltaAlgo: 'Something missing',
-    leFaltaAlgoDetalle:
-      'They can already work and have something extra to review (for example, a car license from a Motodriver). Pending keeps only what’s new.',
-    aprobadas: 'Approved',
+    porRevisar: 'To review',
+    porRevisarDetalle:
+      'Everything someone uploaded that nobody has reviewed yet, newest first. Once everything is reviewed, the person leaves this tab and moves to where they belong.',
+    puedenTrabajar: 'Can work',
+    puedenTrabajarDetalle:
+      'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
+    noPueden: 'Can’t work yet',
+    noPuedenDetalle:
+      'Their identity is approved, but something on their side holds them back. Each one shows what’s missing, and nothing is waiting on the team.',
+    nuevo: 'New',
+    subio: (que: string, cuando: string) => `Uploaded ${que} · ${cuando}`,
+    hace: (min: number) =>
+      min < 1
+        ? 'just now'
+        : min < 60
+          ? `${min} min ago`
+          : min < 24 * 60
+            ? `${Math.floor(min / 60)} h ago`
+            : Math.floor(min / (24 * 60)) === 1
+              ? '1 day ago'
+              : `${Math.floor(min / (24 * 60))} days ago`,
+    subidas: {
+      identidad: 'their ID',
+      vehiculo: 'their vehicle',
+      licencia_moto: 'motorcycle license',
+      licencia_conducir: 'driver’s license',
+      antecedentes_penales: 'criminal background check',
+      certificado_medico: 'medical certificate',
+    } as Record<string, string>,
+    otroPapel: 'a document',
+    comercioSinAprobar: 'Their business isn’t approved yet',
     rechazadas: 'Rejected',
     sinEnviar: 'Not submitted',
     sinEnviarDetalle:
@@ -231,8 +286,9 @@ export const T_VERIFICACIONES = {
     zona: 'Area',
     todasZonas: 'All areas',
     vacio: {
-      pendiente: 'No pending verifications.',
-      aprobado: 'No approved verifications.',
+      por_revisar: 'Nothing to review.',
+      pueden_trabajar: 'No one can work yet with these filters.',
+      no_pueden: 'No one is held back: everyone can work or has something to review.',
       rechazado: 'No rejected verifications.',
       sin_enviar: 'No one is missing their photos.',
     } as Record<string, string>,
@@ -630,4 +686,19 @@ export function enlaceFicha(
     return p.restauranteId ? `${base}/restaurants/${p.restauranteId}` : null;
   if (p.rol === 'cliente') return `${base}/customers/${p.id}`;
   return null;
+}
+
+/**
+ * C-KYC-UN-SOLO-LUGAR: «licencia de conducir», «su vehículo»… en palabras, desde lo que mandó el servidor
+ * («identidad», «vehiculo:moto», el tipo del papel).
+ */
+export function queSubio(t: { subidas: Record<string, string>; otroPapel: string }, que: string) {
+  const clave = que.startsWith('vehiculo') ? 'vehiculo' : que;
+  return new Map(Object.entries(t.subidas)).get(clave) ?? t.otroPapel;
+}
+
+/** Minutos desde una fecha del servidor («AAAA-MM-DD HH:MM:SS», UTC). */
+export function minutosDesde(fecha: string, ahora = Date.now()): number {
+  const ms = Date.parse(`${fecha.replace(' ', 'T')}${/Z|[+-]\d\d:?\d\d$/.test(fecha) ? '' : 'Z'}`);
+  return Number.isFinite(ms) ? Math.max(0, Math.floor((ahora - ms) / 60_000)) : 0;
 }
