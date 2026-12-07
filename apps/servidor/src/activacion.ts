@@ -117,6 +117,7 @@ const PASO_DE_TABLA: Record<ClaveFalta, ClavePaso> = {
   sin_servicio_encendido: 'conectado',
   sin_saldo: 'saldo',
   sin_pago_movil: 'pago_movil',
+  pago_movil_en_revision: 'pago_movil',
   papeles_sin_enviar: 'papeles',
   ubicacion_vieja: 'conectado',
   desconectado: 'conectado',
