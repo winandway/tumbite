@@ -436,7 +436,12 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(gente).toBeVisible({ timeout: 45_000 });
     await page.getByTestId('equipo-abrir-p-falta-on').click();
     await expect(page.getByTestId('equipo-ficha-p-falta-on')).toBeVisible();
+    // Pantalla alta para que no haga falta desplazar nada al capturar.
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 375, height: 2000 });
     await gente.scrollIntoViewIfNeeded();
+    // La lista entera tiene que caber: capturada a pedazos, la imagen dependía de dónde quedaba el
+    // desplazamiento (salía con franjas en blanco y fallaba sola en la nube, 7 dic 2026).
+    await expect(gente).toBeInViewport({ ratio: 1 });
     await quieta(page);
     await expect(gente).toHaveScreenshot('driver-mi-equipo-gente.png');
     const clientes = page.getByTestId('equipo-clientes');
