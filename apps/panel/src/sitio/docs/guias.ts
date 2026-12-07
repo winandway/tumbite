@@ -3,6 +3,7 @@ import type { NombreIcono } from '../Icono';
 import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
+import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
@@ -12418,6 +12419,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.pasajero,
           ...carro.pasajero,
           ...camionetaPasajero,
+          idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...destinoPasajero,
           ...paraOtraPersona,
           espera,

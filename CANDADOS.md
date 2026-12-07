@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CARGA-SE-VE · pick-up, van y camiones a la vista al pedir Moto o Carro (7 dic 2026, orden de Richard) — todos los países · Divoox, servidor y Docs
+
+- **Qué pedía Richard:** los camiones llegan después, pero tiene que verse que ese servicio viene.
+- **Qué se hizo:** fila «Carga y mudanzas» debajo del tipo de viaje (`apps/cliente/src/viajes/CargaYMudanzas.tsx`), con cinco vehículos sin precio. Tocar uno abre la misma hoja de lo cerrado en la zona, con «Avísame cuando llegue»; el servidor acepta las cinco claves `carga_*` en `SERVICIOS_AVISAME`. Mirar la fila no escribe nada. En Envíos no sale. Guía pública `cargo-and-moving` (sin foto de la hoja: su titular no va en Docs).
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/cliente/src/viajes/cargaVehiculos.test.ts`.
+- **Qué NO tocar:** no ponerles precio ni dejar pedirlos hasta que el servicio de carga exista; el día que abra, la fila pasa a pedir de verdad.
+
 ## C-CAMIONETA · camioneta de pasajeros, van, pick-up y camiones; la «Camioneta» del pasajero (6 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver, Divoox, panel y Docs
 
 - **Qué faltaba:** solo existía «carro». Los conductores con camioneta quedaron registrados como «auto» (en producción, una Ford Explorer 2010 de Ciudad Guayana, aprobada con 4 plazas) y el pasajero no tenía una opción propia para un grupo.
