@@ -189,6 +189,22 @@ export function planPodaAvisos(
       return !reciente || (siguen !== null && !siguen.has(nombre));
     })
     .map((a) => a.id);
+  // C-STRIPE-AVISOS-POR-ANTIGUEDAD (6 dic 2026): si aun así faltan lugares (muchas ramas vivas a la vez
+  // y avisos de otros servicios que nunca se tocan), se sueltan los avisos de vistas previas más viejos,
+  // de uno en uno, hasta dejar el margen. Nunca el propio ni uno de menos de tres horas: el aviso se
+  // rehace en la próxima subida de su rama.
+  const yaSale = new Set(borrar);
+  const sueltos = avisos
+    .filter((a) => {
+      const nombre = nombreDeAviso(a.url);
+      if (nombre === null || nombre === propio || yaSale.has(a.id)) return false;
+      return Number(a.created ?? 0) <= ahora - GRACIA_AVISOS_STRIPE_S;
+    })
+    .sort((x, y) => Number(x.created ?? 0) - Number(y.created ?? 0));
+  for (const a of sueltos) {
+    if (tope - (avisos.length - borrar.length) >= margen) break;
+    borrar.push(a.id);
+  }
   const libres = tope - (avisos.length - borrar.length);
   return { borrar, libres, alarma: libres < margen };
 }
