@@ -214,11 +214,26 @@ export const ESTADOS_PEDIDO_VIVOS = [
   'en_camino',
 ] as const;
 export const ESTADOS_PEDIDO_CERRADOS = ['entregado', 'cancelado'] as const;
-export const FILTROS_ESTADO_PEDIDO = ['vivos', 'cerrados', 'todos'] as const;
+/**
+ * C-CIERRES-A-LA-VISTA (7 dic 2026, Richard: «los primeros que se vean… las verdes, lo que se dio»):
+ * además de Vivos · Cerrados · Todos, los cerrados se separan en Completados (lo que salió bien) y
+ * Cancelados. «cerrados» sigue valiendo (filtros guardados y enlaces viejos), pero ya no es botón.
+ */
+export const FILTROS_ESTADO_PEDIDO = [
+  'vivos',
+  'completados',
+  'cancelados',
+  'todos',
+  'cerrados',
+] as const;
 export type FiltroEstadoPedido = (typeof FILTROS_ESTADO_PEDIDO)[number];
+/** Los botones de estado de «Pedidos en curso», en su orden. */
+export const BOTONES_ESTADO_PEDIDO = ['vivos', 'completados', 'cancelados', 'todos'] as const;
 export function estadosDelFiltro(f: FiltroEstadoPedido): string[] {
   if (f === 'vivos') return [...ESTADOS_PEDIDO_VIVOS];
   if (f === 'cerrados') return [...ESTADOS_PEDIDO_CERRADOS];
+  if (f === 'completados') return ['entregado'];
+  if (f === 'cancelados') return ['cancelado'];
   return [...ESTADOS_PEDIDO_VIVOS, ...ESTADOS_PEDIDO_CERRADOS];
 }
 

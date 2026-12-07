@@ -10083,3 +10083,18 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** tabla `permisos_ubicacion_equipo` (permiso por equipo); el servidor no manda la ubicación de quien no aceptó, así quedan cubiertas las apps viejas; Driver pregunta en el inicio («Permitir» / «Ahora no») y lo apaga en «Mi equipo»; el mapa del líder dice cuántos no comparten; la política declara lo que ve el líder, lo que el equipo ve del Gerente y el viaje para otra persona.
 - **Cómo se comprueba:** `apps/servidor/src/clientesGerente.test.ts` (en rojo si se quita `permitido &&` de `ubicacionVisible`) y `apps/repartidor/src/grandes/permisoUbicacion.test.ts`.
 - **Qué NO tocar:** nunca mandar la ubicación de un miembro a su líder sin ese permiso; un dato nuevo que vea el líder se declara en `legales.ts` en el mismo cambio.
+
+## C-NO-SHOW-EN-EL-PUNTO · «no se presentó» solo desde el punto de recogida (7 dic 2026) — todos los países
+
+- **Qué se rompió.** En Guayana (viaje 7F6C43) el conductor marcó «no se presentó» a 1,4 km del punto, siete minutos después de «llegué», y al pasajero se le cobraron 0,75 dólares.
+- **Causa real.** El paso `no-se-presento` solo exigía los 5 minutos de espera; no miraba dónde estaba el conductor (llegar e iniciar sí).
+- **Qué se hizo.** `no-se-presento` pasa por la misma comprobación de ubicación fresca dentro del radio de llegada que `llegue` e `iniciar` (`rutas/viajes.ts`). Como Uber: el cargo por no presentarse solo desde el punto.
+- **Cómo comprobar.** `apps/servidor/src/cancelacionJusta.test.ts` («solo si el conductor sigue en el punto de recogida»), en rojo si se quita `nombre === 'no-se-presento'` de la condición.
+- **Qué NO tocar.** Ningún cargo al pasajero por no presentarse sin la ubicación del conductor en el punto.
+
+## C-CIERRES-A-LA-VISTA · cada viaje cerrado dice por qué terminó (7 dic 2026, Richard) — todos los países
+
+- **Qué pasaba.** «Pedidos en curso» mostraba una lista de «Cancelado» y «No se presentó» sin decir quién canceló ni cuándo; lo completado no se podía ver aparte.
+- **Qué se hizo.** Pieza única `packages/compartido/src/cierresViaje.ts` (causa y texto); el servidor manda `cierre` en cada viaje y la ruta `GET /admin/pedidos/cierres` (resumen por causa, con alcance); el panel tiene Vivos · Completados · Cancelados · Todos y el resumen «Qué pasó con los viajes» (`ResumenCierres.tsx`). «Cerrados» sigue valiendo en el servidor para filtros guardados viejos.
+- **Cómo comprobar.** `cancelacionJusta.test.ts` («qué pasó con cada viaje»), `packages/compartido/src/cierresViaje.test.ts`, `apps/panel/src/panel/resumenCierres.test.tsx`.
+- **Qué NO tocar.** «No se presentó» queda como `terminada` en la operación: Completados filtra por el estado del viaje (`terminado`), nunca por el estado general.
