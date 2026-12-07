@@ -423,6 +423,42 @@ describe('C-CODIGO-LLEGA · el enlace para verificar y el envío a todos', () =>
     expect(llamadas).toHaveLength(1);
   });
 
+  it('C-PLANTILLA-UTILITY: si Meta pasó verificar_celular a MARKETING, sale confirmar_cuenta (UTILIDAD); si ninguna sirve, nada', async () => {
+    const llamadas = simularMetaPlantillas(
+      () => new Response(JSON.stringify({ messages: [{ id: 'wamid.enlace2' }] })),
+    );
+    const { m, admin, ids } = await conGente(2);
+    const { guardarEstadoPlantilla } = await import('../whatsappFalta');
+    const poner = (nombre: string, categoria: string) =>
+      guardarEstadoPlantilla(m.DB, nombre, 'es', {
+        estado: 'APPROVED',
+        categoria,
+        motivo: null,
+        fuente: 'equipo',
+      });
+    await poner('divoox_verificar_celular', 'MARKETING');
+    // Sin el reemplazo aprobado, no sale nada como marketing.
+    const sin = await m.llamar(
+      'POST',
+      `/datos/admin/usuarios/${ids[0]}/telefono/enlace`,
+      {},
+      admin.token,
+    );
+    expect(sin.estado).not.toBe(200);
+    expect(llamadas).toEqual([]);
+    await poner('divoox_confirmar_cuenta', 'UTILITY');
+    const r = await m.llamar(
+      'POST',
+      `/datos/admin/usuarios/${ids[1]}/telefono/enlace`,
+      {},
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(llamadas).toEqual([
+      { para: '13055551001', plantilla: 'divoox_confirmar_cuenta', boton: 'app' },
+    ]);
+  });
+
   it('«Celular sin verificar» en Clientes deja solo a esos, con el mismo número que el contador', async () => {
     simularMetaPlantillas(() => new Response('{}'));
     const { m, admin, ids } = await conGente(2);

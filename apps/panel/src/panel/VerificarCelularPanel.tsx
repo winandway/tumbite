@@ -15,7 +15,7 @@ import { TarjetaAvance } from './armazon/Piezas';
  * C-CODIGO-LLEGA (6 dic 2026, Richard por Gerencia) — todos los países. Lo del equipo para que la gente
  * confirme su celular:
  * - `MandarEnlaceVerificar`: «Mandarle el enlace para verificar» (ficha del cliente, del conductor y
- *   el ticket). Manda la plantilla «divoox_verificar_celular» por WhatsApp, una vez cada 24 horas.
+ *   el ticket). Manda la plantilla «divoox_confirmar_cuenta» por WhatsApp, una vez cada 24 horas.
  * - `SinVerificarLista`: en Clientes y Conductores, el filtro «Celular sin verificar» con su número y
  *   «Enviar a todos los sin verificar» (poco a poco, con barra, registro y «Parar»).
  * - `AjustesVerificarCelular`: en Configuración, el interruptor del envío a todos (APAGADO de fábrica:

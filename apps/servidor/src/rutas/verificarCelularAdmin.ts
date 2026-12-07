@@ -31,7 +31,7 @@ const MOTIVOS: Record<Exclude<ResultadoEnlace, 'enviado'>, [409 | 422 | 429 | 50
   sin_meta: [503, 'WhatsApp de Meta no está conectado en este sitio.'],
   plantilla_no_aprobada: [
     409,
-    'La plantilla «divoox_verificar_celular» todavía no está aprobada en Meta.',
+    'Meta todavía no aprueba como utilidad la plantilla para confirmar el celular («divoox_confirmar_cuenta»).',
   ],
   ya_verificado: [409, 'Esa cuenta ya tiene su celular confirmado.'],
   sin_celular: [422, 'Esa cuenta no tiene celular: la persona tiene que escribirlo en la app.'],

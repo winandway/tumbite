@@ -108,6 +108,9 @@ export const AVISO = {
   // marketing o que llevaban una palabra prohibida. Se usan apenas Meta las aprueba como UTILITY.
   metaCumplida: 'divoox_driver_meta_cumplida',
   avisoCiudadPedido: 'divoox_aviso_ciudad_pedido',
+  // C-PLANTILLA-UTILITY (7 dic 2026): Meta pasó verificar_celular (es) a MARKETING; este es su
+  // reemplazo de UTILIDAD, con el mismo botón y la misma variable.
+  confirmarCuenta: 'divoox_confirmar_cuenta',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -556,6 +559,32 @@ const PARES: readonly Par[] = [
       },
     },
   ),
+  // C-PLANTILLA-UTILITY (7 dic 2026): el reemplazo de UTILIDAD de verificar_celular. Habla solo de SU
+  // registro (cuenta a medio crear), sin emoji ni llamado de venta. Texto idéntico al aprobado en Meta.
+  par(
+    AVISO.confirmarCuenta,
+    'cuenta',
+    {
+      cuerpo:
+        'Hola {{1}}, tu cuenta Divoox está casi lista. Falta confirmar este celular para completar tu registro.',
+      ejemplos: ['María'],
+      boton: {
+        texto: 'Confirmar celular',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, your Divoox account is almost ready. Confirm this phone number to complete your sign-up.',
+      ejemplos: ['Maria'],
+      boton: {
+        texto: 'Confirm phone',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+  ),
 ];
 
 /**
@@ -567,6 +596,7 @@ const PARES: readonly Par[] = [
 export const REEMPLAZO_UTILITY: Readonly<Partial<Record<NombreAviso, NombreAviso>>> = {
   [AVISO.bonoMeta]: AVISO.metaCumplida,
   [AVISO.ciudadAbierta]: AVISO.avisoCiudadPedido,
+  [AVISO.verificarCelular]: AVISO.confirmarCuenta,
 };
 
 /**

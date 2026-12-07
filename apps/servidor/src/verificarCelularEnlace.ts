@@ -4,12 +4,17 @@ import { nuevoId } from './cripto';
 import { telefonoE164 } from './sms';
 import { ErrorDatos } from './validar';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
-import { AVISO, envioAvisoEnMeta, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
+import {
+  AVISO,
+  envioAvisoEnMeta,
+  plantillaParaMandar,
+  textoAviso,
+} from './whatsappPlantillasAvisos';
 
 /**
  * C-CODIGO-LLEGA (6 dic 2026, urgente de Richard) — todos los países. El equipo le manda a quien no
- * confirmó su celular la plantilla de UTILIDAD «divoox_verificar_celular» («Hola {{1}}, para usar
- * Divoox confirma tu celular con un toque 👇») con un botón que abre la app (o la web) en la pantalla
+ * confirmó su celular la plantilla de UTILIDAD «divoox_confirmar_cuenta» (desde el 7 dic: Meta pasó la vieja
+ * «divoox_verificar_celular» a marketing; la vieja solo sale si vuelve a utilidad) con un botón que abre la app (o la web) en la pantalla
  * de confirmar: divoox.com/app para clientes, divoox.com/driver para conductores.
  *
  * - A una persona: desde su ficha o su ticket («Mandarle el enlace para verificar»).
@@ -143,9 +148,16 @@ export async function mandarEnlaceVerificar(
     if (!Number(u.apta) || (u.rol !== 'cliente' && u.rol !== 'repartidor')) return 'no_aplica';
     if (Number(u.reciente)) return 'repetido';
     const idioma: 'es' | 'en' = u.idioma === 'en' ? 'en' : 'es';
-    const def = plantillaAviso(AVISO.verificarCelular, idioma);
     const wf = await import('./whatsappFalta');
-    if (!wf.plantillaUsable(await wf.estadoDePlantilla(db, def))) return 'plantilla_no_aprobada';
+    // C-PLANTILLA-UTILITY (7 dic 2026): sale el reemplazo de UTILIDAD si Meta lo aprobó; si no, la vieja
+    // solo si sigue siendo UTILIDAD. Nunca sale como marketing.
+    const def = await plantillaParaMandar(
+      AVISO.verificarCelular,
+      idioma,
+      (d) => wf.estadoDePlantilla(db, d),
+      wf.plantillaUsable,
+    );
+    if (!def) return 'plantilla_no_aprobada';
     const { primerNombre } = await import('./avisosWhatsapp');
     const valores = [primerNombre(u.nombre) || (idioma === 'en' ? 'there' : '')];
     const id = nuevoId();

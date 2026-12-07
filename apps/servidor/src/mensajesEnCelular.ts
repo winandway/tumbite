@@ -16,8 +16,8 @@ export const MENSAJES_EN_CELULAR: [string, string][] = [
     'Meta WhatsApp isn’t connected on this site.',
   ],
   [
-    'La plantilla «divoox_verificar_celular» todavía no está aprobada en Meta.',
-    'The “divoox_verificar_celular” template isn’t approved by Meta yet.',
+    'Meta todavía no aprueba como utilidad la plantilla para confirmar el celular («divoox_confirmar_cuenta»).',
+    'Meta hasn’t approved the phone confirmation template (“divoox_confirmar_cuenta”) as utility yet.',
   ],
   [
     'A esa cuenta no se le manda (es interna o de prueba, pidió la baja o no es de cliente ni de conductor).',
