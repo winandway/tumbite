@@ -49,6 +49,11 @@
 - [ ] [para: revisor-calidad] Revisar C-SIN-CONDUCTORES-CERCA una vez antes de fusionar (dos tablas nuevas, despacho, cotización, plantillas de WhatsApp).
 - [ ] [para: desarrollador] Capturas reales (es en El Vigía, en en Novi) del aviso «Ahora no hay conductores… cerca» en Pedir y de la búsqueda «Todavía no hay conductores conectados cerca» para la guía «Mientras buscamos a tu conductor» y la del conductor (aviso de Camila), con el guion del recorrido. Todos los países.
 - [ ] [para: tiendas-lanzamientos] Compilar la app de cliente con el aviso nuevo y subirla con el APTO del auditor de tiendas, después de fusionar.
+## Avisos al celular para todos (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-avisos-todos`, sin fusionar
+
+- [ ] [para: revisor-calidad] Revisar C-AVISOS-PARA-TODOS una vez antes de fusionar (`packages/movil/src/avisos.ts`, `AvisosActivar.tsx`, `avisosPermisoLogica.ts`, la hoja de Driver al conectarse y `POST /datos/cuentas/avisos-permiso`).
+- [ ] [para: tiendas-lanzamientos] Con el visto bueno, compilar cliente, Driver y Merchant con C-AVISOS-PARA-TODOS y subirlas (sin cancelar revisiones en curso, C-PLAY-NO-CANCELAR).
+- [ ] [para: desarrollador] Mostrar en la ficha de cada cuenta del panel el estado de `avisos_permiso` (concedido, negado, sin preguntar) junto a «sin token».
 
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 

@@ -192,6 +192,13 @@ const esquemaCambiarCorreo = z.object({
   clave: z.string().min(1, { error: 'Escribe tu contraseña para confirmar.' }).max(200),
 });
 const esquemaConfirmar = z.object({ token: z.string().min(20).max(200) });
+// C-AVISOS-PARA-TODOS: el estado del permiso de avisos que manda la app del celular.
+const esquemaPermisoAvisos = z.object({
+  estado: z.enum(['concedido', 'negado', 'sin_preguntar']),
+  puedePreguntar: z.boolean(),
+  plataforma: z.enum(['ios', 'android', 'web', 'desconocida']).default('desconocida'),
+});
+
 const esquemaDispositivo = z.object({
   token: z.string().regex(/^(ExponentPushToken|ExpoPushToken)\[[\w-]+\]$/, {
     error: 'Ese token de avisos no es válido.',
@@ -1038,6 +1045,31 @@ export function dispositivoSinCambios(
     igual(nuevo.app, previo.app)
   );
 }
+
+/**
+ * C-AVISOS-PARA-TODOS (6 dic 2026) — todos los países. La app dice el estado del permiso de avisos de
+ * este teléfono (concedido, negado o sin preguntar) cuando cambia. Una fila por cuenta y app; si llega
+ * igual, no se escribe nada (presupuesto de escrituras).
+ */
+cuentas.post('/avisos-permiso', async (c) => {
+  const u = exigir(c);
+  const d = await leerCuerpo(c, esquemaPermisoAvisos);
+  const app = papelDeLaApp(c.req.header('x-tumbite-app')) ?? 'desconocida';
+  await base(c)
+    .prepare(
+      `INSERT INTO avisos_permiso (usuario_id, app, plataforma, estado, puede_preguntar)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(usuario_id, app) DO UPDATE SET plataforma = excluded.plataforma,
+         estado = excluded.estado, puede_preguntar = excluded.puede_preguntar,
+         actualizado_en = datetime('now')
+       WHERE avisos_permiso.estado IS NOT excluded.estado
+          OR avisos_permiso.puede_preguntar IS NOT excluded.puede_preguntar
+          OR avisos_permiso.plataforma IS NOT excluded.plataforma`,
+    )
+    .bind(u.id, app, d.plataforma, d.estado, d.puedePreguntar ? 1 : 0)
+    .run();
+  return c.json({ ok: true });
+});
 
 cuentas.delete('/dispositivo', async (c) => {
   const u = exigir(c);

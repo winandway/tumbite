@@ -42,6 +42,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "visto_en",
     "app"
   ],
+  "avisos_permiso": [
+    "usuario_id",
+    "app",
+    "plataforma",
+    "estado",
+    "puede_preguntar",
+    "actualizado_en"
+  ],
   "plantillas_aviso": [
     "id",
     "nombre",
