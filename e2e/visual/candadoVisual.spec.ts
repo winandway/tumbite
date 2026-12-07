@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Page, expect, test } from '../recorrido/fixtures';
 import { enteraEnPantalla } from './enteraEnPantalla';
+import { redQuieta, sinMedicionDeStripe } from './redQuieta';
 
 /**
  * C-CANDADO-VISUAL (30 nov 2026, paquete F del roadmap). Una captura de referencia por pantalla clave,
@@ -28,6 +29,7 @@ const en = () => idiomaDe() === 'en';
 /** Fija el idioma, la hora y (si hay) la sesión ANTES de que cargue la página. */
 async function preparar(p: Page, sesion?: { token: string; id: string }) {
   await p.clock.setFixedTime(HORA_FIJA);
+  await sinMedicionDeStripe(p);
   await p.addInitScript(
     ([idioma, pase, id]) => {
       localStorage.setItem('tumbite.idioma', idioma);
@@ -68,7 +70,7 @@ async function cuenta(
 
 /** Espera a que la pantalla esté quieta: sin peticiones y con las letras cargadas. */
 async function quieta(p: Page) {
-  await p.waitForLoadState('networkidle').catch(() => undefined);
+  await redQuieta(p);
   // Letras y TODAS las imágenes terminadas (las «lazy» se piden ya): el 1 dic la foto de la moto y la
   // del carro de «Agrega tu vehículo» salían a medio cargar y frenaban main sin cambio de diseño.
   await p.evaluate(async () => {
@@ -1247,4 +1249,30 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
     await quieta(page);
     await expect(pasos).toHaveScreenshot('driver-ayuda-mapa-sin-senal.png');
   });
+});
+
+test('C-ESPERA-CON-TOPE · un marco que nunca calla la red no cuelga la captura', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'chico-es', 'es de la herramienta: basta una vez');
+  test.setTimeout(30_000);
+  await page.route('http://prueba.test/**', (r) => {
+    const url = r.request().url();
+    if (url.endsWith('/pagina'))
+      return r.fulfill({
+        contentType: 'text/html',
+        body: `<button onclick="const f=document.createElement('iframe');f.src='/marco';document.body.append(f)">x</button>`,
+      });
+    if (url.endsWith('/marco'))
+      return r.fulfill({ contentType: 'text/html', body: `<script>fetch('/nunca')</script>` });
+    return undefined; // «/nunca» jamás se contesta.
+  });
+  await page.goto('http://prueba.test/pagina');
+  await redQuieta(page);
+  await page.getByRole('button').click();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await redQuieta(page, 2_000);
+  // Y ninguna prueba visual puede volver a esperar el silencio sin tope.
+  for (const f of ['candadoVisual.spec.ts', 'superadmin.spec.ts'])
+    expect(readFileSync(join(__dirname, f), 'utf8')).not.toMatch(/\.waitForLoadState\(/);
 });
