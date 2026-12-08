@@ -25,6 +25,7 @@ const T_GERENTE = {
       'Ya está en tu equipo. El equipo de Divoox revisa sus fotos y le avisa por WhatsApp apenas su cuenta quede activa.',
     cerrada:
       'Tu ciudad todavía no recibe conductores. Escríbele al equipo de Divoox para encenderla.',
+    completar: 'Completar su verificación',
   },
   en: {
     intro:
@@ -36,6 +37,7 @@ const T_GERENTE = {
     enRevision:
       'They are already on your team. The Divoox team reviews their photos and lets them know on WhatsApp as soon as their account is active.',
     cerrada: 'Your city is not taking drivers yet. Write to the Divoox team to turn it on.',
+    completar: 'Complete their verification',
   },
 };
 
@@ -79,11 +81,14 @@ export function RegistrarGerente({
   zona,
   alTerminar,
   alVolver,
+  alCompletar,
 }: {
   idioma: Idioma;
   zona: ZonaGerente;
   alTerminar: () => void;
   alVolver: () => void;
+  /** C-GERENTE-COMPLETA-VERIFICACION: el celular ya es de un conductor: completar su verificación. */
+  alCompletar?: (id: string) => void;
 }) {
   const t = enIdioma(T_REGISTRAR, idioma);
   const tg = enIdioma(T_GERENTE, idioma);
@@ -96,7 +101,11 @@ export function RegistrarGerente({
   const [fotos, setFotos] = useState<Partial<Record<CampoFoto, File>>>({});
   const [acepto, setAcepto] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
+  const [error, setError] = useState<{
+    texto: string;
+    campo?: string;
+    conductor?: string;
+  } | null>(null);
   const [hecho, setHecho] = useState<Resultado | null>(null);
   const [copiado, setCopiado] = useState(false);
 
@@ -128,9 +137,15 @@ export function RegistrarGerente({
       });
       const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
       if (!r.ok) {
+        const cuenta = j.cuenta as { id?: string; rol?: string } | undefined;
         setError({
           texto: typeof j.error === 'string' && j.error ? j.error : t.noSe,
           campo: typeof j.campo === 'string' ? j.campo : undefined,
+          // Ya se registró solo: en vez de otra cuenta, se completa la que tiene.
+          conductor:
+            j.codigo === 'telefono_con_cuenta' && cuenta?.rol === 'repartidor'
+              ? cuenta.id
+              : undefined,
         });
         return;
       }
@@ -278,6 +293,16 @@ export function RegistrarGerente({
         <p className="error-campo" role="alert">
           {error.texto}
         </p>
+      ) : null}
+      {error?.conductor && alCompletar ? (
+        <button
+          type="button"
+          className="boton"
+          onClick={() => alCompletar(error.conductor!)}
+          data-testid="gerente-completar-existente"
+        >
+          {tg.completar}
+        </button>
       ) : null}
       <small className="suave">{t.borrador}</small>
       <div className="fila-botones">

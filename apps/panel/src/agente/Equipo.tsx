@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bike, Car, MessageCircle, Phone, Radio, Share2, UserPlus, Users } from 'lucide-react';
+import {
+  Bike,
+  Car,
+  MessageCircle,
+  Phone,
+  Radio,
+  Share2,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
 import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
@@ -52,6 +62,7 @@ export type VistaEquipo = {
 export const TEXTOS_EQUIPO = {
   es: {
     enVivo: 'En vivo',
+    verificacion: 'Verificación',
     conectados: 'Conectados ahora',
     enCarrera: 'En carrera',
     listos: 'Pueden trabajar',
@@ -87,6 +98,7 @@ export const TEXTOS_EQUIPO = {
   },
   en: {
     enVivo: 'Live',
+    verificacion: 'Verification',
     conectados: 'Online now',
     enCarrera: 'On a trip',
     listos: 'Ready to work',
@@ -225,10 +237,13 @@ export function MiEquipo({
   idioma,
   vista,
   fallo,
+  alVerificar,
 }: {
   idioma: Idioma;
   vista: VistaEquipo | null;
   fallo: boolean;
+  /** C-GERENTE-COMPLETA-VERIFICACION: abrir la verificación de una persona. */
+  alVerificar?: (id: string) => void;
 }) {
   const t = enIdioma(TEXTOS_EQUIPO, idioma);
   const tk = enIdioma(T_KYC, idioma);
@@ -372,21 +387,36 @@ export function MiEquipo({
                     <small className="suave">{t.carreras(p.carreras)}</small>
                   ) : null}
                 </div>
-                {numero ? (
+                {numero || alVerificar ? (
                   <div className="gerente-persona-botones">
-                    <a
-                      className="boton secundario"
-                      href={`https://wa.me/${numero}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <MessageCircle size={16} aria-hidden="true" />
-                      {t.whatsapp}
-                    </a>
-                    <a className="boton secundario" href={`tel:+${numero}`}>
-                      <Phone size={16} aria-hidden="true" />
-                      {t.llamar}
-                    </a>
+                    {alVerificar ? (
+                      <button
+                        type="button"
+                        className="boton secundario"
+                        onClick={() => alVerificar(p.id)}
+                        data-testid="gerente-ver-verificacion"
+                      >
+                        <ShieldCheck size={16} aria-hidden="true" />
+                        {t.verificacion}
+                      </button>
+                    ) : null}
+                    {numero ? (
+                      <>
+                        <a
+                          className="boton secundario"
+                          href={`https://wa.me/${numero}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle size={16} aria-hidden="true" />
+                          {t.whatsapp}
+                        </a>
+                        <a className="boton secundario" href={`tel:+${numero}`}>
+                          <Phone size={16} aria-hidden="true" />
+                          {t.llamar}
+                        </a>
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
               </li>

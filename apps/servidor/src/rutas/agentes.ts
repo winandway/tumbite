@@ -60,6 +60,7 @@ import {
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
+import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
@@ -543,6 +544,29 @@ agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) =>
       403,
     );
   return altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
+});
+
+/** C-GERENTE-COMPLETA-VERIFICACION: en qué va la verificación de un conductor de su ciudad. */
+agentes.get('/agent/drivers/:id/verification', async (c) => {
+  const a = await exigirAgente(c);
+  if (!(await gerenteActivo(base(c), a)))
+    throw new ErrorDatos('Solo el Gerente de Zona ve las verificaciones.', undefined, 403);
+  return c.json(await estadoVerificacion(base(c), a, c.req.param('id')));
+});
+
+/** C-GERENTE-COMPLETA-VERIFICACION: completar, en persona, lo que le falta (queda en revisión). */
+agentes.post('/agent/drivers/:id/verification', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)))
+    throw new ErrorDatos('Solo el Gerente de Zona completa verificaciones.', undefined, 403);
+  let forma: Record<string, unknown>;
+  try {
+    forma = (await c.req.parseBody()) as Record<string, unknown>;
+  } catch {
+    throw new ErrorDatos('No llegaron las fotos.', undefined, 400);
+  }
+  return c.json(await completarVerificacion(c.env, db, a, c.req.param('id'), forma));
 });
 
 agentes.post('/agent/payouts/lookup', limiteIntentos(20, 60_000), async (c) => {
