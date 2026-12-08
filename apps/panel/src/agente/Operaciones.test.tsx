@@ -1,0 +1,136 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CajaOperador, InicioOperador, PestanaOperaciones } from './Operaciones';
+
+/**
+ * C-GERENTE-OPERACIONES (8 dic 2026) en el panel: el Gerente de Zona ve a su equipo de operaciones
+ * con lo de hoy, el efectivo en mano y la parte de la semana, y puede recibir efectivo con su PIN.
+ * El Gerente de Operaciones ve solo «Tu parte esta semana» y su efectivo; nunca las ganancias del
+ * Gerente, su deuda con Divoox ni su entrega.
+ */
+type Pedido = { metodo: string; ruta: string; cuerpo: unknown };
+const PERSONA = {
+  id: 'op1',
+  nombre: 'Carlos Rivas',
+  nombreCorto: 'Carlos R.',
+  telefonoFinal: '4567',
+  estado: 'activo',
+  bloqueado: false,
+  conPin: true,
+  parteBp: 1_000,
+  topeVentaDia: 30_000,
+  topePagoDia: null,
+  hoy: { vendido: 12_000, pagado: 4_500 },
+  efectivoEnMano: 12_000,
+  parteSemana: 2_500,
+};
+const LISTA = {
+  moneda: 'USD',
+  gananciasSemana: 25_000,
+  partesSemana: 2_500,
+  maximo: 10,
+  personas: [PERSONA],
+};
+
+function servidor(datos: (ruta: string, metodo: string) => unknown) {
+  const pedidos: Pedido[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const ruta = String(url).replace(/^https?:\/\/[^/]+/, '');
+    const metodo = init?.method ?? 'GET';
+    pedidos.push({
+      metodo,
+      ruta,
+      cuerpo: typeof init?.body === 'string' ? JSON.parse(String(init.body)) : undefined,
+    });
+    return new Response(JSON.stringify(datos(ruta, metodo)), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  });
+  return pedidos;
+}
+
+describe('C-GERENTE-OPERACIONES en el panel', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('el Gerente de Zona ve a cada uno con lo de hoy, el efectivo y su parte', async () => {
+    servidor(() => LISTA);
+    render(<PestanaOperaciones idioma="es" />);
+    expect(await screen.findByText('Carlos R.')).toBeTruthy();
+    expect(screen.getByTestId('agente-op-ganancias').textContent).toContain('250');
+    expect(screen.getByTestId('agente-op-en-mano').textContent).toContain('120');
+    expect(screen.getByText('Activo')).toBeTruthy();
+    expect(screen.getByText('10 %')).toBeTruthy();
+  });
+
+  it('recibir efectivo manda el monto en centavos con el PIN del Gerente', async () => {
+    const pedidos = servidor(() => LISTA);
+    const u = userEvent.setup();
+    render(<PestanaOperaciones idioma="en" />);
+    await u.click(await screen.findByTestId('agente-op-recibi'));
+    const accion = screen.getByTestId('agente-op-accion');
+    const casillas = accion.querySelectorAll('input');
+    await u.type(casillas[0] as HTMLInputElement, '80');
+    await u.type(casillas[casillas.length - 1] as HTMLInputElement, '2580');
+    await u.click(screen.getByTestId('agente-op-confirmar'));
+    await waitFor(() =>
+      expect(pedidos.find((p) => p.metodo === 'POST')).toEqual({
+        metodo: 'POST',
+        ruta: '/datos/agent/operations/op1/cash',
+        cuerpo: { tipo: 'entrega', monto: 8_000, pin: '2580' },
+      }),
+    );
+  });
+
+  it('el Gerente de Operaciones ve su parte y su efectivo, nada del dinero del Gerente', () => {
+    render(
+      <InicioOperador
+        idioma="es"
+        nombre="Carlos"
+        op={{
+          gerente: 'José M.',
+          efectivoEnMano: 12_000,
+          topeVentaDia: 30_000,
+          topePagoDia: null,
+          tuParte: { monto: 2_500, moneda: 'USD' },
+        }}
+        dinero={(c) => `$${(c / 100).toFixed(2)}`}
+        servicioActivo
+        pagosBloqueados={false}
+        hayFondo
+        vendidoHoy={12_000}
+        pagadoHoy={4_500}
+        retirosPorPagar={2}
+        alPagar={() => {}}
+        alVender={() => {}}
+        etiquetas={{ vender: 'Vender', pagar: 'Pagar', vendidoHoy: 'Hoy', pagadoHoy: 'Pagado' }}
+      />,
+    );
+    const texto = document.body.textContent ?? '';
+    expect(screen.getByTestId('agente-op-tu-parte').textContent).toContain('25');
+    expect(texto).toContain('Tu parte esta semana');
+    expect(texto).not.toMatch(/ganancias esta semana|deuda|comisi[oó]n|entrega semanal/i);
+  });
+
+  it('«Mi caja» del Gerente de Operaciones no muestra el fondo ni la deuda', async () => {
+    servidor(() => ({
+      caja: {
+        moneda: 'USD',
+        gerente: 'José M.',
+        efectivoEnMano: 12_000,
+        hoy: { vendido: 12_000, ventas: 2, pagado: 4_500, pagos: 1, retiros: 0 },
+        semana: { vendido: 40_000, ventas: 6, pagado: 9_000, pagos: 3, retiros: 1 },
+        tuParte: { monto: 2_500, moneda: 'USD' },
+        movimientos: [{ tipo: 'entrega', monto: 8_000, cuando: '2026-12-08 15:00:00' }],
+      },
+    }));
+    render(<CajaOperador idioma="en" pagoMovil={false} />);
+    expect(await screen.findByTestId('agente-op-caja-en-mano')).toBeTruthy();
+    const texto = document.body.textContent ?? '';
+    expect(texto).not.toMatch(/debt|commission|owed to Divoox|zone earnings|weekly handover/i);
+  });
+});

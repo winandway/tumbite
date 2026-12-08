@@ -90,6 +90,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
+  // C-GERENTE-OPERACIONES (8 dic 2026): la sesión de un Gerente de Operaciones (sin valor = el Gerente).
+  ['agentes_sesiones', 'operador_id', 'TEXT'],
   // C-REGALO-CONDUCTOR-TOPE-VENCE (26 nov 2026, Richard: 5 USD por conductor nuevo, 50 USD al día por
   // ciudad, 30 días si no se usan): el tope del día y la vigencia del regalo de arranque de la ciudad.
   ['regalo_conductor_nuevo', 'tope_diario', 'INTEGER'],

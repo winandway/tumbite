@@ -19,6 +19,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirAgente } from './agentes';
+import { exigirTopeOperador, firmar, nombreCorto } from '../gerentesOperaciones';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 
 /**
@@ -70,7 +71,21 @@ retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
 
 retirosPagoMovil.get('/agent/withdrawals', async (c) => {
   const a = await exigirAgente(c);
-  return c.json(await retirosDeLaZona(base(c), a));
+  const db = base(c);
+  const r = await retirosDeLaZona(db, a);
+  // C-GERENTE-OPERACIONES: quién pagó cada uno («Carlos R.» de Operaciones o el Gerente).
+  const firmas = await db
+    .prepare(
+      `SELECT f.objeto, o.nombre FROM operaciones_firmas f JOIN gerentes_operaciones o ON o.id = f.operador_id
+        WHERE f.agente_id = ? AND f.tipo = 'retiro' AND f.creado_en > datetime('now', '-31 days')`,
+    )
+    .bind(a.id)
+    .all<{ objeto: string; nombre: string }>();
+  const quien = new Map(firmas.results.map((f) => [f.objeto, nombreCorto(f.nombre)]));
+  return c.json({
+    ...r,
+    retiros: r.retiros.map((x) => ({ ...x, hechoPor: quien.get(x.id) ?? null })),
+  });
 });
 
 /** La captura de la transferencia (obligatoria): privada, y solo vale para ESE retiro. */
@@ -105,9 +120,29 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       referencia: z.string().trim().max(40).default(''),
     }),
   );
-  return c.json({
-    retiro: await pagarRetiroPagoMovil(c.env, base(c), a, { id: c.req.param('id'), ...d }),
-  });
+  const db = base(c);
+  const id = c.req.param('id');
+  // C-GERENTE-OPERACIONES: su tope de pagos del día (si el Gerente le puso uno) y su firma.
+  if (a.operador) {
+    const f = await retiroDeZona(db, a, id);
+    if (f.estado === 'pendiente') await exigirTopeOperador(db, a, 'pago', Number(f.monto));
+  }
+  const retiro = await pagarRetiroPagoMovil(c.env, db, a, { id, ...d });
+  if (retiro.estado === 'pagado') {
+    const persona = await db
+      .prepare(
+        'SELECT u.nombre FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id WHERE r.id = ?',
+      )
+      .bind(id)
+      .first<{ nombre: string }>();
+    await firmar(db, a, {
+      tipo: 'retiro',
+      objeto: id,
+      persona: persona?.nombre,
+      monto: retiro.monto,
+    });
+  }
+  return c.json({ retiro });
 });
 
 retirosPagoMovil.get('/agent/withdrawals/:id/proof', async (c) => {

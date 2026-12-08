@@ -24,6 +24,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-pay-cash-outs',
   'business/zone-manager-earnings',
   'business/zone-manager-promotional-balance',
+  'business/zone-manager-operations-managers',
   'drivers/invite-drivers-and-teams',
   'drivers/zone-price-list',
   'business/zone-manager-panic-alerts',
@@ -524,6 +525,60 @@ const es: Guia[] = [
     ],
     nota: 'El saldo promocional es para premiar ayuda real a la marca. No lo vendas ni lo cambies por dinero.',
   },
+  {
+    id: 'zone-manager-operations-managers',
+    titulo: 'Agregar un Gerente de Operaciones',
+    resumen:
+      'Un Gerente de Operaciones es la persona de tu confianza que atiende tu zona contigo, con las mismas herramientas de tu panel, sin ver tu dinero. Así lo agregas, cómo trabaja y cómo se calcula su parte.',
+    explicacion: [
+      'Tu Gerente de Operaciones trabaja con las mismas herramientas que tú: vende saldo, paga ganancias en efectivo, paga los retiros por pago móvil con su captura, registra y verifica conductores en persona, da saldo promocional, ve a tu equipo en vivo y atiende el soporte.',
+      'Nunca ve tu dinero: ni tus ganancias, ni tu porcentaje, ni lo que entra a la zona, ni lo que debes a Divoox, ni tu entrega semanal, ni las comisiones. En su panel solo ve «Tu parte esta semana», el monto, sin la base del cálculo.',
+      'Su parte es un porcentaje de tus ganancias que tú eliges al agregarlo. Divoox la calcula y se la muestra a los dos cada semana. Se la pagas tú, de tu bolsillo: Divoox no mueve dinero nuevo ni cambia tu liquidación.',
+      'No tiene código propio. Los conductores que registra entran a tu equipo, con tu código: en cada zona sigue habiendo un solo Gerente de Zona y un solo código.',
+      'Entra a su propio panel con su celular: le llega un código por WhatsApp y crea su propio PIN. Arriba ve «Gerente de Operaciones» y el nombre de tu equipo.',
+      'Todo lo que hace queda firmado con su nombre. En tu Historial ves quién hizo cada cosa, por ejemplo «Carlos E. · Operaciones». Tu Gerente de Operaciones solo ve lo suyo. Cada uno lleva su caja: cuando te entrega el efectivo que cobró, lo anotas con «Recibí su efectivo» y queda registrado.',
+      'Puedes ponerle topes propios por día, uno para ventas de saldo y otro para pagos. Si los dejas vacíos, no tiene tope propio y rigen los tuyos. Puedes pausarlo o quitarlo cuando quieras: su sesión se cierra en ese mismo momento.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-operaciones-agregar-es.webp',
+        alt: 'El formulario Agregar Gerente de Operaciones con el nombre, el celular, su parte en porcentaje, los topes del día opcionales y el PIN para confirmar.',
+        pie: 'Agregas a tu Gerente de Operaciones con su nombre, su celular y su parte. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-operaciones-lista-es.webp',
+        alt: 'La pestaña Operaciones del Gerente de Zona con la tarjeta de un Gerente de Operaciones activo: su parte, lo vendido y pagado hoy, el efectivo en mano y los botones para recibir efectivo, cambiar, pausar y quitar.',
+        pie: 'En «Operaciones» ves a cada uno: lo de hoy, el efectivo en mano y su parte de la semana. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-operaciones-inicio-es.webp',
+        alt: 'El panel del Gerente de Operaciones con la cabecera Gerente de Operaciones, Equipo de María E., los botones para pagar y vender saldo, el efectivo en mano y Tu parte esta semana.',
+        pie: 'Así ve su panel tu Gerente de Operaciones: las mismas herramientas y solo su parte. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-operaciones-caja-es.webp',
+        alt: 'Mi caja del Gerente de Operaciones con el efectivo en mano, su parte de la semana y lo vendido y pagado hoy.',
+        pie: 'Su caja: el efectivo que tiene en mano para entregarte. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué es un Gerente de Operaciones?',
+      '¿Cómo agrego a un Gerente de Operaciones a mi zona?',
+      '¿Mi Gerente de Operaciones ve mis ganancias?',
+      '¿Quién le paga su parte al Gerente de Operaciones?',
+      '¿Cómo quito o pauso a un Gerente de Operaciones?',
+    ],
+    pasos: [
+      'En tu panel de Gerente de Zona, toca la pestaña «Operaciones».',
+      'Toca «Agregar Gerente de Operaciones».',
+      'Escribe su nombre y apellido y su celular.',
+      'Escribe su parte de tus ganancias, en porcentaje. Si quieres, ponle topes por día para ventas y para pagos.',
+      'Elige el idioma de su panel, escribe tu PIN y toca «Agregar».',
+      'Mándale el enlace de su panel. Entra con su celular, le llega su código por WhatsApp y crea su PIN.',
+      'Cuando te entregue efectivo, toca «Recibí su efectivo» en su tarjeta, escribe el monto y tu PIN.',
+    ],
+    nota: 'Su parte se la pagas tú, de tu bolsillo. Divoox solo la calcula y se la muestra; tu liquidación con Divoox no cambia.',
+  },
 ];
 
 const en: Guia[] = [
@@ -1002,6 +1057,60 @@ const en: Guia[] = [
       'Tap “Review,” type your PIN and tap “Give the balance.” The person gets their notice right away.',
     ],
     nota: 'Promotional balance is for rewarding real help to the brand. Do not sell it or trade it for cash.',
+  },
+  {
+    id: 'zone-manager-operations-managers',
+    titulo: 'Add an Operations Manager',
+    resumen:
+      'An Operations Manager is someone you trust who runs your zone with you, with the same tools as your panel, without seeing your money. Here is how to add one, how they work and how their share is calculated.',
+    explicacion: [
+      'Your Operations Manager works with the same tools you do: they sell balance, pay out earnings in cash, register and verify drivers in person, give promotional balance, see your team live and handle support.',
+      'They never see your money: not your earnings, your percentage, what comes into the zone, what you owe Divoox, your weekly settlement or the commissions. In their panel they only see “Your share this week”, the amount, without the base of the calculation.',
+      'Their share is a percentage of your earnings that you choose when you add them. Divoox calculates it and shows it to both of you every week. You pay it, out of your own pocket: Divoox moves no new money and your settlement does not change.',
+      'They have no code of their own. The drivers they register join your team, with your code: each zone still has one Zone Manager and one code.',
+      'They sign in to their own panel with their mobile number: they get a code on WhatsApp and create their own PIN. At the top they see “Operations Manager” and the name of your team.',
+      'Everything they do is signed with their name. In your History you see who did each thing, for example “Mike S. · Operations”. Your Operations Manager only sees their own activity. Each of you keeps your own register: when they hand you the cash they collected, you record it with “I got their cash” and it stays on file.',
+      'You can set daily limits of their own, one for balance sales and one for payouts. Leave them empty and they have no limit of their own, and yours apply. You can pause or remove them at any time: their session closes right away.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-operaciones-agregar-en.webp',
+        alt: 'The Add an Operations Manager form with the name, the mobile number, their share as a percentage, the optional daily limits and the PIN to confirm.',
+        pie: 'You add your Operations Manager with their name, mobile number and share. Sample details.',
+      },
+      {
+        src: '/docs/gerente-operaciones-lista-en.webp',
+        alt: 'The Zone Manager’s Operations tab with the card of an active Operations Manager: their share, sales and payouts today, cash on hand and the buttons to record cash, edit, pause and remove.',
+        pie: 'In “Operations” you see each one: today’s activity, cash on hand and their share this week. Sample details.',
+      },
+      {
+        src: '/docs/gerente-operaciones-inicio-en.webp',
+        alt: 'The Operations Manager panel with the header Operations Manager, Mary S.’s team, the pay out and sell balance buttons, cash on hand and Your share this week.',
+        pie: 'This is how your Operations Manager sees their panel: the same tools and only their share. Sample details.',
+      },
+      {
+        src: '/docs/gerente-operaciones-caja-en.webp',
+        alt: 'The Operations Manager’s register with cash on hand, their share this week and today’s sales and payouts.',
+        pie: 'Their register: the cash they hold to hand over to you. Sample details.',
+      },
+    ],
+    preguntas: [
+      'What is an Operations Manager?',
+      'How do I add an Operations Manager to my zone?',
+      'Can my Operations Manager see my earnings?',
+      'Who pays the Operations Manager their share?',
+      'How do I pause or remove an Operations Manager?',
+    ],
+    pasos: [
+      'In your Zone Manager panel, tap the “Operations” tab.',
+      'Tap “Add Operations Manager”.',
+      'Enter their first and last name and their mobile number.',
+      'Enter their share of your earnings as a percentage. If you want, set daily limits for sales and payouts.',
+      'Choose their panel language, enter your PIN and tap “Add”.',
+      'Send them the link to their panel. They sign in with their mobile number, get their code on WhatsApp and create their PIN.',
+      'When they hand you cash, tap “I got their cash” on their card and enter the amount and your PIN.',
+    ],
+    nota: 'You pay their share out of your own pocket. Divoox only calculates it and shows it; your settlement with Divoox does not change.',
   },
 ];
 

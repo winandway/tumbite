@@ -1,0 +1,789 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Banknote, Lock, Plus, Wallet } from 'lucide-react';
+import {
+  ErrorApi,
+  type Idioma,
+  almacenNavegador,
+  formatearMonto,
+  rutaPanelGerente,
+  useBorrador,
+} from '@tumbite/compartido';
+import { Campo } from '../panel/CampoClave';
+import { pedir } from '../panel/api';
+import { CampoPin } from './Caja';
+import { TEXTOS_OPERACIONES } from './textosOperaciones';
+
+/**
+ * C-GERENTE-OPERACIONES (8 dic 2026, orden de Richard) — todos los países.
+ * - El Gerente de Zona: la pestaña «Operaciones» (agregar, pausar, quitar, su parte, sus topes, su
+ *   efectivo en mano y lo que le entrega).
+ * - El Gerente de Operaciones: su inicio, «Mi caja» y su ayuda. Nunca ve el dinero del Gerente.
+ */
+export type TO = (typeof TEXTOS_OPERACIONES)['es'];
+export const textosOperaciones = (idioma: Idioma): TO =>
+  TEXTOS_OPERACIONES[idioma === 'en' ? 'en' : 'es'];
+
+const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+
+/** Lo que el servidor manda del Gerente de Operaciones en «/agent/me». */
+export type DatosOperaciones = {
+  gerente: string;
+  efectivoEnMano: number;
+  topeVentaDia: number | null;
+  topePagoDia: number | null;
+  tuParte: { monto: number; moneda: string };
+};
+
+type Persona = {
+  id: string;
+  nombre: string;
+  nombreCorto: string;
+  telefonoFinal: string;
+  estado: 'activo' | 'pausado';
+  bloqueado: boolean;
+  conPin: boolean;
+  parteBp: number;
+  topeVentaDia: number | null;
+  topePagoDia: number | null;
+  hoy: { vendido: number; pagado: number };
+  efectivoEnMano: number;
+  parteSemana: number;
+};
+type Lista = {
+  moneda: string;
+  gananciasSemana: number;
+  partesSemana: number;
+  maximo: number;
+  personas: Persona[];
+};
+
+/** «10 %», «7,5 %» o «7.5%» según el idioma. */
+const porcentaje = (bp: number, idioma: Idioma) =>
+  idioma === 'es'
+    ? `${(bp / 100).toLocaleString('es', { maximumFractionDigits: 2 })} %`
+    : `${(bp / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+
+/** Dólares escritos («300», «12,50» o «12.50») a centavos; vacío = null. */
+const aCentavos = (x: string): number | null => {
+  const limpio = x.trim().replace(/\s/g, '').replace(',', '.');
+  if (!limpio) return null;
+  const n = Number(limpio);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : Number.NaN;
+};
+const aBp = (x: string) => {
+  const n = Number(x.trim().replace(',', '.').replace('%', ''));
+  return Number.isFinite(n) ? Math.round(n * 100) : Number.NaN;
+};
+const aDolares = (c: number | null) => (c == null ? '' : String(c / 100));
+
+// ───────────────────────────── La pestaña del Gerente de Zona ─────────────────────────────
+
+export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
+  const t = textosOperaciones(idioma);
+  const [lista, setLista] = useState<Lista | null>(null);
+  const [error, setError] = useState('');
+  const [agregando, setAgregando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const cargar = useCallback(() => {
+    pedir<Lista>('GET', '/datos/agent/operations')
+      .then((r) => {
+        setLista(r);
+        setError('');
+      })
+      .catch((x: unknown) => setError(mensaje(x)));
+  }, []);
+  useEffect(() => cargar(), [cargar]);
+  const dinero = (c: number) => formatearMonto(c, lista?.moneda ?? 'USD', idioma);
+  if (agregando)
+    return (
+      <AgregarOperador
+        idioma={idioma}
+        alVolver={() => setAgregando(false)}
+        alListo={(r, nombre) => {
+          setLista(r);
+          setAgregando(false);
+          setAviso(
+            t.agregado(nombre, `divoox.com${rutaPanelGerente(idioma === 'en' ? 'en' : 'es')}`),
+          );
+        }}
+      />
+    );
+  return (
+    <section data-testid="agente-operaciones">
+      <h1>{t.titulo}</h1>
+      <p className="pista">{t.intro}</p>
+      {aviso ? (
+        <p className="agente-aviso exito" role="status" data-testid="agente-op-aviso">
+          {aviso}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : !lista ? (
+        <p className="pista">…</p>
+      ) : (
+        <>
+          <div className="agente-tarjetas">
+            <div className="agente-tarjeta fondo" data-testid="agente-op-ganancias">
+              <span>{t.tusGanancias}</span>
+              <strong>{dinero(lista.gananciasSemana)}</strong>
+            </div>
+            <div className="agente-tarjeta" data-testid="agente-op-partes">
+              <span>{t.partes}</span>
+              <strong>{dinero(lista.partesSemana)}</strong>
+              <small>{t.partesAyuda}</small>
+            </div>
+          </div>
+          {lista.personas.length === 0 ? <p className="agente-aviso">{t.vacio}</p> : null}
+          <ul className="agente-op-lista">
+            {lista.personas.map((p) => (
+              <TarjetaOperador
+                key={p.id}
+                idioma={idioma}
+                p={p}
+                dinero={dinero}
+                alCambiar={setLista}
+              />
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="boton ancho"
+            data-testid="agente-op-agregar"
+            disabled={lista.personas.length >= lista.maximo}
+            onClick={() => {
+              setAviso('');
+              setAgregando(true);
+            }}
+          >
+            <Plus size={18} aria-hidden="true" /> {t.agregar}
+          </button>
+          {lista.personas.length >= lista.maximo ? (
+            <p className="pista">{t.maximo(lista.maximo)}</p>
+          ) : null}
+          <p className="pista agente-op-nota">
+            <Lock size={14} aria-hidden="true" /> {t.firmado}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+type Accion = 'recibi' | 'leDi' | 'cambiar' | 'pausar' | 'reanudar' | 'quitar' | 'nuevoPin';
+
+function TarjetaOperador({
+  idioma,
+  p,
+  dinero,
+  alCambiar,
+}: {
+  idioma: Idioma;
+  p: Persona;
+  dinero: (c: number) => string;
+  alCambiar: (l: Lista) => void;
+}) {
+  const t = textosOperaciones(idioma);
+  const [accion, setAccion] = useState<Accion | null>(null);
+  const estado = p.bloqueado
+    ? { texto: t.bloqueado, clase: 'peligro' }
+    : p.estado === 'pausado'
+      ? { texto: t.pausado, clase: 'pausa' }
+      : !p.conPin
+        ? { texto: t.sinPin, clase: 'pausa' }
+        : { texto: t.activo, clase: 'ok' };
+  const topes =
+    p.topeVentaDia == null && p.topePagoDia == null
+      ? t.sinTope
+      : t.topesTexto(
+          p.topeVentaDia == null ? '—' : dinero(p.topeVentaDia),
+          p.topePagoDia == null ? '—' : dinero(p.topePagoDia),
+        );
+  const botones: [Accion, string][] = [
+    ['recibi', t.recibi],
+    ['leDi', t.leDi],
+    ['cambiar', t.cambiar],
+    p.estado === 'pausado' || p.bloqueado ? ['reanudar', t.reanudar] : ['pausar', t.pausar],
+    ['nuevoPin', t.nuevoPin],
+    ['quitar', t.quitar],
+  ];
+  return (
+    <li className="agente-op-tarjeta" data-testid="agente-op-persona">
+      <div className="agente-op-cabeza">
+        <div>
+          <strong>{p.nombreCorto}</strong>
+          <small>{t.celularFinal(p.telefonoFinal)}</small>
+        </div>
+        <em className={`agente-op-estado ${estado.clase}`}>{estado.texto}</em>
+      </div>
+      <dl className="agente-op-datos">
+        <div>
+          <dt>{t.suParte}</dt>
+          <dd>{porcentaje(p.parteBp, idioma)}</dd>
+        </div>
+        <div>
+          <dt>{t.hoyVendioPago}</dt>
+          <dd>{`${dinero(p.hoy.vendido)} / ${dinero(p.hoy.pagado)}`}</dd>
+        </div>
+        <div>
+          <dt>{t.enMano}</dt>
+          <dd data-testid="agente-op-en-mano">{dinero(p.efectivoEnMano)}</dd>
+        </div>
+        <div>
+          <dt>{t.parteSemana}</dt>
+          <dd className="verde">{dinero(p.parteSemana)}</dd>
+        </div>
+        <div>
+          <dt>{t.topes}</dt>
+          <dd>{topes}</dd>
+        </div>
+      </dl>
+      {accion ? (
+        <AccionOperador
+          idioma={idioma}
+          p={p}
+          accion={accion}
+          dinero={dinero}
+          alVolver={() => setAccion(null)}
+          alListo={(l) => {
+            setAccion(null);
+            alCambiar(l);
+          }}
+        />
+      ) : (
+        <div className="agente-op-botones">
+          {botones.map(([clave, texto]) => (
+            <button
+              key={clave}
+              type="button"
+              className={`boton secundario chico${clave === 'quitar' ? ' peligro' : ''}`}
+              data-testid={`agente-op-${clave}`}
+              onClick={() => setAccion(clave)}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function textoDeAccion(
+  t: ReturnType<typeof textosOperaciones>,
+  accion: Accion,
+  nombre: string,
+  enMano: string,
+): [string, string] {
+  switch (accion) {
+    case 'recibi':
+      return [t.recibiTitulo(nombre), t.recibiAyuda(enMano)];
+    case 'leDi':
+      return [t.leDiTitulo(nombre), t.leDiAyuda];
+    case 'cambiar':
+      return [t.cambiarTitulo(nombre), t.parteAyuda];
+    case 'pausar':
+      return [t.pausarTitulo(nombre), t.pausarAyuda];
+    case 'reanudar':
+      return [t.reanudar, ''];
+    case 'quitar':
+      return [t.quitarTitulo(nombre), t.quitarAyuda];
+    case 'nuevoPin':
+      return [t.nuevoPinTitulo(nombre), t.nuevoPinAyuda];
+  }
+}
+
+function AccionOperador({
+  idioma,
+  p,
+  accion,
+  dinero,
+  alVolver,
+  alListo,
+}: {
+  idioma: Idioma;
+  p: Persona;
+  accion: Accion;
+  dinero: (c: number) => string;
+  alVolver: () => void;
+  alListo: (l: Lista) => void;
+}) {
+  const t = textosOperaciones(idioma);
+  const [monto, setMonto] = useState('');
+  const [parte, setParte] = useState(String(p.parteBp / 100));
+  const [topeVenta, setTopeVenta] = useState(aDolares(p.topeVentaDia));
+  const [topePago, setTopePago] = useState(aDolares(p.topePagoDia));
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [titulo, ayuda] = textoDeAccion(t, accion, p.nombreCorto, dinero(p.efectivoEnMano));
+  async function confirmar() {
+    setError('');
+    setOcupado(true);
+    try {
+      let r: Lista;
+      if (accion === 'recibi' || accion === 'leDi') {
+        const c = aCentavos(monto);
+        if (c == null || Number.isNaN(c)) throw new Error(t.monto);
+        r = await pedir<Lista>('POST', `/datos/agent/operations/${p.id}/cash`, {
+          tipo: accion === 'recibi' ? 'entrega' : 'adelanto',
+          monto: c,
+          pin,
+        });
+      } else {
+        const cuerpo: Record<string, unknown> = { pin };
+        if (accion === 'pausar') cuerpo.estado = 'pausado';
+        if (accion === 'reanudar') cuerpo.estado = 'activo';
+        if (accion === 'quitar') cuerpo.estado = 'quitado';
+        if (accion === 'nuevoPin') cuerpo.nuevoPin = true;
+        if (accion === 'cambiar') {
+          const bp = aBp(parte);
+          const v = aCentavos(topeVenta);
+          const pg = aCentavos(topePago);
+          if (Number.isNaN(bp) || Number.isNaN(v) || Number.isNaN(pg)) throw new Error(t.parte);
+          Object.assign(cuerpo, { parteBp: bp, topeVentaDia: v, topePagoDia: pg });
+        }
+        r = await pedir<Lista>('PATCH', `/datos/agent/operations/${p.id}`, cuerpo);
+      }
+      alListo(r);
+    } catch (x) {
+      setError(mensaje(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="agente-op-accion" data-testid="agente-op-accion">
+      <h2>{titulo}</h2>
+      {ayuda ? <p className="pista">{ayuda}</p> : null}
+      {accion === 'recibi' || accion === 'leDi' ? (
+        <Campo
+          casilla="monto"
+          etiqueta={t.monto}
+          valor={monto}
+          cambiar={setMonto}
+          modoTeclado="numeric"
+          idioma={idioma}
+        />
+      ) : null}
+      {accion === 'cambiar' ? (
+        <>
+          <Campo etiqueta={t.parte} valor={parte} cambiar={setParte} modoTeclado="numeric" />
+          <Campo
+            casilla="monto"
+            etiqueta={t.topeVenta}
+            valor={topeVenta}
+            cambiar={setTopeVenta}
+            modoTeclado="numeric"
+            idioma={idioma}
+          />
+          <Campo
+            casilla="monto"
+            etiqueta={t.topePago}
+            valor={topePago}
+            cambiar={setTopePago}
+            modoTeclado="numeric"
+            idioma={idioma}
+          />
+          <p className="pista">{t.topeAyuda}</p>
+        </>
+      ) : null}
+      <CampoPin
+        id={`agente-pin-op-${accion}`}
+        etiqueta={t.pinConfirma}
+        valor={pin}
+        cambiar={setPin}
+      />
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="agente-botones">
+        <button
+          type="button"
+          className={`boton${accion === 'quitar' ? ' peligro' : ''}`}
+          data-testid="agente-op-confirmar"
+          disabled={ocupado || pin.length !== 4}
+          onClick={() => void confirmar()}
+        >
+          {ocupado ? t.guardando : accion === 'cambiar' ? t.guardarCambios : t.confirmar}
+        </button>
+        <button type="button" className="boton secundario" onClick={alVolver}>
+          {t.cancelar}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AgregarOperador({
+  idioma,
+  alVolver,
+  alListo,
+}: {
+  idioma: Idioma;
+  alVolver: () => void;
+  alListo: (l: Lista, nombre: string) => void;
+}) {
+  const t = textosOperaciones(idioma);
+  // reglas-formularios: lo escrito se guarda solo (el PIN nunca).
+  const b = useBorrador({
+    formulario: 'agente-operaciones-agregar',
+    inicial: {
+      nombre: '',
+      telefono: '',
+      parte: '',
+      topeVenta: '',
+      topePago: '',
+      idioma: idioma === 'en' ? 'en' : 'es',
+    },
+    almacen: almacenNavegador,
+  });
+  const v = b.valores;
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    const bp = aBp(v.parte || '0');
+    const venta = aCentavos(v.topeVenta);
+    const pago = aCentavos(v.topePago);
+    if (Number.isNaN(bp)) return setError(t.parte);
+    if (Number.isNaN(venta) || Number.isNaN(pago)) return setError(t.topeAyuda);
+    setOcupado(true);
+    try {
+      const r = await pedir<Lista>('POST', '/datos/agent/operations', {
+        nombre: v.nombre,
+        telefono: v.telefono,
+        parteBp: bp,
+        topeVentaDia: venta,
+        topePagoDia: pago,
+        idioma: v.idioma,
+        pin,
+      });
+      const nombre = v.nombre.trim().split(/\s+/)[0] ?? v.nombre;
+      await b.limpiar();
+      alListo(r, nombre);
+    } catch (x) {
+      setError(mensaje(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <section className="agente-flujo" data-testid="agente-op-formulario">
+      <h1>{t.agregarTitulo}</h1>
+      <p className="pista">{t.agregarAyuda}</p>
+      <form onSubmit={guardar} noValidate>
+        <Campo
+          casilla="nombreCompleto"
+          etiqueta={t.nombre}
+          valor={v.nombre}
+          cambiar={(x) => b.cambiar('nombre', x)}
+          placeholder={t.nombreEjemplo}
+          idioma={idioma}
+          obligatorio
+        />
+        <Campo
+          casilla="celular"
+          pais={idioma === 'en' ? 'US' : 'VE'}
+          etiqueta={t.celular}
+          tipo="tel"
+          modoTeclado="tel"
+          valor={v.telefono}
+          cambiar={(x) => b.cambiar('telefono', x)}
+          placeholder={t.celularEjemplo}
+          idioma={idioma}
+          obligatorio
+        />
+        <Campo
+          etiqueta={t.parte}
+          valor={v.parte}
+          cambiar={(x) => b.cambiar('parte', x.replace(/[^\d.,]/g, ''))}
+          modoTeclado="numeric"
+          placeholder="10"
+        />
+        <p className="pista">{t.parteAyuda}</p>
+        <Campo
+          casilla="monto"
+          etiqueta={t.topeVenta}
+          valor={v.topeVenta}
+          cambiar={(x) => b.cambiar('topeVenta', x)}
+          modoTeclado="numeric"
+          idioma={idioma}
+        />
+        <Campo
+          casilla="monto"
+          etiqueta={t.topePago}
+          valor={v.topePago}
+          cambiar={(x) => b.cambiar('topePago', x)}
+          modoTeclado="numeric"
+          idioma={idioma}
+        />
+        <p className="pista">{t.topeAyuda}</p>
+        <div className="campo">
+          <label htmlFor="agente-op-idioma">{t.idiomaPanel}</label>
+          <select
+            id="agente-op-idioma"
+            value={v.idioma}
+            onChange={(e) => b.cambiar('idioma', e.target.value === 'en' ? 'en' : 'es')}
+          >
+            <option value="es">{t.espanol}</option>
+            <option value="en">{t.ingles}</option>
+          </select>
+        </div>
+        <CampoPin
+          id="agente-pin-op-agregar"
+          etiqueta={t.pinConfirma}
+          valor={pin}
+          cambiar={setPin}
+        />
+        {error ? (
+          <p className="error-general" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="agente-botones">
+          <button
+            type="submit"
+            className="boton"
+            data-testid="agente-op-guardar"
+            disabled={ocupado || pin.length !== 4 || !v.nombre.trim() || !v.telefono.trim()}
+          >
+            {ocupado ? t.guardando : t.guardar}
+          </button>
+          <button type="button" className="boton secundario" onClick={alVolver}>
+            {t.cancelar}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ───────────────────────────── Lo que ve el Gerente de Operaciones ─────────────────────────────
+
+export function InicioOperador({
+  idioma,
+  nombre,
+  op,
+  dinero,
+  servicioActivo,
+  pagosBloqueados,
+  hayFondo,
+  vendidoHoy,
+  pagadoHoy,
+  retirosPorPagar,
+  alPagar,
+  alVender,
+  arriba,
+  abajo,
+  etiquetas,
+}: {
+  idioma: Idioma;
+  nombre: string;
+  op: DatosOperaciones;
+  dinero: (c: number) => string;
+  servicioActivo: boolean;
+  pagosBloqueados: boolean;
+  hayFondo: boolean;
+  vendidoHoy: number;
+  pagadoHoy: number;
+  retirosPorPagar: number;
+  alPagar: () => void;
+  alVender: () => void;
+  /** El equipo en vivo (igual que el Gerente). */
+  arriba?: React.ReactNode;
+  /** El saldo promocional (igual que el Gerente). */
+  abajo?: React.ReactNode;
+  /** Las mismas palabras del panel del Gerente. */
+  etiquetas: { vender: string; pagar: string; vendidoHoy: string; pagadoHoy: string };
+}) {
+  const t = textosOperaciones(idioma);
+  const primero = nombre.trim().split(/\s+/)[0] ?? nombre;
+  return (
+    <section data-testid="agente-inicio-operador">
+      <h1>{t.hola(primero)}</h1>
+      <p className="pista">{t.atiendes(op.gerente)}</p>
+      {arriba}
+      {!hayFondo && servicioActivo ? (
+        <p className="agente-aviso" role="status">
+          {t.sinFondoGerente(op.gerente)}
+        </p>
+      ) : null}
+      <div className="agente-trabajos">
+        <button
+          type="button"
+          className="agente-trabajo vender"
+          data-testid="agente-ir-vender"
+          disabled={!servicioActivo}
+          onClick={alVender}
+        >
+          <Wallet size={34} aria-hidden="true" />
+          <strong>{etiquetas.vender}</strong>
+        </button>
+        <button
+          type="button"
+          className="agente-trabajo pagar"
+          data-testid="agente-ir-pagar"
+          disabled={!servicioActivo || pagosBloqueados || !hayFondo}
+          onClick={alPagar}
+        >
+          <Banknote size={34} aria-hidden="true" />
+          <strong>{etiquetas.pagar}</strong>
+        </button>
+      </div>
+      <div className="agente-tarjetas">
+        <div className="agente-tarjeta" data-testid="agente-op-vendido-hoy">
+          <span>{etiquetas.vendidoHoy}</span>
+          <strong>{dinero(vendidoHoy)}</strong>
+          {op.topeVentaDia != null ? <small>{t.deTope(dinero(op.topeVentaDia))}</small> : null}
+        </div>
+        <div className="agente-tarjeta" data-testid="agente-op-pagado-hoy">
+          <span>{etiquetas.pagadoHoy}</span>
+          <strong>{dinero(pagadoHoy)}</strong>
+          {op.topePagoDia != null ? <small>{t.deTope(dinero(op.topePagoDia))}</small> : null}
+        </div>
+        <div className="agente-tarjeta" data-testid="agente-op-en-mano">
+          <span>{t.efectivoMano}</span>
+          <strong>{dinero(op.efectivoEnMano)}</strong>
+          <small>{t.entregaloA(op.gerente)}</small>
+        </div>
+        <div className="agente-tarjeta">
+          <span>{t.retirosPorPagar}</span>
+          <strong>{retirosPorPagar}</strong>
+          <small>{t.enTuZona}</small>
+        </div>
+      </div>
+      <div className="agente-op-parte" data-testid="agente-op-tu-parte">
+        <div>
+          <strong>{t.tuParte}</strong>
+          <small>{t.tuParteAyuda(op.gerente)}</small>
+        </div>
+        <span>{formatearMonto(op.tuParte.monto, op.tuParte.moneda, idioma)}</span>
+      </div>
+      {abajo}
+      <p className="pista agente-op-nota">
+        <Lock size={14} aria-hidden="true" /> {t.noVes(op.gerente)}
+      </p>
+    </section>
+  );
+}
+
+type SumasOp = { vendido: number; ventas: number; pagado: number; pagos: number; retiros: number };
+type CajaOp = {
+  moneda: string;
+  gerente: string;
+  efectivoEnMano: number;
+  hoy: SumasOp;
+  semana: SumasOp;
+  tuParte: { monto: number; moneda: string };
+  movimientos: { tipo: 'entrega' | 'adelanto'; monto: number; cuando: string }[];
+};
+
+/** «Mi caja» del Gerente de Operaciones: su efectivo, lo de hoy y la semana, y su parte. */
+export function CajaOperador({ idioma, pagoMovil }: { idioma: Idioma; pagoMovil: boolean }) {
+  const t = textosOperaciones(idioma);
+  const [caja, setCaja] = useState<CajaOp | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    pedir<{ caja: CajaOp }>('GET', '/datos/agent/cash')
+      .then((r) => setCaja(r.caja))
+      .catch((x: unknown) => setError(mensaje(x)));
+  }, []);
+  if (error)
+    return (
+      <p className="error-general" role="alert">
+        {error}
+      </p>
+    );
+  if (!caja) return <p className="pista">…</p>;
+  const dinero = (c: number) => formatearMonto(c, caja.moneda, idioma);
+  const fecha = (sql: string) =>
+    new Date(`${sql.replace(' ', 'T')}Z`).toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  const bloque = (titulo: string, s: SumasOp, prueba: string) => (
+    <article className="agente-op-bloque" data-testid={prueba}>
+      <h2>{titulo}</h2>
+      <dl className="agente-op-datos">
+        <div>
+          <dt>{t.vendido}</dt>
+          <dd>{dinero(s.vendido)}</dd>
+        </div>
+        <div>
+          <dt>{t.pagado}</dt>
+          <dd>{dinero(s.pagado)}</dd>
+        </div>
+        {pagoMovil || s.retiros > 0 ? (
+          <div>
+            <dt>{t.retiros}</dt>
+            <dd>{dinero(s.retiros)}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </article>
+  );
+  return (
+    <section data-testid="agente-caja-operador">
+      <h1>{t.cajaTitulo}</h1>
+      <div className="agente-tarjetas">
+        <div className="agente-tarjeta" data-testid="agente-op-caja-en-mano">
+          <span>{t.efectivoMano}</span>
+          <strong>{dinero(caja.efectivoEnMano)}</strong>
+          <small>{t.entregaloA(caja.gerente)}</small>
+        </div>
+        <div className="agente-tarjeta fondo" data-testid="agente-op-caja-parte">
+          <span>{t.tuParte}</span>
+          <strong>{formatearMonto(caja.tuParte.monto, caja.tuParte.moneda, idioma)}</strong>
+          <small>{t.tuParteAyuda(caja.gerente)}</small>
+        </div>
+      </div>
+      {bloque(t.hoy, caja.hoy, 'agente-op-caja-hoy')}
+      {bloque(t.semana, caja.semana, 'agente-op-caja-semana')}
+      <article className="agente-op-bloque" data-testid="agente-op-caja-movimientos">
+        <h2>{t.conTuGerente(caja.gerente)}</h2>
+        {caja.movimientos.length === 0 ? (
+          <p className="pista">{t.sinMovimientos}</p>
+        ) : (
+          <ul className="agente-op-movs">
+            {caja.movimientos.map((m, i) => (
+              <li key={`${m.cuando}-${i}`}>
+                <span>{m.tipo === 'entrega' ? t.entregaste : t.teDio}</span>
+                <small>{fecha(m.cuando)}</small>
+                <strong>{dinero(m.monto)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+    </section>
+  );
+}
+
+/** La ayuda del Gerente de Operaciones (sin nada del dinero del Gerente). */
+export function AyudaOperador({ idioma }: { idioma: Idioma }) {
+  const t = textosOperaciones(idioma);
+  return (
+    <section className="agente-ayuda" data-testid="agente-ayuda">
+      <h1>{idioma === 'en' ? 'How your panel works' : 'Cómo se usa tu panel'}</h1>
+      {t.guia.map((bloque) => (
+        <article key={bloque.titulo}>
+          <h2>{bloque.titulo}</h2>
+          <ol>
+            {bloque.pasos.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </section>
+  );
+}

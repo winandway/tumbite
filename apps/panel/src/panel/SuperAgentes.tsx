@@ -11,6 +11,13 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
+import { TEXTOS_OPERACIONES } from '../agente/textosOperaciones';
+import {
+  type OperadorEquipo,
+  OperadoresDelGerente,
+  hechoPorEquipo,
+  textosSuperOperaciones,
+} from './SuperOperaciones';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
 import { PromoDeGerente, ReporteSaldoPromocional } from './SuperPromoGerente';
@@ -332,7 +339,11 @@ type Ficha = CajaEquipo & {
     conductor: string;
     concepto: string;
     motivo: string;
+    /** C-GERENTE-OPERACIONES: '' o null = el Gerente; un nombre = su Gerente de Operaciones. */
+    hechoPor?: string | null;
   }[];
+  /** C-GERENTE-OPERACIONES: sus Gerentes de Operaciones. */
+  operaciones?: OperadorEquipo[];
   acciones: { accion: string; objeto: string; detalle: string; ip: string; creadoEn: string }[];
 };
 
@@ -1110,6 +1121,7 @@ function FichaAgente({
               recargar();
             }}
           />
+          <OperadoresDelGerente idioma={idioma} lista={ficha.operaciones ?? []} dinero={dinero} />
           <h3>{t.historial}</h3>
           <div className="tabla-ancha">
             <table className="tabla" aria-label={t.historial} data-testid="agente-historial">
@@ -1120,6 +1132,7 @@ function FichaAgente({
                   <th>{t.conductor}</th>
                   <th>{t.monto}</th>
                   <th>{t.recibo}</th>
+                  <th>{textosSuperOperaciones(idioma).hechoPor}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1130,11 +1143,13 @@ function FichaAgente({
                       {m.tipo === 'venta_anulada'
                         ? `${t.tipos.venta ?? ''} · ${idioma === 'es' ? 'anulada' : 'reversed'}`
                         : (t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ??
+                          enIdioma(TEXTOS_OPERACIONES, idioma).tipos[m.concepto] ??
                           m.concepto)}
                     </td>
                     <td>{m.conductor}</td>
                     <td>{dinero(Math.abs(m.monto))}</td>
                     <td>{m.numero || m.motivo}</td>
+                    <td>{hechoPorEquipo(idioma, m.hechoPor)}</td>
                   </tr>
                 ))}
               </tbody>

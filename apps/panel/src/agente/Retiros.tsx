@@ -1,3 +1,4 @@
+import { textosOperaciones } from './Operaciones';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
@@ -99,6 +100,8 @@ type Retiro = {
   atrasado: boolean;
   conductor: string;
   gerente: string | null;
+  /** C-GERENTE-OPERACIONES: si lo pagó un Gerente de Operaciones, su nombre corto. */
+  hechoPor?: string | null;
   montoLocal: number | null;
 };
 type Lista = { horas: number; tasa: { tasa: number; fecha: string } | null; retiros: Retiro[] };
@@ -395,7 +398,11 @@ function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
     <li>
       <span>{r.conductor}</span>
       <em className={r.estado === 'pagado' ? 'ok' : 'pendiente'}>
-        {r.estado === 'pagado' ? t.pagadoPor(r.gerente ?? '') : t.anulado}
+        {r.estado !== 'pagado'
+          ? t.anulado
+          : r.hechoPor
+            ? textosOperaciones(idioma).pagadoPorOperaciones(r.hechoPor)
+            : t.pagadoPor(r.gerente ?? '')}
       </em>
       <strong>{formatearMonto(r.monto, r.moneda, idioma)}</strong>
       {r.conCaptura ? (

@@ -3733,7 +3733,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "codigo_intentos",
     "creada_en",
     "vista_en",
-    "expira_en"
+    "expira_en",
+    "operador_id"
   ],
   "agentes_enlaces": [
     "id",
@@ -3774,6 +3775,33 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "prueba",
     "autor_id",
     "referencia",
+    "creado_en"
+  ],
+  "gerentes_operaciones": [
+    "id",
+    "agente_id",
+    "nombre",
+    "telefono",
+    "idioma",
+    "parte_bp",
+    "tope_venta_dia",
+    "tope_pago_dia",
+    "estado",
+    "pin_hash",
+    "pin_fallidos",
+    "bloqueado_en",
+    "creado_en",
+    "cambiado_en"
+  ],
+  "operaciones_firmas": [
+    "id",
+    "agente_id",
+    "operador_id",
+    "tipo",
+    "objeto",
+    "persona",
+    "monto",
+    "efectivo",
     "creado_en"
   ],
   "agentes_ciudad": [

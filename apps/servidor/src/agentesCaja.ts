@@ -92,7 +92,7 @@ export function cortesLocales(tz: string, ahora = new Date()) {
   };
 }
 
-async function zonaHorariaDe(db: D1Database, zonaId: string) {
+export async function zonaHorariaDe(db: D1Database, zonaId: string) {
   const z = await db
     .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
     .bind(zonaId)
@@ -130,10 +130,15 @@ export async function tienePin(db: D1Database, agenteId: string) {
 }
 
 /** Crear o cambiar el PIN. Para cambiarlo pide el actual. */
-export async function ponerPin(db: D1Database, a: Agente, pin: string, actual?: string) {
+/** Un PIN nuevo: 4 números y que no sea de los que se adivinan primero. */
+export function exigirPinNuevo(pin: string) {
   if (!PIN_VALIDO.test(pin)) throw new ErrorDatos('El PIN son 4 números.', 'pin', 422);
   if (PIN_DEBIL.has(pin))
     throw new ErrorDatos('Ese PIN es muy fácil de adivinar. Elige otro.', 'pin', 422);
+}
+
+export async function ponerPin(db: D1Database, a: Agente, pin: string, actual?: string) {
+  exigirPinNuevo(pin);
   if (await tienePin(db, a.id)) await exigirPin(db, a, actual ?? '');
   await db
     .prepare('UPDATE agentes SET pin_hash = ?, pin_fallidos = 0 WHERE id = ?')
@@ -395,7 +400,7 @@ export async function comisionBpDe(db: D1Database, agenteId: string): Promise<nu
   return Number(f?.bp ?? COMISION_AGENTE_FABRICA_BP);
 }
 
-async function sumasDesde(db: D1Database, agenteId: string, desde: string, hasta?: string) {
+export async function sumasDesde(db: D1Database, agenteId: string, desde: string, hasta?: string) {
   const f = await db
     .prepare(
       `SELECT
