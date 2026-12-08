@@ -10139,3 +10139,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Pieza única `packages/compartido/src/cierresViaje.ts` (causa y texto); el servidor manda `cierre` en cada viaje y la ruta `GET /admin/pedidos/cierres` (resumen por causa, con alcance); el panel tiene Vivos · Completados · Cancelados · Todos y el resumen «Qué pasó con los viajes» (`ResumenCierres.tsx`). «Cerrados» sigue valiendo en el servidor para filtros guardados viejos.
 - **Cómo comprobar.** `cancelacionJusta.test.ts` («qué pasó con cada viaje»), `packages/compartido/src/cierresViaje.test.ts`, `apps/panel/src/panel/resumenCierres.test.tsx`.
 - **Qué NO tocar.** «No se presentó» queda como `terminada` en la operación: Completados filtra por el estado del viaje (`terminado`), nunca por el estado general.
+
+## C-CELULAR-RESPUESTA-SOLA y C-ALARMA-SALDO-SMS (7 dic 2026) — todos los países
+
+- **Qué se rompió.** Quien escribía «no puedo confirmar mi celular» esperaba a que alguien le contestara. El proveedor de SMS de Venezuela se quedó sin saldo el 3 dic y nadie se enteró: el aviso de salud guardaba el último error en memoria. «Mejorar redacción» le mandó a una persona las notas de la herramienta.
+- **Qué se hizo.** `ayudaCelular.ts` contesta ese caso al crearlo (web y apps; sin sesión no se mira ninguna cuenta). `alarmaSaldoSms.ts` manda un correo al equipo, uno al día, cuando el envío falla por saldo. `limpiarRedaccion` corta las notas de la herramienta.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/ayudaCelular.test.ts` (rojo comprobado apagando la respuesta y el recorte).
+- **Qué NO tocar.** No personalizar la respuesta de un caso sin sesión. No incluir en la detección los códigos de entrega, viaje o contraseña.

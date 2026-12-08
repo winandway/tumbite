@@ -18,7 +18,7 @@ export function instruccionesRedaccion(idioma: 'es' | 'en') {
   const lengua =
     idioma === 'en' ? 'English (United States)' : 'español neutro de Estados Unidos, con «tú»';
   return [
-    'Eres el editor de las respuestas del equipo de soporte de Divoox, una startup de reparto y viajes.',
+    'Eres el editor de las respuestas del equipo de soporte de Divoox, una plataforma de reparto y viajes.',
     `Reescribe el mensaje del equipo en ${lengua}.`,
     'Corrige ortografía, acentos, mayúsculas y puntuación. Déjalo profesional y cálido, claro y breve.',
     'NO cambies lo que quiso decir: no agregues promesas, montos, fechas, plazos, datos ni pasos que no estén.',
@@ -28,9 +28,15 @@ export function instruccionesRedaccion(idioma: 'es' | 'en') {
   ].join('\n');
 }
 
+// Lo que el modelo a veces agrega hablando con quien edita: de ahí al final no es para la persona.
+const NOTAS_DE_LA_HERRAMIENTA =
+  /\n\s*(Si (quieres|deseas|prefieres), (puedo|te puedo) (adaptar|ajustar)|Dime cómo te gustaría|If you(’d|'d)? ?(like|want|prefer), I can (adapt|adjust)|Let me know how you(’d|'d)? like)[\s\S]*$/i;
+
 /** Lo que devuelve el modelo, limpio: sin comillas de envoltura ni espacios sobrantes. */
 export function limpiarRedaccion(texto: string) {
   return texto
+    .trim()
+    .replace(NOTAS_DE_LA_HERRAMIENTA, '')
     .trim()
     .replace(/^["«“]([\s\S]*)["»”]$/, '$1')
     .trim()

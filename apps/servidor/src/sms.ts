@@ -7,6 +7,7 @@ import {
 import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { prefijoDestino, textoSeguro } from './comunicaciones';
+import { avisarSaldoSmsAgotado } from './alarmaSaldoSms';
 import {
   PROVEEDOR_SMSMASIVO,
   anotarErrorSmsMasivo,
@@ -434,6 +435,9 @@ export async function enviarSms(
     )
     .run()
     .catch((e: unknown) => console.error('sms: no se pudo anotar el fallo', String(e)));
+  await avisarSaldoSmsAgotado(env, db, causa).catch((e: unknown) =>
+    console.error('sms: no se pudo avisar la falta de saldo', String(e)),
+  );
   return false;
 }
 
