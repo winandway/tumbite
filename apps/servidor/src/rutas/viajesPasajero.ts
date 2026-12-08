@@ -582,7 +582,7 @@ function mismasParadas(
 }
 
 const SIN_CATEGORIA: Record<Exclude<CategoriaViaje, 'estandar'>, string> = {
-  xl: 'Carro XL todavía no está disponible en tu ciudad.',
+  xl: 'Camioneta todavía no está disponible en tu ciudad.',
   comfort: 'Carro Comfort todavía no está disponible en tu ciudad.',
   premium: 'Carro Premium todavía no está disponible en tu ciudad.',
 };

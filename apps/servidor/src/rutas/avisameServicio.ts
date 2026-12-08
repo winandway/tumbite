@@ -21,6 +21,12 @@ export const SERVICIOS_AVISAME = [
   'carro',
   'moto',
   'envios',
+  // C-CARGA-SE-VE (7 dic 2026): los vehículos de carga que todavía no se pueden pedir.
+  'carga_pickup',
+  'carga_van',
+  'carga_350',
+  'carga_cava',
+  'carga_mudanza',
 ] as const;
 
 const coord = (min: number, max: number) => z.number().finite().min(min).max(max).optional();

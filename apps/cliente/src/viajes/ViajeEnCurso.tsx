@@ -429,10 +429,10 @@ export function ViajeEnCurso({
   const titulo = tituloTercero ?? tituloBase;
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
-  // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Carro XL, Envío).
+  // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Camioneta, Envío).
   const nombreVehiculo =
     viaje.servicio === 'carro'
-      ? // C-CARRO-CATEGORIAS: Carro, Carro Comfort, Carro Premium o Carro XL.
+      ? // C-CARRO-CATEGORIAS: Carro, Carro Comfort, Carro Premium o Camioneta.
         (new Map(Object.entries(t.vehiculoCategoria)).get(viaje.categoria ?? 'estandar') ??
         t.vehiculoCarro)
       : viaje.servicio === 'envios'

@@ -60,6 +60,7 @@ import { AvisoSinConductores } from './AvisoSinConductores';
 import { ElegirCuando, MisProgramados, Segmentos, horaCorta } from './Programar';
 import { IMG_NUEVO } from '../inicio/recursosNuevo';
 import { BotonGrande } from './BotonGrande';
+import { CargaYMudanzas } from './CargaYMudanzas';
 import { BuscarDestino } from './BuscarDestino';
 import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
@@ -1046,6 +1047,9 @@ export function PedirMoto({
           />
         )}
 
+        {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
+        {servicio !== 'envios' ? <CargaYMudanzas punto={recogida} /> : null}
+
         {cotizacion && recogida && destino && ver('pagar') ? (
           // C-MAPA-PRECIO-PEDIR: como Uber, DiDi e inDrive, el recorrido en un mapa pequeño junto al
           // precio. El precio no lo espera: el mapa se dibuja solo, aparte.
@@ -1621,8 +1625,8 @@ function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios')
       servicio === 'carro'
         ? c === 'xl'
           ? en
-            ? 'Request Car XL'
-            : 'Solicitar carro XL'
+            ? 'Request SUV'
+            : 'Solicitar camioneta'
           : en
             ? 'Request car'
             : 'Solicitar carro'

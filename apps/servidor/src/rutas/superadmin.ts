@@ -822,7 +822,7 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
         await db
           .prepare(
             `SELECT v.id, v.tipo, v.marca, v.modelo, v.anio, v.color, v.placa, v.placa_estado AS placaEstado,
-                    v.estado, v.motivo, (r.vehiculo_activo_id = v.id) AS activo
+                    v.plazas, v.carroceria, v.estado, v.motivo, (r.vehiculo_activo_id = v.id) AS activo
                FROM vehiculos v LEFT JOIN repartidores r ON r.usuario_id = v.conductor_id
               WHERE v.conductor_id = ? AND v.estado != 'retirado' ORDER BY v.creado_en`,
           )
