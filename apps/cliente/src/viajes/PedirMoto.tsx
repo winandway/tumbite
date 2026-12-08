@@ -72,6 +72,7 @@ import { InvitacionFotoEntrada } from './FotoEntradaViaje';
 import { MetodoPago } from './MetodoPago';
 import { AvisoCarreraActiva, type CarreraActiva, carreraActivaDe } from './AvisoCarreraActiva';
 import { ChipParaQuien, HojaParaQuien } from './ParaQuien';
+import { claveDePrecio, precioVigente } from './precioVigente';
 import { cuerpoParaOtro, personaDelBorrador, pila, textosParaOtro } from './paraOtro';
 import {
   EditorParadas,
@@ -345,6 +346,26 @@ export function PedirMoto({
   const recogidaFijada = recogida != null && v.recogida.trim().length > 0;
   const destinoFijado = destino != null && v.destino.trim().length > 0;
 
+  // C-CARGA-PRECIO-VIGENTE: todo lo que cambia el precio, en una sola clave.
+  const claveCotizacion = useCallback(
+    (cat: CategoriaViaje) =>
+      claveDePrecio({
+        ruta: `${v.recogidaLat},${v.recogidaLng}>${v.destinoLat},${v.destinoLng}`,
+        paradas: v.paradas,
+        categoria: cat,
+        carga: esCarga ? { vehiculo: vehiculoCarga, ayudantes: nAyudantes } : null,
+      }),
+    [
+      v.recogidaLat,
+      v.recogidaLng,
+      v.destinoLat,
+      v.destinoLng,
+      v.paradas,
+      esCarga,
+      vehiculoCarga,
+      nAyudantes,
+    ],
+  );
   const claveRutaRef = useRef('');
   const cotizar = useCallback(
     async (otraCategoria?: CategoriaViaje, conVuelta?: boolean) => {
@@ -356,6 +377,8 @@ export function PedirMoto({
       const intermedias = esEnvio ? [] : paradasListas(paradas);
       if (!intermedias) return setError(t.faltaParada);
       setTrabajando(true);
+      // C-CARGA-PRECIO-VIGENTE: con qué ruta, categoría, vehículo y ayudantes se pidió este precio.
+      const pedidoCon = claveCotizacion(otraCategoria ?? categoria);
       try {
         const r = await api.pedir<{ cotizacion: CotizacionViaje }>(
           'POST',
@@ -383,6 +406,12 @@ export function PedirMoto({
             ...(esCarga ? { vehiculo: vehiculoCarga, ayudantes: nAyudantes } : {}),
           },
         );
+        // Si mientras llegaba la persona cambió algo (otro ayudante, otro vehículo, otro destino), ese
+        // precio ya no es el suyo: se descarta y se pide el de lo que eligió ahora.
+        if (!precioVigente(pedidoCon, claveRutaRef.current)) {
+          setCotizacion(null);
+          return;
+        }
         setCotizacion(r.cotizacion);
         setIdaVueltaEn(r.cotizacion.idaVuelta === true ? claveRutaRef.current : '');
       } catch (x) {
@@ -417,6 +446,7 @@ export function PedirMoto({
       esEnvio,
       vehiculoCarga,
       nAyudantes,
+      claveCotizacion,
     ],
   );
 
@@ -596,7 +626,7 @@ export function PedirMoto({
     setError('');
   };
   const intentado = useRef('');
-  const claveRuta = `${v.recogidaLat},${v.recogidaLng}>${v.destinoLat},${v.destinoLng}|${v.paradas}|${categoria}${esCarga ? `|${vehiculoCarga}|${nAyudantes}` : ''}`;
+  const claveRuta = claveCotizacion(categoria);
   useEffect(() => {
     claveRutaRef.current = claveRuta;
   }, [claveRuta]);
