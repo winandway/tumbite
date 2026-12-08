@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
 
 const PLATO = {
@@ -377,6 +377,16 @@ describe('menú desde una planilla', () => {
 // C-MENU-HORARIO (30 oct 2026): categorías con su franja (desayuno, almuerzo), como los menús por
 // horario de DoorDash y Uber Eats. Fuera de su franja no se ven ni se pueden pedir.
 describe('menús por horario', () => {
+  // La franja de la prueba es de 00:00 a 00:01: con el reloj real, la batería fallaba si caía justo
+  // en ese minuto de Miami (pasó el 8 dic en la nube). El reloj queda fijo al mediodía.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T17:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('una categoría fuera de su franja se esconde y no se puede pedir; dentro, sí', async () => {
     const m = mundo();
     const dueno = await m.cuenta('restaurante');
