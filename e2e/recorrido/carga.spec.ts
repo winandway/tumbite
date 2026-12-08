@@ -175,8 +175,21 @@ for (const idioma of ['es', 'en'] as const)
       'true',
       { timeout: 30_000 },
     );
+    // C-CARGA-PRECIO-VIGENTE: el segundo toque llega mientras el precio del primero va en camino
+    // (aquí se retiene a propósito). La respuesta vieja no puede quedarse como el precio de 2 ayudantes.
+    let retener = true;
+    await p.route('**/datos/viajes/cotizar', async (ruta) => {
+      if (!retener) return ruta.continue();
+      retener = false;
+      const r = await ruta.fetch();
+      await new Promise((listo) => setTimeout(listo, 1500));
+      await ruta.fulfill({ response: r });
+    });
     await p.getByTestId('carga-ayudantes-mas').click();
+    await p.waitForTimeout(300);
     await p.getByTestId('carga-ayudantes-mas').click();
+    await expect(p.getByTestId('carga-ayudantes-mas')).toBeEnabled();
+    await p.waitForTimeout(2500);
     await p.getByTestId('envio-que').fill(en ? 'A sofa and six boxes' : 'Un sofá y seis cajas');
     await p.getByTestId('envio-prohibidos').click();
     await sinDesbordes(p, 'carga paso 2', caja);
