@@ -99,6 +99,31 @@ export function puntosDePedidos(
   return [...juntos.values()];
 }
 
+/** El equipo interno: todos los conductores activos de la ciudad (?1 = la ciudad). */
+const DE_LA_CIUDAD = `SELECT u.id, u.nombre, u.telefono FROM usuarios u
+     LEFT JOIN repartidores r ON r.usuario_id = u.id
+    WHERE u.rol = 'repartidor' AND u.activo = 1
+      AND (r.zona_id = ?1 OR r.zona_base_id = ?1 OR u.zona_id = ?1)
+    LIMIT 1000`;
+
+/**
+ * C-MAPA-VIVO-GERENTE: el Gerente, SOLO su equipo (?3 = su equipo, ?4 = él mismo), con la misma gente que
+ * «Mi equipo» (`equipoDelLider`): los miembros y quien entró con su código. Su celular es el canónico.
+ */
+const DE_SU_EQUIPO = `SELECT u.id, u.nombre, u.telefono_canonico AS telefono FROM usuarios u
+    WHERE u.id IN (
+      SELECT m.usuario_id FROM miembros_equipo m WHERE m.equipo_id = ?3
+      UNION
+      SELECT p.usuario_id FROM pedidos_linea p WHERE p.equipo_id = ?3 AND p.estado = 'pendiente')
+      AND u.id <> ?4 AND u.activo = 1
+    LIMIT 1000`;
+
+/** El celular con «+» para Llamar y WhatsApp (como «Mi equipo»); corto o vacío, nada. */
+function celularCompleto(tel: string | null): string {
+  const d = String(tel ?? '').replace(/\D/g, '');
+  return d.length >= 8 ? `+${d}` : '';
+}
+
 type Fila = {
   id: string;
   nombre: string;
@@ -120,6 +145,8 @@ type Fila = {
   en_viaje: number;
   campana: string | null;
   campana_error: string | null;
+  zona_actual: string | null;
+  permite: number;
 };
 
 operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
@@ -142,6 +169,31 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
     return c.json({ zonas: results });
   }
   const zona = await zonaVisible(c, c.req.query('zona'));
+  const datos = await leerOperacion(db, zona, {
+    conUbicacion: tienePermiso(c, 'viajes.ubicacion_en_vivo'),
+  });
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(datos);
+});
+
+/**
+ * Quién mira la operación. El equipo interno (sin `equipo`) ve a todos los conductores de la ciudad.
+ * C-MAPA-VIVO-GERENTE (8 dic 2026): el Gerente de Zona pasa su `equipo` y su `lider`: solo salen los
+ * de SU equipo, su celular completo (es su gente: el mismo que ve en «Mi equipo») y su ubicación solo
+ * si están libres, en la ciudad y aceptaron en Driver que su Gerente los vea (C-GERENTE-VE-CON-PERMISO,
+ * C-EQUIPO-CONTACTAR). Los pedidos van solo como puntos redondeados, sin ningún dato del cliente.
+ */
+export type QuienMira = {
+  conUbicacion: boolean;
+  gerente?: { equipo: string | null; lider: string };
+};
+
+export async function leerOperacion(
+  db: D1Database,
+  zona: { id: string; nombre: string; pais: string },
+  quien: QuienMira,
+) {
+  const g = quien.gerente;
   const fila = await db
     .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
     .bind(zona.id)
@@ -158,14 +210,12 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
   const [gente, hoy] = await Promise.all([
     db
       .prepare(
-        `WITH g AS (
-           SELECT u.id, u.nombre, u.telefono FROM usuarios u
-             LEFT JOIN repartidores r ON r.usuario_id = u.id
-            WHERE u.rol = 'repartidor' AND u.activo = 1
-              AND (r.zona_id = ?1 OR r.zona_base_id = ?1 OR u.zona_id = ?1)
-            LIMIT 1000
-         )
+        `WITH g AS (${g ? DE_SU_EQUIPO : DE_LA_CIUDAD})
          SELECT g.id, g.nombre, g.telefono, r.conectado, r.pausado, r.lat, r.lng, r.ubicacion_en,
+           r.zona_id AS zona_actual,
+           -- C-GERENTE-VE-CON-PERMISO: solo cuenta el permiso dado a ESTE equipo (el equipo interno no lo usa).
+           EXISTS (SELECT 1 FROM permisos_ubicacion_equipo p WHERE p.conductor_id = g.id
+              AND p.equipo_id = ?3 AND p.permitido = 1) AS permite,
            (SELECT MAX(d.visto_en) FROM dispositivos d WHERE d.usuario_id = g.id
                AND (d.app IS NULL OR d.app = 'repartidor')) AS visto_en,
            v.tipo, v.marca, v.modelo, v.color, v.placa,
@@ -186,7 +236,8 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
            SELECT v2.id FROM vehiculos v2 WHERE v2.conductor_id = g.id
             ORDER BY (v2.estado = 'aprobado') DESC, v2.creado_en DESC LIMIT 1)`,
       )
-      .bind(zona.id, ultima?.id ?? '')
+      // ?4 (el Gerente mismo) solo existe en la consulta del Gerente.
+      .bind(zona.id, ultima?.id ?? '', g?.equipo ?? '', ...(g ? [g.lider] : []))
       .all<Fila>(),
     db
       .prepare(
@@ -202,7 +253,7 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       .all<FilaPedido>(),
   ]);
   const pedidosHoy = hoy.results ?? [];
-  const conUbicacion = tienePermiso(c, 'viajes.ubicacion_en_vivo');
+  const conUbicacion = quien.conUbicacion;
   const ahora = Date.now();
   const haceMin = (f: string | null) =>
     f ? Math.max(0, Math.round((ahora - Date.parse(`${f.replace(' ', 'T')}Z`)) / 60_000)) : null;
@@ -222,7 +273,7 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
     return {
       id: f.id,
       nombre: f.nombre,
-      telefono: f.telefono ?? '',
+      telefono: g ? celularCompleto(f.telefono) : (f.telefono ?? ''),
       vehiculo: f.tipo
         ? {
             tipo: f.tipo,
@@ -238,7 +289,15 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       campana: ultima ? (f.campana ?? 'no_enviado') : null,
       campanaError: f.campana_error ?? '',
       ubicacion:
-        conUbicacion && estado !== 'desconectado' && f.lat != null && f.lng != null
+        conUbicacion &&
+        estado !== 'desconectado' &&
+        f.lat != null &&
+        f.lng != null &&
+        // C-MAPA-VIVO-GERENTE: al Gerente, solo libres (o en pausa), en su ciudad y con su permiso.
+        (!g ||
+          (Boolean(f.permite) &&
+            (estado === 'libre' || estado === 'pausa') &&
+            f.zona_actual === zona.id))
           ? { lat: f.lat, lng: f.lng }
           : null,
     };
@@ -260,8 +319,7 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
     ['en_viaje', 'libre', 'pausa'].includes(x.estado),
   );
   const cuenta = (tipo: string) => ahoraConectados.filter((x) => x.vehiculo?.tipo === tipo).length;
-  c.header('Cache-Control', 'private, no-store');
-  return c.json({
+  return {
     zona: { id: zona.id, nombre: zona.nombre, pais: zona.pais },
     generadoEn: new Date(ahora).toISOString(),
     desde,
@@ -300,5 +358,5 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
         }
       : null,
     conductores,
-  });
-});
+  };
+}

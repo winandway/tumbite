@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Banknote,
   Calculator,
@@ -6,6 +6,7 @@ import {
   History,
   House,
   LogOut,
+  MapPinned,
   Printer,
   ScanLine,
   ShieldCheck,
@@ -38,6 +39,9 @@ import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import './agente.css';
+
+/** C-MAPA-VIVO-GERENTE: el mapa en vivo se baja solo cuando el Gerente abre su pestaña. */
+const MapaEnVivo = lazy(() => import('./MapaEnVivo'));
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): el panel del Agente Divoox (`/agent`, español en `/es/agent`).
@@ -534,6 +538,7 @@ function Dentro({
   const [vista, setVista] = useState<
     | 'inicio'
     | 'equipo'
+    | 'mapa'
     | 'registrar'
     | 'verificar'
     | 'pagar'
@@ -567,7 +572,13 @@ function Dentro({
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
   const pestanas = [
     ['inicio', t.inicio, House],
-    ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
+    // C-MAPA-VIVO-GERENTE: «Mapa» va pegado a «En vivo» (se usa a diario, C-MENU-POR-USO).
+    ...(equipo.vista?.esGerente
+      ? ([
+          ['equipo', te.enVivo, Users],
+          ['mapa', te.mapa, MapPinned],
+        ] as const)
+      : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
@@ -633,6 +644,10 @@ function Dentro({
           fallo={equipo.fallo}
           alVerificar={equipo.vista?.zona ? verificar : undefined}
         />
+      ) : vista === 'mapa' ? (
+        <Suspense fallback={<p className="suave">…</p>}>
+          <MapaEnVivo idioma={idioma} />
+        </Suspense>
       ) : vista === 'registrar' && equipo.vista?.zona ? (
         <RegistrarGerente
           idioma={idioma}

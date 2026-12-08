@@ -207,6 +207,15 @@ const T = {
     whatsappA: (n: string) => `Escribir por WhatsApp a ${n}`,
     sinPermisoTel: 'Tu acceso no incluye ver teléfonos completos.',
     sinTelefono: 'Sin teléfono',
+    // C-MAPA-VIVO-GERENTE: el panel del Gerente de Zona.
+    tituloGerente: 'Mapa en vivo',
+    detalleGerente:
+      'Tu equipo y los pedidos de tu ciudad ahora mismo. Se actualiza sola cada 30 segundos.',
+    errorGerente: 'No pudimos traer el mapa. Lo volvemos a intentar en 30 segundos.',
+    cargandoGerente: 'Cargando el mapa…',
+    notaMapaGerente:
+      'En el mapa salen los conductores libres de tu equipo que aceptaron en Divoox Driver que los veas. Los pedidos son solo puntos de la zona, sin datos del cliente.',
+    vacioGerente: 'Tu equipo todavía no tiene conductores registrados.',
   },
   en: {
     titulo: 'City operations',
@@ -314,6 +323,13 @@ const T = {
     whatsappA: (n: string) => `Message ${n} on WhatsApp`,
     sinPermisoTel: 'Your access doesn’t include full phone numbers.',
     sinTelefono: 'No phone',
+    tituloGerente: 'Live map',
+    detalleGerente: 'Your team and your city’s requests right now. It refreshes every 30 seconds.',
+    errorGerente: 'We couldn’t load the map. We’ll try again in 30 seconds.',
+    cargandoGerente: 'Loading the map…',
+    notaMapaGerente:
+      'The map shows the available drivers on your team who agreed in Divoox Driver to let you see them. Requests are only area dots, with no customer details.',
+    vacioGerente: 'Your team has no registered drivers yet.',
   },
 };
 
@@ -325,7 +341,7 @@ const TONO_ESTADO: Record<Estado, Tono> = {
   desconectado: 'suave',
 };
 /** Lee una ruta ahora y cada 30 segundos mientras la pestaña está a la vista. Solo lee. */
-function useLectura<D>(ruta: string | null) {
+export function useLectura<D>(ruta: string | null) {
   const [x, setX] = useState<D | null>(null);
   const [fallo, setFallo] = useState(false);
   const [en, setEn] = useState<Date | null>(null);
@@ -463,7 +479,19 @@ export function marcasDelMapa(
   return { puntos, leyenda };
 }
 
-export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
+export function Tablero({
+  d,
+  idioma,
+  paraGerente = false,
+}: {
+  d: DatosOperacion;
+  idioma: Idioma;
+  /**
+   * C-MAPA-VIVO-GERENTE: el panel del Gerente de Zona. Sus conductores traen el celular completo (es su
+   * equipo): Llamar y WhatsApp abren directo. En el celular, el mapa va arriba y la lista en tarjetas.
+   */
+  paraGerente?: boolean;
+}) {
   const t = enIdioma(T, idioma);
   const [soloSinAvisos, setSoloSinAvisos] = useState(false);
   const r = d.resumen;
@@ -472,7 +500,7 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
   const pedidosMapa = d.pedidosMapa ?? [];
   const marcas = marcasDelMapa(conectadosConMapa, pedidosMapa, idioma);
   const lista = soloSinAvisos ? d.conductores.filter((c) => !c.avisos) : d.conductores;
-  return (
+  const cuerpo = (
     <>
       <h2 className="operacion-subtitulo">{t.flota}</h2>
       <Metricas>
@@ -574,7 +602,8 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
           : t.sinCampana}
       </p>
 
-      <Tarjeta titulo={t.mapa}>
+      <Tarjeta titulo={t.mapa} className="operacion-mapa">
+        {paraGerente ? <p className="pista">{t.notaMapaGerente}</p> : null}
         {!d.conUbicacion ? (
           <p className="suave">{t.sinPermisoMapa}</p>
         ) : conectadosConMapa.length === 0 && pedidosMapa.length === 0 ? (
@@ -595,7 +624,8 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
 
       <h2 className="operacion-subtitulo">{t.lista}</h2>
       <Tabla
-        vacio={t.vacio}
+        vacio={paraGerente ? t.vacioGerente : t.vacio}
+        tarjetasEnCelular={paraGerente}
         columnas={[
           { clave: 'nombre', titulo: t.columnas.nombre },
           { clave: 'estado', titulo: t.columnas.estado },
@@ -645,10 +675,77 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
               ) : null}
             </span>
           ),
-          telefono: <Contacto c={c} idioma={idioma} />,
+          telefono: paraGerente ? (
+            <ContactoDirecto c={c} idioma={idioma} />
+          ) : (
+            <Contacto c={c} idioma={idioma} />
+          ),
         }))}
       />
     </>
+  );
+  // El equipo interno ve la pantalla de siempre; el Gerente, dentro de su caja (mapa arriba en el celular).
+  return paraGerente ? <div className="operacion-gerente">{cuerpo}</div> : cuerpo;
+}
+
+/**
+ * C-MAPA-VIVO-GERENTE: el Gerente ya tiene el celular de su gente (el mismo de «Mi equipo»): Llamar y
+ * WhatsApp son enlaces directos, sin pedir nada más al servidor.
+ */
+function ContactoDirecto({ c, idioma }: { c: Conductor; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const digitos = c.telefono.replace(/\D/g, '');
+  if (!digitos) return <span className="suave">{t.sinTelefono}</span>;
+  return (
+    <span className="operacion-celda">
+      <span>{c.telefono}</span>
+      <span className="operacion-contacto">
+        <a
+          className="boton secundario chico"
+          href={`tel:+${digitos}`}
+          aria-label={t.llamarA(c.nombre)}
+        >
+          {t.llamar}
+        </a>
+        <a
+          className="boton secundario chico"
+          href={`https://wa.me/${digitos}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t.whatsappA(c.nombre)}
+        >
+          {t.whatsapp}
+        </a>
+      </span>
+    </span>
+  );
+}
+
+/** C-MAPA-VIVO-GERENTE: la pantalla en el panel del Gerente de Zona (su ciudad la decide el servidor). */
+export function MapaEnVivoGerente({ idioma }: { idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const { x, fallo, en } = useLectura<DatosOperacion>('/datos/agent/live-map');
+  const hora = en?.toLocaleTimeString(idioma === 'en' ? 'en-US' : 'es', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return (
+    <section className="super operacion-ciudad" data-testid="gerente-mapa-vivo">
+      <EncabezadoPagina
+        titulo={x ? `${t.tituloGerente} · ${x.zona.nombre}` : t.tituloGerente}
+        detalle={hora ? t.actualizado(hora) : t.detalleGerente}
+      />
+      {fallo ? (
+        <p className="error-general" role="alert">
+          {t.errorGerente}
+        </p>
+      ) : null}
+      {x ? (
+        <Tablero d={x} idioma={idioma} paraGerente />
+      ) : fallo ? null : (
+        <EsqueletoTabla filas={5} etiqueta={t.cargandoGerente} />
+      )}
+    </section>
   );
 }
 

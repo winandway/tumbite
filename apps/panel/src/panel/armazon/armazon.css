@@ -1733,6 +1733,64 @@
     font-size: 0.62rem;
   }
 }
+/* C-MAPA-VIVO-GERENTE (8 dic 2026): una tabla que en el celular se lee como tarjetas, una por fila,
+   con el título de cada dato encima (como las listas de las apps grandes; nada se corre de lado). */
+@media (max-width: 640px) {
+  .pd-tabla-tarjetas.pd-tabla-caja {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+    max-height: none;
+  }
+  .pd-tabla-tarjetas > table,
+  .pd-tabla-tarjetas > table tbody,
+  .pd-tabla-tarjetas > table tr,
+  .pd-tabla-tarjetas > table td {
+    display: block;
+    width: 100%;
+  }
+  .pd-tabla-tarjetas > table thead {
+    display: none;
+  }
+  /* Las tablas anchas piden 640 px o más en el escritorio; como tarjetas, caben en la pantalla. */
+  .pd-contenido .pd-tabla-tarjetas > table,
+  .pd-contenido .super .pd-tabla-tarjetas > table.tabla {
+    min-width: 0;
+  }
+  .pd-tabla-tarjetas > table tr {
+    margin: 0 0 12px;
+    padding: 4px 14px;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--pd-sombra);
+  }
+  .pd .pd-tabla-tarjetas > table td,
+  .pd-tabla-tarjetas > table td {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--pd-borde);
+  }
+  .pd .pd-tabla-tarjetas > table tr td:last-child,
+  .pd-tabla-tarjetas > table tr td:last-child {
+    border-bottom: 0;
+  }
+  .pd-tabla-tarjetas > table td[data-titulo]::before {
+    content: attr(data-titulo);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--pd-gris);
+  }
+  .pd-tabla-tarjetas > table td:first-child::before {
+    display: none;
+  }
+  .pd-contenido .pd-tabla-tarjetas > table tbody tr:hover td {
+    background: none;
+  }
+}
+
 /* C-MODO-TABLETA: en la tableta del mostrador solo quedan los pedidos, grandes y sin menú. */
 body.modo-tableta .pd-lateral,
 body.modo-tableta .pd-cabecera,

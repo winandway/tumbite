@@ -964,3 +964,37 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* C-MAPA-VIVO-GERENTE (8 dic 2026): «Mapa en vivo» usa las piezas del panel de operaciones tal cual
+   («igual, hermosa como está»). Su caja `.pd` aquí no ocupa la pantalla ni pinta su fondo: vive dentro
+   de la pestaña del Gerente. */
+.agente-dentro .pd.pd-incrustado {
+  display: block;
+  min-height: 0;
+  background: none;
+}
+.agente-dentro .pd.pd-incrustado .pd-contenido {
+  max-width: none;
+  padding: 0;
+}
+
+/* C-MAPA-VIVO-GERENTE: con «Mapa» el Gerente tiene siete pestañas. En el celular la barra se desliza de
+   lado (como las barras de pestañas de las apps grandes): cada palabra entera en un renglón, nunca
+   partida («Histori / al»), y la última asoma para que se note que hay más. */
+@media (max-width: 560px) {
+  .agente-pestanas {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .agente-pestanas::-webkit-scrollbar {
+    display: none;
+  }
+  .agente-pestanas button {
+    flex: 1 0 auto;
+    min-width: 52px;
+    padding: 8px 7px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}

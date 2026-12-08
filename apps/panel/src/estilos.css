@@ -9728,6 +9728,21 @@ body.modo-tableta .cabecera {
   flex-wrap: wrap;
   gap: 6px;
 }
+/* C-MAPA-VIVO-GERENTE: la misma operación dentro del panel del Gerente de Zona. En el celular, el mapa
+   va arriba de todo (lo primero que se busca) y la lista en tarjetas. */
+.operacion-gerente {
+  display: flex;
+  flex-direction: column;
+}
+.operacion-gerente .operacion-mapa .pista {
+  margin: 0 0 10px;
+}
+@media (max-width: 640px) {
+  .operacion-gerente .operacion-mapa {
+    order: -1;
+    margin-bottom: 8px;
+  }
+}
 
 /* C-CONTRATO-FIRMA (6 dic 2026): la página privada donde el Gerente de Zona lee y firma su contrato. */
 .contrato {

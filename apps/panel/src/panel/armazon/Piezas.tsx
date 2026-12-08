@@ -393,15 +393,24 @@ export function Tabla({
   columnas,
   filas,
   vacio,
+  tarjetasEnCelular = false,
 }: {
   columnas: Columna[];
   filas: ({ id: string } & Record<string, React.ReactNode>)[];
   vacio: string;
+  /** C-MAPA-VIVO-GERENTE: en el celular cada fila es una tarjeta, con el título de cada dato encima. */
+  tarjetasEnCelular?: boolean;
 }) {
   // Sin filas y sin texto de vacío, la tabla no se dibuja (quien la usa ya mostró su estado vacío).
   if (filas.length === 0) return vacio ? <EstadoVacio titulo={vacio} /> : null;
   return (
-    <div className="pd-tabla-caja tabla-ancha">
+    <div
+      className={
+        tarjetasEnCelular
+          ? 'pd-tabla-caja tabla-ancha pd-tabla-tarjetas'
+          : 'pd-tabla-caja tabla-ancha'
+      }
+    >
       <table className="pd-tabla tabla">
         <thead>
           <tr>
@@ -418,7 +427,11 @@ export function Tabla({
             return (
               <tr key={f.id}>
                 {columnas.map((c) => (
-                  <td key={c.clave} className={c.numero ? 'pd-num' : undefined}>
+                  <td
+                    key={c.clave}
+                    className={c.numero ? 'pd-num' : undefined}
+                    data-titulo={tarjetasEnCelular ? c.titulo : undefined}
+                  >
                     {celdas.get(c.clave)}
                   </td>
                 ))}

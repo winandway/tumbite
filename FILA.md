@@ -33,7 +33,7 @@
 - [x] [para: desarrollador] C-CONTRATO-FIRMA: contratos de Gerente de Zona con enlace privado, firma en línea, huella, contrafirma, PDF horizontal, escaneo en papel, sección «Contratos» del superadmin, guía pública de cómo firmar y guía interna, con capturas reales.
 - [ ] [para: revisor-calidad] Revisar C-CONTRATO-FIRMA una vez antes de fusionar (servidor `apps/servidor/src/rutas/contratos.ts`, disparadores, `schema.sql`, página `FirmaContrato.tsx`, panel `SuperContratos.tsx`).
 - [ ] [para: desarrollador] Al publicar: subir las capturas de la ayuda interna (`node scripts/docs/subir-ayuda-interna.mjs`) y crear el contrato de Valencia (lo hace Gerencia).
-- [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope).
+- [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope). — 8 dic (rama fase-mapa-vivo-gerente): con las 6 capturas del «Mapa en vivo» quedó en 46,98 de 47 MB tras quitar dos pares de copias exactas (ganar-por-tiempo-elegido y restaurante-activacion). Quedan más copias exactas en public/docs (codigo-equivocado/rediseno-codigo, repartidor-billetera/ganancias, llamar/en-camino/sin-gps). OJO: tu-gerente-mi-equipo-en.webp es idéntica a tu-gerente-pago-en.webp: la guía en inglés de «Mi equipo» muestra la captura equivocada.
 
 ## Zona Valencia (6 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-zona-valencia`, sin fusionar
 

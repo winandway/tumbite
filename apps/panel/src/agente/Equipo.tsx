@@ -62,6 +62,7 @@ export type VistaEquipo = {
 export const TEXTOS_EQUIPO = {
   es: {
     enVivo: 'En vivo',
+    mapa: 'Mapa',
     verificacion: 'Verificación',
     conectados: 'Conectados ahora',
     enCarrera: 'En carrera',
@@ -98,6 +99,7 @@ export const TEXTOS_EQUIPO = {
   },
   en: {
     enVivo: 'Live',
+    mapa: 'Map',
     verificacion: 'Verification',
     conectados: 'Online now',
     enCarrera: 'On a trip',

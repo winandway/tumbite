@@ -59,7 +59,8 @@ import {
 } from '../promoGerente';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
-import { equipoDelLider } from '../equipoLider';
+import { equipoDe, equipoDelLider } from '../equipoLider';
+import { leerOperacion } from './operacionCiudad';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
@@ -532,6 +533,33 @@ agentes.get('/agent/team', async (c) => {
       ? { codigo: equipo.codigo, contadores: equipo.contadores, personas: equipo.personas }
       : null,
   });
+});
+
+/**
+ * C-MAPA-VIVO-GERENTE (8 dic 2026, Richard: «igual, hermosa como está», solo para mirar) — todos los
+ * países. «Mapa en vivo» del Gerente de Zona: la MISMA lectura de «Operación de ciudad» del superadmin
+ * (`leerOperacion`), pero la ciudad sale de SU sesión (nunca de lo que mande el panel), los conductores
+ * son solo los de SU equipo y los pedidos de hoy van solo como puntos redondeados y números, sin ningún
+ * dato del cliente. Solo LEE. Los Gerentes de Operaciones entran con la sesión de su Gerente: la ven
+ * igual, sin interruptor.
+ */
+agentes.get('/agent/live-map', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!a.usuario_id || !(await gerenteActivo(db, a)))
+    throw new ErrorDatos('Esta pantalla es del Gerente de Zona.', undefined, 403);
+  const zona = await db
+    .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ?')
+    .bind(a.zona_id)
+    .first<{ id: string; nombre: string; pais: string }>();
+  if (!zona) throw new ErrorDatos('No encontramos tu ciudad.', undefined, 404);
+  const equipo = await equipoDe(db, a.usuario_id);
+  const datos = await leerOperacion(db, zona, {
+    conUbicacion: true,
+    gerente: { equipo: equipo?.id ?? null, lider: a.usuario_id },
+  });
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(datos);
 });
 
 /** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */

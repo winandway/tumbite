@@ -19,6 +19,8 @@ export const MENSAJES_EN_EQUIPO: [string, string][] = [
   ['No llegaron los datos del conductor.', 'The driver’s details didn’t arrive.'],
   ['Revisa los datos.', 'Check the details.'],
   ['No encontramos esa ciudad.', 'We couldn’t find that city.'],
+  // C-MAPA-VIVO-GERENTE (8 dic 2026): el mapa en vivo del Gerente sale de la ciudad de su sesión.
+  ['No encontramos tu ciudad.', 'We couldn’t find your city.'],
   ['Escribe el celular.', 'Enter the cell phone number.'],
   [
     'Ese celular no puede abrir una cuenta en Divoox.',

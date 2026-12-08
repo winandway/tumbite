@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {
   COLOR_PEDIDO,
   type DatosOperacion,
+  MapaEnVivoGerente,
   OperacionCiudad,
   marcasDelMapa,
 } from './OperacionCiudad';
@@ -217,5 +218,65 @@ describe('C-OPERACION-MAPA-PEDIDOS: el mapa enseña dónde están los conductore
       const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
       expect(r - g > 30 && b - g > 30).toBe(false);
     }
+  });
+});
+
+/**
+ * C-MAPA-VIVO-GERENTE (8 dic 2026): la MISMA pantalla en el panel del Gerente de Zona, solo para mirar.
+ * Lee su propia ruta (la ciudad la decide el servidor; no hay selector), sin la ayuda interna «?», con
+ * Llamar y WhatsApp directos a su gente y la lista en tarjetas en el celular.
+ */
+describe('C-MAPA-VIVO-GERENTE: el mapa en vivo del Gerente de Zona', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const GERENTE: DatosOperacion = {
+    ...DATOS,
+    conductores: DATOS.conductores.map((c, i) => ({ ...c, telefono: `+5841400000${i}` })),
+  };
+  function servidorGerente() {
+    const llamadas: { url: string; metodo: string }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      llamadas.push({ url: String(url), metodo: init?.method ?? 'GET' });
+      return new Response(JSON.stringify(GERENTE), { status: 200 });
+    });
+    return llamadas;
+  }
+
+  it('lee solo su ruta, sin elegir ciudad ni ayuda interna, y nada se edita', async () => {
+    const llamadas = servidorGerente();
+    render(<MapaEnVivoGerente idioma="es" />);
+    expect(await screen.findByText('Conectados ahora')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mapa en vivo · Zona Norte' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ayuda|help/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/aceptaron en Divoox Driver que los veas/)).toBeInTheDocument();
+    expect(llamadas.length).toBeGreaterThan(0);
+    expect(
+      llamadas.every((l) => l.metodo === 'GET' && l.url.endsWith('/datos/agent/live-map')),
+    ).toBe(true);
+    expect(llamadas.some((l) => l.url.includes('/datos/admin/'))).toBe(false);
+    // Solo mirar: ningún campo para escribir.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('Llamar y WhatsApp abren directo al celular de su gente; la lista va en tarjetas en el celular', async () => {
+    servidorGerente();
+    const { container } = render(<MapaEnVivoGerente idioma="es" />);
+    const llamar = await screen.findByRole('link', { name: 'Llamar a Soporte Conductor Uno' });
+    expect(llamar).toHaveAttribute('href', 'tel:+58414000000');
+    expect(
+      screen.getByRole('link', { name: 'Escribir por WhatsApp a Soporte Conductor Uno' }),
+    ).toHaveAttribute('href', 'https://wa.me/58414000000');
+    expect(container.querySelector('.pd-tabla-tarjetas')).not.toBeNull();
+    expect(container.querySelector('td[data-titulo="Estado"]')).not.toBeNull();
+  });
+
+  it('en inglés, todo en inglés', async () => {
+    servidorGerente();
+    render(<MapaEnVivoGerente idioma="en" />);
+    expect(
+      await screen.findByRole('heading', { name: 'Live map · Zona Norte' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/agreed in Divoox Driver to let you see them/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Call Soporte Conductor Uno' })).toBeVisible();
   });
 });

@@ -16,6 +16,7 @@ export const PORTADA_MANUAL_GERENTE = 'zone-manager-handbook';
 export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager',
   'business/zone-manager-live-team',
+  'business/zone-manager-live-map',
   'business/zone-manager-register-driver',
   'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
@@ -120,6 +121,49 @@ const es: Guia[] = [
       'Toca «WhatsApp» o «Llamar» para hablar con esa persona.',
       'Toca «Compartir enlace» para invitar a alguien nuevo a tu equipo.',
     ],
+  },
+  {
+    id: 'zone-manager-live-map',
+    titulo: 'Mapa en vivo: tu equipo y los pedidos de tu ciudad',
+    resumen:
+      'En la pestaña «Mapa» ves en un mapa dónde están los conductores libres de tu equipo y dónde se pidió hoy en tu ciudad, los números de ahora mismo y la lista de cada conductor con su estado, sus avisos y los botones para llamarlo o escribirle. Es solo para mirar: aquí no se cambia nada.',
+    explicacion: [
+      'Abre tu panel de Gerente de Zona y toca la pestaña «Mapa», al lado de «En vivo». En el celular, el mapa sale arriba de todo. Se actualiza solo cada 30 segundos mientras lo tienes abierto.',
+      'En el mapa, cada isotipo de Divoox es un conductor libre de tu equipo. Solo aparecen quienes aceptaron en Divoox Driver que su Gerente los vea, y nunca mientras llevan a alguien. Los puntos son los pedidos de hoy en tu ciudad: verde si se atendió, rojo si se quedó sin conductor y gris si se canceló. Cada punto marca la zona, no la casa de nadie: no ves nombres, teléfonos ni direcciones de clientes.',
+      'Debajo están los números de ahora: conectados (carros y motos aparte), libres, en viaje, sin señal y desconectados, y los pedidos de hoy: cuántos hubo, cuántos aceptaron, cuántos se completaron y cuántos se quedaron sin conductor.',
+      'Si alguien de tu equipo no recibe avisos, un recuadro amarillo te dice cuántos son y cómo se arregla: que abra Divoox Driver y toque «Permitir» cuando pida las notificaciones.',
+      'Al final está «Cada conductor»: su vehículo, si está en viaje, libre o desconectado y hace cuánto, si le llegan los avisos y su celular con «Llamar» y «WhatsApp».',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-mapa-vivo-es.webp',
+        alt: 'La pestaña Mapa del panel de Gerente de Zona en el celular: el título Mapa en vivo y el mapa con los conductores libres del equipo y los puntos de los pedidos de hoy.',
+        pie: 'El mapa, lo primero en el celular. Nombres, lugares y números de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-mapa-vivo-numeros-es.webp',
+        alt: 'Los números de ahora: conectados, libres, en viaje, sin señal y desconectados, y los pedidos de hoy.',
+        pie: 'Los conductores de tu equipo y los pedidos de hoy, en números. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-mapa-vivo-lista-es.webp',
+        alt: 'La lista Cada conductor en tarjetas, con el estado, los avisos y los botones Llamar y WhatsApp.',
+        pie: 'Cada conductor, con Llamar y WhatsApp a un toque. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Dónde veo en un mapa a los conductores de mi equipo?',
+      '¿Dónde están pidiendo hoy en mi ciudad?',
+      '¿Por qué no aparece un conductor de mi equipo en el mapa?',
+    ],
+    pasos: [
+      'Entra a tu panel de Gerente de Zona y toca la pestaña «Mapa».',
+      'Mira en el mapa a tus conductores libres y los puntos de los pedidos de hoy.',
+      'Baja para ver los números de ahora y los pedidos del día.',
+      'Si el recuadro amarillo dice que alguien no recibe avisos, escríbele con el paso para arreglarlo.',
+      'En «Cada conductor», toca «Llamar» o «WhatsApp» para hablar con esa persona.',
+    ],
+    nota: 'Si alguien de tu equipo no sale en el mapa, puede estar desconectado, llevando a alguien o no haber aceptado en Divoox Driver que lo veas.',
   },
   {
     id: 'zone-manager-register-driver',
@@ -599,6 +643,49 @@ const en: Guia[] = [
       'Tap “WhatsApp” or “Call” to reach that person.',
       'Tap “Share link” to invite someone new to your team.',
     ],
+  },
+  {
+    id: 'zone-manager-live-map',
+    titulo: 'Live map: your team and your city’s requests',
+    resumen:
+      'The “Map” tab shows where the available drivers on your team are and where people requested today in your city, the numbers right now, and every driver with their status, notifications and buttons to call or message them. It is view-only: nothing changes from here.',
+    explicacion: [
+      'Open your Zone Manager panel and tap the “Map” tab, next to “Live.” On your phone, the map is at the very top. It updates on its own every 30 seconds while you have it open.',
+      'On the map, each Divoox logo is an available driver on your team. Only drivers who agreed in Divoox Driver to let their manager see them appear, and never while they are carrying someone. The dots are today’s requests in your city: green if served, red if no driver took it, and gray if canceled. Each dot marks the area, not anyone’s home: you never see customer names, phone numbers or addresses.',
+      'Below are the numbers right now: online (cars and motorcycles apart), available, on a ride, no signal and offline, and today’s requests: how many came in, how many were accepted, how many were completed and how many had no driver.',
+      'If someone on your team can’t get notifications, a yellow box tells you how many and how to fix it: they open Divoox Driver and tap “Allow” when it asks for notifications.',
+      'At the end is “Every driver”: their vehicle, whether they are on a ride, available or offline and since when, whether notifications reach them, and their phone with “Call” and “WhatsApp.”',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-mapa-vivo-en.webp',
+        alt: 'The Map tab of the Zone Manager panel on a phone: the Live map title and the map with the team’s available drivers and the dots of today’s requests.',
+        pie: 'The map, first thing on your phone. Sample names, places and numbers.',
+      },
+      {
+        src: '/docs/gerente-mapa-vivo-numeros-en.webp',
+        alt: 'The numbers right now: online, available, on a ride, no signal and offline, and today’s requests.',
+        pie: 'Your team’s drivers and today’s requests, in numbers. Sample details.',
+      },
+      {
+        src: '/docs/gerente-mapa-vivo-lista-en.webp',
+        alt: 'The Every driver list as cards, with status, notifications and the Call and WhatsApp buttons.',
+        pie: 'Every driver, with Call and WhatsApp in one tap. Sample details.',
+      },
+    ],
+    preguntas: [
+      'Where do I see my team’s drivers on a map?',
+      'Where are people requesting today in my city?',
+      'Why doesn’t a driver on my team show up on the map?',
+    ],
+    pasos: [
+      'Sign in to your Zone Manager panel and tap the “Map” tab.',
+      'See your available drivers and the dots of today’s requests on the map.',
+      'Scroll down for the numbers right now and today’s requests.',
+      'If the yellow box says someone can’t get notifications, message them the step to fix it.',
+      'In “Every driver,” tap “Call” or “WhatsApp” to reach that person.',
+    ],
+    nota: 'If someone on your team isn’t on the map, they may be offline, carrying someone, or they didn’t agree in Divoox Driver to let you see them.',
   },
   {
     id: 'zone-manager-register-driver',

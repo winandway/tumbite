@@ -2115,7 +2115,7 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-restaurante-activacion-es.webp',
+            src: '/docs/recorrido-restaurante-ficha-es.webp',
             alt: 'Tarjeta «Lista para abrir» en el panel del restaurante: teléfono y dirección con marca verde; horario, platos, fotos y cuenta de cobro todavía pendientes.',
             pie: 'La lista te muestra qué falta antes de abrir.',
           },
@@ -4515,7 +4515,7 @@ const es: SeccionDocs[] = [
             pie: 'Antes de conectarte eliges cómo cobrar.',
           },
           {
-            src: '/docs/driver-ganar-por-tiempo-elegido-es.webp',
+            src: '/docs/driver-ganar-por-tiempo-es.webp',
             alt: 'La misma tarjeta con «Por tiempo» elegido y el monto garantizado por hora activa.',
             pie: 'Con «Por tiempo» ves cuánto tienes garantizado por hora activa.',
           },
@@ -8351,7 +8351,7 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-restaurante-activacion-en.webp',
+            src: '/docs/recorrido-restaurante-ficha-en.webp',
             alt: '“Ready to open” card in the restaurant panel: phone and address checked in green; hours, dishes, photos, and payout account still pending.',
             pie: 'The checklist shows you what’s missing before opening.',
           },
@@ -10744,7 +10744,7 @@ const en: SeccionDocs[] = [
             pie: 'Before going online you choose how to earn.',
           },
           {
-            src: '/docs/driver-ganar-por-tiempo-elegido-en.webp',
+            src: '/docs/driver-ganar-por-tiempo-en.webp',
             alt: 'The same card with “By time” selected and the guaranteed amount per active hour.',
             pie: 'With “By time” you see your guaranteed amount per active hour.',
           },
