@@ -45,7 +45,8 @@ import {
   ponerPin,
   tienePin,
 } from '../agentesCaja';
-import { bienvenidaAgente, correoInterno, esCorreoInterno } from '../agentesEntrada';
+import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
+import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
 import {
@@ -267,7 +268,7 @@ agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
   await escudoAgente(c);
   const d = await leerCuerpo(c, z.object({ telefono: z.string().trim().min(7).max(30) }));
   const db = base(c);
-  const a = await agentePorCelular(db, d.telefono);
+  const a = (await agentePorCelular(db, d.telefono)) ?? (await gerenteSinPanel(c, db, d.telefono));
   if (!a || a.estado !== 'activo') {
     if (a) await anotarAccion(db, a.id, 'entrada_fallida', '', 'suspendido', ipDe(c));
     c.header('Set-Cookie', cookie(nuevoToken(), MINUTOS_CODIGO * 60));
@@ -276,28 +277,45 @@ agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
   return abrirConCodigo(c, db, a, true);
 });
 
-async function agentePorCelular(db: D1Database, escrito: string): Promise<AgenteEntrada | null> {
+const idiomaDe = (i: string | null): 'es' | 'en' => (i === 'en' ? 'en' : 'es');
+const agentePorCelular = (db: D1Database, escrito: string) =>
+  agentePorCelularComun<AgenteEntrada>(db, escrito, COLUMNAS_ENTRADA);
+
+/**
+ * C-GERENTE-CON-PANEL (red de seguridad): si el celular es de un Gerente de Zona activo que quedó sin
+ * cuenta del panel, se la crea en el acto. Un número ajeno sigue sin crear ni mandar nada.
+ */
+async function gerenteSinPanel(c: C, db: D1Database, escrito: string) {
   const digitos = escrito.replace(/\D/g, '');
   if (digitos.length < 7) return null;
-  // Los celulares se guardaron como se escribieron: se filtra por los últimos 7 dígitos y se
-  // compara la llave completa con el país de la ciudad de cada uno.
-  const r = await db
+  const { results } = await db
     .prepare(
-      `SELECT ${COLUMNAS_ENTRADA.split(', ')
-        .map((x) => `a.${x}`)
-        .join(', ')}, z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id
-        WHERE a.telefono IS NOT NULL
-          AND replace(replace(replace(replace(replace(a.telefono, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') LIKE '%' || ?`,
+      `SELECT g.usuario_id, g.zona_id, g.nombrado_por, u.telefono, z.pais FROM gerentes_zona g
+         JOIN usuarios u ON u.id = g.usuario_id AND u.activo = 1
+         JOIN zonas z ON z.id = g.zona_id
+        WHERE g.fin_en IS NULL AND u.telefono_canonico LIKE '%' || ? LIMIT 20`,
     )
     .bind(digitos.slice(-7))
-    .all<AgenteEntrada & { pais: string }>();
-  // Lo escrito se lee con el país de cada agente («0414…» en Venezuela es +58 414…).
-  return (
-    r.results.find((x) => {
-      const suyo = telefonoCanonico(x.telefono, x.pais);
-      return suyo !== null && suyo === telefonoCanonico(escrito, x.pais);
-    }) ?? null
-  );
+    .all<{
+      usuario_id: string;
+      zona_id: string;
+      nombrado_por: string | null;
+      telefono: string | null;
+      pais: string;
+    }>();
+  const g = results.find((x) => {
+    const suyo = telefonoCanonico(x.telefono, x.pais);
+    return suyo !== null && suyo === telefonoCanonico(escrito, x.pais);
+  });
+  if (!g) return null;
+  const panel = await asegurarPanelGerente(c.env, db, {
+    usuarioId: g.usuario_id,
+    zonaId: g.zona_id,
+    actorId: g.nombrado_por,
+  });
+  if (panel.estado !== 'listo') return null;
+  console.warn('C-GERENTE-CON-PANEL: panel creado al entrar', g.usuario_id);
+  return agentePorCelular(db, escrito);
 }
 
 agentes.post('/agent/login', async (c) => {
@@ -1054,56 +1072,51 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     }>();
   if (!cuenta) throw new ErrorDatos('Esa cuenta no existe o está apagada.', 'usuarioId', 404);
   await exigirGerenteDeLaZona(db, d.zonaId, cuenta.id);
-  if (await db.prepare('SELECT 1 FROM agentes WHERE usuario_id = ?').bind(cuenta.id).first())
-    throw new ErrorDatos('Esa cuenta ya vende saldo.', 'usuarioId', 409);
+  // C-GERENTE-CON-PANEL: la misma pieza que usa nombrar. Al nombrar ya nace su panel; aquí se completa
+  // dónde atiende (y se crea si le faltaba). Nunca hay dos cuentas del panel para la misma persona.
+  const panel = await asegurarPanelGerente(c.env, db, {
+    usuarioId: cuenta.id,
+    zonaId: d.zonaId,
+    actorId: u.id,
+    bienvenida: true,
+    lugar: d,
+  });
   // C-AGENTE-SOLO-CELULAR: el agente entra con su celular; sin celular en la cuenta no se puede.
-  if (!cuenta.telefono || !telefonoCanonico(cuenta.telefono))
+  if (panel.estado === 'sin_celular')
     throw new ErrorDatos(
       'Esa cuenta no tiene celular. El Gerente de Zona entra con su celular: agrégalo primero.',
       'usuarioId',
       409,
     );
-  if (await agentePorCelular(db, cuenta.telefono))
+  if (panel.estado === 'celular_de_otro' || !panel.agenteId)
     throw new ErrorDatos('Ya hay un Gerente de Zona con ese celular.', 'usuarioId', 409);
-  const id = nuevoId();
-  const idioma = cuenta.idioma === 'en' ? 'en' : 'es';
-  const r = await db
-    .prepare(
-      `INSERT OR IGNORE INTO agentes (id, nombre, correo, telefono, idioma, zona_id, direccion, horario, usuario_id, lat, lng, creado_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      id,
+  if (!panel.creado)
+    await db
+      .prepare(
+        `UPDATE agentes SET direccion = CASE WHEN ?1 <> '' THEN ?1 ELSE direccion END,
+                horario = CASE WHEN ?2 <> '' THEN ?2 ELSE horario END,
+                lat = COALESCE(?3, lat), lng = COALESCE(?4, lng) WHERE id = ?5`,
+      )
+      .bind(d.direccion, d.horario, d.lat, d.lng, panel.agenteId)
+      .run();
+  else if (d.direccion || d.horario || d.lat !== null)
+    await db
+      .prepare('UPDATE agentes SET direccion = ?, horario = ?, lat = ?, lng = ? WHERE id = ?')
+      .bind(d.direccion, d.horario, d.lat, d.lng, panel.agenteId)
+      .run();
+  await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${panel.agenteId}`, {
+    ...d,
+  }).run();
+  const agente = (await listarAgentes(db, panel.agenteId))[0];
+  const bienvenida =
+    panel.bienvenida ??
+    bienvenidaManual(
       cuenta.nombre,
-      cuenta.correo || correoInterno(id),
       cuenta.telefono,
-      idioma,
-      d.zonaId,
-      d.direccion,
-      d.horario,
-      cuenta.id,
-      d.lat,
-      d.lng,
-      u.id,
-    )
-    .run();
-  if (!r.meta.changes)
-    throw new ErrorDatos(
-      'Ya hay un Gerente de Zona con el correo de esa cuenta.',
-      'usuarioId',
-      409,
+      idiomaDe(cuenta.idioma),
+      String(agente?.ciudad ?? ''),
     );
-  await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
-  const agente = (await listarAgentes(db, id))[0];
-  const bienvenida = await bienvenidaAgente(c.env, db, {
-    nombre: cuenta.nombre,
-    telefono: cuenta.telefono,
-    idioma,
-    ciudad: String(agente?.ciudad ?? ''),
-    usuarioId: cuenta.id,
-    agenteId: id,
-  });
-  return c.json({ agente, bienvenida }, 201);
+  return c.json({ agente, bienvenida }, panel.creado ? 201 : 200);
 });
 
 /**

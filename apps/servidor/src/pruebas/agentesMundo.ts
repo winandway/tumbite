@@ -64,7 +64,8 @@ export async function mundo() {
       zonaId,
       direccion: 'Local 1',
     });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    // C-GERENTE-CON-PANEL: su panel ya nació al nombrarlo; aquí se completa dónde atiende.
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const correo = (
       await DB.prepare('SELECT correo FROM agentes WHERE id = ?')
         .bind(r.datos.agente.id)

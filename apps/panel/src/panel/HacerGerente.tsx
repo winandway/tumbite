@@ -31,7 +31,16 @@ const T = {
     cancelar: 'Cancelar',
     elige: 'Elige la zona que va a dirigir. Una zona puede tener varios Gerentes de Zona.',
     listo: (n: string, z: string) =>
-      `Listo: ${n} ya es Gerente de Zona de ${z}. Le llegó el aviso con su código y su enlace.`,
+      `Listo: ${n} ya es Gerente de Zona de ${z}. Le llegó el aviso con su código y su enlace, y ya entra a su panel con su celular.`,
+    listoSinPanel: (n: string, z: string) => `${n} ya es Gerente de Zona de ${z}.`,
+    sinPanel: {
+      sin_celular:
+        'Todavía no puede entrar a su panel: su cuenta no tiene celular. Agrégale el celular en esta ficha y entra con él.',
+      celular_de_otro:
+        'Todavía no puede entrar a su panel: su celular ya es el de la cuenta del panel de otra persona. Revisa el celular de su cuenta.',
+      suspendido:
+        'Todavía no puede entrar a su panel: su cuenta del panel está suspendida. Reactívala en «Gerentes de Zona: saldo».',
+    } as Record<string, string>,
     ver: 'Ver en Gerentes de Zona',
     errores: {
       zona_ocupada:
@@ -55,7 +64,16 @@ const T = {
     cancelar: 'Cancel',
     elige: 'Choose the zone they will lead. A zone can have several Zone Managers.',
     listo: (n: string, z: string) =>
-      `Done: ${n} is now the Zone Manager of ${z}. They got the notice with their code and link.`,
+      `Done: ${n} is now the Zone Manager of ${z}. They got the notice with their code and link, and can sign in to their panel with their mobile number.`,
+    listoSinPanel: (n: string, z: string) => `${n} is now the Zone Manager of ${z}.`,
+    sinPanel: {
+      sin_celular:
+        'They can’t sign in to their panel yet: their account has no mobile number. Add it on this profile and they sign in with it.',
+      celular_de_otro:
+        'They can’t sign in to their panel yet: their mobile number already belongs to someone else’s panel account. Check the number on their account.',
+      suspendido:
+        'They can’t sign in to their panel yet: their panel account is suspended. Reactivate it in “Zone Managers: balance.”',
+    } as Record<string, string>,
     ver: 'View in Zone Managers',
     errores: {
       zona_ocupada:
@@ -178,6 +196,7 @@ export function HacerGerente({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [listo, setListo] = useState('');
+  const [sinPanel, setSinPanel] = useState('');
   const zonas = useZonas();
   const ocupadas = useOcupadas(abierto);
   if (esGerente || listo)
@@ -186,6 +205,11 @@ export function HacerGerente({
         {listo ? (
           <p className="texto-exito" role="status">
             {listo}
+          </p>
+        ) : null}
+        {sinPanel ? (
+          <p className="error-general" role="alert" data-testid="nombrado-sin-panel">
+            {sinPanel}
           </p>
         ) : null}
         <p className="gz-ficha-fila">
@@ -202,12 +226,13 @@ export function HacerGerente({
     setEnviando(true);
     setError('');
     try {
-      const r = await pedir<{ gerente: { nombre: string; zona: { nombre: string } } }>(
-        'POST',
-        '/datos/admin/gerentes-zona',
-        { usuarioId, zonaId: zona },
-      );
-      setListo(t.listo(r.gerente.nombre, r.gerente.zona.nombre));
+      const r = await pedir<{
+        gerente: { nombre: string; zona: { nombre: string }; panel?: { estado: string } };
+      }>('POST', '/datos/admin/gerentes-zona', { usuarioId, zonaId: zona });
+      // C-GERENTE-CON-PANEL: si no pudo nacer su panel, se dice claro por qué y qué hacer.
+      const falta = new Map(Object.entries(t.sinPanel)).get(r.gerente.panel?.estado ?? '') ?? '';
+      setSinPanel(falta);
+      setListo((falta ? t.listoSinPanel : t.listo)(r.gerente.nombre, r.gerente.zona.nombre));
       alCambiar?.();
     } catch (e) {
       setError(errorGerente(e, idioma));

@@ -135,6 +135,27 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     expect(document.body.textContent).not.toMatch(/línea/i);
   });
 
+  it('C-GERENTE-CON-PANEL: un Gerente sin panel lleva «Sin acceso al panel» con el porqué', async () => {
+    servidor({
+      'GET /datos/admin/gerentes-zona': () => [
+        200,
+        LISTA([
+          G({ panel: { estado: 'listo' } }),
+          G({ id: 'gz-2', usuarioId: 'u2', panel: { estado: 'sin_celular' } }),
+        ]),
+      ],
+    });
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const sin = await screen.findByTestId('gerente-gz-2');
+    expect(within(sin).getByTestId('gerente-sin-panel').textContent).toContain(
+      'Sin acceso al panel',
+    );
+    expect(within(sin).getByRole('alert').textContent).toMatch(/no tiene celular/);
+    expect(
+      within(screen.getByTestId('gerente-gz-1')).queryByTestId('gerente-sin-panel'),
+    ).toBeNull();
+  });
+
   it('sin acuerdo aceptado lo dice y no deja marcar pagada', async () => {
     servidor({
       'GET /datos/admin/gerentes-zona': () => [200, LISTA([G({ acuerdoAceptadoEn: null })])],
@@ -380,6 +401,24 @@ describe('C-GERENTE-ZONA · «Hacer Gerente de Zona» desde una ficha', () => {
       ).toEqual({ usuarioId: 'u9', zonaId: 'VE-EJ-DOS' }),
     );
     expect(await screen.findByText(/ya es Gerente de Zona de Zona Uno/)).toBeTruthy();
+  });
+
+  it('C-GERENTE-CON-PANEL: si al nombrar no pudo nacer su panel, lo dice claro', async () => {
+    servidor({
+      'GET /datos/admin/gerentes-zona': () => [200, LISTA([])],
+      'POST /datos/admin/gerentes-zona': () => [
+        201,
+        { gerente: G({ usuarioId: 'u9', panel: { estado: 'sin_celular' } }) },
+      ],
+    });
+    render(<HacerGerente usuarioId="u9" esGerente={false} base="/panel/x" idioma="es" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Hacer Gerente de Zona' }));
+    await elegirCiudad('Zona Dos');
+    await userEvent.click(screen.getByRole('button', { name: 'Nombrar Gerente de Zona' }));
+    expect((await screen.findByTestId('nombrado-sin-panel')).textContent).toMatch(
+      /no puede entrar a su panel: su cuenta no tiene celular/,
+    );
+    expect(screen.queryByText(/ya entra a su panel/)).toBeNull();
   });
 
   it('409 zona_ocupada y ya_es_gerente se explican con claridad', async () => {

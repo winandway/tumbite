@@ -66,7 +66,8 @@ describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
       { usuarioId: persona.id, zonaId: EL_VIGIA.id, direccion: 'Local 1' },
       x.admin.token,
     );
-    expect(alta.estado, JSON.stringify(alta.datos)).toBe(201);
+    // C-GERENTE-CON-PANEL: su panel nació al nombrarlo; «desde su cuenta» completa dónde atiende.
+    expect(alta.estado, JSON.stringify(alta.datos)).toBe(200);
     // La bienvenida trae el mensaje y el enlace del panel para mandarlo por WhatsApp.
     expect(alta.datos.bienvenida.mensaje).toMatch(/divoox\.com\//);
     expect(alta.datos.bienvenida.whatsapp).toMatch(/^https:\/\/wa\.me\/584141230001\?text=/);
