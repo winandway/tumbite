@@ -83,7 +83,9 @@ describe('C-GERENTE-COMPLETA-VERIFICACION · la verificación de un conductor en
     render(<VerificacionConductor idioma="en" conductorId="c2" zona={ZONA} alVolver={() => {}} />);
     expect((await screen.findAllByText('Approved')).length).toBe(2);
     expect(
-      screen.getByText('No photo is missing. The Divoox team decides from here.'),
+      screen.getByText(
+        'No photo is missing. The Divoox team takes it from here and lets them know on WhatsApp.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send to Divoox for review' })).toBeNull();
   });

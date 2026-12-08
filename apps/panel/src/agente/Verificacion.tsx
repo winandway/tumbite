@@ -49,7 +49,8 @@ export const T_VERIFICACION = {
     } as Record<string, string>,
     intro:
       'Con la persona a tu lado, toma las fotos que faltan. Al enviarlas, el equipo de Divoox las revisa y le avisa por WhatsApp.',
-    todoListo: 'No falta ninguna foto. El equipo de Divoox decide desde aquí.',
+    todoListo:
+      'No falta ninguna foto. El equipo de Divoox se encarga del resto y le avisa por WhatsApp.',
     datosMoto: 'Datos de la moto (no tiene vehículo registrado)',
     enviar: 'Enviar a revisión de Divoox',
     enviando: 'Enviando…',
@@ -82,7 +83,8 @@ export const T_VERIFICACION = {
     } as Record<string, string>,
     intro:
       'With the person next to you, take the photos that are missing. When you send them, the Divoox team reviews them and lets them know on WhatsApp.',
-    todoListo: 'No photo is missing. The Divoox team decides from here.',
+    todoListo:
+      'No photo is missing. The Divoox team takes it from here and lets them know on WhatsApp.',
     datosMoto: 'Motorcycle details (no vehicle on file)',
     enviar: 'Send to Divoox for review',
     enviando: 'Sending…',
