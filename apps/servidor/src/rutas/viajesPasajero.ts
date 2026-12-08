@@ -40,6 +40,11 @@ import {
   VALOR_MAXIMO_ENVIO_POR_DEFECTO,
   tarifaDeCategoria,
   categoriasOfrecidas,
+  esServicioDeEnvio,
+  tarifaDeCarga,
+  vehiculosCargaOfrecidos,
+  montoAyudantes,
+  type VehiculoCarga,
   type CategoriaViaje,
   type PuntoViaje,
   numeroEmergencia,
@@ -151,6 +156,11 @@ type FilaTarifa = {
   premium_pb: number | null;
   espera_parada_gratis_s: number | null;
   valor_maximo: number | null;
+  carga_van_pb?: number | null;
+  carga_350_pb?: number | null;
+  carga_cerrado_pb?: number | null;
+  carga_mudanza_pb?: number | null;
+  cargo_ayudante?: number | null;
   km_maximo?: number | null;
   umbral_precio_zona_pb?: number | null;
   recargo_noche_pb?: number | null;
@@ -184,6 +194,12 @@ export function filaATarifa(f: FilaTarifa): TarifaViaje {
     ...(f.premium_pb ? { premiumPb: f.premium_pb } : {}),
     esperaParadaGratisS: f.espera_parada_gratis_s ?? 120,
     ...(f.valor_maximo != null ? { valorMaximo: f.valor_maximo } : {}),
+    // C-CARGA: factores de cada vehículo y monto por ayudante (solo en la tarifa de Carga).
+    ...(f.carga_van_pb ? { cargaVanPb: f.carga_van_pb } : {}),
+    ...(f.carga_350_pb ? { carga350Pb: f.carga_350_pb } : {}),
+    ...(f.carga_cerrado_pb ? { cargaCerradoPb: f.carga_cerrado_pb } : {}),
+    ...(f.carga_mudanza_pb ? { cargaMudanzaPb: f.carga_mudanza_pb } : {}),
+    ...(f.cargo_ayudante != null ? { cargoAyudante: f.cargo_ayudante } : {}),
     velocidadKmh: f.velocidad_kmh,
     ...(f.km_maximo != null ? { kmMaximo: f.km_maximo } : {}),
     ...(f.umbral_precio_zona_pb != null ? { umbralPrecioZonaPb: f.umbral_precio_zona_pb } : {}),
@@ -328,8 +344,9 @@ export async function guardarTarifaViaje(
            espera_gratis_s, por_minuto_espera, cancelacion_gratis_s, cargo_cancelacion,
            cargo_no_se_presento, tope_dinamico_pb, redondeo, cargo_fijo, factor_calle_pb, velocidad_kmh,
            de_prueba, motivo, creada_por, xl_pb, valor_maximo, comfort_pb, premium_pb, espera_parada_gratis_s,
-           km_maximo, umbral_precio_zona_pb, recargo_noche_pb, noche_desde_h, noche_hasta_h)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           km_maximo, umbral_precio_zona_pb, recargo_noche_pb, noche_desde_h, noche_hasta_h,
+           carga_van_pb, carga_350_pb, carga_cerrado_pb, carga_mudanza_pb, cargo_ayudante)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -363,6 +380,11 @@ export async function guardarTarifaViaje(
         t.recargoNochePb ?? null,
         t.nocheDesdeH ?? null,
         t.nocheHastaH ?? null,
+        t.cargaVanPb ?? null,
+        t.carga350Pb ?? null,
+        t.cargaCerradoPb ?? null,
+        t.cargaMudanzaPb ?? null,
+        t.cargoAyudante ?? null,
       ),
     db
       .prepare(
@@ -519,10 +541,11 @@ async function cotizacionAnteriorMismoTrayecto(
   origen: { lat: number; lng: number },
   destino: { lat: number; lng: number },
   paradas: readonly { lat: number; lng: number }[] = [],
+  ayudantes = 0,
 ): Promise<{ total: number } | null> {
   const { results } = await db
     .prepare(
-      `SELECT origen_lat, origen_lng, destino_lat, destino_lng, total, servicio_id, categoria, paradas_json
+      `SELECT origen_lat, origen_lng, destino_lat, destino_lng, total, servicio_id, categoria, paradas_json, ayudantes
          FROM cotizaciones_viaje WHERE cliente_id = ? AND creado_en >= datetime('now', ?)
         ORDER BY creado_en DESC, rowid DESC LIMIT 10`,
     )
@@ -536,6 +559,7 @@ async function cotizacionAnteriorMismoTrayecto(
       servicio_id: string;
       categoria: string | null;
       paradas_json: string | null;
+      ayudantes: number | null;
     }>();
   const cerca = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
     distanciaKm(a, b) * 1000 <= REUSO_RUTA_RADIO_M;
@@ -545,7 +569,9 @@ async function cotizacionAnteriorMismoTrayecto(
       (x.categoria ?? 'estandar') === categoria &&
       cerca({ lat: x.origen_lat, lng: x.origen_lng }, origen) &&
       cerca({ lat: x.destino_lat, lng: x.destino_lng }, destino) &&
-      mismasParadas(leerParadas(x.paradas_json), paradas),
+      mismasParadas(leerParadas(x.paradas_json), paradas) &&
+      // C-CARGA: sumar o quitar ayudantes es una elección de la persona, no un cambio de precio.
+      (x.ayudantes ?? 0) === ayudantes,
   );
   return f ? { total: f.total } : null;
 }
@@ -600,7 +626,7 @@ export async function exigirParadasValidas(
   paradas: readonly PuntoViaje[],
 ): Promise<void> {
   if (!paradas.length) return;
-  if (servicio === 'envios')
+  if (servicio === 'envios' || servicio === 'carga')
     throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
   const maximo = perfilPasajeros(zona.pais).carro.paradasMaximas;
   if (paradas.length > maximo)
@@ -644,22 +670,34 @@ export async function cotizarParaCliente(
   if (!fila)
     throw new ErrorDatos('Este servicio todavía no tiene precio en tu ciudad.', 'servicio', 409);
   const normal = filaATarifa(fila);
+  // C-CARGA: Carga es un envío con vehículo (pick-up por defecto) y ayudantes.
+  const esCarga = d.servicio === 'carga';
+  const esEnvio = d.servicio === 'envios' || esCarga;
+  const vehiculo: VehiculoCarga | null = esCarga ? (d.vehiculo ?? 'pickup') : null;
+  const ayudantesN = esCarga ? d.ayudantes : 0;
   // C-CARRO-XL y C-CARRO-CATEGORIAS: cada categoría cotiza con su factor; sin factor en la ciudad,
-  // esa categoría no existe. Solo Carro tiene categorías.
-  const tarifa = d.servicio === 'carro' ? tarifaDeCategoria(normal, d.categoria) : normal;
+  // esa categoría no existe. Solo Carro tiene categorías. C-CARGA: cada vehículo, con el suyo.
+  const tarifa =
+    d.servicio === 'carro'
+      ? tarifaDeCategoria(normal, d.categoria)
+      : vehiculo
+        ? tarifaDeCarga(normal, vehiculo)
+        : normal;
   if (d.categoria !== 'estandar' && (!tarifa || d.servicio !== 'carro'))
     throw new ErrorDatos(SIN_CATEGORIA[d.categoria], 'categoria', 409);
+  if (!tarifa && vehiculo)
+    throw new ErrorDatos('Ese vehículo todavía no está disponible en tu ciudad.', 'vehiculo', 409);
   if (!tarifa) throw new ErrorDatos(SIN_CATEGORIA.xl, 'categoria', 409);
+  // C-CARGA: el vehículo pedido se guarda en la categoría del viaje (así lo filtra el reparto).
+  const categoriaGuardada: string = vehiculo ?? d.categoria;
   // C-PRECIO-ZONA: la etiqueta de ruta (precio fijo de la zona) en la que caen la recogida y el
   // destino. Solo viajes sin paradas: con paradas el trayecto ya no es el acostumbrado.
-  const rutaZona = d.paradas.length
-    ? null
-    : await rutaPrecioPara(db, d.servicio, zona, fila.moneda, d.origen, d.destino);
+  const rutaZona =
+    d.paradas.length || esCarga
+      ? null
+      : await rutaPrecioPara(db, d.servicio, zona, fila.moneda, d.origen, d.destino);
   const idaVuelta = d.idaVuelta === true;
-  if (
-    idaVuelta &&
-    (d.servicio === 'envios' || d.categoria !== 'estandar' || rutaZona?.precio_ida_vuelta == null)
-  )
+  if (idaVuelta && (esEnvio || d.categoria !== 'estandar' || rutaZona?.precio_ida_vuelta == null))
     throw new ErrorDatos('Este trayecto no tiene precio de ida y vuelta.', 'idaVuelta', 422);
   // C-PRECIO-ZONA: ida y vuelta = la vuelta como una parada en el destino y el viaje termina donde
   // empezó. Usa el ciclo de paradas de siempre (C-VIAJE-PARADAS): espera en la parada y la ruta
@@ -682,7 +720,7 @@ export async function cotizarParaCliente(
   // servicio al pasajero si su app la muestra en una línea aparte; si no, como siempre (conductor).
   // Solo viajes de personas (Moto y Carro): los envíos siguen como siempre.
   const quienPaga =
-    d.tarifaServicio && d.servicio !== 'envios'
+    d.tarifaServicio && !esEnvio
       ? await quienPagaViaje(db, zona.pais, zona.id, d.servicio)
       : 'conductor';
   const conTarifa = async (dg: DesgloseViaje): Promise<DesgloseViaje> => {
@@ -729,10 +767,20 @@ export async function cotizarParaCliente(
           });
     // C-RECARGO-NOCHE: primero el más bajo de los dos de día, después el recargo de la noche. Así de
     // noche el precio nunca pasa el de la zona por (1 + recargo).
-    return conRecargoNoche(deDia, t, cuando, zona.zonaHoraria);
+    const conNoche = conRecargoNoche(deDia, t, cuando, zona.zonaHoraria);
+    // C-CARGA: los ayudantes suman su monto fijo (sin recargo dinámico ni nocturno).
+    if (!esCarga) return conNoche;
+    const ayudantes = montoAyudantes(normal, ayudantesN);
+    return {
+      ...conNoche,
+      vehiculoCarga: categoria,
+      ayudantesN,
+      ayudantes,
+      total: conNoche.total + ayudantes,
+    };
   };
   const desglose: DesgloseViaje = {
-    ...(await conTarifa(precioDe(tarifa, d.categoria))),
+    ...(await conTarifa(precioDe(tarifa, categoriaGuardada as CategoriaViaje))),
     // C-RECARGO-NOCHE: la hora reservada que declaró la app (para comprobarla al pedir).
     ...(d.programadoPara ? { horaPrecio: d.programadoPara } : {}),
   };
@@ -740,10 +788,7 @@ export async function cotizarParaCliente(
   // doble del trayecto, sin otra consulta de rutas). Al elegirla, la app vuelve a cotizar con
   // `idaVuelta` y ese es el precio fijo.
   const vueltaDg =
-    !idaVuelta &&
-    rutaZona?.precio_ida_vuelta != null &&
-    d.servicio !== 'envios' &&
-    d.categoria === 'estandar'
+    !idaVuelta && rutaZona?.precio_ida_vuelta != null && !esEnvio && d.categoria === 'estandar'
       ? precioDe(
           tarifa,
           'estandar',
@@ -772,22 +817,38 @@ export async function cotizarParaCliente(
           )
         ).filter((o) => o != null)
       : [];
+  // C-CARGA: el precio de cada vehículo que ofrece la ciudad para este trayecto (con los mismos
+  // ayudantes), sin guardar nada: la app los muestra para elegir.
+  const opcionesCarga = esCarga
+    ? (
+        await Promise.all(
+          vehiculosCargaOfrecidos(normal).map(async (v) => {
+            const t = tarifaDeCarga(normal, v);
+            if (!t) return null;
+            return {
+              vehiculo: v,
+              total: (await conTarifa(precioDe(t, v as CategoriaViaje))).total,
+            };
+          }),
+        )
+      ).filter((o) => o != null)
+    : [];
   // C-RUTA-POR-CALLES: si el pasajero ya veía un precio para este mismo trayecto y cambió, se dice.
   const anterior = await cotizacionAnteriorMismoTrayecto(
     db,
     clienteId,
     d.servicio,
-    d.categoria,
+    categoriaGuardada,
     d.origen,
     destino,
     paradas,
+    ayudantesN,
   );
   // C-FOTO-RECOGIDA: si la recogida cae en una dirección guardada del pasajero (solo viajes de
   // personas), queda anotada con la cotización: el conductor asignado verá la foto de esa entrada.
-  const recogida =
-    d.servicio === 'envios'
-      ? { direccionId: null, conFotos: false }
-      : await direccionDeRecogida(db, clienteId, d.origen);
+  const recogida = esEnvio
+    ? { direccionId: null, conFotos: false }
+    : await direccionDeRecogida(db, clienteId, d.origen);
   const id = nuevoId();
   const venceEn = sqlFecha(new Date(Date.now() + VIGENCIA_COTIZACION_S * 1000));
   // C-BS-EN-MANO: la tasa del día queda FIJADA con la cotización (y pasa al viaje al pedirlo).
@@ -797,8 +858,8 @@ export async function cotizarParaCliente(
       `INSERT INTO cotizaciones_viaje (id, cliente_id, servicio_id, zona_id, tarifa_id,
          origen_lat, origen_lng, origen_direccion, destino_lat, destino_lng, destino_direccion,
          distancia_m, duracion_s, multiplicador_pb, desglose_json, tarifa_json, total, moneda, vence_en, categoria,
-         fuente_distancia, paradas_json, ref_tasa, ref_fecha, origen_direccion_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         fuente_distancia, paradas_json, ref_tasa, ref_fecha, origen_direccion_id, ayudantes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -821,12 +882,13 @@ export async function cotizarParaCliente(
       desglose.total,
       fila.moneda,
       venceEn,
-      d.categoria,
+      categoriaGuardada,
       ruta.fuente,
       JSON.stringify(paradas),
       tasaLocal?.tasa ?? null,
       tasaLocal?.fecha ?? null,
       recogida.direccionId,
+      ayudantesN,
     )
     .run();
   const cotizacion: CotizacionViaje = {
@@ -840,7 +902,8 @@ export async function cotizarParaCliente(
     servicio: d.servicio,
     categoria: d.categoria,
     paradas,
-    paradasMaximas: d.servicio === 'envios' ? 0 : perfilPasajeros(zona.pais).carro.paradasMaximas,
+    ...(vehiculo ? { vehiculoCarga: vehiculo, ayudantes: ayudantesN } : {}),
+    paradasMaximas: esEnvio ? 0 : perfilPasajeros(zona.pais).carro.paradasMaximas,
     multiplicadorPb,
     zona: { id: zona.id, nombre: zona.nombre },
     moneda: fila.moneda,
@@ -947,6 +1010,7 @@ export async function cotizarParaCliente(
     conductoresCerca,
     referencia,
     opciones,
+    opcionesCarga,
     regalo,
     tasaLocal,
     enMano,
@@ -1109,7 +1173,8 @@ viajesPasajero.post('/viajes', async (c) => {
   )
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);
   // C-ENVIOS: el paquete es obligatorio en Envíos, con su valor dentro del tope de la ciudad.
-  const esEnvio = cot.servicio_id === 'envios';
+  // C-CARGA: Carga es un envío (la carga y quién la recibe).
+  const esEnvio = cot.servicio_id === 'envios' || cot.servicio_id === 'carga';
   const tipo = esEnvio ? 'envio_paquete' : 'viaje_pasajero';
   if (esEnvio) {
     if (!d.paquete) throw new ErrorDatos('Cuéntanos qué envías y quién lo recibe.', 'paquete', 422);
@@ -1470,6 +1535,7 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   pm_estado: string | null;
   pais: string | null;
   categoria: string | null;
+  ayudantes?: number | null;
   multiplicador_pb: number | null;
   /** C-PRECIO-ZONA: el precio de la zona del viaje (NULL = precio calculado). */
   precio_zona?: number | null;
@@ -1502,7 +1568,7 @@ async function viajeDelCliente(
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               u.nombre AS conductor_nombre, d.lat AS conductor_lat, d.lng AS conductor_lng,
-              h.marca, h.modelo, h.color, h.placa, h.tipo AS vehiculo_tipo, h.plazas, v.categoria,
+              h.marca, h.modelo, h.color, h.placa, h.tipo AS vehiculo_tipo, h.plazas, v.categoria, v.ayudantes,
               -- C-CARRO-VIAJE-PASAJERO: la foto es la selfie verificada (como Uber), solo si está aprobada.
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
                  AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto,
@@ -1612,6 +1678,8 @@ function viajePublico(f: FilaViajeCliente) {
     id: f.id,
     servicio: f.servicio_id,
     categoria: f.categoria ?? 'estandar',
+    // C-CARGA: cuántos ayudantes van (solo en Carga).
+    ayudantes: Number(f.ayudantes ?? 0),
     // C-FOTO-RECOGIDA: false = salió de un punto suelto (al terminar, la app ofrece guardarlo).
     recogidaGuardada: Number(f.recogida_guardada ?? 0) === 1,
     // C-CARRO-DINAMICA: el multiplicador con que se cotizó este viaje (10 000 = precio normal).
@@ -1792,7 +1860,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
   // C-ENVIOS: ?servicio=envios devuelve el envío en curso (uno de cada tipo a la vez).
-  const tipo = c.req.query('servicio') === 'envios' ? 'envio_paquete' : 'viaje_pasajero';
+  // C-CARGA: ?servicio=carga también (Carga va por el circuito de envíos).
+  const tipo = esServicioDeEnvio(c.req.query('servicio')) ? 'envio_paquete' : 'viaje_pasajero';
   let f = await viajeDelCliente(db, u.id, null, tipo);
   // M3: el sitio no tiene reloj propio (el de afuera pasa cada 5 minutos). Mientras el pasajero
   // espera, su consulta mueve el despacho si la oferta anterior venció o fue rechazada.

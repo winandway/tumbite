@@ -244,6 +244,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['tarifas_viaje', 'xl_pb', 'INTEGER'],
   // C-ENVIOS (30 oct 2026): tope del valor declarado de un paquete en la ciudad.
   ['tarifas_viaje', 'valor_maximo', 'INTEGER'],
+  // C-CARGA (8 dic 2026): factores de cada vehículo de Carga, monto por ayudante y ayudantes pedidos.
+  ['tarifas_viaje', 'carga_van_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_350_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_cerrado_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_mudanza_pb', 'INTEGER'],
+  ['tarifas_viaje', 'cargo_ayudante', 'INTEGER'],
+  ['cotizaciones_viaje', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
+  ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   // C-MOTO-CIUDAD (30 oct 2026): si este viaje pide el código para empezar (según la ciudad y la hora).
   ['viajes', 'pin_requerido', 'INTEGER NOT NULL DEFAULT 1'],
   // C-REGALO-VIAJE-REAL (19 nov 2026): lecturas del teléfono del pasajero durante un viaje con regalo
@@ -734,6 +742,8 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['carro', 1],
   // Envíos (30 oct 2026): paquetes de persona a persona sobre el motor de viajes, solo en pruebas.
   ['envios', 1],
+  // C-CARGA (8 dic 2026): fletes y mudanzas sobre el motor de envíos.
+  ['carga', 1],
   // Tiendas (C-TIENDAS-VITRINA, 28 oct 2026): solo en pruebas hasta que Richard abra cada país.
   ['mercado', 1],
   ['farmacia', 1],

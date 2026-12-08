@@ -177,3 +177,4 @@ export * from './enVivo';
 export * from './rutasCortasAdmin';
 export * from './panelGerente';
 export * from './carrocerias';
+export * from './carga';

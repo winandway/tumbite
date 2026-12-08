@@ -13,6 +13,15 @@ export const VEHICULOS_CARGA = [
 ] as const;
 export type VehiculoCarga = (typeof VEHICULOS_CARGA)[number];
 
+/** C-CARGA: el vehículo de Carga del servidor que corresponde a cada dibujo de la fila. */
+export const VEHICULO_DEL_SERVIDOR = new Map<VehiculoCarga, string>([
+  ['carga_pickup', 'pickup'],
+  ['carga_van', 'van'],
+  ['carga_350', 'camion_350'],
+  ['carga_cava', 'camion_cerrado'],
+  ['carga_mudanza', 'camion_mudanza'],
+]);
+
 type Textos = { titulo: string; vehiculos: Record<VehiculoCarga, [string, string]> };
 
 const ES: Textos = {

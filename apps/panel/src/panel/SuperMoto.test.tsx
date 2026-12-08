@@ -228,6 +228,27 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
     });
   });
 
+  it('C-CARGA: abre Carga y mudanzas en El Vigía con la tarifa de mercado, sus vehículos y ayudantes', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas);
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 'carga');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar El Vigía' }));
+    // La tarifa de partida de Venezuela: la pick-up es la base y los demás van por su factor.
+    expect(screen.getByText('Van × 1,25')).toBeTruthy();
+    expect(screen.getByText('Mudanza × 3,1')).toBeTruthy();
+    expect(screen.getByText('Por ayudante $5.00')).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Motivo (queda en el registro)'), 'Pruebas Carga');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Abrir Carga y mudanzas en esta ciudad' }),
+    );
+    await waitFor(() => {
+      const cuerpo = llamadas.find((l) => l.metodo === 'POST')?.cuerpo as Record<string, unknown>;
+      expect(cuerpo.servicio).toBe('carga');
+      expect(cuerpo.tarifa).toBeUndefined();
+    });
+  });
+
   it('C-ABRIR-CIUDAD: abre Carro en una ciudad de cualquier país con su tarifa escrita', async () => {
     const llamadas: Llamada[] = [];
     servidor(llamadas);

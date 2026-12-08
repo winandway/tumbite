@@ -12,7 +12,10 @@ import {
   TAMANOS_PAQUETE,
   type TamanoPaquete,
   type Idioma,
+  AYUDANTES_MAXIMOS,
+  type VehiculoCarga,
   enIdioma,
+  esVehiculoCarga,
   formatearMonto,
   pagaEnMano,
   textoReferencia,
@@ -61,6 +64,7 @@ import { ElegirCuando, MisProgramados, Segmentos, horaCorta } from './Programar'
 import { IMG_NUEVO } from '../inicio/recursosNuevo';
 import { BotonGrande } from './BotonGrande';
 import { CargaYMudanzas } from './CargaYMudanzas';
+import { DIBUJO_CARGA, ElegirCarga } from './ElegirCarga';
 import { BuscarDestino } from './BuscarDestino';
 import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
@@ -93,17 +97,24 @@ export function PedirMoto({
   deudaPendiente,
   alPedir,
   servicio = 'moto',
+  vehiculoInicial,
   extras,
 }: {
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
   extras?: ReactNode;
   /** C-CARRO-PRUEBAS / C-ENVIOS: el mismo formulario pide Moto, Carro o un Envío. */
-  servicio?: 'moto' | 'carro' | 'envios';
+  servicio?: 'moto' | 'carro' | 'envios' | 'carga';
+  /** C-CARGA: el vehículo que tocó en la fila «Carga y mudanzas» (si vino de ahí). */
+  vehiculoInicial?: VehiculoCarga;
   deudaPendiente: { monto: number; moneda: string | null } | null;
   alPedir: (viajeId: string) => void;
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
+  // C-CARGA: Carga va por el MISMO formulario por pasos de Envíos, con vehículo y ayudantes.
+  const esCarga = servicio === 'carga';
+  const esEnvio = servicio === 'envios' || esCarga;
+  const tc = textosCargaPedir(idioma);
   // C-UN-VIAJE-UN-CONDUCTOR: la carrera activa que devolvió el servidor al no crear una repetida.
   const [carreraActiva, setCarreraActiva] = useState<CarreraActiva | null>(null);
   const textosRegalo = enIdioma(TEXTOS_REGALO, idioma);
@@ -133,6 +144,9 @@ export function PedirMoto({
       paqueteDescripcion: '',
       // C-ENVIO-TAMANO: sobre, pequeño, mediano o grande.
       paqueteTamano: 'pequeno',
+      // C-CARGA: el vehículo y cuántos ayudantes (texto, para el borrador).
+      vehiculoCarga: vehiculoInicial ?? 'pickup',
+      ayudantes: '0',
       paqueteValor: '',
       destinatarioNombre: '',
       destinatarioTelefono: '',
@@ -150,17 +164,29 @@ export function PedirMoto({
     alSalir: alSalirTelefono,
   });
   const { valores: v, cambiar } = b;
+  // C-CARGA: lo elegido (lo del borrador que ya no exista vuelve a la pick-up y a 0 ayudantes).
+  const vehiculoCarga: VehiculoCarga = esVehiculoCarga(v.vehiculoCarga)
+    ? v.vehiculoCarga
+    : 'pickup';
+  const nAyudantes = Math.max(0, Math.min(AYUDANTES_MAXIMOS, Number(v.ayudantes) || 0));
+  // Si llegó tocando un vehículo de la fila, ese queda elegido (aunque hubiera un borrador).
+  const vehiculoPuesto = useRef(false);
+  useEffect(() => {
+    if (!esCarga || !vehiculoInicial || vehiculoPuesto.current) return;
+    vehiculoPuesto.current = true;
+    if (v.vehiculoCarga !== vehiculoInicial) cambiar('vehiculoCarga', vehiculoInicial);
+  }, [esCarga, vehiculoInicial, v.vehiculoCarga, cambiar]);
   // C-VIAJE-TERCERO (borrador aprobado por Richard, 6 dic 2026): «Para mí ▾» arriba a la derecha, como
   // Uber. Solo en Moto y Carro; un envío ya tiene su «quién recibe».
-  const persona = servicio === 'envios' ? null : personaDelBorrador(v.tercero);
+  const persona = esEnvio ? null : personaDelBorrador(v.tercero);
   const quien = persona ? pila(persona.nombre) : '';
   const tpo = textosParaOtro(idioma);
   const [verParaQuien, setVerParaQuien] = useState(false);
   // C-FORMULARIO-POR-PASOS (24 nov 2026): Envíos va por pasos, como Uber Courier y Rappi: la ruta, el
   // paquete, quién lo recibe y el precio con el pago. Moto y Carro siguen en una sola pantalla (tres
   // toques: servicio, destino, pedir), que es su estándar.
-  const enPasos = servicio === 'envios';
-  const tp = enIdioma(TEXTOS_PASOS_ENVIO, idioma);
+  const enPasos = esEnvio;
+  const tp = esCarga ? textosPasosCarga(idioma) : enIdioma(TEXTOS_PASOS_ENVIO, idioma);
   const pasoEnv = pasoVigente(PASOS_ENVIO, v.pasoEnvio);
   const ver = (clave: string) => !enPasos || pasoEnv === clave;
   const pasoAntesEnvio = pasoAnterior(PASOS_ENVIO, pasoEnv);
@@ -324,11 +350,10 @@ export function PedirMoto({
     async (otraCategoria?: CategoriaViaje, conVuelta?: boolean) => {
       setError('');
       const vuelta =
-        (conVuelta ?? (idaVueltaEn !== '' && idaVueltaEn === claveRutaRef.current)) &&
-        servicio !== 'envios';
+        (conVuelta ?? (idaVueltaEn !== '' && idaVueltaEn === claveRutaRef.current)) && !esEnvio;
       if (!recogida) return setError(t.faltaOrigen);
       if (!destino || v.destino.trim().length < 3) return setError(t.faltaDestino);
-      const intermedias = servicio === 'envios' ? [] : paradasListas(paradas);
+      const intermedias = esEnvio ? [] : paradasListas(paradas);
       if (!intermedias) return setError(t.faltaParada);
       setTrabajando(true);
       try {
@@ -354,6 +379,8 @@ export function PedirMoto({
             ...(vuelta ? { idaVuelta: true } : {}),
             // C-RECARGO-NOCHE: una reserva se cotiza con SU hora (la tarifa nocturna depende de ella).
             ...(cuando ? { programadoPara: cuando } : {}),
+            // C-CARGA: el vehículo y los ayudantes.
+            ...(esCarga ? { vehiculo: vehiculoCarga, ayudantes: nAyudantes } : {}),
           },
         );
         setCotizacion(r.cotizacion);
@@ -386,6 +413,10 @@ export function PedirMoto({
       cambiar,
       idaVueltaEn,
       cuando,
+      esCarga,
+      esEnvio,
+      vehiculoCarga,
+      nAyudantes,
     ],
   );
 
@@ -454,7 +485,7 @@ export function PedirMoto({
     // aquí, junto al botón, antes de mandar nada.
     // C-METODO-PAGO-PANTALLA: todo lo que frena el pedido se dice DENTRO de «Método de pago», en
     // palabras; el pedido no sale hasta que se corrige.
-    if (servicio === 'envios') {
+    if (esEnvio) {
       // C-FORMULARIO-POR-PASOS: si algo de un paso anterior quedó mal, ese paso queda listo para
       // corregirlo al volver (con su error al lado de cada casilla).
       for (const clave of ['paquete', 'recibe'] as const)
@@ -490,11 +521,11 @@ export function PedirMoto({
         ...(pago.usarSaldo ? { usarSaldo: true } : {}),
         // C-PAGO-DIVIDIDO: la parte por Pago Móvil (el resto en efectivo).
         ...(pago.pagoMovilParte ? { pagoMovilParte: pago.pagoMovilParte } : {}),
-        ...(servicio === 'envios'
+        ...(esEnvio
           ? {
               paquete: {
                 descripcion: v.paqueteDescripcion,
-                tamano: v.paqueteTamano || 'pequeno',
+                tamano: esCarga ? 'grande' : v.paqueteTamano || 'pequeno',
                 valorDeclarado: textoAMonto(v.paqueteValor || '0', cotizacion.moneda),
                 destinatario: { nombre: v.destinatarioNombre, telefono: v.destinatarioTelefono },
                 sinProhibidos: v.sinProhibidos,
@@ -565,7 +596,7 @@ export function PedirMoto({
     setError('');
   };
   const intentado = useRef('');
-  const claveRuta = `${v.recogidaLat},${v.recogidaLng}>${v.destinoLat},${v.destinoLng}|${v.paradas}|${categoria}`;
+  const claveRuta = `${v.recogidaLat},${v.recogidaLng}>${v.destinoLat},${v.destinoLng}|${v.paradas}|${categoria}${esCarga ? `|${vehiculoCarga}|${nAyudantes}` : ''}`;
   useEffect(() => {
     claveRutaRef.current = claveRuta;
   }, [claveRuta]);
@@ -575,8 +606,9 @@ export function PedirMoto({
     intentado.current = claveRuta;
     void cotizar();
   }, [recogida, destino, cotizacion, trabajando, cobro, cotizar, claveRuta, leyendoCalle]);
-  const imagenServicio =
-    servicio === 'envios'
+  const imagenServicio = esCarga
+    ? (DIBUJO_CARGA.get(vehiculoCarga) ?? 0)
+    : esEnvio
       ? (IMG_NUEVO.servicios.envios ?? 0)
       : servicio === 'carro'
         ? (new Map(Object.entries(IMG_NUEVO.carros)).get(categoria) ??
@@ -595,11 +627,13 @@ export function PedirMoto({
     ? tpo.pedirPara(servicio === 'carro' ? (idioma === 'en' ? 'Car' : 'Carro') : 'Moto', quien)
     : cuando
       ? t.reservar
-      : servicio === 'envios'
-        ? tn.solicitarEnvio
-        : servicio === 'carro'
-          ? textoPedirViaje
-          : tn.solicitar(categoria);
+      : esCarga
+        ? tn.solicitarCarga
+        : servicio === 'envios'
+          ? tn.solicitarEnvio
+          : servicio === 'carro'
+            ? textoPedirViaje
+            : tn.solicitar(categoria);
   const textoBoton = sinDestino
     ? tn.eligeDestino
     : estadoBoton === 'pedir'
@@ -673,7 +707,7 @@ export function PedirMoto({
           </View>
         ) : null}
         {/* C-VIAJE-TERCERO: «Para mí ▾» arriba a la derecha (Moto y Carro). */}
-        {servicio !== 'envios' && ver('ruta') ? (
+        {!esEnvio && ver('ruta') ? (
           <ChipParaQuien persona={persona} idioma={idioma} alTocar={() => setVerParaQuien(true)} />
         ) : null}
         {/* El encabezado del servicio: dibujo, titular y una frase. */}
@@ -730,7 +764,7 @@ export function PedirMoto({
           <Tarjeta>
             <View testID="viaje-reservado" style={{ gap: 4 }}>
               <Text style={{ color: C.exito, fontWeight: '700', fontSize: 18 }}>
-                {servicio === 'envios' ? t.reservadoEnvio : t.reservado}
+                {esEnvio ? t.reservadoEnvio : t.reservado}
               </Text>
               <Text style={{ color: C.secundario }}>{t.reservadoAyuda}</Text>
               <Text style={{ color: '#666B73' }}>
@@ -820,11 +854,7 @@ export function PedirMoto({
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 13, color: COLOR.textoSuave, fontWeight: '600' }}>
-                    {servicio === 'envios'
-                      ? tn.entregarEn
-                      : persona
-                        ? tpo.llevarA(quien)
-                        : t.destino}
+                    {esEnvio ? tn.entregarEn : persona ? tpo.llevarA(quien) : t.destino}
                   </Text>
                   <Text
                     numberOfLines={1}
@@ -883,7 +913,7 @@ export function PedirMoto({
           </>
         ) : null}
         {/* C-VIAJE-PARADAS: paradas intermedias, antes de ver el precio (Moto y Carro). */}
-        {servicio !== 'envios' && destinoFijado ? (
+        {!esEnvio && destinoFijado ? (
           <EditorParadas
             paradas={paradas}
             cambiar={ponerParadas}
@@ -939,10 +969,8 @@ export function PedirMoto({
           {marcando ? (
             <PuntoExacto
               key={marcando}
-              tipo={
-                marcando === 'destino' ? 'destino' : servicio === 'envios' ? 'envio' : 'encuentro'
-              }
-              conApto={marcando === 'destino' && servicio === 'envios'}
+              tipo={marcando === 'destino' ? 'destino' : esEnvio ? 'envio' : 'encuentro'}
+              conApto={marcando === 'destino' && esEnvio}
               inicial={
                 marcando === 'recogida'
                   ? { punto: recogida, direccion: v.recogida, referencia: v.recogidaRef }
@@ -975,9 +1003,11 @@ export function PedirMoto({
           <Text style={{ fontSize: 18, fontWeight: '700', color: C.secundario, marginTop: 4 }}>
             {servicio === 'carro'
               ? tn.tipoCarro
-              : servicio === 'envios'
-                ? tn.tipoEnvio
-                : tn.tipoViaje}
+              : esCarga
+                ? tn.tipoCarga
+                : servicio === 'envios'
+                  ? tn.tipoEnvio
+                  : tn.tipoViaje}
           </Text>
         ) : null}
         {servicio === 'carro' && cotizacion && (cotizacion.opciones?.length ?? 0) > 1 ? (
@@ -1004,6 +1034,24 @@ export function PedirMoto({
               );
             })}
           </View>
+        ) : esCarga ? (
+          ver('paquete') ? (
+            <ElegirCarga
+              idioma={idioma}
+              vehiculo={vehiculoCarga}
+              ayudantes={nAyudantes}
+              opciones={cotizacion?.opcionesCarga ?? null}
+              moneda={cotizacion?.moneda ?? null}
+              alVehiculo={(x) => {
+                cambiar('vehiculoCarga', x);
+                setCotizacion(null);
+              }}
+              alAyudantes={(n) => {
+                cambiar('ayudantes', String(n));
+                setCotizacion(null);
+              }}
+            />
+          ) : null
         ) : servicio === 'envios' ? (
           ver('paquete') ? (
             <View style={{ gap: 6 }}>
@@ -1048,7 +1096,7 @@ export function PedirMoto({
         )}
 
         {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
-        {servicio !== 'envios' ? <CargaYMudanzas punto={recogida} /> : null}
+        {!esEnvio ? <CargaYMudanzas punto={recogida} /> : null}
 
         {cotizacion && recogida && destino && ver('pagar') ? (
           // C-MAPA-PRECIO-PEDIR: como Uber, DiDi e inDrive, el recorrido en un mapa pequeño junto al
@@ -1267,7 +1315,7 @@ export function PedirMoto({
         ) : null}
 
         {/* C-FOTO-RECOGIDA: invitación discreta si sale de una dirección guardada sin fotos. */}
-        {servicio !== 'envios' ? (
+        {!esEnvio ? (
           <InvitacionFotoEntrada
             cotizacion={cotizacion}
             lugares={lugares.lista}
@@ -1280,22 +1328,28 @@ export function PedirMoto({
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
             <Icono nombre="information-circle-outline" tamano={18} color={COLOR.textoSuave} />
             <Text style={{ color: '#666B73', flex: 1 }}>
-              {servicio === 'carro' ? t.avisoCarro : servicio === 'envios' ? t.avisoEnvio : t.casco}
+              {servicio === 'carro'
+                ? t.avisoCarro
+                : esCarga
+                  ? tc.aviso
+                  : servicio === 'envios'
+                    ? t.avisoEnvio
+                    : t.casco}
             </Text>
           </View>
         ) : null}
 
-        {servicio === 'envios' && pasoEnv === 'paquete' ? (
+        {esEnvio && pasoEnv === 'paquete' ? (
           <View style={{ gap: 4 }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: C.secundario, marginTop: 4 }}>
-              {tn.detalles}
+              {esCarga ? tc.detalles : tn.detalles}
             </Text>
             <Campo
-              etiqueta={t.paqueteQue}
+              etiqueta={esCarga ? tc.que : t.paqueteQue}
               value={v.paqueteDescripcion}
               onChangeText={(x) => cambiarEnvio('paqueteDescripcion', x)}
               returnKeyType="done"
-              placeholder={t.paqueteQueEjemplo}
+              placeholder={esCarga ? tc.queEjemplo : t.paqueteQueEjemplo}
               error={fallosEnvio.get('paqueteDescripcion')}
               testID="envio-que"
             />
@@ -1334,7 +1388,9 @@ export function PedirMoto({
                   <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>✓</Text>
                 ) : null}
               </View>
-              <Text style={{ flex: 1, color: C.secundario }}>{t.sinProhibidos}</Text>
+              <Text style={{ flex: 1, color: C.secundario }}>
+                {esCarga ? tc.sinProhibidos : t.sinProhibidos}
+              </Text>
             </Pressable>
             {fallosEnvio.get('sinProhibidos') ? (
               <Text style={{ color: COLOR.error, fontSize: 13 }} testID="envio-prohibidos-error">
@@ -1343,7 +1399,7 @@ export function PedirMoto({
             ) : null}
           </View>
         ) : null}
-        {servicio === 'envios' && pasoEnv === 'recibe' ? (
+        {esEnvio && pasoEnv === 'recibe' ? (
           <View style={{ gap: 4 }}>
             <Text style={{ color: '#666B73', marginBottom: 4 }}>{tp.recibeAyuda}</Text>
             <Campo
@@ -1577,7 +1633,7 @@ function TarjetaTipo({
 }
 
 /** C-INICIO-NUEVO: textos del borrador aprobado para Moto, Carro y Envíos. */
-function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios') {
+function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios' | 'carga') {
   const en = idioma === 'en';
   const heroes = new Map(
     Object.entries({
@@ -1590,6 +1646,9 @@ function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios')
       envios: en
         ? ['Send or receive what you need', 'Fast, safe and tracked']
         : ['Envía o recibe lo que necesites', 'Rápido, seguro y con seguimiento'],
+      carga: en
+        ? ['Cargo and moving', 'Pickup, van or truck, with helpers']
+        : ['Carga y mudanzas', 'Pick-up, van o camión, con ayudantes'],
     }),
   );
   const heroe = heroes.get(servicio) ?? [];
@@ -1621,6 +1680,8 @@ function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios')
       ? 'The time you scheduled is too soon. Go back and pick a later time, or choose “Now.”'
       : 'La hora que reservaste ya está muy cerca. Vuelve y elige otra hora, o «Ahora».',
     solicitarEnvio: en ? 'Request delivery' : 'Solicitar envío',
+    solicitarCarga: en ? 'Request vehicle' : 'Solicitar vehículo',
+    tipoCarga: en ? 'Vehicle and helpers' : 'Vehículo y ayudantes',
     solicitar: (c: CategoriaViaje) =>
       servicio === 'carro'
         ? c === 'xl'
@@ -1675,3 +1736,38 @@ const TEXTOS_PASOS_ENVIO = {
     recibeAyuda: 'They get a text with the delivery PIN and a link to follow the delivery.',
   },
 };
+
+/** C-CARGA: los títulos de los pasos y los textos de la carga (mismo formulario que Envíos). */
+function textosPasosCarga(idioma: Idioma) {
+  const base = enIdioma(TEXTOS_PASOS_ENVIO, idioma);
+  const en = idioma === 'en';
+  return {
+    ...base,
+    titulos: {
+      ...base.titulos,
+      paquete: en ? 'Vehicle and cargo' : 'Vehículo y carga',
+      recibe: en ? 'Who receives it?' : '¿Quién la recibe?',
+    },
+    faltaQue: en ? 'Tell us what you’re moving.' : 'Escribe qué vas a llevar.',
+    recibeAyuda: en
+      ? 'They get a text with the delivery PIN and a link to follow the vehicle. It can be you.'
+      : 'Le llega un mensaje de texto con el PIN de entrega y el enlace para seguir el vehículo. Puedes ser tú.',
+  };
+}
+
+function textosCargaPedir(idioma: Idioma) {
+  const en = idioma === 'en';
+  return {
+    detalles: en ? 'Your cargo' : 'Tu carga',
+    que: en ? 'What are you moving?' : '¿Qué vas a llevar?',
+    queEjemplo: en
+      ? 'For example: a fridge, a sofa and ten boxes'
+      : 'Por ejemplo: una nevera, un sofá y diez cajas',
+    sinProhibidos: en
+      ? 'I’m not moving anything prohibited (weapons, drugs, hazardous materials, animals)'
+      : 'No llevo nada prohibido (armas, drogas, materiales peligrosos, animales)',
+    aviso: en
+      ? 'The driver takes a photo of the cargo when loading it. Have it ready and tell them the floor and whether there’s an elevator.'
+      : 'El conductor toma una foto de la carga al recogerla. Tenla lista y dile el piso y si hay ascensor.',
+  };
+}

@@ -21,6 +21,9 @@ export const PAISES_PASAJEROS_ABRIBLES: ReadonlyMap<string, ReadonlySet<string>>
   // C-ENVIOS-POR-PAIS (16 nov 2026, piloto en vivo de El Vigía y Tucaní): Envíos de A a B (un paquete
   // en moto) por la MISMA compuerta, para el piloto en Venezuela. Estados Unidos sigue cerrado.
   ['envios', new Set(['VE', 'PE'])],
+  // C-CARGA (8 dic 2026, orden de Richard para la campaña): Carga (fletes y mudanzas) por la MISMA
+  // compuerta. Nace cerrada; Estados Unidos sigue cerrado.
+  ['carga', new Set(['VE', 'PE'])],
 ]);
 
 /**

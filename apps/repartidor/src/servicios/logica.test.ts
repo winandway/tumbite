@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { puedeConectar } from '../../../../packages/movil/src/serviciosLogica';
 import {
@@ -5,14 +7,17 @@ import {
   detalleServicio,
   franjaPausa,
   hayConectables,
+  iconoServicio,
   nombreServicio,
   ordenarServicios,
+  serviciosDelVehiculo,
   textoLlevando,
   textoTrasDesconectar,
   tituloLlevando,
   unirLista,
   type ServicioPanel,
 } from './logica';
+import { textosServicios } from './textos';
 
 // C-SERVICIOS-CONECTADOS (DRIVER.md §2 y §6): lo que dice el panel de servicios del Driver.
 const s = (
@@ -163,5 +168,89 @@ describe('la tarjeta dice con qué vehículo funciona el servicio', () => {
     });
     expect(detalleServicio(carro, 'es')).toBe('Usa tu Toyota Corolla');
     expect(detalleServicio(carro, 'en')).toBe('Use your Toyota Corolla');
+  });
+});
+
+/**
+ * C-CARGA (8 dic 2026) — todos los países. «Carga y mudanzas» en el panel de servicios del Driver:
+ * su nombre, lo que dice conectado, su ícono, su lugar en la lista y adónde lleva lo que falta.
+ */
+describe('C-CARGA en el panel de servicios', () => {
+  it('se llama «Carga y mudanzas» / «Cargo & moving», sin agregarle el vehículo', () => {
+    expect(nombreServicio(s('carga', 'conectado', { vehiculo: 'carro' }), 'es')).toBe(
+      'Carga y mudanzas',
+    );
+    expect(nombreServicio(s('carga', 'conectado'), 'en')).toBe('Cargo & moving');
+  });
+
+  it('conectado dice que espera cargas', () => {
+    expect(detalleServicio(s('carga', 'conectado'), 'es')).toBe('Esperando cargas');
+    expect(detalleServicio(s('carga', 'conectado'), 'en')).toBe('Waiting for cargo jobs');
+  });
+
+  it('el aviso al desconectar concuerda («Carga y mudanzas desconectadas» / «is offline»)', () => {
+    const es = textosServicios('es');
+    const en = textosServicios('en');
+    expect(es.avisoTitulo('Carga y mudanzas', 'carga')).toBe('Carga y mudanzas desconectadas.');
+    expect(en.avisoTitulo('Cargo & moving', 'carga')).toBe('Cargo & moving is offline.');
+  });
+
+  it('va después de Carro en la lista y su paso de vehículo abre «Agrega tu vehículo»', () => {
+    expect(
+      ordenarServicios([
+        s('envios', 'conectado'),
+        s('carga', 'conectado'),
+        s('carro', 'conectado'),
+      ]).map((x) => x.servicioId),
+    ).toEqual(['carro', 'carga', 'envios']);
+    expect(destinoDePaso('carga', 'registro', 'vehiculo')).toBe('agregar-vehiculo');
+  });
+
+  it('lleva su propio dibujo (el camión del cliente) y un ícono de respaldo de camión', () => {
+    expect(iconoServicio('carga')).toBe('bus-outline');
+    const icono = readFileSync(join(import.meta.dirname, 'IconoServicio.tsx'), 'utf8');
+    expect(icono).toMatch(/\['carga', carga\]/);
+  });
+});
+
+describe('C-CARGA: para qué sirve cada vehículo en «Mi perfil»', () => {
+  const todos = [
+    s('moto', 'conectado'),
+    s('carro', 'conectado'),
+    s('carga', 'conectado'),
+    s('comida', 'conectado'),
+    s('envios', 'conectado'),
+  ];
+  const ids = (tipo: string, carroceria?: string) =>
+    serviciosDelVehiculo(todos, tipo, carroceria).map((x) => x.servicioId);
+  it('una moto nunca dice Carro ni Carga', () => {
+    expect(ids('moto')).toEqual(['moto', 'comida', 'envios']);
+  });
+  it('un auto no dice Carga; un camión no dice Carro; una van dice los dos', () => {
+    expect(ids('carro', 'auto')).toEqual(['carro', 'comida', 'envios']);
+    expect(ids('carro')).toEqual(['carro', 'comida', 'envios']);
+    expect(ids('carro', 'camion_350')).toEqual(['carga', 'comida', 'envios']);
+    expect(ids('carro', 'van')).toEqual(['carro', 'carga', 'comida', 'envios']);
+    expect(ids('carro', 'pickup_doble')).toEqual(['carro', 'carga', 'comida', 'envios']);
+  });
+  it('bicicleta, scooter y a pie: solo Comida y Envíos', () => {
+    expect(ids('bicicleta')).toEqual(['comida', 'envios']);
+  });
+});
+
+describe('C-CARGA: sin vehículo de carga se dice qué falta (nunca «en revisión» a secas)', () => {
+  it('la tarjeta dice que hace falta una pick-up, van o camión', () => {
+    const sin = s('carga', 'en_revision', { motivo: 'vehiculo_incompatible' });
+    expect(detalleServicio(sin, 'es')).toBe('Necesitas una pick-up, van o camión');
+    expect(detalleServicio(sin, 'en')).toBe('You need a pickup, van, or truck');
+    // Si tiene otro vehículo que sí sirve, se le dice cuál (C-CAMBIAR-VEHICULO).
+    const conOtro = { ...sin, cambiarA: { id: 'v2', nombre: 'Ford F-350', tipo: 'carro' } };
+    expect(detalleServicio(conOtro, 'es')).toBe('Usa tu Ford F-350');
+  });
+  it('«Agregar un servicio» ofrece agregar el vehículo de carga en un toque', () => {
+    const f = readFileSync(join(import.meta.dirname, 'AgregarServicio.tsx'), 'utf8');
+    expect(f).toContain('testID="carga-sin-vehiculo"');
+    expect(f).toContain("setAbierto('agregar-vehiculo')");
+    expect(f).toContain('t.agregaVehiculoCarga');
   });
 });

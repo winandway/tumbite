@@ -96,9 +96,10 @@ describe('catálogo de servicios (GET /datos/servicios)', () => {
     );
     expect(por.get('comida')).toMatchObject({ estado: 'disponible', accion: 'abrir' });
     // Licores y Más también están en el catálogo (inicio «como los grandes», 18 oct 2026).
-    for (const id of ['moto', 'carro', 'mercado', 'envios', 'farmacia', 'licores', 'mas'])
+    // C-CARGA (8 dic 2026): Carga y mudanzas también, cerrada hasta abrirla en la ciudad.
+    for (const id of ['moto', 'carro', 'mercado', 'envios', 'carga', 'farmacia', 'licores', 'mas'])
       expect(por.get(id)?.accion).toBe('muy_pronto');
-    expect(r.datos.servicios).toHaveLength(8);
+    expect(r.datos.servicios).toHaveLength(9);
   });
 
   it('fuera de una zona activa nada se abre', async () => {

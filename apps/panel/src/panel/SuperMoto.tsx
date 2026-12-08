@@ -32,6 +32,7 @@ import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { CrucesDocumento } from './CrucesDocumento';
 import { EdadesPais } from './EdadesPais';
 import { type DatosDocumentoFicha, FechaNacimientoFicha } from './FechaNacimientoFicha';
+import { lineasTarifaCarga } from './tarifaCarga';
 import {
   T_ESTADOS_VEHICULO,
   T_TIPOS_VEHICULO,
@@ -58,6 +59,7 @@ const T = {
       moto: 'Moto',
       carro: 'Carro',
       envios: 'Envíos',
+      carga: 'Carga y mudanzas',
       comida: 'Comida',
     } as Record<string, string>,
     // C-COMIDA-CIUDAD (13 nov 2026): Comida se abre con el mismo paso.
@@ -333,6 +335,7 @@ const T = {
       moto: 'Moto',
       carro: 'Car',
       envios: 'Courier',
+      carga: 'Cargo & moving',
       comida: 'Food',
     } as Record<string, string>,
     usarElVigiaComida: 'Use El Vigía test city',
@@ -628,7 +631,10 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   const [enviando, setEnviando] = useState(false);
   const v = b.valores;
   const servicio =
-    v.servicio === 'carro' || v.servicio === 'envios' || v.servicio === 'comida'
+    v.servicio === 'carro' ||
+    v.servicio === 'envios' ||
+    v.servicio === 'carga' ||
+    v.servicio === 'comida'
       ? v.servicio
       : 'moto';
   const comida = servicio === 'comida';
@@ -741,7 +747,7 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       <label>
         {t.servicio}
         <select value={servicio} onChange={(e) => b.cambiar('servicio', e.target.value)}>
-          {(['moto', 'carro', 'envios', 'comida'] as const).map((s) => (
+          {(['moto', 'carro', 'envios', 'carga', 'comida'] as const).map((s) => (
             <option key={s} value={s}>
               {enPalabras(t.nombresServicio, s)}
             </option>
@@ -886,6 +892,16 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
                 </div>
               </li>
             ))}
+            {servicio === 'carga'
+              ? // C-CARGA: la pick-up es la base; cada vehículo por su factor, y cada ayudante.
+                lineasTarifaCarga({ ...deMercado, moneda: 'USD' }, idioma).map((linea) => (
+                  <li key={linea} data-testid="carga-tarifa-mercado">
+                    <div className="lista-texto">
+                      <span>{linea}</span>
+                    </div>
+                  </li>
+                ))
+              : null}
           </ul>
         </div>
       ) : (
