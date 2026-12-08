@@ -519,7 +519,15 @@ export async function codigoPara(
   campo = 'codigo',
 ) {
   const c = await resolverCodigo(db, escrito);
-  if (!c) throw new ErrorDatos('Ese código no existe.', campo, 404);
+  if (!c)
+    throw new ErrorDatos(
+      // C-CELULAR-TRABADOS: al registrarse, la gente se quedaba parada en esta casilla sin saber que es opcional.
+      campo === 'invitacion'
+        ? 'Ese código no existe. Si no tienes uno, deja esa casilla vacía y sigue.'
+        : 'Ese código no existe.',
+      campo,
+      404,
+    );
   if (rol === 'repartidor' && c.rol !== 'repartidor')
     throw new ErrorDatos(
       'Ese código es de un cliente. Pídele su código a tu Gerente de Zona o a otro conductor.',

@@ -25,6 +25,7 @@ import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { rutaSuperadmin } from '../superadmin';
 import { cuentaDelTicket } from '../cuentaDelTicket';
 import { LARGO_MAXIMO_REDACCION, mejorarRedaccion } from '../mejorarRedaccion';
+import { pideAyudaCelular, respuestaAyudaCelular } from '../ayudaCelular';
 import {
   accesoDe,
   alcancePedidosDe,
@@ -114,6 +115,30 @@ async function enlaceAdmin(env: Env, ticketId: string): Promise<string> {
   return ruta ? `${SITIO}/panel/${ruta}/tickets/${ticketId}` : `${SITIO}/panel`;
 }
 
+/** Si el caso es «no puedo confirmar mi celular», guarda la respuesta y lo deja respondido. */
+async function contestarSiEsDelCelular(db: D1Database, ticketId: string, t: NuevoTicket) {
+  if (!['soporte', 'queja'].includes(t.tipo) || t.pedidoId || !pideAyudaCelular(t.mensaje))
+    return null;
+  // Sin sesión no se mira ninguna cuenta: así nadie averigua datos de un correo ajeno.
+  const cuenta = t.usuarioId
+    ? await db
+        .prepare('SELECT telefono_verificado_en AS en FROM usuarios WHERE id = ?')
+        .bind(t.usuarioId)
+        .first<{ en: string | null }>()
+    : null;
+  const texto = respuestaAyudaCelular(t.idioma === 'en' ? 'en' : 'es', Boolean(cuenta?.en));
+  await db.batch([
+    db
+      .prepare(
+        // Un segundo después: la respuesta siempre va debajo de la pregunta.
+        "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto, creado_en) VALUES (?, ?, 'equipo', ?, datetime('now', '+1 second'))",
+      )
+      .bind(nuevoId(), ticketId, texto),
+    db.prepare("UPDATE tickets SET estado = 'respondido' WHERE id = ?").bind(ticketId),
+  ]);
+  return texto;
+}
+
 /** Crea el ticket con su primer mensaje y avisa a los dos lados. Nunca deja el envío a medias. */
 export async function crearTicket(
   env: Env,
@@ -157,12 +182,16 @@ export async function crearTicket(
     ...(junto?.(id) ?? []),
   ]);
 
+  // C-CELULAR-RESPUESTA-SOLA: el caso del celular se contesta al momento.
+  const sola = await contestarSiEsDelCelular(db, id, t);
+
   const en = t.idioma === 'en';
   const enlace = enlacePublico(codigo);
   const confirmacion = [
     en ? `Hi ${t.nombre},` : `Hola, ${t.nombre}.`,
     '',
-    t.intro ??
+    sola ??
+      t.intro ??
       (en
         ? 'We received your message and we’ll reply soon.'
         : 'Recibimos tu mensaje y te respondemos pronto.'),
@@ -192,6 +221,7 @@ export async function crearTicket(
     '',
     t.mensaje,
     '',
+    sola ? `Ya se le contestó al momento:\n${sola}\n` : '',
     `Responder en el superadmin: ${admin}`,
   ]
     .filter((x, i, xs) => x !== '' || xs[i - 1] !== '')

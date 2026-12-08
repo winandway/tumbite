@@ -420,7 +420,7 @@ describe('C-CODIGO-LLEGA · el enlace para verificar y el envío a todos', () =>
     );
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(llamadas).toEqual([
-      { para: '13055551000', plantilla: 'divoox_confirmar_cuenta', boton: 'app' },
+      { para: '13055551000', plantilla: 'divoox_confirmar_cuenta', boton: 'app/account' },
     ]);
   });
 
@@ -437,7 +437,7 @@ describe('C-CODIGO-LLEGA · el enlace para verificar y el envío a todos', () =>
     );
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(llamadas).toEqual([
-      { para: '13055551000', plantilla: 'divoox_verificar_celular', boton: 'app' },
+      { para: '13055551000', plantilla: 'divoox_verificar_celular', boton: 'app/account' },
     ]);
     // Dos veces en 24 horas, no.
     const otra = await m.llamar(

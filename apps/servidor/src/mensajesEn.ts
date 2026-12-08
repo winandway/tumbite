@@ -984,6 +984,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Ese código no existe.', 'That code doesn’t exist.'],
   [
+    'Ese código no existe. Si no tienes uno, deja esa casilla vacía y sigue.',
+    'That code doesn’t exist. If you don’t have one, leave that box empty and continue.',
+  ],
+  [
     'Solo el dueño puede cambiar los datos del restaurante.',
     'Only the owner can change the restaurant’s details.',
   ],

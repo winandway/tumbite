@@ -84,7 +84,9 @@ export async function guardarAjustesVerificar(db: D1Database, a: AjustesVerifica
 }
 
 export type RolVerificar = 'cliente' | 'repartidor';
-export const finalEnlaceDe = (rol: string) => (rol === 'repartidor' ? 'driver' : 'app');
+export const finalEnlaceDe = (rol: string) =>
+  // C-CELULAR-TRABADOS: «/app» abría la portada de la app, sin la pantalla del código. «Mi cuenta» sí la pide.
+  rol === 'repartidor' ? 'driver' : 'app/account';
 
 /**
  * Quién puede recibirlo: cuenta activa de cliente o conductor, con celular y sin confirmarlo, que no
