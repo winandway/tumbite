@@ -943,6 +943,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-suv",
+  "titulo": "Pedir una Camioneta para hasta seis personas",
+  "resumen": "Elige Camioneta en «Elige tu carro» cuando van hasta seis personas o llevan más equipaje: ves su precio fijo antes de pedir.",
+  "preguntas": [
+   "¿Cómo pido un carro para seis personas?",
+   "¿Qué diferencia hay entre Carro y Camioneta?",
+   "¿Por qué no me aparece Camioneta?"
+  ],
+  "pasos": [
+   "Abre Viajes y escribe tu destino.",
+   "Toca «Ver precio».",
+   "En «Elige tu carro», toca «Camioneta».",
+   "Revisa el precio y la forma de pago, y toca «Pedir Camioneta»."
+  ],
+  "cuerpo": "Camioneta es el viaje grande de Divoox Carro: te lleva una camioneta de pasajeros o una van con seis plazas o más, aprobada por nuestro equipo. Aparece en «Elige tu carro» en las ciudades que la tienen, junto a Carro y las demás categorías, cada una con su precio para el mismo recorrido. Si en tu ciudad no aparece, todavía no está disponible ahí. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. Cuesta algo más que Carro porque lleva a más personas. Cuando un conductor acepta, ves su camioneta con el color, las plazas y la placa, y en cuántos minutos llega."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/cargo-and-moving",
   "titulo": "Carga y mudanzas: pide que te avisemos",
   "resumen": "Al pedir Moto o Carro ves la pick-up, la van y los camiones. Tocas el que te interesa y te avisamos cuando llegue a tu zona.",
@@ -2103,6 +2121,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Con todas las paradas hechas, lleva a tu pasajero al destino y desliza «Desliza para terminar el viaje»."
   ],
   "cuerpo": "Un pasajero puede agregar paradas al pedir o con el viaje en marcha. La oferta te dice cuántas son y dónde quedan, y lo que ganas ya cuenta todo el recorrido. Con el viaje en curso, la app te lleva a la parada que sigue. Al llegar deslizas la barra «Desliza al llegar a la parada» (tienes que estar ahí) y corre la espera gratis. Si tu pasajero se tarda más, la espera se cobra por minuto y se suma a lo que cobras al terminar. Cuando vuelve, deslizas la barra «Desliza para seguir el viaje». Si tu pasajero ya no quiere parar, toca «Saltar parada» dos veces. El precio se recalcula y nunca sube por saltarla. Mientras quede una parada por hacer, la app no te deja terminar el viaje. Si el pasajero agrega o quita una parada en el camino, te llega un aviso y la pantalla te muestra la ruta nueva. La comisión se ajusta sola al precio nuevo. Cuando hay tarifa dinámica en tu ciudad, la oferta lo dice con su multiplicador. Ya está incluida en lo que ganas."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-suv-van-truck",
+  "titulo": "Registrar tu camioneta, van o camión",
+  "resumen": "Al registrar tu vehículo eliges si es auto, camioneta de pasajeros, van, pick-up o camión, y cuántas plazas tiene para pasajeros.",
+  "preguntas": [
+   "¿Cómo registro mi camioneta en Divoox Driver?",
+   "¿Cuántas plazas pongo si mi camioneta tiene tres filas?",
+   "¿Puedo registrar un camión o una pick-up?",
+   "¿Qué hago si mi camioneta quedó registrada como auto?"
+  ],
+  "pasos": [
+   "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para registrar uno nuevo.",
+   "Elige el tipo: camioneta de pasajeros, van, pick-up o camión.",
+   "Elige sus plazas para pasajeros, sin contarte a ti.",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Sube los papeles y las fotos, y envíalos a revisión."
+  ],
+  "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, la póliza, la que cubre a los pasajeros donde tu país la pide, y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. La app te avisa apenas abramos los envíos de carga en tu ciudad. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
  },
  {
   "idioma": "es",
@@ -3995,6 +4033,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/ride-suv",
+  "titulo": "Request an SUV for up to six people",
+  "resumen": "Choose SUV under “Choose your car” when up to six people ride or you carry more luggage: you see its fixed price before you request.",
+  "preguntas": [
+   "How do I request a car for six people?",
+   "What’s the difference between Car and SUV?",
+   "Why don’t I see SUV?"
+  ],
+  "pasos": [
+   "Open Rides and enter your destination.",
+   "Tap “See price.”",
+   "Under “Choose your car,” tap “SUV.”",
+   "Check the price and how you pay, and tap “Request SUV.”"
+  ],
+  "cuerpo": "SUV is the large ride of Divoox Car: a passenger SUV or van with six or more seats, approved by our team, takes you. It shows up under “Choose your car” in cities that offer it, next to Car and the other categories, each with its price for the same route. If you don’t see it, it isn’t available in your city yet. The price is fixed: you see it before you request and it doesn’t change with traffic. It costs a bit more than Car because it carries more people. When a driver accepts, you see their SUV with its color, seats, and plate, and how many minutes away it is."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/cargo-and-moving",
   "titulo": "Cargo and moving: ask us to notify you",
   "resumen": "When you request a Moto or a Car you can see the pickup, the van and the trucks. Tap the one you need and we will let you know when it reaches your area.",
@@ -5150,6 +5206,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "With every stop done, take your rider to the destination and slide “Slide to end the ride.”"
   ],
   "cuerpo": "A rider can add stops when requesting or with the ride underway. The offer tells you how many there are and where, and what you earn already counts the whole trip. With the ride in progress, the app takes you to the next stop. When you get there, slide the bar “Slide when you reach the stop” (you have to be there) and the free wait starts. If your rider takes longer, wait time is charged per minute and added to what you collect at the end. When they’re back, slide the bar “Slide to continue the ride.” If your rider no longer wants to stop, tap “Skip stop” twice. The price is recalculated and never goes up for skipping it. While there’s a stop left to make, the app won’t let you end the ride. If the rider adds or removes a stop along the way, you get a notification and the screen shows the new route. The commission adjusts on its own to the new price. When there’s dynamic pricing in your city, the offer says so with its multiplier. It’s already included in what you earn."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-suv-van-truck",
+  "titulo": "Register your SUV, van, or truck",
+  "resumen": "When you register your vehicle you choose whether it’s a car, SUV, van, pickup, or truck, and how many passenger seats it has.",
+  "preguntas": [
+   "How do I register my SUV in Divoox Driver?",
+   "How many seats do I choose if my SUV has three rows?",
+   "Can I register a truck or a pickup?",
+   "What do I do if my SUV was registered as a car?"
+  ],
+  "pasos": [
+   "In Divoox Driver, tap “Account” and open your vehicle to register a new one.",
+   "Choose the type: SUV, van, pickup, or truck.",
+   "Choose its passenger seats, not counting you.",
+   "Enter the make, model, year, color, and license plate.",
+   "Upload the documents and photos, and send them for review."
+  ],
+  "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. The app lets you know as soon as cargo deliveries open in your city. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
  },
  {
   "idioma": "en",

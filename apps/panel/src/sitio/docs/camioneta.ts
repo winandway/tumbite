@@ -12,7 +12,7 @@ import type { Captura, Guia } from './guias';
  * capturas: entran en Docs SOLO cuando `CAMIONETA_PUBLICADA` es true; `camioneta.test.ts` se pone en
  * rojo si las capturas ya existen y la guía sigue sin publicar, o si se publica sin ellas.
  */
-export const CAMIONETA_PUBLICADA = false;
+export const CAMIONETA_PUBLICADA = true;
 
 /** Los nombres de las capturas de cada guía, en su orden. */
 export const CAPTURAS_CAMIONETA = {

@@ -688,11 +688,7 @@ export function AgregarVehiculo({
                       gap: 2,
                     }}
                   >
-                    <Text
-                      style={{ fontFamily: FUENTE.tituloMedio, fontSize: 14 }}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                    >
+                    <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 14 }}>
                       {etiquetaCarroceria(c, idioma)}
                     </Text>
                     <Text style={[LETRA.secundario, { fontSize: 12 }]} numberOfLines={2}>

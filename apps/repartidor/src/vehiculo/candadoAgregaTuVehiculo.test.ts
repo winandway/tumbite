@@ -154,6 +154,14 @@ describe('tipos y fotos del recorrido', () => {
 describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => {
   const agregar = leer('vehiculo/AgregarVehiculo.tsx');
 
+  // 7 dic 2026: en la captura salían cortados («Camioneta de pa…», «Camión de muda…»).
+  it('el nombre de cada carrocería se lee entero: baja a dos renglones, nunca se corta', () => {
+    const i = agregar.indexOf('testID="vehiculo-carrocerias"');
+    const titulo = agregar.slice(i, agregar.indexOf('{ayudaCarroceria(c, idioma)}', i));
+    expect(titulo).toContain('{etiquetaCarroceria(c, idioma)}\n');
+    expect(titulo).not.toContain('numberOfLines={1}');
+  });
+
   it('las ocho carrocerías se ofrecen siempre dentro de Carro, sin quitar las cinco tarjetas', () => {
     expect(carroceriasDelCarro()).toEqual([
       'auto',
