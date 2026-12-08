@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-FOTO-ES-VEHICULO — la foto del vehículo tiene que mostrar el vehículo (7 dic 2026, todos los países)
+
+- **Qué se rompió:** un conductor de Puerto Ordaz subió como «foto de la moto» la captura de la tienda de apps y el equipo la aprobó. El frente, el lado y el interior del vehículo no pasaban por la IA (solo la placa y el título).
+- **Qué se hizo:** `mirarFotoVehiculo` (en `verificacionIa.ts`, mismo modelo, mismo tope diario y mismo permiso de la IA que la placa) dice qué muestra la foto: moto, carro, interior, placa, documento, pantalla u otra cosa. `subirDocumentoVehiculo` la mira ANTES de guardarla: si con seguridad (80 o más) NO es lo esperado, responde 422 con código `foto_no_es_vehiculo` y el motivo en palabras (en inglés para EE. UU.); la app Driver y Camila ya muestran ese mensaje. A la tercera vez (`FRENADAS_ANTES_DE_PASAR`, tabla `vehiculo_fotos_frenadas`) entra igual y queda en rojo para el equipo. Lo que vio se guarda en `vehiculo_documentos.ia_que` e `ia_confianza`, y la ficha del superadmin lo dice («Ve una captura o una pantalla, no el vehículo»).
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/fotoEsVehiculo.test.ts` y el bloque C-FOTO-ES-VEHICULO de `apps/panel/src/panel/KycSimple.test.tsx`.
+- **Qué NO tocar:** la IA nunca rechaza en definitiva ni tranca para siempre (C-VERIFICACION-IA): no quitar el paso a la tercera. Sin permiso de la IA, sin llave o con el tope gastado, la foto entra como siempre. Un vehículo viejo, oscuro o borroso que se reconoce NO se frena (lo dice el mensaje al modelo).
+
 ## C-CARGA-SE-VE · pick-up, van y camiones a la vista al pedir Moto o Carro (7 dic 2026, orden de Richard) — todos los países · Divoox, servidor y Docs
 
 - **Qué pedía Richard:** los camiones llegan después, pero tiene que verse que ese servicio viene.

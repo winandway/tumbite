@@ -2113,6 +2113,23 @@ export const MENSAJES_EN = new Map<string, string>([
     'This vehicle is already under review or approved, so it can’t be edited.',
   ],
   ['Este vehículo no acepta documentos nuevos.', 'This vehicle can’t take new documents.'],
+  // C-FOTO-ES-VEHICULO
+  [
+    'Esa foto parece una captura o la foto de una pantalla. Tómale la foto a tu vehículo de verdad, con la cámara.',
+    'That photo looks like a screenshot or a picture of a screen. Take the photo of your actual vehicle with the camera.',
+  ],
+  [
+    'Esa foto no parece el interior de tu vehículo. Abre la puerta y toma los asientos y el tablero.',
+    'That photo doesn’t look like the inside of your vehicle. Open the door and take the seats and the dashboard.',
+  ],
+  [
+    'Esa foto no parece un carro. Tómale la foto a tu carro entero, con la cámara.',
+    'That photo doesn’t look like a car. Take a photo of your whole car with the camera.',
+  ],
+  [
+    'Esa foto no parece una moto. Tómale la foto a tu moto entera, con la cámara.',
+    'That photo doesn’t look like a motorcycle. Take a photo of your whole motorcycle with the camera.',
+  ],
   ['Elige qué documento estás subiendo.', 'Choose which document you’re uploading.'],
   ['El archivo pesa demasiado. El máximo es 5 MB.', 'The file is too large. The maximum is 5 MB.'],
   ['No llegó ningún archivo.', 'No file was received.'],
