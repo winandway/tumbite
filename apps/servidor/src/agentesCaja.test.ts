@@ -313,6 +313,7 @@ describe('C-AGENTE-DOBLE-FIRMA: un fondo grande necesita la firma de otra person
       concepto: 'fondo',
       monto: 60_000,
       comprobante: 'TRF-GRANDE-1',
+      captura: await m.capturaFondo(a.id),
     });
     expect(grande.estado).toBe(202);
     expect(grande.datos.agente.fondo).toBe(0);
@@ -339,6 +340,7 @@ describe('C-AGENTE-DOBLE-FIRMA: un fondo grande necesita la firma de otra person
           concepto: 'fondo',
           monto: 60_000,
           comprobante: 'TRF-GRANDE-1',
+          captura: await m.capturaFondo(a.id),
         })
       ).estado,
     ).toBe(409);

@@ -4,7 +4,7 @@ import { rutaSuperadmin } from './rutaSuperadmin';
 import type { Page } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
 import { sqlLocal } from './sqlLocal';
-import { SQL_TASA_EJEMPLO } from './tasaEjemplo';
+import { SQL_TASA_EJEMPLO, TASA_EJEMPLO } from './tasaEjemplo';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): el Agente Divoox en las pantallas de verdad, de punta a punta.
@@ -188,15 +188,30 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(bienvenida, 'super-bienvenida');
     const sobra = await sp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra).toBeLessThanOrEqual(0);
-    // Le anota el fondo: 200 dólares transferidos por fuera.
+    // C-CARGAR-SALDO-GERENTE: «Cargar saldo», el botón rojo de su fila, abre el formulario con «Le
+    // transferí fondo» ya elegido. Le carga 200 dólares: en Venezuela pagados en bolívares (la
+    // conversión con la tasa del día a la vista); en Estados Unidos, en dólares.
     await sp
       .getByTestId('agentes-tabla')
       .locator('tr', { hasText: C.agente })
-      .getByRole('button')
+      .getByRole('button', { name: idioma === 'es' ? 'Cargar saldo' : 'Load balance' })
       .click();
     const libro = sp.getByTestId('agente-libro');
-    await libro.locator('input[type="number"]').fill('200');
-    await libro.locator('input:not([type="number"])').first().fill('TRF-0001');
+    await expect(libro.locator('select')).toHaveValue('fondo');
+    if (idioma === 'es') {
+      await libro.getByTestId('agente-libro-en-bs').check();
+      await libro.getByTestId('agente-libro-bolivares').fill(String(200 * TASA_EJEMPLO));
+      await expect(libro.getByTestId('agente-libro-conversion')).toContainText('$200.00');
+      await libro.getByLabel('Referencia del pago móvil o de la transferencia').fill('PM-0001');
+    } else {
+      await libro.getByLabel('Amount (dollars)').fill('200');
+      await libro.getByLabel('Receipt (transfer or receipt reference)').fill('TRF-0001');
+    }
+    // C-CAJA-GERENTE: todo envío de Divoox lleva la captura del pago (sin ella no se anota).
+    await libro
+      .getByTestId('agente-libro-captura')
+      .setInputFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', `comprobante-pago-${idioma}.jpg`));
+    await foto(libro, 'super-cargar-saldo');
     await libro.locator('button[type="submit"]').click();
     await expect(sp.getByTestId('agente-libro-confirmar')).toBeVisible();
     await foto(libro, 'super-fondo');
@@ -478,6 +493,17 @@ for (const idioma of ['es', 'en'] as const) {
       expect(sobra375, `${nombre} se desborda a 375 px`).toBeLessThanOrEqual(0);
       await foto(pa, foto375);
     }
+    // C-CAJA-GERENTE: en «Retiros» el Gerente ve el dinero de Divoox que tiene en la mano.
+    await pa
+      .locator('.agente-pestanas')
+      .getByRole('button', { name: idioma === 'es' ? 'Retiros' : 'Payouts' })
+      .click();
+    const enMano = pa.getByTestId('agente-en-mano');
+    await expect(enMano).toBeVisible({ timeout: 30_000 });
+    await expect(enMano).toContainText(
+      idioma === 'es' ? 'Dinero de Divoox en tu mano' : 'Divoox money on hand',
+    );
+    await foto(pa, 'agente-en-mano');
     await pa
       .locator('.agente-pestanas')
       .getByRole('button', { name: idioma === 'es' ? 'Inicio' : 'Home' })
@@ -525,7 +551,7 @@ for (const idioma of ['es', 'en'] as const) {
     await sp
       .getByTestId('agentes-tabla')
       .locator('tr', { hasText: C.agente })
-      .getByRole('button')
+      .getByRole('button', { name: idioma === 'es' ? 'Abrir' : 'Open' })
       .click();
     const conc = sp.getByTestId('agente-conciliacion');
     await expect(conc).toContainText(`$${((20_000 - pagado) / 100).toFixed(2)}`);
@@ -536,6 +562,15 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(cajaEquipo).toContainText('$1.00');
     await expect(cajaEquipo).not.toContainText(idioma === 'es' ? 'Sin definir' : 'Not set');
     await foto(cajaEquipo, 'super-caja');
+    // C-CAJA-GERENTE: la caja del Gerente para el equipo: lo enviado con su captura, lo pagado y lo
+    // que debe tener en la mano.
+    const cajaGerente = sp.getByTestId('caja-gerente');
+    await expect(cajaGerente.getByTestId('caja-gerente-totales')).toContainText('$200.00');
+    await expect(cajaGerente.getByTestId('caja-gerente-envios')).toContainText(
+      idioma === 'es' ? 'Ver captura' : 'View screenshot',
+    );
+    await cajaGerente.scrollIntoViewIfNeeded();
+    await foto(cajaGerente, 'super-caja-gerente');
     await expect(sp.getByTestId('agente-historial').locator('tbody tr')).toHaveCount(3);
 
     // ── Salir cierra de verdad la sesión del agente. ──

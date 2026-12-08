@@ -962,14 +962,14 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
   const { results } = await db
     .prepare(
       `SELECT * FROM (
-         SELECT 'pago' AS tipo, c.id, c.monto, c.ref_monto, c.pagado_en AS cuando, u.nombre, '' AS concepto, '' AS motivo
+         SELECT 'pago' AS tipo, c.id, c.monto, c.ref_monto, c.pagado_en AS cuando, u.nombre, '' AS concepto, '' AS motivo, NULL AS captura
            FROM cobros_efectivo c JOIN usuarios u ON u.id = c.conductor_id WHERE c.agente_id = ?1 AND c.estado = 'pagado'
          UNION ALL
          SELECT CASE WHEN EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id) THEN 'venta_anulada' ELSE 'venta' END,
-                v.id, v.monto, v.ref_monto, v.creado_en, u.nombre, v.medio, ''
+                v.id, v.monto, v.ref_monto, v.creado_en, u.nombre, v.medio, '', NULL
            FROM ventas_saldo_agente v JOIN usuarios u ON u.id = v.conductor_id WHERE v.agente_id = ?1
          UNION ALL
-         SELECT l.cuenta, l.id, l.monto, NULL, l.creado_en, '', l.concepto, l.motivo
+         SELECT l.cuenta, l.id, l.monto, l.bolivares, l.creado_en, '', l.concepto, l.motivo, l.captura
            FROM agente_libro l WHERE l.agente_id = ?1 AND l.concepto NOT IN ('pago_conductor', 'venta_saldo', 'venta_anulada')
        ) ORDER BY cuando DESC LIMIT 100`,
     )
@@ -983,6 +983,7 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
       nombre: string;
       concepto: string;
       motivo: string;
+      captura: string | null;
     }>();
   const ahora = Date.now();
   const esVenta = (t: string) => t === 'venta' || t === 'venta_anulada';
@@ -1006,10 +1007,25 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
     conductor: r.nombre ? (corto ? nombreCorto(r.nombre) : r.nombre) : '',
     concepto: esVenta(r.tipo) ? '' : r.concepto,
     motivo: r.motivo,
+    // C-CARGAR-SALDO-GERENTE: el equipo ve la captura del pago (solo el panel; nunca el Gerente).
+    ...(corto
+      ? {}
+      : {
+          captura: r.captura
+            ? `/datos/admin/agentes/${agenteId}/captura/${r.captura.split('/').pop()}`
+            : null,
+        }),
   }));
 }
 
 // ───────────────────────────── El equipo: Dinero → Agentes ─────────────────────────────
+
+/** C-CARGAR-SALDO-GERENTE: lo que acompaña a un fondo anotado (todo opcional). */
+export type ExtraFondo = {
+  captura?: string | null;
+  bolivares?: number | null;
+  tasa?: number | null;
+};
 
 export const CONCEPTOS_EQUIPO = ['fondo', 'devolucion_fondo', 'entrega', 'compensacion'] as const;
 export type ConceptoEquipo = (typeof CONCEPTOS_EQUIPO)[number];
@@ -1030,6 +1046,8 @@ export async function anotarEnAgente(
     comprobante: string;
     motivo: string;
     autorId: string;
+    /** C-CARGAR-SALDO-GERENTE: la captura del pago y, si fue en bolívares, el monto y la tasa. */
+    extra?: ExtraFondo;
   },
 ) {
   if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
@@ -1112,6 +1130,12 @@ export async function anotarEnAgente(
       409,
     );
   }
+  const extra = p.extra;
+  if (extra && (extra.captura || extra.bolivares))
+    await db
+      .prepare('UPDATE agente_libro SET captura = ?, bolivares = ?, tasa = ? WHERE referencia = ?')
+      .bind(extra.captura ?? null, extra.bolivares ?? null, extra.tasa ?? null, ref)
+      .run();
   // El fondo volvió a subir: el próximo aviso de fondo bajo puede salir de nuevo.
   if (p.concepto === 'fondo' || p.concepto === 'compensacion')
     await db

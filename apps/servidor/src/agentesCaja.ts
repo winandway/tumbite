@@ -1,7 +1,13 @@
 import { PORCENTAJES_GERENTE_FABRICA } from '@tumbite/compartido';
 import { leerPorcentajes } from './gerentesZona';
 import { distanciaKm } from '@tumbite/compartido';
-import { anotarAccion, anotarEnAgente, type Agente, ciudadAgentes } from './agentes';
+import {
+  anotarAccion,
+  anotarEnAgente,
+  type Agente,
+  ciudadAgentes,
+  type ExtraFondo,
+} from './agentes';
 import { hashClave, nuevoId, verificarClave } from './cripto';
 import type { Env } from './env';
 import { saldoLibro } from './internacional/libro';
@@ -655,7 +661,14 @@ export async function dobleFirmaDesde(db: D1Database, zonaId: string) {
 /** Un fondo grande queda esperando la firma de OTRA persona del equipo. */
 export async function pedirFondoGrande(
   db: D1Database,
-  p: { agenteId: string; monto: number; comprobante: string; motivo: string; autorId: string },
+  p: {
+    agenteId: string;
+    monto: number;
+    comprobante: string;
+    motivo: string;
+    autorId: string;
+    extra?: ExtraFondo;
+  },
 ) {
   const comprobante = p.comprobante.toUpperCase().replace(/\s+/g, '');
   const usado = await db
@@ -671,10 +684,20 @@ export async function pedirFondoGrande(
   const id = nuevoId();
   const r = await db
     .prepare(
-      `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por, captura, bolivares, tasa)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(id, p.agenteId, p.monto, comprobante, p.motivo.trim().slice(0, 120), p.autorId)
+    .bind(
+      id,
+      p.agenteId,
+      p.monto,
+      comprobante,
+      p.motivo.trim().slice(0, 120),
+      p.autorId,
+      p.extra?.captura ?? null,
+      p.extra?.bolivares ?? null,
+      p.extra?.tasa ?? null,
+    )
     .run();
   if (!r.meta.changes)
     throw new ErrorDatos('Ese comprobante ya está esperando su segunda firma.', 'comprobante', 409);
@@ -715,6 +738,9 @@ export async function firmarFondo(
       comprobante: string;
       motivo: string;
       pedido_por: string;
+      captura: string | null;
+      bolivares: number | null;
+      tasa: number | null;
     }>();
   if (!f) throw new ErrorDatos('Ese fondo ya no espera firma.', undefined, 404);
   if (f.pedido_por === p.autorId)
@@ -739,6 +765,7 @@ export async function firmarFondo(
     comprobante: f.comprobante,
     motivo: f.motivo || 'Fondo con doble firma',
     autorId: p.autorId,
+    extra: { captura: f.captura, bolivares: f.bolivares, tasa: f.tasa },
   });
 }
 

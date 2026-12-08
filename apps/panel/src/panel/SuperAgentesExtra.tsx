@@ -109,7 +109,8 @@ export const T_EXTRA = {
     lat: 'Latitude (for “Zone Managers near you”)',
     lng: 'Longitude',
     nombrarBoton: 'Name',
-    nombrado: (n: string) => `${n} now sells balance as Zone Manager. They sign in with their phone.`,
+    nombrado: (n: string) =>
+      `${n} now sells balance as Zone Manager. They sign in with their phone.`,
     caja: 'Zone Manager register',
     hoy: 'Today',
     semana: 'This week',
@@ -388,13 +389,12 @@ export function NombrarAgente({
               <strong>{c.nombre}</strong> · {c.correo}
               {c.telefonoFinal ? ` · ••${c.telefonoFinal}` : ''}
               <span className="fila-botones">
-                {c.yaEsAgente ? (
-                  <span className="pista">{t.yaEsAgente}</span>
-                ) : (
-                  <button type="button" className="boton secundario" onClick={() => setElegida(c)}>
-                    {t.elegir}
-                  </button>
-                )}
+                {/* C-GERENTE-CON-PANEL: al nombrarlo Gerente ya nace su panel; aquí se completa
+                    dónde atiende y se le vuelve a mandar la bienvenida. */}
+                {c.yaEsAgente ? <span className="pista">{t.yaEsAgente}</span> : null}
+                <button type="button" className="boton secundario" onClick={() => setElegida(c)}>
+                  {t.elegir}
+                </button>
               </span>
             </li>
           ))}

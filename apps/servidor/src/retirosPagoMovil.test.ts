@@ -157,12 +157,14 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const { a, c } = await listo(m);
     const p = await pedir(m, c.token, 2_000);
     const id = p.datos.retiro.id;
-    expect((await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: '' })).estado).toBe(
-      400,
-    );
+    expect(
+      (await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { montoCaptura: 1, captura: '' }))
+        .estado,
+    ).toBe(400);
     expect(
       (
         await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+          montoCaptura: 1,
           captura: 'foto:retiro-pm/otro/x',
         })
       ).estado,
@@ -171,6 +173,7 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     expect(
       (
         await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+          montoCaptura: 1,
           captura: `foto:retiro-pm/${id}/no-existe`,
         })
       ).estado,
@@ -189,6 +192,7 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const s = await subirCaptura(m, a.cookie, id);
     expect(s.estado, JSON.stringify(s.datos)).toBe(201);
     const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
       captura: s.datos.captura,
       referencia: '00123456',
     });
@@ -241,14 +245,21 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const s = await subirCaptura(m, a.cookie, id);
     const s2 = await subirCaptura(m, otro.cookie, id);
     const [x, y] = await Promise.all([
-      m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s.datos.captura }),
-      m.como(otro.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s2.datos.captura }),
+      m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+        montoCaptura: 1,
+        captura: s.datos.captura,
+      }),
+      m.como(otro.cookie, 'POST', `withdrawals/${id}/pay`, {
+        montoCaptura: 1,
+        captura: s2.datos.captura,
+      }),
     ]);
     expect([x.estado, y.estado].sort()).toEqual([200, 409]);
     // El mismo Gerente que ganó repite: recibe el mismo retiro, sin error ni cambio.
     const ganador = x.estado === 200 ? a : otro;
     const capt = x.estado === 200 ? s.datos.captura : s2.datos.captura;
     const repetido = await m.como(ganador.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
       captura: capt,
     });
     expect(repetido.estado).toBe(200);
@@ -357,7 +368,10 @@ describe('C-RETIRO-PAGO-MOVIL al borrar la cuenta', () => {
     const borrar = () => m.e.m.llamar('DELETE', '/datos/cuentas/yo', undefined, c.token);
     expect((await borrar()).estado).toBe(409);
     const s = await subirCaptura(m, a.cookie, id);
-    const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s.datos.captura });
+    const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
+      captura: s.datos.captura,
+    });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const ver = () => m.admin('GET', `retiros-pago-movil/${id}/captura`);
     expect((await ver()).estado).toBe(200);

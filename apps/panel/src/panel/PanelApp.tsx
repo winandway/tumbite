@@ -240,7 +240,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, cargar, revisar).
   if (sub === '/customer-balance') return <SuperSaldoClientes idioma={idioma} />;
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo.
-  if (sub === '/agents') return <SuperAgentes idioma={idioma} />;
+  // C-CARGAR-SALDO-GERENTE: «?cargar=…» (Resumen, buscador) vuelve a abrir el formulario de carga.
+  if (sub === '/agents') return <SuperAgentes key={window.location.search} idioma={idioma} />;
   // C-RETIRO-PAGO-MOVIL: todos los retiros por pago móvil, con su captura y lo atrasado en rojo.
   if (sub === '/mobile-payouts') return <SuperRetirosPagoMovil idioma={idioma} />;
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.

@@ -44,6 +44,16 @@ export const TEXTOS_RETIROS = {
     anulado: 'Anulado por Divoox',
     verCaptura: 'Ver captura',
     ocultar: 'Ocultar',
+    // C-CAJA-GERENTE: solo vale lo que está en el sistema.
+    enMano: 'Dinero de Divoox en tu mano',
+    enManoAyuda:
+      'Lo que Divoox te envió menos los retiros que pagaste aquí con su captura. Úsalo para pagar los retiros de tu zona.',
+    enRevision: (n: number) =>
+      n === 1 ? '1 pago tuyo está en revisión.' : `${n} pagos tuyos están en revisión.`,
+    montoCaptura: (moneda: string) => `Monto que transferiste (${moneda}), como sale en tu captura`,
+    faltaMonto: 'Escribe el monto que transferiste, como sale en tu captura.',
+    noCuadra:
+      'El monto de tu captura no cuadra con lo que había que transferir. Quedó pagado, pero en revisión: Divoox mirará tu captura.',
   },
   en: {
     pestana: 'Payouts',
@@ -77,6 +87,15 @@ export const TEXTOS_RETIROS = {
     anulado: 'Canceled by Divoox',
     verCaptura: 'See screenshot',
     ocultar: 'Hide',
+    enMano: 'Divoox money on hand',
+    enManoAyuda:
+      'What Divoox sent you minus the payouts you paid here with their screenshot. Use it to pay the payouts in your zone.',
+    enRevision: (n: number) =>
+      n === 1 ? '1 of your payments is under review.' : `${n} of your payments are under review.`,
+    montoCaptura: (moneda: string) => `Amount you sent (${moneda}), as shown on your screenshot`,
+    faltaMonto: 'Enter the amount you sent, as shown on your screenshot.',
+    noCuadra:
+      'The amount on your screenshot doesn’t match what had to be sent. It’s marked paid, but under review: Divoox will check your screenshot.',
   },
 };
 
@@ -101,7 +120,13 @@ type Retiro = {
   gerente: string | null;
   montoLocal: number | null;
 };
-type Lista = { horas: number; tasa: { tasa: number; fecha: string } | null; retiros: Retiro[] };
+type Lista = {
+  horas: number;
+  tasa: { tasa: number; fecha: string } | null;
+  retiros: Retiro[];
+  /** C-CAJA-GERENTE: el dinero de Divoox que tiene en la mano. */
+  caja?: { enMano: number; enRevision: number };
+};
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
@@ -170,6 +195,16 @@ export function RetirosPorPagar({
   return (
     <section className="agente-flujo agente-retiros" data-testid="agente-retiros">
       <h1>{t.titulo}</h1>
+      {lista.caja ? (
+        <div className="agente-en-mano" data-testid="agente-en-mano">
+          <span>{t.enMano}</span>
+          <strong>{formatearMonto(lista.caja.enMano, 'USD', idioma)}</strong>
+          <small className="pista">{t.enManoAyuda}</small>
+          {lista.caja.enRevision ? (
+            <small className="peligro">{t.enRevision(lista.caja.enRevision)}</small>
+          ) : null}
+        </div>
+      ) : null}
       <p className="pista">{t.ayuda}</p>
       {porPagar.some((r) => r.pais === 'VE') ? (
         <p className="pista">{lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa)) : t.sinTasa}</p>
@@ -185,8 +220,8 @@ export function RetirosPorPagar({
           key={r.id}
           r={r}
           idioma={idioma}
-          alPagar={(nombre) => {
-            setAviso(t.pagadoAviso(nombre));
+          alPagar={(nombre, cuadra) => {
+            setAviso(cuadra ? t.pagadoAviso(nombre) : `${t.pagadoAviso(nombre)} ${t.noCuadra}`);
             void leer();
             alCambiar?.();
           }}
@@ -247,10 +282,11 @@ function PorPagar({
 }: {
   r: Retiro;
   idioma: Idioma;
-  alPagar: (nombre: string) => void;
+  alPagar: (nombre: string, cuadra: boolean) => void;
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [captura, setCaptura] = useState('');
+  const [montoCaptura, setMontoCaptura] = useState('');
   const [referencia, setReferencia] = useState('');
   const [subiendo, setSubiendo] = useState(false);
   const [pagando, setPagando] = useState(false);
@@ -280,11 +316,21 @@ function PorPagar({
   }
   async function pagar() {
     if (!captura) return setError(t.falta);
+    // «7.300,50» (como escriben en Venezuela) o «7300.50».
+    const normal = montoCaptura.includes(',')
+      ? montoCaptura.replace(/\./g, '').replace(',', '.')
+      : montoCaptura;
+    const centavos = Math.round(Number(normal) * 100);
+    if (!Number.isFinite(centavos) || centavos <= 0) return setError(t.faltaMonto);
     setError('');
     setPagando(true);
     try {
-      await pedir('POST', `/datos/agent/withdrawals/${r.id}/pay`, { captura, referencia });
-      alPagar(r.conductor);
+      const x = await pedir<{ retiro: { estadoCaptura: string | null } }>(
+        'POST',
+        `/datos/agent/withdrawals/${r.id}/pay`,
+        { captura, referencia, montoCaptura: centavos },
+      );
+      alPagar(r.conductor, x.retiro.estadoCaptura !== 'revisar');
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -356,6 +402,19 @@ function PorPagar({
         )}
       </div>
       <div className="campo">
+        <label htmlFor={`monto-${r.id}`}>
+          {t.montoCaptura(r.montoLocal != null ? 'Bs' : 'USD')}
+        </label>
+        <input
+          id={`monto-${r.id}`}
+          inputMode="decimal"
+          maxLength={18}
+          data-testid="agente-retiro-monto"
+          value={montoCaptura}
+          onChange={(e) => setMontoCaptura(e.target.value.replace(/[^\d.,]/g, ''))}
+        />
+      </div>
+      <div className="campo">
         <label htmlFor={`ref-${r.id}`}>{t.referencia}</label>
         <input
           id={`ref-${r.id}`}
@@ -379,7 +438,7 @@ function PorPagar({
         type="button"
         className="boton exito"
         data-testid="agente-retiro-pagar"
-        disabled={!captura || pagando || subiendo}
+        disabled={!captura || !montoCaptura || pagando || subiendo}
         onClick={() => void pagar()}
       >
         {pagando ? t.pagando : t.pagar}

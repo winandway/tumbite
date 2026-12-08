@@ -5698,7 +5698,12 @@ CREATE TABLE IF NOT EXISTS agente_libro (
   referencia TEXT NOT NULL UNIQUE,
   motivo TEXT NOT NULL DEFAULT '',
   autor_id TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CARGAR-SALDO-GERENTE: la captura del pago (privada, en el almacén) y, si pagó en bolívares, lo que
+  -- pagó y la tasa con que se convirtió.
+  captura TEXT,
+  bolivares INTEGER,
+  tasa REAL
 );
 CREATE INDEX IF NOT EXISTS agente_libro_cuenta ON agente_libro(agente_id, cuenta);
 
@@ -5805,6 +5810,13 @@ CREATE TABLE IF NOT EXISTS retiros_pago_movil (
   pagado_en TEXT,
   cerrado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CAJA-GERENTE (8 dic 2026): lo que el Gerente dice que muestra su captura (centavos de la moneda
+  -- en que transfirió: bolívares si hubo tasa, si no dólares) y la revisión del equipo cuando no cuadra
+  -- ('ok' = la captura sí corresponde; 'no_coincide' = no vale como pagado en su caja).
+  monto_captura INTEGER,
+  revision TEXT,
+  revisado_por TEXT,
+  revisado_en TEXT,
   CHECK (estado <> 'pagado' OR (agente_id IS NOT NULL AND captura IS NOT NULL AND pagado_en IS NOT NULL))
 );
 -- Uno por pagar a la vez por conductor: dos toques nunca apartan dos veces.
@@ -5938,6 +5950,9 @@ CREATE TABLE IF NOT EXISTS agente_fondos_por_firmar (
   firmado_por TEXT,
   firmado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  captura TEXT,
+  bolivares INTEGER,
+  tasa REAL,
   CHECK (firmado_por IS NULL OR firmado_por <> pedido_por)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS agente_fondos_por_firmar_vivo ON agente_fondos_por_firmar(agente_id, comprobante) WHERE estado <> 'rechazado';

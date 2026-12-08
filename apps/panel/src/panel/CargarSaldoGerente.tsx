@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react';
+import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+
+/**
+ * C-CARGAR-SALDO-GERENTE (8 dic 2026, Richard no encontró cómo cargarle fondo a un Gerente: estaba en
+ * Dinero → «Gerentes de Zona: saldo» → Abrir → «Anotar un movimiento» → «Le transferí fondo»). Todos
+ * los países; los bolívares, donde hay tasa de referencia (Venezuela).
+ *
+ * Como en los paneles de agentes de las billeteras grandes, cargar saldo es la tarea del día y va a un
+ * toque: botón rojo «Cargar saldo» en cada fila, arriba de la ficha, en el Resumen y en el buscador.
+ * Todos abren el mismo formulario con «Le transferí fondo» ya elegido. Si pagó en bolívares, el
+ * panel muestra la conversión con la tasa del día; el servidor la vuelve a calcular y es la que vale.
+ */
+export const TEXTOS_CARGAR_SALDO = {
+  es: {
+    cargar: 'Cargar saldo',
+    rapidoTitulo: 'Cargar saldo a un Gerente de Zona',
+    rapidoAyuda:
+      'Elige al Gerente y anota lo que le transferiste. Le llega a su fondo al confirmar.',
+    elegir: 'Gerente de Zona',
+    elegirUno: 'Elige un Gerente de Zona',
+    sinGerentes: 'Todavía no hay Gerentes de Zona vendiendo saldo.',
+    enBs: 'Le pagué en bolívares',
+    bolivares: 'Monto en bolívares',
+    conversion: (bs: string, usd: string, tasa: string) => `Bs ${bs} = ${usd} a tasa ${tasa}`,
+    tasaDe: (fecha: string) => `Tasa del día (${fecha}). Al confirmar se usa la tasa vigente.`,
+    sinTasa: 'Hoy no hay tasa del día. Escribe el monto en dólares.',
+    comprobanteBs: 'Referencia del pago móvil o de la transferencia',
+    captura: 'Captura del pago',
+    faltaCaptura: 'Sube la captura del pago que le hiciste. Sin captura no se anota.',
+    capturaLista: 'Captura lista.',
+    verCaptura: 'Ver captura',
+    resumenBoton: 'Cargar saldo a un Gerente',
+  },
+  en: {
+    cargar: 'Load balance',
+    rapidoTitulo: 'Load balance for a Zone Manager',
+    rapidoAyuda:
+      'Pick the Zone Manager and record what you sent. It reaches their float when you confirm.',
+    elegir: 'Zone Manager',
+    elegirUno: 'Pick a Zone Manager',
+    sinGerentes: 'No Zone Managers are selling balance yet.',
+    enBs: 'I paid them in bolívares',
+    bolivares: 'Amount in bolívares',
+    conversion: (bs: string, usd: string, tasa: string) => `Bs ${bs} = ${usd} at a rate of ${tasa}`,
+    tasaDe: (fecha: string) =>
+      `Today’s rate (${fecha}). The current rate is used when you confirm.`,
+    sinTasa: 'There’s no exchange rate today. Enter the amount in dollars.',
+    comprobanteBs: 'Mobile payment or transfer reference',
+    captura: 'Payment screenshot',
+    faltaCaptura: 'Upload the screenshot of the payment you sent. Without it, nothing is recorded.',
+    capturaLista: 'Screenshot ready.',
+    verCaptura: 'View screenshot',
+    resumenBoton: 'Load balance for a Zone Manager',
+  },
+};
+
+/** La dirección que abre el formulario de carga (de un Gerente, o para elegirlo). */
+export const enlaceCargarSaldo = (base: string, agenteId?: string) =>
+  `${base}/agents?cargar=${encodeURIComponent(agenteId ?? '1')}`;
+
+/** Lo que pide la dirección: `?cargar=<id>` abre ese Gerente; `?cargar=1`, elegir a quién. */
+export function cargarDeLaDireccion(): string | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('cargar');
+}
+
+/** Bolívares (centavos) → dólares (centavos) con la tasa. Redondeo igual que el servidor. */
+export const dolaresDeBs = (bs: number, tasa: number) => Math.round(bs / tasa);
+
+export function textoConversion(idioma: Idioma, bs: number, tasa: number) {
+  const t = enIdioma(TEXTOS_CARGAR_SALDO, idioma);
+  const n = (x: number, d: number) =>
+    x.toLocaleString(idioma === 'es' ? 'es-VE' : 'en-US', {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+    });
+  return t.conversion(
+    n(bs / 100, 2),
+    formatearMonto(dolaresDeBs(bs, tasa), 'USD', idioma),
+    n(tasa, Math.round(tasa) === tasa ? 2 : 4),
+  );
+}
+
+/** Arriba de «Saldo de Gerentes de Zona»: elegir al Gerente y cargar en un toque. */
+export function CargarRapido({
+  idioma,
+  gerentes,
+  enfocar,
+  alElegir,
+}: {
+  idioma: Idioma;
+  gerentes: { id: string; nombre: string; ciudad: string; activo: boolean }[];
+  enfocar: boolean;
+  alElegir: (id: string) => void;
+}) {
+  const t = enIdioma(TEXTOS_CARGAR_SALDO, idioma);
+  const activos = gerentes.filter((g) => g.activo);
+  const [id, setId] = useState(activos.length === 1 ? (activos[0]?.id ?? '') : '');
+  const caja = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (!enfocar || !caja.current) return;
+    caja.current.scrollIntoView?.({ block: 'center' });
+    caja.current.focus();
+  }, [enfocar]);
+  return (
+    <div className="flex-tarjeta" data-testid="cargar-saldo-rapido">
+      <h3>{t.rapidoTitulo}</h3>
+      {activos.length === 0 ? (
+        <p className="pista">{t.sinGerentes}</p>
+      ) : (
+        <>
+          <p className="pista">{t.rapidoAyuda}</p>
+          <div className="fila-botones">
+            <label className="campo">
+              {t.elegir}
+              <select ref={caja} value={id} onChange={(e) => setId(e.target.value)}>
+                <option value="">{t.elegirUno}</option>
+                {activos.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {`${g.nombre} · ${g.ciudad}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="boton"
+              disabled={!id}
+              data-testid="cargar-saldo-rapido-boton"
+              onClick={() => alElegir(id)}
+            >
+              {t.cargar}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

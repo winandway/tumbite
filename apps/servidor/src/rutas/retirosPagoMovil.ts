@@ -6,6 +6,7 @@ import { guardarFoto } from '../fotoLimpia';
 import {
   RETIRO_PAGO_MOVIL_MAXIMO,
   anularRetiroPagoMovil,
+  revisarCapturaRetiro,
   capturaDe,
   estadoRetiroPagoMovil,
   pagarRetiroPagoMovil,
@@ -15,6 +16,7 @@ import {
   retirosDeLaZona,
   retirosParaElEquipo,
 } from '../retirosPagoMovil';
+import { enManoDelGerente } from '../cajaGerente';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -70,7 +72,11 @@ retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
 
 retirosPagoMovil.get('/agent/withdrawals', async (c) => {
   const a = await exigirAgente(c);
-  return c.json(await retirosDeLaZona(base(c), a));
+  // C-CAJA-GERENTE: el dinero de Divoox que el Gerente tiene en la mano, a la vista en sus retiros.
+  return c.json({
+    ...(await retirosDeLaZona(base(c), a)),
+    caja: await enManoDelGerente(base(c), a.id),
+  });
 });
 
 /** La captura de la transferencia (obligatoria): privada, y solo vale para ESE retiro. */
@@ -103,6 +109,9 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
     z.object({
       captura: z.string().trim().min(1).max(300),
       referencia: z.string().trim().max(40).default(''),
+      // C-CAJA-GERENTE: lo que muestra la captura (centavos de bolívares, o de dólares sin tasa).
+      // Si no cuadra con lo que había que transferir, queda «en revisión» en su caja.
+      montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
     }),
   );
   return c.json({
@@ -131,6 +140,21 @@ retirosPagoMovil.get('/admin/retiros-pago-movil', async (c) => {
 retirosPagoMovil.get('/admin/retiros-pago-movil/:id/captura', async (c) => {
   exigir(c, 'admin');
   return servirCaptura(c.env, await capturaDe(base(c), c.req.param('id')));
+});
+
+/** C-CAJA-GERENTE: el equipo revisa la captura de un retiro pagado que no cuadra. */
+retirosPagoMovil.post('/admin/retiros-pago-movil/:id/revision', async (c) => {
+  const u = exigir(c, 'admin');
+  const { resultado } = await leerCuerpo(c, z.object({ resultado: z.enum(['ok', 'no_coincide']) }));
+  const db = base(c);
+  await revisarCapturaRetiro(db, c.req.param('id'), resultado, u.id);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
+    )
+    .bind(u.id, 'retiro_pago_movil_revision', c.req.param('id'), JSON.stringify({ resultado }))
+    .run();
+  return c.json({ ok: true });
 });
 
 retirosPagoMovil.post('/admin/retiros-pago-movil/:id/anular', async (c) => {

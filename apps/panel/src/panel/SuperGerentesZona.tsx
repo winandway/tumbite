@@ -111,7 +111,7 @@ const T = {
       celular_de_otro:
         'Su celular ya es el de la cuenta del panel de otra persona. Revisa el celular de su cuenta.',
       suspendido:
-        'Su cuenta del panel está suspendida. Reactívala en «Gerentes de Zona: saldo» con «Reactivar la venta de saldo».',
+        'Su cuenta del panel está suspendida. Reactívala en «Saldo de Gerentes de Zona» con «Reactivar la venta de saldo».',
     } as Record<string, string>,
     equipo: 'Su equipo',
     registrados: 'Registrados',
@@ -202,7 +202,7 @@ const T = {
       celular_de_otro:
         'Their mobile number already belongs to someone else’s panel account. Check the number on their account.',
       suspendido:
-        'Their panel account is suspended. Reactivate it in “Zone Managers: balance” with “Reactivate balance sales.”',
+        'Their panel account is suspended. Reactivate it in “Zone Manager balance” with “Reactivate balance sales.”',
     } as Record<string, string>,
     equipo: 'Their team',
     registrados: 'Signed up',

@@ -39,7 +39,7 @@ const T = {
       celular_de_otro:
         'Todavía no puede entrar a su panel: su celular ya es el de la cuenta del panel de otra persona. Revisa el celular de su cuenta.',
       suspendido:
-        'Todavía no puede entrar a su panel: su cuenta del panel está suspendida. Reactívala en «Gerentes de Zona: saldo».',
+        'Todavía no puede entrar a su panel: su cuenta del panel está suspendida. Reactívala en «Saldo de Gerentes de Zona».',
     } as Record<string, string>,
     ver: 'Ver en Gerentes de Zona',
     errores: {
@@ -72,7 +72,7 @@ const T = {
       celular_de_otro:
         'They can’t sign in to their panel yet: their mobile number already belongs to someone else’s panel account. Check the number on their account.',
       suspendido:
-        'They can’t sign in to their panel yet: their panel account is suspended. Reactivate it in “Zone Managers: balance.”',
+        'They can’t sign in to their panel yet: their panel account is suspended. Reactivate it in “Zone Manager balance.”',
     } as Record<string, string>,
     ver: 'View in Zone Managers',
     errores: {

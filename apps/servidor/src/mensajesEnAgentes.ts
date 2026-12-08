@@ -3,6 +3,17 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-CARGAR-SALDO-GERENTE (8 dic 2026).
+  ['Escribe el monto.', 'Enter the amount.'],
+  [
+    'El monto en bolívares es solo para cargar saldo.',
+    'The amount in bolívares is only for loading balance.',
+  ],
+  [
+    'Hoy no hay tasa del día para convertir los bolívares. Escribe el monto en dólares.',
+    'There’s no exchange rate today to convert the bolívares. Enter the amount in dollars.',
+  ],
+  ['No encontramos esa captura.', 'We couldn’t find that screenshot.'],
   // C-REABRIR-CIUDAD (7 dic 2026).
   [
     'No pudimos guardar la ciudad. Revisa sus datos.',
@@ -274,5 +285,18 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   [
     'La identidad de esta persona ya está aprobada. Solo falta lo de su vehículo.',
     "This person's identity is already approved. Only their vehicle is left.",
+  ],
+  // C-CAJA-GERENTE (8 dic 2026)
+  [
+    'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
+    'Upload the screenshot of the payment you sent the Zone Manager. Without it, nothing is recorded.',
+  ],
+  [
+    'No encontramos la captura. Vuelve a subirla.',
+    'We couldn’t find the screenshot. Upload it again.',
+  ],
+  [
+    'Ese envío ya tiene su captura o no existe.',
+    'That transfer already has its screenshot, or it doesn’t exist.',
   ],
 ];

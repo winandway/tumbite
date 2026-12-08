@@ -7,6 +7,7 @@ import {
   type Agente,
   COLUMNAS_AGENTE,
   CONCEPTOS_EQUIPO,
+  type ExtraFondo,
   TOPES_AGENTE,
   accionesDeAgente,
   anotarAccion,
@@ -47,8 +48,10 @@ import {
 } from '../agentesCaja';
 import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
+import { alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
+import { tasaVigente } from './tasasReferencia';
 import {
   PROMO_CARGA_MAXIMA,
   buscarPersonaPromo,
@@ -1175,6 +1178,8 @@ agentes.get('/admin/agentes/:id', async (c) => {
     liquidaciones: await liquidacionesDe(db, agente.id),
     cierres: await cierresDe(db, agente.id),
     alertas: await alertasAbiertas(db, agente.id),
+    // C-CARGAR-SALDO-GERENTE: con esta tasa el panel muestra «Bs X = $ Y» antes de anotar.
+    tasa: await tasaDeAgente(db, agente.id),
   });
 });
 
@@ -1307,19 +1312,174 @@ agentes.post('/admin/agentes/:id/enlace', async (c) => {
 });
 
 /** Anotar el fondo, una devolución, una entrega de lo vendido o una compensación. */
+/**
+ * C-CARGAR-SALDO-GERENTE (8 dic 2026, Richard: «cargar fondo a un Gerente está demasiado escondido») —
+ * todos los países; los bolívares, solo donde hay tasa de referencia (Venezuela). Si el equipo le pagó
+ * en bolívares, el monto en dólares sale de la tasa del día de SU país, calculado aquí (nunca el que
+ * mande el panel). La captura, si la hay, tiene que ser una que el equipo subió para ESE Gerente.
+ */
+async function tasaDeAgente(db: D1Database, agenteId: string) {
+  const ag = await db
+    .prepare('SELECT z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?')
+    .bind(agenteId)
+    .first<{ pais: string }>();
+  const t = ag ? await tasaVigente(db, ag.pais) : null;
+  return t ? { tasa: t.tasa, fecha: t.fecha } : null;
+}
+
+async function extraDeFondo(
+  db: D1Database,
+  agenteId: string,
+  d: { concepto: string; monto?: number; bolivares?: number; captura?: string },
+): Promise<{ monto: number; extra: ExtraFondo }> {
+  const captura = d.captura ? `agente-fondo/${agenteId}/${d.captura}` : null;
+  // C-CAJA-GERENTE (8 dic 2026, Richard: «solo vale lo que está en el sistema»): todo envío de Divoox
+  // al Gerente lleva la captura del pago. Sin ella no se anota.
+  if (d.concepto === 'fondo' && !captura)
+    throw new ErrorDatos(
+      'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
+      'captura',
+      422,
+    );
+  if (d.bolivares == null) {
+    if (!d.monto) throw new ErrorDatos('Escribe el monto.', 'monto', 400);
+    return { monto: d.monto, extra: { captura } };
+  }
+  if (d.concepto !== 'fondo')
+    throw new ErrorDatos('El monto en bolívares es solo para cargar saldo.', 'bolivares', 400);
+  const ag = await db
+    .prepare('SELECT z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?')
+    .bind(agenteId)
+    .first<{ pais: string }>();
+  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  const t = await tasaVigente(db, ag.pais);
+  if (!t)
+    throw new ErrorDatos(
+      'Hoy no hay tasa del día para convertir los bolívares. Escribe el monto en dólares.',
+      'bolivares',
+      409,
+    );
+  const monto = Math.round(d.bolivares / t.tasa);
+  if (monto < 1 || monto > TOPES_AGENTE.anotacionMaxima)
+    throw new ErrorDatos(
+      'Ese monto pasa el máximo permitido de Divoox por anotación.',
+      'bolivares',
+      422,
+    );
+  return { monto, extra: { captura, bolivares: d.bolivares, tasa: t.tasa } };
+}
+
+/** C-CARGAR-SALDO-GERENTE: la captura del pago del fondo (opcional). Se guarda privada. */
+agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c) => {
+  exigir(c, 'admin');
+  const id = c.req.param('id');
+  const ag = await base(c).prepare('SELECT id FROM agentes WHERE id = ?').bind(id).first();
+  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const archivo = nuevoId();
+  await guardarFoto(c.env.BUCKET, `agente-fondo/${id}/${archivo}`, bytes, tipo, {
+    cacheControl: 'private, no-store',
+  });
+  return c.json({ captura: archivo }, 201);
+});
+
+agentes.get('/admin/agentes/:id/captura/:archivo', async (c) => {
+  exigir(c, 'admin');
+  const archivo = c.req.param('archivo');
+  if (!/^[\w-]{8,64}$/.test(archivo) || !c.env.BUCKET)
+    throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
+  const o = await c.env.BUCKET.get(`agente-fondo/${c.req.param('id')}/${archivo}`);
+  if (!o) throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
+  return new Response(o.body, {
+    headers: {
+      'content-type': o.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
+});
+
+/**
+ * C-CAJA-GERENTE: la caja de un Gerente (enviado, pagado válido, en revisión, en la mano), con cada
+ * línea y su captura. `?formato=csv` la descarga.
+ */
+agentes.get('/admin/agentes/caja/alertas', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ alertas: await alertasDeCaja(base(c)) });
+});
+
+agentes.get('/admin/agentes/:id/caja', async (c) => {
+  exigir(c, 'admin');
+  const caja = await cajaDelGerente(base(c), c.req.param('id'));
+  if (c.req.query('formato') !== 'csv') return c.json(caja);
+  const nombre = caja.agente.nombre
+    .normalize('NFD')
+    .replace(/[^\w]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+  return new Response(`\uFEFF${cajaEnCsv(caja, new URL(c.req.url).origin)}`, {
+    headers: {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="caja-${nombre || 'gerente'}.csv"`,
+      'cache-control': 'private, no-store',
+    },
+  });
+});
+
+/** C-CAJA-GERENTE: la captura de un envío anotado sin ella (los de antes de la regla). Una sola vez. */
+agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
+  const u = exigir(c, 'admin');
+  const { captura } = await leerCuerpo(c, z.object({ captura: z.string().regex(/^[\w-]{8,64}$/) }));
+  const db = base(c);
+  const id = c.req.param('id');
+  const libro = c.req.param('libro');
+  if (!c.env.BUCKET || !(await c.env.BUCKET.head(`agente-fondo/${id}/${captura}`)))
+    throw new ErrorDatos('No encontramos la captura. Vuelve a subirla.', 'captura', 422);
+  const r = await db
+    .prepare(
+      `UPDATE agente_libro SET captura = ? WHERE id = ? AND agente_id = ? AND concepto = 'fondo'
+          AND captura IS NULL`,
+    )
+    .bind(`agente-fondo/${id}/${captura}`, libro, id)
+    .run();
+  if (!r.meta.changes)
+    throw new ErrorDatos('Ese envío ya tiene su captura o no existe.', undefined, 409);
+  await auditar(db, u.id, 'agente.libro.captura', `agente:${id}`, { libro, captura }).run();
+  return c.json(await cajaDelGerente(db, id));
+});
+
 agentes.post('/admin/agentes/:id/libro', async (c) => {
   const u = exigir(c, 'admin');
   const d = await leerCuerpo(
     c,
     z.object({
       concepto: z.enum(CONCEPTOS_EQUIPO),
-      monto: z.number().int().min(1).max(TOPES_AGENTE.anotacionMaxima),
+      monto: z.number().int().min(1).max(TOPES_AGENTE.anotacionMaxima).optional(),
+      // C-CARGAR-SALDO-GERENTE: pagó en bolívares (centavos). El servidor lo convierte con la tasa
+      // del día de su país; el monto en dólares que mande el panel no cuenta.
+      bolivares: z.number().int().min(1).max(1_000_000_000_00).optional(),
       comprobante: z.string().trim().min(3).max(60),
       motivo: z.string().trim().max(120).default(''),
+      captura: z
+        .string()
+        .regex(/^[\w-]{8,64}$/)
+        .optional(),
     }),
   );
   const db = base(c);
   const id = c.req.param('id');
+  const extra = await extraDeFondo(db, id, d);
+  const monto = extra.monto;
   // C-AGENTE-DOBLE-FIRMA: un fondo grande espera la firma de otra persona del equipo.
   if (d.concepto === 'fondo') {
     const ag = await db
@@ -1327,16 +1487,19 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       .bind(id)
       .first<{ zona_id: string }>();
     if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
-    if (d.monto >= (await dobleFirmaDesde(db, ag.zona_id))) {
+    if (monto >= (await dobleFirmaDesde(db, ag.zona_id))) {
       const fid = await pedirFondoGrande(db, {
         agenteId: id,
-        monto: d.monto,
+        monto,
         comprobante: d.comprobante,
         motivo: d.motivo,
         autorId: u.id,
+        extra: extra.extra,
       });
       await auditar(db, u.id, 'agente.fondo.pedir_firma', `agente:${id}`, {
         ...d,
+        monto,
+        ...extra.extra,
         fondo: fid,
       }).run();
       return c.json(
@@ -1349,9 +1512,22 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       );
     }
   }
-  const saldos = await anotarEnAgente(db, { agenteId: id, ...d, autorId: u.id });
-  await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, { ...d, ...saldos }).run();
-  return c.json({ agente: (await listarAgentes(db, id))[0] });
+  const saldos = await anotarEnAgente(db, {
+    agenteId: id,
+    concepto: d.concepto,
+    monto,
+    comprobante: d.comprobante,
+    motivo: d.motivo,
+    autorId: u.id,
+    extra: extra.extra,
+  });
+  await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, {
+    ...d,
+    monto,
+    ...extra.extra,
+    ...saldos,
+  }).run();
+  return c.json({ agente: (await listarAgentes(db, id))[0], monto, ...extra.extra });
 });
 
 /** El interruptor por ciudad: encendido, en qué se paga, el mínimo y el tope diario por conductor. */

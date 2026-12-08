@@ -3750,7 +3750,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "referencia",
     "motivo",
     "autor_id",
-    "creado_en"
+    "creado_en",
+    "captura",
+    "bolivares",
+    "tasa"
   ],
   "agente_acciones": [
     "id",
@@ -3825,7 +3828,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "pagado_en",
     "cerrado_en",
-    "creado_en"
+    "creado_en",
+    "monto_captura",
+    "revision",
+    "revisado_por",
+    "revisado_en"
   ],
   "ventas_saldo_agente": [
     "id",
@@ -3918,7 +3925,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "firmado_por",
     "firmado_en",
-    "creado_en"
+    "creado_en",
+    "captura",
+    "bolivares",
+    "tasa"
   ],
   "regalos_en_revision": [
     "uso_id",

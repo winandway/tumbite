@@ -4,13 +4,15 @@
 // datos neutros fijos: las respuestas del servidor se fijan aquí (C-DOCS-SIN-DATOS-REALES). En
 // español, pago móvil con bolívares; en inglés, la misma pantalla en inglés con datos neutros y sin
 // bolívares (C-CAPTURAS-POR-IDIOMA). Celular de 375 px a 2x.
-// Uso: node scripts/docs/capturar-retiro-pago-movil.mjs <url> <carpeta-de-salida>
+// Uso: node scripts/docs/capturar-retiro-pago-movil.mjs <url> <carpeta-de-salida> [--solo-gerente]
 //   (url: un sitio de pruebas o una vista previa; nunca producción)
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [base, salida] = process.argv.slice(2);
+// --solo-gerente: solo el panel del Gerente (todo su servidor se fija aquí, sirve contra el panel local).
+const SOLO_GERENTE = process.argv.includes('--solo-gerente');
+const [base, salida] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!base || !salida) {
   console.error('Uso: node scripts/docs/capturar-retiro-pago-movil.mjs <url> <carpeta>');
   process.exit(2);
@@ -112,6 +114,8 @@ function datos(en) {
     retiros: (pagado) => ({
       horas: 72,
       tasa,
+      // C-CAJA-GERENTE: el dinero de Divoox que tiene en la mano (ejemplo neutro).
+      caja: { enMano: pagado ? 13_000 : 15_000, enRevision: 0 },
       retiros: pagado
         ? [
             {
@@ -169,118 +173,120 @@ for (const idioma of ['es', 'en']) {
   };
 
   // ───────── Driver: la billetera ─────────
-  const r = await pedir('/datos/cuentas/registro', null, {
-    nombre: en ? 'Carlos Sample' : 'Carlos Ejemplo',
-    correo: `captura.retiro.${Date.now().toString(36)}${idioma}@recorrido.test`,
-    clave: `Clave-${Math.random().toString(36).slice(2)}9`,
-    rol: 'repartidor',
-    idioma,
-  });
-  const cuenta = await r.json();
-  if (!cuenta.token) throw new Error(`registro: ${JSON.stringify(cuenta).slice(0, 200)}`);
-  // Su ciudad y su lugar (si no, Driver los pide antes de todo). Datos neutros de una ciudad grande.
-  await pedir(
-    '/datos/conductor/ciudad',
-    cuenta.token,
-    { zonaId: process.env.ZONA ?? 'US-FL-MIAMI' },
-    'PUT',
-  );
-  const lugar = await pedir(
-    '/datos/cuentas/lugar',
-    cuenta.token,
-    {
-      lugar: {
-        pais: 'US',
-        estado: 'MI',
-        municipio: 'Wayne',
-        ciudad: 'Detroit',
-        lugarId: 'gn:4990729',
-        lat: 42.3314,
-        lng: -83.0458,
+  if (!SOLO_GERENTE) {
+    const r = await pedir('/datos/cuentas/registro', null, {
+      nombre: en ? 'Carlos Sample' : 'Carlos Ejemplo',
+      correo: `captura.retiro.${Date.now().toString(36)}${idioma}@recorrido.test`,
+      clave: `Clave-${Math.random().toString(36).slice(2)}9`,
+      rol: 'repartidor',
+      idioma,
+    });
+    const cuenta = await r.json();
+    if (!cuenta.token) throw new Error(`registro: ${JSON.stringify(cuenta).slice(0, 200)}`);
+    // Su ciudad y su lugar (si no, Driver los pide antes de todo). Datos neutros de una ciudad grande.
+    await pedir(
+      '/datos/conductor/ciudad',
+      cuenta.token,
+      { zonaId: process.env.ZONA ?? 'US-FL-MIAMI' },
+      'PUT',
+    );
+    const lugar = await pedir(
+      '/datos/cuentas/lugar',
+      cuenta.token,
+      {
+        lugar: {
+          pais: 'US',
+          estado: 'MI',
+          municipio: 'Wayne',
+          ciudad: 'Detroit',
+          lugarId: 'gn:4990729',
+          lat: 42.3314,
+          lng: -83.0458,
+        },
       },
-    },
-    'PUT',
-  );
-  if (!lugar.ok) throw new Error(`lugar: ${lugar.status} ${await lugar.text()}`);
-  await pedir('/datos/conductor/aviso-ia', cuenta.token, {
-    acepto: true,
-    plataforma: 'web',
-    desde: 'aviso',
-  });
-  const ctx = await navegador.newContext({
-    viewport: { width: 375, height: 812 },
-    deviceScaleFactor: 2,
-    locale: en ? 'en-US' : 'es-VE',
-  });
-  const page = await ctx.newPage();
-  await page.clock.setFixedTime(new Date('2026-12-01T20:00:00Z'));
-  await page.addInitScript(
-    ([i, t, id]) => {
-      localStorage.setItem('tumbite.idioma', i);
-      localStorage.setItem('tumbite.sesion', t);
-      localStorage.setItem(`divoox.permisos.${id}`, '1');
-    },
-    [idioma, cuenta.token, cuenta.usuario.id],
-  );
-  let paso = 'antes';
-  await page.route('**/datos/repartidor/retiro-pago-movil', (x) =>
-    x.request().method() === 'POST'
-      ? ((paso = 'pendiente'),
-        x.fulfill({ status: 201, json: { retiro: d.estado('pendiente').pendiente } }))
-      : x.fulfill({ json: d.estado(paso) }),
-  );
-  await page.route('**/datos/repartidor/retiro-pago-movil/*/captura', (x) =>
-    x.fulfill({
-      status: 200,
-      contentType: 'image/png',
-      body: Buffer.from(CAPTURA_EJEMPLO, 'base64'),
-    }),
-  );
-  await page.route('**/datos/billetera', (x) => x.fulfill({ json: d.billetera(paso) }));
-  await page.route('**/datos/repartidor/cobro-efectivo', (x) =>
-    x.fulfill({ json: { disponible: false, vivo: null, historial: [] } }),
-  );
-  await page.goto(`${base}/driver`);
-  const ahoraNo = page.getByText(en ? 'Not now' : 'Ahora no', { exact: true });
-  const irABilletera = async () => {
-    await page.waitForTimeout(2_500);
-    await page
-      .getByText(en ? 'Earnings' : 'Ganancias', { exact: true })
-      .last()
-      .click({ timeout: 10_000 });
-    await page
-      .getByText(en ? 'Wallet' : 'Billetera', { exact: true })
-      .first()
-      .click({ timeout: 10_000 });
-  };
-  if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
-  await irABilletera();
-  const abrir = page.getByTestId('retiro-pm-abrir');
-  await abrir.waitFor({ timeout: 60_000 }).catch(async (e) => {
-    await page.screenshot({ path: join(salida, `fallo-driver-${idioma}.png`) });
-    throw e;
-  });
-  await abrir.scrollIntoViewIfNeeded();
-  await foto(page, 'retiro-pm-boton');
-  await abrir.click();
-  await page.getByTestId('retiro-pm-formulario').waitFor();
-  const forma = page.getByTestId('retiro-pm-formulario');
-  await forma.locator('input').last().fill('20');
-  await forma.scrollIntoViewIfNeeded();
-  await page.evaluate(() => document.activeElement?.blur());
-  await foto(page, 'retiro-pm-formulario');
-  await page.getByTestId('retiro-pm-confirmar').click();
-  await page.getByTestId('retiro-pm-pendiente').waitFor();
-  await page.getByTestId('retiro-pm-pendiente').scrollIntoViewIfNeeded();
-  await foto(page, 'retiro-pm-pendiente');
-  paso = 'pagado';
-  await page.reload();
-  if (await ahoraNo.isVisible({ timeout: 4_000 }).catch(() => false)) await ahoraNo.click();
-  await irABilletera();
-  await page.getByTestId('retiro-pm-historial').waitFor({ timeout: 60_000 });
-  await page.getByTestId('retiro-pm-historial').scrollIntoViewIfNeeded();
-  await foto(page, 'retiro-pm-pagado');
-  await ctx.close();
+      'PUT',
+    );
+    if (!lugar.ok) throw new Error(`lugar: ${lugar.status} ${await lugar.text()}`);
+    await pedir('/datos/conductor/aviso-ia', cuenta.token, {
+      acepto: true,
+      plataforma: 'web',
+      desde: 'aviso',
+    });
+    const ctx = await navegador.newContext({
+      viewport: { width: 375, height: 812 },
+      deviceScaleFactor: 2,
+      locale: en ? 'en-US' : 'es-VE',
+    });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date('2026-12-01T20:00:00Z'));
+    await page.addInitScript(
+      ([i, t, id]) => {
+        localStorage.setItem('tumbite.idioma', i);
+        localStorage.setItem('tumbite.sesion', t);
+        localStorage.setItem(`divoox.permisos.${id}`, '1');
+      },
+      [idioma, cuenta.token, cuenta.usuario.id],
+    );
+    let paso = 'antes';
+    await page.route('**/datos/repartidor/retiro-pago-movil', (x) =>
+      x.request().method() === 'POST'
+        ? ((paso = 'pendiente'),
+          x.fulfill({ status: 201, json: { retiro: d.estado('pendiente').pendiente } }))
+        : x.fulfill({ json: d.estado(paso) }),
+    );
+    await page.route('**/datos/repartidor/retiro-pago-movil/*/captura', (x) =>
+      x.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: Buffer.from(CAPTURA_EJEMPLO, 'base64'),
+      }),
+    );
+    await page.route('**/datos/billetera', (x) => x.fulfill({ json: d.billetera(paso) }));
+    await page.route('**/datos/repartidor/cobro-efectivo', (x) =>
+      x.fulfill({ json: { disponible: false, vivo: null, historial: [] } }),
+    );
+    await page.goto(`${base}/driver`);
+    const ahoraNo = page.getByText(en ? 'Not now' : 'Ahora no', { exact: true });
+    const irABilletera = async () => {
+      await page.waitForTimeout(2_500);
+      await page
+        .getByText(en ? 'Earnings' : 'Ganancias', { exact: true })
+        .last()
+        .click({ timeout: 10_000 });
+      await page
+        .getByText(en ? 'Wallet' : 'Billetera', { exact: true })
+        .first()
+        .click({ timeout: 10_000 });
+    };
+    if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
+    await irABilletera();
+    const abrir = page.getByTestId('retiro-pm-abrir');
+    await abrir.waitFor({ timeout: 60_000 }).catch(async (e) => {
+      await page.screenshot({ path: join(salida, `fallo-driver-${idioma}.png`) });
+      throw e;
+    });
+    await abrir.scrollIntoViewIfNeeded();
+    await foto(page, 'retiro-pm-boton');
+    await abrir.click();
+    await page.getByTestId('retiro-pm-formulario').waitFor();
+    const forma = page.getByTestId('retiro-pm-formulario');
+    await forma.locator('input').last().fill('20');
+    await forma.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.activeElement?.blur());
+    await foto(page, 'retiro-pm-formulario');
+    await page.getByTestId('retiro-pm-confirmar').click();
+    await page.getByTestId('retiro-pm-pendiente').waitFor();
+    await page.getByTestId('retiro-pm-pendiente').scrollIntoViewIfNeeded();
+    await foto(page, 'retiro-pm-pendiente');
+    paso = 'pagado';
+    await page.reload();
+    if (await ahoraNo.isVisible({ timeout: 4_000 }).catch(() => false)) await ahoraNo.click();
+    await irABilletera();
+    await page.getByTestId('retiro-pm-historial').waitFor({ timeout: 60_000 });
+    await page.getByTestId('retiro-pm-historial').scrollIntoViewIfNeeded();
+    await foto(page, 'retiro-pm-pagado');
+    await ctx.close();
+  }
 
   // ───────── Panel del Gerente: «Retiros por pagar» ─────────
   const ctx2 = await navegador.newContext({
@@ -305,7 +311,7 @@ for (const idioma of ['es', 'en']) {
         return json({ captura: 'foto:retiro-pm/r1/ejemplo' }, 201);
       if (u.pathname.endsWith('/pay')) {
         pagado = true;
-        return json({ retiro: {} });
+        return json({ retiro: { estadoCaptura: 'coincide' } });
       }
       return json({});
     },
@@ -317,6 +323,11 @@ for (const idioma of ['es', 'en']) {
     .click();
   await p2.getByTestId('agente-retiros').waitFor();
   await foto(p2, 'gerente-retiros-lista');
+  // C-CAJA-GERENTE: arriba, «Dinero de Divoox en tu mano».
+  await p2.getByTestId('agente-en-mano').screenshot({
+    path: join(salida, `gerente-en-mano-${idioma}.png`),
+  });
+  console.log(`listo: gerente-en-mano-${idioma}.png`);
   const tarjeta = p2.getByTestId('agente-retiro').first();
   await tarjeta.getByTestId('agente-retiro-pagar').scrollIntoViewIfNeeded();
   await foto(p2, 'gerente-retiros-sin-captura');
@@ -326,6 +337,8 @@ for (const idioma of ['es', 'en']) {
     buffer: Buffer.from(CAPTURA_EJEMPLO, 'base64'),
   });
   await p2.waitForTimeout(600);
+  // C-CAJA-GERENTE: el monto que dice la captura (obligatorio).
+  await tarjeta.getByTestId('agente-retiro-monto').fill(en ? '20.00' : '10.000,00');
   await tarjeta.locator('input[inputmode="numeric"]').fill('00123456');
   await tarjeta.getByTestId('agente-retiro-pagar').scrollIntoViewIfNeeded();
   await foto(p2, 'gerente-retiros-con-captura');

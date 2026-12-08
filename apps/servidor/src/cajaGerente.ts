@@ -1,0 +1,307 @@
+import {
+  type estadoCaptura as EstadoCapturaFn,
+  esperadoDelPago,
+  estadoCaptura,
+} from './retirosPagoMovil';
+import { ErrorDatos } from './validar';
+
+/**
+ * C-CAJA-GERENTE (8 dic 2026, Richard) — todos los países donde el Gerente paga retiros (hoy
+ * Venezuela). Richard le manda bolívares por pago móvil al Gerente de Zona para que pague los retiros
+ * de los conductores; el Gerente pagaba por fuera y después decía que no tenía dinero. La regla:
+ * SOLO VALE LO QUE ESTÁ EN EL SISTEMA.
+ *
+ * La caja de un Gerente, en dólares (centavos):
+ * - Enviado por Divoox: cada «Le transferí fondo» del libro (con su captura, sus bolívares y su tasa),
+ *   más lo vendido que el equipo pasó a su fondo (compensación: es dinero de Divoox que ya tiene),
+ *   menos lo que el Gerente devolvió.
+ * - Pagado a conductores: SOLO los retiros que marcó pagados en el sistema con una captura cuyo monto
+ *   cuadra con lo que había que transferir (o que el equipo revisó y aprobó), y los cobros en efectivo
+ *   que pagó en el sistema con el código del conductor (los confirma el conductor; no llevan captura).
+ * - En revisión: pagados cuya captura no cuadra (o sin monto declarado). No cuentan como pagados hasta
+ *   que el equipo los mire. Los que el equipo marcó «no coincide» tampoco cuentan.
+ * - Debe tener en la mano = enviado − pagado válido.
+ *
+ * Cada línea lleva su captura para abrirla. Es una lectura: nada aquí escribe en la base.
+ */
+
+type EstadoCaptura = ReturnType<typeof EstadoCapturaFn>;
+
+/** Horas que un retiro puede esperar mientras el Gerente tiene dinero de Divoox en la mano. */
+export const HORAS_ALERTA_CAJA = 24;
+
+export type LineaEnvio = {
+  id: string;
+  fecha: string;
+  concepto: 'fondo' | 'devolucion_fondo' | 'compensacion';
+  monto: number;
+  bolivares: number | null;
+  tasa: number | null;
+  referencia: string;
+  motivo: string;
+  conCaptura: boolean;
+  captura: string | null;
+};
+export type LineaPago = {
+  id: string;
+  /** Retiro a su pago móvil (con captura) o cobro en efectivo con el código del conductor. */
+  tipo: 'retiro' | 'efectivo';
+  fecha: string;
+  conductor: string;
+  monto: number;
+  moneda: string;
+  esperado: number;
+  monedaPago: 'VES' | 'USD';
+  montoCaptura: number | null;
+  referencia: string;
+  estado: EstadoCaptura;
+  captura: string | null;
+};
+
+const referenciaVisible = (ref: string) => ref.split(':').slice(2).join(':');
+
+export async function cajaDelGerente(db: D1Database, agenteId: string) {
+  const ag = await db
+    .prepare(
+      `SELECT a.id, a.nombre, a.zona_id, z.nombre AS zona, z.pais FROM agentes a
+         LEFT JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?`,
+    )
+    .bind(agenteId)
+    .first<{
+      id: string;
+      nombre: string;
+      zona_id: string;
+      zona: string | null;
+      pais: string | null;
+    }>();
+  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  const [libro, pagados, esperando, efectivo] = await db.batch([
+    db
+      .prepare(
+        `SELECT id, monto, concepto, referencia, motivo, creado_en, captura, bolivares, tasa
+           FROM agente_libro WHERE agente_id = ? AND cuenta = 'fondo'
+            AND concepto IN ('fondo', 'devolucion_fondo', 'compensacion')
+          ORDER BY creado_en DESC, id DESC`,
+      )
+      .bind(agenteId),
+    db
+      .prepare(
+        `SELECT r.id, r.monto, r.moneda, r.pago_monto_local, r.monto_captura, r.revision, r.referencia,
+                r.pagado_en, u.nombre AS conductor
+           FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+          WHERE r.agente_id = ? AND r.estado = 'pagado'
+          ORDER BY r.pagado_en DESC, r.id DESC`,
+      )
+      .bind(agenteId),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n, COALESCE(SUM(monto), 0) AS total, MIN(creado_en) AS desde
+           FROM retiros_pago_movil WHERE zona_id = ? AND estado = 'pendiente'
+            AND creado_en <= datetime('now', ?)`,
+      )
+      .bind(ag.zona_id, `-${HORAS_ALERTA_CAJA} hours`),
+    db
+      .prepare(
+        `SELECT c.id, c.monto, c.moneda, c.paga_en, c.ref_monto, c.pagado_en, u.nombre AS conductor
+           FROM cobros_efectivo c JOIN usuarios u ON u.id = c.conductor_id
+          WHERE c.agente_id = ? AND c.estado = 'pagado'
+          ORDER BY c.pagado_en DESC, c.id DESC`,
+      )
+      .bind(agenteId),
+  ]);
+  const envios: LineaEnvio[] = (
+    (libro?.results ?? []) as {
+      id: string;
+      monto: number;
+      concepto: 'fondo' | 'devolucion_fondo';
+      referencia: string;
+      motivo: string;
+      creado_en: string;
+      captura: string | null;
+      bolivares: number | null;
+      tasa: number | null;
+    }[]
+  ).map((l) => ({
+    id: l.id,
+    fecha: l.creado_en,
+    concepto: l.concepto,
+    monto: Number(l.monto),
+    bolivares: l.bolivares == null ? null : Number(l.bolivares),
+    tasa: l.tasa == null ? null : Number(l.tasa),
+    referencia: referenciaVisible(l.referencia),
+    motivo: l.motivo,
+    conCaptura: Boolean(l.captura),
+    captura: l.captura
+      ? `/datos/admin/agentes/${agenteId}/captura/${l.captura.split('/').pop() ?? ''}`
+      : null,
+  }));
+  const pagos: LineaPago[] = (
+    (pagados?.results ?? []) as {
+      id: string;
+      monto: number;
+      moneda: string;
+      pago_monto_local: number | null;
+      monto_captura: number | null;
+      revision: string | null;
+      referencia: string;
+      pagado_en: string;
+      conductor: string;
+    }[]
+  ).map((r) => ({
+    id: r.id,
+    tipo: 'retiro' as const,
+    fecha: r.pagado_en,
+    conductor: r.conductor,
+    monto: Number(r.monto),
+    moneda: r.moneda,
+    esperado: esperadoDelPago(r),
+    monedaPago: r.pago_monto_local == null ? 'USD' : 'VES',
+    montoCaptura: r.monto_captura == null ? null : Number(r.monto_captura),
+    referencia: r.referencia,
+    estado: estadoCaptura(r),
+    captura: `/datos/admin/retiros-pago-movil/${r.id}/captura`,
+  }));
+  for (const c of (efectivo?.results ?? []) as {
+    id: string;
+    monto: number;
+    moneda: string;
+    paga_en: string;
+    ref_monto: number | null;
+    pagado_en: string;
+    conductor: string;
+  }[]) {
+    const enBs = c.paga_en === 'VES' && c.ref_monto != null;
+    pagos.push({
+      id: c.id,
+      tipo: 'efectivo',
+      fecha: c.pagado_en,
+      conductor: c.conductor,
+      monto: Number(c.monto),
+      moneda: c.moneda,
+      esperado: enBs ? Number(c.ref_monto) : Number(c.monto),
+      monedaPago: enBs ? 'VES' : 'USD',
+      montoCaptura: null,
+      referencia: '',
+      estado: 'coincide',
+      captura: null,
+    });
+  }
+  pagos.sort((x, y) => (x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0));
+  const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const enviado = suma(envios.map((e) => e.monto));
+  const pagadoValido = suma(pagos.filter((p) => p.estado === 'coincide').map((p) => p.monto));
+  const enRevision = suma(pagos.filter((p) => p.estado === 'revisar').map((p) => p.monto));
+  const noCoincide = suma(pagos.filter((p) => p.estado === 'no_coincide').map((p) => p.monto));
+  const e = (esperando?.results?.[0] ?? {}) as {
+    n?: number;
+    total?: number;
+    desde?: string | null;
+  };
+  const enMano = enviado - pagadoValido;
+  return {
+    agente: { id: ag.id, nombre: ag.nombre, zona: ag.zona ?? ag.zona_id, pais: ag.pais ?? '' },
+    totales: {
+      enviado,
+      pagadoValido,
+      enRevision,
+      noCoincide,
+      enMano,
+      enviosSinCaptura: envios.filter((x) => x.concepto === 'fondo' && !x.conCaptura).length,
+    },
+    esperando: {
+      retiros: Number(e.n ?? 0),
+      monto: Number(e.total ?? 0),
+      desde: e.desde ?? null,
+      horas: HORAS_ALERTA_CAJA,
+    },
+    /** Tiene dinero de Divoox en la mano y hay retiros de su zona esperando más de 24 horas. */
+    alerta: enMano > 0 && Number(e.n ?? 0) > 0,
+    envios,
+    pagos,
+  };
+}
+export type CajaGerente = Awaited<ReturnType<typeof cajaDelGerente>>;
+
+/** Los Gerentes con dinero de Divoox en la mano y retiros esperando más de 24 horas (para el equipo). */
+export async function alertasDeCaja(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT a.id FROM agentes a
+         JOIN retiros_pago_movil r ON r.zona_id = a.zona_id AND r.estado = 'pendiente'
+          AND r.creado_en <= datetime('now', ?)
+        WHERE a.estado = 'activo'
+          AND EXISTS (SELECT 1 FROM agente_libro l WHERE l.agente_id = a.id AND l.concepto = 'fondo')`,
+    )
+    .bind(`-${HORAS_ALERTA_CAJA} hours`)
+    .all<{ id: string }>();
+  const cajas = await Promise.all(results.map((r) => cajaDelGerente(db, r.id)));
+  return cajas
+    .filter((c) => c.alerta)
+    .map((c) => ({
+      agenteId: c.agente.id,
+      gerente: c.agente.nombre,
+      zona: c.agente.zona,
+      enMano: c.totales.enMano,
+      retiros: c.esperando.retiros,
+      monto: c.esperando.monto,
+      desde: c.esperando.desde,
+    }));
+}
+
+/** Lo que ve el propio Gerente: el dinero de Divoox que tiene en la mano (sin el detalle del equipo). */
+export async function enManoDelGerente(db: D1Database, agenteId: string) {
+  const c = await cajaDelGerente(db, agenteId);
+  return {
+    enMano: c.totales.enMano,
+    enRevision: c.pagos.filter((p) => p.estado !== 'coincide').length,
+  };
+}
+
+const celda = (x: string | number | null) => {
+  const s = x == null ? '' : String(x);
+  // Sin fórmulas al abrirlo en una hoja de cálculo.
+  const seguro = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  return /[",\n]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
+};
+const dinero = (c: number | null) => (c == null ? '' : (c / 100).toFixed(2));
+
+/** La caja para descargar (CSV): los totales arriba y cada línea con su enlace a la captura. */
+export function cajaEnCsv(c: CajaGerente, origen: string) {
+  const filas: (string | number | null)[][] = [
+    ['Caja del Gerente de Zona', c.agente.nombre, c.agente.zona],
+    ['Enviado por Divoox (USD)', dinero(c.totales.enviado)],
+    ['Pagado a conductores, válido (USD)', dinero(c.totales.pagadoValido)],
+    ['Pagos en revisión (USD)', dinero(c.totales.enRevision)],
+    ['Pagos que no coinciden (USD)', dinero(c.totales.noCoincide)],
+    ['Debe tener en la mano (USD)', dinero(c.totales.enMano)],
+    [],
+    ['Tipo', 'Fecha', 'Quién', 'USD', 'Bolívares', 'Tasa', 'Referencia', 'Estado', 'Captura'],
+    ...c.envios.map((e) => [
+      e.concepto === 'fondo'
+        ? 'Enviado por Divoox'
+        : e.concepto === 'compensacion'
+          ? 'Compensado de lo vendido'
+          : 'Devuelto a Divoox',
+      e.fecha,
+      c.agente.nombre,
+      dinero(e.monto),
+      dinero(e.bolivares),
+      e.tasa,
+      e.referencia,
+      e.conCaptura ? 'Con captura' : 'Falta captura',
+      e.captura ? `${origen}${e.captura}` : '',
+    ]),
+    ...c.pagos.map((p) => [
+      p.tipo === 'retiro' ? 'Retiro pagado por pago móvil' : 'Cobro en efectivo con código',
+      p.fecha,
+      p.conductor,
+      dinero(p.monto),
+      p.monedaPago === 'VES' ? dinero(p.montoCaptura) : '',
+      '',
+      p.referencia,
+      p.estado === 'coincide' ? 'Válido' : p.estado === 'revisar' ? 'En revisión' : 'No coincide',
+      p.captura ? `${origen}${p.captura}` : '',
+    ]),
+  ];
+  return `${filas.map((f) => f.map(celda).join(',')).join('\n')}\n`;
+}
