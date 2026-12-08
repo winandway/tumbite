@@ -155,6 +155,8 @@ describe('C-CANCELACION-JUSTA', () => {
       pago: { monto: 150, moneda: 'USD' },
       // C-AVISO-CANCELADA-CLARO: los datos para que reconozca la carrera.
       recogida: 'Punto de recogida',
+      // C-DISTANCIA-POR-PAIS: el país de la zona decide millas o km en la pantalla.
+      pais: ZONA.split('-')[0],
     });
     expect(typeof actual.datos.perdido.minutos).toBe('number');
     // UN solo aviso, con el monto: ni «no vayas» a quien ya iba en camino ni otro aviso aparte.

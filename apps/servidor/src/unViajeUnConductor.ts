@@ -1,4 +1,4 @@
-import { sinPlusCode } from '@tumbite/compartido';
+import { paisDelCodigoZona, sinPlusCode } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
@@ -205,7 +205,7 @@ export function motivoPerdido(resultado: string, motivo: string | null): MotivoP
 export async function viajePerdido(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
-      `SELECT a.operacion_id, a.fin, a.resultado, a.motivo, o.servicio_id,
+      `SELECT a.operacion_id, a.fin, a.resultado, a.motivo, o.servicio_id, o.zona_id,
               -- C-CANCELACION-TIEMPO-Y-DISTANCIA: lo que se le acreditó por esta cancelación (si hubo).
               (SELECT d.monto FROM deudas_pasajero d JOIN libro l ON l.referencia = 'cancelacion-credito:' || d.id
                 WHERE d.operacion_id = a.operacion_id AND d.conductor_id = a.conductor_id
@@ -231,6 +231,7 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
       resultado: string;
       motivo: string | null;
       servicio_id: string;
+      zona_id: string | null;
       pago_monto: number | null;
       pago_moneda: string | null;
       recogida: string | null;
@@ -253,6 +254,8 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
         // C-AVISO-CANCELADA-CLARO: la recogida, a cuántos km aceptó y cuántos minutos fue suya.
         recogida: f.recogida ? sinPlusCode(f.recogida) || f.recogida : null,
         km: f.km == null ? null : Math.round(Number(f.km) * 10) / 10,
+        // C-DISTANCIA-POR-PAIS: la pantalla muestra millas en EE. UU. y km en el resto.
+        pais: paisDelCodigoZona(f.zona_id),
         minutos: f.minutos == null ? null : Math.max(0, Number(f.minutos)),
       };
   }

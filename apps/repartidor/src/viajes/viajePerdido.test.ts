@@ -77,4 +77,10 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · Driver: «Esta carrera ya no es tuya, no va
     expect(pantalla).toContain("filaHora: 'Cancelada a las'");
     expect(pantalla).toContain("filaHora: 'Canceled at'");
   });
+
+  it('C-DISTANCIA-POR-PAIS: la distancia sale en millas en EE. UU. y en km en el resto, con la pieza única', () => {
+    const pantalla = leer('AvisoViajePerdido.tsx');
+    expect(pantalla).toContain('textoDistancia(perdido.km, idioma, perdido.pais)');
+    expect(pantalla).not.toMatch(/\$\{\w+\} km (de la|from the)/);
+  });
 });

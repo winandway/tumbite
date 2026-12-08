@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, textoDistancia } from '@tumbite/compartido';
 import { BotonDriver, DK, FUENTE, Icono, Text, almacenTelefono } from '@tumbite/movil';
 import { IMG } from '../piezas/recursos';
 
@@ -29,6 +29,8 @@ export type ViajePerdido = {
   recogida?: string | null;
   /** Km a la recogida cuando aceptó. */
   km?: number | null;
+  /** País del viaje («US», «VE»…): decide millas o km (C-DISTANCIA-POR-PAIS). */
+  pais?: string | null;
   /** Minutos que la carrera fue suya (de aceptar a la cancelación). */
   minutos?: number | null;
   /** Cuándo dejó de ser suya (UTC, «AAAA-MM-DD HH:MM:SS»). */
@@ -70,7 +72,7 @@ export const TEXTOS_PERDIDO = {
     filaRecogida: 'Recogida',
     filaHora: 'Cancelada a las',
     filaKm: 'Aceptaste a',
-    km: (km: string): string => `${km} km de la recogida`,
+    km: (distancia: string): string => `${distancia} de la recogida`,
     filaMinutos: 'Tiempo con la carrera',
     minutos: (min: number): string => `${min} min`,
     tituloPagado: (envio: boolean, monto: string): string =>
@@ -106,7 +108,7 @@ export const TEXTOS_PERDIDO = {
     filaRecogida: 'Pickup',
     filaHora: 'Canceled at',
     filaKm: 'You accepted at',
-    km: (km: string): string => `${km} km from the pickup`,
+    km: (distancia: string): string => `${distancia} from the pickup`,
     filaMinutos: 'Time on the ride',
     minutos: (min: number): string => `${min} min`,
     tituloPagado: (envio: boolean, monto: string): string =>
@@ -180,12 +182,9 @@ export function PantallaViajePerdido({
         { hour: 'numeric', minute: '2-digit' },
       )
     : null;
+  // C-DISTANCIA-POR-PAIS: millas en EE. UU., km en el resto (o lo que el conductor eligió).
   const km =
-    perdido.km != null && perdido.km > 0
-      ? perdido.km.toLocaleString(idioma === 'en' ? 'en-US' : 'es-US', {
-          maximumFractionDigits: 1,
-        })
-      : null;
+    perdido.km != null && perdido.km > 0 ? textoDistancia(perdido.km, idioma, perdido.pais) : null;
   const filas = [
     perdido.recogida ? { nombre: t.filaRecogida, valor: perdido.recogida } : null,
     hora ? { nombre: t.filaHora, valor: hora } : null,
