@@ -1,0 +1,475 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Image, Pressable, View } from 'react-native';
+import {
+  type Api,
+  BANCOS_VENEZUELA,
+  ErrorApi,
+  type Idioma,
+  bancoVenezuela,
+  enIdioma,
+  equivalenteLocal,
+  formatearMonto,
+  useBorrador,
+} from '@tumbite/compartido';
+import {
+  AvisoBorrador,
+  Boton,
+  C,
+  Campo,
+  Text,
+  alSalirTelefono,
+  almacenTelefono,
+} from '@tumbite/movil';
+import { BORRADOR_RETIRO, type FalloRetiro, centavosDe, falloRetiro } from './logica';
+
+/**
+ * C-RETIRO-PAGO-MOVIL (7 dic 2026, orden de Richard) — todos los países sin retiro por Stripe (hoy
+ * Venezuela). «Retirar a mi banco» abre el formulario del pago móvil (banco, cédula y celular, que se
+ * guardan para la próxima vez) y el monto. El monto queda apartado al pedirlo y el Gerente de Zona
+ * lo transfiere en 24 a 72 horas; cuando lo paga, aquí se ve «Pagado» con la captura.
+ * El conductor no lo cancela: el Gerente pudo haber transferido ya (solo Divoox lo anula).
+ */
+const T = {
+  es: {
+    retirar: 'Retirar a mi banco',
+    titulo: 'Retirar a mi pago móvil',
+    ayuda: 'Tu Gerente de Zona te transfiere a tu pago móvil.',
+    sinGerente:
+      'Tu zona todavía no tiene Gerente de Zona para pagar retiros. Tu saldo está a salvo.',
+    banco: 'Banco',
+    elegirBanco: 'Elige tu banco',
+    cedula: 'Cédula del titular',
+    cedulaAyuda: 'V-12345678',
+    telefono: 'Celular del pago móvil',
+    telefonoAyuda: '0414-0000000',
+    monto: 'Monto (dólares)',
+    todo: 'Todo',
+    limites: (a: string, b: string) => `Entre ${a} y ${b}.`,
+    enBs: (bs: string, tasa: string) => `Te llegan ${bs} (tasa de hoy: Bs. ${tasa} por dólar).`,
+    confirmar: 'Retirar',
+    cancelar: 'Cancelar',
+    listo:
+      'Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas.',
+    esperando: 'En proceso',
+    oficina: 'Prefiero cobrar en la oficina de mi Gerente',
+    esperandoAyuda: (g: string) =>
+      `${g} te transferirá a tu pago móvil en un plazo de 24 a 72 horas. Ese dinero ya está apartado de tu saldo.`,
+    tuGerente: 'Tu Gerente de Zona',
+    historial: 'Tus retiros',
+    pagado: 'Pagado',
+    anulado: 'Anulado por Divoox: el dinero volvió a tu saldo',
+    verCaptura: 'Ver la captura',
+    ocultarCaptura: 'Ocultar la captura',
+    sinCaptura: 'No pudimos abrir la captura. Intenta de nuevo.',
+    pocas: (m: string) => `Necesitas al menos ${m} para retirar.`,
+    fallos: {
+      banco: 'Elige el banco de tu pago móvil.',
+      cedula: 'Revisa la cédula: una letra y de 6 a 9 números.',
+      telefono: 'Revisa el celular del pago móvil: once números que empiezan por 04.',
+      monto: 'Revisa el monto.',
+    } satisfies Record<FalloRetiro, string>,
+  },
+  en: {
+    retirar: 'Withdraw to my bank',
+    titulo: 'Withdraw to my mobile payment',
+    ayuda: 'Your Zone Manager sends it to your mobile payment account.',
+    sinGerente:
+      'Your zone doesn’t have a Zone Manager to pay withdrawals yet. Your balance is safe.',
+    banco: 'Bank',
+    elegirBanco: 'Choose your bank',
+    cedula: 'Account holder ID',
+    cedulaAyuda: 'V-12345678',
+    telefono: 'Mobile payment phone',
+    telefonoAyuda: '0414-0000000',
+    monto: 'Amount (dollars)',
+    todo: 'All',
+    limites: (a: string, b: string) => `Between ${a} and ${b}.`,
+    enBs: (bs: string, tasa: string) => `You receive ${bs} (today’s rate: Bs. ${tasa} per dollar).`,
+    confirmar: 'Withdraw',
+    cancelar: 'Cancel',
+    listo:
+      'Your Zone Manager will send the money to that mobile payment account within 24 to 72 hours.',
+    esperando: 'In process',
+    oficina: 'I’d rather collect at my Zone Manager’s office',
+    esperandoAyuda: (g: string) =>
+      `${g} will send it to your mobile payment account within 24 to 72 hours. That money is already set aside from your balance.`,
+    tuGerente: 'Your Zone Manager',
+    historial: 'Your withdrawals',
+    pagado: 'Paid',
+    anulado: 'Canceled by Divoox: the money went back to your balance',
+    verCaptura: 'See the screenshot',
+    ocultarCaptura: 'Hide the screenshot',
+    sinCaptura: 'We couldn’t open the screenshot. Try again.',
+    pocas: (m: string) => `You need at least ${m} to withdraw.`,
+    fallos: {
+      banco: 'Choose the bank of your mobile payment account.',
+      cedula: 'Check the ID number: one letter and 6 to 9 digits.',
+      telefono: 'Check the mobile payment phone number: eleven digits starting with 04.',
+      monto: 'Check the amount.',
+    } satisfies Record<FalloRetiro, string>,
+  },
+};
+
+type Retiro = {
+  id: string;
+  monto: number;
+  moneda: string;
+  bancoNombre: string;
+  telefono: string;
+  estado: 'pendiente' | 'pagado' | 'anulado';
+  conCaptura: boolean;
+  pagoMontoLocal: number | null;
+  pagadoEn: string | null;
+  creadoEn: string;
+};
+export type EstadoRetiroPagoMovil = {
+  disponible: boolean;
+  conGerente: boolean;
+  pais: string;
+  moneda: string;
+  gerente: string | null;
+  ganancias: number;
+  minimo: number;
+  maximo: number;
+  tasa: { tasa: number; fecha: string } | null;
+  guardado: { banco: string; cedula: string; telefono: string } | null;
+  pendiente: Retiro | null;
+  historial: Retiro[];
+};
+
+const cuando = (sql: string, idioma: Idioma) => {
+  const d = new Date(`${sql.replace(' ', 'T')}Z`);
+  return Number.isNaN(d.getTime())
+    ? sql
+    : d.toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+};
+
+export function RetiroPagoMovil({
+  api,
+  idioma,
+  cuenta,
+  alCambiar,
+  alPreferirOficina,
+}: {
+  api: Api;
+  idioma: Idioma;
+  cuenta?: string;
+  /** El saldo cambió (se apartó dinero): la billetera se refresca. */
+  alCambiar?: () => void;
+  /**
+   * C-RETIRO-PAGO-MOVIL (Richard, 7 dic): la opción secundaria, cobrar con clave en la oficina del
+   * Gerente (el cobro en efectivo que ya existe). Solo llega si la ciudad lo tiene.
+   */
+  alPreferirOficina?: () => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
+  const [abierto, setAbierto] = useState(false);
+  const [bancos, setBancos] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [fallo, setFallo] = useState<FalloRetiro | null>(null);
+  const [captura, setCaptura] = useState<{ id: string; imagen: string } | null>(null);
+  const b = useBorrador({
+    formulario: 'driver-retiro-pago-movil',
+    cuenta,
+    inicial: BORRADOR_RETIRO,
+    almacen: almacenTelefono,
+    alSalir: alSalirTelefono,
+  });
+  const leer = useCallback(
+    () => api.pedir<EstadoRetiroPagoMovil>('GET', '/datos/repartidor/retiro-pago-movil'),
+    [api],
+  );
+  useEffect(() => {
+    let vivo = true;
+    leer()
+      .then((d) => vivo && setE(d))
+      // Un servidor sin esta función: la billetera sigue como estaba.
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [leer]);
+  if (!e) return null;
+  const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
+  const bs = (c: number) => formatearMonto(c, 'VES', idioma);
+  const tasaTexto = (n: number) =>
+    n.toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    });
+
+  function abrir() {
+    setAviso('');
+    setError('');
+    // Lo guardado la vez pasada (o su cuenta de pago móvil) ya viene escrito.
+    const g = e?.guardado;
+    if (g && !b.valores.telefono) {
+      b.cambiar('banco', g.banco);
+      b.cambiar('cedula', g.cedula);
+      b.cambiar('telefono', g.telefono);
+    }
+    setAbierto(true);
+  }
+  async function retirar() {
+    if (!e) return;
+    const f = falloRetiro(b.valores, e.pais, e.minimo, e.maximo);
+    setFallo(f);
+    if (f)
+      return setError(
+        f === 'monto'
+          ? t.limites(dinero(e.minimo), dinero(e.maximo))
+          : // eslint-disable-next-line security/detect-object-injection -- f es una de las casillas fijas
+            t.fallos[f],
+      );
+    setError('');
+    setOcupado(true);
+    try {
+      await api.pedir('POST', '/datos/repartidor/retiro-pago-movil', {
+        monto: centavosDe(b.valores.monto),
+        banco: b.valores.banco.trim(),
+        cedula: b.valores.cedula.trim(),
+        telefono: b.valores.telefono.trim(),
+      });
+      // El monto se borra; banco, cédula y celular quedan para la próxima vez (los da el servidor).
+      await b.limpiar();
+      setAbierto(false);
+      setAviso(t.listo);
+      setE(await leer());
+      alCambiar?.();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  async function verCaptura(id: string) {
+    if (captura?.id === id) return setCaptura(null);
+    try {
+      const imagen = await api.verFoto(`/datos/repartidor/retiro-pago-movil/${id}/captura`);
+      setCaptura({ id, imagen });
+    } catch {
+      setError(t.sinCaptura);
+    }
+  }
+
+  const monto = centavosDe(b.valores.monto);
+  const nombreBanco = e.pais === 'VE' ? bancoVenezuela(b.valores.banco)?.nombre : b.valores.banco;
+  const oficina = alPreferirOficina ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        setAbierto(false);
+        alPreferirOficina();
+      }}
+      style={{ paddingVertical: 10, alignItems: 'center' }}
+      testID="retiro-pm-oficina"
+    >
+      <Text style={{ color: C.secundario, fontWeight: '700', textDecorationLine: 'underline' }}>
+        {t.oficina}
+      </Text>
+    </Pressable>
+  ) : null;
+  return (
+    <View style={{ marginBottom: 12, gap: 8 }} testID="retiro-pago-movil">
+      {aviso ? (
+        <Text accessibilityRole="alert" style={{ color: C.exito, fontWeight: '700' }}>
+          {aviso}
+        </Text>
+      ) : null}
+      {e.pendiente ? (
+        <View style={tarjeta} testID="retiro-pm-pendiente">
+          <Text style={{ fontWeight: '800', color: C.secundario }}>{t.esperando}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 24, fontWeight: '800', color: C.secundario }}>
+              {dinero(e.pendiente.monto)}
+            </Text>
+          </View>
+          <Text style={{ color: '#666B73' }}>
+            {e.pendiente.bancoNombre} · {e.pendiente.telefono}
+          </Text>
+          <Text style={{ color: '#666B73', fontSize: 13 }}>
+            {t.esperandoAyuda(e.gerente ?? t.tuGerente)}
+          </Text>
+        </View>
+      ) : !e.disponible ? (
+        <Text style={{ color: '#666B73' }}>{t.sinGerente}</Text>
+      ) : e.maximo < e.minimo ? (
+        <Text style={{ color: '#666B73' }}>{t.pocas(dinero(e.minimo))}</Text>
+      ) : abierto ? (
+        <View style={tarjeta} testID="retiro-pm-formulario">
+          <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>{t.titulo}</Text>
+          <Text style={{ color: '#666B73' }}>{t.ayuda}</Text>
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => void b.empezarDeNuevo()}
+          />
+          {e.pais === 'VE' ? (
+            <View style={{ gap: 4 }}>
+              <Text style={{ fontWeight: '700', color: C.secundario }}>{t.banco}</Text>
+              <Pressable
+                accessibilityRole="button"
+                testID="retiro-pm-banco"
+                onPress={() => setBancos((x) => !x)}
+                style={{
+                  borderWidth: 1,
+                  borderColor: fallo === 'banco' ? C.primario : '#BDBDBD',
+                  borderRadius: 10,
+                  padding: 12,
+                }}
+              >
+                <Text style={{ color: nombreBanco ? C.secundario : '#666B73' }}>
+                  {nombreBanco ? `${b.valores.banco} · ${nombreBanco}` : t.elegirBanco} ▾
+                </Text>
+              </Pressable>
+              {bancos ? (
+                <View style={{ borderWidth: 1, borderColor: '#EEEEEE', borderRadius: 10 }}>
+                  {BANCOS_VENEZUELA.map((x) => (
+                    <Pressable
+                      key={x.codigo}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        b.cambiar('banco', x.codigo);
+                        setBancos(false);
+                      }}
+                      style={{
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderTopWidth: 1,
+                        borderTopColor: '#EEEEEE',
+                      }}
+                    >
+                      <Text style={{ color: C.secundario }}>
+                        {x.codigo} · {x.nombre}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <Campo
+              etiqueta={t.banco}
+              value={b.valores.banco}
+              onChangeText={(x) => b.cambiar('banco', x)}
+              placeholder={t.banco}
+              error={fallo === 'banco' ? t.fallos.banco : undefined}
+            />
+          )}
+          <Campo
+            etiqueta={t.cedula}
+            value={b.valores.cedula}
+            onChangeText={(x) => b.cambiar('cedula', x)}
+            placeholder={t.cedulaAyuda}
+            autoCapitalize="characters"
+            error={fallo === 'cedula' ? t.fallos.cedula : undefined}
+          />
+          <Campo
+            etiqueta={t.telefono}
+            value={b.valores.telefono}
+            onChangeText={(x) => b.cambiar('telefono', x)}
+            placeholder={t.telefonoAyuda}
+            tipo="celular"
+            pais={e.pais}
+            error={fallo === 'telefono' ? t.fallos.telefono : undefined}
+          />
+          <Campo
+            tipo="monto"
+            etiqueta={t.monto}
+            value={b.valores.monto}
+            onChangeText={(x) => b.cambiar('monto', x.replace(/[^\d.,]/g, ''))}
+            placeholder="0.00"
+            error={fallo === 'monto' ? t.limites(dinero(e.minimo), dinero(e.maximo)) : undefined}
+          />
+          <Boton
+            texto={`${t.todo}: ${dinero(e.maximo)}`}
+            secundario
+            alTocar={() => b.cambiar('monto', (e.maximo / 100).toFixed(2))}
+          />
+          <Text style={{ color: '#666B73', fontSize: 12 }}>
+            {t.limites(dinero(e.minimo), dinero(e.maximo))}
+          </Text>
+          {e.tasa && monto && monto >= e.minimo ? (
+            <Text style={{ color: C.secundario, fontWeight: '700' }} testID="retiro-pm-bs">
+              {t.enBs(bs(equivalenteLocal(monto, e.tasa.tasa)), tasaTexto(e.tasa.tasa))}
+            </Text>
+          ) : null}
+          <Boton
+            texto={t.confirmar}
+            exito
+            cargando={ocupado}
+            testID="retiro-pm-confirmar"
+            alTocar={() => void retirar()}
+          />
+          <Boton texto={t.cancelar} secundario alTocar={() => setAbierto(false)} />
+          {oficina}
+        </View>
+      ) : (
+        <>
+          <Boton texto={t.retirar} alTocar={abrir} testID="retiro-pm-abrir" />
+          {oficina}
+        </>
+      )}
+      {error ? (
+        <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
+          {error}
+        </Text>
+      ) : null}
+      {e.historial.length ? (
+        <View style={tarjeta} testID="retiro-pm-historial">
+          <Text style={{ fontWeight: '800', color: C.secundario }}>{t.historial}</Text>
+          {e.historial.map((r) => (
+            <View key={r.id} style={{ gap: 6, paddingVertical: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={{ color: '#666B73', flex: 1 }}>
+                  {cuando(r.pagadoEn ?? r.creadoEn, idioma)} ·{' '}
+                  {r.estado === 'pagado' ? t.pagado : t.anulado}
+                </Text>
+                <Text
+                  style={{ fontWeight: '800', color: r.estado === 'pagado' ? C.exito : '#666B73' }}
+                >
+                  {dinero(r.monto)}
+                </Text>
+              </View>
+              {r.estado === 'pagado' && r.pagoMontoLocal ? (
+                <Text style={{ color: '#666B73', fontSize: 12 }}>{bs(r.pagoMontoLocal)}</Text>
+              ) : null}
+              {r.conCaptura ? (
+                <Pressable accessibilityRole="button" onPress={() => void verCaptura(r.id)}>
+                  <Text style={{ color: C.secundario, fontWeight: '700' }}>
+                    {captura?.id === r.id ? t.ocultarCaptura : t.verCaptura}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {captura?.id === r.id ? (
+                <Image
+                  source={{ uri: captura.imagen }}
+                  accessibilityLabel={t.verCaptura}
+                  style={{ width: '100%', height: 420, borderRadius: 8 }}
+                  resizeMode="contain"
+                />
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const tarjeta = {
+  borderWidth: 1,
+  borderColor: '#2a2a2a',
+  borderRadius: 12,
+  padding: 12,
+  gap: 8,
+  backgroundColor: '#fff',
+} as const;

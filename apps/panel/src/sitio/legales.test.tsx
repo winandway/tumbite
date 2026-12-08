@@ -484,3 +484,18 @@ describe('C-CARGA · la política cuenta Carga y los avisos', () => {
     expect(en).toContain('“Notify me when it arrives”');
   });
 });
+
+describe('C-RETIRO-PAGO-MOVIL · la política cuenta el retiro con el Gerente', () => {
+  it('lo nombra en los dos idiomas, con lo que ve el Gerente y su borrado', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /Retiros por pago móvil con tu Gerente de Zona.*cédula o RIF del titular.*captura del comprobante.*Cuando borras tu cuenta se borran/,
+    );
+    expect(en).toMatch(
+      /Mobile payment withdrawals with your Zone Manager.*account holder’s ID number.*screenshot of the payment receipt.*When you delete your account/,
+    );
+    expect(es).toMatch(/foto de tu vehículo muestre de verdad un vehículo/);
+    expect(en).toMatch(/photo of your vehicle really shows a vehicle/);
+  });
+});

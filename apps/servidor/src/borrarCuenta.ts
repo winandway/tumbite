@@ -34,6 +34,18 @@ export async function borrarCuenta(
       undefined,
       409,
     );
+  // C-RETIRO-PAGO-MOVIL: tampoco con un retiro que su Gerente de Zona todavía tiene que pagarle (el
+  // Gerente necesita sus datos para transferir; si borra la cuenta, quedaría sin a dónde mandarlo).
+  const retiroPorPagar = await db
+    .prepare("SELECT 1 FROM retiros_pago_movil WHERE conductor_id = ? AND estado = 'pendiente'")
+    .bind(u.id)
+    .first();
+  if (retiroPorPagar)
+    throw new ErrorDatos(
+      'Tienes un retiro esperando a tu Gerente de Zona. Espera a que te lo pague para borrar tu cuenta.',
+      undefined,
+      409,
+    );
   // C-BORRADO-SERVICIOS (16 nov 2026): tampoco con un viaje o un envío en curso, como pasajero o
   // como conductor. Antes el 409 solo miraba los pedidos de comida.
   const viajeActivo = await db
@@ -414,6 +426,12 @@ export async function borrarCuenta(
         "UPDATE cuentas_cobro SET banco = '', titular = 'Cuenta borrada', identificador = '', activa = 0 WHERE usuario_id = ?",
       )
       .bind(u.id),
+    // C-RETIRO-PAGO-MOVIL: el banco, la cédula y el celular de sus retiros (el importe se queda, sin nombre).
+    db
+      .prepare(
+        "UPDATE retiros_pago_movil SET banco = '', cedula = '', telefono = '' WHERE conductor_id = ?",
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM selfies_casco WHERE usuario_id = ?').bind(u.id),
     db.prepare("UPDATE selfies_control SET clave = '' WHERE usuario_id = ?").bind(u.id),
     // Restaurante: sus respuestas públicas a las reseñas (la reseña es del cliente y se queda).
@@ -669,6 +687,18 @@ export async function borrarCuenta(
   if (env.BUCKET && fotosServicios.length) {
     for (let i = 0; i < fotosServicios.length; i += 1000)
       await env.BUCKET.delete(fotosServicios.slice(i, i + 1000));
+  }
+  // C-RETIRO-PAGO-MOVIL: y las capturas de los comprobantes de sus retiros (muestran su banco, su
+  // cédula y su celular). La fila queda, sin esos datos, con el monto y la fecha (contabilidad).
+  if (env.BUCKET) {
+    const { results: retiros } = await db
+      .prepare('SELECT id FROM retiros_pago_movil WHERE conductor_id = ?')
+      .bind(u.id)
+      .all<{ id: string }>();
+    for (const r of retiros) {
+      const lista = await env.BUCKET.list({ prefix: `retiro-pm/${r.id}/` });
+      if (lista.objects.length) await env.BUCKET.delete(lista.objects.map((o) => o.key));
+    }
   }
   // Y los archivos de las fotos de la puerta (puertas/<usuario>/…), del almacén privado.
   await borrarPuertasDeUsuario(env, u.id);
