@@ -179,31 +179,43 @@ zonas.put('/admin/zonas', async (c) => {
   }
   // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se enciende.
   if (d.activa) await exigirResponsableAlActivar(base(c), d.id);
-  await base(c)
-    .prepare(
-      `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
-      ON CONFLICT(id) DO UPDATE SET nombre=excluded.nombre, pais=excluded.pais,
-        -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
-        moneda = CASE WHEN ?12 = 1 THEN excluded.moneda ELSE zonas.moneda END,
-        zona_horaria = CASE WHEN ?13 = 1 THEN excluded.zona_horaria ELSE zonas.zona_horaria END,
-      lat=excluded.lat, lng=excluded.lng, radio_km=excluded.radio_km, activa=excluded.activa, region=excluded.region, idioma=excluded.idioma`,
-    )
-    .bind(
-      d.id,
-      d.nombre,
-      d.pais.toUpperCase(),
-      (d.moneda ?? zonaDeFabrica(d.pais).moneda).toUpperCase(),
-      d.zonaHoraria ?? zonaDeFabrica(d.pais).zonaHoraria,
-      d.lat,
-      d.lng,
-      d.radioKm,
-      d.activa ? 1 : 0,
-      d.region.toUpperCase(),
-      d.idioma,
-      d.moneda ? 1 : 0,
-      d.zonaHoraria ? 1 : 0,
-    )
-    .run();
+  // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
+  // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
+  // queda anulado y volver a activar una ciudad apagada reventaba (choque en servicios_zona).
+  const valores = [
+    d.id,
+    d.nombre,
+    d.pais.toUpperCase(),
+    (d.moneda ?? zonaDeFabrica(d.pais).moneda).toUpperCase(),
+    d.zonaHoraria ?? zonaDeFabrica(d.pais).zonaHoraria,
+    d.lat,
+    d.lng,
+    d.radioKm,
+    d.activa ? 1 : 0,
+    d.region.toUpperCase(),
+    d.idioma,
+    d.moneda ? 1 : 0,
+    d.zonaHoraria ? 1 : 0,
+  ];
+  const escrita = await base(c).batch([
+    base(c)
+      .prepare(
+        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)`,
+      )
+      .bind(...valores.slice(0, 11)),
+    base(c)
+      .prepare(
+        `UPDATE zonas SET nombre = ?2, pais = ?3,
+           -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
+           moneda = CASE WHEN ?12 = 1 THEN ?4 ELSE moneda END,
+           zona_horaria = CASE WHEN ?13 = 1 THEN ?5 ELSE zona_horaria END,
+           lat = ?6, lng = ?7, radio_km = ?8, activa = ?9, region = ?10, idioma = ?11
+         WHERE id = ?1`,
+      )
+      .bind(...valores),
+  ]);
+  if (!escrita.at(1)?.meta.changes)
+    throw new ErrorDatos('No pudimos guardar la ciudad. Revisa sus datos.', undefined, 422);
   // C-ZONA-MUNICIPIO: el municipio elegido manda; si es oficial, también su código.
   const elegido = resolverMunicipio(d.pais, d.municipio);
   // C-TERRITORIO-OFICIAL: con el centro (nuevo o movido), su municipio oficial (si no se eligió uno).

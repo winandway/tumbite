@@ -58,6 +58,9 @@ import {
   reportePromo,
 } from '../promoGerente';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import { altaConductor, tituloOpcionalEn } from './altaEquipo';
+import { equipoDelLider } from '../equipoLider';
+import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
@@ -484,6 +487,62 @@ agentes.put('/agent/language', async (c) => {
   const { idioma } = await leerCuerpo(c, z.object({ idioma: z.enum(['es', 'en']) }));
   await base(c).prepare('UPDATE agentes SET idioma = ? WHERE id = ?').bind(idioma, a.id).run();
   return c.json({ ok: true });
+});
+
+/**
+ * C-PANEL-GERENTE (7 dic 2026, Richard: «tiene que tener cuántas personas están en vivo, la opción de
+ * hacer el KYC, vender saldo, pagarle a las motos») — todos los países. El panel del Gerente de Zona
+ * mira SU equipo con la misma vista que «Mi equipo» de Driver (`equipoDelLider`): conectados ahora, en
+ * carrera, listos y lo que le falta a cada uno, sin documentos ni saldo. Solo LEE.
+ */
+async function gerenteActivo(db: D1Database, a: Agente) {
+  if (!a.usuario_id) return false;
+  return Boolean(
+    await db
+      .prepare(
+        'SELECT 1 FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',
+      )
+      .bind(a.usuario_id, a.zona_id)
+      .first(),
+  );
+}
+
+agentes.get('/agent/team', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const zona = await db
+    .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ?')
+    .bind(a.zona_id)
+    .first<{ id: string; nombre: string; pais: string }>();
+  const esGerente = await gerenteActivo(db, a);
+  const equipo = esGerente && a.usuario_id ? await equipoDelLider(db, a.usuario_id, c.env) : null;
+  return c.json({
+    esGerente,
+    zona: zona
+      ? {
+          id: zona.id,
+          nombre: zona.nombre,
+          pais: zona.pais.toUpperCase(),
+          tituloOpcional: await tituloOpcionalEn(db, zona.id, zona.pais.toUpperCase()),
+          recibeConductores: await zonaRecibeConductores(db, zona.id),
+        }
+      : null,
+    equipo: equipo
+      ? { codigo: equipo.codigo, contadores: equipo.contadores, personas: equipo.personas }
+      : null,
+  });
+});
+
+/** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */
+agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  if (!(await gerenteActivo(base(c), a)) || !a.usuario_id)
+    throw new ErrorDatos(
+      'Solo el Gerente de Zona registra conductores desde aquí.',
+      undefined,
+      403,
+    );
+  return altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
 });
 
 agentes.post('/agent/payouts/lookup', limiteIntentos(20, 60_000), async (c) => {
@@ -1126,6 +1185,9 @@ agentes.patch('/admin/agentes/:id', async (c) => {
         lng: z.number().min(-180).max(180).nullable(),
         estado: z.enum(['activo', 'suspendido']),
         desbloquearPagos: z.boolean(),
+        // C-PIN-OLVIDADO (7 dic 2026): el Gerente olvidó su PIN. El equipo confirma que es él (por
+        // llamada o WhatsApp al celular de su ficha) y lo reinicia: al entrar crea uno nuevo.
+        reiniciarPin: z.literal(true),
       })
       .partial(),
   );
@@ -1168,6 +1230,16 @@ agentes.patch('/admin/agentes/:id', async (c) => {
           'UPDATE agentes SET bloqueado_en = NULL, codigos_fallidos = 0, pin_fallidos = 0 WHERE id = ?',
         )
         .bind(id),
+    );
+  if (d.reiniciarPin)
+    sentencias.push(
+      db
+        .prepare(
+          'UPDATE agentes SET pin_hash = NULL, pin_fallidos = 0, bloqueado_en = NULL, codigos_fallidos = 0 WHERE id = ?',
+        )
+        .bind(id),
+      // Las sesiones abiertas se cierran: quien tenga su celular sin él no sigue dentro.
+      db.prepare('DELETE FROM agentes_sesiones WHERE agente_id = ?').bind(id),
     );
   // Suspender cierra sus sesiones en el mismo lote: el panel deja de servirle al instante.
   if (d.estado === 'suspendido')
