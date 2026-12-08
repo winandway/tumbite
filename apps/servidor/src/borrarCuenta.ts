@@ -372,6 +372,13 @@ export async function borrarCuenta(
         `UPDATE cambios_viaje SET paradas_json = '[]', destino_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
+    // C-PIN-MATA-MAPA: dónde empezó de verdad cada viaje suyo (se guardan la distancia y el precio).
+    db
+      .prepare(
+        `UPDATE inicios_viaje SET lat = NULL, lng = NULL, propuesta_lat = NULL, propuesta_lng = NULL
+          WHERE operacion_id IN (${comoPasajero})`,
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),

@@ -1,4 +1,5 @@
 import { entornoDeHost } from '@tumbite/compartido';
+import { recogidaRealParaPasajero } from './pinMataMapa';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -1687,11 +1688,15 @@ function viajePublico(f: FilaViajeCliente) {
     // C-PRECIO-ZONA: con precio de la zona no se cambian las paradas (la app no ofrece hacerlo).
     precioZona: f.precio_zona != null,
     estado: f.estado,
-    // El código solo lo ve el pasajero, y solo hasta que empieza el viaje.
+    // El código solo lo ve el pasajero, y solo hasta que empieza el viaje. C-PIN-MATA-MAPA: en un
+    // viaje de pasajeros lo ve SIEMPRE (también en las ciudades sin código): con él, el conductor
+    // empieza aunque no lo dejen entrar hasta el punto del mapa.
     pin:
-      f.pin_requerido && ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
+      (f.pin_requerido || !esServicioDeEnvio(f.servicio_id)) &&
+      ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
         ? f.pin_recogida
         : null,
+    pinRequerido: Boolean(f.pin_requerido),
     metodoPago: f.metodo_pago,
     // C-VIAJE-TERCERO: para quién es el viaje (el celular no se devuelve: solo si lo tiene).
     paraOtro: f.pasajero_nombre
@@ -1897,6 +1902,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         ...(await resumenChatViaje(db, f.id, u.id)),
         // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
         sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
+        // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
+        recogidaReal: await recogidaRealParaPasajero(db, f.id),
       }
     : null;
   return c.json({
@@ -1934,6 +1941,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     ...(await resumenChatViaje(db, f.id, u.id)),
     // C-SIN-CONDUCTORES-CERCA: también aquí.
     sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
+    // C-PIN-MATA-MAPA: también aquí.
+    recogidaReal: await recogidaRealParaPasajero(db, f.id),
   };
   return c.json({
     viaje,

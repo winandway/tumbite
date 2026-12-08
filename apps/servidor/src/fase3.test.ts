@@ -824,7 +824,8 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     expect(await paso('llegue')).toBe(200);
     await mover(m, c.id, 25.9, -80.3);
     expect(await paso('iniciar')).toBe(409);
-    expect(JSON.stringify(respuesta())).toContain('where your rider is waiting');
+    // C-PIN-MATA-MAPA: en un viaje de pasajeros, el 409 le dice que pida el PIN.
+    expect(JSON.stringify(respuesta())).toContain('ask for their PIN to start');
     await mover(m, c.id, PUNTO.lat + 0.0054, PUNTO.lng); // unos 600 m
     expect(await paso('iniciar')).toBe(200);
     expect(await alertasInicio(m, op)).toHaveLength(1);

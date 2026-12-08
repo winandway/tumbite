@@ -199,6 +199,18 @@ export const TEXTOS_MOTO = {
     otraVez: 'Pedir otra vez',
     codigo: 'Tu código para empezar el viaje',
     codigoAyuda: 'Díselo a tu conductor cuando te recoja. No lo compartas por mensaje.',
+    // C-PIN-MATA-MAPA (8 dic 2026): con tu PIN el conductor empieza aunque no lo dejen entrar.
+    pinTitulo: 'Tu PIN para empezar el viaje',
+    pinLejosAyuda:
+      'Si no dejan entrar a tu conductor (universidad, residencia o conjunto), sal a la entrada y dale este PIN: con él empieza el viaje desde ahí.',
+    estoyAfuera: 'Estoy afuera',
+    voyEntrada: 'Voy a la entrada',
+    avisoEnviado: 'Listo, le avisamos a tu conductor.',
+    recogidaRealTitulo: 'Tu viaje empieza donde estás con tu conductor',
+    recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
+      `Estás a ${km} del punto que marcaste. Desde aquí el viaje cuesta ${nuevo} (antes ${antes}).`,
+    aceptarPrecio: 'Aceptar el precio',
+    rechazarPrecio: 'No, búscame en el punto',
     moto: 'Moto',
     vehiculoCarro: 'Carro',
     vehiculoCarroXl: 'Camioneta',
@@ -447,6 +459,18 @@ export const TEXTOS_MOTO = {
     otraVez: 'Request again',
     codigo: 'Your code to start the ride',
     codigoAyuda: 'Tell it to your driver at pickup. Don’t share it by message.',
+    // C-PIN-MATA-MAPA (8 dic 2026).
+    pinTitulo: 'Your PIN to start the ride',
+    pinLejosAyuda:
+      'If your driver can’t get in (campus, dorm or gated community), go to the entrance and give them this PIN: with it, the ride starts from there.',
+    estoyAfuera: 'I’m outside',
+    voyEntrada: 'Heading to the entrance',
+    avisoEnviado: 'Done, we let your driver know.',
+    recogidaRealTitulo: 'Your ride starts where you are with your driver',
+    recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
+      `You’re ${km} from the pickup point you chose. From here the ride costs ${nuevo} (it was ${antes}).`,
+    aceptarPrecio: 'Accept the price',
+    rechazarPrecio: 'No, pick me up at the point',
     moto: 'Motorcycle',
     vehiculoCarro: 'Car',
     vehiculoCarroXl: 'SUV',

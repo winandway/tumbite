@@ -67,6 +67,10 @@ export type ViajePasajero = {
   ayudantes?: number;
   estado: string;
   pin: string | null;
+  /** C-PIN-MATA-MAPA: false = en esta ciudad no se pide cerca del punto (el PIN se ve igual). */
+  pinRequerido?: boolean;
+  /** C-PIN-MATA-MAPA: el precio desde donde está con su conductor, si espera su respuesta. */
+  recogidaReal?: { totalActual: number; totalNuevo: number; distanciaM: number } | null;
   metodoPago: string;
   /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
   paraOtro?: { nombre: string; conCelular: boolean } | null;
@@ -452,6 +456,34 @@ export function ViajeEnCurso({
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
+  // C-PIN-MATA-MAPA: «Estoy afuera» / «Voy a la entrada» y el precio desde el punto real.
+  const [avisoListo, setAvisoListo] = useState(false);
+  const [respondiendo, setRespondiendo] = useState(false);
+  async function avisarConductor(tipo: 'afuera' | 'voy_a_la_entrada') {
+    setError('');
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/aviso-conductor`, { tipo });
+      setAvisoListo(true);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+  async function responderRecogidaReal(aceptar: boolean) {
+    setError('');
+    setRespondiendo(true);
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/recogida-real`, {
+        aceptar,
+        ...(aceptar ? { totalVisto: viaje.recogidaReal?.totalNuevo } : {}),
+      });
+      alCambiar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+      alCambiar();
+    } finally {
+      setRespondiendo(false);
+    }
+  }
   const [pagadoConSaldo, setPagadoConSaldo] = useState(false);
   const [strikes, setStrikes] = useState(0);
   async function cancelar() {
@@ -811,11 +843,41 @@ export function ViajeEnCurso({
           ) : null}
         </Tarjeta>
       ) : null}
+      {viaje.recogidaReal && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
+        // C-PIN-MATA-MAPA: el conductor está con el pasajero a más de 1 km del punto: el precio
+        // desde aquí (con la misma tarifa) se acepta antes de empezar, como en Uber y DiDi.
+        <Tarjeta>
+          <View testID="viaje-recogida-real" style={{ gap: 8 }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+              {t.recogidaRealTitulo}
+            </Text>
+            <Text style={{ color: '#666B73' }}>
+              {t.recogidaRealTexto(
+                `${(viaje.recogidaReal.distanciaM / 1000).toLocaleString(idioma === 'en' ? 'en-US' : 'es', { maximumFractionDigits: 1 })} km`,
+                monto(viaje.recogidaReal.totalActual),
+                monto(viaje.recogidaReal.totalNuevo),
+              )}
+            </Text>
+            <Boton
+              texto={t.aceptarPrecio}
+              alTocar={() => void responderRecogidaReal(true)}
+              cargando={respondiendo}
+              testID="viaje-recogida-real-aceptar"
+            />
+            <Boton
+              tipo="terciario"
+              texto={t.rechazarPrecio}
+              alTocar={() => void responderRecogidaReal(false)}
+              testID="viaje-recogida-real-rechazar"
+            />
+          </View>
+        </Tarjeta>
+      ) : null}
       {viaje.pin && viaje.estado !== 'buscando' ? (
         <Tarjeta>
           <View testID="viaje-codigo" style={{ alignItems: 'center', gap: 4 }}>
             <Text style={{ color: '#666B73', fontWeight: '700' }}>
-              {tercero ? tpo.codigoDe(tercero) : t.codigo}
+              {tercero ? tpo.codigoDe(tercero) : t.pinTitulo}
             </Text>
             <Text
               style={{ fontSize: 40, fontWeight: '700', letterSpacing: 10, color: C.secundario }}
@@ -829,6 +891,42 @@ export function ViajeEnCurso({
                   ? tpo.codigoAyudaConCel(tercero)
                   : tpo.codigoAyudaSinCel(tercero)}
             </Text>
+            {!tercero && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
+              <>
+                <Text
+                  testID="viaje-pin-lejos"
+                  style={{ color: '#666B73', textAlign: 'center', fontSize: 12, marginTop: 4 }}
+                >
+                  {t.pinLejosAyuda}
+                </Text>
+                {/* C-PIN-MATA-MAPA: un toque avisa al conductor (aviso de la app, sin SMS). */}
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 6, alignSelf: 'stretch' }}>
+                  <View style={{ flex: 1 }}>
+                    <Boton
+                      tipo="terciario"
+                      icono="walk-outline"
+                      texto={t.voyEntrada}
+                      alTocar={() => void avisarConductor('voy_a_la_entrada')}
+                      testID="viaje-voy-entrada"
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Boton
+                      tipo="terciario"
+                      icono="location-outline"
+                      texto={t.estoyAfuera}
+                      alTocar={() => void avisarConductor('afuera')}
+                      testID="viaje-estoy-afuera"
+                    />
+                  </View>
+                </View>
+                {avisoListo ? (
+                  <Text testID="viaje-aviso-enviado" style={{ color: '#1E7F43', fontSize: 12 }}>
+                    {t.avisoEnviado}
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
           </View>
         </Tarjeta>
       ) : null}
