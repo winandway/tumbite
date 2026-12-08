@@ -1,4 +1,11 @@
-import { colorGuardadoConFecha, lecturaGuardadaConFecha } from './verificacionIa';
+import {
+  QUE_MUESTRA,
+  type QueMuestra,
+  colorDeVehiculo,
+  colorGuardadoConFecha,
+  esperadoDeFoto,
+  lecturaGuardadaConFecha,
+} from './verificacionIa';
 import { cruceDePlacas } from './placaCruzada';
 import {
   type PasoVerificacion,
@@ -335,7 +342,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     vId
       ? db
           .prepare(
-            `SELECT id, tipo, estado, motivo, placa_leida AS placaLeida FROM vehiculo_documentos
+            `SELECT id, tipo, estado, motivo, placa_leida AS placaLeida, ia_que AS iaQue,
+                    ia_confianza AS iaConfianza FROM vehiculo_documentos
               WHERE vehiculo_id = ? AND estado != 'reemplazado' ORDER BY creado_en DESC`,
           )
           .bind(vId)
@@ -345,6 +353,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
             estado: string;
             motivo: string;
             placaLeida: string | null;
+            iaQue: string | null;
+            iaConfianza: number | null;
           }>()
       : null,
     db
@@ -357,7 +367,15 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   ]);
   const docV = new Map<
     string,
-    { id: string; tipo: string; estado: string; motivo: string; placaLeida?: string | null }
+    {
+      id: string;
+      tipo: string;
+      estado: string;
+      motivo: string;
+      placaLeida?: string | null;
+      iaQue?: string | null;
+      iaConfianza?: number | null;
+    }
   >();
   for (const d of docsV?.results ?? []) if (!docV.has(d.tipo)) docV.set(d.tipo, d);
   // C-PLACA-CRUZADA: la placa de la foto y la del registro, cruzadas también con la escrita.
@@ -563,7 +581,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
               },
             ]
           : [],
-      ia: null,
+      // C-FOTO-ES-VEHICULO: lo que la IA vio en el frente, el lado y el interior.
+      ia: lecturaDeVehiculo(clave, veh?.tipo ?? '', d),
       // C-PLACA-CRUZADA: lo leído en la foto de la placa y en el registro, ya cruzado.
       placa: (d && cruces.get(d.id)) || null,
       motivo: d?.estado === 'rechazado' ? d.motivo : '',
@@ -704,4 +723,31 @@ export async function lucesDeVarios(
     lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!, vence.get(id) ?? null)));
   }
   return Object.fromEntries(r);
+}
+
+/**
+ * C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA vio en una foto del vehículo, como lectura de la ficha.
+ * `clase` es «veh_<lo que vio>» para que el panel diga «Ve una moto» o «Ve una captura o una pantalla».
+ * null = esa foto no se miró (foto vieja, PDF, sin permiso de la IA o un papel).
+ */
+export function lecturaDeVehiculo(
+  clave: string,
+  tipoVehiculo: string,
+  d: { iaQue?: string | null; iaConfianza?: number | null } | undefined,
+): LecturaDoc | null {
+  const esperado = esperadoDeFoto(clave, tipoVehiculo);
+  const que = (QUE_MUESTRA as readonly string[]).includes(d?.iaQue ?? '')
+    ? (d?.iaQue as QueMuestra)
+    : null;
+  if (!esperado || !que) return null;
+  const confianza = Number(d?.iaConfianza ?? 0);
+  return {
+    color: colorDeVehiculo(esperado, { que, confianza }),
+    clase: `veh_${que}`,
+    nombre: null,
+    numero: null,
+    vence: null,
+    vencido: false,
+    confianza,
+  };
 }

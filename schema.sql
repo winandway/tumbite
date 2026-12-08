@@ -1585,11 +1585,25 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   placa_leida TEXT NOT NULL DEFAULT '',
   placa_clase TEXT NOT NULL DEFAULT '',
   placa_confianza INTEGER,
+  -- C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior (moto, carro,
+  -- interior, pantalla, otra_cosa…) y qué tan segura está. '' = no se miró.
+  ia_que TEXT NOT NULL DEFAULT '',
+  ia_confianza INTEGER,
   revisado_por TEXT REFERENCES usuarios(id),
   revisado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS vehiculo_documentos_vehiculo ON vehiculo_documentos(vehiculo_id, tipo, estado);
+-- C-FOTO-ES-VEHICULO (7 dic 2026): cuántas veces la IA no dejó entrar una foto del vehículo porque
+-- con seguridad no lo mostraba (una captura de la tienda, otra cosa). A la tercera entra igual, en rojo.
+CREATE TABLE IF NOT EXISTS vehiculo_fotos_frenadas (
+  vehiculo_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 0,
+  ultima_que TEXT NOT NULL DEFAULT '',
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (vehiculo_id, tipo)
+);
 -- vehiculo_documentos_vence: retirado el 26 nov 2026 (C-INDICES-SIN-USO; ninguna consulta lo usa, ver apps/servidor/src/indicesRetirados.ts).
 -- Un documento nuevo del mismo tipo reemplaza al anterior (queda el historial, no se borra).
 CREATE TRIGGER IF NOT EXISTS vehiculo_documentos_reemplaza

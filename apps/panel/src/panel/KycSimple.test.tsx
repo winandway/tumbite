@@ -395,3 +395,34 @@ describe('C-PEDIDO-A-LA-VISTA', () => {
     expect(screen.getByTestId('kyc-pedidos-arriba')).toHaveTextContent('Foto');
   });
 });
+
+// C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA vio en la foto del vehículo, dicho en palabras.
+describe('C-FOTO-ES-VEHICULO', () => {
+  it('la foto de la moto que es una captura: «No cuadra · Ve una captura o una pantalla»', async () => {
+    servidor(() => ({
+      ...FICHA,
+      documentos: [
+        doc({
+          clave: 'foto_frente',
+          estado: 'revision',
+          quien: 'equipo',
+          fotos: [{ url: '/f/9' }],
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd9' },
+          ia: {
+            color: 'rojo',
+            clase: 'veh_pantalla',
+            nombre: null,
+            numero: null,
+            vence: null,
+            vencido: false,
+            confianza: 95,
+          },
+        }),
+      ],
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const tarjeta = await screen.findByTestId('doc-foto_frente');
+    expect(tarjeta).toHaveTextContent('No cuadra');
+    expect(tarjeta).toHaveTextContent('Ve una captura o una pantalla, no el vehículo');
+  });
+});

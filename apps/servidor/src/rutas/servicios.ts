@@ -26,7 +26,15 @@ import { nuevoId } from '../cripto';
 import { SERVICIOS_EN_PRUEBA, SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
 import { esParticipante } from './piloto';
 import { esCuentaPrueba } from './cuentaPrueba';
-import { leerPlacaDeVehiculo, permisoIaVigente } from '../verificacionIa';
+import {
+  type MiradaVehiculo,
+  type QueMuestra,
+  colorDeVehiculo,
+  esperadoDeFoto,
+  leerPlacaDeVehiculo,
+  mirarFotoVehiculo,
+  permisoIaVigente,
+} from '../verificacionIa';
 import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
@@ -1144,6 +1152,59 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
 
 export const MAX_DOC_BYTES = 5 * 1024 * 1024;
 
+/** C-FOTO-ES-VEHICULO: veces que la IA frena una foto antes de dejarla entrar igual (en rojo). */
+export const FRENADAS_ANTES_DE_PASAR = 2;
+
+/** Lo que se le dice al conductor cuando la foto no muestra su vehículo. Pura (lleva su prueba). */
+export function avisoFotoNoEs(tipoDoc: string, tipoVehiculo: string, que: QueMuestra): string {
+  if (que === 'pantalla')
+    return 'Esa foto parece una captura o la foto de una pantalla. Tómale la foto a tu vehículo de verdad, con la cámara.';
+  if (tipoDoc === 'foto_interior')
+    return 'Esa foto no parece el interior de tu vehículo. Abre la puerta y toma los asientos y el tablero.';
+  return tipoVehiculo === 'carro'
+    ? 'Esa foto no parece un carro. Tómale la foto a tu carro entero, con la cámara.'
+    : 'Esa foto no parece una moto. Tómale la foto a tu moto entera, con la cámara.';
+}
+
+/**
+ * C-FOTO-ES-VEHICULO (7 dic 2026): la IA mira si la foto muestra el vehículo. Si con seguridad NO lo
+ * muestra, la foto no entra y el conductor sabe por qué; a la tercera entra igual, en rojo, y la decide
+ * el equipo (la IA nunca tranca a nadie). Sin IA, sin permiso, con PDF o en papeles, no pasa nada.
+ */
+async function mirarSiEsVehiculo(
+  env: Env,
+  db: Db,
+  conductorId: string,
+  v: { id: string; tipo: string },
+  tipoDoc: string,
+  bytes: Uint8Array,
+  tipo: [string, string],
+): Promise<MiradaVehiculo | null> {
+  const esperado = esperadoDeFoto(tipoDoc, v.tipo);
+  if (!esperado || tipo[1] === 'pdf') return null;
+  const mirada = await mirarFotoVehiculo(env, db, conductorId, { bytes, mime: tipo[0] }).catch(
+    () => null,
+  );
+  if (!mirada || colorDeVehiculo(esperado, mirada) !== 'rojo') return mirada;
+  const f = await db
+    .prepare(
+      `INSERT INTO vehiculo_fotos_frenadas (vehiculo_id, tipo, veces, ultima_que) VALUES (?, ?, 1, ?)
+       ON CONFLICT(vehiculo_id, tipo) DO UPDATE SET veces = veces + 1, ultima_que = excluded.ultima_que,
+         actualizado_en = datetime('now')
+       RETURNING veces`,
+    )
+    .bind(v.id, tipoDoc, mirada.que)
+    .first<{ veces: number }>();
+  if (Number(f?.veces ?? 0) <= FRENADAS_ANTES_DE_PASAR)
+    throw new ErrorDatos(
+      avisoFotoNoEs(tipoDoc, v.tipo, mirada.que),
+      'archivo',
+      422,
+      'foto_no_es_vehiculo',
+    );
+  return mirada;
+}
+
 /** C-PAPELES-POR-PAIS: los papeles que se guardan con el mismo archivo (solo con la lista encendida). */
 async function papelesQueTambien(
   db: Db,
@@ -1208,6 +1269,8 @@ export async function subirDocumentoVehiculo(
       undefined,
       503,
     );
+  // C-FOTO-ES-VEHICULO: el frente, el lado y el interior pasan por la IA ANTES de guardarse.
+  const mirada = await mirarSiEsVehiculo(env, db, conductorId, v, tipoDoc, bytes, tipo);
   const id = nuevoId();
   // Privado: no hay ruta pública que lo sirva; solo el panel de administración lo abre.
   const clave = `vehiculos/${conductorId}/${v.id}/${id}.${tipo[1]}`;
@@ -1215,9 +1278,9 @@ export async function subirDocumentoVehiculo(
   await guardarFoto(env.BUCKET, clave, bytes, tipo[0], { conservarOriginal: 'evidencia' });
   await db
     .prepare(
-      'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, ia_que, ia_confianza) VALUES (?, ?, ?, ?, ?, ?, ?)',
     )
-    .bind(id, v.id, tipoDoc, clave, vence)
+    .bind(id, v.id, tipoDoc, clave, vence, mirada?.que ?? '', mirada?.confianza ?? null)
     .run();
   // C-PLACA-CRUZADA (5 dic 2026): la foto de la placa y el título/registro pasan por la IA para leer
   // la matrícula; así el panel las puede cruzar. Si la IA no está o el archivo es PDF, no pasa nada:
