@@ -47,6 +47,7 @@ import { CambiarCiudadConductor } from './CambiarCiudadConductor';
 import { CargarSaldoConductor } from './SuperSaldoConductores';
 import {
   type DocumentoFicha,
+  CarroceriaVehiculoEquipo,
   EditarVehiculoEquipo,
   FotosVehiculoEquipo,
 } from './FichaVehiculoEquipo';
@@ -1725,6 +1726,8 @@ export function SuperRepartidor({
                   ) : null}
                   {/* C-FICHA-VEHICULO-EQUIPO: corregir sus datos y ver o cambiar sus fotos. */}
                   <dd className="ancho-completo">
+                    {/* C-CAMIONETA: la carrocería del carro y «Corregir carrocería», con auditoría. */}
+                    <CarroceriaVehiculoEquipo v={v} idioma={idioma} alCambiar={recargar} />
                     <EditarVehiculoEquipo
                       v={v}
                       pais={r.saldoPrepago?.pais ?? ''}

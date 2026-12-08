@@ -2,6 +2,8 @@ import type { Idioma } from '@tumbite/compartido';
 import type { NombreIcono } from '../Icono';
 import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
+import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
+import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
@@ -1105,7 +1107,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Divoox nace como una app de reparto de comida y crece hacia una app de todo, como las grandes del mercado. Elegir el servicio es lo primero que haces, justo debajo del buscador.',
           'Siempre ves los ocho, estés donde estés: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Así sabes todo lo que Divoox hace, aunque en tu zona todavía no esté todo.',
-          'Si tocas uno que aún no llega a tu zona, se abre una hoja abajo que te lo dice claro, por ejemplo «En esta zona aún no hay Farmacia. Estamos llegando.». Con tu cuenta iniciada, toca «Avísame cuando llegue» y verás en verde «Listo, te avisamos cuando llegue»; si todavía no tienes cuenta, la hoja te ofrece «Crea tu cuenta y te avisamos»; o toca «Volver» para seguir donde estabas. Nunca te deja en una pantalla vacía.',
+          'Si tocas uno que aún no llega a tu zona, se abre una hoja abajo que te avisa que todavía no llega a tu zona, por ejemplo «En esta zona aún no hay Farmacia. Estamos llegando.». Con tu cuenta iniciada, toca «Avísame cuando llegue» y verás en verde «Listo, te avisamos cuando llegue»; si todavía no tienes cuenta, la hoja te ofrece «Crea tu cuenta y te avisamos»; o toca «Volver» para seguir donde estabas. Nunca te deja en una pantalla vacía.',
           'Sin pantallas de más: Comida abre los restaurantes, Moto y Viajes (Carro) abren el viaje con «¿A dónde vas?», Envíos abre el envío de A a B y Mercado, Farmacia y Licores muestran las tiendas cercanas.',
           'Pedir una moto lleva tres toques: «Moto», tu lugar guardado (por ejemplo, «Casa») y «Solicitar moto». El precio fijo aparece solo apenas eliges el destino.',
           'Envíos tiene dos caminos: «A → B (Express)», para mandar algo hoy, y «Multipaquete (Flex)», para empresas que reparten muchos paquetes con Divoox Flex.',
@@ -7258,7 +7260,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Divoox started as a food delivery app and is growing into an everything app, like the big players. Choosing a service is the first thing you do, right below the search bar.',
           'You always see all eight, wherever you are: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. That way you know everything Divoox does, even if your area doesn’t have it all yet.',
-          'If you tap one that hasn’t reached your area yet, a sheet slides up and says so plainly, for example “Pharmacy isn’t available in this area yet. We’re on our way.” With your account signed in, tap “Notify me when it arrives” and you’ll see “Done, we’ll let you know when it arrives” in green; if you don’t have an account yet, the sheet offers “Create your account and we’ll notify you”; or tap “Go back” to pick up where you were. It never leaves you on an empty screen.',
+          'If you tap one that hasn’t reached your area yet, a sheet slides up and tells you it hasn’t reached your area yet, for example “Pharmacy: not available in this area yet. We’re on our way.” With your account signed in, tap “Notify me when it arrives” and you’ll see “Done, we’ll let you know when it arrives” in green; if you don’t have an account yet, the sheet offers “Create your account and we’ll notify you”; or tap “Go back” to pick up where you were. It never leaves you on an empty screen.',
           'No extra screens: Food opens restaurants, Moto and Rides (Car) open the trip with “Where to?”, Delivery opens A-to-B delivery, and Grocery, Pharmacy and Liquor show nearby stores.',
           'Ordering a moto takes three taps: “Moto”, your saved place (for example, “Home”) and “Request moto”. The upfront price shows up as soon as you pick the destination.',
           'Delivery has two paths: “A → B (Express)”, to send something today, and “Multi-package (Flex)”, for businesses that ship many packages with Divoox Flex.',
@@ -12396,6 +12398,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-CAMIONETA: pedir una Camioneta (pasajero) y registrar camioneta, van o camión (conductor).
+  const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
+  const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
+  const camionetaConductor = CAMIONETA_PUBLICADA ? [cam.conductor] : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -12412,6 +12418,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...moto.pasajero,
           ...carro.pasajero,
+          ...camionetaPasajero,
+          idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...destinoPasajero,
           ...paraOtraPersona,
           espera,
@@ -12436,6 +12444,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           cancelacion.conductor,
           ...moto.conductor,
           ...carro.conductor,
+          ...camionetaConductor,
           ...destinoConductor,
           ...mapaSinSenal,
           ...tarifaConductor,

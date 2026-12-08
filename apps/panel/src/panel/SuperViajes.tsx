@@ -89,7 +89,7 @@ const T = {
     malRecargo: 'La tarifa nocturna va de 0 a 100 %.',
     malHora: 'Las horas de la noche van de 0 a 23, sin decimales.',
     malKm: 'La distancia máxima va desde 5 km (o déjala vacía).',
-    xl: 'Carro XL: veces el precio del carro (vacío = sin XL; 1,5 = la mitad más)',
+    xl: 'Camioneta (XL): veces el precio del carro (vacío = sin XL; 1,5 = la mitad más)',
     // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS (14 nov 2026).
     comfort: 'Carro Comfort: veces el precio del carro (vacío = sin Comfort; 1,3 = un 30 % más)',
     premium: 'Carro Premium: veces el precio del carro (vacío = sin Premium; 1,8 = un 80 % más)',
@@ -164,7 +164,7 @@ const T = {
     malRecargo: 'The night fare goes from 0 to 100%.',
     malHora: 'Night hours go from 0 to 23, whole numbers only.',
     malKm: 'The maximum distance starts at 5 km (or leave it empty).',
-    xl: 'Car XL: times the car price (empty = no XL; 1.5 = half again)',
+    xl: 'SUV (XL): times the car price (empty = no XL; 1.5 = half again)',
     // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA and C-VIAJE-PARADAS (Nov 14, 2026).
     comfort: 'Car Comfort: times the car price (empty = no Comfort; 1.3 = 30% more)',
     premium: 'Car Premium: times the car price (empty = no Premium; 1.8 = 80% more)',

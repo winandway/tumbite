@@ -439,7 +439,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "En Moto, Viajes o Envíos, toca un lugar guardado o «¿A dónde vas?» para elegir el destino.",
    "Revisa el precio fijo y toca el botón rojo para pedir."
   ],
-  "cuerpo": "Divoox nace como una app de reparto de comida y crece hacia una app de todo, como las grandes del mercado. Elegir el servicio es lo primero que haces, justo debajo del buscador. Siempre ves los ocho, estés donde estés: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Así sabes todo lo que Divoox hace, aunque en tu zona todavía no esté todo. Si tocas uno que aún no llega a tu zona, se abre una hoja abajo que te lo dice claro, por ejemplo «En esta zona aún no hay Farmacia. Estamos llegando.». Con tu cuenta iniciada, toca «Avísame cuando llegue» y verás en verde «Listo, te avisamos cuando llegue»; si todavía no tienes cuenta, la hoja te ofrece «Crea tu cuenta y te avisamos»; o toca «Volver» para seguir donde estabas. Nunca te deja en una pantalla vacía. Sin pantallas de más: Comida abre los restaurantes, Moto y Viajes (Carro) abren el viaje con «¿A dónde vas?», Envíos abre el envío de A a B y Mercado, Farmacia y Licores muestran las tiendas cercanas. Pedir una moto lleva tres toques: «Moto», tu lugar guardado (por ejemplo, «Casa») y «Solicitar moto». El precio fijo aparece solo apenas eliges el destino. Envíos tiene dos caminos: «A → B (Express)», para mandar algo hoy, y «Multipaquete (Flex)», para empresas que reparten muchos paquetes con Divoox Flex. «Más servicios» abre una hoja con lo que no es un servicio en sí: Regalos de Divoox, Viajes fijos, Conductores de confianza, Paquetes para mí y Divoox Flex para empresas."
+  "cuerpo": "Divoox nace como una app de reparto de comida y crece hacia una app de todo, como las grandes del mercado. Elegir el servicio es lo primero que haces, justo debajo del buscador. Siempre ves los ocho, estés donde estés: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Así sabes todo lo que Divoox hace, aunque en tu zona todavía no esté todo. Si tocas uno que aún no llega a tu zona, se abre una hoja abajo que te avisa que todavía no llega a tu zona, por ejemplo «En esta zona aún no hay Farmacia. Estamos llegando.». Con tu cuenta iniciada, toca «Avísame cuando llegue» y verás en verde «Listo, te avisamos cuando llegue»; si todavía no tienes cuenta, la hoja te ofrece «Crea tu cuenta y te avisamos»; o toca «Volver» para seguir donde estabas. Nunca te deja en una pantalla vacía. Sin pantallas de más: Comida abre los restaurantes, Moto y Viajes (Carro) abren el viaje con «¿A dónde vas?», Envíos abre el envío de A a B y Mercado, Farmacia y Licores muestran las tiendas cercanas. Pedir una moto lleva tres toques: «Moto», tu lugar guardado (por ejemplo, «Casa») y «Solicitar moto». El precio fijo aparece solo apenas eliges el destino. Envíos tiene dos caminos: «A → B (Express)», para mandar algo hoy, y «Multipaquete (Flex)», para empresas que reparten muchos paquetes con Divoox Flex. «Más servicios» abre una hoja con lo que no es un servicio en sí: Regalos de Divoox, Viajes fijos, Conductores de confianza, Paquetes para mí y Divoox Flex para empresas."
  },
  {
   "idioma": "es",
@@ -848,19 +848,19 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "resumen": "Pide un Carro, elige la categoría que quieras (Comfort, Premium o XL de seis plazas), mira el precio fijo antes de confirmar y sigue a tu conductor hasta que llegue.",
   "preguntas": [
    "¿Cómo pido un taxi en Divoox?",
-   "¿Qué diferencia hay entre Carro y Carro XL?",
+   "¿Qué diferencia hay entre Carro y Camioneta?",
    "¿El precio del carro puede cambiar?",
    "¿Para qué sirve el código del viaje?"
   ],
   "pasos": [
    "Abre Divoox y toca «Carro».",
    "Confirma el punto de recogida (puedes moverlo en el mapa) y escribe tu destino.",
-   "Toca «Ver precio». En «Elige tu carro» ves cada carro con su precio; toca el que quieras (por ejemplo «Carro XL» si son hasta seis).",
+   "Toca «Ver precio». En «Elige tu carro» ves cada carro con su precio; toca el que quieras (por ejemplo «Camioneta» si son hasta seis).",
    "Mira el precio fijo y elige cómo pagas: la app te muestra los métodos de tu país (en Venezuela, efectivo o pago móvil; en Estados Unidos, tarjeta).",
    "Toca «Pedir Carro». Cuando el conductor acepte, verás sus datos y su ubicación en el mapa.",
    "Al subirte, comprueba la placa y dile al conductor tu código de cuatro números."
   ],
-  "cuerpo": "Divoox Carro es el taxi de Divoox: un conductor verificado te lleva en su carro de un punto a otro de la ciudad. Está disponible en las ciudades donde Divoox Carro esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo. Al ver el precio, la app te muestra los carros que hay en tu ciudad, cada uno con su precio para ese mismo viaje. Carro lleva hasta cuatro pasajeros con equipaje de mano. Carro XL lleva hasta seis, para grupos o con más maletas. Donde estén disponibles, también puedes elegir Carro Comfort o Carro Premium. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares. Cuando un conductor acepta, ves su nombre, su foto (si la tiene), el carro con su color y sus plazas, la placa y en cuántos minutos llega. Para empezar el viaje le dices tu código de cuatro números: así sabes que te subes con la persona correcta. Arriba del viaje ves el último mensaje de tu conductor y un número rojo con los que no has leído. Tócalo para abrir el chat; el número vuelve a cero. Si te llega el aviso de un mensaje, al tocarlo se abre el viaje con el chat abierto. Si pides desde una dirección guardada que tiene fotos de la entrada, tu conductor las ve mientras va a recogerte y reconoce tu casa a la primera. Solo la ve tu conductor, y solo mientras va hacia ti: deja de verla en cuanto…"
+  "cuerpo": "Divoox Carro es el taxi de Divoox: un conductor verificado te lleva en su carro de un punto a otro de la ciudad. Está disponible en las ciudades donde Divoox Carro esté abierto; si en la tuya todavía no lo está, la app no te deja pedirlo. Al ver el precio, la app te muestra los carros que hay en tu ciudad, cada uno con su precio para ese mismo viaje. Carro lleva hasta cuatro pasajeros con equipaje de mano. Camioneta lleva hasta seis, para grupos o con más maletas. Donde estén disponibles, también puedes elegir Carro Comfort o Carro Premium. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. En Venezuela va en dólares y, al lado, ves su equivalente en bolívares con la tasa del día. La tasa es, por defecto, la oficial del Banco Central de Venezuela, que se actualiza sola cada día hábil; al lado ves de qué día es. Es solo de referencia: el precio se fija en dólares. Cuando un conductor acepta, ves su nombre, su foto (si la tiene), el carro con su color y sus plazas, la placa y en cuántos minutos llega. Para empezar el viaje le dices tu código de cuatro números: así sabes que te subes con la persona correcta. Arriba del viaje ves el último mensaje de tu conductor y un número rojo con los que no has leído. Tócalo para abrir el chat; el número vuelve a cero. Si te llega el aviso de un mensaje, al tocarlo se abre el viaje con el chat abierto. Si pides desde una dirección guardada que tiene fotos de la entrada, tu conductor las ve mientras va a recogerte y reconoce tu casa a la primera. Solo la ve tu conductor, y solo mientras va hacia ti: deja de verla en cuanto…"
  },
  {
   "idioma": "es",
@@ -902,7 +902,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "En «Elige tu carro», toca la categoría que quieras. Abajo ves su precio fijo.",
    "Elige cómo pagas y toca el botón de pedir (por ejemplo, «Pedir Carro Comfort»)."
   ],
-  "cuerpo": "Divoox Carro tiene categorías, como las apps de viajes más conocidas. Carro es el de siempre, para el día a día. Carro Comfort son carros más nuevos y con más espacio. Carro Premium son carros de alta gama, aprobados uno por uno por nuestro equipo. Carro XL lleva hasta seis personas. Cada ciudad ofrece las categorías que tiene disponibles: la app solo te muestra las que puedes pedir ahí. Cuando tocas «Ver precio», en «Elige tu carro» ves el precio fijo de cada categoría para ese mismo recorrido. Tocas otra y el precio de abajo cambia al de esa categoría. El botón te dice qué estás pidiendo: «Pedir Carro Comfort», por ejemplo. Un viaje Comfort o Premium solo se le ofrece a un conductor con un carro de esa categoría o de una mejor. Al asignarte conductor ves qué carro viene, su color, sus plazas y su placa."
+  "cuerpo": "Divoox Carro tiene categorías, como las apps de viajes más conocidas. Carro es el de siempre, para el día a día. Carro Comfort son carros más nuevos y con más espacio. Carro Premium son carros de alta gama, aprobados uno por uno por nuestro equipo. Camioneta lleva hasta seis personas. Cada ciudad ofrece las categorías que tiene disponibles: la app solo te muestra las que puedes pedir ahí. Cuando tocas «Ver precio», en «Elige tu carro» ves el precio fijo de cada categoría para ese mismo recorrido. Tocas otra y el precio de abajo cambia al de esa categoría. El botón te dice qué estás pidiendo: «Pedir Carro Comfort», por ejemplo. Un viaje Comfort o Premium solo se le ofrece a un conductor con un carro de esa categoría o de una mejor. Al asignarte conductor ves qué carro viene, su color, sus plazas y su placa."
  },
  {
   "idioma": "es",
@@ -940,6 +940,41 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si te parece bien, pide tu viaje: el precio queda fijo. Si prefieres esperar, vuelve a ver el precio en unos minutos."
   ],
   "cuerpo": "En las ciudades donde la tarifa dinámica está activa, el precio de Divoox Carro puede subir cuando hay mucha más gente pidiendo viajes que conductores libres: un concierto, la lluvia, la hora pico. Es lo que usan las apps de viajes para que haya más conductores donde hacen falta. Siempre lo ves antes de pedir. En el precio aparece «Tarifa más alta por demanda» con el multiplicador (por ejemplo, × 1,5). El precio que ves ya lo incluye, es fijo y no cambia durante el viaje. La tarifa dinámica tiene un tope en cada ciudad y en cada país: nunca pasa de ahí. Sube y baja sola con la demanda, así que si esperas unos minutos puede volver al precio normal. En una emergencia en la ciudad, nuestro equipo la apaga. Tu conductor también lo ve: su oferta le dice que el viaje lleva tarifa dinámica y de cuánto."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/ride-suv",
+  "titulo": "Pedir una Camioneta para hasta seis personas",
+  "resumen": "Elige Camioneta en «Elige tu carro» cuando van hasta seis personas o llevan más equipaje: ves su precio fijo antes de pedir.",
+  "preguntas": [
+   "¿Cómo pido un carro para seis personas?",
+   "¿Qué diferencia hay entre Carro y Camioneta?",
+   "¿Por qué no me aparece Camioneta?"
+  ],
+  "pasos": [
+   "Abre Viajes y escribe tu destino.",
+   "Toca «Ver precio».",
+   "En «Elige tu carro», toca «Camioneta».",
+   "Revisa el precio y la forma de pago, y toca «Pedir Camioneta»."
+  ],
+  "cuerpo": "Camioneta es el viaje grande de Divoox Carro: te lleva una camioneta de pasajeros o una van con seis plazas o más, aprobada por nuestro equipo. Aparece en «Elige tu carro» en las ciudades que la tienen, junto a Carro y las demás categorías, cada una con su precio para el mismo recorrido. Si en tu ciudad no aparece, todavía no está disponible ahí. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. Cuesta algo más que Carro porque lleva a más personas. Cuando un conductor acepta, ves su camioneta con el color, las plazas y la placa, y en cuántos minutos llega."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/cargo-and-moving",
+  "titulo": "Carga y mudanzas: pide que te avisemos",
+  "resumen": "Al pedir Moto o Carro ves la pick-up, la van y los camiones. Tocas el que te interesa y te avisamos cuando llegue a tu zona.",
+  "preguntas": [
+   "¿Divoox tiene camiones o mudanzas?",
+   "¿Cómo pido un flete?"
+  ],
+  "pasos": [
+   "Abre Carro o Moto.",
+   "Baja hasta «Carga y mudanzas» y desliza la fila.",
+   "Toca el vehículo que necesitas.",
+   "Toca «Avísame cuando llegue»."
+  ],
+  "cuerpo": "En la pantalla de Moto y de Carro, debajo del tipo de viaje, está la fila «Carga y mudanzas»: pick-up, van, camión 350, camión cava y camión de mudanza. Al tocar uno ves el aviso de que todavía no está en tu zona. No se cobra nada y no se pide ningún viaje. Si tocas «Avísame cuando llegue», guardamos tu interés con la zona donde estás. Necesitas tener tu cuenta abierta."
  },
  {
   "idioma": "es",
@@ -1044,7 +1079,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Cancelar y pagar» para confirmar, o «No, seguir esperando».",
    "Si te queda un monto pendiente, se paga solo al recargar tu saldo o en tu próximo viaje."
   ],
-  "cuerpo": "Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti. Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: lo que recorrió, con la tarifa por kilómetro de tu ciudad, con un mínimo y un tope. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas. Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje. Puedes seguir pidiendo viajes. Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar. Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor."
+  "cuerpo": "Mientras buscamos conductor, cancelar no cuesta nada. Cuando un conductor acepta, tienes unos minutos para cancelar gratis, y también es gratis si tu conductor todavía no se movió hacia ti. Si tu conductor ya hizo camino para buscarte, cancelar tiene un cargo: el tiempo y la distancia que manejó hacia ti, con la tarifa por kilómetro y por minuto de tu ciudad y un mínimo. Nunca pagas más que el precio del viaje. Antes de cancelar la app te dice cuánto y por qué, por ejemplo: «Si cancelas ahora pagas 1,00, porque tu conductor ya recorrió 1,5 km para buscarte». Solo se cancela cuando lo confirmas. Tu conductor recibe el cargo al instante. Si tienes Saldo Divoox, se descuenta de tu saldo en ese momento; si no tienes, queda pendiente y se paga solo: al recargar tu saldo o sumado a tu próximo viaje. Puedes seguir pidiendo viajes. Si cancelas con cargo varias veces, te lo recordamos con amabilidad para que pagues lo pendiente y canceles solo cuando de verdad lo necesites. Esas cancelaciones se olvidan solas cuando completas varios viajes sin cancelar. Si tu conductor llega, te espera en el punto y no te presentas, después de 5 minutos puede marcar «No se presentó». Eso tiene el mismo cargo, que también va completo a tu conductor."
  },
  {
   "idioma": "es",
@@ -1918,7 +1953,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si ves «Esta carrera ya no es tuya, no vayas», no vayas a la recogida y toca «Entendido» para recibir otras ofertas.",
    "Toca la campana para ver todos tus avisos."
   ],
-  "cuerpo": "Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona. Lo que aceptaste es tuyo: perder la señal nunca te quita un viaje, un envío ni un pedido. Si tu celular deja de mandar tu ubicación unos minutos, te llega «¿Sigues en camino?» solo para avisarte; la app guarda tu recorrido y lo manda en cuanto vuelve la señal. Un viaje o un envío aceptado solo deja de ser tuyo si tú lo sueltas, o si el pasajero cancela o pide otro conductor. En ese momento te llega «Esta carrera ya no es tuya, no vayas» y la app lo muestra en rojo a pantalla completa, también al volver la señal. Si tu celular no tiene los avisos de Divoox Driver encendidos, te lo mandamos por WhatsApp. Si soporte te quita o cancela un pedido, también te avisamos. Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo. Las recargas, los cobros con el Gerente de Zona y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar» (donde el celular lo permite) y se repite unos minutos hasta que lo abres. Todo queda en la campana de la app con su hora."
+  "cuerpo": "Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona. Lo que aceptaste es tuyo: perder la señal nunca te quita un viaje, un envío ni un pedido. Si tu celular deja de mandar tu ubicación unos minutos, te llega «¿Sigues en camino?» solo para avisarte; la app guarda tu recorrido y lo manda en cuanto vuelve la señal. Un viaje o un envío aceptado solo deja de ser tuyo si tú lo sueltas, o si el pasajero cancela o pide otro conductor. En ese momento te llega «Esta carrera ya no es tuya, no vayas» y la app lo muestra en rojo a pantalla completa, también al volver la señal. Si ya ibas en camino y el pasajero canceló, el mismo aviso te dice cuánto te pagamos por tu tiempo y tu recorrido: «El pasajero canceló: te pagamos…». Si tu celular no tiene los avisos de Divoox Driver encendidos, te lo mandamos por WhatsApp. Si soporte te quita o cancela un pedido, también te avisamos. Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo. Las recargas, los cobros con el Gerente de Zona y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar»…"
  },
  {
   "idioma": "es",
@@ -1933,11 +1968,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Acepta el viaje y ve hacia la recogida con tu ubicación encendida.",
-   "Si el pasajero cancela, te llega el aviso y quedas libre para otro viaje.",
+   "Si el pasajero cancela, te llega el aviso con lo que te pagamos y quedas libre para otro viaje.",
    "Abre «Mis viajes»: en «Cancelaciones» ves cada monto que te acreditamos.",
    "Si llegaste y el pasajero no aparece, espera 5 minutos y toca «No se presentó»."
   ],
-  "cuerpo": "Cuando aceptas un viaje y vas hacia la recogida, tu GPS cuenta lo que avanzas. Si el pasajero cancela después de los primeros minutos, paga ese recorrido con la tarifa por kilómetro de tu ciudad, con un mínimo y un tope. Si llegas, esperas en el punto y el pasajero no aparece, después de 5 minutos puedes tocar «No se presentó». También cobras lo que recorriste para buscarlo. Te lo acreditamos al momento en tu saldo para trabajar, el mismo de tu regalo de arranque: paga tus comisiones y tus carreras dentro de Divoox. No es efectivo y no se retira. Te llega un aviso: «Te acreditamos 0,50». Cada cancelación queda en «Mis viajes», en «Cancelaciones»: «Te acreditamos 0,50 por la cancelación del…». Lo que el pasajero debe se lo cobramos nosotros."
+  "cuerpo": "Cuando aceptas un viaje y vas hacia la recogida, tu GPS cuenta lo que avanzas y la app cuenta los minutos. Si el pasajero cancela después de los primeros minutos, te pagamos lo mayor entre el cargo fijo de tu ciudad y tu tiempo y tu distancia, con la tarifa por kilómetro y por minuto, hasta el precio del viaje. Si llegas, esperas en el punto y el pasajero no aparece, después de 5 minutos puedes tocar «No se presentó». También cobras lo que recorriste para buscarlo. Te lo acreditamos al momento en tu saldo para trabajar, el mismo de tu regalo de arranque: paga tus comisiones y tus carreras dentro de Divoox. No es efectivo y no se retira. El aviso de la cancelación te dice cuánto: «El pasajero canceló: te pagamos 1,52». Cada cancelación queda en «Mis viajes», en «Cancelaciones»: «Te acreditamos 0,50 por la cancelación del…». Lo que el pasajero debe se lo cobramos nosotros."
  },
  {
   "idioma": "es",
@@ -2029,7 +2064,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sube los papeles y las fotos del carro, y tus papeles personales, y envíalos a revisión.",
    "Revisa «Te falta» hasta que diga «Ya recibes viajes de Carro»."
   ],
-  "cuerpo": "Para llevar pasajeros en tu carro abres «Divoox Carro» en Cuenta → «Mis datos y vehículo» de la app Divoox Driver. Ahí ves tu ciudad, registras el carro y subes lo que pide tu país. Del carro anotas la marca, el modelo, el año, el color, la placa y las plazas: cuatro para Carro o seis para Carro XL. Después subes sus papeles (el título o carnet de circulación, la póliza del carro y la que cubre a los pasajeros) y sus fotos. Tus papeles personales dependen del país; por ejemplo, la licencia de conducir. La app te dice uno por uno lo que te falta. Nuestro equipo revisa todo. Mientras tanto ves «Te falta» con lo pendiente; cuando te aprueban, la app te dice «Ya recibes viajes de Carro»."
+  "cuerpo": "Para llevar pasajeros en tu carro abres «Divoox Carro» en Cuenta → «Mis datos y vehículo» de la app Divoox Driver. Ahí ves tu ciudad, registras el carro y subes lo que pide tu país. Del carro anotas la marca, el modelo, el año, el color, la placa y las plazas: cuatro para Carro o seis para Camioneta. Después subes sus papeles (el título o carnet de circulación, la póliza del carro y la que cubre a los pasajeros) y sus fotos. Tus papeles personales dependen del país; por ejemplo, la licencia de conducir. La app te dice uno por uno lo que te falta. Nuestro equipo revisa todo. Mientras tanto ves «Te falta» con lo pendiente; cuando te aprueban, la app te dice «Ya recibes viajes de Carro»."
  },
  {
   "idioma": "es",
@@ -2066,7 +2101,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Abre tu perfil y toca «Divoox Carro»: ahí ves la categoría con que quedó tu carro.",
    "Si tu carro es Comfort o Premium, deja encendido «Recibir también viajes de Carro» para recibir más viajes, o apágalo para recibir solo los de tu categoría."
   ],
-  "cuerpo": "Cuando nuestro equipo aprueba tu carro, le pone su categoría. Carro es la de siempre. Carro Comfort es para carros más nuevos: hasta 12 años en Venezuela y hasta 8 en Estados Unidos, con cuatro plazas o más. Si tu carro cumple, queda como Comfort sin que hagas nada. Carro Premium es para carros de alta gama (hasta 8 años en Venezuela y hasta 6 en Estados Unidos) y lo decide nuestro equipo, uno por uno, mirando el modelo y el estado del carro. Los viajes Comfort y Premium cuestan más para el pasajero, así que ganas más por el mismo recorrido. La oferta te dice de qué categoría es el viaje. Con un carro Comfort o Premium también te llegan los viajes de Carro, para que no te quedes sin trabajo. Si prefieres solo los de tu categoría, apaga «Recibir también viajes de Carro» en «Divoox Carro», dentro de tu perfil. Lo puedes cambiar cuando quieras. Si tu carro tiene seis plazas o más, además recibes los viajes de Carro XL."
+  "cuerpo": "Cuando nuestro equipo aprueba tu carro, le pone su categoría. Carro es la de siempre. Carro Comfort es para carros más nuevos: hasta 12 años en Venezuela y hasta 8 en Estados Unidos, con cuatro plazas o más. Si tu carro cumple, queda como Comfort sin que hagas nada. Carro Premium es para carros de alta gama (hasta 8 años en Venezuela y hasta 6 en Estados Unidos) y lo decide nuestro equipo, uno por uno, mirando el modelo y el estado del carro. Los viajes Comfort y Premium cuestan más para el pasajero, así que ganas más por el mismo recorrido. La oferta te dice de qué categoría es el viaje. Con un carro Comfort o Premium también te llegan los viajes de Carro, para que no te quedes sin trabajo. Si prefieres solo los de tu categoría, apaga «Recibir también viajes de Carro» en «Divoox Carro», dentro de tu perfil. Lo puedes cambiar cuando quieras. Si tu carro tiene seis plazas o más, además recibes los viajes de Camioneta."
  },
  {
   "idioma": "es",
@@ -2086,6 +2121,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Con todas las paradas hechas, lleva a tu pasajero al destino y desliza «Desliza para terminar el viaje»."
   ],
   "cuerpo": "Un pasajero puede agregar paradas al pedir o con el viaje en marcha. La oferta te dice cuántas son y dónde quedan, y lo que ganas ya cuenta todo el recorrido. Con el viaje en curso, la app te lleva a la parada que sigue. Al llegar deslizas la barra «Desliza al llegar a la parada» (tienes que estar ahí) y corre la espera gratis. Si tu pasajero se tarda más, la espera se cobra por minuto y se suma a lo que cobras al terminar. Cuando vuelve, deslizas la barra «Desliza para seguir el viaje». Si tu pasajero ya no quiere parar, toca «Saltar parada» dos veces. El precio se recalcula y nunca sube por saltarla. Mientras quede una parada por hacer, la app no te deja terminar el viaje. Si el pasajero agrega o quita una parada en el camino, te llega un aviso y la pantalla te muestra la ruta nueva. La comisión se ajusta sola al precio nuevo. Cuando hay tarifa dinámica en tu ciudad, la oferta lo dice con su multiplicador. Ya está incluida en lo que ganas."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-suv-van-truck",
+  "titulo": "Registrar tu camioneta, van o camión",
+  "resumen": "Al registrar tu vehículo eliges si es auto, camioneta de pasajeros, van, pick-up o camión, y cuántas plazas tiene para pasajeros.",
+  "preguntas": [
+   "¿Cómo registro mi camioneta en Divoox Driver?",
+   "¿Cuántas plazas pongo si mi camioneta tiene tres filas?",
+   "¿Puedo registrar un camión o una pick-up?",
+   "¿Qué hago si mi camioneta quedó registrada como auto?"
+  ],
+  "pasos": [
+   "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para registrar uno nuevo.",
+   "Elige el tipo: camioneta de pasajeros, van, pick-up o camión.",
+   "Elige sus plazas para pasajeros, sin contarte a ti.",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Sube los papeles y las fotos, y envíalos a revisión."
+  ],
+  "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, la póliza, la que cubre a los pasajeros donde tu país la pide, y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. La app te avisa apenas abramos los envíos de carga en tu ciudad. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
  },
  {
   "idioma": "es",
@@ -3485,7 +3540,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "In Moto, Rides or Delivery, tap a saved place or “Where to?” to pick the destination.",
    "Check the upfront price and tap the red button to order."
   ],
-  "cuerpo": "Divoox started as a food delivery app and is growing into an everything app, like the big players. Choosing a service is the first thing you do, right below the search bar. You always see all eight, wherever you are: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. That way you know everything Divoox does, even if your area doesn’t have it all yet. If you tap one that hasn’t reached your area yet, a sheet slides up and says so plainly, for example “Pharmacy isn’t available in this area yet. We’re on our way.” With your account signed in, tap “Notify me when it arrives” and you’ll see “Done, we’ll let you know when it arrives” in green; if you don’t have an account yet, the sheet offers “Create your account and we’ll notify you”; or tap “Go back” to pick up where you were. It never leaves you on an empty screen. No extra screens: Food opens restaurants, Moto and Rides (Car) open the trip with “Where to?”, Delivery opens A-to-B delivery, and Grocery, Pharmacy and Liquor show nearby stores. Ordering a moto takes three taps: “Moto”, your saved place (for example, “Home”) and “Request moto”. The upfront price shows up as soon as you pick the destination. Delivery has two paths: “A → B (Express)”, to send something today, and “Multi-package (Flex)”, for businesses that ship many packages with Divoox Flex. “More services” opens a sheet with what isn’t a service on its own: Divoox gifts, Regular rides, Trusted drivers, Packages for me and Divoox Flex for business."
+  "cuerpo": "Divoox started as a food delivery app and is growing into an everything app, like the big players. Choosing a service is the first thing you do, right below the search bar. You always see all eight, wherever you are: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. That way you know everything Divoox does, even if your area doesn’t have it all yet. If you tap one that hasn’t reached your area yet, a sheet slides up and tells you it hasn’t reached your area yet, for example “Pharmacy: not available in this area yet. We’re on our way.” With your account signed in, tap “Notify me when it arrives” and you’ll see “Done, we’ll let you know when it arrives” in green; if you don’t have an account yet, the sheet offers “Create your account and we’ll notify you”; or tap “Go back” to pick up where you were. It never leaves you on an empty screen. No extra screens: Food opens restaurants, Moto and Rides (Car) open the trip with “Where to?”, Delivery opens A-to-B delivery, and Grocery, Pharmacy and Liquor show nearby stores. Ordering a moto takes three taps: “Moto”, your saved place (for example, “Home”) and “Request moto”. The upfront price shows up as soon as you pick the destination. Delivery has two paths: “A → B (Express)”, to send something today, and “Multi-package (Flex)”, for businesses that ship many packages with Divoox Flex. “More services” opens a sheet with what isn’t a service on its own: Divoox gifts, Regular rides, Trusted drivers, Packages for me and Divoox Flex for business."
  },
  {
   "idioma": "en",
@@ -3881,22 +3936,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "ordering/ride-car",
   "titulo": "Request a car (taxi) with Divoox Car",
-  "resumen": "Request a Car or a six-seat Car XL, see the fixed price before you confirm, and follow your driver until they arrive.",
+  "resumen": "Request a Car or a six-seat SUV, see the fixed price before you confirm, and follow your driver until they arrive.",
   "preguntas": [
    "How do I request a taxi on Divoox?",
-   "What’s the difference between Car and Car XL?",
+   "What’s the difference between Car and SUV?",
    "Can the car price change?",
    "What is the ride code for?"
   ],
   "pasos": [
    "Open Divoox and tap “Car.”",
    "Confirm the pickup point (you can move it on the map) and enter your destination.",
-   "Tap “See price.” Under “Choose your car” you see each car with its price; tap the one you want (for example “Car XL” for up to six).",
+   "Tap “See price.” Under “Choose your car” you see each car with its price; tap the one you want (for example “SUV” for up to six).",
    "Check the fixed price and choose how to pay: the app shows the methods available in your country (in the United States, card or cash).",
    "Tap “Request Car.” When the driver accepts, you’ll see their details and location on the map.",
    "When you get in, check the plate and tell the driver your four-digit code."
   ],
-  "cuerpo": "Divoox Car is the Divoox taxi: a verified driver takes you in their car from one place to another in the city. It’s available in cities where Divoox Car is open; if it isn’t open in yours yet, the app won’t let you request it. There are two sizes. Car fits up to four riders with carry-on bags. Car XL fits up to six, for groups or more luggage. The price is fixed: you see it before you request and traffic doesn’t change it. In the United States it’s in US dollars. In countries where people also think in a local currency, the app shows the equivalent next to it, for reference only. When a driver accepts, you see their name, their photo (if they have one), the car with its color and seats, the license plate, and how many minutes away they are. To start the ride you tell them your four-digit code, so you know you’re getting in with the right person. At the top of the ride you see your driver’s latest message and a red number with the ones you haven’t read. Tap it to open the chat; the number goes back to zero. If you get a message notification, tapping it opens the ride with the chat open. If you request from a saved address that has entrance photos, your driver sees them while heading to pick you up and recognizes your place on the first try. Only your driver sees it, and only while on the way to you: they stop seeing it as soon as they pick you up. If that address has no photos yet, the app invites you to add one; it’s optional. If you request from a corner or a loose spot on the map, there’s no photo."
+  "cuerpo": "Divoox Car is the Divoox taxi: a verified driver takes you in their car from one place to another in the city. It’s available in cities where Divoox Car is open; if it isn’t open in yours yet, the app won’t let you request it. There are two sizes. Car fits up to four riders with carry-on bags. SUV fits up to six, for groups or more luggage. The price is fixed: you see it before you request and traffic doesn’t change it. In the United States it’s in US dollars. In countries where people also think in a local currency, the app shows the equivalent next to it, for reference only. When a driver accepts, you see their name, their photo (if they have one), the car with its color and seats, the license plate, and how many minutes away they are. To start the ride you tell them your four-digit code, so you know you’re getting in with the right person. At the top of the ride you see your driver’s latest message and a red number with the ones you haven’t read. Tap it to open the chat; the number goes back to zero. If you get a message notification, tapping it opens the ride with the chat open. If you request from a saved address that has entrance photos, your driver sees them while heading to pick you up and recognizes your place on the first try. Only your driver sees it, and only while on the way to you: they stop seeing it as soon as they pick you up. If that address has no photos yet, the app invites you to add one; it’s optional. If you request from a corner or a loose spot on the map, there’s no photo."
  },
  {
   "idioma": "en",
@@ -3937,7 +3992,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Under “Choose your car,” tap the category you want. Its fixed price shows below.",
    "Choose how to pay and tap the request button (for example, “Request Car Comfort”)."
   ],
-  "cuerpo": "Divoox Car has categories, like the best-known ride apps. Car is the everyday ride for daily trips. Car Comfort means newer cars with extra room. Car Premium means high-end cars, approved one by one by our team. Car XL fits up to six people. Each city offers the categories it has available: the app only shows the ones you can request there. When you tap “See price,” under “Choose your car” you see each category’s fixed price for that same trip. Tap another one and the price below changes to that category’s. The button tells you what you’re requesting: “Request Car Comfort,” for example. A Comfort or Premium ride is only offered to a driver whose car is in that category or a higher one. Once a driver is assigned, you see which car is coming, its color, its seats, and its plate."
+  "cuerpo": "Divoox Car has categories, like the best-known ride apps. Car is the everyday ride for daily trips. Car Comfort means newer cars with extra room. Car Premium means high-end cars, approved one by one by our team. SUV fits up to six people. Each city offers the categories it has available: the app only shows the ones you can request there. When you tap “See price,” under “Choose your car” you see each category’s fixed price for that same trip. Tap another one and the price below changes to that category’s. The button tells you what you’re requesting: “Request Car Comfort,” for example. A Comfort or Premium ride is only offered to a driver whose car is in that category or a higher one. Once a driver is assigned, you see which car is coming, its color, its seats, and its plate."
  },
  {
   "idioma": "en",
@@ -3975,6 +4030,41 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If it works for you, request your ride: the price stays fixed. If you’d rather wait, check the price again in a few minutes."
   ],
   "cuerpo": "In cities where dynamic pricing is active, the Divoox Car price can go up when far more people are requesting rides than there are available drivers: a concert, rain, rush hour. It’s what ride apps use to get more drivers where they’re needed. You always see it before you request. The price shows “Fares are higher due to demand” with the multiplier (for example, × 1.5). The price you see already includes it, it’s fixed, and it won’t change during the ride. Dynamic pricing has a cap in each city and each country: it never goes above that. It goes up and down on its own with demand, so if you wait a few minutes it may return to the normal price. In a citywide emergency, our team turns it off. Your driver sees it too: their offer says the ride has dynamic pricing and by how much."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-suv",
+  "titulo": "Request an SUV for up to six people",
+  "resumen": "Choose SUV under “Choose your car” when up to six people ride or you carry more luggage: you see its fixed price before you request.",
+  "preguntas": [
+   "How do I request a car for six people?",
+   "What’s the difference between Car and SUV?",
+   "Why don’t I see SUV?"
+  ],
+  "pasos": [
+   "Open Rides and enter your destination.",
+   "Tap “See price.”",
+   "Under “Choose your car,” tap “SUV.”",
+   "Check the price and how you pay, and tap “Request SUV.”"
+  ],
+  "cuerpo": "SUV is the large ride of Divoox Car: a passenger SUV or van with six or more seats, approved by our team, takes you. It shows up under “Choose your car” in cities that offer it, next to Car and the other categories, each with its price for the same route. If you don’t see it, it isn’t available in your city yet. The price is fixed: you see it before you request and it doesn’t change with traffic. It costs a bit more than Car because it carries more people. When a driver accepts, you see their SUV with its color, seats, and plate, and how many minutes away it is."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/cargo-and-moving",
+  "titulo": "Cargo and moving: ask us to notify you",
+  "resumen": "When you request a Moto or a Car you can see the pickup, the van and the trucks. Tap the one you need and we will let you know when it reaches your area.",
+  "preguntas": [
+   "Does Divoox offer trucks or moving?",
+   "How do I request a cargo ride?"
+  ],
+  "pasos": [
+   "Open Car or Moto.",
+   "Scroll to “Cargo and moving” and swipe the row.",
+   "Tap the vehicle you need.",
+   "Tap “Notify me when it arrives”."
+  ],
+  "cuerpo": "On the Moto and Car screens, below the ride type, you will find the “Cargo and moving” row: pickup, cargo van, stake truck, box truck and moving truck. Tapping one tells you it is not available in your area yet. Nothing is charged and no ride is requested. If you tap “Notify me when it arrives”, we save your interest along with the area you are in. You need to be signed in."
  },
  {
   "idioma": "en",
@@ -4079,7 +4169,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Cancel and pay” to confirm, or “No, keep waiting.”",
    "If you have an amount pending, it’s paid automatically when you top up your balance or on your next ride."
   ],
-  "cuerpo": "While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet. If your driver already drove toward you, canceling has a fee: the distance they covered, at your city’s distance rate, with a minimum and a cap. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm. Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next ride. You can keep requesting rides. If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling. If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver."
+  "cuerpo": "While we look for a driver, canceling costs nothing. Once a driver accepts, you have a few minutes to cancel for free, and it’s also free if your driver hasn’t moved toward you yet. If your driver already drove toward you, canceling has a fee: the time and distance they drove toward you, at your city’s per-kilometer and per-minute rates, with a minimum. You never pay more than the ride’s price. Before you cancel, the app tells you how much and why, for example: “If you cancel now you pay $1.00, because your driver already drove 1.5 km to pick you up.” The ride is only canceled once you confirm. Your driver gets the fee right away. If you have Divoox Balance, it comes out of your balance at that moment; if you don’t, it stays pending and is paid automatically: when you top up your balance or added to your next ride. You can keep requesting rides. If you cancel with a fee several times, we kindly remind you to pay what’s pending and to cancel only when you really need to. Those cancellations are forgotten on their own once you complete several rides without canceling. If your driver arrives, waits at the pickup spot, and you don’t show up, after 5 minutes they can mark “No-show.” That has the same fee, which also goes entirely to your driver."
  },
  {
   "idioma": "en",
@@ -4948,7 +5038,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If you see “This ride is no longer yours. Don’t go.”, don’t go to the pickup and tap “Got it” to get new offers.",
    "Tap the bell to see all your notifications."
   ],
-  "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager. What you accept is yours: losing signal never takes a ride, delivery, or order off your list. If your phone stops sending your location for a few minutes, you get “Are you still on your way?” just to let you know; the app saves your route and sends it as soon as your signal is back. An accepted ride or delivery only stops being yours if you release it, or if the rider cancels or asks for another driver. Right then you get “This ride is no longer yours. Don’t go.” and the app shows it in red, full screen, also when your signal comes back. If Divoox Driver notifications are off on your phone, we send it to you on WhatsApp. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. Top-ups, cash-outs with your Zone Manager, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows up even in “do not disturb” (where your phone allows it), and repeats for a few minutes until you open it. Everything stays in the app’s bell with its time."
+  "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager. What you accept is yours: losing signal never takes a ride, delivery, or order off your list. If your phone stops sending your location for a few minutes, you get “Are you still on your way?” just to let you know; the app saves your route and sends it as soon as your signal is back. An accepted ride or delivery only stops being yours if you release it, or if the rider cancels or asks for another driver. Right then you get “This ride is no longer yours. Don’t go.” and the app shows it in red, full screen, also when your signal comes back. If you were already on your way and the rider canceled, the same notification tells you how much we paid you for your time and distance: “The rider canceled: you get…” If Divoox Driver notifications are off on your phone, we send it to you on WhatsApp. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. Top-ups, cash-outs with your Zone Manager, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows…"
  },
  {
   "idioma": "en",
@@ -4963,11 +5053,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Accept the ride and head to the pickup with your location on.",
-   "If the rider cancels, you get a notification and you’re free for another ride.",
+   "If the rider cancels, you get a notification with what we paid you and you’re free for another ride.",
    "Open “My rides”: under “Cancellations” you see each amount we credited you.",
    "If you arrived and the rider doesn’t show up, wait 5 minutes and tap “No-show.”"
   ],
-  "cuerpo": "When you accept a ride and head to the pickup, your GPS counts how far you drive. If the rider cancels after the first few minutes, they pay for that distance at your city’s distance rate, with a minimum and a cap. If you arrive, wait at the pickup spot, and the rider doesn’t show up, after 5 minutes you can tap “No-show.” You also get paid for the distance you drove to pick them up. We credit it at that moment to your balance to work with, the same one as your starter gift: it pays your commissions and rides inside Divoox. It’s not cash and can’t be withdrawn. You get a notification: “We credited you $0.50.” Every cancellation stays in “My rides,” under “Cancellations”: “We credited you $0.50 for the cancellation on…”. We collect what the rider owes."
+  "cuerpo": "When you accept a ride and head to the pickup, your GPS counts how far you drive and the app counts the minutes. If the rider cancels after the first few minutes, we pay you the higher of your city’s fixed fee and your time and distance, at the per-kilometer and per-minute rates, up to the ride’s price. If you arrive, wait at the pickup spot, and the rider doesn’t show up, after 5 minutes you can tap “No-show.” You also get paid for the distance you drove to pick them up. We credit it at that moment to your balance to work with, the same one as your starter gift: it pays your commissions and rides inside Divoox. It’s not cash and can’t be withdrawn. The cancellation notification tells you how much: “The rider canceled: you get $1.52.” Every cancellation stays in “My rides,” under “Cancellations”: “We credited you $0.50 for the cancellation on…”. We collect what the rider owes."
  },
  {
   "idioma": "en",
@@ -5059,7 +5149,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Upload the car’s documents and photos and your personal documents, and send them for review.",
    "Check the list of what’s still needed until it says you’re receiving Car rides."
   ],
-  "cuerpo": "To give rides in your car, open “Divoox Car” under Account → “My details and vehicle” in the Divoox Driver app. There you see your city, register the car, and upload what your country requires. For the car you enter the make, model, year, color, license plate, and seats: four for Car or six for Car XL. Then you upload its documents (title or registration card, the car’s insurance policy, and the one that covers riders) and its photos. Your personal documents depend on the country; for example, your driver’s license. The app tells you, one by one, what’s missing. Our team reviews everything. Meanwhile you see “Still needed” with what’s pending; once you’re approved, the app says “You’re receiving Car rides.”"
+  "cuerpo": "To give rides in your car, open “Divoox Car” under Account → “My details and vehicle” in the Divoox Driver app. There you see your city, register the car, and upload what your country requires. For the car you enter the make, model, year, color, license plate, and seats: four for Car or six for SUV. Then you upload its documents (title or registration card, the car’s insurance policy, and the one that covers riders) and its photos. Your personal documents depend on the country; for example, your driver’s license. The app tells you, one by one, what’s missing. Our team reviews everything. Meanwhile you see “Still needed” with what’s pending; once you’re approved, the app says “You’re receiving Car rides.”"
  },
  {
   "idioma": "en",
@@ -5096,7 +5186,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Open your profile and tap “Divoox Car”: that’s where you see the category your car was given.",
    "If your car is Comfort or Premium, leave “Also get Car rides” on to get more rides, or turn it off to get only rides in your category."
   ],
-  "cuerpo": "When our team approves your car, it gets its category. Car is the everyday one. Car Comfort is for newer cars: up to 8 years old in the United States, with four seats or more (other countries have their own limit; the app tells you yours). If your car qualifies, it’s set to Comfort without you doing anything. Car Premium is for high-end cars (up to 6 years old in the United States), and our team decides it one by one, looking at the model and the car’s condition. Comfort and Premium rides cost the rider more, so you earn more for the same trip. The offer tells you which category the ride is. With a Comfort or Premium car you also get Car rides, so you’re never short on work. If you’d rather only get rides in your category, turn off “Also get Car rides” under “Divoox Car” in your profile. You can change it anytime. If your car has six seats or more, you also get Car XL rides."
+  "cuerpo": "When our team approves your car, it gets its category. Car is the everyday one. Car Comfort is for newer cars: up to 8 years old in the United States, with four seats or more (other countries have their own limit; the app tells you yours). If your car qualifies, it’s set to Comfort without you doing anything. Car Premium is for high-end cars (up to 6 years old in the United States), and our team decides it one by one, looking at the model and the car’s condition. Comfort and Premium rides cost the rider more, so you earn more for the same trip. The offer tells you which category the ride is. With a Comfort or Premium car you also get Car rides, so you’re never short on work. If you’d rather only get rides in your category, turn off “Also get Car rides” under “Divoox Car” in your profile. You can change it anytime. If your car has six seats or more, you also get SUV rides."
  },
  {
   "idioma": "en",
@@ -5116,6 +5206,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "With every stop done, take your rider to the destination and slide “Slide to end the ride.”"
   ],
   "cuerpo": "A rider can add stops when requesting or with the ride underway. The offer tells you how many there are and where, and what you earn already counts the whole trip. With the ride in progress, the app takes you to the next stop. When you get there, slide the bar “Slide when you reach the stop” (you have to be there) and the free wait starts. If your rider takes longer, wait time is charged per minute and added to what you collect at the end. When they’re back, slide the bar “Slide to continue the ride.” If your rider no longer wants to stop, tap “Skip stop” twice. The price is recalculated and never goes up for skipping it. While there’s a stop left to make, the app won’t let you end the ride. If the rider adds or removes a stop along the way, you get a notification and the screen shows the new route. The commission adjusts on its own to the new price. When there’s dynamic pricing in your city, the offer says so with its multiplier. It’s already included in what you earn."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-suv-van-truck",
+  "titulo": "Register your SUV, van, or truck",
+  "resumen": "When you register your vehicle you choose whether it’s a car, SUV, van, pickup, or truck, and how many passenger seats it has.",
+  "preguntas": [
+   "How do I register my SUV in Divoox Driver?",
+   "How many seats do I choose if my SUV has three rows?",
+   "Can I register a truck or a pickup?",
+   "What do I do if my SUV was registered as a car?"
+  ],
+  "pasos": [
+   "In Divoox Driver, tap “Account” and open your vehicle to register a new one.",
+   "Choose the type: SUV, van, pickup, or truck.",
+   "Choose its passenger seats, not counting you.",
+   "Enter the make, model, year, color, and license plate.",
+   "Upload the documents and photos, and send them for review."
+  ],
+  "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. The app lets you know as soon as cargo deliveries open in your city. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
  },
  {
   "idioma": "en",

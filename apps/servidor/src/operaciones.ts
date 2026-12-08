@@ -8,6 +8,7 @@ import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
 import {
   CONFIANZA,
   PLAZAS_XL,
+  CARROCERIAS_PASAJEROS,
   type TamanoPaquete,
   acercaAlDestino,
   elegirConRegreso,
@@ -251,6 +252,10 @@ export async function candidatosParaOperacion(
           -- C-CARRO-XL: un viaje XL solo va a un carro de 6 plazas o más.
           AND (COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'estandar') <> 'xl'
                OR (SELECT h.plazas FROM vehiculos h WHERE h.id = e.vehiculo_id) >= ?)
+          -- C-CAMIONETA: un viaje de pasajeros (Carro) nunca va a un vehículo de carga (pick-up o camión).
+          AND (e.servicio_id <> 'carro' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND COALESCE(h.carroceria, 'auto') IN (${CARROCERIAS_PASAJEROS.map((x) => `'${x}'`).join(', ')})))
           -- C-CARRO-CATEGORIAS: un viaje Comfort o Premium solo va a un carro de esa categoría o de una
           -- mejor; un carro mejor recibe los viajes de abajo solo si su conductor no lo apagó.
           AND (e.servicio_id <> 'carro' OR EXISTS (

@@ -298,7 +298,7 @@ export const TARIFA_MOTO_VENEZUELA: TarifaViaje = {
 /**
  * C-CARRO-TARIFA-VE (13 nov 2026): tarifa de Carro de mercado para una ciudad de Venezuela, en centavos
  * de dólar. Calibrada con Caracas (1,2 km en carro: Ridery 4,20 y Yummy 4,25 [OBS]; taxis desde 3 o 4
- * dólares [OBS]) y algo por debajo para una ciudad mediana como El Vigía. Carro XL = × 1,5 (C-CARRO-XL).
+ * dólares [OBS]) y algo por debajo para una ciudad mediana como El Vigía. Camioneta = × 1,5 (C-CARRO-XL).
  * Ficha: docs/investigaciones-rea/2026-11-13-carro-venezuela.md. Sin redondeo ni precio dinámico.
  */
 export const TARIFA_CARRO_VENEZUELA: TarifaViaje = {
