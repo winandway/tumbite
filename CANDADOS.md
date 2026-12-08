@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-TELEFONO-RESERVA-SEGUNDO · dos pedidos de código a la vez no mandan dos SMS (8 dic 2026) — todos los países · servidor
+
+- **Qué se rompió:** la verificación de main del 8 dic (corrida 48123542522) falló en `telefonoRegistro.test.ts` («varias peticiones a la vez… sale un solo SMS»): salieron dos. Causa real: con el primer código del día la espera es 0, y la reserva atómica del cupo miraba solo el último segundo (`Math.max(1, esperaS)`). La petición gemela que leía antes de que la primera anotara su código, pero escribía en el segundo siguiente, pasaba la reserva y mandaba su propio SMS (doble gasto y dos códigos distintos).
+- **Qué se hizo:** `RESERVA_MINIMA_S = 30` en `apps/servidor/src/telefonoVuelta.ts`: la reserva nunca mira menos de 30 s hacia atrás (salvo el respaldo automático, que sigue en 0). No frena a nadie legítimo: el segundo código ya espera 60 s (`ESPERAS_REENVIO_S[1]`).
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/telefonoRegistro.test.ts -t RESERVA-SEGUNDO` deja una reserva gemela de hace 2 s y pide otro código: sin el arreglo sale 200 y un SMS; con él, 429 y ninguno.
+- **Qué NO tocar:** no bajar `RESERVA_MINIMA_S` por debajo de unos segundos ni por encima de `ESPERAS_REENVIO_S[1]`.
+
 ## C-CARGA-PRECIO-VIGENTE · un precio que llega tarde no se queda en pantalla (8 dic 2026) — todos los países · Divoox (Moto, Carro, Envíos y Carga)
 
 - **Qué se rompió:** la verificación de main de Carga (corrida 48076324197) falló en `e2e/recorrido/carga.spec.ts`: con dos toques seguidos a «sumar ayudante», el servidor guardaba 1 ayudante. Causa real: mientras el precio del primer toque iba en camino, el segundo toque no pedía otro (la pantalla esperaba), y al llegar la respuesta vieja quedaba como el precio de lo elegido. La persona veía 2 ayudantes con el precio de 1 y el pedido salía con 1. Pasaba igual al cambiar de vehículo, destino o paradas en medio de una cotización.
