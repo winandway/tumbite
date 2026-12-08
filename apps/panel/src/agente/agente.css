@@ -1234,3 +1234,159 @@ small.agente-op-conexion {
   font-size: 14px;
   padding: 2px 0;
 }
+
+/* C-OPERACIONES-PERFIL: «Mi perfil» del Gerente de Operaciones y lo que ve su Gerente. */
+.agente-perfil-tarjeta {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.agente-perfil-tarjeta .boton {
+  justify-self: start;
+}
+.agente-perfil-tarjeta .pista {
+  margin: 0;
+}
+.agente-perfil-avance {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.agente-perfil-avance-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.agente-perfil-avance-fila span {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.agente-perfil-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: #e6e7ea;
+  overflow: hidden;
+}
+.agente-perfil-barra span {
+  display: block;
+  height: 100%;
+  background: #1aa34a;
+  border-radius: inherit;
+}
+.agente-perfil-faltan {
+  margin: 0;
+  color: #666b73;
+  font-size: 14px;
+}
+.agente-perfil-faltan span {
+  color: #101010;
+  font-weight: 600;
+}
+.agente-perfil h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin: 22px 0 6px;
+}
+.agente-perfil-foto {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid #e6e7ea;
+}
+.agente-perfil-miniatura {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  border: 1px solid #d5d7db;
+  background: #f4f5f6;
+  color: #666b73;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.agente-perfil-miniatura.redonda {
+  border-radius: 50%;
+}
+.agente-perfil-miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.agente-perfil-foto-texto {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.agente-perfil-foto-texto small {
+  color: #666b73;
+}
+.agente-perfil-foto-texto .agente-botones {
+  margin-top: 6px;
+}
+small.agente-perfil-ok,
+.agente-perfil-foto-texto small.agente-perfil-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #157a3b;
+  font-weight: 600;
+}
+.agente-op-cabeza small.agente-op-perfil,
+small.agente-op-perfil {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f4f5f6;
+  border: 1px solid #d5d7db;
+  color: #101010;
+  font-size: 12px;
+  font-weight: 600;
+}
+small.agente-op-perfil.completo {
+  background: #e8f6ed;
+  border-color: #b7e1c4;
+  color: #157a3b;
+}
+.agente-perfil-ver {
+  margin: 12px 0 0;
+}
+.agente-perfil-ver img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 10px;
+  border: 1px solid #d5d7db;
+}
+.agente-perfil-ver figcaption {
+  color: #666b73;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.agente-perfil .campo-direccion {
+  display: block;
+  position: relative;
+}
+.agente-perfil .campo-direccion label {
+  display: block;
+}
+/* Su perfil en la ficha: una sola columna para que un correo largo no pise la casilla de al lado. */
+.agente-op-datos.agente-perfil-datos {
+  grid-template-columns: 1fr;
+}
+.agente-perfil-datos dd {
+  overflow-wrap: anywhere;
+}
+.agente-perfil-pm span {
+  display: block;
+}

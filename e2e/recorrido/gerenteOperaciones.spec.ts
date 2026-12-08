@@ -7,7 +7,9 @@ import { sqlLocal } from './sqlLocal';
 /**
  * C-GERENTE-OPERACIONES (8 dic 2026, orden de Richard): el Gerente de Operaciones en las pantallas
  * de verdad, a 375 px, en español y en inglés. El Gerente de Zona lo agrega desde su pestaña
- * «Operaciones» (nombre, celular, su parte y topes, con su PIN); la persona entra a SU panel con su
+ * «Operaciones» (C-OPERACIONES-PERFIL: solo nombre, WhatsApp y ciudad, con su PIN); la persona
+ * llena lo demás en «Mi perfil» (foto, documentos, correo, horario y, en Venezuela, RIF y pago
+ * móvil) y su Gerente ve qué le falta. La persona entra a SU panel con su
  * celular, el código por WhatsApp y su propio PIN; ve «Gerente de Operaciones · Equipo de …», su
  * parte de la semana y su efectivo, y NUNCA las ganancias, la deuda ni la entrega del Gerente.
  * Ninguna pestaña desborda el celular ni parte una palabra.
@@ -41,7 +43,13 @@ const CASOS = {
     equipoDe: 'Equipo de María E.',
     prohibido:
       /ganancias esta semana|deuda|debes a Divoox|entrega del lunes|entrega semanal|comisi[oó]n/i,
-    pestanasOp: ['Inicio', 'Mi caja', 'Historial', 'Ayuda'],
+    pestanasOp: ['Inicio', 'Mi caja', 'Historial', 'Mi perfil', 'Ayuda'],
+    perfilInicio: '0 de 7',
+    perfilDespues: '5 de 7',
+    chipDespues: 'Perfil 5 de 7',
+    correo: 'persona@ejemplo.com',
+    horario: 'Lunes a sábado, 8:00 a 18:00',
+    leFalta: 'Dirección donde atiende',
     nuncaEntro: 'Todavía no ha entrado',
     conectado: 'Conectado ahora',
     vendioSaldo: 'Vendió saldo',
@@ -60,7 +68,13 @@ const CASOS = {
     marca: 'Operations Manager',
     equipoDe: 'Mary S.’s team',
     prohibido: /earnings this week|debt|owe Divoox|settlement|commission/i,
-    pestanasOp: ['Home', 'My register', 'History', 'Help'],
+    pestanasOp: ['Home', 'My register', 'History', 'My profile', 'Help'],
+    perfilInicio: '0 of 5',
+    perfilDespues: '4 of 5',
+    chipDespues: 'Profile 4 of 5',
+    correo: 'person@example.com',
+    horario: 'Monday to Saturday, 8 AM to 6 PM',
+    leFalta: 'Address where they work',
     nuncaEntro: 'Hasn’t signed in yet',
     conectado: 'Online now',
     vendioSaldo: 'Sold balance',
@@ -188,7 +202,7 @@ for (const idioma of ['es', 'en'] as const) {
   test(`Gerente de Operaciones de punta a punta (${idioma})`, async ({ browser, request }) => {
     test.setTimeout(300_000);
     const C = CASOS[idioma];
-    // Cada captura con la fila de pestañas al principio y la página arriba, como se ve al abrirla.
+    // Cada captura con la pestaña abierta a la vista y la página arriba, como se ve al abrirla.
     const foto = async (
       p: Page,
       nombre: string,
@@ -197,7 +211,13 @@ for (const idioma of ['es', 'en'] as const) {
     ) => {
       if (!CAPTURAS) return;
       await p.evaluate(() => {
-        document.querySelector('.agente-pestanas')?.scrollTo(0, 0);
+        // La pestaña abierta, entera a la vista (las de la izquierda, si caben).
+        const fila = document.querySelector<HTMLElement>('.agente-pestanas');
+        const activa = fila?.querySelector<HTMLElement>('[aria-current="page"]');
+        fila?.scrollTo(
+          activa ? Math.max(0, activa.offsetLeft + activa.offsetWidth - fila.clientWidth + 8) : 0,
+          0,
+        );
         window.scrollTo(0, 0);
       });
       const path = join(CARPETA, `gerente-operaciones-${nombre}-${idioma}.png`);
@@ -218,11 +238,11 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(form).toBeVisible();
     const casillas = form.locator('input');
     const celularOp = `${C.prefijoOp}${sufijo}`;
+    // C-OPERACIONES-PERFIL: solo nombre, su WhatsApp y la ciudad (ya elegida: la de su zona).
+    await expect(casillas).toHaveCount(3);
     await casillas.nth(0).fill(C.operador);
     await casillas.nth(1).fill(celularOp);
-    await casillas.nth(2).fill('10');
-    await casillas.nth(3).fill('300');
-    if (idioma === 'en') await form.locator('select').selectOption('en');
+    await expect(form.getByTestId('agente-op-ciudad')).toHaveValue(C.zona.id);
     await form.getByTestId('agente-pin-op-agregar').fill(PIN_GZ);
     await sinDesborde(pg, 'Agregar');
     await foto(pg, 'agregar');
@@ -259,8 +279,11 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(
       po.locator('.agente-pestanas').getByRole('button', { name: C.pestana, exact: true }),
     ).toHaveCount(0);
+    // La tarjeta «Completa tu perfil» en su inicio.
+    await expect(po.getByTestId('agente-perfil-tarjeta')).toContainText(C.perfilInicio);
     await sinDesborde(po, 'Inicio de Operaciones');
     await foto(po, 'inicio', undefined, true);
+    await foto(po, 'perfil-tarjeta', po.getByTestId('agente-perfil-tarjeta'));
     for (const nombre of C.pestanasOp) {
       await po.locator('.agente-pestanas').getByRole('button', { name: nombre }).click();
       await po.waitForTimeout(400);
@@ -270,6 +293,40 @@ for (const idioma of ['es', 'en'] as const) {
     await po.locator('.agente-pestanas').getByRole('button', { name: C.pestanasOp[1] }).click();
     await expect(po.getByTestId('agente-op-caja-en-mano')).toBeVisible({ timeout: 30_000 });
     await foto(po, 'caja', undefined, true);
+
+    // ── «Mi perfil»: él llena lo suyo (foto, documento, correo, horario y su pago móvil). ──
+    await po.locator('.agente-pestanas').getByRole('button', { name: C.pestanasOp[3] }).click();
+    const perfil = po.getByTestId('agente-perfil');
+    await expect(perfil).toBeVisible({ timeout: 30_000 });
+    await expect(po.getByTestId('agente-perfil-cuenta')).toHaveText(C.perfilInicio);
+    await expect(po.getByTestId('agente-perfil-foto-foto')).toContainText(
+      idioma === 'es' ? 'Tomar foto' : 'Take photo',
+    );
+    await po
+      .getByTestId('agente-perfil-subir-foto')
+      .setInputFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', 'perfil-silueta.jpg'));
+    await expect(po.getByTestId('agente-perfil-foto-foto').locator('img')).toBeVisible({
+      timeout: 30_000,
+    });
+    await po
+      .getByTestId('agente-perfil-subir-cedula')
+      .setInputFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', `documento-ejemplo-${idioma}.jpg`));
+    await expect(po.getByTestId('agente-perfil-foto-cedula').locator('img')).toBeVisible({
+      timeout: 30_000,
+    });
+    await perfil.locator('input[type="email"]').fill(C.correo);
+    await po.getByTestId('agente-perfil-horario').fill(C.horario);
+    if (idioma === 'es') {
+      await po.getByTestId('agente-perfil-banco').selectOption('0102');
+      await po.getByLabel('Teléfono afiliado').fill(`0414555${sufijo}`);
+      await po.getByLabel('Cédula del titular').fill('V-12345678');
+      await po.getByLabel('Nombre del titular').fill(C.operador);
+    }
+    await po.getByTestId('agente-perfil-guardar').click();
+    await expect(po.getByTestId('agente-perfil-guardado')).toBeVisible({ timeout: 30_000 });
+    await expect(po.getByTestId('agente-perfil-cuenta')).toHaveText(C.perfilDespues);
+    await sinDesborde(po, 'Mi perfil');
+    await foto(po, 'perfil', undefined, true);
 
     // ── El Gerente de Zona lo ve por detrás: conectado, su dinero, sus entradas y lo que hizo. ──
     await pg.locator('.agente-pestanas').getByRole('button', { name: C.pestanasOp[0] }).click();
@@ -286,6 +343,8 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(pg.getByTestId('agente-op-en-mano')).toContainText('50.00', { timeout: 30_000 });
     await expect(pg.getByTestId('agente-op-actividad')).toContainText(C.vendioSaldo);
     await sinDesborde(pg, 'Operaciones con actividad');
+    // C-OPERACIONES-PERFIL: cuánto llenó de su perfil.
+    await expect(pg.getByTestId('agente-op-perfil')).toHaveText(C.chipDespues);
     await foto(pg, 'lista', pg.getByTestId('agente-op-persona'));
     await foto(pg, 'actividad', pg.getByTestId('agente-op-equipo-actividad'));
     // Editar: nombre, celular, su parte y sus topes; y el PIN nuevo si lo olvidó.
@@ -304,8 +363,11 @@ for (const idioma of ['es', 'en'] as const) {
       C.sigueDentro,
     );
     await expect(fichaOp).toContainText(C.vendioSaldo);
+    await expect(pg.getByTestId('agente-op-ficha-perfil')).toContainText(C.leFalta);
+    await expect(pg.getByTestId('agente-op-ficha-perfil')).toContainText(C.correo);
     await sinDesborde(pg, 'Ficha');
     await foto(pg, 'ficha', undefined, true);
+    await foto(pg, 'ficha-perfil', pg.getByTestId('agente-op-ficha-perfil'));
     await fichaOp.getByRole('button', { name: C.volver }).click();
 
     // ── Quitar: su sesión se cierra al instante. ──

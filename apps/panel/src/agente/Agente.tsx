@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Users,
   Wallet,
+  UserRound,
 } from 'lucide-react';
 import {
   ErrorApi,
@@ -38,6 +39,8 @@ import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } f
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
+import { MiPerfil, TarjetaPerfil } from './Perfil';
+import { textosPerfil } from './textosPerfil';
 import {
   AyudaOperador,
   CajaOperador,
@@ -566,6 +569,7 @@ function Dentro({
     | 'caja'
     | 'retiros'
     | 'operaciones'
+    | 'perfil'
     | 'ayuda'
   >('inicio');
   const to = textosOperaciones(idioma);
@@ -599,6 +603,8 @@ function Dentro({
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
+    // C-OPERACIONES-PERFIL: «Mi perfil», solo del Gerente de Operaciones.
+    ...(op ? ([['perfil', textosPerfil(idioma).pestana, UserRound]] as const) : []),
     ['ayuda', t.ayuda, CircleHelp],
   ] as const;
   // C-AGENTE-PIN: sin PIN no se mueve dinero; la primera vez lo crea aquí.
@@ -665,12 +671,19 @@ function Dentro({
             pagadoHoy: t.pagadoHoy,
           }}
           arriba={
-            <TarjetaEnVivo
-              idioma={idioma}
-              vista={equipo.vista}
-              alVer={() => setVista('equipo')}
-              alRegistrar={() => setVista('registrar')}
-            />
+            <>
+              <TarjetaPerfil
+                idioma={idioma}
+                avance={op.perfil}
+                alAbrir={() => setVista('perfil')}
+              />
+              <TarjetaEnVivo
+                idioma={idioma}
+                vista={equipo.vista}
+                alVer={() => setVista('equipo')}
+                alRegistrar={() => setVista('registrar')}
+              />
+            </>
           }
           abajo={
             <TarjetaPromo
@@ -755,6 +768,8 @@ function Dentro({
         />
       ) : vista === 'operaciones' && !op ? (
         <PestanaOperaciones idioma={idioma} />
+      ) : vista === 'perfil' && op ? (
+        <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
         <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
       ) : vista === 'caja' && op ? (

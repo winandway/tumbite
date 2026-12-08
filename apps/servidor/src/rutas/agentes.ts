@@ -2,7 +2,7 @@ import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
+import { rutaPanelGerente, telefonoCanonico, zCelular, zNombreCompleto } from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
@@ -83,6 +83,16 @@ import {
   reportePromo,
 } from '../promoGerente';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import {
+  FOTOS_PERFIL,
+  esquemaPerfil,
+  exigirOperador,
+  exigirPagoMovilParaVender,
+  guardarPerfil,
+  servirFotoPerfil,
+  subirFotoPerfil,
+  vistaPerfil,
+} from '../perfilOperador';
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
@@ -805,6 +815,7 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
   );
   const db = base(c);
   await exigirPinDeSesion(db, a, d.pin);
+  await exigirPagoMovilParaVender(db, a);
   await exigirTopeOperador(db, a, 'venta', d.monto);
   const recibo = await venderSaldo(c.env, db, a, {
     conductorId: d.conductorId,
@@ -844,6 +855,7 @@ agentes.post('/agent/business-sales', limiteIntentos(20, 60_000), async (c) => {
   );
   const db = base(c);
   await exigirPinDeSesion(db, a, d.pin);
+  await exigirPagoMovilParaVender(db, a);
   await exigirTopeOperador(db, a, 'venta', d.monto);
   const recibo = await venderSaldoComercio(db, a, {
     usuarioId: d.usuarioId,
@@ -1028,6 +1040,58 @@ agentes.get('/agent/history', async (c) => {
 
 // ───────────────── C-GERENTE-OPERACIONES: la pestaña «Operaciones» del Gerente ─────────────────
 
+// ── C-OPERACIONES-PERFIL: «Mi perfil» del Gerente de Operaciones ──────────────────────────────
+
+const zFotoPerfil = z.enum(FOTOS_PERFIL);
+
+agentes.get('/agent/profile', async (c) => {
+  const a = await exigirAgente(c);
+  exigirOperador(a);
+  return c.json(await vistaPerfil(base(c), a.operador.id, a.zona_id));
+});
+
+agentes.put('/agent/profile', limiteIntentos(30, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(c, esquemaPerfil);
+  const db = base(c);
+  await guardarPerfil(db, a, d);
+  exigirOperador(a);
+  return c.json(await vistaPerfil(db, a.operador.id, a.zona_id));
+});
+
+agentes.post('/agent/profile/photo/:tipo', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const tipo = zFotoPerfil.safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  const db = base(c);
+  await subirFotoPerfil(c.env, db, a, tipo.data, new Uint8Array(await c.req.arrayBuffer()));
+  exigirOperador(a);
+  return c.json(await vistaPerfil(db, a.operador.id, a.zona_id), 201);
+});
+
+agentes.get('/agent/profile/photo/:tipo', limiteIntentos(40, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  exigirOperador(a);
+  const tipo = zFotoPerfil.safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  return servirFotoPerfil(c.env, base(c), a.operador.id, tipo.data);
+});
+
+/** El Gerente de Zona ve las fotos del perfil de uno de los suyos (nunca las de otro Gerente). */
+agentes.get('/agent/operations/:id/photo/:tipo', limiteIntentos(40, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const tipo = zFotoPerfil.safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  const db = base(c);
+  const suyo = await db
+    .prepare('SELECT id FROM gerentes_operaciones WHERE id = ? AND agente_id = ?')
+    .bind(c.req.param('id'), a.id)
+    .first<{ id: string }>();
+  if (!suyo) throw new ErrorDatos('Esa persona no es de tu equipo.', undefined, 404);
+  return servirFotoPerfil(c.env, db, suyo.id, tipo.data);
+});
+
 agentes.get('/agent/operations', async (c) => {
   const a = await exigirAgente(c);
   soloGerente(a);
@@ -1057,9 +1121,12 @@ agentes.post('/agent/operations', limiteIntentos(10, 60_000), async (c) => {
   const d = await leerCuerpo(
     c,
     z.object({
-      nombre: z.string().trim().min(3).max(80),
+      // C-OPERACIONES-PERFIL: el alta pide SOLO nombre y apellido, su WhatsApp y la ciudad; la parte
+      // y los topes se ponen después en «Cambiar» (sin parte = 0 %, sin topes = los del Gerente).
+      nombre: zNombreCompleto(),
       telefono: zCelular().pipe(z.string().trim().min(7).max(30)),
-      parteBp: z.number().int().min(0).max(5_000),
+      zonaId: z.string().trim().min(1).max(64),
+      parteBp: z.number().int().min(0).max(5_000).default(0),
       topeVentaDia: zTopeDia.default(null),
       topePagoDia: zTopeDia.default(null),
       idioma: z.enum(['es', 'en']).default('es'),

@@ -45,11 +45,18 @@ export const TEXTOS_OPERACIONES = {
     // Agregar
     agregarTitulo: 'Agregar Gerente de Operaciones',
     agregarAyuda:
-      'Entra a su propio panel con su celular: le llega un código por WhatsApp y crea su propio PIN.',
+      'Solo lo mínimo. Entra a su propio panel con su celular: le llega un código por WhatsApp y crea su propio PIN.',
+    // C-OPERACIONES-PERFIL: el alta pide solo nombre, su WhatsApp de siempre y la ciudad.
+    agregarDespues:
+      'Lo demás (su foto, sus documentos, correo, dirección, horario y cómo cobra) lo llena él en «Mi perfil». Tú ves qué le falta.',
+    whatsapp: 'Su WhatsApp',
+    whatsappAyuda: 'El número que ya usa. Ahí le llega el código para entrar.',
+    ciudad: 'Ciudad donde atiende',
+    elegirCiudad: 'Elige la ciudad',
     nombre: 'Nombre y apellido',
-    nombreEjemplo: 'Carlos Ramírez',
+    nombreEjemplo: 'Nombre y apellido',
     celular: 'Celular',
-    celularEjemplo: '0412 555 0147',
+    celularEjemplo: 'Número de WhatsApp',
     parte: 'Su parte de tus ganancias (%)',
     parteAyuda:
       'Se calcula sola cada semana sobre tus ganancias. En su panel solo ve el monto de su parte. Se la pagas tú.',
@@ -201,6 +208,14 @@ export const TEXTOS_OPERACIONES = {
           'Tu parte de la semana se calcula sola con el porcentaje que acordaste con tu Gerente. Te la paga tu Gerente.',
         ],
       },
+      {
+        titulo: 'Mi perfil',
+        pasos: [
+          'En «Mi perfil» completas tus datos cuando puedas: tu foto, tus documentos, tu correo, dónde atiendes y tu horario.',
+          'Donde se cobra por pago móvil, carga también el tuyo: sin él no puedes vender saldo. Todo lo demás sí.',
+          'Tus fotos son privadas: solo las ven tú y tu Gerente.',
+        ],
+      },
     ],
   },
   en: {
@@ -239,11 +254,17 @@ export const TEXTOS_OPERACIONES = {
     maximo: (n: number) => `You can have up to ${n} Operations Managers.`,
     agregarTitulo: 'Add an Operations Manager',
     agregarAyuda:
-      'They sign in to their own panel with their mobile number: they get a code on WhatsApp and create their own PIN.',
+      'Just the basics. They sign in to their own panel with their mobile number: they get a code on WhatsApp and create their own PIN.',
+    agregarDespues:
+      'Everything else (their photo, documents, email, address, hours, and how they get paid) they fill in under “My profile.” You see what’s missing.',
+    whatsapp: 'Their WhatsApp',
+    whatsappAyuda: 'The number they already use. That’s where their sign-in code goes.',
+    ciudad: 'City where they work',
+    elegirCiudad: 'Choose the city',
     nombre: 'First and last name',
-    nombreEjemplo: 'Mike Johnson',
+    nombreEjemplo: 'First and last name',
     celular: 'Mobile number',
-    celularEjemplo: '(248) 555-0147',
+    celularEjemplo: 'WhatsApp number',
     parte: 'Their share of your earnings (%)',
     parteAyuda:
       'It’s calculated every week from your earnings. They only see the amount of their share. You pay it.',
@@ -386,6 +407,14 @@ export const TEXTOS_OPERACIONES = {
           'In My register you see the cash you have on hand: what you collected in cash minus what you paid out.',
           'Hand that cash to your Manager. They record it and it comes off what you have on hand.',
           'Your weekly share is calculated automatically from the percentage you agreed with your Manager. Your Manager pays it.',
+        ],
+      },
+      {
+        titulo: 'My profile',
+        pasos: [
+          'In “My profile” you fill in your details when you can: your photo, your ID, your email, where you work and your hours.',
+          'Where Pago Móvil is used, add yours too: without it you can’t sell balance. Everything else still works.',
+          'Your photos are private: only you and your Manager can see them.',
         ],
       },
     ],

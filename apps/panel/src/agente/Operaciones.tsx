@@ -12,6 +12,8 @@ import { Campo } from '../panel/CampoClave';
 import { pedir } from '../panel/api';
 import { CampoPin } from './Caja';
 import { TEXTOS_OPERACIONES } from './textosOperaciones';
+import { PerfilEnFicha, type VistaPerfil } from './Perfil';
+import { type AvancePerfil, nombrePieza, textosPerfil } from './textosPerfil';
 
 /**
  * C-GERENTE-OPERACIONES (8 dic 2026, orden de Richard) — todos los países.
@@ -32,6 +34,8 @@ export type DatosOperaciones = {
   topeVentaDia: number | null;
   topePagoDia: number | null;
   tuParte: { monto: number; moneda: string };
+  /** C-OPERACIONES-PERFIL: la tarjeta «Completa tu perfil». */
+  perfil?: AvancePerfil;
 };
 
 type Persona = {
@@ -50,8 +54,11 @@ type Persona = {
   parteSemana: number;
   conectado: boolean;
   ultimaVez: string | null;
+  perfil?: AvancePerfil;
 };
 type Lista = {
+  /** C-OPERACIONES-PERFIL: las ciudades donde puede atender (la de la zona del Gerente). */
+  ciudades?: { id: string; nombre: string }[];
   moneda: string;
   gananciasSemana: number;
   partesSemana: number;
@@ -160,6 +167,7 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
     return (
       <AgregarOperador
         idioma={idioma}
+        ciudades={lista?.ciudades ?? []}
         alVolver={() => setAgregando(false)}
         alListo={(r, nombre) => {
           setLista(r);
@@ -254,6 +262,7 @@ function TarjetaOperador({
   alAbrir: () => void;
 }) {
   const t = textosOperaciones(idioma);
+  const tp = textosPerfil(idioma);
   const [accion, setAccion] = useState<Accion | null>(null);
   const estado = p.bloqueado
     ? { texto: t.bloqueado, clase: 'peligro' }
@@ -292,6 +301,21 @@ function TarjetaOperador({
           </button>
           <small>{t.celularFinal(p.telefonoFinal)}</small>
           <Conexion idioma={idioma} conectado={p.conectado} ultimaVez={p.ultimaVez} />
+          {p.perfil ? (
+            <small
+              className={`agente-op-perfil${p.perfil.hechos >= p.perfil.total ? ' completo' : ''}`}
+              data-testid="agente-op-perfil"
+              title={
+                p.perfil.faltan.length
+                  ? `${tp.leFalta} ${p.perfil.faltan.map((x) => nombrePieza(tp.piezasDe, x)).join(', ')}`
+                  : undefined
+              }
+            >
+              {p.perfil.hechos >= p.perfil.total
+                ? tp.perfilCompleto
+                : tp.perfilChip(p.perfil.hechos, p.perfil.total)}
+            </small>
+          ) : null}
         </div>
         <em className={`agente-op-estado ${estado.clase}`}>{estado.texto}</em>
       </div>
@@ -583,6 +607,7 @@ type Ficha = {
     }[];
   }[];
   actividad: FilaActividad[];
+  perfil?: VistaPerfil;
 };
 
 function ListaActividad({
@@ -809,6 +834,9 @@ function FichaOperador({
               </li>
             ))}
           </ul>
+          {f.perfil ? (
+            <PerfilEnFicha idioma={idioma} operadorId={f.persona.id} perfil={f.perfil} />
+          ) : null}
           <h2>{t.actividadDe(f.persona.nombreCorto)}</h2>
           <ListaActividad idioma={idioma} filas={f.actividad} dinero={dinero} />
         </>
@@ -819,26 +847,28 @@ function FichaOperador({
 
 function AgregarOperador({
   idioma,
+  ciudades,
   alVolver,
   alListo,
 }: {
   idioma: Idioma;
+  ciudades: { id: string; nombre: string }[];
   alVolver: () => void;
   alListo: (l: Lista, nombre: string) => void;
 }) {
   const t = textosOperaciones(idioma);
+  // C-OPERACIONES-PERFIL: el alta pide SOLO nombre y apellido, su WhatsApp de siempre y la ciudad.
+  // La parte y los topes se ponen después en «Cambiar»; lo demás lo llena él en «Mi perfil».
   // reglas-formularios: lo escrito se guarda solo (el PIN nunca).
   const b = useBorrador({
     formulario: 'agente-operaciones-agregar',
     inicial: {
       nombre: '',
       telefono: '',
-      parte: '',
-      topeVenta: '',
-      topePago: '',
-      idioma: idioma === 'en' ? 'en' : 'es',
+      zonaId: ciudades.length === 1 ? (ciudades[0]?.id ?? '') : '',
     },
     almacen: almacenNavegador,
+    noBastan: ['zonaId'],
   });
   const v = b.valores;
   const [pin, setPin] = useState('');
@@ -847,20 +877,13 @@ function AgregarOperador({
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    const bp = aBp(v.parte || '0');
-    const venta = aCentavos(v.topeVenta);
-    const pago = aCentavos(v.topePago);
-    if (Number.isNaN(bp)) return setError(t.parte);
-    if (Number.isNaN(venta) || Number.isNaN(pago)) return setError(t.topeAyuda);
     setOcupado(true);
     try {
       const r = await pedir<Lista>('POST', '/datos/agent/operations', {
         nombre: v.nombre,
         telefono: v.telefono,
-        parteBp: bp,
-        topeVentaDia: venta,
-        topePagoDia: pago,
-        idioma: v.idioma,
+        zonaId: v.zonaId,
+        idioma: idioma === 'en' ? 'en' : 'es',
         pin,
       });
       const nombre = v.nombre.trim().split(/\s+/)[0] ?? v.nombre;
@@ -889,7 +912,7 @@ function AgregarOperador({
         <Campo
           casilla="celular"
           pais={idioma === 'en' ? 'US' : 'VE'}
-          etiqueta={t.celular}
+          etiqueta={t.whatsapp}
           tipo="tel"
           modoTeclado="tel"
           valor={v.telefono}
@@ -898,42 +921,24 @@ function AgregarOperador({
           idioma={idioma}
           obligatorio
         />
-        <Campo
-          etiqueta={t.parte}
-          valor={v.parte}
-          cambiar={(x) => b.cambiar('parte', x.replace(/[^\d.,]/g, ''))}
-          modoTeclado="numeric"
-          placeholder="10"
-        />
-        <p className="pista">{t.parteAyuda}</p>
-        <Campo
-          casilla="monto"
-          etiqueta={t.topeVenta}
-          valor={v.topeVenta}
-          cambiar={(x) => b.cambiar('topeVenta', x)}
-          modoTeclado="numeric"
-          idioma={idioma}
-        />
-        <Campo
-          casilla="monto"
-          etiqueta={t.topePago}
-          valor={v.topePago}
-          cambiar={(x) => b.cambiar('topePago', x)}
-          modoTeclado="numeric"
-          idioma={idioma}
-        />
-        <p className="pista">{t.topeAyuda}</p>
+        <p className="pista">{t.whatsappAyuda}</p>
         <div className="campo">
-          <label htmlFor="agente-op-idioma">{t.idiomaPanel}</label>
+          <label htmlFor="agente-op-ciudad">{t.ciudad}</label>
           <select
-            id="agente-op-idioma"
-            value={v.idioma}
-            onChange={(e) => b.cambiar('idioma', e.target.value === 'en' ? 'en' : 'es')}
+            id="agente-op-ciudad"
+            value={v.zonaId}
+            onChange={(e) => b.cambiar('zonaId', e.target.value)}
+            data-testid="agente-op-ciudad"
           >
-            <option value="es">{t.espanol}</option>
-            <option value="en">{t.ingles}</option>
+            {ciudades.length === 1 ? null : <option value="">{t.elegirCiudad}</option>}
+            {ciudades.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
           </select>
         </div>
+        <p className="pista">{t.agregarDespues}</p>
         <CampoPin
           id="agente-pin-op-agregar"
           etiqueta={t.pinConfirma}
@@ -950,7 +955,9 @@ function AgregarOperador({
             type="submit"
             className="boton"
             data-testid="agente-op-guardar"
-            disabled={ocupado || pin.length !== 4 || !v.nombre.trim() || !v.telefono.trim()}
+            disabled={
+              ocupado || pin.length !== 4 || !v.nombre.trim() || !v.telefono.trim() || !v.zonaId
+            }
           >
             {ocupado ? t.guardando : t.guardar}
           </button>

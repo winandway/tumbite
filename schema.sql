@@ -5797,6 +5797,31 @@ CREATE TABLE IF NOT EXISTS operaciones_conexiones (
 );
 CREATE INDEX IF NOT EXISTS operaciones_conexiones_operador ON operaciones_conexiones(operador_id, entrada_en);
 
+-- C-OPERACIONES-PERFIL (8 dic 2026, Richard): el alta pide solo nombre, WhatsApp y ciudad; lo demás lo
+-- llena el Gerente de Operaciones en «Mi perfil»: su foto, la foto de su cédula y de su RIF (claves del
+-- almacén, privadas), correo, dirección donde atiende con su punto, horario y su pago móvil para cobrar
+-- el saldo que vende (banco, teléfono afiliado, cédula y titular). Nada bloquea entrar ni trabajar; sin
+-- pago móvil (donde el país lo usa) no vende saldo. Una fila por persona.
+CREATE TABLE IF NOT EXISTS operaciones_perfil (
+  operador_id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  foto TEXT,
+  cedula_foto TEXT,
+  rif_foto TEXT,
+  correo TEXT,
+  direccion TEXT,
+  lat REAL,
+  lng REAL,
+  horario TEXT,
+  pm_banco TEXT,
+  pm_telefono TEXT,
+  pm_documento TEXT,
+  pm_titular TEXT,
+  actualizado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS operaciones_perfil_agente ON operaciones_perfil(agente_id);
+
 -- El servicio se enciende por ciudad (apagado de fábrica). Mínimo del cobro y tope diario por conductor.
 CREATE TABLE IF NOT EXISTS agentes_ciudad (
   zona_id TEXT PRIMARY KEY,

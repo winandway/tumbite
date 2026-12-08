@@ -1,5 +1,6 @@
-import { telefonoCanonico } from '@tumbite/compartido';
+import { nombrePropio, telefonoCanonico } from '@tumbite/compartido';
 import { type Agente, TOPES_AGENTE, anotarAccion, ciudadAgentes, numeroRecibo } from './agentes';
+import { avancePerfil, avancesDe, crearPerfil, filaPerfil, vistaPerfil } from './perfilOperador';
 import {
   MAX_PIN_FALLIDOS,
   MINUTOS_DESHACER,
@@ -383,11 +384,12 @@ export async function resumenOperador(
 ) {
   const op = a.operador;
   const cortes = cortesLocales(await zonaHorariaDe(db, a.zona_id));
-  const [hoy, mano, gerente, tienePin] = await Promise.all([
+  const [hoy, mano, gerente, tienePin, perfil] = await Promise.all([
     sumasFirmadas(db, op.id, cortes.desdeDia),
     efectivoEnMano(db, op.id),
     gerenteDe(db, a),
     tienePinOperador(db, op.id),
+    filaPerfil(db, op.id),
   ]);
   return {
     nombre: op.nombre,
@@ -400,6 +402,8 @@ export async function resumenOperador(
       topeVentaDia: op.tope_venta_dia,
       topePagoDia: op.tope_pago_dia,
       tuParte: await tuParte(db, a),
+      // C-OPERACIONES-PERFIL: la tarjeta «Completa tu perfil» (3 de 7) en su inicio.
+      perfil: avancePerfil(perfil, deLaCiudad.pais),
     },
     hayFondo,
     pagadoHoy: hoy.pagado + hoy.retiros,
@@ -591,6 +595,8 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
     .all<Operador & { con_pin: number }>();
   const cortes = cortesLocales(await zonaHorariaDe(db, a.zona_id));
   const ganancias = await gananciasSemanaGerente(db, a);
+  const ciudad = await ciudadAgentes(db, a.zona_id);
+  const perfiles = await avancesDe(db, results, ciudad.pais);
   const personas = [];
   for (const o of results) {
     const [hoy, mano, conexion] = await Promise.all([
@@ -614,10 +620,14 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
       parteSemana: parteDe(ganancias.total, Number(o.parte_bp)),
       conectado: conexion.conectado,
       ultimaVez: conexion.ultimaVez,
+      // C-OPERACIONES-PERFIL: «3 de 7» y lo que le falta.
+      perfil: perfiles.get(o.id) ?? avancePerfil(null, ciudad.pais),
       creadoEn: o.creado_en,
     });
   }
   return {
+    // C-OPERACIONES-PERFIL: la ciudad del alta (la de la zona del Gerente).
+    ciudades: [{ id: a.zona_id, nombre: ciudad.nombre }],
     moneda: ganancias.moneda,
     gananciasSemana: ganancias.total,
     partesSemana: personas
@@ -651,6 +661,8 @@ async function celularOcupado(db: D1Database, telefono: string, pais: string, ex
 export type DatosOperador = {
   nombre: string;
   telefono: string;
+  /** C-OPERACIONES-PERFIL: la ciudad donde atiende (una de las del Gerente). */
+  zonaId: string;
   parteBp: number;
   topeVentaDia: number | null;
   topePagoDia: number | null;
@@ -674,6 +686,8 @@ export async function agregarOperador(db: D1Database, a: QuienOpera, d: DatosOpe
       403,
     );
   exigirParteYTopes(d);
+  if (d.zonaId !== a.zona_id)
+    throw new ErrorDatos('Elige una de las ciudades de tu zona.', 'zonaId', 422);
   const ciudad = await ciudadAgentes(db, a.zona_id);
   const tel = telefonoCanonico(d.telefono, ciudad.pais);
   if (!tel) throw new ErrorDatos('Escribe un celular válido.', 'telefono', 422);
@@ -696,22 +710,24 @@ export async function agregarOperador(db: D1Database, a: QuienOpera, d: DatosOpe
       409,
     );
   const id = nuevoId();
-  await db
-    .prepare(
-      `INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono, idioma, parte_bp, tope_venta_dia, tope_pago_dia)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      id,
-      a.id,
-      d.nombre.trim(),
-      `+${tel.replace(/\D/g, '')}`,
-      d.idioma,
-      Math.trunc(d.parteBp),
-      d.topeVentaDia,
-      d.topePagoDia,
-    )
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono, idioma, parte_bp, tope_venta_dia, tope_pago_dia)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        a.id,
+        nombrePropio(d.nombre),
+        `+${tel.replace(/\D/g, '')}`,
+        d.idioma,
+        Math.trunc(d.parteBp),
+        d.topeVentaDia,
+        d.topePagoDia,
+      ),
+    crearPerfil(db, id, a.id, d.zonaId),
+  ]);
   await anotarAccion(db, a.id, 'operaciones_agregado', id, nombreCorto(d.nombre));
   return id;
 }
@@ -873,6 +889,11 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
     )
     .bind(agenteId)
     .all<Operador>();
+  const zona = await db
+    .prepare('SELECT z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?')
+    .bind(agenteId)
+    .first<{ pais: string }>();
+  const perfiles = await avancesDe(db, results, zona?.pais ?? '');
   const lista = [];
   for (const o of results)
     lista.push({
@@ -885,6 +906,7 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
       topeVentaDia: o.tope_venta_dia,
       topePagoDia: o.tope_pago_dia,
       efectivoEnMano: await efectivoEnMano(db, o.id),
+      perfil: perfiles.get(o.id) ?? avancePerfil(null, zona?.pais ?? ''),
       creadoEn: o.creado_en,
     });
   return lista;
@@ -1180,5 +1202,7 @@ export async function fichaOperador(db: D1Database, a: QuienOpera, id: string) {
     },
     dias,
     actividad: actividad.actividad,
+    // C-OPERACIONES-PERFIL: lo que llenó en «Mi perfil» y lo que le falta.
+    perfil: await vistaPerfil(db, o.id, a.zona_id),
   };
 }

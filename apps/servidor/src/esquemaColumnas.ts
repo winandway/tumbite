@@ -3813,6 +3813,24 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "salida_en",
     "motivo"
   ],
+  "operaciones_perfil": [
+    "operador_id",
+    "agente_id",
+    "zona_id",
+    "foto",
+    "cedula_foto",
+    "rif_foto",
+    "correo",
+    "direccion",
+    "lat",
+    "lng",
+    "horario",
+    "pm_banco",
+    "pm_telefono",
+    "pm_documento",
+    "pm_titular",
+    "actualizado_en"
+  ],
   "agentes_ciudad": [
     "zona_id",
     "activo",

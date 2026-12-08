@@ -59,9 +59,12 @@ async function escenario() {
 }
 
 async function agregar(m: Mundo, cookie: string, extra: Record<string, unknown> = {}) {
+  // C-OPERACIONES-PERFIL: la ciudad del alta es la de la zona del Gerente.
+  const lista = await m.como(cookie, 'GET', 'operations');
   return m.como(cookie, 'POST', 'operations', {
     nombre: 'Carlos Ramírez',
     telefono: OP_TEL,
+    zonaId: lista.datos.ciudades[0].id,
     parteBp: 1_000,
     pin: PIN_PRUEBA,
     ...extra,
@@ -84,12 +87,22 @@ async function entrarOperador(m: Mundo, telefono = OP_TEL, pin?: string) {
   return m.galleta(v.res);
 }
 
-async function listo() {
+/** C-OPERACIONES-PERFIL: el pago móvil de su perfil (sin él no vende saldo en Venezuela). */
+const PAGO_MOVIL_OP = {
+  banco: '0102',
+  telefono: '0414-9990011',
+  documento: 'V-12345678',
+  titular: 'Carlos Ramírez',
+};
+
+async function listo({ pagoMovil = true } = {}) {
   const { m, a, c } = await escenario();
   const ag = await agregar(m, a.cookie);
   expect(ag.estado, JSON.stringify(ag.datos)).toBe(201);
   const op = await entrarOperador(m);
   expect((await m.como(op, 'POST', 'pin', { pin: PIN_OP })).estado).toBe(200);
+  if (pagoMovil)
+    expect((await m.como(op, 'PUT', 'profile', { pagoMovil: PAGO_MOVIL_OP })).estado).toBe(200);
   return { m, a, c, op, opId: ag.datos.id as string };
 }
 
@@ -117,7 +130,7 @@ function sinNadaDelGerente(texto: string, numeros: number[], ruta: string) {
 
 describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero', () => {
   it('entra a CADA ruta del panel como Gerente de Operaciones y ninguna respuesta trae ganancias, comisiones, deuda ni entrega', async () => {
-    const { m, a, c, op } = await listo();
+    const { m, a, c, op } = await listo({ pagoMovil: false });
     const pedido = await m.e.m.llamar(
       'POST',
       '/datos/repartidor/retiro-pago-movil',
@@ -201,6 +214,32 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
           monto: 100,
         })
       ).estado,
+    ).toBe(403);
+    // C-OPERACIONES-PERFIL: su perfil (lo llena él); sin pago móvil no vende saldo.
+    const perfil = await revisar('GET', '/agent/profile', 'profile');
+    expect(perfil.datos.avance).toMatchObject({ hechos: 0, total: 7 });
+    expect(
+      (
+        await revisar('POST', '/agent/profile/photo/:tipo', 'profile/photo/foto', undefined, {
+          body: FOTO_PRUEBA as BodyInit,
+          headers: { 'content-type': 'image/png' },
+        })
+      ).estado,
+    ).toBe(201);
+    const suFoto = await m.e.m.crudo('/datos/agent/profile/photo/foto', {
+      headers: { cookie: op },
+    });
+    expect(suFoto.status).toBe(200);
+    cubiertas.add('GET /agent/profile/photo/:tipo');
+    expect(
+      (
+        await revisar('PUT', '/agent/profile', 'profile', {
+          pagoMovil: PAGO_MOVIL_OP,
+        })
+      ).datos.avance,
+    ).toMatchObject({ hechos: 2, total: 7 });
+    expect(
+      (await revisar('GET', '/agent/operations/:id/photo/:tipo', 'operations/x/photo/foto')).estado,
     ).toBe(403);
     // Trabajar: vender, pagar, retiros, promo, registrar y verificar (todo con SU PIN).
     expect(
