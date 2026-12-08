@@ -10161,3 +10161,36 @@ body.modo-tableta .cabecera {
   gap: 6px;
   min-width: 14rem;
 }
+
+/* C-PROMOCIONES-PANEL: Dinero → Regalos → Promociones (cabe en 375 px). */
+.promociones .promo-bloque {
+  margin: 0 0 16px;
+  padding: 12px;
+}
+.promociones .promo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin: 8px 0 12px;
+}
+.promociones .promo-fila .campo {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.promociones .promo-fila .campo input,
+.promociones .promo-fila .campo select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.promociones .promo-monto {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.promociones .promo-monto input {
+  width: 90px;
+}
+.promociones h4 {
+  margin: 20px 0 6px;
+}

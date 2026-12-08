@@ -1,3 +1,8 @@
+import {
+  guardarProgramaClientes,
+  listarProgramasClientes,
+  misClientesInvitados,
+} from '../clientesConductor';
 import { gerenteParaDriver } from '../gerentesZona';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -157,12 +162,60 @@ programaReferidos.get('/publico/invitacion/:codigo', limiteIntentos(30, 60_000),
     invitacion: {
       codigo: r.codigo,
       nombre: r.nombre,
+      // C-REFERIDOS-CLIENTES-CONDUCTOR: la página sabe si es el código personal de un conductor.
+      deConductor: r.rol === 'repartidor' && !r.equipoId,
       equipo: r.equipo,
       ciudad: r.ciudad,
       gerente,
       // C-LINEAS-TAXI: el código de una línea pide entrar; el líder acepta (solo con el modelo viejo).
       linea: linea && !gerente,
     },
+  });
+});
+
+/**
+ * C-REFERIDOS-CLIENTES-CONDUCTOR: «Invita a tus clientes» de Driver: su enlace, cuántos clientes trajo y
+ * cuánto lleva ganado (centavos de su moneda).
+ */
+programaReferidos.get('/repartidor/clientes', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const z = await db
+    .prepare(
+      'SELECT COALESCE((SELECT zona_id FROM repartidores WHERE usuario_id = ?1), (SELECT zona_id FROM usuarios WHERE id = ?1)) AS zona',
+    )
+    .bind(u.id)
+    .first<{ zona: string | null }>();
+  return c.json(
+    await misClientesInvitados(
+      db,
+      { id: u.id, nombre: u.nombre, zonaId: z?.zona ?? null },
+      sitioPublico(c),
+    ),
+  );
+});
+
+programaReferidos.get('/admin/clientes-conductor', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await listarProgramasClientes(base(c)));
+});
+
+programaReferidos.put('/admin/clientes-conductor/:ambito', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      activo: z.boolean(),
+      porcentaje: z.number().int(),
+      meses: z.number().int(),
+      // Vacío (null) = sin tope por conductor al mes.
+      topeMes: z.number().int().nullable(),
+      minimo: z.number().int(),
+      presupuesto: z.number().int(),
+    }),
+  );
+  return c.json({
+    programa: await guardarProgramaClientes(base(c), u.id, { ...d, ambito: c.req.param('ambito') }),
   });
 });
 

@@ -10,9 +10,17 @@ export const FIN_BONO_BIENVENIDA = '2026-12-12T04:00:00Z';
 /** La misma hora en el formato de la base (UTC, «AAAA-MM-DD HH:MM:SS»). */
 export const FIN_BONO_BIENVENIDA_SQL = '2026-12-12 04:00:00';
 
-/** ¿Todavía se anuncia y se da el regalo de bienvenida a las cuentas nuevas? */
-export function bonoBienvenidaVigente(ahora: Date = new Date()): boolean {
-  return ahora.getTime() < Date.parse(FIN_BONO_BIENVENIDA);
+/**
+ * ¿Todavía se anuncia y se da el regalo de bienvenida a las cuentas nuevas? C-PROMOCIONES-PANEL: la
+ * fecha que manda es la que Richard fija en el panel (la web la recibe de `/datos/publico` como
+ * `bonoBienvenida.fin`, UTC «AAAA-MM-DD HH:MM:SS», o null = sin corte). Sin ella, la de fábrica.
+ */
+export function bonoBienvenidaVigente(
+  ahora: Date = new Date(),
+  fin: string | null = FIN_BONO_BIENVENIDA_SQL,
+): boolean {
+  if (fin === null) return true;
+  return ahora.getTime() < Date.parse(`${fin.replace(' ', 'T')}Z`);
 }
 
 /** ¿Una cuenta creada en `creadoEn` (texto de la base, UTC) nació después del fin del regalo? */

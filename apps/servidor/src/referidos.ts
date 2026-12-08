@@ -133,9 +133,13 @@ referidos.post('/referidos/canjear', limiteIntentos(10, 60_000), async (c) => {
   // C-REFERIDOS-EQUIPOS: con el programa de la ciudad (del cliente o, si es nuevo, de quien invita).
   const { programaVigente, resolverCodigo, vincularCliente, zonaDeUsuario } =
     await import('./programaReferidos');
-  const zona =
-    (await zonaDeUsuario(db, u.id)) ?? (await resolverCodigo(db, d.codigo))?.zonaId ?? null;
-  if ((await programaVigente(db, 'cliente', zona))?.activo) {
+  const resuelto = await resolverCodigo(db, d.codigo);
+  const zona = (await zonaDeUsuario(db, u.id)) ?? resuelto?.zonaId ?? null;
+  // C-REFERIDOS-CLIENTES-CONDUCTOR: el código personal de un conductor une al cliente con él.
+  if (
+    (resuelto?.rol === 'repartidor' && !resuelto.equipoId) ||
+    (await programaVigente(db, 'cliente', zona))?.activo
+  ) {
     const r = await vincularCliente(db, u.id, d.codigo, zona);
     return c.json({ ok: true, credito: r.regalo }, 201);
   }

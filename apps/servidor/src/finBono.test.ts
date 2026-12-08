@@ -114,7 +114,7 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
         comprobante: '',
         autorId: admin.id,
       }),
-    ).rejects.toThrow(/terminó el 12 dic 2026/);
+    ).rejects.toThrow(/regalo de bienvenida ya terminó/);
     expect(await bonoBienvenidaDe(m.DB, despues.id)).toMatchObject({
       estado: 'sin_derecho',
       motivo: 'bono_terminado',

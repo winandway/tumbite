@@ -163,7 +163,7 @@ export async function cargarSaldoConductor(
       .first<{ creado_en: string | null }>();
     if (await bonoCerradoPara(db, 'conductores', u?.creado_en))
       throw new ErrorDatos(
-        'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
+        'El regalo de bienvenida ya terminó: esta cuenta ya no lo recibe.',
         'motivo',
         409,
       );

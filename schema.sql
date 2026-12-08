@@ -5134,6 +5134,50 @@ CREATE TABLE IF NOT EXISTS premios_referido (
 -- Un premio por invitado y por papel, para siempre.
 CREATE UNIQUE INDEX IF NOT EXISTS premios_referido_unico ON premios_referido(tipo, rol, invitado_id);
 CREATE INDEX IF NOT EXISTS premios_referido_programa ON premios_referido(tipo, ambito);
+
+-- C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026, orden de Richard) — todos los países, Venezuela primero.
+-- El conductor comparte su enlace; el cliente que se registra con él queda unido a ese conductor y el
+-- conductor gana un porcentaje de la comisión que Divoox cobra en los viajes PAGADOS de ese cliente
+-- (con cualquier conductor, también con él), durante unos meses, como saldo prepago no retirable.
+-- Un solo nivel. Todos los números por país o ciudad, desde el panel. Nace APAGADO.
+CREATE TABLE IF NOT EXISTS programa_clientes_conductor (
+  ambito TEXT PRIMARY KEY,
+  activo INTEGER NOT NULL DEFAULT 0,
+  porcentaje INTEGER NOT NULL CHECK (porcentaje BETWEEN 1 AND 100),
+  meses INTEGER NOT NULL CHECK (meses BETWEEN 1 AND 24),
+  tope_mes INTEGER CHECK (tope_mes IS NULL OR tope_mes > 0),
+  minimo INTEGER NOT NULL CHECK (minimo > 0),
+  presupuesto INTEGER NOT NULL CHECK (presupuesto >= 0),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+-- Un cliente queda unido a UN conductor, una sola vez. «rechazado» = no da nada (misma persona…).
+CREATE TABLE IF NOT EXISTS clientes_de_conductor (
+  cliente_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  estado TEXT NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'rechazado')),
+  motivo TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (cliente_id <> conductor_id)
+);
+CREATE INDEX IF NOT EXISTS clientes_de_conductor_conductor ON clientes_de_conductor(conductor_id, creado_en);
+-- Lo ganado por cada viaje (una fila por viaje). `parte` en centésimas de centavo: el 40 % de 12
+-- centavos son 480, no se pierde nada al redondear. Se acredita al saldo al juntar el mínimo.
+CREATE TABLE IF NOT EXISTS ganancias_clientes_conductor (
+  operacion_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  cliente_id TEXT NOT NULL,
+  ambito TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  comision INTEGER NOT NULL CHECK (comision > 0),
+  parte INTEGER NOT NULL CHECK (parte > 0),
+  mes TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ganancias_clientes_conductor_mes ON ganancias_clientes_conductor(conductor_id, mes);
+CREATE INDEX IF NOT EXISTS ganancias_clientes_conductor_ambito ON ganancias_clientes_conductor(ambito);
 CREATE INDEX IF NOT EXISTS premios_referido_beneficiario ON premios_referido(beneficiario_id, creado_en);
 CREATE TABLE IF NOT EXISTS referidos_conductor (
   invitado_id TEXT PRIMARY KEY,

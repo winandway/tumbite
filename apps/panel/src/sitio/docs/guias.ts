@@ -3121,6 +3121,45 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'invite-your-riders',
+        titulo: 'Invita a tus clientes: gana con cada viaje de los pasajeros que traes',
+        resumen:
+          'Pásale tu enlace o tu código QR al pasajero que llevas. Cuando baja Divoox con tu código, ganas la mitad de la comisión de Divoox en cada viaje que pague, como saldo de Divoox Driver. Sin tope.',
+        explicacion: [
+          'Abre Cuenta → «Invita a tus clientes». Ahí están tu código, tu QR y los botones «Compartir por WhatsApp» y «Compartir de otra forma». Aparece cuando tu ciudad tiene el programa encendido.',
+          'Tu pasajero escanea el QR o abre tu enlace, baja la app Divoox y crea su cuenta con tu código ya puesto (o lo escribe en «Código de invitación»). Desde ese momento queda unido a ti.',
+          'Ganas en cada viaje PAGADO de ese cliente, también cuando el viaje te toca a ti. La pantalla dice el porcentaje de tu ciudad. Por ejemplo, en un viaje en El Vigía donde Divoox cobra 0,12 USD de comisión, con el 50 % ganas 0,06 USD. Mientras más clientes traes, más ganas: no hay tope.',
+          'Lo ganado se junta y entra a tu saldo de Divoox Driver cada vez que llega al mínimo de tu ciudad. Te sirve para pagar tus comisiones; no se retira en efectivo.',
+          'En la misma pantalla ves cuántos clientes trajiste, cuántos ya viajaron, cuántos viajes pagaron, lo ganado en total, lo de este mes y lo que está por llegar a tu saldo.',
+          'Cuenta solo el cliente NUEVO que se registra con tu código antes de su primer viaje. No cuenta tu propia cuenta, ni una cuenta en tu mismo celular, ni los viajes que se pagan con un regalo en vez de dinero.',
+          'Términos del programa: cada cliente cuenta durante 6 meses desde el día en que se registra con tu código. El porcentaje y el mínimo para acreditar los fija Divoox en cada ciudad y pueden cambiar; lo ya ganado no se pierde. Divoox revisa los viajes y puede dejar sin efecto lo que no sea un viaje real.',
+        ],
+        capturas: [
+          {
+            src: '/docs/invita-clientes-es.webp',
+            alt: 'Invita a tus clientes en Divoox Driver: lo que ganas por cada viaje, tu código con su QR y los botones Compartir por WhatsApp y Compartir de otra forma.',
+            pie: 'Tu código y tu QR para el pasajero. El código de la imagen es de ejemplo.',
+          },
+          {
+            src: '/docs/invita-clientes-ganado-es.webp',
+            alt: 'Las cifras de Invita a tus clientes: clientes que trajiste, ya viajaron, viajes pagados, ganado en total, este mes y por llegar a tu saldo, y debajo cómo cuenta.',
+            pie: 'Cuántos clientes trajiste y cuánto llevas ganado. Las cifras de la imagen son de ejemplo.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo invito a mis pasajeros a Divoox?',
+          '¿Cuánto gano por los clientes que traigo?',
+          '¿Dónde veo cuánto llevo ganado con mis clientes?',
+          '¿Puedo sacar en efectivo lo que gano con mis clientes?',
+        ],
+        pasos: [
+          'Abre Cuenta → «Invita a tus clientes».',
+          'Muéstrale tu QR al pasajero o toca «Compartir por WhatsApp».',
+          'Tu pasajero baja Divoox y crea su cuenta con tu código.',
+          'En cada viaje que pague, ganas tu parte; entra sola a tu saldo.',
+        ],
+      },
+      {
         id: 'your-zone-manager',
         titulo: 'Tu Gerente de Zona: llámalo, únete al grupo del equipo y recarga tu saldo con él',
         resumen:
@@ -9353,6 +9392,45 @@ const en: SeccionDocs[] = [
           'Tap “Share my link” or show your QR.',
           'Your invitee enters your code when creating their account.',
           'When they complete their trips, the balance goes in on its own.',
+        ],
+      },
+      {
+        id: 'invite-your-riders',
+        titulo: 'Invite your riders: earn on every ride of the riders you bring',
+        resumen:
+          'Give your link or QR code to the rider in your car. When they get Divoox with your code, you earn half of Divoox’s fee on every ride they pay for, as Divoox Driver balance. No cap.',
+        explicacion: [
+          'Open Account → “Invite your riders.” There you’ll find your code, your QR and the “Share on WhatsApp” and “Share another way” buttons. It shows up when your city has the program turned on.',
+          'Your rider scans the QR or opens your link, gets the Divoox app and creates their account with your code already filled in (or types it in “Invitation code”). From then on they’re linked to you.',
+          'You earn on every PAID ride of that rider, even when you’re the one driving. The screen shows your city’s percentage. For example, on a ride in Novi, Michigan where Divoox’s fee is $1.20, at 50% you earn $0.60. The more riders you bring, the more you earn: there’s no cap.',
+          'What you earn adds up and goes into your Divoox Driver balance each time it reaches your city’s minimum. It pays your fees; it can’t be cashed out.',
+          'On the same screen you see how many riders you brought, how many already rode, how many paid rides, what you earned in total, this month and what’s on its way to your balance.',
+          'Only a NEW rider who signs up with your code before their first ride counts. Your own account, an account on your same phone, and rides paid with a gift instead of money don’t count.',
+          'Program terms: each rider counts for 6 months from the day they sign up with your code. Divoox sets the percentage and the minimum to credit in each city and may change them; what you already earned isn’t lost. Divoox reviews rides and may void anything that isn’t a real ride.',
+        ],
+        capturas: [
+          {
+            src: '/docs/invita-clientes-en.webp',
+            alt: 'Invite your riders in Divoox Driver: what you earn on each ride, your code with its QR and the Share on WhatsApp and Share another way buttons.',
+            pie: 'Your code and QR for the rider. The code in the image is a sample.',
+          },
+          {
+            src: '/docs/invita-clientes-ganado-en.webp',
+            alt: 'The Invite your riders figures: riders you brought, already rode, paid rides, earned in total, this month and on its way to your balance, and below how it counts.',
+            pie: 'How many riders you brought and how much you’ve earned. The figures in the image are samples.',
+          },
+        ],
+        preguntas: [
+          'How do I invite my riders to Divoox?',
+          'How much do I earn from the riders I bring?',
+          'Where do I see how much I’ve earned from my riders?',
+          'Can I cash out what I earn from my riders?',
+        ],
+        pasos: [
+          'Open Account → “Invite your riders.”',
+          'Show your QR to the rider or tap “Share on WhatsApp.”',
+          'Your rider gets Divoox and creates their account with your code.',
+          'On every ride they pay for, you earn your share; it goes into your balance on its own.',
         ],
       },
       {

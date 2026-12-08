@@ -69,3 +69,31 @@ describe('C-EQUIPO-GERENTE-DIRECTO · la página del código de un Gerente de Zo
     expect(document.body.textContent).not.toMatch(/\bline\b|accepts you/i);
   });
 });
+
+/**
+ * C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026) — todos los países. El enlace de «Invita a tus clientes»
+ * de Driver (`/join/<código>?para=cliente`) le habla al pasajero y lleva SOLO a la app de pedir: si
+ * mostrara Driver, el pasajero se registraría como conductor y el conductor no ganaría nada.
+ */
+describe('C-REFERIDOS-CLIENTES-CONDUCTOR · el enlace del conductor para sus pasajeros', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+  it('con ?para=cliente: «conductor de Divoox te invitó», solo la app de pedir', async () => {
+    window.history.replaceState(null, '', '/join/EJEMPLO04?para=cliente');
+    servir({ codigo: 'EJEMPLO04', nombre: 'ANA', equipo: null, ciudad: null, deConductor: true });
+    render(<Invitacion idioma="es" codigo="EJEMPLO04" />);
+    const de = await screen.findByTestId('invitacion-de');
+    expect(de.textContent).toBe(
+      'Ana, conductor de Divoox, te invitó a pedir tus viajes en Divoox.',
+    );
+    expect(screen.getByTestId('invitacion-bajar-cliente').textContent).toBe('Bajar Divoox');
+    expect(screen.queryByText('Bajar Divoox Driver')).toBeNull();
+  });
+  it('el mismo código sin ?para=cliente sigue invitando a manejar o a pedir, como siempre', async () => {
+    servir({ codigo: 'EJEMPLO04', nombre: 'Ana', equipo: null, ciudad: null, deConductor: true });
+    render(<Invitacion idioma="en" codigo="EJEMPLO04" />);
+    expect((await screen.findByTestId('invitacion-de')).textContent).toBe(
+      'Ana invited you to Divoox.',
+    );
+    expect(screen.getByText('Get Divoox Driver')).toBeTruthy();
+  });
+});

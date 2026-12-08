@@ -1,4 +1,5 @@
-import { bonoBienvenidaVigente } from '@tumbite/compartido';
+import { FIN_BONO_BIENVENIDA_SQL } from '@tumbite/compartido';
+import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
@@ -181,20 +182,45 @@ const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la pe
 - Sin emojis. NO firmes ni te despidas con tu nombre: la firma la pone el sistema. NO escribas el asunto.`;
 
 /**
- * C-FIN-BONO-12DIC (orden de Richard): lo que Camila sabe hoy del regalo de bienvenida de 5 US$. Cambia
- * solo el 12 dic 2026 a las 00:00 de Venezuela, sin que nadie toque su conocimiento.
+ * C-FIN-BONO-12DIC y C-PROMOCIONES-PANEL: lo que Camila sabe hoy del regalo de bienvenida de los
+ * clientes. La fecha sale de la MISMA configuración con que el servidor corta la entrega (Richard la
+ * cambia en Dinero → Regalos): nunca de una constante. `fin` en UTC («AAAA-MM-DD HH:MM:SS»); null =
+ * sin corte. Sin pasarla, la de fábrica.
  */
-export function regaloDeBienvenidaHoy(ahora: Date = new Date()): string {
-  return bonoBienvenidaVigente(ahora)
-    ? '- Regalo de bienvenida: hasta el 12 de diciembre de 2026 (00:00, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.'
-    : '- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.';
+export function regaloDeBienvenidaHoy(
+  ahora: Date = new Date(),
+  fin: string | null = FIN_BONO_BIENVENIDA_SQL,
+): string {
+  if (!fin)
+    return '- Regalo de bienvenida: las cuentas nuevas de clientes reciben un regalo de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. No des montos ni fechas.';
+  const cuando = new Date(`${fin.replace(' ', 'T')}Z`);
+  const dia = cuando.toLocaleDateString('es-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Caracas',
+  });
+  const hora = cuando.toLocaleTimeString('es-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'America/Caracas',
+  });
+  return ahora.getTime() < cuando.getTime()
+    ? `- Regalo de bienvenida: hasta el ${dia} (${hora}, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.`
+    : `- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el ${dia} a las ${hora}, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.`;
 }
 
-function instrucciones(idioma: IdiomaCamila, porCorreo = false, promo = '') {
+function instrucciones(
+  idioma: IdiomaCamila,
+  porCorreo = false,
+  promo = '',
+  bono = regaloDeBienvenidaHoy(),
+) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
 ${QUE_ES_DIVOOX}
-${regaloDeBienvenidaHoy()}${promo ? `\n${promo}` : ''}
+${bono}${promo ? `\n${promo}` : ''}
 
 Cómo hablas:
 ${porCorreo ? COMO_HABLA_POR_CORREO : `- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.\n${COMO_ESCRIBE_EN_CHAT}`}
@@ -472,10 +498,11 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   const herramientas = herramientasPara(c);
   const nivel = nivelDe(c.pregunta);
   const promo = await promoParaCamila(c.db);
+  const bono = regaloDeBienvenidaHoy(new Date(), (await corteBono(c.db, 'clientes')).fin);
   for (let vuelta = 0; vuelta < LLAMADAS_POR_MENSAJE; vuelta++) {
     const r = await preguntarAlModelo(c.env, c.db, tope, {
       nivel,
-      sistema: instrucciones(c.idioma, c.porCorreo, promo),
+      sistema: instrucciones(c.idioma, c.porCorreo, promo, bono),
       turnos,
       herramientas,
     });

@@ -3048,6 +3048,106 @@ const capRef = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): 
   pie,
 });
 
+// ───────────── Promociones desde el panel (C-PROMOCIONES-PANEL, 8 dic 2026) ─────────────
+
+const fotoPromociones = (
+  nombre: string,
+  idioma: IdiomaAyuda,
+  alt: string,
+  pie: string,
+): CapturaAyuda => ({ archivo: `promociones-${nombre}-${idioma}.webp`, alt, pie });
+
+const promocionesDivoox: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'divoox-promotions',
+    titulo: 'Promociones: regalo de bienvenida, promo por carreras y clientes de conductores',
+    resumen:
+      'Cómo decidir desde Dinero → Regalos Divoox hasta cuándo se da el regalo de bienvenida, apagarlo al instante, manejar la promo por carreras y el programa en que los conductores ganan con los clientes que traen.',
+    explicacion: [
+      'Todo está en Dinero → Regalos Divoox, en el bloque «Promociones». Nada de esto pide tocar código: cada cambio se aplica al momento y queda en la auditoría con tu nombre.',
+      'Regalo de bienvenida: hay uno para clientes, uno para conductores y uno para comercios. Cada tipo tiene su fecha de corte (en hora de Venezuela). Las cuentas que nacen después del corte ya no lo reciben, en ningún país. «Apagar ahora» pone el corte en este mismo minuto. «Seguir dándolo sin fecha» quita el corte.',
+      'Debajo de cada tipo está el regalo de cada ciudad: el monto y si está encendido. Ahí lo apagas o lo cambias solo en una ciudad, sin tocar las demás.',
+      'Plazo de lo prometido: a quien se registró ANTES del corte y todavía no recibió su regalo (por ejemplo, le faltaba una carrera), se le respeta hasta esta fecha. Después, ya no se entrega.',
+      'La web, Camila y los términos dicen la misma fecha que pongas aquí. Si lo apagas antes, la web deja de anunciarlo en ese momento.',
+      'Promo por carreras: cuántas carreras, cuánto se gana, desde y hasta cuándo, el tope de personas y si está encendida. Arriba ves lo entregado, lo regalado, lo que queda del presupuesto y cuántos van en camino.',
+      'Clientes de conductores: el conductor comparte su enlace o su QR desde Divoox Driver; el pasajero que se registra con ese código queda unido a él. El conductor gana una parte de la comisión de Divoox en cada viaje PAGADO de ese cliente, como saldo de Driver (no se retira). Por ciudad o por país eliges el porcentaje (50 % de fábrica), los meses que dura cada cliente (6), el mínimo para acreditar y el presupuesto. El tope por conductor al mes va vacío de fábrica: sin tope, porque se paga una parte de la comisión que Divoox ya cobró. El presupuesto es un freno interno que el conductor no ve: cuando se acaba, el programa deja de pagar solo.',
+      'La invitación es de boca en boca: el conductor la comparte por WhatsApp o con su QR. Divoox no manda ningún SMS por este programa; los avisos al conductor llegan como notificación de la app. Los meses por cliente solo se dicen en los términos (la guía de Docs), nunca en la pantalla de Driver.',
+      'Contra la trampa: no cuenta si el cliente es la misma persona que el conductor (mismo celular o mismo aparato), si el viaje no se comprobó como real, si se pagó con regalo y no con dinero, o si el cliente no confirmó su celular. Aparece una alerta para el equipo si un conductor trae muchos clientes en un día, si registra varios desde el mismo aparato, o si casi todo lo que gana sale de viajes cortos que él mismo les hace a sus clientes.',
+    ],
+    capturas: [
+      fotoPromociones(
+        'bienvenida',
+        'es',
+        'Bloque del regalo de bienvenida de conductores con su fecha de corte, el botón «Apagar ahora» y el regalo de cada ciudad.',
+        'Cada tipo de cuenta con su corte y su regalo por ciudad.',
+      ),
+      fotoPromociones(
+        'clientes',
+        'es',
+        'Programa «Clientes de conductores» de una ciudad con el porcentaje, los meses, el tope del mes, el mínimo y el presupuesto.',
+        'Los números del programa de la ciudad, lo gastado y los clientes unidos.',
+      ),
+    ],
+    preguntas: [
+      '¿Cómo apago el regalo de bienvenida de 5 dólares?',
+      '¿Hasta cuándo se da el regalo de bienvenida?',
+      '¿Cómo cambio la promo por carreras?',
+      '¿Cómo ganan los conductores con los clientes que traen?',
+    ],
+    pasos: [
+      'Abre Dinero → Regalos Divoox y baja a «Promociones».',
+      'Para cortar un regalo de bienvenida, escribe la fecha y toca «Guardar fecha», o toca «Apagar ahora».',
+      'Para una sola ciudad, cambia su monto o tócale «Apagar» en la tabla de ese tipo.',
+      'En «Clientes de conductores», elige la ciudad, escribe los números, marca «Encendida» y toca «Guardar».',
+    ],
+    nota: 'El corte de bienvenida vale para todos los países a la vez; para una sola ciudad se apaga su regalo en la tabla.',
+  },
+  en: {
+    id: 'divoox-promotions',
+    titulo: 'Promotions: welcome gift, trips promo and drivers’ customers',
+    resumen:
+      'How to decide from Money → Divoox gifts until when the welcome gift is given, turn it off instantly, manage the trips promo and the program where drivers earn from the riders they bring.',
+    explicacion: [
+      'Everything is in Money → Divoox gifts, in the “Promotions” block. None of it needs code: every change applies right away and is recorded in the audit log under your name.',
+      'Welcome gift: there’s one for customers, one for drivers and one for businesses. Each type has its cutoff date (Venezuela time). Accounts created after the cutoff no longer get it, in any country. “Turn off now” sets the cutoff to this very minute. “Keep giving it with no date” removes the cutoff.',
+      'Under each type is each city’s gift: the amount and whether it’s on. That’s where you turn it off or change it in one city only, without touching the others.',
+      'Deadline for what was promised: whoever signed up BEFORE the cutoff and hasn’t received their gift yet (for example, they were one trip short) keeps it until this date. After that, it’s no longer given.',
+      'The website, Camila and the terms say the same date you set here. If you turn it off early, the website stops announcing it at that moment.',
+      'Trips promo: how many trips, how much is earned, from and until when, the people limit and whether it’s on. At the top you see what was delivered, what was given, what’s left in the budget and how many are on their way.',
+      'Drivers’ customers: the driver shares their link or QR from Divoox Driver; the rider who signs up with that code is linked to them. The driver earns part of Divoox’s fee on every PAID ride of that rider, as Driver balance (it can’t be cashed out). By city or by country you choose the percentage (50% by default), the months each rider lasts (6), the minimum to credit and the budget. The monthly cap per driver is empty by default: no cap, because what’s paid is part of a fee Divoox already collected. The budget is an internal brake the driver doesn’t see: when it runs out, the program stops paying on its own.',
+      'The invitation is word of mouth: the driver shares it on WhatsApp or with their QR. Divoox sends no SMS for this program; driver notices arrive as app notifications. The months per rider are only stated in the terms (the Docs guide), never on the Driver screen.',
+      'Against cheating: it doesn’t count if the rider is the same person as the driver (same phone number or same device), if the ride wasn’t confirmed as real, if it was paid with a gift and not with money, or if the rider didn’t confirm their phone number. The team gets an alert if a driver brings many riders in one day, signs up several from the same device, or earns almost everything from short rides they give their own riders.',
+    ],
+    capturas: [
+      fotoPromociones(
+        'bienvenida',
+        'en',
+        'Drivers’ welcome gift block with its cutoff date, the “Turn off now” button and each city’s gift.',
+        'Each account type with its cutoff and its gift by city.',
+      ),
+      fotoPromociones(
+        'clientes',
+        'en',
+        'A city’s “Drivers’ customers” program with the percentage, months, monthly limit, minimum and budget.',
+        'The city’s program numbers, what’s spent and the linked riders.',
+      ),
+    ],
+    preguntas: [
+      'How do I turn off the 5 dollar welcome gift?',
+      'Until when is the welcome gift given?',
+      'How do I change the trips promo?',
+      'How do drivers earn from the riders they bring?',
+    ],
+    pasos: [
+      'Open Money → Divoox gifts and scroll to “Promotions.”',
+      'To end a welcome gift, enter the date and tap “Save date,” or tap “Turn off now.”',
+      'For a single city, change its amount or tap “Turn off” in that type’s table.',
+      'In “Drivers’ customers,” choose the city, enter the numbers, check “On” and tap “Save.”',
+    ],
+    nota: 'The welcome cutoff applies to every country at once; for a single city, turn off its gift in the table.',
+  },
+};
+
 const referidosEquipos: Record<IdiomaAyuda, Guia> = {
   es: {
     id: 'referrals-and-teams',
@@ -4119,6 +4219,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Dinero' : 'Money',
       guias: [
         de(regalosDivoox),
+        // C-PROMOCIONES-PANEL: el fin del regalo de bienvenida, la promo y los clientes de conductores.
+        de(promocionesDivoox),
         de(saldoConductores),
         // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
         de(regaloArranqueLote),

@@ -10,6 +10,7 @@ import {
 } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { duracionCorta } from './videos';
+import { useFinBono } from '../finBonoWeb';
 
 /**
  * C-MARKETING-TUTORIALES (30 nov 2026, orden de Richard por Gerencia): la sección pública de Docs
@@ -95,14 +96,16 @@ const fecha = (f: string, idioma: Idioma) =>
 export function PaginaMarketing({
   idioma,
   piezaId,
-  // C-FIN-BONO-12DIC: sin las piezas que prometen el regalo terminado.
-  piezas = videosVigentes(),
+  // C-FIN-BONO-12DIC: sin las piezas que prometen el regalo terminado (con la fecha del panel).
+  piezas: piezasDadas,
 }: {
   idioma: Idioma;
   piezaId?: string;
   piezas?: readonly VideoPublicado[];
 }) {
   const t = enIdioma(T, idioma);
+  const finBono = useFinBono();
+  const piezas = piezasDadas ?? videosVigentes(new Date(), finBono);
   if (piezaId) {
     const v = piezas.find((p) => p.id === piezaId);
     return v ? (

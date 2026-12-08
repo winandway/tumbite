@@ -32,6 +32,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // 0.5b-3: las metas las arma el equipo; los premios son dinero (el presupuesto se cuenta con ellos).
   metas_bono: 'equipo',
   metas_bono_premios: 'dinero',
+  // C-REFERIDOS-CLIENTES-CONDUCTOR: el programa lo arma el equipo; el vínculo cliente-conductor es
+  // historial por número interno; lo ganado por viaje es dinero (el presupuesto se cuenta con ello).
+  programa_clientes_conductor: 'equipo',
+  clientes_de_conductor: 'historial',
+  ganancias_clientes_conductor: 'dinero',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.
   versiones_app: 'equipo',
   // Configuración, catálogo, contadores o registros técnicos

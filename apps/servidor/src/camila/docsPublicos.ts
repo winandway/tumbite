@@ -1416,6 +1416,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/invite-your-riders",
+  "titulo": "Invita a tus clientes: gana con cada viaje de los pasajeros que traes",
+  "resumen": "Pásale tu enlace o tu código QR al pasajero que llevas. Cuando baja Divoox con tu código, ganas la mitad de la comisión de Divoox en cada viaje que pague, como saldo de Divoox Driver. Sin tope.",
+  "preguntas": [
+   "¿Cómo invito a mis pasajeros a Divoox?",
+   "¿Cuánto gano por los clientes que traigo?",
+   "¿Dónde veo cuánto llevo ganado con mis clientes?",
+   "¿Puedo sacar en efectivo lo que gano con mis clientes?"
+  ],
+  "pasos": [
+   "Abre Cuenta → «Invita a tus clientes».",
+   "Muéstrale tu QR al pasajero o toca «Compartir por WhatsApp».",
+   "Tu pasajero baja Divoox y crea su cuenta con tu código.",
+   "En cada viaje que pague, ganas tu parte; entra sola a tu saldo."
+  ],
+  "cuerpo": "Abre Cuenta → «Invita a tus clientes». Ahí están tu código, tu QR y los botones «Compartir por WhatsApp» y «Compartir de otra forma». Aparece cuando tu ciudad tiene el programa encendido. Tu pasajero escanea el QR o abre tu enlace, baja la app Divoox y crea su cuenta con tu código ya puesto (o lo escribe en «Código de invitación»). Desde ese momento queda unido a ti. Ganas en cada viaje PAGADO de ese cliente, también cuando el viaje te toca a ti. La pantalla dice el porcentaje de tu ciudad. Por ejemplo, en un viaje en El Vigía donde Divoox cobra 0,12 USD de comisión, con el 50 % ganas 0,06 USD. Mientras más clientes traes, más ganas: no hay tope. Lo ganado se junta y entra a tu saldo de Divoox Driver cada vez que llega al mínimo de tu ciudad. Te sirve para pagar tus comisiones; no se retira en efectivo. En la misma pantalla ves cuántos clientes trajiste, cuántos ya viajaron, cuántos viajes pagaron, lo ganado en total, lo de este mes y lo que está por llegar a tu saldo. Cuenta solo el cliente NUEVO que se registra con tu código antes de su primer viaje. No cuenta tu propia cuenta, ni una cuenta en tu mismo celular, ni los viajes que se pagan con un regalo en vez de dinero. Términos del programa: cada cliente cuenta durante 6 meses desde el día en que se registra con tu código. El porcentaje y el mínimo para acreditar los fija Divoox en cada ciudad y pueden cambiar; lo ya ganado no se pierde. Divoox revisa los viajes y puede dejar sin efecto lo que no sea un viaje real."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/your-zone-manager",
   "titulo": "Tu Gerente de Zona: llámalo, únete al grupo del equipo y recarga tu saldo con él",
   "resumen": "En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.",
@@ -4519,6 +4538,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When they complete their trips, the balance goes in on its own."
   ],
   "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away. At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work. Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”). Each person shows their vehicle (car or motorcycle, with its plate) and their numb…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/invite-your-riders",
+  "titulo": "Invite your riders: earn on every ride of the riders you bring",
+  "resumen": "Give your link or QR code to the rider in your car. When they get Divoox with your code, you earn half of Divoox’s fee on every ride they pay for, as Divoox Driver balance. No cap.",
+  "preguntas": [
+   "How do I invite my riders to Divoox?",
+   "How much do I earn from the riders I bring?",
+   "Where do I see how much I’ve earned from my riders?",
+   "Can I cash out what I earn from my riders?"
+  ],
+  "pasos": [
+   "Open Account → “Invite your riders.”",
+   "Show your QR to the rider or tap “Share on WhatsApp.”",
+   "Your rider gets Divoox and creates their account with your code.",
+   "On every ride they pay for, you earn your share; it goes into your balance on its own."
+  ],
+  "cuerpo": "Open Account → “Invite your riders.” There you’ll find your code, your QR and the “Share on WhatsApp” and “Share another way” buttons. It shows up when your city has the program turned on. Your rider scans the QR or opens your link, gets the Divoox app and creates their account with your code already filled in (or types it in “Invitation code”). From then on they’re linked to you. You earn on every PAID ride of that rider, even when you’re the one driving. The screen shows your city’s percentage. For example, on a ride in Novi, Michigan where Divoox’s fee is $1.20, at 50% you earn $0.60. The more riders you bring, the more you earn: there’s no cap. What you earn adds up and goes into your Divoox Driver balance each time it reaches your city’s minimum. It pays your fees; it can’t be cashed out. On the same screen you see how many riders you brought, how many already rode, how many paid rides, what you earned in total, this month and what’s on its way to your balance. Only a NEW rider who signs up with your code before their first ride counts. Your own account, an account on your same phone, and rides paid with a gift instead of money don’t count. Program terms: each rider counts for 6 months from the day they sign up with your code. Divoox sets the percentage and the minimum to credit in each city and may change them; what you already earned isn’t lost. Divoox reviews rides and may void anything that isn’t a real ride."
  },
  {
   "idioma": "en",

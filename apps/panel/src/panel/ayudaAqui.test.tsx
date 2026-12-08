@@ -29,6 +29,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperAprobaciones.tsx', 'two-person-approval'],
   ['ResolverAutorizacion.tsx', 'resolve-expired-card-authorization'],
   ['SuperRegalosDivoox.tsx', 'create-divoox-gift-code'],
+  // C-PROMOCIONES-PANEL: Dinero → Regalos → Promociones.
+  ['PromocionesDivoox.tsx', 'divoox-promotions'],
   ['SuperSaldoConductores.tsx', 'driver-balance-top-up'],
   ['SuperSaldoClientes.tsx', 'customer-balance-top-up'],
   // C-SALDO-MASIVO y C-SALDO-BIENVENIDA

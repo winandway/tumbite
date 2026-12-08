@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { fechaSuper } from './horario';
 import {
   ErrorApi,
   type Idioma,
@@ -11,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { PromocionesDivoox } from './PromocionesDivoox';
 
 /**
  * C-CUPON-DIVOOX (17 nov 2026): los regalos que paga Divoox. El equipo crea el cupón (nace apagado),
@@ -523,16 +523,9 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
         </p>
       ) : null}
 
-      {datos.promo ? (
-        <PromoCarrerasPanel
-          promo={datos.promo}
-          t={t}
-          dinero={dinero}
-          idioma={idioma}
-          alGuardar={cargar}
-          setError={setError}
-        />
-      ) : null}
+      {/* C-PROMOCIONES-PANEL: el regalo de bienvenida, la promo por carreras y los clientes de
+          conductores, todo editable aquí (reemplaza la tarjeta vieja que solo cambiaba el tope). */}
+      <PromocionesDivoox idioma={idioma} />
 
       <section data-testid="regalos-dinero">
         <h3>{t.dineroTitulo}</h3>
@@ -1164,105 +1157,5 @@ function FilaConductor({
         ) : null}
       </td>
     </tr>
-  );
-}
-
-/** C-PROMO-CARRERAS: cómo va la promo, con su tope y su interruptor. Las fechas van en hora de Venezuela. */
-function PromoCarrerasPanel({
-  promo,
-  t,
-  dinero,
-  idioma,
-  alGuardar,
-  setError,
-}: {
-  promo: Promo;
-  t: (typeof T)['es'];
-  dinero: (c: number, moneda?: string) => string;
-  idioma: Idioma;
-  alGuardar: () => void;
-  setError: (s: string) => void;
-}) {
-  const f = useBorrador({
-    formulario: 'promo-carreras-tope',
-    cuenta: 'superadmin',
-    inicial: { tope: '' },
-    almacen: almacenNavegador,
-  });
-  const c = promo.config;
-  const dia = (utc: string) =>
-    fechaSuper(`${utc.replace(' ', 'T')}Z`, idioma, { zona: 'America/Caracas', estilo: 'fecha' });
-  async function guardar(cambio: { activa?: boolean; tope?: number }) {
-    if (!c) return;
-    setError('');
-    try {
-      await pedir('PUT', '/datos/admin/regalos-divoox/promo', { ...c, ...cambio });
-      await f.limpiar();
-      alGuardar();
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
-    }
-  }
-  return (
-    <section data-testid="promo-carreras">
-      <h3>{t.promoTitulo}</h3>
-      {!c ? (
-        <p className="pista">{t.promoSin}</p>
-      ) : (
-        <>
-          <p>
-            <span className={c.activa ? 'regalo-estado regalo-encendido' : 'regalo-estado'}>
-              {c.activa ? t.promoEncendida : t.promoApagada}
-            </span>{' '}
-            {t.promoRegla(c.carreras, dinero(c.monto))} ·{' '}
-            {t.promoFechas(dia(c.desde), dia(c.hasta))}
-          </p>
-          <div className="flex-kpis">
-            <div className="flex-kpi" data-testid="promo-entregados">
-              <span>{t.promoEntregados}</span>
-              <strong>
-                {promo.entregados} / {c.tope}
-              </strong>
-            </div>
-            <div className="flex-kpi">
-              <span>{t.promoGastado}</span>
-              <strong>{dinero(promo.gastado)}</strong>
-            </div>
-            <div className="flex-kpi">
-              <span>{t.promoEnCamino}</span>
-              <strong>{promo.enCamino}</strong>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-            <label className="campo">
-              {t.promoTope}
-              <input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="2000"
-                data-testid="promo-tope"
-                value={f.valores.tope || String(c.tope)}
-                onChange={(e) => f.cambiar('tope', e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="boton"
-              onClick={() => void guardar({ tope: Number(f.valores.tope || c.tope) })}
-            >
-              {t.promoGuardarTope}
-            </button>
-            <button
-              type="button"
-              className="boton secundario"
-              onClick={() => void guardar({ activa: !c.activa })}
-            >
-              {c.activa ? t.apagar : t.encender}
-            </button>
-          </div>
-        </>
-      )}
-    </section>
   );
 }
