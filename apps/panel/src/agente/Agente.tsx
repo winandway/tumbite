@@ -35,6 +35,7 @@ import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
 import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
 import { RegistrarGerente } from './Registrar';
+import { VerificacionConductor } from './Verificacion';
 import './agente.css';
 
 /**
@@ -533,6 +534,7 @@ function Dentro({
     | 'inicio'
     | 'equipo'
     | 'registrar'
+    | 'verificar'
     | 'pagar'
     | 'vender'
     | 'promo'
@@ -540,6 +542,12 @@ function Dentro({
     | 'caja'
     | 'ayuda'
   >('inicio');
+  // C-GERENTE-COMPLETA-VERIFICACION: el conductor cuya verificación está abierta.
+  const [verificando, setVerificando] = useState<string | null>(null);
+  const verificar = (id: string) => {
+    setVerificando(id);
+    setVista('verificar');
+  };
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
   const equipo = useEquipo();
   const te = enIdioma(TEXTOS_EQUIPO, idioma);
@@ -607,13 +615,30 @@ function Dentro({
           equipo={equipo.vista}
         />
       ) : vista === 'equipo' ? (
-        <MiEquipo idioma={idioma} vista={equipo.vista} fallo={equipo.fallo} />
+        <MiEquipo
+          idioma={idioma}
+          vista={equipo.vista}
+          fallo={equipo.fallo}
+          alVerificar={equipo.vista?.zona ? verificar : undefined}
+        />
       ) : vista === 'registrar' && equipo.vista?.zona ? (
         <RegistrarGerente
           idioma={idioma}
           zona={equipo.vista.zona}
           alTerminar={() => void equipo.recargar()}
           alVolver={() => setVista('inicio')}
+          alCompletar={verificar}
+        />
+      ) : vista === 'verificar' && verificando && equipo.vista?.zona ? (
+        <VerificacionConductor
+          key={verificando}
+          idioma={idioma}
+          conductorId={verificando}
+          zona={equipo.vista.zona}
+          alVolver={() => {
+            void equipo.recargar();
+            setVista('equipo');
+          }}
         />
       ) : vista === 'promo' ? (
         <DarPromo

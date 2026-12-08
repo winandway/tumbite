@@ -103,6 +103,31 @@ function datos(en) {
     }),
   ];
   return {
+    verif: {
+      conductor: { id: 'p6', nombre: en ? 'Fabiola Sample' : 'Fabiola Muestra' },
+      identidad: 'pedido_de_nuevo',
+      motivo: null,
+      vehiculo: {
+        estado: 'en_revision',
+        tipo: 'moto',
+        descripcion: `${en ? 'Sample Moto' : 'Moto Ejemplo'} · 150 · EJ6F78`,
+      },
+      tiene: {
+        doc_frente: true,
+        doc_reverso: true,
+        cara: true,
+        moto_frente: true,
+        moto_placa: true,
+        registro: true,
+      },
+      pedidos: [
+        {
+          clave: 'cara',
+          motivo: en ? 'it was blurry' : 'salió borrosa',
+          venceEn: '2026-12-14 00:00:00',
+        },
+      ],
+    },
     me: {
       nombre: en ? 'Sample Manager' : 'Gerente Ejemplo',
       ciudad: en ? 'Sample City' : 'Ciudad Ejemplo',
@@ -194,6 +219,7 @@ for (const idioma of ['es', 'en']) {
         return dentro ? json({ agente: d.me }) : json({ error: 'Tu sesión terminó.' }, 401);
       if (u.pathname === '/datos/agent/promo') return json(d.promo);
       if (u.pathname === '/datos/agent/team') return json(d.team);
+      if (u.pathname.endsWith('/verification')) return json(d.verif);
       if (u.pathname === '/datos/agent/login/phone')
         return json({ paso: 'codigo', canal: 'whatsapp', pidePin: true });
       if (u.pathname === '/datos/agent/drivers/register') return json(d.alta, 201);
@@ -237,6 +263,12 @@ for (const idioma of ['es', 'en']) {
   await pagina.getByTestId('gerente-equipo').waitFor();
   await foto('gerente-mi-equipo');
   await foto('gerente-mi-equipo-completo', true);
+  // 4b. La verificación de una persona (C-GERENTE-COMPLETA-VERIFICACION).
+  await pagina.getByTestId('gerente-ver-verificacion').last().click();
+  await pagina.getByTestId('gerente-verificacion').waitFor();
+  await pagina.evaluate(() => window.scrollTo(0, 0));
+  await foto('gerente-verificacion');
+  await pagina.getByRole('button', { name: en ? 'Back' : 'Volver' }).click();
   // 5. Registrar conductor.
   await pagina.getByRole('button', { name: en ? 'Home' : 'Inicio' }).click();
   await pagina.getByTestId('gerente-ir-registrar').click();
