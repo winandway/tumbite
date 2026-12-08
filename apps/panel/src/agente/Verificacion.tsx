@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
 import { CasillaFoto, FOTOS_REGISTRO, T_REGISTRAR } from '../panel/RegistrarConductor';
 import type { ZonaGerente } from './Equipo';
@@ -124,14 +124,13 @@ export function VerificacionConductor({
   const [estado, setEstado] = useState<Estado | null>(null);
   const [fallo, setFallo] = useState(false);
   const [fotos, setFotos] = useState<Partial<Record<CampoFoto, File>>>({});
-  const [moto, setMoto] = useState({
-    marca: '',
-    modelo: '',
-    color: '',
-    anio: '',
-    placa: '',
-    placaEstado: '',
+  // Los datos de la moto se guardan solos en este navegador mientras termina (reglas de formularios).
+  const borrador = useBorrador({
+    formulario: `gerente-verificacion-moto-${conductorId}`,
+    inicial: { marca: '', modelo: '', color: '', anio: '', placa: '', placaEstado: '' },
+    almacen: almacenNavegador,
   });
+  const moto = borrador.valores;
   const [acepto, setAcepto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
@@ -197,7 +196,8 @@ export function VerificacionConductor({
         const a = fotos[c];
         if (a) f.set(c, a);
       }
-      if (pideDatosMoto) for (const [k, v] of Object.entries(moto)) if (v) f.set(k, v.trim());
+      if (pideDatosMoto)
+        for (const [k, v] of Object.entries(moto)) if (v) f.set(k, String(v).trim());
       const r = await fetch(
         `/datos/agent/drivers/${encodeURIComponent(conductorId)}/verification`,
         {
@@ -218,6 +218,7 @@ export function VerificacionConductor({
       setFotos({});
       setAcepto(false);
       setHecho(true);
+      void borrador.limpiar();
     } catch {
       setError({ texto: tr.sinConexion });
     } finally {
@@ -243,7 +244,7 @@ export function VerificacionConductor({
         name={k}
         // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
         value={moto[k]}
-        onChange={(ev) => setMoto((m) => ({ ...m, [k]: ev.target.value }))}
+        onChange={(ev) => borrador.cambiar(k, ev.target.value)}
         {...extra}
       />
     </label>
