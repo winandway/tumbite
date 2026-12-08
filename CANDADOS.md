@@ -11,6 +11,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué NO tocar:** no quitar el `operacionId` ni la `vigenciaSegundos` de los avisos de oferta; no subir el `ttl` de una oferta por encima de lo que dura. Para él, el motivo es lo primero que le pasó: si la dejó vencer, se le dice «venció» aunque después otro la tomara.
 - **Radio de despacho:** anotado en `docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md` (15 km en línea recta para todo; Uber asigna por tiempo de llegada y paga la recogida larga).
 
+## C-CARGA-PRECIO-VIGENTE · un precio que llega tarde no se queda en pantalla (8 dic 2026) — todos los países · Divoox (Moto, Carro, Envíos y Carga)
+
+- **Qué se rompió:** la verificación de main de Carga (corrida 48076324197) falló en `e2e/recorrido/carga.spec.ts`: con dos toques seguidos a «sumar ayudante», el servidor guardaba 1 ayudante. Causa real: mientras el precio del primer toque iba en camino, el segundo toque no pedía otro (la pantalla esperaba), y al llegar la respuesta vieja quedaba como el precio de lo elegido. La persona veía 2 ayudantes con el precio de 1 y el pedido salía con 1. Pasaba igual al cambiar de vehículo, destino o paradas en medio de una cotización.
+- **Qué se hizo:** `apps/cliente/src/viajes/precioVigente.ts` (una sola clave con todo lo que cambia el precio: `claveDePrecio`, y `precioVigente`). `cotizar` en `PedirMoto.tsx` guarda con qué clave pidió y, si al llegar la clave ya cambió, descarta la respuesta y se pide la de lo elegido ahora.
+- **Cómo se comprueba (vista en ROJO antes):** el recorrido `carga.spec.ts` retiene a propósito la primera respuesta 1,5 s: sin el arreglo falla en los dos idiomas (`ayudantes: 1`); con él pasa. Además `npx vitest run apps/cliente/src/viajes/precioVigente.test.ts`.
+- **Qué NO tocar:** no quitar la comparación de clave al recibir el precio; si se agrega algo que cambia el precio (un dato nuevo en la cotización), va dentro de `claveDePrecio`.
+
 ## C-CARGA · Carga y mudanzas se pide de verdad: vehículo, ayudantes y reparto por tamaño (8 dic 2026, orden de Richard para la campaña) — todos los países (abierta solo donde se abra: Venezuela y Perú por la compuerta) · compartido, servidor, Divoox, Driver, panel y Docs
 
 - **Qué pedía Richard:** «que quede funcional dentro de la aplicación… es muy importante que esté en funcionamiento todo lo de los camiones», para la próxima versión de las apps.
