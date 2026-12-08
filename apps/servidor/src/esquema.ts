@@ -5,6 +5,7 @@ import { rehacerFranquicias } from './esquemaTerritorio';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
 import { ESQUEMA_PEDIDOS } from './esquemaPedidos';
 import { ESQUEMA_AGENTES } from './esquemaAgentes';
+import { ESQUEMA_RETIROS_PAGO_MOVIL } from './esquemaRetirosPagoMovil';
 import {
   ESQUEMA_SALDO_CLIENTE,
   MOVIMIENTOS_DDL,
@@ -871,6 +872,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_PEDIDOS,
     ...ESQUEMA_FLEX,
     ...ESQUEMA_AGENTES,
+    // C-RETIRO-PAGO-MOVIL: apartar y devolver el retiro que paga el Gerente de Zona.
+    ...ESQUEMA_RETIROS_PAGO_MOVIL,
     ...ESQUEMA_CUENTA_UNICA,
     // C-CONTRATO-FIRMA: lo firmado no se edita ni se borra.
     ...ESQUEMA_CONTRATOS,
@@ -940,6 +943,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_PEDIDOS,
         ESQUEMA_FLEX,
         ESQUEMA_AGENTES,
+        ESQUEMA_RETIROS_PAGO_MOVIL,
         ESQUEMA_CUENTA_UNICA,
         ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,

@@ -35,6 +35,7 @@ import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
 import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
 import { RegistrarGerente } from './Registrar';
+import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import './agente.css';
 
 /**
@@ -538,6 +539,7 @@ function Dentro({
     | 'promo'
     | 'historial'
     | 'caja'
+    | 'retiros'
     | 'ayuda'
   >('inicio');
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
@@ -552,9 +554,13 @@ function Dentro({
     setRecibo(r);
     void recargar();
   };
+  // C-RETIRO-PAGO-MOVIL: los retiros que el Gerente paga por pago móvil (con su número si hay).
+  const retiros = useRetirosPorPagar();
+  const tr = enIdioma(TEXTOS_RETIROS, idioma);
   const pestanas = [
     ['inicio', t.inicio, House],
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
+    ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
     ['ayuda', t.ayuda, CircleHelp],
@@ -582,6 +588,12 @@ function Dentro({
           >
             <Icono size={18} aria-hidden="true" />
             {nombre}
+            {clave === 'retiros' && retiros.porPagar ? (
+              // El número va en una insignia: la palabra no se alarga ni pisa la pestaña de al lado.
+              <span className="agente-insignia" aria-label={tr.porPagarN(retiros.porPagar)}>
+                {retiros.porPagar}
+              </span>
+            ) : null}
           </button>
         ))}
       </nav>
@@ -645,6 +657,8 @@ function Dentro({
         />
       ) : vista === 'historial' ? (
         <Historial t={t} idioma={idioma} dinero={dinero} alCambiar={() => void recargar()} />
+      ) : vista === 'retiros' ? (
+        <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
       ) : vista === 'caja' ? (
         <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
       ) : (

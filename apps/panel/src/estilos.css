@@ -10108,3 +10108,56 @@ body.modo-tableta .cabecera {
 .contrato-tabla tbody tr:last-child td {
   border-bottom: 0;
 }
+
+/* C-RETIRO-PAGO-MOVIL: los retiros que pagan los Gerentes de Zona (superadmin). */
+.super-rpm-tarjetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+.super-rpm-cifra {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 16px;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.super-rpm-cifra span {
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.super-rpm-cifra strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.super-rpm-cifra.peligro strong {
+  color: #c4001d;
+}
+.super-rpm-filtro {
+  max-width: 240px;
+}
+.tabla tr.super-rpm-atrasado td {
+  background: #fdecee;
+}
+.tabla tr.super-rpm-atrasado td.peligro {
+  color: #c4001d;
+  font-weight: 700;
+}
+.super-rpm-captura {
+  display: block;
+  max-width: 320px;
+  max-height: 480px;
+  object-fit: contain;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+.super-rpm-anular {
+  display: grid;
+  gap: 6px;
+  min-width: 14rem;
+}

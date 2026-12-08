@@ -42,6 +42,8 @@ const SOPORTE = [
 const FINANZAS = [
   'finanzas',
   'retiros',
+  // C-RETIRO-PAGO-MOVIL: anular un retiro por pago móvil por pagar es de finanzas.
+  'retiros-pago-movil',
   'liquidaciones',
   'libro',
   'conciliacion',

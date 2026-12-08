@@ -414,6 +414,12 @@ export async function borrarCuenta(
         "UPDATE cuentas_cobro SET banco = '', titular = 'Cuenta borrada', identificador = '', activa = 0 WHERE usuario_id = ?",
       )
       .bind(u.id),
+    // C-RETIRO-PAGO-MOVIL: el banco, la cédula y el celular de sus retiros (el importe se queda, sin nombre).
+    db
+      .prepare(
+        "UPDATE retiros_pago_movil SET banco = '', cedula = '', telefono = '' WHERE conductor_id = ?",
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM selfies_casco WHERE usuario_id = ?').bind(u.id),
     db.prepare("UPDATE selfies_control SET clave = '' WHERE usuario_id = ?").bind(u.id),
     // Restaurante: sus respuestas públicas a las reseñas (la reseña es del cliente y se queda).

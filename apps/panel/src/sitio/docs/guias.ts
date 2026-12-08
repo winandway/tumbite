@@ -3357,6 +3357,55 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'withdraw-to-mobile-payment',
+        titulo: 'Retirar tus ganancias a tu pago móvil',
+        resumen:
+          'En Venezuela retiras tus ganancias a tu pago móvil desde la billetera de Divoox Driver. El dinero queda apartado y tu Gerente de Zona te lo transfiere en un plazo de 24 a 72 horas.',
+        explicacion: [
+          'En Ganancias, en tu billetera, toca «Retirar a mi banco». Se abre el formulario de pago móvil: tu banco, tu cédula y tu celular. La primera vez los escribes; la próxima ya salen guardados.',
+          'Escribe cuánto quieres retirar o toca «Todo». Ves el monto en dólares y lo que recibes en bolívares a la tasa del día. Hay un monto mínimo y un máximo, y la app te los dice.',
+          'Toca «Retirar». La app te dice: «Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas». Ese dinero queda apartado de tus ganancias para que no se use en otra cosa.',
+          'Mientras esperas, ves tu retiro «En proceso», con el monto congelado y tus datos. Puedes tener un solo retiro en camino a la vez.',
+          'Cuando tu Gerente de Zona te paga, te llega el aviso «Tu retiro fue pagado». En tu historial el retiro sale como pagado, y con «Ver la captura» ves el comprobante de la transferencia.',
+          'Revisa bien tus datos antes de tocar «Retirar»: tu Gerente transfiere a lo que escribiste. Si te equivocaste, escríbenos por Ayuda antes de que te paguen.',
+          'Si prefieres el efectivo, toca «Prefiero cobrar en la oficina de mi Gerente»: pides un código y lo cobras en persona. Ese dinero también queda «En proceso» hasta que lo cobres. No hace falta ir a ninguna oficina para retirar a tu pago móvil.',
+          'Solo se retiran tus ganancias: lo que ganaste en tus carreras, incluido lo que el pasajero pagó con su regalo. El bono de bienvenida y el saldo promocional son para usarlos en la app y no se retiran.',
+        ],
+        capturas: [
+          {
+            src: '/docs/retiro-pm-boton-es.webp',
+            alt: 'La billetera de Divoox Driver con el saldo y el botón «Retirar a mi banco» para retirar al pago móvil.',
+            pie: 'En tu billetera tocas «Retirar a mi banco».',
+          },
+          {
+            src: '/docs/retiro-pm-formulario-es.webp',
+            alt: 'El formulario de pago móvil con el banco, la cédula, el celular de ejemplo y el monto, con su equivalente en bolívares a la tasa del día.',
+            pie: 'Tus datos de pago móvil quedan guardados para la próxima.',
+          },
+          {
+            src: '/docs/retiro-pm-pendiente-es.webp',
+            alt: 'La tarjeta «En proceso» con el monto apartado y el aviso de que el Gerente de Zona transfiere en un plazo de 24 a 72 horas.',
+            pie: 'El dinero queda apartado hasta que tu Gerente te paga.',
+          },
+          {
+            src: '/docs/retiro-pm-pagado-es.webp',
+            alt: 'El historial de retiros con un retiro pagado y el botón «Ver la captura» del comprobante.',
+            pie: 'Lo pagado sale en tu historial con su captura.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo retiro mis ganancias a mi pago móvil?',
+          '¿Cuánto tarda en llegar mi retiro?',
+          '¿Cómo sé que mi retiro ya se pagó?',
+        ],
+        pasos: [
+          'Abre Ganancias, entra a tu billetera y toca «Retirar a mi banco».',
+          'Elige tu banco y escribe tu cédula, tu celular y el monto.',
+          'Toca «Retirar». El dinero queda apartado.',
+          'Espera el aviso «Tu retiro fue pagado» y mira la captura en tu historial.',
+        ],
+      },
+      {
         id: 'top-up-with-a-divoox-agent',
         titulo: 'Recargar tu saldo en efectivo con tu Gerente de Zona',
         resumen:
@@ -5118,6 +5167,53 @@ const es: SeccionDocs[] = [
           'Toca «Postularme» y llena el formulario con tus datos y tu zona.',
           'Marca la casilla de los términos y toca «Enviar mi postulación».',
           'Revisa tu correo: llega la confirmación. La Gerencia de Divoox te contacta si tu perfil encaja.',
+        ],
+      },
+      {
+        id: 'zone-manager-withdrawals',
+        titulo: 'Gerente de Zona: pagar los retiros de tus conductores',
+        resumen:
+          'Cuando un conductor de tu zona retira a su pago móvil, el retiro te llega en la pestaña «Retiros» de tu panel. Le transfieres, subes la captura del pago y lo marcas como pagado.',
+        explicacion: [
+          'Entra a tu panel de Gerente de Zona y abre la pestaña «Retiros». Ahí ves cada retiro por pagar con el nombre del conductor, el monto en dólares y en bolívares a la tasa del día, y sus datos de pago móvil: banco, cédula y celular.',
+          'Cada dato tiene su botón «Copiar» para pegarlo en la app de tu banco. Haz la transferencia por el monto exacto en bolívares.',
+          'Sube la captura del pago con «Tomar foto» o «Subir imagen». La captura es obligatoria: sin ella, «Marcar como pagado» no se habilita y la pantalla te lo dice. Si quieres, escribe también el número de referencia.',
+          'Toca «Marcar como pagado». Al conductor le llega el aviso «Tu retiro fue pagado» y ve tu captura en su historial.',
+          'Un retiro se paga una sola vez. Si tocas dos veces, la app te avisa que ya se pagó para que no transfieras otra vez.',
+          'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox. Si los datos del conductor están mal, escríbenos por Ayuda antes de transferir.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-retiros-lista-es.webp',
+            alt: 'La pestaña «Retiros» del panel del Gerente de Zona con dos retiros por pagar de conductores de ejemplo, en dólares y en bolívares.',
+            pie: 'Los retiros por pagar de tu zona, con el monto en las dos monedas.',
+          },
+          {
+            src: '/docs/gerente-retiros-sin-captura-es.webp',
+            alt: 'Un retiro por pagar con los datos de pago móvil para copiar y el aviso de que falta la captura del pago.',
+            pie: 'Sin la captura, «Marcar como pagado» no se habilita.',
+          },
+          {
+            src: '/docs/gerente-retiros-con-captura-es.webp',
+            alt: 'El mismo retiro con la captura del pago subida y la referencia escrita, con «Marcar como pagado» habilitado.',
+            pie: 'Con la captura subida ya puedes marcarlo pagado.',
+          },
+          {
+            src: '/docs/gerente-retiros-pagado-es.webp',
+            alt: 'El aviso de que el retiro quedó pagado y al conductor le llegó el aviso.',
+            pie: 'El conductor recibe el aviso y ve tu captura.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pago el retiro de un conductor?',
+          '¿Por qué no se habilita «Marcar como pagado»?',
+          '¿Cuánto tiempo tengo para pagar un retiro?',
+        ],
+        pasos: [
+          'Abre tu panel y toca la pestaña «Retiros».',
+          'Copia el banco, la cédula, el celular y el monto en bolívares, y haz el pago móvil.',
+          'Sube la captura del pago con «Tomar foto» o «Subir imagen».',
+          'Toca «Marcar como pagado».',
         ],
       },
       {
@@ -9496,6 +9592,56 @@ const en: SeccionDocs[] = [
         ],
       },
       {
+        id: 'withdraw-to-mobile-payment',
+        titulo: 'Withdraw your earnings through your Zone Manager',
+        resumen:
+          'In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager sends it to your account within 24 to 72 hours.',
+        explicacion: [
+          'Under Earnings, in your wallet, tap “Withdraw to my bank.” A form opens for your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
+          'Enter how much you want to withdraw or tap “All.” There’s a minimum and a maximum, and the app shows both.',
+          'Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else.',
+          'While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time.',
+          'When your Zone Manager pays you, you get the notification “Your withdrawal was paid.” In your history the withdrawal shows as paid, and “See the screenshot” shows the transfer receipt.',
+          'Check your details before you tap “Withdraw”: your Zone Manager sends the money to what you entered. If you made a mistake, write to us through Help before you’re paid.',
+          'If you prefer cash, tap “I’d rather collect at my Zone Manager’s office”: you get a code and collect in person. That money is also “In process” until you collect it.',
+          'Only your earnings can be withdrawn: what you earned on your trips, including what the rider paid with a gift. The welcome bonus and promotional balance are for use in the app and can’t be withdrawn.',
+          'In the United States, withdrawals go straight to your bank account through Divoox, without your Zone Manager.',
+        ],
+        capturas: [
+          {
+            src: '/docs/retiro-pm-boton-en.webp',
+            alt: 'The Divoox Driver wallet with the balance and the “Withdraw to my bank” button for withdrawals paid by the Zone Manager.',
+            pie: 'In your wallet, tap “Withdraw to my bank.”',
+          },
+          {
+            src: '/docs/retiro-pm-formulario-en.webp',
+            alt: 'The form with a sample bank, ID number, phone number, and the amount to withdraw.',
+            pie: 'Your payment details are saved for next time.',
+          },
+          {
+            src: '/docs/retiro-pm-pendiente-en.webp',
+            alt: 'The “In process” card with the amount set aside and the note that the Zone Manager pays within 24 to 72 hours.',
+            pie: 'The money stays set aside until your Zone Manager pays you.',
+          },
+          {
+            src: '/docs/retiro-pm-pagado-en.webp',
+            alt: 'The withdrawal history with a paid withdrawal and the “See the screenshot” button for the receipt.',
+            pie: 'Paid withdrawals show in your history with their screenshot.',
+          },
+        ],
+        preguntas: [
+          'How do I withdraw my earnings through my Zone Manager?',
+          'How long does my withdrawal take?',
+          'How do I know my withdrawal was paid?',
+        ],
+        pasos: [
+          'Open Earnings, go to your wallet, and tap “Withdraw to my bank.”',
+          'Enter your bank, your ID number, your phone number, and the amount.',
+          'Tap “Withdraw.” The money is set aside.',
+          'Wait for the “Your withdrawal was paid” notification and see the screenshot in your history.',
+        ],
+      },
+      {
         id: 'top-up-with-a-divoox-agent',
         titulo: 'Top up your balance in cash with your Zone Manager',
         resumen:
@@ -11255,6 +11401,53 @@ const en: SeccionDocs[] = [
           'Tap “Apply now” and fill out the form with your details and your area.',
           'Check the terms box and tap “Send my application.”',
           'Check your email for the confirmation. Divoox Management will contact you if your profile is a fit.',
+        ],
+      },
+      {
+        id: 'zone-manager-withdrawals',
+        titulo: 'Zone Manager: pay your drivers’ withdrawals',
+        resumen:
+          'When a driver in your zone requests a withdrawal paid by you, it shows up in the “Payouts” tab of your panel. You send the transfer, upload the payment screenshot, and mark it as paid.',
+        explicacion: [
+          'Open your Zone Manager panel and go to the “Payouts” tab. You see each payout to pay with the driver’s name, the amount, and their payment details: bank, ID number, and phone number.',
+          'Each detail has its own “Copy” button so you can paste it into your banking app. Send the exact amount.',
+          'Upload the payment screenshot with “Take photo” or “Upload image.” The screenshot is required: without it, “Mark as paid” stays disabled and the screen tells you why. You can also add the reference number.',
+          'Tap “Mark as paid.” The driver gets the notification “Your withdrawal was paid” and sees your screenshot in their history.',
+          'A payout is paid only once. If you tap twice, the app tells you it’s already paid so you don’t send the money again.',
+          'You have 24 to 72 hours to pay. Payouts older than 72 hours are reviewed by the Divoox team. If a driver’s details are wrong, write to us through Help before sending the transfer.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-retiros-lista-en.webp',
+            alt: 'The “Payouts” tab in the Zone Manager panel with two payouts to pay for sample drivers.',
+            pie: 'The payouts to pay in your zone.',
+          },
+          {
+            src: '/docs/gerente-retiros-sin-captura-en.webp',
+            alt: 'A payout to pay with the payment details to copy and the note that the payment screenshot is missing.',
+            pie: 'Without the screenshot, “Mark as paid” stays disabled.',
+          },
+          {
+            src: '/docs/gerente-retiros-con-captura-en.webp',
+            alt: 'The same payout with the payment screenshot uploaded and the reference entered, with “Mark as paid” enabled.',
+            pie: 'With the screenshot uploaded, you can mark it as paid.',
+          },
+          {
+            src: '/docs/gerente-retiros-pagado-en.webp',
+            alt: 'The message that the payout was marked as paid and the driver was notified.',
+            pie: 'The driver gets the notification and sees your screenshot.',
+          },
+        ],
+        preguntas: [
+          'How do I pay a driver’s withdrawal?',
+          'Why is “Mark as paid” disabled?',
+          'How long do I have to pay a withdrawal?',
+        ],
+        pasos: [
+          'Open your panel and tap the “Payouts” tab.',
+          'Copy the bank, ID number, phone number, and amount, and send the transfer.',
+          'Upload the payment screenshot with “Take photo” or “Upload image.”',
+          'Tap “Mark as paid.”',
         ],
       },
       {

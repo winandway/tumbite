@@ -92,6 +92,7 @@ const es = {
     // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
     'city-waitlist': 'Ciudades por abrir',
     agents: 'Gerentes de Zona: saldo',
+    'mobile-payouts': 'Retiros por pago móvil',
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
     contracts: 'Contratos',
@@ -214,6 +215,7 @@ const en: T = {
     signups: 'Sign-up funnel',
     'city-waitlist': 'Cities to open',
     agents: 'Zone Managers: balance',
+    'mobile-payouts': 'Mobile payment payouts',
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',
     contracts: 'Agreements',

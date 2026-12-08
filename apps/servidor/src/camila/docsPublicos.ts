@@ -1474,6 +1474,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/withdraw-to-mobile-payment",
+  "titulo": "Retirar tus ganancias a tu pago móvil",
+  "resumen": "En Venezuela retiras tus ganancias a tu pago móvil desde la billetera de Divoox Driver. El dinero queda apartado y tu Gerente de Zona te lo transfiere en un plazo de 24 a 72 horas.",
+  "preguntas": [
+   "¿Cómo retiro mis ganancias a mi pago móvil?",
+   "¿Cuánto tarda en llegar mi retiro?",
+   "¿Cómo sé que mi retiro ya se pagó?"
+  ],
+  "pasos": [
+   "Abre Ganancias, entra a tu billetera y toca «Retirar a mi banco».",
+   "Elige tu banco y escribe tu cédula, tu celular y el monto.",
+   "Toca «Retirar». El dinero queda apartado.",
+   "Espera el aviso «Tu retiro fue pagado» y mira la captura en tu historial."
+  ],
+  "cuerpo": "En Ganancias, en tu billetera, toca «Retirar a mi banco». Se abre el formulario de pago móvil: tu banco, tu cédula y tu celular. La primera vez los escribes; la próxima ya salen guardados. Escribe cuánto quieres retirar o toca «Todo». Ves el monto en dólares y lo que recibes en bolívares a la tasa del día. Hay un monto mínimo y un máximo, y la app te los dice. Toca «Retirar». La app te dice: «Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas». Ese dinero queda apartado de tus ganancias para que no se use en otra cosa. Mientras esperas, ves tu retiro «En proceso», con el monto congelado y tus datos. Puedes tener un solo retiro en camino a la vez. Cuando tu Gerente de Zona te paga, te llega el aviso «Tu retiro fue pagado». En tu historial el retiro sale como pagado, y con «Ver la captura» ves el comprobante de la transferencia. Revisa bien tus datos antes de tocar «Retirar»: tu Gerente transfiere a lo que escribiste. Si te equivocaste, escríbenos por Ayuda antes de que te paguen. Si prefieres el efectivo, toca «Prefiero cobrar en la oficina de mi Gerente»: pides un código y lo cobras en persona. Ese dinero también queda «En proceso» hasta que lo cobres. No hace falta ir a ninguna oficina para retirar a tu pago móvil. Solo se retiran tus ganancias: lo que ganaste en tus carreras, incluido lo que el pasajero pagó con su regalo. El bono de bienvenida y el saldo promocional son para usarlos en la app y no se retiran."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/top-up-with-a-divoox-agent",
   "titulo": "Recargar tu saldo en efectivo con tu Gerente de Zona",
   "resumen": "Si tu ciudad tiene Gerente de Zona, puedes recargar tu saldo para comisiones pagando en efectivo en su local. El saldo te llega en el momento.",
@@ -4502,6 +4520,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Collect your cash. You’ll get a notification with the receipt number."
   ],
   "cuerpo": "The Zone Manager is the person in your city authorized by Divoox to pay out your earnings in cash and sell you balance. If your city has a Zone Manager, you’ll see the “Cash out” card under Earnings. You choose how much to collect. There’s a minimum amount and a daily maximum, and the app shows both. If your city pays in dollars, you get whole dollars and the cents stay in your wallet. If it pays in local currency, you get the exact amount at the day’s rate, which is locked in the moment you get the code. When you get the code, that money is set aside from your earnings. The code has 6 digits and also comes as a QR. It’s valid for 24 hours and works only once. You can have only one active code at a time. At the location, show the code to the Zone Manager and bring your ID. The Zone Manager sees your name and photo, hands you the cash, and marks the payout. You get a notification with the receipt number. If you don’t go, nothing is lost: when the code expires, the money goes back to your earnings automatically. You can also cancel it yourself with “Cancel the code.” Don’t give your code to anyone else or send it in a message. Anyone who has the code and shows up as you could collect it. The Zone Manager will never ask for your password. “Move to my balance” is still there: if you’d rather use your earnings for your commissions, you don’t need to visit the Zone Manager."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/withdraw-to-mobile-payment",
+  "titulo": "Withdraw your earnings through your Zone Manager",
+  "resumen": "In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager sends it to your account within 24 to 72 hours.",
+  "preguntas": [
+   "How do I withdraw my earnings through my Zone Manager?",
+   "How long does my withdrawal take?",
+   "How do I know my withdrawal was paid?"
+  ],
+  "pasos": [
+   "Open Earnings, go to your wallet, and tap “Withdraw to my bank.”",
+   "Enter your bank, your ID number, your phone number, and the amount.",
+   "Tap “Withdraw.” The money is set aside.",
+   "Wait for the “Your withdrawal was paid” notification and see the screenshot in your history."
+  ],
+  "cuerpo": "Under Earnings, in your wallet, tap “Withdraw to my bank.” A form opens for your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved. Enter how much you want to withdraw or tap “All.” There’s a minimum and a maximum, and the app shows both. Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else. While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time. When your Zone Manager pays you, you get the notification “Your withdrawal was paid.” In your history the withdrawal shows as paid, and “See the screenshot” shows the transfer receipt. Check your details before you tap “Withdraw”: your Zone Manager sends the money to what you entered. If you made a mistake, write to us through Help before you’re paid. If you prefer cash, tap “I’d rather collect at my Zone Manager’s office”: you get a code and collect in person. That money is also “In process” until you collect it. Only your earnings can be withdrawn: what you earned on your trips, including what the rider paid with a gift. The welcome bonus and promotional balance are for use in the app and can’t be withdrawn. In the United States, withdrawals go straight to your bank account through Divoox, without your Zone Manager."
  },
  {
   "idioma": "en",
