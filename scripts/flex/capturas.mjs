@@ -752,9 +752,10 @@ for (const l of idiomas)
     // Ruta fija dentro de docs/capturas/flex (nombre de la lista de arriba).
     // eslint-disable-next-line security/detect-non-literal-fs-filename
     if (!existsSync(png)) continue;
-    aWebp(png, join(web, `${n}-${l}.webp`));
-    // Las que usan las guías de Docs van también a public/docs (la prueba de Docs las exige ahí).
+    // C-PAQUETE-DIETA (7 dic 2026): las que usan las guías de Docs van SOLO a public/docs y la página
+    // de Flex las lee de ahí (FLEX_EN_DOCS en apps/panel/src/sitio/Flex.tsx); las demás, a public/flex.
     if (n !== 'panel-inicio' && n !== 'panel-envios') aWebp(png, join(docs, `flex-${n}-${l}.webp`));
+    else aWebp(png, join(web, `${n}-${l}.webp`));
   }
 // Las de la pasada en inglés que solo van a Docs (las del panel, a su ancho; las del celular, a 540).
 if (idiomas.includes('en')) {

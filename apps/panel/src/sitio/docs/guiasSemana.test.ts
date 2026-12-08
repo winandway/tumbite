@@ -9,7 +9,7 @@ import { GUIAS_MOTO } from './borradores/moto';
 import { buscarGuias, ideasDeBusqueda, palabrasDeBusqueda, resaltar } from './buscar';
 import { SINONIMOS } from './sinonimos';
 import { iconoDeGuia } from './iconosGuia';
-import { TEXTOS_FLEX } from '../Flex';
+import { TEXTOS_FLEX, imgFlex } from '../Flex';
 import { TEXTOS_SITIO } from '../textos';
 
 /**
@@ -235,7 +235,8 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
       en.cobro.img2,
       en.sinTecnologia.panel,
     ])
-      expect(flex, n).toContain(`${n}-en.webp`);
+      // C-PAQUETE-DIETA (7 dic 2026): las que comparte con Docs se leen de public/docs (imgFlex).
+      expect(existsSync(join(PUBLICO, imgFlex(n, 'en'))), n).toBe(true);
     // El guion que toma la recarga y la parada en Novi deja también las de la web.
     const raiz = join(__dirname, '..', '..', '..', '..', '..', 'scripts');
     expect(readFileSync(join(raiz, 'recorrido', 'capturas-flex.mjs'), 'utf8')).toContain(

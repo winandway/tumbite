@@ -10085,6 +10085,47 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/rutas/codigoLlega.test.ts`.
 - **Qué NO tocar.** Una plantilla clasificada como MARKETING no se manda: se usa su variante UTILITY o nada.
 
+## C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
+
+- **Qué es.** «En vivo» en el inicio de `/es/gerente` y `/manager` (conectados ahora, en carrera, listos, total) y la pestaña con su equipo, filtros, WhatsApp y llamar. Ruta `GET /datos/agent/team`.
+- **Pieza única.** Lee `equipoDelLider` (la misma vista de «Mi equipo» en Driver). Solo lee, se refresca cada 30 s con la pestaña a la vista. Sin documentos ni saldos. Solo el Gerente activo de la zona del vendedor (`gerentes_zona`); un vendedor sin cargo no ve equipo.
+- **Cómo comprobar.** `apps/servidor/src/panelGerente.test.ts` y `apps/panel/src/agente/Equipo.test.tsx`.
+- **Qué NO tocar.** No calcular «conectado» aparte: es `recibiendo` de la barra de activación.
+
+## C-REGISTRO-GERENTE · el Gerente registra conductores, Divoox aprueba (7 dic 2026) — todos los países
+
+- **Qué es.** «Registrar conductor» en el panel del Gerente (`POST /datos/agent/drivers/register`) con la MISMA alta del equipo interno (`altaConductor` en `rutas/altaEquipo.ts`), solo en SU zona.
+- **Por qué queda en revisión.** El disparador `cumplimientos_identidad_exige_kyc` solo deja aprobar una identidad a una persona admin. Con `aprobar = false` todo queda enviado: kyc «pendiente», vehículo «en_revision», documentos «pendiente», y el mensaje nunca dice «activa».
+- **Cómo comprobar.** `panelGerente.test.ts` (también en rojo: sin el límite de zona registra en otra ciudad).
+- **Qué NO tocar.** No darle al Gerente la aprobación directa ni bajar el disparador.
+
+## C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
+
+- **Qué es.** En la pantalla del código, «¿Olvidaste tu PIN?» abre el WhatsApp de Divoox. El equipo confirma que es él y en la ficha del Gerente (superadmin, menú de tres puntos) toca «Reiniciar su PIN»: `reiniciarPin` borra el PIN, los fallos y el bloqueo, y cierra sus sesiones. Al entrar crea uno nuevo.
+- **Cómo comprobar.** `panelGerente.test.ts`.
+- **Qué NO tocar.** El Gerente nunca reinicia su propio PIN solo con el código de WhatsApp: el PIN protege el dinero si le roban el celular.
+
+## C-CODIGO-EN-PRUEBAS · el código de entrada se ve solo en el sitio de pruebas (7 dic 2026) — todos los países
+
+- **Qué es.** El servidor devuelve `codigoPrueba` solo en local y pruebas (por el dominio); el panel del Gerente lo muestra para entrar a cuentas de demostración.
+- **Cómo comprobar.** `apps/panel/src/agente/codigoPrueba.test.tsx`.
+- **Qué NO tocar.** Nunca devolver el código fuera de `enLocalOPruebas`.
+
+## C-GERENTE-DEMO · el Gerente de Zona de demostración (7 dic 2026) — todos los países
+
+- **Qué es:** para mostrar el panel del Gerente «llave en mano» sin tocar a nadie real. La ruta interna `POST /datos/interno/diagnostico/gerente/demo` (solo pruebas o vista previa, con el secreto del reloj) arma un Gerente nombrado con `nombrarGerente`, su caja encendida, un fondo de 500 dólares anotado una sola vez y su ciudad `VE-ZZ-DEMO-GERENTE` con él como responsable de pánico; devuelve una sesión del equipo de 30 minutos. El guion `scripts/staging/armar-gerente-demo.mjs` hace lo demás por las rutas de siempre: abre Moto, da de alta seis conductores con fotos (aprobados por el equipo) y carga 50 dólares de saldo promocional. Con `conectar` la ruta pone en línea a los primeros que pueden trabajar (lo único que no pasa por Driver). Celular ficticio de Venezuela (0412). Con `reiniciarPin` se borra su PIN y se cierran sus sesiones.
+- **Cómo se usa:** `URL_PRUEBAS=<url> RELOJ_SECRETO=<secreto> node scripts/staging/armar-gerente-demo.mjs [--reiniciar-pin]`. El código de entrada se ve en pantalla solo en pruebas (C-CODIGO-EN-PRUEBAS).
+- **Qué NO tocar:** vive detrás de la puerta del diagnóstico (nunca producción). El guion se niega con divoox.com o tumbite.com. Repetirlo no duplica nada (fondo, altas ni promocional).
+- **Prueba:** `apps/servidor/src/gerenteDemo.test.ts` (en rojo al repetir el fondo y al reabrir la ciudad con conductores sin responsable de pánico).
+
+## C-REABRIR-CIUDAD · una ciudad apagada se vuelve a abrir sin error (7 dic 2026) — todos los países
+
+- **Qué se rompió:** volver a abrir una ciudad que estaba apagada (abrir Moto o Carro, abrir Comida, o encenderla en «Zonas») respondía error del servidor.
+- **Causa real:** las tres rutas escribían la ciudad con un «insertar o actualizar» en una sola orden. En SQLite esa orden anula el «ignorar duplicados» del disparador `zonas_catalogo_activa`, que al pasar de apagada a encendida vuelve a insertar el catálogo en `servicios_zona`: chocaba con las filas que ya estaban.
+- **Qué se hizo:** en `viajesPasajero.ts`, `comidaCiudad.ts` y `zonas.ts`, primero se crea la ciudad si no existe y después se actualiza aparte (dos órdenes en un lote); si la actualización no tocó ninguna fila, error claro («No pudimos guardar la ciudad»).
+- **Cómo comprobar:** `apps/servidor/src/reabrirCiudad.test.ts` (tres pruebas, en rojo con el código anterior).
+- **Qué NO tocar:** no volver a escribir ciudades con `INSERT … ON CONFLICT DO UPDATE` mientras exista ese disparador.
+
 ## C-GERENTE-VE-CON-PERMISO (7 dic 2026) — todos los países
 
 - **Qué pasaba:** desde C-EQUIPO-CONTACTAR el líder de un equipo veía en el mapa a sus conductores conectados, y la política de privacidad no lo decía ni el conductor lo aceptaba. El auditor de tiendas frenó la Driver 0.1.93 (regla de datos del usuario de Google).

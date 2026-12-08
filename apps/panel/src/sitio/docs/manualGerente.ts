@@ -15,6 +15,9 @@ import type { Guia } from './guias';
 export const PORTADA_MANUAL_GERENTE = 'zone-manager-handbook';
 export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager',
+  'business/zone-manager-live-team',
+  'business/zone-manager-register-driver',
+  'business/zone-manager-forgot-pin',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
@@ -51,7 +54,7 @@ const es: Guia[] = [
       'Todo lo que hace un Gerente de Zona de Divoox, en un solo lugar: tu cargo, cómo vendes saldo y pagas ganancias en efectivo, cómo entregas lo vendido a Divoox, cuánto ganas, el saldo promocional que repartes, tu equipo, el tabulador, los avisos de pánico y las reglas de seguridad.',
     indice: INDICE_MANUAL_GERENTE,
     explicacion: [
-      'Como Gerente de Zona trabajas con dos herramientas. La primera es tu panel de Gerente de Zona, en divoox.com/es/gerente: ahí vendes saldo a los conductores, les pagas sus ganancias en efectivo y llevas tu caja. Entras con tu celular y un código que te llega por WhatsApp, y cada operación se confirma con tu PIN de 4 números.',
+      'Como Gerente de Zona trabajas con dos herramientas. La primera es tu panel de Gerente de Zona, en divoox.com/es/gerente: ahí ves a tu equipo en vivo, registras y verificas a conductores nuevos, vendes saldo, pagas ganancias en efectivo y llevas tu caja. Entras con tu celular y un código que te llega por WhatsApp, y cada operación se confirma con tu PIN de 4 números.',
       'La segunda es Divoox Driver, la app de los conductores. En «Mi equipo» ves a tu gente, la invitas con tu código, la contactas con un toque y sigues tus ganancias de Gerente de Zona.',
       'Lee las partes en orden la primera vez. Después, vuelve a la que necesites: cada una tiene sus pasos y capturas de la pantalla real.',
     ],
@@ -80,6 +83,117 @@ const es: Guia[] = [
       'Sigue el índice de arriba, parte por parte.',
     ],
     nota: 'Comparte este manual con el enlace corto divoox.com/docs/gerente-de-zona.',
+  },
+  {
+    id: 'zone-manager-live-team',
+    titulo: 'En vivo: tu equipo ahora mismo',
+    resumen:
+      'Al entrar a tu panel ves primero «En vivo»: cuántos de tu equipo están conectados ahora, cuántos están en una carrera, cuántos pueden trabajar y cuántos son en total. En «Ver mi equipo» está cada persona con lo que le falta y un botón para escribirle o llamarla.',
+    explicacion: [
+      '«En vivo» es lo primero de tu inicio. El número grande en verde es «Conectados ahora»: la gente de tu equipo que está recibiendo carreras en este momento. Al lado ves cuántos están en una carrera, cuántos pueden trabajar y cuántos hay en tu equipo. Se actualiza solo cada 30 segundos.',
+      'En «Ver mi equipo», o en la pestaña «En vivo», está tu código de equipo con su enlace para compartirlo, y la lista de tu gente: primero los conectados. Cada persona trae su vehículo y su placa, cómo está («En una carrera», «Conectado ahora», «Puede trabajar») o, en rojo, lo que le falta para trabajar.',
+      'Con los filtros ves solo a los conectados o solo a quienes les falta algo, y con el buscador encuentras a alguien por su nombre o su placa. Los botones «WhatsApp» y «Llamar» abren la conversación o la llamada con esa persona.',
+      'Aquí no ves documentos ni saldos de nadie: solo lo que necesitas para organizar a tu gente.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-en-vivo-es.webp',
+        alt: 'El inicio del panel de Gerente de Zona con la franja En vivo: conectados ahora en verde, en carrera, pueden trabajar y en tu equipo, con los botones Ver mi equipo y Registrar conductor.',
+        pie: '«En vivo», lo primero de tu panel. Nombres y números de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-mi-equipo-es.webp',
+        alt: 'La lista de tu equipo con las cifras, tu código de equipo para compartir, los filtros y cada persona con su vehículo, su estado y los botones WhatsApp y Llamar.',
+        pie: 'Tu equipo: primero los conectados, con WhatsApp y llamar a un toque. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cuántos conductores de mi equipo están conectados ahora?',
+      '¿Dónde veo a mi equipo en el panel de Gerente de Zona?',
+      '¿Cómo le escribo a alguien de mi equipo?',
+    ],
+    pasos: [
+      'Entra a tu panel de Gerente de Zona: «En vivo» es lo primero que ves.',
+      'Toca «Ver mi equipo» para ver a cada persona.',
+      'Usa «Conectados» o «Les falta algo» para filtrar, o busca por nombre o placa.',
+      'Toca «WhatsApp» o «Llamar» para hablar con esa persona.',
+      'Toca «Compartir enlace» para invitar a alguien nuevo a tu equipo.',
+    ],
+  },
+  {
+    id: 'zone-manager-register-driver',
+    titulo: 'Registrar y verificar a un conductor',
+    resumen:
+      'Cuando alguien quiere trabajar contigo, lo registras tú mismo desde tu panel, en persona: sus datos como están en su cédula, las fotos de su cédula, su cara y su moto. Queda en tu equipo y el equipo de Divoox revisa las fotos y activa su cuenta.',
+    explicacion: [
+      'Tú haces la verificación en persona: tienes delante a la persona y su cédula. Escribe su nombre y apellido exactamente como en la cédula, su celular, su fecha de nacimiento y el número de cédula. La ciudad es la tuya y ya viene puesta.',
+      'Después, los datos de la moto (marca, color, año y placa) y las fotos: la cédula de frente, la cara de la persona, la moto de frente, la placa y el título o carnet de circulación. Tómalas con «Tomar foto» o elige una que ya tengas.',
+      'Marca la casilla solo si la persona aceptó los términos de Divoox, que la registres con esos datos y recibir mensajes de Divoox por WhatsApp. Lo que escribes se guarda solo en tu navegador mientras terminas.',
+      'Al tocar «Registrar y enviar a Divoox», la persona entra a tu equipo y sus fotos llegan al equipo de Divoox, que las revisa y activa la cuenta. Tú ves lo que le falta y el mensaje listo para mandarle por WhatsApp con cómo entrar a Divoox Driver.',
+      'Si el celular ya tiene una cuenta, el panel te lo dice y no crea otra: la misma persona nunca tiene dos cuentas.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-registrar-datos-es.webp',
+        alt: 'El formulario Registrar conductor con el nombre, el celular, la ciudad ya puesta y la fecha de nacimiento.',
+        pie: 'Los datos de la persona, como en su cédula. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registrar-fotos-es.webp',
+        alt: 'Las casillas de las fotos: cédula, cara, moto de frente, placa y título, cada una con Elegir foto y Tomar foto.',
+        pie: 'Las fotos se toman con la cámara del celular o la computadora.',
+      },
+      {
+        src: '/docs/gerente-registro-hecho-es.webp',
+        alt: 'Conductor registrado: ya está en tu equipo, el equipo de Divoox revisa sus fotos, con lo que le falta y el mensaje para mandarle por WhatsApp.',
+        pie: 'Listo: está en tu equipo y Divoox revisa sus fotos. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo registro a un conductor desde mi panel de Gerente de Zona?',
+      '¿Quién aprueba a los conductores que registro?',
+      '¿Qué fotos necesito para registrar a un conductor?',
+    ],
+    pasos: [
+      'En tu inicio, toca «Registrar conductor».',
+      'Escribe los datos de la persona como están en su cédula.',
+      'Escribe los datos de la moto y toma las fotos que se piden.',
+      'Marca la casilla de consentimiento y toca «Registrar y enviar a Divoox».',
+      'Toca «Mandarle el aviso por WhatsApp» para que sepa cómo entrar a Divoox Driver.',
+    ],
+    nota: 'Nunca registres a alguien sin tenerlo delante con su cédula, ni con datos o fotos de otra persona.',
+  },
+  {
+    id: 'zone-manager-forgot-pin',
+    titulo: 'Entrar a tu panel y qué hacer si olvidaste tu PIN',
+    resumen:
+      'Entras a tu panel con tu celular, un código que te llega por WhatsApp y tu PIN de 4 números. No hay contraseña que recordar. Si olvidaste tu PIN, le escribes a Divoox por WhatsApp desde la misma pantalla: confirmamos que eres tú, lo reiniciamos y al entrar creas uno nuevo.',
+    explicacion: [
+      'Abre divoox.com/es/gerente, escribe tu celular y toca «Recibir mi código». Te llega un código de 6 números por WhatsApp: sirve una vez y vence en 10 minutos.',
+      'Escribe el código y tu PIN de 4 números y toca «Confirmar». La primera vez no hay PIN: el panel te pide crearlo antes de mover dinero.',
+      'Si olvidaste tu PIN, toca «Escribir a Divoox por WhatsApp» debajo de «Confirmar». El equipo de Divoox confirma que eres tú con el celular de tu ficha y reinicia tu PIN. Cuando vuelvas a entrar con tu celular y tu código, creas un PIN nuevo.',
+      'Cinco PIN equivocados seguidos bloquean los pagos y las ventas. También se desbloquean escribiéndole a Divoox.',
+      'Si cambias de celular, avísale a Divoox antes: el código llega siempre al número de tu ficha.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-codigo-pin-es.webp',
+        alt: 'La pantalla Escribe el código que te mandamos, con el código de 6 números, el PIN y el enlace Escribir a Divoox por WhatsApp si olvidaste tu PIN.',
+        pie: 'El código de WhatsApp y tu PIN; debajo, la ayuda si olvidaste tu PIN.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo entro a mi panel de Gerente de Zona?',
+      'Olvidé mi PIN de Gerente de Zona, ¿qué hago?',
+      '¿Cómo recupero el acceso a mi panel?',
+    ],
+    pasos: [
+      'Abre divoox.com/es/gerente y escribe tu celular.',
+      'Escribe el código que te llega por WhatsApp y tu PIN, y toca «Confirmar».',
+      'Si olvidaste tu PIN, toca «Escribir a Divoox por WhatsApp».',
+      'Cuando Divoox lo reinicie, entra otra vez y crea tu PIN nuevo.',
+    ],
+    nota: 'Nadie de Divoox te va a pedir tu PIN ni tu código. No se los des a nadie.',
   },
   {
     id: 'zone-manager-settle-with-divoox',
@@ -387,7 +501,7 @@ const en: Guia[] = [
       'Everything a Divoox Zone Manager does, in one place: your role, how you sell balance and pay out earnings in cash, how you hand over what you sold to Divoox, how much you earn, the promotional balance you hand out, your team, the zone price list, panic alerts and the safety rules.',
     indice: INDICE_MANUAL_GERENTE,
     explicacion: [
-      'As a Zone Manager you work with two tools. The first is your Zone Manager panel, at divoox.com/manager: there you sell balance to drivers, pay out their earnings in cash and keep your register. You sign in with your phone and a code sent to you on WhatsApp, and you confirm every transaction with your 4-digit PIN.',
+      'As a Zone Manager you work with two tools. The first is your Zone Manager panel, at divoox.com/manager: there you see your team live, register and verify new drivers, sell balance, pay out earnings in cash and keep your register. You sign in with your phone and a code sent to you on WhatsApp, and you confirm every transaction with your 4-digit PIN.',
       'The second is Divoox Driver, the drivers’ app. In “My team” you see your people, invite them with your code, reach them with one tap and follow your Zone Manager earnings.',
       'Read the parts in order the first time. After that, go back to the one you need: each has its steps and screenshots of the real screen.',
     ],
@@ -416,6 +530,117 @@ const en: Guia[] = [
       'Follow the table of contents above, part by part.',
     ],
     nota: 'Share this handbook with the short link divoox.com/docs/zone-manager-handbook.',
+  },
+  {
+    id: 'zone-manager-live-team',
+    titulo: 'Live: your team right now',
+    resumen:
+      'When you open your panel you first see “Live”: how many people on your team are online now, how many are on a trip, how many are ready to work and how many there are in total. “See my team” shows each person, what they are missing and a button to message or call them.',
+    explicacion: [
+      '“Live” is the first thing on your home screen. The big green number is “Online now”: the people on your team getting trips right now. Next to it you see how many are on a trip, how many are ready to work and how many are on your team. It updates on its own every 30 seconds.',
+      'In “See my team,” or the “Live” tab, you have your team code with its link to share, and the list of your people: online first. Each person shows their vehicle and plate, their status (“On a trip,” “Online now,” “Ready to work”) or, in red, what they still need to work.',
+      'Use the filters to see only those online or only those missing something, and the search box to find someone by name or plate. The “WhatsApp” and “Call” buttons open the chat or the call with that person.',
+      'You never see anyone’s documents or balances here: only what you need to organize your people.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-en-vivo-en.webp',
+        alt: 'The Zone Manager panel home with the Live band: online now in green, on a trip, ready to work and on your team, with the See my team and Register driver buttons.',
+        pie: '“Live,” the first thing on your panel. Sample names and numbers.',
+      },
+      {
+        src: '/docs/gerente-mi-equipo-en.webp',
+        alt: 'Your team list with the figures, your team code to share, the filters and each person with their vehicle, status and the WhatsApp and Call buttons.',
+        pie: 'Your team: online first, with WhatsApp and call in one tap. Sample details.',
+      },
+    ],
+    preguntas: [
+      'How many drivers on my team are online now?',
+      'Where do I see my team on the Zone Manager panel?',
+      'How do I message someone on my team?',
+    ],
+    pasos: [
+      'Sign in to your Zone Manager panel: “Live” is the first thing you see.',
+      'Tap “See my team” to see each person.',
+      'Use “Online” or “Missing something” to filter, or search by name or plate.',
+      'Tap “WhatsApp” or “Call” to reach that person.',
+      'Tap “Share link” to invite someone new to your team.',
+    ],
+  },
+  {
+    id: 'zone-manager-register-driver',
+    titulo: 'Register and verify a driver',
+    resumen:
+      'When someone wants to work with you, you register them yourself from your panel, face to face: their details exactly as on their ID, and photos of their ID, their face and their motorcycle. They join your team and the Divoox team reviews the photos and activates their account.',
+    explicacion: [
+      'You do the verification in person: the person and their ID are right in front of you. Type their first and last name exactly as on the ID, their phone, their date of birth and their ID number. The city is yours and is already filled in.',
+      'Then the motorcycle details (make, color, year and plate) and the photos: the front of the ID, the person’s face, the motorcycle from the front, the plate and the title or registration card. Take them with “Take photo” or choose one you already have.',
+      'Check the box only if the person accepted the Divoox terms, agreed to be registered with those details and to get messages from Divoox on WhatsApp. What you type is saved in your browser while you finish.',
+      'When you tap “Register and send to Divoox,” the person joins your team and their photos reach the Divoox team, who reviews them and activates the account. You see what they still need and a ready-made WhatsApp message telling them how to sign in to Divoox Driver.',
+      'If the phone already has an account, the panel tells you and does not create another one: the same person never has two accounts.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-registrar-datos-en.webp',
+        alt: 'The Register driver form with the name, the phone, the city already filled in and the date of birth.',
+        pie: 'The person’s details, as on their ID. Sample details.',
+      },
+      {
+        src: '/docs/gerente-registrar-fotos-en.webp',
+        alt: 'The photo boxes: ID, face, motorcycle front, plate and title, each with Choose photo and Take photo.',
+        pie: 'Take the photos with your phone or computer camera.',
+      },
+      {
+        src: '/docs/gerente-registro-hecho-en.webp',
+        alt: 'Driver registered: they are already on your team, the Divoox team reviews their photos, with what they still need and the message to send them on WhatsApp.',
+        pie: 'Done: they are on your team and Divoox reviews their photos. Sample details.',
+      },
+    ],
+    preguntas: [
+      'How do I register a driver from my Zone Manager panel?',
+      'Who approves the drivers I register?',
+      'Which photos do I need to register a driver?',
+    ],
+    pasos: [
+      'On your home screen, tap “Register driver.”',
+      'Type the person’s details as they appear on their ID.',
+      'Type the motorcycle details and take the photos requested.',
+      'Check the consent box and tap “Register and send to Divoox.”',
+      'Tap “Send the message on WhatsApp” so they know how to sign in to Divoox Driver.',
+    ],
+    nota: 'Never register someone who is not in front of you with their ID, or with another person’s details or photos.',
+  },
+  {
+    id: 'zone-manager-forgot-pin',
+    titulo: 'Signing in to your panel and what to do if you forgot your PIN',
+    resumen:
+      'You sign in to your panel with your phone, a code we send you on WhatsApp and your 4-digit PIN. There is no password to remember. If you forgot your PIN, message Divoox on WhatsApp from that same screen: we confirm it is you, reset it, and you create a new one when you sign in.',
+    explicacion: [
+      'Open divoox.com/manager, type your phone number and tap “Get my code.” A 6-digit code arrives on WhatsApp: it works once and expires in 10 minutes.',
+      'Type the code and your 4-digit PIN and tap “Confirm.” The first time there is no PIN: the panel asks you to create one before moving any money.',
+      'If you forgot your PIN, tap “Message Divoox on WhatsApp” below “Confirm.” The Divoox team confirms it is you using the phone on your profile and resets your PIN. When you sign in again with your phone and code, you create a new PIN.',
+      'Five wrong PINs in a row lock payouts and sales. Divoox also unlocks them when you write to us.',
+      'If you change your phone number, tell Divoox first: the code always goes to the number on your profile.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-codigo-pin-en.webp',
+        alt: 'The Enter the code we sent you screen, with the 6-digit code, the PIN and the Message Divoox on WhatsApp link if you forgot your PIN.',
+        pie: 'The WhatsApp code and your PIN; below, help if you forgot your PIN.',
+      },
+    ],
+    preguntas: [
+      'How do I sign in to my Zone Manager panel?',
+      'I forgot my Zone Manager PIN. What do I do?',
+      'How do I get back into my panel?',
+    ],
+    pasos: [
+      'Open divoox.com/manager and type your phone number.',
+      'Type the code you get on WhatsApp and your PIN, and tap “Confirm.”',
+      'If you forgot your PIN, tap “Message Divoox on WhatsApp.”',
+      'Once Divoox resets it, sign in again and create your new PIN.',
+    ],
+    nota: 'Nobody from Divoox will ever ask for your PIN or your code. Do not give them to anyone.',
   },
   {
     id: 'zone-manager-settle-with-divoox',
