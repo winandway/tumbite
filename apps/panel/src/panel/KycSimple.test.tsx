@@ -361,3 +361,37 @@ describe('C-PEDIR-NO-QUITA-VERDE · bloquear y lo aprobado', () => {
     expect(llamadas.some((l) => l.url === '/datos/admin/vehiculos/v1/documentos/d1')).toBe(false);
   });
 });
+
+// C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard: «yo lo pedí de nuevo y arriba debería salir pendiente en
+// amarillo, no en verde»). Lo pedido de nuevo sale en ámbar, con su plazo, y nombrado arriba.
+describe('C-PEDIDO-A-LA-VISTA', () => {
+  it('la foto pedida de nuevo: «Pedido de nuevo» en ámbar, el plazo, el motivo y arriba su nombre', async () => {
+    servidor(() => ({
+      ...FICHA,
+      luz: { puede: true, recibiendo: false, servicios: ['moto'], faltan: [], enEspera: false },
+      documentos: [
+        doc({
+          clave: 'foto_frente',
+          estado: 'pedido',
+          quien: 'conductor',
+          frena: false,
+          motivo: 'No es la foto de la moto',
+          fotos: [{ url: '/f/9' }],
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd9' },
+          pedido: { venceEn: '2026-12-14 18:00:00', bloquea: false },
+        }),
+      ],
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const insignia = await screen.findByTestId('doc-estado-foto_frente');
+    expect(insignia).toHaveTextContent('Pedido de nuevo');
+    expect(insignia.getAttribute('data-tono')).toBe('pendiente');
+    const tarjeta = screen.getByTestId('doc-foto_frente');
+    expect(tarjeta).toHaveTextContent('No es la foto de la moto');
+    expect(screen.getByTestId('doc-pedido-foto_frente')).toHaveTextContent(
+      'Sigue trabajando: tiene hasta el',
+    );
+    expect(screen.getByTestId('kyc-pedidos-arriba')).toHaveTextContent('Le pedimos de nuevo');
+    expect(screen.getByTestId('kyc-pedidos-arriba')).toHaveTextContent('Foto');
+  });
+});

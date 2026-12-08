@@ -109,6 +109,7 @@ export const TEXTOS_SUPER_AGENTES = {
     suspender: 'Suspender la venta de saldo',
     reactivar: 'Reactivar la venta de saldo',
     desbloquear: 'Reactivar sus pagos',
+    reiniciarPin: 'Reiniciar su PIN (olvidó el suyo)',
     mandarEnlace: 'Mandarle el enlace de la contraseña',
     enlaceMandado: 'Enlace mandado a su correo.',
     suspenderTexto:
@@ -224,6 +225,7 @@ export const TEXTOS_SUPER_AGENTES = {
     suspender: 'Suspend balance sales',
     reactivar: 'Reactivate balance sales',
     desbloquear: 'Turn their payouts back on',
+    reiniciarPin: 'Reset their PIN (they forgot it)',
     mandarEnlace: 'Send the password link',
     enlaceMandado: 'Link sent to their email.',
     suspenderTexto:
@@ -1018,6 +1020,8 @@ function FichaAgente({
               etiqueta={t.opciones}
               opciones={[
                 { texto: t.mandarEnlace, alTocar: () => void mandarEnlace() },
+                // C-PIN-OLVIDADO: confirmado que es él, al entrar crea un PIN nuevo.
+                { texto: t.reiniciarPin, alTocar: () => void cambiar({ reiniciarPin: true }) },
                 ...(a.pagosBloqueados
                   ? [
                       {

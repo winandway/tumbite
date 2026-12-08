@@ -34,6 +34,7 @@ import { cuentaVuelta } from '../vueltaPruebas';
 import { rutasMotoVenezuela } from './diagnosticoMotoVe';
 import { rutasCarroGuion } from './diagnosticoCarro';
 import { rutasAgenteGuion } from './diagnosticoAgente';
+import { rutasGerenteDemo } from './diagnosticoGerenteDemo';
 
 /**
  * Diagnóstico del SITIO DE PRUEBAS (Fase 0, 15 oct 2026): las pruebas S2–S5, S7 y S11 de
@@ -2694,3 +2695,4 @@ rutasMotoVenezuela(diagnostico);
 rutasCarroGuion(diagnostico);
 // C-AGENTE-DIVOOX: el guion del Agente Divoox (scripts/staging/probar-agente.mjs).
 rutasAgenteGuion(diagnostico);
+rutasGerenteDemo(diagnostico);

@@ -217,12 +217,12 @@ describe('C-BUSCADOR-SERIO · «Pedidos en curso»', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('el estado se elige con Vivos · Cerrados · Todos y se guarda; «Esperando pago» tiene su estado', async () => {
+  it('el estado se elige con Vivos · Completados · Cancelados · Todos y se guarda; «Esperando pago» tiene su estado', async () => {
     const llamadas = servidor(null, (url) =>
       url.includes('/admin/ciudades')
         ? { ciudades: [] }
         : {
-            pedidos: url.includes('estado=cerrados')
+            pedidos: url.includes('estado=completados')
               ? [fila(ID, 'entregado')]
               : [fila(ID, 'pago_pendiente', { cliente: null })],
             siguiente: null,
@@ -238,10 +238,10 @@ describe('C-BUSCADOR-SERIO · «Pedidos en curso»', () => {
     // El código: 6 letras, las 4 de las apps resaltadas.
     expect(document.querySelector('.codigo-pedido b')?.textContent).toBe('407F');
     expect(document.querySelector('.codigo-pedido')?.textContent).toBe('#407F2F');
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrados' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Completados' }));
     expect(await screen.findByText('Entregado')).toBeTruthy();
     expect(screen.getByText('Entregado').className).toContain('bs-exito');
-    expect(llamadas.some((l) => l.url.includes('/admin/pedidos?estado=cerrados'))).toBe(true);
+    expect(llamadas.some((l) => l.url.includes('/admin/pedidos?estado=completados'))).toBe(true);
     expect(screen.getByText(/Mostrando tus filtros guardados/)).toBeTruthy();
     await waitFor(
       () =>
@@ -251,7 +251,7 @@ describe('C-BUSCADOR-SERIO · «Pedidos en curso»', () => {
             url: '/datos/admin/preferencias/pedidos',
             // C-MONITOREO-SERVICIOS: la pestaña de servicio también se guarda (aquí, «todos»).
             // C-FILTROS-AL-ENTRAR: la ciudad no se guarda (arranca siempre en «Todas»).
-            cuerpo: { valor: { estado: 'cerrados', orden: '', servicio: 'todos' } },
+            cuerpo: { valor: { estado: 'completados', orden: '', servicio: 'todos' } },
           },
         ]),
       { timeout: 3000 },

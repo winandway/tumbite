@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
+
+- **Qué se rompió.** Al tocar «Pedir de nuevo» en un documento ya aprobado (la foto de la moto era una captura de la tienda), el pedido se guardaba y salían el aviso y el WhatsApp, pero la tarjeta seguía «Aprobado» en verde y la app del conductor no le enseñaba nada que corregir.
+- **Causa real.** C-PEDIR-NO-QUITA-VERDE deja lo aprobado como estaba y abre un pedido en `pedidos_reemplazo`. `pedidosAbiertos()` existía, pero nadie la llamaba: ni la ficha del panel ni la lista de vehículos del conductor.
+- **Qué se hizo.** `fichaKyc` marca con `marcarPedidos` cada documento con pedido abierto: estado «pedido», le toca al conductor, el motivo y su plazo (`pedido.venceEn`, `pedido.bloquea`); solo frena si el pedido ya bloquea. El panel lo pinta en ámbar, dice «Sigue trabajando: tiene hasta el …» o «En pausa hasta que lo mande», y arriba «Le pedimos de nuevo: …» con un salto a la tarjeta. `GET /datos/conductor/vehiculos` entrega esos documentos como «rechazado» con el motivo (`docsConPedidos`): la app Driver ya publicada enseña «Hay que corregir» y sus botones de subir, sin compilar. Al subir la foto nueva, `cumplirPedidos` cierra el pedido y todo vuelve solo.
+- **Cómo comprobar.** `kycSimple.test.ts` («pedir de nuevo una foto ya aprobada…», rojo comprobado quitando `marcarPedidos`) y `KycSimple.test.tsx` (bloque C-PEDIDO-A-LA-VISTA).
+- **Qué NO tocar.** No rechazar la fila aprobada para que se vea (eso quita el verde y frena el reparto: C-PEDIR-NO-QUITA-VERDE). La luz de arriba sigue «Puede trabajar» mientras corre el plazo.
+
 ## C-CONTRATO-TRASPASO · contrato de zona con dos ciudades y derechos de operación traspasables (7 dic 2026, orden de Richard por Gerencia) — Venezuela y todos los países · compartido, servidor y panel
 
 - **Qué pedía Richard:** José Martínez lleva Valencia (Carabobo) y Maracay (Aragua). Sus palabras: «es Valencia y Maracay… le estamos entregando a él como unos derechos… que eso es traspasable o vendible a otra persona… que sea un contrato flexible para él».
@@ -10077,6 +10085,47 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/rutas/codigoLlega.test.ts`.
 - **Qué NO tocar.** Una plantilla clasificada como MARKETING no se manda: se usa su variante UTILITY o nada.
 
+## C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
+
+- **Qué es.** «En vivo» en el inicio de `/es/gerente` y `/manager` (conectados ahora, en carrera, listos, total) y la pestaña con su equipo, filtros, WhatsApp y llamar. Ruta `GET /datos/agent/team`.
+- **Pieza única.** Lee `equipoDelLider` (la misma vista de «Mi equipo» en Driver). Solo lee, se refresca cada 30 s con la pestaña a la vista. Sin documentos ni saldos. Solo el Gerente activo de la zona del vendedor (`gerentes_zona`); un vendedor sin cargo no ve equipo.
+- **Cómo comprobar.** `apps/servidor/src/panelGerente.test.ts` y `apps/panel/src/agente/Equipo.test.tsx`.
+- **Qué NO tocar.** No calcular «conectado» aparte: es `recibiendo` de la barra de activación.
+
+## C-REGISTRO-GERENTE · el Gerente registra conductores, Divoox aprueba (7 dic 2026) — todos los países
+
+- **Qué es.** «Registrar conductor» en el panel del Gerente (`POST /datos/agent/drivers/register`) con la MISMA alta del equipo interno (`altaConductor` en `rutas/altaEquipo.ts`), solo en SU zona.
+- **Por qué queda en revisión.** El disparador `cumplimientos_identidad_exige_kyc` solo deja aprobar una identidad a una persona admin. Con `aprobar = false` todo queda enviado: kyc «pendiente», vehículo «en_revision», documentos «pendiente», y el mensaje nunca dice «activa».
+- **Cómo comprobar.** `panelGerente.test.ts` (también en rojo: sin el límite de zona registra en otra ciudad).
+- **Qué NO tocar.** No darle al Gerente la aprobación directa ni bajar el disparador.
+
+## C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
+
+- **Qué es.** En la pantalla del código, «¿Olvidaste tu PIN?» abre el WhatsApp de Divoox. El equipo confirma que es él y en la ficha del Gerente (superadmin, menú de tres puntos) toca «Reiniciar su PIN»: `reiniciarPin` borra el PIN, los fallos y el bloqueo, y cierra sus sesiones. Al entrar crea uno nuevo.
+- **Cómo comprobar.** `panelGerente.test.ts`.
+- **Qué NO tocar.** El Gerente nunca reinicia su propio PIN solo con el código de WhatsApp: el PIN protege el dinero si le roban el celular.
+
+## C-CODIGO-EN-PRUEBAS · el código de entrada se ve solo en el sitio de pruebas (7 dic 2026) — todos los países
+
+- **Qué es.** El servidor devuelve `codigoPrueba` solo en local y pruebas (por el dominio); el panel del Gerente lo muestra para entrar a cuentas de demostración.
+- **Cómo comprobar.** `apps/panel/src/agente/codigoPrueba.test.tsx`.
+- **Qué NO tocar.** Nunca devolver el código fuera de `enLocalOPruebas`.
+
+## C-GERENTE-DEMO · el Gerente de Zona de demostración (7 dic 2026) — todos los países
+
+- **Qué es:** para mostrar el panel del Gerente «llave en mano» sin tocar a nadie real. La ruta interna `POST /datos/interno/diagnostico/gerente/demo` (solo pruebas o vista previa, con el secreto del reloj) arma un Gerente nombrado con `nombrarGerente`, su caja encendida, un fondo de 500 dólares anotado una sola vez y su ciudad `VE-ZZ-DEMO-GERENTE` con él como responsable de pánico; devuelve una sesión del equipo de 30 minutos. El guion `scripts/staging/armar-gerente-demo.mjs` hace lo demás por las rutas de siempre: abre Moto, da de alta seis conductores con fotos (aprobados por el equipo) y carga 50 dólares de saldo promocional. Con `conectar` la ruta pone en línea a los primeros que pueden trabajar (lo único que no pasa por Driver). Celular ficticio de Venezuela (0412). Con `reiniciarPin` se borra su PIN y se cierran sus sesiones.
+- **Cómo se usa:** `URL_PRUEBAS=<url> RELOJ_SECRETO=<secreto> node scripts/staging/armar-gerente-demo.mjs [--reiniciar-pin]`. El código de entrada se ve en pantalla solo en pruebas (C-CODIGO-EN-PRUEBAS).
+- **Qué NO tocar:** vive detrás de la puerta del diagnóstico (nunca producción). El guion se niega con divoox.com o tumbite.com. Repetirlo no duplica nada (fondo, altas ni promocional).
+- **Prueba:** `apps/servidor/src/gerenteDemo.test.ts` (en rojo al repetir el fondo y al reabrir la ciudad con conductores sin responsable de pánico).
+
+## C-REABRIR-CIUDAD · una ciudad apagada se vuelve a abrir sin error (7 dic 2026) — todos los países
+
+- **Qué se rompió:** volver a abrir una ciudad que estaba apagada (abrir Moto o Carro, abrir Comida, o encenderla en «Zonas») respondía error del servidor.
+- **Causa real:** las tres rutas escribían la ciudad con un «insertar o actualizar» en una sola orden. En SQLite esa orden anula el «ignorar duplicados» del disparador `zonas_catalogo_activa`, que al pasar de apagada a encendida vuelve a insertar el catálogo en `servicios_zona`: chocaba con las filas que ya estaban.
+- **Qué se hizo:** en `viajesPasajero.ts`, `comidaCiudad.ts` y `zonas.ts`, primero se crea la ciudad si no existe y después se actualiza aparte (dos órdenes en un lote); si la actualización no tocó ninguna fila, error claro («No pudimos guardar la ciudad»).
+- **Cómo comprobar:** `apps/servidor/src/reabrirCiudad.test.ts` (tres pruebas, en rojo con el código anterior).
+- **Qué NO tocar:** no volver a escribir ciudades con `INSERT … ON CONFLICT DO UPDATE` mientras exista ese disparador.
+
 ## C-GERENTE-VE-CON-PERMISO (7 dic 2026) — todos los países
 
 - **Qué pasaba:** desde C-EQUIPO-CONTACTAR el líder de un equipo veía en el mapa a sus conductores conectados, y la política de privacidad no lo decía ni el conductor lo aceptaba. El auditor de tiendas frenó la Driver 0.1.93 (regla de datos del usuario de Google).
@@ -10105,3 +10154,18 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** el trabajo `pruebas` de `.github/workflows/vista-previa-rama.yml` tiene 120 minutos (330 con `[repetir-recorrido:`).
 - **Cómo se comprueba:** `apps/servidor/src/vistaPreviaGuion.test.ts` (en rojo con 90).
 - **Qué NO tocar:** no bajarlo de 120 sin medir cuánto tarda una rama que corre todos los recorridos.
+
+## C-NO-SHOW-EN-EL-PUNTO · «no se presentó» solo desde el punto de recogida (7 dic 2026) — todos los países
+
+- **Qué se rompió.** En Guayana (viaje 7F6C43) el conductor marcó «no se presentó» a 1,4 km del punto, siete minutos después de «llegué», y al pasajero se le cobraron 0,75 dólares.
+- **Causa real.** El paso `no-se-presento` solo exigía los 5 minutos de espera; no miraba dónde estaba el conductor (llegar e iniciar sí).
+- **Qué se hizo.** `no-se-presento` pasa por la misma comprobación de ubicación fresca dentro del radio de llegada que `llegue` e `iniciar` (`rutas/viajes.ts`). Como Uber: el cargo por no presentarse solo desde el punto.
+- **Cómo comprobar.** `apps/servidor/src/cancelacionJusta.test.ts` («solo si el conductor sigue en el punto de recogida»), en rojo si se quita `nombre === 'no-se-presento'` de la condición.
+- **Qué NO tocar.** Ningún cargo al pasajero por no presentarse sin la ubicación del conductor en el punto.
+
+## C-CIERRES-A-LA-VISTA · cada viaje cerrado dice por qué terminó (7 dic 2026, Richard) — todos los países
+
+- **Qué pasaba.** «Pedidos en curso» mostraba una lista de «Cancelado» y «No se presentó» sin decir quién canceló ni cuándo; lo completado no se podía ver aparte.
+- **Qué se hizo.** Pieza única `packages/compartido/src/cierresViaje.ts` (causa y texto); el servidor manda `cierre` en cada viaje y la ruta `GET /admin/pedidos/cierres` (resumen por causa, con alcance); el panel tiene Vivos · Completados · Cancelados · Todos y el resumen «Qué pasó con los viajes» (`ResumenCierres.tsx`). «Cerrados» sigue valiendo en el servidor para filtros guardados viejos.
+- **Cómo comprobar.** `cancelacionJusta.test.ts` («qué pasó con cada viaje»), `packages/compartido/src/cierresViaje.test.ts`, `apps/panel/src/panel/resumenCierres.test.tsx`.
+- **Qué NO tocar.** «No se presentó» queda como `terminada` en la operación: Completados filtra por el estado del viaje (`terminado`), nunca por el estado general.

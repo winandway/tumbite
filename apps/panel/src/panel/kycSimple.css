@@ -256,3 +256,19 @@
   outline-offset: 2px;
   transition: outline-color 0.6s ease;
 }
+/* C-PEDIDO-A-LA-VISTA: lo pedido de nuevo, en ámbar (arriba y en su tarjeta). */
+.kyc-doc-pedido {
+  color: var(--pd-pendiente, #a15c00);
+  font-weight: 600;
+}
+.kyc-pedidos-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 8px 0 0;
+}
+.kyc-pedidos-arriba a {
+  color: inherit;
+  font-weight: 600;
+}
