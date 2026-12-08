@@ -12,6 +12,15 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Camioneta de pasajeros, van y camiones (6 dic 2026, orden de Richard por Gerencia, URGENTE) — todos los países · rama `fase-camioneta`, sin fusionar
+
+- [x] [para: desarrollador] Carrocería del vehículo (columna, Driver, despacho, panel con auditoría), «Camioneta» / «SUV» para el pasajero sobre la categoría XL, «Muy pronto en tu zona» en la hoja de lo cerrado, guion de reclasificación y guías de Docs (C-CAMIONETA).
+- [ ] [para: revisor-calidad] Revisar C-CAMIONETA una vez antes de fusionar (columna por COLUMNAS, filtro del despacho, ruta del equipo con auditoría, guion de reclasificación).
+- [ ] [para: desarrollador] Tras fusionar y publicar: correr `node scripts/produccion/reclasificar-camionetas.mjs` (solo mira) y, con permiso, `--aplicar` (la Explorer de Ciudad Guayana pasa a camioneta de 6 plazas, sigue aprobada).
+- [ ] [para: desarrollador] Tomar las capturas reales con `node scripts/recorrido/capturas-carro.mjs` y `npm run recorrido:docs` (rehace también «Elige tu carro», que hoy muestra el nombre viejo del viaje grande), y poner `CAMIONETA_PUBLICADA = true` en `apps/panel/src/sitio/docs/camioneta.ts`. Captura de «Agrega tu vehículo» con un camión elegido para la guía del conductor.
+- [ ] [para: desarrollador] Compilar Driver y Divoox con estos cambios para las tiendas (auditor-tiendas antes; sin cancelar revisiones en curso).
+- [ ] [para: desarrollador] Fallo AJENO visto en la verificación de la rama (6 dic): los guiones de punta a punta de Moto, Moto Venezuela, Regalo con viaje real, Perú y Carro fallan al terminar con «Todavía no estás en el destino» (409). Sale igual en fase-avisos-todos, fase-operacion-ciudad, fase-fin-bono-12dic y en pruebas-continuas de main del 6 dic: no viene de C-CAMIONETA. Todos los países.
+
 ## Verificaciones: cada persona en un solo lugar (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-kyc-un-solo-lugar`, sin fusionar
 
 - [x] [para: desarrollador] C-KYC-UN-SOLO-LUGAR: pestañas «Por revisar» (primera, con «Nuevo» y qué subió), «Pueden trabajar» (con «Faltan papeles · quedan N días»), «No pueden trabajar todavía»; una sola regla del servidor (`puedeTrabajar.ts`) para la luz, las pestañas y los contadores; franja «Nuevo: … subió …» con «Revisar» que abre la ficha en el documento; ayuda interna es/en.

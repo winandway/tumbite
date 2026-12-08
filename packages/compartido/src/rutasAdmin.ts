@@ -182,6 +182,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/vehiculos/:id/documentos/:doc/archivo': 'repartidores.documentos',
   'PUT /admin/vehiculos/:id': 'repartidores.editar',
   'PUT /admin/vehiculos/:id/categoria': 'repartidores.editar',
+  // C-CAMIONETA: corregir la carrocería y las plazas de un carro, con auditoría.
+  'PUT /admin/vehiculos/:id/carroceria': 'repartidores.editar',
   // C-FICHA-VEHICULO-EQUIPO: corregir los datos del vehículo y subir sus fotos desde la ficha.
   'PUT /admin/vehiculos/:id/datos': 'repartidores.editar',
   'POST /admin/vehiculos/:id/fotos': 'repartidores.editar',
@@ -857,6 +859,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/vehiculos/:id/documentos/:doc/archivo': ficha('vehiculo'),
   'PUT /admin/vehiculos/:id': ficha('vehiculo'),
   'PUT /admin/vehiculos/:id/categoria': ficha('vehiculo'),
+  'PUT /admin/vehiculos/:id/carroceria': ficha('vehiculo'),
   'PUT /admin/vehiculos/:id/datos': ficha('vehiculo'),
   'POST /admin/vehiculos/:id/fotos': ficha('vehiculo'),
   'GET /admin/repartidores/:id/equipo': ficha('repartidor'),

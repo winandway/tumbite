@@ -385,6 +385,12 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Primero marca que llegaste a la parada.', 'First mark that you arrived at the stop.'],
   ['Esa parada ya se hizo. Toca «Seguir».', 'That stop is already done. Tap “Continue.”'],
   ['Solo un carro puede ser Comfort o Premium.', 'Only a car can be Comfort or Premium.'],
+  // C-CAMIONETA: corregir la carrocería de un vehículo que no es carro.
+  ['Solo un carro tiene carrocería.', 'Only a car has a body type.'],
+  [
+    'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
+    'A crew-cab pickup has at least 3 passenger seats. If it has 2 doors, choose “Single-cab pickup”.',
+  ],
   [
     'Te falta una parada. Si tu pasajero ya no va a parar, toca «Saltar parada».',
     'You still have a stop to make. If your rider no longer wants to stop, tap “Skip stop.”',
@@ -1751,7 +1757,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Un envío va solo de ida.', 'A delivery is one-way only.'],
   ['Ese número ya está en tus contactos.', 'That number is already in your contacts.'],
   ['Ese aviso ya no está abierto.', 'That alert is no longer open.'],
-  ['Carro XL todavía no está disponible en tu ciudad.', 'Car XL isn’t available in your city yet.'],
+  ['Camioneta todavía no está disponible en tu ciudad.', 'SUV isn’t available in your city yet.'],
   [
     'Cuéntanos qué envías y quién lo recibe.',
     'Tell us what you’re sending and who’s receiving it.',

@@ -49,6 +49,11 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
 import {
+  CARROCERIAS,
+  type Carroceria,
+  carroceriaRecibePasajeros,
+  plazasMinimasPasajeros,
+  plazasPorDefecto,
   CATEGORIAS_CARRO,
   type CategoriaCarro,
   SERVICIOS_VIAJE,
@@ -587,7 +592,7 @@ export async function estadoDelConductor(
   const vehiculo = rep?.vehiculo_activo_id
     ? await db
         .prepare(
-          'SELECT id, tipo, estado, categoria, anio, plazas FROM vehiculos WHERE id = ? AND conductor_id = ?',
+          'SELECT id, tipo, estado, categoria, anio, plazas, carroceria FROM vehiculos WHERE id = ? AND conductor_id = ?',
         )
         .bind(rep.vehiculo_activo_id, conductorId)
         .first<{
@@ -597,6 +602,7 @@ export async function estadoDelConductor(
           categoria: string;
           anio: number | null;
           plazas: number | null;
+          carroceria: string | null;
         }>()
     : null;
   // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
@@ -671,7 +677,16 @@ export async function estadoDelConductor(
       vehiculo,
       tiposCompatibles: compat.results
         .filter((x) => x.servicio_id === s.id)
-        .map((x) => x.vehiculo_tipo),
+        .map((x) => x.vehiculo_tipo)
+        // C-CAMIONETA: un carro de carga (pick-up o camión) no lleva pasajeros en Carro.
+        .filter(
+          (t) =>
+            !(
+              s.id === 'carro' &&
+              t === 'carro' &&
+              !carroceriaRecibePasajeros(vehiculo?.carroceria)
+            ),
+        ),
       requisitosFaltantes: faltanConEdad
         .filter((f) => f.servicio_id === s.id)
         .map((f) => f.requisito),
@@ -695,7 +710,7 @@ export async function estadoDelConductor(
     const [vehs, reqs, cumplidos] = await Promise.all([
       db
         .prepare(
-          "SELECT id, tipo, marca, modelo, anio FROM vehiculos WHERE conductor_id = ? AND estado = 'aprobado'",
+          "SELECT id, tipo, marca, modelo, anio, carroceria FROM vehiculos WHERE conductor_id = ? AND estado = 'aprobado'",
         )
         .bind(conductorId)
         .all<VehiculoConductor>(),
@@ -803,7 +818,38 @@ const datosVehiculo = z.object({
   plazas: z.number().int().min(1).max(8).nullable().optional(),
   // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
   conCajon: z.boolean().optional(),
+  // C-CAMIONETA: la carrocería del carro (las apps de antes no la mandan: queda «auto»).
+  carroceria: z.enum(CARROCERIAS).optional(),
 });
+
+/**
+ * C-CAMIONETA: la carrocería que se guarda (solo un carro la tiene; lo demás queda en «auto») y sus
+ * plazas: si el conductor elige camioneta o van y no dice las plazas, nacen con las de la carrocería.
+ */
+export function carroceriaYPlazas(d: {
+  tipo: string;
+  carroceria?: Carroceria | undefined;
+  plazas?: number | null | undefined;
+}): { carroceria: Carroceria; plazas: number | null } {
+  const carroceria: Carroceria = d.tipo === 'carro' ? (d.carroceria ?? 'auto') : 'auto';
+  const plazas =
+    d.plazas ??
+    (d.tipo === 'carro' && d.carroceria && d.carroceria !== 'auto'
+      ? plazasPorDefecto(carroceria)
+      : null);
+  exigirPlazasDeLaCarroceria(carroceria, plazas);
+  return { carroceria, plazas };
+}
+
+/** C-CAMIONETA: la pick-up doble cabina tiene 4 asientos o más con el conductor (3 plazas o más). */
+export function exigirPlazasDeLaCarroceria(carroceria: Carroceria, plazas: number | null): void {
+  if (plazas != null && plazas < plazasMinimasPasajeros(carroceria))
+    throw new ErrorDatos(
+      'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
+      'plazas',
+      422,
+    );
+}
 
 /**
  * C-PAPELES-CONDUCTOR: donde la placa es nacional (Venezuela) no hay «estado que la emitió»: se
@@ -859,7 +905,7 @@ servicios.get('/conductor/vehiculos', async (c) => {
   const [{ results: vehiculos }, { results: docs }, rep] = await Promise.all([
     db
       .prepare(
-        "SELECT id, tipo, marca, modelo, anio, color, placa, placa_estado AS placaEstado, plazas, estado, motivo, categoria, acepta_menores AS aceptaMenores, lleva_menores AS llevaMenores FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado' ORDER BY creado_en",
+        "SELECT id, tipo, marca, modelo, anio, color, placa, placa_estado AS placaEstado, plazas, carroceria, estado, motivo, categoria, acepta_menores AS aceptaMenores, lleva_menores AS llevaMenores FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado' ORDER BY creado_en",
       )
       .bind(u.id)
       .all<{
@@ -1062,6 +1108,7 @@ export async function registrarVehiculoDeConductor(
   const donde = await paisDelConductor(db, conductorId);
   const d = conPlacaDelPais(leido.data, donde);
   exigirPlaca(d, donde.pais, idioma);
+  const cp = carroceriaYPlazas(d);
   const vivos = await db
     .prepare("SELECT COUNT(*) AS n FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado'")
     .bind(conductorId)
@@ -1072,7 +1119,7 @@ export async function registrarVehiculoDeConductor(
   await conRestricciones(
     db
       .prepare(
-        'INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado, plazas, con_cajon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado, plazas, con_cajon, carroceria) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
       .bind(
         id,
@@ -1084,8 +1131,9 @@ export async function registrarVehiculoDeConductor(
         d.color,
         d.placa.toUpperCase(),
         d.placaEstado.toUpperCase(),
-        d.plazas ?? null,
+        cp.plazas,
         d.tipo === 'moto' && d.conCajon ? 1 : 0,
+        cp.carroceria,
       )
       .run(),
   );
@@ -1119,10 +1167,11 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
   const donde = await paisDelConductor(db, u.id);
   const d = conPlacaDelPais(await leerCuerpo(c, datosVehiculo), donde);
   exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
+  const cp = carroceriaYPlazas(d);
   await conRestricciones(
     db
       .prepare(
-        "UPDATE vehiculos SET tipo = ?, marca = ?, modelo = ?, anio = ?, color = ?, placa = ?, placa_estado = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ? AND estado IN ('registrado', 'rechazado')",
+        "UPDATE vehiculos SET tipo = ?, marca = ?, modelo = ?, anio = ?, color = ?, placa = ?, placa_estado = ?, plazas = ?, carroceria = CASE WHEN ? IS NULL THEN carroceria ELSE ? END, actualizado_en = datetime('now') WHERE id = ? AND estado IN ('registrado', 'rechazado')",
       )
       .bind(
         d.tipo,
@@ -1132,7 +1181,10 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
         d.color,
         d.placa.toUpperCase(),
         d.placaEstado.toUpperCase(),
-        d.plazas ?? null,
+        cp.plazas,
+        // Una app de antes no manda la carrocería: se conserva la que tenía (salvo que deje de ser carro).
+        d.carroceria || d.tipo !== 'carro' ? cp.carroceria : null,
+        cp.carroceria,
         v.id,
       )
       .run(),
@@ -2094,6 +2146,53 @@ servicios.put('/admin/vehiculos/:id/datos', async (c) => {
   );
   await auditar(db, admin.id, 'vehiculo.datos_equipo', `vehiculo:${antes.id}`, antes, d);
   return c.json({ ok: true });
+});
+
+/**
+ * C-CAMIONETA (6 dic 2026, todos los países): el equipo corrige la carrocería y las plazas de un carro
+ * desde la ficha del vehículo (por ejemplo, una camioneta que se registró como auto porque la opción no
+ * existía). No toca el estado ni la aprobación; queda en la auditoría quién, cuándo, antes y después.
+ */
+servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      carroceria: z.enum(CARROCERIAS),
+      plazas: z.number().int().min(1).max(8),
+      motivo: z.string().trim().max(200).default(''),
+    }),
+  );
+  const v = await db
+    .prepare('SELECT id, tipo, carroceria, plazas, estado FROM vehiculos WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{
+      id: string;
+      tipo: string;
+      carroceria: string;
+      plazas: number | null;
+      estado: string;
+    }>();
+  if (!v) throw new ErrorDatos('No encontramos ese vehículo.', undefined, 404);
+  if (v.tipo !== 'carro')
+    throw new ErrorDatos('Solo un carro tiene carrocería.', 'carroceria', 422);
+  exigirPlazasDeLaCarroceria(d.carroceria, d.plazas);
+  await db
+    .prepare(
+      "UPDATE vehiculos SET carroceria = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ?",
+    )
+    .bind(d.carroceria, d.plazas, v.id)
+    .run();
+  await auditar(
+    db,
+    admin.id,
+    'vehiculo.carroceria',
+    `vehiculo:${v.id}`,
+    { carroceria: v.carroceria, plazas: v.plazas, estado: v.estado },
+    d,
+  );
+  return c.json({ carroceria: d.carroceria, plazas: d.plazas });
 });
 
 /** Las fotos y papeles que el equipo sube desde la ficha (los mismos tipos de Driver). */

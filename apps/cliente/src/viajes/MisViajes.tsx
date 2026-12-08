@@ -306,7 +306,7 @@ function fechaCorta(f: string, idioma: 'es' | 'en', t: Textos): string {
   return `${d.toLocaleDateString(idioma === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' })}, ${hora}`;
 }
 
-/** El nombre del vehículo del viaje: Moto, Carro, Carro XL… */
+/** El nombre del vehículo del viaje: Moto, Carro, Camioneta… */
 export function vehiculoDe(v: Pick<ViajeHistorial, 'servicio' | 'categoria'>, t: Textos): string {
   return de(t.vehiculo, v.servicio === 'moto' ? 'moto' : categoriaDe(v));
 }
