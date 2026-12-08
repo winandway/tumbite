@@ -1,3 +1,4 @@
+import { avisarCodigosCercaDelTope } from './alarmaSaldoSms';
 import type { Env } from './env';
 import { cuentaDeGuion } from './entorno';
 import { TELEFONO_DIEZ } from './esquema';
@@ -60,7 +61,7 @@ export const MAX_POR_NUMERO_DIA = 5;
 /** C-TELEFONO-TOPES: desde la misma red (IP), en 24 horas. */
 export const MAX_POR_IP_DIA = 10;
 /** C-TELEFONO-TOPES: todos los códigos del día, de todos los países. Se cambia con TELEFONO_CODIGO_TOPE_DIA. */
-export const TOPE_CODIGOS_DIA = 300;
+export const TOPE_CODIGOS_DIA = 600;
 /** Segundos de espera antes del envío número n+1 de una cuenta (el primero sale enseguida). */
 export const ESPERAS_REENVIO_S = [0, 60, 120, 300, 900] as const;
 /** C-SMS-GASTO: lo que cuesta un SMS por Twilio o LabsMobile para el presupuesto (Gerencia: 0,09 a 0,23). */
@@ -465,6 +466,9 @@ export async function mandarCodigo(
     .run();
   if (!reserva.meta.changes)
     throw new ErrorDatos('Espera un momento para pedir otro código.', 'telefono', 429);
+  await avisarCodigosCercaDelTope(env, db, await codigosDeHoy(db), topeCodigosDia(env)).catch(
+    (e: unknown) => console.error('telefono: no se pudo avisar del tope', String(e)),
+  );
   const codigo = codigoNuevo();
   const enviados = llevaHoy + 1;
   await db

@@ -10154,3 +10154,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** `ayudaCelular.ts` contesta ese caso al crearlo (web y apps; sin sesión no se mira ninguna cuenta). `alarmaSaldoSms.ts` manda un correo al equipo, uno al día, cuando el envío falla por saldo. `limpiarRedaccion` corta las notas de la herramienta.
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/ayudaCelular.test.ts` (rojo comprobado apagando la respuesta y el recorte).
 - **Qué NO tocar.** No personalizar la respuesta de un caso sin sesión. No incluir en la detección los códigos de entrega, viaje o contraseña.
+
+## C-CELULAR-TRABADOS · que no se acumulen cuentas sin confirmar el celular (7 dic 2026) — todos los países
+
+- **Qué pasaba:** más de ochenta clientes sin celular confirmado. Tres causas: la app 0.1.84 no mostraba el código al registrarse (ya corregido en 0.1.87), el proveedor de SMS sin saldo (ver C-ALARMA-SALDO-SMS) y el enlace «para verificar» abría la portada de la app, sin la pantalla del código.
+- **Qué se hizo:** el enlace de cliente abre `/app/account` (que sí pide el código); tope diario de códigos de 300 a 600 con correo al equipo al 80 %; el error «Ese código no existe» del registro dice que la casilla se puede dejar vacía.
+- **Cómo se comprueba:** `apps/servidor/src/celularTrabados.test.ts` y `apps/servidor/src/rutas/codigoLlega.test.ts`.
+- **Qué NO tocar:** no volver a mandar el enlace de cliente a `/app` a secas; el gasto sigue frenado por los presupuestos en dólares de cada canal.
