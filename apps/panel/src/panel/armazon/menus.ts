@@ -56,6 +56,7 @@ import {
   Wallet,
   Warehouse,
   type LucideIcon,
+  Banknote,
 } from 'lucide-react';
 import { createElement } from 'react';
 import { type Idioma, conMenu, palabrasComercio } from '@tumbite/compartido';
@@ -95,6 +96,8 @@ export const ICONOS_MENU = {
   'customer-balance': Wallet,
   // C-AGENTE-DIVOOX: los agentes que pagan en efectivo y venden saldo.
   agents: Handshake,
+  // C-RETIRO-PAGO-MOVIL: los retiros que pagan los Gerentes de Zona por pago móvil.
+  'mobile-payouts': Banknote,
   // C-REFERIDOS-EQUIPOS: referidos y equipos.
   referrals: UserPlus,
   // C-POSTULACION-GERENTE
@@ -367,6 +370,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     [
       'money',
       'cash',
+      // C-RETIRO-PAGO-MOVIL: lo que los Gerentes pagan por pago móvil (y lo atrasado en rojo).
+      'mobile-payouts',
       'driver-balance',
       'customer-balance',
       'agents',

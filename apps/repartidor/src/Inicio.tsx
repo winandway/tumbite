@@ -137,6 +137,7 @@ import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
 import { AsiTeVen } from './grandes/AsiTeVen';
 import { CobrarEfectivo } from './grandes/CobrarEfectivo';
+import { RetiroPagoMovil } from './retiroPagoMovil/RetiroPagoMovil';
 import { AgentesCerca } from './grandes/AgentesCerca';
 import { Ganancias } from './grandes/Ganancias';
 import {
@@ -845,6 +846,9 @@ export function Inicio() {
   }
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
+  // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
+  const [abrirOficina, setAbrirOficina] = useState(0);
+  const [oficinaDisponible, setOficinaDisponible] = useState(false);
   // La billetera (saldo, recargas, retiros) dentro de Ganancias, en su pestaña.
   const verBilletera = () => {
     setPestanaGan('billetera');
@@ -2660,6 +2664,8 @@ export function Inicio() {
               idioma={idioma}
               cuenta={usuario?.id}
               alCambiar={() => void cargarPrepago()}
+              abrir={abrirOficina}
+              alDisponible={setOficinaDisponible}
             />
             {/* C-AGENTES-CERCA: los Agentes Divoox de su ciudad, con su WhatsApp. */}
             <AgentesCerca api={api} idioma={idioma} />
@@ -2870,6 +2876,23 @@ export function Inicio() {
               idioma={idioma}
               retirar={() => void retirar()}
               conectar={() => void banco()}
+              retiroGerente={
+                <RetiroPagoMovil
+                  api={api}
+                  idioma={idioma}
+                  cuenta={usuario?.id}
+                  alCambiar={() => void cargar()}
+                  alPreferirOficina={
+                    oficinaDisponible
+                      ? () => {
+                          // El cobro con clave está arriba, en esta misma pestaña: se abre y se sube.
+                          setAbrirOficina((n) => n + 1);
+                          scrollLienzo.current?.scrollTo({ y: 0, animated: true });
+                        }
+                      : undefined
+                  }
+                />
+              }
             />
           </>
         )}

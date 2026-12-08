@@ -124,6 +124,7 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad son personas (conductores y clientes).
   'city-waitlist': 'repartidores.ver',
   agents: 'dinero.ver',
+  'mobile-payouts': 'dinero.ver',
   referrals: 'dinero.ver',
   // C-GERENTE-ZONA: los Gerentes de Zona y sus liquidaciones.
   'zone-managers': 'dinero.ver',

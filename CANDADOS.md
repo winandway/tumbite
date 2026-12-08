@@ -10210,3 +10210,31 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Pieza única `packages/compartido/src/cierresViaje.ts` (causa y texto); el servidor manda `cierre` en cada viaje y la ruta `GET /admin/pedidos/cierres` (resumen por causa, con alcance); el panel tiene Vivos · Completados · Cancelados · Todos y el resumen «Qué pasó con los viajes» (`ResumenCierres.tsx`). «Cerrados» sigue valiendo en el servidor para filtros guardados viejos.
 - **Cómo comprobar.** `cancelacionJusta.test.ts` («qué pasó con cada viaje»), `packages/compartido/src/cierresViaje.test.ts`, `apps/panel/src/panel/resumenCierres.test.tsx`.
 - **Qué NO tocar.** «No se presentó» queda como `terminada` en la operación: Completados filtra por el estado del viaje (`terminado`), nunca por el estado general.
+
+## C-RETIRO-PAGO-MOVIL · el retiro por pago móvil lo paga el Gerente de Zona, con captura, una sola vez (7 dic 2026, orden de Richard) — Venezuela y todo país sin retiro por Stripe
+
+- **Qué se pidió.** En un país sin Stripe, «Retirar a mi banco» de Driver no servía. Ahora abre banco, cédula y celular (se guardan para la próxima) y el monto; el saldo queda apartado y el Gerente de Zona de su zona transfiere en 24 a 72 horas.
+- **Qué se hizo.**
+  - Tabla `retiros_pago_movil` (`schema.sql`) con disparadores en `esquemaRetirosPagoMovil.ts`: al crear, aparta el monto en `movimientos` (`mov-rpm-<id>`); al anular, lo devuelve una sola vez (`mov-rpm-dev-<id>`); lo pagado no cambia más (monto, captura, Gerente, conductor) y nada sale de `pagado` o `anulado`.
+  - Servidor `retirosPagoMovil.ts` + `rutas/retirosPagoMovil.ts`: Driver (`/datos/repartidor/retiro-pago-movil`), Gerente (`/datos/agent/withdrawals`, captura obligatoria guardada en `retiro-pm/<id>/`) y equipo (`/datos/admin/retiros-pago-movil`, anular con motivo). Aviso «Tu retiro fue pagado» al celular.
+  - Driver: `apps/repartidor/src/retiroPagoMovil/`, dentro de la billetera cuando el servidor manda `retiroPorGerente`.
+  - Panel del Gerente: pestaña «Retiros» (`apps/panel/src/agente/Retiros.tsx`), con dólares y bolívares a la tasa del día y datos para copiar; sin captura, «Marcar como pagado» no se habilita y lo dice.
+  - Superadmin: «Retiros por pago móvil» (`SuperRetirosPagoMovil.tsx`), todos con su captura; lo que pasa de 72 horas sin pagar sale en rojo.
+  - Salud: pieza `retirosPagoMovil` del canario (disparadores vivos, cada retiro con su apartado y su devolución).
+- **Doble retiro.** Índice único parcial `retiros_pago_movil_vivo` (un solo pendiente por conductor) y la condición de ganancias dentro del mismo `INSERT … SELECT`.
+- **Doble pago.** `UPDATE … WHERE estado='pendiente'` + disparadores de transición y de lo pagado fijo. Si el Gerente toca dos veces, la segunda dice «Ese retiro ya se pagó. No transfieras otra vez.».
+- **Cómo comprobar.** `apps/servidor/src/retirosPagoMovil.test.ts` (rojo comprobado en cuatro casos: sin la condición de ganancias, pagar sin exigir pendiente, sin comprobar la captura, sin el índice único), `apps/panel/src/agente/Retiros.test.tsx` (rojo si el botón se habilita sin captura), `apps/repartidor/src/retiroPagoMovil/logica.test.ts`.
+- **Qué NO tocar.**
+  - El conductor NO cancela su retiro (el Gerente pudo haber transferido ya): solo el equipo anula, con motivo.
+  - El pago del Gerente NO mueve `agente_libro`: si exigiera fondo podría frenarlo después de haber transferido. Su reembolso se ve en la lista del superadmin.
+  - Estados Unidos sigue con Stripe Connect (`retiraConGerente = pais !== 'US'`).
+  - Ningún «Marcar como pagado» sin captura, ni en el servidor ni en el panel.
+- **Borrar la cuenta (8 dic 2026, dictamen del auditor de tiendas).** Con un retiro pendiente, borrar la cuenta responde 409 «Tienes un retiro esperando a tu Gerente de Zona…» (el Gerente pudo haber transferido ya). Al borrar se van banco, cédula, teléfono y las capturas de `retiro-pm/<id>/`; quedan monto, fecha y estado para la contabilidad. La política de privacidad (8 dic) lo cuenta en los dos idiomas. Prueba «al borrar la cuenta» en `retirosPagoMovil.test.ts` y «C-RETIRO-PAGO-MOVIL · la política» en `legales.test.tsx`.
+
+## C-RETIRO-SOLO-GANANCIAS · solo se retiran las ganancias de las carreras (7 dic 2026, Richard: «el bono de cinco dólares y el saldo promocional NUNCA se retiran… son para que los gaste en la app») — todos los países
+
+- **Qué se hizo.** Pieza única `apps/servidor/src/retirable.ts` (`sqlRetirable`): lo que sale de Divoox es la suma de `movimientos` ya cobrados menos los premios de Rewards (referencia `premio:`). El bono de bienvenida y el saldo promocional viven en el saldo prepago (`cargas_saldo_conductor`, `libro`) y nunca entran. Lo que el cliente pagó con su regalo (concepto `regalo`) sí se retira. La usan los tres caminos de salida: retiro por pago móvil, cobro con clave en la oficina del Gerente (`agentes.ts`) y retiro por Stripe (`retiros.ts`).
+- **«Pasar a mi saldo»** (los regalos de pasajeros al saldo para comisiones) ya existía; ahora además comprueba, en la misma sentencia, que lo pasado sigue en sus ganancias: dos toques a la vez, o un retiro al mismo tiempo, no usan dos veces el mismo dinero.
+- **Driver.** El retiro dice «En proceso» mientras espera; «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave que ya existía (también «En proceso» hasta cobrarlo).
+- **Cómo comprobar.** `retirosPagoMovil.test.ts` («el bono, el saldo promocional y los premios no salen» y «tampoco en el cobro en la oficina»), en rojo si se quita la resta de los premios de `retirable.ts`.
+- **Qué NO tocar.** Ningún camino de retiro con su propia suma de ganancias: todos pasan por `sqlRetirable`.
