@@ -38,6 +38,36 @@ describe('Docs', { timeout: 30_000 }, () => {
     ).toBeInTheDocument();
   });
 
+  // C-DOCS-VOLVER-AL-MANUAL (8 dic 2026, orden de Richard): una parte de un manual con índice vuelve a
+  // SU portada, no a la portada general de Docs, y «Anterior» / «Siguiente» siguen el orden del índice.
+  it('una parte del manual vuelve a su portada y sus pies siguen el índice del manual', () => {
+    for (const [ruta, titulo, base] of [
+      ['/es/docs/business/zone-manager-sell-balance', 'Manual del Gerente de Zona', '/es/docs'],
+      ['/docs/business/zone-manager-sell-balance', 'Zone Manager handbook', '/docs'],
+    ] as const) {
+      window.history.pushState(null, '', ruta);
+      const { container, unmount } = render(<App />);
+      const volver = container.querySelector('.docs-migas .docs-volver');
+      expect(volver?.getAttribute('href'), ruta).toBe(`${base}/business/zone-manager-handbook`);
+      expect(volver?.textContent, ruta).toContain(titulo);
+      const i = INDICE_MANUAL_GERENTE.indexOf('business/zone-manager-sell-balance');
+      const pies = [...container.querySelectorAll('.docs-pies a')].map((a) =>
+        a.getAttribute('href'),
+      );
+      expect(pies, ruta).toEqual([
+        `${base}/${INDICE_MANUAL_GERENTE[i - 1]}`,
+        `${base}/${INDICE_MANUAL_GERENTE[i + 1]}`,
+      ]);
+      unmount();
+    }
+  });
+
+  it('una guía que no es de ningún manual sigue volviendo a la portada de Docs', () => {
+    window.history.pushState(null, '', '/docs/business/zone-manager-handbook');
+    const { container } = render(<App />);
+    expect(container.querySelector('.docs-migas .docs-volver')?.getAttribute('href')).toBe('/docs');
+  });
+
   it('cada guía tiene su propia dirección y el menú de la izquierda nunca se pierde', async () => {
     window.history.pushState(null, '', '/docs');
     render(<App />);
