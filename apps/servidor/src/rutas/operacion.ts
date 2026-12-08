@@ -171,7 +171,7 @@ import { recortarRegaloBienvenida } from '../promoCarreras';
 import { regalosCampanaAtrasados } from '../cuposCampana';
 import { pasarEsperasPedidas } from '../esperaPedida';
 import { activacionesPedidas } from '../zonaActivacion';
-import { canarioRegalos } from '../canarioRegalos';
+import { canarioBonoPendiente, canarioRegalos } from '../canarioRegalos';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
 import {
@@ -3872,6 +3872,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 200,
     correr: async (_env, db) => {
       await canarioRegalos(db);
+    },
+  },
+  // C-BONO-CONDUCTOR-CANARIO: conductores reales aprobados y listos con el bono pendiente (más de 1 h).
+  {
+    nombre: 'canario_bono_conductor',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      await canarioBonoPendiente(db, env);
     },
   },
   // C-ROBOT-IDENTIDAD: el robot aprueba lo que está en verde (apagado: solo lee su interruptor).
