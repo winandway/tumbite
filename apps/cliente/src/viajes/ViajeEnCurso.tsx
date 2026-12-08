@@ -14,6 +14,8 @@ import {
   formatearMonto,
   nombreFormaPago,
   textoReferencia,
+  esServicioDeEnvio,
+  textoVehiculoCarga,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -41,6 +43,7 @@ import { TEXTOS_MOTO } from './textos';
 import { SenalDebilConductor } from './SenalDebilConductor';
 import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
 import { CambiarDestino } from './CambiarDestino';
+import { textosElegirCarga } from './ElegirCarga';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
@@ -60,6 +63,8 @@ export type ViajePasajero = {
   /** C-CARRO-VIAJE-PASAJERO: moto, carro o envios, y en Carro si es XL. */
   servicio?: string;
   categoria?: string;
+  /** C-CARGA: cuántos ayudantes pidió (solo en Carga). */
+  ayudantes?: number;
   estado: string;
   pin: string | null;
   metodoPago: string;
@@ -340,7 +345,7 @@ export function ViajeEnCurso({
   }, [terminado, usuario?.id, viaje.id, viaje.total, viaje.moneda, viaje.servicio]);
   const base = enIdioma(TEXTOS_MOTO, idioma);
   // C-ENVIO-TEXTOS: un envío no es un viaje de pasajero; cada pantalla habla del paquete.
-  const t = viaje.servicio === 'envios' ? { ...base, ...base.envio } : base;
+  const t = esServicioDeEnvio(viaje.servicio) ? { ...base, ...base.envio } : base;
   // C-PAGO-A-CELULAR (Perú): «Yape» o «Plin»; con pago móvil (Venezuela) siguen sus textos de siempre.
   const medioCelular =
     esPagoACelular(viaje.metodoPago) && viaje.metodoPago !== 'pago_movil'
@@ -367,12 +372,12 @@ export function ViajeEnCurso({
   const buscando = BUSCANDO.has(viaje.estado);
   // C-CAMBIAR-DESTINO: Moto y Carro, con el viaje activo y sin precio de la zona (C-PRECIO-ZONA).
   const puedeCambiarDestino =
-    viaje.servicio !== 'envios' &&
+    !esServicioDeEnvio(viaje.servicio) &&
     !viaje.precioZona &&
     ['buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   // C-ESPERA-VEHICULO: cada servicio espera con su vehículo (y el envío, según el tamaño del paquete).
   const vehiculoEspera = vehiculoDeEspera(viaje.servicio, paquete?.tamano);
-  const esEnvio = viaje.servicio === 'envios';
+  const esEnvio = esServicioDeEnvio(viaje.servicio);
   // «Parada» y «Qué envías» abren lo suyo debajo, sin salir de la espera.
   const [abrirParadas, setAbrirParadas] = useState(0);
   const [verPaquete, setVerPaquete] = useState(false);
@@ -435,9 +440,14 @@ export function ViajeEnCurso({
       ? // C-CARRO-CATEGORIAS: Carro, Carro Comfort, Carro Premium o Camioneta.
         (new Map(Object.entries(t.vehiculoCategoria)).get(viaje.categoria ?? 'estandar') ??
         t.vehiculoCarro)
-      : viaje.servicio === 'envios'
-        ? t.vehiculoEnvio
-        : t.moto;
+      : viaje.servicio === 'carga'
+        ? // C-CARGA: el vehículo pedido (Pick-up, Van, Camión 350…) y sus ayudantes.
+          `${textoVehiculoCarga(viaje.categoria ?? 'pickup', idioma === 'en' ? 'en' : 'es')?.nombre ?? t.vehiculoEnvio}${
+            viaje.ayudantes ? ` · ${textosElegirCarga(idioma).cuantos(viaje.ayudantes)}` : ''
+          }`
+        : viaje.servicio === 'envios'
+          ? t.vehiculoEnvio
+          : t.moto;
   const llegada = viaje.conductor?.llegadaMin;
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
@@ -651,7 +661,7 @@ export function ViajeEnCurso({
       ) : null}
 
       {/* C-VIAJE-PARADAS: las paradas del viaje y, mientras no termine, cambiarlas viendo el precio. */}
-      {viaje.servicio !== 'envios' && !FINALES.has(viaje.estado) ? (
+      {!esServicioDeEnvio(viaje.servicio) && !FINALES.has(viaje.estado) ? (
         <ParadasDelViaje
           viajeId={viaje.id}
           paradas={viaje.paradas ?? []}
@@ -862,7 +872,7 @@ export function ViajeEnCurso({
       ) : null}
 
       {/* C-CAMBIAR-DESTINO: mientras busca conductor, el destino y «Cambiar destino» en su tarjeta. */}
-      {buscando && viaje.servicio !== 'envios' ? (
+      {buscando && !esServicioDeEnvio(viaje.servicio) ? (
         <CambiarDestino
           viajeId={viaje.id}
           destino={viaje.destino}
@@ -922,7 +932,7 @@ export function ViajeEnCurso({
             <AsiSeVeElLugar punto={viaje.destino} idioma={idioma} testID="asi-se-ve-destino" />
           ) : null}
           {/* C-CAMBIAR-DESTINO: «Cambiar destino» junto al destino, como «Edit» en Uber. */}
-          {!FINALES.has(viaje.estado) && viaje.servicio !== 'envios' ? (
+          {!FINALES.has(viaje.estado) && !esServicioDeEnvio(viaje.servicio) ? (
             <CambiarDestino
               viajeId={viaje.id}
               destino={viaje.destino}

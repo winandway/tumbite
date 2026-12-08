@@ -1195,7 +1195,15 @@ const VIVOS_VIAJE = new Set(['buscando', 'asignado', 'conductor_llego', 'en_curs
 const PAUSA_TEXTO_MS = PAUSA_TECLAS_MS;
 /** C-BUSCADOR-INSTANTANEO: la primera página de cada búsqueda, en la memoria de esta pestaña. */
 const MEMORIA_LISTA = crearMemoria<RespuestaLista>();
-const PESTANAS: ServicioMonitoreo[] = ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios'];
+const PESTANAS: ServicioMonitoreo[] = [
+  'todos',
+  'comida',
+  'tiendas',
+  'auto',
+  'moto',
+  'envios',
+  'carga',
+];
 const esViaje = (f: Fila): f is FilaViaje => f.tipo === 'viaje';
 
 /**
@@ -1421,14 +1429,21 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
   const rojos = lista?.filter((p) => vivoFila(p) && p.luz === 'rojo').length ?? 0;
   const amarillos = lista?.filter((p) => vivoFila(p) && p.luz === 'amarillo').length ?? 0;
   const encontrado = datos?.encontrado;
+  // C-CARGA: la pestaña de Carga aparece cuando hay cargas en curso (o si ya está elegida).
   const pestanas = PESTANAS.filter(
-    (s) => s !== 'envios' || contadores?.hayEnvios || servicio === 'envios',
+    (s) =>
+      (s !== 'envios' || contadores?.hayEnvios || servicio === 'envios') &&
+      (s !== 'carga' || (contadores?.contadores.carga?.vivos ?? 0) > 0 || servicio === 'carga'),
   );
   const numero = (n: number) => (contadores?.limitado && n >= 50 ? '50+' : String(n));
   const textoBuscado =
     q &&
     !datos?.porCodigo &&
-    (servicio === 'todos' || servicio === 'auto' || servicio === 'moto' || servicio === 'envios');
+    (servicio === 'todos' ||
+      servicio === 'auto' ||
+      servicio === 'moto' ||
+      servicio === 'envios' ||
+      servicio === 'carga');
   return (
     <section className="super">
       <h1>

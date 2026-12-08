@@ -2,12 +2,19 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CARGA · Carga y mudanzas se pide de verdad: vehículo, ayudantes y reparto por tamaño (8 dic 2026, orden de Richard para la campaña) — todos los países (abierta solo donde se abra: Venezuela y Perú por la compuerta) · compartido, servidor, Divoox, Driver, panel y Docs
+
+- **Qué pedía Richard:** «que quede funcional dentro de la aplicación… es muy importante que esté en funcionamiento todo lo de los camiones», para la próxima versión de las apps.
+- **Qué se hizo:** servicio `carga` («Carga y mudanzas»), tipo de operación `envio_paquete`: por dentro es un envío (la carga, quién la recibe, foto al recoger, PIN de entrega). Pieza única `packages/compartido/src/carga.ts`: cinco vehículos (`pickup`, `van`, `camion_350`, `camion_cerrado`, `camion_mudanza`), su rango de tamaño, `tarifaDeCarga` (la tarifa de Carga de la ciudad es la de la pick-up y cada vehículo más grande va por su factor `carga*Pb`; sin factor, no se ofrece), `montoAyudantes` (0 a 3 por `cargoAyudante`, fuera del recargo dinámico y nocturno), `esServicioDeEnvio` y los textos es/en. La cotización guarda el vehículo en `categoria` y los ayudantes en la columna `ayudantes` (cotizaciones y viajes, por COLUMNAS) y devuelve `opcionesCarga` con el precio de cada vehículo. El reparto (`candidatosParaOperacion`) solo ofrece Carga a un vehículo de carga del tamaño pedido o más grande si su conductor no lo apagó (`acepta_menores`), con `sqlRangoCarga` sacado de la misma pieza. Un auto o una camioneta de pasajeros no puede activar Carga (`vehiculo_incompatible`). Cobra como Carro en la capa financiera (`car`). Compuerta por país: VE y PE (nace cerrada). Tarifa de partida de Venezuela en `TARIFA_CARGA_VENEZUELA` (ficha `docs/investigaciones-rea/2026-12-08-carga-y-mudanzas.md`, valores [INF] para ajustar con la calle). Divoox: la fila de camiones abre el pedido real con ese vehículo cuando Carga está abierta en la ciudad (si no, la hoja de siempre); el formulario por pasos de Envíos pide vehículo con precio, ayudantes, la carga y quién la recibe.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/carga.test.ts` (rojo comprobado quitando la regla de Carga del reparto: dos pruebas fallan), `packages/compartido/src/carga.test.ts`, `apps/cliente/src/viajes/cargaVehiculos.test.ts`.
+- **Qué NO tocar:** no mandar un pedido de Carga a un vehículo más chico ni a un auto; no sumar los ayudantes al recargo dinámico; no cambiar los CHECK de `servicio_vehiculos` ni de `tipo_operacion` (Carga usa `carro` y `envio_paquete`); no abrir Carga en un país fuera de `PAISES_PASAJEROS_ABRIBLES`.
+
 ## C-CARGA-SE-VE · pick-up, van y camiones a la vista al pedir Moto o Carro (7 dic 2026, orden de Richard) — todos los países · Divoox, servidor y Docs
 
 - **Qué pedía Richard:** los camiones llegan después, pero tiene que verse que ese servicio viene.
 - **Qué se hizo:** fila «Carga y mudanzas» debajo del tipo de viaje (`apps/cliente/src/viajes/CargaYMudanzas.tsx`), con cinco vehículos sin precio. Tocar uno abre la misma hoja de lo cerrado en la zona, con «Avísame cuando llegue»; el servidor acepta las cinco claves `carga_*` en `SERVICIOS_AVISAME`. Mirar la fila no escribe nada. En Envíos no sale. Guía pública `cargo-and-moving` (sin foto de la hoja: su titular no va en Docs).
 - **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/cliente/src/viajes/cargaVehiculos.test.ts`.
-- **Qué NO tocar:** no ponerles precio ni dejar pedirlos hasta que el servicio de carga exista; el día que abra, la fila pasa a pedir de verdad.
+- **Qué NO tocar:** sin Carga abierta en la ciudad la fila sigue abriendo la hoja de aviso; con Carga abierta pide de verdad (ver C-CARGA, 8 dic 2026).
 
 ## C-CAMIONETA · camioneta de pasajeros, van, pick-up y camiones; la «Camioneta» del pasajero (6 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver, Divoox, panel y Docs
 

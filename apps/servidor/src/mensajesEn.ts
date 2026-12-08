@@ -2145,6 +2145,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Ese vehículo todavía no está aprobado.', 'That vehicle isn’t approved yet.'],
   [
+    'Ese vehículo todavía no está disponible en tu ciudad.',
+    'That vehicle isn’t available in your city yet.',
+  ],
+  [
     'No se pudo cambiar el vehículo. Intenta otra vez.',
     'We couldn’t switch your vehicle. Please try again.',
   ],

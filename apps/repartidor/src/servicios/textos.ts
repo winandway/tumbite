@@ -32,6 +32,7 @@ const es = {
     envios: 'Esperando envíos',
     moto: 'Esperando viajes',
     carro: 'Esperando viajes',
+    carga: 'Esperando cargas',
   } as Record<string, string>,
   desconectado: 'Desconectado',
   enPausa: 'En pausa',
@@ -43,6 +44,11 @@ const es = {
   faltan: (n: number) => (n === 1 ? 'Falta 1 papel' : `Faltan ${n} papeles`),
   usaTuVehiculo: (v: string) => `Usa tu ${v}`,
   tuOtroVehiculo: 'otro vehículo',
+  // C-CARGA (8 dic 2026): Carga y mudanzas sin un vehículo de carga.
+  necesitaVehiculoCarga: 'Necesitas una pick-up, van o camión',
+  necesitaVehiculoCargaAyuda:
+    'Carga y mudanzas se hace con pick-up, van o camión. Agrégalo con sus fotos y papeles: el equipo lo revisa.',
+  agregaVehiculoCarga: 'Agrega tu vehículo de carga',
   usarMiVehiculo: (v: string) => `Usar mi ${v}`,
   cambiarVehiculoAyuda: (v: string, actual: string) =>
     `Este servicio se hace con tu ${v}. Ahora estás usando ${actual}. Al cambiar, los servicios que necesitan el otro vehículo se apagan hasta que vuelvas a él.`,
@@ -58,7 +64,7 @@ const es = {
   no: 'Cancelar',
   // Concuerda con el servicio: Comida desconectada, Envíos desconectados, Carro desconectado.
   avisoTitulo: (s: string, id = '') =>
-    `${s} ${id === 'comida' || id === 'moto' ? 'desconectada' : id === 'envios' ? 'desconectados' : 'desconectado'}.`,
+    `${s} ${id === 'comida' || id === 'moto' ? 'desconectada' : id === 'envios' ? 'desconectados' : id === 'carga' ? 'desconectadas' : 'desconectado'}.`,
   avisoTexto: 'Lo demás sigue conectado.',
   avisoTextoUltimo: 'Ya no te llegan ofertas.',
   avisoVolver: 'Para volver, desliza su tarjeta.',
@@ -67,6 +73,7 @@ const es = {
     envios: 'Envíos',
     moto: 'Moto con pasajero',
     carro: 'Carro con pasajero',
+    carga: 'Carga y mudanzas',
   } as Record<string, string>,
   enVehiculo: {
     moto: 'en moto',
@@ -210,6 +217,7 @@ const en: typeof es = {
     envios: 'Waiting for deliveries',
     moto: 'Waiting for rides',
     carro: 'Waiting for rides',
+    carga: 'Waiting for cargo jobs',
   },
   desconectado: 'Offline',
   enPausa: 'Paused',
@@ -221,6 +229,10 @@ const en: typeof es = {
   faltan: (n: number) => (n === 1 ? '1 document missing' : `${n} documents missing`),
   usaTuVehiculo: (v: string) => `Use your ${v}`,
   tuOtroVehiculo: 'other vehicle',
+  necesitaVehiculoCarga: 'You need a pickup, van, or truck',
+  necesitaVehiculoCargaAyuda:
+    'Cargo & moving is done with a pickup, van, or truck. Add it with its photos and documents: our team reviews it.',
+  agregaVehiculoCarga: 'Add your cargo vehicle',
   usarMiVehiculo: (v: string) => `Use my ${v}`,
   cambiarVehiculoAyuda: (v: string, actual: string) =>
     `This service is done with your ${v}. You’re using ${actual} now. When you switch, services that need the other vehicle turn off until you switch back.`,
@@ -243,6 +255,7 @@ const en: typeof es = {
     envios: 'Deliveries',
     moto: 'Moto rides',
     carro: 'Car rides',
+    carga: 'Cargo & moving',
   },
   enVehiculo: {
     // C-TEXTO-ENTERO: «Deliveries by motorcycle» no cabía en la tarjeta a 360 de ancho.

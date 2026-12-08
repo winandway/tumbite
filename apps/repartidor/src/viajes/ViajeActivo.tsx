@@ -4,7 +4,7 @@ import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, Switch, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, Switch, TextInput, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
@@ -56,6 +56,13 @@ const deArchivosEntrega = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 import { TEXTOS_VIAJE } from './textos';
+import {
+  DIBUJO_VEHICULO_CARGA,
+  detalleCarga,
+  esServicioConEnvio,
+  etiquetaServicioViaje,
+  textosActivoDe,
+} from './carga';
 import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
@@ -77,8 +84,11 @@ type Api = {
 export type ViajeConductor = {
   id: string;
   estado: 'asignado' | 'conductor_llego' | 'en_curso' | string;
-  /** «moto», «carro» o «envios»: el casco solo se confirma en Moto. */
+  /** «moto», «carro», «envios» o «carga»: el casco solo se confirma en Moto. */
   servicio_id?: string;
+  /** C-CARGA: el vehículo que pidió el cliente (pickup, van, camion_350…) y cuántos ayudantes. */
+  categoria?: string | null;
+  ayudantes?: number | null;
   /** C-ENVIOS: el paquete de un envío (qué es y para quién) y si ya tiene su foto. */
   paquete_descripcion?: string | null;
   paquete_destinatario?: string | null;
@@ -215,14 +225,19 @@ export function ViajeActivo({
   abrirChat?: number;
 }) {
   const textos = enIdioma(TEXTOS_VIAJE, idioma);
-  // C-ENVIO-TEXTOS: en un envío cada botón habla del paquete y de quien envía.
-  const t =
-    viaje.servicio_id === 'envios' ? { ...textos.activo, ...textos.activoEnvio } : textos.activo;
+  // C-ENVIO-TEXTOS: en un envío cada botón habla del paquete y de quien envía; C-CARGA: en una
+  // carga, de la carga (mismo ciclo del envío: foto al recoger y PIN de quien recibe).
+  const t = textosActivoDe(textos, viaje.servicio_id);
   const [pin, setPin] = useState('');
   const [cascoMarcado, setCasco] = useState(false);
   // C-CARRO-PRUEBAS / C-ENVIOS: el casco del pasajero solo se confirma en Moto.
   const enMoto = viaje.servicio_id === 'moto' || !viaje.servicio_id;
-  const esEnvio = viaje.servicio_id === 'envios';
+  const esEnvio = esServicioConEnvio(viaje.servicio_id);
+  const carga = detalleCarga(
+    { servicio: viaje.servicio_id, categoria: viaje.categoria, ayudantes: viaje.ayudantes },
+    idioma,
+  );
+  const dibujoCarga = carga ? DIBUJO_VEHICULO_CARGA.get(carga.vehiculo) : undefined;
   const [pinEntrega, setPinEntrega] = useState('');
   const [subiendoFoto, setSubiendoFoto] = useState(false);
   /** C-ENVIOS: la foto del paquete al recogerlo, antes de salir. */
@@ -621,20 +636,13 @@ export function ViajeActivo({
           pasos (ir a recoger → recoger → llevar) y el título del paso. */}
         <EtiquetaServicioDriver
           tipo={esEnvio ? 'envio' : viaje.viaje_fijo ? 'fijo' : 'viaje'}
-          icono={enMoto ? 'bicycle-outline' : undefined}
-          texto={
-            esEnvio
-              ? idioma === 'en'
-                ? 'Package delivery'
-                : 'Envío'
-              : enMoto
-                ? idioma === 'en'
-                  ? 'Ride · Moto'
-                  : 'Viaje · Moto'
-                : idioma === 'en'
-                  ? 'Ride · Car'
-                  : 'Viaje · Carro'
+          icono={
+            enMoto ? 'bicycle-outline' : viaje.servicio_id === 'carga' ? 'bus-outline' : undefined
           }
+          texto={etiquetaServicioViaje(
+            { servicio: viaje.servicio_id, categoria: viaje.categoria },
+            idioma,
+          )}
         />
         <BarraPasosDriver
           paso={viaje.estado === 'asignado' ? 0 : viaje.estado === 'conductor_llego' ? 1 : 2}
@@ -1005,6 +1013,39 @@ export function ViajeActivo({
           </>
         ) : null}
 
+        {carga ? (
+          // C-CARGA: el vehículo pedido y los ayudantes, a la vista durante todo el viaje.
+          <View
+            testID="viaje-carga"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              borderWidth: 1,
+              borderColor: '#2a2a2a',
+              borderRadius: 12,
+              padding: 12,
+            }}
+          >
+            {dibujoCarga ? (
+              <Image
+                source={dibujoCarga}
+                style={{ width: 56, height: 36 }}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+                accessible={false}
+              />
+            ) : null}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+                {`${carga.nombre} · ${carga.capacidad}`}
+              </Text>
+              {carga.ayudantes ? (
+                <Text style={{ fontWeight: '700', color: C.secundario }}>{carga.ayudantes}</Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
         {esEnvio && viaje.paquete_descripcion ? (
           <Text style={{ color: C.secundario, fontWeight: '700' }}>
             {viaje.paquete_descripcion} · {t.para} {viaje.paquete_destinatario}

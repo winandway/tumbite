@@ -63,7 +63,7 @@ export async function avisarComidaAbierta(env: Env, db: D1Database, zonaId: stri
  * que el cliente solo puede pedir si en la zona hay quien los tome: Envíos estaba abierto y con tarifa
  * en Tucaní, nadie lo tomaba y la app de clientes lo ofrecía igual (el pedido quedaba «buscando»).
  */
-export const SERVICIOS_CON_CONDUCTOR = new Set(['envios']);
+export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga']);
 
 /**
  * ¿Hay en la zona al menos un conductor que el reparto tomaría para ese servicio con solo abrir

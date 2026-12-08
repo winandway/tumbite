@@ -7,6 +7,8 @@ import {
   CARROCERIAS,
   CARROCERIAS_CARGA,
   type Carroceria,
+  carroceriaHaceCarga,
+  carroceriaRecibePasajeros,
   esCarroceria,
   plazasPorDefecto,
 } from '@tumbite/compartido';
@@ -56,7 +58,13 @@ export function serviciosParaActivar(
   /** C-CAMIONETA: un carro de carga se registra, pero no ofrece viajes de pasajeros. */
   carroceria?: string,
 ): string[] {
-  if (tipo === 'carro' && esDeCarga(carroceria)) return [];
+  // C-CARGA (8 dic 2026): pick-up, van y camiones hacen «Carga y mudanzas»; la van y la pick-up
+  // doble cabina además llevan pasajeros. Se ofrece lo principal que le falte (Carro y Carga).
+  if (tipo === 'carro' && carroceriaHaceCarga(carroceria)) {
+    if (!servicios?.length) return [];
+    const principales = carroceriaRecibePasajeros(carroceria) ? ['carro', 'carga'] : ['carga'];
+    return principales.filter((s) => !servicios.includes(s));
+  }
   const sirve = new Map(Object.entries(SIRVE_PARA)).get(tipo);
   if (!sirve || !servicios?.length) return [];
   if (sirve.some((s) => servicios.includes(s))) return [];
@@ -98,7 +106,7 @@ export function carroceriasDelCarro(): Carroceria[] {
   return [...CARROCERIAS];
 }
 
-/** Pick-up de cabina sencilla y camiones: se registran con sus papeles; su servicio de carga todavía no se pide. La pick-up doble cabina lleva pasajeros. */
+/** Pick-up de cabina sencilla y camiones: solo carga (C-CARGA), nunca pasajeros. La pick-up doble cabina y la van llevan pasajeros además de carga. */
 export const esDeCarga = (c: string | undefined | null): boolean =>
   esCarroceria(c) && CARROCERIAS_CARGA.includes(c);
 

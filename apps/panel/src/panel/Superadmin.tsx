@@ -751,6 +751,7 @@ const SERVICIOS_TICKET = [
   'auto',
   'moto',
   'envios',
+  'carga',
   'general',
 ] as const;
 

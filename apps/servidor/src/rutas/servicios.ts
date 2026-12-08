@@ -52,6 +52,7 @@ import {
   CARROCERIAS,
   type Carroceria,
   carroceriaRecibePasajeros,
+  carroceriaHaceCarga,
   plazasMinimasPasajeros,
   plazasPorDefecto,
   CATEGORIAS_CARRO,
@@ -186,7 +187,7 @@ export type Servicio = {
  * zona»), aunque estén encendidos: antes el cliente veía Envíos y al pedir le salía «todavía no
  * tiene precio en tu ciudad», con el botón de solicitar activo.
  */
-export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios']);
+export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios', 'carga']);
 
 export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[]> {
   const { results } = await db
@@ -685,7 +686,9 @@ export async function estadoDelConductor(
               s.id === 'carro' &&
               t === 'carro' &&
               !carroceriaRecibePasajeros(vehiculo?.carroceria)
-            ),
+            ) &&
+            // C-CARGA: Carga solo con pick-up, van o camión (un auto no hace fletes).
+            !(s.id === 'carga' && t === 'carro' && !carroceriaHaceCarga(vehiculo?.carroceria)),
         ),
       requisitosFaltantes: faltanConEdad
         .filter((f) => f.servicio_id === s.id)
@@ -1532,7 +1535,7 @@ export async function activarVehiculoAprobadoSolo(
  * en uso ya permite sin un segundo registro: hoy Envíos (con Moto o Carro, según su vehículo). Un
  * conductor de Tucaní con la moto aprobada no recibió un envío porque solo tenía encendido «moto».
  */
-export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios'] as const;
+export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios', 'carga'] as const;
 
 /**
  * Deja encendidos (preferencia activa) los `candidatos` que el conductor puede activar YA con la
@@ -3039,7 +3042,7 @@ export async function saludTarifas(
  * Los servicios «al momento» (Richard, 16 nov 2026): se conectan varios a la vez mientras espera;
  * al aceptar uno, los demás quedan en pausa solos. Divoox Flex va aparte: es exclusivo.
  */
-export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'moto', 'carro'] as const;
+export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'moto', 'carro', 'carga'] as const;
 const AL_MOMENTO = new Set<string>(SERVICIOS_AL_MOMENTO);
 export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, ?)
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;

@@ -13,13 +13,15 @@ export const SERVICIOS_MONITOREO = [
   'auto',
   'moto',
   'envios',
+  // C-CARGA (8 dic 2026): fletes y mudanzas, su propia pestaña.
+  'carga',
 ] as const;
 export type ServicioMonitoreo = (typeof SERVICIOS_MONITOREO)[number];
 /** Un servicio concreto (sin «todos»). */
 export type ServicioConcreto = Exclude<ServicioMonitoreo, 'todos'>;
 /** Los servicios que viven en `pedidos` y los que viven en `operaciones`. */
 export const SERVICIOS_DE_PEDIDO = ['comida', 'tiendas'] as const;
-export const SERVICIOS_DE_VIAJE = ['auto', 'moto', 'envios'] as const;
+export const SERVICIOS_DE_VIAJE = ['auto', 'moto', 'envios', 'carga'] as const;
 
 export function esServicioMonitoreo(v: unknown): v is ServicioMonitoreo {
   return typeof v === 'string' && (SERVICIOS_MONITOREO as readonly string[]).includes(v);
@@ -32,10 +34,11 @@ export function servicioDePedido(tipoComercio: string | null | undefined): 'comi
 /** `operaciones.servicio_id` → servicio del monitoreo (`carro` se muestra como «auto»). */
 export function servicioDeOperacion(
   servicioId: string | null | undefined,
-): 'auto' | 'moto' | 'envios' | null {
+): 'auto' | 'moto' | 'envios' | 'carga' | null {
   if (servicioId === 'carro') return 'auto';
   if (servicioId === 'moto') return 'moto';
   if (servicioId === 'envios') return 'envios';
+  if (servicioId === 'carga') return 'carga';
   return null;
 }
 
@@ -44,6 +47,7 @@ export function servicioIdDeOperacion(s: ServicioConcreto): string | null {
   if (s === 'auto') return 'carro';
   if (s === 'moto') return 'moto';
   if (s === 'envios') return 'envios';
+  if (s === 'carga') return 'carga';
   return null;
 }
 
@@ -55,6 +59,7 @@ export const TEXTOS_SERVICIO_MONITOREO = {
     auto: 'Viajes en auto',
     moto: 'Viajes en moto',
     envios: 'Envíos',
+    carga: 'Carga y mudanzas',
     general: 'General',
   },
   en: {
@@ -64,6 +69,7 @@ export const TEXTOS_SERVICIO_MONITOREO = {
     auto: 'Car rides',
     moto: 'Moto rides',
     envios: 'Deliveries',
+    carga: 'Cargo and moving',
     general: 'General',
   },
 } as const;

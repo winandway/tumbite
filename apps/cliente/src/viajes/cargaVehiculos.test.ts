@@ -35,11 +35,39 @@ describe('carga y mudanzas a la vista', () => {
     for (const id of VEHICULOS_CARGA) expect(ruta).toContain(`'${id}'`);
   });
 
-  it('se ve al pedir Moto o Carro (no en Envíos) y abre la hoja de «Muy pronto»', () => {
-    expect(leer('PedirMoto.tsx')).toMatch(/servicio !== 'envios' \? <CargaYMudanzas/);
+  it('se ve al pedir Moto o Carro (no en Envíos ni en la propia Carga) y abre la hoja de «Muy pronto»', () => {
+    expect(leer('PedirMoto.tsx')).toMatch(/!esEnvio \? <CargaYMudanzas/);
     const c = leer('CargaYMudanzas.tsx');
     expect(c).toContain('<HojaAunNoHay');
     expect(c).toContain("'/datos/servicios/avisame'");
     expect(c).toContain('conCuenta={Boolean(usuario)}');
+  });
+});
+
+// C-CARGA (8 dic 2026, orden de Richard: «que quede funcional»): con Carga abierta en la ciudad, la
+// fila abre el pedido real con ese vehículo; el formulario pide vehículo, ayudantes, carga y quién
+// recibe, y manda el vehículo y los ayudantes al cotizar.
+describe('Carga se pide de verdad', () => {
+  it('la fila abre /ride con servicio carga y el vehículo del servidor cuando Carga está abierta', () => {
+    const c = leer('CargaYMudanzas.tsx');
+    expect(c).toContain("serviciosAbiertos(catalogo?.servicios ?? null).has('carga')");
+    expect(c).toMatch(/params: \{ servicio: 'carga', vehiculo:/);
+    expect(c).toMatch(/if \(!abierta\) return setElegido\(id\)/);
+  });
+
+  it('cada dibujo de la fila corresponde a un vehículo de Carga del servidor', async () => {
+    const { VEHICULOS_CARGA: DEL_SERVIDOR } = await import('@tumbite/compartido');
+    const { VEHICULO_DEL_SERVIDOR } = await import('./cargaVehiculos');
+    expect(VEHICULOS_CARGA.map((id) => VEHICULO_DEL_SERVIDOR.get(id))).toEqual([...DEL_SERVIDOR]);
+  });
+
+  it('el formulario de Carga manda vehículo y ayudantes y la pantalla los acepta', () => {
+    const p = leer('PedirMoto.tsx');
+    expect(p).toMatch(/esCarga \? \{ vehiculo: vehiculoCarga, ayudantes: nAyudantes \} : \{\}/);
+    expect(p).toContain('<ElegirCarga');
+    expect(p).toMatch(/tamano: esCarga \? 'grande'/);
+    const ride = leer('..', 'app', 'ride.tsx');
+    expect(ride).toMatch(/pedido === 'carga'/);
+    expect(ride).toContain('vehiculoInicial={vehiculoInicial}');
   });
 });

@@ -7,6 +7,7 @@ import {
   enIdioma,
   montoATexto,
   textoAMonto,
+  textoVehiculoCarga,
   useBorrador,
 } from '@tumbite/compartido';
 import { api } from './api';
@@ -22,13 +23,20 @@ import { PreciosZona } from './PreciosZona';
 import { TabuladorPropuestas } from './TabuladorPropuestas';
 import { TableroCancelaciones } from './TableroCancelaciones';
 import { LugaresPropios } from './LugaresPropios';
+import {
+  type CampoFactorCarga,
+  FACTORES_CARGA,
+  factoresCargaDeTexto,
+  lineasTarifaCarga,
+  textoDeFactor,
+} from './tarifaCarga';
 import { MedicionesLugares } from './MedicionesLugares';
 
 const T = {
   es: {
     titulo: 'Viajes · Emergencias y tarifas',
     intro:
-      'Aquí llegan las emergencias de los viajes de Moto, Carro y Envíos, y se ven las tarifas de cada ciudad.',
+      'Aquí llegan las emergencias de los viajes de Moto, Carro, Envíos y Carga, y se ven las tarifas de cada ciudad.',
     emergencias: 'Emergencias abiertas',
     sinEmergencias: 'No hay emergencias abiertas.',
     sinResponsable: 'Zonas activas sin responsable de pánico con teléfono',
@@ -67,6 +75,13 @@ const T = {
     servicio: 'Servicio',
     carro: 'Carro',
     envios: 'Envíos',
+    // C-CARGA (8 dic 2026): Carga y mudanzas. La base es la pick-up; cada vehículo va por su factor.
+    carga: 'Carga y mudanzas',
+    vecesPickup:
+      'veces el precio de la pick-up (vacío = la ciudad no lo ofrece; 1,25 = un 25 % más)',
+    cargoAyudante:
+      'Por ayudante: monto fijo por cada ayudante, que es del conductor (vacío o 0 = sin ayudantes)',
+    malFactorCarga: 'Los factores de los vehículos de carga van de 1 a 6 (o déjalos vacíos).',
     valorMaximo: 'Envíos: valor máximo declarado de un paquete (vacío = 100)',
     // C-DESTINO-EN-EL-PAIS: el destino puede estar en cualquier punto del país.
     kmMaximo:
@@ -107,7 +122,7 @@ const T = {
   en: {
     titulo: 'Rides · Emergencies and fares',
     intro:
-      'Emergencies from Moto, Car and Delivery rides arrive here, along with the fares for each city.',
+      'Emergencies from Moto, Car, Delivery and Cargo jobs arrive here, along with the fares for each city.',
     emergencias: 'Open emergencies',
     sinResponsable: 'Active zones with no panic contact phone',
     sinResponsableAyuda:
@@ -146,6 +161,11 @@ const T = {
     servicio: 'Service',
     carro: 'Car',
     envios: 'Delivery',
+    carga: 'Cargo & moving',
+    vecesPickup: 'times the pickup price (empty = not offered in this city; 1.25 = 25% more)',
+    cargoAyudante:
+      'Per helper: fixed amount for each helper, which goes to the driver (empty or 0 = no helpers)',
+    malFactorCarga: 'Cargo vehicle multipliers go from 1 to 6 (or leave them empty).',
     valorMaximo: 'Delivery: maximum declared value of a package (empty = 100)',
     kmMaximo:
       'Maximum trip distance, in km (empty = 1500; the drop-off can be anywhere in the country)',
@@ -214,7 +234,17 @@ type Tarifa = Record<(typeof MONTOS)[number], number> & {
   esperaParadaGratisS?: number;
   valorMaximo?: number;
   kmMaximo?: number;
+  cargaVanPb?: number;
+  carga350Pb?: number;
+  cargaCerradoPb?: number;
+  cargaMudanzaPb?: number;
+  cargoAyudante?: number;
 };
+
+/** C-CARGA: los servicios con tarifa de viaje que se escriben aquí. */
+const SERVICIOS_TARIFA = ['moto', 'carro', 'envios', 'carga'] as const;
+const servicioDeTarifa = (s: string) =>
+  (SERVICIOS_TARIFA as readonly string[]).includes(s) ? s : 'moto';
 
 /** C-TARIFA-PRECARGADA: los valores guardados de una tarifa, como se escriben en el formulario. */
 export function valoresDeTarifa(x: Tarifa): Record<string, string> {
@@ -241,6 +271,11 @@ export function valoresDeTarifa(x: Tarifa): Record<string, string> {
     recargoNoche: x.recargoNochePb ? String(x.recargoNochePb / 100) : '',
     nocheDesde: x.nocheDesdeH != null ? String(x.nocheDesdeH) : '',
     nocheHasta: x.nocheHastaH != null ? String(x.nocheHastaH) : '',
+    // C-CARGA: los factores de cada vehículo y el monto por ayudante.
+    ...(Object.fromEntries(
+      FACTORES_CARGA.map((f) => [f.campo, textoDeFactor(x, f.campo)]),
+    ) as Record<CampoFactorCarga, string>),
+    cargoAyudante: x.cargoAyudante ? montoATexto(x.cargoAyudante, x.moneda) : '',
     motivo: '',
   };
 }
@@ -295,6 +330,11 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       recargoNoche: '',
       nocheDesde: '',
       nocheHasta: '',
+      cargaVan: '',
+      carga350: '',
+      cargaCerrado: '',
+      cargaMudanza: '',
+      cargoAyudante: '',
       motivo: '',
     },
     almacen: almacenNavegador,
@@ -367,7 +407,14 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
     tarifa.redondeo = Math.max(1, Math.round(Number(v.redondeo) || 1));
     // C-CARRO-XL: el factor del carro grande (solo Carro); vacío = la ciudad no ofrece XL.
     const xl = Number(v.xl.replace(',', '.'));
-    if (xl >= 1) tarifa.xlPb = Math.round(xl * 10_000);
+    if (v.servicio !== 'carga' && xl >= 1) tarifa.xlPb = Math.round(xl * 10_000);
+    // C-CARGA: los factores de cada vehículo (vacío = no se ofrece) y el monto por ayudante.
+    if (v.servicio === 'carga') {
+      const carga = factoresCargaDeTexto(v);
+      if (!carga.ok) return setFalla(t.malFactorCarga);
+      Object.assign(tarifa, carga.factores);
+      if (v.cargoAyudante.trim()) tarifa.cargoAyudante = textoAMonto(v.cargoAyudante, m);
+    }
     // C-CARRO-CATEGORIAS: los factores de Comfort y Premium (solo Carro); vacío = no se ofrece.
     const veces = (texto: string) => Number(texto.replace(',', '.'));
     if (v.servicio === 'carro' && veces(v.comfort) >= 1)
@@ -409,7 +456,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
     if (escrito(v.nocheHasta)) tarifa.nocheHastaH = veces(v.nocheHasta);
     try {
       await api.pedir('POST', '/datos/admin/viajes/tarifas', {
-        servicio: v.servicio === 'carro' || v.servicio === 'envios' ? v.servicio : 'moto',
+        servicio: servicioDeTarifa(v.servicio),
         zona: v.zona.trim().toUpperCase(),
         tarifa,
         // Se queda como estaba la tarifa guardada de esa ciudad (una nueva nace de prueba).
@@ -545,6 +592,14 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
                 (k) =>
                   `${campos.get(k) ?? k} ${montoATexto(Number(new Map(Object.entries(x)).get(k) ?? 0), x.moneda)}`,
               ).join(' · ')}
+              {x.servicio === 'carga' ? (
+                <>
+                  {' · '}
+                  <span data-testid="tarifa-carga-vehiculos">
+                    {lineasTarifaCarga(x, idioma).join(' · ')}
+                  </span>
+                </>
+              ) : null}
               {x.servicio === 'carro' ? (
                 <>
                   {' · '}
@@ -604,6 +659,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             <option value="moto">Moto</option>
             <option value="carro">{t.carro}</option>
             <option value="envios">{t.envios}</option>
+            <option value="carga">{t.carga}</option>
           </select>
         </label>
         <label className="campo">
@@ -651,14 +707,42 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             onChange={(e) => b.cambiar('redondeo', e.target.value)}
           />
         </label>
-        <label className="campo">
-          <span>{t.xl}</span>
-          <input
-            inputMode="decimal"
-            value={b.valores.xl}
-            onChange={(e) => b.cambiar('xl', e.target.value)}
-          />
-        </label>
+        {b.valores.servicio !== 'carga' ? (
+          <label className="campo">
+            <span>{t.xl}</span>
+            <input
+              inputMode="decimal"
+              value={b.valores.xl}
+              onChange={(e) => b.cambiar('xl', e.target.value)}
+            />
+          </label>
+        ) : (
+          // C-CARGA: cada vehículo por su factor sobre la pick-up, y el monto por ayudante.
+          <>
+            {FACTORES_CARGA.map((f) => (
+              <label className="campo" key={f.campo}>
+                <span>
+                  {`${textoVehiculoCarga(f.vehiculo, idioma === 'en' ? 'en' : 'es')?.nombre ?? f.vehiculo}: ${t.vecesPickup}`}
+                </span>
+                <input
+                  inputMode="decimal"
+                  data-testid={`tarifa-${f.campo}`}
+                  value={new Map(Object.entries(b.valores)).get(f.campo) ?? ''}
+                  onChange={(e) => b.cambiar(f.campo, e.target.value)}
+                />
+              </label>
+            ))}
+            <label className="campo">
+              <span>{t.cargoAyudante}</span>
+              <input
+                inputMode="decimal"
+                data-testid="tarifa-cargo-ayudante"
+                value={b.valores.cargoAyudante}
+                onChange={(e) => b.cambiar('cargoAyudante', e.target.value)}
+              />
+            </label>
+          </>
+        )}
         {b.valores.servicio === 'carro' ? (
           <>
             <label className="campo">
@@ -687,7 +771,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             </label>
           </>
         ) : null}
-        {b.valores.servicio !== 'envios' ? (
+        {b.valores.servicio !== 'envios' && b.valores.servicio !== 'carga' ? (
           <label className="campo">
             <span>{t.esperaParada}</span>
             <input
