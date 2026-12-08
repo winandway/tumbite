@@ -101,6 +101,8 @@ export type DocKyc = {
   } | null;
   motivo: string;
   accion: AccionDoc | null;
+  /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
+  pedido?: { venceEn: string; bloquea: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
   vehiculo?: {
@@ -330,6 +332,9 @@ export const T_KYC = {
     } as Record<string, string>,
     enPlazo: (f: string) => `No lo frena: tiene plazo hasta el ${f}`,
     noFrena: 'No lo frena para trabajar',
+    pedidoPlazo: (f: string) => `Sigue trabajando: tiene hasta el ${f} para mandarlo`,
+    pedidoPausa: 'En pausa hasta que lo mande',
+    pedidosArriba: 'Le pedimos de nuevo',
     juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
     ia: 'Lo que vio la comprobación automática',
     comparoCara: 'Comparó la cara con el documento',
@@ -467,6 +472,9 @@ export const T_KYC = {
     } as Record<string, string>,
     enPlazo: (f: string) => `Not blocking: they have until ${f}`,
     noFrena: 'Not blocking them from working',
+    pedidoPlazo: (f: string) => `Still working: they have until ${f} to send it`,
+    pedidoPausa: 'Paused until they send it',
+    pedidosArriba: 'Requested again',
     juntas: 'The ID and the face are approved together: it is one identity check.',
     ia: 'What the automatic check saw',
     comparoCara: 'Compared the face with the ID',
@@ -892,6 +900,7 @@ export function FichaKycSimple({
   if (!f) return <p role="status">{t.cargando}</p>;
   const venceEn = f.plazo.estado === 'en_plazo' ? f.plazo.venceEn : null;
   const tipoVehiculo = f.documentos.find((x) => x.clave === 'vehiculo')?.vehiculo?.tipo ?? null;
+  const pedidos = f.documentos.filter((x) => x.estado === 'pedido');
   return (
     <section className="kyc-simple" data-testid="kyc-simple">
       <LuzTrabajo luz={f.luz} idioma={idioma} />
@@ -902,6 +911,18 @@ export function FichaKycSimple({
       {aviso ? (
         <p className="texto-exito" role="status">
           {aviso}
+        </p>
+      ) : null}
+      {/* C-PEDIDO-A-LA-VISTA: lo que se le pidió de nuevo, arriba y en ámbar, con un salto a su tarjeta. */}
+      {pedidos.length ? (
+        <p className="kyc-pedidos-arriba" data-testid="kyc-pedidos-arriba" role="status">
+          <Insignia tono="pendiente">{t.pedidosArriba}</Insignia>{' '}
+          {pedidos.map((d, i) => (
+            <span key={`${d.clave}-${d.tipoLicencia ?? ''}`}>
+              {i ? ', ' : ''}
+              <a href={`#${anclaDoc(d)}`}>{tituloDoc(d, t, f.pais ?? pais, tipoVehiculo)}</a>
+            </span>
+          ))}
         </p>
       ) : null}
       <h2>{t.documentos}</h2>
@@ -975,12 +996,13 @@ function TarjetaDoc({
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const titulo = tituloDoc(d, t, pais, tipoVehiculo);
+  // C-PEDIDO-A-LA-VISTA: lo pedido de nuevo va SIEMPRE en ámbar (nunca en verde ni en gris).
   const tono =
     d.estado === 'aprobado'
       ? 'hecho'
       : d.estado === 'revision'
         ? 'problema'
-        : d.frena
+        : d.frena || d.estado === 'pedido'
           ? 'pendiente'
           : 'apagado';
   // C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae «Aprobar»; todo lo que tiene foto o ya se
@@ -1013,7 +1035,13 @@ function TarjetaDoc({
           <span className="kyc-doc-quien">{palabra(t.leToca, d.quien)}</span>
         ) : null}
       </div>
-      {d.estado !== 'aprobado' && !d.frena ? (
+      {d.pedido ? (
+        <p className="kyc-doc-pedido" data-testid={`doc-pedido-${d.clave}`}>
+          {d.pedido.bloquea
+            ? t.pedidoPausa
+            : t.pedidoPlazo(fechaSuper(d.pedido.venceEn, idioma, { estilo: 'fecha' }))}
+        </p>
+      ) : d.estado !== 'aprobado' && !d.frena ? (
         <p className="suave">
           {venceEn ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' })) : t.noFrena}
         </p>

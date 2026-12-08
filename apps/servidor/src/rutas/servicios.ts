@@ -18,7 +18,7 @@ import { darRegaloConductorNuevo } from '../saldoConductores';
 import { alActivarseConductor } from '../camila/bienvenida';
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
-import { cumplirPedidos } from '../pedidosReemplazo';
+import { CUMPLE_PEDIDO, cumplirPedidos, pedidosAbiertos } from '../pedidosReemplazo';
 import { esConductorOcupado } from '../operaciones';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -920,12 +920,14 @@ servicios.get('/conductor/vehiculos', async (c) => {
         "SELECT d.id, d.vehiculo_id AS vehiculoId, d.tipo, d.estado, d.motivo, d.vence_en AS venceEn FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id WHERE v.conductor_id = ? AND d.estado != 'reemplazado'",
       )
       .bind(u.id)
-      .all<{ vehiculoId: string }>(),
+      .all<{ vehiculoId: string; tipo: string; estado: string; motivo: string }>(),
     db
       .prepare('SELECT vehiculo_activo_id AS id FROM repartidores WHERE usuario_id = ?')
       .bind(u.id)
       .first<{ id: string | null }>(),
   ]);
+  // C-PEDIDO-A-LA-VISTA: lo que el equipo pidió de nuevo sale «por corregir» en su app.
+  const pedidos = await pedidosAbiertos(db, u.id);
   // C-CARRO-CATEGORIAS: qué pide cada categoría en el país del conductor (para decírselo en su app).
   const requisitos = perfilPasajeros((await paisDelConductor(db, u.id)).pais).carro.categorias;
   return c.json({
@@ -937,10 +939,30 @@ servicios.get('/conductor/vehiculos', async (c) => {
     vehiculos: vehiculos.map((v) => ({
       ...v,
       aceptaMenores: Boolean(v.aceptaMenores),
-      documentos: docs.filter((d) => d.vehiculoId === v.id),
+      documentos: docsConPedidos(
+        docs.filter((d) => d.vehiculoId === v.id),
+        pedidos,
+      ),
     })),
   });
 });
+
+/**
+ * C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard: «al conductor debería salirle que se lo tiene que volver a
+ * enviar») — todos los países. Un documento del vehículo con un pedido abierto le llega a su app como
+ * «rechazado» con el motivo: la app ya publicada enseña «Hay que corregir» y sus botones de subir. Al
+ * subir la foto nueva el pedido se cierra solo (`cumplirPedidos`).
+ */
+export function docsConPedidos<D extends { tipo: string; estado: string; motivo: string }>(
+  docs: D[],
+  pedidos: readonly { clave: string; motivo: string }[],
+): D[] {
+  if (!pedidos.length) return docs;
+  return docs.map((d) => {
+    const p = pedidos.find((x) => (CUMPLE_PEDIDO[x.clave] ?? []).includes(d.tipo));
+    return p && d.estado !== 'pendiente' ? { ...d, estado: 'rechazado', motivo: p.motivo } : d;
+  });
+}
 
 /**
  * C-CARRO-CATEGORIAS (14 nov 2026, todos los países): la categoría de un carro (económico, Comfort o
