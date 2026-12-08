@@ -168,6 +168,7 @@
   <url><loc>https://divoox.com/docs/drivers/driver-balance</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/zone-price-list</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/cash-out-with-a-divoox-agent</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/withdraw-to-mobile-payment</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/top-up-with-a-divoox-agent</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/divoox-gift-trips</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/destination-mode</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
@@ -257,6 +258,7 @@
   <url><loc>https://divoox.com/docs/business/zone-manager-support-and-safety</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-promotional-balance</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/zone-manager-sign-agreement</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/business/zone-manager-withdrawals</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/flex-recipient-location</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/flex-cash-on-delivery</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/business/flex-pickup-point</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
@@ -522,6 +524,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/driver-balance</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/zone-price-list</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/cash-out-with-a-divoox-agent</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/withdraw-to-mobile-payment</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/top-up-with-a-divoox-agent</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/divoox-gift-trips</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/destination-mode</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
@@ -611,6 +614,7 @@
   <url><loc>https://divoox.com/es/docs/business/zone-manager-support-and-safety</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-promotional-balance</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/zone-manager-sign-agreement</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/business/zone-manager-withdrawals</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/flex-recipient-location</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/flex-cash-on-delivery</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/business/flex-pickup-point</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
