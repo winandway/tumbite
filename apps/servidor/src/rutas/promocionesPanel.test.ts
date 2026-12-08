@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { CLAVES_FIN_BONO, bonoCerradoPara } from '../finBono';
 import { regaloDeBienvenidaHoy } from '../camila/cerebro';
+import { asegurarEsquema, reiniciarEsquema } from '../esquema';
+import { CLAVE_PROMO, leerPromo } from '../promoCarreras';
+import { CLAVE_REGALO_TODAS, leerRegaloTodas } from '../regaloTodas';
 
 /**
  * C-PROMOCIONES-PANEL (8 dic 2026, orden de Richard) — todos los países. El superadmin decide desde
@@ -96,5 +99,48 @@ describe('C-PROMOCIONES-PANEL', () => {
       (await m.llamar('GET', '/datos/admin/regalos-divoox/promociones', undefined, cliente.token))
         .estado,
     ).toBe(403);
+  });
+
+  it('lo apagado en producción el 8 dic sigue apagado al publicar: ni la migración ni la fábrica lo encienden', async () => {
+    const { m, admin } = await escenario();
+    // Los valores exactos que Soporte dejó en producción por orden de Richard (8 dic 2026, 20:17 UTC).
+    const corte = '2026-12-08 20:17:16';
+    const promo = {
+      activa: false,
+      desde: '2026-12-01 00:00:00',
+      hasta: '2026-12-31 23:59:59',
+      carreras: 10,
+      monto: 500,
+      tope: 100,
+      pais: 'VE',
+      vigenciaDias: 30,
+    };
+    await m.DB.batch(
+      [
+        [CLAVE_REGALO_TODAS, JSON.stringify({ activo: false, monto: 500, presupuesto: 0 })],
+        [CLAVE_PROMO, JSON.stringify(promo)],
+        [CLAVES_FIN_BONO.clientes, corte],
+        ['bono_bienvenida_gracia_hasta', corte],
+      ].map(([k, v]) =>
+        m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)').bind(k, v),
+      ),
+    );
+    // Una publicación nueva vuelve a correr todo el esquema y sus migraciones.
+    reiniciarEsquema();
+    await asegurarEsquema(m.DB);
+    expect((await leerRegaloTodas(m.DB)).activo).toBe(false);
+    expect((await leerPromo(m.DB))?.activa).toBe(false);
+    expect(await bonoCerradoPara(m.DB, 'clientes', '2026-12-08 21:00:00')).toBe('bono_terminado');
+    const r = await m.llamar(
+      'GET',
+      '/datos/admin/regalos-divoox/promociones',
+      undefined,
+      admin.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(r.datos.cortes.clientes).toMatchObject({ fin: corte, gracia: corte });
+    // La web ya no anuncia el regalo.
+    const pub = await m.llamar('GET', '/datos/publico');
+    expect(JSON.stringify(pub.datos)).not.toMatch(/2026-12-12/);
   });
 });

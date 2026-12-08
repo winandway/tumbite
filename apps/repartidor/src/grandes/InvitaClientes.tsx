@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Linking, Share, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
-import { Boton, C, CodigoQR, Text, URL_SERVIDOR } from '@tumbite/movil';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  enIdiomaDireccion,
+  formatearMonto,
+} from '@tumbite/compartido';
+import { Boton, C, CodigoQR, Text, URL_SERVIDOR, abrirPagina } from '@tumbite/movil';
 
 /**
  * C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026, orden de Richard) — todos los países, Venezuela primero.
@@ -168,11 +175,11 @@ export function InvitaClientes({
         <CodigoQR texto={datos.enlace} numero={datos.codigo} tamano={180} />
         <Boton
           texto={t.whatsapp}
-          alTocar={() =>
-            void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensaje)}`).catch(() =>
-              Share.share({ message: mensaje }),
-            )
-          }
+          alTocar={() => {
+            // C-REFERIDOS-CLIENTES-CONDUCTOR: WhatsApp, sin costo para Divoox (cero SMS).
+            const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+            void Linking.openURL(url).catch(() => Share.share({ message: mensaje }));
+          }}
         />
         <Boton
           texto={t.compartir}
@@ -202,7 +209,9 @@ export function InvitaClientes({
           testID="invita-clientes-terminos"
           style={{ color: C.secundario, fontWeight: '700', textDecorationLine: 'underline' }}
           onPress={() =>
-            void Linking.openURL(`${URL_SERVIDOR}/docs/drivers/invite-your-riders`).catch(() => {})
+            abrirPagina(
+              `${URL_SERVIDOR}${enIdiomaDireccion('/docs/drivers/invite-your-riders', idioma)}`,
+            )
           }
         >
           {t.terminos}

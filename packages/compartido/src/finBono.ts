@@ -5,10 +5,14 @@
  * decir, el 12 dic a las 04:00 UTC. Una sola pieza: el servidor corta la entrega y la web, Camila y los
  * videos dejan de anunciarlo solos a esa hora. Lo ya prometido a las cuentas de antes se respeta
  * (con un plazo que decide Richard: `bono_bienvenida_gracia_hasta` en la configuración del servidor).
+ *
+ * 8 dic 2026 (Richard): el regalo se apagó ese día a las 20:17:16 UTC (Soporte lo dejó así en la
+ * configuración de producción). La fecha de fábrica es ese corte real, para que ninguna pantalla lo
+ * anuncie mientras carga o si no llega la fecha del servidor (antes era el 12 dic 04:00 UTC).
  */
-export const FIN_BONO_BIENVENIDA = '2026-12-12T04:00:00Z';
+export const FIN_BONO_BIENVENIDA = '2026-12-08T20:17:16Z';
 /** La misma hora en el formato de la base (UTC, «AAAA-MM-DD HH:MM:SS»). */
-export const FIN_BONO_BIENVENIDA_SQL = '2026-12-12 04:00:00';
+export const FIN_BONO_BIENVENIDA_SQL = '2026-12-08 20:17:16';
 
 /**
  * ¿Todavía se anuncia y se da el regalo de bienvenida a las cuentas nuevas? C-PROMOCIONES-PANEL: la

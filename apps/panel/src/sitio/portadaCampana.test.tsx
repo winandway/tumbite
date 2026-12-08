@@ -169,10 +169,10 @@ describe('C-FIN-BONO-12DIC: la portada deja de anunciar los 5 US$ sola', () => {
   for (const idioma of IDIOMAS)
     it(`(${idioma}) desde el 12 dic a las 00:00 de Venezuela, sin la sección del regalo ni su pregunta`, () => {
       const antes = texto(
-        renderToString(<Landing idioma={idioma} ahora={new Date('2026-12-12T03:59:59Z')} />),
+        renderToString(<Landing idioma={idioma} ahora={new Date('2026-12-08T20:17:15Z')} />),
       );
       const despues = renderToString(
-        <Landing idioma={idioma} ahora={new Date('2026-12-12T04:00:01Z')} />,
+        <Landing idioma={idioma} ahora={new Date('2026-12-08T20:17:17Z')} />,
       );
       expect(antes).toMatch(idioma === 'es' ? /5 US\$/ : /\$5/);
       expect(despues).not.toContain('data-testid="bienvenida"');

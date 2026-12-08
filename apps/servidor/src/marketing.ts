@@ -30,6 +30,8 @@ export type Plantilla = {
 };
 
 /**
+ * 8 dic 2026 (Richard): sin plantillas del regalo de bienvenida de $5 (el regalo terminó; ningún aviso
+ * lo vuelve a prometer).
  * Las plantillas de fábrica: cortas, en español y en inglés, sin emojis y sin fechas fijas (una
  * fecha escrita envejece y se manda equivocada). El único dato variable es {ciudad}.
  */
@@ -68,30 +70,6 @@ export const PLANTILLAS_BASE: readonly Plantilla[] = [
     cuerpoEn: 'There are rides available in {ciudad}. Request yours and arrive in minutes.',
     cuandoEs: 'Ciudades donde el servicio de moto ya está encendido.',
     cuandoEn: 'Cities where the motorcycle service is already on.',
-  },
-  {
-    id: 'cli-regalo-5',
-    nombre: 'Regalo de bienvenida de $5',
-    publico: 'clientes',
-    tituloEs: 'Tu regalo de $5 está listo',
-    cuerpoEs: 'Tienes $5 de regalo para tu primer viaje. Ya puedes usarlos en la app.',
-    tituloEn: 'Your $5 gift is ready',
-    cuerpoEn: 'You have a $5 gift for your first ride. You can use it in the app now.',
-    cuandoEs: 'Solo si el regalo de bienvenida está activo para esas personas.',
-    cuandoEn: 'Only when the welcome gift is active for those people.',
-  },
-  {
-    id: 'cli-regalo-5-dias',
-    nombre: 'Regalo de $5 por 5 días',
-    publico: 'clientes',
-    tituloEs: 'Tu regalo de $5 vence pronto',
-    cuerpoEs:
-      'Tienes $5 de regalo y 5 días para usarlos en tu primer viaje. Pide ahora desde la app.',
-    tituloEn: 'Your $5 gift expires soon',
-    cuerpoEn:
-      'You have a $5 gift and 5 days to use it on your first ride. Request it now in the app.',
-    cuandoEs: 'Solo si esos clientes tienen el regalo de $5 con vencimiento de 5 días.',
-    cuandoEn: 'Only if those customers have the $5 gift with a 5-day expiry.',
   },
   {
     id: 'cli-prueba-ciudad',

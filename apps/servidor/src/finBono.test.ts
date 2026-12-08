@@ -20,8 +20,8 @@ import { CLAVES_FIN_BONO, CLAVE_GRACIA_BONO, corteBono, motivoFinBono } from './
  * recibe el regalo de bienvenida, por ningún camino. Lo prometido a las de antes se respeta (con el
  * plazo de gracia que decida Richard).
  */
-const ANTES = '2026-12-12 03:59:59';
-const DESPUES = '2026-12-12 04:00:01';
+const ANTES = '2026-12-08 20:17:15';
+const DESPUES = '2026-12-08 20:17:17';
 
 /** Un mundo con la fecha de fin de FÁBRICA (el mundo de pruebas la mueve lejos para las demás). */
 function mundoConCorte() {
@@ -99,7 +99,7 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
     expect(await bonoBienvenidaDe(m.DB, sigue.id)).toMatchObject({ estado: 'entregado' });
     // Cuando Richard decida, se pone su fecha y listo (sin publicar).
     await m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
-      .bind(CLAVES_FIN_BONO.conductores, '2026-12-12 04:00:00')
+      .bind(CLAVES_FIN_BONO.conductores, '2026-12-08 20:17:16')
       .run();
     const antes = await conductor('Elena Antes', ANTES);
     const despues = await conductor('Mario Despues', DESPUES);
@@ -141,11 +141,11 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
       .bind(CLAVE_GRACIA_BONO, '2026-12-19 04:00:00')
       .run();
     const corte = await corteBono(m.DB, 'clientes');
-    expect(corte).toEqual({ fin: '2026-12-12 04:00:00', gracia: '2026-12-19 04:00:00' });
+    expect(corte).toEqual({ fin: '2026-12-08 20:17:16', gracia: '2026-12-19 04:00:00' });
     expect(motivoFinBono(ANTES, corte, new Date('2026-12-15T12:00:00Z'))).toBeNull();
     expect(motivoFinBono(ANTES, corte, new Date('2026-12-20T12:00:00Z'))).toBe('plazo_vencido');
     expect(
-      motivoFinBono(DESPUES, { ...corte, gracia: null }, new Date('2026-12-12T05:00:00Z')),
+      motivoFinBono(DESPUES, { ...corte, gracia: null }, new Date('2026-12-08T21:00:00Z')),
     ).toBe('bono_terminado');
     // Con el plazo ya pasado (en el reloj real de la prueba, después del 19 dic no llegaría).
     await m.DB.prepare('UPDATE config SET valor = ? WHERE clave = ?')
@@ -167,17 +167,17 @@ describe('C-FIN-BONO-12DIC · el regalo de bienvenida termina el 12 dic a las 00
   });
 
   it('Camila lo dice según la hora: antes, que termina el 12; después, que terminó', () => {
-    expect(regaloDeBienvenidaHoy(new Date('2026-12-12T03:59:59Z'))).toMatch(
-      /hasta el 12 de diciembre/,
+    expect(regaloDeBienvenidaHoy(new Date('2026-12-08T20:17:15Z'))).toMatch(
+      /hasta el 8 de diciembre/,
     );
-    expect(regaloDeBienvenidaHoy(new Date('2026-12-12T04:00:01Z'))).toMatch(
-      /TERMINÓ el 12 de diciembre/,
+    expect(regaloDeBienvenidaHoy(new Date('2026-12-08T20:17:17Z'))).toMatch(
+      /TERMINÓ el 8 de diciembre/,
     );
   });
 
   it('la configuración: clientes con el 12 dic de fábrica; conductores y comercios sin corte', async () => {
     const m = mundoConCorte();
-    expect(await corteBono(m.DB, 'clientes')).toEqual({ fin: '2026-12-12 04:00:00', gracia: null });
+    expect(await corteBono(m.DB, 'clientes')).toEqual({ fin: '2026-12-08 20:17:16', gracia: null });
     expect(await corteBono(m.DB, 'conductores')).toEqual({ fin: null, gracia: null });
     expect(await corteBono(m.DB, 'comercios')).toEqual({ fin: null, gracia: null });
     // Un valor vacío en clientes apaga el corte (por si Richard lo pospone).

@@ -682,7 +682,7 @@ const es: SeccionDocs[] = [
         resumen:
           'Divoox te puede regalar parte de tu viaje, envío o pedido. Agrega el código en la app una sola vez: se aplica solo y pagas en mano únicamente la diferencia. El regalo lo paga Divoox, no tu conductor.',
         explicacion: [
-          'Un regalo de Divoox es un código (por ejemplo, el que te comparte Divoox al llegar a tu ciudad) o un regalo de bienvenida que se aplica solo en tu primer viaje o pedido, sin escribir nada.',
+          'Un regalo de Divoox es un código (por ejemplo, el que te comparte Divoox al llegar a tu ciudad) o un saldo de regalo que ya tienes en tu cuenta y que se aplica solo, sin escribir nada.',
           'Para agregar un código: en Moto, Carro o Envíos, toca «Ver precio» y luego «¿Tienes un código de regalo?». Escríbelo y toca «Agregar». El código queda en tu cuenta y el precio se vuelve a calcular.',
           'Con el regalo aplicado verás el precio de siempre tachado, el regalo en verde y la línea «Pagas en mano» con lo que de verdad le pagas al conductor. Si el regalo cubre todo, dice «Gratis».',
           'En la comida pasa lo mismo: al pagar en efectivo o por transferencia al repartidor, el carrito aplica tu regalo solo y lo muestra como «Regalo de Divoox». También puedes escribir el código en la casilla de cupón.',
@@ -6970,7 +6970,7 @@ const en: SeccionDocs[] = [
         resumen:
           'Divoox can gift you part of your ride, delivery or order. Add the code in the app once: it applies on its own and you pay in person only the difference. Divoox pays the gift, not your driver.',
         explicacion: [
-          'A Divoox gift is a code (for example, one Divoox shares when it arrives in your city) or a welcome gift that applies on its own on your first ride or order, without typing anything.',
+          'A Divoox gift is a code (for example, one Divoox shares when it arrives in your city) or gift balance you already have in your account, which applies on its own without typing anything.',
           'To add a code: in Moto, Car or Deliveries, tap “See price” and then “Have a gift code?”. Type it and tap “Add”. The code is saved to your account and the price is calculated again.',
           'With the gift applied you see the usual price crossed out, the gift in green and the “You pay in person” line with what you actually pay your driver. If the gift covers everything, it says “Free.”',
           'Food works the same way: when you pay the courier in cash, the cart applies your gift on its own and shows it as “Divoox gift.” You can also type the code in the coupon field.',
