@@ -5,6 +5,7 @@ import { App } from '../../App';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOCS } from './guias';
+import { INDICE_MANUAL_GERENTE } from './manualGerente';
 import { datosDeCaptura } from './lupaVisor';
 import MEDIDAS from './capturasMedidas.json';
 
@@ -28,7 +29,7 @@ describe('Docs', { timeout: 30_000 }, () => {
     render(<App />);
     const indice = screen.getByTestId('docs-indice');
     const enlaces = [...indice.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(enlaces).toHaveLength(13);
+    expect(enlaces).toHaveLength(INDICE_MANUAL_GERENTE.length);
     expect(enlaces[0]).toBe('/docs/business/zone-manager');
     expect(enlaces).toContain('/docs/business/zone-manager-sell-balance');
     expect(enlaces).toContain('/docs/drivers/invite-drivers-and-teams');
