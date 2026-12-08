@@ -76,10 +76,10 @@ describe('C-REDISENO-DRIVER: las pantallas clave usan las piezas nuevas', () => 
       ])
         expect(o, `${archivo.join('/')}: ${pieza}`).toContain(pieza);
     }
-    // Envíos en azul petróleo.
-    expect(leer('viajes', 'OfertaViaje.tsx')).toMatch(
-      /variante=\{oferta\.servicioId === 'envios' \? 'petroleo' : 'negro'\}/,
-    );
+    // Envíos (y Carga, que es logística: C-CARGA) en azul petróleo.
+    const oferta = leer('viajes', 'OfertaViaje.tsx');
+    expect(oferta).toMatch(/variante=\{esEnvio \? 'petroleo' : 'negro'\}/);
+    expect(oferta).toContain('const esEnvio = esServicioConEnvio(oferta.servicioId);');
   });
 
   it('el viaje en curso: etiqueta, barra de tres pasos y título del paso; el cierre con el círculo verde', () => {

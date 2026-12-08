@@ -1,4 +1,5 @@
 import { formatearMonto } from '@tumbite/compartido';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
 import { tieneAvisosDriver, whatsappAlConductor } from './unViajeUnConductor';
@@ -339,7 +340,7 @@ export async function avisarPasoViaje(
     // C-VIAJE-PROGRAMADO: el programado sin conductor ya tiene su propio aviso.
     if (paso === 'sin_conductor' && f.programado_para) return;
     const datos: DatosAvisoViaje = {
-      envio: f.servicio_id === 'envios',
+      envio: esServicioDeEnvio(f.servicio_id),
       conductor: primerNombre(f.nombre),
       vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
       placa: f.placa ?? '',

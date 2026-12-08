@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { ErrorApi, enIdioma, formatearMonto, textoVehiculoCarga } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 import { CancelacionesConductor } from './CancelacionesConductor';
 
@@ -39,10 +39,13 @@ const T = {
     olvidados: 'Objetos olvidados en tu vehículo',
     olvidadosAyuda:
       'Guárdalo en un lugar seguro. Nuestro equipo te escribe para coordinar la devolución.',
-    servicios: { moto: 'Moto', carro: 'Carro', carro_xl: 'Camioneta', envios: 'Envío' } as Record<
-      string,
-      string
-    >,
+    servicios: {
+      moto: 'Moto',
+      carro: 'Carro',
+      carro_xl: 'Camioneta',
+      envios: 'Envío',
+      carga: 'Carga',
+    } as Record<string, string>,
     estados: {
       terminado: 'Terminado',
       cancelado: 'Cancelado',
@@ -69,10 +72,13 @@ const T = {
     verMas: 'See more rides',
     olvidados: 'Items left in your vehicle',
     olvidadosAyuda: 'Keep it somewhere safe. Our team will contact you to arrange the return.',
-    servicios: { moto: 'Moto', carro: 'Car', carro_xl: 'SUV', envios: 'Delivery' } as Record<
-      string,
-      string
-    >,
+    servicios: {
+      moto: 'Moto',
+      carro: 'Car',
+      carro_xl: 'SUV',
+      envios: 'Delivery',
+      carga: 'Cargo',
+    } as Record<string, string>,
     estados: {
       terminado: 'Completed',
       cancelado: 'Canceled',
@@ -138,8 +144,18 @@ export function MisViajesConductor() {
       .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
   }
 
-  const nombre = (f: Fila) =>
-    de(t.servicios, f.servicio === 'carro' && f.categoria === 'xl' ? 'carro_xl' : f.servicio);
+  const nombre = (f: Fila) => {
+    // C-CARGA: la carga dice con qué vehículo fue («Carga · Camión 350»).
+    const vehiculo =
+      f.servicio === 'carga' && f.categoria
+        ? textoVehiculoCarga(f.categoria, idioma === 'en' ? 'en' : 'es')
+        : null;
+    const base = de(
+      t.servicios,
+      f.servicio === 'carro' && f.categoria === 'xl' ? 'carro_xl' : f.servicio,
+    );
+    return vehiculo ? `${base} · ${vehiculo.nombre}` : base;
+  };
   return (
     <View style={{ gap: 8, paddingVertical: 8 }} testID="mis-viajes-conductor">
       <Text style={{ fontSize: 18, fontWeight: '800', color: C.secundario }}>{t.titulo}</Text>

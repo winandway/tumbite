@@ -51,7 +51,7 @@ describe('C-CARRO-VIAJE-PASAJERO: el pasajero ve lo de su servicio', () => {
       expect(textos).toContain(boton);
     expect(s).toMatch(/t\.pedirCarro\b/);
     expect(s).toMatch(
-      /servicio === 'carro' \? t\.avisoCarro : servicio === 'envios' \? t\.avisoEnvio : t\.casco/,
+      /servicio === 'carro'\s*\?\s*t\.avisoCarro\s*:\s*esCarga\s*\?\s*tc\.aviso\s*:\s*servicio === 'envios'\s*\?\s*t\.avisoEnvio\s*:\s*t\.casco/,
     );
   });
 

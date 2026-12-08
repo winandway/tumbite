@@ -1470,6 +1470,7 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('carro',    'viaje_pasajero',  'Carro',    'Car',      'Viajes en carro a donde necesites.',           'Car rides wherever you need to go.',        'servicio-carro',    30, 'proximamente', 1),
   ('mercado',  'compra_encargo',  'Mercado',  'Grocery',  'El mercado de la semana, sin salir de casa.',  'Your weekly groceries, without leaving home.', 'servicio-mercado', 40, 'proximamente', 0),
   ('envios',   'envio_paquete',   'Envíos',   'Delivery', 'Envía paquetes por la ciudad.',                'Send packages across town.',                'servicio-envios',   50, 'proximamente', 0),
+  ('carga',    'envio_paquete',   'Carga y mudanzas', 'Cargo & moving', 'Pick-up, van o camión, con ayudantes si los necesitas.', 'Pickup, van or truck, with helpers if you need them.', 'servicio-carga', 55, 'proximamente', 0),
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('mas',      'enlace',          'Más',      'More',     'Todo lo que viene en Divoox.',                 'Everything coming to Divoox.',             'servicio-mas',      80, 'proximamente', 0);
@@ -1488,6 +1489,7 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('carro', 'carro'),
   ('mercado', 'carro'), ('mercado', 'moto'), ('mercado', 'scooter'), ('mercado', 'bicicleta'),
   ('envios', 'carro'), ('envios', 'moto'), ('envios', 'scooter'), ('envios', 'bicicleta'),
+  ('carga', 'carro'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta');
 
@@ -1502,6 +1504,7 @@ INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) 
   ('carro', 'inspeccion_vehiculo', 1),
   ('mercado', 'identidad', 1), ('mercado', 'antecedentes', 1),
   ('envios', 'identidad', 1), ('envios', 'antecedentes', 1),
+  ('carga', 'identidad', 1), ('carga', 'antecedentes', 1),
   ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1);
 
 INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, requisito) VALUES
@@ -1514,6 +1517,7 @@ INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, 
   ('licores', 'carro', 'licencia'), ('licores', 'carro', 'seguro_vehiculo'),
   ('licores', 'moto', 'licencia_moto'), ('licores', 'moto', 'seguro_vehiculo'),
   ('envios', 'carro', 'licencia'), ('envios', 'carro', 'seguro_vehiculo'),
+  ('carga', 'carro', 'licencia'), ('carga', 'carro', 'seguro_vehiculo'),
   ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo');
 
 -- Una ciudad nueva nace con todo el catálogo «próximamente» y con Comida abierta si la ciudad

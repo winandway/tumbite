@@ -1,4 +1,4 @@
-import type { Idioma } from '@tumbite/compartido';
+import { type Idioma, carroceriaHaceCarga, carroceriaRecibePasajeros } from '@tumbite/compartido';
 import { textosServicios } from './textos';
 
 /**
@@ -6,7 +6,8 @@ import { textosServicios } from './textos';
  * servicios del Driver a partir de lo que manda el servidor (`/datos/conductor/panel-servicios`).
  * Sin React para probarlo en node.
  */
-export type ServicioId = 'comida' | 'envios' | 'moto' | 'carro';
+/** C-CARGA (8 dic 2026): «carga» es Carga y mudanzas (pick-up, van y camiones). */
+export type ServicioId = 'comida' | 'envios' | 'moto' | 'carro' | 'carga';
 export type EstadoTarjetaServidor =
   | 'conectado'
   | 'en_pausa'
@@ -46,9 +47,10 @@ export type PanelServicios = {
 /** Ícono (Ionicons, de línea) de cada servicio. */
 export function iconoServicio(
   id: string,
-): 'bag-handle-outline' | 'cube-outline' | 'speedometer-outline' | 'car-outline' {
+): 'bag-handle-outline' | 'cube-outline' | 'speedometer-outline' | 'car-outline' | 'bus-outline' {
   // C-ICONOS-SERVICIO: en pantalla va el dibujo del cliente (IconoServicio); esto es el respaldo.
   if (id === 'comida') return 'bag-handle-outline';
+  if (id === 'carga') return 'bus-outline';
   if (id === 'moto') return 'speedometer-outline';
   if (id === 'carro') return 'car-outline';
   return 'cube-outline';
@@ -82,6 +84,9 @@ export function detalleServicio(s: ServicioPanel, idioma: Idioma): string {
     case 'en_revision':
       if (s.motivo === 'actualizar_app') return t.actualizarApp;
       if (s.cambiarA) return t.usaTuVehiculo(s.cambiarA.nombre || t.tuOtroVehiculo);
+      // C-CARGA: Carga se hace con pick-up, van o camión; con un auto se dice qué falta.
+      if (s.servicioId === 'carga' && s.motivo === 'vehiculo_incompatible')
+        return t.necesitaVehiculoCarga;
       if (s.requisitosFaltantes.length) return t.faltan(s.requisitosFaltantes.length);
       return t.enRevision;
     default:
@@ -148,7 +153,8 @@ const ORDEN: Record<EstadoTarjetaServidor, number> = {
   agregar: 6,
 };
 // Tramo 1 (registro real, 23 nov 2026): los viajes con pasajero primero (el trabajo del Motodriver).
-const ORDEN_SERVICIO = ['moto', 'carro', 'comida', 'envios'];
+// C-CARGA: Carga y mudanzas va justo después de Carro (es el trabajo del que tiene camión).
+const ORDEN_SERVICIO = ['moto', 'carro', 'carga', 'comida', 'envios'];
 export function ordenarServicios(servicios: ServicioPanel[]): ServicioPanel[] {
   const rango = (s: ServicioPanel) => new Map(Object.entries(ORDEN)).get(s.estado) ?? 9;
   const lugar = (s: ServicioPanel) => {
@@ -156,6 +162,27 @@ export function ordenarServicios(servicios: ServicioPanel[]): ServicioPanel[] {
     return i < 0 ? 9 : i;
   };
   return [...servicios].sort((a, b) => rango(a) - rango(b) || lugar(a) - lugar(b));
+}
+
+/**
+ * C-CARGA (8 dic 2026): para qué servicios sirve un vehículo, en el orden de la lista. Una moto: sus
+ * viajes, Comida y Envíos. Un carro: Carro si lleva pasajeros (auto, camioneta, van, pick-up doble
+ * cabina), Carga si es de carga (pick-up, van, camiones), Comida y Envíos. Lo demás, Comida y Envíos.
+ */
+export function serviciosDelVehiculo(
+  servicios: ServicioPanel[],
+  tipo: string,
+  carroceria?: string | null,
+): ServicioPanel[] {
+  const sirve = (id: string) => {
+    if (id === 'comida' || id === 'envios') return true;
+    if (tipo === 'moto') return id === 'moto';
+    if (tipo !== 'carro') return false;
+    if (id === 'carro') return carroceriaRecibePasajeros(carroceria);
+    if (id === 'carga') return carroceriaHaceCarga(carroceria);
+    return false;
+  };
+  return ordenarServicios(servicios).filter((s) => sirve(s.servicioId));
 }
 
 /** ¿Hay algo aprobado que se pueda conectar (para el botón grande «Conectarme»)? */

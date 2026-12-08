@@ -2,59 +2,105 @@ import type { Idioma } from '@tumbite/compartido';
 import type { Guia } from './guias';
 
 /**
- * C-CARGA-SE-VE (7 dic 2026, orden de Richard) — todos los países. Guía del pasajero: los vehículos de
- * carga se ven al pedir Moto o Carro; todavía no se piden y se puede pedir el aviso.
+ * C-CARGA (8 dic 2026, orden de Richard: «que quede funcional») — todos los países donde Carga esté
+ * abierta. Guía del cliente: pedir una pick-up, una van o un camión, con ayudantes, desde la app.
+ * Capturas reales del recorrido (e2e/recorrido/carga.spec.ts), sin ciudades ni datos reales.
  */
-// La hoja de aviso no se fotografía: su titular no va en Docs (C-TEXTOS-PUBLICOS).
-const foto = (i: Idioma, alt: string, pie: string) => [
-  { src: `/docs/recorrido-carga-fila-v1-${i}.webp`, alt, pie },
-];
+const foto = (i: Idioma, n: string, alt: string, pie: string) => ({
+  src: `/docs/recorrido-pasos-carga-${n}-${i}.webp`,
+  alt,
+  pie,
+});
 
 export const GUIA_CARGA: { es: Guia; en: Guia } = {
   es: {
     id: 'cargo-and-moving',
-    titulo: 'Carga y mudanzas: pide que te avisemos',
+    titulo: 'Carga y mudanzas: pide una pick-up, una van o un camión',
     resumen:
-      'Al pedir Moto o Carro ves la pick-up, la van y los camiones. Tocas el que te interesa y te avisamos cuando llegue a tu zona.',
+      'Eliges el vehículo según lo que llevas, sumas ayudantes si hace falta y ves el precio antes de pedir. Un conductor con ese vehículo, o uno más grande, va por tu carga.',
     explicacion: [
-      'En la pantalla de Moto y de Carro, debajo del tipo de viaje, está la fila «Carga y mudanzas»: pick-up, van, camión 350, camión cava y camión de mudanza.',
-      'Al tocar uno ves el aviso de que todavía no está en tu zona. No se cobra nada y no se pide ningún viaje.',
-      'Si tocas «Avísame cuando llegue», guardamos tu interés con la zona donde estás. Necesitas tener tu cuenta abierta.',
+      'Abre Carro o Moto y baja hasta la fila «Carga y mudanzas». Toca el vehículo que necesitas: pick-up, van, camión 350, camión cava o camión de mudanza.',
+      'Primero marcas dónde se recoge y adónde va la carga.',
+      'Luego eliges el vehículo. Cada uno muestra cuánto carga y su precio para tu trayecto. Si necesitas manos para subir y bajar las cosas, suma hasta tres ayudantes; cada uno tiene un precio fijo que ves antes de pedir.',
+      'Escribe qué llevas, confirma que no es nada prohibido y di quién lo recibe. Al recoger, el conductor toma una foto de la carga; al entregar, quien recibe dicta el código de cuatro números.',
+      'Si en tu zona todavía no hay Carga, al tocar el vehículo puedes pedir que te avisemos cuando llegue.',
     ],
-    capturas: foto(
-      'es',
-      'La pantalla de Carro con la fila «Carga y mudanzas»: pick-up, van y camiones.',
-      'Desliza la fila para ver todos los vehículos.',
-    ),
-    preguntas: ['¿Divoox tiene camiones o mudanzas?', '¿Cómo pido un flete?'],
+    capturas: [
+      foto(
+        'es',
+        '1',
+        'Primer paso: dónde se recoge y adónde va la carga.',
+        'Marca la recogida y el destino.',
+      ),
+      foto(
+        'es',
+        '2',
+        'Segundo paso: los vehículos con su precio y los ayudantes.',
+        'Elige el vehículo y cuántos ayudantes necesitas.',
+      ),
+      foto(
+        'es',
+        '3',
+        'Último paso: el precio total y la forma de pago.',
+        'Revisa el precio y pide.',
+      ),
+    ],
+    preguntas: [
+      '¿Divoox tiene camiones o mudanzas?',
+      '¿Cómo pido un flete?',
+      '¿Cuánto cuesta un ayudante?',
+    ],
     pasos: [
-      'Abre Carro o Moto.',
-      'Baja hasta «Carga y mudanzas» y desliza la fila.',
-      'Toca el vehículo que necesitas.',
-      'Toca «Avísame cuando llegue».',
+      'Abre Carro o Moto y toca un vehículo de «Carga y mudanzas».',
+      'Marca la recogida y el destino.',
+      'Elige el vehículo y suma los ayudantes que necesites.',
+      'Escribe qué llevas y quién lo recibe.',
+      'Revisa el precio y toca pedir.',
     ],
   },
   en: {
     id: 'cargo-and-moving',
-    titulo: 'Cargo and moving: ask us to notify you',
+    titulo: 'Cargo and moving: request a pickup, a van or a truck',
     resumen:
-      'When you request a Moto or a Car you can see the pickup, the van and the trucks. Tap the one you need and we will let you know when it reaches your area.',
+      'Choose the vehicle that fits what you are moving, add helpers if you need them and see the price before you request. A driver with that vehicle, or a bigger one, picks up your load.',
     explicacion: [
-      'On the Moto and Car screens, below the ride type, you will find the “Cargo and moving” row: pickup, cargo van, stake truck, box truck and moving truck.',
-      'Tapping one tells you it is not available in your area yet. Nothing is charged and no ride is requested.',
-      'If you tap “Notify me when it arrives”, we save your interest along with the area you are in. You need to be signed in.',
+      'Open Car or Moto and scroll to the “Cargo and moving” row. Tap the vehicle you need: pickup, cargo van, stake truck, box truck or moving truck.',
+      'First, set where the load is picked up and where it goes.',
+      'Then choose the vehicle. Each one shows how much it carries and its price for your trip. If you need a hand loading and unloading, add up to three helpers; each has a fixed price you see before you request.',
+      'Tell us what you are moving, confirm it is nothing prohibited and say who receives it. At pickup the driver takes a photo of the load; at drop-off the recipient reads out the four-digit code.',
+      'If Cargo is not in your area yet, tap the vehicle and ask us to notify you when it arrives.',
     ],
-    capturas: foto(
-      'en',
-      'The Car screen with the “Cargo and moving” row: pickup, van and trucks.',
-      'Swipe the row to see every vehicle.',
-    ),
-    preguntas: ['Does Divoox offer trucks or moving?', 'How do I request a cargo ride?'],
+    capturas: [
+      foto(
+        'en',
+        '1',
+        'Step one: where the load is picked up and where it goes.',
+        'Set pickup and drop-off.',
+      ),
+      foto(
+        'en',
+        '2',
+        'Step two: the vehicles with their prices, and the helpers.',
+        'Choose the vehicle and how many helpers you need.',
+      ),
+      foto(
+        'en',
+        '3',
+        'Last step: the total price and how you pay.',
+        'Check the price and request.',
+      ),
+    ],
+    preguntas: [
+      'Does Divoox offer trucks or moving?',
+      'How do I request a cargo ride?',
+      'How much does a helper cost?',
+    ],
     pasos: [
-      'Open Car or Moto.',
-      'Scroll to “Cargo and moving” and swipe the row.',
-      'Tap the vehicle you need.',
-      'Tap “Notify me when it arrives”.',
+      'Open Car or Moto and tap a vehicle in “Cargo and moving”.',
+      'Set pickup and drop-off.',
+      'Choose the vehicle and add the helpers you need.',
+      'Tell us what you are moving and who receives it.',
+      'Check the price and tap request.',
     ],
   },
 };

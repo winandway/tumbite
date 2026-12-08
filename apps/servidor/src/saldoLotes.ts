@@ -592,3 +592,45 @@ export async function avisarVencimientos(env: Env | undefined, db: D1Database) {
   }
   return avisos;
 }
+
+/**
+ * C-BONO-PASA-A-CONDUCTOR (7 dic 2026, Richard: «ya intentamos cargarle esos $5 de bono y no se
+ * puede»): el regalo de bienvenida que la cuenta recibió como CLIENTE y que sigue INTACTO (ni usado,
+ * ni vencido, ni cerrado). Si se hace conductor, ese regalo no se pierde ni se duplica: pasa a su
+ * saldo de conductor (se cierra en el Saldo Divoox en el mismo lote en que entra el bono).
+ */
+export const loteClienteIntacto = (id: string) =>
+  `(SELECT l.id FROM saldo_cliente_lotes l WHERE l.cliente_id = ${id} AND l.origen = 'bienvenida'
+       AND l.restante > 0 AND l.restante = l.monto_inicial AND l.vencido = 0
+       AND (l.vence_en IS NULL OR l.vence_en > datetime('now'))
+     ORDER BY l.creado_en LIMIT 1)`;
+
+/**
+ * C-BONO-PASA-A-CONDUCTOR: en el MISMO lote en que entra el bono del conductor (la carga `cargaId`),
+ * se cierra su regalo de cliente intacto: un movimiento en el libro del Saldo Divoox y su consumo
+ * «cierre». Sin carga nueva, o sin regalo intacto, no hace nada. Así la persona tiene sus 5 $ una sola
+ * vez, en el saldo que usa.
+ */
+export function sentenciasPasarBonoCliente(db: D1Database, conductorId: string, cargaId: string) {
+  return [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO saldo_cliente_movimientos (id, cliente_id, monto, moneda, concepto, referencia, motivo)
+         SELECT ?1, l.cliente_id, -l.restante, l.moneda, 'ajuste', 'bono-a-conductor:' || l.id,
+                'Tu regalo de bienvenida pasó a tu saldo de conductor'
+           FROM saldo_cliente_lotes l
+          WHERE l.id = ${loteClienteIntacto('?2')}
+            AND EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.id = ?3 AND c.conductor_id = ?2)`,
+      )
+      .bind(nuevoId(), conductorId, cargaId),
+    db
+      .prepare(
+        `INSERT INTO saldo_cliente_consumos (id, lote_id, cliente_id, referencia, tipo, monto)
+         SELECT ?1, l.id, l.cliente_id, m.referencia, 'cierre', -m.monto
+           FROM saldo_cliente_lotes l JOIN saldo_cliente_movimientos m ON m.referencia = 'bono-a-conductor:' || l.id
+          WHERE l.cliente_id = ?2 AND l.origen = 'bienvenida'
+            AND NOT EXISTS (SELECT 1 FROM saldo_cliente_consumos c WHERE c.referencia = m.referencia)`,
+      )
+      .bind(nuevoId(), conductorId),
+  ];
+}

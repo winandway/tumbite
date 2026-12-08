@@ -30,7 +30,8 @@ export type ContextoConductor = {
 
 /** El servicio financiero de un viaje (el mismo que usan la oferta y el aceptar). */
 export const servicioFinancieroViaje = (servicioId: string): ServicioFinanciero =>
-  servicioId === 'carro' ? 'car' : 'ride';
+  // C-CARGA: Carga cobra como Carro (vehículo de cuatro ruedas).
+  servicioId === 'carro' || servicioId === 'carga' ? 'car' : 'ride';
 
 /**
  * C-COMISION-MONEDA (13 nov 2026, Venezuela y todos): las monedas en que rige una política de

@@ -276,6 +276,32 @@ export function AgregarServicio({
         </View>
       ) : null}
 
+      {servicio.servicioId === 'carga' &&
+      servicio.motivo === 'vehiculo_incompatible' &&
+      !servicio.cambiarA ? (
+        // C-CARGA: con un auto o una moto, Carga no se puede activar: se dice qué hace falta y se
+        // abre «Agrega tu vehículo» en un toque (nunca un callejón sin salida).
+        <View
+          testID="carga-sin-vehiculo"
+          style={{
+            borderWidth: 1,
+            borderColor: COLOR.borde,
+            borderRadius: RADIO.l,
+            padding: 16,
+            gap: 12,
+            backgroundColor: COLOR.blanco,
+          }}
+        >
+          <Text style={LETRA.tarjeta}>{t.necesitaVehiculoCarga}</Text>
+          <Text style={LETRA.cuerpo}>{t.necesitaVehiculoCargaAyuda}</Text>
+          <Boton
+            texto={t.agregaVehiculoCarga}
+            testID="agregar-vehiculo-carga"
+            alTocar={() => setAbierto('agregar-vehiculo')}
+          />
+        </View>
+      ) : null}
+
       {identidadOk || verificados.length ? (
         <View
           testID="ya-verificado"

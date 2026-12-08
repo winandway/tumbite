@@ -5,6 +5,7 @@ import {
   EyeOff,
   LifeBuoy,
   Package,
+  Truck,
   ShoppingBasket,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -47,12 +48,22 @@ function DibujoServicio({ servicio }: { servicio: string }) {
       return <Bike {...p} />;
     case 'envios':
       return <Package {...p} />;
+    case 'carga':
+      return <Truck {...p} />;
     default:
       return <LifeBuoy {...p} />;
   }
 }
 
-const SERVICIOS_CON_ICONO = new Set(['comida', 'tiendas', 'auto', 'moto', 'envios', 'general']);
+const SERVICIOS_CON_ICONO = new Set([
+  'comida',
+  'tiendas',
+  'auto',
+  'moto',
+  'envios',
+  'carga',
+  'general',
+]);
 
 export function IconoServicio({
   servicio,

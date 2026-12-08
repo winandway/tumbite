@@ -183,15 +183,16 @@ describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => 
     expect(plazasAlElegir('auto', '6', 'camioneta')).toBe('4');
   });
 
-  it('un vehículo de carga no ofrece encender viajes de pasajeros, pero avisa que queda registrado', () => {
-    expect(serviciosParaActivar('carro', ['moto'], 'camion_cerrado')).toEqual([]);
+  it('un vehículo de carga no ofrece encender viajes de pasajeros: ofrece Carga y mudanzas', () => {
+    // C-CARGA (8 dic 2026): antes no ofrecía nada («te avisamos cuando abra»); ahora Carga existe.
+    expect(serviciosParaActivar('carro', ['moto'], 'camion_cerrado')).toEqual(['carga']);
     expect(serviciosParaActivar('carro', ['moto'], 'camioneta')).toEqual(['carro']);
     expect(serviciosParaActivar('carro', ['moto'])).toEqual(['carro']);
     expect(esDeCarga('pickup')).toBe(true);
     expect(esDeCarga('van')).toBe(false);
-    // La pick-up doble cabina lleva pasajeros (además de carga): ofrece encender Carro.
+    // La pick-up doble cabina lleva pasajeros Y carga: ofrece encender Carro y Carga.
     expect(esDeCarga('pickup_doble')).toBe(false);
-    expect(serviciosParaActivar('carro', ['moto'], 'pickup_doble')).toEqual(['carro']);
+    expect(serviciosParaActivar('carro', ['moto'], 'pickup_doble')).toEqual(['carro', 'carga']);
     expect(esDeCarga(undefined)).toBe(false);
   });
 
@@ -208,5 +209,48 @@ describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => 
     expect(alta).toContain('CARROCERIAS_PASAJEROS.map(');
     expect(alta).toMatch(/carroceria: esCarroceria\(v\.carroceria\)/);
     expect(alta).toContain('PLAZAS_GRANDES');
+  });
+});
+
+/**
+ * C-CARGA (8 dic 2026, orden de Richard: «todo lo de los camiones» funcional en la próxima versión) —
+ * todos los países. Un conductor con pick-up, van o camión puede ACTIVAR «Carga y mudanzas» desde
+ * «Agrega tu vehículo» (sin segundo registro, como Envíos). La pick-up doble cabina y la van sirven
+ * para Carro Y para Carga; el auto y la camioneta de pasajeros, solo para Carro.
+ */
+describe('C-CARGA: activar Carga y mudanzas con un vehículo de carga', () => {
+  const agregar = leer('vehiculo/AgregarVehiculo.tsx');
+
+  it('pick-up y camiones ofrecen Carga; si ya la tiene, nada', () => {
+    for (const c of ['pickup', 'camion_350', 'camion_cerrado', 'camion_mudanza'])
+      expect(serviciosParaActivar('carro', ['comida'], c), c).toEqual(['carga']);
+    expect(serviciosParaActivar('carro', ['carga'], 'camion_mudanza')).toEqual([]);
+    expect(serviciosParaActivar('carro', ['envios', 'carga'], 'pickup')).toEqual([]);
+  });
+
+  it('van y pick-up doble cabina: Carro y Carga, y solo lo que le falte', () => {
+    expect(serviciosParaActivar('carro', ['comida'], 'van')).toEqual(['carro', 'carga']);
+    expect(serviciosParaActivar('carro', ['carro'], 'van')).toEqual(['carga']);
+    expect(serviciosParaActivar('carro', ['carga'], 'pickup_doble')).toEqual(['carro']);
+    expect(serviciosParaActivar('carro', ['carro', 'carga'], 'pickup_doble')).toEqual([]);
+  });
+
+  it('un auto o una camioneta de pasajeros nunca ofrecen Carga', () => {
+    expect(serviciosParaActivar('carro', ['carro'], 'auto')).toEqual([]);
+    expect(serviciosParaActivar('carro', ['moto'], 'auto')).toEqual(['carro']);
+    expect(serviciosParaActivar('carro', ['carga'], 'camioneta')).toEqual(['carro']);
+    expect(serviciosParaActivar('moto', ['carga'])).toEqual(['moto']);
+  });
+
+  it('sin saber sus servicios no se avisa nada (también con carga)', () => {
+    expect(serviciosParaActivar('carro', undefined, 'camion_350')).toEqual([]);
+    expect(serviciosParaActivar('carro', [], 'van')).toEqual([]);
+  });
+
+  it('la pantalla nombra «Carga y mudanzas» y ya no promete avisar cuando abra', () => {
+    expect(agregar).toContain("carga: 'carga y mudanzas'");
+    expect(agregar).toContain("carga: 'cargo and moving'");
+    expect(agregar).not.toMatch(/Te avisamos apenas abramos los envíos de carga/);
+    expect(agregar).not.toMatch(/as soon as cargo deliveries open/);
   });
 });

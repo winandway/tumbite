@@ -470,6 +470,21 @@ describe('C-PLACA-CON-PERMISO: la placa y el título en la política', () => {
   });
 });
 
+// C-CARGA (8 dic 2026, auditor de tiendas): la política nombra Carga y mudanzas (vehículo y ayudantes)
+// y cuenta qué se guarda al tocar «Avísame cuando llegue», en los dos idiomas.
+describe('C-CARGA · la política cuenta Carga y los avisos', () => {
+  it('en español y en inglés', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toContain('Carga y mudanzas');
+    expect(es).toContain('cuántos ayudantes pediste');
+    expect(es).toContain('«Avísame cuando llegue»');
+    expect(en).toContain('Cargo and moving');
+    expect(en).toContain('how many helpers you requested');
+    expect(en).toContain('“Notify me when it arrives”');
+  });
+});
+
 describe('C-RETIRO-PAGO-MOVIL · la política cuenta el retiro con el Gerente', () => {
   it('lo nombra en los dos idiomas, con lo que ve el Gerente y su borrado', () => {
     const es = JSON.stringify(PRIVACIDAD.es);
