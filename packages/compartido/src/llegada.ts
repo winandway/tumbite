@@ -21,6 +21,14 @@ export const RADIO_DESTINO_VIAJE_M = 100;
  */
 export const RADIO_TOPE_M = 300;
 
+/**
+ * C-INICIO-FUERA-DEL-PUNTO (8 dic 2026, emergencia de Guayana): el conductor ya probó que estuvo en
+ * la recogida al tocar «Llegué». Si el pasajero sale a buscarlo (una universidad, un conjunto
+ * cerrado), «Iniciar» se acepta lejos del punto: con el código del pasajero, a cualquier distancia;
+ * sin código, hasta 1 km. Queda marcado para revisión. Antes el viaje quedaba trabado sin salida.
+ */
+export const RADIO_INICIO_SIN_CODIGO_M = 1000;
+
 /** Radio de llegada más la precisión informada, sin pasar del tope (y nunca menos que el radio). */
 export function radioConPrecision(base: number, precisionM?: number | null): number {
   const p =

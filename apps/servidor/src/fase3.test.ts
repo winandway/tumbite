@@ -786,23 +786,55 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     expect(await paso('llegue')).toBe(200);
   });
 
-  it('«Empezar» exige seguir en la recogida, no solo haber llegado (C-VIAJE-DESTINO)', async () => {
-    const { m, c, paso } = await asignado();
+  // C-INICIO-FUERA-DEL-PUNTO (8 dic 2026, viaje de Guayana): el pasajero salió de la universidad a
+  // buscar al conductor y «Iniciar» respondía 409 sin salida; el viaje quedó trabado en «llegué».
+  const alertasInicio = async (m: Mundo, op: string) =>
+    (
+      await m.DB.prepare(
+        "SELECT detalle FROM alertas_regalo WHERE tipo = 'inicio_fuera_recogida' AND operacion_id = ?",
+      )
+        .bind(op)
+        .all<{ detalle: string }>()
+    ).results;
+  const mover = (m: Mundo, id: string, lat: number, lng: number, minutos = 0) =>
+    q(
+      m,
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now', ?) WHERE usuario_id = ?",
+      lat,
+      lng,
+      `-${minutos} minutes`,
+      id,
+    );
+
+  it('«Empezar» lejos de la recogida con el código del pasajero empieza y queda marcado', async () => {
+    const { m, c, op, paso, respuesta } = await asignado();
     expect(await paso('llegue')).toBe(200);
-    await q(
-      m,
-      "UPDATE repartidores SET lat = 25.9, lng = -80.3, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-      c.id,
-    );
-    expect(await paso('iniciar', { pin: '4321' })).toBe(409);
-    await q(
-      m,
-      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-      PUNTO.lat,
-      PUNTO.lng,
-      c.id,
-    );
+    await mover(m, c.id, 25.9, -80.3);
+    expect(await paso('iniciar', { pin: '0000' })).toBe(409);
+    expect(respuesta()?.campo).toBe('pin');
     expect(await paso('iniciar', { pin: '4321' })).toBe(200);
+    const filas = await alertasInicio(m, op);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]?.detalle).toContain('con el código del pasajero');
+  });
+
+  it('«Empezar» sin código: hasta 1 km empieza marcado; más lejos, 409 con qué hacer', async () => {
+    const { m, c, op, paso, respuesta } = await asignado();
+    await q(m, 'UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?', op);
+    expect(await paso('llegue')).toBe(200);
+    await mover(m, c.id, 25.9, -80.3);
+    expect(await paso('iniciar')).toBe(409);
+    expect(JSON.stringify(respuesta())).toContain('where your rider is waiting');
+    await mover(m, c.id, PUNTO.lat + 0.0054, PUNTO.lng); // unos 600 m
+    expect(await paso('iniciar')).toBe(200);
+    expect(await alertasInicio(m, op)).toHaveLength(1);
+  });
+
+  it('«Empezar» en la recogida empieza sin alerta', async () => {
+    const { m, op, paso } = await asignado();
+    expect(await paso('llegue')).toBe(200);
+    expect(await paso('iniciar', { pin: '4321' })).toBe(200);
+    expect(await alertasInicio(m, op)).toHaveLength(0);
   });
 
   // C-VIAJE-DESTINO-TOLERANTE (6 dic 2026, decisión de Gerencia): ningún conductor real queda
