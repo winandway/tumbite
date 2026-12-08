@@ -24,6 +24,8 @@ const PERMITIDOS = new Set([
   'regaloTodas.ts',
   // C-CUPOS-REGALO-ZONA: el regalo de campaña de una zona (un lote, como regaloTodas.ts).
   'cuposCampana.ts',
+  // C-PROMO-CARRERAS: el premio por carreras y el vencimiento del regalo de bienvenida.
+  'promoCarreras.ts',
   'esquemaSaldoCliente.ts',
   // La guarda del borrado (un movimiento de 0 que frena el lote si el saldo cambió).
   'borrarCuenta.ts',

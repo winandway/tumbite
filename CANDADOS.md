@@ -10164,6 +10164,23 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo se comprueba:** `apps/servidor/src/clientesGerente.test.ts` (en rojo si se quita `permitido &&` de `ubicacionVisible`) y `apps/repartidor/src/grandes/permisoUbicacion.test.ts`.
 - **Qué NO tocar:** nunca mandar la ubicación de un miembro a su líder sin ese permiso; un dato nuevo que vea el líder se declara en `legales.ts` en el mismo cambio.
 
+## C-DINERO-REGALOS (7 dic 2026, Richard) — el equipo ve cuánto dinero de regalos hay sin pasar
+
+- Qué faltaba: la lista por conductor estaba al fondo de «Regalos Divoox», sin totales ni estado.
+- Qué se hizo: arriba de la pantalla, «Dinero de regalos» (sin pasar, pasado a saldo, pagado por pago móvil, en revisión, regalo de clientes sin usar) y la tabla justo debajo, primero quien tiene dinero sin pasar. Todos los países; las cuentas de prueba no suman.
+- Cómo comprobar: `SuperRegalosDivoox.test.tsx` y `saldoConductores.test.ts` (C-DINERO-REGALOS).
+- No tocar: los totales salen de la misma consulta de lo acreditado (`COBRADO_POR_DIVOOX`) que usa «Pasar a mi saldo».
+
+## C-PROMO-CARRERAS y C-REGALO-VIEJO-VENCE (7 dic 2026, Richard) — Venezuela
+
+- Pedido: desde el 12 dic, 5 carreras pagadas dan 5 USD, hasta el 31 dic y con tope; el regalo de bienvenida vence el 17.
+- Cómo quedó: `promoCarreras.ts`. Config `promo_carreras` (sin fila no corre nada), `bono_bienvenida_gracia_hasta` y `bono_bienvenida_saldo_vence`. Una vez por cuenta y por número, celular confirmado, solo viaje real sin regalo, tope en la misma sentencia. Panel: «Regalos Divoox», arriba.
+- No tocar: las apps publicadas muestran tal cual las frases de «falta» que manda el servidor; así la tarjeta cuenta las carreras sin compilar.
+- Cómo comprobar: `saldoLotes.test.ts` (C-PROMO-CARRERAS).
+
+- Camila sabe la promo por `promoParaCamila` (solo mientras corre y hay cupo; prueba en saldoLotes.test). No escribir fechas ni montos de la promo a mano en su conocimiento.
+- C-REGALO-VIEJO-VENCE no acorta el regalo de las cuentas con rol repartidor: ese regalo intacto pasa a su saldo de conductor (C-BONO-PASA-A-CONDUCTOR). No quitar esa condición.
+
 ## C-CANCELACION-TIEMPO-Y-DISTANCIA · El conductor cobra su tiempo y su distancia, y el aviso le dice cuánto (7 dic 2026, Richard: «que la aplicación sepa cuánto rodó, a dónde fue, si los minutos pasaron… hacer justicia») — todos los países
 
 - **Qué pasó:** en Guayana, Raúl aceptó una carrera de Moto de 2,43 a 4,96 km, manejó 14 minutos hasta la recogida y la pasajera canceló. El sistema le acreditó 1,00 (el tope era el mínimo de la ciudad) y se lo cobró a ella de su Saldo Divoox, pero la pantalla roja le dijo «Esta carrera ya no es tuya, no vayas» sin hablar de pago, y el aviso «Te acreditamos» salió aparte y no lo vio. Él entendió que no le pagaron.

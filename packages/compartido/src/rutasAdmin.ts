@@ -424,6 +424,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-REGALO-TODAS: los 5 USD para toda cuenta real (encender y entregar de una vez).
   'GET /admin/regalo-todas': 'dinero.ver',
   'PUT /admin/regalo-todas': 'dinero.configurar',
+  'PUT /admin/regalos-divoox/promo': 'dinero.configurar',
   'POST /admin/regalo-todas/entregar': 'dinero.reembolsar',
   // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.
   'GET /admin/campana-cupos': 'dinero.ver',
@@ -1086,6 +1087,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/regalos-divoox/:codigo/usos': DINERO,
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': DINERO,
   'POST /admin/regalos-divoox/revisiones/:id': DINERO,
+  'PUT /admin/regalos-divoox/promo': DINERO,
   'POST /admin/codigos-recarga/:id/anular': DINERO,
   'GET /admin/fiscal/1099': DINERO,
   'GET /admin/libro/comisiones/:pais': DINERO,
