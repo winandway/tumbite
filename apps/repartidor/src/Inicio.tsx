@@ -121,6 +121,7 @@ import { MiniaturaPuerta } from './piezas/FotosPuerta';
 import { ResumenDia } from './piezas/ResumenDia';
 import { palabraDeHoy } from './piezas/resumenDiaLogica';
 import { SaldoInicio } from './piezas/SaldoInicio';
+import { PasarASaldo } from './pasarASaldo/PasarASaldo';
 import { IMG } from './piezas/recursos';
 import { textosDriver } from './piezas/textos';
 import { Oferta } from './grandes/Oferta';
@@ -1877,7 +1878,6 @@ export function Inicio() {
   } | null>(null);
   // C-REGALO-TODAS: la tarjeta regalo (se vuelve a leer cuando cambia el saldo).
   const regaloCuenta = useRegaloCuenta(prepago?.disponible ?? -1);
-  const [regalosMensaje, setRegalosMensaje] = useState('');
   // C-GANANCIAS-EN-MANO: pedidos y viajes cobrados en mano del mes (y de la semana en curso). No pasan
   // por la billetera, así que «Hoy» y el total de Ganancias los suman desde aquí. Se pide siempre:
   // un viaje en efectivo existe también donde el saldo prepago no rige (una lectura, ninguna escritura).
@@ -2653,11 +2653,38 @@ export function Inicio() {
                 </Text>
               ) : null}
             </View>
+            {/* C-GANANCIAS-A-SALDO: en Ganancias, el mismo botón principal. */}
+            {prepago ? (
+              <PasarASaldo
+                api={api}
+                idioma={idioma}
+                porCobrar={prepago.regalosPorCobrar ?? 0}
+                moneda={prepago.moneda ?? 'USD'}
+                alPasado={() => {
+                  void cargarPrepago();
+                  void cargar();
+                }}
+              />
+            ) : null}
             <Ganancias api={api} idioma={idioma} periodo={periodo} />
             <ResumenAnual api={api} idioma={idioma} />
           </>
         ) : (
           <>
+            {/* C-GANANCIAS-A-SALDO: lo primero de la billetera es usar las ganancias como saldo;
+                «Retirar» sigue abajo, igual que siempre. */}
+            {prepago ? (
+              <PasarASaldo
+                api={api}
+                idioma={idioma}
+                porCobrar={prepago.regalosPorCobrar ?? 0}
+                moneda={prepago.moneda ?? 'USD'}
+                alPasado={() => {
+                  void cargarPrepago();
+                  void cargar();
+                }}
+              />
+            ) : null}
             {/* C-AGENTE-DIVOOX: cobrar las ganancias en efectivo con un Agente Divoox (si la ciudad lo tiene). */}
             <CobrarEfectivo
               api={api}
@@ -2763,42 +2790,6 @@ export function Inicio() {
                   (prepago.comisionTipica ?? 0) + (prepago.comisionTipicaComida ?? 0) > 0 ? (
                   <Text style={{ color: C.primario, fontSize: 12 }}>{tg.prepago.sinSaldo}</Text>
                 ) : null}
-                {(prepago.regalosPorCobrar ?? 0) > 0 ? (
-                  <View testID="regalos-por-cobrar" style={{ gap: 6 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: C.secundario }}>{tg.prepago.regalosPorCobrar}</Text>
-                      <Text style={{ fontWeight: '800', color: '#0D7A3A' }}>
-                        {formatearMonto(prepago.regalosPorCobrar ?? 0, prepago.moneda, idioma)}
-                      </Text>
-                    </View>
-                    <Text style={{ color: '#666B73', fontSize: 12 }}>
-                      {tg.prepago.regalosAyuda}
-                    </Text>
-                    <Boton
-                      texto={tg.prepago.regalosASaldo}
-                      exito
-                      alTocar={() =>
-                        void (async () => {
-                          try {
-                            const r = await api.pedir<{ monto: number }>(
-                              'POST',
-                              '/datos/repartidor/regalos/a-saldo',
-                              {},
-                            );
-                            setRegalosMensaje(
-                              tg.prepago.regalosPasados(
-                                formatearMonto(r.monto, prepago.moneda, idioma),
-                              ),
-                            );
-                            await cargarPrepago();
-                          } catch (x) {
-                            setError(x instanceof Error ? x.message : String(x));
-                          }
-                        })()
-                      }
-                    />
-                  </View>
-                ) : null}
                 {(prepago.regalosEnRevision?.monto ?? 0) > 0 ? (
                   <View testID="regalos-en-revision" style={{ gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -2817,11 +2808,6 @@ export function Inicio() {
                       {tg.prepago.regalosEnRevisionAyuda}
                     </Text>
                   </View>
-                ) : null}
-                {regalosMensaje ? (
-                  <Text accessibilityRole="alert" style={{ color: '#0D7A3A', fontWeight: '700' }}>
-                    {regalosMensaje}
-                  </Text>
                 ) : null}
                 {prepago.cargas?.length ? (
                   <View testID="cargas-saldo" style={{ gap: 4 }}>
@@ -4448,6 +4434,17 @@ export function Inicio() {
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
+      {/* C-GANANCIAS-A-SALDO: con ganancias por pasar, la tarjeta arriba del saldo. */}
+      {!estado?.activo && prepago ? (
+        <PasarASaldo
+          api={api}
+          idioma={idioma}
+          porCobrar={prepago.regalosPorCobrar ?? 0}
+          moneda={prepago.moneda ?? 'USD'}
+          enInicio
+          alPasado={() => void cargarPrepago()}
+        />
+      ) : null}
       {!estado?.activo ? (
         <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />
       ) : null}
