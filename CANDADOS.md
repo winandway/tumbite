@@ -10130,6 +10130,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `panelGerente.test.ts` (también en rojo: sin el límite de zona registra en otra ciudad).
 - **Qué NO tocar.** No darle al Gerente la aprobación directa ni bajar el disparador.
 
+## C-GERENTE-COMPLETA-VERIFICACION · el Gerente completa la verificación de un conductor que ya existe (7 dic 2026) — todos los países
+
+- **Qué es.** En «Mi equipo», el botón «Verificación» de cada persona (`GET` y `POST /datos/agent/drivers/:id/verification`, `verificacionGerente.ts`). Muestra la identidad y el vehículo con su estado («falta», «en revisión de Divoox», «aprobado», «Divoox pidió una foto nueva») y los pedidos de foto abiertos, y deja tomar SOLO las fotos que faltan o que se pidieron de nuevo. En «Registrar conductor», un celular que ya es de un conductor ofrece «Completar su verificación» en vez de otra cuenta.
+- **Por qué así.** Un conductor que se registró solo en Driver y se quedó a medias no tenía cómo terminar con el Gerente; registrarlo de nuevo chocaba con su celular. Se usan las MISMAS piezas de Driver (`subirPiezaKyc`, `subirDocumentoVehiculo`, `registrarVehiculoDeConductor`, `cumplirPedidos`): mismas carpetas privadas, mismo envío solo a revisión y mismo cierre de pedidos.
+- **Reglas.** Solo un Gerente activo, solo conductores de SU ciudad (404 si no), con la casilla de consentimiento (422 si no) y nunca sobre una identidad ya aprobada (409). El Gerente nunca aprueba. Cada envío queda en `auditoria_admin` con su usuario (`conductor.completar_gerente`).
+- **Cómo comprobar.** `verificacionGerente.test.ts` (en rojo sin las rutas: 4 fallan) y `apps/panel/src/agente/Verificacion.test.tsx`.
+- **Qué NO tocar.** No darle al Gerente la aprobación ni permitirle ver las fotos guardadas: solo sube.
+
+## C-REGALO-SE-COBRA-CON-GERENTE · lo que cubrió el regalo de un viaje real se cobra con clave donde el Gerente (7 dic 2026) — todos los países
+
+- **Qué es.** Lo que el regalo de Divoox le cubrió al cliente en un viaje REAL entra a las ganancias del conductor (movimiento «regalo», `pagarSaldoAlConductor` en `saldoCliente.ts`) y se cobra en efectivo con la clave de Driver («Cobrar en efectivo», con el Gerente de su ciudad, su dirección y su WhatsApp). Lo que quedó en revisión no llega a sus ganancias hasta que el equipo lo apruebe.
+- **Lo que NO se cobra (decisión de Richard, 7 dic 2026).** El bono de bienvenida del conductor y el saldo promocional que reparte el Gerente van a su saldo para comisiones (prepago) y NUNCA se retiran: son para gastarlos en la app (C-PROMO-GERENTE). Solo se cobra la billetera de ganancias: con clave en la oficina del Gerente o por pago móvil remoto.
+- **Cómo comprobar.** `cobroRegaloGerente.test.ts`.
+
 ## C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
 
 - **Qué es.** En la pantalla del código, «¿Olvidaste tu PIN?» abre el WhatsApp de Divoox. El equipo confirma que es él y en la ficha del Gerente (superadmin, menú de tres puntos) toca «Reiniciar su PIN»: `reiniciarPin` borra el PIN, los fallos y el bloqueo, y cierra sus sesiones. Al entrar crea uno nuevo.
