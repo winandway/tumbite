@@ -1,3 +1,4 @@
+import { paisDelCodigoZona, sinPlusCode } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
@@ -204,7 +205,20 @@ export function motivoPerdido(resultado: string, motivo: string | null): MotivoP
 export async function viajePerdido(db: D1Database, conductorId: string) {
   const { results } = await db
     .prepare(
-      `SELECT a.operacion_id, a.fin, a.resultado, a.motivo, o.servicio_id FROM asignaciones_operacion a
+      `SELECT a.operacion_id, a.fin, a.resultado, a.motivo, o.servicio_id, o.zona_id,
+              -- C-CANCELACION-TIEMPO-Y-DISTANCIA: lo que se le acreditó por esta cancelación (si hubo).
+              (SELECT d.monto FROM deudas_pasajero d JOIN libro l ON l.referencia = 'cancelacion-credito:' || d.id
+                WHERE d.operacion_id = a.operacion_id AND d.conductor_id = a.conductor_id
+                  AND d.motivo = 'cancelacion' LIMIT 1) AS pago_monto,
+              (SELECT d.moneda FROM deudas_pasajero d
+                WHERE d.operacion_id = a.operacion_id AND d.conductor_id = a.conductor_id
+                  AND d.motivo = 'cancelacion' LIMIT 1) AS pago_moneda,
+              -- C-AVISO-CANCELADA-CLARO: lo que el conductor necesita saber de esa carrera.
+              (SELECT v.origen_direccion FROM viajes v WHERE v.operacion_id = a.operacion_id) AS recogida,
+              (SELECT oo.km FROM ofertas_operacion oo
+                WHERE oo.operacion_id = a.operacion_id AND oo.conductor_id = a.conductor_id) AS km,
+              CAST((julianday(a.fin) - julianday(a.inicio)) * 1440 AS INTEGER) AS minutos
+         FROM asignaciones_operacion a
          JOIN operaciones o ON o.id = a.operacion_id
         WHERE a.conductor_id = ? AND a.inicio > datetime('now', ?) AND a.fin IS NOT NULL
           AND a.resultado IN ('cancelada', 'reasignada_soporte', 'liberada_sistema')
@@ -217,11 +231,33 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
       resultado: string;
       motivo: string | null;
       servicio_id: string;
+      zona_id: string | null;
+      pago_monto: number | null;
+      pago_moneda: string | null;
+      recogida: string | null;
+      km: number | null;
+      minutos: number | null;
     }>();
   for (const f of results) {
     const motivo = motivoPerdido(f.resultado, f.motivo);
     if (motivo)
-      return { id: f.operacion_id, fin: f.fin, envio: f.servicio_id === 'envios', motivo };
+      return {
+        id: f.operacion_id,
+        fin: f.fin,
+        envio: f.servicio_id === 'envios',
+        motivo,
+        // C-CANCELACION-TIEMPO-Y-DISTANCIA: la pantalla roja dice cuánto se le pagó.
+        pago:
+          motivo === 'cliente_cancelo' && Number(f.pago_monto ?? 0) > 0 && f.pago_moneda
+            ? { monto: Number(f.pago_monto), moneda: f.pago_moneda }
+            : null,
+        // C-AVISO-CANCELADA-CLARO: la recogida, a cuántos km aceptó y cuántos minutos fue suya.
+        recogida: f.recogida ? sinPlusCode(f.recogida) || f.recogida : null,
+        km: f.km == null ? null : Math.round(Number(f.km) * 10) / 10,
+        // C-DISTANCIA-POR-PAIS: la pantalla muestra millas en EE. UU. y km en el resto.
+        pais: paisDelCodigoZona(f.zona_id),
+        minutos: f.minutos == null ? null : Math.max(0, Number(f.minutos)),
+      };
   }
   return null;
 }

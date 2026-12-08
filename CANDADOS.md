@@ -10150,6 +10150,28 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo se comprueba:** `apps/servidor/src/clientesGerente.test.ts` (en rojo si se quita `permitido &&` de `ubicacionVisible`) y `apps/repartidor/src/grandes/permisoUbicacion.test.ts`.
 - **Qué NO tocar:** nunca mandar la ubicación de un miembro a su líder sin ese permiso; un dato nuevo que vea el líder se declara en `legales.ts` en el mismo cambio.
 
+## C-CANCELACION-TIEMPO-Y-DISTANCIA · El conductor cobra su tiempo y su distancia, y el aviso le dice cuánto (7 dic 2026, Richard: «que la aplicación sepa cuánto rodó, a dónde fue, si los minutos pasaron… hacer justicia») — todos los países
+
+- **Qué pasó:** en Guayana, Raúl aceptó una carrera de Moto de 2,43 a 4,96 km, manejó 14 minutos hasta la recogida y la pasajera canceló. El sistema le acreditó 1,00 (el tope era el mínimo de la ciudad) y se lo cobró a ella de su Saldo Divoox, pero la pantalla roja le dijo «Esta carrera ya no es tuya, no vayas» sin hablar de pago, y el aviso «Te acreditamos» salió aparte y no lo vio. Él entendió que no le pagaron.
+- **Causa real:** (1) el cargo solo contaba kilómetros y se topaba en el mínimo de un viaje de la ciudad; (2) el pago y la cancelación eran dos avisos distintos y la pantalla roja no sabía del pago.
+- **Qué se hizo:** `cargoPorTiempoYDistancia` (`packages/compartido/src/viajes.ts`): lo MAYOR entre el cargo fijo y kilómetros × tarifa por km + minutos desde la aceptación × tarifa por minuto, con el precio del viaje (sin la tarifa de servicio) como tope; igual para «no se presentó». Como Uber [DOC: ayuda de conductores, «la tarifa de cancelación o el tiempo y la distancia, lo que sea mayor»]. El aviso al conductor sale DESPUÉS de acreditar y lleva el monto («El pasajero canceló: te pagamos 1,52»); el aviso aparte «Te acreditamos» ya no sale en ese caso. `viajePerdido` devuelve `pago` y la pantalla roja de Driver lo dice.
+- **Cómo se comprueba:** `packages/compartido/src/cancelacionJusta.test.ts` (el caso de Raúl: 1,52; en rojo con el código anterior daba 1,00), `apps/servidor/src/cancelacionJusta.test.ts` (un solo aviso con el monto y `perdido.pago`; en rojo sin el cambio de `viajesPasajero.ts` y `unViajeUnConductor.ts`) y `apps/repartidor/src/viajes/viajePerdido.test.ts`.
+- **Qué NO tocar:** el pasajero nunca paga por cancelar más que el viaje; sin avance (menos de 300 m) sigue siendo gratis; el aviso al conductor va después de acreditar, nunca antes.
+
+## C-AVISO-CANCELADA-CLARO · La carrera cancelada se avisa en una pantalla blanca que explica, no asusta (7 dic 2026, Richard: «esa pantalla roja es muy fea… asusta… una pantalla normal, con fondo blanco… una cosita rojita, el logo… le falta información») — todos los países
+
+- **Qué pasó:** la pantalla «Esta carrera ya no es tuya» de Driver era roja entera; Raúl creyó que algo grave le pasaba a su cuenta y no vio datos de la carrera ni del pago.
+- **Qué se hizo:** `apps/repartidor/src/viajes/AvisoViajePerdido.tsx` va en fondo blanco con el logo de Driver, un círculo rojo suave con el ícono, título claro («El pasajero canceló: te pagamos X» o «Esta carrera ya no es tuya»), la tarjeta verde del pago con la aclaración «saldo para trabajar, no es efectivo y no se retira», y la tarjeta «La carrera» con la recogida, la hora en que se canceló, a cuántos km aceptó y el tiempo con la carrera. El servidor (`viajePerdido` en `unViajeUnConductor.ts`) manda recogida (sin código de lugar), km y minutos.
+- **Cómo se comprueba:** `apps/repartidor/src/viajes/viajePerdido.test.ts` (fondo blanco, logo, ningún fondo rojo entero, filas y pago) y las capturas `docs/capturas/recorrido/driver-cancelada-pagada-es.png` y `driver-cancelada-gratis-es.png` (guion `scripts/recorrido/capturas-cancelada-pagada.mjs`).
+- **Qué NO tocar:** nunca volver al fondo rojo entero; el pago siempre se nombra en la misma pantalla; el «No vayas» sigue visible cuando no hay pago.
+
+## C-VISTA-PREVIA-TIEMPO · La vista previa de una rama de viajes cabe en su tiempo (7 dic 2026) — todos los países
+
+- **Qué pasó:** la rama de la cancelación pagada se cortó dos veces a los 90 minutos sin ninguna prueba fallida: por tocar viajes corre además Perú, Carro y las pruebas S, y el recorrido de Comida quedó a la mitad.
+- **Qué se hizo:** el trabajo `pruebas` de `.github/workflows/vista-previa-rama.yml` tiene 120 minutos (330 con `[repetir-recorrido:`).
+- **Cómo se comprueba:** `apps/servidor/src/vistaPreviaGuion.test.ts` (en rojo con 90).
+- **Qué NO tocar:** no bajarlo de 120 sin medir cuánto tarda una rama que corre todos los recorridos.
+
 ## C-NO-SHOW-EN-EL-PUNTO · «no se presentó» solo desde el punto de recogida (7 dic 2026) — todos los países
 
 - **Qué se rompió.** En Guayana (viaje 7F6C43) el conductor marcó «no se presentó» a 1,4 km del punto, siete minutos después de «llegué», y al pasajero se le cobraron 0,75 dólares.
