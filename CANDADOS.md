@@ -2,6 +2,23 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CARGA-SE-VE · pick-up, van y camiones a la vista al pedir Moto o Carro (7 dic 2026, orden de Richard) — todos los países · Divoox, servidor y Docs
+
+- **Qué pedía Richard:** los camiones llegan después, pero tiene que verse que ese servicio viene.
+- **Qué se hizo:** fila «Carga y mudanzas» debajo del tipo de viaje (`apps/cliente/src/viajes/CargaYMudanzas.tsx`), con cinco vehículos sin precio. Tocar uno abre la misma hoja de lo cerrado en la zona, con «Avísame cuando llegue»; el servidor acepta las cinco claves `carga_*` en `SERVICIOS_AVISAME`. Mirar la fila no escribe nada. En Envíos no sale. Guía pública `cargo-and-moving` (sin foto de la hoja: su titular no va en Docs).
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/cliente/src/viajes/cargaVehiculos.test.ts`.
+- **Qué NO tocar:** no ponerles precio ni dejar pedirlos hasta que el servicio de carga exista; el día que abra, la fila pasa a pedir de verdad.
+
+## C-CAMIONETA · camioneta de pasajeros, van, pick-up y camiones; la «Camioneta» del pasajero (6 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver, Divoox, panel y Docs
+
+- **Qué faltaba:** solo existía «carro». Los conductores con camioneta quedaron registrados como «auto» (en producción, una Ford Explorer 2010 de Ciudad Guayana, aprobada con 4 plazas) y el pasajero no tenía una opción propia para un grupo.
+- **Qué se hizo:** (1) columna `vehiculos.carroceria` (`TEXT NOT NULL DEFAULT 'auto'`) por COLUMNAS de `esquema.ts`, sin tocar el CHECK de `vehiculos.tipo` (cambiarlo obliga a reconstruir la tabla en producción). La lista vive en UNA pieza con nombre fijo, `packages/compartido/src/carrocerias.ts` (`CARROCERIAS`, `type Carroceria`, `etiquetaCarroceria`; otra sesión la usa para el filtro de Verificaciones): auto, camioneta, van, pickup, camion_350, camion_cerrado, camion_mudanza, con etiquetas es/en. (2) Registro y edición del conductor con `carroceria` (las apps viejas no la mandan: queda «auto» o la que tenía); camioneta nace con 6 plazas y van con 8 si no las dice. Driver: «Agrega tu vehículo» elige la carrocería dentro de Carro (las cinco tarjetas siguen iguales, C-AGREGA-TU-VEHICULO) con sus plazas y el aviso de carga; el alta de Carro con pasajeros elige auto, camioneta o van. (3) Despacho (`candidatosParaOperacion`): un viaje de Carro nunca va a un vehículo de carga; el XL sigue por 6 plazas o más. La carga tampoco puede activar Carro en «Mis servicios» (`vehiculo_incompatible`) ni se sugiere como «Usa tu…». (4) `PUT /admin/vehiculos/:id/carroceria` (permiso `repartidores.editar`): carrocería y plazas con motivo, auditoría `vehiculo.carroceria` con quién, cuándo, antes y después, sin tocar estado ni aprobación; la ficha del conductor la muestra y la corrige («Corregir carrocería»). (5) Cliente: el viaje grande se llama «Camioneta» / «SUV» en todo lo visible (sigue siendo la categoría `xl` con `xl_pb` por ciudad; sin factor no se ofrece). (6) La hoja de un servicio cerrado en la zona dice arriba «Muy pronto en tu zona» / «Coming soon to your area» (orden explícita de Richard; solo en la hoja, nunca en los íconos ni en Docs, C-OCHO-ICONOS-SIEMPRE y C-TEXTOS-PUBLICOS siguen). (7) Guion `scripts/produccion/reclasificar-camionetas.mjs` (solo muestra; `--aplicar` corrige): por marca y modelo con la lista de compartido, sube las plazas solo en modelos de tres filas conocidos, nunca las baja, no toca estado ni aprobación, deja una línea de auditoría por vehículo y se puede repetir.
+- **Plazas = plazas para pasajeros, sin contar al conductor** (como guarda `vehiculos.plazas` desde C-CARRO-XL: un Corolla es 4). Una Explorer de siete asientos son 6 plazas: con 6 recibe la Camioneta.
+- **Cómo se comprueba (vistas en ROJO antes del cambio):** `packages/compartido/src/carrocerias.test.ts`, `apps/servidor/src/rutas/camioneta.test.ts` (columna, registro, XL por carrocería y plazas, la carga sin pasajeros, la tarjeta de servicios, la corrección con auditoría), `apps/servidor/src/reclasificarCamionetas.test.ts` (la Explorer pasa a camioneta de 6 sin perder la aprobación; rojo comprobado metiendo un cambio de estado en la sentencia), `apps/repartidor/src/vehiculo/candadoAgregaTuVehiculo.test.ts` (bloque C-CAMIONETA), `apps/panel/src/panel/FichaVehiculoEquipo.test.tsx`, `apps/cliente/src/inicio/ochoIconos.test.ts` (la hoja), `apps/panel/src/sitio/docs/camioneta.test.ts` (guías publicadas si y solo si sus capturas existen).
+- **Qué NO tocar:** no cambiar el CHECK de `vehiculos.tipo`; no renombrar `CARROCERIAS` ni `etiquetaCarroceria`; no mandar viajes de pasajeros a la carga; no bajar plazas al reclasificar; no correr el guion con `--aplicar` sin el permiso de la sesión que lo pidió.
+
+- **Pick-up doble cabina (decisión de Gerencia con Richard, 6 dic 2026):** la carrocería `pickup_doble` (4 puertas, 4 asientos o más con el conductor = 3 plazas o más) lleva pasajeros según sus plazas, además de carga; `pickup` es la de cabina sencilla y solo carga. El servidor rechaza una doble cabina con menos de 3 plazas. El guion de reclasificación deja como doble cabina toda pick-up registrada con 3 plazas o más o sin plazas anotadas: nunca le quita viajes a un conductor aprobado. La auditoría se escribe ANTES del cambio (un corte a mitad nunca deja un cambio sin rastro). Pruebas: `carrocerias.test.ts`, `camioneta.test.ts`, `reclasificarCamionetas.test.ts`, `candadoAgregaTuVehiculo.test.ts`.
+
 ## C-CONTRATO-TRASPASO · contrato de zona con dos ciudades y derechos de operación traspasables (7 dic 2026, orden de Richard por Gerencia) — Venezuela y todos los países · compartido, servidor y panel
 
 - **Qué pedía Richard:** José Martínez lleva Valencia (Carabobo) y Maracay (Aragua). Sus palabras: «es Valencia y Maracay… le estamos entregando a él como unos derechos… que eso es traspasable o vendible a otra persona… que sea un contrato flexible para él».
@@ -10077,6 +10094,47 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/rutas/codigoLlega.test.ts`.
 - **Qué NO tocar.** Una plantilla clasificada como MARKETING no se manda: se usa su variante UTILITY o nada.
 
+## C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
+
+- **Qué es.** «En vivo» en el inicio de `/es/gerente` y `/manager` (conectados ahora, en carrera, listos, total) y la pestaña con su equipo, filtros, WhatsApp y llamar. Ruta `GET /datos/agent/team`.
+- **Pieza única.** Lee `equipoDelLider` (la misma vista de «Mi equipo» en Driver). Solo lee, se refresca cada 30 s con la pestaña a la vista. Sin documentos ni saldos. Solo el Gerente activo de la zona del vendedor (`gerentes_zona`); un vendedor sin cargo no ve equipo.
+- **Cómo comprobar.** `apps/servidor/src/panelGerente.test.ts` y `apps/panel/src/agente/Equipo.test.tsx`.
+- **Qué NO tocar.** No calcular «conectado» aparte: es `recibiendo` de la barra de activación.
+
+## C-REGISTRO-GERENTE · el Gerente registra conductores, Divoox aprueba (7 dic 2026) — todos los países
+
+- **Qué es.** «Registrar conductor» en el panel del Gerente (`POST /datos/agent/drivers/register`) con la MISMA alta del equipo interno (`altaConductor` en `rutas/altaEquipo.ts`), solo en SU zona.
+- **Por qué queda en revisión.** El disparador `cumplimientos_identidad_exige_kyc` solo deja aprobar una identidad a una persona admin. Con `aprobar = false` todo queda enviado: kyc «pendiente», vehículo «en_revision», documentos «pendiente», y el mensaje nunca dice «activa».
+- **Cómo comprobar.** `panelGerente.test.ts` (también en rojo: sin el límite de zona registra en otra ciudad).
+- **Qué NO tocar.** No darle al Gerente la aprobación directa ni bajar el disparador.
+
+## C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
+
+- **Qué es.** En la pantalla del código, «¿Olvidaste tu PIN?» abre el WhatsApp de Divoox. El equipo confirma que es él y en la ficha del Gerente (superadmin, menú de tres puntos) toca «Reiniciar su PIN»: `reiniciarPin` borra el PIN, los fallos y el bloqueo, y cierra sus sesiones. Al entrar crea uno nuevo.
+- **Cómo comprobar.** `panelGerente.test.ts`.
+- **Qué NO tocar.** El Gerente nunca reinicia su propio PIN solo con el código de WhatsApp: el PIN protege el dinero si le roban el celular.
+
+## C-CODIGO-EN-PRUEBAS · el código de entrada se ve solo en el sitio de pruebas (7 dic 2026) — todos los países
+
+- **Qué es.** El servidor devuelve `codigoPrueba` solo en local y pruebas (por el dominio); el panel del Gerente lo muestra para entrar a cuentas de demostración.
+- **Cómo comprobar.** `apps/panel/src/agente/codigoPrueba.test.tsx`.
+- **Qué NO tocar.** Nunca devolver el código fuera de `enLocalOPruebas`.
+
+## C-GERENTE-DEMO · el Gerente de Zona de demostración (7 dic 2026) — todos los países
+
+- **Qué es:** para mostrar el panel del Gerente «llave en mano» sin tocar a nadie real. La ruta interna `POST /datos/interno/diagnostico/gerente/demo` (solo pruebas o vista previa, con el secreto del reloj) arma un Gerente nombrado con `nombrarGerente`, su caja encendida, un fondo de 500 dólares anotado una sola vez y su ciudad `VE-ZZ-DEMO-GERENTE` con él como responsable de pánico; devuelve una sesión del equipo de 30 minutos. El guion `scripts/staging/armar-gerente-demo.mjs` hace lo demás por las rutas de siempre: abre Moto, da de alta seis conductores con fotos (aprobados por el equipo) y carga 50 dólares de saldo promocional. Con `conectar` la ruta pone en línea a los primeros que pueden trabajar (lo único que no pasa por Driver). Celular ficticio de Venezuela (0412). Con `reiniciarPin` se borra su PIN y se cierran sus sesiones.
+- **Cómo se usa:** `URL_PRUEBAS=<url> RELOJ_SECRETO=<secreto> node scripts/staging/armar-gerente-demo.mjs [--reiniciar-pin]`. El código de entrada se ve en pantalla solo en pruebas (C-CODIGO-EN-PRUEBAS).
+- **Qué NO tocar:** vive detrás de la puerta del diagnóstico (nunca producción). El guion se niega con divoox.com o tumbite.com. Repetirlo no duplica nada (fondo, altas ni promocional).
+- **Prueba:** `apps/servidor/src/gerenteDemo.test.ts` (en rojo al repetir el fondo y al reabrir la ciudad con conductores sin responsable de pánico).
+
+## C-REABRIR-CIUDAD · una ciudad apagada se vuelve a abrir sin error (7 dic 2026) — todos los países
+
+- **Qué se rompió:** volver a abrir una ciudad que estaba apagada (abrir Moto o Carro, abrir Comida, o encenderla en «Zonas») respondía error del servidor.
+- **Causa real:** las tres rutas escribían la ciudad con un «insertar o actualizar» en una sola orden. En SQLite esa orden anula el «ignorar duplicados» del disparador `zonas_catalogo_activa`, que al pasar de apagada a encendida vuelve a insertar el catálogo en `servicios_zona`: chocaba con las filas que ya estaban.
+- **Qué se hizo:** en `viajesPasajero.ts`, `comidaCiudad.ts` y `zonas.ts`, primero se crea la ciudad si no existe y después se actualiza aparte (dos órdenes en un lote); si la actualización no tocó ninguna fila, error claro («No pudimos guardar la ciudad»).
+- **Cómo comprobar:** `apps/servidor/src/reabrirCiudad.test.ts` (tres pruebas, en rojo con el código anterior).
+- **Qué NO tocar:** no volver a escribir ciudades con `INSERT … ON CONFLICT DO UPDATE` mientras exista ese disparador.
+
 ## C-GERENTE-VE-CON-PERMISO (7 dic 2026) — todos los países
 
 - **Qué pasaba:** desde C-EQUIPO-CONTACTAR el líder de un equipo veía en el mapa a sus conductores conectados, y la política de privacidad no lo decía ni el conductor lo aceptaba. El auditor de tiendas frenó la Driver 0.1.93 (regla de datos del usuario de Google).
@@ -10098,6 +10156,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - No tocar: las apps publicadas muestran tal cual las frases de «falta» que manda el servidor; así la tarjeta cuenta las carreras sin compilar.
 - Cómo comprobar: `saldoLotes.test.ts` (C-PROMO-CARRERAS).
 
+- Camila sabe la promo por `promoParaCamila` (solo mientras corre y hay cupo; prueba en saldoLotes.test). No escribir fechas ni montos de la promo a mano en su conocimiento.
 - C-REGALO-VIEJO-VENCE no acorta el regalo de las cuentas con rol repartidor: ese regalo intacto pasa a su saldo de conductor (C-BONO-PASA-A-CONDUCTOR). No quitar esa condición.
 
 ## C-NO-SHOW-EN-EL-PUNTO · «no se presentó» solo desde el punto de recogida (7 dic 2026) — todos los países

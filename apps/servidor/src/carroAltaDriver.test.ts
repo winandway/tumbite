@@ -44,10 +44,10 @@ describe('C-CARRO-ALTA-DRIVER: el taxista se da de alta en Driver', () => {
 describe('C-CARRO-VIAJE-PASAJERO: el pasajero ve lo de su servicio', () => {
   it('«Pedir» dice Moto, Carro o la categoría del carro; el casco solo en Moto', () => {
     const s = leer('apps/cliente/src/viajes/PedirMoto.tsx');
-    // C-CARRO-CATEGORIAS (14 nov 2026): el botón dice Carro, Carro Comfort, Carro Premium o Carro XL.
+    // C-CARRO-CATEGORIAS (14 nov 2026): el botón dice Carro, Carro Comfort, Carro Premium o Camioneta.
     expect(s).toMatch(/t\.pedirCategoria/);
     const textos = leer('apps/cliente/src/viajes/textos.ts');
-    for (const boton of ['Pedir Carro XL', 'Pedir Carro Comfort', 'Pedir Carro Premium'])
+    for (const boton of ['Pedir Camioneta', 'Pedir Carro Comfort', 'Pedir Carro Premium'])
       expect(textos).toContain(boton);
     expect(s).toMatch(/t\.pedirCarro\b/);
     expect(s).toMatch(

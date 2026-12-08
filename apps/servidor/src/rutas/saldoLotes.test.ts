@@ -1993,6 +1993,29 @@ describe('C-PROMO-CARRERAS: el premio por carreras pagadas', () => {
     ).toMatchObject({ n: 0 });
   });
 
+  it('Camila sabe la promo solo mientras corre, con los números de la configuración', async () => {
+    const p = await preparar();
+    const { guardarPromo, promoParaCamila } = await import('../promoCarreras');
+    expect(await promoParaCamila(p.db)).toBe('');
+    const promo = {
+      activa: true,
+      desde: '2026-12-12 04:00:00',
+      hasta: '2027-01-01 03:59:59',
+      carreras: 5,
+      monto: 500,
+      tope: 100,
+      pais: 'VE',
+      vigenciaDias: 30,
+    };
+    const jefe = await p.cliente({ zona: EVG.id });
+    await guardarPromo(p.db, jefe.id, promo);
+    const texto = await promoParaCamila(p.db, new Date('2026-12-15T12:00:00Z'));
+    expect(texto).toContain('5 carreras pagadas');
+    expect(texto).toContain('31 de diciembre de 2026');
+    expect(await promoParaCamila(p.db, new Date('2026-12-11T12:00:00Z'))).toBe('');
+    expect(await promoParaCamila(p.db, new Date('2027-01-02T12:00:00Z'))).toBe('');
+  });
+
   it('el regalo de bienvenida sin usar vence como tarde en la fecha puesta', async () => {
     const p = await preparar();
     const { recortarRegaloBienvenida } = await import('../promoCarreras');

@@ -537,6 +537,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-VIAJES-FIJOS: el conductor decide si lleva menores en ESE vehículo (nace apagado). No es
   // `acepta_menores`, que en Carro significa «recibir también los viajes de categorías de abajo».
   ['vehiculos', 'lleva_menores', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-CAMIONETA (6 dic 2026, todos los países): la carrocería del vehículo de cuatro ruedas (auto,
+  // camioneta, van, pickup, camion_350, camion_cerrado, camion_mudanza; lista en
+  // packages/compartido/src/carrocerias.ts). Aparte del tipo: el CHECK de `tipo` no se toca.
+  ['vehiculos', 'carroceria', "TEXT NOT NULL DEFAULT 'auto'"],
   // C-CUENTA-UNICA (24 nov 2026, todos los países): el papel con el que actúa cada sesión (el de la app
   // que la abrió), el negocio del dueño en el panel web, la app de cada token de avisos y el papel del
   // puente al panel. Sin valor, todo sigue como hoy (una cuenta, un papel).

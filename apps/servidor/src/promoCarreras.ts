@@ -236,6 +236,22 @@ export async function promoPendiente(
   return falta.length ? { monto: p.monto, falta } : null;
 }
 
+/**
+ * Lo que Camila sabe de la promo, solo mientras corre y queda cupo. Las fechas y los números salen de
+ * la configuración: nada que actualizar a mano en su conocimiento.
+ */
+export async function promoParaCamila(db: D1Database, ahora = new Date()): Promise<string> {
+  const p = await leerPromo(db);
+  if (!promoCorre(p, ahora) || (await premios(db)) >= p.tope) return '';
+  const dia = new Date(`${p.hasta.replace(' ', 'T')}Z`).toLocaleDateString('es-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Caracas',
+  });
+  return `- Promoción de carreras (solo Venezuela, hasta el ${dia}, hora de Venezuela): un cliente que haga ${p.carreras} carreras pagadas en moto o carro recibe ${formatearMonto(p.monto, MONEDA_SALDO_DIVOOX)} de Saldo Divoox, una sola vez por persona y por número, con su celular confirmado. Una carrera pagada con regalo o con Saldo Divoox no cuenta. El cupo es limitado y el saldo ganado dura ${p.vigenciaDias} días. Su tarjeta regalo en el inicio de la app le dice cuántas carreras le faltan. Dilo solo si preguntan por promociones, regalos o saldo, y no prometas más que esto.`;
+}
+
 /** Para el panel: la configuración y cómo va. */
 export async function estadoPromo(db: D1Database) {
   const [entregados, enCamino] = await db.batch([

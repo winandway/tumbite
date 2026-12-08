@@ -3,6 +3,11 @@ import { Image, Pressable, View } from 'react-native';
 import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  ayudaCarroceria,
+  esCarroceria,
+  etiquetaCarroceria,
+  plazasPorDefecto,
+  type Carroceria,
   errorCasilla,
   nombrePapelPais,
   pasoVigente,
@@ -33,6 +38,9 @@ import { detallePapelVehiculo } from '../servicios/papelesVehiculo';
 import { CAMARA, POR_SERVICIO, deArchivos } from '../viajes/AltaPasajeros';
 import { IMG } from '../piezas/recursos';
 import {
+  carroceriasDelCarro,
+  esDeCarga,
+  plazasAlElegir,
   esMotorizado,
   fotosQueFaltan,
   papelesDeAlta,
@@ -63,6 +71,8 @@ type Vehiculo = {
   placa: string;
   placaEstado?: string;
   plazas: number | null;
+  /** C-CAMIONETA: la carrocería del carro (auto, camioneta, van, pick-up o camión). */
+  carroceria?: string;
   estado: string;
   motivo: string;
   documentos: Doc[];
@@ -91,6 +101,11 @@ const T = {
       a_pie: 'vehículo',
     } as Record<string, string>,
     enRevision: 'En revisión',
+    queCarro: '¿Qué tipo de vehículo de cuatro ruedas?',
+    plazas: 'Plazas para pasajeros (sin contarte a ti)',
+    avisoCarga:
+      'Los vehículos de carga quedan registrados con sus papeles. Te avisamos apenas abramos los envíos de carga en tu ciudad.',
+    xl: 'Con 6 plazas o más también recibes los viajes de Camioneta.',
     pasoDatos: (v: string) => `Datos de tu ${v}`,
     ayudaDatos: 'Escríbelos como salen en el registro del vehículo.',
     pasoFotos: (v: string) => `Fotos de tu ${v}`,
@@ -151,6 +166,11 @@ const T = {
       a_pie: 'vehicle',
     } as Record<string, string>,
     enRevision: 'Under review',
+    queCarro: 'What kind of four-wheel vehicle?',
+    plazas: 'Passenger seats (not counting you)',
+    avisoCarga:
+      'Cargo vehicles stay registered with their documents. We will let you know as soon as cargo deliveries open in your city.',
+    xl: 'With 6 or more seats you also get SUV rides.',
     pasoDatos: (v: string) => `Your ${v} details`,
     ayudaDatos: 'Type them as they appear on the vehicle registration.',
     pasoFotos: (v: string) => `Photos of your ${v}`,
@@ -235,6 +255,8 @@ export function AgregarVehiculo({
       color: '',
       placa: '',
       placaEstado: '',
+      carroceria: 'auto',
+      plazas: '',
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -290,7 +312,14 @@ export function AgregarVehiculo({
   const pasos: PasoVisible[] = [];
   const pais = papeles?.ciudad.pais ?? null;
   const placaNacional = Boolean(papeles?.perfil.placaNacional);
-  const nombre = de(t.nombres, tipo) ?? t.nombres.moto ?? '';
+  const carroceria: Carroceria = esCarroceria(v.carroceria) ? v.carroceria : 'auto';
+  // C-CAMIONETA: «Datos de tu camioneta de pasajeros», «Your SUV details».
+  const nombre =
+    tipo === 'carro' && carroceria !== 'auto'
+      ? idioma === 'en' && carroceria === 'camioneta'
+        ? etiquetaCarroceria(carroceria, 'en')
+        : etiquetaCarroceria(carroceria, idioma).toLowerCase()
+      : (de(t.nombres, tipo) ?? t.nombres.moto ?? '');
   const guardado = vehiculos.find((x) => x.id === v.vehiculoId) ?? null;
   const delServicio: ServicioPasajeros = tipo === 'carro' ? 'carro' : 'moto';
   const porServicio = tipo === 'carro' ? POR_SERVICIO.carro : POR_SERVICIO.moto;
@@ -329,6 +358,10 @@ export function AgregarVehiculo({
         b.cambiar('color', previo.color);
         b.cambiar('placa', previo.placa);
         b.cambiar('placaEstado', previo.placaEstado ?? '');
+        if (previo.tipo === 'carro') {
+          b.cambiar('carroceria', previo.carroceria ?? 'auto');
+          b.cambiar('plazas', previo.plazas ? String(previo.plazas) : '');
+        }
       }
     } else if (guardado && guardado.tipo !== nuevo) b.cambiar('vehiculoId', '');
   }
@@ -359,7 +392,13 @@ export function AgregarVehiculo({
       color: conMotor ? v.color.trim() : '',
       placa: conMotor ? v.placa.trim() : '',
       placaEstado: conMotor ? v.placaEstado.trim() : '',
-      ...(tipo === 'carro' ? { plazas: guardado?.plazas ?? 4 } : {}),
+      // C-CAMIONETA: la carrocería y las plazas para pasajeros que eligió.
+      ...(tipo === 'carro'
+        ? {
+            carroceria: v.carroceria as Carroceria,
+            plazas: Number(v.plazas) || plazasPorDefecto(carroceria),
+          }
+        : {}),
     };
     const editable =
       guardado && (guardado.estado === 'registrado' || guardado.estado === 'rechazado');
@@ -419,7 +458,10 @@ export function AgregarVehiculo({
 
   function mensajeGuardado() {
     if (tipo === 'a_pie') return t.guardadoAPie;
-    return tipo === 'carro' || tipo === 'scooter' ? t.guardadoMasc(nombre) : t.guardado(nombre);
+    const masculino =
+      tipo === 'scooter' ||
+      (tipo === 'carro' && (carroceria === 'auto' || carroceria.startsWith('camion')));
+    return masculino ? t.guardadoMasc(nombre) : t.guardado(nombre);
   }
 
   /** Al terminar: se guarda (bicicleta y a pie) y se envía a revisión. */
@@ -518,7 +560,7 @@ export function AgregarVehiculo({
   // ───── Los pasos ─────
   const disponibles = tiposDisponibles();
   const suyos = servicios ? [...servicios, ...pedidos] : undefined;
-  const paraActivar = tipo ? serviciosParaActivar(tipo, suyos) : [];
+  const paraActivar = tipo ? serviciosParaActivar(tipo, suyos, carroceria) : [];
   const lista = (ids: readonly string[]) => {
     const n = ids.map((s) => de(t.servicios, s) ?? s);
     return n.length > 1 ? `${n.slice(0, -1).join(', ')} ${t.y} ${n[n.length - 1]}` : (n[0] ?? '');
@@ -615,6 +657,101 @@ export function AgregarVehiculo({
             );
           })}
         </View>
+        {tipo === 'carro' ? (
+          <View style={{ gap: 10 }} testID="vehiculo-carrocerias">
+            <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 16 }}>{t.queCarro}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {carroceriasDelCarro().map((c) => {
+                const elegida = carroceria === c;
+                return (
+                  <Pressable
+                    key={c}
+                    testID={`vehiculo-carroceria-${c}`}
+                    onPress={() => {
+                      b.cambiar('plazas', plazasAlElegir(c, v.plazas, carroceria));
+                      b.cambiar('carroceria', c);
+                      setPorQue('');
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityLabel={etiquetaCarroceria(c, idioma)}
+                    accessibilityState={{ selected: elegida }}
+                    style={{
+                      width: '48%',
+                      minHeight: 64,
+                      borderRadius: RADIO.m,
+                      borderWidth: 2,
+                      borderColor: elegida ? COLOR.exito : COLOR.borde,
+                      backgroundColor: elegida ? COLOR.exitoSuave : COLOR.fondo,
+                      paddingVertical: 8,
+                      paddingHorizontal: 10,
+                      justifyContent: 'center',
+                      gap: 2,
+                    }}
+                  >
+                    <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 14 }}>
+                      {etiquetaCarroceria(c, idioma)}
+                    </Text>
+                    <Text style={[LETRA.secundario, { fontSize: 12 }]} numberOfLines={2}>
+                      {ayudaCarroceria(c, idioma)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={LETRA.secundario}>{t.plazas}</Text>
+            <View
+              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+              testID="vehiculo-plazas"
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+                const elegido = (Number(v.plazas) || plazasPorDefecto(carroceria)) === n;
+                return (
+                  <Pressable
+                    key={n}
+                    testID={`vehiculo-plazas-${n}`}
+                    onPress={() => b.cambiar('plazas', String(n))}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${n} · ${t.plazas}`}
+                    accessibilityState={{ selected: elegido }}
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 20,
+                      borderWidth: 2,
+                      borderColor: elegido ? COLOR.exito : COLOR.borde,
+                      backgroundColor: elegido ? COLOR.exitoSuave : COLOR.fondo,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 15 }}>{n}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {!esDeCarga(carroceria) && (Number(v.plazas) || plazasPorDefecto(carroceria)) >= 6 ? (
+              <Text style={LETRA.secundario}>{t.xl}</Text>
+            ) : null}
+            {esDeCarga(carroceria) ? (
+              <View
+                testID="vehiculo-aviso-carga"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  borderWidth: 1,
+                  borderColor: COLOR.borde,
+                  borderRadius: RADIO.l,
+                  backgroundColor: COLOR.superficie,
+                  padding: 12,
+                }}
+              >
+                <Icono nombre="information-circle-outline" tamano={22} color={COLOR.texto} />
+                <Text style={[LETRA.cuerpo, { flex: 1 }]}>{t.avisoCarga}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         {paraActivar.length || avisoVisto ? (
           <View
             testID="vehiculo-aviso-servicios"
