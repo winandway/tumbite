@@ -94,6 +94,8 @@
   <url><loc>https://divoox.com/docs/ordering/ride-car-categories</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-car-stops</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-car-dynamic-pricing</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/ride-suv</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/cargo-and-moving</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-change-destination</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-for-someone-else</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-waiting-screen</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
@@ -200,6 +202,7 @@
   <url><loc>https://divoox.com/docs/drivers/drive-car</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-car-categories</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-car-stops</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/drive-suv-van-truck</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-destination-changed</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-service-fee</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/regular-riders</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
@@ -445,6 +448,8 @@
   <url><loc>https://divoox.com/es/docs/ordering/ride-car-categories</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-car-stops</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-car-dynamic-pricing</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/ride-suv</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/cargo-and-moving</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-change-destination</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-for-someone-else</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-waiting-screen</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
@@ -551,6 +556,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/drive-car</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-car-categories</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-car-stops</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/drive-suv-van-truck</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-destination-changed</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-service-fee</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/regular-riders</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
