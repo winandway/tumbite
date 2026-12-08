@@ -52,6 +52,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-RASTREO-VIVO: la posición viva del repartidor en la ficha (solo con el permiso de ubicación).
   'GET /admin/pedidos/:id/rastreo': 'viajes.ubicacion_en_vivo',
   'GET /admin/pedidos/contadores': 'pedidos.ver',
+  'GET /admin/pedidos/cierres': 'pedidos.ver',
   'POST /admin/pedidos/:id/cancelar': 'pedidos.cancelar',
   'POST /admin/pedidos/:id/soltar-repartidor': 'pedidos.reasignar',
   'POST /admin/pedidos/:id/autorizar-ubicacion': 'pedidos.autorizar_ubicacion',
@@ -750,6 +751,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/pedidos/:id': ficha('pedido'),
   'GET /admin/pedidos/:id/rastreo': ficha('pedido'),
   'GET /admin/pedidos/contadores': CONSULTA,
+  'GET /admin/pedidos/cierres': CONSULTA,
   'POST /admin/pedidos/:id/cancelar': ficha('pedido'),
   'POST /admin/pedidos/:id/soltar-repartidor': ficha('pedido'),
   'POST /admin/pedidos/:id/autorizar-ubicacion': ficha('pedido'),

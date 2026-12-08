@@ -262,6 +262,8 @@ export async function estadoPromo(db: D1Database) {
  * Sin la fila, nada cambia. Solo escribe los lotes que pasan de esa fecha.
  */
 export const CLAVE_VENCE_BIENVENIDA = 'bono_bienvenida_saldo_vence';
+// A las cuentas de conductor no se les acorta: su regalo de cliente intacto pasa a su saldo de
+// conductor (C-BONO-PASA-A-CONDUCTOR) y vencido contaría como ya cobrado.
 export async function recortarRegaloBienvenida(db: D1Database): Promise<number> {
   const f = await db
     .prepare('SELECT valor FROM config WHERE clave = ?')
@@ -273,7 +275,9 @@ export async function recortarRegaloBienvenida(db: D1Database): Promise<number> 
     .prepare(
       `UPDATE saldo_cliente_lotes SET vence_en = ?1
         WHERE vence_en IS NOT NULL AND restante > 0 AND vence_en > ?1
-          AND tipo = 'regalo' AND origen = 'bienvenida'`,
+          AND tipo = 'regalo' AND origen = 'bienvenida'
+          AND NOT EXISTS (SELECT 1 FROM usuarios u
+                           WHERE u.id = saldo_cliente_lotes.cliente_id AND u.rol = 'repartidor')`,
     )
     .bind(fin)
     .run();

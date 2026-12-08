@@ -2011,6 +2011,10 @@ describe('C-PROMO-CARRERAS: el premio por carreras pagadas', () => {
         "INSERT INTO config (clave, valor) VALUES ('bono_bienvenida_saldo_vence', datetime('now', '+2 days'))",
       )
       .run();
+    // A quien ya es conductor no se le acorta: ese regalo le pasa a su saldo de conductor.
+    await p.db.prepare("UPDATE usuarios SET rol = 'repartidor' WHERE id = ?").bind(c.id).run();
+    expect(await recortarRegaloBienvenida(p.db)).toBe(0);
+    await p.db.prepare("UPDATE usuarios SET rol = 'cliente' WHERE id = ?").bind(c.id).run();
     expect(await recortarRegaloBienvenida(p.db)).toBe(1);
     expect(await recortarRegaloBienvenida(p.db)).toBe(0);
     expect(await saldoDeCliente(p.db, c.id)).toBe(300);

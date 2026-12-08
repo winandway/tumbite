@@ -802,7 +802,12 @@ viajes.post(
         )
         .bind(u.id, `-${MINUTOS_UBICACION_LLEGADA} minutes`)
         .first<{ lat: number; lng: number; precision_m: number | null }>();
-    if ((nombre === 'llegue' || nombre === 'iniciar') && op.estado === paso.desde) {
+    // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, viaje 7F6C43 de Guayana): «no se presentó» también exige
+    // estar en el punto de recogida, como Uber; antes se marcaba a 1,4 km y al pasajero se le cobraba.
+    if (
+      (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'no-se-presento') &&
+      op.estado === paso.desde
+    ) {
       const yo = await ubicacionFresca();
       const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
       if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
