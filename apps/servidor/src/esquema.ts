@@ -234,6 +234,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['vehiculo_documentos', 'placa_leida', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_clase', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_confianza', 'INTEGER'],
+  // C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior del vehículo.
+  ['vehiculo_documentos', 'ia_que', "TEXT NOT NULL DEFAULT ''"],
+  ['vehiculo_documentos', 'ia_confianza', 'INTEGER'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
