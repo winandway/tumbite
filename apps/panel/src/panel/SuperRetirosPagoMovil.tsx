@@ -20,6 +20,7 @@ const T = {
     filtro: 'Mostrar',
     estados: { pendiente: 'Por pagar', pagado: 'Pagado', anulado: 'Anulado' },
     conductor: 'Conductor',
+    deRevision: 'Revisión de tiendas: apartado, ningún Gerente lo paga',
     zona: 'Zona',
     monto: 'Monto',
     pagoMovil: 'Pago móvil',
@@ -48,6 +49,7 @@ const T = {
     filtro: 'Show',
     estados: { pendiente: 'To pay', pagado: 'Paid', anulado: 'Canceled' },
     conductor: 'Driver',
+    deRevision: 'App store review: set aside, no Zone Manager pays it',
     zona: 'Zone',
     monto: 'Amount',
     pagoMovil: 'Mobile payment',
@@ -82,6 +84,7 @@ type Retiro = {
   motivo: string;
   horas: number;
   atrasado: boolean;
+  deRevision?: boolean;
   conductor: string;
   zona: string;
   gerente: string | null;
@@ -203,6 +206,14 @@ export function SuperRetirosPagoMovil({ idioma }: { idioma: Idioma }) {
                     {r.conductor}
                     <br />
                     <small className="pista">{t.horas(r.horas)}</small>
+                    {r.deRevision ? (
+                      <>
+                        <br />
+                        <small className="pista" data-testid="rpm-de-revision">
+                          {t.deRevision}
+                        </small>
+                      </>
+                    ) : null}
                   </td>
                   <td>{r.zona}</td>
                   <td>

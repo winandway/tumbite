@@ -40,6 +40,36 @@ import { retiraConGerente } from './retirosPagoMovilSalud';
 
 const soloCifras = (x: string) => x.replace(/\D/g, '');
 
+/**
+ * C-RETIRO-REVISION-APARTADO (8 dic 2026, orden de Richard vía la sesión del Panel del Gerente): un
+ * retiro de una cuenta de revisión de las tiendas (tabla `revisores` o la variable CORREOS_REVISOR)
+ * se ACEPTA como cualquier otro (el revisor de Apple o Google ve «En proceso»), pero queda APARTADO:
+ * nunca llega a la bandeja de un Gerente real, ningún Gerente lo puede pagar y el superadmin lo ve
+ * marcado «Revisión de tiendas», sin rojo, para anularlo. `extra` es la lista JSON de la variable.
+ */
+export const sqlDeRevision = (u: string, extra: string) =>
+  `(EXISTS (SELECT 1 FROM revisores rv WHERE lower(rv.correo) = lower(${u}.correo))
+    OR lower(${u}.correo) IN (SELECT lower(value) FROM json_each(${extra})))`;
+
+/** Los correos de la variable CORREOS_REVISOR como lista JSON (para `json_each`). */
+export const correosRevisorExtra = (env: { CORREOS_REVISOR?: string }) =>
+  JSON.stringify(
+    (env.CORREOS_REVISOR ?? '')
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+/** ¿El conductor es una cuenta de revisión de las tiendas? */
+async function conductorDeRevision(db: D1Database, conductorId: string, extra: string) {
+  return Boolean(
+    await db
+      .prepare(`SELECT 1 FROM usuarios u WHERE u.id = ?1 AND ${sqlDeRevision('u', '?2')}`)
+      .bind(conductorId, extra)
+      .first(),
+  );
+}
+
 /** Banco, cédula y celular del pago móvil, ya limpios. Lanza 422 con la casilla que falla. */
 export function datosPagoMovil(
   pais: string,
@@ -168,9 +198,11 @@ async function guardadoDe(db: D1Database, conductorId: string) {
 }
 
 /** Lo que ve el conductor en su billetera. */
-export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string) {
+export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string, extra = '[]') {
   const cuenta = await cuentaDeConductor(db, conductorId);
   const gerente = await gerenteDeZona(db, cuenta.zonaId);
+  // La cuenta de revisión puede probarlo aunque su zona no tenga Gerente: queda apartado igual.
+  const deRevision = await conductorDeRevision(db, conductorId, extra);
   const sumas = await db
     .prepare(`SELECT ${SQL_GANANCIAS} AS ganancias`)
     .bind(conductorId)
@@ -185,7 +217,7 @@ export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string)
   const lista = results.map(aRetiro);
   const tasa = await enLocal(db, cuenta.pais, cuenta.moneda);
   return {
-    disponible: retiraConGerente(cuenta.pais) && Boolean(gerente),
+    disponible: retiraConGerente(cuenta.pais) && (Boolean(gerente) || deRevision),
     conGerente: retiraConGerente(cuenta.pais),
     pais: cuenta.pais,
     moneda: cuenta.moneda,
@@ -206,13 +238,17 @@ export async function pedirRetiroPagoMovil(
   db: D1Database,
   conductorId: string,
   p: { monto: number; banco: string; cedula: string; telefono: string },
+  extra = '[]',
 ) {
   if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
     throw new ErrorDatos('El monto no es válido.', 'monto', 400);
   const cuenta = await cuentaDeConductor(db, conductorId);
   if (!retiraConGerente(cuenta.pais))
     throw new ErrorDatos('En tu país el retiro va a tu banco con Stripe.', undefined, 409);
-  if (!(await gerenteDeZona(db, cuenta.zonaId)))
+  if (
+    !(await gerenteDeZona(db, cuenta.zonaId)) &&
+    !(await conductorDeRevision(db, conductorId, extra))
+  )
     throw new ErrorDatos(
       'Tu zona todavía no tiene Gerente de Zona para pagar retiros.',
       undefined,
@@ -243,7 +279,7 @@ export async function pedirRetiroPagoMovil(
       datos.telefono,
     )
     .run();
-  const despues = await estadoRetiroPagoMovil(db, conductorId);
+  const despues = await estadoRetiroPagoMovil(db, conductorId, extra);
   if (r.meta.changes) return despues.pendiente;
   if (despues.pendiente)
     throw new ErrorDatos(
@@ -257,18 +293,19 @@ export async function pedirRetiroPagoMovil(
 // ───────────────────────────── El Gerente de Zona ─────────────────────────────
 
 /** «Retiros por pagar»: los de su zona por pagar (los más viejos primero) y lo pagado hace poco. */
-export async function retirosDeLaZona(db: D1Database, a: Agente) {
+export async function retirosDeLaZona(db: D1Database, a: Agente, extra = '[]') {
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNAS}, u.nombre AS conductor, u.telefono AS conductor_telefono, g.nombre AS gerente
          FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
          LEFT JOIN agentes g ON g.id = r.agente_id
-        WHERE r.zona_id = ? AND (r.estado = 'pendiente' OR r.cerrado_en > datetime('now', '-30 days'))
+        WHERE r.zona_id = ?1 AND NOT ${sqlDeRevision('u', '?2')}
+          AND (r.estado = 'pendiente' OR r.cerrado_en > datetime('now', '-30 days'))
         ORDER BY r.estado = 'pendiente' DESC, CASE WHEN r.estado = 'pendiente' THEN r.creado_en END ASC,
                  r.cerrado_en DESC
         LIMIT 100`,
     )
-    .bind(a.zona_id)
+    .bind(a.zona_id, extra)
     .all<
       FilaRetiro & { conductor: string; conductor_telefono: string | null; gerente: string | null }
     >();
@@ -292,10 +329,13 @@ export async function retirosDeLaZona(db: D1Database, a: Agente) {
 }
 
 /** El retiro, si es de la zona del Gerente. 404 si no. */
-export async function retiroDeZona(db: D1Database, a: Agente, id: string) {
+export async function retiroDeZona(db: D1Database, a: Agente, id: string, extra = '[]') {
   const f = await db
-    .prepare(`SELECT ${COLUMNAS} FROM retiros_pago_movil r WHERE r.id = ? AND r.zona_id = ?`)
-    .bind(id, a.zona_id)
+    .prepare(
+      `SELECT ${COLUMNAS} FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+        WHERE r.id = ?1 AND r.zona_id = ?2 AND NOT ${sqlDeRevision('u', '?3')}`,
+    )
+    .bind(id, a.zona_id, extra)
     .first<FilaRetiro>();
   if (!f) throw new ErrorDatos('Ese retiro no es de tu zona.', undefined, 404);
   return f;
@@ -330,14 +370,17 @@ export async function pagarRetiroPagoMovil(
       'captura',
       422,
     );
-  const f = await retiroDeZona(db, a, p.id);
+  const extra = correosRevisorExtra(env);
+  const f = await retiroDeZona(db, a, p.id, extra);
   const tasa = await enLocal(db, f.pais, f.moneda);
   const r = await db
     .prepare(
       `UPDATE retiros_pago_movil SET estado = 'pagado', agente_id = ?1, captura = ?2, referencia = ?3,
               pago_tasa = ?4, pago_monto_local = ?5, pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
         WHERE id = ?6 AND zona_id = ?7 AND estado = 'pendiente'
-          AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo')`,
+          AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo')
+          AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = retiros_pago_movil.conductor_id
+                            AND ${sqlDeRevision('u', '?8')})`,
     )
     .bind(
       a.id,
@@ -347,9 +390,10 @@ export async function pagarRetiroPagoMovil(
       local(Number(f.monto), tasa),
       p.id,
       a.zona_id,
+      extra,
     )
     .run();
-  const ahora = await retiroDeZona(db, a, p.id);
+  const ahora = await retiroDeZona(db, a, p.id, extra);
   if (!r.meta.changes) {
     // El mismo Gerente repite el toque porque se le perdió la respuesta: el mismo retiro, sin mover nada.
     if (ahora.estado === 'pagado' && ahora.agente_id === a.id) return aRetiro(ahora);
@@ -377,19 +421,30 @@ export async function pagarRetiroPagoMovil(
 // ───────────────────────────── El equipo (superadmin) ─────────────────────────────
 
 /** Todos los retiros, con su estado; los que pasan de 72 horas sin pagar salen marcados. */
-export async function retirosParaElEquipo(db: D1Database, estado?: string) {
+export async function retirosParaElEquipo(db: D1Database, estado?: string, extra = '[]') {
   const { results } = await db
     .prepare(
-      `SELECT ${COLUMNAS}, u.nombre AS conductor, z.nombre AS zona, g.nombre AS gerente
+      `SELECT ${COLUMNAS}, u.nombre AS conductor, z.nombre AS zona, g.nombre AS gerente,
+              ${sqlDeRevision('u', '?1')} AS de_revision
          FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
          LEFT JOIN zonas z ON z.id = r.zona_id LEFT JOIN agentes g ON g.id = r.agente_id
-        ${estado ? 'WHERE r.estado = ?' : ''}
+        ${estado ? 'WHERE r.estado = ?2' : ''}
         ORDER BY r.estado = 'pendiente' DESC, r.creado_en DESC LIMIT 300`,
     )
-    .bind(...(estado ? [estado] : []))
-    .all<FilaRetiro & { conductor: string; zona: string | null; gerente: string | null }>();
+    .bind(extra, ...(estado ? [estado] : []))
+    .all<
+      FilaRetiro & {
+        conductor: string;
+        zona: string | null;
+        gerente: string | null;
+        de_revision: number;
+      }
+    >();
   const lista = results.map((f) => ({
     ...aRetiro(f),
+    // Apartado: ningún Gerente lo ve ni lo paga, así que nunca se pone en rojo.
+    ...(Number(f.de_revision) === 1 ? { atrasado: false } : {}),
+    deRevision: Number(f.de_revision) === 1,
     conductor: f.conductor,
     zona: f.zona ?? f.zona_id,
     gerente: f.gerente,
