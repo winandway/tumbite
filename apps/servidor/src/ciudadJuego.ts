@@ -368,7 +368,9 @@ async function armarRestaurante(ctx: Ctx, secreto: string, i: number, centro: Pu
   r.rid = rid;
   // La aprobación la hace nuestro equipo; en pruebas el simulador la marca igual.
   await ctx.db
-    .prepare("UPDATE restaurantes SET estado = 'aprobado' WHERE id = ? AND estado <> 'aprobado'")
+    .prepare(
+      "UPDATE restaurantes SET estado = 'aprobado', aprobado_en = COALESCE(aprobado_en, datetime('now')) WHERE id = ? AND estado <> 'aprobado'",
+    )
     .bind(rid)
     .run();
   const { results: ya } = await ctx.db

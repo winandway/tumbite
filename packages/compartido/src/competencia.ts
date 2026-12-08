@@ -39,6 +39,8 @@ export function compararConOtras(
   regalos: Centavos,
   plan: Plan,
   config: ConfigDinero = CONFIG_DINERO_INICIAL,
+  /** C-COMISION-10-13: la comisión que rige de verdad para el comercio (10 % o 13 %). */
+  pbDivoox?: number,
 ): Comparacion {
   const base = Math.max(0, ventas - regalos);
   const del = (t: Record<Plan, number>) =>
@@ -46,7 +48,7 @@ export function compararConOtras(
   const queda = (pb: number) => base - porcentajeDe(base, pb);
   return {
     ventas,
-    tumbite: queda(del(config.comisionPb)),
+    tumbite: queda(pbDivoox ?? del(config.comisionPb)),
     doordash: queda(del(COMPETENCIA.doordash.pb)),
     ubereats: queda(del(COMPETENCIA.ubereats.pb)),
   };

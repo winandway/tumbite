@@ -16,8 +16,11 @@ describe('calculadora pública (C-CALCULADORA)', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     const panel = within(screen.getByRole('main')).getByRole('tabpanel');
-    expect(panel).toHaveTextContent(/9[.,]250/);
+    // C-COMISION-10-13: de 10 000 dólares quedan 9 000 (10 %) y 8 700 (13 %); DoorDash Basic, 8 500.
+    expect(panel).toHaveTextContent(/9[.,]000/);
+    expect(panel).toHaveTextContent(/8[.,]700/);
     expect(panel).toHaveTextContent(/8[.,]500/);
+    expect(panel).toHaveTextContent(/publicidad/);
     const pestanas = within(screen.getByRole('main')).getAllByRole('tab');
     // C-SIN-FRANQUICIAS: tres pestañas, sin la de franquicia.
     expect(pestanas).toHaveLength(3);
@@ -31,11 +34,15 @@ describe('calculadora pública (C-CALCULADORA)', () => {
     window.history.pushState(null, '', '/calculator');
     render(<App />);
     expect(within(screen.getByRole('main')).getAllByRole('tab')).toHaveLength(3);
-    expect(within(screen.getByRole('main')).getByRole('tabpanel')).toHaveTextContent(/9,250/);
+    const panel = within(screen.getByRole('main')).getByRole('tabpanel');
+    expect(panel).toHaveTextContent(/first three months \(10%\).*9,000/);
+    expect(panel).toHaveTextContent(/from month four \(13%\).*8,700/);
+    expect(panel).toHaveTextContent(/advertising/);
   });
 
-  // C-CALCULADORA-EN-VIVO: la comisión que cambia el superadmin llega a la calculadora pública.
-  it('usa la comisión que tiene hoy el servidor, no la fija', async () => {
+  // C-COMISION-10-13 (7 dic 2026): ya no hay planes; la comisión del comercio es la regla única
+  // (10 % los tres primeros meses y 13 % después) aunque el servidor mande la tabla vieja de planes.
+  it('usa el 10 % y el 13 % de la regla única, sin selector de planes', async () => {
     vi.stubGlobal('fetch', async (url: string) =>
       String(url).endsWith('/datos/config-dinero')
         ? new Response(
@@ -52,8 +59,9 @@ describe('calculadora pública (C-CALCULADORA)', () => {
     window.history.pushState(null, '', '/calculator');
     render(<App />);
     const panel = within(screen.getByRole('main')).getByRole('tabpanel');
-    // Con 5 % en vez de 7,5 %, de 10 000 dólares quedan 9 500.
-    await waitFor(() => expect(panel).toHaveTextContent(/9,500/));
-    expect(panel).toHaveTextContent(/Starter \(5 %\)/);
+    await waitFor(() => expect(panel).toHaveTextContent(/8,700/));
+    expect(panel).not.toHaveTextContent(/9,500/);
+    expect(panel).not.toHaveTextContent(/Starter|Growth|Elite|Inicial|Crece|Élite/);
+    expect(within(panel).queryByRole('combobox')).toBeNull();
   });
 });

@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-COMISION-10-13 · comisión del comercio automática: 10 % los tres primeros meses, 13 % después, y ese 3 % paga publicidad, prioridad y banner (7 dic 2026, orden de Richard) — todos los países · compartido, servidor, panel, web y Docs
+
+- **Qué es:** la comisión de todo restaurante y comercio la decide el sistema solo por su tiempo con Divoox: 10 % sus tres primeros meses desde la aprobación (`restaurantes.aprobado_en`, columna nueva en COLUMNAS) y 13 % desde el cuarto mes. Los comercios de antes de la regla cuentan sus tres meses desde el 7 dic 2026 (`INICIO_REGLA_COMISION_10_13`): nadie salta directo al 13 %.
+- **El 3 % se devuelve en tres cosas, automáticas:** publicidad; prioridad en la lista de restaurantes y en la búsqueda, dentro de los abiertos (`conPrioridad`, `apps/servidor/src/prioridadComercio.ts`); y un banner automático del negocio en el carrusel de promociones (`bannersDeComercios`, después de los del equipo, máximo seis por ciudad, rotan por día, sin escribir en la base).
+- **Pieza única:** `packages/compartido/src/comisionRestaurante.ts` (cifras y fechas) y `apps/servidor/src/comisionComercio.ts` (lee la fecha del comercio). Al pedir se pasa `comisionRestaurantePb`; los recálculos usan la que regía en la fecha del pedido. Reemplaza los planes Inicial/Crece/Élite y el 5 % de recogida (la columna `plan` queda guardada pero ya no decide nada; los campos por plan salieron de Configuración y de Tarifas por país).
+- **Venezuela, pago directo:** la comida va al restaurante y la comisión sale de su saldo prepago solo si la palanca del país está encendida; encendida, el porcentaje es el 10/13 por tiempo (ya no el número fijo de la palanca). En 0 % sigue gratis.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/comisionRestaurante.test.ts apps/servidor/src/prioridadComercio.test.ts apps/panel/src/sitio/legales.test.tsx apps/panel/src/sitio/textosPublicos.test.ts`. Rojo comprobado cambiando el 13 % por 12 % y quitando la prioridad.
+- **No tocar:** las cifras salen solo de `comisionRestaurante.ts`; ningún texto público vuelve a nombrar planes ni «la mitad de comisión».
+
 ## C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
 
 - **Qué se rompió.** Al tocar «Pedir de nuevo» en un documento ya aprobado (la foto de la moto era una captura de la tienda), el pedido se guardaba y salían el aviso y el WhatsApp, pero la tarjeta seguía «Aprobado» en verde y la app del conductor no le enseñaba nada que corregir.

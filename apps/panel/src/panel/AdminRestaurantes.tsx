@@ -1,21 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-  ErrorApi,
-  PLANES,
-  type Idioma,
-  type Plan,
-  type Restaurante,
-  enIdioma,
-} from '@tumbite/compartido';
+import { ErrorApi, type Idioma, type Plan, type Restaurante, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
 import { Enlace } from '../Enlace';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { usePreferencias } from './usePreferencias';
-
-function nombrePlan(n: Record<Plan, string>, p: Plan): string {
-  return p === 'elite' ? n.elite : p === 'crece' ? n.crece : n.inicial;
-}
 
 type Fila = Restaurante & {
   duenoCorreo: string;
@@ -23,6 +12,8 @@ type Fila = Restaurante & {
   duenoId?: string;
   /** C-CUENTA-PRUEBA: el dueño es cuenta de prueba. */
   esPrueba?: boolean;
+  /** C-COMISION-10-13: la comisión que el sistema le aplica hoy. */
+  comision?: { pb: number; etapa: 'arranque' | 'publicidad'; cambiaEn: string | null };
   /** C-COMERCIOS-REVISOR: lo que dijo el revisor automático (solo en revisión). */
   revision?: {
     resultado: 'aprobado' | 'falta' | 'persona' | null;
@@ -135,10 +126,11 @@ const T = {
     rechazar: 'No aprobar',
     opciones: 'Más opciones',
     reactivar: 'Reactivar',
-    plan: 'Plan',
+    plan: 'Comisión',
+    comision: (pct: string, fecha: string | null) =>
+      fecha ? `${pct} hasta el ${fecha}, luego 13 %` : `${pct} (3 % va a publicidad)`,
     abierto: 'Abierto',
     cerrado: 'Cerrado',
-    planes: { inicial: 'Inicial', crece: 'Crece', elite: 'Élite' },
     estados: {
       pendiente: 'En revisión',
       aprobado: 'Aprobado',
@@ -154,10 +146,11 @@ const T = {
     rechazar: 'Decline',
     opciones: 'More options',
     reactivar: 'Reactivate',
-    plan: 'Plan',
+    plan: 'Commission',
+    comision: (pct: string, fecha: string | null) =>
+      fecha ? `${pct} until ${fecha}, then 13%` : `${pct} (3% goes to advertising)`,
     abierto: 'Open',
     cerrado: 'Closed',
-    planes: { inicial: 'Starter', crece: 'Growth', elite: 'Pro' },
     estados: {
       pendiente: 'Under review',
       aprobado: 'Approved',
@@ -235,19 +228,21 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
               </span>
               {r.revision ? <TextoRevision r={r.revision} idioma={idioma} /> : null}
             </div>
-            <label className="campo-compacto">
-              {t.plan}
-              <select
-                value={r.plan}
-                onChange={(e) => void cambiar(r, { plan: e.target.value as Plan })}
-              >
-                {PLANES.map((p) => (
-                  <option key={p} value={p}>
-                    {nombrePlan(t.planes, p)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {/* C-COMISION-10-13: la comisión la pone el sistema solo; aquí solo se muestra. */}
+            {r.comision ? (
+              <span className="campo-compacto" data-testid={`comision-${r.id}`}>
+                {t.plan}:{' '}
+                {t.comision(
+                  idioma === 'en' ? `${r.comision.pb / 100}%` : `${r.comision.pb / 100} %`,
+                  r.comision.cambiaEn
+                    ? new Date(r.comision.cambiaEn).toLocaleDateString(
+                        idioma === 'en' ? 'en-US' : 'es-US',
+                        { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' },
+                      )
+                    : null,
+                )}
+              </span>
+            ) : null}
             <div className="fila-botones">
               {r.estado !== 'aprobado' && (
                 <button

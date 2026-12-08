@@ -469,3 +469,41 @@ describe('C-PLACA-CON-PERMISO: la placa y el título en la política', () => {
     );
   });
 });
+
+/**
+ * C-COMISION-10-13 (7 dic 2026, orden de Richard) — todos los países. Un solo modelo para todos los
+ * comercios: 10 % los tres primeros meses desde la aprobación y 13 % desde el cuarto mes, con los
+ * 3 puntos de más para publicidad; el cambio es automático y hay aviso de 30 días si cambian las
+ * comisiones. Sin los planes viejos (Inicial, Crece, Élite).
+ */
+describe('C-COMISION-10-13 · los términos para restaurantes', () => {
+  it('(es) 10 %, 13 %, tres meses desde la aprobación, publicidad, prioridad, banner, automático y aviso de 30 días', () => {
+    const t = texto(TERMINOS_RESTAURANTES.es);
+    expect(t).toMatch(/10 % de comisión/);
+    expect(t).toMatch(/13 % de comisión/);
+    expect(t).toMatch(/tres primeros meses.*desde el día en que tu comercio queda aprobado/);
+    // Ajuste de Richard (7 dic 2026): el 3 % paga publicidad, prioridad en la app y un banner.
+    expect(t).toMatch(
+      /3 puntos adicionales.*publicidad.*prioridad en el posicionamiento.*banner de tu negocio/,
+    );
+    expect(t).toMatch(/lo hace el sistema solo/);
+    expect(t).toMatch(/30 días de anticipación/);
+    expect(t).not.toMatch(/Inicial|Crece|Élite|7,5 %|12,5 %/);
+  });
+  it('(en) 10%, 13%, three months from approval, advertising, priority, banner, automatic and 30-day notice', () => {
+    const t = texto(TERMINOS_RESTAURANTES.en);
+    expect(t).toMatch(/10% commission/);
+    expect(t).toMatch(/13% commission/);
+    expect(t).toMatch(/first three months.*start on the day your business is approved/);
+    expect(t).toMatch(
+      /3 additional points.*advertising.*priority placement.*banner for your business/,
+    );
+    expect(t).toMatch(/automatically/);
+    expect(t).toMatch(/30 days in advance/);
+    expect(t).not.toMatch(/Starter|Growth|Elite|7\.5%|12\.5%/);
+  });
+  it('la fecha de los términos para restaurantes es la del cambio', () => {
+    expect(TERMINOS_RESTAURANTES.es.actualizado).toContain('7 de diciembre de 2026');
+    expect(TERMINOS_RESTAURANTES.en.actualizado).toContain('December 7, 2026');
+  });
+});

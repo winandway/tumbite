@@ -136,26 +136,33 @@ const es = {
   },
   restaurantes: {
     etiqueta: 'Divoox Merchant',
-    titulo: 'Vende más pagando la mitad de comisión',
+    titulo: 'Vende más con una comisión baja y publicidad que te trae clientes',
     texto:
-      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
+      'Divoox Merchant es la app de todos los negocios: restaurantes, mercados, farmacias y tiendas. Un solo modelo para todos, con todas las funciones incluidas, sin contratos de permanencia y con el desglose exacto de cada pedido. Recibes los pedidos en una tablet, en tu celular o en la computadora.',
+    // C-COMISION-10-13: [título, cifra, a qué se aplica, lo que cobran otras plataformas, texto].
     planes: [
-      ['Inicial', '7,5 %', '15 %', 'Tu negocio en la app, pedidos en línea y entregas.'],
       [
-        'Crece',
-        '12,5 %',
-        '25 %',
-        'Todo lo del Inicial, con la mitad de la comisión de un plan intermedio.',
+        'Tus tres primeros meses',
+        '10 %',
+        'de comisión',
+        '15 % a 30 % en otras plataformas',
+        'Desde que tu comercio queda aprobado. Te apoyamos para que consigas tus primeros clientes.',
       ],
       [
-        'Élite',
-        '15 %',
-        '30 %',
-        'Todo lo del Crece, con la mitad de la comisión de un plan completo.',
+        'Desde el cuarto mes',
+        '13 %',
+        'de comisión',
+        '15 % a 30 % en otras plataformas',
+        'El sistema hace el cambio solo, sin trámites, y te avisa antes. Lo ves en tu panel y en cada pedido.',
+      ],
+      [
+        'Publicidad y prioridad',
+        '3 %',
+        'de tus ventas',
+        '',
+        'Los 3 puntos de más se invierten completos en publicidad que te trae más clientes, prioridad en las listas y búsquedas de la app y un banner de tu negocio.',
       ],
     ],
-    comision: 'comisión',
-    otros: 'en otras plataformas',
     funciones: [
       [
         'alarma',
@@ -236,7 +243,7 @@ const es = {
       ],
       [
         '¿Cuánto cobra Divoox a los comercios?',
-        'Desde 7,5 % por pedido, la mitad de lo que cobran las grandes plataformas. Sin contratos de permanencia.',
+        '10 % por pedido los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. Las grandes plataformas cobran del 15 al 30 %. Sin contratos de permanencia.',
       ],
       [
         '¿La propina es para el repartidor?',
@@ -346,14 +353,15 @@ const es = {
       'Divoox ya funciona en {lugar} con {servicios}. Descarga la app y pídelo desde tu celular.',
     descargar: 'Descarga la app',
     textoActivo:
-      'Pide de los restaurantes de {lugar}, síguelo en el mapa y recíbelo en tu puerta. Comisiones justas para los restaurantes y el 100 % de la propina para el repartidor.',
+      'Pide de los restaurantes de {lugar}, síguelo en el mapa y recíbelo en tu puerta. Comisión baja y publicidad para los restaurantes, y el 100 % de la propina para el repartidor.',
     textoLugar:
       'Divoox une a los vecinos de {lugar} con sus restaurantes y sus conductores, con soporte en tu idioma. Descarga la app: te dice qué servicios llegan a tu dirección.',
     enPais: 'Forma parte de nuestra red en {pais}.',
     tresPublicos: 'Divoox en tu ciudad es para tres',
     paraComensales:
       'Para los vecinos: pides comida en segundos y la sigues en vivo hasta tu puerta.',
-    paraRestaurantes: 'Para comercios: hasta la mitad de comisión, sin contratos de permanencia.',
+    paraRestaurantes:
+      'Para comercios: comisión baja y clara, y publicidad que te trae clientes, sin contratos de permanencia.',
     paraRepartidores:
       'Para repartidores: ves cuánto ganas antes de aceptar y rechazar no te castiga.',
     avisame: 'Avísame cuando Divoox llegue aquí',
@@ -509,21 +517,32 @@ const en: Textos = {
   },
   restaurantes: {
     etiqueta: 'Divoox Merchant',
-    titulo: 'Sell more while paying half the commission',
+    titulo: 'Sell more with a low commission and advertising that brings you customers',
     texto:
-      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. No long-term contracts and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
+      'Divoox Merchant is the app for every business: restaurants, groceries, pharmacies and shops. One model for everyone, with every feature included, no long-term contracts, and an exact breakdown of every order. Get orders on a tablet, your phone, or your computer.',
     planes: [
-      ['Starter', '7.5%', '15%', 'Your business in the app, online orders, and delivery.'],
       [
-        'Growth',
-        '12.5%',
-        '25%',
-        'Everything in Starter, at half the commission of a mid-tier plan.',
+        'Your first three months',
+        '10%',
+        'commission',
+        '15% to 30% on other platforms',
+        'Starting the day your business is approved. We back you while you build your customer base.',
       ],
-      ['Elite', '15%', '30%', 'Everything in Growth, at half the commission of a full plan.'],
+      [
+        'From month four',
+        '13%',
+        'commission',
+        '15% to 30% on other platforms',
+        'The system switches it automatically, no paperwork, and lets you know ahead of time. You see it in your dashboard and on every order.',
+      ],
+      [
+        'Advertising and priority',
+        '3%',
+        'of your sales',
+        '',
+        'Those extra 3 points go entirely into advertising that brings you more customers, priority in app lists and search results, and a banner for your business.',
+      ],
     ],
-    comision: 'commission',
-    otros: 'on other platforms',
     funciones: [
       [
         'alarma',
@@ -604,7 +623,7 @@ const en: Textos = {
       ],
       [
         'How much does Divoox charge merchants?',
-        'From 7.5% per order, half of what the big platforms charge. No long-term contracts.',
+        'A 10% commission per order for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The big platforms charge 15% to 30%. No long-term contracts.',
       ],
       [
         'Does the driver get the tip?',
@@ -713,13 +732,14 @@ const en: Textos = {
       'Divoox is now live in {lugar} with {servicios}. Download the app and request it from your phone.',
     descargar: 'Get the app',
     textoActivo:
-      'Order from {lugar} restaurants, track it on the map, and get it at your door. Fair commissions for restaurants and 100% of the tip for the driver.',
+      'Order from {lugar} restaurants, track it on the map, and get it at your door. A low commission and advertising for restaurants, and 100% of the tip for the driver.',
     textoLugar:
       'Divoox connects neighbors in {lugar} with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach your address.',
     enPais: 'Part of our network in {pais}.',
     tresPublicos: 'Divoox in your city is for three',
     paraComensales: 'For neighbors: order food in seconds and track it live to your door.',
-    paraRestaurantes: 'For merchants: up to half the commission, no lock-in contracts.',
+    paraRestaurantes:
+      'For merchants: a low, clear commission and advertising that brings you customers, no lock-in contracts.',
     paraRepartidores:
       'For drivers: see what you earn before you accept, and declining never counts against you.',
     avisame: 'Let me know when Divoox gets here',

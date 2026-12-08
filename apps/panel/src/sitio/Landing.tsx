@@ -288,16 +288,15 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
         <h2>{t.restaurantes.titulo}</h2>
         <p className="ld-entrada">{t.restaurantes.texto}</p>
         <div className="ld-planes">
-          {t.restaurantes.planes.map(([nombre, nuestra, otros, texto], i) => (
-            <article key={nombre} className={i === 1 ? 'destacado' : undefined}>
+          {/* C-COMISION-10-13: las dos etapas de la comisión y, destacada, la parte que va a publicidad. */}
+          {t.restaurantes.planes.map(([nombre, cifra, unidad, otros, texto], i, lista) => (
+            <article key={nombre} className={i === lista.length - 1 ? 'destacado' : undefined}>
               <h3>{nombre}</h3>
               <p className="ld-precio">
-                {nuestra}
-                <small> {t.restaurantes.comision}</small>
+                {cifra}
+                <small> {unidad}</small>
               </p>
-              <p className="ld-tachado">
-                {otros} {t.restaurantes.otros}
-              </p>
+              {otros ? <p className="ld-tachado">{otros}</p> : null}
               <p>{texto}</p>
             </article>
           ))}

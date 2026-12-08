@@ -260,7 +260,9 @@ CREATE TABLE IF NOT EXISTS restaurantes (
   categorias_orden TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-TIENDAS-CATALOGO: restaurante, mercado, farmacia, licores, ferreteria… (cada uno en su servicio).
-  tipo_comercio TEXT NOT NULL DEFAULT 'restaurante'
+  tipo_comercio TEXT NOT NULL DEFAULT 'restaurante',
+  -- C-COMISION-10-13: cuándo quedó aprobado (cuentan los tres meses al 10 %).
+  aprobado_en TEXT
 );
 CREATE INDEX IF NOT EXISTS restaurantes_estado ON restaurantes(estado);
 

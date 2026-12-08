@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AdminRestaurantes } from './AdminRestaurantes';
 import { MiRestaurante } from './MiRestaurante';
@@ -47,19 +47,21 @@ describe('administración de restaurantes', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('el admin aprueba un restaurante y cambia su plan', async () => {
-    const llamadas = servidor((url, init) => {
+  it('el admin aprueba un restaurante y ve su comisión automática (C-COMISION-10-13)', async () => {
+    const comision = { pb: 1000, etapa: 'arranque', cambiaEn: '2027-03-07T00:00:00.000Z' };
+    servidor((url, init) => {
       if (init?.method === 'PATCH')
         return { restaurante: { ...base, ...JSON.parse(String(init.body)) } };
-      return { restaurantes: [{ ...base, duenoCorreo: 'rosa@ejemplo.com', duenoNombre: 'Rosa' }] };
+      return {
+        restaurantes: [{ ...base, duenoCorreo: 'rosa@ejemplo.com', duenoNombre: 'Rosa', comision }],
+      };
     });
     render(<AdminRestaurantes idioma="es" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
     expect(await screen.findByText(/Aprobado/)).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Plan' }), 'elite');
-    await waitFor(() =>
-      expect(llamadas.some((l) => (l.cuerpo as { plan?: string })?.plan === 'elite')).toBe(true),
-    );
+    // Ya no hay planes que elegir: la comisión la pone el sistema y solo se muestra.
+    expect(screen.queryByRole('combobox', { name: 'Plan' })).toBeNull();
+    expect(screen.getByText(/10 % hasta el 7 mar 2027, luego 13 %/)).toBeInTheDocument();
   });
 
   it('C-COMERCIOS-REVISOR: dice qué le pidió el revisor y por qué uno necesita a una persona', async () => {

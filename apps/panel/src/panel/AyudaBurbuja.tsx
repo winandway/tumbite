@@ -87,8 +87,8 @@ const PREGUNTAS: Pregunta[] = [
     responder: (idioma) => ({
       texto:
         idioma === 'en'
-          ? 'Only a commission per order, depending on your plan: Starter 7.5%, Growth 12.5%, or Elite 15%. No long-term contracts. Each order shows exactly what the customer paid and what you receive.'
-          : 'Solo una comisión por pedido según tu plan: Inicial 7,5 %, Crece 12,5 % o Élite 15 %. Sin contratos de permanencia. Cada pedido muestra exacto lo que pagó el cliente y lo que recibes.',
+          ? 'Only a commission on your sales: 10% for your first three months, our support so you can build your customer base. Starting in month four, it’s 13%: that extra 3% goes entirely to advertising that brings you more customers and more sales. The system makes the change automatically. No long-term contracts. Each order shows exactly what the customer paid and what you receive.'
+          : 'Solo una comisión sobre tus ventas: 10 % los tres primeros meses, nuestro apoyo para que consigas tus clientes. Desde el cuarto mes es 13 %: ese 3 % adicional va entero a publicidad que te trae más clientes y más ventas. El cambio lo hace el sistema solo. Sin contratos de permanencia. Cada pedido muestra exacto lo que pagó el cliente y lo que recibes.',
     }),
   },
   {

@@ -1,3 +1,4 @@
+import { comisionDelComercio, momentoDelPedido } from '../comisionComercio';
 import { avisarPasoComida } from '../avisosComida';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { recobroDesdeAviso } from '../autorizacionVencida';
@@ -273,6 +274,10 @@ export async function recalcularLineas(
       config,
       regalo: Math.min(Number(f.regalo ?? 0), subtotal),
       recogida,
+      // C-COMISION-10-13: la comisión que regía cuando se pidió (el pago directo la deja en 0).
+      comisionRestaurantePb: (
+        await comisionDelComercio(db, String(f.restaurante_id), momentoDelPedido(f.creado_en))
+      ).pb,
     },
     await promocionDelPedido(db, String(f.id)),
     totalMaximo,
@@ -981,7 +986,10 @@ pedidos.post('/pedidos', async (c) => {
   const pagoRestaurante =
     d.metodoPago !== 'tarjeta' && !enEeuu && (await usaPagoRestaurante(db, pais));
   if (pagoRestaurante) await exigirCuentaRestaurante(db, String(rest.id), pais);
-  const sinComision = pagoRestaurante ? { comisionRestaurantePb: 0 } : {};
+  // C-COMISION-10-13: la comisión la decide el sistema por el tiempo del comercio con Divoox (10 %
+  // sus tres primeros meses, 13 % después). En el pago directo al restaurante no hay comisión aquí.
+  const comisionComercio = await comisionDelComercio(db, String(rest.id));
+  const sinComision = { comisionRestaurantePb: pagoRestaurante ? 0 : comisionComercio.pb };
   let regalo = 0;
   if (d.regalo) {
     const subtotal = lineas.reduce((s, l) => s + l.precioCentavos * l.cantidad, 0);
@@ -2290,6 +2298,10 @@ pedidos.patch('/pedidos/:id/direccion', async (c) => {
       distanciaKm: km,
       config,
       regalo: Number(f.regalo ?? 0),
+      // C-COMISION-10-13: la comisión que regía cuando se pidió (el pago directo la deja en 0).
+      comisionRestaurantePb: (
+        await comisionDelComercio(db, String(f.restaurante_id), momentoDelPedido(f.creado_en))
+      ).pb,
     },
     promo,
   );

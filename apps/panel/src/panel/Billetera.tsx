@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
-  type Plan,
   compararConOtras,
   planesEquivalentes,
   type Usuario,
@@ -77,12 +76,20 @@ const T = {
     comparaMes: (n: number) =>
       `Con tus ventas de los últimos 30 días (${n} ${n === 1 ? 'pedido' : 'pedidos'}), esto es lo que te queda en cada app:`,
     comparaEjemplo: 'Por cada 1.000 dólares de ventas, esto es lo que te queda en cada app:',
-    conTumbite: (plan: string) => `Divoox, plan ${plan}`,
-    planes: { inicial: 'Inicial', crece: 'Crece', elite: 'Élite' } as Record<string, string>,
+    conTumbite: (pct: string) => `Divoox, ${pct} de comisión`,
+    comisionTitulo: 'Tu comisión',
+    comisionArranque: (fecha: string | null) =>
+      fecha
+        ? `Hoy pagas 10 % de comisión. Es nuestro apoyo para tus tres primeros meses: que arranques y consigas tus clientes. Desde el ${fecha} pasa a 13 %.`
+        : 'Hoy pagas 10 % de comisión. Es nuestro apoyo para tus tres primeros meses: que arranques y consigas tus clientes. Después pasa a 13 %.',
+    comisionPublicidad:
+      'Hoy pagas 13 % de comisión: el 10 % de siempre más 3 % que Divoox invierte en publicidad.',
+    comisionPorQue:
+      'Ese 3 % adicional va entero a publicidad: anuncios para que más personas conozcan tu negocio y te compren. Más clientes, de más calidad, y muchas más ventas. El cambio lo hace el sistema solo, sin trámites.',
     masQue: (a: string, b: string) =>
       `Con Divoox te quedan ${a} más que con DoorDash y ${b} más que con Uber Eats.`,
     fuente:
-      'Comisiones que DoorDash y Uber Eats publican en sus páginas oficiales (octubre de 2026), con el plan equivalente al tuyo.',
+      'Comisiones que DoorDash y Uber Eats publican en sus páginas oficiales (octubre de 2026), en su plan más básico.',
   },
   en: {
     titulo: 'Earnings',
@@ -124,12 +131,20 @@ const T = {
     comparaMes: (n: number) =>
       `With your sales from the last 30 days (${n} ${n === 1 ? 'order' : 'orders'}), here’s what you keep on each app:`,
     comparaEjemplo: 'For every $1,000 in sales, here’s what you keep on each app:',
-    conTumbite: (plan: string) => `Divoox, ${plan} plan`,
-    planes: { inicial: 'Starter', crece: 'Growth', elite: 'Elite' } as Record<string, string>,
+    conTumbite: (pct: string) => `Divoox, ${pct} commission`,
+    comisionTitulo: 'Your commission',
+    comisionArranque: (fecha: string | null) =>
+      fecha
+        ? `You pay a 10% commission today. That’s our support for your first three months, so you can get started and build your customer base. Starting ${fecha}, it moves to 13%.`
+        : 'You pay a 10% commission today. That’s our support for your first three months, so you can get started and build your customer base. After that, it moves to 13%.',
+    comisionPublicidad:
+      'You pay a 13% commission today: the base 10% plus 3% that Divoox invests in advertising.',
+    comisionPorQue:
+      'That extra 3% goes entirely to advertising: ads that put your business in front of more people who order from you. More customers, better customers, and a lot more sales. The system makes the change automatically, with no paperwork.',
     masQue: (a: string, b: string) =>
       `With Divoox you keep ${a} more than with DoorDash and ${b} more than with Uber Eats.`,
     fuente:
-      'Commissions DoorDash and Uber Eats publish on their official pages (October 2026), on the plan equivalent to yours.',
+      'Commissions DoorDash and Uber Eats publish on their official pages (October 2026), on their most basic plan.',
   },
 };
 
@@ -141,7 +156,7 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   // C-MONEDA-RECORRIDO: las ventas del día y del mes van en la moneda del restaurante. El saldo, los
   // retiros y los movimientos son de Stripe (solo pedidos con tarjeta, que hoy solo existen en USD).
   const [moneda, setMoneda] = useState('USD');
-  const [plan, setPlan] = useState<Plan>('inicial');
+  const [comision, setComision] = useState<ComisionVista | null>(null);
   const b = useBorrador({
     formulario: 'retiro',
     cuenta: usuario.id,
@@ -161,14 +176,14 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
     pedir<{
       resumen: Resumen;
       mes?: { ventas: number; regalos: number; pedidos: number };
-      plan?: Plan;
+      comision?: ComisionVista;
       moneda?: string;
     }>('GET', '/datos/restaurante/resumen')
       .then((r) => {
         setHoy(r.resumen);
         setMoneda(r.moneda ?? 'USD');
         setMes(r.mes ?? null);
-        if (r.plan) setPlan(r.plan);
+        if (r.comision) setComision(r.comision);
       })
       .catch(() => setHoy(null));
   }, []);
@@ -237,7 +252,10 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
           </div>
         </>
       )}
-      {mes && <Comparar mes={mes} plan={plan} idioma={idioma} t={t} moneda={moneda} />}
+      {comision && <TuComision comision={comision} idioma={idioma} t={t} />}
+      {mes && comision && (
+        <Comparar mes={mes} pb={comision.pb} idioma={idioma} t={t} moneda={moneda} />
+      )}
       <div className="saldo">
         <span>{t.saldo}</span>
         <strong>{formatearDolares(d.saldo, idioma)}</strong>
@@ -330,30 +348,71 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   );
 }
 
+/** C-COMISION-10-13: lo que manda el servidor sobre la comisión que rige hoy. */
+type ComisionVista = { pb: number; etapa: 'arranque' | 'publicidad'; cambiaEn: string | null };
+
+const pctComision = (pb: number, idioma: Idioma) =>
+  `${(pb / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-US')}${idioma === 'en' ? '%' : ' %'}`;
+
+/** Tu comisión, en palabras: 10 % los tres primeros meses y 13 % después (3 % a publicidad). */
+function TuComision({
+  comision,
+  idioma,
+  t,
+}: {
+  comision: ComisionVista;
+  idioma: Idioma;
+  t: (typeof T)['es'];
+}) {
+  const fecha = comision.cambiaEn
+    ? new Date(comision.cambiaEn).toLocaleDateString(idioma === 'en' ? 'en-US' : 'es-US', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : null;
+  return (
+    <section className="tarjeta" aria-label={t.comisionTitulo} data-testid="tu-comision">
+      <h2>
+        {t.comisionTitulo}: {pctComision(comision.pb, idioma)}
+      </h2>
+      <p>{comision.etapa === 'arranque' ? t.comisionArranque(fecha) : t.comisionPublicidad}</p>
+      <p className="ayuda">{t.comisionPorQue}</p>
+    </section>
+  );
+}
+
 /**
  * «Cuánto te queda con Divoox y con otras apps», con las ventas reales del restaurante de los
  * últimos 30 días (o con 1.000 dólares de ejemplo si todavía no vendió). Candado C-COMPARA-REST.
  */
 function Comparar({
   mes,
-  plan,
+  pb,
   idioma,
   t,
   moneda,
 }: {
   mes: { ventas: number; regalos: number; pedidos: number };
-  plan: Plan;
+  pb: number;
   idioma: Idioma;
   t: (typeof T)['es'];
   moneda: string;
 }) {
   const conVentas = mes.ventas > 0;
-  const c = compararConOtras(conVentas ? mes.ventas : 100000, conVentas ? mes.regalos : 0, plan);
+  // C-COMISION-10-13: Divoox con la comisión que rige de verdad; las otras apps en su plan más básico.
+  const c = compararConOtras(
+    conVentas ? mes.ventas : 100000,
+    conVentas ? mes.regalos : 0,
+    'inicial',
+    undefined,
+    pb,
+  );
   const $ = (x: number) => formatearMonto(x, moneda, idioma);
-  const equivalentes = planesEquivalentes(plan);
-  const nombrePlan = new Map(Object.entries(t.planes)).get(plan) ?? plan;
+  const equivalentes = planesEquivalentes('inicial');
   const filas: [string, number, boolean][] = [
-    [t.conTumbite(nombrePlan), c.tumbite, true],
+    [t.conTumbite(pctComision(pb, idioma)), c.tumbite, true],
     [`DoorDash ${equivalentes.doordash}`, c.doordash, false],
     [`Uber Eats ${equivalentes.ubereats}`, c.ubereats, false],
   ];

@@ -1,3 +1,4 @@
+import { comisionDelComercio } from '../comisionComercio';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { TAREA_AVISO_VERSION } from './versionesApp';
@@ -1180,9 +1181,13 @@ operacion.get('/restaurante/resumen', async (c) => {
     )
     .bind(moneda, rid)
     .first<{ ventas: number; regalos: number; pedidos: number; plan: string }>();
+  // C-COMISION-10-13: la comisión que rige hoy, su etapa y cuándo pasa al 13 % (los 3 puntos de más
+  // van a publicidad). El panel lo explica con esas palabras.
+  const comision = await comisionDelComercio(db, rid);
   return c.json({
     moneda,
     plan: mes?.plan ?? 'inicial',
+    comision: { pb: comision.pb, etapa: comision.etapa, cambiaEn: comision.cambiaEn },
     mes: {
       ventas: Number(mes?.ventas ?? 0),
       regalos: Number(mes?.regalos ?? 0),
