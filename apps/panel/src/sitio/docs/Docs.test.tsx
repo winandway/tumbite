@@ -28,7 +28,7 @@ describe('Docs', { timeout: 30_000 }, () => {
     render(<App />);
     const indice = screen.getByTestId('docs-indice');
     const enlaces = [...indice.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(enlaces).toHaveLength(10);
+    expect(enlaces).toHaveLength(13);
     expect(enlaces[0]).toBe('/docs/business/zone-manager');
     expect(enlaces).toContain('/docs/business/zone-manager-sell-balance');
     expect(enlaces).toContain('/docs/drivers/invite-drivers-and-teams');

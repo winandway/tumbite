@@ -9,6 +9,7 @@ import { type Activacion, type ClavePaso, type Quien, barraActivacion } from './
 import type { Env } from './env';
 import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
+import { pedidosAbiertos } from './pedidosReemplazo';
 
 /**
  * C-KYC-SIMPLE (28 nov 2026, Richard con la ficha de un conductor de Venezuela: «para saber qué falta
@@ -79,6 +80,11 @@ export type DocKyc = {
   ia: LecturaDoc | null;
   motivo: string;
   accion: AccionDoc | null;
+  /**
+   * C-PEDIDO-A-LA-VISTA: el equipo lo pidió de nuevo y el conductor todavía no lo manda. Hasta cuándo
+   * tiene y si ya lo frena (con «bloquear» o al vencer el plazo).
+   */
+  pedido?: { venceEn: string; bloquea: boolean };
   /**
    * C-PLACA-CRUZADA: en la foto de la placa y en el registro, la matrícula que leyó la IA cruzada con
    * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
@@ -590,6 +596,10 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       motivo: '',
       accion: { tipo: 'papel', id: o.id },
     });
+  // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard): lo que el equipo pidió de nuevo se ve como «Pedido de
+  // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
+  // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
+  marcarPedidos(docs, await pedidosAbiertos(db, id));
   return {
     pais: e.pais,
     luz: luzDeBarra(barra, g.estado === 'en_plazo' ? (g.venceEn ?? null) : null),
@@ -600,6 +610,22 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
+}
+
+/** C-PEDIDO-A-LA-VISTA: cada documento con un pedido abierto pasa a «pedido» con su motivo y plazo. */
+export function marcarPedidos(
+  docs: DocKyc[],
+  pedidos: readonly { clave: string; motivo: string; venceEn: string; bloquea: boolean }[],
+) {
+  for (const p of pedidos)
+    for (const d of docs) {
+      if (d.clave !== p.clave || d.opcional) continue;
+      d.estado = 'pedido';
+      d.quien = 'conductor';
+      d.motivo = p.motivo;
+      d.frena = p.bloquea;
+      d.pedido = { venceEn: p.venceEn, bloquea: p.bloquea };
+    }
 }
 
 async function motivoVehiculo(db: D1Database, id: string) {
