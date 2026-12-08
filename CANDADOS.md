@@ -19,6 +19,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 
 - **Pick-up doble cabina (decisión de Gerencia con Richard, 6 dic 2026):** la carrocería `pickup_doble` (4 puertas, 4 asientos o más con el conductor = 3 plazas o más) lleva pasajeros según sus plazas, además de carga; `pickup` es la de cabina sencilla y solo carga. El servidor rechaza una doble cabina con menos de 3 plazas. El guion de reclasificación deja como doble cabina toda pick-up registrada con 3 plazas o más o sin plazas anotadas: nunca le quita viajes a un conductor aprobado. La auditoría se escribe ANTES del cambio (un corte a mitad nunca deja un cambio sin rastro). Pruebas: `carrocerias.test.ts`, `camioneta.test.ts`, `reclasificarCamionetas.test.ts`, `candadoAgregaTuVehiculo.test.ts`.
 
+## C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
+
+- **Qué se rompió.** Al tocar «Pedir de nuevo» en un documento ya aprobado (la foto de la moto era una captura de la tienda), el pedido se guardaba y salían el aviso y el WhatsApp, pero la tarjeta seguía «Aprobado» en verde y la app del conductor no le enseñaba nada que corregir.
+- **Causa real.** C-PEDIR-NO-QUITA-VERDE deja lo aprobado como estaba y abre un pedido en `pedidos_reemplazo`. `pedidosAbiertos()` existía, pero nadie la llamaba: ni la ficha del panel ni la lista de vehículos del conductor.
+- **Qué se hizo.** `fichaKyc` marca con `marcarPedidos` cada documento con pedido abierto: estado «pedido», le toca al conductor, el motivo y su plazo (`pedido.venceEn`, `pedido.bloquea`); solo frena si el pedido ya bloquea. El panel lo pinta en ámbar, dice «Sigue trabajando: tiene hasta el …» o «En pausa hasta que lo mande», y arriba «Le pedimos de nuevo: …» con un salto a la tarjeta. `GET /datos/conductor/vehiculos` entrega esos documentos como «rechazado» con el motivo (`docsConPedidos`): la app Driver ya publicada enseña «Hay que corregir» y sus botones de subir, sin compilar. Al subir la foto nueva, `cumplirPedidos` cierra el pedido y todo vuelve solo.
+- **Cómo comprobar.** `kycSimple.test.ts` («pedir de nuevo una foto ya aprobada…», rojo comprobado quitando `marcarPedidos`) y `KycSimple.test.tsx` (bloque C-PEDIDO-A-LA-VISTA).
+- **Qué NO tocar.** No rechazar la fila aprobada para que se vea (eso quita el verde y frena el reparto: C-PEDIR-NO-QUITA-VERDE). La luz de arriba sigue «Puede trabajar» mientras corre el plazo.
+
 ## C-CONTRATO-TRASPASO · contrato de zona con dos ciudades y derechos de operación traspasables (7 dic 2026, orden de Richard por Gerencia) — Venezuela y todos los países · compartido, servidor y panel
 
 - **Qué pedía Richard:** José Martínez lleva Valencia (Carabobo) y Maracay (Aragua). Sus palabras: «es Valencia y Maracay… le estamos entregando a él como unos derechos… que eso es traspasable o vendible a otra persona… que sea un contrato flexible para él».
@@ -10158,6 +10166,28 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 - Camila sabe la promo por `promoParaCamila` (solo mientras corre y hay cupo; prueba en saldoLotes.test). No escribir fechas ni montos de la promo a mano en su conocimiento.
 - C-REGALO-VIEJO-VENCE no acorta el regalo de las cuentas con rol repartidor: ese regalo intacto pasa a su saldo de conductor (C-BONO-PASA-A-CONDUCTOR). No quitar esa condición.
+
+## C-CANCELACION-TIEMPO-Y-DISTANCIA · El conductor cobra su tiempo y su distancia, y el aviso le dice cuánto (7 dic 2026, Richard: «que la aplicación sepa cuánto rodó, a dónde fue, si los minutos pasaron… hacer justicia») — todos los países
+
+- **Qué pasó:** en Guayana, Raúl aceptó una carrera de Moto de 2,43 a 4,96 km, manejó 14 minutos hasta la recogida y la pasajera canceló. El sistema le acreditó 1,00 (el tope era el mínimo de la ciudad) y se lo cobró a ella de su Saldo Divoox, pero la pantalla roja le dijo «Esta carrera ya no es tuya, no vayas» sin hablar de pago, y el aviso «Te acreditamos» salió aparte y no lo vio. Él entendió que no le pagaron.
+- **Causa real:** (1) el cargo solo contaba kilómetros y se topaba en el mínimo de un viaje de la ciudad; (2) el pago y la cancelación eran dos avisos distintos y la pantalla roja no sabía del pago.
+- **Qué se hizo:** `cargoPorTiempoYDistancia` (`packages/compartido/src/viajes.ts`): lo MAYOR entre el cargo fijo y kilómetros × tarifa por km + minutos desde la aceptación × tarifa por minuto, con el precio del viaje (sin la tarifa de servicio) como tope; igual para «no se presentó». Como Uber [DOC: ayuda de conductores, «la tarifa de cancelación o el tiempo y la distancia, lo que sea mayor»]. El aviso al conductor sale DESPUÉS de acreditar y lleva el monto («El pasajero canceló: te pagamos 1,52»); el aviso aparte «Te acreditamos» ya no sale en ese caso. `viajePerdido` devuelve `pago` y la pantalla roja de Driver lo dice.
+- **Cómo se comprueba:** `packages/compartido/src/cancelacionJusta.test.ts` (el caso de Raúl: 1,52; en rojo con el código anterior daba 1,00), `apps/servidor/src/cancelacionJusta.test.ts` (un solo aviso con el monto y `perdido.pago`; en rojo sin el cambio de `viajesPasajero.ts` y `unViajeUnConductor.ts`) y `apps/repartidor/src/viajes/viajePerdido.test.ts`.
+- **Qué NO tocar:** el pasajero nunca paga por cancelar más que el viaje; sin avance (menos de 300 m) sigue siendo gratis; el aviso al conductor va después de acreditar, nunca antes.
+
+## C-AVISO-CANCELADA-CLARO · La carrera cancelada se avisa en una pantalla blanca que explica, no asusta (7 dic 2026, Richard: «esa pantalla roja es muy fea… asusta… una pantalla normal, con fondo blanco… una cosita rojita, el logo… le falta información») — todos los países
+
+- **Qué pasó:** la pantalla «Esta carrera ya no es tuya» de Driver era roja entera; Raúl creyó que algo grave le pasaba a su cuenta y no vio datos de la carrera ni del pago.
+- **Qué se hizo:** `apps/repartidor/src/viajes/AvisoViajePerdido.tsx` va en fondo blanco con el logo de Driver, un círculo rojo suave con el ícono, título claro («El pasajero canceló: te pagamos X» o «Esta carrera ya no es tuya»), la tarjeta verde del pago con la aclaración «saldo para trabajar, no es efectivo y no se retira», y la tarjeta «La carrera» con la recogida, la hora en que se canceló, a cuántos km aceptó y el tiempo con la carrera. El servidor (`viajePerdido` en `unViajeUnConductor.ts`) manda recogida (sin código de lugar), km y minutos.
+- **Cómo se comprueba:** `apps/repartidor/src/viajes/viajePerdido.test.ts` (fondo blanco, logo, ningún fondo rojo entero, filas y pago) y las capturas `docs/capturas/recorrido/driver-cancelada-pagada-es.png` y `driver-cancelada-gratis-es.png` (guion `scripts/recorrido/capturas-cancelada-pagada.mjs`).
+- **Qué NO tocar:** nunca volver al fondo rojo entero; el pago siempre se nombra en la misma pantalla; el «No vayas» sigue visible cuando no hay pago.
+
+## C-VISTA-PREVIA-TIEMPO · La vista previa de una rama de viajes cabe en su tiempo (7 dic 2026) — todos los países
+
+- **Qué pasó:** la rama de la cancelación pagada se cortó dos veces a los 90 minutos sin ninguna prueba fallida: por tocar viajes corre además Perú, Carro y las pruebas S, y el recorrido de Comida quedó a la mitad.
+- **Qué se hizo:** el trabajo `pruebas` de `.github/workflows/vista-previa-rama.yml` tiene 120 minutos (330 con `[repetir-recorrido:`).
+- **Cómo se comprueba:** `apps/servidor/src/vistaPreviaGuion.test.ts` (en rojo con 90).
+- **Qué NO tocar:** no bajarlo de 120 sin medir cuánto tarda una rama que corre todos los recorridos.
 
 ## C-NO-SHOW-EN-EL-PUNTO · «no se presentó» solo desde el punto de recogida (7 dic 2026) — todos los países
 

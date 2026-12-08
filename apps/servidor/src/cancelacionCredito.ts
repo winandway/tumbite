@@ -118,7 +118,13 @@ export async function exigirSinSuspension(db: D1Database, clienteId: string) {
  * Acredita al conductor afectado el cargo de una deuda, en su saldo para trabajar, UNA vez por deuda
  * (la referencia del libro lo asegura). La contrapartida es de la cuenta de Divoox. Le avisa.
  */
-export async function acreditarCancelacion(env: Env | undefined, db: D1Database, deudaId: string) {
+export async function acreditarCancelacion(
+  env: Env | undefined,
+  db: D1Database,
+  deudaId: string,
+  /** false: el aviso de la cancelación ya lleva el monto (C-CANCELACION-TIEMPO-Y-DISTANCIA). */
+  avisar = true,
+) {
   const d = await db
     .prepare(
       `SELECT d.id, d.conductor_id, d.monto, d.moneda, d.motivo,
@@ -162,7 +168,7 @@ export async function acreditarCancelacion(env: Env | undefined, db: D1Database,
       ),
   ]);
   if (!ins?.meta.changes) return false;
-  if (env)
+  if (env && avisar)
     await notificar(env, db, { id: d.conductor_id, app: 'repartidor' }, (i) => ({
       titulo:
         i === 'en'
@@ -192,8 +198,9 @@ export async function despuesDelCargo(
   db: D1Database,
   clienteId: string,
   deudaId: string,
+  avisarConductor = true,
 ) {
-  await acreditarCancelacion(env, db, deudaId);
+  await acreditarCancelacion(env, db, deudaId, avisarConductor);
   const pagadaConSaldo = (await cobrarDeudasConSaldo(db, clienteId)) > 0;
   const reglas = await leerReglasCancelacion(db);
   const { strikes } = await strikesDe(db, clienteId, reglas.borrarTrasViajes);

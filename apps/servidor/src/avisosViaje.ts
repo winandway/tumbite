@@ -1,3 +1,4 @@
+import { formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
 import { tieneAvisosDriver, whatsappAlConductor } from './unViajeUnConductor';
@@ -61,6 +62,8 @@ export type DatosAvisoViaje = {
   placa: string;
   /** C-VIAJE-TERCERO: el nombre de pila de la persona, si el viaje es para otra persona. */
   tercero?: string;
+  /** C-CANCELACION-TIEMPO-Y-DISTANCIA: lo que se le acreditó al conductor por la cancelación. */
+  pago?: { monto: number; moneda: string } | null;
 };
 
 /**
@@ -250,6 +253,23 @@ export function textoAvisoViaje(
           };
     case 'cancelado_pasajero':
     case 'otro_conductor_pedido': {
+      // C-CANCELACION-TIEMPO-Y-DISTANCIA (7 dic 2026, Richard): si el conductor ya iba en camino o
+      // llegó, el aviso dice cuánto se le pagó por su tiempo y su recorrido (antes decía «no vayas»
+      // a quien ya estaba en la recogida, y el pago salía en otro aviso que no vio).
+      if (paso === 'cancelado_pasajero' && d.pago && d.pago.monto > 0) {
+        const m = formatearMonto(d.pago.monto, d.pago.moneda, en ? 'en' : 'es');
+        return en
+          ? {
+              titulo: `The ${d.envio ? 'customer' : 'rider'} canceled: you get ${m}`,
+              cuerpo:
+                'For your time and the distance you drove to the pickup. It’s in your balance to work with. You’re free to get new offers.',
+            }
+          : {
+              titulo: `El ${d.envio ? 'cliente' : 'pasajero'} canceló: te pagamos ${m}`,
+              cuerpo:
+                'Es por tu tiempo y lo que manejaste hasta la recogida. Ya está en tu saldo para trabajar. Quedas libre para recibir otras ofertas.',
+            };
+      }
       const porque = textoPorQueYaNoEsTuya(paso, d.envio, i);
       return en
         ? {
@@ -292,7 +312,11 @@ export async function avisarPasoViaje(
   db: D1Database,
   operacionId: string,
   paso: PasoViaje,
-  opciones: { conductorId?: string | null } = {},
+  opciones: {
+    conductorId?: string | null;
+    /** C-CANCELACION-TIEMPO-Y-DISTANCIA: lo acreditado al conductor por la cancelación. */
+    pago?: { monto: number; moneda: string } | null;
+  } = {},
 ): Promise<void> {
   if (!env) return;
   try {
@@ -320,6 +344,7 @@ export async function avisarPasoViaje(
       vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
       placa: f.placa ?? '',
       ...(f.pasajero_nombre ? { tercero: primerNombre(f.pasajero_nombre) } : {}),
+      ...(opciones.pago ? { pago: opciones.pago } : {}),
     };
     await notificar(
       env,

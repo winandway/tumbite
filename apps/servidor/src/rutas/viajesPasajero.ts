@@ -1598,6 +1598,8 @@ export function cancelacionDe(f: FilaViajeCliente) {
     kmAlAceptar: f.km_oferta ?? null,
     kmAhora,
     cobradasHoy: Number(f.cobradas_hoy ?? 0),
+    // C-CANCELACION-TIEMPO-Y-DISTANCIA: el tope es el precio del viaje (sin la tarifa de servicio).
+    precioViaje: f.total == null ? null : Math.max(0, f.total - Number(f.tarifa_servicio ?? 0)),
   });
 }
 
@@ -1993,8 +1995,14 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   if (!ok) throw new ErrorDatos('El viaje cambió. Actualiza la pantalla.', undefined, 409);
   // C-AVISOS-VIAJE: si ya tenía conductor, él sabe que quedó libre (con la app cerrada también).
   // Mientras buscaba, la oferta se retira sola en su pantalla: no se le manda nada más.
-  if (f.estado === 'asignado' || f.estado === 'conductor_llego')
-    await avisarPasoViaje(c.env, db, id, 'cancelado_pasajero');
+  // C-CANCELACION-TIEMPO-Y-DISTANCIA: el aviso sale DESPUÉS de acreditarle el cargo, con el monto.
+  const teniaConductor = f.estado === 'asignado' || f.estado === 'conductor_llego';
+  const avisarConductor = (pago: number) =>
+    teniaConductor
+      ? avisarPasoViaje(c.env, db, id, 'cancelado_pasajero', {
+          pago: pago > 0 && f.moneda ? { monto: pago, moneda: f.moneda } : null,
+        })
+      : Promise.resolve();
   await devolverReservasViaje(db, id, 'cancelado_por_pasajero');
   // C-CUPON-DIVOOX: el regalo apartado vuelve al presupuesto del cupón.
   await liberarRegalo(db, id, 'cancelado_por_pasajero');
@@ -2003,9 +2011,13 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   // C-VIAJE-TARJETA: con tarjeta, el cargo se cobra de la autorización (o se anula si no hay cargo).
   if (f.metodo_pago === 'tarjeta') {
     const cobrado = await soltarCobroViaje(c.env, db, id, cargo);
+    await avisarConductor(0);
     return c.json({ ok: true, cargo: cobrado });
   }
-  if (!(cargo > 0 && f.moneda)) return c.json({ ok: true, cargo });
+  if (!(cargo > 0 && f.moneda)) {
+    await avisarConductor(0);
+    return c.json({ ok: true, cargo });
+  }
   const deudaId = nuevoId();
   await db
     .prepare(
@@ -2014,7 +2026,9 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
     )
     .bind(deudaId, u.id, id, cargo, f.moneda, id)
     .run();
-  return c.json({ ok: true, cargo, ...(await despuesDelCargo(c.env, db, u.id, deudaId)) });
+  const despues = await despuesDelCargo(c.env, db, u.id, deudaId, !teniaConductor);
+  await avisarConductor(teniaConductor ? cargo : 0);
+  return c.json({ ok: true, cargo, ...despues });
 });
 
 /** C-UN-VIAJE-UN-CONDUCTOR: código estable de «ya tienes una carrera activa» (no se crea otra). */

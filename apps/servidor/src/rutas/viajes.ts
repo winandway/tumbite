@@ -221,6 +221,17 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
     );
 }
 
+/** El precio del viaje para el conductor: el de la cotización sin la tarifa de servicio de Divoox. */
+export function precioDelViaje(desglose: string | null, total: number | null): number | null {
+  try {
+    const d = JSON.parse(desglose ?? '{}') as { precioViaje?: unknown };
+    if (typeof d.precioViaje === 'number' && d.precioViaje > 0) return d.precioViaje;
+  } catch {
+    // Desglose dañado: se usa el total.
+  }
+  return total != null && total > 0 ? total : null;
+}
+
 /**
  * M3 (C-OFERTA-COMPLETA): lo que el conductor ve ANTES de aceptar, como en Uber Moto: cuánto gana,
  * qué tan lejos está la recogida, a dónde va el viaje, cuánto dura y cómo paga el pasajero.
@@ -230,6 +241,7 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
  * y los «no se presentó» de sus pasajeros, de los últimos 30 días. Cada una se le acredita al instante
  * en su saldo para trabajar (lo pague o no el pasajero): «Te acreditamos 0,50 por la cancelación del…».
  */
+
 viajes.get('/conductor/cancelaciones', async (c) => {
   const u = exigir(c, 'repartidor');
   const { results } = await base(c)
@@ -1087,7 +1099,10 @@ viajes.post(
           `SELECT o.cliente_id, q.tarifa_json, q.moneda,
                   (SELECT oo.km FROM ofertas_operacion oo WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id) AS km,
                   (SELECT COUNT(*) FROM deudas_pasajero dp WHERE dp.conductor_id = o.conductor_id
-                     AND dp.creado_en >= date('now')) AS cobradas_hoy
+                     AND dp.creado_en >= date('now')) AS cobradas_hoy,
+                  (SELECT CAST((julianday('now') - julianday(v.asignado_en)) * 86400 AS INTEGER)
+                     FROM viajes v WHERE v.operacion_id = o.id) AS segundos_asignado,
+                  q.total, q.desglose_json
              FROM operaciones o JOIN cotizaciones_viaje q ON q.operacion_id = o.id WHERE o.id = ?`,
         )
         .bind(id)
@@ -1097,6 +1112,9 @@ viajes.post(
           moneda: string;
           km: number | null;
           cobradas_hoy: number;
+          segundos_asignado: number | null;
+          total: number | null;
+          desglose_json: string | null;
         }>();
       let monto = 0;
       try {
@@ -1104,6 +1122,9 @@ viajes.post(
         monto = cargoNoSePresentoJusto(t, {
           kmAlAceptar: q?.km ?? null,
           cobradasHoy: Number(q?.cobradas_hoy ?? 0),
+          // C-CANCELACION-TIEMPO-Y-DISTANCIA: el camino, la espera y el precio del viaje como tope.
+          segundosDesdeAsignacion: q?.segundos_asignado ?? null,
+          precioViaje: precioDelViaje(q?.desglose_json ?? null, q?.total ?? null),
         });
       } catch {
         console.error('viajes: copia de tarifa dañada en «no se presentó»', id);
