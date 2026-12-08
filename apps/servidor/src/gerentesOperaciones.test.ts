@@ -190,6 +190,10 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       (await revisar('PATCH', '/agent/operations/:id', 'operations/x', { estado: 'pausado' }))
         .estado,
     ).toBe(403);
+    expect((await revisar('GET', '/agent/operations/activity', 'operations/activity')).estado).toBe(
+      403,
+    );
+    expect((await revisar('GET', '/agent/operations/:id', 'operations/x')).estado).toBe(403);
     expect(
       (
         await revisar('POST', '/agent/operations/:id/cash', 'operations/x/cash', {
@@ -486,5 +490,102 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     // Un celular que ya entra a un panel de Gerente no se puede usar.
     expect((await agregar(m, a.cookie, { telefono: a.telefono })).estado).toBe(409);
     expect((await agregar(m, a.cookie)).estado).toBe(409);
+  });
+
+  it('el Gerente administra a cada uno: edita nombre y celular, le reinicia el PIN y queda anotado', async () => {
+    const { m, a, op, opId } = await listo();
+    const cambio = await m.como(a.cookie, 'PATCH', `operations/${opId}`, {
+      nombre: 'Carlos Andrés Ramírez',
+      telefono: '0414-9990033',
+      pin: PIN_PRUEBA,
+    });
+    expect(cambio.estado, JSON.stringify(cambio.datos)).toBe(200);
+    expect(cambio.datos.personas[0]).toMatchObject({
+      nombre: 'Carlos Andrés Ramírez',
+      telefonoFinal: '0033',
+    });
+    // Con el celular nuevo, su sesión vieja se cierra y entra con el número nuevo.
+    expect((await m.como(op, 'GET', 'me')).estado).toBe(401);
+    const nueva = await entrarOperador(m, '0414-9990033', PIN_OP);
+    expect((await m.como(nueva, 'GET', 'me')).estado).toBe(200);
+    // Un celular que ya usa otro panel de Gerente no se acepta.
+    expect(
+      (
+        await m.como(a.cookie, 'PATCH', `operations/${opId}`, {
+          telefono: a.telefono,
+          pin: PIN_PRUEBA,
+        })
+      ).estado,
+    ).toBe(409);
+    // Olvidó su PIN: el Gerente lo reinicia sin llamar a Divoox; entra y crea uno nuevo.
+    expect(
+      (await m.como(a.cookie, 'PATCH', `operations/${opId}`, { nuevoPin: true, pin: PIN_PRUEBA }))
+        .estado,
+    ).toBe(200);
+    expect((await m.como(nueva, 'GET', 'me')).estado).toBe(401);
+    const sinPin = await entrarOperador(m, '0414-9990033');
+    expect((await m.como(sinPin, 'POST', 'pin', { pin: '1593' })).estado).toBe(200);
+    const anotado = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM agente_acciones WHERE agente_id = ? AND accion = 'operaciones_cambio'",
+    )
+      .bind(a.id)
+      .first<{ n: number }>();
+    expect(anotado?.n).toBeGreaterThanOrEqual(2);
+  });
+
+  it('el Gerente ve su conexión, su dinero por día y por semana, y todo lo que hizo; él no ve lo de nadie', async () => {
+    const { m, a, c, op, opId } = await listo();
+    // Entró: está conectado ahora.
+    const lista = await m.como(a.cookie, 'GET', 'operations');
+    expect(lista.datos.personas[0]).toMatchObject({ conectado: true });
+    expect(lista.datos.personas[0].ultimaVez).toBeTruthy();
+    await m.como(op, 'POST', 'drivers/find', { telefono: c.telefono });
+    expect(
+      (
+        await m.como(op, 'POST', 'sales', {
+          conductorId: c.id,
+          monto: 6_000,
+          idem: 'ficha-op-0001',
+          pin: PIN_OP,
+        })
+      ).estado,
+    ).toBe(201);
+    expect(
+      (
+        await m.como(a.cookie, 'POST', `operations/${opId}/cash`, {
+          tipo: 'entrega',
+          monto: 2_500,
+          pin: PIN_PRUEBA,
+        })
+      ).estado,
+    ).toBe(200);
+    expect((await m.como(op, 'POST', 'logout')).estado).toBe(200);
+    const ficha = await m.como(a.cookie, 'GET', `operations/${opId}`);
+    expect(ficha.estado, JSON.stringify(ficha.datos)).toBe(200);
+    expect(ficha.datos.persona).toMatchObject({ id: opId, nombre: 'Carlos Ramírez' });
+    expect(ficha.datos.conexion.conectado).toBe(false);
+    expect(ficha.datos.dinero).toMatchObject({
+      efectivoEnMano: 3_500,
+      leDebe: 3_500,
+      hoy: { vendido: 6_000, entregado: 2_500 },
+      semana: { vendido: 6_000, entregado: 2_500 },
+    });
+    expect(ficha.datos.dias).toHaveLength(7);
+    const hoy = ficha.datos.dias[0];
+    expect(hoy.dinero.vendido).toBe(6_000);
+    expect(hoy.conexiones[0]).toMatchObject({ motivo: 'salio', abierta: false });
+    expect(hoy.conexiones[0].entrada).toBeTruthy();
+    expect(hoy.conexiones[0].salida).toBeTruthy();
+    // Actividad: todo lo que hizo, firmado, y filtrable por persona.
+    const act = await m.como(a.cookie, 'GET', `operations/activity?operador=${opId}`);
+    expect(act.estado).toBe(200);
+    const tipos = (act.datos.actividad as { tipo: string; quien: string }[]).map((x) => x.tipo);
+    expect(tipos).toEqual(expect.arrayContaining(['venta', 'entrega']));
+    expect(act.datos.actividad[0].quien).toBe('Carlos R.');
+    expect(act.datos.personas).toEqual([{ id: opId, nombreCorto: 'Carlos R.' }]);
+    expect((await m.como(a.cookie, 'GET', 'operations/no-existe')).estado).toBe(404);
+    expect((await m.como(a.cookie, 'GET', 'operations/activity?operador=no-existe')).estado).toBe(
+      404,
+    );
   });
 });

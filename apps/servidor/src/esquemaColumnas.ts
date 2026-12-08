@@ -3804,6 +3804,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "efectivo",
     "creado_en"
   ],
+  "operaciones_conexiones": [
+    "id",
+    "agente_id",
+    "operador_id",
+    "entrada_en",
+    "ultima_en",
+    "salida_en",
+    "motivo"
+  ],
   "agentes_ciudad": [
     "zona_id",
     "activo",

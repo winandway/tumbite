@@ -357,6 +357,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-GERENTE-OPERACIONES: los Gerentes de Operaciones de un Gerente y la firma de cada movimiento.
   gerentes_operaciones: 'agente',
   operaciones_firmas: 'dinero',
+  operaciones_conexiones: 'agente',
   agente_fondos_por_firmar: 'agente',
   agente_liquidaciones: 'dinero',
   ventas_saldo_agente_anuladas: 'dinero',

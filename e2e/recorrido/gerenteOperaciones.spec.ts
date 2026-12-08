@@ -42,6 +42,13 @@ const CASOS = {
     prohibido:
       /ganancias esta semana|deuda|debes a Divoox|entrega del lunes|entrega semanal|comisi[oó]n/i,
     pestanasOp: ['Inicio', 'Mi caja', 'Historial', 'Ayuda'],
+    nuncaEntro: 'Todavía no ha entrado',
+    conectado: 'Conectado ahora',
+    vendioSaldo: 'Vendió saldo',
+    celularNuevo: 'Celular nuevo',
+    cancelar: 'Cancelar',
+    sigueDentro: 'sigue dentro',
+    volver: 'Volver',
   },
   en: {
     zona: { id: 'US-SAMPLE-OP', nombre: 'Sample City', pais: 'US', tz: 'America/Detroit' },
@@ -54,6 +61,13 @@ const CASOS = {
     equipoDe: 'Mary S.’s team',
     prohibido: /earnings this week|debt|owe Divoox|settlement|commission/i,
     pestanasOp: ['Home', 'My register', 'History', 'Help'],
+    nuncaEntro: 'Hasn’t signed in yet',
+    conectado: 'Online now',
+    vendioSaldo: 'Sold balance',
+    celularNuevo: 'New mobile number',
+    cancelar: 'Cancel',
+    sigueDentro: 'still signed in',
+    volver: 'Back',
   },
 } as const;
 
@@ -227,7 +241,7 @@ for (const idioma of ['es', 'en'] as const) {
     await pestanaOp.click();
     await expect(pg.getByTestId('agente-op-en-mano')).toContainText('75.00', { timeout: 30_000 });
     await sinDesborde(pg, 'Operaciones (con una persona)');
-    await foto(pg, 'lista', pg.getByTestId('agente-operaciones'));
+    await expect(pg.getByTestId('agente-op-conexion')).toContainText(C.nuncaEntro);
 
     // ── El Gerente de Operaciones: su celular, el código y SU PIN. ──
     const telOp = sql(
@@ -256,6 +270,43 @@ for (const idioma of ['es', 'en'] as const) {
     await po.locator('.agente-pestanas').getByRole('button', { name: C.pestanasOp[1] }).click();
     await expect(po.getByTestId('agente-op-caja-en-mano')).toBeVisible({ timeout: 30_000 });
     await foto(po, 'caja', undefined, true);
+
+    // ── El Gerente de Zona lo ve por detrás: conectado, su dinero, sus entradas y lo que hizo. ──
+    await pg.locator('.agente-pestanas').getByRole('button', { name: C.pestanasOp[0] }).click();
+    await pestanaOp.click();
+    await expect(pg.getByTestId('agente-op-conexion')).toContainText(C.conectado, {
+      timeout: 30_000,
+    });
+    // Le entregó 25 de los 75 que tiene en mano.
+    await pg.getByTestId('agente-op-recibi').click();
+    const recibir = pg.getByTestId('agente-op-accion');
+    await recibir.locator('input').first().fill('25');
+    await recibir.locator('input').last().fill(PIN_GZ);
+    await pg.getByTestId('agente-op-confirmar').click();
+    await expect(pg.getByTestId('agente-op-en-mano')).toContainText('50.00', { timeout: 30_000 });
+    await expect(pg.getByTestId('agente-op-actividad')).toContainText(C.vendioSaldo);
+    await sinDesborde(pg, 'Operaciones con actividad');
+    await foto(pg, 'lista', pg.getByTestId('agente-op-persona'));
+    await foto(pg, 'actividad', pg.getByTestId('agente-op-equipo-actividad'));
+    // Editar: nombre, celular, su parte y sus topes; y el PIN nuevo si lo olvidó.
+    await pg.getByTestId('agente-op-cambiar').click();
+    await expect(pg.getByTestId('agente-op-accion')).toContainText(C.celularNuevo);
+    await sinDesborde(pg, 'Editar');
+    await foto(pg, 'editar', pg.getByTestId('agente-op-persona'));
+    await pg.getByTestId('agente-op-accion').getByRole('button', { name: C.cancelar }).click();
+    // Al tocar su nombre se abre su ficha.
+    await pg.getByTestId('agente-op-abrir').click();
+    const fichaOp = pg.getByTestId('agente-op-ficha');
+    await expect(fichaOp).toBeVisible({ timeout: 30_000 });
+    await expect(pg.getByTestId('agente-op-ficha-debe')).toContainText('50.00');
+    await expect(pg.getByTestId('agente-op-ficha-mano')).toContainText('50.00');
+    await expect(pg.getByTestId('agente-op-dias').locator('> li').first()).toContainText(
+      C.sigueDentro,
+    );
+    await expect(fichaOp).toContainText(C.vendioSaldo);
+    await sinDesborde(pg, 'Ficha');
+    await foto(pg, 'ficha', undefined, true);
+    await fichaOp.getByRole('button', { name: C.volver }).click();
 
     // ── Quitar: su sesión se cierra al instante. ──
     await pestanaOp.click();

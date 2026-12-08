@@ -24,6 +24,8 @@ const PERSONA = {
   hoy: { vendido: 12_000, pagado: 4_500 },
   efectivoEnMano: 12_000,
   parteSemana: 2_500,
+  conectado: true,
+  ultimaVez: '2026-12-08 15:00:00',
 };
 const LISTA = {
   moneda: 'USD',
@@ -32,6 +34,60 @@ const LISTA = {
   maximo: 10,
   personas: [PERSONA],
 };
+
+const SUMAS = { vendido: 0, pagado: 0, retiros: 0, entregado: 0, adelantos: 0, efectivo: 0 };
+const VENTA = {
+  id: 'f1',
+  operadorId: 'op1',
+  quien: 'Carlos R.',
+  tipo: 'venta',
+  persona: 'Luis G.',
+  monto: 6_000,
+  efectivo: 6_000,
+  cuando: '2026-12-08 15:00:00',
+  captura: null,
+};
+const RETIRO = { ...VENTA, id: 'f2', tipo: 'retiro', monto: 2_000, captura: 'ret1' };
+const ACTIVIDAD = {
+  personas: [{ id: 'op1', nombreCorto: 'Carlos R.' }],
+  actividad: [RETIRO, VENTA],
+};
+const FICHA = {
+  moneda: 'USD',
+  pagoMovil: true,
+  persona: { id: 'op1', nombre: 'Carlos Rivas', nombreCorto: 'Carlos R.', estado: 'activo' },
+  conexion: { conectado: false, ultimaVez: '2026-12-08 16:30:00' },
+  dinero: {
+    efectivoEnMano: 3_500,
+    leDebe: 3_500,
+    parteSemana: 2_500,
+    hoy: { ...SUMAS, vendido: 6_000, entregado: 2_500 },
+    semana: { ...SUMAS, vendido: 6_000, entregado: 2_500 },
+  },
+  dias: [
+    {
+      dia: '2026-12-08',
+      dinero: { ...SUMAS, vendido: 6_000, entregado: 2_500 },
+      conexiones: [
+        {
+          entrada: '2026-12-08 13:00:00',
+          ultima: '2026-12-08 16:30:00',
+          salida: '2026-12-08 16:30:00',
+          motivo: 'salio',
+          abierta: false,
+        },
+      ],
+    },
+  ],
+  actividad: [RETIRO, VENTA],
+};
+/** El panel del Gerente de Zona: lista, actividad y ficha según la ruta. */
+const delGerente = (ruta: string, metodo: string) =>
+  ruta.startsWith('/datos/agent/operations/activity')
+    ? ACTIVIDAD
+    : ruta === '/datos/agent/operations/op1' && metodo === 'GET'
+      ? FICHA
+      : LISTA;
 
 function servidor(datos: (ruta: string, metodo: string) => unknown) {
   const pedidos: Pedido[] = [];
@@ -58,9 +114,10 @@ describe('C-GERENTE-OPERACIONES en el panel', () => {
   });
 
   it('el Gerente de Zona ve a cada uno con lo de hoy, el efectivo y su parte', async () => {
-    servidor(() => LISTA);
+    servidor(delGerente);
     render(<PestanaOperaciones idioma="es" />);
-    expect(await screen.findByText('Carlos R.')).toBeTruthy();
+    expect(await screen.findByTestId('agente-op-abrir')).toBeTruthy();
+    expect(screen.getByTestId('agente-op-conexion').textContent).toBe('Conectado ahora');
     expect(screen.getByTestId('agente-op-ganancias').textContent).toContain('250');
     expect(screen.getByTestId('agente-op-en-mano').textContent).toContain('120');
     expect(screen.getByText('Activo')).toBeTruthy();
@@ -68,7 +125,7 @@ describe('C-GERENTE-OPERACIONES en el panel', () => {
   });
 
   it('recibir efectivo manda el monto en centavos con el PIN del Gerente', async () => {
-    const pedidos = servidor(() => LISTA);
+    const pedidos = servidor(delGerente);
     const u = userEvent.setup();
     render(<PestanaOperaciones idioma="en" />);
     await u.click(await screen.findByTestId('agente-op-recibi'));
@@ -84,6 +141,50 @@ describe('C-GERENTE-OPERACIONES en el panel', () => {
         cuerpo: { tipo: 'entrega', monto: 8_000, pin: '2580' },
       }),
     );
+  });
+
+  it('editar manda el nombre y el celular nuevos; vacío deja el mismo celular', async () => {
+    const pedidos = servidor(delGerente);
+    const u = userEvent.setup();
+    render(<PestanaOperaciones idioma="es" />);
+    await u.click(await screen.findByTestId('agente-op-cambiar'));
+    const accion = screen.getByTestId('agente-op-accion');
+    const casillas = accion.querySelectorAll('input');
+    await u.clear(casillas[0] as HTMLInputElement);
+    await u.type(casillas[0] as HTMLInputElement, 'Carlos Andrés Rivas');
+    await u.type(casillas[1] as HTMLInputElement, '04145550199');
+    await u.type(casillas[casillas.length - 1] as HTMLInputElement, '2580');
+    await u.click(screen.getByTestId('agente-op-confirmar'));
+    await waitFor(() =>
+      expect(pedidos.find((p) => p.metodo === 'PATCH')?.cuerpo).toMatchObject({
+        nombre: 'Carlos Andrés Rivas',
+        telefono: expect.stringMatching(/555/),
+        parteBp: 1_000,
+        pin: '2580',
+      }),
+    );
+  });
+
+  it('la actividad se filtra por persona y al tocar un nombre se abre su ficha', async () => {
+    const pedidos = servidor(delGerente);
+    const u = userEvent.setup();
+    render(<PestanaOperaciones idioma="es" />);
+    const act = await screen.findByTestId('agente-op-actividad');
+    expect(act.textContent).toContain('Vendió saldo');
+    // Un retiro abre su captura.
+    expect(screen.getByText('Ver captura').closest('a')?.getAttribute('href')).toBe(
+      '/datos/agent/withdrawals/ret1/proof',
+    );
+    await u.selectOptions(screen.getByLabelText('Mostrar'), 'op1');
+    await waitFor(() =>
+      expect(pedidos.map((p) => p.ruta)).toContain('/datos/agent/operations/activity?operador=op1'),
+    );
+    await u.click(screen.getByTestId('agente-op-abrir'));
+    const ficha = await screen.findByTestId('agente-op-ficha');
+    await waitFor(() => expect(ficha.textContent).toContain('Carlos Rivas'));
+    expect(screen.getByTestId('agente-op-ficha-debe').textContent).toContain('35');
+    expect(screen.getByTestId('agente-op-conexion').textContent).toMatch(/Última vez/);
+    expect(screen.getByTestId('agente-op-dias').textContent).toMatch(/salió/);
   });
 
   it('el Gerente de Operaciones ve su parte y su efectivo, nada del dinero del Gerente', () => {

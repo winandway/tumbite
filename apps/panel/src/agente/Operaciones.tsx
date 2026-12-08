@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Banknote, Lock, Plus, Wallet } from 'lucide-react';
+import { ArrowLeft, Banknote, ImageIcon, Lock, Plus, Wallet } from 'lucide-react';
 import {
   ErrorApi,
   type Idioma,
@@ -48,6 +48,8 @@ type Persona = {
   hoy: { vendido: number; pagado: number };
   efectivoEnMano: number;
   parteSemana: number;
+  conectado: boolean;
+  ultimaVez: string | null;
 };
 type Lista = {
   moneda: string;
@@ -76,6 +78,54 @@ const aBp = (x: string) => {
 };
 const aDolares = (c: number | null) => (c == null ? '' : String(c / 100));
 
+const lugar = (idioma: Idioma) => (idioma === 'en' ? 'en-US' : 'es');
+/** Una hora guardada en UTC («2026-12-08 14:05:00») en la hora del aparato. */
+const fechaDe = (sql: string) => new Date(`${sql.replace(' ', 'T')}Z`);
+const hora = (sql: string, idioma: Idioma) =>
+  fechaDe(sql).toLocaleTimeString(lugar(idioma), { hour: 'numeric', minute: '2-digit' });
+/** «3:05 p. m.» si fue hoy; si no, «lun 7 dic, 3:05 p. m.». */
+const cuando = (sql: string, idioma: Idioma) => {
+  const f = fechaDe(sql);
+  if (f.toDateString() === new Date().toDateString()) return hora(sql, idioma);
+  return f.toLocaleString(lugar(idioma), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+/** «lunes, 7 de diciembre» para un día «2026-12-07». */
+const tituloDia = (dia: string, idioma: Idioma) =>
+  new Date(`${dia}T12:00:00Z`).toLocaleDateString(lugar(idioma), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+
+function Conexion({
+  idioma,
+  conectado,
+  ultimaVez,
+}: {
+  idioma: Idioma;
+  conectado: boolean;
+  ultimaVez: string | null;
+}) {
+  const t = textosOperaciones(idioma);
+  return (
+    <small className="agente-op-conexion" data-testid="agente-op-conexion">
+      <span className={`agente-op-punto${conectado ? ' ok' : ''}`} aria-hidden="true" />
+      {conectado
+        ? t.conectadoAhora
+        : ultimaVez
+          ? t.ultimaVez(cuando(ultimaVez, idioma))
+          : t.nuncaEntro}
+    </small>
+  );
+}
+
 // ───────────────────────────── La pestaña del Gerente de Zona ─────────────────────────────
 
 export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
@@ -84,6 +134,7 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
   const [error, setError] = useState('');
   const [agregando, setAgregando] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [ficha, setFicha] = useState<string | null>(null);
   const cargar = useCallback(() => {
     pedir<Lista>('GET', '/datos/agent/operations')
       .then((r) => {
@@ -94,6 +145,17 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
   }, []);
   useEffect(() => cargar(), [cargar]);
   const dinero = (c: number) => formatearMonto(c, lista?.moneda ?? 'USD', idioma);
+  if (ficha)
+    return (
+      <FichaOperador
+        idioma={idioma}
+        id={ficha}
+        alVolver={() => {
+          setFicha(null);
+          cargar();
+        }}
+      />
+    );
   if (agregando)
     return (
       <AgregarOperador
@@ -145,6 +207,7 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
                 p={p}
                 dinero={dinero}
                 alCambiar={setLista}
+                alAbrir={() => setFicha(p.id)}
               />
             ))}
           </ul>
@@ -166,6 +229,9 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
           <p className="pista agente-op-nota">
             <Lock size={14} aria-hidden="true" /> {t.firmado}
           </p>
+          {lista.personas.length > 0 ? (
+            <ActividadEquipo idioma={idioma} lista={lista} alAbrir={setFicha} />
+          ) : null}
         </>
       )}
     </section>
@@ -179,11 +245,13 @@ function TarjetaOperador({
   p,
   dinero,
   alCambiar,
+  alAbrir,
 }: {
   idioma: Idioma;
   p: Persona;
   dinero: (c: number) => string;
   alCambiar: (l: Lista) => void;
+  alAbrir: () => void;
 }) {
   const t = textosOperaciones(idioma);
   const [accion, setAccion] = useState<Accion | null>(null);
@@ -213,8 +281,17 @@ function TarjetaOperador({
     <li className="agente-op-tarjeta" data-testid="agente-op-persona">
       <div className="agente-op-cabeza">
         <div>
-          <strong>{p.nombreCorto}</strong>
+          <button
+            type="button"
+            className="agente-op-nombre"
+            data-testid="agente-op-abrir"
+            aria-label={t.verFicha(p.nombreCorto)}
+            onClick={alAbrir}
+          >
+            {p.nombreCorto}
+          </button>
           <small>{t.celularFinal(p.telefonoFinal)}</small>
+          <Conexion idioma={idioma} conectado={p.conectado} ultimaVez={p.ultimaVez} />
         </div>
         <em className={`agente-op-estado ${estado.clase}`}>{estado.texto}</em>
       </div>
@@ -291,7 +368,7 @@ function textoDeAccion(
     case 'quitar':
       return [t.quitarTitulo(nombre), t.quitarAyuda];
     case 'nuevoPin':
-      return [t.nuevoPinTitulo(nombre), t.nuevoPinAyuda];
+      return [t.nuevoPinTitulo(nombre), `${t.nuevoPinAyuda} ${t.nuevoPinAyudaOlvido}`];
   }
 }
 
@@ -313,6 +390,8 @@ function AccionOperador({
   const t = textosOperaciones(idioma);
   const [monto, setMonto] = useState('');
   const [parte, setParte] = useState(String(p.parteBp / 100));
+  const [nombre, setNombre] = useState(p.nombre);
+  const [celular, setCelular] = useState('');
   const [topeVenta, setTopeVenta] = useState(aDolares(p.topeVentaDia));
   const [topePago, setTopePago] = useState(aDolares(p.topePagoDia));
   const [pin, setPin] = useState('');
@@ -344,6 +423,8 @@ function AccionOperador({
           const pg = aCentavos(topePago);
           if (Number.isNaN(bp) || Number.isNaN(v) || Number.isNaN(pg)) throw new Error(t.parte);
           Object.assign(cuerpo, { parteBp: bp, topeVentaDia: v, topePagoDia: pg });
+          if (nombre.trim() && nombre.trim() !== p.nombre) cuerpo.nombre = nombre.trim();
+          if (celular.trim()) cuerpo.telefono = celular.trim();
         }
         r = await pedir<Lista>('PATCH', `/datos/agent/operations/${p.id}`, cuerpo);
       }
@@ -370,6 +451,25 @@ function AccionOperador({
       ) : null}
       {accion === 'cambiar' ? (
         <>
+          <Campo
+            casilla="nombreCompleto"
+            etiqueta={t.nombreNuevo}
+            valor={nombre}
+            cambiar={setNombre}
+            idioma={idioma}
+          />
+          <Campo
+            casilla="celular"
+            pais={idioma === 'en' ? 'US' : 'VE'}
+            etiqueta={t.celularNuevo}
+            tipo="tel"
+            modoTeclado="tel"
+            valor={celular}
+            cambiar={setCelular}
+            placeholder={t.celularFinal(p.telefonoFinal)}
+            idioma={idioma}
+          />
+          <p className="pista">{t.celularNuevoAyuda}</p>
           <Campo etiqueta={t.parte} valor={parte} cambiar={setParte} modoTeclado="numeric" />
           <Campo
             casilla="monto"
@@ -416,6 +516,304 @@ function AccionOperador({
         </button>
       </div>
     </div>
+  );
+}
+
+// ───────────────────────────── Actividad y ficha (solo el Gerente de Zona) ─────────────────────────────
+
+type TipoFirma =
+  | 'venta'
+  | 'venta_comercio'
+  | 'pago'
+  | 'retiro'
+  | 'promo'
+  | 'registro'
+  | 'verificacion'
+  | 'anulacion'
+  | 'entrega'
+  | 'adelanto';
+type FilaActividad = {
+  id: string;
+  operadorId: string | null;
+  quien: string;
+  tipo: TipoFirma;
+  persona: string;
+  monto: number;
+  efectivo: number;
+  cuando: string;
+  captura: string | null;
+};
+type Actividad = { personas: { id: string; nombreCorto: string }[]; actividad: FilaActividad[] };
+type SumasDia = {
+  vendido: number;
+  pagado: number;
+  retiros: number;
+  entregado: number;
+  adelantos: number;
+  efectivo: number;
+};
+type Ficha = {
+  moneda: string;
+  pagoMovil: boolean;
+  persona: {
+    id: string;
+    nombre: string;
+    nombreCorto: string;
+    estado: 'activo' | 'pausado';
+    bloqueado: boolean;
+    conPin: boolean;
+  };
+  conexion: { conectado: boolean; ultimaVez: string | null };
+  dinero: {
+    efectivoEnMano: number;
+    leDebe: number;
+    parteSemana: number;
+    hoy: SumasDia;
+    semana: SumasDia;
+  };
+  dias: {
+    dia: string;
+    dinero: SumasDia;
+    conexiones: {
+      entrada: string;
+      ultima: string;
+      salida: string | null;
+      motivo: string;
+      abierta: boolean;
+    }[];
+  }[];
+  actividad: FilaActividad[];
+};
+
+function ListaActividad({
+  idioma,
+  filas,
+  dinero,
+  alAbrir,
+}: {
+  idioma: Idioma;
+  filas: FilaActividad[];
+  dinero: (c: number) => string;
+  alAbrir?: (id: string) => void;
+}) {
+  const t = textosOperaciones(idioma);
+  if (filas.length === 0) return <p className="pista">{t.sinActividad}</p>;
+  return (
+    <ul className="agente-op-actividad" data-testid="agente-op-actividad">
+      {filas.map((f) => (
+        <li key={f.id}>
+          <div className="agente-op-act-cabeza">
+            {alAbrir && f.operadorId ? (
+              <button
+                type="button"
+                className="agente-op-nombre"
+                aria-label={t.verFicha(f.quien)}
+                onClick={() => f.operadorId && alAbrir(f.operadorId)}
+              >
+                {f.quien}
+              </button>
+            ) : (
+              <strong>{f.quien}</strong>
+            )}
+            <time dateTime={fechaDe(f.cuando).toISOString()}>{cuando(f.cuando, idioma)}</time>
+          </div>
+          <div className="agente-op-act-cuerpo">
+            <span>
+              {t.accionesFirma[f.tipo] ?? f.tipo}
+              {f.persona && f.tipo !== 'entrega' && f.tipo !== 'adelanto' ? ` · ${f.persona}` : ''}
+            </span>
+            {f.monto > 0 ? <strong>{dinero(f.monto)}</strong> : null}
+          </div>
+          {f.captura ? (
+            <a
+              className="agente-op-captura"
+              href={`/datos/agent/withdrawals/${encodeURIComponent(f.captura)}/proof`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ImageIcon size={14} aria-hidden="true" /> {t.verCaptura}
+            </a>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ActividadEquipo({
+  idioma,
+  lista,
+  alAbrir,
+}: {
+  idioma: Idioma;
+  lista: Lista;
+  alAbrir: (id: string) => void;
+}) {
+  const t = textosOperaciones(idioma);
+  const [quien, setQuien] = useState('');
+  const [datos, setDatos] = useState<Actividad | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const q = quien ? `?operador=${encodeURIComponent(quien)}` : '';
+    pedir<Actividad>('GET', `/datos/agent/operations/activity${q}`)
+      .then((r) => {
+        setDatos(r);
+        setError('');
+      })
+      .catch((x: unknown) => setError(mensaje(x)));
+  }, [quien, lista]);
+  const dinero = (c: number) => formatearMonto(c, lista.moneda, idioma);
+  return (
+    <section className="agente-op-seccion" data-testid="agente-op-equipo-actividad">
+      <h2>{t.actividad}</h2>
+      <p className="pista">{t.actividadAyuda}</p>
+      <div className="campo">
+        <label htmlFor="agente-op-filtro">{t.filtro}</label>
+        <select id="agente-op-filtro" value={quien} onChange={(e) => setQuien(e.target.value)}>
+          <option value="">{t.todos}</option>
+          {lista.personas.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nombreCorto}
+            </option>
+          ))}
+        </select>
+      </div>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : !datos ? (
+        <p className="pista">…</p>
+      ) : (
+        <ListaActividad idioma={idioma} filas={datos.actividad} dinero={dinero} alAbrir={alAbrir} />
+      )}
+    </section>
+  );
+}
+
+const hayDinero = (s: SumasDia) =>
+  s.vendido !== 0 || s.pagado !== 0 || s.retiros !== 0 || s.entregado !== 0 || s.adelantos !== 0;
+
+function Sumas({
+  idioma,
+  s,
+  dinero,
+  pagoMovil = true,
+}: {
+  idioma: Idioma;
+  s: SumasDia;
+  dinero: (c: number) => string;
+  pagoMovil?: boolean;
+}) {
+  const t = textosOperaciones(idioma);
+  const filas: [string, number][] = [
+    [t.vendio, s.vendido],
+    [t.pago, s.pagado],
+    ...(pagoMovil || s.retiros ? ([[t.retirosPagados, s.retiros]] as [string, number][]) : []),
+    [t.teEntrego, s.entregado],
+    [t.leDiste, s.adelantos],
+  ];
+  return (
+    <dl className="agente-op-datos">
+      {filas.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{dinero(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function FichaOperador({
+  idioma,
+  id,
+  alVolver,
+}: {
+  idioma: Idioma;
+  id: string;
+  alVolver: () => void;
+}) {
+  const t = textosOperaciones(idioma);
+  const [f, setF] = useState<Ficha | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    pedir<Ficha>('GET', `/datos/agent/operations/${encodeURIComponent(id)}`)
+      .then(setF)
+      .catch((x: unknown) => setError(mensaje(x)));
+  }, [id]);
+  const dinero = (c: number) => formatearMonto(c, f?.moneda ?? 'USD', idioma);
+  const pagoMovil = f?.pagoMovil ?? false;
+  return (
+    <section className="agente-flujo" data-testid="agente-op-ficha">
+      <button type="button" className="boton secundario chico" onClick={alVolver}>
+        <ArrowLeft size={16} aria-hidden="true" /> {t.volver}
+      </button>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : !f ? (
+        <p className="pista">…</p>
+      ) : (
+        <>
+          <h1>{f.persona.nombre}</h1>
+          <Conexion
+            idioma={idioma}
+            conectado={f.conexion.conectado}
+            ultimaVez={f.conexion.ultimaVez}
+          />
+          <div className="agente-tarjetas">
+            <div className="agente-tarjeta" data-testid="agente-op-ficha-mano">
+              <span>{t.fichaEnMano}</span>
+              <strong>{dinero(f.dinero.efectivoEnMano)}</strong>
+            </div>
+            <div className="agente-tarjeta" data-testid="agente-op-ficha-debe">
+              <span>{t.leDebe}</span>
+              <strong>{dinero(f.dinero.leDebe)}</strong>
+              <small>{t.leDebeAyuda}</small>
+            </div>
+            <div className="agente-tarjeta">
+              <span>{t.parteSemana}</span>
+              <strong className="verde">{dinero(f.dinero.parteSemana)}</strong>
+            </div>
+          </div>
+          <h2>{t.fichaHoy}</h2>
+          <Sumas idioma={idioma} s={f.dinero.hoy} dinero={dinero} pagoMovil={pagoMovil} />
+          <h2>{t.fichaSemana}</h2>
+          <Sumas idioma={idioma} s={f.dinero.semana} dinero={dinero} pagoMovil={pagoMovil} />
+          <h2>{t.porDia}</h2>
+          <ul className="agente-op-dias" data-testid="agente-op-dias">
+            {f.dias.map((d) => (
+              <li key={d.dia}>
+                <strong className="agente-op-dia">{tituloDia(d.dia, idioma)}</strong>
+                {d.conexiones.length === 0 && !hayDinero(d.dinero) ? (
+                  <p className="pista">{t.sinEntradas}</p>
+                ) : null}
+                {d.conexiones.length > 0 ? <span className="pista">{t.entradas}</span> : null}
+                {d.conexiones.length === 0 ? null : (
+                  <ul className="agente-op-horas">
+                    {d.conexiones.map((c) => (
+                      <li key={c.entrada}>
+                        {`${hora(c.entrada, idioma)} – `}
+                        {c.abierta
+                          ? `${t.sigueDentro} (${t.sinUso(hora(c.ultima, idioma))})`
+                          : `${hora(c.salida ?? c.ultima, idioma)} · ${t.motivos[c.motivo] ?? ''}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {hayDinero(d.dinero) ? (
+                  <Sumas idioma={idioma} s={d.dinero} dinero={dinero} pagoMovil={pagoMovil} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <h2>{t.actividadDe(f.persona.nombreCorto)}</h2>
+          <ListaActividad idioma={idioma} filas={f.actividad} dinero={dinero} />
+        </>
+      )}
+    </section>
   );
 }
 

@@ -1132,3 +1132,105 @@
   border-color: #157a3b;
   color: #157a3b;
 }
+
+/* Ficha, conexión y actividad del equipo de operaciones (solo el Gerente de Zona). */
+.agente-op-nombre {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #101010;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: left;
+}
+.agente-op-cabeza small.agente-op-conexion,
+small.agente-op-conexion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #666b73;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.agente-op-punto {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b9bcc2;
+}
+.agente-op-punto.ok {
+  background: #1aa34a;
+}
+.agente-op-seccion {
+  margin-top: 24px;
+}
+.agente-op-seccion h2,
+[data-testid='agente-op-ficha'] h2 {
+  font-size: 18px;
+  margin: 20px 0 6px;
+}
+.agente-op-actividad,
+.agente-op-dias,
+.agente-op-horas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agente-op-actividad > li {
+  padding: 10px 0;
+  border-top: 1px solid #eee;
+}
+.agente-op-act-cabeza,
+.agente-op-act-cuerpo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.agente-op-act-cabeza time {
+  font-size: 13px;
+  color: #666b73;
+  white-space: nowrap;
+}
+.agente-op-act-cuerpo {
+  margin-top: 2px;
+}
+.agente-op-act-cuerpo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agente-op-act-cuerpo strong {
+  white-space: nowrap;
+}
+.agente-op-captura {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #101010;
+}
+.agente-op-dias > li {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.agente-op-dia {
+  display: block;
+  margin-bottom: 4px;
+}
+.agente-op-dia::first-letter {
+  text-transform: uppercase;
+}
+.agente-op-horas li {
+  font-size: 14px;
+  padding: 2px 0;
+}

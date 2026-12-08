@@ -5782,6 +5782,21 @@ CREATE INDEX IF NOT EXISTS operaciones_firmas_agente ON operaciones_firmas(agent
 CREATE INDEX IF NOT EXISTS operaciones_firmas_operador ON operaciones_firmas(operador_id, creado_en);
 CREATE INDEX IF NOT EXISTS operaciones_firmas_objeto ON operaciones_firmas(objeto);
 
+-- C-GERENTE-OPERACIONES (8 dic 2026): cuándo entra y sale cada Gerente de Operaciones. Una fila por
+-- sesión: la entrada, su último uso (se toca cada cinco minutos como mucho) y la salida con su motivo
+-- (salió, otro aparato, pausado, quitado, PIN nuevo, celular cambiado). Sin salida y con uso reciente
+-- = conectado ahora. Solo lo ve su Gerente de Zona.
+CREATE TABLE IF NOT EXISTS operaciones_conexiones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  operador_id TEXT NOT NULL,
+  entrada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now')),
+  salida_en TEXT,
+  motivo TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS operaciones_conexiones_operador ON operaciones_conexiones(operador_id, entrada_en);
+
 -- El servicio se enciende por ciudad (apagado de fábrica). Mínimo del cobro y tope diario por conductor.
 CREATE TABLE IF NOT EXISTS agentes_ciudad (
   zona_id TEXT PRIMARY KEY,

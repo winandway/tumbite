@@ -593,9 +593,10 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
   const ganancias = await gananciasSemanaGerente(db, a);
   const personas = [];
   for (const o of results) {
-    const [hoy, mano] = await Promise.all([
+    const [hoy, mano, conexion] = await Promise.all([
       sumasFirmadas(db, o.id, cortes.desdeDia),
       efectivoEnMano(db, o.id),
+      conexionAhora(db, o.id),
     ]);
     personas.push({
       id: o.id,
@@ -611,6 +612,8 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
       hoy: { vendido: hoy.vendido, pagado: hoy.pagado + hoy.retiros },
       efectivoEnMano: mano,
       parteSemana: parteDe(ganancias.total, Number(o.parte_bp)),
+      conectado: conexion.conectado,
+      ultimaVez: conexion.ultimaVez,
       creadoEn: o.creado_en,
     });
   }
@@ -735,6 +738,8 @@ export async function cambiarOperador(
   id: string,
   c: {
     estado?: 'activo' | 'pausado' | 'quitado';
+    nombre?: string;
+    telefono?: string;
     parteBp?: number;
     topeVentaDia?: number | null;
     topePagoDia?: number | null;
@@ -751,6 +756,31 @@ export async function cambiarOperador(
   const o = await suyo(db, a, id);
   const sets: string[] = ["cambiado_en = datetime('now')"];
   const vals: unknown[] = [];
+  if (c.nombre !== undefined) {
+    const nombre = c.nombre.trim();
+    if (nombre.length < 3) throw new ErrorDatos('Escribe su nombre y apellido.', 'nombre', 422);
+    sets.push('nombre = ?');
+    vals.push(nombre);
+  }
+  // Cambiar el celular cierra su sesión: entra de nuevo con el número nuevo.
+  let celularNuevo = false;
+  if (c.telefono !== undefined) {
+    const ciudad = await ciudadAgentes(db, a.zona_id);
+    const tel = telefonoCanonico(c.telefono, ciudad.pais);
+    if (!tel) throw new ErrorDatos('Escribe un celular válido.', 'telefono', 422);
+    const nuevo = `+${tel.replace(/\D/g, '')}`;
+    if (nuevo !== o.telefono) {
+      if (await celularOcupado(db, c.telefono, ciudad.pais, o.id))
+        throw new ErrorDatos(
+          'Ese celular ya entra a un panel de Gerente. Usa otro número.',
+          'telefono',
+          409,
+        );
+      sets.push('telefono = ?');
+      vals.push(nuevo);
+      celularNuevo = true;
+    }
+  }
   if (c.estado) {
     sets.push('estado = ?');
     vals.push(c.estado);
@@ -774,9 +804,23 @@ export async function cambiarOperador(
       .prepare(`UPDATE gerentes_operaciones SET ${sets.join(', ')} WHERE id = ?`)
       .bind(...vals, o.id),
   ];
-  // Pausar, quitar o borrar su PIN: su sesión se cierra en ese mismo momento.
-  if (c.estado === 'pausado' || c.estado === 'quitado' || c.nuevoPin)
-    lote.push(db.prepare('DELETE FROM agentes_sesiones WHERE operador_id = ?').bind(o.id));
+  // Pausar, quitar, borrar su PIN o cambiar su celular: su sesión se cierra en ese mismo momento, y
+  // queda anotada la salida con su motivo.
+  const motivo: MotivoSalida | null =
+    c.estado === 'quitado'
+      ? 'quitado'
+      : c.estado === 'pausado'
+        ? 'pausado'
+        : c.nuevoPin
+          ? 'nuevo_pin'
+          : celularNuevo
+            ? 'celular_cambiado'
+            : null;
+  if (motivo)
+    lote.push(
+      db.prepare('DELETE FROM agentes_sesiones WHERE operador_id = ?').bind(o.id),
+      salidaOperador(db, { operadorId: o.id }, motivo),
+    );
   await db.batch(lote);
   await anotarAccion(
     db,
@@ -844,4 +888,297 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
       creadoEn: o.creado_en,
     });
   return lista;
+}
+
+// ───────────────────────────── Conexión (entradas y salidas) ─────────────────────────────
+
+/** Sin salida y usado en los últimos minutos = conectado ahora (el uso se toca cada 5 minutos). */
+export const MINUTOS_CONECTADO = 10;
+
+export type MotivoSalida =
+  'salio' | 'otro_aparato' | 'pausado' | 'quitado' | 'nuevo_pin' | 'celular_cambiado';
+
+/** Entró (código y PIN correctos): se abre su fila; la que tuviera abierta se cierra («otro aparato»). */
+export async function anotarEntradaOperador(
+  db: D1Database,
+  agenteId: string,
+  operadorId: string,
+  sesionId: string,
+) {
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE operaciones_conexiones SET salida_en = ultima_en, motivo = 'otro_aparato'
+          WHERE operador_id = ? AND salida_en IS NULL AND id <> ?`,
+      )
+      .bind(operadorId, sesionId),
+    db
+      .prepare(
+        `INSERT INTO operaciones_conexiones (id, agente_id, operador_id) VALUES (?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET ultima_en = datetime('now')`,
+      )
+      .bind(sesionId, agenteId, operadorId),
+  ]);
+}
+
+/** Sigue usando el panel (se llama junto con el toque de la sesión: cada 5 minutos como mucho). */
+export async function anotarUsoOperador(db: D1Database, sesionId: string) {
+  await db
+    .prepare(
+      "UPDATE operaciones_conexiones SET ultima_en = datetime('now') WHERE id = ? AND salida_en IS NULL",
+    )
+    .bind(sesionId)
+    .run();
+}
+
+/** Salió: por su sesión (tocó «Salir») o todas las de esa persona (pausa, quitar, PIN nuevo…). */
+export function salidaOperador(
+  db: D1Database,
+  donde: { sesionId: string } | { operadorId: string },
+  motivo: MotivoSalida,
+) {
+  return 'sesionId' in donde
+    ? db
+        .prepare(
+          "UPDATE operaciones_conexiones SET salida_en = datetime('now'), motivo = ? WHERE id = ? AND salida_en IS NULL",
+        )
+        .bind(motivo, donde.sesionId)
+    : db
+        .prepare(
+          "UPDATE operaciones_conexiones SET salida_en = datetime('now'), motivo = ? WHERE operador_id = ? AND salida_en IS NULL",
+        )
+        .bind(motivo, donde.operadorId);
+}
+
+type FilaConexion = {
+  entrada_en: string;
+  ultima_en: string;
+  salida_en: string | null;
+  motivo: string;
+};
+
+/** Conectado ahora y la última vez que usó el panel. */
+async function conexionAhora(db: D1Database, operadorId: string) {
+  const f = await db
+    .prepare(
+      `SELECT MAX(ultima_en) AS ultima,
+              MAX(CASE WHEN salida_en IS NULL AND ultima_en > datetime('now', ?) THEN 1 ELSE 0 END) AS ahora
+         FROM operaciones_conexiones WHERE operador_id = ?`,
+    )
+    .bind(`-${MINUTOS_CONECTADO} minutes`, operadorId)
+    .first<{ ultima: string | null; ahora: number | null }>();
+  return { conectado: Number(f?.ahora ?? 0) === 1, ultimaVez: f?.ultima ?? null };
+}
+
+/** «2026-12-08» en la zona horaria de la ciudad, para una hora guardada en UTC. */
+const diaLocal = (sql: string, tz: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(`${sql.replace(' ', 'T')}Z`));
+
+// ───────────────────────────── La ficha de cada uno (solo su Gerente) ─────────────────────────────
+
+export const DIAS_FICHA = 7;
+
+type FilaActividad = {
+  id: string;
+  operador_id: string | null;
+  tipo: TipoFirma;
+  objeto: string;
+  persona: string;
+  monto: number;
+  efectivo: number;
+  creado_en: string;
+};
+
+function aActividad(f: FilaActividad, nombres: Map<string, string>) {
+  return {
+    id: f.id,
+    operadorId: f.operador_id,
+    quien: f.operador_id ? (nombres.get(f.operador_id) ?? '') : '',
+    tipo: f.tipo,
+    persona: f.persona,
+    monto: Number(f.monto),
+    efectivo: Number(f.efectivo),
+    cuando: f.creado_en,
+    // Un retiro por pago móvil se paga con captura: el Gerente la abre desde aquí.
+    captura: f.tipo === 'retiro' && f.objeto ? f.objeto : null,
+  };
+}
+
+/**
+ * Todo lo que hizo cada Gerente de Operaciones, firmado, lo más nuevo primero. Con `operadorId`, solo
+ * esa persona. Solo para el Gerente de Zona (lo de sus Gerentes de Operaciones; nunca lo suyo propio).
+ */
+export async function actividadOperaciones(
+  db: D1Database,
+  a: QuienOpera,
+  operadorId: string | null = null,
+  limite = 200,
+) {
+  if (a.operador)
+    throw new ErrorDatos(
+      'Solo el Gerente de Zona maneja su equipo de operaciones.',
+      undefined,
+      403,
+    );
+  const { results: gente } = await db
+    .prepare('SELECT id, nombre FROM gerentes_operaciones WHERE agente_id = ?')
+    .bind(a.id)
+    .all<{ id: string; nombre: string }>();
+  const nombres = new Map(gente.map((g) => [g.id, nombreCorto(g.nombre)]));
+  if (operadorId && !nombres.has(operadorId))
+    throw new ErrorDatos('Ese Gerente de Operaciones no es de tu equipo.', undefined, 404);
+  const { results } = await db
+    .prepare(
+      `SELECT id, operador_id, tipo, objeto, persona, monto, efectivo, creado_en FROM operaciones_firmas
+        WHERE agente_id = ? AND operador_id IS NOT NULL AND (?2 IS NULL OR operador_id = ?2)
+        ORDER BY creado_en DESC, id DESC LIMIT ?3`,
+    )
+    .bind(a.id, operadorId, Math.min(Math.max(limite, 1), 500))
+    .all<FilaActividad>();
+  return {
+    personas: gente.map((g) => ({ id: g.id, nombreCorto: nombreCorto(g.nombre) })),
+    actividad: results.map((f) => aActividad(f, nombres)),
+  };
+}
+
+type SumasDia = {
+  vendido: number;
+  pagado: number;
+  retiros: number;
+  entregado: number;
+  adelantos: number;
+  /** Efectivo de ventas que le entró ese día menos lo que pagó con él (sin entregas ni adelantos). */
+  efectivo: number;
+};
+const sumasVacias = (): SumasDia => ({
+  vendido: 0,
+  pagado: 0,
+  retiros: 0,
+  entregado: 0,
+  adelantos: 0,
+  efectivo: 0,
+});
+
+function sumar(s: SumasDia, f: { tipo: TipoFirma; monto: number; efectivo: number }) {
+  const m = Number(f.monto);
+  if (f.tipo === 'venta' || f.tipo === 'venta_comercio') s.vendido += m;
+  else if (f.tipo === 'anulacion') s.vendido -= m;
+  else if (f.tipo === 'pago') s.pagado += m;
+  else if (f.tipo === 'retiro') s.retiros += m;
+  else if (f.tipo === 'entrega') s.entregado += m;
+  else if (f.tipo === 'adelanto') s.adelantos += m;
+  if (f.tipo !== 'entrega' && f.tipo !== 'adelanto') s.efectivo += Number(f.efectivo);
+}
+
+/**
+ * La ficha de un Gerente de Operaciones para su Gerente de Zona: sus datos, si está conectado, sus
+ * entradas y salidas de cada día, su dinero (en mano, lo que le debe, hoy, la semana y día por día,
+ * con las entregas) y todo lo que hizo.
+ */
+export async function fichaOperador(db: D1Database, a: QuienOpera, id: string) {
+  if (a.operador)
+    throw new ErrorDatos(
+      'Solo el Gerente de Zona maneja su equipo de operaciones.',
+      undefined,
+      403,
+    );
+  const o = await suyo(db, a, id);
+  const tz = await zonaHorariaDe(db, a.zona_id);
+  const cortes = cortesLocales(tz);
+  const ciudad = await ciudadAgentes(db, a.zona_id);
+  const desde = cortesLocales(tz, new Date(Date.now() - (DIAS_FICHA - 1) * 86_400_000)).desdeDia;
+  const conPin = await tienePinOperador(db, o.id);
+  const [ahora, mano, conexiones, firmas, ganancias, actividad] = await Promise.all([
+    conexionAhora(db, o.id),
+    efectivoEnMano(db, o.id),
+    db
+      .prepare(
+        `SELECT entrada_en, ultima_en, salida_en, motivo FROM operaciones_conexiones
+          WHERE operador_id = ? AND (entrada_en >= ? OR salida_en IS NULL) ORDER BY entrada_en DESC LIMIT 200`,
+      )
+      .bind(o.id, desde)
+      .all<FilaConexion>(),
+    db
+      .prepare(
+        `SELECT tipo, monto, efectivo, creado_en FROM operaciones_firmas
+          WHERE operador_id = ? AND creado_en >= ? ORDER BY creado_en`,
+      )
+      .bind(o.id, desde < cortes.desdeSemana ? desde : cortes.desdeSemana)
+      .all<{ tipo: TipoFirma; monto: number; efectivo: number; creado_en: string }>(),
+    gananciasSemanaGerente(db, a),
+    actividadOperaciones(db, a, o.id),
+  ]);
+  const hoy = sumasVacias();
+  const semana = sumasVacias();
+  const porDia = new Map<string, SumasDia>();
+  for (const f of firmas.results) {
+    if (f.creado_en >= cortes.desdeDia) sumar(hoy, f);
+    if (f.creado_en >= cortes.desdeSemana) sumar(semana, f);
+    if (f.creado_en >= desde) {
+      const dia = diaLocal(f.creado_en, tz);
+      const s = porDia.get(dia) ?? sumasVacias();
+      sumar(s, f);
+      porDia.set(dia, s);
+    }
+  }
+  const entradasPorDia = new Map<
+    string,
+    { entrada: string; ultima: string; salida: string | null; motivo: string; abierta: boolean }[]
+  >();
+  for (const c of conexiones.results) {
+    const dia = diaLocal(c.entrada_en, tz);
+    const lista = entradasPorDia.get(dia) ?? [];
+    lista.push({
+      entrada: c.entrada_en,
+      ultima: c.ultima_en,
+      salida: c.salida_en,
+      motivo: c.motivo,
+      abierta: c.salida_en == null,
+    });
+    entradasPorDia.set(dia, lista);
+  }
+  const dias = [];
+  for (let i = 0; i < DIAS_FICHA; i++) {
+    const dia = cortesLocales(tz, new Date(Date.now() - i * 86_400_000)).dia;
+    dias.push({
+      dia,
+      dinero: porDia.get(dia) ?? sumasVacias(),
+      conexiones: (entradasPorDia.get(dia) ?? []).sort((x, y) => (x.entrada < y.entrada ? -1 : 1)),
+    });
+  }
+  return {
+    moneda: ciudad.moneda,
+    // Los retiros por pago móvil existen solo en Venezuela.
+    pagoMovil: ciudad.pais === 'VE',
+    persona: {
+      id: o.id,
+      nombre: o.nombre,
+      nombreCorto: nombreCorto(o.nombre),
+      telefono: o.telefono,
+      idioma: o.idioma,
+      estado: o.estado,
+      bloqueado: Boolean(o.bloqueado_en),
+      conPin,
+      parteBp: Number(o.parte_bp),
+      topeVentaDia: o.tope_venta_dia == null ? null : Number(o.tope_venta_dia),
+      topePagoDia: o.tope_pago_dia == null ? null : Number(o.tope_pago_dia),
+      creadoEn: o.creado_en,
+    },
+    conexion: ahora,
+    dinero: {
+      efectivoEnMano: mano,
+      // Lo que tiene en mano del Gerente y aún no le entregó (si le dio de más para pagar, es cero).
+      leDebe: Math.max(mano, 0),
+      parteSemana: parteDe(ganancias.total, Number(o.parte_bp)),
+      hoy,
+      semana,
+    },
+    dias,
+    actividad: actividad.actividad,
+  };
 }

@@ -37,6 +37,7 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   ],
   ['Ese Gerente de Operaciones no es de tu equipo.', 'That Operations Manager isn’t on your team.'],
   ['Es más de lo que tiene en mano.', 'That’s more than they have on hand.'],
+  ['Escribe su nombre y apellido.', 'Enter their first and last name.'],
   ['Solo puedes anular las ventas que hiciste tú.', 'You can only void sales you made.'],
   ['El cierre del día lo hace tu Gerente de Zona.', 'Your Zone Manager closes the day.'],
   // C-REABRIR-CIUDAD (7 dic 2026).

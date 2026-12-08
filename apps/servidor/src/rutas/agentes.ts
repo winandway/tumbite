@@ -49,11 +49,15 @@ import { bienvenidaAgente, correoInterno, esCorreoInterno } from '../agentesEntr
 import {
   type Operador,
   type QuienOpera,
+  actividadOperaciones,
   agregarOperador,
+  anotarEntradaOperador,
+  anotarUsoOperador,
   cajaOperador,
   cambiarOperador,
   exigirPinOperador,
   exigirTopeOperador,
+  fichaOperador,
   firmar,
   historialGerenteFirmado,
   historialOperador,
@@ -64,6 +68,7 @@ import {
   operadorPorCelular,
   ponerPinOperador,
   resumenOperador,
+  salidaOperador,
   tienePinOperador,
 } from '../gerentesOperaciones';
 import { enviarCorreo } from '../correo';
@@ -152,11 +157,14 @@ export async function exigirAgente(c: C): Promise<QuienOpera & { sesionId: strin
     throw new ErrorDatos('Tu sesión terminó. Vuelve a entrar.', undefined, 401);
   }
   // Una escritura cada cinco minutos como mucho (mirar el panel no escribe en cada petición).
-  if (f.tocar)
+  if (f.tocar) {
     await db
       .prepare("UPDATE agentes_sesiones SET vista_en = datetime('now') WHERE id = ?")
       .bind(sesionId)
       .run();
+    // C-GERENTE-OPERACIONES: su Gerente ve si está conectado y hasta cuándo usó el panel.
+    if (operador) await anotarUsoOperador(db, sesionId);
+  }
   const agente: Omit<typeof f, 'tocar' | 'operador_id'> & Partial<typeof f> = { ...f };
   delete agente.tocar;
   delete agente.operador_id;
@@ -483,6 +491,7 @@ agentes.post('/agent/verify', async (c) => {
       .bind(`+${HORAS_SESION_AGENTE} hours`, sesionId),
   ]);
   await anotarAccion(db, s.agente_id, 'entrada', s.operador_id ?? '', '', ipDe(c));
+  if (op) await anotarEntradaOperador(db, s.agente_id, op.id, sesionId);
   c.header('Set-Cookie', cookie(token ?? '', HORAS_SESION_AGENTE * 3600));
   return c.json({ ok: true });
 });
@@ -492,11 +501,12 @@ agentes.post('/agent/logout', async (c) => {
   if (token && c.env.DB) {
     const id = await sha256(token);
     const s = await c.env.DB.prepare(
-      'DELETE FROM agentes_sesiones WHERE id = ? RETURNING agente_id',
+      'DELETE FROM agentes_sesiones WHERE id = ? RETURNING agente_id, operador_id',
     )
       .bind(id)
-      .first<{ agente_id: string }>();
-    if (s) await anotarAccion(c.env.DB, s.agente_id, 'salida', '', '', ipDe(c));
+      .first<{ agente_id: string; operador_id: string | null }>();
+    if (s) await anotarAccion(c.env.DB, s.agente_id, 'salida', s.operador_id ?? '', '', ipDe(c));
+    if (s?.operador_id) await salidaOperador(c.env.DB, { sesionId: id }, 'salio').run();
   }
   c.header('Set-Cookie', cookie('', 0));
   return c.json({ ok: true });
@@ -1024,6 +1034,21 @@ agentes.get('/agent/operations', async (c) => {
   return c.json(await operacionesDelGerente(base(c), a));
 });
 
+/** Todo lo que hizo su equipo de operaciones, con fecha y hora; se filtra por persona. */
+agentes.get('/agent/operations/activity', async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const operador = c.req.query('operador') || null;
+  return c.json(await actividadOperaciones(base(c), a, operador));
+});
+
+/** La ficha de una persona: conexión, dinero por día y por semana, y su actividad. */
+agentes.get('/agent/operations/:id', async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  return c.json(await fichaOperador(base(c), a, c.req.param('id')));
+});
+
 const zTopeDia = z.number().int().min(100).max(TOPES_AGENTE.diaMaximo).nullable();
 
 agentes.post('/agent/operations', limiteIntentos(10, 60_000), async (c) => {
@@ -1054,6 +1079,8 @@ agentes.patch('/agent/operations/:id', limiteIntentos(20, 60_000), async (c) => 
     c,
     z.object({
       estado: z.enum(['activo', 'pausado', 'quitado']).optional(),
+      nombre: z.string().trim().min(3).max(80).optional(),
+      telefono: z.string().trim().min(7).max(20).optional(),
       parteBp: z.number().int().min(0).max(5_000).optional(),
       topeVentaDia: zTopeDia.optional(),
       topePagoDia: zTopeDia.optional(),

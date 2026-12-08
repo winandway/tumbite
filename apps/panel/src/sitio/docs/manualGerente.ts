@@ -538,6 +538,11 @@ const es: Guia[] = [
       'Entra a su propio panel con su celular: le llega un código por WhatsApp y crea su propio PIN. Arriba ve «Gerente de Operaciones» y el nombre de tu equipo.',
       'Todo lo que hace queda firmado con su nombre. En tu Historial ves quién hizo cada cosa, por ejemplo «Carlos E. · Operaciones». Tu Gerente de Operaciones solo ve lo suyo. Cada uno lleva su caja: cuando te entrega el efectivo que cobró, lo anotas con «Recibí su efectivo» y queda registrado.',
       'Puedes ponerle topes propios por día, uno para ventas de saldo y otro para pagos. Si los dejas vacíos, no tiene tope propio y rigen los tuyos. Puedes pausarlo o quitarlo cuando quieras: su sesión se cierra en ese mismo momento.',
+      'Lo administras tú, sin llamar a Divoox. Con «Cambiar» le corriges el nombre y el celular, su parte y sus topes; si le cambias el celular, su sesión se cierra y entra con el número nuevo. Si olvidó su PIN o perdió el acceso, toca «Que cree un PIN nuevo»: su sesión se cierra y, al entrar con su celular, crea uno nuevo. Cada cambio queda anotado.',
+      'En su tarjeta ves si está conectado ahora, con un punto verde, o cuándo usó el panel por última vez.',
+      'Debajo de tu equipo está «Actividad de tu equipo»: todo lo que hizo cada uno, con fecha y hora. Ventas de saldo, pagos de ganancias, retiros por pago móvil con un enlace a su captura, conductores registrados y verificados, saldo promocional y el efectivo que te entregó. Con «Mostrar» ves solo a una persona.',
+      'Al tocar su nombre se abre su ficha: el efectivo que tiene en mano, lo que te debe de sus ventas en efectivo y todavía no te entregó, y lo que vendió, pagó y te entregó hoy y en la semana. Debajo, día por día de la última semana, sus horas de entrada y de salida y su dinero de ese día, y al final toda su actividad.',
+      'Nada de esto lo ve tu Gerente de Operaciones: ni la ficha de otros, ni la actividad del equipo, ni tus ganancias.',
     ],
     capturas: [
       {
@@ -548,7 +553,22 @@ const es: Guia[] = [
       {
         src: '/docs/gerente-operaciones-lista-es.webp',
         alt: 'La pestaña Operaciones del Gerente de Zona con la tarjeta de un Gerente de Operaciones activo: su parte, lo vendido y pagado hoy, el efectivo en mano y los botones para recibir efectivo, cambiar, pausar y quitar.',
-        pie: 'En «Operaciones» ves a cada uno: lo de hoy, el efectivo en mano y su parte de la semana. Datos de ejemplo.',
+        pie: 'En «Operaciones» ves a cada uno: si está conectado, lo de hoy, el efectivo en mano y su parte de la semana. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-operaciones-editar-es.webp',
+        alt: 'La tarjeta de un Gerente de Operaciones abierta en Cambiar, con su nombre, el celular nuevo, su parte, los topes del día y el PIN para confirmar.',
+        pie: 'Con «Cambiar» corriges su nombre, su celular, su parte y sus topes. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-operaciones-actividad-es.webp',
+        alt: 'Actividad de tu equipo con el filtro Mostrar y cada movimiento con quién lo hizo, qué hizo, la hora y el monto.',
+        pie: 'Todo lo que hizo cada uno, con fecha y hora. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-operaciones-ficha-es.webp',
+        alt: 'La ficha de un Gerente de Operaciones: conectado ahora, efectivo en mano, lo que te debe, su parte, lo de hoy y de la semana, y día por día sus horas de entrada y salida.',
+        pie: 'Su ficha: conexión, dinero por día y por semana, horarios y actividad. Datos de ejemplo.',
       },
       {
         src: '/docs/gerente-operaciones-inicio-es.webp',
@@ -567,6 +587,9 @@ const es: Guia[] = [
       '¿Mi Gerente de Operaciones ve mis ganancias?',
       '¿Quién le paga su parte al Gerente de Operaciones?',
       '¿Cómo quito o pauso a un Gerente de Operaciones?',
+      '¿Qué hago si mi Gerente de Operaciones olvidó su PIN?',
+      '¿Cómo veo lo que hizo mi Gerente de Operaciones y a qué hora entró?',
+      '¿Cuánto efectivo me debe mi Gerente de Operaciones?',
     ],
     pasos: [
       'En tu panel de Gerente de Zona, toca la pestaña «Operaciones».',
@@ -576,6 +599,8 @@ const es: Guia[] = [
       'Elige el idioma de su panel, escribe tu PIN y toca «Agregar».',
       'Mándale el enlace de su panel. Entra con su celular, le llega su código por WhatsApp y crea su PIN.',
       'Cuando te entregue efectivo, toca «Recibí su efectivo» en su tarjeta, escribe el monto y tu PIN.',
+      'Para ver todo lo suyo, toca su nombre: se abre su ficha con su dinero, sus horarios y su actividad.',
+      'Si olvidó su PIN, toca «Que cree un PIN nuevo» y confirma con tu PIN. Entra de nuevo con su celular y crea otro.',
     ],
     nota: 'Su parte se la pagas tú, de tu bolsillo. Divoox solo la calcula y se la muestra; tu liquidación con Divoox no cambia.',
   },
@@ -1071,6 +1096,11 @@ const en: Guia[] = [
       'They sign in to their own panel with their mobile number: they get a code on WhatsApp and create their own PIN. At the top they see “Operations Manager” and the name of your team.',
       'Everything they do is signed with their name. In your History you see who did each thing, for example “Mike S. · Operations”. Your Operations Manager only sees their own activity. Each of you keeps your own register: when they hand you the cash they collected, you record it with “I got their cash” and it stays on file.',
       'You can set daily limits of their own, one for balance sales and one for payouts. Leave them empty and they have no limit of their own, and yours apply. You can pause or remove them at any time: their session closes right away.',
+      'You manage them yourself, without calling Divoox. With “Edit” you fix their name and mobile number, their share and their limits; if you change their number, they’re signed out and sign in with the new one. If they forgot their PIN or lost access, tap “New PIN”: they’re signed out and create a new one when they sign in with their mobile number. Every change is recorded.',
+      'Their card shows whether they’re online now, with a green dot, or when they last used the panel.',
+      'Below your team is “Your team’s activity”: everything each one did, with date and time. Balance sales, earnings payouts, drivers registered and verified, promotional balance and the cash they handed to you. With “Show” you see just one person.',
+      'Tap their name to open their profile: the cash they have on hand, what they owe you from cash sales and haven’t handed over yet, and what they sold, paid out and handed to you today and this week. Below, day by day for the last week, their sign-in and sign-out times and that day’s money, and at the end all their activity.',
+      'Your Operations Manager sees none of this: not other people’s profiles, not the team’s activity, not your earnings.',
     ],
     capturas: [
       {
@@ -1081,7 +1111,22 @@ const en: Guia[] = [
       {
         src: '/docs/gerente-operaciones-lista-en.webp',
         alt: 'The Zone Manager’s Operations tab with the card of an active Operations Manager: their share, sales and payouts today, cash on hand and the buttons to record cash, edit, pause and remove.',
-        pie: 'In “Operations” you see each one: today’s activity, cash on hand and their share this week. Sample details.',
+        pie: 'In “Operations” you see each one: whether they’re online, today’s activity, cash on hand and their share this week. Sample details.',
+      },
+      {
+        src: '/docs/gerente-operaciones-editar-en.webp',
+        alt: 'An Operations Manager’s card open in Edit, with their name, the new mobile number, their share, the daily limits and the PIN to confirm.',
+        pie: 'With “Edit” you fix their name, mobile number, share and limits. Sample details.',
+      },
+      {
+        src: '/docs/gerente-operaciones-actividad-en.webp',
+        alt: 'Your team’s activity with the Show filter and each entry with who did it, what they did, the time and the amount.',
+        pie: 'Everything each one did, with date and time. Sample details.',
+      },
+      {
+        src: '/docs/gerente-operaciones-ficha-en.webp',
+        alt: 'An Operations Manager’s profile: online now, cash on hand, what they owe you, their share, today and this week, and day by day their sign-in and sign-out times.',
+        pie: 'Their profile: connection, money by day and by week, hours and activity. Sample details.',
       },
       {
         src: '/docs/gerente-operaciones-inicio-en.webp',
@@ -1100,6 +1145,9 @@ const en: Guia[] = [
       'Can my Operations Manager see my earnings?',
       'Who pays the Operations Manager their share?',
       'How do I pause or remove an Operations Manager?',
+      'What do I do if my Operations Manager forgot their PIN?',
+      'How do I see what my Operations Manager did and when they signed in?',
+      'How much cash does my Operations Manager owe me?',
     ],
     pasos: [
       'In your Zone Manager panel, tap the “Operations” tab.',
@@ -1109,6 +1157,8 @@ const en: Guia[] = [
       'Choose their panel language, enter your PIN and tap “Add”.',
       'Send them the link to their panel. They sign in with their mobile number, get their code on WhatsApp and create their PIN.',
       'When they hand you cash, tap “I got their cash” on their card and enter the amount and your PIN.',
+      'To see everything about them, tap their name: their profile opens with their money, their hours and their activity.',
+      'If they forgot their PIN, tap “New PIN” and confirm with your PIN. They sign in again with their mobile number and create a new one.',
     ],
     nota: 'You pay their share out of your own pocket. Divoox only calculates it and shows it; your settlement with Divoox does not change.',
   },
