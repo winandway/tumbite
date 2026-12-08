@@ -1,4 +1,5 @@
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
+import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { TAREA_AVISO_VERSION } from './versionesApp';
 import { insistirPanicos } from '../panicoZona';
@@ -243,7 +244,7 @@ import {
 
 export const operacion = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-const SEGUNDOS_OFERTA = 45;
+const SEGUNDOS_OFERTA = SEGUNDOS_OFERTA_COMIDA;
 /** C-REOFERTA-UNICO: segundos después de terminar su oferta antes de volver a ofrecérsela. */
 const RESPIRO_REOFERTA = 60;
 /** Probabilidad de pedir la selfie de control en cada conexión (como la identidad continua de los grandes). */
@@ -2611,6 +2612,8 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
             i,
             formatearMonto(Number(p.pago_repartidor ?? 0) + bono, String(p.moneda ?? 'USD'), i),
             km.toFixed(1),
+            String(p.id),
+            SEGUNDOS_OFERTA,
           ),
         );
       }

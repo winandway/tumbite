@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-OFERTA-NO-DISPONIBLE · un aviso de oferta vencida o tomada nunca lleva a una pantalla vacía (8 dic 2026, emergencia en Guayana) — todos los países y servicios (Moto, Carro, Envíos, Carga y comida) · servidor y Driver
+
+- **Qué se rompió:** a un conductor de Moto le llegó «Viaje nuevo: $3.44 · A 8.1 km de ti. Tienes 30 segundos para aceptarlo» (1:35:37 p.m.). La oferta venció a la 1:36:07, pasó a otros dos, el tercero la aceptó a la 1:36:52 y el pasajero canceló a la 1:38:28. Al abrir Driver no veía nada, y la campana seguía diciendo «Tienes 30 segundos» para siempre.
+- **Causa real:** el aviso no llevaba su viaje (`datos` solo con el tipo), así que ni el toque ni la campana podían saber si seguía; y Expo lo guardaba hasta un mes si el teléfono estaba sin señal (sin `ttl`). El aviso NO salió tarde: se mandó el mismo segundo de la oferta.
+- **Qué se hizo:** el aviso de oferta lleva `operacionId` (comida: `pedidoOferta`) y `vigenciaSegundos` = lo que dura la oferta (30, 45 o 60 s), que sale como `ttl` a Expo y al aviso web: si llega tarde, no se entrega. Ruta `GET /datos/conductor/ofertas/:id/estado` (solo lee; solo la oferta propia) con el motivo: `vencida`, `tomada`, `cancelada`, `rechazada`. La campana reescribe cada oferta que ya no se puede aceptar («… · ya no disponible» y el motivo), también los avisos viejos sin id (por la hora o por el tiempo pasado), sin compilar la app. Driver, al tocar el aviso, pregunta y muestra «Este viaje ya no está disponible» con el motivo.
+- **Cómo comprobar:** `apps/servidor/src/ofertaNoDisponible.test.ts` (el caso de Guayana de punta a punta; se vio en ROJO con el código de antes: 3 fallos) y `packages/movil/src/avisosPrimerPlano.test.ts`.
+- **Qué NO tocar:** no quitar el `operacionId` ni la `vigenciaSegundos` de los avisos de oferta; no subir el `ttl` de una oferta por encima de lo que dura. Para él, el motivo es lo primero que le pasó: si la dejó vencer, se le dice «venció» aunque después otro la tomara.
+- **Radio de despacho:** anotado en `docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md` (15 km en línea recta para todo; Uber asigna por tiempo de llegada y paga la recogida larga).
+
 ## C-CARGA · Carga y mudanzas se pide de verdad: vehículo, ayudantes y reparto por tamaño (8 dic 2026, orden de Richard para la campaña) — todos los países (abierta solo donde se abra: Venezuela y Perú por la compuerta) · compartido, servidor, Divoox, Driver, panel y Docs
 
 - **Qué pedía Richard:** «que quede funcional dentro de la aplicación… es muy importante que esté en funcionamiento todo lo de los camiones», para la próxima versión de las apps.

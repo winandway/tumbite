@@ -211,6 +211,7 @@ import {
   useSesion,
   useSondeo,
   useToqueAviso,
+  ofertaDelToque,
   useAvisosPrimerPlano,
   URL_SERVIDOR,
   capturasConCamara,
@@ -961,6 +962,24 @@ export function Inicio() {
   const [chatDelAviso, setChatDelAviso] = useState(0);
   const alTocarAviso = useCallback(
     (d: Record<string, unknown>) => {
+      // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
+      // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
+      // la hoja de la oferta ya la muestra (el sondeo la trae).
+      const oferta = ofertaDelToque(d);
+      if (oferta) {
+        void api
+          .pedir<{ disponible: boolean; titulo?: string; cuerpo?: string }>(
+            'GET',
+            `/datos/conductor/ofertas/${encodeURIComponent(oferta.id)}/estado?tipo=${oferta.tipo}`,
+          )
+          .then((r) => {
+            if (r.disponible || !r.titulo) return;
+            if (Platform.OS === 'web') window.alert(`${r.titulo}\n\n${r.cuerpo ?? ''}`);
+            else Alert.alert(r.titulo, r.cuerpo ?? '');
+          })
+          .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
+        return;
+      }
       if (d.tipo === 'viaje' && d.mensaje === '1') {
         setVista('inicio');
         setChatDelAviso(Date.now());

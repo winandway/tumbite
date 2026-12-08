@@ -1,4 +1,10 @@
 import { contarViajePromo } from '../promoCarreras';
+import {
+  SEGUNDOS_OFERTA_COMIDA,
+  leerEstadoOfertaOperacion,
+  leerEstadoOfertaPedido,
+  textoNoDisponible,
+} from '../ofertaNoDisponible';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { guardarError } from '../errores';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
@@ -52,7 +58,9 @@ import {
   primerNombre,
   puedeRecibirOferta,
   repartirOperaciones,
+  SEGUNDOS_OFERTA_OPERACION,
 } from '../operaciones';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import {
   RADIO_DESTINO_VIAJE_M,
   RADIO_LLEGADA_M,
@@ -273,6 +281,30 @@ viajes.get('/conductor/cancelaciones', async (c) => {
       creadaEn: r.creado_en,
     })),
   });
+});
+
+/**
+ * C-OFERTA-NO-DISPONIBLE (8 dic 2026, todos los países): al tocar el aviso de una oferta, Driver
+ * pregunta si sigue. Si no, dice «Este viaje ya no está disponible» y por qué, en vez de abrir una
+ * pantalla vacía. Una lectura; nada se escribe.
+ */
+viajes.get('/conductor/ofertas/:id/estado', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const id = c.req.param('id').slice(0, 80);
+  const comida = c.req.query('tipo') === 'oferta_pedido';
+  const estado = comida
+    ? await leerEstadoOfertaPedido(base(c), u.id, id)
+    : await leerEstadoOfertaOperacion(base(c), u.id, id);
+  if (estado.disponible) return c.json(estado);
+  const texto = textoNoDisponible(
+    estado.motivo,
+    idiomaDeLaPeticion((n) => c.req.header(n)),
+    {
+      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : SEGUNDOS_OFERTA_OPERACION,
+      comida,
+    },
+  );
+  return c.json({ ...estado, ...texto });
 });
 
 viajes.get('/conductor/operaciones/ofertas', async (c) => {
