@@ -167,6 +167,7 @@ import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
+import { recortarRegaloBienvenida } from '../promoCarreras';
 import { regalosCampanaAtrasados } from '../cuposCampana';
 import { pasarEsperasPedidas } from '../esperaPedida';
 import { activacionesPedidas } from '../zonaActivacion';
@@ -3802,6 +3803,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 125,
     correr: async (env, db) => {
       await bienvenidasPendientesConCiudad(env, db);
+    },
+  },
+  // C-REGALO-VIEJO-VENCE: el regalo de bienvenida sin usar no pasa de su fecha de fin.
+  {
+    nombre: 'regalo_viejo_vence',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 400,
+    correr: async (_env, db) => {
+      await recortarRegaloBienvenida(db);
     },
   },
   // C-REGALO-TODAS: con la regla encendida, los 5 USD a las cuentas reales que faltan (de a 25).

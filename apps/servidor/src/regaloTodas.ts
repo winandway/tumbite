@@ -9,6 +9,7 @@ import { sentenciaMovimientoDeLote } from './saldoRegalos';
 import { cuentaDeConductor, cobroComoCliente } from './saldoConductores';
 import { regaloVigenteConductor } from './regaloConductorVence';
 import { SQL_ANTES_DEL_FIN, bonoCerradoPara, tipoBonoDeRol } from './finBono';
+import { entregarPromo, promoPendiente } from './promoCarreras';
 
 /**
  * C-REGALO-TODAS (1 dic 2026, decisión de Richard): «todas las cuentas deben de tener $5. Todas,
@@ -273,6 +274,7 @@ export async function regaloDeCuenta(
   env: Env | undefined,
   db: D1Database,
   id: string,
+  idioma: 'es' | 'en' = 'es',
 ): Promise<RegaloCuenta | null> {
   const c = await leerCuenta(db, id);
   if (!c) return null;
@@ -280,18 +282,37 @@ export async function regaloDeCuenta(
   if (c.rol !== 'repartidor' && c.rol !== 'cliente') return null;
   const cfg = await leerRegaloTodas(db);
   if (cfg.activo) await entregarRegaloTodas(env, db, id);
+  if (c.rol === 'cliente') await entregarPromo(env, db, id);
   const ya = await yaRecibido(db, c);
+  // C-PROMO-CARRERAS: sin saldo de regalo, la tarjeta del cliente dice cuánto le falta para ganarla.
+  const promo = async (): Promise<RegaloCuenta | null> => {
+    if (c.rol !== 'cliente') return null;
+    const acumulado = await regaloAcumulado(db, c);
+    if (acumulado > 0)
+      return { monto: acumulado, moneda: 'USD', estado: 'listo', falta: [], nombre: c.nombre };
+    const p = await promoPendiente(db, id, idioma);
+    return p
+      ? {
+          monto: p.monto,
+          moneda: 'USD',
+          estado: 'por_recibir',
+          // Frases ya en su idioma: las apps publicadas muestran tal cual lo que no conocen.
+          falta: p.falta as PasoRegalo[],
+          nombre: c.nombre,
+        }
+      : null;
+  };
   if (!ya) {
-    if (!cfg.activo || Number(c.real) !== 1) return null;
+    if (!cfg.activo || Number(c.real) !== 1) return promo();
     // C-FIN-BONO-12DIC: tras el corte (o con el plazo vencido) no se promete un regalo que no llega.
-    if (await bonoCerradoPara(db, tipoBonoDeRol(c.rol) ?? 'clientes', c.creado_en)) return null;
+    if (await bonoCerradoPara(db, tipoBonoDeRol(c.rol) ?? 'clientes', c.creado_en)) return promo();
     const falta: PasoRegalo[] = c.rol === 'cliente' && !c.verificado ? ['confirmar_celular'] : [];
     // Le toca y todavía no le llegó por otra razón (presupuesto): no se muestra una promesa vacía.
-    if (!falta.length) return null;
+    if (!falta.length) return promo();
     return { monto: cfg.monto, moneda: 'USD', estado: 'por_recibir', falta, nombre: c.nombre };
   }
   const acumulado = await regaloAcumulado(db, c);
-  if (acumulado <= 0) return null;
+  if (acumulado <= 0) return promo();
   const base = {
     monto: acumulado,
     moneda: ya.moneda || 'USD',

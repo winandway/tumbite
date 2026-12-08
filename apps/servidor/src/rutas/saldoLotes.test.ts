@@ -1921,3 +1921,125 @@ describe('C-PAGO-CLARO · el regalo que espera a que confirme su celular', () =>
     expect(q.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
   });
 });
+
+/** C-PROMO-CARRERAS (7 dic 2026): N carreras pagadas dan el premio, una vez y con tope de personas. */
+describe('C-PROMO-CARRERAS: el premio por carreras pagadas', () => {
+  const promo = (db: D1Database, extra: Record<string, unknown> = {}) =>
+    db
+      .prepare(
+        "INSERT INTO config (clave, valor) VALUES ('promo_carreras', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+      )
+      .bind(
+        JSON.stringify({
+          activa: true,
+          desde: '2000-01-01 00:00:00',
+          hasta: '2999-01-01 00:00:00',
+          carreras: 2,
+          monto: 500,
+          tope: 1,
+          pais: 'VE',
+          vigenciaDias: 30,
+          ...extra,
+        }),
+      )
+      .run();
+
+  it('la tarjeta dice cuánto falta, el premio llega con las carreras y el celular, y el tope manda', async () => {
+    const p = await preparar();
+    await promo(p.db);
+    const k = await conductor(p);
+    const c = await p.cliente({ zona: EVG.id });
+    const tarjeta = async (quien: typeof c) =>
+      (
+        (
+          await p.e.m.llamar('GET', '/datos/cuentas/yo/regalo', undefined, quien.token, {
+            'x-idioma': 'es',
+          })
+        ).datos as { regalo: { estado: string; falta: string[] } | null }
+      ).regalo;
+    expect(await tarjeta(c)).toMatchObject({
+      estado: 'por_recibir',
+      falta: ['hacer 2 carreras pagadas', 'confirmar tu celular'],
+    });
+    await viaje(p, c, k, { destino: 'Alcabala Vera Agua', aparato: 'ap-promo-1' });
+    // Una carrera que no parece real no suma.
+    await viaje(p, c, k, { destino: 'Alcabala Vera Agua', aparato: 'ap-promo-1', real: false });
+    await viaje(p, c, k, { destino: 'Alcabala Vera Agua', aparato: 'ap-promo-1' });
+    // Ya hizo las carreras pero no confirmó: todavía no le llega.
+    expect(await p.lotes(c.id)).toEqual([]);
+    expect(await tarjeta(c)).toMatchObject({ falta: ['confirmar tu celular'] });
+    await p.confirmar(c, 'ap-promo-1');
+    expect(await tarjeta(c)).toMatchObject({ estado: 'listo', monto: 500 });
+    await tarjeta(c);
+    expect(await p.lotes(c.id)).toHaveLength(1);
+    // Con el tope lleno, a la siguiente persona no se le promete ni se le da.
+    const otro = await p.cliente({ zona: EVG.id });
+    await p.confirmar(otro, 'ap-promo-2');
+    expect(await tarjeta(otro)).toBeNull();
+    await viaje(p, otro, k, { destino: 'Alcabala Vera Agua', aparato: 'ap-promo-2' });
+    await viaje(p, otro, k, { destino: 'Alcabala Vera Agua', aparato: 'ap-promo-2' });
+    expect(await p.lotes(otro.id)).toEqual([]);
+    await p.cuadra(c.id);
+  });
+
+  it('antes de la fecha no cuenta nada', async () => {
+    const p = await preparar();
+    await promo(p.db, { desde: '2998-01-01 00:00:00' });
+    const k = await conductor(p);
+    const c = await p.cliente({ zona: EVG.id });
+    await viaje(p, c, k, { destino: 'Alcabala Vera Agua', aparato: 'ap-promo-3' });
+    expect(
+      await p.db.prepare('SELECT COUNT(*) AS n FROM saldo_fidelidad_viajes').first(),
+    ).toMatchObject({ n: 0 });
+  });
+
+  it('Camila sabe la promo solo mientras corre, con los números de la configuración', async () => {
+    const p = await preparar();
+    const { guardarPromo, promoParaCamila } = await import('../promoCarreras');
+    expect(await promoParaCamila(p.db)).toBe('');
+    const promo = {
+      activa: true,
+      desde: '2026-12-12 04:00:00',
+      hasta: '2027-01-01 03:59:59',
+      carreras: 5,
+      monto: 500,
+      tope: 100,
+      pais: 'VE',
+      vigenciaDias: 30,
+    };
+    const jefe = await p.cliente({ zona: EVG.id });
+    await guardarPromo(p.db, jefe.id, promo);
+    const texto = await promoParaCamila(p.db, new Date('2026-12-15T12:00:00Z'));
+    expect(texto).toContain('5 carreras pagadas');
+    expect(texto).toContain('31 de diciembre de 2026');
+    expect(await promoParaCamila(p.db, new Date('2026-12-11T12:00:00Z'))).toBe('');
+    expect(await promoParaCamila(p.db, new Date('2027-01-02T12:00:00Z'))).toBe('');
+  });
+
+  it('el regalo de bienvenida sin usar vence como tarde en la fecha puesta', async () => {
+    const p = await preparar();
+    const { recortarRegaloBienvenida } = await import('../promoCarreras');
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 300,
+      encendida: true,
+      presupuesto: 30_000,
+      topeDiario: 30_000,
+    });
+    const c = await p.cliente({ zona: EVG.id });
+    await p.confirmar(c, 'ap-promo-4');
+    expect(await recortarRegaloBienvenida(p.db)).toBe(0);
+    await p.db
+      .prepare(
+        "INSERT INTO config (clave, valor) VALUES ('bono_bienvenida_saldo_vence', datetime('now', '+2 days'))",
+      )
+      .run();
+    // A quien ya es conductor no se le acorta: ese regalo le pasa a su saldo de conductor.
+    await p.db.prepare("UPDATE usuarios SET rol = 'repartidor' WHERE id = ?").bind(c.id).run();
+    expect(await recortarRegaloBienvenida(p.db)).toBe(0);
+    await p.db.prepare("UPDATE usuarios SET rol = 'cliente' WHERE id = ?").bind(c.id).run();
+    expect(await recortarRegaloBienvenida(p.db)).toBe(1);
+    expect(await recortarRegaloBienvenida(p.db)).toBe(0);
+    expect(await saldoDeCliente(p.db, c.id)).toBe(300);
+  });
+});

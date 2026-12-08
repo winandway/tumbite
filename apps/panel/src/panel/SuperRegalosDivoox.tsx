@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fechaSuper } from './horario';
 import {
   ErrorApi,
   type Idioma,
@@ -79,6 +80,28 @@ const T = {
     guardar: 'Crear apagado',
     creado: 'Cupón creado y apagado. Enciéndelo cuando esté listo.',
     guardado: 'Guardado.',
+    promoTitulo: 'Promo por carreras',
+    promoRegla: (n: number, m: string) => `${n} carreras pagadas dan ${m}, una vez por persona`,
+    promoFechas: (a: string, b: string) => `Del ${a} al ${b}`,
+    promoEntregados: 'Premios entregados',
+    promoGastado: 'Regalado',
+    promoEnCamino: 'Van sumando carreras',
+    promoTope: 'Tope de personas',
+    promoGuardarTope: 'Guardar tope',
+    promoEncendida: 'Encendida',
+    promoApagada: 'Apagada',
+    promoSin: 'No hay promoción por carreras programada.',
+    dineroTitulo: 'Dinero de regalos',
+    porCobrarTotal: 'Los conductores lo tienen sin pasar',
+    nConductores: (n: number) => (n === 1 ? '1 conductor' : `${n} conductores`),
+    aSaldoTotal: 'Ya lo pasaron a su saldo',
+    pagadoTotal: 'Pagado por pago móvil',
+    revisionTotal: 'En revisión',
+    clientesTotal: 'Regalo que los clientes no han usado',
+    nClientes: (n: number) => (n === 1 ? '1 cliente' : `${n} clientes`),
+    estado: 'Estado',
+    sinPasar: 'Sin pasar',
+    todoPasado: 'Al día',
     conductores: 'Lo acreditado a cada conductor',
     conductoresAyuda:
       'Lo que pagó Divoox con los regalos entra a las ganancias del conductor. Se lo pagas por pago móvil y lo registras aquí con la referencia del banco, o él lo pasa a su saldo con un toque desde su app.',
@@ -187,6 +210,28 @@ const T = {
     guardar: 'Create (off)',
     creado: 'Code created and off. Turn it on when it’s ready.',
     guardado: 'Saved.',
+    promoTitulo: 'Ride promo',
+    promoRegla: (n: number, m: string) => `${n} paid rides earn ${m}, once per person`,
+    promoFechas: (a: string, b: string) => `From ${a} to ${b}`,
+    promoEntregados: 'Gifts delivered',
+    promoGastado: 'Given',
+    promoEnCamino: 'Still collecting rides',
+    promoTope: 'Limit of people',
+    promoGuardarTope: 'Save limit',
+    promoEncendida: 'On',
+    promoApagada: 'Off',
+    promoSin: 'No ride promo scheduled.',
+    dineroTitulo: 'Gift money',
+    porCobrarTotal: 'Drivers still hold it as earnings',
+    nConductores: (n: number) => (n === 1 ? '1 driver' : `${n} drivers`),
+    aSaldoTotal: 'Already moved to their balance',
+    pagadoTotal: 'Paid by mobile payment',
+    revisionTotal: 'Under review',
+    clientesTotal: 'Gift customers haven’t used yet',
+    nClientes: (n: number) => (n === 1 ? '1 customer' : `${n} customers`),
+    estado: 'Status',
+    sinPasar: 'Not moved',
+    todoPasado: 'Settled',
     conductores: 'What each driver was credited',
     conductoresAyuda:
       'What Divoox paid with gifts goes into the driver’s earnings. Send it by mobile payment and record it here with the bank reference, or the driver moves it to their balance with one tap in their app.',
@@ -267,6 +312,31 @@ type Conductor = {
   pasadoASaldo: number;
   porPagar: number;
 };
+type Promo = {
+  config: {
+    activa: boolean;
+    desde: string;
+    hasta: string;
+    carreras: number;
+    monto: number;
+    tope: number;
+    pais: string;
+    vigenciaDias: number;
+  } | null;
+  entregados: number;
+  gastado: number;
+  enCamino: number;
+};
+type Resumen = {
+  moneda: string;
+  porCobrar: number;
+  conductoresPorCobrar: number;
+  pasadoASaldo: number;
+  pagadoPagoMovil: number;
+  enRevision: number;
+  clientesSinUsar: number;
+  clientesConRegalo: number;
+};
 type Alerta = {
   id: string;
   tipo: string;
@@ -293,6 +363,10 @@ type Revision = {
 type Datos = {
   cupones: Cupon[];
   conductores: Conductor[];
+  /** C-DINERO-REGALOS: los totales por moneda. */
+  resumen?: Resumen[];
+  /** C-PROMO-CARRERAS */
+  promo?: Promo;
   alertas: Alerta[];
   /** C-REGALO-VIAJE-REAL: regalos de viajes que no se pudieron comprobar como reales. */
   revisiones?: Revision[];
@@ -448,6 +522,85 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
           {ok}
         </p>
       ) : null}
+
+      {datos.promo ? (
+        <PromoCarrerasPanel
+          promo={datos.promo}
+          t={t}
+          dinero={dinero}
+          idioma={idioma}
+          alGuardar={cargar}
+          setError={setError}
+        />
+      ) : null}
+
+      <section data-testid="regalos-dinero">
+        <h3>{t.dineroTitulo}</h3>
+        {(datos.resumen ?? []).map((r) => (
+          <div className="flex-kpis" key={r.moneda}>
+            <div className="flex-kpi" data-testid="regalos-por-cobrar-total">
+              <span>{t.porCobrarTotal}</span>
+              <strong>{dinero(r.porCobrar, r.moneda)}</strong>
+              <span>{t.nConductores(r.conductoresPorCobrar)}</span>
+            </div>
+            <div className="flex-kpi">
+              <span>{t.aSaldoTotal}</span>
+              <strong>{dinero(r.pasadoASaldo, r.moneda)}</strong>
+            </div>
+            <div className="flex-kpi">
+              <span>{t.pagadoTotal}</span>
+              <strong>{dinero(r.pagadoPagoMovil, r.moneda)}</strong>
+            </div>
+            <div className="flex-kpi">
+              <span>{t.revisionTotal}</span>
+              <strong>{dinero(r.enRevision, r.moneda)}</strong>
+            </div>
+            <div className="flex-kpi" data-testid="regalos-clientes-total">
+              <span>{t.clientesTotal}</span>
+              <strong>{dinero(r.clientesSinUsar, r.moneda)}</strong>
+              <span>{t.nClientes(r.clientesConRegalo)}</span>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <h3>{t.conductores}</h3>
+      <p className="pista">{t.conductoresAyuda}</p>
+      {datos.conductores.length === 0 ? (
+        <p className="pista">{t.sinConductores}</p>
+      ) : (
+        <div className="tabla-ancha">
+          <table className="tabla" aria-label={t.conductores}>
+            <thead>
+              <tr>
+                <th>{t.conductor}</th>
+                <th>{t.estado}</th>
+                <th>{t.viajes}</th>
+                <th>{t.acreditado}</th>
+                <th>{t.pagado}</th>
+                <th>{t.aSaldo}</th>
+                <th>{t.porPagar}</th>
+                <th>{t.registrarPago}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...datos.conductores]
+                .sort((a, z) => z.porPagar - a.porPagar)
+                .map((x) => (
+                  <FilaConductor
+                    key={`${x.conductorId}-${x.moneda}`}
+                    x={x}
+                    t={t}
+                    dinero={dinero}
+                    alPagar={cargar}
+                    setError={setError}
+                    setOk={setOk}
+                  />
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h3>{t.cupones}</h3>
       {datos.cupones.length === 0 ? <p className="pista">{t.sinCupones}</p> : null}
@@ -654,41 +807,6 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
           </ul>
         </details>
       ) : null}
-
-      <h3>{t.conductores}</h3>
-      <p className="pista">{t.conductoresAyuda}</p>
-      {datos.conductores.length === 0 ? (
-        <p className="pista">{t.sinConductores}</p>
-      ) : (
-        <div className="tabla-ancha">
-          <table className="tabla" aria-label={t.conductores}>
-            <thead>
-              <tr>
-                <th>{t.conductor}</th>
-                <th>{t.viajes}</th>
-                <th>{t.acreditado}</th>
-                <th>{t.pagado}</th>
-                <th>{t.aSaldo}</th>
-                <th>{t.porPagar}</th>
-                <th>{t.registrarPago}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {datos.conductores.map((x) => (
-                <FilaConductor
-                  key={`${x.conductorId}-${x.moneda}`}
-                  x={x}
-                  t={t}
-                  dinero={dinero}
-                  alPagar={cargar}
-                  setError={setError}
-                  setOk={setOk}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
 
       <h3>{t.alertas}</h3>
       {datos.alertas.length === 0 ? (
@@ -1010,6 +1128,11 @@ function FilaConductor({
   return (
     <tr>
       <td>{x.nombre}</td>
+      <td>
+        <span className={x.porPagar > 0 ? 'regalo-estado' : 'regalo-estado regalo-encendido'}>
+          {x.porPagar > 0 ? t.sinPasar : t.todoPasado}
+        </span>
+      </td>
       <td>{x.viajes}</td>
       <td>{dinero(x.acreditado, x.moneda)}</td>
       <td>{dinero(x.pagadoPagoMovil, x.moneda)}</td>
@@ -1041,5 +1164,105 @@ function FilaConductor({
         ) : null}
       </td>
     </tr>
+  );
+}
+
+/** C-PROMO-CARRERAS: cómo va la promo, con su tope y su interruptor. Las fechas van en hora de Venezuela. */
+function PromoCarrerasPanel({
+  promo,
+  t,
+  dinero,
+  idioma,
+  alGuardar,
+  setError,
+}: {
+  promo: Promo;
+  t: (typeof T)['es'];
+  dinero: (c: number, moneda?: string) => string;
+  idioma: Idioma;
+  alGuardar: () => void;
+  setError: (s: string) => void;
+}) {
+  const f = useBorrador({
+    formulario: 'promo-carreras-tope',
+    cuenta: 'superadmin',
+    inicial: { tope: '' },
+    almacen: almacenNavegador,
+  });
+  const c = promo.config;
+  const dia = (utc: string) =>
+    fechaSuper(`${utc.replace(' ', 'T')}Z`, idioma, { zona: 'America/Caracas', estilo: 'fecha' });
+  async function guardar(cambio: { activa?: boolean; tope?: number }) {
+    if (!c) return;
+    setError('');
+    try {
+      await pedir('PUT', '/datos/admin/regalos-divoox/promo', { ...c, ...cambio });
+      await f.limpiar();
+      alGuardar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+  return (
+    <section data-testid="promo-carreras">
+      <h3>{t.promoTitulo}</h3>
+      {!c ? (
+        <p className="pista">{t.promoSin}</p>
+      ) : (
+        <>
+          <p>
+            <span className={c.activa ? 'regalo-estado regalo-encendido' : 'regalo-estado'}>
+              {c.activa ? t.promoEncendida : t.promoApagada}
+            </span>{' '}
+            {t.promoRegla(c.carreras, dinero(c.monto))} ·{' '}
+            {t.promoFechas(dia(c.desde), dia(c.hasta))}
+          </p>
+          <div className="flex-kpis">
+            <div className="flex-kpi" data-testid="promo-entregados">
+              <span>{t.promoEntregados}</span>
+              <strong>
+                {promo.entregados} / {c.tope}
+              </strong>
+            </div>
+            <div className="flex-kpi">
+              <span>{t.promoGastado}</span>
+              <strong>{dinero(promo.gastado)}</strong>
+            </div>
+            <div className="flex-kpi">
+              <span>{t.promoEnCamino}</span>
+              <strong>{promo.enCamino}</strong>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+            <label className="campo">
+              {t.promoTope}
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="2000"
+                data-testid="promo-tope"
+                value={f.valores.tope || String(c.tope)}
+                onChange={(e) => f.cambiar('tope', e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="boton"
+              onClick={() => void guardar({ tope: Number(f.valores.tope || c.tope) })}
+            >
+              {t.promoGuardarTope}
+            </button>
+            <button
+              type="button"
+              className="boton secundario"
+              onClick={() => void guardar({ activa: !c.activa })}
+            >
+              {c.activa ? t.apagar : t.encender}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
