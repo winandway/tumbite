@@ -125,6 +125,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   'city-waitlist': 'repartidores.ver',
   agents: 'dinero.ver',
   'mobile-payouts': 'dinero.ver',
+  // C-APORTES-GERENTE
+  'manager-contributions': 'dinero.ver',
   referrals: 'dinero.ver',
   // C-GERENTE-ZONA: los Gerentes de Zona y sus liquidaciones.
   'zone-managers': 'dinero.ver',

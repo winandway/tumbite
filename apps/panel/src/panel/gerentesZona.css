@@ -265,3 +265,8 @@
   gap: 8px;
   margin: 0;
 }
+
+/* C-APORTES-GERENTE: el aporte atrasado del Gerente, en su ficha. */
+.gz-atrasado {
+  color: #c20a1a;
+}

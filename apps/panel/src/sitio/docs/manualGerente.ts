@@ -20,6 +20,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
   'business/zone-manager-settle-with-divoox',
+  'business/zone-manager-campaign-contribution',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
   'business/zone-manager-earnings',
@@ -266,6 +267,40 @@ const es: Guia[] = [
       'Manda la referencia a la Gerencia de Divoox. Cuando el equipo la anota, tu liquidación queda pagada y lo debido baja.',
     ],
     nota: 'Nunca entregues a otra cuenta ni a otra persona, aunque te lo pidan en nombre de Divoox.',
+  },
+  {
+    // C-APORTES-GERENTE (8 dic 2026): lo que el Gerente aporta a la campaña de su zona, en «Mi caja».
+    id: 'zone-manager-campaign-contribution',
+    titulo: 'Tu aporte a la campaña de tu zona',
+    resumen:
+      'En «Mi caja» ves lo que aportas para la publicidad de tu zona, ciudad por ciudad: tu meta, lo que llevas, lo que falta, la próxima fecha y en qué se usó. Divoox anota cada pago apenas lo recibe.',
+    explicacion: [
+      'Cada ciudad de tu zona tiene su propia meta, con la cuota y la frecuencia que acordaste con Divoox. La barra muestra cuánto llevas de esa meta.',
+      'Debajo de la barra ves si vas al día y la próxima fecha comprometida, con el total que deberías llevar para ese día. En «Fechas comprometidas» están todas, una por una.',
+      'También ves lo que ya se usó de tu aporte en publicidad, videos y operación, y lo que queda disponible para la campaña.',
+      'En «Tus pagos» está cada pago que hiciste, con su fecha, el monto en dólares y cómo pagaste. Si un pago tuyo no aparece, escríbele a la Gerencia de Divoox con su comprobante.',
+      'Esta parte solo aparece cuando tienes una meta de aporte abierta. Nadie más ve tus números.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-aporte-es.webp',
+        alt: '«Tu aporte a la campaña» con lo aportado de la meta, una tarjeta por ciudad con su barra, si vas al día, la próxima fecha y la lista de tus pagos.',
+        pie: 'Tu aporte por ciudad y tus pagos. Los nombres y montos de la imagen son de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Dónde veo cuánto llevo de mi aporte?',
+      '¿Cuándo es mi próximo aporte?',
+      '¿En qué se usó mi aporte?',
+      '¿Qué hago si un pago no aparece?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona y toca «Mi caja».',
+      'Baja hasta «Tu aporte a la campaña».',
+      'Mira la barra de cada ciudad, la próxima fecha y lo disponible.',
+      'Revisa tus pagos en «Tus pagos».',
+    ],
+    nota: 'Haz tus aportes solo a la cuenta que te dio la Gerencia de Divoox, aunque te pidan otra en nombre de Divoox.',
   },
   {
     id: 'zone-manager-sell-balance',
@@ -745,6 +780,40 @@ const en: Guia[] = [
       'Send the reference to Divoox management. Once the team records it, your settlement is paid and what you owe goes down.',
     ],
     nota: 'Never hand over money to another account or another person, even if someone asks in Divoox’s name.',
+  },
+  {
+    // C-APORTES-GERENTE (8 dic 2026): what the Manager contributes to their zone's campaign, in «My register».
+    id: 'zone-manager-campaign-contribution',
+    titulo: 'Your contribution to your zone’s campaign',
+    resumen:
+      'In “My register” you see what you contribute to advertise your zone, city by city: your goal, what you have contributed, what is left, the next date and what it was spent on. Divoox records each payment as soon as it arrives.',
+    explicacion: [
+      'Each city in your zone has its own goal, with the installment and frequency you agreed with Divoox. The bar shows how much of that goal you have reached.',
+      'Below the bar you see whether you are up to date and the next committed date, with the total you should have reached by then. “Committed dates” lists all of them, one by one.',
+      'You also see how much of your contribution has gone to advertising, videos and operations, and what is still available for the campaign.',
+      '“Your payments” lists each payment you made, with its date, the amount in dollars and how you paid. If one of your payments is missing, write to the Divoox management team with its receipt.',
+      'This section only appears when you have an open contribution goal. Nobody else sees your figures.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-aporte-en.webp',
+        alt: '“Your campaign contribution” with what you have contributed to the goal, one card per city with its bar, whether you are up to date, the next date and your payments.',
+        pie: 'Your contribution by city and your payments. The names and amounts in the image are examples.',
+      },
+    ],
+    preguntas: [
+      'Where do I see how much I have contributed?',
+      'When is my next contribution due?',
+      'What was my contribution spent on?',
+      'What do I do if a payment is missing?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel and tap “My register”.',
+      'Scroll down to “Your campaign contribution”.',
+      'Check each city’s bar, the next date and what is available.',
+      'Review your payments under “Your payments”.',
+    ],
+    nota: 'Only make your contributions to the account the Divoox management team gave you, even if someone asks for another one on behalf of Divoox.',
   },
   {
     id: 'zone-manager-sell-balance',

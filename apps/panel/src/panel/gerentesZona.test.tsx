@@ -112,6 +112,40 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     vi.restoreAllMocks();
   });
 
+  it('C-APORTES-GERENTE: la ficha muestra su aporte a la campaña junto a su caja, con el enlace a sus aportes', async () => {
+    servidor({
+      'GET /datos/admin/gerentes-zona': () => [200, LISTA()],
+      'GET /datos/admin/aportes-gerentes': () => [
+        200,
+        {
+          gerentes: [
+            {
+              gerenteId: 'u1',
+              nombre: 'Persona Ejemplo',
+              ciudades: ['Ciudad Uno'],
+              total: {
+                meta: 500000,
+                aportado: 200000,
+                falta: 300000,
+                atrasado: 100000,
+                usado: 0,
+                disponible: 200000,
+              },
+            },
+          ],
+          sinMeta: [],
+        },
+      ],
+    });
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const bloque = await screen.findByTestId('gz-aporte');
+    await waitFor(() => expect(bloque.textContent).toMatch(/Lleva \$2,000\.00 de \$5,000\.00/));
+    expect(bloque.textContent).toMatch(/Atrasado: \$1,000\.00/);
+    expect(within(bloque).getByRole('link', { name: 'Ver sus aportes' }).getAttribute('href')).toBe(
+      '/panel/x/manager-contributions?gerente=u1',
+    );
+  });
+
   it('cada Gerente en su tarjeta: chulito, zona, cargo, equipo, código, enlace, QR, caja y ganancias', async () => {
     servidor({ 'GET /datos/admin/gerentes-zona': () => [200, LISTA()] });
     render(<SuperGerentesZona base="/panel/x" idioma="es" />);

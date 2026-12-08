@@ -68,6 +68,14 @@ export type Gerente = {
   caja: { agenteId: string; nombre: string; fondo: number; moneda: string } | null;
   ganancias: { semanaEnCurso: Liquidacion[]; porPagar: Total[]; pagado: Total[] };
 };
+/** C-APORTES-GERENTE: su aporte a la campaña (de «Aportes de Gerentes»), para verlo junto a su caja. */
+type AporteResumen = {
+  meta: number;
+  aportado: number;
+  falta: number;
+  atrasado: number;
+  disponible: number;
+};
 type Porcentajes = { saldo: number; equipo: number; extraDirector: number; meses: number };
 type Vista = { porcentajes: Porcentajes; gerentes: Gerente[]; anteriores: Gerente[] };
 
@@ -111,6 +119,13 @@ const T = {
     descargarQr: 'Descargar el QR',
     caja: 'Su caja (Punto Divoox)',
     sinCaja: 'Todavía no tiene caja.',
+    aporte: 'Su aporte a la campaña',
+    aporteLleva: (a: string, m: string) => `Lleva ${a} de ${m}.`,
+    aporteAtrasado: (x: string) => `Atrasado: ${x}`,
+    aporteAlDia: 'Al día',
+    sinAporte: 'Todavía no tiene meta de aporte.',
+    verAportes: 'Ver sus aportes',
+    aporteError: 'No pudimos cargar sus aportes. Ábrelos en «Aportes de Gerentes».',
     fondo: 'Fondo',
     semana: 'Esta semana',
     sinMovimiento: 'Sin movimiento esta semana.',
@@ -191,6 +206,13 @@ const T = {
     descargarQr: 'Download the QR',
     caja: 'Their cash point (Divoox Point)',
     sinCaja: 'No cash point yet.',
+    aporte: 'Their campaign contribution',
+    aporteLleva: (a: string, m: string) => `${a} of ${m} contributed.`,
+    aporteAtrasado: (x: string) => `Behind: ${x}`,
+    aporteAlDia: 'Up to date',
+    sinAporte: 'No contribution goal yet.',
+    verAportes: 'See their contributions',
+    aporteError: 'We couldn’t load their contributions. Open them in “Zone Manager contributions”.',
     fondo: 'Float',
     semana: 'This week',
     sinMovimiento: 'No activity this week.',
@@ -277,6 +299,27 @@ export function SuperGerentesZona({ base, idioma }: { base: string; idioma: Idio
       vivo = false;
     };
   }, [vuelta, idioma]);
+  // C-APORTES-GERENTE: los aportes se ven con el permiso de dinero; sin él, la ficha no los muestra.
+  const verDinero = usePermisos().puedeVer('dinero.ver');
+  // null: no se pudieron leer (la ficha lo dice en su bloque, sin tapar lo demás).
+  const [aportes, setAportes] = useState<Map<string, AporteResumen> | null>(new Map());
+  useEffect(() => {
+    if (!verDinero) return;
+    let vivo = true;
+    pedir<{ gerentes: { gerenteId: string; total: AporteResumen }[] }>(
+      'GET',
+      '/datos/admin/aportes-gerentes',
+    )
+      .then((r) => {
+        if (vivo) setAportes(new Map(r.gerentes.map((x) => [x.gerenteId, x.total])));
+      })
+      .catch(() => {
+        if (vivo) setAportes(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [verDinero, vuelta]);
   const gerentes = v?.gerentes ?? [];
   const ocupadas = gerentesPorZona(gerentes);
   return (
@@ -310,6 +353,10 @@ export function SuperGerentesZona({ base, idioma }: { base: string; idioma: Idio
                 zonas={zonas}
                 ocupadas={ocupadas}
                 alCambiar={recargar}
+                aporte={
+                  !verDinero ? undefined : aportes ? (aportes.get(g.usuarioId) ?? null) : 'error'
+                }
+                base={base}
               />
             ))}
           </ul>
@@ -466,6 +513,8 @@ function TarjetaGerente({
   zonas,
   ocupadas,
   alCambiar,
+  aporte,
+  base,
 }: {
   g: Gerente;
   t: Textos;
@@ -474,6 +523,9 @@ function TarjetaGerente({
   zonas: { id: string; nombre: string; pais: string }[];
   ocupadas: Map<string, string>;
   alCambiar: () => void;
+  /** undefined: sin permiso de dinero (no se muestra); null: sin meta; 'error': no se pudo leer. */
+  aporte?: AporteResumen | null | 'error';
+  base?: string;
 }) {
   const puede = usePermisos().puedeVer('repartidores.editar');
   const [abierto, setAbierto] = useState<Abierto>(null);
@@ -608,6 +660,38 @@ function TarjetaGerente({
           <p className="pista">{t.sinCaja}</p>
         )}
       </section>
+
+      {aporte !== undefined ? (
+        <section className="gz-bloque" data-testid="gz-aporte">
+          <h4>{t.aporte}</h4>
+          {aporte === 'error' ? (
+            <p className="error-campo" role="alert">
+              {t.aporteError}
+            </p>
+          ) : aporte ? (
+            <p>
+              {t.aporteLleva(
+                monto(aporte.aportado, 'USD', idioma),
+                monto(aporte.meta, 'USD', idioma),
+              )}{' '}
+              {aporte.atrasado > 0 ? (
+                <strong className="gz-atrasado">
+                  {t.aporteAtrasado(monto(aporte.atrasado, 'USD', idioma))}
+                </strong>
+              ) : (
+                <span className="texto-exito">{t.aporteAlDia}</span>
+              )}
+            </p>
+          ) : (
+            <p className="pista">{t.sinAporte}</p>
+          )}
+          {base ? (
+            <a href={`${base}/manager-contributions?gerente=${encodeURIComponent(g.usuarioId)}`}>
+              {t.verAportes}
+            </a>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="gz-bloque">
         <h4>{t.semana}</h4>

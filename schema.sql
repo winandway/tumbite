@@ -6833,6 +6833,75 @@ CREATE UNIQUE INDEX IF NOT EXISTS contratos_token ON contratos(token_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS contratos_descarga ON contratos(descarga_hash) WHERE descarga_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS contratos_fecha ON contratos(creado_en);
 
+-- C-APORTES-GERENTE (8 dic 2026, orden de Richard) — todos los países. El dinero que el Gerente de Zona
+-- le APORTA a Divoox para la campaña de su zona (lo contrario de la Caja del Gerente). Por Gerente y por
+-- ciudad: la meta con sus cuotas, cada aporte con su captura obligatoria, lo gastado contra el aporte y
+-- «Quién paga qué» del contrato. Montos en centavos de dólar. Nada se borra: se anula con motivo.
+CREATE TABLE IF NOT EXISTS aportes_gerente_metas (
+  id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  ciudad TEXT NOT NULL,
+  zona_id TEXT,
+  meta INTEGER NOT NULL CHECK (meta > 0),
+  cuota INTEGER NOT NULL DEFAULT 0 CHECK (cuota >= 0),
+  cada_dias INTEGER NOT NULL DEFAULT 7 CHECK (cada_dias BETWEEN 1 AND 90),
+  desde TEXT NOT NULL,
+  nota TEXT NOT NULL DEFAULT '',
+  activa INTEGER NOT NULL DEFAULT 1,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_por TEXT,
+  actualizado_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS aportes_gerente_metas_ciudad ON aportes_gerente_metas(gerente_id, ciudad);
+CREATE TABLE IF NOT EXISTS aportes_gerente (
+  id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  meta_id TEXT,
+  fecha TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  medio TEXT NOT NULL CHECK (medio IN ('usdt', 'efectivo_usd', 'zelle', 'transferencia', 'bolivares', 'otro')),
+  monto_original TEXT NOT NULL DEFAULT '',
+  referencia TEXT NOT NULL DEFAULT '',
+  captura TEXT NOT NULL,
+  nota TEXT NOT NULL DEFAULT '',
+  anotado_por TEXT NOT NULL,
+  anotado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  anulado_en TEXT,
+  anulado_por TEXT,
+  motivo_anulado TEXT
+);
+CREATE INDEX IF NOT EXISTS aportes_gerente_por_gerente ON aportes_gerente(gerente_id, fecha);
+CREATE TABLE IF NOT EXISTS aportes_gerente_gastos (
+  id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  meta_id TEXT,
+  fecha TEXT NOT NULL,
+  concepto TEXT NOT NULL CHECK (concepto IN ('publicidad', 'videos', 'operacion', 'otro')),
+  descripcion TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  captura TEXT NOT NULL,
+  anotado_por TEXT NOT NULL,
+  anotado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  anulado_en TEXT,
+  anulado_por TEXT,
+  motivo_anulado TEXT
+);
+CREATE INDEX IF NOT EXISTS aportes_gerente_gastos_por_gerente ON aportes_gerente_gastos(gerente_id, fecha);
+CREATE TABLE IF NOT EXISTS aportes_gerente_quien_paga (
+  id TEXT PRIMARY KEY,
+  gerente_id TEXT NOT NULL,
+  orden INTEGER NOT NULL DEFAULT 0,
+  concepto TEXT NOT NULL,
+  detalle TEXT NOT NULL DEFAULT '',
+  clausula TEXT NOT NULL DEFAULT '',
+  paga TEXT NOT NULL CHECK (paga IN ('gerente', 'aporte', 'divoox', 'no_dice')),
+  estado TEXT NOT NULL CHECK (estado IN ('pagado', 'pendiente', 'a_cargo_divoox', 'a_cargo_gerente')),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS aportes_gerente_quien_paga_por_gerente ON aportes_gerente_quien_paga(gerente_id, orden);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene

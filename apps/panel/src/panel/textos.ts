@@ -93,6 +93,8 @@ const es = {
     'city-waitlist': 'Ciudades por abrir',
     agents: 'Gerentes de Zona: saldo',
     'mobile-payouts': 'Retiros por pago móvil',
+    // C-APORTES-GERENTE
+    'manager-contributions': 'Aportes de Gerentes',
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
     contracts: 'Contratos',
@@ -216,6 +218,7 @@ const en: T = {
     'city-waitlist': 'Cities to open',
     agents: 'Zone Managers: balance',
     'mobile-payouts': 'Mobile payment payouts',
+    'manager-contributions': 'Zone Manager contributions',
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',
     contracts: 'Agreements',

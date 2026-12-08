@@ -98,6 +98,8 @@ export const ICONOS_MENU = {
   agents: Handshake,
   // C-RETIRO-PAGO-MOVIL: los retiros que pagan los Gerentes de Zona por pago móvil.
   'mobile-payouts': Banknote,
+  // C-APORTES-GERENTE: lo que los Gerentes de Zona aportan a la campaña de su zona.
+  'manager-contributions': PiggyBank,
   // C-REFERIDOS-EQUIPOS: referidos y equipos.
   referrals: UserPlus,
   // C-POSTULACION-GERENTE
@@ -372,6 +374,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'cash',
       // C-RETIRO-PAGO-MOVIL: lo que los Gerentes pagan por pago móvil (y lo atrasado en rojo).
       'mobile-payouts',
+      // C-APORTES-GERENTE: lo que los Gerentes aportan a la campaña (con captura) y quién paga qué.
+      'manager-contributions',
       'driver-balance',
       'customer-balance',
       'agents',

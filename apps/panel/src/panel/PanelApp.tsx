@@ -95,6 +95,7 @@ import { SuperRegalosDivoox } from './SuperRegalosDivoox';
 import { SuperSaldoConductores } from './SuperSaldoConductores';
 import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
+import { SuperAportesGerentes } from './SuperAportesGerentes';
 import { SuperRetirosPagoMovil } from './SuperRetirosPagoMovil';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
 import { SuperGerentesZona } from './SuperGerentesZona';
@@ -243,6 +244,9 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/agents') return <SuperAgentes idioma={idioma} />;
   // C-RETIRO-PAGO-MOVIL: todos los retiros por pago móvil, con su captura y lo atrasado en rojo.
   if (sub === '/mobile-payouts') return <SuperRetirosPagoMovil idioma={idioma} />;
+  // C-APORTES-GERENTE: lo que los Gerentes de Zona aportan a la campaña, con su captura.
+  if (sub === '/manager-contributions')
+    return <SuperAportesGerentes idioma={idioma} miId={usuario.id} />;
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   if (sub === '/referrals') return <SuperReferidosEquipos idioma={idioma} />;
   // C-GERENTE-ZONA: un Gerente de Zona por zona; «Equipos de zona» (/lines) se retiró y lleva aquí.

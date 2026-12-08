@@ -37,6 +37,7 @@ import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } f
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
+import { MiAporte } from './Aporte';
 import './agente.css';
 
 /**
@@ -685,7 +686,11 @@ function Dentro({
       ) : vista === 'retiros' ? (
         <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
       ) : vista === 'caja' ? (
-        <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
+        <>
+          <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
+          {/* C-APORTES-GERENTE: su aporte a la campaña, solo lo suyo (nada si no tiene meta). */}
+          <MiAporte idioma={idioma} />
+        </>
       ) : (
         <Ayuda t={t} idioma={idioma} />
       )}

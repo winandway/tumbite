@@ -10161,3 +10161,123 @@ body.modo-tableta .cabecera {
   gap: 6px;
   min-width: 14rem;
 }
+
+/* C-APORTES-GERENTE: aportes de los Gerentes de Zona a la campaña (superadmin y panel del Gerente). */
+.aportes-elegir {
+  max-width: 420px;
+}
+.aportes-acciones {
+  margin: 16px 0;
+}
+.aportes-ciudades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.aportes-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.aportes-cuotas {
+  margin: 8px 0;
+}
+.aportes-cuotas ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 6px;
+}
+.aportes-cuotas li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.aportes-uso {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 12px 0 8px;
+}
+.aportes-uso dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.aportes-uso .peligro {
+  color: #c4001d;
+}
+.aportes-faltan {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.aportes-referencia {
+  max-width: 16rem;
+  overflow-wrap: anywhere;
+}
+.tabla tr.aportes-anulado td {
+  color: #666b73;
+  text-decoration: line-through;
+}
+.tabla tr.aportes-anulado td:last-child {
+  text-decoration: none;
+}
+/* «Quién paga qué»: el detalle se lee entero y las columnas de quién paga y estado quedan a la vista. */
+.tabla.aportes-quien td,
+.tabla.aportes-quien th {
+  white-space: normal;
+  vertical-align: top;
+}
+.tabla.aportes-quien td:first-child {
+  min-width: 16rem;
+  max-width: 30rem;
+}
+.tabla.aportes-quien select {
+  min-width: 11rem;
+}
+.aportes-editar {
+  display: grid;
+  gap: 6px;
+  min-width: 16rem;
+}
+.agente-aporte {
+  /* Los colores del panel (los mismos de .pd) para las barras y pastillas que reutiliza. */
+  --pd-negro: #101010;
+  --pd-rojo-oscuro: #c20a1a;
+  --pd-gris: #666b73;
+  --pd-borde: #e2e5ea;
+  --pd-exito: #0d7a3a;
+  --pd-exito-suave: #e6f4ec;
+  --pd-problema: #c20a1a;
+  --pd-problema-suave: #fdecee;
+  --pd-espera: #8a5a00;
+  --pd-espera-suave: #fff4d9;
+  --pd-azul: #1f4d69;
+  --pd-sombra: 0 1px 2px rgb(16 16 16 / 5%), 0 6px 18px rgb(16 16 16 / 5%);
+  margin-top: 24px;
+}
+/* El dinero de las métricas no se parte en dos renglones («$10,000.0 / 0»). */
+.aportes-gerentes .pd-metrica-valor {
+  white-space: nowrap;
+  font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+}
+.agente-aporte-pagos {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.agente-aporte-pagos li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: baseline;
+  border-bottom: 1px solid #e6e6e6;
+  padding-bottom: 8px;
+}

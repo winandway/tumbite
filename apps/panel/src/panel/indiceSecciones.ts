@@ -281,6 +281,25 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['retiros', 'pago móvil', 'retiros por pagar', 'captura', 'gerente de zona paga'],
     en: ['payouts', 'mobile payment', 'withdrawals', 'screenshot', 'zone manager pays'],
   },
+  'manager-contributions': {
+    es: [
+      'aportes',
+      'aporte del gerente',
+      'publicidad',
+      'campaña',
+      'meta',
+      'quién paga qué',
+      'usdt',
+    ],
+    en: [
+      'contributions',
+      'manager contribution',
+      'advertising',
+      'campaign',
+      'goal',
+      'who pays what',
+    ],
+  },
   agents: {
     es: ['gerente de zona saldo', 'vender saldo', 'pagar en efectivo', 'tasa del día', 'agentes'],
     en: ['zone manager balance', 'sell balance', 'cash payouts', 'exchange rate', 'agents'],

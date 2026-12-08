@@ -263,6 +263,12 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   ventas_saldo_comercio: 'dinero',
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
   gerente_liquidaciones: 'dinero',
+  // C-APORTES-GERENTE: lo que el Gerente de Zona le aporta a Divoox para la campaña (contabilidad del
+  // contrato, con su captura); «Quién paga qué» y las metas son del equipo.
+  aportes_gerente: 'dinero',
+  aportes_gerente_gastos: 'dinero',
+  aportes_gerente_metas: 'equipo',
+  aportes_gerente_quien_paga: 'equipo',
   // C-GERENTE-POR-VIAJE: el rastro por viaje de la liquidación (sin datos de personas).
   gerente_partes_viaje: 'dinero',
   viajes_pago_movil: 'dinero',

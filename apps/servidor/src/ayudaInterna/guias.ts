@@ -27,6 +27,7 @@ import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
 import { operacionCiudad } from './operacionCiudad';
+import { aportesGerentes } from './aportesGerentes';
 import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
@@ -4135,6 +4136,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(primerRestauranteVe),
         de(abrirPeru),
         de(agentesDivoox),
+        // C-APORTES-GERENTE: lo que cada Gerente de Zona aporta a la campaña.
+        de(aportesGerentes),
         de(referidosEquipos),
         de(lineasTaxi),
         de(tasaBolivar),

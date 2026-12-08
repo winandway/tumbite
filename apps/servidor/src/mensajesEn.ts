@@ -5,6 +5,7 @@ import { MENSAJES_EN_REGALOS } from './mensajesEnRegalos';
 import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
+import { MENSAJES_EN_APORTES } from './mensajesEnAportes';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
@@ -312,6 +313,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CLASIFICAR,
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
+  ...MENSAJES_EN_APORTES,
   ...MENSAJES_EN_BANNERS,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,

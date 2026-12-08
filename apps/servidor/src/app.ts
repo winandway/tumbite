@@ -138,6 +138,7 @@ import { saldoClientes } from './rutas/saldoClientes';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
+import { aportesGerente } from './rutas/aportesGerente';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
 import { saludRegalos } from './regalosDivoox';
@@ -1182,6 +1183,8 @@ app.route('/datos', programaReferidos);
 app.route('/datos', agentes);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
+// C-APORTES-GERENTE: los aportes de los Gerentes de Zona a la campaña de su zona.
+app.route('/datos', aportesGerente);
 app.route('/datos', direcciones);
 app.route('/datos', fotoPuerta);
 app.route('/datos', videosAyuda);

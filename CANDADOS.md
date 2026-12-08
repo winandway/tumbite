@@ -10274,3 +10274,21 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** `cobroComoCliente` frena solo si el regalo de cliente ya se usó o venció. Si sigue intacto, el bono de conductor entra y, en el MISMO lote, el regalo de cliente se cierra (`sentenciasPasarBonoCliente` en `saldoLotes.ts`: movimiento «ajuste» y consumo «cierre»). Vale para los tres caminos: el regalo de la ciudad (solo o por el equipo), «para todas las cuentas» y la carga a mano. El panel muestra «recibido como cliente» cuando ya lo usó.
 - **Cómo comprobar.** `apps/servidor/src/regaloPresupuestoCiudad.test.ts` (C-BONO-PASA-A-CONDUCTOR, en rojo sin el arreglo).
 - **Qué NO tocar.** No volver a frenar el bono por el regalo de cliente intacto. No dar el bono de conductor sin cerrar el de cliente en el mismo lote: serían 10 $.
+
+## C-APORTES-GERENTE · lo que cada Gerente de Zona aporta a la campaña, con su captura (8 dic 2026, orden de Richard: «solo vale lo que está en el sistema con su captura») — todos los países
+
+- **Por qué.** Los Gerentes de Zona aportan dinero para la publicidad de su zona (el primero, José Martínez, de Valencia y Maracay). Hacía falta llevarlo en el sistema, por ciudad, con prueba de cada pago, y saber quién paga qué según el contrato.
+- **Qué se hizo.**
+  - Tablas `aportes_gerente_metas` (una meta por Gerente y ciudad: total, cuota, cada cuántos días, desde), `aportes_gerente` (cada pago, captura NOT NULL), `aportes_gerente_gastos` (lo gastado del aporte, captura NOT NULL) y `aportes_gerente_quien_paga` (la lista del contrato con quién paga y su estado). El Gerente es el mismo de «Gerentes de Zona» (su `usuario_id`), no se duplica.
+  - Servidor `apps/servidor/src/aportesGerente.ts` + `rutas/aportesGerente.ts`: `/datos/admin/aportes-gerentes*` (ver con `dinero.ver`, anotar, anular y cambiar con `dinero.configurar`; todo en `auditoria_admin` con quien lo hizo) y `/datos/agent/contributions` (el Gerente ve solo lo suyo, sin notas ni capturas).
+  - La captura se sube primero (`/admin/aportes-gerentes/captura`, prefijo `aportes-gerente/`) y el aporte la exige: si falta, si es inventada o si no existe en el almacén, no se anota; una captura no se usa dos veces (409).
+  - Un aporte sin ciudad se reparte en proporción a la meta de cada ciudad. Atrasado = lo comprometido hasta hoy (hora de Caracas) menos lo aportado. Si la ciudad está ligada a su zona, los regalos de campaña dados ahí (`campana_regalos_dados`) cuentan como usados del aporte.
+  - Nada se borra: aportes y gastos se anulan con motivo.
+  - Panel: Dinero → «Aportes de Gerentes» (`SuperAportesGerentes.tsx`, formularios con borrador y «Tomar foto»); bloque en la ficha de «Gerentes de Zona» con enlace `?gerente=`; el Gerente lo ve en «Mi caja» (`apps/panel/src/agente/Aporte.tsx`). Ayuda interna `manager-contributions` con su «?» y guía «Tu aporte a la campaña» en el Manual del Gerente.
+  - Una ciudad nueva (Maracaibo) es una meta más desde «Agregar ciudad», sin tocar código.
+- **Cómo comprobar.** `apps/servidor/src/aportesGerente.test.ts` (rojo comprobado quitando la exigencia de captura), `apps/panel/src/panel/SuperAportesGerentes.test.tsx` (rojo si «Guardar» se habilita sin captura), `gerentesZona.test.tsx` («C-APORTES-GERENTE: la ficha muestra su aporte», rojo sin el bloque). Capturas: `node scripts/docs/capturas-aportes.mjs` contra el servidor local.
+- **Qué NO tocar.**
+  - Ningún aporte ni gasto sin captura, ni en el servidor ni en el panel. Ningún borrado: solo anular con motivo.
+  - Los aportes reales se anotan por el panel (cuenta de Soporte), nunca por SQL.
+  - No mezclar con la Caja del Gerente (`agente_libro`): el aporte no mueve su fondo ni su deuda.
+  - El Gerente nunca ve capturas, notas ni quién anotó.
