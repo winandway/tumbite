@@ -1436,6 +1436,7 @@ const regalosDivoox: Record<IdiomaAyuda, Guia> = {
       'Alertas nuevas al final de la pantalla: viaje con regalo terminado sin moverse, demasiado corto, lejos del destino o sin ubicación, pasajero lejos del conductor, y tres o más regalos del mismo conductor en una semana con pasajeros que crearon su cuenta el mismo día (esta última es solo aviso: el día que abre una ciudad es normal).',
       'Todo cupón nace APAGADO. Revísalo y enciéndelo cuando el equipo de la ciudad esté listo.',
       'Arriba de la pantalla, en «Dinero de regalos», ves cuánto tienen los conductores sin pasar a su saldo, cuánto ya pasaron, lo pagado por pago móvil, lo que está en revisión y el regalo que los clientes todavía no usan. Lo acreditado a cada conductor sale en la tabla de justo debajo, primero los que tienen dinero sin pasar. Pásaselo por pago móvil y regístralo con la referencia del banco (sale de sus ganancias, una vez por referencia y nunca más de lo acreditado), o el conductor lo pasa a su saldo con un toque desde su app.',
+      'Debajo está «Promo de carreras»: se enciende o se apaga, y se fijan las fechas, cuántas carreras hay que completar, el premio, el tope de personas, el país y cuántos días vale lo ganado. El tope es lo máximo que puede costar (personas por premio). Ahí mismo ves cuántas personas la ganaron. Solo cuentan carreras reales que el pasajero pagó sin regalo ni Saldo.',
     ],
     capturas: [
       capRegalo(
@@ -1497,6 +1498,7 @@ const regalosDivoox: Record<IdiomaAyuda, Guia> = {
       'New alerts at the bottom of the screen: gift trip ended without moving, too short, far from the drop-off or with no location, rider far from the driver, and three or more gifts for the same driver in a week with riders who created their account the same day (this last one is only a heads-up: on a city’s opening day it’s normal).',
       'Every code is created OFF. Review it and turn it on when the city team is ready.',
       'At the top of the screen, “Gift money” shows how much drivers hold without moving it to their balance, how much they already moved, what was paid by mobile payment, what is under review, and the gift customers haven’t used yet. What each driver was credited is in the table right below, drivers with money not moved first. Send it by mobile payment and record it with the bank reference, or the driver moves it to their balance with one tap in their app.',
+      'Right below is the ride promo: turn it on or off and set the dates, how many rides to complete, the reward, the cap of people, the country and how many days the reward lasts. The cap is the most it can cost (people times reward). You also see how many people earned it. Only real rides paid by the rider without a gift or Balance count.',
     ],
     capturas: [
       capRegalo(

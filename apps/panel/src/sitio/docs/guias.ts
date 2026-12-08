@@ -677,6 +677,49 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'five-rides-gift',
+        titulo: 'Cinco carreras y te regalamos 5 USD',
+        resumen:
+          'Del 12 al 31 de diciembre de 2026, en Venezuela: completa cinco carreras pagadas y recibes 5 USD de Saldo Divoox para tus próximos viajes.',
+        explicacion: [
+          'Cuentan las carreras de moto o de carro que haces del 12 al 31 de diciembre y pagas tú: en efectivo, pago móvil o la forma de pago que uses. Una carrera pagada con regalo o con Saldo Divoox no cuenta.',
+          'La carrera cuenta cuando se hace completa: tu conductor te recoge, te lleva y termina en el destino.',
+          'En Inicio, tu tarjeta regalo te dice cuántas carreras te faltan. Al completar la quinta, los 5 USD entran a tu Saldo Divoox y te llega un aviso.',
+          'Necesitas tener tu número de celular confirmado. El premio es uno por persona, por cuenta y por número de celular.',
+          'Los 5 USD valen 30 días desde que los recibes.',
+          'Hay cupos limitados: se entregan por orden de llegada, y la promoción termina cuando se agotan o el 31 de diciembre.',
+        ],
+        capturas: [
+          {
+            src: '/docs/promo-carreras-inicio-es.webp',
+            alt: 'Tarjeta regalo de Divoox con 5 USD y el texto «Para recibirlo te falta hacer 5 carreras pagadas».',
+            pie: 'Al empezar: la tarjeta te dice que faltan cinco carreras.',
+          },
+          {
+            src: '/docs/promo-carreras-avance-es.webp',
+            alt: 'Tarjeta regalo de Divoox con el texto «Para recibirlo te falta hacer 2 carreras pagadas».',
+            pie: 'Vas viendo cuántas te quedan.',
+          },
+          {
+            src: '/docs/promo-carreras-ganado-es.webp',
+            alt: 'Tarjeta regalo de Divoox con 5 USD de saldo de regalo, sin nada pendiente.',
+            pie: 'Completadas las cinco, el saldo ya es tuyo.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo gano los 5 USD?',
+          '¿Cuántas carreras me faltan?',
+          '¿Por qué una carrera no contó?',
+          '¿Hasta cuándo es la promoción?',
+        ],
+        pasos: [
+          'Confirma tu número de celular en la app.',
+          'Pide tu carrera en moto o carro y págala tú.',
+          'Mira en la tarjeta regalo de Inicio cuántas te faltan.',
+          'Al completar la quinta, usa tus 5 USD en tu próximo viaje.',
+        ],
+      },
+      {
         id: 'gift-codes',
         titulo: 'Regalos de Divoox: agrega tu código y paga menos en mano',
         resumen:
@@ -6827,6 +6870,49 @@ const en: SeccionDocs[] = [
           'Drag the map until the tip of the pin is on your door.',
           'Add a landmark and, if needed, your house or apartment.',
           'Tap “Confirm this spot.”',
+        ],
+      },
+      {
+        id: 'five-rides-gift',
+        titulo: 'Five rides and we give you 5 USD',
+        resumen:
+          'From December 12 to 31, 2026, where your gift card shows this offer: complete five paid rides and get 5 USD of Divoox Balance for your next rides.',
+        explicacion: [
+          'Motorcycle and car rides taken from December 12 to 31 count when you pay for them yourself. A ride paid with a gift or with Divoox Balance does not count.',
+          'A ride counts when it is completed: your driver picks you up, takes you there and finishes at the destination.',
+          'On Home, your gift card shows how many rides are left. When you complete the fifth one, the 5 USD land in your Divoox Balance and you get a notification.',
+          'You need a confirmed phone number. There is one reward per person, per account and per phone number.',
+          'The 5 USD are valid for 30 days from the day you receive them.',
+          'Spots are limited and go to whoever gets there first. It ends when they run out or on December 31.',
+        ],
+        capturas: [
+          {
+            src: '/docs/promo-carreras-inicio-en.webp',
+            alt: 'Divoox gift card with 5 USD and the line “To receive it you still need to take 5 more paid rides”.',
+            pie: 'At the start: the card says five rides are left.',
+          },
+          {
+            src: '/docs/promo-carreras-avance-en.webp',
+            alt: 'Divoox gift card with the line “To receive it you still need to take 2 more paid rides”.',
+            pie: 'You can follow how many are left.',
+          },
+          {
+            src: '/docs/promo-carreras-ganado-en.webp',
+            alt: 'Divoox gift card with 5 USD of gift balance and nothing pending.',
+            pie: 'Once you complete five, the balance is yours.',
+          },
+        ],
+        preguntas: [
+          'How do I earn the 5 USD?',
+          'How many rides do I have left?',
+          'Why didn’t a ride count?',
+          'Until when can I join?',
+        ],
+        pasos: [
+          'Confirm your phone number in the app.',
+          'Request your motorcycle or car ride and pay for it yourself.',
+          'Check the gift card on Home to see how many are left.',
+          'After the fifth ride, use your 5 USD on your next one.',
         ],
       },
       {
