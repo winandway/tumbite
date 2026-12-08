@@ -1,7 +1,8 @@
 /**
  * C-CARGA-SE-VE (7 dic 2026, orden de Richard) — todos los países. Fila «Carga y mudanzas» debajo del
- * tipo de viaje: pick-up, van y camiones a la vista. Tocar uno abre la hoja «Muy pronto en tu zona»
- * con «Avísame cuando llegue»; mirar la fila no escribe nada.
+ * tipo de viaje: pick-up, van y camiones a la vista. Mirar la fila no escribe nada.
+ * C-CARGA (8 dic 2026): si Carga está abierta en la ciudad, tocar un vehículo abre el pedido real con
+ * ese vehículo elegido; si no, la hoja «Muy pronto en tu zona» con «Avísame cuando llegue».
  */
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
@@ -12,8 +13,15 @@ import van from '../../assets/inicio-nuevo/carga-van.png';
 import c350 from '../../assets/inicio-nuevo/carga-350.png';
 import cava from '../../assets/inicio-nuevo/carga-cava.png';
 import mudanza from '../../assets/inicio-nuevo/carga-mudanza.png';
+import { serviciosAbiertos } from '@tumbite/compartido';
 import { HojaAunNoHay } from '../inicio/PiezasInicio';
-import { VEHICULOS_CARGA, type VehiculoCarga, textosCarga } from './cargaVehiculos';
+import { useServicios } from '../inicio/useServicios';
+import {
+  VEHICULOS_CARGA,
+  VEHICULO_DEL_SERVIDOR,
+  type VehiculoCarga,
+  textosCarga,
+} from './cargaVehiculos';
 
 const DIBUJOS = new Map<VehiculoCarga, number>([
   ['carga_pickup', pickup],
@@ -28,6 +36,16 @@ export function CargaYMudanzas({ punto }: { punto: { lat: number; lng: number } 
   const t = textosCarga(idioma);
   const textos = new Map(Object.entries(t.vehiculos));
   const [elegido, setElegido] = useState<VehiculoCarga | null>(null);
+  // C-CARGA: ¿Carga está abierta donde está la persona? (el catálogo de la ciudad, solo lectura).
+  const catalogo = useServicios(api, punto);
+  const abierta = serviciosAbiertos(catalogo?.servicios ?? null).has('carga');
+  const tocar = (id: VehiculoCarga) => {
+    if (!abierta) return setElegido(id);
+    router.push({
+      pathname: '/ride',
+      params: { servicio: 'carga', vehiculo: VEHICULO_DEL_SERVIDOR.get(id) ?? 'pickup' },
+    });
+  };
   return (
     <View style={{ gap: 8, marginTop: 4 }} testID="carga-y-mudanzas">
       <Text
@@ -46,7 +64,7 @@ export function CargaYMudanzas({ punto }: { punto: { lat: number; lng: number } 
           return (
             <Pressable
               key={id}
-              onPress={() => setElegido(id)}
+              onPress={() => tocar(id)}
               accessibilityRole="button"
               accessibilityLabel={`${nombre}. ${detalle}`}
               testID={id.replace('_', '-')}

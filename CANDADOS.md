@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CARGA · Carga y mudanzas se pide de verdad: vehículo, ayudantes y reparto por tamaño (8 dic 2026, orden de Richard para la campaña) — todos los países (abierta solo donde se abra: Venezuela y Perú por la compuerta) · compartido, servidor, Divoox, Driver, panel y Docs
+
+- **Qué pedía Richard:** «que quede funcional dentro de la aplicación… es muy importante que esté en funcionamiento todo lo de los camiones», para la próxima versión de las apps.
+- **Qué se hizo:** servicio `carga` («Carga y mudanzas»), tipo de operación `envio_paquete`: por dentro es un envío (la carga, quién la recibe, foto al recoger, PIN de entrega). Pieza única `packages/compartido/src/carga.ts`: cinco vehículos (`pickup`, `van`, `camion_350`, `camion_cerrado`, `camion_mudanza`), su rango de tamaño, `tarifaDeCarga` (la tarifa de Carga de la ciudad es la de la pick-up y cada vehículo más grande va por su factor `carga*Pb`; sin factor, no se ofrece), `montoAyudantes` (0 a 3 por `cargoAyudante`, fuera del recargo dinámico y nocturno), `esServicioDeEnvio` y los textos es/en. La cotización guarda el vehículo en `categoria` y los ayudantes en la columna `ayudantes` (cotizaciones y viajes, por COLUMNAS) y devuelve `opcionesCarga` con el precio de cada vehículo. El reparto (`candidatosParaOperacion`) solo ofrece Carga a un vehículo de carga del tamaño pedido o más grande si su conductor no lo apagó (`acepta_menores`), con `sqlRangoCarga` sacado de la misma pieza. Un auto o una camioneta de pasajeros no puede activar Carga (`vehiculo_incompatible`). Cobra como Carro en la capa financiera (`car`). Compuerta por país: VE y PE (nace cerrada). Tarifa de partida de Venezuela en `TARIFA_CARGA_VENEZUELA` (ficha `docs/investigaciones-rea/2026-12-08-carga-y-mudanzas.md`, valores [INF] para ajustar con la calle). Divoox: la fila de camiones abre el pedido real con ese vehículo cuando Carga está abierta en la ciudad (si no, la hoja de siempre); el formulario por pasos de Envíos pide vehículo con precio, ayudantes, la carga y quién la recibe.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/carga.test.ts` (rojo comprobado quitando la regla de Carga del reparto: dos pruebas fallan), `packages/compartido/src/carga.test.ts`, `apps/cliente/src/viajes/cargaVehiculos.test.ts`.
+- **Qué NO tocar:** no mandar un pedido de Carga a un vehículo más chico ni a un auto; no sumar los ayudantes al recargo dinámico; no cambiar los CHECK de `servicio_vehiculos` ni de `tipo_operacion` (Carga usa `carro` y `envio_paquete`); no abrir Carga en un país fuera de `PAISES_PASAJEROS_ABRIBLES`.
+
 ## C-FOTO-ES-VEHICULO — la foto del vehículo tiene que mostrar el vehículo (7 dic 2026, todos los países)
 
 - **Qué se rompió:** un conductor de Puerto Ordaz subió como «foto de la moto» la captura de la tienda de apps y el equipo la aprobó. El frente, el lado y el interior del vehículo no pasaban por la IA (solo la placa y el título).
@@ -14,7 +21,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué pedía Richard:** los camiones llegan después, pero tiene que verse que ese servicio viene.
 - **Qué se hizo:** fila «Carga y mudanzas» debajo del tipo de viaje (`apps/cliente/src/viajes/CargaYMudanzas.tsx`), con cinco vehículos sin precio. Tocar uno abre la misma hoja de lo cerrado en la zona, con «Avísame cuando llegue»; el servidor acepta las cinco claves `carga_*` en `SERVICIOS_AVISAME`. Mirar la fila no escribe nada. En Envíos no sale. Guía pública `cargo-and-moving` (sin foto de la hoja: su titular no va en Docs).
 - **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/cliente/src/viajes/cargaVehiculos.test.ts`.
-- **Qué NO tocar:** no ponerles precio ni dejar pedirlos hasta que el servicio de carga exista; el día que abra, la fila pasa a pedir de verdad.
+- **Qué NO tocar:** sin Carga abierta en la ciudad la fila sigue abriendo la hoja de aviso; con Carga abierta pide de verdad (ver C-CARGA, 8 dic 2026).
 
 ## C-CAMIONETA · camioneta de pasajeros, van, pick-up y camiones; la «Camioneta» del pasajero (6 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver, Divoox, panel y Docs
 
@@ -10125,6 +10132,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `panelGerente.test.ts` (también en rojo: sin el límite de zona registra en otra ciudad).
 - **Qué NO tocar.** No darle al Gerente la aprobación directa ni bajar el disparador.
 
+## C-GERENTE-COMPLETA-VERIFICACION · el Gerente completa la verificación de un conductor que ya existe (7 dic 2026) — todos los países
+
+- **Qué es.** En «Mi equipo», el botón «Verificación» de cada persona (`GET` y `POST /datos/agent/drivers/:id/verification`, `verificacionGerente.ts`). Muestra la identidad y el vehículo con su estado («falta», «en revisión de Divoox», «aprobado», «Divoox pidió una foto nueva») y los pedidos de foto abiertos, y deja tomar SOLO las fotos que faltan o que se pidieron de nuevo. En «Registrar conductor», un celular que ya es de un conductor ofrece «Completar su verificación» en vez de otra cuenta.
+- **Por qué así.** Un conductor que se registró solo en Driver y se quedó a medias no tenía cómo terminar con el Gerente; registrarlo de nuevo chocaba con su celular. Se usan las MISMAS piezas de Driver (`subirPiezaKyc`, `subirDocumentoVehiculo`, `registrarVehiculoDeConductor`, `cumplirPedidos`): mismas carpetas privadas, mismo envío solo a revisión y mismo cierre de pedidos.
+- **Reglas.** Solo un Gerente activo, solo conductores de SU ciudad (404 si no), con la casilla de consentimiento (422 si no) y nunca sobre una identidad ya aprobada (409). El Gerente nunca aprueba. Cada envío queda en `auditoria_admin` con su usuario (`conductor.completar_gerente`).
+- **Cómo comprobar.** `verificacionGerente.test.ts` (en rojo sin las rutas: 4 fallan) y `apps/panel/src/agente/Verificacion.test.tsx`.
+- **Qué NO tocar.** No darle al Gerente la aprobación ni permitirle ver las fotos guardadas: solo sube.
+
+## C-REGALO-SE-COBRA-CON-GERENTE · lo que cubrió el regalo de un viaje real se cobra con clave donde el Gerente (7 dic 2026) — todos los países
+
+- **Qué es.** Lo que el regalo de Divoox le cubrió al cliente en un viaje REAL entra a las ganancias del conductor (movimiento «regalo», `pagarSaldoAlConductor` en `saldoCliente.ts`) y se cobra en efectivo con la clave de Driver («Cobrar en efectivo», con el Gerente de su ciudad, su dirección y su WhatsApp). Lo que quedó en revisión no llega a sus ganancias hasta que el equipo lo apruebe.
+- **Lo que NO se cobra (decisión de Richard, 7 dic 2026).** El bono de bienvenida del conductor y el saldo promocional que reparte el Gerente van a su saldo para comisiones (prepago) y NUNCA se retiran: son para gastarlos en la app (C-PROMO-GERENTE). Solo se cobra la billetera de ganancias: con clave en la oficina del Gerente o por pago móvil remoto.
+- **Cómo comprobar.** `cobroRegaloGerente.test.ts`.
+
 ## C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
 
 - **Qué es.** En la pantalla del código, «¿Olvidaste tu PIN?» abre el WhatsApp de Divoox. El equipo confirma que es él y en la ficha del Gerente (superadmin, menú de tres puntos) toca «Reiniciar su PIN»: `reiniciarPin` borra el PIN, los fallos y el bloqueo, y cierra sus sesiones. Al entrar crea uno nuevo.
@@ -10241,3 +10262,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Driver.** El retiro dice «En proceso» mientras espera; «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave que ya existía (también «En proceso» hasta cobrarlo).
 - **Cómo comprobar.** `retirosPagoMovil.test.ts` («el bono, el saldo promocional y los premios no salen» y «tampoco en el cobro en la oficina»), en rojo si se quita la resta de los premios de `retirable.ts`.
 - **Qué NO tocar.** Ningún camino de retiro con su propia suma de ganancias: todos pasan por `sqlRetirable`.
+
+## C-BONO-PASA-A-CONDUCTOR · los 5 $ que recibió como cliente pasan a su saldo de conductor si siguen intactos (7 dic 2026, Richard: «ya intentamos cargarle esos $5 de bono y no se puede») — Venezuela y países con regalo
+
+- **Qué se rompió.** Un conductor de Guayana aprobado mostraba «Bono de bienvenida: 5 USD pendiente» con saldo en cero. Ni el reloj, ni «Dar regalo de arranque», ni la carga a mano con el motivo «Regalo de arranque» le daban el bono.
+- **Causa real.** Se registró primero como cliente y al confirmar su celular recibió 5 $ en su Saldo Divoox de cliente. Después se hizo conductor con la misma cuenta. El candado C-PRESUPUESTO-CIUDAD-PROPIO (`cobroComoCliente`) frenaba el bono de conductor por haber cobrado como cliente, aunque esos 5 $ seguían sin usar en un saldo que un conductor no usa. El panel no lo sabía y decía «pendiente» para siempre. Le pasaba a todo cliente que se hacía conductor desde el 7 dic (otro caso: Jean Piero Malavé).
+- **Qué se hizo.** `cobroComoCliente` frena solo si el regalo de cliente ya se usó o venció. Si sigue intacto, el bono de conductor entra y, en el MISMO lote, el regalo de cliente se cierra (`sentenciasPasarBonoCliente` en `saldoLotes.ts`: movimiento «ajuste» y consumo «cierre»). Vale para los tres caminos: el regalo de la ciudad (solo o por el equipo), «para todas las cuentas» y la carga a mano. El panel muestra «recibido como cliente» cuando ya lo usó.
+- **Cómo comprobar.** `apps/servidor/src/regaloPresupuestoCiudad.test.ts` (C-BONO-PASA-A-CONDUCTOR, en rojo sin el arreglo).
+- **Qué NO tocar.** No volver a frenar el bono por el regalo de cliente intacto. No dar el bono de conductor sin cerrar el de cliente en el mismo lote: serían 10 $.

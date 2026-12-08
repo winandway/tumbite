@@ -131,7 +131,17 @@ describe('C-GERENTE-DEMO · el Gerente de demostración', () => {
       cookie: sesion,
     });
     expect(enVivo.datos.esGerente).toBe(true);
-    expect(enVivo.datos.equipo.contadores).toMatchObject({ registrados: 1, conectados: 1 });
+    // Su conductor aprobado y, además, una conductora que se registró sola y no terminó.
+    expect(enVivo.datos.equipo.contadores).toMatchObject({ registrados: 2, conectados: 1 });
+    const aMedias = await m.llamar(
+      'GET',
+      `/datos/agent/drivers/${GERENTE_DEMO.aMedias}/verification`,
+      undefined,
+      undefined,
+      { cookie: sesion },
+    );
+    expect(aMedias.estado, JSON.stringify(aMedias.datos)).toBe(200);
+    expect(aMedias.datos).toMatchObject({ identidad: 'falta', vehiculo: { estado: 'falta' } });
     const yo = await m.llamar('GET', '/datos/agent/me', undefined, undefined, { cookie: sesion });
     expect(yo.datos.agente.fondo).toBe(GERENTE_DEMO.fondo);
 

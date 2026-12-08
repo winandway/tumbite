@@ -256,4 +256,23 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     "That person already reached today's promotional balance limit.",
   ],
   ['Escribe el teléfono o el código de la persona.', "Write the person's phone number or code."],
+  // C-GERENTE-COMPLETA-VERIFICACION
+  [
+    'Solo el Gerente de Zona ve las verificaciones.',
+    'Only the Zone Manager can see verifications.',
+  ],
+  [
+    'Solo el Gerente de Zona completa verificaciones.',
+    'Only the Zone Manager can complete verifications.',
+  ],
+  ['No llegaron las fotos.', 'The photos did not arrive.'],
+  [
+    'Marca la casilla: la persona está contigo y aceptó que tomes sus fotos para verificarla.',
+    'Check the box: the person is with you and agreed to have their photos taken to verify them.',
+  ],
+  ['Toma al menos una foto.', 'Take at least one photo.'],
+  [
+    'La identidad de esta persona ya está aprobada. Solo falta lo de su vehículo.',
+    "This person's identity is already approved. Only their vehicle is left.",
+  ],
 ];

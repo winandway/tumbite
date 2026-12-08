@@ -55,7 +55,7 @@ export function AvisoCarreraActiva({
   alCerrar: () => void;
 }) {
   const t = enIdioma(TEXTOS_CARRERA_ACTIVA, idioma);
-  const envio = carrera?.servicio === 'envios';
+  const envio = carrera?.servicio === 'envios' || carrera?.servicio === 'carga';
   return (
     <Modal visible={carrera != null} transparent animationType="slide" onRequestClose={alCerrar}>
       <Pressable

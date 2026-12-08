@@ -14,12 +14,12 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
     return DOCS[idioma].find((s) => s.id === sid)?.guias.find((g) => g.id === gid);
   };
 
-  it('la portada existe en los dos idiomas, en «business», con el índice de las catorce partes', () => {
+  it('la portada existe en los dos idiomas, en «business», con el índice de las quince partes', () => {
     for (const idioma of ['es', 'en'] as const) {
       const portada = buscar(idioma, `business/${PORTADA_MANUAL_GERENTE}`);
       expect(portada, idioma).toBeDefined();
       expect(portada?.indice).toEqual(INDICE_MANUAL_GERENTE);
-      expect(portada?.indice).toHaveLength(14);
+      expect(portada?.indice).toHaveLength(15);
     }
   });
 

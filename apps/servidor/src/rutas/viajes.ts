@@ -287,7 +287,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
-              v.categoria, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
+              v.categoria, v.ayudantes, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
               v.rutina_id, d.lat AS yo_lat, d.lng AS yo_lng, q.total, v.ref_tasa, v.ref_fecha,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               json_extract(q.desglose_json, '$.idaVuelta') AS ida_vuelta,
@@ -390,6 +390,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS: la oferta dice la categoría del
         // viaje, si lleva tarifa dinámica (ya incluida en lo que gana) y por dónde para.
         categoria: String(f.categoria ?? 'estandar'),
+        // C-CARGA: en Carga, la categoría es el vehículo pedido; y cuántos ayudantes lleva.
+        ayudantes: Number(f.ayudantes ?? 0),
         multiplicadorPb: Number(f.multiplicador_pb ?? 10_000),
         // C-PRECIO-ZONA: el viaje va con el precio fijo de la zona (ya es lo que gana) y si es de ida
         // y vuelta (la vuelta es la parada y termina donde empezó).
@@ -435,7 +437,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .prepare(
       `SELECT o.id, o.servicio_id, o.version, v.estado, v.origen_direccion, v.destino_direccion,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
-              v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, q.multiplicador_pb,
+              v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, v.ayudantes, q.multiplicador_pb,
               json_extract(q.tarifa_json, '$.esperaParadaGratisS') AS espera_parada_gratis_s,
               CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,

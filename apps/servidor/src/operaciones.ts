@@ -8,7 +8,10 @@ import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
 import {
   CONFIANZA,
   PLAZAS_XL,
+  CARROCERIAS,
   CARROCERIAS_PASAJEROS,
+  VEHICULOS_CARGA,
+  rangoCargaDeCarroceria,
   type TamanoPaquete,
   acercaAlDestino,
   elegirConRegreso,
@@ -71,10 +74,22 @@ export function puedeRecibirOferta(op: string, conductor: string): string {
      AND NOT (v.estado IN ('vencida', 'ofrecida') AND v.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
               AND v.intentos < ${OFERTAS_POR_CONDUCTOR}))`;
 }
+/**
+ * C-CARGA: el tamaño de carga de una carrocería o de un vehículo de Carga pedido, en SQL (0 = no hace
+ * Carga). Sale de RANGO_CARGA y rangoCargaDeCarroceria: una sola fuente.
+ */
+export function sqlRangoCarga(expr: string): string {
+  const casos = [...CARROCERIAS, ...VEHICULOS_CARGA]
+    .filter((c, i, a) => a.indexOf(c) === i && rangoCargaDeCarroceria(c) > 0)
+    .map((c) => `WHEN '${c}' THEN ${rangoCargaDeCarroceria(c)}`)
+    .join(' ');
+  return `(CASE ${expr} ${casos} ELSE 0 END)`;
+}
 /** El servicio del catálogo en la capa financiera (C-FIN-POLITICAS). */
 const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
   ['moto', 'ride'],
   ['carro', 'car'],
+  ['carga', 'car'],
 ]);
 /** Cuánto busca conductor un viaje antes de cerrarse como «sin conductor» (M2). */
 export const MINUTOS_SIN_CONDUCTOR = 10;
@@ -264,6 +279,14 @@ export async function candidatosParaOperacion(
                  WHERE h.id = e.vehiculo_id
                    AND ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) = p.pedido
                      OR ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) > p.pedido
+                         AND h.acepta_menores = 1))))
+          -- C-CARGA: un pedido de Carga va a un vehículo de carga del tamaño pedido; uno más grande
+          -- también, si su conductor no lo apagó. Nunca a uno más chico ni a un auto de pasajeros.
+          AND (e.servicio_id <> 'carga' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND ${sqlRangoCarga('h.carroceria')} > 0
+                   AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
+                     OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                          AND h.acepta_menores = 1))))`,
     )
     .bind(
@@ -274,6 +297,8 @@ export async function candidatosParaOperacion(
       op.id,
       op.id,
       PLAZAS_XL,
+      op.id,
+      op.id,
       op.id,
     )
     .all<{
@@ -633,7 +658,7 @@ export function avisoOfertaOperacion(
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
   const distancia = Number.isFinite(km) ? km.toFixed(1) : null;
-  const envio = servicio === 'envios';
+  const envio = servicio === 'envios' || servicio === 'carga';
   return {
     titulo: en
       ? `${envio ? 'New delivery' : 'New ride'}: ${pago}`

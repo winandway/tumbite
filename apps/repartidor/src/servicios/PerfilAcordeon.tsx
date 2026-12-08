@@ -33,7 +33,12 @@ import { MiCarro } from '../viajes/MiCarro';
 import { MiMoto } from '../viajes/MiMoto';
 import { AgregarVehiculo } from '../vehiculo/AgregarVehiculo';
 import { IMG } from '../piezas/recursos';
-import { fotoSirveDeAvatar, nombreServicio, ordenarServicios, type ServicioPanel } from './logica';
+import {
+  fotoSirveDeAvatar,
+  nombreServicio,
+  serviciosDelVehiculo,
+  type ServicioPanel,
+} from './logica';
 import { textosServicios } from './textos';
 
 /**
@@ -513,15 +518,9 @@ export function PerfilAcordeon({
       };
     });
   };
-  const usosDe = (tipo: string) =>
-    ordenarServicios(servicios)
-      .filter((s) =>
-        tipo === 'moto'
-          ? s.servicioId !== 'carro'
-          : tipo === 'carro'
-            ? s.servicioId !== 'moto'
-            : s.servicioId === 'comida' || s.servicioId === 'envios',
-      )
+  // C-CARGA: para qué sirve cada vehículo según su carrocería (un camión no dice Carro; un auto, Carga).
+  const usosDe = (tipo: string, carroceria?: string) =>
+    serviciosDelVehiculo(servicios, tipo, carroceria)
       .map((s) => (s.servicioId === 'envios' ? de(t.nombres, 'envios') : nombreDe(s.servicioId)))
       .join(', ');
   const porCorregir = vehiculos.reduce(
@@ -725,7 +724,7 @@ export function PerfilAcordeon({
                         </Text>
                         <Text style={LETRA.secundario} numberOfLines={2}>
                           {abiertaTarjeta
-                            ? [v.placa ? t.placa(v.placa) : '', usosDe(v.tipo)]
+                            ? [v.placa ? t.placa(v.placa) : '', usosDe(v.tipo, v.carroceria)]
                                 .filter(Boolean)
                                 .join(' · ')
                             : docs.length

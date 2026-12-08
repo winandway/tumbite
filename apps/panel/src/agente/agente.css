@@ -834,6 +834,28 @@
   font-weight: 600;
 }
 
+/* C-GERENTE-COMPLETA-VERIFICACION: cada paso de la verificación en su fila, con su estado. */
+.gerente-pasos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+.gerente-pasos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+}
+.gerente-pasos li small {
+  flex-basis: 100%;
+}
+
 /* C-RETIRO-PAGO-MOVIL: «Retiros por pagar» del Gerente de Zona. */
 .agente-retiro {
   background: #fff;

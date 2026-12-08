@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import { z } from 'zod';
 import {
   type DesgloseViaje,
@@ -196,8 +197,9 @@ async function contextoReparto(
   });
   return {
     // Envíos y las apps de antes van siempre con «conductor» (como la cotización).
-    quienPaga:
-      servicio === 'envios' ? 'conductor' : await quienPagaViaje(db, zona.pais, zona.id, servicio),
+    quienPaga: esServicioDeEnvio(servicio)
+      ? 'conductor'
+      : await quienPagaViaje(db, zona.pais, zona.id, servicio),
     regla: pol && pol.modalidad === 'prepago' ? pol.regla : null,
     descuentoPb: pol?.descuentoPb ?? 0,
     tarifa: fila ? filaATarifa(fila) : null,
@@ -317,7 +319,7 @@ function auditoria(
 
 function exigirIdaVuelta(d: { precio: number; precioIdaVuelta?: number | null; servicio: string }) {
   if (d.precioIdaVuelta == null) return;
-  if (d.servicio === 'envios')
+  if (esServicioDeEnvio(d.servicio))
     throw new ErrorDatos('Un envío no tiene precio de ida y vuelta.', 'precioIdaVuelta', 422);
   if (d.precioIdaVuelta < d.precio)
     throw new ErrorDatos(

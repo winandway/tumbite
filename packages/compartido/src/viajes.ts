@@ -1,6 +1,7 @@
 import { carroceriaRecibePasajeros } from './carrocerias';
 import { z } from 'zod';
 import { distanciaKm } from './catalogo';
+import { AYUDANTES_MAXIMOS, VEHICULOS_CARGA } from './carga';
 
 /**
  * Divoox Moto · Fase M1 (C-VIAJE-PRECIO-FIJO): tarifa de un servicio de pasajeros en una ciudad y
@@ -12,7 +13,8 @@ import { distanciaKm } from './catalogo';
  */
 
 /** Servicios de pasajeros que se cotizan con tarifa (Carro viene después con lo mismo). */
-export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios'] as const;
+/** C-CARGA (8 dic 2026): Carga (fletes y mudanzas) se cotiza igual, con su vehículo y ayudantes. */
+export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios', 'carga'] as const;
 export type ServicioViaje = (typeof SERVICIOS_VIAJE)[number];
 
 const monto = z.number().int().min(0).max(100_000_000);
@@ -62,6 +64,16 @@ export const esquemaTarifaViaje = z
     esperaParadaGratisS: segundos(1800).default(120),
     /** C-ENVIOS: valor declarado máximo de un paquete (unidad menor). */
     valorMaximo: monto.optional(),
+    /**
+     * C-CARGA (8 dic 2026): en la tarifa de Carga, la base es la pick-up y cada vehículo más grande va
+     * por su factor (12 500 = × 1,25). Sin el factor, la ciudad no ofrece ese vehículo.
+     */
+    cargaVanPb: z.number().int().min(10_000).max(60_000).optional(),
+    carga350Pb: z.number().int().min(10_000).max(60_000).optional(),
+    cargaCerradoPb: z.number().int().min(10_000).max(60_000).optional(),
+    cargaMudanzaPb: z.number().int().min(10_000).max(60_000).optional(),
+    /** C-CARGA: lo que suma cada ayudante pedido (es del conductor, que trae a sus ayudantes). */
+    cargoAyudante: monto.optional(),
     /** Sin mapa de rutas: distancia por calle = línea recta × este factor (13 000 = × 1,3). [INF] */
     factorCallePb: z.number().int().min(10_000).max(20_000).default(13_000),
     /** Sin mapa de rutas: velocidad media para estimar el tiempo, por ciudad. [INF] */
@@ -106,6 +118,7 @@ export const DISTANCIA_MAXIMA_KM: Record<ServicioViaje, number> = {
   moto: 1500,
   carro: 1500,
   envios: 1500,
+  carga: 1500,
 };
 /** El tope de un viaje con la tarifa de su ciudad. */
 export const kmMaximoDe = (servicio: ServicioViaje, t: { kmMaximo?: number }) =>
@@ -214,6 +227,13 @@ export type DesgloseViaje = {
    * cotización vale como se mostró (apps de antes, o un viaje para ahora).
    */
   horaPrecio?: string;
+  /**
+   * C-CARGA: el vehículo de Carga pedido, cuántos ayudantes y lo que suman (ya dentro de `total`). Sin
+   * estos campos: no es Carga.
+   */
+  vehiculoCarga?: string;
+  ayudantesN?: number;
+  ayudantes?: number;
 };
 
 /** Redondeo de la mitad hacia arriba al paso de la tarifa. */
@@ -391,6 +411,10 @@ export const esquemaCotizarViaje = z.object({
    * hora, no con la de ahora. Las apps de antes no lo mandan (se cotiza con la hora de ahora).
    */
   programadoPara: z.iso.datetime().optional(),
+  /** C-CARGA: el vehículo de Carga (solo en Carga; sin él, la pick-up). */
+  vehiculo: z.enum(VEHICULOS_CARGA).optional(),
+  /** C-CARGA: cuántos ayudantes (0 a 3), solo en Carga. */
+  ayudantes: z.number().int().min(0).max(AYUDANTES_MAXIMOS).default(0),
 });
 
 /** C-CARRO-XL: plazas mínimas del vehículo para un viaje XL. */
@@ -618,6 +642,10 @@ export type CotizacionViaje = {
   paradasMaximas?: number;
   /** C-CARRO-CATEGORIAS: el precio de cada categoría que la ciudad ofrece para este trayecto. */
   opciones?: { categoria: CategoriaViaje; total: number; tarifaServicio?: number }[];
+  /** C-CARGA: el vehículo de Carga pedido y cuántos ayudantes; el precio de cada vehículo de la ciudad. */
+  vehiculoCarga?: string;
+  ayudantes?: number;
+  opcionesCarga?: { vehiculo: string; total: number }[];
   /** C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox de este viaje (ya sumada en `total`). */
   tarifaServicio?: number;
   quienPaga?: import('./quienPaga').QuienPaga;

@@ -1,4 +1,5 @@
 import { paisDelCodigoZona, sinPlusCode } from '@tumbite/compartido';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
@@ -103,7 +104,7 @@ export async function avisarSiguesEnCamino(
       )
       .run();
     if (!r.meta.changes) return 'repetido';
-    const envio = v.servicioId === 'envios';
+    const envio = esServicioDeEnvio(v.servicioId);
     const conApp = await tieneAvisosDriver(db, v.conductorId);
     await notificar(env, db, { id: v.conductorId, app: 'repartidor' }, (i) => ({
       ...textoSiguesEnCamino(envio, i),
@@ -244,7 +245,7 @@ export async function viajePerdido(db: D1Database, conductorId: string) {
       return {
         id: f.operacion_id,
         fin: f.fin,
-        envio: f.servicio_id === 'envios',
+        envio: esServicioDeEnvio(f.servicio_id),
         motivo,
         // C-CANCELACION-TIEMPO-Y-DISTANCIA: la pantalla roja dice cuánto se le pagó.
         pago:

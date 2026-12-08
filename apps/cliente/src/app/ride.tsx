@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { enIdioma, ESPERA_MAXIMA_CRITICA_MS, llaveBorrador } from '@tumbite/compartido';
+import {
+  enIdioma,
+  ESPERA_MAXIMA_CRITICA_MS,
+  esVehiculoCarga,
+  llaveBorrador,
+} from '@tumbite/compartido';
 import { almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
 import { rellenoDeEsteViaje } from '../viajes/mismaRuta';
 import { marcarRelleno } from '../viajes/relleno';
@@ -30,11 +35,19 @@ function PantallaMoto() {
   // C-CARRO-PRUEBAS: la misma pantalla pide Moto o Carro.
   // C-AVISOS-VIAJE: tocar un aviso de viaje abre ESE viaje (`viaje`), aunque ya haya terminado
   // (así «Viaje terminado» lleva a calificar).
-  const params = useLocalSearchParams<{ servicio?: string; viaje?: string; chat?: string }>();
+  const params = useLocalSearchParams<{
+    servicio?: string;
+    viaje?: string;
+    chat?: string;
+    vehiculo?: string;
+  }>();
   const pedido = params.servicio;
   const delAviso =
     typeof params.viaje === 'string' && ID_VIAJE.test(params.viaje) ? params.viaje : null;
-  const servicio = pedido === 'carro' || pedido === 'envios' ? pedido : 'moto';
+  // C-CARGA: Carga (fletes y mudanzas) también, con el vehículo que tocó en la fila.
+  const servicio =
+    pedido === 'carro' || pedido === 'envios' || pedido === 'carga' ? pedido : 'moto';
+  const vehiculoInicial = esVehiculoCarga(params.vehiculo) ? params.vehiculo : undefined;
   // C-ENVIOS: lo que se envía (quién recibe y su PIN de entrega).
   const [paquete, setPaquete] = useState<PaqueteCliente | null>(null);
   const [viaje, setViaje] = useState<ViajePasajero | null>(null);
@@ -75,7 +88,9 @@ function PantallaMoto() {
         paquete?: PaqueteCliente | null;
       }>(
         'GET',
-        servicio === 'envios' ? '/datos/viajes/actual?servicio=envios' : '/datos/viajes/actual',
+        servicio === 'envios' || servicio === 'carga'
+          ? `/datos/viajes/actual?servicio=${servicio}`
+          : '/datos/viajes/actual',
       );
       setViaje(r.viaje);
       setPaquete(r.paquete ?? null);
@@ -120,7 +135,15 @@ function PantallaMoto() {
     >
       <Encabezado
         titulo={
-          servicio === 'carro' ? t.tituloCarro : servicio === 'envios' ? t.tituloEnvios : t.titulo
+          servicio === 'carro'
+            ? t.tituloCarro
+            : servicio === 'envios'
+              ? t.tituloEnvios
+              : servicio === 'carga'
+                ? idioma === 'en'
+                  ? 'Cargo and moving'
+                  : 'Carga y mudanzas'
+                : t.titulo
         }
         alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         etiquetaVolver={tc.volver}
@@ -180,10 +203,11 @@ function PantallaMoto() {
         <PedirMoto
           key={vueltaPedir}
           servicio={servicio}
+          vehiculoInicial={vehiculoInicial}
           deudaPendiente={deuda}
           alPedir={(id) => setViajeId(id)}
           extras={
-            servicio !== 'envios' ? (
+            servicio !== 'envios' && servicio !== 'carga' ? (
               <>
                 <ContactosConfianza />
                 {/* C-VIAJES-HISTORIAL y C-MISMA-RUTA: los viajes anteriores con «Pedir la misma ruta». */}

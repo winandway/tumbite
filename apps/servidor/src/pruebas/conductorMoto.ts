@@ -13,7 +13,7 @@ export async function conductorDeMoto(
   m: Mundo,
   donde: { lat: number; lng: number },
   zona = 'US-FL-MIAMI',
-  servicio: 'moto' | 'carro' | 'envios' = 'moto',
+  servicio: 'moto' | 'carro' | 'envios' | 'carga' = 'moto',
 ) {
   const q = (sql: string, ...v: unknown[]) =>
     m.DB.prepare(sql)
@@ -34,11 +34,11 @@ export async function conductorDeMoto(
     "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES (?, ?, ?, ?, ?, 'Negro', ?, 'FL', 2022, ?, 'aprobado')",
     v,
     c.id,
-    servicio === 'carro' ? 'carro' : 'moto',
-    servicio === 'carro' ? 'Toyota' : 'Yamaha',
-    servicio === 'carro' ? 'Corolla' : 'NMAX',
+    servicio === 'carro' || servicio === 'carga' ? 'carro' : 'moto',
+    servicio === 'carro' || servicio === 'carga' ? 'Toyota' : 'Yamaha',
+    servicio === 'carro' || servicio === 'carga' ? 'Corolla' : 'NMAX',
     `M${seq}${Math.floor(Math.random() * 1e6)}`,
-    servicio === 'carro' ? 4 : 1,
+    servicio === 'carro' || servicio === 'carga' ? 4 : 1,
   );
   for (const t of ['registro', 'seguro', 'seguro_pasajeros'])
     await q(

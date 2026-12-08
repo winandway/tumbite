@@ -962,19 +962,21 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "ordering/cargo-and-moving",
-  "titulo": "Carga y mudanzas: pide que te avisemos",
-  "resumen": "Al pedir Moto o Carro ves la pick-up, la van y los camiones. Tocas el que te interesa y te avisamos cuando llegue a tu zona.",
+  "titulo": "Carga y mudanzas: pide una pick-up, una van o un camión",
+  "resumen": "Eliges el vehículo según lo que llevas, sumas ayudantes si hace falta y ves el precio antes de pedir. Un conductor con ese vehículo, o uno más grande, va por tu carga.",
   "preguntas": [
    "¿Divoox tiene camiones o mudanzas?",
-   "¿Cómo pido un flete?"
+   "¿Cómo pido un flete?",
+   "¿Cuánto cuesta un ayudante?"
   ],
   "pasos": [
-   "Abre Carro o Moto.",
-   "Baja hasta «Carga y mudanzas» y desliza la fila.",
-   "Toca el vehículo que necesitas.",
-   "Toca «Avísame cuando llegue»."
+   "Abre Carro o Moto y toca un vehículo de «Carga y mudanzas».",
+   "Marca la recogida y el destino.",
+   "Elige el vehículo y suma los ayudantes que necesites.",
+   "Escribe qué llevas y quién lo recibe.",
+   "Revisa el precio y toca pedir."
   ],
-  "cuerpo": "En la pantalla de Moto y de Carro, debajo del tipo de viaje, está la fila «Carga y mudanzas»: pick-up, van, camión 350, camión cava y camión de mudanza. Al tocar uno ves el aviso de que todavía no está en tu zona. No se cobra nada y no se pide ningún viaje. Si tocas «Avísame cuando llegue», guardamos tu interés con la zona donde estás. Necesitas tener tu cuenta abierta."
+  "cuerpo": "Abre Carro o Moto y baja hasta la fila «Carga y mudanzas». Toca el vehículo que necesitas: pick-up, van, camión 350, camión cava o camión de mudanza. Primero marcas dónde se recoge y adónde va la carga. Luego eliges el vehículo. Cada uno muestra cuánto carga y su precio para tu trayecto. Si necesitas manos para subir y bajar las cosas, suma hasta tres ayudantes; cada uno tiene un precio fijo que ves antes de pedir. Escribe qué llevas, confirma que no es nada prohibido y di quién lo recibe. Al recoger, el conductor toma una foto de la carga; al entregar, quien recibe dicta el código de cuatro números. Si en tu zona todavía no hay Carga, al tocar el vehículo puedes pedir que te avisemos cuando llegue."
  },
  {
   "idioma": "es",
@@ -2158,7 +2160,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe la marca, el modelo, el año, el color y la placa.",
    "Sube los papeles y las fotos, y envíalos a revisión."
   ],
-  "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, la póliza, la que cubre a los pasajeros donde tu país la pide, y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. La app te avisa apenas abramos los envíos de carga en tu ciudad. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
+  "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, la póliza, la que cubre a los pasajeros donde tu país la pide, y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. Donde Carga y mudanzas está abierta, la activas en tus servicios: recibes los pedidos de tu tamaño y, si quieres, también los de vehículos más chicos. Cada pedido dice qué vehículo pidieron y cuántos ayudantes van. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
  },
  {
   "idioma": "es",
@@ -4070,19 +4072,21 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "ordering/cargo-and-moving",
-  "titulo": "Cargo and moving: ask us to notify you",
-  "resumen": "When you request a Moto or a Car you can see the pickup, the van and the trucks. Tap the one you need and we will let you know when it reaches your area.",
+  "titulo": "Cargo and moving: request a pickup, a van or a truck",
+  "resumen": "Choose the vehicle that fits what you are moving, add helpers if you need them and see the price before you request. A driver with that vehicle, or a bigger one, picks up your load.",
   "preguntas": [
    "Does Divoox offer trucks or moving?",
-   "How do I request a cargo ride?"
+   "How do I request a cargo ride?",
+   "How much does a helper cost?"
   ],
   "pasos": [
-   "Open Car or Moto.",
-   "Scroll to “Cargo and moving” and swipe the row.",
-   "Tap the vehicle you need.",
-   "Tap “Notify me when it arrives”."
+   "Open Car or Moto and tap a vehicle in “Cargo and moving”.",
+   "Set pickup and drop-off.",
+   "Choose the vehicle and add the helpers you need.",
+   "Tell us what you are moving and who receives it.",
+   "Check the price and tap request."
   ],
-  "cuerpo": "On the Moto and Car screens, below the ride type, you will find the “Cargo and moving” row: pickup, cargo van, stake truck, box truck and moving truck. Tapping one tells you it is not available in your area yet. Nothing is charged and no ride is requested. If you tap “Notify me when it arrives”, we save your interest along with the area you are in. You need to be signed in."
+  "cuerpo": "Open Car or Moto and scroll to the “Cargo and moving” row. Tap the vehicle you need: pickup, cargo van, stake truck, box truck or moving truck. First, set where the load is picked up and where it goes. Then choose the vehicle. Each one shows how much it carries and its price for your trip. If you need a hand loading and unloading, add up to three helpers; each has a fixed price you see before you request. Tell us what you are moving, confirm it is nothing prohibited and say who receives it. At pickup the driver takes a photo of the load; at drop-off the recipient reads out the four-digit code. If Cargo is not in your area yet, tap the vehicle and ask us to notify you when it arrives."
  },
  {
   "idioma": "en",
@@ -5261,7 +5265,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Enter the make, model, year, color, and license plate.",
    "Upload the documents and photos, and send them for review."
   ],
-  "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. The app lets you know as soon as cargo deliveries open in your city. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
+  "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. Where Cargo and moving is open, you turn it on in your services: you get requests for your size and, if you want, for smaller vehicles too. Each request shows the vehicle asked for and how many helpers go along. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
  },
  {
   "idioma": "en",

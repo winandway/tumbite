@@ -1,4 +1,5 @@
 import { regaloSiSoloFaltaSaldo } from '../activacion';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -68,7 +69,7 @@ export async function queLleva(
   if (r.tipo === 'ruta_flex') return { servicioId: 'flex', tipo: 'ruta_flex' };
   if (r.tipo === 'comida') return { servicioId: 'comida', tipo: 'comida' };
   const id = r.servicio_id ?? 'envios';
-  return { servicioId: id, tipo: id === 'envios' ? 'envio' : 'viaje' };
+  return { servicioId: id, tipo: esServicioDeEnvio(id) ? 'envio' : 'viaje' };
 }
 
 /** La regla de la tarjeta, sin consultas (la prueban los candados uno por uno). */
@@ -116,7 +117,7 @@ async function panelDe(db: Db, conductorId: string, ingles: boolean, version: nu
       servicioId: s.servicioId,
       nombre: s.nombre,
       // Envíos dice con qué vehículo los hace (Envíos en moto / en carro).
-      vehiculo: s.servicioId === 'envios' || s.servicioId === 'comida' ? vehiculo : null,
+      vehiculo: esServicioDeEnvio(s.servicioId) || s.servicioId === 'comida' ? vehiculo : null,
       estado: estadoTarjeta({
         s,
         conectadoGeneral,
@@ -323,7 +324,7 @@ serviciosConectados.get('/conductor/servicios/:id/requisitos', async (c) => {
   // C-PLAZO-PAPELES: lo que su país no exige nunca (Venezuela: antecedentes) ni se pide ni se muestra.
   const { exentos } = await graciaDe(db, u.id);
   const results = todos.filter((r) => !exentos.has(r.requisito));
-  if (!todos.length && !['comida', 'envios', 'moto', 'carro'].includes(servicioId))
+  if (!todos.length && !['comida', 'envios', 'moto', 'carro', 'carga'].includes(servicioId))
     throw new ErrorDatos('Ese servicio no existe.', 'servicioId', 404);
   const [cumple, docsVeh, docsCond, kyc] = await Promise.all([
     db

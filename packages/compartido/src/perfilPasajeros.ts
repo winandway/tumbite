@@ -1,5 +1,6 @@
 import type { CategoriaCarro, ConfigDinamica, RequisitosCategoria, TarifaViaje } from './viajes';
 import { CIUDAD_PRUEBAS_EL_VIGIA } from './comidaVenezuela';
+import { TARIFA_CARGA_VENEZUELA } from './carga';
 
 /**
  * Divoox Moto por país (13 nov 2026, regla «cada país es su propio sistema»): una sola pieza dice,
@@ -373,6 +374,7 @@ export const TARIFA_CARRO_PERU: TarifaViaje = {
   velocidadKmh: 24,
 };
 
+// C-CARGA: Carga sale de su propia tarifa de partida (la pick-up y los factores de cada vehículo).
 const TARIFAS_DE_MERCADO = new Map<string, Readonly<Record<'moto' | 'carro', TarifaViaje>>>([
   ['VE', { moto: TARIFA_MOTO_VENEZUELA, carro: TARIFA_CARRO_VENEZUELA }],
   ['PE', { moto: TARIFA_MOTO_PERU, carro: TARIFA_CARRO_PERU }],
@@ -384,6 +386,8 @@ export function tarifaDeMercado(pais: string, servicio: string): TarifaViaje | n
   if (!delPais) return null;
   if (servicio === 'moto') return delPais.moto;
   if (servicio === 'carro') return delPais.carro;
+  // C-CARGA: Venezuela tiene tarifa de Carga de partida (ficha 2026-12-08, [INF]).
+  if (servicio === 'carga' && pais.toUpperCase() === 'VE') return { ...TARIFA_CARGA_VENEZUELA };
   return null;
 }
 

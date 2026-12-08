@@ -1111,6 +1111,7 @@ async function crearSalida(env: Env, db: D1Database, f: FilaRutina, s: Salida) {
       origen: ida ? origen : destino,
       destino: ida ? destino : origen,
       paradas: [],
+      ayudantes: 0,
     });
     await programarViaje(
       env,
