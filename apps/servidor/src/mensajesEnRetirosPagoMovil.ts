@@ -51,4 +51,8 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
     'You already have a withdrawal waiting for your Zone Manager. Once it’s paid you can request another.',
   ],
   ['Lo de tus regalos ya salió de tus ganancias.', 'Your gift earnings were already withdrawn.'],
+  [
+    'Tienes un retiro esperando a tu Gerente de Zona. Espera a que te lo pague para borrar tu cuenta.',
+    'You have a withdrawal waiting for your Zone Manager. Wait until it’s paid to delete your account.',
+  ],
 ];

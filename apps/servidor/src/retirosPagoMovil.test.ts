@@ -348,3 +348,32 @@ describe('C-RETIRO-SOLO-GANANCIAS: solo se retiran las ganancias', () => {
     expect(ok.estado, JSON.stringify(ok.datos)).toBe(201);
   });
 });
+
+describe('C-RETIRO-PAGO-MOVIL al borrar la cuenta', () => {
+  it('no se borra con un retiro por pagar; al borrarla se van sus datos y la captura del comprobante', async () => {
+    const m = await mundo();
+    const { a, c } = await listo(m);
+    const id = (await pedir(m, c.token, 2_000)).datos.retiro.id as string;
+    const borrar = () => m.e.m.llamar('DELETE', '/datos/cuentas/yo', undefined, c.token);
+    expect((await borrar()).estado).toBe(409);
+    const s = await subirCaptura(m, a.cookie, id);
+    const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s.datos.captura });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const ver = () => m.admin('GET', `retiros-pago-movil/${id}/captura`);
+    expect((await ver()).estado).toBe(200);
+    expect((await borrar()).estado).toBe(200);
+    expect((await ver()).estado).toBe(404);
+    const fila = await m.DB.prepare(
+      'SELECT banco, cedula, telefono, monto, estado FROM retiros_pago_movil WHERE id = ?',
+    )
+      .bind(id)
+      .first();
+    expect(fila).toMatchObject({
+      banco: '',
+      cedula: '',
+      telefono: '',
+      monto: 2_000,
+      estado: 'pagado',
+    });
+  });
+});

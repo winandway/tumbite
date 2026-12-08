@@ -10212,6 +10212,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - El pago del Gerente NO mueve `agente_libro`: si exigiera fondo podría frenarlo después de haber transferido. Su reembolso se ve en la lista del superadmin.
   - Estados Unidos sigue con Stripe Connect (`retiraConGerente = pais !== 'US'`).
   - Ningún «Marcar como pagado» sin captura, ni en el servidor ni en el panel.
+- **Borrar la cuenta (8 dic 2026, dictamen del auditor de tiendas).** Con un retiro pendiente, borrar la cuenta responde 409 «Tienes un retiro esperando a tu Gerente de Zona…» (el Gerente pudo haber transferido ya). Al borrar se van banco, cédula, teléfono y las capturas de `retiro-pm/<id>/`; quedan monto, fecha y estado para la contabilidad. La política de privacidad (8 dic) lo cuenta en los dos idiomas. Prueba «al borrar la cuenta» en `retirosPagoMovil.test.ts` y «C-RETIRO-PAGO-MOVIL · la política» en `legales.test.tsx`.
 
 ## C-RETIRO-SOLO-GANANCIAS · solo se retiran las ganancias de las carreras (7 dic 2026, Richard: «el bono de cinco dólares y el saldo promocional NUNCA se retiran… son para que los gaste en la app») — todos los países
 
