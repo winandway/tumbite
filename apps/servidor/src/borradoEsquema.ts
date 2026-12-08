@@ -140,6 +140,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   transiciones_ruta_flex: 'sin_persona',
   transiciones_viaje: 'sin_persona',
   verificacion_ia_gasto: 'sin_persona',
+  // C-FOTO-ES-VEHICULO: un contador por número interno del vehículo, sin foto ni dato de la persona.
+  vehiculo_fotos_frenadas: 'antifraude',
   vueltas_pruebas: 'sin_persona',
   vueltas_pruebas_rutas: 'sin_persona',
   zonas: 'sin_persona',
