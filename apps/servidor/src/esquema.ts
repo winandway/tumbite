@@ -5,6 +5,7 @@ import { rehacerFranquicias } from './esquemaTerritorio';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
 import { ESQUEMA_PEDIDOS } from './esquemaPedidos';
 import { ESQUEMA_AGENTES } from './esquemaAgentes';
+import { ESQUEMA_RETIROS_PAGO_MOVIL } from './esquemaRetirosPagoMovil';
 import {
   ESQUEMA_SALDO_CLIENTE,
   MOVIMIENTOS_DDL,
@@ -234,6 +235,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['vehiculo_documentos', 'placa_leida', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_clase', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_confianza', 'INTEGER'],
+  // C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior del vehículo.
+  ['vehiculo_documentos', 'ia_que', "TEXT NOT NULL DEFAULT ''"],
+  ['vehiculo_documentos', 'ia_confianza', 'INTEGER'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
@@ -875,6 +879,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_PEDIDOS,
     ...ESQUEMA_FLEX,
     ...ESQUEMA_AGENTES,
+    // C-RETIRO-PAGO-MOVIL: apartar y devolver el retiro que paga el Gerente de Zona.
+    ...ESQUEMA_RETIROS_PAGO_MOVIL,
     ...ESQUEMA_CUENTA_UNICA,
     // C-CONTRATO-FIRMA: lo firmado no se edita ni se borra.
     ...ESQUEMA_CONTRATOS,
@@ -944,6 +950,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_PEDIDOS,
         ESQUEMA_FLEX,
         ESQUEMA_AGENTES,
+        ESQUEMA_RETIROS_PAGO_MOVIL,
         ESQUEMA_CUENTA_UNICA,
         ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,

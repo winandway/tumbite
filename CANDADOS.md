@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-FOTO-ES-VEHICULO — la foto del vehículo tiene que mostrar el vehículo (7 dic 2026, todos los países)
+
+- **Qué se rompió:** un conductor de Puerto Ordaz subió como «foto de la moto» la captura de la tienda de apps y el equipo la aprobó. El frente, el lado y el interior del vehículo no pasaban por la IA (solo la placa y el título).
+- **Qué se hizo:** `mirarFotoVehiculo` (en `verificacionIa.ts`, mismo modelo, mismo tope diario y mismo permiso de la IA que la placa) dice qué muestra la foto: moto, carro, interior, placa, documento, pantalla u otra cosa. `subirDocumentoVehiculo` la mira ANTES de guardarla: si con seguridad (80 o más) NO es lo esperado, responde 422 con código `foto_no_es_vehiculo` y el motivo en palabras (en inglés para EE. UU.); la app Driver y Camila ya muestran ese mensaje. A la tercera vez (`FRENADAS_ANTES_DE_PASAR`, tabla `vehiculo_fotos_frenadas`) entra igual y queda en rojo para el equipo. Lo que vio se guarda en `vehiculo_documentos.ia_que` e `ia_confianza`, y la ficha del superadmin lo dice («Ve una captura o una pantalla, no el vehículo»).
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/fotoEsVehiculo.test.ts` y el bloque C-FOTO-ES-VEHICULO de `apps/panel/src/panel/KycSimple.test.tsx`.
+- **Qué NO tocar:** la IA nunca rechaza en definitiva ni tranca para siempre (C-VERIFICACION-IA): no quitar el paso a la tercera. Sin permiso de la IA, sin llave o con el tope gastado, la foto entra como siempre. Un vehículo viejo, oscuro o borroso que se reconoce NO se frena (lo dice el mensaje al modelo).
+
 ## C-CARGA-SE-VE · pick-up, van y camiones a la vista al pedir Moto o Carro (7 dic 2026, orden de Richard) — todos los países · Divoox, servidor y Docs
 
 - **Qué pedía Richard:** los camiones llegan después, pero tiene que verse que ese servicio viene.
@@ -10164,6 +10171,23 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo se comprueba:** `apps/servidor/src/clientesGerente.test.ts` (en rojo si se quita `permitido &&` de `ubicacionVisible`) y `apps/repartidor/src/grandes/permisoUbicacion.test.ts`.
 - **Qué NO tocar:** nunca mandar la ubicación de un miembro a su líder sin ese permiso; un dato nuevo que vea el líder se declara en `legales.ts` en el mismo cambio.
 
+## C-DINERO-REGALOS (7 dic 2026, Richard) — el equipo ve cuánto dinero de regalos hay sin pasar
+
+- Qué faltaba: la lista por conductor estaba al fondo de «Regalos Divoox», sin totales ni estado.
+- Qué se hizo: arriba de la pantalla, «Dinero de regalos» (sin pasar, pasado a saldo, pagado por pago móvil, en revisión, regalo de clientes sin usar) y la tabla justo debajo, primero quien tiene dinero sin pasar. Todos los países; las cuentas de prueba no suman.
+- Cómo comprobar: `SuperRegalosDivoox.test.tsx` y `saldoConductores.test.ts` (C-DINERO-REGALOS).
+- No tocar: los totales salen de la misma consulta de lo acreditado (`COBRADO_POR_DIVOOX`) que usa «Pasar a mi saldo».
+
+## C-PROMO-CARRERAS y C-REGALO-VIEJO-VENCE (7 dic 2026, Richard) — Venezuela
+
+- Pedido: desde el 12 dic, 5 carreras pagadas dan 5 USD, hasta el 31 dic y con tope; el regalo de bienvenida vence el 17.
+- Cómo quedó: `promoCarreras.ts`. Config `promo_carreras` (sin fila no corre nada), `bono_bienvenida_gracia_hasta` y `bono_bienvenida_saldo_vence`. Una vez por cuenta y por número, celular confirmado, solo viaje real sin regalo, tope en la misma sentencia. Panel: «Regalos Divoox», arriba.
+- No tocar: las apps publicadas muestran tal cual las frases de «falta» que manda el servidor; así la tarjeta cuenta las carreras sin compilar.
+- Cómo comprobar: `saldoLotes.test.ts` (C-PROMO-CARRERAS).
+
+- Camila sabe la promo por `promoParaCamila` (solo mientras corre y hay cupo; prueba en saldoLotes.test). No escribir fechas ni montos de la promo a mano en su conocimiento.
+- C-REGALO-VIEJO-VENCE no acorta el regalo de las cuentas con rol repartidor: ese regalo intacto pasa a su saldo de conductor (C-BONO-PASA-A-CONDUCTOR). No quitar esa condición.
+
 ## C-CANCELACION-TIEMPO-Y-DISTANCIA · El conductor cobra su tiempo y su distancia, y el aviso le dice cuánto (7 dic 2026, Richard: «que la aplicación sepa cuánto rodó, a dónde fue, si los minutos pasaron… hacer justicia») — todos los países
 
 - **Qué pasó:** en Guayana, Raúl aceptó una carrera de Moto de 2,43 a 4,96 km, manejó 14 minutos hasta la recogida y la pasajera canceló. El sistema le acreditó 1,00 (el tope era el mínimo de la ciudad) y se lo cobró a ella de su Saldo Divoox, pero la pantalla roja le dijo «Esta carrera ya no es tuya, no vayas» sin hablar de pago, y el aviso «Te acreditamos» salió aparte y no lo vio. Él entendió que no le pagaron.
@@ -10200,3 +10224,31 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** Pieza única `packages/compartido/src/cierresViaje.ts` (causa y texto); el servidor manda `cierre` en cada viaje y la ruta `GET /admin/pedidos/cierres` (resumen por causa, con alcance); el panel tiene Vivos · Completados · Cancelados · Todos y el resumen «Qué pasó con los viajes» (`ResumenCierres.tsx`). «Cerrados» sigue valiendo en el servidor para filtros guardados viejos.
 - **Cómo comprobar.** `cancelacionJusta.test.ts` («qué pasó con cada viaje»), `packages/compartido/src/cierresViaje.test.ts`, `apps/panel/src/panel/resumenCierres.test.tsx`.
 - **Qué NO tocar.** «No se presentó» queda como `terminada` en la operación: Completados filtra por el estado del viaje (`terminado`), nunca por el estado general.
+
+## C-RETIRO-PAGO-MOVIL · el retiro por pago móvil lo paga el Gerente de Zona, con captura, una sola vez (7 dic 2026, orden de Richard) — Venezuela y todo país sin retiro por Stripe
+
+- **Qué se pidió.** En un país sin Stripe, «Retirar a mi banco» de Driver no servía. Ahora abre banco, cédula y celular (se guardan para la próxima) y el monto; el saldo queda apartado y el Gerente de Zona de su zona transfiere en 24 a 72 horas.
+- **Qué se hizo.**
+  - Tabla `retiros_pago_movil` (`schema.sql`) con disparadores en `esquemaRetirosPagoMovil.ts`: al crear, aparta el monto en `movimientos` (`mov-rpm-<id>`); al anular, lo devuelve una sola vez (`mov-rpm-dev-<id>`); lo pagado no cambia más (monto, captura, Gerente, conductor) y nada sale de `pagado` o `anulado`.
+  - Servidor `retirosPagoMovil.ts` + `rutas/retirosPagoMovil.ts`: Driver (`/datos/repartidor/retiro-pago-movil`), Gerente (`/datos/agent/withdrawals`, captura obligatoria guardada en `retiro-pm/<id>/`) y equipo (`/datos/admin/retiros-pago-movil`, anular con motivo). Aviso «Tu retiro fue pagado» al celular.
+  - Driver: `apps/repartidor/src/retiroPagoMovil/`, dentro de la billetera cuando el servidor manda `retiroPorGerente`.
+  - Panel del Gerente: pestaña «Retiros» (`apps/panel/src/agente/Retiros.tsx`), con dólares y bolívares a la tasa del día y datos para copiar; sin captura, «Marcar como pagado» no se habilita y lo dice.
+  - Superadmin: «Retiros por pago móvil» (`SuperRetirosPagoMovil.tsx`), todos con su captura; lo que pasa de 72 horas sin pagar sale en rojo.
+  - Salud: pieza `retirosPagoMovil` del canario (disparadores vivos, cada retiro con su apartado y su devolución).
+- **Doble retiro.** Índice único parcial `retiros_pago_movil_vivo` (un solo pendiente por conductor) y la condición de ganancias dentro del mismo `INSERT … SELECT`.
+- **Doble pago.** `UPDATE … WHERE estado='pendiente'` + disparadores de transición y de lo pagado fijo. Si el Gerente toca dos veces, la segunda dice «Ese retiro ya se pagó. No transfieras otra vez.».
+- **Cómo comprobar.** `apps/servidor/src/retirosPagoMovil.test.ts` (rojo comprobado en cuatro casos: sin la condición de ganancias, pagar sin exigir pendiente, sin comprobar la captura, sin el índice único), `apps/panel/src/agente/Retiros.test.tsx` (rojo si el botón se habilita sin captura), `apps/repartidor/src/retiroPagoMovil/logica.test.ts`.
+- **Qué NO tocar.**
+  - El conductor NO cancela su retiro (el Gerente pudo haber transferido ya): solo el equipo anula, con motivo.
+  - El pago del Gerente NO mueve `agente_libro`: si exigiera fondo podría frenarlo después de haber transferido. Su reembolso se ve en la lista del superadmin.
+  - Estados Unidos sigue con Stripe Connect (`retiraConGerente = pais !== 'US'`).
+  - Ningún «Marcar como pagado» sin captura, ni en el servidor ni en el panel.
+- **Borrar la cuenta (8 dic 2026, dictamen del auditor de tiendas).** Con un retiro pendiente, borrar la cuenta responde 409 «Tienes un retiro esperando a tu Gerente de Zona…» (el Gerente pudo haber transferido ya). Al borrar se van banco, cédula, teléfono y las capturas de `retiro-pm/<id>/`; quedan monto, fecha y estado para la contabilidad. La política de privacidad (8 dic) lo cuenta en los dos idiomas. Prueba «al borrar la cuenta» en `retirosPagoMovil.test.ts` y «C-RETIRO-PAGO-MOVIL · la política» en `legales.test.tsx`.
+
+## C-RETIRO-SOLO-GANANCIAS · solo se retiran las ganancias de las carreras (7 dic 2026, Richard: «el bono de cinco dólares y el saldo promocional NUNCA se retiran… son para que los gaste en la app») — todos los países
+
+- **Qué se hizo.** Pieza única `apps/servidor/src/retirable.ts` (`sqlRetirable`): lo que sale de Divoox es la suma de `movimientos` ya cobrados menos los premios de Rewards (referencia `premio:`). El bono de bienvenida y el saldo promocional viven en el saldo prepago (`cargas_saldo_conductor`, `libro`) y nunca entran. Lo que el cliente pagó con su regalo (concepto `regalo`) sí se retira. La usan los tres caminos de salida: retiro por pago móvil, cobro con clave en la oficina del Gerente (`agentes.ts`) y retiro por Stripe (`retiros.ts`).
+- **«Pasar a mi saldo»** (los regalos de pasajeros al saldo para comisiones) ya existía; ahora además comprueba, en la misma sentencia, que lo pasado sigue en sus ganancias: dos toques a la vez, o un retiro al mismo tiempo, no usan dos veces el mismo dinero.
+- **Driver.** El retiro dice «En proceso» mientras espera; «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave que ya existía (también «En proceso» hasta cobrarlo).
+- **Cómo comprobar.** `retirosPagoMovil.test.ts` («el bono, el saldo promocional y los premios no salen» y «tampoco en el cobro en la oficina»), en rojo si se quita la resta de los premios de `retirable.ts`.
+- **Qué NO tocar.** Ningún camino de retiro con su propia suma de ganancias: todos pasan por `sqlRetirable`.

@@ -1585,11 +1585,25 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   placa_leida TEXT NOT NULL DEFAULT '',
   placa_clase TEXT NOT NULL DEFAULT '',
   placa_confianza INTEGER,
+  -- C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior (moto, carro,
+  -- interior, pantalla, otra_cosa…) y qué tan segura está. '' = no se miró.
+  ia_que TEXT NOT NULL DEFAULT '',
+  ia_confianza INTEGER,
   revisado_por TEXT REFERENCES usuarios(id),
   revisado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS vehiculo_documentos_vehiculo ON vehiculo_documentos(vehiculo_id, tipo, estado);
+-- C-FOTO-ES-VEHICULO (7 dic 2026): cuántas veces la IA no dejó entrar una foto del vehículo porque
+-- con seguridad no lo mostraba (una captura de la tienda, otra cosa). A la tercera entra igual, en rojo.
+CREATE TABLE IF NOT EXISTS vehiculo_fotos_frenadas (
+  vehiculo_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 0,
+  ultima_que TEXT NOT NULL DEFAULT '',
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (vehiculo_id, tipo)
+);
 -- vehiculo_documentos_vence: retirado el 26 nov 2026 (C-INDICES-SIN-USO; ninguna consulta lo usa, ver apps/servidor/src/indicesRetirados.ts).
 -- Un documento nuevo del mismo tipo reemplaza al anterior (queda el historial, no se borra).
 CREATE TRIGGER IF NOT EXISTS vehiculo_documentos_reemplaza
@@ -5762,6 +5776,37 @@ CREATE TABLE IF NOT EXISTS cobros_efectivo (
 -- Uno vivo a la vez por conductor, y un código vivo no se repite.
 CREATE UNIQUE INDEX IF NOT EXISTS cobros_efectivo_vivo ON cobros_efectivo(conductor_id) WHERE estado = 'activo';
 CREATE UNIQUE INDEX IF NOT EXISTS cobros_efectivo_codigo ON cobros_efectivo(codigo) WHERE estado = 'activo';
+
+-- C-RETIRO-PAGO-MOVIL (7 dic 2026): el retiro de ganancias que paga el Gerente de Zona por pago
+-- móvil, en los países sin retiro por Stripe (hoy Venezuela). Centavos enteros de la moneda de la
+-- billetera. Los disparadores (apartar, devolver, lo cerrado no cambia) viven en
+-- esquemaRetirosPagoMovil.ts. Pagado exige quién, la captura y la hora.
+CREATE TABLE IF NOT EXISTS retiros_pago_movil (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  banco TEXT NOT NULL,
+  cedula TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'pagado', 'anulado')),
+  agente_id TEXT,
+  captura TEXT,
+  referencia TEXT NOT NULL DEFAULT '',
+  pago_tasa REAL,
+  pago_monto_local INTEGER,
+  motivo TEXT NOT NULL DEFAULT '',
+  pagado_en TEXT,
+  cerrado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (estado <> 'pagado' OR (agente_id IS NOT NULL AND captura IS NOT NULL AND pagado_en IS NOT NULL))
+);
+-- Uno por pagar a la vez por conductor: dos toques nunca apartan dos veces.
+CREATE UNIQUE INDEX IF NOT EXISTS retiros_pago_movil_vivo ON retiros_pago_movil(conductor_id) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_zona ON retiros_pago_movil(zona_id, estado, creado_en);
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_conductor ON retiros_pago_movil(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_conductor ON cobros_efectivo(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_agente ON cobros_efectivo(agente_id, pagado_en) WHERE estado = 'pagado';
 

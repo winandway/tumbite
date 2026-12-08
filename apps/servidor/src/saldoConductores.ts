@@ -3,6 +3,7 @@ import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { nuevoId } from './cripto';
 import { ErrorDatos } from './validar';
+import { sqlGanancias } from './retirable';
 import { paisDeZona } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
 import { type CorteBono, bonoCerradoPara, corteBono, motivoFinBono } from './finBono';
@@ -611,7 +612,14 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
     throw new ErrorDatos('No tienes regalos por pasar a tu saldo.', undefined, 409);
   const cuenta = await cuentaDeConductor(db, conductorId);
   const id = nuevoId();
-  const m = pendiente.monto;
+  // C-RETIRO-SOLO-GANANCIAS: lo de los regalos está en sus ganancias; si ya lo retiró (pago móvil o
+  // cobro en la oficina), no se pasa otra vez al saldo. Nunca más de lo que queda en ganancias.
+  const g = await db
+    .prepare(`SELECT ${sqlGanancias('?1')} AS ganancias`)
+    .bind(conductorId)
+    .first<{ ganancias: number }>();
+  const m = Math.min(pendiente.monto, Math.max(0, Number(g?.ganancias ?? 0)));
+  if (m <= 0) throw new ErrorDatos('Lo de tus regalos ya salió de tus ganancias.', undefined, 409);
   // C-SALDO-CLIENTE: lo acreditado suma los regalos por código Y lo cubierto por el Saldo Divoox.
   // La carga nace SOLO si lo acreditado menos lo ya pagado o pasado sigue cubriendo el monto: dos
   // toques a la vez no pasan dos veces lo mismo.
@@ -621,7 +629,8 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, autor_id)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'regalo_a_saldo', 'Regalos de pasajeros pasados al saldo', ?2
           WHERE (SELECT COALESCE(SUM(monto), 0) FROM (${COBRADO_POR_DIVOOX}) WHERE conductor_id = ?2 AND moneda = ?5)
-              - (SELECT COALESCE(SUM(monto), 0) FROM pagos_regalo_conductor WHERE conductor_id = ?2 AND moneda = ?5) >= ?6`,
+              - (SELECT COALESCE(SUM(monto), 0) FROM pagos_regalo_conductor WHERE conductor_id = ?2 AND moneda = ?5) >= ?6
+            AND ${sqlGanancias('?2')} >= ?6`,
       )
       .bind(id, conductorId, cuenta.zonaId, pendiente.pais, pendiente.moneda, m),
     db
@@ -655,7 +664,7 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
   if (!mov?.meta.changes)
     throw new ErrorDatos('No tienes regalos por pasar a tu saldo.', undefined, 409);
   return {
-    monto: pendiente.monto,
+    monto: m,
     moneda: pendiente.moneda,
     saldo: await saldoLibro(db, conductorId, 'prepago', pendiente.pais, pendiente.moneda),
   };

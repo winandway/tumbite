@@ -137,6 +137,8 @@ import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
+import { retirosPagoMovil } from './rutas/retirosPagoMovil';
+import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
 import { saludRegalos } from './regalosDivoox';
 import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
@@ -574,6 +576,14 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: agentes', e);
       return 'error' as const;
     });
+  // C-RETIRO-PAGO-MOVIL: los disparadores puestos y cada retiro con su apartado (y su devolución).
+  if (c.env.DB)
+    piezas.retirosPagoMovil = await saludRetirosPagoMovil(c.env.DB, presentes).catch(
+      (e: unknown) => {
+        console.error('salud: retiros por pago móvil', e);
+        return 'error' as const;
+      },
+    );
   // C-CONNECT-UN-INTENTO: si Stripe rechazó una cuenta conectada, el freno queda a la vista.
   if (c.env.DB)
     piezas.connect = await saludConnect(c.env, c.env.DB).catch((e: unknown) => {
@@ -1170,6 +1180,8 @@ app.route('/datos', saldoClientes);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
+// C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
+app.route('/datos', retirosPagoMovil);
 app.route('/datos', direcciones);
 app.route('/datos', fotoPuerta);
 app.route('/datos', videosAyuda);

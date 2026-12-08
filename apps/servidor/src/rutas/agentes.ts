@@ -111,7 +111,7 @@ const sitio = (c: C) => {
 };
 
 /** La sesión del agente: verificada, sin vencer, usada hace poco y con la cuenta activa. */
-async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
+export async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
   const token = tokenAgente(c);
   const db = base(c);
   if (!token) throw new ErrorDatos('Tu sesión terminó. Vuelve a entrar.', undefined, 401);

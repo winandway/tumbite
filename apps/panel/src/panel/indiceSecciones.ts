@@ -277,6 +277,10 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['saldo divoox', 'saldo de clientes', 'carrera de regalo', 'recarga de regalo', 'prepago'],
     en: ['divoox balance', 'customer balance', 'gift ride', 'gift top-up', 'prepaid'],
   },
+  'mobile-payouts': {
+    es: ['retiros', 'pago móvil', 'retiros por pagar', 'captura', 'gerente de zona paga'],
+    en: ['payouts', 'mobile payment', 'withdrawals', 'screenshot', 'zone manager pays'],
+  },
   agents: {
     es: ['gerente de zona saldo', 'vender saldo', 'pagar en efectivo', 'tasa del día', 'agentes'],
     en: ['zone manager balance', 'sell balance', 'cash payouts', 'exchange rate', 'agents'],

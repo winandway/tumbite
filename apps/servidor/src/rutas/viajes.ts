@@ -1,3 +1,4 @@
+import { contarViajePromo } from '../promoCarreras';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { guardarError } from '../errores';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
@@ -1047,6 +1048,8 @@ viajes.post(
       // C-SALDO-FIDELIDAD: el viaje real cuenta para el regalo por viajes de su ciudad (si está
       // encendido; nace apagado). Nunca frena el cierre.
       await contarViajeFidelidad(c.env, db, { operacionId: id, conductorId: u.id });
+      // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
+      await contarViajePromo(c.env, db, { operacionId: id, conductorId: u.id });
       // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.

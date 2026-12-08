@@ -2,6 +2,7 @@ import { cuantosHay } from './canarioLecturas';
 import type { Env } from './env';
 import { SOLO_LO_COBRADO } from './liquidaciones';
 import { nuevoId } from './cripto';
+import { sqlRetirable } from './retirable';
 import { ErrorStripe, type Stripe } from './stripe';
 
 /**
@@ -64,10 +65,10 @@ export async function pedirRetiro(
   const r = await db
     .prepare(
       `INSERT INTO retiros (id, usuario_id, stripe_cuenta, monto_centavos)
-       SELECT ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(monto), 0) FROM movimientos
-         WHERE usuario_id = ? AND ${SOLO_LO_COBRADO}) >= ?`,
+       SELECT ?1, ?2, ?3, ?4 WHERE ${sqlRetirable('?2')} >= ?4`,
     )
-    .bind(id, usuarioId, stripeCuenta, monto, usuarioId, monto)
+    // C-RETIRO-SOLO-GANANCIAS: los premios y el saldo promocional no salen al banco.
+    .bind(id, usuarioId, stripeCuenta, monto)
     .run();
   return r.meta.changes ? id : null;
 }

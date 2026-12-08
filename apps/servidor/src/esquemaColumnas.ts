@@ -997,9 +997,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "placa_leida",
     "placa_clase",
     "placa_confianza",
+    "ia_que",
+    "ia_confianza",
     "revisado_por",
     "revisado_en",
     "creado_en"
+  ],
+  "vehiculo_fotos_frenadas": [
+    "vehiculo_id",
+    "tipo",
+    "veces",
+    "ultima_que",
+    "actualizado_en"
   ],
   "vehiculo_revisiones": [
     "id",
@@ -3793,6 +3802,27 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "expira_en",
     "agente_id",
+    "pagado_en",
+    "cerrado_en",
+    "creado_en"
+  ],
+  "retiros_pago_movil": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "pais",
+    "moneda",
+    "monto",
+    "banco",
+    "cedula",
+    "telefono",
+    "estado",
+    "agente_id",
+    "captura",
+    "referencia",
+    "pago_tasa",
+    "pago_monto_local",
+    "motivo",
     "pagado_en",
     "cerrado_en",
     "creado_en"
