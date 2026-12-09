@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CODIGO-CANALES-TIEMPO · la prueba de «WhatsApp apagado» no se cae por una máquina lenta (9 dic 2026) — todos los países · servidor (solo pruebas)
+
+- **Qué se rompió:** el verify de main del 9 dic (corrida 48241745677, commit 772da32a96, el tabulador) quedó en rojo con «Test timed out in 5000ms» en `codigoCanales.test.ts` > «apagado (o sin credenciales)…». Esa corrida tardó 40 minutos; el mismo código pasó verde en c378de2.
+- **Causa real:** la prueba arma tres mundos y dos cuentas; en local tarda ~1,2 s, y en una máquina de la nube cuatro veces más lenta pasa de los 5 s por defecto. No es un fallo del código de canales.
+- **Qué se hizo:** esa prueba lleva su propio límite de 20 s.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/codigoCanales.test.ts --testTimeout=1000`: sin el límite propio falla por tiempo; con él pasan las 22.
+- **Qué NO tocar:** no quitar el `20_000` de esa prueba; si otra prueba de este archivo crece igual, darle su propio límite en vez de subir el global.
+
 ## C-TABULADOR-SECTORES · el tabulador de la ciudad cobra exacto por sector, de ida y de vuelta (8 dic 2026, orden de Richard) — Venezuela (Ciudad Guayana y Upata; la pieza sirve para todos los países) · compartido, servidor y panel del superadmin
 
 - **Qué pasaba:** los conductores de Guayana decían que la app «no está sectorizada». El tabulador viejo solo cobraba el menor entre la tabla y la tarifa por km (El Roble salía 3,25 en moto cuando el equipo cobra 5,00), los viajes de vuelta usaban precios viejos, varios sectores no existían (Las casitas, Villa Aponguao, Upata) y Las Américas tenía el punto en San Félix.
