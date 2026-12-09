@@ -1,0 +1,100 @@
+[
+  {
+    "estado": "Carabobo",
+    "ciudad": "Valencia",
+    "municipio": "Valencia",
+    "habitantes_estimados": 950000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Naguanagua",
+    "municipio": "Naguanagua",
+    "habitantes_estimados": 200000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "San Diego",
+    "municipio": "San Diego",
+    "habitantes_estimados": 120000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Los Guayos",
+    "municipio": "Los Guayos",
+    "habitantes_estimados": 190000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Tocuyito",
+    "municipio": "Libertador",
+    "habitantes_estimados": 220000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Guacara",
+    "municipio": "Guacara",
+    "habitantes_estimados": 220000,
+    "prioridad": 2
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "San Joaquín",
+    "municipio": "San Joaquín",
+    "habitantes_estimados": 85000,
+    "prioridad": 2
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Mariara",
+    "municipio": "Diego Ibarra",
+    "habitantes_estimados": 127500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Güigüe",
+    "municipio": "Carlos Arvelo",
+    "habitantes_estimados": 170000,
+    "prioridad": 2
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Puerto Cabello",
+    "municipio": "Puerto Cabello",
+    "habitantes_estimados": 220000,
+    "prioridad": 3
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Morón",
+    "municipio": "Juan José Mora",
+    "habitantes_estimados": 80000,
+    "prioridad": 3
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Bejuma",
+    "municipio": "Bejuma",
+    "habitantes_estimados": 55000,
+    "prioridad": 3
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Montalbán",
+    "municipio": "Montalbán",
+    "habitantes_estimados": 27500,
+    "prioridad": 3
+  },
+  {
+    "estado": "Carabobo",
+    "ciudad": "Miranda",
+    "municipio": "Miranda",
+    "habitantes_estimados": 32500,
+    "prioridad": 3
+  }
+]

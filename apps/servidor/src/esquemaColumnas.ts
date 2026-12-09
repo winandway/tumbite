@@ -4547,6 +4547,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "ciudades_catalogo": [
+    "id",
+    "pais",
+    "estado_codigo",
+    "estado",
+    "ciudad",
+    "municipio",
+    "habitantes",
+    "prioridad",
+    "eje",
+    "zona_id",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "cuentas_trabadas": [
     "id",
     "conductor_id",

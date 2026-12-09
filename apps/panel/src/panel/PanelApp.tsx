@@ -111,6 +111,7 @@ import { AlarmaPanico } from './AlarmaPanico';
 import { SuperViajesFijos } from './SuperViajesFijos';
 import { SuperViaje } from './SuperViaje';
 import { SuperEmbudo } from './SuperEmbudo';
+import { CiudadesMunicipios } from './CiudadesMunicipios';
 import { SuperEsperaCiudad } from './SuperEsperaCiudad';
 import { SuperConfiguracion } from './SuperConfiguracion';
 import { ProveedorHorario } from './horario';
@@ -271,6 +272,7 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/signups') return <SuperEmbudo idioma={idioma} />;
   // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
   if (sub === '/city-waitlist') return <SuperEsperaCiudad base={base} idioma={idioma} />;
+  if (sub === '/cities-catalog') return <CiudadesMunicipios base={base} idioma={idioma} />;
   if (sub === '/marketing') return <Marketing idioma={idioma} />;
   if (sub === '/flexfinance') return <SuperFinanzas base={base} idioma={idioma} empresaId={null} />;
   if (sub === '/drivers') return <SuperRepartidores base={base} idioma={idioma} />;

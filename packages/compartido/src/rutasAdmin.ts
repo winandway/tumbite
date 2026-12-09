@@ -564,6 +564,13 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CIUDAD-PILOTO: qué ciudades están en modo piloto (lista corta) y encenderlo o apagarlo.
   'GET /admin/ciudades/piloto': LIBRE,
   'PUT /admin/viajes/ciudades/:id/piloto': 'viajes.configurar',
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades con su penetración (números, sin personas) y su
+  // carga (importar el JSON, agregar, editar y quitar una ciudad).
+  'GET /admin/ciudades-catalogo': 'monitoreo.ver',
+  'POST /admin/ciudades-catalogo/importar': 'config.editar',
+  'POST /admin/ciudades-catalogo': 'config.editar',
+  'PUT /admin/ciudades-catalogo/:id': 'config.editar',
+  'DELETE /admin/ciudades-catalogo/:id': 'config.editar',
   'PUT /admin/zonas': 'config.editar',
   'PATCH /admin/zonas/:id': 'config.editar',
   'GET /admin/zonas/:id/areas': 'config.ver',
@@ -1206,6 +1213,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/ciudades': PROPIO,
   'GET /admin/ciudades/piloto': PROPIO,
   'PUT /admin/viajes/ciudades/:id/piloto': CONFIG,
+  // C-CIUDADES-MUNICIPIOS: la tabla filtra por los países y zonas de quien mira (en la consulta); la
+  // carga del catálogo es configuración (sin personas) y exige alcance total por dentro.
+  'GET /admin/ciudades-catalogo': CONSULTA,
+  'POST /admin/ciudades-catalogo/importar': CONFIG,
+  'POST /admin/ciudades-catalogo': CONFIG,
+  'PUT /admin/ciudades-catalogo/:id': CONFIG,
+  'DELETE /admin/ciudades-catalogo/:id': CONFIG,
   'PUT /admin/zonas': CONFIG,
   'PATCH /admin/zonas/:id': CONFIG,
   'GET /admin/zonas/:id/areas': CONFIG,

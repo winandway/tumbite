@@ -23,6 +23,7 @@ import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
+import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
@@ -4158,6 +4159,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(enVivo),
         // C-OPERACION-CIUDAD: la flota de una ciudad ahora y quién no recibe avisos.
         de(operacionCiudad),
+        // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades y la penetración por municipio.
+        de(ciudadesMunicipios),
         // C-CUENTAS-TRABADAS: quién puede trabajar y no trabaja, con el motivo y su arreglo.
         de(cuentasTrabadas),
       ],

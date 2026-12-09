@@ -118,6 +118,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   servicios_zona: 'sin_persona',
   // C-CIUDAD-PILOTO: el modo piloto de una ciudad (quién lo encendió es trabajo del equipo).
   ciudades_piloto: 'equipo',
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades lo carga el equipo (sin datos de personas).
+  ciudades_catalogo: 'equipo',
   simulador_sesiones: 'sin_persona',
   tareas_programadas: 'sin_persona',
   // C-PRECIO-ZONA: precios fijos de la zona (configuración de la ciudad, la escribe el equipo).

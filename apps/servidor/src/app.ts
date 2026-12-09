@@ -1,5 +1,6 @@
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
+import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
 import { saludTabuladorVigia } from './semillaTabuladorVigia';
 import { disparadoresPresentes } from './canarioLecturas';
 import { presupuestoVueltaPruebas, saludVueltasPruebas } from './vueltaPruebas';
@@ -1075,6 +1076,8 @@ app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);
 // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la cuenta y la lista de espera por ciudad.
 app.route('/datos', lugarCuenta);
+// C-CIUDADES-MUNICIPIOS: el catálogo de ciudades, su penetración y la tabla del Gerente de Zona.
+app.route('/datos', ciudadesCatalogoRutas);
 app.route('/datos', activacion);
 app.route('/datos', negocioKyc);
 app.route('/datos', perfilTienda);

@@ -10264,6 +10264,131 @@ body.modo-tableta .cabecera {
 .agente-en-mano.bajo {
   border-color: #c20a1a;
 }
+/* C-CIUDADES-MUNICIPIOS: la tabla de penetración por ciudad y municipio (superadmin y Gerente). */
+.tabla-penetracion {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 960px;
+}
+.tabla-penetracion th,
+.tabla-penetracion td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e6e6e6;
+  white-space: nowrap;
+}
+.tabla-penetracion .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tabla-penetracion tfoot th {
+  border-top: 2px solid #101010;
+  border-bottom: none;
+}
+.prioridad-ciudad {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid #d0d3d8;
+  color: #101010;
+  background: #fff;
+}
+.prioridad-ciudad.p1 {
+  border-color: #101010;
+  background: #101010;
+  color: #fff;
+}
+.prioridad-ciudad.p3 {
+  color: #666b73;
+}
+.agente-ciudades {
+  margin-top: 24px;
+}
+.agente-ciudades .tabla-ancha {
+  overflow-x: auto;
+}
+.filtro-lugar select {
+  min-width: 150px;
+}
+
+/* C-CIUDADES-MUNICIPIOS: segmentar campañas (suma por eje, filtros y orden de la tabla). */
+.ejes-penetracion h3 {
+  margin: 4px 0 8px;
+  font-size: 0.95rem;
+}
+.ejes-penetracion ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.ejes-penetracion button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #fff;
+  color: #101010;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.ejes-penetracion button.activo {
+  background: #101010;
+  color: #fff;
+}
+.ejes-penetracion button span {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ejes-penetracion button small {
+  color: inherit;
+  opacity: 0.75;
+}
+.filtros-penetracion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.filtros-penetracion select {
+  min-width: 190px;
+}
+.orden-columna {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+.orden-columna:hover,
+.orden-columna:focus-visible {
+  color: #101010;
+  text-decoration: underline;
+}
+.tabla-penetracion .estado-ciudad {
+  display: block;
+  color: #666b73;
+  font-size: 0.78rem;
+}
+.penetracion > .tabla-ancha {
+  margin-top: 4px;
+}
+
 /* C-CUENTAS-TRABADAS: una tarjeta por conductor (quién, el motivo con su arreglo, los botones). */
 .trabadas-lista {
   list-style: none;

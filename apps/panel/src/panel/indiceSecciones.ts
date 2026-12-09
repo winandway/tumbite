@@ -291,6 +291,22 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
     en: ['waitlist by city', 'waiting', 'cities', 'where to open', 'no zone', 'state', 'county'],
   },
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades y su penetración.
+  'cities-catalog': {
+    es: [
+      'ciudades',
+      'municipios',
+      'municipio',
+      'habitantes',
+      'penetración',
+      'población',
+      'aragua',
+      'carabobo',
+      'importar ciudades',
+      'catálogo de ciudades',
+    ],
+    en: ['cities', 'municipalities', 'population', 'penetration', 'import cities', 'city catalog'],
+  },
   'driver-balance': {
     es: ['saldo', 'recargas', 'recargar', 'billetera', 'ganancias de conductores', 'prepago'],
     en: ['balance', 'top-ups', 'top up', 'wallet', 'driver earnings', 'prepaid'],

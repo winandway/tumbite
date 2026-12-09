@@ -10,6 +10,7 @@ import {
   Building,
   Building2,
   ChartColumn,
+  ChartPie,
   Filter,
   ClipboardCheck,
   FileUp,
@@ -131,6 +132,8 @@ export const ICONOS_MENU = {
   campaign: Rocket,
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad.
   'city-waitlist': MapPin,
+  // C-CIUDADES-MUNICIPIOS: las ciudades con su penetración.
+  'cities-catalog': ChartPie,
   team: UserCog,
   pilot: FlaskConical,
   'test-city': Building,
@@ -368,6 +371,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.
       'zone-manager-applications',
       'signups',
+      // C-CIUDADES-MUNICIPIOS (8 dic 2026): la penetración por ciudad y municipio se mira a diario
+      // durante la apertura de Aragua: justo debajo del Embudo de registro.
+      'cities-catalog',
       'city-waitlist',
     ],
   ],
