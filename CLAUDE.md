@@ -331,12 +331,25 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 - Toda función nueva visible **para clientes y terceros** lleva su guía en `/docs` (`apps/panel/src/sitio/docs/guias.ts`), en español e inglés, para el público (cliente, restaurante, repartidor, vendedor, empresa), con capturas en `apps/panel/public/docs/`. Nada técnico ni privado (nunca la dirección del superadmin). Lo del superadmin lleva su guía en la ayuda interna «?», no aquí (regla de arriba).
 
 ## REGLA ESTRICTA (Richard, 1 dic 2026): todo cambio de una app va a la tienda EL MISMO DÍA
+
 - Lo que se haga en Driver, Divoox o Merchant se compila y se manda a revisión de la tienda de inmediato, el mismo día, con el APTO del auditor-tiendas. No se espera a «probarla afuera» ni a que Richard lo pida.
 - Publicar solo la web NO cierra un trabajo de app: el reporte de «hecho» lleva la versión subida a la tienda.
 - Si hay una versión en revisión, no se cancela (C-PLAY-NO-CANCELAR): la siguiente queda lista y se sube al salir.
 - Origen: el 1 dic, Heriberto, reunido con su equipo en pleno lanzamiento, no veía «Mi equipo»: estaba en la web desde el 30 nov y la app de Play era vieja.
 
+## A MAIN SE SUBE EN TRENES (REGLA PRINCIPAL, Richard, 9 dic 2026)
+
+> Sus palabras: _«que de ahora en adelante sea como un recordatorio y una regla que no podemos violentar jamás… excepto de que llegue en el futuro a salir algo más rápido… vamos a trabajar con todo lo que sea más rápido»_.
+
+- **Ninguna rama entra sola a main.** Las ramas listas (verdes en su vista previa) se juntan en una rama de tren (`fase-tren-<fecha>`), mezcladas sobre la punta de main. El tren corre UNA verificación completa (pruebas, candados visuales, e2e) y entra de un solo empuje.
+- **Si una rama rompe el tren, se saca solo esa** y el resto vuelve a probarse junto y sigue. La que salió se arregla en su rama y va en el próximo tren. Un fallo nunca frena a los demás.
+- Lleva el tren una sola sesión, la de la fila de main. Las demás dejan su rama al día con main, en verde, y le avisan. Nadie empuja a main por su cuenta.
+- Las emergencias (algo roto que afecta usuarios o dinero AHORA) pueden ir solas, con aviso a Gerencia.
+- Por qué: la noche del 8 al 9 de diciembre se subió una rama a la vez. Tres rojos dentro de main costaron unas tres horas, y lo prometido para la mañana no llegó.
+- **Solo cambia si aparece algo MÁS rápido y seguro** (por ejemplo, la cola de fusión de GitHub). Se prueba, se mide el antes y el después, y esta regla se actualiza con el método nuevo.
+
 ## REGLA (Gerencia, 2 dic 2026): turno de main y verificación de la rama antes de subir
+
 - Una sola sesión sube a main a la vez: se pide turno a Gerencia y se sube en un solo empuje. Las subidas simultáneas se cancelan la verificación unas a otras y frenan a todos.
 - Antes de subir a main, la rama tiene que pasar su verificación COMPLETA en la nube (pruebas de la rama o vista previa), no solo las pruebas de los archivos tocados: hay candados que recorren todo el esquema, todas las rutas y todos los textos.
 - Nunca se salta la compuerta local (--no-verify). Si main está en rojo por otra sesión, se espera su arreglo.
