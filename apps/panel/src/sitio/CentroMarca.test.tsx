@@ -101,14 +101,10 @@ describe('C-CENTRO-MARCA', () => {
         for (const v of ['claro', 'oscuro'])
           for (const f of ['.svg', '.png', '-transparente.png'])
             expect(enlaces).toContain(`/media/marca/divoox-qr-${id}-${v}${f}`);
-        expect(seccion.querySelector(`img[src="/marca/qr-${id}.svg"]`)).not.toBeNull();
-        const vista = readFileSync(
-          join(__dirname, '..', '..', 'public', 'marca', `qr-${id}.svg`),
-          'utf8',
-        );
-        expect(vista).toContain(
-          'https://play.google.com/store/apps/details?id=com.windoce.tumbite',
-        );
+        // La vista previa es el mismo SVG del almacén: nada de QR en el paquete (C-PAQUETE-DIETA).
+        expect(
+          seccion.querySelector(`img[src="/media/marca/divoox-qr-${id}-claro.svg"]`),
+        ).not.toBeNull();
       }
       expect(enlaces).toContain('/media/marca/divoox-qr-apps.zip');
       for (const e of enlaces) expect(KIT).toContain(e.replace('/media/marca/', ''));

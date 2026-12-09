@@ -431,7 +431,7 @@ export function CentroMarca({ idioma }: { idioma: Idioma }) {
                 <li key={q.id}>
                   <div className="marca-vista marca-vista-qr">
                     <img
-                      src={`/marca/qr-${q.id}.svg`}
+                      src={`${ENLACE_KIT}divoox-qr-${q.id}-claro.svg`}
                       alt={`QR · ${idioma === 'en' ? q.en : q.es}`}
                     />
                   </div>
