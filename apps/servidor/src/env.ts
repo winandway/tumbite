@@ -285,6 +285,15 @@ export const esquemaEnv = z.object({
   /** C-SERVICIOS-RECORRIDO-LOCAL: «1» hace que el servidor LOCAL del recorrido declare los mismos
    * servicios en prueba que el sitio de pruebas (nunca cambia nada en un sitio publicado). */
   SERVICIOS_PRUEBA_LOCAL: z.enum(['0', '1']).optional(),
+  /**
+   * C-BASE-POR-PAIS (9 dic 2026): los países cuya celda (su base aparte) atiende, separados por coma
+   * («US»). Sin la variable, todo va a la base principal, como siempre (celdas.ts).
+   */
+  CELDAS_ENCENDIDAS: z
+    .string()
+    .max(60)
+    .refine((v) => v.split(',').every((p) => /^\s*[A-Za-z]{2}\s*$/.test(p) || !p.trim()))
+    .optional(),
   /** C-ALCOHOL-HORARIO: solo el recorrido local salta la hora legal del alcohol. */
   ALCOHOL_SIN_HORARIO: z.enum(['0', '1']).optional(),
   /**
@@ -308,6 +317,13 @@ export type Variables = z.infer<typeof esquemaEnv>;
 
 export interface Env extends Variables {
   DB?: D1Database;
+  /** C-BASE-POR-PAIS: la celda de EE. UU. (base aparte del sitio, «DB_US» en el panel). */
+  DB_US?: D1Database;
+  /**
+   * C-BASE-POR-PAIS: el país de la celda que atiende la petición (lo pone celdas.ts; nunca el panel).
+   * Sin valor, la petición la atiende la base principal.
+   */
+  CELDA?: string;
   /**
    * C-AVISOS-WEB: el waitUntil del contexto de ejecución de la petición (lo pone app.ts). Con él,
    * el trabajo que no hace falta para responder (los avisos web) va después de la respuesta.

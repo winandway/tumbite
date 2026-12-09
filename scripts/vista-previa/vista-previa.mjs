@@ -34,7 +34,9 @@ import {
   EVENTOS_STRIPE,
   PREFIJO,
   WORKER_CONOCIDO,
+  celdasEncendidas,
   configWorker,
+  nombreBaseCelda,
   nombreVistaPrevia,
   planPodaAvisos,
   ramaEnteraEnMain,
@@ -266,18 +268,12 @@ async function esperarVersion(url) {
   throw new Error(`${url} no sirvió la versión ${commit} en dos minutos`);
 }
 
-async function abrir() {
-  if (!existsSync(join(paquete, '_worker.js')))
-    throw new Error(
-      `Falta el paquete ${paquete} (arma primero: bash scripts/empaquetar.sh pruebas)`,
-    );
-  const nombre = nombreVistaPrevia(rama);
-  const url = urlVistaPrevia(nombre);
-  const t0 = Date.now();
-  comprobarCuenta();
+/**
+ * Crea (si falta) una base de vista previa, le aplica el esquema (como la plataforma: solo crea lo que
+ * falta), le escribe la marca que exige el candado del servidor y los ajustes de pruebas que falten.
+ */
+function prepararBase(nombre) {
   validarBaseVistaPrevia({ nombre });
-
-  // 1) La base aparte (se crea una sola vez por rama; --reiniciar la rehace vacía).
   let base = bases().find((b) => b.name === nombre);
   if (base && reiniciar) {
     validarBaseVistaPrevia({ nombre, id: base.uuid });
@@ -291,9 +287,6 @@ async function abrir() {
     if (!base) throw new Error(`No apareció la base ${nombre} después de crearla`);
   }
   validarBaseVistaPrevia({ nombre, id: base.uuid });
-
-  // 2) El esquema (igual que la plataforma en cada publicación: solo crea lo que falta) y la marca
-  //    que el candado del servidor exige para atender.
   wrangler(['d1', 'execute', nombre, '--remote', '--yes', '--file', join(paquete, 'schema.sql')], {
     silencio: true,
   });
@@ -301,11 +294,33 @@ async function abrir() {
     nombre,
     `INSERT INTO config (clave, valor) VALUES ('vista_previa_base', '${nombre}') ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
   );
-  // Los ajustes de pruebas que los guiones dan por hechos (solo los que falten).
   const semilla = JSON.parse(
     readFileSync(new URL('./semilla-config.json', import.meta.url), 'utf8'),
   );
   sql(nombre, sqlSemillaConfig(semilla));
+  return { base, nueva };
+}
+
+async function abrir() {
+  if (!existsSync(join(paquete, '_worker.js')))
+    throw new Error(
+      `Falta el paquete ${paquete} (arma primero: bash scripts/empaquetar.sh pruebas)`,
+    );
+  const nombre = nombreVistaPrevia(rama);
+  const url = urlVistaPrevia(nombre);
+  const t0 = Date.now();
+  comprobarCuenta();
+  validarBaseVistaPrevia({ nombre });
+
+  // 1) y 2) La base aparte (una sola vez por rama; --reiniciar la rehace vacía), su esquema y su marca.
+  const { base, nueva } = prepararBase(nombre);
+  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si, también la celda de cada país (hoy EE. UU.).
+  const celdas = Object.fromEntries(
+    celdasEncendidas(process.env.VISTA_PREVIA_CELDAS).map((pais) => [
+      pais,
+      prepararBase(nombreBaseCelda(nombre, pais)).base.uuid,
+    ]),
+  );
 
   // 3) El almacén de archivos compartido de las vistas previas (se vacía solo a los 14 días).
   const almacenes = wrangler(['r2', 'bucket', 'list'], { silencio: true });
@@ -335,7 +350,7 @@ async function abrir() {
       join(paquete, '.assetsignore'),
       ['_worker.js', 'schema.sql', 'yadominios.json', '.entorno', '.assetsignore'].join('\n'),
     );
-    const config = configWorker({ nombre, idBase: base.uuid, paquete, commit });
+    const config = configWorker({ nombre, idBase: base.uuid, paquete, commit, celdas });
     writeFileSync(join(dir, 'wrangler.json'), JSON.stringify(config, null, 2));
     const reloj = process.env.RELOJ_SECRETO_VISTA || randomBytes(24).toString('hex');
     const secretos = {
@@ -402,12 +417,15 @@ async function cerrar() {
   } catch {
     console.log(`worker ${nombre}: no existía`);
   }
-  const base = bases().find((b) => b.name === nombre);
-  if (base) {
-    validarBaseVistaPrevia({ nombre, id: base.uuid });
-    wrangler(['d1', 'delete', nombre, '--skip-confirmation'], { silencio: true });
-    console.log(`base ${nombre} borrada`);
-  } else console.log(`base ${nombre}: no existía`);
+  // C-BASE-POR-PAIS: también la base de cada celda de la rama («<nombre>-us»), si la tiene.
+  for (const n of [nombre, nombreBaseCelda(nombre, 'US')]) {
+    const base = bases().find((b) => b.name === n);
+    if (base) {
+      validarBaseVistaPrevia({ nombre: n, id: base.uuid });
+      wrangler(['d1', 'delete', n, '--skip-confirmation'], { silencio: true });
+      console.log(`base ${n} borrada`);
+    } else console.log(`base ${n}: no existía`);
+  }
 }
 
 function listar() {

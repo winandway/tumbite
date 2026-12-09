@@ -938,7 +938,17 @@ async function asegurarFase3(db: D1Database): Promise<void> {
  * un servidor nuevo). Ahora la petición que migra espera SU trabajo; las demás esperan con su propio
  * reloj a que el estado diga «lista» (como mucho ESPERA_ESQUEMA_MS).
  */
-let esquemaLista = false;
+// C-BASE-POR-PAIS (9 dic 2026): el estado va POR CELDA (cada país, su base). Con una sola marca por
+// proceso, la segunda base nunca habría creado sus tablas.
+const estadosEsquema = new Map<string, { lista: boolean; inicio: number }>();
+function estadoEsquema(celda: string) {
+  let e = estadosEsquema.get(celda);
+  if (!e) {
+    e = { lista: false, inicio: 0 };
+    estadosEsquema.set(celda, e);
+  }
+  return e;
+}
 /** Cuándo empezó la migración en curso (0 = ninguna). */
 export let ultimoErrorEsquema: string | null = null;
 
@@ -1235,47 +1245,49 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
  */
 export const ESPERA_ESQUEMA_MS = 8_000;
 export const ESQUEMA_TRABADO_MS = 30_000;
-let inicioMigracion = 0;
 
 export async function asegurarEsquema(
   db: D1Database,
   entorno: Entorno | null = null,
+  /** C-BASE-POR-PAIS: la celda de la base («DB» la principal, «US»…). */
+  celda = 'DB',
 ): Promise<void> {
-  if (esquemaLista) return;
-  if (inicioMigracion && Date.now() - inicioMigracion > ESQUEMA_TRABADO_MS) {
+  const estado = estadoEsquema(celda);
+  if (estado.lista) return;
+  if (estado.inicio && Date.now() - estado.inicio > ESQUEMA_TRABADO_MS) {
     ultimoErrorEsquema = `la migración lleva más de ${ESQUEMA_TRABADO_MS / 1000} s sin terminar; se reintenta`;
     console.error('esquema:', ultimoErrorEsquema);
-    inicioMigracion = 0;
+    estado.inicio = 0;
   }
   const hasta = Date.now() + ESPERA_ESQUEMA_MS;
-  if (inicioMigracion) {
+  if (estado.inicio) {
     // Otra petición está migrando: se espera el ESTADO, con el reloj propio de esta petición.
-    while (!esquemaLista && inicioMigracion && Date.now() < hasta)
+    while (!estado.lista && estado.inicio && Date.now() < hasta)
       await new Promise<void>((r) => setTimeout(r, 25));
-    if (!esquemaLista && inicioMigracion) {
+    if (!estado.lista && estado.inicio) {
       ultimoErrorEsquema = `la migración tardó más de ${ESPERA_ESQUEMA_MS / 1000} s`;
       console.error('esquema:', ultimoErrorEsquema);
     }
     return;
   }
   const mia = Date.now();
-  inicioMigracion = mia;
+  estado.inicio = mia;
   const esta: Promise<void> = migrar(db, entorno).then(
     () => {
-      if (inicioMigracion === mia) inicioMigracion = 0;
-      esquemaLista = true;
+      if (estado.inicio === mia) estado.inicio = 0;
+      estado.lista = true;
       ultimoErrorEsquema = null;
     },
     (e: unknown) => {
       ultimoErrorEsquema = String(e);
       console.error('esquema: la migración falló', e);
-      if (inicioMigracion === mia) inicioMigracion = 0; // se reintenta en la siguiente petición
+      if (estado.inicio === mia) estado.inicio = 0; // se reintenta en la siguiente petición
     },
   );
   let reloj: ReturnType<typeof setTimeout> | undefined;
   const espera = new Promise<void>((resolver) => {
     reloj = setTimeout(() => {
-      if (!esquemaLista && inicioMigracion === mia) {
+      if (!estado.lista && estado.inicio === mia) {
         ultimoErrorEsquema = `la migración tardó más de ${ESPERA_ESQUEMA_MS / 1000} s`;
         console.error('esquema:', ultimoErrorEsquema);
       }
@@ -1287,6 +1299,5 @@ export async function asegurarEsquema(
 
 /** Solo para pruebas: cada base nueva vuelve a migrar. */
 export function reiniciarEsquema(): void {
-  esquemaLista = false;
-  inicioMigracion = 0;
+  estadosEsquema.clear();
 }

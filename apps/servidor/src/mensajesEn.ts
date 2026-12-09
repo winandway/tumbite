@@ -1710,6 +1710,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'The service isn’t available right now.',
   ],
   ['La contraseña actual no es correcta.', 'Your current password is incorrect.'],
+  // C-BASE-POR-PAIS: la celda de un país encendida sin su base conectada (celdas.ts).
+  ['El servicio no está disponible en este momento.', 'The service isn’t available right now.'],
   [
     'La contraseña debe tener al menos 8 caracteres.',
     'Your password must be at least 8 characters.',

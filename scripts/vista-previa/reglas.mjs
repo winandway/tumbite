@@ -56,9 +56,33 @@ export function validarBaseVistaPrevia({ nombre, id }) {
   return true;
 }
 
+/**
+ * C-BASE-POR-PAIS (9 dic 2026): con la variable de GitHub VISTA_PREVIA_CELDAS=si, cada vista previa abre
+ * también la celda de EE. UU.: una segunda base «<nombre>-us», conectada como DB_US, con su propia marca
+ * y borrada con la rama. Sin la variable, nada cambia (una sola base). Las celdas: apps/servidor/src/celdas.ts.
+ */
+export const CELDAS_VISTA_PREVIA = new Map([['US', 'DB_US']]);
+
+export function nombreBaseCelda(nombre, pais) {
+  const base = `${nombre}-${String(pais).toLowerCase()}`;
+  validarBaseVistaPrevia({ nombre: base });
+  return base;
+}
+
+export function celdasEncendidas(variable) {
+  return String(variable ?? '').trim() === 'si' ? [...CELDAS_VISTA_PREVIA.keys()] : [];
+}
+
 /** La configuración del worker de la vista previa (wrangler.json). Sin variables de producción. */
-export function configWorker({ nombre, idBase, paquete, commit }) {
+export function configWorker({ nombre, idBase, paquete, commit, celdas = {} }) {
   validarBaseVistaPrevia({ nombre, id: idBase });
+  const extra = Object.entries(celdas).map(([pais, id]) => {
+    const binding = CELDAS_VISTA_PREVIA.get(pais);
+    if (!binding) throw new Error(`El país ${pais} no tiene celda en las vistas previas`);
+    const database_name = nombreBaseCelda(nombre, pais);
+    validarBaseVistaPrevia({ nombre: database_name, id });
+    return { binding, database_name, database_id: id };
+  });
   return {
     name: nombre,
     main: `${paquete}/_worker.js`,
@@ -68,13 +92,14 @@ export function configWorker({ nombre, idBase, paquete, commit }) {
     workers_dev: true,
     preview_urls: false,
     assets: { directory: paquete, binding: 'ASSETS', run_worker_first: true },
-    d1_databases: [{ binding: 'DB', database_name: nombre, database_id: idBase }],
+    d1_databases: [{ binding: 'DB', database_name: nombre, database_id: idBase }, ...extra],
     r2_buckets: [{ binding: 'BUCKET', bucket_name: ALMACEN }],
     observability: { enabled: true },
     vars: {
       SITIO_URL: urlVistaPrevia(nombre),
       VISTA_PREVIA_BASE: nombre,
       VISTA_PREVIA_COMMIT: commit,
+      ...(extra.length ? { CELDAS_ENCENDIDAS: Object.keys(celdas).join(',') } : {}),
       // Sin envíos reales: los guiones usan números y correos ficticios.
       WHATSAPP_PRESUPUESTO_DIA_USD: '0',
       RETIROS_APAGADOS: '1',

@@ -2,6 +2,19 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
+
+- **Qué pidió Richard (por Gerencia):** preparar Divoox para un millón de usuarios separando la base por país. Ficha: `docs/investigaciones-rea/2026-12-09-base-por-pais.md`.
+- **Cómo quedó (fase 0):** celdas completas, como AWS, DoorDash y GitLab: cada país con celda tiene SU base con el esquema entero. La única pieza que elige la base es `apps/servidor/src/celdas.ts`, en la entrada del Worker (`index.ts` exporta `crearEntrada(app)`): por cada petición mira el país (prefijo del token «us.…» → subdominio `us.divoox.com` → cabecera `x-divoox-celda` solo en pruebas, la computadora y las vistas previas) y le pasa a la app una COPIA del env con `DB` = la base de su país y `CELDA` = el país. Las 1.372 llamadas a `base(c)` no cambian.
+- **Celdas hoy:** `US → DB_US`. La principal (`DB`) es la celda heredada: Venezuela y todo país sin celda.
+- **Interruptor:** variable `CELDAS_ENCENDIDAS` (`US`). Sin ella, producción queda IDÉNTICA. Encendida y sin su base conectada: 503 y la app no corre (nunca un país en la base de otro). Volver atrás: quitar el país de la variable.
+- **Sesión:** la abierta en una celda lleva su prefijo (`abrirSesion` en `rutas/cuentas.ts`, `prefijoDeSesion`); los tokens viejos no llevan punto (base64url) y van a la principal.
+- **Estado por celda:** la migración del esquema (`asegurarEsquema`, `estadosEsquema`), la reparación de países (`estadosReparacion`) y la marca confirmada de la vista previa (`confirmadas`) van por celda. Antes eran una marca por proceso: la segunda base nunca habría creado sus tablas.
+- **Vista previa:** con la variable de GitHub `VISTA_PREVIA_CELDAS=si`, el guion abre también `divoox-preview-<rama>-us` (conectada como `DB_US`, con su marca, borrada con la rama). Apagado por defecto. La celda exige su propia marca (`<nombre>-us`).
+- **Pruebas:** `apps/servidor/src/celdas.test.ts` (en ROJO quitando cada pieza: la celda en `asegurarEsquema`, la celda en la reparación, el prefijo de la sesión, la marca por base y el 503) y `apps/servidor/src/vistaPreviaGuion.test.ts` («C-BASE-POR-PAIS»).
+- **Falta (fases 1 a 4 de la ficha):** crear `DB_US` en pruebas y producción (lo pide Gerencia a Richard), directorio global de cuentas, respaldo y salud por celda, superadmin que lee las celdas, cachés en memoria por celda. Producción NO se enciende antes de la fase 2.
+- **No tocar:** nunca mutar `env` (lo comparten las peticiones del proceso: siempre una copia); nunca aceptar la cabecera de celda en producción; nunca caer a la base principal cuando la celda está encendida y su base falta; nunca una marca de estado por proceso para algo que es de cada base.
+
 ## C-SALDO-PREPAGO-GERENTE (8 dic 2026) — Venezuela (todo país que paga en su moneda)
 
 - **Qué pidió Richard:** el «Saldo para vender (USD)» es prepago. Vende 10 USD, cobra 10 × la tasa del día y le salen 10 USD de su saldo. Sin saldo no vende.

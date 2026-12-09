@@ -17,13 +17,60 @@ const r = reglas as {
   BASES_PROHIBIDAS: { nombre: string; id: string }[];
   nombreVistaPrevia: (rama: string) => string;
   validarBaseVistaPrevia: (b: { nombre: string; id?: string }) => true;
-  configWorker: (p: { nombre: string; idBase: string; paquete: string; commit: string }) => {
-    d1_databases: { database_name: string; database_id: string }[];
+  celdasEncendidas: (v: string | undefined) => string[];
+  nombreBaseCelda: (nombre: string, pais: string) => string;
+  configWorker: (p: {
+    nombre: string;
+    idBase: string;
+    paquete: string;
+    commit: string;
+    celdas?: Record<string, string>;
+  }) => {
+    d1_databases: { binding?: string; database_name: string; database_id: string }[];
     vars: Record<string, string>;
     name: string;
     account_id: string;
   };
 };
+
+describe('C-BASE-POR-PAIS: la celda de EE. UU. en la vista previa', () => {
+  it('apagada por defecto: sin VISTA_PREVIA_CELDAS=si, una sola base, como siempre', () => {
+    expect(r.celdasEncendidas(undefined)).toEqual([]);
+    expect(r.celdasEncendidas('')).toEqual([]);
+    expect(r.celdasEncendidas('si')).toEqual(['US']);
+  });
+
+  it('con la celda, el worker lleva DB_US atada a «<nombre>-us» y la enciende', () => {
+    const c = r.configWorker({
+      nombre: 'divoox-preview-base-por-pais',
+      idBase: '11111111-2222-3333-4444-555555555555',
+      paquete: '/tmp/x',
+      commit: 'abc1234',
+      celdas: { US: '66666666-7777-8888-9999-000000000000' },
+    });
+    expect(c.d1_databases).toEqual([
+      expect.objectContaining({ binding: 'DB', database_name: 'divoox-preview-base-por-pais' }),
+      expect.objectContaining({
+        binding: 'DB_US',
+        database_name: 'divoox-preview-base-por-pais-us',
+      }),
+    ]);
+    expect(c.vars.CELDAS_ENCENDIDAS).toBe('US');
+    expect(r.nombreBaseCelda('divoox-preview-x', 'US')).toBe('divoox-preview-x-us');
+  });
+
+  it('la celda tampoco puede ser la base de producción ni la del sitio compartido', () => {
+    expect(() =>
+      r.configWorker({
+        nombre: 'divoox-preview-base-por-pais',
+        idBase: '11111111-2222-3333-4444-555555555555',
+        paquete: '/tmp/x',
+        commit: 'abc1234',
+        celdas: { US: r.BASES_PROHIBIDAS[0]?.id ?? '' },
+      }),
+    ).toThrow(/PROHIBIDO/);
+  });
+});
 
 describe('C-VISTA-PREVIA-RAMA: reglas del guion', () => {
   it('se niega con la base de producción y con la del sitio compartido (por nombre o por id)', () => {

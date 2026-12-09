@@ -109,12 +109,14 @@ export async function repararCuentasDePais(env: Env, db: D1Database): Promise<Re
  * la esperaba daba 500 («saldo del pasajero: 500» en las vistas previas). Mientras una petición repara,
  * las demás siguen sin esperar (la reparación nunca frena a nadie).
  */
-let estadoReparacion: 'pendiente' | 'corriendo' | 'hecha' = 'pendiente';
+// C-BASE-POR-PAIS (9 dic 2026): el estado va por celda (cada país, su base).
+const estadosReparacion = new Map<string, 'corriendo' | 'hecha'>();
 
 /** La corre una vez por servidor si la base todavía no tiene su marca. Nunca frena una petición. */
 export async function repararCuentasDePaisUnaVez(env: Env, db: D1Database): Promise<void> {
-  if (estadoReparacion !== 'pendiente') return;
-  estadoReparacion = 'corriendo';
+  const celda = env.CELDA ?? 'DB';
+  if (estadosReparacion.has(celda)) return;
+  estadosReparacion.set(celda, 'corriendo');
   try {
     const hecha = await db
       .prepare('SELECT 1 FROM config WHERE clave = ?')
@@ -128,14 +130,14 @@ export async function repararCuentasDePaisUnaVez(env: Env, db: D1Database): Prom
         .run();
       console.warn('reparación de país:', JSON.stringify(r));
     }
-    estadoReparacion = 'hecha';
+    estadosReparacion.set(celda, 'hecha');
   } catch (e) {
     console.error('reparación de país: falló; se reintenta en la próxima petición', e);
-    estadoReparacion = 'pendiente';
+    estadosReparacion.delete(celda);
   }
 }
 
 /** Solo para pruebas. */
 export function reiniciarReparacionPais(): void {
-  estadoReparacion = 'pendiente';
+  estadosReparacion.clear();
 }
