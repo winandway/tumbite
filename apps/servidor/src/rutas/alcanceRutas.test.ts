@@ -252,6 +252,9 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/en-vivo',
   // C-OPERACION-CIUDAD: una ciudad elegida, que pasa por zonaVisible (fuera del alcance: 404).
   'GET /admin/operacion-ciudad',
+  // C-CUENTAS-TRABADAS: el alcance va en la consulta (alcanceObjetoSql sobre el conductor); el filtro
+  // por ciudad tiene su prueba propia en cuentasTrabadas.test.ts.
+  'GET /admin/cuentas-trabadas',
   'GET /admin/piloto/tablero',
   'GET /admin/piloto/clientes',
   // C-FOTO-CONDUCTOR-SE-VE: solo ids, con el alcance sobre la persona (como la bandeja).
@@ -264,6 +267,9 @@ const LISTAS_DE_NUMEROS = [
   // de sus países (por dónde viven); por ciudades o por servicio, ninguna (en la consulta).
   'GET /admin/espera-ciudades',
   'GET /admin/espera-ciudades/personas',
+  // C-CIUDADES-MUNICIPIOS: números por ciudad; el catálogo se filtra por los países y zonas de quien mira
+  // (prueba propia en ciudadesCatalogo.test.ts).
+  'GET /admin/ciudades-catalogo',
   // C-INTENTOS-ACCESO: los buenos con el alcance en la consulta; los fallidos (sin cuenta, sin zona) solo
   // con alcance total.
   'GET /admin/accesos',

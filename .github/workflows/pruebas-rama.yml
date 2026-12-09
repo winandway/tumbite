@@ -15,7 +15,15 @@ permissions:
   actions: write
 
 jobs:
+  # C-VERIFY-PARALELO (9 dic 2026): la compuerta completa (la misma de main, en tandas paralelas) va
+  # ANTES de publicar en el sitio de pruebas compartido y FUERA de la fila «publicar»: antes corría
+  # dentro de «pruebas» y tenía la fila de main ocupada mientras pasaban las pruebas.
+  compuerta:
+    if: ${{ vars.VISTA_PREVIA_POR_RAMA != 'si' }}
+    uses: ./.github/workflows/compuerta.yml
+
   pruebas:
+    needs: compuerta
     if: ${{ vars.VISTA_PREVIA_POR_RAMA != 'si' }}
     # La misma fila que «publicar»: si llegan dos a la vez, la segunda espera. Va en el trabajo (no en
     # el flujo) para que, apagado por la vista previa por rama, no ocupe ni cancele nada de la fila.
@@ -31,16 +39,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run test
+      # Typecheck, lint, pruebas, audit y secretos ya pasaron en «compuerta» (C-VERIFY-PARALELO).
       - run: npm run build
         env:
           GITHUB_SHA: ${{ github.sha }}
-      - run: npm run audit
-      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2 (fijado al commit)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # C-ENTORNOS-SEPARADOS: el paquete de pruebas se arma con la dirección de pruebas y se revisa;
       # el de producción también se arma y se revisa (NO se publica), para probar que sale limpio.
       - name: Paquete de PRUEBAS (revisado)

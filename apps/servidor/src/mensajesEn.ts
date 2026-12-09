@@ -19,6 +19,28 @@ import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-CIUDADES-MUNICIPIOS
+  [
+    'El catálogo de ciudades es de toda la empresa: lo cambia alguien con alcance total.',
+    'The city catalog belongs to the whole company: only someone with full scope can change it.',
+  ],
+  ['El archivo no trae ninguna ciudad.', 'The file has no cities.'],
+  ['Esa ciudad ya no está en el catálogo.', 'That city is no longer in the catalog.'],
+  [
+    'Ya hay otra ciudad con ese nombre en ese municipio.',
+    'There is already another city with that name in that municipality.',
+  ],
+  ['Esta tabla es del Gerente de Zona.', 'This table is for the Zone Manager.'],
+  ['No es una ciudad (faltan sus datos).', 'This is not a city (its details are missing).'],
+  ['Falta el estado.', 'The state is missing.'],
+  ['Falta la ciudad.', 'The city is missing.'],
+  ['Falta el municipio.', 'The municipality is missing.'],
+  [
+    'Los habitantes estimados tienen que ser un número entero.',
+    'The estimated population must be a whole number.',
+  ],
+  ['La prioridad va del 1 al 3.', 'Priority goes from 1 to 3.'],
+  ['El archivo tiene que ser una lista de ciudades.', 'The file must be a list of cities.'],
   // C-AVISO-ACTUALIZAR
   ['Esa app no existe.', 'That app does not exist.'],
   [
