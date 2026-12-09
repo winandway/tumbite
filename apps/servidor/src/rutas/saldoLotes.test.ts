@@ -1914,6 +1914,25 @@ describe('C-PAGO-CLARO · el regalo que espera a que confirme su celular', () =>
     expect(q2.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
   });
 
+  it('C-SIN-PROMESA-REGALO: con la regla de la ciudad encendida pero el corte de clientes cerrado, no se ofrece nada', async () => {
+    const p = await preparar();
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 500,
+      encendida: true,
+      presupuesto: 30000,
+      topeDiario: 5000,
+    });
+    await p.db
+      .prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+      .bind('bono_bienvenida_fin_clientes', '2026-12-08 20:17:16')
+      .run();
+    const c = await p.cliente({ zona: EVG.id, telefono: '584141229003' });
+    const q = await cotizar(p, c.token);
+    expect(q.estado, JSON.stringify(q.datos)).toBe(201);
+    expect(q.datos.cotizacion.saldoDivoox.bienvenidaPorConfirmar).toBeNull();
+  });
+
   it('con la bienvenida apagada no se promete nada', async () => {
     const p = await preparar();
     const c = await p.cliente({ zona: EVG.id, telefono: '584141229002' });

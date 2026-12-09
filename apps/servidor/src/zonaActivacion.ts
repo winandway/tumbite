@@ -8,6 +8,7 @@ import { marcarGerenteOficial } from './equipoAutomatico';
 import { guardarError } from './errores';
 import { PREFIJO_ESPERA_PEDIDA } from './esperaPedida';
 import { nombrarGerente } from './gerentesZona';
+import { REGALOS_DE_FABRICA } from './regalosCiudadNueva';
 import { DOMINIO_CORREO_ALTA } from './recuperarCodigo';
 import { cuentaConCelular } from './rutas/altaEquipo';
 import { telefonoE164 } from './sms';
@@ -159,6 +160,33 @@ export async function activarZona(
         "UPDATE regalo_comercio_nuevo SET activo = 1, encendido_en = COALESCE(encendido_en, datetime('now')), actualizado_por = ? WHERE zona_id = ? AND activo = 0",
       )
       .bind(ACTOR_ZONAS, zona.id),
+    // C-REGALO-CONDUCTOR-SIEMPRE (8 dic 2026, Richard: «el regalo de 5 USD al conductor nuevo sigue
+    // siempre, en todas las ciudades»). La zona abierta por guion no pasaba por los regalos de fábrica y
+    // quedaba sin regalo de arranque (Valencia). Al activarse nace con el de las ciudades que ya lo dan
+    // (mismo monto, presupuesto, tope y vigencia de la última encendida en su moneda; si no hay, el de
+    // fábrica). Solo se crea si falta: uno que el equipo ya configuró o apagó no se toca. En la zona con
+    // cupos de campaña, esos van primero (los paga el Gerente: C-CUPOS-REGALO-ZONA).
+    db
+      .prepare(
+        `WITH m AS (SELECT g.monto, g.presupuesto, g.tope_diario, g.vigencia_dias
+                      FROM regalo_conductor_nuevo g JOIN zonas zm ON zm.id = g.zona_id
+                     WHERE g.activo = 1 AND g.zona_id <> ?2 AND zm.moneda = 'USD'
+                     ORDER BY g.actualizado_en DESC LIMIT 1)
+         INSERT OR IGNORE INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, actualizado_por,
+                                                       tope_diario, vigencia_dias, encendido_en)
+         SELECT z.id, COALESCE((SELECT monto FROM m), ?3), COALESCE((SELECT presupuesto FROM m), ?4), 1, ?1,
+                COALESCE((SELECT tope_diario FROM m), ?5), COALESCE((SELECT vigencia_dias FROM m), ?6),
+                datetime('now')
+           FROM zonas z WHERE z.id = ?2 AND z.moneda = 'USD'`,
+      )
+      .bind(
+        ACTOR_ZONAS,
+        zona.id,
+        REGALOS_DE_FABRICA.monto,
+        REGALOS_DE_FABRICA.conductor.presupuesto,
+        REGALOS_DE_FABRICA.conductor.topeDiario,
+        REGALOS_DE_FABRICA.vigenciaDias,
+      ),
     db
       .prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)')
       .bind(`${PREFIJO_ESPERA_PEDIDA}${zona.id}`, ''),

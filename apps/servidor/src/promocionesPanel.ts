@@ -5,6 +5,7 @@ import { leerRegalosConductorNuevo } from './saldoConductores';
 import { leerRegalosComercio } from './regaloComercio';
 import { estadoPromo } from './promoCarreras';
 import { listarProgramasClientes } from './clientesConductor';
+import { leerTodosLosCupos } from './cuposCampana';
 
 /**
  * C-PROMOCIONES-PANEL (8 dic 2026, orden de Richard: «ya hay demasiados usuarios con 5 dólares…
@@ -53,6 +54,9 @@ export async function estadoPromociones(db: D1Database) {
     },
     promo: await estadoPromo(db),
     clientesConductor: await listarProgramasClientes(db),
+    // C-BONO-CUPO-CIUDAD: los cupos de campaña de cada ciudad (los paga el aporte de su Gerente de Zona),
+    // aparte del regalo general y de su corte.
+    cupos: await leerTodosLosCupos(db),
     zonas,
   };
 }

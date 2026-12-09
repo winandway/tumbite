@@ -374,6 +374,48 @@ describe('C-ZONA-VALENCIA: el Gerente oficial', () => {
         Z,
       ),
     ).toBe(1);
+    // C-REGALO-CONDUCTOR-SIEMPRE: nace con el regalo de arranque del conductor, encendido, y activar
+    // otra vez no lo duplica ni lo cambia.
+    expect(
+      await m.DB.prepare(
+        'SELECT monto, activo, vigencia_dias FROM regalo_conductor_nuevo WHERE zona_id = ?',
+      )
+        .bind(Z)
+        .all(),
+    ).toMatchObject({ results: [{ monto: 500, activo: 1, vigencia_dias: 30 }] });
+  });
+
+  it('C-REGALO-CONDUCTOR-SIEMPRE: el regalo de arranque copia el de la última ciudad encendida y no pisa uno que el equipo apagó', async () => {
+    const m = mundo();
+    await abrirValencia(m);
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, tope_diario, vigencia_dias, actualizado_en) SELECT id, 500, 30000, 1, 30000, 30, datetime('now', '+1 hour') FROM zonas WHERE moneda = 'USD' AND id <> ? LIMIT 1",
+    )
+      .bind(Z)
+      .run();
+    await activarZona(m.extra as never, m.DB, Z, {
+      nombre: 'José Martínez',
+      telefono: CELULAR_GERENTE,
+    });
+    expect(
+      await m.DB.prepare(
+        'SELECT monto, presupuesto, tope_diario, vigencia_dias, activo FROM regalo_conductor_nuevo WHERE zona_id = ?',
+      )
+        .bind(Z)
+        .first(),
+    ).toEqual({ monto: 500, presupuesto: 30000, tope_diario: 30000, vigencia_dias: 30, activo: 1 });
+    await m.DB.prepare('UPDATE regalo_conductor_nuevo SET activo = 0 WHERE zona_id = ?')
+      .bind(Z)
+      .run();
+    await activarZona(m.extra as never, m.DB, Z, {
+      nombre: 'José Martínez',
+      telefono: CELULAR_GERENTE,
+    });
+    expect(
+      await m.DB.prepare('SELECT activo FROM regalo_conductor_nuevo WHERE zona_id = ?')
+        .bind(Z)
+        .first(),
+    ).toEqual({ activo: 0 });
   });
 
   it('un conductor nuevo de Valencia sin código queda en el equipo de su Gerente', async () => {

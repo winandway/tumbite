@@ -91,6 +91,16 @@ const T = {
     agregarCiudad: 'Programa propio para una ciudad',
     elegir: 'Elige',
     guardado: 'Guardado.',
+    cuposTitulo: 'Cupos por ciudad (los paga el Gerente de Zona)',
+    cuposAyuda:
+      'Los primeros clientes, motos y autos de la ciudad reciben su regalo una sola vez. No depende del regalo general ni de su fecha de corte. Cuando se llena el cupo, se cierra solo: la persona siguiente no recibe nada. Se encienden el día que la ciudad abre con su Gerente.',
+    tiposCupo: { clientes: 'Clientes', motos: 'Motos', autos: 'Autos y camionetas' },
+    tipo: 'Para',
+    cupo: 'Cupo',
+    contador: 'Lo recibieron',
+    lleno: 'Lleno: se cerró solo',
+    cambiarCupo: (c: string, t: string) => `Cupo nuevo de ${t} en ${c} (personas)`,
+    sinCupos: 'Ninguna ciudad tiene cupos.',
   },
   en: {
     titulo: 'Promotions',
@@ -160,6 +170,16 @@ const T = {
     agregarCiudad: 'Own program for a city',
     elegir: 'Choose',
     guardado: 'Saved.',
+    cuposTitulo: 'City quotas (paid by the Zone Manager)',
+    cuposAyuda:
+      'The first customers, motorcycles and cars in the city get their gift once. It doesn’t depend on the general gift or its cutoff date. When the quota fills up, it closes on its own: the next person gets nothing. They turn on the day the city opens with its Manager.',
+    tiposCupo: { clientes: 'Customers', motos: 'Motorcycles', autos: 'Cars and SUVs' },
+    tipo: 'For',
+    cupo: 'Quota',
+    contador: 'Received it',
+    lleno: 'Full: closed on its own',
+    cambiarCupo: (c: string, t: string) => `New ${t} quota in ${c} (people)`,
+    sinCupos: 'No city has quotas.',
   },
 };
 type Textos = (typeof T)['es'];
@@ -216,11 +236,25 @@ type ProgramaClientes = {
   disponible: number;
   conductores: number;
 };
+type CupoCiudad = {
+  zonaId: string;
+  ciudad: string;
+  tipo: 'clientes' | 'motos' | 'autos';
+  monto: number;
+  cupo: number;
+  vigenciaDias: number;
+  encendido: boolean;
+  dados: number;
+  restante: number;
+  lleno: boolean;
+};
 export type DatosPromociones = {
   cortes: Record<Tipo, Corte>;
   bienvenida: { clientes: ReglaCliente[]; conductores: RegaloCiudad[]; comercios: RegaloCiudad[] };
   promo: { config: PromoConfig | null; entregados: number; gastado: number; enCamino: number };
   clientesConductor: { programas: ProgramaClientes[]; clientesUnidos: number; rechazados: number };
+  /** C-BONO-CUPO-CIUDAD: los cupos de campaña de cada ciudad (vacío en un servidor viejo). */
+  cupos?: CupoCiudad[];
   zonas: { id: string; nombre: string; pais: string; moneda: string }[];
 };
 
@@ -339,6 +373,10 @@ export function PromocionesDivoox({ idioma }: { idioma: Idioma }) {
         t={t}
         hacer={hacer}
       />
+
+      <h4>{t.cuposTitulo}</h4>
+      <p className="pista">{t.cuposAyuda}</p>
+      <CuposCiudad cupos={datos.cupos ?? []} t={t} dinero={dinero} hacer={hacer} />
 
       <h4>{t.promoTitulo}</h4>
       <p className="pista">{t.promoAyuda}</p>
@@ -585,6 +623,135 @@ function CeldaMonto({
         className="boton"
         disabled={!(aCentavos(valor) > 0)}
         onClick={() => void guardar(aCentavos(valor)).then((hecho) => hecho && setEditando(false))}
+      >
+        {t.guardarPrograma}
+      </button>
+    </span>
+  );
+}
+
+/**
+ * C-BONO-CUPO-CIUDAD (8 dic 2026, contrato de Valencia y Maracay): los cupos de cada ciudad con su
+ * contador («lo recibieron / cupo»). Se cambian por la misma ruta de Saldo de conductores → Cupos de
+ * campaña, con su fila en la auditoría. El cupo nunca baja de lo ya dado (lo decide el servidor).
+ */
+function CuposCiudad({
+  cupos,
+  t,
+  dinero,
+  hacer,
+}: {
+  cupos: CupoCiudad[];
+  t: Textos;
+  dinero: (c: number) => string;
+  hacer: Hacer;
+}) {
+  if (!cupos.length) return <p className="pista">{t.sinCupos}</p>;
+  const guardar = (k: CupoCiudad, cambio: { monto?: number; cupo?: number; encendido?: boolean }) =>
+    hacer(
+      'PUT',
+      `/datos/admin/campana-cupos/${encodeURIComponent(k.zonaId)}/${encodeURIComponent(k.tipo)}`,
+      {
+        monto: cambio.monto ?? k.monto,
+        cupo: cambio.cupo ?? k.cupo,
+        vigenciaDias: k.vigenciaDias,
+        encendido: cambio.encendido ?? k.encendido,
+      },
+    );
+  return (
+    <div className="tabla-ancha tarjeta promo-bloque" data-testid="cupos-ciudad">
+      <table className="tabla" aria-label={t.cuposTitulo}>
+        <thead>
+          <tr>
+            <th>{t.ciudad}</th>
+            <th>{t.tipo}</th>
+            <th>{t.monto}</th>
+            <th>{t.estado}</th>
+            <th>{t.contador}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cupos.map((k) => (
+            <tr key={`${k.zonaId}-${k.tipo}`} data-testid={`cupo-${k.zonaId}-${k.tipo}`}>
+              <td>{k.ciudad}</td>
+              <td>{t.tiposCupo[k.tipo]}</td>
+              <td>
+                <CeldaMonto
+                  monto={k.monto}
+                  etiqueta={t.nuevoMonto(k.ciudad)}
+                  t={t}
+                  dinero={dinero}
+                  guardar={(m) => guardar(k, { monto: m })}
+                />
+              </td>
+              <td>
+                {k.lleno ? (
+                  <span className="regalo-estado">{t.lleno}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className={k.encendido ? 'boton secundario' : 'boton'}
+                    onClick={() => void guardar(k, { encendido: !k.encendido })}
+                  >
+                    {k.encendido ? `${t.encendido} · ${t.apagar}` : `${t.apagado} · ${t.encender}`}
+                  </button>
+                )}
+              </td>
+              <td data-testid={`contador-${k.zonaId}-${k.tipo}`}>
+                <CeldaCupo k={k} t={t} guardar={(n) => guardar(k, { cupo: n })} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CeldaCupo({
+  k,
+  t,
+  guardar,
+}: {
+  k: CupoCiudad;
+  t: Textos;
+  guardar: (personas: number) => Promise<boolean>;
+}) {
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState(String(k.cupo));
+  const n = Number(valor);
+  if (!editando)
+    return (
+      <>
+        {k.dados} / {k.cupo}{' '}
+        <button
+          type="button"
+          className="enlace-boton"
+          onClick={() => {
+            setValor(String(k.cupo));
+            setEditando(true);
+          }}
+        >
+          {t.cambiarMonto}
+        </button>
+      </>
+    );
+  return (
+    <span className="promo-monto">
+      <input
+        type="number"
+        inputMode="numeric"
+        min={Math.max(1, k.dados)}
+        step="1"
+        aria-label={t.cambiarCupo(k.ciudad, t.tiposCupo[k.tipo].toLowerCase())}
+        value={valor}
+        onChange={(e) => setValor(e.target.value)}
+      />
+      <button
+        type="button"
+        className="boton"
+        disabled={!(Number.isInteger(n) && n >= Math.max(1, k.dados))}
+        onClick={() => void guardar(n).then((hecho) => hecho && setEditando(false))}
       >
         {t.guardarPrograma}
       </button>

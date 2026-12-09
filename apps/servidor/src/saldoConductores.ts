@@ -327,6 +327,15 @@ export async function darRegaloConductorNuevo(
   // Solo conductores NUEVOS: cuentas creadas desde que la ciudad encendió el regalo. Encenderlo no
   // le regala a quien ya estaba registrado.
   if (!g || Number(g.ya) === 1 || (!manual && Number(g.nuevo) !== 1)) return 0;
+  // C-CUPOS-PRIMERO (8 dic 2026, contrato de Valencia y Maracay): en la zona con cupo de campaña
+  // encendido y con lugar para su vehículo, ese regalo va primero (lo paga el aporte del Gerente de
+  // Zona); el de arranque de Divoox queda para cuando el cupo se llene. Es el mismo hueco de «una vez en
+  // la vida»: nunca recibe los dos. Importado al vuelo para no cerrar un ciclo entre módulos.
+  if (!manual) {
+    const { entregarCampana } = await import('./cuposCampana');
+    const campana = await entregarCampana(env, db, conductorId);
+    if (campana > 0) return campana;
+  }
   // C-FIN-BONO-12DIC: ni solo ni a mano para una cuenta creada desde el corte (o con el plazo vencido).
   if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   const monto = Math.min(

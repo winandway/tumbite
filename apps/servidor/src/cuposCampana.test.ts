@@ -3,6 +3,7 @@ import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { entregarCampana, regalosCampanaAtrasados } from './cuposCampana';
+import { darRegaloConductorNuevo } from './saldoConductores';
 
 /**
  * C-CUPOS-REGALO-ZONA (6 dic 2026, apertura de Valencia, Richard por Gerencia). Los cupos de regalo de
@@ -136,6 +137,68 @@ describe('C-CUPOS-REGALO-ZONA', () => {
     expect(await entregarCampana(undefined, e.m.DB, c201.id)).toBe(0);
     expect(await e.loteCliente(c201.id)).toBe(0);
     expect((await e.contador()).clientes).toMatchObject({ dados: 200, restante: 0, lleno: true });
+  });
+
+  it('C-BONO-CUPO-CIUDAD: con el regalo general apagado y el corte de clientes cerrado (producción, 8 dic), el cupo de la ciudad igual da a sus primeros clientes y el 201 no recibe', async () => {
+    const e = await escenario();
+    await e.m.DB.batch([
+      e.m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)').bind(
+        'bono_bienvenida_fin_clientes',
+        '2026-12-08 20:17:16',
+      ),
+      e.m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)').bind(
+        'bono_bienvenida_gracia_hasta',
+        '2026-12-08 20:17:16',
+      ),
+      e.m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)').bind(
+        'regalo_todas_las_cuentas',
+        JSON.stringify({ activo: false, monto: 500, presupuesto: 1_000_000 }),
+      ),
+    ]);
+    expect((await e.cupo('clientes', 200)).estado).toBe(200);
+    await e.yaDados('clientes', 198);
+    const c199 = await e.cliente('Cliente Ciento Noventa', '+584141110199');
+    expect(await entregarCampana(undefined, e.m.DB, c199.id)).toBe(500);
+    const c200 = await e.cliente('Cliente Doscientos', '+584141110200');
+    expect(await entregarCampana(undefined, e.m.DB, c200.id)).toBe(500);
+    const c201 = await e.cliente('Cliente Doscientos Uno', '+584141110201');
+    expect(await entregarCampana(undefined, e.m.DB, c201.id)).toBe(0);
+    expect(await e.loteCliente(c201.id)).toBe(0);
+    // El reloj tampoco se lo da después: el cupo está lleno y cerrado.
+    await regalosCampanaAtrasados(undefined, e.m.DB);
+    expect(await e.loteCliente(c201.id)).toBe(0);
+    expect((await e.contador()).clientes).toMatchObject({ dados: 200, restante: 0, lleno: true });
+  });
+
+  it('C-CUPOS-PRIMERO: con cupo de motos y regalo de arranque encendidos, paga el cupo del Gerente; al llenarse, paga Divoox, una sola vez', async () => {
+    const e = await escenario();
+    expect((await e.cupo('motos', 1)).estado).toBe(200);
+    await e.m.DB.prepare(
+      `INSERT OR REPLACE INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, tope_diario, vigencia_dias, encendido_en)
+       VALUES (?, 500, 30000, 1, 30000, 30, '2026-01-01 00:00:00')`,
+    )
+      .bind(CCS.id)
+      .run();
+    const deDivoox = async (id: string) =>
+      Number(
+        (
+          await e.m.DB.prepare(
+            "SELECT COUNT(*) AS n FROM cargas_saldo_conductor WHERE conductor_id = ? AND tipo = 'regalo_nuevo' AND motivo <> 'Regalo de campaña de Divoox'",
+          )
+            .bind(id)
+            .first<{ n: number }>()
+        )?.n ?? 0,
+      );
+    const primera = await e.conductor('Moto Primera', 'moto');
+    expect(await darRegaloConductorNuevo(e.m.DB, primera.id)).toBe(500);
+    expect((await e.contador()).motos).toMatchObject({ dados: 1, lleno: true });
+    expect(await deDivoox(primera.id)).toBe(0);
+    // Una vez en la vida: pedirlo otra vez no da nada.
+    expect(await darRegaloConductorNuevo(e.m.DB, primera.id)).toBe(0);
+    expect(await e.saldoConductor(primera.id)).toBe(500);
+    const segunda = await e.conductor('Moto Segunda', 'moto');
+    expect(await darRegaloConductorNuevo(e.m.DB, segunda.id)).toBe(500);
+    expect(await deDivoox(segunda.id)).toBe(1);
   });
 
   it('los autos van en su propio cupo (los carros aprobados); sin vehículo aprobado no hay regalo', async () => {
