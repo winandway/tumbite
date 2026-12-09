@@ -45,6 +45,27 @@ export const TEXTOS_RETIROS = {
     anulado: 'Anulado por Divoox',
     verCaptura: 'Ver captura',
     ocultar: 'Ocultar',
+    // C-CAJA-GERENTE: solo vale lo que está en el sistema.
+    enMano: 'Dinero de Divoox en tu mano',
+    enManoAyuda:
+      'Lo que Divoox te envió menos los retiros que pagaste aquí con su captura. Úsalo para pagar los retiros de tu zona.',
+    enRevision: (n: number) =>
+      n === 1 ? '1 pago tuyo está en revisión.' : `${n} pagos tuyos están en revisión.`,
+    // C-GERENTE-DOS-CAJAS
+    fondoBs: 'Fondo para pagar (Bs.)',
+    fondoBsAyuda:
+      'Los bolívares que Divoox te transfirió. Cada pago resta la ganancia del conductor a la tasa del día del pago.',
+    fondoBsBajo: 'Tu fondo está bajo. Avísale a Divoox para que te lo recargue.',
+    historialBs: 'Movimientos del fondo',
+    carga: 'Carga de Divoox',
+    devolucion: 'Devuelto a Divoox',
+    pagoA: (quien: string) => `Pago a ${quien}`,
+    aTasa: (usd: string, tasa: string) => `${usd} a tasa ${tasa}`,
+    enRevisionCorta: 'En revisión',
+    montoCaptura: (moneda: string) => `Monto que transferiste (${moneda}), como sale en tu captura`,
+    faltaMonto: 'Escribe el monto que transferiste, como sale en tu captura.',
+    noCuadra:
+      'El monto de tu captura no cuadra con lo que había que transferir. Quedó pagado, pero en revisión: Divoox mirará tu captura.',
   },
   en: {
     pestana: 'Payouts',
@@ -78,6 +99,25 @@ export const TEXTOS_RETIROS = {
     anulado: 'Canceled by Divoox',
     verCaptura: 'See screenshot',
     ocultar: 'Hide',
+    enMano: 'Divoox money on hand',
+    enManoAyuda:
+      'What Divoox sent you minus the payouts you paid here with their screenshot. Use it to pay the payouts in your zone.',
+    enRevision: (n: number) =>
+      n === 1 ? '1 of your payments is under review.' : `${n} of your payments are under review.`,
+    fondoBs: 'Fund to pay drivers (local currency)',
+    fondoBsAyuda:
+      'The local currency Divoox sent you. Each payment takes off the driver’s earnings at that day’s rate.',
+    fondoBsBajo: 'Your fund is low. Let Divoox know so they can top it up.',
+    historialBs: 'Fund activity',
+    carga: 'Load from Divoox',
+    devolucion: 'Returned to Divoox',
+    pagoA: (quien: string) => `Paid to ${quien}`,
+    aTasa: (usd: string, tasa: string) => `${usd} at a rate of ${tasa}`,
+    enRevisionCorta: 'Under review',
+    montoCaptura: (moneda: string) => `Amount you sent (${moneda}), as shown on your screenshot`,
+    faltaMonto: 'Enter the amount you sent, as shown on your screenshot.',
+    noCuadra:
+      'The amount on your screenshot doesn’t match what had to be sent. It’s marked paid, but under review: Divoox will check your screenshot.',
   },
 };
 
@@ -104,7 +144,33 @@ type Retiro = {
   hechoPor?: string | null;
   montoLocal: number | null;
 };
-type Lista = { horas: number; tasa: { tasa: number; fecha: string } | null; retiros: Retiro[] };
+type Lista = {
+  horas: number;
+  tasa: { tasa: number; fecha: string } | null;
+  retiros: Retiro[];
+  /** C-CAJA-GERENTE: el dinero de Divoox que tiene en la mano. */
+  caja?: {
+    enMano: number;
+    enRevision: number;
+    /** C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares, con sus últimos movimientos. */
+    fondoBs?: {
+      disponible: number;
+      cargado: number;
+      enRevision: number;
+      bajo: boolean;
+      movimientos: {
+        id: string;
+        fecha: string;
+        tipo: 'carga' | 'devolucion' | 'pago_retiro' | 'pago_efectivo';
+        bs: number;
+        usd: number | null;
+        tasa: number | null;
+        conductor: string | null;
+        estado: 'coincide' | 'revisar' | 'no_coincide';
+      }[];
+    };
+  };
+};
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
@@ -173,6 +239,18 @@ export function RetirosPorPagar({
   return (
     <section className="agente-flujo agente-retiros" data-testid="agente-retiros">
       <h1>{t.titulo}</h1>
+      {lista.caja?.fondoBs && lista.caja.fondoBs.cargado > 0 ? (
+        <FondoBsGerente t={t} idioma={idioma} f={lista.caja.fondoBs} tasaTexto={tasaTexto} />
+      ) : lista.caja ? (
+        <div className="agente-en-mano" data-testid="agente-en-mano">
+          <span>{t.enMano}</span>
+          <strong>{formatearMonto(lista.caja.enMano, 'USD', idioma)}</strong>
+          <small className="pista">{t.enManoAyuda}</small>
+          {lista.caja.enRevision ? (
+            <small className="peligro">{t.enRevision(lista.caja.enRevision)}</small>
+          ) : null}
+        </div>
+      ) : null}
       <p className="pista">{t.ayuda}</p>
       {porPagar.some((r) => r.pais === 'VE') ? (
         <p className="pista">{lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa)) : t.sinTasa}</p>
@@ -188,8 +266,8 @@ export function RetirosPorPagar({
           key={r.id}
           r={r}
           idioma={idioma}
-          alPagar={(nombre) => {
-            setAviso(t.pagadoAviso(nombre));
+          alPagar={(nombre, cuadra) => {
+            setAviso(cuadra ? t.pagadoAviso(nombre) : `${t.pagadoAviso(nombre)} ${t.noCuadra}`);
             void leer();
             alCambiar?.();
           }}
@@ -250,10 +328,11 @@ function PorPagar({
 }: {
   r: Retiro;
   idioma: Idioma;
-  alPagar: (nombre: string) => void;
+  alPagar: (nombre: string, cuadra: boolean) => void;
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [captura, setCaptura] = useState('');
+  const [montoCaptura, setMontoCaptura] = useState('');
   const [referencia, setReferencia] = useState('');
   const [subiendo, setSubiendo] = useState(false);
   const [pagando, setPagando] = useState(false);
@@ -283,11 +362,21 @@ function PorPagar({
   }
   async function pagar() {
     if (!captura) return setError(t.falta);
+    // «7.300,50» (como escriben en Venezuela) o «7300.50».
+    const normal = montoCaptura.includes(',')
+      ? montoCaptura.replace(/\./g, '').replace(',', '.')
+      : montoCaptura;
+    const centavos = Math.round(Number(normal) * 100);
+    if (!Number.isFinite(centavos) || centavos <= 0) return setError(t.faltaMonto);
     setError('');
     setPagando(true);
     try {
-      await pedir('POST', `/datos/agent/withdrawals/${r.id}/pay`, { captura, referencia });
-      alPagar(r.conductor);
+      const x = await pedir<{ retiro: { estadoCaptura: string | null } }>(
+        'POST',
+        `/datos/agent/withdrawals/${r.id}/pay`,
+        { captura, referencia, montoCaptura: centavos },
+      );
+      alPagar(r.conductor, x.retiro.estadoCaptura !== 'revisar');
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -359,6 +448,19 @@ function PorPagar({
         )}
       </div>
       <div className="campo">
+        <label htmlFor={`monto-${r.id}`}>
+          {t.montoCaptura(r.montoLocal != null ? 'Bs' : 'USD')}
+        </label>
+        <input
+          id={`monto-${r.id}`}
+          inputMode="decimal"
+          maxLength={18}
+          data-testid="agente-retiro-monto"
+          value={montoCaptura}
+          onChange={(e) => setMontoCaptura(e.target.value.replace(/[^\d.,]/g, ''))}
+        />
+      </div>
+      <div className="campo">
         <label htmlFor={`ref-${r.id}`}>{t.referencia}</label>
         <input
           id={`ref-${r.id}`}
@@ -382,7 +484,7 @@ function PorPagar({
         type="button"
         className="boton exito"
         data-testid="agente-retiro-pagar"
-        disabled={!captura || pagando || subiendo}
+        disabled={!captura || !montoCaptura || pagando || subiendo}
         onClick={() => void pagar()}
       >
         {pagando ? t.pagando : t.pagar}
@@ -424,5 +526,66 @@ function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
       ) : null}
       {imagen ? <img className="agente-retiro-captura" src={imagen} alt={t.verCaptura} /> : null}
     </li>
+  );
+}
+
+type FondoBsLista = NonNullable<NonNullable<Lista['caja']>['fondoBs']>;
+
+/** C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares y cada movimiento con su tasa. */
+function FondoBsGerente({
+  t,
+  idioma,
+  f,
+  tasaTexto,
+}: {
+  t: (typeof TEXTOS_RETIROS)['es'];
+  idioma: Idioma;
+  f: FondoBsLista;
+  tasaTexto: (n: number) => string;
+}) {
+  const bs = (c: number) => formatearMonto(c, 'VES', idioma);
+  const fecha = (iso: string) =>
+    new Date(`${iso.replace(' ', 'T')}Z`).toLocaleDateString(idioma === 'es' ? 'es' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+    });
+  return (
+    <>
+      <div
+        className={`agente-en-mano${f.bajo ? ' bajo' : ''}`}
+        data-testid="agente-fondo-bs-retiros"
+      >
+        <span>{t.fondoBs}</span>
+        <strong>{bs(f.disponible)}</strong>
+        <small className="pista">{t.fondoBsAyuda}</small>
+        {f.bajo ? <small className="peligro">{t.fondoBsBajo}</small> : null}
+      </div>
+      {f.movimientos.length ? (
+        <details className="agente-historial-bs" data-testid="agente-historial-bs">
+          <summary>{t.historialBs}</summary>
+          <ul>
+            {f.movimientos.map((m) => (
+              <li key={`${m.tipo}-${m.id}`}>
+                <span>
+                  {fecha(m.fecha)} ·{' '}
+                  {m.tipo === 'carga'
+                    ? t.carga
+                    : m.tipo === 'devolucion'
+                      ? t.devolucion
+                      : t.pagoA(m.conductor ?? '')}
+                  {m.usd != null && m.tasa != null && m.bs < 0
+                    ? ` · ${t.aTasa(formatearMonto(m.usd, 'USD', idioma), tasaTexto(m.tasa))}`
+                    : ''}
+                  {m.estado === 'revisar' ? ` · ${t.enRevisionCorta}` : ''}
+                </span>
+                <strong className={m.bs < 0 ? 'peligro' : undefined}>
+                  {`${m.bs < 0 ? '−' : '+'}${bs(Math.abs(m.bs))}`}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </>
   );
 }

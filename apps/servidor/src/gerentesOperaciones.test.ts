@@ -177,6 +177,8 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect(yo.datos.agente.operaciones.tuParte.monto).toBeGreaterThan(0);
     const equipo = await revisar('GET', '/agent/team', 'team');
     expect(equipo.datos).toMatchObject({ esGerente: true, esOperaciones: true });
+    // C-CUENTAS-TRABADAS: ve las cuentas trabadas de la zona, como su Gerente.
+    expect((await revisar('GET', '/agent/team/stuck', 'team/stuck')).estado).toBe(200);
     expect((await revisar('GET', '/agent/businesses', 'businesses')).estado).toBe(200);
     expect((await revisar('GET', '/agent/promo', 'promo')).estado).toBe(200);
     const caja = await revisar('GET', '/agent/cash', 'cash');
@@ -289,7 +291,7 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       'POST',
       '/agent/withdrawals/:id/pay',
       `withdrawals/${retiroId}/pay`,
-      { captura: captura.datos.captura, referencia: '0001234' },
+      { captura: captura.datos.captura, referencia: '0001234', montoCaptura: 100_000 },
     );
     expect(retiro.estado, JSON.stringify(retiro.datos)).toBe(200);
     const verCaptura = await m.e.m.crudo(`/datos/agent/withdrawals/${retiroId}/proof`, {

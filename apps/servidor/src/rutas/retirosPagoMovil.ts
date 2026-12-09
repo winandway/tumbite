@@ -6,6 +6,7 @@ import { guardarFoto } from '../fotoLimpia';
 import {
   RETIRO_PAGO_MOVIL_MAXIMO,
   anularRetiroPagoMovil,
+  revisarCapturaRetiro,
   capturaDe,
   estadoRetiroPagoMovil,
   pagarRetiroPagoMovil,
@@ -15,6 +16,8 @@ import {
   retirosDeLaZona,
   retirosParaElEquipo,
 } from '../retirosPagoMovil';
+import { enManoDelGerente } from '../cajaGerente';
+import { avisarFondoBsBajo } from '../fondoBsGerente';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -84,6 +87,9 @@ retirosPagoMovil.get('/agent/withdrawals', async (c) => {
   const quien = new Map(firmas.results.map((f) => [f.objeto, nombreCorto(f.nombre)]));
   return c.json({
     ...r,
+    // C-GERENTE-OPERACIONES: el dinero de Divoox en la mano del Gerente nunca va a su Gerente de
+    // Operaciones (él lleva su propia caja en «Mi caja»).
+    caja: a.operador ? undefined : await enManoDelGerente(db, a.id),
     retiros: r.retiros.map((x) => ({ ...x, hechoPor: quien.get(x.id) ?? null })),
   });
 });
@@ -118,6 +124,9 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
     z.object({
       captura: z.string().trim().min(1).max(300),
       referencia: z.string().trim().max(40).default(''),
+      // C-CAJA-GERENTE: lo que muestra la captura (centavos de bolívares, o de dólares sin tasa).
+      // Si no cuadra con lo que había que transferir, queda «en revisión» en su caja.
+      montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
     }),
   );
   const db = base(c);
@@ -142,6 +151,10 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       monto: retiro.monto,
     });
   }
+  // C-GERENTE-DOS-CAJAS: si su fondo en bolívares quedó bajo, el equipo lo ve. Nunca frena el pago.
+  await avisarFondoBsBajo(db, a.id).catch((e: unknown) =>
+    console.error('gerente: aviso de fondo bajo en bolívares', e),
+  );
   return c.json({ retiro });
 });
 
@@ -166,6 +179,21 @@ retirosPagoMovil.get('/admin/retiros-pago-movil', async (c) => {
 retirosPagoMovil.get('/admin/retiros-pago-movil/:id/captura', async (c) => {
   exigir(c, 'admin');
   return servirCaptura(c.env, await capturaDe(base(c), c.req.param('id')));
+});
+
+/** C-CAJA-GERENTE: el equipo revisa la captura de un retiro pagado que no cuadra. */
+retirosPagoMovil.post('/admin/retiros-pago-movil/:id/revision', async (c) => {
+  const u = exigir(c, 'admin');
+  const { resultado } = await leerCuerpo(c, z.object({ resultado: z.enum(['ok', 'no_coincide']) }));
+  const db = base(c);
+  await revisarCapturaRetiro(db, c.req.param('id'), resultado, u.id);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
+    )
+    .bind(u.id, 'retiro_pago_movil_revision', c.req.param('id'), JSON.stringify({ resultado }))
+    .run();
+  return c.json({ ok: true });
 });
 
 retirosPagoMovil.post('/admin/retiros-pago-movil/:id/anular', async (c) => {

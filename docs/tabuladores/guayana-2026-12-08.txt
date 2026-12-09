@@ -1,0 +1,34 @@
+Precios del tabulador de Puerto Ordaz y San Félix (33 recorridos, salida Alta Vista, centro de Puerto Ordaz). Richard, 8 dic 2026.
+Alta Vista · Zona 1 · hasta 4 km · moto $1,30 · carro $2,50
+Castillito · Zona 1 · hasta 4 km · moto $2,00 · carro $3,50
+Villa Asia · Zona 1 · hasta 4 km · moto $1,40 · carro $2,50
+Los Olivos · Zona 1 · hasta 4 km · moto $1,50 · carro $2,80
+Campo B · Zona 1 · hasta 4 km · moto $1,70 · carro $3,00
+Villa Colombia · Zona 1 · hasta 4 km · moto $1,50 · carro $2,70
+Unare I · Zona 2 · 4 a 8 km · moto $1,80 · carro $3,00
+Unare II · Zona 2 · 4 a 8 km · moto $2,00 · carro $3,50
+Puerto Ordaz centro (Cuchivero) · Zona 2 · 4 a 8 km · moto $6,00 · carro $8,50
+Villa Alianza · Zona 2 · 4 a 8 km · moto $1,40 · carro $2,50
+Campo A · Zona 2 · 4 a 8 km · moto $1,90 · carro $3,20
+Cachamay · Zona 2 · 4 a 8 km · moto $2,00 · carro $3,50
+Chilemex · Zona 2 · 4 a 8 km · moto $1,50 · carro $2,50
+Las Américas · Zona 2 · 4 a 8 km · moto $1,50 · carro $3,00
+Core 8 · Zona 3 · 8 a 14 km · moto $5,00 · carro $7,50
+Guaiparo · Zona 3 · 8 a 14 km · moto $3,00 · carro $4,60
+Vista al Sol · Zona 3 · 8 a 14 km · moto $4,50 · carro $7,00
+Matanzas · Zona 3 · 8 a 14 km · moto $6,50 · carro $9,00
+San Félix centro · Zona 4 · San Félix · moto $4,00 · carro $5,80
+El Roble · Zona 4 · San Félix · moto $5,00 · carro $9,00
+Dalla Costa · Zona 4 · San Félix · moto $3,00 · carro $5,50
+UD-145 · Zona 4 · San Félix · moto $4,50 · carro $6,50
+Moscú · Zona 4 · San Félix · moto $5,70 · carro $8,30
+Las Malvinas · Zona 4 · San Félix · moto $4,00 · carro $6,00
+Chirica · Zona 4 · San Félix · moto $4,00 · carro $6,00
+Upata · Zona 5 · Upata · moto $20,00 · carro $25,00
+338 · Zona 3 · 8 a 14 km · moto $5,00 · carro $7,50
+Mini fincas · Zona 2 · 4 a 8 km · moto $2,50 · carro $4,00
+Villa Aponguao · Zona 2 · 4 a 8 km · moto $1,50 · carro $3,00
+Villa Betania · Zona 3 · 8 a 14 km · moto $3,70 · carro $5,50
+Las casita core 8 · Zona 3 · 8 a 14 km · moto $4,00 · carro $6,00
+Sierra parima · Zona 3 · 8 a 14 km · moto $3,50 · carro $5,30
+Villa Bahía · Zona 1 · hasta 4 km · moto $4,00 · carro $6,00

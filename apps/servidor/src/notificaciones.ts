@@ -173,6 +173,12 @@ export type Aviso = {
    * demás lo reciben como siempre.
    */
   canal?: CanalAviso;
+  /**
+   * C-OFERTA-NO-DISPONIBLE (8 dic 2026): segundos que sirve el aviso. Una oferta dura 30 o 45 s: si
+   * el teléfono estaba sin señal o apagado, Expo/Google/Apple y el navegador NO lo entregan después
+   * (antes lo guardaban hasta un mes y llegaba una oferta que ya no existía).
+   */
+  vigenciaSegundos?: number;
 };
 
 /**
@@ -290,6 +296,9 @@ async function notificarExpo(
       sound: via.sound,
       priority: 'high',
       channelId: via.channelId,
+      ...(aviso.vigenciaSegundos != null
+        ? { ttl: Math.max(0, Math.round(aviso.vigenciaSegundos)) }
+        : {}),
       // C-PANICO-INSISTE: el pánico atraviesa el modo «concentración» del iPhone donde se permita.
       ...(aviso.canal === 'panico' ? { interruptionLevel: 'time-sensitive' } : {}),
     };
@@ -562,22 +571,16 @@ export const AVISOS = {
     i === 'en'
       ? { titulo: 'Delivered. Enjoy!', cuerpo: 'Tap to rate your order.' }
       : { titulo: '¡Entregado! Buen provecho', cuerpo: 'Toca para calificar tu pedido.' },
-  ofertaNueva: (i: string, pago: string, km: string): Aviso =>
-    i === 'en'
-      ? {
-          titulo: `New delivery: ${pago}`,
-          cuerpo: `${km} km from you. Accept it in the app.`,
-          sonido: 'oferta.wav',
-          oferta: true,
-          datos: { tipo: 'oferta_pedido' },
-        }
-      : {
-          titulo: `Entrega nueva: ${pago}`,
-          cuerpo: `A ${km} km de ti. Acéptala en la app.`,
-          sonido: 'oferta.wav',
-          oferta: true,
-          datos: { tipo: 'oferta_pedido' },
-        },
+  // C-OFERTA-NO-DISPONIBLE: lleva su pedido y sus segundos; pasado ese tiempo no se entrega.
+  ofertaNueva: (i: string, pago: string, km: string, pedidoId = '', segundos = 45): Aviso => ({
+    ...(i === 'en'
+      ? { titulo: `New delivery: ${pago}`, cuerpo: `${km} km from you. Accept it in the app.` }
+      : { titulo: `Entrega nueva: ${pago}`, cuerpo: `A ${km} km de ti. Acéptala en la app.` }),
+    sonido: 'oferta.wav',
+    oferta: true,
+    vigenciaSegundos: segundos,
+    datos: pedidoId ? { tipo: 'oferta_pedido', pedidoOferta: pedidoId } : { tipo: 'oferta_pedido' },
+  }),
   pedidoNuevo: (i: string, corto: string): Aviso =>
     i === 'en'
       ? {

@@ -27,6 +27,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/en-vivo': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
   'GET /admin/operacion-ciudad': 'monitoreo.ver',
+  // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
+  // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
+  'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
+  'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
+  'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -80,6 +86,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
+  // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad, importar y calibrar la tarifa.
+  'GET /admin/tabulador/sectores': 'viajes.ver',
+  'POST /admin/tabulador/sectores/vista': 'viajes.aprobar_tabulador',
+  'PUT /admin/tabulador/sectores': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/calibrar': 'viajes.aprobar_tabulador',
   'GET /admin/cancelaciones-viaje': 'viajes.ver',
   'PUT /admin/cancelaciones-viaje/reglas': 'viajes.configurar',
   'POST /admin/tabulador/propuestas': 'viajes.aprobar_tabulador',
@@ -438,6 +449,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PATCH /admin/agentes/:id': 'dinero.configurar',
   'POST /admin/agentes/:id/enlace': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
+  'POST /admin/agentes/:id/captura': 'dinero.reembolsar',
+  'GET /admin/agentes/:id/captura/:archivo': 'dinero.ver',
+  // C-CAJA-GERENTE: la caja del Gerente, su alerta y la captura que faltaba en un envío viejo.
+  'GET /admin/agentes/caja/alertas': 'dinero.ver',
+  'GET /admin/agentes/:id/caja': 'dinero.ver',
+  'POST /admin/agentes/:id/libro/:libro/captura': 'dinero.reembolsar',
   'PUT /admin/agentes-ciudad/:zona': 'dinero.configurar',
   // Paquete E (30 nov 2026): alertas, doble firma, liquidación semanal y nombrar agente a una cuenta.
   'GET /admin/agentes/alertas': 'dinero.ver',
@@ -454,6 +471,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/retiros-pago-movil': 'dinero.ver',
   'GET /admin/retiros-pago-movil/:id/captura': 'dinero.ver',
   'POST /admin/retiros-pago-movil/:id/anular': 'dinero.reembolsar',
+  'POST /admin/retiros-pago-movil/:id/revision': 'dinero.reembolsar',
   'POST /admin/agentes/:id/promo': 'dinero.reembolsar',
   'POST /admin/regalos-divoox': 'dinero.configurar',
   'PATCH /admin/regalos-divoox/:codigo': 'dinero.configurar',
@@ -546,6 +564,13 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CIUDAD-PILOTO: qué ciudades están en modo piloto (lista corta) y encenderlo o apagarlo.
   'GET /admin/ciudades/piloto': LIBRE,
   'PUT /admin/viajes/ciudades/:id/piloto': 'viajes.configurar',
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades con su penetración (números, sin personas) y su
+  // carga (importar el JSON, agregar, editar y quitar una ciudad).
+  'GET /admin/ciudades-catalogo': 'monitoreo.ver',
+  'POST /admin/ciudades-catalogo/importar': 'config.editar',
+  'POST /admin/ciudades-catalogo': 'config.editar',
+  'PUT /admin/ciudades-catalogo/:id': 'config.editar',
+  'DELETE /admin/ciudades-catalogo/:id': 'config.editar',
   'PUT /admin/zonas': 'config.editar',
   'PATCH /admin/zonas/:id': 'config.editar',
   'GET /admin/zonas/:id/areas': 'config.ver',
@@ -737,6 +762,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
+  'GET /admin/cuentas-trabadas': CONSULTA,
+  'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
+  'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
+  'POST /admin/repartidores/:id/trabada/cerrar-viaje': ficha('repartidor'),
   'GET /admin/piloto/clientes': CONSULTA,
   'GET /admin/piloto/tablero': CONSULTA,
   'POST /admin/saldo-clientes/piloto': CONSULTA,
@@ -780,6 +809,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
   'GET /admin/tabulador': CONFIG,
+  // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
+  'GET /admin/tabulador/sectores': CONFIG,
+  'POST /admin/tabulador/sectores/vista': CONFIG,
+  'PUT /admin/tabulador/sectores': CONFIG,
+  'POST /admin/tabulador/calibrar': CONFIG,
   'GET /admin/cancelaciones-viaje': CONFIG,
   'PUT /admin/cancelaciones-viaje/reglas': CONFIG,
   'POST /admin/tabulador/propuestas': CONFIG,
@@ -1075,6 +1109,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PATCH /admin/agentes/:id': DINERO,
   'POST /admin/agentes/:id/enlace': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
+  'POST /admin/agentes/:id/captura': DINERO,
+  'GET /admin/agentes/:id/captura/:archivo': DINERO,
+  'GET /admin/agentes/caja/alertas': DINERO,
+  'GET /admin/agentes/:id/caja': DINERO,
+  'POST /admin/agentes/:id/libro/:libro/captura': DINERO,
   'PUT /admin/agentes-ciudad/:zona': DINERO,
   'GET /admin/agentes/alertas': DINERO,
   'POST /admin/agentes/alertas/:id/vista': DINERO,
@@ -1088,6 +1127,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/retiros-pago-movil': DINERO,
   'GET /admin/retiros-pago-movil/:id/captura': DINERO,
   'POST /admin/retiros-pago-movil/:id/anular': DINERO,
+  'POST /admin/retiros-pago-movil/:id/revision': DINERO,
   'POST /admin/agentes/:id/promo': DINERO,
   'POST /admin/regalos-divoox': DINERO,
   'PATCH /admin/regalos-divoox/:codigo': DINERO,
@@ -1173,6 +1213,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/ciudades': PROPIO,
   'GET /admin/ciudades/piloto': PROPIO,
   'PUT /admin/viajes/ciudades/:id/piloto': CONFIG,
+  // C-CIUDADES-MUNICIPIOS: la tabla filtra por los países y zonas de quien mira (en la consulta); la
+  // carga del catálogo es configuración (sin personas) y exige alcance total por dentro.
+  'GET /admin/ciudades-catalogo': CONSULTA,
+  'POST /admin/ciudades-catalogo/importar': CONFIG,
+  'POST /admin/ciudades-catalogo': CONFIG,
+  'PUT /admin/ciudades-catalogo/:id': CONFIG,
+  'DELETE /admin/ciudades-catalogo/:id': CONFIG,
   'PUT /admin/zonas': CONFIG,
   'PATCH /admin/zonas/:id': CONFIG,
   'GET /admin/zonas/:id/areas': CONFIG,

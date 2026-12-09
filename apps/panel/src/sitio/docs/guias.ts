@@ -5179,12 +5179,19 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Entra a tu panel de Gerente de Zona y abre la pestaña «Retiros». Ahí ves cada retiro por pagar con el nombre del conductor, el monto en dólares y en bolívares a la tasa del día, y sus datos de pago móvil: banco, cédula y celular.',
           'Cada dato tiene su botón «Copiar» para pegarlo en la app de tu banco. Haz la transferencia por el monto exacto en bolívares.',
-          'Sube la captura del pago con «Tomar foto» o «Subir imagen». La captura es obligatoria: sin ella, «Marcar como pagado» no se habilita y la pantalla te lo dice. Si quieres, escribe también el número de referencia.',
+          'Sube la captura del pago con «Tomar foto» o «Subir imagen» y escribe el monto que transferiste, tal como sale en tu captura. Las dos cosas son obligatorias: sin ellas, «Marcar como pagado» no se habilita y la pantalla te lo dice. Si quieres, escribe también el número de referencia.',
+          'Arriba de la pestaña ves «Fondo para pagar (Bs.)»: los bolívares que Divoox te transfirió para pagar retiros. Cada retiro que pagas aquí con su captura resta la ganancia del conductor a la tasa del día del pago. Por ejemplo: tenías 47.500 Bs, pagas 7.000 Bs y te quedan 40.500 Bs. En «Movimientos del fondo» ves cada carga y cada pago con su tasa. Solo vale lo que está en el sistema: un pago que hagas por fuera no se descuenta. Si el monto de tu captura no cuadra con lo que había que transferir, el retiro queda pagado pero en revisión hasta que Divoox mire tu captura.',
+          'Tu saldo para vender va aparte, en dólares: «Saldo para vender (USD)» en tu Inicio. Divoox te lo carga antes y cada venta lo baja: si vendes 10 dólares, cobras 10 a la tasa del día y te salen 10 dólares de tu saldo. Si no te alcanza para una venta, la pantalla te lo dice.',
           'Toca «Marcar como pagado». Al conductor le llega el aviso «Tu retiro fue pagado» y ve tu captura en su historial.',
           'Un retiro se paga una sola vez. Si tocas dos veces, la app te avisa que ya se pagó para que no transfieras otra vez.',
           'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox. Si los datos del conductor están mal, escríbenos por Ayuda antes de transferir.',
         ],
         capturas: [
+          {
+            src: '/docs/gerente-en-mano-es.webp',
+            alt: 'El recuadro «Fondo para pagar (Bs.)» arriba de la pestaña «Retiros» del panel del Gerente de Zona, con un monto de ejemplo en bolívares.',
+            pie: 'Tu fondo en bolívares para pagar retiros.',
+          },
           {
             src: '/docs/gerente-retiros-lista-es.webp',
             alt: 'La pestaña «Retiros» del panel del Gerente de Zona con dos retiros por pagar de conductores de ejemplo, en dólares y en bolívares.',
@@ -5197,7 +5204,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/gerente-retiros-con-captura-es.webp',
-            alt: 'El mismo retiro con la captura del pago subida y la referencia escrita, con «Marcar como pagado» habilitado.',
+            alt: 'El mismo retiro con la captura del pago subida, el monto transferido y la referencia escritos, con «Marcar como pagado» habilitado.',
             pie: 'Con la captura subida ya puedes marcarlo pagado.',
           },
           {
@@ -5210,11 +5217,13 @@ const es: SeccionDocs[] = [
           '¿Cómo pago el retiro de un conductor?',
           '¿Por qué no se habilita «Marcar como pagado»?',
           '¿Cuánto tiempo tengo para pagar un retiro?',
+          '¿Cuánto dinero de Divoox tengo en la mano?',
         ],
         pasos: [
           'Abre tu panel y toca la pestaña «Retiros».',
           'Copia el banco, la cédula, el celular y el monto en bolívares, y haz el pago móvil.',
           'Sube la captura del pago con «Tomar foto» o «Subir imagen».',
+          'Escribe el monto que transferiste, como sale en tu captura.',
           'Toca «Marcar como pagado».',
         ],
       },
@@ -11413,12 +11422,18 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Open your Zone Manager panel and go to the “Payouts” tab. You see each payout to pay with the driver’s name, the amount, and their payment details: bank, ID number, and phone number.',
           'Each detail has its own “Copy” button so you can paste it into your banking app. Send the exact amount.',
-          'Upload the payment screenshot with “Take photo” or “Upload image.” The screenshot is required: without it, “Mark as paid” stays disabled and the screen tells you why. You can also add the reference number.',
+          'Upload the payment screenshot with “Take photo” or “Upload image,” and enter the amount you sent, exactly as it shows on your screenshot. Both are required: without them, “Mark as paid” stays disabled and the screen tells you why. You can also add the reference number.',
+          'At the top of the tab you see “Divoox money on hand”: what Divoox sent you to pay payouts, minus the payouts you paid here with their screenshot. Only what is in the system counts: a payment you make outside the panel isn’t deducted. If the amount on your screenshot doesn’t match what had to be sent, the payout is marked paid but stays under review until Divoox checks your screenshot.',
           'Tap “Mark as paid.” The driver gets the notification “Your withdrawal was paid” and sees your screenshot in their history.',
           'A payout is paid only once. If you tap twice, the app tells you it’s already paid so you don’t send the money again.',
           'You have 24 to 72 hours to pay. Payouts older than 72 hours are reviewed by the Divoox team. If a driver’s details are wrong, write to us through Help before sending the transfer.',
         ],
         capturas: [
+          {
+            src: '/docs/gerente-en-mano-en.webp',
+            alt: 'The “Divoox money on hand” box at the top of the “Payouts” tab in the Zone Manager panel, with a sample amount.',
+            pie: 'The Divoox money you hold to pay payouts.',
+          },
           {
             src: '/docs/gerente-retiros-lista-en.webp',
             alt: 'The “Payouts” tab in the Zone Manager panel with two payouts to pay for sample drivers.',
@@ -11431,7 +11446,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/gerente-retiros-con-captura-en.webp',
-            alt: 'The same payout with the payment screenshot uploaded and the reference entered, with “Mark as paid” enabled.',
+            alt: 'The same payout with the payment screenshot uploaded and the amount sent and reference entered, with “Mark as paid” enabled.',
             pie: 'With the screenshot uploaded, you can mark it as paid.',
           },
           {
@@ -11444,11 +11459,13 @@ const en: SeccionDocs[] = [
           'How do I pay a driver’s withdrawal?',
           'Why is “Mark as paid” disabled?',
           'How long do I have to pay a withdrawal?',
+          'How much Divoox money do I have on hand?',
         ],
         pasos: [
           'Open your panel and tap the “Payouts” tab.',
           'Copy the bank, ID number, phone number, and amount, and send the transfer.',
           'Upload the payment screenshot with “Take photo” or “Upload image.”',
+          'Enter the amount you sent, as it shows on your screenshot.',
           'Tap “Mark as paid.”',
         ],
       },

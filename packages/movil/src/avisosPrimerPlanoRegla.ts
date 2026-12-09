@@ -6,6 +6,25 @@
 /** Los tipos de oferta que tienen hoja con alarma propia en Driver. */
 export const OFERTAS_CON_HOJA = new Set(['oferta_operacion', 'oferta_pedido']);
 
+/**
+ * C-OFERTA-NO-DISPONIBLE (8 dic 2026): de un aviso de oferta tocado, cuál oferta es (viaje/envío o
+ * comida), para preguntar si sigue. null si no es una oferta o es un aviso viejo sin su id.
+ */
+export function ofertaDelToque(
+  datos: Record<string, unknown> | null | undefined,
+): { id: string; tipo: 'oferta_operacion' | 'oferta_pedido' } | null {
+  const tipo = datos?.tipo;
+  const id =
+    tipo === 'oferta_operacion'
+      ? datos?.operacionId
+      : tipo === 'oferta_pedido'
+        ? datos?.pedidoOferta
+        : null;
+  if ((tipo !== 'oferta_operacion' && tipo !== 'oferta_pedido') || typeof id !== 'string' || !id)
+    return null;
+  return { id, tipo };
+}
+
 export type ComportamientoAviso = {
   shouldShowBanner: boolean;
   shouldShowList: boolean;

@@ -1,4 +1,4 @@
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, correoEjemplo, enIdioma } from '@tumbite/compartido';
 
 /** C-OPERACIONES-PERFIL: las piezas del perfil del Gerente de Operaciones (el orden del servidor). */
 export type PiezaPerfil =
@@ -40,7 +40,7 @@ const ES = {
   datosTitulo: 'Tus datos',
   ciudad: 'Ciudad',
   correo: 'Correo',
-  correoEjemplo: 'correo@ejemplo.com',
+  correoEjemplo: correoEjemplo('es'),
   direccion: 'Dirección donde atiendes',
   direccionEjemplo: 'Busca la calle o el local',
   direccionAyuda: 'Elige una sugerencia para que quede el punto exacto en el mapa.',
@@ -114,7 +114,7 @@ const EN: typeof ES = {
   datosTitulo: 'Your details',
   ciudad: 'City',
   correo: 'Email',
-  correoEjemplo: 'email@example.com',
+  correoEjemplo: correoEjemplo('en'),
   direccion: 'Address where you work',
   direccionEjemplo: 'Search for the street or the store',
   direccionAyuda: 'Pick a suggestion so the exact spot is saved on the map.',

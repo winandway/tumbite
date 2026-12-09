@@ -3661,6 +3661,16 @@ CREATE TABLE IF NOT EXISTS tabulador_salidas (
   radio_km REAL NOT NULL CHECK (radio_km > 0)
 );
 
+-- C-TABULADOR-SECTORES (8 dic 2026, Richard: el tabulador de Ciudad Guayana «exacto y serio»): las
+-- ciudades que cobran el precio del tabulador TAL CUAL (más caro o más barato que el calculado), en los
+-- dos sentidos (salida → sector y sector → salida). Sin fila: la regla de siempre, el menor (C-PRECIO-ZONA).
+CREATE TABLE IF NOT EXISTS tabulador_ciudades (
+  zona_id TEXT PRIMARY KEY,
+  exacto INTEGER NOT NULL DEFAULT 1 CHECK (exacto IN (0, 1)),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-LUGARES-PROPIOS (27 nov 2026, Richard): los lugares que la ciudad conoce por su nombre y que Google
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su
@@ -5701,9 +5711,34 @@ CREATE TABLE IF NOT EXISTS agente_libro (
   referencia TEXT NOT NULL UNIQUE,
   motivo TEXT NOT NULL DEFAULT '',
   autor_id TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CARGAR-SALDO-GERENTE: la captura del pago (privada, en el almacén) y, si pagó en bolívares, lo que
+  -- pagó y la tasa con que se convirtió.
+  captura TEXT,
+  bolivares INTEGER,
+  tasa REAL
 );
 CREATE INDEX IF NOT EXISTS agente_libro_cuenta ON agente_libro(agente_id, cuenta);
+
+-- C-GERENTE-DOS-CAJAS (8 dic 2026, Richard): el fondo para pagar a los conductores, en BOLÍVARES tal
+-- cual los transfirió Divoox (céntimos). Aquí solo van las cargas y devoluciones; lo pagado sale de los
+-- retiros y cobros que el Gerente marcó pagados (con la tasa BCV del día del pago). Lo anotado no se
+-- cambia ni se borra.
+CREATE TABLE IF NOT EXISTS gerente_fondo_bs (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL REFERENCES agentes(id),
+  monto INTEGER NOT NULL CHECK (monto <> 0),
+  concepto TEXT NOT NULL CHECK (concepto IN ('carga', 'devolucion')),
+  referencia TEXT NOT NULL UNIQUE,
+  captura TEXT,
+  -- Si Divoox le mandó dólares a esta caja: los dólares (centavos) y la tasa con que se pasaron a Bs.
+  usd INTEGER,
+  tasa REAL,
+  motivo TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS gerente_fondo_bs_agente ON gerente_fondo_bs(agente_id, creado_en);
 
 -- Cada acción del agente en su panel (entrar, buscar un código, pagar, vender, fallos).
 CREATE TABLE IF NOT EXISTS agente_acciones (
@@ -5837,7 +5872,10 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   -- (250 = 2,5 %). SIN VALOR hasta que Richard la decida: sin valor no se calcula ninguna comisión.
   comision_bp INTEGER,
   -- C-AGENTE-DOBLE-FIRMA: desde este monto (centavos) un fondo necesita la firma de otra persona.
-  doble_firma_desde INTEGER
+  doble_firma_desde INTEGER,
+  -- C-SALDO-PREPAGO-GERENTE (8 dic 2026): cómo cobra el Gerente su comisión cuando su saldo para vender
+  -- es prepago: 'sumar_saldo' (cada lunes a su saldo), 'pago_aparte' o 'descuento_carga'.
+  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo'
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
@@ -5890,6 +5928,13 @@ CREATE TABLE IF NOT EXISTS retiros_pago_movil (
   pagado_en TEXT,
   cerrado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CAJA-GERENTE (8 dic 2026): lo que el Gerente dice que muestra su captura (centavos de la moneda
+  -- en que transfirió: bolívares si hubo tasa, si no dólares) y la revisión del equipo cuando no cuadra
+  -- ('ok' = la captura sí corresponde; 'no_coincide' = no vale como pagado en su caja).
+  monto_captura INTEGER,
+  revision TEXT,
+  revisado_por TEXT,
+  revisado_en TEXT,
   CHECK (estado <> 'pagado' OR (agente_id IS NOT NULL AND captura IS NOT NULL AND pagado_en IS NOT NULL))
 );
 -- Uno por pagar a la vez por conductor: dos toques nunca apartan dos veces.
@@ -6023,6 +6068,10 @@ CREATE TABLE IF NOT EXISTS agente_fondos_por_firmar (
   firmado_por TEXT,
   firmado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  captura TEXT,
+  bolivares INTEGER,
+  tasa REAL,
+  caja TEXT NOT NULL DEFAULT 'vender',
   CHECK (firmado_por IS NULL OR firmado_por <> pedido_por)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS agente_fondos_por_firmar_vivo ON agente_fondos_por_firmar(agente_id, comprobante) WHERE estado <> 'rechazado';
@@ -6918,6 +6967,165 @@ CREATE UNIQUE INDEX IF NOT EXISTS contratos_token ON contratos(token_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS contratos_descarga ON contratos(descarga_hash) WHERE descarga_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS contratos_fecha ON contratos(creado_en);
 
+-- C-CIUDADES-MUNICIPIOS (8 dic 2026, orden de Richard: abrir Aragua con Maracay a la cabeza y luego
+-- Carabobo) — Venezuela. El catálogo de ciudades de Divoox: estado, ciudad, municipio, habitantes
+-- estimados, prioridad (1 a 3) y la zona de Divoox a la que pertenece. Se carga y se edita desde el
+-- superadmin (Ciudades por abrir → Por municipio): importar un JSON o agregar a mano. `zona_id` es texto
+-- sin llave foránea a propósito: una ciudad se carga antes de que su zona exista. La pieza pura que lo
+-- lee y cuenta la penetración es packages/compartido/src/ciudadesCatalogo.ts.
+CREATE TABLE IF NOT EXISTS ciudades_catalogo (
+  id TEXT PRIMARY KEY,
+  pais TEXT NOT NULL,
+  estado_codigo TEXT NOT NULL,
+  estado TEXT NOT NULL,
+  ciudad TEXT NOT NULL,
+  municipio TEXT NOT NULL,
+  habitantes INTEGER NOT NULL DEFAULT 0 CHECK (habitantes >= 0),
+  prioridad INTEGER NOT NULL DEFAULT 2 CHECK (prioridad IN (1, 2, 3)),
+  -- El eje de campaña de la ciudad («Gran Maracay»): agrupa ciudades para segmentar campañas.
+  eje TEXT NOT NULL DEFAULT '',
+  zona_id TEXT,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ciudades_catalogo_zona ON ciudades_catalogo(zona_id);
+-- La lista de Aragua que pasó Richard (18 ciudades, zona de Maracay), con el eje de cada prioridad, sembrada UNA sola vez:
+-- si el equipo quita o cambia una, la publicación siguiente no la vuelve a poner (marca en config).
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-girardot-maracay', 'VE', 'D', 'Aragua', 'Maracay', 'Girardot', 475000, 1, 'Gran Maracay', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-mario-briceno-iragorry-el-limon', 'VE', 'D', 'Aragua', 'El Limón', 'Mario Briceño Iragorry', 117500, 1, 'Gran Maracay', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-santiago-marino-turmero', 'VE', 'D', 'Aragua', 'Turmero', 'Santiago Mariño', 250000, 1, 'Gran Maracay', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-francisco-linares-alcantara-santa-rita', 'VE', 'D', 'Aragua', 'Santa Rita', 'Francisco Linares Alcántara', 147500, 1, 'Gran Maracay', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-libertador-palo-negro', 'VE', 'D', 'Aragua', 'Palo Negro', 'Libertador', 137500, 1, 'Gran Maracay', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-jose-felix-ribas-la-victoria', 'VE', 'D', 'Aragua', 'La Victoria', 'José Félix Ribas', 170000, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-sucre-cagua', 'VE', 'D', 'Aragua', 'Cagua', 'Sucre', 137500, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-jose-angel-lamas-santa-cruz', 'VE', 'D', 'Aragua', 'Santa Cruz', 'José Ángel Lamas', 42500, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-zamora-villa-de-cura', 'VE', 'D', 'Aragua', 'Villa de Cura', 'Zamora', 167500, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-bolivar-san-mateo', 'VE', 'D', 'Aragua', 'San Mateo', 'Bolívar', 47500, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-santos-michelena-las-tejerias', 'VE', 'D', 'Aragua', 'Las Tejerías', 'Santos Michelena', 47500, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-revenga-el-consejo', 'VE', 'D', 'Aragua', 'El Consejo', 'Revenga', 57500, 2, 'Eje Este / Corredor Industrial', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-tovar-la-colonia-tovar', 'VE', 'D', 'Aragua', 'La Colonia Tovar', 'Tovar', 22500, 3, 'Costa, Montaña y Sur', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-costa-de-oro-ocumare-de-la-costa', 'VE', 'D', 'Aragua', 'Ocumare de la Costa', 'Costa de Oro', 17500, 3, 'Costa, Montaña y Sur', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-san-casimiro-san-casimiro', 'VE', 'D', 'Aragua', 'San Casimiro', 'San Casimiro', 32500, 3, 'Costa, Montaña y Sur', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-san-sebastian-san-sebastian-de-los-reyes', 'VE', 'D', 'Aragua', 'San Sebastián de los Reyes', 'San Sebastián', 27500, 3, 'Costa, Montaña y Sur', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-camatagua-camatagua', 'VE', 'D', 'Aragua', 'Camatagua', 'Camatagua', 22500, 3, 'Costa, Montaña y Sur', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-D-urdaneta-barbacoas', 'VE', 'D', 'Aragua', 'Barbacoas', 'Urdaneta', 27500, 3, 'Costa, Montaña y Sur', 'VE-ARA-MARACAY', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:aragua');
+INSERT OR IGNORE INTO config (clave, valor) VALUES ('ciudades_catalogo:semilla:aragua', '2026-12-08');
+-- La lista de Carabobo que pasó Richard (14 ciudades, zona de Valencia), con el eje de cada prioridad, sembrada UNA sola vez:
+-- si el equipo quita o cambia una, la publicación siguiente no la vuelve a poner (marca en config).
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-valencia-valencia', 'VE', 'G', 'Carabobo', 'Valencia', 'Valencia', 950000, 1, 'Gran Valencia', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-naguanagua-naguanagua', 'VE', 'G', 'Carabobo', 'Naguanagua', 'Naguanagua', 200000, 1, 'Gran Valencia', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-san-diego-san-diego', 'VE', 'G', 'Carabobo', 'San Diego', 'San Diego', 120000, 1, 'Gran Valencia', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-los-guayos-los-guayos', 'VE', 'G', 'Carabobo', 'Los Guayos', 'Los Guayos', 190000, 1, 'Gran Valencia', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-libertador-tocuyito', 'VE', 'G', 'Carabobo', 'Tocuyito', 'Libertador', 220000, 1, 'Gran Valencia', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-guacara-guacara', 'VE', 'G', 'Carabobo', 'Guacara', 'Guacara', 220000, 2, 'Eje Oriental e Industrial', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-san-joaquin-san-joaquin', 'VE', 'G', 'Carabobo', 'San Joaquín', 'San Joaquín', 85000, 2, 'Eje Oriental e Industrial', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-diego-ibarra-mariara', 'VE', 'G', 'Carabobo', 'Mariara', 'Diego Ibarra', 127500, 2, 'Eje Oriental e Industrial', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-carlos-arvelo-guigue', 'VE', 'G', 'Carabobo', 'Güigüe', 'Carlos Arvelo', 170000, 2, 'Eje Oriental e Industrial', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-puerto-cabello-puerto-cabello', 'VE', 'G', 'Carabobo', 'Puerto Cabello', 'Puerto Cabello', 220000, 3, 'Eje Costero y Occidental', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-juan-jose-mora-moron', 'VE', 'G', 'Carabobo', 'Morón', 'Juan José Mora', 80000, 3, 'Eje Costero y Occidental', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-bejuma-bejuma', 'VE', 'G', 'Carabobo', 'Bejuma', 'Bejuma', 55000, 3, 'Eje Costero y Occidental', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-montalban-montalban', 'VE', 'G', 'Carabobo', 'Montalbán', 'Montalbán', 27500, 3, 'Eje Costero y Occidental', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO ciudades_catalogo (id, pais, estado_codigo, estado, ciudad, municipio, habitantes, prioridad, eje, zona_id, actualizado_por)
+  SELECT 'VE-G-miranda-miranda', 'VE', 'G', 'Carabobo', 'Miranda', 'Miranda', 32500, 3, 'Eje Costero y Occidental', 'VE-CAR-VALENCIA', 'semilla'
+  WHERE NOT EXISTS (SELECT 1 FROM config WHERE clave = 'ciudades_catalogo:semilla:carabobo');
+INSERT OR IGNORE INTO config (clave, valor) VALUES ('ciudades_catalogo:semilla:carabobo', '2026-12-08');
+-- C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Richard con un conductor de Guayana que salía «Puede
+-- trabajar» y no le funcionaba nada) — todos los países. Los conductores aprobados que no pueden
+-- trabajar de verdad, con el motivo y desde cuándo. La llena el reloj una vez por hora (escribe solo
+-- lo que cambió); el panel del superadmin y el del Gerente de Zona solo la leen. Una fila abierta por
+-- conductor y motivo; al resolverse se cierra (resuelta_en), nunca se borra.
+CREATE TABLE IF NOT EXISTS cuentas_trabadas (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  motivo TEXT NOT NULL CHECK (motivo IN ('viaje_trabado', 'ofertas_sin_respuesta', 'sin_avisos',
+    'nunca_conectado', 'sin_conectarse')),
+  zona_id TEXT,
+  desde TEXT NOT NULL,
+  referencia TEXT,
+  detectada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelta_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cuentas_trabadas_abierta ON cuentas_trabadas(conductor_id, motivo) WHERE resuelta_en IS NULL;
+CREATE INDEX IF NOT EXISTS cuentas_trabadas_zona ON cuentas_trabadas(zona_id, desde) WHERE resuelta_en IS NULL;
+-- Una alerta por conductor y día (el canario de cada hora no repite).
+CREATE TABLE IF NOT EXISTS cuentas_trabadas_alertas (
+  conductor_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (conductor_id, dia)
+);
+-- C-OFERTAS-SIN-RESPUESTA: cuándo el sistema desconectó a un conductor (por no responder ofertas
+-- seguidas). La racha se cuenta desde la última: al volver a conectarse empieza de cero.
+CREATE TABLE IF NOT EXISTS conductor_desconexiones (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  motivo TEXT NOT NULL CHECK (motivo IN ('ofertas_sin_respuesta', 'equipo')),
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS conductor_desconexiones_conductor ON conductor_desconexiones(conductor_id, en);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
@@ -6944,3 +7152,4 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+

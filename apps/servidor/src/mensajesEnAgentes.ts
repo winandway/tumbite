@@ -62,6 +62,17 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   ['Elige una de las ciudades de tu zona.', 'Choose one of the cities in your zone.'],
   ['Solo puedes anular las ventas que hiciste tú.', 'You can only void sales you made.'],
   ['El cierre del día lo hace tu Gerente de Zona.', 'Your Zone Manager closes the day.'],
+  // C-CARGAR-SALDO-GERENTE (8 dic 2026).
+  ['Escribe el monto.', 'Enter the amount.'],
+  [
+    'El monto en bolívares es solo para cargar saldo.',
+    'The amount in bolívares is only for loading balance.',
+  ],
+  [
+    'Hoy no hay tasa del día para convertir los bolívares. Escribe el monto en dólares.',
+    'There’s no exchange rate today to convert the bolívares. Enter the amount in dollars.',
+  ],
+  ['No encontramos esa captura.', 'We couldn’t find that screenshot.'],
   // C-REABRIR-CIUDAD (7 dic 2026).
   [
     'No pudimos guardar la ciudad. Revisa sus datos.',
@@ -333,5 +344,41 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   [
     'La identidad de esta persona ya está aprobada. Solo falta lo de su vehículo.',
     "This person's identity is already approved. Only their vehicle is left.",
+  ],
+  // C-CAJA-GERENTE (8 dic 2026)
+  [
+    'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
+    'Upload the screenshot of the payment you sent the Zone Manager. Without it, nothing is recorded.',
+  ],
+  [
+    'No encontramos la captura. Vuelve a subirla.',
+    'We couldn’t find the screenshot. Upload it again.',
+  ],
+  [
+    'Ese envío ya tiene su captura o no existe.',
+    'That transfer already has its screenshot, or it doesn’t exist.',
+  ],
+  // C-GERENTE-DOS-CAJAS (8 dic 2026)
+  [
+    'El fondo para pagar conductores solo recibe cargas y devoluciones.',
+    'The fund to pay drivers only takes loads and returns.',
+  ],
+  [
+    'Hoy no hay tasa del día para pasar los dólares a bolívares. Escribe el monto en bolívares.',
+    'There’s no exchange rate today to convert dollars to bolívares. Enter the amount in bolívares.',
+  ],
+  ['El monto en bolívares no es válido.', 'The amount in bolívares isn’t valid.'],
+  [
+    'El Gerente de Zona no tiene tanto fondo en bolívares.',
+    'The Zone Manager doesn’t have that much in their bolívar fund.',
+  ],
+  // C-SALDO-PREPAGO-GERENTE (8 dic 2026)
+  [
+    'Tu saldo para vender no alcanza para esta venta. Pídele a Divoox que te lo recargue.',
+    'Your balance to sell isn’t enough for this sale. Ask Divoox to top it up.',
+  ],
+  [
+    'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.',
+    'Your fund to pay drivers isn’t enough for this payout. Ask Divoox to top it up.',
   ],
 ];
