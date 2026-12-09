@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { CampoDireccion } from './CampoDireccion';
@@ -49,5 +49,18 @@ describe('CampoDireccion', () => {
     );
     expect(campo).toHaveValue('30080 Montmorency Dr, Miami, FL');
     expect(rutas.some((r) => r.includes('q=30080+Montmor'))).toBe(true);
+  });
+  it('C-DIRECCION-SIN-RELOJ-SUELTO: salir de la casilla y cerrar la pantalla no deja un reloj vivo', () => {
+    // 8 dic 2026: el cierre diferido al perder el foco seguía vivo después de desmontar y tumbaba la
+    // verificación de main («window is not defined» al terminar FormEspera.test.tsx).
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<Prueba alElegir={vi.fn()} />);
+      fireEvent.blur(screen.getByRole('combobox'));
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
