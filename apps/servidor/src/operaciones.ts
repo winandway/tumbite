@@ -620,6 +620,8 @@ export async function turnoDeConfianza(
       ...avisoClienteFijo(i, nombre),
       sonido: 'oferta.wav',
       oferta: true,
+      // C-OFERTA-NO-DISPONIBLE: pasado su minuto, el aviso ya no se entrega.
+      vigenciaSegundos: CONFIANZA.segundosOfertaExclusiva,
       datos: { tipo: 'oferta_operacion', operacionId: op.id, clienteFijo: '1' },
     })).catch((x: unknown) => console.error('confianza: aviso al conductor', x));
   }
@@ -654,6 +656,7 @@ export function avisoOfertaOperacion(
   ganancia: number,
   moneda: string,
   km: number,
+  operacionId = '',
 ) {
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
@@ -668,7 +671,12 @@ export function avisoOfertaOperacion(
       : `${distancia ? `A ${distancia} km de ti. ` : ''}Tienes ${SEGUNDOS_OFERTA_OPERACION} segundos para aceptarlo en la app.`,
     sonido: 'oferta.wav',
     oferta: true,
-    datos: { tipo: 'oferta_operacion' },
+    // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): el aviso lleva su viaje, para que la campana y el
+    // toque digan si sigue disponible, y dura lo que la oferta: si llega tarde, no se entrega.
+    vigenciaSegundos: SEGUNDOS_OFERTA_OPERACION,
+    datos: (operacionId
+      ? { tipo: 'oferta_operacion', operacionId }
+      : { tipo: 'oferta_operacion' }) as Record<string, string>,
   };
 }
 
@@ -998,6 +1006,7 @@ export async function repartirOperaciones(
           Math.max(0, ganancia),
           op.moneda ?? 'USD',
           elegido.km,
+          op.id,
         ),
       ).catch((x: unknown) => console.error('operaciones: aviso de la oferta', x));
   }
