@@ -19,6 +19,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-register-driver',
   'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
+  'business/zone-manager-several-zones',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
@@ -196,6 +197,43 @@ const es: Guia[] = [
       'Marca la casilla y toca «Enviar a revisión de Divoox».',
     ],
     nota: 'Toma las fotos solo con la persona delante y con sus documentos originales.',
+  },
+  {
+    id: 'zone-manager-several-zones',
+    titulo: 'Si diriges varias zonas',
+    resumen:
+      'Si Divoox te nombra Gerente de más de una zona, todo sigue en un solo panel. Arriba aparece el selector de zona: eliges la zona en la que trabajas, o «Todas mis zonas» para ver el resumen de cada una y la suma. En cada zona tienes tu propio equipo y tu propio código.',
+    explicacion: [
+      'Cada zona es tuya por separado: tiene su equipo, su código para invitar conductores y sus ganancias. Tu 15 % de lo que Divoox gana con tu equipo se cuenta zona por zona, y el saldo que vendes cuenta en la zona donde lo vendiste.',
+      'Arriba del panel, toca el selector de zona y elige una. Desde ese momento todo lo que ves y haces es de esa zona: «En vivo», «Mi equipo», registrar y verificar conductores, vender saldo, pagar ganancias y los retiros por pagar.',
+      'Elige «Todas mis zonas» para ver, de cada zona, cuántas personas tienes en tu equipo, cuántas están conectadas, cuántas en carrera y cuántos retiros esperan pago, con el total abajo. Toca «Abrir» en una zona para trabajar en ella.',
+      'El dinero de Divoox que tienes en la mano es uno solo para todas tus zonas: aparece una vez, arriba del resumen.',
+      'Solo ves tus zonas. Ninguna otra zona aparece en tu panel, aunque tenga su propio Gerente de Zona.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-zonas-selector-es.webp',
+        alt: 'El panel del Gerente de Zona con el selector de zona arriba, en la Zona Norte, y la franja En vivo de esa zona.',
+        pie: 'El selector de zona arriba del panel: todo lo de abajo es de la zona elegida. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-zonas-todas-es.webp',
+        alt: 'Todas mis zonas: el dinero de Divoox en tu mano y una tarjeta por zona con su código, su equipo, conectados, en carrera y retiros por pagar.',
+        pie: '«Todas mis zonas»: cada zona con sus números y el botón «Abrir». Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo cambio de zona en mi panel de Gerente?',
+      'Soy Gerente de dos zonas, ¿cómo veo las dos?',
+      '¿Tengo un código distinto en cada zona?',
+    ],
+    pasos: [
+      'Toca el selector de zona arriba del panel.',
+      'Elige la zona en la que vas a trabajar.',
+      'Para ver todas juntas, elige «Todas mis zonas».',
+      'Toca «Abrir» en una zona para volver a trabajar en ella.',
+    ],
+    nota: 'Antes de vender saldo o pagar, mira en el selector que estás en la zona correcta.',
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -675,6 +713,43 @@ const en: Guia[] = [
       'Check the box and tap «Send to Divoox for review».',
     ],
     nota: 'Only take the photos with the person in front of you and their original documents.',
+  },
+  {
+    id: 'zone-manager-several-zones',
+    titulo: 'If you run several zones',
+    resumen:
+      'If Divoox appoints you Zone Manager of more than one zone, everything stays in one panel. The zone picker shows up at the top: pick the zone you are working in, or “All my zones” to see each zone’s summary and the total. In each zone you have your own team and your own code.',
+    explicacion: [
+      'Each zone is yours separately: it has its team, its code to invite drivers and its earnings. Your 15% of what Divoox earns with your team is counted zone by zone, and the balance you sell counts in the zone where you sold it.',
+      'At the top of the panel, tap the zone picker and choose one. From then on everything you see and do belongs to that zone: “Live,” “My team,” registering and verifying drivers, selling balance, paying out earnings and the payouts waiting to be paid.',
+      'Choose “All my zones” to see, for each zone, how many people are on your team, how many are online, how many are on a trip and how many payouts are waiting, with the total at the bottom. Tap “Open” on a zone to work in it.',
+      'The Divoox money in your hands is one amount for all your zones: it shows once, above the summary.',
+      'You only see your zones. No other zone shows up in your panel, even if it has its own Zone Manager.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-zonas-selector-en.webp',
+        alt: 'The Zone Manager panel with the zone picker at the top, on North Zone, and that zone’s Live card.',
+        pie: 'The zone picker at the top of the panel: everything below belongs to the chosen zone. Sample data.',
+      },
+      {
+        src: '/docs/gerente-zonas-todas-en.webp',
+        alt: 'All my zones: the Divoox money in your hands and one card per zone with its code, team, online, on a trip and payouts to pay.',
+        pie: '“All my zones”: each zone with its numbers and the “Open” button. Sample data.',
+      },
+    ],
+    preguntas: [
+      'How do I switch zones in my Zone Manager panel?',
+      'I manage two zones. How do I see both?',
+      'Do I have a different code in each zone?',
+    ],
+    pasos: [
+      'Tap the zone picker at the top of the panel.',
+      'Choose the zone you are going to work in.',
+      'To see them all together, choose “All my zones.”',
+      'Tap “Open” on a zone to go back to working in it.',
+    ],
+    nota: 'Before you sell balance or pay out, check the picker to make sure you are in the right zone.',
   },
   {
     id: 'zone-manager-forgot-pin',

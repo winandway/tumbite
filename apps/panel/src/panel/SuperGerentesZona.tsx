@@ -156,6 +156,11 @@ const T = {
     cambiarZona: 'Cambiar de zona',
     guardarZona: 'Guardar la zona',
     zonaCambiada: 'Listo: cambiamos su zona y la de su equipo.',
+    agregarZona: 'Agregar otra zona',
+    agregarZonaAyuda:
+      'Dirige también esa zona: tiene allí su propio equipo y su propio código, y la ve en el mismo panel con el selector de zona.',
+    guardarAgregar: 'Agregar la zona',
+    zonaAgregada: 'Listo: ya dirige también esa zona. Su código de allí está en su panel.',
     quitar: 'Quitar el cargo',
     quitarAyuda:
       'Desde hoy deja de ganar; lo ya ganado se le paga. Su equipo queda en la zona para el próximo Gerente.',
@@ -247,6 +252,11 @@ const T = {
     cambiarZona: 'Change zone',
     guardarZona: 'Save zone',
     zonaCambiada: 'Done: we changed their zone and their team’s.',
+    agregarZona: 'Add another zone',
+    agregarZonaAyuda:
+      'They also run that zone: their own team and code there, and they see it in the same panel with the zone picker.',
+    guardarAgregar: 'Add the zone',
+    zonaAgregada: 'Done: they now also run that zone. Their code there is in their panel.',
     quitar: 'Remove the role',
     quitarAyuda:
       'From today they stop earning; what they already earned is paid. Their team stays in the zone for the next Manager.',
@@ -481,7 +491,7 @@ function Cifra({ etiqueta, n }: { etiqueta: string; n: number }) {
   );
 }
 
-type Abierto = 'zona' | 'quitar' | null;
+type Abierto = 'zona' | 'agregar' | 'quitar' | null;
 
 function TarjetaGerente({
   g,
@@ -712,6 +722,32 @@ function TarjetaGerente({
               </div>
             </div>
           ) : null}
+          {abierto === 'agregar' ? (
+            <div className="gz-bloque" data-testid={`agregar-zona-${g.id}`}>
+              <h4>{t.agregarZona}</h4>
+              <p className="pista">{t.agregarZonaAyuda}</p>
+              <SelectorZona
+                zonas={zonas.filter((z) => z.id !== g.zona.id)}
+                ocupadas={ocupadas}
+                valor={zona}
+                cambiar={setZona}
+                idioma={idioma}
+              />
+              <div className="gz-acciones">
+                <button
+                  type="button"
+                  className="boton"
+                  disabled={!zona || enviando}
+                  onClick={() => void accion('zonas', { zonaId: zona }, t.zonaAgregada)}
+                >
+                  {t.guardarAgregar}
+                </button>
+                <button type="button" className="boton secundario" onClick={() => setAbierto(null)}>
+                  {t.cancelar}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {abierto === 'quitar' ? (
             <div className="gz-bloque">
               <h4>{t.quitar}</h4>
@@ -764,6 +800,14 @@ function TarjetaGerente({
                 onClick={() => setAbierto('zona')}
               >
                 {t.cambiarZona}
+              </button>
+              <button
+                type="button"
+                className="boton secundario chico"
+                onClick={() => setAbierto('agregar')}
+                data-testid={`boton-agregar-zona-${g.id}`}
+              >
+                {t.agregarZona}
               </button>
               <button
                 type="button"

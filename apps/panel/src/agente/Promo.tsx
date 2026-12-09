@@ -9,7 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { Campo } from '../panel/CampoClave';
-import { api, pedir } from '../panel/api';
+import { pedir, subirFotoAgente } from './zonaPanel';
 import { CampoPin, textosCaja } from './Caja';
 import { TEXTOS_AGENTE } from './textos';
 import { TEXTOS_PROMO } from './textosPromo';
@@ -170,7 +170,7 @@ export function DarPromo({
     setError('');
     setSubiendo(true);
     try {
-      const r = await api.subirFotoCon<{ prueba: string }>(archivo, '/datos/agent/promo/proof');
+      const r = await subirFotoAgente<{ prueba: string }>(archivo, '/datos/agent/promo/proof');
       setFoto(r.prueba);
     } catch (x) {
       setError(mensaje(x));

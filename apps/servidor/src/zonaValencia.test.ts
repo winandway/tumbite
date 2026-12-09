@@ -7,6 +7,7 @@ import { activacionesPedidas, activarZona } from './zonaActivacion';
 import { zonaRecibeConductores } from './zonaRecibeConductores';
 import { type Paso, km, planActivacion, planApertura, verificacion } from './zonas/aperturaZona';
 import { DATOS_VALENCIA, MODELO_VALENCIA } from './zonas/datosValencia';
+import { DATOS_MARACAY, MODELO_MARACAY } from './zonas/datosMaracay';
 
 /**
  * C-ZONA-VALENCIA y C-ZONA-SIN-PANICO-SIN-CONDUCTORES (6 dic 2026, Richard por Gerencia) — Venezuela.
@@ -402,5 +403,104 @@ describe('C-ZONA-VALENCIA: el Gerente oficial', () => {
         "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'zona.activar_fallo'",
       ).first(),
     ).toEqual({ n: 1 });
+  });
+});
+
+/**
+ * C-ZONA-MARACAY y C-GERENTE-DOS-ZONAS (8 dic 2026, Richard por Gerencia) — Venezuela. Maracay se abre
+ * con el MISMO plan, copiando de Valencia; su polígono no pisa Valencia; y activar Maracay con el mismo
+ * celular de José le AGREGA la zona (dos cargos, dos códigos, un solo panel), no falla por «ya es Gerente».
+ */
+describe('C-ZONA-MARACAY', () => {
+  async function abrirLasDos(m: M) {
+    await abrirValencia(m);
+    const pasos = planApertura(DATOS_MARACAY, {
+      modelo: MODELO_MARACAY,
+      columnasTarifa: await columnasTarifa(m),
+    });
+    return { pasos, cambios: await correr(m, pasos) };
+  }
+
+  it('se abre como Valencia: idempotente, con lo mismo de Valencia y su polígono propio', async () => {
+    const m = mundo();
+    const { pasos } = await abrirLasDos(m);
+    expect(MODELO_MARACAY).toBe(DATOS_VALENCIA.id);
+    expect(DATOS_MARACAY.id).toMatch(/^VE-[A-Z]{3}-[A-Z]+$/);
+    // La segunda pasada no cambia ni una fila.
+    expect((await correr(m, pasos)).every((n) => n === 0)).toBe(true);
+    for (const v of verificacion(DATOS_MARACAY)) {
+      const n = Number(
+        (
+          await m.DB.prepare(v.sql)
+            .bind(...v.params)
+            .first<{ n: number }>()
+        )?.n ?? 0,
+      );
+      expect(n, v.que).toBeGreaterThanOrEqual(v.minimo);
+    }
+    // Mismos servicios y misma moneda que Valencia.
+    const servicios = async (z: string) =>
+      (
+        await m.DB.prepare(
+          'SELECT servicio_id, estado FROM servicios_zona WHERE zona_id = ? ORDER BY servicio_id',
+        )
+          .bind(z)
+          .all()
+      ).results;
+    expect(await servicios(DATOS_MARACAY.id)).toEqual(await servicios(DATOS_VALENCIA.id));
+    expect(DATOS_MARACAY.moneda).toBe(DATOS_VALENCIA.moneda);
+    // Cada sector de Maracay cae en Maracay; Valencia sigue siendo Valencia.
+    for (const s of DATOS_MARACAY.sectores)
+      expect((await cobertura(m.DB, s.lat, s.lng)).zona?.id, s.nombre).toBe(DATOS_MARACAY.id);
+    for (const s of DATOS_VALENCIA.sectores)
+      expect((await cobertura(m.DB, s.lat, s.lng)).zona?.id, s.nombre).toBe(Z);
+  });
+
+  it('un Gerente con celular de otro país (España) se activa en las dos zonas', async () => {
+    const m = mundo();
+    await abrirLasDos(m);
+    const pedido = { nombre: 'José Martínez', telefono: '+34 600 00 00 02' };
+    const v = await activarZona(m.extra as never, m.DB, Z, pedido);
+    const a = await activarZona(m.extra as never, m.DB, DATOS_MARACAY.id, pedido);
+    expect(a.usuarioId).toBe(v.usuarioId);
+    expect(
+      await m.DB.prepare('SELECT telefono_canonico FROM usuarios WHERE id = ?')
+        .bind(v.usuarioId)
+        .first(),
+    ).toEqual({ telefono_canonico: '34600000002' });
+  });
+
+  it('activar Maracay con el celular de José le agrega la zona: dos cargos, dos códigos, un panel', async () => {
+    const m = mundo();
+    await abrirLasDos(m);
+    const v = await activarZona(m.extra as never, m.DB, Z, {
+      nombre: 'José Martínez',
+      telefono: CELULAR_GERENTE,
+    });
+    const a = await activarZona(m.extra as never, m.DB, DATOS_MARACAY.id, {
+      nombre: 'José Martínez',
+      telefono: CELULAR_GERENTE,
+    });
+    expect(a.usuarioId).toBe(v.usuarioId);
+    expect(a.gerenteId).not.toBe(v.gerenteId);
+    expect(a.codigo).not.toBe(v.codigo);
+    const cargos = (
+      await m.DB.prepare(
+        'SELECT zona_id FROM gerentes_zona WHERE usuario_id = ? AND fin_en IS NULL ORDER BY zona_id',
+      )
+        .bind(v.usuarioId)
+        .all<{ zona_id: string }>()
+    ).results.map((r) => r.zona_id);
+    expect(cargos).toEqual([DATOS_MARACAY.id, Z].sort());
+    const panel = await m.DB.prepare('SELECT zona_id FROM agentes WHERE usuario_id = ?')
+      .bind(v.usuarioId)
+      .all<{ zona_id: string }>();
+    expect(panel.results).toEqual([{ zona_id: Z }]);
+    // Repetir la activación de Maracay no duplica nada.
+    const otra = await activarZona(m.extra as never, m.DB, DATOS_MARACAY.id, {
+      nombre: 'José Martínez',
+      telefono: CELULAR_GERENTE,
+    });
+    expect(otra.gerenteId).toBe(a.gerenteId);
   });
 });

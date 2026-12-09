@@ -23,6 +23,10 @@ export const INDICES_RETIRADOS = [
   'miembros_restaurante_usuario',
   'catalogo_productos_barras',
   'invitaciones_flota_correo',
+  // C-GERENTE-DOS-ZONAS (8 dic 2026): este SÍ era único (un cargo por persona). Lo reemplaza
+  // `gerentes_zona_persona_zona_activa` (un cargo por persona y por zona): una persona puede dirigir
+  // varias zonas. NUNCA volver a crearlo: con un Gerente de dos zonas rompería la publicación.
+  'gerentes_zona_persona_activa',
 ] as const;
 
 export const SQL_INDICES_RETIRADOS = INDICES_RETIRADOS.map((n) => `DROP INDEX IF EXISTS ${n}`);

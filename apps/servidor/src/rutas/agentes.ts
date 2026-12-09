@@ -24,6 +24,7 @@ import {
   pagarCobro,
   pedirCobroEfectivo,
   resumenAgente,
+  zonasDelAgente,
   vencerCobros,
   venderSaldo,
 } from '../agentes';
@@ -117,6 +118,9 @@ const sitio = (c: C) => {
     : `https://${u.hostname}`;
 };
 
+/** C-GERENTE-DOS-ZONAS: la cabecera con la que el panel dice qué zona está mirando. */
+export const CABECERA_ZONA_AGENTE = 'x-divoox-zona';
+
 /** La sesión del agente: verificada, sin vencer, usada hace poco y con la cuenta activa. */
 export async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
   const token = tokenAgente(c);
@@ -142,6 +146,15 @@ export async function exigirAgente(c: C): Promise<Agente & { sesionId: string }>
       .prepare("UPDATE agentes_sesiones SET vista_en = datetime('now') WHERE id = ?")
       .bind(sesionId)
       .run();
+  // C-GERENTE-DOS-ZONAS: el panel dice qué zona está mirando (`x-divoox-zona`). Solo vale una de SUS
+  // zonas; con ella, todo lo que filtra por la zona del panel trabaja en esa. Otra zona: 403, siempre.
+  const pedida = (c.req.header(CABECERA_ZONA_AGENTE) ?? '').trim();
+  if (pedida && pedida !== f.zona_id) {
+    const suyas = await zonasDelAgente(db, f);
+    if (!suyas.some((z) => z.id === pedida))
+      throw new ErrorDatos('Esa zona no es tuya.', undefined, 403, 'zona_ajena');
+    return { ...f, zona_id: pedida, sesionId };
+  }
   return { ...f, sesionId };
 }
 
@@ -546,7 +559,10 @@ agentes.get('/agent/team', async (c) => {
     .bind(a.zona_id)
     .first<{ id: string; nombre: string; pais: string }>();
   const esGerente = await gerenteActivo(db, a);
-  const equipo = esGerente && a.usuario_id ? await equipoDelLider(db, a.usuario_id, c.env) : null;
+  const equipo =
+    esGerente && a.usuario_id
+      ? await equipoDelLider(db, a.usuario_id, c.env, null, a.zona_id)
+      : null;
   return c.json({
     esGerente,
     zona: zona

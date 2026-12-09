@@ -18,7 +18,7 @@ import {
   mensajeConductorTrabado,
 } from '@tumbite/compartido';
 import type { CuentaTrabada } from '../panel/CuentasTrabadas';
-import { pedir } from '../panel/api';
+import { pedir } from './zonaPanel';
 import { CiudadesGerente } from './CiudadesGerente';
 import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
 

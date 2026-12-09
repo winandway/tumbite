@@ -25,7 +25,8 @@ import {
 import { SelectorIdioma } from '../SelectorIdioma';
 import { Campo, CampoClave } from '../panel/CampoClave';
 import { Turnstile, reiniciarTurnstile } from '../panel/Turnstile';
-import { pedir } from '../panel/api';
+import { pedir, ponerZonaAgente } from './zonaPanel';
+import { SelectorZona, TodasLasZonas, ZONA_TODAS, type ZonaPanel } from './Zonas';
 import { hacerInstalable } from './instalable';
 import { ir } from '../ruta';
 import { rutaPanelGerente } from '@tumbite/compartido';
@@ -72,6 +73,9 @@ type Yo = {
   /** C-AGENTE-PIN: sin PIN el panel le pide crearlo antes de mover dinero. */
   tienePin?: boolean;
   pais?: string;
+  /** C-GERENTE-DOS-ZONAS: la zona que mira y todas sus zonas (el selector, con dos o más). */
+  zona?: string;
+  zonas?: ZonaPanel[];
 };
 type Cobro = {
   id: string;
@@ -148,6 +152,9 @@ export function Agente({
   // C-CODIGO-EN-PRUEBAS (7 dic 2026): SOLO el sitio de pruebas devuelve el código (el servidor lo decide
   // por el dominio); ahí se muestra para entrar a las cuentas de demostración sin WhatsApp.
   const [codigoPrueba, setCodigoPrueba] = useState('');
+  // C-GERENTE-DOS-ZONAS: qué zona mira (vacío = la principal; «todas» = el resumen de todas).
+  const [zonaSel, setZonaSel] = useState('');
+  const zonas = yo?.zonas ?? [];
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<{ agente: Yo }>('GET', '/datos/agent/me');
@@ -158,6 +165,11 @@ export function Agente({
       setPaso((p) => (p === 'codigo' ? p : 'entrar'));
     }
   }, []);
+  const elegirZona = (z: string) => {
+    setZonaSel(z);
+    ponerZonaAgente(z === ZONA_TODAS ? null : z);
+    if (z !== ZONA_TODAS) void cargar();
+  };
   // C-AGENTE-INSTALABLE: el panel se puede agregar a la pantalla de inicio como aplicación.
   useEffect(() => hacerInstalable(document, idioma === 'en' ? 'en' : 'es'), [idioma]);
   useEffect(() => {
@@ -232,7 +244,25 @@ export function Agente({
           alVolver={() => setPaso('entrar')}
         />
       ) : yo ? (
-        <Dentro t={t} idioma={idioma} yo={yo} recargar={cargar} />
+        <>
+          {zonas.length > 1 ? (
+            <div className="agente-zonas-barra sin-imprimir">
+              <SelectorZona
+                idioma={idioma}
+                zonas={zonas}
+                valor={zonaSel || yo.zona || zonas[0]?.id || ''}
+                alCambiar={elegirZona}
+              />
+            </div>
+          ) : null}
+          {zonaSel === ZONA_TODAS ? (
+            <main className="agente-dentro">
+              <TodasLasZonas idioma={idioma} zonas={zonas} alAbrir={elegirZona} />
+            </main>
+          ) : (
+            <Dentro key={zonaSel || 'principal'} t={t} idioma={idioma} yo={yo} recargar={cargar} />
+          )}
+        </>
       ) : null}
       <footer className="agente-pie sin-imprimir">
         © {new Date().getFullYear()} divoox.com | {t.derechos} {t.desarrollo}{' '}

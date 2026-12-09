@@ -1000,3 +1000,100 @@
 .gerente-trabadas > strong {
   color: #c20a1a;
 }
+/* C-GERENTE-DOS-ZONAS: el selector de zona y «Todas mis zonas». */
+.agente-zonas-barra {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 16px 0;
+}
+.agente-selector-zona {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #fff;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+.agente-selector-zona select {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding: 4px 2px;
+  min-width: 9rem;
+}
+.agente-todas h2 {
+  font-family: Poppins, sans-serif;
+  margin: 0 0 4px;
+}
+.agente-todas-tabla {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.agente-todas-fila {
+  display: grid;
+  grid-template-columns: minmax(9rem, 2fr) repeat(4, minmax(4.5rem, 1fr)) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid #e5e5e5;
+}
+.agente-todas-fila:first-child {
+  border-top: 0;
+}
+.agente-todas-fila.encabezado {
+  font-size: 0.8rem;
+  color: #666b73;
+  font-weight: 600;
+}
+.agente-todas-fila.total {
+  background: #f6f6f6;
+}
+.agente-todas-fila > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.agente-todas-fila small {
+  color: #666b73;
+}
+.agente-todas-fila small.peligro {
+  color: #c20a1a;
+}
+@media (max-width: 640px) {
+  /* En el celular cada zona es una tarjeta: su nombre arriba y sus cuatro números en dos columnas. */
+  .agente-todas-fila.encabezado {
+    display: none;
+  }
+  .agente-todas-fila {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 10px;
+    border-top: 1px solid #2a2a2a;
+  }
+  .agente-todas-fila:nth-child(2) {
+    border-top: 0;
+  }
+  .agente-todas-fila > span:first-child,
+  .agente-todas-fila > span:last-child {
+    grid-column: 1 / -1;
+  }
+  .agente-todas-fila > span[data-etiqueta] {
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: grid;
+  }
+  .agente-todas-fila > span[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #666b73;
+  }
+  .agente-todas-fila.total > span:last-child:empty {
+    display: none;
+  }
+  .agente-todas-fila .boton {
+    width: 100%;
+  }
+}
