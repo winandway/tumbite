@@ -3661,6 +3661,16 @@ CREATE TABLE IF NOT EXISTS tabulador_salidas (
   radio_km REAL NOT NULL CHECK (radio_km > 0)
 );
 
+-- C-TABULADOR-SECTORES (8 dic 2026, Richard: el tabulador de Ciudad Guayana «exacto y serio»): las
+-- ciudades que cobran el precio del tabulador TAL CUAL (más caro o más barato que el calculado), en los
+-- dos sentidos (salida → sector y sector → salida). Sin fila: la regla de siempre, el menor (C-PRECIO-ZONA).
+CREATE TABLE IF NOT EXISTS tabulador_ciudades (
+  zona_id TEXT PRIMARY KEY,
+  exacto INTEGER NOT NULL DEFAULT 1 CHECK (exacto IN (0, 1)),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-LUGARES-PROPIOS (27 nov 2026, Richard): los lugares que la ciudad conoce por su nombre y que Google
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su

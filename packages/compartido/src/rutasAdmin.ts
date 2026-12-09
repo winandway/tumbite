@@ -86,6 +86,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
+  // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad, importar y calibrar la tarifa.
+  'GET /admin/tabulador/sectores': 'viajes.ver',
+  'POST /admin/tabulador/sectores/vista': 'viajes.aprobar_tabulador',
+  'PUT /admin/tabulador/sectores': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/calibrar': 'viajes.aprobar_tabulador',
   'GET /admin/cancelaciones-viaje': 'viajes.ver',
   'PUT /admin/cancelaciones-viaje/reglas': 'viajes.configurar',
   'POST /admin/tabulador/propuestas': 'viajes.aprobar_tabulador',
@@ -790,6 +795,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
   'GET /admin/tabulador': CONFIG,
+  // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
+  'GET /admin/tabulador/sectores': CONFIG,
+  'POST /admin/tabulador/sectores/vista': CONFIG,
+  'PUT /admin/tabulador/sectores': CONFIG,
+  'POST /admin/tabulador/calibrar': CONFIG,
   'GET /admin/cancelaciones-viaje': CONFIG,
   'PUT /admin/cancelaciones-viaje/reglas': CONFIG,
   'POST /admin/tabulador/propuestas': CONFIG,

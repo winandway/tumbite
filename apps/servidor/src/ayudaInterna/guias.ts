@@ -23,6 +23,7 @@ import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
+import { tabuladorSectores } from './tabuladorSectores';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
@@ -4132,6 +4133,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(quienPagaViajes),
         // Lugares propios de tu ciudad (Viajes · Emergencias y tarifas).
         de(lugaresCiudad),
+        // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
+        de(tabuladorSectores),
         // Medir lugares en la calle con Driver (C-ESTOY-AQUI).
         de(medirLugares),
         de(comidaQuienPaga),

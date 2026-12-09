@@ -2290,6 +2290,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "lng",
     "radio_km"
   ],
+  "tabulador_ciudades": [
+    "zona_id",
+    "exacto",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",

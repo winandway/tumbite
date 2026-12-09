@@ -5956,6 +5956,11 @@ body.modo-tableta .cabecera {
   font-weight: 600;
   cursor: pointer;
 }
+.casilla-corta {
+  /* C-TABULADOR-SECTORES: la zona y los precios de cada sector, cortos y en la misma fila. */
+  width: 5.5rem;
+  min-width: 4rem;
+}
 .casilla-fila input {
   width: 20px;
   height: 20px;
