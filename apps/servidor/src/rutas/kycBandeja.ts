@@ -244,6 +244,11 @@ export type FiltrosBandeja = {
    * única de la ficha). Sin ella, nadie cuenta como «puede trabajar».
    */
   puedenTrabajar?: string;
+  /**
+   * C-CIUDADES-MUNICIPIOS: dónde vive la persona (estado, y ciudad con su municipio del catálogo). Ya
+   * armada sobre `u` (la arma la ruta con `condicionLugarBandeja`).
+   */
+  lugar?: { sql: string; valores: unknown[] };
 };
 
 export const TIPOS_BANDEJA = ['conductores', 'negocios'] as const;
@@ -278,6 +283,10 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
   if (f.alcance.sql) {
     sql.push(f.alcance.sql.replace(/^ AND /, ''));
     valores.push(...f.alcance.valores);
+  }
+  if (f.lugar?.sql) {
+    sql.push(f.lugar.sql);
+    valores.push(...f.lugar.valores);
   }
   return { sql, valores };
 }

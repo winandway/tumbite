@@ -12,6 +12,11 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
+
+- [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.
+- [ ] [para: investigador] REA y ficha: radio por servicio en minutos de manejo y «recogida larga» como Uber (`docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md`). Hoy: 15 km en línea recta para todo y la ida no se paga.
+
 ## Camioneta de pasajeros, van y camiones (6 dic 2026, orden de Richard por Gerencia, URGENTE) — todos los países · rama `fase-camioneta`, sin fusionar
 
 - [x] [para: desarrollador] Carrocería del vehículo (columna, Driver, despacho, panel con auditoría), «Camioneta» / «SUV» para el pasajero sobre la categoría XL, «Muy pronto en tu zona» en la hoja de lo cerrado, guion de reclasificación y guías de Docs (C-CAMIONETA).

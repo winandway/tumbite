@@ -2,6 +2,7 @@ import { PuertaCiudad } from './PuertaCiudad';
 import { PuertaCelular } from './PuertaCelular';
 import { EnVivo } from './EnVivo';
 import { OperacionCiudad } from './OperacionCiudad';
+import { CuentasTrabadas } from './CuentasTrabadas';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
@@ -110,6 +111,7 @@ import { AlarmaPanico } from './AlarmaPanico';
 import { SuperViajesFijos } from './SuperViajesFijos';
 import { SuperViaje } from './SuperViaje';
 import { SuperEmbudo } from './SuperEmbudo';
+import { CiudadesMunicipios } from './CiudadesMunicipios';
 import { SuperEsperaCiudad } from './SuperEsperaCiudad';
 import { SuperConfiguracion } from './SuperConfiguracion';
 import { ProveedorHorario } from './horario';
@@ -240,7 +242,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, cargar, revisar).
   if (sub === '/customer-balance') return <SuperSaldoClientes idioma={idioma} />;
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo.
-  if (sub === '/agents') return <SuperAgentes idioma={idioma} />;
+  // C-CARGAR-SALDO-GERENTE: «?cargar=…» (Resumen, buscador) vuelve a abrir el formulario de carga.
+  if (sub === '/agents') return <SuperAgentes key={window.location.search} idioma={idioma} />;
   // C-RETIRO-PAGO-MOVIL: todos los retiros por pago móvil, con su captura y lo atrasado en rojo.
   if (sub === '/mobile-payouts') return <SuperRetirosPagoMovil idioma={idioma} />;
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
@@ -260,6 +263,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/live') return <EnVivo idioma={idioma} />;
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora.
   if (sub === '/city-operations') return <OperacionCiudad idioma={idioma} />;
+  // C-CUENTAS-TRABADAS: quién puede trabajar y no trabaja, con el motivo y su arreglo.
+  if (sub === '/stuck-accounts') return <CuentasTrabadas base={base} idioma={idioma} />;
   if (sub === '/reports') return <SuperInformes idioma={idioma} />;
   // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
   if (sub === '/campaign') return <SuperCampana base={base} idioma={idioma} />;
@@ -267,6 +272,7 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/signups') return <SuperEmbudo idioma={idioma} />;
   // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
   if (sub === '/city-waitlist') return <SuperEsperaCiudad base={base} idioma={idioma} />;
+  if (sub === '/cities-catalog') return <CiudadesMunicipios base={base} idioma={idioma} />;
   if (sub === '/marketing') return <Marketing idioma={idioma} />;
   if (sub === '/flexfinance') return <SuperFinanzas base={base} idioma={idioma} empresaId={null} />;
   if (sub === '/drivers') return <SuperRepartidores base={base} idioma={idioma} />;

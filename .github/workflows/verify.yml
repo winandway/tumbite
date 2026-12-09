@@ -15,24 +15,11 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run test
-      - run: npm run build
-      - run: npm run audit
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium
-      - run: npx playwright test
+  # C-VERIFY-PARALELO (9 dic 2026): typecheck, lint, compilar, secretos y las pruebas en 8 tandas, cada
+  # uno en su máquina y a la vez (antes, uno detrás de otro en una sola: unos 45 minutos). La compuerta
+  # vive en compuerta.yml y es la MISMA para main y para las ramas.
+  compuerta:
+    uses: ./.github/workflows/compuerta.yml
 
   # C-CANDADO-VISUAL (30 nov 2026): cada pantalla clave (web, Clientes, Driver, acceso de los paneles y
   # el superadmin) se compara píxel a píxel con su captura de referencia aprobada, en celular de 375,

@@ -128,6 +128,7 @@ const T = {
       pasajero_lejos: 'El pasajero no iba con el conductor',
       cuentas_mismo_dia: 'Regalos con cuentas creadas el mismo día',
       fin_fuera_destino: 'Viaje terminado fuera del destino',
+      inicio_fuera_recogida: 'Viaje iniciado lejos de la recogida',
     } as Record<string, string>,
     revisiones: 'Regalos en revisión',
     revisionesAyuda:
@@ -258,6 +259,7 @@ const T = {
       pasajero_lejos: 'The rider wasn’t with the driver',
       cuentas_mismo_dia: 'Gifts with accounts created the same day',
       fin_fuera_destino: 'Trip completed away from the drop-off',
+      inicio_fuera_recogida: 'Trip started away from the pickup',
     } as Record<string, string>,
     revisiones: 'Gifts under review',
     revisionesAyuda:

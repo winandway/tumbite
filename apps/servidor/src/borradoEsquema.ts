@@ -123,6 +123,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   servicios_zona: 'sin_persona',
   // C-CIUDAD-PILOTO: el modo piloto de una ciudad (quién lo encendió es trabajo del equipo).
   ciudades_piloto: 'equipo',
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades lo carga el equipo (sin datos de personas).
+  ciudades_catalogo: 'equipo',
   simulador_sesiones: 'sin_persona',
   tareas_programadas: 'sin_persona',
   // C-PRECIO-ZONA: precios fijos de la zona (configuración de la ciudad, la escribe el equipo).
@@ -131,6 +133,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // propuso, por número interno); la salida de cada ciudad es configuración.
   tabulador_propuestas: 'equipo',
   tabulador_salidas: 'sin_persona',
+  // C-TABULADOR-SECTORES: si la ciudad cobra el tabulador exacto (configuración de la ciudad).
+  tabulador_ciudades: 'sin_persona',
   // C-LUGARES-PROPIOS: los lugares de una ciudad son de la ciudad, no de quien los escribió.
   lugares_propios: 'sin_persona',
   // C-ESTOY-AQUI: las tareas de medición son trabajo del equipo sobre los lugares de la ciudad.
@@ -352,6 +356,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // Cuentas de agentes
   agente_acciones: 'agente',
   agente_libro: 'agente',
+  // C-GERENTE-DOS-CAJAS: el fondo en bolívares para pagar conductores es dinero de Divoox.
+  gerente_fondo_bs: 'dinero',
   // C-PROMO-GERENTE: el libro del saldo promocional (quién lo cargó, quién lo dio y a quién) es dinero.
   promo_gerente_libro: 'dinero',
   agentes: 'agente',
