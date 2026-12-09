@@ -23,7 +23,10 @@ const correr = (cmd, env = {}) =>
   execSync(cmd, { cwd: raiz, stdio: 'inherit', env: { ...process.env, ...env } });
 
 if (!process.env.SIN_COMPILAR && !soloServidor) {
-  correr('npm run build -w @tumbite/panel');
+  // C-VISUAL-DATOS-FIJOS (9 dic 2026): la web del recorrido y del candado visual se compila con los
+  // países y precios FIJOS del repositorio, nunca con los de producción. Si no, cada ciudad que abre
+  // o cambia de precios en producción (Maracay, 9 dic) cambia /docs y deja main sin publicar.
+  correr('npm run build -w @tumbite/panel', { DIVOOX_ESTADO_SIN_RED: '1' });
   correr('npm run build:app-web', { URL_API: url });
   correr('npm run build:repartidor-web', { URL_API: url });
   // La app del restaurante se prueba en cada recorrido (acepta, marca listo y ve la recogida).
