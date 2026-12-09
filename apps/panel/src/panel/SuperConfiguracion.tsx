@@ -21,6 +21,7 @@ import { VersionesApps } from './VersionesApps';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 import { AjustesVerificarCelular } from './VerificarCelularPanel';
+import { TabuladorSectores } from './TabuladorSectores';
 
 const T = {
   es: {
@@ -167,6 +168,8 @@ export function SuperConfiguracion({
           </Enlace>
         </section>
       ) : null}
+      {/* C-TABULADOR-SECTORES: el tabulador de cada ciudad (sectores, moto y carro, importar y calibrar). */}
+      {base && puedeVer('viajes.ver') ? <TabuladorSectores idioma={idioma} /> : null}
       {/* C-MENU-POR-USO: el límite por moneda del control dual es configuración (antes en «Para aprobar»). */}
       {base && miId && puedeVer('dinero.ver') ? (
         <LimitesPorMoneda idioma={idioma} miId={miId} />

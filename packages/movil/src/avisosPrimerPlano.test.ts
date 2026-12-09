@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { comoMostrarEnPrimerPlano } from './avisosPrimerPlanoRegla';
+import { comoMostrarEnPrimerPlano, ofertaDelToque } from './avisosPrimerPlanoRegla';
 
 /**
  * C-AVISOS-PRIMER-PLANO (24 nov 2026; todos los países). Con expo-notifications 57, un aviso que llega
@@ -74,5 +74,33 @@ describe('avisos con la app abierta', () => {
     expect(s).toContain('setNotificationHandler({');
     expect(s).toContain('setNotificationHandler(null)');
     expect(s).toContain('addNotificationReceivedListener');
+  });
+});
+
+describe('C-OFERTA-NO-DISPONIBLE · el toque de un aviso de oferta (8 dic 2026, Guayana)', () => {
+  it('reconoce la oferta de viaje y la de comida; los demás avisos y los viejos sin id, no', () => {
+    expect(ofertaDelToque({ tipo: 'oferta_operacion', operacionId: 'op-1' })).toEqual({
+      id: 'op-1',
+      tipo: 'oferta_operacion',
+    });
+    expect(ofertaDelToque({ tipo: 'oferta_pedido', pedidoOferta: 'p-1' })).toEqual({
+      id: 'p-1',
+      tipo: 'oferta_pedido',
+    });
+    expect(ofertaDelToque({ tipo: 'oferta_operacion' })).toBeNull();
+    expect(ofertaDelToque({ tipo: 'viaje', operacionId: 'op-1' })).toBeNull();
+    expect(ofertaDelToque(null)).toBeNull();
+  });
+
+  it('Driver pregunta si sigue y, si no, lo dice (nunca una pantalla vacía)', () => {
+    const inicio = readFileSync(
+      join(__dirname, '..', '..', '..', 'apps', 'repartidor', 'src', 'Inicio.tsx'),
+      'utf8',
+    );
+    expect(inicio).toMatch(/ofertaDelToque\(d\)/);
+    expect(inicio).toMatch(
+      /\/datos\/conductor\/ofertas\/\$\{encodeURIComponent\(oferta\.id\)\}\/estado/,
+    );
+    expect(inicio).toMatch(/Alert\.alert\(r\.titulo/);
   });
 });

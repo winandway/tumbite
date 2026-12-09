@@ -101,7 +101,9 @@ for (const idioma of ['es', 'en']) {
     },
     'PUT',
   );
-  if (!lugar.ok) throw new Error(`lugar: ${lugar.status} ${await lugar.text()}`);
+  // 429: ya cambió de ciudad hoy (una pasada anterior la dejó puesta): se sigue.
+  if (!lugar.ok && lugar.status !== 429)
+    throw new Error(`lugar: ${lugar.status} ${await lugar.text()}`);
   await pedir('/datos/conductor/aviso-ia', cuenta.token, {
     acepto: true,
     plataforma: 'web',
@@ -157,6 +159,9 @@ for (const idioma of ['es', 'en']) {
   await page.goto(`${base}/driver`);
   const ahoraNo = page.getByText(en ? 'Not now' : 'Ahora no', { exact: true });
   if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
+  // Si el lugar no quedó guardado (429), Driver pregunta la ciudad: «Ahora no».
+  // Puede salir en cualquier momento: se cierra sola cada vez que estorba.
+  await page.addLocatorHandler(page.getByTestId('pregunta-lugar-ahora-no'), (b) => b.click());
   // Inicio: la tarjeta arriba del saldo.
   const tarjeta = page.getByTestId('pasar-saldo-inicio');
   await tarjeta.waitFor({ timeout: 60_000 }).catch(async (e) => {
@@ -183,7 +188,13 @@ for (const idioma of ['es', 'en']) {
   await page.evaluate(() => document.activeElement?.blur());
   await bloque.scrollIntoViewIfNeeded();
   await foto(page, 'ganancias-a-saldo-monto');
+  // Tras pasar, la app vuelve a pedir la billetera: la foto espera a que «Disponible para retirar» baje.
+  const billeteraNueva = page.waitForResponse((x) => x.url().includes('/datos/billetera'), {
+    timeout: 30_000,
+  });
   await page.getByTestId('pasar-saldo-confirmar').click();
+  await billeteraNueva;
+  await page.waitForTimeout(800);
   await page.getByTestId('pasar-saldo-listo').waitFor();
   await page.getByTestId('pasar-saldo-listo').scrollIntoViewIfNeeded();
   await foto(page, 'ganancias-a-saldo-listo');

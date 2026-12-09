@@ -88,12 +88,29 @@ const ciudad = (activo) =>
   });
 const ficha = async () =>
   ok(await equipo('GET', `agentes/${ids.agente}`), 'ficha del agente').agente;
-const libro = (concepto, monto, sufijo) =>
+// C-GERENTE-DOS-CAJAS: un fondo sin la captura del pago no se anota; el guion sube una, como la pantalla.
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+async function capturaFondo() {
+  const r = await pedirConReintento(`${URL_PRUEBAS}/datos/admin/agentes/${ids.agente}/captura`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'image/jpeg',
+      'x-vuelta-pruebas': VUELTA,
+      authorization: `Bearer ${tokens.equipo}`,
+    },
+    body: JPEG,
+  });
+  const d = await r.json().catch(() => ({}));
+  exigir(r.ok && d.captura, `subir la captura del fondo: ${r.status} ${d.error ?? ''}`);
+  return d.captura;
+}
+const libro = async (concepto, monto, sufijo) =>
   equipo('POST', `agentes/${ids.agente}/libro`, {
     concepto,
     monto,
     comprobante: `${VUELTA}-${sufijo}`.slice(0, 60),
     motivo: 'Guion de pruebas',
+    ...(concepto === 'fondo' ? { captura: await capturaFondo() } : {}),
   });
 const ganancias = async () => ok(await conductor('GET', COBRO), 'estado del cobro').ganancias;
 const pedirCodigo = async (monto) =>

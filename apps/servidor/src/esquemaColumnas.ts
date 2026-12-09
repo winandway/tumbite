@@ -2290,6 +2290,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "lng",
     "radio_km"
   ],
+  "tabulador_ciudades": [
+    "zona_id",
+    "exacto",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",
@@ -3756,6 +3762,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "referencia",
     "motivo",
     "autor_id",
+    "creado_en",
+    "captura",
+    "bolivares",
+    "tasa"
+  ],
+  "gerente_fondo_bs": [
+    "id",
+    "agente_id",
+    "monto",
+    "concepto",
+    "referencia",
+    "captura",
+    "usd",
+    "tasa",
+    "motivo",
+    "autor_id",
     "creado_en"
   ],
   "agente_acciones": [
@@ -3791,7 +3813,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en",
     "comision_bp",
-    "doble_firma_desde"
+    "doble_firma_desde",
+    "comision_saldo"
   ],
   "cobros_efectivo": [
     "id",
@@ -3831,7 +3854,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "pagado_en",
     "cerrado_en",
-    "creado_en"
+    "creado_en",
+    "monto_captura",
+    "revision",
+    "revisado_por",
+    "revisado_en"
   ],
   "ventas_saldo_agente": [
     "id",
@@ -3924,7 +3951,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "firmado_por",
     "firmado_en",
-    "creado_en"
+    "creado_en",
+    "captura",
+    "bolivares",
+    "tasa",
+    "caja"
   ],
   "regalos_en_revision": [
     "uso_id",
@@ -4521,5 +4552,40 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_por",
     "creado_en",
     "actualizado_en"
+  ],
+  "ciudades_catalogo": [
+    "id",
+    "pais",
+    "estado_codigo",
+    "estado",
+    "ciudad",
+    "municipio",
+    "habitantes",
+    "prioridad",
+    "eje",
+    "zona_id",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "cuentas_trabadas": [
+    "id",
+    "conductor_id",
+    "motivo",
+    "zona_id",
+    "desde",
+    "referencia",
+    "detectada_en",
+    "resuelta_en"
+  ],
+  "cuentas_trabadas_alertas": [
+    "conductor_id",
+    "dia",
+    "creada_en"
+  ],
+  "conductor_desconexiones": [
+    "id",
+    "conductor_id",
+    "motivo",
+    "en"
   ]
 };

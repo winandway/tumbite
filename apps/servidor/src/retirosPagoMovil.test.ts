@@ -157,12 +157,14 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const { a, c } = await listo(m);
     const p = await pedir(m, c.token, 2_000);
     const id = p.datos.retiro.id;
-    expect((await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: '' })).estado).toBe(
-      400,
-    );
+    expect(
+      (await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { montoCaptura: 1, captura: '' }))
+        .estado,
+    ).toBe(400);
     expect(
       (
         await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+          montoCaptura: 1,
           captura: 'foto:retiro-pm/otro/x',
         })
       ).estado,
@@ -171,6 +173,7 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     expect(
       (
         await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+          montoCaptura: 1,
           captura: `foto:retiro-pm/${id}/no-existe`,
         })
       ).estado,
@@ -189,6 +192,7 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const s = await subirCaptura(m, a.cookie, id);
     expect(s.estado, JSON.stringify(s.datos)).toBe(201);
     const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
       captura: s.datos.captura,
       referencia: '00123456',
     });
@@ -241,14 +245,21 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const s = await subirCaptura(m, a.cookie, id);
     const s2 = await subirCaptura(m, otro.cookie, id);
     const [x, y] = await Promise.all([
-      m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s.datos.captura }),
-      m.como(otro.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s2.datos.captura }),
+      m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+        montoCaptura: 1,
+        captura: s.datos.captura,
+      }),
+      m.como(otro.cookie, 'POST', `withdrawals/${id}/pay`, {
+        montoCaptura: 1,
+        captura: s2.datos.captura,
+      }),
     ]);
     expect([x.estado, y.estado].sort()).toEqual([200, 409]);
     // El mismo Gerente que ganó repite: recibe el mismo retiro, sin error ni cambio.
     const ganador = x.estado === 200 ? a : otro;
     const capt = x.estado === 200 ? s.datos.captura : s2.datos.captura;
     const repetido = await m.como(ganador.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
       captura: capt,
     });
     expect(repetido.estado).toBe(200);
@@ -357,7 +368,10 @@ describe('C-RETIRO-PAGO-MOVIL al borrar la cuenta', () => {
     const borrar = () => m.e.m.llamar('DELETE', '/datos/cuentas/yo', undefined, c.token);
     expect((await borrar()).estado).toBe(409);
     const s = await subirCaptura(m, a.cookie, id);
-    const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, { captura: s.datos.captura });
+    const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
+      captura: s.datos.captura,
+    });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const ver = () => m.admin('GET', `retiros-pago-movil/${id}/captura`);
     expect((await ver()).estado).toBe(200);
@@ -436,5 +450,51 @@ describe('C-RETIRO-REVISION-APARTADO: la cuenta de revisión de las tiendas', ()
     await pedir(m, c.token, 2_000);
     const r = await m.como(a.cookie, 'GET', 'withdrawals');
     expect(r.datos.retiros).toHaveLength(1);
+  });
+});
+
+/**
+ * C-TASA-DEL-PAGO (8 dic 2026, Richard: «el fondo se guarda en dólares; la conversión a bolívares se
+ * hace cuando el Gerente le paga al conductor, con la tasa oficial del día de ese pago») — Venezuela.
+ * Lo que el Gerente transfiere en bolívares se calcula con la tasa del día en que MARCA pagado, no con
+ * la del día en que el conductor lo pidió.
+ */
+describe('C-TASA-DEL-PAGO: el pago al conductor usa la tasa del día del pago', () => {
+  it('pedido con una tasa, pagado después con otra: vale la del día del pago', async () => {
+    const m = await mundo();
+    const { a, c } = await listo(m);
+    const pais = (
+      await m.DB.prepare(
+        'SELECT z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?',
+      )
+        .bind(a.id)
+        .first<{ pais: string }>()
+    )?.pais;
+    expect(pais).toBe('VE');
+    const tasa = (dias: number, valor: number) =>
+      m.DB.prepare(
+        `INSERT OR REPLACE INTO tasas_cambio (pais, fecha, fuente, tasa) VALUES ('VE', date('now', '-4 hours', ?), 'bcv', ?)`,
+      )
+        .bind(`${dias} day`, valor)
+        .run();
+    await tasa(-1, 100);
+    const p = await pedir(m, c.token, 2_000);
+    const id = p.datos.retiro.id;
+    // Al día siguiente (fecha de Venezuela) el bolívar vale menos: la oficial de hoy es otra.
+    await tasa(0, 200);
+    const s = await subirCaptura(m, a.cookie, id);
+    const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+      montoCaptura: 1,
+      captura: s.datos.captura,
+      referencia: '00123457',
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const f = await m.DB.prepare(
+      'SELECT pago_tasa, pago_monto_local FROM retiros_pago_movil WHERE id = ?',
+    )
+      .bind(id)
+      .first<{ pago_tasa: number; pago_monto_local: number }>();
+    expect(f?.pago_tasa).toBe(200);
+    expect(f?.pago_monto_local).toBe(2_000 * 200);
   });
 });

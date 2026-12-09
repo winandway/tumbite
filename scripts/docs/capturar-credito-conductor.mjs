@@ -48,6 +48,18 @@ const pedir = (ruta, token, cuerpo, metodo = 'POST') =>
     body: JSON.stringify(cuerpo),
   });
 
+// El aviso se vuelve a dibujar con cada consulta del saldo: se reintenta el desplazamiento.
+const mostrar = async (l) => {
+  for (let i = 0; i < 5; i++) {
+    try {
+      await l.scrollIntoViewIfNeeded({ timeout: 5_000 });
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  await l.scrollIntoViewIfNeeded();
+};
 const navegador = await chromium.launch();
 for (const idioma of ['es', 'en']) {
   const en = idioma === 'en';
@@ -92,7 +104,9 @@ for (const idioma of ['es', 'en']) {
     },
     'PUT',
   );
-  if (!lugar.ok) throw new Error(`lugar: ${lugar.status} ${await lugar.text()}`);
+  // 429: ya cambió de ciudad hoy (una pasada anterior la dejó puesta): se sigue.
+  if (!lugar.ok && lugar.status !== 429)
+    throw new Error(`lugar: ${lugar.status} ${await lugar.text()}`);
   await pedir('/datos/conductor/aviso-ia', cuenta.token, {
     acepto: true,
     plataforma: 'web',
@@ -134,23 +148,26 @@ for (const idioma of ['es', 'en']) {
   await page.goto(`${base}/driver`);
   const ahoraNo = page.getByText(en ? 'Not now' : 'Ahora no', { exact: true });
   if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
+  // Si el lugar no quedó guardado (429), Driver pregunta la ciudad: «Ahora no».
+  // Puede salir en cualquier momento: se cierra sola cada vez que estorba.
+  await page.addLocatorHandler(page.getByTestId('pregunta-lugar-ahora-no'), (b) => b.click());
   const aviso = page.getByTestId('credito-debe');
   await aviso.waitFor({ timeout: 60_000 }).catch(async (e) => {
     await page.screenshot({ path: join(salida, `fallo-credito-${idioma}.png`) });
     throw e;
   });
-  await aviso.scrollIntoViewIfNeeded();
+  await mostrar(aviso);
   await foto(page, 'credito-debe');
   await page.getByTestId('credito-pagar').click();
   await page.getByTestId('credito-pagado').waitFor();
-  await page.getByTestId('credito-pagado').scrollIntoViewIfNeeded();
+  await mostrar(page.getByTestId('credito-pagado'));
   await foto(page, 'credito-pagado');
   estado = { limite: 1_000, debe: 1_000, disponible: 0, ganancias: 0 };
   await page.reload();
   if (await ahoraNo.isVisible({ timeout: 6_000 }).catch(() => false)) await ahoraNo.click();
   const limite = page.getByTestId('credito-limite');
   await limite.waitFor({ timeout: 60_000 });
-  await limite.scrollIntoViewIfNeeded();
+  await mostrar(limite);
   await foto(page, 'credito-limite');
   await ctx.close();
 }

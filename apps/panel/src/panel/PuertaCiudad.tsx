@@ -22,7 +22,27 @@ import { SelectorLugar } from '../SelectorLugar';
  * pieza del registro. Se guarda con `PUT /datos/cuentas/lugar` y, al guardar, sigue a lo que iba.
  * Si el servidor no responde, no se bloquea a nadie: la pantalla sigue como siempre (y se vuelve a
  * mirar la próxima vez que entra).
+ *
+ * C-CIUDADES-MUNICIPIOS (8 dic 2026, orden de Richard) — todos los países: la cuenta que tiene zona
+ * pero no dijo su ciudad (la creada en la app de comercios, cuyo formulario no se toca mientras siga
+ * el caso con Apple, o una cuenta vieja) recibe la MISMA pregunta con suavidad: «Ahora no» la deja
+ * pasar y no se le vuelve a preguntar en esta computadora. Así su municipio cuenta en la penetración.
  */
+const LLAVE_OMITIDA = (cuenta: string) => `divoox.puerta-ciudad.omitida.${cuenta}`;
+function omitida(cuenta: string): boolean {
+  try {
+    return window.localStorage.getItem(LLAVE_OMITIDA(cuenta)) === '1';
+  } catch {
+    return false; // Sin almacenamiento (modo privado): se vuelve a sugerir, nunca se bloquea.
+  }
+}
+function omitir(cuenta: string) {
+  try {
+    window.localStorage.setItem(LLAVE_OMITIDA(cuenta), '1');
+  } catch {
+    // Sin almacenamiento: la sugerencia vuelve la próxima vez; no bloquea nada.
+  }
+}
 const T = {
   es: {
     titulo: '¿En qué ciudad estás?',
@@ -38,6 +58,12 @@ const T = {
     enEspera: (l: string) =>
       `Listo. Todavía no estamos en ${l}; te avisamos apenas abramos. Mientras tanto, puedes seguir.`,
     seguir: 'Seguir',
+    titSuave: '¿En qué ciudad y municipio vives?',
+    ayudaSuave: 'Elige tu estado y tu ciudad para mostrarte lo que hay cerca. Es un momento.',
+    titSuaveNegocio: '¿En qué ciudad y municipio está tu negocio?',
+    ayudaSuaveNegocio:
+      'Elige el estado y la ciudad de tu negocio para que aparezca en su municipio. Es un momento.',
+    ahoraNo: 'Ahora no',
   },
   en: {
     titulo: 'Which city are you in?',
@@ -53,11 +79,22 @@ const T = {
     enEspera: (l: string) =>
       `Done. We are not in ${l} yet; we will let you know as soon as we open. Meanwhile, you can continue.`,
     seguir: 'Continue',
+    titSuave: 'Which city and municipality do you live in?',
+    ayudaSuave:
+      'Pick your state and city so we can show you what is nearby. It only takes a moment.',
+    titSuaveNegocio: 'Which city and municipality is your business in?',
+    ayudaSuaveNegocio:
+      'Pick the state and city of your business so it shows up in its municipality. It only takes a moment.',
+    ahoraNo: 'Not now',
   },
 };
 
 type Estado =
-  { paso: 'leyendo' } | { paso: 'libre' } | { paso: 'pedir' } | { paso: 'espera'; lugar: string };
+  | { paso: 'leyendo' }
+  | { paso: 'libre' }
+  | { paso: 'pedir' }
+  | { paso: 'sugerir' }
+  | { paso: 'espera'; lugar: string };
 
 export function PuertaCiudad({
   activa,
@@ -90,7 +127,12 @@ export function PuertaCiudad({
     let vivo = true;
     pedir<RespuestaLugarCuenta>('GET', '/datos/cuentas/lugar')
       .then((r) => {
-        if (vivo) setEstado({ paso: faltaCiudad(r) ? 'pedir' : 'libre' });
+        if (!vivo) return;
+        if (faltaCiudad(r)) setEstado({ paso: 'pedir' });
+        // Tiene zona pero no su lugar: se sugiere, sin bloquear (C-CIUDADES-MUNICIPIOS). Solo si el
+        // servidor lo dice de verdad (lugar null y zona puesta); una respuesta sin esos datos no cuenta.
+        else if (r.lugar === null && r.zona && !omitida(cuenta)) setEstado({ paso: 'sugerir' });
+        else setEstado({ paso: 'libre' });
       })
       .catch((e: unknown) => {
         console.warn('ciudad de la cuenta: no se pudo leer', e);
@@ -99,7 +141,7 @@ export function PuertaCiudad({
     return () => {
       vivo = false;
     };
-  }, [activa]);
+  }, [activa, cuenta]);
 
   async function guardar() {
     if (!lugar) {
@@ -132,12 +174,28 @@ export function PuertaCiudad({
           else void guardar();
         }}
       >
-        <h1>{negocio ? t.titNegocio : t.titulo}</h1>
+        <h1>
+          {estado.paso === 'sugerir'
+            ? negocio
+              ? t.titSuaveNegocio
+              : t.titSuave
+            : negocio
+              ? t.titNegocio
+              : t.titulo}
+        </h1>
         {estado.paso === 'espera' ? (
           <p data-testid="puerta-ciudad-espera">{t.enEspera(estado.lugar)}</p>
         ) : (
           <>
-            <p className="pista">{negocio ? t.ayudaNegocio : t.ayuda}</p>
+            <p className="pista">
+              {estado.paso === 'sugerir'
+                ? negocio
+                  ? t.ayudaSuaveNegocio
+                  : t.ayudaSuave
+                : negocio
+                  ? t.ayudaNegocio
+                  : t.ayuda}
+            </p>
             <SelectorLugar
               valor={lugar}
               alElegir={(l) => {
@@ -158,6 +216,19 @@ export function PuertaCiudad({
         >
           {estado.paso === 'espera' ? t.seguir : enviando ? t.guardando : t.guardar}
         </button>
+        {estado.paso === 'sugerir' ? (
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={() => {
+              omitir(cuenta);
+              setEstado({ paso: 'libre' });
+            }}
+            data-testid="puerta-ciudad-ahora-no"
+          >
+            {t.ahoraNo}
+          </button>
+        ) : null}
       </form>
     </section>
   );

@@ -174,6 +174,16 @@ describe('C-GUIA-CAPTURA-CON-GUION · toda captura de la ayuda interna sale de u
     );
     expect(guionSacaCaptura('perfil-resumen-es.webp', "`perfil-${n}`; ['pedidos']")).toBe(false);
     expect(guionSacaCaptura('perfil-resumen-es.webp', "'resumen'")).toBe(false);
+    // Otra captura que empieza igual no es esta (8 dic: «agentes-super-caja-gerente» no saca «agentes-super-caja»).
+    expect(
+      guionSacaCaptura('agentes-super-caja-es.webp', 'agentes-super-caja-gerente-es.webp'),
+    ).toBe(false);
+    expect(guionSacaCaptura('agentes-super-caja-es.webp', '`agentes-super-caja-${idioma}`')).toBe(
+      true,
+    );
+    expect(guionSacaCaptura('agentes-super-caja-es.webp', "'agentes-super-caja-en.webp'")).toBe(
+      true,
+    );
     // Un identificador de pantalla con el mismo texto no es el guion (pasó con 'ticket-cuenta').
     expect(
       guionSacaCaptura(
