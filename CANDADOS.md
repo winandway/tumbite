@@ -2,6 +2,18 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CAMILA-REGALO-CLIENTE y C-BIENVENIDA-CIUDAD-REABIERTA · Camila contesta «no recibí mi regalo» con el estado real, y la ciudad que vuelve a abrir su regalo lo da (9 dic 2026) — todos los países, Venezuela primero
+
+- **Qué pidió Richard (por Gerencia):** tras apagar el regalo de 5 USD de clientes en Puerto Ordaz y San Félix llegaban tickets de «me registré y no recibí mi regalo»; Richard respondió uno a mano. Camila debe contestarlo sola, solo a CLIENTES, por chat, correo y tickets, con el estado REAL del programa de su ciudad; si calificaba y no le llegó, al equipo sin promesas; el ticket que contesta queda cerrado y se reabre si el cliente vuelve.
+- **Lo que se encontró (causa real):** el corte general de clientes (8 dic, 20:17:16 UTC) mandaba sobre todas las ciudades. El 9 dic el equipo volvió a encender desde el panel la bienvenida de El Vigía, Valencia y Maracay, pero el corte seguía cerrándolas: en producción, la primera cuenta nueva de El Vigía después de encenderla no recibió nada. Además, la cifra de la respuesta a mano («primeras 1,000 personas») no es la del sistema: Guayana terminó por FECHA (corte del 8 dic, 16:17 de Venezuela) con 258 regalos dados y un presupuesto para 2 000; por eso Camila nunca dice cifras de memoria.
+- **Qué se hizo:**
+  - `apps/servidor/src/bienvenidaZona.ts` (pieza única): una ciudad con la regla de bienvenida ENCENDIDA y tocada desde el corte es su propio programa; el corte general no la cierra. La usan la entrega (`acreditarBienvenida`, `bienvenidaPorConfirmar`), Camila y lo que Camila sabe de memoria (las ciudades abiertas).
+  - `apps/servidor/src/camila/regaloCliente.ts`: detector de la pregunta, el estado real de la cuenta (ya lo tiene, confirmar celular, fila de espera, número repetido, cerrado con su fecha y hora reales o con los regalos dados si se acabó el cupo, o «revisar») y las respuestas en español e inglés, con el nombre, sin decir que es una IA.
+  - `camila/cerebro.ts`: va antes que dinero y cupones; solo si la cuenta es de cliente. «Revisar» abre el caso con motivo `regalo` y la explicación.
+  - `rutas/tickets.ts` (`camilaRespondeRegalo`, al final de `crearTicket`): contesta el ticket (mensaje del equipo firmado por Camila, correo al cliente) y lo cierra; en «revisar» lo deja abierto. Su nota va en `datos_json.camila` y el panel la muestra arriba del hilo.
+- **Candados:** `apps/servidor/src/camila/regaloCliente.test.ts` (11 pruebas; sin el arreglo fallan 8: Guayana cerrado en español e inglés, El Vigía que califica, que no confirmó, número repetido, ticket cerrado y reabierto, ticket abierto para el equipo, y la ciudad reabierta que da el regalo); `rutas/saldoLotes.test.ts` (C-SIN-PROMESA-REGALO: la regla encendida desde antes del corte no ofrece; encendida después, sí).
+- **Cómo comprobar:** como cliente de Guayana, «no recibí mi regalo» en el chat de Camila → «terminó el 8 de diciembre de 2026 a las 16:17». Un ticket así desde la app queda cerrado con la nota «Respondió Camila».
+- **Qué NO tocar:** no escribir cifras ni fechas por ciudad en los textos de Camila (salen de `saldo_reglas_regalo`, `campana_cupos` y `config`); no contestar esto a conductores ni comercios; no prometer el regalo en «revisar»; no hacer que el corte general vuelva a cerrar una ciudad encendida después del corte.
 
 ## C-INGLES-NOMBRES-PROPIOS · un nombre propio con «Las» o «La» no deja la web sin compilar (9 dic 2026) — todos los países · web
 

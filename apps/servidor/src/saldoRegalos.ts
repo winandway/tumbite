@@ -6,7 +6,7 @@ import { notificar } from './notificaciones';
 import { alerta, huellaTelefono, medirViajeReal } from './regalosDivoox';
 import { asegurarLotes, fechaVence } from './saldoLotes';
 import { zonaPorUbicacionDelRegistro } from './cuentaPais';
-import { bonoCerradoPara } from './finBono';
+import { corteBienvenidaCliente } from './bienvenidaZona';
 
 /**
  * Los regalos AUTOMÁTICOS del Saldo Divoox (26 nov 2026, todos los países; encendido por ciudad,
@@ -291,7 +291,8 @@ export async function bienvenidaPorConfirmar(
   if (!r) return null;
   // C-SIN-PROMESA-REGALO (8 dic 2026): no se ofrece lo que ya no va a llegar. La cuenta del otro lado
   // del corte (o con el plazo vencido) no ve «confirma tu celular y recibe…».
-  if (await bonoCerradoPara(db, 'clientes', r.creado_en)) return null;
+  // C-BIENVENIDA-CIUDAD-REABIERTA: salvo que su ciudad lo haya vuelto a abrir después del corte.
+  if (await corteBienvenidaCliente(db, zonaId, r.creado_en)) return null;
   return Number(r.monto);
 }
 
@@ -334,15 +335,6 @@ export async function acreditarBienvenida(
   if (!u || u.rol !== 'cliente' || !Number(u.activo) || !u.telefono_verificado_en)
     return 'no_aplica';
   if (Number(u.ya)) return 'ya_tenia';
-  // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido); si estaba en
-  // la fila de espera, sale de ella para que el reloj no lo reintente.
-  if (await bonoCerradoPara(db, 'clientes', u.creado_en)) {
-    await db
-      .prepare('DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
-      .bind(p.clienteId)
-      .run();
-    return 'bono_terminado';
-  }
   const tel = await huellaTelefono(u.telefono_canonico ?? u.telefono);
   if (!tel) return 'no_aplica';
   // C-BIENVENIDA-LLEGA (29 nov 2026): solo la falta de CIUDAD la deja pendiente. Sin huella del aparato
@@ -354,6 +346,17 @@ export async function acreditarBienvenida(
       .bind(p.clienteId)
       .run();
     return 'pendiente';
+  }
+  // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido); si estaba en
+  // la fila de espera, sale de ella para que el reloj no lo reintente. C-BIENVENIDA-CIUDAD-REABIERTA: el
+  // corte se mira con la ciudad (la que volvió a abrir su regalo después del corte lo sigue dando), por
+  // eso va después de saber la ciudad; sin ciudad, la cuenta espera su primera cotización.
+  if (await corteBienvenidaCliente(db, p.zonaId, u.creado_en)) {
+    await db
+      .prepare('DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
+      .bind(p.clienteId)
+      .run();
+    return 'bono_terminado';
   }
   const aparato = p.aparato ?? `sin-aparato:${p.clienteId}`;
   const regla = await db
