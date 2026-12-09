@@ -401,9 +401,16 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(pa, 'agente-pagar-recibo');
     await recibo.getByRole('button').first().click();
     const pagado = Math.round(Number(C.cobro) * 100);
-    await expect(pa.getByTestId(TARJETA_FONDO)).toContainText(
-      `$${((20_000 - pagado) / 100).toFixed(2)}`,
-    );
+    if (C.pagaEn === 'VES') {
+      // C-SALDO-PREPAGO-GERENTE: en bolívares el pago sale del fondo para pagar (47.500 − 23.403,39) y
+      // su saldo para vender en dólares queda intacto.
+      await expect(pa.getByTestId('agente-fondo-bs')).toContainText('24.096,61');
+      await expect(pa.getByTestId(TARJETA_FONDO)).toContainText('$200.00');
+    } else {
+      await expect(pa.getByTestId(TARJETA_FONDO)).toContainText(
+        `$${((20_000 - pagado) / 100).toFixed(2)}`,
+      );
+    }
 
     // ── El agente vende saldo: busca por teléfono, cobra y acredita. ──
     await pa.getByTestId('agente-ir-vender').click();
