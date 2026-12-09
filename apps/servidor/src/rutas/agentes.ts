@@ -2,7 +2,7 @@ import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
+import { aE164, rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
@@ -225,10 +225,16 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular
     });
   };
   const anotarA = a.usuario_id ?? a.creado_por;
-  if (a.telefono && anotarA && (await canalesPara(c.env, db, a.telefono)).includes('whatsapp')) {
+  // C-GERENTE-CELULAR-EXTRANJERO: el Gerente es del equipo; su código sale a cualquier país.
+  const para = a.telefono ? (aE164(a.telefono) ?? a.telefono) : null;
+  if (
+    para &&
+    anotarA &&
+    (await canalesPara(c.env, db, para, undefined, { equipo: true })).includes('whatsapp')
+  ) {
     const ref = await enviarCodigoWhatsapp(c.env, db, {
       usuarioId: anotarA,
-      para: a.telefono,
+      para,
       codigo,
       idioma: en ? 'en' : 'es',
     });
