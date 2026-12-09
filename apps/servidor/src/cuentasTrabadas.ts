@@ -1,4 +1,5 @@
 import { correosEquipo } from './avisosEquipo';
+import { agrupador } from './agrupador';
 import { nuevoId } from './cripto';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
@@ -118,10 +119,14 @@ export async function detectarTrabadas(
       )
       .bind(JSON.stringify(lote))
       .all<FilaApto>();
-    for (const f of results) {
+    // C-EQUIPO-SIN-N-MAS-1: la racha de todos a la vez, en una sola tanda (antes, una lectura por persona,
+    // una detrás de otra).
+    const juntas = agrupador(db);
+    const rachas = await Promise.all(results.map((f) => rachaSinRespuesta(juntas, f.id)));
+    for (const [i, f] of results.entries()) {
       const base = { conductorId: f.id, zonaId: f.zona };
       // Lo desconectamos por no responder y todavía no respondió ninguna oferta después: sigue ahí.
-      const racha = await rachaSinRespuesta(db, f.id);
+      const racha = rachas.at(i);
       if (racha) salida.push({ ...base, motivo: 'ofertas_sin_respuesta', desde: racha.desde });
       else if (f.desconectado_sin_respuesta && !Number(f.respondio_despues))
         salida.push({

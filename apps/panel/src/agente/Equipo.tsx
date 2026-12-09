@@ -143,7 +143,13 @@ export const TEXTOS_EQUIPO = {
   },
 };
 
-/** Lee el equipo y lo refresca cada 30 s mientras la pestaña está a la vista. */
+/**
+ * C-EQUIPO-SIN-N-MAS-1 (9 dic 2026, emergencia): cada cuánto se refresca el equipo. Nunca menos de un
+ * minuto: el servidor guarda la vista un minuto, y pedir más seguido solo cargaba la base.
+ */
+export const MS_REFRESCO_EQUIPO = 60_000;
+
+/** Lee el equipo y lo refresca cada minuto mientras la pestaña está a la vista (nunca oculta). */
 export function useEquipo() {
   const [vista, setVista] = useState<VistaEquipo | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -168,7 +174,7 @@ export function useEquipo() {
     void traer();
     const reloj = window.setInterval(() => {
       if (document.visibilityState === 'visible') void traer();
-    }, 30_000);
+    }, MS_REFRESCO_EQUIPO);
     return () => {
       vivo = false;
       window.clearInterval(reloj);
