@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-07 13:30",
+  "actualizado": "2026-12-09 08:30",
   "version": "fe71f3f",
   "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
   "proximo": [
@@ -577,6 +577,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-09",
+      "titulo": "Ciudades y municipios de Aragua y Carabobo, listos para las campañas",
+      "texto": "Venezuela. En el panel de operaciones hay una pantalla nueva, «Ciudades y municipios». Muestra cada ciudad con sus habitantes estimados, su prioridad, su eje de campaña y su zona, y cuántos clientes, conductores y comercios viven ahí. Ya están cargadas las dieciocho ciudades de Aragua y las catorce de Carabobo, cada una con su eje. La tabla se ordena por habitantes o por prioridad, suma los habitantes de cada eje y baja en un archivo para Excel. En Verificaciones hay un filtro nuevo, «Dónde vive». El Gerente de Zona ve la misma tabla, solo con sus ciudades. Al registrarse, cada persona elige su estado y su ciudad, y la ciudad trae su municipio. Comprobado en vivo con los treinta y dos municipios."
+    },
     {
       "fecha": "2026-12-07",
       "titulo": "Por qué algunas personas no confirman su celular",
