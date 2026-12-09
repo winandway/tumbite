@@ -182,7 +182,7 @@ describe('Docs públicos', () => {
         i === 'es' ? /se escribe en vez de escanearse/ : /typed in instead of scanned/,
       );
       for (const c of g?.capturas ?? [])
-        expect(c.src).toMatch(/recorrido-(instalar|avisos-web|web-avisos)-/);
+        expect(c.src).toMatch(/recorrido-(instalar|avisos-web|web-avisos)-|iphone-web-/);
       expect(g?.capturas?.some((c) => c.src.includes('recorrido-avisos-web-'))).toBe(true);
     }
   });

@@ -233,6 +233,41 @@ describe('Stripe simulado solo en localhost', () => {
  * franquicias. Las direcciones públicas viejas van con 301 a Gerente de Zona en su mismo idioma, y
  * ninguna página pública de franquicias vuelve (ni ruta en la web, ni página pregenerada, ni guía).
  */
+describe('C-DESCARGAS-TRES-FORMAS · las direcciones cortas de descargas', () => {
+  it('/descargar y /descargas van a /es/download; /apps, a /download en su idioma', async () => {
+    const casos: [string, string][] = [
+      ['/descargar', '/es/download'],
+      ['/descargas', '/es/download'],
+      ['/es/descargar', '/es/download'],
+      ['/apps', '/download'],
+      ['/apps/', '/download'],
+      ['/es/apps', '/es/download'],
+      ['/en/apps', '/download'],
+      ['/apps?utm_source=qr', '/download?utm_source=qr'],
+    ];
+    for (const [vieja, nueva] of casos) {
+      const r = await app.request(
+        vieja,
+        { method: 'GET', redirect: 'manual' },
+        { ASSETS: { fetch: async () => new Response('ok') } },
+      );
+      expect(r.status, vieja).toBe(301);
+      const u = new URL(r.headers.get('location') ?? '', 'https://divoox.com');
+      expect(u.pathname + u.search, vieja).toBe(nueva);
+    }
+  });
+  it('la app web del iPhone (/app y /driver) no se redirige', async () => {
+    for (const ruta of ['/app/', '/driver/']) {
+      const r = await app.request(
+        ruta,
+        { method: 'GET', redirect: 'manual' },
+        { ASSETS: { fetch: async () => new Response('ok') } },
+      );
+      expect(r.status, ruta).not.toBe(301);
+    }
+  });
+});
+
 describe('C-SIN-FRANQUICIAS · lo público de franquicias se retiró', () => {
   const pedir = (ruta: string) =>
     app.request(

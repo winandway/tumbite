@@ -52,11 +52,10 @@ describe('enlaces a las apps en Google Play', () => {
       const tarjeta = screen.getByTestId(`descarga-${app}`);
       expect(tarjeta.querySelector(`a[href="${url}"]`), app).not.toBeNull();
       expect(tarjeta.querySelector('img')?.getAttribute('src')).toBe(`/marca/app-${app}.webp`);
-      // Android en verde (funciona) y iPhone en gris, sin enlace, hasta que Apple apruebe.
-      expect(tarjeta.querySelector('.descargas-android')?.getAttribute('href')).toBe(url);
-      const iphone = tarjeta.querySelector('.descargas-iphone');
-      expect(iphone?.getAttribute('aria-disabled')).toBe('true');
-      expect(iphone?.tagName).not.toBe('A');
+      // C-DESCARGAS-TRES-FORMAS: Android con Google Play y el iPhone con la app web; nada en gris.
+      expect(tarjeta.querySelector('[data-forma="android"]')?.getAttribute('href')).toBe(url);
+      expect(tarjeta.querySelector('[data-forma="web"]')).not.toBeNull();
+      expect(tarjeta.querySelector('[aria-disabled]')).toBeNull();
     }
   });
 
@@ -65,18 +64,18 @@ describe('enlaces a las apps en Google Play', () => {
     render(<App />);
     expect(
       within(screen.getByTestId('descargas-navegador')).getByRole('link', {
-        name: 'Cómo instalar Divoox desde el navegador',
+        name: 'Ver la guía completa: avisos, Android y más',
       }),
     ).toHaveAttribute('href', '/es/docs/account/install-from-browser');
   });
 
-  it('la portada en inglés lleva a la guía desde la tarjeta para pedir', () => {
+  it('la portada en inglés lleva a los pasos del iPhone desde la tarjeta para pedir', () => {
     window.history.pushState(null, '', '/');
     render(<App />);
     expect(
       within(screen.getByTestId('accion-comensal')).getByRole('link', {
-        name: 'How to install it from your browser',
+        name: 'How to add it to your iPhone',
       }),
-    ).toHaveAttribute('href', '/docs/account/install-from-browser');
+    ).toHaveAttribute('href', '/download#iphone');
   });
 });

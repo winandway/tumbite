@@ -494,6 +494,8 @@ html.en-app-ios a[href='/download'],
 html.en-app-ios a[href='/descargas'],
 html.en-app-ios .pie-tienda,
 html.en-app-ios .cabecera-tienda,
-html.en-app-ios .boton-tienda {
+html.en-app-ios .boton-tienda,
+html.en-app-ios .tres-formas,
+html.en-app-ios .descargas-iphone-pasos {
   display: none !important;
 }

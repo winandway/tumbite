@@ -48,6 +48,10 @@ const PAGINAS_VIEJAS = new Map<string, string>([
   ['/gerentes', PAGINAS.zoneManagers],
   // C-CENTRO-MARCA: la dirección que se dice en español (divoox.com/es/marca) lleva al centro de marca.
   ['/marca', PAGINAS.brand],
+  // C-DESCARGAS-TRES-FORMAS: divoox.com/descargar y /es/descargar llevan a la página de descargas
+  // en español (la dirección corta /apps, que no es de ningún idioma, va en RUTAS_RETIRADAS).
+  ['/descargar', PAGINAS.download],
+  ['/descargas', PAGINAS.download],
 ]);
 
 /** Partes de dirección que antes iban en español: países, comidas y Docs. */
@@ -148,6 +152,8 @@ export const RUTAS_RETIRADAS = new Map<string, string>([
   ['/investors', PAGINAS.zoneManagers],
   ['/inversionistas', PAGINAS.zoneManagers],
   ['/docs/business/franchises', PAGINAS.zoneManagers],
+  // C-DESCARGAS-TRES-FORMAS: la dirección corta para bajar las apps, en el mismo idioma en que se pidió.
+  ['/apps', PAGINAS.download],
 ]);
 
 /** A dónde va una dirección pública retirada (sin prefijo de idioma), o null si no lo está. */

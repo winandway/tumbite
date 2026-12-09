@@ -5979,13 +5979,38 @@ const es: SeccionDocs[] = [
         resumen:
           'Sin pasar por la tienda: abre Divoox en Chrome o en Safari, agrégalo a tu pantalla de inicio y se abre a pantalla completa, como una app.',
         explicacion: [
-          'Las tres apps de Divoox también funcionan en el navegador del celular: Divoox para pedir (divoox.com/app), Divoox Driver para repartir (divoox.com/driver) y Divoox Merchant para tu restaurante (divoox.com/restaurant). Sirve para quien tiene iPhone mientras Apple revisa las apps, y para quien prefiere no instalar nada desde la tienda.',
+          'Las tres apps de Divoox también funcionan en el navegador del celular: Divoox para pedir (divoox.com/app), Divoox Driver para repartir (divoox.com/driver) y Divoox Merchant para tu restaurante (divoox.com/restaurant). En iPhone es la forma de tener Divoox sin descargar nada, y en Android sirve para quien prefiere no instalar nada desde la tienda.',
           'Al agregarla a tu pantalla de inicio queda con su nombre, su ícono y su color, y se abre a pantalla completa, sin la barra del navegador. Entras con la misma cuenta de siempre.',
           'Avisos al celular: instalada desde el navegador, Divoox también te avisa con la app cerrada, si lo permites. El restaurante ve la explicación al abrir su sesión, el repartidor al conectarse y el cliente después de hacer su pedido: toca «Activar avisos» y acepta la ventana del celular. Nunca te lo pedimos sin que toques el botón.',
           'En Android (Chrome) los avisos funcionan en el navegador o con la app agregada a la pantalla de inicio. En iPhone (iOS 16.4 o superior) solo funcionan con Divoox agregada a la pantalla de inicio y abierta desde ese ícono: en Safari, sin agregarla, no existen, y la app te lo explica en una línea. Si dijiste que no, los vuelves a encender en la configuración del sitio (el candado junto a la dirección) o, en iPhone, en Configuración, Notificaciones, Divoox.',
           'Sin permitir los avisos (o en iPhone sin agregar Divoox a inicio) no te llegan: en ese caso deja Divoox abierto para ver cada pedido nuevo. Además, instalada así el repartidor no manda su ubicación con la pantalla apagada (lleva la app abierta mientras reparte) y el código de recogida del restaurante se escribe en vez de escanearse con la cámara. En Android, la app de Google Play no tiene esos límites.',
         ],
         capturas: [
+          {
+            src: '/docs/iphone-web-abrir-es.webp',
+            alt: 'Safari en un iPhone con Divoox abierta en divoox.com/app.',
+            pie: '1. Abre divoox.com/app en Safari (para conducir, divoox.com/driver).',
+          },
+          {
+            src: '/docs/iphone-web-menu-es.webp',
+            alt: 'El menú de Safari abierto con «Compartir» arriba.',
+            pie: '2. Toca el botón de las tres rayas, junto a la dirección, y después «Compartir».',
+          },
+          {
+            src: '/docs/iphone-web-vermas-es.webp',
+            alt: 'Las opciones de compartir de Safari con «Agregar a Inicio».',
+            pie: '3. Toca «Ver más» y después «Agregar a Inicio».',
+          },
+          {
+            src: '/docs/iphone-web-agregar-es.webp',
+            alt: 'La ventana «Agregar a Inicio» con el nombre Divoox, la dirección divoox.com/app, «Abrir como app web» encendido y el botón «Agregar».',
+            pie: '4. Deja encendido «Abrir como app web» y toca «Agregar».',
+          },
+          {
+            src: '/docs/iphone-web-inicio-es.webp',
+            alt: 'La pantalla de inicio del iPhone con el ícono de Divoox.',
+            pie: '5. Listo: Divoox queda en tu pantalla de inicio y se abre como una app.',
+          },
           {
             src: '/docs/recorrido-instalar-cliente-navegador-es.webp',
             alt: 'La app de Divoox abierta en el navegador del celular, con «Entregar en», el buscador y el aviso «Entra para pedir».',
@@ -6016,11 +6041,6 @@ const es: SeccionDocs[] = [
             alt: 'El panel de Divoox Merchant abierto en una computadora con la tarjeta «Entérate de cada pedido aunque la app esté cerrada», el botón verde «Activar avisos» y «Ahora no».',
             pie: 'En la computadora del restaurante, la misma tarjeta: los avisos llegan aunque la pestaña esté cerrada.',
           },
-          {
-            src: '/docs/recorrido-instalar-descargas-es.webp',
-            alt: 'La página de descargas de Divoox con el botón de Android en Google Play, el iPhone en revisión de Apple y la nota para instalar desde Safari.',
-            pie: 'En la página de descargas está el enlace a esta guía para iPhone.',
-          },
         ],
         preguntas: [
           '¿Cómo instalo Divoox en mi iPhone si no está en la App Store?',
@@ -6031,12 +6051,12 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Abre la dirección de tu app en el navegador del celular: divoox.com/app para pedir, divoox.com/driver para repartir o divoox.com/restaurant para tu restaurante.',
-          'En iPhone (Safari): toca el botón «Compartir» (el cuadro con la flecha hacia arriba), baja y toca «Agregar a inicio», y después «Agregar».',
+          'En iPhone (Safari): toca el botón de las tres rayas junto a la dirección, después «Compartir», «Ver más» y «Agregar a Inicio». Deja encendido «Abrir como app web» y toca «Agregar».',
           'En Android (Chrome): toca los tres puntos de arriba a la derecha y elige «Instalar app» o «Agregar a la pantalla principal», y confirma.',
           'Busca el ícono de Divoox en tu pantalla de inicio y ábrelo: se abre a pantalla completa. Entra con tu cuenta.',
           'Cuando la app te lo explique, toca «Activar avisos» y acepta: así te llegan los pedidos con la app cerrada. Si repartes, igual lleva Divoox abierto mientras trabajas para que tu ubicación siga llegando.',
         ],
-        nota: 'Los menús «Compartir», «Agregar a inicio» e «Instalar app» son del celular y pueden cambiar un poco de nombre según la versión. Si no los ves, actualiza el navegador.',
+        nota: 'Los menús «Compartir», «Agregar a Inicio» e «Instalar app» son del celular y pueden cambiar un poco de nombre según la versión. Si no los ves, actualiza el navegador.',
       },
       {
         id: 'password',
@@ -12211,13 +12231,38 @@ const en: SeccionDocs[] = [
         resumen:
           'No app store needed: open Divoox in Chrome or Safari, add it to your Home Screen, and it opens full screen, like an app.',
         explicacion: [
-          'All three Divoox apps also work in your phone’s browser: Divoox to order (divoox.com/app), Divoox Driver to deliver (divoox.com/driver), and Divoox Merchant for your restaurant (divoox.com/restaurant). It’s handy on iPhone while Apple reviews the apps, and for anyone who’d rather not install from a store.',
+          'All three Divoox apps also work in your phone’s browser: Divoox to order (divoox.com/app), Divoox Driver to deliver (divoox.com/driver), and Divoox Merchant for your restaurant (divoox.com/restaurant). On iPhone it’s how you get Divoox without downloading anything, and on Android it’s for anyone who’d rather not install from a store.',
           'Once it’s on your Home Screen, it has its own name, icon, and color, and it opens full screen, without the browser bar. You sign in with the same account as always.',
           'Notifications: installed from the browser, Divoox can also notify you with the app closed, if you allow it. Merchants see the explanation when they sign in, drivers when they go online, and customers after placing an order: tap “Turn on notifications” and accept your phone’s prompt. We never ask until you tap the button.',
           'On Android (Chrome), notifications work in the browser or with the app on your Home Screen. On iPhone (iOS 16.4 or later), they only work with Divoox added to your Home Screen and opened from that icon: in Safari, without adding it, they don’t exist, and the app tells you so in one line. If you said no, turn them back on in the site settings (the lock next to the address) or, on iPhone, in Settings, Notifications, Divoox.',
           'If you don’t allow notifications (or on iPhone without adding Divoox to your Home Screen), you won’t get them: in that case keep Divoox open to see each new order. Also, installed this way, drivers don’t share their location with the screen off (keep the app open while delivering), and the restaurant’s pickup code is typed in instead of scanned with the camera. On Android, the Google Play app has none of these limits.',
         ],
         capturas: [
+          {
+            src: '/docs/iphone-web-abrir-en.webp',
+            alt: 'Safari on an iPhone with Divoox open at divoox.com/app.',
+            pie: '1. Open divoox.com/app in Safari (to drive, divoox.com/driver).',
+          },
+          {
+            src: '/docs/iphone-web-menu-en.webp',
+            alt: 'The Safari menu open with Share at the top.',
+            pie: '2. Tap the three-line button next to the address, then “Share.”',
+          },
+          {
+            src: '/docs/iphone-web-vermas-en.webp',
+            alt: 'The Safari share options with Add to Home Screen.',
+            pie: '3. Tap “View More,” then “Add to Home Screen.”',
+          },
+          {
+            src: '/docs/iphone-web-agregar-en.webp',
+            alt: 'The Add to Home Screen window with the name Divoox, the address divoox.com/app, Open as Web App turned on, and the Add button.',
+            pie: '4. Leave “Open as Web App” on and tap “Add.”',
+          },
+          {
+            src: '/docs/iphone-web-inicio-en.webp',
+            alt: 'The iPhone Home Screen with the Divoox icon.',
+            pie: '5. Done: Divoox is on your Home Screen and opens like an app.',
+          },
           {
             src: '/docs/recorrido-instalar-cliente-navegador-en.webp',
             alt: 'The Divoox app open in a phone browser, with “Deliver to,” the search bar, and the “Sign in to order” card.',
@@ -12248,11 +12293,6 @@ const en: SeccionDocs[] = [
             alt: 'The Divoox Merchant panel open on a computer with the card “Know about every order, even with the app closed,” the green “Turn on notifications” button, and “Not now.”',
             pie: 'On the restaurant’s computer, the same card: notifications arrive even with the tab closed.',
           },
-          {
-            src: '/docs/recorrido-instalar-descargas-en.webp',
-            alt: 'The Divoox downloads page with the Android button on Google Play, iPhone in review by Apple, and the note to install from Safari.',
-            pie: 'The downloads page links to this guide for iPhone.',
-          },
         ],
         preguntas: [
           'How do I install Divoox on my iPhone if it isn’t in the App Store?',
@@ -12263,7 +12303,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Open your app’s address in your phone’s browser: divoox.com/app to order, divoox.com/driver to deliver, or divoox.com/restaurant for your restaurant.',
-          'On iPhone (Safari): tap the Share button (the square with the up arrow), scroll down and tap “Add to Home Screen,” then “Add.”',
+          'On iPhone (Safari): tap the three-line button next to the address, then “Share,” “View More,” and “Add to Home Screen.” Leave “Open as Web App” on and tap “Add.”',
           'On Android (Chrome): tap the three dots in the top right, choose “Install app” or “Add to Home screen,” and confirm.',
           'Find the Divoox icon on your Home Screen and open it: it opens full screen. Sign in with your account.',
           'When the app explains it, tap “Turn on notifications” and accept: that way orders reach you with the app closed. If you deliver, still keep Divoox open while you work so your location keeps coming through.',

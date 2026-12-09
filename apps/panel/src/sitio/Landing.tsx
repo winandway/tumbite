@@ -4,6 +4,7 @@ import { DesfileFlota } from './DesfileFlota';
 import { Buscador } from './Buscador';
 import { Icono, type NombreIcono } from './Icono';
 import { BotonDescargas, BotonGooglePlay, TEXTOS_TIENDAS } from './Tiendas';
+import { TresFormas } from './TresFormas';
 import { CONTACTO, TEXTOS_SITIO } from './textos';
 import './portada.css';
 import { FranjaVideos } from './RedesSociales';
@@ -247,8 +248,8 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
           <a className="boton" href="/app/">
             {t.acciones.comensal.boton}
           </a>
-          <BotonGooglePlay app="cliente" texto={tt.cliente} />{' '}
-          <a href={`${prefijo}/docs/account/install-from-browser`}>{t.acciones.comensal.guia}</a>
+          {/* C-DESCARGAS-TRES-FORMAS: Google Play, en iPhone desde la web y (cuando exista) el App Store. */}
+          <TresFormas app="cliente" idioma={idioma} compacta />
         </div>
       </section>
 
@@ -376,7 +377,7 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
           <a className="boton" href="/driver/">
             {t.acciones.repartidor.boton}
           </a>
-          <BotonGooglePlay app="driver" texto={tt.driver} />
+          <TresFormas app="driver" idioma={idioma} compacta />
         </div>
       </section>
 

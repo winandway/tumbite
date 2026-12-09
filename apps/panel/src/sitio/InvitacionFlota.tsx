@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, GOOGLE_PLAY } from '@tumbite/compartido';
+import {
+  APP_STORE,
+  APP_WEB,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  GOOGLE_PLAY,
+} from '@tumbite/compartido';
 import { api } from '../panel/api';
 
 /**
@@ -7,7 +14,8 @@ import { api } from '../panel/api';
  * restaurante invita a su repartidor: quién lo invita y los tres pasos para entrar a su equipo.
  */
 const ANDROID = GOOGLE_PLAY.driver;
-const IPHONE = 'https://apps.apple.com/app/id6829108327';
+// C-DESCARGAS-TRES-FORMAS: el App Store solo con enlace real (en compartido); si no, la app web del iPhone.
+const IPHONE = APP_STORE.driver;
 
 const T = {
   es: {
@@ -20,6 +28,7 @@ const T = {
     ],
     android: 'Descargar en Google Play',
     iphone: 'Descargar en el App Store',
+    iphoneWeb: 'En iPhone, úsala desde la web',
     vencida: 'Esta invitación ya no está vigente. Pídele al restaurante que te mande una nueva.',
     noExiste: 'Esta invitación no existe. Revisa que el enlace esté completo.',
     cargando: 'Cargando…',
@@ -34,6 +43,7 @@ const T = {
     ],
     android: 'Get it on Google Play',
     iphone: 'Download on the App Store',
+    iphoneWeb: 'On iPhone, use it from the web',
     vencida: 'This invitation is no longer valid. Ask the restaurant to send you a new one.',
     noExiste: 'This invitation doesn’t exist. Check that the link is complete.',
     cargando: 'Loading…',
@@ -83,9 +93,20 @@ export function InvitacionFlota({ token, idioma }: { token: string; idioma: Idio
             <a className="boton" href={ANDROID} target="_blank" rel="noopener noreferrer">
               {t.android}
             </a>
-            <a className="boton secundario" href={IPHONE} target="_blank" rel="noopener noreferrer">
-              {t.iphone}
-            </a>
+            {IPHONE ? (
+              <a
+                className="boton secundario"
+                href={IPHONE}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.iphone}
+              </a>
+            ) : (
+              <a className="boton secundario" href={APP_WEB.driver.ruta} data-forma="web">
+                {t.iphoneWeb}
+              </a>
+            )}
           </p>
         </>
       ) : (
