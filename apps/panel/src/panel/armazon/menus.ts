@@ -375,12 +375,14 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     g.dinero,
     [
       'money',
+      // C-CARGAR-SALDO-GERENTE (8 dic 2026, Richard): cargar saldo a los Gerentes es tarea del día;
+      // sube al principio de Dinero.
+      'agents',
       'cash',
       // C-RETIRO-PAGO-MOVIL: lo que los Gerentes pagan por pago móvil (y lo atrasado en rojo).
       'mobile-payouts',
       'driver-balance',
       'customer-balance',
-      'agents',
       'referrals',
       'gift-codes',
       'flexfinance',

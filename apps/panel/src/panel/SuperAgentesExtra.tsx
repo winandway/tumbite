@@ -57,8 +57,8 @@ export const T_EXTRA = {
     semana: 'Esta semana',
     mes: 'Este mes',
     vendido: 'vendido',
-    efectivo: 'efectivo',
-    pagoMovil: 'pago móvil',
+    efectivo: 'Efectivo',
+    pagoMovil: 'Pago móvil',
     comision: 'Comisión de la semana',
     porLiquidar: 'Por liquidar',
     liquidaciones: 'Liquidaciones semanales',
@@ -76,6 +76,15 @@ export const T_EXTRA = {
     comisionAgenteVacio: 'Vacío = la de su ciudad',
     dobleFirma: 'Doble firma desde (dólares)',
     dobleFirmaAyuda: 'Un fondo desde este monto necesita la firma de otra persona. Vacío = 500.',
+    // C-SALDO-PREPAGO-GERENTE
+    comisionSaldo: 'Comisión del saldo que vende',
+    comisionSaldoAyuda:
+      'Aquí el saldo para vender es prepago: cada venta lo baja. Elige cómo cobra el Gerente su comisión.',
+    modosComision: {
+      sumar_saldo: 'Se suma a su saldo para vender cada lunes',
+      pago_aparte: 'Se la pagamos aparte',
+      descuento_carga: 'Descuento al cargarle saldo (paga 90, recibe 100)',
+    },
     topeVentaDia: 'Tope de ventas del día',
   },
   en: {
@@ -116,8 +125,8 @@ export const T_EXTRA = {
     semana: 'This week',
     mes: 'This month',
     vendido: 'sold',
-    efectivo: 'cash',
-    pagoMovil: 'mobile payment',
+    efectivo: 'Cash',
+    pagoMovil: 'Mobile payment',
     comision: 'Commission this week',
     porLiquidar: 'To settle',
     liquidaciones: 'Weekly settlements',
@@ -135,6 +144,14 @@ export const T_EXTRA = {
     comisionAgenteVacio: 'Empty = their city’s',
     dobleFirma: 'Second signature from (dollars)',
     dobleFirmaAyuda: 'A float from this amount needs a second person’s signature. Empty = 500.',
+    comisionSaldo: 'Commission on the balance they sell',
+    comisionSaldoAyuda:
+      'Here the balance to sell is prepaid: each sale takes it down. Pick how the Zone Manager gets their commission.',
+    modosComision: {
+      sumar_saldo: 'Added to their balance to sell every Monday',
+      pago_aparte: 'We pay it separately',
+      descuento_carga: 'Discount when loading balance (pays 90, gets 100)',
+    },
     topeVentaDia: 'Daily sales limit',
   },
 };
@@ -389,13 +406,12 @@ export function NombrarAgente({
               <strong>{c.nombre}</strong> · {c.correo}
               {c.telefonoFinal ? ` · ••${c.telefonoFinal}` : ''}
               <span className="fila-botones">
-                {c.yaEsAgente ? (
-                  <span className="pista">{t.yaEsAgente}</span>
-                ) : (
-                  <button type="button" className="boton secundario" onClick={() => setElegida(c)}>
-                    {t.elegir}
-                  </button>
-                )}
+                {/* C-GERENTE-CON-PANEL: al nombrarlo Gerente ya nace su panel; aquí se completa
+                    dónde atiende y se le vuelve a mandar la bienvenida. */}
+                {c.yaEsAgente ? <span className="pista">{t.yaEsAgente}</span> : null}
+                <button type="button" className="boton secundario" onClick={() => setElegida(c)}>
+                  {t.elegir}
+                </button>
               </span>
             </li>
           ))}
@@ -508,25 +524,31 @@ export function CajaDeAgente({
     }
   }
   const c = datos.caja;
-  const linea = (s: Sumas) =>
-    `${dinero(s.vendido)} ${t.vendido} · ${dinero(s.efectivo)} ${t.efectivo} · ${dinero(s.pagoMovil)} ${t.pagoMovil}`;
+  // C-FICHA-GERENTE-LIMPIA (8 dic 2026, Richard: «horrible de feo»): el número grande es UNO solo (lo
+  // vendido); el efectivo y el pago móvil van debajo, en letra pequeña gris. Nunca una frase larga
+  // dentro del número grande.
+  const detalle = (s: Sumas) =>
+    `${t.efectivo} ${dinero(s.efectivo)} · ${t.pagoMovil} ${dinero(s.pagoMovil)}`;
+  const linea = (s: Sumas) => `${dinero(s.vendido)} ${t.vendido} · ${detalle(s)}`;
+  const tarjetas: [string, string, string | null][] = c
+    ? [
+        [t.hoy, dinero(c.hoy.vendido), detalle(c.hoy)],
+        [t.semana, dinero(c.semana.vendido), detalle(c.semana)],
+        [t.mes, dinero(c.mes.vendido), detalle(c.mes)],
+        [t.comision, dinero(c.comision.semana), null],
+        [t.porLiquidar, dinero(c.porLiquidar), null],
+      ]
+    : [];
   return (
     <div className="flex-tarjeta" data-testid="agente-caja-equipo">
       <h3>{t.caja}</h3>
       {c ? (
         <div className="flex-kpis">
-          {(
-            [
-              [t.hoy, linea(c.hoy)],
-              [t.semana, linea(c.semana)],
-              [t.mes, linea(c.mes)],
-              [t.comision, dinero(c.comision.semana)],
-              [t.porLiquidar, dinero(c.porLiquidar)],
-            ] as const
-          ).map(([etiqueta, valor]) => (
+          {tarjetas.map(([etiqueta, valor, debajo]) => (
             <div key={etiqueta} className="flex-kpi">
               <span>{etiqueta}</span>
               <strong>{valor}</strong>
+              {debajo ? <small className="flex-kpi-detalle">{debajo}</small> : null}
             </div>
           ))}
         </div>

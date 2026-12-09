@@ -207,18 +207,26 @@ export async function saludCodigo(
   };
 }
 
-/** Los canales que hoy pueden llevar el código a este número, en orden (WhatsApp primero). */
+/**
+ * Los canales que hoy pueden llevar el código a este número, en orden (WhatsApp primero).
+ *
+ * C-GERENTE-CELULAR-EXTRANJERO (8 dic 2026) — todos los países: `equipo` es para la gente que Divoox
+ * nombró (el Gerente de Zona y su panel). La lista de prefijos de WhatsApp frena por costo los códigos
+ * del PÚBLICO; a una persona del equipo con celular de otro país (el Gerente de Valencia usa un número
+ * de España) el código le llega igual. El tope diario de gasto y la avería siguen mandando.
+ */
 export async function canalesPara(
   env: Env,
   db: D1Database,
   para: string,
   gasto?: GastoDelDia,
+  opciones: { equipo?: boolean } = {},
 ): Promise<CanalCodigo[]> {
   const g = gasto ?? (await gastoHoy(db));
   const canales: CanalCodigo[] = [];
   if (
     whatsappEncendido(env) &&
-    whatsappDestinoPermitido(env, para) &&
+    (opciones.equipo === true || whatsappDestinoPermitido(env, para)) &&
     g.whatsappUsd < presupuestoWhatsappDia(env) &&
     !(await whatsappConAveria(db))
   )

@@ -304,8 +304,22 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     en: ['payouts', 'mobile payment', 'withdrawals', 'screenshot', 'zone manager pays'],
   },
   agents: {
-    es: ['gerente de zona saldo', 'vender saldo', 'pagar en efectivo', 'tasa del día', 'agentes'],
-    en: ['zone manager balance', 'sell balance', 'cash payouts', 'exchange rate', 'agents'],
+    es: [
+      'gerentes de zona saldo',
+      'vender saldo',
+      'pagar en efectivo',
+      'tasa del día',
+      'agentes',
+      'fondo del gerente',
+    ],
+    en: [
+      'zone managers balance',
+      'sell balance',
+      'cash payouts',
+      'exchange rate',
+      'agents',
+      'float',
+    ],
   },
   referrals: {
     es: ['referidos', 'invitaciones', 'equipos', 'líderes', 'códigos de invitación'],
@@ -452,6 +466,8 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
 export const ACCIONES_SECCIONES: readonly {
   id: string;
   seccion: string;
+  /** Lo que se suma a la dirección de la sección para abrir directo la acción («?cargar=1»). */
+  consulta?: string;
   texto: { es: string; en: string };
   palabras: Palabras;
 }[] = [
@@ -471,6 +487,17 @@ export const ACCIONES_SECCIONES: readonly {
     palabras: {
       es: ['cargar saldo', 'recargar saldo', 'dar saldo'],
       en: ['add balance', 'top up driver'],
+    },
+  },
+  {
+    // C-CARGAR-SALDO-GERENTE: abre directo el formulario de carga (elegir al Gerente).
+    id: 'cargar-saldo-gerente',
+    seccion: 'agents',
+    consulta: '?cargar=1',
+    texto: { es: 'Cargar saldo a un Gerente de Zona', en: 'Load balance for a Zone Manager' },
+    palabras: {
+      es: ['cargar saldo gerente', 'transferir fondo', 'fondo al gerente', 'pagar al gerente'],
+      en: ['load manager balance', 'send float', 'float to manager', 'top up manager'],
     },
   },
   {
@@ -601,7 +628,7 @@ function candidatas(grupos: GrupoMenu[], idioma: Idioma, base: string): Candidat
       icono: x.seccion,
       texto: idioma === 'en' ? x.texto.en : x.texto.es,
       grupo: donde.texto,
-      a: donde.a,
+      a: `${donde.a}${x.consulta ?? ''}`,
       orden: orden++,
       nombre: idioma === 'en' ? x.texto.en : x.texto.es,
       palabras: [x.texto.es, x.texto.en, ...x.palabras.es, ...x.palabras.en],
