@@ -70,7 +70,7 @@ describe('C-PORCENTAJE-POR-GERENTE: cada Gerente con sus porcentajes', () => {
       restaurantes: 50,
     });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
-    expect(r.datos.gerente.porcentajes).toEqual({
+    expect(r.datos.gerente.porcentajes).toMatchObject({
       equipo: 50,
       saldo: 0,
       restaurantes: 50,
@@ -121,8 +121,18 @@ describe('C-PORCENTAJE-POR-GERENTE: cada Gerente con sus porcentajes', () => {
     const lista = (await equipo('GET', '/datos/admin/gerentes-zona')).datos;
     const deJose = lista.gerentes.find((x: { id: string }) => x.id === jose.g.id);
     const delOtro = lista.gerentes.find((x: { id: string }) => x.id === otro.g.id);
-    expect(deJose.porcentajes).toEqual({ equipo: 50, saldo: 0, restaurantes: 0, propios: true });
-    expect(delOtro.porcentajes).toEqual({ equipo: 15, saldo: 10, restaurantes: 0, propios: false });
+    expect(deJose.porcentajes).toMatchObject({
+      equipo: 50,
+      saldo: 0,
+      restaurantes: 0,
+      propios: true,
+    });
+    expect(delOtro.porcentajes).toMatchObject({
+      equipo: 15,
+      saldo: 10,
+      restaurantes: 0,
+      propios: false,
+    });
     const { gerenteParaDriver } = await import('./gerentesZona');
     const d = await gerenteParaDriver(m.DB, jose.usuarioId, true);
     expect(d?.pctEquipo).toBe(50);
@@ -154,7 +164,7 @@ describe('C-PORCENTAJE-POR-GERENTE: cada Gerente con sus porcentajes', () => {
       (x: { id: string }) => x.id === jose.g.id,
     );
     // De fábrica: 15 % + 5 % de Director.
-    expect(v.porcentajes).toEqual({ equipo: 20, saldo: 10, restaurantes: 0, propios: false });
+    expect(v.porcentajes).toMatchObject({ equipo: 20, saldo: 10, restaurantes: 0, propios: false });
     expect(await comisionBpDe(m.DB, jose.agenteId)).toBe(1000);
   });
 
@@ -244,5 +254,178 @@ describe('C-PORCENTAJE-POR-GERENTE: cada Gerente con sus porcentajes', () => {
         )
       ).estado,
     ).toBe(403);
+  });
+});
+
+/**
+ * C-REPARTO-ZONA (9 dic 2026, Richard por Gerencia) — todos los países; caso real: El Vigía. La comisión
+ * es del 15 % de cada viaje: Elensi (Gerente de Zona) se lleva 5 puntos de cada viaje (un tercio de la
+ * comisión); Rubén (Gerente de Operaciones) queda como se le prometió: el 10 % del saldo que vende y el
+ * 15 % de la comisión de las operaciones de la zona (2,25 puntos); Divoox, el resto (7,75 puntos). Los
+ * dos cobran de TODA la zona, no solo de su equipo, y juntos nunca pasan el 100 % de la comisión.
+ */
+const ZONA_VIGIA = 'VE-PRUEBA-REPARTO';
+
+async function vigia() {
+  const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  await m.DB.prepare(
+    "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, lat, lng, activa) VALUES (?, 'Zona Ejemplo', 'VE', 'USD', 8.6, -71.6, 1)",
+  )
+    .bind(ZONA_VIGIA)
+    .run();
+  const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+    m.llamar(metodo, ruta, cuerpo, admin.token);
+  let n = 0;
+  const nombrar = async (nombre: string, tel: string) => {
+    const u = await m.cuenta('repartidor', nombre);
+    await m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
+      .bind(`+${tel}`, tel, u.id)
+      .run();
+    const r = await equipo('POST', '/datos/admin/gerentes-zona', {
+      usuarioId: u.id,
+      zonaId: ZONA_VIGIA,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const g = r.datos.gerente;
+    await m.DB.prepare("UPDATE gerentes_zona SET inicio_en = '2026-11-02 00:00:00' WHERE id = ?")
+      .bind(g.id)
+      .run();
+    const miembro = await m.cuenta('repartidor', `Conductor de ${nombre}`);
+    await m.DB.prepare(
+      "INSERT INTO miembros_equipo (usuario_id, equipo_id, creado_en) VALUES (?, ?, '2026-11-03 00:00:00')",
+    )
+      .bind(miembro.id, g.equipo.id)
+      .run();
+    const agente = await m.DB.prepare('SELECT id FROM agentes WHERE usuario_id = ?')
+      .bind(u.id)
+      .first<{ id: string }>();
+    /** Un viaje de 10,00 USD de su conductor: Divoox cobra el 15 %, 1,50. */
+    const viaje = () =>
+      m.DB.prepare(
+        "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en) VALUES (?, 'tumbite', 'comisiones', 'VE', 'USD', 150, 'comision_viaje', ?, '2026-11-11 12:00:00')",
+      )
+        .bind(`l-viaje-${++n}`, `reserva_viaje:op-${n}:${miembro.id}:cobrada:divoox`)
+        .run();
+    return { g, usuarioId: u.id, agenteId: String(agente?.id ?? ''), viaje };
+  };
+  const elensi = await nombrar('Elensi Ejemplo', '584120000301');
+  const ruben = await nombrar('Ruben Ejemplo', '584120000302');
+  const poner = async (id: string, d: Record<string, unknown>) => {
+    const r = await equipo('PUT', `/datos/admin/gerentes-zona/${id}/porcentajes`, d);
+    return r;
+  };
+  return { m, equipo, elensi, ruben, poner };
+}
+
+const REPARTO_ELENSI = {
+  equipo: null,
+  saldo: null,
+  restaurantes: null,
+  puntosViaje: 500,
+  tasaViaje: 1500,
+  alcance: 'zona',
+};
+const REPARTO_RUBEN = { equipo: 15, saldo: 10, restaurantes: null, alcance: 'zona' };
+
+const montoEquipo = async (m: ReturnType<typeof mundo>, gerenteId: string) =>
+  Number(
+    (
+      await m.DB.prepare('SELECT monto_equipo FROM gerente_liquidaciones WHERE gerente_id = ?')
+        .bind(gerenteId)
+        .first<{ monto_equipo: number }>()
+    )?.monto_equipo ?? 0,
+  );
+
+describe('C-REPARTO-ZONA: El Vigía, Elensi 5 puntos, Rubén 15 % de la comisión, Divoox el resto', () => {
+  it('un viaje de 10 USD: comisión 1,50; Elensi 0,50; Rubén 0,22 (0,225 hacia abajo); Divoox el resto', async () => {
+    const { m, elensi, ruben, poner } = await vigia();
+    expect((await poner(elensi.g.id, REPARTO_ELENSI)).estado).toBe(200);
+    const r = await poner(ruben.g.id, REPARTO_RUBEN);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+
+    // Un solo viaje en la zona, de un conductor del equipo de Elensi: cobran los dos.
+    await elensi.viaje();
+    await liquidarSemana(m.DB, '2026-11-09');
+    const deElensi = await montoEquipo(m, elensi.g.id);
+    const deRuben = await montoEquipo(m, ruben.g.id);
+    expect(deElensi).toBe(50);
+    expect(deRuben).toBe(22);
+    expect(150 - deElensi - deRuben).toBe(78);
+
+    // Con lo que se guardó para cada uno: puntos de cada viaje y alcance de zona.
+    const fila = await m.DB.prepare(
+      'SELECT pct_equipo, puntos_viaje, tasa_viaje, alcance FROM gerente_liquidaciones WHERE gerente_id = ?',
+    )
+      .bind(elensi.g.id)
+      .first();
+    expect(fila).toEqual({ pct_equipo: 33, puntos_viaje: 500, tasa_viaje: 1500, alcance: 'zona' });
+
+    // La caja: Rubén sigue con el 10 % del saldo que vende, igual que Elensi (el general).
+    expect(await comisionBpDe(m.DB, ruben.agenteId)).toBe(1000);
+    expect(await comisionBpDe(m.DB, elensi.agenteId)).toBe(1000);
+  });
+
+  it('dos viajes de 10 USD (uno de cada equipo): Elensi 1,00; Rubén 0,45; Divoox 1,55, exactos', async () => {
+    const { m, elensi, ruben, poner } = await vigia();
+    await poner(elensi.g.id, REPARTO_ELENSI);
+    await poner(ruben.g.id, REPARTO_RUBEN);
+    await elensi.viaje();
+    await ruben.viaje();
+    await liquidarSemana(m.DB, '2026-11-09');
+    expect(await montoEquipo(m, elensi.g.id)).toBe(100);
+    expect(await montoEquipo(m, ruben.g.id)).toBe(45);
+    // La parte por viaje cuadra al centavo con la liquidación.
+    const partes = await m.DB.prepare(
+      'SELECT gerente_id, SUM(parte) AS s, COUNT(*) AS n FROM gerente_partes_viaje GROUP BY gerente_id ORDER BY s DESC',
+    ).all<{ gerente_id: string; s: number; n: number }>();
+    expect(partes.results.map((x) => [x.gerente_id, Number(x.s), Number(x.n)])).toEqual([
+      [elensi.g.id, 100, 2],
+      [ruben.g.id, 45, 2],
+    ]);
+  });
+
+  it('sus paneles lo dicen con su parte: Driver y la ficha del superadmin', async () => {
+    const { m, equipo, elensi, ruben, poner } = await vigia();
+    await poner(elensi.g.id, REPARTO_ELENSI);
+    await poner(ruben.g.id, REPARTO_RUBEN);
+    await elensi.viaje();
+    await liquidarSemana(m.DB, '2026-11-09');
+    const { gerenteParaDriver } = await import('./gerentesZona');
+    const dE = await gerenteParaDriver(m.DB, elensi.usuarioId, true);
+    expect(dE?.parteEquipo?.es).toBe(
+      '5 puntos de cada viaje de toda la zona (la comisión es del 15 %)',
+    );
+    expect(dE?.parteEquipo?.en).toBe(
+      '5 points of every trip in the whole zone (the commission is 15%)',
+    );
+    expect(dE?.acuerdo.texto?.es).toContain('5 puntos de cada viaje de toda la zona');
+    expect(dE?.ganancias.liquidaciones[0]).toMatchObject({ montoEquipo: 50, puntosViaje: 500 });
+    const dR = await gerenteParaDriver(m.DB, ruben.usuarioId, true);
+    expect(dR?.parteEquipo?.es).toBe('el 15 % de la comisión de cada viaje de toda la zona');
+    expect(dR?.pctSaldo).toBe(10);
+    expect(dR?.ganancias.liquidaciones[0]).toMatchObject({ montoEquipo: 22, alcance: 'zona' });
+    // Un Gerente sin reparto propio no recibe texto especial: su app dice lo de siempre.
+    const lista = (await equipo('GET', '/datos/admin/gerentes-zona')).datos;
+    const fichaE = lista.gerentes.find((x: { id: string }) => x.id === elensi.g.id);
+    expect(fichaE.porcentajes).toMatchObject({
+      alcance: 'zona',
+      puntosViaje: 500,
+      tasaViaje: 1500,
+      propios: true,
+    });
+  });
+
+  it('la suma nunca pasa el 100 % de la comisión; puntos sin comisión, no', async () => {
+    const { elensi, ruben, poner } = await vigia();
+    expect((await poner(elensi.g.id, REPARTO_ELENSI)).estado).toBe(200);
+    // 33,3 % de Elensi + 70 % de Rubén, los dos de toda la zona: 103 %.
+    const r = await poner(ruben.g.id, { ...REPARTO_RUBEN, equipo: 70 });
+    expect(r.estado).toBe(422);
+    expect(String(r.datos.error)).toMatch(/100 ?%/);
+    const sinTasa = await poner(ruben.g.id, { ...REPARTO_RUBEN, puntosViaje: 225 });
+    expect(sinTasa.estado).toBe(422);
+    const pasa = await poner(ruben.g.id, { ...REPARTO_RUBEN, puntosViaje: 1600, tasaViaje: 1500 });
+    expect(pasa.estado).toBe(422);
   });
 });

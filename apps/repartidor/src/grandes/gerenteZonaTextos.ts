@@ -28,6 +28,8 @@ export type GerenteDriver = {
   pctSaldo: number;
   /** El % del equipo que le toca (ya con el extra si es Director de Zona). */
   pctEquipo: number;
+  /** C-REPARTO-ZONA: su parte en palabras, solo si es en puntos de cada viaje o de toda la zona. */
+  parteEquipo?: { es: string; en: string } | null;
   /** C-ACUERDO-FUNDADOR: el texto vigente lo manda el servidor (la app de antes no lo traía). */
   acuerdo: {
     version: string | null;
@@ -45,6 +47,8 @@ export const T_GERENTE = {
       hasta
         ? `Ganas el ${s} % del saldo que vendes y el ${e} % de lo que Divoox gana con tu equipo, hasta el ${hasta}.`
         : `Ganas el ${s} % del saldo que vendes y el ${e} % de lo que Divoox gana con tu equipo, sin fecha de vencimiento.`,
+    ganaParte: (s: number, parte: string, hasta: string | null) =>
+      `Ganas el ${s} % del saldo que vendes y ${parte}, ${hasta ? `hasta el ${hasta}` : 'sin fecha de vencimiento'}.`,
     semana: 'Esta semana',
     sinMovimiento: 'Todavía no hay movimiento esta semana.',
     deSaldo: 'Por el saldo que vendiste',
@@ -67,6 +71,8 @@ export const T_GERENTE = {
       hasta
         ? `You earn ${s}% of the balance you sell and ${e}% of what Divoox earns with your team, until ${hasta}.`
         : `You earn ${s}% of the balance you sell and ${e}% of what Divoox earns with your team, with no end date.`,
+    ganaParte: (s: number, parte: string, hasta: string | null) =>
+      `You earn ${s}% of the balance you sell and ${parte}, ${hasta ? `until ${hasta}` : 'with no end date'}.`,
     semana: 'This week',
     sinMovimiento: 'No activity yet this week.',
     deSaldo: 'From the balance you sold',
@@ -114,12 +120,13 @@ export const textoAcuerdo = (g: GerenteDriver, idioma: Idioma) =>
   textoAcuerdoGerente(idioma, { saldo: g.pctSaldo, equipo: g.pctEquipo });
 
 /** «Ganas el 10 % del saldo que vendes y el 15 % … hasta el 1 nov 2027.» */
-export const textoGana = (g: GerenteDriver, idioma: Idioma) =>
-  enIdioma(T_GERENTE, idioma).gana(
-    g.pctSaldo,
-    g.pctEquipo,
-    g.venceEn ? fechaGerenteDriver(g.venceEn, idioma) : null,
-  );
+export const textoGana = (g: GerenteDriver, idioma: Idioma) => {
+  const hasta = g.venceEn ? fechaGerenteDriver(g.venceEn, idioma) : null;
+  const t = enIdioma(T_GERENTE, idioma);
+  // C-REPARTO-ZONA: con puntos de cada viaje o toda la zona, la parte la dice el servidor en palabras.
+  const parte = g.parteEquipo?.[idioma === 'en' ? 'en' : 'es'];
+  return parte ? t.ganaParte(g.pctSaldo, parte, hasta) : t.gana(g.pctSaldo, g.pctEquipo, hasta);
+};
 
 /** El estado de una liquidación: pagada en verde (éxito), por pagar en espera. */
 export function estadoLiquidacion(

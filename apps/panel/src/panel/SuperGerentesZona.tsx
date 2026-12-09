@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, textoPuntos } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
 import { MarcaVerificado } from './MarcaVerificado';
@@ -35,6 +35,10 @@ export type Liquidacion = {
   pctComercios?: number;
   montoComercios?: number;
   total: number;
+  /** C-REPARTO-ZONA: si su parte del equipo fue en puntos de cada viaje. */
+  puntosViaje?: number | null;
+  tasaViaje?: number | null;
+  alcance?: 'equipo' | 'zona';
 };
 type LiquidacionSemana = Liquidacion & {
   id: string;
@@ -62,7 +66,16 @@ export type Gerente = {
   oficial?: boolean;
   acuerdoAceptadoEn: string | null;
   /** C-PORCENTAJE-POR-GERENTE: los que rigen para él y si son los de su contrato. */
-  porcentajes?: { equipo: number; saldo: number; restaurantes: number; propios: boolean };
+  porcentajes?: {
+    equipo: number;
+    saldo: number;
+    restaurantes: number;
+    propios: boolean;
+    /** C-REPARTO-ZONA: de su equipo o de toda la zona; y su parte en puntos de cada viaje (centésimas). */
+    alcance?: 'equipo' | 'zona';
+    puntosViaje?: number | null;
+    tasaViaje?: number | null;
+  };
   equipo: {
     id: string;
     codigo: string;
@@ -157,6 +170,17 @@ const T = {
     confirmarGenerales: (n: string) =>
       `¿Quitarle a ${n} sus porcentajes propios? Vuelve a ganar con los generales.`,
     susPctGuardados: 'Listo: guardamos sus porcentajes.',
+    // C-REPARTO-ZONA: de quién cobra y su parte en puntos de cada viaje.
+    pctAlcance: 'De quién cobra',
+    alcances: { equipo: 'Su equipo', zona: 'Toda la zona' } as Record<string, string>,
+    pctPuntos: 'Puntos de cada viaje',
+    pctTasa: 'Comisión del viaje (%)',
+    puntosDe: (p: string, t: string) => `${p} puntos de cada viaje (comisión del ${t} %)`,
+    deEquipoPuntos: (p: string) => `${p} puntos de cada viaje`,
+    pctPuntosAyuda:
+      'Si su contrato dice puntos de cada viaje (por ejemplo, 5 puntos de una comisión del 15 %), escribe los dos y deja vacío «De lo que Divoox gana con su equipo». Con «Toda la zona» cobra de cada viaje de su ciudad, no solo de su equipo. Entre todos los Gerentes de la zona nunca pasan el 100 % de la comisión.',
+    pctPuntosMal:
+      'Escribe los puntos y la comisión del viaje, los dos, con hasta dos decimales; los puntos no pasan la comisión.',
     total: 'Total',
     porPagar: 'Por pagar',
     pagado: 'Pagado',
@@ -268,6 +292,16 @@ const T = {
     confirmarGenerales: (n: string) =>
       `Remove ${n}'s own percentages? They go back to earning with the general ones.`,
     susPctGuardados: 'Done: we saved their percentages.',
+    pctAlcance: 'What they earn from',
+    alcances: { equipo: 'Their team', zona: 'The whole zone' } as Record<string, string>,
+    pctPuntos: 'Points of every trip',
+    pctTasa: 'Trip commission (%)',
+    puntosDe: (p: string, t: string) => `${p} points of every trip (${t}% commission)`,
+    deEquipoPuntos: (p: string) => `${p} points of every trip`,
+    pctPuntosAyuda:
+      'If their contract says points of every trip (for example, 5 points of a 15% commission), enter both and leave “Of what Divoox earns with their team” blank. With “The whole zone” they earn from every trip in their city, not only their team. Together, the zone’s Managers never go over 100% of the commission.',
+    pctPuntosMal:
+      'Enter both the points and the trip commission, with up to two decimals; the points cannot exceed the commission.',
     total: 'Total',
     porPagar: 'To pay',
     pagado: 'Paid',
@@ -664,7 +698,18 @@ function TarjetaGerente({
           </div>
           <dl className="gz-datos">
             <dt>{t.pctSusEquipo}</dt>
-            <dd>{t.pctN(g.porcentajes.equipo)}</dd>
+            <dd data-testid={`pct-equipo-${g.id}`}>
+              {g.porcentajes.puntosViaje != null && g.porcentajes.tasaViaje
+                ? t.puntosDe(
+                    puntosTexto(g.porcentajes.puntosViaje, idioma),
+                    puntosTexto(g.porcentajes.tasaViaje, idioma),
+                  )
+                : t.pctN(g.porcentajes.equipo)}
+            </dd>
+            <dt>{t.pctAlcance}</dt>
+            <dd data-testid={`pct-alcance-${g.id}`}>
+              {t.alcances[g.porcentajes.alcance ?? 'equipo']}
+            </dd>
             <dt>{t.pctSusSaldo}</dt>
             <dd>{t.pctN(g.porcentajes.saldo)}</dd>
             <dt>{t.pctSusComercios}</dt>
@@ -740,7 +785,11 @@ function TarjetaGerente({
         {g.ganancias?.semanaEnCurso?.length ? (
           g.ganancias.semanaEnCurso.map((l) => (
             <dl key={l.moneda} className="gz-datos">
-              <dt>{t.deEquipo(l.pctEquipo)}</dt>
+              <dt>
+                {l.puntosViaje != null
+                  ? t.deEquipoPuntos(puntosTexto(l.puntosViaje, idioma))
+                  : t.deEquipo(l.pctEquipo)}
+              </dt>
               <dd>{monto(l.montoEquipo, l.moneda, idioma)}</dd>
               {l.montoComercios ? (
                 <>
@@ -875,6 +924,9 @@ function TarjetaGerente({
   );
 }
 
+/** C-REPARTO-ZONA: centésimas de punto como «5» o «2,25». */
+const puntosTexto = (c: number, idioma: Idioma) => textoPuntos(c, idioma === 'en' ? 'en' : 'es');
+
 /**
  * C-PORCENTAJE-POR-GERENTE: el equipo carga los porcentajes del contrato de UN Gerente. Vacío = rige el
  * general. Pide confirmación y queda en la auditoría (lo anota el servidor).
@@ -896,12 +948,20 @@ function EditarSusPorcentajes({
   const [equipo, setEquipo] = useState(inicial(g.porcentajes?.equipo));
   const [saldo, setSaldo] = useState(inicial(g.porcentajes?.saldo));
   const [comercios, setComercios] = useState(inicial(g.porcentajes?.restaurantes));
+  const decimal = (n: number | null | undefined) => (n == null ? '' : String(n / 100));
+  const [puntos, setPuntos] = useState(decimal(g.porcentajes?.puntosViaje));
+  const [tasa, setTasa] = useState(decimal(g.porcentajes?.tasaViaje));
+  const [alcance, setAlcance] = useState<'equipo' | 'zona'>(g.porcentajes?.alcance ?? 'equipo');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const valor = (x: string) => (x.trim() === '' ? null : Number(x));
   const valores = [equipo, saldo, comercios].map(valor);
   const validos = valores.every((n) => n === null || (Number.isInteger(n) && n >= 0 && n <= 100));
-  async function enviar(cuerpo: Record<string, number | null>, pregunta: string, ok: string) {
+  async function enviar(
+    cuerpo: Record<string, number | string | null>,
+    pregunta: string,
+    ok: string,
+  ) {
     if (!window.confirm(pregunta)) return;
     setEnviando(true);
     setError('');
@@ -918,14 +978,39 @@ function EditarSusPorcentajes({
       setEnviando(false);
     }
   }
+  // C-REPARTO-ZONA: puntos y comisión en centésimas (5 → 500; 2,25 → 225).
+  const centesimas = (x: string) => {
+    const v = x.trim().replace(',', '.');
+    if (v === '') return null;
+    const n = Math.round(Number(v) * 100);
+    return Number.isFinite(n) && Math.abs(Number(v) * 100 - n) < 1e-6 ? n : NaN;
+  };
   const guardar = () => {
     if (!validos) {
       setError(t.pctFuera100);
       return;
     }
+    const p = centesimas(puntos);
+    const ta = centesimas(tasa);
+    const malPuntos =
+      (p === null) !== (ta === null) ||
+      Number.isNaN(p) ||
+      Number.isNaN(ta) ||
+      (p !== null && ta !== null && (p < 0 || ta <= 0 || ta > 10_000 || p > ta));
+    if (malPuntos) {
+      setError(t.pctPuntosMal);
+      return;
+    }
     const [e, s, c] = valores;
     void enviar(
-      { equipo: e ?? null, saldo: s ?? null, restaurantes: c ?? null },
+      {
+        equipo: e ?? null,
+        saldo: s ?? null,
+        restaurantes: c ?? null,
+        puntosViaje: p,
+        tasaViaje: ta,
+        alcance: alcance === 'zona' ? 'zona' : null,
+      },
       t.confirmarSusPct(g.nombre),
       t.susPctGuardados,
     );
@@ -954,6 +1039,42 @@ function EditarSusPorcentajes({
         {campo(t.pctSusSaldo, saldo, setSaldo, 'pct-propio-saldo')}
         {campo(t.pctSusComercios, comercios, setComercios, 'pct-propio-comercios')}
       </div>
+      <p className="pista">{t.pctPuntosAyuda}</p>
+      <div className="gz-pcts">
+        <label className="gz-pct">
+          <span>{t.pctPuntos}</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={puntos}
+            placeholder={t.pctVacio}
+            onChange={(e) => setPuntos(e.target.value)}
+            data-testid="pct-propio-puntos"
+          />
+        </label>
+        <label className="gz-pct">
+          <span>{t.pctTasa}</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={tasa}
+            placeholder={t.pctVacio}
+            onChange={(e) => setTasa(e.target.value)}
+            data-testid="pct-propio-tasa"
+          />
+        </label>
+        <label className="gz-pct">
+          <span>{t.pctAlcance}</span>
+          <select
+            value={alcance}
+            onChange={(e) => setAlcance(e.target.value === 'zona' ? 'zona' : 'equipo')}
+            data-testid="pct-propio-alcance"
+          >
+            <option value="equipo">{t.alcances.equipo}</option>
+            <option value="zona">{t.alcances.zona}</option>
+          </select>
+        </label>
+      </div>
       {error ? (
         <p role="alert" className="error-general">
           {error}
@@ -970,7 +1091,14 @@ function EditarSusPorcentajes({
             disabled={enviando}
             onClick={() =>
               void enviar(
-                { equipo: null, saldo: null, restaurantes: null },
+                {
+                  equipo: null,
+                  saldo: null,
+                  restaurantes: null,
+                  puntosViaje: null,
+                  tasaViaje: null,
+                  alcance: null,
+                },
                 t.confirmarGenerales(g.nombre),
                 t.susPctGuardados,
               )

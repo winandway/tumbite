@@ -95,6 +95,9 @@ describe('C-PORCENTAJE-POR-GERENTE · «Sus porcentajes» en la ficha del Gerent
         equipo: 50,
         saldo: 0,
         restaurantes: null,
+        puntosViaje: null,
+        tasaViaje: null,
+        alcance: null,
       }),
     );
     expect(
@@ -112,5 +115,73 @@ describe('C-PORCENTAJE-POR-GERENTE · «Sus porcentajes» en la ficha del Gerent
     await userEvent.click(screen.getByRole('button', { name: 'Guardar sus porcentajes' }));
     expect(screen.getByRole('alert').textContent).toContain('de 0 a 100');
     expect(llamadas.some((l) => l.metodo === 'PUT')).toBe(false);
+  });
+
+  // C-REPARTO-ZONA (9 dic 2026): El Vigía. Elensi, 5 puntos de cada viaje de toda la zona.
+  it('El Vigía: la ficha dice «5 puntos de cada viaje» y «Toda la zona»', async () => {
+    servidor(() =>
+      LISTA([
+        G({
+          porcentajes: {
+            equipo: 33,
+            saldo: 10,
+            restaurantes: 0,
+            propios: true,
+            alcance: 'zona',
+            puntosViaje: 500,
+            tasaViaje: 1500,
+          },
+          ganancias: {
+            semanaEnCurso: [
+              {
+                moneda: 'USD',
+                saldoVendido: 0,
+                comisionEquipo: 150,
+                pctSaldo: 10,
+                pctEquipo: 33,
+                montoSaldo: 0,
+                montoEquipo: 50,
+                total: 50,
+                puntosViaje: 500,
+                tasaViaje: 1500,
+                alcance: 'zona',
+              },
+            ],
+            porPagar: [],
+            pagado: [],
+          },
+        }),
+      ]),
+    );
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    expect((await screen.findByTestId('pct-equipo-gz-1')).textContent).toBe(
+      '5 puntos de cada viaje (comisión del 15 %)',
+    );
+    expect(screen.getByTestId('pct-alcance-gz-1').textContent).toBe('Toda la zona');
+    expect(screen.getByTestId('gerente-gz-1').textContent).toContain('5 puntos de cada viaje');
+  });
+
+  it('cargar 5 puntos de 15 en toda la zona manda centésimas; puntos sin comisión no se mandan', async () => {
+    const llamadas = servidor(() => LISTA([G()]));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    await userEvent.click(await screen.findByTestId('editar-pct-gz-1'));
+    await userEvent.type(screen.getByTestId('pct-propio-puntos'), '5');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sus porcentajes' }));
+    expect(screen.getByRole('alert').textContent).toContain('los dos');
+    expect(llamadas.some((l) => l.metodo === 'PUT')).toBe(false);
+    await userEvent.type(screen.getByTestId('pct-propio-tasa'), '15');
+    await userEvent.selectOptions(screen.getByTestId('pct-propio-alcance'), 'zona');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sus porcentajes' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toEqual({
+        equipo: null,
+        saldo: null,
+        restaurantes: null,
+        puntosViaje: 500,
+        tasaViaje: 1500,
+        alcance: 'zona',
+      }),
+    );
   });
 });

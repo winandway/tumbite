@@ -6797,6 +6797,11 @@ CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
   comision_comercios INTEGER NOT NULL DEFAULT 0,
   pct_comercios INTEGER NOT NULL DEFAULT 0,
   monto_comercios INTEGER NOT NULL DEFAULT 0,
+  -- C-REPARTO-ZONA: con qué se calculó su parte del equipo (puntos de cada viaje y comisión, en
+  -- centésimas, o NULL si fue en %) y si fue de su equipo o de toda la zona.
+  puntos_viaje INTEGER,
+  tasa_viaje INTEGER,
+  alcance TEXT NOT NULL DEFAULT 'equipo',
   pagada_en TEXT,
   pagada_por TEXT,
   referencia_pago TEXT,
@@ -6812,6 +6817,11 @@ CREATE TABLE IF NOT EXISTS gerente_porcentajes (
   equipo INTEGER CHECK (equipo IS NULL OR (equipo >= 0 AND equipo <= 100)),
   saldo INTEGER CHECK (saldo IS NULL OR (saldo >= 0 AND saldo <= 100)),
   restaurantes INTEGER CHECK (restaurantes IS NULL OR (restaurantes >= 0 AND restaurantes <= 100)),
+  -- C-REPARTO-ZONA: su parte en PUNTOS de cada viaje (centésimas: 500 = 5 puntos) sobre una comisión de
+  -- `tasa_viaje` (centésimas: 1500 = 15 %); manda sobre `equipo`. `alcance`: su equipo o toda su zona.
+  puntos_viaje INTEGER CHECK (puntos_viaje IS NULL OR (puntos_viaje >= 0 AND puntos_viaje <= 10000)),
+  tasa_viaje INTEGER CHECK (tasa_viaje IS NULL OR (tasa_viaje > 0 AND tasa_viaje <= 10000)),
+  alcance TEXT CHECK (alcance IS NULL OR alcance IN ('equipo', 'zona')),
   actualizado_por TEXT,
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );

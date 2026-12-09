@@ -95,6 +95,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['gerente_liquidaciones', 'comision_comercios', 'INTEGER NOT NULL DEFAULT 0'],
   ['gerente_liquidaciones', 'pct_comercios', 'INTEGER NOT NULL DEFAULT 0'],
   ['gerente_liquidaciones', 'monto_comercios', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-REPARTO-ZONA (9 dic 2026): con qué se calculó la parte del equipo y su alcance.
+  ['gerente_liquidaciones', 'puntos_viaje', 'INTEGER'],
+  ['gerente_liquidaciones', 'tasa_viaje', 'INTEGER'],
+  ['gerente_liquidaciones', 'alcance', "TEXT NOT NULL DEFAULT 'equipo'"],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
   // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
   // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.
