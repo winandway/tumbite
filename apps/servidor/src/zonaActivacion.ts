@@ -7,7 +7,7 @@ import { sentenciaTerminosPapel } from './cuentaUnica';
 import { marcarGerenteOficial } from './equipoAutomatico';
 import { guardarError } from './errores';
 import { PREFIJO_ESPERA_PEDIDA } from './esperaPedida';
-import { nombrarGerente } from './gerentesZona';
+import { agregarZonaGerente, cargoDeUsuario, nombrarGerente } from './gerentesZona';
 import { DOMINIO_CORREO_ALTA } from './recuperarCodigo';
 import { cuentaConCelular } from './rutas/altaEquipo';
 import { telefonoE164 } from './sms';
@@ -131,7 +131,11 @@ export async function activarZona(
     .bind(usuarioId, zona.id)
     .first<{ id: string; equipo_id: string }>();
   if (!g) {
-    await nombrarGerente(env, db, { usuarioId, zonaId: zona.id, actorId: ACTOR_ZONAS });
+    // C-GERENTE-DOS-ZONAS: si ya es Gerente de otra zona (José: Valencia y Maracay), se le AGREGA esta
+    // zona (su cargo, su equipo y su código aquí; el mismo panel); si no, se le nombra.
+    const otra = await cargoDeUsuario(db, usuarioId);
+    if (otra) await agregarZonaGerente(db, otra.id, zona.id, ACTOR_ZONAS);
+    else await nombrarGerente(env, db, { usuarioId, zonaId: zona.id, actorId: ACTOR_ZONAS });
     g = await db
       .prepare(
         'SELECT id, equipo_id FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',

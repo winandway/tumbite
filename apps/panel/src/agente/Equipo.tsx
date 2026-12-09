@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
-import { pedir } from '../panel/api';
+import { pedir } from './zonaPanel';
 import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
 
 /**

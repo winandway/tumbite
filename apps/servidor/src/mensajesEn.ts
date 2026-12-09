@@ -156,6 +156,9 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esta zona ya tiene Gerente de Zona.', 'This zone already has a Zone Manager.'],
   ['No encontramos esa cuenta.', 'We couldn’t find that account.'],
   ['Esta persona ya es Gerente de Zona.', 'This person is already a Zone Manager.'],
+  // C-GERENTE-DOS-ZONAS
+  ['Este Gerente ya tiene esa zona.', 'This Zone Manager already has that zone.'],
+  ['Esa zona no es tuya.', 'That zone isn’t yours.'],
   ['No pudimos crear su código. Intenta de nuevo.', 'We couldn’t create their code. Try again.'],
   ['No encontramos esa liquidación.', 'We couldn’t find that settlement.'],
   ['Esta liquidación ya está pagada.', 'This settlement is already paid.'],

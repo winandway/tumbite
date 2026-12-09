@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { BotonCamara } from '../panel/camara';
-import { api, pedir } from '../panel/api';
+import { pedir, subirFotoAgente, verFotoAgente } from './zonaPanel';
 
 /**
  * C-RETIRO-PAGO-MOVIL (7 dic 2026, orden de Richard) — todos los países sin retiro por Stripe (hoy
@@ -303,7 +303,7 @@ function PorPagar({
     setError('');
     setSubiendo(true);
     try {
-      const x = await api.subirFotoCon<{ captura: string }>(
+      const x = await subirFotoAgente<{ captura: string }>(
         archivo,
         `/datos/agent/withdrawals/${r.id}/proof`,
       );
@@ -464,8 +464,7 @@ function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
             className="enlace"
             onClick={() => {
               if (imagen) return setImagen('');
-              void api
-                .verFoto(`/datos/agent/withdrawals/${r.id}/proof`)
+              void verFotoAgente(`/datos/agent/withdrawals/${r.id}/proof`)
                 .then(setImagen)
                 .catch(() => undefined);
             }}

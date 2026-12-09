@@ -370,6 +370,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-GERENTE-OFICIAL: marcar al Gerente oficial de una ciudad con varios.
   'POST /admin/gerentes-zona/:id/oficial': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/zona': 'dinero.configurar',
+  'POST /admin/gerentes-zona/:id/zonas': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/quitar': 'dinero.configurar',
   'PUT /admin/gerentes-zona/porcentajes': 'dinero.configurar',
   'POST /admin/gerentes-zona/liquidaciones/:id/pagada': 'dinero.configurar',
@@ -1025,6 +1026,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/gerentes-zona/:id/ascender': DINERO,
   'POST /admin/gerentes-zona/:id/oficial': DINERO,
   'POST /admin/gerentes-zona/:id/zona': DINERO,
+  'POST /admin/gerentes-zona/:id/zonas': DINERO,
   'POST /admin/gerentes-zona/:id/quitar': DINERO,
   'PUT /admin/gerentes-zona/porcentajes': DINERO,
   'POST /admin/gerentes-zona/liquidaciones/:id/pagada': DINERO,

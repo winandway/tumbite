@@ -363,6 +363,25 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     expect(await within(tarjeta).findByText(/Esa zona ya tiene Gerente de Zona/)).toBeTruthy();
   });
 
+  it('C-GERENTE-DOS-ZONAS: «Agregar otra zona» elige la zona y llama a su ruta', async () => {
+    const llamadas = servidor({
+      'GET /datos/admin/gerentes-zona': () => [200, LISTA([G()])],
+      'POST /datos/admin/gerentes-zona/gz-1/zonas': () => [201, { gerente: G({ id: 'gz-9' }) }],
+    });
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const tarjeta = await screen.findByTestId('gerente-gz-1');
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Agregar otra zona' }));
+    expect(tarjeta.textContent).toContain('su propio equipo y su propio código');
+    await elegirCiudad('Ciudad Tres');
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Agregar la zona' }));
+    await waitFor(() =>
+      expect(llamadas.find((c) => c.ruta.endsWith('/gz-1/zonas'))?.cuerpo).toEqual({
+        zonaId: 'VE-EJ-TRES',
+      }),
+    );
+    expect(await within(tarjeta).findByText(/ya dirige también esa zona/)).toBeTruthy();
+  });
+
   it('en inglés dice Zone Manager y Zone Director', async () => {
     servidor({
       'GET /datos/admin/gerentes-zona': () => [200, LISTA([G({ cargo: 'director' })])],

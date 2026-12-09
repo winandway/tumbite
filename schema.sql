@@ -6719,7 +6719,10 @@ CREATE TABLE IF NOT EXISTS gerentes_zona (
   acuerdo_aceptado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_activa ON gerentes_zona(usuario_id) WHERE fin_en IS NULL;
+-- C-GERENTE-DOS-ZONAS (8 dic 2026, Richard: el Gerente de Valencia dirige también Maracay): una persona
+-- puede tener un cargo activo POR ZONA (antes, uno solo en total). El índice viejo
+-- `gerentes_zona_persona_activa` lo retira la migración de arranque (indicesRetirados.ts).
+CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_zona_activa ON gerentes_zona(usuario_id, zona_id) WHERE fin_en IS NULL;
 -- C-VARIOS-GERENTES (30 nov 2026): una zona puede tener varios Gerentes de Zona. El índice único
 -- `gerentes_zona_zona_activa` se quitó (en producción, con DROP INDEX aparte; ver CANDADOS.md).
 CREATE INDEX IF NOT EXISTS gerentes_zona_zona ON gerentes_zona(zona_id) WHERE fin_en IS NULL;

@@ -64,12 +64,22 @@ export function seCruza(pol) {
   return false;
 }
 
+// C-ZONA-MARACAY (8 dic 2026): Maracay se arma igual, con sus cinco municipios de Aragua.
+export const MUNICIPIOS_MARACAY = ['VE0503', 'VE0508', 'VE0517', 'VE0511', 'VE0507'];
+
 export function poligonoValencia(archivo = 'apps/panel/public/territorio/VE/municipios.json') {
+  return poligonoDeMunicipios(MUNICIPIOS_VALENCIA, archivo);
+}
+
+export function poligonoDeMunicipios(
+  codigos,
+  archivo = 'apps/panel/public/territorio/VE/municipios.json',
+) {
   const datos = JSON.parse(readFileSync(archivo, 'utf8'));
   const anillos = datos.features
-    .filter((f) => MUNICIPIOS_VALENCIA.includes(f.properties.c))
+    .filter((f) => codigos.includes(f.properties.c))
     .map((f) => f.geometry.coordinates[0]);
-  if (anillos.length !== MUNICIPIOS_VALENCIA.length) throw new Error('faltan municipios');
+  if (anillos.length !== codigos.length) throw new Error('faltan municipios');
   const todos = anillos.flat();
   const minX = Math.min(...todos.map((p) => p[0])) - 3 * PASO;
   const maxX = Math.max(...todos.map((p) => p[0])) + 3 * PASO;
@@ -152,12 +162,19 @@ export function poligonoValencia(archivo = 'apps/panel/public/territorio/VE/muni
 }
 
 if (process.argv[1]?.endsWith('poligono-valencia.mjs')) {
-  const pol = poligonoValencia();
+  // «--maracay»: el de Maracay (C-ZONA-MARACAY); sin nada, el de Valencia.
+  const pol = process.argv.includes('--maracay')
+    ? poligonoDeMunicipios(MUNICIPIOS_MARACAY)
+    : poligonoValencia();
   if (process.argv.includes('--geojson'))
     console.log(
       JSON.stringify({
         type: 'Feature',
-        properties: { nombre: 'Valencia y su área urbana' },
+        properties: {
+          nombre: process.argv.includes('--maracay')
+            ? 'Maracay y su área urbana'
+            : 'Valencia y su área urbana',
+        },
         geometry: { type: 'Polygon', coordinates: [[...pol, pol[0]]] },
       }),
     );

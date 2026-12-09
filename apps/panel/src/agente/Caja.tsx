@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck, KeyRound, Lock } from 'lucide-react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
-import { pedir } from '../panel/api';
+import { pedir } from './zonaPanel';
 import { TEXTOS_CAJA } from './textosCaja';
 
 /**

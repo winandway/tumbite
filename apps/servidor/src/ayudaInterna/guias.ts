@@ -3206,6 +3206,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Sus ganancias: el porcentaje del saldo que vende su Punto Divoox (unido por su celular) más el porcentaje de lo que Divoox gana con los conductores de SU equipo, desde que cada uno entró y durante los meses del cargo. Los porcentajes se cambian arriba de esta sección. Cada lunes se calcula la semana anterior y queda «por pagar»; nada se paga solo.',
       'Para pagar: en la tarjeta del Gerente, en sus liquidaciones, toca «Marcar pagada» y escribe la referencia del pago. Si todavía no aceptó su acuerdo en la app, no deja marcarla.',
       '«Ascender a Director de Zona» le suma el extra del Director. «Cambiar de zona» mueve su cargo y su equipo. «Quitar el cargo» pide el motivo: deja de ganar ese día, lo ya ganado se le paga y su equipo pasa al próximo Gerente que se nombre en esa zona.',
+      '«Agregar otra zona» hace que la misma persona dirija también otra zona (C-GERENTE-DOS-ZONAS): allí nace su propio equipo con su propio código, cuenta su 15 % aparte y la ve en el mismo panel con el selector de zona arriba («Todas mis zonas» le suma todo). Cada zona aparece como su propia tarjeta en esta lista; «Quitar el cargo» en una tarjeta le quita solo esa zona. Nunca ve una zona que no es suya.',
       'En todas las listas del panel, el chulito azul junto al nombre marca a los Gerentes de Zona.',
     ],
     capturas: [
@@ -3246,6 +3247,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Their earnings: the share of the balance their Divoox Point sells (linked by their phone) plus the share of what Divoox earns with the drivers on THEIR team, from the day each one joined and for the months of the role. Percentages are changed at the top of this section. Every Monday the previous week is calculated and left “to pay”; nothing is paid automatically.',
       'To pay: on the Manager’s card, in their payouts, tap “Mark as paid” and enter the payment reference. If they haven’t accepted their agreement in the app yet, it won’t let you.',
       '“Promote to Zone Director” adds the Director’s extra. “Change zone” moves their role and their team. “Remove the role” asks for a reason: they stop earning that day, what they already earned is paid and their team goes to the next Manager appointed in that zone.',
+      '“Add another zone” makes the same person run another zone too (C-GERENTE-DOS-ZONAS): their own team and code are created there, their 15% is counted separately, and they see it in the same panel with the zone picker at the top (“All my zones” adds it all up). Each zone shows as its own card in this list; “Remove the role” on a card removes only that zone. They never see a zone that isn’t theirs.',
       'In every list of the panel, the blue check next to the name marks Zone Managers.',
     ],
     capturas: [
