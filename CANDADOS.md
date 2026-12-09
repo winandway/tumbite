@@ -15,6 +15,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Falta (fases 1 a 4 de la ficha):** crear `DB_US` en pruebas y producción (lo pide Gerencia a Richard), directorio global de cuentas, respaldo y salud por celda, superadmin que lee las celdas, cachés en memoria por celda. Producción NO se enciende antes de la fase 2.
 - **No tocar:** nunca mutar `env` (lo comparten las peticiones del proceso: siempre una copia); nunca aceptar la cabecera de celda en producción; nunca caer a la base principal cuando la celda está encendida y su base falta; nunca una marca de estado por proceso para algo que es de cada base.
 
+## C-INGLES-NOMBRES-PROPIOS · un nombre propio con «Las» o «La» no deja la web sin compilar (9 dic 2026) — todos los países · web
+
+- **Qué se rompió:** en producción hay una zona de Maracay llamada «Las Mercedes (La Victoria)». La compilación de la web lee las tarifas de producción, y la página de precios en inglés traía ese nombre. El candado C-INGLES-PRINCIPAL contó «Las» y «La» como español y paró la compilación: la siguiente publicación de main iba a fallar. Lo avisó la sesión del mapa en vivo y se confirmó compilando.
+- **Causa real:** la regla contaba los artículos sin distinguir mayúsculas, así que un nombre propio contaba como frase en español.
+- **Qué se hizo:** la regla vive aparte, en `apps/panel/scripts/espanolEnIngles.mjs`. Los artículos solo cuentan en minúscula; las demás palabras cuentan igual que antes.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/panel/src/sitio/inglesNombresPropios.test.ts`, y `npm run build` dentro de `apps/panel` (718 páginas).
+- **Qué NO tocar:** no volver a contar los artículos en mayúscula. La regla no reconoce palabras que terminan en acento («aquí», «está»): es un límite que ya existía y queda anotado.
+
 ## C-SALDO-PREPAGO-GERENTE (8 dic 2026) — Venezuela (todo país que paga en su moneda)
 
 - **Qué pidió Richard:** el «Saldo para vender (USD)» es prepago. Vende 10 USD, cobra 10 × la tasa del día y le salen 10 USD de su saldo. Sin saldo no vende.
