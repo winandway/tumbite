@@ -24,7 +24,7 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
       '«Tiene un viaje a medias desde hace más de tres horas»: el viaje quedó abierto y el conductor no recibe otros. Llámalo. Si el viaje no se hizo, «Cerrar el viaje trabado» lo cancela sin cargo para nadie y devuelve lo apartado. Un viaje que ya está en curso no se cierra desde aquí: se revisa en su ficha.',
       '«Nunca se ha conectado» y «No se conecta desde hace más de tres días»: su cuenta está lista y no trabaja. No es un fallo del sistema: escríbele para saber si sigue y si algo se lo impide.',
       'El botón «WhatsApp» abre el chat con el mensaje ya escrito para su motivo, en el idioma de su país. El número completo se pide al tocar y esa vista queda registrada. El número del menú se pone rojo cuando alguno hace esperar a pasajeros ahora (ofertas sin respuesta o un viaje a medias).',
-      'Cuando aparece alguien nuevo en la lista, al equipo de verificaciones le llega un correo y al Gerente de Zona de esa ciudad un aviso, una sola vez por conductor y por día. El Gerente ve lo mismo para su ciudad en su panel, con el botón de WhatsApp.',
+      'Cuando aparece alguien nuevo en la lista, al equipo de verificaciones le llega un correo y al Gerente de Zona de esa ciudad un aviso, una sola vez por conductor y por día. El Gerente tiene su propia pestaña «Trabadas» en su panel, con su número: ve solo los de su zona (o de sus zonas, si dirige varias), con el mismo motivo y consejo, el WhatsApp con el mensaje ya escrito desde su número y «Volver a revisar». No cierra viajes: si un viaje trabado no se hizo, te avisa por Ayuda y lo cierras aquí.',
     ],
     capturas: [
       cap(
@@ -59,7 +59,7 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
       '“Has a trip stuck for more than 3 hours”: the trip stayed open and the driver gets no others. Call them. If the trip didn’t happen, “Close the stuck trip” cancels it at no charge for anyone and releases what was held. A trip already in progress isn’t closed from here: check it in its record.',
       '“Has never gone online” and “Hasn’t gone online in more than 3 days”: the account is ready and they aren’t working. It isn’t a system failure: message them to ask whether they’re still driving and if something stops them.',
       'The “WhatsApp” button opens the chat with the message already written for their reason, in their country’s language. The full number is fetched when you tap, and that view is logged. The menu number turns red when someone is making riders wait right now (unanswered requests or a stuck trip).',
-      'When someone new shows up on the list, the verifications team gets an email and that city’s Zone Manager gets a notice, once per driver per day. The Zone Manager sees the same for their city in their panel, with the WhatsApp button.',
+      'When someone new shows up on the list, the verifications team gets an email and that city’s Zone Manager gets a notice, once per driver per day. The Zone Manager has their own «Stuck» tab in their panel, with its number: they only see their zone (or zones, if they run several), with the same reason and advice, the WhatsApp with the message already written from their number, and «Check again». They don’t close trips: if a stuck trip didn’t happen, they tell you through Help and you close it here.',
     ],
     capturas: [
       cap(

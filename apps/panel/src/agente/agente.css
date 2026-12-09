@@ -503,8 +503,9 @@
     gap: 0;
   }
   .agente-pestanas button {
-    flex: 1 1 0;
-    min-width: 0;
+    /* Cada columna mide al menos su palabra más larga: nunca «Trabad / as» (C-SOLO-LO-TERMINADO). */
+    flex: 1 1 auto;
+    min-width: min-content;
     flex-direction: column;
     gap: 2px;
     padding: 8px 2px;
@@ -977,26 +978,37 @@
     right: calc(50% - 22px);
   }
 }
-/* Con el equipo y los retiros son seis pestañas: en el celular la palabra baja a dos renglones
-   centrados en su columna, nunca se sale ni pisa la de al lado. */
+/* Con el equipo, las cuentas trabadas y los retiros son siete pestañas: en el celular dos palabras
+   («Mi caja») bajan a dos renglones centrados, pero una palabra nunca se parte ni pisa la de al lado. */
 @media (max-width: 560px) {
+  .agente-pestanas {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
   .agente-pestanas button {
     white-space: normal;
     text-align: center;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
   }
 }
 
-/* C-CUENTAS-TRABADAS: los de su ciudad que pueden trabajar y no trabajan, arriba de la lista. */
-.gerente-trabadas {
-  display: grid;
-  gap: 8px;
-  background: #fff;
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  padding: 12px 14px;
+/* C-CUENTAS-TRABADAS-GERENTE: cada conductor trabado con su motivo, el consejo y los botones. */
+.gerente-trabada .gerente-persona-datos {
+  flex: 1 1 260px;
+  min-width: 0;
 }
-.gerente-trabadas > strong {
-  color: #c20a1a;
+.gerente-trabada-motivo {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+}
+.gerente-trabada-motivo small {
+  color: #666b73;
+  line-height: 1.35;
+}
+.gerente-trabada .gerente-persona-botones {
+  flex-wrap: wrap;
 }

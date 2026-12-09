@@ -565,15 +565,50 @@ agentes.get('/agent/team', async (c) => {
 });
 
 /**
- * C-CUENTAS-TRABADAS: el Gerente de Zona ve lo mismo que el superadmin, solo de SU ciudad: quién de
- * los que pueden trabajar no trabaja de verdad, el motivo y desde cuándo. Solo lee.
+ * C-CUENTAS-TRABADAS-GERENTE (9 dic 2026, Richard: «es su herramienta de trabajo diario») — todos los
+ * países. El Gerente de Zona ve lo mismo que el superadmin en «Cuentas trabadas», solo de SUS zonas
+ * (una o varias, C-GERENTE-VARIAS-ZONAS): quién de los que pueden trabajar no trabaja de verdad, el
+ * motivo, desde cuándo y su celular para escribirle por WhatsApp. Mirar no escribe nada.
  */
+async function zonasTrabadasDelGerente(db: D1Database, a: Agente): Promise<string[]> {
+  if (!a.usuario_id) return [];
+  const { zonasDelGerente } = await import('../tabuladorZona');
+  return zonasDelGerente(db, a.usuario_id);
+}
+
 agentes.get('/agent/team/stuck', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
-  if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ cuentas: [] });
+  const zonas = await zonasTrabadasDelGerente(db, a);
+  c.header('Cache-Control', 'private, no-store');
+  if (!zonas.length) return c.json({ cuentas: [] });
   const { listarCuentasTrabadas } = await import('../cuentasTrabadas');
-  return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas: [a.zona_id] }) });
+  return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas, conTelefono: true }) });
+});
+
+/**
+ * C-CUENTAS-TRABADAS-GERENTE: «Volver a revisar». Lo mira ahora (si ya se arregló, sale de la lista y
+ * el número del menú baja). Solo un conductor con algo abierto en una zona del Gerente: de otra zona,
+ * la misma respuesta que si no existiera.
+ */
+agentes.post('/agent/team/stuck/:id/check', limiteIntentos(30, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const zonas = await zonasTrabadasDelGerente(db, a);
+  if (!zonas.length)
+    throw new ErrorDatos('Solo el Gerente de Zona revisa las cuentas trabadas.', undefined, 403);
+  const id = c.req.param('id');
+  const suyo = await db
+    .prepare(
+      `SELECT 1 FROM cuentas_trabadas
+        WHERE conductor_id = ? AND resuelta_en IS NULL
+          AND zona_id IN (SELECT value FROM json_each(?)) LIMIT 1`,
+    )
+    .bind(id, JSON.stringify(zonas))
+    .first();
+  if (!suyo) throw new ErrorDatos('Ese conductor ya no está en tu lista.', undefined, 404);
+  const { revisarConductor } = await import('../cuentasTrabadas');
+  return c.json({ ok: true, motivos: await revisarConductor(db, id) });
 });
 
 /** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */

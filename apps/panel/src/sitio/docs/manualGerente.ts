@@ -16,6 +16,7 @@ export const PORTADA_MANUAL_GERENTE = 'zone-manager-handbook';
 export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager',
   'business/zone-manager-live-team',
+  'business/zone-manager-stuck-accounts',
   'business/zone-manager-register-driver',
   'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
@@ -195,6 +196,44 @@ const es: Guia[] = [
       'Marca la casilla y toca «Enviar a revisión de Divoox».',
     ],
     nota: 'Toma las fotos solo con la persona delante y con sus documentos originales.',
+  },
+  {
+    id: 'zone-manager-stuck-accounts',
+    titulo: 'Cuentas trabadas: los de tu equipo que pueden trabajar y no trabajan',
+    resumen:
+      'La pestaña «Trabadas» de tu panel te muestra cada conductor de tu equipo que ya puede trabajar y no está recibiendo viajes, con el motivo en palabras y lo que lo arregla. El número rojo de la pestaña dice cuántos hay. Le escribes por WhatsApp con el mensaje ya listo y, cuando lo resuelva, tocas «Volver a revisar».',
+    explicacion: [
+      'Divoox revisa sola, cada hora, a todos los conductores de tu zona que ya pueden trabajar. Si alguno no está trabajando por algo que se puede arreglar, aparece en «Trabadas» con el motivo. Si diriges más de una zona, ves las de todas tus zonas y cada fila dice de cuál es.',
+      'Los motivos son cinco. Tiene un viaje a medias desde hace horas. Le llegan ofertas y no las ve, porque varias vencieron seguidas sin respuesta. Su celular no tiene activados los avisos, y con la app cerrada no le suena ninguna oferta. Puede trabajar y nunca se ha conectado. O lleva varios días sin conectarse.',
+      'Debajo de cada motivo está lo que lo arregla. Casi siempre es escribirle: toca «WhatsApp» y se abre tu WhatsApp con el mensaje ya escrito para su caso, en su idioma. Revísalo y envíalo.',
+      'Si tiene un viaje a medias, llámalo. Si el viaje no se hizo, avísale al equipo de Divoox desde «Ayuda»: el equipo lo cierra sin cargo para nadie y el conductor queda libre.',
+      'Cuando te diga que ya lo arregló, toca «Volver a revisar». Si ya puede trabajar, sale de la lista y el número de la pestaña baja. Si sigue trabado, el panel te lo dice.',
+      'Cuando hay conductores nuevos en la lista, te llega un aviso a Divoox Driver con cuántos son. Mirar la lista no cambia nada: solo «Volver a revisar» lo mira de nuevo.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-trabadas-lista-es.webp',
+        alt: 'La pestaña Trabadas del panel del Gerente de Zona con su número rojo y tres conductores de ejemplo, cada uno con su motivo, lo que lo arregla y los botones WhatsApp y Volver a revisar.',
+        pie: 'Cada conductor con su motivo, lo que lo arregla y sus botones. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-trabadas-revisado-es.webp',
+        alt: 'El aviso verde de que un conductor ya puede trabajar y salió de la lista, con el número de la pestaña más bajo.',
+        pie: 'Al resolverse, sale de la lista y el número baja.',
+      },
+    ],
+    preguntas: [
+      '¿Por qué un conductor de mi equipo puede trabajar y no le llegan viajes?',
+      '¿Qué es «Cuentas trabadas» en mi panel?',
+      '¿Cómo le escribo a un conductor que no se conecta?',
+      '¿Cómo saco a un conductor de la lista de trabadas?',
+    ],
+    pasos: [
+      'Abre tu panel y toca la pestaña «Trabadas».',
+      'Lee el motivo de cada conductor y lo que lo arregla.',
+      'Toca «WhatsApp», revisa el mensaje y envíalo.',
+      'Cuando lo resuelva, toca «Volver a revisar».',
+    ],
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -674,6 +713,44 @@ const en: Guia[] = [
       'Check the box and tap «Send to Divoox for review».',
     ],
     nota: 'Only take the photos with the person in front of you and their original documents.',
+  },
+  {
+    id: 'zone-manager-stuck-accounts',
+    titulo: 'Stuck accounts: drivers on your team who can work but aren’t working',
+    resumen:
+      'The «Stuck» tab in your panel shows every driver on your team who can already work but isn’t getting trips, with the reason in plain words and what fixes it. The red number on the tab tells you how many there are. You message them on WhatsApp with the text ready and, once they fix it, tap «Check again».',
+    explicacion: [
+      'Every hour, Divoox automatically checks every driver in your zone who can already work. If someone isn’t working because of something that can be fixed, they show up in «Stuck» with the reason. If you run more than one zone, you see all your zones and each row says which one.',
+      'There are five reasons. They have a trip stuck for hours. Requests reach them and they don’t see them, because several expired in a row with no answer. Their phone has notifications off, so with the app closed no request rings. They can work and have never gone online. Or they haven’t gone online in several days.',
+      'Under each reason is what fixes it. Most of the time it’s a message: tap «WhatsApp» and your WhatsApp opens with the message already written for their case, in their language. Check it and send it.',
+      'If they have a stuck trip, call them. If the trip didn’t happen, tell the Divoox team from «Help»: the team closes it at no charge for anyone and the driver is free.',
+      'When they tell you it’s fixed, tap «Check again». If they can work now, they leave the list and the number on the tab goes down. If they’re still stuck, the panel tells you.',
+      'When new drivers show up on the list, you get a notification in Divoox Driver with how many. Looking at the list changes nothing: only «Check again» checks them again.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-trabadas-lista-en.webp',
+        alt: 'The Stuck tab in the Zone Manager panel with its red number and three sample drivers, each with their reason, what fixes it, and the WhatsApp and Check again buttons.',
+        pie: 'Each driver with their reason, what fixes it and their buttons. Sample data.',
+      },
+      {
+        src: '/docs/gerente-trabadas-revisado-en.webp',
+        alt: 'The green notice that a driver can work now and left the list, with a lower number on the tab.',
+        pie: 'Once it’s fixed, they leave the list and the number goes down.',
+      },
+    ],
+    preguntas: [
+      'Why can a driver on my team work but get no trips?',
+      'What is «Stuck accounts» in my panel?',
+      'How do I message a driver who doesn’t go online?',
+      'How do I take a driver off the stuck list?',
+    ],
+    pasos: [
+      'Open your panel and tap the «Stuck» tab.',
+      'Read each driver’s reason and what fixes it.',
+      'Tap «WhatsApp», check the message and send it.',
+      'Once they fix it, tap «Check again».',
+    ],
   },
   {
     id: 'zone-manager-forgot-pin',

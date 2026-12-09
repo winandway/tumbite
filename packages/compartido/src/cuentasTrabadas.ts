@@ -78,17 +78,36 @@ export const ARREGLO_TRABADA: Record<MotivoTrabada, Texto> = {
   },
 };
 
-/** El mensaje de WhatsApp para el conductor, en su idioma, según su motivo principal. */
+/**
+ * C-CUENTAS-TRABADAS-GERENTE (9 dic 2026): lo que cambia cuando quien arregla es el Gerente de Zona.
+ * El viaje trabado no lo cierra él (no tiene ese botón): lo cierra el equipo de Divoox.
+ */
+export const ARREGLO_TRABADA_GERENTE: Partial<Record<MotivoTrabada, Texto>> = {
+  viaje_trabado: {
+    es: 'Llámalo. Si el viaje no se hizo, avísale al equipo de Divoox desde «Ayuda» para que lo cierre sin cargo y el conductor quede libre.',
+    en: 'Call them. If the trip didn’t happen, tell the Divoox team from “Help” so they close it at no charge and the driver is free.',
+  },
+};
+
+/**
+ * El mensaje de WhatsApp para el conductor, en su idioma, según su motivo principal. `de` dice quién
+ * lo manda: el equipo de Divoox (superadmin) o su Gerente de Zona, desde su propio WhatsApp.
+ */
 export function mensajeConductorTrabado(
   motivo: MotivoTrabada,
   nombre: string,
   idioma: 'es' | 'en',
+  de: 'equipo' | 'gerente' = 'equipo',
 ): string {
   const n = nombre.trim().split(/\s+/)[0] ?? '';
   const hola =
-    idioma === 'en'
-      ? `Hi ${n}, this is the Divoox team.`
-      : `Hola ${n}, te escribe el equipo de Divoox.`;
+    de === 'gerente'
+      ? idioma === 'en'
+        ? `Hi ${n}, this is your Divoox Zone Manager.`
+        : `Hola ${n}, te escribe tu Gerente de Zona de Divoox.`
+      : idioma === 'en'
+        ? `Hi ${n}, this is the Divoox team.`
+        : `Hola ${n}, te escribe el equipo de Divoox.`;
   const cuerpo: Record<MotivoTrabada, Texto> = {
     viaje_trabado: {
       es: 'Vemos un viaje tuyo abierto desde hace horas. ¿Se hizo? Cuéntanos y lo cerramos para que sigas recibiendo viajes.',
@@ -121,8 +140,14 @@ export function textoMotivoTrabada(motivo: MotivoTrabada, idioma: 'es' | 'en'): 
   return MOTIVO_TRABADA[motivo][idioma];
 }
 
-/** Lo que hace el equipo para arreglarlo, en el idioma de quien mira. */
-export function arregloTrabada(motivo: MotivoTrabada, idioma: 'es' | 'en'): string {
+/** Lo que hace el equipo (o el Gerente de Zona) para arreglarlo, en el idioma de quien mira. */
+export function arregloTrabada(
+  motivo: MotivoTrabada,
+  idioma: 'es' | 'en',
+  quien: 'equipo' | 'gerente' = 'equipo',
+): string {
   // eslint-disable-next-line security/detect-object-injection -- claves cerradas del tipo
-  return ARREGLO_TRABADA[motivo][idioma];
+  const propio = quien === 'gerente' ? ARREGLO_TRABADA_GERENTE[motivo] : undefined;
+  // eslint-disable-next-line security/detect-object-injection -- claves cerradas del tipo
+  return (propio ?? ARREGLO_TRABADA[motivo])[idioma];
 }

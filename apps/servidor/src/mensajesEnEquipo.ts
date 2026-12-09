@@ -14,6 +14,12 @@ export const MENSAJES_EN_EQUIPO: [string, string][] = [
     'The ride is in progress: close it from its record, with what the driver charged.',
   ],
   ['El viaje cambió. Vuelve a revisar.', 'The ride changed. Check again.'],
+  // C-CUENTAS-TRABADAS-GERENTE (9 dic 2026): «Volver a revisar» del Gerente de Zona.
+  [
+    'Solo el Gerente de Zona revisa las cuentas trabadas.',
+    'Only the Zone Manager can check stuck accounts.',
+  ],
+  ['Ese conductor ya no está en tu lista.', 'That driver is no longer on your list.'],
   // C-EQUIPO-CONTACTAR (6 dic 2026): el Gerente le pide a alguien de su equipo que se conecte.
   ['Solo un Gerente de Zona puede pedir esto.', 'Only a Zone Manager can ask for this.'],
   ['Esa persona no está en tu equipo.', 'That person isn’t on your team.'],

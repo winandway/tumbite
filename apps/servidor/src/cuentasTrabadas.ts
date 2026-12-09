@@ -276,18 +276,33 @@ export type CuentaTrabada = {
   motivos: { motivo: MotivoTrabada; desde: string; referencia: string | null }[];
   /** El primero de sus motivos (el más viejo). */
   desde: string;
+  /** Solo para el Gerente de Zona (su WhatsApp con el mensaje listo): el celular, con su «+». */
+  telefono?: string | null;
 };
 
-/** La lista abierta (solo lee). `zonas` limita a esas ciudades (el Gerente de Zona). */
+/**
+ * La lista abierta (solo lee). `zonas` limita a esas ciudades (el Gerente de Zona) y, solo con ellas,
+ * `conTelefono` suma el celular de cada uno: el Gerente le escribe desde su WhatsApp. El superadmin no
+ * lo recibe aquí: lo pide aparte, con su permiso de datos personales.
+ */
 export async function listarCuentasTrabadas(
   db: D1Database,
-  filtro: { zonas?: readonly string[]; sql?: string; valores?: unknown[] } = {},
+  filtro: {
+    zonas?: readonly string[];
+    sql?: string;
+    valores?: unknown[];
+    conTelefono?: boolean;
+  } = {},
 ): Promise<CuentaTrabada[]> {
+  // Sin zonas no hay lista de Gerente: nunca una lista vacía de filtro que deje ver todo.
+  if (filtro.zonas && filtro.zonas.length === 0) return [];
+  const conTelefono = Boolean(filtro.conTelefono && filtro.zonas);
   const porZona = filtro.zonas ? ' AND t.zona_id IN (SELECT value FROM json_each(?))' : '';
   const { results } = await db
     .prepare(
       `SELECT t.conductor_id, t.motivo, t.desde, t.referencia, t.zona_id,
-              u.nombre, d.codigo, COALESCE(d.conectado, 0) AS conectado, COALESCE(z.nombre, '') AS zona
+              u.nombre, d.codigo, COALESCE(d.conectado, 0) AS conectado, COALESCE(z.nombre, '') AS zona,
+              u.telefono_canonico AS tel
          FROM cuentas_trabadas t JOIN usuarios u ON u.id = t.conductor_id
          LEFT JOIN repartidores d ON d.usuario_id = t.conductor_id
          LEFT JOIN zonas z ON z.id = t.zona_id
@@ -305,6 +320,7 @@ export async function listarCuentasTrabadas(
       codigo: string | null;
       conectado: number;
       zona: string;
+      tel: string | null;
     }>();
   const por = new Map<string, CuentaTrabada>();
   for (const r of results) {
@@ -319,6 +335,9 @@ export async function listarCuentasTrabadas(
         conectado: Boolean(r.conectado),
         motivos: [],
         desde: r.desde,
+        ...(conTelefono
+          ? { telefono: (r.tel ?? '').replace(/\D/g, '').length >= 8 ? `+${r.tel}` : null }
+          : {}),
       } satisfies CuentaTrabada);
     c.motivos.push({ motivo: r.motivo, desde: r.desde, referencia: r.referencia });
     if (r.desde < c.desde) c.desde = r.desde;

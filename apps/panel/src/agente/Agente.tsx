@@ -10,6 +10,7 @@ import {
   ScanLine,
   ShieldCheck,
   Users,
+  TriangleAlert,
   Wallet,
 } from 'lucide-react';
 import {
@@ -37,6 +38,7 @@ import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } f
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
+import { TEXTOS_TRABADAS, TrabadasGerente, useTrabadasGerente } from './Trabadas';
 import './agente.css';
 
 /**
@@ -536,6 +538,7 @@ function Dentro({
   const [vista, setVista] = useState<
     | 'inicio'
     | 'equipo'
+    | 'trabadas'
     | 'registrar'
     | 'verificar'
     | 'pagar'
@@ -567,9 +570,19 @@ function Dentro({
   // C-RETIRO-PAGO-MOVIL: los retiros que el Gerente paga por pago móvil (con su número si hay).
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
+  // C-CUENTAS-TRABADAS-GERENTE: su herramienta del día, arriba, con su número (baja al resolverse).
+  const esGerente = Boolean(equipo.vista?.esGerente);
+  const trabadas = useTrabadasGerente(esGerente);
+  const ttr = enIdioma(TEXTOS_TRABADAS, idioma);
+  // C-MENU-POR-USO: lo del día primero (su equipo en vivo y lo que hay que resolver), lo demás después.
   const pestanas = [
     ['inicio', t.inicio, House],
-    ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
+    ...(esGerente
+      ? ([
+          ['equipo', te.enVivo, Users],
+          ['trabadas', ttr.pestana, TriangleAlert],
+        ] as const)
+      : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
@@ -598,6 +611,15 @@ function Dentro({
           >
             <Icono size={18} aria-hidden="true" />
             {nombre}
+            {clave === 'trabadas' && trabadas.porResolver ? (
+              <span
+                className="agente-insignia"
+                aria-label={ttr.porResolverN(trabadas.porResolver)}
+                data-testid="agente-insignia-trabadas"
+              >
+                {trabadas.porResolver}
+              </span>
+            ) : null}
             {clave === 'retiros' && retiros.porPagar ? (
               // El número va en una insignia: la palabra no se alarga ni pisa la pestaña de al lado.
               <span className="agente-insignia" aria-label={tr.porPagarN(retiros.porPagar)}>
@@ -634,6 +656,13 @@ function Dentro({
           vista={equipo.vista}
           fallo={equipo.fallo}
           alVerificar={equipo.vista?.zona ? verificar : undefined}
+        />
+      ) : vista === 'trabadas' ? (
+        <TrabadasGerente
+          idioma={idioma}
+          lista={trabadas.lista}
+          fallo={trabadas.fallo}
+          releer={trabadas.releer}
         />
       ) : vista === 'registrar' && equipo.vista?.zona ? (
         <RegistrarGerente
