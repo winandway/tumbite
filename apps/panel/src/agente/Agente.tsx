@@ -615,7 +615,7 @@ function Dentro({
               <span
                 className="agente-insignia"
                 aria-label={ttr.porResolverN(trabadas.porResolver)}
-                data-testid="agente-insignia-trabadas"
+                data-testid="agente-numero-trabadas"
               >
                 {trabadas.porResolver}
               </span>

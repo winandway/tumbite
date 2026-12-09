@@ -4514,11 +4514,6 @@ const es: SeccionDocs[] = [
             alt: 'La tarjeta «¿Cómo quieres cobrar hoy?» en el inicio de Divoox Driver, con «Por oferta» elegido.',
             pie: 'Antes de conectarte eliges cómo cobrar.',
           },
-          {
-            src: '/docs/driver-ganar-por-tiempo-elegido-es.webp',
-            alt: 'La misma tarjeta con «Por tiempo» elegido y el monto garantizado por hora activa.',
-            pie: 'Con «Por tiempo» ves cuánto tienes garantizado por hora activa.',
-          },
         ],
         preguntas: [
           '¿Qué es ganar por tiempo?',
@@ -10751,11 +10746,6 @@ const en: SeccionDocs[] = [
             src: '/docs/driver-ganar-por-tiempo-en.webp',
             alt: 'The “How do you want to earn today?” card on the Divoox Driver home screen, with “Per offer” selected.',
             pie: 'Before going online you choose how to earn.',
-          },
-          {
-            src: '/docs/driver-ganar-por-tiempo-elegido-en.webp',
-            alt: 'The same card with “By time” selected and the guaranteed amount per active hour.',
-            pie: 'With “By time” you see your guaranteed amount per active hour.',
           },
         ],
         preguntas: [
