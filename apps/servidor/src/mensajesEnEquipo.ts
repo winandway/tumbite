@@ -3,6 +3,17 @@
  * inglés. Viven aparte y se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_EQUIPO: [string, string][] = [
+  // C-CUENTAS-TRABADAS (8 dic 2026): las acciones de «Cuentas trabadas».
+  [
+    'No está conectado, o tiene un viaje o pedido en curso: no se desconecta desde aquí.',
+    'They’re not online, or they have a ride or order in progress: they can’t be taken offline from here.',
+  ],
+  ['Este conductor ya no tiene un viaje trabado.', 'This driver no longer has a stuck ride.'],
+  [
+    'El viaje está en curso: ciérralo desde su ficha, con lo que cobró el conductor.',
+    'The ride is in progress: close it from its record, with what the driver charged.',
+  ],
+  ['El viaje cambió. Vuelve a revisar.', 'The ride changed. Check again.'],
   // C-EQUIPO-CONTACTAR (6 dic 2026): el Gerente le pide a alguien de su equipo que se conecte.
   ['Solo un Gerente de Zona puede pedir esto.', 'Only a Zone Manager can ask for this.'],
   ['Esa persona no está en tu equipo.', 'That person isn’t on your team.'],

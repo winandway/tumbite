@@ -27,6 +27,12 @@ import {
   queSubio,
 } from './KycPiezas';
 import { RevisarKyc, aprobarIdentidad, guardarMiniatura } from './SuperKycFicha';
+import {
+  type LugarFiltro,
+  FiltroLugarVerificaciones,
+  lugarDeLaDireccion,
+  parametrosLugar,
+} from './FiltroLugarVerificaciones';
 import { usePreferencias } from './usePreferencias';
 import { ControlesAvisos } from './avisosEnVivo';
 import { EVENTO_CAMBIO } from './sonarEvento';
@@ -227,6 +233,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const [vuelta, setVuelta] = useState(0);
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
   const [ciudades, setCiudades] = useState<Ciudad[]>([]);
+  // C-CIUDADES-MUNICIPIOS: dónde vive la persona (estado y ciudad del catálogo), desde la dirección.
+  const [lugar, setLugar] = useState<LugarFiltro>(() => lugarDeLaDireccion());
 
   // La búsqueda sale mientras se escribe, con un respiro corto (desde la primera letra).
   useEffect(() => {
@@ -251,11 +259,12 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       const p = new URLSearchParams({ estado, cuentas, tipo });
       if (estado === 'por_revisar' && orden === 'cerca') p.set('orden', 'cerca');
       if (zona) p.set('zona', zona);
+      parametrosLugar(lugar, p);
       if (q) p.set('q', q);
       if (despues) p.set('despues', despues);
       return p.toString();
     },
-    [estado, cuentas, zona, q, orden, tipo],
+    [estado, cuentas, zona, q, orden, tipo, lugar],
   );
 
   const consulta = parametros();
@@ -490,6 +499,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             todas
           />
         </div>
+        <FiltroLugarVerificaciones valor={lugar} alCambiar={setLugar} idioma={idioma} />
         <FiltroCuentas
           valor={cuentas}
           cambiar={(v) => pref.cambiar('cuentas', v)}

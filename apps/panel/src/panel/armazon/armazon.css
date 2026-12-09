@@ -2909,3 +2909,32 @@ body.modo-tableta .pd .pd-contenido {
   color: #666b73;
   margin: 0;
 }
+
+/* C-CIUDADES-MUNICIPIOS: la tabla de penetración tiene doce columnas; los títulos parten en dos
+   renglones, los números van a la derecha y el municipio largo parte antes de empujar la tabla. */
+.pd-contenido table.tabla.tabla-penetracion th,
+.pd-contenido table.tabla.tabla-penetracion td {
+  padding: 10px 10px;
+}
+.pd-contenido table.tabla.tabla-penetracion thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.pd-contenido table.tabla.tabla-penetracion td:nth-child(2),
+.pd-contenido table.tabla.tabla-penetracion td:nth-child(3) {
+  white-space: normal;
+  min-width: 110px;
+}
+.pd-contenido table.tabla.tabla-penetracion .estado-ciudad {
+  display: block;
+  color: var(--pd-gris);
+  font-size: 0.78rem;
+}
+.pd-contenido table.tabla.tabla-penetracion .num {
+  text-align: right;
+}
+.pd-contenido table.tabla.tabla-penetracion tfoot th {
+  position: static;
+  background: #f7f8fa;
+  border-top: 2px solid #101010;
+}

@@ -12,6 +12,11 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
+
+- [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.
+- [ ] [para: investigador] REA y ficha: radio por servicio en minutos de manejo y «recogida larga» como Uber (`docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md`). Hoy: 15 km en línea recta para todo y la ida no se paga.
+
 ## Camioneta de pasajeros, van y camiones (6 dic 2026, orden de Richard por Gerencia, URGENTE) — todos los países · rama `fase-camioneta`, sin fusionar
 
 - [x] [para: desarrollador] Carrocería del vehículo (columna, Driver, despacho, panel con auditoría), «Camioneta» / «SUV» para el pasajero sobre la categoría XL, «Muy pronto en tu zona» en la hoja de lo cerrado, guion de reclasificación y guías de Docs (C-CAMIONETA).
@@ -33,7 +38,7 @@
 - [x] [para: desarrollador] C-CONTRATO-FIRMA: contratos de Gerente de Zona con enlace privado, firma en línea, huella, contrafirma, PDF horizontal, escaneo en papel, sección «Contratos» del superadmin, guía pública de cómo firmar y guía interna, con capturas reales.
 - [ ] [para: revisor-calidad] Revisar C-CONTRATO-FIRMA una vez antes de fusionar (servidor `apps/servidor/src/rutas/contratos.ts`, disparadores, `schema.sql`, página `FirmaContrato.tsx`, panel `SuperContratos.tsx`).
 - [ ] [para: desarrollador] Al publicar: subir las capturas de la ayuda interna (`node scripts/docs/subir-ayuda-interna.mjs`) y crear el contrato de Valencia (lo hace Gerencia).
-- [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope). — 8 dic (rama fase-mapa-vivo-gerente): con las 6 capturas del «Mapa en vivo» quedó en 46,98 de 47 MB tras quitar dos pares de copias exactas (ganar-por-tiempo-elegido y restaurante-activacion). Quedan más copias exactas en public/docs (codigo-equivocado/rediseno-codigo, repartidor-billetera/ganancias, llamar/en-camino/sin-gps). OJO: tu-gerente-mi-equipo-en.webp es idéntica a tu-gerente-pago-en.webp: la guía en inglés de «Mi equipo» muestra la captura equivocada.
+- [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope). — 8 dic (rama fase-mapa-vivo-gerente): con las 6 capturas del «Mapa en vivo» quedó en 46,98 de 47 MB tras quitar tres pares de copias exactas (ganar-por-tiempo-elegido, restaurante-activacion y driver-rediseno-codigo, que ninguna guía usaba). Quedan más copias exactas en public/docs (repartidor-billetera/ganancias, llamar/en-camino/sin-gps). OJO: tu-gerente-mi-equipo-en.webp es idéntica a tu-gerente-pago-en.webp: la guía en inglés de «Mi equipo» muestra la captura equivocada.
 
 ## Zona Valencia (6 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-zona-valencia`, sin fusionar
 

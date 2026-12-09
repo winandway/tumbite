@@ -10,8 +10,16 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  arregloTrabada,
+  type Idioma,
+  textoMotivoTrabada,
+  enIdioma,
+  mensajeConductorTrabado,
+} from '@tumbite/compartido';
+import type { CuentaTrabada } from '../panel/CuentasTrabadas';
 import { pedir } from '../panel/api';
+import { CiudadesGerente } from './CiudadesGerente';
 import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
 
 /**
@@ -325,6 +333,7 @@ export function MiEquipo({
           {copiado ? t.copiado : t.compartir}
         </button>
       </div>
+      <TrabadasGerente idioma={idioma} personas={personas} />
       <div className="gerente-filtros" role="group">
         {(
           [
@@ -426,6 +435,94 @@ export function MiEquipo({
           })}
         </ul>
       )}
+      {/* C-CIUDADES-MUNICIPIOS: sus ciudades con la penetración por municipio. */}
+      <CiudadesGerente idioma={idioma} />
+    </section>
+  );
+}
+
+const T_TRABADAS = {
+  es: {
+    titulo: (n: number) =>
+      n === 1
+        ? 'Un conductor puede trabajar y no está trabajando'
+        : `${n} conductores pueden trabajar y no están trabajando`,
+    whatsapp: 'Escribirle',
+  },
+  en: {
+    titulo: (n: number) =>
+      n === 1
+        ? 'One driver can work but isn’t working'
+        : `${n} drivers can work but aren’t working`,
+    whatsapp: 'Message them',
+  },
+};
+
+/**
+ * C-CUENTAS-TRABADAS (8 dic 2026) — todos los países. Los de SU ciudad que pueden trabajar y no
+ * trabajan, con el motivo y lo que lo arregla, y un WhatsApp con el mensaje ya escrito. Lo mismo que ve
+ * el superadmin en «Cuentas trabadas», limitado a su zona (`GET /datos/agent/team/stuck`). Solo lee.
+ */
+export function TrabadasGerente({
+  idioma,
+  personas,
+}: {
+  idioma: Idioma;
+  personas: PersonaEquipo[];
+}) {
+  const t = enIdioma(T_TRABADAS, idioma);
+  const [lista, setLista] = useState<CuentaTrabada[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ cuentas: CuentaTrabada[] }>('GET', '/datos/agent/team/stuck')
+      .then((r) => vivo && setLista(r.cuentas))
+      .catch((x: unknown) => console.warn('gerente: no se pudo leer las cuentas trabadas', x));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (lista.length === 0) return null;
+  const telefonos = new Map(personas.map((p) => [p.id, (p.telefono ?? '').replace(/\D/g, '')]));
+  return (
+    <section
+      className="gerente-trabadas"
+      data-testid="gerente-trabadas"
+      aria-label={t.titulo(lista.length)}
+    >
+      <strong>{t.titulo(lista.length)}</strong>
+      <ul className="gerente-personas">
+        {lista.map((c) => {
+          const numero = telefonos.get(c.conductorId) ?? '';
+          const motivo = c.motivos[0]?.motivo ?? 'nunca_conectado';
+          const suIdioma = c.zonaId?.startsWith('US-') ? 'en' : 'es';
+          return (
+            <li key={c.conductorId} data-testid="gerente-trabada">
+              <div className="gerente-persona-datos">
+                <strong>{c.nombre}</strong>
+                {c.motivos.map((m) => (
+                  <span key={m.motivo} className="gerente-estado falta">
+                    {textoMotivoTrabada(m.motivo, idioma)}
+                  </span>
+                ))}
+                <small className="suave">{arregloTrabada(motivo, idioma)}</small>
+              </div>
+              {numero ? (
+                <div className="gerente-persona-botones">
+                  <a
+                    className="boton secundario"
+                    href={`https://wa.me/${numero}?text=${encodeURIComponent(mensajeConductorTrabado(motivo, c.nombre, suIdioma))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    {t.whatsapp}
+                  </a>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
