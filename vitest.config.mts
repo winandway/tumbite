@@ -25,6 +25,9 @@ export default defineConfig({
           environment: 'node',
           // C-CORREO-ERRATA: ninguna prueba pregunta al DNS de verdad.
           setupFiles: ['./apps/servidor/src/pruebas/prepararPruebas.ts'],
+          // C-PRUEBAS-TIEMPO-NUBE: arman bases enteras en memoria; en una máquina lenta de la nube
+          // pasaron de los 5 s por defecto y dejaron main sin publicar.
+          testTimeout: 20_000,
         },
       },
       {

@@ -243,9 +243,7 @@ describe('C-CODIGO-CANALES · WhatsApp primero, SMS de respaldo', () => {
     expect(enviados.every((e) => e.canal === 'sms_twilio')).toBe(true);
     const salud = await mundo(TWILIO).llamar('GET', '/datos/salud');
     expect(salud.datos.piezas.whatsapp).toBe('pendiente');
-    // Arma tres mundos y dos cuentas: en local tarda ~1,2 s, pero en una
-    // máquina lenta de la nube pasó de los 5 s por defecto (C-CODIGO-CANALES-TIEMPO).
-  }, 20_000);
+  });
 
   it('solo WhatsApp encendido (sin SMS): se exige igual, y pedir por SMS lo dice claro', async () => {
     simular();
