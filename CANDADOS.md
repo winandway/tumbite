@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-GPS-LIBRE-SIN-MUESTRAS · el conductor sin trabajo no guarda muestras del GPS (9 dic 2026, escala) — todos los países
+
+- **Qué pasó.** El 8 dic la base de producción escribió 78.416 filas. De ellas, 20.688 fueron altas en `ubicaciones_recientes` y 7.402 su borrado: casi todo el GPS de conductores conectados SIN pedido ni viaje (C-ESCRITURAS-GPS todavía guardaba una muestra por minuto «para revisar el salto imposible»).
+- **Qué se hizo.** `guardarMuestra` (`apps/servidor/src/rutas/operacion.ts`), sin trabajo activo, ya no escribe ni lee `ubicaciones_recientes`: el salto imposible se compara contra la ficha del conductor (`anteriorDeLaFicha`: su última `lat`, `lng` y `ubicacion_en`, si tiene 2 minutos o menos), que ya está al día. Con trabajo activo todo sigue igual (C-GPS-MUESTRA-FILTRADA). Se quitaron `MUESTRA_LIBRE_S` y `hayQueGuardarMuestraLibre`.
+- **Cuánto baja.** Un conductor libre con el latido de Driver (una lectura cada 2 minutos) escribía 30 muestras por hora más su borrado; ahora 0. La ficha sigue con como mucho 30 escrituras ligeras por hora.
+- **No cambia.** El aviso «¿Sigues conectado?» y la desconexión sin señal (C-AVISO-ANTES-DE-DESCONECTAR) leen `ubicacion_en` de la ficha; las 3 ofertas sin respuesta (C-OFERTAS-SIN-RESPUESTA) no usan muestras.
+- **Candado.** `apps/servidor/src/escriturasGps.test.ts`, prueba «C-GPS-LIBRE-SIN-MUESTRAS»: una hora de lecturas cada 2 minutos espera 0 muestras y como mucho 30 escrituras de la ficha (rojo comprobado con el código anterior: 30 muestras).
+- **Qué NO tocar.** No volver a guardar muestras del conductor libre; si hace falta comparar el salto, se compara con la ficha.
 
 ## C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 
@@ -9886,7 +9894,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 - **Qué pasó.** El 2 dic la base de producción escribió 19.320 filas, casi el doble del tope diario de 10 mil. El 54 % (5.628) era el GPS de conductores conectados SIN pedido ni viaje: 2.760 de altas en `ubicaciones_recientes` más 748 de su borrado, y 2.120 de la ficha (`UPDATE repartidores`, que reescribía tres índices en cada lectura). Ese día hubo una sola carrera terminada.
 - **Qué se hizo.**
-  - `guardarMuestra` (`apps/servidor/src/rutas/operacion.ts`): con trabajo activo (`conTrabajoActivo`: pedido aceptado, listo o en camino, u operación asignada o en curso) todo sigue igual (C-GPS-MUESTRA-FILTRADA, cada 10 s o 25 m). Sin trabajo se guarda como mucho UNA muestra por `MUESTRA_LIBRE_S` (60 s): alcanza para revisar el salto imposible (ventana de 2 minutos) sin escribir cada lectura.
+  - `guardarMuestra` (`apps/servidor/src/rutas/operacion.ts`): con trabajo activo (`conTrabajoActivo`: pedido aceptado, listo o en camino, u operación asignada o en curso) todo sigue igual (C-GPS-MUESTRA-FILTRADA, cada 10 s o 25 m). Sin trabajo se guardaba como mucho UNA muestra por minuto; desde el 9 dic, ninguna (C-GPS-LIBRE-SIN-MUESTRAS).
   - La posición ACTUAL del conductor libre sigue en la ficha, al día cada 60 s o 25 m (la usa el reparto para el más cercano). Se reescribe ligera (lat, lng y hora: una sola fila) cuando la zona, el área y la celda del mapa no cambian (`soloPosicion`); con índices solo cuando cambian. Ningún disparador de `repartidores` depende de esas columnas.
   - «Mi equipo» («conectado hace X», `equipoLider.ts`) y la ubicación compartida de seguridad (`seguridadRepartidor.ts`) leen `lat`, `lng` y `ubicacion_en` de la ficha, que la escritura ligera sigue poniendo al día.
   - `POST /datos/cuentas/dispositivo` no reescribe el token de avisos si nada cambió (`dispositivoSinCambios`): solo anota la visita, como mucho cada `VISITA_DISPOSITIVO_MIN` (10) minutos, porque «En vivo» cuenta las apps abiertas en 15.

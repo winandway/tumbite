@@ -57,7 +57,42 @@ async function conPedido(m: ReturnType<typeof mundo>, repartidorId: string) {
   return id;
 }
 
-describe('C-ESCRITURAS-GPS · conductor sin pedido ni viaje', () => {
+describe('C-GPS-LIBRE-SIN-MUESTRAS (9 dic 2026, escala) · conductor sin pedido ni viaje', () => {
+  it('una hora conectado sin trabajo: cero muestras y la ficha una vez por lectura (30 por hora)', async () => {
+    // El 8 dic la base escribió 78.416 filas: 20.688 altas y 7.402 borrados de muestras recientes y
+    // 18.452 cambios de la ficha, casi todo de conductores conectados SIN trabajo. Las muestras solo
+    // sirven con un pedido o un viaje (hitos y llegada); sin trabajo el salto imposible se compara con
+    // la ficha, que ya guarda la última posición.
+    const { m, rep, cuenta } = await conductorConectado();
+    const antes = { ...cuenta };
+    // Una hora: lo que manda Driver conectado sin trabajo (modo libre): una lectura cada 2 minutos,
+    // 250 m más lejos cada vez. El reloj de la base se adelanta 2 minutos entre una y otra.
+    for (let i = 1; i <= 30; i++) {
+      await m.DB.batch([
+        m.DB.prepare(
+          "UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, '-120 seconds') WHERE usuario_id = ?",
+        ).bind(rep.id),
+        m.DB.prepare(
+          "UPDATE ubicaciones_recientes SET creado_en = datetime(creado_en, '-120 seconds') WHERE usuario_id = ?",
+        ).bind(rep.id),
+      ]);
+      const r = await m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...norte((i % 8) * 250), precision: 10 },
+        rep.token,
+      );
+      expect(r.estado).toBe(200);
+      expect(r.datos.salto).toBeUndefined();
+    }
+    const muestras = cuenta.muestras - antes.muestras;
+    const ficha =
+      cuenta.fichaLigera + cuenta.fichaConIndices - antes.fichaLigera - antes.fichaConIndices;
+    expect(muestras).toBe(0);
+    // Una escritura de la ficha por lectura como mucho: 30 por hora (antes 30 más 60 de muestras).
+    expect(ficha).toBeLessThanOrEqual(30);
+  });
+
   it('manejando sin trabajo, guarda como mucho una muestra por minuto (antes, cada lectura)', async () => {
     const { m, rep, cuenta } = await conductorConectado();
     const antes = cuenta.muestras;
@@ -77,7 +112,8 @@ describe('C-ESCRITURAS-GPS · conductor sin pedido ni viaje', () => {
       expect(r.estado).toBe(200);
       expect(r.datos.salto).toBeUndefined();
     }
-    expect(cuenta.muestras - antes).toBe(3);
+    // C-GPS-LIBRE-SIN-MUESTRAS: sin trabajo, ya ninguna (el 3 dic eran 3, una por minuto).
+    expect(cuenta.muestras - antes).toBe(0);
     // La posición actual (la ficha) sigue al día: es la que usa el reparto para ofrecerle trabajo.
     const ficha = await m.DB.prepare('SELECT lat FROM repartidores WHERE usuario_id = ?')
       .bind(rep.id)
