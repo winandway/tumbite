@@ -186,6 +186,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'The Zone Manager has to accept their agreement in the app before they can be paid.',
   ],
   ['Escribe un número entero de 0 a 50.', 'Enter a whole number from 0 to 50.'],
+  ['Escribe un número entero de 0 a 100.', 'Enter a whole number from 0 to 100.'],
   ['Elige una zona.', 'Choose a zone.'],
   ['Elige a la persona.', 'Choose the person.'],
   ['Escribe la referencia del pago.', 'Enter the payment reference.'],

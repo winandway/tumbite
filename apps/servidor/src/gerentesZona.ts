@@ -4,9 +4,11 @@ import {
   type CargoGerente,
   type LiquidacionGerente,
   PORCENTAJES_GERENTE_FABRICA,
+  type PorcentajesDeGerente,
   type PorcentajesGerente,
+  type PorcentajesPropiosGerente,
   parteDe,
-  pctEquipoDe,
+  porcentajesDeGerente,
   telefonoCanonico,
   textoAcuerdoGerente,
 } from '@tumbite/compartido';
@@ -125,6 +127,61 @@ export async function guardarPorcentajes(
     auditar(db, actorId, 'gerentes_porcentajes', CLAVE_PORCENTAJES, antes, despues),
   ]);
   return despues;
+}
+
+/** C-PORCENTAJE-POR-GERENTE: los porcentajes propios de una persona (null si no tiene). Solo lee. */
+export async function leerPropios(
+  db: D1Database,
+  usuarioId: string,
+): Promise<PorcentajesPropiosGerente | null> {
+  const f = await db
+    .prepare('SELECT equipo, saldo, restaurantes FROM gerente_porcentajes WHERE usuario_id = ?')
+    .bind(usuarioId)
+    .first<{ equipo: number | null; saldo: number | null; restaurantes: number | null }>();
+  if (!f) return null;
+  const n = (x: number | null) => (x == null ? null : Number(x));
+  return { equipo: n(f.equipo), saldo: n(f.saldo), restaurantes: n(f.restaurantes) };
+}
+
+/** Los porcentajes que rigen para un cargo: los suyos, si no los generales. */
+async function porcentajesDelCargo(
+  db: D1Database,
+  g: Pick<FilaCargo, 'usuario_id' | 'cargo'>,
+  p: PorcentajesGerente,
+): Promise<PorcentajesDeGerente> {
+  return porcentajesDeGerente(p, g.cargo, await leerPropios(db, g.usuario_id));
+}
+
+/**
+ * C-PORCENTAJE-POR-GERENTE: el equipo de Divoox carga los porcentajes del contrato de UN Gerente, con
+ * auditoría. Todo en null = vuelve a los generales (se borra su fila). Rige desde la próxima
+ * liquidación y en la caja desde ya; lo ya liquidado no se toca.
+ */
+export async function guardarPropios(
+  db: D1Database,
+  id: string,
+  actorId: string,
+  d: PorcentajesPropiosGerente,
+) {
+  const g = await cargoPorId(db, id);
+  if (!g) throw new ErrorDatos('No encontramos ese Gerente de Zona.', undefined, 404);
+  const antes = await leerPropios(db, g.usuario_id);
+  const vacio = d.equipo == null && d.saldo == null && d.restaurantes == null;
+  await db.batch([
+    vacio
+      ? db.prepare('DELETE FROM gerente_porcentajes WHERE usuario_id = ?').bind(g.usuario_id)
+      : db
+          .prepare(
+            `INSERT INTO gerente_porcentajes (usuario_id, equipo, saldo, restaurantes, actualizado_por)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(usuario_id) DO UPDATE SET equipo = excluded.equipo, saldo = excluded.saldo,
+               restaurantes = excluded.restaurantes, actualizado_por = excluded.actualizado_por,
+               actualizado_en = datetime('now')`,
+          )
+          .bind(g.usuario_id, d.equipo, d.saldo, d.restaurantes, actorId),
+    auditar(db, actorId, 'gerente_porcentajes_propios', g.id, antes, vacio ? null : d),
+  ]);
+  return vistaPorId(db, id);
 }
 
 function auditar(
@@ -282,6 +339,19 @@ export function promoEnBaseEquipo(eventos: readonly EventoPromoEquipo[]): Map<st
 }
 
 /**
+ * C-PORCENTAJE-POR-GERENTE: las comisiones que Divoox cobró a los comercios del equipo `?1` (cuenta de
+ * Divoox `?2`, ventana [?3, ?4)), solo desde que cada comercio entró al equipo. Son filas distintas de
+ * las del equipo de conductores (su referencia no lleva el id de un conductor): nunca se cuentan dos veces.
+ */
+const SQL_COMERCIOS = `libro l
+    JOIN pedidos pe ON pe.id = l.pedido_id
+    JOIN restaurantes r ON r.id = pe.restaurante_id
+    JOIN comercios_equipo ce ON ce.usuario_id = r.dueno_id AND ce.equipo_id = ?1 AND l.creado_en >= ce.desde
+   WHERE l.cuenta_id = ?2 AND l.bolsillo = 'comisiones'
+     AND l.concepto IN ('comision_restaurante', 'comision_restaurante_devuelta')
+     AND l.creado_en >= ?3 AND l.creado_en < ?4`;
+
+/**
  * Lo que gana en [desde, hasta) por moneda. `desde`/`hasta` ya recortados a la ventana del cargo.
  * - Saldo vendido: las ventas de saldo de sus agentes.
  * - Equipo: las filas de la cuenta de Divoox, bolsillo `comisiones`, cuya referencia lleva el id de un
@@ -298,7 +368,9 @@ async function calcularVentana(
 ): Promise<LiquidacionGerente[]> {
   if (desde >= hasta) return [];
   const ags = agentes ?? (await agentesDelGerente(db, g.usuario_id));
-  const [ventas, equipo, promo] = await db.batch([
+  // C-PORCENTAJE-POR-GERENTE: los suyos, si los tiene; si no, los generales.
+  const pg = await porcentajesDelCargo(db, g, p);
+  const [ventas, equipo, promo, comercios] = await db.batch([
     db
       .prepare(
         `SELECT moneda, SUM(monto) AS total FROM ventas_saldo_agente
@@ -336,6 +408,10 @@ async function calcularVentana(
          ORDER BY 6, 1 DESC, 7`,
       )
       .bind(g.equipo_id, g.usuario_id, CUENTA_TUMBITE, desde, hasta),
+    // C-PORCENTAJE-POR-GERENTE: lo que Divoox cobró a los comercios de su equipo, desde que cada uno entró.
+    db
+      .prepare(`SELECT l.moneda, SUM(l.monto) AS total FROM ${SQL_COMERCIOS} GROUP BY l.moneda`)
+      .bind(g.equipo_id, CUENTA_TUMBITE, desde, hasta),
   ]);
   const pagadoConPromo = promoEnBaseEquipo(
     (
@@ -354,9 +430,9 @@ async function calcularVentana(
       enBase: Number(r.en_base) === 1,
     })),
   );
-  const porMoneda = new Map<string, { saldo: number; equipo: number }>();
+  const porMoneda = new Map<string, { saldo: number; equipo: number; comercios: number }>();
   const de = (m: string) => {
-    const x = porMoneda.get(m) ?? { saldo: 0, equipo: 0 };
+    const x = porMoneda.get(m) ?? { saldo: 0, equipo: 0, comercios: 0 };
     porMoneda.set(m, x);
     return x;
   };
@@ -366,9 +442,14 @@ async function calcularVentana(
     de(r.moneda).equipo += Number(r.total ?? 0);
   // C-PROMO-SIN-COMISION: lo pagado con saldo promocional sale de la base.
   for (const [moneda, monto] of pagadoConPromo) de(moneda).equipo -= monto;
-  const pctEquipo = pctEquipoDe(p, g.cargo);
+  // Los comercios solo cuentan para quien tiene un % por ellos (de fábrica nadie): a los demás no les
+  // aparece una fila nueva.
+  if (pg.restaurantes > 0)
+    for (const r of (comercios?.results ?? []) as { moneda: string; total: number }[])
+      de(r.moneda).comercios += Number(r.total ?? 0);
+  const pctEquipo = pg.equipo;
   return [...porMoneda.entries()]
-    .filter(([, v]) => v.saldo !== 0 || v.equipo !== 0)
+    .filter(([, v]) => v.saldo !== 0 || v.equipo !== 0 || v.comercios !== 0)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([moneda, v]) => {
       // C-COMISION-UNA-VEZ (Richard, 30 nov 2026): el 10 % del saldo que el Gerente vende lo cobra UNA
@@ -376,15 +457,19 @@ async function calcularVentana(
       // paga aparte: antes salía también en esta liquidación y cobraba el 20 % sobre la misma venta.
       const montoSaldo = 0;
       const montoEquipo = parteDe(Math.max(0, v.equipo), pctEquipo);
+      const montoComercios = parteDe(Math.max(0, v.comercios), pg.restaurantes);
       return {
         moneda,
         saldoVendido: v.saldo,
         comisionEquipo: v.equipo,
-        pctSaldo: p.saldo,
+        pctSaldo: pg.saldo,
         pctEquipo,
         montoSaldo,
         montoEquipo,
-        total: montoSaldo + montoEquipo,
+        comisionComercios: v.comercios,
+        pctComercios: pg.restaurantes,
+        montoComercios,
+        total: montoSaldo + montoEquipo + montoComercios,
       };
     });
 }
@@ -443,8 +528,8 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
         db
           .prepare(
             `INSERT OR IGNORE INTO gerente_liquidaciones (id, gerente_id, semana, moneda, saldo_vendido, comision_equipo,
-               pct_saldo, pct_equipo, monto_saldo, monto_equipo, total)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               pct_saldo, pct_equipo, monto_saldo, monto_equipo, total, comision_comercios, pct_comercios, monto_comercios)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             l.id,
@@ -458,6 +543,9 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
             l.montoSaldo,
             l.montoEquipo,
             l.total,
+            l.comisionComercios,
+            l.pctComercios,
+            l.montoComercios,
           ),
       ),
     );
@@ -518,14 +606,29 @@ async function guardarPartesPorViaje(
       referencia: string;
       pedido_id: string | null;
     }>();
+  // C-PORCENTAJE-POR-GERENTE: las comisiones de sus comercios, solo si gana por ellos.
+  const deComercios = liquidaciones.some((l) => l.montoComercios > 0)
+    ? (
+        await db
+          .prepare(
+            `SELECT l.id, l.moneda, l.monto, l.referencia, l.pedido_id FROM ${SQL_COMERCIOS} ORDER BY l.creado_en, l.id`,
+          )
+          .bind(g.equipo_id, CUENTA_TUMBITE, desde, hasta)
+          .all<(typeof results)[number]>()
+      ).results
+    : [];
   const sentencias: D1PreparedStatement[] = [];
-  for (const liq of liquidaciones) {
-    if (liq.montoEquipo <= 0) continue;
-    const lineas = results.filter((x) => x.moneda === liq.moneda);
+  const grupos = liquidaciones.flatMap((liq) => [
+    { liq, todas: results, pct: liq.pctEquipo, total: liq.montoEquipo },
+    { liq, todas: deComercios, pct: liq.pctComercios, total: liq.montoComercios },
+  ]);
+  for (const { liq, todas, pct, total } of grupos) {
+    if (total <= 0) continue;
+    const lineas = todas.filter((x) => x.moneda === liq.moneda);
     const partes = repartirParte(
       lineas.map((x) => Number(x.monto)),
-      liq.pctEquipo,
-      liq.montoEquipo,
+      pct,
+      total,
     );
     lineas.forEach((x, i) => {
       const parte = partes.at(i) ?? 0;
@@ -548,7 +651,7 @@ async function guardarPartesPorViaje(
             op,
             x.pedido_id,
             Number(x.monto),
-            liq.pctEquipo,
+            pct,
             parte,
           ),
       );
@@ -599,6 +702,9 @@ type FilaLiq = {
   pct_equipo: number;
   monto_saldo: number;
   monto_equipo: number;
+  comision_comercios: number;
+  pct_comercios: number;
+  monto_comercios: number;
   total: number;
   estado: 'por_pagar' | 'pagada';
   pagada_en: string | null;
@@ -615,6 +721,9 @@ const liqDeFila = (r: FilaLiq) => ({
   pctEquipo: Number(r.pct_equipo),
   montoSaldo: Number(r.monto_saldo),
   montoEquipo: Number(r.monto_equipo),
+  comisionComercios: Number(r.comision_comercios ?? 0),
+  pctComercios: Number(r.pct_comercios ?? 0),
+  montoComercios: Number(r.monto_comercios ?? 0),
   total: Number(r.total),
   estado: r.estado,
   pagadaEn: r.pagada_en,
@@ -625,7 +734,7 @@ export async function liquidacionesDe(db: D1Database, gerenteId: string, limite 
   const { results } = await db
     .prepare(
       `SELECT id, semana, moneda, saldo_vendido, comision_equipo, pct_saldo, pct_equipo, monto_saldo, monto_equipo,
-              total, estado, pagada_en, referencia_pago
+              comision_comercios, pct_comercios, monto_comercios, total, estado, pagada_en, referencia_pago
          FROM gerente_liquidaciones WHERE gerente_id = ? ORDER BY semana DESC, moneda LIMIT ?`,
     )
     .bind(gerenteId, limite)
@@ -650,7 +759,7 @@ async function sumasPorEstado(db: D1Database, gerenteId: string) {
 
 /** La tarjeta de un gerente en el panel (forma `G` del contrato). */
 export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesGerente) {
-  const [persona, zona, equipo, agentes, sumas] = await Promise.all([
+  const [persona, zona, equipo, agentes, sumas, pg] = await Promise.all([
     db
       .prepare(
         // C-CELULAR-VERIFICADO: en la misma lectura, si su celular y su correo están verificados.
@@ -671,6 +780,7 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
     listarEquipos(db, { equipoId: g.equipo_id }).then((x) => x[0] ?? null),
     agentesDelGerente(db, g.usuario_id),
     sumasPorEstado(db, g.id),
+    porcentajesDelCargo(db, g, p),
   ]);
   const caja = agentes[0]
     ? await db
@@ -716,6 +826,8 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
     finEn: g.fin_en,
     venceEn: venceDe(g, p),
     acuerdoAceptadoEn: acuerdoVigente(g),
+    // C-PORCENTAJE-POR-GERENTE: los que rigen para él y si son los de su contrato.
+    porcentajes: pg,
     // C-GERENTE-OFICIAL: si su ciudad tiene varios Gerentes, y si él es el oficial.
     ...(await oficialEnZona(db, g)),
     equipo: {
@@ -766,6 +878,7 @@ export async function gerenteParaDriver(db: D1Database, usuarioId: string, appNu
   const g = await cargoDeUsuario(db, usuarioId);
   if (!g) return null;
   const p = await leerPorcentajes(db);
+  const pg = await porcentajesDelCargo(db, g, p);
   const zona = await db
     .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
     .bind(g.zona_id)
@@ -776,15 +889,15 @@ export async function gerenteParaDriver(db: D1Database, usuarioId: string, appNu
     zona: { id: g.zona_id, nombre: String(zona?.nombre ?? g.zona_id) },
     inicioEn: g.inicio_en,
     venceEn: venceDe(g, p),
-    pctSaldo: p.saldo,
-    pctEquipo: pctEquipoDe(p, g.cargo),
+    pctSaldo: pg.saldo,
+    pctEquipo: pg.equipo,
     acuerdo: appNueva
       ? {
           version: ACUERDO_GERENTE_VERSION,
           aceptadoEn: acuerdoVigente(g),
           texto: {
-            es: textoAcuerdoGerente('es', { saldo: p.saldo, equipo: pctEquipoDe(p, g.cargo) }),
-            en: textoAcuerdoGerente('en', { saldo: p.saldo, equipo: pctEquipoDe(p, g.cargo) }),
+            es: textoAcuerdoGerente('es', { saldo: pg.saldo, equipo: pg.equipo }),
+            en: textoAcuerdoGerente('en', { saldo: pg.saldo, equipo: pg.equipo }),
           },
         }
       : { version: ACUERDO_GERENTE_ANTERIOR, aceptadoEn: g.acuerdo_aceptado_en ?? g.inicio_en },
@@ -1045,7 +1158,7 @@ export async function marcarPagada(
   const f = await db
     .prepare(
       `SELECT id, semana, moneda, saldo_vendido, comision_equipo, pct_saldo, pct_equipo, monto_saldo, monto_equipo,
-              total, estado, pagada_en, referencia_pago FROM gerente_liquidaciones WHERE id = ?`,
+              comision_comercios, pct_comercios, monto_comercios, total, estado, pagada_en, referencia_pago FROM gerente_liquidaciones WHERE id = ?`,
     )
     .bind(liquidacionId)
     .first<FilaLiq>();

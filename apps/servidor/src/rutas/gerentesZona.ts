@@ -7,6 +7,7 @@ import {
   ascenderGerente,
   cambiarZonaGerente,
   guardarPorcentajes,
+  guardarPropios,
   liquidacionesDe,
   listarGerentes,
   marcarPagada,
@@ -102,6 +103,24 @@ gerentesZona.put('/admin/gerentes-zona/porcentajes', async (c) => {
   const u = exigir(c, 'admin');
   const d = await leerCuerpo(c, z.object({ saldo: pct, equipo: pct, extraDirector: pct }));
   return c.json({ porcentajes: await guardarPorcentajes(base(c), u.id, d) });
+});
+
+// C-PORCENTAJE-POR-GERENTE: los porcentajes del contrato de UN Gerente (null = rige el general).
+const pctPropio = z
+  .number({ error: 'Escribe un número entero de 0 a 100.' })
+  .int({ error: 'Escribe un número entero de 0 a 100.' })
+  .min(0, { error: 'Escribe un número entero de 0 a 100.' })
+  .max(100, { error: 'Escribe un número entero de 0 a 100.' })
+  .nullable();
+
+gerentesZona.put('/admin/gerentes-zona/:id/porcentajes', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ equipo: pctPropio, saldo: pctPropio, restaurantes: pctPropio }),
+  );
+  const gerente = await guardarPropios(base(c), c.req.param('id'), u.id, d);
+  return c.json({ gerente });
 });
 
 gerentesZona.post('/admin/gerentes-zona/liquidaciones/:id/pagada', async (c) => {

@@ -91,6 +91,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['agentes', 'lng', 'REAL'],
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
+  // C-PORCENTAJE-POR-GERENTE (9 dic 2026): la parte del Gerente en los comercios de su equipo.
+  ['gerente_liquidaciones', 'comision_comercios', 'INTEGER NOT NULL DEFAULT 0'],
+  ['gerente_liquidaciones', 'pct_comercios', 'INTEGER NOT NULL DEFAULT 0'],
+  ['gerente_liquidaciones', 'monto_comercios', 'INTEGER NOT NULL DEFAULT 0'],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
   // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
   // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.

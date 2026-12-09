@@ -30,6 +30,10 @@ export type Liquidacion = {
   pctEquipo: number;
   montoSaldo: number;
   montoEquipo: number;
+  /** C-PORCENTAJE-POR-GERENTE: lo de los comercios de su equipo (solo si gana por ellos). */
+  comisionComercios?: number;
+  pctComercios?: number;
+  montoComercios?: number;
   total: number;
 };
 type LiquidacionSemana = Liquidacion & {
@@ -57,6 +61,8 @@ export type Gerente = {
   variosEnZona?: boolean;
   oficial?: boolean;
   acuerdoAceptadoEn: string | null;
+  /** C-PORCENTAJE-POR-GERENTE: los que rigen para él y si son los de su contrato. */
+  porcentajes?: { equipo: number; saldo: number; restaurantes: number; propios: boolean };
   equipo: {
     id: string;
     codigo: string;
@@ -130,6 +136,27 @@ const T = {
     sinMovimiento: 'Sin movimiento esta semana.',
     deSaldo: (p: number) => `${p} % del saldo vendido`,
     deEquipo: (p: number) => `${p} % de lo ganado con su equipo`,
+    deComercios: (p: number) => `${p} % de lo cobrado a sus comercios`,
+    // C-PORCENTAJE-POR-GERENTE: los porcentajes de SU contrato.
+    susPct: 'Sus porcentajes',
+    pctDeContrato: 'De su contrato',
+    pctGenerales: 'Los generales',
+    pctSusEquipo: 'De lo que Divoox gana con su equipo',
+    pctSusSaldo: 'Del saldo que vende, aparte',
+    pctSusComercios: 'De lo que Divoox cobra a sus comercios',
+    pctN: (n: number) => `${n} %`,
+    editarPct: 'Cambiar sus porcentajes',
+    editarPctAyuda:
+      'Ponle los porcentajes que dice su contrato firmado. Deja vacío lo que no cambie: rige el general. Vale desde la próxima liquidación y, en su caja, desde ya. Lo ya liquidado no cambia.',
+    pctVacio: 'Vacío = el general',
+    pctFuera100: 'Cada porcentaje va de 0 a 100, sin decimales.',
+    guardarSusPct: 'Guardar sus porcentajes',
+    volverGenerales: 'Volver a los generales',
+    confirmarSusPct: (n: string) =>
+      `¿Cambiar los porcentajes de ${n}? Queda anotado quién lo cambió y cuándo.`,
+    confirmarGenerales: (n: string) =>
+      `¿Quitarle a ${n} sus porcentajes propios? Vuelve a ganar con los generales.`,
+    susPctGuardados: 'Listo: guardamos sus porcentajes.',
     total: 'Total',
     porPagar: 'Por pagar',
     pagado: 'Pagado',
@@ -221,6 +248,26 @@ const T = {
     sinMovimiento: 'No activity this week.',
     deSaldo: (p: number) => `${p}% of balance sold`,
     deEquipo: (p: number) => `${p}% of what Divoox earned with their team`,
+    deComercios: (p: number) => `${p}% of what was charged to their businesses`,
+    susPct: 'Their percentages',
+    pctDeContrato: 'From their contract',
+    pctGenerales: 'The general ones',
+    pctSusEquipo: 'Of what Divoox earns with their team',
+    pctSusSaldo: 'Of the balance they sell, on top',
+    pctSusComercios: 'Of what Divoox charges their businesses',
+    pctN: (n: number) => `${n}%`,
+    editarPct: 'Change their percentages',
+    editarPctAyuda:
+      'Enter the percentages in their signed contract. Leave blank what does not change: the general one applies. It counts from the next settlement and, in their cash box, right away. What was already settled does not change.',
+    pctVacio: 'Blank = the general one',
+    pctFuera100: 'Each percentage goes from 0 to 100, with no decimals.',
+    guardarSusPct: 'Save their percentages',
+    volverGenerales: 'Back to the general ones',
+    confirmarSusPct: (n: string) =>
+      `Change the percentages for ${n}? Who changed it and when is recorded.`,
+    confirmarGenerales: (n: string) =>
+      `Remove ${n}'s own percentages? They go back to earning with the general ones.`,
+    susPctGuardados: 'Done: we saved their percentages.',
     total: 'Total',
     porPagar: 'To pay',
     pagado: 'Paid',
@@ -481,7 +528,7 @@ function Cifra({ etiqueta, n }: { etiqueta: string; n: number }) {
   );
 }
 
-type Abierto = 'zona' | 'quitar' | null;
+type Abierto = 'zona' | 'quitar' | 'pct' | null;
 
 function TarjetaGerente({
   g,
@@ -504,6 +551,7 @@ function TarjetaGerente({
   const [abierto, setAbierto] = useState<Abierto>(null);
   const [zona, setZona] = useState('');
   const [motivo, setMotivo] = useState('');
+  const puedePct = usePermisos().puedeVer('config.editar');
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const director = g.cargo === 'director';
@@ -606,6 +654,47 @@ function TarjetaGerente({
         </p>
       )}
 
+      {g.porcentajes && !g.finEn ? (
+        <section className="gz-bloque" data-testid={`gerente-pct-${g.id}`}>
+          <div className="gz-cabecera">
+            <h4>{t.susPct}</h4>
+            <Insignia tono={g.porcentajes.propios ? 'hecho' : 'apagado'}>
+              {g.porcentajes.propios ? t.pctDeContrato : t.pctGenerales}
+            </Insignia>
+          </div>
+          <dl className="gz-datos">
+            <dt>{t.pctSusEquipo}</dt>
+            <dd>{t.pctN(g.porcentajes.equipo)}</dd>
+            <dt>{t.pctSusSaldo}</dt>
+            <dd>{t.pctN(g.porcentajes.saldo)}</dd>
+            <dt>{t.pctSusComercios}</dt>
+            <dd>{t.pctN(g.porcentajes.restaurantes)}</dd>
+          </dl>
+          {abierto === 'pct' ? (
+            <EditarSusPorcentajes
+              g={g}
+              t={t}
+              idioma={idioma}
+              alCerrar={() => setAbierto(null)}
+              alGuardar={(texto) => {
+                setAviso({ ok: true, texto });
+                setAbierto(null);
+                alCambiar();
+              }}
+            />
+          ) : puedePct && abierto === null ? (
+            <button
+              type="button"
+              className="boton secundario chico"
+              onClick={() => setAbierto('pct')}
+              data-testid={`editar-pct-${g.id}`}
+            >
+              {t.editarPct}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+
       {g.equipo ? (
         <section className="gz-bloque">
           <h4>{t.equipo}</h4>
@@ -653,6 +742,12 @@ function TarjetaGerente({
             <dl key={l.moneda} className="gz-datos">
               <dt>{t.deEquipo(l.pctEquipo)}</dt>
               <dd>{monto(l.montoEquipo, l.moneda, idioma)}</dd>
+              {l.montoComercios ? (
+                <>
+                  <dt>{t.deComercios(l.pctComercios ?? 0)}</dt>
+                  <dd>{monto(l.montoComercios, l.moneda, idioma)}</dd>
+                </>
+              ) : null}
               <dt>{t.total}</dt>
               <dd>
                 <strong>{monto(l.total, l.moneda, idioma)}</strong>
@@ -777,6 +872,118 @@ function TarjetaGerente({
         </>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * C-PORCENTAJE-POR-GERENTE: el equipo carga los porcentajes del contrato de UN Gerente. Vacío = rige el
+ * general. Pide confirmación y queda en la auditoría (lo anota el servidor).
+ */
+function EditarSusPorcentajes({
+  g,
+  t,
+  idioma,
+  alCerrar,
+  alGuardar,
+}: {
+  g: Gerente;
+  t: Textos;
+  idioma: Idioma;
+  alCerrar: () => void;
+  alGuardar: (texto: string) => void;
+}) {
+  const inicial = (n: number | undefined) => (g.porcentajes?.propios ? String(n ?? '') : '');
+  const [equipo, setEquipo] = useState(inicial(g.porcentajes?.equipo));
+  const [saldo, setSaldo] = useState(inicial(g.porcentajes?.saldo));
+  const [comercios, setComercios] = useState(inicial(g.porcentajes?.restaurantes));
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const valor = (x: string) => (x.trim() === '' ? null : Number(x));
+  const valores = [equipo, saldo, comercios].map(valor);
+  const validos = valores.every((n) => n === null || (Number.isInteger(n) && n >= 0 && n <= 100));
+  async function enviar(cuerpo: Record<string, number | null>, pregunta: string, ok: string) {
+    if (!window.confirm(pregunta)) return;
+    setEnviando(true);
+    setError('');
+    try {
+      await pedir(
+        'PUT',
+        `/datos/admin/gerentes-zona/${encodeURIComponent(g.id)}/porcentajes`,
+        cuerpo,
+      );
+      alGuardar(ok);
+    } catch (e) {
+      setError(errorGerente(e, idioma));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  const guardar = () => {
+    if (!validos) {
+      setError(t.pctFuera100);
+      return;
+    }
+    const [e, s, c] = valores;
+    void enviar(
+      { equipo: e ?? null, saldo: s ?? null, restaurantes: c ?? null },
+      t.confirmarSusPct(g.nombre),
+      t.susPctGuardados,
+    );
+  };
+  const campo = (etiqueta: string, v: string, cambiar: (x: string) => void, id: string) => (
+    <label className="gz-pct">
+      <span>{etiqueta}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={100}
+        step={1}
+        value={v}
+        placeholder={t.pctVacio}
+        onChange={(e) => cambiar(e.target.value)}
+        data-testid={id}
+      />
+    </label>
+  );
+  return (
+    <div className="gz-bloque">
+      <p className="pista">{t.editarPctAyuda}</p>
+      <div className="gz-pcts">
+        {campo(t.pctSusEquipo, equipo, setEquipo, 'pct-propio-equipo')}
+        {campo(t.pctSusSaldo, saldo, setSaldo, 'pct-propio-saldo')}
+        {campo(t.pctSusComercios, comercios, setComercios, 'pct-propio-comercios')}
+      </div>
+      {error ? (
+        <p role="alert" className="error-general">
+          {error}
+        </p>
+      ) : null}
+      <div className="gz-acciones">
+        <button type="button" className="boton" disabled={enviando} onClick={guardar}>
+          {t.guardarSusPct}
+        </button>
+        {g.porcentajes?.propios ? (
+          <button
+            type="button"
+            className="boton secundario"
+            disabled={enviando}
+            onClick={() =>
+              void enviar(
+                { equipo: null, saldo: null, restaurantes: null },
+                t.confirmarGenerales(g.nombre),
+                t.susPctGuardados,
+              )
+            }
+          >
+            {t.volverGenerales}
+          </button>
+        ) : null}
+        <button type="button" className="boton secundario" onClick={alCerrar}>
+          {t.cancelar}
+        </button>
+      </div>
+    </div>
   );
 }
 

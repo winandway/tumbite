@@ -6793,6 +6793,10 @@ CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
   monto_equipo INTEGER NOT NULL DEFAULT 0,
   total INTEGER NOT NULL DEFAULT 0,
   estado TEXT NOT NULL DEFAULT 'por_pagar' CHECK (estado IN ('por_pagar', 'pagada')),
+  -- C-PORCENTAJE-POR-GERENTE: lo que Divoox cobró a los comercios de su equipo, su % y su parte.
+  comision_comercios INTEGER NOT NULL DEFAULT 0,
+  pct_comercios INTEGER NOT NULL DEFAULT 0,
+  monto_comercios INTEGER NOT NULL DEFAULT 0,
   pagada_en TEXT,
   pagada_por TEXT,
   referencia_pago TEXT,
@@ -6800,6 +6804,17 @@ CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
   UNIQUE (gerente_id, semana, moneda)
 );
 CREATE INDEX IF NOT EXISTS gerente_liquidaciones_estado ON gerente_liquidaciones(estado, semana);
+-- C-PORCENTAJE-POR-GERENTE (9 dic 2026, Richard por Gerencia: «lo firmado manda»): los porcentajes
+-- propios de un Gerente de Zona, los de su contrato. NULL = rige el general (la clave
+-- `gerentes:porcentajes` o los de fábrica). Uno por persona: lo sigue aunque cambie de zona.
+CREATE TABLE IF NOT EXISTS gerente_porcentajes (
+  usuario_id TEXT PRIMARY KEY,
+  equipo INTEGER CHECK (equipo IS NULL OR (equipo >= 0 AND equipo <= 100)),
+  saldo INTEGER CHECK (saldo IS NULL OR (saldo >= 0 AND saldo <= 100)),
+  restaurantes INTEGER CHECK (restaurantes IS NULL OR (restaurantes >= 0 AND restaurantes <= 100)),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- C-GERENTE-ZONA-RELLENO: los equipos de gerente de hoy (equipo activo con fila en `lineas`) entran
 -- como Gerente de Zona desde el día de su equipo. INSERT OR IGNORE y solo equipos sin cargo anotado:
 -- un cargo quitado no vuelve, y si la zona o la persona ya tienen cargo activo no se pisa.

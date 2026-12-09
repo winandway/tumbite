@@ -48,6 +48,10 @@ export type LiquidacionGerente = {
   pctEquipo: number;
   montoSaldo: number;
   montoEquipo: number;
+  /** C-PORCENTAJE-POR-GERENTE: lo que Divoox cobró a los comercios de su equipo, su % y su parte. */
+  comisionComercios: number;
+  pctComercios: number;
+  montoComercios: number;
   total: number;
 };
 
@@ -76,6 +80,46 @@ export function textoAcuerdoGerente(
 /** El % del equipo según el cargo. */
 export const pctEquipoDe = (p: PorcentajesGerente, cargo: CargoGerente) =>
   p.equipo + (cargo === 'director' ? p.extraDirector : 0);
+
+/**
+ * C-PORCENTAJE-POR-GERENTE (9 dic 2026, Richard por Gerencia: «lo firmado manda») — todos los países.
+ * Los porcentajes propios de un Gerente, los de su contrato. `null` = rige el general (la clave
+ * `gerentes:porcentajes` o los de fábrica), así a los demás no les cambia nada.
+ */
+export type PorcentajesPropiosGerente = {
+  /** % de lo que Divoox gana con los conductores de su equipo (ya es el total: no suma el extra de Director). */
+  equipo: number | null;
+  /** % del saldo que vende en su caja (0 = no gana aparte por vender saldo). */
+  saldo: number | null;
+  /** % de lo que Divoox cobra a los comercios de su equipo. */
+  restaurantes: number | null;
+};
+
+/** De fábrica nadie gana por los comercios de su equipo: solo quien lo tiene en su contrato. */
+export const PCT_COMERCIOS_FABRICA = 0;
+
+/** Los porcentajes que rigen para UN Gerente, y si son los suyos propios. */
+export type PorcentajesDeGerente = {
+  equipo: number;
+  saldo: number;
+  restaurantes: number;
+  propios: boolean;
+};
+
+export function porcentajesDeGerente(
+  general: PorcentajesGerente,
+  cargo: CargoGerente,
+  propios: PorcentajesPropiosGerente | null | undefined,
+): PorcentajesDeGerente {
+  return {
+    equipo: propios?.equipo ?? pctEquipoDe(general, cargo),
+    saldo: propios?.saldo ?? general.saldo,
+    restaurantes: propios?.restaurantes ?? PCT_COMERCIOS_FABRICA,
+    propios: Boolean(
+      propios && (propios.equipo != null || propios.saldo != null || propios.restaurantes != null),
+    ),
+  };
+}
 
 /** Lo que le toca de un monto (centavos), redondeado hacia abajo: nunca se paga de más. */
 export const parteDe = (monto: number, pct: number) => Math.floor((monto * pct) / 100);
