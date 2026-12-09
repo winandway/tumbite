@@ -1,6 +1,7 @@
 import {
   Activity,
   RadioTower,
+  UserX,
   BellRing,
   Flag,
   BadgePercent,
@@ -112,6 +113,8 @@ export const ICONOS_MENU = {
   live: Activity,
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora.
   'city-operations': RadioTower,
+  // C-CUENTAS-TRABADAS: los conductores que pueden trabajar y no trabajan.
+  'stuck-accounts': UserX,
   approvals: ClipboardCheck,
   rides: Navigation,
   // C-MENU-POR-USO: abre y cierra países y servicios (antes «Moto · Abrir y aprobar»).
@@ -342,6 +345,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       // C-OPERACION-CIUDAD (6 dic 2026, Richard por Gerencia, apertura de Guayana): la flota de una
       // ciudad ahora, quién recibe avisos y los pedidos de hoy. Se mira varias veces al día.
       'city-operations',
+      // C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Fabián en Guayana): quién puede trabajar y no
+      // trabaja. Va junto a la flota de la ciudad: se revisa varias veces al día.
+      'stuck-accounts',
       // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): cada zona ahora, con su semáforo y su prueba.
       'live',
       'orders',

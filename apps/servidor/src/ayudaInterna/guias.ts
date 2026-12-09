@@ -23,10 +23,12 @@ import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
+import { tabuladorSectores } from './tabuladorSectores';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
 import { operacionCiudad } from './operacionCiudad';
+import { cuentasTrabadas } from './cuentasTrabadas';
 import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
@@ -4156,6 +4158,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(enVivo),
         // C-OPERACION-CIUDAD: la flota de una ciudad ahora y quién no recibe avisos.
         de(operacionCiudad),
+        // C-CUENTAS-TRABADAS: quién puede trabajar y no trabaja, con el motivo y su arreglo.
+        de(cuentasTrabadas),
       ],
     },
     {
@@ -4173,6 +4177,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(quienPagaViajes),
         // Lugares propios de tu ciudad (Viajes · Emergencias y tarifas).
         de(lugaresCiudad),
+        // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
+        de(tabuladorSectores),
         // Medir lugares en la calle con Driver (C-ESTOY-AQUI).
         de(medirLugares),
         de(comidaQuienPaga),

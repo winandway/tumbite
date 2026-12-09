@@ -29,6 +29,7 @@ import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
+import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 
 /**
@@ -685,11 +686,19 @@ export async function repartirOperaciones(
   db: D1Database,
   hacer: typeof fetch = fetch,
 ) {
-  await db
+  const { results: vencieron } = await db
     .prepare(
-      "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now') WHERE estado = 'ofrecida' AND expira_en <= datetime('now')",
+      "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now') WHERE estado = 'ofrecida' AND expira_en <= datetime('now') RETURNING conductor_id",
     )
-    .run();
+    .all<{ conductor_id: string }>();
+  // C-OFERTAS-SIN-RESPUESTA: con 3 ofertas seguidas vencidas sin respuesta, desconectado y avisado
+  // (su app no suena o no está mirando). Nunca frena el reparto.
+  if (vencieron.length)
+    await desconectarSinRespuesta(
+      env,
+      db,
+      vencieron.map((v) => v.conductor_id),
+    ).catch((e: unknown) => console.error('sin respuesta: desconectar', String(e)));
   // C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): la falta de ubicación NUNCA quita un viaje
   // aceptado (antes, a los 5 minutos, volvía a «buscando»). Solo cambia de conductor si él lo suelta o
   // si el pasajero cancela o pide otro. A los 3 minutos sin ubicación, UN aviso informativo al

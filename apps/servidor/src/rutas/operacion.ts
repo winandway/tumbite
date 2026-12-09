@@ -78,6 +78,7 @@ import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
 import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
+import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
 import {
@@ -2340,12 +2341,19 @@ async function agrupablesPara(db: D1Database, pedidoId: string): Promise<Libre[]
 }
 
 export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> {
-  await db
+  const { results: vencieron } = await db
     .prepare(
-      `UPDATE ofertas SET estado = 'vencida' WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?)`,
+      `UPDATE ofertas SET estado = 'vencida' WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?) RETURNING repartidor_id`,
     )
     .bind(`-${SEGUNDOS_OFERTA} seconds`)
-    .run();
+    .all<{ repartidor_id: string }>();
+  // C-OFERTAS-SIN-RESPUESTA: la misma regla con los pedidos de comida.
+  if (vencieron.length)
+    await desconectarSinRespuesta(
+      env,
+      db,
+      vencieron.map((v) => v.repartidor_id),
+    ).catch((e: unknown) => console.error('sin respuesta: desconectar (comida)', String(e)));
   const { results: pendientes } = await db
     .prepare(
       `SELECT p.id, p.zona_id, p.pago_repartidor, p.moneda, p.estado, p.aceptado_en, p.tiempo_prep_min, r.lat, r.lng, r.geohash,
@@ -3745,6 +3753,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       if (r.error === 'sin_credenciales') return;
       if (r.error) throw new Error(r.error);
       await activadosSinWhatsapp(env, db);
+    },
+  },
+  // C-CUENTAS-TRABADAS: el canario de cada hora. Guarda quién puede trabajar y no trabaja de verdad
+  // (con el motivo y desde cuándo), cierra lo resuelto y avisa de lo nuevo: una alerta por conductor
+  // y día. Escribe solo lo que cambió.
+  {
+    nombre: 'cuentas_trabadas',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 200,
+    correr: async (env, db) => {
+      const { revisarCuentasTrabadas } = await import('../cuentasTrabadas');
+      return revisarCuentasTrabadas(env, db);
     },
   },
   // C-SIN-CIUDAD-NO-EXISTE: le da su ciudad, UNA vez por base y de a 25 por hora, a cada cuenta que

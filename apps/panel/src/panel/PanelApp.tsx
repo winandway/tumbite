@@ -2,6 +2,7 @@ import { PuertaCiudad } from './PuertaCiudad';
 import { PuertaCelular } from './PuertaCelular';
 import { EnVivo } from './EnVivo';
 import { OperacionCiudad } from './OperacionCiudad';
+import { CuentasTrabadas } from './CuentasTrabadas';
 import { RUTAS_RESUMEN, borrarGuardados, esPortadaPanel, fijarDueno, precargar } from './precarga';
 import { AvisosWebPanel, darDeBajaAlSalir } from './AvisosWebPanel';
 import { Flota } from './Flota';
@@ -261,6 +262,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/live') return <EnVivo idioma={idioma} />;
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora.
   if (sub === '/city-operations') return <OperacionCiudad idioma={idioma} />;
+  // C-CUENTAS-TRABADAS: quién puede trabajar y no trabaja, con el motivo y su arreglo.
+  if (sub === '/stuck-accounts') return <CuentasTrabadas base={base} idioma={idioma} />;
   if (sub === '/reports') return <SuperInformes idioma={idioma} />;
   // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
   if (sub === '/campaign') return <SuperCampana base={base} idioma={idioma} />;

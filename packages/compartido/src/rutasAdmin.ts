@@ -27,6 +27,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/en-vivo': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
   'GET /admin/operacion-ciudad': 'monitoreo.ver',
+  // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
+  // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
+  'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
+  'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
+  'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -80,6 +86,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
+  // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad, importar y calibrar la tarifa.
+  'GET /admin/tabulador/sectores': 'viajes.ver',
+  'POST /admin/tabulador/sectores/vista': 'viajes.aprobar_tabulador',
+  'PUT /admin/tabulador/sectores': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/calibrar': 'viajes.aprobar_tabulador',
   'GET /admin/cancelaciones-viaje': 'viajes.ver',
   'PUT /admin/cancelaciones-viaje/reglas': 'viajes.configurar',
   'POST /admin/tabulador/propuestas': 'viajes.aprobar_tabulador',
@@ -744,6 +755,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
+  'GET /admin/cuentas-trabadas': CONSULTA,
+  'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
+  'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
+  'POST /admin/repartidores/:id/trabada/cerrar-viaje': ficha('repartidor'),
   'GET /admin/piloto/clientes': CONSULTA,
   'GET /admin/piloto/tablero': CONSULTA,
   'POST /admin/saldo-clientes/piloto': CONSULTA,
@@ -787,6 +802,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
   'GET /admin/tabulador': CONFIG,
+  // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
+  'GET /admin/tabulador/sectores': CONFIG,
+  'POST /admin/tabulador/sectores/vista': CONFIG,
+  'PUT /admin/tabulador/sectores': CONFIG,
+  'POST /admin/tabulador/calibrar': CONFIG,
   'GET /admin/cancelaciones-viaje': CONFIG,
   'PUT /admin/cancelaciones-viaje/reglas': CONFIG,
   'POST /admin/tabulador/propuestas': CONFIG,

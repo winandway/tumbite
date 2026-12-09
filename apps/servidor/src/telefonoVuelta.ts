@@ -64,6 +64,13 @@ export const TOPE_CODIGOS_DIA = 300;
 /** Segundos de espera antes del envío número n+1 de una cuenta (el primero sale enseguida). */
 export const ESPERAS_REENVIO_S = [0, 60, 120, 300, 900] as const;
 /** C-SMS-GASTO: lo que cuesta un SMS por Twilio o LabsMobile para el presupuesto (Gerencia: 0,09 a 0,23). */
+/**
+ * C-TELEFONO-RESERVA-SEGUNDO (8 dic 2026): la reserva del cupo nunca mira menos de este rato hacia atrás.
+ * Con el primer código del día la espera es 0, y una ventana de un segundo dejaba pasar a la petición gemela
+ * que escribía en el segundo siguiente (dos SMS). Solo frena peticiones simultáneas: la siguiente legítima
+ * ya espera ESPERAS_REENVIO_S[1] (60 s).
+ */
+export const RESERVA_MINIMA_S = 30;
 export const COSTO_SMS_USD = 0.09;
 /** C-SMS-GASTO: el SMS por el proveedor local de Venezuela (mientras siga encendido). */
 export const COSTO_SMSMASIVO_USD = 0.045;
@@ -468,7 +475,7 @@ export async function mandarCodigo(
       MAX_ENVIOS_DIA,
       MAX_POR_NUMERO_DIA,
       MAX_POR_IP_DIA,
-      `-${respaldo ? 0 : Math.max(1, esperaS)} seconds`,
+      `-${respaldo ? 0 : Math.max(RESERVA_MINIMA_S, esperaS)} seconds`,
     )
     .run();
   if (!reserva.meta.changes)
