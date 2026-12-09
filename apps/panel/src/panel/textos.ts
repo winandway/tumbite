@@ -72,6 +72,8 @@ const es = {
     'signup-reminders': 'Recordatorios de registro',
     live: 'En vivo',
     'city-operations': 'Operación de ciudad',
+    // C-CUENTAS-TRABADAS: los que pueden trabajar y no trabajan.
+    'stuck-accounts': 'Cuentas trabadas',
     moderation: 'Reportes',
     orders: 'Pedidos en curso',
     franchises: 'Franquicias',
@@ -91,6 +93,8 @@ const es = {
     signups: 'Embudo de registro',
     // C-REGISTRO-TODO-EL-PAIS: cuántos esperan en cada ciudad sin zona abierta.
     'city-waitlist': 'Ciudades por abrir',
+    // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades con su penetración por municipio.
+    'cities-catalog': 'Ciudades y municipios',
     agents: 'Gerentes de Zona: saldo',
     'mobile-payouts': 'Retiros por pago móvil',
     referrals: 'Referidos y equipos',
@@ -197,6 +201,7 @@ const en: T = {
     'signup-reminders': 'Sign-up reminders',
     live: 'Live',
     'city-operations': 'City operations',
+    'stuck-accounts': 'Stuck accounts',
     moderation: 'Flagged content',
     orders: 'Live orders',
     franchises: 'Franchises',
@@ -214,6 +219,7 @@ const en: T = {
     campaign: 'Campaign',
     signups: 'Sign-up funnel',
     'city-waitlist': 'Cities to open',
+    'cities-catalog': 'Cities and municipalities',
     agents: 'Zone Managers: balance',
     'mobile-payouts': 'Mobile payment payouts',
     referrals: 'Referrals and teams',

@@ -169,6 +169,11 @@ export default defineConfig({
         'packages/compartido/src/promociones.ts': { lines: 90 },
         'packages/compartido/src/pesables.ts': { lines: 90, branches: 90, functions: 90 },
       },
+      // C-VERIFY-PARALELO (9 dic 2026): en la nube las pruebas corren en tandas («--shard»), cada una con
+      // DIVOOX_TANDA. Una tanda sola cubre una parte del código: ahí no se miden los umbrales ni se arma
+      // el informe; la tanda guarda su cobertura cruda y el trabajo «cobertura» las junta
+      // («--merge-reports --coverage», SIN DIVOOX_TANDA) y exige TODOS los umbrales de arriba sobre el total.
+      ...(process.env.DIVOOX_TANDA ? { reporter: [], thresholds: undefined } : {}),
     },
   },
 });

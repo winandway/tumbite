@@ -438,7 +438,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // puntos (`puntos_movimientos` y `puntos_auditoria`, una lectura por tabla y cuenta, por su índice).
       // +15 (8 dic 2026, C-CARGA): un servicio más en el catálogo (Carga) suma su fila en cada zona
       // y en el resumen de servicios que la ruta lee.
-      ['f1', 552 + 2 * objetosEsquema],
+      // +2 (8 dic 2026, C-CIUDADES-MUNICIPIOS): las marcas de las semillas de Aragua y Carabobo en
+      // `config`, que la ruta recorre (una fila cada una).
+      ['f1', 554 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).

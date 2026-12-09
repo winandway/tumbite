@@ -1,5 +1,6 @@
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
+import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
 import { saludTabuladorVigia } from './semillaTabuladorVigia';
 import { disparadoresPresentes } from './canarioLecturas';
 import { presupuestoVueltaPruebas, saludVueltasPruebas } from './vueltaPruebas';
@@ -73,6 +74,7 @@ import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
+import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -1074,6 +1076,8 @@ app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);
 // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la cuenta y la lista de espera por ciudad.
 app.route('/datos', lugarCuenta);
+// C-CIUDADES-MUNICIPIOS: el catálogo de ciudades, su penetración y la tabla del Gerente de Zona.
+app.route('/datos', ciudadesCatalogoRutas);
 app.route('/datos', activacion);
 app.route('/datos', negocioKyc);
 app.route('/datos', perfilTienda);
@@ -1159,6 +1163,8 @@ app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
 // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
 app.route('/datos', operacionCiudad);
+// C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
+app.route('/datos', cuentasTrabadasRutas);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);

@@ -27,6 +27,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/en-vivo': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
   'GET /admin/operacion-ciudad': 'monitoreo.ver',
+  // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
+  // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
+  'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
+  'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
+  'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -551,6 +557,13 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CIUDAD-PILOTO: qué ciudades están en modo piloto (lista corta) y encenderlo o apagarlo.
   'GET /admin/ciudades/piloto': LIBRE,
   'PUT /admin/viajes/ciudades/:id/piloto': 'viajes.configurar',
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades con su penetración (números, sin personas) y su
+  // carga (importar el JSON, agregar, editar y quitar una ciudad).
+  'GET /admin/ciudades-catalogo': 'monitoreo.ver',
+  'POST /admin/ciudades-catalogo/importar': 'config.editar',
+  'POST /admin/ciudades-catalogo': 'config.editar',
+  'PUT /admin/ciudades-catalogo/:id': 'config.editar',
+  'DELETE /admin/ciudades-catalogo/:id': 'config.editar',
   'PUT /admin/zonas': 'config.editar',
   'PATCH /admin/zonas/:id': 'config.editar',
   'GET /admin/zonas/:id/areas': 'config.ver',
@@ -742,6 +755,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
+  'GET /admin/cuentas-trabadas': CONSULTA,
+  'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
+  'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
+  'POST /admin/repartidores/:id/trabada/cerrar-viaje': ficha('repartidor'),
   'GET /admin/piloto/clientes': CONSULTA,
   'GET /admin/piloto/tablero': CONSULTA,
   'POST /admin/saldo-clientes/piloto': CONSULTA,
@@ -1183,6 +1200,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/ciudades': PROPIO,
   'GET /admin/ciudades/piloto': PROPIO,
   'PUT /admin/viajes/ciudades/:id/piloto': CONFIG,
+  // C-CIUDADES-MUNICIPIOS: la tabla filtra por los países y zonas de quien mira (en la consulta); la
+  // carga del catálogo es configuración (sin personas) y exige alcance total por dentro.
+  'GET /admin/ciudades-catalogo': CONSULTA,
+  'POST /admin/ciudades-catalogo/importar': CONFIG,
+  'POST /admin/ciudades-catalogo': CONFIG,
+  'PUT /admin/ciudades-catalogo/:id': CONFIG,
+  'DELETE /admin/ciudades-catalogo/:id': CONFIG,
   'PUT /admin/zonas': CONFIG,
   'PATCH /admin/zonas/:id': CONFIG,
   'GET /admin/zonas/:id/areas': CONFIG,

@@ -6,6 +6,7 @@ web-build/
 out-deploy/
 .dist-worker/
 coverage/
+.vitest/
 playwright-report/
 test-results/
 *.tsbuildinfo

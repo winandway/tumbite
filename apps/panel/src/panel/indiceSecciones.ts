@@ -51,6 +51,28 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
     en: ['city operations', 'fleet', 'online drivers', 'notifications', 'campaign', 'call driver'],
   },
+  // C-CUENTAS-TRABADAS
+  'stuck-accounts': {
+    es: [
+      'cuentas trabadas',
+      'cuenta colgada',
+      'conductor trabado',
+      'no recibe viajes',
+      'no le llegan ofertas',
+      'ofertas vencidas',
+      'viaje trabado',
+      'sin avisos',
+      'nunca se conectó',
+    ],
+    en: [
+      'stuck accounts',
+      'stuck driver',
+      'not getting trips',
+      'missed requests',
+      'stuck trip',
+      'never online',
+    ],
+  },
   live: {
     es: [
       'en vivo',
@@ -268,6 +290,22 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
       'municipio',
     ],
     en: ['waitlist by city', 'waiting', 'cities', 'where to open', 'no zone', 'state', 'county'],
+  },
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades y su penetración.
+  'cities-catalog': {
+    es: [
+      'ciudades',
+      'municipios',
+      'municipio',
+      'habitantes',
+      'penetración',
+      'población',
+      'aragua',
+      'carabobo',
+      'importar ciudades',
+      'catálogo de ciudades',
+    ],
+    en: ['cities', 'municipalities', 'population', 'penetration', 'import cities', 'city catalog'],
   },
   'driver-balance': {
     es: ['saldo', 'recargas', 'recargar', 'billetera', 'ganancias de conductores', 'prepago'],

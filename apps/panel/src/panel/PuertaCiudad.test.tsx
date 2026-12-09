@@ -74,8 +74,54 @@ describe('C-SIN-CIUDAD-NO-EXISTE · la puerta de la ciudad en el panel web', () 
     expect(await screen.findByText('Mi panel')).toBeTruthy();
   });
 
-  it('con ciudad (aunque sin lugar escrito) pasa directo', async () => {
+  it('con zona pero sin su lugar ve la pregunta SUAVE: «Ahora no» deja pasar y no se repite (C-CIUDADES-MUNICIPIOS)', async () => {
+    window.localStorage.clear();
     servidor(false);
+    const { unmount } = render(
+      <PuertaCiudad activa negocio idioma="es">
+        <p>Mi panel</p>
+      </PuertaCiudad>,
+    );
+    expect(await screen.findByText('¿En qué ciudad y municipio está tu negocio?')).toBeTruthy();
+    await userEvent.click(screen.getByTestId('puerta-ciudad-ahora-no'));
+    expect(await screen.findByText('Mi panel')).toBeTruthy();
+    unmount();
+    render(
+      <PuertaCiudad activa negocio idioma="es">
+        <p>Mi panel</p>
+      </PuertaCiudad>,
+    );
+    await waitFor(() => expect(screen.getByText('Mi panel')).toBeTruthy());
+    expect(screen.queryByTestId('puerta-ciudad')).toBeNull();
+  });
+
+  it('la cuenta SIN ciudad no tiene «Ahora no»: elegirla sigue siendo obligatorio', async () => {
+    window.localStorage.clear();
+    servidor(true);
+    render(
+      <PuertaCiudad activa negocio={false} idioma="es">
+        <p>Mi panel</p>
+      </PuertaCiudad>,
+    );
+    expect(await screen.findByTestId('puerta-ciudad')).toBeTruthy();
+    expect(screen.queryByTestId('puerta-ciudad-ahora-no')).toBeNull();
+  });
+
+  it('con su lugar ya elegido pasa directo', async () => {
+    window.localStorage.clear();
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(
+          JSON.stringify({
+            lugar: { pais: 'VE', estado: 'G', municipio: 'Valencia', ciudad: 'Valencia' },
+            zona: { id: 'z', nombre: 'Z' },
+            enEspera: false,
+            falta: false,
+          }),
+          { status: 200 },
+        ),
+    );
     render(
       <PuertaCiudad activa negocio idioma="es">
         <p>Mi panel</p>

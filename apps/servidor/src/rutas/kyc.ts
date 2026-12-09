@@ -20,6 +20,7 @@ import { guardarFoto } from '../fotoLimpia';
 import { abrirZonasDeConductores } from '../zonasAutomaticas';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { avisarVerificacionLista } from '../avisoVerificacion';
+import { condicionCiudadCatalogo } from './ciudadesCatalogo';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -599,6 +600,31 @@ kyc.get('/admin/kyc/marca', async (c) => {
   });
 });
 
+/**
+ * C-CIUDADES-MUNICIPIOS (8 dic 2026): el filtro «dónde vive» de Verificaciones. Con una ciudad del
+ * catálogo, las cuentas de esa ciudad con la MISMA regla de la tabla de penetración (su municipio); con
+ * solo el estado, las de ese estado. Un valor raro no filtra (nunca rompe la bandeja).
+ */
+export async function condicionLugarBandeja(
+  db: D1Database,
+  pais: string | undefined,
+  estado: string | undefined,
+  ciudad: string | undefined,
+): Promise<{ sql: string; valores: unknown[] } | undefined> {
+  const id = (ciudad ?? '').trim();
+  if (id && id.length <= 120) {
+    const r = await condicionCiudadCatalogo(db, id);
+    if (r) return r;
+  }
+  const e = (estado ?? '').trim().toUpperCase();
+  if (!/^[A-Z]{1,3}$/.test(e)) return undefined;
+  const p = (pais ?? 'VE').trim().toUpperCase();
+  return {
+    sql: 'u.lugar_pais = ? AND u.lugar_estado = ?',
+    valores: [/^[A-Z]{2}$/.test(p) ? p : 'VE', e],
+  };
+}
+
 kyc.get('/admin/kyc', async (c) => {
   exigir(c, 'admin');
   const zona = c.req.query('zona') ?? '';
@@ -611,6 +637,13 @@ kyc.get('/admin/kyc', async (c) => {
     tipo: leerTipoBandeja(c.req.query('tipo')),
     // C-PERMISOS-FINOS: las verificaciones de las personas de su alcance (también los totales).
     alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'k.usuario_id'),
+    // C-CIUDADES-MUNICIPIOS: dónde vive (estado; ciudad y municipio del catálogo de ciudades).
+    lugar: await condicionLugarBandeja(
+      base(c),
+      c.req.query('lugarPais'),
+      c.req.query('lugarEstado'),
+      c.req.query('ciudad'),
+    ),
   };
   const despues = (c.req.query('despues') ?? '').slice(0, 120);
   const db = base(c);

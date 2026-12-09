@@ -1,0 +1,128 @@
+[
+  {
+    "estado": "Aragua",
+    "ciudad": "Maracay",
+    "municipio": "Girardot",
+    "habitantes_estimados": 475000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "El Limón",
+    "municipio": "Mario Briceño Iragorry",
+    "habitantes_estimados": 117500,
+    "prioridad": 1
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Turmero",
+    "municipio": "Santiago Mariño",
+    "habitantes_estimados": 250000,
+    "prioridad": 1
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Santa Rita",
+    "municipio": "Francisco Linares Alcántara",
+    "habitantes_estimados": 147500,
+    "prioridad": 1
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Palo Negro",
+    "municipio": "Libertador",
+    "habitantes_estimados": 137500,
+    "prioridad": 1
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "La Victoria",
+    "municipio": "José Félix Ribas",
+    "habitantes_estimados": 170000,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Cagua",
+    "municipio": "Sucre",
+    "habitantes_estimados": 137500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Santa Cruz",
+    "municipio": "José Ángel Lamas",
+    "habitantes_estimados": 42500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Villa de Cura",
+    "municipio": "Zamora",
+    "habitantes_estimados": 167500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "San Mateo",
+    "municipio": "Bolívar",
+    "habitantes_estimados": 47500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Las Tejerías",
+    "municipio": "Santos Michelena",
+    "habitantes_estimados": 47500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "El Consejo",
+    "municipio": "Revenga",
+    "habitantes_estimados": 57500,
+    "prioridad": 2
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "La Colonia Tovar",
+    "municipio": "Tovar",
+    "habitantes_estimados": 22500,
+    "prioridad": 3
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Ocumare de la Costa",
+    "municipio": "Costa de Oro",
+    "habitantes_estimados": 17500,
+    "prioridad": 3
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "San Casimiro",
+    "municipio": "San Casimiro",
+    "habitantes_estimados": 32500,
+    "prioridad": 3
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "San Sebastián de los Reyes",
+    "municipio": "San Sebastián",
+    "habitantes_estimados": 27500,
+    "prioridad": 3
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Camatagua",
+    "municipio": "Camatagua",
+    "habitantes_estimados": 22500,
+    "prioridad": 3
+  },
+  {
+    "estado": "Aragua",
+    "ciudad": "Barbacoas",
+    "municipio": "Urdaneta",
+    "habitantes_estimados": 27500,
+    "prioridad": 3
+  }
+]

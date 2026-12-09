@@ -109,7 +109,8 @@ export const T_EXTRA = {
     lat: 'Latitude (for “Zone Managers near you”)',
     lng: 'Longitude',
     nombrarBoton: 'Name',
-    nombrado: (n: string) => `${n} now sells balance as Zone Manager. They sign in with their phone.`,
+    nombrado: (n: string) =>
+      `${n} now sells balance as Zone Manager. They sign in with their phone.`,
     caja: 'Zone Manager register',
     hoy: 'Today',
     semana: 'This week',
