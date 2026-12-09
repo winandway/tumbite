@@ -2954,6 +2954,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
     'You’re not at the pickup point yet. Get closer and try again.',
   ],
+  [
+    'Estás lejos del punto de recogida. Vuelve a donde te espera tu pasajero para iniciar el viaje.',
+    'You’re far from the pickup point. Go back to where your rider is waiting to start the ride.',
+  ],
   ['¿El pasajero se bajó antes del destino?', 'Did the rider get off before the drop-off?'],
   [
     'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
