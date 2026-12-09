@@ -33,4 +33,12 @@ describe('C-PIN-MATA-MAPA en la app del pasajero', () => {
     expect(textos.match(/pinLejosAyuda:/g)).toHaveLength(2);
     expect(textos.match(/recogidaRealTexto:/g)).toHaveLength(2);
   });
+
+  // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): con el conductor en el punto, la cuenta regresiva.
+  it('con el conductor en el punto se ve la cuenta regresiva de la espera', () => {
+    expect(pantalla).toContain("viaje.espera && viaje.estado === 'conductor_llego'");
+    expect(pantalla).toContain('testID="viaje-espera-reloj"');
+    expect(textos.match(/esperaGratisQueda:/g)).toHaveLength(2);
+    expect(textos.match(/esperaCobrando:/g)).toHaveLength(2);
+  });
 });

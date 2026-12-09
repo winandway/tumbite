@@ -71,6 +71,8 @@ export type ViajePasajero = {
   pinRequerido?: boolean;
   /** C-PIN-MATA-MAPA: el precio desde donde está con su conductor, si espera su respuesta. */
   recogidaReal?: { totalActual: number; totalNuevo: number; distanciaM: number } | null;
+  /** C-LLEGUE-LEJOS: con el conductor en el punto, la espera (gratis y lo que cuesta cada minuto). */
+  espera?: { segundos: number; gratisS: number; porMinuto: number } | null;
   metodoPago: string;
   /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
   paraOtro?: { nombre: string; conCelular: boolean } | null;
@@ -160,6 +162,57 @@ const FINALES = new Set(['terminado', 'cancelado', 'sin_conductor', 'no_show']);
 const BUSCANDO = new Set(['buscando', 'pago_pendiente']);
 
 /** La barra de «buscando»: un tramo rojo del 36 % recorre la barra (quieta con «reducir movimiento»). */
+/** m:ss de una cuenta de segundos (nunca negativa). */
+const reloj = (s: number) => {
+  const n = Math.max(0, Math.floor(s));
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+};
+
+/**
+ * C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, como Uber y DiDi): con el conductor en el punto, la
+ * cuenta regresiva de la espera gratis; al terminar, cuánto lleva la espera que se cobra.
+ */
+function CuentaEspera({
+  espera,
+  t,
+  monto,
+}: {
+  espera: { segundos: number; gratisS: number; porMinuto: number };
+  t: (typeof TEXTOS_MOTO)['es'];
+  monto: (m: number) => string;
+}) {
+  const [desde] = useState(() => Date.now() - espera.segundos * 1000);
+  const [tic, setTic] = useState(() => Date.now());
+  useEffect(() => {
+    const r = setInterval(() => setTic(Date.now()), 1000);
+    return () => clearInterval(r);
+  }, []);
+  const esperando = Math.max(espera.segundos, Math.floor((tic - desde) / 1000));
+  const queda = espera.gratisS - esperando;
+  return (
+    <Tarjeta>
+      <View testID="viaje-espera" style={{ alignItems: 'center', gap: 4 }}>
+        <Text style={{ color: '#666B73', fontWeight: '700' }}>
+          {queda > 0 ? t.esperaGratisQueda : t.esperaCobrando}
+        </Text>
+        <Text
+          testID="viaje-espera-reloj"
+          style={{
+            fontSize: 32,
+            fontWeight: '700',
+            color: queda > 0 ? C.secundario : C.primario,
+          }}
+        >
+          {reloj(queda > 0 ? queda : -queda)}
+        </Text>
+        <Text style={{ color: '#666B73', textAlign: 'center', fontSize: 12 }}>
+          {espera.porMinuto > 0 ? t.esperaAyuda(monto(espera.porMinuto)) : t.esperaAyudaSinCosto}
+        </Text>
+      </View>
+    </Tarjeta>
+  );
+}
+
 function BarraBuscando() {
   const [ancho, setAncho] = useState(0);
   const [valor] = useState(() => new Animated.Value(0));
@@ -842,6 +895,9 @@ export function ViajeEnCurso({
             </>
           ) : null}
         </Tarjeta>
+      ) : null}
+      {viaje.espera && viaje.estado === 'conductor_llego' ? (
+        <CuentaEspera espera={viaje.espera} t={t} monto={monto} />
       ) : null}
       {viaje.recogidaReal && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
         // C-PIN-MATA-MAPA: el conductor está con el pasajero a más de 1 km del punto: el precio

@@ -91,6 +91,82 @@ export async function guardarInicioViaje(
 }
 
 /**
+ * C-LLEGUE-LEJOS (9 dic 2026, orden de Richard: a él le pasó en un carro; el GPS del pasajero lo
+ * ponía a unos 500 m metido en un monte y la app decía «No has llegado al punto»). Como Uber y DiDi,
+ * «Llegué» se puede tocar aunque el GPS diga que está lejos: la espera empieza a correr y el pasajero
+ * recibe su aviso con sonido. El candado contra el fraude: si «Llegué» se tocó a más de 300 m del
+ * punto (o sin ubicación reciente) y el viaje NO empieza con el PIN, el cobro por cancelación o por
+ * «no se presentó» no sale solo: queda en revisión del equipo. Con el PIN correcto, el viaje empieza
+ * y no pasa nada más.
+ */
+export const METROS_LLEGUE_LEJOS = 300;
+
+/** Dónde tocó «Llegué» el conductor (una fila por viaje; nunca frena el paso). */
+export async function guardarLlegada(
+  db: D1Database,
+  id: string,
+  l: {
+    lat: number | null;
+    lng: number | null;
+    distanciaM: number | null;
+    precisionM: number | null;
+  },
+) {
+  const lejos = l.distanciaM == null || l.distanciaM > METROS_LLEGUE_LEJOS;
+  await db
+    .prepare(
+      `INSERT INTO llegadas_viaje (operacion_id, lat, lng, distancia_m, precision_m, lejos)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+       ON CONFLICT(operacion_id) DO UPDATE SET lat = ?2, lng = ?3, distancia_m = ?4,
+         precision_m = ?5, lejos = ?6, actualizado_en = datetime('now')`,
+    )
+    .bind(
+      id,
+      l.lat,
+      l.lng,
+      l.distanciaM == null ? null : Math.round(l.distanciaM),
+      l.precisionM == null ? null : Math.round(l.precisionM),
+      lejos ? 1 : 0,
+    )
+    .run();
+  return lejos;
+}
+
+/**
+ * ¿El cobro de este viaje va a revisión? Sí, si «Llegué» se tocó lejos y el viaje no empezó con el
+ * PIN del pasajero. Devuelve la distancia (null = sin ubicación) o `undefined` si se cobra normal.
+ */
+export async function llegadaLejosSinPin(
+  db: D1Database,
+  id: string,
+): Promise<{ distanciaM: number | null } | undefined> {
+  const f = await db
+    .prepare(
+      `SELECT l.distancia_m, (SELECT i.con_pin FROM inicios_viaje i WHERE i.operacion_id = l.operacion_id) AS con_pin
+         FROM llegadas_viaje l WHERE l.operacion_id = ? AND l.lejos = 1`,
+    )
+    .bind(id)
+    .first<{ distancia_m: number | null; con_pin: number | null }>();
+  if (!f || Number(f.con_pin ?? 0) === 1) return undefined;
+  return { distanciaM: f.distancia_m };
+}
+
+/** Guarda el cobro que NO salió solo porque «Llegué» fue lejos: lo resuelve el equipo. */
+export async function cargoARevision(
+  db: D1Database,
+  id: string,
+  c: { motivo: 'cancelacion' | 'no_se_presento'; monto: number; moneda: string },
+) {
+  await db
+    .prepare(
+      `UPDATE llegadas_viaje SET cargo_motivo = ?2, cargo_monto = ?3, cargo_moneda = ?4,
+         cargo_estado = 'revision', actualizado_en = datetime('now') WHERE operacion_id = ?1`,
+    )
+    .bind(id, c.motivo, c.monto, c.moneda)
+    .run();
+}
+
+/**
  * Antes de empezar con PIN lejos del punto. Hasta 1 km: empieza con el precio de siempre. Más lejos:
  * calcula el precio desde el punto real con la tarifa COPIADA del viaje; si cambia, se lo propone al
  * pasajero y responde 409 al conductor hasta que lo acepte. Devuelve una nota para la alerta.

@@ -201,6 +201,12 @@ export const TEXTOS_MOTO = {
     codigoAyuda: 'Díselo a tu conductor cuando te recoja. No lo compartas por mensaje.',
     // C-PIN-MATA-MAPA (8 dic 2026): con tu PIN el conductor empieza aunque no lo dejen entrar.
     pinTitulo: 'Tu PIN para empezar el viaje',
+    // C-LLEGUE-LEJOS: la cuenta regresiva de la espera, con el conductor en el punto.
+    esperaGratisQueda: 'Tu conductor te espera · espera gratis',
+    esperaCobrando: 'Se está cobrando la espera',
+    esperaAyuda: (porMinuto: string) =>
+      `Cuando termine la espera gratis, cada minuto cuesta ${porMinuto}.`,
+    esperaAyudaSinCosto: 'Sal a encontrarte con tu conductor.',
     pinLejosAyuda:
       'Si no dejan entrar a tu conductor (universidad, residencia o conjunto), sal a la entrada y dale este PIN: con él empieza el viaje desde ahí.',
     estoyAfuera: 'Estoy afuera',
@@ -461,6 +467,10 @@ export const TEXTOS_MOTO = {
     codigoAyuda: 'Tell it to your driver at pickup. Don’t share it by message.',
     // C-PIN-MATA-MAPA (8 dic 2026).
     pinTitulo: 'Your PIN to start the ride',
+    esperaGratisQueda: 'Your driver is waiting · free wait',
+    esperaCobrando: 'Waiting time is being charged',
+    esperaAyuda: (porMinuto: string) => `After the free wait, each minute costs ${porMinuto}.`,
+    esperaAyudaSinCosto: 'Head out to meet your driver.',
     pinLejosAyuda:
       'If your driver can’t get in (campus, dorm or gated community), go to the entrance and give them this PIN: with it, the ride starts from there.',
     estoyAfuera: 'I’m outside',

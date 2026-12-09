@@ -15,13 +15,15 @@ const referencias = join(raiz, 'e2e', 'visual', 'referencias');
 const originales = join(raiz, 'docs', 'capturas', 'recorrido');
 const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
 mkdirSync(originales, { recursive: true });
+// La de Driver se corta por encima de lo que la nube tapa (el mapa y el deslizador animados salen como
+// un bloque de color en la referencia): en Docs se ve la tarjeta del PIN, el chat y el cobro.
 const PARES = [
-  ['cliente-pin-entrada', 'pin'],
-  ['cliente-recogida-real', 'precio'],
-  ['driver-pin-lejos', 'conductor'],
+  ['cliente-pin-entrada', 'pin', null],
+  ['cliente-recogida-real', 'precio', null],
+  ['driver-pin-lejos', 'conductor', [0, 0, 375, 540]],
 ];
 for (const idioma of ['es', 'en'])
-  for (const [referencia, nombre] of PARES) {
+  for (const [referencia, nombre, recorte] of PARES) {
     const desde = join(referencias, `${referencia}-chico-${idioma}.png`);
     if (!existsSync(desde)) throw new Error(`falta la referencia ${desde}`);
     const original = join(originales, `pin-mata-mapa-${nombre}-${idioma}.png`);
@@ -30,6 +32,7 @@ for (const idioma of ['es', 'en'])
       '-quiet',
       '-q',
       '82',
+      ...(recorte ? ['-crop', ...recorte.map(String)] : []),
       original,
       '-o',
       join(publicas, `recorrido-pin-mata-mapa-${nombre}-${idioma}.webp`),

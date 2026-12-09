@@ -15,7 +15,14 @@ import { CODIGO_PIN_PARA_INICIAR, CODIGO_PRECIO_PUNTO_REAL } from './pinMataMapa
 const ZONA = 'US-FL-MIAMI';
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Universidad, salón 12' };
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Residencia estudiantil' };
-const TARIFA = { base: 300, porKm: 120, porMinuto: 25, minimo: 800, porMinutoEspera: 50 };
+const TARIFA = {
+  base: 300,
+  porKm: 120,
+  porMinuto: 25,
+  minimo: 800,
+  porMinutoEspera: 50,
+  cargoNoSePresento: 200,
+};
 /** Unos 600 m al norte de la recogida (la entrada del campus). */
 const A_600_M = { lat: ORIGEN.lat + 0.0054, lng: ORIGEN.lng };
 /** Unos 2 km al sur (lejos del punto marcado, fuera del camino al destino). */
@@ -270,3 +277,78 @@ describe('C-PIN-MATA-MAPA: con el PIN del pasajero el mapa no bloquea', { timeou
     expect(raro.estado).toBe(400);
   });
 });
+
+/**
+ * C-LLEGUE-LEJOS (9 dic 2026, orden de Richard: a él le pasó en un carro; el GPS del pasajero lo
+ * ponía a unos 500 m metido en un monte y la app decía «No has llegado al punto»). «Llegué» se acepta
+ * lejos, el pasajero recibe su aviso y ve la cuenta regresiva. Candado contra el fraude: con «Llegué»
+ * lejos y sin PIN, el cobro por «no se presentó» no sale solo: queda en revisión.
+ */
+describe(
+  'C-LLEGUE-LEJOS: «Llegué» lejos del punto, con el cobro en revisión',
+  { timeout: 30_000 },
+  () => {
+    const deudas = async (e: Awaited<ReturnType<typeof ciudad>>) =>
+      (
+        await e.m.DB.prepare('SELECT COUNT(*) AS n FROM deudas_pasajero WHERE operacion_id = ?')
+          .bind(e.id)
+          .first<{ n: number }>()
+      )?.n;
+    const esperarDiezMinutos = (e: Awaited<ReturnType<typeof ciudad>>) =>
+      e.m.DB.prepare(
+        "UPDATE viajes SET llego_en = datetime('now', '-10 minutes') WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+
+    it('a 600 m del punto «Llegué» pasa; el pasajero recibe el aviso y ve la cuenta regresiva', async () => {
+      const e = await ciudad('carro');
+      await e.ir(A_600_M);
+      const r = await e.paso('llegue');
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      expect(await e.estado()).toBe('conductor_llego');
+      const v = (await e.m.llamar('GET', `/datos/viajes/${e.id}`, undefined, e.cliente.token)).datos
+        .viaje as { espera: { segundos: number; gratisS: number; porMinuto: number } | null };
+      expect(v.espera).toEqual({ segundos: expect.any(Number), gratisS: 300, porMinuto: 50 });
+      const aviso = await e.m.DB.prepare(
+        `SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ?
+          AND json_extract(datos_json, '$.paso') = 'llego'`,
+      )
+        .bind(e.cliente.id)
+        .first<{ titulo_es: string; cuerpo_es: string }>();
+      expect(aviso?.titulo_es).toBe('Tu conductor ya llegó');
+      expect(aviso?.cuerpo_es).toContain('se cobra la espera');
+    });
+
+    it('«Llegué» lejos y sin PIN: «no se presentó» no cobra solo, queda en revisión', async () => {
+      const e = await ciudad();
+      await e.ir(A_600_M);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      // Vuelve al punto (C-NO-SHOW-EN-EL-PUNTO) y espera de más: igual no se cobra solo.
+      await e.ir(ORIGEN);
+      await esperarDiezMinutos(e);
+      const r = await e.paso('no-se-presento');
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      expect(await deudas(e)).toBe(0);
+      const fila = await e.m.DB.prepare(
+        'SELECT cargo_estado, cargo_monto, cargo_motivo FROM llegadas_viaje WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{ cargo_estado: string; cargo_monto: number; cargo_motivo: string }>();
+      expect(fila).toEqual({
+        cargo_estado: 'revision',
+        cargo_monto: 200,
+        cargo_motivo: 'no_se_presento',
+      });
+    });
+
+    it('«Llegué» en el punto: «no se presentó» se cobra como siempre', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      await esperarDiezMinutos(e);
+      expect((await e.paso('no-se-presento')).estado).toBe(200);
+      expect(await deudas(e)).toBe(1);
+    });
+  },
+);

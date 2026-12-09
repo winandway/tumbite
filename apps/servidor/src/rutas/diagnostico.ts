@@ -1851,6 +1851,12 @@ diagnostico.post('/interno/diagnostico/f3/cerrar', async (c) => {
         `DELETE FROM inicios_viaje WHERE operacion_id >= 'zz-f3' AND operacion_id < 'zz-f4' AND operacion_id LIKE ?`,
       )
       .bind(like),
+    // C-LLEGUE-LEJOS: dónde tocó «Llegué» también cuelga de la operación.
+    db
+      .prepare(
+        `DELETE FROM llegadas_viaje WHERE operacion_id >= 'zz-f3' AND operacion_id < 'zz-f4' AND operacion_id LIKE ?`,
+      )
+      .bind(like),
     db
       .prepare(
         `DELETE FROM viajes WHERE operacion_id >= 'zz-f3' AND operacion_id < 'zz-f4' AND operacion_id LIKE ?`,
@@ -2667,6 +2673,7 @@ diagnostico.post('/interno/diagnostico/moto/limpiar', async (c) => {
     db.prepare(`DELETE FROM asignaciones_operacion WHERE operacion_id IN (${ops})`),
     db.prepare('DELETE FROM conductor_ocupacion WHERE conductor_id = ?').bind(conductor),
     db.prepare(`DELETE FROM inicios_viaje WHERE operacion_id IN (${ops})`),
+    db.prepare(`DELETE FROM llegadas_viaje WHERE operacion_id IN (${ops})`),
     db.prepare(`DELETE FROM viajes WHERE operacion_id IN (${ops})`),
     db.prepare('DELETE FROM cotizaciones_viaje WHERE cliente_id = ?').bind(cliente),
     db.prepare(`DELETE FROM operaciones WHERE cliente_id = ?`).bind(cliente),

@@ -383,6 +383,13 @@ export async function borrarCuenta(
           WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
+    // C-LLEGUE-LEJOS: dónde tocó «Llegué» el conductor (su posición; se guardan distancia y cobro).
+    db
+      .prepare(
+        `UPDATE llegadas_viaje SET lat = NULL, lng = NULL
+          WHERE operacion_id IN (SELECT id FROM operaciones WHERE conductor_id = ?)`,
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),

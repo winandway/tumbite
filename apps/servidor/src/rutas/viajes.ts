@@ -144,7 +144,10 @@ import { acreditarPuntos } from '../puntos';
 import {
   CODIGO_PIN_PARA_INICIAR,
   PIN_PARA_INICIAR,
+  cargoARevision,
   guardarInicioViaje,
+  guardarLlegada,
+  llegadaLejosSinPin,
   precioDesdePuntoReal,
 } from './pinMataMapa';
 
@@ -888,7 +891,26 @@ viajes.post(
         .first<{ lat: number; lng: number; precision_m: number | null }>();
     // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, viaje 7F6C43 de Guayana): «no se presentó» también exige
     // estar en el punto de recogida, como Uber; antes se marcaba a 1,4 km y al pasajero se le cobraba.
-    if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
+    // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): en un viaje de pasajeros «Llegué» se acepta
+    // aunque el GPS diga que está lejos (como Uber y DiDi). Queda guardado dónde lo tocó; si fue a más
+    // de 300 m y el viaje no empieza con el PIN, el cobro por espera o cancelación va a revisión.
+    let llegadaLejos: { distanciaM: number | null } | null = null;
+    if (
+      nombre === 'llegue' &&
+      op.estado === paso.desde &&
+      op.tipo_operacion === 'viaje_pasajero' &&
+      op.origen_lat != null
+    ) {
+      const yo = await ubicacionFresca();
+      const distanciaM = yo ? metrosEntre(yo, { lat: op.origen_lat, lng: op.origen_lng }) : null;
+      const lejos = await guardarLlegada(db, id, {
+        lat: yo?.lat ?? null,
+        lng: yo?.lng ?? null,
+        distanciaM,
+        precisionM: yo?.precision_m ?? null,
+      });
+      if (lejos) llegadaLejos = { distanciaM };
+    } else if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
       const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
       if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
@@ -1121,6 +1143,17 @@ viajes.post(
       }).catch((e: unknown) =>
         console.error('viajes: alerta de inicio fuera de la recogida', id, e),
       );
+    if (nombre === 'llegue' && llegadaLejos)
+      await alerta(db, {
+        tipo: 'llegue_fuera_recogida',
+        operacionId: id,
+        conductorId: u.id,
+        detalle: `«Llegué» marcado lejos de la recogida${
+          llegadaLejos.distanciaM != null
+            ? ` (a ${Math.round(llegadaLejos.distanciaM)} m)`
+            : ' (sin ubicación reciente)'
+        }. Si el viaje no empieza con el PIN, el cobro por espera o cancelación queda en revisión.`,
+      }).catch((e: unknown) => console.error('viajes: alerta de «Llegué» lejos', id, e));
     if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
       const totalFinal = await cerrarCuentaViaje(c, id, u.id);
@@ -1233,6 +1266,32 @@ viajes.post(
       .prepare("SELECT 1 AS t FROM cobros_viaje WHERE operacion_id = ? AND estado = 'autorizado'")
       .bind(id)
       .first<{ t: number }>();
+    // C-LLEGUE-LEJOS: si «Llegué» se tocó lejos y el viaje no empezó con el PIN, el cargo no sale
+    // solo: se calcula igual, queda en revisión del equipo y la tarjeta se suelta sin cobrar.
+    const enRevision = nombre === 'no-se-presento' ? await llegadaLejosSinPin(db, id) : undefined;
+    if (nombre === 'no-se-presento' && enRevision) {
+      const q = await db
+        .prepare(
+          `SELECT json_extract(q.tarifa_json, '$.cargoNoSePresento') AS cargo, q.moneda FROM viajes v
+             JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE v.operacion_id = ?`,
+        )
+        .bind(id)
+        .first<{ cargo: number | null; moneda: string | null }>();
+      const monto = Math.max(0, Number(q?.cargo ?? 0));
+      if (tarjeta) await soltarCobroViaje(c.env, db, id, 0);
+      if (monto > 0 && q?.moneda) {
+        await cargoARevision(db, id, { motivo: 'no_se_presento', monto, moneda: q.moneda });
+        await alerta(db, {
+          tipo: 'cargo_en_revision',
+          operacionId: id,
+          conductorId: u.id,
+          detalle: `«No se presentó» con «Llegué» marcado lejos${
+            enRevision.distanciaM != null ? ` (a ${enRevision.distanciaM} m)` : ''
+          }: el cargo de ${monto} ${q.moneda} (centavos) no se cobró solo; queda en revisión.`,
+        }).catch((e: unknown) => console.error('viajes: alerta de cargo en revisión', id, e));
+      }
+      return c.json({ ok: true, estado: paso.hacia, cargoEnRevision: true });
+    }
     if (nombre === 'no-se-presento' && tarjeta) {
       const q = await db
         .prepare(
@@ -1614,8 +1673,13 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   let espera = 0;
   try {
     const tarifa = esquemaTarifaViaje.parse(JSON.parse(f.tarifa_json ?? '{}'));
+    // C-LLEGUE-LEJOS: con «Llegué» marcado lejos y un viaje que empezó sin el PIN, la espera de la
+    // recogida no se cobra (no hay prueba de que el conductor esperara en el punto).
+    const esperaRecogida = (await llegadaLejosSinPin(db, operacionId))
+      ? 0
+      : cargoEspera(tarifa, f.espera_s ?? 0);
     // C-VIAJE-PARADAS: la espera de más en cada parada se cobra igual que la de la recogida.
-    espera = cargoEspera(tarifa, f.espera_s ?? 0) + (await cargoParadasDe(db, operacionId, tarifa));
+    espera = esperaRecogida + (await cargoParadasDe(db, operacionId, tarifa));
     // C-RECARGO-NOCHE: un viaje de noche cobra la espera con el mismo recargo que el viaje.
     espera += recargoNocheDe(espera, {
       recargoNochePb: Number(f.recargo_noche_pb ?? 0),

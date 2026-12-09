@@ -2431,6 +2431,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "llegadas_viaje": [
+    "operacion_id",
+    "lat",
+    "lng",
+    "distancia_m",
+    "precision_m",
+    "lejos",
+    "cargo_motivo",
+    "cargo_monto",
+    "cargo_moneda",
+    "cargo_estado",
+    "creado_en",
+    "actualizado_en"
+  ],
   "dinamica_zona": [
     "servicio_id",
     "zona_id",

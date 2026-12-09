@@ -13,7 +13,7 @@ import type { Captura, Guia } from './guias';
  * `scripts/docs/capturas-pin-mata-mapa.mjs` las convierte a
  * `apps/panel/public/docs/recorrido-pin-mata-mapa-<nombre>-<es|en>.webp`.
  */
-export const PIN_MATA_MAPA_PUBLICADA = false;
+export const PIN_MATA_MAPA_PUBLICADA = true;
 
 export const CAPTURAS_PIN_MATA_MAPA = {
   pasajero: ['pin', 'precio'],
@@ -38,6 +38,7 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'Mientras tu conductor viene, la pantalla de tu viaje muestra tu PIN de 4 números en grande. Debajo tienes dos botones: «Voy a la entrada» y «Estoy afuera». Con un toque le llega un aviso a tu conductor en su app, y el mensaje queda en el chat del viaje.',
         'Cuando se encuentren, dile tu PIN. Con tu PIN correcto el viaje empieza aunque tu conductor esté lejos del punto que marcaste en el mapa. El PIN es la prueba de que va con la persona correcta.',
         'Si empiezan a menos de 1 km del punto que marcaste, el precio no cambia. Si empiezan más lejos, el viaje se cobra desde donde están, con la misma tarifa: en tu pantalla ves el precio nuevo y el de antes, y nada cambia hasta que tocas «Aceptar el precio». Si prefieres que te busque en tu punto, toca «No, búscame en el punto».',
+        'Cuando tu conductor marca que llegó, te llega un aviso con sonido: «Tu conductor ya llegó». Desde ese momento corre el tiempo de espera, y en tu pantalla ves la cuenta regresiva de la espera gratis. Si tardas más, se cobra la espera.',
         'Tu PIN es solo para tu conductor: díselo en persona, nunca por mensaje.',
       ],
       capturas: [
@@ -75,7 +76,9 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'Si no te dejan entrar hasta el punto del mapa (una universidad, una residencia o un conjunto), espera en la entrada y pídele su PIN al pasajero. Con el PIN correcto empiezas desde donde están.',
       explicacion: [
         'Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar.',
-        'En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si deslizas «Desliza al llegar» lejos del punto, la app también te ofrece pedir el PIN.',
+        'En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN».',
+        'Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera.',
+        'Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal.',
         'Escribe el PIN de 4 números que el pasajero ve en su app. En moto, marca que llevas casco y le ofreciste uno. Luego desliza para iniciar el viaje.',
         'Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5.',
         'Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar.',
@@ -113,6 +116,7 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'While your driver is on the way, your ride screen shows your 4-digit PIN in large numbers. Below it you have two buttons: “Heading to the entrance” and “I’m outside.” One tap sends your driver an alert in their app, and the message stays in the ride chat.',
         'When you meet, tell them your PIN. With your correct PIN the ride starts even if your driver is far from the point you set on the map. The PIN proves they are with the right person.',
         'If you start less than 1 km (about 0.6 mi) from the point you set, the price doesn’t change. If you start farther away, the ride is charged from where you are, with the same rates: your screen shows the new price and the previous one, and nothing changes until you tap “Accept the price.” If you’d rather be picked up at your point, tap “No, pick me up at the point.”',
+        'When your driver marks that they’ve arrived, you get an alert with sound: “Your driver has arrived.” From that moment your wait time starts, and your screen shows the countdown of the free wait. If you take longer, waiting is charged.',
         'Your PIN is only for your driver: say it in person, never by message.',
       ],
       capturas: [
@@ -150,7 +154,9 @@ export const GUIAS_PIN_MATA_MAPA: Record<Idioma, { pasajero: Guia; conductor: Gu
         'If you can’t get to the point on the map (a campus, a dorm or a gated community), wait at the entrance and ask the rider for their PIN. With the correct PIN you start from where you are.',
       explicacion: [
         'For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside.',
-        'On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If you use “Slide when you arrive” far from the pickup point, the app also offers to ask for the PIN.',
+        'On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.”',
+        'If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown.',
+        'If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual.',
         'Type the 4-digit PIN the rider sees in their app. On a motorcycle, confirm you’re wearing a helmet and offered one. Then slide to start the ride.',
         'With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5.',
         'If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start.',
