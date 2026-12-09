@@ -51,6 +51,28 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
     en: ['city operations', 'fleet', 'online drivers', 'notifications', 'campaign', 'call driver'],
   },
+  // C-CUENTAS-TRABADAS
+  'stuck-accounts': {
+    es: [
+      'cuentas trabadas',
+      'cuenta colgada',
+      'conductor trabado',
+      'no recibe viajes',
+      'no le llegan ofertas',
+      'ofertas vencidas',
+      'viaje trabado',
+      'sin avisos',
+      'nunca se conectó',
+    ],
+    en: [
+      'stuck accounts',
+      'stuck driver',
+      'not getting trips',
+      'missed requests',
+      'stuck trip',
+      'never online',
+    ],
+  },
   live: {
     es: [
       'en vivo',

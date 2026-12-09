@@ -73,6 +73,7 @@ import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
+import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -1156,6 +1157,8 @@ app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
 // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
 app.route('/datos', operacionCiudad);
+// C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
+app.route('/datos', cuentasTrabadasRutas);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);

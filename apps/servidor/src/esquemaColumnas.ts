@@ -4515,5 +4515,26 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_por",
     "creado_en",
     "actualizado_en"
+  ],
+  "cuentas_trabadas": [
+    "id",
+    "conductor_id",
+    "motivo",
+    "zona_id",
+    "desde",
+    "referencia",
+    "detectada_en",
+    "resuelta_en"
+  ],
+  "cuentas_trabadas_alertas": [
+    "conductor_id",
+    "dia",
+    "creada_en"
+  ],
+  "conductor_desconexiones": [
+    "id",
+    "conductor_id",
+    "motivo",
+    "en"
   ]
 };

@@ -6833,6 +6833,41 @@ CREATE UNIQUE INDEX IF NOT EXISTS contratos_token ON contratos(token_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS contratos_descarga ON contratos(descarga_hash) WHERE descarga_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS contratos_fecha ON contratos(creado_en);
 
+-- C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Richard con un conductor de Guayana que salía «Puede
+-- trabajar» y no le funcionaba nada) — todos los países. Los conductores aprobados que no pueden
+-- trabajar de verdad, con el motivo y desde cuándo. La llena el reloj una vez por hora (escribe solo
+-- lo que cambió); el panel del superadmin y el del Gerente de Zona solo la leen. Una fila abierta por
+-- conductor y motivo; al resolverse se cierra (resuelta_en), nunca se borra.
+CREATE TABLE IF NOT EXISTS cuentas_trabadas (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  motivo TEXT NOT NULL CHECK (motivo IN ('viaje_trabado', 'ofertas_sin_respuesta', 'sin_avisos',
+    'nunca_conectado', 'sin_conectarse')),
+  zona_id TEXT,
+  desde TEXT NOT NULL,
+  referencia TEXT,
+  detectada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelta_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cuentas_trabadas_abierta ON cuentas_trabadas(conductor_id, motivo) WHERE resuelta_en IS NULL;
+CREATE INDEX IF NOT EXISTS cuentas_trabadas_zona ON cuentas_trabadas(zona_id, desde) WHERE resuelta_en IS NULL;
+-- Una alerta por conductor y día (el canario de cada hora no repite).
+CREATE TABLE IF NOT EXISTS cuentas_trabadas_alertas (
+  conductor_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (conductor_id, dia)
+);
+-- C-OFERTAS-SIN-RESPUESTA: cuándo el sistema desconectó a un conductor (por no responder ofertas
+-- seguidas). La racha se cuenta desde la última: al volver a conectarse empieza de cero.
+CREATE TABLE IF NOT EXISTS conductor_desconexiones (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  motivo TEXT NOT NULL CHECK (motivo IN ('ofertas_sin_respuesta', 'equipo')),
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS conductor_desconexiones_conductor ON conductor_desconexiones(conductor_id, en);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene

@@ -10161,3 +10161,48 @@ body.modo-tableta .cabecera {
   gap: 6px;
   min-width: 14rem;
 }
+
+/* C-CUENTAS-TRABADAS: una tarjeta por conductor (quién, el motivo con su arreglo, los botones). */
+.trabadas-lista {
+  list-style: none;
+  margin: 12px 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.trabadas-fila {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr) minmax(200px, 1.2fr);
+  gap: 14px 18px;
+  align-items: start;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.trabadas-quien,
+.trabadas-motivos,
+.trabadas-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.trabadas-motivos {
+  gap: 10px;
+}
+.trabadas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+@media (max-width: 900px) {
+  .trabadas-fila {
+    grid-template-columns: 1fr;
+  }
+  .trabadas-acciones {
+    justify-content: flex-start;
+  }
+}
