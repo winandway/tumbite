@@ -66,6 +66,8 @@ export type Gerente = {
     activos: number;
   } | null;
   caja: { agenteId: string; nombre: string; fondo: number; moneda: string } | null;
+  /** C-GERENTE-CON-PANEL: si puede entrar a su panel del Gerente con su celular. */
+  panel?: { estado: EstadoPanel };
   ganancias: { semanaEnCurso: Liquidacion[]; porPagar: Total[]; pagado: Total[] };
 };
 /** C-APORTES-GERENTE: su aporte a la campaña (de «Aportes de Gerentes»), para verlo junto a su caja. */
@@ -76,6 +78,7 @@ type AporteResumen = {
   atrasado: number;
   disponible: number;
 };
+export type EstadoPanel = 'listo' | 'sin_celular' | 'sin_panel' | 'celular_de_otro' | 'suspendido';
 type Porcentajes = { saldo: number; equipo: number; extraDirector: number; meses: number };
 type Vista = { porcentajes: Porcentajes; gerentes: Gerente[]; anteriores: Gerente[] };
 
@@ -107,6 +110,17 @@ const T = {
     celular: 'Celular',
     acuerdoSi: (f: string) => `Aceptó su acuerdo el ${f}`,
     acuerdoNo: 'Falta que acepte su acuerdo en Divoox Driver: sin él no se le puede pagar.',
+    sinPanel: 'Sin acceso al panel',
+    sinPanelPor: {
+      sin_celular:
+        'Su cuenta no tiene celular. Agrégale el celular en su ficha: apenas lo tenga, entra con él a su panel del Gerente.',
+      sin_panel:
+        'Todavía no tiene su cuenta del panel. Se le crea sola la primera vez que escriba su celular en el panel del Gerente.',
+      celular_de_otro:
+        'Su celular ya es el de la cuenta del panel de otra persona. Revisa el celular de su cuenta.',
+      suspendido:
+        'Su cuenta del panel está suspendida. Reactívala en «Saldo de Gerentes de Zona» con «Reactivar la venta de saldo».',
+    } as Record<string, string>,
     equipo: 'Su equipo',
     registrados: 'Registrados',
     aprobados: 'Aprobados',
@@ -194,6 +208,17 @@ const T = {
     acuerdoSi: (f: string) => `Accepted their agreement on ${f}`,
     acuerdoNo:
       'They still need to accept their agreement in Divoox Driver: without it they can’t be paid.',
+    sinPanel: 'No panel access',
+    sinPanelPor: {
+      sin_celular:
+        'Their account has no mobile number. Add it on their profile: as soon as it’s there, they sign in to their Manager panel with it.',
+      sin_panel:
+        'They don’t have their panel account yet. It’s created automatically the first time they enter their mobile number in the Manager panel.',
+      celular_de_otro:
+        'Their mobile number already belongs to someone else’s panel account. Check the number on their account.',
+      suspendido:
+        'Their panel account is suspended. Reactivate it in “Zone Manager balance” with “Reactivate balance sales.”',
+    } as Record<string, string>,
     equipo: 'Their team',
     registrados: 'Signed up',
     aprobados: 'Approved',
@@ -587,6 +612,7 @@ function TarjetaGerente({
     }
   };
   const cargo = new Map(Object.entries(t.cargos)).get(g.cargo) ?? g.cargo;
+  const sinPanel = !g.finEn && Boolean(g.panel) && g.panel?.estado !== 'listo';
   return (
     <li className="gz-tarjeta" data-testid={`gerente-${g.id}`}>
       <div className="gz-cabecera">
@@ -595,7 +621,18 @@ function TarjetaGerente({
         </h3>
         <Insignia tono="hecho">{cargo}</Insignia>
         {g.variosEnZona && g.oficial ? <Insignia tono="hecho">{t.oficial}</Insignia> : null}
+        {sinPanel ? (
+          <Insignia tono="problema" testId="gerente-sin-panel">
+            {t.sinPanel}
+          </Insignia>
+        ) : null}
       </div>
+      {sinPanel ? (
+        <p className="error-general" role="alert">
+          <strong>{t.sinPanel}.</strong>{' '}
+          {new Map(Object.entries(t.sinPanelPor)).get(g.panel?.estado ?? '') ?? ''}
+        </p>
+      ) : null}
       <dl className="gz-datos">
         <dt>{t.zona}</dt>
         <dd>{g.zona.nombre}</dd>
@@ -665,9 +702,7 @@ function TarjetaGerente({
         <section className="gz-bloque" data-testid="gz-aporte">
           <h4>{t.aporte}</h4>
           {aporte === 'error' ? (
-            <p className="error-campo" role="alert">
-              {t.aporteError}
-            </p>
+            <p className="error-campo">{t.aporteError}</p>
           ) : aporte ? (
             <p>
               {t.aporteLleva(

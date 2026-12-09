@@ -118,6 +118,8 @@ export function historialParaRepartidor(
       titulo: a.titulo,
       cuerpo: a.cuerpo,
       tipoAviso: a.tipoAviso,
+      // C-OFERTA-NO-DISPONIBLE: con sus datos (el viaje de la oferta), la campana dice si sigue.
+      datos: a.datos,
       guardado: true as const,
     }));
 }

@@ -764,6 +764,8 @@ export async function cotizarParaCliente(
         : conPrecioZona(calculado, precio, normal.umbralPrecioZonaPb, {
             id: rutaZona.id,
             idaVuelta: vuelta,
+            // C-TABULADOR-SECTORES: la ciudad cobra el tabulador exacto (Ciudad Guayana y Upata).
+            exacto: rutaZona.exacto === true,
           });
     // C-RECARGO-NOCHE: primero el más bajo de los dos de día, después el recargo de la noche. Así de
     // noche el precio nunca pasa el de la zona por (1 + recargo).

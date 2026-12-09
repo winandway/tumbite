@@ -323,6 +323,16 @@
   "gerente-retiros-sin-captura-es": [480, 1039, 750, 1624, "7bfb2286"],
   "gerente-verificacion-en": [750, 1624],
   "gerente-verificacion-es": [750, 1624],
+  "gerente-verificacion-en": [750, 1624],
+  "gerente-verificacion-es": [750, 1624],
+  "gerente-retiros-con-captura-en": [480, 1040, 750, 1624, "44bdd1c4"],
+  "gerente-retiros-con-captura-es": [480, 1040, 750, 1624, "c9ac0a1c"],
+  "gerente-retiros-lista-en": [480, 1040, 750, 1624, "c33d5b7a"],
+  "gerente-retiros-lista-es": [480, 1040, 750, 1624, "c638a877"],
+  "gerente-retiros-pagado-en": [480, 1040, 750, 1624, "4a11272f"],
+  "gerente-retiros-pagado-es": [480, 1040, 750, 1624, "fe2eb582"],
+  "gerente-retiros-sin-captura-en": [480, 1040, 750, 1624, "beeefc25"],
+  "gerente-retiros-sin-captura-es": [480, 1040, 750, 1624, "3d34871f"],
   "inicio-nuevo-borrar-en": [540, 1174],
   "inicio-nuevo-borrar-es": [540, 1174],
   "inicio-nuevo-destino-en": [540, 1174],
@@ -1302,5 +1312,7 @@
   "web-comparar-restaurante-en": [960, 675],
   "web-comparar-restaurante-es": [960, 675],
   "web-flota-enlace-en": [540, 1099, 1082, 2202, "dbcbcdff"],
-  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"]
+  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"],
+  "gerente-en-mano-en": [480, 270],
+  "gerente-en-mano-es": [480, 270]
 }

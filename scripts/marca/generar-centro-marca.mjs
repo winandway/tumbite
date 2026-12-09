@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { escribirQrApps } from './qrApps.mjs';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
 const WEB = join(RAIZ, 'apps/panel/public/marca');
@@ -169,6 +170,9 @@ for (const idioma of ['es', 'en'])
     }
 await navegador.close();
 
+// C-QR-APPS: los QR de las tres apps (para camisetas e impresos) entran al kit con su propio .zip.
+const qrs = await escribirQrApps(SALIDA);
+
 writeFileSync(
   join(SALIDA, 'LEEME.txt'),
   `DIVOOX — KIT DE MARCA / BRAND KIT
@@ -208,6 +212,7 @@ const todos = readdirSync(SALIDA).sort();
 const zip = (nombre, archivos) =>
   execFileSync('zip', ['-q', '-X', '-9', nombre, ...archivos], { cwd: SALIDA });
 zip('divoox-marca.zip', todos);
+zip('divoox-qr-apps.zip', qrs);
 for (const idioma of ['es', 'en'])
   zip(
     `divoox-publicidad-${idioma}.zip`,

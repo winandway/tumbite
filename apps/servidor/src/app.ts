@@ -1,5 +1,6 @@
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
+import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
 import { saludTabuladorVigia } from './semillaTabuladorVigia';
 import { disparadoresPresentes } from './canarioLecturas';
 import { presupuestoVueltaPruebas, saludVueltasPruebas } from './vueltaPruebas';
@@ -73,6 +74,7 @@ import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
+import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -166,6 +168,7 @@ import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
 import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
+import { tabuladorSectores } from './tabuladorSectores';
 import { gerenteContacto } from './gerenteContacto';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
@@ -1074,6 +1077,8 @@ app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);
 // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la cuenta y la lista de espera por ciudad.
 app.route('/datos', lugarCuenta);
+// C-CIUDADES-MUNICIPIOS: el catálogo de ciudades, su penetración y la tabla del Gerente de Zona.
+app.route('/datos', ciudadesCatalogoRutas);
 app.route('/datos', activacion);
 app.route('/datos', negocioKyc);
 app.route('/datos', perfilTienda);
@@ -1111,6 +1116,8 @@ app.route('/datos', viajesPasajero);
 app.route('/datos', preciosZona);
 // C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
 app.route('/datos', tabuladorZona);
+// C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad (Configuración → Tarifas por país o ciudad).
+app.route('/datos', tabuladorSectores);
 app.route('/datos', gerenteContacto);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
@@ -1157,6 +1164,8 @@ app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
 // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
 app.route('/datos', operacionCiudad);
+// C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
+app.route('/datos', cuentasTrabadasRutas);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);

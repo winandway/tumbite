@@ -34,6 +34,8 @@ import { pedir } from './api';
 import { EncabezadoPagina, EsqueletoTabla, Pastilla } from './armazon/Piezas';
 import { guardado, guardar, tomarPrecarga } from './precarga';
 import { TableroSuper } from './TableroSuper';
+import { TEXTOS_CARGAR_SALDO, enlaceCargarSaldo } from './CargarSaldoGerente';
+import { AlertasCaja } from './CajaGerente';
 import { AyudaAqui } from './AyudaAqui';
 import { SugerenciaCorreo } from './SugerenciaCorreo';
 
@@ -534,6 +536,14 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       <EncabezadoPagina titulo={t.resumen} detalle={t.resumenDetalle}>
         <AyudaAqui guia="how-divoox-works" idioma={idioma} />
       </EncabezadoPagina>
+      {/* C-CAJA-GERENTE: un Gerente con dinero de Divoox en la mano y retiros esperando más de 24 h. */}
+      <AlertasCaja idioma={idioma} />
+      {/* C-CARGAR-SALDO-GERENTE: la tarea de dinero del día, a un toque desde el Resumen. */}
+      <div className="fila-botones">
+        <Enlace a={enlaceCargarSaldo(base)} className="boton">
+          {enIdioma(TEXTOS_CARGAR_SALDO, idioma).resumenBoton}
+        </Enlace>
+      </div>
       {error && !r ? (
         <p className="error-general" role="alert">
           {error}

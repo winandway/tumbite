@@ -51,6 +51,28 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
     en: ['city operations', 'fleet', 'online drivers', 'notifications', 'campaign', 'call driver'],
   },
+  // C-CUENTAS-TRABADAS
+  'stuck-accounts': {
+    es: [
+      'cuentas trabadas',
+      'cuenta colgada',
+      'conductor trabado',
+      'no recibe viajes',
+      'no le llegan ofertas',
+      'ofertas vencidas',
+      'viaje trabado',
+      'sin avisos',
+      'nunca se conectó',
+    ],
+    en: [
+      'stuck accounts',
+      'stuck driver',
+      'not getting trips',
+      'missed requests',
+      'stuck trip',
+      'never online',
+    ],
+  },
   live: {
     es: [
       'en vivo',
@@ -269,6 +291,22 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
     en: ['waitlist by city', 'waiting', 'cities', 'where to open', 'no zone', 'state', 'county'],
   },
+  // C-CIUDADES-MUNICIPIOS: el catálogo de ciudades y su penetración.
+  'cities-catalog': {
+    es: [
+      'ciudades',
+      'municipios',
+      'municipio',
+      'habitantes',
+      'penetración',
+      'población',
+      'aragua',
+      'carabobo',
+      'importar ciudades',
+      'catálogo de ciudades',
+    ],
+    en: ['cities', 'municipalities', 'population', 'penetration', 'import cities', 'city catalog'],
+  },
   'driver-balance': {
     es: ['saldo', 'recargas', 'recargar', 'billetera', 'ganancias de conductores', 'prepago'],
     en: ['balance', 'top-ups', 'top up', 'wallet', 'driver earnings', 'prepaid'],
@@ -301,8 +339,22 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
   },
   agents: {
-    es: ['gerente de zona saldo', 'vender saldo', 'pagar en efectivo', 'tasa del día', 'agentes'],
-    en: ['zone manager balance', 'sell balance', 'cash payouts', 'exchange rate', 'agents'],
+    es: [
+      'gerentes de zona saldo',
+      'vender saldo',
+      'pagar en efectivo',
+      'tasa del día',
+      'agentes',
+      'fondo del gerente',
+    ],
+    en: [
+      'zone managers balance',
+      'sell balance',
+      'cash payouts',
+      'exchange rate',
+      'agents',
+      'float',
+    ],
   },
   referrals: {
     es: ['referidos', 'invitaciones', 'equipos', 'líderes', 'códigos de invitación'],
@@ -449,6 +501,8 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
 export const ACCIONES_SECCIONES: readonly {
   id: string;
   seccion: string;
+  /** Lo que se suma a la dirección de la sección para abrir directo la acción («?cargar=1»). */
+  consulta?: string;
   texto: { es: string; en: string };
   palabras: Palabras;
 }[] = [
@@ -468,6 +522,17 @@ export const ACCIONES_SECCIONES: readonly {
     palabras: {
       es: ['cargar saldo', 'recargar saldo', 'dar saldo'],
       en: ['add balance', 'top up driver'],
+    },
+  },
+  {
+    // C-CARGAR-SALDO-GERENTE: abre directo el formulario de carga (elegir al Gerente).
+    id: 'cargar-saldo-gerente',
+    seccion: 'agents',
+    consulta: '?cargar=1',
+    texto: { es: 'Cargar saldo a un Gerente de Zona', en: 'Load balance for a Zone Manager' },
+    palabras: {
+      es: ['cargar saldo gerente', 'transferir fondo', 'fondo al gerente', 'pagar al gerente'],
+      en: ['load manager balance', 'send float', 'float to manager', 'top up manager'],
     },
   },
   {
@@ -598,7 +663,7 @@ function candidatas(grupos: GrupoMenu[], idioma: Idioma, base: string): Candidat
       icono: x.seccion,
       texto: idioma === 'en' ? x.texto.en : x.texto.es,
       grupo: donde.texto,
-      a: donde.a,
+      a: `${donde.a}${x.consulta ?? ''}`,
       orden: orden++,
       nombre: idioma === 'en' ? x.texto.en : x.texto.es,
       palabras: [x.texto.es, x.texto.en, ...x.palabras.es, ...x.palabras.en],
