@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
+import { CiudadesGerente } from './CiudadesGerente';
 import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
 
 /**
@@ -424,6 +425,8 @@ export function MiEquipo({
           })}
         </ul>
       )}
+      {/* C-CIUDADES-MUNICIPIOS: sus ciudades con la penetración por municipio. */}
+      <CiudadesGerente idioma={idioma} />
     </section>
   );
 }

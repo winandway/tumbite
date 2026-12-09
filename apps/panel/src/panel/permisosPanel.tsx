@@ -123,6 +123,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   campaign: 'monitoreo.ver',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad son personas (conductores y clientes).
   'city-waitlist': 'repartidores.ver',
+  // C-CIUDADES-MUNICIPIOS: números por ciudad (sin personas), como el embudo.
+  'cities-catalog': 'monitoreo.ver',
   agents: 'dinero.ver',
   'mobile-payouts': 'dinero.ver',
   referrals: 'dinero.ver',
