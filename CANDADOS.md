@@ -10452,3 +10452,4 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - Los aportes reales se anotan por el panel (cuenta de Soporte), nunca por SQL.
   - No mezclar con la Caja del Gerente (`agente_libro`): el aporte no mueve su fondo ni su deuda.
   - El Gerente nunca ve capturas, notas ni quién anotó.
+- **Peso (9 dic 2026, al subir esta rama):** con las dos capturas del Manual lo público llegó a 47,06 MB y el tope es 47 (C-PAQUETE-DIETA). No se subió el tope: se quitaron cinco capturas de `public/flex` que la página /flex ya no mostraba (lista de envíos, cobro del envío, etiqueta con cobro y retiro; 0,21 MB). Los guiones `scripts/flex/capturas.mjs` y `capturas-cobro.mjs` ya no las copian a la web, y `paqueteDieta.test.ts` falla si en `public/flex` queda una imagen que la página no usa (comprobado en rojo).

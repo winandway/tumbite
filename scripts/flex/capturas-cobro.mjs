@@ -516,7 +516,9 @@ for (const l of idiomas) {
       : ['driver-cobrar', 'panel-caja', 'panel-cobro-envio', 'panel-retiro'];
   for (const n of nombres) {
     const png = join(salida, `fase6-${n}-v2-${l}.png`);
-    if (l === 'es') aWebp(png, join(web, `${n}-${l}.webp`));
+    // C-PAQUETE-DIETA (9 dic 2026): a la web solo van las que la página /flex muestra en español.
+    if (l === 'es' && (n === 'driver-cobrar' || n === 'panel-caja'))
+      aWebp(png, join(web, `${n}-${l}.webp`));
     // La página /flex en inglés enseña la parada sin nada que cobrar (allá no hay cobro contra entrega).
     if (l === 'en' && n === 'driver-cobrar') aWebp(png, join(web, 'driver-entrega-en.webp'));
     if (n !== 'panel-etiqueta-cobro') aWebp(png, join(docs, `flex-${n}-v2-${l}.webp`));

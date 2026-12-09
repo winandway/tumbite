@@ -754,7 +754,9 @@ for (const l of idiomas)
     if (!existsSync(png)) continue;
     // C-PAQUETE-DIETA (7 dic 2026): las que usan las guías de Docs van SOLO a public/docs y la página
     // de Flex las lee de ahí (FLEX_EN_DOCS en apps/panel/src/sitio/Flex.tsx); las demás, a public/flex.
-    if (n !== 'panel-inicio' && n !== 'panel-envios') aWebp(png, join(docs, `flex-${n}-${l}.webp`));
+    // La lista de envíos no la muestra la página (9 dic 2026): queda solo en docs/capturas.
+    if (n === 'panel-envios') continue;
+    if (n !== 'panel-inicio') aWebp(png, join(docs, `flex-${n}-${l}.webp`));
     else aWebp(png, join(web, `${n}-${l}.webp`));
   }
 // Las de la pasada en inglés que solo van a Docs (las del panel, a su ancho; las del celular, a 540).

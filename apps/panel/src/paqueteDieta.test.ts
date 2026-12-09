@@ -1,6 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TEXTOS_FLEX, imgFlex } from './sitio/Flex';
 
 /**
  * C-PAQUETE-DIETA (21 nov 2026, orden de Gerencia) — todos los países. El paquete del sitio tiene un
@@ -19,6 +20,8 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // adelgazar: 26 capturas de public/flex son copias exactas de public/docs/flex-* (1,06 MB).
 // 7 dic 2026: hecho (C-PAQUETE-DIETA en Flex.tsx, FLEX_EN_DOCS); con las capturas del panel del Gerente
 // quedó en 46,5 MB.
+// 9 dic 2026 (aportes de los Gerentes): 47,06 MB. Se quitaron cinco capturas de public/flex que la
+// página /flex ya no mostraba (0,21 MB) y un candado impide que vuelvan: el tope no sube.
 const TOPE_PUBLICO_MB = 47;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
@@ -39,6 +42,17 @@ describe('C-PAQUETE-DIETA: lo público del sitio no engorda el paquete', () => {
       mb,
       `apps/panel/public pesa ${mb.toFixed(1)} MB: recomprime imágenes o manda lo pesado al almacén`,
     ).toBeLessThan(TOPE_PUBLICO_MB);
+  });
+
+  it('en public/flex solo queda lo que la página /flex muestra', () => {
+    const usadas = new Set<string>();
+    const juntar = (o: unknown): void => {
+      if (typeof o === 'string') for (const i of ['es', 'en'] as const) usadas.add(imgFlex(o, i));
+      else if (o && typeof o === 'object') Object.values(o).forEach(juntar);
+    };
+    juntar(TEXTOS_FLEX);
+    const sobran = readdirSync(join(PUBLICO, 'flex')).filter((f) => !usadas.has(`/flex/${f}`));
+    expect(sobran).toEqual([]);
   });
 
   it('ni PDF ni videos ni comprimidos viajan en el paquete: van al almacén', () => {
