@@ -602,7 +602,14 @@ for (const idioma of ['es', 'en'] as const) {
       .getByRole('button', { name: idioma === 'es' ? 'Abrir' : 'Open' })
       .click();
     const conc = sp.getByTestId('agente-conciliacion');
-    await expect(conc).toContainText(`$${((20_000 - pagado) / 100).toFixed(2)}`);
+    if (C.pagaEn === 'VES') {
+      // C-SALDO-PREPAGO-GERENTE: el pago salió del fondo en bolívares; su saldo en dólares bajó solo por la
+      // venta prepago ($200 − $10), y lo que Divoox le envió sigue siendo $200.
+      await expect(conc).toContainText('$190.00');
+      await expect(conc).toContainText('$200.00');
+    } else {
+      await expect(conc).toContainText(`$${((20_000 - pagado) / 100).toFixed(2)}`);
+    }
     await expect(conc).toContainText('$10.00');
     await foto(conc, 'super-conciliacion');
     // C-AGENTE-CAJA: la caja del agente para el equipo, con la comisión sin definir.

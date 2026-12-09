@@ -1016,8 +1016,9 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
                 v.id, v.monto, v.ref_monto, v.creado_en, u.nombre, v.medio, '', NULL
            FROM ventas_saldo_agente v JOIN usuarios u ON u.id = v.conductor_id WHERE v.agente_id = ?1
          UNION ALL
+         -- C-SALDO-PREPAGO-GERENTE: las filas que compensan la deuda (venta prepago, pago en bolívares) son internas: ya se ven como su venta o su pago.
          SELECT l.cuenta, l.id, l.monto, l.bolivares, l.creado_en, '', l.concepto, l.motivo, l.captura
-           FROM agente_libro l WHERE l.agente_id = ?1 AND l.concepto NOT IN ('pago_conductor', 'venta_saldo', 'venta_anulada')
+           FROM agente_libro l WHERE l.agente_id = ?1 AND l.concepto NOT IN ('pago_conductor', 'venta_saldo', 'venta_anulada', 'venta_prepagada', 'venta_prepagada_anulada', 'pago_desde_fondo_bs')
        ) ORDER BY cuando DESC LIMIT 100`,
     )
     .bind(agenteId)
@@ -1204,7 +1205,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
       `SELECT ${COLUMNAS_AGENTE}, (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) AS con_clave, a.creado_en, z.nombre AS ciudad,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo') AS fondo,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'deuda') AS deuda,
-         (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo' AND monto > 0) AS fondo_recibido,
+         (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo' AND monto > 0 AND concepto NOT IN ('pago_desde_fondo_bs', 'venta_prepagada_anulada')) AS fondo_recibido,
          (SELECT COALESCE(SUM(monto), 0) FROM cobros_efectivo WHERE agente_id = a.id AND estado = 'pagado') AS pagado,
          (SELECT COUNT(*) FROM cobros_efectivo WHERE agente_id = a.id AND estado = 'pagado') AS pagos,
          (SELECT COALESCE(SUM(monto), 0) FROM ventas_saldo_agente WHERE agente_id = a.id) AS vendido,

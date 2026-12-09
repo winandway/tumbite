@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { historialAgente } from './agentes';
 import { cortesLocales } from './agentesCaja';
 import { saldoLibro } from './internacional/libro';
 import { PIN_PRUEBA, mundo } from './pruebas/agentesMundo';
@@ -69,6 +70,10 @@ describe('C-SALDO-PREPAGO-GERENTE: el saldo para vender es prepago', () => {
     expect(v.estado, JSON.stringify(v.datos)).toBe(201);
     expect(await p.cuenta('fondo')).toBe(9_000);
     expect(await p.cuenta('deuda')).toBe(0);
+    // Su historial muestra la venta, no las filas internas que compensan la deuda.
+    const hist = await historialAgente(p.m.DB, p.a.id);
+    expect(hist.some((h) => h.concepto === 'venta_prepagada')).toBe(false);
+    expect(hist.filter((h) => h.tipo === 'venta')).toHaveLength(1);
     // El conductor recibió sus 10 USD.
     expect(await saldoLibro(p.m.DB, p.c.id, 'prepago', 'VE', 'USD')).toBe(1_000);
     // Más de lo que tiene: no vende y lo dice claro.
@@ -188,5 +193,10 @@ describe('C-GERENTE-DOS-CAJAS: el cobro en efectivo en bolívares sale del fondo
     const caja = (await p.m.admin('GET', `agentes/${p.a.id}/caja`)).datos;
     // 5 USD a 1.000 = 5.000 Bs: le quedan 5.000 de los 10.000.
     expect(caja.fondoBs.disponible).toBe(500_000);
+    // Lo que Divoox le envió en dólares no cuenta la fila interna del pago en bolívares.
+    const ficha = (await p.m.admin('GET', `agentes/${p.a.id}`)).datos.agente as {
+      fondoRecibido: number;
+    };
+    expect(ficha.fondoRecibido).toBe(5_000);
   });
 });
