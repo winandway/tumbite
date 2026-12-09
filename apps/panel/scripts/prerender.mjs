@@ -2,6 +2,7 @@
 // (y cualquiera sin JavaScript) reciba el contenido armado: landing, legales, Docs, países,
 // ciudades y comidas. La app sigue siendo la misma: al cargar, React toma el control.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lineasEnEspanol } from './espanolEnIngles.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
@@ -533,15 +534,9 @@ try {
             '</head>',
         );
       // Candado C-INGLES-PRINCIPAL: una página en inglés no puede traer frases en español.
-      if (lengua === 'en') {
-        const palabras =
-          /\b(el|la|los|las|del|para|con|tus|que|una|por|pedido|pedidos|restaurante|repartidor|comida|está|más|también|aquí|nuestro|nuestra)\b/gi;
-        for (const trozo of html.replace(/<[^>]+>/g, '\n').split('\n')) {
-          const t = trozo.trim();
-          if (t.length > 3 && (t.match(palabras) ?? []).length >= 2)
-            espanolEnIngles.push(`${url}: ${t.slice(0, 90)}`);
-        }
-      }
+      // C-INGLES-NOMBRES-PROPIOS: los artículos en mayúscula son de un nombre propio y no cuentan.
+      if (lengua === 'en')
+        for (const t of lineasEnEspanol(html)) espanolEnIngles.push(`${url}: ${t.slice(0, 90)}`);
       // Candado C-PAIS-ABIERTO-SIN-PRONTO: un país abierto no puede salir con «muy pronto» en su
       // título, su descripción, su tarjeta social ni su contenido (el lema del desfile incluido).
       if (paisesAbiertos.has(ruta)) {
