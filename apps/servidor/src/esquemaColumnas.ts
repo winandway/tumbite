@@ -3302,6 +3302,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "vence_en"
   ],
+  "credito_conductor_ciudad": [
+    "zona_id",
+    "limite",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "regalo_conductor_nuevo": [
     "zona_id",
     "monto",

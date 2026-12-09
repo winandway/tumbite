@@ -1,3 +1,4 @@
+import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
 import { contarViajePromo } from '../promoCarreras';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { guardarError } from '../errores';
@@ -607,7 +608,10 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
     if (!reserva.ok) {
       await soltarLoTomado();
       throw new ErrorDatos(
-        'Tu saldo prepago no alcanza para la comisión de este viaje. Recarga para aceptarlo.',
+        // C-CREDITO-CONDUCTOR: con crédito en su ciudad, el «no» es porque llegó al límite.
+        reserva.credito > 0
+          ? TEXTO_LIMITE_CREDITO.viaje
+          : 'Tu saldo prepago no alcanza para la comisión de este viaje. Recarga para aceptarlo.',
         undefined,
         409,
       );
@@ -1055,6 +1059,8 @@ viajes.post(
       // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.
+      // C-CREDITO-CONDUCTOR: si debe a Divoox, lo que ganó en la app paga primero la deuda.
+      await pagarDeudaAlGanar(db, u.id);
       const enMano = (await cobroEnManoDeViaje(db, id))?.enMano ?? null;
       return c.json({
         ok: true,

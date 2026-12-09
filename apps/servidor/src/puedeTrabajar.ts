@@ -1,3 +1,5 @@
+import { sqlLimiteCredito } from './creditoConductor';
+import { sqlGanancias } from './retirable';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { comisionTipicaComida } from './internacional/cobroDirecto';
 import { leerConfigPais } from './internacional/paises';
@@ -91,9 +93,12 @@ export async function veredictosTrabajo(
       .prepare(
         `WITH pg AS MATERIALIZED (SELECT value AS id FROM json_each(?))
          SELECT d.usuario_id AS id, d.zona_id AS zona, z.pais, z.moneda,
+                -- C-CREDITO-CONDUCTOR: lo que puede usar para la comisión = saldo + ganancias + crédito
+                -- (la misma cuenta que el reparto y que al aceptar).
                 (SELECT COALESCE(SUM(l.monto), 0) FROM libro l
                   WHERE l.cuenta_id = d.usuario_id AND l.bolsillo = 'prepago'
-                    AND l.pais = z.pais AND l.moneda = z.moneda) AS saldo
+                    AND l.pais = z.pais AND l.moneda = z.moneda)
+                + MAX(0, ${sqlGanancias('d.usuario_id')}) + ${sqlLimiteCredito('d.usuario_id')} AS saldo
            FROM pg CROSS JOIN repartidores d ON d.usuario_id = pg.id
            JOIN zonas z ON z.id = d.zona_id`,
       )

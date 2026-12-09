@@ -76,8 +76,14 @@ export async function descontarSiAlcanza(
   return Number(r.meta.changes) === 1;
 }
 
-/** La sentencia de `descontarSiAlcanza`, para meterla en un lote con otras. */
-export function sentenciaDescontar(db: D1Database, f: FilaLibro & { monto: number }) {
+/**
+ * La sentencia de `descontarSiAlcanza`, para meterla en un lote con otras. `credito`
+ * (C-CREDITO-CONDUCTOR): cuánto puede quedar el bolsillo bajo cero (solo la comisión del conductor).
+ */
+export function sentenciaDescontar(
+  db: D1Database,
+  f: FilaLibro & { monto: number; credito?: number },
+) {
   entero(f.monto);
   if (f.monto <= 0) throw new Error('libro: el descuento tiene que ser positivo');
   return db
@@ -97,14 +103,22 @@ export function sentenciaDescontar(db: D1Database, f: FilaLibro & { monto: numbe
       f.pedidoId ?? null,
       f.referencia ?? null,
       f.autorId ?? null,
-      f.monto,
+      f.monto - Math.max(0, Math.floor(f.credito ?? 0)),
     );
 }
 
 /** Comisión apartada al aceptar un pedido en cobro directo: sale de `prepago` y entra en `reservado`. */
 export async function reservarComision(
   db: D1Database,
-  p: { pedidoId: string; repartidorId: string; pais: string; moneda: string; monto: number },
+  p: {
+    pedidoId: string;
+    repartidorId: string;
+    pais: string;
+    moneda: string;
+    monto: number;
+    /** C-CREDITO-CONDUCTOR: cuánto puede quedar el saldo bajo cero para esta comisión. */
+    credito?: number;
+  },
 ): Promise<boolean> {
   if (p.monto <= 0) return true;
   const ref = `reserva:${p.pedidoId}:${p.repartidorId}`;
@@ -129,6 +143,7 @@ export async function reservarComision(
       concepto: 'reserva_comision',
       pedidoId: p.pedidoId,
       referencia: `${ref}:prepago`,
+      credito: p.credito,
     }),
     db
       .prepare(

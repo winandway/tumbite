@@ -419,6 +419,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/finanzas/restaurantes/:rid/saldo': 'dinero.reembolsar',
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': 'dinero.configurar',
   'PUT /admin/regalo-conductor-nuevo/:zona': 'dinero.configurar',
+  // C-CREDITO-CONDUCTOR: el límite de crédito por ciudad y quién debe.
+  'GET /admin/credito-conductores': 'dinero.ver',
+  'PUT /admin/credito-conductores/:zona': 'dinero.configurar',
   // C-REGALO-ARRANQUE-LOTE: dar el regalo de arranque a varios conductores desde Verificaciones.
   'POST /admin/regalo-arranque/lote': 'dinero.reembolsar',
   // C-REGALO-TODAS: los 5 USD para toda cuenta real (encender y entregar de una vez).
@@ -1061,6 +1064,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/finanzas/restaurantes/:rid/saldo': DINERO,
   'PATCH /admin/finanzas/restaurantes/:rid/cuenta-cobro/:id': DINERO,
   'PUT /admin/regalo-conductor-nuevo/:zona': DINERO,
+  'GET /admin/credito-conductores': DINERO,
+  'PUT /admin/credito-conductores/:zona': DINERO,
   'POST /admin/regalo-arranque/lote': DINERO,
   'GET /admin/regalo-todas': DINERO,
   'PUT /admin/regalo-todas': DINERO,

@@ -5,6 +5,7 @@ import {
   sentenciaDescontar,
   sentenciaLibro,
 } from '../internacional/libro';
+import { prepararComision } from '../creditoConductor';
 import { saldoRetirable } from '../retiros';
 import { ErrorDatos } from '../validar';
 import { politicaVigente } from './politicas';
@@ -213,17 +214,25 @@ export async function reservaDeViaje(db: D1Database, operacionId: string, conduc
 
 /**
  * Aparta la comisión prevista del viaje si una política de prepago rige en ese mercado. Devuelve
- * `false` solo si rige y el saldo no alcanza (el conductor no puede aceptar). Sin política, `true`.
+ * `false` solo si rige y no alcanza (el conductor no puede aceptar). Sin política, `true`.
+ * C-CREDITO-CONDUCTOR: primero el saldo, después sus ganancias (solas) y después el crédito de su
+ * ciudad (el saldo puede quedar bajo cero hasta ese límite). `credito` > 0 en un «no» = llegó al límite.
  */
 export async function reservarComisionViaje(
   db: D1Database,
   p: ContextoConductor & { operacionId: string; conductorId: string; valor: number },
-): Promise<{ ok: boolean; monto: number }> {
+): Promise<{ ok: boolean; monto: number; credito: number }> {
   const c = await comisionConductor(db, p);
-  if (!c || c.monto <= 0) return { ok: true, monto: 0 };
+  if (!c || c.monto <= 0) return { ok: true, monto: 0, credito: 0 };
   const r = refReserva(p.operacionId, p.conductorId);
   if ((await reservaDeViaje(db, p.operacionId, p.conductorId)).monto > 0)
-    return { ok: true, monto: c.monto };
+    return { ok: true, monto: c.monto, credito: 0 };
+  const credito = await prepararComision(db, {
+    conductorId: p.conductorId,
+    pais: p.pais,
+    moneda: p.moneda,
+    monto: c.monto,
+  });
   await db.batch([
     sentenciaDescontar(db, {
       cuentaId: p.conductorId,
@@ -233,6 +242,7 @@ export async function reservarComisionViaje(
       monto: c.monto,
       concepto: `reserva_viaje:${p.servicio}`,
       referencia: `${r}:prepago`,
+      credito,
     }),
     db
       .prepare(
@@ -253,7 +263,7 @@ export async function reservarComisionViaje(
   const ok = Boolean(
     await db.prepare('SELECT 1 FROM libro WHERE referencia = ?').bind(`${r}:reservado`).first(),
   );
-  return { ok, monto: c.monto };
+  return { ok, monto: c.monto, credito };
 }
 
 /**

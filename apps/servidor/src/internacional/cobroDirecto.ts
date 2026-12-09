@@ -1,3 +1,9 @@
+import {
+  TEXTO_LIMITE_CREDITO,
+  pagarDeudaAlGanar,
+  poderParaComision,
+  prepararComision,
+} from '../creditoConductor';
 import { cerrarSaldoDeViaje } from '../saldoCliente';
 import { operacionDePedido } from '../pagoDividido';
 import { calcularPedido, porcentajeDe } from '@tumbite/compartido';
@@ -226,8 +232,9 @@ export async function puedeTomarDirecto(
   const { pais, moneda } = await paisDeZona(db, f.zona_id);
   const cfg = await leerConfigPais(db, pais);
   const comision = await comisionConductorComida(db, f, pais, moneda, cfg);
-  const saldo = await saldoLibro(db, repartidorId, 'prepago', pais, moneda);
-  if (saldo < comision) return { ok: false, motivo: 'saldo' };
+  // C-CREDITO-CONDUCTOR: alcanza con su saldo, sus ganancias y el crédito de su ciudad.
+  const poder = (await poderParaComision(db, [repartidorId], pais, moneda)).get(repartidorId) ?? 0;
+  if (comision > 0 && poder < comision) return { ok: false, motivo: 'saldo' };
   // C-COMIDA-VE-CIRCUITO: fuera de EE. UU. un pedido por pago móvil (transferencia al repartidor)
   // solo va a quien tiene una cuenta para recibirlo en ese país y esa moneda, como en los viajes.
   if (
@@ -263,16 +270,26 @@ export async function reservarAlAceptar(db: D1Database, pedidoId: string, repart
       409,
     );
   if (p.comision <= 0) return null;
+  // C-CREDITO-CONDUCTOR: primero el saldo, después sus ganancias (solas) y después el crédito.
+  const credito = await prepararComision(db, {
+    conductorId: repartidorId,
+    pais: p.pais,
+    moneda: p.moneda,
+    monto: p.comision,
+  });
   const ok = await reservarComision(db, {
     pedidoId,
     repartidorId,
     pais: p.pais,
     moneda: p.moneda,
     monto: p.comision,
+    credito,
   });
   if (!ok)
     throw new ErrorDatos(
-      'Te falta saldo para la comisión de este pedido. Recarga y vuelve a intentar.',
+      credito > 0
+        ? TEXTO_LIMITE_CREDITO.pedido
+        : 'Te falta saldo para la comisión de este pedido. Recarga y vuelve a intentar.',
       undefined,
       409,
     );
@@ -530,6 +547,8 @@ export async function conciliarPedidoDirecto(db: D1Database, pedidoId: string) {
       maximo: Number(f.saldo_divoox),
       alTerminar: true,
     });
+  // C-CREDITO-CONDUCTOR: si debe a Divoox, lo que ganó en la app paga primero la deuda.
+  if (f.repartidor_id) await pagarDeudaAlGanar(db, f.repartidor_id);
   return estado;
 }
 

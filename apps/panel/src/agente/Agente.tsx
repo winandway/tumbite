@@ -37,6 +37,7 @@ import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } f
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
+import { Deudores } from './Deudores';
 import './agente.css';
 
 /**
@@ -683,7 +684,11 @@ function Dentro({
       ) : vista === 'historial' ? (
         <Historial t={t} idioma={idioma} dinero={dinero} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
-        <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+        <>
+          <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+          {/* C-CREDITO-CONDUCTOR: quién de su zona le debe a Divoox por comisiones. */}
+          <Deudores idioma={idioma} />
+        </>
       ) : vista === 'caja' ? (
         <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
       ) : (

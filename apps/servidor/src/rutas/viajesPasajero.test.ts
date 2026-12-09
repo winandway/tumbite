@@ -745,6 +745,10 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
     const e = await listo();
     const cond = await conductorDeMoto(e.m, ORIGEN);
     await recargar(e, cond.id, 1);
+    // C-CREDITO-CONDUCTOR: aquí se mira el caso sin crédito en la ciudad (con él, la tomaría).
+    await e.m.DB.prepare(
+      'INSERT OR REPLACE INTO credito_conductor_ciudad (zona_id, limite) SELECT id, 0 FROM zonas',
+    ).run();
     const { id } = await pedir(e);
     expect(await cond.paso(id, 'aceptar')).toBe(409);
     expect(await bolsillo(e, cond.id, 'prepago')).toBe(1);

@@ -194,6 +194,9 @@ const es = {
     codigo: 'Código de recarga',
     canjear: 'Recargar con el código',
     // C-SALDO-CONDUCTOR: el historial de saldo. Pasar ganancias al saldo vive en pasarASaldo (C-GANANCIAS-A-SALDO).
+    // C-CREDITO-CONDUCTOR: lo que Divoox presta es la comisión, nunca el precio del viaje.
+    creditoAyuda: (m: string) =>
+      `Si tu saldo no alcanza, Divoox te presta la comisión de tus carreras (no el precio del viaje) hasta ${m}. Tus ganancias la pagan primero.`,
     regalosEnRevision: 'Divoox está revisando este regalo',
     regalosEnRevisionAyuda:
       'No pudimos comprobar el recorrido de un viaje con regalo. Nuestro equipo lo revisa y te avisamos; no tienes que hacer nada.',
@@ -442,6 +445,8 @@ const en: T = {
     reservado: 'Set aside in trips and orders',
     codigo: 'Top-up code',
     canjear: 'Top up with the code',
+    creditoAyuda: (m: string) =>
+      `If your balance runs short, Divoox covers the fee for your rides (not the trip price) up to ${m}. Your earnings pay it back first.`,
     regalosEnRevision: 'Divoox is reviewing this gift',
     regalosEnRevisionAyuda:
       'We couldn’t confirm the route of a trip with a gift. Our team is reviewing it and will let you know; there’s nothing you need to do.',

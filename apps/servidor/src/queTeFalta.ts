@@ -1,9 +1,9 @@
+import { poderParaComision } from './creditoConductor';
 import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
-import { saldoLibro } from './internacional/libro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
 import { empezarPlazo, graciaDe } from './plazoPapeles';
 import { comisionPrepago, leFaltaSaldo } from './puedeTrabajar';
@@ -257,7 +257,8 @@ export async function queTeFalta(
     const comision = await comisionPrepago(db, { id: f.zona, pais, moneda: f.moneda });
     if (
       comision > 0 &&
-      leFaltaSaldo(await saldoLibro(db, id, 'prepago', pais, f.moneda), comision)
+      // C-CREDITO-CONDUCTOR: su saldo, sus ganancias y el crédito de su ciudad.
+      leFaltaSaldo((await poderParaComision(db, [id], pais, f.moneda)).get(id) ?? 0, comision)
     ) {
       // C-REGALO-ESPERA: si su ciudad le regala el arranque, se le dice que lo espera.
       const regalo = await regaloConductorPorDar(db, id).catch(() => 0);
