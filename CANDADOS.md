@@ -2,6 +2,70 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CAJA-SIN-NEGATIVO · el Gerente solo paga con el fondo que tiene (9 dic 2026, orden de Richard vía Gerencia) — Venezuela (todo país donde el Gerente paga de su fondo en bolívares) · servidor, superadmin y panel del Gerente
+
+- **Qué se rompió:** Yuswaldo (Guayana) quedó con el fondo en −14.438,55 Bs. Pagó tres retiros antes de que Divoox le cargara fondo, y el servidor lo dejaba.
+- **Causa real:** `pagarRetiroPagoMovil` no miraba el fondo en bolívares, y en `pagarCobro` la cuenta del fondo iba aparte, antes de la sentencia: dos toques a la vez podían pagar dos veces con el mismo fondo.
+- **Qué se hizo:**
+  - `sqlFondoBsDisponible` (en `fondoBsGerente.ts`) es el MISMO «disponible» de `fondoBsDelGerente`, en SQL, dentro del UPDATE que marca pagado el retiro o el código.
+  - Si no alcanza, el retiro sigue «pendiente» y no se resta nada. `avisarFaltaFondo` deja una alerta en `agente_alertas` (tipo `fondo_bajo`, objeto `falta:<id>` o `moneda:<id>`, una por pago y por día) y avisa al Gerente a su celular.
+  - La campana del superadmin trae el tipo `caja` (`avisosSuperadmin`, que lleva a /agents).
+  - `agentes.aviso_fondo_bs` (en COLUMNAS): «Avisarme cuando el fondo baje de» en bolívares, con su ruta `PUT /admin/agentes/:id/aviso-fondo-bs`. Sin valor se usa el de dólares a la tasa del día.
+  - En la caja del superadmin, `deuda` (`deudaDeLaZona` en `cajaGerente.ts`, pieza `DeudaZona.tsx`): lo que Divoox debe en su zona (billeteras más retiros esperando), en dólares y en bolívares, la lista por conductor y «Fondo que le queda», en rojo si no alcanza.
+  - Ayuda interna «divoox-agents», párrafos 22 y 23, en ES y EN. La guía inglesa quedó alineada con la española (25 párrafos cada una).
+- **Cómo se comprueba (vista en ROJO antes):**
+  - `npx vitest run apps/servidor/src/cajaSinNegativo.test.ts` (7 de 8 en rojo con el código de antes);
+  - `npx vitest run apps/panel/src/panel/cajaSinNegativo.test.tsx`.
+- **Qué NO tocar:**
+  - no sacar la comprobación del UPDATE para ponerla «antes»;
+  - `sqlFondoBsDisponible` y `fondoBsDelGerente` deben contar igual: si cambia la tolerancia de la captura (`capturaCoincide`), se cambian las dos;
+  - el CHECK de `agente_alertas.tipo` no se toca (la tabla existe en producción): por eso la falta de fondo va como `fondo_bajo` con su objeto.
+
+## C-EFECTIVO-EN · en qué se entrega el efectivo, aparte de la venta de saldo (9 dic 2026, aprobado por Gerencia) — Venezuela
+
+- **Qué se rompió:** en Guayana la ciudad tenía `paga_en` USD. Yuswaldo tenía su fondo en bolívares y su saldo en dólares en 0, así que no podía pagar el código de 14 USD de Modesto. Cambiar `paga_en` a VES habría dejado prepago su saldo para vender.
+- **Qué se hizo:**
+  - Columna `agentes_ciudad.efectivo_en` ('USD', 'VES' o NULL; en COLUMNAS). NULL hereda `paga_en`.
+  - `ciudadAgentes().efectivoEn` decide el código de cobro: crearlo, `ref_tasa` y `ref_monto`, el máximo en billetes enteros y `pagarCobro`. La venta de saldo y su modo prepago siguen con `paga_en`.
+  - En «Ciudades», «Editar» hay dos líneas, cada una con su «?» (párrafo 24): «El efectivo se entrega en» y «Saldo para vender».
+  - Si el fondo del Gerente está en una moneda y la ciudad entrega el efectivo en la otra: `me.monedaCruzada` pone un aviso rojo en su panel, `pagarCobro` responde 409 con campo `moneda` y Divoox lo ve en la campana.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/cajaSinNegativo.test.ts`. El caso de Guayana: fondo en Bs, USD en 0, `efectivo_en`=VES y un cobro de 14 USD que se paga.
+- **Qué NO tocar:** el PUT de la ciudad sin `efectivoEn` deja el valor como estaba, porque los paneles viejos no lo mandan. No volver a usar `paga_en` para el código de cobro.
+
+## C-REGALO-EN-REVISION-VISIBLE · el conductor ve el Saldo Divoox que está en revisión (9 dic 2026, Gerencia, caso Modesto) — todos los países con Saldo Divoox · servidor y Driver
+
+- **Qué se rompió:** cuando una carrera terminaba lejos del destino, la parte pagada con Saldo Divoox quedaba en `usos_saldo_divoox` 'en_revision' y el conductor no veía nada. Creía que la carrera «no aparece». Le pasaba a cinco conductores de Guayana.
+- **Qué se hizo:**
+  - `detalleParaConductor` (`viajeReal.ts`) dice el motivo con palabras del conductor (en inglés, en millas o pies).
+  - `saldoEnRevisionDeConductor` (`saldoCliente.ts`) lo pone en el recibo de la carrera (`saldoEnRevision`) y en `saldo-prepago` (`saldoDivooxEnRevision`). Driver lo muestra en el detalle de la carrera y en Ganancias.
+  - `resolverRevisionSaldo` avisa al conductor al aprobar o rechazar, en ES y EN, por el canal dinero.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/saldoRevisionConductor.test.ts apps/repartidor/src/billetera/saldoEnRevision.test.ts`.
+- **Qué NO tocar:** no quitar `env: c.env` de la ruta de revisiones, porque sin él no sale el aviso.
+
+## C-ETIQUETAS-BILLETERA · cada movimiento con el nombre de lo que pasó (9 dic 2026) — todos los países · servidor, Driver y billetera web
+
+- **Qué se rompió:** el cobro en efectivo con el Gerente se veía como «Retiro a tu banco» y pasar las ganancias al saldo se veía como «Ajuste».
+- **Qué se hizo:**
+  - `/datos/billetera` manda `origen` según la referencia: `cobro-efectivo:`, `cobro-efectivo-devuelto:`, `regalo-a-saldo:` y `saldo-divoox:`.
+  - Driver nombra cada movimiento desde UNA pieza, `apps/repartidor/src/billetera/etiquetaMovimiento.ts`.
+  - La billetera web (`apps/panel/src/panel/Billetera.tsx`) usa las mismas etiquetas.
+  - Las etiquetas son «Cobro en efectivo con tu Gerente», «Código vencido: volvió a tus ganancias» (también sale al cancelar el código: el disparador usa la misma referencia) y «Pasaste a tu saldo para trabajar».
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/billeteraEtiquetas.test.ts apps/repartidor/src/billetera/etiquetaMovimiento.test.ts`.
+- **Qué NO tocar:** en el CASE, `cobro-efectivo-devuelto:%` va ANTES que `cobro-efectivo:%`.
+
+## C-RESUMEN-SALDO-DIVOOX · el resumen dice quién pagó (9 dic 2026, Gerencia) — todos los países · Driver
+
+- **Qué se rompió:** «Incluye $14.72 de regalos de Divoox» confundía al Gerente y al conductor. Ese dinero lo pagaron los pasajeros con su Saldo Divoox.
+- **Qué se hizo:** `resumenPeriodo` separa `regalos` (origen `saldo_divoox`) de `cupones` (los cupones de regalo de Divoox). Driver dice «Incluye $14.72 que pagaron pasajeros con su Saldo Divoox» (en inglés, «paid by riders with their Divoox Balance») y, aparte, «Incluye … de cupones de regalo de Divoox».
+- **Cómo se comprueba:** `npx vitest run apps/repartidor/src/grandes/resumenPeriodo.test.ts apps/repartidor/src/billetera/saldoEnRevision.test.ts`.
+- **Qué NO tocar:** un servidor viejo sin `origen` cuenta todo como Saldo Divoox, como antes.
+
+## C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
+
+- **Qué se rompió:** José Guerrero tocó «Pasar a mi saldo» creyendo que retiraba ($1.53 hoy y $4.58 el 7 dic). Su dinero pasó al saldo para comisiones y su Gerente no tenía nada que pagarle. El botón era verde, como una acción de cobrar, y movía el dinero al primer toque.
+- **Qué se hizo:** pieza `apps/repartidor/src/billetera/pasarASaldo.ts`. El botón ahora dice «Pasar a mi saldo para comisiones» (en inglés, «Move to my balance for commissions»), va en estilo secundario y pide confirmación: «ese dinero queda para pagar las comisiones de tus carreras y ya no se puede retirar… usa «Retirar»». Si dice que no, no se llama al servidor.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/repartidor/src/billetera/pasarASaldo.test.ts`.
+- **Qué NO tocar:** no volver a ponerlo en verde ni quitar la confirmación. El saldo que José ya pasó no se toca: devolverlo a ganancias lo decide Richard.
 
 ## C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 

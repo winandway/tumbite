@@ -94,3 +94,59 @@ export function detalleRevision(motivos: MotivoRevision[], m: MedidasViaje): str
   const de = new Map(Object.entries(frases));
   return motivos.map((x) => de.get(x) ?? '').join(' ');
 }
+
+/**
+ * C-REGALO-EN-REVISION-VISIBLE (9 dic 2026, Richard) — todos los países. El motivo de la revisión en
+ * palabras del CONDUCTOR, en su idioma, para su app y sus avisos: «terminó a 676 m del destino». Sale
+ * del detalle que guardó el equipo (`detalleRevision`, en español); en inglés las distancias van en
+ * millas o pies, como el resto de la app en inglés. Una frase que no se reconoce no se inventa: en
+ * español se deja tal cual y en inglés va una frase general.
+ */
+export function detalleParaConductor(detalle: string, idioma: 'es' | 'en'): string {
+  // Una frase termina en punto seguido de espacio o del final («2.0 km» no corta).
+  const partes = detalle
+    .split(/\.(?:\s+|$)/)
+    .map((f) => f.trim())
+    .filter(Boolean)
+    .map((f) => (idioma === 'en' ? fraseEnIngles(f) : fraseConductorEs(f)));
+  const texto = [...new Set(partes)].join('; ');
+  if (!texto)
+    return idioma === 'en' ? 'the trip did not look complete' : 'el viaje no parece completo';
+  return texto;
+}
+
+/** «Terminó a 676 m del destino» → «terminó a 676 m del destino» (y «del conductor» → «de ti»). */
+function fraseConductorEs(f: string): string {
+  const t = f
+    .replace('sin una ubicación reciente del conductor', 'sin una ubicación reciente de tu celular')
+    .replace('estuvo lejos del conductor', 'estuvo lejos de ti');
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
+/** «676 m» o «2.0 km» → millas o pies (como lo lee un conductor en Estados Unidos). */
+function distanciaEn(texto: string): string {
+  const m = /^([\d.]+) (m|km)$/.exec(texto.trim());
+  if (!m) return texto;
+  const metros = Number(m[1]) * (m[2] === 'km' ? 1000 : 1);
+  const millas = metros / 1609.34;
+  return millas < 0.1 ? `${Math.round(metros * 3.28084)} ft` : `${millas.toFixed(1)} mi`;
+}
+
+function fraseEnIngles(f: string): string {
+  let r: RegExpExecArray | null;
+  if ((r = /^Terminó sin moverse: recorrió (.+) de (.+) cotizados$/.exec(f)))
+    return `it ended without moving: ${distanciaEn(r[1] ?? '')} driven of ${distanciaEn(r[2] ?? '')} quoted`;
+  if ((r = /^Demasiado corto: (.+) en (.+), contra (.+) y (.+) cotizados$/.exec(f)))
+    return `it was too short: ${distanciaEn(r[1] ?? '')} in ${r[2] ?? ''}, against ${distanciaEn(r[3] ?? '')} and ${r[4] ?? ''} quoted`;
+  if ((r = /^Terminó a (.+) del destino$/.exec(f)))
+    return `it ended ${distanciaEn(r[1] ?? '')} from the destination`;
+  if (/^Terminó sin una ubicación reciente del conductor$/.test(f))
+    return 'it ended without a recent location from your phone';
+  if (
+    (r = /^El teléfono del pasajero estuvo lejos del conductor \((\d+) de (\d+) lecturas\)$/.exec(
+      f,
+    ))
+  )
+    return `the rider’s phone was far from you (${r[1]} of ${r[2]} readings)`;
+  return 'the trip did not look complete';
+}

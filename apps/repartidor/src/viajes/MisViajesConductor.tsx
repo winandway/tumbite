@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ErrorApi, enIdioma, formatearMonto, textoVehiculoCarga } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
+import { type SaldoEnRevision, textoSaldoEnRevision } from '../billetera/saldoEnRevision';
 import { CancelacionesConductor } from './CancelacionesConductor';
 
 /**
@@ -29,6 +30,8 @@ type Recibo = {
   duracionS: number | null;
   origen: string;
   destino: string;
+  /** C-REGALO-EN-REVISION-VISIBLE: lo del Saldo Divoox de esta carrera que el equipo revisa. */
+  saldoEnRevision?: SaldoEnRevision | null;
 };
 
 const T = {
@@ -209,6 +212,15 @@ export function MisViajesConductor() {
                     ? ` · ${t.propina}: ${formatearMonto(abierto.recibo.propina, abierto.recibo.moneda ?? 'USD', idioma)}`
                     : ''}
                 </Text>
+                {/* C-REGALO-EN-REVISION-VISIBLE: cuánto, por qué y que le avisamos al aprobarlo. */}
+                {abierto.recibo.saldoEnRevision ? (
+                  <Text
+                    testID="viaje-saldo-en-revision"
+                    style={{ color: '#8A5300', fontWeight: '600', marginTop: 6 }}
+                  >
+                    {textoSaldoEnRevision(abierto.recibo.saldoEnRevision, idioma)}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
           </View>

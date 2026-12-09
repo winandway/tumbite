@@ -11,6 +11,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
+import { PARRAFO_EFECTIVO_EN, textosCajaSinNegativo } from './textosCajaSinNegativo';
 import { BotonCamara } from './camara';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { AlertasCaja, CajaGerente } from './CajaGerente';
@@ -316,6 +317,8 @@ type Ciudad = {
   moneda: string;
   activo: boolean;
   pagaEn: 'USD' | 'VES';
+  /** C-EFECTIVO-EN: en qué se entrega el efectivo (null = como pagaEn). */
+  efectivoEn?: 'USD' | 'VES' | null;
   minimo: number;
   topeConductorDia: number;
   /** C-AGENTE-COMISION-10: la que rige en la ciudad (10 % de fábrica si no se fijó otra). */
@@ -589,7 +592,8 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
             <tr>
               <th>{t.ciudad}</th>
               <th>{t.estado}</th>
-              <th>{t.pagaEn}</th>
+              <th>{textosCajaSinNegativo(idioma).colEfectivo}</th>
+              <th>{textosCajaSinNegativo(idioma).colSaldo}</th>
               <th>{t.minimo}</th>
               <th>{t.topeConductor}</th>
               <th>{textosExtra(idioma).comisionCiudad}</th>
@@ -607,6 +611,9 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                   >
                     {c.activo ? t.encendido : t.apagado}
                   </span>
+                </td>
+                <td data-testid={`agentes-efectivo-${c.zonaId}`}>
+                  {(c.efectivoEn ?? c.pagaEn) === 'VES' ? t.bolivares : t.dolares}
                 </td>
                 <td>{c.pagaEn === 'VES' ? t.bolivares : t.dolares}</td>
                 <td>{dinero(c.minimo)}</td>
@@ -655,6 +662,7 @@ function FormCiudad({
     inicial: {
       activo: c.activo,
       pagaEn: c.pagaEn as string,
+      efectivoEn: (c.efectivoEn ?? c.pagaEn) as string,
       minimo: aDolares(c.minimo),
       tope: aDolares(c.topeConductorDia),
       comision: String(c.comisionBp / 100),
@@ -664,6 +672,7 @@ function FormCiudad({
     almacen: almacenNavegador,
   });
   const v = b.valores;
+  const tc = textosCajaSinNegativo(idioma);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   async function guardar(e: React.FormEvent) {
@@ -674,6 +683,8 @@ function FormCiudad({
       await pedir('PUT', `/datos/admin/agentes-ciudad/${encodeURIComponent(c.zonaId)}`, {
         activo: v.activo,
         pagaEn: v.pagaEn,
+        // C-EFECTIVO-EN: se guarda siempre la elección (igual a pagaEn también es una elección).
+        efectivoEn: v.efectivoEn,
         minimo: aCentavos(v.minimo),
         topeConductorDia: aCentavos(v.tope),
         // C-AGENTE-COMISION-10: vacío = la de fábrica (10 %).
@@ -709,10 +720,31 @@ function FormCiudad({
           {t.encendido}
         </label>
         <label className="campo">
-          {t.pagaEn}
-          <select value={v.pagaEn} onChange={(e) => b.cambiar('pagaEn', e.target.value)}>
-            <option value="USD">{t.dolares}</option>
-            {c.pais === 'VE' ? <option value="VES">{t.bolivares}</option> : null}
+          <span>
+            {tc.efectivoEn}{' '}
+            <AyudaAqui guia="divoox-agents" parrafo={PARRAFO_EFECTIVO_EN} idioma={idioma} />
+          </span>
+          <select
+            value={v.efectivoEn}
+            data-testid="agentes-ciudad-efectivo-en"
+            onChange={(e) => b.cambiar('efectivoEn', e.target.value)}
+          >
+            <option value="USD">{tc.efectivoDolares}</option>
+            {c.pais === 'VE' ? <option value="VES">{tc.efectivoBolivares}</option> : null}
+          </select>
+        </label>
+        <label className="campo">
+          <span>
+            {tc.saldoVenderEn}{' '}
+            <AyudaAqui guia="divoox-agents" parrafo={PARRAFO_EFECTIVO_EN} idioma={idioma} />
+          </span>
+          <select
+            value={v.pagaEn}
+            data-testid="agentes-ciudad-paga-en"
+            onChange={(e) => b.cambiar('pagaEn', e.target.value)}
+          >
+            <option value="USD">{tc.saldoDolares}</option>
+            {c.pais === 'VE' ? <option value="VES">{tc.saldoBolivares}</option> : null}
           </select>
         </label>
         <label className="campo">

@@ -1,0 +1,66 @@
+import type { Idioma } from '@tumbite/compartido';
+
+/**
+ * C-ETIQUETAS-BILLETERA (9 dic 2026, Richard) — todos los países. Cada movimiento de la billetera de
+ * Driver con el nombre de lo que de verdad pasó. El servidor dice de dónde salió (`origen`, por su
+ * referencia); el concepto contable solo es el último recurso. Antes el cobro en efectivo con el
+ * Gerente salía «Retiro a tu banco» y pasar las ganancias al saldo salía «Ajuste».
+ */
+export type MovimientoEtiqueta = {
+  monto: number;
+  concepto: 'venta' | 'entrega' | 'propina' | 'retiro' | 'ajuste' | 'regalo';
+  origen?: string | null;
+};
+
+const T = {
+  es: {
+    conceptos: {
+      venta: 'Venta',
+      entrega: 'Entrega',
+      propina: 'Propina',
+      retiro: 'Retiro a tu banco',
+      ajuste: 'Ajuste',
+      regalo: 'Regalo',
+    },
+    saldoPasajero: 'Saldo Divoox del pasajero',
+    retiroPagoMovil: 'Retiro a tu pago móvil',
+    devueltoPagoMovil: 'Retiro anulado: volvió a tu saldo',
+    cobroEfectivo: 'Cobro en efectivo con tu Gerente',
+    cobroEfectivoDevuelto: 'Código vencido: volvió a tus ganancias',
+    regaloASaldo: 'Pasaste a tu saldo para trabajar',
+  },
+  en: {
+    conceptos: {
+      venta: 'Sale',
+      entrega: 'Delivery',
+      propina: 'Tip',
+      retiro: 'Withdrawal to your bank',
+      ajuste: 'Adjustment',
+      regalo: 'Gift',
+    },
+    saldoPasajero: 'Rider’s Divoox Balance',
+    retiroPagoMovil: 'Withdrawal to your mobile payment',
+    devueltoPagoMovil: 'Withdrawal canceled: back in your balance',
+    cobroEfectivo: 'Cash pickup with your Zone Manager',
+    cobroEfectivoDevuelto: 'Code expired: back in your earnings',
+    regaloASaldo: 'Moved to your driving balance',
+  },
+};
+
+export function etiquetaMovimiento(m: MovimientoEtiqueta, idioma: Idioma): string {
+  const t = idioma === 'en' ? T.en : T.es;
+  switch (m.origen) {
+    case 'saldo_divoox':
+      return t.saldoPasajero;
+    case 'pago_movil':
+      return m.monto < 0 ? t.retiroPagoMovil : t.devueltoPagoMovil;
+    case 'cobro_efectivo':
+      return t.cobroEfectivo;
+    case 'cobro_efectivo_devuelto':
+      return t.cobroEfectivoDevuelto;
+    case 'regalo_a_saldo':
+      return t.regaloASaldo;
+    default:
+      return new Map(Object.entries(t.conceptos)).get(m.concepto) ?? m.concepto;
+  }
+}

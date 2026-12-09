@@ -18,7 +18,15 @@ import { AltaCobros } from './AltaCobros';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
 
-type Mov = { id: string; pedidoId: string | null; monto: number; concepto: string; fecha: string };
+type Mov = {
+  id: string;
+  pedidoId: string | null;
+  monto: number;
+  concepto: string;
+  fecha: string;
+  /** C-ETIQUETAS-BILLETERA: de dónde salió (el servidor lo dice por la referencia). */
+  origen?: string | null;
+};
 type Resumen = {
   entregados: number;
   enCurso: number;
@@ -61,6 +69,13 @@ const T = {
       retiro: 'Retiro',
       ajuste: 'Ajuste',
       regalo: 'Regalo a cliente',
+    } as Record<string, string>,
+    // C-ETIQUETAS-BILLETERA (9 dic 2026): las mismas etiquetas que la billetera de Driver.
+    origenes: {
+      saldo_divoox: 'Saldo Divoox del pasajero',
+      cobro_efectivo: 'Cobro en efectivo con tu Gerente',
+      cobro_efectivo_devuelto: 'Código vencido: volvió a tus ganancias',
+      regalo_a_saldo: 'Pasaste a tu saldo para trabajar',
     } as Record<string, string>,
     pedido: 'Pedido',
     montoMal: 'Escribe un monto como 25.00',
@@ -108,6 +123,12 @@ const T = {
       retiro: 'Cash-out',
       ajuste: 'Adjustment',
       regalo: 'Customer gift',
+    } as Record<string, string>,
+    origenes: {
+      saldo_divoox: 'Rider’s Divoox Balance',
+      cobro_efectivo: 'Cash pickup with your Zone Manager',
+      cobro_efectivo_devuelto: 'Code expired: back in your earnings',
+      regalo_a_saldo: 'Moved to your driving balance',
     } as Record<string, string>,
     pedido: 'Order',
     montoMal: 'Enter an amount like 25.00',
@@ -307,7 +328,11 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
           {d.movimientos.map((m) => (
             <li key={m.id}>
               <div className="lista-texto">
-                <strong>{t.conceptos[m.concepto] ?? m.concepto}</strong>
+                <strong>
+                  {(m.origen ? t.origenes[m.origen] : undefined) ??
+                    t.conceptos[m.concepto] ??
+                    m.concepto}
+                </strong>
                 <span>
                   {/* Igual que en la billetera del repartidor: «13 oct, 19:27», sin segundos. */}
                   {new Date(`${m.fecha.replace(' ', 'T')}Z`).toLocaleString(idioma, {

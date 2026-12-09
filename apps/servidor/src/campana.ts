@@ -127,7 +127,8 @@ export type AvisoSuper = {
     | 'moderacion'
     | 'sin_zona'
     | 'registro'
-    | 'tabulador';
+    | 'tabulador'
+    | 'caja';
   id: string;
   /** Un dato corto para reconocerlo (el asunto, el nombre). */
   titulo: string;
@@ -254,6 +255,17 @@ export async function avisosSuperadmin(
        WHERE m.canal = 'equipo' AND m.creado_en >= ${desde} AND u.es_prueba = 0${conductorD.sql}
        ORDER BY m.creado_en DESC LIMIT ${POR_TIPO}`,
       conductorD.valores,
+    ],
+    // C-CAJA-SIN-NEGATIVO (9 dic 2026): la caja de un Gerente de Zona: falta fondo para un pago, su
+    // fondo está en otra moneda o bajó del umbral. Resuelto cuando el equipo la marca vista. Lleva a
+    // Saldo de Gerentes.
+    [
+      `SELECT 'caja' AS tipo, al.id, g.nombre || ': ' || al.detalle AS titulo, al.creado_en AS en,
+        al.vista_en IS NOT NULL AS resuelto
+       FROM agente_alertas al JOIN agentes g ON g.id = al.agente_id
+       WHERE al.tipo = 'fondo_bajo' AND al.creado_en >= ${desde}
+       ORDER BY al.creado_en DESC LIMIT ${POR_TIPO}`,
+      [],
     ],
   ];
   const lotes = await db.batch(partes.map(([sql, valores]) => db.prepare(sql).bind(...valores)));

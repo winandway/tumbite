@@ -3,6 +3,7 @@ import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConducto
 import { anotarCambioDinero } from './dinero';
 import { cargasDeConductor } from '../saldoConductores';
 import { porCobrarRegalos, regalosEnRevision } from '../regalosDivoox';
+import { saldoEnRevisionDeConductor } from '../saldoCliente';
 import { efectivoDeJuego } from '../ciudadJuego';
 import {
   TIPOS_CASO,
@@ -388,6 +389,9 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     regalosPorCobrar: (await porCobrarRegalos(db, u.id))?.monto ?? 0,
     // C-REGALO-VIAJE-REAL: lo que Divoox todavía está revisando (no se puede cobrar ni pasar al saldo).
     regalosEnRevision: await regalosEnRevision(db, u.id),
+    // C-REGALO-EN-REVISION-VISIBLE: el Saldo Divoox de sus pasajeros que el equipo está revisando,
+    // carrera por carrera y con el motivo (Ganancias lo muestra con «Te avisamos al aprobarlo»).
+    saldoDivooxEnRevision: await saldoEnRevisionDeConductor(db, u.id),
   });
 });
 

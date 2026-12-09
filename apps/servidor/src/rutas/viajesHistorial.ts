@@ -9,6 +9,7 @@ import {
   JOIN_REGALO_PASAJERO,
   regaloPasajero,
 } from '../regalosDivoox';
+import { saldoEnRevisionDeConductor } from '../saldoCliente';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { crearTicket } from './tickets';
@@ -377,12 +378,22 @@ viajesHistorial.get('/viajes/:id/recibo', async (c) => {
 
 viajesHistorial.get('/conductor/viajes/:id/recibo', async (c) => {
   const u = exigir(c, 'repartidor');
-  const f = await filaRecibo(base(c), c.req.param('id'), 'conductor', u.id);
+  const db = base(c);
+  const f = await filaRecibo(db, c.req.param('id'), 'conductor', u.id);
   if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   const r = recibo(f);
+  // C-REGALO-EN-REVISION-VISIBLE: lo del Saldo Divoox de esta carrera que el equipo está revisando,
+  // con el motivo en palabras del conductor (sin esto creía que la carrera «no aparecía»).
+  const [enRevision] = await saldoEnRevisionDeConductor(db, u.id, f.id);
   // El conductor no necesita su propio nombre: ve el recibo con su vehículo.
   return c.json({
-    recibo: { ...r, conductor: r.conductor ? { vehiculo: r.conductor.vehiculo } : null },
+    recibo: {
+      ...r,
+      conductor: r.conductor ? { vehiculo: r.conductor.vehiculo } : null,
+      saldoEnRevision: enRevision
+        ? { monto: enRevision.monto, moneda: enRevision.moneda, detalle: enRevision.detalle }
+        : null,
+    },
   });
 });
 

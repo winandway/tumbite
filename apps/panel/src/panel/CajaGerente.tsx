@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { api, pedir } from './api';
 import { BotonCamara } from './camara';
+import { type DeudaZona, DeudaZonaGerente } from './DeudaZona';
 
 /**
  * C-CAJA-GERENTE (8 dic 2026, Richard: «solo vale lo que está en el sistema») — todos los países donde
@@ -175,6 +176,8 @@ export type Caja = {
   /** C-GERENTE-DOS-CAJAS */
   fondoBs?: FondoBs;
   saldoVender?: { disponible: number; moneda: 'USD' };
+  /** C-CAJA-SIN-NEGATIVO */
+  deuda?: DeudaZona;
 };
 export type MovimientoBs = {
   id: string;
@@ -193,6 +196,8 @@ export type FondoBs = {
   enRevision: number;
   disponible: number;
   bajo: boolean;
+  umbral?: number | null;
+  umbralEnBs?: boolean;
   movimientos: MovimientoBs[];
 };
 
@@ -322,6 +327,17 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
               <small>{t.saldoVenderAyuda}</small>
             </div>
           </div>
+
+          {caja.deuda && caja.fondoBs ? (
+            <DeudaZonaGerente
+              agenteId={agenteId}
+              deuda={caja.deuda}
+              umbral={caja.fondoBs.umbral ?? null}
+              umbralEnBs={Boolean(caja.fondoBs.umbralEnBs)}
+              idioma={idioma}
+              alGuardar={() => setVuelta((n) => n + 1)}
+            />
+          ) : null}
 
           {caja.fondoBs ? (
             <>

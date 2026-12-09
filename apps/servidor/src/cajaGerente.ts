@@ -3,7 +3,9 @@ import {
   esperadoDelPago,
   estadoCaptura,
 } from './retirosPagoMovil';
+import { zonaRealSql } from './cuentaPais';
 import { fondoBsDelGerente } from './fondoBsGerente';
+import { sqlRetirable } from './retirable';
 import { ErrorDatos } from './validar';
 
 /**
@@ -207,8 +209,10 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     )
     .bind(agenteId)
     .first<{ s: number }>();
+  const deuda = await deudaDeLaZona(db, ag.zona_id, fondoBs);
   return {
     agente: { id: ag.id, nombre: ag.nombre, zona: ag.zona ?? ag.zona_id, pais: ag.pais ?? '' },
+    deuda,
     totales: {
       enviado,
       pagadoValido,
@@ -232,6 +236,62 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
   };
 }
 export type CajaGerente = Awaited<ReturnType<typeof cajaDelGerente>>;
+
+/**
+ * C-CAJA-SIN-NEGATIVO (9 dic 2026, Richard: «nos guiamos por lo que le entregamos a él, lo que él
+ * subió con las capturas y lo que nosotros debemos»): lo que Divoox les debe a los conductores de la
+ * zona del Gerente (lo que tienen en su billetera para retirar, más los retiros que esperan su pago),
+ * frente al fondo en bolívares que le queda. Cuentas de prueba fuera. Solo lee.
+ */
+async function deudaDeLaZona(
+  db: D1Database,
+  zonaId: string,
+  fondoBs: Awaited<ReturnType<typeof fondoBsDelGerente>>,
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT u.id, u.nombre, ${sqlRetirable('u.id')} AS saldo,
+              (SELECT COALESCE(SUM(p.monto), 0) FROM retiros_pago_movil p
+                WHERE p.conductor_id = u.id AND p.estado = 'pendiente') AS retiro,
+              (SELECT COUNT(*) FROM retiros_pago_movil p
+                WHERE p.conductor_id = u.id AND p.estado = 'pendiente') AS retiros
+         FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id
+        WHERE (d.zona_id = ?1 OR u.zona_id = ?1) AND COALESCE(${zonaRealSql('d', 'u')}, d.zona_id) = ?1
+          AND COALESCE(u.es_prueba, 0) = 0`,
+    )
+    .bind(zonaId)
+    .all<{ id: string; nombre: string; saldo: number; retiro: number; retiros: number }>();
+  const lista = results
+    .map((r) => ({
+      conductorId: r.id,
+      nombre: r.nombre,
+      enBilletera: Number(r.saldo),
+      retiroPendiente: Number(r.retiro),
+      total: Number(r.saldo) + Number(r.retiro),
+    }))
+    .filter((r) => r.total > 0)
+    .sort((x, y) => y.total - x.total);
+  const enBilleteras = lista.reduce((a, r) => a + r.enBilletera, 0);
+  const montoRetiros = lista.reduce((a, r) => a + r.retiroPendiente, 0);
+  const total = enBilleteras + montoRetiros;
+  const tasa = fondoBs.tasaHoy?.tasa ?? null;
+  const totalBs = tasa == null ? null : Math.round(total * tasa);
+  return {
+    /** Conductores con algo por cobrar (billetera o retiro esperando). */
+    conductores: lista.length,
+    enBilleteras,
+    retirosPendientes: results.reduce((a, r) => a + Number(r.retiros), 0),
+    montoRetiros,
+    /** En centavos de dólar y, a la tasa de hoy, en céntimos de bolívar. */
+    total,
+    totalBs,
+    tasa,
+    fondoQueQueda: fondoBs.disponible,
+    /** El fondo que le queda cubre lo que se debe en su zona (sin tasa no se sabe: null). */
+    alcanza: totalBs == null ? null : fondoBs.disponible >= totalBs,
+    lista: lista.slice(0, 200),
+  };
+}
 
 /** Los Gerentes con dinero de Divoox en la mano y retiros esperando más de 24 horas (para el equipo). */
 export async function alertasDeCaja(db: D1Database) {

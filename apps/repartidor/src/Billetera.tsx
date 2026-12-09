@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, e, Text } from '@tumbite/movil';
+import { etiquetaMovimiento } from './billetera/etiquetaMovimiento';
 
 export type Movimiento = {
   id: string;
@@ -11,7 +12,11 @@ export type Movimiento = {
   fecha: string;
   /** El viaje del movimiento (cobro con tarjeta o regalo que lo pagó): una carrera por viaje. */
   operacionId?: string | null;
-  /** C-SALDO-CLIENTE: «saldo_divoox» = lo que Divoox le paga por el Saldo Divoox del pasajero. */
+  /**
+   * C-SALDO-CLIENTE: «saldo_divoox» = lo que Divoox le paga por el Saldo Divoox del pasajero.
+   * C-ETIQUETAS-BILLETERA: también «pago_movil», «cobro_efectivo», «cobro_efectivo_devuelto» y
+   * «regalo_a_saldo» (cada uno con su nombre en la billetera).
+   */
   origen?: string | null;
 };
 export type DatosBilletera = {
@@ -42,17 +47,6 @@ const T = {
     conectarAyuda: 'Tus datos bancarios los escribes en Stripe. Divoox nunca los ve.',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aquí verás cada entrega, propina y retiro.',
-    saldoPasajero: 'Saldo Divoox del pasajero',
-    retiroPagoMovil: 'Retiro a tu pago móvil',
-    devueltoPagoMovil: 'Retiro anulado: volvió a tu saldo',
-    conceptos: {
-      venta: 'Venta',
-      entrega: 'Entrega',
-      propina: 'Propina',
-      retiro: 'Retiro a tu banco',
-      ajuste: 'Ajuste',
-      regalo: 'Regalo',
-    },
     pedido: 'Pedido',
     enProcesoTitulo: 'Retiros en proceso',
     enProceso: 'En proceso',
@@ -71,17 +65,6 @@ const T = {
     conectarAyuda: 'You enter your bank details on Stripe. Divoox never sees them.',
     movimientos: 'Activity',
     sinMovimientos: 'Every delivery, tip, and withdrawal will show up here.',
-    saldoPasajero: 'Rider’s Divoox Balance',
-    retiroPagoMovil: 'Withdrawal to your mobile payment',
-    devueltoPagoMovil: 'Withdrawal canceled: back in your balance',
-    conceptos: {
-      venta: 'Sale',
-      entrega: 'Delivery',
-      propina: 'Tip',
-      retiro: 'Withdrawal to your bank',
-      ajuste: 'Adjustment',
-      regalo: 'Gift',
-    },
     pedido: 'Order',
     enProcesoTitulo: 'Withdrawals in progress',
     enProceso: 'In progress',
@@ -207,13 +190,8 @@ export function BilleteraRepartidor({
             >
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700' }}>
-                  {m.origen === 'saldo_divoox'
-                    ? t.saldoPasajero
-                    : m.origen === 'pago_movil'
-                      ? m.monto < 0
-                        ? t.retiroPagoMovil
-                        : t.devueltoPagoMovil
-                      : (t.conceptos[m.concepto] ?? m.concepto)}
+                  {/* C-ETIQUETAS-BILLETERA: el nombre sale de una sola pieza, por su origen. */}
+                  {etiquetaMovimiento(m, idioma)}
                 </Text>
                 <Text style={{ color: '#666B73', fontSize: 13 }}>
                   {fecha(m.fecha)}

@@ -3718,6 +3718,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tope_deuda",
     "aviso_fondo",
     "avisado_fondo_en",
+    "aviso_fondo_bs",
     "codigos_fallidos",
     "bloqueado_en",
     "creado_por",
@@ -3808,7 +3809,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_en",
     "comision_bp",
     "doble_firma_desde",
-    "comision_saldo"
+    "comision_saldo",
+    "efectivo_en"
   ],
   "cobros_efectivo": [
     "id",

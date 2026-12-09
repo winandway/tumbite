@@ -13,6 +13,7 @@ describe('C-GANANCIAS-COHERENTES: el total del periodo en Ganancias', () => {
       entregas: 0,
       carreras: 0,
       regalos: 100,
+      cupones: 0,
     });
   });
   it('la entrega y su propina son UNA entrega; el retiro no cuenta', () => {
@@ -24,7 +25,7 @@ describe('C-GANANCIAS-COHERENTES: el total del periodo en Ganancias', () => {
         { id: 'm4', monto: 100, concepto: 'regalo' },
         { id: 'm5', monto: -900, concepto: 'retiro' },
       ]),
-    ).toEqual({ total: 1150, entregas: 2, carreras: 0, regalos: 100 });
+    ).toEqual({ total: 1150, entregas: 2, carreras: 0, regalos: 100, cupones: 0 });
   });
 
   it('C-GANANCIAS-CARRERAS: un viaje cobrado con tarjeta (entrega sin pedido) cuenta como carrera', () => {
@@ -34,7 +35,7 @@ describe('C-GANANCIAS-COHERENTES: el total del periodo en Ganancias', () => {
       { id: 'm1', monto: 500, concepto: 'entrega', pedidoId: 'p1' },
       { id: 'g1', monto: 100, concepto: 'regalo' },
     ]);
-    expect(r).toEqual({ total: 2200, entregas: 1, carreras: 2, regalos: 100 });
+    expect(r).toEqual({ total: 2200, entregas: 1, carreras: 2, regalos: 100, cupones: 0 });
     expect(textoTrabajos(r.entregas, r.carreras, 'es')).toBe('1 entrega · 2 carreras');
     expect(textoTrabajos(0, 1, 'es')).toBe('1 carrera');
     expect(textoTrabajos(0, 2, 'en')).toBe('2 trips');
@@ -48,7 +49,7 @@ describe('C-GANANCIAS-COHERENTES: el total del periodo en Ganancias', () => {
   it('un viaje pagado con regalo cuenta como 1 carrera, una sola vez', () => {
     expect(
       resumenPeriodo([{ id: 'g1', monto: 113, concepto: 'regalo', operacionId: 'op-1' }]),
-    ).toEqual({ total: 113, entregas: 0, carreras: 1, regalos: 113 });
+    ).toEqual({ total: 113, entregas: 0, carreras: 1, regalos: 113, cupones: 0 });
     const mixto = resumenPeriodo([
       { id: 'v1', monto: 300, concepto: 'entrega', operacionId: 'op-2' },
       { id: 'g2', monto: 100, concepto: 'regalo', operacionId: 'op-2' },
@@ -135,5 +136,17 @@ describe('C-GANANCIAS-EN-MANO: el total del periodo incluye lo cobrado en mano',
       'v:lunes',
     ]);
     expect(cobrosDelPeriodo(cobros, 'mes', ahora)).toHaveLength(3);
+  });
+});
+
+describe('C-RESUMEN-SALDO-DIVOOX: el Saldo Divoox del pasajero, aparte de los cupones de Divoox', () => {
+  it('lo pagado con Saldo Divoox va en «regalos» y el cupón de Divoox en «cupones»', () => {
+    const r = resumenPeriodo([
+      { id: 'a', monto: 500, concepto: 'regalo', operacionId: 'v1', origen: 'saldo_divoox' },
+      { id: 'b', monto: 472, concepto: 'regalo', operacionId: 'v2', origen: 'saldo_divoox' },
+      { id: 'c', monto: 300, concepto: 'regalo', operacionId: 'v3', origen: null },
+      { id: 'd', monto: -900, concepto: 'retiro', origen: 'cobro_efectivo' },
+    ]);
+    expect(r).toMatchObject({ regalos: 972, cupones: 300, carreras: 3 });
   });
 });

@@ -617,6 +617,13 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'fin_lng', 'REAL'],
   ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
   ['viajes', 'fin_fuera_destino', 'TEXT'],
+  // C-CAJA-SIN-NEGATIVO y C-EFECTIVO-EN (9 dic 2026).
+  ['agentes', 'aviso_fondo_bs', 'INTEGER'],
+  [
+    'agentes_ciudad',
+    'efectivo_en',
+    "TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES'))",
+  ],
 ];
 
 /**

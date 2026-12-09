@@ -35,7 +35,9 @@ const es = {
   semana: 'Semana',
   mes: 'Mes',
   totalDe: { hoy: 'Total de hoy', semana: 'Total de la semana', mes: 'Total del mes' },
-  incluyeRegalos: 'Incluye {monto} de regalos de Divoox',
+  // C-RESUMEN-SALDO-DIVOOX (9 dic 2026, Richard): «regalos de Divoox» confundía; lo pagaron pasajeros.
+  incluyeRegalos: 'Incluye {monto} que pagaron pasajeros con su Saldo Divoox',
+  incluyeCupones: 'Incluye {monto} de cupones de regalo de Divoox',
   incluyeEnMano: 'Incluye {monto} que cobraste en mano.',
   enBolivares: 'En bolívares: {monto}.',
   completado: 'Completado',
@@ -96,7 +98,9 @@ const en: typeof es = {
   semana: 'Week',
   mes: 'Month',
   totalDe: { hoy: 'Today’s total', semana: 'This week’s total', mes: 'This month’s total' },
-  incluyeRegalos: 'Includes {monto} in Divoox gifts',
+  // C-RESUMEN-SALDO-DIVOOX: la misma idea en inglés.
+  incluyeRegalos: 'Includes {monto} paid by riders with their Divoox Balance',
+  incluyeCupones: 'Includes {monto} in Divoox gift coupons',
   incluyeEnMano: 'Includes {monto} you collected in hand.',
   enBolivares: 'In bolívares: {monto}.',
   completado: 'Completed',

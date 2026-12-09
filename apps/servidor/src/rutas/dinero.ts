@@ -116,7 +116,12 @@ dinero.get('/billetera', async (c) => {
               END AS operacionId,
               CASE WHEN m.referencia LIKE 'saldo-divoox:%' THEN 'saldo_divoox'
                    -- C-RETIRO-PAGO-MOVIL: el retiro que paga el Gerente (y su devolución si se anula).
-                   WHEN m.referencia LIKE 'retiro-pago-movil%' THEN 'pago_movil' END AS origen
+                   WHEN m.referencia LIKE 'retiro-pago-movil%' THEN 'pago_movil'
+                   -- C-ETIQUETAS-BILLETERA: el cobro en efectivo con el Gerente (y su devolución si el
+                   -- código vence o se cancela) y lo que pasó de sus ganancias a su saldo para trabajar.
+                   WHEN m.referencia LIKE 'cobro-efectivo-devuelto:%' THEN 'cobro_efectivo_devuelto'
+                   WHEN m.referencia LIKE 'cobro-efectivo:%' THEN 'cobro_efectivo'
+                   WHEN m.referencia LIKE 'regalo-a-saldo:%' THEN 'regalo_a_saldo' END AS origen
          FROM movimientos m WHERE m.usuario_id = ? ORDER BY m.creado_en DESC LIMIT 100`,
     )
     .bind(u.id)

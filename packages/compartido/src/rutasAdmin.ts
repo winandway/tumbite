@@ -454,6 +454,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CAJA-GERENTE: la caja del Gerente, su alerta y la captura que faltaba en un envío viejo.
   'GET /admin/agentes/caja/alertas': 'dinero.ver',
   'GET /admin/agentes/:id/caja': 'dinero.ver',
+  // C-CAJA-SIN-NEGATIVO: «Avisarme cuando el fondo baje de» en bolívares.
+  'PUT /admin/agentes/:id/aviso-fondo-bs': 'dinero.configurar',
   'POST /admin/agentes/:id/libro/:libro/captura': 'dinero.reembolsar',
   'PUT /admin/agentes-ciudad/:zona': 'dinero.configurar',
   // Paquete E (30 nov 2026): alertas, doble firma, liquidación semanal y nombrar agente a una cuenta.
@@ -1113,6 +1115,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/agentes/:id/captura/:archivo': DINERO,
   'GET /admin/agentes/caja/alertas': DINERO,
   'GET /admin/agentes/:id/caja': DINERO,
+  'PUT /admin/agentes/:id/aviso-fondo-bs': DINERO,
   'POST /admin/agentes/:id/libro/:libro/captura': DINERO,
   'PUT /admin/agentes-ciudad/:zona': DINERO,
   'GET /admin/agentes/alertas': DINERO,
