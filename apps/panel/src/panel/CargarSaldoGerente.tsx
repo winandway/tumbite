@@ -40,6 +40,10 @@ export const TEXTOS_CARGAR_SALDO = {
     monedas: { VES: 'Bolívares', USD: 'Dólares' },
     dolares: 'Monto en dólares',
     conversionABs: (usd: string, bs: string, tasa: string) => `${usd} = Bs ${bs} a tasa ${tasa}`,
+    // C-SALDO-VENDER-SIN-CAPTURA: el saldo para vender es digital y lo emite Divoox.
+    recarga: 'Recarga directa',
+    recargaAyuda:
+      'Es saldo digital de Divoox: no lleva comprobante ni captura. Le llega al instante y queda en su historial con tu nombre, la fecha, el monto y la nota.',
   },
   en: {
     cargar: 'Load balance',
@@ -69,6 +73,9 @@ export const TEXTOS_CARGAR_SALDO = {
     dolares: 'Amount in dollars',
     conversionABs: (usd: string, bs: string, tasa: string) =>
       `${usd} = Bs ${bs} at a rate of ${tasa}`,
+    recarga: 'Direct top-up',
+    recargaAyuda:
+      'This is Divoox digital balance: no receipt or screenshot needed. It reaches them instantly and stays in their history with your name, the date, the amount and the note.',
   },
 };
 
@@ -169,4 +176,14 @@ export function CargarRapido({
       )}
     </div>
   );
+}
+
+/**
+ * C-SALDO-VENDER-SIN-CAPTURA: la clave de una recarga directa (sin comprobante). El servidor no anota
+ * dos veces la misma clave: un doble toque en «Confirmar» no duplica la recarga.
+ */
+export function nuevaClave(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID().replace(/-/g, '').toUpperCase();
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`.toUpperCase();
 }

@@ -88,49 +88,63 @@ describe('C-CARGAR-SALDO-GERENTE · cargar saldo a un Gerente de Zona a un toque
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('el botón rojo de la fila abre el formulario con «Le transferí fondo» y convierte los bolívares', async () => {
+  it('C-SALDO-VENDER-SIN-CAPTURA: «Para vender saldo» es una recarga directa: monto y nota, sin comprobante ni captura', async () => {
     const llamadas = servidor();
     render(<SuperAgentes idioma="es" />);
     await userEvent.click(await screen.findByTestId('cargar-saldo-ag-1'));
     const form = await screen.findByTestId('agente-libro');
     expect(within(form).getByRole('heading', { name: 'Cargar saldo' })).toBeTruthy();
     expect((within(form).getAllByRole('combobox')[0] as HTMLSelectElement).value).toBe('fondo');
-    // C-GERENTE-DOS-CAJAS: por omisión, bolívares a «Para pagar conductores». Aquí se eligen bolívares
-    // para «Para vender saldo»: se convierten a dólares con la tasa del día.
+    // C-GERENTE-DOS-CAJAS: por omisión, bolívares a «Para pagar conductores», con comprobante y captura.
     expect((within(form).getByTestId('agente-libro-caja') as HTMLSelectElement).value).toBe(
       'pagar',
     );
-    expect((within(form).getByTestId('agente-libro-moneda') as HTMLSelectElement).value).toBe(
-      'VES',
-    );
+    expect(within(form).getByTestId('agente-libro-captura')).toBeTruthy();
     await userEvent.selectOptions(within(form).getByTestId('agente-libro-caja'), 'vender');
-    await userEvent.selectOptions(within(form).getByTestId('agente-libro-moneda'), 'VES');
-    await userEvent.type(within(form).getByTestId('agente-libro-bolivares'), '36500');
-    expect(within(form).getByTestId('agente-libro-conversion').textContent).toMatch(
-      /Bs 36\.500,00 = .*100.* a tasa 365,00/,
+    // Recarga directa: en dólares, sin moneda que elegir, sin comprobante y sin captura.
+    expect(within(form).getByTestId('agente-libro-recarga').textContent).toContain(
+      'no lleva comprobante ni captura',
     );
+    expect(within(form).queryByTestId('agente-libro-moneda')).toBeNull();
+    expect(within(form).queryByTestId('agente-libro-captura')).toBeNull();
+    expect(within(form).queryByLabelText(/Comprobante|Referencia/)).toBeNull();
+    await userEvent.type(within(form).getByTestId('agente-libro-monto'), '50');
+    await userEvent.type(within(form).getByLabelText('Nota (opcional)'), 'Recarga de la semana');
+    await userEvent.click(within(form).getByRole('button', { name: 'Revisar' }));
+    expect((await within(form).findByTestId('agente-libro-confirmar')).textContent).toContain(
+      'Recarga directa · Para vender saldo',
+    );
+    await userEvent.click(await within(form).findByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(llamadas.some((l) => l.ruta.endsWith('/libro'))).toBe(true));
+    // Nada de subir captura.
+    expect(llamadas.some((l) => l.ruta.endsWith('/captura'))).toBe(false);
+    const libro = llamadas.find((l) => l.ruta.endsWith('/libro'));
+    expect(libro?.cuerpo).toMatchObject({
+      concepto: 'fondo',
+      caja: 'vender',
+      monto: 5000,
+      motivo: 'Recarga de la semana',
+    });
+    expect((libro?.cuerpo as { comprobante: string }).comprobante).toMatch(
+      /^RECARGA-[A-Z0-9]{8,}$/,
+    );
+    expect(libro?.cuerpo).not.toHaveProperty('captura');
+    expect(libro?.cuerpo).not.toHaveProperty('bolivares');
+  });
+
+  it('C-CAJA-GERENTE: «Para pagar conductores» sigue pidiendo la captura del pago', async () => {
+    const llamadas = servidor();
+    render(<SuperAgentes idioma="es" />);
+    await userEvent.click(await screen.findByTestId('cargar-saldo-ag-1'));
+    const form = await screen.findByTestId('agente-libro');
+    await userEvent.type(within(form).getByTestId('agente-libro-bolivares'), '36500');
     await userEvent.type(
       within(form).getByLabelText('Referencia del pago móvil o de la transferencia'),
       'PM-778899',
     );
-    // C-CAJA-GERENTE: sin la captura del pago no se anota.
     await userEvent.click(within(form).getByRole('button', { name: 'Revisar' }));
     expect((await within(form).findByRole('alert')).textContent).toContain('Sube la captura');
     expect(llamadas.some((l) => l.ruta.endsWith('/libro'))).toBe(false);
-    await userEvent.upload(within(form).getByTestId('agente-libro-captura'), imagen());
-    await userEvent.click(within(form).getByRole('button', { name: 'Revisar' }));
-    await userEvent.click(await within(form).findByRole('button', { name: 'Confirmar' }));
-    await waitFor(() => expect(llamadas.some((l) => l.ruta.endsWith('/libro'))).toBe(true));
-    const libro = llamadas.find((l) => l.ruta.endsWith('/libro'));
-    // Manda los bolívares (el servidor convierte con la tasa vigente), no un monto en dólares.
-    expect(libro?.cuerpo).toMatchObject({
-      concepto: 'fondo',
-      caja: 'vender',
-      bolivares: 3650000,
-      comprobante: 'PM-778899',
-      captura: 'captura-prueba-1',
-    });
-    expect(libro?.cuerpo).not.toHaveProperty('monto');
   });
 
   it('C-GERENTE-DOS-CAJAS: por omisión carga 47.500 Bs tal cual al fondo para pagar, sin convertir', async () => {
@@ -167,11 +181,8 @@ describe('C-CARGAR-SALDO-GERENTE · cargar saldo a un Gerente de Zona a un toque
     expect(within(form).queryByTestId('agente-libro-caja')).toBeNull();
     expect(within(form).queryByTestId('agente-libro-moneda')).toBeNull();
     await userEvent.type(within(form).getByLabelText('Monto (dólares)'), '50');
-    await userEvent.type(
-      within(form).getByLabelText('Comprobante (referencia de la transferencia o del recibo)'),
-      'TRF-1',
-    );
-    await userEvent.upload(within(form).getByTestId('agente-libro-captura'), imagen());
+    // C-SALDO-VENDER-SIN-CAPTURA: sin cajas, el fondo es el saldo para vender: recarga directa.
+    expect(within(form).queryByTestId('agente-libro-captura')).toBeNull();
     await userEvent.click(within(form).getByRole('button', { name: 'Revisar' }));
     await userEvent.click(await within(form).findByRole('button', { name: 'Confirmar' }));
     await waitFor(() =>

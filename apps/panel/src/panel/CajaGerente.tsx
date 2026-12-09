@@ -39,6 +39,8 @@ export const TEXTOS_CAJA = {
     estado: 'Estado',
     verCaptura: 'Ver captura',
     faltaCaptura: 'Falta captura',
+    // C-SALDO-VENDER-SIN-CAPTURA: saldo digital para vender; no lleva captura.
+    recargaDirecta: 'Recarga directa (saldo digital)',
     subirCaptura: 'Subir captura',
     subiendo: 'Subiendo…',
     devuelto: 'Devuelto a Divoox',
@@ -101,6 +103,7 @@ export const TEXTOS_CAJA = {
     estado: 'Status',
     verCaptura: 'View screenshot',
     faltaCaptura: 'Missing screenshot',
+    recargaDirecta: 'Direct top-up (digital balance)',
     subirCaptura: 'Upload screenshot',
     subiendo: 'Uploading…',
     devuelto: 'Returned to Divoox',
@@ -144,6 +147,8 @@ type Envio = {
   referencia: string;
   conCaptura: boolean;
   captura: string | null;
+  /** C-SALDO-VENDER-SIN-CAPTURA: recarga directa de saldo digital (no lleva captura). */
+  recargaDirecta?: boolean;
 };
 type Pago = {
   id: string;
@@ -413,6 +418,8 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                           <a href={e.captura} target="_blank" rel="noreferrer">
                             {t.verCaptura}
                           </a>
+                        ) : e.recargaDirecta ? (
+                          <span className="pista">{t.recargaDirecta}</span>
                         ) : e.concepto === 'fondo' ? (
                           <span className="fila-botones">
                             <span className="peligro">{t.faltaCaptura}</span>

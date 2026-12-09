@@ -162,14 +162,16 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
     expect(sinCaptura.estado).toBe(400);
   });
 
-  it('cada envío de Divoox lleva su captura; uno viejo sin ella se completa después', async () => {
+  it('un envío viejo sin captura se completa después; la recarga para vender no la pide', async () => {
     const { m, a } = await conTasa();
+    // C-SALDO-VENDER-SIN-CAPTURA: el saldo para vender es digital; su recarga entra sin captura y la
+    // caja no la cuenta como un envío al que le falta.
     const sin = await m.admin('POST', `agentes/${a.id}/libro`, {
       concepto: 'fondo',
       monto: 5_000,
-      comprobante: 'TRF-SIN-CAPTURA',
+      motivo: 'Recarga sin captura',
     });
-    expect(sin.estado).toBe(422);
+    expect(sin.estado).toBe(200);
     // Un envío anotado antes de esta regla (sin captura): queda marcado «falta captura».
     await m.DB.prepare(
       `INSERT INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia, motivo, bolivares, tasa)
@@ -179,13 +181,14 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
       .run();
     let caja = (await m.admin('GET', `agentes/${a.id}/caja`)).datos;
     expect(caja.totales.enviosSinCaptura).toBe(1);
-    expect(caja.envios[0]).toMatchObject({ id: 'libro-viejo', conCaptura: false, captura: null });
+    const viejo = caja.envios.find((x: { id: string }) => x.id === 'libro-viejo');
+    expect(viejo).toMatchObject({ conCaptura: false, captura: null, recargaDirecta: false });
     const captura = await subirCapturaFondo(m, a.id);
     const r = await m.admin('POST', `agentes/${a.id}/libro/libro-viejo/captura`, { captura });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     caja = (await m.admin('GET', `agentes/${a.id}/caja`)).datos;
     expect(caja.totales.enviosSinCaptura).toBe(0);
-    expect(caja.envios[0].conCaptura).toBe(true);
+    expect(caja.envios.find((x: { id: string }) => x.id === 'libro-viejo').conCaptura).toBe(true);
     // Una vez puesta, no se reemplaza.
     expect(
       (await m.admin('POST', `agentes/${a.id}/libro/libro-viejo/captura`, { captura })).estado,

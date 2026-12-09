@@ -50,7 +50,7 @@ import {
 import { MODOS_COMISION_SALDO, MODO_COMISION_FABRICA, bonoDeCarga } from '../saldoPrepagoGerente';
 import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
-import { alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
+import { PREFIJO_RECARGA, alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
 import { anotarFondoBs, comprobanteBsUsado } from '../fondoBsGerente';
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
@@ -1354,14 +1354,9 @@ async function extraDeFondo(
   d: { concepto: string; monto?: number; bolivares?: number; captura?: string },
 ): Promise<{ monto: number; extra: ExtraFondo }> {
   const captura = d.captura ? `agente-fondo/${agenteId}/${d.captura}` : null;
-  // C-CAJA-GERENTE (8 dic 2026, Richard: «solo vale lo que está en el sistema»): todo envío de Divoox
-  // al Gerente lleva la captura del pago. Sin ella no se anota.
-  if (d.concepto === 'fondo' && !captura)
-    throw new ErrorDatos(
-      'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
-      'captura',
-      422,
-    );
+  // C-SALDO-VENDER-SIN-CAPTURA (9 dic 2026, Richard): el saldo para vender es digital, lo emite
+  // Divoox. Su recarga es directa: sin comprobante ni captura. La captura sigue siendo obligatoria
+  // solo en la caja «Para pagar conductores» (anotarEnCajaPagar), donde sí sale dinero real.
   if (d.bolivares == null) {
     if (!d.monto) throw new ErrorDatos('Escribe el monto.', 'monto', 400);
     return { monto: d.monto, extra: { captura } };
@@ -1491,12 +1486,15 @@ async function anotarEnCajaPagar(
     concepto: string;
     monto?: number;
     bolivares?: number;
-    comprobante: string;
+    comprobante?: string;
     motivo: string;
     captura?: string;
   },
   autorId: string,
 ) {
+  if (!d.comprobante || d.comprobante.length < 3)
+    throw new ErrorDatos('Escribe el número del comprobante.', 'comprobante', 400);
+  const comprobante = d.comprobante;
   const ag = await db
     .prepare(
       'SELECT a.zona_id, z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?',
@@ -1533,7 +1531,7 @@ async function anotarEnCajaPagar(
         'captura',
         422,
       );
-    if (await comprobanteBsUsado(db, agenteId, d.comprobante))
+    if (await comprobanteBsUsado(db, agenteId, comprobante))
       throw new ErrorDatos(
         'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
         'comprobante',
@@ -1542,7 +1540,7 @@ async function anotarEnCajaPagar(
     const fondo = await pedirFondoGrande(db, {
       agenteId,
       monto: equivalente,
-      comprobante: d.comprobante,
+      comprobante,
       motivo: d.motivo,
       autorId,
       extra: { captura, bolivares, tasa: t?.tasa ?? null },
@@ -1554,7 +1552,7 @@ async function anotarEnCajaPagar(
     agenteId,
     concepto,
     bolivares,
-    comprobante: d.comprobante,
+    comprobante,
     motivo: d.motivo,
     autorId,
     captura,
@@ -1573,7 +1571,9 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       // C-CARGAR-SALDO-GERENTE: pagó en bolívares (centavos). El servidor lo convierte con la tasa
       // del día de su país; el monto en dólares que mande el panel no cuenta.
       bolivares: z.number().int().min(1).max(1_000_000_000_00).optional(),
-      comprobante: z.string().trim().min(3).max(60),
+      // C-SALDO-VENDER-SIN-CAPTURA: la recarga del saldo para vender no lleva comprobante (el panel
+      // manda una clave RECARGA-… para que un doble toque no la anote dos veces).
+      comprobante: z.string().trim().min(3).max(60).optional(),
       motivo: z.string().trim().max(120).default(''),
       captura: z
         .string()
@@ -1612,6 +1612,13 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
     }).run();
     return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });
   }
+  // C-SALDO-VENDER-SIN-CAPTURA: cargar saldo para vender es una recarga directa (saldo digital).
+  const recargaDirecta = d.concepto === 'fondo';
+  if (!d.comprobante && !recargaDirecta)
+    throw new ErrorDatos('Escribe el número del comprobante.', 'comprobante', 400);
+  // Sin comprobante, la recarga lleva su propia clave RECARGA-…; si llega una (el panel la manda para
+  // que un doble toque no anote dos veces), se usa esa.
+  const comprobante = d.comprobante ?? `${PREFIJO_RECARGA}${nuevoId()}`;
   const extra = await extraDeFondo(db, id, d);
   const monto = extra.monto;
   // C-AGENTE-DOBLE-FIRMA: un fondo grande espera la firma de otra persona del equipo.
@@ -1625,13 +1632,15 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       const fid = await pedirFondoGrande(db, {
         agenteId: id,
         monto,
-        comprobante: d.comprobante,
+        comprobante,
         motivo: d.motivo,
         autorId: u.id,
         extra: extra.extra,
       });
       await auditar(db, u.id, 'agente.fondo.pedir_firma', `agente:${id}`, {
         ...d,
+        comprobante,
+        recargaDirecta,
         monto,
         ...extra.extra,
         fondo: fid,
@@ -1650,7 +1659,7 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
     agenteId: id,
     concepto: d.concepto,
     monto,
-    comprobante: d.comprobante,
+    comprobante,
     motivo: d.motivo,
     autorId: u.id,
     extra: extra.extra,
@@ -1660,7 +1669,7 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
     d.concepto === 'fondo'
       ? await bonoDeCarga(db, {
           agenteId: id,
-          comprobante: d.comprobante,
+          comprobante,
           pagado: monto,
           bp: await comisionBpDe(db, id),
           autorId: u.id,
@@ -1668,6 +1677,8 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       : 0;
   await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, {
     ...d,
+    comprobante,
+    recargaDirecta,
     monto,
     ...extra.extra,
     ...saldos,

@@ -1903,7 +1903,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'Vende saldo SOLO el Gerente de Zona de esa zona, desde su propia cuenta. Primero se le nombra Gerente de Zona (en «Gerentes de Zona») y después, aquí, en «Nombrar al Gerente de Zona para vender saldo». Una zona puede tener más de un Gerente de Zona cuando Richard los nombra; cada uno vende saldo desde su propia cuenta y gana el 10 % de lo que ÉL vende y el 15 % de su equipo directo.',
       'Cargar saldo es a un toque: el botón rojo «Cargar saldo» está en cada fila de la lista, arriba de la pantalla (eliges al Gerente), arriba de todo en su ficha (ahí se llama «Cargar fondo»), en el Resumen («Cargar saldo a un Gerente») y en el buscador (escribe «cargar saldo gerente»). Todos abren el mismo formulario con «Le transferí fondo» ya elegido.',
       'En Venezuela el Gerente tiene DOS cajas, cada una en su moneda. «Fondo para pagar (Bs.)»: los bolívares que le transferiste para pagarles las ganancias a los conductores; se cargan tal cual, sin convertir. «Saldo para vender (USD)»: los dólares que le cargas para vender saldo; se venden a la tasa del día, así el dólar no se devalúa.',
-      'En el formulario eliges la «Caja» («Para pagar conductores» o «Para vender saldo») y la «Moneda en que se lo transferiste» («Bolívares» o «Dólares»). Por omisión: bolívares a pagar conductores y dólares a vender saldo. Si la moneda no es la de la caja, debajo ves la conversión con la tasa del día; al confirmar, Divoox usa la tasa vigente de ese momento. Escribe la referencia del pago móvil y sube la captura del pago: es obligatoria, sin captura no se anota. Si ese día no hay tasa, solo se puede cargar en dólares.',
+      'En el formulario eliges la «Caja». «Para pagar conductores» es dinero real que le transferiste: eliges la «Moneda en que se lo transferiste» («Bolívares» o «Dólares»), escribes la referencia del pago móvil y subes la captura del pago, que es obligatoria (sin captura no se anota). Si la moneda no es la de la caja, debajo ves la conversión con la tasa del día; al confirmar, Divoox usa la tasa vigente de ese momento.',
+      '«Para vender saldo» es una RECARGA DIRECTA: el saldo es digital y lo emite Divoox, no hay transferencia que demostrar. Solo escribes el monto en dólares y, si quieres, una nota; tocas «Revisar» y «Confirmar». No pide comprobante ni captura. Le llega al instante a su panel y a su app, y queda en su historial y en la auditoría con quién la cargó, cuándo, cuánto y la nota. En la caja sale como «Recarga directa (saldo digital)». Fuera de Venezuela (sin tasa del día) el fondo es solo el saldo para vender, así que la carga también es directa.',
       'Cada pago del Gerente a un conductor resta del fondo en bolívares la ganancia del conductor (en dólares) por la tasa BCV del DÍA DEL PAGO. Ejemplo: tenía 47.500 Bs, paga 7.000 Bs y le quedan 40.500 Bs. El historial muestra cada pago con su tasa. Cuando el fondo en bolívares baja del aviso del Gerente (pasado a bolívares con la tasa de hoy), sale «Fondo bajo» en su ficha, en su panel y en «Para revisar».',
       'Caja del Gerente (en su ficha): dos tarjetas, «Fondo para pagar (Bs.)» y «Saldo para vender (USD)», y el historial de cada una. Solo vale lo que está en el sistema: un pago resta del fondo solo si lo marcó pagado desde su panel con una captura cuyo monto cuadra con lo que había que transferir (o si lo confirmó el conductor con su código). Los que no cuadran quedan en revisión: abre la captura y toca «Sí coincide» o «No coincide». Cada línea abre su captura y «Descargar (CSV)» baja todo. Un envío viejo sin captura sale en rojo con «Subir captura».',
       'Si un Gerente tiene dinero de Divoox en la mano y hay retiros de su zona esperando más de 24 horas, sale una alerta roja arriba de «Saldo de Gerentes de Zona» y en el Resumen. Llámalo: tiene con qué pagar.',
@@ -1927,8 +1928,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-cargar-saldo',
         'es',
-        'Formulario «Cargar saldo» con «Le transferí fondo» elegido, la caja «Para vender saldo», la moneda «Bolívares», el monto en bolívares, la conversión a dólares con la tasa del día, la referencia del pago móvil y la captura del pago.',
-        'Cargar saldo: eliges la caja y la moneda; la conversión a la vista.',
+        'Formulario «Cargar saldo» con la caja «Para vender saldo»: recarga directa con el monto en dólares y la nota, sin comprobante ni captura.',
+        'Cargar saldo para vender: recarga directa, monto y nota.',
       ),
       capAgente(
         'super-caja-gerente',
@@ -1995,7 +1996,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     ],
     pasos: [
       'Abre «Saldo de Gerentes de Zona», el primero del menú de Dinero (o toca «Cargar saldo a un Gerente» en el Resumen).',
-      'Para cargarle saldo, toca el botón rojo «Cargar saldo» en su fila. Elige la caja y la moneda (por omisión, bolívares para pagar conductores), escribe el monto; pon la referencia, sube la captura del pago (obligatoria), toca «Revisar» y «Confirmar».',
+      'Para cargarle saldo para vender, toca el botón rojo «Cargar saldo» en su fila, elige la caja «Para vender saldo», escribe el monto en dólares y una nota si quieres, toca «Revisar» y «Confirmar». Es una recarga directa: sin comprobante ni captura.',
+      'Para cargarle el fondo para pagar conductores, elige la caja «Para pagar conductores» y la moneda, escribe el monto y la referencia, sube la captura del pago (obligatoria), toca «Revisar» y «Confirmar».',
       'Para ver cuánto dinero de Divoox tiene en la mano, abre su ficha y mira «Caja del Gerente». Revisa los pagos en revisión con «Sí coincide» o «No coincide».',
       'En «Ciudades», toca «Editar» en la ciudad, marca «Encendido», elige en qué se paga y guarda.',
       'En «Nombrar al Gerente de Zona para vender saldo», busca la cuenta del Gerente de esa zona, elige su ciudad y toca «Nombrar». Mándale la bienvenida si no salió sola.',
@@ -2011,7 +2013,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     explicacion: [
       'ONLY that zone’s Zone Manager sells balance, from their own account. First you name them Zone Manager (under “Zone Managers”), then here, under “Name the Zone Manager to sell balance.” A zone can have more than one Zone Manager when Richard names them; each one sells balance from their own account and earns 10% of what THEY sell and 15% of their direct team.',
       'Loading balance takes one tap: the red “Load balance” button is on every row of the list, at the top of the screen (you pick the Zone Manager), at the very top of their file (there it is called “Load float”), on the Summary (“Load balance for a Zone Manager”) and in search (type “load manager balance”). They all open the same form with “I transferred float to them” already selected.',
-      'Enter the amount in dollars and the transfer reference, and upload the payment screenshot: it’s required, nothing is recorded without it. It stays in their activity and their cash with “View screenshot.” Where the day’s exchange rate applies, the form also lets you enter the amount in the local currency and shows the conversion before you confirm.',
+      '“To sell balance” is a DIRECT TOP-UP: the balance is digital and Divoox issues it, so there is no transfer to prove. Enter only the amount in dollars and, if you like, a note; tap “Review” and “Confirm.” No receipt or screenshot is asked for. It reaches their panel and app instantly and stays in their history and in the audit log with who loaded it, when, how much and the note. In their cash it shows as “Direct top-up (digital balance).”',
+      '“To pay drivers” is real money you sent them: pick the currency you sent it in, enter the transfer reference and upload the payment screenshot. It’s required, nothing is recorded without it, and it stays in their cash with “View screenshot.” Where the day’s exchange rate applies, the form shows the conversion before you confirm.',
       'Where drivers are paid in local currency, a Zone Manager has TWO accounts, each in its own currency: “Fund to pay drivers,” the local currency you sent them, loaded as is; and “Balance to sell (USD),” the dollars they sell to drivers at today’s rate. In the form you pick the account and the currency you sent it in. Each payment to a driver takes the driver’s earnings off the local-currency fund at that day’s rate, and the history shows each payment with its rate.',
       'Manager cash (in their file): one card per account, each with its history. Only what is in the system counts: a payment comes off the fund only if they marked it paid from their panel with a screenshot whose amount matches what had to be sent (or the driver confirmed it with their code). Payments that don’t match stay under review: open the screenshot and tap “It matches” or “Doesn’t match.” Each line opens its screenshot and “Download (CSV)” exports everything. An older transfer with no screenshot shows in red with “Upload screenshot.”',
       'If a Zone Manager holds Divoox money and payouts in their zone have waited over 24 hours, a red alert shows above “Zone Manager balance” and on the Summary. Call them: they have the money to pay.',
@@ -2035,8 +2038,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-cargar-saldo',
         'en',
-        'The “Load balance” form with “I transferred float to them” selected, the amount in dollars, the transfer reference and the payment screenshot.',
-        'Load balance in one tap.',
+        'The “Load balance” form for balance to sell: a direct top-up with the amount in dollars and the note, no receipt or screenshot.',
+        'Load balance to sell: a direct top-up, amount and note.',
       ),
       capAgente(
         'super-caja-gerente',
@@ -2101,7 +2104,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     ],
     pasos: [
       'Open “Zone Manager balance,” the first item in the Money menu (or tap “Load balance for a Zone Manager” on the Summary).',
-      'To load their balance, tap the red “Load balance” button on their row. Enter the amount and the reference, upload the payment screenshot (required), tap “Review” and “Confirm.”',
+      'To load balance to sell, tap the red “Load balance” button on their row, pick the “To sell balance” account, enter the amount in dollars and a note if you like, tap “Review” and “Confirm.” It’s a direct top-up: no receipt or screenshot.',
+      'To load the fund to pay drivers, pick the “To pay drivers” account and the currency, enter the amount and the reference, upload the payment screenshot (required), tap “Review” and “Confirm.”',
       'To see how much Divoox money they hold, open their file and look at “Manager cash.” Review the payments under review with “It matches” or “Doesn’t match.”',
       'Under “Cities,” tap “Edit” on the city, check “On,” choose the payout currency and save.',
       'Under “Name the Zone Manager to sell balance,” find that zone’s Zone Manager account, choose their city and tap “Name.” Send them the welcome if it didn’t go out automatically.',
