@@ -28,6 +28,7 @@ import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
 import { operacionCiudad } from './operacionCiudad';
+import { cuentasTrabadas } from './cuentasTrabadas';
 import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
@@ -4113,6 +4114,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(enVivo),
         // C-OPERACION-CIUDAD: la flota de una ciudad ahora y quién no recibe avisos.
         de(operacionCiudad),
+        // C-CUENTAS-TRABADAS: quién puede trabajar y no trabaja, con el motivo y su arreglo.
+        de(cuentasTrabadas),
       ],
     },
     {

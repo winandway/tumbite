@@ -534,6 +534,18 @@ agentes.get('/agent/team', async (c) => {
   });
 });
 
+/**
+ * C-CUENTAS-TRABADAS: el Gerente de Zona ve lo mismo que el superadmin, solo de SU ciudad: quién de
+ * los que pueden trabajar no trabaja de verdad, el motivo y desde cuándo. Solo lee.
+ */
+agentes.get('/agent/team/stuck', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ cuentas: [] });
+  const { listarCuentasTrabadas } = await import('../cuentasTrabadas');
+  return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas: [a.zona_id] }) });
+});
+
 /** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */
 agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);

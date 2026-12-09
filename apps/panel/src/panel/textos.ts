@@ -72,6 +72,8 @@ const es = {
     'signup-reminders': 'Recordatorios de registro',
     live: 'En vivo',
     'city-operations': 'Operación de ciudad',
+    // C-CUENTAS-TRABADAS: los que pueden trabajar y no trabajan.
+    'stuck-accounts': 'Cuentas trabadas',
     moderation: 'Reportes',
     orders: 'Pedidos en curso',
     franchises: 'Franquicias',
@@ -197,6 +199,7 @@ const en: T = {
     'signup-reminders': 'Sign-up reminders',
     live: 'Live',
     'city-operations': 'City operations',
+    'stuck-accounts': 'Stuck accounts',
     moderation: 'Flagged content',
     orders: 'Live orders',
     franchises: 'Franchises',

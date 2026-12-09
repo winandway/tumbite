@@ -155,6 +155,7 @@ export * from './pais/paises';
 export * from './pais/telefono';
 export * from './invitacionEnlace';
 export * from './modeloZona';
+export * from './cuentasTrabadas';
 export * from './gerenteZona';
 export * from './contratoZona';
 export * from './fichaFalta';
