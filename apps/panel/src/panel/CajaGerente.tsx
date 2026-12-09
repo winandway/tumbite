@@ -54,6 +54,23 @@ export const TEXTOS_CAJA = {
     sinPagos: 'Todavía no ha pagado retiros desde su panel.',
     descargar: 'Descargar (CSV)',
     guardado: 'Listo.',
+    // C-GERENTE-DOS-CAJAS: dos cajas, cada una en su moneda.
+    fondoBs: 'Fondo para pagar (Bs.)',
+    fondoBsAyuda: 'Lo que Divoox le transfirió en bolívares para pagar a los conductores.',
+    saldoVender: 'Saldo para vender (USD)',
+    saldoVenderAyuda:
+      'Los dólares que Divoox le cargó para vender saldo. Se venden a la tasa del día.',
+    detalleBs: (cargado: string, pagado: string) => `Cargado ${cargado} · Pagado ${pagado}`,
+    detalleRevision: (monto: string) => `En revisión ${monto}`,
+    bajo: 'Fondo bajo',
+    movimiento: 'Movimiento',
+    dolares: 'Dólares',
+    carga: 'Carga de Divoox',
+    devolucion: 'Devuelto a Divoox',
+    pagoA: (quien: string) => `Pago a ${quien}`,
+    efectivoA: (quien: string) => `Efectivo a ${quien}`,
+    sinMovimientosBs: 'Todavía no tiene movimientos en bolívares.',
+    historialVender: 'Cargas del saldo para vender',
   },
   en: {
     titulo: 'Manager cash',
@@ -99,6 +116,21 @@ export const TEXTOS_CAJA = {
     sinPagos: 'They haven’t paid any payouts from their panel yet.',
     descargar: 'Download (CSV)',
     guardado: 'Done.',
+    fondoBs: 'Fund to pay drivers (local currency)',
+    fondoBsAyuda: 'What Divoox sent them in local currency to pay drivers.',
+    saldoVender: 'Balance to sell (USD)',
+    saldoVenderAyuda: 'The dollars Divoox loaded for them to sell balance, at today’s rate.',
+    detalleBs: (cargado: string, pagado: string) => `Loaded ${cargado} · Paid ${pagado}`,
+    detalleRevision: (monto: string) => `Under review ${monto}`,
+    bajo: 'Running low',
+    movimiento: 'Entry',
+    dolares: 'Dollars',
+    carga: 'Load from Divoox',
+    devolucion: 'Returned to Divoox',
+    pagoA: (quien: string) => `Paid to ${quien}`,
+    efectivoA: (quien: string) => `Cash to ${quien}`,
+    sinMovimientosBs: 'No local-currency entries yet.',
+    historialVender: 'Loads of the balance to sell',
   },
 };
 
@@ -140,6 +172,28 @@ export type Caja = {
   alerta: boolean;
   envios: Envio[];
   pagos: Pago[];
+  /** C-GERENTE-DOS-CAJAS */
+  fondoBs?: FondoBs;
+  saldoVender?: { disponible: number; moneda: 'USD' };
+};
+export type MovimientoBs = {
+  id: string;
+  fecha: string;
+  tipo: 'carga' | 'devolucion' | 'pago_retiro' | 'pago_efectivo';
+  bs: number;
+  usd: number | null;
+  tasa: number | null;
+  conductor: string | null;
+  referencia: string;
+  estado: 'coincide' | 'revisar' | 'no_coincide';
+};
+export type FondoBs = {
+  cargado: number;
+  pagado: number;
+  enRevision: number;
+  disponible: number;
+  bajo: boolean;
+  movimientos: MovimientoBs[];
 };
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
@@ -172,6 +226,7 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
     };
   }, [agenteId, vuelta]);
   const usd = (c: number) => formatearMonto(c, 'USD', idioma);
+  const bs = (c: number) => formatearMonto(c, 'VES', idioma);
   const local = (c: number | null, moneda: 'VES' | 'USD') =>
     c == null ? '—' : formatearMonto(c, moneda, idioma);
   const listo = () => {
@@ -244,26 +299,85 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
               {t.faltanCapturas(caja.totales.enviosSinCaptura)}
             </p>
           ) : null}
-          <div className="flex-kpis" data-testid="caja-gerente-totales">
-            {(
-              [
-                [t.enviado, caja.totales.enviado, false],
-                [t.pagado, caja.totales.pagadoValido, false],
-                [t.revision, caja.totales.enRevision, caja.totales.enRevision > 0],
-                ...(caja.totales.noCoincide
-                  ? ([[t.noCoincide, caja.totales.noCoincide, true]] as const)
-                  : []),
-                [t.enMano, caja.totales.enMano, false],
-              ] as const
-            ).map(([etiqueta, valor, rojo]) => (
-              <div key={etiqueta} className="flex-kpi">
-                <span>{etiqueta}</span>
-                <strong className={rojo ? 'peligro' : undefined}>{usd(valor)}</strong>
+          <div className="caja-dos" data-testid="caja-gerente-dos-cajas">
+            {caja.fondoBs ? (
+              <div
+                className={`caja-dos-tarjeta${caja.fondoBs.bajo ? ' bajo' : ''}`}
+                data-testid="caja-gerente-fondo-bs"
+              >
+                <span>{t.fondoBs}</span>
+                <strong>{bs(caja.fondoBs.disponible)}</strong>
+                <small>{t.detalleBs(bs(caja.fondoBs.cargado), bs(caja.fondoBs.pagado))}</small>
+                {caja.fondoBs.enRevision ? (
+                  <small className="peligro">
+                    {t.detalleRevision(bs(caja.fondoBs.enRevision))}
+                  </small>
+                ) : null}
+                {caja.fondoBs.bajo ? <small className="peligro">{t.bajo}</small> : null}
               </div>
-            ))}
+            ) : null}
+            <div className="caja-dos-tarjeta" data-testid="caja-gerente-saldo-vender">
+              <span>{t.saldoVender}</span>
+              <strong>{usd(caja.saldoVender?.disponible ?? 0)}</strong>
+              <small>{t.saldoVenderAyuda}</small>
+            </div>
           </div>
 
-          <h4>{t.envios}</h4>
+          {caja.fondoBs ? (
+            <>
+              <h4>{t.fondoBs}</h4>
+              <p className="pista">{t.fondoBsAyuda}</p>
+              {caja.fondoBs.movimientos.length === 0 ? (
+                <p className="pista">{t.sinMovimientosBs}</p>
+              ) : (
+                <div className="tabla-ancha">
+                  <table
+                    className="tabla"
+                    aria-label={t.fondoBs}
+                    data-testid="caja-gerente-historial-bs"
+                  >
+                    <thead>
+                      <tr>
+                        <th>{t.fecha}</th>
+                        <th>{t.movimiento}</th>
+                        <th>{t.bolivares}</th>
+                        <th>{t.dolares}</th>
+                        <th>{t.tasa}</th>
+                        <th>{t.estado}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {caja.fondoBs.movimientos.map((m) => (
+                        <tr key={`${m.tipo}-${m.id}`}>
+                          <td>{fecha(m.fecha, idioma)}</td>
+                          <td>
+                            {m.tipo === 'carga'
+                              ? t.carga
+                              : m.tipo === 'devolucion'
+                                ? t.devolucion
+                                : m.tipo === 'pago_efectivo'
+                                  ? t.efectivoA(m.conductor ?? '')
+                                  : t.pagoA(m.conductor ?? '')}
+                            {m.referencia ? ` · ${m.referencia}` : ''}
+                          </td>
+                          <td className={m.bs < 0 ? 'peligro' : undefined}>
+                            {`${m.bs < 0 ? '−' : '+'}${bs(Math.abs(m.bs))}`}
+                          </td>
+                          <td>{m.usd == null ? '—' : usd(m.usd)}</td>
+                          <td>{m.tasa ?? '—'}</td>
+                          <td className={m.estado === 'coincide' ? undefined : 'peligro'}>
+                            {estadoPago(m.estado)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : null}
+
+          <h4>{caja.fondoBs ? t.historialVender : t.envios}</h4>
           {caja.envios.length === 0 ? (
             <p className="pista">{t.sinEnvios}</p>
           ) : (
@@ -411,13 +525,15 @@ export type AlertaCaja = {
   gerente: string;
   zona: string;
   enMano: number;
+  /** C-GERENTE-DOS-CAJAS: en bolívares si tiene fondo para pagar en bolívares. */
+  moneda?: 'VES' | 'USD';
   retiros: number;
   monto: number;
 };
 export const textoAlertaCaja = (idioma: Idioma, a: AlertaCaja) =>
   idioma === 'es'
-    ? `${a.gerente} (${a.zona}) tiene ${formatearMonto(a.enMano, 'USD', idioma)} de Divoox en la mano y ${a.retiros === 1 ? '1 retiro espera' : `${a.retiros} retiros esperan`} más de 24 horas.`
-    : `${a.gerente} (${a.zona}) holds ${formatearMonto(a.enMano, 'USD', idioma)} of Divoox money and ${a.retiros === 1 ? '1 payout has' : `${a.retiros} payouts have`} waited over 24 hours.`;
+    ? `${a.gerente} (${a.zona}) tiene ${formatearMonto(a.enMano, a.moneda ?? 'USD', idioma)} de Divoox en la mano y ${a.retiros === 1 ? '1 retiro espera' : `${a.retiros} retiros esperan`} más de 24 horas.`
+    : `${a.gerente} (${a.zona}) holds ${formatearMonto(a.enMano, a.moneda ?? 'USD', idioma)} of Divoox money and ${a.retiros === 1 ? '1 payout has' : `${a.retiros} payouts have`} waited over 24 hours.`;
 
 export function AlertasCaja({
   idioma,

@@ -21,6 +21,41 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/zonaValencia.test.ts` (C-ZONA-MARACAY: idempotente, mismos servicios que Valencia, cada sector en su zona y la activación con el celular de José le agrega la zona).
 - **Qué NO tocar:** el polígono de Maracay no debe pisar el de Valencia (la prueba revisa los sectores de las dos).
 
+## C-SALDO-PREPAGO-GERENTE (8 dic 2026) — Venezuela (todo país que paga en su moneda)
+
+- **Qué pidió Richard:** el «Saldo para vender (USD)» es prepago. Vende 10 USD, cobra 10 × la tasa del día y le salen 10 USD de su saldo. Sin saldo no vende.
+- **Cómo quedó:** `apps/servidor/src/saldoPrepagoGerente.ts`. Los disparadores de la base NO se cambian (corren en producción): la venta sigue subiendo la deuda y, en la MISMA tanda, dos filas (`venta_prepagada`) bajan el saldo y cancelan esa deuda. La anulación hace lo contrario. Ids fijos: repetir no duplica.
+- **La comisión es un ajuste por ciudad** (`agentes_ciudad.comision_saldo`, en COLUMNAS; «Ciudades», «Editar», «Comisión del saldo que vende»): `sumar_saldo` (de fábrica: el lunes la liquidación suma su comisión a su saldo y queda pagada «SUMADA-AL-SALDO»), `pago_aparte` (la liquidación queda pendiente) o `descuento_carga` (paga 90 y recibe 100 al cargar, fila `bono_carga`; la semana no genera comisión). Richard decide cuál; hasta entonces rige la a.
+- **Donde se paga en dólares no cambia nada:** la venta deja deuda como siempre.
+- **Pruebas:** `apps/servidor/src/saldoPrepagoGerente.test.ts` (en ROJO con la venta de antes) y `apps/panel/src/panel/comisionSaldoCiudad.test.tsx` (en ROJO sin el selector).
+- **No tocar:** nunca cambiar los disparadores `ventas_saldo_agente_acredita` ni `cobros_efectivo_paga` (se compensan en código); nunca sumar la comisión dos veces (la referencia `comision-saldo:<liquidación>` es única).
+
+## C-GERENTE-DOS-CAJAS (8 dic 2026) — Venezuela (todo país que paga en su moneda)
+
+- **Qué pidió Richard:** el Gerente tiene DOS cajas, cada una en su moneda. «Fondo para pagar (Bs.)»: Divoox le transfiere bolívares y se cargan TAL CUAL (47.500 Bs, sin convertir); cada pago a un conductor resta la ganancia en dólares × tasa BCV del día del pago (47.500 − 7.000 = 40.500). «Saldo para vender (USD)»: dólares que vende a la tasa del día (10 USD a 1.000 = 10.000 Bs; mañana a 1.300 = 13.000 Bs).
+- **Antes:** un solo fondo en dólares; los bolívares que cargaba el equipo se convertían a dólares al cargarlos.
+- **Cómo quedó:** tabla nueva `gerente_fondo_bs` (solo cargas y devoluciones, en céntimos de bolívar, comprobante único por Gerente, captura obligatoria). Lo pagado NO se guarda dos veces: sale de `retiros_pago_movil` (`pago_monto_local`, `pago_tasa`) y de `cobros_efectivo` en VES (`ref_monto`). `fondoBsDelGerente` (`apps/servidor/src/fondoBsGerente.ts`) arma el disponible y el historial. Igual que C-CAJA-GERENTE, solo resta el pago cuya captura cuadra (o que el equipo aprobó); el resto queda «en revisión». El saldo para vender es la cuenta `fondo` de `agente_libro` de siempre.
+- **Cargar fondo:** la ruta `POST /datos/admin/agentes/:id/libro` recibe `caja` (`pagar` | `vender`); sin elegir, bolívares van a pagar y dólares a vender. Dólares a la caja de pagar se pasan a bolívares con la tasa vigente (calculado en el servidor). Un fondo grande en bolívares pasa por la doble firma comparando su equivalente en dólares; `agente_fondos_por_firmar.caja` (columna en COLUMNAS) dice a qué caja entra al firmarse.
+- **Fondo bajo en bolívares:** el aviso del Gerente (en dólares) pasado a bolívares con la tasa de hoy; sale en su panel, en su ficha y en «Para revisar» (alerta `fondo_bajo`, objeto `bs`, una por día). Nunca frena un pago.
+- **Producción al publicar:** el libro de los Gerentes estaba VACÍO (consultado solo con SELECT el 8 dic): nada que migrar. Lo que se anote en dólares sigue en «Saldo para vender (USD)».
+- **Pruebas:** `apps/servidor/src/gerenteDosCajas.test.ts` (los dos ejemplos de Richard; en ROJO con la ruta vieja: los 47.500 Bs se convertían a dólares) y `apps/panel/src/panel/cajaGerente.test.tsx` (las dos tarjetas con su historial; en ROJO con la caja vieja).
+- **No tocar:** nunca convertir el fondo en bolívares a dólares al cargarlo; nunca guardar el pago en dos lugares; nunca sumar bolívares en la cuenta `fondo` de `agente_libro` (es en dólares).
+- **Cobro en efectivo en bolívares:** `pagarCobro` exige el fondo en bolívares y, en la misma tanda, devuelve al saldo en dólares lo que baja el disparador `cobros_efectivo_paga` (fila `pago_desde_fondo_bs`). Prueba en `saldoPrepagoGerente.test.ts`.
+
+## C-TASA-DEL-PAGO (8 dic 2026) — Venezuela
+
+- **Regla de Richard:** los bolívares de un pago al conductor salen de la tasa oficial del DÍA EN QUE EL GERENTE LO MARCA PAGADO, no del día en que el conductor lo pidió.
+- **Cómo:** `pagarRetiroPagoMovil` llama a `tasaVigente` en el momento del pago y guarda `pago_tasa` y `pago_monto_local`.
+- **Prueba:** `apps/servidor/src/retirosPagoMovil.test.ts` («C-TASA-DEL-PAGO»): pedido con tasa 100, pagado al día siguiente con tasa 200 → vale 200. En ROJO usando la tasa del día anterior.
+
+## C-FICHA-GERENTE-LIMPIA (8 dic 2026) — todos los países
+
+- **Qué se rompió:** en la ficha del Gerente del superadmin, «Caja del Gerente de Zona» metía «$0.00 vendido · $0.00 efectivo · $0.00 pago móvil» dentro del número grande: letra gigante partida en cinco renglones. Richard: «horrible de feo».
+- **Causa real:** una frase larga dentro del `<strong>` de `.flex-kpi`, que es para un solo monto.
+- **Qué se hizo:** el número grande es solo lo vendido; debajo, en letra pequeña gris (`.flex-kpi-detalle`), «Efectivo $… · Pago móvil $…». El botón rojo «Cargar fondo» va arriba de todo y lleva a «Anotar un movimiento» con «Le transferí fondo» elegido (y la conversión desde bolívares). El saldo promocional en la ficha se llama «Saldo para regalar (no es el fondo)» y va abajo, después de los datos.
+- **Cómo comprobar:** `apps/panel/src/panel/fichaGerenteLimpia.test.tsx` (en rojo con el diseño viejo). Capturas antes y después a 1280 y 375 px: `FICHA_DIR=<carpeta> npm run recorrido -- agenteDivoox`; quedan en `~/Divoox-privado/ayuda-interna/originales/ficha-gerente-antes-despues/` (privadas).
+- **Qué NO tocar:** nunca una frase dentro del número grande de una tarjeta; el detalle va en `.flex-kpi-detalle`.
+
 ## C-GERENTE-CELULAR-EXTRANJERO · el código del Gerente le llega aunque su WhatsApp sea de otro país (8 dic 2026) — todos los países
 
 - **Qué faltaba:** el Gerente de Valencia usa un WhatsApp de España (+34). La entrada del panel del Gerente pasaba por la lista de prefijos de WhatsApp (`WHATSAPP_PREFIJOS`, por defecto +1 y +58), que frena por costo los códigos del público. Con un número de fuera, el código no salía y la entrada respondía «No pudimos mandarte el código».

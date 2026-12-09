@@ -12,9 +12,11 @@ import { notificar } from './notificaciones';
 import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
+import { fondoBsDelGerente } from './fondoBsGerente';
 import { ErrorDatos } from './validar';
 import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 import { esCorreoInterno } from './agentesEntrada';
+import { filasVentaPrepagada, modoComision, saldoPrepago } from './saldoPrepagoGerente';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
@@ -117,7 +119,7 @@ export async function saldoAgente(db: D1Database, agenteId: string, cuenta: 'fon
 export async function ciudadAgentes(db: D1Database, zonaId: string) {
   const f = await db
     .prepare(
-      `SELECT z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia
+      `SELECT z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia, c.comision_saldo
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id WHERE z.id = ?`,
     )
     .bind(zonaId)
@@ -129,6 +131,7 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
       paga_en: string | null;
       minimo: number | null;
       tope_conductor_dia: number | null;
+      comision_saldo: string | null;
     }>();
   if (!f) throw new ErrorDatos('Una de las ciudades no existe.', 'zonaId', 422);
   return {
@@ -140,6 +143,7 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
     pagaEn: (f.paga_en === 'VES' ? 'VES' : 'USD') as 'USD' | 'VES',
     minimo: Number(f.minimo ?? 500),
     topeConductorDia: Number(f.tope_conductor_dia ?? 20_000),
+    comisionSaldo: modoComision(f.comision_saldo),
   };
 }
 
@@ -405,6 +409,8 @@ export async function resumenAgente(db: D1Database, a: Agente) {
   const cfg = await leerConfigPais(db, ciudad.pais);
   const tasa = ciudad.pagaEn === 'VES' ? await tasaVigente(db, ciudad.pais) : null;
   const fondo = Number(f?.fondo ?? 0);
+  // C-GERENTE-DOS-CAJAS: donde se paga en bolívares, su fondo para pagar conductores va en bolívares.
+  const bs = ciudad.pagaEn === 'VES' ? await fondoBsDelGerente(db, a.id) : null;
   return {
     nombre: a.nombre,
     // C-GERENTE-DOS-ZONAS: la zona que mira ahora y todas las suyas (el selector del panel).
@@ -420,6 +426,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     tasa: tasa ? { tasa: tasa.tasa, fecha: tasa.fecha } : null,
     fondo,
     fondoBajo: fondo <= Number(a.aviso_fondo),
+    fondoBs: bs ? { disponible: bs.disponible, bajo: bs.bajo, enRevision: bs.enRevision } : null,
     deuda: Number(f?.deuda ?? 0),
     pagadoHoy: Number(f?.pagado_hoy ?? 0),
     vendidoHoy: Number(f?.vendido_hoy ?? 0),
@@ -540,19 +547,45 @@ export async function pagarCobro(
       403,
     );
   const codigo = p.codigo.replace(/\D/g, '');
-  const r = await db
+  // C-GERENTE-DOS-CAJAS: un cobro en bolívares se paga del fondo en bolívares, nunca del saldo para
+  // vender en dólares. El disparador de la base baja el saldo en dólares (corre así en producción): en
+  // la misma tanda se le devuelve.
+  const enBs = await db
     .prepare(
-      `UPDATE cobros_efectivo SET estado = 'pagado', agente_id = ?1, pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
+      "SELECT ref_monto FROM cobros_efectivo WHERE id = ? AND codigo = ? AND zona_id = ? AND paga_en = 'VES' AND estado = 'activo'",
+    )
+    .bind(p.cobroId, codigo, a.zona_id)
+    .first<{ ref_monto: number | null }>();
+  if (enBs && (await fondoBsDelGerente(db, a.id)).disponible < Number(enBs.ref_monto ?? 0))
+    throw new ErrorDatos(
+      'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.',
+      'fondo',
+      409,
+    );
+  const [r] = await db.batch([
+    db
+      .prepare(
+        `UPDATE cobros_efectivo SET estado = 'pagado', agente_id = ?1, pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
         WHERE id = ?2 AND codigo = ?3 AND estado = 'activo' AND expira_en > ${ahoraSql} AND zona_id = ?4
           AND monto <= ?5
-          AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?1 AND l.cuenta = 'fondo') >= monto
+          AND (paga_en = 'VES' OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?1 AND l.cuenta = 'fondo') >= monto)
           AND (SELECT COALESCE(SUM(x.monto), 0) FROM cobros_efectivo x WHERE x.agente_id = ?1 AND x.estado = 'pagado' AND x.pagado_en > ${HOY}) + monto <= ?6
           AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo' AND g.bloqueado_en IS NULL)
           AND EXISTS (SELECT 1 FROM agentes_ciudad c WHERE c.zona_id = ?4 AND c.activo = 1)`,
-    )
-    .bind(a.id, p.cobroId, codigo, a.zona_id, a.tope_pago, a.tope_dia)
-    .run();
-  if (!r.meta.changes) {
+      )
+      .bind(a.id, p.cobroId, codigo, a.zona_id, a.tope_pago, a.tope_dia),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia, motivo)
+         SELECT 'al-pago-bs-' || c.id, c.agente_id, 'fondo', c.monto, 'pago_desde_fondo_bs', 'cobro-bs:' || c.id,
+                'Pagado del fondo en bolívares'
+           FROM cobros_efectivo c
+          WHERE c.id = ?1 AND c.agente_id = ?2 AND c.estado = 'pagado' AND c.paga_en = 'VES'
+            AND EXISTS (SELECT 1 FROM agente_libro l WHERE l.referencia = 'cobro:' || c.id)`,
+      )
+      .bind(p.cobroId, a.id),
+  ]);
+  if (!r?.meta.changes) {
     // Nada cambió: se dice por qué, sin mover dinero.
     const c = await db
       .prepare(
@@ -586,7 +619,7 @@ export async function pagarCobro(
       throw new ErrorDatos('Ese código ya se venció o el conductor lo canceló.', 'codigo', 410);
     if (Number(c.monto) > Number(a.tope_pago))
       throw new ErrorDatos('Ese pago pasa tu tope por pago.', 'tope', 409);
-    if ((await saldoAgente(db, a.id, 'fondo')) < Number(c.monto))
+    if (!enBs && (await saldoAgente(db, a.id, 'fondo')) < Number(c.monto))
       throw new ErrorDatos(
         'Tu fondo no alcanza para este pago. Pídele a Divoox que te recargue el fondo.',
         'fondo',
@@ -842,7 +875,10 @@ export async function venderSaldo(
   if (!(await loTieneDelante(db, a.id, p.conductorId)))
     throw new ErrorDatos('Busca de nuevo al conductor antes de venderle saldo.', 'conductor', 409);
   const mano = await enMano(db, ciudad.pais, ciudad.pagaEn, p.monto);
-  const r = await db
+  // C-SALDO-PREPAGO-GERENTE: donde se paga en bolívares, su saldo para vender es prepago: la venta exige
+  // que le alcance y, en la MISMA tanda, lo baja (y cancela la deuda que sube el disparador).
+  const prepago = saldoPrepago(ciudad.pagaEn);
+  const venta = db
     .prepare(
       `INSERT OR IGNORE INTO ventas_saldo_agente (id, agente_id, conductor_id, zona_id, pais, moneda, monto, paga_en, ref_tasa, ref_fecha, ref_monto, medio)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13
@@ -851,7 +887,8 @@ export async function venderSaldo(
                  AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = x.id)) + ?7 <= ?14
           AND EXISTS (SELECT 1 FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
                        WHERE u.id = ?3 AND u.rol = 'repartidor' AND u.activo = 1 AND r.zona_id = ?4)
-          AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12`,
+          AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12
+          AND (?15 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)`,
     )
     .bind(
       id,
@@ -868,9 +905,13 @@ export async function venderSaldo(
       a.tope_deuda,
       p.medio === 'pago_movil' ? 'pago_movil' : 'efectivo',
       topeVentaDia(a),
-    )
-    .run();
-  if (!r.meta.changes) {
+      prepago ? 1 : 0,
+    );
+  const [r] = await db.batch([
+    venta,
+    ...(prepago ? filasVentaPrepagada(db, { ventaId: id, agenteId: a.id, monto: p.monto }) : []),
+  ]);
+  if (!r?.meta.changes) {
     const repetido = await reciboVenta(db, a.id, id);
     if (repetido) return sinConductor(repetido);
     await anotarAccion(db, a.id, 'venta_rechazada', p.conductorId, String(p.monto), p.ip);
@@ -890,6 +931,12 @@ export async function venderSaldo(
       .first<{ s: number }>();
     if (Number(hoy?.s ?? 0) + p.monto > topeVentaDia(a))
       throw new ErrorDatos('Esa venta pasa tu tope de ventas del día.', 'tope', 409);
+    if (prepago && (await saldoAgente(db, a.id, 'fondo')) < p.monto)
+      throw new ErrorDatos(
+        'Tu saldo para vender no alcanza para esta venta. Pídele a Divoox que te lo recargue.',
+        'saldo',
+        409,
+      );
     if ((await saldoAgente(db, a.id, 'deuda')) + p.monto > Number(a.tope_deuda))
       throw new ErrorDatos(
         'Llegaste al tope de saldo vendido sin entregar a Divoox. Entrega lo vendido para seguir.',
@@ -1232,7 +1279,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
 export async function ciudadesAgentes(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde,
+      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo,
               (SELECT COUNT(*) FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo') AS agentes
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id
         WHERE z.activa = 1 ORDER BY z.pais DESC, z.nombre LIMIT 200`,
@@ -1252,6 +1299,9 @@ export async function ciudadesAgentes(db: D1Database) {
     comisionDeFabrica: z.comision_bp == null,
     // C-AGENTE-DOBLE-FIRMA: sin valor = el de fábrica (500 dólares).
     dobleFirmaDesde: z.doble_firma_desde == null ? null : Number(z.doble_firma_desde),
+    // C-SALDO-PREPAGO-GERENTE: prepago donde se paga en bolívares; su comisión, como diga el ajuste.
+    saldoPrepago: saldoPrepago(z.paga_en === 'VES' ? 'VES' : 'USD'),
+    comisionSaldo: modoComision(z.comision_saldo),
     agentes: Number(z.agentes),
   }));
 }

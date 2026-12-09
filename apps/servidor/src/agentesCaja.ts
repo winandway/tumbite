@@ -12,6 +12,8 @@ import { hashClave, nuevoId, verificarClave } from './cripto';
 import type { Env } from './env';
 import { saldoLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
+import { anotarFondoBs } from './fondoBsGerente';
+import { bonoDeCarga, filasAnulacionPrepagada, reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
 
 /**
@@ -324,18 +326,21 @@ export async function deshacerVenta(
       undefined,
       409,
     );
-  const r = await db
-    .prepare(
-      `INSERT OR IGNORE INTO ventas_saldo_agente_anuladas (venta_id, agente_id, conductor_id, pais, moneda, monto, motivo)
+  // C-SALDO-PREPAGO-GERENTE: si la venta fue prepago, el saldo vuelve a su caja en la misma tanda.
+  const [r] = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO ventas_saldo_agente_anuladas (venta_id, agente_id, conductor_id, pais, moneda, monto, motivo)
        SELECT v.id, v.agente_id, v.conductor_id, v.pais, v.moneda, v.monto, ?3
          FROM ventas_saldo_agente v
         WHERE v.id = ?1 AND v.agente_id = ?2 AND v.creado_en > datetime('now', ?4)
           AND (SELECT COALESCE(SUM(l.monto), 0) FROM libro l
                 WHERE l.cuenta_id = v.conductor_id AND l.bolsillo = 'prepago' AND l.pais = v.pais AND l.moneda = v.moneda) >= v.monto`,
-    )
-    .bind(p.ventaId, a.id, (p.motivo ?? '').trim().slice(0, 120), `-${MINUTOS_DESHACER} minutes`)
-    .run();
-  if (!r.meta.changes) {
+      )
+      .bind(p.ventaId, a.id, (p.motivo ?? '').trim().slice(0, 120), `-${MINUTOS_DESHACER} minutes`),
+    ...filasAnulacionPrepagada(db, { ventaId: p.ventaId, agenteId: a.id }),
+  ]);
+  if (!r?.meta.changes) {
     if (
       await db
         .prepare('SELECT 1 FROM ventas_saldo_agente_anuladas WHERE venta_id = ?')
@@ -544,23 +549,48 @@ export async function asegurarLiquidacion(db: D1Database, agenteId: string, zona
   const s = await sumasDesde(db, agenteId, c.semanaPasada.desde, c.semanaPasada.hasta);
   if (s.vendido <= 0 && s.anulado <= 0) return;
   const bp = await comisionBpDe(db, agenteId);
-  const comision = comisionDe(s.vendido, bp);
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO agente_liquidaciones (id, agente_id, semana, vendido, anulado, comision, comision_bp, a_liquidar)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      nuevoId(),
-      agenteId,
-      c.semanaPasada.lunes,
-      s.vendido,
-      s.anulado,
-      comision,
-      bp,
-      s.vendido - comision,
-    )
-    .run();
+  // C-SALDO-PREPAGO-GERENTE: con saldo prepago no hay nada que entregar (ya lo pagó al cargar) y la
+  // comisión va como diga el ajuste de su ciudad: a) se suma a su saldo para vender, b) queda pendiente
+  // para pagarla aparte, c) ninguna (la recibió como descuento al cargar).
+  const reglas = await reglasSaldoDe(db, agenteId);
+  const comision =
+    reglas.prepago && reglas.modo === 'descuento_carga' ? 0 : comisionDe(s.vendido, bp);
+  const aLiquidar = reglas.prepago ? 0 : s.vendido - comision;
+  const semana = c.semanaPasada.lunes;
+  const sentencias = [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO agente_liquidaciones (id, agente_id, semana, vendido, anulado, comision, comision_bp, a_liquidar)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(nuevoId(), agenteId, semana, s.vendido, s.anulado, comision, bp, aLiquidar),
+  ];
+  if (reglas.prepago && reglas.modo === 'sumar_saldo')
+    sentencias.push(
+      // Una sola vez por semana (la referencia no se repite).
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO agente_libro (id, agente_id, cuenta, monto, concepto, referencia, motivo, autor_id)
+           SELECT 'al-com-' || l.id, l.agente_id, 'fondo', l.comision, 'comision_saldo', 'comision-saldo:' || l.id,
+                  'Comisión de la semana ' || l.semana, 'sistema'
+             FROM agente_liquidaciones l WHERE l.agente_id = ? AND l.semana = ? AND l.comision > 0`,
+        )
+        .bind(agenteId, semana),
+    );
+  if (reglas.prepago && reglas.modo !== 'pago_aparte')
+    sentencias.push(
+      db
+        .prepare(
+          `UPDATE agente_liquidaciones SET estado = 'pagada', pagada_en = datetime('now'), pagada_por = 'sistema',
+                  referencia = ? WHERE agente_id = ? AND semana = ? AND estado = 'pendiente'`,
+        )
+        .bind(
+          reglas.modo === 'sumar_saldo' ? 'SUMADA-AL-SALDO' : 'DESCUENTO-EN-LA-CARGA',
+          agenteId,
+          semana,
+        ),
+    );
+  await db.batch(sentencias);
 }
 
 export async function liquidacionesDe(db: D1Database, agenteId: string) {
@@ -668,6 +698,8 @@ export async function pedirFondoGrande(
     motivo: string;
     autorId: string;
     extra?: ExtraFondo;
+    /** C-GERENTE-DOS-CAJAS: a qué caja entra al firmarse (por omisión, el saldo para vender). */
+    caja?: 'pagar' | 'vender';
   },
 ) {
   const comprobante = p.comprobante.toUpperCase().replace(/\s+/g, '');
@@ -684,8 +716,8 @@ export async function pedirFondoGrande(
   const id = nuevoId();
   const r = await db
     .prepare(
-      `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por, captura, bolivares, tasa)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por, captura, bolivares, tasa, caja)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -697,6 +729,7 @@ export async function pedirFondoGrande(
       p.extra?.captura ?? null,
       p.extra?.bolivares ?? null,
       p.extra?.tasa ?? null,
+      p.caja ?? 'vender',
     )
     .run();
   if (!r.meta.changes)
@@ -707,7 +740,8 @@ export async function pedirFondoGrande(
 export async function fondosPorFirmar(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en
+      `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en,
+              f.caja, f.bolivares
          FROM agente_fondos_por_firmar f JOIN agentes a ON a.id = f.agente_id
         WHERE f.estado = 'pendiente' ORDER BY f.creado_en LIMIT 50`,
     )
@@ -721,6 +755,8 @@ export async function fondosPorFirmar(db: D1Database) {
     motivo: String(r.motivo),
     pedidoPor: String(r.pedido_por),
     creadoEn: String(r.creado_en),
+    caja: r.caja === 'pagar' ? ('pagar' as const) : ('vender' as const),
+    bolivares: r.bolivares == null ? null : Number(r.bolivares),
   }));
 }
 
@@ -741,6 +777,7 @@ export async function firmarFondo(
       captura: string | null;
       bolivares: number | null;
       tasa: number | null;
+      caja: string | null;
     }>();
   if (!f) throw new ErrorDatos('Ese fondo ya no espera firma.', undefined, 404);
   if (f.pedido_por === p.autorId)
@@ -758,7 +795,20 @@ export async function firmarFondo(
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Ese fondo ya no espera firma.', undefined, 409);
   if (!p.aprobar) return null;
-  return anotarEnAgente(db, {
+  // C-GERENTE-DOS-CAJAS: el fondo en bolívares entra tal cual a la caja para pagar conductores.
+  if (f.caja === 'pagar' && f.bolivares != null) {
+    const bs = await anotarFondoBs(db, {
+      agenteId: f.agente_id,
+      concepto: 'carga',
+      bolivares: Number(f.bolivares),
+      comprobante: f.comprobante,
+      motivo: f.motivo || 'Fondo con doble firma',
+      autorId: p.autorId,
+      captura: f.captura,
+    });
+    return { fondoBs: bs.disponible };
+  }
+  const saldos = await anotarEnAgente(db, {
     agenteId: f.agente_id,
     concepto: 'fondo',
     monto: Number(f.monto),
@@ -767,6 +817,15 @@ export async function firmarFondo(
     autorId: p.autorId,
     extra: { captura: f.captura, bolivares: f.bolivares, tasa: f.tasa },
   });
+  // C-SALDO-PREPAGO-GERENTE (c): con «descuento en la carga», su comisión llega junto con la carga.
+  await bonoDeCarga(db, {
+    agenteId: f.agente_id,
+    comprobante: f.comprobante,
+    pagado: Number(f.monto),
+    bp: await comisionBpDe(db, f.agente_id),
+    autorId: p.autorId,
+  });
+  return saldos;
 }
 
 // ───────────────────────────── C-AGENTES-CERCA ─────────────────────────────
