@@ -85,6 +85,38 @@ describe('C-CENTRO-MARCA', () => {
     expect(enIdiomaDireccion(direccionNueva('/marca')!, 'es')).toBe('/es/brand');
   });
 
+  it('C-QR-APPS: los QR de las tres apps, en los dos idiomas, con sus descargas y su vista previa', () => {
+    const qrs = { app: 'Descarga Divoox', driver: 'Divoox Driver', merchant: 'Divoox Merchant' };
+    for (const idioma of ['es', 'en'] as const) {
+      const { unmount } = render(<CentroMarca idioma={idioma} />);
+      const seccion = screen.getByTestId('marca-qr');
+      expect(seccion).toHaveTextContent(
+        idioma === 'es' ? 'Códigos QR de las apps' : 'App QR codes',
+      );
+      const enlaces = [...seccion.querySelectorAll('a[download]')].map(
+        (a) => a.getAttribute('href') ?? '',
+      );
+      for (const app of Object.keys(qrs)) {
+        const id = idioma === 'en' && app === 'app' ? 'app-en' : app;
+        for (const v of ['claro', 'oscuro'])
+          for (const f of ['.svg', '.png', '-transparente.png'])
+            expect(enlaces).toContain(`/media/marca/divoox-qr-${id}-${v}${f}`);
+        expect(seccion.querySelector(`img[src="/marca/qr-${id}.svg"]`)).not.toBeNull();
+        const vista = readFileSync(
+          join(__dirname, '..', '..', 'public', 'marca', `qr-${id}.svg`),
+          'utf8',
+        );
+        expect(vista).toContain(
+          'https://play.google.com/store/apps/details?id=com.windoce.tumbite',
+        );
+      }
+      expect(enlaces).toContain('/media/marca/divoox-qr-apps.zip');
+      for (const e of enlaces) expect(KIT).toContain(e.replace('/media/marca/', ''));
+      expect(seccion).toHaveTextContent(idioma === 'es' ? 'Descarga Divoox' : 'Download Divoox');
+      unmount();
+    }
+  });
+
   it('la vista previa usa los vectores del sitio y la página entra al mapa del sitio', () => {
     const raiz = join(__dirname, '..', '..');
     for (const v of ['divoox-logo-blanco.svg', 'divoox-isotipo-blanco.svg', 'divoox-palabra.svg'])

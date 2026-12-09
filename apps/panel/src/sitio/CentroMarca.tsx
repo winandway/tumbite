@@ -113,6 +113,28 @@ const PIEZAS: { grupo: 'logo' | 'isotipo' | 'emblemas'; piezas: Pieza[] }[] = [
   },
 ];
 
+/**
+ * C-QR-APPS (8 dic 2026, orden de Richard): el QR de cada app en Google Play, para camisetas e
+ * impresos. Los arma scripts/marca/generar-qr-apps.mjs (isotipo aprobado al centro, nivel H) y los
+ * comprueba comprobar-qr-apps.mjs con dos lectores, también simulados a 5 cm.
+ */
+const QRS = [
+  {
+    id: 'app',
+    idEn: 'app-en',
+    es: 'Descarga Divoox',
+    en: 'Download Divoox',
+    paquete: 'com.windoce.tumbite',
+  },
+  { id: 'driver', es: 'Divoox Driver', en: 'Divoox Driver', paquete: 'com.windoce.tumbite.driver' },
+  {
+    id: 'merchant',
+    es: 'Divoox Merchant',
+    en: 'Divoox Merchant',
+    paquete: 'com.windoce.tumbite.restaurants',
+  },
+];
+
 const RGB = (hex: string) =>
   [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(' ');
 
@@ -174,6 +196,13 @@ const T = {
       isotipo: 'El símbolo de Divoox. Va solo cuando el espacio es pequeño.',
       emblemas: 'El ícono de cada app, con su color.',
     },
+    qr: 'Códigos QR de las apps',
+    qrTexto:
+      'Cada código abre su app en Google Play. Listos para camisetas, volantes y vitrinas: impresos a 5 cm o más se leen con la cámara del celular.',
+    qrClaro: 'Para fondo claro',
+    qrOscuro: 'Para fondo oscuro',
+    qrTransparente: 'PNG sin fondo',
+    qrTodo: 'Todos los QR (.zip)',
     colores: 'Colores',
     copiar: 'Copiar',
     copiado: 'Copiado',
@@ -219,6 +248,13 @@ const T = {
       isotipo: 'The Divoox symbol. Use it alone when space is small.',
       emblemas: 'The icon of each app, in its color.',
     },
+    qr: 'App QR codes',
+    qrTexto:
+      'Each code opens its app on Google Play. Ready for T-shirts, flyers and storefronts: printed at 5 cm (2 in) or larger, any phone camera reads them.',
+    qrClaro: 'For light backgrounds',
+    qrOscuro: 'For dark backgrounds',
+    qrTransparente: 'PNG, no background',
+    qrTodo: 'All QR codes (.zip)',
     colores: 'Colors',
     copiar: 'Copy',
     copiado: 'Copied',
@@ -274,6 +310,27 @@ function Formatos({ id }: { id: string }) {
             aria-label={`${ext.toUpperCase()} · ${archivo}`}
           >
             {ext.toUpperCase()} <small>{peso(bytes)}</small>
+          </a>
+        ) : null;
+      })}
+    </div>
+  );
+}
+
+/** Las descargas de un QR: SVG, PNG con fondo y PNG sin fondo, solo si el kit las trae. */
+function QrFormatos({ base, sinFondo }: { base: string; sinFondo: string }) {
+  const opciones = [
+    { archivo: `${base}.svg`, nombre: 'SVG' },
+    { archivo: `${base}.png`, nombre: 'PNG' },
+    { archivo: `${base}-transparente.png`, nombre: sinFondo },
+  ];
+  return (
+    <div className="marca-formatos">
+      {opciones.map(({ archivo, nombre }) => {
+        const bytes = KIT.get(archivo);
+        return bytes ? (
+          <a key={archivo} href={`${ENLACE_KIT}${archivo}`} download={archivo}>
+            {nombre} <small>{peso(bytes)}</small>
           </a>
         ) : null;
       })}
@@ -363,6 +420,40 @@ export function CentroMarca({ idioma }: { idioma: Idioma }) {
           </ul>
         </section>
       ))}
+
+      {KIT.has('divoox-qr-apps.zip') ? (
+        <section className="ld-seccion" data-testid="marca-qr">
+          <h2>{t.qr}</h2>
+          <p>{t.qrTexto}</p>
+          <ul className="marca-piezas marca-qr">
+            {QRS.map(({ idEn, ...q }) => ({ ...q, id: idioma === 'en' && idEn ? idEn : q.id })).map(
+              (q) => (
+                <li key={q.id}>
+                  <div className="marca-vista marca-vista-qr">
+                    <img
+                      src={`/marca/qr-${q.id}.svg`}
+                      alt={`QR · ${idioma === 'en' ? q.en : q.es}`}
+                    />
+                  </div>
+                  <strong>{idioma === 'en' ? q.en : q.es}</strong>
+                  <small className="marca-qr-paquete">Google Play · {q.paquete}</small>
+                  {(['claro', 'oscuro'] as const).map((v) => (
+                    <div key={v} className="marca-qr-version">
+                      <span>{v === 'claro' ? t.qrClaro : t.qrOscuro}</span>
+                      <QrFormatos base={`divoox-qr-${q.id}-${v}`} sinFondo={t.qrTransparente} />
+                    </div>
+                  ))}
+                </li>
+              ),
+            )}
+          </ul>
+          <div className="marca-formatos marca-paquetes">
+            <a href={zip('divoox-qr-apps.zip')} download="divoox-qr-apps.zip">
+              {t.qrTodo} <small>{peso(KIT.get('divoox-qr-apps.zip') ?? 0)}</small>
+            </a>
+          </div>
+        </section>
+      ) : null}
 
       <section className="ld-seccion">
         <h2>{t.colores}</h2>
