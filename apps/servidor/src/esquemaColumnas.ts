@@ -3801,7 +3801,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en",
     "comision_bp",
-    "doble_firma_desde"
+    "doble_firma_desde",
+    "comision_saldo"
   ],
   "cobros_efectivo": [
     "id",

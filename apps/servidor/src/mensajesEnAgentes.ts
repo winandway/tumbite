@@ -313,4 +313,13 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'El Gerente de Zona no tiene tanto fondo en bolívares.',
     'The Zone Manager doesn’t have that much in their bolívar fund.',
   ],
+  // C-SALDO-PREPAGO-GERENTE (8 dic 2026)
+  [
+    'Tu saldo para vender no alcanza para esta venta. Pídele a Divoox que te lo recargue.',
+    'Your balance to sell isn’t enough for this sale. Ask Divoox to top it up.',
+  ],
+  [
+    'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.',
+    'Your fund to pay drivers isn’t enough for this payout. Ask Divoox to top it up.',
+  ],
 ];

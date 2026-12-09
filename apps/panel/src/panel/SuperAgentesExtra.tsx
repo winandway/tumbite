@@ -76,6 +76,15 @@ export const T_EXTRA = {
     comisionAgenteVacio: 'Vacío = la de su ciudad',
     dobleFirma: 'Doble firma desde (dólares)',
     dobleFirmaAyuda: 'Un fondo desde este monto necesita la firma de otra persona. Vacío = 500.',
+    // C-SALDO-PREPAGO-GERENTE
+    comisionSaldo: 'Comisión del saldo que vende',
+    comisionSaldoAyuda:
+      'Aquí el saldo para vender es prepago: cada venta lo baja. Elige cómo cobra el Gerente su comisión.',
+    modosComision: {
+      sumar_saldo: 'Se suma a su saldo para vender cada lunes',
+      pago_aparte: 'Se la pagamos aparte',
+      descuento_carga: 'Descuento al cargarle saldo (paga 90, recibe 100)',
+    },
     topeVentaDia: 'Tope de ventas del día',
   },
   en: {
@@ -135,6 +144,14 @@ export const T_EXTRA = {
     comisionAgenteVacio: 'Empty = their city’s',
     dobleFirma: 'Second signature from (dollars)',
     dobleFirmaAyuda: 'A float from this amount needs a second person’s signature. Empty = 500.',
+    comisionSaldo: 'Commission on the balance they sell',
+    comisionSaldoAyuda:
+      'Here the balance to sell is prepaid: each sale takes it down. Pick how the Zone Manager gets their commission.',
+    modosComision: {
+      sumar_saldo: 'Added to their balance to sell every Monday',
+      pago_aparte: 'We pay it separately',
+      descuento_carga: 'Discount when loading balance (pays 90, gets 100)',
+    },
     topeVentaDia: 'Daily sales limit',
   },
 };

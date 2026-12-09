@@ -5777,7 +5777,10 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   -- (250 = 2,5 %). SIN VALOR hasta que Richard la decida: sin valor no se calcula ninguna comisión.
   comision_bp INTEGER,
   -- C-AGENTE-DOBLE-FIRMA: desde este monto (centavos) un fondo necesita la firma de otra persona.
-  doble_firma_desde INTEGER
+  doble_firma_desde INTEGER,
+  -- C-SALDO-PREPAGO-GERENTE (8 dic 2026): cómo cobra el Gerente su comisión cuando su saldo para vender
+  -- es prepago: 'sumar_saldo' (cada lunes a su saldo), 'pago_aparte' o 'descuento_carga'.
+  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo'
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo

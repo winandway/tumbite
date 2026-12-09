@@ -322,6 +322,9 @@ type Ciudad = {
   comisionBp: number;
   comisionDeFabrica?: boolean;
   dobleFirmaDesde?: number | null;
+  /** C-SALDO-PREPAGO-GERENTE: prepago donde se paga en bolívares, y cómo cobra su comisión. */
+  saldoPrepago?: boolean;
+  comisionSaldo?: 'sumar_saldo' | 'pago_aparte' | 'descuento_carga';
   agentes: number;
 };
 type Topes = Record<string, number>;
@@ -656,6 +659,7 @@ function FormCiudad({
       tope: aDolares(c.topeConductorDia),
       comision: String(c.comisionBp / 100),
       dobleFirma: c.dobleFirmaDesde == null ? '' : aDolares(c.dobleFirmaDesde),
+      comisionSaldo: (c.comisionSaldo ?? 'sumar_saldo') as string,
     },
     almacen: almacenNavegador,
   });
@@ -677,6 +681,7 @@ function FormCiudad({
           ? Math.round(Number(v.comision.replace(',', '.')) * 100)
           : null,
         dobleFirmaDesde: v.dobleFirma.trim() ? aCentavos(v.dobleFirma) : null,
+        comisionSaldo: v.comisionSaldo,
       });
       await b.limpiar();
       alGuardar();
@@ -760,6 +765,23 @@ function FormCiudad({
           />
           <small className="pista">{textosExtra(idioma).dobleFirmaAyuda}</small>
         </label>
+        {v.pagaEn === 'VES' ? (
+          <label className="campo">
+            {textosExtra(idioma).comisionSaldo}
+            <select
+              value={v.comisionSaldo}
+              data-testid="agentes-ciudad-comision-saldo"
+              onChange={(e) => b.cambiar('comisionSaldo', e.target.value)}
+            >
+              {Object.entries(textosExtra(idioma).modosComision).map(([m, texto]) => (
+                <option key={m} value={m}>
+                  {texto}
+                </option>
+              ))}
+            </select>
+            <small className="pista">{textosExtra(idioma).comisionSaldoAyuda}</small>
+          </label>
+        ) : null}
         {error ? (
           <p className="error-general" role="alert">
             {error}

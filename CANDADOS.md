@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-SALDO-PREPAGO-GERENTE (8 dic 2026) — Venezuela (todo país que paga en su moneda)
+
+- **Qué pidió Richard:** el «Saldo para vender (USD)» es prepago. Vende 10 USD, cobra 10 × la tasa del día y le salen 10 USD de su saldo. Sin saldo no vende.
+- **Cómo quedó:** `apps/servidor/src/saldoPrepagoGerente.ts`. Los disparadores de la base NO se cambian (corren en producción): la venta sigue subiendo la deuda y, en la MISMA tanda, dos filas (`venta_prepagada`) bajan el saldo y cancelan esa deuda. La anulación hace lo contrario. Ids fijos: repetir no duplica.
+- **La comisión es un ajuste por ciudad** (`agentes_ciudad.comision_saldo`, en COLUMNAS; «Ciudades», «Editar», «Comisión del saldo que vende»): `sumar_saldo` (de fábrica: el lunes la liquidación suma su comisión a su saldo y queda pagada «SUMADA-AL-SALDO»), `pago_aparte` (la liquidación queda pendiente) o `descuento_carga` (paga 90 y recibe 100 al cargar, fila `bono_carga`; la semana no genera comisión). Richard decide cuál; hasta entonces rige la a.
+- **Donde se paga en dólares no cambia nada:** la venta deja deuda como siempre.
+- **Pruebas:** `apps/servidor/src/saldoPrepagoGerente.test.ts` (en ROJO con la venta de antes) y `apps/panel/src/panel/comisionSaldoCiudad.test.tsx` (en ROJO sin el selector).
+- **No tocar:** nunca cambiar los disparadores `ventas_saldo_agente_acredita` ni `cobros_efectivo_paga` (se compensan en código); nunca sumar la comisión dos veces (la referencia `comision-saldo:<liquidación>` es única).
+
 ## C-GERENTE-DOS-CAJAS (8 dic 2026) — Venezuela (todo país que paga en su moneda)
 
 - **Qué pidió Richard:** el Gerente tiene DOS cajas, cada una en su moneda. «Fondo para pagar (Bs.)»: Divoox le transfiere bolívares y se cargan TAL CUAL (47.500 Bs, sin convertir); cada pago a un conductor resta la ganancia en dólares × tasa BCV del día del pago (47.500 − 7.000 = 40.500). «Saldo para vender (USD)»: dólares que vende a la tasa del día (10 USD a 1.000 = 10.000 Bs; mañana a 1.300 = 13.000 Bs).
@@ -12,7 +21,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Producción al publicar:** el libro de los Gerentes estaba VACÍO (consultado solo con SELECT el 8 dic): nada que migrar. Lo que se anote en dólares sigue en «Saldo para vender (USD)».
 - **Pruebas:** `apps/servidor/src/gerenteDosCajas.test.ts` (los dos ejemplos de Richard; en ROJO con la ruta vieja: los 47.500 Bs se convertían a dólares) y `apps/panel/src/panel/cajaGerente.test.tsx` (las dos tarjetas con su historial; en ROJO con la caja vieja).
 - **No tocar:** nunca convertir el fondo en bolívares a dólares al cargarlo; nunca guardar el pago en dos lugares; nunca sumar bolívares en la cuenta `fondo` de `agente_libro` (es en dólares).
-- **Queda abierto:** el pago en efectivo con código del conductor (`pagarCobro`) sigue descontando del saldo en dólares; en Venezuela hoy no hay cobros en efectivo pagados (consultado el 8 dic).
+- **Cobro en efectivo en bolívares:** `pagarCobro` exige el fondo en bolívares y, en la misma tanda, devuelve al saldo en dólares lo que baja el disparador `cobros_efectivo_paga` (fila `pago_desde_fondo_bs`). Prueba en `saldoPrepagoGerente.test.ts`.
 
 ## C-TASA-DEL-PAGO (8 dic 2026) — Venezuela
 

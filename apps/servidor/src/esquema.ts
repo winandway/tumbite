@@ -100,6 +100,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['agente_fondos_por_firmar', 'tasa', 'REAL'],
   // C-GERENTE-DOS-CAJAS (8 dic 2026): a qué caja va el fondo grande que espera la segunda firma.
   ['agente_fondos_por_firmar', 'caja', "TEXT NOT NULL DEFAULT 'vender'"],
+  // C-SALDO-PREPAGO-GERENTE: cómo cobra su comisión el Gerente con saldo prepago (de fábrica, sumada).
+  ['agentes_ciudad', 'comision_saldo', "TEXT NOT NULL DEFAULT 'sumar_saldo'"],
   // C-CAJA-GERENTE (8 dic 2026): el monto que muestra la captura de cada retiro pagado y la revisión
   // del equipo cuando no cuadra con lo que había que transferir.
   ['retiros_pago_movil', 'monto_captura', 'INTEGER'],

@@ -34,6 +34,7 @@ import {
   cajaAgente,
   cerrarDia,
   cierresDe,
+  comisionBpDe,
   deshacerVenta,
   dobleFirmaDesde,
   exigirPin,
@@ -46,6 +47,7 @@ import {
   ponerPin,
   tienePin,
 } from '../agentesCaja';
+import { MODOS_COMISION_SALDO, MODO_COMISION_FABRICA, bonoDeCarga } from '../saldoPrepagoGerente';
 import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
 import { alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
@@ -1641,13 +1643,25 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
     autorId: u.id,
     extra: extra.extra,
   });
+  // C-SALDO-PREPAGO-GERENTE (c): con «descuento en la carga», su comisión llega junto con la carga.
+  const bono =
+    d.concepto === 'fondo'
+      ? await bonoDeCarga(db, {
+          agenteId: id,
+          comprobante: d.comprobante,
+          pagado: monto,
+          bp: await comisionBpDe(db, id),
+          autorId: u.id,
+        })
+      : 0;
   await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, {
     ...d,
     monto,
     ...extra.extra,
     ...saldos,
+    bono,
   }).run();
-  return c.json({ agente: (await listarAgentes(db, id))[0], monto, ...extra.extra });
+  return c.json({ agente: (await listarAgentes(db, id))[0], monto, bono, ...extra.extra });
 });
 
 /** El interruptor por ciudad: encendido, en qué se paga, el mínimo y el tope diario por conductor. */
@@ -1669,6 +1683,8 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         .max(TOPES_AGENTE.anotacionMaxima)
         .nullable()
         .default(null),
+      // C-SALDO-PREPAGO-GERENTE: cómo cobra su comisión el Gerente con saldo prepago.
+      comisionSaldo: z.enum(MODOS_COMISION_SALDO).default(MODO_COMISION_FABRICA),
     }),
   );
   const db = base(c);
@@ -1681,10 +1697,10 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(zona_id) DO UPDATE SET activo = excluded.activo, paga_en = excluded.paga_en, minimo = excluded.minimo,
            tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
-           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde`,
+           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde, comision_saldo = excluded.comision_saldo`,
       )
       .bind(
         zona,
@@ -1695,6 +1711,7 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         u.id,
         d.comisionBp,
         d.dobleFirmaDesde,
+        d.comisionSaldo,
       ),
     db
       .prepare(
