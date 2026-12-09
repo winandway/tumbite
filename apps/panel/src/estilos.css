@@ -5956,6 +5956,11 @@ body.modo-tableta .cabecera {
   font-weight: 600;
   cursor: pointer;
 }
+.casilla-corta {
+  /* C-TABULADOR-SECTORES: la zona y los precios de cada sector, cortos y en la misma fila. */
+  width: 5.5rem;
+  min-width: 4rem;
+}
 .casilla-fila input {
   width: 20px;
   height: 20px;
@@ -8833,6 +8838,26 @@ body.modo-tableta .cabecera {
   width: 62%;
   height: 62%;
 }
+/* C-QR-APPS (8 dic 2026): los QR de las apps, en grande y sobre blanco para poder probarlos. */
+.marca-vista-qr {
+  height: 260px;
+  background: #fff;
+  padding: 12px;
+}
+.marca-qr-paquete {
+  color: #666b73;
+  overflow-wrap: anywhere;
+}
+.marca-qr-version {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.marca-qr-version > span {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #666b73;
+}
 .marca-formatos {
   display: flex;
   flex-wrap: wrap;
@@ -10285,4 +10310,49 @@ body.modo-tableta .cabecera {
 }
 .penetracion > .tabla-ancha {
   margin-top: 4px;
+}
+
+/* C-CUENTAS-TRABADAS: una tarjeta por conductor (quién, el motivo con su arreglo, los botones). */
+.trabadas-lista {
+  list-style: none;
+  margin: 12px 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.trabadas-fila {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr) minmax(200px, 1.2fr);
+  gap: 14px 18px;
+  align-items: start;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.trabadas-quien,
+.trabadas-motivos,
+.trabadas-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.trabadas-motivos {
+  gap: 10px;
+}
+.trabadas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+@media (max-width: 900px) {
+  .trabadas-fila {
+    grid-template-columns: 1fr;
+  }
+  .trabadas-acciones {
+    justify-content: flex-start;
+  }
 }

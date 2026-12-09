@@ -194,6 +194,9 @@ export async function pendientesDelMenu(
   const ticket = alcanceObjetoSql(acceso, 'ticket', 't.id');
   const restaurante = alcanceObjetoSql(acceso, 'restaurante', 'r.id');
   const viaje = alcanceObjetoSql(acceso, 'viaje', 'e.operacion_id');
+  // C-CUENTAS-TRABADAS: conductores que pueden trabajar y no trabajan (rojo: viaje trabado u ofertas
+  // que no ve).
+  const trabada = alcanceObjetoSql(acceso, 'repartidor', 't.conductor_id');
   // C-KYC-UN-SOLO-LUGAR: el número de Verificaciones es el de «Por revisar»: toda persona con algo subido
   // y sin revisar, pueda o no trabajar ya (baja al revisarlo).
   const f = await db
@@ -217,6 +220,11 @@ export async function pendientesDelMenu(
         (SELECT COUNT(*) FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
            WHERE u.rol = 'repartidor' AND u.activo = 1 AND u.es_prueba = 0
              AND ${zonaRealSql('d', 'u')} IS NULL AND u.lugar_id IS NULL${conductorD.sql}) AS sin_zona,
+        (SELECT COUNT(DISTINCT t.conductor_id) FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL
+           AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas,
+        (SELECT COUNT(DISTINCT t.conductor_id) FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL
+           AND t.motivo IN ('viaje_trabado', 'ofertas_sin_respuesta')
+           AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas_urgentes,
         (SELECT COUNT(*) FROM emergencias_viaje e WHERE e.atendida_en IS NULL
            AND ${REAL('e.actor_id')}${viaje.sql}) AS emergencias`,
     )
@@ -227,6 +235,8 @@ export async function pendientesDelMenu(
       ...restaurante.valores,
       ...restaurante.valores,
       ...conductorD.valores,
+      ...trabada.valores,
+      ...trabada.valores,
       ...viaje.valores,
     )
     .first<Record<string, number>>();
@@ -259,6 +269,12 @@ export async function pendientesDelMenu(
       tono: 'trabajo',
     },
     { clave: 'drivers', cantidad: n('sin_zona'), tono: 'trabajo' },
+    {
+      clave: 'stuck-accounts',
+      cantidad: n('trabadas'),
+      tono: n('trabadas_urgentes') > 0 ? 'urgente' : 'trabajo',
+      urgentes: n('trabadas_urgentes'),
+    },
     // Una emergencia de viaje sin atender es lo más urgente del panel.
     {
       clave: 'rides',

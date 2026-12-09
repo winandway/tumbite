@@ -5,10 +5,18 @@
 # (`ascApiKeyIssuerId`, `ascApiKeyId`). No son secretos: la llave privada (.p8) vive fuera del
 # repositorio, en ~/.config/tumbite/apple-asc. gitleaks los leía como «clave de API genérica» y
 # frenaba TODOS los commits (5 dic 2026). La excepción es solo para esas dos etiquetas.
+#
+# Los paquetes de evidencia de REA (docs/investigaciones-rea/evidencia-rea-*.json) nombran cada
+# recurso capturado con su huella SHA-256 (`"resource_key": "res_<64 hex>"` y `"script_key": "scr_<64 hex>"`). Es una huella del
+# contenido, no una llave: gitleaks la leía como «clave de API genérica» (8 dic 2026). La excepción
+# es solo para esas dos etiquetas con ese formato exacto.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Identificadores públicos de App Store Connect en eas.json (la llave privada vive fuera del repositorio)"
+description = "Identificadores públicos de App Store Connect en eas.json y huellas de recursos de REA"
 regexTarget = "line"
-regexes = ['''"ascApiKey(Issuer)?Id"\s*:\s*"[A-Za-z0-9-]+"''']
+regexes = [
+  '''"ascApiKey(Issuer)?Id"\s*:\s*"[A-Za-z0-9-]+"''',
+  '''"(resource|script)_key"\s*:\s*"(res|scr)_[0-9a-f]{64}"''',
+]

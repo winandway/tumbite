@@ -964,3 +964,16 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* C-CUENTAS-TRABADAS: los de su ciudad que pueden trabajar y no trabajan, arriba de la lista. */
+.gerente-trabadas {
+  display: grid;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.gerente-trabadas > strong {
+  color: #c20a1a;
+}

@@ -2290,6 +2290,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "lng",
     "radio_km"
   ],
+  "tabulador_ciudades": [
+    "zona_id",
+    "exacto",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",
@@ -4529,5 +4535,26 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "zona_id",
     "actualizado_por",
     "actualizado_en"
+  ],
+  "cuentas_trabadas": [
+    "id",
+    "conductor_id",
+    "motivo",
+    "zona_id",
+    "desde",
+    "referencia",
+    "detectada_en",
+    "resuelta_en"
+  ],
+  "cuentas_trabadas_alertas": [
+    "conductor_id",
+    "dia",
+    "creada_en"
+  ],
+  "conductor_desconexiones": [
+    "id",
+    "conductor_id",
+    "motivo",
+    "en"
   ]
 };

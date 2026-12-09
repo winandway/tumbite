@@ -1,0 +1,109 @@
+name: compuerta
+# C-VERIFY-PARALELO (9 dic 2026): la compuerta de siempre (typecheck + lint + pruebas con cobertura +
+# build + audit + secretos + humo del panel), repartida en trabajos que corren A LA VEZ, cada uno en su
+# máquina. En una sola máquina tardaba unos 45 minutos (38 solo las pruebas) y todas las sesiones
+# hacían fila para subir a main. La usan «verify» (main), «vista-previa-rama» y «pruebas-rama».
+# Ninguna prueba se quita: las pruebas se reparten en TANDAS («vitest --shard») y el trabajo «cobertura»
+# las junta, exige los umbrales de cobertura sobre el total y comprueba que llegaron todas las tandas y
+# que corrió cada archivo de prueba (scripts/verify/tandas-completas.mjs). Para cambiar el número de
+# tandas se cambian juntos la lista «tanda», el «--shard=…/N» y el N del candado (lo vigila la prueba
+# scripts/verify/tandasCompletas.test.mjs).
+on:
+  workflow_call:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+
+  # Compilar, auditoría de dependencias y la prueba de humo del panel (que sirve lo compilado).
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run audit
+      - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - run: npx playwright test
+
+  # Secretos en los commits: necesita la historia completa.
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2 (fijado al commit)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pruebas:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tanda: [1, 2, 3, 4, 5, 6, 7, 8]
+    name: pruebas (tanda ${{ matrix.tanda }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Pruebas de esta tanda (con su cobertura cruda)
+        env:
+          DIVOOX_TANDA: ${{ matrix.tanda }}
+        run: npx vitest run --coverage --shard=${{ matrix.tanda }}/8 --reporter=default --reporter=blob
+      - name: Guardar el informe de la tanda
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruebas-tanda-${{ matrix.tanda }}
+          path: .vitest/blob/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # Junta las tandas: el resultado total, la cobertura con TODOS sus umbrales y el candado de que no se
+  # perdió ninguna tanda ni ningún archivo de prueba.
+  cobertura:
+    needs: pruebas
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pruebas-tanda-*
+          path: .vitest/blob
+          merge-multiple: true
+      # La salida va a un archivo y se imprime después: escrita de golpe al registro (más de 10 000 líneas
+      # y la tabla de cobertura) Node se caía con «write EINVAL» aunque todas las pruebas pasaran.
+      - name: Juntar las tandas y exigir la cobertura sobre el total
+        run: |
+          set +e
+          npx vitest --merge-reports --coverage --reporter=default --reporter=json --outputFile.json=.vitest/juntas.json > .vitest/juntar.log 2>&1
+          rc=$?
+          cat .vitest/juntar.log
+          exit $rc
+      - name: Candado — llegaron las 8 tandas y corrió cada archivo de prueba
+        if: ${{ !cancelled() }}
+        run: node scripts/verify/tandas-completas.mjs 8 .vitest/blob .vitest/juntas.json
