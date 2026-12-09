@@ -266,6 +266,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM conductor_desconexiones WHERE conductor_id = ?').bind(u.id),
+    // C-HISTORIAL-DESCONEXIONES: después de pasarlo a desconectado (el disparador anota esa fila).
+    db.prepare('DELETE FROM historial_conexion WHERE conductor_id = ?').bind(u.id),
     // C-VERIFICACIONES-EN-VIVO: el aviso al equipo de su verificación.
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.

@@ -19,6 +19,7 @@ import {
 } from '@tumbite/compartido';
 import type { CuentaTrabada } from '../panel/CuentasTrabadas';
 import { pedir } from '../panel/api';
+import { HistorialDesconexiones } from '../panel/HistorialDesconexiones';
 import { CiudadesGerente } from './CiudadesGerente';
 import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
 
@@ -332,6 +333,7 @@ export function MiEquipo({
         </button>
       </div>
       <TrabadasGerente idioma={idioma} personas={personas} />
+      <HistorialDesconexiones ruta="/datos/agent/team/disconnections" idioma={idioma} />
       <div className="gerente-filtros" role="group">
         {(
           [
