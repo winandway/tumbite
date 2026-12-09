@@ -2,6 +2,20 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-DIRECCION-SIN-RELOJ-SUELTO · la casilla de dirección no deja un reloj vivo al cerrar la pantalla (8 dic 2026) — todos los países · panel y web
+
+- **Qué se rompió:** la segunda pasada de la verificación de main del 8 dic (corrida 48123542522) terminó en rojo con todas las pruebas verdes: «Uncaught Exception: window is not defined» desde `lugares.ts` (`cerrar`) al terminar `FormEspera.test.tsx`. Causa real: `CampoDireccion` cerraba la lista con un `setTimeout` de 200 ms al perder el foco y nunca lo cancelaba; si la pantalla se cerraba antes, el reloj tocaba un componente que ya no existía.
+- **Qué se hizo:** el reloj vive en una referencia, se reemplaza en cada salida de la casilla y se cancela al desmontar (`apps/panel/src/sitio/CampoDireccion.tsx`).
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/panel/src/sitio/CampoDireccion.test.tsx -t RELOJ-SUELTO`: sin el arreglo queda 1 reloj vivo; con él, 0.
+- **Qué NO tocar:** no volver a un `setTimeout` suelto en `onBlur`.
+
+## C-TELEFONO-RESERVA-SEGUNDO · dos pedidos de código a la vez no mandan dos SMS (8 dic 2026) — todos los países · servidor
+
+- **Qué se rompió:** la verificación de main del 8 dic (corrida 48123542522) falló en `telefonoRegistro.test.ts` («varias peticiones a la vez… sale un solo SMS»): salieron dos. Causa real: con el primer código del día la espera es 0, y la reserva atómica del cupo miraba solo el último segundo (`Math.max(1, esperaS)`). La petición gemela que leía antes de que la primera anotara su código, pero escribía en el segundo siguiente, pasaba la reserva y mandaba su propio SMS (doble gasto y dos códigos distintos).
+- **Qué se hizo:** `RESERVA_MINIMA_S = 30` en `apps/servidor/src/telefonoVuelta.ts`: la reserva nunca mira menos de 30 s hacia atrás (salvo el respaldo automático, que sigue en 0). No frena a nadie legítimo: el segundo código ya espera 60 s (`ESPERAS_REENVIO_S[1]`).
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/telefonoRegistro.test.ts -t RESERVA-SEGUNDO` deja una reserva gemela de hace 2 s y pide otro código: sin el arreglo sale 200 y un SMS; con él, 429 y ninguno.
+- **Qué NO tocar:** no bajar `RESERVA_MINIMA_S` por debajo de unos segundos ni por encima de `ESPERAS_REENVIO_S[1]`.
+
 ## C-OFERTA-NO-DISPONIBLE · un aviso de oferta vencida o tomada nunca lleva a una pantalla vacía (8 dic 2026, emergencia en Guayana) — todos los países y servicios (Moto, Carro, Envíos, Carga y comida) · servidor y Driver
 
 - **Qué se rompió:** a un conductor de Moto le llegó «Viaje nuevo: $3.44 · A 8.1 km de ti. Tienes 30 segundos para aceptarlo» (1:35:37 p.m.). La oferta venció a la 1:36:07, pasó a otros dos, el tercero la aceptó a la 1:36:52 y el pasajero canceló a la 1:38:28. Al abrir Driver no veía nada, y la campana seguía diciendo «Tienes 30 segundos» para siempre.
