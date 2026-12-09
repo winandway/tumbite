@@ -277,10 +277,21 @@ export async function reglaComisionRestaurante(
   db: D1Database,
   c: { pais: string; moneda: string; rid?: string },
 ): Promise<ComisionCongelada> {
+  // C-COMISION-ZONA-FIJA: la zona del comercio, para que una política de su zona (15 % fijo en El
+  // Vigía, Aragua y Carabobo) gane a la del país.
+  const zona = c.rid
+    ? ((
+        await db
+          .prepare('SELECT zona_id FROM restaurantes WHERE id = ?')
+          .bind(c.rid)
+          .first<{ zona_id: string | null }>()
+      )?.zona_id ?? null)
+    : null;
   const pol = await politicaVigente(db, {
     servicio: 'food',
     tipoCuenta: 'restaurante',
     pais: c.pais,
+    ciudad: zona,
     moneda: c.moneda,
   });
   if (!pol || pol.modalidad !== 'prepago') return null;

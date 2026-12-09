@@ -13,7 +13,7 @@ type Fila = Restaurante & {
   /** C-CUENTA-PRUEBA: el dueño es cuenta de prueba. */
   esPrueba?: boolean;
   /** C-COMISION-10-13: la comisión que el sistema le aplica hoy. */
-  comision?: { pb: number; etapa: 'arranque' | 'publicidad'; cambiaEn: string | null };
+  comision?: { pb: number; etapa: 'arranque' | 'publicidad' | 'fija'; cambiaEn: string | null };
   /** C-COMERCIOS-REVISOR: lo que dijo el revisor automático (solo en revisión). */
   revision?: {
     resultado: 'aprobado' | 'falta' | 'persona' | null;
@@ -129,6 +129,7 @@ const T = {
     plan: 'Comisión',
     comision: (pct: string, fecha: string | null) =>
       fecha ? `${pct} hasta el ${fecha}, luego 13 %` : `${pct} (3 % va a publicidad)`,
+    comisionFija: (pct: string) => `${pct} fijo de la zona`,
     abierto: 'Abierto',
     cerrado: 'Cerrado',
     estados: {
@@ -149,6 +150,7 @@ const T = {
     plan: 'Commission',
     comision: (pct: string, fecha: string | null) =>
       fecha ? `${pct} until ${fecha}, then 13%` : `${pct} (3% goes to advertising)`,
+    comisionFija: (pct: string) => `${pct} flat rate for the zone`,
     abierto: 'Open',
     cerrado: 'Closed',
     estados: {
@@ -232,15 +234,19 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
             {r.comision ? (
               <span className="campo-compacto" data-testid={`comision-${r.id}`}>
                 {t.plan}:{' '}
-                {t.comision(
-                  idioma === 'en' ? `${r.comision.pb / 100}%` : `${r.comision.pb / 100} %`,
-                  r.comision.cambiaEn
-                    ? new Date(r.comision.cambiaEn).toLocaleDateString(
-                        idioma === 'en' ? 'en-US' : 'es-US',
-                        { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' },
-                      )
-                    : null,
-                )}
+                {r.comision.etapa === 'fija'
+                  ? t.comisionFija(
+                      idioma === 'en' ? `${r.comision.pb / 100}%` : `${r.comision.pb / 100} %`,
+                    )
+                  : t.comision(
+                      idioma === 'en' ? `${r.comision.pb / 100}%` : `${r.comision.pb / 100} %`,
+                      r.comision.cambiaEn
+                        ? new Date(r.comision.cambiaEn).toLocaleDateString(
+                            idioma === 'en' ? 'en-US' : 'es-US',
+                            { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' },
+                          )
+                        : null,
+                    )}
               </span>
             ) : null}
             <div className="fila-botones">

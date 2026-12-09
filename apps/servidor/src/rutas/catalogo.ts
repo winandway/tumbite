@@ -1,4 +1,5 @@
 import { conPrioridad, idsConPublicidad } from '../prioridadComercio';
+import { comisionesFijasPorZona, fijaDeZona } from '../comisionComercio';
 import { avisarComidaAbierta } from '../servicioSinOferta';
 import { SQL_COMERCIO_PARA_PERSONA, revisarComercio } from '../revisorComercios';
 import { darRegaloComercioNuevo } from '../regaloComercio';
@@ -1283,6 +1284,8 @@ catalogo.get('/admin/restaurantes', async (c) => {
     )
     .bind(...valores)
     .all<FilaRest>();
+  // C-COMISION-ZONA-FIJA: las zonas con comisión fija (15 % en El Vigía, Aragua y Carabobo).
+  const fijas = await comisionesFijasPorZona(base(c));
   return c.json({
     restaurantes: results.map((f) => ({
       ...aRestaurante(f),
@@ -1296,6 +1299,8 @@ catalogo.get('/admin/restaurantes', async (c) => {
           (f.aprobado_en as string | null) ?? null,
           (f.creado_en as string | null) ?? null,
         ),
+        undefined,
+        fijaDeZona(fijas, f.zona_id),
       ),
       // C-COMERCIOS-REVISOR: lo que dijo el revisor automático (solo de los que están en revisión).
       revision:

@@ -84,6 +84,8 @@ const T = {
         : 'Hoy pagas 10 % de comisión. Es nuestro apoyo para tus tres primeros meses: que arranques y consigas tus clientes. Después pasa a 13 %.',
     comisionPublicidad:
       'Hoy pagas 13 % de comisión: el 10 % de siempre más 3 % que Divoox invierte en publicidad.',
+    comisionFija: (pct: string) =>
+      `Pagas ${pct} de comisión, el mismo desde tu primer día. Incluye la publicidad de Divoox para traerte más clientes.`,
     comisionPorQue:
       'Ese 3 % adicional va entero a publicidad: anuncios para que más personas conozcan tu negocio y te compren. Más clientes, de más calidad, y muchas más ventas. El cambio lo hace el sistema solo, sin trámites.',
     masQue: (a: string, b: string) =>
@@ -139,6 +141,8 @@ const T = {
         : 'You pay a 10% commission today. That’s our support for your first three months, so you can get started and build your customer base. After that, it moves to 13%.',
     comisionPublicidad:
       'You pay a 13% commission today: the base 10% plus 3% that Divoox invests in advertising.',
+    comisionFija: (pct: string) =>
+      `You pay a ${pct} commission, the same from your very first day. It includes Divoox advertising to bring you more customers.`,
     comisionPorQue:
       'That extra 3% goes entirely to advertising: ads that put your business in front of more people who order from you. More customers, better customers, and a lot more sales. The system makes the change automatically, with no paperwork.',
     masQue: (a: string, b: string) =>
@@ -349,7 +353,11 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
 }
 
 /** C-COMISION-10-13: lo que manda el servidor sobre la comisión que rige hoy. */
-type ComisionVista = { pb: number; etapa: 'arranque' | 'publicidad'; cambiaEn: string | null };
+type ComisionVista = {
+  pb: number;
+  etapa: 'arranque' | 'publicidad' | 'fija';
+  cambiaEn: string | null;
+};
 
 const pctComision = (pb: number, idioma: Idioma) =>
   `${(pb / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-US')}${idioma === 'en' ? '%' : ' %'}`;
@@ -377,8 +385,15 @@ function TuComision({
       <h2>
         {t.comisionTitulo}: {pctComision(comision.pb, idioma)}
       </h2>
-      <p>{comision.etapa === 'arranque' ? t.comisionArranque(fecha) : t.comisionPublicidad}</p>
-      <p className="ayuda">{t.comisionPorQue}</p>
+      {/* C-COMISION-ZONA-FIJA: en una zona de comisión fija no se habla de tres meses ni del 13 %. */}
+      {comision.etapa === 'fija' ? (
+        <p>{t.comisionFija(pctComision(comision.pb, idioma))}</p>
+      ) : (
+        <>
+          <p>{comision.etapa === 'arranque' ? t.comisionArranque(fecha) : t.comisionPublicidad}</p>
+          <p className="ayuda">{t.comisionPorQue}</p>
+        </>
+      )}
     </section>
   );
 }

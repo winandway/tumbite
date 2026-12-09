@@ -1,4 +1,5 @@
 import { comisionRestaurante, inicioComisionRestaurante } from '@tumbite/compartido';
+import { comisionesFijasPorZona, fijaDeZona } from './comisionComercio';
 
 /**
  * C-COMISION-10-13 (Richard, 7 dic 2026): el 3 % de más que paga un comercio desde su cuarto mes se
@@ -84,7 +85,10 @@ export async function bannersDeComercios(
       aprobado_en: string | null;
       creado_en: string | null;
     }>();
-  const elegibles = results.filter((f) => pagaPublicidad(f, ahora));
+  // C-COMISION-ZONA-FIJA: en una zona de comisión fija (15 %) todos pagan la publicidad desde el
+  // primer día, así que todos entran a la rotación.
+  const fija = fijaDeZona(await comisionesFijasPorZona(db), zona) != null;
+  const elegibles = fija ? results : results.filter((f) => pagaPublicidad(f, ahora));
   if (!elegibles.length) return [];
   const dia = Math.floor(ahora.getTime() / 86_400_000);
   const corte = dia % elegibles.length;

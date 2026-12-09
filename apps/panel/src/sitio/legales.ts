@@ -54,9 +54,10 @@ const SITIO = 'https://divoox.com';
 // C-COMISION-10-13 (7 dic 2026, orden de Richard): los Términos para restaurantes cambian los planes
 // por un solo modelo: 10 % los tres primeros meses desde la aprobación y 13 % después, con 3 puntos
 // para publicidad, prioridad en las listas y búsquedas de la app y un banner del negocio.
+// C-COMISION-ZONA-FIJA (9 dic 2026): las ciudades con una sola comisión desde el primer día.
 const FECHA_RESTAURANTES = {
-  es: 'Actualizado: 7 de diciembre de 2026',
-  en: 'Last updated: December 7, 2026',
+  es: 'Actualizado: 9 de diciembre de 2026',
+  en: 'Last updated: December 9, 2026',
 };
 const FECHA_PRIVACIDAD = {
   es: 'Actualizado: 8 de diciembre de 2026',
@@ -571,6 +572,7 @@ export const TERMINOS_RESTAURANTES: Record<Idioma, DocumentoLegal> = {
           'Tus tres primeros meses: 10 % de comisión sobre tus ventas. Los tres meses cuentan desde el día en que tu comercio queda aprobado en Divoox. Es nuestro apoyo para que consigas tus primeros clientes.',
           'Desde el cuarto mes: 13 % de comisión sobre tus ventas. Los 3 puntos adicionales se destinan a tu negocio y se invierten en tres cosas: (1) publicidad, con anuncios para traerte más clientes, clientes de más calidad y más ventas; (2) prioridad en el posicionamiento dentro de la app, para que tu negocio aparezca más arriba en las listas y en las búsquedas de Divoox; y (3) un banner de tu negocio en la app.',
           'El cambio del 10 % al 13 % lo hace el sistema solo, sin trámites ni contratos nuevos. Te avisamos antes del cambio, y la comisión que rige se ve siempre en tu panel y en el desglose de cada pedido.',
+          'En algunas ciudades la comisión es una sola desde el primer día, sin la etapa del 10 %: en esas ciudades pagas ese porcentaje fijo, que incluye la publicidad, la prioridad y el banner de tu negocio. La comisión que rige para tu comercio se ve siempre en tu panel, en «Tu comisión».',
           'Si alguna vez cambiamos las comisiones, te avisamos con al menos 30 días de anticipación.',
           'El cliente paga aparte el envío, la tarifa de servicio y la propina: eso no sale de tus ventas.',
         ],
@@ -633,6 +635,7 @@ export const TERMINOS_RESTAURANTES: Record<Idioma, DocumentoLegal> = {
           'Your first three months: a 10% commission on your sales. The three months start on the day your business is approved on Divoox. It’s our way of backing you while you build your customer base.',
           'From month four: a 13% commission on your sales. The 3 additional points go to your business and are invested in three things: (1) advertising, with ads that bring you more customers, better customers, and more sales; (2) priority placement in the app, so your business shows up higher in Divoox lists and search results; and (3) a banner for your business in the app.',
           'The system switches you from 10% to 13% automatically, with no paperwork and no new contract. We let you know before the change, and the commission in effect always shows in your dashboard and in every order’s breakdown.',
+          'In some cities there is a single commission from day one, with no 10% period: there you pay that flat rate, which includes the advertising, priority placement, and banner for your business. The commission that applies to your business always shows in your dashboard, under “Your commission”.',
           'If we ever change commissions, we’ll notify you at least 30 days in advance.',
           'Customers pay delivery, service fee, and tip separately: none of that comes out of your sales.',
         ],

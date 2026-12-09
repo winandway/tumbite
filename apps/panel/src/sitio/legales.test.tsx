@@ -502,9 +502,17 @@ describe('C-COMISION-10-13 · los términos para restaurantes', () => {
     expect(t).toMatch(/30 days in advance/);
     expect(t).not.toMatch(/Starter|Growth|Elite|7\.5%|12\.5%/);
   });
-  it('la fecha de los términos para restaurantes es la del cambio', () => {
-    expect(TERMINOS_RESTAURANTES.es.actualizado).toContain('7 de diciembre de 2026');
-    expect(TERMINOS_RESTAURANTES.en.actualizado).toContain('December 7, 2026');
+  it('la fecha de los términos para restaurantes es la del cambio (C-COMISION-ZONA-FIJA, 9 dic)', () => {
+    expect(TERMINOS_RESTAURANTES.es.actualizado).toContain('9 de diciembre de 2026');
+    expect(TERMINOS_RESTAURANTES.en.actualizado).toContain('December 9, 2026');
+  });
+  it('C-COMISION-ZONA-FIJA: los términos dicen que en algunas ciudades la comisión es una sola desde el primer día', () => {
+    expect(texto(TERMINOS_RESTAURANTES.es)).toMatch(
+      /En algunas ciudades la comisión es una sola desde el primer día.*«Tu comisión»/,
+    );
+    expect(texto(TERMINOS_RESTAURANTES.en)).toMatch(
+      /In some cities there is a single commission from day one.*“Your commission”/,
+    );
   });
 });
 

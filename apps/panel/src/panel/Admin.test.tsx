@@ -64,6 +64,16 @@ describe('administración de restaurantes', () => {
     expect(screen.getByText(/10 % hasta el 7 mar 2027, luego 13 %/)).toBeInTheDocument();
   });
 
+  it('C-COMISION-ZONA-FIJA: en una zona de comisión fija dice «15 % fijo de la zona», sin 13 % ni fechas', async () => {
+    const comision = { pb: 1500, etapa: 'fija', cambiaEn: null };
+    servidor(() => ({
+      restaurantes: [{ ...base, duenoCorreo: 'rosa@ejemplo.com', duenoNombre: 'Rosa', comision }],
+    }));
+    render(<AdminRestaurantes idioma="es" />);
+    expect(await screen.findByText(/15 % fijo de la zona/)).toBeInTheDocument();
+    expect(screen.queryByText(/13 %|publicidad/)).toBeNull();
+  });
+
   it('C-COMERCIOS-REVISOR: dice qué le pidió el revisor y por qué uno necesita a una persona', async () => {
     servidor(() => ({
       restaurantes: [

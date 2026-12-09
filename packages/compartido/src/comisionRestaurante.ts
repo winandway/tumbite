@@ -18,7 +18,13 @@ export const COMISION_RESTAURANTE_PUBLICIDAD_PB =
   COMISION_RESTAURANTE_PB - COMISION_RESTAURANTE_ARRANQUE_PB;
 export const MESES_COMISION_ARRANQUE = 3;
 
-export type EtapaComision = 'arranque' | 'publicidad';
+/**
+ * C-COMISION-ZONA-FIJA (Richard, 9 dic 2026, Venezuela): en algunas zonas la comisión es UNA sola
+ * desde el primer día (15 % en El Vigía, Aragua y Carabobo), sin el arranque al 10 % ni el paso al
+ * 13 %. La decide la política de comisión de restaurantes de esa zona (Configuración, Finanzas): esa
+ * etapa es `fija`. En las demás zonas sigue el 10/13.
+ */
+export type EtapaComision = 'arranque' | 'publicidad' | 'fija';
 
 /** Lee una fecha de la base («2026-12-07 20:37:00» de SQLite o ISO). Inválida o vacía: null. */
 export function leerFechaBase(texto: string | null | undefined): Date | null {
@@ -59,7 +65,11 @@ export type ComisionRestaurante = {
 export function comisionRestaurante(
   aprobadoEn: string | null | undefined,
   ahora: Date = new Date(),
+  fijaPb?: number | null,
 ): ComisionRestaurante {
+  // C-COMISION-ZONA-FIJA: la comisión fija de la zona gana siempre (ni arranque ni cambio de etapa).
+  if (fijaPb != null && Number.isSafeInteger(fijaPb) && fijaPb > 0)
+    return { etapa: 'fija', pb: fijaPb, cambiaEn: null };
   const desde = leerFechaBase(aprobadoEn);
   if (!desde) return { etapa: 'arranque', pb: COMISION_RESTAURANTE_ARRANQUE_PB, cambiaEn: null };
   const fin = finArranqueComision(desde);
@@ -69,8 +79,11 @@ export function comisionRestaurante(
 }
 
 /** Atajo: solo los puntos base que rigen ahora. */
-export const comisionRestaurantePb = (aprobadoEn: string | null | undefined, ahora?: Date) =>
-  comisionRestaurante(aprobadoEn, ahora).pb;
+export const comisionRestaurantePb = (
+  aprobadoEn: string | null | undefined,
+  ahora?: Date,
+  fijaPb?: number | null,
+) => comisionRestaurante(aprobadoEn, ahora, fijaPb).pb;
 
 /**
  * El día en que empezó a regir esta regla. Los comercios aprobados antes no saltan directo al 13 %:
