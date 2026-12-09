@@ -4,6 +4,8 @@
 (preparar Divoox para 60 mil usuarios en Carabobo y un millón en el país). · **País:** todos (Venezuela y
 EE. UU. primero). · **Candado:** C-BASE-POR-PAIS.
 
+**Actualización del 9 dic (tarde): la celda pasa a ser el ESTADO en Venezuela; ver §7, que manda sobre §5.3 y §5.4.**
+
 Plan acordado, en orden: (1) base por país y caché, (2) tope de tamaño de las apps, (3) subdominios.
 Esta ficha cubre el paso 1. El paso 3 encaja con él: el subdominio de cada país (`us.divoox.com`) ya
 es una de las señales del enrutador.
@@ -320,3 +322,134 @@ Como Uber (caché lateral con TTL corto) y DoorDash (capas por petición, por pr
 | Pruebas (fase 1): guion contra `tumbite-pruebas` con `DB_US`                                     | Pendiente de la base (§5.3)                         |
 
 Candado: **C-BASE-POR-PAIS** en `CANDADOS.md`.
+
+## 7. Por estado (orden de Richard del 9 dic 2026, tarde)
+
+> Sus palabras, por Gerencia: _«Vamos a crear una base de datos por estado. Vamos a hacerlo más serio.
+> Ahorita que podemos hacerlo»_. Ese mismo día producción respondió «overloaded» por una pantalla que
+> consultaba persona por persona (`/agent/team`; su arreglo va en `fase-emergencia-agent-team`).
+
+Esta sección **manda sobre §5.3 y §5.4** (nombres y fases). El enrutador de §5.2 se mantiene: la celda
+deja de ser solo un país y pasa a ser **un estado** (Venezuela) o **un país** (EE. UU.).
+
+### 7.1 El mapa de celdas
+
+| Celda (código) | Base             | Qué vive ahí                                                                                                                  |
+| -------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `VE-MER`       | `DB_VE_MERIDA`   | El Vigía, Tucaní y Nueva Bolivia                                                                                              |
+| `VE-BOL`       | `DB_VE_BOLIVAR`  | Las 11 zonas de Bolívar (Ciudad Guayana, Upata, Ciudad Bolívar…)                                                              |
+| `VE-ARA`       | `DB_VE_ARAGUA`   | Maracay                                                                                                                       |
+| `VE-CAR`       | `DB_VE_CARABOBO` | Valencia                                                                                                                      |
+| `US`           | `DB_US`          | Todo EE. UU. (Novi, Miami, Huntsville…); se parte por estado cuando pase de ~5 GB                                             |
+| central        | `DB` (la de hoy) | Directorio, equipo interno, configuración global, reportes; y, hasta tener base, Agua Blanca (Portuguesa) y Caja Seca (Zulia) |
+
+**La celda la decide la zona: zona → estado → base.** El código del id de la zona no basta
+(`VE-AGUABLANCA`, `VE-CAJASECA` y `VE-NUEVABOLIVIA` no traen el estado), así que la zona guarda su celda
+en una columna nueva `zonas.celda`, en la central, llenada al crear la ciudad (y para las de hoy, con la
+tabla de arriba). Columna en tabla que ya existe: va en `COLUMNAS` (C-ESQUEMA-COMPLETO).
+
+- **El viaje o el pedido vive en el estado donde empieza** (la zona de recogida).
+- **La cuenta y su saldo viven en su estado de origen** (la zona donde se registró). El directorio
+  central guarda `cuenta → celda`, correo y celular, para entrar y para buscar.
+- **El token lleva la celda** como prefijo: `vemer.…`, `vebol.…`, `us.…` (generaliza el «us.» de hoy).
+
+### 7.2 Capacidad por estado (producción, 9 dic 2026, solo lectura)
+
+| Celda   | Zonas | Cuentas hoy (clientes / conductores / comercios)                          | Operaciones (total / 8 dic) | GPS del 8 dic |
+| ------- | ----- | ------------------------------------------------------------------------- | --------------------------- | ------------- |
+| VE-BOL  | 11    | 765 (561 / 166 / 38)                                                      | 143 / 34                    | 15            |
+| VE-MER  | 3     | 168 (65 / 82 / 21) + parte de las 11 sin estado                           | 46 / 1                      | 11            |
+| VE-ARA  | 1     | 0 (Maracay recién abierta)                                                | 0 / 0                       | 0             |
+| VE-CAR  | 1     | 0 (Valencia recién abierta; meta: 60 mil)                                 | 0 / 0                       | 0             |
+| US      | 6     | 61 (25 / 31 / 5)                                                          | 5 / 0 (y 46 pedidos)        | 0             |
+| central | —     | 80 sin zona (6 del equipo) + 11 de Agua Blanca, Caja Seca y Nueva Bolivia | —                           | —             |
+
+Techo de cada base **[DOC]**: 10 GB y una consulta a la vez (~1.000 por segundo con consultas de 1 ms).
+Hoy pesamos 21,8 MB con 1.031 cuentas: unos **21 KB por cuenta** **[INF]**. A ese ritmo una base llega
+a ~5 GB (la mitad del techo, nuestro margen) con **unas 235 mil cuentas**. Lectura:
+
+- Carabobo con 60 mil usuarios: ~1,3 GB. Cabe con holgura.
+- Un millón en Venezuela: Bolívar es hoy el 74 % de las cuentas. Si mantiene esa parte, pasa del
+  margen: se parte por ciudad (nombre reservado `DB_VE_BOLIVAR_GUAYANA`) cuando llegue a 4 GB.
+- **Las escrituras no bajan por partir**: Bolívar hizo 34 de las 35 operaciones del 8 dic. Lo que
+  libera la base es sacar el GPS de D1 (fase G) y que mirar no escriba (§5.5). La celda aísla: un
+  pico de Bolívar ya no frena a Mérida ni a EE. UU.
+
+### 7.3 El cruce entre estados (la parte delicada)
+
+Caso: una clienta de Mérida pide en Bolívar y paga con su saldo. El dinero **nunca** queda en dos
+bases: el saldo sigue en Mérida y el pedido en Bolívar solo apunta a una **retención**. Es el patrón de
+los pagos con autorización y captura (retener, cobrar o liberar) y de las sagas con pasos idempotentes.
+
+1. La petición entra con su token `vemer.` → celda Mérida. El servidor ve que la zona del pedido es
+   `VE-BOL` → pedido cruzado.
+2. **En Mérida:** crea la retención (`retenciones_saldo`, llave = id de la operación, única). Baja el
+   disponible. Si la llave ya existe, devuelve la misma (repetir no cobra dos veces).
+3. **En Bolívar:** crea el pedido con `pago = retención en VE-MER, id`. Ninguna fila de saldo.
+4. **Al entregar:** Bolívar le pide a Mérida «cobrar la retención id» (idempotente). Al cancelar:
+   «liberar». Si Bolívar falla después del paso 2, la retención se libera sola.
+5. **La pasada del reloj (cada minuto)** busca retenciones abiertas de más de 15 minutos, pregunta a
+   la celda del pedido en qué quedó y cobra o libera. La conciliación suma por celda y por retención.
+6. **El conductor** cobra en su estado de origen por el mismo mensaje idempotente; la comisión de la
+   plataforma queda en el estado del pedido. Tarjeta (Stripe, EE. UU.) y efectivo no cruzan saldo.
+
+Pruebas en rojo primero: (a) el mismo cobro repetido descuenta una sola vez; (b) dos pedidos a la vez
+en dos estados no pasan del saldo; (c) Bolívar cae después de retener → se libera; (d) la suma del
+libro de las dos celdas cuadra al céntimo; (e) un pedido no cruzado no toca la otra base.
+
+### 7.4 Gerente con dos estados y superadmin
+
+- **Gerente (José: Aragua y Carabobo):** su panel lee las celdas de sus zonas (de `zonas.celda`), en
+  paralelo, y junta el resultado. Nunca escribe en una celda que no es la de la operación.
+- **Superadmin:** lee todas las celdas en paralelo y suma; los reportes pesados salen de un resumen
+  nocturno guardado en la central, para no recorrer seis bases en cada vista.
+
+### 7.5 Respaldo y salud por base
+
+- Respaldo diario de cada celda en `respaldos/<CELDA>/AAAA-MM-DD/`, con su prueba de restauración
+  aislada por celda (`restauracionAislada.test.ts` recorre todas).
+- `/datos/salud` informa cada base: responde, tamaño, huella del esquema y escrituras del día; la
+  alarma diaria de escrituras es por base.
+- Al abrir un estado se crea su base: paso agregado a `docs/COMO-ABRIR-UNA-CIUDAD.md`.
+
+### 7.6 Migración de un estado
+
+1. Respaldo completo de la central antes de empezar (y su prueba de restauración en pruebas).
+2. Copiar las filas del estado (cuentas, saldos, operaciones, conductores, comercios) en el orden de
+   `restaurarDesdeRespaldo`, con llaves diferidas, a una base vacía con el esquema.
+3. **Verificar saldo por saldo:** cada cuenta, cada saldo y cada asiento del libro, igual en las dos
+   bases; si una sola cifra no cuadra, no se enciende.
+4. Encender la celda en `CELDAS_ENCENDIDAS`. Las sesiones viejas de esas cuentas vuelven a entrar.
+5. **Vuelta atrás:** quitar la celda de la variable. La central conserva sus filas 30 días.
+6. Todo se ensaya primero en `tumbite-pruebas` con los mismos guiones.
+
+### 7.7 Nombres exactos (Gerencia se los pide a Richard; esta rama no crea nada)
+
+**Cuántas bases permite el plan:** los dos sitios están en el plan **Cosmos** (consultado el 9 dic con
+la llave del sitio, solo lectura). La documentación dice «depende del plan, el panel dice cuántas
+llevas»; ni la documentación pública ni la llave dan el número **[NV]**. Lo confirma quien entre al
+panel (YaDominios Cloud → sitio → Base de datos). Hacen falta **5 bases extra por sitio** (6 con la
+principal).
+
+| Sitio                       | Bases (crear en Base de datos)                                                        | Variable (después del ensayo)                          |
+| --------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `tumbite-pruebas` (pruebas) | `DB_US`, `DB_VE_MERIDA`, `DB_VE_BOLIVAR`, `DB_VE_ARAGUA`, `DB_VE_CARABOBO`            | `CELDAS_ENCENDIDAS` = `US,VE-MER,VE-BOL,VE-ARA,VE-CAR` |
+| `tumbite` (producción)      | las mismas cinco                                                                      | la misma, estado por estado (§7.8)                     |
+| GitHub (variable del repo)  | —                                                                                     | `VISTA_PREVIA_CELDAS` = `si`                           |
+| Más adelante                | `DB_VE_PORTUGUESA`, `DB_VE_ZULIA`, `DB_VE_BOLIVAR_GUAYANA`, `DB_CO`, `DB_PE`, `DB_PY` | —                                                      |
+
+### 7.8 Fases con fechas
+
+| Fase | Fechas        | Qué                                                                                                                                                           | Depende de                              |
+| ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| G    | 10–12 dic     | **GPS fuera de D1, primero.** La rama `fase-escrituras-gps` (una muestra por minuto) entra al tren; después la posición en vivo pasa al Worker de tiempo real | El tren; la sesión que la lleve         |
+| 0    | hecha (9 dic) | Enrutador por país, apagado (esta rama)                                                                                                                       | —                                       |
+| 1    | 10–11 dic     | Celda = estado: `zonas.celda`, directorio central, token `vemer.`, enrutador zona → estado → base, nombres de §7.7. Pruebas en rojo                           | —                                       |
+| 2    | 11–14 dic     | Cruce entre estados (§7.3), Gerente con dos estados y superadmin (§7.4), respaldo y salud por base (§7.5), cachés por celda                                   | —                                       |
+| 3    | 14–16 dic     | Ensayo completo en `tumbite-pruebas`: migrar Mérida, verificar saldo por saldo, volver atrás                                                                  | Las 5 bases de pruebas (para el 13 dic) |
+| 4a   | 16 dic        | Producción: Aragua y Carabobo (0 cuentas: no hay que mudar nada; las cuentas nuevas nacen allá)                                                               | Las 5 bases de producción (15 dic)      |
+| 4b   | 17 dic        | Producción: EE. UU. (61 cuentas)                                                                                                                              | 4a en verde                             |
+| 4c   | 18 dic        | Producción: Mérida (168 cuentas)                                                                                                                              | 4b en verde                             |
+| 4d   | 20 dic        | Producción: Bolívar (765 cuentas), en la hora de menos movimiento                                                                                             | 4c en verde                             |
+
+Cada fase entra a main por el tren, nunca sola.
