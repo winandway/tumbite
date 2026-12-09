@@ -32,7 +32,13 @@ export type BonoBienvenida =
         | 'presupuesto_agotado'
         | 'sin_ciudad'
         | 'celular_ya_usado'
-        | 'regalo_apagado';
+        | 'regalo_apagado'
+        // C-BONO-PASA-A-CONDUCTOR: recibió sus 5 $ como cliente y ya los usó (o se le vencieron).
+        | 'cobrado_como_cliente'
+        // C-FIN-BONO-12DIC: cuenta creada desde el 12 dic 2026 (00:00 de Venezuela), o de antes con el
+        // plazo para reclamarlo ya vencido.
+        | 'bono_terminado'
+        | 'plazo_vencido';
       monto?: number;
       moneda?: string;
     };
@@ -132,21 +138,38 @@ export function partesBono(
     celular_ya_usado: en
       ? 'That phone number already received it on another account (one per phone).'
       : 'Ese celular ya lo recibió en otra cuenta (uno por número).',
+    cobrado_como_cliente: en
+      ? 'They already received it as a customer and used it (one per person).'
+      : 'Ya lo recibió como cliente y lo usó (es uno solo por persona).',
     regalo_apagado: en
       ? 'The welcome gift for customers is turned off.'
       : 'El regalo de bienvenida de los clientes está apagado.',
     ciudad_sin_bono: en
       ? 'Their city has no welcome bonus turned on.'
       : 'Su ciudad no tiene el bono encendido.',
+    bono_terminado: en
+      ? 'The welcome gift ended on December 12, 2026: this account was created afterwards.'
+      : 'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta se creó después.',
+    plazo_vencido: en
+      ? 'The welcome gift ended on December 12, 2026 and the deadline to claim it has passed.'
+      : 'El regalo de bienvenida terminó el 12 dic 2026 y ya venció el plazo para reclamarlo.',
   }[b.motivo];
   const cabeza =
     b.motivo === 'presupuesto_agotado'
       ? en
         ? `${titulo}: not delivered`
         : `${titulo}: no se entregó`
-      : en
-        ? `${titulo}: not included`
-        : `${titulo}: no le toca`;
+      : b.motivo === 'cobrado_como_cliente'
+        ? en
+          ? `${titulo}: received as a customer`
+          : `${titulo}: recibido como cliente`
+        : b.motivo === 'bono_terminado' || b.motivo === 'plazo_vencido'
+          ? en
+            ? `${titulo}: ended`
+            : `${titulo}: terminado`
+          : en
+            ? `${titulo}: not included`
+            : `${titulo}: no le toca`;
   return { tono: 'apagado', cabeza, detalle };
 }
 

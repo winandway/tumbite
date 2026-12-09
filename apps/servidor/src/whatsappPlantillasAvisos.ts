@@ -21,7 +21,15 @@
  * texto, se crea otra con `_v2`.
  */
 
-export type Servicio = 'viaje' | 'envio' | 'comida' | 'logistica' | 'saldo' | 'conductor';
+export type Servicio =
+  | 'viaje'
+  | 'envio'
+  | 'comida'
+  | 'logistica'
+  | 'saldo'
+  | 'conductor'
+  // C-CODIGO-LLEGA: la cuenta de la persona (confirmar su celular). No es un aviso de pedido.
+  | 'cuenta';
 
 export type PlantillaAviso = {
   nombre: string;
@@ -33,15 +41,25 @@ export type PlantillaAviso = {
   ejemplos: readonly string[];
   /** Lleva una foto arriba (la del paquete o la comida al recogerlos). */
   imagen?: boolean;
+  /**
+   * C-CODIGO-LLEGA: un botón de enlace. `url` termina en `{{1}}` (el final del enlace se pone al
+   * mandarla); `ejemplo` es un enlace completo de muestra para la revisión de Meta.
+   */
+  boton?: { texto: string; url: string; ejemplo: string };
 };
 
 type Par = { es: Omit<PlantillaAviso, 'idioma'>; en: Omit<PlantillaAviso, 'idioma'> };
 
+type Idiomas = {
+  cuerpo: string;
+  ejemplos: readonly string[];
+  boton?: { texto: string; url: string; ejemplo: string };
+};
 const par = (
   nombre: string,
   servicio: Servicio,
-  es: { cuerpo: string; ejemplos: readonly string[] },
-  en: { cuerpo: string; ejemplos: readonly string[] },
+  es: Idiomas,
+  en: Idiomas,
   imagen = false,
 ): Par => ({
   es: { nombre, categoria: 'UTILITY', servicio, imagen, ...es },
@@ -66,13 +84,31 @@ export const AVISO = {
   paqueteEntregado: 'divoox_paquete_entregado',
   saldoCargado: 'divoox_saldo_cargado',
   llamadoConectarse: 'divoox_driver_zona_ocupada',
+  // C-SIN-CONDUCTORES-CERCA: un cliente espera un viaje cerca del conductor desconectado (Camila).
+  clienteCerca: 'divoox_driver_cliente_cerca',
+  // Lo mismo para quien usa el instalador viejo de Driver (C-INSTALADOR-VIEJO): con el enlace a Play.
+  clienteCercaActualiza: 'divoox_driver_cliente_cerca_actualiza',
+  // C-PLANTILLA-UTILITY (6 dic 2026): Meta pasó las dos de arriba a MARKETING. Sus reemplazos de
+  // UTILIDAD, mismos parámetros ({{1}} = km): se mandan estos cuando Meta los tiene aprobados.
+  viajeCerca: 'divoox_driver_viaje_cerca',
+  viajeCercaVersion: 'divoox_driver_viaje_cerca_version',
   bonoMeta: 'divoox_driver_bono_meta',
+  // C-UN-VIAJE-UN-CONDUCTOR: respaldo del aviso al conductor sin avisos de Driver en el celular.
+  conductorSiguesEnCamino: 'divoox_driver_sigues_en_camino',
+  conductorCarreraYaNoEsTuya: 'divoox_driver_carrera_ya_no_es_tuya',
   // C-AGENTE-SOLO-CELULAR: bienvenida del Agente Divoox con el enlace a su panel.
   agenteBienvenida: 'divoox_agente_bienvenida',
   // C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo.
   comercioFalta: 'divoox_comercio_falta',
   // C-ESPERA-APERTURA: Divoox abrió en la ciudad donde pidió que le avisáramos.
   ciudadAbierta: 'divoox_ciudad_abierta',
+  // C-CODIGO-LLEGA: a quien no confirmó su celular, el enlace que abre la pantalla de confirmarlo.
+  verificarCelular: 'divoox_verificar_celular',
+  confirmarCuenta: 'divoox_confirmar_cuenta',
+  // C-PLANTILLA-UTILITY (6 dic 2026): las variantes transaccionales que reemplazan a las que Meta pasó a
+  // marketing o que llevaban una palabra prohibida. Se usan apenas Meta las aprueba como UTILITY.
+  metaCumplida: 'divoox_driver_meta_cumplida',
+  avisoCiudadPedido: 'divoox_aviso_ciudad_pedido',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -313,6 +349,21 @@ const PARES: readonly Par[] = [
       ejemplos: ['Maria', 'Caja Seca'],
     },
   ),
+  // C-PLANTILLA-UTILITY: el aviso que la persona misma pidió, dicho como respuesta a su pedido.
+  par(
+    AVISO.avisoCiudadPedido,
+    'viaje',
+    {
+      cuerpo:
+        'Hola {{1}}, este es el aviso que pediste en Divoox: el servicio ya funciona en {{2}}. Puedes hacer tu pedido desde la app de Divoox.',
+      ejemplos: ['María', 'Ciudad Ejemplo'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the alert you requested on Divoox: the service now works in {{2}}. You can place your order in the Divoox app.',
+      ejemplos: ['Maria', 'Example City'],
+    },
+  ),
   // ───────── Conductores (0.5b-2 y 0.5b-3)
   par(
     AVISO.llamadoConectarse,
@@ -328,6 +379,65 @@ const PARES: readonly Par[] = [
       ejemplos: ['Maria', 'Downtown'],
     },
   ),
+  // C-SIN-CONDUCTORES-CERCA (6 dic 2026, Richard): textos IDÉNTICOS a los creados en Meta
+  // (scripts/whatsapp/crear-plantillas-cliente-cerca.mjs). {{1}} = km aproximados.
+  par(
+    AVISO.clienteCerca,
+    'conductor',
+    {
+      cuerpo:
+        'Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos {{1}} km. Abre Divoox Driver y conéctate para recibirlo.',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Camila from Divoox: a rider is waiting for a trip near you, about {{1}} km away. Open Divoox Driver and go online to get it.',
+      ejemplos: ['2'],
+    },
+  ),
+  par(
+    AVISO.clienteCercaActualiza,
+    'conductor',
+    {
+      cuerpo:
+        'Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos {{1}} km. Abre Divoox Driver y conéctate para recibirlo. Actualiza Divoox Driver desde Play Store para recibir los viajes aunque la app esté cerrada: https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Camila from Divoox: a rider is waiting for a trip near you, about {{1}} km away. Open Divoox Driver and go online to get it. Update Divoox Driver from the Play Store to get trips even when the app is closed: https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver',
+      ejemplos: ['2'],
+    },
+  ),
+  // C-PLANTILLA-UTILITY: textos IDÉNTICOS a los creados en Meta el 6 dic 2026 (UTILITY).
+  par(
+    AVISO.viajeCerca,
+    'conductor',
+    {
+      cuerpo:
+        'Tu cuenta de conductor Divoox: hay una solicitud de viaje a unos {{1}} km de tu ubicación. Conéctate en Divoox Driver para aceptarla.',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Your Divoox driver account: there is a trip request about {{1}} km from your location. Go online in Divoox Driver to accept it.',
+      ejemplos: ['2'],
+    },
+  ),
+  par(
+    AVISO.viajeCercaVersion,
+    'conductor',
+    {
+      cuerpo:
+        'Tu cuenta de conductor Divoox: hay una solicitud de viaje a unos {{1}} km de tu ubicación. Conéctate en Divoox Driver para aceptarla. Tu versión de la app no recibe solicitudes con la app cerrada; actualízala en Play Store.',
+      ejemplos: ['2'],
+    },
+    {
+      cuerpo:
+        'Your Divoox driver account: there is a trip request about {{1}} km from your location. Go online in Divoox Driver to accept it. Your app version does not get requests while closed; update it in the Play Store.',
+      ejemplos: ['2'],
+    },
+  ),
   par(
     AVISO.bonoMeta,
     'conductor',
@@ -340,6 +450,53 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 You reached the goal {{2}} and your {{3}} bonus was added to your Divoox balance. You can see it in Earnings, in the app.',
       ejemplos: ['Maria', '20 trips this week', '$5.00'],
+    },
+  ),
+  // C-PLANTILLA-UTILITY: la misma noticia, sin «bono» (Meta la lee como promoción).
+  par(
+    AVISO.metaCumplida,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, cumpliste la meta {{2}} y se acreditaron {{3}} en tu saldo de Divoox. Puedes verlo en Ganancias, dentro de la app.',
+      ejemplos: ['María', '20 viajes esta semana', '5,00 USD'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, you reached the goal {{2}} and {{3}} was credited to your Divoox balance. You can see it in Earnings, in the app.',
+      ejemplos: ['Maria', '20 trips this week', '$5.00'],
+    },
+  ),
+  // ───────── Un viaje, un conductor (C-UN-VIAJE-UN-CONDUCTOR, 6 dic 2026): solo cuando su celular no
+  // tiene avisos activos de Divoox Driver; si los tiene, el aviso va por la app. Ninguno quita nada
+  // por falta de señal: el primero solo informa y el segundo sale cuando el pasajero canceló o pidió
+  // otro conductor.
+  par(
+    AVISO.conductorSiguesEnCamino,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 ¿Sigues en camino? No recibimos tu ubicación. El viaje sigue siendo tuyo: cuando vuelva la señal, abre Divoox Driver para que el pasajero te vea.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Are you still on your way? We’re not getting your location. The trip is still yours: when your signal is back, open Divoox Driver so the rider can see you.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.conductorCarreraYaNoEsTuya,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Esta carrera ya no es tuya, no vayas a la recogida. {{2}} Quedas libre para recibir otros viajes en Divoox Driver.',
+      ejemplos: ['María', 'El pasajero canceló.'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 This trip is no longer yours, don’t go to the pickup. {{2}} You can take other trips in Divoox Driver.',
+      ejemplos: ['Maria', 'The rider canceled.'],
     },
   ),
   // ───────── Agentes Divoox (C-AGENTE-SOLO-CELULAR)
@@ -372,7 +529,79 @@ const PARES: readonly Par[] = [
       ejemplos: ['Maria', 'Central Pizza', 'your cover photo'],
     },
   ),
+  // ───────── La cuenta (C-CODIGO-LLEGA, 6 dic 2026)
+  // Habla de SU cuenta y lleva un botón al enlace de la app (o la web) en la pantalla de confirmar.
+  // Sin «código» ni números en el texto (Meta lo leería como AUTENTICACIÓN). El final del enlace es
+  // `app` (clientes) o `driver` (conductores): divoox.com/app y divoox.com/driver abren la app si está
+  // instalada (C-ENLACES-ABREN-APP) y la web si no.
+  par(
+    AVISO.verificarCelular,
+    'cuenta',
+    {
+      cuerpo: 'Hola {{1}}, para usar Divoox confirma tu celular con un toque 👇',
+      ejemplos: ['María'],
+      boton: {
+        texto: 'Confirmar mi celular',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, the phone number on your Divoox account is not confirmed yet. Tap the button to confirm it.',
+      ejemplos: ['Maria'],
+      boton: {
+        texto: 'Confirm my phone',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+  ),
+  // La variante que Meta sí aprobó como UTILITY en los dos idiomas (7 dic 2026): la vieja en español
+  // quedó como promoción y el botón del equipo no mandaba nada.
+  par(
+    AVISO.confirmarCuenta,
+    'cuenta',
+    {
+      cuerpo:
+        'Hola {{1}}, tu cuenta Divoox está casi lista. Falta confirmar este celular para completar tu registro.',
+      ejemplos: ['María'],
+      boton: {
+        texto: 'Confirmar celular',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, your Divoox account is almost ready. Confirm this phone number to complete your sign-up.',
+      ejemplos: ['Maria'],
+      boton: {
+        texto: 'Confirm phone',
+        url: 'https://divoox.com/{{1}}',
+        ejemplo: 'https://divoox.com/app',
+      },
+    },
+  ),
 ];
+
+/**
+ * C-PLANTILLA-UTILITY (6 dic 2026, orden de Richard): la variante UTILITY que reemplaza a cada
+ * plantilla vieja. Al mandar, si la variante ya está aprobada como UTILITY se usa ella; si no, la
+ * vieja (que solo sale si sigue siendo UTILITY). Cuando la variante esté aprobada en los dos idiomas,
+ * la vieja se puede borrar de aquí y de `LEGADO_CON_PALABRA_PROHIBIDA`.
+ */
+export const REEMPLAZO_UTILITY: Readonly<Partial<Record<NombreAviso, NombreAviso>>> = {
+  [AVISO.bonoMeta]: AVISO.metaCumplida,
+  [AVISO.ciudadAbierta]: AVISO.avisoCiudadPedido,
+  [AVISO.verificarCelular]: AVISO.confirmarCuenta,
+};
+
+/**
+ * Las ÚNICAS viejas que todavía llevan una palabra prohibida (C-PLANTILLA-UTILITY). Se quedan solo
+ * como respaldo mientras Meta aprueba su variante. Esta lista no crece: el candado lo exige.
+ */
+export const LEGADO_CON_PALABRA_PROHIBIDA: readonly string[] = [AVISO.bonoMeta];
 
 /** Todas, por idioma (español `es`, inglés `en_US`). */
 export const PLANTILLAS_AVISOS: readonly PlantillaAviso[] = PARES.flatMap((p) => [
@@ -408,6 +637,16 @@ export function creacionAvisoEnMeta(p: PlantillaAviso, muestraImagen?: string) {
         ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [muestraImagen ?? ''] } }]
         : []),
       { type: 'BODY', text: p.cuerpo, example: { body_text: [[...p.ejemplos]] } },
+      ...(p.boton
+        ? [
+            {
+              type: 'BUTTONS',
+              buttons: [
+                { type: 'URL', text: p.boton.texto, url: p.boton.url, example: [p.boton.ejemplo] },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -418,6 +657,8 @@ export function envioAvisoEnMeta(
   para: string,
   valores: readonly string[],
   imagen?: string | null,
+  /** C-CODIGO-LLEGA: el final del enlace del botón (lo que va en su `{{1}}`). */
+  finalEnlace?: string,
 ) {
   return {
     messaging_product: 'whatsapp',
@@ -432,7 +673,37 @@ export function envioAvisoEnMeta(
           ? [{ type: 'header', parameters: [{ type: 'image', image: { link: imagen } }] }]
           : []),
         { type: 'body', parameters: valores.map((text) => ({ type: 'text', text })) },
+        ...(p.boton && finalEnlace
+          ? [
+              {
+                type: 'button',
+                sub_type: 'url',
+                index: '0',
+                parameters: [{ type: 'text', text: finalEnlace }],
+              },
+            ]
+          : []),
       ],
     },
   };
+}
+
+/**
+ * C-PLANTILLA-UTILITY (6 dic 2026): qué plantilla sale para un aviso. Si tiene variante UTILITY
+ * (`REEMPLAZO_UTILITY`) y Meta ya la aprobó como UTILITY, sale la variante; si no, la vieja, solo si
+ * sigue aprobada como UTILITY. Ninguna aprobada → null (no se manda nada como marketing).
+ */
+export async function plantillaParaMandar<E>(
+  aviso: NombreAviso,
+  idioma: 'es' | 'en',
+  estadoDe: (d: PlantillaAviso) => Promise<E>,
+  usable: (e: E) => boolean,
+): Promise<PlantillaAviso | null> {
+  const otra = new Map(Object.entries(REEMPLAZO_UTILITY)).get(aviso);
+  if (otra) {
+    const variante = plantillaAviso(otra, idioma);
+    if (usable(await estadoDe(variante))) return variante;
+  }
+  const vieja = plantillaAviso(aviso, idioma);
+  return usable(await estadoDe(vieja)) ? vieja : null;
 }

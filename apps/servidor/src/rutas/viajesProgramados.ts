@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import {
   type PaqueteEnvio,
   RUTINA,
@@ -149,7 +150,7 @@ viajesProgramados.post('/viajes/programados/:id/cancelar', async (c) => {
       op: f.id,
       cotizacionId: f.cotizacion_id,
       clienteId: u.id,
-      tipo: f.servicio_id === 'envios' ? 'envio_paquete' : 'viaje_pasajero',
+      tipo: esServicioDeEnvio(f.servicio_id) ? 'envio_paquete' : 'viaje_pasajero',
       estado: 'cancelado',
       metodoPago: f.metodo_pago,
       paquete: null,
@@ -250,7 +251,7 @@ async function activarUna(env: Env, db: D1Database, f: FilaProgramado): Promise<
     await fallar('servicio_cerrado');
     return false;
   }
-  const envio = f.servicio_id === 'envios';
+  const envio = esServicioDeEnvio(f.servicio_id);
   const paquete = f.paquete_json ? (JSON.parse(f.paquete_json) as PaqueteEnvio) : null;
   const pinEntrega = pinNuevo();
   const tarjeta = f.metodo_pago === 'tarjeta';

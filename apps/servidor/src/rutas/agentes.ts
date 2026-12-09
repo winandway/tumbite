@@ -47,6 +47,21 @@ import {
 } from '../agentesCaja';
 import { bienvenidaAgente, correoInterno, esCorreoInterno } from '../agentesEntrada';
 import { enviarCorreo } from '../correo';
+import { guardarFoto } from '../fotoLimpia';
+import {
+  PROMO_CARGA_MAXIMA,
+  buscarPersonaPromo,
+  darPromo,
+  guardarTopesPromo,
+  moverPromoEquipo,
+  promoDelGerente,
+  reportePromo,
+} from '../promoGerente';
+import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import { altaConductor, tituloOpcionalEn } from './altaEquipo';
+import { equipoDelLider } from '../equipoLider';
+import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
+import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
@@ -96,7 +111,7 @@ const sitio = (c: C) => {
 };
 
 /** La sesión del agente: verificada, sin vencer, usada hace poco y con la cuenta activa. */
-async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
+export async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
   const token = tokenAgente(c);
   const db = base(c);
   if (!token) throw new ErrorDatos('Tu sesión terminó. Vuelve a entrar.', undefined, 401);
@@ -475,6 +490,85 @@ agentes.put('/agent/language', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * C-PANEL-GERENTE (7 dic 2026, Richard: «tiene que tener cuántas personas están en vivo, la opción de
+ * hacer el KYC, vender saldo, pagarle a las motos») — todos los países. El panel del Gerente de Zona
+ * mira SU equipo con la misma vista que «Mi equipo» de Driver (`equipoDelLider`): conectados ahora, en
+ * carrera, listos y lo que le falta a cada uno, sin documentos ni saldo. Solo LEE.
+ */
+async function gerenteActivo(db: D1Database, a: Agente) {
+  if (!a.usuario_id) return false;
+  return Boolean(
+    await db
+      .prepare(
+        'SELECT 1 FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',
+      )
+      .bind(a.usuario_id, a.zona_id)
+      .first(),
+  );
+}
+
+agentes.get('/agent/team', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const zona = await db
+    .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ?')
+    .bind(a.zona_id)
+    .first<{ id: string; nombre: string; pais: string }>();
+  const esGerente = await gerenteActivo(db, a);
+  const equipo = esGerente && a.usuario_id ? await equipoDelLider(db, a.usuario_id, c.env) : null;
+  return c.json({
+    esGerente,
+    zona: zona
+      ? {
+          id: zona.id,
+          nombre: zona.nombre,
+          pais: zona.pais.toUpperCase(),
+          tituloOpcional: await tituloOpcionalEn(db, zona.id, zona.pais.toUpperCase()),
+          recibeConductores: await zonaRecibeConductores(db, zona.id),
+        }
+      : null,
+    equipo: equipo
+      ? { codigo: equipo.codigo, contadores: equipo.contadores, personas: equipo.personas }
+      : null,
+  });
+});
+
+/** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */
+agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  if (!(await gerenteActivo(base(c), a)) || !a.usuario_id)
+    throw new ErrorDatos(
+      'Solo el Gerente de Zona registra conductores desde aquí.',
+      undefined,
+      403,
+    );
+  return altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
+});
+
+/** C-GERENTE-COMPLETA-VERIFICACION: en qué va la verificación de un conductor de su ciudad. */
+agentes.get('/agent/drivers/:id/verification', async (c) => {
+  const a = await exigirAgente(c);
+  if (!(await gerenteActivo(base(c), a)))
+    throw new ErrorDatos('Solo el Gerente de Zona ve las verificaciones.', undefined, 403);
+  return c.json(await estadoVerificacion(base(c), a, c.req.param('id')));
+});
+
+/** C-GERENTE-COMPLETA-VERIFICACION: completar, en persona, lo que le falta (queda en revisión). */
+agentes.post('/agent/drivers/:id/verification', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)))
+    throw new ErrorDatos('Solo el Gerente de Zona completa verificaciones.', undefined, 403);
+  let forma: Record<string, unknown>;
+  try {
+    forma = (await c.req.parseBody()) as Record<string, unknown>;
+  } catch {
+    throw new ErrorDatos('No llegaron las fotos.', undefined, 400);
+  }
+  return c.json(await completarVerificacion(c.env, db, a, c.req.param('id'), forma));
+});
+
 agentes.post('/agent/payouts/lookup', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);
   const { codigo } = await leerCuerpo(c, z.object({ codigo: z.string().trim().min(1).max(40) }));
@@ -601,6 +695,82 @@ agentes.post('/agent/sales/:id/undo', limiteIntentos(10, 60_000), async (c) => {
     ip: ipDe(c),
   });
   return c.json({ anulada: r, historial: await historialAgente(db, a.id) });
+});
+
+/** C-PROMO-GERENTE: su saldo promocional (aparte de lo que vende) y lo que dio. */
+agentes.get('/agent/promo', async (c) => {
+  const a = await exigirAgente(c);
+  return c.json(await promoDelGerente(base(c), a));
+});
+
+agentes.post('/agent/promo/find', limiteIntentos(12, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z
+      .object({
+        tipo: z.enum(['conductor', 'cliente']),
+        telefono: zCelular().pipe(z.string().trim().max(30)).optional(),
+        codigo: z.string().trim().max(20).optional(),
+      })
+      .refine((x) => Boolean(x.telefono || x.codigo), {
+        error: 'Escribe el teléfono o el código de la persona.',
+      }),
+  );
+  return c.json({ persona: await buscarPersonaPromo(base(c), a, { ...d, ip: ipDe(c) }) });
+});
+
+/** La foto de prueba (opcional): se guarda privada y la entrega la nombra. */
+agentes.post('/agent/promo/proof', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const clave = `promo-prueba/${a.id}/${nuevoId()}`;
+  await guardarFoto(c.env.BUCKET, clave, bytes, tipo, { cacheControl: 'private, no-store' });
+  return c.json({ prueba: `foto:${clave}` }, 201);
+});
+
+agentes.post('/agent/promo/grants', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      personaId: z.string().min(1).max(64),
+      tipo: z.enum(['conductor', 'cliente']),
+      monto: z.number().int().min(1).max(PROMO_CARGA_MAXIMA),
+      motivo: z.string().trim().max(200),
+      prueba: z.string().trim().max(300).default(''),
+      idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+      pin: zPin,
+    }),
+  );
+  const db = base(c);
+  await exigirPin(db, a, d.pin);
+  return c.json(
+    {
+      recibo: await darPromo(c.env, db, a, {
+        personaId: d.personaId,
+        tipo: d.tipo,
+        monto: d.monto,
+        motivo: d.motivo,
+        prueba: d.prueba,
+        idem: d.idem,
+        ip: ipDe(c),
+      }),
+      promo: await promoDelGerente(db, a),
+    },
+    201,
+  );
 });
 
 /** C-AGENTE-CAJA: su caja, sus liquidaciones y sus últimos cierres. */
@@ -731,6 +901,60 @@ agentes.get('/admin/agentes', async (c) => {
     alertas: await alertasAbiertas(db),
     porFirmar: await fondosPorFirmar(db),
   });
+});
+
+/** C-PROMO-GERENTE: el reporte del saldo promocional (cargado, dado y lo que queda por Gerente). */
+agentes.get('/admin/agentes-promo', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await reportePromo(base(c)));
+});
+
+agentes.put('/admin/agentes-promo/topes', async (c) => {
+  const u = exigir(c, 'admin');
+  const { topePersonaDia } = await leerCuerpo(
+    c,
+    z.object({ topePersonaDia: z.number().int().min(1) }),
+  );
+  const db = base(c);
+  await guardarTopesPromo(db, topePersonaDia, u.id);
+  return c.json(await reportePromo(db));
+});
+
+/** La foto de prueba de una entrega, solo para el equipo. */
+agentes.get('/admin/agentes-promo/prueba', async (c) => {
+  exigir(c, 'admin');
+  const clave = c.req.query('clave') ?? '';
+  if (!/^promo-prueba\/[\w-]+\/[\w-]+$/.test(clave) || !c.env.BUCKET)
+    throw new ErrorDatos('No encontramos esa foto.', undefined, 404);
+  const o = await c.env.BUCKET.get(clave);
+  if (!o) throw new ErrorDatos('No encontramos esa foto.', undefined, 404);
+  return new Response(o.body, {
+    headers: {
+      'content-type': o.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
+});
+
+/** Cargar saldo promocional a un Gerente, o retirarle el que no usó (monto y motivo). */
+agentes.post('/admin/agentes/:id/promo', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      accion: z.enum(['cargar', 'retirar']),
+      monto: z.number().int().min(1).max(PROMO_CARGA_MAXIMA),
+      motivo: z.string().trim().max(200),
+      idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
+    }),
+  );
+  const db = base(c);
+  const disponible = await moverPromoEquipo(db, {
+    agenteId: c.req.param('id'),
+    ...d,
+    autorId: u.id,
+  });
+  return c.json({ disponible, reporte: await reportePromo(db) });
 });
 
 /** C-AGENTE-ALERTAS: la bandeja (ventas raras, mismo conductor, fondo bajo, PIN bloqueado). */
@@ -876,6 +1100,8 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     telefono: cuenta.telefono,
     idioma,
     ciudad: String(agente?.ciudad ?? ''),
+    usuarioId: cuenta.id,
+    agenteId: id,
   });
   return c.json({ agente, bienvenida }, 201);
 });
@@ -983,6 +1209,9 @@ agentes.patch('/admin/agentes/:id', async (c) => {
         lng: z.number().min(-180).max(180).nullable(),
         estado: z.enum(['activo', 'suspendido']),
         desbloquearPagos: z.boolean(),
+        // C-PIN-OLVIDADO (7 dic 2026): el Gerente olvidó su PIN. El equipo confirma que es él (por
+        // llamada o WhatsApp al celular de su ficha) y lo reinicia: al entrar crea uno nuevo.
+        reiniciarPin: z.literal(true),
       })
       .partial(),
   );
@@ -1025,6 +1254,16 @@ agentes.patch('/admin/agentes/:id', async (c) => {
           'UPDATE agentes SET bloqueado_en = NULL, codigos_fallidos = 0, pin_fallidos = 0 WHERE id = ?',
         )
         .bind(id),
+    );
+  if (d.reiniciarPin)
+    sentencias.push(
+      db
+        .prepare(
+          'UPDATE agentes SET pin_hash = NULL, pin_fallidos = 0, bloqueado_en = NULL, codigos_fallidos = 0 WHERE id = ?',
+        )
+        .bind(id),
+      // Las sesiones abiertas se cierran: quien tenga su celular sin él no sigue dentro.
+      db.prepare('DELETE FROM agentes_sesiones WHERE agente_id = ?').bind(id),
     );
   // Suspender cierra sus sesiones en el mismo lote: el panel deja de servirle al instante.
   if (d.estado === 'suspendido')

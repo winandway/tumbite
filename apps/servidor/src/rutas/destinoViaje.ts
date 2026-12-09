@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import {
   type DesgloseViaje,
   type DestinoCambiado,
@@ -79,7 +80,7 @@ export async function cambiarDestino(
 ): Promise<CambioDestino> {
   if (!CAMBIABLE.has(v.estado))
     throw new ErrorDatos('Este viaje ya no admite cambiar el destino.', undefined, 409);
-  if (v.servicio_id === 'envios')
+  if (esServicioDeEnvio(v.servicio_id))
     throw new ErrorDatos(
       'Un envío no admite cambiar la dirección de entrega. Si necesitas otra, cancela y pide otro envío.',
       'destino',

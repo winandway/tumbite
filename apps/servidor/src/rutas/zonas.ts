@@ -1,4 +1,11 @@
-import { olvidarSaludPanico } from '../panicoZona';
+import {
+  MENSAJE_SIN_RESPONSABLE_PANICO,
+  exigirResponsableAlActivar,
+  olvidarSaludPanico,
+  zonaSinTelefonoPanico,
+  zonaTieneConductoresReales,
+} from '../panicoZona';
+import { telefonoE164 } from '../sms';
 import { leerConfigPais, paisIncompleto } from '../internacional/paises';
 import { asignarMunicipio, municipioParaMostrar } from '../municipioDeZona';
 import { claveMunicipio, resolverMunicipio } from '@tumbite/compartido/src/pais/territorio';
@@ -14,6 +21,7 @@ import {
 } from '@tumbite/compartido';
 import { type Disponibilidad, aE164, nombrePais, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
+import { abrirZonasDeConductores } from '../zonasAutomaticas';
 import { cobertura, leerPoligono, recalcularAreasCiudad } from '../territorio';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -117,6 +125,11 @@ function nombreMunicipio(f: Record<string, unknown>) {
 
 zonas.get('/admin/zonas', async (c) => {
   exigir(c, 'admin');
+  // C-ZONA-SE-ABRE-SOLA: antes de listar, crea y enciende la ciudad de cada repartidor que esté en un
+  // lugar sin zona (Caja Seca, Nueva Bolivia…). Nunca queda una ciudad apagada con gente adentro.
+  await abrirZonasDeConductores(base(c)).catch((e: unknown) =>
+    console.error('zonas automáticas:', e instanceof Error ? e.message : e),
+  );
   // C-CUENTA-PRUEBA: los conteos por ciudad dejan fuera las cuentas de prueba (?cuentas=prueba|todas).
   const cuentas = c.req.query('cuentas');
   const { results } = await base(c)
@@ -137,6 +150,8 @@ zonas.get('/admin/zonas', async (c) => {
       // C-PANICO-ZONA: solo el superadmin los ve; la lista pública de zonas no los lleva.
       responsableNombre: String(f.responsable_nombre ?? ''),
       responsableTelefono: String(f.responsable_telefono ?? ''),
+      // C-PANICO-ANTES-DE-ACTIVAR: si el responsable se copió de otra zona (falta confirmarlo).
+      responsableHeredadoDe: String(f.responsable_heredado_de ?? ''),
       // C-TERRITORIO-OFICIAL: su municipio oficial (P-code y nombre), o null si su país no tiene
       // todavía su territorio cargado.
       municipio: municipioParaMostrar(f.municipio_pcode),
@@ -162,31 +177,45 @@ zonas.put('/admin/zonas', async (c) => {
         409,
       );
   }
-  await base(c)
-    .prepare(
-      `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
-      ON CONFLICT(id) DO UPDATE SET nombre=excluded.nombre, pais=excluded.pais,
-        -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
-        moneda = CASE WHEN ?12 = 1 THEN excluded.moneda ELSE zonas.moneda END,
-        zona_horaria = CASE WHEN ?13 = 1 THEN excluded.zona_horaria ELSE zonas.zona_horaria END,
-      lat=excluded.lat, lng=excluded.lng, radio_km=excluded.radio_km, activa=excluded.activa, region=excluded.region, idioma=excluded.idioma`,
-    )
-    .bind(
-      d.id,
-      d.nombre,
-      d.pais.toUpperCase(),
-      (d.moneda ?? zonaDeFabrica(d.pais).moneda).toUpperCase(),
-      d.zonaHoraria ?? zonaDeFabrica(d.pais).zonaHoraria,
-      d.lat,
-      d.lng,
-      d.radioKm,
-      d.activa ? 1 : 0,
-      d.region.toUpperCase(),
-      d.idioma,
-      d.moneda ? 1 : 0,
-      d.zonaHoraria ? 1 : 0,
-    )
-    .run();
+  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se enciende.
+  if (d.activa) await exigirResponsableAlActivar(base(c), d.id);
+  // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
+  // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
+  // queda anulado y volver a activar una ciudad apagada reventaba (choque en servicios_zona).
+  const valores = [
+    d.id,
+    d.nombre,
+    d.pais.toUpperCase(),
+    (d.moneda ?? zonaDeFabrica(d.pais).moneda).toUpperCase(),
+    d.zonaHoraria ?? zonaDeFabrica(d.pais).zonaHoraria,
+    d.lat,
+    d.lng,
+    d.radioKm,
+    d.activa ? 1 : 0,
+    d.region.toUpperCase(),
+    d.idioma,
+    d.moneda ? 1 : 0,
+    d.zonaHoraria ? 1 : 0,
+  ];
+  const escrita = await base(c).batch([
+    base(c)
+      .prepare(
+        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)`,
+      )
+      .bind(...valores.slice(0, 11)),
+    base(c)
+      .prepare(
+        `UPDATE zonas SET nombre = ?2, pais = ?3,
+           -- C-ZONA-POR-PAIS: editar una ciudad sin mandar moneda u hora NO se las cambia.
+           moneda = CASE WHEN ?12 = 1 THEN ?4 ELSE moneda END,
+           zona_horaria = CASE WHEN ?13 = 1 THEN ?5 ELSE zona_horaria END,
+           lat = ?6, lng = ?7, radio_km = ?8, activa = ?9, region = ?10, idioma = ?11
+         WHERE id = ?1`,
+      )
+      .bind(...valores),
+  ]);
+  if (!escrita.at(1)?.meta.changes)
+    throw new ErrorDatos('No pudimos guardar la ciudad. Revisa sus datos.', undefined, 422);
   // C-ZONA-MUNICIPIO: el municipio elegido manda; si es oficial, también su código.
   const elegido = resolverMunicipio(d.pais, d.municipio);
   // C-TERRITORIO-OFICIAL: con el centro (nuevo o movido), su municipio oficial (si no se eligió uno).
@@ -200,7 +229,9 @@ zonas.put('/admin/zonas', async (c) => {
       .run();
   if (!existia) await encenderRegalosDeFabrica(c.env, base(c), d.id, yo.id);
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), d.id) : null;
-  return c.json({ ok: true, espera });
+  // C-PANICO-ANTES-DE-ACTIVAR: encendida sin responsable (todavía sin conductores): el panel lo pide.
+  const sinResponsablePanico = d.activa ? await zonaSinTelefonoPanico(base(c), d.id) : false;
+  return c.json({ ok: true, espera, sinResponsablePanico });
 });
 
 zonas.patch('/admin/zonas/:id', async (c) => {
@@ -233,9 +264,9 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       ),
   );
   const zonaPais = await base(c)
-    .prepare('SELECT pais FROM zonas WHERE id = ?')
+    .prepare('SELECT pais, activa, responsable_telefono FROM zonas WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<{ pais: string }>();
+    .first<{ pais: string; activa: number; responsable_telefono: string | null }>();
   let telefono: string | null = null;
   if (d.responsableTelefono !== undefined && d.responsableTelefono !== '') {
     // C-TELEFONO-E164: se lee con el país de la zona («0412…» en Venezuela ya vale).
@@ -252,11 +283,25 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       throw new ErrorDatos('Ese municipio no existe en el país de la zona.', 'municipioPcode', 422);
   }
   const elegido = d.municipio === undefined ? null : resolverMunicipio(zonaPais?.pais, d.municipio);
+  // C-PANICO-ANTES-DE-ACTIVAR: encenderla o borrarle el teléfono, si ya tiene conductores reales y
+  // quedaría sin responsable de pánico, se frena con el pedido del teléfono (la salud no se rompe).
+  const quedaActiva = d.activa ?? Number(zonaPais?.activa ?? 0) === 1;
+  const quedaSinTelefono = !telefonoE164(telefono ?? zonaPais?.responsable_telefono);
+  if (
+    zonaPais &&
+    quedaActiva &&
+    quedaSinTelefono &&
+    (d.activa === true || telefono === '') &&
+    (await zonaTieneConductoresReales(base(c), c.req.param('id')))
+  )
+    throw new ErrorDatos(MENSAJE_SIN_RESPONSABLE_PANICO, 'responsableTelefono', 409);
   const r = await base(c)
     .prepare(
       `UPDATE zonas SET activa = COALESCE(?, activa), foto_puerta_obligatoria = COALESCE(?, foto_puerta_obligatoria),
         responsable_nombre = COALESCE(?, responsable_nombre), responsable_telefono = COALESCE(?, responsable_telefono),
-        municipio_pcode = COALESCE(?, municipio_pcode), municipio = COALESCE(?, municipio) WHERE id = ?`,
+        municipio_pcode = COALESCE(?, municipio_pcode), municipio = COALESCE(?, municipio),
+        -- C-PANICO-ANTES-DE-ACTIVAR: el teléfono que pone el equipo deja de ser heredado.
+        responsable_heredado_de = CASE WHEN ? IS NOT NULL THEN '' ELSE responsable_heredado_de END WHERE id = ?`,
     )
     .bind(
       d.activa === undefined ? null : d.activa ? 1 : 0,
@@ -265,6 +310,7 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       telefono,
       d.municipioPcode ?? elegido?.pcode ?? null,
       elegido ? elegido.nombre : null,
+      telefono,
       c.req.param('id'),
     )
     .run();
@@ -272,7 +318,7 @@ zonas.patch('/admin/zonas/:id', async (c) => {
   // C-PANICO-CENTRAL: el canario de responsables se vuelve a mirar con el cambio.
   olvidarSaludPanico();
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), c.req.param('id')) : null;
-  return c.json({ ok: true, espera });
+  return c.json({ ok: true, espera, sinResponsablePanico: quedaActiva && quedaSinTelefono });
 });
 
 // ───────────────────────── Cobertura pública (C-TERRITORIO) ─────────────────────────

@@ -647,7 +647,7 @@ describe('Fase 3 · despacho con tiempo real y recuperación', () => {
     ).toEqual({ estado: 'vencida' });
   });
 
-  it('un conductor que pierde la señal no deja el viaje secuestrado', async () => {
+  it('C-UN-VIAJE-UN-CONDUCTOR: un conductor que pierde la señal NO pierde el viaje aceptado', async () => {
     const { m, cliente } = await escenario();
     const c = await conductor(m);
     const op = await operacion(m, cliente.id);
@@ -668,14 +668,13 @@ describe('Fase 3 · despacho con tiempo real y recuperación', () => {
       "UPDATE viajes SET asignado_en = datetime('now', '-10 minutes') WHERE operacion_id = ?",
       op,
     );
-    const r = await repartirOperaciones(undefined, m.DB);
-    expect(r.liberados).toBe(1);
+    await repartirOperaciones(undefined, m.DB);
     expect(
       await uno(m, 'SELECT estado_general, conductor_id FROM operaciones WHERE id = ?', op),
-    ).toEqual({ estado_general: 'buscando', conductor_id: null });
+    ).toEqual({ estado_general: 'asignada', conductor_id: c.id });
     expect(
       await uno(m, 'SELECT resultado FROM asignaciones_operacion WHERE operacion_id = ?', op),
-    ).toEqual({ resultado: 'liberada_sistema' });
+    ).toEqual({ resultado: null });
     expect(await inconsistencias(m)).toEqual([]);
   });
 });
@@ -762,10 +761,13 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
         },
         body: JSON.stringify(cuerpo),
       });
+      ultima = (await r.json().catch(() => null)) as { campo?: string } | null;
       return r.status;
     };
+    let ultima: { campo?: string } | null = null;
+    const respuesta = () => ultima;
     expect(await paso('aceptar')).toBe(200);
-    return { m, c, op, paso };
+    return { m, c, op, paso, respuesta };
   }
 
   it('«Llegué» exige estar cerca del punto de recogida con la ubicación reciente', async () => {
@@ -784,44 +786,172 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     expect(await paso('llegue')).toBe(200);
   });
 
-  it('«Empezar» exige seguir en la recogida, no solo haber llegado (C-VIAJE-DESTINO)', async () => {
-    const { m, c, paso } = await asignado();
+  // C-INICIO-FUERA-DEL-PUNTO (8 dic 2026, viaje de Guayana): el pasajero salió de la universidad a
+  // buscar al conductor y «Iniciar» respondía 409 sin salida; el viaje quedó trabado en «llegué».
+  const alertasInicio = async (m: Mundo, op: string) =>
+    (
+      await m.DB.prepare(
+        "SELECT detalle FROM alertas_regalo WHERE tipo = 'inicio_fuera_recogida' AND operacion_id = ?",
+      )
+        .bind(op)
+        .all<{ detalle: string }>()
+    ).results;
+  const mover = (m: Mundo, id: string, lat: number, lng: number, minutos = 0) =>
+    q(
+      m,
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now', ?) WHERE usuario_id = ?",
+      lat,
+      lng,
+      `-${minutos} minutes`,
+      id,
+    );
+
+  it('«Empezar» lejos de la recogida con el código del pasajero empieza y queda marcado', async () => {
+    const { m, c, op, paso, respuesta } = await asignado();
     expect(await paso('llegue')).toBe(200);
-    await q(
-      m,
-      "UPDATE repartidores SET lat = 25.9, lng = -80.3, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-      c.id,
-    );
-    expect(await paso('iniciar', { pin: '4321' })).toBe(409);
-    await q(
-      m,
-      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-      PUNTO.lat,
-      PUNTO.lng,
-      c.id,
-    );
+    await mover(m, c.id, 25.9, -80.3);
+    expect(await paso('iniciar', { pin: '0000' })).toBe(409);
+    expect(respuesta()?.campo).toBe('pin');
     expect(await paso('iniciar', { pin: '4321' })).toBe(200);
+    const filas = await alertasInicio(m, op);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]?.detalle).toContain('con el código del pasajero');
   });
 
-  it('«Terminar» exige estar a 100 m o menos del destino (C-VIAJE-DESTINO)', async () => {
-    const { m, c, paso } = await asignado();
+  it('«Empezar» sin código: hasta 1 km empieza marcado; más lejos, 409 con qué hacer', async () => {
+    const { m, c, op, paso, respuesta } = await asignado();
+    await q(m, 'UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?', op);
+    expect(await paso('llegue')).toBe(200);
+    await mover(m, c.id, 25.9, -80.3);
+    expect(await paso('iniciar')).toBe(409);
+    expect(JSON.stringify(respuesta())).toContain('where your rider is waiting');
+    await mover(m, c.id, PUNTO.lat + 0.0054, PUNTO.lng); // unos 600 m
+    expect(await paso('iniciar')).toBe(200);
+    expect(await alertasInicio(m, op)).toHaveLength(1);
+  });
+
+  it('«Empezar» en la recogida empieza sin alerta', async () => {
+    const { m, op, paso } = await asignado();
     expect(await paso('llegue')).toBe(200);
     expect(await paso('iniciar', { pin: '4321' })).toBe(200);
-    // Sigue en la recogida: no puede cerrar la carrera sin haber ido al destino.
-    expect(await paso('terminar')).toBe(409);
-    // En el destino pero con una ubicación vieja: tampoco (el GPS tiene que estar vivo).
-    await q(
-      m,
-      "UPDATE repartidores SET lat = 25.78, lng = -80.2, ubicacion_en = datetime('now', '-10 minutes') WHERE usuario_id = ?",
-      c.id,
-    );
-    expect(await paso('terminar')).toBe(409);
-    await q(
-      m,
-      "UPDATE repartidores SET lat = 25.78, lng = -80.2, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-      c.id,
-    );
-    expect(await paso('terminar')).toBe(200);
+    expect(await alertasInicio(m, op)).toHaveLength(0);
+  });
+
+  // C-VIAJE-DESTINO-TOLERANTE (6 dic 2026, decisión de Gerencia): ningún conductor real queda
+  // trabado con un 409 al terminar. El radio suma la precisión del GPS (tope 300 m), la ubicación
+  // vieja no frena y, fuera del radio, la app pregunta si el pasajero se bajó antes.
+  const DESTINO = { lat: 25.78, lng: -80.2 };
+  async function enCurso() {
+    const e = await asignado();
+    expect(await e.paso('llegue')).toBe(200);
+    expect(await e.paso('iniciar', { pin: '4321' })).toBe(200);
+    const ubicar = async (
+      lat: number,
+      lng: number,
+      minutos = 0,
+      precision: number | null = null,
+    ) => {
+      await q(
+        e.m,
+        "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now', ?) WHERE usuario_id = ?",
+        lat,
+        lng,
+        `-${minutos} minutes`,
+        e.c.id,
+      );
+      if (precision != null)
+        await q(
+          e.m,
+          'INSERT INTO ubicaciones_recientes (usuario_id, lat, lng, precision_m) VALUES (?, ?, ?, ?)',
+          e.c.id,
+          lat,
+          lng,
+          precision,
+        );
+    };
+    const fin = () =>
+      uno<{
+        estado: string;
+        fin_lat: number | null;
+        fin_distancia_destino_m: number | null;
+        fin_fuera_destino: string | null;
+      }>(
+        e.m,
+        'SELECT estado, fin_lat, fin_distancia_destino_m, fin_fuera_destino FROM viajes WHERE operacion_id = ?',
+        e.op,
+      );
+    const alertas = async () =>
+      (
+        await uno<{ n: number }>(
+          e.m,
+          "SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'fin_fuera_destino' AND operacion_id = ?",
+          e.op,
+        )
+      )?.n ?? 0;
+    return { ...e, ubicar, fin, alertas };
+  }
+
+  it('en el destino termina normal y guarda el punto real de fin (C-VIAJE-DESTINO)', async () => {
+    const t = await enCurso();
+    await t.ubicar(DESTINO.lat, DESTINO.lng);
+    expect(await t.paso('terminar', { fueraDestino: 'preguntar' })).toBe(200);
+    const f = await t.fin();
+    expect(f?.estado).toBe('terminado');
+    expect(f?.fin_lat).toBe(DESTINO.lat);
+    expect(f?.fin_distancia_destino_m).toBe(0);
+    expect(f?.fin_fuera_destino).toBeNull();
+    expect(await t.alertas()).toBe(0);
+  });
+
+  it('mala señal: a 150 m con 80 m de precisión cuenta como llegado', async () => {
+    const t = await enCurso();
+    await t.ubicar(DESTINO.lat + 0.00135, DESTINO.lng, 0, 80); // ~150 m
+    expect(await t.paso('terminar', { fueraDestino: 'preguntar' })).toBe(200);
+    const f = await t.fin();
+    expect(f?.estado).toBe('terminado');
+    expect(f?.fin_fuera_destino).toBeNull();
+    expect(f?.fin_distancia_destino_m).toBeGreaterThan(100);
+  });
+
+  it('el tope es 300 m aunque el GPS informe más error', async () => {
+    const t = await enCurso();
+    await t.ubicar(DESTINO.lat + 0.0032, DESTINO.lng, 0, 900); // ~355 m
+    expect(await t.paso('terminar', { fueraDestino: 'preguntar' })).toBe(409);
+    expect(t.respuesta()?.campo).toBe('confirmar_fuera_destino');
+  });
+
+  it('ubicación vieja: no prueba que no llegó; termina y queda para revisión', async () => {
+    const t = await enCurso();
+    await t.ubicar(DESTINO.lat, DESTINO.lng, 10);
+    expect(await t.paso('terminar', { fueraDestino: 'preguntar' })).toBe(200);
+    const f = await t.fin();
+    expect(f?.estado).toBe('terminado');
+    expect(f?.fin_fuera_destino).toBe('ubicacion_vieja');
+    expect(await t.alertas()).toBe(1);
+  });
+
+  it('pasajero que se baja antes: pregunta, y con el sí termina marcado y con el punto real', async () => {
+    const t = await enCurso();
+    // Sigue en la recogida (lejos del destino) con la ubicación al día.
+    await t.ubicar(PUNTO.lat, PUNTO.lng);
+    expect(await t.paso('terminar', { fueraDestino: 'preguntar' })).toBe(409);
+    expect(t.respuesta()?.campo).toBe('confirmar_fuera_destino');
+    expect((await t.fin())?.estado).toBe('en_curso');
+    expect(await t.paso('terminar', { fueraDestino: 'confirmado' })).toBe(200);
+    const f = await t.fin();
+    expect(f?.estado).toBe('terminado');
+    expect(f?.fin_fuera_destino).toBe('pasajero_bajo_antes');
+    expect(f?.fin_lat).toBe(PUNTO.lat);
+    expect(f?.fin_distancia_destino_m).toBeGreaterThan(300);
+    expect(await t.alertas()).toBe(1);
+  });
+
+  it('la app vieja (sin la pregunta) nunca queda trabada: termina marcado', async () => {
+    const t = await enCurso();
+    await t.ubicar(PUNTO.lat, PUNTO.lng);
+    expect(await t.paso('terminar')).toBe(200);
+    expect((await t.fin())?.fin_fuera_destino).toBe('app_sin_confirmacion');
+    expect(await t.alertas()).toBe(1);
   });
 
   it('«No se presentó» solo después de la espera gratis', async () => {

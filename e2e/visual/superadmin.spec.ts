@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { enteraEnPantalla } from './enteraEnPantalla';
 import { join } from 'node:path';
 import { DATOS_SUPER } from './datosSuper';
 import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuevosEjemplo';
+import { operacionEjemplo, zonasEjemplo } from '../../apps/panel/src/panel/operacionCiudadEjemplo';
+import { redQuieta } from './redQuieta';
 
 /** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
 const ESTABLE = join(__dirname, 'estable.css');
+/** Para piezas más altas que la pantalla: la barra pegada no se cuela en la foto (6 dic 2026). */
+const SIN_PEGADO = join(__dirname, 'sin-pegado.css');
 
 /**
  * C-CANDADO-VISUAL-PRIVADO (30 nov 2026, orden de Richard por Gerencia: «cada rato rompen los
@@ -41,7 +46,7 @@ async function entrar(page: Page, d: Datos) {
 
 /** Quieta: sin peticiones, letras cargadas e imágenes terminadas. */
 async function quieta(page: Page) {
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await redQuieta(page);
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Las fotos «lazy» de abajo no cargan hasta bajar: se piden ya, con un tope por si una no existe.
@@ -207,6 +212,28 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 
+  // C-OPERACION-CIUDAD (6 dic 2026, apertura de Guayana): la flota de una ciudad ahora, quién no
+  // recibe avisos y los pedidos de hoy. Datos fijos de EJEMPLO para comparar el DISEÑO (el mapa de
+  // Google va tapado).
+  test('Operación de ciudad', async ({ page }) => {
+    await page.route('**/datos/admin/operacion-ciudad*', (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(
+          r.request().url().includes('zona=') ? operacionEjemplo(idioma()) : zonasEjemplo(idioma()),
+        ),
+      }),
+    );
+    await abrir(page, 'city-operations');
+    await expect(page.getByTestId('sin-avisos')).toBeVisible({ timeout: 30_000 });
+    await quieta(page);
+    await expect(page).toHaveScreenshot('super-operacion-ciudad.png', {
+      fullPage: true,
+      mask: tapar(page),
+      stylePath: ESTABLE,
+    });
+  });
+
   // C-CLIENTES-PANEL (1 dic 2026): los clientes nuevos de un vistazo, arriba de «Clientes». Sus números
   // cambian con cada corrida: la lectura responde siempre los mismos datos de EJEMPLO, y la lista de
   // búsqueda de abajo también (dos clientes fijos), para que la captura compare el DISEÑO.
@@ -341,9 +368,11 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await pestana.locator('summary').click();
     await expect(page.getByTestId('mensaje-cuenta').first()).toBeVisible({ timeout: 30_000 });
     await quieta(page);
+    await enteraEnPantalla(page, pestana);
+    await quieta(page);
     await expect(pestana).toHaveScreenshot('super-ficha-mensajes.png', {
       mask: tapar(page),
-      stylePath: ESTABLE,
+      stylePath: [ESTABLE, SIN_PEGADO],
     });
   });
 
@@ -644,7 +673,19 @@ const linea = (
   cantidad: number,
   tarifaUsd: number,
 ) => ({ canal, categoria, donde, cantidad, sinConfirmar: 0, tarifaUsd, usd: cantidad * tarifaUsd });
+const META_EJEMPLO = {
+  ok: true,
+  usd: 0.41,
+  cobrados: 50,
+  gratis: 12,
+  lineas: [
+    { categoria: 'autenticacion', tipo: 'cobrado', pais: 'VE', cantidad: 20, usd: 0.226 },
+    { categoria: 'utilidad', tipo: 'cobrado', pais: 'US', cantidad: 30, usd: 0.102 },
+    { categoria: 'servicio', tipo: 'gratis_servicio', pais: 'VE', cantidad: 12, usd: 0 },
+  ],
+};
 const RESUMEN_EJEMPLO = {
+  segunMeta: META_EJEMPLO,
   desde: '2026-12-01 00:00:00',
   hasta: '2026-12-01 20:00:00',
   totalUsd: 1.2,
@@ -693,6 +734,7 @@ const GASTOS_EJEMPLO = {
       mensajes: 90,
       sinConfirmar: 0,
       lineas: [],
+      segunMeta: { ...META_EJEMPLO, usd: 1 },
     },
   ],
 };

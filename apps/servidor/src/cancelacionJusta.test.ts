@@ -140,6 +140,58 @@ describe('C-CANCELACION-JUSTA', () => {
     });
   });
 
+  it('C-CANCELACION-TIEMPO-Y-DISTANCIA: el conductor ve en el aviso y en la pantalla roja cuánto se le pagó', async () => {
+    const e = await escenario();
+    const { id } = await e.aceptadoYCancelado({ avanza: true });
+    const actual = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      e.cond.token,
+    );
+    expect(actual.datos.perdido).toMatchObject({
+      id,
+      motivo: 'cliente_cancelo',
+      pago: { monto: 150, moneda: 'USD' },
+      // C-AVISO-CANCELADA-CLARO: los datos para que reconozca la carrera.
+      recogida: 'Punto de recogida',
+      // C-DISTANCIA-POR-PAIS: el país de la zona decide millas o km en la pantalla.
+      pais: ZONA.split('-')[0],
+    });
+    expect(typeof actual.datos.perdido.minutos).toBe('number');
+    // UN solo aviso, con el monto: ni «no vayas» a quien ya iba en camino ni otro aviso aparte.
+    const { results } = await e.m.DB.prepare(
+      'SELECT titulo_es, cuerpo_es, titulo_en FROM avisos_enviados WHERE usuario_id = ? ORDER BY id',
+    )
+      .bind(e.cond.id)
+      .all<{ titulo_es: string; cuerpo_es: string; titulo_en: string }>();
+    const delViaje = results.filter((a) =>
+      /cancel|carrera|acreditamos|credited/i.test(a.titulo_es + a.titulo_en),
+    );
+    expect(delViaje).toHaveLength(1);
+    expect(delViaje[0]?.titulo_es).toBe('El pasajero canceló: te pagamos $1.50');
+    expect(delViaje[0]?.titulo_en).toBe('The rider canceled: you get $1.50');
+    expect(delViaje[0]?.cuerpo_es).toContain('Ya está en tu saldo para trabajar');
+  });
+
+  it('sin cargo (no avanzó), el aviso sigue diciendo «no vayas» y no habla de pago', async () => {
+    const e = await escenario();
+    await e.aceptadoYCancelado({ avanza: false });
+    const actual = await e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      e.cond.token,
+    );
+    expect(actual.datos.perdido).toMatchObject({ motivo: 'cliente_cancelo', pago: null });
+    const a = await e.m.DB.prepare(
+      'SELECT titulo_es FROM avisos_enviados WHERE usuario_id = ? ORDER BY id DESC LIMIT 1',
+    )
+      .bind(e.cond.id)
+      .first<{ titulo_es: string }>();
+    expect(a?.titulo_es).toBe('Esta carrera ya no es tuya, no vayas');
+  });
+
   it('el cliente ve el cargo ANTES de cancelar: lo recorrido y cuánto', async () => {
     const e = await escenario();
     const { vista, r } = await e.aceptadoYCancelado({ avanza: true });
@@ -299,5 +351,102 @@ describe('C-CANCELACION-JUSTA', () => {
         .bind(id)
         .first(),
     ).toMatchObject({ motivo: 'no_se_presento', monto: 200 });
+  });
+
+  // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, Guayana, viaje 7F6C43): el conductor marcó «no se presentó»
+  // a 1,4 km del punto y al pasajero se le cobró. Como Uber: solo desde el punto de recogida.
+  it('«no se presentó» solo si el conductor sigue en el punto de recogida', async () => {
+    const e = await escenario();
+    const r = await e.pedir();
+    const id = r.datos.viaje.id as string;
+    expect(await e.cond.paso(id, 'aceptar')).toBe(200);
+    expect(await e.cond.paso(id, 'llegue')).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE viajes SET llego_en = datetime('now', '-420 seconds') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    // Se fue: 1,4 km al norte del punto.
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(ORIGEN.lat + 0.0126, ORIGEN.lng, e.cond.id)
+      .run();
+    expect(await e.cond.paso(id, 'no-se-presento')).toBe(409);
+    expect(
+      await e.m.DB.prepare('SELECT 1 AS hay FROM deudas_pasajero WHERE operacion_id = ?')
+        .bind(id)
+        .first(),
+    ).toBeNull();
+    // De vuelta en el punto: ahí sí.
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(ORIGEN.lat, ORIGEN.lng, e.cond.id)
+      .run();
+    expect(await e.cond.paso(id, 'no-se-presento')).toBe(200);
+  });
+});
+
+/**
+ * C-CIERRES-A-LA-VISTA (7 dic 2026, Richard: «dime qué pasó con todas estas carreras… quién las
+ * canceló»): «Pedidos en curso» separa Completados de Cancelados y cada viaje dice por qué terminó;
+ * el resumen cuenta cada causa.
+ */
+describe('qué pasó con cada viaje', () => {
+  it('Completados, Cancelados, la causa de cada uno y el resumen', async () => {
+    const e = await escenario();
+    const hecho = await e.viajeCompleto();
+    const { id: cancelado } = await e.aceptadoYCancelado({ avanza: false });
+    // Uno que el pasajero cancela mientras se busca conductor.
+    const buscando = (await e.pedir()).datos.viaje.id as string;
+    const c = await e.m.crudo(`/datos/viajes/${buscando}/cancelar`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${e.cliente.token}`,
+        'content-type': 'application/json',
+        'idempotency-key': 'cancelar-buscando-cierres',
+      },
+      body: '{}',
+    });
+    expect(c.status).toBe(200);
+
+    const lista = async (estado: string) =>
+      (
+        await e.m.llamar(
+          'GET',
+          `/datos/admin/pedidos?estado=${estado}&servicio=moto&orden=recientes`,
+          undefined,
+          e.admin.token,
+        )
+      ).datos.pedidos as { id: string; estado: string; cierre: { causa: string } | null }[];
+
+    const completados = await lista('completados');
+    expect(completados.map((x) => x.id)).toEqual([hecho]);
+    expect(completados[0]?.cierre?.causa).toBe('completado');
+
+    const cancelados = await lista('cancelados');
+    expect(cancelados.map((x) => x.id).sort()).toEqual([cancelado, buscando].sort());
+    expect(new Map(cancelados.map((x) => [x.id, x.cierre?.causa]))).toEqual(
+      new Map([
+        [cancelado, 'pasajero_asignado'],
+        [buscando, 'pasajero_buscando'],
+      ]),
+    );
+
+    const r = (
+      await e.m.llamar(
+        'GET',
+        '/datos/admin/pedidos/cierres?dias=1&servicio=moto',
+        undefined,
+        e.admin.token,
+      )
+    ).datos;
+    expect(r).toMatchObject({
+      total: 3,
+      porCausa: { completado: 1, pasajero_asignado: 1, pasajero_buscando: 1 },
+    });
+    // Volvió a pedir enseguida después de cancelar.
+    expect(r.repetidos).toBeGreaterThanOrEqual(1);
   });
 });

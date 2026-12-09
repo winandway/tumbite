@@ -92,14 +92,14 @@ const DATOS: RespuestaGastos = {
   ],
 };
 
-function servidor() {
+function servidor(datos: RespuestaGastos = DATOS) {
   const llamadas: { metodo: string; url: string; cuerpo: unknown }[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const metodo = init?.method ?? 'GET';
     const cuerpo = init?.body ? JSON.parse(String(init.body)) : null;
     llamadas.push({ metodo, url: String(url), cuerpo });
     if (metodo === 'PUT') return Response.json({ tarifas: cuerpo });
-    return Response.json(DATOS);
+    return Response.json(datos);
   });
   return llamadas;
 }
@@ -148,5 +148,63 @@ describe('C-GASTOS-ENVIOS · «Gastos»', () => {
     const put = llamadas.find((l) => l.metodo === 'PUT')!.cuerpo as RespuestaGastos['tarifas'];
     expect(put.whatsapp.mercados['Rest of Latin America']?.[1]).toBe(0.02);
     expect(await screen.findByText('Guardado.')).toBeTruthy();
+  });
+
+  // C-GASTOS-META-OFICIAL (3 dic 2026): lo oficial de Meta al lado de lo anotado, con aviso si difieren.
+  it('muestra lo que cobró Meta al lado de lo anotado y avisa cuando no coincide', async () => {
+    const lineas = [
+      { categoria: 'autenticacion', tipo: 'cobrado', pais: 'VE', cantidad: 46, usd: 0.5198 },
+      { categoria: 'servicio', tipo: 'gratis_servicio', pais: 'US', cantidad: 16, usd: 0 },
+    ];
+    servidor({
+      ...DATOS,
+      periodos: {
+        ...DATOS.periodos,
+        mes: {
+          ...DATOS.periodos.mes,
+          segunMeta: { ok: true, usd: 1.5, cobrados: 46, gratis: 16, lineas },
+        },
+      },
+      cuadres: [
+        {
+          ...DATOS.cuadres[0]!,
+          segunMeta: { ok: true, usd: 1.2013, cobrados: 114, gratis: 37, lineas },
+        },
+      ],
+    });
+    render(<SuperGastos idioma="es" />);
+    const meta = await screen.findByTestId('gastos-segun-meta');
+    expect(
+      within(meta).getByText(/Meta cobró 1,50 USD por 46 mensajes entregados; 16 salieron gratis/),
+    ).toBeTruthy();
+    expect(within(meta).getByRole('alert').textContent).toMatch(
+      /No coincide: Meta cobró 1,50 USD y Divoox anotó 1,20 USD/,
+    );
+    expect(within(meta).getByText('Gratis (respuesta en 24 horas)')).toBeTruthy();
+    expect(within(meta).queryByText('gratis_servicio')).toBeNull();
+    expect(screen.getByTestId('gastos-cuadre-meta').textContent).toMatch(
+      /Según Meta, en esos mismos días: 1,20 USD/,
+    );
+  });
+
+  it('cuando coincide lo dice en verde, y sin conexión con Meta lo explica sin romper la pantalla', async () => {
+    servidor({
+      ...DATOS,
+      periodos: {
+        ...DATOS.periodos,
+        mes: {
+          ...DATOS.periodos.mes,
+          segunMeta: { ok: true, usd: 1.2, cobrados: 100, gratis: 0, lineas: [] },
+        },
+        hoy: { ...DATOS.periodos.hoy, segunMeta: { ok: false, motivo: 'sin_conexion' } },
+      },
+    });
+    const u = userEvent.setup();
+    render(<SuperGastos idioma="es" />);
+    expect((await screen.findByTestId('gastos-meta-aviso')).textContent).toBe(
+      'Coincide con lo que anotó Divoox.',
+    );
+    await u.click(screen.getByRole('button', { name: /^Hoy/ }));
+    expect(await screen.findByText(/Sin conexión con Meta/)).toBeTruthy();
   });
 });

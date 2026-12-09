@@ -5,6 +5,7 @@ import { rehacerFranquicias } from './esquemaTerritorio';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
 import { ESQUEMA_PEDIDOS } from './esquemaPedidos';
 import { ESQUEMA_AGENTES } from './esquemaAgentes';
+import { ESQUEMA_RETIROS_PAGO_MOVIL } from './esquemaRetirosPagoMovil';
 import {
   ESQUEMA_SALDO_CLIENTE,
   MOVIMIENTOS_DDL,
@@ -60,6 +61,7 @@ import {
   repararServiciosVehiculo,
 } from './reparacionServiciosVehiculo';
 import { ESQUEMA_CUENTA_UNICA } from './esquemaCuentaUnica';
+import { ESQUEMA_CONTRATOS } from './esquemaContratos';
 import {
   DISPARADORES_RASTRO,
   FUENTES_PASO,
@@ -233,12 +235,23 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['vehiculo_documentos', 'placa_leida', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_clase', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_confianza', 'INTEGER'],
+  // C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior del vehículo.
+  ['vehiculo_documentos', 'ia_que', "TEXT NOT NULL DEFAULT ''"],
+  ['vehiculo_documentos', 'ia_confianza', 'INTEGER'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['tarifas_viaje', 'xl_pb', 'INTEGER'],
   // C-ENVIOS (30 oct 2026): tope del valor declarado de un paquete en la ciudad.
   ['tarifas_viaje', 'valor_maximo', 'INTEGER'],
+  // C-CARGA (8 dic 2026): factores de cada vehículo de Carga, monto por ayudante y ayudantes pedidos.
+  ['tarifas_viaje', 'carga_van_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_350_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_cerrado_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_mudanza_pb', 'INTEGER'],
+  ['tarifas_viaje', 'cargo_ayudante', 'INTEGER'],
+  ['cotizaciones_viaje', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
+  ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   // C-MOTO-CIUDAD (30 oct 2026): si este viaje pide el código para empezar (según la ciudad y la hora).
   ['viajes', 'pin_requerido', 'INTEGER NOT NULL DEFAULT 1'],
   // C-REGALO-VIAJE-REAL (19 nov 2026): lecturas del teléfono del pasajero durante un viaje con regalo
@@ -311,6 +324,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-PANICO-ZONA (16 nov 2026): la persona responsable de la zona que recibe el SMS de pánico.
   ['zonas', 'responsable_nombre', "TEXT NOT NULL DEFAULT ''"],
   ['zonas', 'responsable_telefono', "TEXT NOT NULL DEFAULT ''"],
+  // C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026): de qué zona se copió el responsable (vacío = el propio).
+  ['zonas', 'responsable_heredado_de', "TEXT NOT NULL DEFAULT ''"],
   // C-OPCIONES-ANIDADAS: la opción abre otro grupo del mismo plato (combo → bebida → tamaño).
   ['opciones', 'abre_grupo_id', 'TEXT'],
   // C-CHAT-FOTOS: foto dentro del chat del pedido (privada, en chat/<pedido>/…).
@@ -448,6 +463,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['codigos_telefono', 'respaldo_en', 'TEXT'],
   // C-TELEFONO-SIN-CANAL (23 nov 2026): el código no salió por ningún canal; la puerta se abre.
   ['codigos_telefono', 'sin_canal_en', 'TEXT'],
+  // C-CODIGO-LLEGA (6 dic 2026): «Verificar por WhatsApp», el código corto que la persona nos manda.
+  ['codigos_telefono', 'wa_codigo_hash', 'TEXT'],
+  ['codigos_telefono', 'wa_telefono', 'TEXT'],
+  ['codigos_telefono', 'wa_creado_en', 'TEXT'],
+  ['codigos_telefono', 'wa_intentos', 'INTEGER NOT NULL DEFAULT 0'],
+  ['codigos_telefono', 'wa_generados_hoy', 'INTEGER NOT NULL DEFAULT 0'],
+  ['codigos_telefono', 'wa_dia', 'TEXT'],
+  ['codigos_telefono', 'wa_aparato', 'TEXT'],
   // C-COMIDA-VE-QUIEN-PAGA (23 nov 2026): la comisión del restaurante congelada al pedir.
   ['pagos_comida', 'comision_regla_json', 'TEXT'],
   ['sms_enviados', 'entrega', 'TEXT'],
@@ -514,15 +537,31 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'conductor_preferido_id', 'TEXT'],
   ['viajes', 'rutina_id', 'TEXT'],
   ['viajes', 'menor_nombre', 'TEXT'],
+  // C-VIAJE-TERCERO (6 dic 2026): el viaje que alguien pide para otra persona sin la app. Su nombre y su
+  // celular (canónico, para el mensaje con el seguimiento), cuándo el conductor confirmó «Cobré en
+  // efectivo» a quien pidió, y cuándo se avisó a quien pidió que su Pago Móvil sigue sin confirmar.
+  ['viajes', 'pasajero_nombre', 'TEXT'],
+  ['viajes', 'pasajero_telefono', 'TEXT'],
+  ['viajes', 'efectivo_cobrado_en', 'TEXT'],
+  ['viajes', 'pago_movil_avisado_en', 'TEXT'],
+  // C-VIAJE-TERCERO: por qué nació el enlace de seguimiento («tercero»: el que va a la persona).
+  ['viajes_compartidos', 'motivo', 'TEXT'],
   // C-VIAJES-FIJOS: el conductor decide si lleva menores en ESE vehículo (nace apagado). No es
   // `acepta_menores`, que en Carro significa «recibir también los viajes de categorías de abajo».
   ['vehiculos', 'lleva_menores', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-CAMIONETA (6 dic 2026, todos los países): la carrocería del vehículo de cuatro ruedas (auto,
+  // camioneta, van, pickup, camion_350, camion_cerrado, camion_mudanza; lista en
+  // packages/compartido/src/carrocerias.ts). Aparte del tipo: el CHECK de `tipo` no se toca.
+  ['vehiculos', 'carroceria', "TEXT NOT NULL DEFAULT 'auto'"],
   // C-CUENTA-UNICA (24 nov 2026, todos los países): el papel con el que actúa cada sesión (el de la app
   // que la abrió), el negocio del dueño en el panel web, la app de cada token de avisos y el papel del
   // puente al panel. Sin valor, todo sigue como hoy (una cuenta, un papel).
   ['sesiones', 'papel', 'TEXT'],
   ['sesiones', 'actua_como', 'TEXT'],
   ['dispositivos', 'app', 'TEXT'],
+  // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
+  ['dispositivos', 'version', 'TEXT'],
+  ['dispositivos', 'aviso_version', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1
@@ -552,6 +591,12 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['usuarios', 'fbclid', 'TEXT'],
   ['usuarios', 'team_code', 'TEXT'],
   ['usuarios', 'install_referrer', 'TEXT'],
+  // C-VIAJE-DESTINO-TOLERANTE (6 dic 2026): dónde terminó de verdad el viaje, a cuántos metros del
+  // destino, y si fue fuera del destino (pasajero_bajo_antes, ubicacion_vieja, app_sin_confirmacion).
+  ['viajes', 'fin_lat', 'REAL'],
+  ['viajes', 'fin_lng', 'REAL'],
+  ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
+  ['viajes', 'fin_fuera_destino', 'TEXT'],
 ];
 
 /**
@@ -609,6 +654,8 @@ const INDICES = [
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.
   'CREATE INDEX IF NOT EXISTS usuarios_correo_canonico ON usuarios(correo_canonico)',
   'CREATE INDEX IF NOT EXISTS usuarios_telefono_canonico ON usuarios(telefono_canonico)',
+  // C-CODIGO-LLEGA: el mensaje «Mi código Divoox» busca la cuenta por el número que escribe.
+  'CREATE INDEX IF NOT EXISTS codigos_telefono_wa ON codigos_telefono(wa_telefono) WHERE wa_telefono IS NOT NULL',
   // Solo las cuentas viejas sin teléfono único (de antes del 29 oct): las nuevas no escriben aquí.
   `CREATE INDEX IF NOT EXISTS usuarios_telefono_viejo ON usuarios(${TELEFONO_DIEZ})
      WHERE telefono_canonico IS NULL AND telefono IS NOT NULL AND telefono != ''`,
@@ -622,6 +669,10 @@ const INDICES = [
   // activo y se escribe solo cuando ese vehículo cambia: la ubicación, que cambia cada pocos
   // segundos, no lo toca.
   'CREATE INDEX IF NOT EXISTS repartidores_vehiculo_activo ON repartidores(vehiculo_activo_id) WHERE vehiculo_activo_id IS NOT NULL',
+  // C-CONECTADO-REAL: el reloj busca cada minuto a los conectados sin ubicación reciente (solo los conectados).
+  // Índice parcial que SOLO sirve a esa búsqueda (con «conectado = 1» a secas, otras consultas lo
+  // tomaban y leían la tabla entera: lo vio el canario de lecturas).
+  'CREATE INDEX IF NOT EXISTS repartidores_conectados_ubicacion ON repartidores(ubicacion_en) WHERE conectado = 1 AND ubicacion_en IS NOT NULL',
   // C-BUSCADOR-SERIO (15 nov 2026): los índices del buscador del superadmin (buscadorSql.ts).
   ...INDICES_BUSCADOR,
   // C-REGISTRO-TODO-EL-PAIS: el lugar donde vive la persona (esquemaLugar.ts).
@@ -691,6 +742,8 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['carro', 1],
   // Envíos (30 oct 2026): paquetes de persona a persona sobre el motor de viajes, solo en pruebas.
   ['envios', 1],
+  // C-CARGA (8 dic 2026): fletes y mudanzas sobre el motor de envíos.
+  ['carga', 1],
   // Tiendas (C-TIENDAS-VITRINA, 28 oct 2026): solo en pruebas hasta que Richard abra cada país.
   ['mercado', 1],
   ['farmacia', 1],
@@ -836,7 +889,11 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_PEDIDOS,
     ...ESQUEMA_FLEX,
     ...ESQUEMA_AGENTES,
+    // C-RETIRO-PAGO-MOVIL: apartar y devolver el retiro que paga el Gerente de Zona.
+    ...ESQUEMA_RETIROS_PAGO_MOVIL,
     ...ESQUEMA_CUENTA_UNICA,
+    // C-CONTRATO-FIRMA: lo firmado no se edita ni se borra.
+    ...ESQUEMA_CONTRATOS,
     // C-SALDO-CLIENTE: el libro del Saldo Divoox, inmutable y nunca en negativo.
     ...ESQUEMA_SALDO_CLIENTE,
   ];
@@ -903,7 +960,9 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_PEDIDOS,
         ESQUEMA_FLEX,
         ESQUEMA_AGENTES,
+        ESQUEMA_RETIROS_PAGO_MOVIL,
         ESQUEMA_CUENTA_UNICA,
+        ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,
         MOVIMIENTOS_DDL,
         String(rehacerSaldoClienteMovimientos),

@@ -77,7 +77,13 @@ export default defineConfig({
         test: {
           // C-LAMINA-PLAY-COLOR-APP: los guiones de marca que arman las piezas de las tiendas.
           name: 'marca',
-          include: ['scripts/marca/**/*.test.mjs', 'scripts/verify/**/*.test.mjs'],
+          include: [
+            'scripts/marca/**/*.test.mjs',
+            'scripts/verify/**/*.test.mjs',
+            // C-ALARMA-ESCRITURAS: la alarma diaria de escrituras de la base.
+            'scripts/vigilancia/**/*.test.mjs',
+            'scripts/tiendas/**/*.test.mjs',
+          ],
           environment: 'node',
         },
       },

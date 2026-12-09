@@ -1,4 +1,7 @@
+import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
+import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
+import { TAREA_AVISO_VERSION } from './versionesApp';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { avisarPasoComida } from '../avisosComida';
@@ -12,6 +15,7 @@ import {
   TAREA_CAMILA_SEMANAL,
 } from '../camila/aprendizaje';
 import { TAREA_GERENTES_SEMANAL } from '../gerentesZona';
+import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '../llegadaEstimada';
 import { avisarAutorizacionesPorVencer } from '../autorizacionVencida';
@@ -73,6 +77,9 @@ import { paisDeZona } from '../internacional/paises';
 import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
+import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
+import { revisarRecibosAvisos } from '../recibosAvisos';
+import { avisoInstaladorViejo } from '../instaladorViejo';
 import {
   type TareaReloj,
   anotarTareas,
@@ -86,6 +93,7 @@ import {
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
 import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra';
+import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
 import {
@@ -160,6 +168,10 @@ import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
+import { recortarRegaloBienvenida } from '../promoCarreras';
+import { regalosCampanaAtrasados } from '../cuposCampana';
+import { pasarEsperasPedidas } from '../esperaPedida';
+import { activacionesPedidas } from '../zonaActivacion';
 import { canarioRegalos } from '../canarioRegalos';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
@@ -179,6 +191,7 @@ import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from 
 import { ofertasPractica, practicaActiva } from '../entregaPractica';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
   CON_AJUSTE,
   CON_EVIDENCIAS,
@@ -231,7 +244,7 @@ import {
 
 export const operacion = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-const SEGUNDOS_OFERTA = 45;
+const SEGUNDOS_OFERTA = SEGUNDOS_OFERTA_COMIDA;
 /** C-REOFERTA-UNICO: segundos después de terminar su oferta antes de volver a ofrecérsela. */
 const RESPIRO_REOFERTA = 60;
 /** Probabilidad de pedir la selfie de control en cada conexión (como la identidad continua de los grandes). */
@@ -477,6 +490,31 @@ export function hayQueGuardarMuestra(anterior: Muestra | null, nueva: Muestra): 
  * Una lectura con un salto imposible respecto a la anterior (más de 180 km/h) no se guarda: es un
  * GPS simulado o roto, y queda anotada en la bitácora de su pedido activo.
  */
+/**
+ * C-ESCRITURAS-GPS (3 dic 2026, Gerencia: el 2 dic la base escribió 19.320 filas, casi el doble del
+ * tope; el 54 % era GPS de conductores SIN trabajo). Las muestras seguidas solo hacen falta mientras
+ * lleva un pedido o un viaje (hitos de llegada, llegada confiable, hora de llegada). Sin trabajo se
+ * guarda como mucho UNA por MUESTRA_LIBRE_S: alcanza para revisar el salto imposible (la ventana es
+ * de 2 minutos) sin escribir cada lectura. La posición actual vive en la ficha y sigue al día.
+ */
+export const MUESTRA_LIBRE_S = 60;
+
+export async function conTrabajoActivo(db: D1Database, repartidorId: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM pedidos WHERE repartidor_id = ?1 AND estado IN ('aceptado','listo','en_camino'))
+           OR EXISTS (SELECT 1 FROM operaciones WHERE conductor_id = ?1 AND estado_general IN ('asignada','en_curso')) AS si`,
+    )
+    .bind(repartidorId)
+    .first<{ si: number }>();
+  return Boolean(f?.si);
+}
+
+/** Sin trabajo: se guarda la primera, y después una por MUESTRA_LIBRE_S. */
+export function hayQueGuardarMuestraLibre(anterior: Muestra | null, nueva: Muestra): boolean {
+  return !anterior || nueva.en - anterior.en >= MUESTRA_LIBRE_S * 1000;
+}
+
 async function guardarMuestra(
   db: D1Database,
   repartidorId: string,
@@ -505,9 +543,12 @@ async function guardarMuestra(
   };
   if (saltoImposible(previas[0] ?? null, nueva)) return { muestras: previas, salto: true };
   // C-GPS-MUESTRA-FILTRADA: casi en el mismo sitio y pocos segundos después no se escribe; la
-  // lectura sí cuenta en memoria para los hitos de esta llamada.
-  if (!hayQueGuardarMuestra(previas[0] ?? null, nueva))
-    return { muestras: [nueva, ...previas], salto: false };
+  // lectura sí cuenta en memoria para los hitos de esta llamada. C-ESCRITURAS-GPS: sin pedido ni
+  // viaje, una por minuto como mucho.
+  const guardar = (await conTrabajoActivo(db, repartidorId))
+    ? hayQueGuardarMuestra(previas[0] ?? null, nueva)
+    : hayQueGuardarMuestraLibre(previas[0] ?? null, nueva);
+  if (!guardar) return { muestras: [nueva, ...previas], salto: false };
   await db.batch([
     db
       .prepare(
@@ -1525,7 +1566,8 @@ operacion.get('/repartidor/estado', async (c) => {
     pausado: Number(ficha.pausado ?? 0) === 1,
     tipo: ficha.tipo,
     puntos: Number(ficha.puntos),
-    nivel: nivelDe(Number(ficha.puntos)),
+    // C-PUNTOS-POR-COMISION: el nivel por puntos y el premio del siguiente hito (tabla de configuración).
+    nivel: nivelDe(Number(ficha.puntos), await hitosConfig(db)),
     // C-REWARDS-PILOTO: el nivel de reputación, solo si Rewards está activo para este repartidor.
     reputacion:
       (await reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id)) ??
@@ -1695,9 +1737,20 @@ operacion.post('/repartidor/conectar', async (c) => {
         s.puedeActivar,
     );
     if (ofrece.length && ofrece.every((s) => s.servicioId === 'comida'))
-      return c.json({ ...r, avisoComida: MENSAJE_SIN_RESTAURANTES });
+      return c.json(conAvisoInstalador({ ...r, avisoComida: MENSAJE_SIN_RESTAURANTES }));
   }
-  return c.json(r);
+  return c.json(conAvisoInstalador(r));
+
+  /**
+   * C-INSTALADOR-VIEJO (paso 1): el instalador directo viejo pinta `avisoComida` al conectarse; ahí
+   * va el pedido de actualizar desde Google Play (primero), sin frenar la conexión.
+   */
+  function conAvisoInstalador<T extends { avisoComida?: string }>(x: T): T {
+    if (!d.conectado) return x;
+    const aviso = avisoInstaladorViejo((n) => c.req.header(n));
+    if (!aviso) return x;
+    return { ...x, avisoComida: [aviso, x.avisoComida].filter(Boolean).join('\n\n') };
+  }
 });
 
 /**
@@ -1948,6 +2001,23 @@ export function hayQueReescribirPosicion(
 }
 
 /**
+ * C-ESCRITURAS-GPS: la nueva lectura deja igual todo lo que tiene índice en la ficha (zona, área y
+ * celda del mapa). `null` en zona o área significa «se queda la que tenía» (como el COALESCE).
+ */
+export function soloPosicion(
+  ficha: { zona_id?: unknown; area_id?: unknown; geohash?: unknown },
+  zona: string | null,
+  area: string | null,
+  celda: string,
+): boolean {
+  return (
+    (zona == null || zona === ficha.zona_id) &&
+    (area == null || area === ficha.area_id) &&
+    celda === ficha.geohash
+  );
+}
+
+/**
  * C-REGALO-VIAJE-REAL: los metros entre la posición guardada y la nueva, para sumarlos al recorrido
  * del viaje en curso. Un movimiento menor que el mínimo (el temblor del GPS con el vehículo quieto)
  * no cuenta; los saltos imposibles ya se descartaron antes.
@@ -1970,9 +2040,102 @@ const sumarRecorrido = (db: D1Database, conductorId: string, metros: number) =>
     )
     .bind(metros, conductorId);
 
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026): la app manda el viaje con su ubicación. Si ese viaje ya no es
+ * suyo (el pasajero canceló o pidió otro), se rechaza con el código `viaje_no_es_tuyo` y la app pone
+ * la pantalla roja «Esta carrera ya no es tuya, no vayas». Sin el campo (apps viejas), como siempre.
+ */
+const conViaje = { viajeId: z.string().min(8).max(64).optional() };
+
+async function exigirViajeSuyo(db: D1Database, conductorId: string, viajeId: string | undefined) {
+  if (!viajeId) return;
+  const es = await db
+    .prepare(
+      `SELECT 1 FROM operaciones WHERE id = ? AND conductor_id = ?
+          AND estado_general IN ('asignada', 'en_curso')`,
+    )
+    .bind(viajeId, conductorId)
+    .first();
+  if (!es)
+    throw new ErrorDatos(
+      'Esta carrera ya no es tuya. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
+}
+
+/** Puntos que la app guardó sin señal y manda juntos al volver (tope por envío). */
+export const MAX_PUNTOS_LOTE = 300;
+
 operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
-  const d = await leerCuerpo(c, puntoConPrecision);
+  const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
+  await exigirViajeSuyo(db, u.id, d.viajeId);
+  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+});
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR: el lote de puntos que el celular guardó mientras no tenía internet (en
+ * orden, el más nuevo al final). El más nuevo pasa por el camino de siempre (si ya es viejo, no cuenta
+ * como señal: C-LATIDO-UBICACION); los anteriores suman al recorrido real del viaje en curso lo que la
+ * línea recta no cuenta (C-REGALO-VIAJE-REAL). Nada cambia de dueño por llegar tarde.
+ */
+operacion.post('/repartidor/ubicaciones', async (c) => {
+  const { u, db, ficha } = await miFicha(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      puntos: z.array(puntoConPrecision).min(1).max(MAX_PUNTOS_LOTE),
+      ...conViaje,
+    }),
+  );
+  await exigirViajeSuyo(db, u.id, d.viajeId);
+  const buenos = d.puntos.filter((p) => !p.simulada);
+  const ultimo = d.puntos.at(-1)!;
+  if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
+    const extra = recorridoDeMas(
+      { lat: Number(ficha.lat), lng: Number(ficha.lng) },
+      buenos.map((p) => ({ lat: p.lat, lng: p.lng })),
+    );
+    if (extra > 0) await sumarRecorrido(db, u.id, extra).run();
+  }
+  return c.json({
+    ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
+    recibidos: d.puntos.length,
+  });
+});
+
+/**
+ * Lo que el camino por los puntos del lote recorre de más sobre la línea recta desde la posición
+ * guardada hasta el último (esa recta ya la suma `tramoRecorrido`). Solo tramos de verdad: el temblor
+ * del GPS no cuenta y un salto imposible (más de 2 km entre dos puntos seguidos) se descarta.
+ */
+export function recorridoDeMas(
+  desde: { lat: number; lng: number },
+  puntos: { lat: number; lng: number }[],
+): number {
+  let camino = 0;
+  let previo = desde;
+  for (const p of puntos) {
+    const m = metrosEntre(previo, p);
+    if (m > 2000) continue;
+    if (m >= MOVIDO_MIN_M) camino += m;
+    previo = p;
+  }
+  const ultimo = puntos.at(-1);
+  const recta = ultimo ? metrosEntre(desde, ultimo) : 0;
+  return Math.max(0, Math.round(camino - (recta >= MOVIDO_MIN_M ? recta : 0)));
+}
+
+async function recibirUbicacion(
+  c: Ctx,
+  uid: string,
+  db: D1Database,
+  ficha: Record<string, unknown>,
+  d: z.infer<typeof puntoConPrecision>,
+) {
+  const u = { id: uid };
   // G2: una ubicación que el propio celular marca como simulada no se guarda ni cuenta; queda
   // anotada en el pedido activo para que soporte la vea.
   if (d.simulada) {
@@ -1984,11 +2147,11 @@ operacion.post('/repartidor/ubicacion', async (c) => {
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_simulado', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return c.json({ ok: true, simulada: true });
+    return { ok: true, simulada: true };
   }
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
-  if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return c.json({ ok: true, lecturaVieja: true });
+  if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
   const { muestras, salto } = await guardarMuestra(db, u.id, d);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
@@ -2000,24 +2163,28 @@ operacion.post('/repartidor/ubicacion', async (c) => {
       .first<{ id: string }>();
     if (activo)
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
-    return c.json({ ok: true, salto: true });
+    return { ok: true, salto: true };
   }
   if (hayQueReescribirPosicion(ficha, d)) {
     const aqui = await cobertura(db, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
+    const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
+    const area = aqui.area?.id ?? null;
+    const celda = geohash(d.lat, d.lng);
     await db.batch([
-      db
-        .prepare(
-          "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-        )
-        .bind(
-          d.lat,
-          d.lng,
-          aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null,
-          aqui.area?.id ?? null,
-          geohash(d.lat, d.lng),
-          u.id,
-        ),
+      // C-ESCRITURAS-GPS: si la zona, el área y la celda no cambian, solo se tocan la posición y la
+      // hora (una fila); los índices de la ficha se reescriben solo cuando de verdad cambian.
+      soloPosicion(ficha, zona, area, celda)
+        ? db
+            .prepare(
+              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+            )
+            .bind(d.lat, d.lng, u.id)
+        : db
+            .prepare(
+              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+            )
+            .bind(d.lat, d.lng, zona, area, celda, u.id),
       // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
       // viaje en curso no escribe nada (cero filas).
       ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
@@ -2035,8 +2202,8 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   );
   if (c.env.ESPERAR_DESPUES) c.env.ESPERAR_DESPUES(llegada);
   else await llegada;
-  return c.json({ ok: true });
-});
+  return { ok: true };
+}
 
 /**
  * Reparto: cada pedido listo para buscar repartidor se ofrece primero al más CERCANO al restaurante.
@@ -2116,7 +2283,8 @@ async function libresEn(
           AND t.inicio <= datetime('now') AND t.fin > datetime('now')) AS en_turno
       FROM repartidores d
       WHERE ${donde} AND d.conectado = 1 AND d.pausado = 0 ${filtroCeldas} AND d.lat IS NOT NULL
-      AND d.ubicacion_en > datetime('now','-10 minutes')
+      -- C-CONECTADO-REAL: solo quien mandó ubicación en los últimos minutos (antes 10: fantasmas).
+      AND d.ubicacion_en > datetime('now','-${MINUTOS_CONECTADO_SIN_UBICACION} minutes')
       AND NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.repartidor_id = d.usuario_id AND p.estado IN ('aceptado','listo','en_camino'))
       AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.repartidor_id = d.usuario_id AND o.estado = 'ofrecida')
       AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = d.usuario_id)
@@ -2444,6 +2612,8 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
             i,
             formatearMonto(Number(p.pago_repartidor ?? 0) + bono, String(p.moneda ?? 'USD'), i),
             km.toFixed(1),
+            String(p.id),
+            SEGUNDOS_OFERTA,
           ),
         );
       }
@@ -3377,7 +3547,6 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
           ]),
       // C-ANUNCIOS: si el pedido llegó desde un anuncio, se le cobra al restaurante al entregar.
       ...sentenciasCobroAnuncio(db, id, String(p.dueno_id), nuevoId()),
-      db.prepare('UPDATE repartidores SET puntos = puntos + 10 WHERE usuario_id = ?').bind(u.id),
     ]);
   } catch (e) {
     if (esEntregaRepetida(e)) throw new ErrorDatos('Este pedido ya se entregó.', undefined, 409);
@@ -3388,6 +3557,10 @@ operacion.post('/repartidor/pedidos/:id/entregado', async (c) => {
   // C-COBRO-SEGUNDO-PLANO: el cobro va primero, enseguida del lote (lo demás no lo hace esperar).
   await liquidar(c.env, db, id).catch((e: unknown) =>
     console.error('entrega: el cobro queda para el reloj', id, e),
+  );
+  // C-PUNTOS-POR-COMISION: la comisión que se acaba de cobrar con su saldo se vuelve puntos.
+  await acreditarPuntos(db, u.id).catch((e: unknown) =>
+    console.error('puntos: al entregar (los pone la vuelta del reloj)', id, e),
   );
   // C-REFERIDOS: si era el primer pedido de un amigo invitado, quien lo invitó recibe su crédito.
   await premiarReferidoDelPedido(db, id).catch((e: unknown) =>
@@ -3544,6 +3717,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // ofrece viajes y devuelve a «buscando» los de un conductor sin señal. Sin catch propio: si falla,
   // lo atrapa correrTareas, queda en reloj_tareas y la salud lo ve.
   { nombre: 'operaciones', critica: true, correr: (env, db) => repartirOperaciones(env, db) },
+  // C-VIAJE-TERCERO: a quien pidió un viaje para otra persona con pago móvil, si a los cinco minutos
+  // de tener conductor el pago sigue sin confirmar, se le avisa UNA vez (el viaje no arranca sin pago).
+  // Lee solo los viajes así en marcha; escribe una marca y un aviso por cada uno que avisa.
+  {
+    nombre: 'pago_movil_tercero',
+    critica: false,
+    escriturasEsperadas: 100,
+    correr: async (env, db) => {
+      await avisarPagoMovilSinConfirmar(env, db);
+    },
+  },
   // C-PLAZO-PAPELES: recordatorios y vencimientos del plazo de papeles. Corre en la vuelta de cada
   // hora y solo trabaja una vez al día; escribe una fila por conductor al que hoy le toca aviso.
   // C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque a quien ya cumple y quedó atrás (la reparación
@@ -3624,6 +3808,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await bienvenidasPendientesConCiudad(env, db);
     },
   },
+  // C-REGALO-VIEJO-VENCE: el regalo de bienvenida sin usar no pasa de su fecha de fin.
+  {
+    nombre: 'regalo_viejo_vence',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 400,
+    correr: async (_env, db) => {
+      await recortarRegaloBienvenida(db);
+    },
+  },
   // C-REGALO-TODAS: con la regla encendida, los 5 USD a las cuentas reales que faltan (de a 25).
   {
     nombre: 'regalo_todas',
@@ -3631,6 +3825,36 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 75,
     correr: async (env, db) => {
       await regalosTodasAtrasados(env, db);
+    },
+  },
+  // C-CUPOS-REGALO-ZONA: los cupos de campaña encendidos, a quienes ya califican (de a 25 por cupo).
+  {
+    nombre: 'regalos_campana',
+    critica: false,
+    escriturasEsperadas: 300,
+    correr: async (env, db) => {
+      await regalosCampanaAtrasados(env, db);
+    },
+  },
+  // C-ZONA-VALENCIA: la activación de una zona con su Gerente que pidió un guion (config
+  // «zona_activar:<zona>»). Sin pedidos, una lectura por el índice de la llave.
+  {
+    nombre: 'zonas_activar',
+    critica: false,
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      await activacionesPedidas(env, db);
+    },
+  },
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de
+  // apertura (config «espera_pedida:<zona>»), por tandas.
+  {
+    nombre: 'esperas_pedidas',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 400,
+    correr: async (env, db) => {
+      await pasarEsperasPedidas(env, db, env.SITIO_DE_PRUEBAS !== 'si');
     },
   },
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio aprobado que quedó atrás, y su vencimiento.
@@ -3703,7 +3927,33 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-WHATSAPP-ENTREGA: los códigos por WhatsApp sin «delivered» a los 30 segundos salen por SMS.
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
+  // C-CODIGO-LLEGA: la tanda lenta del enlace «confirma tu celular». Sin tanda corriendo, una lectura;
+  // con tanda, como mucho `porMinuto` mensajes (de fábrica 5) y una fila por cada uno.
+  {
+    nombre: 'verificar_celular',
+    critica: false,
+    escriturasEsperadas: 40,
+    correr: async (env, db) => {
+      await (await import('../verificarCelularEnlace')).vueltaTandaVerificar(env, db);
+    },
+  },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-RECIBOS-AVISOS: los recibos de entrega de los avisos de campaña. Lee por índice; escribe solo
+  // cuando hay tickets de más de 15 minutos sin revisar (una fila por ticket, hasta 1000).
+  {
+    nombre: 'recibos_avisos',
+    critica: false,
+    escriturasEsperadas: 1100,
+    correr: (env, db) => revisarRecibosAvisos(env, db),
+  },
+  // C-CONECTADO-REAL: quien lleva 5 minutos «conectado» sin mandar ubicación pasa solo a desconectado
+  // y recibe el aviso. Una lectura; escribe solo a quien desconecta (hasta 100 por vuelta, con aviso).
+  {
+    nombre: 'desconectar_sin_ubicacion',
+    critica: false,
+    escriturasEsperadas: 300,
+    correr: (env, db) => desconectarSinUbicacion(env, db),
+  },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
   // 0.5b-3: los bonos por meta de quien la cumplió entran solos a su saldo. Una lectura por meta
@@ -3726,6 +3976,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await vueltaLlamadoConectarse(env, db);
     },
   },
+  // C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno» del pasajero. Mirar no escribe (índice parcial
+  // de las peticiones vigentes); escribe una marca por pasajero avisado, una sola vez.
+  {
+    nombre: 'avisame_conductor',
+    critica: false,
+    escriturasEsperadas: 50,
+    correr: async (env, db) => {
+      const { vueltaAvisame } = await import('../sinConductoresCerca');
+      await vueltaAvisame(env, db);
+    },
+  },
   { nombre: 'manager', critica: true, correr: (env, db) => vigilarPedidos(env, db) },
   // C-PANICO-INSISTE: el pánico sin abrir ni atender se repite a los 2, 4 y 6 minutos. Mirar no
   // escribe; como mucho tres marcas por pánico en toda su vida.
@@ -3745,6 +4006,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   },
   // Divoox Rewards · Fase 2: reputación en MODO SOMBRA (solo en pruebas; en producción no hace nada).
   { nombre: 'rewards_sombra', critica: false, correr: (env, db) => correrSombra(env, db) },
+  // C-PUNTOS-POR-COMISION: cada media hora, las comisiones que todavía no sumaron puntos (lo normal es
+  // que sumen al terminar la carrera; esto pone al día a los de antes y lo que se haya escapado).
+  // De a 25 conductores: una fila de puntos por comisión nueva, su ficha y su auditoría.
+  {
+    nombre: 'puntos',
+    critica: false,
+    cada: 'media_hora',
+    escriturasEsperadas: 25 * 4,
+    correr: (_env, db) => ponerAlDiaPuntos(db),
+  },
   // C-AGOTADO-HOY: los platos agotados «por hoy» vuelven a la medianoche del restaurante.
   { nombre: 'platos_vuelven', critica: false, correr: (_env, db) => volverPlatosAgotados(db) },
   // C-COBRO-AL-ENTREGAR: termina los cobros de entregas que Stripe no pudo capturar en el momento.
@@ -3873,12 +4144,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_SEMANAL,
   // C-GERENTE-ZONA: deja «por pagar» la semana pasada de cada Gerente de Zona (una vez por semana).
   TAREA_GERENTES_SEMANAL,
+  TAREA_COMPLETAR_DATOS_GERENTE,
   // C-CAMILA: una vez al día borra los contadores de códigos de días anteriores y los códigos vencidos.
   TAREA_CAMILA_LIMPIEZA,
   // C-CAMILA-FALLOS: el resumen diario de fallos reportados, por correo al equipo.
   TAREA_CAMILA_RESUMEN_FALLOS,
   // Divoox Flex · Fase 3: ofertas vencidas, avisos por vencer, integraciones y limpieza (mismo reloj).
   ...TAREAS_FLEX,
+  // C-AVISO-ACTUALIZAR: un aviso al celular por versión nueva en la tienda, a quien va atrás.
+  TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
 ];

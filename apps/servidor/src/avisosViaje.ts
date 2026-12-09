@@ -1,5 +1,9 @@
+import { formatearMonto } from '@tumbite/compartido';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
+import { tieneAvisosDriver, whatsappAlConductor } from './unViajeUnConductor';
+import { AVISO } from './whatsappPlantillasAvisos';
 
 /**
  * C-AVISOS-VIAJE (24 nov 2026) — todos los países. Antes, el pasajero de Moto, Carro y Envíos no
@@ -26,12 +30,15 @@ export const PASOS_PASAJERO = [
   'en_curso',
   'terminado',
   'liberado',
-  'sin_senal',
   'no_show',
   'sin_conductor',
 ] as const;
 /** Pasos que avisan al CONDUCTOR. */
-export const PASOS_CONDUCTOR = ['cancelado_pasajero'] as const;
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR: los dos casos en que un viaje aceptado deja de ser suyo sin que él lo
+ * suelte. Los dos ponen la pantalla roja en Driver («Esta carrera ya no es tuya, no vayas»).
+ */
+export const PASOS_CONDUCTOR = ['cancelado_pasajero', 'otro_conductor_pedido'] as const;
 
 export type PasoPasajero = (typeof PASOS_PASAJERO)[number];
 export type PasoConductor = (typeof PASOS_CONDUCTOR)[number];
@@ -54,7 +61,76 @@ export type DatosAvisoViaje = {
   conductor: string;
   vehiculo: string;
   placa: string;
+  /** C-VIAJE-TERCERO: el nombre de pila de la persona, si el viaje es para otra persona. */
+  tercero?: string;
+  /** C-CANCELACION-TIEMPO-Y-DISTANCIA: lo que se le acreditó al conductor por la cancelación. */
+  pago?: { monto: number; moneda: string } | null;
 };
+
+/**
+ * C-VIAJE-TERCERO: los pasos de un viaje para otra persona, con su nombre («José va por Rosa»). Al
+ * llegar, el aviso que aprobó Richard: «Rosa llegó a su destino. ¡Viaje exitoso! Califica a tu
+ * conductor.». Los demás pasos (cancelaciones, sin conductor) son los de siempre.
+ */
+function textoTercero(
+  paso: PasoViaje,
+  d: DatosAvisoViaje,
+  i: Idioma,
+): { titulo: string; cuerpo: string } | null {
+  const rosa = d.tercero ?? '';
+  const carro = vehiculoYPlaca(d, i);
+  const en = i === 'en';
+  const quien = d.conductor || (en ? 'Your driver' : 'Tu conductor');
+  switch (paso) {
+    case 'aceptado':
+      return en
+        ? {
+            titulo: `${quien} is on the way for ${rosa}`,
+            cuerpo: `${carro ? `${carro}. ` : ''}Follow the ride live in the app.`,
+          }
+        : {
+            titulo: `${quien} va por ${rosa}`,
+            cuerpo: `${carro ? `${carro}. ` : ''}Sigue el viaje en vivo en la app.`,
+          };
+    case 'llego':
+      return en
+        ? {
+            titulo: `${quien} arrived for ${rosa}`,
+            cuerpo: `${rosa} gives the driver the code to get in${carro ? ` · ${carro}` : ''}.`,
+          }
+        : {
+            titulo: `${quien} llegó por ${rosa}`,
+            cuerpo: `${rosa} le da el código al conductor para subir${carro ? ` · ${carro}` : ''}.`,
+          };
+    case 'en_curso':
+      return en
+        ? { titulo: `${rosa} is on the way`, cuerpo: 'Follow the ride live in the app.' }
+        : { titulo: `${rosa} va en camino`, cuerpo: 'Sigue el viaje en vivo en la app.' };
+    case 'terminado':
+      return en
+        ? {
+            titulo: `${rosa} arrived at the destination.`,
+            cuerpo: 'Successful ride! Rate your driver.',
+          }
+        : {
+            titulo: `${rosa} llegó a su destino.`,
+            cuerpo: '¡Viaje exitoso! Califica a tu conductor.',
+          };
+    case 'no_show':
+      return en
+        ? {
+            titulo: `Your driver couldn’t find ${rosa}`,
+            cuerpo: 'They waited at the pickup spot and closed the trip. Open the app for details.',
+          }
+        : {
+            titulo: `Tu conductor no encontró a ${rosa}`,
+            cuerpo:
+              'Esperó en el punto de recogida y cerró el viaje. Abre la app para ver el detalle.',
+          };
+    default:
+      return null;
+  }
+}
 
 /** Lo que el pasajero reconoce en la calle: «Toyota Corolla · placa ABC123». */
 function vehiculoYPlaca(d: DatosAvisoViaje, i: Idioma) {
@@ -64,12 +140,26 @@ function vehiculoYPlaca(d: DatosAvisoViaje, i: Idioma) {
   return partes.join(' · ');
 }
 
+/** C-UN-VIAJE-UN-CONDUCTOR: por qué un viaje aceptado dejó de ser del conductor (una frase). */
+export function textoPorQueYaNoEsTuya(paso: PasoConductor, envio: boolean, i: Idioma): string {
+  const en = i === 'en';
+  if (paso === 'otro_conductor_pedido')
+    return en
+      ? `The ${envio ? 'customer' : 'rider'} asked for another driver.`
+      : `El ${envio ? 'cliente' : 'pasajero'} pidió otro conductor.`;
+  return en
+    ? `The ${envio ? 'customer canceled the delivery' : 'rider canceled the trip'}.`
+    : `El ${envio ? 'cliente canceló el envío' : 'pasajero canceló el viaje'}.`;
+}
+
 /** El texto de cada paso, en el idioma del aparato. Sin montos ni lugares. */
 export function textoAvisoViaje(
   paso: PasoViaje,
   d: DatosAvisoViaje,
   i: Idioma,
 ): { titulo: string; cuerpo: string } {
+  const otro = d.tercero ? textoTercero(paso, d, i) : null;
+  if (otro) return otro;
   const quien = d.conductor;
   const carro = vehiculoYPlaca(d, i);
   const en = i === 'en';
@@ -137,16 +227,6 @@ export function textoAvisoViaje(
             titulo: 'Tu conductor canceló, buscamos otro',
             cuerpo: 'No tienes que hacer nada: te avisamos cuando otro conductor acepte.',
           };
-    case 'sin_senal':
-      return en
-        ? {
-            titulo: 'We’re finding you another driver',
-            cuerpo: 'Your driver can’t make it. We’ll let you know when another driver accepts.',
-          }
-        : {
-            titulo: 'Te buscamos otro conductor',
-            cuerpo: 'Tu conductor no podrá llegar. Te avisamos cuando otro conductor acepte.',
-          };
     case 'no_show':
       return en
         ? {
@@ -173,15 +253,39 @@ export function textoAvisoViaje(
             cuerpo: 'Ningún conductor aceptó a tiempo. Puedes pedirlo otra vez desde la app.',
           };
     case 'cancelado_pasajero':
+    case 'otro_conductor_pedido': {
+      // C-CANCELACION-TIEMPO-Y-DISTANCIA (7 dic 2026, Richard): si el conductor ya iba en camino o
+      // llegó, el aviso dice cuánto se le pagó por su tiempo y su recorrido (antes decía «no vayas»
+      // a quien ya estaba en la recogida, y el pago salía en otro aviso que no vio).
+      if (paso === 'cancelado_pasajero' && d.pago && d.pago.monto > 0) {
+        const m = formatearMonto(d.pago.monto, d.pago.moneda, en ? 'en' : 'es');
+        return en
+          ? {
+              titulo: `The ${d.envio ? 'customer' : 'rider'} canceled: you get ${m}`,
+              cuerpo:
+                'For your time and the distance you drove to the pickup. It’s in your balance to work with. You’re free to get new offers.',
+            }
+          : {
+              titulo: `El ${d.envio ? 'cliente' : 'pasajero'} canceló: te pagamos ${m}`,
+              cuerpo:
+                'Es por tu tiempo y lo que manejaste hasta la recogida. Ya está en tu saldo para trabajar. Quedas libre para recibir otras ofertas.',
+            };
+      }
+      const porque = textoPorQueYaNoEsTuya(paso, d.envio, i);
       return en
         ? {
-            titulo: d.envio ? 'The customer canceled the delivery' : 'The rider canceled the trip',
-            cuerpo: 'You’re free to get new offers.',
+            titulo: d.envio
+              ? 'This delivery is no longer yours. Don’t go.'
+              : 'This ride is no longer yours. Don’t go.',
+            cuerpo: `${porque} You’re free to get new offers.`,
           }
         : {
-            titulo: d.envio ? 'El cliente canceló el envío' : 'El pasajero canceló el viaje',
-            cuerpo: 'Quedas libre para recibir otras ofertas.',
+            titulo: d.envio
+              ? 'Este envío ya no es tuyo, no vayas'
+              : 'Esta carrera ya no es tuya, no vayas',
+            cuerpo: `${porque} Quedas libre para recibir otras ofertas.`,
           };
+    }
   }
 }
 
@@ -189,8 +293,10 @@ type Fila = {
   cliente_id: string;
   conductor_id: string | null;
   servicio_id: string;
+  zona_id: string | null;
   menor_nombre: string | null;
   programado_para: string | null;
+  pasajero_nombre: string | null;
   nombre: string | null;
   marca: string | null;
   modelo: string | null;
@@ -207,14 +313,18 @@ export async function avisarPasoViaje(
   db: D1Database,
   operacionId: string,
   paso: PasoViaje,
-  opciones: { conductorId?: string | null } = {},
+  opciones: {
+    conductorId?: string | null;
+    /** C-CANCELACION-TIEMPO-Y-DISTANCIA: lo acreditado al conductor por la cancelación. */
+    pago?: { monto: number; moneda: string } | null;
+  } = {},
 ): Promise<void> {
   if (!env) return;
   try {
     const f = await db
       .prepare(
-        `SELECT o.cliente_id, o.conductor_id, o.servicio_id, v.menor_nombre, v.programado_para,
-                u.nombre, h.marca, h.modelo, h.placa
+        `SELECT o.cliente_id, o.conductor_id, o.servicio_id, o.zona_id, v.menor_nombre, v.programado_para,
+                v.pasajero_nombre, u.nombre, h.marca, h.modelo, h.placa
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN usuarios u ON u.id = o.conductor_id
            LEFT JOIN vehiculos h ON h.id = o.vehiculo_id
@@ -230,10 +340,12 @@ export async function avisarPasoViaje(
     // C-VIAJE-PROGRAMADO: el programado sin conductor ya tiene su propio aviso.
     if (paso === 'sin_conductor' && f.programado_para) return;
     const datos: DatosAvisoViaje = {
-      envio: f.servicio_id === 'envios',
+      envio: esServicioDeEnvio(f.servicio_id),
       conductor: primerNombre(f.nombre),
       vehiculo: [f.marca, f.modelo].filter(Boolean).join(' '),
       placa: f.placa ?? '',
+      ...(f.pasajero_nombre ? { tercero: primerNombre(f.pasajero_nombre) } : {}),
+      ...(opciones.pago ? { pago: opciones.pago } : {}),
     };
     await notificar(
       env,
@@ -246,6 +358,20 @@ export async function avisarPasoViaje(
         ...(paso === 'llego' ? { canal: 'llego' as const } : {}),
       }),
     );
+    // C-UN-VIAJE-UN-CONDUCTOR: al conductor que no tiene avisos de Driver en el celular, el mismo
+    // aviso por WhatsApp de respaldo (nunca debe ir a una recogida que ya no es suya).
+    if (paraConductor && !(await tieneAvisosDriver(db, destino))) {
+      const pasoConductor = paso as PasoConductor;
+      await whatsappAlConductor(
+        env,
+        db,
+        destino,
+        AVISO.conductorCarreraYaNoEsTuya,
+        `ya-no-es-tuya:${operacionId}:${destino}`,
+        f.zona_id,
+        (i) => [textoPorQueYaNoEsTuya(pasoConductor, datos.envio, i)],
+      );
+    }
     // C-WHATSAPP-PEDIDOS: los pasos que cambian la vida del pasajero también por WhatsApp.
     if (!paraConductor) {
       const { whatsappPasoViaje } = await import('./avisosWhatsappPasos');

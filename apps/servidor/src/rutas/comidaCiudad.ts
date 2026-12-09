@@ -10,6 +10,7 @@ import type { Env } from '../env';
 import { entornoDe } from '../entorno';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { exigirResponsableAlActivar, zonaSinTelefonoPanico } from '../panicoZona';
 import { anotarCambioDinero, esquemaTarifasPais } from './dinero';
 import { encenderServicioEnZona } from './servicios';
 import {
@@ -95,24 +96,43 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
   if (!topes) throw new ErrorDatos('Escribe los topes de comida de este país.', 'topes', 422);
   // Antes de escribir nada: la comisión de comida tiene que cubrir la moneda de la ciudad.
   await exigirComidaEnMoneda(db, { pais, moneda });
+  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se abre.
+  await exigirResponsableAlActivar(db, d.zona.id);
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
-  await db
-    .prepare(
-      `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-       ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, moneda = excluded.moneda, zona_horaria = excluded.zona_horaria,
-         lat = excluded.lat, lng = excluded.lng, radio_km = excluded.radio_km, activa = 1`,
-    )
-    .bind(
-      d.zona.id,
-      d.zona.nombre,
-      pais,
-      moneda,
-      d.zona.zonaHoraria,
-      d.zona.lat,
-      d.zona.lng,
-      d.zona.radioKm,
-    )
-    .run();
+  // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
+  // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
+  // queda anulado y reabrir una ciudad apagada reventaba (choque en servicios_zona).
+  const escrita = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      )
+      .bind(
+        d.zona.id,
+        d.zona.nombre,
+        pais,
+        moneda,
+        d.zona.zonaHoraria,
+        d.zona.lat,
+        d.zona.lng,
+        d.zona.radioKm,
+      ),
+    db
+      .prepare(
+        `UPDATE zonas SET nombre = ?, moneda = ?, zona_horaria = ?, lat = ?, lng = ?, radio_km = ?, activa = 1 WHERE id = ?`,
+      )
+      .bind(
+        d.zona.nombre,
+        moneda,
+        d.zona.zonaHoraria,
+        d.zona.lat,
+        d.zona.lng,
+        d.zona.radioKm,
+        d.zona.id,
+      ),
+  ]);
+  if (!escrita.at(1)?.meta.changes)
+    throw new ErrorDatos('No pudimos guardar la ciudad. Revisa sus datos.', undefined, 422);
   // C-CIUDAD-NACE-CON-REGALOS: la ciudad nueva nace con los tres regalos de bienvenida.
   if (!existia) await encenderRegalosDeFabrica(c.env, db, d.zona.id, admin.id);
   const config = await guardarConfigPais(db, pais, {
@@ -130,5 +150,14 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
   const estado = await encenderServicioEnZona(c, admin.id, 'comida', d.zona.id, d.motivo);
   // C-REGISTRO-TODO-EL-PAIS: los que esperan en esta ciudad pasan solos (nunca frena la apertura).
   await pasarEsperaAlAbrir(c.env, db, d.zona.id, entornoDe(c.req.url) === 'produccion');
-  return c.json({ zona: { id: d.zona.id, pais, moneda }, config, estado }, 201);
+  return c.json(
+    {
+      zona: { id: d.zona.id, pais, moneda },
+      config,
+      estado,
+      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico (todavía sin conductores).
+      sinResponsablePanico: await zonaSinTelefonoPanico(db, d.zona.id),
+    },
+    201,
+  );
 });

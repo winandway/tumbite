@@ -15,19 +15,18 @@ export type NombreEvento = 'verificacion' | 'documento' | 'soporte' | 'comercio'
 
 /**
  * C-ALARMA-INSISTENTE (1 dic 2026, Richard: «necesitamos que sea una alarma insistente… que suene
- * constantemente»). Antes sonaba un «plin» una sola vez y nadie lo oía. Ahora, por cada evento nuevo:
- * - la alarma ORIGINAL de Divoox (scripts/sonidos/generar-alarma-panel.mjs) suena unos 4 s y para
- *   (ajuste de Richard del 1 dic: «que suene solo unos 4 segundos y pare»), o antes si alguien toca
- *   la pantalla o «Visto»;
- * - la franja de arriba y el título de la pestaña que parpadea siguen hasta «Visto» (o un toque);
- * - se repite por el sonido mismo (al terminar, vuelve a empezar), no por un reloj: así sigue sonando
- *   con la pestaña en segundo plano, donde el navegador frena los relojes.
+ * constantemente») y C-TIMBRE-UNA-VEZ (6 dic 2026, Richard por Gerencia: «suena tres veces y dura
+ * unos 3 segundos… que suene UNA sola vez»). Por cada evento nuevo:
+ * - la alarma ORIGINAL de Divoox (scripts/sonidos/generar-alarma-panel.mjs) suena UNA vez, entera
+ *   (algo más de un segundo), mismo sonido y mismo volumen; nunca se vuelve a empezar sola;
+ * - la franja de arriba y el título de la pestaña que parpadea siguen hasta «Visto» (o un toque):
+ *   eso es lo que insiste, no el sonido.
  * Silenciada (interruptor «Sonido de avisos», en Configuración, Verificaciones y Soporte), no suena ni
- * parpadea; el evento queda visto igual.
+ * parpadea; el evento queda visto igual. El pánico tiene su propia sirena que sí se repite (C-PANICO).
  */
 export const ALARMA_PANEL = '/sonidos/alarma-panel.wav';
-/** Lo que suena el sonido. La franja y el título siguen hasta «Visto». */
-export const DURACION_ALARMA_MS = 4_000;
+/** Respaldo: si el sonido no avisa que terminó, a este tiempo se da por terminado igual. */
+export const RESPALDO_FIN_MS = 5_000;
 export const PARPADEO_MS = 1_000;
 
 /** Los sonidos ORIGINALES de Divoox (los genera un guion del repo; ver cada archivo). */
@@ -43,8 +42,8 @@ export type Aviso = { titulo: string; cuerpo: string };
 export type EstadoAlarma = { nombre: NombreEvento; aviso: Aviso } | null;
 
 export type Entorno = {
-  /** La alarma en bucle durante `duracionMs`; al acabar llama a `alTerminar`. Devuelve con qué callarla. */
-  sonarEnBucle: (src: string, duracionMs: number, alTerminar: () => void) => () => void;
+  /** La alarma UNA vez; al acabar llama a `alTerminar`. Devuelve con qué callarla. */
+  sonarUnaVez: (src: string, alTerminar: () => void) => () => void;
   /** ¿La pestaña está en segundo plano? */
   oculta: () => boolean;
   /** Aviso del navegador (solo si ya hay permiso). */
@@ -87,11 +86,10 @@ export function crearSonador(
       callar();
       estado = { nombre, aviso };
       alCambiar(estado);
-      // A los 4 s calla solo el sonido: la franja y el título siguen hasta «Visto» (o un toque).
+      // Suena una vez: la franja y el título siguen hasta «Visto» (o un toque).
       let sonando = true;
-      const pararSonido = entorno.sonarEnBucle(
+      const pararSonido = entorno.sonarUnaVez(
         new Map(Object.entries(SONIDOS)).get(nombre) ?? ALARMA_PANEL,
-        DURACION_ALARMA_MS,
         () => {
           sonando = false;
         },
@@ -125,17 +123,25 @@ export function entornoNavegador(): Entorno {
     }
   };
   return {
-    sonarEnBucle: (src, duracionMs, alTerminar) => {
-      const fin = Date.now() + duracionMs;
+    sonarUnaVez: (src, alTerminar) => {
       const audio = new Audio(src);
       let vivo = true;
       const soltar = () => {
         vivo = false;
-        audio.removeEventListener('ended', otraVez);
+        audio.removeEventListener('ended', acabo);
         clearTimeout(reloj);
         audio.pause();
       };
-      const sonar = () =>
+      // C-TIMBRE-UNA-VEZ: al terminar NO se vuelve a empezar.
+      function acabo() {
+        if (!vivo) return;
+        soltar();
+        alTerminar();
+      }
+      audio.addEventListener('ended', acabo);
+      // Respaldo por si el sonido no pudo empezar o no avisa que terminó.
+      const reloj = setTimeout(acabo, RESPALDO_FIN_MS);
+      try {
         void audio.play().catch((e: unknown) => {
           // Callada a medias («Visto» con el sonido arrancando) no es un error.
           if (!vivo) return;
@@ -144,26 +150,6 @@ export function entornoNavegador(): Entorno {
           if ((e as { name?: string } | null)?.name === 'NotAllowedError')
             window.dispatchEvent(new CustomEvent(EVENTO_SIN_SONIDO));
         });
-      // Se repite por el sonido mismo: el evento «ended» llega aunque la pestaña esté detrás.
-      function otraVez() {
-        if (!vivo) return;
-        if (Date.now() >= fin) {
-          soltar();
-          alTerminar();
-          return;
-        }
-        audio.currentTime = 0;
-        sonar();
-      }
-      audio.addEventListener('ended', otraVez);
-      // Respaldo por si el sonido no pudo empezar: a los 30 s se termina igual.
-      const reloj = setTimeout(() => {
-        if (!vivo) return;
-        soltar();
-        alTerminar();
-      }, duracionMs + 1_500);
-      try {
-        sonar();
       } catch (e) {
         console.warn('alarma del panel', e);
       }

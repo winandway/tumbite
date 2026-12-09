@@ -3,6 +3,16 @@
  * registrar un conductor, sin React para probarlo en node. Desde el 29 nov se ofrecen los cinco
  * siempre; lo que no sirve para sus servicios de hoy se resuelve con un aviso y un toque.
  */
+import {
+  CARROCERIAS,
+  CARROCERIAS_CARGA,
+  type Carroceria,
+  carroceriaHaceCarga,
+  carroceriaRecibePasajeros,
+  esCarroceria,
+  plazasPorDefecto,
+} from '@tumbite/compartido';
+
 export type TipoVehiculo = 'carro' | 'moto' | 'scooter' | 'bicicleta' | 'a_pie';
 
 export const TODOS_LOS_TIPOS: readonly TipoVehiculo[] = [
@@ -45,7 +55,16 @@ const SIRVE_PARA: Readonly<Record<TipoVehiculo, readonly string[]>> = {
 export function serviciosParaActivar(
   tipo: string,
   servicios: readonly string[] | undefined,
+  /** C-CAMIONETA: un carro de carga se registra, pero no ofrece viajes de pasajeros. */
+  carroceria?: string,
 ): string[] {
+  // C-CARGA (8 dic 2026): pick-up, van y camiones hacen «Carga y mudanzas»; la van y la pick-up
+  // doble cabina además llevan pasajeros. Se ofrece lo principal que le falte (Carro y Carga).
+  if (tipo === 'carro' && carroceriaHaceCarga(carroceria)) {
+    if (!servicios?.length) return [];
+    const principales = carroceriaRecibePasajeros(carroceria) ? ['carro', 'carga'] : ['carga'];
+    return principales.filter((s) => !servicios.includes(s));
+  }
   const sirve = new Map(Object.entries(SIRVE_PARA)).get(tipo);
   if (!sirve || !servicios?.length) return [];
   if (sirve.some((s) => servicios.includes(s))) return [];
@@ -77,4 +96,26 @@ export function fotosQueFaltan(
       (d) => d.tipo === tipo && (d.estado === 'pendiente' || d.estado === 'aprobado'),
     );
   return (['foto_frente', 'foto_placa'] as const).filter((t) => !subida(t));
+}
+
+/**
+ * C-CAMIONETA (6 dic 2026, orden de Richard por Gerencia) — todos los países. Las carrocerías que se
+ * eligen dentro de «Carro», siempre todas (lista única de packages/compartido/src/carrocerias.ts).
+ */
+export function carroceriasDelCarro(): Carroceria[] {
+  return [...CARROCERIAS];
+}
+
+/** Pick-up de cabina sencilla y camiones: solo carga (C-CARGA), nunca pasajeros. La pick-up doble cabina y la van llevan pasajeros además de carga. */
+export const esDeCarga = (c: string | undefined | null): boolean =>
+  esCarroceria(c) && CARROCERIAS_CARGA.includes(c);
+
+/**
+ * Las plazas para pasajeros al cambiar de carrocería: si la persona no las había tocado (vacías o
+ * las de la carrocería anterior), toman las de la nueva; si las escribió ella, se respetan.
+ */
+export function plazasAlElegir(nueva: Carroceria, plazas: string, anterior: string): string {
+  const previas = esCarroceria(anterior) ? String(plazasPorDefecto(anterior)) : '';
+  if (!plazas || plazas === previas) return String(plazasPorDefecto(nueva));
+  return plazas;
 }

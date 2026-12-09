@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, e, Text } from '@tumbite/movil';
@@ -22,6 +23,11 @@ export type DatosBilletera = {
   retirosActivos?: boolean;
   /** Fase 0: retiros que Stripe todavía está confirmando. */
   retirosEnProceso?: { id: string; monto: number; estado: string; fecha: string }[];
+  /**
+   * C-RETIRO-PAGO-MOVIL: fuera de EE. UU. el retiro no va por Stripe: lo paga el Gerente de Zona por
+   * pago móvil. Un servidor viejo no lo manda y la billetera sigue como siempre.
+   */
+  retiroPorGerente?: boolean;
 };
 
 const T = {
@@ -37,6 +43,8 @@ const T = {
     movimientos: 'Movimientos',
     sinMovimientos: 'Aquí verás cada entrega, propina y retiro.',
     saldoPasajero: 'Saldo Divoox del pasajero',
+    retiroPagoMovil: 'Retiro a tu pago móvil',
+    devueltoPagoMovil: 'Retiro anulado: volvió a tu saldo',
     conceptos: {
       venta: 'Venta',
       entrega: 'Entrega',
@@ -64,6 +72,8 @@ const T = {
     movimientos: 'Activity',
     sinMovimientos: 'Every delivery, tip, and withdrawal will show up here.',
     saldoPasajero: 'Rider’s Divoox Balance',
+    retiroPagoMovil: 'Withdrawal to your mobile payment',
+    devueltoPagoMovil: 'Withdrawal canceled: back in your balance',
     conceptos: {
       venta: 'Sale',
       entrega: 'Delivery',
@@ -90,11 +100,14 @@ export function BilleteraRepartidor({
   idioma,
   retirar,
   conectar,
+  retiroGerente,
 }: {
   datos: DatosBilletera;
   idioma: Idioma;
   retirar: () => void;
   conectar: () => void;
+  /** C-RETIRO-PAGO-MOVIL: «Retirar a mi banco» con el Gerente de Zona (va en lugar de Stripe). */
+  retiroGerente?: ReactNode;
 }) {
   const t = enIdioma(T, idioma);
   const movs = datos.movimientos ?? [];
@@ -157,7 +170,9 @@ export function BilleteraRepartidor({
           <Text style={{ color: '#666B73', fontSize: 13, marginTop: 4 }}>{t.enProcesoAyuda}</Text>
         </View>
       ) : null}
-      {datos.pagosActivos && datos.retirosActivos === false ? (
+      {datos.retiroPorGerente && retiroGerente ? (
+        retiroGerente
+      ) : datos.pagosActivos && datos.retirosActivos === false ? (
         <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.pausa}</Text>
       ) : datos.pagosActivos ? (
         datos.saldo >= 100 ? (
@@ -194,7 +209,11 @@ export function BilleteraRepartidor({
                 <Text style={{ fontWeight: '700' }}>
                   {m.origen === 'saldo_divoox'
                     ? t.saldoPasajero
-                    : (t.conceptos[m.concepto] ?? m.concepto)}
+                    : m.origen === 'pago_movil'
+                      ? m.monto < 0
+                        ? t.retiroPagoMovil
+                        : t.devueltoPagoMovil
+                      : (t.conceptos[m.concepto] ?? m.concepto)}
                 </Text>
                 <Text style={{ color: '#666B73', fontSize: 13 }}>
                   {fecha(m.fecha)}

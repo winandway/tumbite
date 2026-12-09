@@ -1,4 +1,5 @@
 import { formatearMonto, telefonoCanonico } from '@tumbite/compartido';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
 import { AVISO } from './whatsappPlantillasAvisos';
@@ -69,6 +70,7 @@ type FilaViaje = {
   rep_lng: number | null;
   total: number | null;
   menor: string | null;
+  tercero: string | null;
   foto_recogida: string | null;
   dest_nombre: string | null;
   dest_tel: string | null;
@@ -106,7 +108,7 @@ export async function whatsappPasoViaje(
         `SELECT o.cliente_id, uc.nombre AS cliente, ud.nombre AS conductor, o.servicio_id, o.zona_id,
                 z.moneda, z.zona_horaria, z.nombre AS zona, h.marca, h.modelo, h.color, h.placa, h.tipo AS tipo_vehiculo,
                 v.origen_lat, v.origen_lng, r.lat AS rep_lat, r.lng AS rep_lng, v.total_final_centavos AS total,
-                v.menor_nombre AS menor, e.foto_recogida, e.destinatario_nombre AS dest_nombre,
+                v.menor_nombre AS menor, v.pasajero_nombre AS tercero, e.foto_recogida, e.destinatario_nombre AS dest_nombre,
                 e.destinatario_telefono AS dest_tel, e.pin_entrega AS pin, e.entregado_en
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            JOIN usuarios uc ON uc.id = o.cliente_id
@@ -119,8 +121,10 @@ export async function whatsappPasoViaje(
       )
       .bind(operacionId)
       .first<FilaViaje>();
-    if (!f || f.menor) return;
-    const envio = f.servicio_id === 'envios';
+    // C-VIAJE-TERCERO: las plantillas de WhatsApp le hablan a quien viaja («tu conductor llegó»); en
+    // un viaje para otra persona, quien pidió recibe los pasos con su nombre por la app y la campana.
+    if (!f || f.menor || f.tercero) return;
+    const envio = esServicioDeEnvio(f.servicio_id);
     const evento = `viaje:${operacionId}`;
     const cliente = primerNombre(f.cliente);
     const conductor = primerNombre(f.conductor);

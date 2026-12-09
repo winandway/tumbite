@@ -39,6 +39,18 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['asistente', 'chat de soporte', 'buzón', 'conversaciones'],
     en: ['assistant', 'support chat', 'conversations'],
   },
+  'city-operations': {
+    es: [
+      'operación de ciudad',
+      'flota',
+      'conductores conectados',
+      'avisos',
+      'notificaciones',
+      'campaña',
+      'llamar conductor',
+    ],
+    en: ['city operations', 'fleet', 'online drivers', 'notifications', 'campaign', 'call driver'],
+  },
   live: {
     es: [
       'en vivo',
@@ -153,6 +165,17 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['gerente de zona', 'gerentes', 'postulaciones', 'candidatos', 'coordinador de zona'],
     en: ['zone manager', 'managers', 'applications', 'candidates', 'area coordinator'],
   },
+  contracts: {
+    es: ['contratos', 'contrato de zona', 'firmar contrato', 'firma', 'gerente de zona', 'acuerdo'],
+    en: [
+      'agreements',
+      'contracts',
+      'zone agreement',
+      'sign agreement',
+      'signature',
+      'zone manager',
+    ],
+  },
   'zone-managers': {
     es: [
       'gerentes de zona',
@@ -253,6 +276,10 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
   'customer-balance': {
     es: ['saldo divoox', 'saldo de clientes', 'carrera de regalo', 'recarga de regalo', 'prepago'],
     en: ['divoox balance', 'customer balance', 'gift ride', 'gift top-up', 'prepaid'],
+  },
+  'mobile-payouts': {
+    es: ['retiros', 'pago móvil', 'retiros por pagar', 'captura', 'gerente de zona paga'],
+    en: ['payouts', 'mobile payment', 'withdrawals', 'screenshot', 'zone manager pays'],
   },
   agents: {
     es: ['gerente de zona saldo', 'vender saldo', 'pagar en efectivo', 'tasa del día', 'agentes'],

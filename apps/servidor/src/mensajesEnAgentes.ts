@@ -3,6 +3,16 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-REABRIR-CIUDAD (7 dic 2026).
+  [
+    'No pudimos guardar la ciudad. Revisa sus datos.',
+    'We couldn’t save the city. Check its details.',
+  ],
+  // C-REGISTRO-GERENTE (7 dic 2026).
+  [
+    'Solo el Gerente de Zona registra conductores desde aquí.',
+    'Only the Zone Manager can register drivers from here.',
+  ],
   [
     'Todavía no hay tasa del día. Intenta de nuevo en unos minutos.',
     'Today’s exchange rate isn’t available yet. Try again in a few minutes.',
@@ -176,7 +186,10 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Esa cuenta no tiene celular. El Gerente de Zona entra con su celular: agrégalo primero.',
     'That account has no phone number. Zone Managers sign in with their phone: add it first.',
   ],
-  ['Ya hay un Gerente de Zona con ese celular.', 'There’s already a Zone Manager with that phone number.'],
+  [
+    'Ya hay un Gerente de Zona con ese celular.',
+    'There’s already a Zone Manager with that phone number.',
+  ],
   [
     'Escribe el celular con su código de país (+58…, +1…).',
     'Enter the phone number with its country code (+58…, +1…).',
@@ -201,5 +214,65 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   [
     'Quien vende saldo es el Gerente de Zona: nómbralo desde su cuenta.',
     'The Zone Manager is the one who sells balance: name them from their account.',
+  ],
+  // C-PROMO-GERENTE (6 dic 2026): el saldo promocional del Gerente.
+  ['El tope por persona y por día no es válido.', 'The per-person daily limit is not valid.'],
+  ['Escribe el motivo (mínimo 10 letras).', 'Write the reason (at least 10 letters).'],
+  [
+    'Ese movimiento ya se registró con otros datos.',
+    'That entry was already recorded with different details.',
+  ],
+  [
+    'No puedes retirar más saldo promocional del que le queda sin usar.',
+    'You cannot take back more promotional balance than they have left unused.',
+  ],
+  [
+    'No encontramos a un cliente con ese dato. Revísalo con él.',
+    'We could not find a customer with that detail. Check it with them.',
+  ],
+  ['El enlace de prueba debe empezar por https://', 'The proof link must start with https://'],
+  [
+    'No puedes darte saldo promocional a ti mismo.',
+    'You cannot give promotional balance to yourself.',
+  ],
+  [
+    'En tu ciudad el saldo promocional solo se da a conductores.',
+    'In your city promotional balance can only be given to drivers.',
+  ],
+  [
+    'Esa entrega ya quedó hecha. Empieza una nueva.',
+    'That grant is already done. Start a new one.',
+  ],
+  [
+    'Busca de nuevo a la persona antes de darle saldo.',
+    'Look the person up again before giving them balance.',
+  ],
+  [
+    'No te alcanza el saldo promocional. Pide a Divoox que te cargue más.',
+    'You do not have enough promotional balance. Ask Divoox to load more.',
+  ],
+  [
+    'Esa persona ya llegó al tope de saldo promocional de hoy.',
+    "That person already reached today's promotional balance limit.",
+  ],
+  ['Escribe el teléfono o el código de la persona.', "Write the person's phone number or code."],
+  // C-GERENTE-COMPLETA-VERIFICACION
+  [
+    'Solo el Gerente de Zona ve las verificaciones.',
+    'Only the Zone Manager can see verifications.',
+  ],
+  [
+    'Solo el Gerente de Zona completa verificaciones.',
+    'Only the Zone Manager can complete verifications.',
+  ],
+  ['No llegaron las fotos.', 'The photos did not arrive.'],
+  [
+    'Marca la casilla: la persona está contigo y aceptó que tomes sus fotos para verificarla.',
+    'Check the box: the person is with you and agreed to have their photos taken to verify them.',
+  ],
+  ['Toma al menos una foto.', 'Take at least one photo.'],
+  [
+    'La identidad de esta persona ya está aprobada. Solo falta lo de su vehículo.',
+    "This person's identity is already approved. Only their vehicle is left.",
   ],
 ];

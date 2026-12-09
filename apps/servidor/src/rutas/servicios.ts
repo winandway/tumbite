@@ -18,7 +18,7 @@ import { darRegaloConductorNuevo } from '../saldoConductores';
 import { alActivarseConductor } from '../camila/bienvenida';
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
-import { cumplirPedidos } from '../pedidosReemplazo';
+import { CUMPLE_PEDIDO, cumplirPedidos, pedidosAbiertos } from '../pedidosReemplazo';
 import { esConductorOcupado } from '../operaciones';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -26,7 +26,15 @@ import { nuevoId } from '../cripto';
 import { SERVICIOS_EN_PRUEBA, SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
 import { esParticipante } from './piloto';
 import { esCuentaPrueba } from './cuentaPrueba';
-import { leerPlacaDeVehiculo } from '../verificacionIa';
+import {
+  type MiradaVehiculo,
+  type QueMuestra,
+  colorDeVehiculo,
+  esperadoDeFoto,
+  leerPlacaDeVehiculo,
+  mirarFotoVehiculo,
+  permisoIaVigente,
+} from '../verificacionIa';
 import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
@@ -44,10 +52,17 @@ import {
   serviciosQuePidenEdad,
   sincronizarEdad,
 } from '../edadYDocumento';
+import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
 import {
+  CARROCERIAS,
+  type Carroceria,
+  carroceriaRecibePasajeros,
+  carroceriaHaceCarga,
+  plazasMinimasPasajeros,
+  plazasPorDefecto,
   CATEGORIAS_CARRO,
   type CategoriaCarro,
   SERVICIOS_VIAJE,
@@ -180,7 +195,7 @@ export type Servicio = {
  * zona»), aunque estén encendidos: antes el cliente veía Envíos y al pedir le salía «todavía no
  * tiene precio en tu ciudad», con el botón de solicitar activo.
  */
-export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios']);
+export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios', 'carga']);
 
 export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[]> {
   const { results } = await db
@@ -586,7 +601,7 @@ export async function estadoDelConductor(
   const vehiculo = rep?.vehiculo_activo_id
     ? await db
         .prepare(
-          'SELECT id, tipo, estado, categoria, anio, plazas FROM vehiculos WHERE id = ? AND conductor_id = ?',
+          'SELECT id, tipo, estado, categoria, anio, plazas, carroceria FROM vehiculos WHERE id = ? AND conductor_id = ?',
         )
         .bind(rep.vehiculo_activo_id, conductorId)
         .first<{
@@ -596,6 +611,7 @@ export async function estadoDelConductor(
           categoria: string;
           anio: number | null;
           plazas: number | null;
+          carroceria: string | null;
         }>()
     : null;
   // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
@@ -670,7 +686,18 @@ export async function estadoDelConductor(
       vehiculo,
       tiposCompatibles: compat.results
         .filter((x) => x.servicio_id === s.id)
-        .map((x) => x.vehiculo_tipo),
+        .map((x) => x.vehiculo_tipo)
+        // C-CAMIONETA: un carro de carga (pick-up o camión) no lleva pasajeros en Carro.
+        .filter(
+          (t) =>
+            !(
+              s.id === 'carro' &&
+              t === 'carro' &&
+              !carroceriaRecibePasajeros(vehiculo?.carroceria)
+            ) &&
+            // C-CARGA: Carga solo con pick-up, van o camión (un auto no hace fletes).
+            !(s.id === 'carga' && t === 'carro' && !carroceriaHaceCarga(vehiculo?.carroceria)),
+        ),
       requisitosFaltantes: faltanConEdad
         .filter((f) => f.servicio_id === s.id)
         .map((f) => f.requisito),
@@ -694,7 +721,7 @@ export async function estadoDelConductor(
     const [vehs, reqs, cumplidos] = await Promise.all([
       db
         .prepare(
-          "SELECT id, tipo, marca, modelo, anio FROM vehiculos WHERE conductor_id = ? AND estado = 'aprobado'",
+          "SELECT id, tipo, marca, modelo, anio, carroceria FROM vehiculos WHERE conductor_id = ? AND estado = 'aprobado'",
         )
         .bind(conductorId)
         .all<VehiculoConductor>(),
@@ -802,7 +829,38 @@ const datosVehiculo = z.object({
   plazas: z.number().int().min(1).max(8).nullable().optional(),
   // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
   conCajon: z.boolean().optional(),
+  // C-CAMIONETA: la carrocería del carro (las apps de antes no la mandan: queda «auto»).
+  carroceria: z.enum(CARROCERIAS).optional(),
 });
+
+/**
+ * C-CAMIONETA: la carrocería que se guarda (solo un carro la tiene; lo demás queda en «auto») y sus
+ * plazas: si el conductor elige camioneta o van y no dice las plazas, nacen con las de la carrocería.
+ */
+export function carroceriaYPlazas(d: {
+  tipo: string;
+  carroceria?: Carroceria | undefined;
+  plazas?: number | null | undefined;
+}): { carroceria: Carroceria; plazas: number | null } {
+  const carroceria: Carroceria = d.tipo === 'carro' ? (d.carroceria ?? 'auto') : 'auto';
+  const plazas =
+    d.plazas ??
+    (d.tipo === 'carro' && d.carroceria && d.carroceria !== 'auto'
+      ? plazasPorDefecto(carroceria)
+      : null);
+  exigirPlazasDeLaCarroceria(carroceria, plazas);
+  return { carroceria, plazas };
+}
+
+/** C-CAMIONETA: la pick-up doble cabina tiene 4 asientos o más con el conductor (3 plazas o más). */
+export function exigirPlazasDeLaCarroceria(carroceria: Carroceria, plazas: number | null): void {
+  if (plazas != null && plazas < plazasMinimasPasajeros(carroceria))
+    throw new ErrorDatos(
+      'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
+      'plazas',
+      422,
+    );
+}
 
 /**
  * C-PAPELES-CONDUCTOR: donde la placa es nacional (Venezuela) no hay «estado que la emitió»: se
@@ -858,7 +916,7 @@ servicios.get('/conductor/vehiculos', async (c) => {
   const [{ results: vehiculos }, { results: docs }, rep] = await Promise.all([
     db
       .prepare(
-        "SELECT id, tipo, marca, modelo, anio, color, placa, placa_estado AS placaEstado, plazas, estado, motivo, categoria, acepta_menores AS aceptaMenores, lleva_menores AS llevaMenores FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado' ORDER BY creado_en",
+        "SELECT id, tipo, marca, modelo, anio, color, placa, placa_estado AS placaEstado, plazas, carroceria, estado, motivo, categoria, acepta_menores AS aceptaMenores, lleva_menores AS llevaMenores FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado' ORDER BY creado_en",
       )
       .bind(u.id)
       .all<{
@@ -873,12 +931,14 @@ servicios.get('/conductor/vehiculos', async (c) => {
         "SELECT d.id, d.vehiculo_id AS vehiculoId, d.tipo, d.estado, d.motivo, d.vence_en AS venceEn FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id WHERE v.conductor_id = ? AND d.estado != 'reemplazado'",
       )
       .bind(u.id)
-      .all<{ vehiculoId: string }>(),
+      .all<{ vehiculoId: string; tipo: string; estado: string; motivo: string }>(),
     db
       .prepare('SELECT vehiculo_activo_id AS id FROM repartidores WHERE usuario_id = ?')
       .bind(u.id)
       .first<{ id: string | null }>(),
   ]);
+  // C-PEDIDO-A-LA-VISTA: lo que el equipo pidió de nuevo sale «por corregir» en su app.
+  const pedidos = await pedidosAbiertos(db, u.id);
   // C-CARRO-CATEGORIAS: qué pide cada categoría en el país del conductor (para decírselo en su app).
   const requisitos = perfilPasajeros((await paisDelConductor(db, u.id)).pais).carro.categorias;
   return c.json({
@@ -890,10 +950,30 @@ servicios.get('/conductor/vehiculos', async (c) => {
     vehiculos: vehiculos.map((v) => ({
       ...v,
       aceptaMenores: Boolean(v.aceptaMenores),
-      documentos: docs.filter((d) => d.vehiculoId === v.id),
+      documentos: docsConPedidos(
+        docs.filter((d) => d.vehiculoId === v.id),
+        pedidos,
+      ),
     })),
   });
 });
+
+/**
+ * C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard: «al conductor debería salirle que se lo tiene que volver a
+ * enviar») — todos los países. Un documento del vehículo con un pedido abierto le llega a su app como
+ * «rechazado» con el motivo: la app ya publicada enseña «Hay que corregir» y sus botones de subir. Al
+ * subir la foto nueva el pedido se cierra solo (`cumplirPedidos`).
+ */
+export function docsConPedidos<D extends { tipo: string; estado: string; motivo: string }>(
+  docs: D[],
+  pedidos: readonly { clave: string; motivo: string }[],
+): D[] {
+  if (!pedidos.length) return docs;
+  return docs.map((d) => {
+    const p = pedidos.find((x) => (CUMPLE_PEDIDO[x.clave] ?? []).includes(d.tipo));
+    return p && d.estado !== 'pendiente' ? { ...d, estado: 'rechazado', motivo: p.motivo } : d;
+  });
+}
 
 /**
  * C-CARRO-CATEGORIAS (14 nov 2026, todos los países): la categoría de un carro (económico, Comfort o
@@ -1039,6 +1119,7 @@ export async function registrarVehiculoDeConductor(
   const donde = await paisDelConductor(db, conductorId);
   const d = conPlacaDelPais(leido.data, donde);
   exigirPlaca(d, donde.pais, idioma);
+  const cp = carroceriaYPlazas(d);
   const vivos = await db
     .prepare("SELECT COUNT(*) AS n FROM vehiculos WHERE conductor_id = ? AND estado != 'retirado'")
     .bind(conductorId)
@@ -1049,7 +1130,7 @@ export async function registrarVehiculoDeConductor(
   await conRestricciones(
     db
       .prepare(
-        'INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado, plazas, con_cajon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado, plazas, con_cajon, carroceria) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
       .bind(
         id,
@@ -1061,8 +1142,9 @@ export async function registrarVehiculoDeConductor(
         d.color,
         d.placa.toUpperCase(),
         d.placaEstado.toUpperCase(),
-        d.plazas ?? null,
+        cp.plazas,
         d.tipo === 'moto' && d.conCajon ? 1 : 0,
+        cp.carroceria,
       )
       .run(),
   );
@@ -1096,10 +1178,11 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
   const donde = await paisDelConductor(db, u.id);
   const d = conPlacaDelPais(await leerCuerpo(c, datosVehiculo), donde);
   exigirPlaca(d, donde.pais, c.req.header('x-idioma') === 'en' ? 'en' : 'es');
+  const cp = carroceriaYPlazas(d);
   await conRestricciones(
     db
       .prepare(
-        "UPDATE vehiculos SET tipo = ?, marca = ?, modelo = ?, anio = ?, color = ?, placa = ?, placa_estado = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ? AND estado IN ('registrado', 'rechazado')",
+        "UPDATE vehiculos SET tipo = ?, marca = ?, modelo = ?, anio = ?, color = ?, placa = ?, placa_estado = ?, plazas = ?, carroceria = CASE WHEN ? IS NULL THEN carroceria ELSE ? END, actualizado_en = datetime('now') WHERE id = ? AND estado IN ('registrado', 'rechazado')",
       )
       .bind(
         d.tipo,
@@ -1109,7 +1192,10 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
         d.color,
         d.placa.toUpperCase(),
         d.placaEstado.toUpperCase(),
-        d.plazas ?? null,
+        cp.plazas,
+        // Una app de antes no manda la carrocería: se conserva la que tenía (salvo que deje de ser carro).
+        d.carroceria || d.tipo !== 'carro' ? cp.carroceria : null,
+        cp.carroceria,
         v.id,
       )
       .run(),
@@ -1120,6 +1206,59 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
 });
 
 export const MAX_DOC_BYTES = 5 * 1024 * 1024;
+
+/** C-FOTO-ES-VEHICULO: veces que la IA frena una foto antes de dejarla entrar igual (en rojo). */
+export const FRENADAS_ANTES_DE_PASAR = 2;
+
+/** Lo que se le dice al conductor cuando la foto no muestra su vehículo. Pura (lleva su prueba). */
+export function avisoFotoNoEs(tipoDoc: string, tipoVehiculo: string, que: QueMuestra): string {
+  if (que === 'pantalla')
+    return 'Esa foto parece una captura o la foto de una pantalla. Tómale la foto a tu vehículo de verdad, con la cámara.';
+  if (tipoDoc === 'foto_interior')
+    return 'Esa foto no parece el interior de tu vehículo. Abre la puerta y toma los asientos y el tablero.';
+  return tipoVehiculo === 'carro'
+    ? 'Esa foto no parece un carro. Tómale la foto a tu carro entero, con la cámara.'
+    : 'Esa foto no parece una moto. Tómale la foto a tu moto entera, con la cámara.';
+}
+
+/**
+ * C-FOTO-ES-VEHICULO (7 dic 2026): la IA mira si la foto muestra el vehículo. Si con seguridad NO lo
+ * muestra, la foto no entra y el conductor sabe por qué; a la tercera entra igual, en rojo, y la decide
+ * el equipo (la IA nunca tranca a nadie). Sin IA, sin permiso, con PDF o en papeles, no pasa nada.
+ */
+async function mirarSiEsVehiculo(
+  env: Env,
+  db: Db,
+  conductorId: string,
+  v: { id: string; tipo: string },
+  tipoDoc: string,
+  bytes: Uint8Array,
+  tipo: [string, string],
+): Promise<MiradaVehiculo | null> {
+  const esperado = esperadoDeFoto(tipoDoc, v.tipo);
+  if (!esperado || tipo[1] === 'pdf') return null;
+  const mirada = await mirarFotoVehiculo(env, db, conductorId, { bytes, mime: tipo[0] }).catch(
+    () => null,
+  );
+  if (!mirada || colorDeVehiculo(esperado, mirada) !== 'rojo') return mirada;
+  const f = await db
+    .prepare(
+      `INSERT INTO vehiculo_fotos_frenadas (vehiculo_id, tipo, veces, ultima_que) VALUES (?, ?, 1, ?)
+       ON CONFLICT(vehiculo_id, tipo) DO UPDATE SET veces = veces + 1, ultima_que = excluded.ultima_que,
+         actualizado_en = datetime('now')
+       RETURNING veces`,
+    )
+    .bind(v.id, tipoDoc, mirada.que)
+    .first<{ veces: number }>();
+  if (Number(f?.veces ?? 0) <= FRENADAS_ANTES_DE_PASAR)
+    throw new ErrorDatos(
+      avisoFotoNoEs(tipoDoc, v.tipo, mirada.que),
+      'archivo',
+      422,
+      'foto_no_es_vehiculo',
+    );
+  return mirada;
+}
 
 /** C-PAPELES-POR-PAIS: los papeles que se guardan con el mismo archivo (solo con la lista encendida). */
 async function papelesQueTambien(
@@ -1185,6 +1324,8 @@ export async function subirDocumentoVehiculo(
       undefined,
       503,
     );
+  // C-FOTO-ES-VEHICULO: el frente, el lado y el interior pasan por la IA ANTES de guardarse.
+  const mirada = await mirarSiEsVehiculo(env, db, conductorId, v, tipoDoc, bytes, tipo);
   const id = nuevoId();
   // Privado: no hay ruta pública que lo sirva; solo el panel de administración lo abre.
   const clave = `vehiculos/${conductorId}/${v.id}/${id}.${tipo[1]}`;
@@ -1192,15 +1333,18 @@ export async function subirDocumentoVehiculo(
   await guardarFoto(env.BUCKET, clave, bytes, tipo[0], { conservarOriginal: 'evidencia' });
   await db
     .prepare(
-      'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, vence_en, ia_que, ia_confianza) VALUES (?, ?, ?, ?, ?, ?, ?)',
     )
-    .bind(id, v.id, tipoDoc, clave, vence)
+    .bind(id, v.id, tipoDoc, clave, vence, mirada?.que ?? '', mirada?.confianza ?? null)
     .run();
   // C-PLACA-CRUZADA (5 dic 2026): la foto de la placa y el título/registro pasan por la IA para leer
   // la matrícula; así el panel las puede cruzar. Si la IA no está o el archivo es PDF, no pasa nada:
-  // las revisa una persona como siempre.
+  // las revisa una persona como siempre. C-PLACA-CON-PERMISO: solo con el permiso de la IA vigente.
   if ((tipoDoc === 'foto_placa' || tipoDoc === 'registro') && tipo[1] !== 'pdf') {
-    const lectura = await leerPlacaDeVehiculo(env, db, { bytes, mime: tipo[0] }).catch(() => null);
+    const lectura = await leerPlacaDeVehiculo(env, db, conductorId, {
+      bytes,
+      mime: tipo[0],
+    }).catch(() => null);
     if (lectura)
       await db
         .prepare(
@@ -1454,7 +1598,7 @@ export async function activarVehiculoAprobadoSolo(
  * en uso ya permite sin un segundo registro: hoy Envíos (con Moto o Carro, según su vehículo). Un
  * conductor de Tucaní con la moto aprobada no recibió un envío porque solo tenía encendido «moto».
  */
-export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios'] as const;
+export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios', 'carga'] as const;
 
 /**
  * Deja encendidos (preferencia activa) los `candidatos` que el conductor puede activar YA con la
@@ -2070,6 +2214,53 @@ servicios.put('/admin/vehiculos/:id/datos', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * C-CAMIONETA (6 dic 2026, todos los países): el equipo corrige la carrocería y las plazas de un carro
+ * desde la ficha del vehículo (por ejemplo, una camioneta que se registró como auto porque la opción no
+ * existía). No toca el estado ni la aprobación; queda en la auditoría quién, cuándo, antes y después.
+ */
+servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      carroceria: z.enum(CARROCERIAS),
+      plazas: z.number().int().min(1).max(8),
+      motivo: z.string().trim().max(200).default(''),
+    }),
+  );
+  const v = await db
+    .prepare('SELECT id, tipo, carroceria, plazas, estado FROM vehiculos WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{
+      id: string;
+      tipo: string;
+      carroceria: string;
+      plazas: number | null;
+      estado: string;
+    }>();
+  if (!v) throw new ErrorDatos('No encontramos ese vehículo.', undefined, 404);
+  if (v.tipo !== 'carro')
+    throw new ErrorDatos('Solo un carro tiene carrocería.', 'carroceria', 422);
+  exigirPlazasDeLaCarroceria(d.carroceria, d.plazas);
+  await db
+    .prepare(
+      "UPDATE vehiculos SET carroceria = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ?",
+    )
+    .bind(d.carroceria, d.plazas, v.id)
+    .run();
+  await auditar(
+    db,
+    admin.id,
+    'vehiculo.carroceria',
+    `vehiculo:${v.id}`,
+    { carroceria: v.carroceria, plazas: v.plazas, estado: v.estado },
+    d,
+  );
+  return c.json({ carroceria: d.carroceria, plazas: d.plazas });
+});
+
 /** Las fotos y papeles que el equipo sube desde la ficha (los mismos tipos de Driver). */
 const FOTOS_EQUIPO = z.enum(['foto_frente', 'foto_lado', 'foto_placa', 'registro', 'seguro']);
 
@@ -2326,6 +2517,16 @@ export async function decidirVehiculo(
     ).catch((e: unknown) => console.error('vehículos: encender los servicios del vehículo', e));
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
   if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, antes.conductor_id);
+  // C-PANICO-ANTES-DE-ACTIVAR: aprobar nunca se frena; si su zona quedó sin responsable de pánico, se
+  // copia el de la ciudad más cercana del mismo país (la ficha lo avisaba antes y pide confirmarlo).
+  if (d.estado === 'aprobado') {
+    const ficha = await db
+      .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+      .bind(antes.conductor_id)
+      .first<{ zona_id: string }>()
+      .catch(() => null);
+    if (ficha?.zona_id) await heredarResponsablesPanico(db, ficha.zona_id);
+  }
   // C-PLAZO-SIN-TITULO: dentro del plazo ya pudo quedar en uso estando en revisión; «activo» dice si
   // quedó en uso, no si lo puso esta llamada.
   const enUso =
@@ -2904,7 +3105,7 @@ export async function saludTarifas(
  * Los servicios «al momento» (Richard, 16 nov 2026): se conectan varios a la vez mientras espera;
  * al aceptar uno, los demás quedan en pausa solos. Divoox Flex va aparte: es exclusivo.
  */
-export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'moto', 'carro'] as const;
+export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'moto', 'carro', 'carga'] as const;
 const AL_MOMENTO = new Set<string>(SERVICIOS_AL_MOMENTO);
 export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, ?)
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;
@@ -2935,10 +3136,20 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   const d = await db
-    .prepare('SELECT tipo, clave FROM vehiculo_documentos WHERE id = ? AND vehiculo_id = ?')
+    .prepare(
+      `SELECT d.tipo, d.clave, v.conductor_id AS conductorId FROM vehiculo_documentos d
+         JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.id = ? AND d.vehiculo_id = ?`,
+    )
     .bind(c.req.param('doc'), c.req.param('id'))
-    .first<{ tipo: string; clave: string }>();
+    .first<{ tipo: string; clave: string; conductorId: string }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
+  // C-PLACA-CON-PERMISO: el equipo tampoco la manda a la IA si el conductor no dio el permiso.
+  if (!(await permisoIaVigente(db, d.conductorId)))
+    throw new ErrorDatos(
+      'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
+      undefined,
+      409,
+    );
   if (d.tipo !== 'foto_placa' && d.tipo !== 'registro')
     throw new ErrorDatos(
       'La placa solo se lee en la foto de la placa o en el registro.',
@@ -2948,7 +3159,7 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   const obj = await c.env.BUCKET?.get(d.clave);
   if (!obj) throw new ErrorDatos('No encontramos el archivo.', undefined, 404);
   const bytes = new Uint8Array(await obj.arrayBuffer());
-  const lectura = await leerPlacaDeVehiculo(c.env, db, {
+  const lectura = await leerPlacaDeVehiculo(c.env, db, d.conductorId, {
     bytes,
     mime: obj.httpMetadata?.contentType ?? 'image/jpeg',
   });

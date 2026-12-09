@@ -9,7 +9,15 @@ import { sinIdioma } from './rutaIdioma';
  * dirección privada (App quita el «/es» y PanelApp salta con llevaABaseAdmin). Comprobado en ROJO: con
  * la lista vieja (sin agents, zones, moto, cities ni zone-managers) estas direcciones no saltaban.
  */
-const ENLACES = ['zones', 'moto', 'cities', 'verifications', 'agents', 'zone-managers'];
+const ENLACES = [
+  'zones',
+  'moto',
+  'cities',
+  'verifications',
+  'agents',
+  'zone-managers',
+  'contracts',
+];
 
 describe('C-CAMILA-ENLACES-RICHARD · los enlaces cortos en los dos idiomas', () => {
   it('todos los enlaces de Camila están en la lista de direcciones cortas', () => {

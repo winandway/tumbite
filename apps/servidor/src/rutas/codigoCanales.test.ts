@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
-import { olvidarErrorWhatsapp, olvidarNumeroComprobado } from '../whatsapp';
+import {
+  averiaEnEntregas,
+  fallaDelDestinatario,
+  olvidarErrorWhatsapp,
+  olvidarNumeroComprobado,
+} from '../whatsapp';
 import { respaldosPendientes } from '../telefonoVuelta';
 import { createHmac } from 'node:crypto';
 
@@ -370,7 +375,13 @@ describe('C-WHATSAPP-ENTREGA · WhatsApp se da por bueno solo con «delivered»;
     META_APP_SECRET: SECRETO,
     META_WHATSAPP_VERIFY_TOKEN: VERIFICAR,
   };
-  const aviso = (m: Mundo, estado: string, id = 'wamid.prueba', firma?: string) => {
+  const aviso = (
+    m: Mundo,
+    estado: string,
+    id = 'wamid.prueba',
+    firma?: string,
+    error: { code: number; title: string } = { code: 131026, title: 'Message undeliverable' },
+  ) => {
     const cuerpo = JSON.stringify({
       object: 'whatsapp_business_account',
       entry: [
@@ -383,9 +394,7 @@ describe('C-WHATSAPP-ENTREGA · WhatsApp se da por bueno solo con «delivered»;
                   {
                     id,
                     status: estado,
-                    ...(estado === 'failed'
-                      ? { errors: [{ code: 131026, title: 'Message undeliverable' }] }
-                      : {}),
+                    ...(estado === 'failed' ? { errors: [error] } : {}),
                   },
                 ],
               },
@@ -464,12 +473,16 @@ describe('C-WHATSAPP-ENTREGA · WhatsApp se da por bueno solo con «delivered»;
     expect(enviados.map((e) => e.canal)).toEqual(['whatsapp_meta']);
   });
 
-  it('«failed»: el código sale por SMS al momento, y el siguiente va directo por SMS', async () => {
+  // C-WHATSAPP-AVERIA-REAL: un «failed» del lado de Meta o nuestro (aquí, la plantilla no existe).
+  const PLANTILLA_NO_EXISTE = { code: 132001, title: 'Template does not exist' };
+  it('«failed» del canal: el código sale por SMS al momento, y el siguiente va directo por SMS', async () => {
     const enviados = simular();
     const m = mundo(CON_AVISO);
     const cli = await registrar(m, '+13055550233');
     await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
-    expect((await aviso(m, 'failed')).status).toBe(200);
+    expect((await aviso(m, 'failed', 'wamid.prueba', undefined, PLANTILLA_NO_EXISTE)).status).toBe(
+      200,
+    );
     expect(enviados.map((e) => e.canal)).toEqual(['whatsapp_meta', 'sms_twilio']);
     const p = await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token);
     expect(p.datos.puerta.canal).toBe('sms');
@@ -514,5 +527,95 @@ describe('C-WHATSAPP-ENTREGA · WhatsApp se da por bueno solo con «delivered»;
     const p = await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token);
     expect(p.datos.puerta.canal).toBe('sms');
     expect(enviados.map((e) => e.canal)).toEqual(['whatsapp_meta', 'sms_twilio']);
+  });
+
+  it('C-WHATSAPP-AVERIA-REAL: un número sin WhatsApp (131026) no es avería: su código va por SMS y los demás siguen por WhatsApp', async () => {
+    const enviados = simular();
+    const m = mundo(CON_AVISO);
+    const cli = await registrar(m, '+13055550237');
+    await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
+    expect((await aviso(m, 'failed')).status).toBe(200);
+    // A esa persona le llega el mismo código por SMS enseguida.
+    expect(enviados.map((e) => e.canal)).toEqual(['whatsapp_meta', 'sms_twilio']);
+    // La salud sigue en verde y la cuenta siguiente recibe por WhatsApp.
+    expect((await m.llamar('GET', '/datos/salud')).datos.piezas.whatsapp).not.toBe('error');
+    const otro = await registrar(m, '+13055550238');
+    expect(
+      (await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, otro.token)).datos.canal,
+    ).toBe('whatsapp');
+  });
+
+  it('C-WHATSAPP-AVERIA-REAL: un «sent» viejo sin «delivered» (celular sin conexión) no es avería', async () => {
+    simular();
+    const m = mundo(CON_AVISO);
+    const cli = await registrar(m, '+13055550239');
+    await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
+    expect((await aviso(m, 'sent')).status).toBe(200);
+    await envejecer(m, 60);
+    expect((await m.llamar('GET', '/datos/salud')).datos.piezas.whatsapp).not.toBe('error');
+    const otro = await registrar(m, '+13055550240');
+    expect(
+      (await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, otro.token)).datos.canal,
+    ).toBe('whatsapp');
+  });
+
+  it('C-WHATSAPP-AVERIA-REAL: tres personas distintas seguidas sin recibir sí es avería (por ejemplo, el webhook caído)', async () => {
+    simular();
+    const m = mundo(CON_AVISO);
+    for (const tel of ['+13055550241', '+13055550242', '+13055550243']) {
+      const cli = await registrar(m, tel);
+      await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
+    }
+    await envejecer(m, 60);
+    expect((await m.llamar('GET', '/datos/salud')).datos.piezas.whatsapp).toBe('error');
+  });
+});
+
+describe('C-WHATSAPP-AVERIA-REAL · la regla de avería, fila por fila', () => {
+  const f = (estado: string, entrega: string | null, quien: string, viejo = 1, error = '') => ({
+    estado,
+    entrega,
+    entrega_error: error || null,
+    quien,
+    viejo,
+  });
+  it('fallos del destinatario y «sent» viejos solo cuentan con tres personas distintas seguidas', () => {
+    expect(averiaEnEntregas([f('enviado', 'failed', 'a', 1, '131026 Message undeliverable')])).toBe(
+      false,
+    );
+    expect(averiaEnEntregas([f('enviado', 'sent', 'a'), f('enviado', 'sent', 'a')])).toBe(false);
+    expect(
+      averiaEnEntregas([
+        f('enviado', 'sent', 'a'),
+        f('enviado', null, 'b'),
+        f('enviado', 'failed', 'c', 1, '131050 x'),
+      ]),
+    ).toBe(true);
+    // Una entrega vista más nueva corta la racha.
+    expect(
+      averiaEnEntregas([
+        f('enviado', 'sent', 'a'),
+        f('enviado', 'delivered', 'b'),
+        f('enviado', 'sent', 'c'),
+        f('enviado', 'sent', 'd'),
+      ]),
+    ).toBe(false);
+    // Lo que todavía está en su espera no cuenta.
+    expect(
+      averiaEnEntregas([
+        f('enviado', null, 'a', 0),
+        f('enviado', null, 'b', 0),
+        f('enviado', null, 'c', 0),
+      ]),
+    ).toBe(false);
+  });
+  it('un error del canal (envío rechazado o un código que no es del destinatario) es avería enseguida', () => {
+    expect(averiaEnEntregas([f('error', null, 'a')])).toBe(true);
+    expect(
+      averiaEnEntregas([f('enviado', 'failed', 'a', 1, '132001 Template does not exist')]),
+    ).toBe(true);
+    expect(averiaEnEntregas([f('enviado', 'failed', 'a', 1, '')])).toBe(true);
+    expect(fallaDelDestinatario('131026 Message undeliverable')).toBe(true);
+    expect(fallaDelDestinatario('131000 Something went wrong')).toBe(false);
   });
 });

@@ -2291,6 +2291,34 @@ button {
   grid-template-columns: 1fr;
   gap: 10px;
 }
+/* C-GUIA-GERENTE: el índice de un manual, con cada parte numerada. */
+.docs-indice {
+  list-style: none;
+  counter-reset: parte;
+  padding: 0;
+  margin: 16px 0 24px;
+  display: grid;
+  gap: 10px;
+}
+.docs-indice > li {
+  counter-increment: parte;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.docs-indice > li::before {
+  content: counter(parte);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-top: 12px;
+  border-radius: 50%;
+  background: var(--secundario);
+  color: #fff;
+  font-weight: 700;
+}
 .docs-tarjeta {
   display: flex;
   flex-direction: column;
@@ -3414,6 +3442,35 @@ button {
 .ticket-abierto {
   background: #fff1ee;
   color: #b42200;
+}
+/* C-VIAJE-TERCERO: el código, la foto y la seguridad en el enlace de la persona sin app. */
+.viaje-codigo {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: center;
+}
+.viaje-codigo-cifras {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  color: #101010;
+}
+.viaje-foto-conductor {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #2a2a2a;
+}
+.boton.boton-peligro {
+  background: #c20a1a;
+  color: #fff;
+  min-height: 48px;
 }
 .ticket-hilo {
   list-style: none;
@@ -9630,4 +9687,477 @@ body.modo-tableta .cabecera {
     flex-basis: auto;
     width: 100%;
   }
+}
+
+/* C-GASTOS-META-OFICIAL: lo que dice Meta al lado de lo anotado. */
+.gastos-meta-oficial {
+  border-top: 1px solid #e4e4e4;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.gastos-meta-oficial h3 {
+  margin: 0 0 6px;
+}
+.gastos-aviso {
+  border: 1px solid #c20a1a;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #8a0712;
+  background: #fff5f5;
+}
+.gastos-coincide {
+  color: #1b7a3a;
+}
+/* C-OPERACION-CIUDAD: la operación de una ciudad (títulos de bloque, avisos y contacto). */
+.operacion-ciudad .operacion-subtitulo {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+.operacion-ciudad .aviso-no-elegibles p {
+  margin: 6px 0 10px;
+  font-weight: 400;
+}
+.operacion-celda {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.operacion-contacto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* C-CONTRATO-FIRMA (6 dic 2026): la página privada donde el Gerente de Zona lee y firma su contrato. */
+.contrato {
+  max-width: 820px;
+}
+.contrato-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #666b73;
+}
+.contrato-para {
+  margin: 4px 0 16px;
+  font-weight: 600;
+  color: #101010;
+}
+.contrato-nota,
+.contrato-leer {
+  color: #666b73;
+  margin: 0 0 12px;
+}
+.contrato-texto {
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(16, 16, 16, 0.06);
+  padding: 24px 28px;
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.contrato-texto h1 {
+  font-size: 1.35rem;
+  margin: 0 0 16px;
+}
+.contrato-texto h2 {
+  font-size: 1.02rem;
+  color: #101010;
+  margin: 20px 0 6px;
+}
+.contrato-texto p {
+  margin: 0 0 10px;
+}
+.contrato-texto .contrato-huella {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 20px;
+  font-size: 0.78rem;
+  color: #666b73;
+}
+.contrato-huella code {
+  font-size: 0.75rem;
+  word-break: break-all;
+  color: #101010;
+}
+.contrato-form {
+  margin-top: 28px;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(16, 16, 16, 0.06);
+  padding: 24px 28px;
+}
+.contrato-form h2 {
+  margin: 0 0 4px;
+}
+.contrato-ayuda {
+  display: block;
+  color: #666b73;
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+}
+.contrato-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.contrato-firma {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.contrato-lienzo {
+  width: 100%;
+  height: 180px;
+  border: 1px dashed #666b73;
+  border-radius: 10px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+.contrato-lienzo[aria-invalid='true'] {
+  border: 1px solid #c4001d;
+}
+.contrato-lienzo:focus-visible {
+  outline: 2px solid var(--primario);
+}
+.contrato-boton-borde {
+  display: inline-block;
+  align-self: flex-start;
+  background: #fff;
+  color: #101010;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.contrato-boton-borde:hover {
+  background: #f4f4f5;
+}
+.contrato-acepta label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 500;
+}
+.contrato-acepta input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 2px;
+}
+.contrato-listo {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 1px solid #1e7d32;
+  background: #eef8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin: 0 0 20px;
+  color: #1e7d32;
+}
+.contrato-listo h2 {
+  margin: 0 0 4px;
+  color: #1e7d32;
+}
+.contrato-listo p {
+  color: #101010;
+  margin: 0 0 12px;
+}
+.contrato-mano {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.contrato-mano p {
+  margin: 0;
+  color: #666b73;
+}
+.contrato-privado {
+  font-size: 0.8rem;
+  color: #666b73;
+  margin-top: 16px;
+}
+@media (max-width: 600px) {
+  .contrato-texto,
+  .contrato-form {
+    padding: 18px 16px;
+  }
+  .contrato-texto {
+    max-height: 60vh;
+  }
+  .contrato-dos {
+    grid-template-columns: 1fr;
+  }
+  .contrato-boton-borde {
+    align-self: stretch;
+    text-align: center;
+  }
+}
+
+/* C-CONTRATO-FIRMA (6 dic 2026): la sección «Contratos» del superadmin. */
+.contratos-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.contratos-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.contratos h3 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+}
+.contratos-vista {
+  position: sticky;
+  top: 12px;
+}
+.contratos-texto {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px 20px;
+  max-height: 78vh;
+  overflow-y: auto;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.contratos-texto h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+.contratos-texto h4 {
+  margin: 14px 0 4px;
+  font-size: 0.92rem;
+}
+.contratos-texto p {
+  margin: 0 0 8px;
+}
+.contratos-enlace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border: 1px solid #1e7d32;
+  background: #eef8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+}
+.contratos-enlace span {
+  font-weight: 700;
+  color: #1e7d32;
+}
+.contratos-enlace code,
+.contratos-huella code {
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+.contratos-detalle {
+  margin-top: 20px;
+}
+.contratos-detalle-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.contratos-detalle-cabecera .tres-puntos {
+  margin-left: auto;
+}
+.contratos-detalle-cabecera h2 {
+  margin: 0;
+}
+.contratos-estado {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid #d6d6d6;
+  color: #666b73;
+  background: #fff;
+}
+.contratos-estado-visto {
+  color: #101010;
+  border-color: #101010;
+}
+.contratos-estado-firmado {
+  color: #1e7d32;
+  border-color: #1e7d32;
+  background: #eef8f0;
+}
+.contratos-estado-contrafirmado {
+  color: #fff;
+  border-color: #1e7d32;
+  background: #1e7d32;
+}
+.contratos-estado-alterado {
+  color: #fff;
+  border-color: #c4001d;
+  background: #c4001d;
+}
+.contratos-datos {
+  margin: 12px 0;
+  font-size: 0.88rem;
+}
+.contratos-datos dt {
+  font-weight: 700;
+  margin-top: 8px;
+}
+.contratos-datos dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.contratos-huella {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: #666b73;
+}
+.contratos-escaneo {
+  margin: 12px 0;
+}
+.contratos-archivo {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.contratos-archivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.contratos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.contratos-lista .lista-texto {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .contratos-dos {
+    grid-template-columns: 1fr;
+  }
+  .contratos-vista {
+    position: static;
+  }
+}
+
+/* C-CONTRATO-FIRMA (6 dic 2026): las tablas de ejemplos de ganancia del contrato. */
+.contrato-tabla {
+  overflow-x: auto;
+  margin: 4px 0 14px;
+  border: 1px solid #d9dbe0;
+  border-radius: 10px;
+}
+.contrato-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.contrato-tabla th,
+.contrato-tabla td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #ececef;
+}
+.contrato-tabla thead th {
+  background: #f6f6f7;
+  color: #101010;
+  font-weight: 600;
+}
+.contrato-tabla tbody th {
+  font-weight: 400;
+  color: #101010;
+}
+.contrato-tabla td {
+  min-width: 7.5em;
+  text-align: right;
+}
+.contrato-tabla thead th:not(:first-child) {
+  text-align: right;
+}
+.contrato-tabla tbody tr:last-child th,
+.contrato-tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* C-RETIRO-PAGO-MOVIL: los retiros que pagan los Gerentes de Zona (superadmin). */
+.super-rpm-tarjetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+.super-rpm-cifra {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 16px;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.super-rpm-cifra span {
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.super-rpm-cifra strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.super-rpm-cifra.peligro strong {
+  color: #c4001d;
+}
+.super-rpm-filtro {
+  max-width: 240px;
+}
+.tabla tr.super-rpm-atrasado td {
+  background: #fdecee;
+}
+.tabla tr.super-rpm-atrasado td.peligro {
+  color: #c4001d;
+  font-weight: 700;
+}
+.super-rpm-captura {
+  display: block;
+  max-width: 320px;
+  max-height: 480px;
+  object-fit: contain;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+.super-rpm-anular {
+  display: grid;
+  gap: 6px;
+  min-width: 14rem;
 }

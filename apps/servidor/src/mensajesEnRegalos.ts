@@ -3,6 +3,11 @@
  * MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_REGALOS: [string, string][] = [
+  // C-FIN-BONO-12DIC
+  [
+    'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
+    'The welcome gift ended on December 12, 2026: this account no longer receives it.',
+  ],
   [
     'No puedes tomar un viaje con regalo de Divoox pedido desde tu propia cuenta o tu propio teléfono.',
     'You can’t take a trip with a Divoox gift that was requested from your own account or phone.',
@@ -110,6 +115,7 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'The budget cannot be lower than what was already given.',
   ],
   ['No tienes regalos por pasar a tu saldo.', 'You have no gifts to move to your balance.'],
+  ['Revisa las fechas y los números de la promoción.', 'Check the promotion dates and numbers.'],
   // C-REFERIDOS-EQUIPOS (17 nov 2026)
   [
     'El premio tiene que ser menor que lo que deja el invitado en comisiones.',

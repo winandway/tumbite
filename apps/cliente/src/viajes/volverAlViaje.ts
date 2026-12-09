@@ -11,6 +11,9 @@ export function rutaAlAbrir(
 ): { pathname: '/ride'; params: { servicio: string } } | null {
   const v = viajes.find((x) => x && EN_CURSO.has(x.estado));
   if (!v) return null;
-  const servicio = v.servicio === 'carro' || v.servicio === 'envios' ? v.servicio : 'moto';
+  const servicio =
+    v.servicio === 'carro' || v.servicio === 'envios' || v.servicio === 'carga'
+      ? v.servicio
+      : 'moto';
   return { pathname: '/ride', params: { servicio } };
 }

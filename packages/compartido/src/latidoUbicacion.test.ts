@@ -68,10 +68,14 @@ describe('C-LATIDO-UBICACION: la hora real de la lectura', () => {
   it('la app pide una lectura nueva en el latido y manda las dos horas en cada envío', () => {
     const inicio = readFileSync(join(raiz, 'apps/repartidor/src/Inicio.tsx'), 'utf8');
     const fondo = readFileSync(join(raiz, 'apps/repartidor/src/ubicacionFondo.ts'), 'utf8');
-    expect(inicio).toContain("'/datos/repartidor/ubicacion', paraEnviarUbicacion(cuerpo)");
+    // C-UN-VIAJE-UN-CONDUCTOR: la pantalla abierta manda por la misma cola que la tarea de fondo.
+    expect(inicio).toContain('enviarUbicacionConCola(cuerpo, modoGps, true)');
     const latido = inicio.slice(inicio.indexOf('const latido = setInterval'));
     expect(latido.slice(0, 600)).toContain('await ubicacionConLimite()');
-    expect(fondo).toContain('JSON.stringify(paraEnviarUbicacion(cuerpo))');
+    expect(fondo).toContain('...paraEnviarUbicacion(cuerpo),');
+    expect(readFileSync(join(raiz, 'packages/compartido/src/colaPuntosGps.ts'), 'utf8')).toContain(
+      'paraEnviarUbicacion(',
+    );
   });
 });
 

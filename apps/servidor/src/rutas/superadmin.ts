@@ -1,8 +1,9 @@
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
+import { SQL_SIN_VERIFICAR } from '../verificarCelularEnlace';
 import { cargoDeUsuario, esGerenteSql } from '../gerentesZona';
 import { exigirCorreoQueRecibe } from '../dominioCorreo';
 import { leerLugar, lugarDeFila } from '../lugarEspera';
-import { lugarEscrito } from '@tumbite/compartido';
+import { esServicioMonitoreo, lugarEscrito } from '@tumbite/compartido';
 import { avisarPasoComida } from '../avisosComida';
 import { rutaSinIds } from '../errores';
 import { type ClaveFalta, type Falta, queTeFalta } from '../queTeFalta';
@@ -34,7 +35,7 @@ import type { Env } from '../env';
 import { anotarEvento, cancelarConReembolso } from '../manager';
 import { soltarPedido } from './operacion';
 import { parametrosLista } from './buscadorInterno';
-import { contadoresMonitoreo, listarMonitoreo } from '../monitoreo';
+import { contadoresMonitoreo, listarMonitoreo, resumenCierresViajes } from '../monitoreo';
 import { fichaPedido } from '../fichaOperacion';
 import { conDetenidos } from '../llegadaEstimada';
 import { conciliar } from '../conciliacion';
@@ -499,6 +500,8 @@ superadmin.get('/admin/repartidores', async (c) => {
     filtros.push(
       'NOT EXISTS (SELECT 1 FROM miembros_equipo me WHERE me.usuario_id = u.id) AND NOT EXISTS (SELECT 1 FROM equipos el WHERE el.lider_id = u.id AND el.activo = 1)',
     );
+  // C-CODIGO-LLEGA: «Celular sin verificar» (la misma condición del contador y del envío a todos).
+  if (c.req.query('celular') === 'sin_verificar') filtros.push(`(${SQL_SIN_VERIFICAR})`);
   const lugarQ = (c.req.query('lugarId') ?? '').trim();
   if (/^[a-z]{2,4}:[A-Za-z0-9_-]{1,24}$/.test(lugarQ)) {
     filtros.push('u.lugar_id = ?');
@@ -819,7 +822,7 @@ superadmin.get('/admin/repartidores/:id', async (c) => {
         await db
           .prepare(
             `SELECT v.id, v.tipo, v.marca, v.modelo, v.anio, v.color, v.placa, v.placa_estado AS placaEstado,
-                    v.estado, v.motivo, (r.vehiculo_activo_id = v.id) AS activo
+                    v.plazas, v.carroceria, v.estado, v.motivo, (r.vehiculo_activo_id = v.id) AS activo
                FROM vehiculos v LEFT JOIN repartidores r ON r.usuario_id = v.conductor_id
               WHERE v.conductor_id = ? AND v.estado != 'retirado' ORDER BY v.creado_en`,
           )
@@ -937,6 +940,8 @@ superadmin.get('/admin/clientes', async (c) => {
   const valores: unknown[] = [];
   const cuentas = sqlFiltroCuentas(c.req.query('cuentas'));
   if (cuentas) filtros.push(cuentas);
+  // C-CODIGO-LLEGA: «Celular sin verificar» (la misma condición del contador y del envío a todos).
+  if (c.req.query('celular') === 'sin_verificar') filtros.push(`(${SQL_SIN_VERIFICAR})`);
   if (zona) {
     filtros.push('u.zona_id = ?');
     valores.push(zona);
@@ -1138,6 +1143,24 @@ superadmin.get('/admin/pedidos/contadores', async (c) => {
   return c.json(
     await contadoresMonitoreo(base(c), (c.req.query('zona') ?? '').slice(0, 60), {
       alcance: alcancePedidos(c),
+      dentroViaje: await alcanceViajes(c),
+    }),
+  );
+});
+
+/**
+ * C-CIERRES-A-LA-VISTA (7 dic 2026): qué pasó con los viajes de los últimos días (completados, quién
+ * canceló y en qué momento, sin conductor, «no se presentó») para la ciudad y el servicio elegidos.
+ */
+superadmin.get('/admin/pedidos/cierres', async (c) => {
+  exigir(c, 'admin');
+  const dias = Number(c.req.query('dias') ?? 7);
+  const servicio = c.req.query('servicio') ?? 'todos';
+  return c.json(
+    await resumenCierresViajes(base(c), {
+      zona: (c.req.query('zona') ?? '').slice(0, 60),
+      dias: [1, 7, 30].includes(dias) ? dias : 7,
+      servicio: esServicioMonitoreo(servicio) ? servicio : 'todos',
       dentroViaje: await alcanceViajes(c),
     }),
   );

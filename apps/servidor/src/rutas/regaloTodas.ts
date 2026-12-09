@@ -10,6 +10,8 @@ import {
   leerRegaloTodas,
   regaloDeCuenta,
 } from '../regaloTodas';
+import { entregarCampana } from '../cuposCampana';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 
 /** C-REGALO-TODAS (1 dic 2026): la tarjeta regalo de la cuenta y el interruptor del equipo. */
 export const regaloTodas = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -18,7 +20,10 @@ export const regaloTodas = new Hono<{ Bindings: Env; Variables: Variables }>();
 regaloTodas.get('/cuentas/yo/regalo', async (c) => {
   const u = exigir(c);
   c.header('cache-control', 'private, no-store');
-  return c.json({ regalo: await regaloDeCuenta(c.env, base(c), u.id) });
+  // C-CUPOS-REGALO-ZONA: el de campaña de su zona, si le toca (el general va primero, adentro).
+  await entregarCampana(c.env, base(c), u.id);
+  const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
+  return c.json({ regalo: await regaloDeCuenta(c.env, base(c), u.id, idioma) });
 });
 
 regaloTodas.get('/admin/regalo-todas', async (c) => {

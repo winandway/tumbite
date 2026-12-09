@@ -15,12 +15,14 @@ describe('permisos explicados antes de pedirlos', () => {
     expect(layout).toContain('explicarPermisos');
     expect(layout).toContain('<PantallaPermisos');
     const sesion = leer('packages', 'movil', 'src', 'sesion.tsx');
-    expect(sesion).toContain(
-      // C-AVISOS-IDIOMA: el idioma de la app va al final; la espera de los permisos no cambia.
-      'useAvisosCelular(api, usuario, !explicarPermisos || permisosVistos === true, idioma)',
+    // C-AVISOS-IDIOMA: el idioma de la app va al final; la espera de los permisos no cambia.
+    // C-AVISOS-PARA-TODOS (6 dic 2026): la sesión guarda lo que devuelve (el permiso, para la tarjeta).
+    expect(sesion.replace(/\s+/g, ' ')).toContain(
+      'useAvisosCelular( api, usuario, !explicarPermisos || permisosVistos === true, idioma, )',
     );
+    // La ventana del sistema sale sola solo con `preguntar` (después de la pantalla que explica).
     const avisos = leer('packages', 'movil', 'src', 'avisos.ts');
-    expect(avisos).toContain('if (!permiso.granted && !preguntar) return;');
+    expect(avisos).toContain("modo === 'abrir' && debePreguntarSolo(leido, preguntar)");
   });
   // Tercera auditoría de tiendas (18 nov 2026, ubicación en segundo plano de Google Play): la
   // primera pantalla pide la ubicación, y después de darla ya no sale la otra explicación. Por eso

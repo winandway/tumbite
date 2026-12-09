@@ -1244,7 +1244,8 @@ export async function anotarAvisoFalta(db: D1Database, aviso: AvisoMeta): Promis
         await db
           .prepare(
             `UPDATE rezagados_mensajes SET estado = ?1 WHERE canal = 'whatsapp' AND referencia = ?2
-               AND estado <> ?1 AND estado <> 'fallido'`,
+               AND estado <> ?1 AND estado <> 'fallido'
+               AND NOT (?1 = 'fallido' AND estado IN ('entregado', 'leido'))`,
           )
           .bind(estado, s.id)
           .run();

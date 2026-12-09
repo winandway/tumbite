@@ -1,5 +1,6 @@
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
+import type { Context } from 'hono';
 import { z } from 'zod';
 import {
   VERSION_TERMINOS,
@@ -12,6 +13,7 @@ import {
 import { accesoDe, dentroDelAlcance } from '../accesoInterno';
 import { barraActivacion } from '../activacion';
 import { asignarCiudadElegida } from '../ciudadConductor';
+import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { hashClave, nuevoId, nuevoToken } from '../cripto';
 import { TelefonoInvalido, telefonoParaGuardar } from '../cuentaPais';
 import { sentenciaTerminosPapel } from '../cuentaUnica';
@@ -69,6 +71,17 @@ export function textoAvisoAltaEquipo(nombre: string, celular: string, idioma: 'e
   return idioma === 'en'
     ? `Hi ${primero} 👋 You are now on Divoox Driver and your account is active.\n\n1. Install Divoox Driver from Google Play.\n2. Tap «Sign in with my phone» (or «Forgot your password?») and enter ${celular}.\n3. Type the code we send you on WhatsApp. If you went through «Forgot your password?», create your password and the screen shows you what to type to sign in.\n\nThen swipe to go online.`
     : `Hola ${primero} 👋 Ya estás en Divoox Driver y tu cuenta está activa.\n\n1. Instala Divoox Driver desde Google Play.\n2. Toca «Entrar con mi celular» (o «¿Olvidaste tu contraseña?») y escribe ${celular}.\n3. Escribe el código que te llega por WhatsApp. Si entraste por «¿Olvidaste tu contraseña?», crea tu contraseña y la pantalla te dice qué escribir para entrar.\n\nDespués desliza para conectarte.`;
+}
+
+/**
+ * C-REGISTRO-GERENTE: lo que el Gerente le manda a quien acaba de registrar. Su cuenta queda en
+ * revisión del equipo de Divoox: nunca se le dice «activa» antes de tiempo.
+ */
+export function textoAvisoRegistroGerente(nombre: string, celular: string, idioma: 'es' | 'en') {
+  const primero = nombre.trim().split(/\s+/)[0] ?? nombre;
+  return idioma === 'en'
+    ? `Hi ${primero} 👋 You are now registered on Divoox Driver and you are on my team.\n\n1. Install Divoox Driver from Google Play.\n2. Tap «Sign in with my phone» and enter ${celular}.\n3. Type the code we send you on WhatsApp.\n\nThe Divoox team reviews your details and lets you know on WhatsApp as soon as your account is active. Then swipe to go online.`
+    : `Hola ${primero} 👋 Ya quedaste registrado en Divoox Driver y estás en mi equipo.\n\n1. Instala Divoox Driver desde Google Play.\n2. Toca «Entrar con mi celular» y escribe ${celular}.\n3. Escribe el código que te llega por WhatsApp.\n\nEl equipo de Divoox revisa tus datos y te avisa por WhatsApp apenas tu cuenta quede activa. Después desliza para conectarte.`;
 }
 
 const FOTOS_OBLIGATORIAS = ['doc_frente', 'cara', 'moto_frente', 'moto_placa', 'registro'] as const;
@@ -168,8 +181,27 @@ export async function cuentaConCelular(db: D1Database, canonico: string) {
     .first<{ id: string; nombre: string; rol: string }>();
 }
 
-altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
-  const admin = exigir(c, 'admin');
+type CtxAlta = Context<{ Bindings: Env; Variables: Variables }>;
+
+/**
+ * C-REGISTRO-GERENTE (7 dic 2026, Richard: «el panel que le vamos a entregar al Gerente de Zona… la
+ * opción de hacer el KYC») — todos los países. La MISMA alta sirve a dos puertas: el equipo interno
+ * (`/admin/kyc/alta-conductor`, con su alcance) y el Gerente de Zona desde su panel
+ * (`/agent/drivers/register`, solo en SU zona). Quién registra queda en `alta_equipo_por` y en la
+ * auditoría; las reglas (celular repetido, edad, placa, fotos, consentimiento) son las mismas.
+ */
+export async function altaConductor(
+  c: CtxAlta,
+  admin: { id: string },
+  enAlcance: (zona: { id: string; pais: string }) => boolean,
+  /**
+   * `true`: el equipo interno registra Y aprueba (identidad y moto) en la misma operación.
+   * `false` (el Gerente de Zona): todo queda enviado y EN REVISIÓN para el equipo de Divoox, porque la
+   * base solo deja aprobar una identidad a una persona del equipo (disparador
+   * `cumplimientos_identidad_exige_kyc`, Fase 2). El Gerente verifica en persona; Divoox aprueba.
+   */
+  aprobar = true,
+) {
   if (!c.env.BUCKET)
     throw new ErrorDatos(
       'El almacén de fotos no está disponible en este momento. Intenta en un rato.',
@@ -195,8 +227,16 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
     .prepare('SELECT id, pais, nombre FROM zonas WHERE id = ?')
     .bind(d.zonaId)
     .first<{ id: string; pais: string; nombre: string }>();
-  if (!zona || !dentroDelAlcance(accesoDe(c), { zona: zona.id, pais: zona.pais, servicio: 'moto' }))
-    throw new ErrorDatos('No encontramos esa ciudad.', 'zonaId', 404);
+  if (!zona || !enAlcance(zona)) throw new ErrorDatos('No encontramos esa ciudad.', 'zonaId', 404);
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: tampoco desde el panel entra un conductor a una zona sin su
+  // contacto de pánico (donde se exige). Se dice antes de escribir nada.
+  if (!(await zonaRecibeConductores(db, zona.id)))
+    throw new ErrorDatos(
+      'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+      'zonaId',
+      409,
+      'zona_sin_conductores',
+    );
   const pais = zona.pais.toUpperCase();
   // 2. El celular, con el país de la ciudad, y que nadie lo tenga ya.
   let tel: { telefono: string | null; canonico: string | null };
@@ -339,9 +379,18 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
         db
           .prepare(
             `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, decision, decidido_por, decidido_en)
-             VALUES (?, ?, ?, ?, ?, 'sin_ia', 'aprobado', ?, datetime('now'))`,
+             VALUES (?, ?, ?, ?, ?, 'sin_ia', ?, ?, CASE WHEN ? THEN datetime('now') END)`,
           )
-          .bind(nuevoId(), id, paso, claves.get(paso), pais, admin.id),
+          .bind(
+            nuevoId(),
+            id,
+            paso,
+            claves.get(paso),
+            pais,
+            aprobar ? 'aprobado' : '',
+            aprobar ? admin.id : null,
+            aprobar ? 1 : 0,
+          ),
       ),
       db
         .prepare(
@@ -355,18 +404,37 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
       db
         .prepare(
           `INSERT INTO datos_documento (usuario_id, nombre, numero, nacimiento, estado, confirmado_por, confirmado_en)
-           VALUES (?, ?, ?, ?, 'confirmado', ?, datetime('now'))
+           VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') END)
            ON CONFLICT(usuario_id) DO UPDATE SET nombre = excluded.nombre, numero = excluded.numero,
-             nacimiento = excluded.nacimiento, estado = 'confirmado', confirmado_por = excluded.confirmado_por,
+             nacimiento = excluded.nacimiento, estado = excluded.estado, confirmado_por = excluded.confirmado_por,
              confirmado_en = excluded.confirmado_en, actualizado_en = datetime('now')`,
         )
-        .bind(id, d.nombre, d.cedula, d.fechaNacimiento, admin.id),
+        .bind(
+          id,
+          d.nombre,
+          d.cedula,
+          d.fechaNacimiento,
+          aprobar ? 'confirmado' : 'propuesta',
+          aprobar ? admin.id : null,
+          aprobar ? 1 : 0,
+        ),
       db
         .prepare(
-          `INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado)
-           VALUES (?, ?, 'moto', ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, placa_estado, estado)
+           VALUES (?, ?, 'moto', ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(vehiculoId, id, d.marca, d.modelo, d.anio, d.color, moto.placa, moto.placaEstado),
+        .bind(
+          vehiculoId,
+          id,
+          d.marca,
+          d.modelo,
+          d.anio,
+          d.color,
+          moto.placa,
+          moto.placaEstado,
+          // C-REGISTRO-GERENTE: lo del Gerente llega directo a la fila de revisión de Divoox.
+          aprobar ? 'registrado' : 'en_revision',
+        ),
       ...(
         [
           ['moto_frente', 'foto_frente'],
@@ -380,9 +448,17 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
           db
             .prepare(
               `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, revisado_por, revisado_en)
-               VALUES (?, ?, ?, ?, 'aprobado', ?, datetime('now'))`,
+               VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') END)`,
             )
-            .bind(nuevoId(), vehiculoId, tipo, claves.get(campo), admin.id),
+            .bind(
+              nuevoId(),
+              vehiculoId,
+              tipo,
+              claves.get(campo),
+              aprobar ? 'aprobado' : 'pendiente',
+              aprobar ? admin.id : null,
+              aprobar ? 1 : 0,
+            ),
         ),
       db
         .prepare(
@@ -399,16 +475,22 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
             fotos: [...claves.keys()],
             ...(sinTitulo && !claves.has('registro') ? { ciudadPiloto: true } : {}),
             consentimiento: 'whatsapp_y_registro',
+            ...(aprobar ? {} : { porGerente: true, enRevision: true }),
             correoPropio: Boolean(d.correo),
           }),
         ),
     ]);
     // 6. Las mismas piezas que los botones de Verificaciones (identidad, luego la moto).
-    await decidirKyc(c.env, db, admin.id, id, { estado: 'aprobado', motivo: '' });
-    const v = await decidirVehiculo(c.env, db, admin.id, vehiculoId, {
-      estado: 'aprobado',
-      motivo: '',
-    });
+    let v: Awaited<ReturnType<typeof decidirVehiculo>> | { estado: 'pendiente' } = {
+      estado: 'pendiente',
+    };
+    if (aprobar) {
+      await decidirKyc(c.env, db, admin.id, id, { estado: 'aprobado', motivo: '' });
+      v = await decidirVehiculo(c.env, db, admin.id, vehiculoId, {
+        estado: 'aprobado',
+        motivo: '',
+      });
+    }
     const luz = luzDeBarra(await barraActivacion(db, id, c.env));
     // El WhatsApp de bienvenida sale solo al quedar activa (avisarSiQuedoActivo). Aquí solo se lee si salió.
     const salio = await db
@@ -440,7 +522,9 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
         vehiculo: 'faltaParaAprobar' in v ? { falta: v.faltaParaAprobar } : { estado: v.estado },
         aviso: {
           whatsappEnviado: salio?.estado === 'enviado',
-          texto: textoAvisoAltaEquipo(d.nombre, celularEnPalabras(tel.canonico), d.idioma),
+          texto: aprobar
+            ? textoAvisoAltaEquipo(d.nombre, celularEnPalabras(tel.canonico), d.idioma)
+            : textoAvisoRegistroGerente(d.nombre, celularEnPalabras(tel.canonico), d.idioma),
           telefono: tel.canonico,
         },
       },
@@ -459,4 +543,11 @@ altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
       );
     throw e;
   }
+}
+
+altaEquipo.post('/admin/kyc/alta-conductor', async (c) => {
+  const admin = exigir(c, 'admin');
+  return altaConductor(c, admin, (zona) =>
+    dentroDelAlcance(accesoDe(c), { zona: zona.id, pais: zona.pais, servicio: 'moto' }),
+  );
 });

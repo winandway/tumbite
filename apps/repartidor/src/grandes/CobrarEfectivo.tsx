@@ -45,6 +45,7 @@ const T = {
     cancelar: 'Cancelar',
     pocas: (m: string) => `Necesitas al menos ${m} en ganancias para cobrar en efectivo.`,
     tuCodigo: 'Tu código de cobro',
+    enProceso: 'En proceso: este dinero ya salió de tu saldo hasta que lo cobres.',
     muestra: 'Muéstrale este código al Gerente de Zona. No lo compartas con nadie más.',
     vence: (h: string) => `Vale hasta ${h}. Si no lo usas, el dinero vuelve a tus ganancias.`,
     cancelarCodigo: 'Cancelar el código',
@@ -75,6 +76,7 @@ const T = {
     cancelar: 'Cancel',
     pocas: (m: string) => `You need at least ${m} in earnings to cash out.`,
     tuCodigo: 'Your cash-out code',
+    enProceso: 'In process: this money is set aside from your balance until you collect it.',
     muestra: 'Show this code to the Zone Manager. Don’t share it with anyone else.',
     vence: (h: string) =>
       `Valid until ${h}. If you don’t use it, the money goes back to your earnings.`,
@@ -149,6 +151,8 @@ export function CobrarEfectivo({
   idioma,
   cuenta,
   alCambiar,
+  abrir = 0,
+  alDisponible,
 }: {
   api: Api;
   idioma: Idioma;
@@ -156,6 +160,13 @@ export function CobrarEfectivo({
   cuenta?: string;
   /** Las ganancias cambiaron (se apartó o volvió dinero): la pantalla de arriba se refresca. */
   alCambiar?: () => void;
+  /**
+   * C-RETIRO-PAGO-MOVIL: cada vez que sube, se abre el formulario del monto (el conductor eligió
+   * «Prefiero cobrar en la oficina de mi Gerente» en el retiro).
+   */
+  abrir?: number;
+  /** Avisa si su ciudad tiene el cobro en la oficina, para ofrecerlo en el retiro. */
+  alDisponible?: (si: boolean) => void;
 }) {
   const t = enIdioma(T, idioma);
   const [e, setE] = useState<Estado | null>(null);
@@ -186,6 +197,15 @@ export function CobrarEfectivo({
       vivo = false;
     };
   }, [leer]);
+  // Cada vez que «abrir» sube se abre el formulario (sin efecto: se ajusta al pintar, como pide React).
+  const [abrirVisto, setAbrirVisto] = useState(abrir);
+  if (abrir !== abrirVisto) {
+    setAbrirVisto(abrir);
+    if (abrir > 0) setPidiendo(true);
+  }
+  useEffect(() => {
+    alDisponible?.(Boolean(e?.disponible && !e.vivo));
+  }, [e, alDisponible]);
   // Sin el servicio en su ciudad y sin cobros anteriores no se muestra nada.
   if (!e || (!e.disponible && !e.vivo && e.historial.length === 0)) return null;
   const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
@@ -240,6 +260,10 @@ export function CobrarEfectivo({
       <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>{t.titulo}</Text>
       {vivo ? (
         <View style={{ gap: 8 }} testID="cobro-vivo">
+          {/* C-RETIRO-PAGO-MOVIL: lo apartado se ve congelado «En proceso», como el retiro. */}
+          <Text style={{ color: C.secundario, fontWeight: '700' }} testID="cobro-en-proceso">
+            {t.enProceso}
+          </Text>
           <Text style={{ color: '#666B73' }}>{t.muestra}</Text>
           <View style={{ alignItems: 'center', gap: 6 }}>
             <Text style={{ color: '#666B73', fontSize: 12 }}>{t.tuCodigo}</Text>

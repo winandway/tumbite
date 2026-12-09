@@ -5,6 +5,7 @@ import { notificar } from './notificaciones';
 import { topesSaldoDe, VIGENCIA_REGALO_MAXIMA_DIAS } from './saldoConductores';
 import { cuentaRestaurante, saldoRestaurante } from './internacional/pagoComida';
 import { paisDeZona } from './internacional/paises';
+import { bonoCerradoPara } from './finBono';
 
 /**
  * C-REGALO-COMERCIO-NUEVO (29 nov 2026, orden de Richard por Gerencia, roadmap 0.46) — todos los
@@ -183,6 +184,8 @@ export async function darRegaloComercioNuevo(
         prueba: number;
       }>();
     if (!r || r.estado !== 'aprobado' || !r.zona_id) return 0;
+    // C-FIN-BONO-12DIC: el corte de los comercios (sin fecha mientras Richard no decida).
+    if (await bonoCerradoPara(db, 'comercios', r.creado_en)) return 0;
     const g = await db
       .prepare('SELECT monto FROM regalo_comercio_nuevo WHERE zona_id = ? AND activo = 1')
       .bind(r.zona_id)

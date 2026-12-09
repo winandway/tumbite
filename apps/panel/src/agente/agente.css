@@ -512,3 +512,455 @@
     white-space: nowrap;
   }
 }
+
+/* C-PROMO-GERENTE: el saldo promocional, aparte del saldo de venta. */
+.agente-promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.agente-promo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.agente-promo span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #666b73;
+}
+.agente-promo strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.agente-promo small {
+  font-size: 0.78rem;
+  color: #666b73;
+}
+.agente-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.agente-ejemplos .boton {
+  width: auto;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  min-height: 0;
+}
+.agente-ejemplos .boton.activo {
+  border-color: #101010;
+  background: #101010;
+  color: #fff;
+}
+#agente-promo-motivo {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #c9ccd1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  resize: vertical;
+}
+.agente-promo-foto label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.agente-promo-historial {
+  margin-top: 24px;
+}
+.agente-promo-historial ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agente-promo-historial li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #e3e4e6;
+}
+.agente-promo-historial li > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.agente-promo-historial small {
+  color: #666b73;
+  overflow-wrap: anywhere;
+}
+.agente-promo-historial .sale {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.agente-promo-historial .entra {
+  font-weight: 700;
+  color: #0a7a3c;
+  white-space: nowrap;
+}
+
+/* C-PANEL-GERENTE: «En vivo» y «Mi equipo» del Gerente de Zona. */
+.gerente-vivo {
+  background: #101010;
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 0 0 16px;
+}
+.gerente-vivo-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gerente-vivo-cabeza strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+.gerente-vivo-cabeza small {
+  color: #b8bcc2;
+  font-size: 0.78rem;
+  margin-left: auto;
+}
+.gerente-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1fbf63;
+  box-shadow: 0 0 0 4px rgb(31 191 99 / 25%);
+}
+.gerente-vivo-numeros {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.gerente-numero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 1px solid #2a2a2a;
+  padding-left: 12px;
+}
+.gerente-numero:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.gerente-numero strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.gerente-numero.grande strong {
+  font-size: 2.6rem;
+  color: #1fbf63;
+  line-height: 1;
+}
+.gerente-numero span {
+  font-size: 0.8rem;
+  color: #b8bcc2;
+}
+.gerente-vivo-botones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gerente-vivo-botones .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gerente-vivo .boton {
+  background: #f20d20;
+  border-color: #f20d20;
+  color: #fff;
+}
+.gerente-vivo .boton.secundario {
+  background: transparent;
+  border: 1px solid #fff;
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .gerente-vivo-numeros {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gerente-numero:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+.gerente-equipo .verde {
+  color: #0a7a3c;
+}
+.gerente-codigo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+}
+.gerente-codigo div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gerente-codigo small,
+.gerente-codigo span {
+  color: #666b73;
+  font-size: 0.8rem;
+}
+.gerente-codigo strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+}
+.gerente-codigo .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gerente-filtros {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin: 0 0 12px;
+}
+.gerente-filtros button {
+  flex: none;
+  border: 1px solid #2a2a2a;
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.gerente-filtros button.activa {
+  background: #101010;
+  color: #fff;
+}
+.gerente-filtros input {
+  flex: 1;
+  min-width: 180px;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+}
+.gerente-personas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gerente-personas li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.gerente-persona-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.gerente-persona-datos .suave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.gerente-estado {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.gerente-estado.conectado,
+.gerente-estado.carrera,
+.gerente-estado.puede {
+  color: #0a7a3c;
+}
+.gerente-estado.falta {
+  color: #c4001d;
+}
+.gerente-estado.espera {
+  color: #666b73;
+}
+.gerente-persona-botones {
+  display: flex;
+  gap: 8px;
+}
+.gerente-persona-botones .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* C-PIN-OLVIDADO: el enlace de ayuda con los colores de la marca. */
+[data-testid='agente-olvide-pin'] a {
+  color: #c20a1a;
+  font-weight: 600;
+}
+
+/* C-GERENTE-COMPLETA-VERIFICACION: cada paso de la verificación en su fila, con su estado. */
+.gerente-pasos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+.gerente-pasos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+}
+.gerente-pasos li small {
+  flex-basis: 100%;
+}
+
+/* C-RETIRO-PAGO-MOVIL: «Retiros por pagar» del Gerente de Zona. */
+.agente-retiro {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.agente-retiro.atrasado {
+  border-color: #c4001d;
+}
+.agente-retiro header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agente-retiro header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.agente-retiro header small {
+  color: #666b73;
+}
+.agente-retiro header small.peligro {
+  color: #c4001d;
+  font-weight: 700;
+}
+.agente-retiro-monto {
+  text-align: right;
+}
+.agente-retiro-monto strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.agente-retiro dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.agente-copiable {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #eee;
+  padding-top: 6px;
+}
+.agente-copiable dt {
+  color: #666b73;
+  font-size: 0.85rem;
+}
+.agente-copiable dd {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.agente-retiro-captura {
+  flex-basis: 100%;
+  max-width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+/* C-RETIRO-PAGO-MOVIL: el número de retiros por pagar, en una insignia roja junto a la palabra. */
+.agente-pestanas button {
+  position: relative;
+}
+.agente-insignia {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f20d20;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .agente-insignia {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 22px);
+  }
+}
+/* Con el equipo y los retiros son seis pestañas: en el celular la palabra baja a dos renglones
+   centrados en su columna, nunca se sale ni pisa la de al lado. */
+@media (max-width: 560px) {
+  .agente-pestanas button {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}

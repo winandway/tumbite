@@ -63,6 +63,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['MensajesCuenta.tsx', 'user-messages-history'],
   // C-GASTOS-ENVIOS: la sección «Gastos».
   ['SuperGastos.tsx', 'sending-costs'],
+  // C-CONTRATO-FIRMA: la sección «Contratos».
+  ['SuperContratos.tsx', 'zone-agreements'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

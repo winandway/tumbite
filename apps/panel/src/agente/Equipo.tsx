@@ -1,0 +1,429 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Bike,
+  Car,
+  MessageCircle,
+  Phone,
+  Radio,
+  Share2,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { pedir } from '../panel/api';
+import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
+
+/**
+ * C-PANEL-GERENTE (7 dic 2026, Richard: «el panel de control que le vamos a entregar al Gerente de
+ * Zona… cuántas personas están en vivo») — todos los países.
+ *
+ * «En vivo»: lo que pasa ahora con el equipo del Gerente, con la MISMA vista que «Mi equipo» de Driver
+ * (`GET /datos/agent/team` → `equipoDelLider`). Se refresca sola cada 30 segundos mientras la pestaña
+ * está a la vista. Solo LEE: mirar no escribe nada. Sin documentos ni saldo de nadie.
+ */
+
+export type Falta = Luz['faltan'][number] & { falta?: string };
+export type PersonaEquipo = {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+  conectado: boolean;
+  trabajando: boolean;
+  puede: boolean;
+  enEspera: boolean;
+  faltan: Falta[];
+  vehiculo: { tipo: string; placa: string; marca: string; modelo: string } | null;
+  carreras: number;
+  activo: boolean;
+};
+export type Contadores = {
+  registrados: number;
+  listos: number;
+  conectados: number;
+  trabajando: number;
+  lesFalta: number;
+  activos: number;
+  carreras: number;
+};
+export type ZonaGerente = {
+  id: string;
+  nombre: string;
+  pais: string;
+  tituloOpcional: boolean;
+  recibeConductores: boolean;
+};
+export type VistaEquipo = {
+  esGerente: boolean;
+  zona: ZonaGerente | null;
+  equipo: { codigo: string; contadores: Contadores; personas: PersonaEquipo[] } | null;
+};
+
+export const TEXTOS_EQUIPO = {
+  es: {
+    enVivo: 'En vivo',
+    verificacion: 'Verificación',
+    conectados: 'Conectados ahora',
+    enCarrera: 'En carrera',
+    listos: 'Pueden trabajar',
+    lesFalta: 'Les falta algo',
+    registrados: 'En tu equipo',
+    carreras7: 'Activos esta semana',
+    verEquipo: 'Ver mi equipo',
+    registrar: 'Registrar conductor',
+    registrarAyuda: 'Verifica su identidad y su moto, y queda listo para trabajar.',
+    actualiza: 'Se actualiza solo cada 30 segundos.',
+    filtroTodos: 'Todos',
+    filtroConectados: 'Conectados',
+    filtroFalta: 'Les falta algo',
+    buscar: 'Buscar por nombre o placa',
+    vacio: 'Todavía no hay nadie en tu equipo. Comparte tu código para que se unan.',
+    nadie: 'Nadie coincide con ese filtro.',
+    tuCodigo: 'Tu código de equipo',
+    compartir: 'Compartir enlace',
+    copiado: 'Enlace copiado',
+    estadoCarrera: 'En una carrera',
+    estadoConectado: 'Conectado ahora',
+    estadoPuede: 'Puede trabajar',
+    estadoEspera: 'Su ciudad todavía no abre',
+    leFalta: 'Le falta:',
+    whatsapp: 'WhatsApp',
+    llamar: 'Llamar',
+    carreras: (n: number) => (n === 1 ? '1 carrera' : `${n} carreras`),
+    sinEquipo:
+      'Tu equipo aparece aquí en cuanto Divoox te nombra Gerente de Zona. Escríbenos si ya lo eres y no lo ves.',
+    error: 'No pudimos cargar tu equipo. Revisa tu internet.',
+    mensajeUnete: (codigo: string) =>
+      `Únete a mi equipo en Divoox y empieza a ganar con tu moto o tu carro: https://divoox.com/join/${codigo}`,
+  },
+  en: {
+    enVivo: 'Live',
+    verificacion: 'Verification',
+    conectados: 'Online now',
+    enCarrera: 'On a trip',
+    listos: 'Ready to work',
+    lesFalta: 'Missing something',
+    registrados: 'On your team',
+    carreras7: 'Active this week',
+    verEquipo: 'See my team',
+    registrar: 'Register driver',
+    registrarAyuda: 'Verify their identity and vehicle, and they are ready to work.',
+    actualiza: 'Updates on its own every 30 seconds.',
+    filtroTodos: 'Everyone',
+    filtroConectados: 'Online',
+    filtroFalta: 'Missing something',
+    buscar: 'Search by name or plate',
+    vacio: 'Nobody is on your team yet. Share your code so they can join.',
+    nadie: 'Nobody matches that filter.',
+    tuCodigo: 'Your team code',
+    compartir: 'Share link',
+    copiado: 'Link copied',
+    estadoCarrera: 'On a trip',
+    estadoConectado: 'Online now',
+    estadoPuede: 'Ready to work',
+    estadoEspera: 'Their city is not open yet',
+    leFalta: 'Missing:',
+    whatsapp: 'WhatsApp',
+    llamar: 'Call',
+    carreras: (n: number) => (n === 1 ? '1 trip' : `${n} trips`),
+    sinEquipo:
+      'Your team shows up here as soon as Divoox names you Zone Manager. Write to us if you already are and don’t see it.',
+    error: 'We couldn’t load your team. Check your internet.',
+    mensajeUnete: (codigo: string) =>
+      `Join my team on Divoox and start earning with your motorcycle or car: https://divoox.com/join/${codigo}`,
+  },
+};
+
+/** Lee el equipo y lo refresca cada 30 s mientras la pestaña está a la vista. */
+export function useEquipo() {
+  const [vista, setVista] = useState<VistaEquipo | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const leer = useCallback(
+    () =>
+      pedir<VistaEquipo>('GET', '/datos/agent/team').then(
+        (r) => ({ ok: true as const, r }),
+        (x: unknown) => {
+          console.warn('gerente: no se pudo leer el equipo', x);
+          return { ok: false as const };
+        },
+      ),
+    [],
+  );
+  const aplicar = useCallback((x: Awaited<ReturnType<typeof leer>>) => {
+    if (x.ok) setVista(x.r);
+    setFallo(!x.ok);
+  }, []);
+  useEffect(() => {
+    let vivo = true;
+    const traer = () => leer().then((x) => vivo && aplicar(x));
+    void traer();
+    const reloj = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void traer();
+    }, 30_000);
+    return () => {
+      vivo = false;
+      window.clearInterval(reloj);
+    };
+  }, [leer, aplicar]);
+  const recargar = useCallback(() => leer().then(aplicar), [leer, aplicar]);
+  return { vista, fallo, recargar };
+}
+
+/** La franja «En vivo» del inicio: lo primero que ve el Gerente al entrar. */
+export function TarjetaEnVivo({
+  idioma,
+  vista,
+  alVer,
+  alRegistrar,
+}: {
+  idioma: Idioma;
+  vista: VistaEquipo | null;
+  alVer: () => void;
+  alRegistrar: () => void;
+}) {
+  const t = enIdioma(TEXTOS_EQUIPO, idioma);
+  if (!vista?.esGerente) return null;
+  const c = vista.equipo?.contadores;
+  return (
+    <section className="gerente-vivo" data-testid="gerente-en-vivo" aria-label={t.enVivo}>
+      <div className="gerente-vivo-cabeza">
+        <span className="gerente-punto" aria-hidden="true" />
+        <strong>{t.enVivo}</strong>
+        <small>{t.actualiza}</small>
+      </div>
+      <div className="gerente-vivo-numeros">
+        <div className="gerente-numero grande">
+          <strong data-testid="gerente-conectados">{c?.conectados ?? 0}</strong>
+          <span>{t.conectados}</span>
+        </div>
+        <div className="gerente-numero">
+          <strong>{c?.trabajando ?? 0}</strong>
+          <span>{t.enCarrera}</span>
+        </div>
+        <div className="gerente-numero">
+          <strong>{c?.listos ?? 0}</strong>
+          <span>{t.listos}</span>
+        </div>
+        <div className="gerente-numero">
+          <strong>{c?.registrados ?? 0}</strong>
+          <span>{t.registrados}</span>
+        </div>
+      </div>
+      <div className="gerente-vivo-botones">
+        <button type="button" className="boton" onClick={alVer} data-testid="gerente-ver-equipo">
+          <Users size={18} aria-hidden="true" />
+          {t.verEquipo}
+        </button>
+        {vista.zona?.recibeConductores ? (
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={alRegistrar}
+            data-testid="gerente-ir-registrar"
+          >
+            <UserPlus size={18} aria-hidden="true" />
+            {t.registrar}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+type Filtro = 'todos' | 'conectados' | 'falta';
+
+/** «Mi equipo»: cada persona con su estado, lo que le falta y cómo hablarle. */
+export function MiEquipo({
+  idioma,
+  vista,
+  fallo,
+  alVerificar,
+}: {
+  idioma: Idioma;
+  vista: VistaEquipo | null;
+  fallo: boolean;
+  /** C-GERENTE-COMPLETA-VERIFICACION: abrir la verificación de una persona. */
+  alVerificar?: (id: string) => void;
+}) {
+  const t = enIdioma(TEXTOS_EQUIPO, idioma);
+  const tk = enIdioma(T_KYC, idioma);
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [busca, setBusca] = useState('');
+  const [copiado, setCopiado] = useState(false);
+  if (!vista)
+    return (
+      <p className={fallo ? 'agente-aviso peligro' : 'pista'} role="status">
+        {fallo ? t.error : '…'}
+      </p>
+    );
+  if (!vista.esGerente || !vista.equipo)
+    return (
+      <p className="agente-aviso" role="status">
+        {t.sinEquipo}
+      </p>
+    );
+  const { codigo, contadores: c, personas } = vista.equipo;
+  const enlace = `https://divoox.com/join/${codigo}`;
+  const texto = busca.trim().toLowerCase();
+  const lista = personas
+    .filter((p) =>
+      filtro === 'conectados' ? p.conectado : filtro === 'falta' ? !p.puede && !p.enEspera : true,
+    )
+    .filter(
+      (p) =>
+        !texto ||
+        p.nombre.toLowerCase().includes(texto) ||
+        (p.vehiculo?.placa ?? '').toLowerCase().includes(texto),
+    )
+    .sort((a, b) => Number(b.conectado) - Number(a.conectado) || Number(b.puede) - Number(a.puede));
+  async function compartir() {
+    const mensaje = t.mensajeUnete(codigo);
+    if (navigator.share) {
+      await navigator.share({ text: mensaje }).catch(() => undefined);
+      return;
+    }
+    await navigator.clipboard?.writeText(mensaje);
+    setCopiado(true);
+  }
+  return (
+    <section className="gerente-equipo" data-testid="gerente-equipo">
+      <div className="agente-tarjetas">
+        <div className="agente-tarjeta">
+          <span>
+            <Radio size={16} aria-hidden="true" />
+            {t.conectados}
+          </span>
+          <strong className="verde">{c.conectados}</strong>
+        </div>
+        <div className="agente-tarjeta">
+          <span>{t.enCarrera}</span>
+          <strong>{c.trabajando}</strong>
+        </div>
+        <div className="agente-tarjeta">
+          <span>{t.listos}</span>
+          <strong>{c.listos}</strong>
+        </div>
+        <div className="agente-tarjeta">
+          <span>{t.lesFalta}</span>
+          <strong>{c.lesFalta}</strong>
+        </div>
+        <div className="agente-tarjeta">
+          <span>{t.carreras7}</span>
+          <strong>{c.activos}</strong>
+        </div>
+      </div>
+      <div className="gerente-codigo">
+        <div>
+          <small>{t.tuCodigo}</small>
+          <strong data-testid="gerente-codigo">{codigo}</strong>
+          <span>{enlace.replace('https://', '')}</span>
+        </div>
+        <button type="button" className="boton secundario" onClick={() => void compartir()}>
+          <Share2 size={16} aria-hidden="true" />
+          {copiado ? t.copiado : t.compartir}
+        </button>
+      </div>
+      <div className="gerente-filtros" role="group">
+        {(
+          [
+            ['todos', t.filtroTodos],
+            ['conectados', t.filtroConectados],
+            ['falta', t.filtroFalta],
+          ] as const
+        ).map(([clave, nombre]) => (
+          <button
+            key={clave}
+            type="button"
+            className={filtro === clave ? 'activa' : undefined}
+            aria-pressed={filtro === clave}
+            onClick={() => setFiltro(clave)}
+          >
+            {nombre}
+          </button>
+        ))}
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder={t.buscar}
+          aria-label={t.buscar}
+        />
+      </div>
+      {personas.length === 0 ? (
+        <p className="pista">{t.vacio}</p>
+      ) : lista.length === 0 ? (
+        <p className="pista">{t.nadie}</p>
+      ) : (
+        <ul className="gerente-personas">
+          {lista.map((p) => {
+            const Vehiculo = p.vehiculo?.tipo === 'carro' ? Car : Bike;
+            const estado = p.trabajando
+              ? ['carrera', t.estadoCarrera]
+              : p.conectado
+                ? ['conectado', t.estadoConectado]
+                : p.puede
+                  ? ['puede', t.estadoPuede]
+                  : p.enEspera
+                    ? ['espera', t.estadoEspera]
+                    : [
+                        'falta',
+                        `${t.leFalta} ${p.faltan.map((f) => textoFalta(tk, f)).join(', ')}`,
+                      ];
+            const numero = (p.telefono ?? '').replace(/\D/g, '');
+            return (
+              <li key={p.id} data-testid="gerente-persona">
+                <div className="gerente-persona-datos">
+                  <strong>{p.nombre}</strong>
+                  {p.vehiculo ? (
+                    <span className="suave">
+                      <Vehiculo size={14} aria-hidden="true" />
+                      {[p.vehiculo.marca, p.vehiculo.modelo, p.vehiculo.placa]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  ) : null}
+                  <span className={`gerente-estado ${estado[0]}`}>{estado[1]}</span>
+                  {p.carreras > 0 ? (
+                    <small className="suave">{t.carreras(p.carreras)}</small>
+                  ) : null}
+                </div>
+                {numero || alVerificar ? (
+                  <div className="gerente-persona-botones">
+                    {alVerificar ? (
+                      <button
+                        type="button"
+                        className="boton secundario"
+                        onClick={() => alVerificar(p.id)}
+                        data-testid="gerente-ver-verificacion"
+                      >
+                        <ShieldCheck size={16} aria-hidden="true" />
+                        {t.verificacion}
+                      </button>
+                    ) : null}
+                    {numero ? (
+                      <>
+                        <a
+                          className="boton secundario"
+                          href={`https://wa.me/${numero}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle size={16} aria-hidden="true" />
+                          {t.whatsapp}
+                        </a>
+                        <a className="boton secundario" href={`tel:+${numero}`}>
+                          <Phone size={16} aria-hidden="true" />
+                          {t.llamar}
+                        </a>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

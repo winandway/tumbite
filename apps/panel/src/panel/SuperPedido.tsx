@@ -5,8 +5,11 @@ import {
   type Detenido,
   textoDetenido,
   ErrorApi,
+  BOTONES_ESTADO_PEDIDO,
+  type CierreViaje,
   FILTROS_ESTADO_PEDIDO,
   type FiltroEstadoPedido,
+  textoCierreViaje,
   type Idioma,
   LETRAS_CODIGO_APPS,
   codigoCorto,
@@ -45,6 +48,7 @@ import {
   textoMetros,
 } from './FichaPiezas';
 import { AyudaAqui } from './AyudaAqui';
+import { ResumenCierres } from './ResumenCierres';
 
 /** Bitácora de un pedido en el superadmin: quién hizo qué y a qué hora, incluido el Manager. */
 const T = {
@@ -1010,7 +1014,13 @@ const TL = {
     totalCodigo: (n: string, q: string) =>
       `${n} ${n === '1' ? 'pedido o viaje empieza' : 'pedidos y viajes empiezan'} por «${q}»: los que están en curso arriba, después del más reciente al más viejo.`,
     estado: 'Estado',
-    estados: { vivos: 'Vivos', cerrados: 'Cerrados', todos: 'Todos' } as Record<string, string>,
+    estados: {
+      vivos: 'Vivos',
+      completados: 'Completados',
+      cancelados: 'Cancelados',
+      cerrados: 'Cerrados',
+      todos: 'Todos',
+    } as Record<string, string>,
     servicio: 'Servicio',
     orden: 'Orden',
     ordenes: {
@@ -1064,7 +1074,13 @@ const TL = {
     totalCodigo: (n: string, q: string) =>
       `${n} ${n === '1' ? 'order or ride starts' : 'orders and rides start'} with "${q}": live ones on top, then newest to oldest.`,
     estado: 'Status',
-    estados: { vivos: 'Live', cerrados: 'Closed', todos: 'All' } as Record<string, string>,
+    estados: {
+      vivos: 'Live',
+      completados: 'Completed',
+      cancelados: 'Canceled',
+      cerrados: 'Closed',
+      todos: 'All',
+    } as Record<string, string>,
     servicio: 'Service',
     orden: 'Sort',
     ordenes: {
@@ -1153,6 +1169,8 @@ type FilaViaje = {
   luz: 'verde' | 'amarillo' | 'rojo';
   semaforo: { luz: string; minutos: number; motivo: string } | null;
   detenido?: Detenido | null;
+  /** C-CIERRES-A-LA-VISTA: por qué terminó (null si sigue vivo). */
+  cierre?: CierreViaje | null;
 };
 type Fila = FilaPedido | FilaViaje;
 type RespuestaLista = {
@@ -1177,7 +1195,15 @@ const VIVOS_VIAJE = new Set(['buscando', 'asignado', 'conductor_llego', 'en_curs
 const PAUSA_TEXTO_MS = PAUSA_TECLAS_MS;
 /** C-BUSCADOR-INSTANTANEO: la primera página de cada búsqueda, en la memoria de esta pestaña. */
 const MEMORIA_LISTA = crearMemoria<RespuestaLista>();
-const PESTANAS: ServicioMonitoreo[] = ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios'];
+const PESTANAS: ServicioMonitoreo[] = [
+  'todos',
+  'comida',
+  'tiendas',
+  'auto',
+  'moto',
+  'envios',
+  'carga',
+];
 const esViaje = (f: Fila): f is FilaViaje => f.tipo === 'viaje';
 
 /**
@@ -1261,8 +1287,10 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
   const servicio: ServicioMonitoreo =
     servicioDeEnlace ??
     (esServicioMonitoreo(pref.valores.servicio) ? pref.valores.servicio : 'todos');
-  const filtro = (FILTROS_ESTADO_PEDIDO as readonly string[]).includes(pref.valores.estado ?? '')
-    ? (pref.valores.estado as FiltroEstadoPedido)
+  // «Cerrados» ya no es botón (C-CIERRES-A-LA-VISTA): un filtro guardado así se ve como «Todos».
+  const guardado = pref.valores.estado === 'cerrados' ? 'todos' : (pref.valores.estado ?? '');
+  const filtro = (FILTROS_ESTADO_PEDIDO as readonly string[]).includes(guardado)
+    ? (guardado as FiltroEstadoPedido)
     : 'vivos';
   const orden = pref.valores.orden ?? '';
   // «Ver todos» del buscador de arriba llega con ?q= (C-BUSCADOR-INSTANTANEO).
@@ -1401,14 +1429,21 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
   const rojos = lista?.filter((p) => vivoFila(p) && p.luz === 'rojo').length ?? 0;
   const amarillos = lista?.filter((p) => vivoFila(p) && p.luz === 'amarillo').length ?? 0;
   const encontrado = datos?.encontrado;
+  // C-CARGA: la pestaña de Carga aparece cuando hay cargas en curso (o si ya está elegida).
   const pestanas = PESTANAS.filter(
-    (s) => s !== 'envios' || contadores?.hayEnvios || servicio === 'envios',
+    (s) =>
+      (s !== 'envios' || contadores?.hayEnvios || servicio === 'envios') &&
+      (s !== 'carga' || (contadores?.contadores.carga?.vivos ?? 0) > 0 || servicio === 'carga'),
   );
   const numero = (n: number) => (contadores?.limitado && n >= 50 ? '50+' : String(n));
   const textoBuscado =
     q &&
     !datos?.porCodigo &&
-    (servicio === 'todos' || servicio === 'auto' || servicio === 'moto' || servicio === 'envios');
+    (servicio === 'todos' ||
+      servicio === 'auto' ||
+      servicio === 'moto' ||
+      servicio === 'envios' ||
+      servicio === 'carga');
   return (
     <section className="super">
       <h1>
@@ -1454,7 +1489,7 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
           idioma={idioma}
         />
         <div className="super-filtros" role="group" aria-label={t.estado}>
-          {FILTROS_ESTADO_PEDIDO.map((f) => (
+          {BOTONES_ESTADO_PEDIDO.map((f) => (
             <button
               key={f}
               type="button"
@@ -1486,6 +1521,12 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
           maxLength={80}
         />
       </div>
+      <ResumenCierres
+        zona={zona}
+        servicio={servicio}
+        idioma={idioma}
+        elegir={(f) => pref.cambiar('estado', f)}
+      />
       <AvisoFiltrosGuardados
         visible={pref.guardados}
         idioma={idioma}
@@ -1541,7 +1582,9 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
             {lista.length}
             {datos?.siguiente ? '+' : ''}
           </strong>
-          {filtro !== 'cerrados' ? ` · ${rojos} ${t.rojos} · ${amarillos} ${t.amarillos}` : ''}
+          {filtro === 'vivos' || filtro === 'todos'
+            ? ` · ${rojos} ${t.rojos} · ${amarillos} ${t.amarillos}`
+            : ''}
           <AyudaAqui guia="traffic-light-stuck" idioma={idioma} />
         </p>
       )}
@@ -1605,6 +1648,11 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
                   {VIVOS_VIAJE.has(p.estado) ? <LuzViaje v={p} idioma={idioma} /> : null}
                   {p.detenido ? <MarcaDetenido d={p.detenido} idioma={idioma} /> : null}
                 </span>
+                {p.cierre ? (
+                  <span className="encurso-cierre" data-testid="cierre-viaje">
+                    {textoCierreViaje(p.cierre, idioma === 'en' ? 'en' : 'es')}
+                  </span>
+                ) : null}
               </Enlace>
             </li>
           ) : (

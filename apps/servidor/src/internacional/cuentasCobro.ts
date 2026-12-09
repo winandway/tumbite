@@ -15,8 +15,35 @@ export const TIPOS_CUENTA = [
   'otro',
 ] as const;
 export type TipoCuenta = (typeof TIPOS_CUENTA)[number];
-/** Una cuenta nueva o cambiada entra en vigor a las 24 h (protección contra el robo de la cuenta). */
+/**
+ * C-PAGO-MOVIL-VALE-YA: al REEMPLAZAR una cuenta que ya valía, la nueva entra en vigor a las 24 h
+ * (protección contra el robo de la cuenta). La primera cuenta, o la que reemplaza una pendiente que
+ * nunca llegó a valer, vale al instante.
+ */
 export const HORAS_ESPERA_CUENTA = 24;
+
+/**
+ * C-PAGO-MOVIL-VALE-YA: ¿la cuenta `p` llegó alguna vez a valer? Activa y ya en vigor, o desactivada
+ * DESPUÉS de entrar en vigor (lo dice su historial: «desactivada…» con fecha posterior a `activa_desde`).
+ * Una pendiente que se reemplazó antes de su hora nunca valió.
+ */
+export function cuentaLlegoAValerSql(p: string): string {
+  return `(${p}.activa_desde <= datetime('now') AND (${p}.activa = 1 OR EXISTS (
+    SELECT 1 FROM cuentas_cobro_historial hv WHERE hv.cuenta_id = ${p}.id
+       AND hv.cambio LIKE 'desactivada%' AND hv.creado_en >= ${p}.activa_desde)))`;
+}
+
+/**
+ * C-PAGO-MOVIL-VALE-YA — LA ÚNICA regla de «cuenta de cobro vigente» (la usan el cliente que paga, el
+ * reparto, la cotización y «qué te falta»). Activa y: ya en vigor, o pendiente pero SIN ninguna otra
+ * cuenta del mismo usuario, país y moneda que haya llegado a valer (la espera solo protege un
+ * reemplazo; así valen también las pendientes que dejó la regla vieja, sin tocar la base a mano).
+ */
+export function cuentaCobroVigenteSql(a: string): string {
+  return `(${a}.activa = 1 AND (${a}.activa_desde <= datetime('now') OR NOT EXISTS (
+    SELECT 1 FROM cuentas_cobro pv WHERE pv.usuario_id = ${a}.usuario_id AND pv.pais = ${a}.pais
+       AND pv.moneda = ${a}.moneda AND pv.id != ${a}.id AND ${cuentaLlegoAValerSql('pv')})))`;
+}
 
 export type CuentaCobro = {
   id: string;
@@ -39,11 +66,10 @@ export function enmascarar(identificador: string): string {
     : `${'•'.repeat(Math.max(2, limpio.length - 4))}${limpio.slice(-4)}`;
 }
 
-function aCuenta(r: Record<string, unknown>, ahora = new Date()): CuentaCobro {
+function aCuenta(r: Record<string, unknown>): CuentaCobro {
   const activaDesde = String(r.activa_desde);
-  const vigente =
-    Number(r.activa) === 1 &&
-    new Date(`${activaDesde.replace(' ', 'T')}Z`).getTime() <= ahora.getTime();
+  // C-PAGO-MOVIL-VALE-YA: «vigente» lo calcula la base con la regla única (`cuentaCobroVigenteSql`).
+  const vigente = Number(r.vigente) === 1;
   return {
     id: String(r.id),
     tipo: String(r.tipo) as TipoCuenta,
@@ -61,7 +87,8 @@ function aCuenta(r: Record<string, unknown>, ahora = new Date()): CuentaCobro {
 export async function cuentasDe(db: D1Database, usuarioId: string): Promise<CuentaCobro[]> {
   const { results } = await db
     .prepare(
-      'SELECT * FROM cuentas_cobro WHERE usuario_id = ? ORDER BY activa DESC, creado_en DESC',
+      `SELECT k.*, ${cuentaCobroVigenteSql('k')} AS vigente FROM cuentas_cobro k
+        WHERE k.usuario_id = ? ORDER BY k.activa DESC, k.creado_en DESC`,
     )
     .bind(usuarioId)
     .all<Record<string, unknown>>();
@@ -77,7 +104,9 @@ export async function cuentaVigente(
 ) {
   const r = await db
     .prepare(
-      "SELECT * FROM cuentas_cobro WHERE usuario_id = ? AND pais = ? AND moneda = ? AND activa = 1 AND activa_desde <= datetime('now') ORDER BY creado_en DESC LIMIT 1",
+      `SELECT k.*, 1 AS vigente FROM cuentas_cobro k
+        WHERE k.usuario_id = ? AND k.pais = ? AND k.moneda = ? AND ${cuentaCobroVigenteSql('k')}
+        ORDER BY k.creado_en DESC LIMIT 1`,
     )
     .bind(usuarioId, pais, moneda)
     .first<Record<string, unknown>>();
@@ -86,8 +115,10 @@ export async function cuentaVigente(
 
 /**
  * Alta de una cuenta de cobro. La ruta ya comprobó la contraseña. La cuenta anterior activa se
- * desactiva, la nueva entra en vigor a las 24 h (el equipo puede confirmarla antes), todo queda
- * en el historial y el repartidor recibe un correo (si no fue él, puede reaccionar).
+ * desactiva; la nueva vale YA si no había ninguna que hubiera llegado a valer (primera cuenta, o
+ * reemplazo de una pendiente), y si reemplaza una que valía entra en vigor a las 24 h (el equipo puede
+ * confirmarla antes) (C-PAGO-MOVIL-VALE-YA). Todo queda en el historial y el repartidor recibe un
+ * correo (si no fue él, puede reaccionar).
  */
 export async function crearCuentaCobro(
   env: Env,
@@ -107,12 +138,16 @@ export async function crearCuentaCobro(
   },
 ): Promise<CuentaCobro> {
   const id = crypto.randomUUID();
-  const { results: previas } = await db
+  const { results: todas } = await db
     .prepare(
-      'SELECT id FROM cuentas_cobro WHERE usuario_id = ? AND pais = ? AND moneda = ? AND activa = 1',
+      `SELECT k.id, k.activa, ${cuentaLlegoAValerSql('k')} AS valio FROM cuentas_cobro k
+        WHERE k.usuario_id = ? AND k.pais = ? AND k.moneda = ?`,
     )
     .bind(p.usuarioId, p.pais, p.moneda)
-    .all<{ id: string }>();
+    .all<{ id: string; activa: number; valio: number }>();
+  const previas = todas.filter((c) => Number(c.activa) === 1);
+  // C-PAGO-MOVIL-VALE-YA: la espera solo protege el reemplazo de una cuenta que ya valía.
+  const espera = todas.some((c) => Number(c.valio) === 1);
   await db.batch([
     ...previas.map((c) =>
       db.prepare('UPDATE cuentas_cobro SET activa = 0 WHERE id = ?').bind(c.id),
@@ -144,7 +179,7 @@ export async function crearCuentaCobro(
         p.banco,
         p.titular,
         p.identificador,
-        `+${HORAS_ESPERA_CUENTA} hours`,
+        espera ? `+${HORAS_ESPERA_CUENTA} hours` : '+0 hours',
       ),
     db
       .prepare(
@@ -159,17 +194,26 @@ export async function crearCuentaCobro(
       ),
   ]);
   const en = p.idioma === 'en';
+  const cuando = espera
+    ? en
+      ? `It becomes active in ${HORAS_ESPERA_CUENTA} hours.`
+      : `Entra en vigor en ${HORAS_ESPERA_CUENTA} horas.`
+    : en
+      ? 'It is active now.'
+      : 'Ya está activa.';
   await enviarCorreo(env, {
     de: 'avisos',
     para: p.correo,
     asunto: en ? 'Your Divoox payout account was changed' : 'Cambió tu cuenta de cobro en Divoox',
     texto: en
-      ? `Hi ${p.nombre},\n\nA new account for receiving customer transfers was added to your Divoox driver profile: ${p.tipo} ${p.banco} ${enmascarar(p.identificador)} (${p.titular}). It becomes active in ${HORAS_ESPERA_CUENTA} hours.\n\nIf it wasn’t you, reply to this email right now.`
-      : `Hola, ${p.nombre}.\n\nSe agregó una cuenta nueva para recibir las transferencias de los clientes en tu perfil de repartidor de Divoox: ${p.tipo} ${p.banco} ${enmascarar(p.identificador)} (${p.titular}). Entra en vigor en ${HORAS_ESPERA_CUENTA} horas.\n\nSi no fuiste tú, responde este correo ahora mismo.`,
+      ? `Hi ${p.nombre},\n\nA new account for receiving customer transfers was added to your Divoox driver profile: ${p.tipo} ${p.banco} ${enmascarar(p.identificador)} (${p.titular}). ${cuando}\n\nIf it wasn’t you, reply to this email right now.`
+      : `Hola, ${p.nombre}.\n\nSe agregó una cuenta nueva para recibir las transferencias de los clientes en tu perfil de repartidor de Divoox: ${p.tipo} ${p.banco} ${enmascarar(p.identificador)} (${p.titular}). ${cuando}\n\nSi no fuiste tú, responde este correo ahora mismo.`,
     responderA: CORREOS_SOPORTE.driver,
   }).catch((e: unknown) => console.error('cuenta de cobro: correo', e));
   const r = await db
-    .prepare('SELECT * FROM cuentas_cobro WHERE id = ?')
+    .prepare(
+      `SELECT k.*, ${cuentaCobroVigenteSql('k')} AS vigente FROM cuentas_cobro k WHERE k.id = ?`,
+    )
     .bind(id)
     .first<Record<string, unknown>>();
   return aCuenta(r!);

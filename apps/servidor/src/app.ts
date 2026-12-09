@@ -5,6 +5,7 @@ import { disparadoresPresentes } from './canarioLecturas';
 import { presupuestoVueltaPruebas, saludVueltasPruebas } from './vueltaPruebas';
 import { CARPETA_PAGINAS, DOMINIO_PRINCIPAL, esDominioViejo, redireccionDominio } from './dominio';
 import { rewardsSombra } from './rewards/rutas';
+import { puntosAdmin } from './rutas/puntos';
 import { guardarError, saludErrores } from './errores';
 import { saludBandeja } from './internacional/bandeja';
 import { finanzasAdmin } from './finanzas/rutasAdmin';
@@ -26,6 +27,7 @@ import {
   MARCA,
   direccionNueva,
   direccionRetirada,
+  enlaceCortoDocs,
   enIdiomaDireccion,
   panelNuevo,
 } from '@tumbite/compartido';
@@ -70,6 +72,7 @@ import { cuentaPrueba } from './rutas/cuentaPrueba';
 import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
+import { operacionCiudad } from './rutas/operacionCiudad';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -113,12 +116,14 @@ import { buscar } from './rutas/buscar';
 import { demanda } from './rutas/demanda';
 import { avisos } from './rutas/avisos';
 import { marketing } from './rutas/marketing';
+import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { relojEnPausa, saludReloj } from './reloj';
 import { alertarCanario } from './canario';
 import { versionMinimaApp } from './versionApp';
+import { compuertaInstaladorViejo } from './instaladorViejo';
 import { saludDisputas } from './disputas';
 import { internacional } from './rutas/internacional';
 import { favoritos } from './rutas/favoritos';
@@ -127,10 +132,13 @@ import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { saldoConductores } from './rutas/saldoConductores';
 import { regaloTodas } from './rutas/regaloTodas';
+import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
+import { retirosPagoMovil } from './rutas/retirosPagoMovil';
+import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
 import { saludRegalos } from './regalosDivoox';
 import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
@@ -157,6 +165,7 @@ import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
 import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
+import { gerenteContacto } from './gerenteContacto';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -176,15 +185,13 @@ import { pagoComidaRutas } from './rutas/pagoComida';
 import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
+import { versionesApp } from './rutas/versionesApp';
 import { lugares } from './rutas/lugares';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
-import {
-  PIEZAS_DE_OPERACION,
-  olvidarPuedenTrabajar,
-  saludAprobadosNoElegibles,
-} from './aprobadosNoElegibles';
+import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
+import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
 import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
 import { ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
@@ -204,6 +211,7 @@ import { comunicacionesRutas } from './rutas/comunicaciones';
 import { gastosRutas } from './rutas/gastos';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
+import { verificarCelularAdmin } from './rutas/verificarCelularAdmin';
 import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
@@ -269,7 +277,7 @@ app.use('/datos/*', presupuestoVueltaPruebas);
 // lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
 app.use('/datos/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET') olvidarPuedenTrabajar();
+  if (c.req.method !== 'GET') olvidarQuienesPuedenTrabajar();
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {
@@ -333,6 +341,9 @@ app.use('*', async (c, next) => {
   // C-REZAGADOS: la dirección corta de los SMS de registro (cada letra cuenta dentro de los 160).
   if (ruta === '/go') return c.redirect('/driver', 302);
   if (/^\/(datos|media|panel|app|driver|restaurant|t)(\/|$)/.test(ruta)) return next();
+  // C-GUIA-GERENTE: el enlace corto del manual del Gerente de Zona (divoox.com/docs/gerente-de-zona).
+  const corto = enlaceCortoDocs(ruta);
+  if (corto) return c.redirect(`${corto}${url.search}`, 302);
   // C-SIN-FRANQUICIAS: lo público de franquicias se retiró; va a Gerente de Zona en su mismo idioma.
   {
     const es = ruta === '/es' || ruta.startsWith('/es/');
@@ -371,6 +382,8 @@ export const RUTAS_PRIVADAS = [
   '/t/',
   '/ride/',
   '/deliver/',
+  // C-CONTRATO-FIRMA: el enlace privado de un contrato.
+  '/contract/',
   '/panel',
   '/agent',
   '/manager',
@@ -401,6 +414,8 @@ app.use('/datos/cuentas/restablecer', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/telefono/codigo', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/codigo', limiteIntentos(5, 60_000));
 app.use('/datos/cuentas/telefono/verificar', limiteIntentos(10, 60_000));
+// C-CODIGO-LLEGA: «Verificar por WhatsApp» (además del tope de códigos por cuenta al día).
+app.use('/datos/cuentas/telefono/whatsapp', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/verificar', limiteIntentos(10, 60_000));
 app.use('/datos/equipo-interno/invitacion/*', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/mi-restaurante/fotos', limiteIntentos(30, 60_000));
@@ -425,6 +440,13 @@ app.use('/datos/*', (c, next) =>
   ['/datos/publico', '/datos/version', '/datos/salud', '/datos/whatsapp/aviso'].includes(c.req.path)
     ? next()
     : versionMinimaApp(c, next),
+);
+// C-INSTALADOR-VIEJO: el instalador directo viejo de Driver deja de trabajar el 10 dic (producción).
+const instaladorViejo = compuertaInstaladorViejo();
+app.use('/datos/*', (c, next) =>
+  ['/datos/publico', '/datos/version', '/datos/salud', '/datos/whatsapp/aviso'].includes(c.req.path)
+    ? next()
+    : instaladorViejo(c, next),
 );
 app.use('/datos/*', async (c, next) => {
   if (c.env.DB)
@@ -554,6 +576,14 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: agentes', e);
       return 'error' as const;
     });
+  // C-RETIRO-PAGO-MOVIL: los disparadores puestos y cada retiro con su apartado (y su devolución).
+  if (c.env.DB)
+    piezas.retirosPagoMovil = await saludRetirosPagoMovil(c.env.DB, presentes).catch(
+      (e: unknown) => {
+        console.error('salud: retiros por pago móvil', e);
+        return 'error' as const;
+      },
+    );
   // C-CONNECT-UN-INTENTO: si Stripe rechazó una cuenta conectada, el freno queda a la vista.
   if (c.env.DB)
     piezas.connect = await saludConnect(c.env, c.env.DB).catch((e: unknown) => {
@@ -1016,6 +1046,8 @@ app.route('/datos', gastosRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);
+// C-CODIGO-LLEGA: el enlace para confirmar el celular (a una persona o en tanda lenta).
+app.route('/datos', verificarCelularAdmin);
 app.route('/datos', historialDineroRutas);
 app.route('/datos', rezagadosRutas);
 app.route('/datos', whatsappFaltaRutas);
@@ -1053,6 +1085,8 @@ app.route('/datos', buscar);
 app.route('/datos', demanda);
 app.route('/datos', avisos);
 app.route('/datos', marketing);
+// C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
+app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
 app.route('/datos', perfilConductor);
@@ -1076,6 +1110,7 @@ app.route('/datos', viajesPasajero);
 app.route('/datos', preciosZona);
 // C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
 app.route('/datos', tabuladorZona);
+app.route('/datos', gerenteContacto);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
 app.route('/datos', cancelacionesAdmin);
@@ -1085,6 +1120,8 @@ app.route('/datos', comidaCiudad);
 app.route('/datos', pruebasComidaVe);
 app.route('/datos', seguridadViaje);
 app.route('/datos', ajustesViaje);
+// C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
+app.route('/datos', versionesApp);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
 app.route('/datos', tiendasPeso);
@@ -1117,6 +1154,8 @@ app.route('/datos', informes);
 // C-PANEL-ARMAZON: lecturas de los tableros del panel web (nunca escriben).
 app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
+// C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
+app.route('/datos', operacionCiudad);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);
@@ -1134,11 +1173,15 @@ app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
 app.route('/datos', saldoConductores);
 app.route('/datos', regaloTodas);
+// C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).
+app.route('/datos', cuposCampanaRutas);
 app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
+// C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
+app.route('/datos', retirosPagoMovil);
 app.route('/datos', direcciones);
 app.route('/datos', fotoPuerta);
 app.route('/datos', videosAyuda);
@@ -1169,6 +1212,7 @@ app.route('/datos', flexRecargasLocalesAdmin);
 app.route('/datos', excepcionesConciliacion);
 // Divoox Rewards · Fase 2: lectura del modo sombra (solo admin y solo en pruebas).
 app.route('/datos', rewardsSombra);
+app.route('/datos', puntosAdmin);
 
 app.onError(async (err, c) => {
   // Cada mensaje sale en el idioma de quien pidió (el inglés es el principal).

@@ -1,4 +1,5 @@
 import { FotoConLupa } from './KycPiezas';
+import { T_PANICO } from './AvisoPanico';
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
 import { Hora } from './horario';
@@ -31,6 +32,7 @@ import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { CrucesDocumento } from './CrucesDocumento';
 import { EdadesPais } from './EdadesPais';
 import { type DatosDocumentoFicha, FechaNacimientoFicha } from './FechaNacimientoFicha';
+import { lineasTarifaCarga } from './tarifaCarga';
 import {
   T_ESTADOS_VEHICULO,
   T_TIPOS_VEHICULO,
@@ -57,6 +59,7 @@ const T = {
       moto: 'Moto',
       carro: 'Carro',
       envios: 'Envíos',
+      carga: 'Carga y mudanzas',
       comida: 'Comida',
     } as Record<string, string>,
     // C-COMIDA-CIUDAD (13 nov 2026): Comida se abre con el mismo paso.
@@ -332,6 +335,7 @@ const T = {
       moto: 'Moto',
       carro: 'Car',
       envios: 'Courier',
+      carga: 'Cargo & moving',
       comida: 'Food',
     } as Record<string, string>,
     usarElVigiaComida: 'Use El Vigía test city',
@@ -622,10 +626,15 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   });
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [sinPanico, setSinPanico] = useState(false);
+  const tp = enIdioma(T_PANICO, idioma);
   const [enviando, setEnviando] = useState(false);
   const v = b.valores;
   const servicio =
-    v.servicio === 'carro' || v.servicio === 'envios' || v.servicio === 'comida'
+    v.servicio === 'carro' ||
+    v.servicio === 'envios' ||
+    v.servicio === 'carga' ||
+    v.servicio === 'comida'
       ? v.servicio
       : 'moto';
   const comida = servicio === 'comida';
@@ -674,9 +683,11 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
     setEnviando(true);
     try {
       const moneda = v.moneda.trim().toUpperCase();
+      setSinPanico(false);
       const r = await pedir<{
         zona: { id: string; pais: string; moneda: string };
         estado: string;
+        sinResponsablePanico?: boolean;
       }>('POST', comida ? '/datos/admin/comida/ciudades' : '/datos/admin/viajes/ciudades', {
         ...(comida ? {} : { servicio }),
         zona: {
@@ -701,6 +712,8 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
           enPalabras(t.estados, String(r.estado)),
         ),
       );
+      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico: se pide antes de activar conductores.
+      setSinPanico(Boolean(r.sinResponsablePanico));
     } catch (x) {
       // Lo escrito se queda para corregirlo.
       setError(mensaje(x));
@@ -734,7 +747,7 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       <label>
         {t.servicio}
         <select value={servicio} onChange={(e) => b.cambiar('servicio', e.target.value)}>
-          {(['moto', 'carro', 'envios', 'comida'] as const).map((s) => (
+          {(['moto', 'carro', 'envios', 'carga', 'comida'] as const).map((s) => (
             <option key={s} value={s}>
               {enPalabras(t.nombresServicio, s)}
             </option>
@@ -879,6 +892,16 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
                 </div>
               </li>
             ))}
+            {servicio === 'carga'
+              ? // C-CARGA: la pick-up es la base; cada vehículo por su factor, y cada ayudante.
+                lineasTarifaCarga({ ...deMercado, moneda: 'USD' }, idioma).map((linea) => (
+                  <li key={linea} data-testid="carga-tarifa-mercado">
+                    <div className="lista-texto">
+                      <span>{linea}</span>
+                    </div>
+                  </li>
+                ))
+              : null}
           </ul>
         </div>
       ) : (
@@ -913,6 +936,11 @@ function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
       {ok ? (
         <p className="texto-exito" role="status">
           {ok}
+        </p>
+      ) : null}
+      {sinPanico ? (
+        <p className="error-general" role="alert" data-testid="abrir-ciudad-sin-panico">
+          {tp.sinResponsable} {tp.irAZonas}
         </p>
       ) : null}
       <button type="submit" className="boton" disabled={!listo || enviando}>

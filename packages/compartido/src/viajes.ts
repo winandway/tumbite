@@ -1,5 +1,7 @@
+import { carroceriaRecibePasajeros } from './carrocerias';
 import { z } from 'zod';
 import { distanciaKm } from './catalogo';
+import { AYUDANTES_MAXIMOS, VEHICULOS_CARGA } from './carga';
 
 /**
  * Divoox Moto · Fase M1 (C-VIAJE-PRECIO-FIJO): tarifa de un servicio de pasajeros en una ciudad y
@@ -11,7 +13,8 @@ import { distanciaKm } from './catalogo';
  */
 
 /** Servicios de pasajeros que se cotizan con tarifa (Carro viene después con lo mismo). */
-export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios'] as const;
+/** C-CARGA (8 dic 2026): Carga (fletes y mudanzas) se cotiza igual, con su vehículo y ayudantes. */
+export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios', 'carga'] as const;
 export type ServicioViaje = (typeof SERVICIOS_VIAJE)[number];
 
 const monto = z.number().int().min(0).max(100_000_000);
@@ -61,6 +64,16 @@ export const esquemaTarifaViaje = z
     esperaParadaGratisS: segundos(1800).default(120),
     /** C-ENVIOS: valor declarado máximo de un paquete (unidad menor). */
     valorMaximo: monto.optional(),
+    /**
+     * C-CARGA (8 dic 2026): en la tarifa de Carga, la base es la pick-up y cada vehículo más grande va
+     * por su factor (12 500 = × 1,25). Sin el factor, la ciudad no ofrece ese vehículo.
+     */
+    cargaVanPb: z.number().int().min(10_000).max(60_000).optional(),
+    carga350Pb: z.number().int().min(10_000).max(60_000).optional(),
+    cargaCerradoPb: z.number().int().min(10_000).max(60_000).optional(),
+    cargaMudanzaPb: z.number().int().min(10_000).max(60_000).optional(),
+    /** C-CARGA: lo que suma cada ayudante pedido (es del conductor, que trae a sus ayudantes). */
+    cargoAyudante: monto.optional(),
     /** Sin mapa de rutas: distancia por calle = línea recta × este factor (13 000 = × 1,3). [INF] */
     factorCallePb: z.number().int().min(10_000).max(20_000).default(13_000),
     /** Sin mapa de rutas: velocidad media para estimar el tiempo, por ciudad. [INF] */
@@ -105,6 +118,7 @@ export const DISTANCIA_MAXIMA_KM: Record<ServicioViaje, number> = {
   moto: 1500,
   carro: 1500,
   envios: 1500,
+  carga: 1500,
 };
 /** El tope de un viaje con la tarifa de su ciudad. */
 export const kmMaximoDe = (servicio: ServicioViaje, t: { kmMaximo?: number }) =>
@@ -213,6 +227,13 @@ export type DesgloseViaje = {
    * cotización vale como se mostró (apps de antes, o un viaje para ahora).
    */
   horaPrecio?: string;
+  /**
+   * C-CARGA: el vehículo de Carga pedido, cuántos ayudantes y lo que suman (ya dentro de `total`). Sin
+   * estos campos: no es Carga.
+   */
+  vehiculoCarga?: string;
+  ayudantesN?: number;
+  ayudantes?: number;
 };
 
 /** Redondeo de la mitad hacia arriba al paso de la tarifa. */
@@ -390,6 +411,10 @@ export const esquemaCotizarViaje = z.object({
    * hora, no con la de ahora. Las apps de antes no lo mandan (se cotiza con la hora de ahora).
    */
   programadoPara: z.iso.datetime().optional(),
+  /** C-CARGA: el vehículo de Carga (solo en Carga; sin él, la pick-up). */
+  vehiculo: z.enum(VEHICULOS_CARGA).optional(),
+  /** C-CARGA: cuántos ayudantes (0 a 3), solo en Carga. */
+  ayudantes: z.number().int().min(0).max(AYUDANTES_MAXIMOS).default(0),
 });
 
 /** C-CARRO-XL: plazas mínimas del vehículo para un viaje XL. */
@@ -465,9 +490,17 @@ export const rangoCategoria = (c: string | null | undefined): number =>
  * («aceptaMenores»); nunca recibe los de una categoría de arriba. El XL va por plazas.
  */
 export function carroRecibeCategoria(
-  carro: { categoria: string | null; plazas: number | null; aceptaMenores: boolean },
+  carro: {
+    categoria: string | null;
+    plazas: number | null;
+    aceptaMenores: boolean;
+    /** C-CAMIONETA: sin carrocería (vehículos de antes) cuenta como auto. */
+    carroceria?: string | null;
+  },
   categoriaViaje: string | null,
 ): boolean {
+  // C-CAMIONETA: un vehículo de carga (pick-up o camión) no lleva pasajeros.
+  if (!carroceriaRecibePasajeros(carro.carroceria)) return false;
   if (categoriaViaje === 'xl') return (carro.plazas ?? 0) >= PLAZAS_XL;
   const mio = rangoCategoria(carro.categoria);
   const pedido = rangoCategoria(categoriaViaje);
@@ -609,6 +642,10 @@ export type CotizacionViaje = {
   paradasMaximas?: number;
   /** C-CARRO-CATEGORIAS: el precio de cada categoría que la ciudad ofrece para este trayecto. */
   opciones?: { categoria: CategoriaViaje; total: number; tarifaServicio?: number }[];
+  /** C-CARGA: el vehículo de Carga pedido y cuántos ayudantes; el precio de cada vehículo de la ciudad. */
+  vehiculoCarga?: string;
+  ayudantes?: number;
+  opcionesCarga?: { vehiculo: string; total: number }[];
   /** C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox de este viaje (ya sumada en `total`). */
   tarifaServicio?: number;
   quienPaga?: import('./quienPaga').QuienPaga;
@@ -649,6 +686,12 @@ export type CotizacionViaje = {
    * solo si en la zona hay un conductor conectado que lo tenga cargado). Ausente = todos disponibles.
    */
   disponibles?: Partial<Record<import('./perfilPasajeros').MetodoPagoViaje, boolean>>;
+  /**
+   * C-SIN-CONDUCTORES-CERCA: Moto y Carro. `hay`: al menos un conductor de este servicio conectado
+   * cerca de la recogida (el radio y la frescura del despacho). Sin nadie, `otro` es el servicio
+   * (Moto ↔ Carro) que sí tiene a alguien cerca, o null. Ausente (envíos o apps viejas) = no se dice nada.
+   */
+  conductoresCerca?: { hay: boolean; otro: 'moto' | 'carro' | null } | null;
   /** C-PRECIO-ZONA: el precio es el fijo de la zona (etiqueta de ruta), no el calculado. */
   precioZona?: boolean;
   /** C-PRECIO-ZONA: el lugar de destino de la ruta («hasta»), para decirlo en la app. */
@@ -692,7 +735,8 @@ export const TOPE_CANCELACIONES_COBRABLES_DIA = 3;
 export type MotivoCargoCancelacion =
   'antes_de_asignar' | 'a_tiempo' | 'sin_avance' | 'recorrido' | 'tope_diario';
 export function cargoCancelacionJusto(
-  t: Pick<TarifaViaje, 'cancelacionGratisS' | 'cargoCancelacion' | 'porKm' | 'minimo'>,
+  t: Pick<TarifaViaje, 'cancelacionGratisS' | 'cargoCancelacion' | 'porKm' | 'minimo'> &
+    Partial<Pick<TarifaViaje, 'porMinuto'>>,
   p: {
     estado: string;
     segundosDesdeAsignacion: number | null;
@@ -702,6 +746,12 @@ export function cargoCancelacionJusto(
     kmAhora: number | null;
     /** Cancelaciones ya cobradas a favor de este conductor hoy. */
     cobradasHoy: number;
+    /**
+     * C-CANCELACION-TIEMPO-Y-DISTANCIA: el precio del viaje para el conductor (sin la tarifa de servicio
+     * de Divoox). Es el tope: el pasajero nunca paga por cancelar más que el viaje. Sin él, el tope es
+     * el mínimo de la ciudad (como antes).
+     */
+    precioViaje?: number | null;
   },
 ): { cargo: number; km: number; motivo: MotivoCargoCancelacion } | null {
   if (p.estado === 'pago_pendiente' || p.estado === 'buscando')
@@ -721,22 +771,60 @@ export function cargoCancelacionJusto(
   if (km < AVANCE_MINIMO_KM) return { cargo: 0, km: kmRedondo, motivo: 'sin_avance' };
   if (p.cobradasHoy >= TOPE_CANCELACIONES_COBRABLES_DIA)
     return { cargo: 0, km: kmRedondo, motivo: 'tope_diario' };
-  const minimo = Math.max(0, t.cargoCancelacion);
-  const tope = Math.max(minimo, t.minimo);
-  const cargo = Math.min(tope, Math.max(minimo, Math.round(t.porKm * km)));
+  const cargo = cargoPorTiempoYDistancia(t, {
+    km,
+    segundos: p.segundosDesdeAsignacion ?? 0,
+    minimo: t.cargoCancelacion,
+    precioViaje: p.precioViaje,
+  });
   return { cargo, km: kmRedondo, motivo: 'recorrido' };
 }
 
-/** «No se presentó»: lo recorrido hasta llegar (con su mínimo) o el cargo de la ciudad, lo que sea mayor. */
+/**
+ * C-CANCELACION-TIEMPO-Y-DISTANCIA (7 dic 2026, Richard: «que la aplicación sepa cuánto rodó, a dónde
+ * fue, si los minutos pasaron… hacer justicia») — todos los países. Como Uber [DOC: ayuda de
+ * conductores]: el conductor recibe lo MAYOR entre el cargo fijo de la ciudad y el tiempo y la
+ * distancia que manejó hacia la recogida (la tarifa por km y por minuto de la ciudad). El tope es el
+ * precio del viaje (antes era el mínimo de la ciudad: Raúl manejó 5 km y 14 minutos en Guayana y
+ * recibió 1,00 de un viaje de 2,43).
+ */
+export function cargoPorTiempoYDistancia(
+  t: Pick<TarifaViaje, 'porKm' | 'minimo'> & Partial<Pick<TarifaViaje, 'porMinuto'>>,
+  p: { km: number; segundos: number; minimo: number; precioViaje?: number | null },
+): number {
+  const minimo = Math.max(0, p.minimo);
+  const precio = p.precioViaje != null && p.precioViaje > 0 ? p.precioViaje : t.minimo;
+  const tope = Math.max(minimo, precio);
+  const minutos = Math.max(0, p.segundos) / 60;
+  const recorrido = Math.round(t.porKm * Math.max(0, p.km) + (t.porMinuto ?? 0) * minutos);
+  return Math.min(tope, Math.max(minimo, recorrido));
+}
+
+/**
+ * «No se presentó»: el tiempo y la distancia hasta llegar y la espera (con su mínimo) o el cargo de la
+ * ciudad, lo que sea mayor, hasta el precio del viaje.
+ */
 export function cargoNoSePresentoJusto(
-  t: Pick<TarifaViaje, 'cargoNoSePresento' | 'cargoCancelacion' | 'porKm' | 'minimo'>,
-  p: { kmAlAceptar: number | null; cobradasHoy: number },
+  t: Pick<TarifaViaje, 'cargoNoSePresento' | 'cargoCancelacion' | 'porKm' | 'minimo'> &
+    Partial<Pick<TarifaViaje, 'porMinuto'>>,
+  p: {
+    kmAlAceptar: number | null;
+    cobradasHoy: number;
+    /** Desde que aceptó hasta ahora (camino y espera). Sin dato, solo la distancia. */
+    segundosDesdeAsignacion?: number | null;
+    precioViaje?: number | null;
+  },
 ): number {
   if (p.cobradasHoy >= TOPE_CANCELACIONES_COBRABLES_DIA) return 0;
-  const km = Math.max(0, p.kmAlAceptar ?? 0);
-  const tope = Math.max(t.cargoNoSePresento, t.minimo);
-  const recorrido = Math.max(t.cargoCancelacion, Math.round(t.porKm * km));
-  return Math.min(tope, Math.max(t.cargoNoSePresento, recorrido));
+  return cargoPorTiempoYDistancia(t, {
+    km: Math.max(0, p.kmAlAceptar ?? 0),
+    segundos: p.segundosDesdeAsignacion ?? 0,
+    minimo: Math.max(t.cargoNoSePresento, t.cargoCancelacion),
+    precioViaje:
+      p.precioViaje != null && p.precioViaje > 0
+        ? p.precioViaje
+        : Math.max(t.cargoNoSePresento, t.minimo),
+  });
 }
 
 /**

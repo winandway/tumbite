@@ -3,6 +3,14 @@
  * inglés. Viven aparte y se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_EQUIPO: [string, string][] = [
+  // C-EQUIPO-CONTACTAR (6 dic 2026): el Gerente le pide a alguien de su equipo que se conecte.
+  ['Solo un Gerente de Zona puede pedir esto.', 'Only a Zone Manager can ask for this.'],
+  ['Esa persona no está en tu equipo.', 'That person isn’t on your team.'],
+  ['Ya está conectado.', 'They’re already online.'],
+  [
+    'Ya se lo pediste hace poco. Puedes volver a pedírselo en 30 minutos.',
+    'You asked them recently. You can ask again in 30 minutes.',
+  ],
   // C-ALTA-EQUIPO y C-ENTRAR-CON-CELULAR (29 nov 2026).
   [
     'El almacén de fotos no está disponible en este momento. Intenta en un rato.',
@@ -214,4 +222,7 @@ export const MENSAJES_EN_EQUIPO: [string, string][] = [
     'There’s already a replacement charge for this payment, done or in progress: it can’t be closed without a charge. Reopen the order.',
   ],
   ['Esa cuenta ya no existe.', 'That account no longer exists.'],
+  // C-GERENTE-VE-CON-PERMISO.
+  ['Todavía no estás en un equipo.', 'You are not on a team yet.'],
+  ['Dinos si lo permites o no.', 'Tell us whether you allow it or not.'],
 ];

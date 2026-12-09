@@ -1,0 +1,452 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import {
+  bancoVenezuela,
+  documentoVenezuela,
+  leerTelefono,
+  nombrePropio,
+  normalizarGrupoWhatsapp,
+  telefonoCanonico,
+  usaPagoMovil,
+} from '@tumbite/compartido';
+import type { Env } from './env';
+import { notificar } from './notificaciones';
+import { type Variables, base, exigir } from './sesion';
+import { ErrorDatos, leerCuerpo } from './validar';
+import { gerenteOficialDe } from './equipoAutomatico';
+import { decidirUbicacionLider, ubicacionLiderDe } from './permisoUbicacionEquipo';
+
+export { normalizarGrupoWhatsapp };
+
+/**
+ * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia: «Tu Gerente de Zona», borrador aprobado tal
+ * cual: «quedan aprobadas. Está espectacular») — todos los países; el pago móvil, solo donde el país
+ * lo usa (Venezuela).
+ *
+ * - El Gerente de Zona carga una vez, en su panel («Datos para mi equipo», /panel/team-details), su
+ *   teléfono, su WhatsApp, el enlace del grupo de WhatsApp del equipo, dónde vende saldo (dirección
+ *   con su punto y horario) y cómo se le paga (pago móvil en Venezuela; en los demás países, lo que
+ *   acepta en persona).
+ * - Cada conductor ve a SU Gerente en Driver (GET /repartidor/mi-gerente): el del equipo al que
+ *   pertenece; si no tiene equipo, el Gerente de su zona (el oficial, o el único). Sin Gerente: Soporte
+ *   Divoox, nunca una tarjeta vacía.
+ * - EL GRUPO SOLO LO VEN LOS CONDUCTORES DE LA ZONA DEL GERENTE: un conductor de otra zona (aunque siga
+ *   en el equipo) no lo recibe nunca. Se filtra aquí, en el servidor; la app no decide.
+ * - El aviso único «Completa los datos para tu equipo» le llega una sola vez a cada Gerente con datos
+ *   vacíos (campana y celular), con el botón a su pantalla; queda registrado en `aviso_completar_en`.
+ */
+export const gerenteContacto = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+export const RUTA_DATOS_EQUIPO = '/panel/team-details';
+export const FORMAS_PAGO_EN_PERSONA = ['efectivo', 'tarjeta', 'transferencia'] as const;
+/** Días en que el conductor nuevo ve la tarjeta arriba en el inicio. */
+export const DIAS_CONDUCTOR_NUEVO = 14;
+
+const ERROR_GRUPO =
+  'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).';
+
+type FilaContacto = {
+  usuario_id: string;
+  telefono: string | null;
+  whatsapp: string | null;
+  grupo_url: string | null;
+  venta_direccion: string | null;
+  venta_lat: number | null;
+  venta_lng: number | null;
+  venta_horario: string | null;
+  pm_banco: string | null;
+  pm_telefono: string | null;
+  pm_documento: string | null;
+  formas_pago: string | null;
+  actualizado_en: string | null;
+};
+
+type CargoZona = { usuario_id: string; zona_id: string; equipo_id: string; pais: string };
+
+const COLS_CARGO = `g.usuario_id, g.zona_id, g.equipo_id, z.pais`;
+
+async function cargoActivoDe(db: D1Database, usuarioId: string): Promise<CargoZona | null> {
+  return db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g JOIN zonas z ON z.id = g.zona_id
+        WHERE g.usuario_id = ? AND g.fin_en IS NULL`,
+    )
+    .bind(usuarioId)
+    .first<CargoZona>();
+}
+
+const formasDe = (texto: string | null): string[] => {
+  try {
+    const v = JSON.parse(texto ?? '[]') as unknown;
+    return Array.isArray(v)
+      ? v.filter((x): x is string => (FORMAS_PAGO_EN_PERSONA as readonly string[]).includes(x))
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Lo que el Gerente ve de lo suyo en el panel. */
+function datosPropios(f: FilaContacto | null) {
+  return {
+    telefono: f?.telefono ?? null,
+    whatsapp: f?.whatsapp ?? null,
+    grupoUrl: f?.grupo_url ?? null,
+    venta: f?.venta_direccion
+      ? {
+          direccion: f.venta_direccion,
+          lat: f.venta_lat,
+          lng: f.venta_lng,
+          horario: f.venta_horario,
+        }
+      : null,
+    pagoMovil: f?.pm_banco
+      ? { banco: f.pm_banco, telefono: f.pm_telefono, documento: f.pm_documento }
+      : null,
+    formasPago: formasDe(f?.formas_pago ?? null),
+    actualizadoEn: f?.actualizado_en ?? null,
+  };
+}
+
+/** ¿Le falta algo de lo que su equipo necesita? (el mismo criterio que usa el aviso del reloj) */
+export const datosIncompletos = (f: FilaContacto | null, pais: string) =>
+  !f?.whatsapp ||
+  !f.venta_direccion ||
+  (usaPagoMovil(pais) ? !f.pm_banco : !formasDe(f.formas_pago).length);
+
+const contactoDe = (db: D1Database, usuarioId: string) =>
+  db
+    .prepare('SELECT * FROM gerente_contacto WHERE usuario_id = ?')
+    .bind(usuarioId)
+    .first<FilaContacto>();
+
+// ── El Gerente, en su panel ─────────────────────────────────────────────────────────────────────
+
+const telefonoOpcional = z.string().trim().max(30).nullish();
+
+const esquemaDatos = z.object({
+  telefono: telefonoOpcional,
+  whatsapp: telefonoOpcional,
+  grupoUrl: z.string().trim().max(300).nullish(),
+  venta: z
+    .object({
+      direccion: z.string().trim().min(3).max(200),
+      lat: z.number().min(-90).max(90).nullish(),
+      lng: z.number().min(-180).max(180).nullish(),
+      horario: z.string().trim().max(120).nullish(),
+    })
+    .nullish(),
+  pagoMovil: z
+    .object({
+      banco: z.string().trim().max(10),
+      telefono: z.string().trim().max(30),
+      documento: z.string().trim().max(20),
+    })
+    .nullish(),
+  formasPago: z.array(z.enum(FORMAS_PAGO_EN_PERSONA)).max(3).nullish(),
+});
+
+const vacio = (t: string | null | undefined) => (t && t.trim() ? t.trim() : null);
+
+function telefonoValido(t: string | null, pais: string, campo: string): string | null {
+  if (!t) return null;
+  if (!leerTelefono(t, pais).ok)
+    throw new ErrorDatos('Ese número no parece un teléfono válido.', campo, 400);
+  return t;
+}
+
+async function exigirCargo(c: Parameters<typeof base>[0]) {
+  const u = exigir(c);
+  const cargo = await cargoActivoDe(base(c), u.id);
+  if (!cargo)
+    throw new ErrorDatos(
+      'Solo un Gerente de Zona puede cargar los datos para su equipo.',
+      undefined,
+      403,
+    );
+  return cargo;
+}
+
+async function respuestaPanel(db: D1Database, cargo: CargoZona) {
+  const [contacto, zona, n] = await Promise.all([
+    contactoDe(db, cargo.usuario_id),
+    db
+      .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ?')
+      .bind(cargo.zona_id)
+      .first<{ id: string; nombre: string; pais: string }>(),
+    db
+      .prepare('SELECT COUNT(*) AS n FROM miembros_equipo WHERE equipo_id = ?')
+      .bind(cargo.equipo_id)
+      .first<{ n: number }>(),
+  ]);
+  return {
+    zona,
+    pagoMovilDelPais: usaPagoMovil(cargo.pais),
+    conductores: Number(n?.n ?? 0),
+    datos: datosPropios(contacto),
+    incompleto: datosIncompletos(contacto, cargo.pais),
+  };
+}
+
+gerenteContacto.get('/gerente-zona/datos-equipo', async (c) => {
+  const cargo = await exigirCargo(c);
+  return c.json(await respuestaPanel(base(c), cargo));
+});
+
+gerenteContacto.put('/gerente-zona/datos-equipo', async (c) => {
+  const cargo = await exigirCargo(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, esquemaDatos);
+  const pais = cargo.pais;
+  const telefono = telefonoValido(vacio(d.telefono), pais, 'telefono');
+  const whatsapp = telefonoValido(vacio(d.whatsapp), pais, 'whatsapp');
+  let grupo: string | null = null;
+  if (vacio(d.grupoUrl)) {
+    grupo = normalizarGrupoWhatsapp(d.grupoUrl);
+    if (!grupo) throw new ErrorDatos(ERROR_GRUPO, 'grupoUrl', 400);
+  }
+  let pm: { banco: string; telefono: string; documento: string } | null = null;
+  if (usaPagoMovil(pais) && d.pagoMovil) {
+    if (!bancoVenezuela(d.pagoMovil.banco))
+      throw new ErrorDatos('Elige tu banco de la lista.', 'pagoMovil.banco', 400);
+    const tel = telefonoValido(vacio(d.pagoMovil.telefono), pais, 'pagoMovil.telefono');
+    if (!tel)
+      throw new ErrorDatos('Ese número no parece un teléfono válido.', 'pagoMovil.telefono', 400);
+    const documento = documentoVenezuela(d.pagoMovil.documento);
+    if (!documento)
+      throw new ErrorDatos(
+        'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
+        'pagoMovil.documento',
+        400,
+      );
+    pm = { banco: d.pagoMovil.banco, telefono: tel, documento };
+  }
+  const formas = usaPagoMovil(pais) ? [] : [...new Set(d.formasPago ?? [])];
+  await db
+    .prepare(
+      `INSERT INTO gerente_contacto (usuario_id, telefono, whatsapp, grupo_url, venta_direccion, venta_lat,
+         venta_lng, venta_horario, pm_banco, pm_telefono, pm_documento, formas_pago, actualizado_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+       ON CONFLICT (usuario_id) DO UPDATE SET telefono = excluded.telefono, whatsapp = excluded.whatsapp,
+         grupo_url = excluded.grupo_url, venta_direccion = excluded.venta_direccion,
+         venta_lat = excluded.venta_lat, venta_lng = excluded.venta_lng,
+         venta_horario = excluded.venta_horario, pm_banco = excluded.pm_banco,
+         pm_telefono = excluded.pm_telefono, pm_documento = excluded.pm_documento,
+         formas_pago = excluded.formas_pago, actualizado_en = excluded.actualizado_en`,
+    )
+    .bind(
+      cargo.usuario_id,
+      telefono,
+      whatsapp,
+      grupo,
+      d.venta?.direccion ?? null,
+      d.venta?.lat ?? null,
+      d.venta?.lng ?? null,
+      vacio(d.venta?.horario) ?? null,
+      pm?.banco ?? null,
+      pm?.telefono ?? null,
+      pm?.documento ?? null,
+      formas.length ? JSON.stringify(formas) : null,
+    )
+    .run();
+  return c.json(await respuestaPanel(db, cargo));
+});
+
+// ── El conductor, en Driver ─────────────────────────────────────────────────────────────────────
+
+/** El Gerente de un conductor: el de su equipo; si no, el de su zona (el oficial o el único). */
+async function gerenteDelConductor(
+  db: D1Database,
+  usuarioId: string,
+  zonaConductor: string | null,
+): Promise<CargoZona | null> {
+  const propio = await cargoActivoDe(db, usuarioId);
+  if (propio) return propio;
+  const delEquipo = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM miembros_equipo m
+         JOIN gerentes_zona g ON g.equipo_id = m.equipo_id AND g.fin_en IS NULL
+         JOIN zonas z ON z.id = g.zona_id
+        WHERE m.usuario_id = ? LIMIT 1`,
+    )
+    .bind(usuarioId)
+    .first<CargoZona>();
+  if (delEquipo) return delEquipo;
+  if (!zonaConductor) return null;
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g JOIN zonas z ON z.id = g.zona_id
+        WHERE g.zona_id = ? AND g.fin_en IS NULL LIMIT 20`,
+    )
+    .bind(zonaConductor)
+    .all<CargoZona>();
+  if (results.length === 1) return results[0] ?? null;
+  if (!results.length) return null;
+  const oficial = await gerenteOficialDe(db, zonaConductor);
+  return results.find((r) => r.usuario_id === oficial) ?? null;
+}
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
+/**
+ * El Gerente de un conductor con lo que se le puede mostrar: lo usan «Tu Gerente de Zona» en Driver y
+ * la bienvenida de Camila (C-CAMILA-BIENVENIDA-GERENTE). El grupo del equipo sale SOLO si el conductor
+ * es de la zona del Gerente (C-GERENTE-CONTACTO); nunca se elige en otro lado.
+ */
+export async function gerenteParaConductor(db: D1Database, usuarioId: string) {
+  const yo = await db
+    .prepare(
+      `SELECT COALESCE(r.zona_id, u.zona_id) AS zona,
+              u.creado_en > datetime('now', ?) AS nuevo
+         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+    )
+    .bind(`-${DIAS_CONDUCTOR_NUEVO} days`, usuarioId)
+    .first<{ zona: string | null; nuevo: number }>();
+  const zona = yo?.zona ?? null;
+  const nuevo = Number(yo?.nuevo ?? 0) === 1;
+  const cargo = await gerenteDelConductor(db, usuarioId, zona);
+  if (!cargo) return { nuevo, cargo: null } as const;
+  const [persona, contacto, n] = await Promise.all([
+    db
+      .prepare('SELECT nombre, telefono FROM usuarios WHERE id = ?')
+      .bind(cargo.usuario_id)
+      .first<{ nombre: string; telefono: string | null }>(),
+    contactoDe(db, cargo.usuario_id),
+    db
+      .prepare('SELECT COUNT(*) AS n FROM miembros_equipo WHERE equipo_id = ?')
+      .bind(cargo.equipo_id)
+      .first<{ n: number }>(),
+  ]);
+  const nombre = nombrePropio(persona?.nombre ?? '');
+  const telefono = contacto?.telefono ?? persona?.telefono ?? null;
+  const whatsapp = contacto?.whatsapp ?? persona?.telefono ?? null;
+  const waDigitos = telefonoCanonico(whatsapp, cargo.pais);
+  // C-GERENTE-CONTACTO: el grupo del equipo, SOLO para los conductores de la zona del Gerente.
+  const mismaZona = zona !== null && zona.toUpperCase() === cargo.zona_id.toUpperCase();
+  return {
+    nuevo,
+    cargo,
+    contacto,
+    nombre,
+    telefono,
+    waDigitos,
+    conductores: Number(n?.n ?? 0),
+    grupoUrl: mismaZona ? (contacto?.grupo_url ?? null) : null,
+  } as const;
+}
+
+gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const g = await gerenteParaConductor(db, u.id);
+  const { nuevo, cargo } = g;
+  // C-GERENTE-VE-CON-PERMISO: quién puede verlo en el mapa y qué decidió.
+  const ubicacionLider = await ubicacionLiderDe(db, u.id);
+  if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null, ubicacionLider });
+  const { contacto, nombre, telefono, waDigitos } = g;
+  const pm = usaPagoMovil(cargo.pais) && contacto?.pm_banco ? contacto : null;
+  return c.json({
+    tipo: 'gerente' as const,
+    nuevo,
+    ubicacionLider,
+    gerente: {
+      nombre,
+      iniciales: iniciales(nombre),
+      esUsted: cargo.usuario_id === u.id,
+      conductores: g.conductores,
+      pais: cargo.pais,
+      telefono,
+      telefonoUrl: telefono ? `tel:${telefonoCanonico(telefono, cargo.pais) ?? telefono}` : null,
+      whatsappUrl: waDigitos ? `https://wa.me/${waDigitos}` : null,
+      grupoUrl: g.grupoUrl,
+      venta: contacto?.venta_direccion
+        ? {
+            direccion: contacto.venta_direccion,
+            lat: contacto.venta_lat,
+            lng: contacto.venta_lng,
+            horario: contacto.venta_horario,
+          }
+        : null,
+      pagoMovil: pm
+        ? {
+            banco: pm.pm_banco,
+            bancoNombre: bancoVenezuela(pm.pm_banco)?.nombre ?? null,
+            telefono: pm.pm_telefono,
+            documento: pm.pm_documento,
+          }
+        : null,
+      formasPago: usaPagoMovil(cargo.pais) ? [] : formasDe(contacto?.formas_pago ?? null),
+    },
+  });
+});
+
+gerenteContacto.put('/repartidor/mi-gerente/ubicacion', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const cuerpo = (await c.req.json().catch(() => null)) as { permitir?: unknown } | null;
+  if (typeof cuerpo?.permitir !== 'boolean')
+    throw new ErrorDatos('Dinos si lo permites o no.', 'permitir', 400);
+  return c.json(await decidirUbicacionLider(base(c), u.id, cuerpo.permitir));
+});
+
+// ── El aviso único del reloj ────────────────────────────────────────────────────────────────────
+
+/**
+ * Una vez por hora: a cada Gerente con datos vacíos que todavía no recibió el aviso, se le marca
+ * `aviso_completar_en` (en la misma sentencia que decide, para que nunca salga dos veces) y se le
+ * manda a la campana y al celular, con el botón a «Datos para mi equipo». Hasta 50 por vuelta.
+ */
+export async function avisarCompletarDatos(env: Env, db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT g.usuario_id, z.pais FROM gerentes_zona g
+         JOIN zonas z ON z.id = g.zona_id
+         LEFT JOIN gerente_contacto c ON c.usuario_id = g.usuario_id
+        WHERE g.fin_en IS NULL AND c.aviso_completar_en IS NULL
+          AND (c.usuario_id IS NULL OR c.whatsapp IS NULL OR c.venta_direccion IS NULL
+               OR (z.pais = 'VE' AND c.pm_banco IS NULL)
+               OR (z.pais <> 'VE' AND c.formas_pago IS NULL))
+        LIMIT 50`,
+    )
+    .all<{ usuario_id: string; pais: string }>();
+  let avisados = 0;
+  for (const g of results) {
+    const r = await db
+      .prepare(
+        `INSERT INTO gerente_contacto (usuario_id, aviso_completar_en) VALUES (?, datetime('now'))
+         ON CONFLICT (usuario_id) DO UPDATE SET aviso_completar_en = excluded.aviso_completar_en
+          WHERE gerente_contacto.aviso_completar_en IS NULL`,
+      )
+      .bind(g.usuario_id)
+      .run();
+    if (!r.meta.changes) continue;
+    avisados++;
+    const pm = usaPagoMovil(g.pais);
+    await notificar(env, db, { id: g.usuario_id, app: 'repartidor' }, (i) => ({
+      titulo: i === 'es' ? 'Tu equipo te está buscando' : 'Your team is looking for you',
+      cuerpo:
+        i === 'es'
+          ? pm
+            ? 'Completa los datos para tu equipo: pago móvil, WhatsApp y dónde vendes saldo.'
+            : 'Completa los datos para tu equipo: cómo te pagan, WhatsApp y dónde vendes saldo.'
+          : pm
+            ? 'Complete the details for your team: Pago Móvil, WhatsApp and where you sell balance.'
+            : 'Complete the details for your team: how they pay you, WhatsApp and where you sell balance.',
+      datos: { tipo: 'gerente_completar_datos', ruta: RUTA_DATOS_EQUIPO },
+    })).catch((e: unknown) => console.error('gerente: aviso de completar datos', String(e)));
+  }
+  return { avisados };
+}
+
+export const TAREA_COMPLETAR_DATOS_GERENTE = {
+  nombre: 'gerente_completar_datos',
+  critica: false,
+  cada: 'hora' as const,
+  escriturasEsperadas: 50,
+  correr: (env: Env, db: D1Database) => avisarCompletarDatos(env, db),
+};

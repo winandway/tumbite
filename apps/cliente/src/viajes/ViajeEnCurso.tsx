@@ -14,6 +14,8 @@ import {
   formatearMonto,
   nombreFormaPago,
   textoReferencia,
+  esServicioDeEnvio,
+  textoVehiculoCarga,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -38,26 +40,36 @@ import { MapaEntrega } from '../MapaEntrega';
 import { Tarjeta } from '../comida/piezas';
 import { miUbicacion } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
+import { SenalDebilConductor } from './SenalDebilConductor';
 import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
 import { CambiarDestino } from './CambiarDestino';
+import { textosElegirCarga } from './ElegirCarga';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
+import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
+import { pila, textosParaOtro } from './paraOtro';
 
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
   id: string;
+  /** C-SIN-CONDUCTORES-CERCA: lleva 60 segundos buscando y nadie recibió la oferta todavía. */
+  sinConductoresCerca?: boolean;
   /** C-CHAT-VIAJE-LLEGA: lo que no ha visto del chat y el último mensaje (de la ficha del viaje). */
   mensajesSinLeer?: number;
   ultimoMensaje?: UltimoMensajeViaje | null;
   /** C-CARRO-VIAJE-PASAJERO: moto, carro o envios, y en Carro si es XL. */
   servicio?: string;
   categoria?: string;
+  /** C-CARGA: cuántos ayudantes pidió (solo en Carga). */
+  ayudantes?: number;
   estado: string;
   pin: string | null;
   metodoPago: string;
+  /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
+  paraOtro?: { nombre: string; conCelular: boolean } | null;
   origen: { direccion: string; lat: number; lng: number };
   /** C-FOTO-RECOGIDA: false = salió de un punto suelto (no de una dirección guardada). */
   recogidaGuardada?: boolean;
@@ -86,7 +98,12 @@ export type ViajePasajero = {
     llegadaMin?: number | null;
     /** Hay foto verificada del conductor (su selfie aprobada). */
     foto?: boolean;
+    /** C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación. */
+    senal?: { debil: boolean; minutos: number | null };
+    ubicacionEn?: string | null;
   } | null;
+  /** C-UN-VIAJE-UN-CONDUCTOR: antes de empezar se puede pedir otro conductor (gratis). */
+  puedePedirOtro?: boolean;
   /** C-CANCELACION-JUSTA: el cargo de cancelar ahora, por qué y cuánto recorrió el conductor. */
   cancelacion: {
     cargo: number;
@@ -328,7 +345,7 @@ export function ViajeEnCurso({
   }, [terminado, usuario?.id, viaje.id, viaje.total, viaje.moneda, viaje.servicio]);
   const base = enIdioma(TEXTOS_MOTO, idioma);
   // C-ENVIO-TEXTOS: un envío no es un viaje de pasajero; cada pantalla habla del paquete.
-  const t = viaje.servicio === 'envios' ? { ...base, ...base.envio } : base;
+  const t = esServicioDeEnvio(viaje.servicio) ? { ...base, ...base.envio } : base;
   // C-PAGO-A-CELULAR (Perú): «Yape» o «Plin»; con pago móvil (Venezuela) siguen sus textos de siempre.
   const medioCelular =
     esPagoACelular(viaje.metodoPago) && viaje.metodoPago !== 'pago_movil'
@@ -351,15 +368,16 @@ export function ViajeEnCurso({
   // C-ESPERA-ADELANTE: ancho de la escena animada mientras se busca conductor.
   const [anchoEscena, setAnchoEscena] = useState(0);
   const te = enIdioma(TEXTOS_ESPERA, idioma);
+  const tsc = enIdioma(TEXTOS_SIN_CONDUCTORES, idioma);
   const buscando = BUSCANDO.has(viaje.estado);
   // C-CAMBIAR-DESTINO: Moto y Carro, con el viaje activo y sin precio de la zona (C-PRECIO-ZONA).
   const puedeCambiarDestino =
-    viaje.servicio !== 'envios' &&
+    !esServicioDeEnvio(viaje.servicio) &&
     !viaje.precioZona &&
     ['buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   // C-ESPERA-VEHICULO: cada servicio espera con su vehículo (y el envío, según el tamaño del paquete).
   const vehiculoEspera = vehiculoDeEspera(viaje.servicio, paquete?.tamano);
-  const esEnvio = viaje.servicio === 'envios';
+  const esEnvio = esServicioDeEnvio(viaje.servicio);
   // «Parada» y «Qué envías» abren lo suyo debajo, sin salir de la espera.
   const [abrirParadas, setAbrirParadas] = useState(0);
   const [verPaquete, setVerPaquete] = useState(false);
@@ -387,7 +405,22 @@ export function ViajeEnCurso({
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
-  const titulo = new Map([
+  // C-VIAJE-TERCERO: los títulos hablan de la persona («José va por Rosa»).
+  const tercero = viaje.paraOtro ? pila(viaje.paraOtro.nombre) : '';
+  const tpo = textosParaOtro(idioma);
+  const chofer = pila(viaje.conductor?.nombre ?? '');
+  const tituloTercero = !tercero
+    ? undefined
+    : viaje.estado === 'asignado' && chofer
+      ? tpo.vaPor(chofer, tercero)
+      : viaje.estado === 'conductor_llego' && chofer
+        ? tpo.llegoPor(chofer, tercero)
+        : viaje.estado === 'en_curso'
+          ? tpo.vaEnCamino(tercero)
+          : viaje.estado === 'terminado'
+            ? tpo.llegoDestino(tercero)
+            : undefined;
+  const tituloBase = new Map([
     ['buscando', t.buscando],
     ['pago_pendiente', t.buscando],
     ['asignado', t.asignado],
@@ -398,17 +431,23 @@ export function ViajeEnCurso({
     ['sin_conductor', t.sinConductor],
     ['no_show', t.noShow],
   ]).get(viaje.estado);
+  const titulo = tituloTercero ?? tituloBase;
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
-  // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Carro XL, Envío).
+  // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Camioneta, Envío).
   const nombreVehiculo =
     viaje.servicio === 'carro'
-      ? // C-CARRO-CATEGORIAS: Carro, Carro Comfort, Carro Premium o Carro XL.
+      ? // C-CARRO-CATEGORIAS: Carro, Carro Comfort, Carro Premium o Camioneta.
         (new Map(Object.entries(t.vehiculoCategoria)).get(viaje.categoria ?? 'estandar') ??
         t.vehiculoCarro)
-      : viaje.servicio === 'envios'
-        ? t.vehiculoEnvio
-        : t.moto;
+      : viaje.servicio === 'carga'
+        ? // C-CARGA: el vehículo pedido (Pick-up, Van, Camión 350…) y sus ayudantes.
+          `${textoVehiculoCarga(viaje.categoria ?? 'pickup', idioma === 'en' ? 'en' : 'es')?.nombre ?? t.vehiculoEnvio}${
+            viaje.ayudantes ? ` · ${textosElegirCarga(idioma).cuantos(viaje.ayudantes)}` : ''
+          }`
+        : viaje.servicio === 'envios'
+          ? t.vehiculoEnvio
+          : t.moto;
   const llegada = viaje.conductor?.llegadaMin;
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
@@ -519,10 +558,18 @@ export function ViajeEnCurso({
             testID={`viaje-estado-${viaje.estado}`}
             style={[LETRA.titulo, { fontSize: 26, lineHeight: 32, marginTop: 16 }]}
           >
-            {new Map(Object.entries(te.titulo)).get(vehiculoEspera)}
+            {/* C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, la verdad. */}
+            {viaje.sinConductoresCerca && viaje.estado === 'buscando'
+              ? tsc.buscandoTitulo
+              : new Map(Object.entries(te.titulo)).get(vehiculoEspera)}
           </Text>
-          <Text style={[LETRA.secundario, { marginTop: 6 }]}>
-            {new Map(Object.entries(te.calma)).get(vehiculoEspera)}
+          <Text
+            testID={viaje.sinConductoresCerca ? 'buscando-sin-conductores' : undefined}
+            style={[LETRA.secundario, { marginTop: 6 }]}
+          >
+            {viaje.sinConductoresCerca && viaje.estado === 'buscando'
+              ? tsc.buscandoCuerpo
+              : new Map(Object.entries(te.calma)).get(vehiculoEspera)}
           </Text>
           <BarraBuscando />
           <View testID="buscando-lista" style={es.lista}>
@@ -614,7 +661,7 @@ export function ViajeEnCurso({
       ) : null}
 
       {/* C-VIAJE-PARADAS: las paradas del viaje y, mientras no termine, cambiarlas viendo el precio. */}
-      {viaje.servicio !== 'envios' && !FINALES.has(viaje.estado) ? (
+      {!esServicioDeEnvio(viaje.servicio) && !FINALES.has(viaje.estado) ? (
         <ParadasDelViaje
           viajeId={viaje.id}
           paradas={viaje.paradas ?? []}
@@ -638,6 +685,28 @@ export function ViajeEnCurso({
         </Text>
       ) : null}
 
+      {/* C-UN-VIAJE-UN-CONDUCTOR: el conductor sin señal sigue siendo el conductor; el pasajero lo ve
+          y, si prefiere no esperar, pide otro. */}
+      {viaje.conductor ? (
+        <SenalDebilConductor
+          senal={viaje.conductor.senal}
+          puedePedirOtro={Boolean(viaje.puedePedirOtro)}
+          idioma={idioma}
+          pedirOtro={async () => {
+            await api.pedir(
+              'POST',
+              `/datos/viajes/${viaje.id}/otro-conductor`,
+              {},
+              {
+                cabeceras: {
+                  'idempotency-key': `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+                },
+              },
+            );
+            alCambiar();
+          }}
+        />
+      ) : null}
       {/* C-PERFIL-CONDUCTOR: la tarjeta del conductor ampliada con su perfil (variante oscura del
           borrador aprobado): foto, nombre de pila, vehículo y placa, cifras o «Nuevo en Divoox»,
           sellos solo si está verificado, línea, idiomas y su dato. Mientras llega, lo básico. */}
@@ -745,13 +814,21 @@ export function ViajeEnCurso({
       {viaje.pin && viaje.estado !== 'buscando' ? (
         <Tarjeta>
           <View testID="viaje-codigo" style={{ alignItems: 'center', gap: 4 }}>
-            <Text style={{ color: '#666B73', fontWeight: '700' }}>{t.codigo}</Text>
+            <Text style={{ color: '#666B73', fontWeight: '700' }}>
+              {tercero ? tpo.codigoDe(tercero) : t.codigo}
+            </Text>
             <Text
               style={{ fontSize: 40, fontWeight: '700', letterSpacing: 10, color: C.secundario }}
             >
               {viaje.pin}
             </Text>
-            <Text style={{ color: '#666B73', textAlign: 'center' }}>{t.codigoAyuda}</Text>
+            <Text style={{ color: '#666B73', textAlign: 'center' }}>
+              {!tercero
+                ? t.codigoAyuda
+                : viaje.paraOtro?.conCelular
+                  ? tpo.codigoAyudaConCel(tercero)
+                  : tpo.codigoAyudaSinCel(tercero)}
+            </Text>
           </View>
         </Tarjeta>
       ) : null}
@@ -795,7 +872,7 @@ export function ViajeEnCurso({
       ) : null}
 
       {/* C-CAMBIAR-DESTINO: mientras busca conductor, el destino y «Cambiar destino» en su tarjeta. */}
-      {buscando && viaje.servicio !== 'envios' ? (
+      {buscando && !esServicioDeEnvio(viaje.servicio) ? (
         <CambiarDestino
           viajeId={viaje.id}
           destino={viaje.destino}
@@ -855,7 +932,7 @@ export function ViajeEnCurso({
             <AsiSeVeElLugar punto={viaje.destino} idioma={idioma} testID="asi-se-ve-destino" />
           ) : null}
           {/* C-CAMBIAR-DESTINO: «Cambiar destino» junto al destino, como «Edit» en Uber. */}
-          {!FINALES.has(viaje.estado) && viaje.servicio !== 'envios' ? (
+          {!FINALES.has(viaje.estado) && !esServicioDeEnvio(viaje.servicio) ? (
             <CambiarDestino
               viajeId={viaje.id}
               destino={viaje.destino}
@@ -991,7 +1068,7 @@ export function ViajeEnCurso({
         <Tarjeta>
           <View testID="viaje-calificar" style={{ gap: 8 }}>
             <Text style={{ fontWeight: '700', fontSize: 18, color: C.secundario }}>
-              {t.calificar}
+              {tercero && chofer ? tpo.calificar(tercero, chofer) : t.calificar}
             </Text>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (

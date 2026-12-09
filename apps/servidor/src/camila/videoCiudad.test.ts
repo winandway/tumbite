@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { VIDEOS_PUBLICADOS, videoDeGuia } from '@tumbite/compartido';
 import { conVideoRecomendado } from './redes';
 
@@ -12,16 +12,28 @@ const TUCANI = 'https://www.youtube.com/shorts/CszqeQLFHmU';
 const GENERAL = 'https://www.youtube.com/shorts/G3A3HVCeaNM';
 
 describe('C-VIDEO-CIUDAD · el video de una ciudad, solo para esa ciudad', () => {
+  // C-FIN-BONO-12DIC: estas piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; la regla de la ciudad se prueba con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('sin ciudad (Docs y quien no dijo dónde vive): el general, nunca el de Tucaní', () => {
     expect(videoDeGuia('ordering/ride-moto')?.id).toBe('first-ride-gift');
     expect(conVideoRecomendado(`Abre Moto.\n\n${GUIA_MOTO}`, 'es')).toContain(GENERAL);
   });
 
-  it('quien es de Tucaní recibe el de Tucaní; quien es de Guayana o El Vigía, el general', () => {
+  it('quien es de Tucaní recibe el de Tucaní; de Guayana, el de Guayana; de El Vigía, el general', () => {
     expect(videoDeGuia('ordering/ride-moto', { zona: 'VE-MER-TUCANI' })?.id).toBe(
       'tucani-first-ride-gift',
     );
-    for (const zona of ['VE-BOL-GUAYANA', 'VE-MER-ELVIGIA'])
+    // 6 dic 2026: Guayana ya tiene sus propios videos de cómo pedir la carrera.
+    expect(videoDeGuia('ordering/ride-moto', { zona: 'VE-BOL-GUAYANA' })?.ciudad?.zona).toBe(
+      'VE-BOL-GUAYANA',
+    );
+    for (const zona of ['VE-MER-ELVIGIA'])
       expect(
         conVideoRecomendado(`Abre Moto.\n\n${GUIA_MOTO}`, 'es', {
           zona,

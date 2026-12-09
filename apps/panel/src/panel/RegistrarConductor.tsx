@@ -15,7 +15,7 @@ import './registrarConductor.css';
  * operación (`POST /datos/admin/kyc/alta-conductor`). Lo escrito se guarda solo (borrador en este
  * navegador) para no perderlo si se cierra la pestaña; las fotos se vuelven a elegir.
  */
-const T = {
+export const T_REGISTRAR = {
   es: {
     abrir: 'Registrar conductor',
     titulo: 'Registrar conductor',
@@ -120,7 +120,7 @@ const T = {
   },
 };
 
-const FOTOS = [
+export const FOTOS_REGISTRO = [
   ['doc_frente', true, 'environment'],
   ['doc_reverso', false, 'environment'],
   ['cara', true, 'user'],
@@ -129,7 +129,7 @@ const FOTOS = [
   ['registro', true, 'environment'],
   ['seguro', false, 'environment'],
 ] as const;
-type CampoFoto = (typeof FOTOS)[number][0];
+type CampoFoto = (typeof FOTOS_REGISTRO)[number][0];
 
 const CAMPOS = [
   'nombre',
@@ -172,7 +172,7 @@ type Resultado = {
 };
 
 export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idioma }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdioma(T_REGISTRAR, idioma);
   const [abierto, setAbierto] = useState(false);
   // C-BORRADOR: lo escrito se guarda solo (la pieza única de los formularios); las fotos se eligen de nuevo.
   const b = useBorrador({
@@ -347,7 +347,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
   const tituloOpcional = pilotos.ciudades.some((p) => p.zonaId === zona && p.tituloOpcional);
   const obligatoriaAqui = (c: CampoFoto, obligatoria: boolean) =>
     obligatoria && !(c === 'registro' && tituloOpcional);
-  const faltaFoto = FOTOS.some(
+  const faltaFoto = FOTOS_REGISTRO.some(
     // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
     ([c, obligatoria]) => obligatoriaAqui(c, obligatoria) && !fotos[c],
   );
@@ -382,7 +382,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
       <fieldset>
         <legend>{t.fotos}</legend>
         <div className="registrar-fotos">
-          {FOTOS.map(([c, , camara]) => (
+          {FOTOS_REGISTRO.map(([c, , camara]) => (
             <CasillaFoto
               key={c}
               etiqueta={
@@ -438,7 +438,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
   );
 }
 
-function CasillaFoto({
+export function CasillaFoto({
   etiqueta,
   archivo,
   conError,

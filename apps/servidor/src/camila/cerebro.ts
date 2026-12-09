@@ -1,3 +1,5 @@
+import { bonoBienvenidaVigente } from '@tumbite/compartido';
+import { promoParaCamila } from '../promoCarreras';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import { turnoDatoSuelto } from './datoSuelto';
@@ -9,6 +11,7 @@ import {
   preguntaPorRedes,
   respuestaDeRedes,
 } from './redes';
+import { noLeLlegaElCodigo, respuestaCodigoNoLlega } from './codigoNoLlega';
 import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { type Salida, enviarPorCanal } from './canales';
@@ -173,13 +176,25 @@ const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la pe
 - Si te falta un dato para ayudar, pídelo de forma concreta al final (uno o dos datos, no una lista).
 - No te describas («como asistente…», «mi función es…»): ve directo a ayudar.
 - No prometas regalos, saldos de bienvenida, aprobaciones ni plazos. Si algo depende de la ciudad o de la revisión del equipo, dilo así, sin adivinar.
+- No anuncies por tu cuenta el regalo de bienvenida ni la tarjeta regalo: solo si la persona pregunta por ellos (C-PLANTILLA-UTILITY; esos avisos viven en la app y en las campañas).
 - Solo explica cómo funciona algo (saldo, recargas, pagos, comisiones, borrar la cuenta, requisitos) si está en los hechos de arriba o en las guías que recibes con el mensaje. Lo que NO esté ahí no lo inventes ni lo supongas: di con sencillez que ese punto te lo confirma el equipo. Nunca inventes direcciones de correo, teléfonos ni enlaces.
 - Sin emojis. NO firmes ni te despidas con tu nombre: la firma la pone el sistema. NO escribas el asunto.`;
 
-function instrucciones(idioma: IdiomaCamila, porCorreo = false) {
+/**
+ * C-FIN-BONO-12DIC (orden de Richard): lo que Camila sabe hoy del regalo de bienvenida de 5 US$. Cambia
+ * solo el 12 dic 2026 a las 00:00 de Venezuela, sin que nadie toque su conocimiento.
+ */
+export function regaloDeBienvenidaHoy(ahora: Date = new Date()): string {
+  return bonoBienvenidaVigente(ahora)
+    ? '- Regalo de bienvenida: hasta el 12 de diciembre de 2026 (00:00, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.'
+    : '- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.';
+}
+
+function instrucciones(idioma: IdiomaCamila, porCorreo = false, promo = '') {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
 ${QUE_ES_DIVOOX}
+${regaloDeBienvenidaHoy()}${promo ? `\n${promo}` : ''}
 
 Cómo hablas:
 ${porCorreo ? COMO_HABLA_POR_CORREO : `- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.\n${COMO_ESCRIBE_EN_CHAT}`}
@@ -456,10 +471,11 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // C-CAMILA-PAPEL: además, cada quien ve solo las herramientas de su papel.
   const herramientas = herramientasPara(c);
   const nivel = nivelDe(c.pregunta);
+  const promo = await promoParaCamila(c.db);
   for (let vuelta = 0; vuelta < LLAMADAS_POR_MENSAJE; vuelta++) {
     const r = await preguntarAlModelo(c.env, c.db, tope, {
       nivel,
-      sistema: instrucciones(c.idioma, c.porCorreo),
+      sistema: instrucciones(c.idioma, c.porCorreo, promo),
       turnos,
       herramientas,
     });
@@ -786,6 +802,9 @@ export async function recibirMensaje(
   const papeles = !molesta && !dinero && !cupon && !suEstado ? await papelesDelMensaje(c) : null;
   // C-CAMILA-REDES-VIDEOS: «¿tienen YouTube / redes?» se contesta desde las listas únicas, sin modelo.
   const redes = !molesta && !dinero && !cupon && !suEstado && !papeles && preguntaPorRedes(escrito);
+  // C-CODIGO-LLEGA: «no me llega el código» se contesta con «Verificar por WhatsApp», sin reporte.
+  const codigoNoLlega =
+    !molesta && !dinero && !cupon && !suEstado && !papeles && !redes && noLeLlegaElCodigo(escrito);
   const especial =
     preguntaSiEsHumana(escrito) ||
     pideHumano(escrito) ||
@@ -794,7 +813,8 @@ export async function recibirMensaje(
     cupon ||
     suEstado ||
     Boolean(papeles) ||
-    redes;
+    redes ||
+    codigoNoLlega;
   const preguntaComoAdjuntar = enPantalla && !adjunto && quiereAdjuntar(escrito);
   // C-CAMILA-CORREO-HILO: un correo que pregunta «¿eres una persona?» Y además trae su consulta no se
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
@@ -846,6 +866,8 @@ export async function recibirMensaje(
     respuesta = papeles.respuesta;
   } else if (redes) {
     respuesta = respuestaDeRedes(idioma);
+  } else if (codigoNoLlega) {
+    respuesta = respuestaCodigoNoLlega(idioma);
   } else if (molesta) {
     await abrirCaso(c, texto, 'molesta');
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);

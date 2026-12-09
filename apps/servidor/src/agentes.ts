@@ -7,7 +7,7 @@ import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { leerConfigPais } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
-import { SOLO_LO_COBRADO } from './liquidaciones';
+import { sqlRetirable } from './retirable';
 import { notificar } from './notificaciones';
 import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
@@ -173,7 +173,8 @@ export async function vencerCobros(db: D1Database, conductorId?: string) {
   return Number(r.meta.changes ?? 0);
 }
 
-const SQL_GANANCIAS = `(SELECT COALESCE(SUM(monto), 0) FROM movimientos WHERE usuario_id = ?1 AND ${SOLO_LO_COBRADO})`;
+// C-RETIRO-SOLO-GANANCIAS: solo lo ganado en carreras se cobra en efectivo (nunca bonos ni premios).
+const SQL_GANANCIAS = `(${sqlRetirable('?1')})`;
 const SQL_COBRADO_HOY = `(SELECT COALESCE(SUM(x.monto), 0) FROM cobros_efectivo x WHERE x.conductor_id = ?1 AND x.estado IN ('activo', 'pagado') AND x.creado_en > ${HOY})`;
 
 type FilaCobro = {
@@ -681,7 +682,7 @@ export async function avisarFondoBajo(env: Env, db: D1Database, agenteId: string
 }
 
 /** Variantes de un teléfono como lo escribiría la gente de ese país (con o sin prefijo). */
-function variantesTelefono(escrito: string, pais: string): string[] {
+export function variantesTelefono(escrito: string, pais: string): string[] {
   const d = escrito.replace(/\D/g, '');
   const prefijo = pais === 'VE' ? '58' : pais === 'CO' ? '57' : pais === 'PE' ? '51' : '1';
   const v = new Set<string>();

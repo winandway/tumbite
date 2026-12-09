@@ -6,6 +6,7 @@ import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { crearStripe } from '../stripe';
 import { crearCuentaConnect, paisDeCobros } from '../connectPaises';
 import { pedirRetiro, procesarRetiro, retirosActivos } from '../retiros';
+import { retiraConGerente } from '../retirosPagoMovilSalud';
 import { liquidacionesParaRevisar, liquidar } from '../liquidaciones';
 import { hacerOPedirAprobacion } from '../finanzas/controlDual';
 import {
@@ -113,7 +114,9 @@ dinero.get('/billetera', async (c) => {
                 -- C-SALDO-CLIENTE: lo que pagó el Saldo Divoox del pasajero, ligado a su viaje.
                 WHEN m.referencia LIKE 'saldo-divoox:%' THEN substr(m.referencia, 14)
               END AS operacionId,
-              CASE WHEN m.referencia LIKE 'saldo-divoox:%' THEN 'saldo_divoox' END AS origen
+              CASE WHEN m.referencia LIKE 'saldo-divoox:%' THEN 'saldo_divoox'
+                   -- C-RETIRO-PAGO-MOVIL: el retiro que paga el Gerente (y su devolución si se anula).
+                   WHEN m.referencia LIKE 'retiro-pago-movil%' THEN 'pago_movil' END AS origen
          FROM movimientos m WHERE m.usuario_id = ? ORDER BY m.creado_en DESC LIMIT 100`,
     )
     .bind(u.id)
@@ -122,8 +125,17 @@ dinero.get('/billetera', async (c) => {
     .prepare('SELECT pagos_activos FROM cuentas_stripe WHERE usuario_id = ?')
     .bind(u.id)
     .first<{ pagos_activos: number }>();
+  // C-RETIRO-PAGO-MOVIL: fuera de EE. UU. el retiro no va por Stripe sino con el Gerente de Zona.
+  const zona = await db
+    .prepare(
+      `SELECT z.pais FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+         JOIN zonas z ON z.id = COALESCE(r.zona_id, u.zona_id) WHERE u.id = ?`,
+    )
+    .bind(u.id)
+    .first<{ pais: string }>();
   return c.json({
     saldo: await saldo(db, u.id),
+    retiroPorGerente: u.rol === 'repartidor' && Boolean(zona) && retiraConGerente(zona?.pais),
     movimientos: results,
     cuentaConectada: Boolean(cuenta),
     pagosActivos: cuenta?.pagos_activos === 1,

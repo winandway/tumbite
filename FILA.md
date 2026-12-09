@@ -12,6 +12,72 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
+
+- [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.
+- [ ] [para: investigador] REA y ficha: radio por servicio en minutos de manejo y «recogida larga» como Uber (`docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md`). Hoy: 15 km en línea recta para todo y la ida no se paga.
+
+## Camioneta de pasajeros, van y camiones (6 dic 2026, orden de Richard por Gerencia, URGENTE) — todos los países · rama `fase-camioneta`, sin fusionar
+
+- [x] [para: desarrollador] Carrocería del vehículo (columna, Driver, despacho, panel con auditoría), «Camioneta» / «SUV» para el pasajero sobre la categoría XL, «Muy pronto en tu zona» en la hoja de lo cerrado, guion de reclasificación y guías de Docs (C-CAMIONETA).
+- [ ] [para: revisor-calidad] Revisar C-CAMIONETA una vez antes de fusionar (columna por COLUMNAS, filtro del despacho, ruta del equipo con auditoría, guion de reclasificación).
+- [ ] [para: desarrollador] Tras fusionar y publicar: correr `node scripts/produccion/reclasificar-camionetas.mjs` (solo mira) y, con permiso, `--aplicar` (la Explorer de Ciudad Guayana pasa a camioneta de 6 plazas, sigue aprobada).
+- [ ] [para: desarrollador] Tomar las capturas reales con `node scripts/recorrido/capturas-carro.mjs` y `npm run recorrido:docs` (rehace también «Elige tu carro», que hoy muestra el nombre viejo del viaje grande), y poner `CAMIONETA_PUBLICADA = true` en `apps/panel/src/sitio/docs/camioneta.ts`. Captura de «Agrega tu vehículo» con un camión elegido para la guía del conductor.
+- [ ] [para: desarrollador] Compilar Driver y Divoox con estos cambios para las tiendas (auditor-tiendas antes; sin cancelar revisiones en curso).
+- [ ] [para: desarrollador] Fallo AJENO visto en la verificación de la rama (6 dic): los guiones de punta a punta de Moto, Moto Venezuela, Regalo con viaje real, Perú y Carro fallan al terminar con «Todavía no estás en el destino» (409). Sale igual en fase-avisos-todos, fase-operacion-ciudad, fase-fin-bono-12dic y en pruebas-continuas de main del 6 dic: no viene de C-CAMIONETA. Todos los países.
+
+## Verificaciones: cada persona en un solo lugar (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-kyc-un-solo-lugar`, sin fusionar
+
+- [x] [para: desarrollador] C-KYC-UN-SOLO-LUGAR: pestañas «Por revisar» (primera, con «Nuevo» y qué subió), «Pueden trabajar» (con «Faltan papeles · quedan N días»), «No pueden trabajar todavía»; una sola regla del servidor (`puedeTrabajar.ts`) para la luz, las pestañas y los contadores; franja «Nuevo: … subió …» con «Revisar» que abre la ficha en el documento; ayuda interna es/en.
+- [ ] [para: revisor-calidad] Revisar C-KYC-UN-SOLO-LUGAR una vez antes de fusionar (servidor, panel del superadmin, referencias visuales de Verificaciones regeneradas en la nube).
+- [ ] [para: desarrollador] `correoNoFrena.test.ts` › «el enlace vencido no sirve…» falla también en main (dd85d6e30b, 6 dic): el registro de prueba responde 422 en vez de 201. No es de C-KYC-UN-SOLO-LUGAR; revisar si es una fecha fija o un límite.
+- [ ] [para: desarrollador] Rehacer las capturas privadas de la ayuda interna de Verificaciones con las pestañas nuevas y subirlas (`node scripts/docs/subir-ayuda-interna.mjs`) cuando la rama esté en main.
+
+## Contratos de zona firmados en línea (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-contratos-zona`, sin fusionar
+
+- [x] [para: desarrollador] C-CONTRATO-FIRMA: contratos de Gerente de Zona con enlace privado, firma en línea, huella, contrafirma, PDF horizontal, escaneo en papel, sección «Contratos» del superadmin, guía pública de cómo firmar y guía interna, con capturas reales.
+- [ ] [para: revisor-calidad] Revisar C-CONTRATO-FIRMA una vez antes de fusionar (servidor `apps/servidor/src/rutas/contratos.ts`, disparadores, `schema.sql`, página `FirmaContrato.tsx`, panel `SuperContratos.tsx`).
+- [ ] [para: desarrollador] Al publicar: subir las capturas de la ayuda interna (`node scripts/docs/subir-ayuda-interna.mjs`) y crear el contrato de Valencia (lo hace Gerencia).
+- [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope).
+
+## Zona Valencia (6 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-zona-valencia`, sin fusionar
+
+- [x] [para: desarrollador] Zona VE-CAR-VALENCIA (Valencia, Naguanagua, San Diego, Los Guayos y Libertador; 224 vértices, `docs/zonas/valencia-poligono.geojson`), Moto y Carro, tarifas, tabulador de 48 sectores con ida y vuelta y cargo por «no se presentó» copiados de Guayana; guion idempotente `scripts/zonas/abrir-valencia.mjs` con `--ensayo` y `activar --celular` (C-ZONA-VALENCIA).
+- [x] [para: desarrollador] Cupos de regalo de campaña por zona (200 clientes, 500 motos, 500 autos a 5 USD), atómicos, aparte del regalo general y sin sumarse, en Saldo de conductores con auditoría (C-CUPOS-REGALO-ZONA).
+- [x] [para: desarrollador] Zona sin contacto de pánico no recibe conductores; los que piden quedan en espera y entran solos al activarse (C-ZONA-SIN-PANICO-SIN-CONDUCTORES). Todos los países.
+- [ ] [para: revisor-calidad] Revisar la rama `fase-zona-valencia` una vez antes de fusionar (cupos atómicos, guardas de pánico, plan de apertura, panel).
+- [ ] [para: jefe-operaciones] Después de publicar: Gerencia corre la apertura con `AUTORIZACION_RICHARD` (el ensayo de hoy contra producción dio 303 pasos nuevos, nada escrito).
+- [ ] [para: desarrollador] Sumar los sectores de Valencia al catálogo de alias de lugares, para que «Naguanagua» o «San Diego» escritos a mano caigan en su sector. Venezuela.
+- [ ] [para: desarrollador] Camioneta en Valencia cuando el servicio exista en main (hoy no existe; autos = Carro). Venezuela.
+
+## Un viaje, un conductor (6 dic 2026, emergencia autorizada por Richard vía Gerencia) — todos los países · rama `fase-viaje-sin-senal-no-se-quita`, sin fusionar
+
+- [x] [para: desarrollador] C-UN-VIAJE-UN-CONDUCTOR: la falta de GPS no quita un viaje aceptado; señal débil al pasajero; cola de puntos en Driver; 409 `viaje_no_es_tuyo`; pantalla roja; pedido repetido devuelve la activa.
+- [ ] [para: revisor-calidad] Revisar C-UN-VIAJE-UN-CONDUCTOR una vez antes de fusionar (servidor, Driver, app de clientes, `schema.sql`).
+- [ ] [para: desarrollador] Crear y mandar a aprobar en Meta las plantillas `divoox_driver_sigues_en_camino` y `divoox_driver_carrera_ya_no_es_tuya` (es y en); retirar las pendientes `divoox_driver_sin_ubicacion` y `divoox_driver_viaje_quitado`.
+- [ ] [para: desarrollador] Capturas de Docs (es en El Vigía, en en Novi) de la señal débil del pasajero, la pantalla roja de Driver y el aviso de carrera activa, en las guías de avisos.
+- [ ] [para: desarrollador] «Pedir otra para otra persona» en el aviso de carrera activa: hoy el servidor permite una carrera activa por tipo; hace falta pedir a nombre de otra persona (estándar de Uber «pedir para alguien más») antes de mostrar el botón.
+- [ ] [para: tiendas-lanzamientos] Compilar Driver y Divoox con este cambio, con el APTO del auditor de tiendas, al fusionar a main.
+
+## Sin conductores cerca (6 dic 2026, emergencia de Gerencia) — todos los países · rama `fase-sin-conductores-cerca`, sin fusionar
+
+- [x] [para: desarrollador] Aviso antes de pedir, «Avísame», la verdad a los 60 s y el llamado de Camila de 5 en 5 (C-SIN-CONDUCTORES-CERCA).
+- [ ] [para: revisor-calidad] Revisar C-SIN-CONDUCTORES-CERCA una vez antes de fusionar (dos tablas nuevas, despacho, cotización, plantillas de WhatsApp).
+- [ ] [para: desarrollador] Capturas reales (es en El Vigía, en en Novi) del aviso «Ahora no hay conductores… cerca» en Pedir y de la búsqueda «Todavía no hay conductores conectados cerca» para la guía «Mientras buscamos a tu conductor» y la del conductor (aviso de Camila), con el guion del recorrido. Todos los países.
+- [ ] [para: tiendas-lanzamientos] Compilar la app de cliente con el aviso nuevo y subirla con el APTO del auditor de tiendas, después de fusionar.
+
+## Avisos al celular para todos (6 dic 2026, orden de Richard vía Gerencia) — todos los países · rama `fase-avisos-todos`, sin fusionar
+
+- [ ] [para: revisor-calidad] Revisar C-AVISOS-PARA-TODOS una vez antes de fusionar (`packages/movil/src/avisos.ts`, `AvisosActivar.tsx`, `avisosPermisoLogica.ts`, la hoja de Driver al conectarse y `POST /datos/cuentas/avisos-permiso`).
+- [ ] [para: tiendas-lanzamientos] Con el visto bueno, compilar cliente, Driver y Merchant con C-AVISOS-PARA-TODOS y subirlas (sin cancelar revisiones en curso, C-PLAY-NO-CANCELAR).
+- [ ] [para: desarrollador] Mostrar en la ficha de cada cuenta del panel el estado de `avisos_permiso` (concedido, negado, sin preguntar) junto a «sin token».
+
+## El código del celular llega (C-CODIGO-LLEGA, 6 dic 2026, urgente de Richard por Gerencia) — todos los países · rama `fase-celular-verificado-para-todos`, sin commit
+
+- [ ] [para: revisor-calidad] Revisar C-CODIGO-LLEGA una vez antes de subir: «Verificar por WhatsApp» (webhook, número exacto, huella y vencimiento), un número una cuenta (código, WhatsApp y Verificaciones), la pantalla del celular en la web, el error real del SMS, el enlace y el envío a todos del equipo (interruptor apagado), Camila y Docs. Correr `npm run verify` completo.
+- [ ] [para: desarrollador] Tomar las capturas del botón «Verificar por WhatsApp» (es con ciudad hispana, en con Novi) para la guía pública «Confirma tu celular» y las dos de la ayuda interna `phone-verification-team` (`verificar-celular-equipo-lista` y `-ficha`, es/en). Todos los países.
+- [ ] [para: tiendas-lanzamientos] Compilar Divoox y Driver con el botón «Verificar por WhatsApp» y subirlos con el APTO del auditor, sin cancelar revisiones en curso.
+
 ## Celular y correo verificados en el panel (1 dic 2026, orden de Richard por Gerencia) — todos los países · rama `fase-celular-verificado`, sin fusionar
 
 - [x] [para: desarrollador] Chulito verde «Verificado» o marca gris «Sin verificar» junto al celular y el correo de cada persona en el panel, con la pieza única `MarcaVerificado` (C-CELULAR-VERIFICADO).
@@ -874,3 +940,7 @@
 - [x] HECHO 30 nov (recorrido local en los dos idiomas; guía pública con «Agentes cerca de ti» y ayuda interna con la caja del agente, subidas a los dos sitios). Antes: Capturas nuevas del Agente Divoox: correr `CAPTURAS=1` solo `e2e/recorrido/agenteDivoox.spec.ts` (ya guarda `agente-pin`, `agente-caja`, `agente-cierre`, `agente-anular`, `conductor-agentes-cerca` y `super-caja`) cuando la Mac tenga memoria libre o en una máquina de la nube; poner `conductor-agentes-cerca` en la guía pública «Recargar tu saldo en efectivo con un Agente Divoox» (es y en) y las del panel en la ayuda interna `divoox-agents`. El texto de las dos guías ya está al día (30 nov).
 - [ ] [para: Richard] 👤 Decidir la comisión del Agente Divoox (Progreso 43). Hasta entonces queda «Sin definir» (C-AGENTE-COMISION).
 - [ ] [para: desarrollador] Compilar Driver con «Agentes cerca de ti» y subirla cuando Google apruebe la versión que revisa ahora (candado play-en-revision, C-PLAY-NO-CANCELAR). El servidor ya responde; la app vieja simplemente no muestra la tarjeta.
+- [x] HECHO 6 dic (C-PRUEBA-AGUANTA-CARGA) Utilidad para correr pruebas con la Mac cargada: `node scripts/verify/con-carga.mjs --veces 20 -- <archivos>`. Se usa antes de dar por buena una prueba que salió roja al azar en la compuerta. Todos los países.
+
+- [ ] [para: desarrollador] Guion de capturas de la ayuda interna «Celular sin verificar» (verificar-celular-equipo-ficha y -lista, es y en) y sacarlas de SIN_GUION_ANTERIORES en guionCapturas.test.ts (C-GUIA-CAPTURA-CON-GUION; quedaron ahí por el tren del 7 dic).
+- [x] HECHO 7 dic (rama fase-panel-gerente: Flex.tsx lee de public/docs las 22 que comparte con las guías, el guion ya no las copia, candado flexImagenes.test.tsx; quedó en 46,5 MB con las 12 capturas nuevas del Gerente, así que el tope sigue en 47) Adelgazar lo público del sitio: 26 capturas de apps/panel/public/flex son copias exactas de public/docs/flex-* (1,06 MB). Que Flex.tsx y los guiones de Flex usen una sola copia y bajar TOPE_PUBLICO_MB de 47 a 46 (C-PAQUETE-DIETA).

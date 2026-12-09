@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, bonoBienvenidaVigente, enIdioma, videosVigentes } from '@tumbite/compartido';
 import { DesfileFlota } from './DesfileFlota';
 import { Buscador } from './Buscador';
 import { Icono, type NombreIcono } from './Icono';
@@ -124,8 +124,15 @@ function Pantalla({
   );
 }
 
-export function Landing({ idioma }: { idioma: Idioma }) {
+/** C-FIN-BONO-12DIC: la pregunta frecuente del regalo de bienvenida (sale junto con su sección). */
+export const esPreguntaDelBono = (p: string | undefined) =>
+  /bienvenida|welcome gift/i.test(p ?? '');
+
+export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
   const t = enIdioma(TEXTOS_SITIO, idioma);
+  // C-FIN-BONO-12DIC (orden de Richard): desde el 12 dic 2026 a las 00:00 de Venezuela la portada deja
+  // de anunciar los 5 US$ sola (la sección y su pregunta frecuente). Nadie tiene que tocar la web.
+  const bono = bonoBienvenidaVigente(ahora ?? new Date());
   const tt = enIdioma(TEXTOS_TIENDAS, idioma);
   const a = enIdioma(ALT, idioma);
   const prefijo = idioma === 'es' ? '/es' : '';
@@ -246,28 +253,34 @@ export function Landing({ idioma }: { idioma: Idioma }) {
       </section>
 
       {/* 2b · C-PORTADA-CAMPANA: los 5 US$ de bienvenida, con la pantalla real del aviso. */}
-      <section id="welcome" className="ld-seccion ld-clara ld-bienvenida" data-testid="bienvenida">
-        <div className="ld-bienvenida-texto">
-          <span className="ld-etiqueta">{t.bienvenida.etiqueta}</span>
-          <h2>{t.bienvenida.titulo}</h2>
-          <p className="ld-entrada">{t.bienvenida.texto}</p>
-          <ol className="ld-bienvenida-pasos">
-            {t.bienvenida.pasos.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ol>
-          <p className="ld-bienvenida-nota">
-            {t.bienvenida.nota} <a href={`${prefijo}/promo-terms`}>{t.bienvenida.condiciones}</a>
-          </p>
-          <a className="boton" href="/app/">
-            {t.bienvenida.boton}
-          </a>
-        </div>
-        <Pantalla nombre="bienvenida" idioma={idioma} alt={a.app.bienvenida} />
-      </section>
+      {bono ? (
+        <section
+          id="welcome"
+          className="ld-seccion ld-clara ld-bienvenida"
+          data-testid="bienvenida"
+        >
+          <div className="ld-bienvenida-texto">
+            <span className="ld-etiqueta">{t.bienvenida.etiqueta}</span>
+            <h2>{t.bienvenida.titulo}</h2>
+            <p className="ld-entrada">{t.bienvenida.texto}</p>
+            <ol className="ld-bienvenida-pasos">
+              {t.bienvenida.pasos.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ol>
+            <p className="ld-bienvenida-nota">
+              {t.bienvenida.nota} <a href={`${prefijo}/promo-terms`}>{t.bienvenida.condiciones}</a>
+            </p>
+            <a className="boton" href="/app/">
+              {t.bienvenida.boton}
+            </a>
+          </div>
+          <Pantalla nombre="bienvenida" idioma={idioma} alt={a.app.bienvenida} />
+        </section>
+      ) : null}
 
       {/* 2c · C-PORTADA-SHORTS: los shorts publicados (la misma lista de Camila y Docs). */}
-      <CarruselShorts idioma={idioma} />
+      <CarruselShorts idioma={idioma} lista={videosVigentes(ahora ?? new Date())} />
 
       {/* 3 · Restaurantes */}
       <section id="restaurants" className="ld-seccion ld-clara">
@@ -371,12 +384,14 @@ export function Landing({ idioma }: { idioma: Idioma }) {
       <section className="ld-seccion">
         <h2>{t.preguntas.titulo}</h2>
         <div className="ld-preguntas">
-          {t.preguntas.lista.map(([p, r]) => (
-            <details key={p}>
-              <summary>{p}</summary>
-              <p>{r}</p>
-            </details>
-          ))}
+          {t.preguntas.lista
+            .filter(([p]) => bono || !esPreguntaDelBono(p))
+            .map(([p, r]) => (
+              <details key={p}>
+                <summary>{p}</summary>
+                <p>{r}</p>
+              </details>
+            ))}
         </div>
       </section>
 
@@ -410,7 +425,7 @@ export function Landing({ idioma }: { idioma: Idioma }) {
       </section>
 
       {/* 9 · C-REDES-SOCIALES: franja discreta «Mira nuestros videos», arriba del pie. */}
-      <FranjaVideos idioma={idioma} />
+      <FranjaVideos idioma={idioma} ahora={ahora} />
     </main>
   );
 }

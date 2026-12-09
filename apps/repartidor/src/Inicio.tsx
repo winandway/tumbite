@@ -1,4 +1,6 @@
 import { AjusteIaChat } from './soporte/AjusteIaChat';
+import { AjusteNavegacion } from './AjusteNavegacion';
+import { TarjetaMapaSinSenal } from './mapaSinSenal/TarjetaMapaSinSenal';
 import { CuentaCobro } from './cobros/CuentaCobro';
 import { RecargaTarjeta } from './cobros/RecargaTarjeta';
 import { ubicacionParaConectar } from './ubicacionParaConectar';
@@ -21,10 +23,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
-import { detenerUbicacionFondo, fijarModoRastreo, iniciarUbicacionFondo } from './ubicacionFondo';
+import {
+  alPerderViaje,
+  detenerUbicacionFondo,
+  enviarUbicacionConCola,
+  fijarModoRastreo,
+  fijarViajeRastreado,
+  iniciarUbicacionFondo,
+} from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
+import { BajarApp } from './piezas/BajarApp';
+import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
 import { estadoSinConectar, tituloActivacion } from './piezas/esperaCiudadTextos';
 import {
   type AccionFalta,
@@ -42,6 +53,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
   ErrorApi,
+  esViajeNoEsTuyo,
   MARCA,
   type Idioma,
   type Nivel,
@@ -62,7 +74,6 @@ import {
   LATIDO_UBICACION_MS,
   cuerpoUbicacion,
   marcarRecibida,
-  paraEnviarUbicacion,
   modoRastreo,
   tocaMandarSegunModo,
   type MontoEnMano as MontoEnManoTipo,
@@ -115,11 +126,18 @@ import { textosDriver } from './piezas/textos';
 import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
+import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
+import {
+  InterruptorUbicacionLider,
+  PreguntaUbicacionLider,
+  useUbicacionLider,
+} from './grandes/PermisoUbicacion';
 import { MetasBono } from './grandes/MetasBono';
 import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
 import { AsiTeVen } from './grandes/AsiTeVen';
 import { CobrarEfectivo } from './grandes/CobrarEfectivo';
+import { RetiroPagoMovil } from './retiroPagoMovil/RetiroPagoMovil';
 import { AgentesCerca } from './grandes/AgentesCerca';
 import { Ganancias } from './grandes/Ganancias';
 import {
@@ -165,6 +183,11 @@ import { claveOferta, ofertaParaMostrar } from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
 import {
+  PantallaViajePerdido,
+  type ViajePerdido,
+  useViajePerdidoPorMostrar,
+} from './viajes/AvisoViajePerdido';
+import {
   abrirPagina,
   abrirPanel,
   AvisoCorreo,
@@ -188,6 +211,7 @@ import {
   useSesion,
   useSondeo,
   useToqueAviso,
+  ofertaDelToque,
   useAvisosPrimerPlano,
   URL_SERVIDOR,
   capturasConCamara,
@@ -210,6 +234,10 @@ import {
   PildoraGanancias,
   SegmentadoDriver,
   AvisoLugarCuenta,
+  AvisoActivarAvisos,
+  HojaAvisosApagados,
+  useHojaSinAvisos,
+  useAvisoActivarVisible,
   useHojaLugar,
 } from '@tumbite/movil';
 import {
@@ -305,6 +333,15 @@ type Pedido = {
     opciones?: OpcionElegida[];
   }[];
 };
+/** Miles con su separador: 2.000 en español, 2,000 en inglés (sin depender de Intl en el celular). */
+const miles = (n: number, idioma: string) => {
+  const cifras = String(Math.max(0, Math.floor(n)));
+  const grupos: string[] = [];
+  for (let fin = cifras.length; fin > 0; fin -= 3)
+    grupos.unshift(cifras.slice(Math.max(0, fin - 3), fin));
+  return grupos.join(idioma === 'en' ? ',' : '.');
+};
+
 type Estado = {
   conectado: boolean;
   /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
@@ -495,6 +532,10 @@ const T = {
     listoYa: 'Ya está listo para recoger.',
     nivel: 'Tu nivel',
     puntos: 'puntos',
+    tusPuntos: 'Tus puntos',
+    premioDe: 'premio de',
+    nivelMaximo: 'Llegaste al nivel más alto: Corona.',
+    unPunto: 'Cada punto son 0,10 USD de comisión pagada con tu saldo.',
     faltan: 'Te faltan',
     deCien: 'de 100',
     provisional: 'Provisional: se afina con tus próximas entregas.',
@@ -639,6 +680,10 @@ const T = {
     listoYa: 'Ready for pickup now.',
     nivel: 'Your level',
     puntos: 'points',
+    tusPuntos: 'Your points',
+    premioDe: 'reward of',
+    nivelMaximo: 'You reached the top level: Crown.',
+    unPunto: 'Each point is USD 0.10 of commission paid from your balance.',
     faltan: 'You need',
     deCien: 'out of 100',
     provisional: 'Provisional: it gets sharper with your next deliveries.',
@@ -675,7 +720,7 @@ export function Inicio() {
   } = useSesion();
   // C-ELEGIR-MAPAS: «Cómo llegar» deja elegir la app de mapas, igual que en Flex.
   const abrirMapa = (lat: number | null, lng: number | null, direccion: string) =>
-    comoLlegar({ lat, lng, direccion }, idioma);
+    void comoLlegar({ lat, lng, direccion }, idioma);
   // El idioma de los avisos al celular sigue al de la app (antes se quedaba el del registro).
   const cambiarIdioma = useCallback(
     (i: Idioma) => {
@@ -698,6 +743,10 @@ export function Inicio() {
   // Divoox Moto (M4): la oferta de un viaje y el viaje en curso (otra operación, no un pedido).
   const [ofertasViaje, setOfertasViaje] = useState<OfertaViaje[]>([]);
   const [viajeActivo, setViajeActivo] = useState<ViajeConductor | null>(null);
+  // C-UN-VIAJE-UN-CONDUCTOR: el viaje que dejó de ser suyo (el pasajero canceló o pidió otro): la
+  // pantalla roja «Esta carrera ya no es tuya, no vayas», por encima de todo hasta «Entendido».
+  const [viajePerdido, setViajePerdido] = useState<ViajePerdido | null>(null);
+  const perdidoVista = useViajePerdidoPorMostrar(viajePerdido);
   // C-CIERRE-VIAJE-QUEDA: el cierre del viaje («Viaje terminado» / «Envío entregado»: cobro y
   // calificación). Se guarda ANTES de mandar el paso final y se sigue pintando hasta «Listo» aunque el
   // sondeo ya no vea el viaje; vive solo en memoria (si la app se reinicia, nadie queda atrapado).
@@ -739,6 +788,9 @@ export function Inicio() {
   const [altoBarra, setAltoBarra] = useState(0);
   // C-UNA-HOJA-A-LA-VEZ: el aviso de IA espera a que «¿Dónde vives?» esté cerrada.
   const hojaLugar = useHojaLugar();
+  // C-AVISOS-PARA-TODOS: la tarjeta «Activa los avisos» arriba del inicio y, al conectarse sin
+  // avisos, la hoja que lo dice claro (sin avisos no llegan carreras con la app cerrada).
+  const verAvisoAvisos = useAvisoActivarVisible();
   const [vista, setVista] = useState<
     | 'inicio'
     | 'billetera'
@@ -795,6 +847,9 @@ export function Inicio() {
   }
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
+  // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
+  const [abrirOficina, setAbrirOficina] = useState(0);
+  const [oficinaDisponible, setOficinaDisponible] = useState(false);
   // La billetera (saldo, recargas, retiros) dentro de Ganancias, en su pestaña.
   const verBilletera = () => {
     setPestanaGan('billetera');
@@ -905,24 +960,53 @@ export function Inicio() {
   const [rutaDelAviso, setRutaDelAviso] = useState<string | null>(null);
   // C-CHAT-VIAJE-LLEGA: tocar el aviso de un mensaje abre el viaje con el chat abierto.
   const [chatDelAviso, setChatDelAviso] = useState(0);
-  const alTocarAviso = useCallback((d: Record<string, unknown>) => {
-    if (d.tipo === 'viaje' && d.mensaje === '1') {
-      setVista('inicio');
-      setChatDelAviso(Date.now());
-      return;
-    }
-    // C-EQUIPO-LIDER-AVISO: «alguien entró con tu código» abre «Mi equipo» del líder.
-    if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
-      setUltimaPestana('cuenta');
-      setVista('miEquipo');
-      return;
-    }
-    if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
-      setRutaDelAviso(d.rutaId);
-      setVista('miRuta');
-    }
-  }, []);
+  const alTocarAviso = useCallback(
+    (d: Record<string, unknown>) => {
+      // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
+      // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
+      // la hoja de la oferta ya la muestra (el sondeo la trae).
+      const oferta = ofertaDelToque(d);
+      if (oferta) {
+        void api
+          .pedir<{ disponible: boolean; titulo?: string; cuerpo?: string }>(
+            'GET',
+            `/datos/conductor/ofertas/${encodeURIComponent(oferta.id)}/estado?tipo=${oferta.tipo}`,
+          )
+          .then((r) => {
+            if (r.disponible || !r.titulo) return;
+            if (Platform.OS === 'web') window.alert(`${r.titulo}\n\n${r.cuerpo ?? ''}`);
+            else Alert.alert(r.titulo, r.cuerpo ?? '');
+          })
+          .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
+        return;
+      }
+      if (d.tipo === 'viaje' && d.mensaje === '1') {
+        setVista('inicio');
+        setChatDelAviso(Date.now());
+        return;
+      }
+      // C-EQUIPO-LIDER-AVISO: «alguien entró con tu código» abre «Mi equipo» del líder.
+      if (d.tipo === 'equipo_nuevo' || d.tipo === 'linea_solicitud') {
+        setUltimaPestana('cuenta');
+        setVista('miEquipo');
+        return;
+      }
+      if (d.tipo === 'flex' && typeof d.rutaId === 'string') {
+        setRutaDelAviso(d.rutaId);
+        setVista('miRuta');
+        return;
+      }
+      // C-GERENTE-CONTACTO: «Completa los datos para tu equipo» abre «Datos para mi equipo» en su panel.
+      if (d.tipo === 'gerente_completar_datos' && typeof d.ruta === 'string')
+        void abrirPanel(api, URL_SERVIDOR, d.ruta).catch(() => {});
+    },
+    [api],
+  );
   useToqueAviso(alTocarAviso);
+  // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».
+  const miGerente = useMiGerente(api);
+  // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
+  const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -959,6 +1043,8 @@ export function Inicio() {
   // El error de la recarga automática va aparte: si no, cada recarga borraba el aviso de un botón.
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState('');
+  // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
+  const bateria = usePedirBateria();
   // Cola sin señal: lo que no se pudo mandar se guarda en el celular y se reintenta solo.
   const cola = useMemo(
     () =>
@@ -1034,9 +1120,15 @@ export function Inicio() {
       else setOfertas([]);
       // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
       const v = await api
-        .pedir<{ operacion: ViajeConductor | null }>('GET', '/datos/conductor/operaciones/actual')
-        .catch(() => ({ operacion: null }));
+        .pedir<{
+          operacion: ViajeConductor | null;
+          perdido?: ViajePerdido | null;
+        }>('GET', '/datos/conductor/operaciones/actual')
+        .catch(() => ({ operacion: null, perdido: null }));
       setViajeActivo(v.operacion);
+      // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
+      // estaba se queda hasta «Entendido».
+      setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
       // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
       // cierre del anterior.
       setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
@@ -1100,6 +1192,8 @@ export function Inicio() {
   const ofertaViaje = ofertaParaMostrar(ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
   const ofertaComida = ofertas.find((o) => !vencidasAqui.has(`comida@${o.id}`)) ?? null;
+  // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
+  const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
 
   // C-FLEX-EXCLUSIVO (Richard, 16 nov 2026): con un bloque de Flex, el inicio cambia entero al modo
   // bloque (la ruta, con la banda «todo lo demás está desconectado»). Comida, envíos y viajes no se
@@ -1184,6 +1278,24 @@ export function Inicio() {
     [],
   );
 
+  // C-UN-VIAJE-UN-CONDUCTOR: el viaje que lleva viaja con su ubicación (el servidor rechaza la de un
+  // viaje que ya no es suyo). Si al volver la señal resulta que ya no lo es, la pantalla roja al
+  // instante y el inicio se vuelve a leer.
+  useEffect(() => {
+    fijarViajeRastreado(viajeActivo?.id ?? null);
+  }, [viajeActivo?.id]);
+  const viajeRastreadoId = viajeActivo?.id ?? null;
+  useEffect(
+    () =>
+      alPerderViaje((p) => {
+        setViajePerdido(
+          p ?? (viajeRastreadoId ? { id: viajeRastreadoId, envio: false, motivo: 'otro' } : null),
+        );
+        void cargar();
+      }),
+    [cargar, viajeRastreadoId],
+  );
+
   // C-GPS-PANTALLA-APAGADA: se rastrea conectado o con un pedido, viaje o ruta en curso; nunca
   // desconectado sin trabajo. Activo manda cada 25 m; libre cada 250 m; quieto, el latido de 2 min.
   const modoGps = modoRastreo({
@@ -1208,10 +1320,9 @@ export function Inicio() {
       if (!forzar && !tocaMandarSegunModo(modoGps, ultimoEnvio, cuerpo)) return;
       ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
       // C-LATIDO-UBICACION: viaja con la hora de la lectura y la del envío; el servidor no cuenta
-      // como señal nueva una lectura vieja.
-      return api
-        .pedir('POST', '/datos/repartidor/ubicacion', paraEnviarUbicacion(cuerpo))
-        .catch(() => undefined);
+      // como señal nueva una lectura vieja. C-UN-VIAJE-UN-CONDUCTOR: sin señal, a la cola del
+      // teléfono (la misma de la tarea de fondo) y todo junto al volver.
+      return enviarUbicacionConCola(cuerpo, modoGps, true).catch(() => undefined);
     };
     // GPS en segundo plano (punto 23): sigue mandando posición con la pantalla apagada o detrás del
     // mapa. La primera vez, una explicación antes del cuadro del sistema (como Dasher).
@@ -1548,6 +1659,10 @@ export function Inicio() {
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       // C-DESPACHO-CATALOGO (NXT-6y): conectado para otros servicios, pero sin Comida: el porqué.
       else if (r.avisoComida) setAviso(r.avisoComida);
+      // C-BATERIA-AL-CONECTAR: ya conectado, se revisa el ahorro de batería de Android.
+      void bateria.revisar();
+      // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
+      hojaSinAvisos.intentar();
       await cargar();
     } catch (x) {
       if (x instanceof ErrorApi) motivo(x.message, x.campo, esperaSuCiudad(x));
@@ -1583,6 +1698,9 @@ export function Inicio() {
         { conectado: true, lat: p.lat, lng: p.lng },
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
+      void bateria.revisar();
+      // C-AVISOS-PARA-TODOS: conectado, pero sin avisos no le llegan carreras con la app cerrada.
+      hojaSinAvisos.intentar();
       return true;
     } catch (x) {
       setMotivoConexion({
@@ -2321,6 +2439,14 @@ export function Inicio() {
             textoVolver={idioma === 'en' ? 'Back' : 'Volver'}
           />
         ) : null}
+        {/* C-INSTALADOR-VIEJO: en el navegador de Android, el aviso para bajar la app de Google Play. */}
+        <BajarApp idioma={idioma} />
+        {/* La hoja de avisos va primero; la de batería sale cuando esa se cierra (nunca dos a la vez). */}
+        <PedirBateria
+          visible={bateria.ver && !hojaSinAvisos.abierta}
+          idioma={idioma}
+          alCerrar={bateria.cerrar}
+        />
         <View style={{ flex: 1 }}>
           {sinScroll ? (
             <View style={{ flex: 1 }}>{cuerpo}</View>
@@ -2349,6 +2475,22 @@ export function Inicio() {
             titulo={desconectado ? ts.avisoTitulo(desconectado.nombre, desconectado.id) : ''}
             texto={`${desconectado?.texto ?? ts.avisoTexto} ${ts.avisoVolver}`}
             alCerrar={() => setDesconectado(null)}
+          />
+          {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
+          <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-GERENTE-VE-CON-PERMISO: en el inicio, sin viaje ni oferta, y una hoja a la vez. */}
+          <PreguntaUbicacionLider
+            estado={ubicacionLider}
+            idioma={idioma}
+            visible={
+              vista === 'inicio' &&
+              !estado?.activo &&
+              !viajeActivo &&
+              !ofertaViaje &&
+              !ofertaComida &&
+              !hojaSinAvisos.abierta &&
+              !bateria.ver
+            }
           />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
           {hojasVisibles}
@@ -2388,6 +2530,20 @@ export function Inicio() {
       </SafeAreaView>
     </ZonaAccionFija>
   );
+
+  // C-UN-VIAJE-UN-CONDUCTOR: «Esta carrera ya no es tuya, no vayas», a pantalla completa y por encima
+  // de todo, hasta que toca «Entendido» (también lo primero que ve al volver la señal).
+  if (perdidoVista.mostrar && viajePerdido)
+    return (
+      <PantallaViajePerdido
+        perdido={viajePerdido}
+        idioma={idioma}
+        alEntendido={() => {
+          perdidoVista.entendido();
+          void cargar();
+        }}
+      />
+    );
 
   // C-AVISO-IA-UNICO: la cuenta que no contestó el aviso de IA lo ve una vez al entrar, en su propia
   // pantalla. Nunca en medio de un pedido o de un viaje, ni encima de la ayuda.
@@ -2527,6 +2683,8 @@ export function Inicio() {
               idioma={idioma}
               cuenta={usuario?.id}
               alCambiar={() => void cargarPrepago()}
+              abrir={abrirOficina}
+              alDisponible={setOficinaDisponible}
             />
             {/* C-AGENTES-CERCA: los Agentes Divoox de su ciudad, con su WhatsApp. */}
             <AgentesCerca api={api} idioma={idioma} />
@@ -2737,6 +2895,23 @@ export function Inicio() {
               idioma={idioma}
               retirar={() => void retirar()}
               conectar={() => void banco()}
+              retiroGerente={
+                <RetiroPagoMovil
+                  api={api}
+                  idioma={idioma}
+                  cuenta={usuario?.id}
+                  alCambiar={() => void cargar()}
+                  alPreferirOficina={
+                    oficinaDisponible
+                      ? () => {
+                          // El cobro con clave está arriba, en esta misma pestaña: se abre y se sube.
+                          setAbrirOficina((n) => n + 1);
+                          scrollLienzo.current?.scrollTo({ y: 0, animated: true });
+                        }
+                      : undefined
+                  }
+                />
+              }
             />
           </>
         )}
@@ -2752,7 +2927,27 @@ export function Inicio() {
   if (vista === 'miEquipo')
     return lienzo(
       'perfil',
-      <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />,
+      <View>
+        {/* C-GERENTE-CONTACTO: arriba, su Gerente de Zona (o Soporte Divoox). */}
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <TuGerente
+            datos={miGerente}
+            idioma={idioma}
+            alEscribirSoporte={() => {
+              setAyudaEnChat(true);
+              setVista('ayuda');
+            }}
+            alRecargar={() => verBilletera()}
+            alEditar={() =>
+              void abrirPanel(api, URL_SERVIDOR, '/panel/team-details').catch(() => {})
+            }
+          />
+        </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <InterruptorUbicacionLider estado={ubicacionLider} idioma={idioma} />
+        </View>
+        <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
+      </View>,
     );
   // C-LINEAS-TAXI: su línea de taxi o mototaxi, las solicitudes y su equipo.
   if (vista === 'miLinea' && LINEAS_CON_JEFE_ACTIVAS)
@@ -3081,7 +3276,9 @@ export function Inicio() {
                 idioma === 'en' ? 'My team and invitations' : 'Mi equipo e invitaciones',
                 () => setVista('miEquipo'),
                 false,
-                idioma === 'en' ? 'Your code and your people' : 'Tu código y tu gente',
+                idioma === 'en'
+                  ? 'Your Zone Manager, your code and your people'
+                  : 'Tu Gerente de Zona, tu código y tu gente',
               )}
               {/* C-MODELO-GERENTE-ZONA: «Equipo de taxi o mototaxi» era del modelo viejo de líneas con jefe; queda
                   apagado. Se entra al equipo del Gerente de Zona con su código desde «Mi equipo e invitaciones». */}
@@ -3158,6 +3355,8 @@ export function Inicio() {
         />
         {/* C-MAPA-DIA-NOCHE: colores del mapa (automático, claro u oscuro). */}
         <AjusteMapa />
+        {/* C-NAVEGAR-CON-SU-APP: con qué app abre «Cómo llegar». */}
+        <AjusteNavegacion />
         {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (fotos y chat de ayuda). */}
         <AjusteIaChat />
         {/* C-MODERACION: a quién bloqueó y «Desbloquear». */}
@@ -3215,7 +3414,17 @@ export function Inicio() {
                     })
                     .catch(() => undefined);
               }
-              return api.pedir(metodo, ruta, cuerpo, extra);
+              try {
+                return await api.pedir(metodo, ruta, cuerpo, extra);
+              } catch (x) {
+                // C-UN-VIAJE-UN-CONDUCTOR: «llegué» o «inicié» de un viaje que ya no es suyo: la
+                // pantalla roja y el inicio se vuelve a leer (el servidor dice por qué).
+                if (esViajeNoEsTuyo(x)) {
+                  setViajePerdido({ id: viajeMostrado.id, envio: false, motivo: 'otro' });
+                  void cargar();
+                }
+                throw x;
+              }
             },
           }}
           idioma={idioma}
@@ -4121,15 +4330,26 @@ export function Inicio() {
       }}
     >
       <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600' }}>{efectivo.texto}</Text>
-      <Boton
-        texto={efectivo.boton}
-        secundario
-        alTocar={() => void accionFalta('pago_movil', efectivo.falta)}
-      />
+      {efectivo.boton ? (
+        <Boton
+          texto={efectivo.boton}
+          secundario
+          alTocar={() => void accionFalta('pago_movil', efectivo.falta)}
+        />
+      ) : null}
     </View>
   ) : null;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
+      {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
+      <TarjetaGerenteInicio
+        datos={miGerente}
+        idioma={idioma}
+        alVerTodo={() => {
+          setUltimaPestana('cuenta');
+          setVista('miEquipo');
+        }}
+      />
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
       <QueTeFalta
@@ -4156,8 +4376,10 @@ export function Inicio() {
     </View>
   ) : null;
   const arribaInicio =
-    franjaEfectivo || arribaSinFranja ? (
+    verAvisoAvisos || franjaEfectivo || arribaSinFranja ? (
       <View style={{ gap: 10 }}>
+        {/* C-AVISOS-PARA-TODOS: sin avisos no llegan carreras ni pedidos; va primero. */}
+        {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
         {franjaEfectivo}
         {arribaSinFranja}
       </View>
@@ -4242,6 +4464,8 @@ export function Inicio() {
       ) : null}
       {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
+      {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
+      <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
       {!estado?.activo ? (
         <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />
@@ -4535,22 +4759,32 @@ export function Inicio() {
             </View>
           ) : null}
           {estado?.reputacion ? <MiNivel api={api} idioma={idioma} /> : null}
-          {estado && !estado.reputacion && (
-            <View style={e.tarjeta}>
+          {/* C-PUNTOS-POR-COMISION: los puntos (0,10 USD de comisión cada uno), el nivel, cuánto falta
+              y el premio del siguiente hito. Siempre a la vista, también con el puntaje de calidad. */}
+          {estado && (
+            <View style={e.tarjeta} testID="tus-puntos">
+              <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.tusPuntos}</Text>
+              <Text style={{ fontSize: 28, fontWeight: '800' }}>
+                {miles(estado.puntos, idioma)} {t.puntos}
+              </Text>
               <Text style={{ fontWeight: '800' }}>
-                {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)} ·{' '}
-                {estado.puntos} {t.puntos}
+                {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)}
               </Text>
               {estado.nivel.siguiente ? (
                 <Text style={{ color: '#666B73' }}>
-                  {t.faltan} {estado.nivel.siguiente.faltan} {t.puntos} {t.para}{' '}
+                  {t.faltan} {miles(estado.nivel.siguiente.faltan, idioma)} {t.puntos} {t.para}{' '}
                   {enIdioma(
                     { es: estado.nivel.siguiente.es, en: estado.nivel.siguiente.en },
                     idioma,
                   )}
+                  {estado.nivel.siguiente.premioCentavos
+                    ? ` · ${t.premioDe} ${formatearMonto(estado.nivel.siguiente.premioCentavos, 'USD', idioma)}`
+                    : ''}
                 </Text>
-              ) : null}
-              {/* Barra de avance al siguiente nivel, en verde: cada entrega es un paso hacia adelante. */}
+              ) : (
+                <Text style={{ color: '#666B73' }}>{t.nivelMaximo}</Text>
+              )}
+              {/* Barra de avance al siguiente nivel, en verde: cada carrera es un paso hacia adelante. */}
               <View
                 accessibilityRole="progressbar"
                 accessibilityValue={{
@@ -4575,6 +4809,7 @@ export function Inicio() {
                   }}
                 />
               </View>
+              <Text style={{ color: '#666B73', fontSize: 12, marginTop: 6 }}>{t.unPunto}</Text>
             </View>
           )}
           {billetera && (

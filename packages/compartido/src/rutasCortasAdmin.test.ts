@@ -7,6 +7,7 @@ describe('llevaABaseAdmin', () => {
     for (const r of ['/panel/zones', '/panel/moto', '/panel/cities', '/panel/agents'])
       expect(llevaABaseAdmin(r)).toBe(true);
     expect(llevaABaseAdmin('/panel/zone-managers')).toBe(true);
+    expect(llevaABaseAdmin('/panel/contracts')).toBe(true);
     expect(llevaABaseAdmin('/panel/verifications/u-123')).toBe(true);
     expect(llevaABaseAdmin('/panel/zones/x')).toBe(false);
     expect(llevaABaseAdmin('/panel/control-abc/zones')).toBe(false);

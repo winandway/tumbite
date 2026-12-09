@@ -1,5 +1,6 @@
 import type { CategoriaCarro, ConfigDinamica, RequisitosCategoria, TarifaViaje } from './viajes';
 import { CIUDAD_PRUEBAS_EL_VIGIA } from './comidaVenezuela';
+import { TARIFA_CARGA_VENEZUELA } from './carga';
 
 /**
  * Divoox Moto por país (13 nov 2026, regla «cada país es su propio sistema»): una sola pieza dice,
@@ -298,7 +299,7 @@ export const TARIFA_MOTO_VENEZUELA: TarifaViaje = {
 /**
  * C-CARRO-TARIFA-VE (13 nov 2026): tarifa de Carro de mercado para una ciudad de Venezuela, en centavos
  * de dólar. Calibrada con Caracas (1,2 km en carro: Ridery 4,20 y Yummy 4,25 [OBS]; taxis desde 3 o 4
- * dólares [OBS]) y algo por debajo para una ciudad mediana como El Vigía. Carro XL = × 1,5 (C-CARRO-XL).
+ * dólares [OBS]) y algo por debajo para una ciudad mediana como El Vigía. Camioneta = × 1,5 (C-CARRO-XL).
  * Ficha: docs/investigaciones-rea/2026-11-13-carro-venezuela.md. Sin redondeo ni precio dinámico.
  */
 export const TARIFA_CARRO_VENEZUELA: TarifaViaje = {
@@ -373,6 +374,7 @@ export const TARIFA_CARRO_PERU: TarifaViaje = {
   velocidadKmh: 24,
 };
 
+// C-CARGA: Carga sale de su propia tarifa de partida (la pick-up y los factores de cada vehículo).
 const TARIFAS_DE_MERCADO = new Map<string, Readonly<Record<'moto' | 'carro', TarifaViaje>>>([
   ['VE', { moto: TARIFA_MOTO_VENEZUELA, carro: TARIFA_CARRO_VENEZUELA }],
   ['PE', { moto: TARIFA_MOTO_PERU, carro: TARIFA_CARRO_PERU }],
@@ -384,6 +386,8 @@ export function tarifaDeMercado(pais: string, servicio: string): TarifaViaje | n
   if (!delPais) return null;
   if (servicio === 'moto') return delPais.moto;
   if (servicio === 'carro') return delPais.carro;
+  // C-CARGA: Venezuela tiene tarifa de Carga de partida (ficha 2026-12-08, [INF]).
+  if (servicio === 'carga' && pais.toUpperCase() === 'VE') return { ...TARIFA_CARGA_VENEZUELA };
   return null;
 }
 

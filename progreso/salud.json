@@ -45,7 +45,7 @@
     "verificacion_ia": "ok",
     "correoEntrante": "ok",
     "disputas": "ok",
-    "errores": "pendiente",
+    "errores": "ok",
     "bandeja": "ok",
     "cobros": "ok",
     "autorizaciones": "ok",
@@ -56,5 +56,5 @@
     "llegada": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-02T23:37:09.616015+00:00"
+  "medido": "2026-12-07T21:23:47.814434+00:00"
 }

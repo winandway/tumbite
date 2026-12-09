@@ -15,6 +15,29 @@ export const RADIO_LLEGADA_M = 200;
  */
 export const RADIO_DESTINO_VIAJE_M = 100;
 
+/**
+ * C-VIAJE-DESTINO-TOLERANTE (6 dic 2026, decisión de Gerencia): el radio crece con la precisión que
+ * informa el celular (con mala señal el GPS dice «estoy a 80 m de error»), con un tope de 300 m.
+ */
+export const RADIO_TOPE_M = 300;
+
+/**
+ * C-INICIO-FUERA-DEL-PUNTO (8 dic 2026, emergencia de Guayana): el conductor ya probó que estuvo en
+ * la recogida al tocar «Llegué». Si el pasajero sale a buscarlo (una universidad, un conjunto
+ * cerrado), «Iniciar» se acepta lejos del punto: con el código del pasajero, a cualquier distancia;
+ * sin código, hasta 1 km. Queda marcado para revisión. Antes el viaje quedaba trabado sin salida.
+ */
+export const RADIO_INICIO_SIN_CODIGO_M = 1000;
+
+/** Radio de llegada más la precisión informada, sin pasar del tope (y nunca menos que el radio). */
+export function radioConPrecision(base: number, precisionM?: number | null): number {
+  const p =
+    typeof precisionM === 'number' && Number.isFinite(precisionM) && precisionM > 0
+      ? precisionM
+      : 0;
+  return Math.max(base, Math.min(base + p, RADIO_TOPE_M));
+}
+
 export type Punto = { lat: number; lng: number };
 
 /** Metros entre dos puntos, redondeados. */

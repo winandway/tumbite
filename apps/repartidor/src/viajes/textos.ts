@@ -8,7 +8,7 @@ export const TEXTOS_VIAJE = {
       tituloCategoria: {
         comfort: 'Nuevo viaje en Carro Comfort',
         premium: 'Nuevo viaje en Carro Premium',
-        xl: 'Nuevo viaje en Carro XL',
+        xl: 'Nuevo viaje en Camioneta',
       } as Record<string, string>,
       dinamica: 'Tarifa dinámica',
       dinamicaAyuda: 'Ya está incluida en lo que ganas.',
@@ -80,6 +80,35 @@ export const TEXTOS_VIAJE = {
       divooxPagaAyuda: 'Por el regalo de quien envía. Va a tus ganancias al terminar.',
       pagaConTarjeta: 'Precio del envío · lo paga con tarjeta, no cobras en mano',
     },
+    // C-CARGA (8 dic 2026, todos los países): un pedido de Carga y mudanzas habla de la carga, nunca
+    // del paquete. Se aplica encima de los textos del envío (mismo ciclo: foto al recoger y PIN).
+    ofertaCarga: {
+      titulo: 'Nueva carga',
+      programado: 'Carga programada para',
+      recoger: 'Recoger la carga en',
+      aceptar: 'Aceptar carga',
+      noCobrasEnMano: 'No cobras nada en mano: esta carga la paga Divoox.',
+    },
+    activoCarga: {
+      irARecoger: 'Ve a recoger la carga de',
+      soltar: 'Soltar esta carga',
+      iniciar: 'Recogí la carga',
+      deslizarIniciar: 'Desliza: recogí la carga',
+      confirmarIniciar: { pregunta: '¿Recogiste la carga?', si: 'Sí, la recogí', no: 'Cancelar' },
+      pagoMovilPregunta: '¿Te llegó el pago móvil de quien envía? Monto de la carga:',
+      celularPregunta: (medio: string) =>
+        `¿Te llegó el ${medio} de quien envía? Monto de la carga:`,
+      terminado: 'Carga entregada',
+      noShow: 'Carga cerrada: quien envía no se presentó',
+      sinCobroEnMano: 'No cobras nada en mano: esta carga la paga Divoox.',
+      pagaConTarjeta: 'Precio de la carga · lo paga con tarjeta, no cobras en mano',
+      llevandoPaquete: 'Llevando la carga a',
+      confirmarEntregar: { pregunta: '¿Entregar la carga?', si: 'Entregar', no: 'Cancelar' },
+      fotoPaquete: 'Tomar la foto de la carga',
+      fotoPaqueteLista: 'Foto de la carga lista · tomar otra',
+      pinEntregaAyuda: 'Pídeselo a quien recibe la carga.',
+      entregar: 'Desliza para entregar la carga',
+    },
     activo: {
       irARecoger: 'Ve a recoger a',
       esperando: 'Esperando a',
@@ -141,6 +170,15 @@ export const TEXTOS_VIAJE = {
       confirmarIniciar: { pregunta: '¿Iniciar el viaje?', si: 'Iniciar', no: 'Cancelar' },
       terminar: 'Desliza para terminar el viaje',
       confirmarTerminar: { pregunta: '¿Terminar el viaje?', si: 'Terminar', no: 'Cancelar' },
+      // C-VIAJE-DESTINO-TOLERANTE: fuera del destino, terminar pregunta en vez de dar error.
+      bajoAntes: {
+        titulo: '¿El pasajero se bajó antes del destino?',
+        texto:
+          'Todavía no estás en el destino. Si tu pasajero ya se bajó, termina el viaje aquí. El precio no cambia.',
+        si: 'Sí, se bajó aquí',
+        deslizar: 'Desliza: se bajó aquí',
+        no: 'No, sigo al destino',
+      },
       confirmarEntregar: { pregunta: '¿Entregar el paquete?', si: 'Entregar', no: 'Cancelar' },
       para: 'para',
       fotoPaquete: 'Tomar la foto del paquete',
@@ -207,7 +245,7 @@ export const TEXTOS_VIAJE = {
       tituloCategoria: {
         comfort: 'New Car Comfort ride',
         premium: 'New Car Premium ride',
-        xl: 'New Car XL ride',
+        xl: 'New SUV ride',
       } as Record<string, string>,
       dinamica: 'Dynamic pricing',
       dinamicaAyuda: 'Already included in what you earn.',
@@ -277,6 +315,38 @@ export const TEXTOS_VIAJE = {
       divooxPagaAyuda: 'For the sender’s gift. It goes to your earnings when you finish.',
       pagaConTarjeta: 'Delivery fare · paid by card, nothing to collect',
     },
+    // C-CARGA (Dec 8, 2026, all countries): a Cargo & moving job talks about the cargo, never a package.
+    ofertaCarga: {
+      titulo: 'New cargo job',
+      programado: 'Scheduled cargo job for',
+      recoger: 'Pick up the cargo at',
+      aceptar: 'Accept cargo job',
+      noCobrasEnMano: 'Nothing to collect in hand: Divoox pays for this cargo job.',
+    },
+    activoCarga: {
+      irARecoger: 'Go pick up the cargo from',
+      soltar: 'Unassign this cargo job',
+      iniciar: 'I picked up the cargo',
+      deslizarIniciar: 'Slide: I picked up the cargo',
+      confirmarIniciar: {
+        pregunta: 'Did you pick up the cargo?',
+        si: 'Yes, picked up',
+        no: 'Cancel',
+      },
+      pagoMovilPregunta: 'Did the sender’s mobile payment arrive? Cargo job amount:',
+      celularPregunta: (medio: string) =>
+        `Did the sender’s ${medio} payment arrive? Cargo job amount:`,
+      terminado: 'Cargo delivered',
+      noShow: 'Cargo job closed: the sender didn’t show up',
+      sinCobroEnMano: 'Nothing to collect in hand: Divoox pays for this cargo job.',
+      pagaConTarjeta: 'Cargo job fare · paid by card, nothing to collect',
+      llevandoPaquete: 'Taking the cargo to',
+      confirmarEntregar: { pregunta: 'Deliver the cargo?', si: 'Deliver', no: 'Cancel' },
+      fotoPaquete: 'Take a photo of the cargo',
+      fotoPaqueteLista: 'Cargo photo ready · retake',
+      pinEntregaAyuda: 'Ask the person receiving the cargo for it.',
+      entregar: 'Slide to deliver the cargo',
+    },
     activo: {
       irARecoger: 'Go pick up',
       esperando: 'Waiting for',
@@ -331,6 +401,14 @@ export const TEXTOS_VIAJE = {
       confirmarIniciar: { pregunta: 'Start the ride?', si: 'Start', no: 'Cancel' },
       terminar: 'Slide to end the ride',
       confirmarTerminar: { pregunta: 'End the ride?', si: 'End ride', no: 'Cancel' },
+      bajoAntes: {
+        titulo: 'Did the rider get off before the drop-off?',
+        texto:
+          'You’re not at the drop-off yet. If your rider already got off, end the ride here. The fare doesn’t change.',
+        si: 'Yes, they got off here',
+        deslizar: 'Slide: they got off here',
+        no: 'No, keep driving',
+      },
       confirmarEntregar: { pregunta: 'Deliver the package?', si: 'Deliver', no: 'Cancel' },
       para: 'for',
       fotoPaquete: 'Take a photo of the package',

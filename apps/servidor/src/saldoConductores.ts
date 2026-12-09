@@ -2,9 +2,12 @@ import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { nuevoId } from './cripto';
+import { loteClienteIntacto, sentenciasPasarBonoCliente } from './saldoLotes';
 import { ErrorDatos } from './validar';
+import { sqlGanancias } from './retirable';
 import { paisDeZona } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
+import { type CorteBono, bonoCerradoPara, corteBono, motivoFinBono } from './finBono';
 
 /**
  * C-SALDO-CONDUCTOR (17 nov 2026, piloto de El Vigía y Tucaní) — todos los países con prepago.
@@ -153,8 +156,30 @@ export async function cargarSaldoConductor(
   // dado a mano ES el bono de bienvenida. Se guarda como tal (`regalo_nuevo`), y la regla de la base
   // (un `regalo_nuevo` por conductor) no deja dar un segundo por ningún camino.
   const esBono = esMotivoRegaloArranque(p.motivo);
-  const res = await db.batch(
-    sentenciasCarga(db, {
+  if (esBono) {
+    const u = await db
+      .prepare('SELECT creado_en FROM usuarios WHERE id = ?')
+      .bind(p.conductorId)
+      .first<{ creado_en: string | null }>();
+    if (await bonoCerradoPara(db, 'conductores', u?.creado_en))
+      throw new ErrorDatos(
+        'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
+        'motivo',
+        409,
+      );
+    const antes = await db
+      .prepare(`SELECT ${cobroComoCliente('?1')} AS si`)
+      .bind(p.conductorId)
+      .first<{ si: number }>();
+    if (Number(antes?.si) === 1)
+      throw new ErrorDatos(
+        'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
+        'motivo',
+        409,
+      );
+  }
+  const res = await db.batch([
+    ...sentenciasCarga(db, {
       id,
       conductorId: p.conductorId,
       zonaId: cuenta.zonaId,
@@ -166,7 +191,9 @@ export async function cargarSaldoConductor(
       comprobante: p.comprobante.trim(),
       autorId: p.autorId,
     }),
-  );
+    // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
+    ...(esBono ? sentenciasPasarBonoCliente(db, p.conductorId, id) : []),
+  ]);
   if (esBono && !Number(res[0]?.meta?.changes ?? 0))
     throw new ErrorDatos(
       'Ese conductor ya recibió su bono de bienvenida: es uno solo por cuenta.',
@@ -182,11 +209,32 @@ export async function cargarSaldoConductor(
 
 // ───────────────────── Regalo de arranque para conductores nuevos ─────────────────────
 
-const SQL_DADO =
-  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
+/**
+ * C-PRESUPUESTO-CIUDAD-PROPIO (7 dic 2026): lo que sale por la regla de arranque de la ciudad (sola,
+ * por el equipo o a mano desde el panel). El regalo «para todas las cuentas» y el de campaña son
+ * también `regalo_nuevo`, pero tienen su propia bolsa: no gastan el presupuesto de la ciudad.
+ */
+const DE_LA_CIUDAD = `lower(c.motivo) IN (${[
+  'Regalo de arranque de Divoox',
+  'Regalo de arranque de Divoox (dado por el equipo)',
+  ...MOTIVOS_REGALO_ARRANQUE,
+]
+  .map((m) => `'${m.toLowerCase()}'`)
+  .join(', ')})`;
+/** Lo gastado de la bolsa de la ciudad `zona` (las cuentas de prueba no la gastan). */
+const dadoEn = (zona: string, extra = '') =>
+  `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = ${zona} AND ${DE_LA_CIUDAD} AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)${extra})`;
+const SQL_DADO = dadoEn('g.zona_id');
 /** C-REGALO-CONDUCTOR-TOPE-VENCE: lo regalado en la ciudad en las últimas 24 horas. */
-const SQL_DADO_24H =
-  "(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = g.zona_id AND c.creado_en > datetime('now', '-1 day') AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))";
+const SQL_DADO_24H = dadoEn('g.zona_id', " AND c.creado_en > datetime('now', '-1 day')");
+
+/**
+ * Una cuenta nunca cobra los 5 $ dos veces: quien los recibió como CLIENTE y ya los USÓ (o se le
+ * vencieron) no los recibe como conductor. Si siguen intactos, no frena: pasan a su saldo de
+ * conductor (C-BONO-PASA-A-CONDUCTOR). `?id` = el parámetro con la cuenta.
+ */
+export const cobroComoCliente = (id: string) =>
+  `((EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ${id}) OR EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = ${id} AND l.origen = 'bienvenida')) AND ${loteClienteIntacto(id)} IS NULL)`;
 
 /**
  * C-REGALO-ESPERA (30 nov 2026, prueba real de los 5 $): cuánto le regalaría HOY su ciudad a este
@@ -204,8 +252,9 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
   const g = await db
     .prepare(
       `SELECT g.monto, g.presupuesto, ${SQL_DADO} AS dado,
-              EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
-              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo
+              (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?2')}) AS ya,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
          FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
     )
     .bind(cuenta.zonaId, conductorId)
@@ -215,8 +264,11 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
       dado: number;
       ya: number;
       nuevo: number | null;
+      creado: string | null;
     }>();
   if (!g || Number(g.ya) === 1 || Number(g.nuevo) !== 1) return 0;
+  // C-FIN-BONO-12DIC: tras el corte no se le dice que sus 5 $ lo esperan.
+  if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   return Math.max(
     0,
     Math.min(
@@ -256,8 +308,9 @@ export async function darRegaloConductorNuevo(
   const g = await db
     .prepare(
       `SELECT g.monto, g.presupuesto, g.tope_diario, ${SQL_DADO} AS dado, ${SQL_DADO_24H} AS dado_24h,
-              EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') AS ya,
-              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo
+              (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?2')}) AS ya,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
          FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
     )
     .bind(cuenta.zonaId, conductorId)
@@ -269,10 +322,13 @@ export async function darRegaloConductorNuevo(
       dado_24h: number;
       ya: number;
       nuevo: number | null;
+      creado: string | null;
     }>();
   // Solo conductores NUEVOS: cuentas creadas desde que la ciudad encendió el regalo. Encenderlo no
   // le regala a quien ya estaba registrado.
   if (!g || Number(g.ya) === 1 || (!manual && Number(g.nuevo) !== 1)) return 0;
+  // C-FIN-BONO-12DIC: ni solo ni a mano para una cuenta creada desde el corte (o con el plazo vencido).
+  if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;
   const monto = Math.min(
     Number(g.monto),
     topesSaldoDe(cuenta.moneda).regaloNuevoMaximo,
@@ -292,6 +348,7 @@ export async function darRegaloConductorNuevo(
                 CASE WHEN g.vigencia_dias IS NULL THEN NULL ELSE datetime('now', '+' || g.vigencia_dias || ' days') END
            FROM regalo_conductor_nuevo g
           WHERE g.zona_id = ?6 AND g.activo = 1 AND ${SQL_DADO} + ?5 <= g.presupuesto
+            AND NOT ${cobroComoCliente('?2')}
             AND (?7 = 1 OR (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en))
             AND (?7 = 1 OR g.tope_diario IS NULL OR ${SQL_DADO_24H} + ?5 <= g.tope_diario)`,
       )
@@ -310,13 +367,13 @@ export async function darRegaloConductorNuevo(
         `carga-saldo:${id}`,
         id,
       ),
+    // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
+    ...sentenciasPasarBonoCliente(db, conductorId, id),
     // Presupuesto agotado: el regalo de la ciudad se apaga solo.
     db
       .prepare(
         `UPDATE regalo_conductor_nuevo SET activo = 0, actualizado_en = datetime('now')
-          WHERE zona_id = ? AND activo = 1 AND (SELECT COALESCE(SUM(monto), 0) FROM cargas_saldo_conductor
-                 WHERE tipo = 'regalo_nuevo' AND zona_id = regalo_conductor_nuevo.zona_id
-                   AND conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)) >= presupuesto`,
+          WHERE zona_id = ? AND activo = 1 AND ${dadoEn('regalo_conductor_nuevo.zona_id')} >= presupuesto`,
       )
       .bind(cuenta.zonaId),
   ]);
@@ -391,7 +448,7 @@ export async function guardarRegaloConductorNuevo(
     (
       await db
         .prepare(
-          "SELECT COALESCE(SUM(monto), 0) AS s FROM cargas_saldo_conductor WHERE tipo = 'regalo_nuevo' AND zona_id = ?",
+          `SELECT COALESCE(SUM(c.monto), 0) AS s FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = ? AND ${DE_LA_CIUDAD}`,
         )
         .bind(p.zonaId)
         .first<{ s: number }>()
@@ -561,7 +618,14 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
     throw new ErrorDatos('No tienes regalos por pasar a tu saldo.', undefined, 409);
   const cuenta = await cuentaDeConductor(db, conductorId);
   const id = nuevoId();
-  const m = pendiente.monto;
+  // C-RETIRO-SOLO-GANANCIAS: lo de los regalos está en sus ganancias; si ya lo retiró (pago móvil o
+  // cobro en la oficina), no se pasa otra vez al saldo. Nunca más de lo que queda en ganancias.
+  const g = await db
+    .prepare(`SELECT ${sqlGanancias('?1')} AS ganancias`)
+    .bind(conductorId)
+    .first<{ ganancias: number }>();
+  const m = Math.min(pendiente.monto, Math.max(0, Number(g?.ganancias ?? 0)));
+  if (m <= 0) throw new ErrorDatos('Lo de tus regalos ya salió de tus ganancias.', undefined, 409);
   // C-SALDO-CLIENTE: lo acreditado suma los regalos por código Y lo cubierto por el Saldo Divoox.
   // La carga nace SOLO si lo acreditado menos lo ya pagado o pasado sigue cubriendo el monto: dos
   // toques a la vez no pasan dos veces lo mismo.
@@ -571,7 +635,8 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, autor_id)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'regalo_a_saldo', 'Regalos de pasajeros pasados al saldo', ?2
           WHERE (SELECT COALESCE(SUM(monto), 0) FROM (${COBRADO_POR_DIVOOX}) WHERE conductor_id = ?2 AND moneda = ?5)
-              - (SELECT COALESCE(SUM(monto), 0) FROM pagos_regalo_conductor WHERE conductor_id = ?2 AND moneda = ?5) >= ?6`,
+              - (SELECT COALESCE(SUM(monto), 0) FROM pagos_regalo_conductor WHERE conductor_id = ?2 AND moneda = ?5) >= ?6
+            AND ${sqlGanancias('?2')} >= ?6`,
       )
       .bind(id, conductorId, cuenta.zonaId, pendiente.pais, pendiente.moneda, m),
     db
@@ -605,7 +670,7 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
   if (!mov?.meta.changes)
     throw new ErrorDatos('No tienes regalos por pasar a tu saldo.', undefined, 409);
   return {
-    monto: pendiente.monto,
+    monto: m,
     moneda: pendiente.moneda,
     saldo: await saldoLibro(db, conductorId, 'prepago', pendiente.pais, pendiente.moneda),
   };
@@ -624,6 +689,8 @@ export const bonoSql = (usuario: string, zona: string) => `json_object(
     'monedaDado', (SELECT c.moneda FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'motivoDado', (SELECT c.motivo FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'zona', ${zona},
+    'creado', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}),
+    'comoCliente', ${cobroComoCliente(usuario)},
     'ciudad', json((SELECT json_object('activo', g.activo, 'monto', g.monto, 'restante', g.presupuesto - ${SQL_DADO},
         'topeDia', g.tope_diario, 'dado24h', ${SQL_DADO_24H},
         'nueva', (SELECT x.creado_en FROM usuarios x WHERE x.id = ${usuario}) >= COALESCE(g.encendido_en, g.actualizado_en))
@@ -635,6 +702,9 @@ type DatosBono = {
   monedaDado: string | null;
   motivoDado: string | null;
   zona: string | null;
+  creado?: string | null;
+  /** C-BONO-PASA-A-CONDUCTOR: ya cobró y usó (o venció) sus 5 $ como cliente. */
+  comoCliente?: number | null;
   ciudad: {
     activo: number;
     monto: number;
@@ -646,7 +716,12 @@ type DatosBono = {
 };
 
 /** El estado del bono a partir de la columna de `bonoSql` y la moneda del saldo de su ciudad. */
-export function leerBono(texto: unknown, moneda: string): BonoBienvenida {
+export function leerBono(
+  texto: unknown,
+  moneda: string,
+  /** C-FIN-BONO-12DIC: el plazo de gracia de la configuración (`corteBono`). */
+  corte: CorteBono = { fin: null, gracia: null },
+): BonoBienvenida {
   let d: DatosBono;
   try {
     d = (typeof texto === 'string' ? JSON.parse(texto) : texto) as DatosBono;
@@ -661,6 +736,11 @@ export function leerBono(texto: unknown, moneda: string): BonoBienvenida {
       fecha: d.dadoEn ?? '',
       manual: /equipo/i.test(d.motivoDado ?? ''),
     };
+  // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido).
+  const fin = motivoFinBono(d?.creado, corte);
+  if (fin) return { estado: 'sin_derecho', motivo: fin };
+  if (Number(d?.comoCliente) === 1)
+    return { estado: 'sin_derecho', motivo: 'cobrado_como_cliente' };
   if (!d?.zona) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
   const g = d.ciudad;
   if (!g) return { estado: 'sin_derecho', motivo: 'ciudad_sin_bono' };
@@ -692,7 +772,7 @@ export async function bonoBienvenidaDe(
   if (!f) return { estado: 'sin_derecho', motivo: 'sin_ciudad' };
   const zona = (JSON.parse(f.bono) as DatosBono).zona;
   const moneda = zona ? (await paisDeZona(db, zona)).moneda : 'USD';
-  return leerBono(f.bono, moneda);
+  return leerBono(f.bono, moneda, await corteBono(db, 'conductores'));
 }
 
 /** C-BONO-VISIBLE: el bono de los conductores de una página de Verificaciones (una lectura). */
@@ -713,6 +793,7 @@ export async function bonosDeVarios(
     .bind(JSON.stringify(ids))
     .all<{ id: string; rol: string; bono: string }>();
   const monedas = new Map<string, string>();
+  const corte = await corteBono(db, 'conductores');
   for (const f of results) {
     if (f.rol !== 'repartidor') continue;
     const zona = (JSON.parse(f.bono) as DatosBono).zona;
@@ -721,7 +802,7 @@ export async function bonosDeVarios(
       moneda = monedas.get(zona) ?? (await paisDeZona(db, zona)).moneda;
       monedas.set(zona, moneda);
     }
-    salida.set(f.id, leerBono(f.bono, moneda));
+    salida.set(f.id, leerBono(f.bono, moneda, corte));
   }
   return salida;
 }

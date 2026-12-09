@@ -82,6 +82,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
       'carro',
       // C-ENVIOS (30 oct 2026): Envíos de persona a persona sobre el motor de viajes, solo en pruebas.
       'envios',
+      // C-CARGA (8 dic 2026): fletes y mudanzas sobre el motor de envíos, solo en pruebas.
+      'carga',
       // C-TIENDAS-VITRINA: las tiendas también se encienden solo en pruebas.
       'mercado',
       'farmacia',

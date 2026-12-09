@@ -2,12 +2,11 @@ import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
-import { comisionTipicaComida } from './internacional/cobroDirecto';
+import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { saldoLibro } from './internacional/libro';
-import { leerConfigPais } from './internacional/paises';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
 import { empezarPlazo, graciaDe } from './plazoPapeles';
-import { comisionTipicaMoto } from './rutas/viajesPasajero';
+import { comisionPrepago, leFaltaSaldo } from './puedeTrabajar';
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
 import { regaloConductorPorDar } from './saldoConductores';
@@ -37,6 +36,7 @@ export type ClaveFalta =
   | 'sin_servicio_encendido'
   | 'sin_saldo'
   | 'sin_pago_movil'
+  | 'pago_movil_en_revision'
   | 'ubicacion_vieja'
   | 'papeles_sin_enviar'
   | 'sin_restaurantes'
@@ -135,7 +135,10 @@ export async function queTeFalta(
         .bind(id),
       db
         .prepare(
-          "SELECT tipo, pais FROM cuentas_cobro WHERE usuario_id = ? AND activa = 1 AND activa_desde <= datetime('now')",
+          // C-PAGO-MOVIL-VALE-YA: las activas, con la regla única de «vigente» (la pendiente de un
+          // reemplazo dice «en revisión», nunca «solo efectivo»).
+          `SELECT k.tipo, k.pais, ${cuentaCobroVigenteSql('k')} AS vigente FROM cuentas_cobro k
+            WHERE k.usuario_id = ? AND k.activa = 1`,
         )
         .bind(id),
       // C-REGISTRO-TODO-EL-PAIS: ¿espera su ciudad? (sin zona real y con dónde vive). Va por la cuenta,
@@ -168,7 +171,7 @@ export async function queTeFalta(
       }
     | undefined;
   const vehiculos = (filas[1]?.results ?? []) as FilaVehiculo[];
-  const cuentas = (filas[2]?.results ?? []) as { tipo: string; pais: string }[];
+  const cuentas = (filas[2]?.results ?? []) as { tipo: string; pais: string; vigente: number }[];
   const faltas: Falta[] = [];
   const poner = (x: Falta) => faltas.push(x);
   const enEspera =
@@ -250,14 +253,12 @@ export async function queTeFalta(
 
   // 6. El dinero: saldo para la comisión y la cuenta donde le pagan los pasajeros a celular.
   if (f?.zona && f.moneda) {
-    const cfg = await leerConfigPais(db, pais);
-    const comision = Math.max(
-      await comisionTipicaMoto(db, { id: f.zona, pais, moneda: f.moneda }).catch(() => 0),
-      cfg.efectivoActivo || cfg.transferenciaRepartidorActiva
-        ? await comisionTipicaComida(db, pais, f.moneda).catch(() => 0)
-        : 0,
-    );
-    if (comision > 0 && (await saldoLibro(db, id, 'prepago', pais, f.moneda)) < comision) {
+    // C-KYC-UN-SOLO-LUGAR: la misma comisión y la misma comparación que la regla única de «puede trabajar».
+    const comision = await comisionPrepago(db, { id: f.zona, pais, moneda: f.moneda });
+    if (
+      comision > 0 &&
+      leFaltaSaldo(await saldoLibro(db, id, 'prepago', pais, f.moneda), comision)
+    ) {
       // C-REGALO-ESPERA: si su ciudad le regala el arranque, se le dice que lo espera.
       const regalo = await regaloConductorPorDar(db, id).catch(() => 0);
       poner({
@@ -269,14 +270,20 @@ export async function queTeFalta(
   }
   const aCelular = perfil.metodosPago.filter((m) => esPagoACelular(m));
   const llevaPasajeros = vehiculos.some((v) => PASAJEROS.has(v.tipo));
+  const recibeACelular = (c: { tipo: string; pais: string }) =>
+    c.pais === pais && aCelular.some((m) => cuentasQueReciben(m).includes(c.tipo));
   if (
     aCelular.length &&
     llevaPasajeros &&
-    !cuentas.some(
-      (c) => c.pais === pais && aCelular.some((m) => cuentasQueReciben(m).includes(c.tipo)),
-    )
+    !cuentas.some((c) => Number(c.vigente) === 1 && recibeACelular(c))
   )
-    poner({ clave: 'sin_pago_movil', quien: 'conductor' });
+    // C-PAGO-MOVIL-VALE-YA: si tiene una cargada que espera su hora (reemplazó una que valía), se dice
+    // «en revisión». Una app vieja no conoce esta clave y no la muestra: nunca «solo efectivo».
+    poner(
+      cuentas.some(recibeACelular)
+        ? { clave: 'pago_movil_en_revision', quien: 'divoox' }
+        : { clave: 'sin_pago_movil', quien: 'conductor' },
+    );
 
   // 7. Conectado, pero sin ubicación reciente (GPS apagado o sin señal): no le llegan ofertas.
   if (f && Number(f.conectado) && Number(f.elegible) && !Number(f.ubicacion))

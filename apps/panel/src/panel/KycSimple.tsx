@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AvisoPanicoConductor } from './AvisoPanico';
 import { Bike, Car, Check, X } from 'lucide-react';
 import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -45,9 +46,22 @@ export type Luz = {
   servicios: string[];
   faltan: { clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
   enEspera: boolean;
+  /**
+   * C-KYC-UN-SOLO-LUGAR: puede trabajar DENTRO del plazo de papeles; lo que todavía le falta y cuándo
+   * vence («Faltan papeles · quedan N días»).
+   */
+  plazo?: { venceEn: string | null; faltan: Luz['faltan'] };
   /** C-GERENTE-ZONA: cargo activo; solo se le pide identidad y no recibe viajes por el cargo. */
   gerente?: boolean;
 };
+
+/** Días que le quedan al plazo (redondeado hacia arriba; nunca negativo). */
+export function diasQuedan(venceEn: string | null | undefined, ahora = Date.now()): number | null {
+  if (!venceEn) return null;
+  const t = Date.parse(/T/.test(venceEn) ? venceEn : `${venceEn.replace(' ', 'T')}Z`);
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.ceil((t - ahora) / 86_400_000));
+}
 
 export type ClaveDoc =
   | 'cedula'
@@ -87,6 +101,8 @@ export type DocKyc = {
   } | null;
   motivo: string;
   accion: AccionDoc | null;
+  /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
+  pedido?: { venceEn: string; bloquea: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
   vehiculo?: {
@@ -235,6 +251,12 @@ export function VehiculosFicha({
 export const T_KYC = {
   es: {
     puede: 'Puede trabajar',
+    faltanPapeles: (dias: number | null) =>
+      dias === null
+        ? 'Faltan papeles'
+        : dias === 1
+          ? 'Faltan papeles · queda 1 día'
+          : `Faltan papeles · quedan ${dias} días`,
     gerente: 'Gerente de Zona · identidad verificada',
     gerenteNota: 'No trabaja de conductor: solo se le pide su identidad.',
     recibiendo: 'Puede trabajar · conectado ahora',
@@ -310,6 +332,9 @@ export const T_KYC = {
     } as Record<string, string>,
     enPlazo: (f: string) => `No lo frena: tiene plazo hasta el ${f}`,
     noFrena: 'No lo frena para trabajar',
+    pedidoPlazo: (f: string) => `Sigue trabajando: tiene hasta el ${f} para mandarlo`,
+    pedidoPausa: 'En pausa hasta que lo mande',
+    pedidosArriba: 'Le pedimos de nuevo',
     juntas: 'La cédula y la cara se aprueban juntas: son una sola verificación de identidad.',
     ia: 'Lo que vio la comprobación automática',
     comparoCara: 'Comparó la cara con el documento',
@@ -322,6 +347,14 @@ export const T_KYC = {
     clases: {
       coincide: 'Es la misma persona del documento',
       no_coincide: 'No parece la misma persona del documento',
+      // C-FOTO-ES-VEHICULO: lo que la IA vio en una foto del vehículo.
+      veh_moto: 'Ve una moto',
+      veh_carro: 'Ve un carro',
+      veh_interior: 'Ve el interior de un vehículo',
+      veh_placa: 'Ve solo una placa',
+      veh_documento: 'Ve un papel, no el vehículo',
+      veh_pantalla: 'Ve una captura o una pantalla, no el vehículo',
+      veh_otra_cosa: 'No ve un vehículo',
     } as Record<string, string>,
     nombre: 'Nombre',
     numero: 'Número',
@@ -369,6 +402,12 @@ export const T_KYC = {
   },
   en: {
     puede: 'Can work',
+    faltanPapeles: (dias: number | null) =>
+      dias === null
+        ? 'Documents missing'
+        : dias === 1
+          ? 'Documents missing · 1 day left'
+          : `Documents missing · ${dias} days left`,
     gerente: 'Zone Manager · identity verified',
     gerenteNota: 'Does not drive: only their identity is required.',
     recibiendo: 'Can work · online now',
@@ -441,6 +480,9 @@ export const T_KYC = {
     } as Record<string, string>,
     enPlazo: (f: string) => `Not blocking: they have until ${f}`,
     noFrena: 'Not blocking them from working',
+    pedidoPlazo: (f: string) => `Still working: they have until ${f} to send it`,
+    pedidoPausa: 'Paused until they send it',
+    pedidosArriba: 'Requested again',
     juntas: 'The ID and the face are approved together: it is one identity check.',
     ia: 'What the automatic check saw',
     comparoCara: 'Compared the face with the ID',
@@ -453,6 +495,13 @@ export const T_KYC = {
     clases: {
       coincide: 'Same person as the ID',
       no_coincide: 'Does not look like the person on the ID',
+      veh_moto: 'Sees a motorcycle',
+      veh_carro: 'Sees a car',
+      veh_interior: 'Sees the inside of a vehicle',
+      veh_placa: 'Sees only a license plate',
+      veh_documento: 'Sees a paper, not the vehicle',
+      veh_pantalla: 'Sees a screenshot or a screen, not the vehicle',
+      veh_otra_cosa: 'Does not see a vehicle',
     } as Record<string, string>,
     nombre: 'Name',
     numero: 'Number',
@@ -541,6 +590,12 @@ export function LuzTrabajo({
           <strong>{luz.recibiendo ? t.recibiendo : t.puede}</strong>
           {!chica && luz.servicios.length ? (
             <p className="suave">{t.conServicios(luz.servicios.map(nombreServicio).join(', '))}</p>
+          ) : null}
+          {luz.plazo?.faltan.length ? (
+            <p className="luz-falta" data-testid="luz-plazo">
+              <Insignia tono="pendiente">{t.faltanPapeles(diasQuedan(luz.plazo.venceEn))}</Insignia>{' '}
+              {t.leFalta}: {luz.plazo.faltan.map((f) => textoFalta(t, f)).join(', ')}
+            </p>
           ) : null}
         </div>
       </div>
@@ -687,6 +742,13 @@ async function aprobarAccion(id: string, a: AccionDoc) {
 
 const FOTOS_VEHICULO = new Set(['foto_frente', 'foto_placa', 'foto_interior', 'registro']);
 
+/** Cuánto se queda resaltado el documento al que llevó el botón «Revisar». */
+export const RESALTE_DOC_MS = 6_000;
+
+/** El ancla de cada tarjeta: la licencia lleva su tipo (puede haber la de moto y la de carro). */
+export const anclaDoc = (d: { clave: string; tipoLicencia?: string }) =>
+  d.clave === 'licencia' && d.tipoLicencia ? `doc-${d.tipoLicencia}` : `doc-${d.clave}`;
+
 /** La ficha: la luz grande y la lista de documentos con sus dos botones. */
 export function FichaKycSimple({
   id,
@@ -738,6 +800,20 @@ export function FichaKycSimple({
     // alLeer va fuera: si la ficha lo vuelve a crear en cada pintada, no se relee en bucle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leer, vuelta, t.error]);
+  // C-KYC-UN-SOLO-LUGAR: el botón «Revisar» del timbre abre la ficha en el documento que subió
+  // (`#doc-licencia_conducir`, `#doc-vehiculo`…): se trae a la vista y se resalta unos segundos.
+  const cargada = f !== null;
+  useEffect(() => {
+    if (!cargada) return;
+    const ancla = decodeURIComponent(window.location.hash.slice(1));
+    if (!ancla.startsWith('doc-')) return;
+    const el = document.getElementById(ancla);
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center' });
+    el.classList.add('kyc-doc-resaltado');
+    const reloj = setTimeout(() => el.classList.remove('kyc-doc-resaltado'), RESALTE_DOC_MS);
+    return () => clearTimeout(reloj);
+  }, [cargada]);
   const cambio = useCallback(() => {
     setVuelta((v) => v + 1);
     avisarDecision();
@@ -778,7 +854,10 @@ export function FichaKycSimple({
     setF(ahora);
     cambio();
     // Nunca «Aprobado» si no quedó aprobado de verdad (la foto que no pudo llegar a revisión).
-    if (ahora.documentos.find((x) => x.clave === d.clave)?.estado !== 'aprobado')
+    if (
+      ahora.documentos.find((x) => x.clave === d.clave && x.tipoLicencia === d.tipoLicencia)
+        ?.estado !== 'aprobado'
+    )
       throw new Error(t.noLlego);
     setAviso(!antes && ahora.luz.puede ? t.activado : t.aprobado);
   }
@@ -836,14 +915,29 @@ export function FichaKycSimple({
   if (!f) return <p role="status">{t.cargando}</p>;
   const venceEn = f.plazo.estado === 'en_plazo' ? f.plazo.venceEn : null;
   const tipoVehiculo = f.documentos.find((x) => x.clave === 'vehiculo')?.vehiculo?.tipo ?? null;
+  const pedidos = f.documentos.filter((x) => x.estado === 'pedido');
   return (
     <section className="kyc-simple" data-testid="kyc-simple">
       <LuzTrabajo luz={f.luz} idioma={idioma} />
+      {/* C-PANICO-ANTES-DE-ACTIVAR: su zona sin responsable de pánico se ve ANTES de aprobarlo. */}
+      <AvisoPanicoConductor id={id} idioma={idioma} vuelta={vuelta} />
       <VehiculosFicha vehiculos={f.vehiculos} idioma={idioma} />
       {sinBono ? null : <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />}
       {aviso ? (
         <p className="texto-exito" role="status">
           {aviso}
+        </p>
+      ) : null}
+      {/* C-PEDIDO-A-LA-VISTA: lo que se le pidió de nuevo, arriba y en ámbar, con un salto a su tarjeta. */}
+      {pedidos.length ? (
+        <p className="kyc-pedidos-arriba" data-testid="kyc-pedidos-arriba" role="status">
+          <Insignia tono="pendiente">{t.pedidosArriba}</Insignia>{' '}
+          {pedidos.map((d, i) => (
+            <span key={`${d.clave}-${d.tipoLicencia ?? ''}`}>
+              {i ? ', ' : ''}
+              <a href={`#${anclaDoc(d)}`}>{tituloDoc(d, t, f.pais ?? pais, tipoVehiculo)}</a>
+            </span>
+          ))}
         </p>
       ) : null}
       <h2>{t.documentos}</h2>
@@ -917,12 +1011,13 @@ function TarjetaDoc({
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const titulo = tituloDoc(d, t, pais, tipoVehiculo);
+  // C-PEDIDO-A-LA-VISTA: lo pedido de nuevo va SIEMPRE en ámbar (nunca en verde ni en gris).
   const tono =
     d.estado === 'aprobado'
       ? 'hecho'
       : d.estado === 'revision'
         ? 'problema'
-        : d.frena
+        : d.frena || d.estado === 'pedido'
           ? 'pendiente'
           : 'apagado';
   // C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae «Aprobar»; todo lo que tiene foto o ya se
@@ -945,7 +1040,7 @@ function TarjetaDoc({
     }
   }
   return (
-    <li className="kyc-doc" data-testid={`doc-${d.clave}`} data-estado={d.estado}>
+    <li className="kyc-doc" id={anclaDoc(d)} data-testid={`doc-${d.clave}`} data-estado={d.estado}>
       <div className="kyc-doc-cabeza">
         <h3>{titulo}</h3>
         <Insignia tono={tono} testId={`doc-estado-${d.clave}`}>
@@ -955,7 +1050,13 @@ function TarjetaDoc({
           <span className="kyc-doc-quien">{palabra(t.leToca, d.quien)}</span>
         ) : null}
       </div>
-      {d.estado !== 'aprobado' && !d.frena ? (
+      {d.pedido ? (
+        <p className="kyc-doc-pedido" data-testid={`doc-pedido-${d.clave}`}>
+          {d.pedido.bloquea
+            ? t.pedidoPausa
+            : t.pedidoPlazo(fechaSuper(d.pedido.venceEn, idioma, { estilo: 'fecha' }))}
+        </p>
+      ) : d.estado !== 'aprobado' && !d.frena ? (
         <p className="suave">
           {venceEn ? t.enPlazo(fechaSuper(venceEn, idioma, { estilo: 'fecha' })) : t.noFrena}
         </p>

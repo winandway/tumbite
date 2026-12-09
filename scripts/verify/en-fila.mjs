@@ -7,9 +7,22 @@
 // (DIVOOX_VERIFY_LOCAL, en vitest.config.mts), también las del pre-commit.
 // Dentro de una compuerta que ya tiene el turno (DIVOOX_COMPUERTA_TOMADA), corre directo: el pre-push
 // llama a `npm run verify`, que también pasa por aquí, y no se espera a sí mismo.
+// REGLA (Gerencia, 6 dic 2026): todo guardado y toda compuerta se lanzan en segundo plano, con su
+// registro. La espera por orden de llegada puede pasar de diez minutos, y una orden en primer plano
+// se corta sola a los diez (sale con 130 o 143 mientras espera turno).
 // Uso: node scripts/verify/en-fila.mjs <comando> [argumentos…]
 import { spawn } from 'node:child_process';
-import { CANDADO, avisoEspera, dueno, soltar, tomar } from './fila.mjs';
+import {
+  CANDADO,
+  avisoEspera,
+  delante,
+  dueno,
+  meToca,
+  sacarTurno,
+  soltar,
+  soltarTurno,
+  tomar,
+} from './fila.mjs';
 
 const [comando, ...args] = process.argv.slice(2);
 if (!comando) {
@@ -20,14 +33,19 @@ const candado = process.env.DIVOOX_COMPUERTA_CANDADO || CANDADO;
 const yaTengoTurno = process.env.DIVOOX_COMPUERTA_TOMADA === candado;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// C-FILA-POR-LLEGADA: se saca número al llegar y se entra por orden, no al que pregunte primero.
+const turno = yaTengoTurno ? null : sacarTurno(candado);
+const devolverTurno = () => soltarTurno(candado, turno);
 if (!yaTengoTurno) {
   let ultimo = '';
-  while (!tomar(candado)) {
-    const aviso = avisoEspera(dueno(candado));
+  while (!(meToca(candado, turno) && tomar(candado))) {
+    const n = delante(candado, turno);
+    const aviso = `${avisoEspera(dueno(candado))} · ${n === 0 ? 'eres el siguiente' : n === 1 ? '1 turno delante' : `${n} turnos delante`}`;
     if (aviso !== ultimo) console.log(aviso);
     ultimo = aviso;
-    await espera(Number(process.env.DIVOOX_COMPUERTA_ESPERA_MS) || 5_000);
+    await espera(Number(process.env.DIVOOX_COMPUERTA_ESPERA_MS) || 2_000);
   }
+  devolverTurno();
   console.log('turno de la compuerta: empieza');
 }
 const hijo = spawn(comando, args, {
@@ -46,9 +64,11 @@ const salir = (codigo) => {
 for (const senal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
   process.on(senal, () => {
     hijo.kill(senal);
+    devolverTurno();
     salir(130);
   });
 process.on('exit', () => {
+  devolverTurno();
   if (!yaTengoTurno) soltar(candado);
 });
 hijo.on('exit', (codigo) => salir(codigo ?? 1));

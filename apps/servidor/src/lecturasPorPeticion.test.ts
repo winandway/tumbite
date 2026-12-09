@@ -432,7 +432,13 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // borrado de las dos cuentas de la ruta comprueba la clave de cada una (una lectura por cuenta).
       // +2 (30 nov 2026, C-GERENTE-ZONA): borrar la cuenta mira también su cargo de Gerente de Zona
       // (`gerentes_zona`, historial; dos lecturas por su índice de persona).
-      ['f1', 531 + 2 * objetosEsquema],
+      // +2 (6 dic 2026, C-AVISOS-PARA-TODOS): la tabla nueva `avisos_permiso` apunta a usuarios; el
+      // borrado de las dos cuentas de la ruta comprueba la clave de cada una (una lectura por cuenta).
+      // +4 (6 dic 2026, C-PUNTOS-POR-COMISION): borrar las dos cuentas de la ruta limpia también sus
+      // puntos (`puntos_movimientos` y `puntos_auditoria`, una lectura por tabla y cuenta, por su índice).
+      // +15 (8 dic 2026, C-CARGA): un servicio más en el catálogo (Carga) suma su fila en cada zona
+      // y en el resumen de servicios que la ruta lee.
+      ['f1', 552 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -442,7 +448,13 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // mira si el conductor está dentro de su plazo (dos lecturas por fila).
       // +7 (30 nov 2026, C-PEDIR-NO-QUITA-VERDE, 2922b943e8): las tablas nuevas que apuntan a usuarios;
       // el borrado de las siete cuentas de la prueba comprueba cada clave (una lectura por cuenta).
-      ['migraciones-prueba', 3_070],
+      // +7 (6 dic 2026, C-AVISOS-PARA-TODOS): la tabla nueva `avisos_permiso` apunta a usuarios; el
+      // borrado de las siete cuentas de la prueba comprueba su clave (una lectura por cuenta).
+      // +14 (6 dic 2026, C-PUNTOS-POR-COMISION): el borrado de las siete cuentas limpia también sus
+      // puntos (dos tablas, una lectura por cuenta y tabla, por su índice).
+      // +14 (8 dic 2026, C-CARGA): un servicio más en el catálogo; la prueba recorre sus filas por
+      // cuenta al borrar las siete cuentas (dos lecturas por cuenta).
+      ['migraciones-prueba', 3_105],
       ['f2', 76_000],
       ['reloj', 25_500],
     ];

@@ -4,10 +4,12 @@ import { nuevoId } from './cripto';
 import { barraActivacion } from './activacion';
 import { avisarSaldoRecargado } from './avisoSaldo';
 import { huellaTelefono } from './regalosDivoox';
-import { asegurarLotes } from './saldoLotes';
+import { asegurarLotes, sentenciasPasarBonoCliente } from './saldoLotes';
 import { sentenciaMovimientoDeLote } from './saldoRegalos';
-import { cuentaDeConductor } from './saldoConductores';
+import { cuentaDeConductor, cobroComoCliente } from './saldoConductores';
 import { regaloVigenteConductor } from './regaloConductorVence';
+import { SQL_ANTES_DEL_FIN, bonoCerradoPara, tipoBonoDeRol } from './finBono';
+import { entregarPromo, promoPendiente } from './promoCarreras';
 
 /**
  * C-REGALO-TODAS (1 dic 2026, decisión de Richard): «todas las cuentas deben de tener $5. Todas,
@@ -98,13 +100,14 @@ type Cuenta = {
   verificado: string | null;
   zona_id: string | null;
   nombre: string;
+  creado_en: string | null;
 };
 
 async function leerCuenta(db: D1Database, id: string): Promise<Cuenta | null> {
   return db
     .prepare(
       `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
-              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre
+              u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre, u.creado_en
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(id)
@@ -144,6 +147,8 @@ export async function entregarRegaloTodas(
     const c = await leerCuenta(db, id);
     if (!c || Number(c.real) !== 1 || (c.rol !== 'repartidor' && c.rol !== 'cliente')) return 0;
     if (await yaRecibido(db, c)) return 0;
+    // C-FIN-BONO-12DIC: cuenta creada desde el 12 dic 2026 (00:00 de Venezuela), o plazo vencido.
+    if (await bonoCerradoPara(db, tipoBonoDeRol(c.rol) ?? 'clientes', c.creado_en)) return 0;
     return c.rol === 'repartidor'
       ? await alConductor(env, db, c, cfg)
       : await alCliente(db, c, cfg);
@@ -170,7 +175,7 @@ async function alConductor(
       .prepare(
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, vence_en)
          SELECT ?1, ?2, ?3, ?4, 'USD', ?5, 'regalo_nuevo', '${MOTIVO_CONDUCTOR}', datetime('now', '+${VIGENCIA_DIAS} days')
-          WHERE ${SQL_GASTADO} + ?5 <= ?6`,
+          WHERE ${SQL_GASTADO} + ?5 <= ?6 AND NOT ${cobroComoCliente('?2')}`,
       )
       .bind(id, c.id, cuenta.zonaId, cuenta.pais, cfg.monto, cfg.presupuesto),
     db
@@ -179,6 +184,8 @@ async function alConductor(
          SELECT ?, ?, 'prepago', ?, 'USD', ?, 'carga_regalo_nuevo', ? WHERE EXISTS (SELECT 1 FROM cargas_saldo_conductor WHERE id = ?)`,
       )
       .bind(crypto.randomUUID(), c.id, cuenta.pais, cfg.monto, `carga-saldo:${id}`, id),
+    // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
+    ...sentenciasPasarBonoCliente(db, c.id, id),
   ]);
   if (!ins?.meta.changes) return 0;
   await avisarSaldoRecargado(env, db, c.id, cfg.monto, 'USD', true).catch(() => undefined);
@@ -269,6 +276,7 @@ export async function regaloDeCuenta(
   env: Env | undefined,
   db: D1Database,
   id: string,
+  idioma: 'es' | 'en' = 'es',
 ): Promise<RegaloCuenta | null> {
   const c = await leerCuenta(db, id);
   if (!c) return null;
@@ -276,16 +284,37 @@ export async function regaloDeCuenta(
   if (c.rol !== 'repartidor' && c.rol !== 'cliente') return null;
   const cfg = await leerRegaloTodas(db);
   if (cfg.activo) await entregarRegaloTodas(env, db, id);
+  if (c.rol === 'cliente') await entregarPromo(env, db, id);
   const ya = await yaRecibido(db, c);
+  // C-PROMO-CARRERAS: sin saldo de regalo, la tarjeta del cliente dice cuánto le falta para ganarla.
+  const promo = async (): Promise<RegaloCuenta | null> => {
+    if (c.rol !== 'cliente') return null;
+    const acumulado = await regaloAcumulado(db, c);
+    if (acumulado > 0)
+      return { monto: acumulado, moneda: 'USD', estado: 'listo', falta: [], nombre: c.nombre };
+    const p = await promoPendiente(db, id, idioma);
+    return p
+      ? {
+          monto: p.monto,
+          moneda: 'USD',
+          estado: 'por_recibir',
+          // Frases ya en su idioma: las apps publicadas muestran tal cual lo que no conocen.
+          falta: p.falta as PasoRegalo[],
+          nombre: c.nombre,
+        }
+      : null;
+  };
   if (!ya) {
-    if (!cfg.activo || Number(c.real) !== 1) return null;
+    if (!cfg.activo || Number(c.real) !== 1) return promo();
+    // C-FIN-BONO-12DIC: tras el corte (o con el plazo vencido) no se promete un regalo que no llega.
+    if (await bonoCerradoPara(db, tipoBonoDeRol(c.rol) ?? 'clientes', c.creado_en)) return promo();
     const falta: PasoRegalo[] = c.rol === 'cliente' && !c.verificado ? ['confirmar_celular'] : [];
     // Le toca y todavía no le llegó por otra razón (presupuesto): no se muestra una promesa vacía.
-    if (!falta.length) return null;
+    if (!falta.length) return promo();
     return { monto: cfg.monto, moneda: 'USD', estado: 'por_recibir', falta, nombre: c.nombre };
   }
   const acumulado = await regaloAcumulado(db, c);
-  if (acumulado <= 0) return null;
+  if (acumulado <= 0) return promo();
   const base = {
     monto: acumulado,
     moneda: ya.moneda || 'USD',
@@ -314,8 +343,10 @@ export async function cuentasSinRegalo(
     .prepare(
       `SELECT u.id FROM usuarios u
         WHERE u.rol IN ('cliente', 'repartidor') AND ${CUENTA_REAL_SQL}
+          AND ${SQL_ANTES_DEL_FIN('u.rol', 'u.creado_en')}
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
-          AND NOT EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida')
+          AND NOT (CASE WHEN u.rol = 'repartidor' THEN ${cobroComoCliente('u.id')}
+                        ELSE EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.origen = 'bienvenida') END)
           ${soloEntregables ? "AND (u.rol = 'repartidor' OR u.telefono_verificado_en IS NOT NULL)" : ''}
         ORDER BY u.creado_en LIMIT ?`,
     )

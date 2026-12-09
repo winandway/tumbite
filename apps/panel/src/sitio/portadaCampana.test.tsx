@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { VIDEOS_PUBLICADOS, idYoutube, textoPieza } from '@tumbite/compartido';
 import { Landing, PANTALLAS_PORTADA, pantallaPortada } from './Landing';
 import { Lanzamientos } from './Lanzamientos';
@@ -18,10 +18,12 @@ import { LANZAMIENTOS } from './datosLanzamientos';
 const PUBLICO = join(__dirname, '..', '..', 'public');
 const IDIOMAS = ['es', 'en'] as const;
 const texto = (html: string) => html.replace(/<[^>]+>/g, ' ');
+/** C-FIN-BONO-12DIC: la portada de la campaña, antes del fin del regalo (la del día de hoy cambia sola). */
+const ANTES_DEL_CORTE = new Date('2026-12-06T12:00:00Z');
 
 describe('C-PORTADA-CAMPANA: la portada de la campaña', () => {
   for (const idioma of IDIOMAS) {
-    const html = renderToString(<Landing idioma={idioma} />);
+    const html = renderToString(<Landing idioma={idioma} ahora={ANTES_DEL_CORTE} />);
 
     it(`(${idioma}) cada pantalla de la portada existe, es WebP y pesa poco`, () => {
       for (const p of PANTALLAS_PORTADA) {
@@ -53,7 +55,7 @@ describe('C-PORTADA-CAMPANA: la portada de la campaña', () => {
   }
 
   it('los cuatro servicios llevan su pantalla real', () => {
-    const { container } = render(<Landing idioma="es" />);
+    const { container } = render(<Landing idioma="es" ahora={ANTES_DEL_CORTE} />);
     for (const s of ['moto', 'carro', 'envios', 'comida'])
       expect(
         container.querySelector(`[data-testid="servicio-${s}"] img`)?.getAttribute('src'),
@@ -89,6 +91,14 @@ describe('C-PORTADA-LANZAMIENTOS: el módulo de lanzamientos', () => {
 });
 
 describe('C-PORTADA-SHORTS: el carrusel de shorts', () => {
+  // C-FIN-BONO-12DIC: varias piezas prometen el regalo de bienvenida y dejan de ofrecerse el 12 dic
+  // 2026; este bloque prueba el catálogo con el reloj ANTES del corte.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('muestra TODOS los videos del catálogo único, con miniatura perezosa y sin cargar videos', () => {
     const { container } = render(<CarruselShorts idioma="es" />);
     const tarjetas = screen.getAllByRole('button', { name: /^Ver el video: / });
@@ -153,4 +163,21 @@ describe('C-PORTADA-SHORTS: el carrusel de shorts', () => {
     const conYoutube = VIDEOS_PUBLICADOS.filter((v) => v.tipo === 'video' && v.enlaces.youtube);
     expect(videosPortada().map((v) => v.id)).toEqual(conYoutube.map((v) => v.id));
   });
+});
+
+describe('C-FIN-BONO-12DIC: la portada deja de anunciar los 5 US$ sola', () => {
+  for (const idioma of IDIOMAS)
+    it(`(${idioma}) desde el 12 dic a las 00:00 de Venezuela, sin la sección del regalo ni su pregunta`, () => {
+      const antes = texto(
+        renderToString(<Landing idioma={idioma} ahora={new Date('2026-12-12T03:59:59Z')} />),
+      );
+      const despues = renderToString(
+        <Landing idioma={idioma} ahora={new Date('2026-12-12T04:00:01Z')} />,
+      );
+      expect(antes).toMatch(idioma === 'es' ? /5 US\$/ : /\$5/);
+      expect(despues).not.toContain('data-testid="bienvenida"');
+      expect(texto(despues)).not.toMatch(
+        /5 US\$|\$5 |welcome gift|regalo de bienvenida|bienvenida\?/i,
+      );
+    });
 });

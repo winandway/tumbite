@@ -18,12 +18,16 @@ import { menuPorUso, verificacionUnica } from './activacion';
 import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
+import { versionesApps } from './versionesApps';
+import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
+import { operacionCiudad } from './operacionCiudad';
+import { contratosZona } from './contratosZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -370,8 +374,9 @@ const en: Guia[] = [
     explicacion: [
       'A red strip may appear above Drivers: “N approved drivers can’t get rides”, with each driver’s ID and the reason (no vehicle in use, they turned their service off in Driver, their service isn’t open in their zone, missing documents…). It uses the same rule as dispatch: anyone listed there won’t get a ride even with Driver open. Tap their ID, fix what it says and the strip goes away on its own. The site health also shows it in red and sends an email.',
       'Open “Live orders” in the left menu. The tabs at the top split the list by service: All, Food, Stores, Car rides, Moto rides and Deliveries (the Deliveries tab appears only when there is one). Next to each tab you see how many are live and, in a red badge, how many are in trouble.',
-      'Under the tabs you choose the city, the status and the order. Live shows what is happening now, including orders awaiting payment. Closed shows what is finished. All shows both. The default order, “Needs attention first,” puts the ones in trouble at the top. The list refreshes by itself every 15 seconds.',
+      'Under the tabs you choose the city, the status and the order. Live shows what is happening now, including orders awaiting payment. Completed shows what went right, Canceled shows what did not, and All shows everything. Each closed ride says why it ended: who canceled, at what moment, and how many drivers got it. Above the list, “What happened to rides” counts each cause for today, 7 days or 30 days, with what to do about it; click a card to filter the list. The default order, “Needs attention first,” puts the ones in trouble at the top. The list refreshes by itself every 15 seconds.',
       'Each line has the service icon, the code, who it is for, the city, the driver, the time and a traffic light. Green means on time. Yellow means running late. Red means in trouble, and the line says why in plain words: “kitchen is past the promised time,” “open emergency.” For rides, searching for a driver turns yellow at 5 minutes and red at 8, and an open emergency is always red.',
+      'An accepted ride, delivery or order never changes driver because of lost signal (Richard’s rule of Dec 6, 2026). It only changes if the driver releases it, if the rider cancels or taps “Find another driver,” or if support passes it on. With the driver’s location missing, the rider sees “weak signal” from 2 minutes and the driver gets “Are you still on your way?” at 3 (for food, at 10, with an email to the team). The ride file shows the line “We asked the driver if they’re still on the way.” If you see a driver without signal for a long time, call them before changing anything.',
       'Click a line to open its file (see “Reading an order or ride file”). When there is more to show, click “Load more” at the bottom: nothing is skipped or repeated.',
       'The panel remembers your filters. The city, the status, the order and the tab you left are there the next time you come back, on any computer, because they belong to your account. A thin line says “Showing your saved filters,” with a “Reset” link to clear them. The text you type in a search box is never saved.',
     ],
@@ -398,7 +403,7 @@ const en: Guia[] = [
     pasos: [
       'Open “Live orders” in the left menu.',
       'Click a service tab: All, Food, Stores, Car rides, Moto rides or Deliveries. The red number is what is in trouble.',
-      'Choose the city, and click Live, Closed or All.',
+      'Choose the city, and click Live, Completed, Canceled or All.',
       'Leave the order on “Needs attention first,” or change it.',
       'Read the traffic light on each line: green on time, yellow running late, red in trouble, with the reason beside it.',
       'Click a line to open its file. At the bottom of the list, click “Load more” to keep going.',
@@ -814,8 +819,9 @@ const es: Guia[] = [
     explicacion: [
       'Arriba de Conductores puede salir una franja roja: «N conductores aprobados no pueden recibir viajes», con el código de cada uno y el motivo (no tiene vehículo en uso, tiene apagado su servicio en Driver, su servicio no está abierto en su zona, le faltan papeles…). Usa la misma regla que el reparto: si alguien sale ahí, no le llegará ningún viaje aunque abra Driver. Toca su código, arregla lo que dice y la franja se va sola. La salud del sitio también la marca en rojo y avisa por correo.',
       'Abre «Pedidos en curso» en el menú de la izquierda. Las pestañas de arriba separan la lista por servicio: Todos, Comida, Tiendas, Viajes en auto, Viajes en moto y Envíos (la pestaña de Envíos aparece solo cuando hay alguno). Junto a cada pestaña ves cuántos están vivos y, en una insignia roja, cuántos están en problemas.',
-      'Debajo de las pestañas eliges la ciudad, el estado y el orden. Vivos muestra lo que está pasando ahora, incluidos los pedidos que esperan pago. Cerrados muestra lo terminado. Todos muestra ambos. El orden por defecto, «Lo que necesita atención primero», pone arriba lo que está en problemas. La lista se actualiza sola cada 15 segundos.',
+      'Debajo de las pestañas eliges la ciudad, el estado y el orden. Vivos muestra lo que está pasando ahora, incluidos los pedidos que esperan pago. Completados muestra lo que salió bien, Cancelados lo que no, y Todos muestra todo. Cada viaje cerrado dice por qué terminó: quién lo canceló, en qué momento y a cuántos conductores les llegó. Arriba de la lista, «Qué pasó con los viajes» cuenta cada causa de hoy, 7 días o 30 días, con qué hacer en cada caso; al tocar una tarjeta se filtra la lista. El orden por defecto, «Lo que necesita atención primero», pone arriba lo que está en problemas. La lista se actualiza sola cada 15 segundos.',
       'Cada línea trae el ícono del servicio, el código, para quién es, la ciudad, el repartidor, la hora y un semáforo. Verde es a tiempo. Amarillo es atrasándose. Rojo es en problemas, y la línea dice por qué en palabras normales: «la cocina pasó el tiempo prometido», «emergencia abierta». En los viajes, buscar conductor pasa a amarillo a los 5 minutos y a rojo a los 8; una emergencia abierta siempre es roja.',
+      'Un viaje, un envío o un pedido aceptado nunca cambia de conductor por falta de señal (regla de Richard del 6 dic 2026). Solo cambia si el conductor lo suelta, si el pasajero cancela o toca «Buscar otro conductor», o si soporte lo pasa. Con el conductor sin ubicación, el pasajero ve «señal débil» desde los 2 minutos y al conductor le llega «¿Sigues en camino?» a los 3 (en comida, a los 10, con un correo al equipo). En la ficha del viaje queda la línea «Preguntamos al conductor si sigue en camino». Si ves un conductor sin señal por mucho rato, llámalo antes de tocar nada.',
       'Haz clic en una línea para abrir su ficha (mira «Leer la ficha de un pedido o un viaje»). Cuando hay más para mostrar, haz clic en «Cargar más» al final: nada se salta ni se repite.',
       'El panel recuerda tus filtros. La ciudad, el estado, el orden y la pestaña que dejaste están ahí cuando vuelves, en cualquier computadora, porque pertenecen a tu cuenta. Una línea discreta dice «Mostrando tus filtros guardados», con «Restablecer» para borrarlos. El texto que escribes en una casilla de búsqueda nunca se guarda.',
     ],
@@ -842,7 +848,7 @@ const es: Guia[] = [
     pasos: [
       'Abre «Pedidos en curso» en el menú de la izquierda.',
       'Haz clic en una pestaña de servicio: Todos, Comida, Tiendas, Viajes en auto, Viajes en moto o Envíos. El número rojo es lo que está en problemas.',
-      'Elige la ciudad y haz clic en Vivos, Cerrados o Todos.',
+      'Elige la ciudad y haz clic en Vivos, Completados, Cancelados o Todos.',
       'Deja el orden en «Lo que necesita atención primero», o cámbialo.',
       'Lee el semáforo de cada línea: verde a tiempo, amarillo atrasándose, rojo en problemas, con el motivo al lado.',
       'Haz clic en una línea para abrir su ficha. Al final de la lista, haz clic en «Cargar más» para seguir.',
@@ -1429,7 +1435,7 @@ const regalosDivoox: Record<IdiomaAyuda, Guia> = {
       'Antes de rechazar, mira la ficha del viaje y, si hace falta, llama al pasajero: un GPS malo puede mandar a revisión un viaje honesto. Un viaje con regalo siempre pide el código de inicio, aunque la ciudad lo tenga apagado.',
       'Alertas nuevas al final de la pantalla: viaje con regalo terminado sin moverse, demasiado corto, lejos del destino o sin ubicación, pasajero lejos del conductor, y tres o más regalos del mismo conductor en una semana con pasajeros que crearon su cuenta el mismo día (esta última es solo aviso: el día que abre una ciudad es normal).',
       'Todo cupón nace APAGADO. Revísalo y enciéndelo cuando el equipo de la ciudad esté listo.',
-      'Lo acreditado a cada conductor sale en la tabla de abajo. Pásaselo por pago móvil y regístralo con la referencia del banco (sale de sus ganancias, una vez por referencia y nunca más de lo acreditado), o el conductor lo pasa a su saldo con un toque desde su app.',
+      'Arriba de la pantalla, en «Dinero de regalos», ves cuánto tienen los conductores sin pasar a su saldo, cuánto ya pasaron, lo pagado por pago móvil, lo que está en revisión y el regalo que los clientes todavía no usan. Lo acreditado a cada conductor sale en la tabla de justo debajo, primero los que tienen dinero sin pasar. Pásaselo por pago móvil y regístralo con la referencia del banco (sale de sus ganancias, una vez por referencia y nunca más de lo acreditado), o el conductor lo pasa a su saldo con un toque desde su app.',
     ],
     capturas: [
       capRegalo(
@@ -1490,7 +1496,7 @@ const regalosDivoox: Record<IdiomaAyuda, Guia> = {
       'Before rejecting, check the trip record and, if needed, call the rider: bad GPS can send an honest trip to review. A gift trip always asks for the start code, even if the city has it turned off.',
       'New alerts at the bottom of the screen: gift trip ended without moving, too short, far from the drop-off or with no location, rider far from the driver, and three or more gifts for the same driver in a week with riders who created their account the same day (this last one is only a heads-up: on a city’s opening day it’s normal).',
       'Every code is created OFF. Review it and turn it on when the city team is ready.',
-      'What was credited to each driver is in the table below. Send it by mobile payment and record it with the bank reference (it comes out of their earnings, once per reference and never more than was credited), or the driver moves it to their balance with one tap in their app.',
+      'At the top of the screen, “Gift money” shows how much drivers hold without moving it to their balance, how much they already moved, what was paid by mobile payment, what is under review, and the gift customers haven’t used yet. What each driver was credited is in the table right below, drivers with money not moved first. Send it by mobile payment and record it with the bank reference, or the driver moves it to their balance with one tap in their app.',
     ],
     capturas: [
       capRegalo(
@@ -2187,6 +2193,8 @@ const gastosEnvios: Record<IdiomaAyuda, Guia> = {
       'Lo que sale gratis: lo que la persona nos escribe por WhatsApp nunca se cobra. Las respuestas de texto dentro de las 24 horas son gratis hasta 1.000 por mes en cada número, y desde la 1.001 se cobran. Las plantillas de utilidad mandadas con la ventana abierta se cobran desde el 1 de octubre de 2026. El correo va incluido en el plan del sitio y los avisos al celular no cobran por envío.',
       'El cuadre pone cada factura real al lado de lo que calcula el sistema para esos mismos días. Si no cuadra, dice la diferencia. Las razones más comunes: mensajes entregados cuya confirmación no llegó, mensajes enviados desde la app de WhatsApp Business o el administrador de Meta, impuestos del país de la tarjeta, y que Meta corta el día con la zona horaria de su cuenta.',
       'En «Tarifas, fijos y facturas» se cambia la tabla de Meta cuando publique otra, las tarifas de SMS por proveedor y país, los gastos fijos (por mes, por año o una sola vez), las facturas reales y el inicio del periodo de factura. Lo que se escribe queda guardado como borrador hasta tocar «Guardar». «Volver a las tarifas oficiales» pone otra vez las de Meta y Twilio con que nació la sección.',
+      'Debajo del detalle va «WhatsApp según Meta (oficial)»: lo que Meta dice que cobró, por categoría, precio y país, leído directo de su cuenta. Es el número de la factura. Si no coincide con lo que anotó Divoox, sale un aviso en rojo; lo más común es el sitio de pruebas, que usa el mismo número de WhatsApp, o mensajes mandados desde el administrador de Meta. Meta se consulta cada diez minutos como mucho.',
+      'Los días se cortan a la medianoche de la zona de la cuenta de Meta (Nueva York), igual que la factura. Si Meta cambia la zona de la cuenta, se cambia en «Tarifas, fijos y facturas».',
       'Mirar esta sección no escribe nada en la base.',
     ],
     capturas: [
@@ -2231,6 +2239,8 @@ const gastosEnvios: Record<IdiomaAyuda, Guia> = {
       'What is free: messages people write to us on WhatsApp are never charged. Free-form replies within 24 hours are free up to 1,000 per month per number, and charged from the 1,001st. Utility templates sent while the window is open are charged since October 1, 2026. Email is included in the site plan, and phone notifications have no per-message charge.',
       'The check puts each actual invoice next to what the system calculates for those same days. If it doesn’t match, it shows the difference. The most common reasons: delivered messages whose confirmation never arrived, messages sent from the WhatsApp Business app or Meta’s manager, taxes in the card’s country, and Meta cutting days by its account’s time zone.',
       'In “Rates, fixed costs and invoices” you can update Meta’s table when it publishes a new one, SMS rates by provider and country, fixed costs (monthly, yearly or one time), actual invoices and the billing period start. What you type is kept as a draft until you tap “Save.” “Back to the official rates” restores the Meta and Twilio rates the section started with.',
+      'Below the breakdown is “WhatsApp according to Meta (official)”: what Meta says it charged, by category, pricing and country, read straight from its account. That is the invoice figure. If it doesn’t match what Divoox recorded, a red notice appears; the usual causes are the test site, which uses the same WhatsApp number, or messages sent from Meta’s manager. Meta is queried at most every ten minutes.',
+      'Days are cut at midnight in the Meta account’s time zone (New York), just like the invoice. If Meta changes the account’s time zone, update it in “Rates, fixed costs and invoices.”',
       'Viewing this section writes nothing to the database.',
     ],
     capturas: [
@@ -2643,6 +2653,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Topes: hasta 50 dólares por carga (fijo en el código). Si con esa carga pasas tu límite del día, no se mueve nada: queda en «Para aprobar» para que otra persona del equipo la firme.',
       'Regalo de arranque: en la misma pantalla, por ciudad, pones cuánto saldo recibe cada conductor nuevo, el presupuesto total, el tope por día (cada 24 horas) y los días que vale si no lo usa, y lo enciendes. Lo reciben solo las cuentas que se registran desde que lo enciendes: quien ya estaba registrado no lo recibe. Le llega solo, una vez, al aprobarlo o al conectarse por primera vez con permiso para trabajar. Si el tope del día está lleno, lo recibe al conectarse cuando vuelva a caber. Al vencer se le retira solo lo que no usó, nunca su dinero. Cada cambio queda en la auditoría con tu nombre. Al gastarse el presupuesto se apaga solo.',
       'Dónde se ve si le llegó: en Verificaciones, debajo de cada conductor, y en su ficha, la línea «Bono de bienvenida». En verde dice «entregado» con la fecha. En ámbar dice «pendiente» con el motivo: todavía no está listo para trabajar, o se llenó el tope del día. En gris dice por qué no le toca: su cuenta es de antes del encendido, la ciudad no tiene bono o se acabó el presupuesto. A una cuenta de antes del encendido se le puede dar a mano con «Dar regalo de arranque» en Verificaciones.',
+      'Cupos de regalo de campaña (abajo, «Cupos de regalo de campaña»): por ciudad, tres cupos con su contador: los primeros clientes con su celular confirmado, las primeras motos aprobadas y los primeros autos aprobados. Cada uno lleva el regalo por persona, cuántas personas como máximo y los días para usarlo. Lo paga el aporte del Gerente de Zona. Cada cupo muestra cuántos se dieron y cuántos quedan, y se cierra solo al llenarse: nunca se pasa, aunque lleguen dos a la vez. Va aparte del regalo para todas las cuentas: quien ya recibió ese (o el de arranque de su ciudad) no recibe el de campaña, y nunca se suman. El cupo no puede bajar de lo ya dado. Cada cambio queda en la auditoría con tu nombre. Nace apagado; en una ciudad abierta por guion se enciende solo el día que se activa con su Gerente.',
     ],
     capturas: [
       capSaldo(
@@ -2662,6 +2673,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       '¿Cómo le cargo saldo a un conductor que me pagó por pago móvil?',
       '¿Por qué un conductor no recibe carreras?',
       '¿Cómo enciendo el regalo de arranque de una ciudad?',
+      '¿Cuántos regalos de campaña quedan en una ciudad?',
     ],
     pasos: [
       'Abre «Saldo de conductores» en el menú de Dinero y elige la ciudad.',
@@ -2669,6 +2681,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Escribe el monto, elige el motivo y la referencia si la hay; toca «Revisar la carga».',
       'Lee el resumen y toca «Confirmar la carga».',
       'Para el regalo de arranque, llena el monto, el presupuesto, el tope por día y los días de vigencia abajo, marca «Encendido» y guarda.',
+      'Para los cupos de campaña, en «Cupos de regalo de campaña» escribe el regalo por persona, las personas como máximo y los días, marca «Encendido» y toca «Guardar cupo».',
     ],
   },
   en: {
@@ -2685,6 +2698,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Limits: up to 50 dollars per top-up (fixed in the code). If that top-up takes you over your daily limit, nothing moves: it waits in “To approve” for another team member to sign off.',
       'Starter gift: on the same screen, per city, set how much balance each new driver gets, the total budget, the daily cap (every 24 hours) and how many days it lasts if unused, and turn it on. Only accounts that sign up after you turn it on get it: drivers who were already signed up don’t. It arrives on its own, once, when they are approved or the first time they go online with permission to drive. If the daily cap is full, they get it when they go online once it fits again. When it expires, only the unused part is removed, never their own money. Every change is logged in the audit with your name. When the budget runs out, it turns off on its own.',
       'Where to see if they got it: in Verifications, under each driver, and in their file, the “Welcome bonus” line. In green it says “delivered” with the date. In amber it says “pending” with the reason: they aren’t ready to work yet, or today’s cap is full. In grey it says why they don’t get it: their account is older than the bonus, the city has no bonus, or the budget ran out. An account older than the bonus can get it by hand with “Give the starter gift” in Verifications.',
+      'Campaign gift quotas (below, “Campaign gift quotas”): per city, three quotas with their counter: the first customers with a confirmed phone, the first approved motorcycles and the first approved cars. Each one has the gift per person, the maximum number of people and the days to use it. The Zone Manager’s contribution pays for it. Each quota shows how many were given and how many are left, and closes on its own when it fills up: it never goes over, even if two arrive at once. It is separate from the gift for every account: whoever already got that one (or their city’s starter gift) does not get the campaign gift, and they never add up. A quota can’t go below what was already given. Every change is logged in the audit with your name. It starts off; in a city opened by script it turns on by itself the day the city is activated with its Zone Manager.',
     ],
     capturas: [
       capSaldo(
@@ -2704,6 +2718,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'How do I top up a driver’s balance?',
       'Why isn’t a driver getting trips?',
       'How do I turn on a city’s starter gift?',
+      'How many campaign gifts are left in a city?',
     ],
     pasos: [
       'Open “Driver balances” in the Money menu and pick the city.',
@@ -2711,6 +2726,7 @@ const saldoConductores: Record<IdiomaAyuda, Guia> = {
       'Enter the amount, choose the reason and add the reference if there is one; tap “Review the top-up.”',
       'Read the summary and tap “Confirm the top-up.”',
       'For the starter gift, fill in the amount, budget, daily cap and days it lasts below, check “On” and save.',
+      'For the campaign quotas, in “Campaign gift quotas” enter the gift per person, the maximum people and the days, check “On” and tap “Save quota.”',
     ],
   },
 };
@@ -3793,7 +3809,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'La campana de arriba cuenta lo que llegó y todavía no viste: al abrirla vuelve a cero. Los números del menú de la izquierda cuentan lo que espera una acción: no bajan por mirarlos, bajan cuando haces la tarea.',
     explicacion: [
-      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas.',
+      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas. Para que eso no pase, el panel avisa ANTES: en Zonas, cada zona sin responsable lo dice en rojo; si intentas encender una zona que ya tiene conductores sin ponerle responsable, no se enciende y te pide el celular ahí mismo (con el celular puesto, se enciende). Lo mismo al abrir un servicio en una ciudad desde Países y servicios. A un conductor nunca se le frena: si lo apruebas o lo cambias a una ciudad sin responsable (la ficha y «Cambiar ciudad» te lo avisan antes), o si una ciudad se abre sola, a esa zona se le copia el responsable de la ciudad más cercana del mismo país. Esas zonas salen en Viajes como «copiado de otra ciudad»: confírmalo o pon el de la zona en Zonas. Una ciudad abierta por guion (como Valencia) además exige ese contacto para recibir conductores: mientras no lo tenga, quien se registra como conductor allí queda en espera de su ciudad, sin perder la cuenta; el día que se carga el contacto con un celular válido, la ciudad recibe conductores sola y los que esperaban pasan.',
       'La campana es para LEER. Su número cuenta solo lo que tú todavía no viste: un ticket nuevo, un caso nuevo de Camila, una verificación enviada, un restaurante o una solicitud de línea por aprobar, un movimiento de dinero por aprobar, una emergencia en un viaje, un reporte de un mensaje o reseña, o un conductor que se registró sin ciudad.',
       'Al abrir la campana, el número vuelve a cero en ese momento. Lo que ya viste queda en la lista como historial, más apagado; lo nuevo va arriba, con su punto rojo. Cada aviso dice qué pasó, hace cuánto, y si ya se resolvió (en verde). Tócalo y te lleva al lugar donde se resuelve: la ficha del ticket, la del conductor, la del restaurante, la bandeja de Camila.',
       'Lo que viste se guarda con tu cuenta, no en el navegador: si lo leíste en la computadora, tampoco te sale nuevo en el celular ni en otra computadora. Es de cada persona: lo que tú viste no se le apaga a tu compañero. La campana vuelve a contar solo cuando llega algo nuevo.',
@@ -3834,7 +3850,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'The bell at the top counts what came in that you haven’t seen yet: opening it clears it back to zero. The numbers in the left menu count what is waiting for action: they don’t go down by looking, they go down when you do the task.',
     explicacion: [
-      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas.',
+      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas. To keep that from happening, the panel warns you BEFORE: in Zones, every zone without a panic contact says so in red; if you try to turn on a zone that already has drivers without adding one, it stays off and asks for the cell phone right there (with the phone in, it turns on). The same goes for opening a service in a city from Countries and services. A driver is never held back: if you approve them or move them to a city without a contact (their profile and “Change city” warn you first), or a city opens on its own, that zone gets the panic contact of the nearest city in the same country. Those zones show in Rides as “copied from another city”: confirm it or add the zone’s own in Zones. A city opened by script (like Valencia) also requires that contact to take drivers: until it has one, whoever signs up as a driver there waits for their city without losing the account; the day the contact is added with a valid phone, the city takes drivers on its own and those who were waiting move in.',
       'The bell is for READING. Its number only counts what you haven’t seen yet: a new ticket, a new Camila case, a verification submitted, a restaurant or a line request to approve, a money movement to approve, an emergency on a ride, a reported message or review, or a driver who signed up with no city.',
       'When you open the bell, the number goes back to zero right away. What you’ve seen stays in the list as history, dimmed; new items are on top, with a red dot. Each notification says what happened, how long ago, and whether it’s already resolved (in green). Tap it to go where it gets resolved: the ticket, the driver’s or the restaurant’s file, Camila’s inbox.',
       'What you’ve seen is saved with your account, not in the browser: if you read it on the computer, it won’t show up as new on your phone or on another computer either. It’s per person: what you saw doesn’t clear for your teammate. The bell only counts again when something new arrives.',
@@ -3879,8 +3895,8 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
     resumen:
       'Con el panel abierto no hace falta recargar: cuando alguien queda listo para revisar, la lista se actualiza sola, la fila nueva se resalta y suena una alarma insistente (también con los mensajes a soporte y los documentos). Además le llega un correo al equipo y, si lo enciendes, un aviso a tu teléfono o tu computadora.',
     explicacion: [
-      'Mientras el panel está abierto, cada pocos segundos pregunta si cambió algo en las verificaciones. Si alguien envió sus fotos o se registró, la lista de «Pendientes» y la de «Sin enviar» se actualizan solas, sin recargar, y la fila que acaba de entrar queda resaltada en verde unos segundos. La campana y los números del menú se ponen al día al mismo tiempo.',
-      'Cuando llega un mensaje a soporte (un caso de Camila que espera a una persona o un ticket), un documento o un vehículo por revisar, o una verificación lista, suena una alarma clara durante unos 4 segundos. Arriba sale una franja negra que dice qué llegó, y el título de la pestaña parpadea: los dos siguen hasta que toques «Visto» o cualquier parte de la pantalla. Suena aunque la pestaña esté detrás. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel.',
+      'Mientras el panel está abierto, cada pocos segundos pregunta si cambió algo en las verificaciones. Si alguien envió sus fotos o se registró, la lista de «Por revisar» y la de «Sin enviar» se actualizan solas, sin recargar, y la fila que acaba de entrar queda resaltada en verde unos segundos. La campana y los números del menú se ponen al día al mismo tiempo.',
+      'Cuando llega un mensaje a soporte (un caso de Camila que espera a una persona o un ticket), un documento o un vehículo por revisar, o una verificación lista, suena una alarma clara una sola vez. Arriba sale una franja negra que dice qué llegó; cuando es un documento, dice quién y qué: «Nuevo: <nombre> subió <documento>», con el botón «Revisar», que abre su ficha justo en ese documento (queda resaltado unos segundos). El título de la pestaña parpadea: los dos siguen hasta que toques «Visto», «Revisar» o cualquier parte de la pantalla. Suena aunque la pestaña esté detrás. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel.',
       'Los navegadores no dejan sonar una página hasta que la tocas una vez. Si al entrar ves «Toca aquí para activar la alarma de avisos», tócala una vez y listo.',
       'El botón «Sonido encendido» silencia la alarma (y otra vez la enciende). Está en Configuración, en Verificaciones y en Soporte. Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
       '«Avisarme también fuera del panel» le pide al navegador el permiso de avisos (solo cuando tocas el botón, nunca al abrir la página) y deja ese aparato recibiendo un aviso cada vez que una verificación queda lista, aunque el panel esté cerrado. Hazlo en tu teléfono para tenerlo en el bolsillo. En iPhone, primero agrega el panel a la pantalla de inicio.',
@@ -3891,7 +3907,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       capCampana(
         'verificaciones',
         'es',
-        'La pantalla Verificaciones con los botones Sonido encendido y Avisarme también fuera del panel arriba, y una fila nueva resaltada en verde en Pendientes.',
+        'La pantalla Verificaciones con los botones Sonido encendido y Avisarme también fuera del panel arriba, y una fila nueva resaltada en verde en Por revisar.',
         'La verificación que acaba de entrar, resaltada, sin recargar la página.',
       ),
     ],
@@ -3903,7 +3919,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
     ],
     pasos: [
       'Deja abierto el panel en Verificaciones: la lista se actualiza sola.',
-      'Cuando suene, toca «Visto» o la pantalla para callarla.',
+      'Cuando suene, toca «Revisar» para abrir el documento que llegó, o «Visto» o la pantalla para callarla.',
       'Para silenciar la alarma, toca «Sonido encendido» en Configuración.',
       'Para recibirlo en el teléfono, abre el panel en el teléfono y toca «Avisarme también fuera del panel».',
     ],
@@ -3915,8 +3931,8 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
     resumen:
       'With the dashboard open you don’t need to refresh: when someone is ready to review, the list updates on its own, the new row is highlighted and an insistent alarm rings (also for support messages and documents). The team also gets an email and, if you turn it on, an alert on your phone or computer.',
     explicacion: [
-      'While the dashboard is open, it checks every few seconds whether anything changed in verifications. If someone sent their photos or signed up, the “Pending” and “Not sent” lists update on their own, without refreshing, and the row that just came in is highlighted in green for a few seconds. The bell and the menu numbers update at the same time.',
-      'When a support message (a Camila case waiting for a person, or a ticket), a document or vehicle to review, or a verification ready to review comes in, a clear alarm rings for about 4 seconds. A black bar at the top says what came in, and the tab title blinks: both stay until you tap «Seen» or anywhere on the screen. It rings even with the tab in the background. It doesn’t ring again when you refresh, or for what was already there when you opened the dashboard.',
+      'While the dashboard is open, it checks every few seconds whether anything changed in verifications. If someone sent their photos or signed up, the “To review” and “Not sent” lists update on their own, without refreshing, and the row that just came in is highlighted in green for a few seconds. The bell and the menu numbers update at the same time.',
+      'When a support message (a Camila case waiting for a person, or a ticket), a document or vehicle to review, or a verification ready to review comes in, a clear alarm rings once. A black bar at the top says what came in; for a document it says who and what: «New: <name> uploaded <document>», with a «Review» button that opens their file right at that document (highlighted for a few seconds). The tab title blinks: both stay until you tap «Seen», «Review» or anywhere on the screen. It rings even with the tab in the background. It doesn’t ring again when you refresh, or for what was already there when you opened the dashboard.',
       'Browsers don’t let a page play sound until you tap it once. If you see «Tap here to turn on the alert sound» when you open it, tap it once and you’re set.',
       'The “Sound on” button mutes the alarm (and turns it back on). It’s in Settings, Verifications and Support. It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
       '“Also notify me outside the dashboard” asks the browser for notification permission (only when you tap the button, never when the page opens) and sets that device to get an alert every time a verification is ready, even with the dashboard closed. Do it on your phone to have it in your pocket. On iPhone, add the dashboard to your Home Screen first.',
@@ -3927,7 +3943,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       capCampana(
         'verificaciones',
         'en',
-        'The Verifications screen with the Sound on and Also notify me outside the dashboard buttons at the top, and a new row highlighted in green under Pending.',
+        'The Verifications screen with the Sound on and Also notify me outside the dashboard buttons at the top, and a new row highlighted in green under To review.',
         'The verification that just came in, highlighted, without refreshing the page.',
       ),
     ],
@@ -3939,7 +3955,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
     ],
     pasos: [
       'Keep the dashboard open on Verifications: the list updates on its own.',
-      'When it rings, tap «Seen» or the screen to stop it.',
+      'When it rings, tap «Review» to open the document that came in, or «Seen» or the screen to stop it.',
       'To mute the alarm, tap “Sound on” in Settings.',
       'To get it on your phone, open the dashboard on your phone and tap “Also notify me outside the dashboard”.',
     ],
@@ -4069,6 +4085,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(recordatoriosRegistro),
         // C-WHATSAPP-FALTA: el aviso por WhatsApp de lo que le falta al conductor.
         de(whatsappFalta),
+        // C-CODIGO-LLEGA: celular sin verificar, el enlace y el envío a todos.
+        de(verificarCelularEquipo),
         // C-TICKET-CUENTA: leer un ticket de un vistazo y «Mejorar redacción».
         de(soporteTickets),
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
@@ -4092,6 +4110,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(postulacionesGerente),
         // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: el tablero en vivo y la prueba piloto.
         de(enVivo),
+        // C-OPERACION-CIUDAD: la flota de una ciudad ahora y quién no recibe avisos.
+        de(operacionCiudad),
       ],
     },
     {
@@ -4131,6 +4151,10 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(cuentasPrueba),
         de(zonaMunicipio),
         de(celularAlRegistrarse),
+        // C-AVISO-ACTUALIZAR: la última versión en la tienda y el aviso de actualizar.
+        de(versionesApps),
+        // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
+        de(contratosZona),
       ],
     },
   ];

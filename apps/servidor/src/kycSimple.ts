@@ -1,4 +1,11 @@
-import { colorGuardadoConFecha, lecturaGuardadaConFecha } from './verificacionIa';
+import {
+  QUE_MUESTRA,
+  type QueMuestra,
+  colorDeVehiculo,
+  colorGuardadoConFecha,
+  esperadoDeFoto,
+  lecturaGuardadaConFecha,
+} from './verificacionIa';
 import { cruceDePlacas } from './placaCruzada';
 import {
   type PasoVerificacion,
@@ -9,6 +16,7 @@ import { type Activacion, type ClavePaso, type Quien, barraActivacion } from './
 import type { Env } from './env';
 import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
+import { pedidosAbiertos } from './pedidosReemplazo';
 
 /**
  * C-KYC-SIMPLE (28 nov 2026, Richard con la ficha de un conductor de Venezuela: «para saber qué falta
@@ -80,6 +88,11 @@ export type DocKyc = {
   motivo: string;
   accion: AccionDoc | null;
   /**
+   * C-PEDIDO-A-LA-VISTA: el equipo lo pidió de nuevo y el conductor todavía no lo manda. Hasta cuándo
+   * tiene y si ya lo frena (con «bloquear» o al vencer el plazo).
+   */
+  pedido?: { venceEn: string; bloquea: boolean };
+  /**
    * C-PLACA-CRUZADA: en la foto de la placa y en el registro, la matrícula que leyó la IA cruzada con
    * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
    */
@@ -106,6 +119,11 @@ export type FichaKyc = {
     /** Lo que le falta para trabajar, en orden, con quién lo hace. Vacío si puede. */
     faltan: { clave: ClavePaso; quien: Quien }[];
     enEspera: boolean;
+    /**
+     * C-KYC-UN-SOLO-LUGAR: puede trabajar DENTRO del plazo de papeles. Lo que le falta y cuándo vence:
+     * la lista dice «Faltan papeles · quedan N días» y qué.
+     */
+    plazo?: { venceEn: string | null; faltan: { clave: ClavePaso; quien: Quien }[] };
     /**
      * C-GERENTE-ZONA: es Gerente de Zona. `faltan` solo trae identidad; con la identidad completa y sin
      * recibir viajes, `puede` es false y `faltan` vacío: el panel dice «Gerente de Zona» en vez de «Le falta».
@@ -258,13 +276,30 @@ export function faltanDeBarra(b: Activacion): FichaKyc['luz']['faltan'] {
     .map((p) => ({ clave: p.clave, quien: p.quien }));
 }
 
-export function luzDeBarra(b: Activacion): FichaKyc['luz'] {
+/** C-KYC-UN-SOLO-LUGAR: lo que todavía le falta a quien ya trabaja dentro del plazo de papeles. */
+export function faltanEnPlazo(b: Activacion): FichaKyc['luz']['faltan'] {
+  if (!b.listo) return [];
+  let vehiculoNombrado = false;
+  return b.pasos
+    .filter((p) => p.enPlazo && p.estado !== 'hecho')
+    .filter((p) => {
+      if (!PASOS_VEHICULO.has(p.clave)) return true;
+      if (vehiculoNombrado) return false;
+      vehiculoNombrado = true;
+      return true;
+    })
+    .map((p) => ({ clave: p.clave, quien: p.quien }));
+}
+
+export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaKyc['luz'] {
+  const enPlazo = faltanEnPlazo(b);
   return {
     puede: b.listo,
     recibiendo: b.recibiendo,
     servicios: b.servicios,
     faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
+    ...(enPlazo.length ? { plazo: { venceEn, faltan: enPlazo } } : {}),
     ...(b.gerente ? { gerente: true } : {}),
   };
 }
@@ -307,7 +342,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     vId
       ? db
           .prepare(
-            `SELECT id, tipo, estado, motivo, placa_leida AS placaLeida FROM vehiculo_documentos
+            `SELECT id, tipo, estado, motivo, placa_leida AS placaLeida, ia_que AS iaQue,
+                    ia_confianza AS iaConfianza FROM vehiculo_documentos
               WHERE vehiculo_id = ? AND estado != 'reemplazado' ORDER BY creado_en DESC`,
           )
           .bind(vId)
@@ -317,6 +353,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
             estado: string;
             motivo: string;
             placaLeida: string | null;
+            iaQue: string | null;
+            iaConfianza: number | null;
           }>()
       : null,
     db
@@ -329,7 +367,15 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   ]);
   const docV = new Map<
     string,
-    { id: string; tipo: string; estado: string; motivo: string; placaLeida?: string | null }
+    {
+      id: string;
+      tipo: string;
+      estado: string;
+      motivo: string;
+      placaLeida?: string | null;
+      iaQue?: string | null;
+      iaConfianza?: number | null;
+    }
   >();
   for (const d of docsV?.results ?? []) if (!docV.has(d.tipo)) docV.set(d.tipo, d);
   // C-PLACA-CRUZADA: la placa de la foto y la del registro, cruzadas también con la escrita.
@@ -535,16 +581,47 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
               },
             ]
           : [],
-      ia: null,
+      // C-FOTO-ES-VEHICULO: lo que la IA vio en el frente, el lado y el interior.
+      ia: lecturaDeVehiculo(clave, veh?.tipo ?? '', d),
       // C-PLACA-CRUZADA: lo leído en la foto de la placa y en el registro, ya cruzado.
       placa: (d && cruces.get(d.id)) || null,
       motivo: d?.estado === 'rechazado' ? d.motivo : '',
       accion: d && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: d.id } : null,
     });
   }
+  // C-KYC-UN-SOLO-LUGAR: la licencia del OTRO vehículo que subió y nadie revisa (la de carro de quien
+  // trabaja en moto, el caso de Kriss y Jeferson). Lo que está «Por revisar» tiene que poder decidirse
+  // aquí: antes no tenía tarjeta y la persona se quedaba para siempre en la lista. No frena: es para el
+  // otro servicio.
+  const { results: otrasLic } = await db
+    .prepare(
+      `SELECT id, tipo FROM conductor_documentos
+        WHERE conductor_id = ? AND estado = 'pendiente'
+          AND tipo IN ('licencia_moto', 'licencia_conducir') AND tipo != ?
+        ORDER BY creado_en DESC LIMIT 1`,
+    )
+    .bind(id, e.tipoLicencia ?? '')
+    .all<{ id: string; tipo: string }>();
+  for (const o of otrasLic)
+    docs.push({
+      clave: 'licencia',
+      tipoLicencia: o.tipo,
+      estado: 'revision',
+      quien: 'equipo',
+      opcional: true,
+      frena: false,
+      fotos: [{ url: `/datos/admin/papeles-conductor/${encodeURIComponent(o.id)}/archivo` }],
+      ia: null,
+      motivo: '',
+      accion: { tipo: 'papel', id: o.id },
+    });
+  // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard): lo que el equipo pidió de nuevo se ve como «Pedido de
+  // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
+  // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
+  marcarPedidos(docs, await pedidosAbiertos(db, id));
   return {
     pais: e.pais,
-    luz: luzDeBarra(barra),
+    luz: luzDeBarra(barra, g.estado === 'en_plazo' ? (g.venceEn ?? null) : null),
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
     vehiculos: barra.gerente ? [] : await vehiculosDeFicha(db, id, barra.listo),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
@@ -552,6 +629,22 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
+}
+
+/** C-PEDIDO-A-LA-VISTA: cada documento con un pedido abierto pasa a «pedido» con su motivo y plazo. */
+export function marcarPedidos(
+  docs: DocKyc[],
+  pedidos: readonly { clave: string; motivo: string; venceEn: string; bloquea: boolean }[],
+) {
+  for (const p of pedidos)
+    for (const d of docs) {
+      if (d.clave !== p.clave || d.opcional) continue;
+      d.estado = 'pedido';
+      d.quien = 'conductor';
+      d.motivo = p.motivo;
+      d.frena = p.bloquea;
+      d.pedido = { venceEn: p.venceEn, bloquea: p.bloquea };
+    }
 }
 
 async function motivoVehiculo(db: D1Database, id: string) {
@@ -611,11 +704,50 @@ export async function lucesDeVarios(
 ): Promise<Record<string, FichaKyc['luz']>> {
   const lista = [...new Set(ids)].slice(0, 50);
   const r = new Map<string, FichaKyc['luz']>();
+  // C-KYC-UN-SOLO-LUGAR: cuándo vence el plazo de papeles de cada uno (una lectura para la página).
+  const vence = new Map<string, string>();
+  if (lista.length) {
+    const { results } = await db
+      .prepare(
+        `SELECT conductor_id AS id, vence_en FROM plazo_papeles
+          WHERE estado = 'en_plazo' AND conductor_id IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(JSON.stringify(lista))
+      .all<{ id: string; vence_en: string | null }>();
+    for (const x of results) if (x.vence_en) vence.set(x.id, x.vence_en);
+  }
   // De a diez, para no abrir cincuenta lecturas a la vez.
   for (let i = 0; i < lista.length; i += 10) {
     const lote = lista.slice(i, i + 10);
     const barras = await Promise.all(lote.map((id) => barraActivacion(db, id, env)));
-    lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!)));
+    lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!, vence.get(id) ?? null)));
   }
   return Object.fromEntries(r);
+}
+
+/**
+ * C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA vio en una foto del vehículo, como lectura de la ficha.
+ * `clase` es «veh_<lo que vio>» para que el panel diga «Ve una moto» o «Ve una captura o una pantalla».
+ * null = esa foto no se miró (foto vieja, PDF, sin permiso de la IA o un papel).
+ */
+export function lecturaDeVehiculo(
+  clave: string,
+  tipoVehiculo: string,
+  d: { iaQue?: string | null; iaConfianza?: number | null } | undefined,
+): LecturaDoc | null {
+  const esperado = esperadoDeFoto(clave, tipoVehiculo);
+  const que = (QUE_MUESTRA as readonly string[]).includes(d?.iaQue ?? '')
+    ? (d?.iaQue as QueMuestra)
+    : null;
+  if (!esperado || !que) return null;
+  const confianza = Number(d?.iaConfianza ?? 0);
+  return {
+    color: colorDeVehiculo(esperado, { que, confianza }),
+    clase: `veh_${que}`,
+    nombre: null,
+    numero: null,
+    vence: null,
+    vencido: false,
+    confianza,
+  };
 }

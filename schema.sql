@@ -52,9 +52,36 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   visto_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-CUENTA-UNICA-AVISOS: de qué app es el token (cliente, repartidor, restaurante). También en COLUMNAS.
-  app TEXT
+  app TEXT,
+  -- C-AVISO-ACTUALIZAR: la versión instalada (de la cabecera de la app) y la última versión de la que ya
+  -- se le avisó a este teléfono (un aviso por versión). También en COLUMNAS.
+  version TEXT,
+  aviso_version TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
+
+-- C-AVISO-ACTUALIZAR (6 dic 2026): la última versión aprobada en la tienda y la mínima que sigue
+-- sirviendo, por app. La pone el equipo en Configuración → Versiones de las apps. Sin fila, sin aviso.
+CREATE TABLE IF NOT EXISTS versiones_app (
+  app TEXT PRIMARY KEY CHECK (app IN ('cliente', 'repartidor', 'restaurante')),
+  ultima TEXT,
+  minima TEXT,
+  actualizado_por TEXT REFERENCES usuarios(id),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-AVISOS-PARA-TODOS (6 dic 2026): el permiso de avisos de cada cuenta en cada app del celular
+-- (concedido, negado o sin preguntar). La app lo manda solo cuando cambia; el servidor no reescribe
+-- la fila si llega igual. Sirve para saber quién no recibe avisos y por qué (sin token ≠ sin permiso).
+CREATE TABLE IF NOT EXISTS avisos_permiso (
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  app TEXT NOT NULL,
+  plataforma TEXT NOT NULL DEFAULT 'desconocida',
+  estado TEXT NOT NULL CHECK (estado IN ('concedido', 'negado', 'sin_preguntar')),
+  puede_preguntar INTEGER NOT NULL DEFAULT 1,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (usuario_id, app)
+);
 
 -- C-MARKETING-AVISOS (5 dic 2026): plantillas propias del equipo para los avisos al celular.
 -- Las plantillas de fábrica viven en el código (apps/servidor/src/marketing.ts); aquí solo las que
@@ -90,6 +117,20 @@ CREATE TABLE IF NOT EXISTS avisos_masivos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS avisos_masivos_fecha ON avisos_masivos(creado_en);
+-- C-RECIBOS-AVISOS (6 dic 2026, todos los países): el ticket de Expo de cada aviso de campaña. El reloj
+-- pide su recibo y anota si se entregó o por qué falló (DeviceNotRegistered apaga el teléfono).
+CREATE TABLE IF NOT EXISTS avisos_recibos (
+  ticket_id TEXT PRIMARY KEY,
+  aviso_id TEXT NOT NULL,
+  usuario_id TEXT NOT NULL,
+  token TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'enviado' CHECK (estado IN ('enviado', 'entregado', 'fallo', 'sin_recibo')),
+  error TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  revisado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS avisos_recibos_pendientes ON avisos_recibos(estado, creado_en);
+CREATE INDEX IF NOT EXISTS avisos_recibos_persona ON avisos_recibos(usuario_id, aviso_id);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.
@@ -1429,6 +1470,7 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('carro',    'viaje_pasajero',  'Carro',    'Car',      'Viajes en carro a donde necesites.',           'Car rides wherever you need to go.',        'servicio-carro',    30, 'proximamente', 1),
   ('mercado',  'compra_encargo',  'Mercado',  'Grocery',  'El mercado de la semana, sin salir de casa.',  'Your weekly groceries, without leaving home.', 'servicio-mercado', 40, 'proximamente', 0),
   ('envios',   'envio_paquete',   'Envíos',   'Delivery', 'Envía paquetes por la ciudad.',                'Send packages across town.',                'servicio-envios',   50, 'proximamente', 0),
+  ('carga',    'envio_paquete',   'Carga y mudanzas', 'Cargo & moving', 'Pick-up, van o camión, con ayudantes si los necesitas.', 'Pickup, van or truck, with helpers if you need them.', 'servicio-carga', 55, 'proximamente', 0),
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('mas',      'enlace',          'Más',      'More',     'Todo lo que viene en Divoox.',                 'Everything coming to Divoox.',             'servicio-mas',      80, 'proximamente', 0);
@@ -1447,6 +1489,7 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('carro', 'carro'),
   ('mercado', 'carro'), ('mercado', 'moto'), ('mercado', 'scooter'), ('mercado', 'bicicleta'),
   ('envios', 'carro'), ('envios', 'moto'), ('envios', 'scooter'), ('envios', 'bicicleta'),
+  ('carga', 'carro'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta');
 
@@ -1461,6 +1504,7 @@ INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) 
   ('carro', 'inspeccion_vehiculo', 1),
   ('mercado', 'identidad', 1), ('mercado', 'antecedentes', 1),
   ('envios', 'identidad', 1), ('envios', 'antecedentes', 1),
+  ('carga', 'identidad', 1), ('carga', 'antecedentes', 1),
   ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1);
 
 INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, requisito) VALUES
@@ -1473,6 +1517,7 @@ INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, 
   ('licores', 'carro', 'licencia'), ('licores', 'carro', 'seguro_vehiculo'),
   ('licores', 'moto', 'licencia_moto'), ('licores', 'moto', 'seguro_vehiculo'),
   ('envios', 'carro', 'licencia'), ('envios', 'carro', 'seguro_vehiculo'),
+  ('carga', 'carro', 'licencia'), ('carga', 'carro', 'seguro_vehiculo'),
   ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo');
 
 -- Una ciudad nueva nace con todo el catálogo «próximamente» y con Comida abierta si la ciudad
@@ -1544,11 +1589,25 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   placa_leida TEXT NOT NULL DEFAULT '',
   placa_clase TEXT NOT NULL DEFAULT '',
   placa_confianza INTEGER,
+  -- C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior (moto, carro,
+  -- interior, pantalla, otra_cosa…) y qué tan segura está. '' = no se miró.
+  ia_que TEXT NOT NULL DEFAULT '',
+  ia_confianza INTEGER,
   revisado_por TEXT REFERENCES usuarios(id),
   revisado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS vehiculo_documentos_vehiculo ON vehiculo_documentos(vehiculo_id, tipo, estado);
+-- C-FOTO-ES-VEHICULO (7 dic 2026): cuántas veces la IA no dejó entrar una foto del vehículo porque
+-- con seguridad no lo mostraba (una captura de la tienda, otra cosa). A la tercera entra igual, en rojo.
+CREATE TABLE IF NOT EXISTS vehiculo_fotos_frenadas (
+  vehiculo_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 0,
+  ultima_que TEXT NOT NULL DEFAULT '',
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (vehiculo_id, tipo)
+);
 -- vehiculo_documentos_vence: retirado el 26 nov 2026 (C-INDICES-SIN-USO; ninguna consulta lo usa, ver apps/servidor/src/indicesRetirados.ts).
 -- Un documento nuevo del mismo tipo reemplaza al anterior (queda el historial, no se borra).
 CREATE TRIGGER IF NOT EXISTS vehiculo_documentos_reemplaza
@@ -3091,13 +3150,18 @@ INSERT OR IGNORE INTO transiciones_viaje (desde, hacia, actor) VALUES
   ('buscando', 'sin_conductor', 'sistema'),
   ('buscando', 'cancelado', 'cliente'), ('buscando', 'cancelado', 'soporte'),
   ('asignado', 'conductor_llego', 'conductor'), ('asignado', 'conductor_llego', 'sistema'),
-  ('asignado', 'buscando', 'conductor'), ('asignado', 'buscando', 'sistema'), ('asignado', 'buscando', 'soporte'),
+  ('asignado', 'buscando', 'conductor'), ('asignado', 'buscando', 'cliente'), ('asignado', 'buscando', 'soporte'),
   ('asignado', 'cancelado', 'cliente'), ('asignado', 'cancelado', 'soporte'),
   ('conductor_llego', 'en_curso', 'conductor'),
   ('conductor_llego', 'no_show', 'conductor'),
-  ('conductor_llego', 'buscando', 'conductor'), ('conductor_llego', 'buscando', 'soporte'),
+  ('conductor_llego', 'buscando', 'conductor'), ('conductor_llego', 'buscando', 'cliente'), ('conductor_llego', 'buscando', 'soporte'),
   ('conductor_llego', 'cancelado', 'cliente'), ('conductor_llego', 'cancelado', 'soporte'),
   ('en_curso', 'terminado', 'conductor'), ('en_curso', 'terminado', 'soporte');
+-- C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): el sistema NUNCA le quita a un conductor un
+-- viaje aceptado (antes lo hacía a los 5 minutos sin ubicación). Se borra en cada publicación: si
+-- alguien vuelve a escribir esa regla en el código, la base la rechaza. El pasajero sí puede pedir
+-- otro conductor («cliente»).
+DELETE FROM transiciones_viaje WHERE desde IN ('asignado', 'conductor_llego', 'en_curso') AND hacia = 'buscando' AND actor = 'sistema';
 
 CREATE TABLE IF NOT EXISTS ofertas_operacion (
   operacion_id TEXT NOT NULL REFERENCES operaciones(id),
@@ -4215,6 +4279,54 @@ CREATE TABLE IF NOT EXISTS rewards_eventos (
   motivo TEXT NOT NULL DEFAULT '',
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-PUNTOS-POR-COMISION (6 dic 2026, orden de Richard vía Gerencia; docs/PUNTOS-Y-PREMIOS.md).
+-- Un punto = 0,10 USD de comisión de Divoox pagada con el saldo del conductor. Una fila por
+-- comisión del libro (clave: el id de esa fila): contarla dos veces no suma dos veces.
+CREATE TABLE IF NOT EXISTS puntos_movimientos (
+  libro_id TEXT PRIMARY KEY,
+  repartidor_id TEXT NOT NULL,
+  origen TEXT NOT NULL,
+  operacion_id TEXT,
+  pedido_id TEXT,
+  comision_centavos INTEGER NOT NULL CHECK (comision_centavos >= 0),
+  moneda TEXT NOT NULL,
+  zona_id TEXT,
+  centipuntos INTEGER NOT NULL CHECK (centipuntos >= 0),
+  anulado INTEGER NOT NULL DEFAULT 0 CHECK (anulado IN (0, 1)),
+  motivo TEXT NOT NULL DEFAULT '',
+  hecho_en TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS puntos_movimientos_repartidor ON puntos_movimientos(repartidor_id, anulado);
+-- Valor del punto por ciudad y moneda (centavos de comisión por punto); «*» vale para todas.
+-- Sin fila: 10 centavos de dólar.
+CREATE TABLE IF NOT EXISTS puntos_valor (
+  zona_id TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  centavos_por_punto INTEGER NOT NULL CHECK (centavos_por_punto > 0),
+  autor_id TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, moneda)
+);
+-- Los premios de los ocho hitos (Richard decide los montos). Sin fila, la propuesta del código.
+CREATE TABLE IF NOT EXISTS puntos_premios (
+  hito_puntos INTEGER PRIMARY KEY,
+  premio_centavos INTEGER NOT NULL CHECK (premio_centavos >= 0),
+  nivel_minimo TEXT NOT NULL CHECK (nivel_minimo IN ('inicial', 'plata', 'oro', 'diamante')),
+  autor_id TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- De cuánto a cuánto pasó cada conductor al sistema por comisión (y quién lo hizo, si fue a mano).
+CREATE TABLE IF NOT EXISTS puntos_auditoria (
+  id TEXT PRIMARY KEY,
+  repartidor_id TEXT NOT NULL,
+  antes INTEGER NOT NULL,
+  despues INTEGER NOT NULL,
+  motivo TEXT NOT NULL,
+  autor_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS puntos_auditoria_repartidor ON puntos_auditoria(repartidor_id);
 CREATE TABLE IF NOT EXISTS apelaciones_repartidor (
   id TEXT PRIMARY KEY,
   repartidor_id TEXT NOT NULL REFERENCES usuarios(id),
@@ -4269,8 +4381,43 @@ CREATE TABLE IF NOT EXISTS codigos_telefono (
   referencia TEXT,
   respaldo_en TEXT,
   -- C-TELEFONO-SIN-CANAL: cuándo el código no pudo salir por ningún canal (la puerta se abre; COLUMNAS).
-  sin_canal_en TEXT
+  sin_canal_en TEXT,
+  -- C-CODIGO-LLEGA (6 dic 2026): «Verificar por WhatsApp». El código corto (hash), el número para el que
+  -- se pidió, cuándo, sus fallos, cuántos se pidieron en el día y el aparato (para el regalo). COLUMNAS.
+  wa_codigo_hash TEXT,
+  wa_telefono TEXT,
+  wa_creado_en TEXT,
+  wa_intentos INTEGER NOT NULL DEFAULT 0,
+  wa_generados_hoy INTEGER NOT NULL DEFAULT 0,
+  wa_dia TEXT,
+  wa_aparato TEXT
 );
+-- C-CODIGO-LLEGA (6 dic 2026): los mensajes «Mi código Divoox» que no sirvieron, por número (solo su
+-- huella sha256, nunca el número en claro), para el tope del día. Se limpia sola a los dos días.
+CREATE TABLE IF NOT EXISTS verificar_whatsapp_fallos (
+  numero_hash TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS verificar_whatsapp_fallos_numero ON verificar_whatsapp_fallos(numero_hash, creado_en);
+CREATE INDEX IF NOT EXISTS verificar_whatsapp_fallos_dia ON verificar_whatsapp_fallos(creado_en);
+-- C-CODIGO-LLEGA (6 dic 2026): el envío del enlace «confirma tu celular» a todos los sin verificar de un
+-- rol, en tanda lenta (la corre el reloj). Estados: corriendo, parada (a mano), frenada (sola: fallos,
+-- calidad del número o interruptor apagado) y terminada. `ultimo_id` = hasta dónde llegó.
+CREATE TABLE IF NOT EXISTS tandas_verificar_celular (
+  id TEXT PRIMARY KEY,
+  rol TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'corriendo',
+  motivo TEXT,
+  total INTEGER NOT NULL DEFAULT 0,
+  enviados INTEGER NOT NULL DEFAULT 0,
+  fallidos INTEGER NOT NULL DEFAULT 0,
+  omitidos INTEGER NOT NULL DEFAULT 0,
+  ultimo_id TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS tandas_verificar_celular_estado ON tandas_verificar_celular(estado, creado_en);
 -- C-TELEFONO-TOPES (22 nov 2026): cada código por SMS que salió, para los topes por número, por red (IP) y
 -- del día, que valen aunque la persona cambie de cuenta. Una fila por envío; los índices son los que leen los topes.
 CREATE TABLE IF NOT EXISTS envios_codigo_telefono (
@@ -5567,6 +5714,29 @@ CREATE TABLE IF NOT EXISTS agente_acciones (
 );
 CREATE INDEX IF NOT EXISTS agente_acciones_agente ON agente_acciones(agente_id, id);
 
+-- C-PROMO-GERENTE (6 dic 2026, orden de Richard vía Gerencia) — todos los países. El saldo promocional
+-- del Gerente de Zona: un libro APARTE de su venta de saldo. Divoox se lo carga (o le retira lo no
+-- usado) y él lo da a conductores o clientes con un motivo. Nunca entra en ventas_saldo_agente ni en
+-- agente_libro: no cuenta para su comisión del 10 % ni para su entrega del lunes. Solo se agregan
+-- filas (los disparadores de esquemaAgentes.ts impiden cambiarlas, borrarlas o quedar en negativo).
+CREATE TABLE IF NOT EXISTS promo_gerente_libro (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  concepto TEXT NOT NULL CHECK (concepto IN ('carga', 'retiro', 'entrega', 'devolucion')),
+  monto INTEGER NOT NULL CHECK (monto <> 0),
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  persona_id TEXT,
+  persona_tipo TEXT CHECK (persona_tipo IS NULL OR persona_tipo IN ('conductor', 'cliente')),
+  motivo TEXT NOT NULL,
+  prueba TEXT NOT NULL DEFAULT '',
+  autor_id TEXT NOT NULL,
+  referencia TEXT NOT NULL UNIQUE,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS promo_gerente_libro_agente ON promo_gerente_libro(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS promo_gerente_libro_persona ON promo_gerente_libro(persona_id, creado_en);
+
 -- El servicio se enciende por ciudad (apagado de fábrica). Mínimo del cobro y tope diario por conductor.
 CREATE TABLE IF NOT EXISTS agentes_ciudad (
   zona_id TEXT PRIMARY KEY,
@@ -5610,6 +5780,37 @@ CREATE TABLE IF NOT EXISTS cobros_efectivo (
 -- Uno vivo a la vez por conductor, y un código vivo no se repite.
 CREATE UNIQUE INDEX IF NOT EXISTS cobros_efectivo_vivo ON cobros_efectivo(conductor_id) WHERE estado = 'activo';
 CREATE UNIQUE INDEX IF NOT EXISTS cobros_efectivo_codigo ON cobros_efectivo(codigo) WHERE estado = 'activo';
+
+-- C-RETIRO-PAGO-MOVIL (7 dic 2026): el retiro de ganancias que paga el Gerente de Zona por pago
+-- móvil, en los países sin retiro por Stripe (hoy Venezuela). Centavos enteros de la moneda de la
+-- billetera. Los disparadores (apartar, devolver, lo cerrado no cambia) viven en
+-- esquemaRetirosPagoMovil.ts. Pagado exige quién, la captura y la hora.
+CREATE TABLE IF NOT EXISTS retiros_pago_movil (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  banco TEXT NOT NULL,
+  cedula TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'pagado', 'anulado')),
+  agente_id TEXT,
+  captura TEXT,
+  referencia TEXT NOT NULL DEFAULT '',
+  pago_tasa REAL,
+  pago_monto_local INTEGER,
+  motivo TEXT NOT NULL DEFAULT '',
+  pagado_en TEXT,
+  cerrado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (estado <> 'pagado' OR (agente_id IS NOT NULL AND captura IS NOT NULL AND pagado_en IS NOT NULL))
+);
+-- Uno por pagar a la vez por conductor: dos toques nunca apartan dos veces.
+CREATE UNIQUE INDEX IF NOT EXISTS retiros_pago_movil_vivo ON retiros_pago_movil(conductor_id) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_zona ON retiros_pago_movil(zona_id, estado, creado_en);
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_conductor ON retiros_pago_movil(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_conductor ON cobros_efectivo(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_agente ON cobros_efectivo(agente_id, pagado_en) WHERE estado = 'pagado';
 
@@ -5893,6 +6094,16 @@ CREATE TABLE IF NOT EXISTS verificacion_permiso_ia (
   decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-GERENTE-VE-CON-PERMISO (7 dic 2026, auditor de tiendas): si el miembro de un equipo deja que su
+-- líder (el Gerente de Zona) vea su posición. Sin fila o de otro equipo: no la ve. Sin REFERENCES a
+-- propósito (C-LECTURAS-VUELTA-RUTAS); la fila se borra en borrarCuenta.ts.
+CREATE TABLE IF NOT EXISTS permisos_ubicacion_equipo (
+  conductor_id TEXT PRIMARY KEY,
+  equipo_id TEXT NOT NULL,
+  permitido INTEGER NOT NULL,
+  decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS verificacion_ia_gasto (
   dia TEXT PRIMARY KEY,
   microdolares INTEGER NOT NULL DEFAULT 0,
@@ -5932,6 +6143,9 @@ CREATE INDEX IF NOT EXISTS rezagados_mensajes_whatsapp ON rezagados_mensajes(ref
 -- evento (se aparta ANTES de llamar a Meta) y su búsqueda por la referencia de Meta para el estado.
 CREATE UNIQUE INDEX IF NOT EXISTS rezagados_mensajes_aviso_unico ON rezagados_mensajes(usuario_id, paso, origen) WHERE canal = 'whatsapp_aviso';
 CREATE INDEX IF NOT EXISTS rezagados_mensajes_aviso_ref ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp_aviso';
+-- C-CODIGO-LLEGA: Los estados de Meta de los mensajes «confirma tu celular» buscan su fila por la referencia (wamid).
+CREATE INDEX IF NOT EXISTS rezagados_mensajes_verificar_ref ON rezagados_mensajes(referencia) WHERE canal = 'whatsapp_verificar';
+CREATE INDEX IF NOT EXISTS rezagados_mensajes_verificar_origen ON rezagados_mensajes(origen, creado_en) WHERE canal = 'whatsapp_verificar';
 -- C-WHATSAPP-ENTRANTE (25 nov 2026): cada mensaje que nos escriben por WhatsApp, por su id de Meta, para
 -- que un reintento de Meta no lo procese dos veces, y el tope por número al día. Sin el número en claro:
 -- solo su huella (HMAC). Se limpia sola a los 7 días. Sin REFERENCES a propósito.
@@ -6283,6 +6497,33 @@ CREATE TABLE IF NOT EXISTS regalos_comercio_dados (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS regalos_comercio_dados_zona ON regalos_comercio_dados(zona_id, prueba, creado_en);
+-- C-CUPOS-REGALO-ZONA (6 dic 2026, apertura de Valencia, Richard por Gerencia): los cupos de regalo de
+-- campaña de una zona, que paga el aporte de su Gerente de Zona. Un cupo por zona y tipo ('clientes',
+-- 'motos' o 'autos'): monto en centavos de dólar, cuántas personas lo reciben como máximo y por cuántos
+-- días vale. Nace apagado. Va aparte del regalo general (C-REGALO-TODAS) y nunca se suma a él: usa el
+-- mismo hueco de «una vez en la vida», así que quien ya recibió el general no recibe el de campaña.
+CREATE TABLE IF NOT EXISTS campana_cupos (
+  zona_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('clientes', 'motos', 'autos')),
+  monto INTEGER NOT NULL CHECK (monto > 0 AND monto <= 2000),
+  cupo INTEGER NOT NULL CHECK (cupo > 0 AND cupo <= 100000),
+  vigencia_dias INTEGER NOT NULL DEFAULT 30 CHECK (vigencia_dias > 0 AND vigencia_dias <= 365),
+  encendido INTEGER NOT NULL DEFAULT 0,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, tipo)
+);
+-- Cada regalo de campaña entregado: uno por persona en la vida (la llave única). El conteo y la
+-- entrega van en la MISMA sentencia: el cupo nunca se pasa, aunque lleguen dos a la vez.
+CREATE TABLE IF NOT EXISTS campana_regalos_dados (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  usuario_id TEXT NOT NULL UNIQUE,
+  monto INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS campana_regalos_dados_cupo ON campana_regalos_dados(zona_id, tipo);
 -- C-CANARIO-REGALOS (29 nov 2026): lo que vio el robot diario de los regalos, por día, ciudad y papel.
 CREATE TABLE IF NOT EXISTS canario_regalos (
   dia TEXT NOT NULL,
@@ -6386,6 +6627,34 @@ CREATE TABLE IF NOT EXISTS llamados_conectarse (
 );
 CREATE INDEX IF NOT EXISTS llamados_conectarse_conductor ON llamados_conectarse(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS llamados_conectarse_dia ON llamados_conectarse(creado_en);
+-- C-SIN-CONDUCTORES-CERCA (6 dic 2026): el llamado de Camila a los conductores DESCONECTADOS más
+-- cercanos cuando un viaje no tiene a quién ofrecerse: de 5 en 5, una tanda más cada 60 segundos. Una
+-- fila por viaje y conductor (el tope de 30 minutos por conductor se cuenta aquí).
+CREATE TABLE IF NOT EXISTS llamados_cliente_cerca (
+  operacion_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  tanda INTEGER NOT NULL,
+  km REAL,
+  canal TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_id, conductor_id)
+);
+CREATE INDEX IF NOT EXISTS llamados_cliente_cerca_conductor ON llamados_cliente_cerca(conductor_id, creado_en);
+-- C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno»: el pasajero pide que le avisemos (UNA vez, por la
+-- app) cuando aparezca un conductor conectado de ese servicio cerca de su recogida. Caduca a las 2 horas.
+CREATE TABLE IF NOT EXISTS avisame_conductor (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  vence_en TEXT NOT NULL,
+  avisado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS avisame_conductor_pendientes ON avisame_conductor(vence_en) WHERE avisado_en IS NULL;
+CREATE INDEX IF NOT EXISTS avisame_conductor_cliente ON avisame_conductor(cliente_id, servicio_id);
 -- Quien no quiere recibir los llamados a conectarse (lo apaga en su perfil de Driver).
 CREATE TABLE IF NOT EXISTS llamados_bajas (
   usuario_id TEXT PRIMARY KEY,
@@ -6440,6 +6709,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_activa ON gerentes_zona(
 -- `gerentes_zona_zona_activa` se quitó (en producción, con DROP INDEX aparte; ver CANDADOS.md).
 CREATE INDEX IF NOT EXISTS gerentes_zona_zona ON gerentes_zona(zona_id) WHERE fin_en IS NULL;
 CREATE INDEX IF NOT EXISTS gerentes_zona_usuario ON gerentes_zona(usuario_id, inicio_en);
+-- C-GERENTE-CONTACTO (6 dic 2026, «Tu Gerente de Zona»): lo que el Gerente carga una vez para su
+-- equipo y cada conductor de su equipo ve en Driver. El grupo de WhatsApp solo lo ven los conductores
+-- de la zona del Gerente (se filtra al leer). El pago móvil, solo donde el país lo usa (Venezuela).
+-- `aviso_completar_en`: el aviso único «Completa los datos para tu equipo» (una sola vez, registrado).
+CREATE TABLE IF NOT EXISTS gerente_contacto (
+  usuario_id TEXT PRIMARY KEY,
+  telefono TEXT,
+  whatsapp TEXT,
+  grupo_url TEXT,
+  venta_direccion TEXT,
+  venta_lat REAL,
+  venta_lng REAL,
+  venta_horario TEXT,
+  pm_banco TEXT,
+  pm_telefono TEXT,
+  pm_documento TEXT,
+  formas_pago TEXT,
+  actualizado_en TEXT,
+  aviso_completar_en TEXT
+);
 -- Lo que gana cada semana (lunes UTC) y moneda, en centavos, con los porcentajes que se usaron. Se
 -- calcula sola el lunes; el equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.
 CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
@@ -6504,6 +6793,45 @@ CREATE TABLE IF NOT EXISTS gerente_partes_viaje (
 CREATE UNIQUE INDEX IF NOT EXISTS gerente_partes_viaje_unica ON gerente_partes_viaje(liquidacion_id, libro_id);
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_operacion ON gerente_partes_viaje(operacion_id) WHERE operacion_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS gerente_partes_viaje_pedido ON gerente_partes_viaje(pedido_id) WHERE pedido_id IS NOT NULL;
+
+-- C-CONTRATO-FIRMA (6 dic 2026, orden de Richard por Gerencia): los contratos de zona que el Gerente de
+-- Zona firma en línea con un enlace único y privado. Solo se guarda la huella (sha256) del enlace; el
+-- texto firmado queda con su huella sha256 y ya no se edita (los frenos de la base están en
+-- esquemaContratos.ts). Las imágenes y los PDF van en el almacén de archivos (claves en *_imagen, pdf_*).
+CREATE TABLE IF NOT EXISTS contratos (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL DEFAULT '',
+  plantilla TEXT NOT NULL,
+  datos TEXT NOT NULL DEFAULT '{}',
+  texto_final TEXT NOT NULL,
+  huella TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  descarga_hash TEXT,
+  estado TEXT NOT NULL DEFAULT 'enviado'
+    CHECK (estado IN ('enviado', 'visto', 'firmado', 'contrafirmado', 'alterado')),
+  visto_en TEXT,
+  firmado_en TEXT,
+  firma_nombre TEXT,
+  firma_cedula TEXT,
+  firma_correo TEXT,
+  firma_celular TEXT,
+  firma_ip TEXT,
+  firma_aparato TEXT,
+  firma_empresa TEXT,
+  firma_rif TEXT,
+  firma_imagen TEXT,
+  contrafirmado_en TEXT,
+  contrafirma_por TEXT,
+  contrafirma_nombre TEXT,
+  pdf_firmado TEXT,
+  escaneo_papel TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS contratos_token ON contratos(token_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS contratos_descarga ON contratos(descarga_hash) WHERE descarga_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS contratos_fecha ON contratos(creado_en);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

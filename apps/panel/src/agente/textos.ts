@@ -42,6 +42,12 @@ export const TEXTOS_AGENTE = {
     codigo: 'Código de 6 números',
     confirmar: 'Confirmar',
     otroCodigo: 'Volver y pedir otro código',
+    codigoDePrueba: (c: string) => `Sitio de pruebas: tu código es ${c}.`,
+    olvidePin:
+      '¿Olvidaste tu PIN? Escríbele a Divoox: confirmamos que eres tú, lo reiniciamos y al entrar creas uno nuevo.',
+    olvidePinBoton: 'Escribir a Divoox por WhatsApp',
+    olvidePinMensaje:
+      'Hola, soy Gerente de Zona y olvidé mi PIN del panel. ¿Me ayudan a reiniciarlo?',
     // Contraseña
     tituloClave: 'Crea tu contraseña de Gerente de Zona',
     ayudaClave: 'Mínimo 10 caracteres. No la compartas con nadie: con ella se paga dinero.',
@@ -211,6 +217,12 @@ export const TEXTOS_AGENTE = {
     codigo: '6-digit code',
     confirmar: 'Confirm',
     otroCodigo: 'Go back and get another code',
+    codigoDePrueba: (c: string) => `Test site: your code is ${c}.`,
+    olvidePin:
+      'Forgot your PIN? Write to Divoox: we confirm it is you, reset it, and you create a new one when you sign in.',
+    olvidePinBoton: 'Message Divoox on WhatsApp',
+    olvidePinMensaje:
+      'Hi, I am a Zone Manager and I forgot my panel PIN. Can you help me reset it?',
     tituloClave: 'Set your Zone Manager password',
     ayudaClave: 'At least 10 characters. Don’t share it with anyone: it’s used to pay out money.',
     claveNueva: 'New password',

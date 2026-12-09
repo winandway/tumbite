@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { avisoViajeLargo } from './viajeLargo';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import {
   type Idioma,
   type MontoEnMano as Monto,
@@ -24,11 +24,13 @@ import {
   Text,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
+import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
 import { useAlarmaOferta } from '../sonidoOferta';
 import { venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
+import { DIBUJO_VEHICULO_CARGA, detalleCarga, esServicioConEnvio, textosOfertaDe } from './carga';
 
 /** Lo que manda GET /datos/conductor/operaciones/ofertas (C-OFERTA-COMPLETA). */
 export type OfertaViaje = {
@@ -62,8 +64,10 @@ export type OfertaViaje = {
   servicioId?: string;
   /** C-VIAJE-PROGRAMADO: si es una reserva, para cuándo (ISO). */
   programadoPara?: string | null;
-  /** C-CARRO-CATEGORIAS: estandar, comfort, premium o xl. */
+  /** C-CARRO-CATEGORIAS: estandar, comfort, premium o xl. C-CARGA: el vehículo pedido (camion_350…). */
   categoria?: string;
+  /** C-CARGA: cuántos ayudantes pidió el cliente (0 a 3). */
+  ayudantes?: number;
   /** C-CARRO-DINAMICA: el multiplicador del viaje (10 000 = precio normal). */
   multiplicadorPb?: number;
   /** C-PRECIO-ZONA: el viaje va con el precio fijo de la zona; y si es de ida y vuelta. */
@@ -78,6 +82,8 @@ export type OfertaViaje = {
   /** C-VIAJES-FIJOS: sale de un viaje fijo, y el nombre del menor si lleva a uno. */
   viajeFijo?: boolean;
   menor?: string | null;
+  /** C-VIAJE-TERCERO: el viaje es para otra persona (y, en efectivo, el nombre de quien paga). */
+  paraOtro?: (TerceroOferta & { pide?: string | null }) | null;
 };
 
 const distancia = (m: number, i: Idioma) =>
@@ -111,9 +117,15 @@ export function OfertaViajeModal({
   // C-SALDO-CLIENTE: «Divoox te paga» suma el regalo y el Saldo Divoox del pasajero.
   const divooxPaga = (oferta.regaloDivoox ?? 0) + (oferta.saldoDivoox ?? 0);
   const conSaldo = (oferta.saldoDivoox ?? 0) > 0;
-  // C-ENVIO-TEXTOS: la oferta de un envío dice «envío de paquete», no «viaje».
-  const t =
-    oferta.servicioId === 'envios' ? { ...textos.oferta, ...textos.ofertaEnvio } : textos.oferta;
+  // C-ENVIO-TEXTOS: la oferta de un envío dice «envío de paquete», no «viaje»; C-CARGA: la de una
+  // carga dice «carga», con el vehículo pedido y los ayudantes.
+  const t = textosOfertaDe(textos, oferta.servicioId);
+  const esEnvio = esServicioConEnvio(oferta.servicioId);
+  const carga = detalleCarga(
+    { servicio: oferta.servicioId, categoria: oferta.categoria, ayudantes: oferta.ayudantes },
+    idioma,
+  );
+  const dibujoCarga = carga ? DIBUJO_VEHICULO_CARGA.get(carga.vehiculo) : undefined;
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => {
     const reloj = setInterval(() => setAhora(Date.now()), 500);
@@ -133,6 +145,7 @@ export function OfertaViajeModal({
     alRechazar();
   };
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
+  const tercero = lineasOfertaTercero(oferta.paraOtro, idioma, oferta.paraOtro?.pide ?? '');
   useEffect(() => {
     if (quedan === 0) alVencer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,19 +183,15 @@ export function OfertaViajeModal({
             }}
           >
             <EtiquetaServicioDriver
-              tipo={
-                oferta.servicioId === 'envios'
-                  ? 'envio'
-                  : rotulo || oferta.viajeFijo
-                    ? 'fijo'
-                    : 'viaje'
-              }
+              tipo={esEnvio ? 'envio' : rotulo || oferta.viajeFijo ? 'fijo' : 'viaje'}
               icono={
                 oferta.servicioId === 'moto'
                   ? 'bicycle-outline'
-                  : oferta.servicioId === 'envios'
-                    ? 'cube-outline'
-                    : undefined
+                  : oferta.servicioId === 'carga'
+                    ? 'bus-outline'
+                    : esEnvio
+                      ? 'cube-outline'
+                      : undefined
               }
               texto={
                 oferta.servicioId === 'carro'
@@ -300,7 +309,7 @@ export function OfertaViajeModal({
           <BotonDriver
             texto={t.aceptar}
             alTocar={aceptar}
-            variante={oferta.servicioId === 'envios' ? 'petroleo' : 'negro'}
+            variante={esEnvio ? 'petroleo' : 'negro'}
             testID="oferta-aceptar"
           />
           <RechazarDriver texto={t.rechazar} alTocar={rechazar} testID="oferta-rechazar" />
@@ -310,6 +319,78 @@ export function OfertaViajeModal({
         </>
       }
     >
+      {carga ? (
+        // C-CARGA: qué vehículo pidió el cliente (su dibujo, nombre y capacidad) y cuántos ayudantes.
+        <View
+          testID="oferta-carga"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            borderWidth: 1,
+            borderColor: '#2a2a2a',
+            borderRadius: 12,
+            padding: 12,
+          }}
+        >
+          {dibujoCarga ? (
+            <Image
+              source={dibujoCarga}
+              style={{ width: 64, height: 40 }}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+              accessible={false}
+            />
+          ) : null}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontSize: 20, fontWeight: '900', color: C.secundario }}>
+              {carga.nombre}
+            </Text>
+            <Text style={{ color: DK.gris, fontSize: 14 }}>{carga.capacidad}</Text>
+            {carga.ayudantes ? (
+              <Text
+                testID="oferta-carga-ayudantes"
+                style={{ fontSize: 16, fontWeight: '800', color: C.secundario }}
+              >
+                {carga.ayudantes}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+      {tercero ? (
+        // C-VIAJE-TERCERO: quién viaja y si ya está pagado o se cobra en efectivo a quien pidió.
+        <View
+          testID="oferta-viaje-tercero"
+          style={{
+            borderWidth: 1,
+            borderColor: '#2a2a2a',
+            borderRadius: 10,
+            padding: 10,
+            gap: 6,
+          }}
+        >
+          <Text style={{ fontWeight: '800', color: C.secundario }}>{tercero.pasajero}</Text>
+          {tercero.pagado ? (
+            <View
+              testID="oferta-viaje-tercero-pagado"
+              style={{
+                alignSelf: 'flex-start',
+                backgroundColor: C.exito,
+                borderRadius: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{tercero.pago}</Text>
+            </View>
+          ) : (
+            <Text testID="oferta-viaje-tercero-efectivo" style={{ color: C.secundario }}>
+              {tercero.pago}
+            </Text>
+          )}
+        </View>
+      ) : null}
       {lineas.length ? (
         // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: confianza, viaje fijo y menor, arriba de todo.
         <View

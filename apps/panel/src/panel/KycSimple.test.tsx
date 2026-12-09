@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  anclaDoc,
+  diasQuedan,
   FichaKycSimple,
   LuzTrabajo,
   VehiculosFicha,
@@ -95,6 +97,35 @@ describe('C-KYC-SIMPLE: la luz', () => {
     render(<LuzTrabajo luz={{ ...FICHA.luz, puede: true, faltan: [] }} idioma="es" />);
     expect(screen.getByTestId('luz-trabajo')).toHaveAttribute('data-puede', 'si');
     expect(screen.getByTestId('luz-trabajo')).toHaveTextContent('Puede trabajar');
+  });
+  it('C-KYC-UN-SOLO-LUGAR: puede trabajar con el plazo de papeles: «Faltan papeles · quedan N días» y lo que le falta', () => {
+    const vence = new Date(Date.now() + 12 * 86_400_000 - 3_600_000)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+    render(
+      <LuzTrabajo
+        luz={{
+          ...FICHA.luz,
+          puede: true,
+          faltan: [],
+          plazo: { venceEn: vence, faltan: [{ clave: 'vehiculo_aprobado', quien: 'equipo' }] },
+        }}
+        idioma="es"
+        chica
+      />,
+    );
+    const luz = screen.getByTestId('luz-trabajo');
+    expect(luz).toHaveAttribute('data-puede', 'si');
+    expect(screen.getByTestId('luz-plazo')).toHaveTextContent('Faltan papeles · quedan 12 días');
+    expect(screen.getByTestId('luz-plazo')).toHaveTextContent('Le falta');
+  });
+  it('C-KYC-UN-SOLO-LUGAR: cada tarjeta de documento tiene su ancla; la licencia lleva su tipo', () => {
+    expect(anclaDoc({ clave: 'licencia', tipoLicencia: 'licencia_conducir' })).toBe(
+      'doc-licencia_conducir',
+    );
+    expect(anclaDoc({ clave: 'vehiculo' })).toBe('doc-vehiculo');
+    expect(diasQuedan(null)).toBeNull();
   });
   it('C-GERENTE-ZONA: el Gerente con su identidad completa sale «Gerente de Zona», nunca «Todavía no puede trabajar» sin motivo', () => {
     render(
@@ -328,5 +359,70 @@ describe('C-PEDIR-NO-QUITA-VERDE · bloquear y lo aprobado', () => {
     await userEvent.click(screen.getByTestId('pedir-enviar-foto_placa'));
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/kyc/pedido'))).toBe(true));
     expect(llamadas.some((l) => l.url === '/datos/admin/vehiculos/v1/documentos/d1')).toBe(false);
+  });
+});
+
+// C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard: «yo lo pedí de nuevo y arriba debería salir pendiente en
+// amarillo, no en verde»). Lo pedido de nuevo sale en ámbar, con su plazo, y nombrado arriba.
+describe('C-PEDIDO-A-LA-VISTA', () => {
+  it('la foto pedida de nuevo: «Pedido de nuevo» en ámbar, el plazo, el motivo y arriba su nombre', async () => {
+    servidor(() => ({
+      ...FICHA,
+      luz: { puede: true, recibiendo: false, servicios: ['moto'], faltan: [], enEspera: false },
+      documentos: [
+        doc({
+          clave: 'foto_frente',
+          estado: 'pedido',
+          quien: 'conductor',
+          frena: false,
+          motivo: 'No es la foto de la moto',
+          fotos: [{ url: '/f/9' }],
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd9' },
+          pedido: { venceEn: '2026-12-14 18:00:00', bloquea: false },
+        }),
+      ],
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const insignia = await screen.findByTestId('doc-estado-foto_frente');
+    expect(insignia).toHaveTextContent('Pedido de nuevo');
+    expect(insignia.getAttribute('data-tono')).toBe('pendiente');
+    const tarjeta = screen.getByTestId('doc-foto_frente');
+    expect(tarjeta).toHaveTextContent('No es la foto de la moto');
+    expect(screen.getByTestId('doc-pedido-foto_frente')).toHaveTextContent(
+      'Sigue trabajando: tiene hasta el',
+    );
+    expect(screen.getByTestId('kyc-pedidos-arriba')).toHaveTextContent('Le pedimos de nuevo');
+    expect(screen.getByTestId('kyc-pedidos-arriba')).toHaveTextContent('Foto');
+  });
+});
+
+// C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA vio en la foto del vehículo, dicho en palabras.
+describe('C-FOTO-ES-VEHICULO', () => {
+  it('la foto de la moto que es una captura: «No cuadra · Ve una captura o una pantalla»', async () => {
+    servidor(() => ({
+      ...FICHA,
+      documentos: [
+        doc({
+          clave: 'foto_frente',
+          estado: 'revision',
+          quien: 'equipo',
+          fotos: [{ url: '/f/9' }],
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd9' },
+          ia: {
+            color: 'rojo',
+            clase: 'veh_pantalla',
+            nombre: null,
+            numero: null,
+            vence: null,
+            vencido: false,
+            confianza: 95,
+          },
+        }),
+      ],
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const tarjeta = await screen.findByTestId('doc-foto_frente');
+    expect(tarjeta).toHaveTextContent('No cuadra');
+    expect(tarjeta).toHaveTextContent('Ve una captura o una pantalla, no el vehículo');
   });
 });

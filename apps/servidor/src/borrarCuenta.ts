@@ -34,6 +34,18 @@ export async function borrarCuenta(
       undefined,
       409,
     );
+  // C-RETIRO-PAGO-MOVIL: tampoco con un retiro que su Gerente de Zona todavía tiene que pagarle (el
+  // Gerente necesita sus datos para transferir; si borra la cuenta, quedaría sin a dónde mandarlo).
+  const retiroPorPagar = await db
+    .prepare("SELECT 1 FROM retiros_pago_movil WHERE conductor_id = ? AND estado = 'pendiente'")
+    .bind(u.id)
+    .first();
+  if (retiroPorPagar)
+    throw new ErrorDatos(
+      'Tienes un retiro esperando a tu Gerente de Zona. Espera a que te lo pague para borrar tu cuenta.',
+      undefined,
+      409,
+    );
   // C-BORRADO-SERVICIOS (16 nov 2026): tampoco con un viaje o un envío en curso, como pasajero o
   // como conductor. Antes el 409 solo miraba los pedidos de comida.
   const viajeActivo = await db
@@ -248,10 +260,16 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM duenos_negocio WHERE persona_id = ?').bind(u.id),
     // C-CAMPANA-SE-VACIA: hasta cuándo vio cada campana.
     db.prepare('DELETE FROM campana_vista WHERE usuario_id = ?').bind(u.id),
+    // C-GERENTE-CONTACTO: los datos que el Gerente dejó para su equipo (teléfono, pago móvil, dónde vende).
+    db.prepare('DELETE FROM gerente_contacto WHERE usuario_id = ?').bind(u.id),
     // C-VERIFICACIONES-EN-VIVO: el aviso al equipo de su verificación.
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
     db.prepare('DELETE FROM avisos_enviados WHERE usuario_id = ?').bind(u.id),
+    // C-RECIBOS-AVISOS: los tickets de sus avisos de campaña (llevan el token de su teléfono).
+    db.prepare('DELETE FROM avisos_recibos WHERE usuario_id = ?').bind(u.id),
+    // C-AVISOS-PARA-TODOS: el permiso de avisos de su teléfono se va con la cuenta.
+    db.prepare('DELETE FROM avisos_permiso WHERE usuario_id = ?').bind(u.id),
     // C-MARKETING-AVISOS: las plantillas y el historial de avisos son de la empresa; se les quita
     // quién los escribió o los mandó, pero no se borran (el equipo los sigue usando).
     db.prepare('UPDATE plantillas_aviso SET creado_por = NULL WHERE creado_por = ?').bind(u.id),
@@ -274,6 +292,8 @@ export async function borrarCuenta(
     // 0.5b-2: sus llamados a conectarse y su baja de esos avisos.
     db.prepare('DELETE FROM llamados_conectarse WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_bajas WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM llamados_cliente_cerca WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM avisame_conductor WHERE cliente_id = ?').bind(u.id),
     // C-OCHO-ICONOS-SIEMPRE: sus «Avísame cuando llegue» (llevan su zona y su punto aproximado).
     db.prepare('DELETE FROM avisos_servicio WHERE usuario_id = ?').bind(u.id),
     // C-CUPON-DIVOOX: los códigos de regalo que agregó. Los usos quedan (son contabilidad) y solo
@@ -310,6 +330,14 @@ export async function borrarCuenta(
     db
       .prepare(
         'UPDATE viajes SET menor_nombre = NULL WHERE menor_nombre IS NOT NULL AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',
+      )
+      .bind(u.id),
+    // C-VIAJE-TERCERO: el nombre y el celular de la persona para quien pidió un viaje se van con la cuenta.
+    db
+      .prepare(
+        `UPDATE viajes SET pasajero_nombre = NULL, pasajero_telefono = NULL
+          WHERE (pasajero_nombre IS NOT NULL OR pasajero_telefono IS NOT NULL)
+            AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)`,
       )
       .bind(u.id),
     db.prepare('DELETE FROM suscripciones_web WHERE usuario_id = ?').bind(u.id),
@@ -396,6 +424,12 @@ export async function borrarCuenta(
     db
       .prepare(
         "UPDATE cuentas_cobro SET banco = '', titular = 'Cuenta borrada', identificador = '', activa = 0 WHERE usuario_id = ?",
+      )
+      .bind(u.id),
+    // C-RETIRO-PAGO-MOVIL: el banco, la cédula y el celular de sus retiros (el importe se queda, sin nombre).
+    db
+      .prepare(
+        "UPDATE retiros_pago_movil SET banco = '', cedula = '', telefono = '' WHERE conductor_id = ?",
       )
       .bind(u.id),
     db.prepare('DELETE FROM selfies_casco WHERE usuario_id = ?').bind(u.id),
@@ -503,6 +537,7 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_caras WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM permisos_ubicacion_equipo WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(u.id),
     db
       .prepare("UPDATE repartidores SET idiomas_perfil = '', dato_perfil = '' WHERE usuario_id = ?")
@@ -652,6 +687,18 @@ export async function borrarCuenta(
   if (env.BUCKET && fotosServicios.length) {
     for (let i = 0; i < fotosServicios.length; i += 1000)
       await env.BUCKET.delete(fotosServicios.slice(i, i + 1000));
+  }
+  // C-RETIRO-PAGO-MOVIL: y las capturas de los comprobantes de sus retiros (muestran su banco, su
+  // cédula y su celular). La fila queda, sin esos datos, con el monto y la fecha (contabilidad).
+  if (env.BUCKET) {
+    const { results: retiros } = await db
+      .prepare('SELECT id FROM retiros_pago_movil WHERE conductor_id = ?')
+      .bind(u.id)
+      .all<{ id: string }>();
+    for (const r of retiros) {
+      const lista = await env.BUCKET.list({ prefix: `retiro-pm/${r.id}/` });
+      if (lista.objects.length) await env.BUCKET.delete(lista.objects.map((o) => o.key));
+    }
   }
   // Y los archivos de las fotos de la puerta (puertas/<usuario>/…), del almacén privado.
   await borrarPuertasDeUsuario(env, u.id);

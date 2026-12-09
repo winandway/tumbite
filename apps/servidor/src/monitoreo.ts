@@ -1,4 +1,9 @@
 import {
+  CAUSAS_CIERRE_VIAJE,
+  type CausaCierreViaje,
+  type ResumenCierres,
+  type CierreViaje,
+  causaCierreViaje,
   type ServicioConcreto,
   type ServicioMonitoreo,
   SERVICIOS_DE_VIAJE,
@@ -68,7 +73,13 @@ const COLUMNAS_VIAJE = `o.id, o.rowid AS fila, o.servicio_id, o.tipo_operacion, 
   z.nombre AS ciudad, z.zona_horaria,
   (SELECT f.km FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.conductor_id = o.conductor_id) AS km,
   (SELECT MAX(e.creado_en) FROM eventos_operacion e WHERE e.operacion_id = o.id AND e.estado_nuevo = 'buscando') AS buscando_desde,
-  EXISTS (SELECT 1 FROM emergencias_viaje m WHERE m.atendida_en IS NULL AND m.operacion_id = o.id) AS emergencia`;
+  EXISTS (SELECT 1 FROM emergencias_viaje m WHERE m.atendida_en IS NULL AND m.operacion_id = o.id) AS emergencia,
+  v.ultimo_actor, v.terminado_en,
+  (SELECT e.estado_anterior FROM eventos_operacion e WHERE e.operacion_id = o.id AND e.estado_nuevo = v.estado ORDER BY e.id DESC LIMIT 1) AS cierre_desde,
+  (SELECT e.creado_en FROM eventos_operacion e WHERE e.operacion_id = o.id AND e.estado_nuevo = v.estado ORDER BY e.id DESC LIMIT 1) AS cierre_en,
+  (SELECT COUNT(*) FROM ofertas_operacion f WHERE f.operacion_id = o.id) AS avisados,
+  (SELECT COUNT(*) FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'rechazada') AS rechazaron,
+  (SELECT COUNT(*) FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'vencida') AS vencieron`;
 const UNIONES_VIAJE = `JOIN viajes v ON v.operacion_id = o.id
   LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
   LEFT JOIN usuarios pu ON pu.id = o.cliente_id LEFT JOIN usuarios cu ON cu.id = o.conductor_id
@@ -126,15 +137,57 @@ export function aFilaViaje(f: Fila, ahora = Date.now()) {
     emergencia: Number(f.emergencia) === 1,
     luz: s?.luz ?? ('verde' as const),
     semaforo: s,
+    /** C-CIERRES-A-LA-VISTA: por qué terminó (null si sigue vivo). */
+    cierre: cierreDe(f, estado),
     /** C-BUSCADOR-INSTANTANEO: fijo arriba de la primera página al buscar por código (los vivos). */
     fijo: false,
+  };
+}
+
+/** Segundos entre dos fechas de la base (null si falta alguna). */
+function segundosEntre(desde: unknown, hasta: unknown): number | null {
+  const a = texto(desde);
+  const b = texto(hasta);
+  if (!a || !b) return null;
+  const ms = Date.parse(`${b.replace(' ', 'T')}Z`) - Date.parse(`${a.replace(' ', 'T')}Z`);
+  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 1000) : null;
+}
+
+/**
+ * C-CIERRES-A-LA-VISTA (7 dic 2026): quién cerró el viaje, en qué etapa y cuánto duró esa etapa
+ * (buscando: desde que se pidió; conductor en camino: desde que aceptó; esperando: desde que llegó;
+ * completado: el viaje en sí). Sale de lo que ya está guardado.
+ */
+export function cierreDe(f: Fila, estado: string): CierreViaje | null {
+  const causa = causaCierreViaje({
+    estado,
+    ultimoActor: texto(f.ultimo_actor),
+    desde: texto(f.cierre_desde),
+  });
+  if (!causa) return null;
+  const fin = f.cierre_en ?? f.terminado_en;
+  const inicio =
+    causa === 'completado'
+      ? f.iniciado_en
+      : causa === 'pasajero_asignado'
+        ? f.asignado_en
+        : causa === 'pasajero_llego' || causa === 'no_show'
+          ? f.llego_en
+          : (f.buscando_desde ?? f.creado_en);
+  return {
+    causa,
+    segundos: segundosEntre(inicio, fin),
+    avisados: numero(f.avisados) ?? 0,
+    rechazaron: numero(f.rechazaron) ?? 0,
+    vencieron: numero(f.vencieron) ?? 0,
+    km: numero(f.km),
   };
 }
 export type FilaListaViaje = ReturnType<typeof aFilaViaje>;
 
 /** Los `servicio_id` de los viajes a mirar según la pestaña. */
 function serviciosIdDe(s: ServicioMonitoreo | undefined): string[] {
-  if (s === 'auto' || s === 'moto' || s === 'envios') {
+  if (s === 'auto' || s === 'moto' || s === 'envios' || s === 'carga') {
     const id = servicioIdDeOperacion(s);
     return id ? [id] : [];
   }
@@ -445,8 +498,20 @@ export async function listarViajesMonitoreo(
     };
   }
   const estados = p.estado === 'cerrados' ? ESTADOS_GENERALES.cerrados : null;
+  // C-CIERRES-A-LA-VISTA: Completados y Cancelados miran el estado del viaje («no se presentó» queda
+  // como «terminada» en la operación, pero no es una carrera hecha).
+  const estadosViaje =
+    p.estado === 'completados'
+      ? ['terminado']
+      : p.estado === 'cancelados'
+        ? ['cancelado', 'no_show', 'sin_conductor']
+        : null;
   const filtrar =
-    Boolean(p.zona) || servicios.length < 3 || Boolean(estados) || Boolean(p.dentroViaje);
+    Boolean(p.zona) ||
+    servicios.length < 3 ||
+    Boolean(estados) ||
+    Boolean(estadosViaje) ||
+    Boolean(p.dentroViaje);
   const pagina = await paginaPorClave(
     async (cursor, limite) => {
       const [tras, trasValores] = despuesDe(cursor, p.orden, 'o');
@@ -454,7 +519,8 @@ export async function listarViajesMonitoreo(
         ['viaje_pasajero', 'envio_paquete'].map((tipo) =>
           todas(
             db,
-            `SELECT o.id, o.rowid AS fila, o.creado_en, o.zona_id, o.servicio_id, o.estado_general FROM operaciones o
+            `SELECT o.id, o.rowid AS fila, o.creado_en, o.zona_id, o.servicio_id, o.estado_general,
+                    (SELECT v.estado FROM viajes v WHERE v.operacion_id = o.id) AS estado_viaje FROM operaciones o
               WHERE o.tipo_operacion = ?${tras}
               ORDER BY o.creado_en ${direccion}, o.rowid ${direccion} LIMIT ?`,
             tipo,
@@ -469,7 +535,8 @@ export async function listarViajesMonitoreo(
     filtrar
       ? (f) =>
           enFiltro(f) &&
-          (!estados || (estados as readonly string[]).includes(String(f.estado_general)))
+          (!estados || (estados as readonly string[]).includes(String(f.estado_general))) &&
+          (!estadosViaje || estadosViaje.includes(String(f.estado_viaje)))
       : null,
   );
   return {
@@ -518,7 +585,7 @@ export async function contadoresMonitoreo(
   const limitado = porEstado.some((filas) => filas.length > TOPE_CONTADOR);
   const pedidos = porEstado.flatMap((filas) => filas.slice(0, TOPE_CONTADOR));
   const cuentas = new Map<string, Contador>(
-    ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios'].map((k) => [
+    ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios', 'carga'].map((k) => [
       k,
       { vivos: 0, problemas: 0 },
     ]),
@@ -654,4 +721,112 @@ export function leerCursorDoble(c: string): [string, string] {
   const m = /^p:([^|]*)\|v:(.*)$/.exec(c);
   if (!m) return [c, ''];
   return [m[1] ?? '', m[2] ?? ''];
+}
+
+/** Cuántos viajes mira como mucho el resumen de cierres (después dice que se limitó). */
+const TOPE_RESUMEN_CIERRES = 3000;
+/** Un pasajero que vuelve a pedir antes de esto tras cancelar cuenta como «repetido». */
+const MINUTOS_REPETIDO = 5;
+
+/**
+ * C-CIERRES-A-LA-VISTA (7 dic 2026, Richard: «qué pasó con todas estas carreras… cómo mejorarlo»):
+ * cuántos viajes de los últimos días terminaron por cada causa, cuántos no le llegaron a ningún
+ * conductor, cuánto espera un pasajero antes de cancelar y cuántos volvieron a pedir enseguida.
+ * Solo lectura; la pantalla lo pide al entrar y al cambiar filtros, no en cada refresco.
+ */
+export async function resumenCierresViajes(
+  db: D1Database,
+  p: {
+    zona: string;
+    dias: number;
+    servicio?: ServicioMonitoreo;
+    dentroViaje?: (f: Fila) => boolean;
+  },
+): Promise<ResumenCierres & { limitado: boolean }> {
+  // Los envíos (también Carga, C-CARGA) no son viajes de personas: no entran en este resumen.
+  const sinPersonas = new Set([servicioIdDeOperacion('envios'), servicioIdDeOperacion('carga')]);
+  const servicios = serviciosIdDe(p.servicio).filter((s) => !sinPersonas.has(s));
+  const porCausa = Object.fromEntries(CAUSAS_CIERRE_VIAJE.map((c) => [c, 0])) as Record<
+    CausaCierreViaje,
+    number
+  >;
+  const vacio = {
+    dias: p.dias,
+    total: 0,
+    porCausa,
+    sinConductoresCerca: 0,
+    medianaEsperaCancelarS: null,
+    repetidos: 0,
+    limitado: false,
+  };
+  if (!servicios.length) return vacio;
+  const filas = await todas(
+    db,
+    `SELECT o.id, o.zona_id, o.servicio_id, o.cliente_id, o.creado_en, v.estado, v.ultimo_actor,
+            (SELECT e.estado_anterior FROM eventos_operacion e WHERE e.operacion_id = o.id AND e.estado_nuevo = v.estado ORDER BY e.id DESC LIMIT 1) AS cierre_desde,
+            (SELECT e.creado_en FROM eventos_operacion e WHERE e.operacion_id = o.id AND e.estado_nuevo = v.estado ORDER BY e.id DESC LIMIT 1) AS cierre_en,
+            (SELECT COUNT(*) FROM ofertas_operacion f WHERE f.operacion_id = o.id) AS avisados
+       FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+      WHERE o.tipo_operacion = 'viaje_pasajero' AND o.creado_en >= datetime('now', ?)
+        AND o.servicio_id IN (${marcas(servicios.length)})${p.zona ? ' AND o.zona_id = ?' : ''}
+      ORDER BY o.creado_en DESC LIMIT ?`,
+    `-${p.dias} days`,
+    ...servicios,
+    ...(p.zona ? [p.zona] : []),
+    TOPE_RESUMEN_CIERRES + 1,
+  );
+  const limitado = filas.length > TOPE_RESUMEN_CIERRES;
+  const vistas = filas
+    .slice(0, TOPE_RESUMEN_CIERRES)
+    .filter((f) => !p.dentroViaje || p.dentroViaje(f));
+  const esperas: number[] = [];
+  const cancelados = new Map<string, string[]>();
+  const pedidos = new Map<string, string[]>();
+  let total = 0;
+  let sinConductoresCerca = 0;
+  for (const f of vistas) {
+    const causa = causaCierreViaje({
+      estado: String(f.estado),
+      ultimoActor: texto(f.ultimo_actor),
+      desde: texto(f.cierre_desde),
+    });
+    const cliente = String(f.cliente_id);
+    pedidos.set(cliente, [...(pedidos.get(cliente) ?? []), String(f.creado_en)]);
+    if (!causa) continue;
+    total++;
+    porCausa[causa] = (porCausa[causa] ?? 0) + 1; // eslint-disable-line security/detect-object-injection -- causa es de la lista cerrada CAUSAS_CIERRE_VIAJE
+    if ((causa === 'pasajero_buscando' || causa === 'sin_conductor') && Number(f.avisados) === 0)
+      sinConductoresCerca++;
+    if (causa === 'pasajero_buscando') {
+      const s = segundosEntre(f.creado_en, f.cierre_en);
+      if (s != null) esperas.push(s);
+    }
+    if (causa.startsWith('pasajero_') && f.cierre_en)
+      cancelados.set(cliente, [...(cancelados.get(cliente) ?? []), String(f.cierre_en)]);
+  }
+  let repetidos = 0;
+  for (const [cliente, cierres] of cancelados) {
+    const suyos = pedidos.get(cliente) ?? [];
+    for (const c of cierres) {
+      const t = Date.parse(`${c.replace(' ', 'T')}Z`);
+      if (
+        suyos.some((x) => {
+          const d = Date.parse(`${x.replace(' ', 'T')}Z`) - t;
+          return d >= 0 && d <= MINUTOS_REPETIDO * 60_000;
+        })
+      )
+        repetidos++;
+    }
+  }
+  esperas.sort((a, b) => a - b);
+  const medio = esperas.length ? esperas[Math.floor(esperas.length / 2)] : undefined;
+  return {
+    dias: p.dias,
+    total,
+    porCausa,
+    sinConductoresCerca,
+    medianaEsperaCancelarS: medio ?? null,
+    repetidos,
+    limitado,
+  };
 }

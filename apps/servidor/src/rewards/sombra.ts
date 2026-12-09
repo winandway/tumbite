@@ -616,6 +616,10 @@ export async function pagarPremios(db: D1Database, tope = 50) {
          JOIN rewards_reservas r ON r.repartidor_id = h.repartidor_id AND r.programa = h.programa
                                 AND r.hito_unidades = h.hito_unidades
         WHERE h.estado = 'ganado' AND h.actualizado_en <= datetime('now', ?)
+          -- C-PUNTOS-POR-COMISION: los premios de los puntos no se pagan hasta que el equipo encienda
+          -- el pago (Gerencia confirma los montos primero).
+          AND (h.programa <> 'puntos-2026'
+               OR EXISTS (SELECT 1 FROM config WHERE clave = 'puntos_pagos' AND valor = 'activos'))
         LIMIT ?`,
     )
     .bind(`-${DIAS_RETENCION} days`, tope)
@@ -660,6 +664,9 @@ const TABLAS_REWARDS = [
   'rewards_hitos',
   'rewards_eventos',
   'apelaciones_repartidor',
+  // C-PUNTOS-POR-COMISION
+  'puntos_movimientos',
+  'puntos_auditoria',
 ] as const;
 
 /** Sentencias para borrar todo lo de Rewards de unos usuarios; van antes del DELETE de usuarios. */

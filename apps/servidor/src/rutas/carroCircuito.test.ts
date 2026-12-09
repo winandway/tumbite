@@ -9,7 +9,7 @@ import { conductorDeMoto } from '../pruebas/conductorMoto';
  *
  * - El Vigía (Venezuela): el taxista se registra, sube sus papeles y los del carro, el equipo lo
  *   aprueba desde el panel, recarga su saldo, el pasajero pide Carro en efectivo y por pago móvil, la
- *   comisión del 10 % sale una sola vez del saldo y sin saldo no hay oferta. Carro XL solo llega a un
+ *   comisión del 10 % sale una sola vez del saldo y sin saldo no hay oferta. Camioneta solo llega a un
  *   carro de 6 plazas.
  * - Detroit (EE. UU.): Carro con tarjeta (Stripe simulado) y propina.
  */
@@ -332,7 +332,7 @@ describe('C-CARRO-CIRCUITO: taxi en El Vigía de punta a punta', () => {
     expect(String(r.datos.error)).toMatch(/Recarga|Top up/);
   });
 
-  it('Carro XL solo llega a un carro de 6 plazas', async () => {
+  it('Camioneta solo llega a un carro de 6 plazas', async () => {
     const e = await escenario();
     const cuatro = await taxistaListo(e, 1000, 4);
     const seis = await taxistaListo(e, 1000, 6);

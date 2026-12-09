@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Muestra } from '@tumbite/compartido';
-import { mundo } from './pruebas/ayuda';
+import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
 import { MUESTRA_MIN_S, hayQueGuardarMuestra } from './rutas/operacion';
 
 /**
@@ -71,6 +71,16 @@ describe('C-GPS-MUESTRA-FILTRADA · un recorrido típico', () => {
       { conectado: true, lat: base.lat, lng: base.lng },
       rep.token,
     );
+    // C-ESCRITURAS-GPS: las muestras se guardan solo con trabajo activo; aquí lleva un pedido.
+    const dueno = await m.cuenta('restaurante');
+    const cliente = await m.cuenta('cliente', 'Ana Cliente');
+    const r = await m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
+    await m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng)
+       VALUES (?, ?, ?, ?, 'aceptado', '[]', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'basico', 'Calle', 25.78, -80.2)`,
+    )
+      .bind(crypto.randomUUID(), cliente.id, String(r.datos.restaurante.id), rep.id)
+      .run();
     const antes = { ...cuenta };
     for (let i = 0; i < 20; i++) {
       const p = mover(base, (i % 3) * 2, 0); // ±4 m de temblor, todo en el mismo instante

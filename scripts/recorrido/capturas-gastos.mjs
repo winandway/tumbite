@@ -101,7 +101,25 @@ function resumen(idioma, factor, fijos) {
   for (const l of lineas)
     porCanal[l.canal] = Math.round((porCanal[l.canal] + l.usd) * 10000) / 10000;
   const variable = Object.values(porCanal).reduce((s, x) => s + x, 0);
+  // C-GASTOS-META-OFICIAL: lo que dice Meta, al lado (aquí un poco más que lo anotado: el aviso).
+  const whatsapp = lineas.filter((l) => l.canal === 'whatsapp' && l.usd > 0);
+  const segunMeta = {
+    ok: true,
+    usd: Math.round((whatsapp.reduce((s2, l) => s2 + l.usd, 0) + 0.0339) * 10000) / 10000,
+    cobrados: whatsapp.reduce((s2, l) => s2 + l.cantidad, 0) + 3,
+    gratis: lineas
+      .filter((l) => l.categoria === 'servicio_gratis')
+      .reduce((s2, l) => s2 + l.cantidad, 0),
+    lineas: whatsapp.map((l) => ({
+      categoria: l.categoria,
+      tipo: 'cobrado',
+      pais: idioma === 'en' ? 'US' : 'VE',
+      cantidad: l.cantidad + (l.categoria === 'autenticacion' ? 3 : 0),
+      usd: Math.round((l.usd + (l.categoria === 'autenticacion' ? 0.0339 : 0)) * 10000) / 10000,
+    })),
+  };
   return {
+    segunMeta,
     desde: '2026-12-01 00:00:00',
     hasta: '2026-12-02 18:00:00',
     porCanal,
@@ -133,6 +151,13 @@ const datos = (idioma) => ({
       nota: idioma === 'en' ? 'Sample invoice' : 'Factura de ejemplo',
       calculadoUsd: idioma === 'en' ? 0.527 : 1.187,
       diferenciaUsd: idioma === 'en' ? 0.003 : 0.003,
+      segunMeta: {
+        ok: true,
+        usd: idioma === 'en' ? 0.53 : 1.19,
+        cobrados: 0,
+        gratis: 0,
+        lineas: [],
+      },
       mensajes: idioma === 'en' ? 155 : 105,
       sinConfirmar: idioma === 'en' ? 3 : 2,
       lineas: [],

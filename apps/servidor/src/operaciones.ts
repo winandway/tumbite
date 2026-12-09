@@ -1,5 +1,6 @@
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
+import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
 import { liberarRegalo } from './regalosDivoox';
 import { liberarSaldoViaje } from './saldoCliente';
 import type { Env } from './env';
@@ -7,6 +8,10 @@ import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
 import {
   CONFIANZA,
   PLAZAS_XL,
+  CARROCERIAS,
+  CARROCERIAS_PASAJEROS,
+  VEHICULOS_CARGA,
+  rangoCargaDeCarroceria,
   type TamanoPaquete,
   acercaAlDestino,
   elegirConRegreso,
@@ -18,11 +23,13 @@ import {
   vehiculoLlevaPaquete,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
-import { comisionConductor, devolverReservaViaje } from './finanzas/conductor';
+import { comisionConductor } from './finanzas/conductor';
 import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
+import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
+import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 
 /**
  * Fase 3 · Exclusividad y asignación (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md; V1.2 §3 y §5).
@@ -67,18 +74,28 @@ export function puedeRecibirOferta(op: string, conductor: string): string {
      AND NOT (v.estado IN ('vencida', 'ofrecida') AND v.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
               AND v.intentos < ${OFERTAS_POR_CONDUCTOR}))`;
 }
+/**
+ * C-CARGA: el tamaño de carga de una carrocería o de un vehículo de Carga pedido, en SQL (0 = no hace
+ * Carga). Sale de RANGO_CARGA y rangoCargaDeCarroceria: una sola fuente.
+ */
+export function sqlRangoCarga(expr: string): string {
+  const casos = [...CARROCERIAS, ...VEHICULOS_CARGA]
+    .filter((c, i, a) => a.indexOf(c) === i && rangoCargaDeCarroceria(c) > 0)
+    .map((c) => `WHEN '${c}' THEN ${rangoCargaDeCarroceria(c)}`)
+    .join(' ');
+  return `(CASE ${expr} ${casos} ELSE 0 END)`;
+}
 /** El servicio del catálogo en la capa financiera (C-FIN-POLITICAS). */
 const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
   ['moto', 'ride'],
   ['carro', 'car'],
+  ['carga', 'car'],
 ]);
-/** Sin ubicación por este tiempo, un viaje asignado (sin iniciar) vuelve a buscar conductor. */
-export const MINUTOS_SIN_SENAL = 5;
 /** Cuánto busca conductor un viaje antes de cerrarse como «sin conductor» (M2). */
 export const MINUTOS_SIN_CONDUCTOR = 10;
 /** Ubicación más vieja que esto no cuenta para ofrecer. */
 export const MINUTOS_UBICACION_VIGENTE = 2;
-const KM_MAXIMO_OFERTA = 15;
+export const KM_MAXIMO_OFERTA = 15;
 
 /** El error de la base que significa «ese conductor ya está ocupado». */
 export function esConductorOcupado(e: unknown): boolean {
@@ -250,6 +267,10 @@ export async function candidatosParaOperacion(
           -- C-CARRO-XL: un viaje XL solo va a un carro de 6 plazas o más.
           AND (COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'estandar') <> 'xl'
                OR (SELECT h.plazas FROM vehiculos h WHERE h.id = e.vehiculo_id) >= ?)
+          -- C-CAMIONETA: un viaje de pasajeros (Carro) nunca va a un vehículo de carga (pick-up o camión).
+          AND (e.servicio_id <> 'carro' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND COALESCE(h.carroceria, 'auto') IN (${CARROCERIAS_PASAJEROS.map((x) => `'${x}'`).join(', ')})))
           -- C-CARRO-CATEGORIAS: un viaje Comfort o Premium solo va a un carro de esa categoría o de una
           -- mejor; un carro mejor recibe los viajes de abajo solo si su conductor no lo apagó.
           AND (e.servicio_id <> 'carro' OR EXISTS (
@@ -258,6 +279,14 @@ export async function candidatosParaOperacion(
                  WHERE h.id = e.vehiculo_id
                    AND ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) = p.pedido
                      OR ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) > p.pedido
+                         AND h.acepta_menores = 1))))
+          -- C-CARGA: un pedido de Carga va a un vehículo de carga del tamaño pedido; uno más grande
+          -- también, si su conductor no lo apagó. Nunca a uno más chico ni a un auto de pasajeros.
+          AND (e.servicio_id <> 'carga' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND ${sqlRangoCarga('h.carroceria')} > 0
+                   AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
+                     OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                          AND h.acepta_menores = 1))))`,
     )
     .bind(
@@ -268,6 +297,8 @@ export async function candidatosParaOperacion(
       op.id,
       op.id,
       PLAZAS_XL,
+      op.id,
+      op.id,
       op.id,
     )
     .all<{
@@ -350,9 +381,9 @@ export async function conductoresConPagoMovil(
   if (!ids.length || !tipos.length) return new Set();
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT usuario_id FROM cuentas_cobro WHERE tipo IN (${tipos.map(() => '?').join(',')})
-          AND pais = ? AND activa = 1
-          AND activa_desde <= datetime('now') AND usuario_id IN (${ids.map(() => '?').join(',')})`,
+      `SELECT DISTINCT k.usuario_id FROM cuentas_cobro k WHERE k.tipo IN (${tipos.map(() => '?').join(',')})
+          AND k.pais = ? AND k.usuario_id IN (${ids.map(() => '?').join(',')})
+          AND ${cuentaCobroVigenteSql('k')}`,
     )
     .bind(...tipos, pais, ...ids)
     .all<{ usuario_id: string }>();
@@ -379,8 +410,8 @@ export async function hayConductorQueRecibe(
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND EXISTS (SELECT 1 FROM cuentas_cobro k WHERE k.usuario_id = e.conductor_id
-                AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ? AND k.activa = 1
-                AND k.activa_desde <= datetime('now'))
+                AND k.tipo IN (${tipos.map(() => '?').join(',')}) AND k.pais = ?
+                AND ${cuentaCobroVigenteSql('k')})
         LIMIT 1`,
     )
     .bind(p.servicioId, p.zonaId, `-${MINUTOS_UBICACION_VIGENTE} minutes`, ...tipos, p.pais)
@@ -441,8 +472,11 @@ async function vehiculosConMenores(db: D1Database, vehiculos: string[]): Promise
   return new Set(results.map((r) => r.id));
 }
 
-/** Minutos de ubicación que le valen al conductor de confianza (puede tener la app en segundo plano). */
-const MINUTOS_UBICACION_CONFIANZA = 10;
+/**
+ * Minutos de ubicación que le valen al conductor de confianza (puede tener la app en segundo plano).
+ * C-CONECTADO-REAL: nunca más que la regla de «conectado» (antes 10: se le ofrecía a un fantasma).
+ */
+const MINUTOS_UBICACION_CONFIANZA = MINUTOS_CONECTADO_SIN_UBICACION;
 
 type OpConfianza = {
   id: string;
@@ -586,6 +620,8 @@ export async function turnoDeConfianza(
       ...avisoClienteFijo(i, nombre),
       sonido: 'oferta.wav',
       oferta: true,
+      // C-OFERTA-NO-DISPONIBLE: pasado su minuto, el aviso ya no se entrega.
+      vigenciaSegundos: CONFIANZA.segundosOfertaExclusiva,
       datos: { tipo: 'oferta_operacion', operacionId: op.id, clienteFijo: '1' },
     })).catch((x: unknown) => console.error('confianza: aviso al conductor', x));
   }
@@ -620,11 +656,12 @@ export function avisoOfertaOperacion(
   ganancia: number,
   moneda: string,
   km: number,
+  operacionId = '',
 ) {
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
   const distancia = Number.isFinite(km) ? km.toFixed(1) : null;
-  const envio = servicio === 'envios';
+  const envio = servicio === 'envios' || servicio === 'carga';
   return {
     titulo: en
       ? `${envio ? 'New delivery' : 'New ride'}: ${pago}`
@@ -634,7 +671,12 @@ export function avisoOfertaOperacion(
       : `${distancia ? `A ${distancia} km de ti. ` : ''}Tienes ${SEGUNDOS_OFERTA_OPERACION} segundos para aceptarlo en la app.`,
     sonido: 'oferta.wav',
     oferta: true,
-    datos: { tipo: 'oferta_operacion' },
+    // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): el aviso lleva su viaje, para que la campana y el
+    // toque digan si sigue disponible, y dura lo que la oferta: si llega tarde, no se entrega.
+    vigenciaSegundos: SEGUNDOS_OFERTA_OPERACION,
+    datos: (operacionId
+      ? { tipo: 'oferta_operacion', operacionId }
+      : { tipo: 'oferta_operacion' }) as Record<string, string>,
   };
 }
 
@@ -648,35 +690,18 @@ export async function repartirOperaciones(
       "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now') WHERE estado = 'ofrecida' AND expira_en <= datetime('now')",
     )
     .run();
-  // Recuperación: un conductor sin señal no deja un viaje secuestrado.
-  const { results: sinSenal } = await db
-    .prepare(
-      `SELECT v.operacion_id, o.conductor_id FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
-         JOIN repartidores d ON d.usuario_id = o.conductor_id
-        WHERE v.estado = 'asignado' AND (d.ubicacion_en IS NULL OR d.ubicacion_en < datetime('now', ?))
-          AND v.asignado_en < datetime('now', ?)`,
-    )
-    .bind(`-${MINUTOS_SIN_SENAL} minutes`, `-${MINUTOS_SIN_SENAL} minutes`)
-    .all<{ operacion_id: string; conductor_id: string }>();
-  let liberados = 0;
-  for (const s of sinSenal) {
-    const ok = await cambiarEstadoViaje(db, {
-      operacionId: s.operacion_id,
-      desde: 'asignado',
-      hacia: 'buscando',
-      actor: 'sistema',
-      actorId: null,
-      clave: `sin-senal:${s.operacion_id}:${s.conductor_id}:${Date.now()}`,
-      motivo: 'sin_senal',
-    });
-    if (ok) {
-      liberados++;
-      // C-AVISOS-VIAJE: el pasajero sabe que le buscamos otro conductor.
-      await avisarPasoViaje(env, db, s.operacion_id, 'sin_senal');
-      // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo).
-      await devolverReservaViaje(db, s.operacion_id, s.conductor_id, 'sin_senal');
-    }
-  }
+  // C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): la falta de ubicación NUNCA quita un viaje
+  // aceptado (antes, a los 5 minutos, volvía a «buscando»). Solo cambia de conductor si él lo suelta o
+  // si el pasajero cancela o pide otro. A los 3 minutos sin ubicación, UN aviso informativo al
+  // conductor («¿Sigues en camino?»); el pasajero ve «señal débil» desde los 2 (viajesPasajero.ts).
+  if (env)
+    for (const s of await viajesPorAvisarSiguesEnCamino(db))
+      await avisarSiguesEnCamino(env, db, {
+        operacionId: s.operacion_id,
+        conductorId: s.conductor_id,
+        servicioId: s.servicio_id,
+        zonaId: s.zona_id,
+      });
   // M2: un viaje que lleva demasiado buscando (desde que empezó a buscar, también tras una
   // liberación) se cierra como «sin conductor» y el pasajero lo ve en vez de esperar para siempre.
   // C-VIAJE-PROGRAMADO: un viaje reservado empieza a buscar unos minutos antes de su hora; se
@@ -906,7 +931,22 @@ export async function repartirOperaciones(
       vaDeRegreso,
       (c) => destinos.get(c.conductorId)?.ajustes.extraRecogidaKm ?? 0,
     );
-    if (!elegido) continue;
+    if (!elegido) {
+      // C-SIN-CONDUCTORES-CERCA: nadie a quien ofrecerlo: Camila llama a los desconectados más
+      // cercanos, de 5 en 5 (una tanda más cada 60 segundos mientras el viaje siga buscando).
+      const { llamarConductoresCerca } = await import('./sinConductoresCerca');
+      await llamarConductoresCerca(env, db, {
+        id: op.id,
+        servicioId: op.servicio_id,
+        zonaId: op.zona_id,
+        lat: Number(op.origen_lat),
+        lng: Number(op.origen_lng),
+        pais: op.pais,
+        moneda: op.moneda,
+        comision,
+      }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
+      continue;
+    }
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
     const r = await db
@@ -966,10 +1006,11 @@ export async function repartirOperaciones(
           Math.max(0, ganancia),
           op.moneda ?? 'USD',
           elegido.km,
+          op.id,
         ),
       ).catch((x: unknown) => console.error('operaciones: aviso de la oferta', x));
   }
-  return { ofrecidas, liberados };
+  return { ofrecidas };
 }
 
 /** Los disparadores que sostienen la exclusividad (esquemaFase3.ts). Si falta uno, la salud lo dice. */

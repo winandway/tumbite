@@ -6,6 +6,7 @@ import { SelectorIdioma } from '../SelectorIdioma';
 import { TEXTOS_SITIO } from './textos';
 import { Pie } from './Pie';
 import { BotonDescargas } from './Tiendas';
+import { enAppIos } from './enAppIos';
 
 export function Sitio({
   idioma,
@@ -110,7 +111,8 @@ export function Sitio({
       {children}
       <Pie idioma={idioma} />
       {/* C-CAMILA-CHAT: la burbuja del chat de soporte, en todas las páginas públicas. */}
-      <ChatSoporte idioma={idioma} />
+      {/* C-IOS-WEB-SIN-PLAY: en la app de iPhone no hay chat de IA en las páginas web (ni se monta). */}
+      {enAppIos() ? null : <ChatSoporte idioma={idioma} />}
     </div>
   );
 }

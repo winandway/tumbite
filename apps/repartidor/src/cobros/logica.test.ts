@@ -10,6 +10,8 @@ import {
   identificadorPagoMovil,
   identificadorVisible,
   telefonoPagoMovilValido,
+  errorEnCasilla,
+  avisoGuardada,
   falloRecarga,
   montosRapidos,
   tipoElegido,
@@ -98,5 +100,25 @@ describe('la recarga con tarjeta', () => {
     expect(falloRecarga(1000, 3000, 100000)).toBe('minimo');
     expect(falloRecarga(200000, 3000, 100000)).toBe('maximo');
     expect(falloRecarga(3000, 3000, 100000)).toBeNull();
+  });
+});
+
+/** C-PAGO-MOVIL-VALE-YA (6 dic 2026): si guardar falla, el motivo siempre se ve; y el aviso dice la verdad. */
+describe('C-PAGO-MOVIL-VALE-YA · la pantalla de la cuenta de cobro', () => {
+  it('un error del servidor sobre una casilla que no está a la vista se dice abajo, nunca se traga', () => {
+    // Con una sola billetera no se dibuja el selector: un error de «tipo» va al mensaje general.
+    expect(errorEnCasilla('tipo', ['pago_movil'], 'pago_movil')).toBe(false);
+    expect(errorEnCasilla('cuenta', ['pago_movil'], 'pago_movil')).toBe(false);
+    expect(errorEnCasilla(undefined, ['pago_movil'], 'pago_movil')).toBe(false);
+    expect(errorEnCasilla('banco', ['pago_movil'], 'pago_movil')).toBe(true);
+    expect(errorEnCasilla('cedula', ['yape', 'plin'], 'yape')).toBe(false);
+    expect(errorEnCasilla('tipo', ['yape', 'plin'], 'yape')).toBe(true);
+    expect(errorEnCasilla('clave', ['pago_movil'], 'pago_movil')).toBe(true);
+  });
+  it('al guardar, si ya vale no habla de 24 horas', () => {
+    expect(avisoGuardada(true, 'es')).toBe('Listo. Ya está en uso: los pasajeros ya lo ven.');
+    expect(avisoGuardada(true, 'en')).toBe('Done. It’s live: riders can already see it.');
+    expect(avisoGuardada(true, 'es')).not.toMatch(/24/);
+    expect(avisoGuardada(false, 'es')).toBe('Listo. Te avisamos por correo del cambio.');
   });
 });

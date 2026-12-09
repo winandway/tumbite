@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { esServicioDeEnvio } from '@tumbite/compartido';
+import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
   kmMaximoDe,
   type DesgloseViaje,
@@ -260,7 +262,7 @@ export async function cambiarParadas(
 ): Promise<CambioParadas> {
   if (!CAMBIABLE.has(v.estado))
     throw new ErrorDatos('Este viaje ya no admite cambios de paradas.', undefined, 409);
-  if (v.servicio_id === 'envios')
+  if (esServicioDeEnvio(v.servicio_id))
     throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
   // C-PRECIO-ZONA: el precio de la zona es de ESE trayecto (y la ida y vuelta, de esa vuelta). No se
   // recalcula a mitad de viaje: ni el pasajero agrega o quita paradas ni el conductor salta la vuelta.
@@ -485,7 +487,13 @@ paradasViaje.post('/viajes/:id/paradas', async (c) => {
 async function viajeDelConductor(db: D1Database, id: string, conductorId: string) {
   const v = await viajeParaCambiar(db, id);
   if (!v || v.conductor_id !== conductorId)
-    throw new ErrorDatos('Este viaje ya no está asignado a ti.', undefined, 404);
+    // C-UN-VIAJE-UN-CONDUCTOR: quien ya no es el dueño recibe el código de la pantalla roja.
+    throw new ErrorDatos(
+      'Esta carrera ya no es tuya. No vayas a la recogida.',
+      undefined,
+      409,
+      CODIGO_VIAJE_NO_ES_TUYO,
+    );
   return v;
 }
 
