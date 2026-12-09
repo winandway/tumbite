@@ -1,0 +1,167 @@
+import { useEffect, useState } from 'react';
+import { ErrorApi, type Idioma, enIdioma, normalizarGrupoWhatsapp } from '@tumbite/compartido';
+import { pedir } from './api';
+import { AyudaAqui } from './AyudaAqui';
+
+/**
+ * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026) — todos los países. El grupo de WhatsApp de la zona, desde la
+ * ficha de la zona. Es el mismo que el Gerente de Zona carga en «Datos para mi equipo»: gana el último
+ * que se guardó. Con enlace, quien se registra en la zona ve la bienvenida con «Entrar al grupo»; sin
+ * enlace, la bienvenida no sale.
+ */
+const T = {
+  es: {
+    titulo: 'Grupo de WhatsApp de la zona',
+    ayuda:
+      'Quien se registra en esta zona (conductor o cliente) ve una sola vez la bienvenida con «Entrar al grupo». Sin enlace, la bienvenida no sale.',
+    hoy: 'Hoy:',
+    nadie: 'sin grupo. La bienvenida no sale en esta zona.',
+    deGerente: (n: string) => `lo cargó el Gerente de Zona${n ? ` (${n})` : ''}`,
+    deEquipo: 'lo cargó el equipo de Divoox',
+    gerente: (n: string) =>
+      `El Gerente de Zona (${n}) también puede cambiarlo en su panel. Gana el último que se guarda.`,
+    casilla: 'Enlace de invitación del grupo',
+    bien: 'Es un enlace de grupo de WhatsApp.',
+    mal: 'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
+    guardar: 'Guardar grupo',
+    quitar: 'Quitar grupo',
+    guardado: 'Grupo guardado',
+    quitado: 'Grupo quitado: la bienvenida ya no sale en esta zona.',
+    confirmarQuitar:
+      '¿Quitar el grupo de esta zona? Quien se registre aquí dejará de ver la bienvenida hasta que cargues otro.',
+  },
+  en: {
+    titulo: 'Zone WhatsApp group',
+    ayuda:
+      'Whoever signs up in this zone (driver or customer) sees the welcome with "Join the group" once. Without a link, the welcome does not show.',
+    hoy: 'Now:',
+    nadie: 'no group. The welcome does not show in this zone.',
+    deGerente: (n: string) => `added by the Zone Manager${n ? ` (${n})` : ''}`,
+    deEquipo: 'added by the Divoox team',
+    gerente: (n: string) =>
+      `The Zone Manager (${n}) can also change it in their panel. The last one saved wins.`,
+    casilla: 'Group invite link',
+    bien: 'This is a WhatsApp group link.',
+    mal: 'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',
+    guardar: 'Save group',
+    quitar: 'Remove group',
+    guardado: 'Group saved',
+    quitado: 'Group removed: the welcome no longer shows in this zone.',
+    confirmarQuitar:
+      'Remove this zone group? People who sign up here will stop seeing the welcome until you add another one.',
+  },
+};
+
+type Respuesta = {
+  grupo: { url: string; fuente: 'gerente' | 'equipo'; actualizadoEn: string | null } | null;
+  gerente: string | null;
+};
+
+export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const [datos, setDatos] = useState<Respuesta | null>(null);
+  const [texto, setTexto] = useState('');
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+
+  useEffect(() => {
+    let vivo = true;
+    pedir<Respuesta>('GET', `/datos/admin/zonas/${zonaId}/grupo-whatsapp`)
+      .then((r) => {
+        if (vivo) setDatos(r);
+      })
+      .catch((x: unknown) => {
+        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [zonaId]);
+
+  const escrito = texto.trim();
+  const valido = escrito ? normalizarGrupoWhatsapp(escrito) : null;
+  const mal = Boolean(escrito) && !valido;
+
+  async function guardar(url: string | null) {
+    setError('');
+    setAviso('');
+    try {
+      const r = await pedir<Respuesta>('PUT', `/datos/admin/zonas/${zonaId}/grupo-whatsapp`, {
+        grupoUrl: url,
+      });
+      setDatos(r);
+      setTexto('');
+      setAviso(url ? t.guardado : t.quitado);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
+  const g = datos?.grupo ?? null;
+  return (
+    <form
+      className="formulario"
+      style={{ flexBasis: '100%' }}
+      data-testid={`grupo-zona-${zonaId}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valido) void guardar(valido);
+      }}
+    >
+      <strong>
+        {t.titulo} <AyudaAqui guia="zone-whatsapp-group" parrafo={0} idioma={idioma} />
+      </strong>
+      <span className="pista">{t.ayuda}</span>
+      <span>
+        {t.hoy}{' '}
+        {g ? (
+          <>
+            <a href={g.url} target="_blank" rel="noreferrer">
+              {g.url}
+            </a>{' '}
+            · {g.fuente === 'gerente' ? t.deGerente(datos?.gerente ?? '') : t.deEquipo}
+          </>
+        ) : (
+          t.nadie
+        )}
+      </span>
+      {datos?.gerente ? <span className="pista">{t.gerente(datos.gerente)}</span> : null}
+      <label className="campo">
+        <span>{t.casilla}</span>
+        <input
+          type="url"
+          inputMode="url"
+          placeholder="https://chat.whatsapp.com/…"
+          value={texto}
+          aria-invalid={mal}
+          onChange={(e) => setTexto(e.target.value)}
+          data-testid={`grupo-zona-casilla-${zonaId}`}
+        />
+        {valido ? <small className="campo-bien">✓ {t.bien}</small> : null}
+        {mal ? (
+          <small className="campo-error" role="alert">
+            {t.mal}
+          </small>
+        ) : null}
+      </label>
+      {error && <p className="error">{error}</p>}
+      {aviso && <p className="exito">{aviso}</p>}
+      <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="submit" className="boton secundario chico" disabled={!valido}>
+          {t.guardar}
+        </button>
+        {g ? (
+          <button
+            type="button"
+            className="boton terciario chico"
+            onClick={() => {
+              if (window.confirm(t.confirmarQuitar)) void guardar(null);
+            }}
+          >
+            {t.quitar}
+          </button>
+        ) : null}
+      </span>
+    </form>
+  );
+}

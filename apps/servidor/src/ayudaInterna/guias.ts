@@ -31,6 +31,7 @@ import { enVivo } from './enVivo';
 import { operacionCiudad } from './operacionCiudad';
 import { cuentasTrabadas } from './cuentasTrabadas';
 import { contratosZona } from './contratosZona';
+import { grupoZonaAyuda } from './grupoZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4208,6 +4209,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(versionesApps),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
         de(contratosZona),
+        // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de cada zona y la bienvenida al registrarse.
+        de(grupoZonaAyuda),
       ],
     },
   ];

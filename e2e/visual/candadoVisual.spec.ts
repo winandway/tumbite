@@ -636,6 +636,46 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(tarjeta).toHaveScreenshot('driver-tu-gerente-soporte.png');
   });
 
+  // C-BIENVENIDA-GRUPO-ZONA: la bienvenida con el grupo de WhatsApp de la zona (Driver y la app Divoox).
+  for (const [app, rol, ruta] of [
+    ['driver', 'repartidor', '/driver'],
+    ['cliente', 'cliente', '/app'],
+  ] as const)
+    test(`${app}-bienvenida-grupo`, async ({ page, request }) => {
+      const c = await cuenta(request, rol);
+      // Con su ciudad ya elegida (si no, la pregunta «¿Dónde vives?» va primero).
+      await request.put('/datos/cuentas/lugar', {
+        headers: { authorization: `Bearer ${c.token}` },
+        data: {
+          lugar: {
+            pais: 'US',
+            estado: 'FL',
+            municipio: 'Miami-Dade',
+            ciudad: 'Miami',
+            lugarId: 'gn:4164138',
+            lat: 25.7743,
+            lng: -80.1937,
+          },
+        },
+      });
+      await preparar(page, c);
+      await page.route('**/datos/cuentas/grupo-zona', (r) =>
+        r.fulfill({
+          json: {
+            zona: { id: 'XX-EJEMPLO', ciudad: en() ? 'Sample City' : 'Ciudad Ejemplo' },
+            grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+            bienvenida: true,
+          },
+        }),
+      );
+      await page.goto(ruta);
+      const hoja = page.getByTestId('bienvenida-grupo-hoja');
+      await expect(hoja).toBeVisible({ timeout: 45_000 });
+      await quieta(page);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+      await expect(hoja).toHaveScreenshot(`${app}-bienvenida-grupo.png`);
+    });
+
   test('panel-datos-equipo', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);

@@ -267,6 +267,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   ventas_saldo_comercio: 'dinero',
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
   gerente_liquidaciones: 'dinero',
+  // C-BIENVENIDA-GRUPO-ZONA: el enlace del grupo de cada zona; lo cargó el Gerente o el equipo.
+  zona_grupo_whatsapp: 'equipo',
   // C-GERENTE-POR-VIAJE: el rastro por viaje de la liquidación (sin datos de personas).
   gerente_partes_viaje: 'dinero',
   viajes_pago_movil: 'dinero',

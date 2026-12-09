@@ -169,6 +169,7 @@ import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
 import { tabuladorSectores } from './tabuladorSectores';
 import { gerenteContacto } from './gerenteContacto';
+import { grupoZona } from './grupoZona';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -1118,6 +1119,7 @@ app.route('/datos', tabuladorZona);
 // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad (Configuración → Tarifas por país o ciudad).
 app.route('/datos', tabuladorSectores);
 app.route('/datos', gerenteContacto);
+app.route('/datos', grupoZona);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
 app.route('/datos', cancelacionesAdmin);

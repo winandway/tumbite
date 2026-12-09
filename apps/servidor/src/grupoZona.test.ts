@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import { mundo } from './pruebas/ayuda';
+import { ciudadDeZona } from './grupoZona';
+
+/**
+ * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026, orden de Richard para el arranque de Valencia, Maracay y El
+ * Vigía) — todos los países.
+ *
+ * Al terminar el registro, el conductor y el cliente ven UNA SOLA VEZ la bienvenida con el grupo de
+ * WhatsApp de su zona. Si la zona no tiene enlace, no sale. Lo carga el Gerente de la zona o el
+ * superadmin; gana el último. Después queda como «Grupo de tu zona».
+ */
+const VALENCIA = 'VE-EJ-VALENCIA';
+const OTRA = 'VE-EJ-OTRA';
+const GRUPO = 'https://chat.whatsapp.com/EJEMPLO00000000000000';
+const GRUPO_2 = 'https://chat.whatsapp.com/EJEMPLO11111111111111';
+
+async function preparar() {
+  const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  for (const [id, nombre] of [
+    [VALENCIA, 'Valencia (casco urbano)'],
+    [OTRA, 'Zona Otra Ejemplo'],
+  ])
+    await m.DB.prepare(
+      "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, lat, lng, activa) VALUES (?, ?, 'VE', 'USD', 10.1, -68, 1)",
+    )
+      .bind(id, nombre)
+      .run();
+  const enZona = async (rol: 'cliente' | 'repartidor', nombre: string, zona: string) => {
+    const c = await m.cuenta(rol, nombre);
+    await m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?').bind(zona, c.id).run();
+    return c;
+  };
+  const grupo = async (token: string) => {
+    const r = await m.llamar('GET', '/datos/cuentas/grupo-zona', undefined, token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    return r.datos as {
+      zona: { id: string; ciudad: string } | null;
+      grupoUrl: string | null;
+      bienvenida: boolean;
+    };
+  };
+  const ponerAdmin = (zona: string, grupoUrl: string | null) =>
+    m.llamar('PUT', `/datos/admin/zonas/${zona}/grupo-whatsapp`, { grupoUrl }, admin.token);
+  return { m, admin, enZona, grupo, ponerAdmin };
+}
+
+describe('C-BIENVENIDA-GRUPO-ZONA: bienvenida con el grupo de la zona', () => {
+  it('sin enlace en la zona, la ventana no sale', async () => {
+    const { enZona, grupo } = await preparar();
+    const cliente = await enZona('cliente', 'Ana Ejemplo', VALENCIA);
+    expect(await grupo(cliente.token)).toMatchObject({ grupoUrl: null, bienvenida: false });
+  });
+
+  it('el superadmin carga el enlace: cliente y conductor la ven una sola vez, y queda el grupo', async () => {
+    const { enZona, grupo, ponerAdmin, m } = await preparar();
+    const r = await ponerAdmin(VALENCIA, `${GRUPO}?mode=ems_copy_t`);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.grupo).toMatchObject({ url: GRUPO, fuente: 'equipo' });
+    for (const rol of ['cliente', 'repartidor'] as const) {
+      const p = await enZona(rol, `Persona ${rol} Ejemplo`, VALENCIA);
+      expect(await grupo(p.token)).toEqual({
+        zona: { id: VALENCIA, ciudad: 'Valencia' },
+        grupoUrl: GRUPO,
+        bienvenida: true,
+      });
+      const v = await m.llamar('POST', '/datos/cuentas/grupo-zona/vista', {}, p.token);
+      expect(v.estado).toBe(200);
+      // La segunda vez no sale, pero el grupo sigue a mano («Grupo de tu zona»).
+      expect(await grupo(p.token)).toMatchObject({ grupoUrl: GRUPO, bienvenida: false });
+    }
+  });
+
+  it('una persona de otra zona no ve el grupo de Valencia', async () => {
+    const { enZona, grupo, ponerAdmin } = await preparar();
+    await ponerAdmin(VALENCIA, GRUPO);
+    const otra = await enZona('cliente', 'Luis Ejemplo', OTRA);
+    expect(await grupo(otra.token)).toMatchObject({ grupoUrl: null, bienvenida: false });
+  });
+
+  it('una cuenta vieja no ve la ventana (solo la recién registrada), pero sí el grupo', async () => {
+    const { enZona, grupo, ponerAdmin, m } = await preparar();
+    await ponerAdmin(VALENCIA, GRUPO);
+    const vieja = await enZona('cliente', 'Rosa Ejemplo', VALENCIA);
+    await m.DB.prepare("UPDATE usuarios SET creado_en = datetime('now', '-60 days') WHERE id = ?")
+      .bind(vieja.id)
+      .run();
+    expect(await grupo(vieja.token)).toMatchObject({ grupoUrl: GRUPO, bienvenida: false });
+  });
+
+  it('el enlace de un chat no se acepta: solo el de un grupo', async () => {
+    const { ponerAdmin } = await preparar();
+    const r = await ponerAdmin(VALENCIA, 'https://wa.me/10000000000');
+    expect(r.estado).toBe(400);
+    expect(JSON.stringify(r.datos)).toContain('chat.whatsapp.com');
+  });
+
+  it('el Gerente de la zona lo carga en su panel; gana el último que guarda', async () => {
+    const { m, admin, enZona, grupo, ponerAdmin } = await preparar();
+    const gerente = await m.cuenta('repartidor', 'Mariana Ejemplo');
+    const n = await m.llamar(
+      'POST',
+      '/datos/admin/gerentes-zona',
+      { usuarioId: gerente.id, zonaId: VALENCIA },
+      admin.token,
+    );
+    expect(n.estado, JSON.stringify(n.datos)).toBe(201);
+    const guardar = (grupoUrl: string) =>
+      m.llamar('PUT', '/datos/gerente-zona/datos-equipo', { grupoUrl }, gerente.token);
+    expect((await guardar(GRUPO)).estado).toBe(200);
+    const cliente = await enZona('cliente', 'Ana Ejemplo', VALENCIA);
+    expect(await grupo(cliente.token)).toMatchObject({ grupoUrl: GRUPO, bienvenida: true });
+    // El superadmin lo cambia: manda el nuevo, y el Gerente lo ve en su casilla.
+    await ponerAdmin(VALENCIA, GRUPO_2);
+    expect(await grupo(cliente.token)).toMatchObject({ grupoUrl: GRUPO_2 });
+    const panel = await m.llamar(
+      'GET',
+      '/datos/gerente-zona/datos-equipo',
+      undefined,
+      gerente.token,
+    );
+    expect(panel.datos.datos.grupoUrl).toBe(GRUPO_2);
+    // El propio Gerente nunca recibe la bienvenida de su zona.
+    expect((await grupo(gerente.token)).bienvenida).toBe(false);
+  });
+
+  it('solo el superadmin cambia el grupo de una zona desde la ficha', async () => {
+    const { enZona, m } = await preparar();
+    const cliente = await enZona('cliente', 'Ana Ejemplo', VALENCIA);
+    const r = await m.llamar(
+      'PUT',
+      `/datos/admin/zonas/${VALENCIA}/grupo-whatsapp`,
+      { grupoUrl: GRUPO },
+      cliente.token,
+    );
+    expect(r.estado).toBe(403);
+  });
+
+  it('la ciudad se dice corta: «Divoox en Valencia», no el nombre largo de la zona', () => {
+    expect(ciudadDeZona('El Vigía (casco urbano)')).toBe('El Vigía');
+    expect(ciudadDeZona('Valencia, Naguanagua, San Diego')).toBe('Valencia');
+    expect(ciudadDeZona('Maracay')).toBe('Maracay');
+  });
+});
