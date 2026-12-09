@@ -75,6 +75,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar (vista en ROJO antes):** `npx vitest run apps/servidor/src/gerenteConPanel.test.ts` (rojo comprobado quitando la pieza de `nombrarGerente` y la red de la entrada: tres de cuatro pruebas fallan) y el bloque C-GERENTE-CON-PANEL de `apps/panel/src/panel/gerentesZona.test.tsx`.
 - **Qué NO tocar:** no volver a dejar la cuenta del panel como paso aparte; no cambiar la respuesta de `/agent/login/phone` para números ajenos (anti-enumeración); no mover un panel a una zona de otra moneda (su caja está en esa moneda); mirar la lista de Gerentes no escribe (`estadoPanelGerente` solo lee).
 
+## C-PRUEBAS-TIEMPO-NUBE · las pruebas del servidor no se caen por una máquina lenta de la nube (9 dic 2026) — todos los países · servidor (solo pruebas)
+
+- **Qué se rompió:** el verify de main del 9 dic (corrida 48241745677, commit 772da32a96) quedó en rojo y sin publicar por «Test timed out in 5000ms» en `codigoCanales.test.ts`. El primer arreglo, que solo le daba más tiempo a esa prueba, cayó en su propia verificación (corrida 48250810323) por lo mismo en otra prueba, `whatsappFalta.test.ts`. Esas corridas tardaron cerca de 40 minutos; el mismo código pasa verde en otras.
+- **Causa real:** las pruebas del servidor arman bases enteras en memoria. En la Mac tardan uno o dos segundos, pero en una máquina de la nube varias veces más lenta pasan de los 5 s que vitest trae por defecto. No es un fallo del código probado.
+- **Qué se hizo:** el bloque «servidor» de `vitest.config.mts` lleva `testTimeout: 20_000`. Las pruebas con un límite propio mayor (`lecturasCatalogo`, 120 s) lo conservan.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/pruebasTiempoNube.test.ts`: sin el `testTimeout` del bloque falla con «falta testTimeout en el bloque servidor».
+- **Qué NO tocar:** no quitar ni bajar de 20 s ese límite; si otro bloque empieza a caer por tiempo en la nube, darle el suyo, en vez de poner límites prueba por prueba.
+
 ## C-VERIFY-PARALELO · la compuerta de la nube corre en paralelo y ninguna tanda de pruebas se pierde (9 dic 2026, orden urgente de Richard) — todos los países · GitHub Actions
 
 - **Qué pasaba:** cada cambio tardaba cerca de una hora en llegar a producción y las sesiones hacían fila para subir a main. El trabajo `verify` corría en UNA máquina, en serie, typecheck + lint + pruebas + build + audit: unos 45 minutos (corrida del 9 dic, 00:28 a 01:13 UTC), de los que 38 eran solo las pruebas (1198 archivos, 7980 pruebas). La vista previa de cada rama hacía lo mismo antes de desplegar: 85 minutos (01:52 a 03:17 UTC). Publicar tarda unos 15 minutos, casi todo esperando a que YaDominios Cloud republique pruebas y producción (no repite pruebas).
