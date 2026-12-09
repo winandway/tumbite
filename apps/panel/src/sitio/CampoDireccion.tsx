@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { type DireccionElegida, useSugerenciasDireccion } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
 
@@ -31,6 +31,14 @@ export function CampoDireccion({
   const propio = useId();
   const idCampo = id ?? `direccion-${propio}`;
   const idLista = `${idCampo}-lista`;
+  // C-DIRECCION-SIN-RELOJ-SUELTO: el cierre diferido al perder el foco no sobrevive a la pantalla.
+  const relojCierre = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (relojCierre.current) clearTimeout(relojCierre.current);
+    },
+    [],
+  );
 
   async function elegir(i: number) {
     const sug = s.sugerencias.at(i);
@@ -74,7 +82,10 @@ export function CampoDireccion({
           s.buscar(e.target.value);
         }}
         onKeyDown={teclas}
-        onBlur={() => setTimeout(s.cerrar, 200)}
+        onBlur={() => {
+          if (relojCierre.current) clearTimeout(relojCierre.current);
+          relojCierre.current = setTimeout(s.cerrar, 200);
+        }}
         placeholder={placeholder}
         aria-label={etiqueta ? undefined : placeholder}
         autoComplete="off"

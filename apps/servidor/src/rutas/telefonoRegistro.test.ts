@@ -395,6 +395,24 @@ describe('C-TELEFONO-AL-REGISTRARSE · nadie queda atrapado (revisión de calida
     expect(sms).toHaveLength(1);
   });
 
+  it('C-TELEFONO-RESERVA-SEGUNDO: la petición gemela que cae en el segundo siguiente tampoco manda otro SMS', async () => {
+    // Lo que pasó en la nube (8 dic 2026): con el primer código del día la espera es 0, la reserva miraba
+    // solo el último segundo y la gemela que escribía un segundo después salía con su propio SMS.
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const cli = await registrar(m, 'cliente', '+13055550104');
+    // La hermana ya reservó su cupo hace dos segundos y todavía no anotó su código.
+    await m.DB.prepare(
+      `INSERT INTO envios_codigo_telefono (id, usuario_id, telefono, ip, creado_en)
+       VALUES ('gemela', ?, '+13055550104', NULL, datetime('now', '-2 seconds'))`,
+    )
+      .bind(cli.id)
+      .run();
+    const r = await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
+    expect(r.estado).toBe(429);
+    expect(sms).toHaveLength(0);
+  });
+
   it('soporte confirma a mano a quien no le llega el SMS (y queda en el registro)', async () => {
     espiarSms();
     const m = mundo(TWILIO);
