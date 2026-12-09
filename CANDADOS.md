@@ -2,6 +2,17 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-FIN-ANTICIPADO (9 dic 2026) — todos los países, Moto y Carro
+
+- **Qué se rompió:** en Ciudad Guayana, tres viajes pagados con Saldo Divoox donde el pasajero se bajó antes del destino quedaron «en revisión» y al conductor no se le pagó (Modesto Farfan, Kriss Keiner Gutiérrez y Aicardo Ramírez, 9,21 USD). Al pasajero se le cobró el precio entero.
+- **Causa real:** el conductor sí confirmó en la app «el pasajero se bajó antes» (`viajes.fin_fuera_destino = 'pasajero_bajo_antes'`), pero la regla del viaje real (`apps/servidor/src/viajeReal.ts`, `evaluarViajeReal`) no miraba esa confirmación: «lejos del destino» y «demasiado corto» salían siempre. Y `cerrarCuentaViaje` cobraba siempre el total de la cotización.
+- **Qué se hizo:**
+  - `evaluarViajeReal` recibe `bajoAntes` (lo pone `medirViajeReal` en `regalosDivoox.ts` solo con `pasajero_bajo_antes`). Con él no cuentan `lejos_destino` ni `muy_corto`. Siguen mandando a revisión `sin_moverse`, `sin_ubicacion` y `pasajero_lejos`. La app vieja sin la pregunta (`app_sin_confirmacion`) y la ubicación vieja siguen yendo a revisión.
+  - `apps/servidor/src/finAnticipado.ts`: el precio al bajarse antes es la tarifa COPIADA en la cotización (multiplicador y noche incluidos) sobre lo recorrido: la distancia medida o, si el GPS se cortó, la línea recta por el factor de calle (lo mayor), y el tiempo real, con la tarifa mínima. Un precio fijo de sector NO se prorratea por kilómetro: se cobra el sector donde se bajó (recogida → punto de fin) y, sin sector, la tarifa con su mínimo. Nunca más que lo pedido. La tarifa de servicio se recalcula con quién pagaba en ese viaje.
+  - `cerrarCuentaViaje` (`rutas/viajes.ts`) usa ese total y, ANTES de cobrar la comisión apartada, la baja con `reajustarReservaViaje` (cambio `fin-anticipado`, una sola vez). El sobrante del saldo vuelve al pasajero por la pieza de siempre («total final menor»); con tarjeta se captura el total nuevo; en efectivo el conductor cobra el total nuevo (la respuesta de «terminar» ya lo trae).
+- **Cómo comprobar:** `apps/servidor/src/finAnticipado.test.ts`. Usa las medidas reales de producción de los tres viajes de Guayana y los dos de El Vigía, y un viaje de punta a punta con saldo: se bajó a un tercio, se paga sin revisión, se cobra menos, el saldo vuelve, la comisión es la del precio nuevo y los libros cuadran. Con el código de antes fallan tres pruebas.
+- **No tocar:** no quitar `bajoAntes` de `medirViajeReal`; no dejar que una app sin la pregunta pase sin revisión; no prorratear un precio de sector por kilómetro; no cobrar nunca más que lo pedido; no mover el reajuste de la comisión después de `cobrarReservaViaje`.
+- **Paso 2 (pendiente):** el código de llegada del pasajero para zonas cerradas, como prueba fuerte en lugar de `pasajero_lejos`.
 
 ## C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 

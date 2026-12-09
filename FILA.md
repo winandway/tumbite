@@ -12,6 +12,11 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Pasajero que se baja antes (9 dic 2026, C-FIN-ANTICIPADO) — todos los países
+
+- [ ] [para: investigador] REA sobre la ayuda pública de Uber y DiDi del viaje que termina antes. El paquete de evidencia va a docs/investigaciones-rea/ y se completa la ficha 2026-12-09-fin-anticipado.md.
+- [ ] Paso 2: el código de llegada del pasajero para zonas cerradas, como prueba fuerte en lugar de «pasajero lejos». Lleva servidor, Driver, app cliente y Docs.
+
 ## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
 
 - [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.

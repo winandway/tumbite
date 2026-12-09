@@ -608,7 +608,7 @@ export async function medirViajeReal(
   const v = await db
     .prepare(
       `SELECT v.destino_lat, v.destino_lng, COALESCE(v.distancia_m_real, 0) AS recorrido,
-              v.pasajero_cerca, v.pasajero_lejos,
+              v.pasajero_cerca, v.pasajero_lejos, v.fin_fuera_destino,
               CAST((julianday(COALESCE(v.terminado_en, 'now')) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS duracion,
               q.distancia_m, q.duracion_s, r.lat, r.lng,
               r.ubicacion_en > datetime('now', ?2) AS fresca
@@ -623,6 +623,7 @@ export async function medirViajeReal(
       recorrido: number;
       pasajero_cerca: number;
       pasajero_lejos: number;
+      fin_fuera_destino: string | null;
       duracion: number | null;
       distancia_m: number | null;
       duracion_s: number | null;
@@ -639,6 +640,9 @@ export async function medirViajeReal(
     duracionS: Number(v.duracion ?? 0),
     pasajeroCerca: Number(v.pasajero_cerca ?? 0),
     pasajeroLejos: Number(v.pasajero_lejos ?? 0),
+    // C-FIN-ANTICIPADO: solo la confirmación del conductor en la app nueva cuenta; una app vieja sin
+    // la pregunta (app_sin_confirmacion) o una ubicación vieja siguen yendo a revisión.
+    ...(v.fin_fuera_destino === 'pasajero_bajo_antes' ? { bajoAntes: true } : {}),
     ...(p.alTerminar
       ? {
           alDestinoM: aqui

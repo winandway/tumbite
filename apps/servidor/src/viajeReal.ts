@@ -56,6 +56,13 @@ export type MedidasViaje = {
   /** Lecturas del teléfono del pasajero durante el viaje: junto al conductor y lejos de él. */
   pasajeroCerca: number;
   pasajeroLejos: number;
+  /**
+   * C-FIN-ANTICIPADO (9 dic 2026): el conductor confirmó en la app que el pasajero se bajó antes del
+   * destino. Entonces terminar lejos del destino y un viaje más corto que lo cotizado son lo esperado
+   * (se cobra lo recorrido, finAnticipado.ts) y NO mandan a revisión. Siguen contando «sin moverse» y
+   * «el teléfono del pasajero lejos del conductor»: eso sí es raro.
+   */
+  bajoAntes?: boolean;
 };
 
 /** Los motivos por los que este regalo pasa a revisión. Vacío: el viaje fue real y se acredita. */
@@ -68,11 +75,14 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
     Math.min(U.pisoDuracionS, m.cotizadaS),
   );
   if (m.recorridoM < pisoRecorrido) motivos.push('sin_moverse');
-  else if (m.recorridoM < m.cotizadaM * U.parteDistancia || m.duracionS < pisoDuracion)
+  else if (
+    !m.bajoAntes &&
+    (m.recorridoM < m.cotizadaM * U.parteDistancia || m.duracionS < pisoDuracion)
+  )
     motivos.push('muy_corto');
   // Sin moverse y además en un suspiro: se dice lo más grave, una sola vez.
   if (m.alDestinoM === null) motivos.push('sin_ubicacion');
-  else if (m.alDestinoM !== undefined && m.alDestinoM > U.radioDestinoM)
+  else if (!m.bajoAntes && m.alDestinoM !== undefined && m.alDestinoM > U.radioDestinoM)
     motivos.push('lejos_destino');
   if (m.pasajeroCerca + m.pasajeroLejos >= U.lecturasPasajero && m.pasajeroLejos > m.pasajeroCerca)
     motivos.push('pasajero_lejos');

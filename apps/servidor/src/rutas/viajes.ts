@@ -39,9 +39,12 @@ import {
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
+  reajustarReservaViaje,
   reservaDeViaje,
   reservarComisionViaje,
+  servicioFinancieroViaje,
 } from '../finanzas/conductor';
+import { totalAlBajarseAntes } from '../finAnticipado';
 import {
   ESPERA_NO_SE_PRESENTO_S,
   cargoEspera,
@@ -1518,22 +1521,53 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   const db = base(c);
   const f = await db
     .prepare(
-      `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
+      `SELECT o.cliente_id, o.servicio_id, o.zona_id, z.pais, v.total_final_centavos, v.fin_fuera_destino,
+              q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
               CAST((julianday(v.iniciado_en) - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+         LEFT JOIN zonas z ON z.id = o.zona_id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE o.id = ?`,
     )
     .bind(operacionId)
     .first<{
       cliente_id: string;
+      servicio_id: string;
+      zona_id: string;
+      pais: string | null;
       total_final_centavos: number | null;
+      fin_fuera_destino: string | null;
       total: number | null;
       moneda: string | null;
       tarifa_json: string | null;
       recargo_noche_pb: number | null;
       espera_s: number | null;
     }>();
+  // C-FIN-ANTICIPADO: el conductor confirmó que el pasajero se bajó antes del destino. Se cobra lo
+  // recorrido (nunca más de lo pedido) y la comisión apartada baja con el precio, ANTES de cobrarla.
+  const alBajarseAntes =
+    f &&
+    f.total != null &&
+    f.total_final_centavos == null &&
+    f.fin_fuera_destino === 'pasajero_bajo_antes'
+      ? await totalAlBajarseAntes(db, operacionId).catch((e: unknown) => {
+          console.error('viajes: precio al bajarse antes (se cobra el pedido)', operacionId, e);
+          return null;
+        })
+      : null;
+  if (f && alBajarseAntes && alBajarseAntes.total < Number(f.total))
+    await reajustarReservaViaje(db, {
+      servicio: servicioFinancieroViaje(f.servicio_id),
+      pais: f.pais ?? 'US',
+      ciudad: f.zona_id,
+      moneda: f.moneda ?? 'USD',
+      operacionId,
+      conductorId,
+      valor: alBajarseAntes.precioViaje,
+      cambioId: 'fin-anticipado',
+    }).catch((e: unknown) =>
+      console.error('viajes: comisión apartada al bajarse antes', operacionId, e),
+    );
   await cobrarReservaViaje(db, operacionId, conductorId);
   // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
   await acreditarPuntos(db, conductorId).catch((e: unknown) =>
@@ -1567,7 +1601,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
            (SELECT COALESCE(SUM(monto), 0) FROM deudas_pasajero WHERE cobrada_en = ?)
           WHERE operacion_id = ? AND total_final_centavos IS NULL`,
       )
-      .bind(f.total, espera, operacionId, operacionId),
+      .bind(alBajarseAntes?.total ?? f.total, espera, operacionId, operacionId),
   ]);
   await pasarDeudasAlAfectado(c.env, db, operacionId, conductorId);
   const fin = await db
