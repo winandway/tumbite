@@ -138,6 +138,7 @@ export function GuardarPuntoDeRecogida({
   if (
     viaje.estado !== 'terminado' ||
     viaje.servicio === 'envios' ||
+    viaje.servicio === 'carga' ||
     viaje.recogidaGuardada !== false
   )
     return null;

@@ -2,6 +2,8 @@ import type { Idioma } from '@tumbite/compartido';
 import type { NombreIcono } from '../Icono';
 import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
+import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
+import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
@@ -1105,7 +1107,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Divoox nace como una app de reparto de comida y crece hacia una app de todo, como las grandes del mercado. Elegir el servicio es lo primero que haces, justo debajo del buscador.',
           'Siempre ves los ocho, estés donde estés: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Así sabes todo lo que Divoox hace, aunque en tu zona todavía no esté todo.',
-          'Si tocas uno que aún no llega a tu zona, se abre una hoja abajo que te lo dice claro, por ejemplo «En esta zona aún no hay Farmacia. Estamos llegando.». Con tu cuenta iniciada, toca «Avísame cuando llegue» y verás en verde «Listo, te avisamos cuando llegue»; si todavía no tienes cuenta, la hoja te ofrece «Crea tu cuenta y te avisamos»; o toca «Volver» para seguir donde estabas. Nunca te deja en una pantalla vacía.',
+          'Si tocas uno que aún no llega a tu zona, se abre una hoja abajo que te avisa que todavía no llega a tu zona, por ejemplo «En esta zona aún no hay Farmacia. Estamos llegando.». Con tu cuenta iniciada, toca «Avísame cuando llegue» y verás en verde «Listo, te avisamos cuando llegue»; si todavía no tienes cuenta, la hoja te ofrece «Crea tu cuenta y te avisamos»; o toca «Volver» para seguir donde estabas. Nunca te deja en una pantalla vacía.',
           'Sin pantallas de más: Comida abre los restaurantes, Moto y Viajes (Carro) abren el viaje con «¿A dónde vas?», Envíos abre el envío de A a B y Mercado, Farmacia y Licores muestran las tiendas cercanas.',
           'Pedir una moto lleva tres toques: «Moto», tu lugar guardado (por ejemplo, «Casa») y «Solicitar moto». El precio fijo aparece solo apenas eliges el destino.',
           'Envíos tiene dos caminos: «A → B (Express)», para mandar algo hoy, y «Multipaquete (Flex)», para empresas que reparten muchos paquetes con Divoox Flex.',
@@ -3357,6 +3359,55 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'withdraw-to-mobile-payment',
+        titulo: 'Retirar tus ganancias a tu pago móvil',
+        resumen:
+          'En Venezuela retiras tus ganancias a tu pago móvil desde la billetera de Divoox Driver. El dinero queda apartado y tu Gerente de Zona te lo transfiere en un plazo de 24 a 72 horas.',
+        explicacion: [
+          'En Ganancias, en tu billetera, toca «Retirar a mi banco». Se abre el formulario de pago móvil: tu banco, tu cédula y tu celular. La primera vez los escribes; la próxima ya salen guardados.',
+          'Escribe cuánto quieres retirar o toca «Todo». Ves el monto en dólares y lo que recibes en bolívares a la tasa del día. Hay un monto mínimo y un máximo, y la app te los dice.',
+          'Toca «Retirar». La app te dice: «Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas». Ese dinero queda apartado de tus ganancias para que no se use en otra cosa.',
+          'Mientras esperas, ves tu retiro «En proceso», con el monto congelado y tus datos. Puedes tener un solo retiro en camino a la vez.',
+          'Cuando tu Gerente de Zona te paga, te llega el aviso «Tu retiro fue pagado». En tu historial el retiro sale como pagado, y con «Ver la captura» ves el comprobante de la transferencia.',
+          'Revisa bien tus datos antes de tocar «Retirar»: tu Gerente transfiere a lo que escribiste. Si te equivocaste, escríbenos por Ayuda antes de que te paguen.',
+          'Si prefieres el efectivo, toca «Prefiero cobrar en la oficina de mi Gerente»: pides un código y lo cobras en persona. Ese dinero también queda «En proceso» hasta que lo cobres. No hace falta ir a ninguna oficina para retirar a tu pago móvil.',
+          'Solo se retiran tus ganancias: lo que ganaste en tus carreras, incluido lo que el pasajero pagó con su regalo. El bono de bienvenida y el saldo promocional son para usarlos en la app y no se retiran.',
+        ],
+        capturas: [
+          {
+            src: '/docs/retiro-pm-boton-es.webp',
+            alt: 'La billetera de Divoox Driver con el saldo y el botón «Retirar a mi banco» para retirar al pago móvil.',
+            pie: 'En tu billetera tocas «Retirar a mi banco».',
+          },
+          {
+            src: '/docs/retiro-pm-formulario-es.webp',
+            alt: 'El formulario de pago móvil con el banco, la cédula, el celular de ejemplo y el monto, con su equivalente en bolívares a la tasa del día.',
+            pie: 'Tus datos de pago móvil quedan guardados para la próxima.',
+          },
+          {
+            src: '/docs/retiro-pm-pendiente-es.webp',
+            alt: 'La tarjeta «En proceso» con el monto apartado y el aviso de que el Gerente de Zona transfiere en un plazo de 24 a 72 horas.',
+            pie: 'El dinero queda apartado hasta que tu Gerente te paga.',
+          },
+          {
+            src: '/docs/retiro-pm-pagado-es.webp',
+            alt: 'El historial de retiros con un retiro pagado y el botón «Ver la captura» del comprobante.',
+            pie: 'Lo pagado sale en tu historial con su captura.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo retiro mis ganancias a mi pago móvil?',
+          '¿Cuánto tarda en llegar mi retiro?',
+          '¿Cómo sé que mi retiro ya se pagó?',
+        ],
+        pasos: [
+          'Abre Ganancias, entra a tu billetera y toca «Retirar a mi banco».',
+          'Elige tu banco y escribe tu cédula, tu celular y el monto.',
+          'Toca «Retirar». El dinero queda apartado.',
+          'Espera el aviso «Tu retiro fue pagado» y mira la captura en tu historial.',
+        ],
+      },
+      {
         id: 'top-up-with-a-divoox-agent',
         titulo: 'Recargar tu saldo en efectivo con tu Gerente de Zona',
         resumen:
@@ -5118,6 +5169,62 @@ const es: SeccionDocs[] = [
           'Toca «Postularme» y llena el formulario con tus datos y tu zona.',
           'Marca la casilla de los términos y toca «Enviar mi postulación».',
           'Revisa tu correo: llega la confirmación. La Gerencia de Divoox te contacta si tu perfil encaja.',
+        ],
+      },
+      {
+        id: 'zone-manager-withdrawals',
+        titulo: 'Gerente de Zona: pagar los retiros de tus conductores',
+        resumen:
+          'Cuando un conductor de tu zona retira a su pago móvil, el retiro te llega en la pestaña «Retiros» de tu panel. Le transfieres, subes la captura del pago y lo marcas como pagado.',
+        explicacion: [
+          'Entra a tu panel de Gerente de Zona y abre la pestaña «Retiros». Ahí ves cada retiro por pagar con el nombre del conductor, el monto en dólares y en bolívares a la tasa del día, y sus datos de pago móvil: banco, cédula y celular.',
+          'Cada dato tiene su botón «Copiar» para pegarlo en la app de tu banco. Haz la transferencia por el monto exacto en bolívares.',
+          'Sube la captura del pago con «Tomar foto» o «Subir imagen» y escribe el monto que transferiste, tal como sale en tu captura. Las dos cosas son obligatorias: sin ellas, «Marcar como pagado» no se habilita y la pantalla te lo dice. Si quieres, escribe también el número de referencia.',
+          'Arriba de la pestaña ves «Fondo para pagar (Bs.)»: los bolívares que Divoox te transfirió para pagar retiros. Cada retiro que pagas aquí con su captura resta la ganancia del conductor a la tasa del día del pago. Por ejemplo: tenías 47.500 Bs, pagas 7.000 Bs y te quedan 40.500 Bs. En «Movimientos del fondo» ves cada carga y cada pago con su tasa. Solo vale lo que está en el sistema: un pago que hagas por fuera no se descuenta. Si el monto de tu captura no cuadra con lo que había que transferir, el retiro queda pagado pero en revisión hasta que Divoox mire tu captura.',
+          'Tu saldo para vender va aparte, en dólares: «Saldo para vender (USD)» en tu Inicio. Divoox te lo carga antes y cada venta lo baja: si vendes 10 dólares, cobras 10 a la tasa del día y te salen 10 dólares de tu saldo. Si no te alcanza para una venta, la pantalla te lo dice.',
+          'Toca «Marcar como pagado». Al conductor le llega el aviso «Tu retiro fue pagado» y ve tu captura en su historial.',
+          'Un retiro se paga una sola vez. Si tocas dos veces, la app te avisa que ya se pagó para que no transfieras otra vez.',
+          'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox. Si los datos del conductor están mal, escríbenos por Ayuda antes de transferir.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-en-mano-es.webp',
+            alt: 'El recuadro «Fondo para pagar (Bs.)» arriba de la pestaña «Retiros» del panel del Gerente de Zona, con un monto de ejemplo en bolívares.',
+            pie: 'Tu fondo en bolívares para pagar retiros.',
+          },
+          {
+            src: '/docs/gerente-retiros-lista-es.webp',
+            alt: 'La pestaña «Retiros» del panel del Gerente de Zona con dos retiros por pagar de conductores de ejemplo, en dólares y en bolívares.',
+            pie: 'Los retiros por pagar de tu zona, con el monto en las dos monedas.',
+          },
+          {
+            src: '/docs/gerente-retiros-sin-captura-es.webp',
+            alt: 'Un retiro por pagar con los datos de pago móvil para copiar y el aviso de que falta la captura del pago.',
+            pie: 'Sin la captura, «Marcar como pagado» no se habilita.',
+          },
+          {
+            src: '/docs/gerente-retiros-con-captura-es.webp',
+            alt: 'El mismo retiro con la captura del pago subida, el monto transferido y la referencia escritos, con «Marcar como pagado» habilitado.',
+            pie: 'Con la captura subida ya puedes marcarlo pagado.',
+          },
+          {
+            src: '/docs/gerente-retiros-pagado-es.webp',
+            alt: 'El aviso de que el retiro quedó pagado y al conductor le llegó el aviso.',
+            pie: 'El conductor recibe el aviso y ve tu captura.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pago el retiro de un conductor?',
+          '¿Por qué no se habilita «Marcar como pagado»?',
+          '¿Cuánto tiempo tengo para pagar un retiro?',
+          '¿Cuánto dinero de Divoox tengo en la mano?',
+        ],
+        pasos: [
+          'Abre tu panel y toca la pestaña «Retiros».',
+          'Copia el banco, la cédula, el celular y el monto en bolívares, y haz el pago móvil.',
+          'Sube la captura del pago con «Tomar foto» o «Subir imagen».',
+          'Escribe el monto que transferiste, como sale en tu captura.',
+          'Toca «Marcar como pagado».',
         ],
       },
       {
@@ -7258,7 +7365,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Divoox started as a food delivery app and is growing into an everything app, like the big players. Choosing a service is the first thing you do, right below the search bar.',
           'You always see all eight, wherever you are: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. That way you know everything Divoox does, even if your area doesn’t have it all yet.',
-          'If you tap one that hasn’t reached your area yet, a sheet slides up and says so plainly, for example “Pharmacy isn’t available in this area yet. We’re on our way.” With your account signed in, tap “Notify me when it arrives” and you’ll see “Done, we’ll let you know when it arrives” in green; if you don’t have an account yet, the sheet offers “Create your account and we’ll notify you”; or tap “Go back” to pick up where you were. It never leaves you on an empty screen.',
+          'If you tap one that hasn’t reached your area yet, a sheet slides up and tells you it hasn’t reached your area yet, for example “Pharmacy: not available in this area yet. We’re on our way.” With your account signed in, tap “Notify me when it arrives” and you’ll see “Done, we’ll let you know when it arrives” in green; if you don’t have an account yet, the sheet offers “Create your account and we’ll notify you”; or tap “Go back” to pick up where you were. It never leaves you on an empty screen.',
           'No extra screens: Food opens restaurants, Moto and Rides (Car) open the trip with “Where to?”, Delivery opens A-to-B delivery, and Grocery, Pharmacy and Liquor show nearby stores.',
           'Ordering a moto takes three taps: “Moto”, your saved place (for example, “Home”) and “Request moto”. The upfront price shows up as soon as you pick the destination.',
           'Delivery has two paths: “A → B (Express)”, to send something today, and “Multi-package (Flex)”, for businesses that ship many packages with Divoox Flex.',
@@ -9496,6 +9603,56 @@ const en: SeccionDocs[] = [
         ],
       },
       {
+        id: 'withdraw-to-mobile-payment',
+        titulo: 'Withdraw your earnings through your Zone Manager',
+        resumen:
+          'In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager sends it to your account within 24 to 72 hours.',
+        explicacion: [
+          'Under Earnings, in your wallet, tap “Withdraw to my bank.” A form opens for your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
+          'Enter how much you want to withdraw or tap “All.” There’s a minimum and a maximum, and the app shows both.',
+          'Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else.',
+          'While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time.',
+          'When your Zone Manager pays you, you get the notification “Your withdrawal was paid.” In your history the withdrawal shows as paid, and “See the screenshot” shows the transfer receipt.',
+          'Check your details before you tap “Withdraw”: your Zone Manager sends the money to what you entered. If you made a mistake, write to us through Help before you’re paid.',
+          'If you prefer cash, tap “I’d rather collect at my Zone Manager’s office”: you get a code and collect in person. That money is also “In process” until you collect it.',
+          'Only your earnings can be withdrawn: what you earned on your trips, including what the rider paid with a gift. The welcome bonus and promotional balance are for use in the app and can’t be withdrawn.',
+          'In the United States, withdrawals go straight to your bank account through Divoox, without your Zone Manager.',
+        ],
+        capturas: [
+          {
+            src: '/docs/retiro-pm-boton-en.webp',
+            alt: 'The Divoox Driver wallet with the balance and the “Withdraw to my bank” button for withdrawals paid by the Zone Manager.',
+            pie: 'In your wallet, tap “Withdraw to my bank.”',
+          },
+          {
+            src: '/docs/retiro-pm-formulario-en.webp',
+            alt: 'The form with a sample bank, ID number, phone number, and the amount to withdraw.',
+            pie: 'Your payment details are saved for next time.',
+          },
+          {
+            src: '/docs/retiro-pm-pendiente-en.webp',
+            alt: 'The “In process” card with the amount set aside and the note that the Zone Manager pays within 24 to 72 hours.',
+            pie: 'The money stays set aside until your Zone Manager pays you.',
+          },
+          {
+            src: '/docs/retiro-pm-pagado-en.webp',
+            alt: 'The withdrawal history with a paid withdrawal and the “See the screenshot” button for the receipt.',
+            pie: 'Paid withdrawals show in your history with their screenshot.',
+          },
+        ],
+        preguntas: [
+          'How do I withdraw my earnings through my Zone Manager?',
+          'How long does my withdrawal take?',
+          'How do I know my withdrawal was paid?',
+        ],
+        pasos: [
+          'Open Earnings, go to your wallet, and tap “Withdraw to my bank.”',
+          'Enter your bank, your ID number, your phone number, and the amount.',
+          'Tap “Withdraw.” The money is set aside.',
+          'Wait for the “Your withdrawal was paid” notification and see the screenshot in your history.',
+        ],
+      },
+      {
         id: 'top-up-with-a-divoox-agent',
         titulo: 'Top up your balance in cash with your Zone Manager',
         resumen:
@@ -11258,6 +11415,61 @@ const en: SeccionDocs[] = [
         ],
       },
       {
+        id: 'zone-manager-withdrawals',
+        titulo: 'Zone Manager: pay your drivers’ withdrawals',
+        resumen:
+          'When a driver in your zone requests a withdrawal paid by you, it shows up in the “Payouts” tab of your panel. You send the transfer, upload the payment screenshot, and mark it as paid.',
+        explicacion: [
+          'Open your Zone Manager panel and go to the “Payouts” tab. You see each payout to pay with the driver’s name, the amount, and their payment details: bank, ID number, and phone number.',
+          'Each detail has its own “Copy” button so you can paste it into your banking app. Send the exact amount.',
+          'Upload the payment screenshot with “Take photo” or “Upload image,” and enter the amount you sent, exactly as it shows on your screenshot. Both are required: without them, “Mark as paid” stays disabled and the screen tells you why. You can also add the reference number.',
+          'At the top of the tab you see “Divoox money on hand”: what Divoox sent you to pay payouts, minus the payouts you paid here with their screenshot. Only what is in the system counts: a payment you make outside the panel isn’t deducted. If the amount on your screenshot doesn’t match what had to be sent, the payout is marked paid but stays under review until Divoox checks your screenshot.',
+          'Tap “Mark as paid.” The driver gets the notification “Your withdrawal was paid” and sees your screenshot in their history.',
+          'A payout is paid only once. If you tap twice, the app tells you it’s already paid so you don’t send the money again.',
+          'You have 24 to 72 hours to pay. Payouts older than 72 hours are reviewed by the Divoox team. If a driver’s details are wrong, write to us through Help before sending the transfer.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-en-mano-en.webp',
+            alt: 'The “Divoox money on hand” box at the top of the “Payouts” tab in the Zone Manager panel, with a sample amount.',
+            pie: 'The Divoox money you hold to pay payouts.',
+          },
+          {
+            src: '/docs/gerente-retiros-lista-en.webp',
+            alt: 'The “Payouts” tab in the Zone Manager panel with two payouts to pay for sample drivers.',
+            pie: 'The payouts to pay in your zone.',
+          },
+          {
+            src: '/docs/gerente-retiros-sin-captura-en.webp',
+            alt: 'A payout to pay with the payment details to copy and the note that the payment screenshot is missing.',
+            pie: 'Without the screenshot, “Mark as paid” stays disabled.',
+          },
+          {
+            src: '/docs/gerente-retiros-con-captura-en.webp',
+            alt: 'The same payout with the payment screenshot uploaded and the amount sent and reference entered, with “Mark as paid” enabled.',
+            pie: 'With the screenshot uploaded, you can mark it as paid.',
+          },
+          {
+            src: '/docs/gerente-retiros-pagado-en.webp',
+            alt: 'The message that the payout was marked as paid and the driver was notified.',
+            pie: 'The driver gets the notification and sees your screenshot.',
+          },
+        ],
+        preguntas: [
+          'How do I pay a driver’s withdrawal?',
+          'Why is “Mark as paid” disabled?',
+          'How long do I have to pay a withdrawal?',
+          'How much Divoox money do I have on hand?',
+        ],
+        pasos: [
+          'Open your panel and tap the “Payouts” tab.',
+          'Copy the bank, ID number, phone number, and amount, and send the transfer.',
+          'Upload the payment screenshot with “Take photo” or “Upload image.”',
+          'Enter the amount you sent, as it shows on your screenshot.',
+          'Tap “Mark as paid.”',
+        ],
+      },
+      {
         id: 'flex-recipient-location',
         titulo: 'Divoox Flex: each recipient’s exact location',
         resumen:
@@ -12396,6 +12608,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-CAMIONETA: pedir una Camioneta (pasajero) y registrar camioneta, van o camión (conductor).
+  const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
+  const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
+  const camionetaConductor = CAMIONETA_PUBLICADA ? [cam.conductor] : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -12412,6 +12628,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...moto.pasajero,
           ...carro.pasajero,
+          ...camionetaPasajero,
+          idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...destinoPasajero,
           ...paraOtraPersona,
           espera,
@@ -12436,6 +12654,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           cancelacion.conductor,
           ...moto.conductor,
           ...carro.conductor,
+          ...camionetaConductor,
           ...destinoConductor,
           ...mapaSinSenal,
           ...tarifaConductor,

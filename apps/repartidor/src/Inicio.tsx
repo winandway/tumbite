@@ -137,6 +137,7 @@ import { PuntosPorMedir, porMedir } from './mediciones/PuntosPorMedir';
 import { MiLinea } from './grandes/MiLinea';
 import { AsiTeVen } from './grandes/AsiTeVen';
 import { CobrarEfectivo } from './grandes/CobrarEfectivo';
+import { RetiroPagoMovil } from './retiroPagoMovil/RetiroPagoMovil';
 import { AgentesCerca } from './grandes/AgentesCerca';
 import { Ganancias } from './grandes/Ganancias';
 import {
@@ -210,6 +211,7 @@ import {
   useSesion,
   useSondeo,
   useToqueAviso,
+  ofertaDelToque,
   useAvisosPrimerPlano,
   URL_SERVIDOR,
   capturasConCamara,
@@ -845,6 +847,9 @@ export function Inicio() {
   }
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
+  // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
+  const [abrirOficina, setAbrirOficina] = useState(0);
+  const [oficinaDisponible, setOficinaDisponible] = useState(false);
   // La billetera (saldo, recargas, retiros) dentro de Ganancias, en su pestaña.
   const verBilletera = () => {
     setPestanaGan('billetera');
@@ -957,6 +962,24 @@ export function Inicio() {
   const [chatDelAviso, setChatDelAviso] = useState(0);
   const alTocarAviso = useCallback(
     (d: Record<string, unknown>) => {
+      // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
+      // «Este viaje ya no está disponible» y por qué, en vez de abrir una pantalla vacía. Si sigue,
+      // la hoja de la oferta ya la muestra (el sondeo la trae).
+      const oferta = ofertaDelToque(d);
+      if (oferta) {
+        void api
+          .pedir<{ disponible: boolean; titulo?: string; cuerpo?: string }>(
+            'GET',
+            `/datos/conductor/ofertas/${encodeURIComponent(oferta.id)}/estado?tipo=${oferta.tipo}`,
+          )
+          .then((r) => {
+            if (r.disponible || !r.titulo) return;
+            if (Platform.OS === 'web') window.alert(`${r.titulo}\n\n${r.cuerpo ?? ''}`);
+            else Alert.alert(r.titulo, r.cuerpo ?? '');
+          })
+          .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
+        return;
+      }
       if (d.tipo === 'viaje' && d.mensaje === '1') {
         setVista('inicio');
         setChatDelAviso(Date.now());
@@ -2660,6 +2683,8 @@ export function Inicio() {
               idioma={idioma}
               cuenta={usuario?.id}
               alCambiar={() => void cargarPrepago()}
+              abrir={abrirOficina}
+              alDisponible={setOficinaDisponible}
             />
             {/* C-AGENTES-CERCA: los Agentes Divoox de su ciudad, con su WhatsApp. */}
             <AgentesCerca api={api} idioma={idioma} />
@@ -2870,6 +2895,23 @@ export function Inicio() {
               idioma={idioma}
               retirar={() => void retirar()}
               conectar={() => void banco()}
+              retiroGerente={
+                <RetiroPagoMovil
+                  api={api}
+                  idioma={idioma}
+                  cuenta={usuario?.id}
+                  alCambiar={() => void cargar()}
+                  alPreferirOficina={
+                    oficinaDisponible
+                      ? () => {
+                          // El cobro con clave está arriba, en esta misma pestaña: se abre y se sube.
+                          setAbrirOficina((n) => n + 1);
+                          scrollLienzo.current?.scrollTo({ y: 0, animated: true });
+                        }
+                      : undefined
+                  }
+                />
+              }
             />
           </>
         )}

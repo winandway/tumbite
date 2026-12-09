@@ -1,4 +1,5 @@
 import { bonoBienvenidaVigente } from '@tumbite/compartido';
+import { promoParaCamila } from '../promoCarreras';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import { turnoDatoSuelto } from './datoSuelto';
@@ -189,11 +190,11 @@ export function regaloDeBienvenidaHoy(ahora: Date = new Date()): string {
     : '- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.';
 }
 
-function instrucciones(idioma: IdiomaCamila, porCorreo = false) {
+function instrucciones(idioma: IdiomaCamila, porCorreo = false, promo = '') {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
 ${QUE_ES_DIVOOX}
-${regaloDeBienvenidaHoy()}
+${regaloDeBienvenidaHoy()}${promo ? `\n${promo}` : ''}
 
 Cómo hablas:
 ${porCorreo ? COMO_HABLA_POR_CORREO : `- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.\n${COMO_ESCRIBE_EN_CHAT}`}
@@ -470,10 +471,11 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // C-CAMILA-PAPEL: además, cada quien ve solo las herramientas de su papel.
   const herramientas = herramientasPara(c);
   const nivel = nivelDe(c.pregunta);
+  const promo = await promoParaCamila(c.db);
   for (let vuelta = 0; vuelta < LLAMADAS_POR_MENSAJE; vuelta++) {
     const r = await preguntarAlModelo(c.env, c.db, tope, {
       nivel,
-      sistema: instrucciones(c.idioma, c.porCorreo),
+      sistema: instrucciones(c.idioma, c.porCorreo, promo),
       turnos,
       herramientas,
     });

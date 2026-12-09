@@ -35,6 +35,8 @@ import { AnularVenta, CampoPin, Caja, CrearPin, textosCaja } from './Caja';
 import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
 import { RegistrarGerente } from './Registrar';
+import { VerificacionConductor } from './Verificacion';
+import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import './agente.css';
 
 /**
@@ -56,6 +58,8 @@ type Yo = {
   tasa: { tasa: number; fecha: string } | null;
   fondo: number;
   fondoBajo: boolean;
+  /** C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares (solo donde se paga en bolívares). */
+  fondoBs?: { disponible: number; bajo: boolean; enRevision: number } | null;
   deuda: number;
   pagadoHoy: number;
   vendidoHoy: number;
@@ -533,13 +537,21 @@ function Dentro({
     | 'inicio'
     | 'equipo'
     | 'registrar'
+    | 'verificar'
     | 'pagar'
     | 'vender'
     | 'promo'
     | 'historial'
     | 'caja'
+    | 'retiros'
     | 'ayuda'
   >('inicio');
+  // C-GERENTE-COMPLETA-VERIFICACION: el conductor cuya verificación está abierta.
+  const [verificando, setVerificando] = useState<string | null>(null);
+  const verificar = (id: string) => {
+    setVerificando(id);
+    setVista('verificar');
+  };
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
   const equipo = useEquipo();
   const te = enIdioma(TEXTOS_EQUIPO, idioma);
@@ -552,9 +564,13 @@ function Dentro({
     setRecibo(r);
     void recargar();
   };
+  // C-RETIRO-PAGO-MOVIL: los retiros que el Gerente paga por pago móvil (con su número si hay).
+  const retiros = useRetirosPorPagar();
+  const tr = enIdioma(TEXTOS_RETIROS, idioma);
   const pestanas = [
     ['inicio', t.inicio, House],
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
+    ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
     ['ayuda', t.ayuda, CircleHelp],
@@ -582,6 +598,12 @@ function Dentro({
           >
             <Icono size={18} aria-hidden="true" />
             {nombre}
+            {clave === 'retiros' && retiros.porPagar ? (
+              // El número va en una insignia: la palabra no se alarga ni pisa la pestaña de al lado.
+              <span className="agente-insignia" aria-label={tr.porPagarN(retiros.porPagar)}>
+                {retiros.porPagar}
+              </span>
+            ) : null}
           </button>
         ))}
       </nav>
@@ -607,13 +629,30 @@ function Dentro({
           equipo={equipo.vista}
         />
       ) : vista === 'equipo' ? (
-        <MiEquipo idioma={idioma} vista={equipo.vista} fallo={equipo.fallo} />
+        <MiEquipo
+          idioma={idioma}
+          vista={equipo.vista}
+          fallo={equipo.fallo}
+          alVerificar={equipo.vista?.zona ? verificar : undefined}
+        />
       ) : vista === 'registrar' && equipo.vista?.zona ? (
         <RegistrarGerente
           idioma={idioma}
           zona={equipo.vista.zona}
           alTerminar={() => void equipo.recargar()}
           alVolver={() => setVista('inicio')}
+          alCompletar={verificar}
+        />
+      ) : vista === 'verificar' && verificando && equipo.vista?.zona ? (
+        <VerificacionConductor
+          key={verificando}
+          idioma={idioma}
+          conductorId={verificando}
+          zona={equipo.vista.zona}
+          alVolver={() => {
+            void equipo.recargar();
+            setVista('equipo');
+          }}
         />
       ) : vista === 'promo' ? (
         <DarPromo
@@ -645,6 +684,8 @@ function Dentro({
         />
       ) : vista === 'historial' ? (
         <Historial t={t} idioma={idioma} dinero={dinero} alCambiar={() => void recargar()} />
+      ) : vista === 'retiros' ? (
+        <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
       ) : vista === 'caja' ? (
         <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
       ) : (
@@ -715,17 +756,38 @@ function Inicio({
         </button>
       </div>
       <div className="agente-tarjetas">
-        <div
-          className={`agente-tarjeta fondo${yo.fondoBajo ? ' bajo' : ''}`}
-          data-testid="agente-fondo"
-        >
-          <span>
-            <Wallet size={18} aria-hidden="true" />
-            {t.fondo}
-          </span>
-          <strong>{dinero(yo.fondo)}</strong>
-          {yo.fondoBajo ? <small>{sinFondo ? t.sinFondo : t.fondoBajo}</small> : null}
-        </div>
+        {yo.fondoBs ? (
+          <>
+            <div
+              className={`agente-tarjeta fondo${yo.fondoBs.bajo ? ' bajo' : ''}`}
+              data-testid="agente-fondo-bs"
+            >
+              <span>
+                <Wallet size={18} aria-hidden="true" />
+                {t.fondoBs}
+              </span>
+              <strong>{formatearMonto(yo.fondoBs.disponible, 'VES', idioma)}</strong>
+              {yo.fondoBs.bajo ? <small>{t.fondoBsBajo}</small> : null}
+            </div>
+            <div className="agente-tarjeta" data-testid="agente-saldo-vender">
+              <span>{t.saldoVender}</span>
+              <strong>{dinero(yo.fondo)}</strong>
+              <small>{t.saldoVenderAyuda}</small>
+            </div>
+          </>
+        ) : (
+          <div
+            className={`agente-tarjeta fondo${yo.fondoBajo ? ' bajo' : ''}`}
+            data-testid="agente-fondo"
+          >
+            <span>
+              <Wallet size={18} aria-hidden="true" />
+              {t.fondo}
+            </span>
+            <strong>{dinero(yo.fondo)}</strong>
+            {yo.fondoBajo ? <small>{sinFondo ? t.sinFondo : t.fondoBajo}</small> : null}
+          </div>
+        )}
         <div className="agente-tarjeta">
           <span>{t.deuda}</span>
           <strong>{dinero(yo.deuda)}</strong>

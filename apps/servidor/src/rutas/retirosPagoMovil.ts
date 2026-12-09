@@ -1,0 +1,176 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { nuevoId } from '../cripto';
+import type { Env } from '../env';
+import { guardarFoto } from '../fotoLimpia';
+import {
+  RETIRO_PAGO_MOVIL_MAXIMO,
+  anularRetiroPagoMovil,
+  revisarCapturaRetiro,
+  capturaDe,
+  estadoRetiroPagoMovil,
+  pagarRetiroPagoMovil,
+  pedirRetiroPagoMovil,
+  prefijoCaptura,
+  retiroDeZona,
+  retirosDeLaZona,
+  retirosParaElEquipo,
+} from '../retirosPagoMovil';
+import { enManoDelGerente } from '../cajaGerente';
+import { avisarFondoBsBajo } from '../fondoBsGerente';
+import { limiteIntentos } from '../seguridad';
+import { type Variables, base, exigir } from '../sesion';
+import { ErrorDatos, leerCuerpo } from '../validar';
+import { exigirAgente } from './agentes';
+import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+
+/**
+ * C-RETIRO-PAGO-MOVIL (7 dic 2026): las rutas del retiro que paga el Gerente de Zona.
+ * - `/repartidor/retiro-pago-movil`: el conductor mira, pide y ve la captura de lo pagado.
+ * - `/agent/withdrawals*`: «Retiros por pagar» del Gerente (sesión propia del agente, solo su zona).
+ * - `/admin/retiros-pago-movil*`: el equipo ve todos, con su captura, y anula uno por pagar.
+ */
+export const retirosPagoMovil = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+async function servirCaptura(env: Env, clave: string | null) {
+  const archivo = clave && env.BUCKET ? await env.BUCKET.get(clave) : null;
+  if (!archivo) throw new ErrorDatos('Eso ya no está disponible.', undefined, 404);
+  return new Response(archivo.body, {
+    headers: {
+      'content-type': archivo.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
+}
+
+// ───────────────────────────── El conductor ─────────────────────────────
+
+retirosPagoMovil.get('/repartidor/retiro-pago-movil', async (c) => {
+  const u = exigir(c, 'repartidor');
+  return c.json(await estadoRetiroPagoMovil(base(c), u.id));
+});
+
+retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000), async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      monto: z.number().int().min(1).max(RETIRO_PAGO_MOVIL_MAXIMO),
+      banco: z.string().trim().min(1).max(60),
+      cedula: z.string().trim().min(1).max(20),
+      telefono: z.string().trim().min(1).max(20),
+    }),
+  );
+  return c.json({ retiro: await pedirRetiroPagoMovil(base(c), u.id, d) }, 201);
+});
+
+retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
+  const u = exigir(c, 'repartidor');
+  return servirCaptura(c.env, await capturaDe(base(c), c.req.param('id'), { conductorId: u.id }));
+});
+
+// ───────────────────────────── El Gerente de Zona ─────────────────────────────
+
+retirosPagoMovil.get('/agent/withdrawals', async (c) => {
+  const a = await exigirAgente(c);
+  // C-CAJA-GERENTE: el dinero de Divoox que el Gerente tiene en la mano, a la vista en sus retiros.
+  return c.json({
+    ...(await retirosDeLaZona(base(c), a)),
+    caja: await enManoDelGerente(base(c), a.id),
+  });
+});
+
+/** La captura de la transferencia (obligatoria): privada, y solo vale para ESE retiro. */
+retirosPagoMovil.post('/agent/withdrawals/:id/proof', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const f = await retiroDeZona(base(c), a, c.req.param('id'));
+  if (f.estado !== 'pendiente')
+    throw new ErrorDatos('Ese retiro ya no está por pagar.', undefined, 409);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const clave = `${prefijoCaptura(f.id)}${nuevoId()}`;
+  await guardarFoto(c.env.BUCKET, clave, bytes, tipo, { cacheControl: 'private, no-store' });
+  return c.json({ captura: `foto:${clave}` }, 201);
+});
+
+retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      captura: z.string().trim().min(1).max(300),
+      referencia: z.string().trim().max(40).default(''),
+      // C-CAJA-GERENTE: lo que muestra la captura (centavos de bolívares, o de dólares sin tasa).
+      // Si no cuadra con lo que había que transferir, queda «en revisión» en su caja.
+      montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
+    }),
+  );
+  const retiro = await pagarRetiroPagoMovil(c.env, base(c), a, { id: c.req.param('id'), ...d });
+  // C-GERENTE-DOS-CAJAS: si su fondo en bolívares quedó bajo, el equipo lo ve. Nunca frena el pago.
+  await avisarFondoBsBajo(base(c), a.id).catch((e: unknown) =>
+    console.error('gerente: aviso de fondo bajo en bolívares', e),
+  );
+  return c.json({ retiro });
+});
+
+retirosPagoMovil.get('/agent/withdrawals/:id/proof', async (c) => {
+  const a = await exigirAgente(c);
+  return servirCaptura(c.env, await capturaDe(base(c), c.req.param('id'), { zonaId: a.zona_id }));
+});
+
+// ───────────────────────────── El equipo ─────────────────────────────
+
+retirosPagoMovil.get('/admin/retiros-pago-movil', async (c) => {
+  exigir(c, 'admin');
+  const estado = c.req.query('estado');
+  return c.json(
+    await retirosParaElEquipo(
+      base(c),
+      estado && ['pendiente', 'pagado', 'anulado'].includes(estado) ? estado : undefined,
+    ),
+  );
+});
+
+retirosPagoMovil.get('/admin/retiros-pago-movil/:id/captura', async (c) => {
+  exigir(c, 'admin');
+  return servirCaptura(c.env, await capturaDe(base(c), c.req.param('id')));
+});
+
+/** C-CAJA-GERENTE: el equipo revisa la captura de un retiro pagado que no cuadra. */
+retirosPagoMovil.post('/admin/retiros-pago-movil/:id/revision', async (c) => {
+  const u = exigir(c, 'admin');
+  const { resultado } = await leerCuerpo(c, z.object({ resultado: z.enum(['ok', 'no_coincide']) }));
+  const db = base(c);
+  await revisarCapturaRetiro(db, c.req.param('id'), resultado, u.id);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
+    )
+    .bind(u.id, 'retiro_pago_movil_revision', c.req.param('id'), JSON.stringify({ resultado }))
+    .run();
+  return c.json({ ok: true });
+});
+
+retirosPagoMovil.post('/admin/retiros-pago-movil/:id/anular', async (c) => {
+  const u = exigir(c, 'admin');
+  const { motivo } = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(5).max(200) }));
+  const db = base(c);
+  await anularRetiroPagoMovil(db, c.req.param('id'), motivo);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json) VALUES (?, ?, ?, ?)',
+    )
+    .bind(u.id, 'retiro_pago_movil_anular', c.req.param('id'), JSON.stringify({ motivo }))
+    .run();
+  return c.json(await retirosParaElEquipo(db));
+});

@@ -200,8 +200,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
-    expect(PRIVACIDAD.es.actualizado).toContain('7 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 7, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('8 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 8, 2026');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -379,8 +379,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 7 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 7, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 8 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 8, 2026');
   });
 });
 
@@ -505,5 +505,35 @@ describe('C-COMISION-10-13 · los términos para restaurantes', () => {
   it('la fecha de los términos para restaurantes es la del cambio', () => {
     expect(TERMINOS_RESTAURANTES.es.actualizado).toContain('7 de diciembre de 2026');
     expect(TERMINOS_RESTAURANTES.en.actualizado).toContain('December 7, 2026');
+  });
+});
+
+// C-CARGA (8 dic 2026, auditor de tiendas): la política nombra Carga y mudanzas (vehículo y ayudantes)
+// y cuenta qué se guarda al tocar «Avísame cuando llegue», en los dos idiomas.
+describe('C-CARGA · la política cuenta Carga y los avisos', () => {
+  it('en español y en inglés', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toContain('Carga y mudanzas');
+    expect(es).toContain('cuántos ayudantes pediste');
+    expect(es).toContain('«Avísame cuando llegue»');
+    expect(en).toContain('Cargo and moving');
+    expect(en).toContain('how many helpers you requested');
+    expect(en).toContain('“Notify me when it arrives”');
+  });
+});
+
+describe('C-RETIRO-PAGO-MOVIL · la política cuenta el retiro con el Gerente', () => {
+  it('lo nombra en los dos idiomas, con lo que ve el Gerente y su borrado', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /Retiros por pago móvil con tu Gerente de Zona.*cédula o RIF del titular.*captura del comprobante.*Cuando borras tu cuenta se borran/,
+    );
+    expect(en).toMatch(
+      /Mobile payment withdrawals with your Zone Manager.*account holder’s ID number.*screenshot of the payment receipt.*When you delete your account/,
+    );
+    expect(es).toMatch(/foto de tu vehículo muestre de verdad un vehículo/);
+    expect(en).toMatch(/photo of your vehicle really shows a vehicle/);
   });
 });

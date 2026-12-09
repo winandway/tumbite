@@ -8,7 +8,10 @@ export const ID_VIAJE = /^[\w-]{8,64}$/;
 
 export function rutaDelViaje(d: Record<string, unknown>) {
   if (d.tipo !== 'viaje' || typeof d.viajeId !== 'string' || !ID_VIAJE.test(d.viajeId)) return null;
-  const servicio = d.servicio === 'carro' || d.servicio === 'envios' ? d.servicio : 'moto';
+  const servicio =
+    d.servicio === 'carro' || d.servicio === 'envios' || d.servicio === 'carga'
+      ? d.servicio
+      : 'moto';
   // C-CHAT-VIAJE-LLEGA: un aviso de mensaje abre el viaje con el chat abierto. Lleva la hora del toque
   // (no un «1» fijo): si el pasajero cerró el chat y toca otro aviso, el valor cambia y el chat se
   // vuelve a abrir, como en Driver.

@@ -4,6 +4,8 @@ import moto from '../../assets/servicios/moto.webp';
 import carro from '../../assets/servicios/carro.webp';
 import envios from '../../assets/servicios/envios.webp';
 import flex from '../../assets/servicios/flex.webp';
+// C-CARGA: «Carga y mudanzas» lleva el camión de mudanza del cliente (copia byte a byte).
+import carga from '../../assets/carga/carga-mudanza.png';
 
 /**
  * C-ICONOS-SERVICIO (Richard, 18 nov 2026; todos los países): cada servicio de Driver lleva el MISMO
@@ -16,6 +18,7 @@ export const DIBUJOS_SERVICIO: ReadonlyMap<string, number> = new Map([
   ['carro', carro],
   ['envios', envios],
   ['flex', flex],
+  ['carga', carga],
 ]);
 
 export function IconoServicio({ id, tamano = 36 }: { id: string; tamano?: number }) {

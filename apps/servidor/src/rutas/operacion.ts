@@ -1,5 +1,6 @@
 import { comisionDelComercio } from '../comisionComercio';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
+import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
 import { TAREA_AVISO_VERSION } from './versionesApp';
 import { insistirPanicos } from '../panicoZona';
@@ -78,6 +79,7 @@ import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
 import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
+import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
 import {
@@ -168,6 +170,7 @@ import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
+import { recortarRegaloBienvenida } from '../promoCarreras';
 import { regalosCampanaAtrasados } from '../cuposCampana';
 import { pasarEsperasPedidas } from '../esperaPedida';
 import { activacionesPedidas } from '../zonaActivacion';
@@ -243,7 +246,7 @@ import {
 
 export const operacion = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-const SEGUNDOS_OFERTA = 45;
+const SEGUNDOS_OFERTA = SEGUNDOS_OFERTA_COMIDA;
 /** C-REOFERTA-UNICO: segundos después de terminar su oferta antes de volver a ofrecérsela. */
 const RESPIRO_REOFERTA = 60;
 /** Probabilidad de pedir la selfie de control en cada conexión (como la identidad continua de los grandes). */
@@ -2343,12 +2346,19 @@ async function agrupablesPara(db: D1Database, pedidoId: string): Promise<Libre[]
 }
 
 export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> {
-  await db
+  const { results: vencieron } = await db
     .prepare(
-      `UPDATE ofertas SET estado = 'vencida' WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?)`,
+      `UPDATE ofertas SET estado = 'vencida' WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?) RETURNING repartidor_id`,
     )
     .bind(`-${SEGUNDOS_OFERTA} seconds`)
-    .run();
+    .all<{ repartidor_id: string }>();
+  // C-OFERTAS-SIN-RESPUESTA: la misma regla con los pedidos de comida.
+  if (vencieron.length)
+    await desconectarSinRespuesta(
+      env,
+      db,
+      vencieron.map((v) => v.repartidor_id),
+    ).catch((e: unknown) => console.error('sin respuesta: desconectar (comida)', String(e)));
   const { results: pendientes } = await db
     .prepare(
       `SELECT p.id, p.zona_id, p.pago_repartidor, p.moneda, p.estado, p.aceptado_en, p.tiempo_prep_min, r.lat, r.lng, r.geohash,
@@ -2615,6 +2625,8 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
             i,
             formatearMonto(Number(p.pago_repartidor ?? 0) + bono, String(p.moneda ?? 'USD'), i),
             km.toFixed(1),
+            String(p.id),
+            SEGUNDOS_OFERTA,
           ),
         );
       }
@@ -3748,6 +3760,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await activadosSinWhatsapp(env, db);
     },
   },
+  // C-CUENTAS-TRABADAS: el canario de cada hora. Guarda quién puede trabajar y no trabaja de verdad
+  // (con el motivo y desde cuándo), cierra lo resuelto y avisa de lo nuevo: una alerta por conductor
+  // y día. Escribe solo lo que cambió.
+  {
+    nombre: 'cuentas_trabadas',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 200,
+    correr: async (env, db) => {
+      const { revisarCuentasTrabadas } = await import('../cuentasTrabadas');
+      return revisarCuentasTrabadas(env, db);
+    },
+  },
   // C-SIN-CIUDAD-NO-EXISTE: le da su ciudad, UNA vez por base y de a 25 por hora, a cada cuenta que
   // quedó sin ella y cuya ciudad ya se sabe (su lugar, su restaurante, su dueño o su otra cuenta).
   {
@@ -3807,6 +3832,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 125,
     correr: async (env, db) => {
       await bienvenidasPendientesConCiudad(env, db);
+    },
+  },
+  // C-REGALO-VIEJO-VENCE: el regalo de bienvenida sin usar no pasa de su fecha de fin.
+  {
+    nombre: 'regalo_viejo_vence',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 400,
+    correr: async (_env, db) => {
+      await recortarRegaloBienvenida(db);
     },
   },
   // C-REGALO-TODAS: con la regla encendida, los 5 USD a las cuentas reales que faltan (de a 25).

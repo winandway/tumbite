@@ -5,7 +5,11 @@ import {
   CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  CARROCERIAS_PASAJEROS,
   ayudaSeguroPais,
+  esCarroceria,
+  etiquetaCarroceria,
+  plazasPorDefecto,
   enIdioma,
   errorCasilla,
   nombrePapelPais,
@@ -90,8 +94,10 @@ type ServicioConductor = {
   requisitosFaltantes: string[];
 };
 
-/** Plazas de un carro (sin contar al conductor): 4 normal; 6 o más también recibe Carro XL. */
+/** Plazas de un carro (sin contar al conductor): 4 normal; 6 o más también recibe Camioneta. */
 export const PLAZAS_CARRO = [4, 6] as const;
+/** C-CAMIONETA: una camioneta de pasajeros o una van elige de 4 a 8 plazas. */
+export const PLAZAS_GRANDES = [4, 5, 6, 7, 8] as const;
 const PLAZAS_XL = 6;
 
 /** Textos comunes a Moto y Carro. */
@@ -108,6 +114,7 @@ const COMUN = {
     placa: 'Placa',
     estadoPlaca: 'Estado de la placa (dos letras)',
     plazas: 'Plazas para pasajeros',
+    tipoCarro: 'Tipo de vehículo',
     cajon: 'Mi moto tiene cajón o baúl (llevo paquetes medianos, hasta 15 kg)',
     papelesTuyos: 'Tus papeles',
     subir: 'Subir',
@@ -139,6 +146,7 @@ const COMUN = {
     placa: 'License plate',
     estadoPlaca: 'Plate state (two letters)',
     plazas: 'Passenger seats',
+    tipoCarro: 'Vehicle type',
     cajon: 'My motorcycle has a delivery box (I carry medium packages, up to 15 kg / 33 lb)',
     papelesTuyos: 'Your documents',
     subir: 'Upload',
@@ -315,7 +323,7 @@ export const POR_SERVICIO = {
         vehiculo_incompatible: 'Elige tu carro aprobado como vehículo activo.',
         habilitado: 'Todo listo.',
       } as Record<string, string>,
-      xl: 'Tu carro tiene 6 plazas o más: también recibes viajes de Carro XL.',
+      xl: 'Tu carro tiene 6 plazas o más: también recibes viajes de Camioneta.',
       // C-CARRO-CATEGORIAS (14 nov 2026): la categoría del carro y los viajes de categorías menores.
       categorias: {
         estandar: 'Tu carro recibe viajes de Carro.',
@@ -376,7 +384,7 @@ export const POR_SERVICIO = {
         vehiculo_incompatible: 'Choose your approved car as your active vehicle.',
         habilitado: 'All set.',
       } as Record<string, string>,
-      xl: 'Your car has 6 or more seats: you also get Car XL rides.',
+      xl: 'Your car has 6 or more seats: you also get SUV rides.',
       // C-CARRO-CATEGORIAS (Nov 14, 2026): the car's category and lower-category rides.
       categorias: {
         estandar: 'Your car gets Car rides.',
@@ -449,6 +457,8 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
       placa: '',
       placaEstado: '',
       plazas: '4',
+      // C-CAMIONETA: auto, camioneta de pasajeros o van (la carga se registra en «Agrega tu vehículo»).
+      carroceria: 'auto',
       // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
       cajon: 'no',
     },
@@ -558,7 +568,12 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
         color: v.color.trim(),
         placa: v.placa.trim(),
         placaEstado: v.placaEstado.trim(),
-        ...(servicio === 'carro' ? { plazas: Number(v.plazas) || 4 } : {}),
+        ...(servicio === 'carro'
+          ? {
+              plazas: Number(v.plazas) || 4,
+              carroceria: esCarroceria(v.carroceria) ? v.carroceria : 'auto',
+            }
+          : {}),
         ...(servicio === 'moto' ? { conCajon: v.cajon === 'si' } : {}),
       });
       // Solo se borra lo escrito cuando el servidor confirmó que el vehículo quedó guardado.
@@ -769,10 +784,48 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
               ? casilla('placaEstado', tc.estadoPlaca)
               : null}
             {servicio === 'carro' ? (
+              <View testID="carro-carroceria">
+                <Text style={{ color: '#666B73', fontSize: 12 }}>{tc.tipoCarro}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                  {CARROCERIAS_PASAJEROS.map((c) => {
+                    const elegida = (b.valores.carroceria || 'auto') === c;
+                    return (
+                      <Pressable
+                        key={c}
+                        testID={`carro-carroceria-${c}`}
+                        onPress={() => {
+                          b.cambiar('carroceria', c);
+                          b.cambiar('plazas', String(plazasPorDefecto(c)));
+                        }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: elegida }}
+                        accessibilityLabel={etiquetaCarroceria(c, idioma === 'en' ? 'en' : 'es')}
+                        style={{
+                          borderWidth: 1,
+                          borderColor: elegida ? C.secundario : '#C9CDD3',
+                          backgroundColor: elegida ? C.secundario : 'transparent',
+                          borderRadius: 999,
+                          paddingHorizontal: 14,
+                          paddingVertical: 8,
+                        }}
+                      >
+                        <Text style={{ fontWeight: '700', color: elegida ? '#fff' : C.secundario }}>
+                          {etiquetaCarroceria(c, idioma === 'en' ? 'en' : 'es')}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+            {servicio === 'carro' ? (
               <View>
                 <Text style={{ color: '#666B73', fontSize: 12 }}>{tc.plazas}</Text>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                  {PLAZAS_CARRO.map((n) => {
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                  {((b.valores.carroceria || 'auto') === 'auto'
+                    ? PLAZAS_CARRO
+                    : PLAZAS_GRANDES
+                  ).map((n) => {
                     const elegido = b.valores.plazas === String(n);
                     return (
                       <Pressable

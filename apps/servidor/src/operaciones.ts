@@ -8,6 +8,10 @@ import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
 import {
   CONFIANZA,
   PLAZAS_XL,
+  CARROCERIAS,
+  CARROCERIAS_PASAJEROS,
+  VEHICULOS_CARGA,
+  rangoCargaDeCarroceria,
   type TamanoPaquete,
   acercaAlDestino,
   elegirConRegreso,
@@ -25,6 +29,7 @@ import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
+import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 
 /**
@@ -70,10 +75,22 @@ export function puedeRecibirOferta(op: string, conductor: string): string {
      AND NOT (v.estado IN ('vencida', 'ofrecida') AND v.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
               AND v.intentos < ${OFERTAS_POR_CONDUCTOR}))`;
 }
+/**
+ * C-CARGA: el tamaño de carga de una carrocería o de un vehículo de Carga pedido, en SQL (0 = no hace
+ * Carga). Sale de RANGO_CARGA y rangoCargaDeCarroceria: una sola fuente.
+ */
+export function sqlRangoCarga(expr: string): string {
+  const casos = [...CARROCERIAS, ...VEHICULOS_CARGA]
+    .filter((c, i, a) => a.indexOf(c) === i && rangoCargaDeCarroceria(c) > 0)
+    .map((c) => `WHEN '${c}' THEN ${rangoCargaDeCarroceria(c)}`)
+    .join(' ');
+  return `(CASE ${expr} ${casos} ELSE 0 END)`;
+}
 /** El servicio del catálogo en la capa financiera (C-FIN-POLITICAS). */
 const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
   ['moto', 'ride'],
   ['carro', 'car'],
+  ['carga', 'car'],
 ]);
 /** Cuánto busca conductor un viaje antes de cerrarse como «sin conductor» (M2). */
 export const MINUTOS_SIN_CONDUCTOR = 10;
@@ -251,6 +268,10 @@ export async function candidatosParaOperacion(
           -- C-CARRO-XL: un viaje XL solo va a un carro de 6 plazas o más.
           AND (COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'estandar') <> 'xl'
                OR (SELECT h.plazas FROM vehiculos h WHERE h.id = e.vehiculo_id) >= ?)
+          -- C-CAMIONETA: un viaje de pasajeros (Carro) nunca va a un vehículo de carga (pick-up o camión).
+          AND (e.servicio_id <> 'carro' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND COALESCE(h.carroceria, 'auto') IN (${CARROCERIAS_PASAJEROS.map((x) => `'${x}'`).join(', ')})))
           -- C-CARRO-CATEGORIAS: un viaje Comfort o Premium solo va a un carro de esa categoría o de una
           -- mejor; un carro mejor recibe los viajes de abajo solo si su conductor no lo apagó.
           AND (e.servicio_id <> 'carro' OR EXISTS (
@@ -259,6 +280,14 @@ export async function candidatosParaOperacion(
                  WHERE h.id = e.vehiculo_id
                    AND ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) = p.pedido
                      OR ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) > p.pedido
+                         AND h.acepta_menores = 1))))
+          -- C-CARGA: un pedido de Carga va a un vehículo de carga del tamaño pedido; uno más grande
+          -- también, si su conductor no lo apagó. Nunca a uno más chico ni a un auto de pasajeros.
+          AND (e.servicio_id <> 'carga' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND ${sqlRangoCarga('h.carroceria')} > 0
+                   AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
+                     OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                          AND h.acepta_menores = 1))))`,
     )
     .bind(
@@ -269,6 +298,8 @@ export async function candidatosParaOperacion(
       op.id,
       op.id,
       PLAZAS_XL,
+      op.id,
+      op.id,
       op.id,
     )
     .all<{
@@ -590,6 +621,8 @@ export async function turnoDeConfianza(
       ...avisoClienteFijo(i, nombre),
       sonido: 'oferta.wav',
       oferta: true,
+      // C-OFERTA-NO-DISPONIBLE: pasado su minuto, el aviso ya no se entrega.
+      vigenciaSegundos: CONFIANZA.segundosOfertaExclusiva,
       datos: { tipo: 'oferta_operacion', operacionId: op.id, clienteFijo: '1' },
     })).catch((x: unknown) => console.error('confianza: aviso al conductor', x));
   }
@@ -624,11 +657,12 @@ export function avisoOfertaOperacion(
   ganancia: number,
   moneda: string,
   km: number,
+  operacionId = '',
 ) {
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
   const distancia = Number.isFinite(km) ? km.toFixed(1) : null;
-  const envio = servicio === 'envios';
+  const envio = servicio === 'envios' || servicio === 'carga';
   return {
     titulo: en
       ? `${envio ? 'New delivery' : 'New ride'}: ${pago}`
@@ -638,7 +672,12 @@ export function avisoOfertaOperacion(
       : `${distancia ? `A ${distancia} km de ti. ` : ''}Tienes ${SEGUNDOS_OFERTA_OPERACION} segundos para aceptarlo en la app.`,
     sonido: 'oferta.wav',
     oferta: true,
-    datos: { tipo: 'oferta_operacion' },
+    // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): el aviso lleva su viaje, para que la campana y el
+    // toque digan si sigue disponible, y dura lo que la oferta: si llega tarde, no se entrega.
+    vigenciaSegundos: SEGUNDOS_OFERTA_OPERACION,
+    datos: (operacionId
+      ? { tipo: 'oferta_operacion', operacionId }
+      : { tipo: 'oferta_operacion' }) as Record<string, string>,
   };
 }
 
@@ -647,11 +686,19 @@ export async function repartirOperaciones(
   db: D1Database,
   hacer: typeof fetch = fetch,
 ) {
-  await db
+  const { results: vencieron } = await db
     .prepare(
-      "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now') WHERE estado = 'ofrecida' AND expira_en <= datetime('now')",
+      "UPDATE ofertas_operacion SET estado = 'vencida', respondida_en = datetime('now') WHERE estado = 'ofrecida' AND expira_en <= datetime('now') RETURNING conductor_id",
     )
-    .run();
+    .all<{ conductor_id: string }>();
+  // C-OFERTAS-SIN-RESPUESTA: con 3 ofertas seguidas vencidas sin respuesta, desconectado y avisado
+  // (su app no suena o no está mirando). Nunca frena el reparto.
+  if (vencieron.length)
+    await desconectarSinRespuesta(
+      env,
+      db,
+      vencieron.map((v) => v.conductor_id),
+    ).catch((e: unknown) => console.error('sin respuesta: desconectar', String(e)));
   // C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard): la falta de ubicación NUNCA quita un viaje
   // aceptado (antes, a los 5 minutos, volvía a «buscando»). Solo cambia de conductor si él lo suelta o
   // si el pasajero cancela o pide otro. A los 3 minutos sin ubicación, UN aviso informativo al
@@ -968,6 +1015,7 @@ export async function repartirOperaciones(
           Math.max(0, ganancia),
           op.moneda ?? 'USD',
           elegido.km,
+          op.id,
         ),
       ).catch((x: unknown) => console.error('operaciones: aviso de la oferta', x));
   }

@@ -1,3 +1,10 @@
+import { contarViajePromo } from '../promoCarreras';
+import {
+  SEGUNDOS_OFERTA_COMIDA,
+  leerEstadoOfertaOperacion,
+  leerEstadoOfertaPedido,
+  textoNoDisponible,
+} from '../ofertaNoDisponible';
 import { revisarSaldoBajo } from '../saldoBajo';
 import { guardarError } from '../errores';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
@@ -51,10 +58,13 @@ import {
   primerNombre,
   puedeRecibirOferta,
   repartirOperaciones,
+  SEGUNDOS_OFERTA_OPERACION,
 } from '../operaciones';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import {
   RADIO_DESTINO_VIAJE_M,
   RADIO_LLEGADA_M,
+  RADIO_INICIO_SIN_CODIGO_M,
   llego,
   metrosEntre,
   radioConPrecision,
@@ -274,6 +284,30 @@ viajes.get('/conductor/cancelaciones', async (c) => {
   });
 });
 
+/**
+ * C-OFERTA-NO-DISPONIBLE (8 dic 2026, todos los países): al tocar el aviso de una oferta, Driver
+ * pregunta si sigue. Si no, dice «Este viaje ya no está disponible» y por qué, en vez de abrir una
+ * pantalla vacía. Una lectura; nada se escribe.
+ */
+viajes.get('/conductor/ofertas/:id/estado', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const id = c.req.param('id').slice(0, 80);
+  const comida = c.req.query('tipo') === 'oferta_pedido';
+  const estado = comida
+    ? await leerEstadoOfertaPedido(base(c), u.id, id)
+    : await leerEstadoOfertaOperacion(base(c), u.id, id);
+  if (estado.disponible) return c.json(estado);
+  const texto = textoNoDisponible(
+    estado.motivo,
+    idiomaDeLaPeticion((n) => c.req.header(n)),
+    {
+      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : SEGUNDOS_OFERTA_OPERACION,
+      comida,
+    },
+  );
+  return c.json({ ...estado, ...texto });
+});
+
 viajes.get('/conductor/operaciones/ofertas', async (c) => {
   const u = exigir(c, 'repartidor');
   // C-REOFERTA-VENCIDA: sin reloj (o entre vuelta y vuelta), el sondeo del conductor también mueve
@@ -286,7 +320,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
-              v.categoria, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
+              v.categoria, v.ayudantes, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
               v.rutina_id, d.lat AS yo_lat, d.lng AS yo_lng, q.total, v.ref_tasa, v.ref_fecha,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               json_extract(q.desglose_json, '$.idaVuelta') AS ida_vuelta,
@@ -389,6 +423,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-CARRO-CATEGORIAS, C-CARRO-DINAMICA y C-VIAJE-PARADAS: la oferta dice la categoría del
         // viaje, si lleva tarifa dinámica (ya incluida en lo que gana) y por dónde para.
         categoria: String(f.categoria ?? 'estandar'),
+        // C-CARGA: en Carga, la categoría es el vehículo pedido; y cuántos ayudantes lleva.
+        ayudantes: Number(f.ayudantes ?? 0),
         multiplicadorPb: Number(f.multiplicador_pb ?? 10_000),
         // C-PRECIO-ZONA: el viaje va con el precio fijo de la zona (ya es lo que gana) y si es de ida
         // y vuelta (la vuelta es la parada y termina donde empezó).
@@ -434,7 +470,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .prepare(
       `SELECT o.id, o.servicio_id, o.version, v.estado, v.origen_direccion, v.destino_direccion,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
-              v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, q.multiplicador_pb,
+              v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, v.ayudantes, q.multiplicador_pb,
               json_extract(q.tarifa_json, '$.esperaParadaGratisS') AS espera_parada_gratis_s,
               CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
@@ -750,6 +786,34 @@ export function decidirFinViaje(
   return { ...base, fuera: 'app_sin_confirmacion' };
 }
 
+/** Cómo empezó el viaje respecto de la recogida (C-INICIO-FUERA-DEL-PUNTO). */
+export type InicioViaje = { distanciaM: number | null; fuera: 'con_codigo' | 'sin_codigo' | null };
+
+export const LEJOS_PARA_INICIAR =
+  'Estás lejos del punto de recogida. Vuelve a donde te espera tu pasajero para iniciar el viaje.';
+
+/**
+ * C-INICIO-FUERA-DEL-PUNTO (8 dic 2026, viaje de Kriss Keiner en Guayana): «Llegué» ya probó que el
+ * conductor estuvo en la recogida. Si el pasajero sale a buscarlo (una universidad o un conjunto que
+ * no deja entrar), el viaje no puede quedar trabado. Dentro del radio empieza normal. Fuera: con el
+ * código del pasajero (que solo tiene él) empieza a cualquier distancia; sin código, hasta 1 km o sin
+ * una lectura reciente (una lectura vieja no prueba nada). En los dos casos queda marcado para
+ * revisión. Solo un viaje sin código a más de 1 km recibe 409, con un mensaje que dice qué hacer.
+ */
+export function decidirInicioViaje(
+  yo: { lat: number; lng: number; precision_m: number | null } | null | undefined,
+  origen: { lat: number; lng: number },
+  conCodigo: boolean,
+): InicioViaje {
+  const distanciaM = yo ? metrosEntre(yo, origen) : null;
+  if (yo && distanciaM != null && distanciaM <= radioConPrecision(RADIO_LLEGADA_M, yo.precision_m))
+    return { distanciaM, fuera: null };
+  if (conCodigo) return { distanciaM, fuera: 'con_codigo' };
+  if (distanciaM == null || distanciaM <= RADIO_INICIO_SIN_CODIGO_M)
+    return { distanciaM, fuera: 'sin_codigo' };
+  throw new ErrorDatos(LEJOS_PARA_INICIAR, undefined, 409);
+}
+
 const DETALLE_FIN_FUERA = new Map<MotivoFinFuera, string>([
   ['pasajero_bajo_antes', 'El conductor confirmó que el pasajero se bajó antes del destino'],
   ['ubicacion_vieja', 'Terminado sin una ubicación reciente del conductor'],
@@ -815,10 +879,7 @@ viajes.post(
         .first<{ lat: number; lng: number; precision_m: number | null }>();
     // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, viaje 7F6C43 de Guayana): «no se presentó» también exige
     // estar en el punto de recogida, como Uber; antes se marcaba a 1,4 km y al pasajero se le cobraba.
-    if (
-      (nombre === 'llegue' || nombre === 'iniciar' || nombre === 'no-se-presento') &&
-      op.estado === paso.desde
-    ) {
+    if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
       const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
       if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
@@ -828,6 +889,15 @@ viajes.post(
           409,
         );
     }
+    // C-INICIO-FUERA-DEL-PUNTO: «Iniciar» lejos de la recogida se acepta con el código del pasajero
+    // (se valida abajo) o, sin código, hasta 1 km; queda marcado para revisión.
+    let inicioViaje: InicioViaje | null = null;
+    if (nombre === 'iniciar' && op.estado === paso.desde && op.origen_lat != null)
+      inicioViaje = decidirInicioViaje(
+        await ubicacionFresca(),
+        { lat: op.origen_lat, lng: op.origen_lng },
+        Boolean(op.pin_requerido),
+      );
     let finViaje: FinViaje | null = null;
     if (
       nombre === 'terminar' &&
@@ -970,6 +1040,17 @@ viajes.post(
       await avisarContactos(c, id).catch((e: unknown) =>
         console.error('viajes: aviso a contactos de confianza', e),
       );
+    if (nombre === 'iniciar' && inicioViaje?.fuera)
+      await alerta(db, {
+        tipo: 'inicio_fuera_recogida',
+        operacionId: id,
+        conductorId: u.id,
+        detalle: `Viaje iniciado lejos de la recogida ${
+          inicioViaje.fuera === 'con_codigo' ? 'con el código del pasajero' : 'sin código'
+        }${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}.`,
+      }).catch((e: unknown) =>
+        console.error('viajes: alerta de inicio fuera de la recogida', id, e),
+      );
     if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
       const totalFinal = await cerrarCuentaViaje(c, id, u.id);
@@ -1047,6 +1128,8 @@ viajes.post(
       // C-SALDO-FIDELIDAD: el viaje real cuenta para el regalo por viajes de su ciudad (si está
       // encendido; nace apagado). Nunca frena el cierre.
       await contarViajeFidelidad(c.env, db, { operacionId: id, conductorId: u.id });
+      // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
+      await contarViajePromo(c.env, db, { operacionId: id, conductorId: u.id });
       // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.

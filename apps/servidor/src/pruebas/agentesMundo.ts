@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { hashClave } from '../cripto';
+import { FOTO_PRUEBA } from './ayuda';
 import { nombrarGerente } from '../gerentesZona';
 import { EL_VIGIA, abrirComida, escenarioVe } from './comidaVe';
 
@@ -64,7 +65,8 @@ export async function mundo() {
       zonaId,
       direccion: 'Local 1',
     });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    // C-GERENTE-CON-PANEL: su panel ya nació al nombrarlo; aquí se completa dónde atiende.
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const correo = (
       await DB.prepare('SELECT correo FROM agentes WHERE id = ?')
         .bind(r.datos.agente.id)
@@ -135,8 +137,24 @@ export async function mundo() {
       : cuerpo;
   const como = (cookie: string, metodo: string, ruta: string, cuerpo?: unknown) =>
     e.m.llamar(metodo, `/datos/agent/${ruta}`, conPin(ruta, cuerpo), undefined, { cookie });
-  const fondo = (id: string, monto: number, comprobante = `TRF-${Math.random()}`) =>
-    admin('POST', `agentes/${id}/libro`, { concepto: 'fondo', monto, comprobante });
+  // C-CAJA-GERENTE: cada envío de Divoox lleva su captura; el ayudante la sube primero.
+  const capturaFondo = async (id: string) => {
+    const res = await e.m.crudo(`/datos/admin/agentes/${id}/captura`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${e.admin.token}`, 'content-type': 'image/webp' },
+      body: FOTO_PRUEBA as BodyInit,
+    });
+    return ((await res.json().catch(() => ({}))) as { captura?: string }).captura;
+  };
+  const fondo = async (id: string, monto: number, comprobante = `TRF-${Math.random()}`) => {
+    const captura = await capturaFondo(id);
+    return admin('POST', `agentes/${id}/libro`, {
+      concepto: 'fondo',
+      monto,
+      comprobante,
+      ...(captura ? { captura } : {}),
+    });
+  };
   const pedir = (token: string, monto: number) =>
     e.m.llamar('POST', '/datos/repartidor/cobro-efectivo', { monto }, token);
   const mio = (token: string) =>
@@ -153,6 +171,7 @@ export async function mundo() {
     sesionCelular,
     como,
     fondo,
+    capturaFondo,
     pedir,
     mio,
     galleta,

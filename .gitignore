@@ -6,6 +6,7 @@ web-build/
 out-deploy/
 .dist-worker/
 coverage/
+.vitest/
 playwright-report/
 test-results/
 *.tsbuildinfo
@@ -52,6 +53,7 @@ registros/
 # APK de pruebas compilados en esta computadora (pesan ~100 MB; no van a GitHub)
 /apks-pruebas/
 .claude/worktrees/
+.worktrees/
 
 # Fotos de marketing que no se publican (descartada por Richard / banner por corregir)
 identidad-divoox/fotos-marketing/Entrega Divoox en restaurante moderno.png

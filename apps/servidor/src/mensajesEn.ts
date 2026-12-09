@@ -4,6 +4,7 @@ import { MENSAJES_EN_CLASIFICAR } from './mensajesEnClasificar';
 import { MENSAJES_EN_REGALOS } from './mensajesEnRegalos';
 import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
+import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
@@ -18,6 +19,28 @@ import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-CIUDADES-MUNICIPIOS
+  [
+    'El catálogo de ciudades es de toda la empresa: lo cambia alguien con alcance total.',
+    'The city catalog belongs to the whole company: only someone with full scope can change it.',
+  ],
+  ['El archivo no trae ninguna ciudad.', 'The file has no cities.'],
+  ['Esa ciudad ya no está en el catálogo.', 'That city is no longer in the catalog.'],
+  [
+    'Ya hay otra ciudad con ese nombre en ese municipio.',
+    'There is already another city with that name in that municipality.',
+  ],
+  ['Esta tabla es del Gerente de Zona.', 'This table is for the Zone Manager.'],
+  ['No es una ciudad (faltan sus datos).', 'This is not a city (its details are missing).'],
+  ['Falta el estado.', 'The state is missing.'],
+  ['Falta la ciudad.', 'The city is missing.'],
+  ['Falta el municipio.', 'The municipality is missing.'],
+  [
+    'Los habitantes estimados tienen que ser un número entero.',
+    'The estimated population must be a whole number.',
+  ],
+  ['La prioridad va del 1 al 3.', 'Priority goes from 1 to 3.'],
+  ['El archivo tiene que ser una lista de ciudades.', 'The file must be a list of cities.'],
   // C-AVISO-ACTUALIZAR
   ['Esa app no existe.', 'That app does not exist.'],
   [
@@ -310,6 +333,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_LINEAS,
   ...MENSAJES_EN_CLASIFICAR,
   ...MENSAJES_EN_AGENTES,
+  ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_BANNERS,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
@@ -383,6 +407,12 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Primero marca que llegaste a la parada.', 'First mark that you arrived at the stop.'],
   ['Esa parada ya se hizo. Toca «Seguir».', 'That stop is already done. Tap “Continue.”'],
   ['Solo un carro puede ser Comfort o Premium.', 'Only a car can be Comfort or Premium.'],
+  // C-CAMIONETA: corregir la carrocería de un vehículo que no es carro.
+  ['Solo un carro tiene carrocería.', 'Only a car has a body type.'],
+  [
+    'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
+    'A crew-cab pickup has at least 3 passenger seats. If it has 2 doors, choose “Single-cab pickup”.',
+  ],
   [
     'Te falta una parada. Si tu pasajero ya no va a parar, toca «Saltar parada».',
     'You still have a stop to make. If your rider no longer wants to stop, tap “Skip stop.”',
@@ -1749,7 +1779,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Un envío va solo de ida.', 'A delivery is one-way only.'],
   ['Ese número ya está en tus contactos.', 'That number is already in your contacts.'],
   ['Ese aviso ya no está abierto.', 'That alert is no longer open.'],
-  ['Carro XL todavía no está disponible en tu ciudad.', 'Car XL isn’t available in your city yet.'],
+  ['Camioneta todavía no está disponible en tu ciudad.', 'SUV isn’t available in your city yet.'],
   [
     'Cuéntanos qué envías y quién lo recibe.',
     'Tell us what you’re sending and who’s receiving it.',
@@ -2105,6 +2135,23 @@ export const MENSAJES_EN = new Map<string, string>([
     'This vehicle is already under review or approved, so it can’t be edited.',
   ],
   ['Este vehículo no acepta documentos nuevos.', 'This vehicle can’t take new documents.'],
+  // C-FOTO-ES-VEHICULO
+  [
+    'Esa foto parece una captura o la foto de una pantalla. Tómale la foto a tu vehículo de verdad, con la cámara.',
+    'That photo looks like a screenshot or a picture of a screen. Take the photo of your actual vehicle with the camera.',
+  ],
+  [
+    'Esa foto no parece el interior de tu vehículo. Abre la puerta y toma los asientos y el tablero.',
+    'That photo doesn’t look like the inside of your vehicle. Open the door and take the seats and the dashboard.',
+  ],
+  [
+    'Esa foto no parece un carro. Tómale la foto a tu carro entero, con la cámara.',
+    'That photo doesn’t look like a car. Take a photo of your whole car with the camera.',
+  ],
+  [
+    'Esa foto no parece una moto. Tómale la foto a tu moto entera, con la cámara.',
+    'That photo doesn’t look like a motorcycle. Take a photo of your whole motorcycle with the camera.',
+  ],
   ['Elige qué documento estás subiendo.', 'Choose which document you’re uploading.'],
   ['El archivo pesa demasiado. El máximo es 5 MB.', 'The file is too large. The maximum is 5 MB.'],
   ['No llegó ningún archivo.', 'No file was received.'],
@@ -2138,6 +2185,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'Finish your current delivery before switching vehicles.',
   ],
   ['Ese vehículo todavía no está aprobado.', 'That vehicle isn’t approved yet.'],
+  [
+    'Ese vehículo todavía no está disponible en tu ciudad.',
+    'That vehicle isn’t available in your city yet.',
+  ],
   [
     'No se pudo cambiar el vehículo. Intenta otra vez.',
     'We couldn’t switch your vehicle. Please try again.',
@@ -2921,6 +2972,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
     'You’re not at the pickup point yet. Get closer and try again.',
+  ],
+  [
+    'Estás lejos del punto de recogida. Vuelve a donde te espera tu pasajero para iniciar el viaje.',
+    'You’re far from the pickup point. Go back to where your rider is waiting to start the ride.',
   ],
   ['¿El pasajero se bajó antes del destino?', 'Did the rider get off before the drop-off?'],
   [

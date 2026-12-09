@@ -17,6 +17,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager',
   'business/zone-manager-live-team',
   'business/zone-manager-register-driver',
+  'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
@@ -162,6 +163,38 @@ const es: Guia[] = [
       'Toca «Mandarle el aviso por WhatsApp» para que sepa cómo entrar a Divoox Driver.',
     ],
     nota: 'Nunca registres a alguien sin tenerlo delante con su cédula, ni con datos o fotos de otra persona.',
+  },
+  {
+    id: 'zone-manager-complete-verification',
+    titulo: 'Ver en qué va cada conductor y completar su verificación',
+    resumen:
+      'En «Mi equipo», cada conductor tiene el botón «Verificación». Ahí ves en qué va su identidad y su vehículo: falta, en revisión de Divoox, aprobado o Divoox pidió una foto nueva. Si le falta algo, se lo completas en persona con las fotos que faltan, también si se registró solo desde Divoox Driver.',
+    explicacion: [
+      'Abre «Mi equipo» y toca «Verificación» en la persona. Arriba ves dos pasos, su identidad y su vehículo, cada uno con su estado: «Falta», «En revisión de Divoox», «Aprobado» o «Divoox pidió una foto nueva».',
+      'Si Divoox pidió una foto de nuevo, el panel te dice cuál y por qué, por ejemplo «la foto de la cara (salió borrosa)».',
+      'Abajo aparecen solo las fotos que faltan o que Divoox pidió de nuevo. Con la persona a tu lado, tómalas con la cámara. Si todavía no tiene vehículo registrado, el panel te pide los datos de la moto.',
+      'Marca la casilla de consentimiento y toca «Enviar a revisión de Divoox». Las fotos llegan al equipo de Divoox, que decide y le avisa por WhatsApp. Tú nunca apruebas: verificas en persona.',
+      'Si en «Registrar conductor» escribes un celular que ya tiene cuenta de conductor, el panel no crea otra: te ofrece «Completar su verificación» para esa misma cuenta.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-verificacion-es.webp',
+        alt: 'La verificación de un conductor: identidad con Divoox pidió una foto nueva, vehículo en revisión de Divoox, y la casilla para tomar la foto de la cara.',
+        pie: 'Cada paso con su estado y solo la foto que falta. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo veo en qué va la verificación de un conductor de mi equipo?',
+      '¿Cómo completo la verificación de un conductor que se registró solo?',
+      '¿Qué hago si Divoox pidió una foto nueva de un conductor?',
+    ],
+    pasos: [
+      'Abre «Mi equipo» y toca «Verificación» en la persona.',
+      'Mira el estado de su identidad y de su vehículo.',
+      'Toma, con la persona a tu lado, las fotos que se piden.',
+      'Marca la casilla y toca «Enviar a revisión de Divoox».',
+    ],
+    nota: 'Toma las fotos solo con la persona delante y con sus documentos originales.',
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -609,6 +642,38 @@ const en: Guia[] = [
       'Tap “Send the message on WhatsApp” so they know how to sign in to Divoox Driver.',
     ],
     nota: 'Never register someone who is not in front of you with their ID, or with another person’s details or photos.',
+  },
+  {
+    id: 'zone-manager-complete-verification',
+    titulo: 'See where each driver stands and complete their verification',
+    resumen:
+      'In «My team», every driver has a «Verification» button. It shows where their identity and their vehicle stand: missing, in review by Divoox, approved, or Divoox asked for a new photo. If something is missing, you complete it in person with the missing photos, even if they signed up on their own in Divoox Driver.',
+    explicacion: [
+      'Open «My team» and tap «Verification» on the person. At the top you see two steps, their identity and their vehicle, each with its status: «Missing», «In review by Divoox», «Approved» or «Divoox asked for a new photo».',
+      'If Divoox asked for a photo again, the panel tells you which one and why, for example «the photo of their face (it was blurry)».',
+      'Below, only the photos that are missing or that Divoox asked for again show up. With the person next to you, take them with the camera. If they have no vehicle on file yet, the panel asks for the motorcycle details.',
+      'Check the consent box and tap «Send to Divoox for review». The photos go to the Divoox team, which decides and lets them know on WhatsApp. You never approve: you verify in person.',
+      'If, in «Register driver», you type a phone number that already has a driver account, the panel does not create another one: it offers «Complete their verification» for that same account.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-verificacion-en.webp',
+        alt: 'A driver verification: identity with Divoox asked for a new photo, vehicle in review by Divoox, and the box to take the photo of their face.',
+        pie: 'Each step with its status and only the missing photo. Sample data.',
+      },
+    ],
+    preguntas: [
+      'How do I see where a driver on my team stands with verification?',
+      'How do I complete the verification of a driver who signed up on their own?',
+      'What do I do if Divoox asked for a new photo of a driver?',
+    ],
+    pasos: [
+      'Open «My team» and tap «Verification» on the person.',
+      'Check the status of their identity and their vehicle.',
+      'With the person next to you, take the photos it asks for.',
+      'Check the box and tap «Send to Divoox for review».',
+    ],
+    nota: 'Only take the photos with the person in front of you and their original documents.',
   },
   {
     id: 'zone-manager-forgot-pin',

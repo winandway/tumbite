@@ -1,4 +1,5 @@
 import { formatearMonto, telefonoCanonico } from '@tumbite/compartido';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
 import type { Env } from './env';
 import { AVISO } from './whatsappPlantillasAvisos';
@@ -123,7 +124,7 @@ export async function whatsappPasoViaje(
     // C-VIAJE-TERCERO: las plantillas de WhatsApp le hablan a quien viaja («tu conductor llegó»); en
     // un viaje para otra persona, quien pidió recibe los pasos con su nombre por la app y la campana.
     if (!f || f.menor || f.tercero) return;
-    const envio = f.servicio_id === 'envios';
+    const envio = esServicioDeEnvio(f.servicio_id);
     const evento = `viaje:${operacionId}`;
     const cliente = primerNombre(f.cliente);
     const conductor = primerNombre(f.conductor);

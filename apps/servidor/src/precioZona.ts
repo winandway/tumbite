@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { esServicioDeEnvio } from '@tumbite/compartido';
 import { z } from 'zod';
 import {
   type DesgloseViaje,
@@ -80,8 +81,62 @@ export function caeEnRuta(f: FilaRutaPrecio, origen: Punto, destino: Punto): boo
 export const TOPE_RUTAS_POR_ZONA = 200;
 
 /**
+ * C-TABULADOR-SECTORES: en una ciudad con tabulador exacto, cada punta del viaje es del sector MÁS
+ * CERCANO que la contiene (los círculos se tocan: el núcleo de Alta Vista mide 2 km y Villa Asia está a
+ * 1,5). El viaje cobra fijo si una punta es el núcleo (el sector que está en la salida, o ningún sector)
+ * y la otra es un sector: de ida o de vuelta. Las rutas de toda la ciudad (sin salida, como Upata) valen
+ * desde cualquier punto. Lo que tiene el punto por revisar no cuenta: ni cobra ni tapa a otro.
+ */
+export function rutaExacta(
+  filas: readonly FilaRutaPrecio[],
+  origen: Punto,
+  destino: Punto,
+): FilaRutaPrecio | null {
+  const vivas = filas.filter((f) => f.activa === 1 && f.revisar !== 1);
+  const conSalida = vivas.filter((f) => f.desde_lat != null && f.desde_lng != null);
+  const cercano = (p: Punto) => {
+    let mejor: { f: FilaRutaPrecio; d: number } | null = null;
+    for (const f of conSalida) {
+      const d = distanciaKm(p, { lat: f.hasta_lat, lng: f.hasta_lng });
+      if (d > f.hasta_radio_km) continue;
+      if (!mejor || d < mejor.d || (d === mejor.d && f.precio < mejor.f.precio)) mejor = { f, d };
+    }
+    return mejor?.f ?? null;
+  };
+  /** ¿El sector es el de la salida (su punto cae en el centro del núcleo)? */
+  const esNucleo = (f: FilaRutaPrecio) =>
+    distanciaKm(
+      { lat: f.hasta_lat, lng: f.hasta_lng },
+      { lat: Number(f.desde_lat), lng: Number(f.desde_lng) },
+    ) < 0.3;
+  const enNucleo = (p: Punto, ruta: FilaRutaPrecio) => {
+    const s = cercano(p);
+    return (
+      (!s || esNucleo(s)) &&
+      distanciaKm(p, { lat: Number(ruta.desde_lat), lng: Number(ruta.desde_lng) }) <=
+        Number(ruta.desde_radio_km)
+    );
+  };
+  // Toda la ciudad → un lugar (Upata): el más cercano que contiene el destino.
+  const deToda = vivas
+    .filter((f) => f.desde_lat == null && caeEnRuta(f, origen, destino))
+    .sort(
+      (a, b) =>
+        distanciaKm(destino, { lat: a.hasta_lat, lng: a.hasta_lng }) -
+        distanciaKm(destino, { lat: b.hasta_lat, lng: b.hasta_lng }),
+    )[0];
+  if (deToda) return deToda;
+  const alDestino = cercano(destino);
+  if (alDestino && enNucleo(origen, alDestino)) return alDestino;
+  const delOrigen = cercano(origen);
+  if (delOrigen && enNucleo(destino, delOrigen)) return delOrigen;
+  return null;
+}
+
+/**
  * La ruta activa del servicio en la zona en la que caen la recogida y el destino (la más barata si
- * caen en varias), o null. Una sola lectura por el índice de la zona.
+ * caen en varias), o null. Una sola lectura por el índice de la zona (y, con ella, si la ciudad cobra
+ * el tabulador exacto: C-TABULADOR-SECTORES).
  */
 export async function rutaPrecioPara(
   db: D1Database,
@@ -90,15 +145,23 @@ export async function rutaPrecioPara(
   moneda: string,
   origen: Punto,
   destino: Punto,
-): Promise<FilaRutaPrecio | null> {
-  const { results } = await db
-    .prepare(
-      `SELECT * FROM rutas_precio_zona WHERE zona_id = ? AND servicio_id = ? AND activa = 1
-        AND moneda = ? ORDER BY precio, creada_en LIMIT ${TOPE_RUTAS_POR_ZONA}`,
-    )
-    .bind(zona.id, servicio, moneda)
-    .all<FilaRutaPrecio>();
-  return results.find((f) => caeEnRuta(f, origen, destino)) ?? null;
+): Promise<(FilaRutaPrecio & { exacto?: boolean }) | null> {
+  const [rutas, ciudad] = await db.batch([
+    db
+      .prepare(
+        `SELECT * FROM rutas_precio_zona WHERE zona_id = ? AND servicio_id = ? AND activa = 1
+          AND moneda = ? ORDER BY precio, creada_en LIMIT ${TOPE_RUTAS_POR_ZONA}`,
+      )
+      .bind(zona.id, servicio, moneda),
+    db.prepare('SELECT exacto FROM tabulador_ciudades WHERE zona_id = ?').bind(zona.id),
+  ]);
+  const filas = (rutas?.results ?? []) as FilaRutaPrecio[];
+  const exacto = (ciudad?.results?.[0] as { exacto?: number } | undefined)?.exacto === 1;
+  if (exacto) {
+    const f = rutaExacta(filas, origen, destino);
+    return f ? { ...f, exacto: true } : null;
+  }
+  return filas.find((f) => caeEnRuta(f, origen, destino)) ?? null;
 }
 
 /**
@@ -110,12 +173,22 @@ export function conPrecioZona(
   calculado: DesgloseViaje,
   precio: number,
   umbralPb: number | undefined,
-  extra: { id: string; idaVuelta?: boolean },
+  extra: { id: string; idaVuelta?: boolean; exacto?: boolean },
 ): DesgloseViaje {
   const umbral = umbralPb ?? UMBRAL_PRECIO_ZONA_PB;
+  // C-TABULADOR-SECTORES: con tabulador exacto, el precio del tabulador SIEMPRE (más caro o más barato).
+  if (extra.exacto) return soloPrecioZona(calculado, precio, extra);
   // Más caro, igual o más barato por menos del umbral: el calculado de siempre (el pasajero paga el menor).
   if ((calculado.total - precio) * 10_000 < umbral * calculado.total) return calculado;
   if (precio >= calculado.total) return calculado;
+  return soloPrecioZona(calculado, precio, extra);
+}
+
+function soloPrecioZona(
+  calculado: DesgloseViaje,
+  precio: number,
+  extra: { id: string; idaVuelta?: boolean },
+): DesgloseViaje {
   return {
     base: 0,
     distancia: 0,
@@ -196,8 +269,9 @@ async function contextoReparto(
   });
   return {
     // Envíos y las apps de antes van siempre con «conductor» (como la cotización).
-    quienPaga:
-      servicio === 'envios' ? 'conductor' : await quienPagaViaje(db, zona.pais, zona.id, servicio),
+    quienPaga: esServicioDeEnvio(servicio)
+      ? 'conductor'
+      : await quienPagaViaje(db, zona.pais, zona.id, servicio),
     regla: pol && pol.modalidad === 'prepago' ? pol.regla : null,
     descuentoPb: pol?.descuentoPb ?? 0,
     tarifa: fila ? filaATarifa(fila) : null,
@@ -317,7 +391,7 @@ function auditoria(
 
 function exigirIdaVuelta(d: { precio: number; precioIdaVuelta?: number | null; servicio: string }) {
   if (d.precioIdaVuelta == null) return;
-  if (d.servicio === 'envios')
+  if (esServicioDeEnvio(d.servicio))
     throw new ErrorDatos('Un envío no tiene precio de ida y vuelta.', 'precioIdaVuelta', 422);
   if (d.precioIdaVuelta < d.precio)
     throw new ErrorDatos(

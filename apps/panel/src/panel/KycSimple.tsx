@@ -347,6 +347,14 @@ export const T_KYC = {
     clases: {
       coincide: 'Es la misma persona del documento',
       no_coincide: 'No parece la misma persona del documento',
+      // C-FOTO-ES-VEHICULO: lo que la IA vio en una foto del vehículo.
+      veh_moto: 'Ve una moto',
+      veh_carro: 'Ve un carro',
+      veh_interior: 'Ve el interior de un vehículo',
+      veh_placa: 'Ve solo una placa',
+      veh_documento: 'Ve un papel, no el vehículo',
+      veh_pantalla: 'Ve una captura o una pantalla, no el vehículo',
+      veh_otra_cosa: 'No ve un vehículo',
     } as Record<string, string>,
     nombre: 'Nombre',
     numero: 'Número',
@@ -487,6 +495,13 @@ export const T_KYC = {
     clases: {
       coincide: 'Same person as the ID',
       no_coincide: 'Does not look like the person on the ID',
+      veh_moto: 'Sees a motorcycle',
+      veh_carro: 'Sees a car',
+      veh_interior: 'Sees the inside of a vehicle',
+      veh_placa: 'Sees only a license plate',
+      veh_documento: 'Sees a paper, not the vehicle',
+      veh_pantalla: 'Sees a screenshot or a screen, not the vehicle',
+      veh_otra_cosa: 'Does not see a vehicle',
     } as Record<string, string>,
     nombre: 'Name',
     numero: 'Number',

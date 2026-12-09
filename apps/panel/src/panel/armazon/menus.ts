@@ -1,6 +1,7 @@
 import {
   Activity,
   RadioTower,
+  UserX,
   BellRing,
   Flag,
   BadgePercent,
@@ -9,6 +10,7 @@ import {
   Building,
   Building2,
   ChartColumn,
+  ChartPie,
   Filter,
   ClipboardCheck,
   FileUp,
@@ -56,6 +58,7 @@ import {
   Wallet,
   Warehouse,
   type LucideIcon,
+  Banknote,
 } from 'lucide-react';
 import { createElement } from 'react';
 import { type Idioma, conMenu, palabrasComercio } from '@tumbite/compartido';
@@ -95,6 +98,8 @@ export const ICONOS_MENU = {
   'customer-balance': Wallet,
   // C-AGENTE-DIVOOX: los agentes que pagan en efectivo y venden saldo.
   agents: Handshake,
+  // C-RETIRO-PAGO-MOVIL: los retiros que pagan los Gerentes de Zona por pago móvil.
+  'mobile-payouts': Banknote,
   // C-REFERIDOS-EQUIPOS: referidos y equipos.
   referrals: UserPlus,
   // C-POSTULACION-GERENTE
@@ -109,6 +114,8 @@ export const ICONOS_MENU = {
   live: Activity,
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora.
   'city-operations': RadioTower,
+  // C-CUENTAS-TRABADAS: los conductores que pueden trabajar y no trabajan.
+  'stuck-accounts': UserX,
   approvals: ClipboardCheck,
   rides: Navigation,
   // C-MENU-POR-USO: abre y cierra países y servicios (antes «Moto · Abrir y aprobar»).
@@ -125,6 +132,8 @@ export const ICONOS_MENU = {
   campaign: Rocket,
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad.
   'city-waitlist': MapPin,
+  // C-CIUDADES-MUNICIPIOS: las ciudades con su penetración.
+  'cities-catalog': ChartPie,
   team: UserCog,
   pilot: FlaskConical,
   'test-city': Building,
@@ -339,6 +348,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       // C-OPERACION-CIUDAD (6 dic 2026, Richard por Gerencia, apertura de Guayana): la flota de una
       // ciudad ahora, quién recibe avisos y los pedidos de hoy. Se mira varias veces al día.
       'city-operations',
+      // C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Fabián en Guayana): quién puede trabajar y no
+      // trabaja. Va junto a la flota de la ciudad: se revisa varias veces al día.
+      'stuck-accounts',
       // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): cada zona ahora, con su semáforo y su prueba.
       'live',
       'orders',
@@ -359,6 +371,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.
       'zone-manager-applications',
       'signups',
+      // C-CIUDADES-MUNICIPIOS (8 dic 2026): la penetración por ciudad y municipio se mira a diario
+      // durante la apertura de Aragua: justo debajo del Embudo de registro.
+      'cities-catalog',
       'city-waitlist',
     ],
   ],
@@ -366,10 +381,14 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     g.dinero,
     [
       'money',
+      // C-CARGAR-SALDO-GERENTE (8 dic 2026, Richard): cargar saldo a los Gerentes es tarea del día;
+      // sube al principio de Dinero.
+      'agents',
       'cash',
+      // C-RETIRO-PAGO-MOVIL: lo que los Gerentes pagan por pago móvil (y lo atrasado en rojo).
+      'mobile-payouts',
       'driver-balance',
       'customer-balance',
-      'agents',
       'referrals',
       'gift-codes',
       'flexfinance',

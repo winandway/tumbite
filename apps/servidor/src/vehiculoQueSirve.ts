@@ -1,3 +1,5 @@
+import { carroceriaHaceCarga, carroceriaRecibePasajeros } from '@tumbite/compartido';
+
 /**
  * C-CAMBIAR-VEHICULO (robot de Android, 18 nov 2026; todos los países): con la moto como vehículo
  * activo, «Carro con pasajero» decía «Falta 1 papel» (la inspección, que el Corolla SÍ tenía) y no
@@ -11,6 +13,8 @@ export type VehiculoConductor = {
   marca: string | null;
   modelo: string | null;
   anio?: number | null;
+  /** C-CAMIONETA: la carrocería (un carro de carga no sirve para Carro con pasajeros). */
+  carroceria?: string | null;
 };
 
 export type RequisitoServicio = {
@@ -33,6 +37,9 @@ export function vehiculoQueSirve(e: {
 }): VehiculoConductor | null {
   for (const v of e.vehiculos) {
     if (v.id === e.activoId || !e.tiposCompatibles.includes(v.tipo)) continue;
+    if (e.servicioId === 'carro' && !carroceriaRecibePasajeros(v.carroceria)) continue;
+    // C-CARGA: Carga solo con pick-up, van o camión.
+    if (e.servicioId === 'carga' && !carroceriaHaceCarga(v.carroceria)) continue;
     const minimo = e.anioMinimo?.get(v.tipo);
     if (minimo && (v.anio ?? 0) < minimo) continue;
     const pide = e.requisitos.filter(

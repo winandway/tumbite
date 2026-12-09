@@ -31,13 +31,13 @@ export const TOPES_METAS = {
   diasMaximos: 31,
 };
 
-export const SERVICIOS_META = ['moto', 'carro', 'envios', 'comida'] as const;
+export const SERVICIOS_META = ['moto', 'carro', 'envios', 'carga', 'comida'] as const;
 
 export const esquemaMeta = z
   .object({
     nombre: z.string().trim().min(3).max(80),
     zonaId: z.string().min(1).max(64),
-    servicios: z.array(z.enum(SERVICIOS_META)).min(1).max(4),
+    servicios: z.array(z.enum(SERVICIOS_META)).min(1).max(SERVICIOS_META.length),
     objetivo: z.number().int().min(1).max(500),
     bono: z.number().int().min(1).max(TOPES_METAS.bonoMaximo),
     presupuesto: z.number().int().min(1).max(TOPES_METAS.presupuestoMaximo),

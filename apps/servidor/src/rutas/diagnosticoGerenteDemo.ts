@@ -23,6 +23,8 @@ export const GERENTE_DEMO = {
   equipoInterno: 'zz-dgz-eq',
   gerente: 'zz-dgz-ge',
   agente: 'zz-dgz-ag',
+  // C-GERENTE-COMPLETA-VERIFICACION: una conductora que se registró sola en Driver y no terminó.
+  aMedias: 'zz-dgz-c7',
   // C-CASILLA-CON-SU-TIPO: un celular de Venezuela del plan de numeración (0412), ficticio.
   telefono: '+584120000201',
   fondo: 50_000,
@@ -39,7 +41,8 @@ export function rutasGerenteDemo(diagnostico: App) {
       reiniciarPin?: boolean;
       conectar?: number;
     };
-    const { zona, equipoInterno, gerente, agente, telefono, fondo, lat, lng } = GERENTE_DEMO;
+    const { zona, equipoInterno, gerente, agente, aMedias, telefono, fondo, lat, lng } =
+      GERENTE_DEMO;
     const usuario = (id: string, rol: string, nombre: string, tel: string | null) =>
       db
         .prepare(
@@ -86,9 +89,8 @@ export function rutasGerenteDemo(diagnostico: App) {
         )
         .bind(await sha256(token), equipoInterno),
     ]);
-    // El nombramiento de siempre (crea su equipo con su código).
-    if (!(await cargoDeUsuario(db, gerente)))
-      await nombrarGerente(c.env, db, { usuarioId: gerente, zonaId: zona, actorId: equipoInterno });
+    // Su cuenta del panel primero, con su id fijo: al nombrarlo, C-GERENTE-CON-PANEL la encuentra
+    // por su cuenta y no crea otra.
     await db.batch([
       db
         .prepare(
@@ -105,6 +107,9 @@ export function rutasGerenteDemo(diagnostico: App) {
           ]
         : []),
     ]);
+    // El nombramiento de siempre (crea su equipo con su código).
+    if (!(await cargoDeUsuario(db, gerente)))
+      await nombrarGerente(c.env, db, { usuarioId: gerente, zonaId: zona, actorId: equipoInterno });
     // El fondo, anotado en el libro una sola vez (el comprobante fijo no se repite).
     const yaTiene = await db
       .prepare("SELECT 1 FROM agente_libro WHERE agente_id = ? AND concepto = 'fondo' LIMIT 1")
@@ -119,6 +124,28 @@ export function rutasGerenteDemo(diagnostico: App) {
         motivo: 'Fondo de la demostración',
         autorId: equipoInterno,
       });
+    // Una conductora de su equipo que se registró sola y le falta la verificación (sin fotos ni vehículo).
+    const eq = await db
+      .prepare('SELECT id FROM equipos WHERE lider_id = ? AND activo = 1')
+      .bind(gerente)
+      .first<{ id: string }>();
+    await db.batch([
+      usuario(aMedias, 'repartidor', 'Gabriela Ejemplo', '+584140000216'),
+      db
+        .prepare(
+          'INSERT OR IGNORE INTO repartidores (usuario_id, conectado, lat, lng, zona_id) VALUES (?, 0, ?, ?, ?)',
+        )
+        .bind(aMedias, lat, lng, zona),
+      ...(eq
+        ? [
+            db
+              .prepare(
+                'INSERT OR IGNORE INTO miembros_equipo (equipo_id, usuario_id) VALUES (?, ?)',
+              )
+              .bind(eq.id, aMedias),
+          ]
+        : []),
+    ]);
     // En línea: los primeros de SU equipo que pueden trabajar (la misma luz de «En vivo»).
     let conectados = 0;
     const cuantos = Math.min(Math.max(0, Math.floor(Number(cuerpo.conectar ?? 0))), 10);

@@ -97,6 +97,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   live: 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad (solo lectura).
   'city-operations': 'monitoreo.ver',
+  // C-CUENTAS-TRABADAS: la lista de conductores trabados y sus acciones.
+  'stuck-accounts': 'repartidores.ver',
   orders: 'pedidos.ver',
   tickets: 'tickets.ver',
   // C-CAMILA-BUZON: el buzón de Camila es parte del soporte.
@@ -123,7 +125,10 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   campaign: 'monitoreo.ver',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad son personas (conductores y clientes).
   'city-waitlist': 'repartidores.ver',
+  // C-CIUDADES-MUNICIPIOS: números por ciudad (sin personas), como el embudo.
+  'cities-catalog': 'monitoreo.ver',
   agents: 'dinero.ver',
+  'mobile-payouts': 'dinero.ver',
   referrals: 'dinero.ver',
   // C-GERENTE-ZONA: los Gerentes de Zona y sus liquidaciones.
   'zone-managers': 'dinero.ver',

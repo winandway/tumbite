@@ -5,6 +5,7 @@ import { rehacerFranquicias } from './esquemaTerritorio';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
 import { ESQUEMA_PEDIDOS } from './esquemaPedidos';
 import { ESQUEMA_AGENTES } from './esquemaAgentes';
+import { ESQUEMA_RETIROS_PAGO_MOVIL } from './esquemaRetirosPagoMovil';
 import {
   ESQUEMA_SALDO_CLIENTE,
   MOVIMIENTOS_DDL,
@@ -52,6 +53,8 @@ import {
   sembrarTabuladorVigia,
 } from './semillaTabuladorVigia';
 import { sembrarTabuladorGuayana } from './semillaTabuladorGuayana';
+import { sembrarTabuladorSectores } from './tabuladorSectores';
+import { TABULADOR_GUAYANA_8DIC } from './tabuladorSectoresGuayana';
 import { SECTORES_GUAYANA } from './tabuladorGuayana';
 import { QUIEN_PAGA_DDL, rehacerQuienPaga } from './esquemaQuienPaga';
 import { TABULADOR_EL_VIGIA } from './tabuladorElVigia';
@@ -89,6 +92,24 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
+  // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
+  // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.
+  ['agente_libro', 'captura', 'TEXT'],
+  ['agente_libro', 'bolivares', 'INTEGER'],
+  ['agente_libro', 'tasa', 'REAL'],
+  ['agente_fondos_por_firmar', 'captura', 'TEXT'],
+  ['agente_fondos_por_firmar', 'bolivares', 'INTEGER'],
+  ['agente_fondos_por_firmar', 'tasa', 'REAL'],
+  // C-GERENTE-DOS-CAJAS (8 dic 2026): a qué caja va el fondo grande que espera la segunda firma.
+  ['agente_fondos_por_firmar', 'caja', "TEXT NOT NULL DEFAULT 'vender'"],
+  // C-SALDO-PREPAGO-GERENTE: cómo cobra su comisión el Gerente con saldo prepago (de fábrica, sumada).
+  ['agentes_ciudad', 'comision_saldo', "TEXT NOT NULL DEFAULT 'sumar_saldo'"],
+  // C-CAJA-GERENTE (8 dic 2026): el monto que muestra la captura de cada retiro pagado y la revisión
+  // del equipo cuando no cuadra con lo que había que transferir.
+  ['retiros_pago_movil', 'monto_captura', 'INTEGER'],
+  ['retiros_pago_movil', 'revision', 'TEXT'],
+  ['retiros_pago_movil', 'revisado_por', 'TEXT'],
+  ['retiros_pago_movil', 'revisado_en', 'TEXT'],
   // C-REGALO-CONDUCTOR-TOPE-VENCE (26 nov 2026, Richard: 5 USD por conductor nuevo, 50 USD al día por
   // ciudad, 30 días si no se usan): el tope del día y la vigencia del regalo de arranque de la ciudad.
   ['regalo_conductor_nuevo', 'tope_diario', 'INTEGER'],
@@ -234,12 +255,23 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['vehiculo_documentos', 'placa_leida', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_clase', "TEXT NOT NULL DEFAULT ''"],
   ['vehiculo_documentos', 'placa_confianza', 'INTEGER'],
+  // C-FOTO-ES-VEHICULO (7 dic 2026): lo que la IA ve en el frente, el lado y el interior del vehículo.
+  ['vehiculo_documentos', 'ia_que', "TEXT NOT NULL DEFAULT ''"],
+  ['vehiculo_documentos', 'ia_confianza', 'INTEGER'],
   // C-CARRO-XL (30 oct 2026): carro grande (6 plazas o más).
   ['cotizaciones_viaje', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['viajes', 'categoria', "TEXT NOT NULL DEFAULT 'estandar'"],
   ['tarifas_viaje', 'xl_pb', 'INTEGER'],
   // C-ENVIOS (30 oct 2026): tope del valor declarado de un paquete en la ciudad.
   ['tarifas_viaje', 'valor_maximo', 'INTEGER'],
+  // C-CARGA (8 dic 2026): factores de cada vehículo de Carga, monto por ayudante y ayudantes pedidos.
+  ['tarifas_viaje', 'carga_van_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_350_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_cerrado_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_mudanza_pb', 'INTEGER'],
+  ['tarifas_viaje', 'cargo_ayudante', 'INTEGER'],
+  ['cotizaciones_viaje', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
+  ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   // C-MOTO-CIUDAD (30 oct 2026): si este viaje pide el código para empezar (según la ciudad y la hora).
   ['viajes', 'pin_requerido', 'INTEGER NOT NULL DEFAULT 1'],
   // C-REGALO-VIAJE-REAL (19 nov 2026): lecturas del teléfono del pasajero durante un viaje con regalo
@@ -537,6 +569,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-VIAJES-FIJOS: el conductor decide si lleva menores en ESE vehículo (nace apagado). No es
   // `acepta_menores`, que en Carro significa «recibir también los viajes de categorías de abajo».
   ['vehiculos', 'lleva_menores', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-CAMIONETA (6 dic 2026, todos los países): la carrocería del vehículo de cuatro ruedas (auto,
+  // camioneta, van, pickup, camion_350, camion_cerrado, camion_mudanza; lista en
+  // packages/compartido/src/carrocerias.ts). Aparte del tipo: el CHECK de `tipo` no se toca.
+  ['vehiculos', 'carroceria', "TEXT NOT NULL DEFAULT 'auto'"],
   // C-CUENTA-UNICA (24 nov 2026, todos los países): el papel con el que actúa cada sesión (el de la app
   // que la abrió), el negocio del dueño en el panel web, la app de cada token de avisos y el papel del
   // puente al panel. Sin valor, todo sigue como hoy (una cuenta, un papel).
@@ -729,6 +765,8 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['carro', 1],
   // Envíos (30 oct 2026): paquetes de persona a persona sobre el motor de viajes, solo en pruebas.
   ['envios', 1],
+  // C-CARGA (8 dic 2026): fletes y mudanzas sobre el motor de envíos.
+  ['carga', 1],
   // Tiendas (C-TIENDAS-VITRINA, 28 oct 2026): solo en pruebas hasta que Richard abra cada país.
   ['mercado', 1],
   ['farmacia', 1],
@@ -874,6 +912,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_PEDIDOS,
     ...ESQUEMA_FLEX,
     ...ESQUEMA_AGENTES,
+    // C-RETIRO-PAGO-MOVIL: apartar y devolver el retiro que paga el Gerente de Zona.
+    ...ESQUEMA_RETIROS_PAGO_MOVIL,
     ...ESQUEMA_CUENTA_UNICA,
     // C-CONTRATO-FIRMA: lo firmado no se edita ni se borra.
     ...ESQUEMA_CONTRATOS,
@@ -943,6 +983,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_PEDIDOS,
         ESQUEMA_FLEX,
         ESQUEMA_AGENTES,
+        ESQUEMA_RETIROS_PAGO_MOVIL,
         ESQUEMA_CUENTA_UNICA,
         ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,
@@ -988,6 +1029,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarLugaresVigia),
         String(sembrarTabuladorGuayana),
         SECTORES_GUAYANA,
+        String(sembrarTabuladorSectores),
+        TABULADOR_GUAYANA_8DIC,
         OTROS_NOMBRES_VIGIA,
         SQL_ARRANQUE,
         TABULADOR_EL_VIGIA,
@@ -1174,6 +1217,10 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-TABULADOR-SERVIDOR: una sola vez, los sectores de Ciudad Guayana por la regla del tabulador.
   await sembrarTabuladorGuayana(db).catch((e: unknown) =>
     console.error('esquema: la semilla del tabulador de Guayana falló', e),
+  );
+  // C-TABULADOR-SECTORES: una sola vez, el tabulador del 8 dic de Guayana (exacto) y su viaje desde Upata.
+  await sembrarTabuladorSectores(db).catch((e: unknown) =>
+    console.error('esquema: la semilla del tabulador por sectores de Guayana falló', e),
   );
   // C-LUGARES-PROPIOS: una sola vez, los puntos corregidos y los lugares propios de El Vigía.
   await sembrarLugaresVigia(db).catch((e: unknown) =>
