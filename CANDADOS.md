@@ -83,6 +83,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/pruebasTiempoNube.test.ts`: sin el `testTimeout` del bloque falla con «falta testTimeout en el bloque servidor».
 - **Qué NO tocar:** no quitar ni bajar de 20 s ese límite; si otro bloque empieza a caer por tiempo en la nube, darle el suyo, en vez de poner límites prueba por prueba.
 
+## C-UBICACIONES-SIN-AUTOINCREMENTO · cada punto del GPS escribe dos filas, no tres (9 dic 2026) — todos los países · servidor
+
+- **Qué se rompió:** el 8 dic la base de producción escribió 78.416 filas (tope 10.000). La que más: `INSERT INTO ubicaciones_recientes`, 20.688 filas de 6.896 puntos, tres por punto. Reparto completo en `docs/ESCRITURAS-BASE-2026-12-09.md`.
+- **Causa real:** la tabla nació con `AUTOINCREMENT`, y cada punto escribía también el contador interno `sqlite_sequence`.
+- **Qué se hizo:** `apps/servidor/src/esquemaUbicaciones.ts` rehace la tabla sin `AUTOINCREMENT`, una sola vez y sin perder filas, dentro de `migrarCompleto`. `schema.sql` ya la crea así. El id sigue subiendo porque nunca se borra la fila más nueva. El despacho no cambia: mismos puntos guardados, mismas lecturas.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/ubicacionesSinAutoincremento.test.ts`. Sin el cambio, un punto deja fila en `sqlite_sequence` y la prueba falla.
+- **Qué NO tocar:** no volver a poner `AUTOINCREMENT` en tablas que se escriben a cada rato. Para ver cuántas filas escribe cada consulta, `node scripts/vigilancia/escrituras-base.mjs AAAA-MM-DD`.
+
 ## C-VERIFY-PARALELO · la compuerta de la nube corre en paralelo y ninguna tanda de pruebas se pierde (9 dic 2026, orden urgente de Richard) — todos los países · GitHub Actions
 
 - **Qué pasaba:** cada cambio tardaba cerca de una hora en llegar a producción y las sesiones hacían fila para subir a main. El trabajo `verify` corría en UNA máquina, en serie, typecheck + lint + pruebas + build + audit: unos 45 minutos (corrida del 9 dic, 00:28 a 01:13 UTC), de los que 38 eran solo las pruebas (1198 archivos, 7980 pruebas). La vista previa de cada rama hacía lo mismo antes de desplegar: 85 minutos (01:52 a 03:17 UTC). Publicar tarda unos 15 minutos, casi todo esperando a que YaDominios Cloud republique pruebas y producción (no repite pruebas).

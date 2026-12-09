@@ -1072,8 +1072,9 @@ CREATE INDEX IF NOT EXISTS opciones_grupo ON opciones(grupo_id, orden);
 
 -- Últimas ubicaciones del repartidor (con la precisión que reporta el celular): para decir «llegó»
 -- hacen falta dos lecturas coherentes y precisas, no una sola. Se limpian solas (2 minutos).
+-- C-UBICACIONES-SIN-AUTOINCREMENTO: sin AUTOINCREMENT (cada punto escribía también sqlite_sequence).
 CREATE TABLE IF NOT EXISTS ubicaciones_recientes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id INTEGER PRIMARY KEY,
   usuario_id TEXT NOT NULL REFERENCES usuarios(id),
   lat REAL NOT NULL,
   lng REAL NOT NULL,

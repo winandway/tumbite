@@ -26,6 +26,7 @@ import {
   asegurarResumenCatalogo,
 } from './resumenCatalogo';
 import { rehacerConductorDocumentos } from './esquemaPapeles';
+import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
 import { rehacerPoliticasFinancieras } from './esquemaPoliticas';
 import {
@@ -995,6 +996,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerFlex),
         String(rehacerAprobacionesDinero),
         String(rehacerConductorDocumentos),
+        String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
         String(rehacerPoliticasFinancieras),
         DISPARADORES_HABILITACION,
@@ -1161,6 +1163,8 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   await rehacerAprobacionesDinero(db);
   // C-CARRO-PAPELES-PAIS: la licencia de conducir del Autodriver en los papeles del conductor.
   await rehacerConductorDocumentos(db);
+  // C-UBICACIONES-SIN-AUTOINCREMENTO: el búfer del GPS ya no escribe el contador interno en cada punto.
+  await rehacerUbicacionesRecientes(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).
   await rehacerCuentasCobro(db);
   // C-QUIEN-PAGA-SERVICIO: la regla de quién paga por servicio (clave primaria nueva).
