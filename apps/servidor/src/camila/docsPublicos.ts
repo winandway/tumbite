@@ -217,6 +217,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/five-rides-gift",
+  "titulo": "Cinco carreras y te regalamos 5 USD",
+  "resumen": "Del 12 al 31 de diciembre de 2026, en Venezuela: completa cinco carreras pagadas y recibes 5 USD de Saldo Divoox para tus próximos viajes.",
+  "preguntas": [
+   "¿Cómo gano los 5 USD?",
+   "¿Cuántas carreras me faltan?",
+   "¿Por qué una carrera no contó?",
+   "¿Hasta cuándo es la promoción?"
+  ],
+  "pasos": [
+   "Confirma tu número de celular en la app.",
+   "Pide tu carrera en moto o carro y págala tú.",
+   "Mira en la tarjeta regalo de Inicio cuántas te faltan.",
+   "Al completar la quinta, usa tus 5 USD en tu próximo viaje."
+  ],
+  "cuerpo": "Cuentan las carreras de moto o de carro que haces del 12 al 31 de diciembre y pagas tú: en efectivo, pago móvil o la forma de pago que uses. Una carrera pagada con regalo o con Saldo Divoox no cuenta. La carrera cuenta cuando se hace completa: tu conductor te recoge, te lleva y termina en el destino. En Inicio, tu tarjeta regalo te dice cuántas carreras te faltan. Al completar la quinta, los 5 USD entran a tu Saldo Divoox y te llega un aviso. Necesitas tener tu número de celular confirmado. El premio es uno por persona, por cuenta y por número de celular. Los 5 USD valen 30 días desde que los recibes. Hay cupos limitados: se entregan por orden de llegada, y la promoción termina cuando se agotan o el 31 de diciembre."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/gift-codes",
   "titulo": "Regalos de Divoox: agrega tu código y paga menos en mano",
   "resumen": "Divoox te puede regalar parte de tu viaje, envío o pedido. Agrega el código en la app una sola vez: se aplica solo y pagas en mano únicamente la diferencia. El regalo lo paga Divoox, no tu conductor.",
@@ -3335,6 +3354,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Confirm this spot.”"
   ],
   "cuerpo": "When you pick an address, Divoox shows a map with a pin fixed in the center, like the big delivery and ride apps. You don’t tap the pin: you drag the map until its tip sits right on your door. The address of that spot appears at the top and updates on its own. If you’re already there, tap the big “I’m here” button and the map jumps to where you are. If your phone doesn’t let us know your location, we tell you in plain words and you can still move the map by hand. Under the map there are two optional fields: “Landmark” (for example, “black gate across from the bakery”) and “House or apartment.” Both reach the driver together with the address. When you tap “Confirm this spot,” the app offers to save photos of your door. If you tap “Not now,” you go back to the home screen with your address ready: you never get stuck on an empty screen. The same fixed pin is used when you order food, mark where a ride picks you up, set your trip destination, send packages, and on the web page where you confirm where you receive a package. In Moto, Car and Delivery, each field has its own link right below it, like the big ride apps: “Set pickup on map” under the pickup point and “Set destination on map” under the destination. In the food cart it says “Set drop-off on map.” Once the spot is marked, the line turns green and you can tap “Adjust the spot.”"
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/five-rides-gift",
+  "titulo": "Five rides and we give you 5 USD",
+  "resumen": "From December 12 to 31, 2026, where your gift card shows this offer: complete five paid rides and get 5 USD of Divoox Balance for your next rides.",
+  "preguntas": [
+   "How do I earn the 5 USD?",
+   "How many rides do I have left?",
+   "Why didn’t a ride count?",
+   "Until when can I join?"
+  ],
+  "pasos": [
+   "Confirm your phone number in the app.",
+   "Request your motorcycle or car ride and pay for it yourself.",
+   "Check the gift card on Home to see how many are left.",
+   "After the fifth ride, use your 5 USD on your next one."
+  ],
+  "cuerpo": "Motorcycle and car rides taken from December 12 to 31 count when you pay for them yourself. A ride paid with a gift or with Divoox Balance does not count. A ride counts when it is completed: your driver picks you up, takes you there and finishes at the destination. On Home, your gift card shows how many rides are left. When you complete the fifth one, the 5 USD land in your Divoox Balance and you get a notification. You need a confirmed phone number. There is one reward per person, per account and per phone number. The 5 USD are valid for 30 days from the day you receive them. Spots are limited and go to whoever gets there first. It ends when they run out or on December 31."
  },
  {
   "idioma": "en",
