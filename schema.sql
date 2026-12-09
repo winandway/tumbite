@@ -3661,6 +3661,16 @@ CREATE TABLE IF NOT EXISTS tabulador_salidas (
   radio_km REAL NOT NULL CHECK (radio_km > 0)
 );
 
+-- C-TABULADOR-SECTORES (8 dic 2026, Richard: el tabulador de Ciudad Guayana «exacto y serio»): las
+-- ciudades que cobran el precio del tabulador TAL CUAL (más caro o más barato que el calculado), en los
+-- dos sentidos (salida → sector y sector → salida). Sin fila: la regla de siempre, el menor (C-PRECIO-ZONA).
+CREATE TABLE IF NOT EXISTS tabulador_ciudades (
+  zona_id TEXT PRIMARY KEY,
+  exacto INTEGER NOT NULL DEFAULT 1 CHECK (exacto IN (0, 1)),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-LUGARES-PROPIOS (27 nov 2026, Richard): los lugares que la ciudad conoce por su nombre y que Google
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su
@@ -6832,6 +6842,41 @@ CREATE TABLE IF NOT EXISTS contratos (
 CREATE UNIQUE INDEX IF NOT EXISTS contratos_token ON contratos(token_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS contratos_descarga ON contratos(descarga_hash) WHERE descarga_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS contratos_fecha ON contratos(creado_en);
+
+-- C-CUENTAS-TRABADAS (8 dic 2026, emergencia de Richard con un conductor de Guayana que salía «Puede
+-- trabajar» y no le funcionaba nada) — todos los países. Los conductores aprobados que no pueden
+-- trabajar de verdad, con el motivo y desde cuándo. La llena el reloj una vez por hora (escribe solo
+-- lo que cambió); el panel del superadmin y el del Gerente de Zona solo la leen. Una fila abierta por
+-- conductor y motivo; al resolverse se cierra (resuelta_en), nunca se borra.
+CREATE TABLE IF NOT EXISTS cuentas_trabadas (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  motivo TEXT NOT NULL CHECK (motivo IN ('viaje_trabado', 'ofertas_sin_respuesta', 'sin_avisos',
+    'nunca_conectado', 'sin_conectarse')),
+  zona_id TEXT,
+  desde TEXT NOT NULL,
+  referencia TEXT,
+  detectada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelta_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cuentas_trabadas_abierta ON cuentas_trabadas(conductor_id, motivo) WHERE resuelta_en IS NULL;
+CREATE INDEX IF NOT EXISTS cuentas_trabadas_zona ON cuentas_trabadas(zona_id, desde) WHERE resuelta_en IS NULL;
+-- Una alerta por conductor y día (el canario de cada hora no repite).
+CREATE TABLE IF NOT EXISTS cuentas_trabadas_alertas (
+  conductor_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (conductor_id, dia)
+);
+-- C-OFERTAS-SIN-RESPUESTA: cuándo el sistema desconectó a un conductor (por no responder ofertas
+-- seguidas). La racha se cuenta desde la última: al volver a conectarse empieza de cero.
+CREATE TABLE IF NOT EXISTS conductor_desconexiones (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  motivo TEXT NOT NULL CHECK (motivo IN ('ofertas_sin_respuesta', 'equipo')),
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS conductor_desconexiones_conductor ON conductor_desconexiones(conductor_id, en);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
