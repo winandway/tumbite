@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   type PuntoConfirmado,
+  distanciaKm,
   type TipoPunto,
   limpiarDetalles,
   textosPuntoExacto,
@@ -22,6 +23,7 @@ export function PuntoExacto({
   cerca,
   conDetalles = true,
   conApto = true,
+  limite,
   confirmar,
   volver,
 }: {
@@ -31,6 +33,11 @@ export function PuntoExacto({
   conDetalles?: boolean;
   /** «Casa o apartamento»: sí en la entrega y en los envíos; no en el punto de encuentro. */
   conApto?: boolean;
+  /**
+   * C-MOVER-RECOGIDA: el punto solo vale dentro de este círculo (el «círculo gris» de Uber al mover la
+   * recogida después de pedir); fuera, se dice qué hacer y no se confirma.
+   */
+  limite?: { centro: Punto; radioM: number; fuera: string };
   confirmar: (p: PuntoConfirmado) => void;
   volver: () => void;
 }) {
@@ -129,11 +136,13 @@ export function PuntoExacto({
       <Boton
         texto={t.confirmar}
         testID="punto-exacto-confirmar"
-        alTocar={() =>
-          punto
-            ? confirmar({ punto, direccion, ...limpiarDetalles({ referencia, apto }) })
-            : setAviso(t.sinSenal)
-        }
+        alTocar={() => {
+          if (!punto) return setAviso(t.sinSenal);
+          // C-MOVER-RECOGIDA: fuera del círculo no se confirma.
+          if (limite && distanciaKm(limite.centro, punto) * 1000 > limite.radioM)
+            return setAviso(limite.fuera);
+          confirmar({ punto, direccion, ...limpiarDetalles({ referencia, apto }) });
+        }}
       />
     </ScrollView>
   );

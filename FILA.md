@@ -14,6 +14,8 @@
 
 ## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
 
+- [ ] [para: tiendas-lanzamientos] C-MOVER-RECOGIDA en Divoox y Driver (mover la recogida, confirmar el pin antes de pagar, franja del conductor y «Llamar»): compilar las dos apps con el APTO del auditor; si hay una revisión en curso no se cancela (C-PLAY-NO-CANCELAR) y entra en la próxima.
+- [ ] [para: investigador] Voz con número oculto fuera de EE. UU. (Venezuela, Perú): proveedor y costo para encender «Llamar» en `PAISES_LLAMADA_OCULTA` (C-MOVER-RECOGIDA). Mientras, el chat del viaje.
 - [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.
 - [ ] [para: investigador] REA y ficha: radio por servicio en minutos de manejo y «recogida larga» como Uber (`docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md`). Hoy: 15 km en línea recta para todo y la ida no se paga.
 

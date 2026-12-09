@@ -627,6 +627,22 @@ export type DestinoCambiado = {
   en: string;
 };
 
+/**
+ * C-MOVER-RECOGIDA (9 dic 2026): el pasajero mueve el punto de recogida después de pedir, como
+ * «Edit pickup» de Uber: una sola vez, dentro de un círculo alrededor del punto con que pidió, y solo
+ * antes de que el conductor toque «Llegué». El precio no cambia.
+ */
+export const RADIO_MOVER_RECOGIDA_M = 500;
+/** Uber: «Podrás ajustar el punto de partida una única vez» (docs/investigaciones-rea/2026-12-09-mover-recogida.md). */
+export const CAMBIOS_RECOGIDA_MAXIMOS = 1;
+/** Estados del viaje en que se puede mover la recogida (con «Llegué» el pin queda fijo). */
+export const ESTADOS_MOVER_RECOGIDA = ['buscando', 'asignado'] as const;
+
+export const esquemaMoverRecogida = z.object({ recogida: punto });
+
+/** C-MOVER-RECOGIDA: el último cambio de recogida que ve el conductor en la pantalla del viaje. */
+export type RecogidaCambiada = { id: string; antes: string; despues: string; en: string };
+
 /** Lo que devuelve POST /datos/viajes/cotizar. */
 export type CotizacionViaje = {
   id: string;

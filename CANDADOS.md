@@ -2,7 +2,6 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
-
 ## C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 
 - **Qué se rompió:** main 99f3824 quedó sin publicar. Maracay sumó en producción sus precios de Moto, y la página /docs ganó el enlace «Moto taxi fares in Maracay». El candado visual compilaba la web con los datos de producción, así que su captura de /docs cambió en los seis tamaños.
@@ -463,6 +462,17 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
   - No mostrar el celular, el correo ni el dinero de los clientes.
   - No escribir nada para medir la conexión: se lee `ubicacion_en`.
   - Las pantallas de alta del conductor no se tocaron.
+
+## C-MOVER-RECOGIDA · El pasajero mueve el punto de recogida una vez, dentro de un círculo, antes de «Llegué»; confirma el pin antes de pagar; las llamadas quedan en el viaje (9 dic 2026, orden de Richard por Gerencia tras la queja de la UNEG) — todos los países · Moto y Carro · servidor, panel, Divoox y Driver (las apps necesitan compilación nueva)
+
+- **Qué se rompió:** viaje 061ba10d (Ciudad Guayana): el pin quedó a unos 450 m de la entrada de la UNEG y no había forma de moverlo después de pedir. El «estoy del otro lado» fue por teléfono, fuera de la app, sin rastro; el conductor tocó «Llegué» y el pasajero canceló en ese mismo segundo.
+- **Qué hace:** como «Edit pickup» de Uber (ficha `docs/investigaciones-rea/2026-12-09-mover-recogida.md`). `POST /datos/viajes/:id/recogida` (`apps/servidor/src/rutas/recogidaViaje.ts`): una vez (`CAMBIOS_RECOGIDA_MAXIMOS`), dentro de 500 m (`RADIO_MOVER_RECOGIDA_M`) del punto con que se pidió (el de `cotizaciones_viaje`, que nunca cambia), solo buscando conductor o asignado. Precio igual. Envíos: 422.
+- **Se guarda:** lote con guarda: `cambios_viaje` tipo `recogida` (antes y después en `destino_json`, total igual) y `viajes.origen_*`. Por eso «Llegué», «no se presentó», la hora de llegada, el mapa y «Navegar» del conductor usan el punto nuevo sin código aparte.
+- **Conductor:** aviso al celular y `recogida_cambiada` en `GET /datos/conductor/operaciones/actual`; franja `AvisoRecogidaCambiada` mientras va a buscarlo.
+- **Pasajero:** `MoverRecogida.tsx` (pin fijo de C-PUNTO-EXACTO con su círculo gris; fuera del círculo no confirma). Antes de pagar, si el pin de la recogida no se confirmó en el mapa, se abre el mapa (`PedirMoto.tsx`): sin moverlo sigue al pago con el mismo precio; movido, se vuelve a cotizar.
+- **Llamadas:** `POST /datos/viajes/:id/llamar` (`llamadaViaje.ts`), número oculto con Twilio, solo en `PAISES_LLAMADA_OCULTA` (EE. UU.); cada intento en `llamadas_viaje` y en la línea de tiempo de la ficha. En los demás países no hay botón: el chat del viaje, que ya queda guardado.
+- **Cómo se comprueba:** `apps/servidor/src/rutas/moverRecogida.test.ts` (7 pruebas; rojo comprobado: 404 sin la ruta), `apps/panel/src/sitio/docs/moverRecogida.test.ts` y las escenas del candado visual `cliente-mover-recogida` y `driver-recogida-cambiada`. Los recorridos que tocan «pedir-boton» confirman el pin (`punto-exacto-confirmar`).
+- **Qué NO tocar:** no medir el círculo desde el último punto (se encadenarían cambios); no recalcular la tarifa al mover (dinero); no mover la cotización (es el centro del círculo); no dejar mover después de «Llegué».
 
 ## C-CAMBIAR-DESTINO · El pasajero cambia el destino con el viaje en curso, ve el precio nuevo y confirma (2 dic 2026, orden de Richard por Gerencia) — todos los países · Moto y Carro · servidor, Divoox y Driver (las apps necesitan compilación nueva)
 

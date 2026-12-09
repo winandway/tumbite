@@ -222,6 +222,11 @@ try {
   });
   // C-METODO-PAGO-PANTALLA: «Continuar» abre «Método de pago» y ahí se solicita.
   await c.getByTestId('pedir-boton').click();
+  // C-MOVER-RECOGIDA: antes de pagar se confirma el pin de la recogida en el mapa.
+  await c
+    .getByTestId('punto-exacto-confirmar')
+    .click({ timeout: 8_000 })
+    .catch(() => undefined);
   await c.getByTestId('metodo-pago').waitFor({ timeout: 30_000 });
   // Estas fotos son de pago en mano: si la cuenta tiene Saldo Divoox, se apaga.
   if (await c.getByTestId('pago-saldo-desglose').isVisible())

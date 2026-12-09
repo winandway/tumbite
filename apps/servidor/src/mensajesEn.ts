@@ -362,6 +362,38 @@ export const MENSAJES_EN = new Map<string, string>([
     'With a card, the price can’t go up after you request the ride. Choose a destination that doesn’t raise the price, or request another ride.',
   ],
   [
+    'Ese punto está demasiado lejos de donde pediste el viaje. Elige un punto dentro del círculo o cancela y pide otro viaje.',
+    'That point is too far from where you requested the ride. Choose a point inside the circle, or cancel and request another ride.',
+  ],
+  [
+    'Tu conductor ya llegó al punto de recogida: ya no se puede mover. Escríbele por el chat.',
+    'Your driver is already at the pickup point, so it can’t be moved anymore. Message them in the chat.',
+  ],
+  [
+    'Ya moviste el punto de recogida de este viaje. Si necesitas otro cambio, escríbele a tu conductor por el chat.',
+    'You already moved this ride’s pickup point. If you need another change, message your driver in the chat.',
+  ],
+  [
+    'El viaje cambió mientras movías el punto. Revísalo y vuelve a intentarlo.',
+    'The ride changed while you were moving the point. Check it and try again.',
+  ],
+  [
+    'Un envío no admite mover el punto de recogida. Si necesitas otro, cancela y pide otro envío.',
+    'A delivery can’t move its pickup point. If you need another one, cancel and request a new delivery.',
+  ],
+  [
+    'Este viaje ya no admite mover el punto de recogida.',
+    'This ride can no longer move its pickup point.',
+  ],
+  [
+    'La llamada no está disponible en este viaje. Escríbele por el chat del viaje.',
+    'Calling isn’t available on this ride. Send a message in the ride chat.',
+  ],
+  [
+    'La otra persona no tiene celular registrado. Escríbele por el chat del viaje.',
+    'The other person has no phone number on file. Send a message in the ride chat.',
+  ],
+  [
     'Ya cambiaste el destino de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
     'You’ve changed this ride’s destination many times. If you need another change, tell your driver.',
   ],
