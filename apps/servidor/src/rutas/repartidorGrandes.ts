@@ -1,7 +1,18 @@
 import { avisarPasoComida } from '../avisosComida';
 import { CONCEPTOS_RECARGA } from '../avisoSaldo';
 import { Hono } from 'hono';
-import { historialParaRepartidor, leerAvisosGuardados } from '../avisosGuardados';
+import {
+  DIAS_AVISOS_GUARDADOS,
+  historialParaRepartidor,
+  leerAvisosGuardados,
+} from '../avisosGuardados';
+import {
+  SEGUNDOS_OFERTA_COMIDA,
+  leerOfertasRecientes,
+  marcarOfertasEnCampana,
+} from '../ofertaNoDisponible';
+import { SEGUNDOS_OFERTA_OPERACION } from '../operaciones';
+import { CONFIANZA } from '@tumbite/compartido';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { z } from 'zod';
 import {
@@ -539,12 +550,31 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
     });
   // C-AVISOS-GUARDADOS: todo aviso que le llegó al teléfono (oferta, cliente fijo, mensaje, recarga,
   // papeles, viaje cancelado), con su hora. Lo de un pedido que ya está arriba no se repite.
+  const idiomaCampana = idiomaDeLaPeticion((n) => c.req.header(n));
+  const historial = historialParaRepartidor(
+    guardados,
+    new Set(lista.map((a) => a.pedidoId).filter((x): x is string => Boolean(x))),
+    idiomaCampana,
+  );
+  // C-OFERTA-NO-DISPONIBLE: la oferta que ya no se puede aceptar dice «ya no disponible» y por qué
+  // (venció, la tomó otro, el pasajero canceló). Solo se lee si hay avisos de oferta.
+  const hayOfertas = historial.some(
+    (a) => a.tipoAviso === 'oferta_operacion' || a.tipoAviso === 'oferta_pedido',
+  );
   lista.push(
-    ...historialParaRepartidor(
-      guardados,
-      new Set(lista.map((a) => a.pedidoId).filter((x): x is string => Boolean(x))),
-      idiomaDeLaPeticion((n) => c.req.header(n)),
-    ),
+    ...(hayOfertas
+      ? marcarOfertasEnCampana(
+          historial,
+          await leerOfertasRecientes(db, u.id, DIAS_AVISOS_GUARDADOS, SEGUNDOS_OFERTA_COMIDA),
+          u.id,
+          idiomaCampana,
+          {
+            viaje: SEGUNDOS_OFERTA_OPERACION,
+            comida: SEGUNDOS_OFERTA_COMIDA,
+            clienteFijo: CONFIANZA.segundosOfertaExclusiva,
+          },
+        )
+      : historial),
   );
   const vencidas = await db
     .prepare(

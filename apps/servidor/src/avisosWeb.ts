@@ -245,7 +245,13 @@ export function idiomaDeLaApp(
   return null;
 }
 
-export type AvisoWeb = { titulo: string; cuerpo: string; datos?: Record<string, string> };
+export type AvisoWeb = {
+  titulo: string;
+  cuerpo: string;
+  datos?: Record<string, string>;
+  /** C-OFERTA-NO-DISPONIBLE: segundos que sirve el aviso; pasado eso el servicio no lo entrega. */
+  vigenciaSegundos?: number;
+};
 
 /** Un envío a UNA suscripción. Devuelve 1 si el servicio lo aceptó. Nunca lanza. */
 async function enviarUno(
@@ -253,6 +259,7 @@ async function enviarUno(
   db: D1Database,
   s: { endpoint: string; p256dh: string; auth: string },
   texto: Uint8Array,
+  ttl = 3600,
 ): Promise<number> {
   try {
     const res = await transporte(s.endpoint, {
@@ -266,8 +273,9 @@ async function enviarUno(
         ),
         'content-encoding': 'aes128gcm',
         'content-type': 'application/octet-stream',
-        // Un pedido de hace una hora ya no sirve: el servicio lo descarta pasado este tiempo.
-        ttl: '3600',
+        // Un pedido de hace una hora ya no sirve: el servicio lo descarta pasado este tiempo. Una
+        // oferta, a los segundos que dura (C-OFERTA-NO-DISPONIBLE).
+        ttl: String(Math.max(0, Math.round(ttl))),
         urgency: 'high',
       },
       body: await cifrarAvisoWeb(texto, s.p256dh, s.auth),
@@ -351,8 +359,11 @@ export async function notificarWeb(
     };
     const idiomaDe = (x: string | null, cuenta: string | null): 'es' | 'en' =>
       x === 'es' || x === 'en' ? x : cuenta === 'es' || cuenta === 'en' ? cuenta : 'en';
+    const vigencia = (typeof aviso === 'function' ? aviso('es') : aviso).vigenciaSegundos;
     const todo = Promise.all(
-      results.map((s) => enviarUno(env, db, s, textoEn(idiomaDe(s.idioma, s.idioma_cuenta)))),
+      results.map((s) =>
+        enviarUno(env, db, s, textoEn(idiomaDe(s.idioma, s.idioma_cuenta)), vigencia ?? 3600),
+      ),
     ).then((r) => r.reduce<number>((n, x) => n + x, 0));
     if (env.ESPERAR_DESPUES) {
       try {
