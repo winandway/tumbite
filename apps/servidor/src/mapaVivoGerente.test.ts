@@ -3,6 +3,7 @@ import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { EL_VIGIA } from './pruebas/comidaVe';
 import { mundo } from './pruebas/agentesMundo';
+import { MS_MAPA_VIVO_GUARDADO, olvidarMapasVivos } from './rutas/operacionCiudad';
 
 /**
  * C-MAPA-VIVO-GERENTE (8 dic 2026, Richard: «igual, hermosa como está», solo para mirar) — todos los
@@ -50,8 +51,14 @@ async function listo() {
       .run();
     return c;
   };
-  const mapa = (cookie = a.cookie, consulta = '') => m.como(cookie, 'GET', `live-map${consulta}`);
-  return { m, a, equipo, conectado, mapa };
+  // Cada mirada de estas pruebas ve la base al día (la vista guardada un minuto se prueba aparte, abajo).
+  const mapa = (cookie = a.cookie, consulta = '') => {
+    olvidarMapasVivos();
+    return m.como(cookie, 'GET', `live-map${consulta}`);
+  };
+  /** Mirar como el panel de verdad: sin olvidar la vista guardada. */
+  const mirar = () => m.como(a.cookie, 'GET', 'live-map');
+  return { m, a, equipo, conectado, mapa, mirar };
 }
 
 const nombres = (d: Record<string, unknown>) =>
@@ -156,5 +163,20 @@ describe('C-MAPA-VIVO-GERENTE · el mapa en vivo del Gerente de Zona', () => {
     await mapa(a.cookie);
     const despues = await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>();
     expect(despues?.n).toBe(antes?.n);
+  });
+
+  it('C-EQUIPO-SIN-N-MAS-1: dentro del minuto, la segunda mirada no vuelve a la base', async () => {
+    const { conectado, mapa, mirar } = await listo();
+    expect(MS_MAPA_VIVO_GUARDADO).toBeGreaterThanOrEqual(60_000);
+    await conectado('Pedro Equipo', true);
+    const primera = await mapa();
+    expect(nombres(primera.datos)).toEqual(['Pedro Equipo']);
+    // Entra alguien nuevo al equipo: la vista guardada todavía no lo trae (no se volvió a leer).
+    await conectado('Nuevo Equipo', true);
+    const segunda = await mirar();
+    expect(segunda.estado).toBe(200);
+    expect(nombres(segunda.datos)).toEqual(['Pedro Equipo']);
+    // Pasado el minuto (u olvidada la vista), se lee de nuevo.
+    expect(nombres((await mapa()).datos)).toEqual(['Nuevo Equipo', 'Pedro Equipo']);
   });
 });

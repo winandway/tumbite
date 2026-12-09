@@ -25,6 +25,11 @@ import {
  * piden el número completo por la ruta de datos personales (esa vista queda registrada).
  */
 export const REFRESCO_OPERACION_MS = 30_000;
+/**
+ * C-EQUIPO-SIN-N-MAS-1 en el mapa del Gerente (9 dic 2026): nunca menos de un minuto. El servidor guarda
+ * la vista un minuto por equipo; pedirla más seguido solo cargaba la base (emergencia del 9 dic).
+ */
+export const REFRESCO_MAPA_GERENTE_MS = 60_000;
 const CLAVE_CIUDAD = 'divoox.operacion-ciudad';
 /** Sin la llave del mapa web (un sitio local) el mapa no se dibuja: se dice en palabras. */
 const LLAVE_MAPA = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
@@ -340,8 +345,8 @@ const TONO_ESTADO: Record<Estado, Tono> = {
   sin_senal: 'problema',
   desconectado: 'suave',
 };
-/** Lee una ruta ahora y cada 30 segundos mientras la pestaña está a la vista. Solo lee. */
-export function useLectura<D>(ruta: string | null) {
+/** Lee una ruta ahora y cada `cada` milisegundos mientras la pestaña está a la vista. Solo lee. */
+export function useLectura<D>(ruta: string | null, cada = REFRESCO_OPERACION_MS) {
   const [x, setX] = useState<D | null>(null);
   const [fallo, setFallo] = useState(false);
   const [en, setEn] = useState<Date | null>(null);
@@ -359,7 +364,7 @@ export function useLectura<D>(ruta: string | null) {
     leer();
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') leer();
-    }, REFRESCO_OPERACION_MS);
+    }, cada);
     const alVolver = () => {
       if (document.visibilityState === 'visible') leer();
     };
@@ -368,7 +373,7 @@ export function useLectura<D>(ruta: string | null) {
       clearInterval(t);
       document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [leer]);
+  }, [leer, cada]);
   return { x, fallo, en };
 }
 
@@ -724,7 +729,10 @@ function ContactoDirecto({ c, idioma }: { c: Conductor; idioma: Idioma }) {
 /** C-MAPA-VIVO-GERENTE: la pantalla en el panel del Gerente de Zona (su ciudad la decide el servidor). */
 export function MapaEnVivoGerente({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const { x, fallo, en } = useLectura<DatosOperacion>('/datos/agent/live-map');
+  const { x, fallo, en } = useLectura<DatosOperacion>(
+    '/datos/agent/live-map',
+    REFRESCO_MAPA_GERENTE_MS,
+  );
   const hora = en?.toLocaleTimeString(idioma === 'en' ? 'en-US' : 'es', {
     hour: 'numeric',
     minute: '2-digit',

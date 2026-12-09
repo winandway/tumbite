@@ -188,6 +188,36 @@ export type QuienMira = {
   gerente?: { equipo: string | null; lider: string };
 };
 
+/** C-EQUIPO-SIN-N-MAS-1: cuánto se guarda la vista del mapa en vivo de un Gerente. */
+export const MS_MAPA_VIVO_GUARDADO = 60_000;
+type Guardado = { hasta: number; datos: Awaited<ReturnType<typeof leerOperacion>> };
+let mapasGuardados = new WeakMap<D1Database, Map<string, Guardado>>();
+
+/**
+ * C-EQUIPO-SIN-N-MAS-1 (9 dic 2026): el mapa en vivo del Gerente se guarda un minuto (en la memoria
+ * del servidor, por base y por equipo; mirar no escribe en la base). Dentro del minuto no se vuelve a leer.
+ */
+export async function mapaVivoGuardado(
+  db: D1Database,
+  clave: string,
+  armar: () => ReturnType<typeof leerOperacion>,
+) {
+  let m = mapasGuardados.get(db);
+  if (!m) mapasGuardados.set(db, (m = new Map()));
+  const g = m.get(clave);
+  if (g && g.hasta > Date.now()) return g.datos;
+  const datos = await armar();
+  // Tope de memoria: con muchos Gerentes, se empieza de nuevo (cada uno vuelve a leer una vez).
+  if (m.size > 500) m.clear();
+  m.set(clave, { hasta: Date.now() + MS_MAPA_VIVO_GUARDADO, datos });
+  return datos;
+}
+
+/** Olvida todos los mapas guardados (lo usan las pruebas). */
+export function olvidarMapasVivos() {
+  mapasGuardados = new WeakMap();
+}
+
 export async function leerOperacion(
   db: D1Database,
   zona: { id: string; nombre: string; pais: string },

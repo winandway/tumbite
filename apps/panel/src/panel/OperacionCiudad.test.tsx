@@ -6,6 +6,7 @@ import {
   type DatosOperacion,
   MapaEnVivoGerente,
   OperacionCiudad,
+  REFRESCO_MAPA_GERENTE_MS,
   marcasDelMapa,
 } from './OperacionCiudad';
 
@@ -256,6 +257,29 @@ describe('C-MAPA-VIVO-GERENTE: el mapa en vivo del Gerente de Zona', () => {
     expect(llamadas.some((l) => l.url.includes('/datos/admin/'))).toBe(false);
     // Solo mirar: ningún campo para escribir.
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('C-EQUIPO-SIN-N-MAS-1: refresca cada minuto como mínimo y nunca con la pestaña oculta', async () => {
+    expect(REFRESCO_MAPA_GERENTE_MS).toBeGreaterThanOrEqual(60_000);
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      const llamadas = servidorGerente();
+      render(<MapaEnVivoGerente idioma="es" />);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(llamadas).toHaveLength(1);
+      // A los 30 segundos (el refresco viejo) no vuelve a pedir.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(llamadas).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(llamadas).toHaveLength(2);
+      // Con la pestaña oculta, nada.
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      await vi.advanceTimersByTimeAsync(180_000);
+      expect(llamadas).toHaveLength(2);
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
   });
 
   it('Llamar y WhatsApp abren directo al celular de su gente; la lista va en tarjetas en el celular', async () => {

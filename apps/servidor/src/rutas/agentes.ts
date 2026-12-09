@@ -67,7 +67,7 @@ import {
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDe, equipoDelLider } from '../equipoLider';
-import { leerOperacion } from './operacionCiudad';
+import { leerOperacion, mapaVivoGuardado } from './operacionCiudad';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
@@ -584,10 +584,15 @@ agentes.get('/agent/live-map', async (c) => {
     .first<{ id: string; nombre: string; pais: string }>();
   if (!zona) throw new ErrorDatos('No encontramos tu ciudad.', undefined, 404);
   const equipo = await equipoDe(db, a.usuario_id);
-  const datos = await leerOperacion(db, zona, {
-    conUbicacion: true,
-    gerente: { equipo: equipo?.id ?? null, lider: a.usuario_id },
-  });
+  const lider = a.usuario_id;
+  // C-EQUIPO-SIN-N-MAS-1: la vista se guarda un minuto por equipo (el Gerente y sus Gerentes de
+  // Operaciones miran la misma); mirar más seguido no vuelve a la base.
+  const datos = await mapaVivoGuardado(db, `${zona.id}|${equipo?.id ?? ''}|${lider}`, () =>
+    leerOperacion(db, zona, {
+      conUbicacion: true,
+      gerente: { equipo: equipo?.id ?? null, lider },
+    }),
+  );
   c.header('Cache-Control', 'private, no-store');
   return c.json(datos);
 });
