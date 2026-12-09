@@ -3,6 +3,7 @@ import {
   esperadoDelPago,
   estadoCaptura,
 } from './retirosPagoMovil';
+import { fondoBsDelGerente } from './fondoBsGerente';
 import { ErrorDatos } from './validar';
 
 /**
@@ -198,6 +199,14 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     desde?: string | null;
   };
   const enMano = enviado - pagadoValido;
+  // C-GERENTE-DOS-CAJAS: el fondo para pagar conductores, en bolívares, y el saldo para vender, en dólares.
+  const fondoBs = await fondoBsDelGerente(db, agenteId);
+  const saldoVender = await db
+    .prepare(
+      "SELECT COALESCE(SUM(monto), 0) AS s FROM agente_libro WHERE agente_id = ? AND cuenta = 'fondo'",
+    )
+    .bind(agenteId)
+    .first<{ s: number }>();
   return {
     agente: { id: ag.id, nombre: ag.nombre, zona: ag.zona ?? ag.zona_id, pais: ag.pais ?? '' },
     totales: {
@@ -215,9 +224,11 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
       horas: HORAS_ALERTA_CAJA,
     },
     /** Tiene dinero de Divoox en la mano y hay retiros de su zona esperando más de 24 horas. */
-    alerta: enMano > 0 && Number(e.n ?? 0) > 0,
+    alerta: (enMano > 0 || fondoBs.disponible > 0) && Number(e.n ?? 0) > 0,
     envios,
     pagos,
+    fondoBs,
+    saldoVender: { disponible: Number(saldoVender?.s ?? 0), moneda: 'USD' as const },
   };
 }
 export type CajaGerente = Awaited<ReturnType<typeof cajaDelGerente>>;
@@ -230,7 +241,8 @@ export async function alertasDeCaja(db: D1Database) {
          JOIN retiros_pago_movil r ON r.zona_id = a.zona_id AND r.estado = 'pendiente'
           AND r.creado_en <= datetime('now', ?)
         WHERE a.estado = 'activo'
-          AND EXISTS (SELECT 1 FROM agente_libro l WHERE l.agente_id = a.id AND l.concepto = 'fondo')`,
+          AND (EXISTS (SELECT 1 FROM agente_libro l WHERE l.agente_id = a.id AND l.concepto = 'fondo')
+               OR EXISTS (SELECT 1 FROM gerente_fondo_bs b WHERE b.agente_id = a.id))`,
     )
     .bind(`-${HORAS_ALERTA_CAJA} hours`)
     .all<{ id: string }>();
@@ -241,7 +253,9 @@ export async function alertasDeCaja(db: D1Database) {
       agenteId: c.agente.id,
       gerente: c.agente.nombre,
       zona: c.agente.zona,
-      enMano: c.totales.enMano,
+      // C-GERENTE-DOS-CAJAS: con fondo en bolívares, lo que tiene en la mano se dice en bolívares.
+      enMano: c.fondoBs.cargado > 0 ? c.fondoBs.disponible : c.totales.enMano,
+      moneda: c.fondoBs.cargado > 0 ? 'VES' : 'USD',
       retiros: c.esperando.retiros,
       monto: c.esperando.monto,
       desde: c.esperando.desde,
@@ -254,6 +268,14 @@ export async function enManoDelGerente(db: D1Database, agenteId: string) {
   return {
     enMano: c.totales.enMano,
     enRevision: c.pagos.filter((p) => p.estado !== 'coincide').length,
+    // C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares, con sus últimos 30 movimientos.
+    fondoBs: {
+      disponible: c.fondoBs.disponible,
+      cargado: c.fondoBs.cargado,
+      enRevision: c.fondoBs.enRevision,
+      bajo: c.fondoBs.bajo,
+      movimientos: c.fondoBs.movimientos.slice(0, 30),
+    },
   };
 }
 

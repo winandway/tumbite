@@ -12,6 +12,7 @@ import { hashClave, nuevoId, verificarClave } from './cripto';
 import type { Env } from './env';
 import { saldoLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
+import { anotarFondoBs } from './fondoBsGerente';
 import { ErrorDatos } from './validar';
 
 /**
@@ -668,6 +669,8 @@ export async function pedirFondoGrande(
     motivo: string;
     autorId: string;
     extra?: ExtraFondo;
+    /** C-GERENTE-DOS-CAJAS: a qué caja entra al firmarse (por omisión, el saldo para vender). */
+    caja?: 'pagar' | 'vender';
   },
 ) {
   const comprobante = p.comprobante.toUpperCase().replace(/\s+/g, '');
@@ -684,8 +687,8 @@ export async function pedirFondoGrande(
   const id = nuevoId();
   const r = await db
     .prepare(
-      `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por, captura, bolivares, tasa)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por, captura, bolivares, tasa, caja)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -697,6 +700,7 @@ export async function pedirFondoGrande(
       p.extra?.captura ?? null,
       p.extra?.bolivares ?? null,
       p.extra?.tasa ?? null,
+      p.caja ?? 'vender',
     )
     .run();
   if (!r.meta.changes)
@@ -707,7 +711,8 @@ export async function pedirFondoGrande(
 export async function fondosPorFirmar(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en
+      `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en,
+              f.caja, f.bolivares
          FROM agente_fondos_por_firmar f JOIN agentes a ON a.id = f.agente_id
         WHERE f.estado = 'pendiente' ORDER BY f.creado_en LIMIT 50`,
     )
@@ -721,6 +726,8 @@ export async function fondosPorFirmar(db: D1Database) {
     motivo: String(r.motivo),
     pedidoPor: String(r.pedido_por),
     creadoEn: String(r.creado_en),
+    caja: r.caja === 'pagar' ? ('pagar' as const) : ('vender' as const),
+    bolivares: r.bolivares == null ? null : Number(r.bolivares),
   }));
 }
 
@@ -741,6 +748,7 @@ export async function firmarFondo(
       captura: string | null;
       bolivares: number | null;
       tasa: number | null;
+      caja: string | null;
     }>();
   if (!f) throw new ErrorDatos('Ese fondo ya no espera firma.', undefined, 404);
   if (f.pedido_por === p.autorId)
@@ -758,6 +766,19 @@ export async function firmarFondo(
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Ese fondo ya no espera firma.', undefined, 409);
   if (!p.aprobar) return null;
+  // C-GERENTE-DOS-CAJAS: el fondo en bolívares entra tal cual a la caja para pagar conductores.
+  if (f.caja === 'pagar' && f.bolivares != null) {
+    const bs = await anotarFondoBs(db, {
+      agenteId: f.agente_id,
+      concepto: 'carga',
+      bolivares: Number(f.bolivares),
+      comprobante: f.comprobante,
+      motivo: f.motivo || 'Fondo con doble firma',
+      autorId: p.autorId,
+      captura: f.captura,
+    });
+    return { fondoBs: bs.disponible };
+  }
   return anotarEnAgente(db, {
     agenteId: f.agente_id,
     concepto: 'fondo',

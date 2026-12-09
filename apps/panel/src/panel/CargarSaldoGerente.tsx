@@ -33,6 +33,13 @@ export const TEXTOS_CARGAR_SALDO = {
     capturaLista: 'Captura lista.',
     verCaptura: 'Ver captura',
     resumenBoton: 'Cargar saldo a un Gerente',
+    // C-GERENTE-DOS-CAJAS: las dos cajas del Gerente, cada una en su moneda.
+    caja: 'Caja',
+    cajas: { pagar: 'Para pagar conductores', vender: 'Para vender saldo' },
+    moneda: 'Moneda en que se lo transferiste',
+    monedas: { VES: 'Bolívares', USD: 'Dólares' },
+    dolares: 'Monto en dólares',
+    conversionABs: (usd: string, bs: string, tasa: string) => `${usd} = Bs ${bs} a tasa ${tasa}`,
   },
   en: {
     cargar: 'Load balance',
@@ -55,6 +62,13 @@ export const TEXTOS_CARGAR_SALDO = {
     capturaLista: 'Screenshot ready.',
     verCaptura: 'View screenshot',
     resumenBoton: 'Load balance for a Zone Manager',
+    caja: 'Account',
+    cajas: { pagar: 'To pay drivers', vender: 'To sell balance' },
+    moneda: 'Currency you sent it in',
+    monedas: { VES: 'Bolívares', USD: 'Dollars' },
+    dolares: 'Amount in dollars',
+    conversionABs: (usd: string, bs: string, tasa: string) =>
+      `${usd} = Bs ${bs} at a rate of ${tasa}`,
   },
 };
 
@@ -81,6 +95,21 @@ export function textoConversion(idioma: Idioma, bs: number, tasa: number) {
   return t.conversion(
     n(bs / 100, 2),
     formatearMonto(dolaresDeBs(bs, tasa), 'USD', idioma),
+    n(tasa, Math.round(tasa) === tasa ? 2 : 4),
+  );
+}
+
+/** C-GERENTE-DOS-CAJAS: dólares (centavos) → bolívares (céntimos) para la caja de pagar. */
+export function textoConversionABs(idioma: Idioma, usd: number, tasa: number) {
+  const t = enIdioma(TEXTOS_CARGAR_SALDO, idioma);
+  const n = (x: number, d: number) =>
+    x.toLocaleString(idioma === 'es' ? 'es-VE' : 'en-US', {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+    });
+  return t.conversionABs(
+    formatearMonto(usd, 'USD', idioma),
+    n(Math.round(usd * tasa) / 100, 2),
     n(tasa, Math.round(tasa) === tasa ? 2 : 4),
   );
 }

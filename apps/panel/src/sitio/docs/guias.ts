@@ -5180,7 +5180,8 @@ const es: SeccionDocs[] = [
           'Entra a tu panel de Gerente de Zona y abre la pestaña «Retiros». Ahí ves cada retiro por pagar con el nombre del conductor, el monto en dólares y en bolívares a la tasa del día, y sus datos de pago móvil: banco, cédula y celular.',
           'Cada dato tiene su botón «Copiar» para pegarlo en la app de tu banco. Haz la transferencia por el monto exacto en bolívares.',
           'Sube la captura del pago con «Tomar foto» o «Subir imagen» y escribe el monto que transferiste, tal como sale en tu captura. Las dos cosas son obligatorias: sin ellas, «Marcar como pagado» no se habilita y la pantalla te lo dice. Si quieres, escribe también el número de referencia.',
-          'Arriba de la pestaña ves «Dinero de Divoox en tu mano»: lo que Divoox te envió para pagar retiros, menos los retiros que pagaste aquí con su captura. Solo vale lo que está en el sistema: un pago que hagas por fuera no se descuenta. Si el monto de tu captura no cuadra con lo que había que transferir, el retiro queda pagado pero en revisión hasta que Divoox mire tu captura.',
+          'Arriba de la pestaña ves «Fondo para pagar (Bs.)»: los bolívares que Divoox te transfirió para pagar retiros. Cada retiro que pagas aquí con su captura resta la ganancia del conductor a la tasa del día del pago. Por ejemplo: tenías 47.500 Bs, pagas 7.000 Bs y te quedan 40.500 Bs. En «Movimientos del fondo» ves cada carga y cada pago con su tasa. Solo vale lo que está en el sistema: un pago que hagas por fuera no se descuenta. Si el monto de tu captura no cuadra con lo que había que transferir, el retiro queda pagado pero en revisión hasta que Divoox mire tu captura.',
+          'Tu saldo para vender va aparte, en dólares: «Saldo para vender (USD)» en tu Inicio. Lo vendes a la tasa del día.',
           'Toca «Marcar como pagado». Al conductor le llega el aviso «Tu retiro fue pagado» y ve tu captura en su historial.',
           'Un retiro se paga una sola vez. Si tocas dos veces, la app te avisa que ya se pagó para que no transfieras otra vez.',
           'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox. Si los datos del conductor están mal, escríbenos por Ayuda antes de transferir.',
@@ -5188,8 +5189,8 @@ const es: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/gerente-en-mano-es.webp',
-            alt: 'El recuadro «Dinero de Divoox en tu mano» arriba de la pestaña «Retiros» del panel del Gerente de Zona, con un monto de ejemplo.',
-            pie: 'El dinero de Divoox que tienes para pagar retiros.',
+            alt: 'El recuadro «Fondo para pagar (Bs.)» arriba de la pestaña «Retiros» del panel del Gerente de Zona, con un monto de ejemplo en bolívares.',
+            pie: 'Tu fondo en bolívares para pagar retiros.',
           },
           {
             src: '/docs/gerente-retiros-lista-es.webp',

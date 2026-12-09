@@ -197,9 +197,13 @@ for (const idioma of ['es', 'en'] as const) {
       .getByRole('button', { name: idioma === 'es' ? 'Cargar saldo' : 'Load balance' })
       .click();
     const libro = sp.getByTestId('agente-libro');
-    await expect(libro.locator('select')).toHaveValue('fondo');
+    // C-GERENTE-DOS-CAJAS: donde se paga en bolívares, los dólares se ven en «Saldo para vender (USD)».
+    const TARJETA_FONDO = C.pagaEn === 'VES' ? 'agente-saldo-vender' : 'agente-fondo';
+    await expect(libro.locator('select').first()).toHaveValue('fondo');
     if (idioma === 'es') {
-      await libro.getByTestId('agente-libro-en-bs').check();
+      // C-GERENTE-DOS-CAJAS: estos 200 dólares van al saldo para vender, pagados en bolívares.
+      await libro.getByTestId('agente-libro-caja').selectOption('vender');
+      await libro.getByTestId('agente-libro-moneda').selectOption('VES');
       await libro.getByTestId('agente-libro-bolivares').fill(String(200 * TASA_EJEMPLO));
       await expect(libro.getByTestId('agente-libro-conversion')).toContainText('$200.00');
       await libro.getByLabel('Referencia del pago móvil o de la transferencia').fill('PM-0001');
@@ -217,6 +221,27 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(libro, 'super-fondo');
     await libro.locator('button.exito').click();
     await expect(sp.getByTestId('agente-conciliacion')).toContainText('$200.00');
+    // C-GERENTE-DOS-CAJAS: en Venezuela, además, 47.500 bolívares TAL CUAL al fondo para pagar
+    // conductores (la caja y la moneda que vienen elegidas), sin convertir.
+    if (C.pagaEn === 'VES') {
+      await expect(libro.getByTestId('agente-libro-caja')).toHaveValue('pagar');
+      await expect(libro.getByTestId('agente-libro-moneda')).toHaveValue('VES');
+      await libro.getByTestId('agente-libro-bolivares').fill('47500');
+      await expect(libro.getByTestId('agente-libro-conversion')).toHaveCount(0);
+      await libro.getByLabel('Referencia del pago móvil o de la transferencia').fill('000038905');
+      await libro
+        .getByTestId('agente-libro-captura')
+        .setInputFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', `comprobante-pago-${idioma}.jpg`));
+      await foto(libro, 'super-cargar-fondo-bs');
+      await libro.locator('button[type="submit"]').click();
+      await expect(sp.getByTestId('agente-libro-confirmar')).toContainText(
+        'Para pagar conductores',
+      );
+      await libro.locator('button.exito').click();
+      await expect(sp.getByTestId('caja-gerente-fondo-bs')).toContainText('47.500,00', {
+        timeout: 30_000,
+      });
+    }
     // C-PROMO-GERENTE: el equipo le carga 50 dólares de saldo promocional, aparte del fondo.
     const promoAdmin = sp.getByTestId('agente-promo-admin');
     await promoAdmin.locator('input[type="number"]').fill('50');
@@ -291,7 +316,7 @@ for (const idioma of ['es', 'en'] as const) {
     await pa.getByTestId('agente-pin-repite').fill(PIN);
     await foto(pa, 'agente-pin');
     await pa.getByTestId('agente-pin-guardar').click();
-    await expect(pa.getByTestId('agente-fondo')).toContainText('$200.00', { timeout: 30_000 });
+    await expect(pa.getByTestId(TARJETA_FONDO)).toContainText('$200.00', { timeout: 30_000 });
     // La dirección del selector de idioma queda en su idioma y el panel no se desborda.
     expect(new URL(pa.url()).pathname).toBe(idioma === 'es' ? '/es/gerente' : '/manager');
     await foto(pa, 'agente-inicio');
@@ -376,7 +401,7 @@ for (const idioma of ['es', 'en'] as const) {
     await foto(pa, 'agente-pagar-recibo');
     await recibo.getByRole('button').first().click();
     const pagado = Math.round(Number(C.cobro) * 100);
-    await expect(pa.getByTestId('agente-fondo')).toContainText(
+    await expect(pa.getByTestId(TARJETA_FONDO)).toContainText(
       `$${((20_000 - pagado) / 100).toFixed(2)}`,
     );
 
@@ -498,11 +523,27 @@ for (const idioma of ['es', 'en'] as const) {
       .locator('.agente-pestanas')
       .getByRole('button', { name: idioma === 'es' ? 'Retiros' : 'Payouts' })
       .click();
-    const enMano = pa.getByTestId('agente-en-mano');
+    // C-GERENTE-DOS-CAJAS: en Venezuela, «Fondo para pagar (Bs.)» con sus movimientos.
+    const enMano = pa.getByTestId(
+      C.pagaEn === 'VES' ? 'agente-fondo-bs-retiros' : 'agente-en-mano',
+    );
     await expect(enMano).toBeVisible({ timeout: 30_000 });
     await expect(enMano).toContainText(
-      idioma === 'es' ? 'Dinero de Divoox en tu mano' : 'Divoox money on hand',
+      C.pagaEn === 'VES'
+        ? 'Fondo para pagar (Bs.)'
+        : idioma === 'es'
+          ? 'Dinero de Divoox en tu mano'
+          : 'Divoox money on hand',
     );
+    if (C.pagaEn === 'VES') {
+      // Los 47.500 Bs menos el retiro que ya pagó con su captura, a la tasa del día del pago.
+      await expect(enMano).not.toContainText('47.500,00');
+      const historialBs = pa.getByTestId('agente-historial-bs');
+      await historialBs.locator('summary').click();
+      await expect(historialBs).toContainText('Carga de Divoox');
+      await expect(historialBs).toContainText('47.500,00');
+      await expect(historialBs).toContainText('Pago a');
+    }
     await foto(pa, 'agente-en-mano');
     await pa
       .locator('.agente-pestanas')
@@ -565,7 +606,7 @@ for (const idioma of ['es', 'en'] as const) {
     // C-CAJA-GERENTE: la caja del Gerente para el equipo: lo enviado con su captura, lo pagado y lo
     // que debe tener en la mano.
     const cajaGerente = sp.getByTestId('caja-gerente');
-    await expect(cajaGerente.getByTestId('caja-gerente-totales')).toContainText('$200.00');
+    await expect(cajaGerente.getByTestId('caja-gerente-envios')).toContainText('$200.00');
     await expect(cajaGerente.getByTestId('caja-gerente-envios')).toContainText(
       idioma === 'es' ? 'Ver captura' : 'View screenshot',
     );

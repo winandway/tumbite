@@ -94,9 +94,17 @@ describe('C-CARGAR-SALDO-GERENTE · cargar saldo a un Gerente de Zona a un toque
     await userEvent.click(await screen.findByTestId('cargar-saldo-ag-1'));
     const form = await screen.findByTestId('agente-libro');
     expect(within(form).getByRole('heading', { name: 'Cargar saldo' })).toBeTruthy();
-    expect((within(form).getByRole('combobox') as HTMLSelectElement).value).toBe('fondo');
-
-    await userEvent.click(within(form).getByTestId('agente-libro-en-bs'));
+    expect((within(form).getAllByRole('combobox')[0] as HTMLSelectElement).value).toBe('fondo');
+    // C-GERENTE-DOS-CAJAS: por omisión, bolívares a «Para pagar conductores». Aquí se eligen bolívares
+    // para «Para vender saldo»: se convierten a dólares con la tasa del día.
+    expect((within(form).getByTestId('agente-libro-caja') as HTMLSelectElement).value).toBe(
+      'pagar',
+    );
+    expect((within(form).getByTestId('agente-libro-moneda') as HTMLSelectElement).value).toBe(
+      'VES',
+    );
+    await userEvent.selectOptions(within(form).getByTestId('agente-libro-caja'), 'vender');
+    await userEvent.selectOptions(within(form).getByTestId('agente-libro-moneda'), 'VES');
     await userEvent.type(within(form).getByTestId('agente-libro-bolivares'), '36500');
     expect(within(form).getByTestId('agente-libro-conversion').textContent).toMatch(
       /Bs 36\.500,00 = .*100.* a tasa 365,00/,
@@ -117,6 +125,7 @@ describe('C-CARGAR-SALDO-GERENTE · cargar saldo a un Gerente de Zona a un toque
     // Manda los bolívares (el servidor convierte con la tasa vigente), no un monto en dólares.
     expect(libro?.cuerpo).toMatchObject({
       concepto: 'fondo',
+      caja: 'vender',
       bolivares: 3650000,
       comprobante: 'PM-778899',
       captura: 'captura-prueba-1',
@@ -124,12 +133,39 @@ describe('C-CARGAR-SALDO-GERENTE · cargar saldo a un Gerente de Zona a un toque
     expect(libro?.cuerpo).not.toHaveProperty('monto');
   });
 
+  it('C-GERENTE-DOS-CAJAS: por omisión carga 47.500 Bs tal cual al fondo para pagar, sin convertir', async () => {
+    const llamadas = servidor();
+    render(<SuperAgentes idioma="es" />);
+    await userEvent.click(await screen.findByTestId('cargar-saldo-ag-1'));
+    const form = await screen.findByTestId('agente-libro');
+    await userEvent.type(within(form).getByTestId('agente-libro-bolivares'), '47500');
+    expect(within(form).queryByTestId('agente-libro-conversion')).toBeNull();
+    await userEvent.type(
+      within(form).getByLabelText('Referencia del pago móvil o de la transferencia'),
+      '000038905',
+    );
+    await userEvent.upload(within(form).getByTestId('agente-libro-captura'), imagen());
+    await userEvent.click(within(form).getByRole('button', { name: 'Revisar' }));
+    expect((await within(form).findByTestId('agente-libro-confirmar')).textContent).toContain(
+      'Para pagar conductores',
+    );
+    await userEvent.click(await within(form).findByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(llamadas.some((l) => l.ruta.endsWith('/libro'))).toBe(true));
+    expect(llamadas.find((l) => l.ruta.endsWith('/libro'))?.cuerpo).toMatchObject({
+      concepto: 'fondo',
+      caja: 'pagar',
+      bolivares: 4750000,
+      comprobante: '000038905',
+    });
+  });
+
   it('sin tasa del día no ofrece bolívares: se carga en dólares', async () => {
     const llamadas = servidor(null);
     render(<SuperAgentes idioma="es" />);
     await userEvent.click(await screen.findByTestId('cargar-saldo-ag-1'));
     const form = await screen.findByTestId('agente-libro');
-    expect(within(form).queryByTestId('agente-libro-en-bs')).toBeNull();
+    expect(within(form).queryByTestId('agente-libro-caja')).toBeNull();
+    expect(within(form).queryByTestId('agente-libro-moneda')).toBeNull();
     await userEvent.type(within(form).getByLabelText('Monto (dólares)'), '50');
     await userEvent.type(
       within(form).getByLabelText('Comprobante (referencia de la transferencia o del recibo)'),

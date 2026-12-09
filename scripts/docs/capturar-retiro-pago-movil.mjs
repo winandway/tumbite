@@ -115,7 +115,47 @@ function datos(en) {
       horas: 72,
       tasa,
       // C-CAJA-GERENTE: el dinero de Divoox que tiene en la mano (ejemplo neutro).
-      caja: { enMano: pagado ? 13_000 : 15_000, enRevision: 0 },
+      caja: {
+        enMano: pagado ? 13_000 : 15_000,
+        enRevision: 0,
+        // C-GERENTE-DOS-CAJAS: en español (Venezuela), el fondo para pagar en bolívares (ejemplo neutro).
+        ...(ve
+          ? {
+              fondoBs: {
+                cargado: 4_750_000,
+                disponible: pagado ? 4_050_000 : 4_750_000,
+                enRevision: 0,
+                bajo: false,
+                movimientos: [
+                  ...(pagado
+                    ? [
+                        {
+                          id: 'm2',
+                          fecha: '2026-12-01 18:30:00',
+                          tipo: 'pago_retiro',
+                          bs: -700_000,
+                          usd: 700,
+                          tasa: 1_000,
+                          conductor: 'Conductor Ejemplo',
+                          estado: 'coincide',
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'm1',
+                    fecha: '2026-12-01 09:00:00',
+                    tipo: 'carga',
+                    bs: 4_750_000,
+                    usd: null,
+                    tasa: null,
+                    conductor: null,
+                    estado: 'coincide',
+                  },
+                ],
+              },
+            }
+          : {}),
+      },
       retiros: pagado
         ? [
             {
@@ -323,8 +363,9 @@ for (const idioma of ['es', 'en']) {
     .click();
   await p2.getByTestId('agente-retiros').waitFor();
   await foto(p2, 'gerente-retiros-lista');
-  // C-CAJA-GERENTE: arriba, «Dinero de Divoox en tu mano».
-  await p2.getByTestId('agente-en-mano').screenshot({
+  // C-CAJA-GERENTE: arriba, «Dinero de Divoox en tu mano» (en Venezuela, C-GERENTE-DOS-CAJAS: «Fondo
+  // para pagar (Bs.)»).
+  await p2.getByTestId(en ? 'agente-en-mano' : 'agente-fondo-bs-retiros').screenshot({
     path: join(salida, `gerente-en-mano-${idioma}.png`),
   });
   console.log(`listo: gerente-en-mano-${idioma}.png`);

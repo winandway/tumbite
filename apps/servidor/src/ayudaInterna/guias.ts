@@ -1899,8 +1899,10 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     explicacion: [
       'Vende saldo SOLO el Gerente de Zona de esa zona, desde su propia cuenta. Primero se le nombra Gerente de Zona (en «Gerentes de Zona») y después, aquí, en «Nombrar al Gerente de Zona para vender saldo». Una zona puede tener más de un Gerente de Zona cuando Richard los nombra; cada uno vende saldo desde su propia cuenta y gana el 10 % de lo que ÉL vende y el 15 % de su equipo directo.',
       'Cargar saldo es a un toque: el botón rojo «Cargar saldo» está en cada fila de la lista, arriba de la pantalla (eliges al Gerente), arriba de todo en su ficha (ahí se llama «Cargar fondo»), en el Resumen («Cargar saldo a un Gerente») y en el buscador (escribe «cargar saldo gerente»). Todos abren el mismo formulario con «Le transferí fondo» ya elegido.',
-      'Si le pagaste en bolívares, marca «Le pagué en bolívares» y escribe el monto en bolívares: debajo ves la conversión a dólares con la tasa del día («Bs X = $ Y a tasa Z»). Al confirmar, Divoox usa la tasa vigente de ese momento y guarda lo que pagaste, la tasa y el resultado. Escribe la referencia del pago móvil y sube la captura del pago: es obligatoria, sin captura no se anota. Queda en su historial y en su caja con «Ver captura». Si ese día no hay tasa, el formulario te pide el monto en dólares.',
-      'Caja del Gerente (en su ficha): solo vale lo que está en el sistema. «Enviado por Divoox» suma cada envío con su captura, sus bolívares y su tasa. «Pagado a conductores» suma solo los retiros que pagó desde su panel con una captura cuyo monto cuadra con lo que había que transferir, y los cobros en efectivo que pagó con el código del conductor. «Pagos en revisión» son los retiros cuya captura no cuadra: abre la captura y toca «Sí coincide» o «No coincide». «Debe tener en la mano» es lo enviado menos lo pagado válido. Cada línea abre su captura y «Descargar (CSV)» baja todo. Un envío viejo sin captura sale en rojo con «Subir captura».',
+      'En Venezuela el Gerente tiene DOS cajas, cada una en su moneda. «Fondo para pagar (Bs.)»: los bolívares que le transferiste para pagarles las ganancias a los conductores; se cargan tal cual, sin convertir. «Saldo para vender (USD)»: los dólares que le cargas para vender saldo; se venden a la tasa del día, así el dólar no se devalúa.',
+      'En el formulario eliges la «Caja» («Para pagar conductores» o «Para vender saldo») y la «Moneda en que se lo transferiste» («Bolívares» o «Dólares»). Por omisión: bolívares a pagar conductores y dólares a vender saldo. Si la moneda no es la de la caja, debajo ves la conversión con la tasa del día; al confirmar, Divoox usa la tasa vigente de ese momento. Escribe la referencia del pago móvil y sube la captura del pago: es obligatoria, sin captura no se anota. Si ese día no hay tasa, solo se puede cargar en dólares.',
+      'Cada pago del Gerente a un conductor resta del fondo en bolívares la ganancia del conductor (en dólares) por la tasa BCV del DÍA DEL PAGO. Ejemplo: tenía 47.500 Bs, paga 7.000 Bs y le quedan 40.500 Bs. El historial muestra cada pago con su tasa. Cuando el fondo en bolívares baja del aviso del Gerente (pasado a bolívares con la tasa de hoy), sale «Fondo bajo» en su ficha, en su panel y en «Para revisar».',
+      'Caja del Gerente (en su ficha): dos tarjetas, «Fondo para pagar (Bs.)» y «Saldo para vender (USD)», y el historial de cada una. Solo vale lo que está en el sistema: un pago resta del fondo solo si lo marcó pagado desde su panel con una captura cuyo monto cuadra con lo que había que transferir (o si lo confirmó el conductor con su código). Los que no cuadran quedan en revisión: abre la captura y toca «Sí coincide» o «No coincide». Cada línea abre su captura y «Descargar (CSV)» baja todo. Un envío viejo sin captura sale en rojo con «Subir captura».',
       'Si un Gerente tiene dinero de Divoox en la mano y hay retiros de su zona esperando más de 24 horas, sale una alerta roja arriba de «Saldo de Gerentes de Zona» y en el Resumen. Llámalo: tiene con qué pagar.',
       'El Gerente paga con un fondo prepago: tú le transfieres por fuera y lo anotas en su ficha con el comprobante. Cada pago a un conductor baja ese fondo. Sin fondo su panel no deja pagar. Cuando el fondo baja del aviso que le pusiste, llega un correo al equipo de dinero (uno cada 12 horas como mucho).',
       'Lo que vende de saldo queda como dinero que le debe a Divoox. Se cierra de dos maneras: «Me entregó el efectivo del saldo vendido» (te lo dio) o «Lo que debe por saldo vendido pasa a su fondo» (no viaja dinero: lo que cobró se queda con él como fondo para pagar).',
@@ -1921,13 +1923,13 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-cargar-saldo',
         'es',
-        'Formulario «Cargar saldo» con «Le transferí fondo» elegido, la casilla «Le pagué en bolívares», el monto en bolívares, la conversión a dólares con la tasa del día, la referencia del pago móvil y la captura del pago.',
-        'Cargar saldo en bolívares: la conversión a la vista.',
+        'Formulario «Cargar saldo» con «Le transferí fondo» elegido, la caja «Para vender saldo», la moneda «Bolívares», el monto en bolívares, la conversión a dólares con la tasa del día, la referencia del pago móvil y la captura del pago.',
+        'Cargar saldo: eliges la caja y la moneda; la conversión a la vista.',
       ),
       capAgente(
         'super-caja-gerente',
         'es',
-        '«Caja del Gerente» en su ficha: Enviado por Divoox, Pagado a conductores, Pagos en revisión y Debe tener en la mano, con la lista de envíos (bolívares, tasa, referencia y «Ver captura») y el botón «Descargar (CSV)».',
+        '«Caja del Gerente» en su ficha: las tarjetas «Fondo para pagar (Bs.)» y «Saldo para vender (USD)», el historial en bolívares con cada pago y su tasa, la lista de cargas (bolívares, tasa, referencia y «Ver captura») y el botón «Descargar (CSV)».',
         'La caja del Gerente: solo vale lo que está en el sistema.',
       ),
       capAgente(
@@ -1983,12 +1985,13 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       '¿Cómo enciendo el cobro en efectivo en una ciudad?',
       '¿Cómo le cargo saldo a un Gerente de Zona?',
       '¿Cómo cargo saldo si le pagué en bolívares?',
+      '¿Qué diferencia hay entre el fondo para pagar y el saldo para vender?',
       '¿Cuánto dinero de Divoox debe tener un Gerente en la mano?',
       '¿Qué hago si sus pagos quedaron bloqueados?',
     ],
     pasos: [
       'Abre «Saldo de Gerentes de Zona», el primero del menú de Dinero (o toca «Cargar saldo a un Gerente» en el Resumen).',
-      'Para cargarle saldo, toca el botón rojo «Cargar saldo» en su fila. Escribe el monto en dólares, o marca «Le pagué en bolívares» y escribe los bolívares; pon la referencia, sube la captura del pago (obligatoria), toca «Revisar» y «Confirmar».',
+      'Para cargarle saldo, toca el botón rojo «Cargar saldo» en su fila. Elige la caja y la moneda (por omisión, bolívares para pagar conductores), escribe el monto; pon la referencia, sube la captura del pago (obligatoria), toca «Revisar» y «Confirmar».',
       'Para ver cuánto dinero de Divoox tiene en la mano, abre su ficha y mira «Caja del Gerente». Revisa los pagos en revisión con «Sí coincide» o «No coincide».',
       'En «Ciudades», toca «Editar» en la ciudad, marca «Encendido», elige en qué se paga y guarda.',
       'En «Nombrar al Gerente de Zona para vender saldo», busca la cuenta del Gerente de esa zona, elige su ciudad y toca «Nombrar». Mándale la bienvenida si no salió sola.',
@@ -2005,7 +2008,8 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'ONLY that zone’s Zone Manager sells balance, from their own account. First you name them Zone Manager (under “Zone Managers”), then here, under “Name the Zone Manager to sell balance.” A zone can have more than one Zone Manager when Richard names them; each one sells balance from their own account and earns 10% of what THEY sell and 15% of their direct team.',
       'Loading balance takes one tap: the red “Load balance” button is on every row of the list, at the top of the screen (you pick the Zone Manager), at the very top of their file (there it is called “Load float”), on the Summary (“Load balance for a Zone Manager”) and in search (type “load manager balance”). They all open the same form with “I transferred float to them” already selected.',
       'Enter the amount in dollars and the transfer reference, and upload the payment screenshot: it’s required, nothing is recorded without it. It stays in their activity and their cash with “View screenshot.” Where the day’s exchange rate applies, the form also lets you enter the amount in the local currency and shows the conversion before you confirm.',
-      'Manager cash (in their file): only what is in the system counts. “Sent by Divoox” adds up each transfer with its screenshot. “Paid to drivers” adds up only the payouts they paid from their panel with a screenshot whose amount matches what had to be sent, plus the cash payouts they paid with the driver’s code. “Payments under review” are payouts whose screenshot doesn’t match: open the screenshot and tap “It matches” or “Doesn’t match.” “Should have on hand” is what was sent minus what was validly paid. Each line opens its screenshot and “Download (CSV)” exports everything. An older transfer with no screenshot shows in red with “Upload screenshot.”',
+      'Where drivers are paid in local currency, a Zone Manager has TWO accounts, each in its own currency: “Fund to pay drivers,” the local currency you sent them, loaded as is; and “Balance to sell (USD),” the dollars they sell to drivers at today’s rate. In the form you pick the account and the currency you sent it in. Each payment to a driver takes the driver’s earnings off the local-currency fund at that day’s rate, and the history shows each payment with its rate.',
+      'Manager cash (in their file): one card per account, each with its history. Only what is in the system counts: a payment comes off the fund only if they marked it paid from their panel with a screenshot whose amount matches what had to be sent (or the driver confirmed it with their code). Payments that don’t match stay under review: open the screenshot and tap “It matches” or “Doesn’t match.” Each line opens its screenshot and “Download (CSV)” exports everything. An older transfer with no screenshot shows in red with “Upload screenshot.”',
       'If a Zone Manager holds Divoox money and payouts in their zone have waited over 24 hours, a red alert shows above “Zone Manager balance” and on the Summary. Call them: they have the money to pay.',
       'The Zone Manager pays out of a prepaid float: you transfer it outside the system and record it in their file with the receipt. Each driver payout lowers that float. Without float their panel won’t pay. When the float drops below the alert you set, the money team gets an email (one every 12 hours at most).',
       'What they sell in balance becomes money they owe Divoox. It closes in two ways: “They handed me the cash from balance sold” (they gave it to you) or “What they owe for balance sold becomes their float” (no money moves: what they collected stays with them as float to pay out).',
@@ -2032,7 +2036,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       capAgente(
         'super-caja-gerente',
         'en',
-        '“Manager cash” in their file: Sent by Divoox, Paid to drivers, Payments under review and Should have on hand, with the list of transfers (reference and “View screenshot”) and the “Download (CSV)” button.',
+        '“Manager cash” in their file: the account cards, each with its history, the list of transfers (reference and “View screenshot”) and the “Download (CSV)” button.',
         'Manager cash: only what is in the system counts.',
       ),
       capAgente(

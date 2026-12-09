@@ -17,6 +17,7 @@ import {
   retirosParaElEquipo,
 } from '../retirosPagoMovil';
 import { enManoDelGerente } from '../cajaGerente';
+import { avisarFondoBsBajo } from '../fondoBsGerente';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -114,9 +115,12 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
     }),
   );
-  return c.json({
-    retiro: await pagarRetiroPagoMovil(c.env, base(c), a, { id: c.req.param('id'), ...d }),
-  });
+  const retiro = await pagarRetiroPagoMovil(c.env, base(c), a, { id: c.req.param('id'), ...d });
+  // C-GERENTE-DOS-CAJAS: si su fondo en bolívares quedó bajo, el equipo lo ve. Nunca frena el pago.
+  await avisarFondoBsBajo(base(c), a.id).catch((e: unknown) =>
+    console.error('gerente: aviso de fondo bajo en bolívares', e),
+  );
+  return c.json({ retiro });
 });
 
 retirosPagoMovil.get('/agent/withdrawals/:id/proof', async (c) => {

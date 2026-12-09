@@ -20,6 +20,38 @@ const CAJA = {
   },
   esperando: { retiros: 2, monto: 3_000 },
   alerta: true,
+  fondoBs: {
+    cargado: 4_750_000,
+    pagado: 700_000,
+    enRevision: 0,
+    disponible: 4_050_000,
+    bajo: false,
+    movimientos: [
+      {
+        id: 'r-0',
+        fecha: '2026-12-08 10:00:00',
+        tipo: 'pago_retiro',
+        bs: -700_000,
+        usd: 700,
+        tasa: 1_000,
+        conductor: 'Carlos Ejemplo',
+        referencia: '00038906',
+        estado: 'coincide',
+      },
+      {
+        id: 'b-1',
+        fecha: '2026-12-07 10:00:00',
+        tipo: 'carga',
+        bs: 4_750_000,
+        usd: null,
+        tasa: null,
+        conductor: null,
+        referencia: '000038905',
+        estado: 'coincide',
+      },
+    ],
+  },
+  saldoVender: { disponible: 13_000, moneda: 'USD' },
   envios: [
     {
       id: 'libro-1',
@@ -86,15 +118,21 @@ describe('C-CAJA-GERENTE en el superadmin', () => {
     vi.unstubAllGlobals();
   });
 
-  it('muestra lo enviado, lo pagado válido, lo que está en revisión y lo que debe tener en la mano', async () => {
+  it('C-GERENTE-DOS-CAJAS: dos tarjetas, «Fondo para pagar (Bs.)» y «Saldo para vender (USD)», con su historial', async () => {
     servidor();
     render(<CajaGerente agenteId="ag-1" idioma="es" />);
-    const totales = await screen.findByTestId('caja-gerente-totales');
-    expect(totales.textContent).toContain('Enviado por Divoox');
-    expect(totales.textContent).toContain('$130.00');
-    expect(totales.textContent).toContain('$6.44');
-    expect(totales.textContent).toContain('Debe tener en la mano');
-    expect(totales.textContent).toContain('$123.56');
+    const bs = await screen.findByTestId('caja-gerente-fondo-bs');
+    expect(bs.textContent).toContain('Fondo para pagar (Bs.)');
+    expect(bs.textContent).toMatch(/40\.500,00/);
+    const usd = screen.getByTestId('caja-gerente-saldo-vender');
+    expect(usd.textContent).toContain('Saldo para vender (USD)');
+    expect(usd.textContent).toContain('$130.00');
+    // El historial en bolívares muestra cada pago con su tasa.
+    const h = screen.getByTestId('caja-gerente-historial-bs');
+    expect(h.textContent).toContain('Pago a Carlos Ejemplo');
+    expect(h.textContent).toMatch(/7\.000,00/);
+    expect(h.textContent).toContain('1000');
+    expect(screen.queryByTestId('caja-gerente-totales')).toBeNull();
     expect(screen.getByTestId('caja-gerente-alerta').textContent).toContain('2 retiros');
     expect(screen.getByTestId('caja-gerente-faltan').textContent).toContain('1 envío');
     expect(screen.getByTestId('caja-gerente-csv').getAttribute('href')).toBe(

@@ -299,4 +299,18 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Ese envío ya tiene su captura o no existe.',
     'That transfer already has its screenshot, or it doesn’t exist.',
   ],
+  // C-GERENTE-DOS-CAJAS (8 dic 2026)
+  [
+    'El fondo para pagar conductores solo recibe cargas y devoluciones.',
+    'The fund to pay drivers only takes loads and returns.',
+  ],
+  [
+    'Hoy no hay tasa del día para pasar los dólares a bolívares. Escribe el monto en bolívares.',
+    'There’s no exchange rate today to convert dollars to bolívares. Enter the amount in bolívares.',
+  ],
+  ['El monto en bolívares no es válido.', 'The amount in bolívares isn’t valid.'],
+  [
+    'El Gerente de Zona no tiene tanto fondo en bolívares.',
+    'The Zone Manager doesn’t have that much in their bolívar fund.',
+  ],
 ];

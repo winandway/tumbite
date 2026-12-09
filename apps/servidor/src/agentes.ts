@@ -12,6 +12,7 @@ import { notificar } from './notificaciones';
 import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
+import { fondoBsDelGerente } from './fondoBsGerente';
 import { ErrorDatos } from './validar';
 import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 import { esCorreoInterno } from './agentesEntrada';
@@ -383,6 +384,8 @@ export async function resumenAgente(db: D1Database, a: Agente) {
   const cfg = await leerConfigPais(db, ciudad.pais);
   const tasa = ciudad.pagaEn === 'VES' ? await tasaVigente(db, ciudad.pais) : null;
   const fondo = Number(f?.fondo ?? 0);
+  // C-GERENTE-DOS-CAJAS: donde se paga en bolívares, su fondo para pagar conductores va en bolívares.
+  const bs = ciudad.pagaEn === 'VES' ? await fondoBsDelGerente(db, a.id) : null;
   return {
     nombre: a.nombre,
     correo: esCorreoInterno(a.correo) ? '' : a.correo,
@@ -395,6 +398,7 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     tasa: tasa ? { tasa: tasa.tasa, fecha: tasa.fecha } : null,
     fondo,
     fondoBajo: fondo <= Number(a.aviso_fondo),
+    fondoBs: bs ? { disponible: bs.disponible, bajo: bs.bajo, enRevision: bs.enRevision } : null,
     deuda: Number(f?.deuda ?? 0),
     pagadoHoy: Number(f?.pagado_hoy ?? 0),
     vendidoHoy: Number(f?.vendido_hoy ?? 0),

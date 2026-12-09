@@ -2,6 +2,24 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-GERENTE-DOS-CAJAS (8 dic 2026) — Venezuela (todo país que paga en su moneda)
+
+- **Qué pidió Richard:** el Gerente tiene DOS cajas, cada una en su moneda. «Fondo para pagar (Bs.)»: Divoox le transfiere bolívares y se cargan TAL CUAL (47.500 Bs, sin convertir); cada pago a un conductor resta la ganancia en dólares × tasa BCV del día del pago (47.500 − 7.000 = 40.500). «Saldo para vender (USD)»: dólares que vende a la tasa del día (10 USD a 1.000 = 10.000 Bs; mañana a 1.300 = 13.000 Bs).
+- **Antes:** un solo fondo en dólares; los bolívares que cargaba el equipo se convertían a dólares al cargarlos.
+- **Cómo quedó:** tabla nueva `gerente_fondo_bs` (solo cargas y devoluciones, en céntimos de bolívar, comprobante único por Gerente, captura obligatoria). Lo pagado NO se guarda dos veces: sale de `retiros_pago_movil` (`pago_monto_local`, `pago_tasa`) y de `cobros_efectivo` en VES (`ref_monto`). `fondoBsDelGerente` (`apps/servidor/src/fondoBsGerente.ts`) arma el disponible y el historial. Igual que C-CAJA-GERENTE, solo resta el pago cuya captura cuadra (o que el equipo aprobó); el resto queda «en revisión». El saldo para vender es la cuenta `fondo` de `agente_libro` de siempre.
+- **Cargar fondo:** la ruta `POST /datos/admin/agentes/:id/libro` recibe `caja` (`pagar` | `vender`); sin elegir, bolívares van a pagar y dólares a vender. Dólares a la caja de pagar se pasan a bolívares con la tasa vigente (calculado en el servidor). Un fondo grande en bolívares pasa por la doble firma comparando su equivalente en dólares; `agente_fondos_por_firmar.caja` (columna en COLUMNAS) dice a qué caja entra al firmarse.
+- **Fondo bajo en bolívares:** el aviso del Gerente (en dólares) pasado a bolívares con la tasa de hoy; sale en su panel, en su ficha y en «Para revisar» (alerta `fondo_bajo`, objeto `bs`, una por día). Nunca frena un pago.
+- **Producción al publicar:** el libro de los Gerentes estaba VACÍO (consultado solo con SELECT el 8 dic): nada que migrar. Lo que se anote en dólares sigue en «Saldo para vender (USD)».
+- **Pruebas:** `apps/servidor/src/gerenteDosCajas.test.ts` (los dos ejemplos de Richard; en ROJO con la ruta vieja: los 47.500 Bs se convertían a dólares) y `apps/panel/src/panel/cajaGerente.test.tsx` (las dos tarjetas con su historial; en ROJO con la caja vieja).
+- **No tocar:** nunca convertir el fondo en bolívares a dólares al cargarlo; nunca guardar el pago en dos lugares; nunca sumar bolívares en la cuenta `fondo` de `agente_libro` (es en dólares).
+- **Queda abierto:** el pago en efectivo con código del conductor (`pagarCobro`) sigue descontando del saldo en dólares; en Venezuela hoy no hay cobros en efectivo pagados (consultado el 8 dic).
+
+## C-TASA-DEL-PAGO (8 dic 2026) — Venezuela
+
+- **Regla de Richard:** los bolívares de un pago al conductor salen de la tasa oficial del DÍA EN QUE EL GERENTE LO MARCA PAGADO, no del día en que el conductor lo pidió.
+- **Cómo:** `pagarRetiroPagoMovil` llama a `tasaVigente` en el momento del pago y guarda `pago_tasa` y `pago_monto_local`.
+- **Prueba:** `apps/servidor/src/retirosPagoMovil.test.ts` («C-TASA-DEL-PAGO»): pedido con tasa 100, pagado al día siguiente con tasa 200 → vale 200. En ROJO usando la tasa del día anterior.
+
 ## C-FICHA-GERENTE-LIMPIA (8 dic 2026) — todos los países
 
 - **Qué se rompió:** en la ficha del Gerente del superadmin, «Caja del Gerente de Zona» metía «$0.00 vendido · $0.00 efectivo · $0.00 pago móvil» dentro del número grande: letra gigante partida en cinco renglones. Richard: «horrible de feo».

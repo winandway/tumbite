@@ -49,6 +49,7 @@ import {
 import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
 import { alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
+import { anotarFondoBs, comprobanteBsUsado } from '../fondoBsGerente';
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
 import { tasaVigente } from './tasasReferencia';
@@ -1464,6 +1465,90 @@ agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
   return c.json(await cajaDelGerente(db, id));
 });
 
+/**
+ * C-GERENTE-DOS-CAJAS: anotar en el fondo para pagar (bolívares). Si Divoox le mandó dólares a esta
+ * caja, se pasan a bolívares con la tasa BCV de hoy (calculado aquí). Un fondo grande (su equivalente
+ * en dólares pasa la doble firma de la ciudad) espera la firma de otra persona, como el de dólares.
+ */
+async function anotarEnCajaPagar(
+  db: D1Database,
+  agenteId: string,
+  d: {
+    concepto: string;
+    monto?: number;
+    bolivares?: number;
+    comprobante: string;
+    motivo: string;
+    captura?: string;
+  },
+  autorId: string,
+) {
+  const ag = await db
+    .prepare(
+      'SELECT a.zona_id, z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?',
+    )
+    .bind(agenteId)
+    .first<{ zona_id: string; pais: string }>();
+  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  const t = await tasaVigente(db, ag.pais);
+  let bolivares = d.bolivares ?? null;
+  let usd: number | null = null;
+  if (bolivares == null) {
+    if (!d.monto) throw new ErrorDatos('Escribe el monto.', 'monto', 400);
+    if (!t)
+      throw new ErrorDatos(
+        'Hoy no hay tasa del día para pasar los dólares a bolívares. Escribe el monto en bolívares.',
+        'monto',
+        409,
+      );
+    usd = d.monto;
+    bolivares = Math.round(d.monto * t.tasa);
+  }
+  const captura = d.captura ? `agente-fondo/${agenteId}/${d.captura}` : null;
+  const concepto = d.concepto === 'fondo' ? 'carga' : 'devolucion';
+  // La doble firma de la ciudad está en dólares: el fondo en bolívares se compara por su equivalente.
+  const equivalente = usd ?? (t ? Math.round(bolivares / t.tasa) : null);
+  if (
+    concepto === 'carga' &&
+    equivalente != null &&
+    equivalente >= (await dobleFirmaDesde(db, ag.zona_id))
+  ) {
+    if (!captura)
+      throw new ErrorDatos(
+        'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
+        'captura',
+        422,
+      );
+    if (await comprobanteBsUsado(db, agenteId, d.comprobante))
+      throw new ErrorDatos(
+        'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
+        'comprobante',
+        409,
+      );
+    const fondo = await pedirFondoGrande(db, {
+      agenteId,
+      monto: equivalente,
+      comprobante: d.comprobante,
+      motivo: d.motivo,
+      autorId,
+      extra: { captura, bolivares, tasa: t?.tasa ?? null },
+      caja: 'pagar',
+    });
+    return { esperaFirma: true as const, fondo, bolivares };
+  }
+  return anotarFondoBs(db, {
+    agenteId,
+    concepto,
+    bolivares,
+    comprobante: d.comprobante,
+    motivo: d.motivo,
+    autorId,
+    captura,
+    usd,
+    tasa: usd != null ? (t?.tasa ?? null) : null,
+  });
+}
+
 agentes.post('/admin/agentes/:id/libro', async (c) => {
   const u = exigir(c, 'admin');
   const d = await leerCuerpo(
@@ -1480,10 +1565,39 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
         .string()
         .regex(/^[\w-]{8,64}$/)
         .optional(),
+      // C-GERENTE-DOS-CAJAS: «pagar» (fondo en bolívares para pagar conductores) o «vender» (saldo en
+      // dólares para vender). Sin elegir: bolívares van a pagar, dólares a vender.
+      caja: z.enum(['pagar', 'vender']).optional(),
     }),
   );
   const db = base(c);
   const id = c.req.param('id');
+  const caja = d.caja ?? (d.bolivares != null ? 'pagar' : 'vender');
+  if (caja === 'pagar') {
+    if (d.concepto !== 'fondo' && d.concepto !== 'devolucion_fondo')
+      throw new ErrorDatos(
+        'El fondo para pagar conductores solo recibe cargas y devoluciones.',
+        'caja',
+        400,
+      );
+    const r = await anotarEnCajaPagar(db, id, d, u.id);
+    if ('esperaFirma' in r) {
+      await auditar(db, u.id, 'agente.fondo_bs.pedir_firma', `agente:${id}`, { ...d, ...r }).run();
+      return c.json(
+        {
+          esperaFirma: true,
+          porFirmar: await fondosPorFirmar(db),
+          agente: (await listarAgentes(db, id))[0],
+        },
+        202,
+      );
+    }
+    await auditar(db, u.id, `agente.fondo_bs.${d.concepto}`, `agente:${id}`, {
+      ...d,
+      disponible: r.disponible,
+    }).run();
+    return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });
+  }
   const extra = await extraDeFondo(db, id, d);
   const monto = extra.monto;
   // C-AGENTE-DOBLE-FIRMA: un fondo grande espera la firma de otra persona del equipo.

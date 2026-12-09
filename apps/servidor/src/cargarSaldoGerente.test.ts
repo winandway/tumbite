@@ -47,6 +47,7 @@ describe('C-CARGAR-SALDO-GERENTE: cargar saldo a un Gerente de Zona', () => {
     // 36.500 bolívares a 365 = 100 dólares. El monto en dólares que mande el panel no cuenta.
     const r = await m.admin('POST', `agentes/${a.id}/libro`, {
       concepto: 'fondo',
+      caja: 'vender',
       bolivares: 3_650_000,
       monto: 1,
       comprobante: 'PM-778899',
@@ -83,6 +84,7 @@ describe('C-CARGAR-SALDO-GERENTE: cargar saldo a un Gerente de Zona', () => {
     expect(c.estado, JSON.stringify(c.datos)).toBe(200);
     const r = await m.admin('POST', `agentes/${a.id}/libro`, {
       concepto: 'fondo',
+      caja: 'vender',
       bolivares: 3_650_000,
       comprobante: 'PM-GRANDE-1',
       captura: await m.capturaFondo(a.id),
@@ -102,6 +104,7 @@ describe('C-CARGAR-SALDO-GERENTE: cargar saldo a un Gerente de Zona', () => {
     const a = await m.agente();
     const r = await m.admin('POST', `agentes/${a.id}/libro`, {
       concepto: 'fondo',
+      caja: 'vender',
       bolivares: 3_650_000,
       comprobante: 'PM-SIN-TASA',
       captura: await m.capturaFondo(a.id),

@@ -23,6 +23,7 @@ import {
   cargarDeLaDireccion,
   dolaresDeBs,
   textoConversion,
+  textoConversionABs,
 } from './CargarSaldoGerente';
 import {
   type AlertaAgente,
@@ -1301,6 +1302,9 @@ function FormLibro({
       motivo: '',
       enBs: '',
       bolivares: '',
+      // C-GERENTE-DOS-CAJAS: a qué caja va y en qué moneda se escribe (vacío: lo de siempre).
+      caja: '',
+      moneda: '',
     },
     almacen: almacenNavegador,
   });
@@ -1324,10 +1328,37 @@ function FormLibro({
     tarjeta.current?.scrollIntoView?.({ block: 'start' });
     primera.current?.focus();
   }, [cargarVez]);
-  // Bolívares solo para cargar fondo y solo si su país tiene tasa del día.
-  const enBs = v.concepto === 'fondo' && Boolean(tasa) && v.enBs === 'si';
+  // C-GERENTE-DOS-CAJAS (8 dic 2026, Richard): donde hay tasa del día (Venezuela) el Gerente tiene dos
+  // cajas: «Para pagar conductores» en bolívares y «Para vender saldo» en dólares. Se elige la caja y
+  // la moneda en que se le transfirió; por omisión, bolívares a pagar y dólares a vender.
+  const conCajas = (v.concepto === 'fondo' || v.concepto === 'devolucion_fondo') && Boolean(tasa);
+  const caja: 'pagar' | 'vender' = conCajas && v.caja !== 'vender' ? 'pagar' : 'vender';
+  const monedaCaja = caja === 'pagar' ? 'VES' : 'USD';
+  const moneda =
+    conCajas && v.concepto === 'fondo' && (v.moneda === 'VES' || v.moneda === 'USD')
+      ? v.moneda
+      : monedaCaja;
+  const enBs = moneda === 'VES';
   const bolivares = enBs ? aCentavos(v.bolivares) : 0;
-  const monto = enBs && tasa ? dolaresDeBs(bolivares, tasa.tasa) : aCentavos(v.monto);
+  const usdEscrito = enBs ? 0 : aCentavos(v.monto);
+  // Lo que entra a la caja, en SU moneda (el servidor lo vuelve a calcular con la tasa vigente).
+  const monto =
+    caja === 'pagar'
+      ? enBs
+        ? bolivares
+        : tasa
+          ? Math.round(usdEscrito * tasa.tasa)
+          : 0
+      : enBs && tasa
+        ? dolaresDeBs(bolivares, tasa.tasa)
+        : usdEscrito;
+  const enSuMoneda = (c: number) => formatearMonto(c, monedaCaja, idioma);
+  const conversion =
+    tasa && moneda !== monedaCaja
+      ? enBs
+        ? textoConversion(idioma, bolivares, tasa.tasa)
+        : textoConversionABs(idioma, usdEscrito, tasa.tasa)
+      : null;
   async function confirmar() {
     setError('');
     setEnviando(true);
@@ -1345,7 +1376,8 @@ function FormLibro({
         `/datos/admin/agentes/${a.id}/libro`,
         {
           concepto: v.concepto,
-          ...(enBs ? { bolivares } : { monto }),
+          ...(conCajas ? { caja } : {}),
+          ...(enBs ? { bolivares } : { monto: usdEscrito }),
           comprobante: v.comprobante,
           motivo: v.motivo,
           ...(archivo ? { captura: archivo } : {}),
@@ -1376,11 +1408,17 @@ function FormLibro({
       {revisando ? (
         <>
           <p data-testid="agente-libro-confirmar">
-            {t.confirmarTexto(t.conceptos[v.concepto] ?? v.concepto, dinero(monto), a.nombre)}
+            {t.confirmarTexto(
+              conCajas
+                ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
+                : (t.conceptos[v.concepto] ?? v.concepto),
+              enSuMoneda(monto),
+              a.nombre,
+            )}
           </p>
-          {enBs && tasa ? (
+          {conversion ? (
             <p className="pista" data-testid="agente-libro-conversion-confirmar">
-              {textoConversion(idioma, bolivares, tasa.tasa)}
+              {conversion}
             </p>
           ) : null}
           <div className="fila-botones">
@@ -1421,18 +1459,37 @@ function FormLibro({
               ))}
             </select>
           </label>
-          {v.concepto === 'fondo' && tasa ? (
-            <label className="casilla">
-              <input
-                type="checkbox"
-                checked={v.enBs === 'si'}
-                data-testid="agente-libro-en-bs"
-                onChange={(e) => b.cambiar('enBs', e.target.checked ? 'si' : '')}
-              />
-              {tc.enBs}
+          {conCajas ? (
+            <label className="campo">
+              {tc.caja}
+              <select
+                value={caja}
+                data-testid="agente-libro-caja"
+                onChange={(e) => {
+                  b.cambiar('caja', e.target.value);
+                  // Cambiar de caja vuelve a su moneda de siempre.
+                  b.cambiar('moneda', '');
+                }}
+              >
+                <option value="pagar">{tc.cajas.pagar}</option>
+                <option value="vender">{tc.cajas.vender}</option>
+              </select>
             </label>
           ) : null}
-          {enBs && tasa ? (
+          {conCajas && v.concepto === 'fondo' ? (
+            <label className="campo">
+              {tc.moneda}
+              <select
+                value={moneda}
+                data-testid="agente-libro-moneda"
+                onChange={(e) => b.cambiar('moneda', e.target.value)}
+              >
+                <option value="VES">{tc.monedas.VES}</option>
+                <option value="USD">{tc.monedas.USD}</option>
+              </select>
+            </label>
+          ) : null}
+          {enBs ? (
             <>
               <label className="campo">
                 {tc.bolivares}
@@ -1447,25 +1504,33 @@ function FormLibro({
                   onChange={(e) => b.cambiar('bolivares', e.target.value)}
                 />
               </label>
-              <p className="pista" role="status" data-testid="agente-libro-conversion">
-                {bolivares > 0
-                  ? textoConversion(idioma, bolivares, tasa.tasa)
-                  : tc.tasaDe(tasa.fecha)}
-              </p>
+              {conversion && tasa ? (
+                <p className="pista" role="status" data-testid="agente-libro-conversion">
+                  {bolivares > 0 ? conversion : tc.tasaDe(tasa.fecha)}
+                </p>
+              ) : null}
             </>
           ) : (
-            <label className="campo">
-              {t.monto}
-              <input
-                ref={primera}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                value={v.monto}
-                onChange={(e) => b.cambiar('monto', e.target.value)}
-              />
-            </label>
+            <>
+              <label className="campo">
+                {conCajas ? tc.dolares : t.monto}
+                <input
+                  ref={primera}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  data-testid="agente-libro-monto"
+                  value={v.monto}
+                  onChange={(e) => b.cambiar('monto', e.target.value)}
+                />
+              </label>
+              {conversion && tasa ? (
+                <p className="pista" role="status" data-testid="agente-libro-conversion">
+                  {usdEscrito > 0 ? conversion : tc.tasaDe(tasa.fecha)}
+                </p>
+              ) : null}
+            </>
           )}
           <label className="campo">
             {enBs ? tc.comprobanteBs : t.comprobante}

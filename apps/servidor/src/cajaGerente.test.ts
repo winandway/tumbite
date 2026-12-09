@@ -74,6 +74,7 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
     const captura = await subirCapturaFondo(m, a.id);
     const envio = await m.admin('POST', `agentes/${a.id}/libro`, {
       concepto: 'fondo',
+      caja: 'vender',
       bolivares: 3_650_000,
       comprobante: '000038905',
       captura,
