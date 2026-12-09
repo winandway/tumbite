@@ -57,8 +57,8 @@ export const T_EXTRA = {
     semana: 'Esta semana',
     mes: 'Este mes',
     vendido: 'vendido',
-    efectivo: 'efectivo',
-    pagoMovil: 'pago móvil',
+    efectivo: 'Efectivo',
+    pagoMovil: 'Pago móvil',
     comision: 'Comisión de la semana',
     porLiquidar: 'Por liquidar',
     liquidaciones: 'Liquidaciones semanales',
@@ -116,8 +116,8 @@ export const T_EXTRA = {
     semana: 'This week',
     mes: 'This month',
     vendido: 'sold',
-    efectivo: 'cash',
-    pagoMovil: 'mobile payment',
+    efectivo: 'Cash',
+    pagoMovil: 'Mobile payment',
     comision: 'Commission this week',
     porLiquidar: 'To settle',
     liquidaciones: 'Weekly settlements',
@@ -507,25 +507,31 @@ export function CajaDeAgente({
     }
   }
   const c = datos.caja;
-  const linea = (s: Sumas) =>
-    `${dinero(s.vendido)} ${t.vendido} · ${dinero(s.efectivo)} ${t.efectivo} · ${dinero(s.pagoMovil)} ${t.pagoMovil}`;
+  // C-FICHA-GERENTE-LIMPIA (8 dic 2026, Richard: «horrible de feo»): el número grande es UNO solo (lo
+  // vendido); el efectivo y el pago móvil van debajo, en letra pequeña gris. Nunca una frase larga
+  // dentro del número grande.
+  const detalle = (s: Sumas) =>
+    `${t.efectivo} ${dinero(s.efectivo)} · ${t.pagoMovil} ${dinero(s.pagoMovil)}`;
+  const linea = (s: Sumas) => `${dinero(s.vendido)} ${t.vendido} · ${detalle(s)}`;
+  const tarjetas: [string, string, string | null][] = c
+    ? [
+        [t.hoy, dinero(c.hoy.vendido), detalle(c.hoy)],
+        [t.semana, dinero(c.semana.vendido), detalle(c.semana)],
+        [t.mes, dinero(c.mes.vendido), detalle(c.mes)],
+        [t.comision, dinero(c.comision.semana), null],
+        [t.porLiquidar, dinero(c.porLiquidar), null],
+      ]
+    : [];
   return (
     <div className="flex-tarjeta" data-testid="agente-caja-equipo">
       <h3>{t.caja}</h3>
       {c ? (
         <div className="flex-kpis">
-          {(
-            [
-              [t.hoy, linea(c.hoy)],
-              [t.semana, linea(c.semana)],
-              [t.mes, linea(c.mes)],
-              [t.comision, dinero(c.comision.semana)],
-              [t.porLiquidar, dinero(c.porLiquidar)],
-            ] as const
-          ).map(([etiqueta, valor]) => (
+          {tarjetas.map(([etiqueta, valor, debajo]) => (
             <div key={etiqueta} className="flex-kpi">
               <span>{etiqueta}</span>
               <strong>{valor}</strong>
+              {debajo ? <small className="flex-kpi-detalle">{debajo}</small> : null}
             </div>
           ))}
         </div>

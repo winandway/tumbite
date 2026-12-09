@@ -5386,6 +5386,12 @@ div.pswp .pswp__button--arrow .pswp__icn {
   font-size: 22px;
   color: #101010;
 }
+.flex-kpi .flex-kpi-detalle {
+  font-size: 12px;
+  font-weight: 400;
+  color: #666b73;
+  line-height: 1.4;
+}
 .flex-lista-tarjetas {
   list-style: none;
   padding-left: 0;
@@ -10160,4 +10166,11 @@ body.modo-tableta .cabecera {
   display: grid;
   gap: 6px;
   min-width: 14rem;
+}
+
+/* C-FICHA-GERENTE-LIMPIA: el botón rojo «Cargar fondo» arriba de la ficha del Gerente. */
+.boton.boton-grande {
+  font-size: 16px;
+  padding: 12px 22px;
+  margin: 4px 0 12px;
 }

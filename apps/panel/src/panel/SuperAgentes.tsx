@@ -1083,18 +1083,20 @@ function FichaAgente({
         <p className="pista">{t.cargando}</p>
       ) : (
         <>
+          {/* C-FICHA-GERENTE-LIMPIA (8 dic 2026, Richard): arriba de todo, el botón rojo que lleva directo
+              a «Anotar un movimiento» con «Le transferí fondo» elegido (y la conversión desde bolívares). */}
+          {a.estado === 'activo' ? (
+            <button
+              type="button"
+              className="boton boton-grande"
+              data-testid="ficha-cargar-saldo"
+              onClick={() => setCargarVez((n) => n + 1)}
+            >
+              {enIdioma(TEXTOS_CARGAR_SALDO, idioma).cargarFondo}
+            </button>
+          ) : null}
           <div className="fila-botones">
             <span className="pista">{`${a.ciudad} · ${a.correo} · ${estadoDe(a)}`}</span>
-            {a.estado === 'activo' ? (
-              <button
-                type="button"
-                className="boton"
-                data-testid="ficha-cargar-saldo"
-                onClick={() => setCargarVez((n) => n + 1)}
-              >
-                {enIdioma(TEXTOS_CARGAR_SALDO, idioma).cargar}
-              </button>
-            ) : null}
             <MenuTresPuntos
               etiqueta={t.opciones}
               opciones={[
@@ -1165,7 +1167,6 @@ function FichaAgente({
               recargar();
             }}
           />
-          <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <FormLibro
             a={a}
             t={t}
@@ -1192,6 +1193,8 @@ function FichaAgente({
               recargar();
             }}
           />
+          {/* El saldo para regalar es otra cosa: va abajo, después de cargar fondo y de los datos. */}
+          <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <h3>{t.historial}</h3>
           <div className="tabla-ancha">
             <table className="tabla" aria-label={t.historial} data-testid="agente-historial">

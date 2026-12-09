@@ -14,6 +14,8 @@ import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 export const TEXTOS_CARGAR_SALDO = {
   es: {
     cargar: 'Cargar saldo',
+    // C-FICHA-GERENTE-LIMPIA: el botón rojo de arriba de la ficha.
+    cargarFondo: 'Cargar fondo',
     rapidoTitulo: 'Cargar saldo a un Gerente de Zona',
     rapidoAyuda:
       'Elige al Gerente y anota lo que le transferiste. Le llega a su fondo al confirmar.',
@@ -34,6 +36,7 @@ export const TEXTOS_CARGAR_SALDO = {
   },
   en: {
     cargar: 'Load balance',
+    cargarFondo: 'Load float',
     rapidoTitulo: 'Load balance for a Zone Manager',
     rapidoAyuda:
       'Pick the Zone Manager and record what you sent. It reaches their float when you confirm.',

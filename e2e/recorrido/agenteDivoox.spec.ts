@@ -571,6 +571,20 @@ for (const idioma of ['es', 'en'] as const) {
     );
     await cajaGerente.scrollIntoViewIfNeeded();
     await foto(cajaGerente, 'super-caja-gerente');
+    // C-FICHA-GERENTE-LIMPIA: la ficha entera a 1280 y a 375 px (FICHA_DIR=<carpeta privada>).
+    if (process.env.FICHA_DIR) {
+      for (const ancho of [1280, 375]) {
+        await sp.setViewportSize({ width: ancho, height: 900 });
+        await sp.addStyleTag({
+          content:
+            'aside, header, nav, [class*="menu-lateral"], [class*="barra-superior"] { display: none !important; }',
+        });
+        await sp
+          .getByTestId('agente-ficha')
+          .screenshot({ path: join(process.env.FICHA_DIR, `ficha-${ancho}-${idioma}.png`) });
+      }
+      await sp.setViewportSize({ width: 1280, height: 900 });
+    }
     await expect(sp.getByTestId('agente-historial').locator('tbody tr')).toHaveCount(3);
 
     // ── Salir cierra de verdad la sesión del agente. ──
