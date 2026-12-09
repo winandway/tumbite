@@ -8,6 +8,7 @@ import {
   anularRetiroPagoMovil,
   revisarCapturaRetiro,
   capturaDe,
+  correosRevisorExtra,
   estadoRetiroPagoMovil,
   pagarRetiroPagoMovil,
   pedirRetiroPagoMovil,
@@ -47,7 +48,7 @@ async function servirCaptura(env: Env, clave: string | null) {
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await estadoRetiroPagoMovil(base(c), u.id));
+  return c.json(await estadoRetiroPagoMovil(base(c), u.id, correosRevisorExtra(c.env)));
 });
 
 retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000), async (c) => {
@@ -61,7 +62,10 @@ retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000
       telefono: z.string().trim().min(1).max(20),
     }),
   );
-  return c.json({ retiro: await pedirRetiroPagoMovil(base(c), u.id, d) }, 201);
+  return c.json(
+    { retiro: await pedirRetiroPagoMovil(base(c), u.id, d, correosRevisorExtra(c.env)) },
+    201,
+  );
 });
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
@@ -75,7 +79,7 @@ retirosPagoMovil.get('/agent/withdrawals', async (c) => {
   const a = await exigirAgente(c);
   // C-CAJA-GERENTE: el dinero de Divoox que el Gerente tiene en la mano, a la vista en sus retiros.
   return c.json({
-    ...(await retirosDeLaZona(base(c), a)),
+    ...(await retirosDeLaZona(base(c), a, correosRevisorExtra(c.env))),
     caja: await enManoDelGerente(base(c), a.id),
   });
 });
@@ -83,7 +87,7 @@ retirosPagoMovil.get('/agent/withdrawals', async (c) => {
 /** La captura de la transferencia (obligatoria): privada, y solo vale para ESE retiro. */
 retirosPagoMovil.post('/agent/withdrawals/:id/proof', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);
-  const f = await retiroDeZona(base(c), a, c.req.param('id'));
+  const f = await retiroDeZona(base(c), a, c.req.param('id'), correosRevisorExtra(c.env));
   if (f.estado !== 'pendiente')
     throw new ErrorDatos('Ese retiro ya no está por pagar.', undefined, 409);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
@@ -137,6 +141,7 @@ retirosPagoMovil.get('/admin/retiros-pago-movil', async (c) => {
     await retirosParaElEquipo(
       base(c),
       estado && ['pendiente', 'pagado', 'anulado'].includes(estado) ? estado : undefined,
+      correosRevisorExtra(c.env),
     ),
   );
 });
@@ -172,5 +177,5 @@ retirosPagoMovil.post('/admin/retiros-pago-movil/:id/anular', async (c) => {
     )
     .bind(u.id, 'retiro_pago_movil_anular', c.req.param('id'), JSON.stringify({ motivo }))
     .run();
-  return c.json(await retirosParaElEquipo(db));
+  return c.json(await retirosParaElEquipo(db, undefined, correosRevisorExtra(c.env)));
 });

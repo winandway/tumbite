@@ -14,13 +14,21 @@ describe('C-GUIA-GERENTE · manual del Gerente de Zona', () => {
     return DOCS[idioma].find((s) => s.id === sid)?.guias.find((g) => g.id === gid);
   };
 
-  it('la portada existe en los dos idiomas, en «business», con el índice de las catorce partes', () => {
+  it('la portada existe en los dos idiomas, en «business», con el índice de las quince partes', () => {
     for (const idioma of ['es', 'en'] as const) {
       const portada = buscar(idioma, `business/${PORTADA_MANUAL_GERENTE}`);
       expect(portada, idioma).toBeDefined();
       expect(portada?.indice).toEqual(INDICE_MANUAL_GERENTE);
-      expect(portada?.indice).toHaveLength(14);
+      expect(portada?.indice).toHaveLength(15);
     }
+  });
+
+  it('C-RETIRO-PAGO-MOVIL: la guía de pagar retiros por pago móvil va en el índice, junto a pagar en efectivo', () => {
+    const efectivo = INDICE_MANUAL_GERENTE.indexOf('business/zone-manager-pay-cash-outs');
+    expect(efectivo).toBeGreaterThanOrEqual(0);
+    expect(INDICE_MANUAL_GERENTE[efectivo + 1]).toBe('business/zone-manager-withdrawals');
+    for (const idioma of ['es', 'en'] as const)
+      expect(buscar(idioma, 'business/zone-manager-withdrawals'), idioma).toBeDefined();
   });
 
   it('cada parte del índice existe en los dos idiomas y lleva capturas reales', () => {

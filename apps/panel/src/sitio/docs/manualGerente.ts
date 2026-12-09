@@ -22,6 +22,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
+  'business/zone-manager-withdrawals',
   'business/zone-manager-earnings',
   'business/zone-manager-promotional-balance',
   'drivers/invite-drivers-and-teams',

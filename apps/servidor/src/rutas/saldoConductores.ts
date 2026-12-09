@@ -126,10 +126,17 @@ saldoConductores.put('/admin/regalo-conductor-nuevo/:zona', async (c) => {
   });
 });
 
-/** El conductor pasa a su saldo, con un toque, lo que Divoox le debe por regalos de pasajeros. */
+/**
+ * El conductor pasa a su saldo, con un toque, lo que Divoox le debe por regalos de pasajeros.
+ * C-GANANCIAS-A-SALDO: `monto` (centavos) pasa solo esa parte; sin él, todo.
+ */
 saldoConductores.post('/repartidor/regalos/a-saldo', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await regalosASaldo(base(c), u.id));
+  const d = await leerCuerpo(
+    c,
+    z.object({ monto: z.number().int().min(1).max(100_000_000).optional() }),
+  );
+  return c.json(await regalosASaldo(base(c), u.id, d.monto));
 });
 
 // C-REGALO-COMERCIO-NUEVO: el regalo de bienvenida del negocio por ciudad (mismas reglas que el del
