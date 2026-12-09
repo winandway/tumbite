@@ -10,6 +10,7 @@
 // Se comprueba que todos los vértices de los cinco municipios queden dentro y que el borde no se cruce.
 //
 // Uso: node scripts/zonas/poligono-valencia.mjs            → imprime el polígono [lng, lat] en JSON
+//      node scripts/zonas/poligono-valencia.mjs --maracay → el de Maracay (C-ZONA-MARACAY)
 //      node scripts/zonas/poligono-valencia.mjs --geojson  → lo imprime como GeoJSON (para geojson.io)
 /* eslint-disable security/detect-object-injection, security/detect-non-literal-fs-filename -- índices numéricos de una cuadrícula propia y el archivo fijo de municipios del repo */
 import { readFileSync } from 'node:fs';
@@ -64,13 +65,43 @@ export function seCruza(pol) {
   return false;
 }
 
+// C-ZONA-MARACAY (9 dic 2026): el Gran Maracay con Turmero, Cagua y La Victoria (eje «Gran Maracay» del
+// catálogo de ciudades más los dos que pidió Richard). Girardot, Mario Briceño Iragorri y José Félix
+// Ribas llegan hasta la costa por el parque Henri Pittier: se corta al norte de la ciudad (latitud
+// 10,36), para que Choroní y la montaña no queden como Maracay. José Ángel Lamas (Santa Cruz) queda
+// encerrado entre Turmero y Cagua: entra, para que no quede un hueco en medio de la zona.
+export const MUNICIPIOS_MARACAY = [
+  'VE0503',
+  'VE0508',
+  'VE0517',
+  'VE0507',
+  'VE0511',
+  'VE0513',
+  'VE0505',
+  'VE0504',
+];
+export const LAT_MAX_MARACAY = 10.36;
+
 export function poligonoValencia(archivo = 'apps/panel/public/territorio/VE/municipios.json') {
+  return poligonoMunicipios(MUNICIPIOS_VALENCIA, { archivo });
+}
+
+export function poligonoMaracay(archivo = 'apps/panel/public/territorio/VE/municipios.json') {
+  return poligonoMunicipios(MUNICIPIOS_MARACAY, { archivo, latMax: LAT_MAX_MARACAY });
+}
+
+/** La unión de unos municipios (con un margen de una celda), cortada al norte en `latMax` si se da. */
+export function poligonoMunicipios(
+  codigos,
+  { archivo = 'apps/panel/public/territorio/VE/municipios.json', latMax = Infinity } = {},
+) {
   const datos = JSON.parse(readFileSync(archivo, 'utf8'));
   const anillos = datos.features
-    .filter((f) => MUNICIPIOS_VALENCIA.includes(f.properties.c))
+    .filter((f) => codigos.includes(f.properties.c))
     .map((f) => f.geometry.coordinates[0]);
-  if (anillos.length !== MUNICIPIOS_VALENCIA.length) throw new Error('faltan municipios');
-  const todos = anillos.flat();
+  if (anillos.length !== codigos.length) throw new Error('faltan municipios');
+  // Los vértices junto al corte se toleran: la celda del borde puede quedar a medio paso.
+  const todos = anillos.flat().filter((p) => p[1] <= latMax - 2 * PASO);
   const minX = Math.min(...todos.map((p) => p[0])) - 3 * PASO;
   const maxX = Math.max(...todos.map((p) => p[0])) + 3 * PASO;
   const minY = Math.min(...todos.map((p) => p[1])) - 3 * PASO;
@@ -81,7 +112,7 @@ export function poligonoValencia(archivo = 'apps/panel/public/territorio/VE/muni
     Array.from({ length: W }, (_, x) => {
       const lng = minX + (x + 0.5) * PASO;
       const lat = minY + (y + 0.5) * PASO;
-      return anillos.some((a) => dentro(lng, lat, a)) ? 1 : 0;
+      return lat <= latMax && anillos.some((a) => dentro(lng, lat, a)) ? 1 : 0;
     }),
   );
   // Ensanchar una celda (8 vecinas).
@@ -140,24 +171,44 @@ export function poligonoValencia(archivo = 'apps/panel/public/territorio/VE/muni
   ];
   let tol = TOLERANCIA;
   let pol = simplificar(tol);
-  while (pol.length > 280) {
-    tol *= 1.25;
+  // Se afloja de a poco y solo mientras sobren vértices; si al aflojar algún vértice de los municipios
+  // queda fuera, se vuelve al paso anterior (que cabe bajo el tope del sistema, 300).
+  const tope = 280;
+  const fueraDe = (q) => todos.some(([x, y]) => !dentro(x, y, q));
+  while (pol.length > tope) {
+    tol *= 1.1;
     pol = simplificar(tol);
   }
+  while (
+    fueraDe(pol.map(([x, y]) => [Number(x.toFixed(4)), Number(y.toFixed(4))])) &&
+    tol > TOLERANCIA
+  ) {
+    tol /= 1.1;
+    pol = simplificar(tol);
+  }
+  if (pol.length > 298) throw new Error(`el polígono no cabe: ${pol.length} vértices`);
   pol = pol.map(([x, y]) => [Number(x.toFixed(4)), Number(y.toFixed(4))]);
   const fuera = todos.filter(([x, y]) => !dentro(x, y, pol));
-  if (fuera.length) throw new Error(`${fuera.length} vértices de los municipios quedan fuera`);
+  if (fuera.length)
+    throw new Error(
+      `${fuera.length} vértices de los municipios quedan fuera: ${JSON.stringify(fuera.slice(0, 3))}`,
+    );
   if (seCruza(pol)) throw new Error('el borde se cruza');
   return pol;
 }
 
 if (process.argv[1]?.endsWith('poligono-valencia.mjs')) {
-  const pol = poligonoValencia();
+  const maracay = process.argv.includes('--maracay');
+  const pol = maracay ? poligonoMaracay() : poligonoValencia();
   if (process.argv.includes('--geojson'))
     console.log(
       JSON.stringify({
         type: 'Feature',
-        properties: { nombre: 'Valencia y su área urbana' },
+        properties: {
+          nombre: maracay
+            ? 'Gran Maracay, Turmero, Cagua y La Victoria'
+            : 'Valencia y su área urbana',
+        },
         geometry: { type: 'Polygon', coordinates: [[...pol, pol[0]]] },
       }),
     );

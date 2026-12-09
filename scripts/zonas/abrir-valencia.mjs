@@ -26,8 +26,14 @@ import {
   verificacion,
 } from '../../apps/servidor/src/zonas/aperturaZona.ts';
 import { DATOS_VALENCIA, MODELO_VALENCIA } from '../../apps/servidor/src/zonas/datosValencia.ts';
+import { DATOS_MARACAY, MODELO_MARACAY } from '../../apps/servidor/src/zonas/datosMaracay.ts';
 
 const args = process.argv.slice(2);
+// C-ZONA-MARACAY (9 dic 2026): el mismo guion abre Maracay con `scripts/zonas/abrir-maracay.mjs` (o
+// con --maracay), con Valencia como zona modelo.
+const MARACAY = args.includes('--maracay') || /abrir-maracay\.mjs$/.test(process.argv[1] ?? '');
+const DATOS = MARACAY ? DATOS_MARACAY : DATOS_VALENCIA;
+const MODELO = MARACAY ? MODELO_MARACAY : MODELO_VALENCIA;
 const ENSAYO = args.includes('--ensayo');
 const ACTIVAR = args[0] === 'activar';
 const AUTORIZACION = (process.env.AUTORIZACION_RICHARD ?? '').trim();
@@ -60,21 +66,21 @@ async function sql(consulta, params = []) {
 }
 const leer = async (consulta, params) => (await sql(consulta, params)).filas;
 
-const Z = DATOS_VALENCIA.id;
+const Z = DATOS.id;
 
 async function apertura() {
   const tarifas = await leer('SELECT * FROM tarifas_viaje WHERE zona_id = ? AND activa = 1', [
-    MODELO_VALENCIA,
+    MODELO,
   ]);
-  if (tarifas.length < 2) throw new Error(`${MODELO_VALENCIA} no tiene sus dos tarifas activas`);
+  if (tarifas.length < 2) throw new Error(`${MODELO} no tiene sus dos tarifas activas`);
   const porServicio = Object.fromEntries(tarifas.map((t) => [t.servicio_id, t]));
-  const pasos = planApertura(DATOS_VALENCIA, {
-    modelo: MODELO_VALENCIA,
+  const pasos = planApertura(DATOS, {
+    modelo: MODELO,
     columnasTarifa: Object.keys(tarifas[0]),
     tarifas: { moto: porServicio.moto, carro: porServicio.carro },
   });
   console.log(
-    `${ENSAYO ? 'ENSAYO (solo lectura)' : 'APERTURA'} de ${Z} con ${pasos.length} pasos, modelo ${MODELO_VALENCIA}.`,
+    `${ENSAYO ? 'ENSAYO (solo lectura)' : 'APERTURA'} de ${Z} con ${pasos.length} pasos, modelo ${MODELO}.`,
   );
   // Las tablas de los cupos de campaña nacen con la publicación del código (schema.sql): sin ellas no
   // se escribe nada; el ensayo lo dice y sigue.
@@ -122,7 +128,7 @@ async function apertura() {
 
 async function comprobar() {
   let mal = 0;
-  for (const v of verificacion(DATOS_VALENCIA)) {
+  for (const v of verificacion(DATOS)) {
     const n = Number((await leer(v.sql, v.params))[0]?.n ?? 0);
     const ok = n >= v.minimo;
     if (!ok) mal++;
@@ -135,7 +141,7 @@ async function comprobar() {
 async function activar() {
   const i = args.indexOf('--celular');
   const celular = i >= 0 ? (args[i + 1] ?? '') : '';
-  const nombre = DATOS_VALENCIA.responsableNombre;
+  const nombre = DATOS.responsableNombre;
   const [paso] = planActivacion(Z, nombre, celular);
   const zona = await leer('SELECT id, activa, responsable_telefono FROM zonas WHERE id = ?', [Z]);
   if (!zona.length) throw new Error(`${Z} todavía no está abierta: corre primero la apertura`);
