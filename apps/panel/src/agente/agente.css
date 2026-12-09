@@ -857,29 +857,6 @@
 }
 
 /* C-RETIRO-PAGO-MOVIL: «Retiros por pagar» del Gerente de Zona. */
-/* C-CAJA-GERENTE (8 dic 2026): el dinero de Divoox que el Gerente tiene en la mano. */
-.agente-en-mano {
-  background: #fff;
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  padding: 14px;
-  margin: 0 0 12px;
-  display: grid;
-  gap: 4px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
-}
-.agente-en-mano > span {
-  font-weight: 600;
-}
-.agente-en-mano strong {
-  font-family: Poppins, sans-serif;
-  font-size: 1.6rem;
-  font-variant-numeric: tabular-nums;
-}
-.agente-en-mano small.peligro {
-  color: #c20a1a;
-  font-weight: 600;
-}
 .agente-retiro {
   background: #fff;
   border: 1px solid #2a2a2a;

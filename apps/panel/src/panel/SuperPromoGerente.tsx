@@ -19,8 +19,6 @@ import { pedir } from './api';
 export const TEXTOS_PROMO_ADMIN = {
   es: {
     titulo: 'Saldo promocional',
-    // C-FICHA-GERENTE-LIMPIA: en la ficha se distingue del fondo para pagar retiros.
-    tituloFicha: 'Saldo para regalar (no es el fondo)',
     ayuda:
       'Aparte de la venta de saldo: no cuenta para la comisión del 10 % ni para la entrega del lunes. Al conductor le llega a su saldo para comisiones y al cliente a su Saldo Divoox; ninguno lo puede retirar.',
     disponible: 'Disponible para dar',
@@ -65,7 +63,6 @@ export const TEXTOS_PROMO_ADMIN = {
   },
   en: {
     titulo: 'Promotional balance',
-    tituloFicha: 'Balance to give away (not the float)',
     ayuda:
       'Separate from balance sales: it does not count toward the 10% commission or the Monday settlement. Drivers get it in their commission balance and customers in their Divoox Balance; neither can withdraw it.',
     disponible: 'Available to give',
@@ -288,7 +285,7 @@ export function PromoDeGerente({
   }
   return (
     <div className="flex-tarjeta" data-testid="agente-promo-admin">
-      <h3>{t.tituloFicha}</h3>
+      <h3>{t.titulo}</h3>
       <p className="pista">{t.ayuda}</p>
       <div className="flex-kpis">
         {(

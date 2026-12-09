@@ -70,51 +70,6 @@ describe('el esquema completo existe en la base', () => {
     );
   });
 
-  it('C-CARGAR-SALDO-GERENTE: el libro del Gerente y su fondo por firmar que ya existían reciben solos la captura, los bolívares y la tasa', async () => {
-    const m = mundo();
-    // Como estaban en producción antes de este cambio (sin las tres columnas).
-    await m.DB.prepare('DROP TABLE agente_libro').run();
-    await m.DB.prepare(
-      `CREATE TABLE agente_libro (id TEXT PRIMARY KEY, agente_id TEXT NOT NULL, cuenta TEXT NOT NULL, monto INTEGER NOT NULL,
-         concepto TEXT NOT NULL, referencia TEXT NOT NULL UNIQUE, motivo TEXT NOT NULL DEFAULT '', autor_id TEXT,
-         creado_en TEXT NOT NULL DEFAULT (datetime('now')))`,
-    ).run();
-    await m.DB.prepare('DROP TABLE agente_fondos_por_firmar').run();
-    await m.DB.prepare(
-      `CREATE TABLE agente_fondos_por_firmar (id TEXT PRIMARY KEY, agente_id TEXT NOT NULL, monto INTEGER NOT NULL,
-         comprobante TEXT NOT NULL, motivo TEXT NOT NULL DEFAULT '', pedido_por TEXT NOT NULL,
-         estado TEXT NOT NULL DEFAULT 'pendiente', firmado_por TEXT, firmado_en TEXT,
-         creado_en TEXT NOT NULL DEFAULT (datetime('now')))`,
-    ).run();
-    reiniciarEsquema();
-    const salud = await m.llamar('GET', '/datos/salud');
-    expect(salud.datos.piezas.esquema).toBe('ok');
-    for (const tabla of ['agente_libro', 'agente_fondos_por_firmar']) {
-      const cols = await m.DB.prepare(`SELECT name FROM pragma_table_info('${tabla}')`).all<{
-        name: string;
-      }>();
-      expect(cols.results.map((c) => c.name)).toEqual(
-        expect.arrayContaining(['captura', 'bolivares', 'tasa']),
-      );
-    }
-  });
-
-  it('C-CAJA-GERENTE: los retiros por pago móvil que ya existían reciben solos el monto de la captura y su revisión', async () => {
-    const m = mundo();
-    // Como estaban en producción antes de este cambio (sin las cuatro columnas).
-    for (const col of ['monto_captura', 'revision', 'revisado_por', 'revisado_en'])
-      await m.DB.prepare(`ALTER TABLE retiros_pago_movil DROP COLUMN ${col}`).run();
-    reiniciarEsquema();
-    const salud = await m.llamar('GET', '/datos/salud');
-    expect(salud.datos.piezas.esquema).toBe('ok');
-    const cols = await m.DB.prepare(
-      "SELECT name FROM pragma_table_info('retiros_pago_movil')",
-    ).all<{ name: string }>();
-    expect(cols.results.map((c) => c.name)).toEqual(
-      expect.arrayContaining(['monto_captura', 'revision', 'revisado_por', 'revisado_en']),
-    );
-  });
-
   it('si falta una columna del esquema que nadie agrega, la salud lo dice en rojo', async () => {
     const m = mundo();
     await m.DB.prepare('DROP TABLE avisos_pedido').run();

@@ -3756,22 +3756,6 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "referencia",
     "motivo",
     "autor_id",
-    "creado_en",
-    "captura",
-    "bolivares",
-    "tasa"
-  ],
-  "gerente_fondo_bs": [
-    "id",
-    "agente_id",
-    "monto",
-    "concepto",
-    "referencia",
-    "captura",
-    "usd",
-    "tasa",
-    "motivo",
-    "autor_id",
     "creado_en"
   ],
   "agente_acciones": [
@@ -3807,8 +3791,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en",
     "comision_bp",
-    "doble_firma_desde",
-    "comision_saldo"
+    "doble_firma_desde"
   ],
   "cobros_efectivo": [
     "id",
@@ -3848,11 +3831,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "pagado_en",
     "cerrado_en",
-    "creado_en",
-    "monto_captura",
-    "revision",
-    "revisado_por",
-    "revisado_en"
+    "creado_en"
   ],
   "ventas_saldo_agente": [
     "id",
@@ -3945,11 +3924,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "firmado_por",
     "firmado_en",
-    "creado_en",
-    "captura",
-    "bolivares",
-    "tasa",
-    "caja"
+    "creado_en"
   ],
   "regalos_en_revision": [
     "uso_id",

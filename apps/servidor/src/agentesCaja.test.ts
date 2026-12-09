@@ -313,7 +313,6 @@ describe('C-AGENTE-DOBLE-FIRMA: un fondo grande necesita la firma de otra person
       concepto: 'fondo',
       monto: 60_000,
       comprobante: 'TRF-GRANDE-1',
-      captura: await m.capturaFondo(a.id),
     });
     expect(grande.estado).toBe(202);
     expect(grande.datos.agente.fondo).toBe(0);
@@ -340,7 +339,6 @@ describe('C-AGENTE-DOBLE-FIRMA: un fondo grande necesita la firma de otra person
           concepto: 'fondo',
           monto: 60_000,
           comprobante: 'TRF-GRANDE-1',
-          captura: await m.capturaFondo(a.id),
         })
       ).estado,
     ).toBe(409);
@@ -385,10 +383,9 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
       (await m.admin('POST', 'agentes/desde-cuenta', { usuarioId: otra.id, zonaId: EL_VIGIA.id }))
         .estado,
     ).toBe(409);
-    // C-GERENTE-CON-PANEL: al nombrarlo ya nació su cuenta del panel (unida a su cuenta).
     const buscar = await m.admin('GET', `agentes/cuentas?q=${encodeURIComponent(correo)}`);
     expect(buscar.datos.cuentas).toHaveLength(1);
-    expect(buscar.datos.cuentas[0]).toMatchObject({ id: persona.id, yaEsAgente: true });
+    expect(buscar.datos.cuentas[0]).toMatchObject({ id: persona.id, yaEsAgente: false });
     const r = await m.admin('POST', 'agentes/desde-cuenta', {
       usuarioId: persona.id,
       zonaId: EL_VIGIA.id,
@@ -396,7 +393,7 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
       lat: EL_VIGIA.lat,
       lng: EL_VIGIA.lng,
     });
-    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
     expect(r.datos.agente).toMatchObject({
       nombre: 'Rosa Pérez',
       usuarioId: persona.id,
@@ -409,20 +406,14 @@ describe('C-AGENTE-ROL: nombrar Agente Divoox a cualquier cuenta, por ciudad', (
       (await m.admin('GET', `agentes/cuentas?q=${encodeURIComponent(correo)}`)).datos.cuentas[0]
         .yaEsAgente,
     ).toBe(true);
-    // Dos veces no duplica: sigue UNA sola cuenta del panel para esa persona.
-    const otraVez = await m.admin('POST', 'agentes/desde-cuenta', {
-      usuarioId: persona.id,
-      zonaId: EL_VIGIA.id,
-    });
-    expect(otraVez.estado).toBe(200);
-    expect(otraVez.datos.agente.id).toBe(r.datos.agente.id);
     expect(
       (
-        await m.DB.prepare('SELECT COUNT(*) AS n FROM agentes WHERE usuario_id = ?')
-          .bind(persona.id)
-          .first<{ n: number }>()
-      )?.n,
-    ).toBe(1);
+        await m.admin('POST', 'agentes/desde-cuenta', {
+          usuarioId: persona.id,
+          zonaId: EL_VIGIA.id,
+        })
+      ).estado,
+    ).toBe(409);
     // Su cuenta de cliente NO gana ningún acceso de agente (la sesión del agente sigue aparte).
     expect((await m.e.m.llamar('GET', '/datos/agent/me', undefined, persona.token)).estado).toBe(
       401,

@@ -66,8 +66,7 @@ describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
       { usuarioId: persona.id, zonaId: EL_VIGIA.id, direccion: 'Local 1' },
       x.admin.token,
     );
-    // C-GERENTE-CON-PANEL: su panel nació al nombrarlo; «desde su cuenta» completa dónde atiende.
-    expect(alta.estado, JSON.stringify(alta.datos)).toBe(200);
+    expect(alta.estado, JSON.stringify(alta.datos)).toBe(201);
     // La bienvenida trae el mensaje y el enlace del panel para mandarlo por WhatsApp.
     expect(alta.datos.bienvenida.mensaje).toMatch(/divoox\.com\//);
     expect(alta.datos.bienvenida.whatsapp).toMatch(/^https:\/\/wa\.me\/584141230001\?text=/);
@@ -101,29 +100,6 @@ describe('C-AGENTE-SOLO-CELULAR · el agente entra solo con su celular', () => {
     });
     expect(conPin.estado, JSON.stringify(conPin.datos)).toBe(200);
     expect((await x.agente('me', x.galleta(conPin.res))).estado).toBe(200);
-  });
-
-  it('C-GERENTE-CELULAR-EXTRANJERO: un Gerente de Venezuela con celular de España recibe su código', async () => {
-    // 8 dic 2026: el Gerente de Valencia vive con un WhatsApp de España (+34). La lista de prefijos
-    // de WhatsApp (+1,+58) frena los códigos del público por costo; el equipo nombrado no se frena.
-    const x = await escenario();
-    const ESPANA = '+34600000001';
-    const persona = await x.m.cuenta('cliente', 'Gerente Fuera');
-    await x.m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
-      .bind(ESPANA, ESPANA.slice(1), persona.id)
-      .run();
-    await nombrarGerente(undefined, x.m.DB, {
-      usuarioId: persona.id,
-      zonaId: EL_VIGIA.id,
-      actorId: x.admin.id,
-    });
-    x.enviados.length = 0;
-    const r = await x.entrar('+34 600 00 00 01');
-    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
-    expect(r.datos).toMatchObject({ paso: 'codigo', canal: 'whatsapp', pidePin: false });
-    expect(x.enviados).toEqual(['34600000001']);
-    const v = await x.verificar(x.galleta(r.res), { codigo: r.datos.codigoPrueba });
-    expect(v.estado, JSON.stringify(v.datos)).toBe(200);
   });
 
   it('un número que no es de un agente recibe la misma respuesta y no se manda nada', async () => {

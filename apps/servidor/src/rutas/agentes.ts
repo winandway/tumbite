@@ -2,12 +2,11 @@ import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { aE164, rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
+import { rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
   CONCEPTOS_EQUIPO,
-  type ExtraFondo,
   TOPES_AGENTE,
   accionesDeAgente,
   anotarAccion,
@@ -34,7 +33,6 @@ import {
   cajaAgente,
   cerrarDia,
   cierresDe,
-  comisionBpDe,
   deshacerVenta,
   dobleFirmaDesde,
   exigirPin,
@@ -47,14 +45,9 @@ import {
   ponerPin,
   tienePin,
 } from '../agentesCaja';
-import { MODOS_COMISION_SALDO, MODO_COMISION_FABRICA, bonoDeCarga } from '../saldoPrepagoGerente';
-import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
-import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
-import { alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
-import { anotarFondoBs, comprobanteBsUsado } from '../fondoBsGerente';
+import { bienvenidaAgente, correoInterno, esCorreoInterno } from '../agentesEntrada';
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
-import { tasaVigente } from './tasasReferencia';
 import {
   PROMO_CARGA_MAXIMA,
   buscarPersonaPromo,
@@ -228,16 +221,10 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular
     });
   };
   const anotarA = a.usuario_id ?? a.creado_por;
-  // C-GERENTE-CELULAR-EXTRANJERO: el Gerente es del equipo; su código sale a cualquier país.
-  const para = a.telefono ? (aE164(a.telefono) ?? a.telefono) : null;
-  if (
-    para &&
-    anotarA &&
-    (await canalesPara(c.env, db, para, undefined, { equipo: true })).includes('whatsapp')
-  ) {
+  if (a.telefono && anotarA && (await canalesPara(c.env, db, a.telefono)).includes('whatsapp')) {
     const ref = await enviarCodigoWhatsapp(c.env, db, {
       usuarioId: anotarA,
-      para,
+      para: a.telefono,
       codigo,
       idioma: en ? 'en' : 'es',
     });
@@ -280,7 +267,7 @@ agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
   await escudoAgente(c);
   const d = await leerCuerpo(c, z.object({ telefono: z.string().trim().min(7).max(30) }));
   const db = base(c);
-  const a = (await agentePorCelular(db, d.telefono)) ?? (await gerenteSinPanel(c, db, d.telefono));
+  const a = await agentePorCelular(db, d.telefono);
   if (!a || a.estado !== 'activo') {
     if (a) await anotarAccion(db, a.id, 'entrada_fallida', '', 'suspendido', ipDe(c));
     c.header('Set-Cookie', cookie(nuevoToken(), MINUTOS_CODIGO * 60));
@@ -289,45 +276,28 @@ agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
   return abrirConCodigo(c, db, a, true);
 });
 
-const idiomaDe = (i: string | null): 'es' | 'en' => (i === 'en' ? 'en' : 'es');
-const agentePorCelular = (db: D1Database, escrito: string) =>
-  agentePorCelularComun<AgenteEntrada>(db, escrito, COLUMNAS_ENTRADA);
-
-/**
- * C-GERENTE-CON-PANEL (red de seguridad): si el celular es de un Gerente de Zona activo que quedó sin
- * cuenta del panel, se la crea en el acto. Un número ajeno sigue sin crear ni mandar nada.
- */
-async function gerenteSinPanel(c: C, db: D1Database, escrito: string) {
+async function agentePorCelular(db: D1Database, escrito: string): Promise<AgenteEntrada | null> {
   const digitos = escrito.replace(/\D/g, '');
   if (digitos.length < 7) return null;
-  const { results } = await db
+  // Los celulares se guardaron como se escribieron: se filtra por los últimos 7 dígitos y se
+  // compara la llave completa con el país de la ciudad de cada uno.
+  const r = await db
     .prepare(
-      `SELECT g.usuario_id, g.zona_id, g.nombrado_por, u.telefono, z.pais FROM gerentes_zona g
-         JOIN usuarios u ON u.id = g.usuario_id AND u.activo = 1
-         JOIN zonas z ON z.id = g.zona_id
-        WHERE g.fin_en IS NULL AND u.telefono_canonico LIKE '%' || ? LIMIT 20`,
+      `SELECT ${COLUMNAS_ENTRADA.split(', ')
+        .map((x) => `a.${x}`)
+        .join(', ')}, z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id
+        WHERE a.telefono IS NOT NULL
+          AND replace(replace(replace(replace(replace(a.telefono, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') LIKE '%' || ?`,
     )
     .bind(digitos.slice(-7))
-    .all<{
-      usuario_id: string;
-      zona_id: string;
-      nombrado_por: string | null;
-      telefono: string | null;
-      pais: string;
-    }>();
-  const g = results.find((x) => {
-    const suyo = telefonoCanonico(x.telefono, x.pais);
-    return suyo !== null && suyo === telefonoCanonico(escrito, x.pais);
-  });
-  if (!g) return null;
-  const panel = await asegurarPanelGerente(c.env, db, {
-    usuarioId: g.usuario_id,
-    zonaId: g.zona_id,
-    actorId: g.nombrado_por,
-  });
-  if (panel.estado !== 'listo') return null;
-  console.warn('C-GERENTE-CON-PANEL: panel creado al entrar', g.usuario_id);
-  return agentePorCelular(db, escrito);
+    .all<AgenteEntrada & { pais: string }>();
+  // Lo escrito se lee con el país de cada agente («0414…» en Venezuela es +58 414…).
+  return (
+    r.results.find((x) => {
+      const suyo = telefonoCanonico(x.telefono, x.pais);
+      return suyo !== null && suyo === telefonoCanonico(escrito, x.pais);
+    }) ?? null
+  );
 }
 
 agentes.post('/agent/login', async (c) => {
@@ -1096,51 +1066,56 @@ agentes.post('/admin/agentes/desde-cuenta', async (c) => {
     }>();
   if (!cuenta) throw new ErrorDatos('Esa cuenta no existe o está apagada.', 'usuarioId', 404);
   await exigirGerenteDeLaZona(db, d.zonaId, cuenta.id);
-  // C-GERENTE-CON-PANEL: la misma pieza que usa nombrar. Al nombrar ya nace su panel; aquí se completa
-  // dónde atiende (y se crea si le faltaba). Nunca hay dos cuentas del panel para la misma persona.
-  const panel = await asegurarPanelGerente(c.env, db, {
-    usuarioId: cuenta.id,
-    zonaId: d.zonaId,
-    actorId: u.id,
-    bienvenida: true,
-    lugar: d,
-  });
+  if (await db.prepare('SELECT 1 FROM agentes WHERE usuario_id = ?').bind(cuenta.id).first())
+    throw new ErrorDatos('Esa cuenta ya vende saldo.', 'usuarioId', 409);
   // C-AGENTE-SOLO-CELULAR: el agente entra con su celular; sin celular en la cuenta no se puede.
-  if (panel.estado === 'sin_celular')
+  if (!cuenta.telefono || !telefonoCanonico(cuenta.telefono))
     throw new ErrorDatos(
       'Esa cuenta no tiene celular. El Gerente de Zona entra con su celular: agrégalo primero.',
       'usuarioId',
       409,
     );
-  if (panel.estado === 'celular_de_otro' || !panel.agenteId)
+  if (await agentePorCelular(db, cuenta.telefono))
     throw new ErrorDatos('Ya hay un Gerente de Zona con ese celular.', 'usuarioId', 409);
-  if (!panel.creado)
-    await db
-      .prepare(
-        `UPDATE agentes SET direccion = CASE WHEN ?1 <> '' THEN ?1 ELSE direccion END,
-                horario = CASE WHEN ?2 <> '' THEN ?2 ELSE horario END,
-                lat = COALESCE(?3, lat), lng = COALESCE(?4, lng) WHERE id = ?5`,
-      )
-      .bind(d.direccion, d.horario, d.lat, d.lng, panel.agenteId)
-      .run();
-  else if (d.direccion || d.horario || d.lat !== null)
-    await db
-      .prepare('UPDATE agentes SET direccion = ?, horario = ?, lat = ?, lng = ? WHERE id = ?')
-      .bind(d.direccion, d.horario, d.lat, d.lng, panel.agenteId)
-      .run();
-  await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${panel.agenteId}`, {
-    ...d,
-  }).run();
-  const agente = (await listarAgentes(db, panel.agenteId))[0];
-  const bienvenida =
-    panel.bienvenida ??
-    bienvenidaManual(
+  const id = nuevoId();
+  const idioma = cuenta.idioma === 'en' ? 'en' : 'es';
+  const r = await db
+    .prepare(
+      `INSERT OR IGNORE INTO agentes (id, nombre, correo, telefono, idioma, zona_id, direccion, horario, usuario_id, lat, lng, creado_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
       cuenta.nombre,
+      cuenta.correo || correoInterno(id),
       cuenta.telefono,
-      idiomaDe(cuenta.idioma),
-      String(agente?.ciudad ?? ''),
+      idioma,
+      d.zonaId,
+      d.direccion,
+      d.horario,
+      cuenta.id,
+      d.lat,
+      d.lng,
+      u.id,
+    )
+    .run();
+  if (!r.meta.changes)
+    throw new ErrorDatos(
+      'Ya hay un Gerente de Zona con el correo de esa cuenta.',
+      'usuarioId',
+      409,
     );
-  return c.json({ agente, bienvenida }, panel.creado ? 201 : 200);
+  await auditar(db, u.id, 'agente.crear_desde_cuenta', `agente:${id}`, { ...d }).run();
+  const agente = (await listarAgentes(db, id))[0];
+  const bienvenida = await bienvenidaAgente(c.env, db, {
+    nombre: cuenta.nombre,
+    telefono: cuenta.telefono,
+    idioma,
+    ciudad: String(agente?.ciudad ?? ''),
+    usuarioId: cuenta.id,
+    agenteId: id,
+  });
+  return c.json({ agente, bienvenida }, 201);
 });
 
 /**
@@ -1199,8 +1174,6 @@ agentes.get('/admin/agentes/:id', async (c) => {
     liquidaciones: await liquidacionesDe(db, agente.id),
     cierres: await cierresDe(db, agente.id),
     alertas: await alertasAbiertas(db, agente.id),
-    // C-CARGAR-SALDO-GERENTE: con esta tasa el panel muestra «Bs X = $ Y» antes de anotar.
-    tasa: await tasaDeAgente(db, agente.id),
   });
 });
 
@@ -1333,287 +1306,19 @@ agentes.post('/admin/agentes/:id/enlace', async (c) => {
 });
 
 /** Anotar el fondo, una devolución, una entrega de lo vendido o una compensación. */
-/**
- * C-CARGAR-SALDO-GERENTE (8 dic 2026, Richard: «cargar fondo a un Gerente está demasiado escondido») —
- * todos los países; los bolívares, solo donde hay tasa de referencia (Venezuela). Si el equipo le pagó
- * en bolívares, el monto en dólares sale de la tasa del día de SU país, calculado aquí (nunca el que
- * mande el panel). La captura, si la hay, tiene que ser una que el equipo subió para ESE Gerente.
- */
-async function tasaDeAgente(db: D1Database, agenteId: string) {
-  const ag = await db
-    .prepare('SELECT z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?')
-    .bind(agenteId)
-    .first<{ pais: string }>();
-  const t = ag ? await tasaVigente(db, ag.pais) : null;
-  return t ? { tasa: t.tasa, fecha: t.fecha } : null;
-}
-
-async function extraDeFondo(
-  db: D1Database,
-  agenteId: string,
-  d: { concepto: string; monto?: number; bolivares?: number; captura?: string },
-): Promise<{ monto: number; extra: ExtraFondo }> {
-  const captura = d.captura ? `agente-fondo/${agenteId}/${d.captura}` : null;
-  // C-CAJA-GERENTE (8 dic 2026, Richard: «solo vale lo que está en el sistema»): todo envío de Divoox
-  // al Gerente lleva la captura del pago. Sin ella no se anota.
-  if (d.concepto === 'fondo' && !captura)
-    throw new ErrorDatos(
-      'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
-      'captura',
-      422,
-    );
-  if (d.bolivares == null) {
-    if (!d.monto) throw new ErrorDatos('Escribe el monto.', 'monto', 400);
-    return { monto: d.monto, extra: { captura } };
-  }
-  if (d.concepto !== 'fondo')
-    throw new ErrorDatos('El monto en bolívares es solo para cargar saldo.', 'bolivares', 400);
-  const ag = await db
-    .prepare('SELECT z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?')
-    .bind(agenteId)
-    .first<{ pais: string }>();
-  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
-  const t = await tasaVigente(db, ag.pais);
-  if (!t)
-    throw new ErrorDatos(
-      'Hoy no hay tasa del día para convertir los bolívares. Escribe el monto en dólares.',
-      'bolivares',
-      409,
-    );
-  const monto = Math.round(d.bolivares / t.tasa);
-  if (monto < 1 || monto > TOPES_AGENTE.anotacionMaxima)
-    throw new ErrorDatos(
-      'Ese monto pasa el máximo permitido de Divoox por anotación.',
-      'bolivares',
-      422,
-    );
-  return { monto, extra: { captura, bolivares: d.bolivares, tasa: t.tasa } };
-}
-
-/** C-CARGAR-SALDO-GERENTE: la captura del pago del fondo (opcional). Se guarda privada. */
-agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c) => {
-  exigir(c, 'admin');
-  const id = c.req.param('id');
-  const ag = await base(c).prepare('SELECT id FROM agentes WHERE id = ?').bind(id).first();
-  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
-  if (bytes.byteLength > MAX_FOTO_BYTES)
-    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'foto', 413);
-  const tipo = tipoReal(bytes);
-  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'foto', 415);
-  if (!c.env.BUCKET)
-    throw new ErrorDatos(
-      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
-      undefined,
-      503,
-    );
-  const archivo = nuevoId();
-  await guardarFoto(c.env.BUCKET, `agente-fondo/${id}/${archivo}`, bytes, tipo, {
-    cacheControl: 'private, no-store',
-  });
-  return c.json({ captura: archivo }, 201);
-});
-
-agentes.get('/admin/agentes/:id/captura/:archivo', async (c) => {
-  exigir(c, 'admin');
-  const archivo = c.req.param('archivo');
-  if (!/^[\w-]{8,64}$/.test(archivo) || !c.env.BUCKET)
-    throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
-  const o = await c.env.BUCKET.get(`agente-fondo/${c.req.param('id')}/${archivo}`);
-  if (!o) throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
-  return new Response(o.body, {
-    headers: {
-      'content-type': o.httpMetadata?.contentType ?? 'image/jpeg',
-      'cache-control': 'private, no-store',
-    },
-  });
-});
-
-/**
- * C-CAJA-GERENTE: la caja de un Gerente (enviado, pagado válido, en revisión, en la mano), con cada
- * línea y su captura. `?formato=csv` la descarga.
- */
-agentes.get('/admin/agentes/caja/alertas', async (c) => {
-  exigir(c, 'admin');
-  return c.json({ alertas: await alertasDeCaja(base(c)) });
-});
-
-agentes.get('/admin/agentes/:id/caja', async (c) => {
-  exigir(c, 'admin');
-  const caja = await cajaDelGerente(base(c), c.req.param('id'));
-  if (c.req.query('formato') !== 'csv') return c.json(caja);
-  const nombre = caja.agente.nombre
-    .normalize('NFD')
-    .replace(/[^\w]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .toLowerCase();
-  return new Response(`\uFEFF${cajaEnCsv(caja, new URL(c.req.url).origin)}`, {
-    headers: {
-      'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="caja-${nombre || 'gerente'}.csv"`,
-      'cache-control': 'private, no-store',
-    },
-  });
-});
-
-/** C-CAJA-GERENTE: la captura de un envío anotado sin ella (los de antes de la regla). Una sola vez. */
-agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
-  const u = exigir(c, 'admin');
-  const { captura } = await leerCuerpo(c, z.object({ captura: z.string().regex(/^[\w-]{8,64}$/) }));
-  const db = base(c);
-  const id = c.req.param('id');
-  const libro = c.req.param('libro');
-  if (!c.env.BUCKET || !(await c.env.BUCKET.head(`agente-fondo/${id}/${captura}`)))
-    throw new ErrorDatos('No encontramos la captura. Vuelve a subirla.', 'captura', 422);
-  const r = await db
-    .prepare(
-      `UPDATE agente_libro SET captura = ? WHERE id = ? AND agente_id = ? AND concepto = 'fondo'
-          AND captura IS NULL`,
-    )
-    .bind(`agente-fondo/${id}/${captura}`, libro, id)
-    .run();
-  if (!r.meta.changes)
-    throw new ErrorDatos('Ese envío ya tiene su captura o no existe.', undefined, 409);
-  await auditar(db, u.id, 'agente.libro.captura', `agente:${id}`, { libro, captura }).run();
-  return c.json(await cajaDelGerente(db, id));
-});
-
-/**
- * C-GERENTE-DOS-CAJAS: anotar en el fondo para pagar (bolívares). Si Divoox le mandó dólares a esta
- * caja, se pasan a bolívares con la tasa BCV de hoy (calculado aquí). Un fondo grande (su equivalente
- * en dólares pasa la doble firma de la ciudad) espera la firma de otra persona, como el de dólares.
- */
-async function anotarEnCajaPagar(
-  db: D1Database,
-  agenteId: string,
-  d: {
-    concepto: string;
-    monto?: number;
-    bolivares?: number;
-    comprobante: string;
-    motivo: string;
-    captura?: string;
-  },
-  autorId: string,
-) {
-  const ag = await db
-    .prepare(
-      'SELECT a.zona_id, z.pais FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?',
-    )
-    .bind(agenteId)
-    .first<{ zona_id: string; pais: string }>();
-  if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
-  const t = await tasaVigente(db, ag.pais);
-  let bolivares = d.bolivares ?? null;
-  let usd: number | null = null;
-  if (bolivares == null) {
-    if (!d.monto) throw new ErrorDatos('Escribe el monto.', 'monto', 400);
-    if (!t)
-      throw new ErrorDatos(
-        'Hoy no hay tasa del día para pasar los dólares a bolívares. Escribe el monto en bolívares.',
-        'monto',
-        409,
-      );
-    usd = d.monto;
-    bolivares = Math.round(d.monto * t.tasa);
-  }
-  const captura = d.captura ? `agente-fondo/${agenteId}/${d.captura}` : null;
-  const concepto = d.concepto === 'fondo' ? 'carga' : 'devolucion';
-  // La doble firma de la ciudad está en dólares: el fondo en bolívares se compara por su equivalente.
-  const equivalente = usd ?? (t ? Math.round(bolivares / t.tasa) : null);
-  if (
-    concepto === 'carga' &&
-    equivalente != null &&
-    equivalente >= (await dobleFirmaDesde(db, ag.zona_id))
-  ) {
-    if (!captura)
-      throw new ErrorDatos(
-        'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
-        'captura',
-        422,
-      );
-    if (await comprobanteBsUsado(db, agenteId, d.comprobante))
-      throw new ErrorDatos(
-        'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
-        'comprobante',
-        409,
-      );
-    const fondo = await pedirFondoGrande(db, {
-      agenteId,
-      monto: equivalente,
-      comprobante: d.comprobante,
-      motivo: d.motivo,
-      autorId,
-      extra: { captura, bolivares, tasa: t?.tasa ?? null },
-      caja: 'pagar',
-    });
-    return { esperaFirma: true as const, fondo, bolivares };
-  }
-  return anotarFondoBs(db, {
-    agenteId,
-    concepto,
-    bolivares,
-    comprobante: d.comprobante,
-    motivo: d.motivo,
-    autorId,
-    captura,
-    usd,
-    tasa: usd != null ? (t?.tasa ?? null) : null,
-  });
-}
-
 agentes.post('/admin/agentes/:id/libro', async (c) => {
   const u = exigir(c, 'admin');
   const d = await leerCuerpo(
     c,
     z.object({
       concepto: z.enum(CONCEPTOS_EQUIPO),
-      monto: z.number().int().min(1).max(TOPES_AGENTE.anotacionMaxima).optional(),
-      // C-CARGAR-SALDO-GERENTE: pagó en bolívares (centavos). El servidor lo convierte con la tasa
-      // del día de su país; el monto en dólares que mande el panel no cuenta.
-      bolivares: z.number().int().min(1).max(1_000_000_000_00).optional(),
+      monto: z.number().int().min(1).max(TOPES_AGENTE.anotacionMaxima),
       comprobante: z.string().trim().min(3).max(60),
       motivo: z.string().trim().max(120).default(''),
-      captura: z
-        .string()
-        .regex(/^[\w-]{8,64}$/)
-        .optional(),
-      // C-GERENTE-DOS-CAJAS: «pagar» (fondo en bolívares para pagar conductores) o «vender» (saldo en
-      // dólares para vender). Sin elegir: bolívares van a pagar, dólares a vender.
-      caja: z.enum(['pagar', 'vender']).optional(),
     }),
   );
   const db = base(c);
   const id = c.req.param('id');
-  const caja = d.caja ?? (d.bolivares != null ? 'pagar' : 'vender');
-  if (caja === 'pagar') {
-    if (d.concepto !== 'fondo' && d.concepto !== 'devolucion_fondo')
-      throw new ErrorDatos(
-        'El fondo para pagar conductores solo recibe cargas y devoluciones.',
-        'caja',
-        400,
-      );
-    const r = await anotarEnCajaPagar(db, id, d, u.id);
-    if ('esperaFirma' in r) {
-      await auditar(db, u.id, 'agente.fondo_bs.pedir_firma', `agente:${id}`, { ...d, ...r }).run();
-      return c.json(
-        {
-          esperaFirma: true,
-          porFirmar: await fondosPorFirmar(db),
-          agente: (await listarAgentes(db, id))[0],
-        },
-        202,
-      );
-    }
-    await auditar(db, u.id, `agente.fondo_bs.${d.concepto}`, `agente:${id}`, {
-      ...d,
-      disponible: r.disponible,
-    }).run();
-    return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });
-  }
-  const extra = await extraDeFondo(db, id, d);
-  const monto = extra.monto;
   // C-AGENTE-DOBLE-FIRMA: un fondo grande espera la firma de otra persona del equipo.
   if (d.concepto === 'fondo') {
     const ag = await db
@@ -1621,19 +1326,16 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       .bind(id)
       .first<{ zona_id: string }>();
     if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
-    if (monto >= (await dobleFirmaDesde(db, ag.zona_id))) {
+    if (d.monto >= (await dobleFirmaDesde(db, ag.zona_id))) {
       const fid = await pedirFondoGrande(db, {
         agenteId: id,
-        monto,
+        monto: d.monto,
         comprobante: d.comprobante,
         motivo: d.motivo,
         autorId: u.id,
-        extra: extra.extra,
       });
       await auditar(db, u.id, 'agente.fondo.pedir_firma', `agente:${id}`, {
         ...d,
-        monto,
-        ...extra.extra,
         fondo: fid,
       }).run();
       return c.json(
@@ -1646,34 +1348,9 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       );
     }
   }
-  const saldos = await anotarEnAgente(db, {
-    agenteId: id,
-    concepto: d.concepto,
-    monto,
-    comprobante: d.comprobante,
-    motivo: d.motivo,
-    autorId: u.id,
-    extra: extra.extra,
-  });
-  // C-SALDO-PREPAGO-GERENTE (c): con «descuento en la carga», su comisión llega junto con la carga.
-  const bono =
-    d.concepto === 'fondo'
-      ? await bonoDeCarga(db, {
-          agenteId: id,
-          comprobante: d.comprobante,
-          pagado: monto,
-          bp: await comisionBpDe(db, id),
-          autorId: u.id,
-        })
-      : 0;
-  await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, {
-    ...d,
-    monto,
-    ...extra.extra,
-    ...saldos,
-    bono,
-  }).run();
-  return c.json({ agente: (await listarAgentes(db, id))[0], monto, bono, ...extra.extra });
+  const saldos = await anotarEnAgente(db, { agenteId: id, ...d, autorId: u.id });
+  await auditar(db, u.id, `agente.libro.${d.concepto}`, `agente:${id}`, { ...d, ...saldos }).run();
+  return c.json({ agente: (await listarAgentes(db, id))[0] });
 });
 
 /** El interruptor por ciudad: encendido, en qué se paga, el mínimo y el tope diario por conductor. */
@@ -1695,8 +1372,6 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         .max(TOPES_AGENTE.anotacionMaxima)
         .nullable()
         .default(null),
-      // C-SALDO-PREPAGO-GERENTE: cómo cobra su comisión el Gerente con saldo prepago.
-      comisionSaldo: z.enum(MODOS_COMISION_SALDO).default(MODO_COMISION_FABRICA),
     }),
   );
   const db = base(c);
@@ -1709,10 +1384,10 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(zona_id) DO UPDATE SET activo = excluded.activo, paga_en = excluded.paga_en, minimo = excluded.minimo,
            tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
-           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde, comision_saldo = excluded.comision_saldo`,
+           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde`,
       )
       .bind(
         zona,
@@ -1723,7 +1398,6 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         u.id,
         d.comisionBp,
         d.dobleFirmaDesde,
-        d.comisionSaldo,
       ),
     db
       .prepare(

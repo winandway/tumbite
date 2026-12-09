@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -11,20 +11,10 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
-import { BotonCamara } from './camara';
 import { MenuTresPuntos } from './MenuTresPuntos';
-import { AlertasCaja, CajaGerente } from './CajaGerente';
-import { api, pedir } from './api';
+import { pedir } from './api';
 import { PromoDeGerente, ReporteSaldoPromocional } from './SuperPromoGerente';
 import { type Bienvenida, BienvenidaAgente } from './BienvenidaAgente';
-import {
-  CargarRapido,
-  TEXTOS_CARGAR_SALDO,
-  cargarDeLaDireccion,
-  dolaresDeBs,
-  textoConversion,
-  textoConversionABs,
-} from './CargarSaldoGerente';
 import {
   type AlertaAgente,
   BandejaAgentes,
@@ -42,7 +32,7 @@ import {
  */
 export const TEXTOS_SUPER_AGENTES = {
   es: {
-    titulo: 'Saldo de Gerentes de Zona',
+    titulo: 'Gerentes de Zona: saldo',
     ayuda:
       'El Gerente de Zona paga en efectivo las ganancias de los conductores y les vende saldo. Paga con el fondo que tú le transfieres por fuera y anotas aquí; sin fondo su panel no deja pagar. Lo que vende queda como dinero que te debe.',
     cargando: 'Cargando…',
@@ -158,7 +148,7 @@ export const TEXTOS_SUPER_AGENTES = {
     topes: (m: string) => `Tope fijo de Divoox: hasta ${m}.`,
   },
   en: {
-    titulo: 'Zone Manager balance',
+    titulo: 'Zone Managers: balance',
     ayuda:
       'The Zone Manager pays drivers’ earnings in cash and sells them balance. They pay out of the float you transfer outside the system and record here; without float their panel won’t pay. What they sell becomes money they owe you.',
     cargando: 'Loading…',
@@ -322,9 +312,6 @@ type Ciudad = {
   comisionBp: number;
   comisionDeFabrica?: boolean;
   dobleFirmaDesde?: number | null;
-  /** C-SALDO-PREPAGO-GERENTE: prepago donde se paga en bolívares, y cómo cobra su comisión. */
-  saldoPrepago?: boolean;
-  comisionSaldo?: 'sumar_saldo' | 'pago_aparte' | 'descuento_carga';
   agentes: number;
 };
 type Topes = Record<string, number>;
@@ -345,12 +332,8 @@ type Ficha = CajaEquipo & {
     conductor: string;
     concepto: string;
     motivo: string;
-    refMonto?: number | null;
-    captura?: string | null;
   }[];
   acciones: { accion: string; objeto: string; detalle: string; ip: string; creadoEn: string }[];
-  /** C-CARGAR-SALDO-GERENTE: la tasa del día de su país (null si no usa bolívares o no hay). */
-  tasa?: { tasa: number; fecha: string } | null;
 };
 
 const aCentavos = (s: string) => Math.round(Number(String(s).replace(',', '.') || 0) * 100);
@@ -372,12 +355,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(TEXTOS_SUPER_AGENTES, idioma);
   const [datos, setDatos] = useState<Datos | null>(null);
   const [vuelta, setVuelta] = useState(0);
-  // C-CARGAR-SALDO-GERENTE: «?cargar=<id>» abre ese Gerente con el formulario de carga listo;
-  // «?cargar=1» enfoca el cargador de arriba para elegirlo.
-  const [pedido] = useState(cargarDeLaDireccion);
-  const pedidoUsado = useRef(false);
   const [abierto, setAbierto] = useState<string | null>(null);
-  const [cargar, setCargar] = useState(false);
   const [editarCiudad, setEditarCiudad] = useState<Ciudad | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -387,13 +365,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
     let vivo = true;
     pedir<Datos>('GET', '/datos/admin/agentes')
       .then((d) => {
-        if (!vivo) return;
-        setDatos(d);
-        if (pedido && !pedidoUsado.current && d.agentes.some((a) => a.id === pedido)) {
-          pedidoUsado.current = true;
-          setCargar(true);
-          setAbierto(pedido);
-        }
+        if (vivo) setDatos(d);
       })
       .catch((x: unknown) => {
         if (vivo) setError(mensaje(x));
@@ -401,7 +373,7 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
     return () => {
       vivo = false;
     };
-  }, [vuelta, pedido]);
+  }, [vuelta]);
   const recargar = () => setVuelta((n) => n + 1);
   const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
   if (!datos)
@@ -434,10 +406,8 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
         dinero={dinero}
         datos={datos}
         estadoDe={estadoDe}
-        cargar={cargar}
         alVolver={() => {
           setAbierto(null);
-          setCargar(false);
           recargar();
         }}
       />
@@ -471,28 +441,6 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
         dinero={dinero}
         alCambiar={recargar}
       />
-      <AlertasCaja
-        idioma={idioma}
-        alAbrir={(id) => {
-          setOk('');
-          setAbierto(id);
-        }}
-      />
-      <CargarRapido
-        idioma={idioma}
-        enfocar={pedido === '1'}
-        gerentes={datos.agentes.map((a) => ({
-          id: a.id,
-          nombre: a.nombre,
-          ciudad: a.ciudad,
-          activo: a.estado === 'activo',
-        }))}
-        alElegir={(id) => {
-          setOk('');
-          setCargar(true);
-          setAbierto(id);
-        }}
-      />
       <ReporteSaldoPromocional idioma={idioma} />
       <h3>{t.agentes}</h3>
       {datos.agentes.length === 0 ? (
@@ -523,33 +471,16 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                   <td>{dinero(a.pagado)}</td>
                   <td>{dinero(a.vendido)}</td>
                   <td>
-                    <div className="fila-botones">
-                      {a.estado === 'activo' ? (
-                        <button
-                          type="button"
-                          className="boton"
-                          data-testid={`cargar-saldo-${a.id}`}
-                          onClick={() => {
-                            setOk('');
-                            setCargar(true);
-                            setAbierto(a.id);
-                          }}
-                        >
-                          {enIdioma(TEXTOS_CARGAR_SALDO, idioma).cargar}
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="boton secundario"
-                        onClick={() => {
-                          setOk('');
-                          setCargar(false);
-                          setAbierto(a.id);
-                        }}
-                      >
-                        {t.abrir}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      onClick={() => {
+                        setOk('');
+                        setAbierto(a.id);
+                      }}
+                    >
+                      {t.abrir}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -659,7 +590,6 @@ function FormCiudad({
       tope: aDolares(c.topeConductorDia),
       comision: String(c.comisionBp / 100),
       dobleFirma: c.dobleFirmaDesde == null ? '' : aDolares(c.dobleFirmaDesde),
-      comisionSaldo: (c.comisionSaldo ?? 'sumar_saldo') as string,
     },
     almacen: almacenNavegador,
   });
@@ -681,7 +611,6 @@ function FormCiudad({
           ? Math.round(Number(v.comision.replace(',', '.')) * 100)
           : null,
         dobleFirmaDesde: v.dobleFirma.trim() ? aCentavos(v.dobleFirma) : null,
-        comisionSaldo: v.comisionSaldo,
       });
       await b.limpiar();
       alGuardar();
@@ -765,23 +694,6 @@ function FormCiudad({
           />
           <small className="pista">{textosExtra(idioma).dobleFirmaAyuda}</small>
         </label>
-        {v.pagaEn === 'VES' ? (
-          <label className="campo">
-            {textosExtra(idioma).comisionSaldo}
-            <select
-              value={v.comisionSaldo}
-              data-testid="agentes-ciudad-comision-saldo"
-              onChange={(e) => b.cambiar('comisionSaldo', e.target.value)}
-            >
-              {Object.entries(textosExtra(idioma).modosComision).map(([m, texto]) => (
-                <option key={m} value={m}>
-                  {texto}
-                </option>
-              ))}
-            </select>
-            <small className="pista">{textosExtra(idioma).comisionSaldoAyuda}</small>
-          </label>
-        ) : null}
         {error ? (
           <p className="error-general" role="alert">
             {error}
@@ -1030,7 +942,6 @@ function FichaAgente({
   dinero,
   datos,
   estadoDe,
-  cargar = false,
   alVolver,
 }: {
   id: string;
@@ -1039,12 +950,9 @@ function FichaAgente({
   dinero: (c: number) => string;
   datos: Datos;
   estadoDe: (a: Ag) => string;
-  cargar?: boolean;
   alVolver: () => void;
 }) {
   const [ficha, setFicha] = useState<Ficha | null>(null);
-  // C-CARGAR-SALDO-GERENTE: cada toque a «Cargar saldo» vuelve a llevar al formulario.
-  const [cargarVez, setCargarVez] = useState(cargar ? 1 : 0);
   const [vuelta, setVuelta] = useState(0);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -1106,18 +1014,6 @@ function FichaAgente({
         <p className="pista">{t.cargando}</p>
       ) : (
         <>
-          {/* C-FICHA-GERENTE-LIMPIA (8 dic 2026, Richard): arriba de todo, el botón rojo que lleva directo
-              a «Anotar un movimiento» con «Le transferí fondo» elegido (y la conversión desde bolívares). */}
-          {a.estado === 'activo' ? (
-            <button
-              type="button"
-              className="boton boton-grande"
-              data-testid="ficha-cargar-saldo"
-              onClick={() => setCargarVez((n) => n + 1)}
-            >
-              {enIdioma(TEXTOS_CARGAR_SALDO, idioma).cargarFondo}
-            </button>
-          ) : null}
           <div className="fila-botones">
             <span className="pista">{`${a.ciudad} · ${a.correo} · ${estadoDe(a)}`}</span>
             <MenuTresPuntos
@@ -1179,7 +1075,6 @@ function FichaAgente({
             ))}
           </div>
           <p className="pista">{t.enLaManoAyuda}</p>
-          <CajaGerente key={`caja-${vuelta}`} agenteId={a.id} idioma={idioma} />
           <CajaDeAgente
             idioma={idioma}
             agenteId={a.id}
@@ -1190,13 +1085,12 @@ function FichaAgente({
               recargar();
             }}
           />
+          <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <FormLibro
             a={a}
             t={t}
             idioma={idioma}
             dinero={dinero}
-            tasa={ficha.tasa ?? null}
-            cargarVez={cargarVez}
             tope={datos.topes.anotacionMaxima ?? 0}
             alAnotar={() => {
               setOk(t.anotado);
@@ -1216,8 +1110,6 @@ function FichaAgente({
               recargar();
             }}
           />
-          {/* El saldo para regalar es otra cosa: va abajo, después de cargar fondo y de los datos. */}
-          <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <h3>{t.historial}</h3>
           <div className="tabla-ancha">
             <table className="tabla" aria-label={t.historial} data-testid="agente-historial">
@@ -1241,23 +1133,8 @@ function FichaAgente({
                           m.concepto)}
                     </td>
                     <td>{m.conductor}</td>
-                    <td>
-                      {dinero(Math.abs(m.monto))}
-                      {m.refMonto && m.concepto === 'fondo' ? (
-                        <span className="pista">{` · Bs ${(m.refMonto / 100).toLocaleString(idioma === 'es' ? 'es-VE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</span>
-                      ) : null}
-                    </td>
-                    <td>
-                      {m.numero || m.motivo}
-                      {m.captura ? (
-                        <>
-                          {' '}
-                          <a href={m.captura} target="_blank" rel="noreferrer" className="enlace">
-                            {enIdioma(TEXTOS_CARGAR_SALDO, idioma).verCaptura}
-                          </a>
-                        </>
-                      ) : null}
-                    </td>
+                    <td>{dinero(Math.abs(m.monto))}</td>
+                    <td>{m.numero || m.motivo}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1297,8 +1174,6 @@ function FormLibro({
   t,
   idioma,
   dinero,
-  tasa,
-  cargarVez,
   tope,
   alAnotar,
 }: {
@@ -1306,107 +1181,35 @@ function FormLibro({
   t: Textos;
   idioma: Idioma;
   dinero: (c: number) => string;
-  /** C-CARGAR-SALDO-GERENTE: la tasa del día de su país, si paga en bolívares. */
-  tasa: { tasa: number; fecha: string } | null;
-  /** Sube cada vez que se toca «Cargar saldo»: elige «Le transferí fondo» y trae el formulario. */
-  cargarVez: number;
   tope: number;
   alAnotar: () => void;
 }) {
-  const tc = enIdioma(TEXTOS_CARGAR_SALDO, idioma);
   const b = useBorrador({
     formulario: `agente-libro-${a.id}`,
     cuenta: 'superadmin',
-    inicial: {
-      concepto: 'fondo',
-      monto: '',
-      comprobante: '',
-      motivo: '',
-      enBs: '',
-      bolivares: '',
-      // C-GERENTE-DOS-CAJAS: a qué caja va y en qué moneda se escribe (vacío: lo de siempre).
-      caja: '',
-      moneda: '',
-    },
+    inicial: { concepto: 'fondo', monto: '', comprobante: '', motivo: '' },
     almacen: almacenNavegador,
   });
   const v = b.valores;
   const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [captura, setCaptura] = useState<File | null>(null);
-  const tarjeta = useRef<HTMLDivElement>(null);
-  const primera = useRef<HTMLInputElement>(null);
-  // Cada toque a «Cargar saldo» deja elegido «Le transferí fondo» (ajuste durante el render, como
-  // recomienda React) y lleva la vista al formulario.
-  const [vez, setVez] = useState(0);
-  if (vez !== cargarVez) {
-    setVez(cargarVez);
-    setRevisando(false);
-    if (cargarVez && v.concepto !== 'fondo') b.cambiar('concepto', 'fondo');
-  }
-  useEffect(() => {
-    if (!cargarVez) return;
-    tarjeta.current?.scrollIntoView?.({ block: 'start' });
-    primera.current?.focus();
-  }, [cargarVez]);
-  // C-GERENTE-DOS-CAJAS (8 dic 2026, Richard): donde hay tasa del día (Venezuela) el Gerente tiene dos
-  // cajas: «Para pagar conductores» en bolívares y «Para vender saldo» en dólares. Se elige la caja y
-  // la moneda en que se le transfirió; por omisión, bolívares a pagar y dólares a vender.
-  const conCajas = (v.concepto === 'fondo' || v.concepto === 'devolucion_fondo') && Boolean(tasa);
-  const caja: 'pagar' | 'vender' = conCajas && v.caja !== 'vender' ? 'pagar' : 'vender';
-  const monedaCaja = caja === 'pagar' ? 'VES' : 'USD';
-  const moneda =
-    conCajas && v.concepto === 'fondo' && (v.moneda === 'VES' || v.moneda === 'USD')
-      ? v.moneda
-      : monedaCaja;
-  const enBs = moneda === 'VES';
-  const bolivares = enBs ? aCentavos(v.bolivares) : 0;
-  const usdEscrito = enBs ? 0 : aCentavos(v.monto);
-  // Lo que entra a la caja, en SU moneda (el servidor lo vuelve a calcular con la tasa vigente).
-  const monto =
-    caja === 'pagar'
-      ? enBs
-        ? bolivares
-        : tasa
-          ? Math.round(usdEscrito * tasa.tasa)
-          : 0
-      : enBs && tasa
-        ? dolaresDeBs(bolivares, tasa.tasa)
-        : usdEscrito;
-  const enSuMoneda = (c: number) => formatearMonto(c, monedaCaja, idioma);
-  const conversion =
-    tasa && moneda !== monedaCaja
-      ? enBs
-        ? textoConversion(idioma, bolivares, tasa.tasa)
-        : textoConversionABs(idioma, usdEscrito, tasa.tasa)
-      : null;
+  const monto = aCentavos(v.monto);
   async function confirmar() {
     setError('');
     setEnviando(true);
     try {
-      let archivo: string | undefined;
-      if (captura) {
-        const subida = await api.subirArchivo<{ captura: string }>(
-          captura,
-          `/datos/admin/agentes/${a.id}/captura`,
-        );
-        archivo = subida.captura;
-      }
       const r = await pedir<{ esperaFirma?: boolean }>(
         'POST',
         `/datos/admin/agentes/${a.id}/libro`,
         {
           concepto: v.concepto,
-          ...(conCajas ? { caja } : {}),
-          ...(enBs ? { bolivares } : { monto: usdEscrito }),
+          monto,
           comprobante: v.comprobante,
           motivo: v.motivo,
-          ...(archivo ? { captura: archivo } : {}),
         },
       );
       await b.limpiar();
-      setCaptura(null);
       setRevisando(false);
       // C-AGENTE-DOBLE-FIRMA: un fondo grande queda esperando la firma de otra persona.
       if (r.esperaFirma) setError(textosExtra(idioma).esperaFirma);
@@ -1419,8 +1222,8 @@ function FormLibro({
     }
   }
   return (
-    <div className="flex-tarjeta" data-testid="agente-libro" ref={tarjeta}>
-      <h3>{cargarVez ? tc.cargar : t.anotar}</h3>
+    <div className="flex-tarjeta" data-testid="agente-libro">
+      <h3>{t.anotar}</h3>
       <p className="pista">{t.topes(dinero(tope))}</p>
       <AvisoBorrador
         visible={b.recuperado}
@@ -1430,19 +1233,8 @@ function FormLibro({
       {revisando ? (
         <>
           <p data-testid="agente-libro-confirmar">
-            {t.confirmarTexto(
-              conCajas
-                ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
-                : (t.conceptos[v.concepto] ?? v.concepto),
-              enSuMoneda(monto),
-              a.nombre,
-            )}
+            {t.confirmarTexto(t.conceptos[v.concepto] ?? v.concepto, dinero(monto), a.nombre)}
           </p>
-          {conversion ? (
-            <p className="pista" data-testid="agente-libro-conversion-confirmar">
-              {conversion}
-            </p>
-          ) : null}
           <div className="fila-botones">
             <button
               type="button"
@@ -1466,8 +1258,6 @@ function FormLibro({
             setError('');
             if (monto <= 0) return setError(t.monto);
             if (v.comprobante.trim().length < 3) return setError(t.comprobante);
-            // C-CAJA-GERENTE: todo envío de Divoox al Gerente lleva su captura.
-            if (v.concepto === 'fondo' && !captura) return setError(tc.faltaCaptura);
             setRevisando(true);
           }}
         >
@@ -1481,99 +1271,24 @@ function FormLibro({
               ))}
             </select>
           </label>
-          {conCajas ? (
-            <label className="campo">
-              {tc.caja}
-              <select
-                value={caja}
-                data-testid="agente-libro-caja"
-                onChange={(e) => {
-                  b.cambiar('caja', e.target.value);
-                  // Cambiar de caja vuelve a su moneda de siempre.
-                  b.cambiar('moneda', '');
-                }}
-              >
-                <option value="pagar">{tc.cajas.pagar}</option>
-                <option value="vender">{tc.cajas.vender}</option>
-              </select>
-            </label>
-          ) : null}
-          {conCajas && v.concepto === 'fondo' ? (
-            <label className="campo">
-              {tc.moneda}
-              <select
-                value={moneda}
-                data-testid="agente-libro-moneda"
-                onChange={(e) => b.cambiar('moneda', e.target.value)}
-              >
-                <option value="VES">{tc.monedas.VES}</option>
-                <option value="USD">{tc.monedas.USD}</option>
-              </select>
-            </label>
-          ) : null}
-          {enBs ? (
-            <>
-              <label className="campo">
-                {tc.bolivares}
-                <input
-                  ref={primera}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  data-testid="agente-libro-bolivares"
-                  value={v.bolivares}
-                  onChange={(e) => b.cambiar('bolivares', e.target.value)}
-                />
-              </label>
-              {conversion && tasa ? (
-                <p className="pista" role="status" data-testid="agente-libro-conversion">
-                  {bolivares > 0 ? conversion : tc.tasaDe(tasa.fecha)}
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <label className="campo">
-                {conCajas ? tc.dolares : t.monto}
-                <input
-                  ref={primera}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  data-testid="agente-libro-monto"
-                  value={v.monto}
-                  onChange={(e) => b.cambiar('monto', e.target.value)}
-                />
-              </label>
-              {conversion && tasa ? (
-                <p className="pista" role="status" data-testid="agente-libro-conversion">
-                  {usdEscrito > 0 ? conversion : tc.tasaDe(tasa.fecha)}
-                </p>
-              ) : null}
-            </>
-          )}
           <label className="campo">
-            {enBs ? tc.comprobanteBs : t.comprobante}
+            {t.monto}
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={v.monto}
+              onChange={(e) => b.cambiar('monto', e.target.value)}
+            />
+          </label>
+          <label className="campo">
+            {t.comprobante}
             <input
               value={v.comprobante}
               onChange={(e) => b.cambiar('comprobante', e.target.value)}
             />
           </label>
-          {v.concepto === 'fondo' ? (
-            <label className="campo">
-              {tc.captura}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                data-testid="agente-libro-captura"
-                onChange={(e) => setCaptura(e.target.files?.[0] ?? null)}
-              />
-              <BotonCamara idioma={idioma} alTomar={setCaptura} alFallar={setError} />
-              {captura ? <span className="pista">{tc.capturaLista}</span> : null}
-            </label>
-          ) : null}
           <label className="campo">
             {t.motivo}
             <input value={v.motivo} onChange={(e) => b.cambiar('motivo', e.target.value)} />

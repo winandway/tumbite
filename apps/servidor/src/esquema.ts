@@ -92,24 +92,6 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
-  // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
-  // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.
-  ['agente_libro', 'captura', 'TEXT'],
-  ['agente_libro', 'bolivares', 'INTEGER'],
-  ['agente_libro', 'tasa', 'REAL'],
-  ['agente_fondos_por_firmar', 'captura', 'TEXT'],
-  ['agente_fondos_por_firmar', 'bolivares', 'INTEGER'],
-  ['agente_fondos_por_firmar', 'tasa', 'REAL'],
-  // C-GERENTE-DOS-CAJAS (8 dic 2026): a qué caja va el fondo grande que espera la segunda firma.
-  ['agente_fondos_por_firmar', 'caja', "TEXT NOT NULL DEFAULT 'vender'"],
-  // C-SALDO-PREPAGO-GERENTE: cómo cobra su comisión el Gerente con saldo prepago (de fábrica, sumada).
-  ['agentes_ciudad', 'comision_saldo', "TEXT NOT NULL DEFAULT 'sumar_saldo'"],
-  // C-CAJA-GERENTE (8 dic 2026): el monto que muestra la captura de cada retiro pagado y la revisión
-  // del equipo cuando no cuadra con lo que había que transferir.
-  ['retiros_pago_movil', 'monto_captura', 'INTEGER'],
-  ['retiros_pago_movil', 'revision', 'TEXT'],
-  ['retiros_pago_movil', 'revisado_por', 'TEXT'],
-  ['retiros_pago_movil', 'revisado_en', 'TEXT'],
   // C-REGALO-CONDUCTOR-TOPE-VENCE (26 nov 2026, Richard: 5 USD por conductor nuevo, 50 USD al día por
   // ciudad, 30 días si no se usan): el tope del día y la vigencia del regalo de arranque de la ciudad.
   ['regalo_conductor_nuevo', 'tope_diario', 'INTEGER'],

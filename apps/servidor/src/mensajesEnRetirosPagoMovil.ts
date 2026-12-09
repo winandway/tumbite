@@ -55,9 +55,4 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
     'Tienes un retiro esperando a tu Gerente de Zona. Espera a que te lo pague para borrar tu cuenta.',
     'You have a withdrawal waiting for your Zone Manager. Wait until it’s paid to delete your account.',
   ],
-  // C-CAJA-GERENTE (8 dic 2026)
-  [
-    'Solo se revisa la captura de un retiro ya pagado.',
-    'Only the screenshot of a payout that was already paid can be reviewed.',
-  ],
 ];

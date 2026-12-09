@@ -32,22 +32,6 @@ export function enlaceWhatsappA(telefono: string, mensaje: string) {
   return `https://wa.me/${telefono.replace(/\D/g, '')}?text=${encodeURIComponent(mensaje)}`;
 }
 
-/** La bienvenida para mandarla a mano (sin enviar nada): cuando su panel ya existía. */
-export function bienvenidaManual(
-  nombre: string,
-  telefono: string | null,
-  idioma: 'es' | 'en',
-  ciudad: string,
-): Bienvenida {
-  const mensaje = mensajeBienvenida(nombre, ciudad, idioma);
-  return {
-    enviado: false,
-    mensaje,
-    enlace: enlaceAgente(idioma),
-    whatsapp: telefono ? enlaceWhatsappA(telefono, mensaje) : null,
-  };
-}
-
 export type Bienvenida = {
   /** true si salió sola por WhatsApp (plantilla aprobada por Meta). */
   enviado: boolean;

@@ -94,42 +94,10 @@ type FilaRetiro = {
   cerrado_en: string | null;
   creado_en: string;
   horas: number;
-  monto_captura: number | null;
-  revision: string | null;
 };
 const COLUMNAS = `r.id, r.conductor_id, r.zona_id, r.pais, r.moneda, r.monto, r.banco, r.cedula, r.telefono,
   r.estado, r.agente_id, r.captura, r.referencia, r.pago_tasa, r.pago_monto_local, r.motivo, r.pagado_en,
-  r.cerrado_en, r.creado_en, CAST((julianday('now') - julianday(r.creado_en)) * 24 AS INTEGER) AS horas,
-  r.monto_captura, r.revision`;
-
-/**
- * C-CAJA-GERENTE (8 dic 2026, Richard: «solo vale lo que está en el sistema»). Lo que había que
- * transferir: los bolívares a la tasa del momento del pago o, sin tasa, el monto en dólares.
- */
-export const esperadoDelPago = (f: { monto: number; pago_monto_local: number | null }) =>
-  f.pago_monto_local == null ? Number(f.monto) : Number(f.pago_monto_local);
-/** Lo que la captura dice que se transfirió cuadra con lo que había que transferir (medio por ciento o
- * un bolívar de diferencia por redondeo del banco). */
-export function capturaCoincide(esperado: number, enCaptura: number | null) {
-  if (enCaptura == null || enCaptura <= 0) return false;
-  return Math.abs(enCaptura - esperado) <= Math.max(100, Math.round(esperado * 0.005));
-}
-/** Cómo cuenta un retiro pagado en la caja del Gerente: válido, en revisión o rechazado por el equipo. */
-export function estadoCaptura(f: {
-  monto: number;
-  pago_monto_local: number | null;
-  monto_captura: number | null;
-  revision: string | null;
-}): 'coincide' | 'revisar' | 'no_coincide' {
-  if (f.revision === 'ok') return 'coincide';
-  if (f.revision === 'no_coincide') return 'no_coincide';
-  return capturaCoincide(
-    esperadoDelPago(f),
-    f.monto_captura == null ? null : Number(f.monto_captura),
-  )
-    ? 'coincide'
-    : 'revisar';
-}
+  r.cerrado_en, r.creado_en, CAST((julianday('now') - julianday(r.creado_en)) * 24 AS INTEGER) AS horas`;
 
 const nombreBanco = (pais: string, banco: string) =>
   pais === 'VE' ? (bancoVenezuela(banco)?.nombre ?? banco) : banco;
@@ -154,8 +122,6 @@ const aRetiro = (f: FilaRetiro) => ({
   creadoEn: f.creado_en,
   horas: Number(f.horas ?? 0),
   atrasado: f.estado === 'pendiente' && Number(f.horas ?? 0) >= HORAS_RETIRO_PAGO_MOVIL,
-  montoCaptura: f.monto_captura == null ? null : Number(f.monto_captura),
-  estadoCaptura: f.estado === 'pagado' ? estadoCaptura(f) : null,
 });
 export type RetiroPagoMovil = ReturnType<typeof aRetiro>;
 
@@ -347,7 +313,7 @@ export async function pagarRetiroPagoMovil(
   env: Env,
   db: D1Database,
   a: Agente,
-  p: { id: string; captura: string; referencia: string; montoCaptura: number },
+  p: { id: string; captura: string; referencia: string },
 ) {
   if (a.estado !== 'activo')
     throw new ErrorDatos('Tu cuenta está suspendida. Habla con Divoox.', undefined, 403);
@@ -369,8 +335,7 @@ export async function pagarRetiroPagoMovil(
   const r = await db
     .prepare(
       `UPDATE retiros_pago_movil SET estado = 'pagado', agente_id = ?1, captura = ?2, referencia = ?3,
-              pago_tasa = ?4, pago_monto_local = ?5, monto_captura = ?8,
-              pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
+              pago_tasa = ?4, pago_monto_local = ?5, pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
         WHERE id = ?6 AND zona_id = ?7 AND estado = 'pendiente'
           AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo')`,
     )
@@ -382,7 +347,6 @@ export async function pagarRetiroPagoMovil(
       local(Number(f.monto), tasa),
       p.id,
       a.zona_id,
-      p.montoCaptura,
     )
     .run();
   const ahora = await retiroDeZona(db, a, p.id);
@@ -464,26 +428,4 @@ export async function capturaDe(
     .bind(id, filtro.conductorId ?? null, filtro.zonaId ?? null)
     .first<{ captura: string | null }>();
   return f?.captura ?? null;
-}
-
-/**
- * C-CAJA-GERENTE: el equipo mira la captura de un retiro pagado que no cuadra y decide: «ok» (la
- * captura sí corresponde: cuenta como pagado en la caja del Gerente) o «no_coincide» (no cuenta: el
- * Gerente sigue debiendo ese dinero). Solo sobre retiros pagados; lo pagado en sí no cambia.
- */
-export async function revisarCapturaRetiro(
-  db: D1Database,
-  id: string,
-  resultado: 'ok' | 'no_coincide',
-  autorId: string,
-) {
-  const r = await db
-    .prepare(
-      `UPDATE retiros_pago_movil SET revision = ?, revisado_por = ?, revisado_en = ${ahoraSql}
-        WHERE id = ? AND estado = 'pagado'`,
-    )
-    .bind(resultado, autorId, id)
-    .run();
-  if (!r.meta.changes)
-    throw new ErrorDatos('Solo se revisa la captura de un retiro ya pagado.', undefined, 409);
 }

@@ -5708,34 +5708,9 @@ CREATE TABLE IF NOT EXISTS agente_libro (
   referencia TEXT NOT NULL UNIQUE,
   motivo TEXT NOT NULL DEFAULT '',
   autor_id TEXT,
-  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
-  -- C-CARGAR-SALDO-GERENTE: la captura del pago (privada, en el almacén) y, si pagó en bolívares, lo que
-  -- pagó y la tasa con que se convirtió.
-  captura TEXT,
-  bolivares INTEGER,
-  tasa REAL
-);
-CREATE INDEX IF NOT EXISTS agente_libro_cuenta ON agente_libro(agente_id, cuenta);
-
--- C-GERENTE-DOS-CAJAS (8 dic 2026, Richard): el fondo para pagar a los conductores, en BOLÍVARES tal
--- cual los transfirió Divoox (céntimos). Aquí solo van las cargas y devoluciones; lo pagado sale de los
--- retiros y cobros que el Gerente marcó pagados (con la tasa BCV del día del pago). Lo anotado no se
--- cambia ni se borra.
-CREATE TABLE IF NOT EXISTS gerente_fondo_bs (
-  id TEXT PRIMARY KEY,
-  agente_id TEXT NOT NULL REFERENCES agentes(id),
-  monto INTEGER NOT NULL CHECK (monto <> 0),
-  concepto TEXT NOT NULL CHECK (concepto IN ('carga', 'devolucion')),
-  referencia TEXT NOT NULL UNIQUE,
-  captura TEXT,
-  -- Si Divoox le mandó dólares a esta caja: los dólares (centavos) y la tasa con que se pasaron a Bs.
-  usd INTEGER,
-  tasa REAL,
-  motivo TEXT NOT NULL DEFAULT '',
-  autor_id TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX IF NOT EXISTS gerente_fondo_bs_agente ON gerente_fondo_bs(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS agente_libro_cuenta ON agente_libro(agente_id, cuenta);
 
 -- Cada acción del agente en su panel (entrar, buscar un código, pagar, vender, fallos).
 CREATE TABLE IF NOT EXISTS agente_acciones (
@@ -5787,10 +5762,7 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   -- (250 = 2,5 %). SIN VALOR hasta que Richard la decida: sin valor no se calcula ninguna comisión.
   comision_bp INTEGER,
   -- C-AGENTE-DOBLE-FIRMA: desde este monto (centavos) un fondo necesita la firma de otra persona.
-  doble_firma_desde INTEGER,
-  -- C-SALDO-PREPAGO-GERENTE (8 dic 2026): cómo cobra el Gerente su comisión cuando su saldo para vender
-  -- es prepago: 'sumar_saldo' (cada lunes a su saldo), 'pago_aparte' o 'descuento_carga'.
-  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo'
+  doble_firma_desde INTEGER
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
@@ -5843,13 +5815,6 @@ CREATE TABLE IF NOT EXISTS retiros_pago_movil (
   pagado_en TEXT,
   cerrado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
-  -- C-CAJA-GERENTE (8 dic 2026): lo que el Gerente dice que muestra su captura (centavos de la moneda
-  -- en que transfirió: bolívares si hubo tasa, si no dólares) y la revisión del equipo cuando no cuadra
-  -- ('ok' = la captura sí corresponde; 'no_coincide' = no vale como pagado en su caja).
-  monto_captura INTEGER,
-  revision TEXT,
-  revisado_por TEXT,
-  revisado_en TEXT,
   CHECK (estado <> 'pagado' OR (agente_id IS NOT NULL AND captura IS NOT NULL AND pagado_en IS NOT NULL))
 );
 -- Uno por pagar a la vez por conductor: dos toques nunca apartan dos veces.
@@ -5983,10 +5948,6 @@ CREATE TABLE IF NOT EXISTS agente_fondos_por_firmar (
   firmado_por TEXT,
   firmado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
-  captura TEXT,
-  bolivares INTEGER,
-  tasa REAL,
-  caja TEXT NOT NULL DEFAULT 'vender',
   CHECK (firmado_por IS NULL OR firmado_por <> pedido_por)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS agente_fondos_por_firmar_vivo ON agente_fondos_por_firmar(agente_id, comprobante) WHERE estado <> 'rechazado';

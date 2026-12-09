@@ -89,8 +89,9 @@ export function rutasGerenteDemo(diagnostico: App) {
         )
         .bind(await sha256(token), equipoInterno),
     ]);
-    // Su cuenta del panel primero, con su id fijo: al nombrarlo, C-GERENTE-CON-PANEL la encuentra
-    // por su cuenta y no crea otra.
+    // El nombramiento de siempre (crea su equipo con su código).
+    if (!(await cargoDeUsuario(db, gerente)))
+      await nombrarGerente(c.env, db, { usuarioId: gerente, zonaId: zona, actorId: equipoInterno });
     await db.batch([
       db
         .prepare(
@@ -107,9 +108,6 @@ export function rutasGerenteDemo(diagnostico: App) {
           ]
         : []),
     ]);
-    // El nombramiento de siempre (crea su equipo con su código).
-    if (!(await cargoDeUsuario(db, gerente)))
-      await nombrarGerente(c.env, db, { usuarioId: gerente, zonaId: zona, actorId: equipoInterno });
     // El fondo, anotado en el libro una sola vez (el comprobante fijo no se repite).
     const yaTiene = await db
       .prepare("SELECT 1 FROM agente_libro WHERE agente_id = ? AND concepto = 'fondo' LIMIT 1")

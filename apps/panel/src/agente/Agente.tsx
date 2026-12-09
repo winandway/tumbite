@@ -58,8 +58,6 @@ type Yo = {
   tasa: { tasa: number; fecha: string } | null;
   fondo: number;
   fondoBajo: boolean;
-  /** C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares (solo donde se paga en bolívares). */
-  fondoBs?: { disponible: number; bajo: boolean; enRevision: number } | null;
   deuda: number;
   pagadoHoy: number;
   vendidoHoy: number;
@@ -756,38 +754,17 @@ function Inicio({
         </button>
       </div>
       <div className="agente-tarjetas">
-        {yo.fondoBs ? (
-          <>
-            <div
-              className={`agente-tarjeta fondo${yo.fondoBs.bajo ? ' bajo' : ''}`}
-              data-testid="agente-fondo-bs"
-            >
-              <span>
-                <Wallet size={18} aria-hidden="true" />
-                {t.fondoBs}
-              </span>
-              <strong>{formatearMonto(yo.fondoBs.disponible, 'VES', idioma)}</strong>
-              {yo.fondoBs.bajo ? <small>{t.fondoBsBajo}</small> : null}
-            </div>
-            <div className="agente-tarjeta" data-testid="agente-saldo-vender">
-              <span>{t.saldoVender}</span>
-              <strong>{dinero(yo.fondo)}</strong>
-              <small>{t.saldoVenderAyuda}</small>
-            </div>
-          </>
-        ) : (
-          <div
-            className={`agente-tarjeta fondo${yo.fondoBajo ? ' bajo' : ''}`}
-            data-testid="agente-fondo"
-          >
-            <span>
-              <Wallet size={18} aria-hidden="true" />
-              {t.fondo}
-            </span>
-            <strong>{dinero(yo.fondo)}</strong>
-            {yo.fondoBajo ? <small>{sinFondo ? t.sinFondo : t.fondoBajo}</small> : null}
-          </div>
-        )}
+        <div
+          className={`agente-tarjeta fondo${yo.fondoBajo ? ' bajo' : ''}`}
+          data-testid="agente-fondo"
+        >
+          <span>
+            <Wallet size={18} aria-hidden="true" />
+            {t.fondo}
+          </span>
+          <strong>{dinero(yo.fondo)}</strong>
+          {yo.fondoBajo ? <small>{sinFondo ? t.sinFondo : t.fondoBajo}</small> : null}
+        </div>
         <div className="agente-tarjeta">
           <span>{t.deuda}</span>
           <strong>{dinero(yo.deuda)}</strong>

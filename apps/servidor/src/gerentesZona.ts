@@ -16,7 +16,6 @@ import { CUENTA_TUMBITE } from './internacional/libro';
 import { notificar } from './notificaciones';
 import { codigoDeEquipo, listarEquipos } from './programaReferidos';
 import { gerenteOficialDe } from './equipoAutomatico';
-import { asegurarPanelGerente, estadoPanelGerente } from './gerentePanel';
 import { ErrorDatos } from './validar';
 
 /**
@@ -665,9 +664,9 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
         correo_ok: number | null;
       }>(),
     db
-      .prepare('SELECT id, nombre, pais FROM zonas WHERE id = ?')
+      .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
       .bind(g.zona_id)
-      .first<{ id: string; nombre: string; pais: string }>(),
+      .first<{ id: string; nombre: string }>(),
     listarEquipos(db, { equipoId: g.equipo_id }).then((x) => x[0] ?? null),
     agentesDelGerente(db, g.usuario_id),
     sumasPorEstado(db, g.id),
@@ -693,19 +692,9 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
         const { desde, hasta } = ventanaSemana(g, lunesDe(ahora), p, ahora);
         return calcularVentana(db, g, desde, hasta, p, agentes);
       })();
-  // C-GERENTE-CON-PANEL: si puede entrar a su panel (mirar no escribe: solo se lee).
-  const panel = {
-    estado: await estadoPanelGerente(
-      db,
-      g.usuario_id,
-      agentes,
-      Boolean(persona?.telefono && telefonoCanonico(persona.telefono, zona?.pais)),
-    ),
-  };
   return {
     id: g.id,
     usuarioId: g.usuario_id,
-    panel,
     nombre: String(persona?.nombre ?? ''),
     telefono: String(persona?.telefono ?? ''),
     telefonoVerificado: Number(persona?.tel_ok) === 1,
@@ -936,15 +925,7 @@ export async function nombrarGerente(
         datos: { tipo: 'gerente_zona' },
       }),
     ).catch((e) => console.error('gerentes: aviso del nombramiento', String(e)));
-  // C-GERENTE-CON-PANEL: el cargo y su cuenta del panel nacen juntos, con su bienvenida por WhatsApp.
-  const panel = await asegurarPanelGerente(env, db, {
-    usuarioId: u.id,
-    zonaId: d.zonaId,
-    actorId: d.actorId,
-    bienvenida: true,
-  });
-  const vista = await vistaPorId(db, id);
-  return { ...vista, panel: { estado: panel.estado, bienvenida: panel.bienvenida } };
+  return vistaPorId(db, id);
 }
 
 export async function ascenderGerente(db: D1Database, id: string, actorId: string) {
@@ -986,8 +967,6 @@ export async function cambiarZonaGerente(
     if (/UNIQUE/i.test(String(e))) throw zonaOcupada();
     throw e;
   }
-  // C-GERENTE-CON-PANEL: su panel se va con él a la nueva zona (o se crea si le faltaba).
-  await asegurarPanelGerente(undefined, db, { usuarioId: g.usuario_id, zonaId, actorId });
   return vistaPorId(db, id);
 }
 

@@ -368,9 +368,7 @@ async function conGanancias() {
   // De otro conductor, y de la semana siguiente: no cuentan.
   await libro(`reserva_viaje:op3:${ajeno.id}:cobrada:divoox`, 700, '2026-11-11 12:00:00');
   await libro(`reserva_viaje:op4:${mio.id}:cobrada:divoox`, 800, '2026-11-16 12:00:00');
-  // Su Punto Divoox (mismo celular, escrito a la venezolana) y otro agente. Es un punto de antes
-  // (sin cuenta unida): el panel que nació al nombrarlo (C-GERENTE-CON-PANEL) se quita para simularlo.
-  await m.DB.prepare('DELETE FROM agentes WHERE usuario_id = ?').bind(g.usuarioId).run();
+  // Su Punto Divoox (mismo celular, escrito a la venezolana) y otro agente.
   await m.DB.prepare(
     "INSERT INTO agentes (id, nombre, correo, telefono, zona_id) VALUES ('ag-yus', 'Punto Yusmary', 'punto@ejemplo.com', '0412 1817 669', ?), ('ag-otro', 'Otro Punto', 'otro@ejemplo.com', '0414 0000 001', ?)",
   )

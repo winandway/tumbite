@@ -349,8 +349,6 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // Cuentas de agentes
   agente_acciones: 'agente',
   agente_libro: 'agente',
-  // C-GERENTE-DOS-CAJAS: el fondo en bolívares para pagar conductores es dinero de Divoox.
-  gerente_fondo_bs: 'dinero',
   // C-PROMO-GERENTE: el libro del saldo promocional (quién lo cargó, quién lo dio y a quién) es dinero.
   promo_gerente_libro: 'dinero',
   agentes: 'agente',

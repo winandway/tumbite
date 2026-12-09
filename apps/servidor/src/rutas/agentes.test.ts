@@ -442,14 +442,8 @@ describe('C-AGENTE-DIVOOX: fondo y conciliación del equipo', () => {
     await m.ciudad();
     const a = await m.agente();
     const c = await m.conductor('Ana Mora');
-    // C-CAJA-GERENTE: el envío de Divoox lleva su captura.
-    const libro = async (concepto: string, monto: number, comprobante: string) =>
-      m.admin('POST', `agentes/${a.id}/libro`, {
-        concepto,
-        monto,
-        comprobante,
-        ...(concepto === 'fondo' ? { captura: await m.capturaFondo(a.id) } : {}),
-      });
+    const libro = (concepto: string, monto: number, comprobante: string) =>
+      m.admin('POST', `agentes/${a.id}/libro`, { concepto, monto, comprobante });
     expect((await libro('fondo', 10_000, 'TRF-10')).datos.agente).toMatchObject({
       fondo: 10_000,
       deuda: 0,

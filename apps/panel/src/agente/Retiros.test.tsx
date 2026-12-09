@@ -40,12 +40,7 @@ function servidor() {
     pedidos.push({ metodo, ruta, cuerpo: esJson ? JSON.parse(String(init?.body)) : init?.body });
     const datos =
       ruta === '/datos/agent/withdrawals'
-        ? {
-            horas: 72,
-            tasa: { tasa: 500, fecha: '2026-12-07' },
-            retiros: [RETIRO],
-            caja: { enMano: 13_000, enRevision: 1 },
-          }
+        ? { horas: 72, tasa: { tasa: 500, fecha: '2026-12-07' }, retiros: [RETIRO] }
         : ruta.endsWith('/proof')
           ? { captura: 'foto:retiro-pm/r1/abc' }
           : { retiro: { ...RETIRO, estado: 'pagado' } };
@@ -61,15 +56,6 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
-  });
-
-  it('C-CAJA-GERENTE: muestra el dinero de Divoox que tiene en la mano y sus pagos en revisión', async () => {
-    servidor();
-    render(<RetirosPorPagar idioma="es" />);
-    const caja = await screen.findByTestId('agente-en-mano');
-    expect(caja.textContent).toContain('Dinero de Divoox en tu mano');
-    expect(caja.textContent).toContain('$130.00');
-    expect(caja.textContent).toContain('1 pago tuyo está en revisión.');
   });
 
   it('muestra el retiro con sus datos y sin captura no deja marcarlo pagado', async () => {
@@ -93,10 +79,6 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
       type: 'image/jpeg',
     });
     await userEvent.upload(screen.getByTestId('agente-retiro-subir'), archivo);
-    // C-CAJA-GERENTE: sin el monto que dice la captura tampoco se marca pagado.
-    await waitFor(() => expect(screen.queryByTestId('agente-retiro-falta')).toBeNull());
-    expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', true);
-    await userEvent.type(screen.getByTestId('agente-retiro-monto'), '7.300,50');
     await waitFor(() =>
       expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', false),
     );
@@ -105,6 +87,6 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
       expect(pedidos.some((p) => p.ruta === '/datos/agent/withdrawals/r1/pay')).toBe(true),
     );
     const pago = pedidos.find((p) => p.ruta === '/datos/agent/withdrawals/r1/pay');
-    expect(pago?.cuerpo).toMatchObject({ captura: 'foto:retiro-pm/r1/abc', montoCaptura: 730_050 });
+    expect(pago?.cuerpo).toMatchObject({ captura: 'foto:retiro-pm/r1/abc' });
   });
 });
