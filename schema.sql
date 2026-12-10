@@ -7041,6 +7041,26 @@ CREATE TABLE IF NOT EXISTS conductor_desconexiones (
 );
 CREATE INDEX IF NOT EXISTS conductor_desconexiones_conductor ON conductor_desconexiones(conductor_id, en);
 
+-- C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana: los conductores se desconectaban solos
+-- y nadie sabía por qué). Cada desconexión, y cada aviso «¿Sigues conectado?» que la precede, queda
+-- con su motivo, su origen (servidor, app, el conductor o el equipo) y la versión de la app que tenía.
+-- Lo leen el superadmin y el Gerente de Zona (lectura por índice; mirar no escribe).
+CREATE TABLE IF NOT EXISTS historial_conexion (
+  id INTEGER PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  evento TEXT NOT NULL CHECK (evento IN ('aviso_senal', 'desconectado')),
+  motivo TEXT NOT NULL,
+  origen TEXT NOT NULL CHECK (origen IN ('servidor', 'app', 'conductor', 'equipo')),
+  plataforma TEXT,
+  version TEXT,
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS historial_conexion_conductor ON historial_conexion(conductor_id, en);
+CREATE INDEX IF NOT EXISTS historial_conexion_zona ON historial_conexion(zona_id, en);
+-- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
+-- bloque solo lleva tablas e índices.
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
