@@ -78,6 +78,7 @@ import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
 import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
+import { etiquetarDesconexion } from '../historialConexion';
 import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
@@ -1976,6 +1977,8 @@ export async function conectarRepartidor(
         throw new ErrorDatos(MENSAJE_EN_BLOQUE_FLEX, 'bloque_flex', 409);
       throw e;
     });
+  // C-HISTORIAL-DESCONEXIONES: se desconectó él mismo (el botón de Driver o apagó su último servicio).
+  if (!d.conectado) await etiquetarDesconexion(db, u.id, 'conductor', 'conductor').run();
   // Al conectarse se sale de la pausa; y si está fuera de cobertura, se le dice (como «no puedes
   // conectarte en esta zona» de Dasher): queda conectado en su ciudad de siempre, sin ofertas aquí.
   if (d.conectado)
@@ -3990,12 +3993,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 1100,
     correr: (env, db) => revisarRecibosAvisos(env, db),
   },
-  // C-CONECTADO-REAL: quien lleva 5 minutos «conectado» sin mandar ubicación pasa solo a desconectado
-  // y recibe el aviso. Una lectura; escribe solo a quien desconecta (hasta 100 por vuelta, con aviso).
+  // C-CONECTADO-REAL y C-AVISO-ANTES-DE-DESCONECTAR: a los 10 minutos sin ubicación, «¿Sigues
+  // conectado?»; 10 minutos después sin respuesta, desconectado. Una lectura; escribe solo a quien
+  // avisa o desconecta (hasta 100 por vuelta, con su fila de historial y su aviso).
   {
     nombre: 'desconectar_sin_ubicacion',
     critica: false,
-    escriturasEsperadas: 300,
+    escriturasEsperadas: 600,
     correr: (env, db) => desconectarSinUbicacion(env, db),
   },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;

@@ -1,3 +1,4 @@
+import { etiquetarDesconexion } from './historialConexion';
 import {
   type LugarCuenta,
   type PapelDePersona,
@@ -128,6 +129,7 @@ export async function suspenderPapelConductor(db: D1Database, usuarioId: string,
       )
       .bind(usuarioId, motivo),
     db.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(usuarioId),
+    etiquetarDesconexion(db, usuarioId, 'cuenta_suspendida', 'equipo'),
     db
       .prepare(
         `DELETE FROM sesiones WHERE usuario_id = ?1 AND (papel = 'repartidor'
