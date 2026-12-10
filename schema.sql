@@ -3825,6 +3825,52 @@ CREATE TABLE IF NOT EXISTS cambios_viaje (
 );
 CREATE INDEX IF NOT EXISTS cambios_viaje_operacion ON cambios_viaje(operacion_id);
 
+-- C-PIN-MATA-MAPA (8 dic 2026, orden de Richard, todos los países): dónde empezó de verdad un viaje
+-- de pasajeros y a qué distancia del punto marcado. Con el PIN correcto del pasajero el viaje
+-- empieza a cualquier distancia (el PIN prueba que el conductor está con la persona correcta). Si
+-- empieza a más de 1 km, el precio se recalcula desde el punto real con la tarifa del viaje y el
+-- pasajero lo acepta en su app antes de empezar (precio_estado). Una fila por viaje.
+CREATE TABLE IF NOT EXISTS inicios_viaje (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  lat REAL,
+  lng REAL,
+  distancia_recogida_m INTEGER,
+  con_pin INTEGER NOT NULL DEFAULT 0,
+  precio_estado TEXT CHECK (precio_estado IN ('pendiente', 'aceptado', 'rechazado')),
+  propuesta_lat REAL,
+  propuesta_lng REAL,
+  propuesta_distancia_m INTEGER,
+  total_antes INTEGER,
+  total_nuevo INTEGER,
+  desglose_json TEXT,
+  ruta_distancia_m INTEGER,
+  ruta_duracion_s INTEGER,
+  ruta_fuente TEXT,
+  iniciado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, todos los países): «Llegué» se puede tocar aunque el
+-- GPS diga que el conductor está lejos del punto (un GPS del pasajero metido en un monte, un campus).
+-- Aquí queda dónde lo tocó y a qué distancia. Si fue a más de 300 m y el viaje NO empieza con el
+-- PIN, el cobro por cancelación o «no se presentó» no sale solo: queda aquí para revisión del equipo
+-- (cargo_estado 'revision'). Una fila por viaje.
+CREATE TABLE IF NOT EXISTS llegadas_viaje (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  lat REAL,
+  lng REAL,
+  distancia_m INTEGER,
+  precision_m INTEGER,
+  lejos INTEGER NOT NULL DEFAULT 0,
+  cargo_motivo TEXT CHECK (cargo_motivo IN ('cancelacion', 'no_se_presento')),
+  cargo_monto INTEGER,
+  cargo_moneda TEXT,
+  cargo_estado TEXT CHECK (cargo_estado IN ('revision', 'cobrado', 'perdonado')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-CARRO-DINAMICA (14 nov 2026, todos los países): el multiplicador de la tarifa dinámica de un
 -- servicio en una ciudad. UNA fila por servicio y ciudad; el reloj la escribe SOLO cuando el
 -- multiplicador cambia (nunca por mirar), y el equipo puede fijarla a mano por un rato o apagarla.
