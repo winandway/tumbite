@@ -525,6 +525,9 @@ export function Inicio() {
                   alPagar={() => router.push('/cart')}
                 />
                 <CarruselPromos idioma={idioma} promos={promos} alTocar={abrirBanner} />
+                {/* Fuera de cobertura o sin conexión: se dice aquí arriba. Abajo quedaría sin montar
+                    en la lista virtualizada (C-INICIO-ESPACIOS-GRATIS). */}
+                <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
               </View>
             </>
           }
@@ -561,7 +564,6 @@ export function Inicio() {
                   favoritos={favoritos}
                   alTocar={abrirRestaurante}
                 />
-                <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
                 {/* «Todos los restaurantes» solo cuando hay alguno (sin título suelto en una zona
                     vacía). */}
                 {conFoto.length ? (
