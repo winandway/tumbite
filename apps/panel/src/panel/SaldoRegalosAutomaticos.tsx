@@ -9,6 +9,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
+import { CorteBienvenida } from './CorteBienvenida';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
 
@@ -236,6 +237,7 @@ export function SaldoRegalosAutomaticos({ idioma }: { idioma: Idioma }) {
               setVuelta((n) => n + 1);
             }}
           />
+          <CorteBienvenida idioma={idioma} />
         </>
       )}
     </section>

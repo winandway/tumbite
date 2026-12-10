@@ -77,7 +77,9 @@ export async function listarReglas(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT r.*, z.nombre AS ciudad, z.pais,
-              (SELECT COALESCE(SUM(l.monto_inicial - l.vencido), 0) FROM saldo_cliente_lotes l
+              -- C-BIENVENIDA-CUPO-EXACTO: en la bienvenida el presupuesto es un cupo de personas; lo
+              -- vencido NO vuelve al cupo. En la fidelidad (del mes) sí.
+              (SELECT COALESCE(SUM(l.monto_inicial - CASE WHEN r.tipo = 'bienvenida' THEN 0 ELSE l.vencido END), 0) FROM saldo_cliente_lotes l
                 WHERE l.regla_id = r.id AND (r.tipo = 'bienvenida' OR l.creado_en >= ${DESDE_DEL_MES})) AS comprometido,
               (SELECT COALESCE(SUM(l.monto_inicial - l.restante - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id) AS usado,
               (SELECT COALESCE(SUM(l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id) AS vencido,
@@ -377,8 +379,7 @@ export async function acreditarBienvenida(
          SELECT ?1, ?2, ?3, r.id, ?4, r.monto FROM saldo_reglas_regalo r
           WHERE r.id = ?5 AND r.encendida = 1
             AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = ?1 OR b.telefono = ?2 OR b.aparato = ?3)
-            AND (SELECT COALESCE(SUM(l.monto_inicial - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id AND l.cliente_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1))
-                + r.monto <= r.presupuesto
+            AND (${SQL_DADO_BIENVENIDA}) + r.monto <= r.presupuesto
             AND (SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l
                   WHERE l.regla_id = r.id AND l.creado_en > datetime('now', '-1 day') AND l.cliente_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)) + r.monto <= COALESCE(r.tope_diario, 0)`,
       )
@@ -401,6 +402,7 @@ export async function acreditarBienvenida(
       .bind(p.clienteId, loteId),
   ]);
   if (ins?.meta.changes) {
+    await apagarBienvenidaLlena(db, regla.id);
     const l = await db
       .prepare('SELECT monto_inicial, vence_en FROM saldo_cliente_lotes WHERE id = ?')
       .bind(loteId)
@@ -429,6 +431,12 @@ export async function acreditarBienvenida(
     }).catch((e: unknown) => console.error('saldo: alerta de bienvenida repetida', e));
     return 'repetida';
   }
+  // C-BIENVENIDA-CUPO-EXACTO: si lo que no cabe es el CUPO total (no el tope del día), la regla se apaga
+  // y la persona no queda en espera: el cupo de la campaña se acabó.
+  if (await apagarBienvenidaLlena(db, regla.id)) {
+    await quitarPendiente.run();
+    return 'sin_presupuesto';
+  }
   // C-REGALO-EN-ESPERA (2 dic 2026, Richard: «si un día se llena el tope, la persona queda en espera y
   // lo recibe al día siguiente; nunca se queda sin regalo»). Queda en la fila de pendientes: el reloj
   // (`bienvenidasPendientesConCiudad`) lo reintenta y lo acredita apenas vuelva a caber. La alerta al
@@ -445,6 +453,57 @@ export async function acreditarBienvenida(
       'La bienvenida de Saldo Divoox quedó en espera: la regla de la ciudad llegó a su presupuesto o a su tope de 24 horas. Se acredita sola apenas vuelva a caber.',
   }).catch((e: unknown) => console.error('saldo: alerta de bienvenida sin presupuesto', e));
   return 'sin_presupuesto';
+}
+
+/**
+ * C-BIENVENIDA-CUPO-EXACTO (9 dic 2026, orden de Richard por Gerencia: «5 dólares para las primeras 125
+ * personas… cuando se acaba el cupo, el programa se apaga solo y no regala ni un centavo más»). Lo dado
+ * por una regla de bienvenida: TODO lo entregado a cuentas reales, aunque haya vencido (lo vencido no
+ * devuelve cupo). Va dentro de la misma sentencia que acredita, así que el corte es exacto aunque dos
+ * personas confirmen a la vez. `r` es la fila de `saldo_reglas_regalo`.
+ */
+const SQL_DADO_BIENVENIDA = `SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l
+  WHERE l.regla_id = r.id AND l.cliente_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)`;
+
+/**
+ * Apaga la regla de bienvenida cuando ya no cabe ni un regalo más en su cupo, y deja UN aviso en la
+ * campana del superadmin. Devuelve true si la regla quedó apagada por cupo lleno.
+ */
+export async function apagarBienvenidaLlena(db: D1Database, reglaId: string): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `UPDATE saldo_reglas_regalo AS r SET encendida = 0, actualizado_por = 'sistema:cupo-lleno',
+              actualizado_en = datetime('now')
+        WHERE r.id = ?1 AND r.tipo = 'bienvenida' AND r.encendida = 1
+          AND (${SQL_DADO_BIENVENIDA}) + r.monto > r.presupuesto`,
+    )
+    .bind(reglaId)
+    .run();
+  const lleno = await db
+    .prepare(
+      `SELECT r.zona_id, r.presupuesto, r.monto, (${SQL_DADO_BIENVENIDA}) AS dado FROM saldo_reglas_regalo r
+        WHERE r.id = ?1 AND r.tipo = 'bienvenida' AND r.encendida = 0`,
+    )
+    .bind(reglaId)
+    .first<{ zona_id: string; presupuesto: number; monto: number; dado: number }>();
+  if (!lleno || Number(lleno.dado) + Number(lleno.monto) <= Number(lleno.presupuesto)) return false;
+  if (r.meta.changes) {
+    const codigo = `clientes_bienvenida:${lleno.zona_id}:${lleno.presupuesto}:lleno`;
+    await db
+      .prepare(
+        `INSERT INTO alertas_regalo (id, tipo, codigo, detalle)
+         SELECT ?1, 'regalo_cupo_lleno', ?2, ?3
+          WHERE NOT EXISTS (SELECT 1 FROM alertas_regalo WHERE tipo = 'regalo_cupo_lleno' AND codigo = ?2)`,
+      )
+      .bind(
+        nuevoId(),
+        codigo,
+        `${lleno.zona_id} · Bienvenida de clientes: se llenó el cupo (${Number(lleno.dado) / 100} de ${Number(lleno.presupuesto) / 100}) y se apagó sola.`,
+      )
+      .run()
+      .catch((e: unknown) => console.error('saldo: aviso de cupo lleno', e));
+  }
+  return true;
 }
 
 /** El movimiento del libro que nace con un lote de regalo (mismo monto, misma referencia). */

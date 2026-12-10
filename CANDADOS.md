@@ -9,6 +9,23 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar.** `apps/panel/src/panel/gerentesZona.test.tsx` («está en la ficha de cliente y en la de repartidor»; en ROJO sin el botón) y `apps/servidor/src/gerenteConPanel.test.ts` (C-GERENTE-DESDE-CLIENTE: un cliente nombrado tiene panel, auditoría y recibe el código).
 - **Qué NO tocar.** No hacer una ruta aparte para clientes: es la misma pieza y la misma ruta. No exigirle vehículo ni papeles de conductor a un Gerente.
 
+## C-CORTE-BONO-RUTA · el corte de la bienvenida y el vencimiento de su saldo se cambian por ruta, solo el dueño y con auditoría (9 dic 2026) — todos los países
+
+- **Qué pasaba:** `config.bono_bienvenida_fin_clientes` (C-FIN-BONO-12DIC) y `config.bono_bienvenida_saldo_vence` (C-REGALO-VIEJO-VENCE) no tenían ruta: se cambiaban con SQL a mano en producción. El 9 de diciembre, con la campaña de 125 y 200 personas ya encendida, el corte del 8 de diciembre seguía frenando toda bienvenida y nadie podía quitarlo con auditoría.
+- **Qué se hizo:** `GET` y `PUT /admin/saldo-regalos/corte-bono` (`apps/servidor/src/rutas/saldoClientes.ts`, lógica en `finBono.ts`: `leerCortesBono` y `cambiarCorteBono`). El `PUT` recibe `clave` (`fin_clientes` o `saldo_vence`), `valor` (fecha UTC «AAAA-MM-DD HH:MM:SS» o vacío = sin corte) y `motivo`. Lo hace solo el dueño (`esDueno`, `ADMIN_CORREOS`): a los demás, 403. Sin motivo, 422. Cada cambio deja una fila `corte_bono` en `auditoria_admin` con quién, cuándo, el valor de antes y el de después con el motivo, en la misma tanda que lo guarda. En el panel: tarjeta «Corte de la bienvenida de clientes» dentro de «Regalos automáticos» (`apps/panel/src/panel/CorteBienvenida.tsx`); todos la ven, solo el dueño ve las casillas (`dueno` lo dice el servidor).
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/corteBono.test.ts` (sin la exigencia de dueño, alguien del equipo lo cambia y falla).
+- **Qué NO tocar:** estas dos claves nunca más con SQL a mano: siempre por esta ruta. No abrir la ruta a otro papel que no sea el dueño.
+
+## C-BIENVENIDA-CUPO-EXACTO · la bienvenida de clientes corta exacto en su cupo de personas y se apaga sola (9 dic 2026) — Venezuela hoy (toda zona con bienvenida)
+
+- **Orden de Richard (9 dic 2026, por Gerencia):** «Del Vigía, la campaña son $5 para las primeras 125 personas que se registren de clientes… Maracay y Valencia son $5 para las primeras 200 personas». Cuando se acaba el cupo, el programa se apaga solo y no regala ni un centavo más.
+- **Cómo quedó en producción (9 dic, ruta `PUT /admin/saldo-regalos/reglas`, cuenta Soporte, motivo «orden de Richard 9 dic»):** El Vigía 5 USD, presupuesto 630 USD (5 ya dados a una cuenta real + 625 = 125 personas), tope de 24 horas 625 USD; Valencia y Maracay 5 USD, presupuesto 1.000 USD (200 personas), tope de 24 horas 1.000 USD. Guayana, Upata, Tucaní y Ciudad Bolívar, apagadas. Son los tres programas APROBADOS POR RICHARD que pasan el tope de C-REGALOS-TOPE-ZONA (rama aparte).
+- **Qué fallaba:** (1) lo vencido se restaba de lo dado, así que al vencer los regalos (el 17 de diciembre, por `bono_bienvenida_saldo_vence`) se liberaban cupos y se regalaba a más personas; (2) con el cupo lleno la regla seguía encendida y la persona siguiente quedaba en la fila de espera, para recibirlo si alguien subía el presupuesto.
+- **Qué se hizo:** en `apps/servidor/src/saldoRegalos.ts`, `SQL_DADO_BIENVENIDA` cuenta TODO lo entregado a cuentas reales (sin restar lo vencido), dentro de la misma sentencia que acredita. `apagarBienvenidaLlena` apaga la regla (`actualizado_por = 'sistema:cupo-lleno'`) apenas no cabe un regalo más, deja UN aviso `regalo_cupo_lleno` en la campana del superadmin y saca a la persona de la fila de espera. El panel cuenta lo gastado de la bienvenida igual. La fidelidad (del mes) sigue devolviendo lo vencido.
+- **Ojo:** la bienvenida además respeta el corte global `config.bono_bienvenida_fin_clientes` (C-FIN-BONO-12DIC). Con una fecha puesta, ninguna cuenta nueva la recibe aunque la regla esté encendida. Para una campaña, esa clave va vacía, y se cambia SOLO por la ruta de C-CORTE-BONO-RUTA.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/saldoLotes.test.ts -t "CUPO-EXACTO"`.
+- **Qué NO tocar:** no volver a restar lo vencido en el cupo de la bienvenida; no volver a dejar en espera a quien llega con el cupo total lleno (la espera es solo para el tope del día, C-REGALO-EN-ESPERA).
+
 ## C-EQUIPO-SIN-N-MAS-1 · el equipo del Gerente no hace una lectura por persona; la vista se guarda un minuto (9 dic 2026, emergencia) — todos los países
 
 - **Qué se rompió:** el 9 de diciembre, de 15:56 a 20:07 UTC, la base de producción respondió 215 veces «D1 DB is overloaded. Too many resources consumed within a 10 second window». Los conductores no cargaban su estado, no se conectaban ni mandaban la ubicación. La ruta que salía en todas las ráfagas era `GET /datos/agent/team` (el panel del Gerente, cada 30 segundos).
@@ -10428,6 +10445,14 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/fase3.test.ts` (C-VIAJE-PASOS-REALES, tres pruebas «Empezar…»), en ROJO comprobado al volver a meter `iniciar` en la condición de la recogida.
 - **Qué NO tocar.** No volver a exigir la recogida en «Iniciar» cuando el pasajero dio su código. No quitar la alerta: es lo que deja revisar un inicio raro. No aflojar «Llegué» ni «No se presentó».
 
+## C-PIN-MATA-MAPA · con el PIN correcto del pasajero, el viaje empieza aunque el conductor esté lejos del punto del mapa (8 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver y Divoox
+
+- **Qué pasó.** Un estudiante pidió una moto desde su salón en una universidad. Al motorizado no lo dejan entrar a universidades ni residencias, y la app le exigía estar en el punto para «Llegué» e «Iniciar»: tuvo que entrar hasta el salón.
+- **Causa real.** «Iniciar» solo salía de «Llegué», y «Llegué» exige 200–300 m del punto. En ciudades sin código el pasajero ni siquiera veía su PIN.
+- **Qué se hizo.** `apps/servidor/src/rutas/viajes.ts`: el PIN se comprueba ANTES de mirar el mapa; con el PIN correcto el viaje empieza a cualquier distancia y desde «asignado» (marca la llegada por dentro). Sin PIN lejos responde 409 con código `PIN_PARA_INICIAR`; PIN errado sigue bloqueado y cuenta el intento (5). `apps/servidor/src/rutas/pinMataMapa.ts`: tabla `inicios_viaje` (punto real, distancia, con PIN), precio desde el punto real a más de 1 km que el pasajero acepta (`/viajes/:id/recogida-real`), y «Estoy afuera / Voy a la entrada» (`/viajes/:id/aviso-conductor`, chat + aviso de la app). El pasajero ve su PIN siempre en viajes de pasajeros. Driver: «¿Ya estás con el pasajero? Empieza con su PIN». Ficha: `docs/investigaciones-rea/2026-12-08-pin-mata-mapa.md`.
+- **Cómo comprobar.** `apps/servidor/src/rutas/pinMataMapa.test.ts` (en ROJO comprobado con el `viajes.ts` anterior), Driver y cliente `src/viajes/pinMataMapa.test.ts`, candado visual «El PIN mata el mapa».
+- **Qué NO tocar.** No volver a exigir el punto del mapa cuando el PIN es correcto. No aflojar el PIN errado ni el tope de intentos. No cambiar el precio por debajo de 1 km. No quitar «No se presentó» del punto (ahí no hay PIN). No mandar «Estoy afuera» por SMS.
+
 ## C-CIUDADES-MUNICIPIOS · catálogo de ciudades con penetración por municipio, carga por JSON y filtro de Verificaciones (8 dic 2026, orden de Richard) — Venezuela · servidor y panel
 
 - **Qué se pidió.** Saber cuánta gente de cada ciudad y municipio ya está en Divoox (clientes, conductores y comercios), contra sus habitantes estimados, y cargar estados nuevos (Carabobo) sin tocar código. El Gerente de Zona ve lo mismo, solo de sus zonas.
@@ -10465,6 +10490,19 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Piezas.** `scripts/marca/qrApps.mjs` (dibujo), `generar-qr-apps.mjs` (deja los archivos en `.marca-kit/`, el .zip y las entradas de `centroMarcaArchivos.json`), `comprobar-qr-apps.mjs` (lectura), `subir-centro-marca.mjs <sitio|todos> divoox-qr-` (al almacén; se sirven en `/media/marca/`). `generar-centro-marca.mjs` también los arma al rehacer el kit entero. Sección «Códigos QR de las apps» en `CentroMarca.tsx`.
 - **Cómo comprobar.** `node scripts/marca/comprobar-qr-apps.mjs .marca-kit`: ZXing y jsQR deben dar el enlace exacto en 80 de 80 lecturas (SVG, PNG, transparente sobre camiseta clara y oscura, y simulados impresos a 5 cm con tinta corrida, pocos píxeles y JPEG). ROJO comprobado cambiando los archivos de una app por los de otra (20 fallas, sale con error). En la página: `CentroMarca.test.tsx` (C-QR-APPS), en ROJO comprobado escondiendo la sección.
 - **Qué NO tocar.** No agrandar el isotipo del centro sin volver a correr la comprobación (tapa ~5 % del QR; el nivel H aguanta hasta 30 %, pero la simulación a 5 cm es la que manda). No poner rojo en los módulos ni en los ojos de la versión oscura. Nada de QR en el paquete del sitio, ni las vistas previas (C-PAQUETE-DIETA, tope 47 MB): la página muestra el SVG claro del almacén. Si cambia el paquete de una app, se regeneran y se vuelven a imprimir.
+
+## C-LLEGUE-LEJOS · «Llegué» se acepta aunque el GPS diga que el conductor está lejos; con «Llegué» lejos y sin PIN, el cobro va a revisión (9 dic 2026, orden de Richard por Gerencia) — todos los países · servidor y Divoox
+
+- **Qué se rompió:** a Richard le pasó en un carro. El GPS del pasajero lo ponía a unos 500 m metido en un monte; el conductor estaba a su lado y la app respondía «No has llegado al punto». No había cómo marcar la llegada.
+- **Qué se hizo (como Uber y DiDi):**
+  - En un viaje de pasajeros, «Llegué» se acepta a cualquier distancia. Queda en `llegadas_viaje` dónde lo tocó y a qué distancia; a más de 300 m (o sin ubicación reciente) se marca `lejos = 1` y va la alerta `llegue_fuera_recogida` al equipo.
+  - Al pasajero le llega el aviso con su campanita propia: «Tu conductor ya llegó. Desde ahora corre el tiempo de espera; si tardas, se cobra la espera».
+  - Los dos ven la cuenta regresiva de la espera gratis: Driver ya la tenía; el pasajero la recibe en `espera` del viaje (tarjeta `viaje-espera`).
+  - Candado contra el fraude: con «Llegué» lejos y un viaje que NO empezó con el PIN, ni «no se presentó» ni la cancelación del pasajero cobran solos: el monto queda en `llegadas_viaje.cargo_estado = 'revision'` con la alerta `cargo_en_revision`, y la tarjeta se suelta sin cobrar. La espera de la recogida tampoco se suma a la cuenta final. Con el PIN correcto todo sigue normal.
+  - «No se presentó» sigue exigiendo estar en el punto (C-NO-SHOW-EN-EL-PUNTO).
+- **Pruebas:** `apps/servidor/src/rutas/pinMataMapa.test.ts` (bloque C-LLEGUE-LEJOS, comprobado en ROJO apagando `llegadaLejosSinPin`), `fase3.test.ts` («Llegué» lejos se acepta y queda guardado), `avisosViaje.test.ts` y `apps/cliente/src/viajes/pinMataMapa.test.ts`.
+- **Cómo comprobar:** «Llegué» a 600 m responde 200; `SELECT * FROM llegadas_viaje WHERE operacion_id = ?` muestra `lejos = 1`; un «no se presentó» después no crea fila en `deudas_pasajero`.
+- **Qué NO tocar:** no volver a exigir el punto para «Llegué» en viajes de pasajeros; no cobrar solo un cargo con «Llegué» lejos y sin PIN. La app Driver de la tienda ya funciona con este cambio del servidor.
 
 ## C-AVISO-ANTES-DE-DESCONECTAR y C-HISTORIAL-DESCONEXIONES · Sin señal, primero «¿Sigues conectado?»; cada desconexión con su motivo (9 dic 2026, emergencia de Guayana) — todos los países
 

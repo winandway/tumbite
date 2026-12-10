@@ -187,15 +187,16 @@ export function textoAvisoViaje(
       return en
         ? {
             titulo: d.envio ? 'Your driver is here for your package' : 'Your driver has arrived',
+            // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): desde aquí corre la espera.
             cuerpo: d.envio
               ? `Hand over your package${carro ? ` · ${carro}` : ''}.`
-              : `Head to your pickup spot${carro ? ` · ${carro}` : ''}.`,
+              : `Your wait time starts now; if you take long, waiting is charged${carro ? ` · ${carro}` : ''}.`,
           }
         : {
-            titulo: d.envio ? 'Tu conductor llegó por tu paquete' : 'Tu conductor llegó',
+            titulo: d.envio ? 'Tu conductor llegó por tu paquete' : 'Tu conductor ya llegó',
             cuerpo: d.envio
               ? `Entrégale tu paquete${carro ? ` · ${carro}` : ''}.`
-              : `Sal a tu punto de recogida${carro ? ` · ${carro}` : ''}.`,
+              : `Desde ahora corre el tiempo de espera; si tardas, se cobra la espera${carro ? ` · ${carro}` : ''}.`,
           };
     case 'en_curso':
       return en

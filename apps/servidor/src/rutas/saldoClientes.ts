@@ -4,7 +4,8 @@ import { MOTIVOS_CARGA_SALDO, MONEDA_SALDO_DIVOOX, perfilPasajeros } from '@tumb
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { accesoDe } from '../accesoInterno';
+import { accesoDe, esDueno } from '../accesoInterno';
+import { CLAVES_CORTE_EDITABLES, cambiarCorteBono, leerCortesBono } from '../finBono';
 import { buscarClientesSuper } from './buscadorInterno';
 import {
   TOPES_SALDO_CLIENTE_MAXIMOS,
@@ -227,6 +228,40 @@ saldoClientes.put('/admin/saldo-regalos/reglas', async (c) => {
     }),
   );
   return c.json({ regla: await guardarRegla(base(c), u.id, d) });
+});
+
+// ───────────── C-CORTE-BONO-RUTA: el corte de la bienvenida y el vencimiento de su saldo ─────────────
+
+saldoClientes.get('/admin/saldo-regalos/corte-bono', async (c) => {
+  const u = exigir(c, 'admin');
+  return c.json({ ...(await leerCortesBono(base(c))), dueno: esDueno(c.env, u.correo) });
+});
+
+saldoClientes.put('/admin/saldo-regalos/corte-bono', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      clave: z.enum(Object.keys(CLAVES_CORTE_EDITABLES) as ['fin_clientes', 'saldo_vence']),
+      valor: z.string().trim().max(19),
+      motivo: z.string().trim().max(300).default(''),
+    }),
+  );
+  if (!esDueno(c.env, u.correo))
+    throw new ErrorDatos('Este cambio lo hace solo el dueño de Divoox. Pídeselo.', undefined, 403);
+  if (d.valor && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(d.valor))
+    throw new ErrorDatos(
+      'Escribe la fecha como AAAA-MM-DD HH:MM:SS (hora UTC), o déjala vacía para quitarla.',
+      'valor',
+      422,
+    );
+  if (d.motivo.length < 5)
+    throw new ErrorDatos(
+      'Escribe el motivo del cambio: queda en la auditoría con tu nombre.',
+      'motivo',
+      422,
+    );
+  return c.json(await cambiarCorteBono(base(c), u.id, d));
 });
 
 // ───────────── C-SALDO-MASIVO: la carga masiva (Saldo de clientes) ─────────────
