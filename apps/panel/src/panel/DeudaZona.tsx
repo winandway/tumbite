@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { ErrorApi, type Idioma, formatearMonto } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  type Idioma,
+  almacenNavegador,
+  formatearMonto,
+  useBorrador,
+} from '@tumbite/compartido';
 import { pedir } from './api';
+import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import {
   PARRAFO_AVISO_BS,
@@ -52,7 +59,14 @@ export function DeudaZonaGerente({
   const t = textosCajaSinNegativo(idioma);
   const usd = (c: number) => formatearMonto(c, 'USD', idioma);
   const bs = (c: number) => formatearMonto(c, 'VES', idioma);
-  const [aviso, setAviso] = useState(umbralEnBs && umbral != null ? String(umbral / 100) : '');
+  // C-BORRADOR: lo escrito no se pierde si se cierra la ficha antes de guardar.
+  const b = useBorrador({
+    formulario: 'caja-aviso-bs',
+    cuenta: agenteId,
+    inicial: { aviso: umbralEnBs && umbral != null ? String(umbral / 100) : '' },
+    almacen: almacenNavegador,
+  });
+  const aviso = b.valores.aviso;
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -73,6 +87,7 @@ export function DeudaZonaGerente({
     setEnviando(true);
     try {
       await pedir('PUT', `/datos/admin/agentes/${agenteId}/aviso-fondo-bs`, { bolivares: n });
+      b.cargar({ aviso });
       setOk(t.guardado);
       alGuardar();
     } catch (x) {
@@ -151,6 +166,11 @@ export function DeudaZonaGerente({
         </div>
       )}
       <form className="formulario" noValidate onSubmit={guardarAviso}>
+        <AvisoBorrador
+          visible={b.recuperado}
+          idioma={idioma}
+          empezar={() => void b.empezarDeNuevo()}
+        />
         <label className="campo">
           <span>
             {t.avisoBs}{' '}
@@ -161,7 +181,7 @@ export function DeudaZonaGerente({
             inputMode="decimal"
             value={aviso}
             data-testid="caja-gerente-aviso-bs"
-            onChange={(e) => setAviso(e.target.value)}
+            onChange={(e) => b.cambiar('aviso', e.target.value)}
           />
           <small className="pista">{t.avisoBsPista}</small>
         </label>
