@@ -6,3 +6,9 @@ declare module '*.png' {
   const imagen: number;
   export default imagen;
 }
+
+// C-ANUNCIO-INTERNO: la foto del anuncio (WebP liviano).
+declare module '*.webp' {
+  const imagen: number;
+  export default imagen;
+}

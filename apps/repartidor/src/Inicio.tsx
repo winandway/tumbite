@@ -44,6 +44,7 @@ import {
   franjaSoloEfectivo,
 } from './piezas/queTeFaltaLogica';
 import { AltaPasajeros } from './viajes/AltaPasajeros';
+import { AgregarVehiculo } from './vehiculo/AgregarVehiculo';
 import { accionDeMotivo, avanceDeFotos, faltaCaraParaEmpezar } from './papeles/logica';
 import { AvisoIa } from './papeles/AvisoIa';
 import { hayQueMostrarAvisoIa } from './papeles/textosAvisoIa';
@@ -241,6 +242,7 @@ import {
   useHojaLugar,
 } from '@tumbite/movil';
 import {
+  AnuncioInterno,
   COLOR_TEXTO_DE_FONDO,
   TarjetaRegalo,
   useEnlaceEntrante,
@@ -811,6 +813,7 @@ export function Inicio() {
     | 'ayuda'
     | 'papeles'
     | 'vehiculo'
+    | 'agregarCarga'
     | 'cuenta'
   >('inicio');
   // C-ESTOY-AQUI: cuántas tareas de medición tiene asignadas (el renglón solo sale si tiene alguna).
@@ -844,6 +847,8 @@ export function Inicio() {
       setUltimaPestana('cuenta');
       setVista('miEquipo');
     }
+    // C-ANUNCIO-FLOTA-PESADA: divoox.com/driver/camion abre el registro con el camión ya elegido.
+    if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
   }
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
@@ -2421,6 +2426,7 @@ export function Inicio() {
     vista === 'billetera' ||
     vista === 'avisos' ||
     vista === 'agregar' ||
+    vista === 'agregarCarga' ||
     vista === 'vehiculo';
   const lienzo = (_pestana: string, cuerpo: ReactNode, sinScroll = false, blanco = false) => (
     <ZonaAccionFija registro={accionFija}>
@@ -3078,6 +3084,27 @@ export function Inicio() {
         </Pressable>
         <AltaPasajeros servicio={tipoVehiculo} />
       </View>,
+    );
+  // C-ANUNCIO-FLOTA-PESADA (9 dic 2026): «Registrar mi camión» (el anuncio o el enlace
+  // divoox.com/driver/camion) abre el registro del vehículo con «Carro» y el camión de mudanza ya
+  // elegidos; la persona cambia a pick-up u otro camión si el suyo es otro.
+  if (vista === 'agregarCarga')
+    return lienzo(
+      'inicio',
+      <View style={{ padding: 16 }} testID="driver-agregar-carga">
+        <AgregarVehiculo
+          servicios={(servicios.panel?.servicios ?? [])
+            .filter((x) => x.estado !== 'agregar')
+            .map((x) => x.servicioId)}
+          carroceriaInicial="camion_mudanza"
+          alSalir={() => {
+            setVista('inicio');
+            void cargar();
+          }}
+        />
+      </View>,
+      false,
+      true,
     );
   // C-SERVICIOS-CONECTADOS (pantalla 05): agregar un servicio sin repetir lo ya verificado.
   if (vista === 'agregar' && servicioAgregar)
@@ -4595,6 +4622,8 @@ export function Inicio() {
       testID="inicio-driver"
       onLayout={(ev) => setAltoInicio(Math.round(ev.nativeEvent.layout.height))}
     >
+      {/* C-ANUNCIO-INTERNO: el anuncio del día (una vez al día como máximo, se cierra con un toque). */}
+      <AnuncioInterno publico="conductores" alTocar={() => setVista('agregarCarga')} />
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
         <Mapa
           yo={aqui}

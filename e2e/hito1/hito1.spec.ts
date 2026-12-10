@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Browser, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { anunciosVistos } from '../recorrido/anunciosVistos';
 import { aceptarTerminos, enPaso } from '../recorrido/registroPorPasos';
 
 /**
@@ -42,6 +43,7 @@ async function celular(browser: Browser, idioma: 'en' | 'es'): Promise<BrowserCo
   await ctx.addInitScript((i) => {
     if (!localStorage.getItem('tumbite.idioma')) localStorage.setItem('tumbite.idioma', i);
   }, idioma);
+  await anunciosVistos(ctx);
   return ctx;
 }
 
