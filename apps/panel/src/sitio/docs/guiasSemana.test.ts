@@ -225,6 +225,9 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
       'panel-retiro',
     ])
       expect(flex, vieja).not.toContain(`${vieja}-en.webp`);
+    // C-PAQUETE-DIETA (9 dic 2026): ni en español las que la página de Flex no enseña (viven en Docs).
+    for (const sobra of ['panel-cobro-envio', 'panel-etiqueta-cobro', 'panel-retiro'])
+      expect(flex, sobra).not.toContain(`${sobra}-es.webp`);
     // Cada imagen que la página de Flex muestra en inglés existe.
     const en = TEXTOS_FLEX.en;
     for (const n of [

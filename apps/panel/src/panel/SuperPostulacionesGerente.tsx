@@ -45,7 +45,7 @@ const T = {
   es: {
     titulo: 'Postulaciones de Gerente de Zona',
     texto:
-      'Las personas que se postularon desde divoox.com. Aprobar una postulación no nombra a nadie: el cargo se da desde su ficha en Verificaciones o en Repartidores, con «Hacer Gerente de Zona».',
+      'Las personas que se postularon desde divoox.com. Aprobar una postulación no nombra a nadie: el cargo se da desde su ficha en Verificaciones, en Repartidores o en Clientes, con «Hacer Gerente de Zona».',
     estados: {
       nueva: 'Nueva',
       en_revision: 'En revisión',
@@ -88,14 +88,14 @@ const T = {
     quitarPrueba: 'Quitar la marca de prueba',
     guardado: 'Guardado.',
     aprobarAviso:
-      'Aprobada: ahora conversa con la persona. Para darle el cargo, abre su ficha en Verificaciones o en Repartidores y toca «Hacer Gerente de Zona». Si todavía no tiene cuenta, que se registre primero en Divoox Driver.',
+      'Aprobada: ahora conversa con la persona. Para darle el cargo, abre su ficha en Verificaciones, en Repartidores o en Clientes y toca «Hacer Gerente de Zona». Si todavía no tiene cuenta, que se registre primero en Divoox Driver.',
     espanol: 'Español',
     ingles: 'Inglés',
   },
   en: {
     titulo: 'Zone Manager applications',
     texto:
-      'People who applied from divoox.com. Approving an application doesn’t appoint anyone: the role is given from their file in Verifications or Drivers, with “Make Zone Manager.”',
+      'People who applied from divoox.com. Approving an application doesn’t appoint anyone: the role is given from their file in Verifications, Drivers or Customers, with “Make Zone Manager.”',
     estados: {
       nueva: 'New',
       en_revision: 'Under review',
@@ -138,7 +138,7 @@ const T = {
     quitarPrueba: 'Remove test mark',
     guardado: 'Saved.',
     aprobarAviso:
-      'Approved: now talk to the person. To give them the role, open their file in Verifications or Drivers and tap “Make Zone Manager.” If they don’t have an account yet, they sign up in Divoox Driver first.',
+      'Approved: now talk to the person. To give them the role, open their file in Verifications, Drivers or Customers and tap “Make Zone Manager.” If they don’t have an account yet, they sign up in Divoox Driver first.',
     espanol: 'Spanish',
     ingles: 'English',
   },

@@ -95,6 +95,17 @@ export function mundo(
   async function sesionLista(token: string) {
     await llamar('GET', '/datos/admin/equipo/yo', undefined, token);
   }
+  /**
+   * C-REGALOS-TOPE-ZONA: vuelve dueño de Divoox a una cuenta del equipo (su correo entra en
+   * `ADMIN_CORREOS`), como el superadmin que firma encender o subir un regalo.
+   */
+  async function hacerDueno(id: string) {
+    const correo = `dueno-${id.slice(0, 8)}@ejemplo.com`.toLowerCase();
+    await DB.prepare('UPDATE usuarios SET correo = ? WHERE id = ?').bind(correo, id).run();
+    const ya = String((extra as Record<string, unknown>).ADMIN_CORREOS ?? '');
+    (extra as Record<string, unknown>).ADMIN_CORREOS = ya ? `${ya},${correo}` : correo;
+    return correo;
+  }
   /** Marca el correo de la cuenta como confirmado (como si hubiera tocado el enlace del correo). */
   async function confirmarCorreo(id: string) {
     await DB.prepare("UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE id = ?")
@@ -192,6 +203,7 @@ export function mundo(
     cuenta,
     sesionLista,
     confirmarCorreo,
+    hacerDueno,
     crudo,
     foto,
     recoger,

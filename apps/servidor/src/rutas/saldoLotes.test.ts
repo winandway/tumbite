@@ -688,6 +688,60 @@ describe('C-SALDO-BIENVENIDA: el regalo de bienvenida por ciudad', () => {
     expect(al?.n).toBe(1);
   });
 
+  it('C-BIENVENIDA-CUPO-EXACTO: el cupo de personas se corta exacto, lo vencido no lo libera y la regla se apaga sola', async () => {
+    const p = await preparar();
+    // Cupo para 2 personas: 2 × 300.
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 300,
+      encendida: true,
+      presupuesto: 600,
+      topeDiario: 600,
+    });
+    const a = await p.cliente({ zona: EVG.id });
+    const b = await p.cliente({ zona: EVG.id });
+    await p.confirmar(a, 'aparato-cupo-a');
+    await p.confirmar(b, 'aparato-cupo-b');
+    expect(await p.lotes(a.id)).toHaveLength(1);
+    expect(await p.lotes(b.id)).toHaveLength(1);
+    // Con el cupo lleno, la regla se apaga sola (lo ve el panel).
+    const panel = async () =>
+      (await p.admin('GET', '/datos/admin/saldo-regalos/reglas')).datos.reglas[0];
+    expect(await panel()).toMatchObject({ encendida: false, gastado: 600, disponible: 0 });
+    // El regalo de A vence sin usar: NO libera cupo para nadie más.
+    await p.db
+      .prepare(
+        'UPDATE saldo_cliente_lotes SET vencido = restante, restante = 0 WHERE cliente_id = ?',
+      )
+      .bind(a.id)
+      .run();
+    expect(await panel()).toMatchObject({ gastado: 600, disponible: 0 });
+    // Aunque alguien la vuelva a encender sin subir el presupuesto, la tercera persona no recibe nada.
+    await p.db
+      .prepare("UPDATE saldo_reglas_regalo SET encendida = 1 WHERE tipo = 'bienvenida'")
+      .run();
+    const c = await p.cliente({ zona: EVG.id });
+    await p.confirmar(c, 'aparato-cupo-c');
+    expect(await p.lotes(c.id)).toEqual([]);
+    // Y no queda en la fila de espera: el reloj no se lo da después.
+    const fila = await p.db
+      .prepare('SELECT COUNT(*) AS n FROM saldo_bienvenida_pendiente WHERE cliente_id = ?')
+      .bind(c.id)
+      .first<{ n: number }>();
+    expect(fila?.n).toBe(0);
+    expect(await panel()).toMatchObject({ encendida: false });
+    const n = await p.db
+      .prepare(
+        "SELECT COUNT(*) AS n, SUM(monto_inicial) AS s FROM saldo_cliente_lotes WHERE origen = 'bienvenida'",
+      )
+      .first<{ n: number; s: number }>();
+    expect(n).toEqual({ n: 2, s: 600 });
+    const avisos = await p.db
+      .prepare("SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'regalo_cupo_lleno'")
+      .first<{ n: number }>();
+    expect(avisos?.n).toBe(1);
+  });
+
   it('C-REGALO-EN-ESPERA: con el tope lleno queda en espera (una sola alerta) y le llega cuando vuelve a caber', async () => {
     const q = await preparar();
     await q.regla({
