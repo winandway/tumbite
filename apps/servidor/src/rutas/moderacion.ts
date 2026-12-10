@@ -1,3 +1,4 @@
+import { etiquetarDesconexion } from '../historialConexion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -521,6 +522,7 @@ moderacion.post('/admin/reportes/:id/accion', async (c) => {
       db.prepare('UPDATE usuarios SET activo = 0 WHERE id = ?').bind(a.id),
       db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(a.id),
       db.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(a.id),
+      etiquetarDesconexion(db, a.id, 'cuenta_suspendida', 'equipo'),
     );
   }
   // Se cierran juntos todos los reportes sobre ese mismo contenido.

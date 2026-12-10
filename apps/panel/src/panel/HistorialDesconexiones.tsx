@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react';
+import { enIdioma, type Idioma } from '@tumbite/compartido';
+import { pedir } from './api';
+import { haceCuanto } from './armazon/Campana';
+
+/**
+ * C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana) — todos los países. Quién se
+ * desconectó en las últimas 72 horas, por qué, desde dónde (servidor, app, el conductor o el equipo)
+ * y con qué versión de la app, más los avisos «¿Sigues conectado?» que se le dieron antes. La ven el
+ * superadmin (en «Cuentas trabadas») y el Gerente de Zona (en «Mi equipo», solo su ciudad). Solo lee.
+ */
+export type EventoConexion = {
+  id: number;
+  conductor_id: string;
+  nombre: string | null;
+  zona_id: string | null;
+  evento: 'aviso_senal' | 'desconectado';
+  motivo: string;
+  origen: string;
+  plataforma: string | null;
+  version: string | null;
+  en: string;
+};
+
+const T = {
+  es: {
+    titulo: (n: number) => `Desconexiones de las últimas 72 horas (${n})`,
+    detalle:
+      'Cada desconexión con su motivo, quién la hizo y la versión de la app. Antes de desconectar por falta de señal, el conductor recibe el aviso «¿Sigues conectado?».',
+    vacio: 'Nadie se desconectó en las últimas 72 horas.',
+    error: 'No pudimos leer el historial. Vuelve a intentar en un momento.',
+    aviso: 'Aviso «¿Sigues conectado?»',
+    desconectado: 'Desconectado',
+    sinNombre: 'Conductor',
+    app: 'App',
+    sinVersion: 'versión desconocida',
+    motivos: {
+      sin_senal: 'Sin ubicación por más de 10 minutos',
+      ofertas_sin_respuesta: 'No respondió 3 ofertas seguidas',
+      conductor: 'Se desconectó por su cuenta',
+      equipo: 'Lo desconectó el equipo',
+      cuenta_suspendida: 'Cuenta suspendida',
+      otra_sesion: 'Entró en otro celular',
+      bloque_flex: 'Tomó un bloque de Flex',
+      sin_motivo: 'Sin motivo registrado',
+    } as Record<string, string>,
+    origenes: {
+      servidor: 'Servidor',
+      app: 'App',
+      conductor: 'Conductor',
+      equipo: 'Equipo',
+    } as Record<string, string>,
+  },
+  en: {
+    titulo: (n: number) => `Disconnections in the last 72 hours (${n})`,
+    detalle:
+      'Each disconnection with its reason, who did it and the app version. Before going offline for lack of signal, the driver gets a “Still online?” message.',
+    vacio: 'Nobody went offline in the last 72 hours.',
+    error: 'We couldn’t load the history. Try again in a moment.',
+    aviso: '“Still online?” message',
+    desconectado: 'Went offline',
+    sinNombre: 'Driver',
+    app: 'App',
+    sinVersion: 'unknown version',
+    motivos: {
+      sin_senal: 'No location for more than 10 minutes',
+      ofertas_sin_respuesta: 'Didn’t answer 3 requests in a row',
+      conductor: 'Went offline themselves',
+      equipo: 'Taken offline by the team',
+      cuenta_suspendida: 'Account suspended',
+      otra_sesion: 'Signed in on another phone',
+      bloque_flex: 'Took a Flex block',
+      sin_motivo: 'No reason recorded',
+    } as Record<string, string>,
+    origenes: {
+      servidor: 'Server',
+      app: 'App',
+      conductor: 'Driver',
+      equipo: 'Team',
+    } as Record<string, string>,
+  },
+};
+
+export function HistorialDesconexiones({ ruta, idioma }: { ruta: string; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const [eventos, setEventos] = useState<EventoConexion[] | null>(null);
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ eventos: EventoConexion[] }>('GET', ruta)
+      .then((r) => vivo && setEventos(r.eventos ?? []))
+      .catch(() => vivo && setFallo(true));
+    return () => {
+      vivo = false;
+    };
+  }, [ruta]);
+  const desconexiones = (eventos ?? []).filter((e) => e.evento === 'desconectado').length;
+  return (
+    <details className="historial-desconexiones" data-testid="historial-desconexiones">
+      <summary>
+        <strong>{t.titulo(desconexiones)}</strong>
+      </summary>
+      <p className="suave">{t.detalle}</p>
+      {fallo ? (
+        <p className="error-general" role="alert">
+          {t.error}
+        </p>
+      ) : eventos === null ? null : eventos.length === 0 ? (
+        <p className="suave">{t.vacio}</p>
+      ) : (
+        <ul className="historial-desconexiones-lista">
+          {eventos.map((e) => (
+            <li
+              key={e.id}
+              className={`historial-desconexion ${e.evento === 'aviso_senal' ? 'aviso' : 'fuera'}`}
+              data-testid="historial-desconexion"
+            >
+              <span className="historial-desconexion-quien">
+                <strong>{e.nombre || t.sinNombre}</strong>
+                <small className="suave">{haceCuanto(e.en, idioma)}</small>
+              </span>
+              <span className="historial-desconexion-que">
+                <strong>{e.evento === 'aviso_senal' ? t.aviso : t.desconectado}</strong>
+                <small>{t.motivos[e.motivo] ?? e.motivo}</small>
+              </span>
+              <span className="historial-desconexion-donde">
+                <small>{t.origenes[e.origen] ?? e.origen}</small>
+                <small className="suave">
+                  {t.app}: {[e.plataforma, e.version ?? t.sinVersion].filter(Boolean).join(' ')}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}

@@ -11,6 +11,7 @@ import {
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
+import { HistorialDesconexiones } from './HistorialDesconexiones';
 import { haceCuanto } from './armazon/Campana';
 import { EncabezadoPagina, EsqueletoTabla, EstadoVacio, Pastilla } from './armazon/Piezas';
 import { usePermisos } from './permisosPanel';
@@ -286,6 +287,7 @@ export function CuentasTrabadas({ base, idioma }: { base: string; idioma: Idioma
           ))}
         </ul>
       )}
+      <HistorialDesconexiones ruta="/datos/admin/historial-conexion" idioma={idioma} />
     </section>
   );
 }

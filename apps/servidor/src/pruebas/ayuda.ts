@@ -1,4 +1,5 @@
 import { app } from '../app';
+import { olvidarVistasEquipo } from '../equipoLider';
 import { crearBasePruebas } from './d1';
 import { crearAlmacenPruebas } from './r2';
 
@@ -58,6 +59,9 @@ export function mundo(
       ...cabeceras,
     };
     if (token) headers.authorization = `Bearer ${token}`;
+    // C-EQUIPO-SIN-N-MAS-1: en las pruebas cada llamada ve el equipo al día (la vista guardada un minuto
+    // se prueba aparte, en equipoSinNMas1.test.ts).
+    olvidarVistasEquipo(DBapp);
     const res = await app.request(
       `${origen}${ruta}`,
       { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) },
@@ -109,8 +113,10 @@ export function mundo(
       .run();
   }
   /** Petición cruda (con cabeceras propias, p. ej. la firma de un aviso de Stripe). */
-  const crudo = (ruta: string, init: RequestInit) =>
-    app.request(`${origen}${ruta}`, init, { DB: DBapp, ...extra });
+  const crudo = (ruta: string, init: RequestInit) => (
+    olvidarVistasEquipo(DBapp),
+    app.request(`${origen}${ruta}`, init, { DB: DBapp, ...extra })
+  );
   /** Sube una foto (bytes crudos) con la ubicación en la dirección, como lo hace la app. */
   async function foto(
     ruta: string,

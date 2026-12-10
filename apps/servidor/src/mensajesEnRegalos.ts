@@ -216,4 +216,16 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Escribe el motivo de este regalo: queda en la auditoría con tu nombre.',
     'Write the reason for this gift: it goes into the audit log with your name.',
   ],
+  [
+    'Este cambio lo hace solo el dueño de Divoox. Pídeselo.',
+    'Only the Divoox owner can make this change. Ask them.',
+  ],
+  [
+    'Escribe la fecha como AAAA-MM-DD HH:MM:SS (hora UTC), o déjala vacía para quitarla.',
+    'Write the date as YYYY-MM-DD HH:MM:SS (UTC), or leave it empty to remove it.',
+  ],
+  [
+    'Escribe el motivo del cambio: queda en la auditoría con tu nombre.',
+    'Write the reason for the change: it goes into the audit log with your name.',
+  ],
 ];
