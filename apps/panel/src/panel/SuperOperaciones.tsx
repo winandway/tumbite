@@ -70,6 +70,8 @@ export const TEXTOS_SUPER_OPERACIONES = {
     parteCampo: 'Su parte de las ganancias del Gerente (%)',
     parteAyuda: 'De 0 % a 50 %. La paga el Gerente de lo suyo; 0 % si no se acordó otra.',
     parteMal: 'La parte va de 0 % a 50 %.',
+    topeMal:
+      'Escribe el tope como un monto (por ejemplo 500 o 250.50), o déjalo vacío para no poner tope.',
     topeVenta: 'Tope de ventas del día',
     topePago: 'Tope de pagos del día',
     topeAyuda: 'Vacío = sin tope propio (rigen los del Gerente).',
@@ -111,6 +113,8 @@ export const TEXTOS_SUPER_OPERACIONES = {
     parteAyuda:
       'From 0% to 50%. The Zone Manager pays it out of their own; 0% unless agreed otherwise.',
     parteMal: 'The share goes from 0% to 50%.',
+    topeMal:
+      'Enter the limit as an amount (for example 500 or 250.50), or leave it empty for no limit.',
     topeVenta: 'Daily sales limit',
     topePago: 'Daily payout limit',
     topeAyuda: 'Empty = no limit of their own (the Zone Manager’s apply).',
@@ -263,11 +267,17 @@ function AgregarOperadorSuper({
   const [ocupado, setOcupado] = useState(false);
   const bp = parteABp(v.parte);
   const tope = (x: string) => (x.trim() ? montoACentavos(x) : null);
+  // Un tope escrito que no es un monto nunca viaja como «sin tope»: se avisa y no se guarda.
+  const topeMal = [v.topeVenta, v.topePago].some((x) => x.trim() !== '' && tope(x) === null);
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     if (bp === null) {
       setError(t.parteMal);
+      return;
+    }
+    if (topeMal) {
+      setError(t.topeMal);
       return;
     }
     setOcupado(true);
@@ -352,6 +362,11 @@ function AgregarOperadorSuper({
         idioma={idioma}
       />
       <p className="pista">{t.topeAyuda}</p>
+      {topeMal && !error ? (
+        <p className="error" role="alert" data-testid="super-operaciones-tope-mal">
+          {t.topeMal}
+        </p>
+      ) : null}
       {error ? (
         <p className="error-general" role="alert">
           {error}
@@ -362,7 +377,7 @@ function AgregarOperadorSuper({
           type="submit"
           className="boton"
           data-testid="super-operaciones-guardar"
-          disabled={ocupado || bp === null || !v.nombre.trim() || !v.telefono.trim()}
+          disabled={ocupado || bp === null || topeMal || !v.nombre.trim() || !v.telefono.trim()}
         >
           {ocupado ? t.guardando : t.guardar}
         </button>

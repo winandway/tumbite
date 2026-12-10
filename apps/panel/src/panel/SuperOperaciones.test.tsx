@@ -103,6 +103,22 @@ describe('C-OPERACIONES-DESDE-SUPERADMIN en el panel', () => {
     expect(screen.getByTestId('super-operaciones-agregar')).toBeTruthy();
   });
 
+  it('un tope escrito que no es un monto no se manda como «sin tope»', async () => {
+    const pedidos = servidor();
+    const u = userEvent.setup();
+    render(<Ficha />);
+    await u.click(screen.getByTestId('super-operaciones-agregar'));
+    await u.type(screen.getByLabelText('Nombre y apellido'), 'Carla Mendoza');
+    await u.type(screen.getByLabelText('Celular con WhatsApp'), '04149990077');
+    await u.type(screen.getByLabelText('Tope de ventas del día'), '1.2.3');
+    expect((screen.getByTestId('super-operaciones-guardar') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    // El botón apagado se explica: dice qué está mal.
+    expect(screen.getByTestId('super-operaciones-tope-mal').textContent).toContain('como un monto');
+    expect(pedidos).toHaveLength(0);
+  });
+
   it('en inglés, todo el formulario va en inglés', async () => {
     servidor();
     const u = userEvent.setup();
