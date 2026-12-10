@@ -356,19 +356,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "ordering/home-screen",
   "titulo": "La pantalla de inicio: qué hay y qué hace cada cosa",
-  "resumen": "Arriba, una portada con lo nuevo de tu ciudad; encima de ella, a dónde te llevamos el pedido y el buscador. Debajo, los servicios de Divoox en cuatro columnas, las promociones que pasan solas y los restaurantes cerca de ti.",
+  "resumen": "Arriba, una portada con lo nuevo de tu ciudad; encima de ella, a dónde te llevamos el pedido y el buscador. Debajo, los servicios de Divoox en cuatro columnas, las promociones que pasan solas y las filas de restaurantes, supermercados, farmacias, tiendas y servicios de tu ciudad.",
   "preguntas": [
    "¿Qué significa cada cosa del inicio?",
    "¿Cómo cambio la dirección de entrega?",
-   "¿Por qué no veo todos los servicios?"
+   "¿Por qué no veo todos los servicios?",
+   "¿Qué significa «Disponible · Gratis» en el inicio?",
+   "¿Cómo pongo mi negocio en el inicio de Divoox?"
   ],
   "pasos": [
    "Revisa en «Entregar en» que la dirección sea la correcta; si no, tócala y cámbiala.",
    "Toca el servicio que necesitas: se abre directo su pantalla.",
    "O busca lo que se te antoja en el buscador.",
+   "Baja para ver las filas de restaurantes, tiendas y servicios; desliza cada una de lado.",
+   "¿Tienes un negocio? Toca un espacio «Disponible · Gratis» de tu categoría y sigue el botón para subirlo.",
    "Usa la barra de abajo para ir a tus pedidos, tus favoritos, tu Wallet o tu cuenta."
   ],
-  "cuerpo": "La portada: arriba, sobre fondo oscuro, el logo de Divoox, la campana de avisos y el idioma (español o inglés). Debajo, una imagen con un titular de lo que hay en tu ciudad. Cambia cada vez que abres la app; tócala y te lleva a ese servicio o a esa promoción. «Entregar en»: la tarjeta blanca encima de la portada dice a dónde te llevamos el pedido (tu ubicación actual o la dirección que elegiste). Tócala para cambiarla. Debajo está el buscador de comida, tiendas y productos. Los servicios: siempre los ocho, en cuatro columnas: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Si uno todavía no llega a tu zona, al tocarlo te lo decimos y puedes pedir que te avisemos. Cuando los usas varias veces, se ordenan solos por lo que más usas y lo ves escrito arriba. Cada servicio abre directo su pantalla, sin pasos de más: Comida abre los restaurantes; Moto y Viajes, el formulario del viaje; Envíos, el envío de A a B; Mercado, Farmacia y Licores, las tiendas cercanas. Promociones: tarjetas rojas que pasan solas, con la oferta y su código. Solo salen promociones reales de tu ciudad; si hoy no hay ninguna, no ocupan espacio. Restaurantes cerca de ti: los abiertos más cercanos, con su nota y el tiempo de entrega. «Ver todos» abre la lista completa. Barra de abajo: Inicio, Pedidos, Favoritos, Wallet (tus tarjetas de regalo y tu saldo) y Mi cuenta. Si cierras la app con un viaje o un envío en curso, al abrirla vuelves directo a ese viaje, no al inicio."
+  "cuerpo": "La portada: arriba, sobre fondo oscuro, el logo de Divoox, la campana de avisos y el idioma (español o inglés). Debajo, una imagen con un titular de lo que hay en tu ciudad. Cambia cada vez que abres la app; tócala y te lleva a ese servicio o a esa promoción. «Entregar en»: la tarjeta blanca encima de la portada dice a dónde te llevamos el pedido (tu ubicación actual o la dirección que elegiste). Tócala para cambiarla. Debajo está el buscador de comida, tiendas y productos. Los servicios: siempre los ocho, en cuatro columnas: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Si uno todavía no llega a tu zona, al tocarlo te lo decimos y puedes pedir que te avisemos. Cuando los usas varias veces, se ordenan solos por lo que más usas y lo ves escrito arriba. Cada servicio abre directo su pantalla, sin pasos de más: Comida abre los restaurantes; Moto y Viajes, el formulario del viaje; Envíos, el envío de A a B; Mercado, Farmacia y Licores, las tiendas cercanas. Promociones: tarjetas rojas que pasan solas, con la oferta y su código. Solo salen promociones reales de tu ciudad; si hoy no hay ninguna, no ocupan espacio. Nuevos negocios: cuando un comercio de tu ciudad se registra, sale primero en esta fila durante un mes y además en su categoría. Si no hay comercios nuevos, la fila no aparece. Entre las filas verás banners grandes: primero los de comercios reales; los demás son espacios libres para el que quiera anunciar su negocio, y al tocarlos te explican cómo. Restaurantes cerca de ti: los abiertos más cercanos van primero, con su nota…"
  },
  {
   "idioma": "es",
@@ -3477,19 +3481,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "ordering/home-screen",
   "titulo": "The home screen: what’s there and what each part does",
-  "resumen": "At the top, a banner with what’s new in your city; on top of it, where we deliver and the search bar. Below, Divoox services in four columns, deals that rotate on their own and restaurants near you.",
+  "resumen": "At the top, a banner with what’s new in your city; on top of it, where we deliver and the search bar. Below, Divoox services in four columns, deals that rotate on their own and rows of restaurants, grocery, pharmacy, stores and services in your city.",
   "preguntas": [
    "What does each part of the home screen do?",
    "How do I change the delivery address?",
-   "Why don’t I see every service?"
+   "Why don’t I see every service?",
+   "What does “Available · Free” mean on the home screen?",
+   "How do I put my business on the Divoox home screen?"
   ],
   "pasos": [
    "Check “Deliver to” shows the right address; if not, tap it and change it.",
    "Tap the service you need: its screen opens right away.",
    "Or search for what you’re craving.",
+   "Scroll down for the rows of restaurants, stores and services; swipe each one sideways.",
+   "Own a business? Tap an “Available · Free” spot in your category and follow the button to add it.",
    "Use the bottom bar to go to your orders, favorites, Wallet or account."
   ],
-  "cuerpo": "The banner: on a dark background, the Divoox logo, the notifications bell and the language (English or Spanish). Below them, an image with a headline about your city. It changes every time you open the app; tap it to go to that service or deal. “Deliver to”: the white card on top of the banner shows where we deliver (your current location or the address you chose). Tap it to change it. Below it is the search bar for food, stores and products. Services: always all eight, in four columns: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. If one hasn’t reached your area yet, tapping it tells you so and lets you ask us to let you know. After you use them a few times, they sort themselves by what you use most, and it says so above them. Each service opens its own screen right away, with no extra steps: Food opens restaurants; Moto and Rides open the trip form; Delivery opens A-to-B delivery; Grocery, Pharmacy and Liquor show nearby stores. Deals: red cards that rotate on their own, with the offer and its code. Only real deals in your city show up; if there are none today, they take no space. Restaurants near you: the closest open restaurants, with their rating and delivery time. “See all” opens the full list. Bottom bar: Home, Orders, Favorites, Wallet (your gift cards and balance) and Account. If you close the app during a trip or a delivery, it opens right back on that trip, not on the home screen."
+  "cuerpo": "The banner: on a dark background, the Divoox logo, the notifications bell and the language (English or Spanish). Below them, an image with a headline about your city. It changes every time you open the app; tap it to go to that service or deal. “Deliver to”: the white card on top of the banner shows where we deliver (your current location or the address you chose). Tap it to change it. Below it is the search bar for food, stores and products. Services: always all eight, in four columns: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. If one hasn’t reached your area yet, tapping it tells you so and lets you ask us to let you know. After you use them a few times, they sort themselves by what you use most, and it says so above them. Each service opens its own screen right away, with no extra steps: Food opens restaurants; Moto and Rides open the trip form; Delivery opens A-to-B delivery; Grocery, Pharmacy and Liquor show nearby stores. Deals: red cards that rotate on their own, with the offer and its code. Only real deals in your city show up; if there are none today, they take no space. New businesses: when a business in your city signs up, it shows up first in this row for a month, and also in its category. If there are no new businesses, the row doesn’t appear. Between the rows you’ll see large banners: real businesses come first; the rest are open spots for anyone who wants to promote a business, and tapping one explains how. Restaurants near you: the closest open restaurants come first, with their rating, delivery time and a gree…"
  },
  {
   "idioma": "en",

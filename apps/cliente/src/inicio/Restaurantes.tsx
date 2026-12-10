@@ -43,8 +43,11 @@ export function TarjetaRestaurante({
   idioma,
   favoritos,
   alTocar,
+  sinRelleno,
 }: {
   r: Restaurante;
+  /** Inicio: sin foto propia va su inicial, no la foto de relleno (ninguna foto se repite). */
+  sinRelleno?: boolean;
   ancho: number;
   idioma: Idioma;
   favoritos: Favoritos;
@@ -70,22 +73,40 @@ export function TarjetaRestaurante({
       })}
     >
       <View>
-        <Image
-          source={
-            urlFoto(r.imagen, 'tarjeta')
-              ? { uri: urlFoto(r.imagen, 'tarjeta') ?? undefined }
-              : fotoDeRelleno(r.categoria)
-          }
-          style={{
-            width: ancho,
-            height: Math.round(ancho * 0.5),
-            borderRadius: 14,
-            backgroundColor: '#F6F6F6',
-            opacity: abierto(r) ? 1 : 0.55,
-          }}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
-        />
+        {sinRelleno && !r.imagen ? (
+          <View
+            testID={`inicial-${r.id}`}
+            style={{
+              width: ancho,
+              height: Math.round(ancho * 0.5),
+              borderRadius: 14,
+              backgroundColor: '#F1F2F4',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 40, fontWeight: '700', color: '#666B73' }}>
+              {r.nombre.trim().charAt(0).toUpperCase()}
+            </Text>
+          </View>
+        ) : (
+          <Image
+            source={
+              urlFoto(r.imagen, 'tarjeta')
+                ? { uri: urlFoto(r.imagen, 'tarjeta') ?? undefined }
+                : fotoDeRelleno(r.categoria)
+            }
+            style={{
+              width: ancho,
+              height: Math.round(ancho * 0.5),
+              borderRadius: 14,
+              backgroundColor: '#F6F6F6',
+              opacity: abierto(r) ? 1 : 0.55,
+            }}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+        )}
         <Pressable
           onPress={() => favoritos.alternar(r.id)}
           accessibilityRole="button"
@@ -200,7 +221,9 @@ export function FilaRestaurantes({
   testID,
   favoritos,
   alTocar,
+  sinRelleno,
 }: {
+  sinRelleno?: boolean;
   idioma: Idioma;
   lista: Restaurante[];
   titulo: string;
@@ -223,6 +246,7 @@ export function FilaRestaurantes({
       >
         {lista.map((r) => (
           <TarjetaRestaurante
+            sinRelleno={sinRelleno}
             key={r.id}
             r={r}
             ancho={ancho}

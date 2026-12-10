@@ -138,6 +138,7 @@ export * from './formatoHora';
 export * from './rutinas';
 export * from './puntoExacto';
 export * from './inicioNuevo';
+export * from './espaciosInicio';
 export * from './lugaresGuardados';
 export * from './camilaChat';
 export * from './permisoIaPorPlataforma';

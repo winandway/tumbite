@@ -15,13 +15,11 @@ import {
   type BannerInicio,
   ErrorApi,
   type Idioma,
-  type Restaurante,
   type ServicioCatalogo,
 } from '@tumbite/compartido';
 import { C, COLOR, Icono, type NombreIcono, SelectorIdioma, Text } from '@tumbite/movil';
 import { HojaAbajo } from './HojaAbajo';
 import { IMG_NUEVO } from './recursosNuevo';
-import { fotoDeRelleno } from './recursos';
 import { textosInicioNuevo } from './textosNuevo';
 
 const SOMBRA = {
@@ -318,7 +316,7 @@ export function CarruselPromos({
             style={[p.promo, { width: ancho }]}
           >
             <Image
-              source={b.imagen ? { uri: b.imagen } : IMG_NUEVO.ofertaPizza}
+              source={b.imagen ? { uri: b.imagen } : IMG_NUEVO.ofertaSinFoto}
               style={p.promoFoto}
               resizeMode="cover"
               accessibilityIgnoresInvertColors
@@ -351,81 +349,6 @@ export function CarruselPromos({
           ))}
         </View>
       ) : null}
-    </View>
-  );
-}
-
-/** «Restaurantes cerca de ti» con nota y tiempo, y «Ver todos». */
-export function RestaurantesCerca({
-  idioma,
-  lista,
-  alTocar,
-  verTodos,
-}: {
-  idioma: Idioma;
-  lista: Restaurante[];
-  alTocar: (r: Restaurante) => void;
-  verTodos: () => void;
-}) {
-  const t = textosInicioNuevo(idioma);
-  if (!lista.length) return null;
-  return (
-    <View style={{ marginTop: 22 }} testID="restaurantes-cerca">
-      <View style={p.tituloFila}>
-        <Text accessibilityRole="header" style={p.titulo}>
-          {t.cerca}
-        </Text>
-        <Pressable onPress={verTodos} accessibilityRole="button" hitSlop={8} testID="ver-todos">
-          <Text style={{ fontWeight: '700', color: C.secundario }}>{t.verTodos}</Text>
-        </Pressable>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingTop: 10 }}
-      >
-        {lista.slice(0, 10).map((r) => {
-          const nota = r.calificacion?.total ? r.calificacion.promedio : null;
-          const min = r.tiempoPrepMin + Math.round((r.distanciaKm ?? 3) * 3);
-          return (
-            <Pressable
-              key={r.id}
-              onPress={() => alTocar(r)}
-              accessibilityRole="button"
-              accessibilityLabel={r.nombre}
-              style={p.rest}
-            >
-              <Image
-                source={r.imagen ? { uri: r.imagen } : fotoDeRelleno(r.categoria)}
-                style={{ width: '100%', height: 92 }}
-                resizeMode="cover"
-                accessibilityIgnoresInvertColors
-              />
-              <View style={{ padding: 10, paddingTop: 8 }}>
-                {/* C-TEXTO-ENTERO (auditor de tiendas): el nombre y el tiempo no se cortan
-                    («Bella I…», «15–25 m…»): hasta dos renglones. */}
-                <Text
-                  numberOfLines={2}
-                  textBreakStrategy="simple"
-                  style={{ fontWeight: '700', fontSize: 14 }}
-                >
-                  {r.nombre}
-                </Text>
-                <Text
-                  numberOfLines={2}
-                  textBreakStrategy="simple"
-                  style={{ color: COLOR.textoSuave, fontSize: 12 }}
-                >
-                  {nota != null
-                    ? `★ ${nota.toFixed(1).replace('.', idioma === 'en' ? '.' : ',')} · `
-                    : ''}
-                  {`${min}–${min + 10} min`}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
     </View>
   );
 }
@@ -741,14 +664,6 @@ const p = StyleSheet.create({
     paddingHorizontal: 16,
   },
   titulo: { fontSize: 20, fontWeight: '700', color: C.secundario, flex: 1 },
-  rest: {
-    width: 156,
-    borderWidth: 1,
-    borderColor: COLOR.borde,
-    borderRadius: 14,
-    overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
-  },
   filaMas: {
     flexDirection: 'row',
     alignItems: 'center',

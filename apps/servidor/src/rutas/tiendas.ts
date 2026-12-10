@@ -488,6 +488,7 @@ tiendas.get('/tiendas', async (c) => {
         direccion: r.direccion,
         imagen: r.imagen,
         tipo: String(f.tipo_comercio),
+        creadoEn: r.creadoEn,
         abierto: r.abiertoAhora,
         productos: Number(f.productos),
         minutos: r.tiempoPrepMin + 15,
