@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mundo } from './pruebas/ayuda';
+import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
 import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 
 /**
@@ -19,6 +19,16 @@ async function conductorConectado() {
 describe('C-UBICACIONES-SIN-AUTOINCREMENTO · el búfer del GPS no escribe el contador interno', () => {
   it('un punto del GPS no deja fila en sqlite_sequence y la tabla nace sin AUTOINCREMENT', async () => {
     const { m, rep } = await conductorConectado();
+    // C-GPS-LIBRE-SIN-MUESTRAS: sin trabajo ya no se guardan muestras; con un pedido aceptado, sí.
+    const dueno = await m.cuenta('restaurante');
+    const cliente = await m.cuenta('cliente', 'Ana Cliente');
+    const resto = await m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
+    await m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng)
+       VALUES (?, ?, ?, ?, 'aceptado', '[]', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'basico', 'Calle', 25.78, -80.2)`,
+    )
+      .bind(crypto.randomUUID(), cliente.id, String(resto.datos.restaurante.id), rep.id)
+      .run();
     const r = await m.llamar(
       'POST',
       '/datos/repartidor/ubicacion',

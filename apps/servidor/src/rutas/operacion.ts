@@ -495,11 +495,10 @@ export function hayQueGuardarMuestra(anterior: Muestra | null, nueva: Muestra): 
 /**
  * C-ESCRITURAS-GPS (3 dic 2026, Gerencia: el 2 dic la base escribió 19.320 filas, casi el doble del
  * tope; el 54 % era GPS de conductores SIN trabajo). Las muestras seguidas solo hacen falta mientras
- * lleva un pedido o un viaje (hitos de llegada, llegada confiable, hora de llegada). Sin trabajo se
- * guarda como mucho UNA por MUESTRA_LIBRE_S: alcanza para revisar el salto imposible (la ventana es
- * de 2 minutos) sin escribir cada lectura. La posición actual vive en la ficha y sigue al día.
+ * lleva un pedido o un viaje (hitos de llegada, llegada confiable, hora de llegada). Desde el 9 dic,
+ * sin trabajo no se guarda ninguna (C-GPS-LIBRE-SIN-MUESTRAS, abajo). La posición actual vive en la
+ * ficha y sigue al día.
  */
-export const MUESTRA_LIBRE_S = 60;
 
 export async function conTrabajoActivo(db: D1Database, repartidorId: string): Promise<boolean> {
   const f = await db
@@ -512,16 +511,42 @@ export async function conTrabajoActivo(db: D1Database, repartidorId: string): Pr
   return Boolean(f?.si);
 }
 
-/** Sin trabajo: se guarda la primera, y después una por MUESTRA_LIBRE_S. */
-export function hayQueGuardarMuestraLibre(anterior: Muestra | null, nueva: Muestra): boolean {
-  return !anterior || nueva.en - anterior.en >= MUESTRA_LIBRE_S * 1000;
+/**
+ * C-GPS-LIBRE-SIN-MUESTRAS (9 dic 2026, escala; el 8 dic la base escribió 78.416 filas y 28.090 eran
+ * altas y borrados de muestras de conductores SIN trabajo). Sin pedido ni viaje no se guarda ninguna
+ * muestra: el salto imposible se compara con la ficha (su última posición y su hora), que ya está al
+ * día. Las muestras siguen igual con trabajo activo (hitos, llegada, hora de llegada).
+ */
+export function anteriorDeLaFicha(ficha: {
+  lat?: unknown;
+  lng?: unknown;
+  ubicacion_en?: unknown;
+}): Muestra | null {
+  if (ficha.lat == null || ficha.lng == null || !ficha.ubicacion_en) return null;
+  const en = msDeBase(String(ficha.ubicacion_en));
+  if (en == null || Date.now() - en > 2 * 60_000) return null;
+  return { lat: Number(ficha.lat), lng: Number(ficha.lng), precisionM: null, en };
 }
 
 async function guardarMuestra(
   db: D1Database,
   repartidorId: string,
   d: { lat: number; lng: number; precision?: number | null },
+  ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
 ): Promise<{ muestras: Muestra[]; salto: boolean }> {
+  const nuevaYa: Muestra = {
+    lat: d.lat,
+    lng: d.lng,
+    precisionM: d.precision ?? null,
+    en: Date.now(),
+  };
+  if (!(await conTrabajoActivo(db, repartidorId))) {
+    const anterior = anteriorDeLaFicha(ficha);
+    return {
+      muestras: anterior ? [nuevaYa, anterior] : [nuevaYa],
+      salto: saltoImposible(anterior, nuevaYa),
+    };
+  }
   const leer = async () => {
     const { results } = await db
       .prepare(
@@ -547,9 +572,7 @@ async function guardarMuestra(
   // C-GPS-MUESTRA-FILTRADA: casi en el mismo sitio y pocos segundos después no se escribe; la
   // lectura sí cuenta en memoria para los hitos de esta llamada. C-ESCRITURAS-GPS: sin pedido ni
   // viaje, una por minuto como mucho.
-  const guardar = (await conTrabajoActivo(db, repartidorId))
-    ? hayQueGuardarMuestra(previas[0] ?? null, nueva)
-    : hayQueGuardarMuestraLibre(previas[0] ?? null, nueva);
+  const guardar = hayQueGuardarMuestra(previas[0] ?? null, nueva);
   if (!guardar) return { muestras: [nueva, ...previas], salto: false };
   await db.batch([
     db
@@ -2156,7 +2179,7 @@ async function recibirUbicacion(
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
   if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
-  const { muestras, salto } = await guardarMuestra(db, u.id, d);
+  const { muestras, salto } = await guardarMuestra(db, u.id, d, ficha);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
     const activo = await db

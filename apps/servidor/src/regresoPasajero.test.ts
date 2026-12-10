@@ -335,6 +335,10 @@ describe('regreso con pasajero: se apaga (C-REGRESO-PASAJERO)', () => {
     await e.m.DB.prepare(
       "UPDATE ubicaciones_recientes SET creado_en = datetime(creado_en, '-7200 seconds')",
     ).run();
+    // C-GPS-LIBRE-SIN-MUESTRAS: sin trabajo, el salto se compara con la ficha; el tiempo pasa también ahí.
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, '-7200 seconds')",
+    ).run();
     await e.m.ubicar(c.token, { lat: BASE.lat + 0.002, lng: BASE.lng });
     expect((await e.regreso(c.token, 'GET')).datos).toMatchObject({
       activo: false,
