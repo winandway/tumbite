@@ -11,7 +11,7 @@ import type { Captura, Guia } from './guias';
  * `scripts/docs/capturas-mover-recogida.mjs` las convierte a
  * `apps/panel/public/docs/recorrido-mover-recogida-<nombre>-<es|en>.webp`.
  */
-export const MOVER_RECOGIDA_PUBLICADA = false;
+export const MOVER_RECOGIDA_PUBLICADA = true;
 
 export const CAPTURAS_MOVER_RECOGIDA = {
   pasajero: ['boton', 'movida'],

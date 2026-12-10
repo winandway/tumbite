@@ -999,6 +999,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-move-pickup",
+  "titulo": "Mueve el punto de recogida",
+  "resumen": "Si el pin quedó en el lugar equivocado, no tienes que cancelar. Mueve el punto de recogida una vez, cerca de donde pediste, y tu conductor va al punto nuevo. El precio no cambia.",
+  "preguntas": [
+   "¿Puedo cambiar el punto de recogida después de pedir?",
+   "¿Cuesta más mover el punto de recogida?",
+   "¿Cuántas veces puedo mover el punto de recogida?",
+   "¿Mi conductor se entera de que moví el punto?"
+  ],
+  "pasos": [
+   "En la pantalla de tu viaje, toca «Mover el punto de recogida».",
+   "Mueve el mapa hasta el punto correcto, dentro del círculo gris.",
+   "Toca «Confirmar este punto». Tu conductor ya va al punto nuevo."
+  ],
+  "cuerpo": "Antes de pagar, la app te muestra el mapa con el pin de la recogida para que confirmes que es ahí. En lugares grandes, como una universidad o un centro comercial, mueve el mapa hasta la puerta exacta donde vas a esperar. Si ya pediste y ves que el pin quedó en el lugar equivocado, toca «Mover el punto de recogida» en la tarjeta de tu viaje. Se puede mientras se busca conductor y mientras viene a recogerte. Se abre el mapa con el pin fijo y un círculo gris. Mueve el mapa hasta el punto correcto, dentro del círculo, y toca «Confirmar este punto». Tu conductor recibe un aviso al momento y su mapa y su navegación van al punto nuevo. El precio del viaje es el mismo. Puedes moverlo una vez por viaje. Cuando tu conductor llega al punto, ya no se puede mover: escríbele por el chat del viaje. Si el lugar donde estás queda fuera del círculo, cancela y pide otro viaje desde ahí. Un envío de paquete no mueve su punto de recogida."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-for-someone-else",
   "titulo": "Pide un viaje para otra persona",
   "resumen": "Pide un Moto o un Carro para alguien que no tiene la app: un familiar, un amigo o una visita. Tú lo pagas y lo sigues en vivo; la persona no paga nada y recibe por mensaje su código y el seguimiento.",
@@ -2177,6 +2195,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sigue la navegación al destino nuevo y cobra el precio que ves en la pantalla."
   ],
   "cuerpo": "El pasajero puede cambiar a dónde va mientras vas a recogerlo o con el viaje en marcha, como en las apps de viajes más grandes. Te llega un aviso al celular: «El pasajero cambió el destino». En la pantalla del viaje aparece un recuadro con el destino nuevo, el de antes y el precio nuevo del viaje. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al destino nuevo. Si el viaje tiene paradas, siguen igual. Lo que cobras es el precio nuevo: en efectivo o pago móvil, cobras el total que ves en la pantalla. Lo que ganas se calcula con ese precio."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-pickup-moved",
+  "titulo": "Cuando el pasajero mueve el punto de recogida",
+  "resumen": "Si el pasajero mueve el punto de recogida, te llega un aviso y la pantalla del viaje te muestra el punto nuevo. El mapa, «Navegar» y «Llegué» ya usan el punto nuevo.",
+  "preguntas": [
+   "¿Qué hago si el pasajero mueve el punto de recogida?",
+   "¿Dónde marco «Llegué» si el pasajero movió el punto?"
+  ],
+  "pasos": [
+   "Lee el recuadro «Tu pasajero movió el punto de recogida».",
+   "Toca «Entendido».",
+   "Sigue la navegación al punto nuevo y toca «Llegué» cuando estés ahí."
+  ],
+  "cuerpo": "El pasajero puede mover la recogida una vez, cerca de donde pidió, mientras vas a buscarlo, como en las apps de viajes más grandes. Te llega un aviso al celular: «Tu pasajero movió el punto de recogida». En la pantalla del viaje aparece un recuadro con el punto nuevo y el de antes. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al punto nuevo. «Llegué» y «No se presentó» se marcan en el punto nuevo. El precio del viaje no cambia. Cuando tocas «Llegué», el punto queda fijo y el pasajero ya no lo puede mover."
  },
  {
   "idioma": "es",
@@ -4109,6 +4143,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/ride-move-pickup",
+  "titulo": "Move your pickup point",
+  "resumen": "If the pin ended up in the wrong place, you don’t need to cancel. Move your pickup point once, near where you requested, and your driver heads to the new point. The price stays the same.",
+  "preguntas": [
+   "Can I change my pickup point after I request?",
+   "Does moving my pickup point cost more?",
+   "How many times can I move my pickup point?",
+   "Does my driver know I moved the pickup point?"
+  ],
+  "pasos": [
+   "On your ride screen, tap “Move the pickup point.”",
+   "Move the map to the right spot, inside the gray circle.",
+   "Tap “Confirm this point.” Your driver is heading to the new point."
+  ],
+  "cuerpo": "Before you pay, the app shows the map with your pickup pin so you can confirm it’s right. In large places, like a campus or a mall, move the map to the exact entrance where you’ll wait. If you already requested and the pin is in the wrong place, tap “Move the pickup point” on your ride card. You can do it while we find a driver and while your driver is on the way. The map opens with a fixed pin and a gray circle. Move the map to the right spot, inside the circle, and tap “Confirm this point.” Your driver gets a notification right away, and their map and navigation go to the new point. The ride price stays the same. You can move it once per ride. Once your driver arrives at the point, it can’t be moved: message them in the ride chat. If you’re outside the circle, cancel and request a new ride from where you are. Package deliveries can’t move their pickup point."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/ride-for-someone-else",
   "titulo": "Request a ride for someone else",
   "resumen": "Request a Moto or a Car for someone who doesn’t have the app: a relative, a friend or a guest. You pay and follow it live; they don’t pay anything and get their code and live tracking by text.",
@@ -5282,6 +5334,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Follow navigation to the new destination and collect the price you see on screen."
   ],
   "cuerpo": "The rider can change where they are going while you head to the pickup or during the ride, as in the largest ride apps. You get a notification on your phone: “The rider changed the destination.” On the ride screen, a box shows the new destination, the previous one and the new ride price. Tap “Got it” to dismiss it. The map and the “Navigate” button already take you to the new destination. If the ride has stops, they stay the same. You collect the new price: in cash, you collect the total you see on screen. Your earnings are calculated from that price."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-pickup-moved",
+  "titulo": "When the rider moves the pickup point",
+  "resumen": "If the rider moves the pickup point, you get a notification and the ride screen shows the new point. The map, “Navigate” and “I’m here” already use the new point.",
+  "preguntas": [
+   "What do I do if the rider moves the pickup point?",
+   "Where do I tap “I’m here” if the rider moved the point?"
+  ],
+  "pasos": [
+   "Read the “Your rider moved the pickup point” box.",
+   "Tap “Got it.”",
+   "Follow the navigation to the new point and tap “I’m here” when you get there."
+  ],
+  "cuerpo": "The rider can move the pickup once, near where they requested, while you’re on the way, just like the largest ride apps. You get a notification: “Your rider moved the pickup point.” The ride screen shows a box with the new point and the previous one. Tap “Got it” to close it. The map and the “Navigate” button already take you to the new point. “I’m here” and “No-show” are marked at the new point. The ride price doesn’t change. Once you tap “I’m here,” the point is locked and the rider can’t move it anymore."
  },
  {
   "idioma": "en",
