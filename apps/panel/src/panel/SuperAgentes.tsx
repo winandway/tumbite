@@ -1227,7 +1227,21 @@ function FichaAgente({
               recargar();
             }}
           />
-          <OperadoresDelGerente idioma={idioma} lista={ficha.operaciones ?? []} dinero={dinero} />
+          {/* C-OPERACIONES-DESDE-SUPERADMIN: el equipo también agrega Gerentes de Operaciones aquí. */}
+          <OperadoresDelGerente
+            idioma={idioma}
+            lista={ficha.operaciones ?? []}
+            dinero={dinero}
+            agenteId={a.id}
+            pais={datos.ciudades.find((x) => x.zonaId === a.zonaId)?.pais ?? null}
+            puedeAgregar={a.estado === 'activo'}
+            alAgregar={(r) => {
+              setError('');
+              setFicha((f) => (f ? { ...f, operaciones: r.operaciones } : f));
+              setOk(textosSuperOperaciones(idioma).agregado(r.nombre));
+              recargar();
+            }}
+          />
           {/* El saldo para regalar es otra cosa: va abajo, después de cargar fondo y de los datos. */}
           <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <h3>{t.historial}</h3>

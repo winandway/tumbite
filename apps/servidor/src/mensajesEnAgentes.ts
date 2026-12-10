@@ -36,6 +36,15 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'You’ve reached the maximum number of Operations Managers. Remove one to add another.',
   ],
   ['Ese Gerente de Operaciones no es de tu equipo.', 'That Operations Manager isn’t on your team.'],
+  // C-OPERACIONES-DESDE-SUPERADMIN (10 dic 2026).
+  [
+    'Ese Gerente de Zona está suspendido. Reactívalo antes de agregarle un Gerente de Operaciones.',
+    'That Zone Manager is suspended. Reactivate them before adding an Operations Manager.',
+  ],
+  [
+    'Este Gerente de Zona ya tiene el máximo de Gerentes de Operaciones.',
+    'This Zone Manager already has the maximum number of Operations Managers.',
+  ],
   ['Es más de lo que tiene en mano.', 'That’s more than they have on hand.'],
   ['Escribe su nombre y apellido.', 'Enter their first and last name.'],
   // C-OPERACIONES-PERFIL (8 dic 2026): «Mi perfil» del Gerente de Operaciones.

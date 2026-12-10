@@ -62,6 +62,7 @@ import { anotarFondoBs, comprobanteBsUsado } from '../fondoBsGerente';
 import {
   type Operador,
   type QuienOpera,
+  MAX_OPERADORES_POR_GERENTE,
   actividadOperaciones,
   agregarOperador,
   anotarEntradaOperador,
@@ -1751,6 +1752,66 @@ agentes.post('/admin/agentes/:id/enlace', async (c) => {
   if (!a) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
   await auditar(db, u.id, 'agente.enlace', `agente:${a.id}`, {}).run();
   return c.json({ enlace: await mandarEnlaceClave(c, a) });
+});
+
+/**
+ * C-OPERACIONES-DESDE-SUPERADMIN (10 dic 2026, orden de Richard) — todos los países. El equipo de
+ * Divoox agrega un Gerente de Operaciones desde la ficha del Gerente de Zona, sin esperar a que el
+ * Gerente entre a su panel. Mismas reglas que el alta del Gerente (`agregarOperador`): nombre y
+ * apellido, celular con su tipo y sin repetir, la ciudad del Gerente, parte 0 % y sin topes si no se
+ * dicen. El Gerente lo sigue pausando, quitando y editando desde su panel. Queda en la auditoría.
+ */
+agentes.post('/admin/agentes/:id/operaciones', limiteIntentos(20, 60_000), async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      nombre: zNombreCompleto(),
+      telefono: zCelular().pipe(z.string().trim().min(7).max(30)),
+      parteBp: z.number().int().min(0).max(5_000).default(0),
+      topeVentaDia: zTopeDia.default(null),
+      topePagoDia: zTopeDia.default(null),
+      idioma: z.enum(['es', 'en']).optional(),
+    }),
+  );
+  const db = base(c);
+  const g = await db
+    .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
+    .bind(c.req.param('id'))
+    .first<Agente>();
+  if (!g) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  if (g.estado !== 'activo')
+    throw new ErrorDatos(
+      'Ese Gerente de Zona está suspendido. Reactívalo antes de agregarle un Gerente de Operaciones.',
+      undefined,
+      409,
+    );
+  const n = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM gerentes_operaciones WHERE agente_id = ? AND estado <> 'quitado'",
+    )
+    .bind(g.id)
+    .first<{ n: number }>();
+  if (Number(n?.n ?? 0) >= MAX_OPERADORES_POR_GERENTE)
+    throw new ErrorDatos(
+      'Este Gerente de Zona ya tiene el máximo de Gerentes de Operaciones.',
+      undefined,
+      409,
+    );
+  const operador = await agregarOperador(
+    db,
+    { ...g, operador: null },
+    { ...d, zonaId: g.zona_id, idioma: d.idioma ?? (g.idioma === 'en' ? 'en' : 'es') },
+  );
+  await auditar(db, u.id, 'agente.operaciones.agregar', `agente:${g.id}`, {
+    operador,
+    nombre: d.nombre,
+    telefonoFinal: d.telefono.replace(/\D/g, '').slice(-4),
+    parteBp: d.parteBp,
+    topeVentaDia: d.topeVentaDia,
+    topePagoDia: d.topePagoDia,
+  }).run();
+  return c.json({ id: operador, operaciones: await operacionesParaElEquipo(db, g.id) }, 201);
 });
 
 /** Anotar el fondo, una devolución, una entrega de lo vendido o una compensación. */

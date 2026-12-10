@@ -2,6 +2,18 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-OPERACIONES-DESDE-SUPERADMIN · el equipo de Divoox agrega Gerentes de Operaciones desde la ficha del Gerente de Zona, sin depender de él (10 dic 2026, orden de Richard) — todos los países · servidor y superadmin
+
+- **Qué faltaba:** solo el Gerente de Zona podía agregar a sus Gerentes de Operaciones (desde su panel, con su PIN). Si el Gerente no entraba, nadie podía dar de alta a quien opera su zona; la ficha del superadmin solo miraba.
+- **Qué se hizo:**
+  - Ruta `POST /datos/admin/agentes/:id/operaciones` (`apps/servidor/src/rutas/agentes.ts`), permiso `dinero.configurar` y alcance de empresa (`packages/compartido/src/rutasAdmin.ts`), con tope de intentos. Recibe nombre y apellido (`zNombreCompleto`), celular (`zCelular`) y, si se quiere, parte (0 a 5000 puntos básicos) y topes del día (null = sin tope). Carga al Gerente como `QuienOpera` (operador null) y llama a la MISMA `agregarOperador`: misma ciudad (la del Gerente), mismo celular canónico, mismos duplicados (celular de un Gerente o de otro operador = 409), mismo máximo de 10. Gerente suspendido = 409; Gerente inexistente = 404.
+  - Queda en `auditoria_admin` como `agente.operaciones.agregar` sobre `agente:<id>`, con el id del operador, el nombre, los cuatro últimos del celular, la parte y los topes. En la bitácora del Gerente queda como siempre (`operaciones_agregado`).
+  - Superadmin: en la ficha del Gerente (`SuperAgentes.tsx` → `OperadoresDelGerente` de `SuperOperaciones.tsx`), botón «Agregar Gerente de Operaciones» / «Add Operations Manager» (solo con el Gerente activo). Formulario con borrador: nombre (casilla `nombreCompleto`), celular (casilla `celular` con el país del Gerente), parte en % (0 por defecto) y topes en dinero (vacíos = sin tope). Al guardar, la lista se pone al día con lo que responde el servidor y la ficha se vuelve a leer.
+  - La entrada del Gerente de Operaciones (`/agent/login/phone` → `/agent/verify` → crear PIN) NO depende de que el Gerente haya entrado, creado su PIN ni aceptado su acuerdo: solo pide el panel del Gerente activo y al operador activo. No se cambió nada de esa entrada.
+  - El Gerente conserva agregar, cambiar, pausar y quitar desde su panel (rutas `/agent/operations*` intactas).
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/operacionesDesdeSuperadmin.test.ts` (alta con auditoría, validaciones y duplicados, 403 a quien no es del equipo, y el operador entra y crea su PIN con un Gerente que nunca entró ni aceptó el acuerdo; después el Gerente lo ve en su pestaña). Panel: `npx vitest run apps/panel/src/panel/SuperOperaciones.test.tsx`. Comprobado en rojo: sin la ruta, la prueba del servidor responde 403 «sin permiso declarado»; con el formulario apuntando a otra ruta, la del panel falla.
+- **Qué NO tocar:** no duplicar las reglas del alta en la ruta del superadmin (todo pasa por `agregarOperador`); no exigir el PIN, la entrada ni el acuerdo del Gerente para crear o dejar entrar al operador; no quitar la ruta del mapa de permisos (C-PERMISOS-FINOS la exige).
+
 ## C-GERENTE-DOS-ZONAS · un Gerente de Zona puede dirigir varias zonas, y nunca ve una que no es suya (8 dic 2026, Richard por Gerencia: José Martínez dirige Valencia y Maracay) — todos los países
 
 - **Qué faltaba:** la base solo dejaba un cargo activo por persona (índice único `gerentes_zona_persona_activa`); agregarle Maracay a José respondía «ya es Gerente de Zona».
