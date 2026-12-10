@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-EQUIPO-SIN-N-MAS-1 · el equipo del Gerente no hace una lectura por persona; la vista se guarda un minuto (9 dic 2026, emergencia) — todos los países
+
+- **Qué se rompió:** el 9 de diciembre, de 15:56 a 20:07 UTC, la base de producción respondió 215 veces «D1 DB is overloaded. Too many resources consumed within a 10 second window». Los conductores no cargaban su estado, no se conectaban ni mandaban la ubicación. La ruta que salía en todas las ráfagas era `GET /datos/agent/team` (el panel del Gerente, cada 30 segundos).
+- **Causa real:** `equipoDelLider` armaba la luz de CADA persona (`barraActivacion`) con su propia tanda de lecturas, de a diez personas, y contaba carreras con subconsultas por persona. Con el equipo grande (133 personas): 1.734 consultas y 1.202 viajes a la base por cada vista. Lo mismo, en chico, en las luces de varios conductores del superadmin (`lucesDeVarios`) y en las cuentas trabadas (una racha por persona, una detrás de otra).
+- **Qué se hizo:** la pieza `agrupador` (`apps/servidor/src/agrupador.ts`) junta en UN `db.batch` todo lo que se pide en el mismo turno; las 133 luces se arman a la vez con la MISMA `barraActivacion` (nunca otro cálculo). Las carreras y «trabajando» salen de una lectura agrupada (`GROUP BY`) y la ubicación de un `LEFT JOIN`. La vista se guarda 60 segundos por equipo en la memoria del servidor (`MS_VISTA_GUARDADA`; mirar no escribe en la base). El panel del Gerente refresca cada 60 segundos (`MS_REFRESCO_EQUIPO`) y nunca con la pestaña oculta. `lucesDeVarios` y `listarCuentasTrabadas` usan el mismo `agrupador`. De 1.202 viajes a 15 por vista; la segunda vista del minuto no vuelve a la base.
+- **Cómo se comprueba (vista en ROJO antes: 1.202 viajes):** `npx vitest run apps/servidor/src/equipoSinNMas1.test.ts` (133 personas, tope fijo de 40 viajes y la segunda vista sin volver a la base). En producción, en solo lectura: `SELECT substr(creado_en,1,16), COUNT(*) FROM errores_servidor WHERE mensaje LIKE '%overloaded%' AND creado_en >= datetime('now','-2 hours') GROUP BY 1`.
+- **Qué NO tocar:** ninguna vista de varias personas llama `barraActivacion` (ni otra lectura por persona) en bucle sobre la base directa: va con `agrupador`. No bajar `MS_REFRESCO_EQUIPO` de 60 segundos ni pedir con la pestaña oculta. Las pruebas ven el equipo al día porque `mundo().llamar` olvida la vista guardada antes de cada llamada.
 
 ## C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 
