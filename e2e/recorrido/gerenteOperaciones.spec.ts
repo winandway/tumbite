@@ -190,9 +190,16 @@ async function prepararGerente(request: APIRequestContext, idioma: 'es' | 'en') 
   });
   expect(ag.ok(), await ag.text()).toBe(true);
   const agenteId = ((await ag.json()) as { agente: { id: string } }).agente.id;
+  // C-CAJA-GERENTE: todo envío de Divoox al Gerente lleva la captura del pago (sin ella no se anota).
+  const subida = await request.post(`/datos/admin/agentes/${agenteId}/captura`, {
+    headers: { ...h, 'content-type': 'image/jpeg' },
+    data: readFileSync(join(RAIZ, 'e2e', 'recorrido', 'fotos', 'comprobante-pago-es.jpg')),
+  });
+  expect(subida.ok(), await subida.text()).toBe(true);
+  const { captura } = (await subida.json()) as { captura: string };
   const fondo = await request.post(`/datos/admin/agentes/${agenteId}/libro`, {
     headers: h,
-    data: { concepto: 'fondo', monto: 30_000, comprobante: 'TRF-0001' },
+    data: { concepto: 'fondo', monto: 30_000, comprobante: 'TRF-0001', captura },
   });
   expect(fondo.ok(), await fondo.text()).toBe(true);
   return { celular, sufijo, agenteId, adminToken: admin.token };
