@@ -444,7 +444,7 @@ export const SECCIONES_ESPACIOS: readonly SeccionEspacios[] = [
       e(
         'celulares',
         'f',
-        ['tienda de celulares', 'una tienda de celulares', 'Celulares Conecta'],
+        ['tienda de celulares', 'una tienda de celulares', 'Punto Conecta'],
         ['phone store', 'a phone store', 'Connect Phone Accessories'],
         ['celular', 'phone', 'teléfono', 'telefono', 'accesorio'],
       ),

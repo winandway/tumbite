@@ -278,3 +278,15 @@ describe('C-INICIO-ESPACIOS-GRATIS · ninguna foto se repite en el inicio', () =
 function libreDe(id: string) {
   return espacio('restaurantes', id);
 }
+
+describe('C-INICIO-ESPACIOS-GRATIS · los nombres de muestra no se confunden con una casilla', () => {
+  // El inicio sigue montado debajo de otras pantallas: «Celulares Conecta» chocaba con «Celular».
+  it('ningún nombre de muestra contiene la etiqueta de una casilla de formulario', () => {
+    const nombres = SECCIONES_ESPACIOS.flatMap((s) =>
+      s.espacios.flatMap((x) => [x.es.muestra, x.en.muestra]),
+    );
+    const casillas =
+      /celular|correo|contraseña|dirección|nombre|mobile phone|email|password|address/i;
+    expect(nombres.filter((n) => casillas.test(n))).toEqual([]);
+  });
+});
