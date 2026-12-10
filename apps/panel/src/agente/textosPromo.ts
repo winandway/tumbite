@@ -6,6 +6,7 @@ export const TEXTOS_PROMO = {
   es: {
     tarjeta: 'Saldo promocional disponible',
     tarjetaAyuda: 'Aparte de tu saldo de venta. No se cobra ni cuenta para tu entrega del lunes.',
+    tarjetaAyudaOperaciones: 'Aparte del saldo de venta. Es un regalo de Divoox: no se cobra.',
     dar: 'Dar saldo promocional',
     darAyuda: 'Premia a quien ayuda a Divoox',
     titulo: 'Dar saldo promocional',
@@ -50,6 +51,8 @@ export const TEXTOS_PROMO = {
     tarjeta: 'Promotional balance available',
     tarjetaAyuda:
       'Separate from your sales balance. It is not charged and does not count toward your Monday settlement.',
+    tarjetaAyudaOperaciones:
+      'Separate from the sales balance. It is a gift from Divoox: it is not charged.',
     dar: 'Give promotional balance',
     darAyuda: 'Reward people who help Divoox',
     titulo: 'Give promotional balance',

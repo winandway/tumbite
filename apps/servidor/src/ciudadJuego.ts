@@ -314,6 +314,15 @@ function exigirOk(r: Respuesta, que: string) {
   return r;
 }
 
+/**
+ * C-ROBOTS-TELEFONO-PROPIO (10 dic 2026): el celular de cada robot vive en un rango (313-555-7xxx)
+ * que ninguna prueba ni captura usa. Antes iba en 248-555-0xxx, el mismo de las pruebas del
+ * recorrido, que arman celulares con los últimos dígitos del reloj: una vez coincidió con el del
+ * conductor robot cuatro, el registro dijo «Ese teléfono ya tiene una cuenta» y la ciudad no encendió.
+ */
+export const telefonoRobot = (rol: string, n: number) =>
+  `3135557${rol === 'restaurante' ? 1 : 2}${String(n).padStart(2, '0')}`;
+
 async function cuentaRobot(
   ctx: Ctx,
   secreto: string,
@@ -333,7 +342,7 @@ async function cuentaRobot(
         correo,
         clave,
         rol,
-        telefono: `2485550${rol === 'restaurante' ? 1 : 2}${String(n).padStart(2, '0')}`,
+        telefono: telefonoRobot(rol, n),
       }),
       `crear la cuenta de ${nombre}`,
     );

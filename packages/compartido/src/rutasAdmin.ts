@@ -459,6 +459,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/agentes/:id': 'dinero.ver',
   'PATCH /admin/agentes/:id': 'dinero.configurar',
   'POST /admin/agentes/:id/enlace': 'dinero.configurar',
+  // C-OPERACIONES-DESDE-SUPERADMIN: agregar un Gerente de Operaciones desde la ficha del Gerente.
+  'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
   'POST /admin/agentes/:id/captura': 'dinero.reembolsar',
   'GET /admin/agentes/:id/captura/:archivo': 'dinero.ver',
@@ -1127,6 +1129,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/agentes/:id': DINERO,
   'PATCH /admin/agentes/:id': DINERO,
   'POST /admin/agentes/:id/enlace': DINERO,
+  'POST /admin/agentes/:id/operaciones': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,
   'GET /admin/agentes/:id/captura/:archivo': DINERO,

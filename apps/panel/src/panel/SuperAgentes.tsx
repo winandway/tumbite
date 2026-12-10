@@ -11,6 +11,13 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
+import { TEXTOS_OPERACIONES } from '../agente/textosOperaciones';
+import {
+  type OperadorEquipo,
+  OperadoresDelGerente,
+  hechoPorEquipo,
+  textosSuperOperaciones,
+} from './SuperOperaciones';
 import { BotonCamara } from './camara';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { AlertasCaja, CajaGerente } from './CajaGerente';
@@ -345,9 +352,13 @@ type Ficha = CajaEquipo & {
     conductor: string;
     concepto: string;
     motivo: string;
+    /** C-GERENTE-OPERACIONES: '' o null = el Gerente; un nombre = su Gerente de Operaciones. */
+    hechoPor?: string | null;
     refMonto?: number | null;
     captura?: string | null;
   }[];
+  /** C-GERENTE-OPERACIONES: sus Gerentes de Operaciones. */
+  operaciones?: OperadorEquipo[];
   acciones: { accion: string; objeto: string; detalle: string; ip: string; creadoEn: string }[];
   /** C-CARGAR-SALDO-GERENTE: la tasa del día de su país (null si no usa bolívares o no hay). */
   tasa?: { tasa: number; fecha: string } | null;
@@ -1216,6 +1227,21 @@ function FichaAgente({
               recargar();
             }}
           />
+          {/* C-OPERACIONES-DESDE-SUPERADMIN: el equipo también agrega Gerentes de Operaciones aquí. */}
+          <OperadoresDelGerente
+            idioma={idioma}
+            lista={ficha.operaciones ?? []}
+            dinero={dinero}
+            agenteId={a.id}
+            pais={datos.ciudades.find((x) => x.zonaId === a.zonaId)?.pais ?? null}
+            puedeAgregar={a.estado === 'activo'}
+            alAgregar={(r) => {
+              setError('');
+              setFicha((f) => (f ? { ...f, operaciones: r.operaciones } : f));
+              setOk(textosSuperOperaciones(idioma).agregado(r.nombre));
+              recargar();
+            }}
+          />
           {/* El saldo para regalar es otra cosa: va abajo, después de cargar fondo y de los datos. */}
           <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />
           <h3>{t.historial}</h3>
@@ -1228,6 +1254,7 @@ function FichaAgente({
                   <th>{t.conductor}</th>
                   <th>{t.monto}</th>
                   <th>{t.recibo}</th>
+                  <th>{textosSuperOperaciones(idioma).hechoPor}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1238,6 +1265,7 @@ function FichaAgente({
                       {m.tipo === 'venta_anulada'
                         ? `${t.tipos.venta ?? ''} · ${idioma === 'es' ? 'anulada' : 'reversed'}`
                         : (t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ??
+                          enIdioma(TEXTOS_OPERACIONES, idioma).tipos[m.concepto] ??
                           m.concepto)}
                     </td>
                     <td>{m.conductor}</td>
@@ -1258,6 +1286,7 @@ function FichaAgente({
                         </>
                       ) : null}
                     </td>
+                    <td>{hechoPorEquipo(idioma, m.hechoPor)}</td>
                   </tr>
                 ))}
               </tbody>

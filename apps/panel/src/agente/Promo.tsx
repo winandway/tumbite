@@ -77,10 +77,13 @@ export function TarjetaPromo({
   idioma,
   promo,
   alDar,
+  sinEntrega = false,
 }: {
   idioma: Idioma;
   promo: EstadoPromo | null;
   alDar: () => void;
+  /** C-GERENTE-OPERACIONES: el Gerente de Operaciones no ve nada de la entrega del Gerente. */
+  sinEntrega?: boolean;
 }) {
   const t = enIdioma(TEXTOS_PROMO, idioma);
   if (!promo) return null;
@@ -94,7 +97,7 @@ export function TarjetaPromo({
         <strong data-testid="agente-promo-disponible">
           {formatearMonto(promo.disponible, promo.moneda, idioma)}
         </strong>
-        <small>{t.tarjetaAyuda}</small>
+        <small>{sinEntrega ? t.tarjetaAyudaOperaciones : t.tarjetaAyuda}</small>
       </div>
       <button
         type="button"

@@ -23,6 +23,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirAgente } from './agentes';
+import { exigirTopeOperador, firmar, nombreCorto } from '../gerentesOperaciones';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 
 /**
@@ -77,10 +78,23 @@ retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
 
 retirosPagoMovil.get('/agent/withdrawals', async (c) => {
   const a = await exigirAgente(c);
-  // C-CAJA-GERENTE: el dinero de Divoox que el Gerente tiene en la mano, a la vista en sus retiros.
+  const db = base(c);
+  const r = await retirosDeLaZona(db, a, correosRevisorExtra(c.env));
+  // C-GERENTE-OPERACIONES: quién pagó cada uno («Carlos R.» de Operaciones o el Gerente).
+  const firmas = await db
+    .prepare(
+      `SELECT f.objeto, o.nombre FROM operaciones_firmas f JOIN gerentes_operaciones o ON o.id = f.operador_id
+        WHERE f.agente_id = ? AND f.tipo = 'retiro' AND f.creado_en > datetime('now', '-31 days')`,
+    )
+    .bind(a.id)
+    .all<{ objeto: string; nombre: string }>();
+  const quien = new Map(firmas.results.map((f) => [f.objeto, nombreCorto(f.nombre)]));
   return c.json({
-    ...(await retirosDeLaZona(base(c), a, correosRevisorExtra(c.env))),
-    caja: await enManoDelGerente(base(c), a.id),
+    ...r,
+    // C-GERENTE-OPERACIONES: el dinero de Divoox en la mano del Gerente nunca va a su Gerente de
+    // Operaciones (él lleva su propia caja en «Mi caja»).
+    caja: a.operador ? undefined : await enManoDelGerente(db, a.id),
+    retiros: r.retiros.map((x) => ({ ...x, hechoPor: quien.get(x.id) ?? null })),
   });
 });
 
@@ -119,9 +133,30 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
     }),
   );
-  const retiro = await pagarRetiroPagoMovil(c.env, base(c), a, { id: c.req.param('id'), ...d });
+  const db = base(c);
+  const id = c.req.param('id');
+  // C-GERENTE-OPERACIONES: su tope de pagos del día (si el Gerente le puso uno) y su firma.
+  if (a.operador) {
+    const f = await retiroDeZona(db, a, id);
+    if (f.estado === 'pendiente') await exigirTopeOperador(db, a, 'pago', Number(f.monto));
+  }
+  const retiro = await pagarRetiroPagoMovil(c.env, db, a, { id, ...d });
+  if (retiro.estado === 'pagado') {
+    const persona = await db
+      .prepare(
+        'SELECT u.nombre FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id WHERE r.id = ?',
+      )
+      .bind(id)
+      .first<{ nombre: string }>();
+    await firmar(db, a, {
+      tipo: 'retiro',
+      objeto: id,
+      persona: persona?.nombre,
+      monto: retiro.monto,
+    });
+  }
   // C-GERENTE-DOS-CAJAS: si su fondo en bolívares quedó bajo, el equipo lo ve. Nunca frena el pago.
-  await avisarFondoBsBajo(base(c), a.id).catch((e: unknown) =>
+  await avisarFondoBsBajo(db, a.id).catch((e: unknown) =>
     console.error('gerente: aviso de fondo bajo en bolívares', e),
   );
   return c.json({ retiro });

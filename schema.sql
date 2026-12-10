@@ -5763,7 +5763,10 @@ CREATE TABLE IF NOT EXISTS agentes_sesiones (
   codigo_intentos INTEGER NOT NULL DEFAULT 0,
   creada_en TEXT NOT NULL DEFAULT (datetime('now')),
   vista_en TEXT NOT NULL DEFAULT (datetime('now')),
-  expira_en TEXT NOT NULL
+  expira_en TEXT NOT NULL,
+  -- C-GERENTE-OPERACIONES (8 dic 2026): la sesión es de un Gerente de Operaciones de ese Gerente
+  -- (sin valor = la del propio Gerente de Zona).
+  operador_id TEXT
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS agentes_sesiones_agente ON agentes_sesiones(agente_id);
 
@@ -5849,6 +5852,88 @@ CREATE TABLE IF NOT EXISTS promo_gerente_libro (
 );
 CREATE INDEX IF NOT EXISTS promo_gerente_libro_agente ON promo_gerente_libro(agente_id, creado_en);
 CREATE INDEX IF NOT EXISTS promo_gerente_libro_persona ON promo_gerente_libro(persona_id, creado_en);
+
+-- C-GERENTE-OPERACIONES (8 dic 2026, orden de Richard) — todos los países. El Gerente de Operaciones
+-- trabaja para un Gerente de Zona y opera su zona con sus mismas herramientas, pero nunca ve el dinero
+-- del Gerente (ganancias, comisiones, deuda con Divoox, entrega semanal). Entra con su propio celular,
+-- código por WhatsApp y su propio PIN. No tiene código de equipo propio. `parte_bp`: su parte de las
+-- ganancias semanales del Gerente en puntos básicos (1000 = 10 %); la paga el Gerente de su bolsillo.
+-- Topes diarios opcionales (sin valor = sin tope propio). Quitar no borra: estado 'quitado'.
+CREATE TABLE IF NOT EXISTS gerentes_operaciones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  idioma TEXT NOT NULL DEFAULT 'es',
+  parte_bp INTEGER NOT NULL DEFAULT 0 CHECK (parte_bp BETWEEN 0 AND 5000),
+  tope_venta_dia INTEGER CHECK (tope_venta_dia IS NULL OR tope_venta_dia > 0),
+  tope_pago_dia INTEGER CHECK (tope_pago_dia IS NULL OR tope_pago_dia > 0),
+  estado TEXT NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'pausado', 'quitado')),
+  pin_hash TEXT,
+  pin_fallidos INTEGER NOT NULL DEFAULT 0,
+  bloqueado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cambiado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS gerentes_operaciones_agente ON gerentes_operaciones(agente_id, estado);
+
+-- La firma de cada movimiento del panel del Gerente: quién lo hizo (`operador_id` sin valor = el propio
+-- Gerente de Zona). `efectivo`: lo que cambia el efectivo en mano de esa persona (+ venta en efectivo,
+-- − pago en efectivo, − entrega al Gerente, + efectivo que el Gerente le da). Solo crece.
+CREATE TABLE IF NOT EXISTS operaciones_firmas (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  operador_id TEXT,
+  tipo TEXT NOT NULL CHECK (tipo IN ('venta', 'venta_comercio', 'pago', 'retiro', 'promo', 'registro', 'verificacion', 'anulacion', 'entrega', 'adelanto')),
+  objeto TEXT NOT NULL DEFAULT '',
+  persona TEXT NOT NULL DEFAULT '',
+  monto INTEGER NOT NULL DEFAULT 0,
+  efectivo INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS operaciones_firmas_agente ON operaciones_firmas(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS operaciones_firmas_operador ON operaciones_firmas(operador_id, creado_en);
+CREATE INDEX IF NOT EXISTS operaciones_firmas_objeto ON operaciones_firmas(objeto);
+
+-- C-GERENTE-OPERACIONES (8 dic 2026): cuándo entra y sale cada Gerente de Operaciones. Una fila por
+-- sesión: la entrada, su último uso (se toca cada cinco minutos como mucho) y la salida con su motivo
+-- (salió, otro aparato, pausado, quitado, PIN nuevo, celular cambiado). Sin salida y con uso reciente
+-- = conectado ahora. Solo lo ve su Gerente de Zona.
+CREATE TABLE IF NOT EXISTS operaciones_conexiones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  operador_id TEXT NOT NULL,
+  entrada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now')),
+  salida_en TEXT,
+  motivo TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS operaciones_conexiones_operador ON operaciones_conexiones(operador_id, entrada_en);
+
+-- C-OPERACIONES-PERFIL (8 dic 2026, Richard): el alta pide solo nombre, WhatsApp y ciudad; lo demás lo
+-- llena el Gerente de Operaciones en «Mi perfil»: su foto, la foto de su cédula y de su RIF (claves del
+-- almacén, privadas), correo, dirección donde atiende con su punto, horario y su pago móvil para cobrar
+-- el saldo que vende (banco, teléfono afiliado, cédula y titular). Nada bloquea entrar ni trabajar; sin
+-- pago móvil (donde el país lo usa) no vende saldo. Una fila por persona.
+CREATE TABLE IF NOT EXISTS operaciones_perfil (
+  operador_id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  foto TEXT,
+  cedula_foto TEXT,
+  rif_foto TEXT,
+  correo TEXT,
+  direccion TEXT,
+  lat REAL,
+  lng REAL,
+  horario TEXT,
+  pm_banco TEXT,
+  pm_telefono TEXT,
+  pm_documento TEXT,
+  pm_titular TEXT,
+  actualizado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS operaciones_perfil_agente ON operaciones_perfil(agente_id);
 
 -- El servicio se enciende por ciudad (apagado de fábrica). Mínimo del cobro y tope diario por conductor.
 CREATE TABLE IF NOT EXISTS agentes_ciudad (

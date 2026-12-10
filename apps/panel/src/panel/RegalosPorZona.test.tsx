@@ -74,6 +74,8 @@ describe('C-REGALOS-TOPE-ZONA: «Regalos encendidos por zona»', () => {
       'Llegó al 80 %',
     );
     expect(screen.getByTestId('regalos-zona-dueno').textContent).toContain('pídeselo al dueño');
+    // C-PANEL-CELULAR: es una frase; a 375 px tiene que bajar de línea, no empujar la página.
+    expect(screen.getByTestId('regalos-zona-dueno').className).toContain('frase-larga');
     // Nada crudo del servidor en pantalla.
     expect(screen.getByTestId('regalos-por-zona').textContent).not.toMatch(
       /conductor_nuevo|USD 10000/,

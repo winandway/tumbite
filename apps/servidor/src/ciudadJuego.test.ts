@@ -522,3 +522,15 @@ describe('C-CIUDAD-JUEGO', () => {
     expect(pais.datos.efectivoActivo).toBe(false);
   });
 });
+
+describe('C-ROBOTS-TELEFONO-PROPIO', () => {
+  it('el celular de los robots nunca cae en el rango 248-555 de las pruebas del recorrido', async () => {
+    const { telefonoRobot } = await import('./ciudadJuego');
+    for (const rol of ['restaurante', 'repartidor', 'cliente'])
+      for (let n = 1; n <= 99; n++) {
+        const t = telefonoRobot(rol, n);
+        expect(t).toMatch(/^\d{10}$/);
+        expect(t.startsWith('248555')).toBe(false);
+      }
+  });
+});

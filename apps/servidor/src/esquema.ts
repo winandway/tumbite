@@ -93,6 +93,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
+  // C-GERENTE-OPERACIONES (8 dic 2026): la sesión de un Gerente de Operaciones (sin valor = el Gerente).
+  ['agentes_sesiones', 'operador_id', 'TEXT'],
   // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
   // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.
   ['agente_libro', 'captura', 'TEXT'],

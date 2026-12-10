@@ -132,7 +132,11 @@ export function RegalosPorZona({ idioma }: { idioma: Idioma }) {
             {t.tope(dinero(datos.tope.presupuesto), dinero(datos.tope.diario))}
           </p>
           <p>
-            <Insignia tono={datos.dueno ? 'hecho' : 'apagado'} testId="regalos-zona-dueno">
+            <Insignia
+              tono={datos.dueno ? 'hecho' : 'apagado'}
+              testId="regalos-zona-dueno"
+              clase="frase-larga"
+            >
               {datos.dueno ? t.eresDueno : t.noDueno}
             </Insignia>
           </p>
