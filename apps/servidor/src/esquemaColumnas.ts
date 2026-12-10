@@ -4615,5 +4615,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "motivo",
     "en"
+  ],
+  "historial_conexion": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "evento",
+    "motivo",
+    "origen",
+    "plataforma",
+    "version",
+    "en"
   ]
 };
