@@ -27,7 +27,7 @@ import heroeFerreteria from '../../assets/inicio-nuevo/heroe-ferreteria.webp';
 import heroeEnvios from '../../assets/inicio-nuevo/heroe-envios.webp';
 import heroeBilletera from '../../assets/inicio-nuevo/heroe-billetera.webp';
 import heroeAliados from '../../assets/inicio-nuevo/heroe-aliados.webp';
-import ofertaSinFoto from '../../assets/inicio/relleno-oferta-hamburguesa.png';
+import ofertaSinFoto from '../../assets/inicio/relleno-oferta-hamburguesa.webp';
 import fotoPizza from '../../assets/inicio-nuevo/foto-pizza.webp';
 
 import type { ImagenCabecera } from '@tumbite/compartido';
