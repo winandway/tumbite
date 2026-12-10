@@ -10507,3 +10507,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas.** `apps/servidor/src/conectadosReales.test.ts` (rojo comprobado con el reloj viejo: las cuatro de C-AVISO-ANTES-DE-DESCONECTAR fallan), `historialConexion.test.ts` (cada camino con su motivo, alcance del Gerente, mirar no escribe) y `apps/panel/src/panel/HistorialDesconexiones.test.tsx`. `lecturasPorPeticion.test.ts`: f2 sube 600 (la vuelta real del reloj avisa a los conductores de volumen).
 - **Cómo comprobar en producción (solo lectura).** `SELECT evento, motivo, origen, version, COUNT(*) FROM historial_conexion WHERE en > datetime('now','-1 day') GROUP BY 1,2,3,4`. Muchos `sin_senal` de una misma versión = revisar el GPS en segundo plano de esa versión. Un `sin_motivo` = un camino nuevo que desconecta sin etiquetar.
 - **Qué NO tocar.** No volver a desconectar sin el aviso previo; no bajar los 10 + 10 minutos sin una orden; no quitar el disparador (es lo que garantiza que ninguna desconexión quede sin fila); no escribir nada al mirar el historial.
+
+## C-VERIFICADOR-SERVICIOS (10 dic 2026) — todos los países
+
+- **Qué se rompió:** el verificador de publicación («despues») salió en rojo tras publicar el PIN: producción tenía «carga» entre los servicios implementados y su lista escrita a mano solo conocía carro, comida, envios y moto.
+- **Causa real:** la lista de servicios del verificador estaba copiada a mano y no seguía al código; Carga entró sin tocarla.
+- **Qué se hizo:** `scripts/produccion/serviciosConocidos.mjs` lee SERVICIOS_IMPLEMENTADOS y SERVICIOS_EN_PRUEBA de `apps/servidor/src/esquema.ts`, y el verificador usa esa lista.
+- **Cómo comprobar:** `apps/servidor/src/verificadorServicios.test.ts` exige que la lista del verificador sea igual a la del código; con la lista vieja a mano da rojo.
+- **Qué NO tocar:** no volver a escribir la lista de servicios a mano en el verificador. Un servicio nuevo se declara solo en esquema.ts.
