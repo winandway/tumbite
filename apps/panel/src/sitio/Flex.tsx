@@ -27,8 +27,21 @@ export const FLEX_EN_DOCS = new Set([
   'panel-ubicacion-app',
   'rastreo',
 ]);
+/**
+ * C-PAQUETE-DIETA (9 dic 2026): capturas de public/flex que eran copias exactas (mismos bytes) de una
+ * captura de Docs con otro nombre. Se sirven desde Docs y la copia se borró. Las del cobro que enseña /flex (driver-cobrar-es, panel-caja-es,
+ * driver-entrega-en) se quedan en public/flex: C-CAPTURAS-POR-IDIOMA las exige ahí.
+ */
+export const FLEX_COPIA_DE_DOCS: Readonly<Record<string, string>> = {
+  'panel-retiro-es': '/docs/flex-panel-retiro-v2-es.webp',
+  'panel-cobro-envio-es': '/docs/flex-panel-cobro-envio-v2-es.webp',
+  'panel-inicio-es': '/docs/flex-panel-inicio-es.webp',
+  'panel-etiqueta-cobro-es': '/docs/flex-panel-etiqueta-cobro-es.webp',
+};
 export const imgFlex = (n: string, i: Idioma) =>
-  FLEX_EN_DOCS.has(n) ? `/docs/flex-${n}-${i}.webp` : `/flex/${n}-${i}.webp`;
+  FLEX_EN_DOCS.has(n)
+    ? `/docs/flex-${n}-${i}.webp`
+    : (new Map(Object.entries(FLEX_COPIA_DE_DOCS)).get(`${n}-${i}`) ?? `/flex/${n}-${i}.webp`);
 const img = imgFlex;
 /** Las capturas de celular se muestran a tamaño de celular (no estiradas al ancho). */
 const deCelular = (n: string) => /^(destinatario|rastreo|driver|app)-/.test(n);

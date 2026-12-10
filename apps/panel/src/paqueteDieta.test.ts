@@ -19,7 +19,10 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // adelgazar: 26 capturas de public/flex son copias exactas de public/docs/flex-* (1,06 MB).
 // 7 dic 2026: hecho (C-PAQUETE-DIETA en Flex.tsx, FLEX_EN_DOCS); con las capturas del panel del Gerente
 // quedó en 46,5 MB.
-const TOPE_PUBLICO_MB = 47;
+// 9 dic 2026 (vagón del crédito del conductor): 47,5 MB con las 14 capturas nuevas de «Crédito» y
+// «Pasar ganancias a tu saldo» (ya en WebP; recomprimirlas daba 0,09 MB perdiendo nitidez). Se quitaron
+// 4 copias exactas de public/flex (FLEX_COPIA_DE_DOCS) y el tope sube a 48.
+const TOPE_PUBLICO_MB = 48;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 
