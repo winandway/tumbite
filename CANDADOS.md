@@ -2,6 +2,12 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-PAIS-ABIERTO-NOMBRA-SERVICIO (10 dic 2026) — todos los países
+
+- **Qué se rompió:** al abrir Carga en un país, el panel contestaba «quedó abierto para Moto».
+- **Arreglo:** el aviso y la ayuda de «Producción por país» nombran el servicio que se tocó (`SuperMoto.tsx`).
+- **Cómo comprobar:** `SuperMoto.test.tsx`, «nombra el servicio que se abrió».
+
 ## C-CARGA-PUNTA-A-PUNTA (10 dic 2026, pedido de Richard por Gerencia) — Venezuela
 
 - **Qué se probó:** pick-up y camión del mismo conductor, aprobados en Verificaciones; precio en dólares y en bolívares; la mudanza no le llega a la pick-up; flete en efectivo y con Saldo Divoox con foto de la carga y PIN; comisión del 10 % (política `prepago-ve-express`; subirla es decisión de Richard); cancelación tardía.
