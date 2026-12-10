@@ -65,6 +65,20 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Candado.** `apps/servidor/src/escriturasGps.test.ts`, prueba «C-GPS-LIBRE-SIN-MUESTRAS»: una hora de lecturas cada 2 minutos espera 0 muestras y como mucho 30 escrituras de la ficha (rojo comprobado con el código anterior: 30 muestras).
 - **Qué NO tocar.** No volver a guardar muestras del conductor libre; si hace falta comparar el salto, se compara con la ficha.
 
+## C-PAIS-ABIERTO-NOMBRA-SERVICIO (10 dic 2026) — todos los países
+
+- **Qué se rompió:** al abrir Carga en un país, el panel contestaba «quedó abierto para Moto».
+- **Arreglo:** el aviso y la ayuda de «Producción por país» nombran el servicio que se tocó (`SuperMoto.tsx`).
+- **Cómo comprobar:** `SuperMoto.test.tsx`, «nombra el servicio que se abrió».
+
+## C-CARGA-PUNTA-A-PUNTA (10 dic 2026, pedido de Richard por Gerencia) — Venezuela
+
+- **Qué se probó:** pick-up y camión del mismo conductor, aprobados en Verificaciones; precio en dólares y en bolívares; la mudanza no le llega a la pick-up; flete en efectivo y con Saldo Divoox con foto de la carga y PIN; comisión del 10 % (política `prepago-ve-express`; subirla es decisión de Richard); cancelación tardía.
+- **Reglas que parecen fallos y no lo son:** el cargo de una cancelación se cobra en el viaje siguiente; máximo 3 cancelaciones cobradas al día por conductor; tope diario de cargas de Saldo Divoox; una ciudad sin conductores no ofrece el servicio.
+- **Qué se rompió:** una tarifa de Carga guardada sin «valor máximo» dejaba el tope de un paquete (100): no se podía pedir ni un sofá. En producción las cuatro ciudades tenían 2.000.
+- **Arreglo:** sin tope en la tarifa, Carga usa 2.000 (`viajesPasajero.ts`). Prueba en rojo en `carga.test.ts`.
+- **Cómo comprobar:** `scripts/staging/probar-carga-venezuela.mjs` (corre solo en la vista previa de cada rama).
+
 ## C-EQUIPO-SIN-N-MAS-1 · el equipo del Gerente no hace una lectura por persona; la vista se guarda un minuto (9 dic 2026, emergencia) — todos los países
 
 - **Qué se rompió:** el 9 de diciembre, de 15:56 a 20:07 UTC, la base de producción respondió 215 veces «D1 DB is overloaded. Too many resources consumed within a 10 second window». Los conductores no cargaban su estado, no se conectaban ni mandaban la ubicación. La ruta que salía en todas las ráfagas era `GET /datos/agent/team` (el panel del Gerente, cada 30 segundos).
