@@ -102,4 +102,16 @@ describe('C-INICIO-ESPACIOS-GRATIS · el inicio del cliente', () => {
     );
     expect(bloque).not.toMatch(/'(POST|PUT|PATCH|DELETE)'/);
   });
+
+  it('el aviso de «todavía no llegamos» va arriba, no enterrado bajo los espacios', () => {
+    // La lista es virtualizada: lo que queda al final no se monta y quien está fuera de cobertura
+    // nunca veía «Avísame cuando llegue» (main en rojo, 10 dic).
+    const inicio = leer('..', 'Inicio.tsx');
+    const cabecera = inicio.indexOf('ListHeaderComponent={');
+    const filas = inicio.indexOf('renderItem={');
+    const aviso = inicio.indexOf('<EstadoCatalogo ');
+    expect(aviso).toBeGreaterThan(cabecera);
+    expect(aviso).toBeLessThan(filas);
+    expect(inicio.match(/<EstadoCatalogo /g)).toHaveLength(1);
+  });
 });
