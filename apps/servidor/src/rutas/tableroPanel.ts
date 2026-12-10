@@ -191,6 +191,7 @@ export async function pendientesDelMenu(
   // en revisión o un papel), tenga o no su verificación de identidad empezada. Baja al decidirlo.
   const conductor = alcanceObjetoSql(acceso, 'repartidor', 'p.id');
   const conductorD = alcanceObjetoSql(acceso, 'repartidor', 'u.id');
+  const cambioFotoAlcance = alcanceObjetoSql(acceso, 'repartidor', 'p.usuario_id');
   const ticket = alcanceObjetoSql(acceso, 'ticket', 't.id');
   const restaurante = alcanceObjetoSql(acceso, 'restaurante', 'r.id');
   const viaje = alcanceObjetoSql(acceso, 'viaje', 'e.operacion_id');
@@ -211,6 +212,8 @@ export async function pendientesDelMenu(
         (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}) AS verificaciones,
         (SELECT COUNT(*) FROM (${POR_DECIDIR_PERSONAS}) p WHERE ${REAL('p.id')}${conductor.sql}
            AND p.desde <= datetime('now', '-${HORAS_VERIFICACION_URGENTE} hours')) AS verificaciones_viejas,
+        (SELECT COUNT(*) FROM cambios_foto p WHERE p.estado = 'pendiente'
+           AND ${REAL('p.usuario_id')}${cambioFotoAlcance.sql}) AS fotos_nuevas,
         (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}) AS restaurantes,
         (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}
            AND COALESCE((SELECT x.desde FROM revision_comercios x WHERE x.restaurante_id = r.id), r.creado_en)
@@ -232,6 +235,7 @@ export async function pendientesDelMenu(
       ...ticket.valores,
       ...conductor.valores,
       ...conductor.valores,
+      ...cambioFotoAlcance.valores,
       ...restaurante.valores,
       ...restaurante.valores,
       ...conductorD.valores,
@@ -249,7 +253,8 @@ export async function pendientesDelMenu(
     { clave: 'approvals', cantidad: n('aprobaciones'), tono: 'trabajo' },
     {
       clave: 'verifications',
-      cantidad: n('verificaciones'),
+      // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas por decidir se revisan en la misma sección.
+      cantidad: n('verificaciones') + n('fotos_nuevas'),
       tono: n('verificaciones_viejas') > 0 ? 'urgente' : 'trabajo',
       urgentes: n('verificaciones_viejas'),
     },

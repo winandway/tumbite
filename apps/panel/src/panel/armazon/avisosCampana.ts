@@ -20,6 +20,7 @@ const TEXTOS = {
     ticket: 'Ticket nuevo',
     camila: 'Caso nuevo de Camila',
     verificacion: 'Verificación enviada',
+    foto: 'Foto de perfil nueva por revisar',
     restaurante: 'Comercio nuevo por aprobar',
     linea: 'Solicitud de línea de conductores',
     aprobacion: 'Movimiento de dinero por aprobar',
@@ -37,6 +38,7 @@ const TEXTOS = {
     ticket: 'New ticket',
     camila: 'New Camila case',
     verificacion: 'Verification submitted',
+    foto: 'New profile photo to review',
     restaurante: 'New merchant to approve',
     linea: 'Driver line request',
     aprobacion: 'Money movement to approve',
@@ -66,6 +68,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
       return `${raiz}/camila?view=bandeja&person=${id}`;
     case 'verificacion':
       return `${raiz}/verifications/${id}`;
+    // C-CAMBIAR-FOTO-PERFIL: las dos fotos están arriba en Verificaciones.
+    case 'foto':
+      return `${raiz}/verifications`;
     case 'restaurante':
       return `${raiz}/restaurants/${id}`;
     case 'linea':

@@ -29,8 +29,6 @@ import {
   estadoEeuuDeZona,
   perfilPasajeros,
   pideReversoDocumento,
-  TAMANOS_FOTO,
-  medidasWebp,
   nacimientoDeLecturas,
   nacimientoSeGuardaSolo,
   type CruceDocumento,
@@ -52,6 +50,7 @@ import { enviarCorreo } from '../correo';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import { cerrarCambioPendiente, esMiniatura } from './cambioFoto';
 import {
   anotarDecisionHumana,
   enviarSoloTrasSubir,
@@ -1099,8 +1098,9 @@ kyc.get('/pedidos/:id/repartidor/foto', async (c) => {
 });
 
 /**
- * La foto verificada no se cambia desde la app. Si hace falta una nueva (cambió mucho, la foto quedó
- * mal), soporte la libera con motivo: la verificación vuelve a empezar y queda en el registro.
+ * Para cambiar su foto, el conductor pide el cambio desde Driver (`cambioFoto.ts`) y el equipo lo
+ * decide. «Liberar» es lo otro: soporte quita la foto con motivo, la verificación vuelve a empezar y
+ * queda en el registro.
  */
 /**
  * C-FOTO-CONDUCTOR-MINIATURA (14 nov 2026): al aprobar la verificación, el panel reduce la selfie a
@@ -1111,13 +1111,7 @@ kyc.post('/admin/kyc/:id/miniatura', async (c) => {
   exigir(c, 'admin');
   const id = c.req.param('id');
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  const regla = TAMANOS_FOTO.miniatura;
-  const medidas = tipoReal(bytes) === 'image/webp' ? medidasWebp(bytes) : null;
-  if (
-    !medidas ||
-    Math.max(medidas.ancho, medidas.alto) > regla.lado ||
-    bytes.byteLength > regla.maxBytes
-  )
+  if (!esMiniatura(bytes))
     throw new ErrorDatos('Esa miniatura no cumple las medidas.', 'foto', 422);
   const db = base(c);
   const k = await db
@@ -1154,6 +1148,8 @@ kyc.post('/admin/kyc/:id/liberar-foto', async (c) => {
     .run();
   if (!r.meta.changes)
     throw new ErrorDatos('Esa cuenta no tiene foto que liberar.', undefined, 404);
+  // C-CAMBIAR-FOTO-PERFIL: la solicitud que esperaba ya no corresponde (va a tomar su foto de nuevo).
+  await cerrarCambioPendiente(db, id, admin.id);
   await db
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
