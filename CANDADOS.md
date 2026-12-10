@@ -10662,3 +10662,17 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** esas siete fotos pasaron a WebP (230 KB en total), con las mismas referencias en `apps/cliente/src/inicio/recursos.ts` y `recursosNuevo.ts`.
 - **Cómo comprobar:** `apps/cliente/src/imagenesLigeras.test.ts` falla si una imagen de las tres apps pasa de 200 KB (comprobado en rojo con la foto vieja).
 - **Qué NO tocar:** no volver a poner fotos grandes en PNG dentro de las apps; una foto va en WebP.
+
+## C-ROBOTS-TELEFONO-PROPIO (10 dic 2026) — todos los países
+
+- **Qué se rompió:** main 535516a1dd en rojo: el modo juego no encendió la ciudad: «crear la cuenta de Moto Robot Cuatro: Ese teléfono ya tiene una cuenta».
+- **Causa real:** los robots tenían celular en 248-555-0xxx, el mismo rango de las pruebas del recorrido, que arman celulares con los cuatro últimos dígitos del reloj (agenteDivoox). Esa vez salió 0204, el del conductor robot cuatro.
+- **Qué se hizo:** `telefonoRobot` en `apps/servidor/src/ciudadJuego.ts` los pasa a 313-555-7xxx, que nadie más usa. Los robots que ya existen entran por correo y no cambian.
+- **Cómo comprobar:** `ciudadJuego.test.ts` (C-ROBOTS-TELEFONO-PROPIO) falla si un robot vuelve a caer en 248-555 (comprobado en rojo).
+- **Qué NO tocar:** no usar 313-555-7xxx en pruebas ni capturas.
+
+## C-PANEL-CELULAR · la frase del dueño en regalos por zona (10 dic 2026) — todos los países
+
+- **Qué se rompió:** en main 535516a1dd, Configuración se salía 159 px a lo ancho a 375 px: la insignia «Puedes apagar o bajar un regalo. Para encenderlo o subirlo, pídeselo al dueño.» medía 534 px en un solo renglón.
+- **Qué se hizo:** la insignia lleva `clase="frase-larga"` (baja de línea), como la de comercios. Prueba en `RegalosPorZona.test.tsx`.
+- **Regla:** toda insignia que diga una frase lleva `frase-larga`.
