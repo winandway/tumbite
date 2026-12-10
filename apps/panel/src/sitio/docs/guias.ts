@@ -3,6 +3,7 @@ import type { NombreIcono } from '../Icono';
 import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
+import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
 import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
@@ -12612,6 +12613,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
   const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
   const camionetaConductor = CAMIONETA_PUBLICADA ? [cam.conductor] : [];
+  // C-ANUNCIO-FLOTA-PESADA: registrar el camión para mudanzas y fletes (el anuncio y su botón).
+  const anuncioFlota = ANUNCIO_FLOTA_PUBLICADA
+    ? [idioma === 'es' ? GUIA_ANUNCIO_FLOTA.es : GUIA_ANUNCIO_FLOTA.en]
+    : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -12655,6 +12660,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.conductor,
           ...carro.conductor,
           ...camionetaConductor,
+          ...anuncioFlota,
           ...destinoConductor,
           ...mapaSinSenal,
           ...tarifaConductor,

@@ -2164,6 +2164,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/drive-register-truck",
+  "titulo": "Registrar tu camión para mudanzas y fletes",
+  "resumen": "Registra ya tu camión o tu pick-up de carga en Divoox Driver para hacer mudanzas y fletes.",
+  "preguntas": [
+   "¿Cómo registro mi camión en Divoox?",
+   "¿Cómo pido un camión para una mudanza?",
+   "¿Puedo registrar una pick-up de carga?",
+   "¿Cómo cierro el aviso del camión?"
+  ],
+  "pasos": [
+   "Toca «Registrar mi camión» en el aviso, o en Divoox Driver entra a «Cuenta» y a tu vehículo para registrar uno nuevo.",
+   "Revisa el tipo: camión de mudanza ya viene elegido; cámbialo si el tuyo es otro.",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Sube los papeles y las fotos, y envíalos a revisión."
+  ],
+  "cuerpo": "Divoox Carga hace mudanzas y fletes con precio fijo en las ciudades donde está activa; allí el aviso dice además que ya puedes pedir camiones. Los pedidos los reciben los conductores con pick-up, van o camión registrados y aprobados. Al abrir Divoox Driver, la app Divoox o la web ves el aviso «¿Tienes un camión o una camioneta de carga?» una vez al día. Se cierra con un toque. Su botón «Registrar mi camión» abre el registro del vehículo con el camión de mudanza ya elegido. Si el tuyo es otro, eliges pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas o camión cerrado. Escribes la marca, el modelo, el año, el color y la placa, y subes los papeles y las fotos. Nuestro equipo los revisa y tu vehículo queda listo para recibir pedidos de Carga."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/drive-destination-changed",
   "titulo": "Cuando el pasajero cambia el destino",
   "resumen": "Si el pasajero cambia el destino, te llega un aviso y la pantalla del viaje te muestra el destino nuevo y el precio nuevo. El mapa y «Navegar» ya van al destino nuevo.",
@@ -5266,6 +5285,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Upload the documents and photos, and send them for review."
   ],
   "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. Where Cargo and moving is open, you turn it on in your services: you get requests for your size and, if you want, for smaller vehicles too. Each request shows the vehicle asked for and how many helpers go along. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-register-truck",
+  "titulo": "Register your truck for moves and freight",
+  "resumen": "Register your truck or cargo pickup in Divoox Driver today for moves and freight.",
+  "preguntas": [
+   "How do I register my truck with Divoox?",
+   "How do I request a truck for a move?",
+   "Can I register a cargo pickup?",
+   "How do I close the truck notice?"
+  ],
+  "pasos": [
+   "Tap “Register my truck” on the notice, or in Divoox Driver open “Account” and your vehicle to register a new one.",
+   "Check the type: Moving truck comes selected; change it if yours is different.",
+   "Enter the make, model, year, color, and license plate.",
+   "Upload the documents and photos, and send them for review."
+  ],
+  "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, the Divoox app, or the website, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
  },
  {
   "idioma": "en",
