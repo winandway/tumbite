@@ -10449,6 +10449,14 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/fase3.test.ts` (C-VIAJE-PASOS-REALES, tres pruebas «Empezar…»), en ROJO comprobado al volver a meter `iniciar` en la condición de la recogida.
 - **Qué NO tocar.** No volver a exigir la recogida en «Iniciar» cuando el pasajero dio su código. No quitar la alerta: es lo que deja revisar un inicio raro. No aflojar «Llegué» ni «No se presentó».
 
+## C-PIN-MATA-MAPA · con el PIN correcto del pasajero, el viaje empieza aunque el conductor esté lejos del punto del mapa (8 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver y Divoox
+
+- **Qué pasó.** Un estudiante pidió una moto desde su salón en una universidad. Al motorizado no lo dejan entrar a universidades ni residencias, y la app le exigía estar en el punto para «Llegué» e «Iniciar»: tuvo que entrar hasta el salón.
+- **Causa real.** «Iniciar» solo salía de «Llegué», y «Llegué» exige 200–300 m del punto. En ciudades sin código el pasajero ni siquiera veía su PIN.
+- **Qué se hizo.** `apps/servidor/src/rutas/viajes.ts`: el PIN se comprueba ANTES de mirar el mapa; con el PIN correcto el viaje empieza a cualquier distancia y desde «asignado» (marca la llegada por dentro). Sin PIN lejos responde 409 con código `PIN_PARA_INICIAR`; PIN errado sigue bloqueado y cuenta el intento (5). `apps/servidor/src/rutas/pinMataMapa.ts`: tabla `inicios_viaje` (punto real, distancia, con PIN), precio desde el punto real a más de 1 km que el pasajero acepta (`/viajes/:id/recogida-real`), y «Estoy afuera / Voy a la entrada» (`/viajes/:id/aviso-conductor`, chat + aviso de la app). El pasajero ve su PIN siempre en viajes de pasajeros. Driver: «¿Ya estás con el pasajero? Empieza con su PIN». Ficha: `docs/investigaciones-rea/2026-12-08-pin-mata-mapa.md`.
+- **Cómo comprobar.** `apps/servidor/src/rutas/pinMataMapa.test.ts` (en ROJO comprobado con el `viajes.ts` anterior), Driver y cliente `src/viajes/pinMataMapa.test.ts`, candado visual «El PIN mata el mapa».
+- **Qué NO tocar.** No volver a exigir el punto del mapa cuando el PIN es correcto. No aflojar el PIN errado ni el tope de intentos. No cambiar el precio por debajo de 1 km. No quitar «No se presentó» del punto (ahí no hay PIN). No mandar «Estoy afuera» por SMS.
+
 ## C-CIUDADES-MUNICIPIOS · catálogo de ciudades con penetración por municipio, carga por JSON y filtro de Verificaciones (8 dic 2026, orden de Richard) — Venezuela · servidor y panel
 
 - **Qué se pidió.** Saber cuánta gente de cada ciudad y municipio ya está en Divoox (clientes, conductores y comercios), contra sus habitantes estimados, y cargar estados nuevos (Carabobo) sin tocar código. El Gerente de Zona ve lo mismo, solo de sus zonas.
@@ -10486,6 +10494,19 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Piezas.** `scripts/marca/qrApps.mjs` (dibujo), `generar-qr-apps.mjs` (deja los archivos en `.marca-kit/`, el .zip y las entradas de `centroMarcaArchivos.json`), `comprobar-qr-apps.mjs` (lectura), `subir-centro-marca.mjs <sitio|todos> divoox-qr-` (al almacén; se sirven en `/media/marca/`). `generar-centro-marca.mjs` también los arma al rehacer el kit entero. Sección «Códigos QR de las apps» en `CentroMarca.tsx`.
 - **Cómo comprobar.** `node scripts/marca/comprobar-qr-apps.mjs .marca-kit`: ZXing y jsQR deben dar el enlace exacto en 80 de 80 lecturas (SVG, PNG, transparente sobre camiseta clara y oscura, y simulados impresos a 5 cm con tinta corrida, pocos píxeles y JPEG). ROJO comprobado cambiando los archivos de una app por los de otra (20 fallas, sale con error). En la página: `CentroMarca.test.tsx` (C-QR-APPS), en ROJO comprobado escondiendo la sección.
 - **Qué NO tocar.** No agrandar el isotipo del centro sin volver a correr la comprobación (tapa ~5 % del QR; el nivel H aguanta hasta 30 %, pero la simulación a 5 cm es la que manda). No poner rojo en los módulos ni en los ojos de la versión oscura. Nada de QR en el paquete del sitio, ni las vistas previas (C-PAQUETE-DIETA, tope 47 MB): la página muestra el SVG claro del almacén. Si cambia el paquete de una app, se regeneran y se vuelven a imprimir.
+
+## C-LLEGUE-LEJOS · «Llegué» se acepta aunque el GPS diga que el conductor está lejos; con «Llegué» lejos y sin PIN, el cobro va a revisión (9 dic 2026, orden de Richard por Gerencia) — todos los países · servidor y Divoox
+
+- **Qué se rompió:** a Richard le pasó en un carro. El GPS del pasajero lo ponía a unos 500 m metido en un monte; el conductor estaba a su lado y la app respondía «No has llegado al punto». No había cómo marcar la llegada.
+- **Qué se hizo (como Uber y DiDi):**
+  - En un viaje de pasajeros, «Llegué» se acepta a cualquier distancia. Queda en `llegadas_viaje` dónde lo tocó y a qué distancia; a más de 300 m (o sin ubicación reciente) se marca `lejos = 1` y va la alerta `llegue_fuera_recogida` al equipo.
+  - Al pasajero le llega el aviso con su campanita propia: «Tu conductor ya llegó. Desde ahora corre el tiempo de espera; si tardas, se cobra la espera».
+  - Los dos ven la cuenta regresiva de la espera gratis: Driver ya la tenía; el pasajero la recibe en `espera` del viaje (tarjeta `viaje-espera`).
+  - Candado contra el fraude: con «Llegué» lejos y un viaje que NO empezó con el PIN, ni «no se presentó» ni la cancelación del pasajero cobran solos: el monto queda en `llegadas_viaje.cargo_estado = 'revision'` con la alerta `cargo_en_revision`, y la tarjeta se suelta sin cobrar. La espera de la recogida tampoco se suma a la cuenta final. Con el PIN correcto todo sigue normal.
+  - «No se presentó» sigue exigiendo estar en el punto (C-NO-SHOW-EN-EL-PUNTO).
+- **Pruebas:** `apps/servidor/src/rutas/pinMataMapa.test.ts` (bloque C-LLEGUE-LEJOS, comprobado en ROJO apagando `llegadaLejosSinPin`), `fase3.test.ts` («Llegué» lejos se acepta y queda guardado), `avisosViaje.test.ts` y `apps/cliente/src/viajes/pinMataMapa.test.ts`.
+- **Cómo comprobar:** «Llegué» a 600 m responde 200; `SELECT * FROM llegadas_viaje WHERE operacion_id = ?` muestra `lejos = 1`; un «no se presentó» después no crea fila en `deudas_pasajero`.
+- **Qué NO tocar:** no volver a exigir el punto para «Llegué» en viajes de pasajeros; no cobrar solo un cargo con «Llegué» lejos y sin PIN. La app Driver de la tienda ya funciona con este cambio del servidor.
 
 ## C-AVISO-ANTES-DE-DESCONECTAR y C-HISTORIAL-DESCONEXIONES · Sin señal, primero «¿Sigues conectado?»; cada desconexión con su motivo (9 dic 2026, emergencia de Guayana) — todos los países
 

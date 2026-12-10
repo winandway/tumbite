@@ -770,20 +770,46 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     return { m, c, op, paso, respuesta };
   }
 
-  it('«Llegué» exige estar cerca del punto de recogida con la ubicación reciente', async () => {
-    const { m, c, paso } = await asignado();
-    await q(m, 'UPDATE repartidores SET lat = 25.9, lng = -80.3 WHERE usuario_id = ?', c.id);
-    expect(await paso('llegue')).toBe(409);
+  // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): antes «Llegué» lejos respondía 409 («No has
+  // llegado al punto») y el conductor que ya estaba con el pasajero quedaba trabado. Ahora se acepta
+  // y queda guardado dónde lo tocó, con su alerta para el equipo.
+  it('«Llegué» se acepta lejos del punto y queda guardado como lejos, con su alerta', async () => {
+    const { m, c, op, paso } = await asignado();
     await q(
       m,
-      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now', '-10 minutes') WHERE usuario_id = ?",
+      "UPDATE repartidores SET lat = 25.9, lng = -80.3, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      c.id,
+    );
+    expect(await paso('llegue')).toBe(200);
+    const fila = await m.DB.prepare(
+      'SELECT lejos, distancia_m FROM llegadas_viaje WHERE operacion_id = ?',
+    )
+      .bind(op)
+      .first<{ lejos: number; distancia_m: number }>();
+    expect(fila?.lejos).toBe(1);
+    expect(fila?.distancia_m).toBeGreaterThan(300);
+    const alerta = await m.DB.prepare(
+      "SELECT detalle FROM alertas_regalo WHERE tipo = 'llegue_fuera_recogida' AND operacion_id = ?",
+    )
+      .bind(op)
+      .first<{ detalle: string }>();
+    expect(alerta?.detalle).toContain('lejos de la recogida');
+  });
+
+  it('«Llegué» en el punto con la ubicación reciente no queda como lejos', async () => {
+    const { m, c, op, paso } = await asignado();
+    await q(
+      m,
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
       PUNTO.lat,
       PUNTO.lng,
       c.id,
     );
-    expect(await paso('llegue')).toBe(409);
-    await q(m, "UPDATE repartidores SET ubicacion_en = datetime('now') WHERE usuario_id = ?", c.id);
     expect(await paso('llegue')).toBe(200);
+    const fila = await m.DB.prepare('SELECT lejos FROM llegadas_viaje WHERE operacion_id = ?')
+      .bind(op)
+      .first<{ lejos: number }>();
+    expect(fila?.lejos).toBe(0);
   });
 
   // C-INICIO-FUERA-DEL-PUNTO (8 dic 2026, viaje de Guayana): el pasajero salió de la universidad a
@@ -824,7 +850,8 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     expect(await paso('llegue')).toBe(200);
     await mover(m, c.id, 25.9, -80.3);
     expect(await paso('iniciar')).toBe(409);
-    expect(JSON.stringify(respuesta())).toContain('where your rider is waiting');
+    // C-PIN-MATA-MAPA: en un viaje de pasajeros, el 409 le dice que pida el PIN.
+    expect(JSON.stringify(respuesta())).toContain('ask for their PIN to start');
     await mover(m, c.id, PUNTO.lat + 0.0054, PUNTO.lng); // unos 600 m
     expect(await paso('iniciar')).toBe(200);
     expect(await alertasInicio(m, op)).toHaveLength(1);
