@@ -25,6 +25,7 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
       '«Nunca se ha conectado» y «No se conecta desde hace más de tres días»: su cuenta está lista y no trabaja. No es un fallo del sistema: escríbele para saber si sigue y si algo se lo impide.',
       'El botón «WhatsApp» abre el chat con el mensaje ya escrito para su motivo, en el idioma de su país. El número completo se pide al tocar y esa vista queda registrada. El número del menú se pone rojo cuando alguno hace esperar a pasajeros ahora (ofertas sin respuesta o un viaje a medias).',
       'Cuando aparece alguien nuevo en la lista, al equipo de verificaciones le llega un correo y al Gerente de Zona de esa ciudad un aviso, una sola vez por conductor y por día. El Gerente ve lo mismo para su ciudad en su panel, con el botón de WhatsApp.',
+      'Abajo, «Desconexiones de las últimas 72 horas» (se abre al tocarla) dice quién se desconectó, cuándo, por qué, quién lo hizo (el servidor, el conductor o el equipo) y la versión de su app. Desde el 9 de diciembre, si un conductor conectado pasa 10 minutos sin mandar su ubicación, primero le llega el aviso «¿Sigues conectado?»; si en 10 minutos más no abre la app, se le desconecta. Las dos cosas quedan en esta lista. Si ves muchos «Sin ubicación» de la misma versión de la app, avisa: puede ser la app.',
     ],
     capturas: [
       cap(
@@ -38,6 +39,7 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
       '¿Por qué un conductor que puede trabajar no recibe viajes?',
       '¿Qué hago si a un conductor no le llegan las ofertas?',
       '¿Cómo cierro un viaje que quedó trabado?',
+      '¿Por qué se desconectó un conductor?',
     ],
     pasos: [
       'Abre Operación → «Cuentas trabadas».',
@@ -60,6 +62,7 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
       '“Has never gone online” and “Hasn’t gone online in more than 3 days”: the account is ready and they aren’t working. It isn’t a system failure: message them to ask whether they’re still driving and if something stops them.',
       'The “WhatsApp” button opens the chat with the message already written for their reason, in their country’s language. The full number is fetched when you tap, and that view is logged. The menu number turns red when someone is making riders wait right now (unanswered requests or a stuck trip).',
       'When someone new shows up on the list, the verifications team gets an email and that city’s Zone Manager gets a notice, once per driver per day. The Zone Manager sees the same for their city in their panel, with the WhatsApp button.',
+      'Below, “Disconnections in the last 72 hours” (tap to open) shows who went offline, when, why, who did it (the server, the driver or the team) and their app version. Since December 9, if an online driver goes 10 minutes without sending their location, they first get a “Still online?” message; if they don’t open the app within 10 more minutes, they’re taken offline. Both show up on this list. If you see many “No location” entries from the same app version, report it: it may be the app.',
     ],
     capturas: [
       cap(
@@ -73,6 +76,7 @@ export const cuentasTrabadas: Record<IdiomaAyuda, GuiaAyuda> = {
       'Why isn’t a driver who can work getting trips?',
       'What do I do if a driver isn’t getting requests?',
       'How do I close a stuck trip?',
+      'Why did a driver go offline?',
     ],
     pasos: [
       'Open Operations → “Stuck accounts.”',

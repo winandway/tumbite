@@ -1385,6 +1385,144 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
   });
 });
 
+/**
+ * C-PIN-MATA-MAPA (8 dic 2026, orden de Richard): con el PIN del pasajero el conductor empieza aunque
+ * no lo dejen entrar hasta el punto del mapa (universidades, residencias, conjuntos). El pasajero ve
+ * su PIN con «Voy a la entrada» y «Estoy afuera», y el precio desde el punto real si empieza a más de
+ * 1 km; Driver pide el PIN en vez de bloquear. Datos neutros (sin ciudades). Estas mismas capturas son
+ * las de la guía de Docs (scripts/docs/capturas-pin-mata-mapa.mjs). El servidor lo cuida
+ * pinMataMapa.test.ts.
+ */
+const PIN_ENTRADA = '4821';
+function viajeConPin(recogidaReal: object | null = null) {
+  return {
+    ...viajeEjemplo(),
+    servicio: 'moto',
+    categoria: 'estandar',
+    estado: 'asignado',
+    pin: PIN_ENTRADA,
+    pinRequerido: true,
+    recogidaReal,
+    origen: {
+      direccion: lugar('Universidad Ejemplo, salón 12', 'Sample University, room 12'),
+      lat: 25.7617,
+      lng: -80.1918,
+    },
+    conductor: {
+      ...viajeEjemplo().conductor,
+      vehiculo: {
+        tipo: 'moto',
+        marca: 'Yamaha',
+        modelo: 'NMAX',
+        color: lugar('Negro', 'Black'),
+        placa: 'EJM0002',
+      },
+      llegadaMin: 2,
+    },
+  };
+}
+
+test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () => {
+  test('cliente-pin-entrada', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    let recogida: object | null = null;
+    await page.route('**/datos/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
+        return r.fulfill({
+          json: { viaje: viajeConPin(recogida), deudaPendiente: null, alerta: null },
+        });
+      if (u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}/aviso-conductor`))
+        return r.fulfill({ json: { ok: true } });
+      return r.continue();
+    });
+    await page.goto('/app/ride?servicio=moto');
+    const codigo = page.getByTestId('viaje-codigo');
+    await expect(codigo).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId('viaje-estoy-afuera').click();
+    await expect(page.getByTestId('viaje-aviso-enviado')).toBeVisible({ timeout: 30_000 });
+    const tarjeta = codigo.locator('xpath=..');
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('cliente-pin-entrada.png', { mask: tapar(page) });
+    // Lejos del punto (más de 1 km): el precio desde aquí, antes de empezar.
+    recogida = { totalActual: 1450, totalNuevo: 1690, distanciaM: 1400 };
+    await page.reload();
+    const real = page.getByTestId('viaje-recogida-real');
+    await expect(real).toBeVisible({ timeout: 45_000 });
+    await real.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(real.locator('xpath=..')).toHaveScreenshot('cliente-recogida-real.png', {
+      mask: tapar(page),
+    });
+  });
+
+  test('driver-pin-lejos', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    const v = viajeConPin();
+    await page.route('**/datos/conductor/operaciones/actual', (r) =>
+      r.fulfill({
+        json: {
+          operacion: {
+            id: VIAJE_EJEMPLO,
+            servicio_id: 'moto',
+            version: 2,
+            estado: 'asignado',
+            origen_direccion: v.origen.direccion,
+            destino_direccion: v.destino.direccion,
+            origen_lat: v.origen.lat,
+            origen_lng: v.origen.lng,
+            destino_lat: v.destino.lat,
+            destino_lng: v.destino.lng,
+            pasajeros: 1,
+            metodo_pago: 'efectivo',
+            intentos_pin: 0,
+            pin_requerido: 1,
+            llego_en: null,
+            segundos_esperando: null,
+            espera_gratis_s: 300,
+            intentos_pin_quedan: 5,
+            total: 1450,
+            moneda: 'USD',
+            pasajero: lugar('Ana', 'Emma'),
+            cobrar_en_mano: 1450,
+            regalo_divoox: 0,
+            saldo_divoox: 0,
+            tarifa_servicio: 0,
+            comision_divoox: 0,
+            referencia: null,
+            en_mano: null,
+            partes: null,
+            efectivo_confirmado: null,
+            precio_zona: 0,
+            paradas: [],
+            espera_parada_gratis_s: 120,
+            menor_nombre: null,
+            viaje_fijo: 0,
+            mensajesSinLeer: 1,
+            ultimoMensaje: null,
+            destino_cambiado: null,
+          },
+        },
+      }),
+    );
+    await page.goto('/driver');
+    const boton = page.getByTestId('viaje-empezar-con-pin');
+    await expect(boton).toBeVisible({ timeout: 45_000 });
+    await boton.click();
+    const caja = page.getByTestId('codigo-a-la-vista');
+    await expect(caja).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('viaje-pin').fill(PIN_ENTRADA);
+    await page.getByTestId('viaje-casco-pin').click();
+    await expect(page.getByTestId('viaje-iniciar-pin')).toBeVisible({ timeout: 30_000 });
+    await caja.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(page).toHaveScreenshot('driver-pin-lejos.png', { mask: tapar(page) });
+  });
+});
+
 test('C-ESPERA-CON-TOPE · un marco que nunca calla la red no cuelga la captura', async ({
   page,
 }) => {

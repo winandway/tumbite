@@ -93,7 +93,7 @@ describe('Mover el punto de recogida (C-MOVER-RECOGIDA)', { timeout: 30_000 }, (
     expect(CAMBIOS_RECOGIDA_MAXIMOS).toBe(1);
   });
 
-  it('el caso de la UNEG: el pasajero mueve el pin 450 m, el conductor lo ve y «Llegué» vale en el punto nuevo', async () => {
+  it('el caso de la UNEG: el pasajero mueve el pin 450 m, el conductor lo ve y «Llegué» se mide contra el punto nuevo', async () => {
     const e = await ciudad(true);
     const c = e.c!;
     expect(await c.paso(e.id, 'aceptar')).toBe(200);
@@ -146,7 +146,8 @@ describe('Mover el punto de recogida (C-MOVER-RECOGIDA)', { timeout: 30_000 }, (
     const despues = await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token);
     expect(despues.datos.viaje.recogida.movible).toBe(false);
 
-    // «Llegué» en el pin VIEJO ya no vale: el conductor tiene que ir al nuevo.
+    // «Llegué» desde el pin VIEJO se acepta (C-LLEGUE-LEJOS), pero la distancia se mide hasta el
+    // punto NUEVO: queda marcado como lejos.
     await e.m.DB.prepare(
       "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
     )
@@ -161,9 +162,14 @@ describe('Mover el punto de recogida (C-MOVER-RECOGIDA)', { timeout: 30_000 }, (
       },
       body: '{}',
     });
-    expect(viejo.status).toBe(409);
-    // En el punto nuevo, sí (el ayudante lleva al conductor al punto del viaje).
-    expect(await c.paso(e.id, 'llegue')).toBe(200);
+    expect(viejo.status).toBe(200);
+    const llegada = await e.m.DB.prepare(
+      'SELECT lejos, distancia_m FROM llegadas_viaje WHERE operacion_id = ?',
+    )
+      .bind(e.id)
+      .first<{ lejos: number; distancia_m: number }>();
+    expect(llegada?.lejos).toBe(1);
+    expect(llegada?.distancia_m).toBeGreaterThan(400);
 
     // Con «Llegué», el pin queda fijo.
     const fija = await e.mover(ORIGEN);

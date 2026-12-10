@@ -78,7 +78,7 @@ const T = {
   es: {
     titulo: 'Gerentes de Zona',
     ayuda:
-      'Cada Gerente de Zona tiene su propio código para sumar gente a su equipo, y una zona puede tener varios. Para nombrar a alguien, abre su ficha en Verificaciones o en Repartidores y toca «Hacer Gerente de Zona».',
+      'Cada Gerente de Zona tiene su propio código para sumar gente a su equipo, y una zona puede tener varios. Para nombrar a alguien, abre su ficha en Verificaciones, en Repartidores o en Clientes y toca «Hacer Gerente de Zona».',
     cargando: 'Cargando…',
     vacio: 'Todavía no hay Gerentes de Zona. Nómbralos desde la ficha de la persona.',
     porcentajes: 'Porcentajes',
@@ -169,7 +169,7 @@ const T = {
   en: {
     titulo: 'Zone Managers',
     ayuda:
-      'Each Zone Manager has their own code to add people to their team, and a zone can have several. To appoint someone, open their file in Verifications or Drivers and tap “Make Zone Manager.”',
+      'Each Zone Manager has their own code to add people to their team, and a zone can have several. To appoint someone, open their file in Verifications, Drivers or Customers and tap “Make Zone Manager.”',
     cargando: 'Loading…',
     vacio: 'There are no Zone Managers yet. Appoint them from the person’s file.',
     porcentajes: 'Percentages',

@@ -13,6 +13,7 @@ import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServic
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
 import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
+import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
@@ -12613,6 +12614,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const mr = idioma === 'es' ? GUIAS_MOVER_RECOGIDA.es : GUIAS_MOVER_RECOGIDA.en;
   const recogidaPasajero = MOVER_RECOGIDA_PUBLICADA ? [mr.pasajero] : [];
   const recogidaConductor = MOVER_RECOGIDA_PUBLICADA ? [mr.conductor] : [];
+  // C-PIN-MATA-MAPA: con el PIN del pasajero, el mapa no bloquea el inicio.
+  const pm = idioma === 'es' ? GUIAS_PIN_MATA_MAPA.es : GUIAS_PIN_MATA_MAPA.en;
+  const pinPasajero = PIN_MATA_MAPA_PUBLICADA ? [pm.pasajero] : [];
+  const pinConductor = PIN_MATA_MAPA_PUBLICADA ? [pm.conductor] : [];
   // C-CAMIONETA: pedir una Camioneta (pasajero) y registrar camioneta, van o camión (conductor).
   const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
   const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
@@ -12637,6 +12642,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...destinoPasajero,
           ...recogidaPasajero,
+          ...pinPasajero,
           ...paraOtraPersona,
           espera,
           avisosViaje,
@@ -12663,6 +12669,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...camionetaConductor,
           ...destinoConductor,
           ...recogidaConductor,
+          ...pinConductor,
           ...mapaSinSenal,
           ...tarifaConductor,
           ...fijosConductor,

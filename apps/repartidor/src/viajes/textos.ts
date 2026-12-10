@@ -164,6 +164,11 @@ export const TEXTOS_VIAJE = {
       codigo: 'Código del pasajero',
       codigoAyuda: 'Pídele a tu pasajero el código de 4 dígitos que ve en su app.',
       intentos: 'intentos',
+      // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto, el PIN del pasajero basta para empezar.
+      pinLejosTitulo: '¿Ya estás con el pasajero? Pídele su PIN',
+      pinLejosAyuda:
+        'Si no te dejan entrar (universidad, residencia o conjunto), espera en la entrada. Con su PIN empiezas desde donde están.',
+      pinLejosBoton: '¿Ya estás con el pasajero? Empieza con su PIN',
       // C-CODIGO-A-LA-VISTA (24 nov 2026).
       avisoCodigo: 'Pídele el código al pasajero',
       avisoCodigoEntrega: 'Pídele el código de entrega',
@@ -407,6 +412,11 @@ export const TEXTOS_VIAJE = {
       codigo: 'Rider’s code',
       codigoAyuda: 'Ask your rider for the 4-digit code shown in their app.',
       intentos: 'attempts left',
+      // C-PIN-MATA-MAPA (8 dic 2026).
+      pinLejosTitulo: 'Already with your rider? Ask for their PIN',
+      pinLejosAyuda:
+        'If you can’t get in (campus, dorm or gated community), wait at the entrance. With their PIN you start from where you are.',
+      pinLejosBoton: 'Already with your rider? Start with their PIN',
       // C-CODIGO-A-LA-VISTA (24 nov 2026).
       avisoCodigo: 'Ask your rider for their code',
       avisoCodigoEntrega: 'Ask for the delivery code',

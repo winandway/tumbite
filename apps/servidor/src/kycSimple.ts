@@ -6,6 +6,7 @@ import {
   esperadoDeFoto,
   lecturaGuardadaConFecha,
 } from './verificacionIa';
+import { agrupador } from './agrupador';
 import { cruceDePlacas } from './placaCruzada';
 import {
   type PasoVerificacion,
@@ -716,12 +717,11 @@ export async function lucesDeVarios(
       .all<{ id: string; vence_en: string | null }>();
     for (const x of results) if (x.vence_en) vence.set(x.id, x.vence_en);
   }
-  // De a diez, para no abrir cincuenta lecturas a la vez.
-  for (let i = 0; i < lista.length; i += 10) {
-    const lote = lista.slice(i, i + 10);
-    const barras = await Promise.all(lote.map((id) => barraActivacion(db, id, env)));
-    lote.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!, vence.get(id) ?? null)));
-  }
+  // C-EQUIPO-SIN-N-MAS-1: todas a la vez sobre una base que junta cada paso de las barras en una tanda
+  // (antes, de a diez, con unas trece lecturas sueltas por persona).
+  const juntas = agrupador(db);
+  const barras = await Promise.all(lista.map((id) => barraActivacion(juntas, id, env)));
+  lista.forEach((id, j) => r.set(id, luzDeBarra(barras.at(j)!, vence.get(id) ?? null)));
   return Object.fromEntries(r);
 }
 
