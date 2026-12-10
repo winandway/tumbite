@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-10 01:30",
+  "actualizado": "2026-12-10 03:39",
   "version": "fe71f3f",
   "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
   "proximo": [
@@ -35,6 +35,15 @@
     }
   ],
   "esperando": [
+    {
+      "id": "bono-quitar-corte",
+      "numero": 45,
+      "prioridad": "alta",
+      "titulo": "Quitar la fecha de corte de la bienvenida de clientes",
+      "para": "Solo el dueño puede hacerlo. Recarga el panel de operaciones y entra a Configuración, luego «Regalos automáticos de Saldo Divoox», luego «Corte de la bienvenida de clientes». En «Motivo del cambio» escribe: orden de Richard 9 dic. Toca «Quitar la fecha» en la primera fila. No toques la segunda (el vencimiento del saldo).",
+      "destraba": "Que los clientes nuevos vuelvan a recibir el saldo de bienvenida, dentro del cupo de cada ciudad. Hasta entonces no lo reciben.",
+      "hecho": false
+    },
     {
       "id": "recargar-sms-masivo",
       "numero": 44,
@@ -586,6 +595,11 @@
       "fecha": "2026-12-10",
       "titulo": "Los conductores ya no se desconectan solos sin aviso",
       "texto": "Todos los países. Antes, con la pantalla apagada o sin señal, el sistema desconectaba al conductor a los cinco minutos, sin avisar y sin dejar registro del motivo. Ahora, a los diez minutos sin señal le pregunta «¿Sigues conectado?» y solo lo desconecta si pasan otros diez minutos sin respuesta. Cada desconexión queda anotada con su motivo, quién la hizo y la versión de la app. El superadmin lo ve en «Cuentas trabadas» y el Gerente de Zona en «Mi equipo», solo su ciudad. Está en vivo; no hace falta actualizar la app."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "La pantalla del equipo del Gerente ya no sobrecarga el sistema, y el corte del bono se cambia desde el panel",
+      "texto": "En vivo. La vista del equipo se arma en pocas lecturas y se guarda un minuto, así que abrirla ya no frena al resto. La bienvenida de clientes se corta exacto en el cupo de cada ciudad y se apaga sola. El dueño cambia la fecha de corte desde Configuración, con su motivo anotado. Venezuela hoy; el arreglo vale para todos los países."
     },
     {
       "fecha": "2026-12-09",
@@ -1692,5 +1706,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 45
+  "siguienteProgreso": 46
 }
