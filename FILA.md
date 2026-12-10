@@ -12,6 +12,12 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Bienvenida con el grupo de la zona (9 dic 2026, orden de Richard) — todos los países · rama `fase-bienvenida-grupo-zona`
+
+- [ ] [para: tiendas-lanzamientos] C-BIENVENIDA-GRUPO-ZONA en Driver y en la app Divoox: va en la próxima compilación de cada una, cuando Google apruebe la que está en revisión (C-PLAY-NO-CANCELAR). La web ya la tiene al publicar.
+- [ ] Cargar el enlace del grupo de WhatsApp en Valencia, Maracay y El Vigía (lo hace el Gerente de Zona en su panel o el superadmin en la ficha de la zona): sin enlace la bienvenida no sale.
+- [ ] C-PAQUETE-DIETA: el tope subió a 47,5 MB. Adelgazar quitando las capturas repetidas byte por byte en `apps/panel/public` (unos 0,8 MB: varias `docs/*` iguales entre sí y `docs/flex-*` = `flex/*`), apuntando las guías a una sola copia, y volver a bajar el tope.
+
 ## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
 
 - [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.

@@ -19,7 +19,10 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // adelgazar: 26 capturas de public/flex son copias exactas de public/docs/flex-* (1,06 MB).
 // 7 dic 2026: hecho (C-PAQUETE-DIETA en Flex.tsx, FLEX_EN_DOCS); con las capturas del panel del Gerente
 // quedó en 46,5 MB.
-const TOPE_PUBLICO_MB = 47;
+// 9 dic 2026 (C-BIENVENIDA-GRUPO-ZONA): 47,2 MB con las capturas de la bienvenida del grupo de la zona
+// (ocho de celular, ~35 KB cada una, ya comprimidas). Sube a 47,5 y queda en FILA.md adelgazar: hay
+// 0,8 MB de capturas repetidas byte por byte en public (docs/* iguales entre sí y docs/flex-* = flex/*).
+const TOPE_PUBLICO_MB = 47.5;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

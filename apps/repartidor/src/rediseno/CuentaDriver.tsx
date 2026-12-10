@@ -1,4 +1,4 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import {
   AnchoDriver,
@@ -10,6 +10,7 @@ import {
   SelectorIdioma,
   TEXTOS_GRUPO_ZONA,
   TarjetaRegalo,
+  abrirGrupoZona,
   Text,
   useGrupoZona,
   useRegaloCuenta,
@@ -156,7 +157,7 @@ export function CuentaDriver({
               colorIcono="#25D366"
               titulo={tz.fila}
               detalle={tz.filaDetalle(grupoZona.datos.zona.ciudad)}
-              alTocar={() => void Linking.openURL(grupoZona.datos?.grupoUrl ?? '')}
+              alTocar={() => abrirGrupoZona(grupoZona.datos?.grupoUrl ?? '')}
               testID="ir-grupo-zona"
             />
           </ListaDriver>

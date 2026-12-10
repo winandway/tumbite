@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, normalizarGrupoWhatsapp } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  type Idioma,
+  almacenNavegador,
+  enIdioma,
+  normalizarGrupoWhatsapp,
+  useBorrador,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
 
@@ -60,7 +67,14 @@ type Respuesta = {
 export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [texto, setTexto] = useState('');
+  // C-BORRADOR-TODOS: el enlace pegado no se pierde si la página se cierra antes de guardar.
+  const b = useBorrador({
+    formulario: `grupo-zona-${zonaId}`,
+    inicial: { enlace: '' },
+    almacen: almacenNavegador,
+  });
+  const texto = b.valores.enlace;
+  const setTexto = (x: string) => b.cambiar('enlace', x);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
 
@@ -90,7 +104,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
         grupoUrl: url,
       });
       setDatos(r);
-      setTexto('');
+      void b.limpiar();
       setAviso(url ? t.guardado : t.quitado);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));

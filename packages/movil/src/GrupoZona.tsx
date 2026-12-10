@@ -53,6 +53,11 @@ function pedirGrupo(api: Api, llave: string) {
 }
 
 /** El grupo de la zona de la cuenta abierta (o null) y cómo marcar la bienvenida como vista. */
+/** Abre el grupo de WhatsApp de la zona (la única salida de la app que usa esta pieza). */
+export function abrirGrupoZona(url: string) {
+  if (url) void Linking.openURL(url);
+}
+
 export function useGrupoZona() {
   const { api, usuario } = useSesion();
   const lugar = useLugarCuenta();
@@ -138,7 +143,7 @@ export function BienvenidaGrupoZona({
           </View>
           <Text
             accessibilityRole="header"
-            style={{ fontWeight: '800', fontSize: 21, color: '#101010' }}
+            style={{ fontWeight: '700', fontSize: 21, color: '#101010' }}
           >
             {t.titulo(ciudad)}
           </Text>
