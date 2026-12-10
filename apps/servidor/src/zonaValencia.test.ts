@@ -365,14 +365,21 @@ describe('C-ZONA-VALENCIA: el Gerente oficial', () => {
         .bind(Z)
         .first(),
     ).toEqual({ responsable_nombre: 'José Martínez', responsable_telefono: CELULAR_GERENTE });
-    // Los cupos de campaña y el regalo de los negocios quedan encendidos.
+    // C-REGALOS-TOPE-ZONA: los cupos de campaña y el regalo de los negocios quedan APAGADOS, esperando
+    // la firma del dueño, y la campana del superadmin lo avisa una sola vez.
     expect(
       await n('SELECT COUNT(*) AS n FROM campana_cupos WHERE zona_id = ? AND encendido = 1', Z),
-    ).toBe(3);
+    ).toBe(0);
     expect(
       await n(
         'SELECT COUNT(*) AS n FROM regalo_comercio_nuevo WHERE zona_id = ? AND activo = 1',
         Z,
+      ),
+    ).toBe(0);
+    expect(
+      await n(
+        "SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'regalo_firma' AND codigo = ?",
+        `activacion:${Z}`,
       ),
     ).toBe(1);
   });

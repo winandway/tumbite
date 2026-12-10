@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { anotarFirmaTope, exigirFirmaTope, programaDeCupo } from '../topeRegalosZona';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -37,6 +38,8 @@ cuposCampanaRutas.put('/admin/campana-cupos/:zona/:tipo', async (c) => {
       cupo: z.number().int().min(1).max(100_000),
       vigenciaDias: z.number().int().min(1).max(365).default(30),
       encendido: z.boolean(),
+      // C-REGALOS-TOPE-ZONA: el motivo del dueño cuando el cambio pide su firma.
+      motivo: z.string().trim().max(300).nullable().optional(),
     }),
   );
   // El tope por persona de un regalo de campaña: 20 USD.
@@ -46,5 +49,20 @@ cuposCampanaRutas.put('/admin/campana-cupos/:zona/:tipo', async (c) => {
       'monto',
       400,
     );
-  return c.json({ cupo: await guardarCupo(db, u.id, zona, tipo, d) });
+  const { motivo, ...datos } = d;
+  const firma = await exigirFirmaTope(c.env, db, u, {
+    programa: programaDeCupo(tipo),
+    zonaId: zona,
+    motivo,
+    despues: {
+      activo: d.encendido,
+      monto: d.monto,
+      presupuesto: d.monto * d.cupo,
+      diario: null,
+      moneda: 'USD',
+    },
+  });
+  const cupo = await guardarCupo(db, u.id, zona, tipo, datos);
+  await anotarFirmaTope(db, u.id, firma);
+  return c.json({ cupo });
 });

@@ -17,6 +17,8 @@ import { canarioBonoPendiente } from './canarioRegalos';
 async function escenario() {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  // C-REGALOS-TOPE-ZONA: encender un regalo lo firma solo el dueño, con su motivo.
+  await m.hacerDueno(admin.id);
   const pasajero = await m.cuenta('cliente', 'Pasajero de ejemplo');
   expect((await abrirCaracas({ m, admin, cliente: pasajero })).estado).toBe(201);
   const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
@@ -37,6 +39,7 @@ async function escenario() {
         presupuesto: 10_000,
         topeDiario: 10_000,
         vigenciaDias: 30,
+        motivo: 'Bienvenida de clientes en Caracas',
       })
     ).estado,
   ).toBe(200);
@@ -46,6 +49,7 @@ async function escenario() {
         monto: 500,
         presupuesto: 10_000,
         activo: true,
+        motivo: 'Bono de conductores nuevos en Caracas',
       })
     ).estado,
   ).toBe(200);

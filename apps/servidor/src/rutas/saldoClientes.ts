@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { anotarFirmaTope, exigirFirmaTope } from '../topeRegalosZona';
 import { z } from 'zod';
 import { MOTIVOS_CARGA_SALDO, MONEDA_SALDO_DIVOOX, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from '../env';
@@ -225,9 +226,26 @@ saldoClientes.put('/admin/saldo-regalos/reglas', async (c) => {
       topeDiario: z.number().int().min(1).nullable().optional(),
       cadaViajes: z.number().int().min(1).nullable().optional(),
       topePersonaMes: z.number().int().min(1).nullable().optional(),
+      // C-REGALOS-TOPE-ZONA: el motivo del dueño cuando el cambio pide su firma.
+      motivo: z.string().trim().max(300).nullable().optional(),
     }),
   );
-  return c.json({ regla: await guardarRegla(base(c), u.id, d) });
+  const db = base(c);
+  const firma = await exigirFirmaTope(c.env, db, u, {
+    programa: d.tipo === 'bienvenida' ? 'clientes_bienvenida' : 'clientes_fidelidad',
+    zonaId: d.zonaId,
+    motivo: d.motivo,
+    despues: {
+      activo: d.encendida,
+      monto: d.monto,
+      presupuesto: d.presupuesto,
+      diario: d.tipo === 'bienvenida' ? (d.topeDiario ?? null) : null,
+      moneda: 'USD',
+    },
+  });
+  const regla = await guardarRegla(db, u.id, d);
+  await anotarFirmaTope(db, u.id, firma);
+  return c.json({ regla });
 });
 
 // ───────────── C-CORTE-BONO-RUTA: el corte de la bienvenida y el vencimiento de su saldo ─────────────

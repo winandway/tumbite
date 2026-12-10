@@ -207,6 +207,15 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Ese comercio no es de tu equipo, no tiene su tienda en tu ciudad o pasaste tu tope del día.',
     'That business isn’t on your team, doesn’t have its store in your city, or you reached your daily limit.',
   ],
+  // C-REGALOS-TOPE-ZONA: encender o subir un regalo de zona lo firma solo el dueño, con su motivo.
+  [
+    'Encender o subir un regalo, o pasar de 100 USD por zona (25 USD al día), lo firma solo el dueño de Divoox. Pídeselo.',
+    'Turning on or raising a gift, or going over 100 USD per zone (25 USD a day), can only be signed by the Divoox owner. Ask them.',
+  ],
+  [
+    'Escribe el motivo de este regalo: queda en la auditoría con tu nombre.',
+    'Write the reason for this gift: it goes into the audit log with your name.',
+  ],
   [
     'Este cambio lo hace solo el dueño de Divoox. Pídeselo.',
     'Only the Divoox owner can make this change. Ask them.',

@@ -127,7 +127,7 @@ describe('C-SALDO-CONDUCTOR: regalo de arranque por ciudad, con presupuesto', ()
     const g = await e.m.llamar(
       'PUT',
       `/datos/admin/regalo-conductor-nuevo/${EL_VIGIA.id}`,
-      { monto: 500, presupuesto: 800, activo: true },
+      { motivo: 'Prueba firmada por el dueño', monto: 500, presupuesto: 800, activo: true },
       e.admin.token,
     );
     expect(g.estado).toBe(200);
@@ -164,7 +164,12 @@ describe('C-SALDO-CONDUCTOR: regalo de arranque por ciudad, con presupuesto', ()
         await e.m.llamar(
           'PUT',
           `/datos/admin/regalo-conductor-nuevo/${EL_VIGIA.id}`,
-          { monto: TOPES_SALDO.regaloNuevoMaximo + 1, presupuesto: 800, activo: true },
+          {
+            motivo: 'Prueba firmada por el dueño',
+            monto: TOPES_SALDO.regaloNuevoMaximo + 1,
+            presupuesto: 800,
+            activo: true,
+          },
           e.admin.token,
         )
       ).estado,
@@ -176,7 +181,7 @@ describe('C-SALDO-CONDUCTOR: regalo de arranque por ciudad, con presupuesto', ()
     await e.m.llamar(
       'PUT',
       `/datos/admin/regalo-conductor-nuevo/${EL_VIGIA.id}`,
-      { monto: 500, presupuesto: 800, activo: false },
+      { motivo: 'Prueba firmada por el dueño', monto: 500, presupuesto: 800, activo: false },
       e.admin.token,
     );
     const a = await conductor('Ana Prueba');
@@ -293,6 +298,7 @@ describe('C-REGALO-CONDUCTOR-TOPE-VENCE: tope del día, solo nuevos y vencimient
       'PUT',
       `/datos/admin/regalo-conductor-nuevo/${EL_VIGIA.id}`,
       {
+        motivo: 'Prueba firmada por el dueño',
         monto: 500,
         presupuesto: 30_000,
         activo: true,

@@ -447,6 +447,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/campana-cupos/:zona/:tipo': 'dinero.configurar',
   'GET /admin/regalo-comercio-nuevo': 'dinero.ver',
   'PUT /admin/regalo-comercio-nuevo/:zona': 'dinero.configurar',
+  // C-REGALOS-TOPE-ZONA: los programas de regalo encendidos por zona, con lo gastado (solo lee).
+  'GET /admin/regalos-zona': 'dinero.ver',
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo (fondo, topes y conciliación).
   'GET /admin/agentes': 'dinero.ver',
   'POST /admin/agentes': 'dinero.configurar',
@@ -1112,6 +1114,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/campana-cupos/:zona/:tipo': DINERO,
   'GET /admin/regalo-comercio-nuevo': DINERO,
   'PUT /admin/regalo-comercio-nuevo/:zona': DINERO,
+  'GET /admin/regalos-zona': DINERO,
   'GET /admin/agentes': DINERO,
   'POST /admin/agentes': DINERO,
   'GET /admin/agentes/:id': DINERO,

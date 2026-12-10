@@ -156,6 +156,7 @@ async function preparar() {
   };
   const regla = async (d: Record<string, unknown>) => {
     const r = await admin('PUT', '/datos/admin/saldo-regalos/reglas', {
+      motivo: 'Prueba firmada por el dueño',
       zonaId: EVG.id,
       vigenciaDias: 30,
       ...d,
@@ -788,6 +789,7 @@ describe('C-SALDO-BIENVENIDA: el regalo de bienvenida por ciudad', () => {
   it('la regla se valida: no se enciende sin presupuesto para un regalo, ni pasa el máximo del código', async () => {
     const p = await preparar();
     const mal = await p.admin('PUT', '/datos/admin/saldo-regalos/reglas', {
+      motivo: 'Prueba firmada por el dueño',
       tipo: 'bienvenida',
       zonaId: EVG.id,
       monto: 300,
@@ -798,6 +800,7 @@ describe('C-SALDO-BIENVENIDA: el regalo de bienvenida por ciudad', () => {
     });
     expect(mal.estado).toBe(422);
     const caro = await p.admin('PUT', '/datos/admin/saldo-regalos/reglas', {
+      motivo: 'Prueba firmada por el dueño',
       tipo: 'bienvenida',
       zonaId: EVG.id,
       monto: 1_000_000,
