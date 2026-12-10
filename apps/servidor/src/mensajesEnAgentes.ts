@@ -3,6 +3,65 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-GERENTE-OPERACIONES (8 dic 2026).
+  [
+    'Solo el Gerente de Zona maneja su equipo de operaciones.',
+    'Only the Zone Manager manages their operations team.',
+  ],
+  [
+    'Tu panel está bloqueado. Pídele a tu Gerente de Zona que lo reactive.',
+    'Your panel is locked. Ask your Zone Manager to reactivate it.',
+  ],
+  [
+    'Tu panel quedó bloqueado por varios PIN equivocados. Pídele a tu Gerente de Zona que lo reactive.',
+    'Your panel was locked after several wrong PINs. Ask your Zone Manager to reactivate it.',
+  ],
+  [
+    'Esa venta pasa tu tope de ventas del día. Habla con tu Gerente de Zona.',
+    'That sale goes over your daily sales limit. Talk to your Zone Manager.',
+  ],
+  [
+    'Ese pago pasa tu tope de pagos del día. Habla con tu Gerente de Zona.',
+    'That payment goes over your daily payment limit. Talk to your Zone Manager.',
+  ],
+  ['La parte va de 0 % a 50 %.', 'The share goes from 0% to 50%.'],
+  ['Ese tope diario está fuera de los límites.', 'That daily limit is out of range.'],
+  ['Escribe un celular válido.', 'Enter a valid mobile number.'],
+  [
+    'Ese celular ya entra a un panel de Gerente. Usa otro número.',
+    'That mobile number already signs in to a Manager panel. Use another number.',
+  ],
+  [
+    'Llegaste al máximo de Gerentes de Operaciones. Quita uno para agregar otro.',
+    'You’ve reached the maximum number of Operations Managers. Remove one to add another.',
+  ],
+  ['Ese Gerente de Operaciones no es de tu equipo.', 'That Operations Manager isn’t on your team.'],
+  ['Es más de lo que tiene en mano.', 'That’s more than they have on hand.'],
+  ['Escribe su nombre y apellido.', 'Enter their first and last name.'],
+  // C-OPERACIONES-PERFIL (8 dic 2026): «Mi perfil» del Gerente de Operaciones.
+  [
+    'Para vender saldo, carga tu pago móvil en «Mi perfil». Lo demás lo puedes seguir haciendo.',
+    'To sell balance, add your Pago Móvil details in “My profile.” Everything else still works.',
+  ],
+  [
+    '«Mi perfil» es del Gerente de Operaciones. Tus datos van en «Datos para mi equipo».',
+    '“My profile” is for Operations Managers. Your details go in “Details for my team.”',
+  ],
+  [
+    'Escribe tu horario, por ejemplo los días y las horas.',
+    'Enter your hours, for example the days and times.',
+  ],
+  ['En tu país no se cobra por pago móvil.', 'Pago Móvil isn’t used in your country.'],
+  ['Elige tu banco.', 'Choose your bank.'],
+  [
+    'Escribe la cédula con su letra, por ejemplo V-12345678.',
+    'Enter the ID with its letter, for example V-12345678.',
+  ],
+  ['En tu país no se pide el RIF.', 'A RIF isn’t required in your country.'],
+  ['Esa persona no es de tu equipo.', 'That person isn’t on your team.'],
+  ['Elige una de las ciudades de tu zona.', 'Choose one of the cities in your zone.'],
+  ['Solo puedes anular las ventas que hiciste tú.', 'You can only void sales you made.'],
+  ['El cierre del día lo hace tu Gerente de Zona.', 'Your Zone Manager closes the day.'],
   // C-CARGAR-SALDO-GERENTE (8 dic 2026).
   ['Escribe el monto.', 'Enter the amount.'],
   [

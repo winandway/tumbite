@@ -436,6 +436,22 @@ export async function semanaEnCurso(
 }
 
 /**
+ * C-GERENTE-OPERACIONES (8 dic 2026): lo que el Gerente de Zona va ganando esta semana por su equipo,
+ * por moneda (la misma cuenta de su liquidación). Sin cargo activo, nada. Solo lee.
+ */
+export async function equipoSemanaEnCurso(db: D1Database, usuarioId: string, ahora = new Date()) {
+  const g = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.usuario_id = ? AND g.fin_en IS NULL`,
+    )
+    .bind(usuarioId)
+    .first<FilaCargo>();
+  if (!g) return [];
+  const filas = await semanaEnCurso(db, g, await leerPorcentajes(db), ahora);
+  return filas.map((l) => ({ moneda: l.moneda, monto: l.total }));
+}
+
+/**
  * Deja «por pagar» la semana `semana` (lunes) de cada gerente cuyo cargo la toca (activo, o quitado
  * dentro de esa semana o después). Idempotente: la llave única (gerente, semana, moneda) no deja
  * repetir. Devuelve cuántas filas nuevas escribió.
