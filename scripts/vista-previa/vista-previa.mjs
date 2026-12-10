@@ -34,6 +34,7 @@ import {
   EVENTOS_STRIPE,
   PREFIJO,
   WORKER_CONOCIDO,
+  CELDAS_VISTA_PREVIA,
   celdasEncendidas,
   configWorker,
   nombreBaseCelda,
@@ -314,7 +315,7 @@ async function abrir() {
 
   // 1) y 2) La base aparte (una sola vez por rama; --reiniciar la rehace vacía), su esquema y su marca.
   const { base, nueva } = prepararBase(nombre);
-  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si, también la celda de cada país (hoy EE. UU.).
+  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si, también la base de cada celda (EE. UU. y cuatro estados).
   const celdas = Object.fromEntries(
     celdasEncendidas(process.env.VISTA_PREVIA_CELDAS).map((pais) => [
       pais,
@@ -417,8 +418,11 @@ async function cerrar() {
   } catch {
     console.log(`worker ${nombre}: no existía`);
   }
-  // C-BASE-POR-PAIS: también la base de cada celda de la rama («<nombre>-us»), si la tiene.
-  for (const n of [nombre, nombreBaseCelda(nombre, 'US')]) {
+  // C-BASE-POR-PAIS: también la base de cada celda de la rama («<nombre>-us», «<nombre>-vemer»…).
+  for (const n of [
+    nombre,
+    ...[...CELDAS_VISTA_PREVIA.keys()].map((c) => nombreBaseCelda(nombre, c)),
+  ]) {
     const base = bases().find((b) => b.name === n);
     if (base) {
       validarBaseVistaPrevia({ nombre: n, id: base.uuid });

@@ -343,10 +343,11 @@ deja de ser solo un país y pasa a ser **un estado** (Venezuela) o **un país** 
 | `US`           | `DB_US`          | Todo EE. UU. (Novi, Miami, Huntsville…); se parte por estado cuando pase de ~5 GB                                             |
 | central        | `DB` (la de hoy) | Directorio, equipo interno, configuración global, reportes; y, hasta tener base, Agua Blanca (Portuguesa) y Caja Seca (Zulia) |
 
-**La celda la decide la zona: zona → estado → base.** El código del id de la zona no basta
-(`VE-AGUABLANCA`, `VE-CAJASECA` y `VE-NUEVABOLIVIA` no traen el estado), así que la zona guarda su celda
-en una columna nueva `zonas.celda`, en la central, llenada al crear la ciudad (y para las de hoy, con la
-tabla de arriba). Columna en tabla que ya existe: va en `COLUMNAS` (C-ESQUEMA-COMPLETO).
+**La celda la decide la zona: zona → estado → base.** Vive en código, en una sola pieza
+(`celdaDeZona` en `apps/servidor/src/celdas.ts`), sin leer la base en cada petición: las zonas nuevas
+llevan su estado en el id (`VE-MER-ELVIGIA`, `VE-BOL-UPATA`) y las viejas que no lo traen están anotadas
+una por una (`VE-NUEVABOLIVIA` → Mérida). Agua Blanca y Caja Seca siguen en la central hasta que
+Portuguesa y Zulia tengan base.
 
 - **El viaje o el pedido vive en el estado donde empieza** (la zona de recogida).
 - **La cuenta y su saldo viven en su estado de origen** (la zona donde se registró). El directorio
@@ -399,7 +400,7 @@ libro de las dos celdas cuadra al céntimo; (e) un pedido no cruzado no toca la 
 
 ### 7.4 Gerente con dos estados y superadmin
 
-- **Gerente (José: Aragua y Carabobo):** su panel lee las celdas de sus zonas (de `zonas.celda`), en
+- **Gerente (José: Aragua y Carabobo):** su panel lee las celdas de sus zonas (`celdaDeZona`), en
   paralelo, y junta el resultado. Nunca escribe en una celda que no es la de la operación.
 - **Superadmin:** lee todas las celdas en paralelo y suma; los reportes pesados salen de un resumen
   nocturno guardado en la central, para no recorrer seis bases en cada vista.
@@ -440,16 +441,24 @@ principal).
 
 ### 7.8 Fases con fechas
 
-| Fase | Fechas        | Qué                                                                                                                                                           | Depende de                              |
-| ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| G    | 10–12 dic     | **GPS fuera de D1, primero.** La rama `fase-escrituras-gps` (una muestra por minuto) entra al tren; después la posición en vivo pasa al Worker de tiempo real | El tren; la sesión que la lleve         |
-| 0    | hecha (9 dic) | Enrutador por país, apagado (esta rama)                                                                                                                       | —                                       |
-| 1    | 10–11 dic     | Celda = estado: `zonas.celda`, directorio central, token `vemer.`, enrutador zona → estado → base, nombres de §7.7. Pruebas en rojo                           | —                                       |
-| 2    | 11–14 dic     | Cruce entre estados (§7.3), Gerente con dos estados y superadmin (§7.4), respaldo y salud por base (§7.5), cachés por celda                                   | —                                       |
-| 3    | 14–16 dic     | Ensayo completo en `tumbite-pruebas`: migrar Mérida, verificar saldo por saldo, volver atrás                                                                  | Las 5 bases de pruebas (para el 13 dic) |
-| 4a   | 16 dic        | Producción: Aragua y Carabobo (0 cuentas: no hay que mudar nada; las cuentas nuevas nacen allá)                                                               | Las 5 bases de producción (15 dic)      |
-| 4b   | 17 dic        | Producción: EE. UU. (61 cuentas)                                                                                                                              | 4a en verde                             |
-| 4c   | 18 dic        | Producción: Mérida (168 cuentas)                                                                                                                              | 4b en verde                             |
-| 4d   | 20 dic        | Producción: Bolívar (765 cuentas), en la hora de menos movimiento                                                                                             | 4c en verde                             |
+| Fase | Fechas        | Qué                                                                                                                                                                                   | Depende de                              |
+| ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| G    | 10–12 dic     | **GPS fuera de D1, primero.** La rama `fase-escrituras-gps` (una muestra por minuto) entra al tren; después la posición en vivo pasa al Worker de tiempo real                         | El tren; la sesión que la lleve         |
+| 0    | hecha (9 dic) | Enrutador por país, apagado (esta rama)                                                                                                                                               | —                                       |
+| 1    | 9 dic         | **Hecha el 9 dic.** Celda = estado (`celdaDeZona`), directorio central (`directorio_cuentas`), token `vemer.`, entrar sin sesión por el directorio, vista previa con las cinco celdas | —                                       |
+| 2    | 11–14 dic     | Cruce entre estados (§7.3), Gerente con dos estados y superadmin (§7.4), respaldo y salud por base (§7.5), cachés por celda                                                           | —                                       |
+| 3    | 14–16 dic     | Ensayo completo en `tumbite-pruebas`: migrar Mérida, verificar saldo por saldo, volver atrás                                                                                          | Las 5 bases de pruebas (para el 13 dic) |
+| 4a   | 16 dic        | Producción: Aragua y Carabobo (0 cuentas: no hay que mudar nada; las cuentas nuevas nacen allá)                                                                                       | Las 5 bases de producción (15 dic)      |
+| 4b   | 17 dic        | Producción: EE. UU. (61 cuentas)                                                                                                                                                      | 4a en verde                             |
+| 4c   | 18 dic        | Producción: Mérida (168 cuentas)                                                                                                                                                      | 4b en verde                             |
+| 4d   | 20 dic        | Producción: Bolívar (765 cuentas), en la hora de menos movimiento                                                                                                                     | 4c en verde                             |
 
 Cada fase entra a main por el tren, nunca sola.
+
+**Qué quedó en la fase 1 (9 dic):** con sesión manda el token y nada más (un token sin prefijo vive en
+la central: el superadmin nunca cae en un estado por una cabecera). Sin sesión: subdominio del país →
+cabecera `x-divoox-zona` (la mandan las apps al registrarse y al mirar una ciudad: falta en las apps,
+fase 2) → cabecera de pruebas. Entrar sin sesión con correo o celular busca la celda en el directorio
+central, y solo si hay alguna celda encendida (apagadas, cero lecturas de más). Al borrar la cuenta,
+su fila del directorio también se va. Pendiente de la fase 2: actualizar el directorio cuando la
+persona cambia su correo o su celular, y las demás rutas sin sesión (recuperar la clave, enlaces).

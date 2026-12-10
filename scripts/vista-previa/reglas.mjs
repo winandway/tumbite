@@ -61,10 +61,18 @@ export function validarBaseVistaPrevia({ nombre, id }) {
  * también la celda de EE. UU.: una segunda base «<nombre>-us», conectada como DB_US, con su propia marca
  * y borrada con la rama. Sin la variable, nada cambia (una sola base). Las celdas: apps/servidor/src/celdas.ts.
  */
-export const CELDAS_VISTA_PREVIA = new Map([['US', 'DB_US']]);
+// Las mismas celdas que apps/servidor/src/celdas.ts (una prueba lo exige).
+export const CELDAS_VISTA_PREVIA = new Map([
+  ['US', 'DB_US'],
+  ['VE-MER', 'DB_VE_MERIDA'],
+  ['VE-BOL', 'DB_VE_BOLIVAR'],
+  ['VE-ARA', 'DB_VE_ARAGUA'],
+  ['VE-CAR', 'DB_VE_CARABOBO'],
+]);
 
-export function nombreBaseCelda(nombre, pais) {
-  const base = `${nombre}-${String(pais).toLowerCase()}`;
+/** «<nombre>-us», «<nombre>-vemer»: el mismo prefijo que la marca del servidor (celdas.ts). */
+export function nombreBaseCelda(nombre, celda) {
+  const base = `${nombre}-${String(celda).replace('-', '').toLowerCase()}`;
   validarBaseVistaPrevia({ nombre: base });
   return base;
 }

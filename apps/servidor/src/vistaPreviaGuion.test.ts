@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { nombreVistaPrevia as nombreCompartido } from '@tumbite/compartido';
 import { EVENTOS_PRINCIPAL } from './rutas/stripeAvisos';
+import { CELDAS } from './celdas';
 // @ts-expect-error módulo .mjs sin tipos (lo usa el guion de vistas previas)
 import * as reglas from '../../../scripts/vista-previa/reglas.mjs';
 
@@ -17,6 +18,7 @@ const r = reglas as {
   BASES_PROHIBIDAS: { nombre: string; id: string }[];
   nombreVistaPrevia: (rama: string) => string;
   validarBaseVistaPrevia: (b: { nombre: string; id?: string }) => true;
+  CELDAS_VISTA_PREVIA: Map<string, string>;
   celdasEncendidas: (v: string | undefined) => string[];
   nombreBaseCelda: (nombre: string, pais: string) => string;
   configWorker: (p: {
@@ -37,7 +39,13 @@ describe('C-BASE-POR-PAIS: la celda de EE. UU. en la vista previa', () => {
   it('apagada por defecto: sin VISTA_PREVIA_CELDAS=si, una sola base, como siempre', () => {
     expect(r.celdasEncendidas(undefined)).toEqual([]);
     expect(r.celdasEncendidas('')).toEqual([]);
-    expect(r.celdasEncendidas('si')).toEqual(['US']);
+    expect(r.celdasEncendidas('si')).toEqual(['US', 'VE-MER', 'VE-BOL', 'VE-ARA', 'VE-CAR']);
+  });
+
+  it('las celdas del guion son las mismas del servidor, con el mismo sufijo de su marca', () => {
+    expect(Object.fromEntries(r.CELDAS_VISTA_PREVIA)).toEqual(CELDAS);
+    expect(r.nombreBaseCelda('divoox-preview-x', 'VE-MER')).toBe('divoox-preview-x-vemer');
+    expect(r.nombreBaseCelda('divoox-preview-x', 'US')).toBe('divoox-preview-x-us');
   });
 
   it('con la celda, el worker lleva DB_US atada a «<nombre>-us» y la enciende', () => {

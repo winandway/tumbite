@@ -124,6 +124,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "papel",
     "actua_como"
   ],
+  "directorio_cuentas": [
+    "usuario_id",
+    "celda",
+    "correo",
+    "telefono",
+    "creado_en"
+  ],
   "puentes_sesion": [
     "id",
     "usuario_id",

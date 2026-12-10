@@ -1,3 +1,4 @@
+import { baseCentral } from './celdas';
 import type { Env } from './env';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
 import { ErrorDatos } from './validar';
@@ -13,7 +14,7 @@ import { vencerLotes } from './saldoLotes';
  * curso no se borra (409).
  */
 export async function borrarCuenta(
-  env: Pick<Env, 'BUCKET'>,
+  env: Pick<Env, 'BUCKET' | 'DB' | 'DB_CENTRAL'>,
   db: D1Database,
   u: { id: string; correo: string },
   /**
@@ -706,6 +707,11 @@ export async function borrarCuenta(
   }
   // Y los archivos de las fotos de la puerta (puertas/<usuario>/…), del almacén privado.
   await borrarPuertasDeUsuario(env, u.id);
+  // C-BASE-POR-PAIS: su fila del directorio central (correo y celular → celda) también se va.
+  await baseCentral(env)
+    ?.prepare('DELETE FROM directorio_cuentas WHERE usuario_id = ?')
+    .bind(u.id)
+    .run();
 }
 
 /** El lote del borrado se cayó porque el saldo cambió en medio: 409 en palabras, nunca un 500. */

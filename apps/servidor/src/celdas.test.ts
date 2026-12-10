@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
-import { CABECERA_CELDA, CELDAS, crearEntrada, elegirCelda, paisDelToken } from './celdas';
+import {
+  CABECERA_CELDA,
+  CABECERA_ZONA,
+  CELDAS,
+  celdaDelToken,
+  celdaDeZona,
+  crearEntrada,
+  elegirCelda,
+} from './celdas';
 import type { Env } from './env';
 import { crearBasePruebas } from './pruebas/d1';
 import { CLAVE_HUELLA_ESQUEMA } from './esquema';
@@ -42,10 +50,10 @@ describe('C-BASE-POR-PAIS: el enrutador de la entrada', () => {
 
   it('EE. UU. tiene su celda y el token dice su país con dos letras y un punto', () => {
     expect(CELDAS.US).toBe('DB_US');
-    expect(paisDelToken('us.abcDEF_-123')).toBe('US');
-    expect(paisDelToken('abcDEF_-123')).toBeNull();
-    expect(paisDelToken('')).toBeNull();
-    expect(paisDelToken('usa.abc')).toBeNull();
+    expect(celdaDelToken('us.abcDEF_-123')).toBe('US');
+    expect(celdaDelToken('abcDEF_-123')).toBeNull();
+    expect(celdaDelToken('')).toBeNull();
+    expect(celdaDelToken('usa.abc')).toBeNull();
   });
 
   it('un token «us.» con la celda encendida llega a DB_US y jamás a la principal', async () => {
@@ -157,6 +165,102 @@ describe('C-BASE-POR-PAIS: el enrutador de la entrada', () => {
   });
 });
 
+describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, tarde)', () => {
+  const DB = { nombre: 'central' } as unknown as D1Database;
+  const DB_VE_MERIDA = { nombre: 'merida' } as unknown as D1Database;
+  const DB_VE_BOLIVAR = { nombre: 'bolivar' } as unknown as D1Database;
+  const encendido = {
+    DB,
+    DB_VE_MERIDA,
+    DB_VE_BOLIVAR,
+    CELDAS_ENCENDIDAS: 'VE-MER,VE-BOL',
+  } as Env;
+
+  it('cada estado tiene su base con el nombre que va en el panel', () => {
+    expect(CELDAS).toEqual({
+      US: 'DB_US',
+      'VE-MER': 'DB_VE_MERIDA',
+      'VE-BOL': 'DB_VE_BOLIVAR',
+      'VE-ARA': 'DB_VE_ARAGUA',
+      'VE-CAR': 'DB_VE_CARABOBO',
+    });
+    expect(celdaDelToken('vemer.abc')).toBe('VE-MER');
+    expect(celdaDelToken('vecar.abc')).toBe('VE-CAR');
+    expect(celdaDelToken('vezzz.abc')).toBeNull();
+  });
+
+  it('la zona decide la celda: zona → estado → base', () => {
+    expect(celdaDeZona('VE-MER-ELVIGIA')).toBe('VE-MER');
+    expect(celdaDeZona('VE-NUEVABOLIVIA')).toBe('VE-MER');
+    expect(celdaDeZona('VE-BOL-UPATA')).toBe('VE-BOL');
+    expect(celdaDeZona('VE-ARA-MARACAY')).toBe('VE-ARA');
+    expect(celdaDeZona('VE-CAR-VALENCIA')).toBe('VE-CAR');
+    expect(celdaDeZona('US-NOVI')).toBe('US');
+    // Sin base todavía (Portuguesa, Zulia) o de revisión: la central.
+    expect(celdaDeZona('VE-AGUABLANCA')).toBeNull();
+    expect(celdaDeZona('VE-CAJASECA')).toBeNull();
+    expect(celdaDeZona('VE-ZZ-REVIEW')).toBeNull();
+    expect(celdaDeZona('')).toBeNull();
+  });
+
+  it('sin sesión, la zona de la petición elige la base y la central viaja aparte', async () => {
+    const { vistas, entrada } = espia();
+    await entrada.fetch(
+      pedir(`${PRODUCCION}/datos/publico/comercios`, { [CABECERA_ZONA]: 'VE-BOL-UPATA' }),
+      encendido,
+      ejecucion,
+    );
+    await entrada.fetch(
+      pedir(`${PRODUCCION}/datos/publico/comercios`, { [CABECERA_ZONA]: 'VE-MER-ELVIGIA' }),
+      encendido,
+      ejecucion,
+    );
+    expect(vistas).toEqual([
+      { db: DB_VE_BOLIVAR, celda: 'VE-BOL' },
+      { db: DB_VE_MERIDA, celda: 'VE-MER' },
+    ]);
+    const r = elegirCelda(
+      pedir(`${PRODUCCION}/datos/publico/comercios`, { [CABECERA_ZONA]: 'VE-BOL-UPATA' }),
+      encendido,
+    );
+    expect('env' in r && r.env.DB_CENTRAL).toBe(DB);
+  });
+
+  it('con sesión, manda el token: una sesión de la central nunca cae en un estado por la zona', async () => {
+    const { vistas, entrada } = espia();
+    await entrada.fetch(
+      pedir(`${PRODUCCION}/datos/admin/resumen`, {
+        authorization: 'Bearer XYZ',
+        [CABECERA_ZONA]: 'VE-BOL-UPATA',
+      }),
+      encendido,
+      ejecucion,
+    );
+    await entrada.fetch(
+      pedir(`${PRODUCCION}/datos/cuentas/yo`, {
+        authorization: 'Bearer vemer.XYZ',
+        [CABECERA_ZONA]: 'VE-BOL-UPATA',
+      }),
+      encendido,
+      ejecucion,
+    );
+    expect(vistas).toEqual([
+      { db: DB, celda: undefined },
+      { db: DB_VE_MERIDA, celda: 'VE-MER' },
+    ]);
+  });
+
+  it('un estado apagado sigue en la central aunque su zona llegue en la petición', async () => {
+    const { vistas, entrada } = espia();
+    await entrada.fetch(
+      pedir(`${PRODUCCION}/datos/publico/comercios`, { [CABECERA_ZONA]: 'VE-CAR-VALENCIA' }),
+      encendido,
+      ejecucion,
+    );
+    expect(vistas).toEqual([{ db: DB, celda: undefined }]);
+  });
+});
+
 describe('C-BASE-POR-PAIS: con el servidor real y dos bases', () => {
   it('la celda de EE. UU. crea su esquema aunque la principal ya esté lista', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
@@ -253,5 +357,84 @@ describe('C-BASE-POR-PAIS: con el servidor real y dos bases', () => {
       { DB } as Env,
     );
     expect(fuera.status).toBe(401);
+  });
+
+  it('Mérida: la cuenta nace en su estado, el directorio central la anota y entrar sin sesión la encuentra', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+    const DB = crearBasePruebas();
+    const DB_VE_MERIDA = crearBasePruebas();
+    const entrada = crearEntrada(app);
+    const env = { DB, DB_VE_MERIDA, CELDAS_ENCENDIDAS: 'VE-MER' } as Env;
+    const correo = 'celda.merida@ejemplo.test';
+    const r = await entrada.fetch(
+      new Request(`${PRUEBAS}/datos/cuentas/registro`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [CABECERA_ZONA]: 'VE-MER-ELVIGIA' },
+        body: JSON.stringify({
+          nombre: 'Cliente Ejemplo',
+          correo,
+          clave: 'clave-segura-1',
+          rol: 'cliente',
+          idioma: 'es',
+        }),
+      }),
+      env,
+      ejecucion,
+    );
+    const datos = (await r.json()) as { token?: string };
+    expect(r.status, JSON.stringify(datos)).toBe(201);
+    expect(datos.token?.startsWith('vemer.')).toBe(true);
+    const en = (db: D1Database) =>
+      db.prepare('SELECT id FROM usuarios WHERE correo = ?').bind(correo).first();
+    expect(await en(DB_VE_MERIDA)).toBeTruthy();
+    expect(await en(DB)).toBeNull();
+    const dir = await DB.prepare('SELECT celda FROM directorio_cuentas WHERE correo = ?')
+      .bind(correo)
+      .first<{ celda: string }>();
+    expect(dir?.celda).toBe('VE-MER');
+    // Otro celular, sin sesión y sin zona: el directorio lo lleva a Mérida.
+    const entrar = await entrada.fetch(
+      new Request(`${PRUEBAS}/datos/cuentas/entrar`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ correo: correo.toUpperCase(), clave: 'clave-segura-1' }),
+      }),
+      env,
+      ejecucion,
+    );
+    const sesion = (await entrar.json()) as { token?: string };
+    expect(entrar.status, JSON.stringify(sesion)).toBe(200);
+    expect(sesion.token?.startsWith('vemer.')).toBe(true);
+    // Al borrar la cuenta (desde su estado), su fila del directorio central también se va.
+    const borrar = await entrada.fetch(
+      new Request(`${PRUEBAS}/datos/cuentas/yo`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${sesion.token}` },
+      }),
+      env,
+      ejecucion,
+    );
+    expect(borrar.status, await borrar.clone().text()).toBeLessThan(300);
+    const queda = await DB.prepare('SELECT 1 FROM directorio_cuentas WHERE correo = ?')
+      .bind(correo)
+      .first();
+    expect(queda).toBeNull();
+  });
+
+  it('con las celdas apagadas, entrar no consulta el directorio (cero lecturas de más)', async () => {
+    const DB = crearBasePruebas();
+    const preparar = vi.spyOn(DB, 'prepare');
+    const { vistas, entrada } = espia();
+    await entrada.fetch(
+      new Request(`${PRODUCCION}/datos/cuentas/entrar`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ correo: 'x@ejemplo.test', clave: 'x' }),
+      }),
+      { DB } as Env,
+      ejecucion,
+    );
+    expect(preparar).not.toHaveBeenCalled();
+    expect(vistas).toEqual([{ db: DB, celda: undefined }]);
   });
 });

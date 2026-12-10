@@ -1,4 +1,4 @@
-import { prefijoDeSesion } from '../celdas';
+import { anotarEnDirectorio, prefijoDeSesion } from '../celdas';
 import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
 import { anotarClienteDeGerente } from '../clientesGerente';
 import { alRegistrarseConductor } from '../camila/bienvenida';
@@ -625,6 +625,9 @@ cuentas.post('/registro', async (c) => {
       origenCuenta.install_referrer,
     )
     .run();
+  // C-BASE-POR-PAIS: creada en una celda, el directorio central anota dónde vive (para entrar sin
+  // sesión con su correo o su celular). En la central no escribe nada.
+  await anotarEnDirectorio(c.env, { id, correo: d.correo, telefono: tel.telefono });
   // Su ciudad salió de su lugar: queda como ciudad elegida, con su ID y su plazo (como en Driver).
   if (rol === 'repartidor' && !invitacion && zonaLugar && zonaCuenta === zonaLugar.id)
     // C-EQUIPO-UNICO-GERENTE: con código, el equipo lo decide su código (se aplica más abajo).
