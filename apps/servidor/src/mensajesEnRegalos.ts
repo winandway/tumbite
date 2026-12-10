@@ -207,4 +207,16 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Ese comercio no es de tu equipo, no tiene su tienda en tu ciudad o pasaste tu tope del día.',
     'That business isn’t on your team, doesn’t have its store in your city, or you reached your daily limit.',
   ],
+  [
+    'Este cambio lo hace solo el dueño de Divoox. Pídeselo.',
+    'Only the Divoox owner can make this change. Ask them.',
+  ],
+  [
+    'Escribe la fecha como AAAA-MM-DD HH:MM:SS (hora UTC), o déjala vacía para quitarla.',
+    'Write the date as YYYY-MM-DD HH:MM:SS (UTC), or leave it empty to remove it.',
+  ],
+  [
+    'Escribe el motivo del cambio: queda en la auditoría con tu nombre.',
+    'Write the reason for the change: it goes into the audit log with your name.',
+  ],
 ];
