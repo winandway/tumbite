@@ -3213,7 +3213,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'En cada zona manda UN Gerente de Zona. Se nombra desde la ficha de la persona con «Hacer Gerente de Zona»: nace con su equipo, su código y su QR, y solo se le pide su identidad. Aquí se ve cada Gerente con su equipo, su caja y sus ganancias, y se marcan pagadas sus liquidaciones.',
     explicacion: [
       'Modelo (Richard, 30 nov 2026): el Gerente de Zona es un empresario con local que recibe a todos los conductores de su zona, los organiza y resuelve problemas en sitio. Cada Gerente tiene su propio código y su equipo; una zona puede tener varios Gerentes (C-VARIOS-GERENTES, 30 nov 2026). No hay líneas ni franquicias.',
-      'Para nombrarlo: abre su ficha en Verificaciones o en Repartidores, toca «Hacer Gerente de Zona» y elige la zona con el selector País, Estado y Ciudad. Si la zona ya tiene Gerente, lo dice y no deja elegirla. A un Gerente solo se le pide celular, cara y cédula; nunca vehículo, licencia, seguro, papeles ni saldo.',
+      'Para nombrarlo: abre su ficha en Verificaciones, en Repartidores o en Clientes, toca «Hacer Gerente de Zona» y elige la zona con el selector País, Estado y Ciudad. Si la zona ya tiene Gerente, lo dice y no deja elegirla. A un Gerente solo se le pide celular, cara y cédula; nunca vehículo, licencia, seguro, papeles ni saldo.',
       'Sus ganancias: el porcentaje del saldo que vende su Punto Divoox (unido por su celular) más el porcentaje de lo que Divoox gana con los conductores de SU equipo, desde que cada uno entró y durante los meses del cargo. Los porcentajes se cambian arriba de esta sección. Cada lunes se calcula la semana anterior y queda «por pagar»; nada se paga solo.',
       'Para pagar: en la tarjeta del Gerente, en sus liquidaciones, toca «Marcar pagada» y escribe la referencia del pago. Si todavía no aceptó su acuerdo en la app, no deja marcarla.',
       '«Ascender a Director de Zona» le suma el extra del Director. «Cambiar de zona» mueve su cargo y su equipo. «Quitar el cargo» pide el motivo: deja de ganar ese día, lo ya ganado se le paga y su equipo pasa al próximo Gerente que se nombre en esa zona.',
@@ -3239,7 +3239,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       '¿Qué pasa con su equipo si le quito el cargo?',
     ],
     pasos: [
-      'Abre la ficha de la persona en Verificaciones o en Repartidores.',
+      'Abre la ficha de la persona en Verificaciones, en Repartidores o en Clientes.',
       'Toca «Hacer Gerente de Zona», elige su zona y toca «Nombrar Gerente de Zona».',
       'Abre «Gerentes de Zona» en el menú de Personas para ver su equipo, su código, su QR y sus ganancias.',
       'Para pagar una semana: en sus liquidaciones toca «Marcar pagada» y escribe la referencia.',
@@ -3253,7 +3253,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Each zone is led by ONE Zone Manager. You appoint them from the person’s profile with “Make Zone Manager”: they get their team, their code and their QR, and only their identity is required. Here you see each Manager with their team, their cash and their earnings, and mark their payouts as paid.',
     explicacion: [
       'Model (Richard, November 30, 2026): the Zone Manager is an entrepreneur with a place of business who welcomes every driver in their zone, organizes them and solves problems on site. Each Manager has their own code and team; a zone can have several Managers. There are no lines and no franchises.',
-      'To appoint one: open their profile in Verifications or Drivers, tap “Make Zone Manager” and choose the zone with the Country, State and City selector. If the zone already has a Manager, it says so and won’t let you pick it. A Manager only needs their phone, face and ID; never a vehicle, license, insurance, documents or balance.',
+      'To appoint one: open their profile in Verifications, Drivers or Customers, tap “Make Zone Manager” and choose the zone with the Country, State and City selector. If the zone already has a Manager, it says so and won’t let you pick it. A Manager only needs their phone, face and ID; never a vehicle, license, insurance, documents or balance.',
       'Their earnings: the share of the balance their Divoox Point sells (linked by their phone) plus the share of what Divoox earns with the drivers on THEIR team, from the day each one joined and for the months of the role. Percentages are changed at the top of this section. Every Monday the previous week is calculated and left “to pay”; nothing is paid automatically.',
       'To pay: on the Manager’s card, in their payouts, tap “Mark as paid” and enter the payment reference. If they haven’t accepted their agreement in the app yet, it won’t let you.',
       '“Promote to Zone Director” adds the Director’s extra. “Change zone” moves their role and their team. “Remove the role” asks for a reason: they stop earning that day, what they already earned is paid and their team goes to the next Manager appointed in that zone.',
@@ -3279,7 +3279,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'What happens to their team if I remove the role?',
     ],
     pasos: [
-      'Open the person’s profile in Verifications or Drivers.',
+      'Open the person’s profile in Verifications, Drivers or Customers.',
       'Tap “Make Zone Manager”, choose their zone and tap “Appoint Zone Manager.”',
       'Open “Zone Managers” in the People menu to see their team, code, QR and earnings.',
       'To pay a week: in their payouts tap “Mark as paid” and enter the reference.',
