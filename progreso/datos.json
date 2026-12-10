@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-07 13:30",
+  "actualizado": "2026-12-10 01:30",
   "version": "fe71f3f",
   "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
   "proximo": [
@@ -577,6 +577,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-10",
+      "titulo": "El conductor puede marcar «Llegué» aunque el GPS diga que está lejos",
+      "texto": "Todos los países. En vivo. Si el GPS del pasajero lo pone donde no es, el conductor marca «Llegué», el pasajero recibe «Tu conductor ya llegó» y ve el tiempo de espera. Con el PIN el viaje empieza. Si «Llegué» fue lejos y el viaje no empieza con PIN, el cobro no sale solo: queda para revisión. Las apps nuevas se compilan y quedan listas: Google está revisando la versión anterior."
+    },
     {
       "fecha": "2026-12-07",
       "titulo": "Por qué algunas personas no confirman su celular",
