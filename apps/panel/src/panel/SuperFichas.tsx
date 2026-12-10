@@ -2012,6 +2012,15 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
         {c.nombre} <ChuloGerente si={c.esGerente} idioma={idioma} />{' '}
         <EtiquetaPrueba si={c.esPrueba} idioma={idioma} />
       </h1>
+      {/* C-GERENTE-DESDE-CLIENTE (9 dic 2026): un Gerente de Zona puede venir de una cuenta de cliente
+          (José, Valencia): «Hacer Gerente de Zona» también aquí, con la misma ruta y la misma auditoría. */}
+      <HacerGerente
+        usuarioId={c.id}
+        esGerente={c.esGerente}
+        base={base}
+        idioma={idioma}
+        alCambiar={recargar}
+      />
       {/* C-FICHA-CLIENTE-SALDO: su saldo, su regalo de bienvenida y sus chulitos, como el conductor. */}
       <CabeceraCliente
         id={c.id}

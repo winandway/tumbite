@@ -19,8 +19,10 @@ describe('pantallas de Comida con el diseño aprobado', () => {
     expect(leer('packages', 'compartido', 'src', 'inicioNuevo.ts')).toContain(
       "if (id === 'comida') return { pathname: '/restaurants' };",
     );
+    // C-INICIO-ESPACIOS-GRATIS (9 dic): «Ver todos» de la fila abre la lista cuando hay comercios
+    // reales; sin ninguno, abre los espacios libres (nunca una lista vacía).
     expect(leer(...CLIENTE, 'Inicio.tsx')).toContain(
-      "verTodos={() => router.push('/restaurants')}",
+      "if (f.reales > 0 && f.seccion.id === 'restaurantes') return router.push('/restaurants');",
     );
     expect(leer(...CLIENTE, 'inicio', 'Restaurantes.tsx')).toMatch(
       /router\.push\('\/restaurants'\)/,

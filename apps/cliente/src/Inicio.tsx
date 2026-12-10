@@ -4,12 +4,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
+  type BannerGrande as Banner,
   type BannerInicio,
+  type ComercioEnEspacio,
+  type FilaInicio,
   type Restaurante,
   type ServicioCatalogo,
   accionDeServicio,
+  bannersDelInicio,
+  fotosDeCuadritos,
   destinoDeBanner,
   enIdioma,
+  filasDelInicio,
   formatearMonto,
   leerBanner,
   ordenarPorUso,
@@ -18,6 +24,7 @@ import {
   recomendarRestaurantes,
   serviciosAbiertos,
   serviciosDelInicio,
+  servicioDeComercio,
 } from '@tumbite/compartido';
 import {
   AvisoActivarAvisos,
@@ -52,9 +59,15 @@ import {
   HojaAunNoHay,
   HojaMasServicios,
   PortadaRotativa,
-  RestaurantesCerca,
   TarjetaEntregarEn,
 } from './inicio/PiezasInicio';
+import {
+  type EspacioTocado,
+  FilaEspacios,
+  HojaEspacio,
+  HojaFilaCompleta,
+  BannerGrande,
+} from './inicio/EspaciosInicio';
 import { textosInicioNuevo } from './inicio/textosNuevo';
 import { useVolverAlViaje } from './viajes/useVolverAlViaje';
 
@@ -63,6 +76,26 @@ const ANCHO_PORTADA = 640;
 const TANDA = 25;
 const LLAVE_USOS = 'inicio-usos-servicios';
 const LLAVE_PORTADA = 'inicio-ultima-portada';
+/** C-INICIO-ESPACIOS-GRATIS: los servicios de tiendas cuyos comercios reales ocupan espacios. */
+const SERVICIOS_TIENDA = ['mercado', 'farmacia', 'licores', 'mas'] as const;
+
+/** Lo que va en la lista virtualizada: las filas de espacios, el recuadro grande y los restaurantes. */
+type ItemInicio =
+  | { k: 'fila'; fila: FilaInicio }
+  | { k: 'banner'; banner: Banner }
+  | { k: 'extra' }
+  | { k: 'rest'; r: Restaurante };
+
+type TiendaCerca = {
+  id: string;
+  nombre: string;
+  imagen: string | null;
+  tipo: string;
+  creadoEn?: string | null;
+  minutos: number;
+};
+/** Los banners grandes salen después de estas filas (repartidos, no pegados). */
+const FILAS_CON_BANNER = ['restaurantes', 'supermercados', 'farmacias', 'ferreterias', 'tiendas'];
 
 /** Un cupón destacado real convertido en promoción del carrusel. */
 function promoDeCupon(p: PromoReal, idioma: 'es' | 'en'): BannerInicio {
@@ -253,6 +286,121 @@ export function Inicio() {
     [catalogo.restaurantes, yaPedidos],
   );
 
+  // C-INICIO-ESPACIOS-GRATIS (Richard, 9 dic 2026): los comercios reales de la ciudad ocupan su
+  // espacio (bombillo verde) y van primero; detrás, los espacios libres con foto y «Disponible ·
+  // Gratis». Las tiendas se leen solo de los servicios abiertos en la zona. Mirar no escribe nada.
+  const [tiendas, setTiendas] = useState<TiendaCerca[]>([]);
+  const claveAbiertos = [...abiertos].sort().join(',');
+  useEffect(() => {
+    if (!punto) return;
+    let vivo = true;
+    const pedidos = SERVICIOS_TIENDA.filter((s) => abiertos.has(s)).map((s) =>
+      api
+        .pedir<{ tiendas: TiendaCerca[] }>(
+          'GET',
+          `/datos/tiendas?servicio=${s}&lat=${punto.lat}&lng=${punto.lng}`,
+        )
+        .then((r) => r.tiendas ?? [])
+        .catch(() => [] as TiendaCerca[]),
+    );
+    void Promise.all(pedidos).then((l) => {
+      if (!vivo) return;
+      const vistas = new Set<string>();
+      setTiendas(l.flat().filter((t) => !vistas.has(t.id) && Boolean(vistas.add(t.id))));
+    });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- «abiertos» va por su clave de texto
+  }, [api, punto?.lat, punto?.lng, claveAbiertos]);
+  // Todo comercio aprobado de la ciudad ocupa su espacio, abierto o no (los abiertos primero).
+  const todosCerca = useMemo(
+    () =>
+      [...catalogo.restaurantes].sort(
+        (a, b) =>
+          Number(b.abiertoAhora ?? b.abierto) - Number(a.abiertoAhora ?? a.abierto) ||
+          (a.distanciaKm ?? 1e9) - (b.distanciaKm ?? 1e9),
+      ),
+    [catalogo.restaurantes],
+  );
+  const comerciosReales = useMemo(() => {
+    const coma = idioma === 'en' ? '.' : ',';
+    const comercios: ComercioEnEspacio[] = [
+      ...(disponible('comida') ? todosCerca : []).map((r) => {
+        const nota = r.calificacion?.total ? r.calificacion.promedio : null;
+        const min = r.tiempoPrepMin + Math.round((r.distanciaKm ?? 3) * 3);
+        return {
+          id: r.id,
+          nombre: r.nombre,
+          imagen: r.imagen,
+          tipo: 'restaurante',
+          categoria: r.categoria,
+          creadoEn: r.creadoEn,
+          detalle: !(r.abiertoAhora ?? r.abierto)
+            ? idioma === 'en'
+              ? 'Closed now'
+              : 'Cerrado ahora'
+            : `${nota != null ? `★ ${nota.toFixed(1).replace('.', coma)} · ` : ''}${min}–${min + 10} min`,
+        };
+      }),
+      ...tiendas.map((t) => ({
+        id: t.id,
+        nombre: t.nombre,
+        imagen: t.imagen,
+        tipo: t.tipo,
+        creadoEn: t.creadoEn,
+        detalle: `${t.minutos}–${t.minutos + 10} min`,
+      })),
+    ];
+    return comercios;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- «disponible» depende de «abiertos»
+  }, [todosCerca, tiendas, idioma, claveAbiertos]);
+  const filas = useMemo(() => filasDelInicio(comerciosReales), [comerciosReales]);
+  const banners = useMemo(() => bannersDelInicio(comerciosReales), [comerciosReales]);
+  const fotos = useMemo(() => fotosDeCuadritos(filas), [filas]);
+  // NINGUNA FOTO SE REPITE: las tarjetas grandes de abajo solo llevan comercios con foto propia (sin
+  // ella ya están en su fila; la foto de relleno repetida, como la pizza vieja, no vuelve).
+  const conFoto = useMemo(
+    // El anuncio pagado conserva su lugar aunque no tenga foto (va su inicial).
+    () => catalogo.restaurantes.filter((r) => r.imagen || r.patrocinado),
+    [catalogo.restaurantes],
+  );
+  const [espacioTocado, setEspacioTocado] = useState<EspacioTocado | null>(null);
+  const [filaCompleta, setFilaCompleta] = useState<FilaInicio | null>(null);
+  const tocarReal = useCallback(
+    (id: string, tipo: string) => {
+      if (tipo !== 'restaurante') return router.push(`/store/${id}` as never);
+      const r = catalogo.restaurantes.find((x) => x.id === id);
+      if (r) recordarAnuncio(api, r);
+      router.push(`/restaurant/${id}`);
+    },
+    [api, catalogo.restaurantes],
+  );
+  const verTodosFila = useCallback((f: FilaInicio) => {
+    // Con comercios reales, «Ver todos» abre la lista de verdad; si la fila solo tiene espacios
+    // libres, abre todos sus cuadritos en una hoja.
+    if (f.reales > 0 && f.seccion.id === 'restaurantes') return router.push('/restaurants');
+    const tipo = f.seccion.tipos[0];
+    if (f.reales > 0 && tipo)
+      return router.push({ pathname: '/stores', params: { servicio: servicioDeComercio(tipo) } });
+    setFilaCompleta(f);
+  }, []);
+  const items = useMemo<ItemInicio[]>(() => {
+    const l: ItemInicio[] = [];
+    let b = 0;
+    filas.forEach((fila) => {
+      l.push({ k: 'fila', fila });
+      const banner = FILAS_CON_BANNER.includes(fila.seccion.id) ? banners[b++] : undefined;
+      if (banner) l.push({ k: 'banner', banner });
+    });
+    if (disponible('comida')) {
+      l.push({ k: 'extra' });
+      for (const r of conFoto.slice(0, cuantos)) l.push({ k: 'rest', r });
+    }
+    return l;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- «disponible» depende de «abiertos»
+  }, [filas, banners, conFoto, cuantos, claveAbiertos]);
+
   const carritoCentavos = carrito.lineas.reduce((s, l) => s + l.precioCentavos * l.cantidad, 0);
 
   const abrirServicio = (s: ServicioCatalogo) => {
@@ -301,8 +449,7 @@ export function Inicio() {
   // cuatro, el resto se monta al bajar, y la siguiente tanda sale sola al llegar abajo.
   const anchoTarjeta = Math.min(useWindowDimensions().width, ANCHO_PORTADA) - 32;
   const tituloTodos = textosInicio(idioma).todos;
-  const enLista = catalogo.restaurantes.slice(0, cuantos);
-  const hayMas = catalogo.restaurantes.length > cuantos;
+  const hayMas = conFoto.length > cuantos;
   const verMas = () => setCuantos((n) => (catalogo.restaurantes.length > n ? n + TANDA : n));
 
   return (
@@ -311,19 +458,16 @@ export function Inicio() {
       <View style={{ flex: 1 }} testID="lista-restaurantes">
         <FlatList
           testID="portada-cliente"
-          data={disponible('comida') ? enLista : []}
-          keyExtractor={(r) => r.id}
-          renderItem={({ item }) => (
-            <View style={[ancho, { paddingHorizontal: 16, paddingTop: 22 }]}>
-              <TarjetaRestaurante
-                r={item}
-                ancho={anchoTarjeta}
-                idioma={idioma}
-                favoritos={favoritos}
-                alTocar={abrirRestaurante}
-              />
-            </View>
-          )}
+          data={items}
+          keyExtractor={(it) =>
+            it.k === 'fila'
+              ? `fila-${it.fila.seccion.id}`
+              : it.k === 'banner'
+                ? it.banner.clave
+                : it.k === 'rest'
+                  ? it.r.id
+                  : it.k
+          }
           // C-NO-RESPONDE-ANR: pocas tarjetas por tanda y ventana corta; el resto se monta al bajar.
           initialNumToRender={4}
           maxToRenderPerBatch={4}
@@ -381,36 +525,63 @@ export function Inicio() {
                   alPagar={() => router.push('/cart')}
                 />
                 <CarruselPromos idioma={idioma} promos={promos} alTocar={abrirBanner} />
-                {disponible('comida') ? (
-                  <RestaurantesCerca
-                    idioma={idioma}
-                    lista={cerca}
-                    alTocar={abrirRestaurante}
-                    verTodos={() => router.push('/restaurants')}
-                  />
-                ) : null}
-                {disponible('comida') ? (
-                  <>
-                    <FilaRestaurantes
-                      idioma={idioma}
-                      lista={recomendados}
-                      titulo={idioma === 'en' ? 'You might like' : 'Te puede gustar'}
-                      testID="te-puede-gustar"
-                      favoritos={favoritos}
-                      alTocar={abrirRestaurante}
-                    />
-                    <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
-                    {/* «Todos los restaurantes» solo cuando hay alguno (sin título suelto en una zona
-                        vacía); el título va en la cabecera de la lista virtualizada. */}
-                    {catalogo.restaurantes.length ? (
-                      <View style={{ marginTop: 22 }}>
-                        <TituloSeccion texto={tituloTodos} />
-                      </View>
-                    ) : null}
-                  </>
-                ) : null}
               </View>
             </>
+          }
+          renderItem={({ item }) =>
+            item.k === 'fila' ? (
+              <View style={ancho}>
+                <FilaEspacios
+                  fotos={fotos}
+                  fila={item.fila}
+                  idioma={idioma}
+                  verTodosTexto={ti.verTodos}
+                  alVerTodos={verTodosFila}
+                  alTocarReal={tocarReal}
+                  alTocarLibre={setEspacioTocado}
+                />
+              </View>
+            ) : item.k === 'banner' ? (
+              <View style={ancho}>
+                <BannerGrande
+                  idioma={idioma}
+                  banner={item.banner}
+                  alTocarReal={tocarReal}
+                  alTocarLibre={setEspacioTocado}
+                />
+              </View>
+            ) : item.k === 'extra' ? (
+              <View style={ancho}>
+                <FilaRestaurantes
+                  idioma={idioma}
+                  lista={recomendados}
+                  sinRelleno
+                  titulo={idioma === 'en' ? 'You might like' : 'Te puede gustar'}
+                  testID="te-puede-gustar"
+                  favoritos={favoritos}
+                  alTocar={abrirRestaurante}
+                />
+                <EstadoCatalogo idioma={idioma} catalogo={catalogo} />
+                {/* «Todos los restaurantes» solo cuando hay alguno (sin título suelto en una zona
+                    vacía). */}
+                {conFoto.length ? (
+                  <View style={{ marginTop: 22 }}>
+                    <TituloSeccion texto={tituloTodos} />
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View style={[ancho, { paddingHorizontal: 16, paddingTop: 22 }]}>
+                <TarjetaRestaurante
+                  sinRelleno
+                  r={item.r}
+                  ancho={anchoTarjeta}
+                  idioma={idioma}
+                  favoritos={favoritos}
+                  alTocar={abrirRestaurante}
+                />
+              </View>
+            )
           }
           ListFooterComponent={
             hayMas ? (
@@ -471,6 +642,14 @@ export function Inicio() {
         cerca={punto}
         cerrar={() => setCambiandoDireccion(false)}
         elegir={(d) => void catalogo.elegirDireccion(d)}
+      />
+      <HojaEspacio idioma={idioma} tocado={espacioTocado} cerrar={() => setEspacioTocado(null)} />
+      <HojaFilaCompleta
+        idioma={idioma}
+        fila={filaCompleta}
+        cerrar={() => setFilaCompleta(null)}
+        alTocarReal={tocarReal}
+        alTocarLibre={setEspacioTocado}
       />
       <HojaAunNoHay
         key={aunNoHay ?? 'ninguno'}

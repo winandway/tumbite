@@ -2411,6 +2411,40 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tipo",
     "destino_json"
   ],
+  "inicios_viaje": [
+    "operacion_id",
+    "lat",
+    "lng",
+    "distancia_recogida_m",
+    "con_pin",
+    "precio_estado",
+    "propuesta_lat",
+    "propuesta_lng",
+    "propuesta_distancia_m",
+    "total_antes",
+    "total_nuevo",
+    "desglose_json",
+    "ruta_distancia_m",
+    "ruta_duracion_s",
+    "ruta_fuente",
+    "iniciado_en",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "llegadas_viaje": [
+    "operacion_id",
+    "lat",
+    "lng",
+    "distancia_m",
+    "precision_m",
+    "lejos",
+    "cargo_motivo",
+    "cargo_monto",
+    "cargo_moneda",
+    "cargo_estado",
+    "creado_en",
+    "actualizado_en"
+  ],
   "dinamica_zona": [
     "servicio_id",
     "zona_id",
@@ -4580,6 +4614,17 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "id",
     "conductor_id",
     "motivo",
+    "en"
+  ],
+  "historial_conexion": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "evento",
+    "motivo",
+    "origen",
+    "plataforma",
+    "version",
     "en"
   ]
 };

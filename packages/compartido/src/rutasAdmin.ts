@@ -30,6 +30,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
   // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
   'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  // C-HISTORIAL-DESCONEXIONES: quién se desconectó, por qué, desde dónde y con qué versión (solo lee).
+  'GET /admin/historial-conexion': 'repartidores.ver',
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
@@ -411,6 +413,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-SALDO-BIENVENIDA / C-SALDO-FIDELIDAD (Configuración) y C-SALDO-MASIVO (Saldo de clientes).
   'GET /admin/saldo-regalos/reglas': 'dinero.ver',
   'PUT /admin/saldo-regalos/reglas': 'dinero.configurar',
+  'GET /admin/saldo-regalos/corte-bono': 'dinero.ver',
+  'PUT /admin/saldo-regalos/corte-bono': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -764,6 +768,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
+  'GET /admin/historial-conexion': CONSULTA,
   'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': ficha('repartidor'),
@@ -1079,6 +1084,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/saldo-clientes/revisiones/:op': DINERO,
   'GET /admin/saldo-regalos/reglas': DINERO,
   'PUT /admin/saldo-regalos/reglas': DINERO,
+  'GET /admin/saldo-regalos/corte-bono': DINERO,
+  'PUT /admin/saldo-regalos/corte-bono': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

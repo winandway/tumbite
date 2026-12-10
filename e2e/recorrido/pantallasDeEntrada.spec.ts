@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { devices, expect, test } from '@playwright/test';
 import { sqlLocal } from './sqlLocal';
 import { aceptarTerminos } from './registroPorPasos';
+import { anunciosVistos } from './anunciosVistos';
 
 /**
  * Pantallas de antes de iniciar sesión (19 nov 2026, órdenes de Richard) — todos los países.
@@ -36,6 +37,7 @@ for (const idioma of ['es', 'en'] as const) {
     browser,
   }) => {
     const ctx = await browser.newContext(contexto);
+    await anunciosVistos(ctx);
     await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
     const p = await ctx.newPage();
     await p.goto('/driver/');
@@ -80,6 +82,7 @@ for (const idioma of ['es', 'en'] as const) {
     browser,
   }) => {
     const ctx = await browser.newContext(contexto);
+    await anunciosVistos(ctx);
     await ctx.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
     const p = await ctx.newPage();
     await p.goto('/app/sign-in?crear=1');
@@ -129,6 +132,7 @@ for (const idioma of ['es', 'en'] as const) {
     // Cloudflare (sitio de pruebas y vistas previas) rechaza con 403 toda petición del navegador que
     // trae esa cabecera inventada, y allí cada corrida ya sale de una máquina distinta.
     const ctx = await browser.newContext(contexto);
+    await anunciosVistos(ctx);
     if (!STAGING) {
       const ipPrueba = `10.61.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
       await ctx.route('**/datos/**', (ruta) =>

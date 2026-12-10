@@ -2976,6 +2976,38 @@ export const MENSAJES_EN = new Map<string, string>([
     'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
     'You’re not at the pickup point yet. Get closer and try again.',
   ],
+  // C-PIN-MATA-MAPA
+  [
+    'Estás lejos del punto de recogida. Si ya estás con tu pasajero, pídele su PIN para empezar.',
+    'You’re far from the pickup point. If you’re already with your rider, ask for their PIN to start.',
+  ],
+  [
+    'Empiezas a más de 1 km del punto marcado: tu pasajero tiene que aceptar el precio desde aquí en su app. Pídele que lo confirme y vuelve a deslizar.',
+    'You’re starting more than 1 km from the pickup point: your rider has to accept the price from here in their app. Ask them to confirm it and slide again.',
+  ],
+  [
+    'Tu pasajero no aceptó el precio desde aquí. Empieza a menos de 1 km del punto marcado, con el mismo precio, o suelta el viaje.',
+    'Your rider didn’t accept the price from here. Start within 1 km of the pickup point, at the same price, or release the ride.',
+  ],
+  [
+    'Ya no hay un precio por confirmar en este viaje.',
+    'There’s no price left to confirm on this ride.',
+  ],
+  [
+    'El precio cambió. Revísalo y confirma otra vez.',
+    'The price changed. Check it and confirm again.',
+  ],
+  ['Este viaje ya no admite cambiar la recogida.', 'This ride can no longer change its pickup.'],
+  [
+    'El viaje cambió mientras lo confirmabas. Vuelve a intentarlo.',
+    'The ride changed while you were confirming. Try again.',
+  ],
+  ['Tu conductor todavía no está en camino.', 'Your driver isn’t on the way yet.'],
+  ['Ese aviso no existe.', 'That alert doesn’t exist.'],
+  [
+    'Desde aquí el viaje es demasiado largo para este servicio.',
+    'From here the ride is too long for this service.',
+  ],
   [
     'Estás lejos del punto de recogida. Vuelve a donde te espera tu pasajero para iniciar el viaje.',
     'You’re far from the pickup point. Go back to where your rider is waiting to start the ride.',

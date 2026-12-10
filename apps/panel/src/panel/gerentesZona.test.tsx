@@ -499,6 +499,19 @@ describe('C-GERENTE-ZONA · el chulito azul, uno solo para todas las listas', ()
     expect(fuente('SuperKycFicha.tsx')).toMatch(/<HacerGerente\b/);
     expect(fuente('SuperFichas.tsx')).toMatch(/<HacerGerente\b/);
   });
+
+  // C-GERENTE-DESDE-CLIENTE (9 dic 2026, José en Valencia): una cuenta de cliente no tenía cómo
+  // nombrarse Gerente; el botón va también en la ficha de cliente.
+  it('el botón «Hacer Gerente de Zona» está en la ficha de cliente y en la de repartidor', () => {
+    const f = fuente('SuperFichas.tsx');
+    const cuerpo = (nombre: string) => {
+      const i = f.indexOf(`export function ${nombre}(`);
+      const j = f.indexOf('\nexport function ', i + 1);
+      return f.slice(i, j < 0 ? undefined : j);
+    };
+    expect(cuerpo('SuperCliente')).toMatch(/<HacerGerente\b[^>]*usuarioId=\{c\.id\}/);
+    expect(cuerpo('SuperRepartidor')).toMatch(/<HacerGerente\b/);
+  });
 });
 
 describe('C-GERENTE-ZONA · «Equipos de zona» se retira', () => {
