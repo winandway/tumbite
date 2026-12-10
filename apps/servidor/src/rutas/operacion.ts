@@ -174,6 +174,7 @@ import { regalosCampanaAtrasados } from '../cuposCampana';
 import { pasarEsperasPedidas } from '../esperaPedida';
 import { activacionesPedidas } from '../zonaActivacion';
 import { canarioRegalos } from '../canarioRegalos';
+import { avisarRegalosAl80 } from '../topeRegalosZona';
 import { vencerRegaloConductor } from '../regaloConductorVence';
 import { correrPlazoPapeles } from './verificacionConductor';
 import {
@@ -3886,6 +3887,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 150,
     correr: async (env, db) => {
       await regalosComercioAtrasados(env, db);
+    },
+  },
+  // C-REGALOS-TOPE-ZONA: el programa de regalo que gastó el 80 % de su presupuesto avisa en la campana.
+  {
+    nombre: 'regalos_al_80',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 20,
+    correr: async (_env, db) => {
+      await avisarRegalosAl80(db);
     },
   },
   // C-CANARIO-REGALOS: el robot diario que comprueba que los 5 $ llegan (la primera vuelta del día).

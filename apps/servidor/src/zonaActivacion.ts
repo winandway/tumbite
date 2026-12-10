@@ -24,8 +24,9 @@ import { ALTA_REPARTIDOR } from './zonaConductor';
  * 3. lo nombra Gerente de Zona (su equipo, su código y su fila, con `nombrarGerente`) y lo marca como el
  *    Gerente OFICIAL de la zona (`gerente_oficial:<zona>`): todo conductor de la zona sin código entra a
  *    su equipo, también los que estaban esperando su ciudad;
- * 4. enciende los cupos de regalo de campaña de la zona (C-CUPOS-REGALO-ZONA) y el regalo de bienvenida
- *    de los negocios, si la apertura los dejó listos;
+ * 4. avisa en la campana del superadmin que los cupos de regalo de campaña (C-CUPOS-REGALO-ZONA) y el
+ *    regalo de bienvenida de los negocios esperan la firma del dueño: desde C-REGALOS-TOPE-ZONA la
+ *    activación ya NO los enciende;
  * 5. pide el paso de los que esperan su ciudad (`espera_pedida:<zona>`) y deja su fila en la auditoría.
  *
  * El guion lo pide escribiendo `config.zona_activar:<zona>` = {"nombre","telefono"}; el reloj lo atiende
@@ -147,18 +148,26 @@ export async function activarZona(
     .prepare('SELECT codigo FROM equipos WHERE id = ?')
     .bind(g.equipo_id)
     .first<{ codigo: string }>();
+  // C-REGALOS-TOPE-ZONA (9 dic 2026): la activación ya NO enciende regalos. Los cupos de campaña y el
+  // regalo de los negocios quedan preparados y apagados; la campana del superadmin avisa que esperan la
+  // firma del dueño, que los enciende con su motivo.
   await db.batch([
     db
       .prepare(
-        `UPDATE campana_cupos SET encendido = 1, actualizado_por = ?, actualizado_en = datetime('now')
-          WHERE zona_id = ? AND encendido = 0`,
+        `INSERT INTO alertas_regalo (id, tipo, codigo, detalle)
+         SELECT ?, 'regalo_firma', ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM alertas_regalo WHERE tipo = 'regalo_firma' AND codigo = ?)
+            AND (EXISTS (SELECT 1 FROM campana_cupos WHERE zona_id = ? AND encendido = 0)
+              OR EXISTS (SELECT 1 FROM regalo_comercio_nuevo WHERE zona_id = ? AND activo = 0))`,
       )
-      .bind(ACTOR_ZONAS, zona.id),
-    db
-      .prepare(
-        "UPDATE regalo_comercio_nuevo SET activo = 1, encendido_en = COALESCE(encendido_en, datetime('now')), actualizado_por = ? WHERE zona_id = ? AND activo = 0",
-      )
-      .bind(ACTOR_ZONAS, zona.id),
+      .bind(
+        nuevoId(),
+        `activacion:${zona.id}`,
+        `${zona.id}: la zona se activó y sus regalos esperan la firma del dueño para encenderse.`,
+        `activacion:${zona.id}`,
+        zona.id,
+        zona.id,
+      ),
     db
       .prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)')
       .bind(`${PREFIJO_ESPERA_PEDIDA}${zona.id}`, ''),

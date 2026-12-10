@@ -25,6 +25,7 @@ import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
+import { topeRegalos } from './topeRegalos';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
@@ -4176,6 +4177,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(saldoClientes),
         de(saldoCargaMasiva),
         de(saldoRegalosAuto),
+        // C-REGALOS-TOPE-ZONA: quién enciende los regalos de una zona y cuánto pueden gastar.
+        de(topeRegalos),
         de(saldoRestaurantes),
         de(quienPagaViajes),
         // Lugares propios de tu ciudad (Viajes · Emergencias y tarifas).

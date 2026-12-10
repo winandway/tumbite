@@ -31,7 +31,7 @@ async function mundo() {
     e.m.llamar(
       'PUT',
       `/datos/admin/regalo-conductor-nuevo/${EL_VIGIA.id}`,
-      { monto: 500, presupuesto: 1_000, activo: true },
+      { motivo: 'Prueba firmada por el dueño', monto: 500, presupuesto: 1_000, activo: true },
       e.admin.token,
     );
   const vista = async () =>
