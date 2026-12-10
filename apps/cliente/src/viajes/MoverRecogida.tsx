@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ErrorApi, enIdioma } from '@tumbite/compartido';
-import { C, useSesion, Text } from '@tumbite/movil';
+import { C, Modal, useSesion, Text } from '@tumbite/movil';
 import { PuntoExacto } from '../PuntoExacto';
 import { TEXTOS_MOTO } from './textos';
 
