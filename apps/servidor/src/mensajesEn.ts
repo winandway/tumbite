@@ -2873,6 +2873,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe los topes de comida de este país.', 'Enter this country’s food limits.'],
   // C-PAPELES-CONDUCTOR (13 nov 2026).
   ['Esa ciudad no está disponible.', 'That city isn’t available.'],
+  ['Falta el viaje o los segundos (1 a 3600).', 'The trip or the seconds (1 to 3600) are missing.'],
+  ['Ese viaje no es del conductor de pruebas.', "That trip doesn't belong to the test driver."],
   ['Primero hay que abrir la ciudad de pruebas.', 'Open the test city first.'],
   [
     'El conductor de pruebas tiene un viaje abierto: ciérralo primero.',

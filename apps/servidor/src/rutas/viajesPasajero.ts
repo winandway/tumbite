@@ -37,6 +37,7 @@ import {
   type PaqueteEnvio,
   type PedidoCotizacion,
   telefonoCanonico,
+  TARIFA_CARGA_VENEZUELA,
   VALOR_MAXIMO_ENVIO_POR_DEFECTO,
   tarifaDeCategoria,
   categoriasOfrecidas,
@@ -1180,7 +1181,12 @@ viajesPasajero.post('/viajes', async (c) => {
   const tipo = esEnvio ? 'envio_paquete' : 'viaje_pasajero';
   if (esEnvio) {
     if (!d.paquete) throw new ErrorDatos('Cuéntanos qué envías y quién lo recibe.', 'paquete', 422);
-    const tope = tarifaDeCopia(cot.tarifa_json)?.valorMaximo ?? VALOR_MAXIMO_ENVIO_POR_DEFECTO;
+    // Una tarifa de Carga sin tope no cae en el de un paquete (100): un sofá ya lo pasa.
+    const tope =
+      tarifaDeCopia(cot.tarifa_json)?.valorMaximo ??
+      (cot.servicio_id === 'carga'
+        ? TARIFA_CARGA_VENEZUELA.valorMaximo
+        : VALOR_MAXIMO_ENVIO_POR_DEFECTO);
     if (d.paquete.valorDeclarado > tope)
       throw new ErrorDatos(
         'El valor de lo que envías pasa el máximo permitido en tu ciudad.',

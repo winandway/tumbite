@@ -141,6 +141,13 @@ describe('Divoox Carga (C-CARGA)', () => {
     expect(con.totalAnterior).toBeUndefined();
   });
 
+  it('una tarifa de Carga guardada sin «valor máximo» no deja la ciudad con el tope de un paquete', async () => {
+    const sinTope = { ...TARIFA, valorMaximo: undefined };
+    const e = await encender('staging.tumbite.com', sinTope);
+    // La carga de ejemplo vale 500 dólares: con el tope de paquete (100) no se podía pedir.
+    await e.pedir();
+  });
+
   it('un vehículo sin factor en la ciudad no se ofrece ni se cotiza', async () => {
     const sinMudanza: Partial<typeof TARIFA> = { ...TARIFA };
     delete sinMudanza.cargaMudanzaPb;
