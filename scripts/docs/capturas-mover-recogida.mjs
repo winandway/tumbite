@@ -28,8 +28,11 @@ for (const idioma of ['es', 'en'])
     copyFileSync(desde, original);
     execFileSync('cwebp', [
       '-quiet',
-      '-q',
-      '82',
+      // Texto sobre fondo plano: casi sin pérdida pesa menos que con calidad 82 y se lee igual.
+      '-near_lossless',
+      '40',
+      '-z',
+      '9',
       // Las referencias ya salen al ancho del celular (escala CSS): no se agrandan.
       original,
       '-o',
