@@ -43,6 +43,7 @@ import { TEXTOS_MOTO } from './textos';
 import { SenalDebilConductor } from './SenalDebilConductor';
 import { type ParadaDelViaje, ParadasDelViaje } from './Paradas';
 import { CambiarDestino } from './CambiarDestino';
+import { MoverRecogida } from './MoverRecogida';
 import { textosElegirCarga } from './ElegirCarga';
 import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
@@ -77,6 +78,10 @@ export type ViajePasajero = {
   /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
   paraOtro?: { nombre: string; conCelular: boolean } | null;
   origen: { direccion: string; lat: number; lng: number };
+  /** C-MOVER-RECOGIDA: si se puede mover la recogida (una vez, dentro del círculo) y el círculo. */
+  recogida?: { movible: boolean; centro: { lat: number; lng: number }; radioM: number } | null;
+  /** C-MOVER-RECOGIDA: «Llamar» con número oculto (solo donde está encendido). */
+  llamadaOculta?: boolean;
   /** C-FOTO-RECOGIDA: false = salió de un punto suelto (no de una dirección guardada). */
   recogidaGuardada?: boolean;
   destino: { direccion: string; lat: number; lng: number };
@@ -585,6 +590,18 @@ export function ViajeEnCurso({
     }
   }
 
+  // C-MOVER-RECOGIDA: «Llamar» con número oculto; Twilio llama primero a esta persona.
+  const [avisoLlamada, setAvisoLlamada] = useState('');
+  async function llamar() {
+    setAvisoLlamada('');
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/llamar`, {});
+      setAvisoLlamada(t.llamando);
+    } catch (x) {
+      setAvisoLlamada(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
   /** Emergencia: primero la llamada (aunque falle el aviso), después el aviso al equipo. */
   async function emergencia() {
     const p = await miUbicacion({ aMano: true }).catch(() => null);
@@ -630,6 +647,21 @@ export function ViajeEnCurso({
             alTocar={() => setVerChat((x) => !x)}
           />
           {verChat ? <ChatPedido pedidoId={viaje.id} ruta={`/datos/viajes/${viaje.id}`} /> : null}
+          {/* C-MOVER-RECOGIDA: «Llamar» con número oculto, y la llamada queda en el viaje. */}
+          {viaje.llamadaOculta ? (
+            <Boton
+              tipo="terciario"
+              icono="call-outline"
+              texto={t.llamarConductor}
+              alTocar={() => void llamar()}
+              testID="viaje-llamar"
+            />
+          ) : null}
+          {avisoLlamada ? (
+            <Text accessibilityRole="alert" style={{ color: '#666B73', fontWeight: '700' }}>
+              {avisoLlamada}
+            </Text>
+          ) : null}
         </>
       ) : null}
       {buscando ? (
@@ -1025,6 +1057,19 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
 
+      {/* C-MOVER-RECOGIDA: mientras busca conductor también se puede mover la recogida. */}
+      {buscando && viaje.recogida?.movible ? (
+        <Tarjeta>
+          <Text style={{ color: '#666B73', fontSize: 12 }}>{t.etiquetaRecogida}</Text>
+          <Text style={{ fontWeight: '700', color: C.secundario }}>{viaje.origen.direccion}</Text>
+          <MoverRecogida
+            viajeId={viaje.id}
+            recogida={viaje.origen}
+            permitido={viaje.recogida}
+            alMover={alCambiar}
+          />
+        </Tarjeta>
+      ) : null}
       {/* C-CAMBIAR-DESTINO: mientras busca conductor, el destino y «Cambiar destino» en su tarjeta. */}
       {buscando && !esServicioDeEnvio(viaje.servicio) ? (
         <CambiarDestino
@@ -1076,6 +1121,13 @@ export function ViajeEnCurso({
         <Tarjeta>
           <Text style={{ color: '#666B73', fontSize: 12 }}>{t.etiquetaRecogida}</Text>
           <Text style={{ fontWeight: '700', color: C.secundario }}>{viaje.origen.direccion}</Text>
+          {/* C-MOVER-RECOGIDA: «Mover el punto de recogida», como «Edit pickup» de Uber. */}
+          <MoverRecogida
+            viajeId={viaje.id}
+            recogida={viaje.origen}
+            permitido={viaje.recogida ?? null}
+            alMover={alCambiar}
+          />
           {/* C-FOTOS-PUBLICAS: «Así se ve el lugar» si la recogida o el destino es un lugar propio medido. */}
           {viaje.estado === 'asignado' || viaje.estado === 'conductor_llego' ? (
             <AsiSeVeElLugar punto={viaje.origen} idioma={idioma} testID="asi-se-ve-recogida" />

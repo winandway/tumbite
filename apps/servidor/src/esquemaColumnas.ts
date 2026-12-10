@@ -2411,6 +2411,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tipo",
     "destino_json"
   ],
+  "llamadas_viaje": [
+    "id",
+    "operacion_id",
+    "de_usuario",
+    "de_rol",
+    "estado",
+    "estado_viaje",
+    "creado_en"
+  ],
   "inicios_viaje": [
     "operacion_id",
     "lat",

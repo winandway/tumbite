@@ -179,6 +179,8 @@ import { moderacion } from './rutas/moderacion';
 import { ayudaInterna } from './rutas/ayudaInterna';
 import { paradasViaje } from './rutas/paradasViaje';
 import { destinoViaje } from './rutas/destinoViaje';
+import { llamadaViaje } from './rutas/llamadaViaje';
+import { recogidaViaje } from './rutas/recogidaViaje';
 import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
@@ -1110,6 +1112,9 @@ app.route('/datos', ayudaInterna);
 // C-VIAJE-PARADAS y C-CARRO-DINAMICA (14 nov 2026).
 app.route('/datos', paradasViaje);
 app.route('/datos', destinoViaje);
+// C-MOVER-RECOGIDA: mover el punto de recogida (una vez, dentro del círculo) y «Llamar» del viaje.
+app.route('/datos', recogidaViaje);
+app.route('/datos', llamadaViaje);
 app.route('/datos', pinMataMapa);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);

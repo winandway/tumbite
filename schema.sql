@@ -3826,6 +3826,18 @@ CREATE TABLE IF NOT EXISTS cambios_viaje (
 );
 CREATE INDEX IF NOT EXISTS cambios_viaje_operacion ON cambios_viaje(operacion_id);
 
+-- C-MOVER-RECOGIDA (9 dic 2026): cada «Llamar» del viaje (número oculto), para auditar el viaje.
+CREATE TABLE IF NOT EXISTS llamadas_viaje (
+  id TEXT PRIMARY KEY,
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id),
+  de_usuario TEXT NOT NULL REFERENCES usuarios(id),
+  de_rol TEXT NOT NULL CHECK (de_rol IN ('cliente', 'conductor')),
+  estado TEXT NOT NULL,
+  estado_viaje TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS llamadas_viaje_operacion ON llamadas_viaje(operacion_id);
+
 -- C-PIN-MATA-MAPA (8 dic 2026, orden de Richard, todos los países): dónde empezó de verdad un viaje
 -- de pasajeros y a qué distancia del punto marcado. Con el PIN correcto del pasajero el viaje
 -- empieza a cualquier distancia (el PIN prueba que el conductor está con la persona correcta). Si

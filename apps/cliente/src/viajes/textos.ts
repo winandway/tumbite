@@ -62,6 +62,14 @@ export const TEXTOS_MOTO = {
     destinoNuevoAyuda: 'Escribe la dirección y elígela de la lista',
     faltaDestinoNuevo: 'Elige el destino nuevo en la lista de sugerencias.',
     destinoCambiado: 'Listo. Tu conductor ya va al destino nuevo.',
+    // C-MOVER-RECOGIDA
+    moverRecogida: 'Mover el punto de recogida',
+    moverRecogidaAyuda: 'Una vez, cerca de donde pediste. El precio no cambia.',
+    recogidaMovida: 'Listo. Tu conductor ya va al punto nuevo.',
+    recogidaFuera:
+      'Ese punto está demasiado lejos. Muévelo dentro del círculo o cancela y pide otro viaje.',
+    llamarConductor: 'Llamar',
+    llamando: 'Te estamos llamando para conectarte.',
     destinoParadasSeQuedan: 'Tus paradas se quedan como están.',
     tituloCarro: 'Carro',
     carroNormal: 'Carro',
@@ -338,6 +346,14 @@ export const TEXTOS_MOTO = {
     destinoNuevoAyuda: 'Type the address and pick it from the list',
     faltaDestinoNuevo: 'Pick the new destination from the suggestions.',
     destinoCambiado: 'Done. Your driver is heading to the new destination.',
+    // C-MOVER-RECOGIDA
+    moverRecogida: 'Move the pickup point',
+    moverRecogidaAyuda: 'Once, near where you requested. The price stays the same.',
+    recogidaMovida: 'Done. Your driver is heading to the new point.',
+    recogidaFuera:
+      'That point is too far. Move it inside the circle, or cancel and request a new ride.',
+    llamarConductor: 'Call',
+    llamando: 'We’re calling you to connect the call.',
     destinoParadasSeQuedan: 'Your stops stay as they are.',
     tituloCarro: 'Car',
     carroNormal: 'Car',

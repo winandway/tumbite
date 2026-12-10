@@ -125,6 +125,8 @@ import {
 } from '../regalosDivoox';
 import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 import { marcasVerificadoSql } from '../marcasVerificado';
+import { llamadaOcultaDisponible } from './llamadaViaje';
+import { recogidaParaPasajero } from './recogidaViaje';
 
 /**
  * Divoox Moto · Fase M1 (docs/PLAN-MOTO-PASAJEROS.md): la tarifa por ciudad que guarda el
@@ -1923,6 +1925,9 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         ...(await resumenChatViaje(db, f.id, u.id)),
         // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
         sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
+        // C-MOVER-RECOGIDA: si puede mover la recogida (y su círculo) y si hay «Llamar».
+        recogida: await recogidaParaPasajero(db, f.id),
+        llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
       }
@@ -1962,6 +1967,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     ...(await resumenChatViaje(db, f.id, u.id)),
     // C-SIN-CONDUCTORES-CERCA: también aquí.
     sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
+    recogida: await recogidaParaPasajero(db, f.id),
+    llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
   };

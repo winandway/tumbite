@@ -9,6 +9,7 @@ import {
   ErrorApi,
   type Idioma,
   type DestinoCambiado,
+  type RecogidaCambiada,
   type MontoEnMano as Monto,
   type Referencia,
   enIdioma,
@@ -64,6 +65,7 @@ import {
   textosActivoDe,
 } from './carga';
 import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
+import { AvisoRecogidaCambiada } from './AvisoRecogidaCambiada';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar } from '@tumbite/movil';
@@ -144,6 +146,9 @@ export type ViajeConductor = {
   espera_parada_gratis_s?: number;
   /** C-CAMBIAR-DESTINO: el último cambio de destino que hizo el pasajero (la franja del aviso). */
   destino_cambiado?: DestinoCambiado | null;
+  /** C-MOVER-RECOGIDA: el último cambio de recogida del pasajero y si hay «Llamar» (número oculto). */
+  recogida_cambiada?: RecogidaCambiada | null;
+  llamada_oculta?: boolean;
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
@@ -230,6 +235,8 @@ export function ViajeActivo({
   const t = textosActivoDe(textos, viaje.servicio_id);
   const [pin, setPin] = useState('');
   const [cascoMarcado, setCasco] = useState(false);
+  // C-MOVER-RECOGIDA: lo que respondió «Llamar al pasajero».
+  const [avisoLlamada, setAvisoLlamada] = useState('');
   // C-CARRO-PRUEBAS / C-ENVIOS: el casco del pasajero solo se confirma en Moto.
   const enMoto = viaje.servicio_id === 'moto' || !viaje.servicio_id;
   const esEnvio = esServicioConEnvio(viaje.servicio_id);
@@ -706,6 +713,35 @@ export function ViajeActivo({
               style={[estiloCasillaCodigo, { fontSize: 24 }]}
             />
           </CodigoALaVistaDriver>
+        ) : null}
+        {/* C-MOVER-RECOGIDA: el pasajero movió la recogida; el mapa, «Navegar» y «Llegué» ya van al
+            punto nuevo. Solo mientras va a buscarlo. */}
+        {viaje.estado === 'asignado' ? (
+          <AvisoRecogidaCambiada cambio={viaje.recogida_cambiada} idioma={idioma} />
+        ) : null}
+        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto; la llamada queda en el viaje. */}
+        {viaje.llamada_oculta ? (
+          <View style={{ gap: 4 }}>
+            <Boton
+              texto={t.llamarPasajero}
+              secundario
+              testID="viaje-llamar-pasajero"
+              alTocar={() => {
+                setAvisoLlamada('');
+                void api
+                  .pedir('POST', `/datos/viajes/${viaje.id}/llamar`, {})
+                  .then(() => setAvisoLlamada(t.llamando))
+                  .catch((x: unknown) =>
+                    setAvisoLlamada(x instanceof Error ? x.message : String(x)),
+                  );
+              }}
+            />
+            {avisoLlamada ? (
+              <Text accessibilityRole="alert" style={{ color: '#666B73', fontWeight: '700' }}>
+                {avisoLlamada}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
         {/* C-CAMBIAR-DESTINO: el pasajero cambió el destino; el mapa y «Navegar» ya van al nuevo. */}
         {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
