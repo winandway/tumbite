@@ -280,6 +280,27 @@ BEGIN
   ${paso('NEW.cliente_id', 'primer_viaje')}
   ${paso('NEW.repartidor_id', 'primer_viaje')}
 END`,
+  // C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana): ninguna desconexión se pierde.
+  // Cualquier camino que pase a un conductor de conectado a desconectado deja su fila en
+  // `historial_conexion` («sin_motivo» si nadie lo dijo; el camino que lo sabe la etiqueta después con
+  // etiquetarDesconexion). Un bloque de Flex se reconoce solo.
+  `CREATE TRIGGER IF NOT EXISTS historial_conexion_desconectado
+AFTER UPDATE OF conectado ON repartidores
+WHEN OLD.conectado = 1 AND NEW.conectado = 0
+BEGIN
+  INSERT INTO historial_conexion (conductor_id, zona_id, evento, motivo, origen, plataforma, version)
+  VALUES (
+    NEW.usuario_id, NEW.zona_id, 'desconectado',
+    CASE WHEN EXISTS (SELECT 1 FROM conductor_ocupacion o
+                       WHERE o.conductor_id = NEW.usuario_id AND o.tipo = 'ruta_flex')
+         THEN 'bloque_flex' ELSE 'sin_motivo' END,
+    'servidor',
+    (SELECT x.plataforma FROM dispositivos x WHERE x.usuario_id = NEW.usuario_id AND x.app = 'repartidor'
+      ORDER BY x.visto_en DESC LIMIT 1),
+    (SELECT x.version FROM dispositivos x WHERE x.usuario_id = NEW.usuario_id AND x.app = 'repartidor'
+      ORDER BY x.visto_en DESC LIMIT 1)
+  );
+END`,
 ];
 
 const NOMBRES = DISPARADORES_RASTRO.map((s) => /IF NOT EXISTS (\w+)/.exec(s)![1]!);

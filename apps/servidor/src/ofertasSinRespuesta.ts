@@ -1,3 +1,4 @@
+import { etiquetarDesconexion } from './historialConexion';
 import { OFERTAS_SIN_RESPUESTA_SEGUIDAS } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
@@ -74,12 +75,14 @@ export async function desconectarSinRespuesta(
       .bind(id)
       .run();
     if (!Number(r.meta?.changes ?? 0)) continue;
-    await db
-      .prepare(
-        "INSERT INTO conductor_desconexiones (id, conductor_id, motivo) VALUES (?, ?, 'ofertas_sin_respuesta')",
-      )
-      .bind(nuevoId(), id)
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          "INSERT INTO conductor_desconexiones (id, conductor_id, motivo) VALUES (?, ?, 'ofertas_sin_respuesta')",
+        )
+        .bind(nuevoId(), id),
+      etiquetarDesconexion(db, id, 'ofertas_sin_respuesta', 'servidor'),
+    ]);
     hechos.push(id);
     if (env)
       await notificar(env, db, { id, app: 'repartidor' }, (i) => ({

@@ -576,6 +576,18 @@ agentes.get('/agent/team/stuck', async (c) => {
   return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas: [a.zona_id] }) });
 });
 
+/**
+ * C-HISTORIAL-DESCONEXIONES: el Gerente de Zona ve quién de SU ciudad se desconectó, por qué, desde
+ * dónde y con qué versión de la app (últimas 72 horas). Solo lee.
+ */
+agentes.get('/agent/team/disconnections', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ eventos: [] });
+  const { leerHistorialConexion } = await import('../historialConexion');
+  return c.json({ eventos: await leerHistorialConexion(db, { zonas: [a.zona_id] }) });
+});
+
 /** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */
 agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
