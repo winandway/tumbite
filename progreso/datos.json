@@ -583,6 +583,16 @@
       "texto": "Todos los países. En vivo. Si el GPS del pasajero lo pone donde no es, el conductor marca «Llegué», el pasajero recibe «Tu conductor ya llegó» y ve el tiempo de espera. Con el PIN el viaje empieza. Si «Llegué» fue lejos y el viaje no empieza con PIN, el cobro no sale solo: queda para revisión. Las apps nuevas se compilan y quedan listas: Google está revisando la versión anterior."
     },
     {
+      "fecha": "2026-12-10",
+      "titulo": "Los conductores ya no se desconectan solos sin aviso",
+      "texto": "Todos los países. Antes, con la pantalla apagada o sin señal, el sistema desconectaba al conductor a los cinco minutos, sin avisar y sin dejar registro del motivo. Ahora, a los diez minutos sin señal le pregunta «¿Sigues conectado?» y solo lo desconecta si pasan otros diez minutos sin respuesta. Cada desconexión queda anotada con su motivo, quién la hizo y la versión de la app. El superadmin lo ve en «Cuentas trabadas» y el Gerente de Zona en «Mi equipo», solo su ciudad. Está en vivo; no hace falta actualizar la app."
+    },
+    {
+      "fecha": "2026-12-09",
+      "titulo": "Ciudades y municipios de Aragua y Carabobo, listos para las campañas",
+      "texto": "Venezuela. En el panel de operaciones hay una pantalla nueva, «Ciudades y municipios». Muestra cada ciudad con sus habitantes estimados, su prioridad, su eje de campaña y su zona, y cuántos clientes, conductores y comercios viven ahí. Ya están cargadas las dieciocho ciudades de Aragua y las catorce de Carabobo, cada una con su eje. La tabla se ordena por habitantes o por prioridad, suma los habitantes de cada eje y baja en un archivo para Excel. En Verificaciones hay un filtro nuevo, «Dónde vive». El Gerente de Zona ve la misma tabla, solo con sus ciudades. Al registrarse, cada persona elige su estado y su ciudad, y la ciudad trae su municipio. Comprobado en vivo con los treinta y dos municipios."
+    },
+    {
       "fecha": "2026-12-07",
       "titulo": "Por qué algunas personas no confirman su celular",
       "texto": "Venezuela. El código sale primero por WhatsApp y casi siempre llega. Falla en dos casos: el número no tiene WhatsApp, y entonces el mensaje de texto de respaldo tampoco sale porque la cuenta de SMS Masivo se quedó sin saldo desde el 3 de diciembre; o la persona tiene una versión vieja de la app. De ocho reportes, cinco ya confirmaron. Falta recargar SMS Masivo (Progreso 44)."
