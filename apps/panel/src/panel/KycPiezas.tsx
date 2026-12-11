@@ -11,7 +11,7 @@ export const T_VERIFICACIONES = {
   es: {
     titulo: 'Verificaciones',
     detalle:
-      'La comprobación automática de cada foto solo adelanta trabajo: siempre decide una persona.',
+      'La revisión automática mira cada foto y puede aprobar sola una identidad. Nunca rechaza. En la ficha puedes quitar lo que aprobó.',
     configuracion: 'Configuración',
     // C-MERCHANT-PESTANA: conductores y negocios, cada uno en su pestaña.
     tipos: { conductores: 'Divoox Driver', negocios: 'Divoox Merchant' } as Record<string, string>,
@@ -219,7 +219,8 @@ export const T_VERIFICACIONES = {
   },
   en: {
     titulo: 'Verifications',
-    detalle: 'The automatic check of each photo only saves work: a person always decides.',
+    detalle:
+      'An automatic check looks at every photo and can approve an identity on its own. It never rejects. On the profile you can remove what it approved.',
     configuracion: 'Settings',
     tipos: { conductores: 'Divoox Driver', negocios: 'Divoox Merchant' } as Record<string, string>,
     tipoDetalle: {

@@ -103,8 +103,8 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
       'href',
       `${BASE}/verifications/settings`,
     );
-    // Siempre decide una persona: se dice en una línea discreta.
-    expect(screen.getByText(/siempre decide una persona/)).toBeInTheDocument();
+    // Que puede aprobar sola, y que se puede quitar, se dice en una línea discreta.
+    expect(screen.getByText(/puede aprobar sola una identidad/)).toBeInTheDocument();
     // La fila lleva a la revisión y a la ficha completa del conductor.
     expect(within(lista).getByRole('link', { name: 'Revisar' })).toHaveAttribute(
       'href',
