@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import {
+  type Idioma,
+  enIdioma,
+  explicarNegativo,
+  formatearMonto,
+  nombrarMovimiento,
+} from '@tumbite/compartido';
 import { Boton, C, e, Text } from '@tumbite/movil';
 
 export type Movimiento = {
@@ -13,6 +19,9 @@ export type Movimiento = {
   operacionId?: string | null;
   /** C-SALDO-CLIENTE: «saldo_divoox» = lo que Divoox le paga por el Saldo Divoox del pasajero. */
   origen?: string | null;
+  /** C-AJUSTE-CON-NOMBRE: el viaje en que cobró una cancelación anterior, y cómo se pagó. */
+  viajeFecha?: string | null;
+  metodoViaje?: string | null;
 };
 export type DatosBilletera = {
   saldo: number;
@@ -50,7 +59,7 @@ const T = {
       entrega: 'Entrega',
       propina: 'Propina',
       retiro: 'Retiro a tu banco',
-      ajuste: 'Ajuste',
+      ajuste: 'Ajuste hecho por Divoox',
       regalo: 'Regalo',
     },
     pedido: 'Pedido',
@@ -79,7 +88,7 @@ const T = {
       entrega: 'Delivery',
       propina: 'Tip',
       retiro: 'Withdrawal to your bank',
-      ajuste: 'Adjustment',
+      ajuste: 'Adjustment made by Divoox',
       regalo: 'Gift',
     },
     pedido: 'Order',
@@ -119,6 +128,8 @@ export function BilleteraRepartidor({
   const retirado = Math.max(0, -suma((m) => m.concepto === 'retiro'));
   // Billetera de Stripe: solo pedidos con tarjeta, que hoy solo se cobran en USD (C-TARIFAS-PAIS).
   const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
+  // C-AJUSTE-CON-NOMBRE: con saldo negativo no se habla de «retirar»: se explica de qué es.
+  const negativo = explicarNegativo(datos.saldo, movs, idioma);
   const fecha = (f: string) =>
     new Date(`${f.replace(' ', 'T')}Z`).toLocaleString(idioma, {
       day: 'numeric',
@@ -138,10 +149,20 @@ export function BilleteraRepartidor({
         }}
         accessibilityRole="summary"
       >
-        <Text style={{ color: '#BDBDBD', fontWeight: '600' }}>{t.disponible}</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: '800', marginVertical: 6 }}>
-          {dinero(datos.saldo)}
+        <Text style={{ color: '#BDBDBD', fontWeight: '600' }}>
+          {negativo?.titulo ?? t.disponible}
         </Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: '800', marginVertical: 6 }}>
+          {dinero(Math.abs(datos.saldo))}
+        </Text>
+        {negativo ? (
+          <Text
+            testID="billetera-negativo"
+            style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
+          >
+            {negativo.texto}
+          </Text>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
           {[
             [t.ganadoMes, ganado],
@@ -177,7 +198,7 @@ export function BilleteraRepartidor({
       ) : datos.pagosActivos ? (
         datos.saldo >= 100 ? (
           <Boton texto={t.retirar} alTocar={retirar} />
-        ) : (
+        ) : negativo ? null : (
           <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.minimo}</Text>
         )
       ) : (
@@ -194,38 +215,46 @@ export function BilleteraRepartidor({
       {movs.length === 0 ? <Text style={e.tarjeta}>{t.sinMovimientos}</Text> : null}
       {movs.length > 0 ? (
         <View style={e.tarjeta}>
-          {movs.map((m, i) => (
-            <View
-              key={m.id}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingVertical: 10,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: '#EEEEEE',
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700' }}>
-                  {m.origen === 'saldo_divoox'
-                    ? t.saldoPasajero
-                    : m.origen === 'pago_movil'
-                      ? m.monto < 0
-                        ? t.retiroPagoMovil
-                        : t.devueltoPagoMovil
-                      : (t.conceptos[m.concepto] ?? m.concepto)}
-                </Text>
-                <Text style={{ color: '#666B73', fontSize: 13 }}>
-                  {fecha(m.fecha)}
-                  {m.pedidoId ? ` · ${t.pedido} #${m.pedidoId.slice(0, 4).toUpperCase()}` : ''}
+          {movs.map((m, i) => {
+            const nombre = nombrarMovimiento(m, idioma);
+            return (
+              <View
+                key={m.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: 10,
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: '#EEEEEE',
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={{ fontWeight: '700' }}>
+                    {m.origen === 'saldo_divoox'
+                      ? t.saldoPasajero
+                      : m.origen === 'pago_movil'
+                        ? m.monto < 0
+                          ? t.retiroPagoMovil
+                          : t.devueltoPagoMovil
+                        : (nombre?.titulo ?? t.conceptos[m.concepto] ?? m.concepto)}
+                  </Text>
+                  {nombre?.explicacion ? (
+                    <Text style={{ color: '#4A4F57', fontSize: 13, marginVertical: 2 }}>
+                      {nombre.explicacion}
+                    </Text>
+                  ) : null}
+                  <Text style={{ color: '#666B73', fontSize: 13 }}>
+                    {fecha(m.fecha)}
+                    {m.pedidoId ? ` · ${t.pedido} #${m.pedidoId.slice(0, 4).toUpperCase()}` : ''}
+                  </Text>
+                </View>
+                <Text style={{ fontWeight: '800', color: m.monto < 0 ? C.secundario : '#0D7A3A' }}>
+                  {m.monto > 0 ? '+' : ''}
+                  {dinero(m.monto)}
                 </Text>
               </View>
-              <Text style={{ fontWeight: '800', color: m.monto < 0 ? C.secundario : '#0D7A3A' }}>
-                {m.monto > 0 ? '+' : ''}
-                {dinero(m.monto)}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
     </View>

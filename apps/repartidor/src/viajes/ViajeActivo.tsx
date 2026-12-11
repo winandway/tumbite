@@ -10,6 +10,7 @@ import {
   type Idioma,
   type DestinoCambiado,
   type RecogidaCambiada,
+  desgloseCancelacion,
   type MontoEnMano as Monto,
   type Referencia,
   enIdioma,
@@ -162,6 +163,8 @@ export type ViajeConductor = {
 /** Lo que devuelve el servidor al cerrar un viaje (el cobro final). */
 export type RespuestaCierre = {
   totalFinal?: number | null;
+  /** C-AJUSTE-CON-NOMBRE: cuánto del total es una cancelación anterior del pasajero (de Divoox). */
+  deudaAnterior?: number;
   cobrarEnMano?: number | null;
   regaloDivoox?: number;
   saldoDivoox?: number;
@@ -395,6 +398,11 @@ export function ViajeActivo({
     const local = final ? (referenciaFinal ?? viaje.referencia) : viaje.referencia;
     return { monto, moneda: viaje.moneda ?? 'USD', local: local ?? null, sinTasa: false };
   };
+  const desglose = desgloseCancelacion(
+    respuesta?.totalFinal,
+    respuesta?.deudaAnterior,
+    idiomaCorto,
+  );
   const estrellas = cierre?.estrellas ?? 0;
   const setEstrellas = (n: number) => {
     if (cierre) alCierre({ ...cierre, estrellas: n });
@@ -575,6 +583,33 @@ export function ViajeActivo({
                   idioma={idiomaCorto}
                 />
               ) : null}
+            </View>
+          ) : null}
+          {cierre.final === 'terminado' && desglose ? (
+            // C-AJUSTE-CON-NOMBRE: con cualquier forma de pago, qué parte del total no es suya.
+            <View
+              testID="viaje-cierre-cancelacion"
+              style={{
+                borderWidth: 1,
+                borderColor: '#2a2a2a',
+                borderRadius: 12,
+                padding: 14,
+                gap: 4,
+              }}
+            >
+              <Text style={{ fontWeight: '800', color: DK.negro }}>{desglose.titulo}</Text>
+              {desglose.lineas.map((l) => (
+                <View
+                  key={l.texto}
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
+                >
+                  <Text style={{ color: DK.negro, flex: 1 }}>{l.texto}</Text>
+                  <Text style={{ color: DK.negro, fontWeight: '700' }}>
+                    {formatearMonto(l.monto, viaje.moneda ?? 'USD', idioma)}
+                  </Text>
+                </View>
+              ))}
+              <Text style={{ color: '#666B73', fontSize: 13 }}>{desglose.ayuda}</Text>
             </View>
           ) : null}
           {cierre.final === 'terminado' ? (

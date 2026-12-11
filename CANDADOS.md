@@ -10688,3 +10688,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se rompió:** en main 535516a1dd, Configuración se salía 159 px a lo ancho a 375 px: la insignia «Puedes apagar o bajar un regalo. Para encenderlo o subirlo, pídeselo al dueño.» medía 534 px en un solo renglón.
 - **Qué se hizo:** la insignia lleva `clase="frase-larga"` (baja de línea), como la de comercios. Prueba en `RegalosPorZona.test.tsx`.
 - **Regla:** toda insignia que diga una frase lleva `frase-larga`.
+
+## C-AJUSTE-CON-NOMBRE · Ningún conductor ve «Ajuste» a secas y un saldo negativo se explica (10 dic 2026, Richard: «los conductores no entienden Ajuste -$1.43») — todos los países
+
+- **Qué pasaba.** Un pasajero canceló, Divoox le adelantó el cargo al conductor afectado y, en su viaje siguiente, otro conductor cobró esa deuda junto con la carrera. A ese segundo conductor se le anota en negativo (correcto, C-CARGO-AL-AFECTADO), pero Driver decía solo «Ajuste -$1.43» y «Disponible para retirar -$1.43».
+- **Qué se hizo (solo textos y pantalla; el dinero se mueve igual).**
+  - `GET /datos/billetera` dice de dónde salió cada movimiento (`origen`, por su referencia) y, en una cancelación cobrada, la fecha del viaje y cómo se pagó. No le pone `operacionId`: no cuenta como otra carrera.
+  - Los nombres viven en una sola pieza, `packages/compartido/src/movimientos.ts` (Driver y la billetera web): «Cancelación que cobraste para Divoox», propina extra, devolución, publicidad, premio, regalos pasados al saldo, regalos pagados, cobro en efectivo. Un origen desconocido dice «Ajuste hecho por Divoox».
+  - Saldo negativo: «Se descontará de tus ganancias», el monto sin signo y de qué es; no se habla de retirar ni de mínimos. Es verdad porque el saldo es la suma de `movimientos`: se compensa solo con lo que se abone después y nada se cobra aparte.
+  - Al terminar el viaje, `deudaAnterior` en la respuesta de «terminar» y Driver desglosa total, carrera y cancelación anterior, con cualquier forma de pago.
+  - Guía pública del conductor «Entiende tus movimientos de Ganancias» (capturas con `scripts/docs/capturar-movimientos.mjs`).
+- **Candado.** `packages/compartido/src/movimientos.test.ts`, `apps/servidor/src/billeteraCarreras.test.ts` y el caso C-CARGO-AL-AFECTADO de `rutas/viajesPasajero.test.ts` (rojo comprobado antes del arreglo).
+- **Qué NO tocar.** Un movimiento nuevo con concepto `ajuste` lleva referencia propia y su nombre en `movimientos.ts` y en el CASE de la billetera. Si algún día un saldo negativo se cobra por otra vía, cambiar el texto «No tienes que pagar nada ahora».

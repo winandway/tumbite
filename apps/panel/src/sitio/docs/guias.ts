@@ -20,6 +20,7 @@ import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
+import { GUIA_MOVIMIENTOS } from './movimientosGanancias';
 import { GUIAS_AVISOS_QUE_RECIBES } from './avisosQueRecibes';
 import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
@@ -12707,6 +12708,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...fotoCara,
           avisosActor.conductor,
           cancelacion.conductor,
+          // C-AJUSTE-CON-NOMBRE: qué es cada movimiento y por qué un saldo sale en negativo.
+          idioma === 'es' ? GUIA_MOVIMIENTOS.es : GUIA_MOVIMIENTOS.en,
           ...moto.conductor,
           ...carro.conductor,
           ...camionetaConductor,

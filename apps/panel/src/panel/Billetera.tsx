@@ -11,6 +11,7 @@ import {
   enIdioma,
   formatearDolares,
   formatearMonto,
+  nombrarMovimiento,
   retiroMinimo,
   useBorrador,
 } from '@tumbite/compartido';
@@ -18,7 +19,17 @@ import { AltaCobros } from './AltaCobros';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
 
-type Mov = { id: string; pedidoId: string | null; monto: number; concepto: string; fecha: string };
+type Mov = {
+  id: string;
+  pedidoId: string | null;
+  monto: number;
+  concepto: string;
+  fecha: string;
+  /** C-AJUSTE-CON-NOMBRE: de dónde salió el movimiento. */
+  origen?: string | null;
+  viajeFecha?: string | null;
+  metodoViaje?: string | null;
+};
 type Resumen = {
   entregados: number;
   enCurso: number;
@@ -59,7 +70,7 @@ const T = {
       entrega: 'Entrega',
       propina: 'Propina',
       retiro: 'Retiro',
-      ajuste: 'Ajuste',
+      ajuste: 'Ajuste hecho por Divoox',
       regalo: 'Regalo a cliente',
     } as Record<string, string>,
     pedido: 'Pedido',
@@ -106,7 +117,7 @@ const T = {
       entrega: 'Delivery',
       propina: 'Tip',
       retiro: 'Cash-out',
-      ajuste: 'Adjustment',
+      ajuste: 'Adjustment made by Divoox',
       regalo: 'Customer gift',
     } as Record<string, string>,
     pedido: 'Order',
@@ -304,26 +315,33 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
         <p>{t.vacio}</p>
       ) : (
         <ul className="lista">
-          {d.movimientos.map((m) => (
-            <li key={m.id}>
-              <div className="lista-texto">
-                <strong>{t.conceptos[m.concepto] ?? m.concepto}</strong>
-                <span>
-                  {/* Igual que en la billetera del repartidor: «13 oct, 19:27», sin segundos. */}
-                  {new Date(`${m.fecha.replace(' ', 'T')}Z`).toLocaleString(idioma, {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                  {m.pedidoId ? ` · ${t.pedido} #${m.pedidoId.slice(0, 4).toUpperCase()}` : ''}
-                </span>
-              </div>
-              <strong className={m.monto < 0 ? 'negativo' : 'positivo'}>
-                {formatearDolares(Math.abs(m.monto), idioma).replace(/^/, m.monto < 0 ? '−' : '+')}
-              </strong>
-            </li>
-          ))}
+          {d.movimientos.map((m) => {
+            const nombre = nombrarMovimiento(m, idioma);
+            return (
+              <li key={m.id}>
+                <div className="lista-texto">
+                  <strong>{nombre?.titulo ?? t.conceptos[m.concepto] ?? m.concepto}</strong>
+                  {nombre?.explicacion ? <span>{nombre.explicacion}</span> : null}
+                  <span>
+                    {/* Igual que en la billetera del repartidor: «13 oct, 19:27», sin segundos. */}
+                    {new Date(`${m.fecha.replace(' ', 'T')}Z`).toLocaleString(idioma, {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                    {m.pedidoId ? ` · ${t.pedido} #${m.pedidoId.slice(0, 4).toUpperCase()}` : ''}
+                  </span>
+                </div>
+                <strong className={m.monto < 0 ? 'negativo' : 'positivo'}>
+                  {formatearDolares(Math.abs(m.monto), idioma).replace(
+                    /^/,
+                    m.monto < 0 ? '−' : '+',
+                  )}
+                </strong>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

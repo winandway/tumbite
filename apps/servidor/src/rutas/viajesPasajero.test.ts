@@ -718,7 +718,7 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
       body: '{}',
     });
     expect(r.status).toBe(200);
-    return (await r.json()) as { totalFinal: number };
+    return (await r.json()) as { totalFinal: number; deudaAnterior: number };
   }
 
   it('aparta la comisión al aceptar y la cobra al terminar, una sola vez', async () => {
@@ -859,7 +859,21 @@ describe('M7 (C-VIAJE-COMISION): comisión del prepago, espera y deudas', () => 
       .run();
     const otro = await conductorDeMoto(e.m, ORIGEN);
     const { id } = await pedir(e);
-    await hacerViaje(e, otro, id);
+    const cierre = await hacerViaje(e, otro, id);
+    // C-AJUSTE-CON-NOMBRE: al terminar, el que cobra sabe cuánto de lo cobrado era una cancelación
+    // anterior, y en su billetera el movimiento dice qué fue, de qué viaje y cómo se pagó.
+    expect(cierre.deudaAnterior).toBe(150);
+    const billetera = (await e.m.llamar('GET', '/datos/billetera', undefined, otro.token)).datos;
+    expect(billetera.movimientos).toEqual([
+      expect.objectContaining({
+        monto: -150,
+        origen: 'cancelacion_cobrada',
+        metodoViaje: 'efectivo',
+        viajeFecha: expect.stringMatching(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/),
+        // No cuenta como una carrera más en Ganancias.
+        operacionId: null,
+      }),
+    ]);
     const mov = async (u: string) =>
       (
         await e.m.DB.prepare(

@@ -2893,6 +2893,7 @@ export function Inicio() {
                   idioma={idioma}
                   cuenta={usuario?.id}
                   alCambiar={() => void cargar()}
+                  enRojo={billetera.saldo < 0}
                   alPreferirOficina={
                     oficinaDisponible
                       ? () => {
