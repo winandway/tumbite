@@ -98,7 +98,7 @@ describe('reparación de los que ya quedaron en Miami', { timeout: 20_000 }, () 
     await t.ciudadDeLaCuenta();
     await t.romper();
     await t.q(
-      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES ('v-m', ?, 'moto', 'Bera', 'SBR', 'Negro', 'AB1C23', '', 2022, 1, 'aprobado')",
+      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES ('v-m', ?, 'moto', 'Divoox', 'M150', 'Negro', 'AB1C23', '', 2022, 1, 'aprobado')",
       t.c.id,
     );
     const dinero = () =>
@@ -163,7 +163,7 @@ describe('el panel puede corregirlo', { timeout: 20_000 }, () => {
     await t.ciudadDeLaCuenta();
     await t.romper();
     await t.q(
-      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES ('v-m', ?, 'moto', 'Bera', 'SBR', 'Negro', 'AB1C23', '', 2022, 1, 'aprobado')",
+      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES ('v-m', ?, 'moto', 'Divoox', 'M150', 'Negro', 'AB1C23', '', 2022, 1, 'aprobado')",
       t.c.id,
     );
     const r = await t.e.m.llamar(
@@ -183,7 +183,7 @@ describe('el panel puede corregirlo', { timeout: 20_000 }, () => {
     await t.q("UPDATE usuarios SET telefono = '+584244160000' WHERE id = ?", t.c.id);
     await t.romper();
     await t.q(
-      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES ('v-m', ?, 'moto', 'Bera', 'SBR', 'Negro', 'AB1C23', '', 2022, 1, 'aprobado')",
+      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado) VALUES ('v-m', ?, 'moto', 'Divoox', 'M150', 'Negro', 'AB1C23', '', 2022, 1, 'aprobado')",
       t.c.id,
     );
     const r = await t.e.m.llamar(
