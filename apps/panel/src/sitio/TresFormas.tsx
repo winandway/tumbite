@@ -127,8 +127,7 @@ export function TresFormas({
         >
           <LogoGooglePlay />
           <span>
-            <small>{t.playArriba}</small>
-            <strong>{t.play}</strong>
+            <small>{t.playArriba}</small> <strong>{t.play}</strong>
           </span>
         </a>
       );
@@ -144,8 +143,7 @@ export function TresFormas({
         >
           <LogoApple />
           <span>
-            <small>{t.storeArriba}</small>
-            <strong>{t.store}</strong>
+            <small>{t.storeArriba}</small> <strong>{t.store}</strong>
           </span>
         </a>
       );
@@ -154,13 +152,12 @@ export function TresFormas({
         className="tres-formas-web"
         data-forma="web"
         href={web.ruta}
-        aria-label={`${nombre}: ${t.web} (${web.texto})`}
+        // C-DESCARGAS-TRES-FORMAS: el nombre accesible repite el texto visible, en su orden.
+        aria-label={`${nombre}: ${t.webArriba} ${t.web} ${web.texto}`}
       >
         <LogoApple />
         <span>
-          <small>{t.webArriba}</small>
-          <strong>{t.web}</strong>
-          <em>{web.texto}</em>
+          <small>{t.webArriba}</small> <strong>{t.web}</strong> <em>{web.texto}</em>
         </span>
       </a>
     );
