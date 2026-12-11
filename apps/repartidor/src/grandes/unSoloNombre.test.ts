@@ -12,10 +12,12 @@ const ARCHIVOS = ['AgentesCerca.tsx', 'CobrarEfectivo.tsx', 'textos.ts', 'Gerent
 
 /** Los textos entre comillas que llevan un espacio (frases, no nombres de piezas ni rutas). */
 function frases(codigo: string): string[] {
-  return [...codigo.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)]
-    // Lo que va dentro de ${…} es código (el nombre de una variable), no texto.
-    .map((m) => (m[1] ?? m[2] ?? '').replace(/\$\{[^}]*\}/g, ''))
-    .filter((t) => /\s/.test(t) && !/^\s*(SELECT|import)\b/.test(t));
+  return (
+    [...codigo.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)]
+      // Lo que va dentro de ${…} es código (el nombre de una variable), no texto.
+      .map((m) => (m[1] ?? m[2] ?? '').replace(/\$\{[^}]*\}/g, ''))
+      .filter((t) => /\s/.test(t) && !/^\s*(SELECT|import)\b/.test(t))
+  );
 }
 
 describe('C-UN-SOLO-NOMBRE · Divoox Driver no dice «Agente»', () => {

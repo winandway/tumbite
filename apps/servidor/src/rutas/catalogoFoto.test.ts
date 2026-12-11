@@ -22,7 +22,7 @@ function modelo(productos: unknown[]): LlamadaIa {
 
 async function preparar() {
   const r2 = crearAlmacenPruebas();
-  const m = mundo({ BUCKET: r2.bucket, GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' });
+  const m = mundo({ BUCKET: r2.bucket, DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' });
   await m.DB.prepare(
     "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km) VALUES ('VE-ZZ-FOTO', 'Ciudad Foto', 'VE', 'USD', 'America/Caracas', 8.3, -62.7, 30)",
   ).run();

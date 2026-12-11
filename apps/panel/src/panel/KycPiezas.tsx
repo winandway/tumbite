@@ -136,6 +136,14 @@ export const T_VERIFICACIONES = {
     regaloFallo: (e: string) => `No se pudo dar el regalo: ${e}`,
     enVerde: 'En verde',
     porRobot: 'Aprobada por el robot',
+    revision: 'Revisión automática',
+    revisionTodas: 'Todas',
+    revisionAprobo: 'Aprobó sola',
+    revisionDudas: 'Marcó dudas',
+    revisionAproboAyuda:
+      'Aprobó sola porque cada foto salió en verde y la cara coincide con la del documento. Toca el nombre para ver las fotos y, si falló, quitar la aprobación.',
+    revisionDudasAyuda:
+      'La revisión automática marcó algo en estas personas: debajo de cada nombre dice qué. Toca el nombre para ver las fotos y decidir.',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Aprobar 1 identidad en verde' : `Aprobar ${n} identidades en verde`,
     aprobarVerdesAyuda:
@@ -331,6 +339,14 @@ export const T_VERIFICACIONES = {
     regaloFallo: (e: string) => `The gift couldn’t be given: ${e}`,
     enVerde: 'In green',
     porRobot: 'Approved by the robot',
+    revision: 'Automatic check',
+    revisionTodas: 'All',
+    revisionAprobo: 'Approved on its own',
+    revisionDudas: 'Flagged doubts',
+    revisionAproboAyuda:
+      'It approved these on its own because every photo came out green and the face matches the ID. Tap the name to see the photos and, if it got it wrong, remove the approval.',
+    revisionDudasAyuda:
+      'The automatic check flagged something for these people: each name says what below. Tap the name to see the photos and decide.',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Approve 1 identity in green' : `Approve ${n} identities in green`,
     aprobarVerdesAyuda:

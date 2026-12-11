@@ -183,3 +183,4 @@ export * from './panelGerente';
 export * from './carrocerias';
 export * from './carga';
 export * from './tabuladorTexto';
+export * from './avisoIaVersion';

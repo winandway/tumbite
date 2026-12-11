@@ -6,6 +6,7 @@ import {
   modoPermisoIa,
   textosLineaIa,
   textosPermisoIaChat,
+  VERSION_PERMISO_IA_CHAT,
   ErrorApi,
   type HiloCamila,
   type Idioma,
@@ -116,9 +117,14 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
     async (callado = false) => {
       if (!callado) setCargando(true);
       try {
-        const h = await pedir<HiloCamila>('GET', '/datos/camila/hilo', undefined, {
-          cabeceras: { 'x-camila-visita': visita },
-        });
+        const h = await pedir<HiloCamila>(
+          'GET',
+          `/datos/camila/hilo?version=${VERSION_PERMISO_IA_CHAT}`,
+          undefined,
+          {
+            cabeceras: { 'x-camila-visita': visita },
+          },
+        );
         setHilo(h);
         // La captura que quedó en el borrador vuelve con el hilo (si no se quitó aquí).
         const pendienteDelHilo = h.adjuntoPendiente;
@@ -816,7 +822,7 @@ function PermisoIaChat({
       const r = await pedir<{ permisoIa: boolean }>(
         'POST',
         '/datos/camila/permiso-ia',
-        { acepto },
+        { acepto, version: VERSION_PERMISO_IA_CHAT },
         { cabeceras },
       );
       alResponder(r.permisoIa);
@@ -887,7 +893,7 @@ function LineaIa({
       const r = await pedir<{ permisoIa: boolean }>(
         'POST',
         '/datos/camila/permiso-ia',
-        { acepto: false },
+        { acepto: false, version: VERSION_PERMISO_IA_CHAT },
         { cabeceras },
       );
       alCambiar(r.permisoIa);
@@ -950,7 +956,7 @@ function AjusteIaChat({
       const r = await pedir<{ permisoIa: boolean }>(
         'POST',
         '/datos/camila/permiso-ia',
-        { acepto: !permiso },
+        { acepto: !permiso, version: VERSION_PERMISO_IA_CHAT },
         { cabeceras },
       );
       alCambiar(r.permisoIa);

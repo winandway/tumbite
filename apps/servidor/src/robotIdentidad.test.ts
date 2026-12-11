@@ -185,4 +185,68 @@ describe('C-ROBOT-IDENTIDAD', () => {
     );
     expect(r.estado).toBe(403);
   });
+
+  it('C-CORREGIR-AL-ROBOT: el equipo quita una aprobación del robot y el robot no la repone', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Verde');
+    await e.encender();
+    const ficha = await e.equipo('GET', `/datos/admin/kyc/${a.id}`);
+    expect(ficha.datos.kyc.porRobot).toBe(true);
+    const sinMotivo = await e.equipo('POST', `/datos/admin/kyc/${a.id}/corregir`, { motivo: '' });
+    expect(sinMotivo.estado).toBe(400);
+    const r = await e.equipo('POST', `/datos/admin/kyc/${a.id}/corregir`, {
+      motivo: 'La cara no es la del documento.',
+    });
+    expect(r.estado).toBe(200);
+    expect(await e.kyc(a.id)).toMatchObject({ estado: 'rechazado', revisado_por: e.admin.id });
+    const requisito = await e.m.DB.prepare(
+      "SELECT estado FROM cumplimientos WHERE conductor_id = ? AND requisito = 'identidad'",
+    )
+      .bind(a.id)
+      .first<{ estado: string }>();
+    expect(requisito?.estado).toBe('rechazado');
+    // Queda como fallo de la revisión automática en el tablero de acierto.
+    const foto = await e.m.DB.prepare(
+      "SELECT decision FROM verificacion_fotos WHERE conductor_id = ? AND paso = 'cara'",
+    )
+      .bind(a.id)
+      .first<{ decision: string }>();
+    expect(foto?.decision).toBe('rechazado');
+    // Aunque vuelva a enviar y todo salga en verde, a esta persona la mira alguien del equipo.
+    await e.m.DB.prepare("UPDATE kyc SET estado = 'pendiente' WHERE usuario_id = ?")
+      .bind(a.id)
+      .run();
+    const otra = await correrRobotIdentidad({ DB: e.m.DB, ...e.m.extra } as unknown as Env, e.m.DB);
+    expect(otra.aprobadas).toEqual([]);
+  });
+
+  it('C-CORREGIR-AL-ROBOT: lo que aprobó una persona no se corrige por aquí', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor de siempre');
+    const ok = await e.equipo('PATCH', `/datos/admin/kyc/${a.id}`, { estado: 'aprobado' });
+    expect(ok.estado).toBe(200);
+    const r = await e.equipo('POST', `/datos/admin/kyc/${a.id}/corregir`, { motivo: 'Prueba.' });
+    expect(r.estado).toBe(409);
+    expect((await e.kyc(a.id))?.estado).toBe('aprobado');
+  });
+
+  it('C-REVISION-AUTOMATICA-A-LA-VISTA: el filtro junta lo que aprobó sola y lo que marcó', async () => {
+    const e = await escenario();
+    const verde = await e.conductor('Conductor Verde');
+    const duda = await e.conductor('Conductor Con Duda', { color: 'amarillo' });
+    const otraCara = await e.conductor('Conductor Otra Cara', { cara: 'distinta' });
+    await e.encender();
+    const ids = async (q: string) =>
+      (await e.equipo('GET', `/datos/admin/kyc?cuentas=todas&${q}`)).datos.solicitudes
+        .map((x: { id: string }) => x.id)
+        .sort();
+    expect(await ids('estado=no_pueden&revision=aprobo')).toEqual([verde.id]);
+    expect(await ids('estado=por_revisar&revision=aprobo')).toEqual([]);
+    expect(await ids('estado=por_revisar&revision=dudas')).toEqual([duda.id, otraCara.id].sort());
+    expect(await ids('estado=sin_enviar&revision=aprobo')).toEqual([]);
+    const totales = (await e.equipo('GET', '/datos/admin/kyc?cuentas=todas&revision=aprobo')).datos
+      .totales;
+    expect(totales.no_pueden).toBe(1);
+    expect(totales.por_revisar).toBe(0);
+  });
 });

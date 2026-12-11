@@ -43,7 +43,7 @@ async function escenario() {
   const decir = (texto: string, token = cliente.token, canal: 'web' | 'app' = 'app') =>
     m.llamar('POST', '/datos/camila/mensaje', { texto, canal }, token);
   const permiso = (acepto: boolean, token = cliente.token) =>
-    m.llamar('POST', '/datos/camila/permiso-ia', { acepto }, token);
+    m.llamar('POST', '/datos/camila/permiso-ia', { acepto, version: '2026-12-10' }, token);
   const hilo = (token = cliente.token) => m.llamar('GET', '/datos/camila/hilo', undefined, token);
   const casos = async () =>
     Number(
@@ -131,7 +131,9 @@ describe('C-PERMISO-IA-CHAT: sin un «sí», nada sale al proveedor de IA', () =
     expect(visita.status).toBe(200);
     expect(llamadas).toHaveLength(propias);
     // Con su «sí», el visitante sí se atiende como siempre.
-    expect((await visitante('/datos/camila/permiso-ia', { acepto: true })).status).toBe(200);
+    expect(
+      (await visitante('/datos/camila/permiso-ia', { acepto: true, version: '2026-12-10' })).status,
+    ).toBe(200);
     await e.m.DB.prepare("UPDATE camila_casos SET estado = 'cerrado'").run();
     await visitante('/datos/camila/mensaje', { texto: '¿Cómo me registro?', canal: 'web' });
     expect(llamadas.length).toBeGreaterThan(propias);

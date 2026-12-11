@@ -300,7 +300,7 @@ describe('C-NACIMIENTO-DEL-DOCUMENTO: va en la MISMA lectura (ninguna llamada m√
     };
     usarModeloVerificacion(f);
     const m = mundo();
-    const env = { DB: m.DB, GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
+    const env = { DB: m.DB, DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
     const r = await comprobarFoto(env as never, m.DB, {
       paso: 'doc_frente',
       pais: 'VE',

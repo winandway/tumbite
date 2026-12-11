@@ -23,7 +23,7 @@ const T = {
     dia: 'Últimas 24 horas',
     muestra: 'Muestra del día para revisar',
     muestraAyuda:
-      'Mira estas fichas: si alguna no debió pasar, recházala en su ficha y apaga el robot.',
+      'Mira estas fichas: si alguna no debió pasar, quita su aprobación en su ficha y apaga el robot.',
     sinMuestra: 'Todavía no aprobó a nadie en las últimas 24 horas.',
     verFicha: 'Ver ficha',
     error: 'No se pudo cargar el robot.',
@@ -41,7 +41,7 @@ const T = {
     dia: 'Last 24 hours',
     muestra: 'Today’s sample to review',
     muestraAyuda:
-      'Check these profiles: if any shouldn’t have passed, reject it in its profile and turn the robot off.',
+      'Check these profiles: if any shouldn’t have passed, remove its approval in its profile and turn the robot off.',
     sinMuestra: 'It hasn’t approved anyone in the last 24 hours.',
     verFicha: 'See profile',
     error: 'The robot couldn’t be loaded.',

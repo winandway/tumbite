@@ -150,6 +150,11 @@ const T = {
       'Si apruebas, la selfie queda como su foto de perfil y no la puede cambiar. Si rechazas, le llega el motivo para que lo corrija.',
     aprobar: 'Aprobar',
     rechazar: 'Rechazar',
+    porRobotTitulo: 'La aprobó la revisión automática',
+    porRobotNota:
+      'Cada foto salió en verde y la cara coincide con la del documento. Si falló, quita la aprobación: deja de estar verificada, le llega el motivo por correo y a esta persona ya no la aprueba sola. Un regalo ya entregado no se descuenta solo.',
+    quitar: 'Quitar la aprobación',
+    confirmarQuitar: 'Quitar con este motivo',
     motivo: 'Motivo del rechazo (le llega a la persona)',
     motivosFrecuentes: 'Motivos frecuentes',
     enIdiomaPersona: (i: string) => `Se le envía en ${i === 'en' ? 'inglés' : 'español'}.`,
@@ -240,6 +245,11 @@ const T = {
       'If you approve, the selfie becomes their profile photo and they can’t change it. If you reject, they get the reason so they can fix it.',
     aprobar: 'Approve',
     rechazar: 'Reject',
+    porRobotTitulo: 'Approved by the automatic check',
+    porRobotNota:
+      'Every photo came out green and the face matches the ID. If it got it wrong, remove the approval: they are no longer verified, they get the reason by email, and the check won’t approve this person on its own again. A gift already given is not taken back automatically.',
+    quitar: 'Remove approval',
+    confirmarQuitar: 'Remove with this reason',
     motivo: 'Rejection reason (the person receives it)',
     motivosFrecuentes: 'Common reasons',
     enIdiomaPersona: (i: string) => `It’s sent in ${i === 'en' ? 'English' : 'Spanish'}.`,
@@ -324,6 +334,8 @@ type Detalle = {
     tiene: Record<string, boolean>;
     localDistanciaM: number | null;
     lejos: boolean;
+    /** C-CORREGIR-AL-ROBOT: la aprobó sola la revisión automática. */
+    porRobot?: boolean;
     enviado?: string | null;
   };
   comprobaciones?: Comprobacion[];
@@ -379,10 +391,13 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       return;
     }
     try {
-      await pedir('PATCH', `/datos/admin/kyc/${id}`, {
-        estado,
-        motivo: estado === 'rechazado' ? motivo : '',
-      });
+      // C-CORREGIR-AL-ROBOT: quitar lo que aprobó sola va por su propia ruta.
+      if (d?.kyc.porRobot) await pedir('POST', `/datos/admin/kyc/${id}/corregir`, { motivo });
+      else
+        await pedir('PATCH', `/datos/admin/kyc/${id}`, {
+          estado,
+          motivo: estado === 'rechazado' ? motivo : '',
+        });
       // C-FOTO-CONDUCTOR-MINIATURA: al aprobar, la miniatura que verá el pasajero (nunca la original).
       if (estado === 'aprobado') await guardarMiniatura(id);
       await b.limpiar();
@@ -713,7 +728,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
           </p>
         ) : null}
         {/* Un negocio no se aprueba de un golpe: cada foto tiene su botón arriba (C-MERCHANT-POR-FOTO). */}
-        {d.kyc.estado === 'pendiente' && p.rol !== 'restaurante' ? (
+        {(d.kyc.estado === 'pendiente' || d.kyc.porRobot) && p.rol !== 'restaurante' ? (
           <form
             className="formulario tarjeta-form kyc-decision"
             onSubmit={(e) => e.preventDefault()}
@@ -721,13 +736,13 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
             data-testid="kyc-decision"
             id="kyc-decision"
           >
-            <h2>{t.decision}</h2>
+            <h2>{d.kyc.porRobot ? t.porRobotTitulo : t.decision}</h2>
             <AvisoBorrador
               visible={b.recuperado}
               idioma={idioma}
               empezar={() => void b.empezarDeNuevo()}
             />
-            <p className="suave">{t.decisionNota}</p>
+            <p className="suave">{d.kyc.porRobot ? t.porRobotNota : t.decisionNota}</p>
             {rechazando ? (
               <fieldset className="kyc-rechazo">
                 <legend>{t.motivosFrecuentes}</legend>
@@ -769,7 +784,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
                     className="boton secundario"
                     onClick={() => void decidir('rechazado')}
                   >
-                    {t.confirmarRechazo}
+                    {d.kyc.porRobot ? t.confirmarQuitar : t.confirmarRechazo}
                   </button>
                   <button
                     type="button"
@@ -784,9 +799,15 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
                 </>
               ) : (
                 <>
-                  <button type="button" className="boton" onClick={() => void decidir('aprobado')}>
-                    {t.aprobar}
-                  </button>
+                  {d.kyc.porRobot ? null : (
+                    <button
+                      type="button"
+                      className="boton"
+                      onClick={() => void decidir('aprobado')}
+                    >
+                      {t.aprobar}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="boton secundario"
@@ -795,7 +816,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
                       setError('');
                     }}
                   >
-                    {t.rechazar}
+                    {d.kyc.porRobot ? t.quitar : t.rechazar}
                   </button>
                 </>
               )}

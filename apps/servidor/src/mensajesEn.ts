@@ -1445,6 +1445,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Ese video está retirado y no se puede usar.', 'That video has been retired and can’t be used.'],
   ['Esa tarjeta no existe.', 'That card doesn’t exist.'],
   ['Esa verificación no está pendiente.', 'That verification isn’t pending.'],
+  [
+    'Esa verificación no la aprobó la revisión automática o ya se corrigió.',
+    'The automatic check didn’t approve that verification, or it was already corrected.',
+  ],
   ['Esa zona no existe.', 'That zone doesn’t exist.'],
   // C-WHATSAPP-FALTA
   [

@@ -1,4 +1,4 @@
-import { VERSION_AVISO_IA } from '../avisoIaVersion';
+import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -40,6 +40,7 @@ import {
   comprobarFoto,
   gastoVerificacionHoy,
   topeVerificacionMicro,
+  permisoIaVigente,
 } from '../verificacionIa';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
@@ -282,13 +283,20 @@ export type PlataformaAvisoIa = (typeof PLATAFORMAS_AVISO_IA)[number];
 /** Solo iPhone ofrece seguir sin la IA desde el aviso (la diferencia está en CANDADOS.md). */
 export const avisoIaConAlternativa = (p: PlataformaAvisoIa) => p === 'ios';
 
-export async function avisoIaPendiente(db: D1Database, conductorId: string): Promise<boolean> {
+export async function avisoIaPendiente(
+  db: D1Database,
+  conductorId: string,
+  versionDeLaApp = '',
+): Promise<boolean> {
   const f = await db
     .prepare('SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?')
     .bind(conductorId)
     .first<{ acepto: number; texto_version: string | null }>();
   if (!f) return true;
-  return !String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`);
+  if (String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`)) return false;
+  // C-AVISO-QUE-SE-VIO: solo se le vuelve a preguntar a la app que ya trae el texto de hoy. La vieja
+  // mostraría el texto anterior una y otra vez; sus fotos, mientras tanto, las revisa una persona.
+  return versionDeLaApp === VERSION_AVISO_IA;
 }
 
 /**
@@ -301,7 +309,7 @@ export async function revisarPendientesConIa(
   db: D1Database,
   u: { id: string; idioma?: string | null },
 ): Promise<number> {
-  if ((await permisoIa(db, u.id)) !== true) return 0;
+  if (!(await permisoIaVigente(db, u.id))) return 0;
   const g = await graciaDe(db, u.id);
   const fuera = new Set<string>(g.politica.sinReverso ?? []);
   const { results: sinIa } = await db
@@ -369,6 +377,8 @@ verificacionConductor.post('/conductor/aviso-ia', async (c) => {
       plataforma: z.enum(PLATAFORMAS_AVISO_IA),
       // «aviso» = la pantalla del registro; «perfil» = el interruptor para retirarlo o volver a darlo.
       desde: z.enum(['aviso', 'perfil']).default('aviso'),
+      // La versión del texto que la app mostró (las publicadas antes no la mandan).
+      aviso: z.string().max(30).optional(),
     }),
   );
   if (!d.acepto && d.desde === 'aviso' && !avisoIaConAlternativa(d.plataforma))
@@ -385,7 +395,11 @@ verificacionConductor.post('/conductor/aviso-ia', async (c) => {
          ON CONFLICT(conductor_id) DO UPDATE SET acepto = excluded.acepto,
            texto_version = excluded.texto_version, decidido_en = datetime('now')`,
       )
-      .bind(u.id, d.acepto ? 1 : 0, `${VERSION_AVISO_IA}/${d.plataforma}/${d.desde}`),
+      .bind(
+        u.id,
+        d.acepto ? 1 : 0,
+        `${d.aviso === VERSION_AVISO_IA ? VERSION_AVISO_IA : VERSION_AVISO_IA_ANTERIOR}/${d.plataforma}/${d.desde}`,
+      ),
     // El mismo permiso vale para su chat de ayuda (una escritura, solo si cambia).
     db
       .prepare(
@@ -433,7 +447,7 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
     consentimiento: e.consentimiento,
     permisoIa: await permisoIa(db, u.id),
     // C-AVISO-IA-UNICO: la app muestra la pantalla del aviso (una vez) mientras esto sea verdadero.
-    avisoIaPendiente: await avisoIaPendiente(db, u.id),
+    avisoIaPendiente: await avisoIaPendiente(db, u.id, c.req.query('aviso')),
     // C-LICENCIA-REVERSO-OPCIONAL: los pasos opcionales solo van a la app que sabe saltarlos (la pide
     // con `?opcionales=1`); la ya publicada sigue viendo solo lo que se exige.
     pasos: [...e.pasos, ...(c.req.query('opcionales') === '1' ? e.opcionales : [])].map((paso) => {
@@ -572,16 +586,15 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
     conservarOriginal: 'evidencia',
   });
   // C-PERMISO-IA: sin el «sí» del conductor la foto no sale hacia la IA; la revisa una persona.
-  const ia =
-    (await permisoIa(db, u.id)) === true
-      ? await comprobarFoto(c.env, db, {
-          paso,
-          pais: g.pais,
-          ingles: ingles(c, u.idioma),
-          imagen: { bytes, mime: tipo },
-          intentos: Number(usados?.n ?? 0),
-        })
-      : FOTO_SIN_IA;
+  const ia = (await permisoIaVigente(db, u.id))
+    ? await comprobarFoto(c.env, db, {
+        paso,
+        pais: g.pais,
+        ingles: ingles(c, u.idioma),
+        imagen: { bytes, mime: tipo },
+        intentos: Number(usados?.n ?? 0),
+      })
+    : FOTO_SIN_IA;
   const columnaKyc =
     paso === 'doc_frente' || paso === 'doc_reverso' ? paso : paso === 'cara' ? 'selfie' : null;
   await db.batch([
@@ -695,7 +708,7 @@ function leerJson(texto: string | undefined): unknown {
  * presupuesto diario. Devuelve si hubo lectura.
  */
 export async function releerCedula(env: Env, db: D1Database, c: CedulaPorLeer): Promise<boolean> {
-  if ((await permisoIa(db, c.conductorId)) !== true) return false;
+  if (!(await permisoIaVigente(db, c.conductorId))) return false;
   const img = await leerImagen(env, c.clave);
   if (!img) return false;
   const g = await graciaDe(db, c.conductorId);
@@ -888,7 +901,7 @@ async function despuesDeEnviarIdentidad(
   const frente = e.fotos.get('doc_frente');
   if (cara && frente) {
     // C-PERMISO-IA: la comparación de la cara también es IA de un tercero; sin permiso no se hace.
-    const conPermiso = (await permisoIa(db, u.id)) === true;
+    const conPermiso = await permisoIaVigente(db, u.id);
     const [a, b] = conPermiso
       ? await Promise.all([leerImagen(env, cara.clave), leerImagen(env, frente.clave)])
       : [null, null];
@@ -1323,7 +1336,7 @@ export async function revisarFotoKycConIa(
 ): Promise<void> {
   const paso =
     pieza === 'selfie' ? 'cara' : pieza === 'doc_frente' || pieza === 'doc_reverso' ? pieza : null;
-  if (!paso || (await permisoIa(db, u.id)) !== true) return;
+  if (!paso || !(await permisoIaVigente(db, u.id))) return;
   const g = await graciaDe(db, u.id);
   const noSePide: readonly string[] = g.politica.sinReverso ?? [];
   if (noSePide.includes(paso)) return;

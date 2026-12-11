@@ -66,7 +66,7 @@ describe('C-CONFIANZA-LEIDA: la confianza llega como la mande el modelo', () => 
     };
     usarModeloVerificacion(f);
     const m = mundo();
-    const env = { DB: m.DB, GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
+    const env = { DB: m.DB, DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
     const r = await comprobarFoto(env as never, m.DB, {
       paso: 'doc_frente',
       pais: 'VE',
@@ -158,7 +158,7 @@ describe('C-LECTURA-TOLERANTE: nada obligatorio tumba la lectura de una foto que
     });
     usarModeloVerificacion(f);
     const m = mundo();
-    const env = { DB: m.DB, GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
+    const env = { DB: m.DB, DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
     return comprobarFoto(env as never, m.DB, {
       paso,
       pais: 'VE',

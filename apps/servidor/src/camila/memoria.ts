@@ -1,3 +1,4 @@
+import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { correoCanonico, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import { paisConLugarSql } from '../cuentaPais';
@@ -35,8 +36,13 @@ export type Persona = {
   humano_hasta: string | null;
   humano_id: string | null;
   aviso_ia_dado: number;
-  /** C-PERMISO-IA-CHAT: null = no ha contestado; 1 = dio su permiso; 0 = dijo que no. */
+  /**
+   * C-PERMISO-IA-CHAT: 1 = permiso con el texto de HOY; 0 = dijo que no; null = no hay permiso que
+   * valga (no contestó, o contestó un texto anterior).
+   */
   permiso_ia?: number | null;
+  /** Lo que contestó alguna vez, para no repetirle la pregunta a una app que trae el texto viejo. */
+  permiso_ia_respondido?: number | null;
   /** El contacto que la persona DIJO en el chat para que le avisen (sin verificar). */
   contacto_correo: string | null;
   contacto_telefono: string | null;
@@ -46,7 +52,14 @@ const COLUMNAS =
   'id, usuario_id, correo, telefono, nombre, idioma, pais, zona_id, resumen, canal_ultimo, mensajes, humano_hasta, humano_id, aviso_ia_dado, contacto_correo, contacto_telefono, ' +
   // C-AVISO-IA-UNICO: el conductor contesta el aviso de IA una vez (fotos y chat). Si su persona del
   // chat todavía no tiene respuesta propia, vale la del aviso.
-  'COALESCE(permiso_ia, (SELECT v.acepto FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id)) AS permiso_ia';
+  // C-PERMISO-DEL-TEXTO-DE-HOY: un «no» vale siempre; un «sí», solo con el texto de hoy (el del chat,
+  // la línea de la web o el aviso de Driver). Las versiones son constantes del código.
+  'CASE WHEN permiso_ia = 0 THEN 0 ' +
+  `WHEN permiso_ia = 1 AND permiso_ia_version IN ('explicito-${VERSION_PERMISO_IA_CHAT}', '${VERSION_LINEA_IA}/web') THEN 1 ` +
+  'ELSE (SELECT CASE WHEN v.acepto = 0 AND camila_personas.permiso_ia IS NULL THEN 0 ' +
+  `WHEN v.acepto = 1 AND v.texto_version LIKE '${VERSION_AVISO_IA}/%' THEN 1 END ` +
+  'FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id) END AS permiso_ia, ' +
+  'COALESCE(permiso_ia, (SELECT v.acepto FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id)) AS permiso_ia_respondido';
 
 export async function personaPorId(db: D1Database, id: string) {
   return db

@@ -7,8 +7,7 @@ import type { Env } from '../env';
  *   (`deepseek-flash`), sin razonamiento. Precios oficiales de hora pico leídos ese día en
  *   api-docs.deepseek.com (USD por millón de fichas): 0,30 de entrada y 1,20 de salida. Ningún otro
  *   modelo puede correr: la lista es cerrada (MODELOS_CAMILA) y `assertModelo` va delante de cada
- *   llamada. Las imágenes NO salen hacia este proveedor. La verificación de fotos (cédulas y rostros)
- *   no es de aquí y no cambia.
+ *   llamada. La captura de un reporte sale solo con el permiso vigente (C-CAPTURA-CON-PERMISO).
  * - Antes de CADA llamada se mira lo gastado hoy (tabla camila_gasto, en millonésimas de dólar). Si
  *   llegó al tope, no se llama: Camila sigue contestando sin IA (Docs y respuestas aprobadas) hasta el
  *   día siguiente, y el equipo recibe UN aviso ese día.
@@ -67,16 +66,16 @@ type LlamadaHerramienta = {
 };
 type MensajeDs = {
   role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string | null;
+  content: string | Contenido[] | null;
   tool_calls?: LlamadaHerramienta[];
   tool_call_id?: string;
 };
 
-const CAPTURA_NO_ENVIADA = '[Adjuntó una captura que no puedes ver: la revisa el equipo]';
-
+type Contenido = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 /**
  * Los turnos de Camila en el formato de DeepSeek. Cada respuesta de herramienta va como mensaje `tool`
- * con el identificador de su llamada. Una imagen NUNCA se manda: solo se dice que la hay.
+ * con el identificador de su llamada. La captura de un reporte llega solo si quien llama ya comprobó
+ * el permiso vigente.
  */
 function mensajesDeepSeek(sistema: string, turnos: Turno[]): MensajeDs[] {
   const mensajes: MensajeDs[] = [{ role: 'system', content: sistema }];
@@ -84,7 +83,7 @@ function mensajesDeepSeek(sistema: string, turnos: Turno[]): MensajeDs[] {
   let n = 0;
   for (const t of turnos) {
     const texto = t.parts
-      .map((p) => ('text' in p ? p.text : 'inlineData' in p ? CAPTURA_NO_ENVIADA : ''))
+      .map((p) => ('text' in p ? p.text : ''))
       .filter(Boolean)
       .join('\n');
     if (t.role === 'model') {
@@ -121,7 +120,19 @@ function mensajesDeepSeek(sistema: string, turnos: Turno[]): MensajeDs[] {
         content: JSON.stringify(p.functionResponse.response),
       });
     }
-    if (texto) mensajes.push({ role: 'user', content: texto });
+    const imagenes = t.parts.flatMap((p): Contenido[] =>
+      'inlineData' in p
+        ? [
+            {
+              type: 'image_url',
+              image_url: { url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}` },
+            },
+          ]
+        : [],
+    );
+    if (imagenes.length)
+      mensajes.push({ role: 'user', content: [...imagenes, { type: 'text', text: texto }] });
+    else if (texto) mensajes.push({ role: 'user', content: texto });
   }
   return mensajes;
 }

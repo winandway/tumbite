@@ -297,6 +297,8 @@ export const CLAVES_PREFERENCIAS = [
   'equipo',
   // C-TICKET-ESPERA: «ayuda», «espera» o «todos» en la bandeja de tickets.
   'grupo',
+  // C-REVISION-AUTOMATICA-A-LA-VISTA: «aprobo» o «dudas» en Verificaciones (arranca en «Todas»).
+  'revision',
 ] as const;
 export type ClavePreferencia = (typeof CLAVES_PREFERENCIAS)[number];
 export type Preferencias = Partial<Record<ClavePreferencia, string>>;

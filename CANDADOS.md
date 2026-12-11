@@ -10700,7 +10700,32 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 ## C-CAMILA-DEEPSEEK (10 dic 2026, orden de Richard) — todos los países · servidor
 
 - **Qué se rompió.** El saldo prepago de Gemini se agotó (402) y Camila quedó en el menú genérico. Richard no lo recarga: el texto de Camila (y «Mejorar redacción» de los tickets, que usa su mismo modelo) pasa a DeepSeek V4.1 Flash.
-- **Qué se hizo.** `camila/modelo.ts` llama a `deepseek-flash` sin razonamiento, con la variable secreta `DEEPSEEK_API_KEY`. Mismos topes (C-CAMILA-TOPE), con precios de hora pico: 0,30 de entrada y 1,20 de salida por millón. Las capturas NO se mandan al proveedor. La privacidad y el permiso del chat dicen que el proveedor puede guardar el texto en China.
+- **Qué se hizo.** `camila/modelo.ts` llama a `deepseek-flash` sin razonamiento, con la variable secreta `DEEPSEEK_API_KEY`. Mismos topes (C-CAMILA-TOPE), con precios de hora pico: 0,30 de entrada y 1,20 de salida por millón. La privacidad y el permiso del chat dicen que el proveedor puede guardar el texto en China.
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/modelo.test.ts`. Sin la variable, Camila contesta sin IA.
-- **Qué NO tocar.** La verificación de cédulas, rostros, placas y vehículos (`verificacionIa.ts`) y la lectura de catálogo siguen en Gemini: no se pasan a otro proveedor sin decisión de Richard. No mandar imágenes a DeepSeek. Con Gemini sin saldo esos papeles quedan «sin IA» y los revisa una persona.
+- **Qué NO tocar.** Ver C-FOTOS-DEEPSEEK: las fotos, el catálogo y las capturas del chat también van a DeepSeek.
 - **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.
+
+## C-FOTOS-DEEPSEEK y C-AVISO-QUE-SE-VIO (10 dic 2026, decisión de Richard) — todos los países · servidor y Driver
+
+- **Qué se rompió.** Gemini sin saldo (402): ninguna foto se leía. Richard decidió no pagarlo más: todo pasa a DeepSeek V4.1 Flash.
+- **Qué se hizo.** `verificacionIa.ts` (cédula, licencia, seguro, placa, vehículo, cara) y el catálogo usan `deepseek-flash` sin razonamiento. Mismos umbrales y topes. Si falla o se niega, la foto queda «sin IA» y la revisa una persona.
+- **La cara, con la regla de siempre** (Richard, 11 dic: «tiene que estar en las caras… si falla, soy yo el que la va a dirigir»): verde con «misma» y confianza alta; el robot de identidad sigue encendido. **Dudas medidas** con caras creadas por IA: dio por la misma persona a la mitad de las parejas que se parecen como hermanos (8 de 16 intentos, confianza 85 o más), y las instrucciones más duras o el razonamiento no lo mejoran; a personas claramente distintas las rechaza y a la misma persona la reconoce siempre. Documentos: clase, nombre, número y fechas 100 %; placas 3 de 4 (confundió O con 0).
+- **Permiso.** Aviso `aviso-2026-12-10`: dice que el proveedor puede guardar fotos y mensajes en China. La app manda qué versión mostró; un «sí» a un texto anterior no vale para mandar fotos. La app ya publicada no ve el aviso en bucle: sus fotos las revisa una persona.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/plazoPapeles.test.ts apps/servidor/src/avisoIaUnico.test.ts`.
+- **Qué NO tocar.** No apagar la revisión de caras ni cambiar sus umbrales sin orden de Richard. No volver a Gemini sin orden de Richard.
+- **Deuda anotada.** DeepSeek pide en sus términos no enviarle datos biométricos ni sensibles. Richard lo sabe y asumió el envío; si el proveedor corta el servicio, todo queda en revisión a mano.
+
+## C-PERMISO-DEL-TEXTO-DE-HOY (10 dic 2026, dictamen del auditor de tiendas) — todos los países · servidor, web y Driver
+
+- **Qué se rompió.** Al cambiar de proveedor, un «sí» dado a un texto que no hablaba de China seguía abriendo el chat.
+- **Qué se hizo.** Un permiso de Camila vale solo si se dio con el texto de hoy: `VERSION_PERMISO_IA_CHAT`, `VERSION_LINEA_IA` o el aviso vigente de Driver (una sola consulta en `camila/memoria.ts`). Un «no» vale siempre. La pantalla manda qué versión mostró; a la app publicada con el texto viejo no se le repite la pregunta y se le contesta sin IA. La política dice la excepción: el proveedor de IA puede usar lo recibido para mejorar.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/permisoIaChat.test.ts apps/servidor/src/camila/chatWebSinMuro.test.ts`.
+- **Qué NO tocar.** No cambiar el texto de un permiso sin subir su versión.
+- **Tiendas (11 dic, dictamen del auditor).** Google: Merchant declara las fotos como compartidas; Driver quedó declarado de más y se desmarca en el siguiente envío. Apple: la ficha no cambia. Driver de iPhone no pasa de TestFlight interno hasta que Richard apague «Improve the model for everyone» en DeepSeek.
+
+## C-CORREGIR-AL-ROBOT y C-REVISION-AUTOMATICA-A-LA-VISTA (11 dic 2026, pedido de Richard) — todos los países · superadmin
+
+- **Qué faltaba.** Una identidad que aprobaba sola la revisión automática no se podía deshacer: la ficha no ofrecía nada. Y no había forma de ver juntas sus decisiones.
+- **Qué se hizo.** En la ficha, «Quitar la aprobación» con motivo (`POST /datos/admin/kyc/:id/corregir`): pasa a rechazada, queda en el tablero de acierto y a esa persona ya no la aprueba el robot. En Verificaciones, filtro «Revisión automática»: «Aprobó sola» y «Marcó dudas».
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/robotIdentidad.test.ts apps/panel/src/panel/SuperKyc.test.tsx`.
+- **Qué NO tocar.** La corrección solo vale para lo que aprobó el robot. Un regalo ya entregado no se descuenta solo.

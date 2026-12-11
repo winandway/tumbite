@@ -1,3 +1,5 @@
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { VERSION_AVISO_IA } from '../avisoIaVersion';
 import { app } from '../app';
 import { olvidarVistasEquipo } from '../equipoLider';
 import { crearBasePruebas } from './d1';
@@ -282,9 +284,13 @@ export async function conPermisoIaDelChat(db: D1Database) {
     .run()
     .catch(() => undefined);
   await db
+    .prepare('ALTER TABLE camila_personas ADD COLUMN permiso_ia_version TEXT')
+    .run()
+    .catch(() => undefined);
+  await db
     .prepare(
       `CREATE TRIGGER IF NOT EXISTS prueba_permiso_ia_chat AFTER INSERT ON camila_personas
-       BEGIN UPDATE camila_personas SET permiso_ia = 1 WHERE id = NEW.id; END`,
+       BEGIN UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = 'explicito-${VERSION_PERMISO_IA_CHAT}' WHERE id = NEW.id; END`,
     )
     .run();
 }
@@ -313,5 +319,16 @@ export async function avanzarConductor(
     "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
   )
     .bind(o.origen_lat + (p.kmAhora ?? 0.5) / 111.2, o.origen_lng, o.conductor_id)
+    .run();
+}
+
+/** El conductor contesta el aviso de IA de HOY (la fila, sin la revisión de lo pendiente). */
+export async function darPermisoIa(db: D1Database, conductorId: string, acepto = true) {
+  await db
+    .prepare(
+      `INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, ?, ?)
+       ON CONFLICT(conductor_id) DO UPDATE SET acepto = excluded.acepto, texto_version = excluded.texto_version`,
+    )
+    .bind(conductorId, acepto ? 1 : 0, `${VERSION_AVISO_IA}/android/aviso`)
     .run();
 }

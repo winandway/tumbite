@@ -31,7 +31,7 @@ function modelo(que: QueMuestra, confianza = 95) {
 }
 
 async function escenario(tipo: 'moto' | 'carro' = 'moto', conPermiso = true) {
-  const m = mundo({ GEMINI_API_KEY: 'llave-de-prueba' }, { host: 'staging.tumbite.com' });
+  const m = mundo({ DEEPSEEK_API_KEY: 'llave-de-prueba' }, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Pasajero de ejemplo');
   const e = { m, admin, cliente };

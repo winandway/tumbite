@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mundo } from './pruebas/ayuda';
+import { mundo, darPermisoIa } from './pruebas/ayuda';
 import { type LlamadaIa, usarModeloVerificacion } from './verificacionIa';
 
 /**
@@ -27,17 +27,11 @@ async function escenario(permiso: boolean | null) {
   };
   usarModeloVerificacion(f);
   const m = mundo(
-    { GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' },
+    { DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' },
     { host: 'staging.tumbite.com' },
   );
   const c = await m.cuenta('repartidor', 'Conductor Ejemplo');
-  if (permiso !== null)
-    await m.llamar(
-      'POST',
-      '/datos/conductor/verificacion/permiso-ia',
-      { acepto: permiso },
-      c.token,
-    );
+  if (permiso !== null) await darPermisoIa(m.DB, c.id, permiso);
   const subir = (pieza: string) =>
     m.crudo(`/datos/kyc/foto/${pieza}`, {
       method: 'POST',

@@ -304,6 +304,19 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
  * sus fotos tiene su pestaña con contador; su fila dice hace cuánto se registró y qué le falta, y
  * lleva a su ficha completa (no hay fotos que revisar).
  */
+describe('C-REVISION-AUTOMATICA-A-LA-VISTA · el filtro', () => {
+  it('pide lo que aprobó sola o lo que marcó, y explica qué se está viendo', async () => {
+    const llamadas = bandeja();
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    const filtro = await screen.findByRole('combobox', { name: 'Revisión automática' });
+    await userEvent.selectOptions(filtro, 'aprobo');
+    await waitFor(() => expect(llamadas.some((l) => l.url.includes('revision=aprobo'))).toBe(true));
+    expect(screen.getByText(/cada foto salió en verde y la cara coincide/)).toBeInTheDocument();
+    await userEvent.selectOptions(filtro, 'dudas');
+    await waitFor(() => expect(llamadas.some((l) => l.url.includes('revision=dudas'))).toBe(true));
+  });
+});
+
 describe('C-VERIFICACION-UNICA · un pendiente por conductor', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
@@ -794,6 +807,35 @@ describe('C-VERIFICACIONES-BANDEJA · la ficha de una persona', () => {
         motivo: '',
       }),
     );
+  });
+
+  it('C-CORREGIR-AL-ROBOT: lo que aprobó sola la revisión automática se puede quitar, con motivo', async () => {
+    const llamadas = servidor((url, init) => {
+      if (init?.method === 'POST') return { ok: true };
+      if (url === `/datos/admin/kyc/${ID}`) {
+        const d = detalle('aprobado');
+        return { ...d, kyc: { ...d.kyc, porRobot: true } };
+      }
+      return {};
+    });
+    render(<SuperKyc base={BASE} idioma="es" id={ID} />);
+    const caja = await screen.findByTestId('kyc-decision');
+    expect(caja).toHaveTextContent(/La aprobó la revisión automática/);
+    expect(within(caja).queryByRole('button', { name: 'Aprobar' })).toBeNull();
+    await userEvent.click(within(caja).getByRole('button', { name: 'Quitar la aprobación' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar con este motivo' }));
+    expect(llamadas.some((l) => l.metodo === 'POST' && l.url.endsWith('/corregir'))).toBe(false);
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /Motivo del rechazo/ }),
+      'La cara no es la del documento.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar con este motivo' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url === `/datos/admin/kyc/${ID}/corregir`)?.cuerpo).toEqual({
+        motivo: 'La cara no es la del documento.',
+      }),
+    );
+    expect(llamadas.some((l) => l.metodo === 'PATCH' && l.url.endsWith(`/kyc/${ID}`))).toBe(false);
   });
 
   it('el motivo a medio escribir no se pierde al volver', async () => {

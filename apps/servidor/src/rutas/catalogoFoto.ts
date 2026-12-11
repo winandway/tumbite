@@ -19,7 +19,7 @@ import { tasaVigente } from './tasasReferencia';
  * foto YA subida a Divoox por esa tienda (`/media/fotos/<tienda>/<archivo>`). Con `lista` devuelve
  * además la planilla lista para «Carga masiva» (la vista previa de siempre, con sus errores por fila).
  *
- * Costos en código: el mismo modelo barato y cerrado de la verificación (Gemini Flash, ~0,003 USD la
+ * Costos en código: el mismo modelo barato y cerrado de la verificación (DeepSeek Flash, ~0,003 USD la
  * foto), un tope diario global (TOPE_CATALOGO_IA_CENTAVOS, 200 de fábrica, nunca sobre 500) y 300
  * lecturas por tienda al día. Sin llave o con el tope, 503 y se escribe a mano.
  */
@@ -111,7 +111,7 @@ export function precioLeido(
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 async function puedeLeer(env: Env, db: D1Database, rid: string) {
-  if (!env.GEMINI_API_KEY) return false;
+  if (!env.DEEPSEEK_API_KEY) return false;
   const g = await db
     .prepare(
       'SELECT SUM(microdolares) AS micro, SUM(CASE WHEN comercio_id = ? THEN llamadas ELSE 0 END) AS mias FROM catalogo_ia_gasto WHERE dia = ?',

@@ -231,6 +231,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/kyc/:id/control/:cid': 'kyc.ver',
   'GET /admin/kyc/:id/foto/:pieza': 'repartidores.documentos',
   'PATCH /admin/kyc/:id': 'kyc.decidir',
+  'POST /admin/kyc/:id/corregir': 'kyc.decidir',
   // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está en verde (interruptor, tope y muestra del día).
   'GET /admin/robot-identidad': 'config.ver',
   'PUT /admin/robot-identidad': 'config.editar',
@@ -935,6 +936,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/kyc/:id/control/:cid': ficha('persona'),
   'GET /admin/kyc/:id/foto/:pieza': ficha('persona'),
   'PATCH /admin/kyc/:id': ficha('persona'),
+  'POST /admin/kyc/:id/corregir': ficha('persona'),
   'GET /admin/robot-identidad': CONFIG,
   'PUT /admin/robot-identidad': CONFIG,
   'GET /admin/kyc/negocio/:id': ficha('persona'),

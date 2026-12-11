@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Api, ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Api, ErrorApi, type Idioma, VERSION_AVISO_IA } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text, abrirPagina } from '@tumbite/movil';
 import {
   avisoConAlternativa,
@@ -43,7 +43,12 @@ export function AvisoIa({
     setOcupado(true);
     setError('');
     try {
-      await api.pedir('POST', '/datos/conductor/aviso-ia', { acepto, plataforma, desde: 'aviso' });
+      await api.pedir('POST', '/datos/conductor/aviso-ia', {
+        acepto,
+        plataforma,
+        desde: 'aviso',
+        aviso: VERSION_AVISO_IA,
+      });
       await alListo(acepto);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
