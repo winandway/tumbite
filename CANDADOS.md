@@ -10977,3 +10977,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **No tocar:** no volver a pedir ni mostrar un código de Gerente (registro, enlaces, QR, textos, Docs, Camila, correos). No mover de equipo a quien ya tiene uno sin orden.
 
 - **11 dic 2026 · la copia vieja del listado ordena como el nuevo (C-LECTURAS-CATALOGO con C-COMISION-10-13) — todos los países.** Con la comisión 10/13 el listado de restaurantes pone primero los abiertos y, entre ellos, los que pagan publicidad (`conPrioridad`). La copia vieja de `lecturasCatalogo.test.ts` no lo hacía: la prueba pasaba cuando todos estaban abiertos o todos cerrados y fallaba a ciertas horas (main en rojo desde las 13:00 UTC del 11 dic, sin ningún cambio). Ahora la copia aplica la misma prioridad. Rojo comprobado sobre main limpio. No tocar: no quitar la prioridad de la copia.
+## C-TABULADOR-NO-BORRA-LO-ESCRITO · un precio escrito mientras la ciudad termina de cargar no se pierde (11 dic 2026) — todos los países · panel del superadmin (Tarifas por país o ciudad)
+
+- **Qué se rompió:** la prueba «cambiar un precio manda SOLO ese sector» fallaba de vez en cuando en la nube (`expected false to be true`: nunca salió el guardado), frenando las ramas de Camila y del agua. No era la prueba: era la pantalla.
+- **Causa real:** `TabuladorSectores.tsx` carga dos veces al abrir (la lista de ciudades y después la ciudad elegida). Cada carga hacía `setEdiciones({})`. Si la segunda llegaba después de que la persona escribía un precio, lo borraba sin avisar y «Guardar cambios» no mandaba nada. Con una conexión lenta le pasaba igual al equipo de verdad.
+- **Qué se hizo:** lo escrito se borra solo al CAMBIAR de ciudad (`zonaMostrada`), no cuando vuelve a llegar la misma.
+- **Cómo comprobar:** `npx vitest run apps/panel/src/panel/TabuladorSectores.test.tsx`: la prueba «un precio escrito antes de que termine de cargar la ciudad no se pierde» retrasa a propósito la segunda carga. Probada en rojo sin el arreglo, con el mismo error de la nube.
+- **Qué NO tocar:** no volver a vaciar `ediciones` en cada carga.
