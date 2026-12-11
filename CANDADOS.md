@@ -10808,6 +10808,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** `regaloAlAprobar` (antes `regaloSiSoloFaltaSaldo`) entrega a todo el que el reparto tomaría con saldo, salga o no «listo». `regalosAtrasados` corta el lote DESPUÉS de mirar quién está aprobado. `faltanDeBarra` no pide saldo que el regalo va a cubrir mientras falte otra cosa. Mismas reglas de dinero: una vez en la vida, presupuesto, tope del día, C-FIN-BONO y C-REGALOS-TOPE-ZONA; no enciende ni sube ningún regalo.
 - **Cómo comprobar.** `apps/servidor/src/regaloAlAprobar.test.ts` (rojo comprobado en las tres causas con el código anterior).
 - **Qué NO tocar.** No volver a mirar `listo` para negar el regalo; no poner `LIMIT` antes de saber quién está aprobado; no entregar a quien todavía no envió su vehículo.
+
 ## C-AJUSTE-CON-NOMBRE · Ningún conductor ve «Ajuste» a secas y un saldo negativo se explica (10 dic 2026, Richard: «los conductores no entienden Ajuste -$1.43») — todos los países
 
 - **Qué pasaba.** Un pasajero canceló, Divoox le adelantó el cargo al conductor afectado y, en su viaje siguiente, otro conductor cobró esa deuda junto con la carrera. A ese segundo conductor se le anota en negativo (correcto, C-CARGO-AL-AFECTADO), pero Driver decía solo «Ajuste -$1.43» y «Disponible para retirar -$1.43».
@@ -10821,3 +10822,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado.** `packages/compartido/src/movimientos.test.ts`, `apps/servidor/src/billeteraCarreras.test.ts` y el caso C-CARGO-AL-AFECTADO de `rutas/viajesPasajero.test.ts` (rojo comprobado antes del arreglo).
 - **Qué NO tocar.** Un movimiento nuevo con concepto `ajuste` lleva referencia propia y su nombre en `movimientos.ts` y en el CASE de la billetera. Si algún día un saldo negativo se cobra por otra vía, cambiar el texto «No tienes que pagar nada ahora».
 - **Abierto (dinero, NO se tocó aquí).** En un viaje con tarjeta, la captura es `min(total, autorizado)` y la autorización es el precio cotizado: la cancelación anterior (y la espera) no se le cobra al pasajero, pero la deuda se marca cobrada y se le descuenta al conductor. Leído en el código el 10 dic, sin reproducir con prueba.
+
+## C-OPERACIONES-EN-PRIVACIDAD · La política dice qué ven los gerentes de la zona (10 dic 2026, auditor de tiendas) — todos los países
+
+- **Qué pasaba:** Driver no podía ir a Google Play: la política no nombraba al Gerente de Operaciones (ve los retiros por pago móvil con banco, cédula y celular) y decía que el líder solo ve a su equipo, cuando el Gerente ve las desconexiones y cuentas trabadas de toda su zona.
+- **Qué se hizo:** dos párrafos en la sección 4 de la política (`apps/panel/src/sitio/legales.ts`), en los dos idiomas, y la fecha.
+- **Cómo comprobar:** `legales.test.tsx` (C-OPERACIONES-EN-PRIVACIDAD, comprobado en rojo) y `/privacy`, `/es/privacy`.
+- **Regla:** si un gerente (de Zona o de Operaciones) pasa a ver un dato nuevo, la política se actualiza en el mismo trabajo.
