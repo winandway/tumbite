@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { distanciaKm } from '@tumbite/compartido';
 import { conPatrocinados } from './anuncios';
 import { minutosPausa } from './pausa';
+import { conPrioridad, idsConPublicidad } from './prioridadComercio';
 import { promocionesVigentes } from './promociones';
 import { mundo } from './pruebas/ayuda';
 import {
@@ -71,6 +72,7 @@ async function listadoViejo(db: D1Database, q: { lat?: number; lng?: number; zon
           (a.distanciaKm ?? 999) - (b.distanciaKm ?? 999),
       );
   }
+  lista = conPrioridad(lista, idsConPublicidad(results));
   const conAnuncios = await conPatrocinados(db, lista);
   const promos = await promocionesVigentes(
     db,
