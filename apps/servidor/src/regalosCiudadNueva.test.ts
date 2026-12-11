@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
+import { regaloConductorVenezuela } from './regalosCiudadNueva';
 
 /**
  * C-CIUDAD-NACE-CON-REGALOS (30 nov 2026, roadmap 0.46b): toda ciudad nueva en dólares nace con los tres
@@ -50,13 +51,14 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
       presupuesto: 4000,
       tope_diario: 1000,
     });
+    // C-REGALO-VENEZUELA (10 dic 2026): en Venezuela el del conductor nace encendido.
     expect(r.conductor).toMatchObject({
       monto: 500,
-      activo: 0,
-      presupuesto: 4000,
-      tope_diario: 1000,
+      activo: 1,
+      presupuesto: 1_000_000,
+      tope_diario: 30_000,
+      encendido_en: '2026-12-11 04:16:32',
     });
-    expect(r.conductor?.encendido_en).toBeFalsy();
     expect(r.negocio).toMatchObject({
       monto: 500,
       activo: 0,
@@ -112,5 +114,30 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
     expect(r.cliente).toBeNull();
     expect(r.conductor).toBeNull();
     expect(r.negocio).toBeNull();
+  });
+
+  it('C-REGALO-VENEZUELA: la ciudad que nace sin pasar por el panel recibe el regalo en la vuelta, una vez, y nunca se reenciende', async () => {
+    const e = await equipo();
+    await e.m.DB.prepare(
+      "INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES ('VE-ZZ-GUION', 'Ciudad de guion', 'VE', 'USD', 'America/Caracas', 8, -62, 10, 1)",
+    ).run();
+    const env = { REGALOS_CIUDAD_NUEVA: '1' } as const;
+    expect(await regaloConductorVenezuela(env, e.m.DB)).toContain('VE-ZZ-GUION');
+    expect((await e.regalos('VE-ZZ-GUION')).conductor).toMatchObject({ activo: 1, monto: 500 });
+    await e.m.DB.prepare(
+      "UPDATE regalo_conductor_nuevo SET activo = 0 WHERE zona_id = 'VE-ZZ-GUION'",
+    ).run();
+    expect(await regaloConductorVenezuela(env, e.m.DB)).toEqual([]);
+    expect((await e.regalos('VE-ZZ-GUION')).conductor?.activo).toBe(0);
+  });
+
+  it('C-REGALO-VENEZUELA: con el «nuevo aviso» (config en 0) ninguna ciudad nace encendida', async () => {
+    const e = await equipo();
+    await e.m.DB.prepare(
+      "INSERT INTO config (clave, valor) VALUES ('regalo_conductor_ve', '0')",
+    ).run();
+    expect((await abrirCaracas(e)).estado).toBe(201);
+    expect((await e.regalos(CCS.id)).conductor?.activo).toBe(0);
+    expect(await regaloConductorVenezuela({ REGALOS_CIUDAD_NUEVA: '1' }, e.m.DB)).toEqual([]);
   });
 });

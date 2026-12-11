@@ -168,6 +168,7 @@ import { releerCedula } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
+import { regaloConductorVenezuela } from '../regalosCiudadNueva';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
@@ -3965,7 +3966,11 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     cada: 'hora',
     escriturasEsperadas: 100,
-    correr: (env, db) => regalosAtrasados(env, db),
+    correr: async (env, db) => {
+      // C-REGALO-VENEZUELA: primero la ciudad nueva sin su regalo; después quien lo está esperando.
+      await regaloConductorVenezuela(env, db);
+      await regalosAtrasados(env, db);
+    },
   },
   {
     nombre: 'plazo_papeles',
