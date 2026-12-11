@@ -9,7 +9,7 @@ import {
 
 /** El orden lo dictó Richard (18 oct 2026): lo que ya se vende primero, después lo que viene. */
 describe('orden de los servicios en el inicio', () => {
-  it('es Comida, Moto, Carro, Envíos, Mercado, Farmacia, Licores, Más', () => {
+  it('es Comida, Moto, Carro, Envíos, Mercado, Farmacia, Licores, Agua, Más', () => {
     expect(ORDEN_SERVICIOS).toEqual([
       'comida',
       'moto',
@@ -18,6 +18,7 @@ describe('orden de los servicios en el inicio', () => {
       'mercado',
       'farmacia',
       'licores',
+      'agua',
       'mas',
     ]);
   });

@@ -1,3 +1,4 @@
+import { ahoraSql, estadoPromociones, guardarCorte } from '../promocionesPanel';
 import { esPromo, estadoPromo, guardarPromo } from '../promoCarreras';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -261,6 +262,35 @@ regalosDivoox.get('/admin/regalos-divoox', async (c) => {
     servicios: SERVICIOS_REGALO,
     topes: TOPES_REGALO,
   });
+});
+
+/** C-PROMOCIONES-PANEL: todo lo que regala Divoox en una sola vista (Dinero → Regalos). */
+regalosDivoox.get('/admin/regalos-divoox/promociones', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await estadoPromociones(base(c)));
+});
+
+/**
+ * C-PROMOCIONES-PANEL: la fecha de corte del regalo de bienvenida de un tipo de cuenta. `fin: null` =
+ * se sigue dando; `ahora: true` = «Apagar ahora» (la hora del servidor). Queda en la auditoría.
+ */
+regalosDivoox.put('/admin/regalos-divoox/promociones/corte/:tipo', async (c) => {
+  const u = exigir(c, 'admin');
+  const tipo = z.enum(['clientes', 'conductores', 'comercios']).safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Ese tipo de cuenta no existe.', 'tipo', 404);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      fin: z.string().trim().max(19).nullable(),
+      ahora: z.boolean().optional(),
+      gracia: z.string().trim().max(19).nullable().optional(),
+    }),
+  );
+  const corte = await guardarCorte(base(c), u.id, tipo.data, {
+    fin: d.ahora ? ahoraSql() : d.fin,
+    ...(d.gracia !== undefined ? { gracia: d.gracia } : {}),
+  });
+  return c.json({ corte });
 });
 
 /** C-PROMO-CARRERAS: encender, apagar o cambiar fechas, carreras, monto y tope (queda en auditoría). */

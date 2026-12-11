@@ -268,6 +268,7 @@ const T = {
     reabrir: 'Reabrir',
     persona: 'Persona',
     equipo: 'Equipo',
+    notaCamila: 'Nota de Camila para el equipo:',
     enlacePublico: 'Enlace de la persona',
     otros: 'Más herramientas',
   },
@@ -377,6 +378,7 @@ const T = {
     reabrir: 'Reopen',
     persona: 'Person',
     equipo: 'Team',
+    notaCamila: 'Camila’s note for the team:',
     enlacePublico: 'Their link',
     otros: 'More tools',
   },
@@ -1203,6 +1205,12 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
           </select>
         </label>
       </div>
+      {/* C-CAMILA-REGALO-CLIENTE: lo que Camila respondió sola o lo que dejó para revisar. */}
+      {typeof (x.datos?.camila as { nota?: unknown } | undefined)?.nota === 'string' ? (
+        <p className="aviso nota-camila" data-testid="nota-camila">
+          <strong>{t.notaCamila}</strong> {String((x.datos.camila as { nota: string }).nota)}
+        </p>
+      ) : null}
       <ol className="ticket-hilo">
         {x.mensajes.map((m, i) => (
           <li

@@ -116,8 +116,24 @@ dinero.get('/billetera', async (c) => {
               END AS operacionId,
               CASE WHEN m.referencia LIKE 'saldo-divoox:%' THEN 'saldo_divoox'
                    -- C-RETIRO-PAGO-MOVIL: el retiro que paga el Gerente (y su devolución si se anula).
-                   WHEN m.referencia LIKE 'retiro-pago-movil%' THEN 'pago_movil' END AS origen
-         FROM movimientos m WHERE m.usuario_id = ? ORDER BY m.creado_en DESC LIMIT 100`,
+                   WHEN m.referencia LIKE 'retiro-pago-movil%' THEN 'pago_movil'
+                   -- C-AJUSTE-CON-NOMBRE: de dónde salió, para que la app lo diga en palabras.
+                   WHEN m.referencia LIKE 'deuda-viaje:%:cobrador' THEN 'cancelacion_cobrada'
+                   WHEN m.referencia LIKE 'cargo-viaje-%' THEN 'cancelacion_pagada'
+                   WHEN m.referencia LIKE 'propina-extra-%' THEN 'propina_extra'
+                   WHEN m.referencia LIKE 'devolucion:%' THEN 'devolucion'
+                   WHEN m.referencia LIKE 'anuncio:%' THEN 'anuncio'
+                   WHEN m.referencia LIKE 'premio:%' THEN 'premio'
+                   WHEN m.referencia LIKE 'regalo-a-saldo:%' THEN 'regalo_a_saldo'
+                   WHEN m.referencia LIKE 'regalo-pago:%' THEN 'regalo_pagado'
+                   WHEN m.referencia LIKE 'cobro-efectivo%' THEN 'cobro_efectivo' END AS origen,
+              -- El viaje en que cobró la cancelación («deuda-viaje:<deuda>:cobrador»): su fecha y su pago.
+              v.terminado_en AS viajeFecha, v.metodo_pago AS metodoViaje
+         FROM movimientos m
+         LEFT JOIN deudas_pasajero d ON m.referencia LIKE 'deuda-viaje:%:cobrador'
+          AND d.id = substr(m.referencia, 13, length(m.referencia) - 21)
+         LEFT JOIN viajes v ON v.operacion_id = d.cobrada_en
+        WHERE m.usuario_id = ? ORDER BY m.creado_en DESC LIMIT 100`,
     )
     .bind(u.id)
     .all();

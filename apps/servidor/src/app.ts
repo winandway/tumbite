@@ -1,3 +1,5 @@
+import { bonoClientesPublico } from './promocionesPanel';
+import { bienvenidasAbiertas } from './bienvenidaZona';
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
 import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
@@ -170,6 +172,7 @@ import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
 import { tabuladorSectores } from './tabuladorSectores';
 import { gerenteContacto } from './gerenteContacto';
+import { grupoZona } from './grupoZona';
 import { encuestasPrecios } from './encuestasPrecios';
 import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
@@ -194,6 +197,7 @@ import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
 import { lugares } from './rutas/lugares';
+import { agua } from './rutas/agua';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
@@ -851,9 +855,14 @@ app.get('/datos/version', (c) =>
 );
 
 /** Datos públicos que la landing y las apps leen sin sesión (el WhatsApp de soporte, por ahora). */
-app.get('/datos/publico', (c) =>
+app.get('/datos/publico', async (c) =>
   c.json(
     {
+      // C-PROMOCIONES-PANEL (C-FIN-BONO-12DIC): la web anuncia el regalo de bienvenida solo mientras la
+      // fecha que Richard fija en el panel no haya pasado (la misma con que el servidor corta la entrega).
+      bonoBienvenida: c.env.DB ? await bonoClientesPublico(c.env.DB).catch(() => null) : null,
+      // C-REGALO-ANUNCIO-VIVO: las ciudades donde hoy se regala (la web y las condiciones las anuncian).
+      bienvenidaCiudades: c.env.DB ? await bienvenidasAbiertas(c.env.DB).catch(() => []) : [],
       whatsapp: c.env.WHATSAPP_SOPORTE ?? '',
       whatsappVentas: c.env.WHATSAPP_VENTAS ?? '',
       correoSoporte: CORREOS_SOPORTE.divoox,
@@ -1127,6 +1136,7 @@ app.route('/datos', tabuladorZona);
 // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad (Configuración → Tarifas por país o ciudad).
 app.route('/datos', tabuladorSectores);
 app.route('/datos', gerenteContacto);
+app.route('/datos', grupoZona);
 app.route('/datos', encuestasPrecios);
 // C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas.
 app.route('/datos', cancelacionesAdmin);
@@ -1140,6 +1150,8 @@ app.route('/datos', ajustesViaje);
 app.route('/datos', versionesApp);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
+// C-AGUA-RECARGA (9 dic 2026): agua en botellón (modo del comercio y las paradas de la recarga).
+app.route('/datos', agua);
 app.route('/datos', tiendasPeso);
 app.route('/datos', interno);
 app.route('/datos', pagoComidaRutas);

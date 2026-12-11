@@ -23,6 +23,7 @@ import {
   ESTADO_CANCELADA,
   interpretarBusqueda,
   quisoDecirCodigo,
+  textosRecarga,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -476,6 +477,18 @@ type Pedido = {
     autorizadaEn: string | null;
     autorizadaPor: string | null;
   } | null;
+  /** C-AGUA-RECARGA: la recarga de agua (ida y vuelta) y su código, para ayudar por soporte. */
+  recarga?: {
+    botellones: number;
+    etapa: string;
+    codigo?: string;
+    motivo: string | null;
+    cargo: number;
+    fotoVacios: boolean;
+    vaciosEn: string | null;
+    fotoDevueltos: boolean;
+    devueltosEn: string | null;
+  } | null;
 };
 
 /** Una tarjeta «Dónde compró» o «Dónde entregó»: lugar, foto borrosa, hora, quién y distancia. */
@@ -796,6 +809,54 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
           ) : (
             <p className="ficha-nota">{tf.abierto}</p>
           )}
+          {p.recarga ? (
+            <>
+              <h3>{textosRecarga(idioma).titulo}</h3>
+              <dl className="super-dl" data-testid="ficha-pedido-recarga">
+                <dt>{idioma === 'en' ? 'Stage' : 'Etapa'}</dt>
+                <dd>
+                  {textosRecarga(idioma).etapa(p.recarga.etapa, p.estado) || p.recarga.etapa} ·{' '}
+                  {p.recarga.botellones}
+                </dd>
+                {p.recarga.codigo ? (
+                  <>
+                    <dt>{idioma === 'en' ? 'Code' : 'Código'}</dt>
+                    <dd>{p.recarga.codigo}</dd>
+                  </>
+                ) : null}
+                {p.recarga.motivo ? (
+                  <>
+                    <dt>{idioma === 'en' ? 'Reason' : 'Motivo'}</dt>
+                    <dd>{p.recarga.motivo}</dd>
+                  </>
+                ) : null}
+                {p.recarga.cargo > 0 ? (
+                  <>
+                    <dt>{idioma === 'en' ? 'Cancellation fee' : 'Cargo por cancelar'}</dt>
+                    <dd>{dinero(p.recarga.cargo)}</dd>
+                  </>
+                ) : null}
+              </dl>
+              {p.recarga.fotoVacios && p.recarga.vaciosEn ? (
+                <a
+                  href={`/datos/pedidos/${p.id}/recarga/foto/vacios?v=${encodeURIComponent(p.recarga.vaciosEn)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {textosRecarga(idioma).fotoVacios}
+                </a>
+              ) : null}{' '}
+              {p.recarga.fotoDevueltos && p.recarga.devueltosEn ? (
+                <a
+                  href={`/datos/pedidos/${p.id}/recarga/foto/devueltos?v=${encodeURIComponent(p.recarga.devueltosEn)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {textosRecarga(idioma).fotoDevueltos}
+                </a>
+              ) : null}
+            </>
+          ) : null}
           {p.cobro ? (
             <>
               <h3>{tf.cobro}</h3>

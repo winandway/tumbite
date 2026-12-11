@@ -84,6 +84,7 @@ import {
   errorCasilla,
   tecladoDe,
   LINEAS_CON_JEFE_ACTIVAS,
+  conMenu,
 } from '@tumbite/compartido';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -128,6 +129,7 @@ import { textosDriver } from './piezas/textos';
 import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
+import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
 import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
 import {
   InterruptorUbicacionLider,
@@ -153,6 +155,8 @@ import { AyudaPedido } from './grandes/Ayuda';
 import { AyudaDriver } from './soporte/AyudaDriver';
 import { textosSoporte } from './soporte/textos';
 import { PagoEnLocal } from './grandes/PagoEnLocal';
+import { PanelRecarga, type RecargaActiva } from './grandes/PanelRecarga';
+import { etapaAntesDeLlenos } from './piezas/accionFijaLogica';
 import { SalidaPagoComida } from './grandes/SalidaPagoComida';
 import { Alta } from './grandes/Alta';
 import { textosGrandes } from './grandes/textos';
@@ -241,10 +245,13 @@ import {
   useHojaSinAvisos,
   useAvisoActivarVisible,
   useHojaLugar,
+  BienvenidaGrupoZona,
+  useGrupoZona,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
   COLOR_TEXTO_DE_FONDO,
+  Icono,
   TarjetaRegalo,
   useEnlaceEntrante,
   useRegaloCuenta,
@@ -274,6 +281,8 @@ type Lugar = {
   telefono: string;
   lat: number | null;
   lng: number | null;
+  /** C-AGUA-RECARGA: el tipo del comercio («restaurante», «agua», «mercado»…). */
+  tipo?: string;
 };
 type Pedido = {
   /** C-DISTANCIA-POR-PAIS: país del pedido (millas en EE. UU.). */
@@ -296,6 +305,8 @@ type Pedido = {
   verificado?: boolean;
   llegoRestaurante?: boolean;
   llegoCliente?: boolean;
+  /** C-AGUA-RECARGA: recarga de agua (ida y vuelta) con sus paradas. */
+  recarga?: RecargaActiva | null;
   /** C-DESLIZAR-ENTREGA: la foto de la puerta ya está en el servidor; falta deslizar. */
   fotoEntregaLista?: boolean;
   distanciaAlLocalKm?: number | null;
@@ -794,6 +805,8 @@ export function Inicio() {
   // C-AVISOS-PARA-TODOS: la tarjeta «Activa los avisos» arriba del inicio y, al conectarse sin
   // avisos, la hoja que lo dice claro (sin avisos no llegan carreras con la app cerrada).
   const verAvisoAvisos = useAvisoActivarVisible();
+  // C-REFERIDOS-CLIENTES-CONDUCTOR: «Invita a tus clientes» solo si su ciudad tiene el programa encendido.
+  const invitaClientesActivo = useInvitaClientesActivo(api);
   const [vista, setVista] = useState<
     | 'inicio'
     | 'billetera'
@@ -808,6 +821,7 @@ export function Inicio() {
     | 'agregar'
     | 'clientesFijos'
     | 'miEquipo'
+    | 'invitaClientes'
     | 'miLinea'
     | 'puntosPorMedir'
     | 'asiTeVen'
@@ -1013,6 +1027,9 @@ export function Inicio() {
   const miGerente = useMiGerente(api);
   // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
   const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
+  // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona (la bienvenida sale una vez; la fila, siempre).
+  const grupoZona = useGrupoZona();
+  const bienvenidaGrupoPendiente = Boolean(grupoZona.datos?.bienvenida && grupoZona.datos.grupoUrl);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -2484,6 +2501,20 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-BIENVENIDA-GRUPO-ZONA: al terminar el registro, una sola vez, el grupo de su zona. Va antes
+            que la pregunta de la ubicación (una hoja a la vez). */}
+          <BienvenidaGrupoZona
+            rol="repartidor"
+            visible={
+              vista === 'inicio' &&
+              !estado?.activo &&
+              !viajeActivo &&
+              !ofertaViaje &&
+              !ofertaComida &&
+              !hojaSinAvisos.abierta &&
+              !bateria.ver
+            }
+          />
           {/* C-GERENTE-VE-CON-PERMISO: en el inicio, sin viaje ni oferta, y una hoja a la vez. */}
           <PreguntaUbicacionLider
             estado={ubicacionLider}
@@ -2495,7 +2526,8 @@ export function Inicio() {
               !ofertaViaje &&
               !ofertaComida &&
               !hojaSinAvisos.abierta &&
-              !bateria.ver
+              !bateria.ver &&
+              !bienvenidaGrupoPendiente
             }
           />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
@@ -2893,6 +2925,7 @@ export function Inicio() {
                   idioma={idioma}
                   cuenta={usuario?.id}
                   alCambiar={() => void cargar()}
+                  enRojo={billetera.saldo < 0}
                   alPreferirOficina={
                     oficinaDisponible
                       ? () => {
@@ -2941,6 +2974,9 @@ export function Inicio() {
         <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
       </View>,
     );
+  // C-REFERIDOS-CLIENTES-CONDUCTOR: su enlace y su QR para los pasajeros, y lo que lleva ganado.
+  if (vista === 'invitaClientes')
+    return lienzo('perfil', <InvitaClientes api={api} idioma={idioma} />);
   // C-LINEAS-TAXI: su línea de taxi o mototaxi, las solicitudes y su equipo.
   if (vista === 'miLinea' && LINEAS_CON_JEFE_ACTIVAS)
     return lienzo('perfil', <MiLinea api={api} idioma={idioma} />);
@@ -3184,6 +3220,7 @@ export function Inicio() {
         alPapeles={() => abrirPapeles('datos')}
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
+        invitaClientes={invitaClientesActivo}
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);
@@ -3456,6 +3493,12 @@ export function Inicio() {
   if (activo) {
     const casaActivo =
       activo.lat != null && activo.lng != null ? { lat: activo.lat, lng: activo.lng } : null;
+    // C-AGUA-RECARGA: en la parada 1 (y al devolver los vacíos) el destino es la casa del cliente;
+    // hasta tener los botellones llenos no hay «Llegué al restaurante» ni pago en el local.
+    const rc = activo.recarga ?? null;
+    const recargaAntes = rc ? etapaAntesDeLlenos(rc.etapa) : false;
+    const haciaCliente =
+      activo.estado === 'en_camino' || rc?.etapa === 'ir_cliente' || rc?.etapa === 'sin_recarga';
     const restActivo =
       activo.restaurante.lat != null && activo.restaurante.lng != null
         ? { lat: activo.restaurante.lat, lng: activo.restaurante.lng }
@@ -3465,10 +3508,10 @@ export function Inicio() {
       <View>
         <View style={{ backgroundColor: C.secundario, paddingHorizontal: 16, paddingVertical: 14 }}>
           <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800' }}>
-            {distanciaTexto || (activo.estado === 'en_camino' ? td.entregaEn : td.recogeEn)}
+            {distanciaTexto || (haciaCliente ? td.entregaEn : td.recogeEn)}
           </Text>
           <Text style={{ color: '#fff', fontWeight: '700' }} numberOfLines={1}>
-            {activo.estado === 'en_camino' ? activo.direccion : activo.restaurante.direccion}
+            {haciaCliente ? activo.direccion : activo.restaurante.direccion}
           </Text>
         </View>
         {/* C-SERVICIOS-CONECTADOS (pantalla 02): sobre el mapa, «Estás llevando una comida». */}
@@ -3476,10 +3519,8 @@ export function Inicio() {
           <Mapa
             yo={aqui}
             restaurante={restActivo}
-            casa={activo.estado === 'en_camino' ? casaActivo : null}
-            direccionDestino={
-              activo.estado === 'en_camino' ? activo.direccion : activo.restaurante.direccion
-            }
+            casa={haciaCliente ? casaActivo : null}
+            direccionDestino={haciaCliente ? activo.direccion : activo.restaurante.direccion}
             alto={220}
             etiquetas={etiquetasMapa}
           />
@@ -3505,12 +3546,34 @@ export function Inicio() {
               notas={activo.notas || ''}
               idioma={idioma}
               respaldo={
-                <Image
-                  source={IMG.comida}
-                  style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: '#F6F6F6' }}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
-                />
+                conMenu(activo.restaurante.tipo) ? (
+                  <Image
+                    source={IMG.comida}
+                    style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: '#F6F6F6' }}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  // C-AGUA-RECARGA: una tienda no lleva el dibujo de la comida.
+                  <View
+                    style={{
+                      width: 54,
+                      height: 54,
+                      borderRadius: 12,
+                      backgroundColor: '#F6F6F6',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icono
+                      nombre={
+                        activo.restaurante.tipo === 'agua' ? 'water-outline' : 'basket-outline'
+                      }
+                      tamano={28}
+                      color={C.secundario}
+                    />
+                  </View>
+                )
               }
             />
             <View style={{ flex: 1 }}>
@@ -3573,7 +3636,7 @@ export function Inicio() {
               alTocar={() => setMostrarChat((x) => !x)}
             />
           </View>
-          <Progreso idioma={idioma} paso={pasoActivo} />
+          <Progreso idioma={idioma} paso={pasoActivo} tipoComercio={activo.restaurante.tipo} />
         </View>
         <View style={{ padding: 16 }}>
           {/* C-CODIGO-A-LA-VISTA: al entregar con PIN, el aviso y la casilla arriba de todo. */}
@@ -3619,7 +3682,33 @@ export function Inicio() {
                   {l.cantidad} × {textoLinea(l, idioma)}
                 </Text>
               ))}
-              {activo.estado !== 'en_camino' && !activo.llegoRestaurante
+              {rc ? (
+                <PanelRecarga
+                  api={api}
+                  idioma={idioma}
+                  pedidoId={activo.id}
+                  estadoPedido={activo.estado}
+                  recarga={rc}
+                  comercio={activo.restaurante.nombre}
+                  ubicar={async () => {
+                    const p = await ubicacionConLimite();
+                    return p ? { lat: p.coords.latitude, lng: p.coords.longitude } : null;
+                  }}
+                  tomarFoto={(ruta) => tomarFoto(ruta)}
+                  comoLlegarCliente={() => abrirMapa(activo.lat, activo.lng, activo.direccion)}
+                  comoLlegarComercio={() =>
+                    abrirMapa(
+                      activo.restaurante.lat,
+                      activo.restaurante.lng,
+                      activo.restaurante.direccion,
+                    )
+                  }
+                  alCambio={() => void cargar()}
+                  alError={setError}
+                  subiendo={subiendo}
+                />
+              ) : null}
+              {activo.estado !== 'en_camino' && !activo.llegoRestaurante && !recargaAntes
                 ? // C-PASOS-DESLIZANDO: llegar al restaurante se desliza (como DoorDash Dasher).
                   fija(
                     'llegue',
@@ -3634,7 +3723,7 @@ export function Inicio() {
                     />,
                   )
                 : null}
-              {activo.estado === 'aceptado' && activo.llegoRestaurante ? (
+              {activo.estado === 'aceptado' && activo.llegoRestaurante && !rc ? (
                 <Boton
                   texto={tg.pedido.noListo}
                   alTocar={() =>
@@ -3658,7 +3747,12 @@ export function Inicio() {
               ) : (
                 <Boton texto={tg.pedido.ayuda} alTocar={() => setAyudaAbierta(true)} secundario />
               )}
-              {activo.estado !== 'en_camino' ? (
+              {/* C-AGUA-RECARGA: con los vacíos (o al devolverlos) manda el panel de la recarga: ni la
+                  recogida en el local ni la entrega de siempre se muestran todavía. */}
+              {rc &&
+              ['ir_cliente', 'vacios_recogidos', 'sin_recarga'].includes(
+                rc.etapa,
+              ) ? null : activo.estado !== 'en_camino' ? (
                 <>
                   <Text style={{ marginTop: 10, fontWeight: '700' }}>
                     {t.recoger}: {activo.restaurante.nombre}
@@ -3682,7 +3776,9 @@ export function Inicio() {
                       secundario
                     />
                   ) : null}
+                  {/* C-AGUA-RECARGA: mientras busca los vacíos no espera el pago: va a la casa. */}
                   {activo.pagoComida &&
+                  !recargaAntes &&
                   (activo.estado === 'aceptado' || activo.estado === 'listo') ? (
                     <SalidaPagoComida pago={activo.pagoComida} idioma={idioma} />
                   ) : null}

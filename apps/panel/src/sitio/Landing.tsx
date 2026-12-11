@@ -5,6 +5,7 @@ import { Buscador } from './Buscador';
 import { Icono, type NombreIcono } from './Icono';
 import { BotonDescargas, BotonGooglePlay, TEXTOS_TIENDAS } from './Tiendas';
 import { CONTACTO, TEXTOS_SITIO } from './textos';
+import { fraseCiudadConRegalo, useCiudadesConRegalo, useFinBono } from './finBonoWeb';
 import './portada.css';
 import { FranjaVideos } from './RedesSociales';
 import { Lanzamientos } from './Lanzamientos';
@@ -133,7 +134,13 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
   const t = enIdioma(TEXTOS_SITIO, idioma);
   // C-FIN-BONO-12DIC (orden de Richard): desde el 12 dic 2026 a las 00:00 de Venezuela la portada deja
   // de anunciar los 5 US$ sola (la sección y su pregunta frecuente). Nadie tiene que tocar la web.
-  const bono = bonoBienvenidaVigente(ahora ?? new Date());
+  // C-PROMOCIONES-PANEL: con la fecha que Richard fija en el panel (la misma del servidor).
+  const finBono = useFinBono();
+  const conRegalo = useCiudadesConRegalo();
+  const bono =
+    finBono === undefined
+      ? bonoBienvenidaVigente(ahora ?? new Date())
+      : bonoBienvenidaVigente(ahora ?? new Date(), finBono);
   const tt = enIdioma(TEXTOS_TIENDAS, idioma);
   const a = enIdioma(ALT, idioma);
   const prefijo = idioma === 'es' ? '/es' : '';
@@ -183,6 +190,16 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
 
       {/* C-PORTADA-LANZAMIENTOS: las ciudades con fecha confirmada y la invitación a Gerente de Zona. */}
       <Lanzamientos idioma={idioma} />
+
+      {/* C-BIENVENIDA-UNA-CIUDAD: solo la ciudad que el dueño abrió, y solo mientras tiene cupo. */}
+      {conRegalo.map((c) => (
+        <p key={c.ciudad} className="ld-regalo-ciudad" data-testid="regalo-ciudad">
+          {fraseCiudadConRegalo(c, idioma)}{' '}
+          <a href={idioma === 'es' ? '/es/promo-terms' : '/promo-terms'}>
+            {idioma === 'en' ? 'Terms' : 'Condiciones'}
+          </a>
+        </p>
+      ))}
 
       {/* Los tres caminos, claros y arriba: nadie tiene que adivinar ni bajar. */}
       <section className="ld-entradas" aria-label={t.hero.pedir}>
@@ -283,7 +300,7 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
       ) : null}
 
       {/* 2c · C-PORTADA-SHORTS: los shorts publicados (la misma lista de Camila y Docs). */}
-      <CarruselShorts idioma={idioma} lista={videosVigentes(ahora ?? new Date())} />
+      <CarruselShorts idioma={idioma} lista={videosVigentes(ahora ?? new Date(), finBono)} />
 
       {/* 3 · Restaurantes */}
       <section id="restaurants" className="ld-seccion ld-clara">
@@ -291,16 +308,15 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
         <h2>{t.restaurantes.titulo}</h2>
         <p className="ld-entrada">{t.restaurantes.texto}</p>
         <div className="ld-planes">
-          {t.restaurantes.planes.map(([nombre, nuestra, otros, texto], i) => (
-            <article key={nombre} className={i === 1 ? 'destacado' : undefined}>
+          {/* C-COMISION-10-13: las dos etapas de la comisión y, destacada, la parte que va a publicidad. */}
+          {t.restaurantes.planes.map(([nombre, cifra, unidad, otros, texto], i, lista) => (
+            <article key={nombre} className={i === lista.length - 1 ? 'destacado' : undefined}>
               <h3>{nombre}</h3>
               <p className="ld-precio">
-                {nuestra}
-                <small> {t.restaurantes.comision}</small>
+                {cifra}
+                <small> {unidad}</small>
               </p>
-              <p className="ld-tachado">
-                {otros} {t.restaurantes.otros}
-              </p>
+              {otros ? <p className="ld-tachado">{otros}</p> : null}
               <p>{texto}</p>
             </article>
           ))}

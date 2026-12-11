@@ -1,3 +1,4 @@
+import { CARROCERIAS, carroceriaHaceCarga } from '@tumbite/compartido';
 import type { Env } from './env';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { notificar } from './notificaciones';
@@ -69,16 +70,25 @@ export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga']);
  * ¿Hay en la zona al menos un conductor que el reparto tomaría para ese servicio con solo abrir
  * Driver? Es la MISMA vista `conductores_elegibles` sin «conectado» (`sqlAptos`), nunca una regla
  * aparte. Solo lee: los conductores de esa zona por su índice, una consulta.
+ *
+ * C-CARGA-PILOTO (11 dic 2026): en Carga además hace falta pick-up, van o camión. La vista solo mira
+ * el tipo («carro»), así que un auto contaba como «hay quien lo tome» y el flete quedaba buscando.
  */
 export async function hayQuienLoTome(db: D1Database, zonaId: string, servicioId: string) {
   const aptos = sqlAptos(undefined, 'dz');
+  const deCarga = servicioId === 'carga' ? CARROCERIAS.filter(carroceriaHaceCarga) : [];
   return Boolean(
     await db
       .prepare(
         `WITH dz AS (SELECT usuario_id AS id FROM repartidores WHERE zona_id = ?)
-         SELECT 1 FROM (${aptos}) a WHERE a.servicio_id = ? LIMIT 1`,
+         SELECT 1 FROM (${aptos}) a WHERE a.servicio_id = ?${
+           deCarga.length
+             ? ` AND EXISTS (SELECT 1 FROM vehiculos h WHERE h.id = a.vehiculo_id
+                   AND h.carroceria IN (${deCarga.map(() => '?').join(', ')}))`
+             : ''
+         } LIMIT 1`,
       )
-      .bind(zonaId, servicioId)
+      .bind(zonaId, servicioId, ...deCarga)
       .first(),
   );
 }
@@ -94,6 +104,8 @@ export const COMERCIOS_DE_SERVICIO: ReadonlyMap<string, readonly string[]> = new
   ['mercado', ['mercado', 'conveniencia']],
   ['farmacia', ['farmacia']],
   ['licores', ['licores']],
+  // C-AGUA-RECARGA: Agua en botellón, solo donde hay una recargadora o distribuidora aprobada.
+  ['agua', ['agua']],
 ]);
 
 /** ¿Hay en la zona algún comercio aprobado de ese servicio? Una lectura por el índice de la zona. */

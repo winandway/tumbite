@@ -10,6 +10,7 @@ import {
 import { DIAS_FOTOS } from './conciliacion';
 import { MINUTOS_SIN_CONDUCTOR } from './operaciones';
 import { ErrorDatos } from './validar';
+import { recargaDe, vistaRecarga } from './agua';
 
 /**
  * C-FICHA-OPERACION (15 nov 2026, pedido de Richard: «fotos y cierre en la misma ficha» y «tiempos
@@ -516,6 +517,8 @@ export async function fichaPedido(db: D1Database, id: string, ahora = Date.now()
           autorizadaPor: texto(excepcion.autorizado_por),
         }
       : null,
+    // C-AGUA-RECARGA: en qué parada va la recarga de agua (ida y vuelta), con el código para ayudar.
+    recarga: await recargaDe(db, String(p.id)).then((r) => (r ? vistaRecarga(r, 'equipo') : null)),
   };
 }
 

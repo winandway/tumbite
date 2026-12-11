@@ -13,6 +13,8 @@ import {
   CIUDAD_EL_VIGIA,
   almacenNavegador,
   enIdioma,
+  esMotorraton,
+  nombreMotorraton,
   formatearFechaHora,
   formatearMonto,
   nombrePapelPais,
@@ -257,6 +259,11 @@ const T = {
       'No tiene un carro registrado: Carro no le llega hasta que registre uno y lo aprobemos.',
     habilitarCarro: 'Habilitar para Carro',
     habilitadoCarro: 'Conductor habilitado para Carro.',
+    // C-CARGA-PILOTO: lo mismo para Carga (pick-up, van y camiones).
+    habilitacionCarga: 'Habilitación para Carga',
+    nadaFaltaCarga: 'No le falta nada para Carga.',
+    habilitarCarga: 'Habilitar para Carga',
+    habilitadoCarga: 'Conductor habilitado para Carga.',
     vehiculoActivo: 'Vehículo activo',
     noHabilitado: 'Todavía no se puede habilitar. Le falta:',
     // C-HABILITAR-IGUAL-LETRERO: habilitado dentro de su plazo, con la fecha y lo que le queda.
@@ -526,6 +533,10 @@ const T = {
       'No car registered: Car trips won’t reach them until they register one and we approve it.',
     habilitarCarro: 'Approve for Car',
     habilitadoCarro: 'Driver approved for Car.',
+    habilitacionCarga: 'Cargo approval',
+    nadaFaltaCarga: 'Nothing missing for Cargo.',
+    habilitarCarga: 'Approve for Cargo',
+    habilitadoCarga: 'Driver approved for Cargo.',
     vehiculoActivo: 'Active vehicle',
     noHabilitado: 'Can’t approve yet. Missing:',
     habilitadoPorPlazo: (fecha: string, papeles: string) =>
@@ -1742,9 +1753,13 @@ export function Conductor({
   const deServicio = (s: string) => d?.servicios.find((x) => x.servicioId === s);
   const moto = deServicio('moto');
   const carro = deServicio('carro');
+  const carga = deServicio('carga');
   const cumplidos = new Set(d?.cumplidos ?? []);
-  const nombreServicio = (s: string) =>
-    s === 'carro' ? (idioma === 'en' ? 'Car' : 'Carro') : 'Moto';
+  const nombreServicio = (s: string) => {
+    if (s === 'carro') return idioma === 'en' ? 'Car' : 'Carro';
+    if (s === 'carga') return idioma === 'en' ? 'Cargo' : 'Carga';
+    return 'Moto';
+  };
   /**
    * C-FICHA-HABILITACION-VERDAD (Richard, 25 nov 2026: «Habilitado · No le falta nada para Moto» sin
    * moto activa): la frase dice lo que falta de verdad, con el motivo del reparto en palabras.
@@ -1933,6 +1948,7 @@ export function Conductor({
           ) : null}
           {moto ? bloqueServicio(moto, t.habilitacion, t.nadaFalta) : null}
           {carro ? bloqueServicio(carro, t.habilitacionCarro, t.nadaFaltaCarro) : null}
+          {carga ? bloqueServicio(carga, t.habilitacionCarga, t.nadaFaltaCarga) : null}
           {!faltaEdad || ((moto || !carro) && d.vehiculoActivo && !faltaCasco) ? (
             <ul className="kyc-comprobaciones">
               {!faltaEdad ? (
@@ -2038,6 +2054,23 @@ export function Conductor({
                 {t.habilitarCarro}
               </button>
             ) : null}
+            {carga && carga.tieneVehiculo !== false && sirveHabilitar(carga) ? (
+              <button
+                type="button"
+                className="boton exito"
+                data-testid="habilitar-carga"
+                onClick={() =>
+                  void hacer(
+                    'PUT',
+                    `/datos/admin/habilitaciones/${id}/carga`,
+                    { estado: 'aprobada' },
+                    t.habilitadoCarga,
+                  )
+                }
+              >
+                {t.habilitarCarga}
+              </button>
+            ) : null}
           </div>
           {!d.vehiculoActivo && (moto || !carro) ? <p className="pista">{t.cascoSinMoto}</p> : null}
         </>
@@ -2077,6 +2110,8 @@ export type Moto = {
   placa: string;
   placa_estado: string;
   plazas?: number | null;
+  /** C-CAMIONETA y C-MOTORRATON: la carrocería del carro o «motorraton» en una moto. */
+  carroceria?: string | null;
   estado: string;
   /** C-PAPELES-POR-PAIS: el país de la ciudad del conductor. */
   pais?: string | null;
@@ -2156,7 +2191,8 @@ export function FilaMoto({
           {m.color ? ` · ${m.color}` : ''}
         </strong>
         <span>
-          {enPalabras(t.tiposVehiculo, m.tipo)}
+          {/* C-MOTORRATON: el motorratón se revisa y se aprueba como una moto; solo cambia su nombre. */}
+          {esMotorraton(m) ? nombreMotorraton(idioma) : enPalabras(t.tiposVehiculo, m.tipo)}
           {esCarro && m.plazas ? ` · ${t.plazas(m.plazas)}` : ''} · {m.conductor} · {t.placa}:{' '}
           {m.placa}
           {m.placa_estado ? ` (${m.placa_estado})` : ''}

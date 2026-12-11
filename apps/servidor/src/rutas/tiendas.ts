@@ -14,6 +14,8 @@ import {
   tiposDeServicio,
   type Sustitucion,
   conNotaPlato,
+  MAX_BOTELLONES_VIAJE,
+  TRAMOS_RECARGA,
 } from '@tumbite/compartido';
 import { entornoDe } from '../entorno';
 import { SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
@@ -28,6 +30,7 @@ import { type Variables, base } from '../sesion';
 import { exigirFotoPropia } from '../fotoPropia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirMiRestaurante } from './catalogo';
+import { modoAguaDe } from '../agua';
 
 /**
  * Tiendas · Fase 1: el catálogo (C-TIENDAS-CATALOGO). Todos los países. El comercio elige su tipo
@@ -156,7 +159,7 @@ tiendas.get('/mi-restaurante/productos', async (c) => {
   });
 });
 
-const esquemaProducto = z.object({
+export const esquemaProducto = z.object({
   sku: z.string().trim().min(1).max(64),
   codigoBarras: z
     .string()
@@ -197,7 +200,7 @@ const esquemaProducto = z.object({
   existencias: z.number().int().min(0).max(10_000_000).nullable().optional(),
   pasillo: z.string().trim().max(60).default(''),
 });
-type EntradaProducto = z.infer<typeof esquemaProducto>;
+export type EntradaProducto = z.infer<typeof esquemaProducto>;
 
 /** C-TIENDAS-FOTO-PROPIA (NXT-8): una foto subida a Divoox (`/media/fotos/<comercio>/<archivo>`). */
 const FOTO_PROPIA = /^\/media\/fotos\/([a-z0-9-]{1,64})\/[a-z0-9-]{1,64}\.(webp|jpg|png)$/;
@@ -219,7 +222,12 @@ function revisar(d: EntradaProducto, comercioId?: string) {
 }
 
 /** Ficha + oferta de un producto (crea o actualiza por SKU), en sentencias para un solo lote. */
-function sentenciasProducto(db: D1Database, comercioId: string, d: EntradaProducto, id: string) {
+export function sentenciasProducto(
+  db: D1Database,
+  comercioId: string,
+  d: EntradaProducto,
+  id: string,
+) {
   return [
     db
       .prepare(
@@ -535,7 +543,7 @@ export function alcoholAhora(
 }
 
 const servicioDe = (tipo: string) =>
-  (['mercado', 'farmacia', 'licores', 'mas'] as const).find((s) =>
+  (['mercado', 'farmacia', 'licores', 'agua', 'mas'] as const).find((s) =>
     tiposDeServicio(s).includes(tipo as never),
   ) ?? 'mas';
 
@@ -569,6 +577,16 @@ tiendas.get('/tiendas/:id', async (c) => {
         c,
         String(t.zona_id ?? ''),
         String(t.zona_horaria ?? 'America/New_York'),
+      ),
+      // C-AGUA-RECARGA: si es recargadora, la app arma el pedido de ida y vuelta (de 1 a 4 botellones).
+      agua: await modoAguaDe(db, String(t.id), String(t.tipo_comercio ?? '')).then((modo) =>
+        modo
+          ? {
+              modo,
+              maxBotellones: MAX_BOTELLONES_VIAJE,
+              tramos: modo === 'recarga' ? TRAMOS_RECARGA : 1,
+            }
+          : null,
       ),
     },
     pasillos: pasillos.results,

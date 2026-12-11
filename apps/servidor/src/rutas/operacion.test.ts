@@ -240,14 +240,16 @@ describe('ciclo del pedido', () => {
     expect(resumen.datos.resumen).toMatchObject({
       entregados: 1,
       ventas: 3000,
-      comision: 225,
-      neto: 2775,
+      // C-COMISION-10-13: comercio recién aprobado, 10 % de sus ventas.
+      comision: 300,
+      neto: 2700,
     });
-    // Para la calculadora «cuánto te queda con otras apps»: los últimos 30 días y el plan.
+    // Para la calculadora «cuánto te queda con otras apps»: los últimos 30 días y la comisión.
     expect(resumen.datos.mes).toEqual({ ventas: 3000, regalos: 0, pedidos: 1 });
-    expect(resumen.datos.plan).toBe('inicial');
+    expect(resumen.datos.comision).toMatchObject({ pb: 1000, etapa: 'arranque' });
+    expect(typeof resumen.datos.comision.cambiaEn).toBe('string');
     const bRest = await m.llamar('GET', '/datos/billetera', undefined, dueno.token);
-    expect(bRest.datos.saldo).toBe(3000 - 225);
+    expect(bRest.datos.saldo).toBe(3000 - 300);
     const bRep = await m.llamar('GET', '/datos/billetera', undefined, rep.token);
     expect(bRep.datos.saldo).toBe(900);
     const estado = await m.llamar('GET', '/datos/repartidor/estado', undefined, rep.token);
@@ -3462,7 +3464,7 @@ describe('dinero vigilado: conciliación diaria, abono fallido y retención de f
 describe('recogida en el local, cambio de dirección, propina después, pedidos agrupados y mayoría de edad (C-ETAPA-2-3-4-FINAL)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('recogida en el local: sin envío ni repartidor, comisión del 5 %, y el restaurante entrega con el PIN', async () => {
+  it('recogida en el local: sin envío ni repartidor, la misma comisión del 10 % (C-COMISION-10-13), y el restaurante entrega con el PIN', async () => {
     const { m, dueno, cliente, r, plato } = await escenario();
     const p = await m.llamar(
       'POST',
@@ -3480,7 +3482,7 @@ describe('recogida en el local, cambio de dirección, propina después, pedidos 
     const d = p.datos.desglose;
     expect(d.envio).toBe(0);
     expect(d.pagoRepartidor).toBe(0);
-    expect(d.comisionRestaurante).toBe(Math.round(3000 * 0.05));
+    expect(d.comisionRestaurante).toBe(Math.round(3000 * 0.1));
     const id = p.datos.pedidoId as string;
     await m.DB.prepare(
       "UPDATE pedidos SET estado = 'pagado', pagado_en = datetime('now'), stripe_pago = 'pi_rec' WHERE id = ?",

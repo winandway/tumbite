@@ -2087,7 +2087,9 @@ superadmin.post('/admin/revisores', async (c) => {
       if (rest)
         lote.push(
           db
-            .prepare("UPDATE restaurantes SET estado = 'aprobado', abierto = 0 WHERE id = ?")
+            .prepare(
+              "UPDATE restaurantes SET estado = 'aprobado', abierto = 0, aprobado_en = COALESCE(aprobado_en, datetime('now')) WHERE id = ?",
+            )
             .bind(rest.id),
         );
       else

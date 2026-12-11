@@ -1919,7 +1919,9 @@ for (const idioma of ['en', 'es'] as const) {
         const codigo = (await (
           await request.post('/datos/punto-venta/codigos', {
             headers: { authorization: `Bearer ${paseCli}` },
-            data: { monto: 2000 },
+            // C-COMISION-10-13: con el 10 % del comercio la parte de Divoox de cada pedido en mano
+            // es mayor; 40 alcanza para los cuatro pedidos de este recorrido.
+            data: { monto: 4000 },
           })
         ).json()) as { codigo: string };
         expect(

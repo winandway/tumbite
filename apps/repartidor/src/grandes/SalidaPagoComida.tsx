@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import {
   TEXTOS_PAGO_COMIDA_CONDUCTOR,
+  textosPagoParaComercio,
   type Idioma,
   type VistaPagoComida,
   enIdioma,
@@ -13,7 +14,13 @@ import { C, Text } from '@tumbite/movil';
  * con la confirmación, sale a recoger. Al entregar cobra solo el envío.
  */
 export function SalidaPagoComida({ pago, idioma }: { pago: VistaPagoComida; idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_PAGO_COMIDA_CONDUCTOR, idioma === 'en' ? 'en' : 'es');
+  const es = idioma === 'en' ? 'en' : 'es';
+  // C-PAGO-COMERCIO-PALABRAS: en una tienda, «la compra» y «el comercio».
+  const t = textosPagoParaComercio(
+    enIdioma(TEXTOS_PAGO_COMIDA_CONDUCTOR, es),
+    es,
+    Boolean(pago.tienda),
+  );
   const listo = pago.listoParaIr;
   return (
     <View

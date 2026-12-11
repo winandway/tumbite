@@ -35,6 +35,7 @@ export const SERVICIOS_DESTINO = [
   'envios',
   'farmacia',
   'licores',
+  'agua',
 ] as const;
 
 export type Banner = {

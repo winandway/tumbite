@@ -32,6 +32,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // 0.5b-3: las metas las arma el equipo; los premios son dinero (el presupuesto se cuenta con ellos).
   metas_bono: 'equipo',
   metas_bono_premios: 'dinero',
+  // C-REFERIDOS-CLIENTES-CONDUCTOR: el programa lo arma el equipo; el vínculo cliente-conductor es
+  // historial por número interno; lo ganado por viaje es dinero (el presupuesto se cuenta con ello).
+  programa_clientes_conductor: 'equipo',
+  clientes_de_conductor: 'historial',
+  ganancias_clientes_conductor: 'dinero',
   // C-MOVER-RECOGIDA: cada llamada del viaje (quién llamó, cuándo y en qué estado), por número
   // interno y sin teléfonos ni audio.
   llamadas_viaje: 'historial',
@@ -189,6 +194,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   habilitaciones_historial: 'historial',
   historial_estados: 'historial',
   hitos_pedido: 'historial',
+  // C-AGUA-RECARGA: el modo (recarga o venta) de un comercio de agua.
+  agua_comercios: 'empresa',
   llamadas: 'historial',
   ofertas: 'historial',
   ofertas_operacion: 'historial',
@@ -270,6 +277,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   ventas_saldo_comercio: 'dinero',
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.
   gerente_liquidaciones: 'dinero',
+  // C-BIENVENIDA-GRUPO-ZONA: el enlace del grupo de cada zona; lo cargó el Gerente o el equipo.
+  zona_grupo_whatsapp: 'equipo',
   // C-GERENTE-POR-VIAJE: el rastro por viaje de la liquidación (sin datos de personas).
   gerente_partes_viaje: 'dinero',
   viajes_pago_movil: 'dinero',

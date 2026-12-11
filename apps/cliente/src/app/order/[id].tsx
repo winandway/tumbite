@@ -43,6 +43,7 @@ import {
   nombreFormaPago,
   ESPERA_MAXIMA_CRITICA_MS,
   type VistaPagoComida,
+  textosRecarga,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -51,6 +52,7 @@ import {
   CampoDireccion,
   ChatPedido,
   FotoPedido,
+  ParadasRecarga,
   ReportarProblema,
   e,
   urlFoto,
@@ -74,6 +76,17 @@ import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 type Pedido = {
   id: string;
   estado: string;
+  /** C-AGUA-RECARGA: la recarga de agua (ida y vuelta) y su código para entregar los vacíos. */
+  recarga?: {
+    botellones: number;
+    etapa: string;
+    codigo?: string;
+    fotoVacios: boolean;
+    fotoDevueltos: boolean;
+    vaciosEn: string | null;
+    devueltosEn: string | null;
+    cargo: number;
+  } | null;
   motivoCancelacion?: 'cliente' | 'restaurante' | 'sin_respuesta' | 'no_pago' | null;
   restauranteNombre?: string;
   total: number;
@@ -283,7 +296,7 @@ const T = {
     llegaEn5: 'Tu repartidor llega en unos 5 minutos.',
     cambiarDireccion: 'Cambiar la dirección de entrega',
     cambiarDireccionAyuda:
-      'Hasta que el repartidor salga del restaurante. Si el envío cambia, te mostramos el nuevo total antes de aplicarlo.',
+      'Hasta que el repartidor salga con tu pedido. Si el envío cambia, te mostramos el nuevo total antes de aplicarlo.',
     nuevaDireccion: 'Nueva dirección',
     usarUbicacion: 'Usar mi ubicación actual',
     aplicarDireccion: 'Cambiar la dirección',
@@ -327,6 +340,9 @@ const T = {
     elRestaurante: 'El restaurante',
     calificar: '¿Qué tal todo?',
     restaurante: 'La comida',
+    compra: 'Tu compra',
+    productosTitulo: '¿Qué tal cada producto?',
+    culpaTienda: 'El problema fue del producto o la demora del comercio',
     culpa: 'El problema fue de la comida o la demora del restaurante',
     platosTitulo: '¿Qué tal cada plato?',
     auditiva: (n: string) =>
@@ -439,7 +455,7 @@ const T = {
     llegaEn5: 'Your driver arrives in about 5 minutes.',
     cambiarDireccion: 'Change the delivery address',
     cambiarDireccionAyuda:
-      'Until the driver leaves the restaurant. If the delivery fee changes, we show you the new total before applying it.',
+      'Until the driver heads out with your order. If the delivery fee changes, we show you the new total before applying it.',
     nuevaDireccion: 'New address',
     usarUbicacion: 'Use my current location',
     aplicarDireccion: 'Change the address',
@@ -481,6 +497,9 @@ const T = {
     elRestaurante: 'The restaurant',
     calificar: 'How was everything?',
     restaurante: 'The food',
+    compra: 'Your order',
+    productosTitulo: 'How was each item?',
+    culpaTienda: 'The problem was the product or the store’s delay',
     culpa: 'The problem was the food or the restaurant’s delay',
     platosTitulo: 'How was each item?',
     auditiva: (n: string) =>
@@ -556,16 +575,18 @@ function Etiquetas({
   elegidas,
   cambiar,
   idioma,
+  tienda,
 }: {
   para: ParaEtiqueta;
   estrellas: number;
   elegidas: string[];
   cambiar: (x: string[]) => void;
   idioma: 'es' | 'en';
+  tienda: boolean;
 }) {
   const tipo = tipoEtiquetas(estrellas);
   if (!tipo) return null;
-  const lista = listaEtiquetas(para, tipo);
+  const lista = listaEtiquetas(para, tipo, tienda);
   return (
     <View style={{ marginBottom: 6 }} testID={`etiquetas-${para}`}>
       <Text style={{ fontWeight: '700', color: '#101010', marginBottom: 6 }}>
@@ -627,6 +648,7 @@ function SeguirPedido() {
   }
   const t = enIdioma(T, idioma);
   const tc = textosComida(idioma);
+  const tr = textosRecarga(idioma);
   const otraVez = usePedirOtraVez(idioma);
   const [copiado, setCopiado] = useState(false);
   const [verSeguimiento, setVerSeguimiento] = useState(false);
@@ -683,7 +705,12 @@ function SeguirPedido() {
   async function cancelar() {
     setCancelando(true);
     try {
-      await api.pedir('POST', `/datos/pedidos/${id}/cancelar`, {});
+      // C-AGUA-RECARGA: la recarga se cancela por su ruta (también con el repartidor en camino).
+      await api.pedir(
+        'POST',
+        p?.recarga ? `/datos/pedidos/${id}/recarga/cancelar` : `/datos/pedidos/${id}/cancelar`,
+        {},
+      );
       // Al momento: cancelado, por el cliente y sin hora de llegada (no esperar a la próxima consulta).
       setP((x) =>
         x ? { ...x, estado: 'cancelado', motivoCancelacion: 'cliente', minutosEstimados: null } : x,
@@ -796,6 +823,8 @@ function SeguirPedido() {
   // En la recogida «listo» ya es el tercer paso: no hay «En camino».
   const paso = p ? (recoge && p.estado === 'listo' ? 2 : (PASOS_DISENO.get(p.estado) ?? -1)) : -1;
   const activo = p ? !['entregado', 'cancelado'].includes(p.estado) : false;
+  // C-AGUA-RECARGA: la recarga se cancela también aceptada, mientras no entregue los vacíos.
+  const recargaCancelable = p?.recarga?.etapa === 'ir_cliente' && p.estado === 'aceptado';
   const haceRep =
     p?.estado === 'en_camino' && p.repartidor?.haceSegundos != null
       ? p.repartidor.haceSegundos + Math.max(0, Math.floor((ahora - recibido) / 1000))
@@ -803,6 +832,8 @@ function SeguirPedido() {
   const sinSenal = Boolean(p?.repartidor?.senalPerdida) || senalPerdida(haceRep);
   const numero = `#${String(id).slice(0, 4).toUpperCase()}`;
   const esTienda = Boolean(p?.lineas.some((l) => l.sustitucion));
+  // C-CALIFICAR-TIENDA: al calificar un mercado, una farmacia o el agua no se habla de comida.
+  const deTienda = esTienda || Boolean(p?.recarga);
   const estadoTexto = p
     ? ((p.estado === 'cancelado' && p.metodoPago && p.metodoPago !== 'tarjeta'
         ? t.motivosDirecto[p.motivoCancelacion ?? 'otro']
@@ -1374,6 +1405,47 @@ function SeguirPedido() {
             ) : null}
           </Tarjeta>
         ) : null}
+        {p.recarga ? (
+          // C-AGUA-RECARGA: las tres paradas, el código para entregar los vacíos y las fotos.
+          <Tarjeta style={{ borderWidth: 1, borderColor: '#2A2A2A' }}>
+            <Text style={{ fontWeight: '700', fontSize: 17, marginBottom: 10 }}>
+              {tr.titulo} · {tr.etapa(p.recarga.etapa, p.estado) || ''}
+            </Text>
+            <ParadasRecarga
+              etapa={p.recarga.etapa}
+              estadoPedido={p.estado}
+              idioma={idioma}
+              comercio={p.restauranteNombre ?? ''}
+              botellones={p.recarga.botellones}
+            />
+            {p.recarga.etapa === 'ir_cliente' && p.recarga.codigo && activo ? (
+              <View testID="codigo-recarga" style={{ marginTop: 14 }}>
+                <Text style={{ fontWeight: '700' }}>{tr.tuCodigo}</Text>
+                <Text style={{ fontSize: 34, fontWeight: '700', letterSpacing: 6 }}>
+                  {p.recarga.codigo}
+                </Text>
+                <Text style={{ color: '#666B73', fontSize: 13 }}>{tr.tuCodigoAyuda}</Text>
+                <Text style={{ color: '#666B73', fontSize: 13, marginTop: 4 }}>{tr.tenVacios}</Text>
+              </View>
+            ) : null}
+            {p.recarga.fotoVacios && p.recarga.vaciosEn ? (
+              <FotoPedido
+                pedidoId={p.id}
+                tipo="vacios"
+                version={p.recarga.vaciosEn}
+                pie={tr.fotoVacios}
+              />
+            ) : null}
+            {p.recarga.fotoDevueltos && p.recarga.devueltosEn ? (
+              <FotoPedido
+                pedidoId={p.id}
+                tipo="devueltos"
+                version={p.recarga.devueltosEn}
+                pie={tr.fotoDevueltos}
+              />
+            ) : null}
+          </Tarjeta>
+        ) : null}
         {p.pin && activo ? (
           <Tarjeta style={{ borderWidth: 2, borderColor: C.exito }}>
             <Text style={{ fontWeight: '700' }}>{t.tuPin}</Text>
@@ -1525,7 +1597,7 @@ function SeguirPedido() {
                     setEstRest(n);
                     setEtqRest([]);
                   }}
-                  etiqueta={t.restaurante}
+                  etiqueta={deTienda ? t.compra : t.restaurante}
                   idioma={idioma}
                 />
                 <Etiquetas
@@ -1534,10 +1606,13 @@ function SeguirPedido() {
                   elegidas={etqRest}
                   cambiar={setEtqRest}
                   idioma={idioma}
+                  tienda={deTienda}
                 />
                 {estRest > 0 && p.lineas.length ? (
                   <View style={{ marginTop: 8, gap: 8 }}>
-                    <Text style={{ fontWeight: '700', color: C.secundario }}>{t.platosTitulo}</Text>
+                    <Text style={{ fontWeight: '700', color: C.secundario }}>
+                      {deTienda ? t.productosTitulo : t.platosTitulo}
+                    </Text>
                     {[...new Map(p.lineas.map((l) => [l.platoId, l])).values()].map((l) => (
                       <View
                         key={l.platoId}
@@ -1601,13 +1676,18 @@ function SeguirPedido() {
                       elegidas={etqRep}
                       cambiar={setEtqRep}
                       idioma={idioma}
+                      tienda={deTienda}
                     />
                   </>
                 )}
                 {estRep > 0 && estRep < 4 && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Switch value={culpa} onValueChange={setCulpa} accessibilityLabel={t.culpa} />
-                    <Text style={{ flex: 1 }}>{t.culpa}</Text>
+                    <Switch
+                      value={culpa}
+                      onValueChange={setCulpa}
+                      accessibilityLabel={deTienda ? t.culpaTienda : t.culpa}
+                    />
+                    <Text style={{ flex: 1 }}>{deTienda ? t.culpaTienda : t.culpa}</Text>
                   </View>
                 )}
                 {estRest > 0 ? (
@@ -1679,7 +1759,10 @@ function SeguirPedido() {
             ) : null}
           </Tarjeta>
         ) : null}
-        {p.entrega !== 'recoger' && ['pagado', 'aceptado', 'listo'].includes(p.estado) ? (
+        {/* C-AGUA-RECARGA: la recarga se busca y se devuelve en la misma puerta. */}
+        {p.entrega !== 'recoger' &&
+        !p.recarga &&
+        ['pagado', 'aceptado', 'listo'].includes(p.estado) ? (
           <Tarjeta>
             <Text style={{ fontWeight: '700' }}>{t.cambiarDireccion}</Text>
             <Text style={{ color: '#666B73', fontSize: 13 }}>{t.cambiarDireccionAyuda}</Text>
@@ -1812,10 +1895,12 @@ function SeguirPedido() {
           </Tarjeta>
         ) : null}
 
-        {(p.estado === 'pagado' || p.estado === 'pago_pendiente') &&
+        {(p.estado === 'pagado' || p.estado === 'pago_pendiente' || recargaCancelable) &&
           (confirmar ? (
             <Tarjeta style={{ borderWidth: 1, borderColor: '#2A2A2A' }}>
-              <Text style={{ fontWeight: '700', marginBottom: 8 }}>{t.seguro}</Text>
+              <Text style={{ fontWeight: '700', marginBottom: 8 }}>
+                {p.recarga ? tr.cancelarSeguro : t.seguro}
+              </Text>
               <Boton texto={t.siCancelar} alTocar={() => void cancelar()} cargando={cancelando} />
               <Boton texto={t.noCancelar} alTocar={() => setConfirmar(false)} secundario />
             </Tarjeta>

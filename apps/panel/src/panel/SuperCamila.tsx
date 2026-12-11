@@ -53,6 +53,7 @@ const T = {
       sin_permiso_ia: 'Sin permiso para la IA: lo atiende una persona',
       respuesta_reportada: 'Reportó una respuesta de Camila',
       fallo_sigue: 'Un fallo sigue sin resolverse',
+      regalo: 'Regalo de bienvenida: calificaba y no le llegó',
     } as Record<string, string>,
     abrir: 'Abrir la conversación',
     canal: {
@@ -169,6 +170,7 @@ const T = {
       sin_permiso_ia: 'No AI permission: a person handles it',
       respuesta_reportada: 'Reported one of Camila’s answers',
       fallo_sigue: 'A failure is still unresolved',
+      regalo: 'Welcome gift: qualified but did not get it',
     } as Record<string, string>,
     abrir: 'Open the conversation',
     canal: {

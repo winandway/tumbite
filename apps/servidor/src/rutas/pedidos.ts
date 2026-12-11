@@ -1,3 +1,4 @@
+import { comisionDelComercio, momentoDelPedido } from '../comisionComercio';
 import { avisarPasoComida } from '../avisosComida';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { recobroDesdeAviso } from '../autorizacionVencida';
@@ -15,6 +16,13 @@ import {
   guardarDescuentos,
   recalcularConDescuentos,
 } from '../descuentosPedido';
+import {
+  modoAguaDe,
+  recargaDe,
+  sentenciaCrearRecarga,
+  validarRecarga,
+  vistaRecarga,
+} from '../agua';
 import { abrirPedidoDirecto } from '../internacional/cobroDirecto';
 import {
   abrirPagoComida,
@@ -273,6 +281,10 @@ export async function recalcularLineas(
       config,
       regalo: Math.min(Number(f.regalo ?? 0), subtotal),
       recogida,
+      // C-COMISION-10-13: la comisión que regía cuando se pidió (el pago directo la deja en 0).
+      comisionRestaurantePb: (
+        await comisionDelComercio(db, String(f.restaurante_id), momentoDelPedido(f.creado_en))
+      ).pb,
     },
     await promocionDelPedido(db, String(f.id)),
     totalMaximo,
@@ -885,6 +897,14 @@ pedidos.post('/pedidos', async (c) => {
         d.programadoPara ? new Date(d.programadoPara) : new Date(),
       );
 
+  // C-AGUA-RECARGA: en una recargadora en modo «recarga», de 1 a 4 botellones, siempre a domicilio,
+  // y el envío se cobra por los dos tramos (ida y vuelta). La app hace la misma cuenta.
+  const recarga =
+    (await modoAguaDe(db, String(rest.id), String(rest.tipo_comercio ?? ''))) === 'recarga'
+      ? validarRecarga(lineas, d.entrega)
+      : null;
+  const conTramos = recarga ? { tramos: recarga.tramos } : {};
+
   // C-ALCOHOL-HORARIO: como DoorDash y Uber Eats, el alcohol solo se pide en la hora legal del
   // estado (para un pedido programado, a la hora de la entrega). En una tienda cuenta la restricción
   // «alcohol»; en un restaurante, el plato para mayores de 21. El recorrido local lo salta con
@@ -981,7 +1001,10 @@ pedidos.post('/pedidos', async (c) => {
   const pagoRestaurante =
     d.metodoPago !== 'tarjeta' && !enEeuu && (await usaPagoRestaurante(db, pais));
   if (pagoRestaurante) await exigirCuentaRestaurante(db, String(rest.id), pais);
-  const sinComision = pagoRestaurante ? { comisionRestaurantePb: 0 } : {};
+  // C-COMISION-10-13: la comisión la decide el sistema por el tiempo del comercio con Divoox (10 %
+  // sus tres primeros meses, 13 % después). En el pago directo al restaurante no hay comisión aquí.
+  const comisionComercio = await comisionDelComercio(db, String(rest.id));
+  const sinComision = { comisionRestaurantePb: pagoRestaurante ? 0 : comisionComercio.pb };
   let regalo = 0;
   if (d.regalo) {
     const subtotal = lineas.reduce((s, l) => s + l.precioCentavos * l.cantidad, 0);
@@ -1001,6 +1024,7 @@ pedidos.post('/pedidos', async (c) => {
     config,
     regalo,
     recogida,
+    ...conTramos,
     ...sinComision,
   });
   // C-PLUS: con la suscripción vigente, envío en cero y servicio rebajado (lo absorbe Divoox, como
@@ -1079,6 +1103,7 @@ pedidos.post('/pedidos', async (c) => {
     config,
     regalo,
     recogida,
+    ...conTramos,
     descuento: cupon?.descuento ?? 0,
   });
   const descPlus = planPlus && plusAplica ? descuentoPlus(sinPlus, planPlus) : 0;
@@ -1091,6 +1116,7 @@ pedidos.post('/pedidos', async (c) => {
         config,
         regalo,
         recogida,
+        ...conTramos,
         descuento: (cupon?.descuento ?? 0) + descPlus,
       })
     : sinPlus;
@@ -1109,6 +1135,7 @@ pedidos.post('/pedidos', async (c) => {
         config,
         regalo,
         recogida,
+        ...conTramos,
         descuento: (cupon?.descuento ?? 0) + descPlus + usoRegalo,
       })
     : conPlus;
@@ -1275,6 +1302,8 @@ pedidos.post('/pedidos', async (c) => {
       tasaLocal?.fecha ?? null,
     )
     .run();
+  // C-AGUA-RECARGA: la recarga nace en su primera parada (ir por los vacíos a la casa del cliente).
+  if (recarga) await sentenciaCrearRecarga(db, id, recarga.botellones).run();
   await anotarPedidoDeAnuncio(db, id, String(rest.id), d.anuncioId);
   // C-TIENDAS-PESO-REAL: con productos por peso se autoriza el total más un margen; el peso real
   // que escriba la tienda puede subir el total hasta ahí y nunca más (Instacart y DoorDash).
@@ -2038,6 +2067,21 @@ pedidos.get('/pedidos/:id', async (c) => {
         }),
       ),
       pagoComida: await vistaDePedido(db, String(f.id), rolPago),
+      // C-AGUA-RECARGA: el código solo lo ven el cliente y el equipo.
+      recarga: await recargaDe(db, String(f.id)).then((r) =>
+        r
+          ? vistaRecarga(
+              r,
+              rolPago === 'admin'
+                ? 'equipo'
+                : rolPago === 'restaurante'
+                  ? 'comercio'
+                  : rolPago === 'cliente'
+                    ? 'cliente'
+                    : 'repartidor',
+            )
+          : null,
+      ),
     },
   });
 });
@@ -2256,6 +2300,13 @@ pedidos.patch('/pedidos/:id/direccion', async (c) => {
   if (!f) throw new ErrorDatos('Ese pedido no existe.', undefined, 404);
   if (f.recogida)
     throw new ErrorDatos('Este pedido se recoge en el local: no lleva dirección.', undefined, 409);
+  // C-AGUA-RECARGA: el repartidor busca los vacíos en esa puerta y los devuelve ahí.
+  if (await db.prepare('SELECT 1 FROM recargas_pedido WHERE pedido_id = ?').bind(id).first())
+    throw new ErrorDatos(
+      'En la recarga, tus botellones se buscan y se devuelven en la misma dirección: no se puede cambiar. Cancela y pide de nuevo.',
+      undefined,
+      409,
+    );
   if (!['pago_pendiente', 'pagado', 'aceptado', 'listo'].includes(String(f.estado)))
     throw new ErrorDatos(
       'El repartidor ya salió con tu pedido: ya no se puede cambiar la dirección. Escríbele por el chat.',
@@ -2290,6 +2341,10 @@ pedidos.patch('/pedidos/:id/direccion', async (c) => {
       distanciaKm: km,
       config,
       regalo: Number(f.regalo ?? 0),
+      // C-COMISION-10-13: la comisión que regía cuando se pidió (el pago directo la deja en 0).
+      comisionRestaurantePb: (
+        await comisionDelComercio(db, String(f.restaurante_id), momentoDelPedido(f.creado_en))
+      ).pb,
     },
     promo,
   );

@@ -12,6 +12,8 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   perfilPasajeros,
   requisitosQueCumple,
+  carroceriaHaceCarga,
+  carroceriaRecibePasajeros,
   paisUnicoDelCelular,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
@@ -131,6 +133,8 @@ conductorPapeles.get('/conductor/papeles', async (c) => {
         servicio: 'moto',
       }),
       placaNacional: perfil.placaNacional,
+      // C-MOTORRATON: si su país ofrece «Motorratón» al registrar el vehículo.
+      motorraton: perfil.motorraton === true,
       documentos: perfil.documentosConductor,
       // C-CARRO-PAPELES-PAIS: lo que pide su país para cada servicio de pasajeros.
       documentosPorServicio: { moto: perfil.documentosConductor, carro: perfil.documentosCarro },
@@ -750,15 +754,30 @@ conductorPapeles.get('/admin/conductores/:id/pasajeros', async (c) => {
     servicios: await (async () => {
       const { results } = await db
         .prepare(
-          `SELECT DISTINCT sv.servicio_id AS s FROM vehiculos v
+          `SELECT DISTINCT sv.servicio_id AS s, v.carroceria AS c FROM vehiculos v
              JOIN servicio_vehiculos sv ON sv.vehiculo_tipo = v.tipo
             WHERE v.conductor_id = ? AND v.estado NOT IN ('retirado', 'rechazado')`,
         )
         .bind(id)
-        .all<{ s: string }>();
-      const con = new Set(results.map((r) => r.s));
+        .all<{ s: string; c: string | null }>();
+      // C-CARGA-PILOTO: un camión no es Carro y un auto no es Carga (la carrocería manda).
+      const con = new Set(
+        results
+          .filter(
+            (r) =>
+              (r.s !== 'carro' || carroceriaRecibePasajeros(r.c)) &&
+              (r.s !== 'carga' || carroceriaHaceCarga(r.c)),
+          )
+          .map((r) => r.s),
+      );
       return estado.servicios
-        .filter((s) => s.servicioId === 'moto' || s.servicioId === 'carro')
+        .filter(
+          (s) =>
+            s.servicioId === 'moto' ||
+            s.servicioId === 'carro' ||
+            // Carga solo sale en la ficha de quien tiene pick-up, van o camión.
+            (s.servicioId === 'carga' && con.has('carga')),
+        )
         .map((s) => ({
           ...s,
           tieneVehiculo: con.has(s.servicioId),

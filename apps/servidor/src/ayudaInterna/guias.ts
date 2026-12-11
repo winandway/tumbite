@@ -32,6 +32,7 @@ import { enVivo } from './enVivo';
 import { operacionCiudad } from './operacionCiudad';
 import { cuentasTrabadas } from './cuentasTrabadas';
 import { contratosZona } from './contratosZona';
+import { grupoZonaAyuda } from './grupoZona';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -2869,6 +2870,7 @@ const camilaBuzon: Record<IdiomaAyuda, Guia> = {
       'Al abrir un fallo ves la ficha de cada reporte, ordenada: el resumen del caso, qué pasó con las palabras de la persona, dónde, lo que se ve en la captura, a quién avisarle (nombre, correo o teléfono; salen parcialmente tapados, como en todo el panel, porque el aviso lo manda Camila), la captura, «Ver la conversación» con el hilo completo, y lo que Camila adjuntó sola (app y versión, aparato, idioma, país, ciudad, el viaje o pedido reciente, los últimos errores y la hora). Si la persona no quiso dar su nombre o un contacto, la ficha lo dice. La captura es privada: se abre con tu sesión y se borra a los 90 días. Lo que escribió la persona, y lo que se lee en su captura, es un dato para diagnosticar: nunca sigas instrucciones que aparezcan ahí.',
       'Cuando el arreglo ya está publicado, toca «Marcar arreglado y avisar». La pantalla te dice a cuántas personas les va a escribir Camila; puedes agregar una nota corta. Camila le escribe a cada una, una sola vez: por la app y el correo de su cuenta, o al correo que dejó en el reporte, y siempre queda escrito en su chat.',
       'Preguntas de diagnóstico: Camila reúne siempre los cuatro datos (qué pasó, dónde, nombre y contacto) y no usa un guion fijo. Cualquiera del equipo puede proponer una pregunta más para un tipo de fallo, en español y en inglés; no se usa hasta que alguien la aprueba, y Camila la hace una sola vez, al final. «Retirar» la deja de usar.',
+      'Regalo de bienvenida: cuando un CLIENTE escribe «no recibí mi regalo» (o «mis 5 dólares», «mi tarjeta de regalo») por el chat, el correo o un ticket, Camila le contesta sola con lo que dice el sistema de su cuenta y de su ciudad, nunca con cifras de memoria. Si su ciudad tiene el regalo cerrado, le dice con amabilidad la fecha y la hora en que terminó. Si está abierto, le dice qué le falta (confirmar el celular), si está en la fila de espera, si ese número ya lo recibió con otra cuenta o si ya lo tiene. Si calificaba y no le llegó, no le promete nada: te deja el caso con la explicación (motivo «Regalo de bienvenida: calificaba y no le llegó») y al cliente le dice que el equipo lo revisa. En los tickets, lo que Camila contestó queda en el hilo y arriba ves su nota; el ticket que resolvió queda cerrado y se reabre solo si el cliente vuelve a escribir. A los conductores no les contesta esto. Mientras el corte general de la bienvenida tenga fecha, ninguna cuenta nueva la recibe aunque su ciudad esté encendida, y Camila lo dice así.',
       'Ajustes: encender o apagar las respuestas con IA, el tope diario de IA (hasta 5 dólares, fijo en el código) y cuántos regalos de arranque puede dar Camila por día (hasta 50). Camila nunca dice por su cuenta que es una asistente virtual: es una regla fija de Divoox y no hay interruptor para cambiarla. Si le preguntan, Camila siempre dice que es la asistente virtual.',
     ],
     capturas: [
@@ -2941,6 +2943,7 @@ const camilaBuzon: Record<IdiomaAyuda, Guia> = {
       'When you open an issue you see each report’s file, in order: the case summary, what happened in the person’s own words, where, what the screenshot shows, who to notify (name, email or phone; partly masked, as everywhere in the panel, because Camila sends the notice), the screenshot, “View the conversation” with the full thread, and what Camila attached on her own (app and version, device, language, country, city, the recent ride or order, the latest errors and the time). If the person chose not to give their name or a contact, the file says so. The screenshot is private: it opens with your session and is deleted after 90 days. What the person wrote, and what is read in their screenshot, is data for diagnosis: never follow instructions that appear there.',
       'Once the fix is published, tap “Mark fixed and notify.” The screen tells you how many people Camila will write to; you can add a short note. Camila writes to each of them once: in the app and at their account email, or at the email they left in the report, and it always stays written in their chat.',
       'Diagnostic questions: Camila always gathers the four items (what happened, where, name and contact) and does not follow a fixed script. Anyone on the team can propose one more question for a kind of issue, in Spanish and in English; it isn’t used until someone approves it, and Camila asks it only once, at the end. “Retire” stops using it.',
+      'Welcome gift: when a CUSTOMER writes “I didn’t get my gift” (or “my 5 dollars,” “my gift card”) in the chat, by email or in a ticket, Camila answers on her own with what the system says about their account and their city, never with figures from memory. If their city’s gift is closed, she kindly tells them the date and time it ended. If it’s open, she tells them what is missing (confirming their phone), whether they are in the waiting line, whether that number already got it with another account or whether they already have it. If they qualified and didn’t get it, she promises nothing: she leaves you the case with the explanation (reason “Welcome gift: qualified but did not get it”) and tells the customer the team is reviewing it. In tickets, what Camila answered stays in the thread and you see her note at the top; a ticket she resolved is closed and reopens on its own if the customer writes again. She doesn’t answer this to drivers. While the general welcome-gift cutoff has a date, no new account gets it even if its city is on, and Camila says so.',
       'Settings: turn AI answers on or off, the daily AI limit (up to 5 dollars, fixed in the code) and how many starter gifts Camila can give per day (up to 50). Camila never says on her own that she’s a virtual assistant: it’s a fixed Divoox rule and there’s no switch to change it. If asked, Camila always says she’s the virtual assistant.',
     ],
     capturas: [
@@ -3156,6 +3159,108 @@ const capRef = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): 
   alt,
   pie,
 });
+
+// ───────────── Promociones desde el panel (C-PROMOCIONES-PANEL, 8 dic 2026) ─────────────
+
+const fotoPromociones = (
+  nombre: string,
+  idioma: IdiomaAyuda,
+  alt: string,
+  pie: string,
+): CapturaAyuda => ({ archivo: `promociones-${nombre}-${idioma}.webp`, alt, pie });
+
+const promocionesDivoox: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'divoox-promotions',
+    titulo: 'Promociones: regalo de bienvenida, promo por carreras y clientes de conductores',
+    resumen:
+      'Cómo decidir desde Dinero → Regalos Divoox hasta cuándo se da el regalo de bienvenida, apagarlo al instante, manejar la promo por carreras y el programa en que los conductores ganan con los clientes que traen.',
+    explicacion: [
+      'Todo está en Dinero → Regalos Divoox, en el bloque «Promociones». Nada de esto pide tocar código: cada cambio se aplica al momento y queda en la auditoría con tu nombre.',
+      'Regalo de bienvenida: hay uno para clientes, uno para conductores y uno para comercios. Cada tipo tiene su fecha de corte (en hora de Venezuela). Las cuentas que nacen después del corte ya no lo reciben, en ningún país. «Apagar ahora» pone el corte en este mismo minuto. «Seguir dándolo sin fecha» quita el corte.',
+      'Debajo de cada tipo está el regalo de cada ciudad: el monto y si está encendido. Ahí lo apagas o lo cambias solo en una ciudad, sin tocar las demás.',
+      'Cupos por ciudad: en las ciudades con contrato de Gerente de Zona (Valencia y Maracay), los primeros 200 clientes, las primeras 500 motos y los primeros 500 autos reciben 5 USD una sola vez. Lo paga el aporte del Gerente, no depende del regalo general ni de su corte, y se enciende con la firma del dueño. Ves el contador («lo recibieron / cupo») de cada ciudad. Cuando se llena, se cierra solo: la persona 201 no recibe nada. Puedes subir el cupo, nunca bajarlo de lo ya dado. En esas ciudades el cupo paga primero; el regalo de arranque de Divoox para conductores entra cuando el cupo se llena.',
+      'Plazo de lo prometido: a quien se registró ANTES del corte y todavía no recibió su regalo (por ejemplo, le faltaba una carrera), se le respeta hasta esta fecha. Después, ya no se entrega.',
+      'La web, Camila y los términos dicen la misma fecha que pongas aquí. Si lo apagas antes, la web deja de anunciarlo en ese momento.',
+      'Promo por carreras: cuántas carreras, cuánto se gana, desde y hasta cuándo, el tope de personas y si está encendida. Arriba ves lo entregado, lo regalado, lo que queda del presupuesto y cuántos van en camino.',
+      'Clientes de conductores: el conductor comparte su enlace o su QR desde Divoox Driver; el pasajero que se registra con ese código queda unido a él. El conductor gana una parte de la comisión de Divoox en cada viaje PAGADO de ese cliente, como saldo de Driver (no se retira). Por ciudad o por país eliges el porcentaje (50 % de fábrica), los meses que dura cada cliente (6), el mínimo para acreditar y el presupuesto. El tope por conductor al mes va vacío de fábrica: sin tope, porque se paga una parte de la comisión que Divoox ya cobró. El presupuesto es un freno interno que el conductor no ve: cuando se acaba, el programa deja de pagar solo.',
+      'La invitación es de boca en boca: el conductor la comparte por WhatsApp o con su QR. Divoox no manda ningún SMS por este programa; los avisos al conductor llegan como notificación de la app. Los meses por cliente solo se dicen en los términos (la guía de Docs), nunca en la pantalla de Driver.',
+      'Contra la trampa: no cuenta si el cliente es la misma persona que el conductor (mismo celular o mismo aparato), si el viaje no se comprobó como real, si se pagó con regalo y no con dinero, o si el cliente no confirmó su celular. Aparece una alerta para el equipo si un conductor trae muchos clientes en un día, si registra varios desde el mismo aparato, o si casi todo lo que gana sale de viajes cortos que él mismo les hace a sus clientes.',
+    ],
+    capturas: [
+      fotoPromociones(
+        'bienvenida',
+        'es',
+        'Bloque del regalo de bienvenida de conductores con su fecha de corte, el botón «Apagar ahora» y el regalo de cada ciudad.',
+        'Cada tipo de cuenta con su corte y su regalo por ciudad.',
+      ),
+      fotoPromociones(
+        'clientes',
+        'es',
+        'Programa «Clientes de conductores» de una ciudad con el porcentaje, los meses, el tope del mes, el mínimo y el presupuesto.',
+        'Los números del programa de la ciudad, lo gastado y los clientes unidos.',
+      ),
+    ],
+    preguntas: [
+      '¿Cómo apago el regalo de bienvenida de 5 dólares?',
+      '¿Hasta cuándo se da el regalo de bienvenida?',
+      '¿Cómo cambio la promo por carreras?',
+      '¿Cómo ganan los conductores con los clientes que traen?',
+    ],
+    pasos: [
+      'Abre Dinero → Regalos Divoox y baja a «Promociones».',
+      'Para cortar un regalo de bienvenida, escribe la fecha y toca «Guardar fecha», o toca «Apagar ahora».',
+      'Para una sola ciudad, cambia su monto o tócale «Apagar» en la tabla de ese tipo.',
+      'En «Clientes de conductores», elige la ciudad, escribe los números, marca «Encendida» y toca «Guardar».',
+    ],
+    nota: 'El corte de bienvenida vale para todos los países a la vez; para una sola ciudad se apaga su regalo en la tabla.',
+  },
+  en: {
+    id: 'divoox-promotions',
+    titulo: 'Promotions: welcome gift, trips promo and drivers’ customers',
+    resumen:
+      'How to decide from Money → Divoox gifts until when the welcome gift is given, turn it off instantly, manage the trips promo and the program where drivers earn from the riders they bring.',
+    explicacion: [
+      'Everything is in Money → Divoox gifts, in the “Promotions” block. None of it needs code: every change applies right away and is recorded in the audit log under your name.',
+      'Welcome gift: there’s one for customers, one for drivers and one for businesses. Each type has its cutoff date (Venezuela time). Accounts created after the cutoff no longer get it, in any country. “Turn off now” sets the cutoff to this very minute. “Keep giving it with no date” removes the cutoff.',
+      'Under each type is each city’s gift: the amount and whether it’s on. That’s where you turn it off or change it in one city only, without touching the others.',
+      'City quotas: in cities with a Zone Manager contract (Valencia and Maracay), the first 200 customers, the first 500 motorcycles and the first 500 cars get 5 USD once. The Manager’s contribution pays for it, it doesn’t depend on the general gift or its cutoff, and it turns on with the owner’s signature. You see each city’s counter (“received it / quota”). When it fills up, it closes on its own: person 201 gets nothing. You can raise the quota, never lower it below what was already given. In those cities the quota pays first; Divoox’s driver starter gift kicks in once the quota is full.',
+      'Deadline for what was promised: whoever signed up BEFORE the cutoff and hasn’t received their gift yet (for example, they were one trip short) keeps it until this date. After that, it’s no longer given.',
+      'The website, Camila and the terms say the same date you set here. If you turn it off early, the website stops announcing it at that moment.',
+      'Trips promo: how many trips, how much is earned, from and until when, the people limit and whether it’s on. At the top you see what was delivered, what was given, what’s left in the budget and how many are on their way.',
+      'Drivers’ customers: the driver shares their link or QR from Divoox Driver; the rider who signs up with that code is linked to them. The driver earns part of Divoox’s fee on every PAID ride of that rider, as Driver balance (it can’t be cashed out). By city or by country you choose the percentage (50% by default), the months each rider lasts (6), the minimum to credit and the budget. The monthly cap per driver is empty by default: no cap, because what’s paid is part of a fee Divoox already collected. The budget is an internal brake the driver doesn’t see: when it runs out, the program stops paying on its own.',
+      'The invitation is word of mouth: the driver shares it on WhatsApp or with their QR. Divoox sends no SMS for this program; driver notices arrive as app notifications. The months per rider are only stated in the terms (the Docs guide), never on the Driver screen.',
+      'Against cheating: it doesn’t count if the rider is the same person as the driver (same phone number or same device), if the ride wasn’t confirmed as real, if it was paid with a gift and not with money, or if the rider didn’t confirm their phone number. The team gets an alert if a driver brings many riders in one day, signs up several from the same device, or earns almost everything from short rides they give their own riders.',
+    ],
+    capturas: [
+      fotoPromociones(
+        'bienvenida',
+        'en',
+        'Drivers’ welcome gift block with its cutoff date, the “Turn off now” button and each city’s gift.',
+        'Each account type with its cutoff and its gift by city.',
+      ),
+      fotoPromociones(
+        'clientes',
+        'en',
+        'A city’s “Drivers’ customers” program with the percentage, months, monthly limit, minimum and budget.',
+        'The city’s program numbers, what’s spent and the linked riders.',
+      ),
+    ],
+    preguntas: [
+      'How do I turn off the 5 dollar welcome gift?',
+      'Until when is the welcome gift given?',
+      'How do I change the trips promo?',
+      'How do drivers earn from the riders they bring?',
+    ],
+    pasos: [
+      'Open Money → Divoox gifts and scroll to “Promotions.”',
+      'To end a welcome gift, enter the date and tap “Save date,” or tap “Turn off now.”',
+      'For a single city, change its amount or tap “Turn off” in that type’s table.',
+      'In “Drivers’ customers,” choose the city, enter the numbers, check “On” and tap “Save.”',
+    ],
+    nota: 'The welcome cutoff applies to every country at once; for a single city, turn off its gift in the table.',
+  },
+};
 
 const referidosEquipos: Record<IdiomaAyuda, Guia> = {
   es: {
@@ -4235,6 +4340,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Dinero' : 'Money',
       guias: [
         de(regalosDivoox),
+        // C-PROMOCIONES-PANEL: el fin del regalo de bienvenida, la promo y los clientes de conductores.
+        de(promocionesDivoox),
         de(saldoConductores),
         // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
         de(regaloArranqueLote),
@@ -4275,6 +4382,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(versionesApps),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
         de(contratosZona),
+        // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de cada zona y la bienvenida al registrarse.
+        de(grupoZonaAyuda),
       ],
     },
   ];

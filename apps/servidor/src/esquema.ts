@@ -4,6 +4,7 @@ import { aperturasVigentes } from './pasajerosPais';
 import { rehacerFranquicias } from './esquemaTerritorio';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
 import { ESQUEMA_PEDIDOS } from './esquemaPedidos';
+import { ESQUEMA_AGUA } from './agua';
 import { ESQUEMA_AGENTES } from './esquemaAgentes';
 import { ESQUEMA_RETIROS_PAGO_MOVIL } from './esquemaRetirosPagoMovil';
 import {
@@ -621,6 +622,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'fin_lng', 'REAL'],
   ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
   ['viajes', 'fin_fuera_destino', 'TEXT'],
+  // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
+  // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
+  ['restaurantes', 'aprobado_en', 'TEXT'],
 ];
 
 /**
@@ -772,6 +776,8 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['mercado', 1],
   ['farmacia', 1],
   ['licores', 1],
+  // C-AGUA-RECARGA (9 dic 2026): agua en botellón, solo en pruebas hasta que Richard abra cada país.
+  ['agua', 1],
   ['mas', 1],
 ]);
 
@@ -779,7 +785,14 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
  * C-PILOTO-SERVICIOS (30 oct 2026): lo que se puede encender «solo piloto» en producción para los
  * participantes autorizados. Moto y Carro NO: llevan pasajeros y esperan lo legal y el seguro.
  */
-export const SERVICIOS_PILOTO = new Set(['envios', 'mercado', 'farmacia', 'licores', 'mas']);
+export const SERVICIOS_PILOTO = new Set([
+  'envios',
+  'mercado',
+  'farmacia',
+  'licores',
+  'agua',
+  'mas',
+]);
 
 /** Lo que este código atiende en ese entorno (el entorno sale del dominio que sirve la petición). */
 export function serviciosImplementados(entorno: Entorno | null): Map<string, number> {
@@ -922,6 +935,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_CONTRATOS,
     // C-SALDO-CLIENTE: el libro del Saldo Divoox, inmutable y nunca en negativo.
     ...ESQUEMA_SALDO_CLIENTE,
+    // C-AGUA-RECARGA: la etapa de una recarga solo avanza por las transiciones de la lista.
+    ...ESQUEMA_AGUA,
   ];
   const nombres = todo
     .map((sql) => /CREATE (?:TRIGGER|VIEW) IF NOT EXISTS (\w+)/.exec(sql)?.[1])
@@ -1001,6 +1016,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_ZONA_CONDUCTOR,
         ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,
+        ESQUEMA_AGUA,
         MOVIMIENTOS_DDL,
         String(rehacerSaldoClienteMovimientos),
         String(sentenciasMigrarLotes),

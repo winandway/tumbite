@@ -14,6 +14,7 @@ import { AreasCiudad } from './AreasCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CiudadesWeb } from './CiudadesWeb';
 import { ResponsableZona } from './ResponsableZona';
+import { GrupoZona } from './GrupoZona';
 import { CampoMunicipio, MunicipioZona, useSugerenciasMunicipio } from './MunicipioZona';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { AyudaAqui } from './AyudaAqui';
@@ -378,6 +379,8 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
               }
               pedido={pidePanico?.zona === z.id ? pidePanico.vez : 0}
             />
+            {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de la zona (la bienvenida al registrarse). */}
+            <GrupoZona zonaId={z.id} idioma={idioma} />
             {conAreas === z.id && <AreasCiudad zona={z} usuario={usuario} idioma={idioma} />}
           </li>
         ))}

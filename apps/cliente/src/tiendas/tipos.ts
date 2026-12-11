@@ -26,6 +26,8 @@ export type FichaTienda = {
   moneda: string;
   /** C-ALCOHOL-HORARIO: fuera de la hora legal, el alcohol no se puede agregar. */
   alcohol?: { ok: boolean; abre?: string };
+  /** C-AGUA-RECARGA: recargadora o distribuidora de agua en botellón (null si no lo es). */
+  agua?: { modo: 'recarga' | 'venta'; maxBotellones: number; tramos: number } | null;
 };
 export type ProductoTienda = {
   id: string;

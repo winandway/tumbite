@@ -12,6 +12,17 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Bienvenida con el grupo de la zona (9 dic 2026, orden de Richard) — todos los países · rama `fase-bienvenida-grupo-zona`
+
+- [ ] [para: tiendas-lanzamientos] C-BIENVENIDA-GRUPO-ZONA en Driver y en la app Divoox: va en la próxima compilación de cada una, cuando Google apruebe la que está en revisión (C-PLAY-NO-CANCELAR). La web ya la tiene al publicar.
+- [ ] Cargar el enlace del grupo de WhatsApp en Valencia, Maracay y El Vigía (lo hace el Gerente de Zona en su panel o el superadmin en la ficha de la zona): sin enlace la bienvenida no sale.
+- [ ] C-PAQUETE-DIETA: el tope está en 48 MB. Adelgazar quitando las capturas repetidas byte por byte en `apps/panel/public` (unos 0,8 MB: varias `docs/*` iguales entre sí y `docs/flex-*` = `flex/*`), apuntando las guías a una sola copia, y volver a bajar el tope.
+## Piloto de Carga en Venezuela (11 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-carga-piloto`
+
+- [ ] [para: tiendas-lanzamientos] Compilar y subir Driver con Carga (la 0.1.96 registra el camión pero trata un flete como viaje de pasajeros). Cuando Google apruebe la revisión en curso (C-PLAY-NO-CANCELAR). Android y iPhone.
+- [ ] [para: desarrollador] El formulario de tarifas del superadmin no tiene la velocidad media y la devuelve a 24 al guardar (Carga trae 22). Que conserve lo que no muestra. Todos los países.
+- [ ] [para: desarrollador] Envíos tampoco tiene botón de habilitar en la ficha del conductor (pasado el plazo de papeles). Todos los países.
+
 ## Posición en vivo fuera de la base (9 dic 2026, decisión de Gerencia: salida 1 del informe de escrituras) — todos los países · rama propia, después de lo de dinero de la fila de main
 
 - [ ] [para: investigador] REA y ficha: cómo guardan los grandes la posición en vivo del conductor (en memoria, no en la base) y cómo encaja con el Worker `tumbite-tiempo-real` que ya existe. Punto de partida: `docs/ESCRITURAS-BASE-2026-12-09.md`. El GPS escribió 46.905 filas el 8 dic (60 %); la meta es casi cero en la base sin empeorar las ofertas.
@@ -45,6 +56,7 @@
 - [x] [para: desarrollador] C-CONTRATO-FIRMA: contratos de Gerente de Zona con enlace privado, firma en línea, huella, contrafirma, PDF horizontal, escaneo en papel, sección «Contratos» del superadmin, guía pública de cómo firmar y guía interna, con capturas reales.
 - [ ] [para: revisor-calidad] Revisar C-CONTRATO-FIRMA una vez antes de fusionar (servidor `apps/servidor/src/rutas/contratos.ts`, disparadores, `schema.sql`, página `FirmaContrato.tsx`, panel `SuperContratos.tsx`).
 - [ ] [para: desarrollador] Al publicar: subir las capturas de la ayuda interna (`node scripts/docs/subir-ayuda-interna.mjs`) y crear el contrato de Valencia (lo hace Gerencia).
+- [ ] [para: jefe-operaciones] (8 dic, rama fase-promos-referidos) C-PAQUETE-DIETA: lo público quedó en 46,98 MB de 47 tras quitar 6 capturas de Docs que ninguna guía usaba (cliente-sugerencias, punto-exacto-fotos, recorrido-acceso-centrado). Quedan más huérfanas o repetidas: docs-lupa-*, recorrido-driver-codigo-equivocado (solo la escribe e2e/recorrido/redisenoDriver.spec.ts), flex-lista-unida-es y pares idénticos (driver-ganar-por-tiempo-elegido = driver-ganar-por-tiempo, tu-gerente-pago = tu-gerente-mi-equipo en inglés). Limpiarlas con sus guiones antes de la próxima captura pública.
 - [ ] [para: jefe-operaciones] Lo público del sitio quedó en 45,98 MB de un tope de 46 (C-PAQUETE-DIETA): la próxima captura pública de cualquier sesión lo pasa. Decidir qué capturas viejas se recomprimen o se mandan al almacén (no se sube el tope).
 
 ## Zona Valencia (6 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-zona-valencia`, sin fusionar

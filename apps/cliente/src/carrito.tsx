@@ -55,6 +55,8 @@ export type Carrito = {
   moneda?: string;
   /** C-TIENDAS-COMPRA: el carrito es de una tienda (mercado, farmacia…), no de un restaurante. */
   esTienda?: boolean;
+  /** C-AGUA-RECARGA: recarga de agua (ida y vuelta): tope de botellones y tramos del envío. */
+  recarga?: { maxBotellones: number; tramos: number } | null;
   lineas: LineaCarrito[];
 };
 
@@ -79,11 +81,12 @@ type Ctx = {
       lng: number | null;
       moneda?: string;
       esTienda?: boolean;
+      recarga?: { maxBotellones: number; tramos: number } | null;
     },
     p: Plato & { pesable?: boolean },
     opciones?: OpcionElegida[],
     nota?: string,
-  ) => 'ok' | 'otro-restaurante';
+  ) => 'ok' | 'otro-restaurante' | 'tope';
   cambiarCantidad: (clave: string, cantidad: number) => void;
   cambiarSustitucion: (
     clave: string,
@@ -151,7 +154,7 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
   const agregar = useCallback<Ctx['agregar']>((rest, p, opciones = [], notaCruda) => {
     const nota = limpiarNotaPlato(notaCruda);
     const clave = claveDeLinea(p.id, opciones, nota);
-    let resultado: 'ok' | 'otro-restaurante' = 'ok';
+    let resultado: 'ok' | 'otro-restaurante' | 'tope' = 'ok';
     setCarrito((c) => {
       if (c.restauranteId && c.restauranteId !== rest.id && c.lineas.length) {
         resultado = 'otro-restaurante';
@@ -169,6 +172,7 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
               restLng: rest.lng,
               moneda: rest.moneda ?? 'USD',
               esTienda: rest.esTienda ?? false,
+              recarga: rest.recarga ?? null,
             };
       // Carritos guardados antes de las opciones: se les pone la clave para que no se pierdan.
       const conClave = base.lineas.map((l) => ({
@@ -199,22 +203,31 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
                 : {}),
             },
           ];
+      // C-AGUA-RECARGA: en un viaje caben de 1 a 4 botellones (lo que lleva una moto).
+      const tope = base.recarga?.maxBotellones;
+      if (tope && lineas.reduce((n, l) => n + l.cantidad, 0) > tope) {
+        resultado = 'tope';
+        return c;
+      }
       return { ...base, lineas };
     });
     return resultado;
   }, []);
 
   const cambiarCantidad = useCallback((clave: string, cantidad: number) => {
-    setCarrito((c) => ({
-      ...c,
-      lineas: c.lineas
+    setCarrito((c) => {
+      const lineas = c.lineas
         .map((l) =>
           (l.clave ?? claveDeLinea(l.platoId, l.opciones ?? [], l.nota)) === clave
             ? { ...l, cantidad }
             : l,
         )
-        .filter((l) => l.cantidad > 0),
-    }));
+        .filter((l) => l.cantidad > 0);
+      // C-AGUA-RECARGA: subir de cuatro botellones no se acepta (bajar siempre).
+      const tope = c.recarga?.maxBotellones;
+      if (tope && lineas.reduce((n, l) => n + l.cantidad, 0) > tope) return c;
+      return { ...c, lineas };
+    });
   }, []);
 
   const cambiarSustitucion = useCallback(

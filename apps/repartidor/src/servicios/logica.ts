@@ -95,10 +95,14 @@ export function detalleServicio(s: ServicioPanel, idioma: Idioma): string {
 }
 
 /** Título del aviso fijo del estado 2 («Estás llevando una comida»). */
-export function tituloLlevando(tipo: TipoLleva, idioma: Idioma): string {
+export function tituloLlevando(tipo: TipoLleva, idioma: Idioma, servicioId?: string): string {
   const t = textosServicios(idioma);
-  return new Map(Object.entries(t.llevando)).get(tipo) ?? t.llevando.comida!;
+  return new Map(Object.entries(t.llevando)).get(queLleva(tipo, servicioId)) ?? t.llevando.comida!;
 }
+
+/** C-CARGA-PILOTO: un flete va por el circuito de envíos, pero se llama carga. */
+const queLleva = (tipo: TipoLleva, servicioId?: string): string =>
+  servicioId === 'carga' ? 'carga' : tipo;
 
 /** Segunda línea del aviso fijo: en un viaje, «cuando termine el viaje». */
 export function textoLlevando(tipo: TipoLleva, idioma: Idioma): string {
@@ -137,7 +141,9 @@ export function franjaPausa(
       ),
     ),
     texto:
-      new Map(Object.entries(t.hastaEntregar)).get(panel.lleva.tipo) ?? t.hastaEntregar.comida!,
+      new Map(Object.entries(t.hastaEntregar)).get(
+        queLleva(panel.lleva.tipo, panel.lleva.servicioId),
+      ) ?? t.hastaEntregar.comida!,
     servicios: enPausa,
   };
 }

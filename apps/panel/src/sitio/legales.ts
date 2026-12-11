@@ -2,6 +2,14 @@ import type { Idioma } from '@tumbite/compartido';
 import { CONTACTO } from './textos';
 
 /**
+ * C-PROMOCIONES-PANEL: marca del párrafo de la fecha de fin del regalo de bienvenida. `Legal` lo
+ * cambia por la fecha que fija Richard en el panel (la del servidor, `/datos/publico`).
+ */
+export const FIN_BONO_LEGAL = '{{fin-bono-bienvenida}}';
+/** C-REGALO-ANUNCIO-VIVO: las ciudades donde hoy se regala; sin ninguna, el párrafo no sale. */
+export const CIUDAD_BONO_LEGAL = '{{bienvenida-por-ciudad}}';
+
+/**
  * Textos legales de divoox.com. Escritos para cumplir las guías de Apple (5.1.1, 5.1.2, 5.1.5)
  * y de Google Play (datos de usuario y borrado de cuenta): ver docs/LEGALES-TIENDAS.md.
  * Un abogado debe revisarlos antes del lanzamiento abierto (anotado en PENDIENTES.md).
@@ -49,8 +57,18 @@ const SITIO = 'https://divoox.com';
 // C-META-MEDICION (30 nov 2026): el píxel de Meta en la web y el SDK de Meta en las apps de Android
 // para medir los anuncios (secciones 3, 5, 8 y 11), la señal GPC y cómo excluirse.
 // C-CARGA (8 dic 2026, auditor de tiendas): Carga y mudanzas y los avisos «Avísame» (sección 2).
+// C-OPERACIONES-EN-PRIVACIDAD (10 dic 2026, auditor de tiendas): qué ven los Gerentes de Operaciones y
+// la actividad de la zona que ven los gerentes (sección 4).
 // C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): la foto de la placa y el título o registro del
 // vehículo están en la lista de lo que analiza la IA, siempre con el permiso del conductor (sección 2).
+// C-COMISION-10-13 (7 dic 2026, orden de Richard): los Términos para restaurantes cambian los planes
+// por un solo modelo: 10 % los tres primeros meses desde la aprobación y 13 % después, con 3 puntos
+// para publicidad, prioridad en las listas y búsquedas de la app y un banner del negocio.
+// C-COMISION-ZONA-FIJA (9 dic 2026): las ciudades con una sola comisión desde el primer día.
+const FECHA_RESTAURANTES = {
+  es: 'Actualizado: 9 de diciembre de 2026',
+  en: 'Last updated: December 9, 2026',
+};
 const FECHA_PRIVACIDAD = {
   es: 'Actualizado: 10 de diciembre de 2026',
   en: 'Last updated: December 10, 2026',
@@ -133,8 +151,10 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'App de clientes: con tu permiso, usamos tu ubicación mientras usas la app para mostrarte los restaurantes cercanos y marcar el punto de entrega. Si no das el permiso, puedes escribir tu dirección a mano y la app funciona igual. El punto de entrega de tu pedido se comparte con el repartidor asignado, solo mientras lo lleva. En un viaje usamos tus puntos de recogida y de destino; mientras el viaje está en curso, tu conductor ve tu punto de recogida y tú ves su posición en el mapa. Si compartes el viaje, tus contactos de confianza lo siguen con el enlace hasta que termina. Si tu viaje lleva un regalo de Divoox, mientras el viaje está en curso y con la app abierta, la app nos envía tu ubicación una vez por minuto para comprobar que vas con tu conductor y evitar fraudes con los regalos. No guardamos ese punto: solo anotamos si estabas cerca o lejos del conductor. Solo ocurre si ya diste el permiso de ubicación; si no lo diste, el viaje funciona igual.',
           'App de repartidores y conductores: la ubicación es necesaria para recibir y hacer entregas y viajes. Se comparte solo mientras estás conectado o tienes una entrega o un viaje activo, para ofrecerte solicitudes cercanas y para que el cliente o el pasajero te siga en el mapa. Durante ese tiempo la app sigue enviando tu ubicación también con la pantalla apagada o la app en segundo plano (Android lo muestra con un aviso fijo); al desconectarte y sin un trabajo en curso, deja de enviarla. Guardamos solo tu última posición, no tu recorrido, y se borra al desconectarte o al borrar la cuenta. Además guardamos el lugar donde se tomó cada foto de recogida o de entrega (ver la sección 2).',
           'Ciudad base y «Voy de regreso» (conductores): guardamos tu ciudad base, que es la ciudad donde vives y trabajas. Se llena sola la primera vez que te conectas en tu ciudad, y nuestro equipo la puede corregir si nos lo pides (queda anotado quién la cambió y por qué). Sirve para una sola cosa: cuando terminas un viaje largo fuera de tu ciudad y tocas «Voy de regreso», la app te ofrece solo los viajes que van hacia tu ciudad base y te da prioridad en ellos. Mientras el regreso está encendido usamos tu ubicación del momento para saber si un viaje te acerca a casa; no guardamos tu recorrido. Guardamos si el regreso está encendido, cuándo lo encendiste y lo apagaste, y cuántas veces lo usaste cada día (hay un tope diario). Tu ciudad base no cambia tu ciudad de trabajo ni tu código, y nadie fuera de nuestro equipo la ve. Todo esto se borra cuando borras tu cuenta.',
-          'Equipos de conductores con su líder, el Gerente de Zona (conductores): si te registras con el código de un equipo o pides entrar a uno, su líder ve tu nombre, tu teléfono (para escribirte o llamarte), si estás conectado y cuándo fue la última vez que tu app estuvo en línea, cuántas carreras llevas y qué pasos de tu registro te faltan (por ejemplo, confirmar tu celular o que revisemos tu identidad), para ayudarte a empezar. El líder también ve el tipo, la marca, el modelo y la placa de tu vehículo, y si estás en un viaje. Si lo permites en Divoox Driver, mientras estás conectado y sin viaje el líder también ve tu posición en el mapa de tu ciudad. Puedes apagarlo cuando quieras en «Mi equipo». El líder nunca ve tus documentos, tus fotos, tu correo ni tu saldo, y solo ve a las personas de su propio equipo. La única excepción son los datos que tú le das para un retiro por pago móvil, descritos en el párrafo siguiente.',
+          'Equipos de conductores con su líder, el Gerente de Zona (conductores): si te registras con el código de un equipo o pides entrar a uno, su líder ve tu nombre, tu teléfono (para escribirte o llamarte), si estás conectado y cuándo fue la última vez que tu app estuvo en línea, cuántas carreras llevas y qué pasos de tu registro te faltan (por ejemplo, confirmar tu celular o que revisemos tu identidad), para ayudarte a empezar. El líder también ve el tipo, la marca, el modelo y la placa de tu vehículo, y si estás en un viaje. Si lo permites en Divoox Driver, mientras estás conectado y sin viaje el líder también ve tu posición en el mapa de tu ciudad. Puedes apagarlo cuando quieras en «Mi equipo». El líder nunca ve tus documentos, tus fotos, tu correo ni tu saldo, y solo ve a las personas de su propio equipo, salvo lo que dice «Actividad de la zona». La única excepción son los datos que tú le das para un retiro por pago móvil, descritos en el párrafo siguiente.',
           'Retiros por pago móvil con tu Gerente de Zona (conductores, en los países donde el retiro no va al banco por Stripe): si pides retirar tus ganancias a tu pago móvil, el Gerente de Zona de tu zona ve tu nombre, el banco, la cédula o RIF del titular y el celular de ese pago móvil, el monto y cuándo lo pediste, para transferirte. El Gerente de Zona es un empresario independiente que trabaja con Divoox, no un empleado de Divoox. Después de transferir sube una captura del comprobante del pago, que ven tú, en Divoox Driver, y nuestro equipo. Guardamos tus datos de pago móvil para tu próximo retiro y para el historial de tu billetera. Cuando borras tu cuenta se borran el banco, la cédula y el celular de tus retiros y las capturas de los comprobantes; de cada retiro solo queda, sin esos datos, el monto y la fecha, por obligaciones contables y por no más de siete años.',
+          'Gerentes de Operaciones: el Gerente de Zona puede nombrar personas que le ayudan a atender la zona. No son empleados de Divoox. En esa zona usan las herramientas del Gerente de Zona y ven los mismos datos de conductores y comercios que aquí se describen, incluidos los de tus retiros por pago móvil (nombre, banco, cédula o RIF y celular).',
+          'Actividad de la zona: el Gerente de Zona y sus Gerentes de Operaciones ven además, de todos los conductores de su zona, aunque no sean de su equipo: tu nombre, tu código de conductor, si tu cuenta aparece trabada y por qué y, de las últimas 72 horas, cuándo y por qué te conectaste o desconectaste, desde dónde, tu tipo de teléfono y la versión de la app.',
           'Si eres Gerente de Zona, los conductores de tu equipo (o de tu zona) ven los datos que guardas en «Datos para mi equipo»: tu nombre, tu teléfono, tu WhatsApp y el enlace del grupo, tu punto de venta con su dirección y horario, y tus datos de pago móvil, incluida tu cédula o RIF.',
           'Comercios del equipo de un Gerente de Zona: si tu comercio se registra con el código de un Gerente de Zona (o nuestro equipo lo suma a su equipo a tu pedido, o le compras saldo), ese Gerente ve el nombre de tu comercio, tu teléfono y si está verificado (para escribirte o llamarte), si tu comercio está aprobado, cuántos productos subiste, tu saldo prepago en Divoox, si ya recibiste tu primer pedido y qué pasos te faltan. Nunca ve tus documentos, tus fotos, tu correo, tus datos bancarios, tus clientes ni el detalle de tus pedidos, y solo ve a los comercios de su propio equipo.',
           'Clientes en una ciudad con Gerente de Zona oficial: si te unes a Divoox sin invitación ni código de equipo en una ciudad que tiene Gerente de Zona oficial, ese Gerente ve tu nombre, la fecha en que te uniste, si confirmaste tu número de celular y si ya hiciste tu primer viaje o pedido, para ayudarte a empezar. Nunca ve tu teléfono, tu correo, tus direcciones, tus pagos, tu saldo ni el detalle de tus viajes o pedidos.',
@@ -282,8 +302,10 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Customer app: with your permission, we use your location while you use the app to show nearby restaurants and set your delivery spot. If you don’t allow it, you can type your address and the app works the same. Your order’s delivery spot is shared with the assigned courier, only while they are delivering it. For a ride, we use your pickup and drop-off points; while the ride is in progress, your driver sees your pickup point and you see their position on the map. If you share your ride, your trusted contacts can follow it with the link until it ends. If your ride includes a Divoox gift, while the ride is in progress and the app is open, the app sends us your location once a minute to confirm you are riding with your driver and to prevent gift fraud. We do not store that point: we only record whether you were near or far from the driver. It only happens if you have already allowed location access; if you have not, the ride works the same.',
           'Driver app: location is required to receive and complete deliveries and rides. It’s shared only while you’re online or on an active delivery or ride, to offer you nearby requests and let the customer or passenger follow you on a map. During that time the app keeps sending your location even with the screen off or the app in the background (Android shows an ongoing notification); once you go offline with no job in progress, it stops. We keep only your latest position, not your route, and it’s cleared when you go offline or delete your account. We also record where each pickup or delivery photo was taken (see section 2).',
           'Home city and “Heading home” (drivers): we store your home city, which is the city where you live and work. It is filled in automatically the first time you go online in your city, and our team can correct it if you ask us (we record who changed it and why). It is used for one thing only: when you finish a long trip outside your city and tap “Heading home,” the app only offers you trips that head toward your home city and gives you priority on them. While heading home is on, we use your current location to tell whether a trip brings you closer to home; we do not store your route. We store whether heading home is on, when you turned it on and off, and how many times you used it each day (there is a daily limit). Your home city does not change your work city or your driver code, and no one outside our team sees it. All of this is deleted when you delete your account.',
-          'Driver teams with a leader, the Zone Manager (drivers): if you sign up with a team’s code or ask to join one, its leader sees your name, your phone number (to text or call you), whether you are online and when your app was last online, how many trips you have done and which sign-up steps you still have left (for example, confirming your phone or our review of your identity), to help you get started. The leader also sees your vehicle type, make, model and license plate, and whether you are on a trip. If you allow it in Divoox Driver, while you are online and not on a trip the leader also sees your position on a map of your city. You can turn this off at any time under “My team”. The leader never sees your documents, your photos, your email or your balance, and only sees people on their own team. The only exception is the information you give them for a mobile payment withdrawal, described in the next paragraph.',
+          'Driver teams with a leader, the Zone Manager (drivers): if you sign up with a team’s code or ask to join one, its leader sees your name, your phone number (to text or call you), whether you are online and when your app was last online, how many trips you have done and which sign-up steps you still have left (for example, confirming your phone or our review of your identity), to help you get started. The leader also sees your vehicle type, make, model and license plate, and whether you are on a trip. If you allow it in Divoox Driver, while you are online and not on a trip the leader also sees your position on a map of your city. You can turn this off at any time under “My team”. The leader never sees your documents, your photos, your email or your balance, and only sees people on their own team, except as described under “Zone activity”. The only exception is the information you give them for a mobile payment withdrawal, described in the next paragraph.',
           'Mobile payment withdrawals with your Zone Manager (drivers, in countries where withdrawals don’t go to your bank through Stripe): if you ask to withdraw your earnings to your mobile payment account, the Zone Manager for your zone sees your name, the bank, the account holder’s ID number, and the phone number of that mobile payment account, the amount, and when you asked, so they can send you the transfer. The Zone Manager is an independent business owner who works with Divoox, not a Divoox employee. After sending the transfer, they upload a screenshot of the payment receipt, which you see in Divoox Driver and our team sees. We keep your mobile payment details for your next withdrawal and for your wallet history. When you delete your account, the bank, ID number, and phone number of your withdrawals and the receipt screenshots are deleted; for each withdrawal only the amount and the date remain, without those details, for accounting obligations and for no more than seven years.',
+          'Operations Managers: a Zone Manager can appoint people to help run the zone. They are not Divoox employees. For that zone they use the Zone Manager’s tools and see the same driver and business data described here, including your mobile payment withdrawal details (name, bank, ID or tax ID number and phone).',
+          'Zone activity: the Zone Manager and their Operations Managers also see, for every driver in their zone, including drivers who are not on their team: your name, your driver code, whether your account appears stuck and why, and, for the last 72 hours, when and why you went online or were disconnected, where the change came from, your phone type and your app version.',
           'If you are a Zone Manager, the drivers on your team (or in your zone) see the details you save under “Details for my team”: your name, phone, WhatsApp and group link, your sales point with its address and hours, and your mobile payment details, including your national ID or tax ID.',
           'Businesses on a Zone Manager’s team: if your business signs up with a Zone Manager’s code (or our team adds it to their team at your request, or you buy balance from them), that Zone Manager sees your business name, your phone number and whether it is verified (to text or call you), whether your business is approved, how many products you have uploaded, your prepaid balance with Divoox, whether you have received your first order, and which steps you still have left. They never see your documents, your photos, your email, your bank details, your customers or the details of your orders, and only see businesses on their own team.',
           'Customers in a city with an official Zone Manager: if you join Divoox without an invitation or team code in a city that has an official Zone Manager, that Zone Manager sees your name, the date you joined, whether you have confirmed your phone number and whether you have taken your first trip or order, to help you get started. They never see your phone number, email, addresses, payments, balance or the details of your trips or orders.',
@@ -554,13 +576,18 @@ export const TERMINOS: Record<Idioma, DocumentoLegal> = {
 export const TERMINOS_RESTAURANTES: Record<Idioma, DocumentoLegal> = {
   es: {
     titulo: 'Términos para restaurantes',
-    actualizado: FECHA_CHAT.es,
+    actualizado: FECHA_RESTAURANTES.es,
     intro: `Estos términos se suman a los Términos de uso y aplican a los negocios que venden en Divoox. Al registrar tu restaurante los aceptas en nombre del negocio.`,
     secciones: [
       {
-        titulo: '1. Tu plan y la comisión',
+        titulo: '1. Tu comisión, la publicidad y la prioridad en la app',
         parrafos: [
-          'Eliges un plan (Inicial, Crece o Élite). La comisión de cada plan se ve en tu panel antes de elegirlo y en el desglose de cada pedido. Si cambiamos las comisiones, te avisamos con al menos 30 días de anticipación.',
+          'Todos los restaurantes y comercios tienen el mismo modelo, en todos los países y con todas las funciones incluidas. No hay planes que elegir.',
+          'Tus tres primeros meses: 10 % de comisión sobre tus ventas. Los tres meses cuentan desde el día en que tu comercio queda aprobado en Divoox. Es nuestro apoyo para que consigas tus primeros clientes.',
+          'Desde el cuarto mes: 13 % de comisión sobre tus ventas. Los 3 puntos adicionales se destinan a tu negocio y se invierten en tres cosas: (1) publicidad, con anuncios para traerte más clientes, clientes de más calidad y más ventas; (2) prioridad en el posicionamiento dentro de la app, para que tu negocio aparezca más arriba en las listas y en las búsquedas de Divoox; y (3) un banner de tu negocio en la app.',
+          'El cambio del 10 % al 13 % lo hace el sistema solo, sin trámites ni contratos nuevos. Te avisamos antes del cambio, y la comisión que rige se ve siempre en tu panel y en el desglose de cada pedido.',
+          'En algunas ciudades la comisión es una sola desde el primer día, sin la etapa del 10 %: en esas ciudades pagas ese porcentaje fijo, que incluye la publicidad, la prioridad y el banner de tu negocio. La comisión que rige para tu comercio se ve siempre en tu panel, en «Tu comisión».',
+          'Si alguna vez cambiamos las comisiones, te avisamos con al menos 30 días de anticipación.',
           'El cliente paga aparte el envío, la tarifa de servicio y la propina: eso no sale de tus ventas.',
         ],
       },
@@ -611,14 +638,19 @@ export const TERMINOS_RESTAURANTES: Record<Idioma, DocumentoLegal> = {
   },
   en: {
     titulo: 'Restaurant Terms',
-    actualizado: FECHA_CHAT.en,
+    actualizado: FECHA_RESTAURANTES.en,
     intro:
       'These terms add to the Terms of Service and apply to businesses selling on Divoox. By registering your restaurant you accept them on behalf of the business.',
     secciones: [
       {
-        titulo: '1. Your plan and commission',
+        titulo: '1. Your commission, advertising, and in-app priority',
         parrafos: [
-          'You choose a plan (Starter, Growth, or Elite). Each plan’s commission is shown in your dashboard before you choose it and in every order’s breakdown. If we change commissions, we’ll notify you at least 30 days in advance.',
+          'Every restaurant and business has the same model, in every country, with every feature included. There are no plans to choose from.',
+          'Your first three months: a 10% commission on your sales. The three months start on the day your business is approved on Divoox. It’s our way of backing you while you build your customer base.',
+          'From month four: a 13% commission on your sales. The 3 additional points go to your business and are invested in three things: (1) advertising, with ads that bring you more customers, better customers, and more sales; (2) priority placement in the app, so your business shows up higher in Divoox lists and search results; and (3) a banner for your business in the app.',
+          'The system switches you from 10% to 13% automatically, with no paperwork and no new contract. We let you know before the change, and the commission in effect always shows in your dashboard and in every order’s breakdown.',
+          'In some cities there is a single commission from day one, with no 10% period: there you pay that flat rate, which includes the advertising, priority placement, and banner for your business. The commission that applies to your business always shows in your dashboard, under “Your commission”.',
+          'If we ever change commissions, we’ll notify you at least 30 days in advance.',
           'Customers pay delivery, service fee, and tip separately: none of that comes out of your sales.',
         ],
       },
@@ -950,18 +982,20 @@ export const SOPORTE: Record<Idioma, DocumentoLegal> = {
 export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   es: {
     titulo: 'Condiciones de las promociones de bienvenida',
-    actualizado: 'Actualizado: 6 de diciembre de 2026',
+    actualizado: 'Actualizado: 10 de diciembre de 2026',
     intro:
-      'Estas son las condiciones de los regalos de bienvenida de Divoox: los 5 US$ de Saldo Divoox para cuentas nuevas y el regalo de primer viaje en Divoox Moto. Se suman a los Términos de uso.',
+      'Estas son las condiciones de los regalos de bienvenida de Divoox: los 5 US$ de Saldo Divoox que recibieron las cuentas nuevas mientras la promoción estuvo vigente (ya terminó) y el regalo de primer viaje en Divoox Moto. Se suman a los Términos de uso.',
     secciones: [
       {
-        titulo: 'A. Bienvenida de 5 US$ de Saldo Divoox',
+        titulo: 'A. Bienvenida de 5 US$ de Saldo Divoox (promoción terminada)',
         parrafos: [
-          'Al crear tu cuenta de cliente y confirmar tu número de celular con el código que te enviamos, recibes 5 US$ de Saldo Divoox, en las ciudades donde el regalo está activo. Te llega un aviso en la app con el monto y la fecha en que vence.',
+          'Mientras la promoción estuvo vigente, las cuentas de cliente nuevas que confirmaron su número de celular recibieron 5 US$ de Saldo Divoox, en las ciudades donde el regalo estaba activo, con un aviso en la app con el monto y la fecha en que vence. Las cuentas nuevas ya no lo reciben.',
           'Un regalo por persona, por número de celular y por teléfono, solo para cuentas nuevas. Vence a los 30 días de recibirlo. El Saldo Divoox de regalo se usa para pagar tus viajes en la app; no se cambia por dinero ni se transfiere a otra persona.',
           'La promoción tiene un presupuesto: cuando se acaba en una ciudad, el regalo deja de entregarse allí. Divoox puede anular los regalos obtenidos con cuentas duplicadas, números o teléfonos repetidos, viajes simulados o cualquier otro uso indebido.',
-          // C-FIN-BONO-12DIC: la fecha de fin (la misma que corta la entrega en el servidor).
-          'El regalo de bienvenida de 5 US$ termina el 12 de diciembre de 2026 a las 00:00, hora de Venezuela: las cuentas creadas desde ese momento ya no lo reciben.',
+          // C-FIN-BONO-12DIC y C-PROMOCIONES-PANEL: la fecha de fin la pone la página con la MISMA que
+          // corta la entrega en el servidor (Richard la fija en el panel): nunca escrita aquí.
+          FIN_BONO_LEGAL,
+          CIUDAD_BONO_LEGAL,
         ],
       },
       {
@@ -1013,17 +1047,18 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   },
   en: {
     titulo: 'Welcome promotion terms',
-    actualizado: 'Last updated: December 6, 2026',
+    actualizado: 'Last updated: December 10, 2026',
     intro:
-      'These are the terms of the Divoox welcome gifts: the $5 of Divoox Balance for new accounts and the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.',
+      'These are the terms of the Divoox welcome gifts: the $5 of Divoox Balance that new accounts received while the promotion was running (it has ended) and the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.',
     secciones: [
       {
-        titulo: 'A. $5 Divoox Balance welcome gift',
+        titulo: 'A. $5 Divoox Balance welcome gift (promotion ended)',
         parrafos: [
-          'When you create your customer account and confirm your phone number with the code we send you, you get $5 of Divoox Balance, in the cities where the gift is active. You receive an in-app notification with the amount and the date it expires.',
-          'One gift per person, per phone number and per device, for new accounts only. It expires 30 days after you receive it. The gift balance is used to pay for your rides in the app; it cannot be exchanged for cash or transferred to someone else.',
+          'While the promotion was running, new customer accounts that confirmed their phone number received $5 of Divoox Balance, in the cities where the gift was active, with an in-app notification showing the amount and the date it expires. New accounts no longer receive it.',
+          'One gift per person, per phone number and per device, for new accounts only. It expires 30 days after it was received. The gift balance is used to pay for your rides in the app; it cannot be exchanged for cash or transferred to someone else.',
           'The promotion has a budget: when it runs out in a city, the gift is no longer given there. Divoox may void gifts obtained with duplicate accounts, repeated numbers or devices, simulated rides or any other misuse.',
-          'The $5 welcome gift ends on December 12, 2026 at 12:00 a.m. Venezuela time: accounts created from that moment on no longer receive it.',
+          FIN_BONO_LEGAL,
+          CIUDAD_BONO_LEGAL,
         ],
       },
       {

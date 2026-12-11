@@ -60,6 +60,8 @@ export type PedidoParaAccion = {
   entrega?: string | null;
   pinRequerido?: boolean | null;
   requiereEdad?: boolean | null;
+  /** C-AGUA-RECARGA: la etapa de la recarga de agua (las paradas 1 y 2 van en su propio panel). */
+  recarga?: { etapa: string } | null;
 };
 
 export type AccionPedido =
@@ -71,6 +73,9 @@ export type AccionPedido =
  * a la casa y, en la puerta, la foto con «Desliza para completar» o la entrega en mano.
  */
 export function accionDelPedido(p: PedidoParaAccion, nativo: boolean): AccionPedido {
+  // C-AGUA-RECARGA: antes de tener los botellones llenos no hay «Llegué al restaurante»: el panel de
+  // la recarga guía las paradas 1 y 2 (y la devolución si no se pudieron recargar).
+  if (p.recarga && p.estado !== 'en_camino' && etapaAntesDeLlenos(p.recarga.etapa)) return null;
   if (p.estado === 'en_camino') {
     const enPuerta = Boolean(p.llegoCliente) || p.excepcionUbicacion === 'autorizada';
     if (!enPuerta) return 'comoLlegar';
@@ -83,3 +88,7 @@ export function accionDelPedido(p: PedidoParaAccion, nativo: boolean): AccionPed
   if (!p.fotoRecogida) return 'fotoRecogida';
   return null;
 }
+
+/** C-AGUA-RECARGA: las etapas en las que el repartidor todavía no tiene los botellones llenos. */
+export const etapaAntesDeLlenos = (etapa: string) =>
+  ['ir_cliente', 'vacios_recogidos', 'en_recargadora', 'sin_recarga'].includes(etapa);

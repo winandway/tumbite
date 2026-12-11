@@ -61,6 +61,7 @@ import {
   type Carroceria,
   carroceriaRecibePasajeros,
   carroceriaHaceCarga,
+  MOTORRATON,
   plazasMinimasPasajeros,
   plazasPorDefecto,
   CATEGORIAS_CARRO,
@@ -830,7 +831,8 @@ const datosVehiculo = z.object({
   // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
   conCajon: z.boolean().optional(),
   // C-CAMIONETA: la carrocería del carro (las apps de antes no la mandan: queda «auto»).
-  carroceria: z.enum(CARROCERIAS).optional(),
+  // C-MOTORRATON: en una moto, «motorraton» marca la moto pequeña tipo scooter.
+  carroceria: z.enum([...CARROCERIAS, MOTORRATON]).optional(),
 });
 
 /**
@@ -839,9 +841,15 @@ const datosVehiculo = z.object({
  */
 export function carroceriaYPlazas(d: {
   tipo: string;
-  carroceria?: Carroceria | undefined;
+  carroceria?: Carroceria | typeof MOTORRATON | undefined;
   plazas?: number | null | undefined;
-}): { carroceria: Carroceria; plazas: number | null } {
+}): { carroceria: Carroceria | typeof MOTORRATON; plazas: number | null } {
+  // C-MOTORRATON: la moto pequeña tipo scooter es una moto con su marca; un carro nunca lo es.
+  if (d.carroceria === MOTORRATON) {
+    if (d.tipo !== 'moto')
+      throw new ErrorDatos('Solo una moto puede registrarse como motorratón.', undefined, 422);
+    return { carroceria: MOTORRATON, plazas: d.plazas ?? null };
+  }
   const carroceria: Carroceria = d.tipo === 'carro' ? (d.carroceria ?? 'auto') : 'auto';
   const plazas =
     d.plazas ??
@@ -1194,6 +1202,7 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
         d.placaEstado.toUpperCase(),
         cp.plazas,
         // Una app de antes no manda la carrocería: se conserva la que tenía (salvo que deje de ser carro).
+        // C-MOTORRATON: una moto se guarda siempre con lo que manda la app (motorratón o moto normal).
         d.carroceria || d.tipo !== 'carro' ? cp.carroceria : null,
         cp.carroceria,
         v.id,

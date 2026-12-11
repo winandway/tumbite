@@ -29,12 +29,13 @@ describe('C-MERCHANT-PALABRAS · las palabras según el tipo de negocio', () => 
     }
   });
 
-  it('el alta ofrece Restaurante, Mercado, Farmacia, Licorería, Ferretería, Tienda y Otro', () => {
+  it('el alta ofrece Restaurante, Mercado, Farmacia, Licorería, Agua en botellón, Ferretería, Tienda y Otro', () => {
     expect(TIPOS_ALTA.map((t) => nombreTipoComercio(t, 'es'))).toEqual([
       'Restaurante',
       'Mercado',
       'Farmacia',
       'Licorería',
+      'Agua en botellón',
       'Ferretería',
       'Tienda',
       'Otro',

@@ -187,7 +187,7 @@ export async function revisarComercio(
       // Solo si sigue en revisión (otra persona pudo decidir en el medio).
       const cambio = await db
         .prepare(
-          "UPDATE restaurantes SET estado = 'aprobado' WHERE id = ? AND estado = 'pendiente'",
+          "UPDATE restaurantes SET estado = 'aprobado', aprobado_en = COALESCE(aprobado_en, datetime('now')) WHERE id = ? AND estado = 'pendiente'",
         )
         .bind(f.id)
         .run();

@@ -1,3 +1,4 @@
+import { bannersDeComercios } from '../prioridadComercio';
 import { TOPES_BANNER } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -88,9 +89,15 @@ banners.get('/banners', async (c) => {
     res.headers.set('cache-control', 'no-store');
     return res;
   }
+  // C-COMISION-10-13: después de los del equipo, el banner automático de cada comercio que ya paga
+  // el 13 % (el 3 % de más le da publicidad, prioridad y su banner).
+  const deComercios = zona ? await bannersDeComercios(db, zona, idioma, origen) : [];
   const res = c.json({
     lugar,
-    banners: ordenarPromociones(visibles).map((b) => paraLaApp(b, idioma, origen)),
+    banners: [
+      ...ordenarPromociones(visibles).map((b) => paraLaApp(b, idioma, origen)),
+      ...deComercios,
+    ],
   });
   res.headers.set('cache-control', 'public, max-age=60');
   return res;

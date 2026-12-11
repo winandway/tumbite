@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { ConfigAgua } from './ConfigAgua';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 // El saldo y los movimientos son de Stripe, que hoy solo cobra en dólares (C-MONEDA-RECORRIDO).
@@ -569,6 +570,8 @@ function Configuracion({ t }: { t: Textos }) {
         empezar={() => void b.empezarDeNuevo()}
       />
       <Mensajes error={error} aviso={aviso} />
+      {/* C-AGUA-RECARGA: el modo y los precios de los botellones (solo si el negocio es de agua). */}
+      <ConfigAgua />
       <Tarjeta>
         <Campo
           tipo="nombreCompleto"

@@ -266,15 +266,22 @@ const PASOS_VEHICULO: ReadonlySet<string> = new Set([
 export function faltanDeBarra(b: Activacion): FichaKyc['luz']['faltan'] {
   if (b.listo) return [];
   let vehiculoNombrado = false;
-  return b.pasos
-    .filter((p) => p.estado !== 'hecho' && !p.opcional && p.clave !== 'conectado')
-    .filter((p) => {
-      if (!PASOS_VEHICULO.has(p.clave)) return true;
-      if (vehiculoNombrado) return false;
-      vehiculoNombrado = true;
-      return true;
-    })
-    .map((p) => ({ clave: p.clave, quien: p.quien }));
+  const pendientes = b.pasos.filter(
+    (p) => p.estado !== 'hecho' && !p.opcional && p.clave !== 'conectado',
+  );
+  return (
+    pendientes
+      // C-REGALO-AL-APROBAR: mientras le falte otra cosa, el saldo que su regalo va a cubrir no se le
+      // pide a él ni a su Gerente («Mi equipo» decía «Recargar saldo» y lo cargaban a mano).
+      .filter((p) => !(p.regalo && pendientes.length > 1))
+      .filter((p) => {
+        if (!PASOS_VEHICULO.has(p.clave)) return true;
+        if (vehiculoNombrado) return false;
+        vehiculoNombrado = true;
+        return true;
+      })
+      .map((p) => ({ clave: p.clave, quien: p.quien }))
+  );
 }
 
 /** C-KYC-UN-SOLO-LUGAR: lo que todavía le falta a quien ya trabaja dentro del plazo de papeles. */

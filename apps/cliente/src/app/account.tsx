@@ -24,6 +24,7 @@ import {
   VersionInstalada,
   capturasConCamara,
   TarjetaRegaloCuenta,
+  FilaGrupoZona,
   Text,
 } from '@tumbite/movil';
 import { fotoDeRelleno } from '../inicio/recursos';
@@ -207,6 +208,8 @@ function MiCuenta() {
         <View style={{ marginBottom: 16 }}>
           <TarjetaRegaloCuenta quien="cliente" />
         </View>
+        {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano. */}
+        <FilaGrupoZona />
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
             {error}

@@ -88,6 +88,15 @@ describe('C-BARRA-LIGERA: la barra de Docs prearmada no repite todas las guías'
     expect(html).toContain(chico);
   });
 
+  it('los dibujos prearmados no repiten la declaración xmlns y conservan los separadores de texto', () => {
+    const dibujo =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="18" class="lucide"><path d="M1 1"></path></svg>';
+    const html = barraLigera(`<main>${dibujo} <!-- -->Texto</main>`);
+    expect(html).toBe(
+      '<main><svg width="18" class="lucide"><path d="M1 1"></path></svg> <!-- -->Texto</main>',
+    );
+  });
+
   it('el prearmado la usa y la barra ligera tiene su estilo', () => {
     const raiz = join(__dirname, '..', '..', '..');
     const prerender = readFileSync(join(raiz, 'scripts', 'prerender.mjs'), 'utf8');
@@ -96,5 +105,30 @@ describe('C-BARRA-LIGERA: la barra de Docs prearmada no repite todas las guías'
     expect(readFileSync(join(raiz, 'src', 'estilos.css'), 'utf8')).toMatch(
       /\.docs-barra \.docs-seccion-cerrada\b/,
     );
+  });
+});
+
+describe('C-BARRA-LIGERA: los dibujos de la página no repiten lo que el navegador no necesita', () => {
+  it('quita el «xmlns» de cada dibujo escrito en la página y deja el resto igual', () => {
+    // 738 páginas con unos 70 dibujos cada una: esa línea sola pesaba casi 2 MB (10 dic 2026).
+    const xmlns = 'xmlns="http://www.w3.org/2000/svg"';
+    const dentroDeUnaImagen = `<img src='data:image/svg+xml;utf8,%3Csvg ${xmlns}%3E%3C/svg%3E'>`;
+    const html = barraLigera(
+      `<main><svg ${xmlns} width="18"><path d="M1 1"></path></svg>${dentroDeUnaImagen}</main>`,
+    );
+    expect(html).toBe(
+      `<main><svg width="18"><path d="M1 1"></path></svg>${dentroDeUnaImagen}</main>`,
+    );
+  });
+});
+
+describe('C-BARRA-LIGERA: la lámina de íconos viaja sin etiquetas que nadie lee', () => {
+  it('dentro de cada símbolo se quitan la clase y «aria-hidden»; el dibujo queda igual', () => {
+    const lamina = (adentro: string) =>
+      `<svg aria-hidden="true"><symbol id="ig-Bell" viewBox="0 0 24 24">${adentro}</symbol></svg>`;
+    const html = barraLigera(
+      `<div>${lamina('<svg width="24" fill="none" class="lucide lucide-bell" aria-hidden="true"><path d="M1 1"></path></svg>')}${pagina()}</div>`,
+    );
+    expect(html).toContain(lamina('<svg width="24" fill="none"><path d="M1 1"></path></svg>'));
   });
 });

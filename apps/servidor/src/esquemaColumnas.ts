@@ -200,7 +200,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "geohash",
     "categorias_orden",
     "creado_en",
-    "tipo_comercio"
+    "tipo_comercio",
+    "aprobado_en"
   ],
   "revision_comercios": [
     "restaurante_id",
@@ -3405,6 +3406,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "referencia",
     "creado_en"
   ],
+  "programa_clientes_conductor": [
+    "ambito",
+    "activo",
+    "porcentaje",
+    "meses",
+    "tope_mes",
+    "minimo",
+    "presupuesto",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "clientes_de_conductor": [
+    "cliente_id",
+    "conductor_id",
+    "zona_id",
+    "estado",
+    "motivo",
+    "creado_en"
+  ],
+  "ganancias_clientes_conductor": [
+    "operacion_id",
+    "conductor_id",
+    "cliente_id",
+    "ambito",
+    "pais",
+    "moneda",
+    "comision",
+    "parte",
+    "mes",
+    "creado_en"
+  ],
   "referidos_conductor": [
     "invitado_id",
     "invitador_id",
@@ -4595,6 +4627,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_en",
     "aviso_completar_en"
   ],
+  "zona_grupo_whatsapp": [
+    "zona_id",
+    "grupo_url",
+    "fuente",
+    "cargado_por",
+    "actualizado_en"
+  ],
+  "bienvenida_grupo_vista": [
+    "usuario_id",
+    "zona_id",
+    "visto_en"
+  ],
   "gerente_liquidaciones": [
     "id",
     "gerente_id",
@@ -4699,6 +4743,30 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "motivo",
     "en"
+  ],
+  "agua_comercios": [
+    "comercio_id",
+    "modo",
+    "actualizado_en"
+  ],
+  "recargas_pedido": [
+    "pedido_id",
+    "botellones",
+    "etapa",
+    "codigo",
+    "llego_cliente_en",
+    "vacios_en",
+    "vacios_metros",
+    "foto_vacios",
+    "recargadora_en",
+    "llenos_en",
+    "sin_recarga_en",
+    "devueltos_en",
+    "foto_devueltos",
+    "cancelada_en",
+    "motivo",
+    "cargo",
+    "creado_en"
   ],
   "historial_conexion": [
     "id",

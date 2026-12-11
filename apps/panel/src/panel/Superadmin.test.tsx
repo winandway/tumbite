@@ -394,7 +394,7 @@ describe('tablero y ayuda del restaurante', () => {
     expect(await screen.findByText(/Tu banco ya está conectado/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Otra pregunta' }));
     await userEvent.click(screen.getByRole('button', { name: '¿Cuánto me cobran?' }));
-    expect(await screen.findByText(/Inicial 7,5 %/)).toBeInTheDocument();
+    expect(await screen.findByText(/10 % los tres primeros meses/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Otra pregunta' }));
     await userEvent.type(
       screen.getByRole('textbox', { name: 'Escribe tu pregunta' }),

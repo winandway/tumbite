@@ -3,6 +3,7 @@ import {
   ErrorApi,
   REFERENCIA_PAGO_VALIDA,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
+  textosPagoParaComercio,
   type Idioma,
   type VistaPagoComida,
   almacenNavegador,
@@ -35,7 +36,12 @@ export function PagoComidaPanel({
   alCambiar: () => void;
 }) {
   const es = idioma === 'en' ? 'en' : 'es';
-  const t = enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, es);
+  // C-PAGO-COMERCIO-PALABRAS: en una tienda, «la compra» y «el comercio».
+  const t = textosPagoParaComercio(
+    enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, es),
+    es,
+    Boolean(pago.tienda),
+  );
   const tb = enIdioma(RECUPERADO, es);
   const [enviando, setEnviando] = useState(false);
   const [dudando, setDudando] = useState(false);

@@ -15,6 +15,7 @@ import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { gerenteOficialDe } from './equipoAutomatico';
 import { decidirUbicacionLider, ubicacionLiderDe } from './permisoUbicacionEquipo';
+import { gerenteDeLaZona, grupoDeZona, sentenciaGrupoZona } from './grupoZona';
 
 export { normalizarGrupoWhatsapp };
 
@@ -179,11 +180,18 @@ async function respuestaPanel(db: D1Database, cargo: CargoZona) {
       .bind(cargo.equipo_id)
       .first<{ n: number }>(),
   ]);
+  // C-BIENVENIDA-GRUPO-ZONA: el Gerente de la zona ve en su casilla el grupo de la zona tal como está
+  // (si el superadmin lo cambió, ve el nuevo).
+  const datos = datosPropios(contacto);
+  if ((await gerenteDeLaZona(db, cargo.zona_id)) === cargo.usuario_id) {
+    const g = await grupoDeZona(db, cargo.zona_id);
+    datos.grupoUrl = g?.url ?? null;
+  }
   return {
     zona,
     pagoMovilDelPais: usaPagoMovil(cargo.pais),
     conductores: Number(n?.n ?? 0),
-    datos: datosPropios(contacto),
+    datos,
     incompleto: datosIncompletos(contacto, cargo.pais),
   };
 }
@@ -222,6 +230,12 @@ gerenteContacto.put('/gerente-zona/datos-equipo', async (c) => {
     pm = { banco: d.pagoMovil.banco, telefono: tel, documento };
   }
   const formas = usaPagoMovil(pais) ? [] : [...new Set(d.formasPago ?? [])];
+  // C-BIENVENIDA-GRUPO-ZONA: si es el Gerente de la zona y cambió el grupo, ese es el grupo de la zona
+  // (la bienvenida de Driver, de la app Divoox y de la web). Si no lo tocó, no pisa lo del superadmin.
+  const esDeLaZona = (await gerenteDeLaZona(db, cargo.zona_id)) === cargo.usuario_id;
+  const grupoAntes = esDeLaZona ? ((await grupoDeZona(db, cargo.zona_id))?.url ?? null) : null;
+  if (esDeLaZona && grupo !== grupoAntes)
+    await sentenciaGrupoZona(db, cargo.zona_id, grupo, 'gerente', cargo.usuario_id).run();
   await db
     .prepare(
       `INSERT INTO gerente_contacto (usuario_id, telefono, whatsapp, grupo_url, venta_direccion, venta_lat,
@@ -337,7 +351,10 @@ export async function gerenteParaConductor(db: D1Database, usuarioId: string) {
     telefono,
     waDigitos,
     conductores: Number(n?.n ?? 0),
-    grupoUrl: mismaZona ? (contacto?.grupo_url ?? null) : null,
+    // C-BIENVENIDA-GRUPO-ZONA: el grupo de la zona manda; si no hay, el que dejó su Gerente.
+    grupoUrl: mismaZona
+      ? ((await grupoDeZona(db, cargo.zona_id))?.url ?? contacto?.grupo_url ?? null)
+      : null,
   } as const;
 }
 

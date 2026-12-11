@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import type { Idioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma } from '@tumbite/compartido';
 import {
   AnchoDriver,
   DK,
@@ -8,8 +8,11 @@ import {
   ListaDriver,
   PerfilCabeceraDriver,
   SelectorIdioma,
+  TEXTOS_GRUPO_ZONA,
   TarjetaRegalo,
+  abrirGrupoZona,
   Text,
+  useGrupoZona,
   useRegaloCuenta,
   useSesion,
 } from '@tumbite/movil';
@@ -21,6 +24,7 @@ export type DestinoCuenta =
   | 'turnos'
   | 'clientesFijos'
   | 'miEquipo'
+  | 'invitaClientes'
   | 'puntosPorMedir'
   | 'calificaciones'
   | 'asiTeVen'
@@ -44,6 +48,8 @@ const T = {
     turnosDetalle: 'Reserva tus horas',
     fijos: 'Clientes fijos',
     fijosDetalle: 'Quién te eligió y tus viajes fijos',
+    invitaClientes: 'Invita a tus clientes',
+    invitaClientesDetalle: 'Gana con cada viaje de los pasajeros que traes',
     equipo: 'Mi equipo e invitaciones',
     equipoDetalle: 'Tu Gerente de Zona, tu código y tu gente',
     equipoGerente: 'Mi equipo',
@@ -76,6 +82,8 @@ const T = {
     turnosDetalle: 'Book your hours',
     fijos: 'Regular riders',
     fijosDetalle: 'Who picked you and your regular rides',
+    invitaClientes: 'Invite your riders',
+    invitaClientesDetalle: 'Earn on every ride of the riders you bring',
     equipo: 'My team and invitations',
     equipoDetalle: 'Your Zone Manager, your code and your people',
     equipoGerente: 'My team',
@@ -112,6 +120,7 @@ export function CuentaDriver({
   alIr,
   puntosPorMedir = null,
   gerente = false,
+  invitaClientes = false,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -129,11 +138,15 @@ export function CuentaDriver({
    * Gerente, «Mi equipo» va arriba de todo, en su propia lista, y no se repite abajo.
    */
   gerente?: boolean;
+  /** C-REFERIDOS-CLIENTES-CONDUCTOR: el programa está encendido en su ciudad. */
+  invitaClientes?: boolean;
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
   // C-REGALO-TODAS: la tarjeta regalo también en Cuenta (Richard, 1 dic 2026).
   const regalo = useRegaloCuenta();
+  const grupoZona = useGrupoZona();
+  const tz = enIdioma(TEXTOS_GRUPO_ZONA, idioma);
   const datos = [
     ...(puntaje ? [{ fuerte: puntaje }] : []),
     ...(nivel ? [{ fuerte: nivel, texto: '' }] : []),
@@ -143,6 +156,20 @@ export function CuentaDriver({
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
         <TarjetaRegalo regalo={regalo} quien="conductor" />
+        {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano y arriba. */}
+        {grupoZona.datos?.grupoUrl && grupoZona.datos.zona ? (
+          <ListaDriver testID="cuenta-lista-grupo-zona">
+            <FilaDriver
+              primera
+              icono="logo-whatsapp"
+              colorIcono="#25D366"
+              titulo={tz.fila}
+              detalle={tz.filaDetalle(grupoZona.datos.zona.ciudad)}
+              alTocar={() => abrirGrupoZona(grupoZona.datos?.grupoUrl ?? '')}
+              testID="ir-grupo-zona"
+            />
+          </ListaDriver>
+        ) : null}
         {gerente ? (
           <ListaDriver testID="cuenta-lista-gerente">
             <FilaDriver
@@ -242,6 +269,16 @@ export function CuentaDriver({
             alTocar={() => alIr('asiTeVen')}
             testID="cuenta-asi-te-ven"
           />
+          {/* C-REFERIDOS-CLIENTES-CONDUCTOR: solo con el programa encendido en su ciudad. */}
+          {invitaClientes ? (
+            <FilaDriver
+              icono="gift-outline"
+              titulo={t.invitaClientes}
+              detalle={t.invitaClientesDetalle}
+              alTocar={() => alIr('invitaClientes')}
+              testID="cuenta-invita-clientes"
+            />
+          ) : null}
           {gerente ? null : (
             <FilaDriver
               icono="people-outline"

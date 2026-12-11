@@ -231,7 +231,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Revisa el precio: el regalo en verde y «Pagas en mano».",
    "Elige efectivo o pago móvil y pide. Le pagas al conductor solo la diferencia."
   ],
-  "cuerpo": "Un regalo de Divoox es un código (por ejemplo, el que te comparte Divoox al llegar a tu ciudad) o un regalo de bienvenida que se aplica solo en tu primer viaje o pedido, sin escribir nada. Para agregar un código: en Moto, Carro o Envíos, toca «Ver precio» y luego «¿Tienes un código de regalo?». Escríbelo y toca «Agregar». El código queda en tu cuenta y el precio se vuelve a calcular. Con el regalo aplicado verás el precio de siempre tachado, el regalo en verde y la línea «Pagas en mano» con lo que de verdad le pagas al conductor. Si el regalo cubre todo, dice «Gratis». En la comida pasa lo mismo: al pagar en efectivo o por transferencia al repartidor, el carrito aplica tu regalo solo y lo muestra como «Regalo de Divoox». También puedes escribir el código en la casilla de cupón. El regalo se usa pagando en mano (efectivo o pago móvil). Con tarjeta no se aplica. Cada regalo se usa una sola vez por persona, por número de celular y por teléfono. Necesitas tener tu número de celular en tu cuenta. Si cancelas el viaje o el pedido no sale, el regalo vuelve a quedar disponible para la próxima vez. Los regalos tienen un presupuesto: cuando se acaba, el código deja de funcionar. Tu conductor recibe lo que cubrió el regalo directamente de Divoox: no pierde nada por llevarte. Algunos regalos son por tiempo limitado o para un número de personas. Las condiciones de la promoción «Primer viaje de regalo» están en divoox.com/es/promo-terms."
+  "cuerpo": "Un regalo de Divoox es un código (por ejemplo, el que te comparte Divoox al llegar a tu ciudad) o un saldo de regalo que ya tienes en tu cuenta y que se aplica solo, sin escribir nada. Para agregar un código: en Moto, Carro o Envíos, toca «Ver precio» y luego «¿Tienes un código de regalo?». Escríbelo y toca «Agregar». El código queda en tu cuenta y el precio se vuelve a calcular. Con el regalo aplicado verás el precio de siempre tachado, el regalo en verde y la línea «Pagas en mano» con lo que de verdad le pagas al conductor. Si el regalo cubre todo, dice «Gratis». En la comida pasa lo mismo: al pagar en efectivo o por transferencia al repartidor, el carrito aplica tu regalo solo y lo muestra como «Regalo de Divoox». También puedes escribir el código en la casilla de cupón. El regalo se usa pagando en mano (efectivo o pago móvil). Con tarjeta no se aplica. Cada regalo se usa una sola vez por persona, por número de celular y por teléfono. Necesitas tener tu número de celular en tu cuenta. Si cancelas el viaje o el pedido no sale, el regalo vuelve a quedar disponible para la próxima vez. Los regalos tienen un presupuesto: cuando se acaba, el código deja de funcionar. Tu conductor recibe lo que cubrió el regalo directamente de Divoox: no pierde nada por llevarte. Algunos regalos son por tiempo limitado o para un número de personas. Las condiciones de la promoción «Primer viaje de regalo» están en divoox.com/es/promo-terms."
  },
  {
   "idioma": "es",
@@ -887,7 +887,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Para ver un viaje anterior, abre «Carro» y baja hasta «Mis viajes». Toca el viaje para ver su recibo.",
    "Si olvidaste algo, en ese viaje toca «Olvidé algo en el vehículo», cuéntanos qué y dónde lo dejaste, y toca «Enviar a soporte»."
   ],
-  "cuerpo": "En efectivo, le pagas al conductor al llegar. Con tarjeta, autorizamos el precio fijo al pedir y lo cobramos al terminar el viaje. Donde existe el pago móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de pago móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Donde existe el Saldo Divoox (por ejemplo, en Venezuela), la pantalla «Método de pago» te dice cuánto tienes: «Tienes …». Si te alcanza, el viaje se paga solo con tu saldo. Si no te alcanza, te dice cuánto te falta y te muestra «Recargar saldo»: lo tocas, nos escribes por WhatsApp, te decimos a dónde enviar el pago y lo sumamos a tu saldo. Si todavía no confirmaste tu celular y tu ciudad tiene regalo de bienvenida, en esa misma pantalla ves «Confirma tu celular y recibe tu regalo de bienvenida». Escribes el código que te llega y el regalo se suma a tu saldo. Si una forma de pago sale apagada, debajo dice por qué. El pago móvil, por ejemplo, se apaga cuando no hay conductores cerca que lo reciban: eliges otra forma de pago o vuelves a intentarlo en unos minutos. Arriba, «¿Cómo pagar?» te explica las formas de pago de tu ciudad y cómo recargar. Al llegar calificas el viaje con estrellas y un comentario. Si pagaste con tarjeta, además puedes dejarle propina desde la app; la recibe completa. En efectivo o pago móvil, la propina se la das directamente. En «Mis viajes», debajo de la pantalla Carro, están tus viajes anteriores. Cada uno abre su recibo con el detalle del precio, la forma de pago, el conductor y el carro. Si o…"
+  "cuerpo": "En efectivo, le pagas al conductor al llegar. Con tarjeta, autorizamos el precio fijo al pedir y lo cobramos al terminar el viaje. Donde existe el pago móvil (por ejemplo, en Venezuela), cuando te asignan conductor ves sus datos de pago móvil en la app. Pagas el equivalente en bolívares a la tasa oficial del día y el conductor confirma en su app que le llegó. Donde existe el Saldo Divoox (por ejemplo, en Venezuela), la pantalla «Método de pago» te dice cuánto tienes: «Tienes …». Si te alcanza, el viaje se paga solo con tu saldo. Si no te alcanza, te dice cuánto te falta y te muestra «Recargar saldo»: lo tocas, nos escribes por WhatsApp, te decimos a dónde enviar el pago y lo sumamos a tu saldo. Si una forma de pago sale apagada, debajo dice por qué. El pago móvil, por ejemplo, se apaga cuando no hay conductores cerca que lo reciban: eliges otra forma de pago o vuelves a intentarlo en unos minutos. Arriba, «¿Cómo pagar?» te explica las formas de pago de tu ciudad y cómo recargar. Al llegar calificas el viaje con estrellas y un comentario. Si pagaste con tarjeta, además puedes dejarle propina desde la app; la recibe completa. En efectivo o pago móvil, la propina se la das directamente. En «Mis viajes», debajo de la pantalla Carro, están tus viajes anteriores. Cada uno abre su recibo con el detalle del precio, la forma de pago, el conductor y el carro. Si olvidaste algo en el carro, abre ese viaje y elige «Olvidé algo en el vehículo». Le avisamos al conductor y abrimos tu caso; nuestro equipo coordina la devolución contigo. Por seguridad no compartimos teléfonos."
  },
  {
   "idioma": "es",
@@ -962,6 +962,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Revisa el precio y la forma de pago, y toca «Pedir Camioneta»."
   ],
   "cuerpo": "Camioneta es el viaje grande de Divoox Carro: te lleva una camioneta de pasajeros o una van con seis plazas o más, aprobada por nuestro equipo. Aparece en «Elige tu carro» en las ciudades que la tienen, junto a Carro y las demás categorías, cada una con su precio para el mismo recorrido. Si en tu ciudad no aparece, todavía no está disponible ahí. El precio es fijo: lo ves antes de pedir y no cambia por el tráfico. Cuesta algo más que Carro porque lleva a más personas. Cuando un conductor acepta, ves su camioneta con el color, las plazas y la placa, y en cuántos minutos llega."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/water-jug-refill",
+  "titulo": "Pedir agua en botellón: recarga o botellón lleno",
+  "resumen": "Pide la recarga de tus propios botellones: el repartidor los recoge vacíos en tu puerta, los lleva a la recargadora y te los trae llenos.",
+  "preguntas": [
+   "¿Cómo pido la recarga de mis botellones?",
+   "¿Cuántos botellones puedo pedir a la vez?",
+   "¿Por qué el envío de la recarga es de ida y vuelta?",
+   "¿Qué hago con el código de botellones?",
+   "¿Qué pasa si la recargadora no puede llenarlos?"
+  ],
+  "pasos": [
+   "En el inicio, toca «Agua en botellón» y elige una recargadora.",
+   "Toca «Agregar» en la recarga del tamaño de tu botellón, una vez por cada botellón.",
+   "Abre el carrito, revisa el envío de ida y vuelta y confirma el pedido.",
+   "Deja tus botellones vacíos en la puerta y dale tu código al repartidor.",
+   "Sigue las tres paradas hasta que te entreguen los botellones llenos."
+  ],
+  "cuerpo": "En el inicio de Divoox, toca «Agua en botellón» y elige una recargadora cerca de ti. Cada una dice si hace recarga, vende botellones llenos o las dos cosas. En la recarga, el repartidor va primero a tu casa por tus botellones vacíos, los lleva a la recargadora y te los devuelve llenos. Es un solo pedido con tres paradas y lo sigues paso a paso. Pides de uno a cuatro botellones por viaje y eliges el tamaño. El envío cubre los dos tramos, la ida y la vuelta, y lo ves en el carrito antes de pedir. En tu seguimiento ves un código de cuatro números. Cuando le entregues los vacíos al repartidor, díselo, o deja que tome una foto de los botellones. Puedes cancelar gratis hasta que el repartidor llega a tu puerta. Si la recargadora no puede llenarlos, te devolvemos tus botellones y no pagas la recarga."
  },
  {
   "idioma": "es",
@@ -1457,6 +1478,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/invite-your-riders",
+  "titulo": "Invita a tus clientes: gana con cada viaje de los pasajeros que traes",
+  "resumen": "Pásale tu enlace o tu código QR al pasajero que llevas. Cuando baja Divoox con tu código, ganas el 50 % de la comisión de Divoox en cada viaje que pague, como saldo de Divoox Driver. Sin tope.",
+  "preguntas": [
+   "¿Cómo invito a mis pasajeros a Divoox?",
+   "¿Cuánto gano por los clientes que traigo?",
+   "¿Dónde veo cuánto llevo ganado con mis clientes?",
+   "¿Puedo sacar en efectivo lo que gano con mis clientes?"
+  ],
+  "pasos": [
+   "Abre Cuenta → «Invita a tus clientes».",
+   "Muéstrale tu QR al pasajero o toca «Compartir por WhatsApp».",
+   "Tu pasajero baja Divoox y crea su cuenta con tu código.",
+   "En cada viaje que pague, ganas tu parte; entra sola a tu saldo."
+  ],
+  "cuerpo": "Abre Cuenta → «Invita a tus clientes». Ahí están tu código, tu QR y los botones «Compartir por WhatsApp» y «Compartir de otra forma». Aparece cuando tu ciudad tiene el programa encendido. Tu pasajero escanea el QR o abre tu enlace, baja la app Divoox y crea su cuenta con tu código ya puesto (o lo escribe en «Código de invitación»). Desde ese momento queda unido a ti. Ganas en cada viaje PAGADO de ese cliente, también cuando el viaje te toca a ti. La pantalla dice el porcentaje de tu ciudad. Por ejemplo, en un viaje en El Vigía donde Divoox cobra 0,12 USD de comisión, con el 50 % ganas 0,06 USD. Mientras más clientes traes, más ganas: no hay tope. Lo ganado se junta y entra a tu saldo de Divoox Driver cada vez que llega al mínimo de tu ciudad. Te sirve para pagar tus comisiones; no se retira en efectivo. En la misma pantalla ves cuántos clientes trajiste, cuántos ya viajaron, cuántos viajes pagaron, lo ganado en total, lo de este mes y lo que está por llegar a tu saldo. Cuenta solo el cliente NUEVO que se registra con tu código antes de su primer viaje. No cuenta tu propia cuenta, ni una cuenta en tu mismo celular, ni los viajes que se pagan con un regalo en vez de dinero. Términos del programa: cada cliente cuenta durante 6 meses desde el día en que se registra con tu código. El porcentaje y el mínimo para acreditar los fija Divoox en cada ciudad y pueden cambiar; lo ya ganado no se pierde. Divoox revisa los viajes y puede dejar sin efecto lo que no sea un viaje real."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/your-zone-manager",
   "titulo": "Tu Gerente de Zona: llámalo, únete al grupo del equipo y recarga tu saldo con él",
   "resumen": "En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.",
@@ -1478,6 +1518,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/zone-group",
+  "titulo": "Grupo de tu zona: la bienvenida al registrarte en Divoox Driver",
+  "resumen": "Al terminar tu registro en Divoox Driver, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Grupo de tu zona».",
+  "preguntas": [
+   "¿Cómo entro al grupo de WhatsApp de mi zona?",
+   "¿Dónde está el grupo de mi ciudad?",
+   "¿Por qué no me salió la bienvenida del grupo?",
+   "¿Cómo empiezo a trabajar con Divoox en mi ciudad?"
+  ],
+  "pasos": [
+   "Termina tu registro en Divoox Driver.",
+   "En la bienvenida, toca «Entrar al grupo».",
+   "En WhatsApp, únete al grupo y lee cómo empezar.",
+   "Para volver al grupo: Cuenta → «Grupo de tu zona»."
+  ],
+  "cuerpo": "Cuando terminas de crear tu cuenta, el Inicio te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo. Toca «Entrar al grupo»: se abre WhatsApp con el grupo de tu zona. Ahí el Gerente de Zona explica cómo empezar a recibir viajes, qué papeles subir y dónde comprar saldo. Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en tu teléfono ni en otro. El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba de todo. La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada: te atiende tu Gerente de Zona o Soporte Divoox desde «Mi equipo»."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/zone-manager-team-details",
   "titulo": "Gerente de Zona: carga los datos para tu equipo (WhatsApp, grupo, dónde vendes saldo y pago)",
   "resumen": "En tu panel, «Datos para mi equipo» guarda tu teléfono, tu WhatsApp, el enlace del grupo de tu equipo, dónde vendes saldo y cómo te pagan. Cada conductor de tu equipo lo ve en Divoox Driver desde que se registra.",
@@ -1493,7 +1552,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe tu punto de venta, tu horario y cómo te pagan.",
    "Revisa la vista previa y toca «Guardar y publicar»."
   ],
-  "cuerpo": "Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo». Llena tu teléfono para llamadas y tu WhatsApp. Pega el enlace de invitación del grupo de WhatsApp de tu equipo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento. En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario. En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia. Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar». El grupo de WhatsApp solo lo ven los conductores de tu ciudad. Si a un Gerente le faltan datos, le llega una sola vez el aviso «Completa los datos para tu equipo», con el botón que abre esta pantalla."
+  "cuerpo": "Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo». Llena tu teléfono para llamadas y tu WhatsApp. En «Grupo de WhatsApp de la zona», pega el enlace de invitación del grupo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento. Ese grupo es la bienvenida de tu zona: cada persona que se registra en tu ciudad, conductor o cliente, ve una sola vez «Te damos la bienvenida a Divoox en» tu ciudad, con el botón «Entrar al grupo». Ahí le explicas cómo empezar. Sin enlace, la bienvenida no sale. En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario. En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia. Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar». El grupo de WhatsApp solo lo ven los conductores de tu ciudad. Si a un Gerente le faltan datos, le llega una sola vez el aviso «Completa los datos para tu equipo», con el botón que abre esta pantalla."
  },
  {
   "idioma": "es",
@@ -2054,6 +2113,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/earnings-activity",
+  "titulo": "Entiende tus movimientos de Ganancias",
+  "resumen": "Cada movimiento dice qué fue. Si cobraste una cancelación que el pasajero debía, ese monto es de Divoox; si tu saldo sale en negativo, no tienes que pagar nada ahora.",
+  "preguntas": [
+   "¿Qué es «Cancelación que cobraste para Divoox»?",
+   "¿Por qué mi saldo está en negativo?",
+   "¿Tengo que pagarle algo a Divoox?",
+   "¿Qué significa un «ajuste» en mis ganancias?"
+  ],
+  "pasos": [
+   "Abre «Ganancias» y toca «Billetera».",
+   "Mira la tarjeta de arriba: tu saldo para retirar o, si está en negativo, de qué es.",
+   "Baja a «Movimientos»: cada uno dice qué fue y cuándo.",
+   "Si algo no te cuadra, escríbenos desde «Ayuda» con la fecha del movimiento."
+  ],
+  "cuerpo": "En «Ganancias», en «Billetera», cada movimiento tiene su nombre y su fecha: entregas, propinas, propina extra del cliente, premios por tus metas, retiros y lo que Divoox te abona por los regalos o el Saldo Divoox de un pasajero. A veces un pasajero debe una cancelación de un viaje anterior y la paga contigo, junto con tu carrera. Esa parte es de Divoox y no de tu carrera. Por eso la ves como «Cancelación que cobraste para Divoox», con la fecha del viaje. El resto es tuyo. Al terminar un viaje así cobrado en efectivo o a tu celular, la pantalla del cobro te muestra el total, cuánto es tu carrera y cuánto es la cancelación anterior. Si lo que tienes que devolver es más que lo que tienes abonado, el saldo sale como «Se descontará de tus ganancias». Se descuenta solo de lo próximo que Divoox te abone. No tienes que pagar nada ahora."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/drive-moto",
   "titulo": "Conducir con Divoox Moto",
   "resumen": "Recibe ofertas de viaje con la ganancia a la vista, recoge al pasajero con su código y termina el viaje en la app.",
@@ -2222,6 +2300,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/driver-water-refill",
+  "titulo": "Llevar una recarga de botellones",
+  "resumen": "Una recarga es un solo viaje con tres paradas: recoges los vacíos en la casa del cliente, los dejas en la recargadora y entregas los llenos.",
+  "preguntas": [
+   "¿Cómo funciona un viaje de recarga de botellones?",
+   "¿Cuánto me pagan por una recarga?",
+   "¿Qué hago si el cliente no me da el código?",
+   "¿Qué hago si la recargadora no puede llenar los botellones?"
+  ],
+  "pasos": [
+   "Acepta la oferta de recarga.",
+   "En la casa del cliente, toca «Llegué a la puerta» y recoge los vacíos con foto o código.",
+   "En la recargadora, toca «Los dejé en la recargadora» y espera.",
+   "Cuando estén llenos, llévalos al cliente y cierra la entrega con foto y el deslizador."
+  ],
+  "cuerpo": "La oferta dice que es una recarga y cuántos botellones son, de uno a cuatro. El pago cubre los dos tramos: la ida a la recargadora y la vuelta al cliente. Parada uno: ve a la puerta del cliente, toca «Llegué a la puerta» y recoge los vacíos. Toma una foto de los botellones o escribe el código de cuatro números que te dice el cliente. Parada dos: lleva los vacíos a la recargadora y toca «Los dejé en la recargadora». Espera a que los llenen: cuando marcan «Ya están llenos», la app te lo dice. Parada tres: lleva los botellones llenos al cliente y cierra la entrega como siempre, con la foto y el deslizador. Si el cliente no te entrega los vacíos después de la espera, toca «No me entregó los vacíos». Si la recargadora no puede llenarlos, devuélvele los vacíos al cliente con una foto: tu viaje se paga igual."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/drive-register-truck",
   "titulo": "Registrar tu camión para mudanzas y fletes",
   "resumen": "Registra ya tu camión o tu pick-up de carga en Divoox Driver para hacer mudanzas y fletes.",
@@ -2238,6 +2335,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sube los papeles y las fotos, y envíalos a revisión."
   ],
   "cuerpo": "Divoox Carga hace mudanzas y fletes con precio fijo en las ciudades donde está activa; allí el aviso dice además que ya puedes pedir camiones. Los pedidos los reciben los conductores con pick-up, van o camión registrados y aprobados. Al abrir Divoox Driver, la app Divoox o la web ves el aviso «¿Tienes un camión o una camioneta de carga?» una vez al día. Se cierra con un toque. Su botón «Registrar mi camión» abre el registro del vehículo con el camión de mudanza ya elegido. Si el tuyo es otro, eliges pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas o camión cerrado. Escribes la marca, el modelo, el año, el color y la placa, y subes los papeles y las fotos. Nuestro equipo los revisa y tu vehículo queda listo para recibir pedidos de Carga."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-small-motorcycle",
+  "titulo": "Registrar tu motorratón",
+  "resumen": "Si trabajas con una moto pequeña tipo scooter, elige «Motorratón» al agregar tu vehículo: es una moto más y recibes viajes de Moto y envíos.",
+  "preguntas": [
+   "¿Cómo registro mi motorratón?",
+   "¿Qué hago si mi modelo de moto no aparece?",
+   "¿Con un motorratón puedo hacer viajes de Moto?"
+  ],
+  "pasos": [
+   "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para agregar uno nuevo.",
+   "Toca «Motorratón» y luego «Siguiente».",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Toma la foto del frente y la de la placa, sube los papeles y envíalos a revisión."
+  ],
+  "cuerpo": "En Divoox Driver, al agregar tu vehículo, junto a Moto aparece «Motorratón»: la moto pequeña tipo scooter, de 100 a 150 cc. El motorratón es una moto más: haces viajes de Moto y envíos, y te pedimos los mismos papeles y fotos que a cualquier moto. La marca y el modelo los escribes tú, tal como salen en el título o carnet de circulación. No hay una lista cerrada: si tu modelo es poco conocido, igual lo registras. «Motorratón» aparece en los países donde Divoox lo ofrece. Si no lo ves, elige «Moto»."
  },
  {
   "idioma": "es",
@@ -2881,7 +2996,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Repartidor: acepta la oferta, toma la foto del pedido en el restaurante y la de la entrega en la puerta.",
    "Cliente: califica. Cada uno ve su dinero en su billetera."
   ],
-  "cuerpo": "Todo empieza en la app del cliente: elige un restaurante, arma su carrito y ve el desglose completo antes de pagar. Al pagar, la tarjeta solo queda autorizada: el cobro de verdad se hace cuando te entregan (si el pedido se cancela antes, no hay nada que devolver). El pedido llega al restaurante con una alarma y un semáforo en verde. El restaurante lo acepta eligiendo el tiempo de preparación. En ese momento buscamos al repartidor más cercano: le llega una oferta con lo que gana y la distancia, antes de aceptar. Rechazar nunca le baja de nivel. Cuando la comida está lista, el restaurante toca «¡Listo!». El repartidor toma la foto del pedido cerrado y el restaurante la confirma en su pantalla: recién ahí sale. Al llegar a la puerta, el repartidor toma la foto de la entrega. El cliente sigue cada paso en vivo, con el repartidor en el mapa, y al final califica la comida y la entrega por separado. El dinero se reparte en el momento de la entrega y queda a la vista de cada uno. Un ejemplo real de nuestra prueba: el cliente pagó 28.18 dólares (comida 18.50, envío 3.99, servicio 1.99 y propina 3.70). El restaurante, con el plan Inicial, recibió 17.11, que es su comida menos la comisión del 7,5 %. El repartidor recibió 8.70: el pago de la entrega más el 100 % de la propina. Divoox se quedó con 2.37, de lo que paga el cobro de la tarjeta. Y si algo se atrasa, el Manager avisa; si el restaurante no confirma en 6 minutos, cancela y devuelve el dinero solo."
+  "cuerpo": "Todo empieza en la app del cliente: elige un restaurante, arma su carrito y ve el desglose completo antes de pagar. Al pagar, la tarjeta solo queda autorizada: el cobro de verdad se hace cuando te entregan (si el pedido se cancela antes, no hay nada que devolver). El pedido llega al restaurante con una alarma y un semáforo en verde. El restaurante lo acepta eligiendo el tiempo de preparación. En ese momento buscamos al repartidor más cercano: le llega una oferta con lo que gana y la distancia, antes de aceptar. Rechazar nunca le baja de nivel. Cuando la comida está lista, el restaurante toca «¡Listo!». El repartidor toma la foto del pedido cerrado y el restaurante la confirma en su pantalla: recién ahí sale. Al llegar a la puerta, el repartidor toma la foto de la entrega. El cliente sigue cada paso en vivo, con el repartidor en el mapa, y al final califica la comida y la entrega por separado. El dinero se reparte en el momento de la entrega y queda a la vista de cada uno. Un ejemplo: el cliente paga 28.18 dólares (comida 18.50, envío 3.99, servicio 1.99 y propina 3.70). El restaurante, en sus tres primeros meses, recibe 16.65, que es su comida menos la comisión del 10 %. El repartidor recibe 8.70: el pago de la entrega más el 100 % de la propina. Divoox se queda con 2.83, de lo que paga el cobro de la tarjeta. Y si algo se atrasa, el Manager avisa; si el restaurante no confirma en 6 minutos, cancela y devuelve el dinero solo."
  },
  {
   "idioma": "es",
@@ -2935,7 +3050,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Cliente: en Divoox ves el desglose completo antes de pagar (comida, envío, servicio, propina), sin sorpresas al final.",
    "Repartidor: antes de aceptar cada oferta ves cuánto ganas, con la propina incluida."
   ],
-  "cuerpo": "Creemos que cada persona tiene que poder comparar antes de elegir. Por eso publicamos lo que cobra Divoox al lado de lo que DoorDash y Uber Eats publican en sus propias páginas. Al restaurante, por cada pedido a domicilio: Divoox cobra 7,5 % en el plan Inicial, 12,5 % en Crece y 15 % en Élite. DoorDash publica 15 % (Basic), 25 % (Plus) y 30 % (Premier). Uber Eats publica 20 % (Lite, desde 15 % en algunas ciudades), 25 % (Plus) y 30 % (Premium). Un ejemplo con un pedido de 30 dólares de comida: con Divoox Inicial el restaurante recibe 27,75; con DoorDash Basic, 25,50; con Uber Eats Lite, 24,00. Con los planes más altos la diferencia crece: 26,25 con Divoox Crece frente a 22,50 con DoorDash Plus o Uber Eats Plus. Al cliente: Divoox cobra un envío desde 3,99 dólares (sube 50 centavos por kilómetro después de los primeros 3, con un tope de 7,99) y una tarifa de servicio del 5 % del pedido, con un mínimo de 1,99 y un máximo de 4,99. Si el pedido es de menos de 10 dólares, se suma un cargo por pedido pequeño de 2 dólares. DoorDash publica una tarifa de servicio del 15 % del pedido en varias ciudades y una variable en las demás, más un envío que depende del restaurante. Uber Eats publica una tarifa de servicio que es un porcentaje del pedido con un mínimo y un máximo según la región, más un envío que cambia según la zona y los repartidores disponibles. Al repartidor: en Divoox cada entrega paga al menos 5 dólares, y la propina es 100 % suya y nunca se usa para completar ese mínimo. DoorDash publica un pago base por oferta de 2 a más de 10 dólares, y que la propina es 100 % del re…"
+  "cuerpo": "Creemos que cada persona tiene que poder comparar antes de elegir. Por eso publicamos lo que cobra Divoox al lado de lo que DoorDash y Uber Eats publican en sus propias páginas. Al restaurante, por cada pedido: Divoox cobra lo mismo a todos, con todas las funciones incluidas: 10 % los tres primeros meses desde que el comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerle más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de su negocio en la app. DoorDash publica 15 % (Basic), 25 % (Plus) y 30 % (Premier). Uber Eats publica 20 % (Lite, desde 15 % en algunas ciudades), 25 % (Plus) y 30 % (Premium). Un ejemplo con un pedido de 30 dólares de comida: con Divoox el restaurante recibe 27,00 los tres primeros meses y 26,10 desde el cuarto; con DoorDash Basic, 25,50; con Uber Eats Lite, 24,00; con DoorDash Plus o Uber Eats Plus, 22,50. Al cliente: Divoox cobra un envío desde 3,99 dólares (sube 50 centavos por kilómetro después de los primeros 3, con un tope de 7,99) y una tarifa de servicio del 5 % del pedido, con un mínimo de 1,99 y un máximo de 4,99. Si el pedido es de menos de 10 dólares, se suma un cargo por pedido pequeño de 2 dólares. DoorDash publica una tarifa de servicio del 15 % del pedido en varias ciudades y una variable en las demás, más un envío que depende del restaurante. Uber Eats publica una tarifa de servicio que es un porcentaje del pedido con un mínimo y un máximo según la región, más un envío que cambia según la zona y los repartid…"
  },
  {
   "idioma": "es",
@@ -2973,6 +3088,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "El correo se confirma en segundo plano. Mientras tanto, ya puedes usar Divoox."
   ],
   "cuerpo": "En Divoox hay tres puertas de entrada, una por cada forma de usarlo. Quien pide comida se registra en la app de Divoox. Los restaurantes y comercios crean su cuenta en la app Divoox Merchant o en el panel web. Quien conduce o reparte se registra en la app Divoox Driver. Tu cuenta es una sola. Si ya eres conductor y quieres pedir, entra a la app de Divoox con tu mismo correo y tu misma contraseña: la app te ofrece «Activar mi cuenta de cliente». Si ya pides y quieres conducir, entra a Divoox Driver igual y toca «Empezar mi registro de conductor». Lo explicamos en «Una cuenta para todo». En las tres se pide lo mismo: tu nombre, dónde vives, tu correo, tu celular y una contraseña, que puedes ver con el ojito antes de guardarla. En la app de Divoox y en Divoox Driver vas paso a paso, una pregunta por pantalla, como en las apps grandes: «¿Cómo te llamas?», «¿Dónde vives?», «¿Cuál es tu correo?», «¿Cuál es tu celular?», «Crea tu contraseña» y «Último paso». En «¿Dónde vives?» puedes tocar «Usar mi ubicación» y la app elige tu ciudad; si no la encuentra, la eliges tú. Arriba ves cuántos pasos te faltan en una barra verde, y abajo tienes «Atrás» y «Siguiente». El celular es obligatorio: sin él no se crea la cuenta. Al tocar «Crear mi cuenta», la app te lleva directo a «Confirma tu celular», con un código de 6 números por WhatsApp o SMS. Hasta que lo escribas, la cuenta no queda lista. Si cierras la app y vuelves, te vuelve a pedir el código; no te deja en la portada. Si el código no te llega, puedes pedirlo por SMS, cambiar el número o escribir a soporte. Si algo falta o está mal,…"
+ },
+ {
+  "idioma": "es",
+  "ruta": "account/zone-group",
+  "titulo": "Grupo de tu zona: la bienvenida al crear tu cuenta en la app Divoox",
+  "resumen": "Al crear tu cuenta en la app Divoox o en la web, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde te explicamos cómo empezar. Después lo tienes en «Mi cuenta», en «Grupo de tu zona».",
+  "preguntas": [
+   "¿Cómo entro al grupo de WhatsApp de Divoox en mi ciudad?",
+   "¿Dónde encuentro el grupo de mi zona?",
+   "¿Por qué no me salió la invitación al grupo?"
+  ],
+  "pasos": [
+   "Crea tu cuenta en la app Divoox o en la web.",
+   "En la bienvenida, toca «Entrar al grupo».",
+   "Para volver al grupo: «Mi cuenta» → «Grupo de tu zona»."
+  ],
+  "cuerpo": "Cuando terminas de crear tu cuenta, la app te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad, con la invitación al grupo de WhatsApp de tu zona. Toca «Entrar al grupo»: se abre WhatsApp con el grupo. Ahí el equipo de Divoox en tu ciudad, con el Gerente de Zona, te explica cómo pedir, qué servicios hay y las novedades de tu zona. Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en la app ni en la web. El grupo queda siempre a mano: abre «Mi cuenta» y toca «Grupo de tu zona». La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada y la app funciona igual."
  },
  {
   "idioma": "es",
@@ -3463,7 +3595,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Check the price: the gift in green and “You pay in person.”",
    "Choose cash and request. You pay your driver only the difference."
   ],
-  "cuerpo": "A Divoox gift is a code (for example, one Divoox shares when it arrives in your city) or a welcome gift that applies on its own on your first ride or order, without typing anything. To add a code: in Moto, Car or Deliveries, tap “See price” and then “Have a gift code?”. Type it and tap “Add”. The code is saved to your account and the price is calculated again. With the gift applied you see the usual price crossed out, the gift in green and the “You pay in person” line with what you actually pay your driver. If the gift covers everything, it says “Free.” Food works the same way: when you pay the courier in cash, the cart applies your gift on its own and shows it as “Divoox gift.” You can also type the code in the coupon field. The gift is used when you pay your driver in cash. It doesn’t apply to card payments. Each gift can be used once per person, per cell number and per phone. You need your cell number in your account. If you cancel the ride or the order doesn’t go through, the gift is available again next time. Gifts have a budget: when it runs out, the code stops working. Your driver gets what the gift covered straight from Divoox: they lose nothing by taking you. Some gifts run for a limited time or for a set number of people. The terms of the “First ride on us” promotion are at divoox.com/promo-terms."
+  "cuerpo": "A Divoox gift is a code (for example, one Divoox shares when it arrives in your city) or gift balance you already have in your account, which applies on its own without typing anything. To add a code: in Moto, Car or Deliveries, tap “See price” and then “Have a gift code?”. Type it and tap “Add”. The code is saved to your account and the price is calculated again. With the gift applied you see the usual price crossed out, the gift in green and the “You pay in person” line with what you actually pay your driver. If the gift covers everything, it says “Free.” Food works the same way: when you pay the courier in cash, the cart applies your gift on its own and shows it as “Divoox gift.” You can also type the code in the coupon field. The gift is used when you pay your driver in cash. It doesn’t apply to card payments. Each gift can be used once per person, per cell number and per phone. You need your cell number in your account. If you cancel the ride or the order doesn’t go through, the gift is available again next time. Gifts have a budget: when it runs out, the code stops working. Your driver gets what the gift covered straight from Divoox: they lose nothing by taking you. Some gifts run for a limited time or for a set number of people. The terms of the “First ride on us” promotion are at divoox.com/promo-terms."
  },
  {
   "idioma": "en",
@@ -4108,7 +4240,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "To see a past ride, open “Car” and scroll down to “My rides.” Tap the ride to see its receipt.",
    "If you left something, in that ride tap “I left something in the vehicle,” tell us what and where, and tap “Send to support.”"
   ],
-  "cuerpo": "With cash, you pay the driver when you arrive. With a card, we authorize the fixed price when you request and charge it when the ride ends. Before you request, you choose how to pay, and the ride shows it the whole way: next to the fixed price you see whether you’re paying by card or with cash. In some countries the app also offers local payment methods; it only shows the ones available where you are. Where Divoox Balance is available, “Payment method” shows how much you have. If it covers the ride, the ride is paid with your balance. If it doesn’t, the app tells you how much you need and shows “Add balance”: tap it, chat with us on WhatsApp, and we’ll tell you where to send the payment and add it to your balance. If you haven’t confirmed your phone number yet and your city has a welcome gift, that same screen shows “Confirm your phone number and get your welcome gift.” Enter the code we send you and the gift is added to your balance. If a payment method is turned off, the app tells you why right below it. “How to pay?” at the top of “Payment method” explains the options where you are and how to add balance. When you arrive you rate the ride with stars and a comment. If you paid by card, you can also tip your driver in the app; they get the whole tip. With cash, you tip them directly. “My rides,” below the Car screen, lists your past rides. Each one opens its receipt with the price breakdown, payment method, driver, and car. If you left something in the car, open that ride and choose “I left something in the vehicle.” We let the driver know and open your case; our team arr…"
+  "cuerpo": "With cash, you pay the driver when you arrive. With a card, we authorize the fixed price when you request and charge it when the ride ends. Before you request, you choose how to pay, and the ride shows it the whole way: next to the fixed price you see whether you’re paying by card or with cash. In some countries the app also offers local payment methods; it only shows the ones available where you are. Where Divoox Balance is available, “Payment method” shows how much you have. If it covers the ride, the ride is paid with your balance. If it doesn’t, the app tells you how much you need and shows “Add balance”: tap it, chat with us on WhatsApp, and we’ll tell you where to send the payment and add it to your balance. If a payment method is turned off, the app tells you why right below it. “How to pay?” at the top of “Payment method” explains the options where you are and how to add balance. When you arrive you rate the ride with stars and a comment. If you paid by card, you can also tip your driver in the app; they get the whole tip. With cash, you tip them directly. “My rides,” below the Car screen, lists your past rides. Each one opens its receipt with the price breakdown, payment method, driver, and car. If you left something in the car, open that ride and choose “I left something in the vehicle.” We let the driver know and open your case; our team arranges the return with you. For safety, we don’t share phone numbers."
  },
  {
   "idioma": "en",
@@ -4183,6 +4315,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Check the price and how you pay, and tap “Request SUV.”"
   ],
   "cuerpo": "SUV is the large ride of Divoox Car: a passenger SUV or van with six or more seats, approved by our team, takes you. It shows up under “Choose your car” in cities that offer it, next to Car and the other categories, each with its price for the same route. If you don’t see it, it isn’t available in your city yet. The price is fixed: you see it before you request and it doesn’t change with traffic. It costs a bit more than Car because it carries more people. When a driver accepts, you see their SUV with its color, seats, and plate, and how many minutes away it is."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/water-jug-refill",
+  "titulo": "Order bottled water jugs",
+  "resumen": "Order full 5-gallon or 3-gallon water jugs from a store near you and get them delivered to your door.",
+  "preguntas": [
+   "How do I order water jugs?",
+   "What jug sizes can I order?",
+   "Can I get my own jugs refilled?"
+  ],
+  "pasos": [
+   "On the home screen, tap “Bottled water” and choose a store.",
+   "Tap “Add” on the jug size you want, once for each jug.",
+   "Open your cart, check the total, and place the order.",
+   "Track your order until the jugs reach your door."
+  ],
+  "cuerpo": "On the Divoox home screen, tap “Bottled water” and choose a store near you. Each store lists the jug sizes it sells and their prices. Add the jugs you want to your cart. You see the delivery fee and the total before you place the order. Your driver picks up the full jugs at the store and brings them to your door, like any other order. In some Latin American cities, stores also refill your own empty jugs: the driver picks them up at your door and brings them back full. Where refills aren’t offered, you order full jugs."
  },
  {
   "idioma": "en",
@@ -4674,6 +4824,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/invite-your-riders",
+  "titulo": "Invite your riders: earn on every ride of the riders you bring",
+  "resumen": "Give your link or QR code to the rider in your car. When they get Divoox with your code, you earn half of Divoox’s fee on every ride they pay for, as Divoox Driver balance. No cap.",
+  "preguntas": [
+   "How do I invite my riders to Divoox?",
+   "How much do I earn from the riders I bring?",
+   "Where do I see how much I’ve earned from my riders?",
+   "Can I cash out what I earn from my riders?"
+  ],
+  "pasos": [
+   "Open Account → “Invite your riders.”",
+   "Show your QR to the rider or tap “Share on WhatsApp.”",
+   "Your rider gets Divoox and creates their account with your code.",
+   "On every ride they pay for, you earn your share; it goes into your balance on its own."
+  ],
+  "cuerpo": "Open Account → “Invite your riders.” There you’ll find your code, your QR and the “Share on WhatsApp” and “Share another way” buttons. It shows up when your city has the program turned on. Your rider scans the QR or opens your link, gets the Divoox app and creates their account with your code already filled in (or types it in “Invitation code”). From then on they’re linked to you. You earn on every PAID ride of that rider, even when you’re the one driving. The screen shows your city’s percentage. For example, on a ride in Novi, Michigan where Divoox’s fee is $1.20, at 50% you earn $0.60. The more riders you bring, the more you earn: there’s no cap. What you earn adds up and goes into your Divoox Driver balance each time it reaches your city’s minimum. It pays your fees; it can’t be cashed out. On the same screen you see how many riders you brought, how many already rode, how many paid rides, what you earned in total, this month and what’s on its way to your balance. Only a NEW rider who signs up with your code before their first ride counts. Your own account, an account on your same phone, and rides paid with a gift instead of money don’t count. Program terms: each rider counts for 6 months from the day they sign up with your code. Divoox sets the percentage and the minimum to credit in each city and may change them; what you already earned isn’t lost. Divoox reviews rides and may void anything that isn’t a real ride."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/your-zone-manager",
   "titulo": "Your Zone Manager: call them, join the team group and top up your balance with them",
   "resumen": "In Divoox Driver you see your Zone Manager from the moment you sign up: their name, Call and WhatsApp, your team WhatsApp group, where to buy balance with their hours, and how to pay them. Where there is no Manager, Divoox Support helps you.",
@@ -4695,6 +4864,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/zone-group",
+  "titulo": "Your zone group: the welcome when you sign up for Divoox Driver",
+  "resumen": "When you finish signing up for Divoox Driver, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in \"Your zone group\".",
+  "preguntas": [
+   "How do I join my zone WhatsApp group?",
+   "Where is the group for my city?",
+   "Why did the group welcome not show up?",
+   "How do I start working with Divoox in my city?"
+  ],
+  "pasos": [
+   "Finish signing up in Divoox Driver.",
+   "On the welcome screen, tap \"Join the group\".",
+   "In WhatsApp, join the group and read how to get started.",
+   "To go back to the group: Account → \"Your zone group\"."
+  ],
+  "cuerpo": "When you finish creating your account, Home shows \"Welcome to Divoox in\" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team. Tap \"Join the group\": WhatsApp opens with your zone group. There the Zone Manager explains how to start getting trips, which documents to upload and where to buy balance. If you would rather join later, tap \"Not now\". The screen does not show again, on your phone or any other. The group is always at hand: open Account and tap \"Your zone group\", at the top. The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing: your Zone Manager or Divoox Support helps you from \"My team\"."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/zone-manager-team-details",
   "titulo": "Zone Manager: enter the details for your team (WhatsApp, group, where you sell balance and payment)",
   "resumen": "In your panel, \"Details for my team\" saves your phone, your WhatsApp, your team group link, where you sell balance and how you get paid. Every driver on your team sees it in Divoox Driver from the moment they sign up.",
@@ -4710,7 +4898,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Type your sales point, your hours and how you get paid.",
    "Check the preview and tap \"Save and publish\"."
   ],
-  "cuerpo": "Sign in to your panel at divoox.com/panel and open \"Details for my team\". You also get there from Divoox Driver: Account → \"My team\" → \"Edit details for my team\". Enter your phone for calls and your WhatsApp. Paste the invite link of your team WhatsApp group: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away. Under \"Where to buy balance\", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours. Check what you accept in person: cash, card or bank transfer. What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap \"Save and publish\". Only drivers in your city see the WhatsApp group. If a Manager is missing details, they get the \"Complete the details for your team\" notice once, with a button that opens this screen."
+  "cuerpo": "Sign in to your panel at divoox.com/panel and open \"Details for my team\". You also get there from Divoox Driver: Account → \"My team\" → \"Edit details for my team\". Enter your phone for calls and your WhatsApp. Under \"Zone WhatsApp group\", paste the group invite link: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away. That group is the welcome of your zone: everyone who signs up in your city, driver or customer, sees \"Welcome to Divoox in\" your city once, with the \"Join the group\" button. That is where you explain how to get started. Without a link, the welcome does not show. Under \"Where to buy balance\", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours. Check what you accept in person: cash, card or bank transfer. What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap \"Save and publish\". Only drivers in your city see the WhatsApp group. If a Manager is missing details, they get the \"Complete the details for your team\" notice once, with a button that opens this screen."
  },
  {
   "idioma": "en",
@@ -5270,6 +5458,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/earnings-activity",
+  "titulo": "Understand your Earnings activity",
+  "resumen": "Every line says what it was. If you collected a cancellation fee the rider owed, that amount belongs to Divoox; if your balance shows negative, you don’t have to pay anything now.",
+  "preguntas": [
+   "What is “Cancellation fee you collected for Divoox”?",
+   "Why is my balance negative?",
+   "Do I have to pay Divoox anything?",
+   "What does an “adjustment” in my earnings mean?"
+  ],
+  "pasos": [
+   "Open “Earnings” and tap “Wallet.”",
+   "Look at the top card: your balance to withdraw or, if it’s negative, what it comes from.",
+   "Scroll to “Activity”: every line says what it was and when.",
+   "If something doesn’t add up, message us from “Help” with the date of the line."
+  ],
+  "cuerpo": "In “Earnings,” under “Wallet,” every line has its own name and date: deliveries, tips, extra tips from customers, rewards for your goals, withdrawals, and what Divoox adds for a rider’s gift or Divoox Balance. Sometimes a rider owes a cancellation fee from an earlier trip and pays it to you along with your fare. That part belongs to Divoox, not to your fare. You see it as “Cancellation fee you collected for Divoox,” with the trip date. The rest is yours. When you finish a trip like that paid in cash or to your phone, the collection screen shows the total, how much is your fare, and how much is the earlier fee. If what goes back is more than what you have added, the balance shows as “Will come out of your earnings.” It comes out of the next money Divoox adds. You don’t have to pay anything now."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/drive-moto",
   "titulo": "Driving with Divoox Moto",
   "resumen": "Get ride offers with your earnings upfront, pick up the rider with their code and end the ride in the app.",
@@ -5438,6 +5645,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/driver-water-refill",
+  "titulo": "Deliver water jugs",
+  "resumen": "A water jug order is picked up at the store and delivered to the customer’s door, like any other delivery.",
+  "preguntas": [
+   "How do water jug deliveries work?",
+   "How do I carry heavy water jugs safely?",
+   "What is a water jug refill trip?"
+  ],
+  "pasos": [
+   "Accept the water jug offer.",
+   "Pick up the full jugs at the store.",
+   "Take them to the customer’s door.",
+   "Complete the delivery with a photo and the slider."
+  ],
+  "cuerpo": "The offer shows the store, how many jugs there are, and what you earn. At the store, pick up the full jugs and confirm the pickup in Divoox Driver. At the customer’s door, complete the delivery as usual, with a photo and the slider. In some Latin American cities, stores also refill the customer’s own jugs. Those trips have three stops and pay for both legs. Where refills aren’t offered, you only get full-jug deliveries."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/drive-register-truck",
   "titulo": "Register your truck for moves and freight",
   "resumen": "Register your truck or cargo pickup in Divoox Driver today for moves and freight.",
@@ -5454,6 +5679,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Upload the documents and photos, and send them for review."
   ],
   "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, the Divoox app, or the website, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-small-motorcycle",
+  "titulo": "Register a scooter or small motorcycle",
+  "resumen": "If you ride a small step-through motorcycle or scooter, choose “Scooter / small motorcycle” when you add your vehicle, in the countries where it is offered: it counts as a motorbike for rides and deliveries.",
+  "preguntas": [
+   "How do I register a scooter or small motorcycle?",
+   "What do I do if my motorbike model isn’t listed?",
+   "Can I do motorbike rides with a small motorcycle?"
+  ],
+  "pasos": [
+   "In Divoox Driver, tap “Account” and open your vehicle to add a new one.",
+   "Tap “Scooter / small motorcycle” (in the United States, “Motorbike”) and then “Next.”",
+   "Enter the make, model, year, color, and license plate.",
+   "Take the front and plate photos, upload the documents, and send them for review."
+  ],
+  "cuerpo": "In Divoox Driver, in the countries where it is offered, when you add your vehicle, “Scooter / small motorcycle” shows up next to Motorbike: a small step-through motorcycle or scooter, 100 to 150 cc. It counts as a motorbike: you do motorbike rides and deliveries, and it needs the same documents and photos as any motorbike. You type the make and model yourself, as they appear on the registration. There is no closed list: a less common model can be registered too. The option shows up only in the countries where Divoox offers it. In the United States, choose Motorbike."
  },
  {
   "idioma": "en",
@@ -6093,7 +6336,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Driver: accepts the offer, takes the order photo at the restaurant and the delivery photo at the door.",
    "Customer: rates. Everyone sees their money in their wallet."
   ],
-  "cuerpo": "It all starts in the customer app: they pick a restaurant, build their cart, and see the full breakdown before paying. When they pay, the card is only authorized: the actual charge happens when the order is delivered (if it’s canceled before that, there’s nothing to refund). The order reaches the restaurant with an alarm and a green traffic light. The restaurant accepts it by choosing the prep time. That’s when we look for the closest driver: they get an offer with what they’ll earn and the distance, before accepting. Declining never lowers their level. When the food is ready, the restaurant taps “Ready!” The driver takes a photo of the closed order and the restaurant confirms it on their screen: only then does it go out. At the door, the driver takes the delivery photo. The customer follows every step live, with the driver on the map, and rates the food and the delivery separately at the end. The money is split at delivery and everyone can see their share. A real example from our test: the customer paid $28.18 (food $18.50, delivery $3.99, service $1.99, and a $3.70 tip). The restaurant, on the Starter plan, received $17.11: its food minus the 7.5% commission. The driver received $8.70: the delivery pay plus 100% of the tip. Divoox kept $2.37, out of which it pays the card processing fee. And if something runs late, the Manager steps in; if the restaurant doesn’t confirm within 6 minutes, it cancels and refunds automatically."
+  "cuerpo": "It all starts in the customer app: they pick a restaurant, build their cart, and see the full breakdown before paying. When they pay, the card is only authorized: the actual charge happens when the order is delivered (if it’s canceled before that, there’s nothing to refund). The order reaches the restaurant with an alarm and a green traffic light. The restaurant accepts it by choosing the prep time. That’s when we look for the closest driver: they get an offer with what they’ll earn and the distance, before accepting. Declining never lowers their level. When the food is ready, the restaurant taps “Ready!” The driver takes a photo of the closed order and the restaurant confirms it on their screen: only then does it go out. At the door, the driver takes the delivery photo. The customer follows every step live, with the driver on the map, and rates the food and the delivery separately at the end. The money is split at delivery and everyone can see their share. An example: the customer pays $28.18 (food $18.50, delivery $3.99, service $1.99, and a $3.70 tip). The restaurant, in its first three months, receives $16.65: its food minus the 10% commission. The driver receives $8.70: the delivery pay plus 100% of the tip. Divoox keeps $2.83, out of which it pays the card processing fee. And if something runs late, the Manager steps in; if the restaurant doesn’t confirm within 6 minutes, it cancels and refunds automatically."
  },
  {
   "idioma": "en",
@@ -6147,7 +6390,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Customers: on Divoox you see the full breakdown before paying (food, delivery, service, tip), with no surprises at the end.",
    "Drivers: before accepting each offer you see what you earn, tip included."
   ],
-  "cuerpo": "We believe everyone should be able to compare before choosing. That’s why we publish what Divoox charges next to what DoorDash and Uber Eats publish on their own pages. To the restaurant, per delivery order: Divoox charges 7.5% on the Starter plan, 12.5% on Growth, and 15% on Elite. DoorDash publishes 15% (Basic), 25% (Plus), and 30% (Premier). Uber Eats publishes 20% (Lite, from 15% in some cities), 25% (Plus), and 30% (Premium). An example with a $30 food order: with Divoox Starter the restaurant receives $27.75; with DoorDash Basic, $25.50; with Uber Eats Lite, $24.00. On higher plans the gap grows: $26.25 with Divoox Growth versus $22.50 with DoorDash Plus or Uber Eats Plus. To the customer: Divoox charges delivery from $3.99 (up 50 cents per kilometer after the first 3, capped at $7.99) and a service fee of 5% of the order, with a $1.99 minimum and a $4.99 maximum. Orders under $10 add a $2 small order fee. DoorDash publishes a service fee of 15% of the order in several cities and a variable one elsewhere, plus a delivery fee that depends on the restaurant. Uber Eats publishes a service fee that is a percentage of the order with a minimum and maximum by region, plus a delivery fee that changes with the area and available drivers. To the driver: on Divoox every delivery pays at least $5, and the tip is 100% theirs and is never used to reach that minimum. DoorDash publishes base pay per offer of $2 to $10+, and that drivers keep 100% of tips."
+  "cuerpo": "We believe everyone should be able to compare before choosing. That’s why we publish what Divoox charges next to what DoorDash and Uber Eats publish on their own pages. To the restaurant, per order: Divoox charges everyone the same, with every feature included: 10% for the first three months after the business is approved and 13% from month four. Those 3 points are invested in advertising to bring it more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for its business in the app. DoorDash publishes 15% (Basic), 25% (Plus), and 30% (Premier). Uber Eats publishes 20% (Lite, from 15% in some cities), 25% (Plus), and 30% (Premium). An example with a $30 food order: with Divoox the restaurant receives $27.00 for the first three months and $26.10 from month four; with DoorDash Basic, $25.50; with Uber Eats Lite, $24.00; with DoorDash Plus or Uber Eats Plus, $22.50. To the customer: Divoox charges delivery from $3.99 (up 50 cents per kilometer after the first 3, capped at $7.99) and a service fee of 5% of the order, with a $1.99 minimum and a $4.99 maximum. Orders under $10 add a $2 small order fee. DoorDash publishes a service fee of 15% of the order in several cities and a variable one elsewhere, plus a delivery fee that depends on the restaurant. Uber Eats publishes a service fee that is a percentage of the order with a minimum and maximum by region, plus a delivery fee that changes with the area and available drivers. To the driver: on Divoox every delivery pays at least $5, and the tip is 100% theirs and is never used to re…"
  },
  {
   "idioma": "en",
@@ -6185,6 +6428,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Your email is confirmed in the background. Meanwhile, you can already use Divoox."
   ],
   "cuerpo": "Divoox has three front doors, one for each way to use it. People who order food sign up in the Divoox app. Restaurants and other businesses create their account in the Divoox Merchant app or in the web dashboard. Drivers sign up in the Divoox Driver app. You have just one account. If you already drive and want to order, sign in to the Divoox app with the same email and password: the app offers “Activate my customer account.” If you already order and want to drive, sign in to Divoox Driver the same way and tap “Start my driver sign-up.” We explain it in “One account for everything.” All three ask for the same things: your name, where you live, your email, your phone, and a password, which you can check with the eye icon before saving. In the Divoox app and in Divoox Driver you go step by step, one question per screen, like in the big apps: “What’s your name?”, “Where do you live?”, “What’s your email?”, “What’s your mobile number?”, “Create your password,” and “Last step.” On “Where do you live?” you can tap “Use my location” and the app picks your city; if it can’t find it, you choose it. A green bar at the top shows how many steps are left, and “Back” and “Next” are at the bottom. Your mobile number is required: the account isn’t created without it. When you tap “Create my account,” the app takes you straight to “Confirm your cell phone,” with a 6-digit code by WhatsApp or SMS. Until you enter it, the account isn’t ready. If you close the app and come back, it asks for the code again; it doesn’t drop you on the home screen. If the code doesn’t arrive, you can ask for it b…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "account/zone-group",
+  "titulo": "Your zone group: the welcome when you create your Divoox account",
+  "resumen": "When you create your account in the Divoox app or on the web, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where we explain how to get started. After that it is under \"My account\", in \"Your zone group\".",
+  "preguntas": [
+   "How do I join the Divoox WhatsApp group in my city?",
+   "Where do I find my zone group?",
+   "Why did the group invitation not show up?"
+  ],
+  "pasos": [
+   "Create your account in the Divoox app or on the web.",
+   "On the welcome screen, tap \"Join the group\".",
+   "To go back to the group: \"My account\" → \"Your zone group\"."
+  ],
+  "cuerpo": "When you finish creating your account, the app shows \"Welcome to Divoox in\" and your city name, once, with the invitation to your zone WhatsApp group. Tap \"Join the group\": WhatsApp opens with the group. There the Divoox team in your city, with the Zone Manager, explains how to order, which services are available and what is new in your zone. If you would rather join later, tap \"Not now\". The screen does not show again, in the app or on the web. The group is always at hand: open \"My account\" and tap \"Your zone group\". The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing and the app works the same."
  },
  {
   "idioma": "en",

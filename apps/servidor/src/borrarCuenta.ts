@@ -135,6 +135,18 @@ export async function borrarCuenta(
         .all<{ clave: string }>()
     ).results.map((f) => f.clave),
   );
+  // C-AGUA-RECARGA: las fotos de los botellones vacíos (recogidos y devueltos) de sus recargas.
+  fotosServicios.push(
+    ...(
+      await db
+        .prepare(
+          `SELECT foto_vacios AS clave FROM recargas_pedido WHERE foto_vacios IS NOT NULL AND pedido_id IN (${misPedidos})
+           UNION SELECT foto_devueltos FROM recargas_pedido WHERE foto_devueltos IS NOT NULL AND pedido_id IN (${misPedidos})`,
+        )
+        .bind(u.id)
+        .all<{ clave: string }>()
+    ).results.map((f) => f.clave),
+  );
   const comoPasajero = 'SELECT id FROM operaciones WHERE cliente_id = ?1';
   // C-BORRADO-SERVICIOS, tercera vuelta: el correo y el teléfono canónicos, para encontrar las
   // invitaciones de empresas y restaurantes que lo nombran aunque no las haya aceptado.
@@ -263,6 +275,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM campana_vista WHERE usuario_id = ?').bind(u.id),
     // C-GERENTE-CONTACTO: los datos que el Gerente dejó para su equipo (teléfono, pago móvil, dónde vende).
     db.prepare('DELETE FROM gerente_contacto WHERE usuario_id = ?').bind(u.id),
+    // C-BIENVENIDA-GRUPO-ZONA: si ya vio la bienvenida con el grupo de su zona.
+    db.prepare('DELETE FROM bienvenida_grupo_vista WHERE usuario_id = ?').bind(u.id),
     // C-CUENTAS-TRABADAS y C-OFERTAS-SIN-RESPUESTA: su fila en la lista, sus alertas y sus desconexiones.
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),
@@ -415,6 +429,12 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE evidencias SET clave = '', lat = NULL, lng = NULL, nota = '' WHERE pedido_id IN (${misPedidos})`,
+      )
+      .bind(u.id),
+    // C-AGUA-RECARGA: la recarga queda como historial por número (sin fotos ni código).
+    db
+      .prepare(
+        `UPDATE recargas_pedido SET foto_vacios = NULL, foto_devueltos = NULL, codigo = '' WHERE pedido_id IN (${misPedidos})`,
       )
       .bind(u.id),
     db

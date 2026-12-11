@@ -3,7 +3,7 @@ import { veredictoTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { avisarActivadoPorWhatsapp } from './whatsappFalta';
-import { darRegaloConductorNuevo } from './saldoConductores';
+import { cobroComoCliente, darRegaloConductorNuevo } from './saldoConductores';
 import { type ClaveFalta, type Falta, queTeFalta } from './queTeFalta';
 import { type PapelQueFalta, papelesPaisQueFaltan } from './papelesPais';
 
@@ -61,6 +61,8 @@ export type Paso = {
    * faltando y la lista «Pueden trabajar» lo dice con los días que le quedan.
    */
   enPlazo?: boolean;
+  /** C-REGALO-AL-APROBAR: en el paso `saldo`, el regalo de arranque de su ciudad lo está esperando. */
+  regalo?: boolean;
 };
 
 export type Activacion = {
@@ -253,6 +255,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
       falta: f.clave,
       ...(f.vehiculoId ? { vehiculoId: f.vehiculoId } : {}),
       ...(f.motivo ? { motivo: f.motivo } : {}),
+      ...(f.regalo ? { regalo: true } : {}),
     });
   }
   // La verificación de identidad: el documento lo sube él; aprobarla es del equipo.
@@ -364,20 +367,20 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     total: cuentan.length,
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
-    // El regalo de arranque (regaloSiSoloFaltaSaldo) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
+    // El regalo de arranque (regaloAlAprobar) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
     listoSinSaldo: aptos.some((sv) => encendidos.has(sv)),
     ...(q.gerente ? { gerente: true } : {}),
   };
 }
 
 /**
- * C-REGALO-ARRANQUE-SIN-SALDO (28 nov 2026, orden de Richard: en El Vigía, encendido desde el 27 nov,
- * «Entregado: 0») — todos los países. El regalo de arranque se entregaba al aprobar una habilitación a
- * mano o al conectarse, y conectarse exige saldo: a quien su servicio se le encendió solo nunca le
- * llegaba. Ahora se entrega cuando el reparto lo tomaría si tuviera saldo (todo lo demás listo). Una vez
+ * C-REGALO-AL-APROBAR (10 dic 2026, El Vigía: seis conductores cargados a mano en un día) — todos los
+ * países. El regalo de arranque se entrega en cuanto queda aprobado (el reparto lo tomaría con saldo),
+ * aunque algún servicio suyo ya funcione sin saldo. Antes (C-REGALO-ARRANQUE-SIN-SALDO) se negaba a quien ya salía «listo» y con
+ * Comida abierta en la ciudad salía listo sin un centavo: Comida no pide saldo, Moto y Envíos sí. Una vez
  * en la vida, con el presupuesto y el tope del día de su ciudad (darRegaloConductorNuevo). Nunca lanza.
  */
-export async function regaloSiSoloFaltaSaldo(
+export async function regaloAlAprobar(
   env: Env | undefined,
   db: D1Database,
   id: string,
@@ -385,37 +388,54 @@ export async function regaloSiSoloFaltaSaldo(
 ): Promise<number> {
   try {
     const b = barra ?? (await barraActivacion(db, id, env));
-    if (b.listo || !b.listoSinSaldo) return 0;
+    if (!b.listoSinSaldo) return 0;
     return await darRegaloConductorNuevo(db, id, env);
   } catch (e) {
-    console.error('regalo de arranque sin saldo', String(e));
+    console.error('regalo de arranque al aprobar', String(e));
     return 0;
   }
 }
 
 /** Cuántos revisa la vuelta de cada hora (cada uno cuesta una barra). */
 export const LOTE_REGALOS_ATRASADOS = 25;
+/**
+ * La vuelta mira solo las cuentas de estos días, para que su costo no crezca sin fin. Una más vieja lo
+ * recibe igual al aprobarse algo, al abrir Driver o al conectarse.
+ */
+export const DIAS_VUELTA_REGALOS = 60;
 
 /**
  * La vuelta de cada hora y la reparación de lo que quedó atrás: los conductores NUEVOS de una ciudad
- * con el regalo encendido (cuentas creadas desde que se encendió) que todavía no lo tienen y ya
- * cumplen. Solo lee si no hay nadie; escribe solo lo que entrega.
+ * con el regalo encendido (cuentas creadas desde que se encendió) que todavía no lo tienen y ya están
+ * aprobados (la vista del reparto sin «conectado», y algún servicio encendido). El lote se corta DESPUÉS de mirar quién está aprobado: cortándolo antes, las 25 cuentas
+ * más viejas a medio registro lo ocupaban para siempre. Solo lee si no hay nadie; escribe solo lo que
+ * entrega.
  */
 export async function regalosAtrasados(env: Env | undefined, db: D1Database): Promise<string[]> {
   const { results } = await db
     .prepare(
-      `SELECT u.id FROM usuarios u
-         JOIN repartidores r ON r.usuario_id = u.id
-         JOIN regalo_conductor_nuevo g ON g.zona_id = r.zona_id AND g.activo = 1
-        WHERE u.rol = 'repartidor' AND u.activo = 1 AND COALESCE(u.es_prueba, 0) = 0
-          AND u.creado_en >= COALESCE(g.encendido_en, g.actualizado_en)
-          AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c
-                           WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
-        ORDER BY u.creado_en LIMIT ${LOTE_REGALOS_ATRASADOS}`,
+      `WITH pg AS MATERIALIZED (
+         -- Entra por las ciudades con el regalo y sus cuentas NUEVAS (índice rol + fecha): nunca
+         -- recorre a todos los conductores cada hora (regla de la nube: lecturas con tope).
+         SELECT u.id FROM regalo_conductor_nuevo g
+           CROSS JOIN usuarios u ON u.rol = 'repartidor'
+                  AND u.creado_en >= MAX(COALESCE(g.encendido_en, g.actualizado_en),
+                                         datetime('now', '-${DIAS_VUELTA_REGALOS} days'))
+           CROSS JOIN repartidores r ON r.usuario_id = u.id AND r.zona_id = g.zona_id
+          WHERE g.activo = 1 AND u.activo = 1 AND COALESCE(u.es_prueba, 0) = 0
+            AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c
+                             WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
+            AND NOT ${cobroComoCliente('u.id')}
+            AND EXISTS (SELECT 1 FROM preferencias_servicio p
+                         WHERE p.conductor_id = u.id AND p.activa = 1))
+       SELECT a.conductor_id AS id
+         FROM (SELECT DISTINCT conductor_id FROM (${sqlAptos(undefined, 'pg')})) a
+         CROSS JOIN usuarios x ON x.id = a.conductor_id
+        ORDER BY x.creado_en LIMIT ${LOTE_REGALOS_ATRASADOS}`,
     )
     .all<{ id: string }>();
   const dados: string[] = [];
-  for (const f of results) if ((await regaloSiSoloFaltaSaldo(env, db, f.id)) > 0) dados.push(f.id);
+  for (const f of results) if ((await regaloAlAprobar(env, db, f.id)) > 0) dados.push(f.id);
   return dados;
 }
 
@@ -434,15 +454,14 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
     if (!ya) return false;
     if (ya.en) {
       // Ya se le avisó la activación: el regalo, si le toca, igual se le da.
-      await regaloSiSoloFaltaSaldo(env, db, id);
+      await regaloAlAprobar(env, db, id);
       return false;
     }
     // C-KYC-SIMPLE: el MISMO veredicto que la luz del panel (la barra, con el saldo incluido).
     let barra = await barraActivacion(db, id, env);
-    // C-REGALO-ARRANQUE-SIN-SALDO: solo le falta el saldo y su ciudad regala el arranque: se le da
-    // ahora, y con eso queda activo.
-    if (await regaloSiSoloFaltaSaldo(env, db, id, barra))
-      barra = await barraActivacion(db, id, env);
+    // C-REGALO-AL-APROBAR: quedó aprobado y su ciudad regala el arranque: se le da ahora, y si solo le
+    // faltaba el saldo, con eso queda activo.
+    if (await regaloAlAprobar(env, db, id, barra)) barra = await barraActivacion(db, id, env);
     if (!barra.listo) return false;
     const marca = await db
       .prepare(

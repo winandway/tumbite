@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { distanciaKm } from '@tumbite/compartido';
 import { conPatrocinados } from './anuncios';
+import { conPrioridad, idsConPublicidad } from './prioridadComercio';
 import { minutosPausa } from './pausa';
 import { promocionesVigentes } from './promociones';
 import { mundo } from './pruebas/ayuda';
@@ -71,6 +72,9 @@ async function listadoViejo(db: D1Database, q: { lat?: number; lng?: number; zon
           (a.distanciaKm ?? 999) - (b.distanciaKm ?? 999),
       );
   }
+  // C-COMISION-10-13 (regla posterior): abiertos por horario primero y, entre ellos, los de la etapa del
+  // 13 %. Sin esto la prueba fallaba según la hora (desde las 8:00 de Miami, cuando abre la muestra).
+  lista = conPrioridad(lista, idsConPublicidad(results));
   const conAnuncios = await conPatrocinados(db, lista);
   const promos = await promocionesVigentes(
     db,

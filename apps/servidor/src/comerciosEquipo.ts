@@ -128,6 +128,7 @@ export async function comerciosDelEquipo(
       const d = await datosRestaurante(db, r.rid);
       const disponible = await saldoRestaurante(db, r.rid, d.pais, d.moneda);
       const comision = await comisionRestauranteDe(db, {
+        rid: r.rid,
         pais: d.pais,
         moneda: d.moneda,
         comida: 1000,

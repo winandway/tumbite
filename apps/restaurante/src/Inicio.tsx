@@ -25,6 +25,7 @@ import {
   type Idioma,
   type Restaurante,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
+  textosPagoParaComercio,
   enIdioma,
   formatearMonto,
   type RepartidorEnPedido,
@@ -45,6 +46,7 @@ import {
   type VistaPagoComida,
   conMenu,
   palabrasComercio,
+  textosRecarga,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -52,6 +54,7 @@ import {
   CodigoQR,
   FotoPedido,
   FotosDelPedido,
+  ParadasRecarga,
   OpcionesCuenta,
   Pantalla,
   TarjetaAvisosWeb,
@@ -88,6 +91,13 @@ import {
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
 type Pedido = {
+  /** C-AGUA-RECARGA: recarga de agua (los vacíos llegan con el repartidor y se devuelven llenos). */
+  recarga?: {
+    botellones: number;
+    etapa: string;
+    fotoVacios: boolean;
+    vaciosEn: string | null;
+  } | null;
   /** C-CANCELAR-LISTO: estado de la última solicitud de cancelación a soporte, si hubo. */
   cancelacion?: 'pendiente' | 'aprobada' | 'rechazada' | null;
   /** C-PEDIDO-PRUEBA: pedido ficticio para practicar (sin cobro ni repartidor). */
@@ -373,6 +383,7 @@ export function Inicio() {
   const [pagoDirecto, setPagoDirecto] = useState(false);
   const t = enIdioma(T, idioma);
   const tr = textosRest(idioma);
+  const ta = textosRecarga(idioma);
   const { width } = useWindowDimensions();
   const ancha = width >= 768;
   const [vista, setVista] = useState<Pestana>('inicio');
@@ -403,6 +414,9 @@ export function Inicio() {
   // C-CANCELAR-LISTO: el pedido listo cuya cancelación se está pidiendo a soporte.
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [pinLocal, setPinLocal] = useState('');
+  // C-AGUA-RECARGA: el motivo cuando la recargadora no pudo llenar los botellones.
+  const [motivoSinRecarga, setMotivoSinRecarga] = useState('');
+  const [pidiendoMotivo, setPidiendoMotivo] = useState(false);
   // C-COMANDA-APP: imprimir la comanda al aceptar (preferencia de este equipo).
   const [comandaAlAceptar, setComandaAlAceptar] = useComandaAlAceptar();
   const imprimir = useCallback(
@@ -1036,8 +1050,8 @@ export function Inicio() {
   const columnaNuevos = (
     <View style={columna}>
       {tarjetaRestaurante}
-      <CuentaCobroRestaurante alSaber={setPagoDirecto} />
-      <SaldoRestaurante visible={pagoDirecto} />
+      <CuentaCobroRestaurante alSaber={setPagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
+      <SaldoRestaurante visible={pagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
       {contadores}
       {nuevos.length ? (
         <View
@@ -1101,7 +1115,11 @@ export function Inicio() {
   const avisoPagoFila = (p: Pedido) => {
     const e = p.pagoComida?.estado;
     if (e !== 'reportado' && e !== 'por_pagar' && e !== 'esperando_conductor') return null;
-    const tp = enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, idioma === 'en' ? 'en' : 'es');
+    const tp = textosPagoParaComercio(
+      enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, idioma === 'en' ? 'en' : 'es'),
+      idioma === 'en' ? 'en' : 'es',
+      Boolean(p.pagoComida?.tienda),
+    );
     return (
       <Text
         testID={e === 'reportado' ? 'fila-pago-por-confirmar' : 'fila-pago-espera'}
@@ -1286,9 +1304,76 @@ export function Inicio() {
           <PagoComidaPedido pedidoId={p.id} pago={p.pagoComida} alCambiar={() => void cargar()} />
         ) : null}
         {p.estado === 'pagado' ? <Tarjeta>{aceptarBloque(p)}</Tarjeta> : null}
+        {p.recarga ? (
+          // C-AGUA-RECARGA: en qué parada va la recarga; «Ya están llenos» solo con los vacíos aquí.
+          <Tarjeta>
+            <Text
+              testID="recarga-titulo"
+              style={{ fontWeight: '800', fontSize: 17, marginBottom: 8 }}
+            >
+              {ta.titulo} · {ta.etapa(p.recarga.etapa, p.estado) || ''}
+            </Text>
+            <ParadasRecarga
+              etapa={p.recarga.etapa}
+              estadoPedido={p.estado}
+              idioma={idioma}
+              comercio={rest?.nombre ?? ''}
+              botellones={p.recarga.botellones}
+            />
+            {p.recarga.fotoVacios && p.recarga.vaciosEn ? (
+              <FotoPedido
+                pedidoId={p.id}
+                tipo="vacios"
+                version={p.recarga.vaciosEn}
+                pie={ta.fotoVacios}
+              />
+            ) : null}
+            {p.estado === 'aceptado' &&
+            (p.recarga.etapa === 'ir_cliente' || p.recarga.etapa === 'vacios_recogidos') ? (
+              <Text style={{ color: '#666B73', marginTop: 10 }}>{ta.vaciosEnCamino}</Text>
+            ) : null}
+            {p.estado === 'aceptado' && p.recarga.etapa === 'en_recargadora' ? (
+              <View style={{ gap: 8, marginTop: 10 }}>
+                <Text style={{ fontWeight: '700' }}>{ta.vaciosAqui}</Text>
+                {pidiendoMotivo ? (
+                  <>
+                    <TextInput
+                      placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+                      value={motivoSinRecarga}
+                      onChangeText={setMotivoSinRecarga}
+                      placeholder={ta.noPudeMotivo}
+                      accessibilityLabel={ta.noPudeMotivo}
+                      maxLength={200}
+                      style={e.input}
+                    />
+                    <BotonGrande
+                      texto={ta.noPude}
+                      tipo="borde"
+                      alTocar={() =>
+                        void accion(`/datos/restaurante/pedidos/${p.id}/recarga/sin-recarga`, {
+                          motivo: motivoSinRecarga.trim(),
+                        }).then(() => {
+                          setPidiendoMotivo(false);
+                          setMotivoSinRecarga('');
+                        })
+                      }
+                    />
+                  </>
+                ) : (
+                  <BotonGrande
+                    testID="recarga-no-pude"
+                    texto={ta.noPude}
+                    tipo="borde"
+                    alTocar={() => setPidiendoMotivo(true)}
+                  />
+                )}
+              </View>
+            ) : null}
+          </Tarjeta>
+        ) : null}
         {p.estado === 'aceptado' ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {!p.repartidor && !p.prueba ? (
+            {!p.repartidor && !p.prueba && !p.recarga ? (
               <BotonGrande
                 texto={t.masTiempo}
                 tipo="borde"
@@ -1306,9 +1391,10 @@ export function Inicio() {
             {/* C-LISTO-SIN-AJUSTE: mientras el cliente decide el plato que falta, no hay «Listo»;
                 el aviso de la espera se ve arriba, en la tarjeta del pedido. */}
             {p.ajuste?.estado !== 'pendiente' &&
-            (!p.pagoComida || p.pagoComida.estado === 'confirmado') ? (
+            (!p.pagoComida || p.pagoComida.estado === 'confirmado') &&
+            (!p.recarga || p.recarga.etapa === 'en_recargadora') ? (
               <BotonGrande
-                texto={tr.marcarListo}
+                texto={p.recarga ? ta.marcarLlenos : tr.marcarListo}
                 etiqueta={t.listo}
                 flex={2}
                 alTocar={() => void accion(`/datos/restaurante/pedidos/${p.id}/listo`)}

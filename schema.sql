@@ -272,7 +272,9 @@ CREATE TABLE IF NOT EXISTS restaurantes (
   categorias_orden TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   -- C-TIENDAS-CATALOGO: restaurante, mercado, farmacia, licores, ferreteria… (cada uno en su servicio).
-  tipo_comercio TEXT NOT NULL DEFAULT 'restaurante'
+  tipo_comercio TEXT NOT NULL DEFAULT 'restaurante',
+  -- C-COMISION-10-13: cuándo quedó aprobado (cuentan los tres meses al 10 %).
+  aprobado_en TEXT
 );
 CREATE INDEX IF NOT EXISTS restaurantes_estado ON restaurantes(estado);
 
@@ -1505,6 +1507,7 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('carga',    'envio_paquete',   'Carga y mudanzas', 'Cargo & moving', 'Pick-up, van o camión, con ayudantes si los necesitas.', 'Pickup, van or truck, with helpers if you need them.', 'servicio-carga', 55, 'proximamente', 0),
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
+  ('agua',     'compra_encargo',  'Agua en botellón', 'Bottled water', 'Recarga tus botellones: los buscamos vacíos y te los traemos llenos.', 'Water jugs delivered to your door, full.', 'servicio-agua', 75, 'proximamente', 0),
   ('mas',      'enlace',          'Más',      'More',     'Todo lo que viene en Divoox.',                 'Everything coming to Divoox.',             'servicio-mas',      80, 'proximamente', 0);
 
 -- C-MARCA-PUBLICA (30 oct 2026): la marca pública es Divoox. Las bases que ya tenían el texto viejo se
@@ -1523,7 +1526,9 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('envios', 'carro'), ('envios', 'moto'), ('envios', 'scooter'), ('envios', 'bicicleta'),
   ('carga', 'carro'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
-  ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta');
+  ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta'),
+  -- C-AGUA-RECARGA: un botellón de 19 L pesa unos 20 kg; solo en moto (hasta cuatro) o en carro.
+  ('agua', 'carro'), ('agua', 'moto');
 
 -- Comida: la identidad es informativa (obligatoria = 0) para no cambiar quién reparte hoy.
 INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) VALUES
@@ -1537,7 +1542,8 @@ INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) 
   ('mercado', 'identidad', 1), ('mercado', 'antecedentes', 1),
   ('envios', 'identidad', 1), ('envios', 'antecedentes', 1),
   ('carga', 'identidad', 1), ('carga', 'antecedentes', 1),
-  ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1);
+  ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1),
+  ('agua', 'identidad', 1), ('agua', 'antecedentes', 1);
 
 INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, requisito) VALUES
   ('comida', 'carro', 'licencia'), ('comida', 'carro', 'seguro_vehiculo'),
@@ -1548,6 +1554,8 @@ INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, 
   ('farmacia', 'moto', 'licencia_moto'), ('farmacia', 'moto', 'seguro_vehiculo'),
   ('licores', 'carro', 'licencia'), ('licores', 'carro', 'seguro_vehiculo'),
   ('licores', 'moto', 'licencia_moto'), ('licores', 'moto', 'seguro_vehiculo'),
+  ('agua', 'carro', 'licencia'), ('agua', 'carro', 'seguro_vehiculo'),
+  ('agua', 'moto', 'licencia_moto'), ('agua', 'moto', 'seguro_vehiculo'),
   ('envios', 'carro', 'licencia'), ('envios', 'carro', 'seguro_vehiculo'),
   ('carga', 'carro', 'licencia'), ('carga', 'carro', 'seguro_vehiculo'),
   ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo');
@@ -5234,6 +5242,50 @@ CREATE TABLE IF NOT EXISTS premios_referido (
 -- Un premio por invitado y por papel, para siempre.
 CREATE UNIQUE INDEX IF NOT EXISTS premios_referido_unico ON premios_referido(tipo, rol, invitado_id);
 CREATE INDEX IF NOT EXISTS premios_referido_programa ON premios_referido(tipo, ambito);
+
+-- C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026, orden de Richard) — todos los países, Venezuela primero.
+-- El conductor comparte su enlace; el cliente que se registra con él queda unido a ese conductor y el
+-- conductor gana un porcentaje de la comisión que Divoox cobra en los viajes PAGADOS de ese cliente
+-- (con cualquier conductor, también con él), durante unos meses, como saldo prepago no retirable.
+-- Un solo nivel. Todos los números por país o ciudad, desde el panel. Nace APAGADO.
+CREATE TABLE IF NOT EXISTS programa_clientes_conductor (
+  ambito TEXT PRIMARY KEY,
+  activo INTEGER NOT NULL DEFAULT 0,
+  porcentaje INTEGER NOT NULL CHECK (porcentaje BETWEEN 1 AND 100),
+  meses INTEGER NOT NULL CHECK (meses BETWEEN 1 AND 24),
+  tope_mes INTEGER CHECK (tope_mes IS NULL OR tope_mes > 0),
+  minimo INTEGER NOT NULL CHECK (minimo > 0),
+  presupuesto INTEGER NOT NULL CHECK (presupuesto >= 0),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+-- Un cliente queda unido a UN conductor, una sola vez. «rechazado» = no da nada (misma persona…).
+CREATE TABLE IF NOT EXISTS clientes_de_conductor (
+  cliente_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  estado TEXT NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'rechazado')),
+  motivo TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (cliente_id <> conductor_id)
+);
+CREATE INDEX IF NOT EXISTS clientes_de_conductor_conductor ON clientes_de_conductor(conductor_id, creado_en);
+-- Lo ganado por cada viaje (una fila por viaje). `parte` en centésimas de centavo: el 40 % de 12
+-- centavos son 480, no se pierde nada al redondear. Se acredita al saldo al juntar el mínimo.
+CREATE TABLE IF NOT EXISTS ganancias_clientes_conductor (
+  operacion_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  cliente_id TEXT NOT NULL,
+  ambito TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  moneda TEXT NOT NULL,
+  comision INTEGER NOT NULL CHECK (comision > 0),
+  parte INTEGER NOT NULL CHECK (parte > 0),
+  mes TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ganancias_clientes_conductor_mes ON ganancias_clientes_conductor(conductor_id, mes);
+CREATE INDEX IF NOT EXISTS ganancias_clientes_conductor_ambito ON ganancias_clientes_conductor(ambito);
 CREATE INDEX IF NOT EXISTS premios_referido_beneficiario ON premios_referido(beneficiario_id, creado_en);
 CREATE TABLE IF NOT EXISTS referidos_conductor (
   invitado_id TEXT PRIMARY KEY,
@@ -6956,6 +7008,21 @@ CREATE TABLE IF NOT EXISTS gerente_contacto (
   actualizado_en TEXT,
   aviso_completar_en TEXT
 );
+-- C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): el enlace del grupo de WhatsApp de cada zona (uno por zona).
+-- Lo carga el Gerente de la zona (fuente «gerente») o el superadmin (fuente «equipo»); gana el último.
+CREATE TABLE IF NOT EXISTS zona_grupo_whatsapp (
+  zona_id TEXT PRIMARY KEY,
+  grupo_url TEXT,
+  fuente TEXT NOT NULL DEFAULT 'equipo',
+  cargado_por TEXT,
+  actualizado_en TEXT
+);
+-- C-BIENVENIDA-GRUPO-ZONA: quién ya vio la bienvenida con el grupo de su zona (sale una sola vez).
+CREATE TABLE IF NOT EXISTS bienvenida_grupo_vista (
+  usuario_id TEXT PRIMARY KEY,
+  zona_id TEXT,
+  visto_en TEXT NOT NULL
+);
 -- Lo que gana cada semana (lunes UTC) y moneda, en centavos, con los porcentajes que se usaron. Se
 -- calcula sola el lunes; el equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.
 CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
@@ -7219,6 +7286,44 @@ CREATE TABLE IF NOT EXISTS conductor_desconexiones (
 );
 CREATE INDEX IF NOT EXISTS conductor_desconexiones_conductor ON conductor_desconexiones(conductor_id, en);
 
+-- C-AGUA-RECARGA (9 dic 2026, Richard: «en Venezuela casi todos recargan agua en botellón»). Todos los
+-- países; los modos y tamaños de cada país viven en packages/compartido/src/agua.ts. Ficha:
+-- docs/investigaciones-rea/2026-12-09-agua-botellon-recarga.md.
+-- El modo del comercio de agua: «recarga» (ida y vuelta: casa del cliente → recargadora → casa del
+-- cliente) o «venta» (el botellón lleno, un pedido normal). Lo elige el comercio en Merchant. Los
+-- botellones con su precio viven en su catálogo (sku AGUA-<tamaño>).
+CREATE TABLE IF NOT EXISTS agua_comercios (
+  comercio_id TEXT PRIMARY KEY REFERENCES restaurantes(id),
+  modo TEXT NOT NULL DEFAULT 'recarga' CHECK (modo IN ('recarga', 'venta')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Un pedido de recarga es UNA operación con tres paradas (como C-FLEX-OCUPACION: el repartidor la
+-- lleva entera). El pedido sigue su máquina de siempre (aceptado → listo → en_camino → entregado); la
+-- etapa dice en qué parada va. Las transiciones las vigila un disparador (esquemaAgua.ts).
+CREATE TABLE IF NOT EXISTS recargas_pedido (
+  pedido_id TEXT PRIMARY KEY REFERENCES pedidos(id),
+  botellones INTEGER NOT NULL CHECK (botellones BETWEEN 1 AND 4),
+  etapa TEXT NOT NULL DEFAULT 'ir_cliente' CHECK (etapa IN ('ir_cliente', 'vacios_recogidos', 'en_recargadora', 'llenos', 'sin_recarga', 'cancelada')),
+  -- Cuatro dígitos que el cliente le dicta al repartidor al darle los vacíos (si no hay foto).
+  codigo TEXT NOT NULL,
+  llego_cliente_en TEXT,
+  vacios_en TEXT,
+  vacios_metros INTEGER,
+  -- Clave de la foto en el almacén privado (la de los vacíos y la de los vacíos devueltos).
+  foto_vacios TEXT,
+  recargadora_en TEXT,
+  llenos_en TEXT,
+  sin_recarga_en TEXT,
+  devueltos_en TEXT,
+  foto_devueltos TEXT,
+  cancelada_en TEXT,
+  motivo TEXT,
+  -- Lo que se cobró por cancelar con el repartidor en camino (centavos de la moneda del pedido).
+  cargo INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS recargas_pedido_abiertas ON recargas_pedido(etapa) WHERE etapa IN ('ir_cliente', 'vacios_recogidos', 'en_recargadora', 'sin_recarga');
+
 -- C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana: los conductores se desconectaban solos
 -- y nadie sabía por qué). Cada desconexión, y cada aviso «¿Sigues conectado?» que la precede, queda
 -- con su motivo, su origen (servidor, app, el conductor o el equipo) y la versión de la app que tenía.
@@ -7265,4 +7370,3 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
-

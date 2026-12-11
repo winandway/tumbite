@@ -200,6 +200,8 @@ describe('C-REGALOS-TOPE-ZONA: las rutas', () => {
 describe('C-REGALOS-TOPE-ZONA: nada se enciende solo, y la campana avisa al 80 %', () => {
   it('una ciudad nueva nace con sus regalos preparados pero APAGADOS y dentro del tope', async () => {
     const p = await preparar();
+    // La excepción escrita es Venezuela (C-REGALO-VENEZUELA); en los demás países sigue la regla.
+    await p.m.DB.prepare("UPDATE zonas SET pais = 'PR' WHERE id = ?").bind(Z).run();
     await encenderRegalosDeFabrica({ REGALOS_CIUDAD_NUEVA: '1' }, p.m.DB, Z, null);
     const fila = await p.m.DB.prepare(
       `SELECT (SELECT SUM(encendida) FROM saldo_reglas_regalo WHERE zona_id = ?1) +

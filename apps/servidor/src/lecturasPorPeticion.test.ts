@@ -440,7 +440,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // y en el resumen de servicios que la ruta lee.
       // +2 (8 dic 2026, C-CIUDADES-MUNICIPIOS): las marcas de las semillas de Aragua y Carabobo en
       // `config`, que la ruta recorre (una fila cada una).
-      ['f1', 554 + 2 * objetosEsquema],
+      // +15 (9 dic 2026, C-AGUA-RECARGA): un servicio más en el catálogo (Agua en botellón) suma su
+      // fila en cada zona y en el resumen de servicios que la ruta lee (igual que Carga).
+      ['f1', 569 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -456,15 +458,20 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // puntos (dos tablas, una lectura por cuenta y tabla, por su índice).
       // +14 (8 dic 2026, C-CARGA): un servicio más en el catálogo; la prueba recorre sus filas por
       // cuenta al borrar las siete cuentas (dos lecturas por cuenta).
+      // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
+      // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
       // +6 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): los dos disparadores nuevos (ficha del conductor y
       // su cuenta) cuentan en la estimación por cada fila escrita en esas tablas.
-      ['migraciones-prueba', 3_111],
+      ['migraciones-prueba', 3_125],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.
-      // 76.600 → 76.800 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): la reparación revisa 40 fichas de
-      // conductor por vuelta, con su cuenta, hasta pasarlas todas; después lee una sola fila.
-      ['f2', 76_800],
+      // +1.400 (10 dic 2026, C-REGALO-AL-APROBAR): la vuelta del regalo de arranque revisa las cuentas
+      // NUEVAS de las ciudades con regalo (tres filas por cuenta, por índice; 467 en este volumen) antes
+      // de cortar el lote. Cortándolo antes, las 25 más viejas a medio registro la tapaban para siempre.
+      // +200 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): la reparación revisa 40 fichas de conductor por
+      // vuelta, con su cuenta, hasta pasarlas todas; después lee una sola fila.
+      ['f2', 78_200],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];

@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import {
   REFERENCIA_PAGO_VALIDA,
   TEXTOS_PAGO_COMIDA_CLIENTE,
+  textosPagoParaComercio,
   type VistaPagoComida,
   enIdioma,
   formatearMonto,
@@ -112,7 +113,12 @@ export function PagoComida({
 }) {
   const { api, idioma: idiomaSesion, usuario } = useSesion();
   const idioma = idiomaSesion === 'en' ? 'en' : 'es';
-  const t = enIdioma(TEXTOS_PAGO_COMIDA_CLIENTE, idioma);
+  // C-PAGO-COMERCIO-PALABRAS: en una tienda, «la compra» y «el comercio».
+  const t = textosPagoParaComercio(
+    enIdioma(TEXTOS_PAGO_COMIDA_CLIENTE, idioma),
+    idioma,
+    Boolean(pago.tienda),
+  );
   const b = useBorrador({
     formulario: `pago-comida-${pedidoId}`,
     cuenta: usuario?.id,
