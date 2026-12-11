@@ -518,3 +518,55 @@
   font-size: 0.85rem;
   color: var(--texto-suave, #666b73);
 }
+
+/* C-CAMBIAR-FOTO-PERFIL: la foto de hoy y la nueva, lado a lado. */
+.cambios-foto ul {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+.cambio-foto {
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+  box-shadow: var(--pd-sombra, 0 1px 2px rgb(16 16 16 / 5%));
+}
+.cambio-foto-quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cambio-foto-par {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cambio-foto-par figure {
+  margin: 0;
+  text-align: center;
+}
+.cambio-foto-par .foto-con-lupa {
+  display: block;
+  width: 100%;
+}
+.cambio-foto-par img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: var(--pd-fondo, #f4f5f7);
+  border-radius: 8px;
+}
+.cambio-foto-rechazo label {
+  display: block;
+  margin: 8px 0;
+}
+.cambio-foto-rechazo input {
+  width: 100%;
+}

@@ -67,6 +67,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperGastos.tsx', 'sending-costs'],
   // C-CONTRATO-FIRMA: la sección «Contratos».
   ['SuperContratos.tsx', 'zone-agreements'],
+  // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas en Verificaciones.
+  ['CambiosFoto.tsx', 'driver-profile-photo'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 
