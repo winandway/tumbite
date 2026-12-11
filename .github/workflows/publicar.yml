@@ -58,11 +58,19 @@ jobs:
           # publicar. Nunca una en rojo (solo llegan corridas verdes) y nunca una más VIEJA que la que
           # ya sirve producción (compare: «ahead» = esta versión trae todo lo de producción y más).
           PROD=$(curl -fsS https://divoox.com/datos/version | grep -oE '"commit":"[0-9a-f]+"' | cut -d'"' -f4 || true)
+          # C-PUBLICAR-SHA-COMPLETO (11 dic 2026): producción dice 7 letras y pueden ser ambiguas
+          # (d8b6faf eran dos commits): GitHub respondía 404 y se saltaba la publicación. El commit
+          # completo sale de la rama que se despliega («deploy: <sha>») si empieza igual.
+          PROD_LARGO=$(gh api "repos/${{ github.repository }}/commits/yapanel-build" --jq .commit.message 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          if [ -n "$PROD" ] && [ -n "$PROD_LARGO" ] && [ "${PROD_LARGO#"$PROD"}" != "$PROD_LARGO" ]; then
+            PROD="$PROD_LARGO"
+          fi
           if [ -n "$PROD" ]; then
-            ESTADO=$(gh api "repos/${{ github.repository }}/compare/${PROD}...${VERSION}" --jq .status || echo "desconocido")
+            ESTADO=$(gh api "repos/${{ github.repository }}/compare/${PROD}...${VERSION}" --jq .status 2>/dev/null) || ESTADO="desconocido"
           else
             ESTADO="desconocido"
           fi
+          case "$ESTADO" in ahead|behind|identical|diverged) ;; *) ESTADO="desconocido" ;; esac
           PUNTA=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
           # Los cambios con [skip ci] no se verifican ni se publican solos: no cuentan como «más nuevos».
           NUEVOS=$(gh api "repos/${{ github.repository }}/compare/${VERSION}...main" \
