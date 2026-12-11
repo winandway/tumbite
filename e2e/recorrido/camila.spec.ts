@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
 import { sqlLocal } from './sqlLocal';
 import { DOCS_PUBLICOS } from '../../apps/servidor/src/camila/docsPublicos';
+import { videoDeGuia } from '../../packages/compartido/src/videosPublicados';
 
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026): el chat de la web NO tiene muro: la casilla está desde el principio
@@ -529,13 +530,17 @@ for (const idioma of ['es', 'en'] as const) {
       `https://divoox.com${pre}/docs/ordering/ride-moto`,
     );
     await expect(chat.getByTestId('chat-mensaje-camila').last()).toContainText(T.boton);
-    // C-CAMILA-REDES-VIDEOS: la guía de la moto tiene su video publicado: va como su propio enlace
-    // tocable (no cuenta como enlace de guía), antes del de la guía.
-    await expect(chat.getByTestId('chat-enlace-video')).toHaveCount(1);
-    await expect(chat.getByTestId('chat-enlace-video')).toHaveAttribute(
-      'href',
-      /^https:\/\/www\.youtube\.com\/shorts\//,
-    );
+    // C-CAMILA-REDES-VIDEOS: si la guía de la moto tiene un video vigente para todos, va como su propio
+    // enlace tocable (no cuenta como enlace de guía), antes del de la guía. C-SIN-PROMESA-REGALO
+    // (11 dic 2026): el único video general de la moto anuncia el regalo de bienvenida; terminado el
+    // regalo, Camila ya no lo ofrece y aquí no se espera.
+    const video = chat.getByTestId('chat-enlace-video');
+    if (videoDeGuia('ordering/ride-moto')) {
+      await expect(video).toHaveCount(1);
+      await expect(video).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/shorts\//);
+    } else {
+      await expect(video).toHaveCount(0);
+    }
     // La dirección larga no se ve en el chat.
     await expect(chat).not.toContainText('divoox.com');
     if (CAPTURAS) await p.screenshot({ path: join(CARPETA, `camila-web-guia-${idioma}.png`) });
