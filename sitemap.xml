@@ -95,6 +95,7 @@
   <url><loc>https://divoox.com/docs/ordering/ride-car-stops</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-car-dynamic-pricing</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-suv</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/water-jug-refill</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/cargo-and-moving</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-change-destination</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-move-pickup</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -158,6 +159,7 @@
   <url><loc>https://divoox.com/docs/restaurants/earnings</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/restaurant-notifications</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/own-restaurants-with-your-account</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/restaurants/sell-bottled-water</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/restaurant-direct-payment-venezuela</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/restaurant-balance-venezuela</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/report-a-review</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -165,7 +167,9 @@
   <url><loc>https://divoox.com/docs/drivers/points-to-measure</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/goal-bonuses-and-high-demand</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/invite-drivers-and-teams</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/invite-your-riders</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/your-zone-manager</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/zone-group</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/zone-manager-team-details</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-balance</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/zone-price-list</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -198,6 +202,7 @@
   <url><loc>https://divoox.com/docs/drivers/what-you-need</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-notifications</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/cancellation-fees-drivers</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/earnings-activity</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-moto</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-moto-alta</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-moto-saldo</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -207,7 +212,9 @@
   <url><loc>https://divoox.com/docs/drivers/drive-car-categories</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-car-stops</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-suv-van-truck</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/driver-water-refill</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-register-truck</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/drive-small-motorcycle</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-destination-changed</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-pickup-moved</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-start-with-pin</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -290,6 +297,7 @@
   <url><loc>https://divoox.com/docs/business/flex-tracking-page</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/create-account</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/account/zone-group</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/map-colors</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/install-from-browser</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/password</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -461,6 +469,7 @@
   <url><loc>https://divoox.com/es/docs/ordering/ride-car-stops</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-car-dynamic-pricing</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-suv</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/water-jug-refill</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/cargo-and-moving</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-change-destination</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-move-pickup</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -524,6 +533,7 @@
   <url><loc>https://divoox.com/es/docs/restaurants/earnings</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/restaurant-notifications</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/own-restaurants-with-your-account</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/restaurants/sell-bottled-water</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/restaurant-direct-payment-venezuela</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/restaurant-balance-venezuela</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/report-a-review</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -531,7 +541,9 @@
   <url><loc>https://divoox.com/es/docs/drivers/points-to-measure</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/goal-bonuses-and-high-demand</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/invite-drivers-and-teams</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/invite-your-riders</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/your-zone-manager</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/zone-group</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/zone-manager-team-details</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-balance</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/zone-price-list</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -564,6 +576,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/what-you-need</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-notifications</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/cancellation-fees-drivers</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/earnings-activity</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-moto</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-moto-alta</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-moto-saldo</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -573,7 +586,9 @@
   <url><loc>https://divoox.com/es/docs/drivers/drive-car-categories</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-car-stops</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-suv-van-truck</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/driver-water-refill</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-register-truck</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/drive-small-motorcycle</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-destination-changed</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-pickup-moved</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-start-with-pin</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
@@ -656,6 +671,7 @@
   <url><loc>https://divoox.com/es/docs/business/flex-tracking-page</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/create-account</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/account/zone-group</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/map-colors</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/install-from-browser</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/password</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
